@@ -14,7 +14,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from paths import CACHE, CONFIG, GAME_MAP, PUBLIC_TILES, REPO, RUN, python
+import jsonio
+from paths import CACHE, CONFIG, GAME_MAP, PUBLIC_TILES, REPO, RUN, python, F as F_REAL
 
 GEOGRAPHY = GAME_MAP / "tools" / "geography"
 
@@ -114,11 +115,12 @@ def coverage(zone, tiles):
         return {}
     out = work_dir(zone) / "coverage.json"
     raw_file = work_dir(zone) / "raw" / "buildings.ndjson.gz"
-    key = hashlib.sha256(json.dumps([present, raw_file.stat().st_size if raw_file.is_file() else 0, [json.loads((Path(root_of(t)) / "index.json").read_text())["tiles"][t]["layers"]["structures"] for t in present]]).encode()).hexdigest()[:16]
+    replaced = F_REAL / "facts" / "replaced.json"
+    key = hashlib.sha256(json.dumps([str(jsonio.file_hash(replaced)), present, raw_file.stat().st_size if raw_file.is_file() else 0, [json.loads((Path(root_of(t)) / "index.json").read_text())["tiles"][t]["layers"]["structures"] for t in present]]).encode()).hexdigest()[:16]
     if out.is_file() and steps(zone).get("coverageKey") == key:
         return json.loads(out.read_text())
     run([python(), str(Path(__file__).parent / "coverage.py"), "--raw", str(work_dir(zone) / "raw"), f"--tiles={','.join(present)}",
-         "--roots", ":".join(cache_roots()), "--out", str(out)], work_dir(zone) / "log.txt", {"PYTHONWARNINGS": "ignore"})
+         "--roots", ":".join(cache_roots()), "--out", str(out), *([f"--replaced={replaced}"] if replaced.is_file() else [])], work_dir(zone) / "log.txt", {"PYTHONWARNINGS": "ignore"})
     mark(zone, "coverageKey", key)
     return json.loads(out.read_text())
 

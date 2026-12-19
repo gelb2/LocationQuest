@@ -22,8 +22,20 @@ def now():
     return datetime.now().astimezone().isoformat(timespec="microseconds")
 
 
+DONE = ("그대로", "고쳐서", "새로")
+
+
 def inventory_path():
-    return Path(os.environ.get("LQ_FACTORY_INVENTORY") or REAL_F / "revive" / "inventory.json")
+    """The ledger of what was made before: the revive module's inventory.json (LQ_FACTORY_REVIVE_DIR is its work folder), or LQ_FACTORY_INVENTORY."""
+    if os.environ.get("LQ_FACTORY_INVENTORY"):
+        return Path(os.environ["LQ_FACTORY_INVENTORY"])
+    folder = Path(os.environ.get("LQ_FACTORY_REVIVE_DIR") or Path(__file__).resolve().parents[4] / "game-map" / "tools" / "factory" / "revive")
+    return folder / "inventory.json"
+
+
+def verdicts_path():
+    """What this run decided, kept in the cache so the run never edits another module's tracked file."""
+    return REAL_F / "run" / "inventory-verdicts.json"
 
 
 def read_inventory():
@@ -31,7 +43,9 @@ def read_inventory():
     if not path.is_file():
         return []
     data = json.loads(path.read_text())
-    return data["items"] if isinstance(data, dict) else data
+    items = (data.get("entries") or data.get("items") or []) if isinstance(data, dict) else data
+    decided = json.loads(verdicts_path().read_text()) if verdicts_path().is_file() else {}
+    return [{**item, **decided.get(ident_of(item), {})} for item in items]
 
 
 def key_of(item):
@@ -43,7 +57,7 @@ def ident_of(item):
 
 
 def where_from(item):
-    place = item.get("from") or item.get("origin") or ""
+    place = item.get("from") or item.get("origin") or {k: item[k] for k in ("file", "stash", "commit", "branch", "patch", "tgz") if item.get(k)} or ""
     return place if isinstance(place, str) else json.dumps(place, ensure_ascii=False, sort_keys=True)
 
 
@@ -62,7 +76,7 @@ class Queue:
             ident = ident_of(item)
             if self.store.one("SELECT id FROM queue WHERE ident=?", ident):
                 continue
-            verdict = item.get("verdict")
+            verdict = item.get("verdict") if item.get("verdict") in DONE else None
             self.store.do("INSERT INTO queue(kind, ident, name, key, zone, origin, state, verdict, commit_ref, created, updated) VALUES('recheck',?,?,?,?,?,?,?,?,?,?)", ident, item.get("name"),
                           key_of(item), item.get("zone") or zone_of(key_of(item)), where_from(item), "끝" if verdict else "대기", verdict, item.get("commit"), now(), now())
             added += 1

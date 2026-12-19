@@ -51,7 +51,13 @@ def main():
     parser.add_argument("--tiles", required=True)
     parser.add_argument("--roots", required=True)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--replaced", type=Path, help="facts' replaced.json: parcels whose old building was pulled down (EDITOR-PLAN.md 21.7)")
     args = parser.parse_args()
+    replaced = {}
+    if args.replaced and args.replaced.is_file():
+        for parcel in json.loads(args.replaced.read_text()).get("parcels", []):
+            if parcel.get("confidence") == "certain":
+                replaced[parcel["pnu"]] = {"pnu": parcel["pnu"], "new": parcel["new"], "olds": [o["key"] for o in parcel["old"]], "outline": (parcel.get("outline") or {}).get("stage")}
     wanted = args.tiles.split(",")
     roots = args.roots.split(":")
     owned = {tile: [] for tile in wanted}
@@ -65,7 +71,7 @@ def main():
             east, south = int((point.x - grid.WEST) // grid.SIZE), int((grid.NORTH - point.y) // grid.SIZE)
             tile = grid.tile_id(east, south)
             if tile in owned:
-                owned[tile].append((feature["id"], polygon))
+                owned[tile].append((feature["id"], polygon, feature["properties"].get("pnu")))
     report = {}
     for tile in wanted:
         east, south = grid.parse(tile)
@@ -80,9 +86,13 @@ def main():
             if len(ring) >= 4:
                 shapes.append(make_valid(Polygon(ring)))
         tree = STRtree(shapes)
-        missing = []
-        for identity, polygon in owned[tile]:
+        missing, invisible, justified = [], [], []
+        for identity, polygon, pnu in owned[tile]:
             area = polygon.area
+            if area < 1:
+                # polygon_parts() drops parts under 1 m²: a survey sliver, nothing to see.
+                invisible.append({"id": identity, "areaM2": round(area, 3), "why": "도형 넓이 1㎡ 미만(조각 도구의 최소 넓이)"})
+                continue
             covered = False
             for index in tree.query(polygon):
                 try:
@@ -92,9 +102,12 @@ def main():
                 if overlap >= area / 2:
                     covered = True
                     break
-            if not covered:
+            if not covered and pnu in replaced:
+                # The register has a newer main building on this parcel: the old shape is pulled down and left out, with the evidence of the list.
+                justified.append({"id": identity, "pnu": pnu, "areaM2": round(area, 1), "replacedBy": replaced[pnu]})
+            elif not covered:
                 missing.append(identity)
-        report[tile] = {"raw": len(owned[tile]), "missing": len(missing), "keys": missing[:20]}
+        report[tile] = {"raw": len(owned[tile]), "missing": len(missing), "keys": missing[:20], "invisible": invisible, "replaced": justified}
     text = json.dumps(report, ensure_ascii=False)
     if args.out:
         args.out.write_text(text)

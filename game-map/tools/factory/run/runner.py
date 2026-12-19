@@ -306,9 +306,24 @@ class Zone:
             return None
         listing = F / "landmarks" / "list.json"
         if listing.is_file():
-            for item in jsonio.read(listing):
-                if isinstance(item, dict) and key in item.get("keys", []):
-                    return item.get("zone")
+            data = jsonio.read(listing)
+            for item in (data if isinstance(data, list) else data.get("landmarks", data.get("entries", []))):
+                if isinstance(item, dict) and key in item.get("keys", []) and item.get("zone"):
+                    return item["zone"]
+        if not hasattr(self, "_key_tiles"):
+            self._key_tiles = {}
+            ids = F / "facts" / "ids.tsv.gz"
+            if ids.is_file():
+                import gzip
+                with gzip.open(ids, "rt") as stream:
+                    for line in stream:
+                        parts = line.rstrip("\n").split("\t")
+                        if len(parts) >= 2:
+                            self._key_tiles[parts[0]] = parts[1]
+        tile = self._key_tiles.get(key)
+        for name, tiles in zones.manifest_zones().items():
+            if tile in tiles:
+                return name
         return None
 
     def job_call(self, flag, job, name):
@@ -332,17 +347,22 @@ class Zone:
             os._exit(137)
 
     def record_in_ledger(self, job, verdict, commit, check):
-        """The verdict, the comparison result and the commit go back into revive/inventory.json."""
+        """The verdict, the comparison result and the commit are kept in F/run/inventory-verdicts.json (the ledger reads them back), and written into the inventory itself when that file is
+        in the cache. The tracked inventory of the revive module is not edited by the run."""
+        verdicts = workqueue.verdicts_path()
+        data = json.loads(verdicts.read_text()) if verdicts.is_file() else {}
+        data[job["ident"]] = {"verdict": verdict, "check": check, "commit": commit}
+        jsonio.write(verdicts, data)
         path = workqueue.inventory_path()
-        if not path.is_file():
+        if not path.is_file() or CACHE not in path.resolve().parents:
             return
-        data = json.loads(path.read_text())
-        items = data["items"] if isinstance(data, dict) else data
+        content = json.loads(path.read_text())
+        items = (content.get("entries") or content.get("items") or []) if isinstance(content, dict) else content
         for item in items:
             if workqueue.ident_of(item) == job["ident"]:
                 item.update({"verdict": verdict, "check": check, "commit": commit})
         temp = path.with_name(path.name + f".{os.getpid()}.part")
-        temp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+        temp.write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n")
         os.replace(temp, path)
 
     def apply_job(self, job, verdict, check):
@@ -665,11 +685,7 @@ class Zone:
             files = [work / "public" / "tiles" / "index.json"] if (work / "public" / "tiles" / "index.json").is_file() else index_files
             self.record(2, "C2", "통과" if ok else "실패", " / ".join(lines), files, origin_note=False)
         if built:
-            cov = built["coverage"]
-            gaps = {t: c["missing"] for t, c in cov.items() if c["missing"]}
-            raw = sum(c["raw"] for c in cov.values())
-            self.record(2, "C3", "통과" if sum(gaps.values()) <= limit("tileMissingMax") else "실패",
-                        f"원본 {raw}채 가운데 빠진 {sum(gaps.values())}채(조각 {len(gaps)}개)", [work / "coverage.json"], origin_note=False)
+            self.record_coverage(built["coverage"])
         self.emit_tile_reads()
         self.check_edges(index_files)
         self.check_registration(built)
@@ -682,10 +698,27 @@ class Zone:
         for name in ("layers", "facts"):
             self.run_module(name)
         self.fill_empty()
+        if (F / "facts" / "replaced.json").is_file() and self.opts.get("build", True) and tilemod.steps(self.zone).get("coverageKey"):
+            self.record_coverage(tilemod.coverage(self.zone, self.tiles))
         self.run_module("shape")
         self.update_buildings()
         self.check_layers()
         self.check_facts()
+
+    def record_coverage(self, cov):
+        """C3: the zone's tiles hold every building of the original data, except what the list of pulled-down buildings (facts) explains and the slivers nothing can draw."""
+        work = tilemod.work_dir(self.zone)
+        gaps = {t: c["missing"] for t, c in cov.items() if c["missing"]}
+        raw = sum(c["raw"] for c in cov.values())
+        gone = [dict(item, tile=t) for t, c in cov.items() for item in c.get("replaced", [])]
+        if gone:
+            jsonio.write(work / "replaced-buildings.json", {"v": 1, "zone": self.zone, "items": gone})
+        sliver = [dict(item, tile=t) for t, c in cov.items() for item in c.get("invisible", [])]
+        if sliver:
+            jsonio.write(work / "invisible-buildings.json", {"v": 1, "zone": self.zone, "items": sliver})
+        self.record(2, "C3", "통과" if sum(gaps.values()) <= limit("tileMissingMax") else "실패",
+                    f"원본 {raw}채 가운데 빠진 {sum(gaps.values())}채(조각 {len(gaps)}개)" + (f" · 넓이 1㎡ 미만이라 그릴 것이 없는 도형 {len(sliver)}개는 건물키와 넓이를 invisible-buildings.json에 적음" if sliver else "") + (f" · 대장에 더 늦은 본동이 있어 뺀 헐린 건물 {len(gone)}채는 근거와 함께 replaced-buildings.json에 적음" if gone else ""),
+                    [work / "coverage.json", *([work / "invisible-buildings.json"] if sliver else []), *([work / "replaced-buildings.json"] if gone else [])], origin_note=False)
 
     def check_registration(self, built):
         """The zone must be in the region list, the tile list's region origins and the area names, put there by the run (tiles.register), never by hand."""
