@@ -33,8 +33,10 @@ export async function writeCompare(dir, { photoNear, photoMid, oursDayNear, ours
   const grid = await sharp({ create: { width: W * 3, height: H * 2, channels: 3, background: '#111' } })
     .composite([[photoNear, 0, 0], [oursDayNear, 1, 0], [oursDuskNear, 2, 0], [photoMid, 0, 1], [oursDayMid, 1, 1], [oursDuskMid, 2, 1]].map(([input, col, row]) => ({ input, left: col * W, top: row * H })))
     .resize({ width: 2400 }).jpeg({ quality: 88 }).toBuffer();
-  const files = { 'compare.jpg': grid, 'photo.jpg': photoNear, 'ours-day-near.jpg': oursDayNear, 'ours-day-mid.jpg': oursDayMid };
+  // 사진 위에 우리 화면을 반투명(50%)으로 겹친 그림: 어긋난 부위를 찾는 데 쓴다.
+  const blend = await sharp(photoNear).composite([{ input: await sharp(oursDayNear).ensureAlpha(0.5).png().toBuffer() }]).jpeg({ quality: 88 }).toBuffer();
+  const files = { 'compare.jpg': grid, 'blend.jpg': blend, 'photo.jpg': photoNear, 'ours-day-near.jpg': oursDayNear, 'ours-day-mid.jpg': oursDayMid };
   const out = {};
   for (const [name, bytes] of Object.entries(files)) { writeFileSync(join(dir, name), bytes); out[name] = { file: join(dir, name), sha256: sha(bytes) }; }
-  return { compare: out['compare.jpg'], photo: out['photo.jpg'], ours: out['ours-day-near.jpg'], oursMid: out['ours-day-mid.jpg'] };
+  return { compare: out['compare.jpg'], blend: out['blend.jpg'], photo: out['photo.jpg'], ours: out['ours-day-near.jpg'], oursMid: out['ours-day-mid.jpg'] };
 }

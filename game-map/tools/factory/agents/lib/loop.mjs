@@ -156,7 +156,7 @@ export async function lap(id, opts) {
       const work = join(tmpdir(), `lq-agents-${randomUUID()}`);
       const files = await stagePhotos(work, photos);
       writeFileSync(join(work, 'facts.json'), JSON.stringify(where.facts, null, 1));
-      if (comparePrev) { mkdirSync(join(work, 'previous'), { recursive: true }); copyFileSync(comparePrev, join(work, 'previous/compare.jpg')); }
+      if (comparePrev) { mkdirSync(join(work, 'previous'), { recursive: true }); copyFileSync(comparePrev, join(work, 'previous/compare.jpg')); if (state.carry?.compareFull && existsSync(state.carry.compareFull)) copyFileSync(state.carry.compareFull, join(work, 'previous/side-by-side.jpg')); }
       const prompt = stage === 'settings' ? makeSettingsPrompt(config, { ...base, feedback, previous }) : makeModelPrompt(config, { ...base, feedback, previous });
       try {
         if (!made) made = await callClaude({ role: `make-${stage}`, model: config.models[`make-${stage}`], schema: stage === 'settings' ? MAKE_SETTINGS : MAKE_MODEL, tools: config.tools[`make-${stage}`], prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: [...files, ...fileRefs(work, ['facts.json', 'previous/compare.jpg'])], context: { landmark: id, zone, stage, round } });
@@ -201,7 +201,7 @@ export async function lap(id, opts) {
       if ((shot.result.failures ?? []).filter(f => /가림|설 자리|어긋남/.test(f)).length >= 6) { row.error = `우리 화면 칸이 모두 비었다: ${shot.result.failures[0]}`; row.failed = true; feedback = []; row.captureLog = (shot.log ?? '').slice(-800); writeState(id, state); continue; }
       const parts = await tilesOf(sheet);
       const compare = await writeCompare(join(roundDir, 'compare'), parts);
-      comparePrev = compare.compare.file;
+      comparePrev = compare.blend?.file ?? compare.compare.file;
       // 판정: 새 폴더에 비교 그림만. 만든 쪽의 설명은 넣지 않는다.
       const judged = await judgeImages({ config, budget, entry, facts: where.facts, photos: withCamera, compare, label: `${label} 판정`, context: { landmark: id, zone, stage, round }, limits });
       if (judged.stop) {
@@ -227,14 +227,15 @@ export async function lap(id, opts) {
         writeState(id, state); return { done: true };
       }
       feedback = feedbackOf(judged);
-      state.carry = { previous, feedback, comparePrev };
+      state.carry = { previous, feedback, comparePrev, compareFull: compare.compare.file };
       writeState(id, state);
     }
     return {};
   };
 
   // 설정으로 세 번. 2순위는 여기서 끝난다. 1순위는 부품 모형(전용 모형)까지 통과해야 끝난다.
-  const settingsRun = state.settingsPassed || opts.stage === 'model' ? {} : await runStage('settings', Number(process.env.LQ_SETTINGS_ROUNDS ?? limits.settingsRounds));
+  // 1순위 명소는 설정 단계를 돌리지 않고 바로 모형 단계로 간다(조정자 지시). 설정 단계는 2순위(사진이 있는 주요 건물)에만 쓴다.
+  const settingsRun = state.settingsPassed || opts.stage === 'model' || rank === 1 ? {} : await runStage('settings', Number(process.env.LQ_SETTINGS_ROUNDS ?? limits.settingsRounds));
   if (settingsRun.stop) return state;
   if (rank === 2 && opts.stage !== 'model') {
     if (state.status !== 'passed') Object.assign(state, { status: 'deferred', reason: `설정 ${limits.settingsRounds}번으로 통과하지 못했다. 가장 많이 맞은 모습: ${state.best ? `${state.best.stage} ${state.best.round}번째(${state.best.okItems}항목)` : '없음'}` });
@@ -268,15 +269,15 @@ export function mapDrawsParts(config) {
 export async function judgeImages({ config, budget, entry, facts, photos, compare, label, context, limits, against = 'photo' }) {
   const work = join(tmpdir(), `lq-agents-${randomUUID()}`);
   mkdirSync(work, { recursive: true });
-  for (const [name, item] of [['compare.jpg', compare.compare], ['photo.jpg', compare.photo], ['ours-day-near.jpg', compare.ours], ['ours-day-mid.jpg', compare.oursMid]]) copyFileSync(item.file, join(work, name));
+  for (const [name, item] of [['compare.jpg', compare.compare], ['blend.jpg', compare.blend], ['photo.jpg', compare.photo], ['ours-day-near.jpg', compare.ours], ['ours-day-mid.jpg', compare.oursMid]]) copyFileSync(item.file, join(work, name));
   writeFileSync(join(work, 'facts.json'), JSON.stringify(facts, null, 1));
   const floorRefs = await readFloorReferences({ zone: context.zone });
   floorRefs.images.forEach((image, n) => copyFileSync(image.path, join(work, `floor-${n + 1}${image.rel.slice(image.rel.lastIndexOf('.'))}`)));
   if (floorRefs.user) copyFileSync(floorRefs.user.path, join(work, 'user-dislike.png'));
-  const images = [{ file: 'compare.jpg', what: '위 줄 근접, 아래 줄 중거리. 왼쪽 실물 사진, 가운데 우리 화면 한낮, 오른쪽 우리 화면 노을' }, { file: 'photo.jpg', what: '실물 사진(근접 칸)' }, { file: 'ours-day-near.jpg', what: '우리 화면 한낮 근접' }, { file: 'ours-day-mid.jpg', what: '우리 화면 한낮 중거리' }];
+  const images = [{ file: 'blend.jpg', what: '실물 사진 위에 우리 화면 한낮 근접을 반투명(50%)으로 겹친 그림. 어긋난 부위(밖으로 튀어나온 선, 빈 자리, 높이 차)가 겹침으로 드러난다' }, { file: 'compare.jpg', what: '위 줄 근접, 아래 줄 중거리. 왼쪽 실물 사진, 가운데 우리 화면 한낮, 오른쪽 우리 화면 노을' }, { file: 'photo.jpg', what: '실물 사진(근접 칸)' }, { file: 'ours-day-near.jpg', what: '우리 화면 한낮 근접' }, { file: 'ours-day-mid.jpg', what: '우리 화면 한낮 중거리' }];
   const prompt = judgePrompt(config, { floor: floorText(floorRefs), landmark: entry, facts, images, photos: photos.map(p => ({ id: p.id, title: p.title, credit: p.credit, takenOn: p.takenOn, faces: p.faces, camera: p.camera })), against });
   try {
-    const out = await callClaude({ role: 'judge', model: config.models.judge, schema: JUDGE, tools: config.tools.judge, prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: fileRefs(work, ['compare.jpg', 'photo.jpg', 'ours-day-near.jpg', 'ours-day-mid.jpg', 'facts.json', ...floorRefs.images.map((image, n) => `floor-${n + 1}${image.rel.slice(image.rel.lastIndexOf('.'))}`), ...(floorRefs.user ? ['user-dislike.png'] : [])]), context });
+    const out = await callClaude({ role: 'judge', model: config.models.judge, schema: JUDGE, tools: config.tools.judge, prompt: prompt.text, cwd: work, limits, budget, label, docs: prompt.docs, files: fileRefs(work, ['compare.jpg', 'blend.jpg', 'photo.jpg', 'ours-day-near.jpg', 'ours-day-mid.jpg', 'facts.json', ...floorRefs.images.map((image, n) => `floor-${n + 1}${image.rel.slice(image.rel.lastIndexOf('.'))}`), ...(floorRefs.user ? ['user-dislike.png'] : [])]), context });
     return out;
   } catch (error) {
     if (error instanceof CallError) return { stop: true, error };
