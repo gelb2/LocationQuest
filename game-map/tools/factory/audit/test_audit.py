@@ -20,6 +20,7 @@ import audit as tool
 import drawn
 import intake
 from raw import Raw, count_rows, digest, settle, to_degrees
+import score as scoring
 import traps
 
 WEST, NORTH = 210240, 551040
@@ -318,6 +319,13 @@ class AuditTest(unittest.TestCase):
         audit.vworld_first(small, "floors", taken, truth.facts(small))
         audit.vworld_first(big, "floors", {"source": "register", "value": 7}, truth.facts(big))
         self.assertEqual(["ANNEX_FALSE", "ANNEX_FALSE", "VWORLD_OVERRIDDEN"], [item["code"] for item in audit.findings])
+
+    def test_score_counts_both_mistakes(self):
+        truth = [{"id": key, "group": group, "truth": real} for key, group, real in (("a", "gone", "헐림"), ("b", "gone", "헐림"), ("c", "gone", "모름"), ("d", "kept", "서 있음"), ("e", "kept", "서 있음"))]
+        result, _ = scoring.score(truth, {"a": "바꿈", "b": "찾는 중", "d": "바꿈"}, {"b", "e"}, {"gone": 10, "kept": 100})
+        self.assertEqual({"표본": 2, "틀림": 1, "찾는 중으로 남김": 1, "구역 전체 비율": .5}, result["헐린 것을 놓친 비율"])
+        self.assertEqual({"표본": 2, "틀림": 1, "찾는 중으로 남김": 0, "구역 전체 비율": .5}, result["멀쩡한 것을 지운 비율"])
+        self.assertEqual(1, result["모름"])
 
     def test_plan_files_are_gathered(self):
         """설계서 1.3의 대조표가 검수 형식으로 옮겨지고, 찾아본 기록이 없는 자료는 폴백 누락으로 잡힌다."""
