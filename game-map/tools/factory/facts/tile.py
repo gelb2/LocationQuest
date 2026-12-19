@@ -46,6 +46,12 @@ class Resources:
         self.more = more_module.More() if more_module.DB.exists() else None
         self.stage_names = self.more.stage_names() if self.more else {}
         self.presence, self.presence_tiles = {}, set()
+        self.eyes = {}
+        for file in sorted(paths.AERIAL_EYES_DIR.glob("aerial-eyes-*.ndjson")):
+            with open(file, encoding="utf-8") as stream:
+                for d in map(json.loads, stream):
+                    self.eyes[d["key"]] = d["verdict"]
+        EYE_LABEL = {"없음": "gone", "공사장": "gone", "다른 건물": "gone", "있음": "roof"}
         for file in sorted(paths.AERIAL_PRESENCE_DIR.glob("demolish-*.ndjson.gz")):
             with gzip.open(file, "rt", encoding="utf-8") as stream:
                 for d in map(json.loads, stream):
@@ -53,6 +59,13 @@ class Resources:
                     row = self.ix.find(d["key"].split("/")[-1])
                     if row is not None:
                         self.presence_tiles.add((int(self.ix.tiles[row][0]), int(self.ix.tiles[row][1])))
+        # the looked-at verdicts replace the model's label; 모름 leaves the model's label as it was
+        for key, verdict in self.eyes.items():
+            if verdict in EYE_LABEL:
+                self.presence[key] = EYE_LABEL[verdict]
+                row = self.ix.find(key.split("/")[-1])
+                if row is not None:
+                    self.presence_tiles.add((int(self.ix.tiles[row][0]), int(self.ix.tiles[row][1])))
         from .paths import OUT
         user = OUT / "user.json"
         self.user = json.loads(user.read_text()) if user.exists() else {}
@@ -157,8 +170,14 @@ def build_tile(col, row, res, tile_rows=None):
     # EDITOR-PLAN 21.8 first: shapes of a parcel that has no register row left and that the closed register and the digital map agree are gone
     removed_idx, demolished_log = {}, []
     demolished_idx, demolished_log = detect_demolished(blds, shapes, res, tile)
+    demolition_sites = []
     for i, ev in demolished_idx.items():
         removed_idx[i] = {"demolished": True, "pnu": blds[i]["props"]["pnu"], "signals": ev["signals"]}
+        state = {"공사장": "construction", "없음": "vacant"}.get(res.eyes.get(f"gis_buildings/{blds[i]['key']}"))
+        if state and shapes[i].geom_type == "Polygon":
+            demolition_sites.append({"parcel": blds[i]["props"]["pnu"], "state": state, "key": f"gis_buildings/{blds[i]['key']}",
+                          "evidence": [["eyes", res.eyes.get(f"gis_buildings/{blds[i]['key']}"), "aerial-eyes"], *[["s", sig, None] for sig in ev["signals"]]],
+                          "outline": [list(grid.to_local(*tile, x, y)) for x, y in shapes[i].exterior.coords]})
     # EDITOR-PLAN 21.7: the old shapes of replaced parcels are taken out of the tile; the new building stands in their place
     parcels_here = replaced.applied(grid.tile_id(col, row))
     shape_tree = STRtree(shapes)
@@ -561,6 +580,7 @@ def build_tile(col, row, res, tile_rows=None):
     result.removed = removed
     result.dispositions = dispositions
     result.demolished_log = demolished_log
+    result.sites = demolition_sites
     return result
 
 
@@ -574,6 +594,7 @@ class Entries(dict):
     removed = {}
     dispositions = []
     demolished_log = []
+    sites = []
 
 
 def new_key_of(q):
@@ -955,7 +976,7 @@ def write_tile(root, col, row, entries, inputs):
     path = root / f"{grid.tile_id(col, row)}.json.gz"
     root.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
-    payload = {"v": 1, "tile": grid.tile_id(col, row), "inputs": inputs, "sources": SOURCE_NAMES, "removed": removed, "replacedLog": getattr(entries, "dispositions", []), "demolishedLog": getattr(entries, "demolished_log", []), "buildings": entries}
+    payload = {"v": 1, "tile": grid.tile_id(col, row), "inputs": inputs, "sources": SOURCE_NAMES, "removed": removed, "replacedLog": getattr(entries, "dispositions", []), "demolishedLog": getattr(entries, "demolished_log", []), "sites": getattr(entries, "sites", []), "buildings": entries}
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     with temp.open("wb") as handle:
         with gzip.GzipFile(filename="", mode="wb", fileobj=handle, mtime=0, compresslevel=6) as stream:

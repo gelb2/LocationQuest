@@ -30,3 +30,4 @@ OSM_KOREA = SEOUL / "osm" / "south-korea-261211.osm.pbf"
 STANDARD = SEOUL / "standard"
 AERIAL_PRESENCE = SEOUL / "factory" / "sources" / "roofs" / "demolish-cheongnyangni.ndjson.gz"  # sources: is a roof standing there (label roof / gone / unknown)
 AERIAL_PRESENCE_DIR = SEOUL / "factory" / "sources" / "roofs"  # demolish-<zone>.ndjson.gz files
+AERIAL_EYES_DIR = OUT  # aerial-eyes-<zone>.ndjson: a person-style look at the aerial picture, one verdict per building (없음, 공사장, 다른 건물, 있음, 모름)
