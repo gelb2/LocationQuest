@@ -161,6 +161,33 @@
     "street": "0b90cf5c9ca3fd4c24f64097a0ac857d1b3b468ee7a6d5a9bd407d6f36725dab"
    },
    "ring": "8bed714c94b534ec288ac370350fbe74df6497f51e1770a534dd64ede87dc784"
+  },
+  "cheongnyangni": {
+   "collected": "2026-12-20",
+   "cut": "tiles",
+   "raw": {},
+   "commands": [
+    "LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs cheongnyangni"
+   ],
+   "bbox": [
+    127.0405,
+    37.576,
+    127.052,
+    37.5855
+   ],
+   "catalog": "08f5e66a7b322c205baef79df51049210433c30130d18d1ce038a0fd02938585",
+   "manifest": "a1e3f1f89243605334f0a00ecebc361529d8ee0c2a1cfe76910b27655925091c",
+   "revision": "b4a25e7e8b4da88a05bc68bca0e26ffdb7040e6f6600b60d3f20d5928c6e9118",
+   "layers": {
+    "elevation": "64d1904c21fba6f4632fe41531a51e4d85ecfc76a081e1c909d9e8a8966340f3",
+    "surface": "cb2488d6c0ad48bbe95f33d72c562fd54d3438b9be4327b5e2c7a316f9061adf",
+    "mobility": "325887b1afdfb0c617530fd775fab1569faf26aedb0b9726e53452f3fe309aa9",
+    "structures": "98699175c3dd3af09aaf1961d57a4c748c3e8b7cdc734e5e41524b2fe10f5c58",
+    "vegetation": "b740c180c75374ba6d770530577845358569631ea94f8b43b72354c0c74eda10",
+    "places": "0f5d5a5c9dc28c54c44e2a8dafd9c63f3ecdf957611e0f012e5557d318e14d27",
+    "street": "6b8fffed68fa085424b9840af3efa4993b0b7b8004ccc00bb51deca4901c31a7"
+   },
+   "ring": "762ddc3b642246635d4bfe759826c99712618813c8a36a72684e4a672e0d4f95"
   }
  }
 }
