@@ -17,7 +17,10 @@ import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
-import { buildingSteps, foundationSteps, prepareNamsanBuildings } from './buildings.js';
+import { containsPoint } from '../mapped/polygon-coverage.js';
+import { buildingSteps, foundationSteps } from './buildings.js';
+import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges } from '../mapped/building-settings.js';
+import { makeBuildingUse } from './building-use.js';
 import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
 import { roadTexts } from './road-text.js';
@@ -98,8 +101,12 @@ function localCameras([x, z]) {
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
 export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard }, { reflection, lifetime, signal, time }) {
   const frame = tileFrame(index, region), half = frame.half;
-  const centralSeoul = city?.id === 'seoul' && (region === 'namsan' || region === 'jongno');
-  const board = showBoard && region === 'namsan' ? namsanBoard(index, frame) : null;
+  const seoulCity = city?.id === 'seoul';
+  // Where the summit tower stands against the frame of this view: a view that opens on the tower gets its opening and landing care.
+  const [frameEast, frameNorth] = index.regions[region];
+  const opensOnTower = seoulCity && Math.hypot(towerSite[0] - frameEast, towerSite[1] - frameNorth) < 500;
+  const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
+  const settings = seoulCity ? await loadBuildingSettings(city.id, { base, signal }).catch(() => emptySettings()) : emptySettings();
   let profile = regionLight(time, { above: true }), lampsOn = false, cameraTarget = new THREE.Vector3(...(start ?? [0, 0, 0])), sight = [];
   const scene = new THREE.Scene();
   const resources = sceneResources(scene);
@@ -139,7 +146,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   const fines = Array.from({ length: fineSlots }, () => ({ textures: slotTextures(fineMask, finePlan, anisotropy), tile: null }));
   lifetime.defer(closePlanWorker);
-  const namsanPlan = centralSeoul && region === 'namsan';
   // What every tile uses stays when a tile goes.
   const sharedMaterials = new Set(), sharedTextures = new Set([kit.target.texture, ...Object.values(kit.pictures)]);
   const own = material => {
@@ -271,15 +277,23 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   let modelError, openedScene = false;
   function modelFailed(tile, cause) {
     if (closed || tile.state === 'gone' || signal?.aborted) return;
-    if (!centralSeoul) return console.error(cause);
-    tile.state = 'failed';
-    if (modelError) return;
-    modelError = new Error('지도 조각의 모형을 그리지 못했습니다. ' + tile.id, { cause });
-    if (openedScene) {
-      console.error(modelError);
-      queueMicrotask(() => { if (!closed && !signal?.aborted) onModelError?.(); });
-    }
+    // Every city draws the plain buildings and records why the models were left out (building-use.js).
+    console.error(cause);
   }
+
+  /** Whether a tile lies within reach of the summit tower, where the broadleaved crowns catch the warm sky of the south-east slopes. */
+  // Settings an editor is trying out, by tile: they stand in for the published ones until it sends null.
+  const drafts = new Map(), redrawn = new Map(), ghosts = new Map();
+  const dropGhost = id => {
+    const ghost = ghosts.get(id);
+    if (!ghost) return;
+    ghosts.delete(id);
+    ghost.removeFromParent();
+    ghost.traverse(object => { if (object.geometry && !object.geometry.userData.pooled) object.geometry.dispose(); });
+    renderer.shadowMap.needsUpdate = true;
+  };
+  let drawnTo;
+  const nearSummit = tile => seoulCity && Math.hypot(towerSite[0] - index.grid.west - (tile.data.manifest.anchor[0]), index.grid.north - towerSite[1] - tile.data.manifest.anchor[1]) < 3000;
 
   /** Starts a tile in a free slot: its layers are fetched, then read and built a step at a time. */
   function open(id) {
@@ -293,7 +307,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.group.position.set(offset[0], 0, offset[1]);
     tile.camera = localCameras(offset);
     // A board has no fine pass. Other views can reuse this tile's gzip layers until it leaves.
-    if (!board && centralSeoul) tile.packedLayers = new Map();
+    if (!board && seoulCity) tile.packedLayers = new Map();
     loadTile(base, index, id, { signal: controller.signal, packedLayers: tile.packedLayers }).then(({ bytes }) => {
       if (tile.state === 'gone') return;
       tile.bytes = bytes;
@@ -352,10 +366,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** Everything a tile is built from, in the order a far camera sees it: ground, buildings, bridges, water, trees, then what shows only near. */
   function* prepare(tile) {
     const { data, slot } = tile;
-    if (namsanPlan) {
-      const [east, north] = index.regions[region];
-      data.manifest.namsanTower = [towerSite[0] - east - tile.offset[0], north - towerSite[1] - tile.offset[1]];
-      prepareNamsanBuildings(data);
+    tile.use = makeBuildingUse(tile.id);
+    if (seoulCity) {
+      const [east, south] = data.manifest.anchor;
+      data.manifest.namsanTower = [towerSite[0] - index.grid.west - east, index.grid.north - towerSite[1] - south];
+      // The settings of the tile come with its layers; without them the map is drawn as it is.
+      let entries;
+      yield settings.tileSettings(tile.id).then(found => { entries = found; });
+      tile.entries = { ...entries, ...drafts.get(tile.id) };
+      applyBuildingSettings(data, tile.entries);
+      markRidges(data);
     }
     const { plain, terminal, frontage, roadAt, terrainAt, approach } = tileGrounds(data);
     // The ground inside the water mask gives way above this. A lake or river of the stream records lies at its own shore, which may lie below the tile's river level.
@@ -373,19 +393,18 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     const level = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
     const inside = (x, z) => x >= -half && x < half && z >= -half && z < half;
-    const seoulCity = city?.id === 'seoul';
     let rocks = [], halls = [], oldTown, gonjiam, seoul, landmarksHere = [], woods;
     // Only the old town and the station square with the rock have their own models. They load before the tile's steps are queued:
     // a step that waits lets the next step of the same tile run, and those use the models. The rock stands on a tile of its own, away from the station.
     const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
     const station = shotsIn(data.manifest).some(({ kind }) => kind === '역' || kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
-    const seoulHere = (namsanPlan && (shotsIn(data.manifest).some(namsanExhibit) ||
+    const seoulHere = (seoulCity && (shotsIn(data.manifest).some(namsanExhibit) ||
       data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490' || b.sourceId === 'gis_buildings/11140000212740'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설'].includes(kind)) || jongnoInTile(data.manifest);
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
-        .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => modelFailed(tile, error));
-      if (tile.state === 'gone' || tile.state === 'failed') return;
+        .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => { modelFailed(tile, error); tile.use.fallbackAll(data.structures.buildings, 'module'); });
+      if (tile.state === 'gone') return;
     }
     // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
     if (seoul) {
@@ -403,7 +422,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       useRelief(slot.near, relief);
       tile.lifetime.push(() => dropRelief(slot.near, relief));
     };
-    const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced, namsanPlan)
+    const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced, seoulCity, tile.entries)
       .then(found => {
         woods = found.woods;
         shapes = found.shapes;
@@ -454,6 +473,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           yield* buildingSteps(group, data.structures.buildings, mats, replaced);
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
+        for (const item of data.structures.buildings) {
+          if (replaced.has(item.id)) tile.use.model(item.sourceId ?? item.id, 'code:' + (item.name ?? item.sourceId));
+          else tile.use.drawn(item);
+        }
+        tile.data.use = tile.use.list();
+        const wanted = redrawn.get(tile.id);
+        if (wanted) { redrawn.delete(tile.id); queueMicrotask(() => dropGhost(tile.id)); drawnTo?.(wanted.key, wanted.seq, tile.use.list().find(row => row.key === wanted.key) ?? null); }
         assembleGreenhouses(group, data.structures.buildings);
         if (civicLandmarks.length) {
           const material = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]);
@@ -535,13 +561,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const plazas = [namsanTower?.item, village?.yard].filter(Boolean);
         const inPlaza = plazas.length ? (within => row => within(row.x, row.z))(areaIndex(plazas)) : () => false;
         const trees = pavilion ? woods.filter(({ x, z }) => !seoul.onSummitPlaza(x - pavilion.point[0], z - pavilion.point[1])) : woods;
-        const rows = treeRows(data.vegetation.trees, trees, terrainAt, namsanPlan ? plain : undefined).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
+        const rows = treeRows(data.vegetation.trees, trees, terrainAt, nearSummit(tile) ? plain : undefined).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
         for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
         shadeRows(rows, relief);
         yield;
         // The worker's list of woods is planted now; only the rows stay.
         woods = [];
-        if (namsanPlan) plantBeds(group, data, terrainAt, tile.lifetime);
+        if (seoulCity) plantBeds(group, data, terrainAt, tile.lifetime);
         const planting = makeTrees(group, renderer, rows, kit);
         tile.lifetime.push(planting.dispose);
         tile.leafAt = crownIndex(rows);
@@ -609,7 +635,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         });
       },
     ];
-    if (centralSeoul) far.push(function* (group) {
+    if (seoulCity) far.push(function* (group) {
       const skyline = yield* roofSkylineSteps(data.structures.buildings, replaced);
       if (!skyline) return;
       group.add(skyline);
@@ -714,7 +740,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const landmarksHere = landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live }));
     // Re-inflate the original layers and check their digests again for the fine plan.
     refining = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers })
-      .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere, undefined, namsanPlan))
+      .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere, undefined, seoulCity))
       .then(drawn => {
         if (!drawn) return;
         if (fine.tile !== tile || tile.state === 'gone') return planPictures(fine.textures).forEach(letGo);
@@ -891,7 +917,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         building = undefined;
         attach(current.tile, current.group, current.label);
         // What shows only near comes in many parts; after one is made the rest of the frame is left to the garbage collector.
-        if (current.klass === 2 && namsanPlan) keepNamsanPlanWorker();
+        if (current.klass === 2 && seoulCity) keepNamsanPlanWorker();
         if (current.klass === 2 && !opening) until = 0;
         if (!current.tile.tasks.some(task => task.klass < 2) && !current.tile.resumed.length && !current.tile.parked) current.tile.state = 'built';
       } else if (value?.then) {
@@ -1010,7 +1036,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // The south edge of the summit tile lies only 112 m from the tower.
       // Build the adjoining canopy before descent, leaving street details until landing.
       const [east, north] = index.regions[region];
-      const summit = namsanPlan && close && !board &&
+      const summit = opensOnTower && close && !board &&
         Math.hypot(east + target.x - towerSite[0], north - target.z - towerSite[1]) < 10;
       // The wide approach has no street-level eye. The first live camera
       // update queues close details for the actual eye, not the tower shaft.
@@ -1026,7 +1052,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         // Build in short turns while the remaining tiles arrive.
         while (first.some(tile => tile.state === 'fetching' || busy(tile))) {
           // No animation is running yet. The four summit tiles get a longer turn before the first frame.
-          const batch = centralSeoul && close && !board;
+          const batch = seoulCity && close && !board;
           grow(performance.now() + (summit ? 24 : 12), true, batch);
           await new Promise(resolve => setTimeout(resolve, batch ? 1 : 8));
           signal?.throwIfAborted();
@@ -1082,10 +1108,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         film.reach(end);
         // On the ground the ridges past the end stand above the haze as they do in a photograph.
         if (far === undefined) {
-          const opening = centralSeoul && region === 'namsan' && above && !startsClose;
-          fetchFar(centralSeoul ? target.clone() : undefined, above && !startsClose,
+          const opening = opensOnTower && above && !startsClose;
+          fetchFar(seoulCity ? target.clone() : undefined, above && !startsClose,
             opening ? namsanViewRadius(camera, target) : undefined,
-            centralSeoul && region === 'namsan' && startsClose ? camera : undefined);
+            opensOnTower && startsClose ? camera : undefined);
         } else if (far?.local && !expanding) {
           if (!insideGroup(far.local, index.regions[region], target, 300)) fetchFar();
           else if (far.tower && !towerWindow(camera, target, index.regions[region], far.tower.center)) fetchFar(target.clone(), above);
@@ -1121,6 +1147,43 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       mirror.draw(renderer, scene, camera, x, level + .07, z);
     },
     addRing() {},
+    /** What each open tile drew its buildings with, for the editor's measure (window.__buildings). */
+    buildings: () => [...tiles.values()].flatMap(tile => tile.data?.use ?? []),
+    /** The tile that holds a building key, if it is open. */
+    tileOf: key => [...tiles.values()].find(tile => tile.data?.structures.buildings.some(item => item.sourceId === key))?.id,
+    /** Draws a tile again with a draft setting for one building (null: the published one). The old tile stays until the new one is made. */
+    redraw(key, draft, seq) {
+      const id = this.tileOf(key);
+      if (!id) return false;
+      const entries = { ...drafts.get(id) };
+      if (draft === null) delete entries[key]; else entries[key] = draft;
+      if (Object.keys(entries).length) drafts.set(id, entries); else drafts.delete(id);
+      redrawn.set(id, { key, seq });
+      // The walls of the old tile stay on screen until the new tile has made its own (editor-bridge.js, 6.4).
+      const old = tiles.get(id), ghost = new THREE.Group();
+      ghost.position.copy(old.group.position);
+      for (const mesh of old.group.children.filter(child => ['facade', 'roof', 'tile', 'foundation'].includes(child.userData.part))) ghost.add(mesh);
+      for (const child of old.group.children) for (const mesh of child.children ?? []) if (['facade', 'roof', 'tile', 'foundation'].includes(mesh.userData.part)) ghost.add(mesh);
+      world.add(ghost);
+      ghosts.set(id, ghost);
+      close(old);
+      open(id);
+      return true;
+    },
+    onDrawn(listener) { drawnTo = listener; },
+    /** The key of the building that holds a scene point. */
+    buildingAt(x, z) {
+      const tile = [...tiles.values()].find(each => each.data && Math.abs(x - each.offset[0]) <= half && Math.abs(z - each.offset[1]) <= half);
+      const item = tile?.data.structures.buildings.find(each => each.ring && containsPoint(each, [x - tile.offset[0], z - tile.offset[1]]));
+      return item?.sourceId;
+    },
+    /** The middle of a building by its key, in scene metres with the ground under it. */
+    buildingPoint(key) {
+      for (const tile of tiles.values()) {
+        const item = tile.data?.structures.buildings.find(each => each.sourceId === key);
+        if (item) return [item.point[0] + tile.offset[0], item.baseY + item.heightM / 2, item.point[1] + tile.offset[1]];
+      }
+    },
     grow(until, surely) {
       const more = grow(until, surely);
       return more || growing;

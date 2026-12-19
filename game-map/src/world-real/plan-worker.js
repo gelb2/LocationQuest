@@ -7,7 +7,7 @@ import { withHalls } from '../mapped/halls.js';
 import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
 import { woodland } from '../mapped/woodland.js';
-import { prepareNamsanBuildings } from './buildings.js';
+import { applyBuildingSettings, markRidges } from '../mapped/building-settings.js';
 import { shapeBuffers, tileShapes } from './tile-shapes.js';
 
 let region;
@@ -21,7 +21,8 @@ onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds,
       // The wide water is settled as the page settles it, so the ground's water mask meets the water.
       const own = settleWideWater(withHalls(withParkPlots({ manifest: tile.manifest, ...layers, places: { landmarks: [] } })));
       if (replaced) {
-        prepareNamsanBuildings(own);
+        applyBuildingSettings(own, tile.settings);
+        markRidges(own);
         shapes = tileShapes(own, replaced);
       }
       data = paintedTile({ ...own, places: { landmarks } });

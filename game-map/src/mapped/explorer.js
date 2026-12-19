@@ -41,6 +41,8 @@ function showCredit(foot, city) {
   panel.append(notice);
   // Every source with its license, and the software, on the game's licenses page.
   const all=document.createElement('a');all.className='attribution';all.textContent='오픈소스·지도 자료 라이선스';all.href='/licenses';panel.append(all);
+  // The sources the building factory read (tools/factory/sources/registry.json), written to credits.json by tools/factory/mapuse/credits.mjs.
+  return list=>{for(const text of list){const link=document.createElement('a');link.className='attribution';link.textContent=text;link.href='/licenses';all.before(link);}};
 }
 
 export function startMappedExplorer(configuration) {
@@ -81,7 +83,8 @@ export function startMappedExplorer(configuration) {
   overlay.querySelector('p').remove();
   panel.querySelector('p').remove();
   station.hidden=true;
-  showCredit(panel,city);
+  const addCredits=showCredit(panel,city);
+  if(city.id==='seoul')fetch(import.meta.env.BASE_URL+city.path+'credits.json').then(r=>r.ok?r.json():[],()=>[]).then(list=>Array.isArray(list)&&addCredits(list.filter(x=>typeof x==='string'))).catch(()=>{});
 
   // The address names the region or a place in it. Without either, the current mission picks one.
   // `at` opens the map of tiles from above over a point, as a course page does for a course past the regions; `spot` comes down to a place.
