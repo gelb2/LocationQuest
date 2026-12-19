@@ -45,7 +45,7 @@ const mallWings = [
     [86.5, 36.5], [78.8, 36.3], [72.4, 33.7], [69, 31.4], [65.7, 28.2], [63.5, 24.3],
     [40.6, -28.5], [39.4, -32.7], [39, -37.2],
   ] },
-  { name: '캐주얼동', height: 76.25, floors: 12, tint: '#5d7f95', finish: glass, ring: [
+  { name: '캐주얼동', height: 76.25, floors: 12, tint: '#c9ced1', arch: true, ring: [
     [60.6, 46.9], [60.5, 49.4], [59.5, 51.7], [57.1, 53.8], [53.2, 56.3], [19.8, 70.6],
     [11.3, 73.7], [-2.5, 77.8], [-14.2, 81.9], [-19.1, 70.5], [-23.7, 62.7], [-27.3, 57.6],
     [-32, 52.3], [-37.2, 47.3], [-42.7, 42.8], [-56.5, 34.4], [-53.2, 29.7], [-49.6, 25.6],
@@ -139,7 +139,7 @@ function towerFacade(rings, lights) {
   return new Parts().flat(vertices, lights ? '#52687a' : '#d3dde2', lights ? { ...glass, glow: -.5 } : steel).build();
 }
 
-function mallWing(parts, { ring, height, floors, tint, finish = cladding }, shift, ground, floor) {
+function mallWing(parts, { ring, height, floors, tint, finish = cladding, arch }, shift, ground, floor) {
   const outline = ring.map(([x, z]) => [x + shift[0], z + shift[1]]);
   const middle = new THREE.Box2().setFromPoints(outline.map(point => new THREE.Vector2(...point))).getCenter(new THREE.Vector2());
   const base = ground(middle.x, middle.y) - floor;
@@ -147,12 +147,45 @@ function mallWing(parts, { ring, height, floors, tint, finish = cladding }, shif
     middle.x + (x - middle.x) * scale, base + y, middle.y + (z - middle.y) * scale,
   ]);
   const top = at(height, .965);
-  wall(parts, [at(-1.5), at(4, .992), at(height - 3), top], tint, finish);
+  if (arch) {
+    // The mall's lower front is gold-copper cladding under the silver scales (photograph: Lotte World Mall from Seokchon Lake).
+    wall(parts, [at(-1.5), at(4, .992), at(17, .99)], '#c7a67b', cladding);
+    wall(parts, [at(17, .99), at(height - 3), top], tint, finish);
+  } else wall(parts, [at(-1.5), at(4, .992), at(height - 3), top], tint, finish);
   roof(parts, top, '#58636a');
   for (let level = 1; level < floors; level++) {
     const y = height * level / floors;
     wall(parts, [at(y - .38, 1.004), at(y, 1.004)], '#aeb9bd', steel);
   }
+  if (arch) mallArch(parts, outline, middle, base, height);
+}
+
+/** The south front of the mall: a rounded silver vault over the roof and a half-round glass window in the wall below it. */
+function mallArch(parts, outline, middle, base, height) {
+  let best;
+  for (let i = 0; i < outline.length; i++) {
+    const [ax, az] = outline[i], [bx, bz] = outline[(i + 1) % outline.length], length = Math.hypot(bx - ax, bz - az);
+    if (length < 30) continue;
+    let nx = bz - az, nz = ax - bx;
+    const norm = Math.hypot(nx, nz); nx /= norm; nz /= norm;
+    if (((ax + bx) / 2 - middle.x) * nx + ((az + bz) / 2 - middle.y) * nz < 0) { nx = -nx; nz = -nz; }
+    if (!best || nz > best.nz) best = { ax, az, bx, bz, nx, nz, length };
+  }
+  if (!best) return;
+  const { ax, az, bx, bz, nx, nz, length } = best, mx = (ax + bx) / 2, mz = (az + bz) / 2, dx = (bx - ax) / length, dz = (bz - az) / length;
+  const radius = 15, wide = Math.min(length, 60);
+  const rows = Array.from({ length: 9 }, (_, k) => {
+    const angle = Math.PI * k / 8;
+    return Array.from({ length: 13 }, (_, j) => {
+      const t = (j / 12 - .5) * wide, across = radius * (Math.cos(angle) - .9);
+      return [mx + dx * t + nx * across, base + height - 4 + radius * Math.sin(angle) * .55, mz + dz * t + nz * across];
+    });
+  });
+  parts.skin(rows, '#d3d6d8', cladding);
+  parts.skin(rows.toReversed(), '#d3d6d8', cladding);
+  const window = new THREE.CircleGeometry(15, 24, 0, Math.PI);
+  window.rotateY(Math.atan2(nx, nz)).translate(mx + nx * 1.2, base + height * .5, mz + nz * 1.2);
+  parts.add(window, undefined, '#7fa4b4', glass);
 }
 
 export function assembleLotte(group, plan, ground, material) {
