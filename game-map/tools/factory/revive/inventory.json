@@ -1,0 +1,4738 @@
+{
+ "v": 1,
+ "counts": {
+  "지도 모형": 102,
+  "멈춘 작업": 32
+ },
+ "verdicts": {
+  "정본 일치, 사진 대기": 85,
+  "그대로": 29,
+  "고쳐서": 20,
+  "새로": 0
+ },
+ "entries": [
+  {
+   "name": "도산안창호기념관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000053690",
+    "osm/way/608019614"
+   ],
+   "modelHeights": {
+    "surveyHeight": 7.35
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000053690": {
+     "tile": "-8_4",
+     "height": 7.35,
+     "heightFrom": "v",
+     "floors": 1,
+     "areaM2": 512,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/608019614"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 7.35m가 대조표 높이 7.35m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "국립중앙도서관 본관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11650000135360",
+    "gis_buildings/11650000143390"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11650000135360": {
+     "tile": "-11_7",
+     "height": 12.6,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 5637,
+     "outline": "끝남"
+    },
+    "gis_buildings/11650000143390": {
+     "tile": "-11_7",
+     "height": 26.5,
+     "heightFrom": "F",
+     "floors": 7,
+     "areaM2": 6377,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "서초문화예술회관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11650000068870",
+    "osm/way/175353456"
+   ],
+   "modelHeights": {
+    "surveyHeight": 22.8
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11650000068870": {
+     "tile": "-8_8",
+     "height": 22.8,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 1705,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/175353456"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 22.8m가 대조표 높이 22.8m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "한전아트센터",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11650000024840",
+    "gis_buildings/11650000061840",
+    "gis_buildings/11650000198990",
+    "gis_buildings/11650000221910",
+    "osm/way/379417019"
+   ],
+   "modelHeights": {
+    "surveyHeight": 92.43
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11650000024840": {
+     "tile": "-9_8",
+     "height": 92.43,
+     "heightFrom": "v",
+     "floors": 17,
+     "areaM2": 6791,
+     "outline": "끝남"
+    },
+    "gis_buildings/11650000061840": {
+     "tile": "-9_8",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 898,
+     "outline": "끝남"
+    },
+    "gis_buildings/11650000198990": {
+     "tile": "-9_8",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 2327,
+     "outline": "끝남"
+    },
+    "gis_buildings/11650000221910": {
+     "tile": "-9_8",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 2505,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/379417019"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 92.43m가 대조표 높이 92.43m와 4.6m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "서울풍물시장",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11230000367180",
+    "osm/way/416556412"
+   ],
+   "modelHeights": {
+    "displayHeight": 6.8
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11230000367180": {
+     "tile": "-9_-2",
+     "height": 16.0,
+     "heightFrom": "N",
+     "floors": 4,
+     "areaM2": 4589,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/416556412"
+   ],
+   "verdict": "고쳐서",
+   "reason": "모형 높이 6.8m, 대조표 높이 16.0m (오차 9.2m > 1.5m): 높이 부위를 대조표나 근거 문서에 맞춘다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "삼일로창고극장",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11140000002110",
+    "gis_buildings/11140000055190"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11140000002110": {
+     "tile": "-12_-1",
+     "height": 8.17,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 78,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000055190": {
+     "tile": "-12_-1",
+     "height": 7.13,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 60,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "소월아트홀",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11200000260800"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11200000260800": {
+     "tile": "-8_-1",
+     "height": 29.94,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 1180,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "전태일기념관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11110000184030"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11110000184030": {
+     "tile": "-12_-2",
+     "height": 23.5,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 472,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "청계천박물관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11200000301970"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11200000301970": {
+     "tile": "-8_-2",
+     "height": 20.2,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 1374,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "아라리오뮤지엄 인 스페이스",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11110000155580"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11110000155580": {
+     "tile": "-12_-3",
+     "height": 15.4,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 288,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "코엑스",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000280170",
+    "gis_buildings/11680000280210",
+    "osm/way/74013220"
+   ],
+   "modelHeights": {
+    "surveyHeight": 39.02,
+    "height": 22.0
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000280170": {
+     "tile": "-6_5",
+     "height": 39.02,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 20887,
+     "outline": "끝남"
+    },
+    "gis_buildings/11680000280210": {
+     "tile": "-6_5",
+     "height": 28.5,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 8351,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/74013220"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 39.02m가 대조표 높이 39.02m와 2.0m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "트레이드타워",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000280230",
+    "osm/way/74056379"
+   ],
+   "modelHeights": {
+    "surveyHeight": 227.0,
+    "height": 7.0
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000280230": {
+     "tile": "-6_5",
+     "height": 227.0,
+     "heightFrom": "v",
+     "floors": 54,
+     "areaM2": 2722,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/74056379"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 227.0m가 대조표 높이 227.0m와 11.4m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "아셈타워",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000280150",
+    "osm/way/74056384"
+   ],
+   "modelHeights": {
+    "surveyHeight": 171.28
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000280150": {
+     "tile": "-6_5",
+     "height": 171.28,
+     "heightFrom": "v",
+     "floors": 41,
+     "areaM2": 3168,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/74056384"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 171.28m가 대조표 높이 171.28m와 8.6m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "파르나스타워·그랜드 인터컨티넨탈 서울 파르나스",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000280140",
+    "osm/way/74056390"
+   ],
+   "modelHeights": {
+    "surveyHeight": 111.63
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000280140": {
+     "tile": "-6_5",
+     "height": 111.63,
+     "heightFrom": "v",
+     "floors": 33,
+     "areaM2": 10504,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/74056390"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 111.63m가 대조표 높이 111.63m와 5.6m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "웨스틴 서울 파르나스",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000280160"
+   ],
+   "modelHeights": {
+    "surveyHeight": 105.72,
+    "height": 2.2
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000280160": {
+     "tile": "-6_5",
+     "height": 105.72,
+     "heightFrom": "v",
+     "floors": 29,
+     "areaM2": 1942,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 105.72m가 대조표 높이 105.72m와 5.3m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "경기고등학교",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000141360",
+    "gis_buildings/11680000107740",
+    "gis_buildings/11680000063640",
+    "gis_buildings/11680000176550",
+    "gis_buildings/11680000063780"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000141360": {
+     "tile": "-6_4",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 802,
+     "outline": "끝남"
+    },
+    "gis_buildings/11680000107740": {
+     "tile": "-6_4",
+     "height": 4.0,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 1593,
+     "outline": "끝남"
+    },
+    "gis_buildings/11680000063640": {
+     "tile": "-6_4",
+     "height": 4.6,
+     "heightFrom": "F",
+     "floors": 1,
+     "areaM2": 44,
+     "outline": "끝남"
+    },
+    "gis_buildings/11680000176550": {
+     "tile": "-6_4",
+     "height": 7.36,
+     "heightFrom": "F",
+     "floors": 2,
+     "areaM2": 792,
+     "outline": "끝남"
+    },
+    "gis_buildings/11680000063780": {
+     "tile": "-6_4",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 679,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "도심공항타워",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000280200",
+    "osm/way/74056381"
+   ],
+   "modelHeights": {
+    "surveyHeight": 114.53
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000280200": {
+     "tile": "-6_5",
+     "height": 114.53,
+     "heightFrom": "v",
+     "floors": 26,
+     "areaM2": 1485,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/74056381"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 114.53m가 대조표 높이 114.53m와 5.7m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "글라스타워",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000253040",
+    "osm/way/85032873"
+   ],
+   "modelHeights": {
+    "surveyHeight": 138.0
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000253040": {
+     "tile": "-5_5",
+     "height": 138.0,
+     "heightFrom": "v",
+     "floors": 32,
+     "areaM2": 1193,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/85032873"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 138.0m가 대조표 높이 138.0m와 6.9m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "파크 하얏트 서울",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000079990",
+    "osm/way/85032870"
+   ],
+   "modelHeights": {
+    "surveyHeight": 100.9
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000079990": {
+     "tile": "-5_5",
+     "height": 100.9,
+     "heightFrom": "v",
+     "floors": 24,
+     "areaM2": 903,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/85032870"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 100.9m가 대조표 높이 100.9m와 5.0m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "현대아이파크타워",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000247990",
+    "osm/way/85032872"
+   ],
+   "modelHeights": {
+    "surveyHeight": 48.6
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000247990": {
+     "tile": "-6_5",
+     "height": 94.13,
+     "heightFrom": "v",
+     "floors": 15,
+     "areaM2": 1284,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/85032872"
+   ],
+   "verdict": "고쳐서",
+   "reason": "모형 높이 48.6m, 대조표 높이 94.13m (오차 45.5m > 4.7m): 높이 부위를 대조표나 근거 문서에 맞춘다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "현대백화점 무역센터점",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000279420"
+   ],
+   "modelHeights": {
+    "surveyHeight": 35.8
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000279420": {
+     "tile": "-6_5",
+     "height": 63.2,
+     "heightFrom": "v",
+     "floors": 11,
+     "areaM2": 3672,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "고쳐서",
+   "reason": "모형 높이 35.8m, 대조표 높이 63.2m (오차 27.4m > 3.2m): 높이 부위를 대조표나 근거 문서에 맞춘다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "코엑스 신한카드 아티움",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000280220",
+    "osm/way/74056387"
+   ],
+   "modelHeights": {
+    "surveyHeight": 39.9
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000280220": {
+     "tile": "-6_5",
+     "height": 39.9,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 2783,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/74056387"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 39.9m가 대조표 높이 39.9m와 2.0m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "국가무형유산전수교육관(민속극장 풍류)",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000278190"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000278190": {
+     "tile": "-7_5",
+     "height": 40.9,
+     "heightFrom": "v",
+     "floors": 10,
+     "areaM2": 1590,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "강남구민회관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000263680",
+    "osm/way/775919572"
+   ],
+   "modelHeights": {
+    "surveyHeight": 32.7
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000263680": {
+     "tile": "-5_7",
+     "height": 32.7,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 1451,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/775919572"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 32.7m가 대조표 높이 32.7m와 1.6m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "송파어린이도서관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000156890",
+    "osm/way/259584100"
+   ],
+   "modelHeights": {
+    "surveyHeight": 14.57
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000156890": {
+     "tile": "-4_5",
+     "height": 14.57,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 364,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/259584100"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 14.57m가 대조표 높이 14.57m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "백암아트홀",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000056030",
+    "osm/way/170336981"
+   ],
+   "modelHeights": {
+    "surveyHeight": 19.8
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000056030": {
+     "tile": "-5_5",
+     "height": 22.8,
+     "heightFrom": "F",
+     "floors": 6,
+     "areaM2": 480,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/170336981"
+   ],
+   "verdict": "고쳐서",
+   "reason": "모형 높이 19.8m, 대조표 높이 22.8m (오차 3.0m > 1.5m): 높이 부위를 대조표나 근거 문서에 맞춘다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "강남구립 개포하늘꿈도서관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "osm/way/1457457511"
+   ],
+   "modelHeights": {
+    "surveyHeight": 19.4
+   },
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/way/1457457511"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "한국문화의집 KOUS",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000133200"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000133200": {
+     "tile": "-6_6",
+     "height": 16.42,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 964,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "송파문화원",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000175170"
+   ],
+   "modelHeights": {
+    "displayHeight": 7.0
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000175170": {
+     "tile": "-4_5",
+     "height": 8.2,
+     "heightFrom": "F",
+     "floors": 2,
+     "areaM2": 1280,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 7.0m가 대조표 높이 8.2m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "롯데월드 실내 어드벤처",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000181010",
+    "osm/way/26281660"
+   ],
+   "modelHeights": {
+    "displayHeight": 50.25
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000181010": {
+     "tile": "-2_5",
+     "height": 50.25,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 40161,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/26281660"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 50.25m가 대조표 높이 50.25m와 2.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "롯데월드 실내 판매시설",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000279560",
+    "gis_buildings/11710000186080"
+   ],
+   "modelHeights": {
+    "displayHeight": 34.0
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000279560": {
+     "tile": "-2_5",
+     "height": 34.0,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 5799,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000186080": {
+     "tile": "-2_5",
+     "height": 34.0,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 3859,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 34.0m가 대조표 높이 34.0m와 1.7m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "잠실체육관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000175140",
+    "osm/way/76296795"
+   ],
+   "modelHeights": {
+    "displayHeight": 41.0
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000175140": {
+     "tile": "-4_4",
+     "height": 41.0,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 11498,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/76296795"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 41.0m가 대조표 높이 41.0m와 2.1m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "한성백제박물관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000250240",
+    "osm/way/415026027"
+   ],
+   "modelHeights": {
+    "displayHeight": 15.2
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000250240": {
+     "tile": "0_5",
+     "height": 15.2,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 4736,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/415026027"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 15.2m가 대조표 높이 15.2m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "서울아산병원",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000129350",
+    "gis_buildings/11710000129650",
+    "gis_buildings/11710000129300",
+    "gis_buildings/11710000279880"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000129350": {
+     "tile": "-1_3",
+     "height": 80.2,
+     "heightFrom": "v",
+     "floors": 18,
+     "areaM2": 10430,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000129650": {
+     "tile": "-1_3",
+     "height": 57.4,
+     "heightFrom": "v",
+     "floors": 13,
+     "areaM2": 10412,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000129300": {
+     "tile": "-1_3",
+     "height": 72.08,
+     "heightFrom": "v",
+     "floors": 15,
+     "areaM2": 9322,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000279880": {
+     "tile": "-1_3",
+     "height": 19.18,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 2959,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "서울올림픽기념관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000231750"
+   ],
+   "modelHeights": {
+    "displayHeight": 10.5
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000231750": {
+     "tile": "0_4",
+     "height": 8.85,
+     "heightFrom": "N",
+     "floors": 1,
+     "areaM2": 1288,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "고쳐서",
+   "reason": "모형 높이 10.5m, 대조표 높이 8.85m (오차 1.7m > 1.5m): 높이 부위를 대조표나 근거 문서에 맞춘다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "석촌호수 아뜰리에",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000182580",
+    "osm/way/802071227"
+   ],
+   "modelHeights": {
+    "displayHeight": 8.27
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000182580": {
+     "tile": "-2_6",
+     "height": 8.27,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 257,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/802071227"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 8.27m가 대조표 높이 8.27m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "소마미술관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000205300",
+    "gis_buildings/11710000205290",
+    "osm/relation/6185424"
+   ],
+   "modelHeights": {
+    "surveyHeight": 13.2
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000205300": {
+     "tile": "0_4",
+     "height": 13.2,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 1018,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000205290": {
+     "tile": "0_4",
+     "height": 13.2,
+     "heightFrom": "N",
+     "floors": 2,
+     "areaM2": 236,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/relation/6185424"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 13.2m가 대조표 높이 13.2m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "강동어린이회관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11740000080330",
+    "osm/way/1051699585"
+   ],
+   "modelHeights": {
+    "displayHeight": 14.8
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11740000080330": {
+     "tile": "0_3",
+     "height": 14.8,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 507,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/1051699585"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 14.8m가 대조표 높이 14.8m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "서울놀이마당",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000184700",
+    "osm/way/73533847"
+   ],
+   "modelHeights": {
+    "displayHeight": 14.5
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000184700": {
+     "tile": "-2_5",
+     "height": 14.5,
+     "heightFrom": "v",
+     "floors": 1,
+     "areaM2": 2017,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/73533847"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 14.5m가 대조표 높이 14.5m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "송파책박물관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "osm/way/690415744"
+   ],
+   "modelHeights": {
+    "displayHeight": 14.2
+   },
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/way/690415744"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "예송미술관",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000173770",
+    "osm/way/1056860729"
+   ],
+   "modelHeights": {
+    "displayHeight": 23.8
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000173770": {
+     "tile": "-3_6",
+     "height": 23.8,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 1356,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/1056860729"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 23.8m가 대조표 높이 23.8m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "뚝섬 자벌레(한강이야기전시관)",
+   "file": "game-map/src/world-real/gangnam-landmarks.js",
+   "keys": [
+    "osm/way/275617366"
+   ],
+   "modelHeights": {
+    "surveyHeight": 27.0
+   },
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/way/275617366"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "홍익대학교 정문(홍문관)",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000248140",
+    "osm/way/1441620363"
+   ],
+   "modelHeights": {
+    "surveyHeight": 64.75
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000248140": {
+     "tile": "-18_0",
+     "height": 64.75,
+     "heightFrom": "v",
+     "floors": 16,
+     "areaM2": 3670,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/1441620363"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 64.75m가 대조표 높이 64.75m와 3.2m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "KT&G 상상마당 홍대",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000282410",
+    "osm/way/299797614"
+   ],
+   "modelHeights": {
+    "surveyHeight": 28.1
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000282410": {
+     "tile": "-18_0",
+     "height": 28.1,
+     "heightFrom": "v",
+     "floors": 7,
+     "areaM2": 385,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/299797614"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "모형 높이 28.1m가 대조표 높이 28.1m와 1.5m 안에서 맞는다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "마포평생학습관",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000024020"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000024020": {
+     "tile": "-18_0",
+     "height": 26.9,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 1729,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "연세대학교 김대중도서관",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000208660",
+    "gis_buildings/11440000269630"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000208660": {
+     "tile": "-18_0",
+     "height": 25.15,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 48,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000269630": {
+     "tile": "-18_0",
+     "height": 25.15,
+     "heightFrom": "N",
+     "floors": 5,
+     "areaM2": 728,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "마포중앙도서관",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000480030"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000480030": {
+     "tile": "-20_-1",
+     "height": 39.7,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 4914,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "마포소금나루도서관",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "osm/way/1546680609"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/way/1546680609"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "마포구립서강도서관",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000140610"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000140610": {
+     "tile": "-17_1",
+     "height": 26.4,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 556,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "이한열기념관",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000295700"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000295700": {
+     "tile": "-17_0",
+     "height": 11.7,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 88,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "최규하 가옥",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000288390"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000288390": {
+     "tile": "-19_0",
+     "height": 7.1,
+     "heightFrom": "F",
+     "floors": 2,
+     "areaM2": 182,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "탈영역우정국",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000139130"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000139130": {
+     "tile": "-18_1",
+     "height": 7.83,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 169,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "극장PLOT",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11410000427650"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11410000427650": {
+     "tile": "-17_0",
+     "height": 15.0,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 152,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "마포아트센터",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000321610"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000321610": {
+     "tile": "-16_1",
+     "height": 27.2,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 4389,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "신촌문화발전소",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11410001216200"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11410001216200": {
+     "tile": "-17_0",
+     "height": 15.81,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 167,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "신한카드 SOL페이 스퀘어",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000019930"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000019930": {
+     "tile": "-19_0",
+     "height": 137.4,
+     "heightFrom": "N",
+     "floors": 39,
+     "areaM2": 1354,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "연희예술극장",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11410001094410"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11410001094410": {
+     "tile": "-18_-1",
+     "height": 29.5,
+     "heightFrom": "v",
+     "floors": 8,
+     "areaM2": 252,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "콘서트홀 나누",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000028170"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000028170": {
+     "tile": "-20_0",
+     "height": 13.35,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 107,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "포스트극장",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000295740"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000295740": {
+     "tile": "-18_0",
+     "height": 27.06,
+     "heightFrom": "v",
+     "floors": 7,
+     "areaM2": 174,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "홍대 롤링홀",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000245540"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000245540": {
+     "tile": "-19_1",
+     "height": 23.2,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 270,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "AK플라자 홍대",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000676010",
+    "gis_buildings/11440000676000"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000676010": {
+     "tile": "-18_0",
+     "height": 65.5,
+     "heightFrom": "v",
+     "floors": 13,
+     "areaM2": 251,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000676000": {
+     "tile": "-18_0",
+     "height": 69.8,
+     "heightFrom": "v",
+     "floors": 10,
+     "areaM2": 2535,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "롯데호텔 L7 홍대",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000490260"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000490260": {
+     "tile": "-18_0",
+     "height": 80.0,
+     "heightFrom": "v",
+     "floors": 20,
+     "areaM2": 1357,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "라이즈호텔",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000544140"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000544140": {
+     "tile": "-18_0",
+     "height": 79.6,
+     "heightFrom": "v",
+     "floors": 20,
+     "areaM2": 1757,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "MERCURE 앰배서더 HOTEL 홍대",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000617670"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000617670": {
+     "tile": "-18_0",
+     "height": 74.0,
+     "heightFrom": "v",
+     "floors": 18,
+     "areaM2": 907,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "서교타워",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000223990"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000223990": {
+     "tile": "-18_0",
+     "height": 72.7,
+     "heightFrom": "v",
+     "floors": 19,
+     "areaM2": 647,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "LG팰리스빌딩",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000291480"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000291480": {
+     "tile": "-18_0",
+     "height": 71.94,
+     "heightFrom": "v",
+     "floors": 18,
+     "areaM2": 2107,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "파라다이스텔",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000027680"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000027680": {
+     "tile": "-18_0",
+     "height": 70.35,
+     "heightFrom": "v",
+     "floors": 19,
+     "areaM2": 706,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "마젤란21 오피스텔",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000030340"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000030340": {
+     "tile": "-18_0",
+     "height": 65.5,
+     "heightFrom": "v",
+     "floors": 18,
+     "areaM2": 636,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "미래프라자",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000306670"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000306670": {
+     "tile": "-18_0",
+     "height": 65.21,
+     "heightFrom": "v",
+     "floors": 15,
+     "areaM2": 396,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "토로스 쇼핑타워",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000027340"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000027340": {
+     "tile": "-18_0",
+     "height": 57.5,
+     "heightFrom": "v",
+     "floors": 11,
+     "areaM2": 833,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "제2기숙사",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000393870"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000393870": {
+     "tile": "-18_1",
+     "height": 74.5,
+     "heightFrom": "v",
+     "floors": 24,
+     "areaM2": 2144,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "메세나폴리스",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000239600"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000239600": {
+     "tile": "-19_0",
+     "height": 164.0,
+     "heightFrom": "v",
+     "floors": 32,
+     "areaM2": 1947,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "마포 한강 2차 푸르지오",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11440000396820"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11440000396820": {
+     "tile": "-19_0",
+     "height": 118.22,
+     "heightFrom": "v",
+     "floors": 36,
+     "areaM2": 6633,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "DMC 래미안 e편한세상",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11410000340210"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11410000340210": {
+     "tile": "-20_-2",
+     "height": 104.05,
+     "heightFrom": "v",
+     "floors": 35,
+     "areaM2": 905,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "세브란스병원 본관",
+   "file": "game-map/src/world-real/hongdae/buildings.js",
+   "keys": [
+    "gis_buildings/11410000467150"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11410000467150": {
+     "tile": "-17_-1",
+     "height": 104.0,
+     "heightFrom": "v",
+     "floors": 21,
+     "areaM2": 12850,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "평화시장",
+   "file": "game-map/src/world-real/dongdaemun-landmarks.js",
+   "keys": [
+    "gis_buildings/11140000061990",
+    "gis_buildings/11140000139290",
+    "osm/way/759409643",
+    "osm/way/628936822"
+   ],
+   "modelHeights": {
+    "displayHeight": 13.6
+   },
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11140000061990": {
+     "tile": "-11_-2",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 4317,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000139290": {
+     "tile": "-10_-2",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 3762,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/759409643",
+    "osm/way/628936822"
+   ],
+   "verdict": "고쳐서",
+   "reason": "모형 높이 13.6m, 대조표 높이 10.74m (오차 2.9m > 1.5m): 높이 부위를 대조표나 근거 문서에 맞춘다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "동대문종합시장",
+   "file": "game-map/src/world-real/dongdaemun-landmarks.js",
+   "keys": [
+    "gis_buildings/11110000090280",
+    "gis_buildings/11110000053990",
+    "gis_buildings/11110000061690"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11110000090280": {
+     "tile": "-10_-2",
+     "height": 27.7,
+     "heightFrom": "v",
+     "floors": 7,
+     "areaM2": 8755,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000053990": {
+     "tile": "-10_-2",
+     "height": 4.1,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 4209,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000061690": {
+     "tile": "-11_-2",
+     "height": 14.46,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 241,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "광장시장",
+   "file": "game-map/src/world-real/dongdaemun-landmarks.js",
+   "keys": [
+    "gis_buildings/11110000209130"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11110000209130": {
+     "tile": "-11_-2",
+     "height": 7.4,
+     "heightFrom": "F",
+     "floors": 2,
+     "areaM2": 13027,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "두산타워",
+   "file": "game-map/src/world-real/dongdaemun-landmarks.js",
+   "keys": [
+    "gis_buildings/11140000374420"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11140000374420": {
+     "tile": "-10_-2",
+     "height": 156.15,
+     "heightFrom": "v",
+     "floors": 34,
+     "areaM2": 1409,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "밀리오레",
+   "file": "game-map/src/world-real/dongdaemun-landmarks.js",
+   "keys": [
+    "gis_buildings/11140000040530",
+    "gis_buildings/11140000042900",
+    "gis_buildings/11140000080170",
+    "gis_buildings/11140000202430"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11140000040530": {
+     "tile": "-10_-2",
+     "height": 90.6,
+     "heightFrom": "v",
+     "floors": 20,
+     "areaM2": 2138,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000042900": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 3,
+     "outline": "찾는 중"
+    },
+    "gis_buildings/11140000080170": {
+     "tile": "-10_-2",
+     "height": 4.6,
+     "heightFrom": "F",
+     "floors": 1,
+     "areaM2": 7,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000202430": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 4,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "현대시티타워",
+   "file": "game-map/src/world-real/dongdaemun-landmarks.js",
+   "keys": [
+    "gis_buildings/11140000065100",
+    "gis_buildings/11140000022260",
+    "gis_buildings/11140000071630",
+    "gis_buildings/11140000082120",
+    "gis_buildings/11140000116310",
+    "gis_buildings/11140000158600"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11140000065100": {
+     "tile": "-10_-2",
+     "height": 99.6,
+     "heightFrom": "v",
+     "floors": 23,
+     "areaM2": 3454,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000022260": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 62,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000071630": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 12,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000082120": {
+     "tile": "-10_-2",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 632,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000116310": {
+     "tile": "-10_-2",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 840,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000158600": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 5,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "맥스타일",
+   "file": "game-map/src/world-real/dongdaemun-landmarks.js",
+   "keys": [
+    "gis_buildings/11140000212170"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11140000212170": {
+     "tile": "-10_-2",
+     "height": 86.95,
+     "heightFrom": "v",
+     "floors": 18,
+     "areaM2": 587,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "후암교회",
+   "file": "game-map/src/world-real/namsan-buildings.js",
+   "keys": [
+    "gis_buildings/11170000099490",
+    "gis_buildings/11170000099420",
+    "gis_buildings/11170000142140"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11170000099490": {
+     "tile": "-13_1",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 738,
+     "outline": "끝남"
+    },
+    "gis_buildings/11170000099420": {
+     "tile": "-13_1",
+     "height": 27.16,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 145,
+     "outline": "끝남"
+    },
+    "gis_buildings/11170000142140": {
+     "tile": "-13_1",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 62,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "남산도서관",
+   "file": "game-map/src/world-real/namsan-buildings.js",
+   "keys": [
+    "gis_buildings/11170000088000"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11170000088000": {
+     "tile": "-13_0",
+     "height": 24.0,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 2659,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "삼성전자 서초사옥",
+   "file": "game-map/src/world-real/gangnam/towers.js",
+   "keys": [
+    "gis_buildings/11650000083670",
+    "gis_buildings/11650000123850",
+    "osm/relation/8311185"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11650000083670": {
+     "tile": "-9_7",
+     "height": 199.28,
+     "heightFrom": "v",
+     "floors": 44,
+     "areaM2": 6723,
+     "outline": "끝남"
+    },
+    "gis_buildings/11650000123850": {
+     "tile": "-9_7",
+     "height": 4.6,
+     "heightFrom": "F",
+     "floors": 1,
+     "areaM2": 136,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/relation/8311185"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "삼성생명 서초타워",
+   "file": "game-map/src/world-real/gangnam/towers.js",
+   "keys": [
+    "gis_buildings/11650000179380"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11650000179380": {
+     "tile": "-9_7",
+     "height": 149.82,
+     "heightFrom": "v",
+     "floors": 34,
+     "areaM2": 2573,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "삼성화재 서초타워",
+   "file": "game-map/src/world-real/gangnam/towers.js",
+   "keys": [
+    "gis_buildings/11650000172220",
+    "gis_buildings/11650000014280"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11650000172220": {
+     "tile": "-9_7",
+     "height": 150.0,
+     "heightFrom": "v",
+     "floors": 32,
+     "areaM2": 1697,
+     "outline": "끝남"
+    },
+    "gis_buildings/11650000014280": {
+     "tile": "-9_7",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 62,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "교보타워",
+   "file": "game-map/src/world-real/gangnam/towers.js",
+   "keys": [
+    "gis_buildings/11650000162140",
+    "gis_buildings/11650000138380"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11650000162140": {
+     "tile": "-9_6",
+     "height": 117.88,
+     "heightFrom": "v",
+     "floors": 25,
+     "areaM2": 3134,
+     "outline": "끝남"
+    },
+    "gis_buildings/11650000138380": {
+     "tile": "-9_6",
+     "height": 4.6,
+     "heightFrom": "F",
+     "floors": 1,
+     "areaM2": 112,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "롯데월드타워·롯데월드몰",
+   "file": "game-map/src/world-real/lotte-tower.js",
+   "keys": [
+    "osm/way/357630219",
+    "osm/way/914963586"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "osm/way/914963586": {
+     "tile": "-2_5",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 4737,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/357630219"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "잠실 명소(주경기장·평화의문·매직캐슬·어트랙션)",
+   "file": "game-map/src/world-real/jamsil-landmarks.js",
+   "keys": [
+    "gis_buildings/11710000229770",
+    "gis_buildings/11710000279470",
+    "osm/relation/16563734",
+    "osm/relation/20348235",
+    "osm/way/714737958"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11710000229770": {
+     "tile": "-1_4",
+     "height": 24.0,
+     "heightFrom": "o",
+     "floors": 4,
+     "areaM2": 1602,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000279470": {
+     "tile": "-2_5",
+     "height": 7.36,
+     "heightFrom": "F",
+     "floors": 2,
+     "areaM2": 412,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/relation/16563734",
+    "osm/relation/20348235",
+    "osm/way/714737958"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "동대문디자인플라자",
+   "file": "game-map/src/world-real/ddp.js",
+   "keys": [
+    "osm/relation/10647068"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/relation/10647068"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "동대문 광장",
+   "file": "game-map/src/world-real/dongdaemun-plaza.js",
+   "keys": [
+    "gis_buildings/11110000090280",
+    "gis_buildings/11140000061990",
+    "gis_buildings/11140000139290"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11110000090280": {
+     "tile": "-10_-2",
+     "height": 27.7,
+     "heightFrom": "v",
+     "floors": 7,
+     "areaM2": 8755,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000061990": {
+     "tile": "-11_-2",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 4317,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000139290": {
+     "tile": "-10_-2",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 3762,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "한옥 지붕과 가옥",
+   "file": "game-map/src/world-real/hanok.js",
+   "keys": [
+    "osm/way/320783808"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/way/320783808"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "남산 정상 시설",
+   "file": "game-map/src/world-real/namsan-summit.js",
+   "keys": [
+    "gis_buildings/11140000194840",
+    "osm/relation/16474080",
+    "osm/way/304260844",
+    "osm/way/378371654"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11140000194840": {
+     "tile": "-12_0",
+     "height": 14.2,
+     "heightFrom": "F",
+     "floors": 4,
+     "areaM2": 203,
+     "outline": "끝남"
+    },
+    "osm/way/304260844": {
+     "tile": "-12_0",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 179,
+     "outline": "끝남"
+    },
+    "osm/way/378371654": {
+     "tile": "-12_0",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 73,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/relation/16474080"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "남산 높이표",
+   "file": "game-map/src/world-real/namsan-heights.js",
+   "keys": [
+    "gis_buildings/11140",
+    "gis_buildings/11140000012050",
+    "gis_buildings/11140000093480",
+    "gis_buildings/11140000212740",
+    "gis_buildings/11170",
+    "gis_buildings/11170000082100",
+    "gis_buildings/11170000088080",
+    "gis_buildings/11170000138890"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11140000012050": {
+     "tile": "-12_0",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 263,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000093480": {
+     "tile": "-12_0",
+     "height": 20.0,
+     "heightFrom": "N",
+     "floors": 5,
+     "areaM2": 964,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000212740": {
+     "tile": "-13_0",
+     "height": 7.7,
+     "heightFrom": "v",
+     "floors": 1,
+     "areaM2": 1129,
+     "outline": "끝남"
+    },
+    "gis_buildings/11170000082100": {
+     "tile": "-13_0",
+     "height": 15.4,
+     "heightFrom": "F",
+     "floors": 5,
+     "areaM2": 159,
+     "outline": "끝남"
+    },
+    "gis_buildings/11170000088080": {
+     "tile": "-13_0",
+     "height": 14.12,
+     "heightFrom": "F",
+     "floors": 4,
+     "areaM2": 1797,
+     "outline": "끝남"
+    },
+    "gis_buildings/11170000138890": {
+     "tile": "-12_1",
+     "height": 11.7,
+     "heightFrom": "N",
+     "floors": 3,
+     "areaM2": 257,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "gis_buildings/11140",
+    "gis_buildings/11170"
+   ],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "남산 밭",
+   "file": "game-map/src/world-real/namsan-fields.js",
+   "keys": [
+    "osm/way/364000308",
+    "osm/way/364000309",
+    "osm/way/364000310",
+    "osm/way/364000312",
+    "osm/way/985859844"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/way/364000308",
+    "osm/way/364000309",
+    "osm/way/364000310",
+    "osm/way/364000312",
+    "osm/way/985859844"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "남산골 한옥마을",
+   "file": "game-map/src/world-real/namsangol.js",
+   "keys": [
+    "osm/way/369965861"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/way/369965861"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "참좋은병원",
+   "file": "game-map/src/world-real/street-buildings/chamjoeun-hospital.js",
+   "keys": [
+    "osm/way/750882342"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/way/750882342"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "가 타워",
+   "file": "game-map/src/world-real/street-buildings/ga-tower.js",
+   "keys": [
+    "osm/way/1574990981"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/way/1574990981"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "N서울타워",
+   "file": "game-map/src/world-real/street-buildings/namsan-tower.js",
+   "keys": [
+    "gis_buildings/11170000087930"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11170000087930": {
+     "tile": "-12_0",
+     "height": 60.0,
+     "heightFrom": "o",
+     "floors": 18,
+     "areaM2": 405,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "터미널",
+   "file": "game-map/src/world-real/street-buildings/terminal-plan.js",
+   "keys": [
+    "osm/way/280058713"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {},
+   "missingFacts": [
+    "osm/way/280058713"
+   ],
+   "verdict": "고쳐서",
+   "reason": "대조표에서 키를 찾지 못했다: 키가 서울 대조표 조각 밖이거나 옛 번호다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "삼성 시설",
+   "file": "game-map/src/world-real/samseong-landmarks.js",
+   "keys": [
+    "gis_buildings/11680000010740",
+    "gis_buildings/11680000069470",
+    "gis_buildings/11680000195560",
+    "gis_buildings/11680000209340"
+   ],
+   "modelHeights": {},
+   "kind": "지도 모형",
+   "facts": {
+    "gis_buildings/11680000010740": {
+     "tile": "-5_5",
+     "height": 19.08,
+     "heightFrom": "F",
+     "floors": 4,
+     "areaM2": 2398,
+     "outline": "끝남"
+    },
+    "gis_buildings/11680000069470": {
+     "tile": "-5_5",
+     "height": 4.72,
+     "heightFrom": "N",
+     "floors": 1,
+     "areaM2": 607,
+     "outline": "끝남"
+    },
+    "gis_buildings/11680000195560": {
+     "tile": "-5_5",
+     "height": 87.5,
+     "heightFrom": "F",
+     "floors": 22,
+     "areaM2": 3507,
+     "outline": "끝남"
+    },
+    "gis_buildings/11680000209340": {
+     "tile": "-5_5",
+     "height": 18.3,
+     "heightFrom": "F",
+     "floors": 5,
+     "areaM2": 3620,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "정본 일치, 사진 대기",
+   "reason": "높이는 대조표 건물 높이를 그대로 쓴다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "stash jamsil-wip",
+   "from": "stash@{0} (870d1cfc)",
+   "files": [
+    "design/TERRAIN-DATA-CANON.md",
+    "game-map/geodata/cities/seoul/landmarks.json",
+    "game-map/geodata/cities/seoul/regions.json",
+    "game-map/src/world-real/gangnam-landmarks.js",
+    "game-map/src/world-real/jamsil-landmarks.js",
+    "game-map/src/world-real/lotte-tower.js",
+    "game-map/src/world-real/seoul-landmarks.js",
+    "game-map/src/world-real/tile-world.js",
+    "game-map/tools/geography/seoul_landmarks.py"
+   ],
+   "keys": [
+    "gis_buildings/11710000129300",
+    "gis_buildings/11710000129350",
+    "gis_buildings/11710000129650",
+    "gis_buildings/11710000156890",
+    "gis_buildings/11710000173770",
+    "gis_buildings/11710000175140",
+    "gis_buildings/11710000175170",
+    "gis_buildings/11710000181010",
+    "gis_buildings/11710000182580",
+    "gis_buildings/11710000184700",
+    "gis_buildings/11710000186080",
+    "gis_buildings/11710000205290",
+    "gis_buildings/11710000205300",
+    "gis_buildings/11710000229770",
+    "gis_buildings/11710000231750",
+    "gis_buildings/11710000250240",
+    "gis_buildings/11710000279470",
+    "gis_buildings/11710000279560",
+    "gis_buildings/11710000279880",
+    "gis_buildings/11740000080330",
+    "gis_buildings/15689",
+    "gis_buildings/17517",
+    "osm/relation/10647068",
+    "osm/relation/16563734",
+    "osm/relation/20348235",
+    "osm/relation/6185424",
+    "osm/way/1051699585",
+    "osm/way/1056860729",
+    "osm/way/259584100",
+    "osm/way/26281660",
+    "osm/way/275617366",
+    "osm/way/320783808",
+    "osm/way/357630219",
+    "osm/way/415026027",
+    "osm/way/690415744",
+    "osm/way/714737958",
+    "osm/way/73533847",
+    "osm/way/76296795",
+    "osm/way/802071227",
+    "osm/way/914963586"
+   ],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {
+    "gis_buildings/11710000129300": {
+     "tile": "-1_3",
+     "height": 72.08,
+     "heightFrom": "v",
+     "floors": 15,
+     "areaM2": 9322,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000129350": {
+     "tile": "-1_3",
+     "height": 80.2,
+     "heightFrom": "v",
+     "floors": 18,
+     "areaM2": 10430,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000129650": {
+     "tile": "-1_3",
+     "height": 57.4,
+     "heightFrom": "v",
+     "floors": 13,
+     "areaM2": 10412,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000156890": {
+     "tile": "-4_5",
+     "height": 14.57,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 364,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000173770": {
+     "tile": "-3_6",
+     "height": 23.8,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 1356,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000175140": {
+     "tile": "-4_4",
+     "height": 41.0,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 11498,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000175170": {
+     "tile": "-4_5",
+     "height": 8.2,
+     "heightFrom": "F",
+     "floors": 2,
+     "areaM2": 1280,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000181010": {
+     "tile": "-2_5",
+     "height": 50.25,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 40161,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000182580": {
+     "tile": "-2_6",
+     "height": 8.27,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 257,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000184700": {
+     "tile": "-2_5",
+     "height": 14.5,
+     "heightFrom": "v",
+     "floors": 1,
+     "areaM2": 2017,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000186080": {
+     "tile": "-2_5",
+     "height": 34.0,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 3859,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000205290": {
+     "tile": "0_4",
+     "height": 13.2,
+     "heightFrom": "N",
+     "floors": 2,
+     "areaM2": 236,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000205300": {
+     "tile": "0_4",
+     "height": 13.2,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 1018,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000229770": {
+     "tile": "-1_4",
+     "height": 24.0,
+     "heightFrom": "o",
+     "floors": 4,
+     "areaM2": 1602,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000231750": {
+     "tile": "0_4",
+     "height": 8.85,
+     "heightFrom": "N",
+     "floors": 1,
+     "areaM2": 1288,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000250240": {
+     "tile": "0_5",
+     "height": 15.2,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 4736,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000279470": {
+     "tile": "-2_5",
+     "height": 7.36,
+     "heightFrom": "F",
+     "floors": 2,
+     "areaM2": 412,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000279560": {
+     "tile": "-2_5",
+     "height": 34.0,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 5799,
+     "outline": "끝남"
+    },
+    "gis_buildings/11710000279880": {
+     "tile": "-1_3",
+     "height": 19.18,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 2959,
+     "outline": "끝남"
+    },
+    "gis_buildings/11740000080330": {
+     "tile": "0_3",
+     "height": 14.8,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 507,
+     "outline": "끝남"
+    },
+    "osm/way/914963586": {
+     "tile": "-2_5",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 4737,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "gis_buildings/15689",
+    "gis_buildings/17517",
+    "osm/relation/10647068",
+    "osm/relation/16563734",
+    "osm/relation/20348235",
+    "osm/relation/6185424",
+    "osm/way/1051699585",
+    "osm/way/1056860729",
+    "osm/way/259584100",
+    "osm/way/26281660",
+    "osm/way/275617366",
+    "osm/way/320783808",
+    "osm/way/357630219",
+    "osm/way/415026027",
+    "osm/way/690415744",
+    "osm/way/714737958",
+    "osm/way/73533847",
+    "osm/way/76296795",
+    "osm/way/802071227"
+   ],
+   "verdict": "고쳐서",
+   "reason": "롯데월드타워·잠실 명소 모형을 `git show stash@{0}:<경로>`로 읽어 옮겼고 몰 외장을 은색 금속으로 고쳤다(실물 사진과 대조). 반영 커밋은 아직 없다(game-map 훅).",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "branch feat/ads-12121504",
+   "from": "feat/ads-12121504 (a19a8a0f)",
+   "files": [
+    "SKY-ADS-CANON.md",
+    "game-map/public/ads/seoul-ground-sites.json",
+    "game-map/public/ads/test-pole-9x16.svg",
+    "game-map/src/ads.test.js",
+    "game-map/src/ads/catalog.js",
+    "game-map/src/ads/ground-parts.js",
+    "game-map/src/ads/ground.js",
+    "game-map/tools/ads/ground-sites.mjs",
+    "game-map/tools/ads/seoul-real-ads.json",
+    "records/BILLBOARD-ADS-GROUND-20261213.md",
+    "research/billboard-ad-poc/README.md",
+    "research/billboard-ad-poc/evidence/ground-check-dongdaemun.json",
+    "research/billboard-ad-poc/evidence/ground-check-gangnam.json",
+    "research/billboard-ad-poc/evidence/ground-check.json",
+    "research/billboard-ad-poc/evidence/ground-dongdaemun-roof-screen-day.jpg",
+    "research/billboard-ad-poc/evidence/ground-dongdaemun-wall-screen-night.jpg",
+    "research/billboard-ad-poc/evidence/ground-gangnam-media-pole-night.jpg",
+    "research/billboard-ad-poc/evidence/ground-gangnam-overview-night.jpg",
+    "research/billboard-ad-poc/evidence/ground-gangnam-roof-screen-night.jpg",
+    "research/billboard-ad-poc/evidence/ground-gangnam-wall-screen-day.jpg",
+    "research/billboard-ad-poc/evidence/ground-osm-screen-day.jpg",
+    "research/billboard-ad-poc/evidence/ground-roof-screen-day.jpg",
+    "research/billboard-ad-poc/evidence/ground-shelter-night.jpg",
+    "research/billboard-ad-poc/evidence/ground-wall-screen-night.jpg",
+    "research/billboard-ad-poc/evidence/sky-check-after-ground.json",
+    "research/billboard-ad-poc/ground-check.mjs"
+   ],
+   "filesCount": 26,
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 건물 작업이 아니다(`gfx-*` 이미 병합된 내용, `ads`·`product` 건물 작업 아님)",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "branch feat/cms-12121438",
+   "from": "feat/cms-12121438 (3436ceaf)",
+   "files": [
+    "evidence/cms-record.md",
+    "records/SEOUL-SOURCES-20261212.md",
+    "src/features/manage-sources/seoul/zone_landmark_pick.py",
+    "src/features/manage-sources/seoul/zone_landmarks.py",
+    "src/features/manage-sources/seoul/zone_split.py"
+   ],
+   "filesCount": 5,
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "zone_landmark_pick.py 변경은 M2 파일 밖이라 `tools/factory/revive/restore/zone_landmark_pick.py.patch`로 두었다. 적용은 run 담당",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "branch feat/gfx-forest-12131523",
+   "from": "feat/gfx-forest-12131523 (aeca6510)",
+   "files": [
+    "design/GRAPHICS-RENDERING-CANON.md",
+    "design/RENDERING-STRATEGY-CANON.md",
+    "design/TERRAIN-DATA-CANON.md",
+    "game-map/geodata/cities.json",
+    "game-map/geodata/cities/seoul/tiles.json",
+    "game-map/geodata/closeups/forest.json",
+    "game-map/public/cities/seoul/tiles/-10_-1/vegetation-6bc715a4bb54.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-1/vegetation-92fc6da8f1d3.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-2/vegetation-3cebc5fe2a7c.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-2/vegetation-d689b29baf77.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-3/vegetation-7e5d7a4681fa.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-3/vegetation-897bee26ee5d.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-4/vegetation-610a0e87c585.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-4/vegetation-e58ed519c192.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-5/vegetation-e433a64f11f5.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-5/vegetation-ef619f22a85c.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-6/vegetation-84d943c442e1.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_-6/vegetation-ddcf1c4e4784.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_0/vegetation-1cc839415232.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_0/vegetation-fa92692a058a.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_1/vegetation-2b910fa7c640.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_1/vegetation-d020b7c854b0.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_2/vegetation-0a0d8cbb0aa5.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_2/vegetation-e67bf46c368e.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_3/vegetation-9c8027c4e21d.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_3/vegetation-db3e6cccb4a1.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_4/vegetation-72bfeec257d7.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_4/vegetation-dbf3df5f5f56.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_5/vegetation-892d3590c5bf.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_5/vegetation-c8f3dcac5943.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_6/vegetation-6e348830d484.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_6/vegetation-e242a287b88f.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_7/vegetation-89ecf66414e9.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_7/vegetation-b9403e5090c7.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_8/vegetation-636b1167a425.json.gz",
+    "game-map/public/cities/seoul/tiles/-10_8/vegetation-6b04c8070b41.json.gz",
+    "game-map/public/cities/seoul/tiles/-11_-1/vegetation-1163caad02e9.json.gz",
+    "game-map/public/cities/seoul/tiles/-11_-1/vegetation-89f0d3d18d85.json.gz",
+    "game-map/public/cities/seoul/tiles/-11_-2/vegetation-bcabefb21aef.json.gz",
+    "game-map/public/cities/seoul/tiles/-11_-2/vegetation-f0da262d6d10.json.gz"
+   ],
+   "filesCount": 325,
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 건물 작업이 아니다(`gfx-*` 이미 병합된 내용, `ads`·`product` 건물 작업 아님)",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "branch feat/gfx-gwanghwamun-12131754",
+   "from": "feat/gfx-gwanghwamun-12131754 (f6055fc3)",
+   "files": [
+    "design/JONGNO-LANDMARKS-CANON.md",
+    "game-map/geodata/closeups/jongno.json",
+    "game-map/src/world-real/hanok.js",
+    "game-map/src/world-real/jongno/landmarks.js",
+    "game-map/src/world-real/jongno/plaza.js"
+   ],
+   "filesCount": 5,
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 건물 작업이 아니다(`gfx-*` 이미 병합된 내용, `ads`·`product` 건물 작업 아님)",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "branch feat/gfx-hongdae-20261213",
+   "from": "feat/gfx-hongdae-20261213 (64b05cef)",
+   "files": [
+    "game-map/geodata/closeups/hongdae.json",
+    "game-map/src/world-real/hongdae-landmarks.js",
+    "game-map/src/world-real/hongdae/buildings.js"
+   ],
+   "filesCount": 3,
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "커밋 0be8b090의 변경(버스킹존 석재 좌석, AK플라자 로고, 홍문관 근접 자리)을 지금 코드에 적용했다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "branch feat/gfx-jongno-20261213",
+   "from": "feat/gfx-jongno-20261213 (bb95e107)",
+   "files": [
+    "game-map/geodata/closeups/jongno.json",
+    "game-map/src/world-real/jongno/buildings/kyobo.js"
+   ],
+   "filesCount": 2,
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 건물 작업이 아니다(`gfx-*` 이미 병합된 내용, `ads`·`product` 건물 작업 아님)",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "branch feat/gfx-samseong-20261213",
+   "from": "feat/gfx-samseong-20261213 (2a16b401)",
+   "files": [],
+   "filesCount": 0,
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 건물 작업이 아니다(`gfx-*` 이미 병합된 내용, `ads`·`product` 건물 작업 아님)",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "branch feat/product-12121438",
+   "from": "feat/product-12121438 (8d10ef01)",
+   "files": [
+    "AUDIT-FOLLOWUP.md",
+    "design/UI-CANON.md",
+    "src/app/service-home.tsx",
+    "src/shared/ui/city-maps.ts",
+    "verification/check-fsd.mjs",
+    "verification/check_service_screens.py"
+   ],
+   "filesCount": 6,
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 건물 작업이 아니다(`gfx-*` 이미 병합된 내용, `ads`·`product` 건물 작업 아님)",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gfx-cityhall",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gfx-cityhall.patch",
+   "files": [],
+   "keys": [
+    "gis_buildings/11140000052780",
+    "gis_buildings/11140000160580"
+   ],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {
+    "gis_buildings/11140000052780": {
+     "tile": "-13_-1",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 57,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000160580": {
+     "tile": "-13_-1",
+     "height": 35.8,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 4169,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gfx-dongdaemun",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gfx-dongdaemun.patch",
+   "files": [],
+   "keys": [
+    "gis_buildings/11140000061990",
+    "gis_buildings/11140000139290",
+    "osm/way/628936822",
+    "osm/way/759409643"
+   ],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {
+    "gis_buildings/11140000061990": {
+     "tile": "-11_-2",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 4317,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000139290": {
+     "tile": "-10_-2",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 3762,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/628936822",
+    "osm/way/759409643"
+   ],
+   "verdict": "그대로",
+   "reason": "평화시장 외벽 색·간판 띠, 광장시장 동문 치수를 적용했다(문서 부분은 canon 담당)",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gfx-forest",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gfx-forest.patch",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gfx-gangnam",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gfx-gangnam.patch",
+   "files": [],
+   "keys": [
+    "gis_buildings/11110000053990",
+    "gis_buildings/11110000061690",
+    "gis_buildings/11110000090280",
+    "gis_buildings/11110000209130",
+    "gis_buildings/11140000022260",
+    "gis_buildings/11140000040530",
+    "gis_buildings/11140000042900",
+    "gis_buildings/11140000061990",
+    "gis_buildings/11140000065100",
+    "gis_buildings/11140000071630",
+    "gis_buildings/11140000080170",
+    "gis_buildings/11140000082120",
+    "gis_buildings/11140000116310",
+    "gis_buildings/11140000139290",
+    "gis_buildings/11140000158600",
+    "gis_buildings/11140000202430",
+    "gis_buildings/11140000374420",
+    "osm/way/628936822",
+    "osm/way/759409643"
+   ],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {
+    "gis_buildings/11110000053990": {
+     "tile": "-10_-2",
+     "height": 4.1,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 4209,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000061690": {
+     "tile": "-11_-2",
+     "height": 14.46,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 241,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000090280": {
+     "tile": "-10_-2",
+     "height": 27.7,
+     "heightFrom": "v",
+     "floors": 7,
+     "areaM2": 8755,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000209130": {
+     "tile": "-11_-2",
+     "height": 7.4,
+     "heightFrom": "F",
+     "floors": 2,
+     "areaM2": 13027,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000022260": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 62,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000040530": {
+     "tile": "-10_-2",
+     "height": 90.6,
+     "heightFrom": "v",
+     "floors": 20,
+     "areaM2": 2138,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000042900": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 3,
+     "outline": "찾는 중"
+    },
+    "gis_buildings/11140000061990": {
+     "tile": "-11_-2",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 4317,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000065100": {
+     "tile": "-10_-2",
+     "height": 99.6,
+     "heightFrom": "v",
+     "floors": 23,
+     "areaM2": 3454,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000071630": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 12,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000080170": {
+     "tile": "-10_-2",
+     "height": 4.6,
+     "heightFrom": "F",
+     "floors": 1,
+     "areaM2": 7,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000082120": {
+     "tile": "-10_-2",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 632,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000116310": {
+     "tile": "-10_-2",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 840,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000139290": {
+     "tile": "-10_-2",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 3762,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000158600": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 5,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000202430": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 4,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000374420": {
+     "tile": "-10_-2",
+     "height": 156.15,
+     "heightFrom": "v",
+     "floors": 34,
+     "areaM2": 1409,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/628936822",
+    "osm/way/759409643"
+   ],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gfx-gwanghwamun",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gfx-gwanghwamun.patch",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gfx-hongdae",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gfx-hongdae.patch",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "6줄을 홍대 정문 앞 근접 자리로 옮겨 적용했다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gfx-jongno",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gfx-jongno.patch",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gfx-look2",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gfx-look2.patch",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gfx-samseong",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gfx-samseong.patch",
+   "files": [],
+   "keys": [
+    "gis_buildings/11110000053990",
+    "gis_buildings/11110000061690",
+    "gis_buildings/11110000090280",
+    "gis_buildings/11110000209130",
+    "gis_buildings/11140000022260",
+    "gis_buildings/11140000040530",
+    "gis_buildings/11140000042900",
+    "gis_buildings/11140000061990",
+    "gis_buildings/11140000065100",
+    "gis_buildings/11140000071630",
+    "gis_buildings/11140000080170",
+    "gis_buildings/11140000082120",
+    "gis_buildings/11140000116310",
+    "gis_buildings/11140000139290",
+    "gis_buildings/11140000158600",
+    "gis_buildings/11140000202430",
+    "gis_buildings/11140000374420",
+    "osm/way/628936822",
+    "osm/way/759409643"
+   ],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {
+    "gis_buildings/11110000053990": {
+     "tile": "-10_-2",
+     "height": 4.1,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 4209,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000061690": {
+     "tile": "-11_-2",
+     "height": 14.46,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 241,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000090280": {
+     "tile": "-10_-2",
+     "height": 27.7,
+     "heightFrom": "v",
+     "floors": 7,
+     "areaM2": 8755,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000209130": {
+     "tile": "-11_-2",
+     "height": 7.4,
+     "heightFrom": "F",
+     "floors": 2,
+     "areaM2": 13027,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000022260": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 62,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000040530": {
+     "tile": "-10_-2",
+     "height": 90.6,
+     "heightFrom": "v",
+     "floors": 20,
+     "areaM2": 2138,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000042900": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 3,
+     "outline": "찾는 중"
+    },
+    "gis_buildings/11140000061990": {
+     "tile": "-11_-2",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 4317,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000065100": {
+     "tile": "-10_-2",
+     "height": 99.6,
+     "heightFrom": "v",
+     "floors": 23,
+     "areaM2": 3454,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000071630": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 12,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000080170": {
+     "tile": "-10_-2",
+     "height": 4.6,
+     "heightFrom": "F",
+     "floors": 1,
+     "areaM2": 7,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000082120": {
+     "tile": "-10_-2",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 632,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000116310": {
+     "tile": "-10_-2",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 840,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000139290": {
+     "tile": "-10_-2",
+     "height": 10.74,
+     "heightFrom": "F",
+     "floors": 3,
+     "areaM2": 3762,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000158600": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 5,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000202430": {
+     "tile": "-10_-2",
+     "height": 3.8,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 4,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000374420": {
+     "tile": "-10_-2",
+     "height": 156.15,
+     "heightFrom": "v",
+     "floors": 34,
+     "areaM2": 1409,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/628936822",
+    "osm/way/759409643"
+   ],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch graphics",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/graphics.patch",
+   "files": [],
+   "keys": [
+    "gis_buildings/11170000298720",
+    "gis_buildings/41"
+   ],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {
+    "gis_buildings/11170000298720": {
+     "tile": "-13_0",
+     "height": 19.93,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 630,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "gis_buildings/41"
+   ],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gx-board",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gx-board.patch",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gx-civic",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gx-civic.patch",
+   "files": [],
+   "keys": [
+    "gis_buildings/11110000103110",
+    "gis_buildings/11110000155580",
+    "gis_buildings/11110000184030",
+    "gis_buildings/11140000002110",
+    "gis_buildings/11140000055190",
+    "gis_buildings/11140000156470",
+    "gis_buildings/11140000189640",
+    "gis_buildings/11200000260800",
+    "gis_buildings/11200000301970",
+    "gis_buildings/11230000367180",
+    "gis_buildings/11680000053690",
+    "osm/way/416556412",
+    "osm/way/608019614"
+   ],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {
+    "gis_buildings/11110000103110": {
+     "tile": "-11_-3",
+     "height": 28.5,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 2308,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000155580": {
+     "tile": "-12_-3",
+     "height": 15.4,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 288,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000184030": {
+     "tile": "-12_-2",
+     "height": 23.5,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 472,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000002110": {
+     "tile": "-12_-1",
+     "height": 8.17,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 78,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000055190": {
+     "tile": "-12_-1",
+     "height": 7.13,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 60,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000156470": {
+     "tile": "-12_0",
+     "height": 16.0,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 839,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000189640": {
+     "tile": "-10_-1",
+     "height": 43.15,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 4892,
+     "outline": "끝남"
+    },
+    "gis_buildings/11200000260800": {
+     "tile": "-8_-1",
+     "height": 29.94,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 1180,
+     "outline": "끝남"
+    },
+    "gis_buildings/11200000301970": {
+     "tile": "-8_-2",
+     "height": 20.2,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 1374,
+     "outline": "끝남"
+    },
+    "gis_buildings/11230000367180": {
+     "tile": "-9_-2",
+     "height": 16.0,
+     "heightFrom": "N",
+     "floors": 4,
+     "areaM2": 4589,
+     "outline": "끝남"
+    },
+    "gis_buildings/11680000053690": {
+     "tile": "-8_4",
+     "height": 7.35,
+     "heightFrom": "v",
+     "floors": 1,
+     "areaM2": 512,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/416556412",
+    "osm/way/608019614"
+   ],
+   "verdict": "고쳐서",
+   "reason": "공통 현관 확대 부분은 쓰지 않는다. 종로 촬영 대상 시험은 지금 코드와 어긋나 `restore/`에 두었고 맞추는 일이 남았다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gx-roofs",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gx-roofs.patch",
+   "files": [],
+   "keys": [
+    "gis_buildings/11170000298720",
+    "gis_buildings/41"
+   ],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {
+    "gis_buildings/11170000298720": {
+     "tile": "-13_0",
+     "height": 19.93,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 630,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "gis_buildings/41"
+   ],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch gx-theatres",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gx-theatres.patch",
+   "files": [],
+   "keys": [
+    "gis_buildings/11110000103110",
+    "gis_buildings/11110000155580",
+    "gis_buildings/11110000184030",
+    "gis_buildings/11140000002110",
+    "gis_buildings/11140000055190",
+    "gis_buildings/11140000110770",
+    "gis_buildings/11140000144780",
+    "gis_buildings/11140000156470",
+    "gis_buildings/11140000181590",
+    "gis_buildings/11140000189640",
+    "gis_buildings/11170000088000",
+    "gis_buildings/11200000260800",
+    "gis_buildings/11200000301970",
+    "gis_buildings/11230000367180",
+    "osm/relation/6070716",
+    "osm/way/416556412",
+    "osm/way/768725783"
+   ],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {
+    "gis_buildings/11110000103110": {
+     "tile": "-11_-3",
+     "height": 28.5,
+     "heightFrom": "v",
+     "floors": 3,
+     "areaM2": 2308,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000155580": {
+     "tile": "-12_-3",
+     "height": 15.4,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 288,
+     "outline": "끝남"
+    },
+    "gis_buildings/11110000184030": {
+     "tile": "-12_-2",
+     "height": 23.5,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 472,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000002110": {
+     "tile": "-12_-1",
+     "height": 8.17,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 78,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000055190": {
+     "tile": "-12_-1",
+     "height": 7.13,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 60,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000110770": {
+     "tile": "-14_-1",
+     "height": 13.63,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 462,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000144780": {
+     "tile": "-13_-1",
+     "height": 28.4,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 1280,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000156470": {
+     "tile": "-12_0",
+     "height": 16.0,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 839,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000181590": {
+     "tile": "-11_0",
+     "height": 7.2,
+     "heightFrom": "N",
+     "floors": 2,
+     "areaM2": 10886,
+     "outline": "끝남"
+    },
+    "gis_buildings/11140000189640": {
+     "tile": "-10_-1",
+     "height": 43.15,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 4892,
+     "outline": "끝남"
+    },
+    "gis_buildings/11170000088000": {
+     "tile": "-13_0",
+     "height": 24.0,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 2659,
+     "outline": "끝남"
+    },
+    "gis_buildings/11200000260800": {
+     "tile": "-8_-1",
+     "height": 29.94,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 1180,
+     "outline": "끝남"
+    },
+    "gis_buildings/11200000301970": {
+     "tile": "-8_-2",
+     "height": 20.2,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 1374,
+     "outline": "끝남"
+    },
+    "gis_buildings/11230000367180": {
+     "tile": "-9_-2",
+     "height": 16.0,
+     "heightFrom": "N",
+     "floors": 4,
+     "areaM2": 4589,
+     "outline": "끝남"
+    },
+    "osm/relation/6070716": {
+     "tile": "-12_0",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 932,
+     "outline": "끝남"
+    },
+    "osm/way/768725783": {
+     "tile": "-14_-1",
+     "height": 5.2,
+     "heightFrom": "x",
+     "floors": 1,
+     "areaM2": 217,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/416556412"
+   ],
+   "verdict": "그대로",
+   "reason": "341줄이 이미 들어갔고 남은 22줄은 이후 공연장 모형이 대신한다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch hd-before",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/hd-before.patch",
+   "files": [],
+   "keys": [
+    "gis_buildings/11410000340210",
+    "gis_buildings/11410000427650",
+    "gis_buildings/11410000467150",
+    "gis_buildings/11410001094410",
+    "gis_buildings/11410001216200",
+    "gis_buildings/11440000019930",
+    "gis_buildings/11440000024020",
+    "gis_buildings/11440000027340",
+    "gis_buildings/11440000027680",
+    "gis_buildings/11440000028170",
+    "gis_buildings/11440000030340",
+    "gis_buildings/11440000139130",
+    "gis_buildings/11440000140610",
+    "gis_buildings/11440000208660",
+    "gis_buildings/11440000223990",
+    "gis_buildings/11440000239600",
+    "gis_buildings/11440000245540",
+    "gis_buildings/11440000248140",
+    "gis_buildings/11440000269630",
+    "gis_buildings/11440000282410",
+    "gis_buildings/11440000288390",
+    "gis_buildings/11440000291480",
+    "gis_buildings/11440000295700",
+    "gis_buildings/11440000295740",
+    "gis_buildings/11440000306670",
+    "gis_buildings/11440000321610",
+    "gis_buildings/11440000393870",
+    "gis_buildings/11440000396820",
+    "gis_buildings/11440000480030",
+    "gis_buildings/11440000490260",
+    "gis_buildings/11440000544140",
+    "gis_buildings/11440000617670",
+    "gis_buildings/11440000676000",
+    "gis_buildings/11440000676010",
+    "osm/way/1441620363",
+    "osm/way/1546680609",
+    "osm/way/299797614"
+   ],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {
+    "gis_buildings/11410000340210": {
+     "tile": "-20_-2",
+     "height": 104.05,
+     "heightFrom": "v",
+     "floors": 35,
+     "areaM2": 905,
+     "outline": "끝남"
+    },
+    "gis_buildings/11410000427650": {
+     "tile": "-17_0",
+     "height": 15.0,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 152,
+     "outline": "끝남"
+    },
+    "gis_buildings/11410000467150": {
+     "tile": "-17_-1",
+     "height": 104.0,
+     "heightFrom": "v",
+     "floors": 21,
+     "areaM2": 12850,
+     "outline": "끝남"
+    },
+    "gis_buildings/11410001094410": {
+     "tile": "-18_-1",
+     "height": 29.5,
+     "heightFrom": "v",
+     "floors": 8,
+     "areaM2": 252,
+     "outline": "끝남"
+    },
+    "gis_buildings/11410001216200": {
+     "tile": "-17_0",
+     "height": 15.81,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 167,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000019930": {
+     "tile": "-19_0",
+     "height": 137.4,
+     "heightFrom": "N",
+     "floors": 39,
+     "areaM2": 1354,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000024020": {
+     "tile": "-18_0",
+     "height": 26.9,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 1729,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000027340": {
+     "tile": "-18_0",
+     "height": 57.5,
+     "heightFrom": "v",
+     "floors": 11,
+     "areaM2": 833,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000027680": {
+     "tile": "-18_0",
+     "height": 70.35,
+     "heightFrom": "v",
+     "floors": 19,
+     "areaM2": 706,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000028170": {
+     "tile": "-20_0",
+     "height": 13.35,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 107,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000030340": {
+     "tile": "-18_0",
+     "height": 65.5,
+     "heightFrom": "v",
+     "floors": 18,
+     "areaM2": 636,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000139130": {
+     "tile": "-18_1",
+     "height": 7.83,
+     "heightFrom": "v",
+     "floors": 2,
+     "areaM2": 169,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000140610": {
+     "tile": "-17_1",
+     "height": 26.4,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 556,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000208660": {
+     "tile": "-18_0",
+     "height": 25.15,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 48,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000223990": {
+     "tile": "-18_0",
+     "height": 72.7,
+     "heightFrom": "v",
+     "floors": 19,
+     "areaM2": 647,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000239600": {
+     "tile": "-19_0",
+     "height": 164.0,
+     "heightFrom": "v",
+     "floors": 32,
+     "areaM2": 1947,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000245540": {
+     "tile": "-19_1",
+     "height": 23.2,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 270,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000248140": {
+     "tile": "-18_0",
+     "height": 64.75,
+     "heightFrom": "v",
+     "floors": 16,
+     "areaM2": 3670,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000269630": {
+     "tile": "-18_0",
+     "height": 25.15,
+     "heightFrom": "N",
+     "floors": 5,
+     "areaM2": 728,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000282410": {
+     "tile": "-18_0",
+     "height": 28.1,
+     "heightFrom": "v",
+     "floors": 7,
+     "areaM2": 385,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000288390": {
+     "tile": "-19_0",
+     "height": 7.1,
+     "heightFrom": "F",
+     "floors": 2,
+     "areaM2": 182,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000291480": {
+     "tile": "-18_0",
+     "height": 71.94,
+     "heightFrom": "v",
+     "floors": 18,
+     "areaM2": 2107,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000295700": {
+     "tile": "-17_0",
+     "height": 11.7,
+     "heightFrom": "v",
+     "floors": 4,
+     "areaM2": 88,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000295740": {
+     "tile": "-18_0",
+     "height": 27.06,
+     "heightFrom": "v",
+     "floors": 7,
+     "areaM2": 174,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000306670": {
+     "tile": "-18_0",
+     "height": 65.21,
+     "heightFrom": "v",
+     "floors": 15,
+     "areaM2": 396,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000321610": {
+     "tile": "-16_1",
+     "height": 27.2,
+     "heightFrom": "v",
+     "floors": 5,
+     "areaM2": 4389,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000393870": {
+     "tile": "-18_1",
+     "height": 74.5,
+     "heightFrom": "v",
+     "floors": 24,
+     "areaM2": 2144,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000396820": {
+     "tile": "-19_0",
+     "height": 118.22,
+     "heightFrom": "v",
+     "floors": 36,
+     "areaM2": 6633,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000480030": {
+     "tile": "-20_-1",
+     "height": 39.7,
+     "heightFrom": "v",
+     "floors": 6,
+     "areaM2": 4914,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000490260": {
+     "tile": "-18_0",
+     "height": 80.0,
+     "heightFrom": "v",
+     "floors": 20,
+     "areaM2": 1357,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000544140": {
+     "tile": "-18_0",
+     "height": 79.6,
+     "heightFrom": "v",
+     "floors": 20,
+     "areaM2": 1757,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000617670": {
+     "tile": "-18_0",
+     "height": 74.0,
+     "heightFrom": "v",
+     "floors": 18,
+     "areaM2": 907,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000676000": {
+     "tile": "-18_0",
+     "height": 69.8,
+     "heightFrom": "v",
+     "floors": 10,
+     "areaM2": 2535,
+     "outline": "끝남"
+    },
+    "gis_buildings/11440000676010": {
+     "tile": "-18_0",
+     "height": 65.5,
+     "heightFrom": "v",
+     "floors": 13,
+     "areaM2": 251,
+     "outline": "끝남"
+    }
+   },
+   "missingFacts": [
+    "osm/way/1441620363",
+    "osm/way/1546680609",
+    "osm/way/299797614"
+   ],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "patch server",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/server.patch",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "tgz gfx-forest-before",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gfx-forest-before.tgz",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "tgz gx-board",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gx-board.tgz",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "tgz gx-civic",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gx-civic.tgz",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "고쳐서",
+   "reason": "seoul-subjects.test.js·jongno-centres.json을 `restore/`에 옮겼다. 맞추는 일이 남았다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "tgz gx-roofs",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gx-roofs.tgz",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "tgz gx-theatres",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/gx-theatres.tgz",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "자료 목록은 landmarks 담당의 명소 자료로 등록한다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "tgz hd-before",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/hd-before.tgz",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  },
+  {
+   "name": "tgz server",
+   "from": "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.local-data/worktrees-20261218/server.tgz",
+   "files": [],
+   "keys": [],
+   "modelHeights": {},
+   "kind": "멈춘 작업",
+   "facts": {},
+   "missingFacts": [],
+   "verdict": "그대로",
+   "reason": "15절: 이미 들어갔거나 이전 판 비교용이다",
+   "photo": null,
+   "commit": null
+  }
+ ]
+}

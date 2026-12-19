@@ -6,20 +6,26 @@
 //   카메라 눈높이는 카메라 발밑 땅에서 잰다. 건물 안·지붕 밑이거나 대상과의 사이를 무언가 가리면 방위를 10°씩 돌리고 거리를 바꿔
 //   빈 자리를 찾고(라벨에 '자리 옮김'), 못 찾으면 그 칸을 '가려서 설 자리 없음'으로 두고 실패로 센다.
 //   페이지 오류·콘솔 오류(모형을 못 지은 조각 포함)·WebGL 오류·가림이 하나라도 있으면 종료 코드 1이다. 결과 표는 <출력>/result.json.
+// node game-map/tools/closeups.mjs <출력 폴더> --list <명단 파일(1.5의 list.json)> [--settings <설정 폴더>] [--photos <사진 폴더>]
+//   명단의 명소마다 같은 18구도를 찍는다. 명단 한 건은 id·name·lat·lon에 `height`·`front`·`reach`·`door`를 더 줄 수 있고, 없으면
+//   geodata/closeups의 같은 id 또는 같은 이름 줄에서 가져온다(없으면 기본값). 명단 옆 references.json에서 `landmark`가 id인 줄 가운데
+//   `file`이 있고 `camera`가 있는 것을 같은 화각 비교 사진으로 쓴다(`file`은 명단 폴더 기준 또는 절대 경로).
+//   --settings <폴더>: 캡처 서버가 이 폴더를 /api/map/buildings/<도시>/…로 내준다(current.json, tiles/…, models/…, 발행 파일과 같은 이름).
+//   사진이 있는 명소는 <id>-photo-<n>.jpg가 비교 그림이다(실물 사진 · 한낮·노을·밤 근접, 같은 순서로 중거리).
 // node game-map/tools/closeups.mjs <출력 폴더> --pair <이전 출력 폴더>
 //   같은 이름의 시트를 이전·이후로 나란히 붙인다(pair-<이름>.jpg).
 // 지도를 먼저 만든다: npm run -s build:map. 이전 판본은 저장소 밖 새 폴더에서 그 판본으로 build:map 한 public을 --public으로 준다.
 import { takeSlot } from './capture-slot.mjs';
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { extname, join, normalize } from 'node:path';
+import { dirname, extname, isAbsolute, join, normalize } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 
 const root = new URL('../../', import.meta.url).pathname;
-const { values: { only = '.', photos, pair, public: publicDir = join(root, 'public') }, positionals: [out] } = parseArgs({
-  options: { only: { type: 'string' }, photos: { type: 'string' }, pair: { type: 'string' }, public: { type: 'string' } }, allowPositionals: true,
+const { values: { only = '.', photos, pair, list, settings, public: publicDir = join(root, 'public') }, positionals: [out] } = parseArgs({
+  options: { only: { type: 'string' }, photos: { type: 'string' }, pair: { type: 'string' }, public: { type: 'string' }, list: { type: 'string' }, settings: { type: 'string' } }, allowPositionals: true,
 });
 if (!out) throw new Error('출력 폴더를 주세요.');
 mkdirSync(out, { recursive: true });
@@ -41,11 +47,31 @@ if (pair) {
 }
 
 const listed = join(root, 'game-map/geodata/closeups');
-const items = readdirSync(listed).filter(file => file.endsWith('.json')).sort().flatMap(file => JSON.parse(readFileSync(join(listed, file), 'utf8'))).filter(item => new RegExp(only).test(item.id));
+const closeupItems = readdirSync(listed).filter(file => file.endsWith('.json')).sort().flatMap(file => JSON.parse(readFileSync(join(listed, file), 'utf8')));
+
+/** A landmark list entry (EDITOR-PLAN 1.5) as a closeup item: its own numbers first, then the same id or name in geodata/closeups, then the
+ *  references.json lines of the list's folder that carry a camera become the comparison photographs. */
+function fromList(file) {
+  const entries = JSON.parse(readFileSync(file, 'utf8')), folder = dirname(file);
+  const references = existsSync(join(folder, 'references.json')) ? JSON.parse(readFileSync(join(folder, 'references.json'), 'utf8')) : [];
+  return entries.map(entry => {
+    const known = closeupItems.find(item => item.id === entry.id || item.name === entry.name) ?? {};
+    const own = references.filter(ref => ref.landmark === entry.id && ref.file && ref.camera).map(ref => {
+      const path = isAbsolute(ref.file) ? ref.file : join(folder, ref.file), { bearing, away, middleAway, eye, aim, fov, target } = ref.camera;
+      return { file: path, credit: ref.credit ?? ref.title ?? '', bearing, away, middleAway, eye, aim, fov, target };
+    });
+    const { names, keys, listedFrom, today, needs, class: kindClass, ...rest } = entry;
+    return { height: 20, front: 0, reach: 20, door: 3, region: entry.zone, city: 'seoul', ...known, ...rest, photos: own.length ? own : known.photos ?? [] };
+  });
+}
+const items = (list ? fromList(list) : closeupItems).filter(item => new RegExp(only).test(item.id));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.gz': 'application/gzip' };
 const server = createServer((request, response) => {
   if (request.url.startsWith('/api/me/')) return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"places":[]}');
-  const file = join(publicDir, normalize(decodeURIComponent(request.url.split('?')[0])));
+  // The published building settings (EDITOR-PLAN 1.15): the local settings folder stands in for /api/map/buildings/<city>/…
+  const settled = settings && /^\/api\/map\/buildings\/[a-z]+\/(.+)$/.exec(request.url.split('?')[0]);
+  const file = settled ? join(settings, normalize(decodeURIComponent(settled[1]))) : join(publicDir, normalize(decodeURIComponent(request.url.split('?')[0])));
+  if (settled && !file.startsWith(join(settings, '/')) || !settled && !file.startsWith(join(publicDir, '/'))) return response.writeHead(403).end();
   try { const { size } = statSync(file); response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Content-Length': size }); createReadStream(file).pipe(response); } catch { response.writeHead(404).end(); }
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -78,9 +104,15 @@ async function open(item, light) {
   page.on('console', message => { if ((message.type() === 'error' && !/Failed to load resource/.test(message.text())) || (message.type() !== 'log' && /webgl|GL_|shader|INVALID_|context lost/i.test(message.text()))) failures.push(`${item.id} ${light} ${message.text().slice(0, 160)}`); });
   const query = new URLSearchParams({ city: item.city ?? 'seoul', view: '3d', measure: 1, light, spot: `${item.lat},${item.lon}`, name: 'x', still: 1 });
   await page.goto(`http://127.0.0.1:${server.address().port}/game-map/index.html?${query}`);
-  await page.locator('[data-landmark]:not([hidden])').first().waitFor({ timeout: 180000 });
+  await page.locator('[data-landmark]:not([hidden])').first().waitFor({ timeout: 180000 }).catch(async error => { await page.close(); throw error; });
   await page.addStyleTag({ content: hide });
   await page.waitForTimeout(3000);
+  // The map opens before every tile and landmark model is built; a camera set earlier finds no subject to stand before.
+  for (let i = 0, settled = 0; i < 80 && settled < 3; i++) {
+    const { tiles, built } = await page.evaluate(() => window.__view());
+    settled = tiles === undefined || built >= tiles ? settled + 1 : 0;
+    if (settled < 3) await page.waitForTimeout(750);
+  }
   const at = await page.evaluate(([lat, lon]) => window.__point(lat, lon), [item.lat, item.lon]);
   if (item.ground != null) at[1] = item.ground;
   return { page, at };
@@ -149,7 +181,12 @@ async function frame(result, label, item, failing) {
 try {
   for (const item of items) {
     const tiles = [], pages = [], shots = cameras(item);
-    for (const [light] of LIGHTS) pages.push(await open(item, light));
+    // A place whose page never shows its landmark counts as a failure and the next place goes on.
+    try { for (const [light] of LIGHTS) pages.push(await open(item, light)); } catch (error) {
+      failures.push(`${item.id} 지도를 열지 못함 ${String(error.message).split('\n')[0]}`);
+      for (const { page } of pages) await page.close().catch(() => {});
+      continue;
+    }
     for (const shot of shots) {
       // Looking down, the sight line to an eave is longer than its plan radius.
       const clear = (shot[0] === '높은 사선' ? item.highClear : undefined) ?? item.clear ?? Math.max(8, item.reach ?? 20);

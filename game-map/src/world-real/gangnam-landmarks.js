@@ -4,6 +4,7 @@ import { gangnamTowers } from './gangnam/towers.js';
 import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
 import { hongdaeBuildings } from './hongdae/buildings.js';
+import { drawAdventure, drawArena } from './jamsil-landmarks.js';
 import { drawJabeolle, drawParnas } from './samseong-landmarks.js';
 import { drawArtium, drawCoex } from './samseong-coex.js';
 import { drawAsemTower, drawGlassBlock, drawPunchedBlock, drawTradeTower } from './samseong-towers.js';
@@ -128,6 +129,54 @@ const buildings = {
   송파문화원: {
     sources: ['gis_buildings/11710000175170'], facing: 195, displayHeight: 7,
     wall: '#915a46', roof: '#657469', windows: [.30, .70], glass: [.28, .40], draw: facade,
+  },
+  '롯데월드 실내 어드벤처': {
+    sources: ['gis_buildings/11710000181010', 'osm/way/26281660'],
+    facing: 0, displayHeight: 50.25, wall: '#bfb6a5', roof: '#788c93', draw: drawAdventure,
+  },
+  '롯데월드 실내 판매시설': {
+    sources: ['gis_buildings/11710000279560', 'gis_buildings/11710000186080'],
+    facing: 0, displayHeight: 34, wall: '#c1b6a4', roof: '#8c8d83', windows: [.45, .69], draw: facade,
+  },
+  잠실체육관: {
+    sources: ['gis_buildings/11710000175140', 'osm/way/76296795'],
+    facing: 215, displayHeight: 41, wall: '#b1ae9d', roof: '#898f8b', draw: drawArena,
+  },
+  한성백제박물관: {
+    sources: ['gis_buildings/11710000250240', 'osm/way/415026027'],
+    facing: 195, displayHeight: 15.2, wall: '#a69378', roof: '#8c927a', glass: [.27, .36], draw: facade,
+  },
+  서울아산병원: {
+    sources: ['gis_buildings/11710000129350', 'gis_buildings/11710000129650', 'gis_buildings/11710000129300', 'gis_buildings/11710000279880'],
+    facing: 225, wall: '#c0bbb0', roof: '#838e8f', windows: [.15, .26, .37, .48, .59, .7, .81, .92], draw: facade,
+  },
+  서울올림픽기념관: {
+    sources: ['gis_buildings/11710000231750'],
+    facing: 210, displayHeight: 10.5, wall: '#bcb4a4', roof: '#5c6461', glass: [.45, .67], draw: facade,
+  },
+  '석촌호수 아뜰리에': {
+    sources: ['gis_buildings/11710000182580', 'osm/way/802071227'],
+    facing: 355, displayHeight: 8.27, wall: '#a8a297', roof: '#6f7870', glass: [.39, .55], draw: facade,
+  },
+  소마미술관: {
+    sources: ['gis_buildings/11710000205300', 'gis_buildings/11710000205290', 'osm/relation/6185424'],
+    facing: 245, surveyHeight: 13.2, wall: '#a5977d', roof: '#7f8879', glass: [.36, .45], draw: facade,
+  },
+  강동어린이회관: {
+    sources: ['gis_buildings/11740000080330', 'osm/way/1051699585'],
+    facing: 275, displayHeight: 14.8, wall: '#c0ad93', roof: '#818c86', glass: [.32, .43], draw: facade,
+  },
+  서울놀이마당: {
+    sources: ['gis_buildings/11710000184700', 'osm/way/73533847'],
+    facing: 90, displayHeight: 14.5, wall: '#c4beb0', roof: '#7d8b87', draw: drawArena,
+  },
+  송파책박물관: {
+    sources: ['osm/way/690415744'],
+    facing: 15, displayHeight: 14.2, wall: '#c7c0b4', roof: '#8a8e86', glass: [.32, .46], draw: facade,
+  },
+  예송미술관: {
+    sources: ['gis_buildings/11710000173770', 'osm/way/1056860729'],
+    facing: 0, displayHeight: 23.8, wall: '#bcb3a7', roof: '#81857e', windows: [.35, .58, .81], draw: facade,
   },
   '뚝섬 자벌레(한강이야기전시관)': {
     sources: ['osm/way/275617366'], facing: 223, surveyHeight: 27, draw: drawJabeolle,

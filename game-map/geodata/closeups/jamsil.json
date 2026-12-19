@@ -1,1 +1,11 @@
-[]
+[
+ {"id": "jamsil-lotte-tower", "region": "jamsil", "city": "seoul", "name": "롯데월드타워", "lat": 37.512554, "lon": 127.102679, "height": 555, "front": 100, "reach": 60, "door": 8, "near": 520, "middleAway": 950, "doorAway": 70, "clear": 250, "highClear": 300, "photos": [{"file": "lotte-tower-2.jpg", "credit": "Wikimedia Commons CC BY-SA 4.0 (제2롯데월드타워 01)", "bearing": 300, "away": 520, "eye": 1.6, "aim": 250, "fov": 62, "clear": 250}]},
+ {"id": "jamsil-lotte-mall", "region": "jamsil", "city": "seoul", "name": "롯데월드몰", "lat": 37.513704, "lon": 127.104398, "height": 78, "front": 180, "reach": 70, "door": 4, "near": 150, "middleAway": 230, "doorAway": 50, "clear": 90, "photos": [{"file": "lotte-mall-1.jpg", "credit": "Kallerna, Wikimedia Commons CC BY-SA 4.0 (Lotte World morning view 7)", "bearing": 185, "away": 430, "eye": 45, "aim": 45, "fov": 34, "clear": 60}], "highClear": 120},
+ {"id": "jamsil-adventure", "region": "jamsil", "city": "seoul", "name": "롯데월드 실내 어드벤처", "lat": 37.51091, "lon": 127.098201, "height": 50.25, "front": 0, "reach": 60, "door": 4, "near": 200, "clear": 110, "photos": [], "highClear": 130},
+ {"id": "jamsil-magic-castle", "region": "jamsil", "city": "seoul", "name": "매직아일랜드 매직캐슬", "lat": 37.508889, "lon": 127.100003, "height": 40, "front": 0, "reach": 35, "door": 3, "near": 70, "clear": 30, "photos": []},
+ {"id": "jamsil-gyro-drop", "region": "jamsil", "city": "seoul", "name": "자이로드롭", "lat": 37.508716, "lon": 127.100539, "height": 70, "front": 0, "reach": 20, "door": 3, "near": 90, "clear": 20, "photos": []},
+ {"id": "jamsil-stadium", "region": "stadium", "city": "seoul", "name": "올림픽 주경기장", "lat": 37.515847, "lon": 127.071553, "height": 50, "front": 180, "reach": 120, "door": 6, "near": 330, "middleAway": 560, "doorAway": 60, "clear": 170, "photos": [], "highClear": 200},
+ {"id": "jamsil-peace-gate", "region": "olympic", "city": "seoul", "name": "세계평화의문", "lat": 37.518309, "lon": 127.115369, "height": 24, "front": 340, "reach": 40, "door": 8, "near": 100, "doorAway": 40, "clear": 40, "photos": []},
+ {"id": "jamsil-gymnasium", "region": "stadium", "city": "seoul", "name": "잠실체육관", "lat": 37.516126, "lon": 127.075883, "height": 41, "front": 215, "reach": 60, "door": 4, "near": 150, "clear": 90, "photos": [], "highClear": 110},
+ {"id": "jamsil-baekje-museum", "region": "olympic", "city": "seoul", "name": "한성백제박물관", "lat": 37.515473, "lon": 127.120743, "height": 15.2, "front": 195, "reach": 40, "door": 3, "near": 55, "clear": 30, "photos": []}
+]
