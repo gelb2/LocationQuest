@@ -150,20 +150,37 @@ export function assignPrompt(config, { orders, registry, samples }) {
   return { text, docs: docRefs(docs) };
 }
 
-/** 값이 빈 항목을 공개 사진·항공 사진(9단계)이나 거리 사진(10단계)에서 읽는다. 건물 여러 채를 한 호출에 묶는다. */
-export function emptyPrompt(config, { step, zone, buildings }) {
+/** 값이 빈 건물의 사진 주소를 찾는다(9단계 공개·항공 사진, 10단계 거리 사진). 글 설명에서 바로 읽은 값은 textFound에 적는다. 사진은 프로그램이 받아 다음 호출이 Read로 연다. */
+export function emptyFindPrompt(config, { step, zone, buildings }) {
   const docs = loadDocs(config.docs.empty);
-  const where = step === 9 ? '공개 사진과 항공 사진(지도 서비스의 위성 사진, 공개 사진, 시설·학교·병원 누리집의 항공·전경 사진과 그 설명)' : '거리 사진(지도 서비스의 거리 사진, 로드뷰, 공개 거리 사진과 보도·블로그의 외관 사진)';
+  const where = step === 9 ? '공개 사진과 항공 사진(위성 사진, 시설·학교·병원 누리집의 전경 사진, 위키미디어 공용, 보도 사진)' : '거리 사진(지도 서비스의 거리 사진, 공개 거리 사진, 보도·블로그의 외관 사진)';
   const text = [
-    head(`너는 서울 건물의 빈 값을 ${where}에서 찾는 조사자다. 쓸 수 있는 도구는 웹 검색과 웹 읽기뿐이다.`, [
-      `구역은 ${zone}, 단계는 ${step}다. 건물마다 빈 항목(items)의 값을 사진에서 읽거나 그 사진이 실린 쪽의 설명에서 읽어 found에 적는다. value는 숫자나 글자 하나이고, evidence에는 본 사진의 주소와 읽은 근거를 한 문장으로 적는다.`,
-      '층수는 층 수를 센 값(정수), 높이는 미터, 지붕은 flat·gable·hip·shed·vault·dome·mansard·pyramid·hanok 가운데 하나, 구조는 벽돌구조·철근콘크리트구조 같은 글자, 준공은 `YYYY` 또는 `YYYY-MM-DD`, 이름은 간판이나 안내판의 글자다.',
-      '계산으로 어림한 값은 적지 않는다. 사진에서 읽지 못한 항목은 notFound에 어디를 봤는지(tried) 적는다.',
-      '위치는 중심 좌표(EPSG:5186, [동, 북] 미터), 바닥 면적, 이름, 대조표의 층수와 `look`(건물 바깥 어느 벽 앞에 서서 볼지)이다. 큰 건물부터 적혀 있다.',
+    head(`너는 서울 건물의 빈 값을 읽을 사진을 찾는 조사자다. 쓸 수 있는 도구는 웹 검색과 웹 읽기뿐이다. 찾는 곳: ${where}.`, [
+      `구역은 ${zone}, 단계는 ${step}다. 건물마다 그 건물이 찍힌 사진의 직접 주소(JPG·PNG·WebP 파일 주소, 20MB 이하)를 최대 3개, 실린 쪽 주소와 제목과 함께 photos에 적는다. 사진은 프로그램이 받아서 다음 호출이 열어 보고 값을 읽는다.`,
+      '그 건물인지는 이름·주소·옆 건물로 확인되는 것만 적는다. 중심 좌표(EPSG:5186, [동, 북] 미터)와 이름, 주소, `look`(어느 벽 앞에서 볼지)을 단서로 쓴다.',
+      '사진이 실린 쪽의 글에 빈 항목 값(층수, 높이, 지붕, 구조, 준공, 이름)이 직접 적혀 있으면 textFound에 값과 근거 한 문장을 적는다. 어림하거나 계산한 값은 적지 않는다.',
+      '찾지 못한 건물은 photos를 빈 배열로 둔다. 큰 건물부터 적혀 있다.',
       '다른 답이나 설명 글을 붙이지 않는다.',
     ]),
     renderDocs(docs),
     `## 건물 ${buildings.length}채\n${j(buildings)}`,
+  ].join('\n\n');
+  return { text, docs: docRefs(docs) };
+}
+
+/** 받은 사진을 Read로 열어 빈 항목 값을 읽는다. */
+export function emptyReadPrompt(config, { step, zone, buildings, files }) {
+  const docs = loadDocs(config.docs.empty);
+  const text = [
+    head(`너는 사진에서 서울 건물의 빈 값을 읽는 판독자다. 작업 폴더의 사진 파일을 Read로 열어 본다.`, [
+      `구역은 ${zone}, 단계는 ${step}다. 사진 목록(files)의 each 파일은 어느 건물(key)의 사진인지 적혀 있다. 건물마다 빈 항목(items)의 값을 사진에서 읽어 found에 적는다. value는 숫자나 글자 하나이고 evidence에는 읽은 근거(센 층 수, 지붕 모양, 간판 글자 등)와 파일 이름을 적는다.`,
+      '층수는 창 줄이나 층 구분을 세어 정수로, 높이는 층수와 사람·차와의 비교가 아니라 사진에서 잰 근거가 있을 때만 적는다. 지붕은 flat·gable·hip·shed·vault·dome·mansard·pyramid·hanok 가운데 하나, 구조는 벽돌구조·철근콘크리트구조 같은 글자, 이름은 간판이나 안내판에 읽히는 글자다.',
+      '사진 속 건물이 이 건물인지 의심스러우면 읽지 않고 notFound에 적는다. 사진에서 읽지 못한 항목도 notFound에 이유를 적는다. 계산으로 어림한 값은 적지 않는다.',
+      '다른 답이나 설명 글을 붙이지 않는다.',
+    ]),
+    renderDocs(docs),
+    `## 건물과 빈 항목\n${j(buildings)}`,
+    `## 사진 파일\n${j(files)}`,
   ].join('\n\n');
   return { text, docs: docRefs(docs) };
 }

@@ -8,7 +8,9 @@
     "judge": "opus",
     "photo-check": "opus",
     "assign": "sonnet",
-    "empty": "sonnet"
+    "empty": "sonnet",
+    "empty-find": "sonnet",
+    "empty-read": "sonnet"
   },
   "tools": {
     "find": [
@@ -33,6 +35,13 @@
     "empty": [
       "WebSearch",
       "WebFetch"
+    ],
+    "empty-find": [
+      "WebSearch",
+      "WebFetch"
+    ],
+    "empty-read": [
+      "Read"
     ]
   },
   "limits": {

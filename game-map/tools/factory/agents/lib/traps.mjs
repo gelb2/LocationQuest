@@ -9,7 +9,7 @@ import { judgeImages, zoneTiles } from './loop.mjs';
 import { writeAutoPub, writeRoundPub, loadContract } from './localpub.mjs';
 import { F, OUT } from './paths.mjs';
 import { decide, judgementRow, landmarkDir, writeJudgement } from './records.mjs';
-import { findLandmark, loadList, locateBuilding, readJson, usablePhotos } from './subject.mjs';
+import { cameraFor, findLandmark, loadList, locateBuilding, readJson, usablePhotos } from './subject.mjs';
 
 export const TRAP_KINDS = ['neighbor-photo', 'plain-wall', 'one-floor-short'];
 
@@ -44,7 +44,7 @@ export async function runTraps({ config, zone, id, budget, state, noCapture = fa
   const best = state.best;
   if (!best) throw new Error('틀린 그림을 만들 회차가 없다(진짜 판정이 먼저 있어야 한다)');
   const entry = findLandmark(id), tiles = zoneTiles(zone), where = locateBuilding(entry, tiles);
-  const photos = usablePhotos(id).map(p => ({ ...p, camera: best.cameras.find(c => c.photo === p.id) ?? best.cameras[0] }));
+  const photos = usablePhotos(id).map(p => ({ ...p, camera: cameraFor(best.cameras, p) ?? best.cameras[0] }));
   const sheet = join(landmarkDir(id), `${best.stage}-${best.round}`, 'shots', `${id}-photo-0.jpg`);
   const real = await tilesOf(sheet);
   const results = [];

@@ -15,7 +15,7 @@ import { CACHE, OUT, locate } from './paths.mjs';
 import { judgePrompt, makeModelPrompt, makeSettingsPrompt } from './prompts.mjs';
 import { decide, judgementRow, landmarkDir, readState, writeJudgement, writeState } from './records.mjs';
 import { JUDGE, MAKE_MODEL, MAKE_SETTINGS } from './schemas.mjs';
-import { MIN_CUES, findLandmark, locateBuilding, rankOf, usablePhotos, wallsOf } from './subject.mjs';
+import { MIN_CUES, cameraFor, findLandmark, locateBuilding, rankOf, usablePhotos, wallsOf } from './subject.mjs';
 import { readFloorReferences, floorText } from './floor.mjs';
 import { findExisting, loadInventory, verdictFrom, writeVerdict } from './existing.mjs';
 
@@ -185,7 +185,7 @@ export async function lap(id, opts) {
       if (opts.noCapture) { writeState(id, state); continue; }
       // 같은 방향으로 찍기
       const cameras = made.output.cameras ?? [];
-      const withCamera = photos.map(photo => ({ ...photo, camera: cameras.find(c => c.photo === photo.id) ?? photo.camera })).filter(photo => photo.camera);
+      const withCamera = photos.map(photo => ({ ...photo, camera: cameraFor(cameras, photo) ?? photo.camera })).filter(photo => photo.camera);
       if (!withCamera.length) { row.error = '사진의 카메라 값이 없다'; row.failed = true; feedback = [{ item: '카메라 값', photo: '', ours: '', change: '사진마다 카메라 값을 낸다(photo는 사진 번호)' }]; writeState(id, state); continue; }
       const height = (stage === 'settings' ? settings.facts?.heightM : null) ?? where.facts.height?.use ?? 20;
       const front = withCamera[0].camera.bearing;
@@ -285,7 +285,7 @@ export async function judgeImages({ config, budget, entry, facts, photos, compar
 }
 
 /** 기존 모형 점검(22절): 설정 덮어쓰기 없이 지금 지도가 그리는 모습을 사진과 같은 방향으로 찍어 판정한다. 광주 비교는 baseline이 같은 판정 함수로 더한다. */
-export async function checkExisting({ config, zone, id, entry, where, photos, autoPub, budget, limits }) {
+export async function checkExisting({ config, zone, id, entry, where, photos, autoPub, budget, limits, publicDir }) {
   const roundDir = join(landmarkDir(id), 'existing');
   mkdirSync(roundDir, { recursive: true });
   const bearings = existsSync(join(OUT, 'photo-bearings.json')) ? JSON.parse(readFileSync(join(OUT, 'photo-bearings.json'), 'utf8')) : {};
@@ -300,7 +300,7 @@ export async function checkExisting({ config, zone, id, entry, where, photos, au
   const pub = join(roundDir, 'pub');
   await writeRoundPub({ zone, dir: pub, tile: where.tile, override: {}, autoPub });
   const list = writeCaptureInput({ dir: join(roundDir, 'input'), landmark: entry, height, front: withCamera[0].camera.bearing, reach: 10, photos: withCamera.map(p => ({ path: p.path, camera: p.camera, credit: p.credit, title: p.title })) });
-  const shot = await capture({ listFile: list, settingsDir: pub, outDir: join(roundDir, 'shots'), id, timeoutMinutes: config.capture.closeupsTimeoutMinutes });
+  const shot = await capture({ listFile: list, settingsDir: pub, outDir: join(roundDir, 'shots'), id, timeoutMinutes: config.capture.closeupsTimeoutMinutes, publicDir });
   const sheet = join(roundDir, 'shots', `${id}-photo-0.jpg`);
   if (!existsSync(sheet)) return { stop: true, error: new CallError('failed', `비교 시트가 없다(종료 ${shot.code})`) };
   const compare = await writeCompare(join(roundDir, 'compare'), await tilesOf(sheet));

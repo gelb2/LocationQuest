@@ -114,3 +114,9 @@ export function wallsOf(zone, where) {
     return { wall: i, lengthM: Number(length.toFixed(1)), facesBearing: Math.round((Math.atan2(nx, -nz) * 180 / Math.PI + 360) % 360), from: [Number(x.toFixed(1)), Number(z.toFixed(1))] };
   }).filter(w => w.lengthM >= 4);
 }
+
+/** 만든 쪽이 돌려준 카메라 값에서 사진에 맞는 것을 찾는다. `photo`에 사진 번호가 아니라 파일 경로나 번호 앞부분을 써도 같은 사진으로 본다. */
+export function cameraFor(cameras, photo) {
+  const base = String(photo.file ?? '').split('/').pop();
+  return (cameras ?? []).find(c => c.photo === photo.id || (c.photo && (String(photo.id).startsWith(c.photo) || (base && (c.photo.endsWith(base) || base === String(c.photo).split('/').pop()))))) ?? null;
+}

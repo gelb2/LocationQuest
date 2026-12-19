@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadInventory } from './existing.mjs';
 import { writeAutoPub } from './localpub.mjs';
-import { publicRoot } from './capture.mjs';
+import { findPublic } from './capture.mjs';
 import { OUT } from './paths.mjs';
 import { PART_NAMES } from './prompts.mjs';
 import { loadList, locateBuilding, usablePhotos } from './subject.mjs';
@@ -45,10 +45,10 @@ export async function recheck({ config, job, budget }) {
   try { tiles = zoneTiles(zone); } catch { waiting(`구역 ${zone}의 조각 목록이 없다`); return { file: done(job, { steps, parts, waiting: true }), waiting: true }; }
   const where = locateBuilding(landmark, tiles);
   if (!where) { waiting('대조표에서 건물을 찾지 못했다'); return { file: done(job, { steps, parts, waiting: true }), waiting: true }; }
-  const index = join(publicRoot(), 'game-map/cities/seoul/tiles/index.json');
-  if (!existsSync(index) || !JSON.parse(readFileSync(index, 'utf8')).tiles?.[where.tile]) { waiting(`찍는 지도 빌드에 조각 ${where.tile}이 없다`); return { file: done(job, { steps, parts, waiting: true }), waiting: true }; }
+  const publicDir = findPublic(where.tile);
+  if (!publicDir) { waiting(`찍을 지도 빌드에 조각 ${where.tile}이 없다`); return { file: done(job, { steps, parts, waiting: true }), waiting: true }; }
   const autoPub = await writeAutoPub(zone, tiles);
-  const checked = await checkExisting({ config, zone, id: landmark.id, entry: landmark, where, photos, autoPub, budget, limits: config.limits });
+  const checked = await checkExisting({ config, zone, id: landmark.id, entry: landmark, where, photos, autoPub, budget, limits: config.limits, publicDir });
   if (checked.stop) { waiting(`사진 대조 호출이 끝나지 않았다: ${checked.error.message}`); return { file: done(job, { steps, parts, waiting: true, error: checked.error.kind }), waiting: true, error: checked.error }; }
   const wrong = new Set((checked.wrong ?? []).flatMap(item => PARTS_OF_ITEM[item] ?? []));
   steps['사진 대조'] = { ok: !checked.wrong.length, detail: `열 항목 가운데 틀린 것 ${checked.wrong.length}개${checked.wrong.length ? `(${checked.wrong.join(', ')})` : ''}${checked.cameraGuess ? ' · 사진 방위를 몰라 방위 항목은 뺐다' : ''} · 비교 그림 ${checked.compare}` };

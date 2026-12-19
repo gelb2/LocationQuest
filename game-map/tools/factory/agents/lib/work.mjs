@@ -6,10 +6,12 @@ import { basename, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createGunzip } from 'node:zlib';
+import sharp from 'sharp';
+import { createHash } from 'node:crypto';
 import { callClaude, CallError } from './claude.mjs';
 import { F, OUT, REPO, locate } from './paths.mjs';
-import { assignPrompt, emptyPrompt } from './prompts.mjs';
-import { ASSIGN, EMPTY } from './schemas.mjs';
+import { assignPrompt, emptyFindPrompt, emptyReadPrompt } from './prompts.mjs';
+import { ASSIGN, EMPTY, EMPTY_FIND } from './schemas.mjs';
 import { readGz, readJson } from './subject.mjs';
 import { hash12, loadContract, writeAutoPub, writeRoundPub } from './localpub.mjs';
 
@@ -90,6 +92,33 @@ export async function assign({ config, ordersFile, budget }) {
 }
 
 // ---------------------------------------------------------------- empty
+const MAGIC = [[0xff, 0xd8, 0xff], [0x89, 0x50, 0x4e, 0x47], [0x52, 0x49, 0x46, 0x46]];
+/** 사진 한 장 받기: https만, robots.txt가 막은 주소는 받지 않고, 머리 바이트가 JPEG·PNG·WebP이며 20MB 이하일 때만 쓴다. */
+async function downloadImage(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:') return { ok: false, why: 'https가 아니다' };
+    try {
+      const robots = await fetch(`${u.origin}/robots.txt`, { headers: { 'User-Agent': 'LocationQuestFactory' }, signal: AbortSignal.timeout(15000) });
+      if (robots.ok) {
+        let applies = false, blocked = false;
+        for (const line of (await robots.text()).split('\n')) {
+          const [k, ...rest] = line.split('#')[0].split(':'), v = rest.join(':').trim();
+          if (/^user-agent$/i.test(k.trim())) applies = v === '*' || /LocationQuestFactory/i.test(v);
+          else if (applies && /^disallow$/i.test(k.trim()) && v && u.pathname.startsWith(v)) blocked = true;
+        }
+        if (blocked) return { ok: false, why: 'robots.txt가 막은 주소' };
+      }
+    } catch { /* robots.txt를 못 받으면 파일 받기로 간다 */ }
+    const res = await fetch(url, { headers: { 'User-Agent': 'LocationQuestFactory/1.0 (Seoul building reference lookup)' }, signal: AbortSignal.timeout(60000) });
+    if (!res.ok) return { ok: false, why: `받기 실패 ${res.status}` };
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.length > 20 * 1024 * 1024 || bytes.length < 2000) return { ok: false, why: '크기가 맞지 않다' };
+    if (!MAGIC.some(m => m.every((b, i) => bytes[i] === b))) return { ok: false, why: 'JPEG·PNG·WebP가 아니다' };
+    return { ok: true, bytes };
+  } catch (error) { return { ok: false, why: error.message }; }
+}
+
 async function readNdjson(path, keep) {
   const stream = path.endsWith('.gz') ? createReadStream(path).pipe(createGunzip()) : createReadStream(path);
   const out = [];
@@ -130,13 +159,37 @@ export async function empty({ config, tasksFile, step, zone, budget, batch = 6, 
       const work = join(tmpdir(), `lq-agents-${randomUUID()}`);
       mkdirSync(work, { recursive: true });
       try {
-        const prompt = emptyPrompt(config, { step, zone, buildings });
-        const out = await callClaude({ role: 'empty', model: config.models.empty, schema: EMPTY, tools: config.tools.empty, prompt: prompt.text, cwd: work, limits: config.limits, budget, label: `empty ${zone} ${step} ${buildings.length}채`, docs: prompt.docs, files: [], context: { zone, step, buildings: buildings.length } });
+        // 1. 사진 주소를 찾는다(웹 검색·읽기). 글에 값이 직접 적혀 있으면 textFound로 받는다.
+        const first = emptyFindPrompt(config, { step, zone, buildings });
+        const found1 = await callClaude({ role: 'empty-find', model: config.models['empty-find'], schema: EMPTY_FIND, tools: config.tools['empty-find'], prompt: first.text, cwd: work, limits: config.limits, budget, label: `empty-find ${zone} ${step} ${buildings.length}채`, docs: first.docs, files: [], context: { zone, step, buildings: buildings.length } });
         used++;
-        results.push(...out.output.found.map(f => ({ ...f, step })));
-        results.notFound = [...(results.notFound ?? []), ...out.output.notFound];
+        const wanted = new Map(buildings.map(b => [b.key, b]));
+        for (const b of found1.output.buildings) for (const t of b.textFound) if (wanted.get(b.key)?.items.includes(t.item) && t.value !== null && t.value !== '') results.push({ key: b.key, item: t.item, value: t.value, step, evidence: `${t.evidence} (글 설명)` });
+        // 2. 사진을 받는다(robots.txt, 머리 바이트, 20MB).
+        const files = [];
+        for (const b of found1.output.buildings) {
+          if (!wanted.has(b.key)) continue;
+          for (const [n, photo] of b.photos.slice(0, 3).entries()) {
+            const got = await downloadImage(photo.imageUrl);
+            if (!got.ok) { (results.errors ??= []).push(`${b.key} 사진 ${photo.imageUrl.slice(0, 80)}: ${got.why}`); continue; }
+            const name = `p${files.length + 1}.jpg`;
+            await sharp(got.bytes).rotate().resize({ width: 1400, height: 1400, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toFile(join(work, name));
+            files.push({ file: name, key: b.key, url: photo.imageUrl, page: photo.pageUrl, title: photo.title, sha256: createHash('sha256').update(got.bytes).digest('hex') });
+          }
+        }
+        // 3. 받은 사진을 Read로 열어 값을 읽는다(사진 확인과 같은 방식).
+        if (files.length) {
+          const asked = buildings.filter(b => files.some(f => f.key === b.key)).map(b => ({ key: b.key, items: b.items, name: b.name, address: b.address, floors: b.floors }));
+          const second = emptyReadPrompt(config, { step, zone, buildings: asked, files: files.map(({ file, key, title, page }) => ({ file, key, title, page })) });
+          const read = await callClaude({ role: 'empty-read', model: config.models['empty-read'], schema: EMPTY, tools: config.tools['empty-read'], prompt: second.text, cwd: work, limits: config.limits, budget, label: `empty-read ${zone} ${step} 사진 ${files.length}장`, docs: second.docs, files: files.map(f => ({ name: f.file, sha256: f.sha256 })), context: { zone, step, photos: files.length, finder: found1.id } });
+          used++;
+          const byKey = new Map(files.map(f => [f.key, f]));
+          results.push(...read.output.found.map(f => ({ ...f, step, evidence: `${f.evidence} (사진 ${byKey.get(f.key)?.url ?? ''})` })));
+          results.notFound = [...(results.notFound ?? []), ...read.output.notFound];
+        }
+        results.photoStats = { ...(results.photoStats ?? {}), downloaded: (results.photoStats?.downloaded ?? 0) + files.length };
       } catch (error) {
-        if (error instanceof CallError && ['usage-limit', 'window', 'budget'].includes(error.kind)) stopped = error; else results.errors = [...(results.errors ?? []), error.message];
+        if (error instanceof CallError && ['usage-limit', 'window', 'budget'].includes(error.kind)) stopped = error; else (results.errors ??= []).push(error.message);
       } finally { rmSync(work, { recursive: true, force: true }); }
     }
   };

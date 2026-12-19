@@ -99,3 +99,13 @@ export const EMPTY = {
   },
   required: ['found', 'notFound'],
 };
+
+export const EMPTY_FIND = {
+  type: 'object', additionalProperties: false,
+  properties: { buildings: { type: 'array', items: { type: 'object', additionalProperties: false, properties: {
+    key: str,
+    photos: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { imageUrl: str, pageUrl: str, title: str }, required: ['imageUrl', 'pageUrl', 'title'] } },
+    textFound: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { item: str, value: { type: ['string', 'number', 'boolean', 'null'] }, evidence: str }, required: ['item', 'value', 'evidence'] } },
+  }, required: ['key', 'photos', 'textFound'] } } },
+  required: ['buildings'],
+};

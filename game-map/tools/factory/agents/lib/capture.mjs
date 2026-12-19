@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LIB, locate, OUT, REPO } from './paths.mjs';
+import { HUB, LIB, locate, OUT, REPO } from './paths.mjs';
 
 const HEAVY = process.env.LQ_HEAVY ?? '/Users/sokol/.claude/jobs/da970725/tmp/an/heavy.sh';
 export const publicRoot = () => process.env.LQ_AGENTS_PUBLIC ?? join(OUT, 'map/public');
@@ -17,13 +17,22 @@ export function writeCaptureInput({ dir, landmark, height, front, reach = 10, do
 }
 
 /** closeups.mjs를 돌린다. 결과 폴더의 result.json과 시트 파일 이름을 돌려준다. 실패 목록은 그대로 담는다(가림 칸이 하나 있어도 비교 시트는 나온다). */
-export async function capture({ listFile, settingsDir, outDir, id, timeoutMinutes = 25 }) {
+/** 그 조각을 가진 지도 빌드를 고른다: 이 실행기의 빌드(청량리 조각)가 먼저, 없으면 본 체크아웃의 `public`(지금 배포되는 지도 전체). */
+export function findPublic(tile) {
+  for (const root of [publicRoot(), join(HUB, 'public')]) {
+    const index = join(root, 'game-map/cities/seoul/tiles/index.json');
+    try { if (JSON.parse(readFileSync(index, 'utf8')).tiles?.[tile]) return root; } catch { /* 다음 후보 */ }
+  }
+  return null;
+}
+
+export async function capture({ listFile, settingsDir, outDir, id, timeoutMinutes = 25, publicDir = publicRoot() }) {
   // 기본은 shoot.mjs(closeups.mjs와 같은 구도·시트에 카메라 준비 단계를 더한 것). LQ_CAPTURE=closeups이면 closeups.mjs를 그대로 부른다.
   const closeups = process.env.LQ_CAPTURE === 'closeups' ? locate('game-map/tools/closeups.mjs') : { path: join(LIB, 'shoot.mjs'), root: REPO, from: 'agents' };
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
-  if (!existsSync(join(publicRoot(), 'game-map/index.html'))) throw new Error(`지도 빌드가 없다: ${publicRoot()}`);
-  const args = [HEAVY, 'browser', 'node', '--max-old-space-size=3000', closeups.path, outDir, '--list', listFile, '--settings', settingsDir, '--public', publicRoot(), '--only', `^${id}$`];
+  if (!existsSync(join(publicDir, 'game-map/index.html'))) throw new Error(`지도 빌드가 없다: ${publicDir}`);
+  const args = [HEAVY, 'browser', 'node', '--max-old-space-size=3000', closeups.path, outDir, '--list', listFile, '--settings', settingsDir, '--public', publicDir, '--only', `^${id}$`];
   const child = spawn('bash', args, { cwd: closeups.root, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
