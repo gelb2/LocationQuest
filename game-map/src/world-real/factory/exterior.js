@@ -90,7 +90,8 @@ export function skinOf(item) {
   const ex = exteriorOf(item), layer = finishes.find(f => f.id === ex.finish)?.layer ?? 0;
   const window = Math.max(0, windows.findIndex(w => w.id === ex.window)), bay = Math.round(Math.min(2, Math.max(.5, item.settings.facade.bay ?? 1)) * 20);
   const byte = v => Math.round(Math.min(1, Math.max(0, v)) * 255);
-  return { window, skin: [layer, window, bay, 0], tint: [...hexBytes(ex.wall), byte(ex.wear)], trim: [...hexBytes(ex.frame), byte(ex.dirt)], exterior: ex };
+  const apartment = /공동주택/.test(item.use ?? '') && (item.floors ?? 1) >= 4 ? 1 : 0;
+  return { window, skin: [layer, window, bay, apartment], tint: [...hexBytes(ex.wall), byte(ex.wear)], trim: [...hexBytes(ex.frame), byte(ex.dirt)], exterior: ex };
 }
 
 /** 외벽과 지붕 색을 지금 팔레트의 모양(facade, roof, trim, pattern, frame)으로: 처마·갓돌·창 부속이 같은 색을 읽게 한다. */
