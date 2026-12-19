@@ -69,7 +69,7 @@ class Helpers(unittest.TestCase):
         self.assertEqual(kind_of("올림픽대교"), "교량")
 
     def test_keys_and_ids(self):
-        self.assertEqual(gis_key("11110-103110"), "gis_buildings/11110000103110")
+        self.assertEqual(gis_key("11110-103110"), "gis_buildings/11110001031100")
         self.assertEqual(slug("Jongno Tower"), "jongno-tower")
 
     def test_added_lines(self):

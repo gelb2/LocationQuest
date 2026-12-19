@@ -1,8 +1,8 @@
 {
- "observedAt": "2026-12-12T17:45:23.080Z",
+ "observedAt": "2026-12-12T21:14:16.376Z",
  "cases": {
   "gwangju": {
-   "ready": 1810,
+   "ready": 3415,
    "adRequests": [],
    "errors": [],
    "skyAds": false,
@@ -12,7 +12,7 @@
    "header": null
   },
   "seoul-off": {
-   "ready": 2573,
+   "ready": 3575,
    "adRequests": [],
    "errors": [],
    "skyAds": false,
@@ -22,40 +22,42 @@
    "header": null
   },
   "seoul-ads": {
-   "ready": 2914,
+   "ready": 4502,
    "adRequests": [
-    "/game-map/assets/ads-QlXdw5P8.js",
+    "/game-map/assets/ads-DhBfUy14.js",
     "/game-map/ads/sky-models.bin",
     "/game-map/ads/test-metamoa-2.6x1.svg",
     "/game-map/ads/test-banner-3x1.svg",
     "/game-map/ads/seoul-ground-sites.json",
     "/game-map/ads/test-shelter-0.6x1.svg",
-    "/game-map/ads/test-screen-16x9.svg"
+    "/game-map/ads/test-screen-16x9.svg",
+    "/game-map/ads/test-pole-9x16.svg",
+    "/game-map/ads/test-board-2x1.svg"
    ],
    "errors": [],
    "skyAds": true,
    "flights": [
     {
-     "at": 5,
+     "at": 7,
      "kind": "airship",
      "band": 0.55,
-     "token": "test-airship-379",
-     "best": 8902.5,
+     "token": "test-airship-775",
+     "best": 8864.700000047684,
      "done": true
     },
     {
-     "at": 41,
+     "at": 42,
      "kind": "transport",
      "band": 0.55,
-     "token": "test-banner-380",
-     "best": 5048.200000047684,
+     "token": "test-banner-776",
+     "best": 5033.399999976158,
      "done": true
     },
     {
-     "at": 67,
+     "at": 68,
      "kind": "airship",
      "band": 0.55,
-     "token": "test-airship-381",
+     "token": "test-airship-777",
      "best": 0,
      "done": false
     }
@@ -64,33 +66,33 @@
     {
      "kind": "airship",
      "file": "sky-airship.png",
-     "at": 18
+     "at": 20
     },
     {
      "kind": "transport",
      "file": "sky-transport.png",
-     "at": 57
+     "at": 59
     }
    ],
    "log": [
     {
-     "token": "test-airship-379",
+     "token": "test-airship-775",
      "provider": "metamoa",
      "slot": "airship",
-     "at": 29783,
-     "continuousMs": 2172,
-     "screen": 0.0259,
+     "at": 33280,
+     "continuousMs": 2020,
+     "screen": 0.0258,
      "inside": 1,
      "angle": 26,
      "kind": "airship",
      "band": 0.55
     },
     {
-     "token": "test-banner-380",
+     "token": "test-banner-776",
      "provider": "metamoa",
      "slot": "banner",
-     "at": 69671,
-     "continuousMs": 2186,
+     "at": 73792,
+     "continuousMs": 2097,
      "screen": 0.022,
      "inside": 0.963,
      "angle": 11,

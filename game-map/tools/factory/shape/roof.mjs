@@ -15,6 +15,8 @@ export function coverableByHip(parts) {
   return hull > 0 && area / hull >= 0.9;
 }
 
+// 경사 지붕의 색이 자료에 없으면 평지붕 방수색 대신 서울 주택가에 흔한 기와·금속 지붕 색을 건물마다 나눈다.
+const PITCHED_COLORS = ['#a24f38', '#8a4534', '#b0603f', '#44505f', '#3b444d', '#565a5a', '#6a5548'];
 const FUN_COLORS = ['#e8554a', '#f0b429', '#3aa6c9', '#7cc67a', '#d96ba0', '#f28c38'];
 const FUN_SHAPE = { platform: 'hip', hall: 'hip', shop: 'gable', kiosk: 'pyramid' };
 
@@ -47,6 +49,7 @@ export function decideRoof(entry, c) {
     colorRule = mat;
     color = mat === 'concrete' ? (c.year > 0 && c.year >= 2000 ? '#8b8e88' : '#5f8a66') : BASE_COLOR[mat];
     if (mat === 'concrete' && c.year === 0) color = '#5f8a66';
+    if (mat === 'concrete' && shape !== 'flat' && shape !== 'dome') { color = PITCHED_COLORS[hashId(`${c.key}:roof-color`) % PITCHED_COLORS.length]; colorRule = 'pitched'; }
   }
   return { shape, material: mat, color, rule, colorRule };
 }

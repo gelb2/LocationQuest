@@ -528,14 +528,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (!woods) yield plan;
         if (shapes) {
           for (const shell of shapes.shells) { group.add(shellMesh(shell)); yield; }
-          if (shapes.cars?.length) { pilotisCars(group, shapes.cars); yield; }
+          if (shapes.cars?.length) { const fill = pilotisCars(group, shapes.cars); tile.tick.push((_, camera) => fill(camera)); yield; }
           // The meshes drop their arrays once the GPU has them; the worker's list would keep them all.
           shapes.shells = undefined;
         } else {
           // A building on pilotis has its walls raised a floor; the columns, the inner walls and the cars of the open floor come after (factory/pilotis.js, as tile-shapes.js does).
           const raised = pilotisItems(data.structures.buildings);
           yield* buildingSteps(group, raised, mats, replaced);
-          yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
+          const fill = yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
+          if (fill) tile.tick.push((_, camera) => fill(camera));
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
         for (const item of data.structures.buildings) {
@@ -543,9 +544,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (replaced.has(item.id)) tile.use.model(item.sourceId ?? item.id, 'code:' + (item.name ?? item.sourceId));
           else tile.use.drawn(item);
         }
+        const partsPaint = tile.partModels.length && partsMaterial('Building parts', mats.detail, [0, -1000, 0]);
         for (const { item, made } of tile.partModels) {
           const put = (geometry, material, name) => { const mesh = new THREE.Mesh(geometry, material); mesh.name = name; mesh.position.y = item.baseY; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); };
-          if (made.parts) put(made.parts, partsMaterial('Building parts', mats.detail, [0, -1000, 0]), 'Parts model ' + item.sourceId);
+          if (made.parts) put(made.parts, partsPaint, 'Parts model ' + item.sourceId);
           if (made.wall) put(made.wall, facadeLibrary().material, 'Parts wall ' + item.sourceId);
           yield;
         }

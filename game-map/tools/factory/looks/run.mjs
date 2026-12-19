@@ -107,7 +107,7 @@ const workRecord = u => { const r = recordOf(u); if (r.assembled) return { items
 async function compareUnits(list, late) {
   let targets = list.map(u => { const work = workRecord(u), ref = referenceFor(u, work, peersNow()); return ref && ITEMS.some(n => n !== 'roof' && isObserved(work.items[n])) && (late || (work.photos ?? []).some(p => p.same === 'yes')) ? { unit: u, record: work, ref } : null; }).filter(Boolean);
   const all = [...targets];
-  for (let round = 1; round <= rounds && targets.length; round++) { const { changed } = await compareRound({ targets, build: buildMade, outDir, round, log }); targets = targets.filter(t => wrongItems(t.record).length && round < rounds); if (!changed) break; }
+  for (let round = 1; round <= rounds && targets.length; round++) { const { changed } = await compareRound({ targets, build: buildMade, outDir, round, log }); targets = targets.filter(t => wrongItems(t.record).length && round < rounds); for (const t of all) recordOf(t.unit).compare = t.record.compare ?? null; save(); if (!changed) break; }
   for (const t of all) recordOf(t.unit).compare = t.record.compare ?? null;
   for (const u of list) { recordOf(u).compared = true; stage.모형++; }
 }

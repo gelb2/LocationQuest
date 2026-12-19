@@ -33,12 +33,18 @@ export const core = name => (name ?? '').replace(/\(.*?\)/gu, '').replace(/[\s·
  */
 const lastAt = new Map(), robots = new Map(), turn = new Map(), blocked = new Map();
 /** 호스트마다 줄을 세워 동시에 여러 곳에서 불러도 간격을 지킨다. */
+/** 실행이 둘 이상이어도 호스트마다 간격을 함께 지키도록 마지막 호출 시각을 파일(LOOKS/.gate/<호스트>)에 적는다. 잠금은 폴더 만들기. */
+async function gate(host, gap, wait, now, blockedUntil = 0) {
+  const dir = join(LOOKS, '.gate'); mkdirSync(dir, { recursive: true }); const lock = join(dir, host + '.lock'), stamp = join(dir, host + '.at');
+  for (let i = 0; ; i++) { try { mkdirSync(lock); break; } catch { if (i > 400) rmSync(lock, { recursive: true, force: true }); await new Promise(done => setTimeout(done, 25)); } }
+  try { const last = existsSync(stamp) ? Number(readFileSync(stamp, 'utf8')) : 0, until = Math.max(last + gap, blockedUntil), more = until - Date.now(); if (more > 0) await new Promise(done => setTimeout(done, more)); writeFileSync(stamp, String(Date.now())); } finally { rmSync(lock, { recursive: true, force: true }); }
+}
 const inLine = (host, work) => { const before = turn.get(host) ?? Promise.resolve(), next = before.then(work, work); turn.set(host, next.catch(() => {})); return next; };
 export async function http(url, { kind = 'json', headers = {}, cache = true, gap = 1000, retries = 5, deps = {}, maxWait = 180000 } = {}) {
   const doFetch = deps.fetch ?? fetch, wait = deps.sleep ?? sleep, now = deps.now ?? Date.now, host = new URL(url).host, file = join(LOOKS, '.http', sha(url) + '.json');
   if (cache && kind !== 'file' && !deps.noCache && existsSync(file)) { const hit = readJson(file); return kind === 'json' ? hit.body : hit.text; }
   for (let attempt = 0; ; attempt++) {
-    let res; try { res = await inLine(host, async () => { const until = Math.max((lastAt.get(host) ?? 0) + gap, blocked.get(host) ?? 0), more = until - now(); if (more > 0) await wait(more); lastAt.set(host, now()); return doFetch(url, { headers: { 'User-Agent': AGENT, Accept: kind === 'json' ? 'application/json' : '*/*', ...headers }, redirect: 'follow', signal: AbortSignal.timeout(deps.timeout ?? 40000) }); }); } catch (error) { if (attempt >= retries) throw new Error(`요청 실패: ${host} ${error.message}`); await wait(Math.min(maxWait, 2000 * 2 ** attempt)); continue; }
+    let res; try { res = await inLine(host, async () => { if (deps.now || deps.sleep) { const until = Math.max((lastAt.get(host) ?? 0) + gap, blocked.get(host) ?? 0), more = until - now(); if (more > 0) await wait(more); } else await gate(host, gap, wait, now, blocked.get(host) ?? 0); lastAt.set(host, now()); return doFetch(url, { headers: { 'User-Agent': AGENT, Accept: kind === 'json' ? 'application/json' : '*/*', ...headers }, redirect: 'follow', signal: AbortSignal.timeout(deps.timeout ?? 40000) }); }); } catch (error) { if (attempt >= retries) throw new Error(`요청 실패: ${host} ${error.message}`); await wait(Math.min(maxWait, 2000 * 2 ** attempt)); continue; }
     if ([429, 500, 502, 503, 504].includes(res.status)) {
       if (attempt >= retries) throw new Error(`${host}가 ${res.status}로 계속 막는다`);
       const told = Number(res.headers.get('retry-after')), ms = Number.isFinite(told) && told > 0 ? told * 1000 : 5000 * 2 ** attempt; const rest = Math.min(maxWait, ms); blocked.set(host, now() + rest); await wait(rest); continue;

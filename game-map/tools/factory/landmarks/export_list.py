@@ -3,7 +3,7 @@
 
 한 건: id, name, names{en, old[]}, kind(building gate bridge park site statue), zone, lat, lon, keys(건물키), class(명소|주요),
 listedFrom, today{by, model}, needs(front left right rear roof entrance feature).
-건물키는 `gis_buildings/<시군구 5자리 + A0 9자리>`와 `osm/way|relation|node/<번호>`다.
+건물키는 `gis_buildings/<시군구 5자리 + A0 8자리 + 같은 A0 안의 순번 0>`와 `osm/way|relation|node/<번호>`다.
 class: 등급 1(정본·근거표·지도 모형·근접 목록·등록 장소·국가 지정 유산) = 명소, 나머지 = 주요.
 id: `<구역>-<영어 이름 붙임표>`(영어 이름이 있고 겹치지 않을 때), 아니면 roster의 key. 소문자·숫자·붙임표 3~80자.
 사용: export_list.py   → seoul/factory/landmarks/list.json"""
@@ -21,7 +21,7 @@ NEEDS = ["front", "left", "right", "rear", "roof", "entrance", "feature"]
 
 def gis_key(gid):
     sig, a0 = gid.split("-")
-    return f"gis_buildings/{sig}{int(a0):09d}"
+    return f"gis_buildings/{sig}{int(a0):08d}0"
 
 
 def slug(text):
@@ -73,7 +73,8 @@ def group_of(e, it):
     return None
 
 
-def main():
+def rows():
+    """명단(roster.json)의 모든 명소를 list.json의 줄로. join_keys.py가 구역 하나를 다시 이을 때도 여기서 시작한다."""
     d = json.loads((OUT / "roster.json").read_text())
     items, used = [], set()
     for e in d["entries"]:
@@ -94,12 +95,17 @@ def main():
         items.append({"id": id_, "name": e["name"], "names": {"en": en, "old": old}, "kind": KIND.get(e["kind"], "building"), "zone": e["zone"],
                       "lat": e["lonlat"][1] if e["lonlat"] else None, "lon": e["lonlat"][0] if e["lonlat"] else None, "keys": keys,
                       "class": "명소" if e["tier"] == 1 else "주요", "listedFrom": listed or sources,
-                      "today": {"by": "code" if by_code else "none", "model": None}, "needs": list(NEEDS), "rosterKey": e["key"]})
+                      "floors": e["facts"].get("floors"), "today": {"by": "code" if by_code else "none", "model": None}, "needs": list(NEEDS), "rosterKey": e["key"]})
         items[-1]["rank"], items[-1]["rankWhy"] = rank_of(e, items[-1])
         g = group_of(e, items[-1]) if items[-1]["class"] != "명소" else None
         items[-1]["group"] = g or items[-1]["class"]
         if g and items[-1]["class"] != "명소" and items[-1]["rank"] > 1:
             items[-1]["rank"], items[-1]["rankWhy"] = 4, ["시설(공원 시설·번호뿐인 동·이름 없는 공공 자료 시설): 명소·순위에서 뒤로"]
+    return items
+
+
+def main():
+    items = rows()
     ins = input_hashes([OUT / "roster.json", OUT / "canon.json", OUT / "khs-seoul-list.json", OUT / "osm-named.jsonl", OUT / "gis-candidates.jsonl"])
     write_bundle(OUT / "list.json", items, ins)
     rk = {z: dict(Counter(i["rank"] for i in items if i["zone"] == z)) for z in ("cheongnyangni",)}

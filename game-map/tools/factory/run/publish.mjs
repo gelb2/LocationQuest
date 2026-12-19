@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
 import { handMade, keepStanding } from './standing.mjs';
+import { correctSettings } from './corrections.mjs';
 import { landmarkModels } from './landmark-models.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(/[ =]/u); return [key, rest.join(' ')]; }));
@@ -56,9 +57,10 @@ for (const id of ids) {
     placed.push({ name, building, tile: id });
   }
   if (hand) for (const key of Object.keys(shaped.buildings)) shaped.buildings[key] = keepStanding(key, shaped.buildings[key], hand);
+  correctSettings(id, shaped.buildings);
   // 조각이 그리는 건물(이웃에서 걸친 것까지)의 설정만 싣는다.
   const drawn = new Set([...inside, ...(scene.edge?.buildings ?? []).map(item => item.sourceId)]);
-  if (hand) for (const key of Object.keys(shaped.buildings)) if (!drawn.has(key)) delete shaped.buildings[key];
+  for (const key of Object.keys(shaped.buildings)) if (!drawn.has(key)) delete shaped.buildings[key];
   const bare = [...inside].filter(key => !shaped.buildings[key]);
   ledger[id] = { 건물: inside.size, 설정: inside.size - bare.length, 설정없음: bare, 손모형: hand ? [...hand.own].filter(key => inside.has(key)).length : 0, 측량교정: hand ? [...hand.fixed].filter(key => inside.has(key)).length : 0, 한옥: hand ? [...hand.hanok].filter(key => inside.has(key)).length : 0 };
   const body = JSON.stringify({ v: 1, tile: id, inputs: {}, buildings: shaped.buildings }), hash = sha(body);

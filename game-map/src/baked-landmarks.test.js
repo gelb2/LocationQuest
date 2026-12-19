@@ -1,0 +1,40 @@
+// 정본: tools/factory/README.md
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
+import { openModels, packModels, signOf } from './world-real/factory/baked.js';
+import { partsModel } from './world-real/factory/index.js';
+
+const ring = [[0, 0], [24, 0], [24, 15], [0, 15], [0, 0]], context = { outlines: [ring], holes: [], year: 1998, use: '교육연구시설', heightM: 16, floors: 4 };
+const json = { v: 1, name: '시험', ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: 'school', name: '시험학교', facing: 180, seed: 7 } }] };
+
+test('미리 세운 명소 모형은 브라우저가 세우는 모형과 바이트까지 같다', () => {
+  const made = partsModel(json, context), sign = signOf('0123456789ab', context), find = openModels(packModels([{ key: 'a:0', sign, made }])), read = find('a:0', sign)();
+  assert.equal(read.triangles, made.triangles);
+  assert.deepEqual(read.trees, made.trees);
+  for (const part of ['parts', 'wall']) {
+    if (!made[part]) { assert.equal(read[part], undefined); continue; }
+    assert.deepEqual(read[part].index.array, made[part].index.array);
+    assert.deepEqual(Object.keys(read[part].attributes), Object.keys(made[part].attributes));
+    for (const [name, { array, itemSize }] of Object.entries(made[part].attributes)) assert.deepEqual([read[part].attributes[name].itemSize, read[part].attributes[name].array], [itemSize, array], name);
+  }
+});
+
+test('건물 값이 다르면 미리 세운 모형을 쓰지 않는다', () => {
+  const find = openModels(packModels([{ key: 'a:0', sign: signOf('0123456789ab', context), made: partsModel(json, context) }]));
+  assert.equal(find('a:0', signOf('0123456789ab', { ...context, heightM: 17 })), undefined);
+  assert.equal(find('b:0', signOf('0123456789ab', context)), undefined);
+});
+
+test('서울의 모든 조각에 건물 설정이 있고, 지도에 있는 조각은 구역 하나에만 든다', () => {
+  const root = new URL('../public/cities/seoul/', import.meta.url), json = name => JSON.parse(readFileSync(new URL(name, root)));
+  const index = json('tiles/index.json'), current = json('buildings/current.json'), zones = Object.values(JSON.parse(readFileSync(new URL('../geodata/cities/seoul/zone-tiles.json', import.meta.url)))).flat();
+  assert.deepEqual(zones.toSorted(), Object.keys(index.tiles).toSorted());
+  for (const id of Object.keys(index.tiles)) {
+    const file = new URL(`buildings/tiles/${id}-${current.tiles[id]}.json.gz`, root);
+    assert.ok(existsSync(file), id);
+    const settings = JSON.parse(gunzipSync(readFileSync(file))).buildings, buildings = JSON.parse(gunzipSync(readFileSync(new URL(`tiles/${id}/structures-${index.tiles[id].layers.structures[0].slice(0, 12)}.json.gz`, root)))).data.buildings;
+    assert.deepEqual(buildings.filter(item => !settings[item.sourceId]).map(item => item.sourceId), [], id);
+  }
+});

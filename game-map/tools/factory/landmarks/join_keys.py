@@ -2,7 +2,8 @@
 
 명단의 gis_buildings 번호는 끝의 0이 빠지고 앞에 0이 하나 더 붙은 꼴이 섞여 있어(…000023235 대 …000232350) 대조표와 이어지지 않았고,
 이어지지 않은 명소는 일반 건물 규칙으로 만들어졌다. 번호를 바로잡고 명소 좌표와의 거리로 확인한다. 번호로 안 되면 좌표를 품은 건물, 그다음 가장 가까운 건물이다.
-  python join_keys.py --zone cheongnyangni [--write]   (못 이은 명소가 있으면 종료 코드 1)
+구역의 줄은 명단(roster.json)에서 새로 읽는다(export_list.rows). 여기서 번호를 못 이은 명소는 instances.mjs가 이름과 용도로 정한다.
+  python join_keys.py --zone cheongnyangni [--write]   (실행기의 "명소 번호 잇기" 단계가 부른다)
 """
 import argparse, collections, glob, gzip, json, math, os, re
 from pathlib import Path
@@ -12,6 +13,9 @@ p = argparse.ArgumentParser(); p.add_argument("--zone", required=True); p.add_ar
 CACHE = Path(os.environ.get("LQ_FACTORY_CACHE") or os.environ.get("FACTORY_CACHE") or Path(__file__).resolve().parents[3] / ".terrain-cache")
 F = CACHE / "seoul" / "factory"
 path = F / "landmarks" / "list.json"; raw = json.loads(path.read_text()); items = raw if isinstance(raw, list) else raw.get("landmarks") or raw.get("items") or list(raw.values())
+import export_list
+fresh = {i["id"]: i for i in export_list.rows() if i["zone"] == a.zone}
+items[:] = [fresh.get(i["id"], i) if i["zone"] == a.zone else i for i in items] + [i for key, i in fresh.items() if key not in {x["id"] for x in items}]
 mine = [i for i in items if i.get("zone") == a.zone and i.get("kind") in ("building", "gate")]
 to = Transformer.from_crs(4326, 5186, always_xy=True); spot = {i["id"]: to.transform(i["lon"], i["lat"]) if i.get("lat") and i.get("lon") else None for i in mine}
 tiles = {f"{math.floor((x - 210240) / 960) + dx}_{math.floor((551040 - y) / 960) + dy}" for x, y in filter(None, spot.values()) for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
@@ -51,10 +55,10 @@ how, lost, far = collections.Counter(), [], []
 for i in mine:
     pt, found, via = spot[i["id"]], [], None
     for key in i["keys"]:
-        k = key if key in rows else None
+        # 틀린 꼴의 번호가 다른 건물의 번호와 같을 때가 있다(경희의료원 …000023350은 다른 동의 식당). 두 꼴을 다 보고 명소 가까이에 있는 쪽을 쓴다.
         m = re.fullmatch(r"gis_buildings/(\d{5})0(\d{8})", key)
-        if not k and m and f"gis_buildings/{m[1]}{m[2]}0" in rows: k = f"gis_buildings/{m[1]}{m[2]}0"
-        if k and (pt is None or away(pt, k) <= 120): found.append(k)
+        for k in (key, m and f"gis_buildings/{m[1]}{m[2]}0"):
+            if k in rows and (pt is None or away(pt, k) <= 120): found.append(k); break
     if found:
         via = "번호"
         if pt: found.sort(key=lambda k: away(pt, k))
@@ -66,4 +70,3 @@ for i in mine:
 print(json.dumps({"명소": len(mine), "이음": sum(how.values()), **how, "못 이음": [x["name"] for x in lost]}, ensure_ascii=False))
 if a.write:
     tmp = path.with_suffix(".tmp"); tmp.write_text(json.dumps(raw, ensure_ascii=False)); tmp.replace(path)
-raise SystemExit(1 if lost else 0)
