@@ -26,6 +26,36 @@ def normalise(item):
             "adopted": item.get("adopted", 0) if not isinstance(item.get("adopted"), dict) else sum(item["adopted"].values()), "reason": item.get("reason"), "verified": item.get("verified", True)}
 
 
+def gate_entries(data, readers):
+    """The entries that can hold up making, from the ledger's own JSON: the refused ones that block the third stage (`blocking`) and the blanks of a source that stage 1 or 2 reads.
+    Entries of stage 3 and after (the reference pictures, the landmark evidence) are checked when those stages end."""
+    out, seen = [], set()
+
+    def add(item, status, reason):
+        used = item.get("usedAt") or []
+        early = [u for u in used if (u.get("stage") or 2) <= 2]
+        if not early:
+            return
+        key = (item["source"], item.get("file"))
+        if key in seen:
+            return
+        seen.add(key)
+        pick = next((u for u in early if u["reader"] != "run"), early[0])
+        if pick["reader"] not in readers and early[0]["reader"] in readers:
+            pick = early[0]
+        if pick["reader"] not in readers:
+            return
+        out.append({"source": item["source"], "reader": pick["reader"], "layer": pick.get("layer", ""), "stage": pick.get("stage"), "status": status, "rows": item.get("rows", 0),
+                    "inZone": item.get("inZone", 0), "adopted": item.get("adoptedTotal", 0), "reason": reason, "verified": True, "file": item.get("file")})
+
+    by_file = {item.get("file"): item for item in data.get("refused", [])}
+    for blocked in data.get("blocking", []):
+        item = by_file.get(blocked.get("file")) or blocked
+        add({**item, "source": blocked["source"]}, "안 쓴다", "반려: " + str(blocked.get("refused", "")))
+    # What holds up making is what the ledger itself lists as blocking the third stage; its other blanks (files nobody has to read for the zone yet) are checked when their stage ends.
+    return out
+
+
 def real_entries(z, readers):
     """From `sources.py ledger --zone` when that command exists, else from `sources.py report --json`, whose rows hold the same counts."""
     folder = z.sources_dir()
@@ -34,6 +64,8 @@ def real_entries(z, readers):
     if done.returncode in (0, 1):
         try:
             data = json.loads(done.stdout)
+            if "blocking" in data or "blanks" in data:
+                return gate_entries(data, readers), "sources.py ledger"
             return [normalise(e) for e in (data.get("entries") or data.get("rows") or []) if e["reader"] in readers], "sources.py ledger"
         except (json.JSONDecodeError, KeyError):
             pass
