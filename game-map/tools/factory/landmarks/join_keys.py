@@ -51,10 +51,10 @@ how, lost, far = collections.Counter(), [], []
 for i in mine:
     pt, found, via = spot[i["id"]], [], None
     for key in i["keys"]:
-        k = key if key in rows else None
+        # 틀린 꼴의 번호가 다른 건물의 번호와 같을 때가 있다(경희의료원 …000023350은 다른 동의 식당). 두 꼴을 다 보고 명소 가까이에 있는 쪽을 쓴다.
         m = re.fullmatch(r"gis_buildings/(\d{5})0(\d{8})", key)
-        if not k and m and f"gis_buildings/{m[1]}{m[2]}0" in rows: k = f"gis_buildings/{m[1]}{m[2]}0"
-        if k and (pt is None or away(pt, k) <= 120): found.append(k)
+        for k in (key, m and f"gis_buildings/{m[1]}{m[2]}0"):
+            if k in rows and (pt is None or away(pt, k) <= 120): found.append(k); break
     if found:
         via = "번호"
         if pt: found.sort(key=lambda k: away(pt, k))
