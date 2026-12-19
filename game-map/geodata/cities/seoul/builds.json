@@ -188,6 +188,33 @@
     "street": "6b8fffed68fa085424b9840af3efa4993b0b7b8004ccc00bb51deca4901c31a7"
    },
    "ring": "762ddc3b642246635d4bfe759826c99712618813c8a36a72684e4a672e0d4f95"
+  },
+  "jamsil": {
+   "collected": "2026-12-20",
+   "cut": "tiles",
+   "raw": {},
+   "commands": [
+    "LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs jamsil"
+   ],
+   "bbox": [
+    127.0945,
+    37.5055,
+    127.108,
+    37.5165
+   ],
+   "catalog": "8a9aab629468499b6d018721f8a17ae71fd9ea12a8c0794bda5052ebf572912e",
+   "manifest": "33cef7d53cb44b06daf06d1120f09ac91f495abd847447894ddd443c6b434f4f",
+   "revision": "ebbf646bc02d783d064af1228520e63d74633619f55c486971c63490e5fede2e",
+   "layers": {
+    "elevation": "31458363b56497b6f1d57b07c3e4bbe4b2d06c09d844bc3b050575a2f28957e9",
+    "surface": "7b39728d701040b88a4c00c8cfd324392816f9a00efdfc69cb0c1f47a6eaada0",
+    "mobility": "6245697235d1d2f7c6aaa83bcbf639199e086f7947d799c0c4793b708c3b8992",
+    "structures": "691904db56d784ca4aba003e7ca817fad3c4ca63102875a4173320c6346636c8",
+    "vegetation": "2c2e3650a81f1cbf1b91e39b92336bcf9aa9a6305890a9aee687b4fc22ea29dd",
+    "places": "bb870a5f655ff5cf913bcd8733c647f16f77e8fef05796481fc3416368edb948",
+    "street": "49bcfc23ac02dc947a5136532ab3de4f7c6046e2a83e35a9fbdbdf2c181ddd83"
+   },
+   "ring": "d21283b228e2091e436f62d1e430709c78b46ace238bfe55fa3ca1d38850ca69"
   }
  }
 }

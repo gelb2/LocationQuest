@@ -6,15 +6,17 @@ import { crowd } from './scenery.js';
 
 export const jamsilKind = '잠실랜드마크';
 
-const concrete = '#bcb9ae', ivory = '#e3ded1', roofBlue = '#355d96', rail = '#576165', castleWall = '#ecd8cf', roofPink = '#d58aa3';
+const concrete = '#a5a298', ivory = '#e3ded1', roofBlue = '#355d96', rail = '#576165', castleWall = '#ecd8cf', roofPink = '#d58aa3';
 const metal = { rough: .43, metal: .42 }, stone = { rough: .9 };
 
-const stadiumId = 'osm/relation/20348235';
+// The digital map's outline carries the stand ring too; the factory's tiles hold that one.
+const stadiumIds = ['osm/relation/20348235', 'ngii/B0010000000RQOL57'];
 const gateIds = ['osm/relation/16563734', 'gis_buildings/11710000229770'];
 const castleIds = ['osm/way/714737958', 'gis_buildings/11710000279470'];
-const buildingsByThing = { 주경기장: [stadiumId], 평화의문: gateIds, 매직캐슬: castleIds };
+// The stadium lies on a seam of the tiles, and the tile to the west still records it too: its row there only takes that outline away.
+const buildingsByThing = { 주경기장: stadiumIds, '주경기장 서쪽': stadiumIds, 평화의문: gateIds, 매직캐슬: castleIds };
 
-export function jamsilPlan(plan, buildings, local, ground) {
+export function jamsilPlan(plan, buildings, local, ground, deckY = 20) {
   const sources = buildingsByThing[plan.thing] ?? [];
   const shells = buildings.filter(({ sourceId }) => sources.includes(sourceId));
   if (plan.thing === '주경기장') {
@@ -28,6 +30,11 @@ export function jamsilPlan(plan, buildings, local, ground) {
     // Outer OSM ring centre and the normal to its long sides, toward the plaza.
     const point = local(127.1153972, 37.5183104);
     return { ...plan, shells, point, floor: ground(...point), axis: [-.94, .34] };
+  }
+  if (plan.thing === '올림픽대교') {
+    // The pylon stands in the middle of the river (the deck lies over water from 37.5373 to 37.5305). Axis: the deck's line, OSM way 1050460798.
+    const a = local(127.10043, 37.53743), b = local(127.10883, 37.52924), run = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return { ...plan, shells, axis: [(b[0] - a[0]) / run, (b[1] - a[1]) / run], floor: 0, deckY };
   }
   return { ...plan, shells };
 }
@@ -64,9 +71,11 @@ function stadium(parts, { point, shells: [shell] }, close) {
     for (const [step, y] of [[-.63, 5.6], [-.58, 8], [-.53, 10.4], [-.48, 12.8], [-.28, 20], [-.21, 23], [-.14, 26], [-.07, 29], [0, 32]]) {
       profile([[step, y], [step + .016, y + .7]], '#a7acad', stone);
     }
-    for (const [dx, dz, , outside] of outline.filter((_, i) => i < count && i % 4 === 0)) {
-      parts.bar([dx * (outside - 4), 0, dz * (outside - 4)], [dx * (outside - 1), 22, dz * (outside - 1)], .9, '#d8d3c6', stone);
-    }
+  }
+  // The curved concrete fins round the outside (aerial photograph of the sports complex).
+  for (const [dx, dz, , outside] of outline.filter((_, i) => i < count && (close ? i % 2 === 0 : true))) {
+    const at = (off, y) => [dx * (outside + off), y, dz * (outside + off)];
+    parts.bar(at(.4, 0), at(.2, 22), .8, '#8f8c83', { sides: 4, ...stone }).bar(at(.2, 22), at(1.4, 43), .8, '#8f8c83', { sides: 4, ...stone });
   }
 }
 
@@ -173,13 +182,32 @@ function atlantis(parts, plan, close) {
   }
 }
 
-const models = { 주경기장: stadium, 평화의문: peaceGate, 매직캐슬: castle, 자이로드롭: drop, 자이로스윙: swing, 자이로스핀: spin, 아트란티스: atlantis };
+/** 올림픽대교 (1990): four 88 m concrete legs that lean together over the deck, and 24 stays, twelve a side of the river, along a 300 m span.
+ * Local z runs along the bridge, y is the city's height. */
+function pylon(parts, { deckY }, close) {
+  const top = deckY + 70, wide = 15.4, deep = 9;
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    parts.bar([x * wide, -3, z * deep], [x * 2.1, top - 9, z * 2.1], 2.1, '#d8d6cc', { sides: 4, end: 1.5, ...stone });
+    parts.bar([x * 2.1, top - 9, z * 2.1], [x * 1.7, top, z * 1.7], 1.5, '#d8d6cc', { sides: 4, end: 1.1, ...stone });
+  }
+  for (const [y, w, d] of [[deckY - 3.4, wide * .83, deep * .83], [top - 9, 2.6, 2.6], [top - .6, 2.6, 2.6]]) parts.box([w * 2 + 2, 2.4, d * 2 + 2], [0, y, 0], '#cbc8bc', stone);
+  parts.box([wide * 2 + 9, 5, deep * 2 + 9], [0, 2.4, 0], '#a9a79e', stone);
+  // The torch sculpture on the top.
+  parts.add(new THREE.CylinderGeometry(2.6, 1.5, 3.4, close ? 16 : 8), [0, top + 1.8, 0], '#8d7d66', metal);
+  parts.add(new THREE.ConeGeometry(1.9, 8, close ? 12 : 6), [0, top + 7.4, 0], '#b08d4f', metal);
+  for (const side of [-1, 1]) for (const way of [-1, 1]) for (let i = 0; i < 6; i++) {
+    parts.bar([side * 1.6, top - 2 - i * 1.5, way * 2], [side * 1.4, deckY + .6, way * (145 - i * 21)], .2, '#e7e6df', { sides: 5, ...metal });
+  }
+}
+
+const models = { 올림픽대교: pylon, 주경기장: stadium, 평화의문: peaceGate, 매직캐슬: castle, 자이로드롭: drop, 자이로스윙: swing, 자이로스핀: spin, 아트란티스: atlantis };
 
 /** The same deferred geometry stage as Bongeunsa. A close camera gets roof and façade details. */
 export function assembleJamsil(group, plan, material) {
+  if (!models[plan.thing]) return;
   const [x, z] = plan.point;
   const matrix = new THREE.Matrix4().makeRotationY(plan.axis ? Math.atan2(...plan.axis) : 0).setPosition(x, plan.floor, z);
-  const spans = plan.thing === '주경기장' || plan.thing === '자이로드롭' ? 3000 : 1400;
+  const spans = ['주경기장', '자이로드롭', '올림픽대교'].includes(plan.thing) ? 3000 : 1400;
   for (const [range, close] of [[[0, 180], true], [[180, spans], false]]) {
     crowd(group, () => {
       const parts = new Parts();
@@ -197,28 +225,72 @@ function cap(parts, shell, profile, color) {
   parts.skin(rows, color, metal);
 }
 
-/** Adventure has a broad glass crown. The adjoining W/B and D/B blocks have flat roofs. */
-export function drawAdventure(parts, shells, ground, local, spec, { envelope, foundation }) {
-  for (const shell of shells) {
-    const { baseY: y, heightM: h } = shell;
-    const glass = shell.sourceId === spec.sources[0] || shell.source === 'osm';
-    envelope(parts, shell, foundation(shell, ground), () => y + h - (glass ? 11 : 0), spec.wall, spec.roof);
-    if (glass) cap(parts, shell, [[1, 11], [.95, 8], [.77, 3.3], [.54, 1], [.3, 0], [0, 0]], '#6c909e');
-  }
-}
-
-export function drawArena(parts, shells, ground, local, spec, { envelope, foundation }) {
-  for (const shell of shells) {
-    const { baseY: y, heightM: h } = shell;
-    envelope(parts, shell, foundation(shell, ground), () => y + h - 8, spec.wall, spec.wall);
-    cap(parts, shell, [[1, 8], [.98, 5.5], [.75, .9], [.35, 0], [0, 0]], spec.roof);
-  }
-}
-
 const scaledRing = (ring, scale) => {
   const body = ring.slice(0, -1), cx = body.reduce((sum, [x]) => sum + x, 0) / body.length, cz = body.reduce((sum, [, z]) => sum + z, 0) / body.length;
   return ring.map(([x, z]) => [cx + (x - cx) * scale, cz + (z - cz) * scale]);
 };
+
+/** Thin uprights along the outer walls, `gap` metres apart. */
+function ribs(parts, { ring }, bottom, top, gap, [wide, deep], color) {
+  const area = ring.slice(1).reduce((sum, [x, z], i) => sum + ring[i][0] * z - x * ring[i][1], 0), side = Math.sign(area);
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, az] = ring[i - 1], [bx, bz] = ring[i], length = Math.hypot(bx - ax, bz - az), count = Math.floor(length / gap);
+    if (!count) continue;
+    const tx = (bx - ax) / length, tz = (bz - az) / length, nx = tz * side, nz = -tx * side;
+    for (let k = 0; k < count; k++) {
+      const at = (k + .5) * length / count, x = ax + tx * at + nx * deep / 2, z = az + tz * at + nz * deep / 2;
+      parts.box([wide, top - bottom, deep], [x, (top + bottom) / 2, z], color, { turn: [0, Math.atan2(-tz, tx), 0], ...stone });
+    }
+  }
+}
+
+/** Adventure: white walls with red uprights, a flat green roof and a long rounded glass vault along it
+ * (photographs from the tower and across Seokchon Lake: Tristan Surtel and kallerna, Wikimedia Commons CC BY-SA 4.0). */
+export function drawAdventure(parts, shells, ground, local, spec, { envelope, foundation }) {
+  for (const shell of shells) {
+    const { baseY: y, heightM: h } = shell;
+    const main = shell.sourceId === spec.sources[0] || shell.source === 'osm', eave = y + h - (main ? 11 : 0);
+    envelope(parts, shell, foundation(shell, ground), () => eave, spec.wall, spec.roof);
+    if (!main) continue;
+    ribs(parts, shell, y + 6, eave - 5, 7.5, [1.5, .5], '#b5433f');
+    ribs(parts, shell, eave - .1, eave + 1.2, 4, [4.2, .5], '#eeeae0');
+    const { x, z, u: [ux, uz], long, wide } = frameOf(shell.ring), across = wide * .36, run = long * .68 - across, sections = 28, rows = [];
+    // Half-round in plan at both ends, as wide as a third of the roof.
+    for (let i = 0; i <= sections; i++) {
+      const a = Math.PI * (i / sections - .5) , end = run + across;
+      const along = Math.sin(a) * end, over = Math.abs(along) - run, half = across * (over > 0 ? Math.sqrt(Math.max(0, 1 - (over / across) ** 2)) : 1);
+      rows.push(Array.from({ length: 13 }, (_, j) => {
+        const t = Math.PI * j / 12, off = Math.cos(t) * half;
+        return [x + ux * along - uz * off, eave + 1 + Math.sin(t) * 10 * Math.sqrt(half / across), z + uz * along + ux * off];
+      }));
+    }
+    parts.skin(rows, '#6f858c', metal);
+    parts.skin(rows.map(row => row.toReversed()), '#6f858c', metal);
+    for (let i = 2; i < sections - 1; i += 2) for (let j = 1; j < 13; j++) parts.bar(rows[i][j - 1], rows[i][j], .28, '#dfe3e0', { sides: 4, ...metal });
+  }
+}
+
+/** 잠실체육관: concrete bands on orange struts under a low ribbed roof. The GIS height (41 m) is shared by two gymnasiums of the lot;
+ * beside the 43 m stadium the photographs show the arena a little over half as tall. */
+export function drawArena(parts, shells, ground, local, spec, { envelope, foundation }) {
+  const jamsil = spec.sources[0] === 'gis_buildings/11710000175140';
+  for (const shell of shells) {
+    const { baseY: y, heightM: h } = shell, eave = y + h - (jamsil ? 11 : 8);
+    envelope(parts, shell, foundation(shell, ground), () => eave, spec.wall, spec.wall);
+    cap(parts, shell, jamsil ? [[1.03, 11], [1.03, 9.6], [.97, 8.4], [.6, 3.2], [.2, 0], [0, 0]] : [[1, 8], [.98, 5.5], [.75, .9], [.35, 0], [0, 0]], spec.roof);
+    if (!jamsil) continue;
+    for (const [from, to, color] of [[.05, .27, '#39464d'], [.5, .62, '#39464d']]) {
+      const low = y + (eave - y) * from, high = y + (eave - y) * to;
+      envelope(parts, { ...shell, ring: scaledRing(shell.ring, 1.004), holes: [] }, () => low, () => high, color, color);
+    }
+    ribs(parts, { ring: scaledRing(shell.ring, 1.004) }, y, eave, 9, [.9, 1.6], '#d9823a');
+    const { x, z } = frameOf(shell.ring);
+    for (let i = 0; i < shell.ring.length - 1; i += 2) {
+      const [rx, rz] = shell.ring[i], at = (k, drop) => [x + (rx - x) * k, y + h - drop + .12, z + (rz - z) * k];
+      parts.bar(at(.97, 8.4), at(.6, 3.2), .3, '#f2f1ec', { sides: 4, ...metal }).bar(at(.6, 3.2), at(.2, 0), .3, '#f2f1ec', { sides: 4, ...metal });
+    }
+  }
+}
 
 /** 한성백제박물관: a tan stacked-stone mass lifted on round columns over a glass lobby (photographs: Asfreeas, Wikimedia Commons CC BY-SA 3.0). */
 export function drawBaekje(parts, shells, ground, local, spec, { envelope, foundation }) {
@@ -226,9 +298,11 @@ export function drawBaekje(parts, shells, ground, local, spec, { envelope, found
     const { baseY: y, heightM: h } = shell, lift = 5.2;
     // The glass lobby is set back under the overhanging mass.
     envelope(parts, { ...shell, ring: scaledRing(shell.ring, .88), holes: [] }, foundation(shell, ground), () => y + lift, '#5d7e92', '#555a5c');
-    envelope(parts, shell, () => y + lift, () => y + h, '#b48d63', '#8c7660');
-    // A slab cuts the mass in two shifted boxes, as the photographs show: a darker band and a recessed upper floor.
-    envelope(parts, { ...shell, ring: scaledRing(shell.ring, 1.02), holes: [] }, () => y + h * .56, () => y + h * .6, '#6d5a47', '#6d5a47');
+    // Two masses of thin brown brick, the upper one a little larger, with a dark glazed gap between them (photograph: 2014-12-14).
+    const brick = '#70503f', low = y + lift + (h - lift) * .52, high = low + (h - lift) * .12;
+    envelope(parts, shell, () => y + lift, () => low, brick, '#6f5647');
+    envelope(parts, { ...shell, ring: scaledRing(shell.ring, .95), holes: [] }, () => low, () => high, '#39444a', '#39444a');
+    envelope(parts, { ...shell, ring: scaledRing(shell.ring, 1.03), holes: [] }, () => high, () => y + h, brick, '#7d756b');
     const body = shell.ring.slice(0, -1), step = Math.max(1, Math.floor(body.length / 8));
     for (let i = 0; i < body.length; i += step) {
       const [x, z] = scaledRing(shell.ring, .94)[i], floor = ground(x, z);
