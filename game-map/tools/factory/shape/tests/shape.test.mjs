@@ -202,3 +202,12 @@ test('한옥: 목구조 2층 이하는 기와이거나 지붕 재료가 없으�
   const korean = decide(wood({ structure: { use: '일반목구조', text: '한식목구조,조적조,판넬조', seen: [] } }));
   assert.equal(korean.settings.facade.preset, 'hanok-plaster');
 });
+
+test('지붕 모양은 대조표가 채택한 값을 따른다(검증 V4가 이 값과 견준다)', () => {
+  const roofOf = (roof, over = {}) => decide(entry({ roof, ...over })).settings.roof.shape;
+  assert.equal(roofOf({ use: 'gabled', material: 'concrete', from: 'r' }), 'gable');
+  assert.equal(roofOf({ use: 'gabled', material: 'tile', from: 'r' }), 'gable'); // 기와 장단비 규칙이 채택값을 뒤집지 않는다
+  assert.equal(roofOf({ use: 'hipped', material: 'tile', from: 'r' }), 'hip');
+  assert.equal(roofOf({ use: 'flat', material: 'concrete', from: 'r' }), 'flat');
+  assert.equal(roofOf({ use: null, material: 'slate', from: null }), 'gable'); // 모양 자료가 없을 때만 재료 규칙
+});

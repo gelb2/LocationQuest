@@ -20,9 +20,11 @@ export function decideRoof(entry, c) {
   const material = MATERIAL[roof.material] ?? null;
   const from = roof.from;
   let shape = 'flat', rule = 'r8';
-  if (from === 'o' && OSM_SHAPE[roof.use]) { shape = OSM_SHAPE[roof.use]; rule = 'r1'; }
-  else if (from === 'k') { shape = 'gable'; rule = 'r7'; }
+  const adopted = OSM_SHAPE[roof.use] ?? null; // 대조표가 채택한 지붕 모양(검증 V4가 이 값과 견준다)
+  if (from === 'o' && adopted) { shape = adopted; rule = 'r1'; }
   else if (c.hanokLike) { shape = 'hanok'; rule = c.hanokAssumed ? 'r2a' : 'r2'; }
+  else if (adopted && from !== 'k') { shape = adopted; rule = 'r1r'; }
+  else if (from === 'k') { shape = 'gable'; rule = 'r7'; }
   else if (material === 'tile') {
     const { length, width } = extents(c.parts);
     shape = width > 0 && length / width >= 1.3 ? 'gable' : 'hip';
