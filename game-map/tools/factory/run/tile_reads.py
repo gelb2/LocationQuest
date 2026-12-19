@@ -151,7 +151,7 @@ def emit(zone, run_id, raw, tiles_folder, built, cache, sources_dir, factory_dir
         from pyproj import Transformer
         import shapefile
         from zipped import zipped_reader
-        member = city["collect"]["forest"]["biotope"]["member"].split("/")[-1]
+        member = city["collect"]["forest"]["biotope"]["member"]
         into = Transformer.from_crs("EPSG:4326", f"EPSG:{city['collect']['forest']['biotope']['crs'].split(':')[1]}", always_xy=True).transform
         area = shapely_transform(into, shapely_box(*zone_box)).bounds
         reader = zipped_reader(Path(cache) / biotope, member, encoding="cp949")
