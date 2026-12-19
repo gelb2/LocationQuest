@@ -291,8 +291,7 @@
    "cmd": null,
    "present": null,
    "outputs": [
-    "agents/judgements.jsonl",
-    "agents/state.json"
+    "landmarks/models/{zone}/shared.txt"
    ],
    "real": {
     "dirEnv": "LQ_FACTORY_AGENTS_DIR",
@@ -302,16 +301,15 @@
     "cwd": "dir",
     "heavy": null,
     "outputs": [
-     "agents/judgements.jsonl",
-     "agents/state.json"
+     "landmarks/models/{zone}/shared.txt"
     ],
     "ops": {
      "run": [
       "{node}",
-      "cli.mjs",
-      "run",
+      "../landmarks/instances.mjs",
       "--zone",
-      "{zone}"
+      "{zone}",
+      "--check"
      ],
      "recheck": [
       "{node}",

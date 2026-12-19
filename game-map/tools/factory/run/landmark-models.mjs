@@ -9,19 +9,12 @@ const here = new URL('.', import.meta.url).pathname;
 export const factoryDir = () => join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join(here, '../../../.terrain-cache'), 'seoul/factory');
 const read = file => JSON.parse(file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file));
 
+/** 건물키마다 전용 모형 하나: 손으로 이끈 모형(models/json)과 종류별 클래스의 인스턴스(F/landmarks/models/<구역>). 어느 쪽에도 없는 명소를 missing으로 돌려준다. */
 export function landmarkModels(zone) {
-  const F = factoryDir(), raw = read(join(F, 'landmarks/list.json')), list = Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw);
-  const guided = readdirSync(join(here, '../models/json')).filter(name => name.endsWith('.json')).map(name => { const text = readFileSync(join(here, '../models/json', name), 'utf8'); return { name, text, ...JSON.parse(text) }; });
-  const models = guided.map(({ name, text, landmark, building }) => ({ name, text, landmark, building, by: 'guided' })), missing = [];
-  for (const item of list.filter(each => each.zone === zone && ['building', 'gate'].includes(each.kind))) {
-    if (guided.some(model => model.landmark === item.id)) continue;
-    const folder = join(F, 'agents/landmarks', item.id), state = existsSync(join(F, 'agents/landmarks', item.id, 'state.json')) ? read(join(F, 'agents/landmarks', item.id, 'state.json')) : null;
-    const rounds = existsSync(folder) ? readdirSync(folder).filter(name => /^model-\d+$/u.test(name)).sort((a, b) => Number(b.slice(6)) - Number(a.slice(6))) : [];
-    const made = rounds.map(name => join(folder, name, 'make-out.json')).filter(existsSync).map(file => read(file)).find(out => Array.isArray(out.model?.ops) && out.model.ops.length >= 4);
-    const building = made && (made.building ?? state?.building?.key ?? made.model.building);
-    if (made && building) models.push({ name: item.id, text: JSON.stringify({ v: 1, ...made.model }), landmark: item.id, building, by: 'machine' });
-    else missing.push({ id: item.id, name: item.name, why: state?.reason ?? '아직 만들지 않았다' });
-  }
+  const F = factoryDir(), raw = read(join(F, 'landmarks/list.json')), list = Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw), dir = join(F, 'landmarks/models', zone);
+  const load = (folder, by) => existsSync(folder) ? readdirSync(folder).filter(name => name.endsWith('.json')).map(name => { const text = readFileSync(join(folder, name), 'utf8'), { landmark, landmarks = [landmark], building } = JSON.parse(text); return { name, text, landmark, landmarks, building, by }; }) : [];
+  const guided = load(join(here, '../models/json'), 'guided'), own = new Set(guided.map(model => model.building)), models = [...guided, ...load(dir, 'class').filter(model => !own.has(model.building))], done = new Set(models.flatMap(model => model.landmarks)), shares = existsSync(join(dir, 'shared.txt')) ? new Set(readFileSync(join(dir, 'shared.txt'), 'utf8').split('\n')) : new Set();
+  const missing = list.filter(item => item.zone === zone && ['building', 'gate'].includes(item.kind) && !done.has(item.id) && !shares.has(item.id)).map(item => ({ id: item.id, name: item.name, why: '모형이 없다' }));
   return { models, missing };
 }
 

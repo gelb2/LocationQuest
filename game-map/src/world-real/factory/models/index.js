@@ -7,4 +7,6 @@ import { jungnangLibrary } from './jungnang-library.js';
 import { seongbukLibrary } from './seongbuk-library.js';
 import { peaceHall } from './peace-hall.js';
 
-export const models = { 'peace-hall': peaceHall, 'cheongnyangni-station': cheongnyangniStation, 'sky-l65-mall': skyL65Mall, 'sky-l65-tower': skyL65Tower, 'seongbuk-library': seongbukLibrary, 'jungnang-library': jungnangLibrary };
+import { landmark } from './landmark.js';
+
+export const models = { landmark, 'peace-hall': peaceHall, 'cheongnyangni-station': cheongnyangniStation, 'sky-l65-mall': skyL65Mall, 'sky-l65-tower': skyL65Tower, 'seongbuk-library': seongbukLibrary, 'jungnang-library': jungnangLibrary };
