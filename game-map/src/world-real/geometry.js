@@ -36,6 +36,10 @@ export class GeometryBatch {
   positions = new Growing(Float32Array);
   normals = new Growing(Int8Array);
   rimValues = new Growing(Float32Array);
+  // 마감 배열을 읽는 벽(설계 6.2): 꼭짓점마다 skin(마감, 창, 간격, 0), tint(벽 색, 마모), trim(창틀 색, 때) 각 네 바이트. 부호 없는 8비트, 정규화하지 않는다.
+  skins = new Growing(Uint8Array);
+  tints = new Growing(Uint8Array);
+  trims = new Growing(Uint8Array);
   low = [Infinity, Infinity, Infinity];
   high = [-Infinity, -Infinity, -Infinity];
   /** A batch for a material without pictures (`textured: false`) keeps no texture coordinates: a fifth less to build and to send. */
@@ -105,6 +109,10 @@ export class GeometryBatch {
           const at = this.rimValues.take(18), rims = this.rimValues.array;
           let next = at;
           for(const corner of 'adcacb'){rims[next++]=rim[corner][0];rims[next++]=rim[corner][1];rims[next++]=storey.tone??.5;}
+          if(storey.skin)for(const [growing,values] of [[this.skins,storey.skin],[this.tints,storey.tint],[this.trims,storey.trim]]){
+            const at=growing.take(24);
+            for(let corner=0;corner<6;corner++)growing.array.set(values,at+corner*4);
+          }
         }
       }
     }
@@ -117,6 +125,7 @@ export class GeometryBatch {
     geometry.setAttribute('normal',new THREE.BufferAttribute(this.normals.fitted,4,true));
     if(this.uvs)geometry.setAttribute('uv',new THREE.BufferAttribute(this.uvs.fitted,2));
     if(this.rimValues.length)geometry.setAttribute('rim',new THREE.BufferAttribute(this.rimValues.fitted,3));
+    if(this.skins.length)for(const [name,growing] of [['skin',this.skins],['tint',this.tints],['trim',this.trims]])geometry.setAttribute(name,new THREE.BufferAttribute(growing.fitted,4));
     geometry.boundingBox=new THREE.Box3(new THREE.Vector3(...this.low),new THREE.Vector3(...this.high));
     geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
     const mesh=new THREE.Mesh(geometry,material);

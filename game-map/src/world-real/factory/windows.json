@@ -1,0 +1,284 @@
+[
+ {
+  "id": "none",
+  "layer": 0,
+  "label": "없음",
+  "geometry": {
+   "style": "none"
+  }
+ },
+ {
+  "id": "pair",
+  "layer": 1,
+  "label": "쌍창(지금 값)",
+  "geometry": {
+   "style": "punched",
+   "width": 1.7,
+   "height": 1.65,
+   "sill": 0.8,
+   "bay": 2.35,
+   "reveal": 0.2
+  },
+  "rect": {
+   "x": 4,
+   "y": 6,
+   "width": 18,
+   "height": 22
+  },
+  "trim": [
+   1.4,
+   1.6
+  ],
+  "mullions": 1,
+  "transoms": 0
+ },
+ {
+  "id": "ribbon",
+  "layer": 2,
+  "label": "띠창",
+  "geometry": {
+   "style": "ribbon",
+   "width": 1.5,
+   "height": 1.5,
+   "sill": 0.85,
+   "bay": 6,
+   "reveal": 0.12
+  },
+  "rect": {
+   "x": 0,
+   "y": 11,
+   "width": 25,
+   "height": 14
+  },
+  "trim": [
+   0,
+   1
+  ],
+  "mullions": 0,
+  "transoms": 0
+ },
+ {
+  "id": "curtain",
+  "layer": 3,
+  "label": "커튼월",
+  "geometry": {
+   "style": "curtain",
+   "reveal": 0
+  },
+  "rect": {
+   "x": 0,
+   "y": 1,
+   "width": 25,
+   "height": 40
+  },
+  "trim": [
+   0,
+   0
+  ],
+  "mullions": 1,
+  "transoms": 0
+ },
+ {
+  "id": "punch",
+  "layer": 4,
+  "label": "작은 구멍창",
+  "geometry": {
+   "style": "punched",
+   "width": 1.0,
+   "height": 1.0,
+   "sill": 1.1,
+   "bay": 3.0,
+   "reveal": 0.22
+  },
+  "rect": {
+   "x": 7.5,
+   "y": 12,
+   "width": 10,
+   "height": 12
+  },
+  "trim": [
+   1.2,
+   1.2
+  ],
+  "mullions": 0,
+  "transoms": 0
+ },
+ {
+  "id": "tall",
+  "layer": 5,
+  "label": "세로로 긴 창",
+  "geometry": {
+   "style": "punched",
+   "width": 1.2,
+   "height": 2.2,
+   "sill": 0.45,
+   "bay": 3.0,
+   "reveal": 0.2
+  },
+  "rect": {
+   "x": 7,
+   "y": 7,
+   "width": 11,
+   "height": 26
+  },
+  "trim": [
+   1.4,
+   1.6
+  ],
+  "mullions": 1,
+  "transoms": 1
+ },
+ {
+  "id": "grid",
+  "layer": 6,
+  "label": "격자창",
+  "geometry": {
+   "style": "punched",
+   "width": 1.5,
+   "height": 1.5,
+   "sill": 0.9,
+   "bay": 3.0,
+   "reveal": 0.2
+  },
+  "rect": {
+   "x": 5,
+   "y": 11,
+   "width": 15,
+   "height": 16
+  },
+  "trim": [
+   1.2,
+   1.2
+  ],
+  "mullions": 2,
+  "transoms": 1
+ },
+ {
+  "id": "arch",
+  "layer": 7,
+  "label": "아치창",
+  "geometry": {
+   "style": "punched",
+   "width": 1.3,
+   "height": 1.8,
+   "sill": 0.8,
+   "bay": 3.2,
+   "reveal": 0.2,
+   "lintel": true
+  },
+  "rect": {
+   "x": 5,
+   "y": 8,
+   "width": 15,
+   "height": 20
+  },
+  "trim": [
+   1.4,
+   1.6
+  ],
+  "mullions": 1,
+  "transoms": 0
+ },
+ {
+  "id": "balcony",
+  "layer": 8,
+  "label": "발코니창",
+  "geometry": {
+   "style": "punched",
+   "width": 1.8,
+   "height": 2.1,
+   "sill": 0.5,
+   "bay": 3.6,
+   "reveal": 0.2,
+   "balconies": true
+  },
+  "rect": {
+   "x": 3,
+   "y": 11,
+   "width": 19,
+   "height": 25
+  },
+  "trim": [
+   1.2,
+   1.2
+  ],
+  "mullions": 1,
+  "transoms": 1
+ },
+ {
+  "id": "corridor",
+  "layer": 9,
+  "label": "복도창",
+  "geometry": {
+   "style": "ribbon",
+   "width": 1.5,
+   "height": 0.9,
+   "sill": 1.0,
+   "bay": 6,
+   "reveal": 0.12,
+   "rails": true
+  },
+  "rect": {
+   "x": 0,
+   "y": 14,
+   "width": 25,
+   "height": 10
+  },
+  "trim": [
+   0,
+   0.8
+  ],
+  "mullions": 0,
+  "transoms": 0
+ },
+ {
+  "id": "slit",
+  "layer": 10,
+  "label": "세로 틈창",
+  "geometry": {
+   "style": "punched",
+   "width": 0.5,
+   "height": 2.0,
+   "sill": 0.6,
+   "bay": 1.6,
+   "reveal": 0.2
+  },
+  "rect": {
+   "x": 10,
+   "y": 6,
+   "width": 5,
+   "height": 28
+  },
+  "trim": [
+   1,
+   1
+  ],
+  "mullions": 0,
+  "transoms": 0
+ },
+ {
+  "id": "lattice",
+  "layer": 11,
+  "label": "살창",
+  "geometry": {
+   "style": "punched",
+   "width": 1.1,
+   "height": 1.3,
+   "sill": 0.55,
+   "bay": 2.4,
+   "reveal": 0.1
+  },
+  "rect": {
+   "x": 5,
+   "y": 12,
+   "width": 15,
+   "height": 14
+  },
+  "trim": [
+   1.4,
+   1.4
+  ],
+  "mullions": 3,
+  "transoms": 2
+ }
+]
