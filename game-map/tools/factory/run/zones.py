@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 import jsonio
-from paths import CACHE, CONFIG, F, HERE, RUN, python
+from paths import CACHE, CONFIG, F, GAME_MAP, HERE, RUN, python
 
 PLACES = CACHE / "seoul" / "places"
 
@@ -60,7 +60,15 @@ def order(zones):
     return first + rest + sorted(name for name in zones if name.startswith("rest-"))
 
 
+def map_zones():
+    """지도에 있는 조각을 구역에 하나씩 나눈 표(geodata/cities/seoul/zone-tiles.json). 구역의 5×5칸 표끼리는 겹치거나 사이가 비어서, 지도에 이미 있는 조각은 이 표를 따른다."""
+    path = GAME_MAP / "geodata" / "cities" / "seoul" / "zone-tiles.json"
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
 def tiles_of(zone):
+    if zone in map_zones():
+        return map_zones()[zone]
     zones = all_zones(with_rest=zone.startswith("rest-"))
     if zone not in zones:
         raise SystemExit(f"구역 {zone}이 없다. 있는 구역: " + ", ".join(order(manifest_zones())))

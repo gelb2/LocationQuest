@@ -17,7 +17,7 @@ function windowTile(kind, scale = 4) {
   canvas.width = canvas.height = size * scale;
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
-  const { rect, trim, mullions, transoms } = kind, { corner, span } = openingOf(kind), paper = kind.id === 'lattice', glass = paper ? ['#efe6cf', '#eadfc6', '#f1e9d3'] : ['#7f9aa6', '#7791a0', '#86a0a8'];
+  const { rect, trim, mullions, transoms } = kind, { corner, span } = openingOf(kind), paper = kind.id === 'lattice', glass = paper ? ['#efe6cf', '#eadfc6', '#f1e9d3'] : ['#3d555e', '#34495a', '#466068'];
   for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
     const x = column * 25, y = row * 42;
     ctx.fillStyle = 'rgba(255,255,255,.5)';
@@ -31,7 +31,7 @@ function windowTile(kind, scale = 4) {
       for (let t = 1; t <= transoms; t++) ctx.fillRect(x + corner[0], y + corner[1] + span[1] * t / (transoms + 1) - .4, span[0], .8);
       continue;
     }
-    ctx.fillStyle = '#b8ced988';
+    ctx.fillStyle = '#7d979f88';
     ctx.fillRect(x + corner[0], y + corner[1], span[0], Math.min(5, span[1] * .26));
     ctx.fillStyle = 'rgba(255,255,255,.5)';
     for (let m = 1; m <= mullions; m++) ctx.fillRect(x + corner[0] + span[0] * m / (mullions + 1) - .6, y + corner[1], 1.2, span[1]);
@@ -101,13 +101,17 @@ export function facadeSkinMaterial(kind, library, detail) {
       if (openWindows < .5 || aptBlank > .5) { paneAt = vec2(.5); paneEdge = vec2(0.); roomShift = vec2(0.); recessed = uvBay; }
       vec4 paint = openWindows > .5 && aptBlank < .5 ? textureGrad(map, recessed, dFdx(uvBay), dFdy(uvBay)) : vec4(0.);
       float aGlass = smoothstep(.75, .9, paint.a), aFrame = smoothstep(.2, .35, paint.a) * (1. - aGlass);
+      // 화면 한 화소가 4~12 cm를 넘으면 창 그림의 밉맵에서 유리(1)와 틀(.5)이 섞여 유리가 틀 색이 되고 창이 벽에 묻힌다: 창의 네모를 셈으로 알고 있으니 그 안은 유리로 둔다.
+      float far = paneEdge.x * (1. - paperWindow) * smoothstep(.04, .12, max(length(dFdx(wallAt)), length(dFdy(wallAt))));
+      aGlass = max(aGlass, far); aFrame *= 1. - far;
+      paint.rgb = mix(paint.rgb, vec3(.047, .088, .112), far);
       // 벽 마감: 낱장은 4 m 한 장에 놓이고, 가로는 벽을 따라 잰 미터, 세로는 처마에서 내려온 미터다.
       float layer = vSkin.x;
       vec2 finAt = vec2(vMapUv.x * ${facadeGrid.width.toFixed(1)} + (abs(layer - 17.) < .5 ? 0. : vRim.z * 7.), -vRim.y) / 4.;
       vec4 fc = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt), dFdy(finAt)), fd = textureGrad(finishData, vec3(finAt, layer), dFdx(finAt), dFdy(finAt));
       vec3 target = pow(vTint.rgb / 255., vec3(2.2));
-      // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: 밝기가 선형 .58(sRGB 약 .79)을 넘는 만큼 눌러 무늬를 남긴다.
-      target *= min(1., .58 / max(dot(target, vec3(.2126, .7152, .0722)), .001));
+      // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: 밝기가 선형 .48(sRGB 약 .72)을 넘는 만큼 눌러 무늬를 남긴다.
+      target *= min(1., .48 / max(dot(target, vec3(.2126, .7152, .0722)), .001));
       vec3 wallCol = fc.rgb * clamp(target / max(finishMean[int(layer + .5)], vec3(.02)), vec3(.25), vec3(6.));
       vec3 frameCol = mix(wallCol, pow(vTrim.rgb / 255., vec3(2.2)), .45);
       vec4 wallTexel = vec4(mix(mix(wallCol, frameCol, aFrame), paint.rgb, aGlass), 1.);
@@ -164,7 +168,7 @@ export function facadeSkinMaterial(kind, library, detail) {
       wallTexel.rgb *= mix(vec3(1.), mix(vec3(.88, .86, .84), vec3(1.05, 1.03, 1.0), smoothstep(.3, .7, stain.b)) * mix(1., .94 + .12 * grain, nearWall), wall);
       // 멀어질수록(화면 한 화소가 0.1 m를 넘으면) 창을 벽과의 평균색으로 풀어 흑백 바둑판 노이즈를 없앤다(밉맵 기울기의 미터 폭 기준).
       float calm = smoothstep(.34, 1.0, max(length(dFdx(wallAt)), length(dFdy(wallAt))));
-      vec3 averaged = mix(wallCol, vec3(.42, .52, .58), .22);
+      vec3 averaged = mix(wallCol, vec3(.07, .11, .14), .46);
       wallTexel.rgb = mix(wallTexel.rgb, averaged, calm * clamp(pane + paneEdge.y + aFrame + aGlass, 0., 1.));
       diffuseColor *= wallTexel;
     `)
