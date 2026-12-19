@@ -41,7 +41,10 @@ export class Soup {
     if (hint && dot(n, hint) < 0) { points = points.toReversed(); n = [-n[0], -n[1], -n[2]]; if (Array.isArray(tint[0])) tint = tint.toReversed(); if (uv) uv = uv.toReversed(); }
     // 수평면은 변마다 다른 UV 이동을 받지 않는다(이웃 변의 면과 모서리에서 어긋나지 않게).
     if (Math.abs(n[1]) > .99995) off = [0, 0];
-    const start = this.position.length / 3, [ua, va] = planeAxes(n), [tw, th] = this.tiles?.[layer] ?? [1, 1];
+    // 거의 같은 평면의 지붕 삼각형들이 제각기 조금씩 다른 법선으로 투영하면 같은 꼭짓점의 UV가 어긋난다(T5). 기운 면은 법선을 0.02 단위로 맞춰 축을 정한다.
+    let axisNormal = n;
+    if (Math.abs(n[1]) > .05) { const q = n.map(v => Math.round(v / .02) * .02), size2 = Math.hypot(...q); if (size2 > 0) axisNormal = q.map(v => v / size2); }
+    const start = this.position.length / 3, [ua, va] = planeAxes(axisNormal), [tw, th] = this.tiles?.[layer] ?? [1, 1];
     points.forEach((p, i) => {
       this.position.push(...p); this.normal.push(...n);
       if (uv) this.uv.push(...uv[i]); else this.uv.push((dot(p, ua) + off[0]) / tw, (dot(p, va) + off[1]) / th);

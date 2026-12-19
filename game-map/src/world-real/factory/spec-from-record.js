@@ -26,8 +26,10 @@ export function specFromRecord(item, lib, options = {}) {
   const bands = curtain ? 'slab' : /concrete|metal|panel|stone/.test(wallKind) && floors > 2 ? 'slab' : 'trim';
   const fireStair = trading && floors >= 4 && floors <= 7 && year >= 1983 && year < 2006 && !curtain;
   const balconies = Boolean(win.balconies) || (home && floors >= 3 && /brick|stucco/.test(wallKind));
-  const baseFinish = ex.base?.finish ?? 'concrete';
-  const groundFinish = trading ? (wallKind === 'glass' || /metal|panel|louver/.test(wallKind) ? 'stone-large' : 'tile') : (curtain ? 'stone-large' : wallKind);
+  // 기단이 지붕(콘크리트)과 같은 마감이면 석재로 바꿔 한 건물에 마감이 세 가지 이상 나오게 한다.
+  const baseFinish = (ex.base?.finish ?? 'concrete') === 'concrete' && ex.roof.shape === 'flat' ? 'stone-rough' : ex.base?.finish ?? 'concrete';
+  // 1층은 벽 몸통과 다른 마감(설계 5.3): 상가는 타일·석재, 벽돌 주택은 화강석, 나머지는 큰 판석. 한 층 건물은 그대로 둔다.
+  const groundFinish = trading ? (wallKind === 'glass' || /metal|panel|louver/.test(wallKind) ? 'stone-large' : 'tile') : (curtain ? 'stone-large' : floors >= 2 ? (/brick/.test(wallKind) ? 'stone' : wallKind === 'stone-large' ? 'stone' : 'stone-large') : wallKind);
   const materials = {
     wall: { kind: wallKind === 'glass' ? 'stucco' : wallKind, color: ex.wall },
     groundWall: { kind: groundFinish, color: trading ? pick(['#d9d2c0', '#c8b99a', '#c9a89a', '#b9c1bf'], key + 'g') : ex.wall },
@@ -50,7 +52,7 @@ export function specFromRecord(item, lib, options = {}) {
     const [ax, az] = item.ring[k], [bx, bz] = item.ring[k + 1], t = Number.isFinite(entranceAt) ? entranceAt : .5, px = ax + (bx - ax) * t - cx, pz = az + (bz - az) * t - cz;
     const local = move(closed), best = list => list.reduce((b, e) => !b || e.d < b.d ? e : b, undefined);
     const edges = local.slice(1).map((q, i) => { const [x0, z0] = local[i], [x1, z1] = q, L = Math.hypot(x1 - x0, z1 - z0) || 1, u = Math.max(0, Math.min(L, ((px - x0) * (x1 - x0) + (pz - z0) * (z1 - z0)) / L)); return { i, L, u, d: Math.hypot(x0 + (x1 - x0) * u / L - px, z0 + (z1 - z0) * u / L - pz) }; });
-    const near = best(edges.filter(e => e.L >= 1.6)) ?? best(edges);
+    const near = best(edges.filter(e => e.L >= 1.2)) ?? best(edges);
     if (near) { fronts = [near.i]; entranceAt = near.u / near.L; entrancePoint ??= [px, pz]; }
   }
   const names = (item.shops ?? []).filter(([storey]) => storey === 1).map(([, name]) => name);
