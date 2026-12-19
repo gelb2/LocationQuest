@@ -148,7 +148,7 @@ def gather(factory, repo, city, zone, tiles, run, out):
     told = document(factory / f"run/{run}.json", {})
     (out / "run.json").write_text(json.dumps({"id": f"{run}-{zone}", "region": zone, "status": "done" if info.get("ended") else "running", "startedAt": info.get("started"), "finishedAt": info.get("ended"),
                                               "makers": makers, **{name: told.get(name) for name in ("command", "humanSteps", "deployBlocked", "configFormat", "editorFormat", "limits", "controls", "readFinishedAt", "makeStartedAt", "complete")}}, ensure_ascii=False))
-    save("captures.ndjson", [{**row, "building": short(row["key"]) if row.get("key") else None, "region": row.get("zone"), "image": picture(factory / row["file"])} for row in lines(factory / "run/captures.jsonl") if row.get("zone") == zone])
+    save("captures.ndjson", [{**row, "building": short(row["key"]) if isinstance(row.get("key"), str) else None, "region": row.get("zone"), "image": picture(factory / row["file"])} for row in lines(factory / "run/captures.jsonl") if row.get("zone") == zone])
     by_id, reviews = {item["id"]: item for item in listed}, []
     judged = defaultdict(dict)
     for row in lines(factory / "agents/judgements.jsonl"):
