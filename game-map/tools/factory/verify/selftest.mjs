@@ -42,10 +42,10 @@ for (const key of Object.keys(facts.buildings)) {
   if (!(f >= 2 && f <= 8) || !h || entry.floors.from !== 'v' || entry.height.from !== 'v' || !(entry.x?.ring?.length === 1)) continue;
   candidates.push(key);
 }
-const baseline = [];
+const baseline = [], base = {};   // base: 건물키 → 틀리게 만들기 전의 맞는 설정(고쳐서 통과했으면 고친 설정)
 for (const key of candidates) {
   const result = await verifyBuilding(jobOf(key, shape.buildings[key]));
-  if (result.state === '통과' && !result.attempts.length) baseline.push(key);
+  if (result.state === '통과') { baseline.push(key); base[key] = result.fixed ?? { v: 1, ...shape.buildings[key] }; }
   if (baseline.length >= 3) break;
 }
 if (baseline.length < 2) { console.error('바탕 건물을 찾지 못했다', baseline.length); process.exit(1); }
@@ -69,7 +69,7 @@ const set = (s, f) => { const o = clone(s); f(o); return o; };
 const ringCm = (item, ring) => closed(ring).map(([x, z]) => [Math.round((x - item.point[0]) * 100), Math.round((z - item.point[1]) * 100)]);
 
 for (const key of baseline.slice(0, 2)) {
-  const s = shape.buildings[key], want = facts.buildings[key].height.use, floors = facts.buildings[key].floors.use, item = bySource.get(key)[0];
+  const s = base[key], want = facts.buildings[key].height.use, floors = facts.buildings[key].floors.use, item = bySource.get(key)[0];
   const neighbour = scene.structures.buildings.find(b => b.sourceId !== key && Math.hypot(b.point[0] - item.point[0], b.point[1] - item.point[1]) < 60 && b.ring.length >= 5 && b.ring.length < 60);
   for (const kind of ['auto', 'settings']) {
     const extra = kind === 'settings' ? { override: true } : {};
@@ -101,7 +101,7 @@ const modelOf = patch => {
   writeFileSync(join(work, 'models', `${id.slice(6)}.json`), text);
   return id;
 };
-const pEntry = facts.buildings[partsKey], pSettings = shape.buildings[partsKey];
+const pEntry = facts.buildings[partsKey], pSettings = base[partsKey];
 const withModel = id => set(pSettings, o => { o.model = { id }; });
 const landmark = { id: 'selftest-parts', kind: 'building', class: '명소' };
 const doorWall = (() => { const e = expectedOf(pEntry, pSettings); const ring = closed(pItem.ring); let best = 0, d = Infinity; for (let i = 0; i + 1 < ring.length; i++) { const m = [(ring[i][0] + ring[i + 1][0]) / 2, (ring[i][1] + ring[i + 1][1]) / 2], dd = Math.hypot(m[0] - e.entrance.point[0], m[1] - e.entrance.point[1]); if (dd < d) { d = dd; best = i; } } return best; })();
@@ -136,8 +136,8 @@ await expect('등록표에 없는 코드 모형', partsKey, set(pSettings, o => 
   const key = baseline[0], entry = clone(facts.buildings[key]);
   const viol = clone(entry); viol.height.from = 'r'; viol.height.seen = [['v', 30, 'row1'], ['r', entry.height.use, 'x']];
   const exempt = clone(entry); exempt.height.from = 'N'; exempt.height.seen = [['v', 30, 'row1', 'other_building_on_parcel: 30m — 같은 필지에 도형 3개가 있고 이 도형(20㎡)은 대장 건축면적 300㎡의 본동이 아니라 본동 값을 받지 않음. 채택: 이웃 동']];
-  const a = await verifyBuilding(jobOf(key, shape.buildings[key], { entry: viol }));
-  const b = await verifyBuilding(jobOf(key, shape.buildings[key], { entry: exempt }));
+  const a = await verifyBuilding(jobOf(key, base[key], { entry: viol }));
+  const b = await verifyBuilding(jobOf(key, base[key], { entry: exempt }));
   const ok = a.returned === 'facts' && a.state === '뒤로 보냄' && b.returned !== 'facts';
   rows.push({ label: '21.3 브이월드 값을 안 쓴 건물은 facts로, 필지 예외는 그대로', key, first: a.checks.F213 ? 'F213' : null, hit: ok, state: `${a.state}/${b.state}`, attempts: '' });
   wrong++; stayBack++; if (ok) { caught++; stayedBack++; }
