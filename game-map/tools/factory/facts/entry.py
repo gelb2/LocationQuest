@@ -165,14 +165,15 @@ def build_entry(g, table, user=None):
     # --- candidates per fact
     fl, ht, us, st, ap, nm, ad = [], [], [], [], [], [], []
     shops_top = g["topShopFloor"]
-    other = "other_building_on_parcel" if g.get("other_building") else None
+    other = "other_building_on_parcel" if g.get("other_building") else ("replaced_by_newer_register" if g.get("replaced_reuse") else None)
     if p:
         fl.append(cand("v", p["floors"], g["vref"], other if p["floors"] else None))
         ht.append(cand("v", p["heightM"], g["vref"], other if p["heightM"] else None))
-        us.append(cand("v", p["use"], g["vref"]))
-        st.append(cand("v", p["structure"], g["vref"]))
-        ap.append(cand("v", p["approved"], g["vref"], note=p["stamp"]))
-        nm.append(cand("v", p["name"], g["vref"]))
+        newer = "replaced_by_newer_register" if g.get("replaced_reuse") else None
+        us.append(cand("v", p["use"], g["vref"], newer))
+        st.append(cand("v", p["structure"], g["vref"], newer))
+        ap.append(cand("v", p["approved"], g["vref"], newer, note=p["stamp"]))
+        nm.append(cand("v", p["name"], g["vref"], "replaced_by_newer_register" if g.get("replaced_reuse") else None))
     if reg:
         block = g["reg_block"]
         fl.append(cand("r", reg["floors"], reg["serial"]))

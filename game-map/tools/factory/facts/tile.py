@@ -10,6 +10,7 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.validation import make_valid
 
 from . import entry as entry_module
+from . import demolished as demolish
 from . import replaced
 from . import grid, ngii, osm, points, rules, shards, storey
 from .paths import TILES, VWORLD_EDITION
@@ -35,6 +36,8 @@ class Resources:
         self.register = Register()
         self.shops = Shops()
         self.table = storey.load()
+        from . import closed
+        self.closed = closed.Closed() if closed.DB.exists() else None
         from .paths import OUT
         user = OUT / "user.json"
         self.user = json.loads(user.read_text()) if user.exists() else {}
@@ -136,12 +139,17 @@ def build_tile(col, row, res, tile_rows=None):
         v.update(geom=geom, repaired=repaired, props=properties(v["props"]), owned=r in owned_set)
         blds.append(v)
     shapes = [b["geom"] if b["geom"] is not None else Polygon() for b in blds]
+    # EDITOR-PLAN 21.8 first: shapes of a parcel that has no register row left and that the closed register and the digital map agree are gone
+    removed_idx, demolished_log = {}, []
+    demolished_idx, demolished_log = detect_demolished(blds, shapes, res, tile)
+    for i, ev in demolished_idx.items():
+        removed_idx[i] = {"demolished": True, "pnu": blds[i]["props"]["pnu"], "signals": ev["signals"]}
     # EDITOR-PLAN 21.7: the old shapes of replaced parcels are taken out of the tile; the new building stands in their place
     parcels_here = replaced.applied(grid.tile_id(col, row))
     shape_tree = STRtree(shapes)
-    chosen_polys, removed_idx, picked, dispositions = [], {}, [], []
+    chosen_polys, picked, dispositions, skipped_q = [], [], [], []
     all_old = {o["key"] for q in parcels_here for o in q["old"]}
-    planned = {i for i, b in enumerate(blds) if f"gis_buildings/{b['key']}" in all_old}  # old shapes of every parcel being replaced here: not in the way
+    planned = {i for i, b in enumerate(blds) if f"gis_buildings/{b['key']}" in all_old} | set(demolished_idx)  # shapes that are going: not in the way
     for q in parcels_here:
         old_idx = {i for i, b in enumerate(blds) if b["owned"] and f"gis_buildings/{b['key']}" in {o["key"] for o in q["old"]}}
         if not old_idx:
@@ -198,6 +206,19 @@ def build_tile(col, row, res, tile_rows=None):
                 break
         else:
             dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "skipped", "reason": "every_candidate_overlaps", "candidates": why})
+            skipped_q.append((q, old_idx))
+    # a new building whose footprint fits the old shape (within 25%) stands on the old outline: the old shape takes the register's new values
+    reuse = {}
+    for q, old_idx in skipped_q:
+        free = [i for i in old_idx if i not in removed_idx and i not in reuse and not shapes[i].is_empty]
+        if not free or not q["new"]["footprint"]:
+            continue
+        i = max(free, key=lambda k: shapes[k].area)
+        if abs(q["new"]["footprint"] - shapes[i].area) <= .25 * shapes[i].area:
+            reuse[i] = q
+            for d in dispositions:
+                if d["pnu"] == q["pnu"] and d["serial"] == q["new"]["serial"] and d["result"] == "skipped":
+                    d["result"], d["reason"], d["newKey"] = "reused", "old_outline_fits_new_footprint", f"gis_buildings/{blds[i]['key']}"
     parcels_here = picked
     cover_shapes = [Polygon() if i in removed_idx else g for i, g in enumerate(shapes)]  # what the new outlines are measured against
     tree = STRtree(shapes)
@@ -428,6 +449,8 @@ def build_tile(col, row, res, tile_rows=None):
         items.sort(key=lambda x: (order[x["rel"]], abs(math.log((shapes[i].area or 1) / x["area"])) if x["area"] else 9, x["key"]))
         neighbours_of[i] = items[:8]
 
+    cover_shapes = [Polygon() if i in removed_idx else g for i, g in enumerate(shapes)]
+
     # --- resolve each owned building
     map_rings = map_tile_rings(col, row)
     entries, moved, removed = {}, {}, {}
@@ -442,11 +465,22 @@ def build_tile(col, row, res, tile_rows=None):
         g["neighbours"] = neighbours_of.get(i, [])
         g["sites"] = site_of.get(i, [])
         g["complexNames"] = sorted(complexes.get(b["props"]["pnu"], set()))
+        if i in reuse:
+            q = reuse[i]
+            row = next((r for r in res.register.parcel(q["pnu"]) if r["serial"] == q["new"]["serial"]), None)
+            if row is not None:
+                g.update(reg=row, reg_method="replaced_same_footprint", reg_block=None, other_building=False, replaced_reuse={"parcel": q["pnu"], "serial": q["new"]["serial"]},
+                         register_note="같은 필지의 대장 새 건물(건축면적이 옛 윤곽과 25% 안)로 값을 바꿈")
+        if i in removed_idx and removed_idx[i].get("demolished"):
+            removed[f"gis_buildings/{b['key']}"] = {"parcel": removed_idx[i]["pnu"], "newKey": None, "reason": "demolished", "signals": removed_idx[i]["signals"]}
+            continue
         if i in removed_idx:
             moved.setdefault(removed_idx[i]["pnu"], []).append(g)
             removed[f"gis_buildings/{b['key']}"] = {"parcel": removed_idx[i]["pnu"], "newKey": new_key_of(removed_idx[i]), "newSerial": removed_idx[i]["new"]["serial"]}
             continue
         entries[f"gis_buildings/{b['key']}"] = finish_entry(g, res)
+        if g.get("replaced_reuse"):
+            entries[f"gis_buildings/{b['key']}"]["x"]["replaced"] = {**g["replaced_reuse"], "removed": [], "stage": "old_outline", "dates": {"register": g["reg"]["approved"], "vworldApproved": b["props"]["approved"]}}
     for q in parcels_here:
         g = new_building(q, moved.pop(q["pnu"], []), tile, res, n_rows, o_b)
         if g is None:
@@ -464,6 +498,7 @@ def build_tile(col, row, res, tile_rows=None):
     result = Entries({k: entries[k] for k in sorted(entries)})
     result.removed = removed
     result.dispositions = dispositions
+    result.demolished_log = demolished_log
     return result
 
 
@@ -474,6 +509,7 @@ class Entries(dict):
     """The entries of a tile; `removed` lists the old shapes taken out for a new building."""
     removed = {}
     dispositions = []
+    demolished_log = []
 
 
 def new_key_of(q):
@@ -518,6 +554,36 @@ def new_building(q, olds, tile, res, n_rows, o_b):
                     g[field].append(item)
     g["topShopFloor"] = max((s["floor"] for s in g["shops"] if s["floor"] and s["floor"] < 80), default=0)
     return g
+
+
+def detect_demolished(blds, shapes, res, tile):
+    """21.8 over the owned shapes of a tile: ({index: evaluation} of the confirmed ones, log of the confirmed and the candidates)."""
+    found, log = {}, []
+    if not rules.THRESHOLDS.get("apply_demolished") or res.closed is None:
+        return found, log
+    n_rows = ngii.load(tile)
+    n_geoms = [valid_polygon([(o, h) for o, h in n["p"]])[0] for n in n_rows]
+    tree = STRtree([g if g is not None else Polygon() for g in n_geoms]) if n_rows else None
+    for i, b in enumerate(blds):
+        p = b["props"]
+        if not b["owned"] or shapes[i].is_empty or not p["pnu"]:
+            continue
+        reg_rows = res.register.parcel(p["pnu"])
+        if any(r["role"] != "부속건축물" for r in reg_rows):
+            continue
+        overlaps = []
+        for j in (tree.query(shapes[i], predicate="intersects") if tree is not None else []):
+            g = n_geoms[int(j)]
+            if g is not None and g.is_valid:
+                inter = shapes[i].intersection(g).area
+                if inter > 0:
+                    overlaps.append((inter / shapes[i].area, g.area, n_rows[int(j)]["a"]["NMLY"]))
+        ev = demolish.evaluate(shapes[i].area, p["floors"], reg_rows, res.closed.parcel(p["pnu"]), overlaps)
+        if ev["decision"] != "none":
+            log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": ev["decision"], "signals": ev["signals"]})
+        if ev["decision"] == "confirmed":
+            found[i] = ev
+    return found, log
 
 
 def map_tile_rings(col, row):
@@ -701,7 +767,7 @@ def write_tile(root, col, row, entries, inputs):
     path = root / f"{grid.tile_id(col, row)}.json.gz"
     root.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
-    payload = {"v": 1, "tile": grid.tile_id(col, row), "inputs": inputs, "sources": SOURCE_NAMES, "removed": removed, "replacedLog": getattr(entries, "dispositions", []), "buildings": entries}
+    payload = {"v": 1, "tile": grid.tile_id(col, row), "inputs": inputs, "sources": SOURCE_NAMES, "removed": removed, "replacedLog": getattr(entries, "dispositions", []), "demolishedLog": getattr(entries, "demolished_log", []), "buildings": entries}
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     with temp.open("wb") as handle:
         with gzip.GzipFile(filename="", mode="wb", fileobj=handle, mtime=0, compresslevel=6) as stream:

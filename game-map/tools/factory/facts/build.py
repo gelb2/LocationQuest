@@ -9,6 +9,7 @@
     python -m facts check [--zone z]   every V-World row has one entry (the pass is counted against the raw file); exit 2 if not
     python -m facts run                all of the above
     python -m facts verify <key> ...   check a model's height, floors and outline against a building's facts"""
+from pathlib import Path
 import argparse
 import gzip
 import json
@@ -86,19 +87,23 @@ _resources = None
 def tile_job(args):
     from . import inputs, tile as tile_module
     global _resources
-    col, row, force = args
-    path = OUT / f"{grid.tile_id(col, row)}.json.gz"
+    col, row, force, root = args
+    from pathlib import Path
+    root = Path(root)
+    path = root / f"{grid.tile_id(col, row)}.json.gz"
     if path.exists() and not force:
         return grid.tile_id(col, row), None, 0.0
     started = time.time()
     if _resources is None:
         _resources = tile_module.Resources()
     entries = tile_module.build_tile(col, row, _resources)
-    tile_module.write_tile(OUT, col, row, entries, inputs.load())
+    tile_module.write_tile(root, col, row, entries, inputs.load())
     return grid.tile_id(col, row), len(entries), round(time.time() - started, 1)
 
 
-def tiles(only=None, zone=None, jobs=8, force=False):
+def tiles(only=None, zone=None, jobs=8, force=False, stage=True):
+    """Resolves tiles. With `stage` (the default) the tiles are written to F/facts/stage/<zone or all>/, checked as a set, and moved into
+    F/facts/ together, so a reader never sees a mix of two builds; `version.json` names the build."""
     from .vworld import Index
     found = sorted(Index().tile_ids())
     if zone:
@@ -107,15 +112,48 @@ def tiles(only=None, zone=None, jobs=8, force=False):
     if only:
         wanted = {grid.parse(t) for t in only}
         found = [t for t in found if t in wanted]
+    root = OUT / "stage" / (zone or "all" if not only else "some") if stage else OUT
+    root.mkdir(parents=True, exist_ok=True)
     started, done, total = time.time(), 0, 0
     with ProcessPoolExecutor(max_workers=jobs) as pool:
-        for future in as_completed([pool.submit(tile_job, (c, r, force)) for c, r in found]):
+        for future in as_completed([pool.submit(tile_job, (c, r, force, str(root))) for c, r in found]):
             tile, count, seconds = future.result()
             done += 1
             total += count or 0
             if done % 25 == 0 or done == len(found):
                 print(f"tiles {done}/{len(found)} buildings written so far {total} elapsed {time.time() - started:.0f}s", flush=True)
+    if stage:
+        result = coverage(zone, root=root, only=found)
+        print(json.dumps(result, ensure_ascii=False), flush=True)
+        if result["missing"] or result["duplicates"] or result["wrongTile"] or result["vworldPriorityViolations"]["count"] or result["replacedOverlaps"] or result["oldWithNewName"]:
+            raise SystemExit(f"staged tiles failed the check; left in {root}")
+        for t in found:
+            os.replace(root / f"{grid.tile_id(*t)}.json.gz", OUT / f"{grid.tile_id(*t)}.json.gz")
+        try:
+            root.rmdir()
+        except OSError:
+            pass
+        print("version", write_version(zone), flush=True)
     return len(found)
+
+
+def write_version(zone=None):
+    """F/facts/version.json: a 12-digit build number from the hashes of every tile file in F/facts/, the inputs and the code."""
+    import hashlib
+    h = hashlib.sha256()
+    files = sorted(p for p in OUT.glob("*.json.gz") if p.name[0].isdigit() or p.name[0] == "-")
+    if zone:
+        names = {f"{grid.tile_id(*t)}.json.gz" for t in zone_tiles(zone)}
+        files = [p for p in files if p.name in names]
+    for p in files:
+        h.update(p.name.encode() + hashlib.sha256(p.read_bytes()).digest())
+    code = hashlib.sha256()
+    for p in sorted(Path(__file__).parent.glob("*.py")) + [Path(__file__).parent / "thresholds.json"]:
+        code.update(p.name.encode() + p.read_bytes())
+    inputs_hash = hashlib.sha256((OUT / "inputs.json").read_bytes()).hexdigest()[:12] if (OUT / "inputs.json").exists() else None
+    info = {"version": h.hexdigest()[:12], "scope": zone or "all", "tiles": len(files), "inputs": inputs_hash, "code": code.hexdigest()[:12], "writtenAt": time.strftime("%Y-%m-%d %H:%M:%S"), "lastZone": zone}
+    (OUT / "version.json").write_text(json.dumps(info, ensure_ascii=False, indent=1))
+    return info["version"]
 
 
 COMMERCIAL = ("근린생활", "판매", "숙박", "업무", "위락", "문화및집회")
@@ -173,6 +211,7 @@ def summary():
             row["rank"] = rank
             stream.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
     result = {"tiles": len(done), **stats.plain(total)}
+    result["version"] = json.loads((OUT / "version.json").read_text()) if (OUT / "version.json").exists() else {"version": write_version()}
     from . import replaced as replaced_module
     if (OUT / "replaced.json").exists():
         result["replacedApplied"] = replaced_module.merge_log(store)
@@ -217,12 +256,12 @@ def vworld_priority(store, allowed=None):
                 if row is None or e[field]["from"] == "v":
                     continue
                 code = row[3].split(":")[0] if len(row) > 3 else ""
-                if code not in ("other_building_on_parcel", "too_many", "too_high", "not_whole"):
+                if code not in ("other_building_on_parcel", "replaced_by_newer_register", "too_many", "too_high", "not_whole"):
                     bad.append(f"{key}:{field}")
     return {"count": len(bad), "examples": bad[:10]}
 
 
-def coverage(zone=None):
+def coverage(zone=None, root=None, only=None):
     """EDITOR-PLAN 20.21: the pass is counted against the V-World file, not against the tiles. Every polygon row the map's collect step
     keeps must have exactly one entry. Returns the counts and writes the missing keys to coverage-missing.txt."""
     import numpy as np
@@ -237,7 +276,7 @@ def coverage(zone=None):
             wanted[f"gis_buildings/{ix.keys[r]}"] = grid.tile_id(*tile)
     seen, duplicate, wrong_tile = {}, 0, 0
     from .store import Facts
-    store = Facts()
+    store = Facts(root or OUT)
     for tile in store.tiles():
         for key in [*store.tile(tile)["buildings"], *(store.tile(tile).get("removed") or {})]:
             if not key.startswith("gis_buildings/"):
@@ -275,6 +314,7 @@ def main(argv=None):
     parser.add_argument("--zone", choices=sorted({*ZONES, *RANGES}), help="tiles: the 25 tiles of a zone")
     parser.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 4))
     parser.add_argument("--force", action="store_true", help="tiles: rebuild tiles that exist")
+    parser.add_argument("--no-stage", action="store_true", help="tiles: write straight into F/facts/ (default: stage, check, then move in together)")
     args = parser.parse_args(argv)
     only = args.only.split(",") if args.only else None
     if args.command == "replaced":
@@ -290,7 +330,7 @@ def main(argv=None):
     if args.command in ("prepare", "run"):
         prepare(only if args.command == "prepare" else None, min(args.jobs, 6))
     if args.command in ("tiles", "run"):
-        tiles(only if args.command == "tiles" else None, args.zone, args.jobs, args.force)
+        tiles(only if args.command == "tiles" else None, args.zone, args.jobs, args.force, stage=not args.no_stage)
     if args.command in ("summary", "run"):
         result = summary()
         print(json.dumps({k: result[k] for k in ("tiles", "buildings", "byKind", "fallback", "differs", "empty")}, ensure_ascii=False, indent=1))

@@ -1,0 +1,42 @@
+import unittest
+
+from facts import demolished
+
+
+def main_row():
+    return {"role": "주건축물"}
+
+
+def closed_row(kind="말소", role="주건축물"):
+    return {"kind": kind, "role": role}
+
+
+class Evaluate(unittest.TestCase):
+    def test_confirmed_needs_the_closed_register_and_the_map(self):
+        ev = demolished.evaluate(100.0, 2, [], [closed_row()], [])
+        self.assertEqual((ev["decision"], ev["signals"]), ("confirmed", ["no_register_row", "ngii_absent", "closed_register"]))
+
+    def test_one_source_is_only_a_candidate(self):
+        ev = demolished.evaluate(100.0, 2, [], [], [])
+        self.assertEqual(ev["decision"], "candidate")
+
+    def test_a_live_register_row_is_not_a_21_8_case(self):
+        ev = demolished.evaluate(100.0, 2, [main_row()], [closed_row()], [])
+        self.assertEqual(ev["decision"], "none")
+
+    def test_building_that_the_map_still_shows_at_the_same_size_is_kept(self):
+        ev = demolished.evaluate(100.0, 2, [], [closed_row()], [(0.9, 105.0, 2)])
+        self.assertEqual(ev["decision"], "none")
+
+    def test_much_larger_building_over_it_counts(self):
+        ev = demolished.evaluate(100.0, 2, [], [closed_row()], [(0.8, 900.0, 20)])
+        self.assertEqual(ev["decision"], "confirmed")
+        self.assertIn("ngii_larger", ev["signals"])
+
+    def test_closed_because_of_a_changed_lot_number_is_not_gone(self):
+        ev = demolished.evaluate(100.0, 2, [], [closed_row("지번변경에의한폐쇄")], [])
+        self.assertEqual(ev["decision"], "candidate")
+
+
+if __name__ == "__main__":
+    unittest.main()

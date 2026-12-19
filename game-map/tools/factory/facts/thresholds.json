@@ -8,5 +8,6 @@
   },
   "height_ratio_check": 0.5,
   "tall_building_m": 90,
-  "apply_replaced": true
+  "apply_replaced": true,
+  "apply_demolished": true
 }
