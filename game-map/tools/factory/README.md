@@ -6,6 +6,7 @@
 
 ```
 npm run factory -- run --zone gangnam            # 자료 읽기부터 지도에 넣기까지
+npm run factory -- run --zone gangnam,hongdae    # 여러 구역을 한 번에
 npm run factory -- run --zone gangnam --failed   # 앞 실행에서 안 된 조각만
 npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다시 만든다
 ```
@@ -28,6 +29,10 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 | 고가도로와 다리 | [viaducts.py](../geography/viaducts.py)([정본](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)) | |
 | 지도에 실린 것 확인 | 조각마다 설정 없는 건물이 0인지, 파일 해시가 목록과 같은지 본다 | [line.py](run/line.py) |
 | 화면 검사와 고침 | 지도를 빌드해 길가 벽 다섯 곳을 찍고 선명도와 하얗게 뜬 화소를 [운영판에서 잰 값](run/look-baseline.json)과 견준다. 나쁘면 [벽 무늬의 대비](../../src/world-real/factory/wall-look.json)를 올려 다시 본다 | [screen.mjs](run/screen.mjs) |
+
+여러 구역을 주면 조각부터 명소까지는 구역끼리 나란히 돌고, 저장소 파일을 함께 고치는 지도에 넣기·구역 목록·고가도로와 지도 빌드는 모아서 한 번만 한다. 화면은 그 한 판에서 구역을 나눠 찍고, 나쁜 구역이 있을 때만 고쳐 다시 빌드한다. 나란히 돌릴 구역 수는 남은 메모리로 정하며 30%는 비워 둔다. 같은 폴더로 나가는 `build:map`은 잠금이 있어 뒤의 것이 기다린다.
+
+시작할 때 [precheck.py](run/precheck.py)가 `game-map/tools`와 `game-map/src`의 자바스크립트와 파이썬에서 정의 안 된 이름을 찾는다. 하나라도 있으면 종료 코드 2로 끝나고 구역을 시작하지 않는다.
 
 차례는 [modules.json](run/modules.json)의 `line`이다. 조각 단계가 멈추면 조각 하나씩 다시 부르고, 그래도 안 되는 조각만 빼고 끝까지 간다. 두 검사는 세 번까지 고치고, 남은 것은 조각과 내용을 장부의 `left`에 적는다. 안 된 조각과 남은 것이 0일 때만 종료 코드가 0이다. 사람이나 AI를 기다리는 단계는 없다.
 

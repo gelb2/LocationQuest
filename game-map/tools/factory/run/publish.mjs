@@ -69,7 +69,7 @@ for (const id of ids) {
   for (const key of inside) if (shaped.buildings[key]) settings.push(key);
 }
 delete current.finishes;
-const before = existsSync(currentFile) ? JSON.stringify(read(currentFile).tiles) : '';
+const was = existsSync(currentFile) ? read(currentFile) : null, before = JSON.stringify(was?.tiles ?? '');
 if (before !== JSON.stringify(current.tiles)) { current.revision = (current.revision ?? 0) + 1; write(currentFile, JSON.stringify(current)); }
 // 어느 조각도 쓰지 않는 모형 파일은 지운다.
 const used = new Set(Object.entries(current.tiles).flatMap(([id, hash]) => Object.values(read(join(out, 'tiles', `${id}-${hash}.json.gz`)).buildings).map(each => each.model?.id?.replace('parts:', '')).filter(Boolean)));
@@ -78,6 +78,8 @@ for (const name of readdirSync(join(out, 'models'))) if (!used.has(name.split('.
 if (!args.site) {
   applyCorrections(site);
   const after = read(currentFile);
+  // 고친 건물을 다시 건 결과가 앞서 실린 것과 같으면 판 번호를 올리지 않는다.
+  if (was && JSON.stringify(after.tiles) === before && after.revision !== was.revision) write(currentFile, JSON.stringify({ ...after, revision: after.revision = was.revision }));
   current.revision = after.revision;
   for (const id of ids) tiles[id] = after.tiles[id];
 }
