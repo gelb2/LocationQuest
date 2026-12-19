@@ -65,7 +65,8 @@ export function exteriorOf(item, { now = 2026 } = {}) {
     preset: preset.id, index: preset.index, finish, window: set.window ?? preset.window,
     wall: set.color ?? preset.wall, trim: set.trim ?? preset.trim, frame: set.frame ?? preset.frame,
     roof: { ...roofShape(item), ...(item.settings?.roof ?? {}) }, base: baseOf, levels: set.levels ?? [],
-    wear: set.wear ?? w.wear, dirt: set.dirt ?? w.dirt, tone: set.tone ?? hashId(item.id + 'tone') % 16,
+    // 한옥 회벽은 오래돼도 검게 얼룩지지 않는다: 때를 0.4에서 자른다.
+    wear: set.wear ?? w.wear, dirt: finish === 'hanok' ? Math.min(.4, set.dirt ?? w.dirt) : set.dirt ?? w.dirt, tone: set.tone ?? hashId(item.id + 'tone') % 16,
   };
 }
 

@@ -2,7 +2,24 @@
 // 있는 코드를 부른다: faces/offset/panel(facade-kit), triangulate(geometry), tiledRoof(buildings), homeFixtures·lowHome(roof-props·residential-roofs),
 // containsPoint(polygon-coverage), Parts(parts), mergeGeoParts(mesh-utils, soup.js를 거쳐). 없는 것(창 깊이 열림, 쇼윈도, 난간 등)만 여기서 더한다.
 import * as THREE from 'three';
-import { faces, offset as inset } from '../jongno/facade-kit.js';
+import { faces, offset as plainInset } from '../jongno/facade-kit.js';
+
+/**
+ * 윤곽을 metres만큼 안으로(음수면 밖으로) 민다. 지도의 offset은 0.1 m 이하의 짧은 변을 빼고 세어 꼭짓점 수가 어긋나므로(짧은 변이 있는 윤곽에서 오류),
+ * 짧은 변이 있으면 꼭짓점마다 0.1 m 넘게 떨어진 앞뒤 꼭짓점으로 법선을 잡아 같은 꼭짓점 수를 돌려준다.
+ */
+function inset(ring, metres) {
+  const loop = ring.slice(0, -1), n = loop.length, shortEdge = loop.some((p, i) => Math.hypot(loop[(i + 1) % n][0] - p[0], loop[(i + 1) % n][1] - p[1]) <= .1);
+  if (!shortEdge) return plainInset(ring, metres);
+  const area = loop.reduce((a, p, i) => a + (p[0] * loop[(i + 1) % n][1] - loop[(i + 1) % n][0] * p[1]), 0) / 2, positive = area > 0;
+  const far = (i, step) => { for (let k = 1; k < n; k++) { const q = loop[(i + step * k + n * k) % n]; if (Math.hypot(q[0] - loop[i][0], q[1] - loop[i][1]) > .1) return q; } return loop[(i + step + n) % n]; };
+  const normal = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, tx = dx / l, tz = dz / l; return [positive ? tz : -tz, positive ? -tx : tx]; };
+  const moved = loop.map((p, i) => {
+    const before = normal(far(i, -1), p), after = normal(p, far(i, 1)), nx = before[0] + after[0], nz = before[1] + after[1], size = Math.hypot(nx, nz) || 1, scale = metres / Math.max(.35, (nx * after[0] + nz * after[1]) / size);
+    return [p[0] - nx / size * scale, p[1] - nz / size * scale];
+  });
+  return [...moved, moved[0]];
+}
 import { GeometryBatch, triangulate } from '../geometry.js';
 import { tiledRoof } from '../buildings.js';
 import { drawRoof, riseOf } from './roof-shapes.js';

@@ -58,9 +58,15 @@ export function* pilotisSteps(group, buildings, material, { ground = () => 0 } =
     // 주차한 차: 가장 긴 바깥 변을 따라 2.6 m마다 벽을 향해 머리를 박은 차 몇 대. 차 길이는 주차칸 깊이 안에 든다.
     const longest = edges.reduce((b, w) => w.length > (b?.length ?? 0) ? w : b, undefined);
     if (longest) {
-      // 지도가 주차장에 쓰는 같은 차 모형(car-model.js). 길이 4.5 m가 들어가는 깊이(4.7 m 이상)에서만 놓는다. 머리를 안쪽 벽에 박는다.
+      // 지도가 주차장에 쓰는 같은 차 모형(car-model.js). 깊이 4.7 m 이상이면 머리를 안쪽 벽에 박고, 얕으면 벽을 따라 나란히 세운다.
       const slots = Math.floor((longest.length - 1) / 2.7), [o0, , o1] = [longest.at(0, 0, 0), 0, longest.at(0, 0, 1)], out = [o1[0] - o0[0], o1[2] - o0[2]];
-      if (depth >= 4.7) for (let k = 0; k < slots; k++) {
+      // 깊이가 4.7 m보다 얕으면 벽을 따라 나란히 세운다(차 길이 방향이 벽과 같다).
+      if (depth < 4.7) for (let k = 0, along = Math.floor((longest.length - 1.4) / 5.4); k < along; k++) {
+        if ((seed >>> k) % 4 === 0) continue;
+        const u = 1.2 + 5.4 * k + 2.5, [x, , z] = longest.at(u, floor, -(depth - .2 - 1.0)), pick = (seed + k * 7) >>> 0, [t0, , t1] = [longest.at(0, 0, 0), 0, longest.at(1, 0, 0)];
+        cars.push([x, floor, z, Math.atan2(-(t1[2] - t0[2]), t1[0] - t0[0]), pick % paints.length, parkedKinds[pick % parkedKinds.length] === 'suv' ? 'suv' : 'sedan']);
+      }
+      else for (let k = 0; k < slots; k++) {
         if ((seed >>> k) % 4 === 0) continue;
         const u = .9 + 2.7 * k + 1.35, [x, , z] = longest.at(u, floor, -(depth - .2 - 2.25)), pick = (seed + k * 7) >>> 0;
         cars.push([x, floor, z, Math.atan2(out[1], -out[0]), pick % paints.length, parkedKinds[pick % parkedKinds.length] === 'suv' ? 'suv' : 'sedan']);
