@@ -105,7 +105,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const resources = sceneResources(scene);
   lifetime.defer(() => resources.release());
   const mats = await tileMaterials(renderer);
-  resources.useMaterials(Object.values(mats).filter(value => value.isMaterial || Array.isArray(value)));
+  resources.useMaterials(Object.values(mats).filter(value => value?.isMaterial || Array.isArray(value)));
   signal?.throwIfAborted();
   const kit = treeKit(renderer);
   lifetime.defer(() => kit.target.dispose());
