@@ -86,7 +86,7 @@ const steps = {
       const t = p ? Math.min(.95, Math.max(.05, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2))) : .5;
       return done(set(set(s, 'entrance.wall', wall), 'entrance.at', +t.toFixed(3)), 'entrance.wall ← 가장 긴 벽, at ← 출입구 점에 가까운 자리');
     },
-    s => done(set(set(s, 'entrance.type', s.entrance?.type === 'glass' ? 'steel' : 'glass'), 'entrance.at', .5), 'entrance.type ← 다른 문 종류, at ← 0.5'),
+    s => done(set(s, 'entrance.type', s.entrance?.type === 'glass' ? 'steel' : 'glass'), 'entrance.type ← 다른 문 종류(벽과 자리는 그대로)'),
   ],
   // V6 메시: 1차 장식을 규칙으로, 2차 장식을 뺀다, 3차 외벽 이름만.
   V6: [

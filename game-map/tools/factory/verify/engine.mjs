@@ -141,7 +141,7 @@ export function fingerprintOf(tris) {
 }
 
 /** 가장 나은 설정을 고르는 점수: 채택값(높이, 층수, 윤곽)이 틀린 것을 먼저 줄인다. */
-const score = checks => failing(checks).reduce((s, id) => s + (['V1', 'V2', 'V3'].includes(id) ? 100 : 1), 0);
+const score = checks => failing(checks).reduce((s, id) => s + (['V1', 'V2', 'V3'].includes(id) ? 100 : 1), 0) + (checks.V5?.ok === false && Number.isFinite(checks.V5.value) ? Math.min(.9, checks.V5.value / 1000) : 0);   // 문은 출입구 점에 가까운 쪽을 고른다
 export const failing = checks => Object.entries(checks).filter(([, c]) => c && c.ok === false).map(([id]) => id);
 
 /** 건물 하나를 검증한다: 만들고, 재고, 어긋나면 설정을 바꿔 다시. */
