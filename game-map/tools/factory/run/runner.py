@@ -1313,6 +1313,23 @@ class Zone:
         path.write_text("".join(json.dumps(line, ensure_ascii=False, sort_keys=True) + "\n" for line in keep + new))
         return path
 
+    def store_record(self):
+        """The zone's results go to the server with the store commands (store.mjs landmarks, zone-results, publish, use), in that order. It runs only when DATABASE_URL and FACTORY_ACTOR
+        are set (a disposable database for tests, the production connection by `vercel env run` for the real thing); without them there is no row for N5 and the check stays `안 함`."""
+        folder = Path(os.environ.get("LQ_FACTORY_STORE_DIR") or REPO / "game-map/tools/factory/store")
+        if not (os.environ.get("DATABASE_URL") and os.environ.get("FACTORY_ACTOR") and (folder / "store.mjs").is_file()):
+            return
+        log = F / "run" / "evidence" / self.run_id / "store.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        failed, lines = [], []
+        for command in ("landmarks", "zone-results", "publish", "use"):
+            done = subprocess.run(["node", "--no-warnings", str(folder / "store.mjs"), command, "--zone", self.zone], cwd=REPO, capture_output=True, text=True, env={**os.environ, "FACTORY_RUN": self.run_id})
+            lines.append(f"$ store.mjs {command} --zone {self.zone}\nexit {done.returncode}\n{(done.stdout + done.stderr).strip()[-1500:]}\n")
+            if done.returncode:
+                failed.append(command)
+        log.write_text("\n".join(lines))
+        self.record(7, "N5", "실패" if failed else "통과", ("실패한 명령: " + ", ".join(failed)) if failed else "명소 · 구역 결과 · 발행 · 사용 기록을 서버에 적음", [log], origin_note=False)
+
     def wrap_up(self):
         """When making is over the run is closed, its record and captures are written, and the audit is called with its own seed (EDITOR-PLAN.md 21.6)."""
         folder = self.audit_dir()
@@ -1370,6 +1387,7 @@ class Zone:
                 self.store.close_run(self.run_id, "2")
                 return 2
             self.wrap_up()
+            self.store_record()
             status = self.finish()
             code = 0 if status == "합격" else 1
             self.store.close_run(self.run_id, str(code))
