@@ -1,6 +1,6 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import { AiGuide } from '@/features/quest-mcp'
-import { cityAreas, cityMaps, gameMode } from '@/shared/ui/city-maps'
+import { cityAreas, cityMaps, gameMode, gwangjuBattle } from '@/shared/ui/city-maps'
 import Link from '@/shared/ui/Link'
 import { LineIcon } from '@/shared/ui/LineIcon'
 
@@ -17,6 +17,8 @@ export function ServiceHome({ courses, mcp }: { courses: Course[] | null; mcp: s
       <a href={cityMaps.gwangju}><span className="s-city">광주시</span><span className="s-area">{cityAreas.gwangju}</span><LineIcon name="arrow" size={24} /></a>
       <a href={cityMaps.seoul}><span className="s-city">서울시</span><span className="s-area">{cityAreas.seoul}</span><LineIcon name="arrow" size={24} /></a>
       <a href={gameMode}><span className="s-city">게임 모드</span><span className="s-area">HT-03 3연장 초중전차 3D 시안</span><LineIcon name="arrow" size={24} /></a>
+      <a href={gwangjuBattle.drive}><span className="s-city">광주 전투</span><span className="s-area">경안천·송정교 일대에서 직접 조종</span><LineIcon name="arrow" size={24} /></a>
+      <a href={gwangjuBattle.auto}><span className="s-city">광주 자동 전투</span><span className="s-area">같은 곳에서 3분 동안 스스로 싸움</span><LineIcon name="arrow" size={24} /></a>
     </nav>
     {courses && courses.length > 0 && <section aria-labelledby="s-mine">
       <h2 id="s-mine">내 코스</h2>
