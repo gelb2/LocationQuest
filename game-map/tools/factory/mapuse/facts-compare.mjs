@@ -6,7 +6,7 @@ import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
 import { prepareNamsanBuildings } from '../../../src/world-real/buildings.js';
 import { towerSite } from '../../../src/world-real/street-buildings/namsan-tower.js';
 
-const folder = process.argv[2] ?? '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/facts/';
+const folder = process.argv[2] ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/facts/');
 const base = new URL('../../../public/cities/seoul/tiles/', import.meta.url);
 const index = JSON.parse(readFileSync(new URL('index.json', base)));
 const byUse = {};

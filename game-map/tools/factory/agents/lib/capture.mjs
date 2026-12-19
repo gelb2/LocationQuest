@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { HUB, LIB, locate, OUT, REPO } from './paths.mjs';
 
-const HEAVY = process.env.LQ_HEAVY ?? '/Users/sokol/.claude/jobs/da970725/tmp/an/heavy.sh';
+const HEAVY = process.env.LQ_HEAVY ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/tools/factory/run/heavy.sh');
 export const publicRoot = () => process.env.LQ_AGENTS_PUBLIC ?? join(OUT, 'map/public');
 
 /** 명단 한 건과 사진 카메라를 closeups 입력으로 쓴다. 명단 옆 references.json은 배열이다(closeups의 fromList가 읽는 모양). */

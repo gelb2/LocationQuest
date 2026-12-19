@@ -16,7 +16,7 @@ import { kinds, middleOf, pickKinds } from './kinds.mjs';
 import { frontViews, targetOfBuilding } from './shoot.mjs';
 
 // 공유 캐시: 다른 모듈(layers, landmarks, agents)이 쓰는 같은 폴더. FACTORY_DIR로 바꾼다.
-export const F = (process.env.FACTORY_DIR ?? '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory').replace(/\/?$/, '/');
+export const F = (process.env.FACTORY_DIR ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory')).replace(/\/?$/, '/');
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const cityOfZone = (zone, area, settingsDir) => { for (const id of ['seoul', 'gwangju']) { const c = city(id, { area, settingsDir }); if (c.regions.some(r => r.id === zone)) return c; } throw new Error('구역 없음: ' + zone); };
 const stops = new Set(['버스정류장', '공원', '다리', '바위']);

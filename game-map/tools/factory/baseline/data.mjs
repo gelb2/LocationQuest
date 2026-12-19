@@ -12,7 +12,7 @@ const json = path => JSON.parse(readFileSync(path, 'utf8'));
 
 /** 도시 설정: 조각 폴더, 구역 목록, 장소 목록 폴더. */
 /** 새 구역 조각이 있는 폴더(run이 만든 것): `<캐시>/seoul/factory/run/tiles/<이름>`. */
-export const areaDirOf = name => join(process.env.FACTORY_DIR ?? '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory', 'run/tiles', name);
+export const areaDirOf = name => join(process.env.FACTORY_DIR ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory'), 'run/tiles', name);
 
 export function city(id, { area, settingsDir } = {}) {
   const seoul = id === 'seoul';
@@ -61,7 +61,7 @@ export function readLayer(c, id, name) {
 }
 
 // 새 건물 설정(1.6 형식)을 조각에 거는 함수는 mapuse 담당의 `mapped/building-settings.js`가 가진다. 같은 함수를 그대로 쓴다.
-const MAPUSE = process.env.MAPUSE_SRC ?? '/Users/sokol/.claude/jobs/da970725/tmp/wt/mapuse/game-map/src';
+const MAPUSE = process.env.MAPUSE_SRC ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/src');
 const settingsModule = existsSync(join(g, 'src/mapped/building-settings.js')) ? await import(join(g, 'src/mapped/building-settings.js')) : existsSync(MAPUSE + '/mapped/building-settings.js') ? await import(MAPUSE + '/mapped/building-settings.js') : null;
 const settingsLists = new Map();
 

@@ -5,6 +5,7 @@ reviews.json: [{"landmark": id, "match": 사진 파일 이름 앞부분(sha16)�
 적용: 면·sameBuilding·state를 바꾼다. reject면 state=unused, unusedReason에 사유를 적는다(면은 비운다).
 시트: review.py sheet <명소 id> [시작]   → sheets/<id>-N.jpg 에 번호 붙은 접촉 시트를 만든다(열어 보는 용도)
 사용: review.py apply"""
+import os
 import json
 import sys
 from pathlib import Path
@@ -60,7 +61,7 @@ def sheet(lid, start=0):
         d.text((x + 3, y + 2), f"[{start + k}] {Path(r['file']).stem[:16]} s{r['step']}", fill="black", font=font)
         d.text((x + 3, y + 18), (r["title"] or "")[:60], fill="black", font=font)
         sh.paste(im, (x + 2, y + 38))
-    out = Path("/Users/sokol/.claude/jobs/da970725/tmp/sheets") / f"{lid}-{start // 12}.jpg"
+    out = Path(os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/sheets")) / f"{lid}-{start // 12}.jpg"
     out.parent.mkdir(exist_ok=True)
     sh.save(out, quality=82)
     print(out, len(refs))

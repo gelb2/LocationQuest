@@ -7,7 +7,7 @@ import sys
 
 from common import RAW
 
-SOURCES = os.environ.get("LQ_SOURCES", "/Users/sokol/.claude/jobs/da970725/tmp/wt/sources/game-map/tools/factory/sources")
+SOURCES = os.environ.get("LQ_SOURCES", os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest/game-map/tools/factory/sources"))
 sys.path.insert(0, SOURCES)
 from track import Tracker  # noqa: E402
 

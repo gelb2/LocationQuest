@@ -61,4 +61,4 @@ test('옛 wallSample: 교정한 윤곽의 벽이 그려진 메시와 겹침 0.98
   assert.ok(report.V3.ok / (report.V3.ok + report.V3.fail) >= 0.99, `윤곽 ${report.V3.ok}/${report.V3.ok + report.V3.fail}`);
 });
 
-function readJsonDir() { return join(process.env.FACTORY_CACHE ?? '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache', 'seoul/factory/verify'); }
+function readJsonDir() { return join(process.env.FACTORY_CACHE ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache'), 'seoul/factory/verify'); }

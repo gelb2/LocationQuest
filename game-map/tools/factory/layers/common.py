@@ -15,7 +15,7 @@ from shapely.ops import transform, unary_union
 
 HERE = Path(__file__).resolve()
 PROJECT = HERE.parents[3]  # game-map
-CACHE = Path(os.environ.get("LQ_TERRAIN_CACHE", "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache"))
+CACHE = Path(os.environ.get("LQ_TERRAIN_CACHE", os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache")))
 SEOUL = CACHE / "seoul"
 OUT = SEOUL / "factory" / "layers"
 RAW = Path(os.environ["LQ_RAW"]) if os.environ.get("LQ_RAW") else OUT / "raw"

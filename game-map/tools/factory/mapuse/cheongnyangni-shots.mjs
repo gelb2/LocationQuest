@@ -14,7 +14,7 @@ import { takeSlot } from '../../capture-slot.mjs';
 const [out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const served = new URL('../../../../public', import.meta.url).pathname;
-const F = '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/';
+const F = (process.env.LQ_FACTORY_CACHE ?? new URL('../../../.terrain-cache', import.meta.url).pathname) + '/seoul/factory/';
 const area = F + 'run/tiles/cheongnyangni/public/tiles', shapeDir = F + 'shape/';
 const tilesUrl = '/game-map/cities/seoul/tiles/', settingsUrl = '/game-map/cities/seoul/buildings/';
 const own = JSON.parse(readFileSync(join(served, 'game-map/cities/seoul/tiles/index.json'))), more = JSON.parse(readFileSync(join(area, 'index.json')));
@@ -250,12 +250,15 @@ try {
   }
   if (!COUNT) { report.version = version; writeFileSync(join(out, 'result.json'), JSON.stringify({ ...report, failures }, null, 1)); await pair(); console.log(JSON.stringify({ version, shots: report.shots.map(shot => [shot.shot, shot.placed]) })); quit(failures.length ? 1 : 0); }
   // 촬영 뒤에 센다: 25개 조각을 하나씩 위에서 열어 설정이 그려진 건물을 센다.
+  // 카메라가 떠나면 조각이 닫히므로 열 때마다 모은다.
+  const seenRows = new Map();
   for (const [, [lat, lon]] of Object.entries(centers)) {
     const at = await page.evaluate(([lat, lon]) => window.__point(lat, lon), [lat, lon]);
     await page.evaluate(([state]) => window.__restore(state), [{ close: false, target: [at[0], at[1], at[2]], offset: [0, 700, 500], zoom: 1 }]);
     await page.waitForTimeout(1500); await settle(page);
+    for (const row of await page.evaluate(() => window.__buildings())) seenRows.set(row.tile + ' ' + row.key, row);
   }
-  const rows = await page.evaluate(() => window.__buildings());
+  const rows = [...seenRows.values()];
   const mine = rows.filter(row => /^-[3-7]_-[3-7]$/.test(row.tile)), by = {};
   for (const row of mine) { const k = `${row.kind}${row.settings ? '+설정' : '-설정없음'}${row.fallback ? '+fallback:' + row.fallback : ''}`; by[k] = (by[k] ?? 0) + 1; }
   // 실행기의 사용 기록(F/run/use/<조각>.json): 건물마다 무엇으로 그렸는지 한 줄.

@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const inRepo = resolve(here, '../../../../src/shared/buildings');
-const fallback = '/Users/sokol/.claude/jobs/da970725/tmp/wt/store/src/shared/buildings';
+const fallback = process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/src/shared/buildings';
 // 공통 약속이 아직 병합되지 않았으면 store 브랜치(feat/factory-store-1219)에서 파일을 꺼내 임시 폴더에 둔다.
 function fromStoreBranch() {
   const dir = join(tmpdir(), 'shape-shared-buildings');

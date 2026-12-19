@@ -118,7 +118,7 @@ test('10cm 안의 이웃한 점은 하나로 하고 닫힌 윤곽을 유지한�
 });
 
 test('작업자가 낸 벽의 배열은 되살린 geometry의 속성과 하나도 빠짐없이 같다', async t => {
-  const shape = '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/shape/-13_0.json.gz';
+  const shape = process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/shape/-13_0.json.gz';
   if (!existsSync(shape)) return t.skip('shape 설정이 없다');
   const { tileShapes } = await import('./world-real/tile-shapes.js');
   const { shellGeometry } = await import('./world-real/shell-geometry.js');
@@ -167,7 +167,7 @@ test('평화의전당 설정 파일의 모형이 건물 윤곽 위에 그려진�
   const current = JSON.parse(readFileSync(new URL('current.json', folder))), key = 'gis_buildings/11230000232350';
   const tile = JSON.parse(gunzipSync(readFileSync(new URL(`tiles/-6_-5-${current.tiles['-6_-5']}.json.gz`, folder))));
   const hash = tile.buildings[key].model.id.slice(6), model = JSON.parse(gunzipSync(readFileSync(new URL(`models/${hash}.json.gz`, folder))));
-  const area = '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/run/tiles/cheongnyangni/public/tiles/';
+  const area = process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/run/tiles/cheongnyangni/public/tiles/';
   if (!existsSync(area + 'index.json')) return t.skip('청량리 조각이 없다');
   const { tileLayers, tileScene } = await import('./mapped/load-tiles.js'), { partsModel } = await import('./world-real/factory/index.js');
   const index = JSON.parse(readFileSync(area + 'index.json')), id = '-6_-5';

@@ -5,7 +5,7 @@ import { readJson } from './io.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const GAME_MAP = resolve(here, '../../..');
-export const CACHE = process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache';
+export const CACHE = process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache');
 export const SEOUL = join(CACHE, 'seoul');
 export const F = join(SEOUL, 'factory');
 export const FACTS = process.env.FACTORY_FACTS_DIR ?? join(F, 'facts');

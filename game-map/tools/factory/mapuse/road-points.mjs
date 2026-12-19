@@ -6,7 +6,7 @@ import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
 import { containsPoint } from '../../../src/mapped/polygon-coverage.js';
 
 const [area, centre, radius, out] = process.argv.slice(2), [ce, cn] = centre.split(',').map(Number), r = Number(radius);
-const dir = `/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/run/tiles/${area}/public/tiles/`, index = JSON.parse(readFileSync(dir + 'index.json'));
+const dir = `${process.env.HOME}/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/run/tiles/${area}/public/tiles/`, index = JSON.parse(readFileSync(dir + 'index.json'));
 const points = [];
 for (const id of Object.keys(index.tiles)) {
   const [col, row] = id.split('_').map(Number), tileE = index.grid.west + index.grid.size * col + index.grid.size / 2, tileN = index.grid.north - index.grid.size * row - index.grid.size / 2;

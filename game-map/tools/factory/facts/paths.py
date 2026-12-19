@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 
-CACHE = Path(os.environ.get("FACTORY_CACHE", "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache"))
+CACHE = Path(os.environ.get("FACTORY_CACHE", os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache")))
 SEOUL = CACHE / "seoul"
 OUT = Path(os.environ.get("FACTORY_FACTS_OUT", SEOUL / "factory" / "facts"))
 GAME_MAP = Path(__file__).resolve().parents[3]

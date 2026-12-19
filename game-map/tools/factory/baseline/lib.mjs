@@ -16,7 +16,7 @@ export async function start({ publicDir = join(root, 'public'), area, settingsDi
   const tilesUrl = '/game-map/cities/seoul/tiles/';
   let merged, more, areaDir;
   if (area) {
-    areaDir = join(process.env.FACTORY_DIR ?? '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory', 'run/tiles', area, 'public/tiles');
+    areaDir = join(process.env.FACTORY_DIR ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory'), 'run/tiles', area, 'public/tiles');
     const own = JSON.parse(readFileSync(join(publicDir, tilesUrl, 'index.json')));
     more = JSON.parse(readFileSync(join(areaDir, 'index.json')));
     merged = Buffer.from(JSON.stringify({ ...own, tiles: { ...more.tiles, ...own.tiles }, regions: { ...more.regions, ...own.regions } }));

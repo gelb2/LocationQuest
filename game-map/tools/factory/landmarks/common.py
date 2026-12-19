@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pyproj import Transformer
 
-HUB = Path(os.environ.get("LQ_MAIN", "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest"))
+HUB = Path(os.environ.get("LQ_MAIN", os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest")))
 CACHE = Path(os.environ.get("LQ_CACHE", HUB / "game-map/.terrain-cache"))
 SEOUL = CACHE / "seoul"
 OUT = SEOUL / "factory" / "landmarks"

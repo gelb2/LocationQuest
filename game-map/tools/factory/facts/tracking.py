@@ -9,7 +9,7 @@ from . import codes, paths
 
 HERE = Path(__file__).resolve()
 for candidate in (os.environ.get("FACTORY_SOURCES_DIR"), HERE.parents[1] / "sources",
-                  "/Users/sokol/.claude/jobs/da970725/tmp/wt/sources/game-map/tools/factory/sources"):
+                  os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest/game-map/tools/factory/sources")):
     if candidate and (Path(candidate) / "track.py").exists():
         sys.path.insert(0, str(candidate))
         break

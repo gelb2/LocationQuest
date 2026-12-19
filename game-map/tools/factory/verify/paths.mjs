@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const HERE = here;
 export const GAME_MAP = resolve(here, '../../..');
 export const REPO = resolve(GAME_MAP, '..');
-export const CACHE = process.env.FACTORY_CACHE ?? '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache';
+export const CACHE = process.env.FACTORY_CACHE ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache');
 export const SEOUL = join(CACHE, 'seoul');
 export const F = join(SEOUL, 'factory');
 export const OUT = process.env.FACTORY_VERIFY_OUT ?? join(F, 'verify');
@@ -20,7 +20,7 @@ export const MODELS = process.env.FACTORY_MODELS_DIR ?? join(F, 'agents', 'model
 export const RUN_TILES = join(F, 'run', 'tiles');
 export const PLACES = join(SEOUL, 'places');
 
-const WT = '/Users/sokol/.claude/jobs/da970725/tmp/wt';
+const WT = process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest';
 const pick = (label, env, list, probe) => {
   const root = [process.env[env], ...list].find(dir => dir && existsSync(join(dir, probe)));
   if (!root) throw new Error(`${label}을(를) 찾지 못했습니다(${env}로 폴더를 가리키세요): ${probe}`);

@@ -9,7 +9,7 @@ import { locate } from './paths.mjs';
 import { loadDocs, renderDocs, docRefs } from './docs.mjs';
 import { readFileSync } from 'node:fs';
 
-const HEAVY = process.env.LQ_HEAVY ?? '/Users/sokol/.claude/jobs/da970725/tmp/an/heavy.sh';
+const HEAVY = process.env.LQ_HEAVY ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/tools/factory/run/heavy.sh');
 
 /** 도구가 있으면 {root, round}, 없으면 null. */
 export function toolchain() {
@@ -32,7 +32,7 @@ export async function runModelRound({ config, dir, made, photos, timeoutMinutes 
   const out = join(dir, 'out');
   // 같은 회차를 이어 할 때: 그림이 이미 나와 있으면 도구를 다시 돌리지 않는다.
   if (existsSync(join(out, `${shots[0].name}-pair.jpg`))) return { out, shots: shots.map(s => s.name), solved: ['(이어 하기: 지난 그림을 그대로 씀)'], log: '', code: 0 };
-  const child = spawn('bash', [tools.round, join(dir, 'model.json'), join(dir, 'points.json'), '-', out], { cwd: tools.root, env: { ...process.env, PYTHON: config.python, RUN: `bash ${HEAVY} browser` }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn('bash', [tools.round, join(dir, 'model.json'), join(dir, 'points.json'), '-', out], { cwd: tools.root, env: { ...process.env, PYTHON: config.python.replace(/^~/, process.env.HOME), RUN: `bash ${HEAVY} browser` }, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
   const code = await new Promise(done => child.on('close', done));

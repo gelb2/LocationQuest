@@ -25,7 +25,7 @@ function noteBearing(sha, bearing) {
 
 function python(config, args, workFile) {
   const landmarks = join(locate('game-map/tools/factory/landmarks/ledger.py').root, 'game-map/tools/factory/landmarks');
-  const done = spawnSync(config.python, [join(AGENTS, 'register_found.py'), landmarks, ...args, workFile], { encoding: 'utf8', env: { ...process.env, PYTHONPATH: landmarks }, maxBuffer: 64e6 });
+  const done = spawnSync(config.python.replace(/^~/, process.env.HOME), [join(AGENTS, 'register_found.py'), landmarks, ...args, workFile], { encoding: 'utf8', env: { ...process.env, PYTHONPATH: landmarks }, maxBuffer: 64e6 });
   if (done.status !== 0) throw new Error(`register_found.py ${args[0]} 실패: ${(done.stderr || done.stdout).slice(-400)}`);
   return JSON.parse(done.stdout);
 }

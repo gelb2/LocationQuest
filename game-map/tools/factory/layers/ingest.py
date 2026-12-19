@@ -31,7 +31,7 @@ from common import CACHE, RAW, SEOUL, converter, count_shapes, read_raw, read_sh
 
 # Groups the registry gives to other readers that the map layers reflect too (the biotope map of the woods).
 EXTRA_GROUPS = {"forest"}
-SOURCES = Path(os.environ.get("LQ_SOURCES", "/Users/sokol/.claude/jobs/da970725/tmp/wt/sources/game-map/tools/factory/sources"))
+SOURCES = Path(os.environ.get("LQ_SOURCES", os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest/game-map/tools/factory/sources")))
 sys.path.insert(0, str(SOURCES))
 import registry as R  # noqa: E402
 

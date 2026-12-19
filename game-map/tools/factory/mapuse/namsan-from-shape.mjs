@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 
-const shape = '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/shape/';
+const shape = process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/shape/';
 const out = new URL('../../../public/cities/seoul/buildings/', import.meta.url);
 const current = JSON.parse(readFileSync(new URL('current.json', out)));
 const replaced = [], kept = [];

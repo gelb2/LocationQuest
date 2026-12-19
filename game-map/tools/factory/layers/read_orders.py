@@ -42,7 +42,7 @@ def main():
         if done.returncode:
             sys.exit(done.returncode)
     # What the tracker wrote for this run.
-    sources = Path(os.environ.get("LQ_SOURCES", "/Users/sokol/.claude/jobs/da970725/tmp/wt/sources/game-map/tools/factory/sources"))
+    sources = Path(os.environ.get("LQ_SOURCES", os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest/game-map/tools/factory/sources")))
     report = subprocess.run([PY, str(sources / "sources.py"), "report", "--readers", "layers", "--run", a.run, "--json"], capture_output=True, text=True, env=env)
     rows = json.loads(report.stdout)["rows"] if report.stdout.strip().startswith("{") else []
     orders = json.loads(Path(a.orders).read_text())["orders"]

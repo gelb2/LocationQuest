@@ -8,11 +8,11 @@ export const LIB = dirname(fileURLToPath(import.meta.url));
 export const AGENTS = resolve(LIB, '..');
 export const REPO = resolve(AGENTS, '../../../..');
 export const WT = process.env.LQ_WT ?? resolve(REPO, '..');
-export const HUB = process.env.LQ_MAIN ?? '/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest';
+export const HUB = process.env.LQ_MAIN ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest');
 export const CACHE = process.env.LQ_CACHE ?? join(HUB, 'game-map/.terrain-cache');
 export const F = join(CACHE, 'seoul/factory');
 export const OUT = process.env.LQ_AGENTS_OUT ?? join(F, 'agents');
-export const PLAN = process.env.LQ_PLAN ?? '/Users/sokol/.claude/jobs/da970725/tmp/an/EDITOR-PLAN.md';
+export const PLAN = process.env.LQ_PLAN ?? (process.env.HOME + '/Git/ProjectGameDev-Hub/LocationQuest/records/SEOUL-FACTORY-DESIGN-20261219.md');
 const BRANCHES = ['origin/feat/factory-models-1219', 'origin/feat/factory-store-1219', 'origin/feat/factory-mapuse-1219', 'origin/feat/factory-revive-1219', 'origin/feat/factory-audit-1219'];
 const SIBLINGS = ['models', 'store', 'mapuse', 'revive', 'materials', 'landmarks', 'run', 'facts', 'shape', 'sources', 'verify', 'baseline', 'audit', 'canon', 'layers'];
 

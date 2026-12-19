@@ -7,9 +7,9 @@ set -e
 # LQ_STEPS=build,track,assemble runs only those steps (the raw files stay).
 name=$1; base=$2; block=$3; jobs=${4:-2}; parcels=${5:-}
 here=$(cd "$(dirname "$0")" && pwd)
-PY=${LQ_PYTHON:-/Users/sokol/.claude/jobs/da970725/tmp/venv-layers/bin/python}
-HEAVY=${LQ_HEAVY:-/Users/sokol/.claude/jobs/da970725/tmp/an/heavy.sh}
-F=${LQ_FACTORY:-/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory}
+PY=${LQ_PYTHON:-$HOME/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/venvs/venv-layers/bin/python}
+HEAVY=${LQ_HEAVY:-$HOME/Git/ProjectGameDev-Hub/LocationQuest/game-map/tools/factory/run/heavy.sh}
+F=${LQ_FACTORY:-$HOME/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory}
 export LQ_BASE_TILES=$base LQ_TILES=$block LQ_RAW=$F/layers/raw-$name LQ_PARCELS=$parcels
 cd "$here"
 step() { [[ ",${LQ_STEPS:-collect,ingest,build,track,assemble}," == *",$1,"* ]]; }

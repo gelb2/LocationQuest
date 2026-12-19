@@ -5,6 +5,7 @@
 문화공간·야경명소·공공문화체육시설·문화재 지정구역·역사마스터·도서관·박물관미술관·관광지 표준 자료, 장소 후보의 단일 출처 행.
 읽은 행·구역 안 행·채택한 항목을 Tracker로 센다. 채택은 명단 후보로 만든 행이다(이름이 비면 읽기만 하고 채택하지 않는다).
 Tracker는 sources 담당의 track.py(game-map/tools/factory/sources/)를 쓴다. 그 폴더가 없으면 작업 폴더 형제 wt/sources를 찾는다."""
+import os
 import csv
 import io
 import json
@@ -19,7 +20,7 @@ from pyproj import Transformer
 
 from common import HUB, REPO, SEOUL, norm
 
-for cand in (REPO / "game-map/tools/factory/sources", Path("/Users/sokol/.claude/jobs/da970725/tmp/wt/sources/game-map/tools/factory/sources")):
+for cand in (REPO / "game-map/tools/factory/sources", Path(os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest/game-map/tools/factory/sources"))):
     if (cand / "track.py").exists():
         sys.path.insert(0, str(cand))
         break

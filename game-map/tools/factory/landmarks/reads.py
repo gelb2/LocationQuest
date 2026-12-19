@@ -5,6 +5,7 @@
 채택: 근거표 행은 모두 명단 후보가 된다. 장소 후보 지도 점은 공원·랜드마크 종류만 후보가 된다. 지도 목록·근접 목록·문화공간·정본 표는 roster.py의 읽기 함수가 후보로 바꾼 수다.
 사진은 photo-annotations.json이 건물에 이은 사진이 채택이고, 게임 화면 캡처는 건물 사진이 아니므로 구역 안 0이다.
 사용: roster.py가 부른다(reads.track_generic(tracker, entries))."""
+import os
 import csv
 import io
 import json
@@ -56,7 +57,7 @@ def rows_of(path):
 
 def track_generic(tr, entries, legacy, closeups, culture, places_geojson_used):
     """entries: roster 항목(dict 목록). legacy·closeups·culture: roster 읽기 함수가 낸 후보 수(ref 이름 → 수). places_geojson_used: 파일 이름 → 채택한 지도 점 수."""
-    reg_inv = Path("/Users/sokol/.claude/jobs/da970725/tmp/wt/sources/game-map/tools/factory/sources/inventory.json")
+    reg_inv = Path(os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest/game-map/tools/factory/sources/inventory.json"))
     inv = json.loads(reg_inv.read_text())["files"]
     ann = json.loads((Path(__file__).parent / "photo-annotations.json").read_text())["photos"]
     ann_files = {a["file"].split("/")[-1]: a for a in ann if any(s["faces"] for s in a["subjects"])}
