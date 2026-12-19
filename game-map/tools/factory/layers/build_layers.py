@@ -311,6 +311,10 @@ def patch_tile(identity):
                 continue
             source_area += area.area
             counts_in[name] += 1
+            if name == "ngii-pond" and area.intersection(wet).area > area.area * .5:
+                # The lake is already on the map (석촌호수): what the two outlines differ by is shore, not more water.
+                covered_area += area.area
+                continue
             fresh = area.difference(blocked_for_water)
             fresh = fresh.buffer(-.05).buffer(.05) if not fresh.is_empty else fresh
             if fresh.area < 1:

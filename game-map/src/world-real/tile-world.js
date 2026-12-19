@@ -443,7 +443,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const station = shotsIn(data.manifest).some(({ kind }) => kind === '역' || kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
     const seoulHere = (opensOnTower && (shotsIn(data.manifest).some(namsanExhibit) ||
-      data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490' || b.sourceId === 'gis_buildings/11140000212740'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설'].includes(kind)) || jongnoInTile(data.manifest);
+      data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490' || b.sourceId === 'gis_buildings/11140000212740'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설', '잠실롯데', '잠실랜드마크'].includes(kind)) || jongnoInTile(data.manifest);
     if (hanokRoofs || station || seoulHere) {
       yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
         .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => { modelFailed(tile, error); tile.use.fallbackAll(data.structures.buildings, 'module'); });
@@ -452,7 +452,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
     if (seoul) {
       landmarksHere = seoul.seoulPlans(data, terrainAt);
-      for (const id of seoul.standsIn(landmarksHere, data.structures.buildings)) replaced.add(id);
+      const owned = new Set(seoul.standsIn(landmarksHere, data.structures.buildings));
+      for (const id of owned) { replaced.add(id); partIds.delete(id); }
+      // Its own model wins over a class model the settings name for the same building.
+      tile.partModels = tile.partModels.filter(({ item }) => !owned.has(item.id));
     }
     if (oldTown) halls = oldTown.hanokPlans(data, terrainAt);
     for (const { id } of halls) if (id) replaced.add(id);

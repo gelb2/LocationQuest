@@ -410,6 +410,8 @@ def merge_layers(zone, tiles):
             shutil.copy2(source_file, target_file)
     index = json.loads((staging / "public" / "tiles" / "index.json").read_text())
     index["regions"] = json.loads((live / "tiles" / "index.json").read_text()).get("regions", index.get("regions"))
+    # The list is written as a file of its own: through the hard link it would change the layers module's folder too, and that module's next run would change ours.
+    (staging / "public" / "tiles" / "index.json").unlink()
     (staging / "public" / "tiles" / "index.json").write_bytes((json.dumps(index, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode())
     old = work_dir(zone) / "public-previous"
     shutil.rmtree(old, ignore_errors=True)

@@ -132,7 +132,7 @@ const buildings = {
   },
   '롯데월드 실내 어드벤처': {
     sources: ['gis_buildings/11710000181010', 'osm/way/26281660'],
-    facing: 0, displayHeight: 50.25, wall: '#bfb6a5', roof: '#788c93', draw: drawAdventure,
+    facing: 0, displayHeight: 50.25, wall: '#ded9cd', roof: '#3f9468', draw: drawAdventure,
   },
   '롯데월드 실내 판매시설': {
     sources: ['gis_buildings/11710000279560', 'gis_buildings/11710000186080'],
@@ -140,7 +140,7 @@ const buildings = {
   },
   잠실체육관: {
     sources: ['gis_buildings/11710000175140', 'osm/way/76296795'],
-    facing: 215, displayHeight: 41, wall: '#b1ae9d', roof: '#898f8b', draw: drawArena,
+    facing: 215, displayHeight: 27, wall: '#b9b6ab', roof: '#d2d5d3', draw: drawArena,
   },
   한성백제박물관: {
     sources: ['gis_buildings/11710000250240', 'osm/way/415026027'],
