@@ -10,7 +10,10 @@ import { GeometryBatch } from '../game-map/src/world-real/geometry.js';
 import { treeAssembly } from '../game-map/src/world-real/vegetation.js';
 
 const region = process.argv[2]?.startsWith('--') ? undefined : process.argv[2];
-const dataRoot = new URL('../game-map/public/data/' + (region ?? 'gyeongan') + '/', import.meta.url);
+// LQ_CITY=seoul audits a region of another city: its files are under the city's own path (geodata/cities.json).
+const cities = JSON.parse(readFileSync(new URL('../game-map/geodata/cities.json', import.meta.url)));
+const cityPath = cities.cities[process.env.LQ_CITY || cities.default].path;
+const dataRoot = new URL('../game-map/public/' + cityPath + 'data/' + (region ?? 'gyeongan') + '/', import.meta.url);
 const fetcher = url => new Response(readFileSync(new URL(url)));
 // A region's features past its fixtures are in its surroundings file (public/rings), so both are read.
 const core = await loadMappedScene(dataRoot.href, { fetcher });
