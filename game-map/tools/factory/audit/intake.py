@@ -54,6 +54,14 @@ def gather(factory, repo, city, zone, tiles, run, out):
     buildings, replaced = [], []
     for tile in tiles:
         facts, verified = document(factory / f"facts/{tile}.json.gz", {}), document(factory / f"verify/{tile}.json.gz", {}).get("buildings", {})
+        # 조각이 뺀 도형. 새 건물이 있으면 바꿈, 없으면 빈 땅이다. 헐렸는지 정하지 못한 것은 찾는 중이다.
+        for key, gone in facts.get("removed", {}).items():
+            fresh = ((facts["buildings"].get(gone.get("newKey")) or {}).get("x") or {}).get("replaced") or {}
+            replaced.append({"pnu": gone["parcel"], "state": "바꿈" if gone.get("newKey") else "빈 땅", "removed": [short(key)], "built": short(gone.get("newKey") or ""), "signals": gone.get("signals") or [gone.get("reason")],
+                             "dates": {name: date for name, date in (fresh.get("dates") or {}).items() if name != "vworldApproved"}})
+        for one in facts.get("demolishedLog", []):
+            if one["key"] not in facts.get("removed", {}):
+                replaced.append({"pnu": one["pnu"], "state": "찾는 중", "removed": [short(one["key"])], "built": None, "signals": one.get("signals"), "dates": {}})
         shown = tile_buildings(repo, city, tile, factory / f"run/tiles/{zone}/public/tiles")
         for key, item in facts.get("buildings", {}).items():
             checked, place = verified.get(key, {}), shown.get(key)
@@ -66,7 +74,7 @@ def gather(factory, repo, city, zone, tiles, run, out):
                 outline = {"rings": [list(part.exterior.coords) for part in parts], "holes": [list(hole.coords) for part in parts for hole in part.interiors]}
             attempts = checked.get("attempts") or []
             swap = (item.get("x") or {}).get("replaced")
-            if swap:
+            if swap and "removed" not in facts:
                 replaced.append({"pnu": swap["parcel"], "state": swap.get("state", "바꿈"), "removed": [short(one) for one in swap["removed"]], "built": short(key),
                                  "dates": {name: date for name, date in (swap.get("dates") or {}).items() if name != "vworldApproved"}})
             kind = special.get(short(key), {}).get("class")
@@ -77,7 +85,7 @@ def gather(factory, repo, city, zone, tiles, run, out):
     save("buildings.ndjson", buildings)
     swapped = {row["pnu"] for row in replaced}
     for parcel in document(factory / f"facts/replaced-{zone}.json", {}).get("parcels", []):
-        if parcel["pnu"] not in swapped:
+        if parcel["pnu"] not in swapped and not any("signals" in row for row in replaced):
             replaced.append({"pnu": parcel["pnu"], "state": parcel.get("state", "찾는 중"), "removed": [short(one["key"]) for one in parcel["old"]], "built": None, "dates": {}})
     save("replaced.ndjson", replaced)
 
