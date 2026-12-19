@@ -422,6 +422,25 @@ def guess_epsg(bbox, label, cut):
     return e
 
 
+def line_touches(shp, box):
+    """A line shape counts only when one of its segments meets the box: its bounding box covering the zone while the line runs far away does not. Other shapes keep the bounding-box test."""
+    if getattr(shp, "shapeType", None) not in (3, 13, 23) or len(shp.points) < 2:
+        return True
+    from shapely.geometry import MultiLineString, box as sbox
+    pts, parts = shp.points, list(shp.parts) + [len(shp.points)]
+    lines = [pts[parts[i]:parts[i + 1]] for i in range(len(parts) - 1) if parts[i + 1] - parts[i] >= 2]
+    return bool(lines) and MultiLineString(lines).intersects(sbox(*box))
+
+
+def line_gap(shp, box, epsg):
+    """Metres from a line shape to the box (a line whose bounding box meets the box but whose segments do not)."""
+    from shapely.geometry import MultiLineString, box as sbox
+    pts, parts = shp.points, list(shp.parts) + [len(shp.points)]
+    lines = [pts[parts[i]:parts[i + 1]] for i in range(len(parts) - 1) if parts[i + 1] - parts[i] >= 2]
+    d = MultiLineString(lines).distance(sbox(*box))
+    return d / 1.2638 if epsg == 3857 else d  # web mercator metres stretch by 1 / cos(latitude 37.58)
+
+
 def cut_shapefile(cut, ctx, files, inv, label):
     import shapefile
     epsg = (inv.get("crs") or {}).get("epsg")
@@ -437,20 +456,28 @@ def cut_shapefile(cut, ctx, files, inv, label):
             if epsg is None:
                 epsg = guess_epsg(r.bbox, label, cut)
             box = box_in(ctx["box"], epsg)
-            cut.method(f"{label}: 도형 상자가 구역 상자(EPSG:{epsg}로 바꿔)와 겹치는 도형을 센다")
+            cut.method(f"{label}: 도형 상자가 구역 상자(EPSG:{epsg}로 바꿔)와 겹치는 도형을 센다(선 도형은 선분이 상자에 닿는 것만)")
             for i, shp in safe_shapes(r):
                 cut.rows += 1
                 if shp is None or not getattr(shp, "points", None):
                     continue
                 b = shp.bbox if hasattr(shp, "bbox") and shp.bbox is not None and len(shp.points) > 1 else (shp.points[0][0], shp.points[0][1], shp.points[0][0], shp.points[0][1])
-                if b[2] >= box[0] and b[0] <= box[2] and b[3] >= box[1] and b[1] <= box[3]:
+                near_line = None
+                if b[2] >= box[0] and b[0] <= box[2] and b[3] >= box[1] and b[1] <= box[3] and not line_touches(shp, box):
+                    near_line = line_gap(shp, box, epsg)
+                if near_line is None and b[2] >= box[0] and b[0] <= box[2] and b[3] >= box[1] and b[1] <= box[3]:
                     cx, cy = to5186(epsg, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
                     pts = shp.points[:400]
                     g = [[round(v, 1) for v in to5186(epsg, px, py)] for px, py in pts] if epsg != 5186 else [[round(px, 1), round(py, 1)] for px, py in pts]
                     rec = r.record(i)
                     cut.keep(i, cx, cy, g, dict(zip(names, list(rec))))
+                elif near_line is not None:
+                    cut.near(near_line)  # the bounding box meets the zone but the line itself runs this far away
                 else:
-                    cut.near(gap(b, box, epsg))
+                    d = gap(b, box, epsg)
+                    if d is not None and d < 6000 and getattr(shp, "shapeType", None) in (3, 13, 23) and len(shp.points) >= 2 and (cut.nearest is None or d < cut.nearest):
+                        d = max(d, line_gap(shp, box, epsg))  # a line's bounding box is nearer than the line: measure the line
+                    cut.near(d)
             return
         except UnicodeDecodeError as e:
             last = e

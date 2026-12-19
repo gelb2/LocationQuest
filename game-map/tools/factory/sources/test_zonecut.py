@@ -22,5 +22,26 @@ class Rules(unittest.TestCase):
         self.assertFalse(zonecut.keyword_in_zone(outside, self.ctx))
 
 
+class Line:
+    shapeType = 3
+
+    def __init__(self, points):
+        self.points, self.parts = points, [0]
+
+
+class Lines(unittest.TestCase):
+    box = (203520, 552960, 208320, 557760)
+
+    def test_a_line_whose_bounding_box_covers_the_zone_but_runs_far_does_not_touch(self):
+        far = Line([(100000, 500000), (300000, 500000), (300000, 600000)])
+        self.assertFalse(zonecut.line_touches(far, self.box))
+        self.assertTrue(zonecut.line_touches(Line([(200000, 555000), (210000, 555000)]), self.box))
+
+    def test_other_shapes_keep_the_bounding_box_test(self):
+        poly = Line([(0, 0), (1, 1)])
+        poly.shapeType = 5
+        self.assertTrue(zonecut.line_touches(poly, self.box))
+
+
 if __name__ == "__main__":
     unittest.main()
