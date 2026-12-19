@@ -68,9 +68,9 @@ export function judge(item, x, type, kindOf) {
   // 1. 이름이 같다.
   if (same) {
     const mall = /상가$/u.test(bare(item.name)), named = adopted || seen.some(name => /상가/u.test(name));
-    if (type && type !== 'apartment' && flats.test(use) || mall && !adopted && (floors > 15 || flats.test(use) && !named) || type === 'station' && !fits && !adopted) return answer(false, use && floors <= 15 ? `용도가 ${use}` : `층수가 ${floors}층`);
+    if (type && type !== 'apartment' && flats.test(use) || mall && !adopted && (floors > 15 || flats.test(use) && !named) || type === 'station' && !fits && !(adopted && /근린/u.test(use))) return answer(false, use && floors <= 15 ? `용도가 ${use}` : `층수가 ${floors}층`);
     if (!ownSame && others.length && !family() && !block.test(bare(item.name))) return answer(false, `${others[0]} 안에 있다`, { host: far < 3 });
-    if (!fits && !adopted) return answer(false, `용도가 ${use}`);
+    if (!fits && (!adopted || flats.test(use))) return answer(false, `용도가 ${use}`);
     return answer(true, '이름');
   }
   // 2. 명소의 이름이 종류뿐이다: 건물의 이름이나 용도가 그 종류이고 자리가 맞아야 한다.

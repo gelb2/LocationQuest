@@ -23,7 +23,7 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 | 검증 | 건물을 세워 보고 틀린 설정을 고친다 | `verify` |
 | 명소 번호 잇기 | 명단에서 구역의 명소를 읽어 건물번호를 바로잡는다 | `landmarks/join_keys.py` |
 | 명소 잇기와 모형 | 이름·용도·층수·거리가 맞는 건물에만 종류별 모형과 간판을 단다. 맞는 건물이 없는 명소의 자리는 외벽 설정으로 선다. 안 맞는 연결이 하나라도 남으면 실패한다 | [linking.mjs](landmarks/linking.mjs), `landmarks/instances.mjs` |
-| 지도에 넣기 | 조각·설정·모형을 `public/cities/seoul`에 쓴다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
+| 지도에 넣기 | 조각·설정·모형을 `game-map/public/cities/seoul`에 쓴다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
 | 구역 목록과 동 이름 | 새 구역을 목록에 넣고 동 이름을 다시 적는다 | [names.py](run/names.py) |
 | 고가도로와 다리 | [viaducts.py](../geography/viaducts.py)([정본](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)) | |
 | 지도에 실린 것 확인 | 조각마다 설정 없는 건물이 0인지, 파일 해시가 목록과 같은지 본다 | [line.py](run/line.py) |

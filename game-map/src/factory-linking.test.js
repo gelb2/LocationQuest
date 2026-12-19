@@ -18,6 +18,7 @@ test('이름이 같은 건물에는 잇고 다른 건물과 안에 든 시설은
   assert.ok(ok('공공청사 (휘경동)', house([['n', '휘경제2동주민센터']], '제1종근린생활시설')).ok === false, '종류를 말하지 않는 이름은 종류 함수가 정한다');
   assert.equal(ok('엔유모텔', house([['v', 'A+호텔']], '숙박시설')).ok, false);
   assert.equal(ok('이름 없는 빌딩', house([], '단독주택', 3)).ok, false);
+  assert.equal(judge(item('태릉입구역'), house([['v', '태릉입구역']], '의료시설', 6), 'station', () => 'station').ok, false);
   assert.equal(ok('높은 병원', house([], '의료시설', 4), { floors: 16 }).ok, false);
   assert.ok(alike('서울양남초등학교', '양남초등학교') && !alike('묵동초등학교', '목동초등학교'));
 });
