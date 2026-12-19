@@ -1,10 +1,11 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
 import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
-import { damageBuilding, destructibleBuildings, refBuildings } from '../world/buildings.js';
+import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
 import { spawnImpactExplosion, spawnShockwave, spawnSprite } from '../effects/spawn.js';
 import { enemies, enemyGroup, hpBgMat } from './assets.js';
 
@@ -189,6 +190,7 @@ function setupJetSortiePass(e, initialDelay = 0) {
   e.jetTimer = initialDelay;
   e.jetSpeed = 72.0;
   e.jetPulloutAlt = Math.max(aimY + 29, 31);
+  if (field.ready) e.jetPulloutAlt = Math.max(e.jetPulloutAlt, field.skyline(aimX, aimZ, dirX, dirZ) + 8);
   e.jetBombsLeft = 4;
   e.jetBombCd = 0;
   e.jetFlaresLeft = 3;
@@ -420,10 +422,11 @@ export function updateFreeFallBombsAndMarkers(dt) {
     const pp = fb.grp.position;
     let hitBld = null;
     if (refBuildings.visible) {
-      for (let bi = 0; bi < destructibleBuildings.length; bi++) {
-        const b = destructibleBuildings[bi];
+      const nearby = buildingsNear(pp.x, pp.z, 2);
+      for (let bi = 0; bi < nearby.length; bi++) {
+        const b = nearby[bi];
         if (b.state !== 'intact') continue;
-        if (Math.abs(pp.x - b.x) <= b.w * 0.5 + 0.8 && Math.abs(pp.z - b.z) <= b.d * 0.5 + 0.8 && pp.y >= b.baseY - 1.0 && pp.y <= b.baseY + b.h + 0.8) {
+        if (overBuilding(b, pp.x, pp.z, 0.8) && pp.y >= b.baseY - 1.0 && pp.y <= b.baseY + b.h + 0.8) {
           hitBld = b; break;
         }
       }
@@ -446,9 +449,9 @@ export function updateFreeFallBombsAndMarkers(dt) {
       if (refBuildings.visible) {
         const bDir = fb.vel.clone().setY(0);
         if (hitBld) damageBuilding(hitBld, 320, hitPos, bDir);
-        destructibleBuildings.forEach(b => {
+        buildingsNear(hitPos.x, hitPos.z, 16).forEach(b => {
           if (b.state !== 'intact' || b === hitBld) return;
-          const d2 = Math.hypot(Math.max(0, Math.abs(hitPos.x - b.x) - b.w * 0.5), Math.max(0, Math.abs(hitPos.z - b.z) - b.d * 0.5));
+          const d2 = buildingGap(b, hitPos.x, hitPos.z);
           if (d2 <= 15.5) damageBuilding(b, 220 * (1 - d2 / 18.0), hitPos, bDir);
         });
       }
