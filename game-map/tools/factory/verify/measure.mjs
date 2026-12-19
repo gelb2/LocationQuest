@@ -55,7 +55,7 @@ export function measureGeneral(mesh, thresholds, kinds = []) {
   const multi = Number.isFinite(wallLow);
   // 출입구: 문 유리(높이 2.0m, 바닥 0.15m)와 문 쪽 현관 지붕. 문 줄은 report의 변마다 doors.
   const doorGlass = vertical.filter(p => p.part === 'glass').filter(p => { const ys = p.pts.map(q => q[1]); return Math.abs(Math.min(...ys) - .15) < .06 && Math.abs(Math.max(...ys) - Math.min(...ys) - 2) < .06; });
-  const doorEdges = built.report.edges.map((e, i) => (e.doors > 0 ? i : -1)).filter(i => i >= 0);
+  const doorEdges = [...new Set([...built.report.edges.map((e, i) => (e.doors > 0 ? i : -1)).filter(i => i >= 0), ...(Number.isInteger(built.report.entrance?.edge) && !(mesh.noDoor) ? [built.report.entrance.edge] : [])])];
   const spots = doorGlass.length ? doorGlass.map(p => { const xs = p.pts.map(q => q[0]), zs = p.pts.map(q => q[2]); return shift([xs.reduce((a, b) => a + b) / xs.length, zs.reduce((a, b) => a + b) / zs.length]); })
     : doorEdges.map(i => { const r = closed(spec.ring); return shift([(r[i][0] + r[i + 1][0]) / 2, (r[i][1] + r[i + 1][1]) / 2]); });
   const doors = Math.max(doorGlass.length, doorEdges.length);

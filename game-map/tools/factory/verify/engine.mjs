@@ -56,7 +56,8 @@ export async function evaluate(job, settings, expected) {
     // 일반 건물: 조각 하나씩(여러 도형이면 도형마다) 만들어 합친다.
     const measures = [], meshes = [];
     for (const item of items) {
-      const mesh = await meshGeneral(bridged(item, settings, expected.rings[0]));
+      let mesh = await meshGeneral(bridged(item, settings));
+      if (job.meshHook && !mesh.error) mesh = job.meshHook(mesh, settings);   // 시험용: 일부러 틀리게 만든 메시를 끼워 넣는다
       if (mesh.error) { checks.V6 = { ok: false, value: null, want: 0, why: mesh.error }; continue; }
       meshes.push(mesh); measures.push(measureGeneral(mesh, thresholds, (await useKit()).kinds));
     }
@@ -74,12 +75,12 @@ export async function evaluate(job, settings, expected) {
 
 /**
  * 설정의 입구를 materials의 spec 입력(fronts)으로 옮기는 다리: 건물 값에 올려 두면 meshGeneral이 읽는다.
- * `entrance.wall`의 번호는 대조표의 윤곽(x.ring)의 변 번호다(shape가 그 윤곽으로 센다). 지도 조각의 윤곽은 시작 꼭짓점이 달라 번호가 맞지 않으므로 변의 자리(벽 위의 점)로 옮긴다.
+ * `entrance.wall`은 지도 조각이 그리는 건물 윤곽(item.ring)의 변 번호이고 `at`은 그 변 위의 자리다(shape의 약속). 벽 번호가 없으면 materials의 규칙대로 둔다.
  */
-function bridged(item, settings, reference) {
+function bridged(item, settings) {
   const e = settings?.entrance;
   if (!e) return { ...item, __entrance: null };
-  const ring = reference ? closed(reference) : closed(item.ring);
+  const ring = closed(item.ring);
   let point = null;
   if (Number.isInteger(e.wall) && ring[e.wall] && ring[e.wall + 1]) { const at = e.at ?? .5, a = ring[e.wall], b = ring[e.wall + 1]; point = [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at]; }
   return { ...item, __entrance: { type: e.type ?? 'auto', point } };
@@ -138,6 +139,8 @@ export function fingerprintOf(tris) {
   return hash12(Buffer.from(set.join(';'), 'utf8'));
 }
 
+/** 가장 나은 설정을 고르는 점수: 채택값(높이, 층수, 윤곽)이 틀린 것을 먼저 줄인다. */
+const score = checks => failing(checks).reduce((s, id) => s + (['V1', 'V2', 'V3'].includes(id) ? 100 : 1), 0);
 export const failing = checks => Object.entries(checks).filter(([, c]) => c && c.ok === false).map(([id]) => id);
 
 /** 건물 하나를 검증한다: 만들고, 재고, 어긋나면 설정을 바꿔 다시. */
@@ -146,13 +149,13 @@ export async function verifyBuilding(job) {
   if (gate.length) {
     return { by: job.override ? 'settings' : 'auto', checks: { F213: { ok: false, value: gate.map(g => g.field).join(','), want: 'v', why: '브이월드 값이 있는데 채택 출처가 브이월드가 아니다(21.3)' } }, parts: [], triangles: 0, attempts: [], state: '뒤로 보냄', returned: 'facts', gate };
   }
-  let settings = clone(job.settings ?? {});
+  let settings = { v: 1, ...clone(job.settings ?? {}) };   // 설정 파일이 없는 건물도 공통 약속의 검사를 통과하는 바탕에서 시작한다
   const tried = new Map(), attempts = [];
   // 기준값은 처음 받은 설정에서 한 번만 만든다. 고치는 중에 설정을 바꿔도 기준이 따라 바뀌지 않는다.
   const expected = expectedOf(job.entry, job.settings);
   let current = await evaluate(job, settings, expected);
   const first = failing(current.checks);
-  let best = { settings: clone(settings), result: current, bad: first.length };
+  let best = { settings: clone(settings), result: current, bad: score(current.checks) };
   for (let round = 0; round < 24; round++) {
     const bad = failing(current.checks);
     if (!bad.length) break;
@@ -166,8 +169,8 @@ export async function verifyBuilding(job) {
     const ok = !failing(next.checks).includes(reason);
     attempts.push({ reason, change: change.note, ok });
     current = next;
-    const n = failing(next.checks).length;
-    if (n < best.bad) best = { settings: clone(settings), result: next, bad: n };
+    const n = score(next.checks);
+    if (n <= best.bad) best = { settings: clone(settings), result: next, bad: n };
   }
   const bad = failing(current.checks);
   const final = bad.length ? best : { settings, result: current, bad: 0 };

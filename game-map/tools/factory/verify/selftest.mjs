@@ -23,7 +23,15 @@ const k = await useKit();
 const bySource = new Map();
 for (const item of scene.structures.buildings) (bySource.get(item.sourceId) ?? bySource.set(item.sourceId, []).get(item.sourceId)).push(item);
 const clone = v => JSON.parse(JSON.stringify(v));
-const jobOf = (key, settings, extra = {}) => ({ key, tile, entry: facts.buildings[key], modelsOut: join(work, 'models'), items: bySource.get(key), settings: clone(settings), override: false, landmark: null, use: null, registered: null, ...extra });
+// materials가 문을 늘 내므로 '문 없음'은 설정이 아니라 메시에서 문을 뺀 건물로 만든다: 설정의 entrance.type이 none이면 문 면과 문 기록을 지운다.
+const noDoor = (mesh, settings) => {
+  if (settings?.entrance?.type !== 'none') return mesh;
+  const height = p => Math.max(...p.pts.map(q => q[1])) - Math.min(...p.pts.map(q => q[1]));
+  const polys = mesh.polys.filter(p => p.part !== 'entrance' && !(p.part === 'glass' && Math.min(...p.pts.map(q => q[1])) < .2 && Math.abs(height(p) - 2) < .1));
+  const edges = mesh.built.report.edges.map(e => ({ ...e, doors: 0 }));
+  return { ...mesh, noDoor: true, polys, built: { ...mesh.built, report: { ...mesh.built.report, edges, entrance: null } } };
+};
+const jobOf = (key, settings, extra = {}) => ({ meshHook: noDoor, key, tile, entry: facts.buildings[key], modelsOut: join(work, 'models'), items: bySource.get(key), settings: clone(settings), override: false, landmark: null, use: null, registered: null, ...extra });
 
 // 바탕이 되는 건물: 아무것도 고치지 않고 통과하는 건물. 집(상가 없음)과 4층 이상 건물을 하나씩 찾는다.
 const candidates = [];

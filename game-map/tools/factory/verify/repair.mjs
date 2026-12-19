@@ -46,14 +46,14 @@ const steps = {
   ],
   // V5 입구: 1차 문 종류를 규칙으로 하고 출입구 자료의 벽에, 2차 가장 긴 벽.
   V5: [
-    (s, { expected }) => {
+    (s, { expected, job }) => {
       let out = set(s, 'entrance.type', 'auto');
-      if (expected.entrance && expected.rings[0]) { const near = nearestEdge(expected.entrance.point, expected.rings[0]); out = set(set(out, 'entrance.wall', near.i), 'entrance.at', null); }
+      if (expected.entrance && job.items.length === 1) { const near = nearestEdge(expected.entrance.point, job.items[0].ring); out = set(set(out, 'entrance.wall', near.i), 'entrance.at', null); }
       return done(out, 'entrance ← 출입구 자료의 벽');
     },
-    (s, { expected }) => {
-      if (!expected.entrance || !expected.rings[0]) return null;
-      const ring = closed(expected.rings[0]), lengths = ring.slice(1).map((p, i) => [Math.hypot(p[0] - ring[i][0], p[1] - ring[i][1]), i]).filter(([l]) => l >= 2).sort((a, b) => b[0] - a[0]);
+    (s, { job }) => {
+      if (job.items.length !== 1) return null;
+      const ring = closed(job.items[0].ring), lengths = ring.slice(1).map((p, i) => [Math.hypot(p[0] - ring[i][0], p[1] - ring[i][1]), i]).filter(([l]) => l >= 2).sort((a, b) => b[0] - a[0]);
       const wall = lengths[0]?.[1];
       return wall === undefined ? null : done(set(s, 'entrance.wall', wall), 'entrance.wall ← 가장 긴 벽');
     },

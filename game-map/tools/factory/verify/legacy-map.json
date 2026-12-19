@@ -1,0 +1,240 @@
+{
+ "v": 1,
+ "note": "남산 전용 검사를 서울 전체 검증으로 옮기는 목록(설계 14.4, 14.5, 18절 V1). 남산 검사 파일 자체는 건드리지 않는다. 지우는 일은 V1 담당(store)이 대신하는 확인이 통과한 뒤 커밋에 확인 이름을 적어 한다.",
+ "files": [
+  {
+   "file": "buildings.py",
+   "did": "건물 윤곽·층수·높이를 브이월드·대장에 대조해 값 고르기",
+   "replacedBy": "facts의 채택과 폴백(4.3, 21.3). 완성된 메시와의 대조는 verify V1·V2·V3",
+   "test": "facts 시험(test_rules, test_pipeline)과 verify의 namsan.mjs(교정값 3,038채)·legacy.test.mjs(교정 64채)",
+   "condition": "같은 값을 내거나 다른 건물마다 이유가 표로 남음(namsan-mismatch.tsv). 대조표가 교정값과 같은 64채는 확인함",
+   "owner": "facts"
+  },
+  {
+   "file": "vworld.py",
+   "did": "브이월드 원본 도형과 값 읽기",
+   "replacedBy": "facts의 vworld.py(서울 전체)",
+   "test": "facts 시험",
+   "condition": "facts가 같은 파일을 읽고 건물 수가 같음(check 명령)",
+   "owner": "facts"
+  },
+  {
+   "file": "outlines.py",
+   "did": "교정한 윤곽을 원본과 대조",
+   "replacedBy": "facts의 윤곽 채택 + verify V3(원본 도형과 겹침 0.98)",
+   "test": "namsan.mjs V3: 교정 윤곽 2,759채 가운데 2,754채 같음",
+   "condition": "V3 실패 5채의 이유를 표로 남기고 facts가 확인",
+   "owner": "verify"
+  },
+  {
+   "file": "diagnostics.py",
+   "did": "대조에서 어긋난 이유를 사람이 읽게 출력",
+   "replacedBy": "facts의 notes·seen의 거절 이유, verify의 checks.why",
+   "test": "verify 결과 파일의 why 칸",
+   "condition": "같은 이유 글이 결과 파일에 있음",
+   "owner": "facts"
+  },
+  {
+   "file": "survey.py",
+   "did": "남산 건물 목록과 사진 개수 조사",
+   "replacedBy": "landmarks의 명단과 면별 자료(list.json, references.json)",
+   "test": "landmarks 시험",
+   "condition": "남산 건물이 명단에 모두 있음",
+   "owner": "landmarks"
+  },
+  {
+   "file": "survey.json",
+   "did": "조사 결과 고정 목록",
+   "replacedBy": "landmarks의 references.json",
+   "test": "landmarks 시험",
+   "condition": "같은 건물·사진이 자료로 등록됨",
+   "owner": "landmarks"
+  },
+  {
+   "file": "height-proof.mjs",
+   "did": "교정한 높이로 지도 건물 코드가 벽을 만드는지(벽 끝 높이, 유한한 좌표, 외벽 삼각형)",
+   "replacedBy": "verify V1(벽 끝 0.02m), V6(유한한 좌표·넓이 0 삼각형), V3(벽이 그린 윤곽)",
+   "test": "legacy.test.mjs 두 번째 시험: 교정 64채 높이 같음",
+   "condition": "64채 모두 같고 층·높이가 맞지 않는 건물만 목록으로 남음",
+   "owner": "verify"
+  },
+  {
+   "file": "height-inputs.json",
+   "did": "height-proof가 읽는 코드의 해시",
+   "replacedBy": "verify의 결과 파일 inputs.code(코드 해시)",
+   "test": "tile.mjs의 건너뛰기 시험",
+   "condition": "입력과 코드 해시가 바뀌면 조각을 다시 돌림",
+   "owner": "verify"
+  },
+  {
+   "file": "model-proof.mjs",
+   "did": "전용 모형이 윤곽에 서고 높이에 닿는지, 빈 모형 거절",
+   "replacedBy": "verify의 전용 모형 V1(본체 끝 0.5m)·V3(0.90, 가운데 1.0m)·V6",
+   "test": "selftest.mjs의 부품 모형·코드 모형 사례",
+   "condition": "코드 모형은 등록표(modelRegistry)에 올라온 뒤. 등록표에 없는 모형이 건물을 대신하면 실패",
+   "owner": "verify"
+  },
+  {
+   "file": "facade.mjs",
+   "did": "다섯 건물의 구조 특징 개수 세기(창·살·구분대)",
+   "replacedBy": "verify T1(부위)과 모형의 부위 표. 다섯 건물은 시험 사례로 둔다",
+   "test": "다섯 건물을 부품 모형이나 코드 모형으로 올린 뒤 부위 표의 개수를 selftest 사례로 더한다",
+   "condition": "revive가 모형을 등록한 뒤",
+   "owner": "revive"
+  },
+  {
+   "file": "scene.mjs",
+   "did": "남산 조각을 열어 건물·정류장·공용 현관을 세기",
+   "replacedBy": "verify의 tile.mjs(조각 열기)와 V8(명소가 공용 현관으로 그려지면 실패), baseline의 B3",
+   "test": "verify 청량리 실행(명소 102채 V8)",
+   "condition": "공용 현관으로 그려진 명소 0은 baseline이 센다",
+   "owner": "baseline"
+  },
+  {
+   "file": "pictures.mjs",
+   "did": "장소 그림(960×520, 이름 일치) 모으기",
+   "replacedBy": "baseline B3과 장소 그림 검사(구역 인자)",
+   "test": "baseline 시험",
+   "condition": "구역 인자로 모든 구역에서 같은 확인",
+   "owner": "baseline"
+  },
+  {
+   "file": "arrivals.mjs",
+   "did": "촬영 지점에서 주인공이 보이는지",
+   "replacedBy": "baseline B3(촬영 지점과 장소 그림)",
+   "test": "baseline 시험",
+   "condition": "지점마다 주인공과 그림 100%",
+   "owner": "baseline"
+  },
+  {
+   "file": "arrivals.json",
+   "did": "도착 지점 고정 목록",
+   "replacedBy": "db/places/seoul/<구역>.json",
+   "test": "baseline 시험",
+   "condition": "고정 목록 대신 구역 파일",
+   "owner": "baseline"
+  },
+  {
+   "file": "captured.mjs",
+   "did": "찍은 그림 목록",
+   "replacedBy": "baseline 그림 폴더",
+   "test": "baseline 시험",
+   "condition": "구역 인자",
+   "owner": "baseline"
+  },
+  {
+   "file": "stops.py",
+   "did": "정류장 번호를 서울시 자료와 대조",
+   "replacedBy": "sources의 정류장 읽기와 baseline(모든 구역)",
+   "test": "sources 시험",
+   "condition": "구역 인자로 같은 대조",
+   "owner": "sources"
+  },
+  {
+   "file": "review.mjs",
+   "did": "대조 기록(사람이 본 기록)의 형식 검사",
+   "replacedBy": "agents의 judgements.jsonl 검사와 store의 building_comparisons 검사",
+   "test": "agents·store 시험",
+   "condition": "배포를 막는 조건에서는 뺀다(14.5)",
+   "owner": "agents"
+  },
+  {
+   "file": "review.test.mjs",
+   "did": "review.mjs의 시험",
+   "replacedBy": "agents·store의 판정 기록 시험",
+   "test": "agents·store 시험",
+   "condition": "review.mjs와 함께 지움",
+   "owner": "agents"
+  },
+  {
+   "file": "source_guard.py",
+   "did": "남산 원천 대조 기록 없는 변경 막기와 기록",
+   "replacedBy": "커밋과 배포를 막지 않기로 한 결정으로 기록만 남기는 장치(PR 689)",
+   "test": "test-building-gate.py",
+   "condition": "지금 장치가 기록 방식이다. 서울 전체 검증이 값을 대신한다",
+   "owner": "지움"
+  },
+  {
+   "file": "candidate.py",
+   "did": "후보 커밋의 남산 검사기가 설치본과 같은지",
+   "replacedBy": "부르지 않음(배포를 막지 않는다)",
+   "test": "시험 없음: 부르지 않는 파일",
+   "condition": "release.sh와 훅 설치에서 뺄 때 지움",
+   "owner": "지움"
+  },
+  {
+   "file": "hooks.py",
+   "did": "커밋 훅 설치",
+   "replacedBy": "부르지 않음",
+   "test": "시험 없음: 부르지 않는 파일",
+   "condition": "훅 설치에서 뺄 때 지움",
+   "owner": "지움"
+  },
+  {
+   "file": "check.mjs",
+   "did": "남산 전체 검사(조각 열기, 해시, 공용 현관, 그림)",
+   "replacedBy": "verify(건물), baseline(그림), sources(해시)가 나눠 한다",
+   "test": "verify·baseline·sources 시험",
+   "condition": "세 가지가 모두 돌고 나서 지움",
+   "owner": "run"
+  },
+  {
+   "file": "test_source.py",
+   "did": "source_guard의 시험",
+   "replacedBy": "test-building-gate.py를 verify 시험으로 바꾼 것",
+   "test": "selftest.mjs",
+   "condition": "훅 설치에서 뺄 때 지움",
+   "owner": "verify"
+  },
+  {
+   "file": "proofs.json",
+   "did": "고정 근거와 해시(사진·관찰)",
+   "replacedBy": "등록부의 해시와 명소 1단계 자료. 사진 경로와 관찰은 DB로",
+   "test": "landmarks·sources 시험",
+   "condition": "DB로 옮긴 뒤",
+   "owner": "landmarks"
+  },
+  {
+   "file": "baseline.json",
+   "did": "남산 장소·공용 현관·해시 고정 목록",
+   "replacedBy": "baseline의 기준판과 B3",
+   "test": "baseline 시험",
+   "condition": "훅 설치에서 뺄 때 지움",
+   "owner": "baseline"
+  },
+  {
+   "file": "sources.json",
+   "did": "남산 원천 파일 해시",
+   "replacedBy": "sources의 등록부(registry.json)",
+   "test": "sources 시험",
+   "condition": "등록부에 같은 해시가 있음",
+   "owner": "sources"
+  }
+ ],
+ "other": [
+  {
+   "file": "verification/test-building-gate.py",
+   "replacedBy": "verify의 selftest.mjs(틀린 건물 36채를 잡고 고침)",
+   "owner": "verify",
+   "condition": "selftest가 통과하면 바꾼다. 커밋 훅 대신 검증 프로그램을 시험한다"
+  },
+  {
+   "file": "verification/BUILDINGS.md",
+   "replacedBy": "설계 4.3과 8절(facts, verify)",
+   "owner": "canon",
+   "condition": "`남산 밖의 건물은 작업 범위에 포함하지 않는다`를 지운다(16절)"
+  },
+  {
+   "file": "game-map/src/namsan-heights.test.js",
+   "replacedBy": "같은 기대값을 두고 불러오는 함수를 공통 함수로",
+   "owner": "mapuse",
+   "condition": "기대값은 그대로 통과"
+  },
+  {
+   "file": "game-map/src/{jongno,dongdaemun,samseong}-landmarks.test.js · gangnam-towers.test.js",
+   "replacedBy": "verify의 모형 V1·V3를 모든 모형에. 시험은 verify의 함수를 부른다",
+   "owner": "verify",
+   "condition": "verify의 check.mjs를 시험이 부름(checkModel)"
+  }
+ ]
+}
