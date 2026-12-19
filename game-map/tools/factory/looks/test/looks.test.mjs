@@ -116,3 +116,9 @@ test('이어 하기: 이미 받은 사진은 다시 받지 않는다', async () 
   await download(unit, list, [], deps); const first = hits; await download(unit, list, [], deps);
   assert.equal(hits, first, '두 번째는 받지 않는다'); assert.equal(metaOf(unit).photos.length, existsSync(join(folder(unit), '01.jpg')) ? 1 : 0);
 });
+
+test('지붕색: 사진에서 읽은 값(1~3단계)만 look에 넣고 항공·기록 값은 넣지 않는다', () => {
+  const photo = sc.lookFromItems({ roof: { value: { shape: 'flat', color: '#cc3344' }, step: 1 } }, {}), aerial = sc.lookFromItems({ roof: { value: { shape: 'flat', color: '#888888' }, step: 4 } }, {});
+  assert.equal(photo.roof, '#cc3344'); assert.equal(aerial.roof, undefined);
+});
+test('공용 좌표 상자 질의 주소', () => { assert.match(S.bboxUrl('37.5', '127.0', '37.49', '127.01'), /gsbbox=37.5\|127.0\|37.49\|127.01/); assert.match(S.searchInfoUrl('잠실 호텔'), /generator=search.*prop=imageinfo/); });
