@@ -16,6 +16,10 @@
 | `photo_inventory.py` | 가진 사진을 모두 찾아 해시·크기를 적는다 | `photos-index.json` |
 | `photo-annotations.json` | 사진을 직접 열어 건물·면·같은 건물 근거(간판·주소·길 모양·옆 건물 가운데 둘)를 적은 것(저장소에 커밋) | |
 | `refs.py run --zone <구역>` | 1~7단계를 면마다 차례로 찾고 장부에 적는다 | `searches.jsonl`, `references.json`, `photos/<명소>/` |
+| `review.py apply` | 열어 본 판정(reviews.json: 면·같은 건물 근거·거절 사유)을 장부에 적는다 | `references.json` |
+| `migrate_ids.py` | 명단을 다시 만들어 번호가 바뀐 뒤 장부·사진 폴더·판정의 옛 번호를 새 번호로 옮긴다 | |
+| `find_category.py` | 위키미디어 공용 분류의 사진을 받아 열어 볼 후보로 모은다 | `find-<이름>.json`, `photos/find/` |
+| `photo_tasks.py` | facts의 find 칸에서 일반 건물 사진 작업을 만들고 공개 사진을 격자로 찾는다 | `photo-tasks/` |
 | `faces.py` | 장부에서 명소별 면 현황을 센다 | `faces.json` |
 | `stopped.py` | 멈춘 작업을 읽기만 해서 적용 가능성을 판정한다 | `stopped-work.json` |
 | `test_landmarks.py` | 장부 규칙·면 판정·형식 시험 | |
