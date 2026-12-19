@@ -3,6 +3,7 @@
 //   node index.mjs --zone cheongnyangni       구역의 조각 전부
 //   node index.mjs --tile -5_-5 --tile -5_-4  조각 지정
 //   node index.mjs --all                      대조표가 있는 조각 전부
+//   node index.mjs --tiles=-5_-5,-5_-4 --run <실행번호> --out <F/shape>   실행기가 조각마다 부르는 형식(run/modules.json)
 // 결과: F/shape/<조각>.json.gz, <조각>.why.json.gz, summary.json
 import { allFactsTiles, hasFacts, zoneTiles, OUT } from './paths.mjs';
 import { loadLandmarkKeys } from './landmarks.mjs';
@@ -15,6 +16,8 @@ const take = (name) => args.flatMap((a, i) => (a === name ? [args[i + 1]] : []))
 const tiles = [];
 for (const zone of take('--zone')) tiles.push(...zoneTiles(zone));
 tiles.push(...take('--tile'));
+const listed = args.flatMap((a, k) => (a.startsWith('--tiles=') ? a.slice(8).split(',') : a === '--tiles' ? (args[k + 1] ?? '').split(',') : [])).filter(Boolean);
+tiles.push(...listed);
 if (args.includes('--all')) tiles.push(...allFactsTiles());
 const outDir = take('--out')[0] ?? OUT;
 const list = [...new Set(tiles)];
@@ -43,7 +46,7 @@ for (const tile of list) {
 }
 summary.seconds = Number(((Date.now() - started) / 1000).toFixed(1));
 const zones = take('--zone');
-writeJson(join(outDir, zones.length === 1 && !args.includes('--all') && !take('--tile').length ? `summary-${zones[0]}.json` : 'summary.json'), summary);
+writeJson(join(outDir, zones.length === 1 && !args.includes('--all') && !take('--tile').length && !listed.length ? `summary-${zones[0]}.json` : list.length === 1 ? `summary-${list[0]}.json` : 'summary.json'), summary);
 const bad = summary.failures.length;
 console.log(`조각 ${list.length}개  규칙별 건수 ${JSON.stringify(summary.rules)}  찾는 중 ${summary.searching.buildings}채 ${JSON.stringify(summary.searching.byItem)}  검사 실패 ${bad}  ${summary.seconds}초`);
 process.exit(bad ? 1 : 0);

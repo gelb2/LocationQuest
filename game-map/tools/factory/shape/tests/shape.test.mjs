@@ -180,6 +180,9 @@ test('한옥: 목구조 2층 이하는 기와이거나 지붕 재료가 없으�
   assert.equal(out.settings.facade.preset, 'hanok-plaster');
   assert.equal(out.settings.roof.shape, 'hanok');
   assert.ok(out.why.flags.includes('hanok-roof-assumed'));
+  assert.equal(out.why.state, '찾는 중');
+  assert.ok(out.why.find.includes('roof'));
+  assert.equal(decide(wood({ roof: { use: 'gabled', material: 'tile', from: 'r' } })).why.state, undefined);
   const korean = decide(wood({ structure: { use: '일반목구조', text: '한식목구조,조적조,판넬조', seen: [] } }));
   assert.equal(korean.settings.facade.preset, 'hanok-plaster');
 });

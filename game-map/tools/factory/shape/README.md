@@ -14,11 +14,29 @@ node --test tests/shape.test.mjs
 
 `F` = `game-map/.terrain-cache/seoul/factory`. 결과는 `F/shape/<조각>.json.gz`(설정), `<조각>.why.json.gz`(쓴 규칙), `summary-<구역>.json`이다.
 
+## 실행기(run)에 연결
+
+`run/modules.json`의 `shape` 항목에 아래 두 줄만 넣으면 된다(저장소 루트에서 부르는 형식이고 `{py}`는 쓰지 않는다).
+
+```json
+"cmd": ["node", "game-map/tools/factory/shape/index.mjs"],
+"present": "game-map/tools/factory/shape/index.mjs"
+```
+
+- 실행기가 조각마다 `node …/index.mjs --tiles=<조각> --run <실행번호> --out <F/shape>`를 부른다. `--tiles`는 쉼표로 여러 조각도 받고, `--run`은 읽기만 하고 쓰지 않는다. 시험은 저장소 루트에서 `--tiles=-13_-3 --run r1 --out /tmp/x`로 했다.
+- `LQ_FACTORY_CACHE`(없으면 `FACTORY_CACHE`)가 `.terrain-cache` 폴더다. 대조표는 `<캐시>/seoul/factory/facts/<조각>.json.gz`에서 읽고 명소 명단은 `…/landmarks/list.json`에서 읽는다.
+- 출력은 `<out>/<조각>.json.gz`(실행기가 `outputs`로 보는 파일), `<조각>.why.json.gz`, `summary-<조각>.json`이다. 조각 파일에는 이웃에서 걸친 건물도 든다.
+- 종료 코드: 0 정상, 1 설정 검사에 실패한 건물이 있음(조각 파일은 쓴다), 2 인자가 없거나 대조표가 없는 조각. 대조표가 없는 조각이 있으면 아무것도 쓰지 않는다.
+- 입력 해시에는 `facts/<조각>.json.gz`와 이웃 조각의 대조표, 명소 명단이 든다. 설정 파일의 `inputs`에 이 해시들이 있어 이웃 대조표가 바뀌어도 다시 돌릴 때를 알 수 있다.
+- 구역 한 번에 돌릴 때는 `--zone <이름>`(조각 목록은 `places/<구역>-manifest.json`)이고 25조각에 약 10초다.
+- 사후 검사는 `verify.mjs --zone <이름>`, 쏠림 검사는 `survey.mjs --zone <이름>`이다.
+
 ## 읽는 것
 
 - 대조표: 그 조각과, 60m 안의 이웃 조각(14번 규칙과 단지 묶기). 읽은 파일의 해시는 설정 파일의 `inputs`에 남는다.
 - 명소 명단 `F/landmarks/list.json`의 건물키. 든 건물은 `civic: "none"`.
 - 지도 조각의 땅 높이와 길 폭(`F/layers/<조각>/` 또는 `public/cities/seoul/tiles/<조각>/`의 elevation, mobility). 없으면 기단·계단·길계수의 땅 항목을 0으로 두고 `why`의 `flags`에 `ground-unknown`, `road-unknown`을 적는다. 자료가 생긴 뒤 다시 돌리면 달라진다.
+- 항공 사진 등으로 지붕 재료를 읽어 대조표의 `roof.material`이 채워지면 한옥으로 가정했던 건물(`hanok-roof-assumed`)을 다시 정한다. 기와가 아니라고 나오면 한옥에서 빠진다.
 
 ## 쓴 규칙
 
@@ -32,7 +50,7 @@ node --test tests/shape.test.mjs
 - 주택 계열과 14번은 같은 외벽 번호라도 `facade.color`를 색상 ±5도·채도 ±10%·밝기 ±6%로 달리하고 마모를 ±1단계(1/15) 흔든다. 한옥과 같은 단지는 그대로 둔다.
 - 대조표에서 값을 못 찾은 항목(`find`, 항목별 `state: 찾는 중`)과 자료 없이 이웃으로 정한 외벽은 `why`에 `state: "찾는 중"`과 `find`(항목 목록)로 남긴다. `summary-<구역>.json`의 `searching`에 항목별 건수가 있다. 값이 오면 다시 돌려 새로 정한다.
 
-- `2h`: 목구조 2층 이하(공동주택 제외)는 용도와 관계없이 `hanok-plaster`(5.2는 단독주택만)이다. 지붕이 기와이거나 지붕 재료 자료가 없으면 한옥으로 읽고(자료가 없을 때는 `why.flags`에 `hanok-roof-assumed`), 지붕이 평슬래브·금속·슬레이트 등 기와가 아니라고 대장이나 OSM이 적었으면 뺀다. 이웃에서 옮겨 온 지붕 값(`N`)과 현재 규칙(`k`)의 모양은 근거로 쓰지 않는다. 구조 글에 한식·한옥이 있으면 낱말 규칙(판넬 등)보다 먼저다. 지붕 재료 없이 가정한 건물과 기와가 아니라고 적혀 뺀 건물의 목록은 `F/shape/for-facts-hanok-<구역>.json`이다.
+- `2h`: 목구조 2층 이하(공동주택 제외)는 용도와 관계없이 `hanok-plaster`(5.2는 단독주택만)이다. 지붕이 기와이거나 지붕 재료 자료가 없으면 한옥으로 읽고(자료가 없을 때는 `why.flags`에 `hanok-roof-assumed`와 `why.state: "찾는 중"`, `why.find`에 `roof`), 지붕이 평슬래브·금속·슬레이트 등 기와가 아니라고 대장이나 OSM이 적었으면 뺀다. 이웃에서 옮겨 온 지붕 값(`N`)과 현재 규칙(`k`)의 모양은 근거로 쓰지 않는다. 구조 글에 한식·한옥이 있으면 낱말 규칙(판넬 등)보다 먼저다. 지붕 재료 없이 가정한 건물과 기와가 아니라고 적혀 뺀 건물의 목록은 `F/shape/for-facts-hanok-<구역>.json`이다.
 - 표에 없는 값: 마감별 낡음 계수 중 wood·hanok은 1.0, terracotta는 0.8, 용도 계수는 종교·문화 0.5, 의료 0.6, 노유자 0.9, 표에 없는 용도 1.0.
 - 외벽 목록 7·28·30·49(`glass-light mosaic-blue render-gray glass-block`)는 5.2의 어느 줄에도 없었다. 7은 2000년 이후 근생·업무, 30은 주택과 교육, 28은 1990년대 전 근생과 2000~2012년 주택, 49는 2005년 전 숙박에 넣었다. 7과 30은 사진 근거가 있고 28과 49는 없다(`PHOTO-EVIDENCE.md`).
 

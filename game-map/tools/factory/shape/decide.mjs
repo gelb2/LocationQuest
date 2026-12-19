@@ -250,6 +250,8 @@ export function decideBuilding(entry, env) {
   for (const item of ['floors', 'height', 'use', 'structure', 'approved', 'roof', 'name', 'entrance']) if (entry[item]?.state === '찾는 중') find.add(item);
   if (entry.groundFloor?.state === '찾는 중') find.add('groundFloor');
   if (facade.rule.startsWith('14')) find.add('facade');
+  // 지붕 재료 자료가 없어 한옥으로 가정한 건물: 항공 사진 등에서 지붕을 읽어 올 때까지 찾는 중이다(21.2).
+  if (c.hanokAssumed && c.hanok) find.add('roof');
   if (find.size) { why.state = '찾는 중'; why.find = [...find].sort(); }
 
   const normalized = normalizeSettings(settings);
