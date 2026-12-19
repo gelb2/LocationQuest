@@ -1478,6 +1478,48 @@
    }
   },
   {
+   "id": "cadastral-mapo",
+   "root": "download",
+   "match": "^public-data/15162460\\.bin$",
+   "use": true,
+   "uses": [
+    {
+     "stage": 2,
+     "layer": "지면",
+     "reader": "layers",
+     "fields": [
+      "PNU",
+      "JIBUN"
+     ]
+    },
+    {
+     "stage": 2,
+     "layer": "건물",
+     "reader": "facts",
+     "fields": [
+      "PNU",
+      "JIBUN"
+     ]
+    },
+    {
+     "stage": 1,
+     "layer": "지면",
+     "reader": "sources"
+    },
+    {
+     "stage": 1,
+     "layer": "건물",
+     "reader": "sources"
+    }
+   ],
+   "edition": "2026-08-28",
+   "credit": "서울특별시 마포구 원클릭도시정보 지적도 및 규제정보 · 공공데이터포털 15162460",
+   "note": "마포구만이다. LP_PA_CBND(연속지적도 필지 41,168개, 열 PNU·JIBUN, EPSG:5174)와 지구단위계획 선·면. 서울 전체 연속지적도는 로그인이 필요해 login_required에 있다",
+   "sha256": {
+    "public-data/15162460.bin": "9762a840f1447781beb91075590a8ed8ca612fcae91e158de8f4f1e2a638a62c"
+   }
+  },
+  {
    "id": "aerial-vworld",
    "root": "download",
    "match": "^vworld-tiles/",
@@ -10781,6 +10823,11 @@
   }
  ],
  "login_required": [
+  {
+   "name": "브이월드 연속지적도형정보 서울(LSMD_CONT_LDREG_서울_<구>.zip 25개, 합본 LSMD_CONT_LDREG_서울.zip 116MB, 갱신일 2026-12-17)",
+   "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?dsId=30563",
+   "what": "필지 경계(PNU·JIBUN). 구별 크기 KB: 강남 3,545 강동 3,515 강북 4,393 강서 4,807 관악 4,582 광진 3,184 구로 4,043 금천 2,301 노원 2,502 도봉 2,412 동대문 4,894 동작 4,121 마포 4,545 서대문 5,352 서초 4,589 성동 4,345 성북 6,199 송파 3,304 양천 2,238 영등포 4,641 용산 5,386 은평 4,797 종로 6,617 중 4,336 중랑 5,595. 이용허락범위 제4유형(공공데이터포털 15125044). 같은 자료의 일별판은 dsId=23(제한 없음, 공공데이터포털 15045882)"
+  },
   {
    "name": "건축HUB 건축인허가 철거멸실관리대장(공공데이터포털 15044683)",
    "url": "https://www.hub.go.kr/portal/opn/tyb/idx-acpmslg-demol.do",
