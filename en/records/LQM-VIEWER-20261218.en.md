@@ -17,7 +17,7 @@ Captured from the live site on 2026-12-18. The 156 Seoul tiles join without seam
 
 ## What it changed
 
-From its README and commit history. Performance has not been measured yet.
+From its README and commit history. Performance figures are in the [LQM viewer optimization analysis](LQM-ANALYSIS-20261219.en.md).
 
 | Item | LocationQuest | LQM viewer |
 | --- | --- | --- |
@@ -61,6 +61,8 @@ Decided by the user on 2026-12-18: move lqm-viewer with all its commits into an 
 [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer) was created as a public repository and the 87 commits of `master` were moved unchanged. Right after the move the last commit was `4a44bf3f` on both GitLab and GitHub. One commit, `d51198b5`, adds the source paragraph at the top of the README. Its first line reads "The original is on GitLab, and this user optimized my project." The map file addresses are still the original ones, so the copy has not been deployed.
 
 ## Analysis plan
+
+The results are in the [LQM viewer optimization analysis](LQM-ANALYSIS-20261219.en.md).
 
 1. **Read the code.** Read the pack format ([make_lqm.py](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/make_lqm.py), [pack.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/pack.js)), the tile residency rules ([state.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/state.js)) and the renderer ([viewer.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/viewer.js), [backend.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/backend.js)), and tabulate what was taken from our map code and how it changed.
 2. **Reproduce the build.** Run `make_lqm.py` and `make_basemap.py` on `game-map/public/cities/seoul/tiles` on this Mac (158 files) and check that the same pack comes out. Only the first download of distant scenery data needs the network.
