@@ -36,7 +36,7 @@ function bedLevel(data, rails, ground) {
 
 /** Gravel with its own shades up close, and the rust of the rails and the brown of the sleepers laid between each pair of them, which stays to be seen when the rails themselves are thinner than a pixel. */
 function bedMaterial(detail) {
-  const material = new THREE.MeshStandardMaterial({ name: 'Rail ballast', roughness: .97, side: THREE.DoubleSide, vertexColors: false });
+  const material = new THREE.MeshStandardMaterial({ name: 'Rail ballast', roughness: .97 });
   material.userData.extraTextures = detail ? [detail] : [];
   material.onBeforeCompile = shader => {
     shader.uniforms.bedDetail = { value: detail };

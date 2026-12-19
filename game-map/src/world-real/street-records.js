@@ -74,7 +74,7 @@ export function stairPlan(record, ground, built) {
     const t = (index / samples - .5) * length;
     const under = [-.45, -.3, -.15, 0, .15, .3, .45].map(at => [mx + axis[0] * t + across[0] * wide * at, mz + axis[1] * t + across[1] * wide * at]).filter(point => containsPoint({ ring, holes: [] }, point)).map(([x, z]) => ground(x, z));
     // On ground that also falls across the stair the steps lie level with its high side, so no grass cuts into their ends.
-    const level = under.length ? Math.max(...under) : rising[index - 1] ?? ground(mx + axis[0] * t, mz + axis[1] * t);
+    const level = under.length ? Math.max(...under) + .05 : rising[index - 1] ?? ground(mx + axis[0] * t, mz + axis[1] * t);
     rising.push(Math.max(level, rising[index - 1] ?? -Infinity));
   }
   const foot = rising[0], climb = rising.at(-1) - foot, most = Math.max(1, Math.floor(length / leastTread));
@@ -145,7 +145,7 @@ export function bentPlan(record, ground) {
     const lines = Array.from({ length: count + 1 }, (_, row) => thin(low.map((point, index) => between(point, high[index], row / count))));
     return { lines, levels: Array.from({ length: count }, (_, row) => lines[row].map((point, index) => Math.max(ground(...point), ground(...lines[row + 1][index]), ground(...lines[0][index]) + step * row) + step * .5)) };
   }
-  const middle = left.map((point, index) => ground(...between(point, right[index], .5)));
+  const middle = left.map((point, index) => Math.max(...[0, .5, 1].map(t => ground(...between(point, right[index], t)))) + .05);
   if (mean(middle.slice(0, 5)) > mean(middle.slice(-5))) { left.reverse(); right.reverse(); middle.reverse(); }
   middle.forEach((level, index) => { if (index) middle[index] = Math.max(level, middle[index - 1]); });
   const climb = middle.at(-1) - middle[0], count = Math.max(2, Math.min(Math.round(climb / riser), Math.floor(length / leastTread))), high = Math.max(climb, count * .12) / count, starts = [0];
@@ -293,14 +293,16 @@ export function steepPlans(rows, pairs, fences, ground, open) {
   });
 }
 
-/** The two long sides of a road's outline, from one mouth to the other. Its two ends are the pair of sides that leaves the rest most evenly split and is short itself. */
+/** The two long sides of a strip's outline, from one end to the other. Its ends are the pair of sides between which the strip is nowhere wide: the widest of twelve lines across it is the shortest. */
 export function tubeSides(outline) {
   const ring = closed(outline).slice(0, -1), count = ring.length, side = index => Math.hypot(ring[(index + 1) % count][0] - ring[index][0], ring[(index + 1) % count][1] - ring[index][1]);
   const run = (from, to) => { const path = []; for (let index = from; ; index = (index + 1) % count) { path.push(ring[index]); if (index === to) return path; } };
   let best;
   for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) {
-    const left = run((i + 1) % count, j), right = run((j + 1) % count, i), [p, q] = [along(left), along(right)], score = Math.abs(p - q) + side(i) + side(j);
-    if (left.length > 1 && right.length > 1 && (!best || score < best.score)) best = { score, left, right: right.toReversed() };
+    const left = run((i + 1) % count, j), right = run((j + 1) % count, i).toReversed();
+    if (left.length < 2 || right.length < 2) continue;
+    const [a, b] = [evenly(left, 12), evenly(right, 12)], score = Math.max(...a.map((point, at) => Math.hypot(point[0] - b[at][0], point[1] - b[at][1]))) + (side(i) + side(j)) * .05;
+    if (!best || score < best.score) best = { score, left, right };
   }
   return best;
 }
@@ -474,7 +476,7 @@ export function* recordSteps(group, data, { ground, travel = ground, taken = () 
   }
   if (glass.length) {
     const geometry = panes([]), tinted = glass.length / 3, count = tinted + crownGlass.length / 3, tint = new Float32Array(count * 4);
-    for (let index = 0; index < count; index++) tint.set(index < tinted ? [.10, .30, .22, .86] : [.62, .74, .75, .22], index * 4);
+    for (let index = 0; index < count; index++) tint.set(index < tinted ? [.17, .44, .33, .95] : [.62, .74, .75, .22], index * 4);
     glass.push(...crownGlass);
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(glass, 3));
     geometry.setAttribute('color', new THREE.BufferAttribute(tint, 4));
