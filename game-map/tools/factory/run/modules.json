@@ -9,6 +9,7 @@
   {"id": "join", "name": "지도에 맞추기"},
   {"id": "shape", "name": "외벽 설정", "level": "tile", "present": "shape/index.mjs", "cmd": ["node", "shape/index.mjs", "--tiles={tiles}"], "outputs": ["shape/{tile}.json.gz", "shape/{tile}.why.json.gz"]},
   {"id": "verify", "name": "검증", "level": "tile", "present": "verify/cli.mjs", "cmd": ["node", "verify/cli.mjs", "--tiles", "{tiles}", "--jobs", "4", "--run", "{zone}"], "outputs": ["verify/{tile}.json.gz"]},
+  {"id": "looks", "name": "명소 사진 단계(사진 찾기·읽기·폴백 7단계·대조)", "level": "zone", "present": "looks/run.mjs", "cmd": ["node", "looks/run.mjs", "--zone", "{zone}"], "heavy": false},
   {"id": "landmarks", "name": "명소", "level": "zone", "present": "landmarks/instances.mjs", "cmd": ["node", "landmarks/instances.mjs", "--zone", "{zone}", "--check"], "codes": [0, 1]},
   {"id": "links", "name": "잘못 이은 명소 빼기", "level": "zone", "present": "run/weak-links.mjs", "cmd": ["node", "run/weak-links.mjs", "--zone", "{zone}"]},
   {"id": "publish", "name": "지도에 넣기", "level": "zone", "present": "run/publish.mjs", "cmd": ["node", "run/publish.mjs", "--zone", "{zone}", "--tiles", "{tiles}"]},
