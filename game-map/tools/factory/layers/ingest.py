@@ -43,7 +43,7 @@ NGII_CODES = {
     "N3A_A0010000": ("ngii-road-area", None, "도로"), "N3L_A0033320": ("ngii-sidewalk", None, "도로"), "N3A_A0053326": (None, "crosswalk_area", "도로"),
     "N3A_A0063321": (None, "footbridge_area", "도로"), "N3A_A0070000": (None, "bridge_area", "도로"), "N3A_A0080000": (None, "junction", "도로"),
     "N3A_A0090000": (None, "overpass", "도로"), "N3A_A0100000": (None, "interchange", "도로"), "N3A_A0110020": (None, "tunnel_area", "도로"),
-    "N3L_A0010000": (None, None, "도로"), "N3L_A0020000": (None, None, "도로"), "N3L_A0123373": (None, "tunnel_line", "도로"), "N3P_C0540000": (None, "toll_gate", "도로"),
+    "N3L_A0010000": (None, "road_edge", "도로"), "N3L_A0020000": (None, "road_line", "도로"), "N3L_A0123373": (None, "tunnel_line", "도로"), "N3P_C0540000": (None, "toll_gate", "도로"),
     "N3A_A0160024": ("ngii-island", None, "시설"), "N3A_A0191221": (None, "station_area", "시설"), "N3A_A0201222": (None, "station_area", "시설"),
     "N3L_A0171119": (None, "rail_line", "시설"), "N3P_A0131122": (None, "station_point", "시설"),
     "N3A_E0010001": ("ngii-river-area", None, "지면"), "N3A_E0032111": ("ngii-water-area", None, "지면"), "N3A_E0052114": ("ngii-pond", None, "지면"),
@@ -57,7 +57,7 @@ NGII_CODES = {
     "N3P_C0210000": (None, "facility_point", "시설"), "N3P_C0285311": (None, "facility_point", "시설"), "N3P_C0310000": (None, "heritage_point", "시설"),
     "N3P_C0330000": (None, "monument", "시설"), "N3P_C0340000": (None, "tower", "시설"), "N3P_C0380000": (None, "named_point", "시설"),
     "N3P_C0556354": (None, "summit_point", "시설"),
-    "N3A_D0010000": (None, "field", "지면"), "N3L_F0010000": (None, "contour", "지면"), "N3L_G0030000": (None, None, "지면"),
+    "N3A_D0010000": (None, "field", "지면"), "N3L_F0010000": (None, "contour", "지면"), "N3L_G0030000": (None, "outline_g0030", "지면"),
     "N3P_D0030000": ("ngii-protected-tree", None, "나무"), "N3P_F0020000": (None, "spot_height", "지면"), "N3P_H0020000": (None, "survey_point", "지면"),
     "N3A_G0010000": (None, "admin_area", "지면"), "N3A_G0100000": (None, "admin_area", "지면"), "N3A_G0110000": (None, "admin_area", "지면"),
     "N3A_H0010000": (None, "sheet_area", "지면"), "N3P_H0040000": (None, "place_name", "지면"), "N3P_H0059153": (None, "mountain_name", "지면"),
@@ -190,7 +190,7 @@ def ngii_file(rel, layer):
     for row, geometry, record in read_shapes(path, "EPSG:5179", state["area"]):
         inside += 1
         if cls:
-            keep = {k: v for k, v in record.items() if k in ("NAME", "KIND", "DIVI", "STRU", "TYPE", "WIDT", "LENG", "HEIG", "SERV", "MNGT", "TRKI", "CONT", "NUME", "ALTI", "DYNM", "BJCD") and v not in ("", None)}
+            keep = {k: v for k, v in record.items() if k in ("NAME", "KIND", "DIVI", "STRU", "TYPE", "WIDT", "LENG", "HEIG", "SERV", "MNGT", "TRKI", "CONT", "NUME", "ALTI", "DYNM", "BJCD", "RVWD", "RDLN", "RDNM", "PVQT", "DVYN", "ONSD") and v not in ("", None)}
             if cls in ("field", "contour", "spot_height", "survey_point", "admin_area", "sheet_area"):
                 keep = {k: v for k, v in keep.items() if k in ("NAME", "DIVI", "CONT", "NUME", "ALTI")}
             emit(cls, f"{Path(rel).stem[-8:]}-{row}", geometry, keep, ref)
@@ -224,7 +224,7 @@ def pbf_file(rel, layer, seen):
                 continue
             cls = ("tree" if tags.get("natural") == "tree" else "bench" if tags.get("amenity") == "bench" else "lamp" if tags.get("highway") == "street_lamp"
                    else "subway_entrance" if tags.get("railway") == "subway_entrance" else "hydrant" if tags.get("emergency") == "fire_hydrant"
-                   else "pole" if tags.get("power") == "pole" else None)
+                   else "pole" if tags.get("power") == "pole" else "poi" if (tags.get("shop") or tags.get("amenity")) else None)
             if not cls:
                 continue
             g = to_grid(Point(item.location.lon, item.location.lat), "EPSG:4326")
@@ -240,10 +240,8 @@ def pbf_file(rel, layer, seen):
         if not state["area"].intersects(g):
             continue
         inside += 1
-        if key in seen:
-            continue
-        seen.add(key)
-        emit(cls, f"{key[0]}{item.id}", g, {"barrier": tags.get("barrier"), "species": tags.get("species:ko") or tags.get("genus:ko")} if cls == "osm_barrier" or cls == "tree" else {}, rel)
+        emit(cls, f"{key[0]}{item.id}", g, ({"barrier": tags.get("barrier"), "species": tags.get("species:ko") or tags.get("genus:ko")} if cls in ("osm_barrier", "tree")
+                                        else {"kind": tags.get("shop") or tags.get("amenity"), "name": tags.get("name")} if cls == "poi" else {}), rel)
     stat(rel, layer, rows, inside)
 
 
@@ -256,14 +254,16 @@ def doc_file(rel, layer, rows=1):
 
 def dem_file(rel, layer):
     import rasterio
+    from rasterio.windows import from_bounds
+    back = converter("EPSG:5186", "EPSG:4326")
+    west, south, east, north = state["area"].bounds
+    (lon0, lat0), (lon1, lat1) = back.transform(west, south), back.transform(east, north)
     with rasterio.open(CACHE / rel) as dataset:
         rows = dataset.width * dataset.height
-        west, south, east, north = dataset.bounds
-        lon0, lat0 = max(west, 126.7), max(south, 37.4)
+        left, bottom, right, top = dataset.bounds
         inside = 0
-        if west < 127.3 and east > 126.7 and south < 37.8 and north > 37.4:
-            from rasterio.windows import from_bounds
-            win = from_bounds(max(west, 126.7), max(south, 37.4), min(east, 127.3), min(north, 37.8), dataset.transform)
+        if lon0 < right and lon1 > left and lat0 < top and lat1 > bottom:
+            win = from_bounds(max(lon0, left), max(lat0, bottom), min(lon1, right), min(lat1, top), dataset.transform)
             inside = int(win.width * win.height)
     stat(rel, layer, rows, inside)
 
@@ -303,6 +303,11 @@ def run():
         print(done, len(todo), gid, rel[-60:], state["stats"].get(rel), flush=True)
     for w in state["writers"].values():
         w.close()
+    (RAW / "ledgers.json").write_text(json.dumps(state.get("ledgers", {}), ensure_ascii=False) + "\n")
+    if os.environ.get("LQ_ONLY") and (RAW / "ingest-stats.json").is_file():
+        old = json.loads((RAW / "ingest-stats.json").read_text())
+        old["stats"].update(state["stats"])
+        state["stats"] = old["stats"]
     meta = {"stats": state["stats"], "groups": {rel: gid for gid, _, rel, _, _ in todo}, "layer": {rel: layer for _, _, rel, layer, _ in todo}, "failed": state.get("failed", [])}
     (RAW / "ingest-stats.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
 
@@ -319,9 +324,21 @@ def handle(gid, rel, layer, info, seen):
         if rel.endswith(".zip"):
             member = "UPIS_BIOTOP_TYP_2025" if "2025" in rel else "UPIS_BIOTOP_TYP"
             return shp_file(rel, layer, "forest_stand", "EPSG:5174", member, None, ("비오톱유형", "층위구조", "주요서식지"), where=lambda r: str(r.get("비오톱유형", "")).startswith("H"))
+        if rel.endswith(".shp"):
+            return forest_shp(rel, layer)
         return doc_file(rel, layer, 0)
+    if "15162460" in rel:
+        return shp_file(rel, layer, "cadastral_lot", "EPSG:5174", "LP_PA_CBND", None, ("PNU", "JIBUN"))
     if rel.endswith(("15083292.bin", "15084652.bin")):
         return slope_file(rel, layer)
+    if any(k in rel for k in LEDGERS):
+        return ledger_file(rel, layer)
+    if "std-15028196" in rel:
+        return ledger_json(rel, layer)
+    if "OA-15765" in rel:
+        return ledger_sheets(rel, layer)
+    if "OA-21247" in rel:
+        return wall_trail(rel, layer)
     path = CACHE / rel
     if rel.endswith(".osm.pbf"):
         return pbf_file(rel, layer, seen)
@@ -420,6 +437,81 @@ class Parcels:
         return Point(sum(x for x, _ in found) / len(found), sum(y for _, y in found) / len(found))
 
 
+_dong_cache = {}
+_admin = []
+
+
+def admin_place(text):
+    """A point in the part of a neighbourhood (행정동 boundary file of the tile build) that lies in the tiles, when the text names that neighbourhood."""
+    if not _admin:
+        folder = os.environ.get("LQ_PARCELS")
+        found = sorted(Path(folder, "admin").glob("*.geojson")) if folder else []
+        if found:
+            from shapely.ops import transform as _transform
+            to = converter("EPSG:4326", "EPSG:5186")
+            for item in json.loads(found[0].read_text(encoding="utf-8"))["features"]:
+                name = str(item["properties"].get("adm_nm") or item["properties"].get("name") or "")
+                _admin.append((name.split()[-1] if name else "", _transform(lambda x, y, z=None: to.transform(x, y), shape(item["geometry"]))))
+        _admin.append(("", None))
+    for name, polygon in _admin:
+        if polygon is None or not name:
+            continue
+        stem = re.sub(r"[0-9제]*동$", "", name)
+        if len(stem) >= 2 and stem in text:
+            part = polygon.buffer(0).intersection(state["area"])
+            if not part.is_empty:
+                point = part.representative_point()
+                return transform_to_wgs(point)
+    return None
+
+
+def transform_to_wgs(point):
+    lon, lat = converter("EPSG:5186", "EPSG:4326").transform(point.x, point.y)
+    return Point(lon, lat)
+
+
+def dong_index():
+    """dong name -> [(district, code)] from the shop list's names and codes."""
+    points, codes = Parcels.get()
+    index = {}
+    for (district, dong), code in codes.items():
+        index.setdefault(dong, []).append((district, code))
+    return index
+
+
+def dong_centre(code):
+    if code not in _dong_cache:
+        points, _ = Parcels.get()
+        spots = [p for pnu, found in points.items() if pnu and pnu.startswith(code) for p in found]
+        _dong_cache[code] = Point(sum(x for x, _ in spots) / len(spots), sum(y for _, y in spots) / len(spots)) if spots else None
+    return _dong_cache[code]
+
+
+LOT = re.compile(r"([가-힣0-9]+(?:동|가))\s*(산)?\s*(\d+)(?:-(\d+))?")
+
+
+def place_of(text):
+    """A point (WGS84) for a text that names a lot (dong and lot number) or only a dong or a place named after one; None if the text names none in the tiles."""
+    text = str(text or "")
+    index = dong_index()
+    for dong, san, main, sub in LOT.findall(text):
+        for district, code in index.get(dong, []):
+            point = Parcels.find(district, dong, bool(san), main, sub or "0")
+            if point is not None:
+                return point, "lot"
+    inside = admin_place(text)
+    if inside is not None:
+        return inside, "dong boundary"
+    for dong, found in index.items():
+        stem = dong[:-1] if dong.endswith("동") else dong
+        if len(stem) >= 2 and stem in text:
+            for district, code in found:
+                centre = dong_centre(code)
+                if centre is not None:
+                    return centre, "dong"
+    return None, None
+
+
 ADDRESS = re.compile(r"(\S+구)\s+(\S+?)(산)?(\d+)(?:-(\d+))?\s*(?:번지)?$")
 
 
@@ -455,7 +547,7 @@ def contour_file(rel, layer, cls):
     inside = 0
     for row, geometry, record in read_shapes(path, "EPSG:5174", state["area"]):
         inside += 1
-        if cls == "contour_line":
+        if cls in ("contour_line", "slope_line"):
             emit(cls, f"{row}", geometry, {"HEIGHT": record.get("HEIGHT")}, rel)
     stat(rel, layer, rows, inside)
 
@@ -473,9 +565,59 @@ def road_outline(rel, layer):
         west, south, east, north = state["area"].bounds
         back = converter("EPSG:5186", "EPSG:3857")
         xs, ys = back.transform([west, east], [south, north])
+        from shapely.geometry import shape as _shape
         for sr in reader.iterShapeRecords(bbox=(min(xs), min(ys), max(xs), max(ys))):
+            if sr.shape.shapeType == 0:
+                continue
+            g = to_grid(_shape(sr.shape.__geo_interface__), "EPSG:3857")
+            if not g.intersects(state["area"]):
+                continue
             inside += 1
+            emit("road_outline", f"{rel[-12:-4]}-{inside}", g.intersection(state["area"]), {}, rel)
+    inside += road_centres(rel, layer)
     stat(rel, layer, rows, inside)
+
+
+def forest_shp(rel, layer):
+    """A biotope shapefile that lies unzipped: its woods (H types) in the area as reference points, matched to the stands of the zipped edition."""
+    import shapefile
+    from shapely.geometry import shape as _shape
+    reader = shapefile.Reader(str(CACHE / rel), encoding="cp949", encodingErrors="replace")
+    back = converter("EPSG:5186", "EPSG:5174")
+    west, south, east, north = state["area"].bounds
+    xs, ys = back.transform([west, east], [south, north])
+    inside = 0
+    for sr in reader.iterShapeRecords(bbox=(min(xs), min(ys), max(xs), max(ys))):
+        code = str(sr.record.as_dict().get("비오톱유형", ""))
+        if not code.startswith("H"):
+            continue
+        g = to_grid(make_valid(_shape(sr.shape.__geo_interface__)), "EPSG:5174")
+        if g.intersects(state["area"]):
+            inside += 1
+            emit("forest_stand_ref", f"{Path(rel).stem}-{inside}", g.representative_point(), {"code": code}, rel)
+    stat(rel, layer, len(reader), inside)
+
+
+def road_centres(rel, layer):
+    path = CACHE / rel
+    with zipfile.ZipFile(path) as packed:
+        shp = next(i for i in packed.infolist() if i.filename.endswith("도로중심선.shp") or i.filename.endswith("중심선.shp"))
+        stem = shp.filename[:-4]
+        reader = shapefile_reader(lambda e: io.BytesIO(packed.read(stem + "." + e)))
+        from shapely.geometry import shape as _shape
+        back = converter("EPSG:5186", "EPSG:3857")
+        west, south, east, north = state["area"].bounds
+        xs, ys = back.transform([west, east], [south, north])
+        found = 0
+        for sr in reader.iterShapeRecords(bbox=(min(xs), min(ys), max(xs), max(ys))):
+            if sr.shape.shapeType == 0:
+                continue
+            g = to_grid(_shape(sr.shape.__geo_interface__), "EPSG:3857")
+            if g.intersects(state["area"]):
+                found += 1
+                rec = sr.record.as_dict()
+                emit("road_centre", f"centre-{found}", g.intersection(state["area"]), {"name": rec.get("name"), "key": rec.get("key")}, rel)
+        return found
 
 
 def shapefile_reader(part):
@@ -488,11 +630,23 @@ def smart_lamps(rel, layer):
     rows = inside = 0
     with zipfile.ZipFile(path) as packed:
         for info in packed.infolist():
-            if not info.filename.endswith(".csv") or "이벤트" in info.filename or "편차" in info.filename:
+            if not info.filename.endswith(".csv") or "이벤트" in info.filename:
                 if info.filename.endswith(".csv"):
                     rows += sum(1 for _ in io.BytesIO(packed.read(info.filename)))
                 continue
             table = list(csv.reader(io.StringIO(decode(packed.read(info.filename)))))
+            head = table[0] if table else []
+            if "설치주소" in head:
+                at = head.index("설치주소")
+                for row in table[1:]:
+                    rows += 1
+                    point, how = place_of(row[at] if len(row) > at else "")
+                    if point is not None:
+                        g = to_grid(point, "EPSG:4326")
+                        if state["area"].intersects(g):
+                            inside += 1
+                            emit("lamp", f"smart-{rows}", g, {"name": row[0] if row else "", "placeBy": how}, rel)
+                continue
             for record, geometry, crs in table_points(iter(table)):
                 if record is None:
                     continue
@@ -503,6 +657,132 @@ def smart_lamps(rel, layer):
                         inside += 1
                         emit("lamp", f"smart-{rows}", g, {"name": record.get("보안등관리번호", "")}, rel)
     stat(rel, layer, rows, inside)
+
+
+def first_number(text):
+    import re as _re
+    found = [float(v) for v in _re.findall(r"\d+(?:\.\d+)?", str(text).replace(",", ""))]
+    return max(found) if found else None
+
+
+SITE_TEXT = {"15143788": ("소재지번",), "OA-22361": ("소재지도로명주소",), "OA-22353": ("위치",), "OA-15788": ("시점명", "종점명"), "OA-15791": ("시점", "종점"),
+             "15166254": ("도로명",), "15062578": ("주  소",), "OA-22650": ("노선명(도로명)",), "OA-22438": ("세부코스명", "시작 위치", "종료 위치")}
+LEDGERS = {
+    # file: (kind, {field: column})
+    "15143788": ("bridge", {"name": "교량명", "width": "교량폭(미터)", "length": "교량연장(미터)", "lanes": "차로수"}),
+    "OA-22361": ("footbridge", {"name": "육교명", "length": "육교연장", "width": "육교폭", "clearance": "통행제한높이"}),
+    "OA-22353": ("footbridge", {"name": "보도육교명"}),
+    "OA-15788": ("river", {"name": "하천명", "area": "면적", "designated": "지정일자", "notice": "하천지정근거_고시번호"}),
+    "OA-15791": ("embankment", {"name": "하천명", "facility": "시설물명", "side": "좌우안", "length": "제방연장", "crest": "둑마루폭1", "slope": "비탈경사"}),
+    "15062578": ("lamp", {"name": "관리번호"}),
+    "15166254": ("roadlamp", {"name": "도로명", "pole": "가로등주 수", "carriage": "차도등 수", "walk": "보행등 수"}),
+    "OA-22438": ("trail", {"name": "둘레길 명", "course": "세부코스명", "length": "둘레길 길이 (km)"}),
+    "OA-22650": ("roadname", {"name": "노선명(도로명)", "kind": "도로종류", "function": "도로기능", "size": "도로규모", "width": "도로폭"}),
+}
+
+
+def ledger_file(rel, layer):
+    """A table with names and no places: its rows go to ledgers.json, where build_layers.py matches them to the tiles' bridges, footbridges, river
+    zones, roads and parks by name. Rows that match a feature in the tiles count as inside the area."""
+    key = next(k for k in LEDGERS if k in rel)
+    kind, columns = LEDGERS[key]
+    rows = csv_rows(CACHE / rel)
+    header = rows[0]
+    out = []
+    for row in rows[1:]:
+        record = dict(zip(header, row))
+        item = {field: (record.get(column) or "").strip() for field, column in columns.items()}
+        if item.get("name"):
+            out.append(item)
+    state.setdefault("ledgers", {})[rel] = {"kind": kind, "rows": out}
+    inside = 0
+    place_columns = SITE_TEXT.get(key, ())
+    for n, row in enumerate(rows[1:], 1):
+        record = dict(zip(header, row))
+        point = None
+        for column in place_columns:
+            point, how = place_of(record.get(column))
+            if point is not None:
+                break
+        if point is None:
+            continue
+        g = to_grid(point, "EPSG:4326")
+        if state["area"].intersects(g):
+            inside += 1
+            item = {field: (record.get(column) or "").strip() for field, column in columns.items() if (record.get(column) or "").strip()}
+            emit("lamp" if kind == "lamp" else f"{kind}_site", f"{key}-{n}", g, {**item, "placeBy": how}, rel)
+    stat(rel, layer, len(rows) - 1, inside)
+
+
+def ledger_json(rel, layer):
+    items = json.loads((CACHE / rel).read_text(encoding="utf-8"))
+    out = [{"name": str(i.get("교량명", "")).strip(), "width": str(i.get("교량폭", "")), "lanes": str(i.get("차로수", "")), "length": str(i.get("교량길이", i.get("교량연장", "")))} for i in items if i.get("교량명")]
+    state.setdefault("ledgers", {})[rel] = {"kind": "bridge", "rows": out}
+    stat(rel, layer, len(items), 0)
+
+
+def ledger_sheets(rel, layer):
+    """Park list (OA-394) and the road offices' median lists (OA-15765): rows with a park name or a route name."""
+    import openpyxl
+    path = CACHE / rel
+    rows_out, n = [], 0
+    books = []
+    if rel.endswith(".zip"):
+        with zipfile.ZipFile(path) as packed:
+            books = [io.BytesIO(packed.read(i.filename)) for i in packed.infolist() if i.filename.endswith(".xlsx")]
+    else:
+        books = [path]
+    for book in books:
+        wb = openpyxl.load_workbook(book, read_only=True, data_only=True)
+        for ws in wb:
+            table = list(ws.iter_rows(values_only=True))
+            n += len(table)
+            for i, row in enumerate(table):
+                cells = [str(c or "").replace("\n", " ").strip() for c in row]
+                for want, kind in (("공원명", "park"), ("노선명", "median")):
+                    if want in cells:
+                        at = cells.index(want)
+                        kinds = next((cells.index(c) for c in ("설치종류", "시설명") if c in cells), None)
+                        area = next((cells.index(c) for c in ("면적", "공원면적") if c in cells), None)
+                        where = next((j for j, c in enumerate(cells) if c.replace(" ", "").startswith(("위치", "설치위치"))), None)
+                        for data in table[i + 1:]:
+                            d = [str(c or "").replace("\n", " ").strip() for c in data]
+                            if len(d) > at and d[at] and not d[at].startswith("<"):
+                                rows_out.append({"kind": kind, "name": d[at], "type": d[kinds] if kinds is not None and len(d) > kinds else "",
+                                                 "area": d[area] if area is not None and len(d) > area else "",
+                                                 "where": d[where] if where is not None and len(d) > where else ""})
+    kinds = {r["kind"] for r in rows_out}
+    state.setdefault("ledgers", {})[rel] = {"kind": kinds.pop() if len(kinds) == 1 else "median", "rows": rows_out}
+    inside = 0
+    for index, row in enumerate(rows_out):
+        point, how = place_of(row.get("where") or "")
+        if point is None:
+            point, how = place_of(row["name"])
+        if point is None:
+            continue
+        g = to_grid(point, "EPSG:4326")
+        if state["area"].intersects(g):
+            inside += 1
+            emit(f"{row['kind']}_site", f"{Path(rel).stem[:8]}-{index}", g, {"name": row["name"], "type": row.get("type", ""), "where": row.get("where", ""), "placeBy": how}, rel)
+    stat(rel, layer, n, inside)
+
+
+def wall_trail(rel, layer):
+    """한양도성 순성길 sections: the column 구간정보 is a list of 'lat lon' pairs, a line."""
+    rows = csv_rows(CACHE / rel)
+    header = rows[0]
+    inside = 0
+    for n, row in enumerate(rows[1:], 1):
+        record = dict(zip(header, row))
+        pairs = [p.strip().split() for p in record.get("구간정보", "").split(",") if p.strip()]
+        try:
+            line = to_grid(LineString([(float(b), float(a)) for a, b in pairs]), "EPSG:4326")
+        except (ValueError, TypeError):
+            continue
+        if line.length and line.intersects(state["area"]):
+            inside += 1
+            emit("trail_line", f"wall-trail-{n}", line.intersection(state["area"]), {"name": record.get("한글제목", "")}, rel)
+    stat(rel, layer, len(rows) - 1, inside)
 
 
 def doc_zip(rel, layer):
@@ -590,7 +870,7 @@ def xlsx_file(rel, layer, gid):
     rows = list(xlsx_rows(path))
     def trim(sequence):
         return sequence
-    start = next((i for i, r in enumerate(rows) if any(str(c).strip() in ("X좌표", "경도", "경도값") for c in r)), None)
+    start = next((i for i, r in enumerate(rows) if any(str(c).strip() in ("X좌표", "경도", "경도값") or str(c).strip().startswith("X좌표(GRS80") for c in r)), None)
     n = inside = 0
     if start is not None:
         for record, geometry, crs in table_points(iter(rows[start:])):
@@ -601,7 +881,10 @@ def xlsx_file(rel, layer, gid):
                 g = to_grid(geometry, crs)
                 if state["area"].intersects(g):
                     inside += 1
-                    emit("crosswalk_point", f"{stem[:10]}-{n}", g, {"kind": record.get("횡단보도종류", "")}, rel)
+                    if "OA-394" in rel:
+                        emit("park_point", f"park-{n}", g, {"name": record.get("공원명", ""), "kind": record.get("공원구분", ""), "areaM2": record.get("면적", "")}, rel)
+                    else:
+                        emit("crosswalk_point", f"{stem[:10]}-{n}", g, {"kind": record.get("횡단보도종류", "")}, rel)
     else:
         n = len(rows)
     stat(rel, layer, n, inside)

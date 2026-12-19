@@ -155,3 +155,27 @@ def read_raw(name):
         for line in stream:
             item = json.loads(line)
             yield item["id"], from_wkt(item["g"]), item["p"]
+
+
+_indexes = {}
+
+
+def layer_file(folder, identity, name):
+    """The file of a tile's layer that the folder's index.json names (a folder rebuilt in place keeps older files beside it)."""
+    folder = Path(folder)
+    if folder not in _indexes:
+        path = folder / "index.json"
+        _indexes[folder] = json.loads(path.read_text())["tiles"] if path.is_file() else {}
+    entry = _indexes[folder].get(identity)
+    stem = f"{name}-{entry['layers'][name][0][:12]}" if entry else None
+    for ext in (".json.gz", ".json"):
+        if stem and (folder / identity / (stem + ext)).is_file():
+            return folder / identity / (stem + ext)
+    found = sorted((folder / identity).glob(f"{name}-*.json*"))
+    return next((p for p in found if p.name.endswith((".json", ".json.gz"))), None)
+
+
+def read_layer(folder, identity, name):
+    path = layer_file(folder, identity, name)
+    with (gzip.open(path, "rt", encoding="utf-8") if path.name.endswith(".gz") else open(path, encoding="utf-8")) as stream:
+        return json.load(stream)["data"]

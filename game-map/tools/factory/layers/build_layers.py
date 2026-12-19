@@ -20,7 +20,9 @@ import glob
 import gzip
 import json
 import math
+import os
 import sys
+from pathlib import Path
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
@@ -32,7 +34,7 @@ from shapely.ops import unary_union as _union
 from shapely.strtree import STRtree
 
 from records import apply_records
-from common import CACHE as CACHE_ROOT, BASE_TILES, RAW, block_ids, OUT, RAW, SIZE, read_raw, tile_box, tile_center, tile_ids, to_local
+from common import CACHE as CACHE_ROOT, BASE_TILES, read_layer, RAW, block_ids, OUT, RAW, SIZE, read_raw, tile_box, tile_center, tile_ids, to_local
 
 HALF = SIZE / 2
 PATHS = {"pedestrian", "footway", "cycleway", "path", "steps"}
@@ -101,13 +103,12 @@ def start():
              "signal-cabinet", "osm-pole", "osm-cycleway", "park-trees"]
     names += sorted(p.name[:-len(".ndjson.gz")] for p in RAW.glob("rec-*.ndjson.gz"))
     state["raw"] = {name: Index(name) for name in names}
+    state["ledgers"] = json.loads((RAW / "ledgers.json").read_text()) if (RAW / "ledgers.json").is_file() else {}
     state["byyn"] = json.loads((RAW / "byyn.json").read_text())["bike"]
 
 
 def load_layer(identity, name):
-    path = sorted(glob.glob(f"{BASE_TILES}/{identity}/{name}-*.json*"))[0]
-    with (gzip.open(path, "rt", encoding="utf-8") if path.endswith(".gz") else open(path, encoding="utf-8")) as stream:
-        return json.load(stream)["data"]
+    return read_layer(BASE_TILES, identity, name)
 
 
 def ground_sampler(elevation):
@@ -183,6 +184,60 @@ ADOPTION = [
 
 _dems = {}
 
+# Items this tool writes carry these id prefixes. A base folder that already holds an earlier run's layers has them taken out first, so a run is the same
+# whether the base is bare or filled.
+OWN = {
+    ("street", "fences"): ("street_objects/ngii-", "street_objects/national-retaining/"),
+    ("street", "roadSurfaces"): ("street_objects/ngii-road/",),
+    ("street", "lamps"): ("street_objects/lamp/",),
+    ("street", "signals"): ("street_objects/signal_head/", "street_objects/sign/", "street_objects/guide_sign/", "street_objects/hydrant/", "street_objects/bench/",
+                           "street_objects/pole/", "street_objects/subway_entrance/", "street_objects/cabinet/", "street_objects/signal-cabinet/", "street_objects/osm-pole/"),
+    ("street", "humps"): ("street_objects/hump/",), ("street", "crosswalks"): ("street_objects/crosswalk/",), ("street", "parkingLots"): ("street_objects/parking/",),
+    ("street", "records"): ("records/",),
+    ("surface", "water"): ("streams/ngii-",), ("surface", "riverZone"): ("river_zone/",), ("surface", "green"): ("park_area/",),
+    ("mobility", "bikePaths"): ("bike_paths/",), ("mobility", "bridges"): ("bridges/ngii-",),
+    ("vegetation", "trees"): ("tree/", "park_tree/", "ngii-protected-tree/", "park-trees/"), ("vegetation", "stands"): ("forest_stand/",),
+}
+
+
+ANNOTATIONS = {
+    ("mobility", "roads"): ("surveyedWidthM", "surveyedLanes", "nationalRoad", "lampCounts", "ledger"),
+    ("mobility", "bridges"): ("recordedWidthM", "recordedLanes", "recordedLengthM"),
+    ("street", "footbridges"): ("name", "widthM", "lengthM", "clearanceM"),
+    ("street", "fences"): ("fenceType",), ("surface", "green"): ("ledgerAreaM2",),
+}
+
+
+def strip_own(surface, mobility, street, vegetation):
+    layers = {"surface": surface, "mobility": mobility, "street": street, "vegetation": vegetation}
+    for (layer, key), fields in ANNOTATIONS.items():
+        for item in layers[layer].get(key, []):
+            for field in fields:
+                item.pop(field, None)
+    for (layer, key), prefixes in OWN.items():
+        if key in layers[layer]:
+            layers[layer][key] = [i for i in layers[layer][key] if not str(i["id"]).startswith(prefixes) and "/osm_barrier/" not in str(i["id"])]
+
+
+def demolished_ground(identity, ring_poly):
+    """(ground of the buildings F/facts/<tile>.json.gz says are pulled down, ground of its construction sites and vacant lots), in the tile's frame.
+    The outlines of the pulled-down buildings come from the tiles that still hold them (LQ_OLD_TILES, else the base tiles)."""
+    path = Path(os.environ.get("LQ_FACTORY") or Path(__file__).resolve().parents[3] / ".terrain-cache/seoul/factory") / "facts" / f"{identity}.json.gz"
+    if not path.is_file():
+        return Polygon(), Polygon()
+    try:
+        facts = json.loads(gzip.open(path, "rt", encoding="utf-8").read())
+    except (OSError, ValueError):
+        return Polygon(), Polygon()
+    removed = set(facts.get("removed", {}))
+    old = Path(os.environ.get("LQ_OLD_TILES") or BASE_TILES)
+    shapes = []
+    if removed:
+        data = read_layer(old, identity, "structures")
+        shapes = [ring_poly(b) for b in data["buildings"] if str(b.get("sourceId") or b["id"]).split(":")[0].split("@")[0] in removed]
+    sites = [Polygon(site["outline"]) for site in facts.get("sites", []) if len(site.get("outline") or []) >= 3]
+    return unary_union(shapes), unary_union(sites)
+
 
 def dem_check(identity, ground, adopt, rep):
     """Samples the Copernicus surface model on a 5 x 5 grid over the tile and sets it beside the tile's height grid. A surface model stands above
@@ -221,6 +276,7 @@ def patch_tile(identity):
     to = lambda geometry: to_local(geometry, identity)
     surface, mobility, street = (load_layer(identity, n) for n in ("surface", "mobility", "street"))
     structures, vegetation, elevation, edge = (load_layer(identity, n) for n in ("structures", "vegetation", "elevation", "edge"))
+    strip_own(surface, mobility, street, vegetation)
     ground = ground_sampler(elevation)
     T = box(-HALF, -HALF, HALF, HALF)
     W = box(-HALF - 40, -HALF - 40, HALF + 40, HALF + 40)
@@ -306,7 +362,7 @@ def patch_tile(identity):
         water = [dict(w) for w in surface["water"]]
         if flows:
             if water:
-                water[0] = {**water[0], "flows": [*water[0].get("flows", []), *flows], "weirs": water[0].get("weirs", [])}
+                water[0] = {**water[0], "flows": [*water[0].get("flows", []), *[f for f in flows if f not in water[0].get("flows", [])]], "weirs": water[0].get("weirs", [])}
             else:
                 water_items[0]["flows"], water_items[0]["weirs"] = flows, []
         out["surface"] = {**out["surface"], "water": water + water_items}
@@ -385,6 +441,7 @@ def patch_tile(identity):
     wall_zone = buildings.buffer(.5)
     # garden walls
     garden = []
+    gone_len = [0.0]
     for row, geometry, props in raw["ngii-wall"].near(near):
         for piece in line_pieces(to(geometry).intersection(T), .8):
             source_len["garden_wall"] += piece.length
@@ -398,11 +455,18 @@ def patch_tile(identity):
         first = garden[0][0]
         # A line that runs along a building wall for 80% of its length (within 1 m) is what is left of the building's outline, not a yard wall
         # (checked against the aerial photograph with aerial_check.py): left out.
-        near_walls = buildings.boundary.buffer(1) if not buildings.is_empty else Polygon()
+        near_walls = unary_union([p.exterior for p in parts(buildings, "Polygon")]).buffer(1) if not buildings.is_empty else Polygon()
         residue = 0.0
+        gone, site_area = demolished_ground(identity, ring_poly)
+        live_near = buildings.buffer(3)
         for k, line in enumerate(line_pieces(joined, .8)):
             if not near_walls.is_empty and line.intersection(near_walls).length >= line.length * .8:
                 residue += line.length
+                continue
+            # A wall that enclosed only buildings the facts stage found pulled down, or that lies on a construction site or vacant lot, is gone.
+            if (not gone.is_empty and line.intersection(gone.buffer(3)).length >= line.length * .6 and line.intersection(live_near).length < line.length * .2) \
+                    or (not site_area.is_empty and line.intersection(site_area).length >= line.length * .8):
+                gone_len[0] += line.length
                 continue
             new_fences += line_items([line], f"street_objects/ngii-wall/{first}-{k}", "garden_wall")
         # the outline residue was counted as drawn with the line it came from
@@ -475,7 +539,7 @@ def patch_tile(identity):
         out["street"] = {**out["street"], "fences": fences + new_fences}
         changed.add("street")
         total_src, total_dr = sum(source_len.values()), sum(drawn_len.values())
-        rep["street.fences"] = {"before": len(fences), "after": len(fences) + len(new_fences), "source": {k: round(v) for k, v in source_len.items()} | {"rows": dict(counts), "lengthM": {k: round(v) for k, v in lengths.items()}},
+        rep["street.fences"] = {"before": len(fences), "after": len(fences) + len(new_fences), "source": {k: round(v) for k, v in source_len.items()} | {"rows": dict(counts), "lengthM": {k: round(v) for k, v in lengths.items()}, "demolishedWallM": round(gone_len[0])},
                                 "drawn": round(min(1.0, total_dr / total_src), 4) if total_src else 1.0}
     elif not source_len:
         rep["street.fences"] = {"before": len(fences), "after": len(fences), "source": {}, "drawn": 1.0, "none": True}
@@ -581,6 +645,7 @@ def patch_tile(identity):
 
     # ---- the records of every other source file
     adopt = defaultdict(dict)
+    matched = defaultdict(set)
     for item_layer, key, prefixes in ADOPTION:
         for item in out[item_layer].get(key, []):
             for prefix, (ref, field) in prefixes.items():
@@ -598,7 +663,7 @@ def patch_tile(identity):
     base = {key: len(dict_.get(key, [])) for dict_, key in ((street, "lamps"), (street, "signals"), (street, "humps"), (street, "crosswalks"), (street, "parkingLots"), (street, "fences"), (surface, "green"), (vegetation, "trees"))}
     added = apply_records({"raw": raw, "T": T, "to": to, "near": near, "ground": ground, "identity": identity, "out": out, "adopt": adopt, "rep": rep, "buildings": buildings,
                            "water": water_now, "lines": lines, "road_tree": tree, "decks": decks, "changed": changed,
-                           "roads_union": carriageways})
+                           "roads_union": carriageways, "ledgers": state["ledgers"], "matched": matched})
     now = {"lamps": out["street"]["lamps"], "signals": out["street"]["signals"], "humps": out["street"]["humps"], "crosswalks": out["street"]["crosswalks"],
            "parkingLots": out["street"]["parkingLots"], "fences": out["street"]["fences"], "green": out["surface"]["green"], "trees": out["vegetation"]["trees"]}
     for key, items in now.items():
@@ -615,7 +680,25 @@ def patch_tile(identity):
     if tally:
         rep["adoption.records"] = {"before": 0, "after": tally, "source": {"offCarriageway": unmatched}, "drawn": round(1 - unmatched / tally, 4)}
 
+    # An id stands once in a layer.
+    for (layer_name, key) in OWN:
+        rows = out[layer_name].get(key)
+        if rows:
+            seen_ids, unique = set(), []
+            for row in rows:
+                if row["id"] not in seen_ids:
+                    seen_ids.add(row["id"])
+                    unique.append(row)
+            if len(unique) != len(rows):
+                out[layer_name] = {**out[layer_name], key: unique}
+                changed.add(layer_name)
     layers = {}
+    # Files an earlier run left for layers this run did not change would sit over a rebuilt base tile.
+    stale = OUT / identity
+    if stale.is_dir():
+        for leftover in stale.glob("*.json.gz"):
+            if leftover.name[:-8] not in changed:
+                leftover.unlink()
     for name in sorted(changed):
         content = encoded({"schemaVersion": 1, "layer": name, "tile": identity, "data": out[name]})
         folder = OUT / identity
@@ -623,6 +706,8 @@ def patch_tile(identity):
         with (folder / f"{name}.json.gz").open("wb") as raw_file, gzip.GzipFile(fileobj=raw_file, mode="wb", mtime=0, filename="") as stream:
             stream.write(content)
         layers[name] = [sha256(content).hexdigest(), len(content)]
+    for ref, rows in matched.items():
+        adopt[ref]["_inZone"] = sorted(rows)
     return identity, rep, layers, {k: dict(v) for k, v in adopt.items()}
 
 
@@ -643,14 +728,21 @@ def main():
         decide_byyn()
     report, sizes = {}, {}
     total_adopt = defaultdict(dict)
+    too_big = []
+    rows_seen = defaultdict(set)
     with ProcessPoolExecutor(args.jobs, initializer=start) as pool:
         for identity, rep, layers, adopted in pool.map(patch_tile, tiles):
             report[identity] = rep
             sizes[identity] = layers
             for ref, fields in adopted.items():
                 for field, n in fields.items():
-                    total_adopt[ref][field] = total_adopt[ref].get(field, 0) + n
+                    if field == "_inZone":
+                        rows_seen[ref].update(n)
+                    else:
+                        total_adopt[ref][field] = total_adopt[ref].get(field, 0) + n
             over = [n for n, (_, size) in layers.items() if size > LIMIT]
+            if over:
+                too_big.append((identity, over))
             print(identity, {k: (v["before"], v["after"], v["drawn"]) for k, v in rep.items() if not k.startswith("elevation")}, "OVER" if over else "", flush=True)
     absent = defaultdict(list)
     for identity, rep in report.items():
@@ -668,8 +760,13 @@ def main():
     document["layers"] = {**old.get("layers", {}), **document["layers"]}
     for entry in document["absent"]:
         entry["tiles"] = sorted(set(entry["tiles"]))
+    for ref, rows in rows_seen.items():
+        total_adopt[ref]["_inZone"] = len(rows)
     (RAW / "adopted.json").write_text(json.dumps(total_adopt, ensure_ascii=False, indent=1) + "\n")
     (OUT / "report.json").write_text(json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n")
+    if too_big:
+        print("LAYER OVER", LIMIT, "BYTES:", too_big, file=sys.stderr)
+        sys.exit(2)
 
 
 CHECKED = {"surface.water": ["ngii-water-area", "ngii-river-area", "ngii-river-line"], "mobility.bikePaths": ["osm-cycleway", "ngii-sidewalk"],

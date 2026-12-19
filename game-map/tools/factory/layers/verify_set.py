@@ -20,9 +20,12 @@ def main():
     for tile, entry in index["tiles"].items():
         data = {}
         for name in LAYERS:
-            digest, size = entry["layers"][name][:2]
+            digest, size, *packed_key = entry["layers"][name]
             plain = root / tile / f"{name}-{digest[:12]}.json"
             packed = root / tile / f"{name}-{digest[:12]}.json.gz"
+            if not plain.is_file() and not packed.is_file() and packed_key and (root / tile / f"{name}-{packed_key[0]}.bin.gz").is_file():
+                data[name] = None  # the tile build packed this layer (coordinates as a stream); the map unpacks it and checks its hash
+                continue
             content = plain.read_bytes() if plain.is_file() else gzip.decompress(packed.read_bytes())
             if len(content) != size or sha256(content).hexdigest() != digest:
                 bad.append(f"{tile} {name}: hash or size differs from the list")
@@ -33,6 +36,8 @@ def main():
                 bad.append(f"{tile} {name}: {size} bytes")
             biggest = max(biggest, size)
             data[name] = layer["data"]
+        if any(data[n] is None for n in LAYERS):
+            continue
         within = lambda p: -HALF - .01 <= p[0] <= HALF + .01 and -HALF - .01 <= p[1] <= HALF + .01
         for item in [*data["surface"]["water"], *data["surface"]["green"], *data["surface"]["riverZone"], *data["mobility"]["roads"], *data["mobility"]["bikePaths"],
                      *data["street"]["roadSurfaces"]]:

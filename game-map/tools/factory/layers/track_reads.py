@@ -21,9 +21,11 @@ def main():
     for ref, s in sorted(stats.items()):
         with tracker.read(ref, s["layer"]) as r:
             r.row(s["rows"])
-            r.in_zone(s["inZone"])
-            for field, n in sorted(adopted.get(ref, {}).items()):
-                if field != "unmatched":  # a record the tile does not hold and no layer takes is not adopted
+            found = adopted.get(ref, {})
+            # A name table has no places: its rows that name something in the tiles are the rows inside the area.
+            r.in_zone(max(s["inZone"], found.get("_inZone", 0)))
+            for field, n in sorted(found.items()):
+                if field not in ("unmatched", "_inZone"):  # a record the tile does not hold and no layer takes is not adopted
                     r.adopt(field, n)
         lines += 1
     print("lines", lines, "run", tracker.run, "->", tracker.out)

@@ -67,8 +67,20 @@ def main():
         hug += line.length if share >= .8 else 0
         kept += 0 if share >= .8 else line.length
         draw.line([project(*p) for p in f["path"]], fill=colour, width=3)
+    import os
+    gone = 0.0
+    if os.environ.get("LQ_BEFORE"):
+        # walls the earlier set had and this one dropped (pulled-down buildings, construction sites): purple
+        kept_lines = unary_union([LineString(f["path"]).buffer(.6) for f in street["fences"] if f["role"] == "garden_wall" and len(f["path"]) > 1])
+        for f in layer(os.environ["LQ_BEFORE"], tile, "street")["fences"]:
+            if f["role"] != "garden_wall" or not (x0 - 5 < f["point"][0] < x1 + 5 and y0 - 5 < f["point"][1] < y1 + 5):
+                continue
+            line = LineString(f["path"])
+            if line.intersection(kept_lines).length < line.length * .5:
+                gone += line.length
+                draw.line([project(*p) for p in f["path"]], fill="#c040ff", width=4)
     image.save(out)
-    print(out, "yellow", round(kept), "m  red", round(hug), "m")
+    print(out, "purple", round(gone), "m", "yellow", round(kept), "m  red", round(hug), "m")
 
 
 main()

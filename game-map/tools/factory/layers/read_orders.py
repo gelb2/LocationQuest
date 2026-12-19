@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PY = sys.executable
-FACTORY = Path(os.environ.get("LQ_FACTORY", "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory"))
+FACTORY = Path(os.environ.get("LQ_FACTORY") or Path(__file__).resolve().parents[3] / ".terrain-cache/seoul/factory")
 
 
 def main():

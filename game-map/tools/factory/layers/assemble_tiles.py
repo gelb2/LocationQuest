@@ -24,18 +24,21 @@ def main():
             name = new.name[:-8]
             content = gzip.decompress(new.read_bytes())
             digest = sha256(content).hexdigest()
+            # Whatever an earlier run left for this layer goes first (the new file may have the old file's name).
+            for stale in folder.glob(f"{name}-*.json*"):
+                stale.unlink()
             (folder / f"{name}-{digest[:12]}.json.gz").write_bytes(new.read_bytes())
             (folder / f"{name}-{digest[:12]}.json").write_bytes(content)
-            old = index["tiles"][identity]["layers"][name][0][:12]
-            for stale in folder.glob(f"{name}-{old}.json*"):
-                stale.unlink()
             index["tiles"][identity]["layers"][name] = [digest, len(content)]
     index["tiles"] = {key: value for key, value in index["tiles"].items() if key in set(tile_ids())}
     index["revision"] = sha256(encoded(index["tiles"])).hexdigest()
     (target / "index.json").write_bytes(encoded(index))
     for name in ("areas.json",):
         if (BASE_TILES / name).is_file():
-            shutil.copy2(BASE_TILES / name, target / name)
+            try:
+                shutil.copy2(BASE_TILES / name, target / name)
+            except shutil.SameFileError:
+                pass
     print(target, len(index["tiles"]), "tiles", index["revision"][:12])
 
 
