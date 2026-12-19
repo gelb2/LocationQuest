@@ -6,6 +6,7 @@
 
 ```
 npm run factory -- run --zone gangnam            # 자료 읽기부터 지도에 넣기까지
+npm run factory -- run --zone gangnam,jongno     # 구역 여럿을 나란히. 지도에 넣기와 빌드는 모아서 한 번
 npm run factory -- run --zone gangnam --failed   # 앞 실행에서 안 된 조각만
 npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다시 만든다
 ```
@@ -17,17 +18,23 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 | 자료 읽기 | 자료 등록부를 훑고 다른 파일을 장부에 적는다 | `sources/sources.py scan` |
 | 조각 | 지도에 서 있는 조각은 그대로 쓴다. 없는 조각은 원자료에서 만들고 층을 합쳐 묶는다 | [line.py](run/line.py), [tiles.py](run/tiles.py), `layers/run_set.sh` |
 | 대조표 | 건물마다 자료를 맞댄 표. 없는 조각만 만든다 | `facts` |
+| 확인해 고친 값 | 다시 대조해 고친 건물을 걸고, 해체를 마친 정비구역의 건물·담·나무·골목과 길 밖까지 덮은 횡단보도 면을 빼고 터를 놓는다 | [corrections.mjs](run/corrections.mjs), [corrections.json](run/corrections.json) |
 | 지도에 맞추기 | 대조표에 없는 지도 건물의 줄을 만들고, 지도가 대장에서 읽은 층수·높이를 어림값이 덮지 않게 한다 | [standing.py](run/standing.py) |
 | 지붕색 | 건물마다 브이월드 항공 사진에서 지붕색을 잰다. 그늘이라 못 잰 건물은 둘레의 잰 색을 나눠 받는다 | `sources/rooftone.py` |
 | 외벽 설정 | 외벽·창·1층·지붕·입구를 정한다 | `shape` |
 | 겉모습 검사와 고침 | 벽돌 구조인데 벽돌 벽이 모자란 조각, 흰 벽에 쏠린 조각, 옆집과 같은 외벽, 항공 사진과 다른 지붕을 세고 고친다 | `shape/look.mjs`, [기준](shape/look-reference.json) |
 | 검증 | 건물을 세워 보고 틀린 설정을 고친다 | `verify` |
-| 명소 | 종류별 모형을 명소 건물에 잇고, 잘못 이은 것과 모형이 서지 않는 것을 뺀다. 뺀 자리는 외벽 설정으로 선다 | `landmarks/instances.mjs`, [weak-links.mjs](run/weak-links.mjs) |
+| 명소 번호 잇기 | 명단에서 구역의 명소를 읽어 건물번호를 바로잡는다 | `landmarks/join_keys.py` |
+| 명소 잇기와 모형 | 이름·용도·층수·거리가 맞는 건물에만 종류별 모형과 간판을 단다. 맞는 건물이 없는 명소의 자리는 외벽 설정으로 선다. 안 맞는 연결이 하나라도 남으면 실패한다 | [linking.mjs](landmarks/linking.mjs), `landmarks/instances.mjs` |
 | 지도에 넣기 | 조각·설정·모형을 `game-map/public/cities/seoul`에 쓴다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
 | 구역 목록과 동 이름 | 새 구역을 목록에 넣고 동 이름을 다시 적는다 | [names.py](run/names.py) |
 | 고가도로와 다리 | [viaducts.py](../geography/viaducts.py)([정본](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)) | |
 | 지도에 실린 것 확인 | 조각마다 설정 없는 건물이 0인지, 파일 해시가 목록과 같은지 본다 | [line.py](run/line.py) |
 | 화면 검사와 고침 | 지도를 빌드해 길가 벽 다섯 곳을 찍고 선명도와 하얗게 뜬 화소를 [운영판에서 잰 값](run/look-baseline.json)과 견준다. 나쁘면 [벽 무늬의 대비](../../src/world-real/factory/wall-look.json)를 올려 다시 본다 | [screen.mjs](run/screen.mjs) |
+
+여러 구역을 주면 조각부터 명소까지는 구역끼리 나란히 돌고, 저장소 파일을 함께 고치는 지도에 넣기·구역 목록·고가도로와 지도 빌드는 모아서 한 번만 한다. 화면은 그 한 판에서 구역을 나눠 찍고, 나쁜 구역이 있을 때만 고쳐 다시 빌드한다. 나란히 돌릴 구역 수는 남은 메모리로 정하며 30%는 비워 둔다. 같은 폴더로 나가는 `build:map`은 잠금이 있어 뒤의 것이 기다린다.
+
+시작할 때 [precheck.py](run/precheck.py)가 `game-map/tools`와 `game-map/src`의 자바스크립트와 파이썬에서 정의 안 된 이름을 찾는다. 하나라도 있으면 종료 코드 2로 끝나고 구역을 시작하지 않는다.
 
 차례는 [modules.json](run/modules.json)의 `line`이다. 조각 단계가 멈추면 조각 하나씩 다시 부르고, 그래도 안 되는 조각만 빼고 끝까지 간다. 두 검사는 세 번까지 고치고, 남은 것은 조각과 내용을 장부의 `left`에 적는다. 안 된 조각과 남은 것이 0일 때만 종료 코드가 0이다. 사람이나 AI를 기다리는 단계는 없다.
 
@@ -35,7 +42,7 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 
 지도에 서 있는 조각에서 손으로 만든 모형이 선 건물과 한옥은 설정에 `keep`을 달아 손대지 않는다. 남산 측량으로 높이나 윤곽을 고친 건물은 외벽과 1층만 받는다.
 
-자료를 다시 대조해 손으로 고친 건물은 [corrections.json](run/corrections.json)에 있고, 지도에 넣기가 끝날 때마다 [corrections.mjs](run/corrections.mjs)가 다시 건다([청량리 구역 건물](../../../design/landmarks/CHEONGNYANGNI-CANON.md)).
+자료를 다시 대조해 고친 건물과 해체를 마친 정비구역은 [corrections.json](run/corrections.json)에 있다. "확인해 고친 값" 단계가 조각에 걸고 지도에 넣기가 설정에 건다([청량리 구역 건물](../../../design/landmarks/CHEONGNYANGNI-CANON.md)).
 
 명소 모형은 지도를 빌드할 때 [미리 세워](../bake-landmarks.mjs) `buildings/meshes/`에 둔다. 값은 브라우저가 세우는 것과 바이트까지 같다. 설정을 바꾼 초안은 지문이 달라 브라우저가 그 자리에서 세운다.
 
