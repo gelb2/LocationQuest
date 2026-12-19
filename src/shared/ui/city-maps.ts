@@ -6,7 +6,7 @@ export const cityMaps = {
 } as const
 
 /** The draft of the game mode, a page of its own (public/game-mode). */
-export const gameMode = '/game-mode/index.html'
+export const gameMode = '/game-mode'
 
 /** What each city's map holds, for the first screen. Seoul's names follow game-map/geodata/cities/seoul/regions.json
  * (verification/check_service_screens.py compares them). */

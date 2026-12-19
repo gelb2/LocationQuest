@@ -40,7 +40,7 @@ const publicEndpoints = new Set([
   '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
 ])
 const publicFiles = /^\/(?:_next\/static|\.well-known)\//u
-const resource = /^\/(?:api|game-map|_next)(?:\/|$)|\.[^/]+$/u
+const resource = /^\/(?:api|game-map|game-mode|_next)(?:\/|$)|\.[^/]+$/u
 
 function noStore(response: NextResponse) {
   response.headers.set('Cache-Control', 'private, no-store')
