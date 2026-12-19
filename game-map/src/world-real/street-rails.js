@@ -76,7 +76,12 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
   const touched = new Set();
   for (const { x, z } of rails.pieces) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
   const position = [], track = [], index = [], points = new Map();
-  const value = (col, row) => { const key = col * side + row; if (!away.has(key)) away.set(key, railAt(rails, col * pitch - half, row * pitch - half).away); return away.get(key); };
+  const measured = (col, row) => { const key = col * side + row; if (!away.has(key)) away.set(key, railAt(rails, col * pitch - half, row * pitch - half).away); return away.get(key); };
+  // A spot a little past the edge with ballast two cells off on either side is a hole between tracks, and is filled.
+  const value = (col, row) => {
+    const here = measured(col, row), on = (dx, dz) => measured(col + dx, row + dz) < shoulder;
+    return here >= shoulder && (on(-2, 0) && on(2, 0) || on(0, -2) && on(0, 2) || on(-2, -2) && on(2, 2) || on(-2, 2) && on(2, -2)) ? shoulder - .4 : here;
+  };
   const corner = (key, x, z, y = level(x, z)) => {
     if (!points.has(key)) { points.set(key, position.length / 3); position.push(x, y, z); track.push(-1, 0); }
     return points.get(key);

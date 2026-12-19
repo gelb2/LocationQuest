@@ -67,19 +67,22 @@ export function stairPlan(record, ground, built) {
   }
   const axis = box.axes[way].map(value => value * side), across = box.axes[1 - way], length = box.size[way], wide = box.size[1 - way];
   const start = mx * axis[0] + mz * axis[1] - length / 2;
-  // The highest ground under the stair so far on the way up. No step may lie under it.
+  // The ground under the stair on the way up, never falling back. No step may lie under it.
   const samples = Math.max(2, Math.ceil(length / .25)), rising = [];
   for (let index = 0; index <= samples; index++) {
     const t = (index / samples - .5) * length;
-    const high = Math.max(...[-.45, 0, .45].map(at => ground(mx + axis[0] * t + across[0] * wide * at, mz + axis[1] * t + across[1] * wide * at)));
-    rising.push(Math.max(high, rising[index - 1] ?? -Infinity));
+    const under = [-.45, -.3, -.15, 0, .15, .3, .45].map(at => [mx + axis[0] * t + across[0] * wide * at, mz + axis[1] * t + across[1] * wide * at]).filter(point => containsPoint({ ring, holes: [] }, point)).map(([x, z]) => ground(x, z));
+    // On ground that also falls across the stair the steps lie halfway: cut into the high side, built up on the low one.
+    const level = under.length ? (Math.max(...under) + under.reduce((sum, y) => sum + y, 0) / under.length) / 2 : rising[index - 1] ?? ground(mx + axis[0] * t, mz + axis[1] * t);
+    rising.push(Math.max(level, rising[index - 1] ?? -Infinity));
   }
   const foot = rising[0], climb = rising.at(-1) - foot, most = Math.max(1, Math.floor(length / leastTread));
   const fewest = Math.min(most, beside ? 5 : Math.max(2, Math.min(4, Math.round(length / 1.2)))), count = Math.max(fewest, Math.min(Math.round(climb / riser), most));
   const high = Math.max(climb, count * (beside ? riser : .12)) / count, starts = [0], level = !beside && climb < high * count - .01;
   for (let index = 1; index < count; index++) {
     const crossing = rising.findIndex(at => at > foot + high * index + .01), wanted = level && crossing < 0 ? length * index / count : crossing < 0 ? Infinity : (crossing - 1) / samples * length;
-    starts.push(Math.max(starts[index - 1] + leastTread, Math.min(wanted, length - (count - index) * leastTread * 1.2)));
+    // Where the ground climbs steeper than the whole stair the treads draw in to 20 cm, so the steps keep to it and do not stand out over it.
+    starts.push(Math.max(starts[index - 1] + .2, Math.min(wanted, length - (count - index) * (crossing < 0 ? leastTread * 1.2 : .2))));
   }
   return { ring, axis, start, length, foot, high, count, starts: starts.map(at => Math.min(at, length)) };
 }
@@ -330,7 +333,7 @@ export function* recordSteps(group, data, { ground, travel = ground, taken = () 
   const tally = Object.fromEntries([...wanted].map(role => [role, { records: by(role).length, drawn: 0, yielded: [], carried: 0 }]));
   if (!rows.length) return tally;
   const works = recordedWorks(data), built = areaIndex(data.structures.buildings.filter(item => !works.has(item.id))), street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]);
-  const painted = new PaintedBatch(), solid = painted.in(grey(1)), parts = new Parts(), glass = [], earth = new PaintedBatch(), grass = earth.in(new THREE.Color('#7d8a55').multiplyScalar(2.4));
+  const painted = new PaintedBatch(), solid = painted.in(grey(1)), parts = new Parts(), glass = [], earth = new PaintedBatch(), grass = earth.in(new THREE.Color('#8a9270').multiplyScalar(4));
   let done = 0;
   for (const row of by('stairs')) {
     if (++done % 12 === 0) yield;

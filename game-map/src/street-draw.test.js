@@ -109,7 +109,7 @@ test('a stair keeps its outline, climbs the way the ground does and never lies u
   assert.ok(plan.axis[1] < -.9, 'up is towards lower z');
   assert.ok(plan.count >= 26 && plan.count <= 30, String(plan.count));
   assert.ok(plan.high > .12 && plan.high < .18, String(plan.high));
-  assert.ok(plan.starts.every((at, index) => !index || at - plan.starts[index - 1] > .27));
+  assert.ok(plan.starts.every((at, index) => !index || at - plan.starts[index - 1] > .19));
   const group = new THREE.Group(), tally = drain(recordSteps(group, tile([{ id: 's', role: 'stairs', ring, point: [1, 6] }]), { ground: slope, concrete: mats.concrete, land, detail: null }));
   assert.deepEqual([tally.stairs.records, tally.stairs.drawn], [1, 1]);
   const at = corners(group.children[0]);

@@ -134,14 +134,14 @@ function heap(batch, ground, [x, z], radius, seed) {
     return [px, ground(px, pz) - .05 + radius * .52 * (1 - part) ** 1.25 * (1 + Math.sin(turn * 4 + row) * .05), pz];
   });
   for (let row = 1; row <= rows; row++) {
-    const [inner, outer] = [ring(row - 1), ring(row)], tone = batch.in(onEarth(['#8f7350', '#9b7f5a', '#84694a'][row % 3]));
+    const [inner, outer] = [ring(row - 1), ring(row)], tone = batch.in(onEarth(['#8c8074', '#978a7d', '#80746a'][row % 3]));
     for (let side = 0; side < sides; side++) { const next = (side + 1) % sides; tone.triangle(inner[side], outer[next], outer[side]); if (row > 1) tone.triangle(inner[side], inner[next], outer[next]); }
   }
 }
 
 /** Weeds on an empty lot: tufts of five blades. */
 function weeds(batch, ground, ring, area, seed) {
-  const box = boxAround(ring), count = Math.min(900, Math.round(area * .8)), tones = ['#6d7f3c', '#82904a', '#97955a', '#5c7034'].map(hex => batch.in(onEarth(hex, 1.5)));
+  const box = boxAround(ring), count = Math.min(900, Math.round(area * .8)), tones = ['#6d7f3c', '#82904a', '#97955a', '#5c7034'].map(hex => batch.in(onEarth(hex, 3.2)));
   for (let index = 0; index < count; index++) {
     const spot = hashId(seed + ':' + index), [u, v] = [(spot % 997) / 997 - .5, ((spot >>> 11) % 991) / 991 - .5];
     const x = box.middle[0] + box.axes[0][0] * box.size[0] * u + box.axes[1][0] * box.size[1] * v, z = box.middle[1] + box.axes[0][1] * box.size[0] * u + box.axes[1][1] * box.size[1] * v;
@@ -165,7 +165,7 @@ export function* siteSteps(group, data, { ground, land, detail }) {
     if (!box) continue;
     const over = (x, z) => ground(x, z) + .07;
     // The bare ground in patches of three browns, as dug and driven earth is.
-    const tones = (work ? ['#a88a63', '#9a7d58', '#b39873'] : ['#a3906c', '#948a63', '#ab9a78']).map(hex => soil.in(onEarth(hex))), patchy = Object.create(soil);
+    const tones = (work ? ['#9c9288', '#8d8379', '#a89e93'] : ['#98928a', '#8c897f', '#a29c92']).map(hex => soil.in(onEarth(hex))), patchy = Object.create(soil);
     patchy.triangle = (a, b, c) => tones[Math.abs(Math.round(Math.sin((a[0] + b[0] + c[0]) * .11 + seed) * 1.6 + Math.sin((a[2] + b[2] + c[2]) * .13) * 1.6)) % 3].triangle(a, b, c);
     patchy.floor(item, over, 3);
     yield;
