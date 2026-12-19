@@ -56,6 +56,10 @@ Decided by the user on 2026-12-18: move lqm-viewer with all its commits into an 
 4. **Map address.** The original code loads map files from the author's R2 address. Switching it to our R2 is not part of the commit in step 3; it is committed separately in the next analysis step.
 5. **Link.** Add the new repository's link to the "PR received from Reddit" section of the LocationQuest README.
 
+### Result of the move (2026-12-19)
+
+[gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer) was created as a public repository and the 87 commits of `master` were moved unchanged. Right after the move the last commit was `4a44bf3f` on both GitLab and GitHub. One commit, `d51198b5`, adds the source paragraph at the top of the README. Its first line reads "The original is on GitLab, and this user optimized my project." The map file addresses are still the original ones, so the copy has not been deployed.
+
 ## Analysis plan
 
 1. **Read the code.** Read the pack format ([make_lqm.py](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/make_lqm.py), [pack.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/pack.js)), the tile residency rules ([state.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/state.js)) and the renderer ([viewer.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/viewer.js), [backend.js](https://gitlab.com/magpielabs-group/lqm-viewer/-/blob/8fb2bf02c278ba9dc8ea2ebd9fbceeb3dc0a6f53/backend.js)), and tabulate what was taken from our map code and how it changed.

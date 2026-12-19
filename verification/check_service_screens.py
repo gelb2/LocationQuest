@@ -53,6 +53,11 @@ def check_service_screens(query, guarded_node, app_env):
         status, text, _ = call("GET", "/")
         assert status == 200 and "공개 자료로 그린 광주시와 서울시" in text, status
         assert "city=gwangju&view=3d" in text and "city=seoul" in text and all(title in text for title in seoul)
+        # The draft of the game mode opens from the first screen, with its own copy of three.js and no outside address.
+        assert 'href="/game-mode/index.html"' in text and "게임 모드" in text
+        status, draft, _ = call("GET", "/game-mode/index.html")
+        assert status == 200 and 'src="/game-mode/three-r128.min.js"' in draft and "https://" not in draft, status
+        assert call("GET", "/game-mode/three-r128.min.js")[0] == 200
         assert 'href="/signup' not in text and 'href="/login' not in text and "회원가입" in text and "연결하기" in text
         for page in ("/signup", "/login", "/ranking", "/chat", "/check", "/account/join", "/quests/" + AREA["course"]["runId"]):
             status, text, _ = call("GET", page)

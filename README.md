@@ -1,5 +1,7 @@
 <p><b>한국어</b> | <a href="README.en.md">English</a></p>
 
+<p><b>연락처</b> <a href="https://sass.studio">sass.studio</a> · <a href="mailto:contact@sass.studio">contact@sass.studio</a> · <a href="tel:+82-10-6211-3163">+82-10-6211-3163</a></p>
+
 # 개발 종료 (아카이브)
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [문서 관계도](CANONICAL.md)
@@ -47,7 +49,7 @@
 
 ## 레딧에서 받은 PR
 
-레딧에 공개한 다음 날, fifteenmania(Magpie Labs)가 이 저장소의 서울 지도로 [LQM 뷰어](https://lqm.magpielabs.co.kr/)를 만들어 [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer)에 공개했다. [기록과 분석 계획](records/LQM-VIEWER-20261218.md)
+레딧에 공개한 다음 날, fifteenmania(Magpie Labs)가 이 저장소의 서울 지도로 [LQM 뷰어](https://lqm.magpielabs.co.kr/)를 만들어 [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer)에 공개했다. 커밋 기록까지 옮긴 사본은 [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer)에 있다. [기록과 분석 계획](records/LQM-VIEWER-20261218.md)
 
 해당 깃랩 오너에게 감사드린다. 내가 내년에도 살아있으면 고도화 꼭 하겠다.
 
@@ -258,5 +260,6 @@ npm run dev
 | 공공데이터와 그 자료로 만든 지도 파일 | 자료마다 다르다. [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료) · [장소 원천자료](db/places/sources.csv) |
 | OpenStreetMap에서 온 자료 | ODbL 1.0 |
 | 글꼴 | [SIL Open Font License](src/app/fonts/OFL.txt) |
+| 게임 모드 시안의 three.js r128 | [MIT](public/game-mode/three-r128.min.js) |
 | three.js 스킬 문서 | [원저작자의 MIT](.agents/skills/LICENSE.threejs-skills) |
 | `references/`의 다른 저장소 사본 | [각 저장소의 조건](SOURCE-INDEX.md) |

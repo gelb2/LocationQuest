@@ -19,6 +19,13 @@ const mapPolicy = {
     "style-src 'self'", "font-src 'self'", "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
 };
 
+// The draft of the game mode is one file with its own script and styles inside. It takes no input and calls no address.
+const gameModePolicy = {
+  key: 'Content-Security-Policy',
+  value: ["default-src 'none'", "script-src 'self' 'unsafe-inline'", "style-src 'unsafe-inline'", "img-src 'self' data: blob:", "connect-src 'none'",
+    "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
+};
+
 const everyPage = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -67,6 +74,7 @@ export default {
       ...['/api/:path*', '/mcp', '/.well-known/:path*'].map(source => ({ source, headers: [apiPolicy] })),
       // The map is its own page and never takes photos.
       { source: '/game-map/:path*', headers: mapHeaders },
+      { source: '/game-mode/:path*', headers: [gameModePolicy] },
       { source: '/admin/:path*', headers: operatorHeaders },
       // An operator standing at the sign fills in the photo point from the phone, and photographs a place feature there for its field check.
       // Links here from other operator pages load the page anew to get this policy.
