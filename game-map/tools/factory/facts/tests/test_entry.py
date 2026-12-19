@@ -202,3 +202,14 @@ class Review(unittest.TestCase):
         twin = {"key": "gis_buildings/9", "tile": "-3_-5", "rel": "parcel", "floors": 12, "height": 38.0, "use": "업무시설", "structure": None, "approved": None, "roof": None, "area": 100.0}
         e = entry.build_entry(gather(props=props(floors=0, heightM=0.0), neighbours=[twin]), TABLE)
         self.assertIn(["N", 12, "gis_buildings/9@-3_-5"], [r[:3] for r in e["floors"]["seen"]])
+
+
+class EntranceOnWall(unittest.TestCase):
+    def test_point_off_the_outline_is_moved_to_its_wall(self):
+        from facts import grid
+        x, y = grid.center(0, 0)
+        ent = {"xy": (x + 5, y - 6), "distM": 6.0, "source": "entrance", "ref": "e1", "attrs": {"entrcSe": "MED_CA"}}
+        e = entry.build_entry(gather(entrances=[ent]), TABLE)
+        point = e["entrance"]["use"]["point"]
+        self.assertAlmostEqual(point[1], 0.0, places=1)          # z south of the middle: on the south wall y = 0 edge
+        self.assertEqual(e["entrance"]["use"]["rawDistM"], 6.0)

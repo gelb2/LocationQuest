@@ -4,6 +4,7 @@ import re
 
 import shapely
 from shapely.geometry import LineString, Point
+from shapely.ops import nearest_points
 
 from . import grid, rules, storey
 from .explain import annotate
@@ -585,8 +586,13 @@ def choose_entrance(g, geom):
         rows.append(row)
         if chosen is None:
             a = e["attrs"]
-            chosen = {"point": list(grid.to_local(*g["tile"], x, y)), "wall": wall, "form": a.get("entrcStle"), "level": a.get("entrcHeigh"),
+            # the door is on a wall: a point that lies off the outline (a gate in the yard, a point on the street) is moved to the nearest point of its wall
+            on_wall = nearest_points(walls[wall][0], Point(x, y))[0] if dist > .05 else Point(x, y)
+            chosen = {"point": list(grid.to_local(*g["tile"], on_wall.x, on_wall.y)), "wall": wall, "form": a.get("entrcStle"), "level": a.get("entrcHeigh"),
                       "role": a.get("entrcSe") or a.get("main_entra") or a.get("entrance"), "from": letter}
+            if dist > .05:
+                chosen["rawPoint"] = list(grid.to_local(*g["tile"], x, y))
+                chosen["rawDistM"] = round(dist, 2)
     if chosen is None and walls:
         w, index = max(walls, key=lambda w: w[0].length)
         mid = w.interpolate(.5, normalized=True)
