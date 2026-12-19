@@ -8,6 +8,10 @@
 
 `references/`는 비교용 사본이며 실행 가능한 게임 프로젝트나 LocationQuest의 구현이 아니다. 파일별 원래 저장소·커밋·경로·SHA-256은 [출처 목록](evidence/source-manifest.json)에 있다. 기존 게임·연구 원본·저장 데이터는 변경하지 않았다. IPA, 게임 에셋 묶음, 설치 패키지와 Candidate 비공개 원문은 복사하지 않았다. 연구 자료의 공개나 외부 게시도 하지 않았다.
 
+## Gemini
+
+- [ht_03_3_3d.html](references/Gemini/ht_03_3_3d.html): 사용자가 Gemini와 만든 HT-03 3연장 초중전차 시안의 원본. 2026-12-19에 받은 그대로이며 고치지 않는다. SHA-256 `5aeeea03bd982aa6745ed0eb641ab33b71fed1497def96edfc2f8d5b419c1d65`
+
 ## Hub
 
 - [AGENTS.md](references/Hub/AGENTS.md)
