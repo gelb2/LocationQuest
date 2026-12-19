@@ -1,0 +1,19 @@
+{
+ "note": "공개 자료로 위치가 확인되는 광고 시설 중 점 좌표가 없는 것. ground-sites.mjs가 읽는다. 정본: SKY-ADS-CANON.md 지상 광고판 자리",
+ "lines": [
+  {
+   "id": "g-light",
+   "title": "강남대로 미디어폴 G-LIGHT",
+   "region": "gangnam",
+   "road": "강남대로",
+   "from": [127.027619, 37.497952],
+   "to": [127.025008, 37.504503],
+   "count": 18,
+   "faces": "세 면 기둥: 인도 쪽 두 면은 브랜드 광고, 차도 쪽 한 면은 미디어아트",
+   "sources": [
+    "https://www.gangnam.go.kr/board/B_000031/1072536/view.do?mid=ID01",
+    "https://www.ajunews.com/view/20080810000067"
+   ]
+  }
+ ]
+}

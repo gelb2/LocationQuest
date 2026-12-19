@@ -17,17 +17,21 @@ import { tileGrounds } from '../../src/world-real/tile-grounds.js';
 import { lift } from '../../src/ads/ground-parts.js';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, '../..');
-const tilesBase = join(root, 'public/cities/seoul/tiles'), output = join(root, 'public/ads/seoul-ground-sites.json');
+// LQ_ADS_MAP_ROOT: 다른 작업 폴더의 지도 자료(조각·구역 목록)로 미리 돌려 볼 때. LQ_ADS_OUT: 쓸 파일.
+const mapRoot = process.env.LQ_ADS_MAP_ROOT ?? root;
+const tilesBase = join(mapRoot, 'public/cities/seoul/tiles'), output = process.env.LQ_ADS_OUT ?? join(root, 'public/ads/seoul-ground-sites.json');
 const index = JSON.parse(readFileSync(join(tilesBase, 'index.json'), 'utf8'));
 // 서울 구역 목록(geodata/cities/seoul/regions.json)의 모든 구역. 구역이 늘면 이 명령을 다시 돌려 자리 파일을 새로 쓴다(이미 있는 구역의 자리는 같게 나온다).
-const regions = JSON.parse(readFileSync(join(root, 'geodata/cities/seoul/regions.json'), 'utf8'));
+const regions = JSON.parse(readFileSync(join(mapRoot, 'geodata/cities/seoul/regions.json'), 'utf8'));
 const osm = JSON.parse(readFileSync(join(here, 'seoul-osm-ads.json'), 'utf8'));
+// 점 좌표가 없는 실제 광고 시설(강남대로 미디어폴 등): 길을 따라 늘어선 기둥의 시작·끝과 개수.
+const real = JSON.parse(readFileSync(join(here, 'seoul-real-ads.json'), 'utf8'));
 const { west, north, size } = index.grid, half = size / 2;
 const major = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary']);
 // 규칙 값(SKY-ADS-CANON.md 지상 광고판 자리).
 export const rule = Object.freeze({
   margin: 300, crossing: 35, wallReach: [12, 45], wallFacing: .6, wallLength: 10, wallHeight: 12, wallBottom: 5, wallsPerCrossing: 2,
-  wallSpacing: 80, sightStep: 2, frontClear: 3, fitShare: .6, openReach: 40, roofHeight: 20, roofArea: 300, roofRoad: 40, roofsPerTile: 4, roofSpacing: 150, screen: [12, 6.75], board: [8, 4], column: [1.2, 2.4],
+  wallSpacing: 80, bigCrossing: 60, bigReach: 70, poleKerb: 1.5, poleReach: 45, poleSide: 1.5, pole: [1.35, 2.4], sightStep: 2, frontClear: 5, fitShare: .6, openReach: 40, roofHeight: 20, roofArea: 300, roofRoad: 40, roofsPerTile: 4, roofLook: 30, roofEdge: 6, roofCounted: 70, roofSpacing: 150, screen: [12, 6.75], board: [8, 4], column: [1.2, 2.4],
 });
 
 const read = (id, name, digest) => {
@@ -72,17 +76,20 @@ for (const region of regions) {
     for (const name of tileLayers) layers[name] = read(id, name, entry.layers[name][0].slice(0, 12));
     const data = tileScene(index, id, layers), inside = point => near(box, wgs(entry.center, point), rule.margin);
     const ground = groundSampler(data.elevation), { roadAt } = tileGrounds(data), buildingAt = areaIndex(data.structures.buildings);
-    // 판 앞이 트였는가: 판 가운데와 앞쪽 frontClear m 지점이 건물 안이 아니다.
+    const onStreet = areaIndex(data.mobility.roads.filter(road => road.ring?.length));
+    // 판 앞이 트였는가: 판 가운데와 앞쪽 1m·frontClear/2·frontClear m 지점이 건물 안이 아니다.
     const frontOpen = matrix => {
       const e = matrix.elements, [x, z, nx, nz] = [e[12], e[14], e[8], e[10]];
-      return !buildingAt(x, z) && !buildingAt(x + nx * rule.frontClear, z + nz * rule.frontClear);
+      return !buildingAt(x, z) && [1, rule.frontClear / 2, rule.frontClear].every(d => !buildingAt(x + nx * d, z + nz * d));
     };
+    // 길 중심선 위에 걸친 건물 면(역·지하상가 외곽처럼 차도를 덮는 면)은 시야를 가리지 않는 것으로 본다.
+    const overRoad = new Set(data.mobility.roads.filter(road => major.has(road.role)).flatMap(road => (road.centerlines ?? []).flat()).map(([x, z]) => buildingAt(x, z)?.id).filter(Boolean));
     // 보는 자리에서 판까지 sightStep m마다 짚어, 판 아랫변보다 높은 다른 건물이 가로막지 않는가.
     const sightClear = ([ax, az], [bx, bz], below, own) => {
       const length = Math.hypot(bx - ax, bz - az);
       for (let d = rule.sightStep; d < length - 1; d += rule.sightStep) {
         const hit = buildingAt(ax + (bx - ax) * d / length, az + (bz - az) * d / length);
-        if (hit && hit.id !== own && hit.baseY + hit.heightM > below) return false;
+        if (hit && hit.id !== own && !overRoad.has(hit.id) && hit.baseY + hit.heightM > below) return false;
       }
       return true;
     };
@@ -134,6 +141,42 @@ for (const region of regions) {
       add(id, region.id, kind, feature.id, matrix, size, { lit: feature.tags.lit === 'yes' || kind === 'pole-screen', view: round([x + Math.sin(facing) * 8, z + Math.cos(facing) * 8]) });
     }
 
+    // 1b) 길을 따라 선 실제 미디어폴: 시작·끝을 개수로 고르게 나눈 자리에 양쪽 보도를 번갈아 세운다.
+    // 기둥은 길 면 바깥 가장자리에서 poleKerb m 나간 보도에 서고, 차도 쪽 면은 길 가운데를, 광고 두 면은 그로부터 ±120°를 본다.
+    for (const line of real.lines.filter(line => line.region === region.id)) {
+      const a = localOf(entry.center, line.from), b = localOf(entry.center, line.to), length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const along = [(b[0] - a[0]) / length, (b[1] - a[1]) / length], across = [-along[1], along[0]];
+      const named = data.mobility.roads.filter(road => road.name === line.road && road.widthM), onRoad = areaIndex(named.filter(road => road.ring?.length));
+      for (let i = 0; i < line.count; i++) {
+        const t = (i + .5) / line.count, side = i % 2 ? -1 : 1;
+        let mid = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], dir = across;
+        if (Math.abs(mid[0]) >= half || Math.abs(mid[1]) >= half) continue;
+        // 역 좌표를 이은 선의 점을 그 길 중심선에 붙이고, 그 자리 중심선 방향으로 보도 쪽을 정한다.
+        const snap = named.flatMap(road => (road.centerlines ?? []).flatMap(c => c.slice(1).map((q, j) => [c[j], q]))).map(segment => [segmentDistance(mid, segment), segment]).sort((p, q) => p[0] - q[0])[0];
+        if (snap && snap[0] < 40) {
+          const [[ax, az], [bx, bz]] = snap[1], l = Math.hypot(bx - ax, bz - az), u = Math.max(0, Math.min(1, ((mid[0] - ax) * (bx - ax) + (mid[1] - az) * (bz - az)) / (l * l || 1)));
+          mid = [ax + (bx - ax) * u, az + (bz - az) * u];
+          const d = [(bx - ax) / l, (bz - az) / l];
+          dir = d[0] * along[0] + d[1] * along[1] >= 0 ? [-d[1], d[0]] : [d[1], -d[0]];
+        }
+        // 길 면(양방향 차로를 따로 그린 면 포함)이 끝나는 가장 먼 자리까지 나가, 그 바깥 poleKerb m 보도에 세운다.
+        let edge = 0;
+        for (let d = 0; d <= rule.poleReach; d += .5) if (onRoad(mid[0] + dir[0] * side * d, mid[1] + dir[1] * side * d)) edge = d;
+        // 그 자리가 건물 안이면 길을 따라 5m씩 앞뒤로 15m까지 옮긴다. 길 중심선도 덮는 건물 면(역·지하상가 외곽)은 막힘으로 치지 않는다.
+        const under = buildingAt(...mid), blocked = (px, pz) => { const hit = buildingAt(px, pz); return hit && hit !== under; };
+        const spot = [0, 5, -5, 10, -10, 15, -15].map(shift => [mid[0] + dir[0] * side * (edge + rule.poleKerb) + along[0] * shift, mid[1] + dir[1] * side * (edge + rule.poleKerb) + along[1] * shift]).find(([px, pz]) => !blocked(px, pz));
+        if (!spot) { drop('미디어폴 자리가 건물 안'); continue; }
+        const [x, z] = spot;
+        const roadFace = Math.atan2(-dir[0] * side, -dir[1] * side), centreOut = rule.poleSide / (2 * Math.sqrt(3));
+        const y = ground(x, z) + lift['media-pole'] + rule.pole[1] / 2;
+        for (const [k, turn] of [[0, 2 * Math.PI / 3], [1, -2 * Math.PI / 3]]) {
+          const facing = roadFace + turn;
+          add(id, region.id, k ? 'media-pole-face' : 'media-pole', `${line.id}/${i + 1}`, panelAt(x + Math.sin(facing) * centreOut, y, z + Math.cos(facing) * centreOut, facing), rule.pole,
+            { lit: true, view: round([x + Math.sin(facing) * 8, z + Math.cos(facing) * 8]) });
+        }
+      }
+    }
+
     // 2) 지도에 있는 광고판: 쉘터 광고 상자 앞뒤 면(bus-stops.js의 `both(1.97, .082, { at: [1.18, -1.58], size: [.98, 1.6] })`).
     for (const stop of stopSites(data).filter(stop => stop.roofed && inside(stop.point))) {
       const place = seat(stop, roadAt, { across: 1.2 });
@@ -151,12 +194,27 @@ for (const region of regions) {
       if (cluster) { cluster.sum[0] += point[0]; cluster.sum[1] += point[1]; cluster.count++; }
       else crossings.push({ sum: [...point], count: 1 });
     }
+    // 큰 길 두 개(이름이 다른 큰 길 중심선)가 만나는 점도 교차로다. 넓은 사거리는 신호등이 35m 넘게 흩어져 묶이지 않는다.
+    // 이런 교차로는 신호등 무리를 대신하고, 벽까지 거리 상한을 bigReach m로 넓힌다.
+    const named = data.mobility.roads.filter(road => major.has(road.role) && road.name).flatMap(road => (road.centerlines ?? []).flatMap(line => line.slice(1).map((b, i) => ({ name: road.name, a: line[i], b }))));
+    for (let i = 0; i < named.length; i++) for (let j = i + 1; j < named.length; j++) {
+      const p = named[i], q = named[j];
+      if (p.name === q.name) continue;
+      const [[x1, z1], [x2, z2], [x3, z3], [x4, z4]] = [p.a, p.b, q.a, q.b], d = (x2 - x1) * (z4 - z3) - (z2 - z1) * (x4 - x3);
+      if (!d) continue;
+      const t = ((x3 - x1) * (z4 - z3) - (z3 - z1) * (x4 - x3)) / d, u = ((x3 - x1) * (z2 - z1) - (z3 - z1) * (x2 - x1)) / d;
+      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      const point = [x1 + (x2 - x1) * t, z1 + (z2 - z1) * t];
+      for (const near of crossings.filter(c => Math.hypot(c.sum[0] / c.count - point[0], c.sum[1] / c.count - point[1]) < rule.bigCrossing)) near.count = 0;
+      if (!crossings.some(c => c.big && Math.hypot(c.sum[0] - point[0], c.sum[1] - point[1]) < rule.bigCrossing)) crossings.push({ sum: point, count: 1, big: true });
+    }
     for (const crossing of crossings) {
-      const centre = [crossing.sum[0] / crossing.count, crossing.sum[1] / crossing.count];
-      if (crossing.count < 2 || !inside(centre)) continue;
+      const centre = crossing.big ? crossing.sum : [crossing.sum[0] / crossing.count, crossing.sum[1] / crossing.count];
+      if ((!crossing.big && crossing.count < 2) || !inside(centre)) continue;
+      const reach = crossing.big ? rule.bigReach : rule.wallReach[1];
       const walls = [];
       for (const item of data.structures.buildings) {
-        if (item.heightM < rule.wallHeight || !item.ring?.length) continue;
+        if (item.heightM < rule.wallHeight || !item.ring?.length || overRoad.has(item.id)) continue;
         for (let i = 1; i < item.ring.length; i++) {
           const [a, b] = [item.ring[i - 1], item.ring[i]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
           if (length < rule.wallLength) continue;
@@ -164,7 +222,7 @@ for (const region of regions) {
           let n = [(b[1] - a[1]) / length, -(b[0] - a[0]) / length];
           if ((item.point[0] - mid[0]) * n[0] + (item.point[1] - mid[1]) * n[1] > 0) n = n.map(v => -v);
           const away = Math.hypot(centre[0] - mid[0], centre[1] - mid[1]), facing = ((centre[0] - mid[0]) * n[0] + (centre[1] - mid[1]) * n[1]) / (away || 1);
-          if (away < rule.wallReach[0] || away > rule.wallReach[1] || facing < rule.wallFacing) continue;
+          if (away < rule.wallReach[0] || away > reach || facing < rule.wallFacing) continue;
           walls.push({ item, mid, n, length, score: facing * Math.min(length, 20) / away });
         }
       }
@@ -188,12 +246,41 @@ for (const region of regions) {
     let roofCount = 0;
     for (const { item, road: [, [[ax, az], [bx, bz]]] } of roofs) {
       if (roofCount >= rule.roofsPerTile || screensUsed.has(id + item.id) || !spaced(id, item.point, rule.roofSpacing, 'roof-screen')) continue;
+      // 판은 지붕 가운데가 아니라 길 쪽 지붕 끝(그 벽에서 1m 안쪽)에 세운다. 가운데에 세우면 아래에서 볼 때 지붕 끝이 판 아랫부분을 가린다.
+      const [px, pz] = item.point, t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (pz - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)));
+      const road = [ax + (bx - ax) * t, az + (bz - az) * t];
+      const edge = item.ring.slice(1).map((b, k) => {
+        const a = item.ring[k], length = Math.hypot(b[0] - a[0], b[1] - a[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        let n = [(b[1] - a[1]) / (length || 1), -(b[0] - a[0]) / (length || 1)];
+        if ((px - mid[0]) * n[0] + (pz - mid[1]) * n[1] > 0) n = n.map(v => -v);
+        const away = Math.hypot(road[0] - mid[0], road[1] - mid[1]) || 1;
+        return { length, mid, n, score: ((road[0] - mid[0]) * n[0] + (road[1] - mid[1]) * n[1]) / away };
+      }).filter(face => face.length >= rule.roofEdge).sort((p, q) => q.score - p.score)[0];
+      if (!edge || edge.score < rule.wallFacing) { drop('옥상에 길을 보는 지붕 끝이 없음'); continue; }
+      const width = Math.min(rule.screen[0], edge.length - 1), size = [+width.toFixed(2), +(width * 9 / 16).toFixed(2)];
+      const [x, z] = [edge.mid[0] - edge.n[0], edge.mid[1] - edge.n[1]], facing = Math.atan2(edge.n[0], edge.n[1]), y = item.baseY + item.heightM + lift['roof-screen'] + size[1] / 2;
+      // 길에서 셀 수 있는가: 눈높이에서 판 가운데를 roofLook°로 올려다보는 자리부터 판까지 곧은 거리 roofCounted m 안에서 셀 자리를 찾는다.
+      // 볼 자리: 판 앞으로 30°로 올려다보는 거리에서 시작해 5m씩, 판 가운데까지 곧은 거리 70m까지 물러나며, 길 면 위이고 3m 안에 건물이 없고 시선이 트인 첫 자리.
+      const rise = y - ground(x, z) - 1.7, nearest = rise / Math.tan(rule.roofLook * Math.PI / 180);
+      if (Math.hypot(nearest, rise) > rule.roofCounted) { drop('옥상이 높아 길에서 셀 수 없음'); continue; }
+      const bottom = y - size[1] / 2, open = ([vx, vz]) => onStreet(vx, vz) && !buildingAt(vx, vz) && Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).every(a => !buildingAt(vx + Math.sin(a) * 3, vz + Math.cos(a) * 3));
+      const seen = (view, away) => {
+        const eyeY = ground(...view) + 1.7;
+        for (let d = rule.sightStep; d < away - 1; d += rule.sightStep) {
+          const hit = buildingAt(view[0] + (x - view[0]) * d / away, view[1] + (z - view[1]) * d / away);
+          if (hit && hit.id !== item.id && !overRoad.has(hit.id) && hit.baseY + hit.heightM > eyeY + (bottom - eyeY) * d / away) return false;
+        }
+        return true;
+      };
+      let view;
+      for (let away = nearest; Math.hypot(away, rise) <= rule.roofCounted && !view; away += 5) {
+        const spot = [x + Math.sin(facing) * away, z + Math.cos(facing) * away];
+        if (open(spot) && seen(spot, away)) view = spot;
+      }
+      if (!view) { drop('옥상 전광판을 볼 자리가 막힘'); continue; }
       screensUsed.add(id + item.id);
       roofCount++;
-      const [x, z] = item.point, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)));
-      const facing = Math.atan2(ax + (bx - ax) * t - x, az + (bz - az) * t - z);
-      add(id, region.id, 'roof-screen', 'rule/roof', panelAt(x, item.baseY + item.heightM + lift['roof-screen'] + rule.screen[1] / 2, z, facing), rule.screen,
-        { lit: true, building: item.id, view: round([ax + (bx - ax) * t, az + (bz - az) * t]) });
+      add(id, region.id, 'roof-screen', 'rule/roof', panelAt(x, y, z, facing), size, { lit: true, building: item.id, view: round(view) });
     }
   }
 }
