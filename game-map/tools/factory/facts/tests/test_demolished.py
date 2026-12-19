@@ -40,3 +40,17 @@ class Evaluate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Aerial(unittest.TestCase):
+    def test_a_roof_in_the_picture_keeps_the_building_even_with_the_closed_register(self):
+        ev = demolished.evaluate(100.0, 2, [], [closed_row()], [], aerial="roof")
+        self.assertEqual(ev["decision"], "kept_roof")
+
+    def test_bare_ground_is_the_third_source(self):
+        ev = demolished.evaluate(100.0, 2, [], [], [], aerial="gone")
+        self.assertEqual(ev["decision"], "confirmed")
+        self.assertEqual(demolished.evaluate(100.0, 2, [], [], [], aerial="unknown")["decision"], "candidate")
+
+    def test_the_picture_alone_is_not_enough(self):
+        self.assertEqual(demolished.evaluate(100.0, 2, [main_row()], [], [(0.9, 100.0, 2)], aerial="gone")["decision"], "none")

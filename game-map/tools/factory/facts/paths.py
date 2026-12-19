@@ -28,3 +28,4 @@ HERITAGE_LINE = SEOUL / "seoul-open" / "OA-21138" / "545_CUL210_문화재지정�
 ENTRANCE_DEFS = SEOUL / "seoul-open" / "OA-21699" / "출입구 관련 세부정의서.hwpx"
 OSM_KOREA = SEOUL / "osm" / "south-korea-261211.osm.pbf"
 STANDARD = SEOUL / "standard"
+AERIAL_PRESENCE = SEOUL / "factory" / "sources" / "roofs" / "demolish-cheongnyangni.ndjson.gz"  # sources: is a roof standing there (label roof / gone / unknown)

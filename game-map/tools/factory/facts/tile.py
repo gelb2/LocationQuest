@@ -13,8 +13,10 @@ from . import entry as entry_module
 from . import demolished as demolish
 from . import replaced
 from . import grid, ngii, osm, points, rules, shards, storey
+from . import paths
 from .paths import TILES, VWORLD_EDITION
 from .register import Register
+from .resolve import same_name
 from .shops import Shops
 from .vworld import Index, properties
 
@@ -24,6 +26,7 @@ from .person import PERSON
 HOMES = ("단독주택", "공동주택")
 CONTEXT = 90.0
 ENTRANCE_REACH = 15.0
+ENTRANCE_SNAP = 6.0
 SHOP_REACH = 6.0
 POI_REACH = 3.0
 MIN_ORPHAN_AREA = 50.0
@@ -38,6 +41,10 @@ class Resources:
         self.table = storey.load()
         from . import closed
         self.closed = closed.Closed() if closed.DB.exists() else None
+        self.presence = {}
+        if paths.AERIAL_PRESENCE.exists():
+            with gzip.open(paths.AERIAL_PRESENCE, "rt", encoding="utf-8") as stream:
+                self.presence = {d["key"]: d["label"] for d in map(json.loads, stream)}
         from .paths import OUT
         user = OUT / "user.json"
         self.user = json.loads(user.read_text()) if user.exists() else {}
@@ -342,7 +349,32 @@ def build_tile(col, row, res, tile_rows=None):
                 best = (int(j), d)
         return best
 
-    entrances_of = {}
+    entrances_of, entrance_rejects = {}, {}
+    facility_address = {q["id"]: q["address"] for q in pois if q["src"].startswith("시설물") and q["address"]}
+    register_rows = {}
+
+    def road_strings(j):
+        pnu = blds[j]["props"]["pnu"]
+        rows = register_rows.setdefault(pnu, res.register.parcel(pnu) if pnu else [])
+        out = set()
+        for r in rows:
+            if r["role"] != "부속건축물" and r["road"]:
+                out.add(f"{r['road']} {r['road_main']}" + (f"-{r['road_sub']}" if r["road_sub"] and r["road_sub"] != "0" else ""))
+        return out
+
+    def name_strings(j):
+        pnu = blds[j]["props"]["pnu"]
+        rows = register_rows.setdefault(pnu, res.register.parcel(pnu) if pnu else [])
+        return {n for n in [blds[j]["props"]["name"], *(r["name"] for r in rows), *(r["complex"] for r in rows)] if n}
+
+    def same_place(name, address, j):
+        """The entrance's facility (name, road address) is this building: the address ends with one of its road addresses, or the names agree."""
+        if address:
+            compact = address.replace(" ", "")
+            if any(r.replace(" ", "") and compact.endswith(r.replace(" ", "")) for r in road_strings(j)):
+                return True
+        return bool(name) and any(same_name(name, n) for n in name_strings(j))
+
     all_entrances = [("seoul", e["x"], e["y"], e) for e in ents] + [("osm", e["x"], e["y"], e) for e in o_ent]
     for kind, x, y, e in all_entrances:
         reach = 3.0 if kind == "osm" and e["t"].get("railway") == "subway_entrance" else ENTRANCE_REACH
@@ -355,8 +387,25 @@ def build_tile(col, row, res, tile_rows=None):
         if kind == "seoul":
             item["attrs"] = {k: v for k, v in e["a"].items() if k in ("entrcSe", "cmgSe", "entrcHeigh", "entrcdoorB", "entrcStle", "main_entra")}
             item["car"] = e["src"].startswith("차량")
+            name, address = e.get("facility"), facility_address.get(e.get("facilityId"))
         else:
             item["attrs"] = {k: v for k, v in e["t"].items() if k in ("entrance", "door", "wheelchair", "ref", "railway")}
+            name, address = e["t"].get("name"), None
+        item["facility"], item["facilityAddress"] = name, address
+        # up to 6 m from the outline is a coordinate error; farther, the entrance counts only if its address or name is this building's
+        if d > ENTRANCE_SNAP and not same_place(name, address, j):
+            elsewhere = None
+            for k in tree.query(Point(x, y).buffer(40)):
+                k = int(k)
+                if k != j and not shapes[k].is_empty and same_place(name, address, k):
+                    dk = shapes[k].distance(Point(x, y))
+                    if elsewhere is None or dk < elsewhere[1]:
+                        elsewhere = (k, dk)
+            if elsewhere is None:
+                item["rejected"] = f"점이 윤곽에서 {d:.1f}m 떨어져 있고 시설 '{name or '-'}'의 주소 '{address or '-'}'가 이 건물과 맞지 않음"
+                entrance_rejects.setdefault(j, []).append(item)
+                continue
+            j, item["distM"] = elsewhere[0], round(elsewhere[1], 2)
         entrances_of.setdefault(j, []).append(item)
 
     pois_of = {}
@@ -461,6 +510,7 @@ def build_tile(col, row, res, tile_rows=None):
             continue
         g = gather(i, b, blds, shapes, res, tile, ngii_for, n_rows, ngii_geoms, osm_for, o_b, osm_geoms, osm_container, shops_of, entrances_of,
                    pois_of, places_of, area_geoms, area_tree, by_pnu, shared_ngii, many_ngii, map_rings, o_parts, osm_parts_in)
+        g["entrance_rejects"] = entrance_rejects.get(i, [])
         g["siblings"] = siblings_of.get(i, [])
         g["neighbours"] = neighbours_of.get(i, [])
         g["sites"] = site_of.get(i, [])
@@ -580,7 +630,7 @@ def detect_demolished(blds, shapes, res, tile):
                 inter = shapes[i].intersection(g).area
                 if inter > 0:
                     overlaps.append((inter / shapes[i].area, g.area, n_rows[int(j)]["a"]["NMLY"]))
-        ev = demolish.evaluate(shapes[i].area, p["floors"], reg_rows, res.closed.parcel(p["pnu"]), overlaps)
+        ev = demolish.evaluate(shapes[i].area, p["floors"], reg_rows, res.closed.parcel(p["pnu"]), overlaps, res.presence.get(f"gis_buildings/{b['key']}"))
         if ev["decision"] != "none":
             log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": ev["decision"], "signals": ev["signals"]})
         if ev["decision"] == "confirmed":

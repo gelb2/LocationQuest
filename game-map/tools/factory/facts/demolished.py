@@ -11,7 +11,7 @@ so a candidate with one source stays in the tile as `찾는 중`."""
 from . import rules
 
 
-def evaluate(shape_area, floors, register_rows, closed_rows, ngii_overlaps):
+def evaluate(shape_area, floors, register_rows, closed_rows, ngii_overlaps, aerial=None):
     """ngii_overlaps: [(covered_share_of_shape, ngii_area, ngii_floors)]. Returns {"signals": [...], "decision": candidate|confirmed|none}."""
     signals = []
     mains = [r for r in register_rows if r["role"] != "부속건축물"]
@@ -25,8 +25,14 @@ def evaluate(shape_area, floors, register_rows, closed_rows, ngii_overlaps):
     gone = [r for r in closed_rows if r["kind"] in ("말소", "폐쇄") and r["role"] != "부속건축물"]
     if gone:
         signals.append("closed_register")
+    if aerial in ("roof", "gone"):
+        signals.append("aerial_" + aerial)
     candidate = "no_register_row" in signals and ("ngii_absent" in signals or "ngii_larger" in signals)
     decision = "none"
     if candidate:
-        decision = "confirmed" if "closed_register" in signals else "candidate"
+        # a roof that the aerial picture shows keeps the building, whatever the others say; a ground that the picture shows empty is the third source
+        if "aerial_roof" in signals:
+            decision = "kept_roof"
+        else:
+            decision = "confirmed" if ("closed_register" in signals or "aerial_gone" in signals) else "candidate"
     return {"signals": signals, "decision": decision}

@@ -88,6 +88,8 @@ def annotate(field, rows, adopted, ctx):
         if row[1] is None or (row[0] in "FHxNR" and len(row) == 3):
             continue
         other = others(field, rows, row)
+        if len(row) > 3 and ":" in row[3]:
+            continue  # a reason that is already written out
         if len(row) > 3:
             code = row[3]
             row[3] = f"{code}: {fmt(field, row[1])} — {context(code, field, row, ctx)}. 다른 자료: {other or '없음'}. {taken}"

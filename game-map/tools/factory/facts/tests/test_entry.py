@@ -213,3 +213,22 @@ class EntranceOnWall(unittest.TestCase):
         point = e["entrance"]["use"]["point"]
         self.assertAlmostEqual(point[1], 0.0, places=1)          # z south of the middle: on the south wall y = 0 edge
         self.assertEqual(e["entrance"]["use"]["rawDistM"], 6.0)
+
+
+    def test_entrance_of_another_building_is_not_used(self):
+        from facts import grid
+        x, y = grid.center(0, 0)
+        rej = {"xy": (x + 5, y - 9), "distM": 9.0, "source": "entrance", "ref": "e9", "attrs": {}, "rejected": "점이 윤곽에서 9.0m 떨어져 있고 시설 '다른집'의 주소가 이 건물과 맞지 않음"}
+        e = entry.build_entry(gather(entrance_rejects=[rej]), TABLE)
+        self.assertEqual(e["entrance"]["from"], "w")
+        self.assertEqual(e["entrance"]["state"], "찾는 중")
+        row = next(r for r in e["entrance"]["seen"] if r[2] == "e9")
+        self.assertTrue(row[3].startswith("entrance_of_another_building"))
+
+    def test_raw_distance_is_on_the_entrance_item(self):
+        from facts import grid
+        x, y = grid.center(0, 0)
+        ent = {"xy": (x + 5, y - 4), "distM": 4.0, "source": "entrance", "ref": "e1", "attrs": {"entrcSe": "MED_CA"}}
+        e = entry.build_entry(gather(entrances=[ent]), TABLE)
+        self.assertEqual(e["entrance"]["rawDistM"], 4.0)
+        self.assertIn("rawPoint", e["entrance"])

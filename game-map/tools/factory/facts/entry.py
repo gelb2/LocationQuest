@@ -421,6 +421,9 @@ def build_entry(g, table, user=None):
 
     # entrance
     entrance, ent_seen = choose_entrance(g, eff)
+    for r in g.get("entrance_rejects", []):
+        x, y = r["xy"]
+        ent_seen.append(["o" if r["source"] == "osm" else "e", list(grid.to_local(*g["tile"], x, y)), r["ref"], "entrance_of_another_building: " + r["rejected"]])
     have = {r[0] for r in ent_seen}
     ent_seen = sorted(ent_seen + [[l, None, None] for l in "eo" if l not in have], key=lambda r: ORDER["entrance"].index(r[0]))
 
@@ -455,7 +458,8 @@ def build_entry(g, table, user=None):
         "approved": {"use": a_c["v"] if a_c else None, "from": a_c["l"] if a_c else None, "seen": a_seen},
         "name": {"use": n_c["v"] if n_c else None, "from": n_c["l"] if n_c else None, "seen": n_seen},
         "address": address,
-        "entrance": {"use": entrance, "from": entrance["from"] if entrance else None, "seen": ent_seen},
+        "entrance": {"use": entrance, "from": entrance["from"] if entrance else None, "seen": ent_seen,
+                     **({"rawDistM": entrance["rawDistM"], "rawPoint": entrance["rawPoint"]} if entrance and "rawDistM" in entrance else {})},
         "lift": (reg["elevators"] + reg["extra"].get("emergency_lifts", 0)) if reg else None, "shops": shops, "colours": colours,
     }
     if entry["entrance"]["use"]:
