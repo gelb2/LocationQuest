@@ -1,60 +1,61 @@
 // 정본: 설계서 6.1 (건물 설정이 지도에 들어가는 자리). 설정 형식은 src/shared/buildings/contract.mjs의 1.6.
 // 순수 함수와 파일 읽기만 있다. DOM과 three.js를 부르지 않는다.
 
-const API = '/api/map/buildings/';
-/** 설정 파일 위치. 발행 주소가 먼저이고, 없으면 지도 자료와 함께 실린 같은 형식의 파일을 읽는다. */
-export function settingsLocations(city, base = '/') {
-  return [API + city + '/', base + 'buildings/'];
-}
-
-async function readBody(response) {
+async function unpacked(response) {
   const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    const stream = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')));
-    return JSON.parse(await stream.text());
-  }
-  return JSON.parse(new TextDecoder().decode(bytes));
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
+const readBody = async response => JSON.parse(new TextDecoder().decode(await unpacked(response)));
 
-async function fetchFirst(places, suffix, { fetcher, signal }) {
-  for (const place of places) {
-    try {
-      const response = await fetcher(place + suffix, { signal });
-      if (response.ok) return { place, body: await readBody(response) };
-    } catch (error) {
-      if (signal?.aborted) throw error;
-    }
+/** 파일 하나. 없으면 null. */
+async function fetchJson(url, { fetcher, signal }) {
+  try {
+    const response = await fetcher(url, { signal });
+    return response.ok ? await readBody(response) : null;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return null;
   }
-  return null;
 }
 
 /** 도시의 발행 목록을 한 번 받는다. 받지 못하면 빈 설정을 돌려주고 지도는 지금처럼 그린다. */
-export async function loadBuildingSettings(city, { base = '/', fetcher = fetch, signal } = {}) {
-  const found = await fetchFirst(settingsLocations(city, base), 'current', { fetcher, signal })
-    ?? await fetchFirst(settingsLocations(city, base).slice(1), 'current.json', { fetcher, signal });
-  const list = found?.body;
+export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal } = {}) {
+  const place = base + 'buildings/', list = await fetchJson(place + 'current.json', { fetcher, signal });
   if (!list || list.v !== 1 || !list.tiles || typeof list.tiles !== 'object') return emptySettings();
   const cache = new Map();
   return {
     revision: list.revision ?? 0,
     // 발행 목록이 finishes: false를 달면(모형만 있는 설정) 새 마감 목록은 읽지 않는다.
     has: list.finishes !== false && Object.keys(list.tiles).length > 0,
-    from: found.place,
+    from: place,
     /** 부품 모형 파일(설계 1.7). 없거나 형식이 다르면 던진다. */
     model(hash) {
       if (!cache.has('model ' + hash)) {
-        cache.set('model ' + hash, fetchFirst([found.place], found.place.startsWith('/api') ? `models/${hash}` : `models/${hash}.json.gz`, { fetcher, signal })
-          .then(file => { if (file?.body?.v !== 1 || !Array.isArray(file.body.ops)) throw new Error('부품 모형 ' + hash + '를 읽지 못했습니다.'); return file.body; }));
+        cache.set('model ' + hash, fetchJson(`${place}models/${hash}.json.gz`, { fetcher, signal })
+          .then(file => { if (file?.v !== 1 || !Array.isArray(file.ops)) throw new Error('부품 모형 ' + hash + '를 읽지 못했습니다.'); return file; }));
       }
       return cache.get('model ' + hash);
+    },
+    /** 빌드가 미리 세운 조각의 모형 묶음(tools/bake-landmarks.mjs)의 바이트. 없으면 null이고 지도가 그 자리에서 세운다. */
+    async meshes(id) {
+      const hash = list.meshes?.[id];
+      if (!hash) return null;
+      try {
+        const response = await fetcher(`${place}meshes/${id}-${hash}.bin.gz`, { signal });
+        return response.ok ? await unpacked(response) : null;
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        return null;
+      }
     },
     /** 조각의 설정 `{건물키: 설정}`. 목록에 없거나 받지 못하면 빈 객체. */
     tileSettings(id) {
       const hash = list.tiles[id];
       if (!hash) return Promise.resolve({});
       if (!cache.has(id)) {
-        cache.set(id, fetchFirst([found.place], found.place.startsWith('/api') ? `tiles/${id}-${hash}` : `tiles/${id}-${hash}.json.gz`, { fetcher, signal })
-          .then(file => (file?.body?.v === 1 && file.body.tile === id ? file.body.buildings ?? {} : {}), () => ({})));
+        cache.set(id, fetchJson(`${place}tiles/${id}-${hash}.json.gz`, { fetcher, signal })
+          .then(file => (file?.v === 1 && file.tile === id ? file.buildings ?? {} : {}), () => ({})));
       }
       return cache.get(id);
     },
@@ -62,7 +63,7 @@ export async function loadBuildingSettings(city, { base = '/', fetcher = fetch, 
 }
 
 export function emptySettings() {
-  return { revision: 0, has: false, from: null, tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
+  return { revision: 0, has: false, from: null, meshes: () => Promise.resolve(null), tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
 }
 
 import { gable } from '../world-real/residential-roofs.js';
@@ -118,6 +119,8 @@ export function applyBuildingSettings(data, entries) {
   for (const list of [data.structures.buildings, data.edge?.buildings ?? []]) {
     for (const item of list) {
       const entry = entries[item.sourceId];
+      // 손으로 만든 모형이 서거나 한옥으로 서 있는 건물은 윤곽 한 점도 바꾸지 않는다(제작기 run/standing.mjs).
+      if (entry?.keep) { count++; continue; }
       // 설정이 있는 조각에서는 설정이 없는 건물도 짧은 변을 정리한다: 새 마감의 부품이 변마다 짝을 맞춘다.
       if (!entry) { if (item.ring && Object.keys(entries).length) item.ring = dedupeRing(item.ring); continue; }
       count++;

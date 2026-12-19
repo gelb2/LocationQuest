@@ -13,6 +13,9 @@
 | `heritage.py list`, `details` | 국가유산청 열린 API로 서울 국가유산 목록과 상세를 받는다 | `khs-seoul-list.json`, `khs-detail.jsonl` |
 | `roster.py` | 모든 원천을 합쳐 명단을 만든다. 항목마다 들어온 이유(`reasons`)와 건물 번호(OSM, GIS)를 남긴다 | `roster.json`(등급 1·2), `roster-tier3.jsonl` |
 | `export_list.py` | 명단을 설계 1.5의 `list.json`으로 내보낸다 | `list.json` |
+| `join_keys.py` | 구역의 명소를 명단에서 새로 읽고 건물번호를 바로잡는다. 실행기의 "명소 번호 잇기" 단계 | `list.json` |
+| `linking.mjs` | 명소와 건물의 이름·용도·층수·거리를 견준다 | |
+| `instances.mjs` | 규칙을 지난 건물에만 명소 모형을 세운다. 안 맞는 연결이 남으면 종료 코드 1 | `models/<구역>/`, `models/links-<구역>.json` |
 | `photo_inventory.py` | 가진 사진을 모두 찾아 해시·크기를 적는다 | `photos-index.json` |
 | `photo-annotations.json` | 사진을 직접 열어 건물·면·같은 건물 근거(간판·주소·길 모양·옆 건물 가운데 둘)를 적은 것(저장소에 커밋) | |
 | `refs.py run --zone <구역>` | 1~7단계를 면마다 차례로 찾고 장부에 적는다 | `searches.jsonl`, `references.json`, `photos/<명소>/` |
