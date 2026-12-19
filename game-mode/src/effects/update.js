@@ -1,10 +1,11 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
 import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
-import { collapseBuilding, concreteDebris, damageBuilding, destructibleBuildings, fallingTiers, fracturedChunks, refBuildings, spawnBuildingDebris, spawnFloorDustRing } from '../world/buildings.js';
+import { buildingGap, buildingsNear, collapseBuilding, concreteDebris, damageBuilding, destructibleBuildings, fallingTiers, fracturedChunks, overBuilding, refBuildings, spawnBuildingDebris, spawnFloorDustRing } from '../world/buildings.js';
 import { MAX_GROUND_FIRES, flameStreams, groundFires, projectiles, shellCasings, shockwaves, spawnImpactExplosion, spawnShockwave, spawnSprite, vfxParticles } from './spawn.js';
 import { fireSalvo, matchesTargetMode } from '../weapons/guns.js';
 import { crushedWrecks, enemies, enemyGroup } from '../enemies/assets.js';
@@ -150,7 +151,8 @@ export function updateVFX(dt) {
     if (pr.fromEnemy) {
       const dxP = pr.grp.position.x - tankRoot.position.x;
       const dzP = pr.grp.position.z - tankRoot.position.z;
-      if (Math.hypot(dxP, dzP) <= 6.2 && pr.grp.position.y >= 0.4 && pr.grp.position.y <= 7.2) {
+      const yP = field.ready ? pr.grp.position.y - tankRoot.position.y : pr.grp.position.y; // 원본은 지면이 0m 근처, 시험장은 해발 높이다
+      if (Math.hypot(dxP, dzP) <= 6.2 && yP >= 0.4 && yP <= 7.2) {
         hitPlayer = true;
       }
     } else {
@@ -190,20 +192,22 @@ export function updateVFX(dt) {
     let directHitBuilding = null;
     if (refBuildings.visible && !directHitEnemy && !hitPlayer) {
       const pp = pr.grp.position;
-      for (let bi = 0; bi < destructibleBuildings.length; bi++) {
-        const b = destructibleBuildings[bi];
+      const nearby = buildingsNear(pp.x, pp.z, 2);
+      for (let bi = 0; bi < nearby.length; bi++) {
+        const b = nearby[bi];
         if (b.state !== 'intact') continue;
-        if (Math.abs(pp.x - b.x) <= b.w * 0.5 + 0.7 && Math.abs(pp.z - b.z) <= b.d * 0.5 + 0.7 && pp.y >= b.baseY - 1.5 && pp.y <= b.baseY + b.h + 0.8) {
+        if (overBuilding(b, pp.x, pp.z, 0.7) && pp.y >= b.baseY - 1.5 && pp.y <= b.baseY + b.h + 0.8) {
           directHitBuilding = b;
           break;
         }
       }
     }
 
-    const groundAtProj = sampleTerrainHeight(pr.grp.position.x, pr.grp.position.z);
+    const groundAtProj = sampleTerrainHeight(pr.grp.position.x, pr.grp.position.z, pr.grp.position.y);
     const hitGround = pr.grp.position.y <= groundAtProj + 0.22;
     if (hitPlayer || directHitEnemy || directHitBuilding || hitGround || pr.age >= pr.maxLife) {
       const hitPt = pr.grp.position.clone();
+      if (field.ready) field.onHit(pr, { hitPlayer, directHitEnemy, directHitBuilding, hitGround });
       const bDir = pr.vel.clone().setY(0);
       if (hitPlayer) {
         const isHeavyHit = pr.kind === 'enemyShell' || pr.kind === 'enemyRocket';
@@ -242,9 +246,9 @@ export function updateVFX(dt) {
           if (hitPt.distanceTo(tmpEPos) <= splashR) damageEnemy(en, splashDmg, hitPt);
         });
         if (refBuildings.visible && pr.kind === 'main') {
-          destructibleBuildings.forEach(b => {
+          buildingsNear(hitPt.x, hitPt.z, splashR + 3.0).forEach(b => {
             if (b.state !== 'intact' || b === directHitBuilding) return;
-            const d2 = Math.hypot(Math.max(0, Math.abs(hitPt.x - b.x) - b.w * 0.5), Math.max(0, Math.abs(hitPt.z - b.z) - b.d * 0.5));
+            const d2 = buildingGap(b, hitPt.x, hitPt.z);
             if (d2 <= splashR + 3.0) damageBuilding(b, 95, hitPt, bDir);
           });
         }
@@ -318,10 +322,11 @@ export function updateVFX(dt) {
     }
     // Hit buildings
     if (!hitSomething && refBuildings.visible) {
-      for (let bi = 0; bi < destructibleBuildings.length; bi++) {
-        const b = destructibleBuildings[bi];
+      const nearby = buildingsNear(fs.pos.x, fs.pos.z, 2);
+      for (let bi = 0; bi < nearby.length; bi++) {
+        const b = nearby[bi];
         if (b.state !== 'intact') continue;
-        if (Math.abs(fs.pos.x - b.x) <= b.w * 0.5 + 0.8 && Math.abs(fs.pos.z - b.z) <= b.d * 0.5 + 0.8 && fs.pos.y >= b.baseY - 1.0 && fs.pos.y <= b.baseY + b.h + 0.6) {
+        if (overBuilding(b, fs.pos.x, fs.pos.z, 0.8) && fs.pos.y >= b.baseY - 1.0 && fs.pos.y <= b.baseY + b.h + 0.6) {
           damageBuilding(b, 4.5, fs.pos, fs.vel.clone().setY(0));
           hitSomething = true;
           break;
@@ -381,8 +386,9 @@ export function updateVFX(dt) {
     }
   }
 
-  for (let i = 0; i < destructibleBuildings.length; i++) {
-    const b = destructibleBuildings[i];
+  const moving = field.ready ? field.separate : destructibleBuildings; // 시험장은 묶음에서 떼어 낸 건물만 따로 움직인다
+  for (let i = 0; i < moving.length; i++) {
+    const b = moving[i];
     if (b.state === 'intact') {
       if (b.shake > 0) {
         b.shake = Math.max(0, b.shake - dt * 3.8);
@@ -562,10 +568,11 @@ export function updateVFX(dt) {
       let crashBld = null;
       if (w.isJet && refBuildings.visible) {
         const wp = w.root.position;
-        for (let bi = 0; bi < destructibleBuildings.length; bi++) {
-          const b = destructibleBuildings[bi];
+        const nearby = buildingsNear(wp.x, wp.z, 4);
+        for (let bi = 0; bi < nearby.length; bi++) {
+          const b = nearby[bi];
           if (b.state !== 'intact') continue;
-          if (Math.abs(wp.x - b.x) <= b.w * 0.5 + 2.5 && Math.abs(wp.z - b.z) <= b.d * 0.5 + 2.5 && wp.y >= b.baseY && wp.y <= b.baseY + b.h + 1.5) {
+          if (overBuilding(b, wp.x, wp.z, 2.5) && wp.y >= b.baseY && wp.y <= b.baseY + b.h + 1.5) {
             crashBld = b; break;
           }
         }
@@ -619,8 +626,9 @@ export function updateVFX(dt) {
     c.mesh.rotation.x += c.angVel.x * dt;
     c.mesh.rotation.y += c.angVel.y * dt;
     c.mesh.rotation.z += c.angVel.z * dt;
-    if (c.mesh.position.y <= c.radius + 0.02) {
-      c.mesh.position.y = c.radius + 0.02;
+    const floorY = (field.ready ? sampleTerrainHeight(c.mesh.position.x, c.mesh.position.z, c.mesh.position.y) : 0) + c.radius + 0.02;
+    if (c.mesh.position.y <= floorY) {
+      c.mesh.position.y = floorY;
       if (Math.abs(c.vel.y) > 1.2) {
         c.vel.y = -c.vel.y * 0.42;
         c.vel.x *= 0.68; c.vel.z *= 0.68;

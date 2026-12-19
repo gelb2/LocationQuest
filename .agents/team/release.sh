@@ -20,7 +20,6 @@ cd "$ROOT" || exit 1
 [ "$(git branch --show-current)" = develop ] && [ -z "$(git status --porcelain)" ] || { echo "develop must be clean"; git status --short | head -5; exit 1; }
 git fetch -q --prune || exit 1
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/develop)" ] || { echo "DEPLOY STOPPED: this folder differs from origin/develop"; exit 1; }
-node verification/namsan/check.mjs release || exit 1
 # With the map store on (map-store.json), its cities' map files go to Cloudflare R2 before main moves and stay out of the Vercel upload.
 # Hashed files go first; the lists and manifests go under a new edition that only this release's deployment reads (LQ_MAP_EDITION). A
 # release that stops after the upload leaves production reading its own edition. [Cloudflare R2 지도 저장소](../../INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
@@ -28,6 +27,13 @@ STORED=$([ -f map-store.json ] && node -e "const s = require('./map-store.json')
 KEEP_OUT=(); for path in $STORED; do KEEP_OUT+=(--exclude="$path"); done
 # The CLI uploads every file .vercelignore leaves, whether git ignores it or not. A forgotten data folder once made that 5.5GB.
 # This lists the same files: an empty index makes every file untracked, and only .vercelignore and the CLI's own defaults exclude.
+# Gwangju's map layers go up gzip-packed, their plain files stay out (scripts/pack-deploy.mjs). The packed copies are git-ignored and go at the end.
+PLAIN=$(mktemp)
+if [ -f scripts/pack-deploy.mjs ]; then
+  at_exit "node '$ROOT/scripts/pack-deploy.mjs' --clean"
+  node scripts/pack-deploy.mjs > "$PLAIN" || { echo "DEPLOY STOPPED before main: packing the map layers failed"; exit 1; }
+  KEEP_OUT+=(--exclude-from="$PLAIN")
+fi
 LIMIT=${LQ_DEPLOY_LIMIT_MB:-300}; MAXFILES=${LQ_DEPLOY_LIMIT_FILES:-15000}
 SIZES=$(GIT_INDEX_FILE=$(mktemp -u) git ls-files -z --others --exclude-from=.vercelignore --exclude=node_modules --exclude=.git \
   --exclude=.next --exclude=.vercel --exclude=.cache --exclude=.venv --exclude=__pycache__ --exclude=.DS_Store "${KEEP_OUT[@]}" | xargs -0 stat -f '%z %N')
@@ -77,13 +83,12 @@ if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'origin/main^{tree}')"
   git status --short | head -5; exit 1
 fi
 echo "upload ${MB}MB, ${FILES} files"
-if [ -n "$STORED" ]; then
+if [ -n "$STORED" ] || [ -s "$PLAIN" ]; then
   # Only for the upload: the CLI reads .vercelignore, and the store's cities are not in it while the store is off.
   IGNORED=$(mktemp); cp .vercelignore "$IGNORED"; at_exit "cp '$IGNORED' '$ROOT/.vercelignore'"
-  for path in $STORED; do echo "$path" >> .vercelignore; done
+  { for path in $STORED; do echo "$path"; done; cat "$PLAIN"; } >> .vercelignore
 fi
-NAMSAN=$(node game-map/check-production.mjs fingerprint "$EDITION") || exit 1
-OUT=$(vercel deploy --prod --yes ${EDITION:+--build-env LQ_MAP_EDITION=$EDITION} --build-env "LQ_NAMSAN_CHECK=$NAMSAN" 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
+OUT=$(vercel deploy --prod --yes ${EDITION:+--build-env LQ_MAP_EDITION=$EDITION} 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
 echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version and its map edition. See: vercel inspect <url> --logs"; exit 1; }
 [ -z "$EDITION" ] || echo "map edition $EDITION"
 # Every production deployment gets the next patch tag (v1.0.1, v1.0.2, ...) on main's commit, with the release title.

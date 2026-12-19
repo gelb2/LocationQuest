@@ -185,3 +185,9 @@ body[data-input="touch"][data-device="tablet"][data-panel="open"][data-orient="l
 #lab .lab-sound button:disabled { opacity: 0.35; cursor: default; }
 #lab .lab-mute { padding: 1px 7px; font-size: 10.5px; margin-left: 6px; }
 body[data-input="touch"][data-device="phone"] #lab { top: calc(max(10px, env(safe-area-inset-top)) + 54px); left: max(10px, env(safe-area-inset-left)); width: calc(100vw - 20px); max-height: calc(100dvh - 130px); }
+
+/* 광주 시험장(?field=gwangju): 여는 동안의 화면과 아래쪽 한 줄 집계 */
+.field-loading { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: #16181a; color: #d8d2c6; font-size: 17px; }
+.field-status { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6; max-width: 92vw; padding: 6px 12px; border-radius: 6px; background: rgba(16, 18, 20, 0.72); color: #e8e2d6; font-size: 12.5px; line-height: 1.45; text-align: center; word-break: keep-all; pointer-events: none; }
+body[data-field] .hint, body[data-field] .tex-preview { display: none; }
+body[data-input="touch"] .field-status { bottom: auto; top: calc(8px + env(safe-area-inset-top)); font-size: 11px; }

@@ -55,14 +55,27 @@ const mallWings = [
   ] },
 ];
 
+function insideRing(ring, x, z) {
+  let hit = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[j];
+    if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) hit = !hit;
+  }
+  return hit;
+}
+
 export function lottePlan(plan, buildings, { anchor }) {
   const isTower = plan.thing === '월드타워동';
-  const sourceId = isTower ? 'osm/way/914963586' : 'osm/way/357630219';
-  const shells = buildings.filter(item => item.sourceId === sourceId).map(({ id }) => ({
+  // The records hold the complex as many small parts (a 192 m box on one lot, gates, a flat slab under the tower) under several keys.
+  // Everything that stands on the ground of the model gives way to it.
+  const [e, s] = anchor, shift = [209200 - 210240 - e, 551040 - 546040 - s];
+  const stands = ([x, z]) => isTower ? Math.hypot(x - plan.point[0], z - plan.point[1]) < 46
+    : mallWings.some(({ ring }) => insideRing(ring, x - shift[0], z - shift[1]));
+  const shells = buildings.filter(item => item.ring && stands(item.point)).map(({ id }) => ({
     id, baseY: plan.floor, heightM: isTower ? towerHeight : 78,
   }));
-  // The cream cylinder in front of the tower (OSM way 357630220, 61 m) is its own building; the photographs show it as smooth cream cladding.
-  const round = isTower ? undefined : buildings.find(item => item.sourceId === 'osm/way/357630220');
+  // The cream block in front of the tower (OSM way 357630220, 61 m) is its own building; the photographs show it as white cladding.
+  const round = isTower ? undefined : buildings.find(item => ['osm/way/357630220', 'ngii/B0010000000RHJMVK'].includes(item.sourceId));
   if (round) shells.push({ id: round.id, baseY: round.baseY ?? plan.floor, heightM: round.heightM });
   return { ...plan, anchor, isTower, shells, round };
 }
@@ -225,7 +238,9 @@ export function assembleLotte(group, plan, ground, material) {
       const at = y => open.map(([px, pz]) => [px, floorAt + y, pz]);
       wall(body, [at(-1.5), at(4), at(h - 1.2), at(h)], '#e8e3d6', cladding);
       roof(body, at(h), '#9a9a94');
-      for (let level = 1; level < Math.round(h / 4.2); level++) wall(body, [at(level * 4.2 - .3), at(level * 4.2)], '#cfd0cc', steel);
+      // The photograph from Seokchon Lake shows dark glass bands between white floors.
+      const out = k => y => at(y).map(([px, py, pz]) => [middle[0] + (px - middle[0]) * k, py, middle[1] + (pz - middle[1]) * k]), band = out(1.003);
+      for (let level = 2; level < Math.round(h / 5); level++) wall(body, [band(level * 5), band(level * 5 + 2.6)], '#3d4d58', glass);
       addBuilding(group, body.build(), material, '원통동', 0, plan.floor, 0);
     }
   }

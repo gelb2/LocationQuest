@@ -1,5 +1,6 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
 import { scene } from '../scene.js';
 import { ground, sampleTerrainHeight } from './terrain.js';
@@ -11,7 +12,7 @@ import { tankRoot } from '../tank/hull.js';
 // 실제 도시 정밀 모델링은 LocationQuest 본체(world-real/) 자산으로 교체하되,
 // 아래의 4종 구조 붕괴 인터페이스(cake / shatter / scatter / topple)를 연결하는 기준안으로 사용하세요.
 export const refBuildings = new THREE.Group();
-const rubbleGroup = new THREE.Group();
+export const rubbleGroup = new THREE.Group();
 scene.add(rubbleGroup);
 
 // Procedural Seoul architectural facade textures (generated once at startup, zero runtime stutter)
@@ -127,13 +128,13 @@ const texBrick = makeSeoulFacadeTex('brick');
 const texLimestone = makeSeoulFacadeTex('limestone');
 const texOfficetel = makeSeoulFacadeTex('officetel');
 
-const bldMat = new THREE.MeshStandardMaterial({ map: texLimestone, roughness: 0.78, metalness: 0.12 });
-const bldCurtainMat = new THREE.MeshStandardMaterial({ map: texCurtain, roughness: 0.28, metalness: 0.45 });
-const bldSilverMat = new THREE.MeshStandardMaterial({ map: texSilver, roughness: 0.24, metalness: 0.52 });
-const bldBrickMat = new THREE.MeshStandardMaterial({ map: texBrick, roughness: 0.88, metalness: 0.05 });
-const bldOfficetelMat = new THREE.MeshStandardMaterial({ map: texOfficetel, roughness: 0.80, metalness: 0.12 });
-const bldDmgMat = new THREE.MeshStandardMaterial({ color: 0x3f3c38, roughness: 0.96, metalness: 0.08 });
-const exposedCoreMat = new THREE.MeshStandardMaterial({ color: 0x35322e, roughness: 0.98, metalness: 0.06 });
+export const bldMat = new THREE.MeshStandardMaterial({ map: texLimestone, roughness: 0.78, metalness: 0.12 });
+export const bldCurtainMat = new THREE.MeshStandardMaterial({ map: texCurtain, roughness: 0.28, metalness: 0.45 });
+export const bldSilverMat = new THREE.MeshStandardMaterial({ map: texSilver, roughness: 0.24, metalness: 0.52 });
+export const bldBrickMat = new THREE.MeshStandardMaterial({ map: texBrick, roughness: 0.88, metalness: 0.05 });
+export const bldOfficetelMat = new THREE.MeshStandardMaterial({ map: texOfficetel, roughness: 0.80, metalness: 0.12 });
+export const bldDmgMat = new THREE.MeshStandardMaterial({ color: 0x3f3c38, roughness: 0.96, metalness: 0.08 });
+export const exposedCoreMat = new THREE.MeshStandardMaterial({ color: 0x35322e, roughness: 0.98, metalness: 0.06 });
 const winMat = new THREE.MeshStandardMaterial({ color: 0x222c34, roughness: 0.22, metalness: 0.55 });
 const lobbyGlassMat = new THREE.MeshStandardMaterial({ color: 0x2f4450, roughness: 0.18, metalness: 0.48 });
 const steelTrimMat = new THREE.MeshStandardMaterial({ color: 0x9aa4aa, roughness: 0.38, metalness: 0.72 });
@@ -141,8 +142,8 @@ const charcoalMetalMat = new THREE.MeshStandardMaterial({ color: 0x455058, rough
 const plinthMat = new THREE.MeshStandardMaterial({ color: 0x6f6c66, roughness: 0.92, metalness: 0.05 });
 const greenRoofMat = new THREE.MeshStandardMaterial({ color: 0x3f6b56, roughness: 0.88, metalness: 0.04 });
 const concreteRoofMat = new THREE.MeshStandardMaterial({ color: 0x6d6c68, roughness: 0.92, metalness: 0.05 });
-const rubbleMat = new THREE.MeshStandardMaterial({ color: 0x56524d, roughness: 0.96, metalness: 0.05 });
-const rebarMat = new THREE.MeshStandardMaterial({ color: 0x2d2622, roughness: 0.72, metalness: 0.68 });
+export const rubbleMat = new THREE.MeshStandardMaterial({ color: 0x56524d, roughness: 0.96, metalness: 0.05 });
+export const rebarMat = new THREE.MeshStandardMaterial({ color: 0x2d2622, roughness: 0.72, metalness: 0.68 });
 
 // N Seoul Tower specific materials (matching LocationQuest namsan-tower.js palette)
 const nTowerConcreteMat = new THREE.MeshStandardMaterial({ color: 0xdcd9d2, roughness: 0.74, metalness: 0.04 });
@@ -164,6 +165,13 @@ export const concreteDebris = [];
 export const fracturedChunks = [];
 export const fallingTiers = [];
 export const aimableObjects = [ground];
+
+/** 맞을 수 있는 건물. 원본은 전부, 시험장은 그 자리 둘레(reach m)의 건물·다리 칸만 준다. */
+export const buildingsNear = (x, z, reach) => field.ready ? field.near(x, z, reach) : destructibleBuildings;
+/** 점이 건물 둘레 pad 안인지. 원본 건물은 축에 나란한 상자, 시험장 건물은 실제 윤곽이다. */
+export const overBuilding = (b, x, z, pad) => b.ring ? field.gap(b, x, z) <= pad : Math.abs(x - b.x) <= b.w * 0.5 + pad && Math.abs(z - b.z) <= b.d * 0.5 + pad;
+/** 건물 윤곽까지의 수평 거리(안이면 0). */
+export const buildingGap = (b, x, z) => b.ring ? field.gap(b, x, z) : Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w * 0.5), Math.max(0, Math.abs(z - b.z) - b.d * 0.5));
 export function isWorldVisible(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
 
 
@@ -196,6 +204,7 @@ export function spawnBuildingDebris(x, yBase, z, w, h, d, count, outDir, customM
 }
 
 function createRubbleMound(b) {
+  if (b.ring) return field.rubble(b);
   const grp = new THREE.Group();
   grp.position.set(b.x, b.baseY, b.z);
   // Broken lower concrete stump / sheared core
@@ -255,7 +264,7 @@ function addFoundationPlinth(parent, w, d, depth = 4.2) {
 }
 
 // Helper: build internal exposed reinforced-concrete core + floor slabs (shown when damaged)
-function buildInternalCore(w, h, d) {
+export function buildInternalCore(w, h, d) {
   const coreGrp = new THREE.Group();
   const cw = Math.max(2.4, w * 0.62), cd = Math.max(2.4, d * 0.62);
   const shaft = new THREE.Mesh(new THREE.BoxGeometry(cw, h * 0.88, cd), exposedCoreMat);
@@ -827,8 +836,9 @@ function spawnBuildingFracture(b, pushDir, hitPt) {
   const sideDir = new THREE.Vector3(-dir.z, 0, dir.x);
   const impact = hitPt ? hitPt.clone() : new THREE.Vector3(b.x - dir.x * b.w * 0.4, b.baseY + Math.min(4.0, b.h * 0.35), b.z - dir.z * b.d * 0.4);
 
-  const nx = b.w >= 16 ? 3 : 2;
-  const nz = b.d >= 16 ? 3 : 2;
+  // 실제 건물은 시안보다 훨씬 넓은 것이 있어 조각 크기가 7m 안팎이 되게 나누고 아래에서 솎는다.
+  const nx = b.ring ? Math.max(2, Math.round(b.w / 7)) : (b.w >= 16 ? 3 : 2);
+  const nz = b.ring ? Math.max(2, Math.round(b.d / 7)) : (b.d >= 16 ? 3 : 2);
   const ny = Math.max(2, Math.min(5, Math.round(b.h / 5.5)));
   const cw = b.w / nx, ch = Math.min(b.h, 24) / ny, cd = b.d / nz;
   const maxSpan = Math.hypot(b.w, b.h, b.d) + 1.0;
@@ -838,15 +848,21 @@ function spawnBuildingFracture(b, pushDir, hitPt) {
       for (let iz = 0; iz < nz; iz++) {
         const isShell = ix === 0 || ix === nx - 1 || iz === 0 || iz === nz - 1 || iy === ny - 1;
         if (!isShell || Math.random() < 0.25) continue;
+        if (b.ring && Math.random() > 45 / (nx * nz)) continue; // 넓은 건물은 조각을 솎아 개수를 묶는다
 
-        const px = b.x - b.w * 0.5 + (ix + 0.5) * cw;
+        let px = b.x - b.w * 0.5 + (ix + 0.5) * cw;
         const py = b.baseY + (iy + 0.5) * ch;
-        const pz = b.z - b.d * 0.5 + (iz + 0.5) * cd;
+        let pz = b.z - b.d * 0.5 + (iz + 0.5) * cd;
+        if (b.ring) {
+          [px, pz] = field.turned(b, px - b.x, pz - b.z);
+          if (field.gap(b, px, pz) > 1) continue;
+        }
 
         const matPick = (iy % 2 === 1 && Math.random() < 0.35) ? winMat : (Math.random() < 0.55 ? bldDmgMat : b.facadeMat);
         const m = new THREE.Mesh(debrisGeo, matPick);
         m.scale.set(cw * (0.72 + Math.random() * 0.24), ch * (0.68 + Math.random() * 0.24), cd * (0.72 + Math.random() * 0.24));
         m.position.set(px, py, pz);
+        if (b.ring) m.rotation.y = b.yaw;
         m.castShadow = iy < 2;
         m.receiveShadow = true;
         rubbleGroup.add(m);
@@ -956,6 +972,7 @@ function spawnConcreteShatter(b, hitPt, dir) {
 
 export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
   if (!b || b.state !== 'intact') return;
+  if (b.ring && field.beforeCollapse(b, pushDir, hitPt)) return;
   b.state = 'collapsing';
   b.hp = 0;
   if (b.craters) {
@@ -1120,6 +1137,7 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
 
 export function damageBuilding(b, dmg, hitPt, pushDir) {
   if (!b || b.state !== 'intact') return;
+  if (b.ring) field.beforeDamage(b);
   b.hp = Math.max(0, b.hp - dmg);
   b.shake = Math.min(1.0, b.shake + (b.isTall ? 0.45 : 0.75));
   const hpRatio = b.hp / b.maxHp;
@@ -1178,6 +1196,7 @@ export function damageBuilding(b, dmg, hitPt, pushDir) {
 }
 
 export function resetBuildings() {
+  if (field.ready) { field.restore(); return; }
   for (let i = fracturedChunks.length - 1; i >= 0; i--) {
     rubbleGroup.remove(fracturedChunks[i].mesh);
   }
@@ -1220,13 +1239,15 @@ export function resetBuildings() {
 export function resolveTankBuildingCollisions(dt, sinY, cosY, drive) {
   if (!refBuildings.visible) return;
   const tankR = 6.2;
-  for (let i = 0; i < destructibleBuildings.length; i++) {
-    const b = destructibleBuildings[i];
+  const nearby = buildingsNear(tankRoot.position.x, tankRoot.position.z, 8);
+  for (let i = 0; i < nearby.length; i++) {
+    const b = nearby[i];
     if (b.hitCooldown > 0) b.hitCooldown = Math.max(0, b.hitCooldown - dt);
-    if (b.state !== 'intact') continue;
+    if (b.state !== 'intact' || b.isDeck) continue;
     const hw = b.w * 0.5, hd = b.d * 0.5;
-    const cx = THREE.MathUtils.clamp(tankRoot.position.x, b.x - hw, b.x + hw);
-    const cz = THREE.MathUtils.clamp(tankRoot.position.z, b.z - hd, b.z + hd);
+    let cx = THREE.MathUtils.clamp(tankRoot.position.x, b.x - hw, b.x + hw);
+    let cz = THREE.MathUtils.clamp(tankRoot.position.z, b.z - hd, b.z + hd);
+    if (b.ring) [cx, cz] = field.touch(b, tankRoot.position.x, tankRoot.position.z);
     const dx = tankRoot.position.x - cx;
     const dz = tankRoot.position.z - cz;
     const dist = Math.hypot(dx, dz);

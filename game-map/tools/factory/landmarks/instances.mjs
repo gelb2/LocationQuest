@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { dedupeRing } from '../../../src/mapped/building-settings.js';
 import { faces } from '../../../src/world-real/jongno/facade-kit.js';
 
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(' '); return [key, rest.join(' ') || true]; })), here = new URL('.', import.meta.url).pathname;
@@ -82,7 +83,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   for (const [key, { model, landmarks, type, building, name }] of made) {
     count[type] = (count[type] ?? 0) + 1;
     if (partsModel) try {
-      const context = { outlines: [building.ring], holes: building.holes, heightM: building.heightM, floors: building.floors, year: building.year, use: building.use }, near = partsModel(model, context); partsModel(model, { ...context, fine: false });
+      const context = { outlines: [dedupeRing(building.ring)], holes: building.holes, heightM: building.heightM, floors: building.floors, year: building.year, use: building.use }, near = partsModel(model, context); partsModel(model, { ...context, fine: false });
       for (const g of [near.wall, near.parts]) if (g && !g.attributes.position.array.every(Number.isFinite)) throw new Error('좌표가 숫자가 아니다');
       heavy.push([near.triangles, name, type]);
     } catch (error) { bad.push(`${name}(${type}): ${error.message}`); continue; }

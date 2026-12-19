@@ -1,6 +1,7 @@
 // 정본: [게임 모드 계획](../../records/GAME-MODE-PLAN-20261219.md) · 원본 [ht_03_3_3d.html](../../references/Gemini/ht_03_3_3d.html)
 import * as THREE from './compat/three.js';
 import { late } from './late.js';
+import { field } from './field/hook.js';
 // 모듈은 원본 스크립트의 위에서 아래 순서대로 실행해야 한다.
 import './textures/armor-pbr.js';
 import './audio/index.js';
@@ -51,12 +52,8 @@ const trackDustAnchors = [
 ];
 const tmpDustPos = new THREE.Vector3();
 
-let last = 0;
-function animate(ts) {
-  if (!last) last = ts;
-  const dt = Math.min(0.05, (ts - last) / 1000);
-  last = ts;
-
+// 한 번의 갱신. 원본 화면은 그림마다 한 번, 시험장은 1/60초 고정 간격으로 부른다.
+function update(ts, dt) {
   let throttle = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
   let steer = (keys.a ? 1 : 0) - (keys.d ? 1 : 0);
   if (late.demoCruise && throttle === 0 && steer === 0) {
@@ -67,6 +64,8 @@ function animate(ts) {
     else                       { throttle = 0;    steer = -1.0; }
   }
 
+  if (field.ready && field.sim) ({ throttle, steer } = field.pilot(dt));
+
   const drive = steeringPolicy.update(throttle, steer, dt);
   const dYaw = drive.yawRate * dt;
   tankRoot.rotation.y += dYaw;
@@ -74,8 +73,11 @@ function animate(ts) {
   const cosY = Math.cos(tankRoot.rotation.y);
   tankRoot.position.x += sinY * drive.linearVel * dt;
   tankRoot.position.z += cosY * drive.linearVel * dt;
-  tankRoot.position.x = THREE.MathUtils.clamp(tankRoot.position.x, -165, 165);
-  tankRoot.position.z = THREE.MathUtils.clamp(tankRoot.position.z, -165, 165);
+  if (field.ready) field.limitTank(steeringPolicy);
+  else {
+    tankRoot.position.x = THREE.MathUtils.clamp(tankRoot.position.x, -165, 165);
+    tankRoot.position.z = THREE.MathUtils.clamp(tankRoot.position.z, -165, 165);
+  }
   resolveTankBuildingCollisions(dt, sinY, cosY, drive);
 
   if (late.stabilizerOn && Math.abs(dYaw) > 1e-6) {
@@ -129,15 +131,17 @@ function animate(ts) {
   late.camShake *= Math.pow(0.015, dt);
   const sx = (Math.random() - 0.5) * late.camShake;
   const sy = (Math.random() - 0.5) * late.camShake;
-  const cx = late.camTarget.x + Math.sin(late.camYaw) * Math.cos(late.camPitch) * late.camDist + sx;
-  const cy = late.camTarget.y + Math.sin(late.camPitch) * late.camDist + sy;
-  const cz = late.camTarget.z + Math.cos(late.camYaw) * Math.cos(late.camPitch) * late.camDist;
+  const camReach = field.ready ? field.camReach(dt) : late.camDist; // 시험장: 건물이 탱크를 가리면 당긴다
+  const cx = late.camTarget.x + Math.sin(late.camYaw) * Math.cos(late.camPitch) * camReach + sx;
+  const cy = late.camTarget.y + Math.sin(late.camPitch) * camReach + sy;
+  const cz = late.camTarget.z + Math.cos(late.camYaw) * Math.cos(late.camPitch) * camReach;
   camera.position.set(cx, cy, cz);
   camera.lookAt(late.camTarget);
   camera.updateMatrixWorld();
 
   // --- UPDATE HOSTILE TARGETS, VEHICLE CRUSHING (OBB TRACK FOOTPRINT) & CLAIM MAP ---
   tankRoot.updateMatrixWorld(true);
+  const groundBase = field.ready ? tankRoot.position.y : 0; // 원본의 조준 높이는 지면 0m 기준이다
   const canCrushNow = (Math.abs(drive.vL) + Math.abs(drive.vR)) > 0.35;
   const crushLocalTmp = new THREE.Vector3();
   let aliveEnemyCount = 0;
@@ -153,7 +157,8 @@ function animate(ts) {
       return;
     }
     let movedDist = 0;
-    if (!e.stationary) {
+    if (field.ready) movedDist = field.moveEnemy(e, dt, ts);
+    else if (!e.stationary) {
       e.orbitAng += e.orbitSpd * dt;
       const nx = e.anchorX + Math.sin(e.orbitAng) * e.orbitDist;
       const nz = e.anchorZ + Math.cos(e.orbitAng) * e.orbitDist;
@@ -174,7 +179,7 @@ function animate(ts) {
       const wSpin = movedDist / (e.kind === 'heavy' ? 0.36 : 0.56);
       for (let wi = 0; wi < e.wheels.length; wi++) e.wheels[wi].rotation.x += wSpin;
     }
-    if (e.kind !== 'air') {
+    if (e.kind !== 'air' && !field.ready) {
       e.root.position.y = sampleTerrainHeight(e.root.position.x, e.root.position.z);
     }
     if (e.trackShoeMesh && movedDist > 1e-4) {
@@ -249,7 +254,7 @@ function animate(ts) {
     // Gimbaled AH-64 M230 chin gun tracking
     if (e.kind === 'air' && e.chinGunGrp) {
       e.root.updateMatrixWorld(true);
-      const playerAimW = new THREE.Vector3(tankRoot.position.x, 3.8, tankRoot.position.z);
+      const playerAimW = new THREE.Vector3(tankRoot.position.x, 3.8 + groundBase, tankRoot.position.z);
       const localP = e.bodyPivot.worldToLocal(playerAimW.clone()).sub(e.chinGunGrp.position);
       const wantYaw = THREE.MathUtils.clamp(Math.atan2(localP.x, localP.z), -1.1, 1.1);
       const wantPitch = THREE.MathUtils.clamp(-Math.atan2(localP.y, Math.hypot(localP.x, localP.z)), -0.15, 0.85);
@@ -259,11 +264,11 @@ function animate(ts) {
 
     // Autonomous enemy weapon firing (120mm cannon + recoil + blast, 30mm autocannon + casings, MG bursts, ATGM/Hydra rockets)
     const distToPlayer = e.root.position.distanceTo(tankRoot.position);
-    if (late.enemyFireEnabled && distToPlayer >= 11 && distToPlayer <= 122) {
+    if (late.enemyFireEnabled && distToPlayer >= 11 && distToPlayer <= 122 && (!field.ready || field.sees(e))) {
       const atten = THREE.MathUtils.clamp(1.15 - distToPlayer / 118, 0.08, 0.62);
       const playerTgt = new THREE.Vector3(
         tankRoot.position.x + (Math.random() - 0.5) * 3.8,
-        2.6 + Math.random() * 2.4,
+        2.6 + Math.random() * 2.4 + groundBase,
         tankRoot.position.z + (Math.random() - 0.5) * 3.8
       );
       if (e.kind === 'heavy') {
@@ -492,7 +497,7 @@ function animate(ts) {
   if (!late.mainAutoAim && activeAim !== 'manual' && !late.freeLook && !late.draggedMod) {
     const rayNDC = (activeAim === 'cursor' && late.hasCursorMoved) ? cursorNDC : new THREE.Vector2(0, 0);
     aimRaycaster.setFromCamera(rayNDC, camera);
-    const aimHits = aimRaycaster.intersectObjects(aimableObjects, false).filter(h => isWorldVisible(h.object));
+    const aimHits = field.ready ? field.hits(aimRaycaster.ray) : aimRaycaster.intersectObjects(aimableObjects, false).filter(h => isWorldVisible(h.object));
     if (aimHits.length > 0) {
       aimTargetWorld.copy(aimHits[0].point);
     } else {
@@ -733,8 +738,10 @@ function animate(ts) {
   // Unified 4-point Track Surface Height Sampler (Seoul hills + crushed enemy vehicles!)
   const sinH = Math.sin(tankRoot.rotation.y), cosH = Math.cos(tankRoot.rotation.y);
   const tx = tankRoot.position.x, tz = tankRoot.position.z;
+  // 시험장: 해발 높이에 0.62를 곱하지 않도록 탱크 밑 지면을 0으로 놓고 계산한다.
+  const seat = field.ready ? field.height(tx, tz, tankRoot.position.y) : 0;
   function samplePodH(lx, lz) {
-    return sampleSurfaceHeight(tx + lx * cosH + lz * sinH, tz - lx * sinH + lz * cosH);
+    return sampleSurfaceHeight(tx + lx * cosH + lz * sinH, tz - lx * sinH + lz * cosH, tankRoot.position.y) - seat;
   }
   const hFL = samplePodH( 2.75,  4.45);
   const hFR = samplePodH(-2.75,  4.45);
@@ -742,7 +749,7 @@ function animate(ts) {
   const hRR = samplePodH(-5.05, -2.05);
   const hAvg = (hFL + hFR + hRL + hRR) * 0.25;
   const hMax = Math.max(hFL, hFR, hRL, hRR);
-  const targetGroundY = Math.max(hAvg, hMax * 0.62);
+  const targetGroundY = Math.max(hAvg, hMax * 0.62) + seat;
   const targetSlopePitch = -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
   const targetSlopeRoll  =  Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
 
@@ -750,7 +757,7 @@ function animate(ts) {
   if (typeof tankRoot.userData.surfY !== 'number') {
     tankRoot.userData.surfY = 0; tankRoot.userData.surfPitch = 0; tankRoot.userData.surfRoll = 0;
   }
-  tankRoot.userData.surfY     += (targetGroundY    - tankRoot.userData.surfY)     * suspAlpha;
+  if (!(field.ready && field.tankFalls(targetGroundY, dt))) tankRoot.userData.surfY += (targetGroundY - tankRoot.userData.surfY) * suspAlpha;
   tankRoot.userData.surfPitch += (targetSlopePitch - tankRoot.userData.surfPitch) * suspAlpha;
   tankRoot.userData.surfRoll  += (targetSlopeRoll  - tankRoot.userData.surfRoll)  * suspAlpha;
   tankRoot.position.y = tankRoot.userData.surfY;
@@ -805,7 +812,7 @@ function animate(ts) {
     const bOrigin = new THREE.Vector3(0, 0, 7.98).applyMatrix4(barrels[1].grp.matrixWorld);
     const bDir = new THREE.Vector3(0, 0, 1).transformDirection(barrels[1].grp.matrixWorld).normalize();
     barrelRaycaster.set(bOrigin, bDir);
-    const bHits = barrelRaycaster.intersectObjects(aimableObjects, false).filter(h => isWorldVisible(h.object));
+    const bHits = field.ready ? field.hits(barrelRaycaster.ray) : barrelRaycaster.intersectObjects(aimableObjects, false).filter(h => isWorldVisible(h.object));
     if (bHits.length > 0) {
       gunImpactWorld.copy(bHits[0].point);
     } else {
@@ -861,10 +868,19 @@ function animate(ts) {
     aimModeBadgeEl.textContent = `조준계: 고도 자동 → 근접 중앙 조준경 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`;
     aimModeBadgeEl.style.color = '#6df2ae';
   }
+}
 
+let last = 0;
+function animate(ts) {
+  if (!last) last = ts;
+  const real = (ts - last) / 1000;
+  last = ts;
+  if (field.ready) field.advance(real, update);
+  else update(ts, Math.min(0.05, real));
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
+if (field.id) await (await import('./field/index.js')).openField(update);
 requestAnimationFrame(animate);
 
 audio.attach(camera);

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """npm run factory -- <command>: the factory's one command (design chapter 3).
 
-  run --zone <id> | --all | --key <building key>   start check to the seventh stage, going on from what ended. Exit 0 pass, 1 not a pass, 2 refused to start
+  run --zone <구역> | --all [--failed] [--fresh]   자료 읽기부터 지도에 넣기까지 한 번에 만든다(line.py). 안 된 조각이 0일 때만 종료 코드 0
+      --failed는 앞 실행에서 안 된 조각만, --fresh는 구역의 조각을 원자료에서 다시
+  run --modules real|fixture … | --key <building key>   the checking run of the seven stages (runner.py). Exit 0 pass, 1 not a pass, 2 refused to start
   watch --zone <id> [--every 60] [--hours 12]   runs the zone again every minute until the reading ledger is closed, then it goes on to stage 3
   report --zone <id>   gathers the numbers, failure list, times and comparison pictures into F/run/report/<zone>/
   next [--zone] · status [--zone] [--json] · show <key> [--json] · retry [--zone] [--reason R] · sources · baseline · setup
@@ -26,6 +28,14 @@ def out(text=""):
 
 
 def cmd_run(args):
+    if args.modules == "auto" and not args.key:
+        # 구역 만들기: 자료 읽기부터 지도에 넣기까지(line.py)
+        from line import Line
+        names = zones.order(zones.all_zones()) if args.all else [args.zone]
+        if not names[0]:
+            out("--zone <구역> 또는 --all을 준다")
+            return 1
+        return max(Line(name, out, args.failed, args.fresh).run() for name in names)
     from runner import Zone
     store = Store()
     opts = {"argv": sys.argv[sys.argv.index("run"):] if "run" in sys.argv else ["run"], "modules": args.modules, "build": not args.no_build, "wait": not args.no_wait, "check_map": not args.no_check_map}
@@ -193,6 +203,8 @@ def main(argv=None):
     run.add_argument("--no-build", action="store_true")
     run.add_argument("--no-wait", action="store_true")
     run.add_argument("--no-check-map", action="store_true")
+    run.add_argument("--failed", action="store_true")
+    run.add_argument("--fresh", action="store_true")
     run.set_defaults(func=cmd_run)
     for name, func in (("next", cmd_next), ("status", cmd_status), ("retry", cmd_retry)):
         item = sub.add_parser(name)

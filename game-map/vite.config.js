@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileS
 import { join } from 'node:path';
 import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
 import { packSeoulDistance } from './tools/pack-seoul-distance.mjs';
+import { bakeLandmarks } from './tools/bake-landmarks.mjs';
 import { gzipSync } from 'node:zlib';
 
 /** Each scene layer also goes out gzip-compressed beside itself, so any server sends the small file. The loader checks the unpacked bytes. */
@@ -28,7 +29,10 @@ const packedLayers = () => {
         // The map takes a packed copy only up to the plain size, so a small layer that packs larger stays plain.
         if (root !== cities[0] && packed.length < plain.length) unlinkSync(path);
       }
-      if (existsSync(join(seoul, 'tiles/index.json'))) packTileCoordinates(seoul);
+      if (existsSync(join(seoul, 'tiles/index.json'))) {
+        packTileCoordinates(seoul);
+        await bakeLandmarks(seoul);
+      }
     },
   };
 };

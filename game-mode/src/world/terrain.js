@@ -1,5 +1,6 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { field } from '../field/hook.js';
 import { scene } from '../scene.js';
 
 
@@ -21,7 +22,9 @@ const TERRAIN_FEATURES = [
   { x: 0, z: 56, rx: 28, rz: 15, h: -2.6 }
 ];
 
-export function sampleTerrainHeight(x, z) {
+export function sampleTerrainHeight(x, z, y) {
+  // 시험장: 실제 고도와 다리 상판. y 는 묻는 물체의 높이로, 상판보다 한참 낮으면 다리 밑이다.
+  if (field.ready) return field.height(x, z, y);
   // Keep central spawn plaza (r < 22m) flat at y=0, smoothly blending outward
   const rCenter = Math.hypot(x, z);
   const plazaBlend = THREE.MathUtils.smoothstep(rCenter, 18, 34);
@@ -84,7 +87,7 @@ export const ground = new THREE.Mesh(
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.04 })
 );
 ground.receiveShadow = true;
-scene.add(ground);
+if (!field.id) scene.add(ground);
 
 // Terrain-conforming tactical grid + Seoul avenue centerlines (replaces flat GridHelper)
 const gridHelper = (function buildTerrainGrid() {
@@ -125,4 +128,4 @@ const gridHelper = (function buildTerrainGrid() {
   grp.add(new THREE.LineSegments(yg, new THREE.LineBasicMaterial({ color: 0xdca432, transparent: true, opacity: 0.55 })));
   return grp;
 })();
-scene.add(gridHelper);
+if (!field.id) scene.add(gridHelper);
