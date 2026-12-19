@@ -95,9 +95,9 @@ export async function shootTarget(app, c, target, id, dir, { width = 960, height
   const views = target.views ?? Object.fromEntries(distances.map(d => [d[0], d.slice(1)]));
   for (const name of ['wall', 'near', 'street'].filter(n => distanceNames.includes(n))) {
     const [away, eye, aim] = views[name];
-    // 좁은 골목에서 40m가 안 나오면 30m, 22m로 줄이고 실제 거리를 적는다.
+    // 좁은 골목에서 자리가 없으면 거리를 줄여(street 30m·22m, near 0.8배·0.65배) 다시 찾고 실제 거리를 적는다.
     let found = null, used = away;
-    for (const tryAway of name === 'street' ? [away, 30, 22] : [away]) { used = tryAway; found = await stand(page, at, target.bearing, tryAway, eye, aim, Math.max(1, tryAway * (tryAway > 20 ? .12 : .3))); if (found) break; }
+    for (const tryAway of name === 'street' ? [away, 30, 22] : name === 'wall' ? [away] : [away, Math.round(away * .8), Math.round(away * .65)].filter((v, i, a) => v >= 5 && a.indexOf(v) === i)) { used = tryAway; found = await stand(page, at, target.bearing, tryAway, eye, aim, Math.max(1, tryAway * (tryAway > 20 ? .12 : .3))); if (found) break; }
     for (const time of only) {
       if (!found) { out.push({ id: `${id}-${name}-${time}`, distance: name, time, failed: '카메라가 설 자리 없음' }); continue; }
       await page.evaluate(clock => window.__clock(clock), clocks[time]);
