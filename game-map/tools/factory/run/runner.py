@@ -91,7 +91,7 @@ class Zone:
 
     check_modules = {"P1": ("sources",), "C1": (), "L1": ("layers",), "L2": ("layers",), "F1": ("facts",), "F2": ("facts", "layers"), "F3": ("facts",), "H1": ("shape",),
                      **{name: ("verify",) for name in ("V1", "V2", "V3", "V4", "V5", "V6", "V7", "T1", "T2", "T3", "T4", "T5")}, "T6": ("sheets",), "T7": ("sheets",), "T8": ("sheets",), "W1": ("sheets",),
-                     "A1": ("audit",), "M1": ("landmarks",), "M2": ("landmarks",), "M3": ("agents",), "M4": ("agents",), "M5": ("agents",), "K1": ("stills",), "K2": ("stills",),
+                     "A1": ("audit",), "M1": ("landmarks",), "M2": ("landmarks",), "M3": ("agents",), "M4": ("agents",), "M5": ("agents",), "D1": ("viaducts",), "K1": ("stills",), "K2": ("stills",),
                      **{name: ("baseline",) for name in ("B1", "B2", "B3", "B4", "B5", "B6")}, "N1": ("publish",), "N3": ("use",)}
 
     def paths(self, patterns, tile=None):
@@ -1075,6 +1075,7 @@ class Zone:
         if "agents" not in self.blocked_modules():
             self.process_queue()
         self.run_agents()
+        self.check_viaducts()
         listing = F / "landmarks" / "list.json"
         if listing.is_file() and "landmarks" in self.origin:
             mine = [i for i in jsonio.read(listing) if i.get("zone") == self.zone]
@@ -1085,6 +1086,18 @@ class Zone:
             self.update_classes(mine)
             self.check_faces(mine, listing)
             self.check_judgements(mine, listing)
+
+    def check_viaducts(self):
+        """The viaducts and bridges of the zone (tools/geography/viaducts.py): every one the sources hold stands on the map, or the ledger names what does not."""
+        if not self.run_module("viaducts"):
+            return
+        path = F / "run" / "viaducts" / f"{self.zone}.json"
+        if not path.is_file():
+            return self.record(4, "D1", "실패", "장부 없음", [HERE / "modules.json"])
+        data = jsonio.read(path)
+        lost, broken = data["missing"], getattr(self, "failed_units", {}).get("viaducts")
+        value = f"고가 {data['viaducts']['ways']}구간 {data['viaducts']['lengthM']}m, 다리 {data['bridges']['ways']}곳, 빠진 {len(lost)}" + (": " + ", ".join(f"{r['name'] or r['id']} {r['lengthM']}m" for r in lost[:5]) if lost else "")
+        self.record(4, "D1", "실패" if lost or broken else "통과", value + (f" · {broken[0][1]}" if broken and not lost else ""), [path])
 
     def update_classes(self, mine):
         with self.store.lock:

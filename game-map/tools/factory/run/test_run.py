@@ -249,6 +249,12 @@ class Queue(RunCase):
 
 
 class WithoutModules(RunCase):
+    def test_a_viaduct_that_does_not_stand_fails_its_check(self):
+        self.run_zone(env={"LQ_FIXTURE_FAULTS": "0", "LQ_FIXTURE_VIADUCT_LOST": "1"})
+        result = self.results(self.status())["D1"]
+        self.assertEqual(result["result"], "실패")
+        self.assertIn("시험 고가", result["value"])
+
     def test_modules_that_are_not_connected_leave_their_checks_unrun(self):
         code, text = self.factory("run", "--zone", "testzone", "--modules", "real", "--no-build", "--no-check-map", "--no-wait")
         results = self.results(self.status())

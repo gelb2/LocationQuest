@@ -1,5 +1,6 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { after, field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
 import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
@@ -17,6 +18,7 @@ Object.assign(late, { damageEnemy });
 
 
 export function spawnEnemyWave() {
+  if (field.ready) { field.spawnWave(); return; }
   for (let i = enemies.length - 1; i >= 0; i--) {
     if (!enemies[i].alive) {
       enemyGroup.remove(enemies[i].root);
@@ -54,8 +56,8 @@ export function spawnEnemyWave() {
   spawnFighterJetSortie(2.4);
 }
 
-export function sampleSurfaceHeight(x, z) {
-  let h = sampleTerrainHeight(x, z);
+export function sampleSurfaceHeight(x, z, y) {
+  let h = sampleTerrainHeight(x, z, y);
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
     if (!e.alive || e.crushLevel >= CRUSHER_LEVEL) continue;
@@ -228,6 +230,7 @@ const _leadVelTmp = new THREE.Vector3();
 function getEnemyVelocity(e, out) {
   if (!e || !e.alive) return out.set(0, 0, 0);
   if (e.isJet && e.jetVel) return out.copy(e.jetVel);
+  if (field.ready && e.kind !== 'air') return field.velocity(e, out);
   if (e.stationary || !e.orbitSpd || !e.orbitDist) return out.set(0, 0, 0);
   // Exact tangent velocity for orbiting helicopters, IFVs, and MBTs
   const vx = Math.cos(e.orbitAng) * e.orbitDist * e.orbitSpd;
@@ -254,7 +257,7 @@ export function computeLeadAimPos(origin, target, projSpd, out) {
 export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts) {
   const spec = FCS_SPECS[turretKey];
   const roeMode = weaponTargetModes[turretKey] || 'both';
-  if (currentTarget && currentTarget.alive && currentTarget.root.visible && matchesTargetMode(roeMode, currentTarget)) {
+  if (currentTarget && currentTarget.alive && currentTarget.root.visible && (!field.ready || field.sees(currentTarget)) && matchesTargetMode(roeMode, currentTarget)) {
     const d = originWorld.distanceTo(currentTarget.root.position);
     if (d >= spec.minRange && d <= spec.maxRange) {
       claimedCounts.set(currentTarget.id, (claimedCounts.get(currentTarget.id) || 0) + 1);
@@ -266,6 +269,7 @@ export function pickTargetForTurret(turretKey, originWorld, currentTarget, claim
     const e = enemies[i];
     if (!e.alive || !e.root.visible) continue;
     if (!matchesTargetMode(roeMode, e)) continue;
+    if (field.ready && !field.sees(e)) continue; // 건물에 가린 적은 겨누지 않는다
     const d = originWorld.distanceTo(e.root.position);
     if (d < spec.minRange || d > spec.maxRange) continue;
     const claims = claimedCounts.get(e.id) || 0;
@@ -353,6 +357,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false) {
     streamDir.y = THREE.MathUtils.clamp(streamDir.y + 0.075, -0.35, 0.42);
     streamDir.normalize();
     const spd = 34 + Math.random() * 5;
+    if (field.ready) field.onShot('flame', false);
     const fVel = streamDir.multiplyScalar(spd)
       .addScaledVector(right, (Math.random() - 0.5) * 2.2)
       .addScaledVector(up, (Math.random() - 0.5) * 1.4);
@@ -381,11 +386,11 @@ export function fireSecondaryWeapons() {
     const tgtPos = (mod.userData.target && mod.userData.target.alive) ? getEnemyAimPos(mod.userData.target, new THREE.Vector3()) : null;
     if (mod.userData.id === 'flamer') {
       for (let k = 0; k < 22; k++) {
-        setTimeout(() => fireSingleSecondary(mod, tgtPos, false), k * 56);
+        after(k * 56, () => fireSingleSecondary(mod, tgtPos, false));
       }
     } else {
       for (let k = 0; k < (mod.userData.id === 'agl' ? 3 : 6); k++) {
-        setTimeout(() => fireSingleSecondary(mod, tgtPos, k === 2), k * (mod.userData.id === 'agl' ? 220 : 85));
+        after(k * (mod.userData.id === 'agl' ? 220 : 85), () => fireSingleSecondary(mod, tgtPos, k === 2));
       }
     }
   });
