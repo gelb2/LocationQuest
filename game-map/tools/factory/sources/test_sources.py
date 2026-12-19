@@ -269,9 +269,10 @@ class RealRegistry(unittest.TestCase):
             g = m.group_of(r, p)  # raises when in none or two
             count[g["id"]] = count.get(g["id"], 0) + 1
         for gid, want in groups.EXPECTED.items():
-            self.assertEqual(count.get(gid), want, gid)
+            if want is not None:
+                self.assertEqual(count.get(gid), want, gid)
         # 852 files of SOURCES-ALL.tsv, design/JONGNO-LANDMARKS-CANON.md (in the plan's registry) and the 8 downloaded files of the height fallback
-        self.assertEqual(sum(count[g] for g in groups.EXPECTED), 861)
+        self.assertEqual(sum(count[g] for g in groups.EXPECTED if groups.EXPECTED[g] is not None), 868)
 
     def test_seoul_groups_are_used_and_only_gwangju_is_not(self):
         for g in self.reg["groups"]:

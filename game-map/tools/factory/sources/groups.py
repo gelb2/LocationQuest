@@ -90,6 +90,14 @@ g("apartments", r"^public-data/(15106861|15106866)\.bin$", [u("facts", 2, "건�
   note="청량리에서 필지·동 하나씩 짝이 지어지는 건물 14채의 층수가 브이월드와 같은 것이 43%. 동 정보에 주소가 없어 단지 번호로 잇는다")
 g("gba", r"^gba/", [u("facts", 2, "건물", "height", "var", "source")], "GlobalBuildingAtlas LoD1 · TUM · Source Cooperative(tge-labs)", "2025-09 (CC BY-NC 4.0)", root="download",
   note="청량리 5,501채 대조: 높이 오차 중앙 6.9m·90% 18.3m, 평균 -8.9m(낮게 나온다). 모든 구간에서 층수×3.2m보다 나쁘다")
+g("closed-register", r"^seoul-open/(OA-22430|OA-22432)/", [u("facts", 2, "건물", "폐쇄말소구분코드명", "폐쇄말소일자", "대지위치", "동명", "주부속구분코드명", "사용승인일자", "높이", "지상층수", "지붕코드명")],
+  "서울특별시 폐쇄말소대장 기본개요·표제부 · " + OPEN, "데이터 수집일 2024-11-19, 내보내기 2026-12-19", root="download",
+  note="말소·폐쇄된 건축물 386,014동(표제부). 건물별 날짜 열: 폐쇄말소일자, 사용승인일자, 허가일자, 착공일자. 지번(대지위치)과 동명으로 브이월드 건물에 잇는다")
+g("redevelopment", r"^seoul-open/(OA-20281|OA-22253|OA-22712|OA-23112|OA-23113)/", [u("facts", 2, "건물", "위치명", "사업위치", "정비구역명", "추진단계", "시행단계", "고시일", "층수", "높이(m)")],
+  "서울특별시 정비사업·도시계획사업 현황 · " + OPEN, "2021~2026", root="download",
+  note="정비구역·사업장 목록(주소 문자열)과 도시계획사업 구역 면(UQ120, EPSG:5174, 2026-09-10). 날짜 열: 고시일, 추진단계, 결정고시관리코드")
+g("aerial-vworld", r"^vworld-tiles/", [u("facts", 2, "건물", "지붕 색", "지붕 질감")], "브이월드 항공영상 · 국토교통부", "타일 최종 수정 2026-04-12", root="download",
+  note="레벨 19(0.237m/픽셀) XYZ 타일, 키 없이 받는다. 구역마다 aerial_tiles.py가 받는다")
 # ---- landmarks
 g("landmark-lists", S + r"(seoul-open/(OA-15487|OA-22579|OA-20961|OA-21137|OA-21138|OA-21232)/|standard/std-(15013109|15017323|15021141)\.json$)",
   [u("landmarks", 4, "명소", "문화시설명", "장소명", "DGM_NM", "도서관명", "시설명", "관광지명"), u("facts", 2, "건물", "DGM_NM")], OPEN + " · " + PORTAL, "2026")
@@ -121,6 +129,10 @@ for _id, _m in (("gwangju-root", r"^(bridges|paths|river|trees)\.zip$"), ("gwang
 
 # Sources found for the height fallback that need a login (EDITOR-PLAN.md): the name and the address to fetch them from; nothing is downloaded and no account is made.
 LOGIN_REQUIRED = [
+    {"name": "건축HUB 건축인허가 철거멸실관리대장(공공데이터포털 15044683)", "url": "https://www.hub.go.kr/portal/opn/tyb/idx-acpmslg-demol.do", "what": "철거·멸실 건물의 철거시작일·철거종료일·철거멸실일(전국, 지번 단위)"},
+    {"name": "국토지리정보원 정사영상 12~25cm(공공데이터포털 15059919)", "url": "http://map.ngii.go.kr/ms/map/NlipMap.do?tabGb=total", "what": "2010년 이후 항공 정사영상 GeoTIFF"},
+    {"name": "국토지리정보원 항공사진(공공데이터포털 15015483)", "url": "https://map.ngii.go.kr/ms/map/NlipMap.do?tabGb=total", "what": "항공사진 원본(신청과 승인 필요)"},
+    {"name": "국토위성정보(공공데이터포털 15101976)", "url": "https://map.ngii.go.kr/", "what": "국토위성 영상"},
     {"name": "브이월드 3차원 건물(디지털트윈국토 건물 3D)", "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s001.do", "what": "건물 3D 모델과 높이"},
     {"name": "브이월드 건물 도형 AL_D010 이외 도로명주소 건물", "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do", "what": "건물 도형과 층수"},
     {"name": "국토지리정보원 수치표면모델(DSM)·정밀수치표고모델", "url": "https://map.ngii.go.kr/ms/pblictn/preciseMap.do", "what": "지표면 높이 격자"},
@@ -143,7 +155,7 @@ EXPECTED = {
     "vworld": 4, "register-title": 1, "register-basic": 1, "ngii-building": 1, "ngii-sums": 1, "ngii-wall": 4, "ngii-road": 13, "ngii-rail": 5, "ngii-water": 13,
     "ngii-facility": 16, "ngii-land": 6, "ngii-name": 6, "osm": 3, "shops": 1, "entrances": 4, "stops": 3, "lamps": 19, "street-things": 5, "trees": 6, "humps": 5,
     "slopes": 3, "road-marks": 9, "signals": 6, "crossings": 7, "road-face": 4, "bridges": 6, "parking": 1, "paths": 7, "parks": 5, "water": 5, "contour": 2, "dem": 3,
-    "solar-2018": 1, "permits": 4, "apartments": 2, "gba": 1, "admin-dong": 1, "landmark-lists": 9, "landmark-evidence": 40, "place-candidates": 120, "photos": 4, "team-photos": 215, "notes": 1, "forest": 13,
+    "closed-register": 2, "redevelopment": 5, "aerial-vworld": None, "solar-2018": 1, "permits": 4, "apartments": 2, "gba": 1, "admin-dong": 1, "landmark-lists": 9, "landmark-evidence": 40, "place-candidates": 120, "photos": 4, "team-photos": 215, "notes": 1, "forest": 13,
     "floor-reference": 24, "user": 1, "stopped-work": 24, "landmark-canon": 6, "map-lists": 8, "closeups": 8,
     "gwangju-root": 4, "gwangju-public": 184, "gwangju-vworld": 16,
 }

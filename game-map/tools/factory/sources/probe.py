@@ -674,6 +674,8 @@ def probe(args):
                        crs={"epsg": 4326, "how": "GeoParquet WGS84"})
         elif low.endswith((".tif", ".tiff")):
             out.update(tif_probe(path))
+        elif low.startswith("vworld-tiles/") and low.endswith(".jpeg"):  # 256 x 256 map tiles: no need to start ffprobe for each
+            out.update(kind="image", rows=1, width=256, height=256)
         elif low.endswith((".jpg", ".jpeg", ".png", ".webp", ".mp4")):
             out.update(kind="video" if low.endswith(".mp4") else "image", **{k: v for k, v in ffprobe(path).items()})
             out["rows"] = 1

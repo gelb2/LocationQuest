@@ -65,7 +65,7 @@ def main():
             continue
         members[found[0]["id"]].append((r, p, size))
     for gid, want in groups.EXPECTED.items():
-        if len(members[gid]) != want:
+        if want is not None and len(members[gid]) != want:
             problems.append(f"group {gid}: {len(members[gid])} files, the plan's table says {want}")
     if problems:
         print("\n".join(problems), file=sys.stderr)
