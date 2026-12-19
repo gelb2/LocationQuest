@@ -155,12 +155,21 @@ def main():
         pnu = (f.get("A2") or "").strip()
         a4 = (f.get("A4") or "").strip()
         label = None
+        structure = None
+        rows_here = by_addr.get(ledger.jibun(pnu, a4), []) if pnu and a4 else []
+        structs = {(r.get("구조코드명") or "").strip() for r in rows_here}
+        if len(structs) == 1 and "" not in structs:
+            structure = structs.pop()
+        try:
+            floors = int(float(f.get("A26") or 0))
+        except ValueError:
+            floors = 0
         if pnu and a4 and per_pnu[pnu] == 1:
-            rows = by_addr.get(ledger.jibun(pnu, a4), [])
+            rows = rows_here
             kinds = {label_of(r) for r in rows}
             if len(rows) >= 1 and len(kinds) == 1 and None not in kinds:
                 label = kinds.pop()
-        items.append({"i": i, "g": g, "pnu": pnu, "a0": f.get("A0"), "x": b.get("x"), "y": b.get("y"), "label": label})
+        items.append({"i": i, "g": g, "pnu": pnu, "a0": f.get("A0"), "x": b.get("x"), "y": b.get("y"), "label": label, "structure": structure, "floors": floors})
     if args.limit:
         random.Random(args.seed).shuffle(items)
         items = items[:args.limit]
@@ -231,6 +240,29 @@ def main():
         table[c] = {"testTrue": n_true, "trainTrue": sum(1 for k in tr_idx if rows_out[k]["label"] == c), "predictedAtArgmax": len(pred_all),
                     "precisionAtArgmax": round(sum(1 for j in pred_all if truth[j] == c) / len(pred_all), 3) if pred_all else None,
                     "recallAtArgmax": round(sum(1 for j in pred_all if truth[j] == c) / max(n_true, 1), 3), "handedToFacts": best}
+    # the tile-roof reading restricted to wooden buildings of at most two floors (the register's structure and the GIS floors)
+    def wood_low(k):
+        st, fl = rows_out[k]["structure"] or "", rows_out[k]["floors"]
+        return "목" in st and 0 < fl <= 2
+    ci = classes.index("기와")
+    wl = [j for j, k in enumerate(te_idx) if wood_low(k)]
+    wood_th = None
+    wood_table = {"testBuildings": len(wl), "testTile": sum(1 for j in wl if truth[j] == "기와")}
+    for th in [x / 100 for x in range(50, 100, 2)]:
+        sel = [j for j in wl if classes[int(np.argmax(P_te[j]))] == "기와" and P_te[j][ci] >= th]
+        if len(sel) < 30:
+            continue
+        prec = sum(1 for j in sel if truth[j] == "기와") / len(sel)
+        if prec >= .9:
+            wood_th = {"threshold": th, "selected": len(sel), "precision": round(prec, 3), "recall": round(sum(1 for j in sel if truth[j] == "기와") / max(wood_table["testTile"], 1), 3)}
+            break
+    wood_table["handedToFacts"] = wood_th
+    pa = [j for j in wl if classes[int(np.argmax(P_te[j]))] == "기와"]
+    wood_table["precisionAtArgmax"] = round(sum(1 for j in pa if truth[j] == "기와") / len(pa), 3) if pa else None
+    non_wood = [j for j, k in enumerate(te_idx) if rows_out[k]["structure"] and not wood_low(k) and "목" not in rows_out[k]["structure"]]
+    pn_ = [j for j in non_wood if classes[int(np.argmax(P_te[j]))] == "기와"]
+    wood_table["nonWoodTilePredicted"] = len(pn_)
+    wood_table["nonWoodTilePrecision"] = round(sum(1 for j in pn_ if truth[j] == "기와") / len(pn_), 3) if pn_ else None
     acc = sum(1 for j in range(len(te_idx)) if classes[int(np.argmax(P_te[j]))] == truth[j]) / max(len(te_idx), 1)
     conf = Counter((truth[j], classes[int(np.argmax(P_te[j]))]) for j in range(len(te_idx)))
     # final model on all labelled buildings predicts every building; thresholds come from the held-out half
@@ -245,6 +277,9 @@ def main():
             kind, prob = clf2.classes_[pi], float(P[k][pi])
             h = table[kind]["handedToFacts"]
             passed = bool(h and prob >= h["threshold"])
+            if kind == "기와":
+                # a tile roof is handed over only for wooden buildings of two floors or less, above the threshold measured for that group; a register structure that is not wood stops it
+                passed = bool(wood_th and wood_low(k) and prob >= wood_th["threshold"])
             r, g_, b_ = (int(round(v)) for v in X[k][2:5])
             green, tex = X[k][NAMES.index("greenFrac")], X[k][NAMES.index("grad")]
             sub = None
@@ -256,7 +291,7 @@ def main():
               "testAccuracyAtArgmax": round(acc, 3), "perKind": table, "confusion": {f"{a}->{b}": n for (a, b), n in sorted(conf.items())},
               "labelCounts": dict(Counter(rows_out[k]["label"] for k in labelled)), "features": NAMES,
               "importance": {n: round(float(v), 3) for n, v in sorted(zip(NAMES, clf2.feature_importances_), key=lambda t: -t[1])[:10]},
-              "passedBuildings": None}
+              "tileOnWoodLowRise": wood_table, "passedBuildings": None}
     passed_n = Counter()
     with gzip.open(out / f"{zone}.ndjson.gz", "rt", encoding="utf-8") as fh:
         for line in fh:
