@@ -29,7 +29,7 @@ const glassTones = {
 };
 
 /** 낮에 밖에서 보는 색유리는 하늘이 비쳐 바랜다: 사진에서 읽은 만큼 회청색으로 당긴다. */
-const pale = { tower: .62, sea: .5, field: .55, aisle: .58, flower: .35 }, haze = [0x66, 0x77, 0x7e];
+const pale = { tower: .4, sea: .26, field: .34, aisle: .36, flower: .3 }, haze = [0x66, 0x77, 0x7e];
 for (const [name, list] of Object.entries(glassTones)) glassTones[name] = list.map(hex => '#' + [1, 3, 5].map((at, i) => Math.round(parseInt(hex.slice(at, at + 2), 16) * (1 - pale[name]) + haze[i] * pale[name]).toString(16).padStart(2, '0')).join(''));
 glassTones.shade = glassTones.aisle.map(hex => '#' + [1, 3, 5].map(at => Math.round(parseInt(hex.slice(at, at + 2), 16) * .42).toString(16).padStart(2, '0')).join(''));
 
