@@ -9,7 +9,7 @@ const plans = {
   B: [[-9.7, -18.4], [-14.3, -16.8], [-13.9, -15.4], [-19.3, -13.6], [-17.6, -9.8], [-19.3, -9.5], [-17.1, -1.8], [-13.5, -2.6], [-13, -.4], [-15.3, 4], [-17.5, 4.4], [-18.6, 8.2], [-15.3, 9.8], [-14.1, 13.9], [-4.6, 10.6], [-3.6, 13.1], [-5.3, 13.6], [-3.4, 16.6], [-4.9, 17.3], [-2.9, 21.4], [-.4, 20.7], [1.8, 24.7], [9.4, 21.6], [8.2, 19.1], [14.3, 16.3], [15.4, 18.6], [21.5, 15.4], [18.7, 10.4], [20.1, 10.4], [17.9, 5], [15.3, 5.6], [14.5, 2.9], [21.2, -2.9], [18.7, -6.9], [20.5, -12.5], [13.6, -13.6], [12.2, -10.4], [7.6, -13.2], [8.5, -15.1], [3.8, -20.8], [2.4, -19.6], [-1.1, -23.5], [-4.5, -20.3], [-5.1, -21.1], [-7.2, -19.7], [.5, -8.9], [-4.5, -6.7]],
 };
 const floors = 65, storey = 2.85, base = 11, roof = floors * storey, tops = { A: 0, B: -7.5 };
-const tones = { white: '#e4e6e6', strip: '#5a6064', green: ['#2f6d62', '#34746a', '#2a655b', '#387a6e'], slate: '#4d565b', navy: '#2c3846', stone: '#97918a', stoneDark: '#7c7771', glass: ['#8fa6b6', '#7b93a4', '#a3b6c2', '#6b8293'] };
+const tones = { white: '#e4e6e6', strip: '#5a6064', green: ['#24504a', '#285650', '#204a44', '#2c5b54'], slate: '#4a5358', navy: '#2c3846', stone: '#918d89', stoneDark: '#767370', glass: ['#5f7685', '#506675', '#748a98', '#465b69'] };
 const matt = { rough: .75 }, sheen = { rough: .22, metal: .3 }, pane = { rough: .1, metal: .4, glow: -.5 };
 
 export function skyL65Tower(lib, place = {}) {
@@ -22,26 +22,26 @@ export function skyL65Tower(lib, place = {}) {
     const a = at(i), b = at(i + 1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / L * sign, nz = -(b[0] - a[0]) / L * sign;
     // 벽면 좌표의 u는 밖에서 볼 때 오른쪽이다: 두 끝 가운데 왼쪽에 있는 점에서 시작한다.
     const f0 = face(0, 0, nx, nz), [p, q] = a[0] * f0.tx + a[1] * f0.tz < b[0] * f0.tx + b[1] * f0.tz ? [a, b] : [b, a], f = face(p[0], p[1], nx, nz), out = turnAt(i) > 0, next = turnAt(i + 1) > 0;
-    const kind = out && next && L > 3 ? (nz > .45 ? 'punched' : 'tip') : !out && !next ? 'recess' : L >= 4 ? (nz > .75 ? 'punched' : 'green') : 'side';
+    const kind = out && next && L > 3 ? (nz > .75 && L > 6 ? 'punched' : 'tip') : !out && !next ? 'recess' : L >= 4 ? (nz > .75 && L > 7.5 ? 'punched' : 'green') : 'side';
     const low = base * storey, color = { punched: tones.white, tip: tones.white, recess: tones.navy, green: tones.green[i % 4], side: i % 2 ? tones.white : tones.slate }[kind];
     // 아래 열한 층은 회갈색 돌, 위는 종류마다 다르다.
     m.leaf(f, rect(0, L, -3, low, 0), kind === 'recess' ? tones.stoneDark : tones.stone, matt); m.leaf(f, rect(0, L, low, H, 0), color, kind === 'green' ? sheen : matt);
     if (!m.fine) { if (kind === 'tip' || kind === 'punched') m.leaf(f, rect(L * .3, L * .7, low, H - 3, .06), tones.strip, matt); continue; }
     m.leaf(f, rect(0, L, low - .25, low + .25, .08), '#b9b7b2', matt);
-    if (kind === 'green') { for (let k = base; k <= top; k++) m.leaf(f, rect(0, L, k * storey - .05, k * storey + .05, .03), '#1f4c45', sheen); for (const u of [.12, L - .12]) m.leaf(f, rect(u - .1, u + .1, low, H, .05), tones.white, matt); }
+    if (kind === 'green') { for (let k = base; k <= top; k++) m.leaf(f, rect(0, L, k * storey - .05, k * storey + .05, .03), '#17393a', sheen); for (const u of [.12, L - .12]) m.leaf(f, rect(u - .1, u + .1, low, H, .05), tones.white, matt); }
     if (kind === 'tip') { m.leaf(f, rect(L * .27, L * .73, low + 1.2, H - 4, .05), tones.strip, matt); for (let k = base + 5; k < top - 2; k += 6) m.leaf(f, rect(L * .25, L * .75, k * storey + .2, k * storey + .75, .1), tones.white, matt); }
     // 창: 종류마다 줄의 자리와 크기가 다르다.
     const columns = kind === 'side' ? (L > 2.2 ? [[L / 2, .8, 1.2]] : []) : kind === 'recess' ? (L > 2.5 ? [[L / 2, .9, 1.2]] : []) : kind === 'tip' ? [[L * .38, .75, 1.35], [L * .6, .75, 1.35]] : kind === 'punched' ? Array.from({ length: Math.max(1, Math.floor(L / 2.5)) }, (_, k, r) => [L * (k + .5) / Math.max(1, Math.floor(L / 2.5)), k % 2 ? 1.1 : 1.75, 1.55]) : Array.from({ length: Math.max(1, Math.floor(L / 3.1)) }, (_, k) => [L * (k + .5) / Math.max(1, Math.floor(L / 3.1)), 1.35, 1.45]);
     for (const [c, w, h] of columns) for (let k = 1; k < top - 1; k++) {
       if (kind !== 'tip' && (k === 33 || k === 20)) continue; // 대피층과 설비층
       const y = k * storey + .9, seed = (k * 7 + i * 13 + Math.round(c * 5)) % 11;
-      m.leaf(f, rect(c - w / 2 - .09, c + w / 2 + .09, y - .09, y + h + .09, .07), kind === 'green' ? '#c9d2d6' : '#42484c', matt); m.leaf(f, rect(c - w / 2, c + w / 2, y, y + h, .1), tones.glass[seed % 4], seed === 3 ? { ...pane, glow: -1.2 } : pane);
+      m.leaf(f, rect(c - w / 2 - .09, c + w / 2 + .09, y - .09, y + h + .09, .07), kind === 'green' ? '#9fabaf' : '#42484c', matt); m.leaf(f, rect(c - w / 2, c + w / 2, y, y + h, .1), tones.glass[seed % 4], seed === 3 ? { ...pane, glow: -1.2 } : pane);
     }
     // 꼭대기의 기울어 올라간 초록 유리막. 바깥 끝이 높다.
     if (kind === 'green' || kind === 'tip') {
       const rise = ([x, z]) => 3 + Math.max(0, Math.hypot(x, z) - 9) * .55, s0 = p === a ? rise(a) : rise(b), s1 = p === a ? rise(b) : rise(a);
-      m.leaf(f, [[0, H, 0], [L, H, 0], [L, H + s1, 0], [0, H + s0, 0]], '#4a8a7c', { rough: .2, metal: .35 }); for (let u = 0; u <= L; u += L / Math.max(1, Math.round(L / 1.6))) m.leaf(f, rect(u - .05, u + .05, H, H + s0 + (s1 - s0) * u / L, .06), '#a9bdb6', matt);
-      for (const t of [.33, .66, 1]) m.leaf(f, [[0, H + s0 * t - .12, .07], [L, H + s1 * t - .12, .07], [L, H + s1 * t, .07], [0, H + s0 * t, .07]], '#a9bdb6', matt);
+      m.leaf(f, [[0, H, 0], [L, H, 0], [L, H + s1, 0], [0, H + s0, 0]], '#2f655b', { rough: .2, metal: .35 }); for (let u = 0; u <= L; u += L / Math.max(1, Math.round(L / 1.6))) m.leaf(f, rect(u - .05, u + .05, H, H + s0 + (s1 - s0) * u / L, .06), '#87a39b', matt);
+      for (const t of [.33, .66, 1]) m.leaf(f, [[0, H + s0 * t - .12, .07], [L, H + s1 * t - .12, .07], [L, H + s1 * t, .07], [0, H + s0 * t, .07]], '#87a39b', matt);
     }
   }
   m.floor(plan, H, core);

@@ -6,7 +6,7 @@ import { Mason, face, front } from './mason.js';
 import { blades, chillers, cladding, crate, curtain, deck, railing } from './curtain.js';
 import { letters } from './letters.js';
 
-const sky = ['#6f8fab', '#6585a1', '#7a99b3', '#5f7e9a', '#7292ad'], dark = ['#3f4f5d', '#4a5b69', '#374754'], silver = '#cfcdc6', steel = { rough: .42, metal: .5 }, matt = { rough: .85 };
+const sky = ['#6c8eb0', '#6889ab', '#7092b4', '#6587a8', '#6e90b2'], dark = ['#3f4f5d', '#4a5b69', '#374754'], silver = '#cfcdc6', steel = { rough: .42, metal: .5 }, matt = { rough: .85 };
 const W = 106.5, towerW = 61.5, back = -59.4, split = -26.4;
 
 export function skyL65Mall(lib, place = {}) {
@@ -15,17 +15,20 @@ export function skyL65Mall(lib, place = {}) {
   mall(); tower();
   return m.build('SKY-L65 Mall');
 
-  /** 빗금으로 접힌 은색 판: 칸마다 대각선을 따라 한쪽이 앞으로 나온다. clip(x, y)가 거짓이면 평판이다. */
+  /** 빗금 이음이 톱니처럼 접힌 은색 판: 칸마다 오른쪽 빗변이 앞으로 들려 어두운 틈이 생긴다. inside(x, y)가 거짓이면 평판이다. */
   function folded(f, u0, u1, y0, y1, w, inside = () => true) {
-    const rows = Math.round((y1 - y0) / 4.2), cols = Math.max(1, Math.round((u1 - u0) / 7.4)), h = (y1 - y0) / rows, c = (u1 - u0) / cols;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const a = u0 + c * i, b = a + c, y = y0 + h * j, t = y + h, u = (a + b) / 2;
-      if (!m.fine || !inside(u, y + h / 2)) { m.leaf(f, rect(a, b, y, t, w), silver, steel); if (m.fine) m.leaf(f, rect(a, b, y - .03, y + .03, w + .02), '#9b9a95', matt); continue; }
-      const lip = .75, A = [a, y, w], B = [b, y, w], C = [b, t, w], D = [a, t, w], E = [b, t - .05, w + lip], F = [a + c * .12, y + .3, w + lip * .25];
-      m.leaf(f, [A, B, C, D], '#b9b7b0', steel); m.leaf(f, [F, [b, y + h * .52, w + .05], E], '#dddbd4', steel); m.leaf(f, [F, E, [a + c * .42, t, w + .04]], '#c6c4bd', steel);
-      m.leaf(f, [[a + c * .42, t, w + .04], E, [b, t, w]], '#4b4d4f', matt);
+    m.leaf(f, rect(u0, u1, y0, y1, w), silver, steel); if (!m.fine) return;
+    const rows = Math.max(1, Math.round((y1 - y0) / 2.7)), h = (y1 - y0) / rows, c = 4.7, slant = 3.3, lip = .5;
+    for (let j = 0; j < rows; j++) {
+      const y = y0 + h * j + .03, t = y0 + h * (j + 1) - .03;
+      for (let a = u0 - slant + (j % 2) * 1.1; a < u1; a += c) {
+        const b = a + c - .06; if (a < u0 || b + slant > u1 || !inside(a + c / 2, y) || !inside(b + slant, t)) continue;
+        m.leaf(f, [[a, y, w + .03], [b, y, w + lip], [b + slant, t, w + lip], [a + slant, t, w + .03]], (Math.round(a) + j) % 3 ? '#d8d6cf' : '#cdcbc4', steel);
+        m.leaf(f, [[b, y, w + lip], [b + .3, y, w + .04], [b + slant + .3, t, w + .04], [b + slant, t, w + lip]], '#3f4143', matt);
+        m.leaf(f, [[a + slant, t, w + .03], [b + slant, t, w + lip], [b + slant, t + .04, w + .02]], '#5a5c5d', matt);
+      }
     }
-    for (let u = u0; m.fine && u < u1; u += 1.85) m.leaf(f, rect(u - .015, u + .015, y0, y1, w + .015), '#a3a19b', matt);
+    for (let u = u0; u < u1; u += 1.85) m.leaf(f, rect(u - .015, u + .015, y0, y1, w + .015), '#a3a19b', matt);
   }
 
   function mall() {
@@ -66,15 +69,15 @@ export function skyL65Mall(lib, place = {}) {
       const f = s > 0 ? at(z1) : rear(z0), U = x => s * x, y0 = s > 0 ? 23.5 : 0, span = (a, b) => [U(a), U(b)].sort((p, q) => p - q);
       for (const [a, b] of [[x0, x0 + notch[0]], [x0 + notch[1], x1]]) { const [p, q] = span(a, b); curtain(m, f, p, q, y0, body, 0, { bay: 1.92, row: storey, tones: sky, frame: '#8198ab', line: .06, seed: 21 + a + s, lit: .03 }); slant(f, a, b, s); }
       // 홈: 물러난 유리와 검은 환기 날.
-      const [p, q] = span(x0 + notch[0], x0 + notch[1]); m.leaf(f, rect(p, q, y0, 116, 0), '#5f7e9a', { rough: .1, metal: .45 }); m.leaf(f, rect(p, q, 116, 136, -.3), '#14181b', matt); blades(m, f, p, q, [118, 121.4, 124.8, 128.2, 131.6, 135], -.2, .15, '#d9dcdd', .75); m.leaf(f, rect(p, q, 136, body + 8, -1.8), s > 0 ? '#3a6fc0' : '#6f7d88', { rough: .12, metal: .45 });
+      const [p, q] = span(x0 + notch[0], x0 + notch[1]); curtain(m, f, p, q, y0, 116, 0, { bay: 1.92, row: storey, tones: sky, frame: '#8198ab', line: .06, seed: 33 + s }); m.leaf(f, rect(p, q, 116, 136, -.3), '#14181b', matt); blades(m, f, p, q, [118, 121.4, 124.8, 128.2, 131.6, 135], -.2, .15, '#d9dcdd', .75); m.leaf(f, rect(p, q, 136, body + 8, -1.8), s > 0 ? '#3a6fc0' : '#6f7d88', { rough: .12, metal: .45 });
       for (const u of [p, q]) m.leaf(face(f.ox + f.tx * u, f.oz + f.tz * u, u === p ? f.tx : -f.tx, u === p ? f.tz : -f.tz), rect(...(u === p ? [0, 1.8] : [-1.8, 0]), 116, body + 8, 0), '#4a5c6c', matt);
       // 검은 설비층.
       { const [a, b] = s > 0 ? span(x0, x0 + notch[0]) : span(x0, x1); m.leaf(f, rect(a, b, 112.6, s > 0 ? 114.4 : 119, .1), '#191d20', matt); }
       // 세로 날: 위는 가늘고 아래는 굵다. 굵은 자리의 끝이 비스듬하다.
       const count = m.fine ? 16 : 6;
       for (let i = 0; i <= count; i++) {
-        const x = x0 + .3 + (towerW - .6) * i / count; if (x > x0 + notch[0] - .2 && x < x0 + notch[1] + .2) continue;
-        const wide = s > 0 ? 70 - (x - x0) * .12 : 62 + (x1 - x) * .2, end = s > 0 ? top(x) - 2 : 136 + (x1 - x) * .22, foot = s > 0 ? y0 : 3 + (x1 - x) * .16;
+        const x = x0 + .3 + (towerW - .6) * i / count; const gap = x > x0 + notch[0] - .2 && x < x0 + notch[1] + .2;
+        const wide = s > 0 ? 70 - (x - x0) * .12 : 62 + (x1 - x) * .2, end = gap ? 114 : s > 0 ? top(x) - 2 : 136 + (x1 - x) * .22, foot = s > 0 ? y0 : 3 + (x1 - x) * .16;
         m.slab(f, U(x) - .62, U(x) + .62, foot, wide, 0, .42, fin(), m.fine ? 'flrt' : 'f'); m.leaf(f, rect(U(x) - .2, U(x) + .2, wide, end, .35), '#dfe3e6', steel); if (m.fine) for (const k of [-1, 1]) { const side = face(f.ox + f.tx * (U(x) + k * .2), f.oz + f.tz * (U(x) + k * .2), f.tx * k, f.tz * k); m.leaf(side, k > 0 ? rect(-.35, 0, wide, end, 0) : rect(0, .35, wide, end, 0), '#b4bdc4', steel); }
       }
       if (s < 0) m.leaf(f, [[U(x1), 0, .2], [U(x0), 0, .2], [U(x0), 13, .2], [U(x1), 3, .2]], '#24282c', matt);
