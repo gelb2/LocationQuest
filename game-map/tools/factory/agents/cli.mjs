@@ -37,7 +37,7 @@ let [command, ...rest] = process.argv.slice(2);
 // run이 부르는 모양: `--recheck=<일감 파일>` 등. 명령 이름으로 바꿔 받는다.
 const flagged = process.argv.slice(2).find(arg => /^--(recheck|fix|apply|assign|empty-tasks)=/.test(arg));
 if (flagged) { const [name, value] = [flagged.slice(2, flagged.indexOf('=')), flagged.slice(flagged.indexOf('=') + 1)]; command = { 'empty-tasks': 'empty' }[name] ?? name; rest = ['--job', value, ...process.argv.slice(2).filter(arg => arg !== flagged)]; }
-const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, shots: { type: 'string' }, day: { type: 'string' }, dusk: { type: 'string' }, out: { type: 'string' }, maker: { type: 'string' }, batch: { type: 'string' }, calls: { type: 'string' }, parallel: { type: 'string' }, tiles: { type: 'string' }, 'from-work': { type: 'boolean' }, job: { type: 'string' }, skip: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
+const { values: o } = parseArgs({ args: rest, options: { zone: { type: 'string' }, id: { type: 'string' }, role: { type: 'string' }, 'max-calls': { type: 'string' }, tag: { type: 'string' }, only: { type: 'string' }, limit: { type: 'string' }, shard: { type: 'string' }, phase: { type: 'string' }, ids: { type: 'string' }, round: { type: 'string' }, shots: { type: 'string' }, day: { type: 'string' }, dusk: { type: 'string' }, out: { type: 'string' }, maker: { type: 'string' }, batch: { type: 'string' }, calls: { type: 'string' }, parallel: { type: 'string' }, tiles: { type: 'string' }, 'from-work': { type: 'boolean' }, job: { type: 'string' }, skip: { type: 'string' }, apply: { type: 'boolean' }, photo: { type: 'string' }, seen: { type: 'string' }, by: { type: 'string' }, faces: { type: 'string' }, cues: { type: 'string' }, stage: { type: 'string' }, class: { type: 'string' }, 'no-capture': { type: 'boolean' }, traps: { type: 'boolean' }, assign: { type: 'string' }, 'empty-tasks': { type: 'string' }, step: { type: 'string' } }, strict: false });
 // 모든 호출의 `--skip <파일>`({"keys":[…]}): 다시 검증 일감이 남은 건물은 새로 만들지 않는다.
 const skipKeys = new Set(o.skip && existsSync(o.skip) ? JSON.parse(readFileSync(o.skip, 'utf8')).keys ?? [] : []);
 const skipped = item => (item.keys ?? []).some(key => skipKeys.has(key) || skipKeys.has(`osm/${key}`));
@@ -222,6 +222,16 @@ try {
     const traps = await runTraps({ config, zone: o.zone, id: o.id, budget, state, noCapture: o['no-capture'] });
     print(traps);
     if (!traps.valid) process.exitCode = 4;
+  } else if (command === 'phase') {
+    // 명소 단계를 한 번에 한 가지씩: --phase make|capture|judge [--round N] [--ids a,b]. 1순위 명소 전부에 같은 단계를 건 뒤 멈춘다(다음 단계는 따로 부른다).
+    const ids = o.ids ? o.ids.split(',') : loadList().filter(i => i.zone === o.zone && i.keys.length && i.kind === 'building' && rankOf(i) === 1 && !skipped(i)).map(i => i.id);
+    const out = [];
+    for (const id of ids) {
+      const state = await lap(id, { config, zone: o.zone, budget, phase: o.phase === 'judge' ? undefined : o.phase, round: Number(o.round ?? 1), stage: 'model' });
+      out.push({ id, status: state.status ?? null, reason: state.reason ?? null });
+      if (['waiting', 'budget'].includes(state.status)) break;
+    }
+    print({ phase: o.phase, round: o.round ?? 1, landmarks: out.length, results: out });
   } else if (command === 'run') {
     if (o.assign || o['empty-tasks']) { print({ error: '배정·빈 항목 찾기는 아직 이 실행기에 없다(찾기 역할)' }); process.exitCode = 2; }
     else {
@@ -250,5 +260,5 @@ try {
       const state = await writeRunState(o.zone, all.map(r => ({ ...r, status: r.status === 'deferred' && r.rank === 1 ? 'queued' : r.status })));
       print({ zone: o.zone, landmarks: wanted.length, byRank: [1, 2, 3].map(r => ({ rank: r, total: byRank(r).length, passed: byRank(r).filter(i => ['passed', 'auto'].includes(results.get(i.id)?.status)).length })), status: Object.fromEntries([...new Set(all.map(r => r.status))].map(s => [s, all.filter(r => r.status === s).length])), remaining: state.remaining, stopped: stopped?.reason ?? null });
     }
-  } else { console.error('명령: lap | traps | find | find-zone | floor | recheck-queue | recheck | audit-photos | confirm-photo | recheck-photos | ledger | prompt | run | calls'); process.exitCode = 2; }
+  } else { console.error('명령: lap | phase | traps | find | find-zone | floor | recheck-queue | recheck | audit-photos | confirm-photo | recheck-photos | ledger | prompt | run | calls'); process.exitCode = 2; }
 } catch (error) { console.error(`오류: ${error.message}`); process.exitCode = 1; }

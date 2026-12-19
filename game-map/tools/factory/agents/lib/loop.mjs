@@ -152,7 +152,7 @@ export async function lap(id, opts) {
   let previous = state.carry?.previous ?? null, feedback = state.carry?.feedback ?? existingFeedback, comparePrev = state.carry?.comparePrev ?? null;
 
   const runStage = async (stage, rounds) => {
-    for (let round = 1; round <= rounds; round++) {
+    for (let round = opts.round ?? 1; round <= (opts.round ?? rounds); round++) {
       const label = `${id} ${stage} ${round}`, roundDir = join(landmarkDir(id), `${stage}-${round}`);
       mkdirSync(roundDir, { recursive: true });
       const row = { stage, round, startedAt: new Date().toISOString() };
@@ -192,6 +192,8 @@ export async function lap(id, opts) {
       }
       row.settingsHash = hashOf(stage === 'settings' ? settings : made.output.model);
       previous = stage === 'settings' ? settings : made.output.model;
+      // 단계 나누기(조정자 지시): 전부 한 번씩 만들기(make) → 완성판에서 한 번에 촬영(capture) → 한 번에 판정(judge) → 고칠 목록으로 한 번에 수정(make, 다음 회차).
+      if (opts.phase === 'make') { row.phase = 'made'; state.status = 'made'; writeState(id, state); return { phase: 'made' }; }
       if (opts.noCapture) { writeState(id, state); continue; }
       let withCamera, compare;
       if (useTools) {
@@ -223,6 +225,7 @@ export async function lap(id, opts) {
       }
       comparePrev = compare.blend?.file ?? compare.compare.file;
       // 판정: 새 폴더에 비교 그림만. 만든 쪽의 설명은 넣지 않는다.
+      if (opts.phase === 'capture') { row.phase = 'captured'; row.compare = compare.compare.file; row.blend = compare.blend?.file; state.status = 'captured'; state.carry = { ...(state.carry ?? {}), compareFull: compare.compare.file }; writeState(id, state); return { phase: 'captured' }; }
       const judged = await judgeImages({ config, budget, entry, facts: where.facts, photos: withCamera, compare, label: `${label} 판정`, context: { landmark: id, zone, stage, round }, limits });
       if (judged.stop) {
         if (stopFor(judged.error, state, id)) return { stop: true };
@@ -255,6 +258,7 @@ export async function lap(id, opts) {
 
   // 설정으로 세 번. 2순위는 여기서 끝난다. 1순위는 부품 모형(전용 모형)까지 통과해야 끝난다.
   // 1순위 명소는 설정 단계를 돌리지 않고 바로 모형 단계로 간다(조정자 지시). 설정 단계는 2순위(사진이 있는 주요 건물)에만 쓴다.
+  if (opts.phase && (rank === 1 || opts.stage === 'model')) { const done = await runStage('model', 1); if (done.stop) return state; if (state.status === 'passed') return state; if (done.phase) return state; Object.assign(state, { status: 'judged', reason: state.rounds.at(-1)?.verdict === 'fail' ? `회차 ${opts.round ?? 1} 판정 불합격: 고칠 목록이 carry에 있다` : state.reason }); writeState(id, state); return state; }
   const settingsRun = state.settingsPassed || opts.stage === 'model' || rank === 1 ? {} : await runStage('settings', Number(process.env.LQ_SETTINGS_ROUNDS ?? limits.settingsRounds));
   if (settingsRun.stop) return state;
   if (rank === 2 && opts.stage !== 'model') {
