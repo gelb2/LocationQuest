@@ -51,7 +51,7 @@ class World:
         folder.mkdir(parents=True)
         path = folder / "AL_D010_11_20260101"
         with shapefile.Writer(str(path), shapeType=5, encoding="cp949") as table:
-            for name in ("A0", "A2", "A3", "A4", "A5", "A9", "A16", "A24", "A25", "A26"):
+            for name in ("A0", "A2", "A3", "A4", "A5", "A9", "A13", "A16", "A24", "A25", "A26"):
                 table.field(name, "C", 60)
             for index, (name, wide, deep, height, floors, use) in enumerate(PLAN):
                 x, y = WEST + 100 + index % 4 * 60, NORTH - 200 - index // 4 * 70
@@ -59,17 +59,25 @@ class World:
                 ring = [(x + wide * .4, y), (x, y + deep * .4), (x, y + deep), (x + wide, y + deep), (x + wide, y), (x + wide * .4, y)]
                 pnu = f"11110101001{index + 1:04d}0000"
                 table.poly([ring])
-                table.record(str(index + 1), pnu, "1111010100", "서울특별시 종로구 시험동", str(index + 1), use, str(height), name, "", str(floors))
+                table.record(str(index + 1), pnu, "1111010100", "서울특별시 종로구 시험동", str(index + 1), use, "1999-05-06", str(height), name, "", str(floors))
                 self.ids.append(f"{pnu[:5]}{index + 1:08d}0")
                 self.rings.append(ring)
+            # 1970년 2층 집이 헐리고 2020년 12층 건물이 선 필지.
+            x, y = WEST + 400, NORTH - 400
+            self.gone, self.gone_pnu = "11110000000990", "1111010100100990000"
+            self.gone_ring = [(x, y), (x, y + 9), (x + 8, y + 9), (x + 8, y), (x, y)]
+            self.new_ring = [(x - 5, y - 5), (x - 5, y + 20), (x + 25, y + 20), (x + 25, y - 5), (x - 5, y - 5)]
+            table.poly([self.gone_ring])
+            table.record("99", self.gone_pnu, "1111010100", "서울특별시 종로구 시험동", "99", "단독주택", "1970-03-04", "6.0", "", "", "2")
         path.with_suffix(".prj").write_text(CRS("EPSG:5186").to_wkt("WKT1_ESRI"))
         register = self.cache / "seoul-open/OA-22424"
         register.mkdir(parents=True)
         with open(register / "표제부.csv", "w", encoding="cp949", newline="") as stream:
             rows = csv.writer(stream, quoting=csv.QUOTE_ALL)
-            rows.writerow(["시군구코드명", "법정동코드명", "대지구분코드명", "주지번", "부지번", "동명", "주부속구분코드명", "지상층수", "높이", "건축면적"])
+            rows.writerow(["시군구코드명", "법정동코드명", "대지구분코드명", "주지번", "부지번", "동명", "주부속구분코드명", "지상층수", "높이", "건축면적", "사용승인일자"])
             for index, (_, wide, deep, height, floors, _) in enumerate(PLAN[:5]):
-                rows.writerow(["서울특별시 종로구", "시험동", "대지", f"{index + 1:04d}", "0000", "", "주건축물", floors, height or 10.1, wide * deep])
+                rows.writerow(["서울특별시 종로구", "시험동", "대지", f"{index + 1:04d}", "0000", "", "주건축물", floors, height or 10.1, wide * deep, "19990506"])
+            rows.writerow(["서울특별시 종로구", "시험동", "대지", "0099", "0000", "", "주건축물", 12, 40.0, 700, "20200102"])
         folder = self.cache / "ngii/continuous"
         folder.mkdir(parents=True)
         ahead = Transformer.from_crs("EPSG:5186", "EPSG:5179", always_xy=True).transform
@@ -80,6 +88,8 @@ class World:
                 for ring, (*_, floors, _) in zip(self.rings, PLAN):
                     table.poly([[ahead(*point) for point in ring]])
                     table.record(floors or 2)
+                table.poly([[ahead(*point) for point in self.new_ring]])
+                table.record(12)
             path.with_suffix(".prj").write_text(CRS("EPSG:5179").to_wkt("WKT1_ESRI"))
             with ZipFile(folder / "시험_N3A_B0010000.zip", "w") as archive:
                 for part in sorted(Path(temporary).iterdir()):
@@ -149,7 +159,10 @@ class World:
                 tall = chain("height", {}, ("register", 10.1)) if index < 5 else {**chain("height", {}, ("floors", 7.0)), "searching": True}
             storeys = chain("floors", {}, ("vworld", floors)) if floors else chain("floors", {}, ("ngii", 2))
             buildings.append({"id": key, "class": "landmark" if index < 2 else "general", "state": "built", "attempts": 1, "baseY": 20.0, "outline": {"ring": self.rings[index]}, "values": {"height": tall, "floors": storeys}})
+        buildings.append({"id": "ngii/NEW1", "name": "새 건물", "class": "general", "state": "built", "attempts": 1, "baseY": 20.0, "reason": "헐린 건물 자리에 선 새 건물", "outline": {"ring": self.new_ring},
+                          "values": {"height": chain("height", {}, ("register", 40.0)), "floors": chain("floors", {}, ("register", 12))}})
         self.save("buildings.ndjson", buildings)
+        self.save("replaced.ndjson", [{"pnu": self.gone_pnu, "state": "바꿈", "removed": [self.gone], "built": "ngii/NEW1", "dates": {"register": "2020-01-02", "ngii": "2024 edition"}}])
         photos = {}
         (self.run / "images").mkdir()
         def image(name, seed):
@@ -189,8 +202,8 @@ class World:
             sources.append({"id": name, "path": name, "sha256": digest(path), "rows": count_rows(path), "read": rows, "adopted": 0})
         self.save("sources.ndjson", sources)
         self.save("claims.ndjson", [{"id": name, "scope": "source", "source": name, "rows": rows, "reason": "참고할 데이터 없음"} for name, rows in (("seoul-open/OA-7/far.csv", 2), ("places/extra.png", 1))]
-                  + [{"id": "b1", "scope": "building", "source": "seoul-open/OA-22424/표제부.csv", "key": self.ids[6], "rows": 5, "reason": "참고할 데이터 없음"}])
-        self.save("claim-checks.ndjson", [{"claim": "places/extra.png", "judge": {"agent": "judge", "session": "s-2"}, "ok": True, "observed": "색 점 무늬만 보이고 건물이 없다"},
+                  + [{"id": "b1", "scope": "building", "source": "seoul-open/OA-22424/표제부.csv", "key": self.ids[6], "rows": 6, "reason": "참고할 데이터 없음"}])
+        self.save("claim-checks.ndjson", [{"claim": f"replaced|{self.gone_pnu}", "judge": {"agent": "judge", "session": "s-2"}, "ok": True, "observed": "로드뷰에 12층 새 건물이 보인다"}, {"claim": "places/extra.png", "judge": {"agent": "judge", "session": "s-2"}, "ok": True, "observed": "색 점 무늬만 보이고 건물이 없다"},
                                           *({"claim": photo["sha256"], "judge": {"agent": "judge", "session": "s-2"}, "ok": True, "observed": "설명대로 정면과 간판이 보인다"} for photo in photos.values())])
         self.save("rejections.ndjson", [{"source": "ngii/continuous/시험_N3A_B0010000.zip", "reason": "겹침이 낮음", "at": at(1), "resolvedAt": at(1), "resolvedBy": "used"}])
         proof = self.run / "proof.txt"

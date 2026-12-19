@@ -13,5 +13,6 @@
  "openMs": {"value": 3500, "loose": "up", "text": "휴대폰 조건에서 열리는 시간(ms)"},
  "gzipBytes": {"value": 2900000, "loose": "up", "text": "처음 내려받는 양(B)"},
  "frameP95": {"value": 16.7, "loose": "up", "text": "프레임 간격 p95(ms)"},
- "layerBytes": {"value": 1900000, "loose": "up", "text": "구역 자료 층 하나의 크기(B)"}
+ "layerBytes": {"value": 1900000, "loose": "up", "text": "구역 자료 층 하나의 크기(B)"},
+ "replacedSample": {"value": 12, "loose": "down", "text": "최신 사진과 대조하는 바뀐 건물 수"}
 }

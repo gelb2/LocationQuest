@@ -35,7 +35,7 @@ from shapely.strtree import STRtree
 
 from count import Area, rows_in
 import drawn
-from raw import NGII, REGISTER, VWORLD, Raw, annex, count_rows, covered, digest, grid_box, outside, settle, tiles_box, to_degrees, to_grid
+from raw import NGII, REGISTER, VWORLD, Raw, annex, count_rows, covered, day, demolished, digest, grid_box, kept_row, outside, replaced_signs, settle, tiles_box, to_degrees, to_grid
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -150,7 +150,8 @@ class Audit:
         self.landmarks = self.rows("landmarks.ndjson")
         self.captures = self.rows("captures.ndjson", "VIEW_MISSING")
         self.claims = self.rows("claims.ndjson")
-        for step in (self.run_record, self.bounds, self.region_data, self.sources, self.no_data, self.values, self.landmark_list, self.meshes,
+        self.replaced = self.rows("replaced.ndjson")
+        for step in (self.run_record, self.bounds, self.region_data, self.sources, self.no_data, self.values, self.replacements, self.landmark_list, self.meshes,
                      self.stages, self.places, self.performance, self.reviews, self.controls, self.coverage, self.existing, self.server, self.reasons, self.limits, self.code):
             step()
         return self.report()
@@ -397,11 +398,12 @@ class Audit:
     def values(self):
         self.by_id = {str(item.get("id")): item for item in self.buildings}
         facts, seen, rejected = self.truth.buildings, Counter(str(item.get("id")) for item in self.buildings), set()
-        shapes = {str(item.get("id")): self.outline(item) for item in self.buildings}
+        shapes = self.shapes = {str(item.get("id")): self.outline(item) for item in self.buildings}
+        removed = {key for row in self.replaced for key in row.get("removed") or []}
         drawn_tree = STRtree([shape for shape in shapes.values() if shape is not None])
         for key, item in facts.items():
             # 겹쳐 등록된 도형은 큰 쪽 하나로, 새로 지은 건물은 OpenStreetMap 윤곽으로 그린다. 남은 윤곽이 절반 넘게 덮으면 빠뜨린 것이 아니다.
-            if item["inside"] and not seen[key] and not covered(item["outline"], drawn_tree):
+            if item["inside"] and not seen[key] and key not in removed and not covered(item["outline"], drawn_tree):
                 self.fail("MISSING_BUILDING", key, item["name"] or item["use"])
         for key, count in seen.items():
             if count > 1:
@@ -504,6 +506,57 @@ class Audit:
             return ratio >= .5 and floors == claimed
         return False
 
+    def replacements(self):
+        """헐린 건물. 제작기의 명단을 믿지 않고 모든 브이월드 건물을 대장·수치지도·OpenStreetMap에서 다시 본다."""
+        facts, rows = self.truth.buildings, {str(item.get("id")): item for item in self.buildings}
+        open_ones = {key for row in self.replaced if row.get("state") == "찾는 중" for key in row.get("removed") or []}
+        taken = {key: row for row in self.replaced if row.get("state") != "찾는 중" for key in row.get("removed") or []}
+        for key in rows.keys() & facts.keys():
+            signs = replaced_signs(self.truth, key)
+            if key in taken or demolished(signs) and key not in open_ones:
+                self.fail("DEMOLISHED_STANDING", key, f"{facts[key]['lot']} {facts[key]['floors']}층 {facts[key]['approved']} {sorted(signs)}")
+            name = ((rows[key].get("values") or {}).get("name") or {}).get("value") or rows[key].get("name")
+            if name and (key in taken or demolished(signs)) and re.sub(r"\s", "", name) != re.sub(r"\s", "", facts[key]["name"]):
+                self.fail("NEW_NAME_ON_OLD", key, f"브이월드 {facts[key]['name']!r}, 붙은 이름 {name!r}")
+        names = [key for key, shape in self.shapes.items() if shape is not None and shape.area]
+        tree = STRtree([self.shapes[key] for key in names])
+        for key in names:
+            if key not in facts:
+                for index in tree.query(self.shapes[key], predicate="intersects"):
+                    other = names[index]
+                    if other != key and (other in facts or other < key) and self.shapes[key].intersection(self.shapes[other]).area > .2 * min(self.shapes[key].area, self.shapes[other].area):
+                        self.fail("OLD_NEW_OVERLAP", key, f"{other}와 겹침")
+        checks = {item.get("claim"): item for item in self.rows("claim-checks.ndjson")}
+        hands = {str(maker.get(part)) for maker in self.info.get("makers") or [] for part in ("agent", "session")} | {"None", ""}
+        def looked(row):
+            check = checks.get(f"replaced|{row.get('pnu')}") or {}
+            judge = check.get("judge") or {}
+            return check.get("ok") is True and told(check.get("observed")) and not {str(judge.get("agent")), str(judge.get("session"))} & hands
+        done = [row for row in self.replaced if row.get("state") != "찾는 중"]
+        for row in done:
+            removed = [key for key in row.get("removed") or [] if key in facts]
+            old = max((day(facts[key]["approved"]) for key in removed), default="")
+            for name, date in (row.get("dates") or {}).items():
+                if date and str(date)[:10] <= old[:len(str(date)[:10])] and old:
+                    self.fail("OLDER_SOURCE", row.get("pnu"), f"{name} {date}, 브이월드 {old}")
+            standing = rows.get(str(row.get("built"))) or {}
+            for field, code in (("height", "HEIGHT_MISMATCH"), ("floors", "FLOORS_MISMATCH")):
+                value = (standing.get("values") or {}).get(field) or {}
+                if value.get("source") == "register" and not any(near(value.get("value"), one[field]) for one in self.truth.register.get(row.get("pnu"), [])):
+                    self.fail(code, row.get("built"), f"대장에 없는 값 {value.get('value')}")
+            latest = max((one["approved"] for one in self.truth.register.get(row.get("pnu"), [])), default="")
+            if (row.get("dates") or {}).get("register") and day(row["dates"]["register"]) < latest:
+                self.fail("OLDER_SOURCE", row.get("pnu"), f"대장에 더 늦은 행이 있다 {latest}")
+            # 준공일이 없는 도형은 자료만으로 헐렸는지 모른다. 같은 필지에서 함께 헐린 건물이 있으면 받아들인다.
+            together = any(demolished(replaced_signs(self.truth, key)) for key in removed)
+            for key in removed:
+                if kept_row(self.truth, key) or not demolished(replaced_signs(self.truth, key)) and not looked(row) and (facts[key]["approved"] or not together):
+                    self.fail("WRONG_REMOVAL", key, f"{facts[key]['floors']}층 {facts[key]['approved']}, 대장 {[(one['floors'], one['approved']) for one in self.truth.register.get(facts[key]['pnu'], [])][:3]}")
+        seed = read(self.run / "audit-request.json")["seed"] if (self.run / "audit-request.json").is_file() else "표본 없음"
+        for row in random.Random("헐림" + seed).sample(done, min(len(done), int(limit("replacedSample")))):
+            if not looked(row):
+                self.fail("REPLACED_UNSEEN", row.get("pnu"), "최신 사진과 대조한 기록이 없다")
+
     # ---- 명소
     def expected_landmarks(self, region=None):
         west, south, east, north = self.zone(region or self.region)
@@ -576,7 +629,9 @@ class Audit:
             self.fail("MODEL_LOAD_FAILED", "지도 화면", error)
         for name in sorted(set(record.get("modulesRequested") or []) - set(record.get("modulesLoaded") or [])):
             self.fail("MODEL_LOAD_FAILED", name, "받지 못한 모듈")
-        self.ids, self.reviewed = self.sample()
+        # 헐려서 뺀 건물은 그려지지 않는 것이 맞다. 잘못 뺀 것은 B15가 잡는다.
+        gone = {key for row in self.replaced if row.get("state") != "찾는 중" for key in row.get("removed") or []}
+        self.ids, self.reviewed = ([key for key in keys if key not in gone] for keys in self.sample())
         rows = {str(item.get("id")): item for item in self.buildings}
         special = {str(key): item for item in self.landmarks for key in item.get("buildings") or []}
         major = {key for key, item in rows.items() if item.get("class") == "major"}

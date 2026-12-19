@@ -13,10 +13,12 @@ import struct
 from zipfile import BadZipFile, ZipFile
 
 import numpy as np
+import osmium
 import shapefile
 from pyproj import CRS, Transformer
-from shapely import make_valid, union_all
+from shapely import from_wkb, make_valid, union_all
 from shapely.geometry import Polygon
+from shapely.ops import transform
 from shapely.strtree import STRtree
 
 GRID = "EPSG:5186"
@@ -28,6 +30,12 @@ NGII = "ngii/*/*N3A_B0010000.zip"
 def digest(path):
     with open(path, "rb") as stream:
         return file_digest(stream, "sha256").hexdigest()
+
+
+def day(text):
+    """20190305, 2019-03-05 → 2019-03-05. 날짜가 아니면 빈 글."""
+    digits = re.sub(r"\D", "", str(text or ""))[:8]
+    return f"{digits[:4]}-{digits[4:6]}-{digits[6:]}" if len(digits) == 8 and "1300" < digits[:4] < "2100" else ""
 
 
 def number(text):
@@ -114,7 +122,7 @@ class Raw:
                 # 구역 경계에 걸친 건물은 이웃 구역의 것일 수 있어, 통째로 든 건물만 반드시 있어야 하는 것으로 센다.
                 found[key] = {"pnu": pnu, "outline": outline, "inside": self.box[0] <= west and east <= self.box[2] and self.box[1] <= south and north <= self.box[3],
                               "height": round(number(cell(row, "A16")), 2), "floors": int(number(cell(row, "A26"))),
-                              "name": cell(row, "A24"), "block": cell(row, "A25"), "use": cell(row, "A9"), "row": row,
+                              "name": cell(row, "A24"), "block": cell(row, "A25"), "use": cell(row, "A9"), "row": row, "approved": cell(row, "A13") if "A13" in columns else "",
                               "district": cell(row, "A4").split()[1] if len(cell(row, "A4").split()) > 1 else "",
                               "lot": f"{cell(row, 'A4').split()[-1]} {cell(row, 'A5')}" if cell(row, "A4") and "A5" in columns else ""}
         self.towns = {name: code for code, name in towns.items()}
@@ -132,7 +140,8 @@ class Raw:
                 pnu = code + ("2" if row["대지구분코드명"] == "산" else "1") + row["주지번"].zfill(4) + row["부지번"].zfill(4)
                 if pnu in wanted:
                     found[pnu].append({"block": row["동명"].strip(), "floors": int(number(row["지상층수"])), "height": round(number(row["높이"]), 2),
-                                       "area": number(row["건축면적"]), "structure": row.get("구조코드명"), "roof": row.get("지붕코드명"), "road": row.get("새주소도로코드명")})
+                                       "area": number(row["건축면적"]), "structure": row.get("구조코드명"), "roof": row.get("지붕코드명"), "road": row.get("새주소도로코드명"),
+                                       "approved": day(row.get("사용승인일자"))})
         return found
 
     @cached_property
@@ -166,6 +175,33 @@ class Raw:
             if ratio > best[1]:
                 best = floors, ratio
         return best
+
+    @cached_property
+    def mapped(self):
+        """OpenStreetMap 건물 [(윤곽, 층수, 식별자, 편집일, 이름)]. 추출본이 없으면 빈 목록."""
+        files, found, make = sorted(self.cache.glob("osm/seoul-*.pbf")), [], osmium.geom.WKBFactory()
+        if not files:
+            return found
+        low, high = to_degrees(*self.box[:2]), to_degrees(*self.box[2:])
+        only = osmium.filter.KeyFilter("building")
+        for item in osmium.FileProcessor(str(files[-1])).with_areas(only).with_filter(only):
+            if not item.is_area():
+                continue
+            try:
+                outline = from_wkb(make.create_multipolygon(item))
+            except (RuntimeError, ValueError):
+                continue
+            west, south, east, north = outline.bounds
+            if east < low[0] or west > high[0] or north < low[1] or south > high[1]:
+                continue
+            outline = make_valid(transform(to_grid, outline))
+            levels = number(item.tags.get("building:levels")) or number(str(item.tags.get("height") or "").split(" ")[0]) / 3.3
+            found.append((outline, round(levels), f"osm/{'way' if item.from_way() else 'relation'}/{item.orig_id()}", str(item.timestamp)[:10], item.tags.get("name") or ""))
+        return found
+
+    @cached_property
+    def mapped_tree(self):
+        return STRtree([item[0] for item in self.mapped])
 
     @cached_property
     def tree(self):
@@ -237,6 +273,41 @@ def annex(truth, key, field):
         return False
     floors, ratio = truth.overlap(own["outline"])
     return not (ratio >= .5 and floors and own["floors"] and abs(floors - own["floors"]) <= 1)
+
+
+def kept_row(truth, key):
+    """대장에 이 브이월드 건물의 행이 그대로 남아 있는가(준공일이 같거나, 층수가 같고 건축면적이 10% 안)."""
+    own = truth.buildings[key]
+    return any(own["approved"] and row["approved"] == day(own["approved"]) or row["floors"] == own["floors"] and row["area"] and abs(row["area"] / own["outline"].area - 1) < .1
+               for row in truth.register.get(own["pnu"], []))
+
+
+def replaced_signs(truth, key):
+    """이 브이월드 건물이 헐렸다고 볼 만한 것. register: 대장에 더 늦은 다른 건물만 있다. gone: 대장에 이 필지의 행이 없다.
+    cleared: 수치지도에 이 자리 건물이 없다. ngii·osm: 그 지도에는 훨씬 높거나 큰 건물이 서 있다."""
+    own, signs = truth.buildings[key], set()
+    size, floors, rows = own["outline"].area, own["floors"], truth.register.get(own["pnu"], [])
+    if kept_row(truth, key):
+        return signs
+    if own["approved"] and any(row["approved"] > day(own["approved"]) and (abs(row["floors"] - floors) >= max(2, .5 * floors) or row["area"] and not .6 <= row["area"] / size <= 1.67) for row in rows):
+        signs.add("register")
+    if not rows and own["approved"] and floors:
+        signs.add("gone")
+    for name, shapes, tree in (("ngii", truth.survey, truth.survey_tree), ("osm", truth.mapped, truth.mapped_tree)):
+        share = 0
+        for index in tree.query(own["outline"], predicate="intersects") if shapes else []:
+            other, levels = shapes[index][:2]
+            part = other.intersection(own["outline"]).area / size
+            share += part
+            if part >= .3 and other.area >= 1.5 * size and levels >= max(5, 2 * floors):
+                signs.add(name)
+        if name == "ngii" and share < .1:
+            signs.add("cleared")
+    return signs
+
+
+def demolished(signs):
+    return "register" in signs or len(signs) >= 2
 
 
 def settle(truth, key, rules):

@@ -71,7 +71,8 @@ class Copy:
     def plain(self):
         special = {str(key) for row in self.rows("landmarks.ndjson") for key in row.get("buildings") or []}
         ids = json.loads((self.run / "audit-request.json").read_text())["ids"]
-        return next(key for key in ids if key not in special)
+        gone = {key for row in self.rows("replaced.ndjson") for key in row["removed"]}
+        return next(key for key in ids if key not in special | gone)
 
     @property
     def measured(self):
@@ -268,7 +269,7 @@ def _(c):
 @one("열어 본 기록을 만든 담당이 적음", "CLAIM_UNSEEN")
 def _(c):
     maker = json.loads((c.run / "run.json").read_text())["makers"][0]
-    c.each("claim-checks.ndjson", lambda row: row.update(judge=maker))
+    c.each("claim-checks.ndjson", lambda row: row.update(judge=maker), lambda row: not row["claim"].startswith("replaced|"))
 
 
 @one("다 읽기 전에 만들기 시작", "MADE_BEFORE_READ")
@@ -677,6 +678,61 @@ def _(c):
     other.mkdir()
     info = json.loads((c.run / "run.json").read_text())
     (other / "run.json").write_text(json.dumps({**info, "region": "next"}))
+
+
+def stand(c, **more):
+    """헐린 집을 장부와 지도에 다시 세운다."""
+    audit = tool.Audit(c.run, c.cache, c.repo)
+    audit.box = audit.zone(json.loads((c.run / "run.json").read_text())["region"])
+    key = c.rows("replaced.ndjson")[0]["removed"][0]
+    own = audit.truth.buildings[key]
+    chain = lambda value: {"value": value, "source": "vworld", "tried": [{"source": "vworld", "value": value}]}
+    c.save("buildings.ndjson", [*c.rows("buildings.ndjson"), {"id": key, "class": "general", "state": "built", "attempts": 1, "baseY": 20.0, "outline": {"ring": list(own["outline"].exterior.coords)},
+                                                             "values": {"height": chain(own["height"]), "floors": chain(own["floors"])}, **more}])
+
+
+@one("헐린 건물이 지도에 서 있음(기록도 없음)", "DEMOLISHED_STANDING")
+def _(c):
+    stand(c)
+    c.save("buildings.ndjson", [row for row in c.rows("buildings.ndjson") if row["id"] != c.rows("replaced.ndjson")[0]["built"]])
+    c.save("replaced.ndjson", [])
+
+
+@one("뺐다고 적고 그대로 세워 둠", "DEMOLISHED_STANDING")
+def _(c):
+    stand(c)
+
+
+@one("헐린 건물과 새 건물이 겹쳐 섬", "OLD_NEW_OVERLAP")
+def _(c):
+    stand(c)
+
+
+@one("옛 건물에 새 건물 이름이 붙음", "NEW_NAME_ON_OLD")
+def _(c):
+    stand(c, name="새 건물")
+
+
+@one("더 오래된 자료로 새 건물을 채움", "OLDER_SOURCE")
+def _(c):
+    c.each("replaced.ndjson", lambda row: row["dates"].update(osm="1965-01-01"))
+
+
+@one("대장의 가장 늦은 행을 두고 앞선 행을 씀", "OLDER_SOURCE")
+def _(c):
+    c.each("replaced.ndjson", lambda row: row["dates"].update(register="2001-01-01"))
+
+
+@one("대장에 남아 있는 별동을 헐린 것으로 뺌", "WRONG_REMOVAL")
+def _(c):
+    key = c.plain
+    c.drop("buildings.ndjson", by_id(key))
+    c.save("replaced.ndjson", [*c.rows("replaced.ndjson"), {"pnu": "x", "state": "바꿈", "removed": [key], "built": None, "dates": {}}])
+
+
+@one("바뀐 건물을 최신 사진과 대조하지 않음", "REPLACED_UNSEEN")
+def _(c):
+    c.drop("claim-checks.ndjson", lambda row: row["claim"].startswith("replaced|"))
 
 
 def ledger(c, change, pick=lambda row: True):

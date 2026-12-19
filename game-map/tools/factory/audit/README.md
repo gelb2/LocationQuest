@@ -55,10 +55,11 @@
 | `rejections.jsonl` | `{"source","reason","at","resolvedAt","resolvedBy":"used"}` |
 | `uses.jsonl` | `{"source","count","at":[{"path":"cache:factory/layers/…","id":"fence/12"}]}`. `id`는 그 결과 파일에 실제로 있는 값이다 |
 | `facts/<조각>.json.gz` | `seen`에 찾은 차례대로 `[자료 글자, 값 또는 null, 행이나 이웃 건물키, 버린 이유]`. 계산값은 `"state":"찾는 중"`. 자료 이름은 `register-basic`, `open-data`, `neighbour`, `new-public`, `photo`, `street`, 계산값은 `height-from-register-ratio`, `height-from-floors`, `floors-from-height`, `floor-area-estimate` |
+| `facts/replaced-<구역>.json` | `parcels`의 필지마다 `pnu`, `old`(뺀 건물), `state`(`바꿈`, `빈 땅`, `공사장`, `찾는 중`). 새 건물은 대조표 `x.replaced`에 `parcel`, `removed`, `dates`(자료별 날짜)를 적는다 |
 | `run/<실행 번호>.json` | `{"command","humanSteps":[],"deployBlocked":false,"complete","readFinishedAt","makeStartedAt","configFormat","editorFormat","limits","controls"}`. `limits`는 [`thresholds.json`](thresholds.json)의 이름 전부 |
 | `run/captures.jsonl` | `{"key","view":"front","file","bearing","wall":[x,y,폭,높이],"at"}`. 구역 화면은 `key` 없이 `view`가 `3d`, `2d`, `dusk`, `night` |
 | `agents/judgements.jsonl` | 설계서 형식에 `photoFile`, `oursFile`, `rivalFile`, `kind`, `at`을 더한다. 광주 비교 항목은 기준표 `gwangju`의 `id`를 쓴다 |
 | `game-map/tools/factory/revive/inventory.json`(저장소) | `entries`의 항목마다 `name`, `keys`, `verdict`(`그대로`, `고쳐서`, `새로`), `reason`, `photo`(사진 대조 기록), `commit`(반영한 커밋). `새로`면 `parts`와 `wrongParts`(`part`, `reason`)를 더한다 |
 | `store/<구역>.jsonl` | `{"landmark","model","sources","emptyFaces","updatedAt"}` |
 
-셀 수 없는 파일(사진, 영상, 문서)과 사진 설명은 만들지 않은 담당이 열어 보고 실행 폴더의 `claim-checks.ndjson`에 `{"claim","judge":{"agent","session"},"ok","observed"}`로 적는다. `claim`은 자료 근거의 `id`(`<자료>|<구역이나 건물>`)나 사진의 SHA-256이다.
+셀 수 없는 파일(사진, 영상, 문서)과 사진 설명은 만들지 않은 담당이 열어 보고 실행 폴더의 `claim-checks.ndjson`에 `{"claim","judge":{"agent","session"},"ok","observed"}`로 적는다. `claim`은 자료 근거의 `id`(`<자료>|<구역이나 건물>`), 사진의 SHA-256, 헐린 건물의 `replaced|<필지번호>` 가운데 하나다.

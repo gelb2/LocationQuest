@@ -39,7 +39,7 @@ def value(item, letters):
         return {}
     name = lambda letter: NAMES.get(letters.get(letter, letter), letters.get(letter, letter))
     # 원자료의 0은 비어 있다는 뜻이라 버린 값이 아니라 없는 값이다.
-    tried = [{"source": name(row[0]), "value": row[1] or None, "ref": str(row[2] if len(row) > 2 and row[2] else "").removeprefix("gis_buildings/"), **({"rejected": row[3]} if row[1] and len(row) > 3 and row[3] else {})} for row in item.get("seen") or []]
+    tried = [{"source": name(row[0]), "value": row[1] or None, "ref": str(row[2] if len(row) > 2 and row[2] else "").removeprefix("gis_buildings/").split("@")[0], **({"rejected": row[3]} if row[1] and len(row) > 3 and row[3] else {})} for row in item.get("seen") or []]
     return {"value": item.get("use"), "source": name(item.get("from")), "tried": tried, "searching": item.get("state") == "찾는 중"}
 
 
@@ -51,7 +51,7 @@ def gather(factory, repo, city, zone, tiles, run, out):
     listed = [item for item in entries(document(factory / "landmarks/list.json", [])) if item.get("zone") == zone]
     special = {short(key): item for item in listed for key in item.get("keys") or []}
 
-    buildings = []
+    buildings, replaced = [], []
     for tile in tiles:
         facts, verified = document(factory / f"facts/{tile}.json.gz", {}), document(factory / f"verify/{tile}.json.gz", {}).get("buildings", {})
         shown = tile_buildings(repo, city, tile, factory / f"run/tiles/{zone}/public/tiles")
@@ -65,12 +65,21 @@ def gather(factory, repo, city, zone, tiles, run, out):
                 parts = [part for part in getattr(place["outline"], "geoms", [place["outline"]]) if part.geom_type == "Polygon"]
                 outline = {"rings": [list(part.exterior.coords) for part in parts], "holes": [list(hole.coords) for part in parts for hole in part.interiors]}
             attempts = checked.get("attempts") or []
+            swap = (item.get("x") or {}).get("replaced")
+            if swap:
+                replaced.append({"pnu": swap["parcel"], "state": swap.get("state", "바꿈"), "removed": [short(one) for one in swap["removed"]], "built": short(key),
+                                 "dates": {name: date for name, date in (swap.get("dates") or {}).items() if name != "vworldApproved"}})
             kind = special.get(short(key), {}).get("class")
-            buildings.append({"id": short(key), "tile": tile, "class": {"명소": "landmark", "주요": "major"}.get(kind, "general"), "outline": outline, "baseY": (place or {}).get("baseY"),
+            buildings.append({"id": short(key), "tile": tile, "name": (item.get("name") or {}).get("use"), "class": {"명소": "landmark", "주요": "major"}.get(kind, "general"), "outline": outline, "baseY": (place or {}).get("baseY"),
                               "values": {name: value(item.get(name), facts.get("sources", {})) for name in ("height", "floors")},
                               "state": {"통과": "built", "뒤로 보냄": "blocked"}.get(checked.get("state"), "missing"), "attempts": len(attempts),
                               "reason": "; ".join(f"{one.get('reason')} {one.get('change')}" for one in attempts) or ("브이월드에 없고 다른 지도 자료에 있는 건물" if not key.startswith("gis_buildings/") else "")})
     save("buildings.ndjson", buildings)
+    swapped = {row["pnu"] for row in replaced}
+    for parcel in document(factory / f"facts/replaced-{zone}.json", {}).get("parcels", []):
+        if parcel["pnu"] not in swapped:
+            replaced.append({"pnu": parcel["pnu"], "state": parcel.get("state", "찾는 중"), "removed": [short(one["key"]) for one in parcel["old"]], "built": None, "dates": {}})
+    save("replaced.ndjson", replaced)
 
     photos, searches = defaultdict(list), defaultdict(list)
     for item in entries(document(factory / "landmarks/references.json", [])):
