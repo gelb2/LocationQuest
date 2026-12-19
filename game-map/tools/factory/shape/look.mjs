@@ -90,7 +90,7 @@ function repair(faults) {
 }
 
 /** 옆집과 같은 외벽을 한 채씩 바꾸고, 바꿀 때마다 그 건물과 그 건물을 이웃으로 둔 건물을 바로 다시 본다. 비율을 고친 뒤 마지막에 돈다.
- * 새 번호는 둘레 건물의 지금 번호를 뺀다. 벽돌은 벽돌끼리, 밝은 벽은 밝은 벽끼리 바꿔 비율이 그대로다. */
+ * 새 번호는 둘레 건물의 지금 번호를 뺀다. 벽돌은 벽돌끼리 바꾸고 밝은 벽을 늘리지 않아 비율 기준이 깨지지 않는다. */
 function settle(rows) {
   const backs = new Map();
   for (const row of rows) { const next = row.near?.[0]?.other; if (next) backs.set(next, [...(backs.get(next) ?? []), row]); }
@@ -105,7 +105,7 @@ function settle(rows) {
     tries.set(move, count + 1);
     // 이 건물을 가장 가까운 이웃으로 둔 건물의 번호까지 피해야 고치자마자 다시 같아지지 않는다.
     const touching = new Set([move.near[0].other, ...(backs.get(move) ?? [])].map(each => each.index)), wide = new Set([...around(move), ...touching]), list = choices(move), kin = FAMILY_VARIANTS[FAMILY_OF_FINISH[FACADE_PRESETS[move.index].finish]] ?? [];
-    const keep = i => i !== move.index && BRICK_PRESETS.has(i) === BRICK_PRESETS.has(move.index) && isPale(i) === isPale(move.index) && (!glass(i) || move.c.floors >= 5 || list.includes(i));
+    const keep = i => i !== move.index && BRICK_PRESETS.has(i) === BRICK_PRESETS.has(move.index) && (!isPale(i) || isPale(move.index)) && (!glass(i) || move.c.floors >= 5 || list.includes(i));
     const others = Object.values(FAMILY_VARIANTS).flat().filter(i => i !== 48 && i !== 38);
     const pool = [[list, wide], [kin, wide], [list, touching], [kin, touching], [others, wide], [others, touching]].map(([from, used]) => from.filter(i => keep(i) && !used.has(i))).find(each => each.length);
     if (!pool) continue;
