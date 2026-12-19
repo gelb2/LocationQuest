@@ -4,7 +4,7 @@ import { gangnamTowers } from './gangnam/towers.js';
 import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
 import { hongdaeBuildings } from './hongdae/buildings.js';
-import { drawAdventure, drawArena } from './jamsil-landmarks.js';
+import { drawAdventure, drawArena, drawBaekje } from './jamsil-landmarks.js';
 import { drawJabeolle, drawParnas } from './samseong-landmarks.js';
 import { drawArtium, drawCoex } from './samseong-coex.js';
 import { drawAsemTower, drawGlassBlock, drawPunchedBlock, drawTradeTower } from './samseong-towers.js';
@@ -144,7 +144,7 @@ const buildings = {
   },
   한성백제박물관: {
     sources: ['gis_buildings/11710000250240', 'osm/way/415026027'],
-    facing: 195, displayHeight: 15.2, wall: '#a69378', roof: '#8c927a', glass: [.27, .36], draw: facade,
+    facing: 195, displayHeight: 15.2, wall: '#b48d63', roof: '#8c7660', glass: [.27, .36], draw: drawBaekje,
   },
   서울아산병원: {
     sources: ['gis_buildings/11710000129350', 'gis_buildings/11710000129650', 'gis_buildings/11710000129300', 'gis_buildings/11710000279880'],

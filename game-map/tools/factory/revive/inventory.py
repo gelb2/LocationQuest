@@ -11,6 +11,7 @@ SRC = ROOT / "game-map/src/world-real"
 CACHE = Path(os.environ.get("LQ_CACHE", "/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache"))
 FACTS = CACHE / "seoul/factory/facts"
 KEY = re.compile(r"(gis_buildings/\d+|osm/(?:way|relation)/\d+)")
+BARE = re.compile(r"(?<![\d/])(1[01]\d{12})(?!\d)")  # 코드에 접두사 없이 적힌 GIS 건물 번호(14자리)
 TABLES = ["gangnam-landmarks.js", "hongdae/buildings.js", "dongdaemun-landmarks.js", "namsan-buildings.js", "gangnam/towers.js", "samseong-landmarks.js", "samseong-coex.js", "samseong-towers.js", "jongno/buildings.js"]
 ENTRY = re.compile(r"^  (?:'([^']+)'|\"([^\"]+)\"|([^\s:'\"{}\[\]/]+)):\s*\{", re.M)
 HEIGHTS = re.compile(r"\b(displayHeight|surveyHeight|height|heightM)\s*:\s*([\d.]+)")
@@ -44,6 +45,24 @@ def table_entries(rel):
 def file_entry(rel, title):
     text = (SRC / rel).read_text()
     return {"name": title, "file": f"game-map/src/world-real/{rel}", "keys": sorted(set(KEY.findall(text))), "modelHeights": {}}
+
+def scan_all(entries):
+    """표 파서가 놓친 키: 모형 파일 전부에서 접두사가 있든 없든 건물 번호를 찾아, 그 파일의 항목에 없는 키를 파일 단위 항목으로 더한다."""
+    covered = {}
+    for e in entries:
+        covered.setdefault(e["file"], set()).update(e["keys"])
+    extra = []
+    for path in sorted(SRC.rglob("*.js")):
+        rel = str(path.relative_to(ROOT))
+        if path.name.endswith(".test.js") or path.name.startswith("rv-"):
+            continue
+        text = path.read_text(errors="replace")
+        keys = set(KEY.findall(text)) | {"gis_buildings/" + k for k in BARE.findall(text)}
+        keys -= covered.get(rel, set())
+        # tile-world.js 같은 연결 코드는 모형이 아니라 판정 조건에 키를 쓴다. 모형 파일(draw·sources가 있는 파일)만 받는다.
+        if keys and re.search(r"sources|draw|shells|spec\b", text):
+            extra.append({"name": f"{path.stem} (표에 없는 키)", "file": rel, "keys": sorted(keys), "modelHeights": {}})
+    return extra
 
 def load_facts(keys):
     need, found = set(keys), {}
@@ -119,6 +138,17 @@ DECISIONS = {  # 15절의 판정과 이번에 한 일
     "tgz gx-theatres": ("그대로", "자료 목록은 landmarks 담당의 명소 자료로 등록한다"),
 }
 
+SHEETS = "game-map/.terrain-cache/seoul/factory/revive/sheets/"
+# 사진 대조 결과(직접 본 시트). 이름이 맞는 항목의 판정과 사진 칸을 덮어쓴다.
+PHOTO = {
+    "롯데월드타워·롯데월드몰": ("고쳐서", SHEETS + "jm2, /tmp/rv-cap/f2 (jamsil-lotte-tower-photo-0.jpg, jamsil-lotte-mall-photo-0.jpg)",
+        "타워: 색·윤곽은 실물에 가까워졌으나 아래쪽이 원통 상자에 얹혀 보인다. 그 원통은 OSM 357630220(61m)이라는 별개 건물이고 사진에는 매끈한 크림색이다: 원통동 모델로 바꿨다. 몰: 실물은 왼쪽이 크게 둥글고 벽 전체를 차지하는 아치 유리창, 정면 아래 절반이 금빛인데 모형은 상자에 작은 반원: 금빛 면을 높이 절반으로 올리고 아치를 벽 폭에 맞췄다. 다시 찍어 확인해야 한다"),
+    "잠실 명소(주경기장·평화의문·매직캐슬·어트랙션)": ("고쳐서", "/tmp/rv-cap/f2 (jamsil-stadium.jpg, jamsil-magic-castle.jpg)",
+        "매직캐슬: 색과 탑은 좋으나 벽에 창·성문·총안·층 띠가 없었다: 창·문·띠·총안을 더했다(재촬영 필요). 섬의 놀이시설 건물은 에어컨 실외기가 달린 일반 주택으로 나온다: 아직 못 고쳤다. 주경기장: 흰 원통이고 실물의 푸른 관람석과 지붕 곡선이 없다. 평화의문·체육관·어드벤처는 외관 사진 0장"),
+    "롯데월드 실내 어드벤처": ("고쳐서", None, "18구도 시트의 모든 자리가 '가림'(건물이 커서 서 자리가 없음)이고 외관 사진이 없다"),
+    "한성백제박물관": ("고쳐서", "landmarks 사진 2장(Asfreeas CC BY-SA 3.0)", "실물은 갈색 쌓은 돌 외장, 어긋나 얹힌 상자, 필로티 위 유리 로비인데 모형은 단순 상자 벽이다: 외장·상자·필로티를 새로 맞춰야 한다"),
+}
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "game-map/tools/factory/revive/inventory.json"))
@@ -133,6 +163,9 @@ def main():
                 entries.append(e)
     for e in entries:
         e["kind"] = "지도 모형"
+    for e in scan_all(entries):
+        e["kind"] = "지도 모형"
+        entries.append(e)
     for e in stopped():
         e["kind"] = "멈춘 작업"
         entries.append(e)
@@ -149,8 +182,11 @@ def main():
                 e["verdict"], e["reason"] = "그대로", "15절: 이미 들어갔거나 이전 판 비교용이다"
         e["photo"] = None
         e["commit"] = None
+        for key, (verdict, sheet, why) in PHOTO.items():
+            if e["name"] == key:
+                e["verdict"], e["photo"], e["reason"] = verdict, sheet, why
         # 지도 모형은 사진 대조 칸이 채워지기 전에는 "그대로"가 아니다.
-        if e["kind"] == "지도 모형" and e["verdict"] == "그대로" and not e["photo"]:
+        if e["verdict"] == "그대로" and not e["photo"]:
             e["verdict"] = "정본 일치, 사진 대기"
     json.dump({"v": 1, "counts": {k: sum(1 for e in entries if e["kind"] == k) for k in ("지도 모형", "멈춘 작업")}, "verdicts": {v: sum(1 for e in entries if e["verdict"] == v) for v in ("정본 일치, 사진 대기", "그대로", "고쳐서", "새로")}, "entries": entries}, open(a.out, "w"), ensure_ascii=False, indent=1)
     print(json.dumps(json.load(open(a.out))["counts"], ensure_ascii=False), json.dumps(json.load(open(a.out))["verdicts"], ensure_ascii=False))

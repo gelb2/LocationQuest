@@ -109,6 +109,13 @@ function castle(parts, plan, close) {
     [-7.5, -4.5, 1.6, 13, 5.8, roofBlue], [7.5, -4.5, 1.6, 13, 5.8, roofBlue],
     [-3.6, 5.9, 1.1, 12.5, 4.6, roofBlue], [3.6, 5.9, 1.1, 12.5, 4.6, roofBlue], [-8.3, 0, 1.2, 12, 5, roofPink], [8.3, 0, 1.2, 12, 5, roofPink],
     [-3.2, -6.2, 1.1, 14, 5, roofPink], [3.2, -6.2, 1.1, 14, 5, roofPink]];
+  // Walls carry what the photographs show: a gate arch, rows of windows, floor bands and battlements.
+  parts.box([4.6, 3.6, .5], [0, 1.8, 6.6], '#4b3f4a', stone);
+  parts.add(new THREE.CylinderGeometry(2.3, 2.3, .5, 14, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI), [0, 3.6, 6.6], '#4b3f4a', stone);
+  for (const y of [3.4, 7.1]) parts.box([17.4, .35, 13.4], [0, y, 0], '#d8bfb9', stone);
+  for (const z of [6.55, -6.55]) for (let i = -3; i <= 3; i++) for (const y of [5.6, 8.4]) if (!(Math.abs(i) < 1 && y < 5)) parts.box([.9, 1.5, .25], [i * 2.2, y, z], '#5a6c88', stone);
+  for (const x of [-8.55, 8.55]) for (let i = -2; i <= 2; i++) for (const y of [5.6, 8.4]) parts.box([.25, 1.5, .9], [x, y, i * 2.4], '#5a6c88', stone);
+  for (let i = -8; i <= 8; i++) for (const z of [-6.4, 6.4]) parts.box([.9, .9, .9], [i * 1.02, 11.3, z], castleWall, stone);
   for (const [x, z, r, wall, roof, color] of towers) {
     const sides = close ? 12 : 8;
     parts.add(new THREE.CylinderGeometry(r, r, wall, sides), [x, wall / 2, z], castleWall, stone);
@@ -205,5 +212,27 @@ export function drawArena(parts, shells, ground, local, spec, { envelope, founda
     const { baseY: y, heightM: h } = shell;
     envelope(parts, shell, foundation(shell, ground), () => y + h - 8, spec.wall, spec.wall);
     cap(parts, shell, [[1, 8], [.98, 5.5], [.75, .9], [.35, 0], [0, 0]], spec.roof);
+  }
+}
+
+const scaledRing = (ring, scale) => {
+  const body = ring.slice(0, -1), cx = body.reduce((sum, [x]) => sum + x, 0) / body.length, cz = body.reduce((sum, [, z]) => sum + z, 0) / body.length;
+  return ring.map(([x, z]) => [cx + (x - cx) * scale, cz + (z - cz) * scale]);
+};
+
+/** 한성백제박물관: a tan stacked-stone mass lifted on round columns over a glass lobby (photographs: Asfreeas, Wikimedia Commons CC BY-SA 3.0). */
+export function drawBaekje(parts, shells, ground, local, spec, { envelope, foundation }) {
+  for (const shell of shells) {
+    const { baseY: y, heightM: h } = shell, lift = 5.2;
+    // The glass lobby is set back under the overhanging mass.
+    envelope(parts, { ...shell, ring: scaledRing(shell.ring, .88), holes: [] }, foundation(shell, ground), () => y + lift, '#5d7e92', '#555a5c');
+    envelope(parts, shell, () => y + lift, () => y + h, '#b48d63', '#8c7660');
+    // A slab cuts the mass in two shifted boxes, as the photographs show: a darker band and a recessed upper floor.
+    envelope(parts, { ...shell, ring: scaledRing(shell.ring, 1.02), holes: [] }, () => y + h * .56, () => y + h * .6, '#6d5a47', '#6d5a47');
+    const body = shell.ring.slice(0, -1), step = Math.max(1, Math.floor(body.length / 8));
+    for (let i = 0; i < body.length; i += step) {
+      const [x, z] = scaledRing(shell.ring, .94)[i], floor = ground(x, z);
+      parts.add(new THREE.CylinderGeometry(.55, .55, lift + y - floor, 10), [x, floor + (lift + y - floor) / 2, z], '#d9d3c4', stone);
+    }
   }
 }

@@ -61,7 +61,10 @@ export function lottePlan(plan, buildings, { anchor }) {
   const shells = buildings.filter(item => item.sourceId === sourceId).map(({ id }) => ({
     id, baseY: plan.floor, heightM: isTower ? towerHeight : 78,
   }));
-  return { ...plan, anchor, isTower, shells };
+  // The cream cylinder in front of the tower (OSM way 357630220, 61 m) is its own building; the photographs show it as smooth cream cladding.
+  const round = isTower ? undefined : buildings.find(item => item.sourceId === 'osm/way/357630220');
+  if (round) shells.push({ id: round.id, baseY: round.baseY ?? plan.floor, heightM: round.heightM });
+  return { ...plan, anchor, isTower, shells, round };
 }
 
 /** An outward-facing wall with shared vertices around each ring. */
@@ -149,8 +152,8 @@ function mallWing(parts, { ring, height, floors, tint, finish = cladding, arch }
   const top = at(height, .965);
   if (arch) {
     // The mall's lower front is gold-copper cladding under the silver scales (photograph: Lotte World Mall from Seokchon Lake).
-    wall(parts, [at(-1.5), at(4, .992), at(17, .99)], '#c7a67b', cladding);
-    wall(parts, [at(17, .99), at(height - 3), top], tint, finish);
+    wall(parts, [at(-1.5), at(4, .992), at(height * .5, .99)], '#c7a67b', cladding);
+    wall(parts, [at(height * .5, .99), at(height - 3), top], tint, finish);
   } else wall(parts, [at(-1.5), at(4, .992), at(height - 3), top], tint, finish);
   roof(parts, top, '#58636a');
   for (let level = 1; level < floors; level++) {
@@ -173,7 +176,7 @@ function mallArch(parts, outline, middle, base, height) {
   }
   if (!best) return;
   const { ax, az, bx, bz, nx, nz, length } = best, mx = (ax + bx) / 2, mz = (az + bz) / 2, dx = (bx - ax) / length, dz = (bz - az) / length;
-  const radius = 15, wide = Math.min(length, 60);
+  const radius = Math.min(18, length * .45), wide = Math.min(length, 60);
   const rows = Array.from({ length: 9 }, (_, k) => {
     const angle = Math.PI * k / 8;
     return Array.from({ length: 13 }, (_, j) => {
@@ -183,7 +186,7 @@ function mallArch(parts, outline, middle, base, height) {
   });
   parts.skin(rows, '#d3d6d8', cladding);
   parts.skin(rows.toReversed(), '#d3d6d8', cladding);
-  const window = new THREE.CircleGeometry(15, 24, 0, Math.PI);
+  const window = new THREE.CircleGeometry(Math.min(18, length * .46), 24, 0, Math.PI);
   window.rotateY(Math.atan2(nx, nz)).translate(mx + nx * 1.2, base + height * .5, mz + nz * 1.2);
   parts.add(window, undefined, '#7fa4b4', glass);
 }
@@ -205,6 +208,16 @@ export function assembleLotte(group, plan, ground, material) {
       const body = new Parts();
       mallWing(body, wing, shift, ground, plan.floor);
       addBuilding(group, body.build(), material, wing.name, 0, plan.floor, 0);
+    }
+    if (plan.round) {
+      const { ring, heightM, baseY } = plan.round, body = new Parts();
+      const middle = ring.reduce((sum, [px, pz]) => [sum[0] + px / ring.length, sum[1] + pz / ring.length], [0, 0]);
+      const floorAt = ground(middle[0], middle[1]) - plan.floor, h = heightM, open = ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1] ? ring.slice(0, -1) : ring;
+      const at = y => open.map(([px, pz]) => [px, floorAt + y, pz]);
+      wall(body, [at(-1.5), at(4), at(h - 1.2), at(h)], '#e8e3d6', cladding);
+      roof(body, at(h), '#9a9a94');
+      for (let level = 1; level < Math.round(h / 4.2); level++) wall(body, [at(level * 4.2 - .3), at(level * 4.2)], '#cfd0cc', steel);
+      addBuilding(group, body.build(), material, '원통동', 0, plan.floor, 0);
     }
   }
 }
