@@ -82,6 +82,8 @@ export function* civicPlanSteps(data, ground, dense = false, models = [], halls 
     if (!kinds[kind] || kind === '역' && !Object.hasOwn(gyeonggangStations, name)) return [];
     const { small, style } = kinds[kind], yard = style === 'terminal', inside = built(x, z), near = item => item === inside ? 0 : Math.min(...item.ring.map(([px, pz]) => Math.hypot(px - x, pz - z)));
     const host = buildings.filter(item => Math.hypot(item.point[0] - x, item.point[1] - z) < 120).map(item => ({ item, away: near(item) })).sort((a, b) => a.away - b.away)[0] ?? {};
+    // A building whose settings say `civic: none` takes no shared entrance.
+    if (host.item?.settings?.civic === 'none') return [];
     const nearby = (model ? model.shells : buildings).filter(item => Math.hypot(item.point[0] - x, item.point[1] - z) < 160
       && !(dense && gates.some(gate => gate.id === item.id || gate.name === item.name)));
     const theatre = kind === '공연장';
