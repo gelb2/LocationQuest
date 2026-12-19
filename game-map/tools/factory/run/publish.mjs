@@ -1,0 +1,53 @@
+// 구역 하나를 지도에 싣는다: 실행기가 만든 조각(F/run/tiles/<구역>)을 지도 조각에 더하고, 건물 설정(F/shape)과 명소 전용 모형(models/json)을 설정 파일로 쓴다.
+// 쓰는 곳은 지도가 읽는 public/cities/seoul/{tiles,buildings}이고, 운영에서는 scripts/upload-map-store.mjs가 같은 폴더를 지도 저장소로 올린다.
+//   node tools/factory/run/publish.mjs --zone cheongnyangni [--site <public/cities/seoul 자리>]
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
+
+const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(/[ =]/u); return [key, rest.join(' ')]; }));
+if (!/^[a-z0-9-]+$/u.test(args.zone ?? '')) throw new Error('--zone <구역>이 필요합니다.');
+const here = new URL('.', import.meta.url).pathname, game = join(here, '../../..');
+const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join(game, '.terrain-cache'), 'seoul/factory');
+const site = args.site || join(game, 'public/cities/seoul'), from = join(F, 'run/tiles', args.zone, 'public/tiles');
+const read = file => JSON.parse(file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file)), sha = text => createHash('sha256').update(text).digest('hex').slice(0, 12);
+const write = (file, body) => { writeFileSync(file + '.tmp', body); renameSync(file + '.tmp', file); };
+
+// 1. 조각: 해시 이름의 층 파일을 복사하고 목록에 더한다. 구역 밖 조각은 그대로 둔다.
+const added = read(join(from, 'index.json')), listFile = join(site, 'tiles/index.json'), list = read(listFile), ids = Object.keys(added.tiles);
+for (const id of ids) { rmSync(join(site, 'tiles', id), { recursive: true, force: true }); mkdirSync(join(site, 'tiles', id), { recursive: true });
+  const named = new Set(Object.entries(added.tiles[id].layers).flatMap(([layer, values]) => values.filter(value => typeof value === 'string').map(value => `${layer}-${value.slice(0, 12)}`)));
+  for (const file of readdirSync(join(from, id))) if (named.has(file.split('.')[0])) cpSync(join(from, id, file), join(site, 'tiles', id, file)); }
+write(listFile, JSON.stringify({ ...list, tiles: { ...list.tiles, ...added.tiles }, revision: createHash('sha256').update(JSON.stringify({ ...list.tiles, ...added.tiles })).digest('hex') }));
+
+// 2. 설정: 조각마다 자동 설정 하나. 명소는 전용 모형을 단다. 모형의 건물키가 어느 조각에도 없으면 적어 둔다.
+const out = join(site, 'buildings'); mkdirSync(join(out, 'tiles'), { recursive: true }); mkdirSync(join(out, 'models'), { recursive: true });
+const currentFile = join(out, 'current.json'), current = existsSync(currentFile) ? read(currentFile) : { v: 1, city: 'seoul', revision: 0, tiles: {} };
+const modelDir = join(here, '../models/json'), models = existsSync(modelDir) ? readdirSync(modelDir).filter(name => name.endsWith('.json')).map(name => ({ name, text: readFileSync(join(modelDir, name), 'utf8') })) : [];
+const placed = [], tiles = {}, settings = [];
+const own = id => { const layers = Object.fromEntries(tileLayers.map(layer => [layer, read(join(from, id, `${layer}-${added.tiles[id].layers[layer][0].slice(0, 12)}.json.gz`))])); return new Set(tileScene(added, id, layers).structures.buildings.map(item => item.sourceId)); };
+for (const id of ids) {
+  const shaped = read(join(F, 'shape', id + '.json.gz')), inside = own(id);
+  for (const { name, text } of models) {
+    const model = JSON.parse(text);
+    if (!inside.has(model.building)) continue;
+    const hash = sha(text);
+    write(join(out, 'models', hash + '.json.gz'), gzipSync(text, { level: 9 }));
+    shaped.buildings[model.building] = { ...(shaped.buildings[model.building] ?? { v: 1 }), model: { id: 'parts:' + hash } };
+    placed.push({ name, building: model.building, tile: id });
+  }
+  const body = JSON.stringify({ v: 1, tile: id, inputs: {}, buildings: shaped.buildings }), hash = sha(body);
+  for (const old of readdirSync(join(out, 'tiles'))) if (old.startsWith(id + '-') && old !== `${id}-${hash}.json.gz`) rmSync(join(out, 'tiles', old));
+  write(join(out, 'tiles', `${id}-${hash}.json.gz`), gzipSync(body, { level: 9 }));
+  current.tiles[id] = tiles[id] = hash;
+  for (const key of inside) if (shaped.buildings[key]) settings.push(key);
+}
+delete current.finishes;
+current.revision = (current.revision ?? 0) + 1;
+write(currentFile, JSON.stringify(current));
+const missing = models.map(({ name, text }) => ({ name, building: JSON.parse(text).building })).filter(each => !placed.some(done => done.name === each.name));
+mkdirSync(join(F, 'run/published'), { recursive: true });
+write(join(F, 'run/published', args.zone + '.json'), JSON.stringify({ v: 1, zone: args.zone, revision: current.revision, tiles, settings: [...new Set(settings)], models: placed, modelsWithoutBuilding: missing }));
+console.log(JSON.stringify({ 조각: ids.length, 설정: new Set(settings).size, 모형: placed.map(each => each.name), 자리없는모형: missing }));

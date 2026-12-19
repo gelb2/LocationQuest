@@ -1,0 +1,29 @@
+[
+ {
+  "id": "sample-1",
+  "landmark": "jongno-tower",
+  "step": 1,
+  "faces": [
+   "front"
+  ],
+  "url": "https://commons.wikimedia.org/wiki/File:Jongno_Tower_Seoul_-_panoramio.jpg",
+  "file": "jongnotower-0.jpg",
+  "title": "Jongno Tower Seoul",
+  "credit": "Schölla Schwarz CC BY 3.0",
+  "takenOn": null,
+  "foundOn": "2026-12-19",
+  "query": null,
+  "oldLook": false,
+  "sha256": "",
+  "camera": {
+   "bearing": 200,
+   "away": 120,
+   "eye": 1.6,
+   "aim": 60,
+   "fov": 50,
+   "target": null
+  },
+  "state": "pending",
+  "unusedReason": null
+ }
+]

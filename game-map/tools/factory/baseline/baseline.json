@@ -1,0 +1,4699 @@
+{
+ "v": 1,
+ "city": "gwangju",
+ "tiles": [
+  "13_16",
+  "13_17",
+  "10_19"
+ ],
+ "revision": "e9ac831991ce82f9fa8254c6240f238b125cb62f847d17e4ef1ff931aa7fff61",
+ "inputs": {
+  "tileIndex": "e9ac831991ce82f9fa8254c6240f238b125cb62f847d17e4ef1ff931aa7fff61"
+ },
+ "cityMeans": {
+  "mobility.bikePaths": 7,
+  "mobility.bridges": 3.1,
+  "mobility.roads": 84.2,
+  "street.crosswalks": 30.3,
+  "street.fences": 99,
+  "street.humps": 18.8,
+  "street.lamps": 146.3,
+  "street.parkingLots": 1.2,
+  "street.roadSurfaces": 159.7,
+  "street.signals": 308.6,
+  "street.stops": 7.5,
+  "structures.buildings": 446.1,
+  "surface.green": 6.1,
+  "surface.riverZone": 1.2,
+  "surface.water": 8.8,
+  "vegetation.trees": 110.7
+ },
+ "bigTiles": 65,
+ "buildings": {
+  "use": 78,
+  "structure": 78,
+  "approved": 78.1,
+  "floors": 96.2,
+  "estimatedHeight": 21.3,
+  "buildings": 28999
+ },
+ "parts": {
+  "공동주택|1-2층": {
+   "n": 37,
+   "외벽": 1,
+   "1층": 0.946,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.027,
+   "옥상 설비": 0.703
+  },
+  "공동주택|11층+": {
+   "n": 81,
+   "외벽": 1,
+   "1층": 0.481,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.025,
+   "옥상 설비": 1
+  },
+  "공동주택|3-5층": {
+   "n": 292,
+   "외벽": 1,
+   "1층": 0.795,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.007,
+   "옥상 설비": 0.935
+  },
+  "공동주택|6-10층": {
+   "n": 8,
+   "외벽": 1,
+   "1층": 0.625,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0,
+   "옥상 설비": 1
+  },
+  "공장·창고|1-2층": {
+   "n": 20,
+   "외벽": 1,
+   "1층": 0.45,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.05,
+   "옥상 설비": 1
+  },
+  "공장·창고|3-5층": {
+   "n": 2,
+   "외벽": 1,
+   "1층": 0,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0,
+   "옥상 설비": 1
+  },
+  "공장·창고|6-10층": {
+   "n": 1,
+   "외벽": 1,
+   "1층": 0,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0,
+   "옥상 설비": 1
+  },
+  "교육|1-2층": {
+   "n": 9,
+   "외벽": 1,
+   "1층": 0.333,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.111,
+   "옥상 설비": 1
+  },
+  "교육|3-5층": {
+   "n": 16,
+   "외벽": 1,
+   "1층": 0.125,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.063,
+   "옥상 설비": 1
+  },
+  "근린생활|1-2층": {
+   "n": 244,
+   "외벽": 1,
+   "1층": 0.758,
+   "지붕": 1,
+   "창틀": 0.996,
+   "간판": 0.492,
+   "옥상 설비": 0.869
+  },
+  "근린생활|11층+": {
+   "n": 2,
+   "외벽": 1,
+   "1층": 0.5,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.5,
+   "옥상 설비": 0
+  },
+  "근린생활|3-5층": {
+   "n": 336,
+   "외벽": 1,
+   "1층": 0.905,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.717,
+   "옥상 설비": 0.967
+  },
+  "근린생활|6-10층": {
+   "n": 33,
+   "외벽": 1,
+   "1층": 0.939,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.909,
+   "옥상 설비": 1
+  },
+  "기타|1-2층": {
+   "n": 255,
+   "외벽": 1,
+   "1층": 0.58,
+   "지붕": 1,
+   "창틀": 0.992,
+   "간판": 0.094,
+   "옥상 설비": 0.745
+  },
+  "기타|11층+": {
+   "n": 1,
+   "외벽": 1,
+   "1층": 1,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0,
+   "옥상 설비": 0
+  },
+  "기타|3-5층": {
+   "n": 34,
+   "외벽": 1,
+   "1층": 0.765,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.235,
+   "옥상 설비": 1
+  },
+  "기타|6-10층": {
+   "n": 7,
+   "외벽": 1,
+   "1층": 0.714,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.286,
+   "옥상 설비": 1
+  },
+  "주택|1-2층": {
+   "n": 415,
+   "외벽": 1,
+   "1층": 0.79,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.043,
+   "옥상 설비": 0.798
+  },
+  "주택|3-5층": {
+   "n": 258,
+   "외벽": 1,
+   "1층": 0.888,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0.07,
+   "옥상 설비": 0.965
+  },
+  "주택|6-10층": {
+   "n": 1,
+   "외벽": 1,
+   "1층": 1,
+   "지붕": 1,
+   "창틀": 1,
+   "간판": 0,
+   "옥상 설비": 1
+  }
+ },
+ "pictures": [
+  {
+   "id": "13_16-above-dawn",
+   "file": "evidence/gwangju-baseline/13_16-above-dawn.webp",
+   "camera": [
+    -173.5272789442338,
+    300,
+    100.36994027997999,
+    -173.5272789442338,
+    39.999999999999986,
+    -99.63005972002001,
+    0
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "above",
+   "time": "dawn"
+  },
+  {
+   "id": "13_16-above-day",
+   "file": "evidence/gwangju-baseline/13_16-above-day.webp",
+   "camera": [
+    -173.5272789442338,
+    300,
+    100.36994027997999,
+    -173.5272789442338,
+    39.999999999999986,
+    -99.63005972002001,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "13_16-above-dusk",
+   "file": "evidence/gwangju-baseline/13_16-above-dusk.webp",
+   "camera": [
+    -173.5272789442338,
+    300,
+    100.36994027997999,
+    -173.5272789442338,
+    39.999999999999986,
+    -99.63005972002001,
+    0
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "above",
+   "time": "dusk"
+  },
+  {
+   "id": "13_16-above-night",
+   "file": "evidence/gwangju-baseline/13_16-above-night.webp",
+   "camera": [
+    -173.5272789442338,
+    300,
+    100.36994027997999,
+    -173.5272789442338,
+    39.999999999999986,
+    -99.63005972002001,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "13_16-wall-dawn",
+   "file": "evidence/gwangju-baseline/13_16-wall-dawn.webp",
+   "camera": [
+    -170.4537110736907,
+    39.27179882264862,
+    -103.56404719689915,
+    -173.5272789442338,
+    42.6,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "dawn"
+  },
+  {
+   "id": "13_16-wall-day",
+   "file": "evidence/gwangju-baseline/13_16-wall-day.webp",
+   "camera": [
+    -170.4537110736907,
+    39.27179882264862,
+    -103.56404719689915,
+    -173.5272789442338,
+    42.6,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "13_16-wall-dusk",
+   "file": "evidence/gwangju-baseline/13_16-wall-dusk.webp",
+   "camera": [
+    -170.4537110736907,
+    39.27179882264862,
+    -103.56404719689915,
+    -173.5272789442338,
+    42.6,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "dusk"
+  },
+  {
+   "id": "13_16-wall-night",
+   "file": "evidence/gwangju-baseline/13_16-wall-night.webp",
+   "camera": [
+    -170.4537110736907,
+    39.27179882264862,
+    -103.56404719689915,
+    -173.5272789442338,
+    42.6,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "13_16-near-dawn",
+   "file": "evidence/gwangju-baseline/13_16-near-dawn.webp",
+   "camera": [
+    -169.83331009227987,
+    41.6,
+    -104.35812424166035,
+    -173.5272789442338,
+    44,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "near",
+   "time": "dawn"
+  },
+  {
+   "id": "13_16-near-day",
+   "file": "evidence/gwangju-baseline/13_16-near-day.webp",
+   "camera": [
+    -169.83331009227987,
+    41.6,
+    -104.35812424166035,
+    -173.5272789442338,
+    44,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "13_16-near-dusk",
+   "file": "evidence/gwangju-baseline/13_16-near-dusk.webp",
+   "camera": [
+    -169.83331009227987,
+    41.6,
+    -104.35812424166035,
+    -173.5272789442338,
+    44,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "near",
+   "time": "dusk"
+  },
+  {
+   "id": "13_16-near-night",
+   "file": "evidence/gwangju-baseline/13_16-near-night.webp",
+   "camera": [
+    -169.83331009227987,
+    41.6,
+    -104.35812424166035,
+    -173.5272789442338,
+    44,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "13_16-street-dawn",
+   "file": "evidence/gwangju-baseline/13_16-street-dawn.webp",
+   "camera": [
+    -154.7484164327982,
+    41.6,
+    -134.9479634343771,
+    -173.5272789442338,
+    46,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "street",
+   "time": "dawn"
+  },
+  {
+   "id": "13_16-street-day",
+   "file": "evidence/gwangju-baseline/13_16-street-day.webp",
+   "camera": [
+    -154.7484164327982,
+    41.6,
+    -134.9479634343771,
+    -173.5272789442338,
+    46,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "13_16-street-dusk",
+   "file": "evidence/gwangju-baseline/13_16-street-dusk.webp",
+   "camera": [
+    -154.7484164327982,
+    41.6,
+    -134.9479634343771,
+    -173.5272789442338,
+    46,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "street",
+   "time": "dusk"
+  },
+  {
+   "id": "13_16-street-night",
+   "file": "evidence/gwangju-baseline/13_16-street-night.webp",
+   "camera": [
+    -154.7484164327982,
+    41.6,
+    -134.9479634343771,
+    -173.5272789442338,
+    46,
+    -99.63005972002001,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "13_17-above-dawn",
+   "file": "evidence/gwangju-baseline/13_17-above-dawn.webp",
+   "camera": [
+    -258.8955420211335,
+    300.182145754262,
+    800.3708252315267,
+    -258.8955420211335,
+    40.18214575426204,
+    600.3708252315267,
+    0
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "above",
+   "time": "dawn"
+  },
+  {
+   "id": "13_17-above-day",
+   "file": "evidence/gwangju-baseline/13_17-above-day.webp",
+   "camera": [
+    -258.8955420211335,
+    300.182145754262,
+    800.3708252315267,
+    -258.8955420211335,
+    40.18214575426204,
+    600.3708252315267,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "13_17-above-dusk",
+   "file": "evidence/gwangju-baseline/13_17-above-dusk.webp",
+   "camera": [
+    -258.8955420211335,
+    300.182145754262,
+    800.3708252315267,
+    -258.8955420211335,
+    40.18214575426204,
+    600.3708252315267,
+    0
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "above",
+   "time": "dusk"
+  },
+  {
+   "id": "13_17-above-night",
+   "file": "evidence/gwangju-baseline/13_17-above-night.webp",
+   "camera": [
+    -258.8955420211335,
+    300.182145754262,
+    800.3708252315267,
+    -258.8955420211335,
+    40.18214575426204,
+    600.3708252315267,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "13_17-wall-dawn",
+   "file": "evidence/gwangju-baseline/13_17-wall-dawn.webp",
+   "camera": [
+    -253.87829584133763,
+    39.49166846801258,
+    600.3708252315267,
+    -258.8955420211335,
+    42.78214575426204,
+    600.3708252315267,
+    47
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "dawn"
+  },
+  {
+   "id": "13_17-wall-day",
+   "file": "evidence/gwangju-baseline/13_17-wall-day.webp",
+   "camera": [
+    -253.87829584133763,
+    39.49166846801258,
+    600.3708252315267,
+    -258.8955420211335,
+    42.78214575426204,
+    600.3708252315267,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "13_17-wall-dusk",
+   "file": "evidence/gwangju-baseline/13_17-wall-dusk.webp",
+   "camera": [
+    -253.87829584133763,
+    39.49166846801258,
+    600.3708252315267,
+    -258.8955420211335,
+    42.78214575426204,
+    600.3708252315267,
+    47
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "dusk"
+  },
+  {
+   "id": "13_17-wall-night",
+   "file": "evidence/gwangju-baseline/13_17-wall-night.webp",
+   "camera": [
+    -253.87829584133763,
+    39.49166846801258,
+    600.3708252315267,
+    -258.8955420211335,
+    42.78214575426204,
+    600.3708252315267,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "13_17-near-dawn",
+   "file": "evidence/gwangju-baseline/13_17-near-dawn.webp",
+   "camera": [
+    -252.8955420211335,
+    41.85671896228801,
+    600.3708252315267,
+    -258.8955420211335,
+    44.18214575426204,
+    600.3708252315267,
+    47
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "near",
+   "time": "dawn"
+  },
+  {
+   "id": "13_17-near-day",
+   "file": "evidence/gwangju-baseline/13_17-near-day.webp",
+   "camera": [
+    -252.8955420211335,
+    41.85671896228801,
+    600.3708252315267,
+    -258.8955420211335,
+    44.18214575426204,
+    600.3708252315267,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "13_17-near-dusk",
+   "file": "evidence/gwangju-baseline/13_17-near-dusk.webp",
+   "camera": [
+    -252.8955420211335,
+    41.85671896228801,
+    600.3708252315267,
+    -258.8955420211335,
+    44.18214575426204,
+    600.3708252315267,
+    47
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "near",
+   "time": "dusk"
+  },
+  {
+   "id": "13_17-near-night",
+   "file": "evidence/gwangju-baseline/13_17-near-night.webp",
+   "camera": [
+    -252.8955420211335,
+    41.85671896228801,
+    600.3708252315267,
+    -258.8955420211335,
+    44.18214575426204,
+    600.3708252315267,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "13_17-street-dawn",
+   "file": "evidence/gwangju-baseline/13_17-street-dawn.webp",
+   "camera": [
+    -236.8955420211335,
+    42.114053009217294,
+    600.3708252315267,
+    -258.8955420211335,
+    46.18214575426203,
+    600.3708252315267,
+    47
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "street",
+   "time": "dawn"
+  },
+  {
+   "id": "13_17-street-day",
+   "file": "evidence/gwangju-baseline/13_17-street-day.webp",
+   "camera": [
+    -236.8955420211335,
+    42.114053009217294,
+    600.3708252315267,
+    -258.8955420211335,
+    46.18214575426203,
+    600.3708252315267,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "13_17-street-dusk",
+   "file": "evidence/gwangju-baseline/13_17-street-dusk.webp",
+   "camera": [
+    -236.8955420211335,
+    42.114053009217294,
+    600.3708252315267,
+    -258.8955420211335,
+    46.18214575426203,
+    600.3708252315267,
+    47
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "street",
+   "time": "dusk"
+  },
+  {
+   "id": "13_17-street-night",
+   "file": "evidence/gwangju-baseline/13_17-street-night.webp",
+   "camera": [
+    -236.8955420211335,
+    42.114053009217294,
+    600.3708252315267,
+    -258.8955420211335,
+    46.18214575426203,
+    600.3708252315267,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "10_19-above-dawn",
+   "file": "evidence/gwangju-baseline/10_19-above-dawn.webp",
+   "camera": [
+    -149.73997959003398,
+    314.5633263659228,
+    129.00636207573012,
+    -149.73997959003398,
+    54.56332636592283,
+    -70.99363792426988,
+    0
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "above",
+   "time": "dawn"
+  },
+  {
+   "id": "10_19-above-day",
+   "file": "evidence/gwangju-baseline/10_19-above-day.webp",
+   "camera": [
+    -149.73997959003398,
+    314.5633263659228,
+    129.00636207573012,
+    -149.73997959003398,
+    54.56332636592283,
+    -70.99363792426988,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "10_19-above-dusk",
+   "file": "evidence/gwangju-baseline/10_19-above-dusk.webp",
+   "camera": [
+    -149.73997959003398,
+    314.5633263659228,
+    129.00636207573012,
+    -149.73997959003398,
+    54.56332636592283,
+    -70.99363792426988,
+    0
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "above",
+   "time": "dusk"
+  },
+  {
+   "id": "10_19-above-night",
+   "file": "evidence/gwangju-baseline/10_19-above-night.webp",
+   "camera": [
+    -149.73997959003398,
+    314.5633263659228,
+    129.00636207573012,
+    -149.73997959003398,
+    54.56332636592283,
+    -70.99363792426988,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "10_19-wall-dawn",
+   "file": "evidence/gwangju-baseline/10_19-wall-dawn.webp",
+   "camera": [
+    -149.0399643418123,
+    53.89209730514138,
+    -66.012770621866,
+    -149.73997959003395,
+    57.163326365922835,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "dawn"
+  },
+  {
+   "id": "10_19-wall-day",
+   "file": "evidence/gwangju-baseline/10_19-wall-day.webp",
+   "camera": [
+    -149.0399643418123,
+    53.89209730514138,
+    -66.012770621866,
+    -149.73997959003395,
+    57.163326365922835,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "10_19-wall-dusk",
+   "file": "evidence/gwangju-baseline/10_19-wall-dusk.webp",
+   "camera": [
+    -149.0399643418123,
+    53.89209730514138,
+    -66.012770621866,
+    -149.73997959003395,
+    57.163326365922835,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "dusk"
+  },
+  {
+   "id": "10_19-wall-night",
+   "file": "evidence/gwangju-baseline/10_19-wall-night.webp",
+   "camera": [
+    -149.0399643418123,
+    53.89209730514138,
+    -66.012770621866,
+    -149.73997959003395,
+    57.163326365922835,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "10_19-near-dawn",
+   "file": "evidence/gwangju-baseline/10_19-near-dawn.webp",
+   "camera": [
+    -148.90494098427357,
+    56.244012152966484,
+    -65.05202951182045,
+    -149.73997959003395,
+    58.56332636592283,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "near",
+   "time": "dawn"
+  },
+  {
+   "id": "10_19-near-day",
+   "file": "evidence/gwangju-baseline/10_19-near-day.webp",
+   "camera": [
+    -148.90494098427357,
+    56.244012152966484,
+    -65.05202951182045,
+    -149.73997959003395,
+    58.56332636592283,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "10_19-near-dusk",
+   "file": "evidence/gwangju-baseline/10_19-near-dusk.webp",
+   "camera": [
+    -148.90494098427357,
+    56.244012152966484,
+    -65.05202951182045,
+    -149.73997959003395,
+    58.56332636592283,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "near",
+   "time": "dusk"
+  },
+  {
+   "id": "10_19-near-night",
+   "file": "evidence/gwangju-baseline/10_19-near-night.webp",
+   "camera": [
+    -148.90494098427357,
+    56.244012152966484,
+    -65.05202951182045,
+    -149.73997959003395,
+    58.56332636592283,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "10_19-street-dawn",
+   "file": "evidence/gwangju-baseline/10_19-street-dawn.webp",
+   "camera": [
+    -144.17305555163134,
+    56.75028312178267,
+    -31.382915174607064,
+    -149.73997959003395,
+    60.56332636592283,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "05:49",
+   "date": "06-21",
+   "distance": "street",
+   "time": "dawn"
+  },
+  {
+   "id": "10_19-street-day",
+   "file": "evidence/gwangju-baseline/10_19-street-day.webp",
+   "camera": [
+    -144.17305555163134,
+    56.75028312178267,
+    -31.382915174607064,
+    -149.73997959003395,
+    60.56332636592283,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "10_19-street-dusk",
+   "file": "evidence/gwangju-baseline/10_19-street-dusk.webp",
+   "camera": [
+    -144.17305555163134,
+    56.75028312178267,
+    -31.382915174607064,
+    -149.73997959003395,
+    60.56332636592283,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "19:28",
+   "date": "06-21",
+   "distance": "street",
+   "time": "dusk"
+  },
+  {
+   "id": "10_19-street-night",
+   "file": "evidence/gwangju-baseline/10_19-street-night.webp",
+   "camera": [
+    -144.17305555163134,
+    56.75028312178267,
+    -31.382915174607064,
+    -149.73997959003395,
+    60.56332636592283,
+    -70.99363792426988,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-1-above-day",
+   "kind": "shop",
+   "sample": "kind-shop-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-1-above-day.webp",
+   "camera": [
+    -290.728995674991,
+    300,
+    362.6200168212927,
+    -290.728995674991,
+    40,
+    162.62001682129264,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-1-above-night",
+   "kind": "shop",
+   "sample": "kind-shop-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-1-above-night.webp",
+   "camera": [
+    -290.728995674991,
+    300,
+    362.6200168212927,
+    -290.728995674991,
+    40,
+    162.62001682129264,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-1-wall-day",
+   "kind": "shop",
+   "sample": "kind-shop-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-1-wall-day.webp",
+   "camera": [
+    -287.39388785401144,
+    41.51992431619042,
+    157.85698923449067,
+    -290.728995674991,
+    43,
+    162.62001682129264,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-1-wall-night",
+   "kind": "shop",
+   "sample": "kind-shop-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-1-wall-night.webp",
+   "camera": [
+    -287.39388785401144,
+    41.51992431619042,
+    157.85698923449067,
+    -290.728995674991,
+    43,
+    162.62001682129264,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-1-near-day",
+   "kind": "shop",
+   "sample": "kind-shop-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-1-near-day.webp",
+   "camera": [
+    -271.3713276868013,
+    41.6,
+    155.57440186878387,
+    -290.728995674991,
+    45.175,
+    162.62001682129264,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-1-near-night",
+   "kind": "shop",
+   "sample": "kind-shop-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-1-near-night.webp",
+   "camera": [
+    -271.3713276868013,
+    41.6,
+    155.57440186878387,
+    -290.728995674991,
+    45.175,
+    162.62001682129264,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-1-street-day",
+   "kind": "shop",
+   "sample": "kind-shop-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-1-street-day.webp",
+   "camera": [
+    -270.055758017701,
+    41.6,
+    155.0955736681279,
+    -290.728995674991,
+    44.6,
+    162.62001682129264,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-1-street-night",
+   "kind": "shop",
+   "sample": "kind-shop-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-1-street-night.webp",
+   "camera": [
+    -270.055758017701,
+    41.6,
+    155.0955736681279,
+    -290.728995674991,
+    44.6,
+    162.62001682129264,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-2-above-day",
+   "kind": "shop",
+   "sample": "kind-shop-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-shop-2-above-day.webp",
+   "camera": [
+    -283.83917295179214,
+    300,
+    356.9407191166779,
+    -283.83917295179214,
+    40,
+    156.94071911667788,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-2-above-night",
+   "kind": "shop",
+   "sample": "kind-shop-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-shop-2-above-night.webp",
+   "camera": [
+    -283.83917295179214,
+    300,
+    356.9407191166779,
+    -283.83917295179214,
+    40,
+    156.94071911667788,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-2-wall-day",
+   "kind": "shop",
+   "sample": "kind-shop-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-shop-2-wall-day.webp",
+   "camera": [
+    -286.74646447356093,
+    41.51992431619041,
+    161.9762957447958,
+    -283.83917295179214,
+    43,
+    156.94071911667794,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-2-wall-night",
+   "kind": "shop",
+   "sample": "kind-shop-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-shop-2-wall-night.webp",
+   "camera": [
+    -286.74646447356093,
+    41.51992431619041,
+    161.9762957447958,
+    -283.83917295179214,
+    43,
+    156.94071911667794,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-2-near-day",
+   "kind": "shop",
+   "sample": "kind-shop-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-shop-2-near-day.webp",
+   "camera": [
+    -288.24917295179216,
+    41.6,
+    164.57906317805666,
+    -283.83917295179214,
+    43.15,
+    156.9407191166779,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-2-near-night",
+   "kind": "shop",
+   "sample": "kind-shop-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-shop-2-near-night.webp",
+   "camera": [
+    -288.24917295179216,
+    41.6,
+    164.57906317805666,
+    -283.83917295179214,
+    43.15,
+    156.9407191166779,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-2-street-day",
+   "kind": "shop",
+   "sample": "kind-shop-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-shop-2-street-day.webp",
+   "camera": [
+    -261.9843942224498,
+    41.6,
+    182.98623018272315,
+    -283.83917295179214,
+    44,
+    156.9407191166779,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-2-street-night",
+   "kind": "shop",
+   "sample": "kind-shop-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-shop-2-street-night.webp",
+   "camera": [
+    -261.9843942224498,
+    41.6,
+    182.98623018272315,
+    -283.83917295179214,
+    44,
+    156.9407191166779,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-3-above-day",
+   "kind": "shop",
+   "sample": "kind-shop-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-3-above-day.webp",
+   "camera": [
+    -260.72274653884796,
+    300,
+    360.5394222662602,
+    -260.72274653884796,
+    40.00000000000001,
+    160.53942226626023,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-3-above-night",
+   "kind": "shop",
+   "sample": "kind-shop-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-3-above-night.webp",
+   "camera": [
+    -260.72274653884796,
+    300,
+    360.5394222662602,
+    -260.72274653884796,
+    40.00000000000001,
+    160.53942226626023,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-3-wall-day",
+   "kind": "shop",
+   "sample": "kind-shop-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-3-wall-day.webp",
+   "camera": [
+    -256.90803683331995,
+    41.51992431619042,
+    164.92774379421903,
+    -260.72274653884796,
+    43,
+    160.5394222662603,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-3-wall-night",
+   "kind": "shop",
+   "sample": "kind-shop-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-3-wall-night.webp",
+   "camera": [
+    -256.90803683331995,
+    41.51992431619042,
+    164.92774379421903,
+    -260.72274653884796,
+    43,
+    160.5394222662603,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-3-near-day",
+   "kind": "shop",
+   "sample": "kind-shop-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-3-near-day.webp",
+   "camera": [
+    -256.8300795201799,
+    41.49356906618235,
+    165.01742342436714,
+    -260.72274653884796,
+    42.38500000000001,
+    160.53942226626023,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-3-near-night",
+   "kind": "shop",
+   "sample": "kind-shop-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-3-near-night.webp",
+   "camera": [
+    -256.8300795201799,
+    41.49356906618235,
+    165.01742342436714,
+    -260.72274653884796,
+    42.38500000000001,
+    160.53942226626023,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-shop-3-street-day",
+   "kind": "shop",
+   "sample": "kind-shop-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-3-street-day.webp",
+   "camera": [
+    -264.164304769733,
+    41.599999999999994,
+    182.26856575935327,
+    -260.72274653884796,
+    43.99999999999999,
+    160.53942226626023,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-shop-3-street-night",
+   "kind": "shop",
+   "sample": "kind-shop-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-shop-3-street-night.webp",
+   "camera": [
+    -264.164304769733,
+    41.599999999999994,
+    182.26856575935327,
+    -260.72274653884796,
+    43.99999999999999,
+    160.53942226626023,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-1-above-day",
+   "kind": "office",
+   "sample": "kind-office-1",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-office-1-above-day.webp",
+   "camera": [
+    -238.59845509389513,
+    300,
+    518.6330347707961,
+    -238.59845509389513,
+    40,
+    318.6330347707963,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-1-above-night",
+   "kind": "office",
+   "sample": "kind-office-1",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-office-1-above-night.webp",
+   "camera": [
+    -238.5984550938951,
+    300,
+    518.6330347707961,
+    -238.5984550938951,
+    40,
+    318.6330347707963,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-1-wall-day",
+   "kind": "office",
+   "sample": "kind-office-1",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-office-1-wall-day.webp",
+   "camera": [
+    -238.2941433301575,
+    41.51992431619042,
+    324.43964913035614,
+    -238.59845509389507,
+    43,
+    318.6330347707963,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-1-wall-night",
+   "kind": "office",
+   "sample": "kind-office-1",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-office-1-wall-night.webp",
+   "camera": [
+    -238.2941433301575,
+    41.51992431619042,
+    324.43964913035614,
+    -238.59845509389507,
+    43,
+    318.6330347707963,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-1-near-day",
+   "kind": "office",
+   "sample": "kind-office-1",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-office-1-near-day.webp",
+   "camera": [
+    -237.5517359690363,
+    41.600000000000016,
+    338.60562546588784,
+    -238.59845509389515,
+    43.15000000000001,
+    318.63303477079637,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-1-near-night",
+   "kind": "office",
+   "sample": "kind-office-1",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-office-1-near-night.webp",
+   "camera": [
+    -237.5517359690363,
+    41.600000000000016,
+    338.60562546588784,
+    -238.59845509389515,
+    43.15000000000001,
+    318.63303477079637,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-1-street-day",
+   "kind": "office",
+   "sample": "kind-office-1",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-office-1-street-day.webp",
+   "camera": [
+    -236.50501684417733,
+    41.6,
+    358.5782161609792,
+    -238.5984550938951,
+    44,
+    318.63303477079626,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-1-street-night",
+   "kind": "office",
+   "sample": "kind-office-1",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-office-1-street-night.webp",
+   "camera": [
+    -236.50501684417733,
+    41.6,
+    358.5782161609792,
+    -238.5984550938951,
+    44,
+    318.63303477079626,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-2-above-day",
+   "kind": "office",
+   "sample": "kind-office-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-2-above-day.webp",
+   "camera": [
+    -254.92990975401932,
+    300,
+    503.4730804506765,
+    -254.92990975401932,
+    40,
+    303.4730804506765,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-2-above-night",
+   "kind": "office",
+   "sample": "kind-office-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-2-above-night.webp",
+   "camera": [
+    -254.92990975401932,
+    300,
+    503.4730804506765,
+    -254.92990975401932,
+    40,
+    303.4730804506765,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-2-wall-day",
+   "kind": "office",
+   "sample": "kind-office-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-2-wall-day.webp",
+   "camera": [
+    -255.3355145634289,
+    41.51992431619042,
+    297.67266143919284,
+    -254.92990975401932,
+    43,
+    303.4730804506764,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-2-wall-night",
+   "kind": "office",
+   "sample": "kind-office-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-2-wall-night.webp",
+   "camera": [
+    -255.3355145634289,
+    41.51992431619042,
+    297.67266143919284,
+    -254.92990975401932,
+    43,
+    303.4730804506764,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-2-near-day",
+   "kind": "office",
+   "sample": "kind-office-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-2-near-day.webp",
+   "camera": [
+    -255.39379030441782,
+    41.6,
+    296.8392795164487,
+    -254.92990975401938,
+    42.394,
+    303.47308045067655,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-2-near-night",
+   "kind": "office",
+   "sample": "kind-office-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-2-near-night.webp",
+   "camera": [
+    -255.39379030441782,
+    41.6,
+    296.8392795164487,
+    -254.92990975401938,
+    42.394,
+    303.47308045067655,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-2-street-day",
+   "kind": "office",
+   "sample": "kind-office-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-2-street-day.webp",
+   "camera": [
+    -263.8781159016869,
+    41.6,
+    283.3750803825393,
+    -254.92990975401932,
+    44,
+    303.4730804506765,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-2-street-night",
+   "kind": "office",
+   "sample": "kind-office-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-2-street-night.webp",
+   "camera": [
+    -263.8781159016869,
+    41.6,
+    283.3750803825393,
+    -254.92990975401932,
+    44,
+    303.4730804506765,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-3-above-day",
+   "kind": "office",
+   "sample": "kind-office-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-3-above-day.webp",
+   "camera": [
+    -221.4699738391206,
+    300,
+    243.89597342710871,
+    -221.4699738391206,
+    40,
+    43.89597342710871,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-3-above-night",
+   "kind": "office",
+   "sample": "kind-office-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-3-above-night.webp",
+   "camera": [
+    -221.4699738391206,
+    300,
+    243.89597342710871,
+    -221.4699738391206,
+    40,
+    43.89597342710871,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-3-wall-day",
+   "kind": "office",
+   "sample": "kind-office-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-3-wall-day.webp",
+   "camera": [
+    -223.45869777072213,
+    41.520147234876994,
+    38.43199933150456,
+    -221.46997383912063,
+    43.000000000000014,
+    43.89597342710871,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-3-wall-night",
+   "kind": "office",
+   "sample": "kind-office-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-3-wall-night.webp",
+   "camera": [
+    -223.45869777072213,
+    41.520147234876994,
+    38.43199933150456,
+    -221.46997383912063,
+    43.000000000000014,
+    43.89597342710871,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-3-near-day",
+   "kind": "office",
+   "sample": "kind-office-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-3-near-day.webp",
+   "camera": [
+    -221.46997383912063,
+    41.606954978199255,
+    28.00097342710872,
+    -221.46997383912063,
+    47.245000000000005,
+    43.89597342710872,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-3-near-night",
+   "kind": "office",
+   "sample": "kind-office-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-3-near-night.webp",
+   "camera": [
+    -221.46997383912063,
+    41.606954978199255,
+    28.00097342710872,
+    -221.46997383912063,
+    47.245000000000005,
+    43.89597342710872,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-office-3-street-day",
+   "kind": "office",
+   "sample": "kind-office-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-3-street-day.webp",
+   "camera": [
+    -204.61699609050314,
+    41.6,
+    29.75464601400484,
+    -221.46997383912066,
+    46.44,
+    43.89597342710871,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-office-3-street-night",
+   "kind": "office",
+   "sample": "kind-office-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-office-3-street-night.webp",
+   "camera": [
+    -204.61699609050314,
+    41.6,
+    29.75464601400484,
+    -221.46997383912066,
+    46.44,
+    43.89597342710871,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-1-above-day",
+   "kind": "civic",
+   "sample": "kind-civic-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-1-above-day.webp",
+   "camera": [
+    -368.1166097197853,
+    300.10341553297195,
+    390.69111909594267,
+    -368.1166097197853,
+    40.10341553297195,
+    190.69111909594267,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-1-above-night",
+   "kind": "civic",
+   "sample": "kind-civic-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-1-above-night.webp",
+   "camera": [
+    -368.1166097197853,
+    300.10341553297195,
+    390.69111909594267,
+    -368.1166097197853,
+    40.10341553297195,
+    190.69111909594267,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-1-wall-day",
+   "kind": "civic",
+   "sample": "kind-civic-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-1-wall-day.webp",
+   "camera": [
+    -363.9395406697374,
+    41.59312892737828,
+    194.72486778916794,
+    -368.1166097197853,
+    43.10341553297195,
+    190.69111909594267,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-1-wall-night",
+   "kind": "civic",
+   "sample": "kind-civic-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-1-wall-night.webp",
+   "camera": [
+    -363.9395406697374,
+    41.59312892737828,
+    194.72486778916794,
+    -368.1166097197853,
+    43.10341553297195,
+    190.69111909594267,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-1-near-day",
+   "kind": "civic",
+   "sample": "kind-civic-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-1-near-day.webp",
+   "camera": [
+    -365.28309613844357,
+    41.67051282516576,
+    205.26828277014047,
+    -368.1166097197853,
+    46.86691553297195,
+    190.69111909594267,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-1-near-night",
+   "kind": "civic",
+   "sample": "kind-civic-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-1-near-night.webp",
+   "camera": [
+    -365.28309613844357,
+    41.67051282516576,
+    205.26828277014047,
+    -368.1166097197853,
+    46.86691553297195,
+    190.69111909594267,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-1-street-day",
+   "kind": "civic",
+   "sample": "kind-civic-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-1-street-day.webp",
+   "camera": [
+    -346.23712802168325,
+    41.61185521336945,
+    188.3914929040543,
+    -368.1166097197853,
+    46.11541553297195,
+    190.69111909594267,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-1-street-night",
+   "kind": "civic",
+   "sample": "kind-civic-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-1-street-night.webp",
+   "camera": [
+    -346.23712802168325,
+    41.61185521336945,
+    188.3914929040543,
+    -368.1166097197853,
+    46.11541553297195,
+    190.69111909594267,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-2-above-day",
+   "kind": "civic",
+   "sample": "kind-civic-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-2-above-day.webp",
+   "camera": [
+    -381.2194997357412,
+    300.2080993007921,
+    422.91316674991214,
+    -381.2194997357412,
+    40.20809930079213,
+    222.91316674991214,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-2-above-night",
+   "kind": "civic",
+   "sample": "kind-civic-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-2-above-night.webp",
+   "camera": [
+    -381.2194997357412,
+    300.2080993007921,
+    422.91316674991214,
+    -381.2194997357412,
+    40.20809930079213,
+    222.91316674991214,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-2-wall-day",
+   "kind": "civic",
+   "sample": "kind-civic-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-2-wall-day.webp",
+   "camera": [
+    -385.6901032791201,
+    41.814690196458805,
+    219.16188496552311,
+    -381.2194997357412,
+    43.20809930079213,
+    222.91316674991216,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-2-wall-night",
+   "kind": "civic",
+   "sample": "kind-civic-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-2-wall-night.webp",
+   "camera": [
+    -385.6901032791201,
+    41.814690196458805,
+    219.16188496552311,
+    -381.2194997357412,
+    43.20809930079213,
+    222.91316674991216,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-2-near-day",
+   "kind": "civic",
+   "sample": "kind-civic-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-2-near-day.webp",
+   "camera": [
+    -417.2461565331738,
+    42.81715245646737,
+    202.11316674991212,
+    -381.2194997357412,
+    50.648099300792126,
+    222.91316674991214,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-2-near-night",
+   "kind": "civic",
+   "sample": "kind-civic-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-2-near-night.webp",
+   "camera": [
+    -417.2461565331738,
+    42.81715245646737,
+    202.11316674991212,
+    -381.2194997357412,
+    50.648099300792126,
+    222.91316674991214,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-2-street-day",
+   "kind": "civic",
+   "sample": "kind-civic-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-2-street-day.webp",
+   "camera": [
+    -415.8605158871187,
+    42.76927383600895,
+    202.9131667499121,
+    -381.2194997357412,
+    49.48809930079213,
+    222.9131667499121,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-2-street-night",
+   "kind": "civic",
+   "sample": "kind-civic-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-civic-2-street-night.webp",
+   "camera": [
+    -415.8605158871187,
+    42.76927383600895,
+    202.9131667499121,
+    -381.2194997357412,
+    49.48809930079213,
+    222.9131667499121,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-3-above-day",
+   "kind": "civic",
+   "sample": "kind-civic-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-civic-3-above-day.webp",
+   "camera": [
+    -510.94882836321904,
+    304.27158064053526,
+    184.5409728952939,
+    -510.94882836321904,
+    44.27158064053528,
+    -15.4590271047061,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-3-above-night",
+   "kind": "civic",
+   "sample": "kind-civic-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-civic-3-above-night.webp",
+   "camera": [
+    -510.94882836321904,
+    304.27158064053526,
+    184.5409728952939,
+    -510.94882836321904,
+    44.27158064053528,
+    -15.4590271047061,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-3-wall-day",
+   "kind": "civic",
+   "sample": "kind-civic-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-civic-3-wall-day.webp",
+   "camera": [
+    -507.2837047458331,
+    45.82875922838709,
+    -10.932976371241548,
+    -510.9488283632233,
+    47.27158064053535,
+    -15.459027104706124,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-3-wall-night",
+   "kind": "civic",
+   "sample": "kind-civic-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-civic-3-wall-night.webp",
+   "camera": [
+    -507.2837047458331,
+    45.82875922838709,
+    -10.932976371241548,
+    -510.9488283632233,
+    47.27158064053535,
+    -15.459027104706124,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-3-near-day",
+   "kind": "civic",
+   "sample": "kind-civic-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-civic-3-near-day.webp",
+   "camera": [
+    -501.18806909803584,
+    45.98415730082524,
+    -3.4054932425084665,
+    -510.9488283632188,
+    51.33658064053526,
+    -15.45902710470608,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-3-near-night",
+   "kind": "civic",
+   "sample": "kind-civic-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-civic-3-near-night.webp",
+   "camera": [
+    -501.18806909803584,
+    45.98415730082524,
+    -3.4054932425084665,
+    -510.9488283632188,
+    51.33658064053526,
+    -15.45902710470608,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-civic-3-street-day",
+   "kind": "civic",
+   "sample": "kind-civic-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-civic-3-street-day.webp",
+   "camera": [
+    -491.556443553367,
+    46.581976135717284,
+    19.525761180869566,
+    -510.94882836322046,
+    50.551580640535306,
+    -15.459027104706266,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-civic-3-street-night",
+   "kind": "civic",
+   "sample": "kind-civic-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-civic-3-street-night.webp",
+   "camera": [
+    -491.556443553367,
+    46.581976135717284,
+    19.525761180869566,
+    -510.94882836322046,
+    50.551580640535306,
+    -15.459027104706266,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-1-above-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-1-above-day.webp",
+   "camera": [
+    -335.08332208180894,
+    611.89655891792,
+    228.51602763709235,
+    -335.08332208180894,
+    351.8965589179199,
+    28.51602763709234,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-1-above-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-1-above-night.webp",
+   "camera": [
+    -335.08332208180894,
+    611.89655891792,
+    228.51602763709235,
+    -335.08332208180894,
+    351.8965589179199,
+    28.51602763709234,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-1-wall-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-1-wall-day.webp",
+   "camera": [
+    -336.7300579470268,
+    352.8285202418616,
+    33.90225795379181,
+    -335.083322081809,
+    354.8965589179199,
+    28.51602763709234,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-1-wall-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-1-wall-night.webp",
+   "camera": [
+    -336.7300579470268,
+    352.8285202418616,
+    33.90225795379181,
+    -335.083322081809,
+    354.8965589179199,
+    28.51602763709234,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-1-near-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-1-near-day.webp",
+   "camera": [
+    -339.32271180028863,
+    351.7986548052373,
+    42.382446598556356,
+    -335.08332208180894,
+    354.16455891791986,
+    28.51602763709234,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-1-near-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-1-near-night.webp",
+   "camera": [
+    -339.32271180028863,
+    351.7986548052373,
+    42.382446598556356,
+    -335.08332208180894,
+    354.16455891791986,
+    28.51602763709234,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-1-street-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-1-street-day.webp",
+   "camera": [
+    -345.023960042382,
+    349.54502877122803,
+    61.03038933983555,
+    -335.08332208180894,
+    355.89655891792,
+    28.51602763709234,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-1-street-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-1-street-night.webp",
+   "camera": [
+    -345.023960042382,
+    349.545028771228,
+    61.03038933983555,
+    -335.08332208180894,
+    355.89655891791995,
+    28.51602763709234,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-2-above-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-hanok-2-above-day.webp",
+   "camera": [
+    -344.5235717249637,
+    619.0007687595086,
+    149.8448930843345,
+    -344.5235717249637,
+    359.00076875950856,
+    -50.1551069156655,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-2-above-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-hanok-2-above-night.webp",
+   "camera": [
+    -344.5235717249637,
+    619.0007687595086,
+    149.8448930843345,
+    -344.5235717249637,
+    359.00076875950856,
+    -50.1551069156655,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-2-wall-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-hanok-2-wall-day.webp",
+   "camera": [
+    -344.8182570282687,
+    359.92813454747795,
+    -44.53217636344133,
+    -344.52357172496386,
+    362.0007687595086,
+    -50.15510691566551,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-2-wall-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-hanok-2-wall-night.webp",
+   "camera": [
+    -344.8182570282687,
+    359.92813454747795,
+    -44.53217636344133,
+    -344.52357172496386,
+    362.0007687595086,
+    -50.15510691566551,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-2-near-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-hanok-2-near-day.webp",
+   "camera": [
+    -345.0364640961445,
+    359.6059025849322,
+    -40.368537475070674,
+    -344.5235717249637,
+    361.46676875950857,
+    -50.1551069156655,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-2-near-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-hanok-2-near-night.webp",
+   "camera": [
+    -345.0364640961445,
+    359.6059025849322,
+    -40.368537475070674,
+    -344.5235717249637,
+    361.46676875950857,
+    -50.1551069156655,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-2-street-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-hanok-2-street-day.webp",
+   "camera": [
+    -346.3029942372238,
+    358.4180366387431,
+    -16.201702734010006,
+    -344.52357172496374,
+    363.0007687595088,
+    -50.15510691566551,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-2-street-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-hanok-2-street-night.webp",
+   "camera": [
+    -346.3029942372238,
+    358.4180366387431,
+    -16.201702734010006,
+    -344.52357172496374,
+    363.0007687595088,
+    -50.15510691566551,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-3-above-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-3-above-day.webp",
+   "camera": [
+    -363.0110991649934,
+    621.2785546921052,
+    149.1043070932078,
+    -363.0110991649934,
+    361.2785546921053,
+    -50.895692906792156,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-3-above-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-3-above-night.webp",
+   "camera": [
+    -363.0110991649934,
+    621.2785546921052,
+    149.1043070932078,
+    -363.0110991649934,
+    361.2785546921053,
+    -50.895692906792156,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-3-wall-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-3-wall-day.webp",
+   "camera": [
+    -363.1105637033466,
+    362.4025854218775,
+    -45.19737332091674,
+    -363.0110991649934,
+    364.2785546921053,
+    -50.895692906792156,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-3-wall-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-3-wall-night.webp",
+   "camera": [
+    -363.1105637033466,
+    362.4025854218775,
+    -45.19737332091674,
+    -363.0110991649934,
+    364.2785546921053,
+    -50.895692906792156,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-3-near-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-3-near-day.webp",
+   "camera": [
+    -363.1821327480788,
+    362.18614178362225,
+    -41.09718549425952,
+    -363.0110991649934,
+    363.7445546921053,
+    -50.895692906792156,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-3-near-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-3-near-night.webp",
+   "camera": [
+    -363.1821327480788,
+    362.18614178362225,
+    -41.09718549425952,
+    -363.0110991649934,
+    363.7445546921053,
+    -50.895692906792156,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-hanok-3-street-day",
+   "kind": "hanok",
+   "sample": "kind-hanok-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-3-street-day.webp",
+   "camera": [
+    -363.70919542248475,
+    360.7862616525869,
+    -10.901785100536507,
+    -363.0110991649934,
+    365.2785546921053,
+    -50.895692906792156,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-hanok-3-street-night",
+   "kind": "hanok",
+   "sample": "kind-hanok-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-hanok-3-street-night.webp",
+   "camera": [
+    -363.70919542248475,
+    360.7862616525869,
+    -10.901785100536507,
+    -363.0110991649934,
+    365.2785546921053,
+    -50.895692906792156,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-house-1-above-day",
+   "kind": "house",
+   "sample": "kind-house-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-house-1-above-day.webp",
+   "camera": [
+    -472.6286402966305,
+    301.54726477797163,
+    568.4458871974006,
+    -472.6286402966305,
+    41.54726477797165,
+    368.44588719740074,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-house-1-above-night",
+   "kind": "house",
+   "sample": "kind-house-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-house-1-above-night.webp",
+   "camera": [
+    -472.6286402966305,
+    301.54726477797163,
+    568.4458871974006,
+    -472.6286402966305,
+    41.54726477797165,
+    368.44588719740074,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-house-1-wall-day",
+   "kind": "house",
+   "sample": "kind-house-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-house-1-wall-day.webp",
+   "camera": [
+    -467.897363546169,
+    42.92249548219752,
+    365.1330115513714,
+    -472.6286402966303,
+    44.54726477797164,
+    368.44588719740074,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-house-1-wall-night",
+   "kind": "house",
+   "sample": "kind-house-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-house-1-wall-night.webp",
+   "camera": [
+    -467.897363546169,
+    42.92249548219752,
+    365.1330115513714,
+    -472.6286402966303,
+    44.54726477797164,
+    368.44588719740074,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-house-1-near-day",
+   "kind": "house",
+   "sample": "kind-house-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-house-1-near-day.webp",
+   "camera": [
+    -485.3898943791856,
+    43.50486459962988,
+    367.3294221328033,
+    -472.62864029663035,
+    46.13726477797165,
+    368.4458871974008,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-house-1-near-night",
+   "kind": "house",
+   "sample": "kind-house-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-house-1-near-night.webp",
+   "camera": [
+    -485.3898943791856,
+    43.50486459962988,
+    367.3294221328033,
+    -472.62864029663035,
+    46.13726477797165,
+    368.4458871974008,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-house-1-street-day",
+   "kind": "house",
+   "sample": "kind-house-1",
+   "reference": false,
+   "file": null,
+   "camera": null,
+   "clock": null,
+   "date": "06-21",
+   "distance": "street",
+   "time": "day",
+   "failed": "카메라가 설 자리 없음"
+  },
+  {
+   "id": "kind-house-1-street-night",
+   "kind": "house",
+   "sample": "kind-house-1",
+   "reference": false,
+   "file": null,
+   "camera": null,
+   "clock": null,
+   "date": "06-21",
+   "distance": "street",
+   "time": "night",
+   "failed": "카메라가 설 자리 없음"
+  },
+  {
+   "id": "kind-house-2-above-day",
+   "kind": "house",
+   "sample": "kind-house-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-house-2-above-day.webp",
+   "camera": [
+    -484.7944151139741,
+    301.84095117086827,
+    554.9392190133154,
+    -484.7944151139741,
+    41.84095117086825,
+    354.9392190133156,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-house-2-above-night",
+   "kind": "house",
+   "sample": "kind-house-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-house-2-above-night.webp",
+   "camera": [
+    -484.7944151139741,
+    301.84095117086827,
+    554.9392190133154,
+    -484.7944151139741,
+    41.84095117086825,
+    354.9392190133156,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-house-2-wall-day",
+   "kind": "house",
+   "sample": "kind-house-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-house-2-wall-day.webp",
+   "camera": [
+    -489.12563009544203,
+    42.43477386665133,
+    358.3231350236471,
+    -484.794415113974,
+    44.840951170868244,
+    354.93921901331555,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-house-2-wall-night",
+   "kind": "house",
+   "sample": "kind-house-2",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-house-2-wall-night.webp",
+   "camera": [
+    -489.12563009544203,
+    42.43477386665133,
+    358.3231350236471,
+    -484.794415113974,
+    44.840951170868244,
+    354.93921901331555,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-house-2-near-day",
+   "kind": "house",
+   "sample": "kind-house-2",
+   "reference": false,
+   "file": null,
+   "camera": null,
+   "clock": null,
+   "date": "06-21",
+   "distance": "near",
+   "time": "day",
+   "failed": "카메라가 설 자리 없음"
+  },
+  {
+   "id": "kind-house-2-near-night",
+   "kind": "house",
+   "sample": "kind-house-2",
+   "reference": false,
+   "file": null,
+   "camera": null,
+   "clock": null,
+   "date": "06-21",
+   "distance": "near",
+   "time": "night",
+   "failed": "카메라가 설 자리 없음"
+  },
+  {
+   "id": "kind-house-2-street-day",
+   "kind": "house",
+   "sample": "kind-house-2",
+   "reference": false,
+   "file": null,
+   "camera": null,
+   "clock": null,
+   "date": "06-21",
+   "distance": "street",
+   "time": "day",
+   "failed": "카메라가 설 자리 없음"
+  },
+  {
+   "id": "kind-house-2-street-night",
+   "kind": "house",
+   "sample": "kind-house-2",
+   "reference": false,
+   "file": null,
+   "camera": null,
+   "clock": null,
+   "date": "06-21",
+   "distance": "street",
+   "time": "night",
+   "failed": "카메라가 설 자리 없음"
+  },
+  {
+   "id": "kind-house-3-above-day",
+   "kind": "house",
+   "sample": "kind-house-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-house-3-above-day.webp",
+   "camera": [
+    -502.5400887124497,
+    302.41744885822055,
+    572.9679034104607,
+    -502.5400887124497,
+    42.41744885822057,
+    372.9679034104609,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-house-3-above-night",
+   "kind": "house",
+   "sample": "kind-house-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-house-3-above-night.webp",
+   "camera": [
+    -502.5400887124497,
+    302.41744885822055,
+    572.9679034104607,
+    -502.5400887124497,
+    42.41744885822057,
+    372.9679034104609,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-house-3-wall-day",
+   "kind": "house",
+   "sample": "kind-house-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-house-3-wall-day.webp",
+   "camera": [
+    -506.6860321325003,
+    43.00451725810338,
+    376.5719170412474,
+    -502.5400887124497,
+    45.41744885822057,
+    372.9679034104609,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-house-3-wall-night",
+   "kind": "house",
+   "sample": "kind-house-3",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-house-3-wall-night.webp",
+   "camera": [
+    -506.6860321325003,
+    43.00451725810338,
+    376.5719170412474,
+    -502.5400887124497,
+    45.41744885822057,
+    372.9679034104609,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-house-3-near-day",
+   "kind": "house",
+   "sample": "kind-house-3",
+   "reference": true,
+   "file": null,
+   "camera": null,
+   "clock": null,
+   "date": "06-21",
+   "distance": "near",
+   "time": "day",
+   "failed": "카메라가 설 자리 없음"
+  },
+  {
+   "id": "kind-house-3-near-night",
+   "kind": "house",
+   "sample": "kind-house-3",
+   "reference": true,
+   "file": null,
+   "camera": null,
+   "clock": null,
+   "date": "06-21",
+   "distance": "near",
+   "time": "night",
+   "failed": "카메라가 설 자리 없음"
+  },
+  {
+   "id": "kind-house-3-street-day",
+   "kind": "house",
+   "sample": "kind-house-3",
+   "reference": true,
+   "file": null,
+   "camera": null,
+   "clock": null,
+   "date": "06-21",
+   "distance": "street",
+   "time": "day",
+   "failed": "카메라가 설 자리 없음"
+  },
+  {
+   "id": "kind-house-3-street-night",
+   "kind": "house",
+   "sample": "kind-house-3",
+   "reference": true,
+   "file": null,
+   "camera": null,
+   "clock": null,
+   "date": "06-21",
+   "distance": "street",
+   "time": "night",
+   "failed": "카메라가 설 자리 없음"
+  },
+  {
+   "id": "kind-flats-1-above-day",
+   "kind": "flats",
+   "sample": "kind-flats-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-1-above-day.webp",
+   "camera": [
+    -174.05812256145146,
+    300,
+    229.2259235646602,
+    -174.05812256145146,
+    40,
+    29.225923564660196,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-1-above-night",
+   "kind": "flats",
+   "sample": "kind-flats-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-1-above-night.webp",
+   "camera": [
+    -174.05812256145146,
+    300,
+    229.2259235646602,
+    -174.05812256145146,
+    40,
+    29.225923564660196,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-1-wall-day",
+   "kind": "flats",
+   "sample": "kind-flats-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-1-wall-day.webp",
+   "camera": [
+    -174.8673561144104,
+    41.51992431619042,
+    23.467927643598685,
+    -174.05812256145146,
+    43,
+    29.2259235646602,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-1-wall-night",
+   "kind": "flats",
+   "sample": "kind-flats-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-1-wall-night.webp",
+   "camera": [
+    -174.8673561144104,
+    41.51992431619042,
+    23.467927643598685,
+    -174.05812256145146,
+    43,
+    29.2259235646602,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-1-near-day",
+   "kind": "flats",
+   "sample": "kind-flats-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-1-near-day.webp",
+   "camera": [
+    -179.55546004937406,
+    41.6,
+    -9.889665150631828,
+    -174.05812256145146,
+    49.9,
+    29.2259235646602,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-1-near-night",
+   "kind": "flats",
+   "sample": "kind-flats-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-1-near-night.webp",
+   "camera": [
+    -179.55546004937406,
+    41.6,
+    -9.889665150631828,
+    -174.05812256145146,
+    49.9,
+    29.2259235646602,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-1-street-day",
+   "kind": "flats",
+   "sample": "kind-flats-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-1-street-day.webp",
+   "camera": [
+    -179.6250465998541,
+    41.599999999999994,
+    -10.384799185002699,
+    -174.05812256145146,
+    48.8,
+    29.2259235646602,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-1-street-night",
+   "kind": "flats",
+   "sample": "kind-flats-1",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-1-street-night.webp",
+   "camera": [
+    -179.6250465998541,
+    41.599999999999994,
+    -10.384799185002699,
+    -174.05812256145146,
+    48.8,
+    29.2259235646602,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-2-above-day",
+   "kind": "flats",
+   "sample": "kind-flats-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-flats-2-above-day.webp",
+   "camera": [
+    -56.239404629792254,
+    300,
+    63.3097793434535,
+    -56.239404629792254,
+    40,
+    -136.6902206565465,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-2-above-night",
+   "kind": "flats",
+   "sample": "kind-flats-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-flats-2-above-night.webp",
+   "camera": [
+    -56.239404629792254,
+    300,
+    63.3097793434535,
+    -56.239404629792254,
+    40,
+    -136.6902206565465,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-2-wall-day",
+   "kind": "flats",
+   "sample": "kind-flats-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-flats-2-wall-day.webp",
+   "camera": [
+    -51.30835854977671,
+    41.51992431619041,
+    -133.60896108829218,
+    -56.23940462979226,
+    43,
+    -136.6902206565465,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-2-wall-night",
+   "kind": "flats",
+   "sample": "kind-flats-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-flats-2-wall-night.webp",
+   "camera": [
+    -51.30835854977671,
+    41.51992431619041,
+    -133.60896108829218,
+    -56.23940462979226,
+    43,
+    -136.6902206565465,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-2-near-day",
+   "kind": "flats",
+   "sample": "kind-flats-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-flats-2-near-day.webp",
+   "camera": [
+    -36.84878491117557,
+    41.6,
+    -124.57361667985427,
+    -56.239404629792254,
+    46.75,
+    -136.6902206565465,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-2-near-night",
+   "kind": "flats",
+   "sample": "kind-flats-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-flats-2-near-night.webp",
+   "camera": [
+    -36.84878491117557,
+    41.6,
+    -124.57361667985427,
+    -56.239404629792254,
+    46.75,
+    -136.6902206565465,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-2-street-day",
+   "kind": "flats",
+   "sample": "kind-flats-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-flats-2-street-day.webp",
+   "camera": [
+    -37.58234651435089,
+    41.59999999999999,
+    -125.031996843416,
+    -56.23940462979226,
+    45.999999999999986,
+    -136.6902206565465,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-2-street-night",
+   "kind": "flats",
+   "sample": "kind-flats-2",
+   "reference": true,
+   "file": "evidence/gwangju-baseline/kind-flats-2-street-night.webp",
+   "camera": [
+    -37.58234651435089,
+    41.59999999999999,
+    -125.031996843416,
+    -56.23940462979226,
+    45.999999999999986,
+    -136.6902206565465,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-3-above-day",
+   "kind": "flats",
+   "sample": "kind-flats-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-3-above-day.webp",
+   "camera": [
+    -55.42176481265214,
+    300,
+    38.77965408546436,
+    -55.42176481265214,
+    40,
+    -161.22034591453564,
+    0
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "above",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-3-above-night",
+   "kind": "flats",
+   "sample": "kind-flats-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-3-above-night.webp",
+   "camera": [
+    -55.42176481265214,
+    300,
+    38.77965408546436,
+    -55.42176481265214,
+    40,
+    -161.22034591453564,
+    0
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "above",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-3-wall-day",
+   "kind": "flats",
+   "sample": "kind-flats-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-3-wall-day.webp",
+   "camera": [
+    -54.51216362480434,
+    41.51992431619041,
+    -166.96334179206,
+    -55.42176481265215,
+    42.99999999999999,
+    -161.22034591453567,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-3-wall-night",
+   "kind": "flats",
+   "sample": "kind-flats-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-3-wall-night.webp",
+   "camera": [
+    -54.51216362480434,
+    41.51992431619041,
+    -166.96334179206,
+    -55.42176481265215,
+    42.99999999999999,
+    -161.22034591453567,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "wall",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-3-near-day",
+   "kind": "flats",
+   "sample": "kind-flats-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-3-near-day.webp",
+   "camera": [
+    -52.519905486155864,
+    41.6,
+    -179.54196463257546,
+    -55.42176481265214,
+    46.66,
+    -161.22034591453564,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "near",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-3-near-night",
+   "kind": "flats",
+   "sample": "kind-flats-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-3-near-night.webp",
+   "camera": [
+    -52.519905486155864,
+    41.6,
+    -179.54196463257546,
+    -55.42176481265214,
+    46.66,
+    -161.22034591453564,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "near",
+   "time": "night"
+  },
+  {
+   "id": "kind-flats-3-street-day",
+   "kind": "flats",
+   "sample": "kind-flats-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-3-street-day.webp",
+   "camera": [
+    -48.25926541459469,
+    41.599999999999994,
+    -182.02175457772063,
+    -55.421764812652135,
+    45.919999999999995,
+    -161.22034591453564,
+    47
+   ],
+   "clock": "13:51",
+   "date": "06-21",
+   "distance": "street",
+   "time": "day"
+  },
+  {
+   "id": "kind-flats-3-street-night",
+   "kind": "flats",
+   "sample": "kind-flats-3",
+   "reference": false,
+   "file": "evidence/gwangju-baseline/kind-flats-3-street-night.webp",
+   "camera": [
+    -48.25926541459469,
+    41.599999999999994,
+    -182.02175457772063,
+    -55.421764812652135,
+    45.919999999999995,
+    -161.22034591453564,
+    47
+   ],
+   "clock": "21:00",
+   "date": "06-21",
+   "distance": "street",
+   "time": "night"
+  }
+ ],
+ "profile": {
+  "buildings": 38.667,
+  "width": 6.783,
+  "shop": 0.307,
+  "home": 0.622,
+  "tall": 0
+ },
+ "spots": [
+  {
+   "tile": "13_16",
+   "crossing": [
+    -316.58,
+    366.41
+   ],
+   "profile": {
+    "buildings": 41,
+    "width": 7.63,
+    "shop": 0.122,
+    "home": 0.732,
+    "tall": 0
+   },
+   "target": {
+    "building": "gis_buildings/18649:0",
+    "name": null,
+    "heightM": 7,
+    "floors": 2,
+    "use": "제2종근린생활시설",
+    "tile": "13_16",
+    "lon": 127.258443,
+    "lat": 37.412502,
+    "bearing": 38
+   }
+  },
+  {
+   "tile": "13_17",
+   "crossing": [
+    -405.13,
+    127.61
+   ],
+   "profile": {
+    "buildings": 54,
+    "width": 5.89,
+    "shop": 0.037,
+    "home": 0.944,
+    "tall": 0
+   },
+   "target": {
+    "building": "gis_buildings/16541:0",
+    "name": null,
+    "heightM": 7,
+    "floors": 2,
+    "use": "단독주택",
+    "tile": "13_17",
+    "lon": 127.257457,
+    "lat": 37.406197,
+    "bearing": 90
+   }
+  },
+  {
+   "tile": "10_19",
+   "crossing": [
+    161.01,
+    -323.13
+   ],
+   "profile": {
+    "buildings": 21,
+    "width": 6.83,
+    "shop": 0.762,
+    "home": 0.19,
+    "tall": 0
+   },
+   "target": {
+    "building": "gis_buildings/14471:0",
+    "name": null,
+    "heightM": 13.3,
+    "floors": 4,
+    "use": "제2종근린생활시설",
+    "tile": "10_19",
+    "lon": 127.231411,
+    "lat": 37.393043,
+    "bearing": 172
+   }
+  }
+ ],
+ "kinds": {
+  "house": {
+   "label": "주택",
+   "reference": "kind-house-3",
+   "samples": [
+    {
+     "id": "kind-house-1",
+     "tile": "12_17",
+     "target": {
+      "building": "gis_buildings/13723:0",
+      "name": null,
+      "heightM": 10.2,
+      "floors": 3,
+      "use": "공동주택",
+      "tile": "12_17",
+      "lon": 127.25505,
+      "lat": 37.408292,
+      "bearing": 5,
+      "wallLength": 4.2,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        18.3,
+        1.6,
+        4.59
+       ],
+       "street": [
+        40,
+        1.6,
+        4.08
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.79
+      }
+     }
+    },
+    {
+     "id": "kind-house-2",
+     "tile": "12_17",
+     "target": {
+      "building": "gis_buildings/16339:0",
+      "name": null,
+      "heightM": 7,
+      "floors": 2,
+      "use": "단독주택",
+      "tile": "12_17",
+      "lon": 127.254913,
+      "lat": 37.408414,
+      "bearing": 142,
+      "wallLength": 4.8,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        12.6,
+        1.6,
+        3.15
+       ],
+       "street": [
+        40,
+        1.6,
+        4
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.8
+      }
+     }
+    },
+    {
+     "id": "kind-house-3",
+     "tile": "12_17",
+     "target": {
+      "building": "gis_buildings/15871:0",
+      "name": null,
+      "heightM": 7,
+      "floors": 2,
+      "use": "단독주택",
+      "tile": "12_17",
+      "lon": 127.254712,
+      "lat": 37.408252,
+      "bearing": 139,
+      "wallLength": 7.2,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        12.6,
+        1.6,
+        3.15
+       ],
+       "street": [
+        40,
+        1.6,
+        4
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.8
+      }
+     }
+    }
+   ]
+  },
+  "flats": {
+   "label": "공동주택",
+   "reference": "kind-flats-2",
+   "samples": [
+    {
+     "id": "kind-flats-1",
+     "tile": "13_17",
+     "target": {
+      "building": "gis_buildings/247316:0",
+      "name": null,
+      "heightM": 22,
+      "floors": 5,
+      "use": "공동주택",
+      "tile": "13_17",
+      "lon": 127.258433,
+      "lat": 37.411341,
+      "bearing": 352,
+      "wallLength": 6.8,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        39.5,
+        1.6,
+        9.9
+       ],
+       "street": [
+        40,
+        1.6,
+        8.8
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.8
+      }
+     }
+    },
+    {
+     "id": "kind-flats-2",
+     "tile": "13_16",
+     "target": {
+      "building": "gis_buildings/107427:0",
+      "name": null,
+      "heightM": 15,
+      "floors": 5,
+      "use": "공동주택",
+      "tile": "13_16",
+      "lon": 127.259769,
+      "lat": 37.412833,
+      "bearing": 122,
+      "wallLength": 12.2,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        26.9,
+        1.6,
+        6.75
+       ],
+       "street": [
+        40,
+        1.6,
+        6
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.79
+      }
+     }
+    },
+    {
+     "id": "kind-flats-3",
+     "tile": "13_16",
+     "target": {
+      "building": "gis_buildings/81526:0",
+      "name": null,
+      "heightM": 14.8,
+      "floors": 5,
+      "use": "공동주택",
+      "tile": "13_16",
+      "lon": 127.259779,
+      "lat": 37.413054,
+      "bearing": 9,
+      "wallLength": 7.9,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        26.5,
+        1.6,
+        6.66
+       ],
+       "street": [
+        40,
+        1.6,
+        5.920000000000001
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.79
+      }
+     }
+    }
+   ]
+  },
+  "shop": {
+   "label": "상가",
+   "reference": "kind-shop-2",
+   "samples": [
+    {
+     "id": "kind-shop-1",
+     "tile": "13_17",
+     "target": {
+      "building": "gis_buildings/19570:0",
+      "name": null,
+      "heightM": 11.5,
+      "floors": 3,
+      "use": "제1종근린생활시설",
+      "tile": "13_17",
+      "lon": 127.257111,
+      "lat": 37.410142,
+      "bearing": 35,
+      "wallLength": 14.6,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        20.6,
+        1.6,
+        5.175
+       ],
+       "street": [
+        40,
+        1.6,
+        4.6000000000000005
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.79
+      }
+     }
+    },
+    {
+     "id": "kind-shop-2",
+     "tile": "13_17",
+     "target": {
+      "building": "gis_buildings/12672:0",
+      "name": null,
+      "heightM": 7,
+      "floors": 2,
+      "use": "제2종근린생활시설",
+      "tile": "13_17",
+      "lon": 127.257189,
+      "lat": 37.410193,
+      "bearing": 210,
+      "wallLength": 6,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        12.6,
+        1.6,
+        3.15
+       ],
+       "street": [
+        40,
+        1.6,
+        4
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.8
+      }
+     }
+    },
+    {
+     "id": "kind-shop-3",
+     "tile": "13_17",
+     "target": {
+      "building": "gis_buildings/385844:0",
+      "name": null,
+      "heightM": 5.3,
+      "floors": 1,
+      "use": "제2종근린생활시설",
+      "tile": "13_17",
+      "lon": 127.25745,
+      "lat": 37.41016,
+      "bearing": 139,
+      "wallLength": 5.4,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        9.5,
+        1.6,
+        2.385
+       ],
+       "street": [
+        40,
+        1.6,
+        4
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.79
+      }
+     }
+    }
+   ]
+  },
+  "office": {
+   "label": "업무",
+   "reference": "kind-office-1",
+   "samples": [
+    {
+     "id": "kind-office-1",
+     "tile": "13_17",
+     "target": {
+      "building": "gis_buildings/18638:0",
+      "name": "(주)케이티앤지",
+      "heightM": 7,
+      "floors": 2,
+      "use": "업무시설",
+      "tile": "13_17",
+      "lon": 127.257695,
+      "lat": 37.408735,
+      "bearing": 177,
+      "wallLength": 26.5,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        20,
+        1.6,
+        3.15
+       ],
+       "street": [
+        40,
+        1.6,
+        4
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 2.86
+      }
+     }
+    },
+    {
+     "id": "kind-office-2",
+     "tile": "13_17",
+     "target": {
+      "building": "gis_buildings/19272:0",
+      "name": "(주)케이티앤지",
+      "heightM": 5.32,
+      "floors": 1,
+      "use": "업무시설",
+      "tile": "13_17",
+      "lon": 127.257511,
+      "lat": 37.408872,
+      "bearing": 356,
+      "wallLength": 10.7,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        9.5,
+        1.6,
+        2.394
+       ],
+       "street": [
+        40,
+        1.6,
+        4
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.79
+      }
+     }
+    },
+    {
+     "id": "kind-office-3",
+     "tile": "13_17",
+     "target": {
+      "building": "gis_buildings/22854:0",
+      "name": null,
+      "heightM": 16.1,
+      "floors": 3,
+      "use": "업무시설",
+      "tile": "13_17",
+      "lon": 127.257897,
+      "lat": 37.41121,
+      "bearing": 340,
+      "wallLength": 22.4,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        28.9,
+        1.6,
+        7.245000000000001
+       ],
+       "street": [
+        40,
+        1.6,
+        6.440000000000001
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.8
+      }
+     }
+    }
+   ]
+  },
+  "civic": {
+   "label": "공공",
+   "reference": "kind-civic-3",
+   "samples": [
+    {
+     "id": "kind-civic-1",
+     "tile": "12_17",
+     "target": {
+      "building": "gis_buildings/19565:0",
+      "name": "광주초등학교",
+      "heightM": 15.03,
+      "floors": 3,
+      "use": "교육연구시설",
+      "tile": "12_17",
+      "lon": 127.256236,
+      "lat": 37.409891,
+      "bearing": 134,
+      "wallLength": 18.6,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        27,
+        1.6,
+        6.7635
+       ],
+       "street": [
+        40,
+        1.6,
+        6.0120000000000005
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.8
+      }
+     }
+    },
+    {
+     "id": "kind-civic-2",
+     "tile": "12_17",
+     "target": {
+      "building": "gis_buildings/13682:0",
+      "name": null,
+      "heightM": 23.2,
+      "floors": 5,
+      "use": "의료시설",
+      "tile": "12_17",
+      "lon": 127.256087,
+      "lat": 37.409601,
+      "bearing": 310,
+      "wallLength": 23.8,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        41.6,
+        1.6,
+        10.44
+       ],
+       "street": [
+        40,
+        1.6,
+        9.28
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.79
+      }
+     }
+    },
+    {
+     "id": "kind-civic-3",
+     "tile": "12_16",
+     "target": {
+      "building": "gis_buildings/18568:0",
+      "name": null,
+      "heightM": 15.7,
+      "floors": 4,
+      "use": "종교시설",
+      "tile": "12_16",
+      "lon": 127.254629,
+      "lat": 37.411752,
+      "bearing": 141,
+      "wallLength": 25.8,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        28.2,
+        1.6,
+        7.0649999999999995
+       ],
+       "street": [
+        40,
+        1.6,
+        6.28
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.8
+      }
+     }
+    }
+   ]
+  },
+  "hanok": {
+   "label": "한옥",
+   "reference": "kind-hanok-2",
+   "samples": [
+    {
+     "id": "kind-hanok-1",
+     "tile": "6_9",
+     "target": {
+      "building": "gis_buildings/147:0",
+      "name": "남한산성행궁",
+      "heightM": 5.04,
+      "floors": 1,
+      "use": "문화및집회시설",
+      "tile": "6_9",
+      "lon": 127.181211,
+      "lat": 37.478749,
+      "bearing": 197,
+      "wallLength": 19.3,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        14.5,
+        1.6,
+        2.2680000000000002
+       ],
+       "street": [
+        40,
+        1.6,
+        4
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 2.88
+      }
+     }
+    },
+    {
+     "id": "kind-hanok-2",
+     "tile": "6_9",
+     "target": {
+      "building": "gis_buildings/161:0",
+      "name": "남한산성행궁",
+      "heightM": 5.48,
+      "floors": 1,
+      "use": "문화및집회시설",
+      "tile": "6_9",
+      "lon": 127.181106,
+      "lat": 37.479458,
+      "bearing": 183,
+      "wallLength": 8.7,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        9.8,
+        1.6,
+        2.466
+       ],
+       "street": [
+        40,
+        1.6,
+        4
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.79
+      }
+     }
+    },
+    {
+     "id": "kind-hanok-3",
+     "tile": "6_9",
+     "target": {
+      "building": "gis_buildings/162:0",
+      "name": "남한산성행궁",
+      "heightM": 5.48,
+      "floors": 1,
+      "use": "문화및집회시설",
+      "tile": "6_9",
+      "lon": 127.180897,
+      "lat": 37.479465,
+      "bearing": 181,
+      "wallLength": 8.6,
+      "views": {
+       "wall": [
+        5.5,
+        1.6,
+        3
+       ],
+       "near": [
+        9.8,
+        1.6,
+        2.466
+       ],
+       "street": [
+        40,
+        1.6,
+        4
+       ],
+       "above": [
+        null,
+        null,
+        null
+       ],
+       "angleDeg": 0,
+       "nearOverHeight": 1.79
+      }
+     }
+    }
+   ]
+  }
+ },
+ "thresholds": "1af57dbc1c29",
+ "clocks": {
+  "dawn": "05:49",
+  "day": "13:51",
+  "dusk": "19:28",
+  "night": "21:00"
+ }
+}

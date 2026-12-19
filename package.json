@@ -22,8 +22,8 @@
     "db:migrate": "node scripts/apply-migrations.mjs --apply lq_web lq_inspector",
     "db:new": "node scripts/new-migration.mjs",
     "admin:password": "node scripts/set-operator-password.mjs",
-    "dev": "npm run build:map && next dev --hostname 127.0.0.1",
-    "build": "npm run check:map && npm run build:map && next build",
+    "dev": "npm run build:map && npm run build:game-mode && next dev --hostname 127.0.0.1",
+    "build": "npm run check:map && npm run build:map && npm run build:game-mode && next build",
     "start": "next start --hostname 127.0.0.1",
     "workflow:test": "node --test verification/check-native-postgres.test.mjs && python3 verification/test-git-workflow.py",
     "check:fsd": "node verification/check-fsd.mjs",
@@ -34,7 +34,10 @@
     "check:namsan": "node verification/namsan/check.mjs release",
     "test:namsan": "node --test game-map/src/namsan*.test.js verification/namsan/review.test.mjs",
     "check:map": "node verification/check-map-data.mjs",
-    "build:map": "npm run build --workspace game-map -- --base /game-map/ --outDir ../public/game-map --emptyOutDir"
+    "factory": "python3 game-map/tools/factory/run/cli.py",
+    "factory:setup": "python3 game-map/tools/factory/run/cli.py setup",
+    "build:map": "npm run build --workspace game-map -- --base /game-map/ --outDir ../public/game-map --emptyOutDir",
+    "build:game-mode": "vite build game-mode --base /game-mode/ --outDir ../public/game-mode --emptyOutDir"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",

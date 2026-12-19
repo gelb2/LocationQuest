@@ -1,0 +1,1174 @@
+파일	근거	설명	큐
+team:jongno-region/after.jpg	tool	jongno-region/capture.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/angles.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/angles/jongno-arko-gallery.jpg	tool	jongno-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/angles/jongno-cityhall.jpg	tool	jongno-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/angles/jongno-jongnotower.jpg	tool	jongno-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/angles/result.json	tool	jongno-region/inspect.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/axis.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/axis/seoul-OA-22579-21.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/axis/subjects.json	tool	jongno-region/both.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/before.jpg	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/both.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/brighter.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/brighter/pairs.jpg	tool	jongno-region/light.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-1087.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-153.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-314.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-4.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-673.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-683.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-699.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-734.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-795.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-809.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-887.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/seoul-OA-15487-923.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/brighter/subjects.json	tool	jongno-region/both.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/capture.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/check.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/check/jongno-arko-gallery.jpg	tool	jongno-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-arko-theatre.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-bosingak.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-cityhall.jpg	tool	jongno-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-daehakro.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-donga.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-dtower.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-embassy.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-govcomplex.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-gwanghwamun.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-haechi.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-jongnotower.jpg	tool	jongno-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-kt.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-ktwin.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-kyobo.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-sejong.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-sejongcenter.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-sfc.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-spring.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-sungnyemun.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-woldae.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/jongno-yisunsin.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/check/result.json	tool	jongno-region/inspect.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/chisel.jpg	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/chisel.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/cleanup.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/contacts.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/day.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/day/seoul-OA-22579-21.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/day/subjects.json	tool	jongno-region/both.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/docs.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/finalbuild.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/finish.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/front.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/front/seoul-OA-15487-17.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/front/seoul-OA-22579-21.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/front/subjects.json	tool	jongno-region/both.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/gallery.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/gallery/jongno-arko-gallery.jpg	tool	jongno-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/gallery/result.json	tool	jongno-region/inspect.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/gate.jpg	tool	jongno-region/gate.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/gate.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/gate/jongno-gwanghwamun.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/gate/result.json	tool	jongno-region/inspect.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/inspect.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/jong.patch	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/last.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/last/jongno-arko-theatre.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/last/jongno-gwanghwamun.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/last/result.json	tool	jongno-region/inspect.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/light.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/map.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/map2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/new.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/new2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/old.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/old1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/old2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/oldbuild.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/pair.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/perf.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/perf.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/preview.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/select.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:jongno-region/selected.json	tool	jongno-region/select.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/stills/seoul-OA-15487-17.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-15487-549.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-15487-680.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-15487-683.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-15487-896.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-15487-958.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-15529--------_--_0049-25f8a43bff.webp	tool	jongno-region/commit.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-15529--------_--_0059-7d28e58fe9.webp	tool	jongno-region/commit.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-15529--------_--_0083-cbb20fe38b.webp	tool	jongno-region/commit.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-15529--------_--_0097-9bfde125d5.webp	tool	jongno-region/commit.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-22579-18.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-OA-22579-21.webp	tool	jongno-region/pair.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-std-15017323------------b33e40d587.webp	tool	jongno-region/commit.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/seoul-std-15017323-------034f96a74f.webp	tool	jongno-region/commit.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stills/subjects.json	tool	jongno-region/both.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/stone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/test.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:jongno-region/tests.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:jongno-region/tests2.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:jongno-region/woldae.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/woldae.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:jongno-region/woldae/jongno-woldae.jpg	tool	jongno-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:jongno-region/woldae/result.json	tool	jongno-region/inspect.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-detail/after/result.json	tool	namsan-detail/closeups.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-detail/before/result.json	tool	namsan-detail/closeups.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-detail/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-detail/capture.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-detail/check/result.json	tool	namsan-detail/closeups.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-detail/closeups.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-detail/inspect.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-detail/still/subjects.json	tool	namsan-detail/capture.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-detail/test.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:namsan-gaps/after-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/after-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/after.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/aggregate/match.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/aggregate/offset.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/all.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/areas-table.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/areas.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/arrival-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/arrival/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/arrival/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/arrival/compare.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/arrival/inspect.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/arrival/install.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/arrival/negative.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/arrival/pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/arrival/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/arrival/rows	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/arrival/runtime.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-15487-1061.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-15487-159.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-15487-228.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-15487-286.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-15487-371.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-15487-681.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-15487-73.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-15487-85.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-15487-870.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-22579-1.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-OA-394-18.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-02145.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-02146.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-02215.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-02254.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-02290.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-02909.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-02927.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03148.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03167.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03168.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03169.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03170.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03171.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03172.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03173.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03174.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03200.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03201.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03204.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03205.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03320.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03342.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03343.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03347.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03510.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03513.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03517.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03521.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03525.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03529.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03532.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03577.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03580.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03582.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03584.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03586.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03588.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03589.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03590.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03591.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-03904.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-2147.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-bus-3203.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/seoul-std-15012890-11170-00010.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/runtime/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/arrival/sheet.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/audit.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/bad.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/baseline.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/bed.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/before-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/before-pack-clean.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/before-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/before-pack.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/before-time-clean.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/before-time.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/before.jpg	tool	namsan-gaps/ringsbefore-gc.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/bld.jsonl	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/bld.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/board.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/box-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/box.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/box.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/cable-views.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/cable.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/cabletest.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/capture.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/center-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/center.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/check.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/clean-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/clean-measure.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/clean-phone-after-1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/clean-phone-after-2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/clean-phone-before-1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/clean-phone-before-2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/clean-prior.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/clean-time.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/close-museum.jpg	tool	namsan-gaps/close-museum.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/close-museum.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/close-prior.jpg	tool	namsan-gaps/close-prior.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/close-prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/color.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/color2.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/compare-fronts.cjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/compare2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/compare2.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/court-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/court-test.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/court.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/court.jpg	tool	namsan-gaps/court.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/court.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/court.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/court.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/courttests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/crest-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/crest.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/crest.jpg	tool	namsan-gaps/crest.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/crest.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/crowns.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/current-gis.json	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/drama-prior.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/drama/build1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/build2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/build3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/buildsame.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/install.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/museum-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/museum.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/museum/seoul-OA-15487-85.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/drama/museum/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/drama/original.webp	tool	namsan-gaps/prior-distance.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/drama/pack1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/pack2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/pack3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/phone.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/drama/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/prior/seoul-OA-15487-85.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/drama/prior/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/drama/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/drama/run.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/drama/sheet.cjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/drama/site.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/entrance.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/entry-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/exhibit-views.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/exhibit.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/exhibit1-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/exhibit1.log	log	같은 폴더의 도구 capture.mjs의 출력이다	revive
+team:namsan-gaps/exhibit2-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/exhibit2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/exhibit2/seoul-OA-15487-228.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/exhibit2/seoul-OA-15487-870.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/exhibit2/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/exhibit3-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/exhibit3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/exhibit3/seoul-OA-15487-228.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/exhibit3/seoul-OA-15487-870.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/exhibit3/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/exhibit4-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/exhibit4.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/exhibit4/seoul-OA-15487-228.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/exhibit4/seoul-OA-15487-870.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/exhibit4/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/exhibitcommit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/exhibits.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/facades.json	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/face.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/final-house.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/final.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/fixed-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/fixed.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/fixed.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/fixed.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/fixed.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/fixed/namsan-quilt.json	tool	namsan-gaps/vcheck.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/fixed/namsan-sosul.json	tool	namsan-gaps/vcheck.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/fixed/result.json	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/floor-after.jpg	tool	namsan-gaps/floor-after.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/floor-after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/floor-before.jpg	tool	namsan-gaps/floor-before.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/floor-before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/floor-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/floor-close.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/floor-close.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/floor-commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/floor-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/floor-pairs.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/floor-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/floor-prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/floor-release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/floor-tests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/floor-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/floor-view.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/front-check.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/gap-more.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/garden.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/gate.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-after-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-after.jpg	tool	namsan-gaps/gis-after.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/gis-after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-before-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-before.jpg	tool	namsan-gaps/gis-before.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/gis-before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-gate.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-pack.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/gis-phone-after-1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-phone-after-2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-phone-before-1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-phone-before-2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-prior.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/gis-release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-time.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/gis-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/gis-view.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/grounds.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/han-count.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/hans.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/harness-commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/height-pair.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/height-study.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/heights2.json	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/house.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/house.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/housecommit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/houses.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/houses.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/houses.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/huam-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/huam.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/huam/area.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/build-prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/done-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/done-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/done-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/done.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/huam/done.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/final-release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/final.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/huam/final.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/first.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/huam/first.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/latest-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/latest-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/latest-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/latest.jpg	tool	namsan-gaps/huam/latest.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/huam/latest.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/mesh.json	tool	namsan-gaps/huam/mesh.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/huam/mesh.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/huam/ngii.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/ngii.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/huam/outline.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/huam/pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/pairs.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/huam/phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/prior.jpg	tool	namsan-gaps/before-pack-clean.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/huam/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/test.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/huam/test2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/inspect-height.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/inspect.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/joins/after-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/after.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/joins/after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/before.jpg	tool	namsan-gaps/ringsbefore-gc.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/joins/before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/build-prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/check-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/first.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/joins/first.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/join.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/joins/matches.json	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/joins/negative.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/ngii.jsonl	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/joins/ngii.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/joins/old.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/joins/old.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/pairs.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/joins/phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/prior.jpg	tool	namsan-gaps/before-pack-clean.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/joins/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/rows.json	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/joins/tests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/worker-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/worker-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/worker-release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/joins/worker.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-cars.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/kh-check.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-check/namsan-koreahouse.jpg	tool	namsan-gaps/kh-check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-check/result.json	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-check2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-check2/namsan-koreahouse.jpg	tool	namsan-gaps/kh-check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-check2/result.json	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-check4.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-check4/namsan-koreahouse.jpg	tool	namsan-gaps/kh-check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-check4/result.json	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-compare.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/kh-level.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/kh-map.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/kh-museum.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-museum/seoul-OA-15487-681.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-museum/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-old.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-old.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/kh-other.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/kh-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-prior/seoul-OA-15487-681.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-prior/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-reject.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-shot.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/kh-tests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-views.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/kh-zoom.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-zoom/seoul-OA-15487-681.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-zoom/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-zoom2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh-zoom2/seoul-OA-15487-681.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh-zoom2/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh1-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh1/seoul-OA-15487-681.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh1/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh2-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh2/seoul-OA-15487-681.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh2/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh3-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh3/seoul-OA-15487-681.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh3/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh4-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh4-commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh4-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh4-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh4-release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh4-tests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh4.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/kh4/seoul-OA-15487-681.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/kh4/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/khouse/s.png	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/lanes-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lanes.jpg	tool	namsan-gaps/prior-distance.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/lanes.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/light-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/light.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/light.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/light.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lightmobile.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/line.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/links.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/lossless-prior-pack.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/lossless-time.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/lossless/after-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/compare.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/lossless/finalpack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/legacy.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/museum.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/payload.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/lossless/prior-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/run.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/lossless/shared.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/static.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/test.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/lossless/theatre.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/m-pack.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/m-time.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/match-osm.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/mcheck.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/mcheck/namsan-ahn.jpg	tool	namsan-gaps/mcheck.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/mcheck/namsan-wall-exhibit.jpg	tool	namsan-gaps/mcheck.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/mcheck/result.json	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/measure-gis.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/metrics.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/mmobile.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/mobile.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/mpack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/mtests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/museum-build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/museum-capture.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/museums/tags.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/museums/tags.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/new-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/new.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/new.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ntPOST-build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ntPOST-gc.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ntPOST-still.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ntPOST/gc.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ntPOST/still.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ntPRE-build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ntPRE-gc.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ntPRE-still.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ntPRE/gc.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ntPRE/quilt.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ntPRE/still.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/old-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/old.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/old.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/original-facades.json	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/original.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/osm-match.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/own.jsonl	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/own.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ownroof.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pack.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/pair.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/pan-test.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/pan-time.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/pan-touch.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/pan/build1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/build2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/final.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/map.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/museum.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/pack1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/pack2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/phone.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/pan/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/sheet.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/pan/touch-final.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/pan/touch-prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/parents.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/park-after-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park-after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park-after/seoul-OA-394-18.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park-after/seoul-std-15012890-11170-00010.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park-after/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park-before-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park-before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park-before/seoul-OA-394-18.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park-before/seoul-std-15012890-11170-00010.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park-before/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park-final-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park-final-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park-old.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park-old.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/park-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park-shot.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/park2-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park2/seoul-OA-394-18.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park2/seoul-std-15012890-11170-00010.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park2/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park3-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/park3/seoul-OA-394-18.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park3/seoul-std-15012890-11170-00010.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/park3/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/parks-commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/parks-final-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/parks-museum.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/parks-museum/seoul-OA-394-18.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/parks-museum/seoul-std-15012890-11170-00010.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/parks-museum/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/parks-prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/parks-prior/seoul-OA-394-18.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/parks-prior/seoul-std-15012890-11170-00010.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/parks-prior/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/parks-reject.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/parks-release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/parks-tests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/parks.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/parks.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/pass.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/paths.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/places-0.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/places-0/seoul-OA-15487-1061.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-OA-15487-159.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-OA-15487-228.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-OA-15487-286.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-OA-15487-371.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-OA-15487-73.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-OA-15487-85.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-OA-15487-870.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-OA-22579-1.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-OA-394-18.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-bus-02145.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-bus-02146.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-bus-03167.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-bus-03168.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-bus-03513.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-bus-03589.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-bus-2147.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/seoul-std-15012890-11170-00010.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-0/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/places-1/seoul-bus-02215.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-02254.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-02290.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-02909.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-02927.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03171.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03172.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03205.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03320.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03342.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03343.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03347.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03521.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03532.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03580.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03586.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-03904.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/seoul-bus-3203.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-1/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/places-2/seoul-bus-03148.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03169.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03170.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03173.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03174.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03200.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03201.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03204.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03510.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03517.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03525.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03529.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03577.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03582.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03584.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03588.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03590.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/seoul-bus-03591.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places-2/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/places.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/placescommit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/plaza.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/plaza/after.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/plaza/after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/angle.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/plaza/angle.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/before.jpg	tool	namsan-gaps/ringsbefore-gc.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/plaza/before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/build1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/build2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/build3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/final.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/plaza/final.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/install.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/museum.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/museum/seoul-OA-15487-371.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/plaza/museum/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/plaza/pack1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/pack2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/pack3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/pairs.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/plaza/prior.jpg	tool	namsan-gaps/before-pack-clean.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/plaza/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/prior/seoul-OA-15487-371.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/plaza/prior/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/plaza/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/plaza/run.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/plaza/site.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/prior-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/prior-build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/prior-distance.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/prior.jpg	tool	namsan-gaps/before-pack-clean.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/probe-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/probe-build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/probe.jpg	tool	namsan-gaps/probe.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/probe.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/probe.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/probe.mjs 	tool	namsan-gaps/probe.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/probe.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/probe.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ref.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/refuse.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/refuse2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/reg-study.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/region=namsan.json	tool	namsan-gaps/after.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/relay-after-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/relay-after.jpg	tool	namsan-gaps/relay-after.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/relay-after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/relay-before-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/relay-before.jpg	tool	namsan-gaps/relay-before.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/relay-before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/relay-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/relay.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/release-test.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/release-test2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/repeat.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ridge-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ridge.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/ridge.jpg	tool	namsan-gaps/prior-distance.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/ridge.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/rings-build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/rings-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/rings.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ringsafter-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ringsafter-build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ringsafter-gc.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ringsafter-gc.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ringsafter.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ringsbefore-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ringsbefore-gc.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ringsbefore-gc.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/ringsbefore.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/roof.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/roofcommit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/roofmobile.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/run.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/same.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/school-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/school.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/school/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/school/build2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/school/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/school/final.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/school/final.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/school/group.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/school/install.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/school/negative.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/school/pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/school/pairs.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/school/phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/school/prior.jpg	tool	namsan-gaps/before-pack-clean.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/school/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/school/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/selected.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/sg-build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/sg-phone.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/sg-still.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/sg/namsan-sosul.json	tool	namsan-gaps/vcheck.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/sg/place/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/sg/result.json	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/sg/sgafter-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sg/sgafter-gc.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sg/sgafter-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sg/sgafter-repeat.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sg/sgafter.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sg/sgbefore-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sg/sgbefore-gc.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sg/sgbefore-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sg/sgbefore-repeat.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sg/sgbefore.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sg/still.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/shade-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/shade.jpg	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/shade.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/shot.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/slope-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/slope.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/slope.jpg	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/slope.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/source.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/spot=37.551317,126.988232.json	tool	namsan-gaps/clean-phone-after-1.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/spotlist.json	tool	namsan-gaps/spots.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/spots.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/st-after-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/st-after.jpg	tool	namsan-gaps/st-after.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/st-after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/st-before-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/st-before.jpg	tool	namsan-gaps/st-before.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/st-before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/st-check.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/st-check/namsan-cable-lower.jpg	tool	namsan-gaps/st-check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/st-check/result.json	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/station.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/station.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/stationmobile.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/stcommit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/steady.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/steady.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/still-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/still-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/stop-tile.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/stops-prior.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/stops.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/stops/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/stops/final.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/stops/final/seoul-bus-02146.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/final/seoul-bus-2147.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/final/seoul-bus-3203.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/final/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/museum.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/stops/museum/seoul-bus-02146.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/museum/seoul-bus-2147.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/museum/seoul-bus-3203.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/museum/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/old-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/stops/pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/stops/phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/stops/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/stops/prior/seoul-bus-02146.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/prior/seoul-bus-2147.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/prior/seoul-bus-3203.webp	tool	namsan-gaps/arrival/runtime.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/prior/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/stops/read.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/stops/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/stops/rows.json	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/stops/tests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/study2.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/sun-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sun.jpg	tool	namsan-gaps/after-build.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/sun.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/sunmobile.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/survey.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/survey/after.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/survey/after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/build-prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/final-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/final-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/final-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/final.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/survey/final.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/measure.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/survey/museum-villa.jpg	tool	namsan-gaps/survey/museum-villa.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/survey/museum-villa.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/negative.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/pairs.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/survey/phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/prior-villa.jpg	tool	namsan-gaps/survey/prior-villa.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/survey/prior-villa.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/prior.jpg	tool	namsan-gaps/before-pack-clean.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/survey/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/survey/rows.json	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:namsan-gaps/survey/tests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/terminal-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/terminal.jpg	tool	namsan-gaps/terminal.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/terminal.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/tests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre-prior-pack.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/theatre/build1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/build2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/build3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/install.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/museum.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/museum/seoul-OA-15487-371.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/theatre/museum/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/theatre/pack1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/pack2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/pack3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/prior/seoul-OA-15487-371.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/theatre/prior/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/theatre/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/theatre/run.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/theatre/sheet.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/time.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/top.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/trace.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/v64-build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/v64-gc.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/v64-phone.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/v64-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/v64.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/v64/pairs.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/v64/v64after-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/v64/v64after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/v64/v64before-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/v64/v64before-gc.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/v64/v64before-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/v64/v64before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/v64/v64final-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/v64/v64final-gc.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/v64/v64final-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/v64/v64final.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/vcheck.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/vcheck/namsan-quilt.jpg	tool	namsan-gaps/vcheck.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/vcheck/namsan-sosul.jpg	tool	namsan-gaps/vcheck.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/vcheck/result.json	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/vcheck2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/vcheck2/namsan-quilt.jpg	tool	namsan-gaps/vcheck.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/vcheck2/namsan-sosul.jpg	tool	namsan-gaps/vcheck.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/vcheck2/result.json	tool	namsan-gaps/cable-views.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/ven-pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ven-phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ven-release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/ven-repeat.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/venue-final.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/venue-ground.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/venue-tests.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/venue.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/venue1-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/venue1.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/venue1/seoul-OA-15487-1061.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/venue1/seoul-OA-15487-286.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/venue1/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/venue2-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/venue2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/venue2/seoul-OA-15487-1061.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/venue2/seoul-OA-15487-286.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/venue2/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/venue3-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/venue3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/venue3/seoul-OA-15487-1061.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/venue3/seoul-OA-15487-286.webp	tool	namsan-gaps/compare-fronts.cjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/venue3/subjects.json	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/venues-commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/venues.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/villa-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/villas-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/villas.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/villas/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/villas/build2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/villas/chosen.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/villas/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/villas/date.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/villas/final.jpg	tool	namsan-gaps/arrival-view.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/villas/final.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/villas/full.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/villas/inspect_groups.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/villas/install.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/villas/negative.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/villas/pack.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/villas/pairs.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/villas/phone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/villas/prior.jpg	tool	namsan-gaps/before-pack-clean.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/villas/prior.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/villas/release.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/vw-build.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/vw-view.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/vw.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/vw/after-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/vw/after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/vw/before-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/vw/before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/vw/entry.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/vw/pairs.cjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-gaps/west.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/west.sh	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-gaps/westold-build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/westold.jpg	tool	namsan-gaps/westold.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-gaps/westold.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-gaps/worker-time.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/ads.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/after2.jpg	tool	namsan-region/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/after2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/angles.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/angles.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/angles/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/audit.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/before.jpg	tool	namsan-region/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/board.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/board2.jpg	tool	namsan-region/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/board2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/budget.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/build2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/build3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/build4.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/cable-night.jpg	tool	namsan-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/cable5.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/cable5/namsan-cable-upper.jpg	tool	namsan-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/cable5/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/capture.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/check-map.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/check.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/check/namsan-bongsudae.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-cable-upper.jpg	tool	namsan-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-chungmu.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-drama.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-gugak.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-haeoreum.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-jeongdong.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-library.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-myeongdong.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-palgakjeong.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-plaza.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/namsan-tower.jpg	tool	namsan-region/graphics.patch가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/check/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/compare.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/count.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/count.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/day.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/day/subjects.json	tool	namsan-region/audit.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/diag.log	log	같은 폴더의 도구 diag.mjs의 출력이다	revive
+team:namsan-region/diag.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/docs.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/docs2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/docs5.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/docs6.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/fails.mjs	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:namsan-region/finalchecks.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/finalchecks/namsan-cable-upper.jpg	tool	namsan-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/finalchecks/namsan-gugak.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/finalchecks/namsan-palgakjeong.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/finalchecks/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/fixed.jpg	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/fixed.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/forest.patch	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/fsd.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/graphics.patch	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/map5.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/montage.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/new.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/new.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/opening.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/pavilion.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/pavilion/namsan-palgakjeong.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/pavilion/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/pavilion3.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/pavilion3/namsan-palgakjeong.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/pavilion3/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/pavilion4.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/pavilion4/namsan-palgakjeong.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/pavilion4/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/preview.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/preview.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/probe.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/rays-cable-upper.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/rays-cable-upper/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/rays-gugak.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/rays-gugak/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/rays.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/rays/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/recheck.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/recheck/namsan-cable-upper.jpg	tool	namsan-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/recheck/namsan-palgakjeong.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/recheck/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/refs/cable-night.jpg	tool	namsan-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/sight.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/stills.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/stills/subjects.json	tool	namsan-region/audit.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/test.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:namsan-region/test2.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:namsan-region/test3.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:namsan-region/test4.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:namsan-region/test5.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:namsan-region/theatres.patch	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:namsan-region/walls.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:namsan-region/walls/namsan-cable-upper.jpg	tool	namsan-region/angles.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/walls/namsan-plaza.jpg	tool	namsan-region/check.log가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:namsan-region/walls/result.json	tool	namsan-region/angles.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/after.jpg	tool	parks/capture.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/after.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/angles.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/angles/namsan-min-house.jpg	tool	parks/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/angles2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/angles2/namsan-min-house.jpg	tool	parks/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/baseline.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/baseline/namsan-min-house.jpg	tool	parks/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/before.jpg	tool	parks/sheet.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/before.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/build.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/build2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/cache.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/cachebuild.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/capture.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:parks/cleanup.py	script	팀이 쓴 스크립트이고 같은 폴더의 파일을 읽어 가공한다(내려받는 호출 없음)	revive
+team:parks/clip.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:parks/commit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/compare.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:parks/count.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:parks/docs.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/docs2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/finaldocs.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/finalmap.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/finaltest.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:parks/floor.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:parks/full.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:parks/gcommit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/gpush.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/grid.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/gridbuild.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/gridrepeat.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/gridtest.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/install.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/map.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/map2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/match.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:parks/min1/seoul-OA-15487-73.webp	tool	parks/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/min1/subjects.json	tool	parks/capture.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/min2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/min2/seoul-OA-15487-73.webp	tool	parks/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/min2/subjects.json	tool	parks/capture.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/min3/seoul-OA-15487-73.webp	tool	parks/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/min3/subjects.json	tool	parks/capture.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/min4.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/min4/seoul-OA-15487-73.webp	tool	parks/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/min4/subjects.json	tool	parks/capture.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/mobile.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/oldangles.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/oldbuild.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/oldbuild2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/proj.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/push.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/read.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:parks/shapely.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/sheet.mjs	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:parks/source.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:parks/stills.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/stills/seoul-OA-15487-73.webp	tool	parks/compare.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/stills/subjects.json	tool	parks/capture.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/stills2.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/stone.jpg	tool	parks/sheet.mjs가 쓴 위치에 있고 그 도구에는 내려받는 호출이 없다	revive
+team:parks/stone.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/test.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/tests.log	log	이 저장소 명령(node·npm·python3·git·bash)의 출력이다	revive
+team:parks/v.txt	decision	코디네이터 결정(2026-12-19): 우리 팀이 전에 만든 결과물이다	revive
+team:parks/vcommit.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive
+team:parks/village.py	script	팀이 쓴 스크립트이고 이 저장소 경로나 브라우저 도구를 가리킨다	revive
+team:parks/vpush.log	log	외부 주소가 없는 실행 기록이다(저장소 도구·빌드·측정의 출력, 내려받은 흔적 없음)	revive

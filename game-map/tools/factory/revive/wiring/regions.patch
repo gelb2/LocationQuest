@@ -1,0 +1,14 @@
+diff --git a/game-map/geodata/cities/seoul/regions.json b/game-map/geodata/cities/seoul/regions.json
+index 6066eb5f..273c365c 100644
+--- a/game-map/geodata/cities/seoul/regions.json
++++ b/game-map/geodata/cities/seoul/regions.json
+@@ -4,5 +4,8 @@
+   {"id": "gangnam", "title": "강남역·신논현", "bbox": [127.0232, 37.4962, 127.0318, 37.5058]},
+   {"id": "dongdaemun", "title": "동대문·흥인지문", "bbox": [127.0058, 37.5648, 127.0128, 37.5722], "featured": {"osm/relation/10647068": "동대문디자인플라자", "osm/way/320783808": "흥인지문"}},
+   {"id": "hongdae", "title": "홍대", "bbox": [126.9195, 37.5495, 126.9275, 37.5585]},
+-  {"id": "samseong", "title": "삼성·코엑스", "bbox": [127.055, 37.5085, 127.064, 37.515]}
++  {"id": "samseong", "title": "삼성·코엑스", "bbox": [127.055, 37.5085, 127.064, 37.515]},
++  {"id": "jamsil", "title": "잠실·석촌호수", "bbox": [127.096, 37.5065, 127.108, 37.516]},
++  {"id": "olympic", "title": "올림픽공원·평화의문", "bbox": [127.11, 37.5135, 127.123, 37.5215]},
++  {"id": "stadium", "title": "잠실종합운동장", "bbox": [127.068, 37.512, 127.079, 37.5195]}
+ ]

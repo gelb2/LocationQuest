@@ -5,6 +5,7 @@
 /.env*
 !/.env.example
 /public/game-map/
+/public/game-mode/
 __pycache__/
 /android/.gradle/
 /android/local.properties

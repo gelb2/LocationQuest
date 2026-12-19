@@ -20,7 +20,7 @@ function policyFor(scripts: string, operator: boolean) {
     `style-src 'self'${dev ? " 'unsafe-inline'" : ''}`,
     "connect-src 'self'",
     "img-src 'self' data: blob:",
-    ...(operator ? [] : ["media-src 'self' blob:", "frame-src 'self'", "manifest-src 'self'", "worker-src 'self'", "style-src-attr 'unsafe-inline'"]),
+    ...(operator ? ["frame-src 'self'"] : ["media-src 'self' blob:", "frame-src 'self'", "manifest-src 'self'", "worker-src 'self'", "style-src-attr 'unsafe-inline'"]),
     "font-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
@@ -39,7 +39,8 @@ const publicEndpoints = new Set([
   '/api/health', '/favicon.ico', '/icon.svg', '/mcp', '/mcp/operator',
   '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
 ])
-const publicFiles = /^\/(?:_next\/static|\.well-known)\//u
+// The published building settings carry their own cache headers (src/features/manage-buildings/web.server.ts).
+const publicFiles = /^\/(?:_next\/static|\.well-known|api\/map\/buildings)\//u
 const resource = /^\/(?:api|game-map|game-mode|_next)(?:\/|$)|\.[^/]+$/u
 
 function noStore(response: NextResponse) {

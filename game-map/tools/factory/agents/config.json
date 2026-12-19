@@ -1,0 +1,308 @@
+{
+  "v": 1,
+  "note": "모델과 한도와 지시문에 넣는 문서는 모두 이 파일에 둔다. 만들기는 sonnet, 판정은 opus. 외부 LLM API는 부르지 않고 이 맥의 Claude Code(claude -p)를 부른다(설계 10.4).",
+  "models": {
+    "find": "sonnet",
+    "make-settings": "sonnet",
+    "make-model": "sonnet",
+    "judge": "opus",
+    "photo-check": "opus",
+    "assign": "sonnet",
+    "empty": "sonnet",
+    "empty-find": "sonnet",
+    "empty-read": "sonnet"
+  },
+  "tools": {
+    "find": [
+      "WebSearch",
+      "WebFetch"
+    ],
+    "make-settings": [
+      "Read"
+    ],
+    "make-model": [
+      "Read"
+    ],
+    "judge": [
+      "Read"
+    ],
+    "photo-check": [
+      "Read"
+    ],
+    "assign": [
+      "Read"
+    ],
+    "empty": [
+      "WebSearch",
+      "WebFetch"
+    ],
+    "empty-find": [
+      "WebSearch",
+      "WebFetch"
+    ],
+    "empty-read": [
+      "Read"
+    ]
+  },
+  "limits": {
+    "agents": 2,
+    "agentCallsPerWindow": 60,
+    "windowHours": 5,
+    "agentCallsPerRun": 600,
+    "agentMinutes": 15,
+    "failuresBeforeDefer": 3,
+    "settingsRounds": 3,
+    "modelRounds": 3,
+    "usageLimitWaitMinutes": 60,
+    "trapsPerZone": 2,
+    "rank1Laps": 5
+  },
+  "capture": {
+    "partsModelsInMap": "auto",
+    "browsers": 1,
+    "closeupsTimeoutMinutes": 25
+  },
+  "plan": "EDITOR-PLAN",
+  "docs": {
+    "env": [
+      {
+        "name": "render-locationquest-environments",
+        "file": ".agents/skills/render-locationquest-environments/SKILL.md"
+      }
+    ],
+    "threejs5": [
+      {
+        "name": "threejs-geometry",
+        "file": ".agents/skills/threejs-geometry/SKILL.md"
+      },
+      {
+        "name": "threejs-materials",
+        "file": ".agents/skills/threejs-materials/SKILL.md"
+      },
+      {
+        "name": "threejs-textures",
+        "file": ".agents/skills/threejs-textures/SKILL.md"
+      },
+      {
+        "name": "threejs-shaders",
+        "file": ".agents/skills/threejs-shaders/SKILL.md"
+      },
+      {
+        "name": "threejs-lighting",
+        "file": ".agents/skills/threejs-lighting/SKILL.md"
+      }
+    ],
+    "threejs3": [
+      {
+        "name": "threejs-performance",
+        "file": ".agents/skills/threejs-performance/SKILL.md"
+      },
+      {
+        "name": "threejs-postprocessing",
+        "file": ".agents/skills/threejs-postprocessing/SKILL.md"
+      },
+      {
+        "name": "threejs-animation",
+        "file": ".agents/skills/threejs-animation/SKILL.md"
+      }
+    ],
+    "build": [
+      {
+        "name": "설계 7절 메쉬와 텍스처",
+        "file": "@plan",
+        "section": "## 7. "
+      },
+      {
+        "name": "ASSET-BUILD-CANON 10~47줄 지형과 모델 제작·적층 순서·텍스처",
+        "file": "design/ASSET-BUILD-CANON.md",
+        "lines": [
+          10,
+          47
+        ]
+      },
+      {
+        "name": "ASSET-BUILD-CANON 56~109줄 실제 건물 외관 제작",
+        "file": "design/ASSET-BUILD-CANON.md",
+        "lines": [
+          56,
+          109
+        ]
+      },
+      {
+        "name": "THREEJS-ART-PRODUCTION-CANON 표면 재질",
+        "file": "THREEJS-ART-PRODUCTION-CANON.md",
+        "section": "## 원본에서 확인한 품질과 제작 차이"
+      },
+      {
+        "name": "THREEJS-ART-PRODUCTION-CANON 산출물",
+        "file": "THREEJS-ART-PRODUCTION-CANON.md",
+        "section": "## 산출물과 채택 판단"
+      }
+    ],
+    "settingsForm": [
+      {
+        "name": "설계 1.6 건물 설정",
+        "file": "@plan",
+        "section": "### 1.6 "
+      },
+      {
+        "name": "설계 5.1 외벽 목록 50종",
+        "file": "@plan",
+        "section": "### 5.1 "
+      }
+    ],
+    "modelForm": [
+      {
+        "name": "설계 1.7 부품 모형",
+        "file": "@plan",
+        "section": "### 1.7 "
+      },
+      {
+        "name": "설계 10.5 부품 모형의 검사",
+        "file": "@plan",
+        "section": "### 10.5 "
+      },
+      {
+        "name": "ops.json 부품 함수 목록",
+        "file": "game-map/src/world-real/factory/ops.json"
+      },
+      {
+        "name": "종로 정본 제작 방식",
+        "file": "design/JONGNO-LANDMARKS-CANON.md",
+        "section": "## 제작 방식"
+      },
+      {
+        "name": "동대문 정본 제작 방식",
+        "file": "design/landmarks/DONGDAEMUN-CANON.md",
+        "section": "## 제작 방식"
+      },
+      {
+        "name": "남산 정본 제작 방식",
+        "file": "design/landmarks/NAMSAN-SUMMIT-CANON.md",
+        "section": "## 제작 방식"
+      },
+      {
+        "name": "강남 타워 정본",
+        "file": "design/landmarks/GANGNAM-TOWERS-CANON.md"
+      },
+      {
+        "name": "홍대 정본",
+        "file": "design/landmarks/HONGDAE-CANON.md"
+      },
+      {
+        "name": "삼성 정본",
+        "file": "design/landmarks/SAMSEONG-LANDMARKS-CANON.md"
+      }
+    ],
+    "judge": [
+      {
+        "name": "검수 사진 판정 기준표 rubric.json(설계 21.6)",
+        "file": "game-map/tools/factory/audit/rubric.json"
+      },
+      {
+        "name": "구역 스킬 머리와 3단계 통과 조건",
+        "file": ".agents/skills/build-locationquest-region/SKILL.md",
+        "lines": [
+          1,
+          17
+        ]
+      },
+      {
+        "name": "구역 스킬 3. 2D·3D 검사",
+        "file": ".agents/skills/build-locationquest-region/SKILL.md",
+        "section": "## 3. 2D·3D 검사"
+      },
+      {
+        "name": "근접 18구도 검수",
+        "file": "design/GRAPHICS-RENDERING-CANON.md",
+        "section": "## 근접 18구도 검수"
+      },
+      {
+        "name": "서울 그래픽 하한(AGENTS.md)",
+        "file": "AGENTS.md",
+        "lines": [
+          20,
+          20
+        ]
+      },
+      {
+        "name": "설계 7.4 검사",
+        "file": "@plan",
+        "section": "### 7.4 "
+      },
+      {
+        "name": "설계 9.2 비교와 합격",
+        "file": "@plan",
+        "section": "### 9.2 "
+      },
+      {
+        "name": "설계 10.6 한 바퀴",
+        "file": "@plan",
+        "section": "### 10.6 "
+      }
+    ],
+    "find": [
+      {
+        "name": "설계 10.2 사진과 자료를 두는 자리",
+        "file": "@plan",
+        "section": "### 10.2 "
+      },
+      {
+        "name": "설계 10.3 자료 찾기 일곱 단계",
+        "file": "@plan",
+        "section": "### 10.3 "
+      }
+    ],
+    "photoCheck": [
+      {
+        "name": "설계 10.3 자료 찾기 일곱 단계",
+        "file": "@plan",
+        "section": "### 10.3 "
+      },
+      {
+        "name": "설계 20절 6번 같은 건물 확인",
+        "file": "@plan",
+        "section": "### 먼저 고칠 것"
+      }
+    ],
+    "assign": [
+      {
+        "name": "설계 21.1 안 쓰는 이유는 하나뿐이다",
+        "file": "@plan",
+        "section": "### 21.1 "
+      },
+      {
+        "name": "설계 21.2 값이 나올 때까지 내려간다",
+        "file": "@plan",
+        "section": "### 21.2 "
+      }
+    ],
+    "empty": [
+      {
+        "name": "설계 21.2 값이 나올 때까지 내려간다",
+        "file": "@plan",
+        "section": "### 21.2 "
+      },
+      {
+        "name": "설계 21.4 이 맥에 없는 자료도 찾아 내려간다",
+        "file": "@plan",
+        "section": "### 21.4 "
+      }
+    ],
+    "modelTools": [
+      {
+        "name": "명소 모형 만들기 순서와 카메라 푸는 점(models/README.md)",
+        "file": "game-map/tools/factory/models/README.md"
+      },
+      {
+        "name": "평화의전당 부품 모형 본보기(json/peace-hall.json)",
+        "file": "game-map/tools/factory/models/json/peace-hall.json"
+      },
+      {
+        "name": "평화의전당 회차마다 고친 것(rounds/peace-hall.json)",
+        "file": "game-map/tools/factory/models/rounds/peace-hall.json"
+      }
+    ]
+  },
+  "python": "~/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cache/seoul/factory/venvs/venv-landmarks/bin/python"
+}

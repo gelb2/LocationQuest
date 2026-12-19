@@ -1,0 +1,105 @@
+{
+  "v": 1,
+  "name": "청량리역",
+  "landmark": "cheongnyangni-cheongnyangni",
+  "building": "gis_buildings/11230000138760",
+  "facing": 301.4,
+  "floors": 9,
+  "heightM": 56,
+  "table": [
+    {
+      "part": "벽 몸통",
+      "size": "백화점 121.9 x 125.5m 높이 50m, 역사 33.9 x 124.7m(유리 상자 29.5m) 높이 31.6m, 주차타워 67.8 x 119.5m 9층 높이 37m",
+      "finish": "흰 금속 패널, 청록 유리",
+      "basis": "수치지도 RO8UMF·RO79KR·RO7NL6, 브이월드 높이 50m, 사진 ac604ef2·1af14bec·7b59a5fc",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "처마와 파라펫",
+      "size": "지붕틀 꼭대기 36m, 바깥으로 3.6m",
+      "finish": "강관 격자",
+      "basis": "사진 7b59a5fc·ac604ef2",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "1층",
+      "size": "테라스 높이 10.6m, 앞줄 상가 폭 31m",
+      "finish": "갈색 돌, 화강석",
+      "basis": "사진 1af14bec·dbcdafa0, 드론 baceed35",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "문과 차양",
+      "size": "계단 폭 11.7m 50단, 에스컬레이터 두 줄, 유리 지붕 여섯 장",
+      "finish": "화강석, 강관, 유리",
+      "basis": "사진 ac604ef2·1af14bec",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "창틀",
+      "size": "역사 유리 칸 1.18 x 2.08m",
+      "finish": "청록 유리",
+      "basis": "사진 7b59a5fc",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "지붕",
+      "size": "옥상 정원, 긴 검은 지붕 86 x 22m, 천창 지름 24m",
+      "finish": "잔디, 검은 지붕판",
+      "basis": "항공 사진, 드론 baceed35·a1e6f264",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "옥상 설비",
+      "size": "모서리 날창 상자 높이 6m 넷, 실외기",
+      "finish": "초록 날창",
+      "basis": "항공 사진, 사진 ac604ef2·7b59a5fc",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "간판",
+      "size": "역 이름 세 곳, 백화점 이름",
+      "finish": "입체 글자",
+      "basis": "사진 ac604ef2·1af14bec",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "특징 부위",
+      "size": "승강기 유리 상자 8.6 x 12.5 x 9.8m, 둥근 화단 지름 29m, 선로 위 광장",
+      "finish": "청록 유리",
+      "basis": "사진 ac604ef2, 드론 baceed35",
+      "ops": [
+        0
+      ]
+    }
+  ],
+  "ops": [
+    {
+      "op": "module",
+      "id": "cheongnyangni-station",
+      "at": [
+        220.84,
+        -1.2,
+        -53.89
+      ],
+      "turn": -2.1194
+    }
+  ],
+  "ground": "정면 바닥이 건물 바닥값보다 1.2m 낮다(구역 고도 자료)"
+}

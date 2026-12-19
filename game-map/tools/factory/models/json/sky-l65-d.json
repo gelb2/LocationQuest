@@ -1,0 +1,99 @@
+{
+  "v": 1,
+  "name": "롯데캐슬 SKY-L65 D동",
+  "landmark": "cheongnyangni-way1272155962",
+  "building": "ngii/B0010000000SK6WRH",
+  "facing": 0,
+  "floors": 65,
+  "heightM": 199.54,
+  "table": [
+    {
+      "part": "벽 몸통",
+      "size": "47~48각 평면, 바깥 크기 44.5 x 55m, 높이 185.3m",
+      "finish": "흰 패널, 초록 유리, 회갈색 돌",
+      "basis": "OpenStreetMap 윤곽, 사진 10ad1f4d",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "1층",
+      "size": "아래 열한 층 회갈색 돌",
+      "finish": "돌",
+      "basis": "사진 dbcdafa0",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "창틀",
+      "size": "층높이 2.85m, 창 폭 0.75~1.75m",
+      "finish": "회색 틀",
+      "basis": "사진 10ad1f4d·dbcdafa0",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "문과 차양",
+      "size": "아래층 필로티의 벽면",
+      "finish": "돌",
+      "basis": "사진 cb9a7b6e",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "처마와 파라펫",
+      "size": "바깥 끝이 높은 초록 유리막 3~12m",
+      "finish": "초록 유리",
+      "basis": "사진 10ad1f4d, 드론 1dc30f4a",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "지붕",
+      "size": "평지붕",
+      "finish": "콘크리트",
+      "basis": "항공 사진",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "옥상 설비",
+      "size": "가운데 탑 위로 벌어진 태양광 지붕과 헬기장, 높이 14.2m",
+      "finish": "회색 금속, 태양광판",
+      "basis": "항공 사진, 드론 1dc30f4a",
+      "ops": [
+        0
+      ]
+    },
+    {
+      "part": "특징 부위",
+      "size": "날개 끝의 흰 세로 벽과 짙은 창 띠",
+      "finish": "흰 패널",
+      "basis": "사진 10ad1f4d",
+      "ops": [
+        0
+      ]
+    }
+  ],
+  "ops": [
+    {
+      "op": "module",
+      "id": "sky-l65-tower",
+      "at": [
+        -45.51,
+        0,
+        264.89
+      ],
+      "turn": 0,
+      "args": {
+        "plan": "A",
+        "drop": 0
+      }
+    }
+  ]
+}

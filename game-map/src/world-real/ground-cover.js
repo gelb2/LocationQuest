@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { containsPoint } from '../mapped/polygon-coverage.js';
+import { recordsOf } from '../mapped/street-records-of.js';
+import { onBallast, railPieces } from '../mapped/rail-lines.js';
 
 // Tufts stand closer within `closeRadius` of the camera, where single blades can be made out.
 const spacing = 1.25, closeSpacing = .72, closeRadius = 24;
@@ -66,6 +68,7 @@ export function makeGroundCover(data, ground, paved = []) {
   const wilds = (data.surface.riverZone ?? []).map(boxed);
   const paths = [...data.mobility.roads, ...data.mobility.bikePaths, ...data.mobility.bridges, ...data.structures.buildings, ...data.surface.water,
     ...(data.street?.roadSurfaces ?? []), ...(data.street?.parkingLots ?? []), ...paved].map(boxed);
+  const rails = railPieces(recordsOf(data)), track = rails.pieces.length ? onBallast(rails) : () => false;
   const grass = grassCover(data.elevation.cover);
   const inside = ({ shape, west, east, north, south }, x, z) =>
     x >= west && x <= east && z >= north && z <= south && containsPoint(shape, [x, z]);
@@ -97,7 +100,7 @@ export function makeGroundCover(data, ground, paved = []) {
       for (const [x, z, a, b] of spots) {
         if (count >= capacity) break;
         const lawn = nearLawns.some(box => inside(box, x, z)), wild = !lawn && (grass(x, z) || nearWilds.some(box => inside(box, x, z)));
-        if (!lawn && !wild || nearPaths.some(box => inside(box, x, z))) continue;
+        if (!lawn && !wild || track(x, z) || nearPaths.some(box => inside(box, x, z))) continue;
         // Fewer and smaller tufts farther from the camera.
         const edge = 1 - Math.hypot(x - ex, z - ez) / (radius * 1.7);
         if (edge < b * .55) continue;

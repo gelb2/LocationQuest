@@ -7,9 +7,9 @@ export const detailLayer = 1;
 export const skywardLayer = 2;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
 export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass', 'Shop signs', 'Blade signs',
-  'Guard fences', 'Street walls', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Utility poles', 'Street signs', 'Street boxes']);
+  'Guard fences', 'Street walls', 'Rails', 'Sleepers', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Utility poles', 'Street signs', 'Street boxes']);
 
-const tiny = new Set(['Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
+const tiny = new Set(['Sleepers', 'Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
 
 /** Cuts one merged mesh into squares that share its vertices, some thousands of triangles a step. Returns the squares. */
 export function* squareSteps(mesh) {

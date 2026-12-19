@@ -46,7 +46,32 @@ async function t6(browser, presets) {
   }
   return results;
 }
+// T7(설계 7.4): 6 m 거리에서 창이 없는 벽의 밝기 표준편차가 광주 기준(같은 재료의 지금 팔레트)의 0.7배 이상. 광주 쪽은 같은 장면을 지금 팔레트로 찍는다.
+const legacyStyle = { brick: 0, 'long-brick': 0, tile: 1, mosaic: 1, terracotta: 1, stone: 3, 'stone-large': 3, 'stone-rough': 3, glass: 5, 'glass-block': 5, stucco: 4, 'stucco-line': 4, hanok: 4, wood: 4, panel: 8, 'metal-cassette': 8, 'metal-rib': 8, louver: 8, tower: 9, block: 9, concrete: 9 };
+async function t7(browser, presets) {
+  const sharp = (await import('sharp')).default, presetsJson = JSON.parse((await import('node:fs')).readFileSync(join(here, '../../../src/world-real/factory/presets.json'), 'utf8')), results = [];
+  for (const preset of presets) {
+    const finish = presetsJson.find(p => p.id === preset)?.finish, style = legacyStyle[finish] ?? 4, std = {};
+    for (const m of ['array', 'legacy']) {
+      const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+      await page.goto(`http://127.0.0.1:${port}/tools/factory/materials/street.html?t7=${preset}&style=${style}&mode=${m}&view=close&time=day&b=A`);
+      await page.waitForFunction(() => window.__ready, null, { timeout: 180000 });
+      const info = await page.evaluate(() => window.__ready);
+      await page.waitForTimeout(300);
+      const png = await page.screenshot({ path: join(out, `t7-${preset}-${m}.png`) }), { x0, x1, y0, y1 } = info.band;
+      const left = Math.max(0, Math.round(x0)), top = Math.max(0, Math.round(y0)), width = Math.min(960 - left, Math.round(x1 - x0)), height = Math.min(600 - top, Math.round(y1 - y0));
+      const raw = await sharp(png).extract({ left, top, width, height }).greyscale().raw().toBuffer(), mean = raw.reduce((s, v) => s + v, 0) / raw.length;
+      std[m] = Math.sqrt(raw.reduce((s, v) => s + (v - mean) ** 2, 0) / raw.length);
+      await page.close();
+    }
+    const ratio = std.array / Math.max(std.legacy, 1e-6), ok = ratio >= .7;
+    results.push({ preset, finish, legacyStyle: style, stdArray: +std.array.toFixed(2), stdLegacy: +std.legacy.toFixed(2), ratio: +ratio.toFixed(2), ok });
+    console.log('T7', preset, '새 마감', std.array.toFixed(2), '광주 팔레트', std.legacy.toFixed(2), '비', ratio.toFixed(2), ok ? '통과' : '실패');
+  }
+  return results;
+}
 try {
+  if (keys === 'T7') { const res = await t7(browser, views.split(',')); bad = res.filter(r => !r.ok).length; await browser.close(); vite.kill(); process.exit(bad ? 1 : 0); }
   if (keys === 'T6') { const res = await t6(browser, views.split(',')); bad = res.filter(r => !r.ok).length; await browser.close(); vite.kill(); process.exit(bad ? 1 : 0); }
   // 모드(legacy, array)마다 페이지를 한 번만 열고 그 안에서 컷을 돌린다.
   for (const m of mode.split(',')) {

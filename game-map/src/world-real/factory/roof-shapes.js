@@ -40,13 +40,55 @@ function heightOf(shape, f, rise) {
  * item의 지붕 한 종류를 그린다. y는 벽 끝 높이. tiles는 지붕 면을, ends는 지붕 밑으로 드러나는 벽 면을 칠할 PaintedBatch의 색 부분이다.
  * 돌려주는 값은 쓴 shape(그릴 수 없으면 'flat'과 이유)다.
  */
+/** 반평면 a*U + b*V = c로 다각형(점 목록 [U, V, x, z])을 둘로 가른다. */
+function splitBy(poly, a, b, c) {
+  const pos = [], neg = [], side = p => a * p[0] + b * p[1] - c;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length], sp = side(p), sq = side(q);
+    (sp >= 0 ? pos : neg).push(p);
+    if ((sp > 0 && sq < 0) || (sp < 0 && sq > 0)) { const t = sp / (sp - sq), cut = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t, p[3] + (q[3] - p[3]) * t]; pos.push(cut); neg.push(cut); }
+  }
+  return [pos, neg].filter(s => s.length >= 3);
+}
+
+/**
+ * 모임지붕을 오목한 윤곽에도 그린다: 윤곽의 긴 변 틀(가로 2hl, 세로 2hw)에 맞춘 네 경사면(h = s x min(hw - |V|, hl - |U|))을 윤곽 삼각형 위에 얹는다.
+ * 삼각형을 면이 바뀌는 선(V = 0, U +- V = +- (hl - hw))에서 잘라 조각마다 한 평면에 두므로 기운 면이 네 방향뿐이다.
+ */
+function hipOver(item, y, f, rise, { tiles, ends }) {
+  const s = rise / f.hw, c = f.hl - f.hw, UV = ([x, z]) => [x * f.a[0] + z * f.a[1] - f.cl, x * f.b[0] + z * f.b[1] - f.cw];
+  const plane = (U, V) => [s * (f.hw - V), s * (f.hw + V), s * (f.hl - U), s * (f.hl + U)];
+  const height = (U, V) => Math.min(...plane(U, V)), lines = [[0, 1, 0], [1, -1, c], [1, -1, -c], [1, 1, c], [1, 1, -c]];
+  const { points, faces } = triangulate(item);
+  for (const face of faces) {
+    let pieces = [face.map(i => { const [U, V] = UV([points[i].x, points[i].y]); return [U, V, points[i].x, points[i].y]; })];
+    for (const [a, b, k] of lines) pieces = pieces.flatMap(poly => splitBy(poly, a, b, k));
+    for (const poly of pieces) {
+      const mid = poly.reduce((m, p) => [m[0] + p[0] / poly.length, m[1] + p[1] / poly.length], [0, 0]), pl = plane(...mid), best = pl.indexOf(Math.min(...pl));
+      const lift = p => [p[2], y + plane(p[0], p[1])[best], p[3]];
+      for (let k = 2; k < poly.length; k++) tiles.triangle(lift(poly[0]), lift(poly[k - 1]), lift(poly[k]));
+    }
+  }
+  for (let i = 1; i < item.ring.length; i++) {
+    const p = item.ring[i - 1], q = item.ring[i], [Up, Vp] = UV(p), [Uq, Vq] = UV(q), cuts = [0, 1];
+    for (const [a, b, k] of lines) { const sp = a * Up + b * Vp - k, sq = a * Uq + b * Vq - k; if ((sp > 0 && sq < 0) || (sp < 0 && sq > 0)) cuts.push(sp / (sp - sq)); }
+    cuts.sort((m, n) => m - n);
+    for (let j = 1; j < cuts.length; j++) {
+      const t0 = cuts[j - 1], t1 = cuts[j], at = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], A = at(t0), B = at(t1), mid = UV(at((t0 + t1) / 2)), pl = plane(...mid), best = pl.indexOf(Math.min(...pl));
+      const ha = plane(...UV(A))[best], hb = plane(...UV(B))[best];
+      if (ha < .02 && hb < .02) continue;
+      ends.triangle([A[0], y, A[1]], [B[0], y, B[1]], [B[0], y + hb, B[1]]);
+      if (ha > .02) ends.triangle([A[0], y, A[1]], [B[0], y + hb, B[1]], [A[0], y + ha, A[1]]);
+    }
+  }
+  void height;
+}
+
 export function drawRoof(shape, item, y, rise, { tiles, ends, flatBatch }) {
   if (shape === 'flat' || !ROOF_SHAPES.includes(shape)) { flatBatch.floor(item, () => y); return { shape: 'flat' }; }
   const ring = item.ring.slice(0, -1);
-  if (shape === 'gable') {
-    const ridge = gable({ ...item, followRidge: true });
-    if (ridge) { drawGable({ ...item, baseY: y - item.heightM, heightM: item.heightM }, { ...ridge, rise: Math.min(rise, ridge.rise * 1.2) }, tiles, ends); return { shape }; }
-  }
+  // 맞배는 지도의 gable·drawGable을 쓰지 않는다: 윤곽 꼭짓점마다 용마루까지 거리로 높이를 주는 그 방식은 불규칙한 윤곽에서 면이 평면이 아니게 되어
+  // 기운 면의 방향이 셋 이상이 된다. 아래의 평면 자르기(용마루에서 삼각형을 가름)를 쓴다.
   if (shape === 'hip' || shape === 'hanok') {
     const hip = tiledRoof({ ...item, roof: 'pitched' });
     if (hip) {
@@ -57,7 +99,9 @@ export function drawRoof(shape, item, y, rise, { tiles, ends, flatBatch }) {
       }
       return { shape };
     }
-    shape = 'gable';   // 오목해 hip으로 덮지 못하면 긴 변을 따라 용마루를 낸 맞배(같은 경사 지붕 묶음)로 내린다.
+    // 오목하거나 도형이 여럿이라 tiledRoof가 못 덮으면 윤곽의 긴 변 틀에 맞춘 네 경사면을 삼각형 위에 얹는다(네 방향뿐이라 모임으로 읽힌다).
+    hipOver(item, y, frameOf(ring), rise || riseOf('hip', item), { tiles, ends });
+    return { shape: 'hip' };
   }
   const f = frameOf(ring), h = heightOf(shape, f, rise);
   if (shape === 'gable' || shape === 'shed') {
@@ -108,5 +152,7 @@ export function drawRoof(shape, item, y, rise, { tiles, ends, flatBatch }) {
 /** 한 지붕 모양의 오르는 높이: 짧은 변의 절반의 경사. */
 export function riseOf(shape, item) {
   const f = frameOf(item.ring.slice(0, -1)), half = Math.min(f.hl, f.hw);
-  return { shed: Math.min(4.5, half * .6), vault: Math.min(3.5, half * .55), dome: Math.min(4.5, half * .8), pyramid: Math.min(3.4, half * .5), mansard: Math.min(3.2, half * .55), sawtooth: 1.8, gable: Math.min(2.8, half * .45), hip: Math.min(2.8, half * .4), hanok: Math.min(3, half * .5) }[shape] ?? 0;
+  // 기운 면은 경사 13.5도(법선 y 0.972) 아래로 내려가지 않게 한다: 넓은 건물에서도 평지붕으로 읽히지 않는다.
+  const least = half * .24;
+  return { shed: Math.min(9, half * .6), vault: Math.min(3.5, half * .55), dome: Math.max(Math.min(4.5, half * .8), half * .4), pyramid: Math.max(Math.min(3.4, half * .5), least), mansard: Math.max(Math.min(3.2, half * .55), least), sawtooth: 1.8, gable: Math.max(Math.min(2.8, half * .45), least), hip: Math.max(Math.min(2.8, half * .4), least), hanok: Math.max(Math.min(3, half * .5), least) }[shape] ?? 0;
 }

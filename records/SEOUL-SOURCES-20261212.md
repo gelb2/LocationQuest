@@ -695,15 +695,17 @@ N서울타워가 있는 조각 `-12_0`(EPSG:5186 960m 격자, 원점 동 210,240
 
 | 구역 | 랜드마크 | 외곽 원천 있음 | GIS 건물 이음 | 건축물대장 이음 | 원천 없음 | 파일(`places/` 기준) | 바이트 | SHA-256 |
 | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | --- |
-| 잠실 | 11 | 10 | 6 | 6 | 평화의 문 | `jamsil-landmarks.json` | 15,455 | `4248c9aff607` |
-| 성수 | 11 | 9 | 3 | 3 | 트리마제, 응봉정 | `seongsu-landmarks.json` | 9,113 | `80529d7331a7` |
-| 여의도 | 13 | 13 | 8 | 7 | — | `yeouido-landmarks.json` | 19,606 | `bf07c715e576` |
-| 이태원 | 9 | 9 | 7 | 5 | — | `itaewon-landmarks.json` | 17,686 | `5964048564fa` |
-| 신림·구로디지털단지 | 6 | 6 | 4 | 4 | — | `sillim-landmarks.json` | 9,616 | `abec7f5b81ae` |
-| 청량리·회기 | 4 | 4 | 3 | 1 | — | `cheongnyangni-landmarks.json` | 4,839 | `2df42d68db38` |
-| 영등포구청·까치산 | 7 | 6 | 6 | 5 | 현대백화점 목동점 | `yeongdeungpo-landmarks.json` | 10,111 | `8a9c90663d5e` |
+| 잠실 | 11 | 10 | 11 | 11 | 평화의 문 | `jamsil-landmarks.json` | 16,034 | `ede57657bccb` |
+| 성수 | 12 | 10 | 12 | 12 | 트리마제, 응봉정 | `seongsu-landmarks.json` | 11,463 | `9fa167945989` |
+| 여의도 | 16 | 16 | 16 | 16 | — | `yeouido-landmarks.json` | 24,437 | `a48ea21df291` |
+| 이태원 | 9 | 9 | 9 | 9 | — | `itaewon-landmarks.json` | 18,150 | `cf8829a498da` |
+| 신림·구로디지털단지 | 5 | 5 | 5 | 5 | — | `sillim-landmarks.json` | 9,631 | `6144772cc082` |
+| 청량리·회기 | 4 | 4 | 4 | 4 | — | `cheongnyangni-landmarks.json` | 4,943 | `3aee78cfe13e` |
+| 영등포구청·까치산 | 7 | 6 | 7 | 7 | 현대백화점 목동점 | `yeongdeungpo-landmarks.json` | 10,580 | `3e1e35715391` |
 | 구의·군자 | 2 | 2 | 0 | 0 | — | `guui-landmarks.json` | 781 | `bbcdf03cce9c` |
-| 천호·강변 | 6 | 5 | 1 | 0 | 현대백화점 천호점 | `cheonho-landmarks.json` | 3,570 | `d887632724a2` |
+| 천호·강변 | 8 | 7 | 8 | 8 | 현대백화점 천호점 | `cheonho-landmarks.json` | 4,329 | `f7d12b70c0c8` |
+
+2026-12-19에 파일에서 다시 센 값이다. `GIS 건물 이음`·`건축물대장 이음`은 파일의 `gis`·`register` 목록이 비어 있지 않은 랜드마크 수, `외곽 원천 있음`은 `outline`이 `원천 없음`이 아닌 수다.
 
 ### 구청 보안등 다시 찾기
 

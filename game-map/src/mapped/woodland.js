@@ -1,10 +1,13 @@
 import { summitForest, gardenPlot } from './namsan-parks.js';
+import { onBallast, railPieces } from './rail-lines.js';
+import { recordsOf } from './street-records-of.js';
 import { boxIndex, boxOf } from './area-index.js';
 import { containsPoint } from './polygon-coverage.js';
 import { hashId, isTower } from './spatial.js';
 import { coverAt } from './land-cover.js';
 import { opensWithRegion } from './region-box.js';
 import { roadIsFootpath } from './road-roles.js';
+import { letterless, standLetter, standTrees } from './stand-woods.js';
 
 // Trees of a wood stand 7 m apart, so their crowns meet as they do on Namsan. Elsewhere as many trees stand on a square metre as at 10.5 m.
 const pitch = 7, thin = (pitch / 10.5) ** 2;
@@ -57,6 +60,7 @@ export function woodland(data) {
   const trail = within(data.mobility.roads.filter(roadIsFootpath), 9, 8);
   const field = within(data.surface.green.filter(shape => shape.role === 'pitch'), 5);
   const park = data.surface.green.filter(summitForest);
+  const rails = railPieces(recordsOf(data)), track = rails.pieces.length ? onBallast(rails, 4) : () => false;
   const groves = data.surface.green.filter(shape => ['pine', 'ginkgo'].includes(gardenPlot(shape)));
   const namsan = park.length && within(park, 0, 0);
   const rampart = boxIndex(data.street.fences.filter(row => row.role === 'city_wall').flatMap(({ path }) => path.slice(1).map(([bx, bz], index) => {
@@ -66,6 +70,9 @@ export function woodland(data) {
   const estate = within(data.structures.buildings.filter(isTower), 24), walls = within(data.structures.buildings, 8, 5.2);
   // OpenStreetMap woods and forests (봉은사 숲 w338324434) are planted whatever the satellite cover says, up to the walls of the halls in them.
   const forest = within(data.surface.green.filter(shape => shape.role === 'wood' || shape.role === 'forest'), 0, 0);
+  // The stands of the city's biotope map (vegetation.stands) are woods too, where the satellite cover shows grass or paving.
+  const stands = data.vegetation?.stands ?? [], standsNear = boxIndex(stands.map(shape => [...boxOf(shape), shape]));
+  const standAt = (x, z) => standsNear(x, z).find(([west, north, east, south, shape]) => x >= west && x <= east && z >= north && z <= south && containsPoint(shape, [x, z]))?.[4];
   const kindOfWood = data.vegetation?.forest ? coverAt(data.vegetation.forest) : () => undefined;
   const places = data.places.landmarks.filter(place => place.point && !place.live);
   // Before its surroundings arrive a region plants only what opens with it. With them, only the surroundings.
@@ -80,10 +87,10 @@ export function woodland(data) {
       const px = x + (seed % 100 / 100 - .5) * 5.4, pz = z + ((seed >>> 8) % 100 / 100 - .5) * 5.4;
       const chance = (seed >>> 16) % 100;
       const kind = covered(px, pz);
-      const wood = forest(px, pz) && !walls(px, pz);
+      const stand = stands.length ? standAt(px, pz) : undefined, wood = (stand || forest(px, pz)) && !walls(px, pz);
       const planted = wood || chance < 46 * thin && kind !== '0' && estate(px, pz) && !walls(px, pz);
       if (kind !== '0' && (kind !== '1' && kind !== '2' || chance > 5 * thin) && !planted) continue;
-      if (!planted && built(px, pz) || wet(px, pz) || field(px, pz) || paved(px, pz) || trail(px, pz)) continue;
+      if (!planted && built(px, pz) || wet(px, pz) || track(px, pz) || field(px, pz) || paved(px, pz) || trail(px, pz)) continue;
       const inPark = wood && namsan && namsan(px, pz);
       if (rampart(px, pz).some(([west, north, east, south, x, z, dx, dz]) => {
         if (px <= west || px >= east || pz <= north || pz >= south) return false;
@@ -98,13 +105,14 @@ export function woodland(data) {
       if (opens(px, pz) === early) {
         const grove = groves.length && groves.find(area => containsPoint(area, [px, pz]));
         const species = grove ? (gardenPlot(grove) === 'pine' ? 0 : 4)
-          : treeSpecies(kindOfWood(px, pz), seed, wood || kind === '0');
+          : treeSpecies(stand && letterless(kindOfWood(px, pz)) ? standLetter(stand.role) : kindOfWood(px, pz), seed, wood || kind === '0');
         const tree = { x: px, z: pz, seed, species };
         if (inPark && (species === 1 || species === 2)) tree.canopy = pitch;
         trees.push(tree);
       }
     }
   }
+  if (early && anchor) trees.push(...standTrees(stands, trees, { clear: (x, z) => !walls(x, z) && !wet(x, z) && !track(x, z) && !paved(x, z) && !field(x, z) && opens(x, z), letterAt: kindOfWood }));
   planted.set(data, trees);
   return trees;
 }

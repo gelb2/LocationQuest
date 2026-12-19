@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { link, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { link, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
 
 /**
@@ -7,6 +7,7 @@ import { dirname, isAbsolute, join } from 'node:path';
  * @typedef {{
  *   create(path: string, bytes: Buffer, type: string): Promise<boolean>,
  *   read(path: string): Promise<Buffer | undefined>,
+ *   replace(path: string, bytes: Buffer, type: string): Promise<void>,
  *   remove(path: string): Promise<void>,
  * }} EvidenceStore
  */
@@ -25,6 +26,18 @@ export function localStore(root) {
       } catch (error) {
         if (error.code !== 'EEXIST') throw error;
         return (await readFile(target)).equals(bytes);
+      } finally {
+        await rm(staging, { force: true });
+      }
+    },
+    // Same path, new bytes, in one step: the file is written beside the target and renamed over it. Only the building release pointer uses it.
+    async replace(path, bytes) {
+      const target = join(/* turbopackIgnore: true */ root, path);
+      const staging = join(/* turbopackIgnore: true */ dirname(target), '.' + randomUUID());
+      await mkdir(dirname(target), { recursive: true, mode: 0o700 });
+      try {
+        await writeFile(staging, bytes, { flag: 'wx', mode: 0o600 });
+        await rename(staging, target);
       } finally {
         await rm(staging, { force: true });
       }
@@ -64,6 +77,10 @@ function blobStore() {
       const { get } = await blob();
       const found = await get(name(path), { access: 'private', useCache: false });
       return found?.stream ? Buffer.from(await new Response(found.stream).arrayBuffer()) : undefined;
+    },
+    async replace(path, bytes, type) {
+      const { put } = await blob();
+      await put(name(path), bytes, { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: type });
     },
     async remove(path) {
       const { del } = await blob();
