@@ -4,7 +4,7 @@
 const ROOF = { flat: 'flat', gabled: 'gable', hipped: 'hip', dome: 'dome', gable: 'gable', hip: 'hip', shed: 'shed', mansard: 'mansard', pyramid: 'pyramid', hanok: 'hanok' };
 
 /** 21.3의 예외: 같은 필지의 본동이 아닌 도형이라 본동 값을 받지 않은 경우. facts가 거절 이유로 적는다. */
-const parcelException = reason => typeof reason === 'string' && reason.startsWith('other_building_on_parcel') && reason.includes('본동이 아니라');
+const parcelException = reason => typeof reason === 'string' && ((reason.startsWith('other_building_on_parcel') && reason.includes('본동이 아니라')) || reason.startsWith('replaced_by_newer_register'));   // 21.3 예외와 21.7(헐린 건물을 더 늦은 대장으로 채움)
 
 export function vworldGate(entry) {
   const problems = [];

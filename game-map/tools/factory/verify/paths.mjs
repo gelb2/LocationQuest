@@ -38,7 +38,7 @@ export const USE_DIR = pick('mapuse의 world-real 폴더', 'VERIFY_USE_DIR',
   [join(GAME_MAP, 'src/world-real'), `${WT}/mapuse/game-map/src/world-real`], 'building-use.js');
 /** 공통 약속(`store`): src/shared/buildings */
 export const SHARED_DIR = pick('공통 약속 폴더', 'SHARED_BUILDINGS',
-  [join(REPO, 'src/shared/buildings'), `${WT}/store/src/shared/buildings`], 'contract.mjs');
+  [join(REPO, 'src/shared/buildings'), `${WT}/store/src/shared/buildings`, `${WT}/ui/src/shared/buildings`], 'contract.mjs');
 
 export const load = (dir, file) => import(pathToFileURL(join(dir, file)).href);
 
