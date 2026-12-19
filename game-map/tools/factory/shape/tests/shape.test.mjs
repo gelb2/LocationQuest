@@ -156,12 +156,28 @@ test('조각 네모에 닿는 윤곽', () => {
   assert.ok(touchesRect([[[-10, -10], [110, -10], [110, 110], [-10, 110], [-10, -10]]], rect));
 });
 
-test('입구가 윤곽 밖에서 오면 가까운 벽으로 다시 잡는다', () => {
-  const e = entry({ entrance: { use: { point: [10, 4], wall: 3, form: 'EH_IA', level: 'ED_ED', role: null }, from: 'e' } });
-  const out = decide(e);
-  assert.equal(out.settings.entrance.wall, 1);
+test('입구의 벽 번호는 지도가 그리는 윤곽의 변 번호다(시작 꼭짓점이 달라도 같은 벽)', () => {
+  const e = entry({ entrance: { use: { point: [10, 4], wall: 1, form: 'EH_IA', level: 'ED_ED', role: null }, from: 'e' } });
+  const shifted = [[10, 8], [0, 8], [0, 0], [10, 0], [10, 8]]; // 대조표 윤곽(RING)과 시작 꼭짓점이 다르다
+  const out = decide(e, { mapRings: [shifted] });
+  assert.equal(out.settings.entrance.wall, 3);
+  assert.equal(out.settings.entrance.at, 0.5);
   assert.equal(out.settings.entrance.type, 'glass');
   assert.equal(out.settings.entrance.steps, 4);
+  const plain = decide(e, { mapRings: [RING] });
+  assert.equal(plain.settings.entrance.wall, 1);
+});
+
+test('지도 윤곽이 없거나 둘 이상이면 벽 번호를 적지 않는다', () => {
+  const e = entry();
+  const none = decide(e);
+  assert.equal(none.settings.entrance.wall, undefined);
+  assert.equal(none.settings.entrance.at, undefined);
+  assert.ok(none.settings.entrance.type);
+  assert.ok(none.why.flags.includes('entrance-wall-unanchored'));
+  assert.match(none.why.entrance, /!no-wall$/);
+  const two = decide(e, { mapRings: [RING, RING] });
+  assert.equal(two.settings.entrance.wall, undefined);
 });
 
 test('한옥: 목구조 2층 이하는 기와이거나 지붕 재료가 없으면 한옥, 기와가 아니라고 적힌 건 아니다', () => {

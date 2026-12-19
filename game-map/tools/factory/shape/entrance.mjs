@@ -4,23 +4,18 @@ import { entranceRise } from './ground.mjs';
 
 const roundTo = (v, n) => Number(v.toFixed(n));
 
-/** 입구의 벽 번호와 벽 위의 자리. 대조표의 입구 점이 가리킨 벽이 3m 안이 아니면 가장 가까운 벽으로 다시 잡는다. */
-export function placeEntrance(entry, parts) {
-  const walls = wallsOf(parts);
+/**
+ * 입구의 벽 번호와 벽 위의 자리. 번호는 지도 조각이 그리는 윤곽(`mapRings`)의 변 번호다(0부터, ring[k]→ring[k+1]).
+ * 대조표 윤곽은 시작 꼭짓점이 달라 쓰지 않는다. 지도 윤곽이 없거나 한 건물에 윤곽이 둘 이상이면 null(번호를 적지 않는다).
+ */
+export function placeEntrance(entry, mapRings) {
   const door = entry.entrance?.use;
-  if (!door || !walls.length || !Array.isArray(door.point)) return null;
-  const listed = Number.isInteger(door.wall) ? walls[door.wall] : null;
-  let wall = null, at = 0.5, moved = false;
-  if (listed) {
-    const t = nearestWall(door.point, [listed]);
-    if (t.distance <= 3) { wall = listed; at = t.t; }
-  }
-  if (!wall) {
-    const best = nearestWall(door.point, walls);
-    wall = best.wall; at = best.t; moved = true;
-  }
-  if (wall.index > 398) return null;
-  return { wall: wall.index, at: roundTo(Math.min(0.95, Math.max(0.05, at)), 3), length: wall.length, moved, from: entry.entrance.from };
+  if (!door || !Array.isArray(door.point) || !mapRings || mapRings.length !== 1) return null;
+  const walls = wallsOf([mapRings[0]]);
+  if (!walls.length) return null;
+  const best = nearestWall(door.point, walls);
+  if (best.wall.index > 398) return null;
+  return { wall: best.wall.index, at: roundTo(Math.min(0.95, Math.max(0.05, best.t)), 3), length: best.wall.length, distance: best.distance, from: entry.entrance.from };
 }
 
 /** 종류와 규칙 번호 e1~e10. */

@@ -38,12 +38,29 @@ export const factsFile = (tile) => join(FACTS, `${tile}.json.gz`);
 export const hasFacts = (tile) => existsSync(factsFile(tile));
 export const allFactsTiles = () => readdirSync(FACTS).filter((n) => /^-?\d+_-?\d+\.json\.gz$/.test(n)).map((n) => n.slice(0, -8));
 
-/** 지도 조각 층 파일: 제작기가 새로 만든 것을 먼저, 없으면 지금 지도의 것. */
+/** 지도 조각 폴더들: 실행기가 만든 것(LQ_TILES_DIRS 또는 F/run/tiles 아래 구역 폴더의 public/tiles)을 먼저, 저장소의 것을 나중에. */
+export function tileRoots() {
+  const fromEnv = (process.env.LQ_TILES_DIRS ?? '').split(':').filter(Boolean);
+  const built = join(F, 'run', 'tiles');
+  const found = existsSync(built) ? readdirSync(built).sort().map((n) => join(built, n, 'public', 'tiles')) : [];
+  return [...new Set([...fromEnv, ...found, MAP_TILES])].filter((root) => existsSync(join(root, 'index.json')));
+}
+
+const indexCache = new Map();
+function indexOf(root) {
+  if (!indexCache.has(root)) indexCache.set(root, readJson(join(root, 'index.json')).tiles ?? {});
+  return indexCache.get(root);
+}
+
+/** 지도 조각 층 파일: 제작기가 새로 만든 것(F/layers)을 먼저, 없으면 조각 폴더의 색인이 가리키는 파일. 없으면 null. */
 export function layerFile(tile, layer) {
   const fresh = join(LAYERS, tile, `${layer}.json.gz`);
   if (existsSync(fresh)) return fresh;
-  const dir = join(MAP_TILES, tile);
-  if (!existsSync(dir)) return null;
-  const hit = readdirSync(dir).find((n) => n.startsWith(`${layer}-`) && n.endsWith('.json.gz'));
-  return hit ? join(dir, hit) : null;
+  for (const root of tileRoots()) {
+    const entry = indexOf(root)[tile]?.layers?.[layer];
+    if (!entry) continue;
+    const file = join(root, tile, `${layer}-${entry[0].slice(0, 12)}.json.gz`);
+    if (existsSync(file)) return file;
+  }
+  return null;
 }

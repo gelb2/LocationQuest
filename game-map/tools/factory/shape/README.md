@@ -35,7 +35,7 @@ node --test tests/shape.test.mjs
 
 - 대조표: 그 조각과, 60m 안의 이웃 조각(14번 규칙과 단지 묶기). 읽은 파일의 해시는 설정 파일의 `inputs`에 남는다.
 - 명소 명단 `F/landmarks/list.json`의 건물키. 든 건물은 `civic: "none"`.
-- 지도 조각의 땅 높이와 길 폭(`F/layers/<조각>/` 또는 `public/cities/seoul/tiles/<조각>/`의 elevation, mobility). 없으면 기단·계단·길계수의 땅 항목을 0으로 두고 `why`의 `flags`에 `ground-unknown`, `road-unknown`을 적는다. 자료가 생긴 뒤 다시 돌리면 달라진다.
+- 지도 조각의 땅 높이·길 폭·건물 윤곽(elevation, mobility, structures). `F/layers/<조각>/`을 먼저 보고, 없으면 `LQ_TILES_DIRS`(실행기가 만든 `F/run/tiles/<구역>/public/tiles`)와 `public/cities/seoul/tiles`의 색인이 가리키는 파일을 읽는다. 없으면 기단·계단·길계수의 땅 항목을 0으로 두고 `why`의 `flags`에 `ground-unknown`, `road-unknown`을 적는다. 자료가 생긴 뒤 다시 돌리면 달라진다.
 - 항공 사진 등으로 지붕 재료를 읽어 대조표의 `roof.material`이 채워지면 한옥으로 가정했던 건물(`hanok-roof-assumed`)을 다시 정한다. 기와가 아니라고 나오면 한옥에서 빠진다.
 
 ## 쓴 규칙
@@ -63,4 +63,4 @@ node --test tests/shape.test.mjs
 - 조각 파일에는 그 조각에 속한 건물(윤곽 상자의 가운데가 든 조각)과, 이웃 조각에서 걸쳐 들어온 건물이 함께 든다. 걸친 건물의 설정은 소속 조각에서 한 번 정한 것과 한 글자도 다르지 않다.
 - 1층 차양은 `entrance.canopy`로 낸다. 시장(70%)과 1995년 전 5층 이하 근생(30%)에만 켜고 유리·고층·2000년 이후 건물은 `trims.hood: 0`도 낸다.
 - 간판은 건물 이름 하나만 낸다. 1층 가게 이름과 같으면 내지 않는다(가게 간판은 지도가 낸다).
-- `entrance.wall`은 대조표와 같은 0부터 센 선분 번호다(`x.ring`의 부분을 이어 센다). 지도는 벽을 `ring[index-1]→ring[index]`(index는 1부터)로 세므로 설정의 `wall` 번호 k는 지도의 index k+1이다.
+- `entrance.wall` · `at`는 지도 조각(structures 층)이 그리는 그 건물 윤곽의 변 번호와 그 변 위의 자리다. 번호 k는 `ring[k]→ring[k+1]`(0부터)이고 지도의 벽 번호(`ring[index-1]→ring[index]`)로는 k+1이다. 대조표 윤곽(`x.ring`)은 시작 꼭짓점이 달라 쓰지 않는다. 지도 조각이 아직 없거나 그 건물의 윤곽이 둘 이상이면 `wall`·`at`를 적지 않고(`type`·`steps`·`canopy`만) `why.entrance`에 `!no-wall`, `why.flags`에 `entrance-wall-unanchored`를 남긴다. 지도 조각이 다시 만들어지면 설정 파일 `inputs`의 `map/<조각>/structures` 해시가 달라지므로 shape를 다시 돌린다. 입구 점에서 가장 가까운 벽이 3m보다 멀면 `!far`가 붙는다.

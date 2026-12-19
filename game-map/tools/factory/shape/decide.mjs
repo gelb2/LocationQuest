@@ -199,14 +199,17 @@ export function decideBuilding(entry, env) {
   if (ground) { f.levels = [{ from: 1, to: 1, preset: ground }]; why.levels = ground; }
 
   // 입구
-  const placed = placeEntrance(entry, c.parts);
+  const placed = placeEntrance(entry, env.mapRings ?? null);
   const kind = entranceType(entry, c, placed);
-  if (placed) {
+  const point = entry.entrance?.use?.point;
+  if (Array.isArray(point)) {
     const type = kind.type;
-    const door = { type, wall: placed.wall, at: placed.at, steps: entranceSteps(entry, env.ground, c.parts, type) };
+    const door = { type, steps: entranceSteps(entry, env.ground, c.parts, type) };
+    if (placed) { door.wall = placed.wall; door.at = placed.at; }
     if (type === 'canopy') door.canopy = true;
     settings.entrance = door;
-    why.entrance = kind.rule + (placed.moved ? '!moved' : '');
+    why.entrance = kind.rule + (placed ? (placed.distance > 3 ? '!far' : '') : '!no-wall');
+    if (!placed) flags.push('entrance-wall-unanchored');
   } else {
     why.entrance = 'none';
   }
