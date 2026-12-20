@@ -62,6 +62,14 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "author": "Rhk111",
       "sha256": "936d543bf1c8f01ac20129daaa42d035e6c95b52dd8a4aa76b7cdc7ee443ebe9"
+    },
+    {
+      "title": "File:KF-21 prototype 003 and 004 during flight testing.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AKF-21_prototype_003_and_004_during_flight_testing.jpg",
+      "licence": "KOGL Type 1",
+      "licenceUrl": "http://www.kogl.or.kr/info/licenseType1.do",
+      "author": "Defense Acquisition Program Administration (DAPA)",
+      "sha256": "326e1ac82b83f05ebc0f365d0ba1dd6364eea0e01febe7b43c014017b9be658f"
     }
   ],
   "upperView": {
@@ -69,5 +77,19 @@
     "image": "https://img.seoul.co.kr/img/upload/2026/09/23/SSC_20260923225400.jpg.webp",
     "sha256": "55d449e7c154f64bd0bb57e3401d6c5d636140c7e490accd2014af04eaa1a3b4",
     "note": "복좌형 실기의 날개·동체 윗면을 단좌형 모형과 대조했다."
-  }
+  },
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side",
+        "front"
+      ],
+      "page": "https://www.koreaaero.com/VIRTUAL_EX/PDF/FixedWing/01_Fixed_Wing_KF-21_Boramae.pdf#page=3",
+      "author": "한국항공우주산업",
+      "licence": "제작사 공개 자료. 별도 재배포 조건 표기 없음. 좌표를 측정하고 원본 그림은 싣지 않았다.",
+      "sha256": "2e76fcc182cefe9b85110b82f7c168569e8f2cb96bd6b5f525bea9f2b12584dc",
+      "notes": "전장 16.9m와 전폭 11.2m로 축척을 맞췄다. 착륙 장치와 외부 장착물을 제외했다. 장착물이 뒤덮은 측면 하단은 인접 외판 모서리를 이어 그렸다."
+    }
+  ]
 }
