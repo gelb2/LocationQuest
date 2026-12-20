@@ -26,11 +26,15 @@ export function placeFiles() {
 /** The places of every list, each with its city. */
 export const allPlaces = () => placeFiles().flatMap(([file, city]) => JSON.parse(readFileSync(new URL(file, places), 'utf8')).places.map(place => ({ ...place, city, list: file })));
 
+/** Seoul's regions whose places have subjects of their own built for the near view. The other regions' places open on the tile as it is,
+ *  and stay out of the list every map downloads (9,000 rows would make it four times as large). */
+const photographed = new Set(['dongdaemun', 'gangnam', 'hongdae', 'jongno', 'jung', 'namsan', 'samseong'].map(zone => 'seoul/' + zone + '.json'));
+
 /** One row for each place: latitude, longitude, kind, name and the number on a bus stop's sign or the thing to photograph.
  *  The same place in two lists of a city is one row. */
 export function shotRows() {
   const seen = new Set();
-  return allPlaces().filter(place => !(place.city && modelled(place)))
+  return allPlaces().filter(place => !place.city || photographed.has(place.list) && !modelled(place))
     .map(({ latitude, longitude, kind, name, entrance }) => [latitude, longitude, kind, name.replace(/ (버스)?정류장$/, ''), ...entrance.match(/^\d{4,5}(?=번)|^\d{5}/) ?? thing(kind, entrance)])
     .filter(row => { const key = JSON.stringify(row); return !seen.has(key) && seen.add(key); });
 }

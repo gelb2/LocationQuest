@@ -36,6 +36,11 @@ assert.equal(gameMapAt(tower, { name: 'N서울타워' }), '/game-map/index.html?
 assert.equal(gameMapAt(tower, { run: '00000000-0000-0000-0000-000000000000' }),
   '/game-map/index.html?city=seoul&view=3d&at=37.5512%2C126.9882&run=00000000-0000-0000-0000-000000000000')
 assert.equal(cityAt({ latitude: 37.4786, longitude: 127.1835 }), 'gwangju')
+// 남한산성 서문 is Gwangju's westernmost place there; every place of Seoul's lists, 송파·강동 included, is Seoul's.
+assert.equal(cityAt({ latitude: 37.484648, longitude: 127.176041 }), 'gwangju')
+for (const file of readdirSync(new URL('../db/places/seoul/', import.meta.url)).filter(name => name.endsWith('.json'))) {
+  for (const place of JSON.parse(readFileSync(new URL('../db/places/seoul/' + file, import.meta.url), 'utf8')).places) assert.equal(cityAt(place), 'seoul', file + ' ' + place.name)
+}
 assert.equal(cityAt({ latitude: 35.1, longitude: 129.0 }), 'gwangju')
 
 // The map's own settings, once the map carries them: the same cities, names and boxes.
