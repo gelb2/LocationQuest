@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { courtyardRoof, courtyardWalls, namsanHouse } from './namsan-hanok.js';
 import { frameOf } from '../mapped/frame.js';
-import { GeometryBatch, PaintedBatch, addBatch } from './geometry.js';
+import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
 const stone = '#b3aa99', plaster = '#e8e1cf', timber = '#7d4330', door = '#a8875c';
@@ -52,6 +52,7 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
   for (const item of items) {
     if (own.has(item.id)) continue;
     if (++built % 4 === 0) yield;
+    ownership.id = item.id;
     const frame = frameOf(item.ring), { long, wide } = frame, low = Math.min(...item.ring.map(([px, pz]) => ground(px, pz)));
     const house = namsanHouse(item, manifest?.namsanTower);
     if (house) {
@@ -70,6 +71,7 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
     storey(paint, frame, long - inset, wide - inset, floor, 2.5);
     tiles(roof, ridges, frame, long - inset + eave, wide - inset + eave, floor + 2.4);
   }
+  ownership.id = undefined;
   for (const { path } of walls) for (let index = 1; index < path.length; index++) {
     const [a, b] = [path[index - 1], path[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.max(1, Math.round(length / wallPiece));
     const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];

@@ -33,6 +33,20 @@ export function soup(mesh, [dx, dy, dz] = [0, 0, 0]) {
   return out;
 }
 
+/** 합친 메쉬의 한 구간만. */
+export function soupOf(mesh, start, count, [dx, dy, dz]) {
+  const { position, normal, uv, rim, color } = mesh.geometry.attributes, out = { count, position: new Float32Array(count * 3), normal: new Float32Array(count * 3), uv: new Float32Array(count * 2) };
+  if (rim) out.rim = new Float32Array(count * 3);
+  if (color) out.color = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const at = start + i;
+    out.position[i * 3] = position.getX(at) + dx; out.position[i * 3 + 1] = position.getY(at) + dy; out.position[i * 3 + 2] = position.getZ(at) + dz;
+    for (let k = 0; k < 3; k++) { out.normal[i * 3 + k] = normal.getComponent(at, k); if (rim) out.rim[i * 3 + k] = rim.getComponent(at, k); if (color) out.color[i * 3 + k] = color.getComponent(at, k); }
+    if (uv) { out.uv[i * 2] = uv.getX(at); out.uv[i * 2 + 1] = uv.getY(at); }
+  }
+  return out;
+}
+
 const widths = { position: 3, normal: 3, uv: 2, rim: 3, color: 3 };
 /** 평면들의 안쪽(nx·x + ny·y + nz·z >= d)만 남긴다. */
 export function clip(from, planes) {

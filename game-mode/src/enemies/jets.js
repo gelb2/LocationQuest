@@ -6,7 +6,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
-import { spawnImpactExplosion, spawnShockwave, spawnSprite } from '../effects/spawn.js';
+import { spawnBreakRing, spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
 import { enemies, enemyGroup, hpBgMat } from './assets.js';
 
 
@@ -447,7 +447,7 @@ export function updateFreeFallBombsAndMarkers(dt) {
       // Heavy 500lb free-fall bomb detonation!
       spawnImpactExplosion(hitPos, 1.42);
       late.camShake = Math.min(0.65, late.camShake + 0.34);
-      spawnShockwave({
+      spawnBreakRing({
         pos: new THREE.Vector3(hitPos.x, gy + 0.22, hitPos.z), normal: new THREE.Vector3(0, 1, 0),
         color: 0xd9a86c, r0: 2.2, r1: 22.0, life: 0.72, opacity: 0.65
       });
