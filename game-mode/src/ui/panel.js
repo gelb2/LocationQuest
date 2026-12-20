@@ -88,21 +88,31 @@ function refreshRoeButtons() {
     btn.style.background = meta.bg;
   });
 }
+const defaultTargetModes = { ...weaponTargetModes };
+let groupTargetMode = 'both';
+export const targetMode = () => groupTargetMode;
+
+function setTarget(key, mode) {
+  weaponTargetModes[key] = mode;
+  if (key === 'main') {
+    if (late.mainTarget && !matchesTargetMode(mode, late.mainTarget)) late.mainTarget = null;
+  } else {
+    for (const mod of weaponModules) {
+      if (mod.userData.id === key && mod.userData.target && !matchesTargetMode(mode, mod.userData.target)) mod.userData.target = null;
+    }
+  }
+}
+export function setTargetMode(mode) {
+  groupTargetMode = mode;
+  for (const [key, original] of Object.entries(defaultTargetModes)) {
+    setTarget(key, mode === 'both' || original === 'ground' ? original : mode);
+  }
+  refreshRoeButtons();
+}
 document.querySelectorAll('#roe-grid button[data-roe]').forEach(btn => {
   btn.onclick = () => {
-    const key = btn.dataset.roe;
-    const cur = weaponTargetModes[key] || 'both';
-    weaponTargetModes[key] = ROE_CYCLE[(ROE_CYCLE.indexOf(cur) + 1) % ROE_CYCLE.length];
-    // Immediately drop incompatible current target on that weapon
-    if (key === 'main') {
-      if (late.mainTarget && !matchesTargetMode(weaponTargetModes.main, late.mainTarget)) late.mainTarget = null;
-    } else {
-      weaponModules.forEach(m => {
-        if (m.userData.id === key && m.userData.target && !matchesTargetMode(weaponTargetModes[key], m.userData.target)) {
-          m.userData.target = null;
-        }
-      });
-    }
+    const key = btn.dataset.roe, cur = weaponTargetModes[key] || 'both';
+    setTarget(key, ROE_CYCLE[(ROE_CYCLE.indexOf(cur) + 1) % ROE_CYCLE.length]);
     refreshRoeButtons();
   };
 });

@@ -17,6 +17,7 @@ root.innerHTML = `
     <button type="button" class="tbtn tbtn-main" data-touch="main">주포</button>
     <button type="button" class="tbtn" data-touch="pod">미사일</button>
     <button type="button" class="tbtn" data-touch="sec">부포</button>
+    ${battle ? '<button type="button" class="tbtn tbtn-command" data-touch="command">명령</button>' : ''}
     <button type="button" class="tbtn tbtn-auto" data-touch="auto">자동조준</button>
   </div>
   <div id="zoom-pad">

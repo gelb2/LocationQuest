@@ -24,7 +24,7 @@ export function wireTally(world) {
   field.onFall = who => add(s.falls, who);
   field.note = (text, p) => { if (s.notes.length < 400) s.notes.push(`${field.clock.toFixed(1)}s ${text} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`); };
   field.report = () => ({ seed: field.seed, seconds: +field.clock.toFixed(1), ...structuredClone(s), alive: enemies.filter(e => e.alive).length });
-  const helm = document.getElementById('battle-helm'), lock = field.lockKey = document.createElement('button');
+  const helm = document.getElementById('battle-helm');
   let shown;
   field.status = () => {
     const mode = field.driven() ? 'EXTERNAL OVERRIDE DETECTED' : 'AUTONOMOUS EXECUTION';
@@ -58,9 +58,13 @@ export function makePilot(random, canvas) {
   // 이동 키와 화면 조종 원판만 조종을 가져온다. 발사·조준·시점은 조종을 바꾸지 않는다.
   let locked = false, touched = -Infinity, resumed = -Infinity, manual = false, viewed = -Infinity, yawWas, looking = false, aside = .5;
   try { locked = localStorage.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
-  const showLock = () => { field.lockKey.classList.toggle('active', locked); field.lockKey.setAttribute('aria-pressed', String(locked)); };
-  field.lockKey.addEventListener('click', () => { locked = !locked; if (!locked) touched = field.clock; try { localStorage.setItem(keepKey, locked ? '1' : '0'); } catch { /* 위와 같다 */ } showLock(); });
-  showLock();
+  field.driveLocked = () => locked;
+  field.lockDrive = on => {
+    if (on === locked) return;
+    locked = on;
+    if (!locked) touched = field.clock;
+    try { localStorage.setItem(keepKey, locked ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
+  };
   canvas.addEventListener('pointerdown', () => { looking = true; });
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { looking = false; });
   field.driven = () => manual;
