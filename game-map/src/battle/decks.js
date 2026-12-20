@@ -159,6 +159,7 @@ export function wireDecks(renderer, world) {
 
   /** 칸이 끊긴다. 두 조각이 가운데부터 꺾여 떨어지고, 올라가 있던 유닛은 받칠 것이 없어져 같이 떨어진다. */
   function breakSpan(b) {
+    if (b.lasting) return;
     const { strip, tile } = b.bridge;
     if (strip) {
       const key = tile.id + '|' + strip.id;
@@ -178,6 +179,7 @@ export function wireDecks(renderer, world) {
     const inside = (x, z) => gap(b, x, z) < .3;
     for (const half of b.halves) falling.push({ b, half, v: 0, angle: 0, ...restOf(b, half) });
     field.onCollapse(b);
+    field.navigation?.cut(b);
     field.closeRoads(b);
     field.clearStreet(inside);
     for (const w of crushedWrecks) if (inside(w.root.position.x, w.root.position.z)) w.baseY = w.root.position.y = field.land(w.root.position.x, w.root.position.z);

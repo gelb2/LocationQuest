@@ -74,6 +74,23 @@ test('both water and land meshes exclude holes and face upward', () => {
   }
 });
 
+test('이웃 물 조각은 분할 수가 달라도 같은 높이로 맞물린다', () => {
+  const shape = (a, b) => ({ ring: [[a, 0], [b, 0], [b, 10], [a, 10], [a, 0]], holes: [] });
+  const level = (x, z) => 5 + z * z * .04 + x * .1;
+  const left = waterGeometry([shape(0, 10)], 2, [0, 0, 10, 10], level, true);
+  const right = waterGeometry([shape(10, 20)], 3, [10, 0, 20, 10], level, true);
+  for (const geo of [left, right]) {
+    const positions = geo.getAttribute('position').array;
+    let edge = 0;
+    for (let i = 0; i < positions.length; i += 3) if (positions[i] === 10) {
+      assert.ok(Math.abs(positions[i + 2] - (6 - positions[i + 1] * .4)) < .00001);
+      edge++;
+    }
+    assert.ok(edge > 3);
+    geo.dispose();
+  }
+});
+
 function areaFacingUp(vertices, horizontal = false) {
   let area = 0;
   for (let i = 0; i < vertices.length; i += 9) {

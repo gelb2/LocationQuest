@@ -38,7 +38,8 @@ test('지도 중심과 전차 위치는 주소를 오가고 코스와 시각을 
 
 test('서울의 기존 도로 시작 자리 중 지도 중심과 가장 가까운 곳에서 연다', () => {
   const frame = tileFrame(seoul, 'jongno'), city = { id: 'seoul' };
-  for (const [region, { at: [x, z], yaw }] of Object.entries(starts)) {
+  for (const region of Object.keys(seoul.regions)) {
+    const { at: [x, z], yaw } = starts[region];
     const [dx, dz] = frame.shift(region), at = [x + dx, z + dz];
     assert.deepEqual(battleStart(frame, { city, region: 'namsan', center: at }), { at, yaw }, region);
   }

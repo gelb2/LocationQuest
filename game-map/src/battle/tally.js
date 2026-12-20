@@ -1,5 +1,7 @@
 // 정본: [스스로 싸우는 탱크](../../../game-mode/README.md#스스로-싸우는-탱크)
 // 전투의 집계와 자동 조종. 조종은 원본의 키 입력과 같은 값(전진·후진·좌우)만 낸다.
+import { manualSteering } from './navigation-stops.js';
+import { navigationPilot } from './navigation-pilot.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
@@ -62,34 +64,39 @@ export function wireTally(world) {
       idleAt ??= field.clock;
       s.longestIdle = Math.max(s.longestIdle, field.clock - idleAt);
     } else idleAt = undefined;
-    if (field.tick % 15 === 0 && !s.tankBuried && p.y < field.land(p.x, p.z) - 1.2) { s.tankBuried = true; s.buried++; field.note('탱크 땅속', p); }
+    if (field.tick % 15 === 0 && !s.tankBuried && !field.ford?.phase && p.y < field.land(p.x, p.z) - 1.2) { s.tankBuried = true; s.buried++; field.note('탱크 땅속', p); }
   };
 }
 
-const handsOff = 3, keepKey = 'lq-battle-drive-lock'; // 손을 뗀 뒤 이만큼 지나면 탱크가 다시 스스로 몬다(초, 사용자 지시)
+const keepKey = 'lq-battle-drive-lock';
 
 export function makePilot(random) {
   // ── 누가 모는가 ──
   // 이동 키와 화면 조종 원판만 조종을 가져온다. 발사·조준·시점은 조종을 바꾸지 않는다.
-  let locked = false, touched = -Infinity, resumed = -Infinity, manual = false;
+  let locked = false, resumed = -Infinity, manual = false;
   try { locked = localStorage.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
-  field.driveLocked = () => locked;
+  const manualSteer = manualSteering(locked);
+  field.driveLocked = () => manualSteer.locked;
   field.lockDrive = on => {
-    if (on === locked) return;
-    locked = on;
-    if (!locked) touched = field.clock;
-    try { localStorage.setItem(keepKey, locked ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
+    if (on === manualSteer.locked) return;
+    manualSteer.lock(on, field.clock);
+    try { localStorage.setItem(keepKey, on ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
   };
+  const navigation = navigationPilot(), handInput = { throttle: 0, steer: 0 };
   field.driven = () => manual;
   field.helm = (dt, throttle, steer, hand) => {
     const { clock } = field;
-    if (hand) touched = clock;
     const was = manual;
-    manual = locked || clock - touched < handsOff || document.body.hasAttribute('data-battle-lab');
+    manual = manualSteer.active(clock, hand) || document.body.hasAttribute('data-battle-lab');
+    const { vL, vR } = late.steeringPolicy;
+    field.navigation.step(!manual, !hand && Math.max(Math.abs(vL), Math.abs(vR)) < .35);
+    if (manual && !was) navigation.reset();
+    if (was && !manual && field.navigation.stops.length) field.navigation.replan();
+    if (!field.navigation.stops.length && field.obstacle) navigation.reset();
     fight(clock);
-    if (manual) { path = null; return { throttle, steer }; }
+    if (manual) { path = null; handInput.throttle = throttle; handInput.steer = steer; return handInput; }
     if (was) { resumed = clock; escape = 0; haltFrom = clock - 13; haltUntil = -1; mark = { clock, x: tankRoot.position.x, z: tankRoot.position.z }; }
-    return field.pilot(dt);
+    return field.navigation.stops.length ? navigation.drive() : field.pilot(dt);
   };
   /** 적이 줄면 다음 웨이브를 부르고, 겨눈 적에게 미사일을 쏜다. 누가 몰든 이어진다. */
   function fight(clock) {
@@ -97,7 +104,7 @@ export function makePilot(random) {
       field.advanceWave(tour.fight);
       field.assignAttackers();
     }
-    if (late.mainTarget && clock >= podAt && late.podMissileGauge >= 1) { fireTurretMissilePod(); podAt = clock + 2.8; }
+    if (late.mainTarget && !field.obstacle && clock >= podAt && late.podMissileGauge >= 1) { fireTurretMissilePod(); podAt = clock + 2.8; }
   }
   late.mainAutoAim = late.gradedSteer = true;
   // 원본이 여는 순간 난수로 정한 부포의 첫 발사 시각도 씨앗에서 다시 뽑는다.
@@ -106,6 +113,7 @@ export function makePilot(random) {
   // 검사용: 자동 조종이 갈 곳을 정해 준다. 길 종류(heavy·light)와 여러 곳을 차례로 받는다.
   const tour = field.tour = { kind: 'heavy', stops: null, fight: true };
   field.travelYaw = () => {
+    if (!manual && field.navigation.stops.length) return navigation.heading();
     const p = tankRoot.position, waypoint = path?.[at];
     return !manual && waypoint ? Math.atan2(waypoint[0] - p.x, waypoint[1] - p.z) : tankRoot.rotation.y;
   };

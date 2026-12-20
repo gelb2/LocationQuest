@@ -3,7 +3,7 @@ import { Color, Float32BufferAttribute } from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { shoreline } from '../mapped/shoreline.js';
-import { embanked, isBrook, isWide, waterLevel, wideLevels } from '../mapped/water-level.js';
+import { embanked, isBrook, isWide, waterLevel, wideLevels, hanRiver } from '../mapped/water-level.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { groundTextureSpan, groundTint } from './ground-surface.js';
 
@@ -44,11 +44,12 @@ function brookWalls(group, data, ground, level, material) {
 
 export const assembleBankJoin = (...args) => drain(bankJoinSteps(...args));
 
-export function* bankJoinSteps(group, data, ground, material, masonry) {
+export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel) {
   const batch = new GeometryBatch(), level = waterLevel(data), levels = wideLevels(data);
   // A shore of wide water takes that water's own level; the shore knows which water it belongs to.
   const owners = new Map(data.surface.water.map(item => [item.id, item])), levelOf = ({ id }) => {
     const item = owners.get(id.slice(0, id.lastIndexOf(':', id.lastIndexOf(':') - 1)));
+    if (hanLevel && item?.sourceId === hanRiver) return hanLevel;
     return item && isWide(item) ? levels(item) : level;
   };
   const moisture = [];
