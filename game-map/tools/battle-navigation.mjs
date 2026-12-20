@@ -3,13 +3,14 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { areaIndex } from '../src/mapped/area-index.js';
-import { tileOf } from '../src/mapped/tile-index.js';
+import { epsg5186, tileOf } from '../src/mapped/tile-index.js';
 import { sections } from '../src/mapped/viaducts.js';
 import { walkingNetwork } from '../src/mapped/walking-route.js';
 import { roadIsFootpath } from '../src/mapped/road-roles.js';
 import { encodeRoads } from '../src/battle/navigation-data.js';
 import { river } from '../src/battle/han.js';
 import { isLasting } from '../src/battle/strip-shape.js';
+import argos from '../src/battle/argos-places.json' with { type: 'json' };
 
 const root = new URL('../public/', import.meta.url);
 const read = url => JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(url.href + '.gz'))));
@@ -40,7 +41,9 @@ function deckLine({ ring }) {
 
 for (const city of ['gwangju', 'seoul']) {
   const base = city === 'seoul' ? new URL('cities/seoul/', root) : root;
-  const index = read(new URL('tiles/index.json', base)), { size } = index.grid;
+  const index = read(new URL('tiles/index.json', base)), { size, west, north } = index.grid;
+  const { lat, lng } = argos.find(place => place.id === 'sinchon_yonsei_univ').coords;
+  const [east, up] = epsg5186(lng, lat), sinchonX = east - west, sinchonZ = north - up;
   const nodes = [], links = [], known = new Map(), joined = new Set(), water = [], ends = [];
   const point = (x, z) => {
     const key = x + ',' + z;
@@ -60,6 +63,10 @@ for (const city of ['gwangju', 'seoul']) {
     const bodies = wet.filter(item => item.role === 'surface' || item.wide || item.role === 'stream');
     const mainRiver = areaIndex(bodies.filter(item => item.sourceId === river)), waterAt = areaIndex(bodies);
     const keep = r => r.widthM >= 9 && !roadIsFootpath(r);
+    // 성산로는 신촌 반경 밖에 있다. 반경 안으로 잇는 기존 차도를 함께 쓴다.
+    const close = city === 'seoul' && Math.hypot(ox - sinchonX, oz - sinchonZ) < 1500;
+    const intoSinchon = road => close && road.widthM >= 6 && !roadIsFootpath(road) &&
+      road.centerlines?.some(line => line.some(([x, z]) => Math.hypot(x + ox - sinchonX, z + oz - sinchonZ) < 760));
     const stripsUrl = new URL(`../src/world-real/viaducts/${id}.json`, root);
     const made = city === 'seoul' && existsSync(stripsUrl) ? read(stripsUrl) : null;
     const hidden = new Set(made?.hide.map(id => 'osm/way/' + id));
@@ -73,7 +80,7 @@ for (const city of ['gwangju', 'seoul']) {
     const lastingAt = areaIndex(decks.filter(isLasting));
     const add = rows => rows.map(({ l, r }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2]);
     const lines = decks.map(deck => ({ deck, line: deck.endpoints ?? deckLine(deck) })).filter(({ line }) => line.length > 1);
-    const streets = [...roads.filter(r => keep(r) && !hidden.has(r.sourceId)), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] }))];
+    const streets = [...roads.filter(r => (keep(r) || intoSinchon(r)) && !hidden.has(r.sourceId)), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] }))];
     const net = walkingNetwork({ roads: streets, bridges: decks });
     const at = net.nodes.map(([x, z]) => point(Math.round(x + ox), Math.round(z + oz)));
     const edgeEnds = new Set(), labels = new Map();
