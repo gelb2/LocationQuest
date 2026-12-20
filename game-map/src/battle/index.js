@@ -6,7 +6,7 @@ import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
-import { battlePace, firstRatio } from './pace.js';
+import { battlePace, savedRatio } from './pace.js';
 import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
 import { lit, reflectSky } from './three.js';
@@ -192,7 +192,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   }
 
   const battle = {
-    camera, target: late.camTarget, step, pace: (...args) => battle.budget = battlePace(...args, undefined, firstRatio(args[0], innerWidth * innerHeight)),
+    camera, target: late.camTarget, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
     picture: gunCamera.draw,
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {

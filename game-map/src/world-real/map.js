@@ -173,7 +173,17 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       renderer.setSize(width, height, false);
       world.film.resize();
     }
-    let battle, prepared;
+    const sharp = renderer.getPixelRatio();
+    let battle, prepared, budget, nextRatio;
+    const battleResize = ratio => { nextRatio = ratio; };
+    function applyRatio() {
+      if (nextRatio === undefined) return;
+      if (nextRatio !== renderer.getPixelRatio()) {
+        renderer.setPixelRatio(nextRatio);
+        resize();
+      }
+      nextRatio = undefined;
+    }
     const battleSite = center => battleStart(world.frame, { ...tiles, center });
     async function makeBattle(start) {
       const { openBattle } = await import('../battle/index.js');
@@ -185,6 +195,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (tiles?.battle) {
       battle = prepared = await makeBattle(battleSite(tiles.at));
       cameras.release();
+      budget = battle.pace(sharp, battleResize);
+      applyRatio();
     }
     cameras.reset();
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
@@ -355,11 +367,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     lifetime.defer(() => observer.disconnect());
     observer.observe(stage);
 
-    const sharp = renderer.getPixelRatio();
     // Keep the initial drawing buffer in the two Seoul districts even under sustained load.
+    let exploreRatio = sharp;
     const fixed = tiles?.city?.id === 'seoul';
     const passes = {
       resize(ratio) {
+        exploreRatio = ratio;
         renderer.setPixelRatio(ratio);
         resize();
         dirty = true;
@@ -368,7 +381,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     };
     // 전투는 어느 도시에서나 60프레임을 먼저 지킨다(battle/pace.js).
     const exploreBudget = frameBudget(sharp, passes, fixed ? { least: sharp } : undefined);
-    let budget = battle ? battle.pace(sharp, passes) : exploreBudget;
+    budget ??= exploreBudget;
     let margin = growMargin.start, onTime = 0, previous, waited = 0;
     lifetime.defer(runFrames(now => {
       if (suspended) return;
@@ -408,6 +421,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }
     }));
     function draw(now) {
+      applyRatio();
       const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
       const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting);
       route.follow(camera);
@@ -511,7 +525,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           battle = prepared;
           close = undefined;
           battle.activate();
-          budget = battle.pace(sharp, passes);
+          budget = battle.pace(sharp, battleResize);
         } else {
           const point = battle.point;
           const offset = battle.camera.position.clone().sub(battle.target);
@@ -524,6 +538,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           cameras.adopt(eye, target);
           cameras.camera.layers.enable(unitLayer);
           budget = exploreBudget;
+          nextRatio = exploreRatio;
         }
         dirty = true;
         relight();
