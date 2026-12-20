@@ -2,9 +2,10 @@
 // 한강을 건너는 다리는 부서지지 않는다(사용자 지시). 어느 다리가 한강에 걸쳤는지는 하천 기록의 한강 면으로 가리고, tools/battle-starts.mjs 가 han.json 에 적는다.
 import { areaIndex } from '../mapped/area-index.js';
 import { sections } from '../mapped/viaducts.js';
+import { hanRiver as river } from '../mapped/water-level.js';
 
 /** 하천 기록(streams)에서 한강 본류의 면. 조각 84개에 걸친 한 면이고 지류는 다른 번호다. */
-export const river = 'streams/water/434';
+export { river };
 
 /** 이 조각에서 한강 물 위를 지나는 다리·고가의 번호. */
 export function hanDecks(data) {

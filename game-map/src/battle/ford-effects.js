@@ -1,0 +1,224 @@
+import * as T from 'three';
+import { chassisPivot, tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { field } from '../../../game-mode/src/field/hook.js';
+import { dampLife, disturbedLife } from './ford.js';
+import { depth, finish, noise, traces } from './ford-traces.js';
+
+const patch = 64, metres = .75;
+const podEnds = [[2.55, .8], [-2.55, .8], [5.05, -5], [-5.05, -5]];
+const mild = new T.Color('#b5c8c6'), white = new T.Color('#edf3e9'), mud = [.22, .15, .083];
+
+export function fordEffects() {
+  const pixels = new Uint8Array(patch * patch), bottom = new T.DataTexture(pixels, patch, patch, T.RedFormat);
+  bottom.minFilter = bottom.magFilter = T.LinearFilter;
+  const maskOrigin = new T.Vector2(Infinity, Infinity);
+  const uniforms = {
+    time: { value: 0 }, flow: { value: 0 }, foam: { value: 0 }, pour: { value: 0 },
+    bottom: { value: bottom }, maskOrigin: { value: maskOrigin }, foamColor: { value: mild.clone() },
+  };
+
+  function make(geo, vertexShader, fragmentShader, renderOrder) {
+    const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms, vertexShader, fragmentShader });
+    const mesh = new T.Mesh(geo, mat);
+    mesh.renderOrder = renderOrder;
+    return mesh;
+  }
+
+  const water = make(new T.PlaneGeometry(21, 25, 24, 30).rotateX(-Math.PI / 2).translate(0, 0, -.8), `
+    uniform float time, flow;
+    varying vec2 point, world;
+    varying float rising;
+    ${noise}
+    void main() {
+      point = position.xz;
+      vec3 p = position;
+      float bow = 7.9 - p.x * p.x * .094;
+      float roll = grain(vec2(p.x * .59 - time * .33, time * .82));
+      float bank = exp(-pow((p.z - bow + (roll - .5) * 1.2) * .65, 2.)) * (1. - smoothstep(3.3, 7.7, abs(p.x)));
+      float trough = exp(-dot((p.xz - vec2(.3, -7.2)) / vec2(4.4, 3.9), (p.xz - vec2(.3, -7.2)) / vec2(4.4, 3.9)));
+      rising = bank * (.65 + .55 * roll);
+      p.y += flow * (rising - .15 * trough);
+      vec4 at = modelMatrix * vec4(p, 1.);
+      world = at.xz;
+      gl_Position = projectionMatrix * viewMatrix * at;
+    }
+  `, `
+    uniform float time, flow, foam;
+    uniform vec3 foamColor;
+    varying vec2 point, world;
+    varying float rising;
+    ${noise}
+    ${depth}
+    void main() {
+      float coverage = wetness(world);
+      float outline = dot(point / vec2(9., 10.7), point / vec2(9., 10.7));
+      float fringe = 1. - smoothstep(.3, .96, outline + .32 * grain(point * .51 + time * .3));
+      if (coverage * fringe * foam < .018) discard;
+      vec2 drift = point + vec2(sin(point.y * .4 + time * .85), cos(point.x * .3 - time * .72)) * 1.6;
+      float cloud = grain(drift * .39 + time * vec2(.09,-.22));
+      float boil = grain(drift * vec2(1.6,.93) - time * vec2(.21,.34));
+      float flecks = grain(world * 5.2 + time * .27);
+      float lumps = smoothstep(.29, .74, cloud * .61 + boil * .39);
+      float froth = smoothstep(.59, .86, cloud * .38 + boil * .45 + flecks * .17);
+      float breakUp = smoothstep(.26, .67, grain(drift * vec2(1.19, 1.9)));
+      float crest = rising * flow * breakUp;
+      float plunge = (1. - smoothstep(-9., -4., point.y)) * (1. - smoothstep(1.6, 4.6, abs(point.x)));
+      vec3 muddy = mix(vec3(.25, .28, .23), vec3(.46, .34, .17), lumps);
+      muddy = mix(muddy, vec3(.09,.18,.17), plunge * .68);
+      vec3 color = mix(muddy, foamColor, min(.98, froth * .82 + crest * .84));
+      float alpha = fringe * foam * coverage * (.08 + .51 * lumps + .33 * froth + crest * .42);
+      gl_FragColor = vec4(color, min(.92, alpha));
+      ${finish}
+    }
+  `, 9);
+
+  const card = new T.PlaneGeometry(1, 1), drops = new T.InstancedBufferGeometry().copy(card);
+  card.dispose();
+  const jets = [];
+  for (let i = 0; i < 104; i++) {
+    const seed = (i * .618034) % 1, sign = i % 2 ? 1 : -1;
+    jets.push(sign * (2.5 + seed * 3.2), 6.8 - seed * (i % 3 ? 11.4 : 5.9), seed, (i * .381267) % 1);
+  }
+  drops.setAttribute('jet', new T.InstancedBufferAttribute(new Float32Array(jets), 4));
+  drops.instanceCount = jets.length / 4;
+  const spray = make(drops, `
+    attribute vec4 jet;
+    uniform float time, foam, flow;
+    varying vec2 drop, world;
+    varying float life;
+    void main() {
+      float age = fract(jet.w + time * (.67 + jet.z * .92));
+      vec3 p = vec3(jet.x + sign(jet.x) * age * (1.1 + jet.z * 3.1), .1 + (3. + 7. * jet.z) * age * (1. - age) * flow, jet.y - age * (1. + jet.z * 3.));
+      vec4 at = modelMatrix * vec4(p, 1.);
+      vec4 eye = viewMatrix * at;
+      vec2 corner = position.xy * vec2(.19, .42) * (.28 + jet.z) * (.64 + age);
+      eye.xy += corner;
+      world = at.xz + corner.x * vec2(viewMatrix[0].x, viewMatrix[2].x)
+                    + corner.y * vec2(viewMatrix[0].y, viewMatrix[2].y);
+      life = (1. - age) * foam * flow * (.31 + .42 * jet.z);
+      drop = uv * 2. - 1.;
+      gl_Position = projectionMatrix * eye;
+    }
+  `, `
+    uniform vec3 foamColor;
+    varying vec2 drop, world;
+    varying float life;
+    ${depth}
+    void main() {
+      float feather = 1. - abs(drop.x + .33 * drop.y) * 1.1 - drop.y * drop.y;
+      float cover = wetness(world) * life * smoothstep(0., .92, feather);
+      if (cover < .008) discard;
+      gl_FragColor = vec4(foamColor, cover);
+      ${finish}
+    }
+  `, 10);
+  spray.frustumCulled = false;
+
+  const sheet = new T.PlaneGeometry(1, 1, 24, 4), pos = [], tex = [];
+  for (const side of [-1, 1]) for (let k = 0; k < 2; k++) {
+    const { index, attributes: { uv } } = sheet;
+    for (let i = 0; i < index.count; i++) {
+      const j = index.getX(i), u = uv.getX(j), v = uv.getY(j);
+      const span = k ? u * 5.05 : u * 10.9 - 5.2;
+      const high = 2.15 + .26 * Math.sin(span * 2.7) + .21 * Math.cos(span * 4.3);
+      pos.push(k ? side * span : side * (5.42 + v * .42), high - v * 2.48, k ? -6.08 - v * .62 : span);
+      tex.push(u, v);
+    }
+  }
+  sheet.dispose();
+  const drain = new T.BufferGeometry();
+  drain.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  drain.setAttribute('uv', new T.Float32BufferAttribute(tex, 2));
+  const runoff = make(drain, `
+    varying vec2 falling;
+    void main() {
+      falling = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+    }
+  `, `
+    uniform vec3 foamColor;
+    uniform float time, pour;
+    varying vec2 falling;
+    ${noise}
+    void main() {
+      float strands = pow(grain(vec2(falling.x * 85., 1.5)), 2.) * smoothstep(.24, .6, grain(vec2(falling.x * 16., 3.8)));
+      float flow = grain(vec2(falling.x * 39., falling.y * 6. - time * 13.));
+      float edges = smoothstep(0., .095, min(falling.x, 1. - falling.x));
+      float base = 1. - smoothstep(.24 + .48 * flow, 1., falling.y);
+      gl_FragColor = vec4(mix(vec3(.28,.28,.22), foamColor, .72 + flow * .28), pour * strands * base * edges * (.44 + .55 * flow));
+      ${finish}
+    }
+  `, 12);
+
+  const wake = traces(uniforms, false), damp = traces(uniforms, true);
+  const root = new T.Group(), stream = new T.Group(), p = tankRoot.position;
+  root.add(stream, runoff, wake.mesh, damp.mesh);
+  stream.add(water, spray);
+  stream.visible = runoff.visible = false;
+
+  let updated = -Infinity, last = 0, foam = 0, flow = 0, lastWake = -Infinity, lastMark = -Infinity, drip = -Infinity, wetBefore = false;
+  function sample(now) {
+    const x = Math.floor(p.x / metres - patch / 2) * metres, z = Math.floor(p.z / metres - patch / 2) * metres;
+    if (now - updated < 120 || x === maskOrigin.x && z === maskOrigin.y && now - updated < 700) return;
+    maskOrigin.set(x, z); updated = now;
+    for (let j = 0; j < patch; j++) for (let i = 0; i < patch; i++) {
+      const deep = field.waterDepth(x + (i + .5) * metres, z + (j + .5) * metres);
+      pixels[j * patch + i] = Math.round(Math.min(3, Math.max(0, 1 + deep)) * 85);
+    }
+    bottom.needsUpdate = true;
+  }
+  function stamp(time, yaw, speed) {
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    for (const [lx, lz] of podEnds) {
+      const x = p.x + lx * cos + lz * sin, z = p.z - lx * sin + lz * cos;
+      if (field.waterDepth(x, z) >= 0) continue;
+      const y = field.land(x, z);
+      if (Math.abs(y - p.y) > 2.2) continue;
+      const xx = field.land(x + cos, z - sin), zz = field.land(x + sin, z + cos);
+      damp.add(x, y + .046, z, time, yaw, xx - y, zz - y, dampLife);
+      const sway = Math.sin(x + z);
+      field.grain(x, y + .25, z, sway * cos - speed * .18 * sin, 1.3 + 1.1 * Math.abs(sway), -sway * sin - speed * .18 * cos, .14, .44, mud);
+    }
+  }
+  return {
+    mesh: root,
+    light(profile) {
+      uniforms.foamColor.value.set(profile.sky.gradient[2]).lerp(white, Math.min(.86, .27 + profile.sun.intensity / 12));
+    },
+    warm(weave) {
+      stream.visible = runoff.visible = wake.mesh.visible = damp.mesh.visible = true;
+      try { return weave(root); } finally { stream.visible = runoff.visible = wake.mesh.visible = damp.mesh.visible = false; }
+    },
+    draw(now, speed) {
+      const { phase, surface, wet } = field.ford, time = field.clock, dt = Math.min(.12, time - last);
+      const yaw = tankRoot.rotation.y + (speed < -.2 ? Math.PI : 0);
+      last = time;
+      if (wetBefore && !wet) drip = time;
+      wetBefore = wet;
+      const moving = Math.min(1, Math.abs(speed) / 4.2);
+      flow += ((wet ? moving : 0) - flow) * (1 - Math.exp(-dt * (moving > flow ? 4.2 : 1.6)));
+      foam += ((wet ? phase * (.10 + .90 * moving) : 0) - foam) * (1 - Math.exp(-dt * (wet ? 2.3 : 3.2)));
+      uniforms.time.value = time;
+      uniforms.flow.value = flow;
+      uniforms.foam.value = foam;
+      uniforms.pour.value = Math.max(0, 1 - (time - drip) / 2.7);
+      stream.visible = foam > .025 && phase > 0;
+      spray.visible = wet && flow > .14;
+      runoff.visible = !wet && uniforms.pour.value > 0;
+      if (stream.visible) { stream.position.set(p.x, surface + .24, p.z); stream.rotation.y = yaw; }
+      if (runoff.visible) { runoff.position.copy(p); runoff.quaternion.multiplyQuaternions(tankRoot.quaternion, chassisPivot.quaternion); }
+      if (wet && moving > .18 && time > lastWake + .27) {
+        const sin = Math.sin(yaw), cos = Math.cos(yaw), stagger = Math.sin(time * 19) * 1.7;
+        wake.add(p.x - 3.8 * sin + stagger * cos, surface + .13, p.z - 3.8 * cos - stagger * sin, time, yaw, 0, 0, disturbedLife(speed));
+        lastWake = time;
+      }
+      if (runoff.visible && Math.abs(speed) > .6 && time > lastMark + .24) { stamp(time, tankRoot.rotation.y, speed); lastMark = time; }
+      wake.draw(time); damp.draw(time);
+      if (stream.visible || wake.mesh.visible) sample(now);
+    },
+    dispose() {
+      for (const effect of [water, spray, runoff]) { effect.geometry.dispose(); effect.material.dispose(); }
+      wake.dispose(); damp.dispose(); bottom.dispose();
+    },
+  };
+}

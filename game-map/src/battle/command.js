@@ -54,7 +54,8 @@ let paint = () => {};
 let moveWeapon = () => {};
 export const command = makeCommand((...args) => paint(...args), direction => moveWeapon(direction));
 
-export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause) {
+export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation) {
+  const { presets, set, plans } = navigation;
   const hud = document.getElementById('battle-hud');
   const menu = document.createElement('div');
   menu.id = 'battle-command'; menu.hidden = true;
@@ -138,6 +139,13 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   const choice = (label, value, run) => ({ label, value, run });
   const fires = { up: 'both', right: 'ground', left: 'air' };
   const fireLabels = { both: '전부', ground: '지상', air: '공중', mixed: '무기별' };
+  command.add('up', {
+    label: '목적지', value: () => plans ? plans.find(plan => plan.id === navigation.activePlan)?.label ?? '신림동' : field.navigation.stops.at(-1)?.name ?? '',
+    choices: plans ? {
+      ...Object.fromEntries(plans.map((plan, i) => [directions[i], choice(plan.label, plan.label, () => navigation.follow(plan))])),
+      left: choice('큰 지도', '큰 지도', navigation.open),
+    } : Object.fromEntries(directions.map((direction, i) => [direction, choice(presets[i].name, presets[i].name, () => set([presets[i]]))])),
+  });
   command.add('right', {
     label: '사격', value: () => fireLabels[targetMode()],
     choices: {
@@ -163,11 +171,12 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
 
   let tab = false, finger = null, x, y;
   const captured = new Set();
-  const nativeTab = () => document.body.hasAttribute('data-battle-lab') || document.querySelector('.music-player:not([hidden]) .music-list:not([hidden])');
+  const nativeTab = () => document.body.hasAttribute('data-battle-lab') || document.querySelector('#battle-navigation[open], .music-player:not([hidden]) .music-list:not([hidden])');
   addEventListener('keydown', event => {
     const { code, repeat } = event;
     if (hud.hidden) return;
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+    if (document.getElementById('battle-navigation')?.open) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     if (command.stage === weaponStage && (code === 'Tab' || code === 'Escape')) {
       event.preventDefault(); event.stopImmediatePropagation();
