@@ -6,6 +6,8 @@ import { fordBlend, fordDepth, fordPhase, fordSpeed, mayFord } from './battle/fo
 import { decodeRoads, encodeRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute } from './battle/navigation-graph.js';
 import { destinationLoop, destinationPresets, destinationQuery, manualSteering, visitOrder } from './battle/navigation-stops.js';
+import { bridgeGrade } from './mapped/bridge-grade.js';
+import { groundSampler } from './mapped/spatial.js';
 import { tileFrame } from './mapped/tile-index.js';
 
 const read = url => readFileSync(new URL(url, import.meta.url));
@@ -38,6 +40,25 @@ test('서울 도로망은 1MB 이내에서 네 구간을 잇는다', () => {
     start = to;
   }
   assert.equal(start.name, presets[0].name);
+});
+
+test('한남대로 남쪽 차로는 상판으로 오르고 옆의 낮은 길은 높이를 유지한다', () => {
+  const base = '../public/cities/seoul/', bank = '-10_4', span = '-10_3';
+  const index = JSON.parse(read(base + 'tiles/index.json')), frame = tileFrame(index, 'jung');
+  const layer = (id, name) => {
+    const [hash] = index.tiles[id].layers[name];
+    return JSON.parse(gunzipSync(read(base + 'tiles/' + id + '/' + name + '-' + hash.slice(0, 12) + '.json.gz'))).data;
+  };
+  const deck = layer(span, 'mobility').bridges.find(deck => deck.sourceId === 'bridges/614');
+  const mobility = layer(bank, 'mobility');
+  mobility.bridges.push(...layer(bank, 'edge').bridges);
+  const plain = groundSampler(layer(bank, 'elevation'));
+  const road = bridgeGrade({ mobility, street: layer(bank, 'street'), surface: layer(bank, 'surface') }).over(plain);
+  const [x, z] = frame.middle(bank);
+  const before = road(2260 - x, 4450 - z);
+  const top = road(2233 - x, 4412 - z);
+  assert.ok(before < top - 3 && Math.abs(deck.deckY - top) < .15);
+  assert.equal(road(2205 - x, 4375 - z), plain(2205 - x, 4375 - z));
 });
 
 test('광주의 네 목적지까지 경안천 시작 자리에서 도로망이 이어진다', () => {

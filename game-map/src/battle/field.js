@@ -90,14 +90,15 @@ export function wireField(renderer, world, start) {
   const waterAt = (x, z, y) => field.water(x, z) === 1 && !field.deckAt(x, z, y) ? field.hanAt(x, z) ? 2 : 1 : 0;
   function waterUnder(x, z, y) {
     if (field.deckAt(x, z, y)) return 0;
-    const mid = waterAt(x, z, y);
-    if (mid) return mid;
+    let wet = waterAt(x, z, y);
+    if (wet === 2) return wet;
     const sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y);
     for (const [lx, lz] of feet) {
-      const a = x + lx * cos + lz * sin, b = z - lx * sin + lz * cos, wet = waterAt(a, b, y);
-      if (wet) return wet;
+      const a = x + lx * cos + lz * sin, b = z - lx * sin + lz * cos;
+      wet = Math.max(wet, waterAt(a, b, y));
+      if (wet === 2) return wet;
     }
-    return 0;
+    return wet;
   }
   field.tankSpeed = () => wetAhead || ford.phase > 0 ? fordSpeed : 1;
   field.fordHeight = (land, dt) => {
@@ -123,7 +124,7 @@ export function wireField(renderer, world, start) {
   field.limitTank = policy => {
     const p = tankRoot.position;
     const water = waterUnder(p.x, p.z, p.y);
-    if (!field.ready2(p.x, p.z) || water && !mayFord(water, water === 2, false, field.driven(), field.navigation.stops.length) && !waterUnder(before.x, before.z, p.y)) {
+    if (!field.ready2(p.x, p.z) || water && !mayFord(water, water === 2, false, field.driven(), field.navigation.stops.length) && waterUnder(before.x, before.z, p.y) !== water) {
       p.x = before.x; p.z = before.z; policy.vL *= .2; policy.vR *= .2; field.shore = field.clock;
       wetAhead = 0;
     } else wetAhead = water;
