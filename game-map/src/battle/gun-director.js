@@ -17,17 +17,17 @@ function prefer(choice, source, rank) {
 
 export function gunDirector() {
   const view = { target: null, source: '', rank: 0, opened: 0, since: 0, phase: 'hidden', aimed: false };
-  const best = { target: null, source: '', rank: 0 }, next = { ...best };
+  const best = { target: null, source: '', rank: 0 }, next = { ...best }, primary = { target: null, source: 'main', rank: 1 };
   let clock, continuing;
   function phase(next, since = clock) {
     view.phase = next;
     view.since = since;
   }
-  function tune(choice) {
-    const retune = choice.target !== view.target || view.phase === 'lost';
-    if (retune) phase('noise');
-    if (retune || choice.source !== view.source) view.opened = clock;
-    view.target = choice.target; view.source = choice.source; view.rank = choice.rank;
+  function tune({ target, source, rank }) {
+    const retune = target !== view.target || view.phase !== 'live';
+    if (retune) phase('live');
+    if (retune || source !== view.source) view.opened = clock;
+    view.target = target; view.source = source; view.rank = rank;
   }
 
   return {
@@ -47,8 +47,18 @@ export function gunDirector() {
         next.target = target; next.source = source; next.rank = rank;
       }
     },
-    finish() {
-      view.aimed = Boolean(best.rank);
+    finish(locked) {
+      view.aimed = Boolean(locked || best.rank);
+      if (locked) {
+        if (view.target !== locked || view.phase !== 'live' || view.source !== 'main') {
+          primary.target = locked; tune(primary); primary.target = null;
+        }
+        return view;
+      }
+      if (best.rank && (!view.target?.alive || view.phase === 'blast' || view.phase === 'offline')) {
+        tune(best);
+        return view;
+      }
       if (view.phase === 'blast' && clock - view.since >= .8) phase('offline', view.since + .8);
       if (view.phase === 'offline' && clock - view.since >= 2) {
         view.target = null;
@@ -68,11 +78,10 @@ export function gunDirector() {
         }
         return view;
       }
-      if (view.phase === 'noise' && clock - view.since >= .15) phase('live');
       if (continuing) view.rank = continuing;
       const held = clock - view.opened < 2;
       const nextAfterHold = next.rank < 4 || (view.rank === 4 && next.source !== 'main');
-      if (!view.target || view.phase === 'lost' || (view.rank === 4 && best.rank < 4)) tune(best);
+      if (!view.target || view.target.root?.visible === false || view.phase === 'lost' || (view.rank === 4 && best.rank < 4)) tune(best);
       else if (next.rank && (next.rank < view.rank || (!held && nextAfterHold))) tune(next);
       else if (!held && (!continuing || view.rank === 4)) tune(best);
       return view;
