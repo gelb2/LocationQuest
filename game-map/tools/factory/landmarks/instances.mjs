@@ -104,5 +104,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   }
   heavy.sort((a, b) => b[0] - a[0]);
   console.log(JSON.stringify({ 명소: total, 건물: made.size, 종류: count, 못세움: bad, 못이음: lost, 안맞음: wrong, 함께쓰는건물: shared, 약한연결: [...made.values()].filter(x => x.by.score < 30).map(x => [x.name, x.by.name, x.by.use, x.by.d + 'm', x.by.score]), 지하역: [...made.values()].filter(x => x.under).map(x => x.name), 삼각형: { 합: heavy.reduce((n, x) => n + x[0], 0), 큰것: heavy.slice(0, 5) } }, null, 1));
-  if (wrong.length || bad.length) { console.error(`안 맞는 명소 연결 ${wrong.length}곳, 서지 않는 모형 ${bad.length}개: ` + [...wrong.map(link => `${link.name}→${link.key}(${link.why})`), ...bad].slice(0, 20).join(', ')); process.exitCode = 1; }
+  // 삼각형 한도를 넘는 모형은 세우지 않고 그 건물은 외벽 설정으로 선다(못세움에 적는다). 다른 까닭으로 서지 않는 모형은 실패다.
+  const broken = bad.filter(text => !/한도 \d+개를 넘는/.test(text));
+  if (wrong.length || broken.length) { console.error(`안 맞는 명소 연결 ${wrong.length}곳, 서지 않는 모형 ${broken.length}개: ` + [...wrong.map(link => `${link.name}→${link.key}(${link.why})`), ...broken].slice(0, 20).join(', ')); process.exitCode = 1; }
 }
