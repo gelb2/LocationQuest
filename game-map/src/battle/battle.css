@@ -282,7 +282,7 @@ body[data-battle][data-battle-idle] :is(#battle-ammo, #battle-hints, .music-key,
 }
 #battle-map canvas { display: block; width: 100%; height: 100%; }
 #battle-navigation {
-  width: calc(100% - 32px); height: calc(100% - 32px); max-width: none; max-height: none;
+  position: fixed; inset: 0; margin: auto; width: calc(100% - 32px); height: calc(100% - 32px); max-width: none; max-height: none;
   padding: 0; border: 1px solid #f5f3ed66; background: #171f1e; color: #f5f3ed;
 }
 #battle-navigation::backdrop { background: #0a0d0cd9; }

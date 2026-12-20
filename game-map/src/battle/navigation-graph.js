@@ -67,35 +67,40 @@ function heap() {
   };
 }
 
-export function cityRoute(graph, from, to, bans = []) {
+const crossing = 1500;
+export function cityRoute(graph, from, to, bans = [], breaks = []) {
   const { nodes, edges, entry } = graph;
-  const usable = ({ a, b, kind }) => kind < 2 && !bans.some(([x, z, r]) => {
+  const crosses = (a, b, list) => list.some(([x, z, r]) => {
     const p = [x, z];
     return gap(p, projection(p, nodes[a], nodes[b])) < r;
   });
-  const start = entry(from, usable), finish = entry(to, usable);
+  const wet = ({ a, b, kind }) => kind === 2 || kind === 1 && crosses(a, b, breaks);
+  const usable = ({ a, b }) => !crosses(a, b, bans);
+  const dry = edge => usable(edge) && !wet(edge);
+  const start = entry(from, dry), finish = entry(to, dry);
   if (!start || !finish) return null;
-  const queue = heap(), distances = new Map(), back = new Map(), estimate = id => gap(nodes[id], finish.on);
-  const end = finish.edge;
+  const queue = heap(), distances = new Map(), back = new Map(), estimate = id => gap(nodes[id % nodes.length], finish.on);
+  const end = finish.edge, size = nodes.length;
   let length = start.edge === end ? gap(start.on, finish.on) : Infinity, last;
   for (const id of [start.edge.a, start.edge.b]) {
     const d = gap(nodes[id], start.on);
     distances.set(id, d); queue.push(id, d + estimate(id));
   }
   for (let next; (next = queue.take()) && next[1] < length;) {
-    const [id, rank] = next, cost = distances.get(id);
+    const [state, rank] = next, id = state % size, cost = distances.get(state);
     if (rank > cost + estimate(id)) continue;
-    if (id === end.a || id === end.b) { length = rank; last = id; break; }
+    if (id === end.a || id === end.b) { length = rank; last = state; break; }
     for (const edge of edges[id]) {
       if (!usable(edge)) continue;
-      const node = edge.a === id ? edge.b : edge.a, walked = cost + edge.length;
+      const inWater = wet(edge), node = (edge.a === id ? edge.b : edge.a) + (inWater ? size : 0);
+      const walked = cost + edge.length + (inWater && state < size ? crossing : 0);
       if (walked >= (distances.get(node) ?? Infinity)) continue;
-      distances.set(node, walked); back.set(node, id); queue.push(node, walked + estimate(node));
+      distances.set(node, walked); back.set(node, state); queue.push(node, walked + estimate(node));
     }
   }
   if (!Number.isFinite(length)) return null;
   const path = [finish.on];
-  for (let id = last; id !== undefined; id = back.get(id)) path.push(nodes[id]);
+  for (let id = last; id !== undefined; id = back.get(id)) path.push(nodes[id % size]);
   path.push(start.on);
   path.reverse();
   return path.filter((p, i) => !i || gap(p, path[i - 1]) >= .5);

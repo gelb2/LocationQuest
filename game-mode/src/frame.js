@@ -83,7 +83,7 @@ export function update(ts, dt) {
 
   if (field.ready) ({ throttle, steer } = field.helm(dt, throttle, steer, keys.w || keys.s || keys.a || keys.d)); // 지도: 손을 떼면 탱크가 스스로 몬다
 
-  const drive = steeringPolicy.update(throttle, steer, dt);
+  const drive = steeringPolicy.update(throttle * (field.ready ? field.tankSpeed() : 1), steer, dt);
   const dYaw = drive.yawRate * dt;
   tankRoot.rotation.y += dYaw;
   const sinY = Math.sin(tankRoot.rotation.y);
@@ -112,7 +112,7 @@ export function update(ts, dt) {
   audio.updateDriveAudio(drive.vL, drive.vR, drive.isPivot);
 
   const trackActivity = Math.abs(drive.vL) + Math.abs(drive.vR);
-  if (trackActivity > 0.6) {
+  if ((!field.ready || !field.ford.wet) && trackActivity > 0.6) {
     const spawnProb = drive.isPivot ? dt * 26 : dt * Math.min(18, trackActivity * 1.4);
     if (Math.random() < spawnProb) {
       const anchor = trackDustAnchors[Math.floor(Math.random() * trackDustAnchors.length)];
@@ -767,14 +767,16 @@ export function update(ts, dt) {
     const over = Math.max(hFL - base - along * 4.45 - across * 2.75, hFR - base - along * 4.45 + across * 2.75, hRL - base + along * 2.05 - across * 5.05, hRR - base + along * 2.05 + across * 5.05);
     targetGroundY = base + Math.max(0, over) * 0.62 + seat;
   }
-  const targetSlopePitch = -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
-  const targetSlopeRoll  =  Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
+  if (field.ready) targetGroundY = field.fordHeight(targetGroundY, dt);
+  const dry = field.ready ? 1 - field.ford.phase : 1;
+  const targetSlopePitch = dry * -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
+  const targetSlopeRoll  = dry * Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
 
   const suspAlpha = 1 - Math.exp(-dt * 9.5);
   if (typeof tankRoot.userData.surfY !== 'number') {
     tankRoot.userData.surfY = 0; tankRoot.userData.surfPitch = 0; tankRoot.userData.surfRoll = 0;
   }
-  if (!(field.ready && field.tankFalls(targetGroundY, dt))) tankRoot.userData.surfY += (targetGroundY - tankRoot.userData.surfY) * suspAlpha;
+  if (!(field.ready && (field.ford.phase ? (tankRoot.userData.fall = 0, false) : field.tankFalls(targetGroundY, dt)))) tankRoot.userData.surfY += (targetGroundY - tankRoot.userData.surfY) * suspAlpha;
   tankRoot.userData.surfPitch += (targetSlopePitch - tankRoot.userData.surfPitch) * suspAlpha;
   tankRoot.userData.surfRoll  += (targetSlopeRoll  - tankRoot.userData.surfRoll)  * suspAlpha;
   tankRoot.position.y = tankRoot.userData.surfY;

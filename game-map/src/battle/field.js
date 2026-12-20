@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
 import * as THREE from 'three';
+import { fordBlend, fordDepth, fordPhase, fordSpeed, mayFord } from './ford.js';
 import { hooks } from './hooks.js';
 import { wireDecks } from './decks.js';
 import { wireDrivers } from './drivers.js';
@@ -81,20 +82,51 @@ export function wireField(renderer, world, start) {
     return e.seen;
   };
 
-  field.restore = () => { const again = field.restoreDecks(); for (const id of field.restoreStreets()) again.add(id); field.restoreBuildings(); field.restoreDrivers(); for (const id of again) world.again(id); field.closeRoads(); };
+  field.restore = () => { const again = field.restoreDecks(); for (const id of field.restoreStreets()) again.add(id); field.restoreBuildings(); field.restoreDrivers(); field.navigation.restore(); for (const id of again) world.again(id); field.closeRoads(); };
 
-  // 탱크: 조각이 선 땅만 밟고, 강에는 들어가지 못한다. 다리가 끊겨 강에 떨어진 탱크는 걸어 나올 수 있다.
   const before = new THREE.Vector3();
-  const wade = (x, z, y) => { const sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y); for (const [lx, lz] of feet) { const px = x + lx * cos + lz * sin, pz = z - lx * sin + lz * cos; if (field.water(px, pz) === 1 && !field.deckAt(px, pz, y)) return true; } return false; };
+  const ford = field.ford = { surface: 0, phase: 0, wet: false };
+  let wetAhead = 0, floor = 0;
+  const waterAt = (x, z, y) => field.water(x, z) === 1 && !field.deckAt(x, z, y) ? field.hanAt(x, z) ? 2 : 1 : 0;
+  function waterUnder(x, z, y) {
+    if (field.deckAt(x, z, y)) return 0;
+    const mid = waterAt(x, z, y);
+    if (mid) return mid;
+    const sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y);
+    for (const [lx, lz] of feet) {
+      const a = x + lx * cos + lz * sin, b = z - lx * sin + lz * cos, wet = waterAt(a, b, y);
+      if (wet) return wet;
+    }
+    return 0;
+  }
+  field.tankSpeed = () => wetAhead || ford.phase > 0 ? fordSpeed : 1;
+  field.fordHeight = (land, dt) => {
+    const p = tankRoot.position, wet = Boolean(waterAt(p.x, p.z, p.y));
+    if (wet) {
+      const surface = field.waterY(p.x, p.z);
+      if (!ford.wet) floor = land;
+      ford.surface = surface ?? ford.surface;
+    }
+    ford.wet = wet;
+    ford.phase = fordPhase(ford.phase, wet, dt);
+    if (!ford.phase) return land;
+    const blend = fordBlend(ford.phase), dry = wet ? floor : land;
+    return dry + (ford.surface - fordDepth - dry) * blend;
+  };
   field.placeTank = () => {
     tankRoot.position.set(start.at[0], field.height(...start.at), start.at[1]);
     tankRoot.rotation.y = start.yaw;
     Object.assign(tankRoot.userData, { surfY: tankRoot.position.y, surfPitch: 0, surfRoll: 0, fall: 0 });
     before.copy(tankRoot.position);
+    ford.phase = 0; ford.wet = false; wetAhead = 0;
   };
   field.limitTank = policy => {
     const p = tankRoot.position;
-    if (!field.ready2(p.x, p.z) || wade(p.x, p.z, p.y) && !wade(before.x, before.z, p.y)) { p.x = before.x; p.z = before.z; policy.vL *= .2; policy.vR *= .2; field.shore = field.clock; }
+    const water = waterUnder(p.x, p.z, p.y);
+    if (!field.ready2(p.x, p.z) || water && !mayFord(water, water === 2, false, field.driven(), field.navigation.stops.length) && !waterUnder(before.x, before.z, p.y)) {
+      p.x = before.x; p.z = before.z; policy.vL *= .2; policy.vR *= .2; field.shore = field.clock;
+      wetAhead = 0;
+    } else wetAhead = water;
     before.copy(p);
   };
   // 받치던 상판이 없어지면 중력으로 떨어진다.

@@ -18,9 +18,9 @@ function raster({ nodes, links, water }) {
     for (let i = 2; i < ring.length; i += 2) ctx.lineTo(ring[i], ring[i + 1]);
     ctx.fill();
   }
-  ctx.lineWidth = 8; ctx.strokeStyle = '#62736a'; ctx.beginPath();
+  ctx.lineWidth = 20; ctx.strokeStyle = '#62736a'; ctx.beginPath();
   for (let i = 0; i < links.length; i += 3) {
-    if (links[i + 2] > 1) continue;
+    if (links[i + 2] === 2) continue;
     const a = links[i] * 2, b = links[i + 1] * 2;
     ctx.moveTo(nodes[a], nodes[a + 1]); ctx.lineTo(nodes[b], nodes[b + 1]);
   }
@@ -28,7 +28,7 @@ function raster({ nodes, links, water }) {
   const image = canvas.transferToImageBitmap();
   return { bounds: [x, z, east, south], image };
 }
-self.onmessage = async ({ data: { url, id, from, stops, bans, map } }) => {
+self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map } }) => {
   try {
     if (!graph) graph = fetch(url).then(response => {
       if (!response.ok) throw new Error('도로망을 읽지 못했습니다.');
@@ -38,7 +38,7 @@ self.onmessage = async ({ data: { url, id, from, stops, bans, map } }) => {
     if (map) { const picture = raster(raw); self.postMessage({ map: picture }, [picture.image]); return; }
     const paths = [];
     for (const to of stops) {
-      const path = cityRoute(net, from, to, bans);
+      const path = cityRoute(net, from, to, bans, breaks);
       if (!path) break;
       paths.push(path);
       from = path.at(-1);

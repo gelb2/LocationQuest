@@ -9,6 +9,7 @@ import { walkingNetwork } from '../src/mapped/walking-route.js';
 import { roadIsFootpath } from '../src/mapped/road-roles.js';
 import { encodeRoads } from '../src/battle/navigation-data.js';
 import { river } from '../src/battle/han.js';
+import { isLasting } from '../src/battle/strip-shape.js';
 
 const root = new URL('../public/', import.meta.url);
 const read = url => JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(url.href + '.gz'))));
@@ -69,6 +70,7 @@ for (const city of ['gwangju', 'seoul']) {
       return { ring: [a.l, b.l, b.r, a.r, a.l], holes: [] };
     }));
     const deckAt = areaIndex([...decks, ...raised]);
+    const lastingAt = areaIndex(decks.filter(isLasting));
     const add = rows => rows.map(({ l, r }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2]);
     const lines = decks.map(deck => ({ deck, line: deck.endpoints ?? deckLine(deck) })).filter(({ line }) => line.length > 1);
     const streets = [...roads.filter(r => keep(r) && !hidden.has(r.sourceId)), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] }))];
@@ -91,12 +93,33 @@ for (const city of ['gwangju', 'seoul']) {
         let kind = 0;
         for (let i = 0; i <= steps; i++) {
           const t = i / steps, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-          if (deckAt(x, z)) kind = Math.max(kind, 1);
+          if (deckAt(x, z)) kind = Math.max(kind, lastingAt(x, z) || mainRiver(x, z) ? 3 : 1);
           else if (mainRiver(x, z)) { kind = -1; break; }
-          else if (waterAt(x, z)) kind = 2;
+          else if (waterAt(x, z) && kind < 3) kind = 2;
         }
         if (kind >= 0) link(at[a], at[b], kind);
       }
+    }
+    // Connect opposite banks only where the sampled line crosses water once.
+    const banks = at.map((a, i) => [a, net.nodes[i]]).filter(([, [x, z]]) =>
+      !waterAt(x, z) && [[18, 0], [-18, 0], [0, 18], [0, -18]].some(([dx, dz]) => waterAt(x + dx, z + dz)));
+    for (let i = 0; i < banks.length; i++) {
+      const [a, [ax, az]] = banks[i];
+      let best, least = 160;
+      for (let j = i + 1; j < banks.length; j++) {
+        const [b, [bx, bz]] = banks[j], length = Math.hypot(bx - ax, bz - az);
+        if (length < 12 || length >= least) continue;
+        let wet = 0, first = 0, last = 0, valid = true;
+        const count = Math.ceil(length / 4);
+        for (let k = 1; k < count; k++) {
+          const x = ax + (bx - ax) * k / count, z = az + (bz - az) * k / count;
+          if (mainRiver(x, z)) { valid = false; break; }
+          if (waterAt(x, z)) { wet++; first ||= k; last = k; }
+        }
+        if (!valid || wet < 3 || last - first + 1 !== wet || first * length / count > 24 || (count - last) * length / count > 24) continue;
+        best = b; least = length;
+      }
+      if (best !== undefined) link(a, best, 2);
     }
     for (const a of edgeEnds) ends.push([a, labels.get(a)]);
     const smallRing = ring => {

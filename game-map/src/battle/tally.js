@@ -63,7 +63,7 @@ export function wireTally(world) {
       idleAt ??= field.clock;
       s.longestIdle = Math.max(s.longestIdle, field.clock - idleAt);
     } else idleAt = undefined;
-    if (field.tick % 15 === 0 && !s.tankBuried && p.y < field.land(p.x, p.z) - 1.2) { s.tankBuried = true; s.buried++; field.note('탱크 땅속', p); }
+    if (field.tick % 15 === 0 && !s.tankBuried && !field.ford?.phase && p.y < field.land(p.x, p.z) - 1.2) { s.tankBuried = true; s.buried++; field.note('탱크 땅속', p); }
   };
 }
 

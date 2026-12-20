@@ -9,13 +9,13 @@ export function wireNavigation({ index, region, base }) {
   const url = new URL(base + 'navigation/roads.bin.gz', location.href).href;
   const { position } = tankRoot, origin = () => [position.x - grid[0], position.z - grid[1]];
   const nav = field.navigation = { stops: [], paths: [], cursor: 0, remaining: 0, arrived: null, grid, bans: [] };
-  const pending = new Map();
+  const pending = new Map(), breaks = new Map();
   let id = 0, tail, retryAt = -Infinity;
   const destination = () => nav.stops[0];
   function ask(stops, callback, bans) {
     const request = ++id;
     pending.set(request, callback);
-    worker.postMessage({ url, id: request, from: origin(), stops: stops.map(({ at }) => [at[0] - grid[0], at[1] - grid[1]]), bans });
+    worker.postMessage({ url, id: request, from: origin(), stops: stops.map(({ at }) => [at[0] - grid[0], at[1] - grid[1]]), bans, breaks: [...breaks.values()] });
     return request;
   }
   worker.onmessage = ({ data }) => {
@@ -45,6 +45,13 @@ export function wireNavigation({ index, region, base }) {
       for (let i = path.length - 2; i >= 0; i--) tail[i] = tail[i + 1] + metres(path[i], path[i + 1]);
     }, nav.bans);
   };
+  nav.cut = b => {
+    if (b.lasting) return;
+    breaks.set(b, [b.x - grid[0], b.z - grid[1], Math.max(6, Math.min(b.w, b.d) * .65)]);
+    const route = nav.paths[0];
+    if (route?.some(([x, z], i) => i >= nav.cursor && Math.hypot(x - b.x, z - b.z) < 65)) nav.replan();
+  };
+  nav.restore = () => { breaks.clear(); nav.replan(); };
   nav.set = stops => {
     nav.stops = stops.slice(); nav.paths = []; nav.arrived = null; nav.bans.length = 0;
     nav.remaining = 0; nav.cursor = 0; nav.planning = false; pending.delete(routeId);
