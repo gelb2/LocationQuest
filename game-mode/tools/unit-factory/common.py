@@ -15,6 +15,15 @@ def slug(text):
     return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')
 
 
+LETTERS = str.maketrans({'А': 'a', 'Б': 'b', 'В': 'v', 'Е': 'e', 'К': 'k', 'М': 'm', 'Н': 'n', 'О': 'o', 'Р': 'r', 'С': 's', 'Т': 't', 'У': 'u', 'а': 'a', 'м': 'm', 'к': 'k', 'у': 'u', 'т': 't', 'р': 'r', 'б': 'b', 'с': 's'})
+
+
+def named(marks):
+    """글에 그 이름이 낱말로 적혀 있는지 보는 함수. T-90M 은 'T-90 Model 1992' 나 T-90MS 에 걸리지 않고, 키릴 글자로 적은 Т-90М 에는 걸린다."""
+    rules = [re.compile(r'(?<![a-z0-9])' + r'[\W_]*'.join(re.escape(c) for c in m) + r'(?![a-z0-9]|[-.]\d)') for m in marks]
+    return lambda text: any(r.search(text.translate(LETTERS).lower()) for r in rules)
+
+
 def unit_of(name):
     """목록의 기종 번호, 한국어 이름, 영어 이름 가운데 무엇으로든 찾는다. 목록에 없으면 None."""
     key = slug(name) or name

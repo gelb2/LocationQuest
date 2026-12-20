@@ -1,7 +1,7 @@
 """1. 찾기: 위키백과 제원표와 위키데이터에서 치수를, 위키미디어 공용에서 이용 조건이 적힌 사진과 도면을 받는다."""
 import html, json, re, urllib.parse
 from collections import Counter
-from common import CACHE, api, digest, fetch, folder, read, say, search, slug, write
+from common import CACHE, api, digest, fetch, folder, named, read, say, search, slug, write
 
 FREE = re.compile(r'^(public domain|pd|cc0|cc[ -]by([ -]sa)?[ -]\d|cc-by|cc by|ogl|no restrictions|attribution$|kogl)', re.I)
 SKIP = re.compile(r'interior|cockpit|inside|driver.?s|simulat|engine|turbine|seat|crew|portrait|ceremon|badge|insignia|patch|logo|map|chart|graph|wreck|destroy|damag|burn|crash|toy|model kit|scale model|museum sign|round|ammun|missile launch|maintenance|mechanic|repair|soldiers? (eat|sit|talk|stand)|audio|video|locator|operators?\b|flag|\bgun tube\b|muzzle|radar|helmet|pilot|painting|game|stamp|loading|orthographic projection', re.I)
@@ -155,12 +155,25 @@ def names_of(unit):
 
 def words(unit):
     """기종을 가리키는 낱말. 파일 이름이 이 낱말을 담으면 앞에 놓는다."""
-    return [w for w in dict.fromkeys(re.sub(r'[^a-z0-9]', '', n.lower()) for n in names_of(unit)) if w]
+    return [w for w in dict.fromkeys(re.sub(r'[^a-z0-9]', '', n.lower()) for n in names_of(unit)) if len(w) > 2 and re.search(r'[a-z]', w)]
+
+
+def roots(unit):
+    """세부 형식을 뗀 이름: T-90M → T-90, M1A2 SEPv3 → M1. 이 이름도 없는 사진은 다른 병기다."""
+    out = set(words(unit)) | {re.sub(r'[^a-z0-9]', '', w) for w in unit.get('also', [])}
+    for n in names_of(unit):
+        for w in n.split():
+            hit = re.match(r'([A-Za-z]+-?\d+)[A-Za-z]', w)
+            if hit: out.add(re.sub(r'[^a-z0-9]', '', hit[1].lower()))
+    for w in re.sub(r'\(.*?\)', '', unit.get('article') or unit['name']).split():
+        if len(w) > 4 and w.lower() not in ('tank', 'tracked', 'armoured', 'armored', 'vehicle', 'personnel', 'carrier'): out.add(re.sub(r'[^a-z0-9]', '', w.lower()))
+    for kind in re.findall(r'Type[ -]?\d+', (unit.get('article') or '') + ' ' + unit['name']): out.add(re.sub(r'[^a-z0-9]', '', kind.lower()))
+    return sorted(w for w in out if len(w) > 1 and re.search(r'[a-z]', w))
 
 
 def hunt(unit, commons):
     names, titles, marks, inside = names_of(unit), Counter(), words(unit), set()
-    plain = lambda s: re.sub(r'[^a-z0-9]', '', s.lower())
+    is_it = named(marks)
     categories = [commons] if commons else []
     for name in names:
         for extra in ('', ' side', ' front', ' drawing') if name == names[0] else ('', ' side'):
@@ -168,23 +181,23 @@ def hunt(unit, commons):
                 if title.startswith('Category:'): categories.append(title[9:])
                 elif title.startswith('File:'): titles[title] += 1
     # 세부 형식의 이름이 든 분류를 먼저 본다.
-    categories = sorted(dict.fromkeys(categories), key=lambda c: -any(m in plain(c) for m in marks))
+    categories = sorted(dict.fromkeys(categories), key=lambda c: -is_it(c))
     close_in = set()
-    seen, queue = set(), [(c, 0) for c in categories if c == commons or any(m in plain(c) for m in marks)]
+    seen, queue = set(), [(c, 0) for c in categories if c == commons or is_it(c)]
     while queue and len(seen) < 9:
         name, depth = queue.pop(0)
         if name in seen or SKIP.search(name): continue
-        seen.add(name); close = 3 * any(m in plain(name) for m in marks) + (1 if name == commons else 0)
+        seen.add(name); close = 3 * is_it(name) + (1 if name == commons else 0)
         for member in api('commons.wikimedia.org', list='categorymembers', cmtitle='Category:' + name, cmtype='subcat|file', cmlimit=500)['query']['categorymembers']:
             if member['ns'] == 14:
                 below = member['title'][9:]
-                if depth < 2: queue.insert(0, (below, depth + 1)) if any(m in plain(below) for m in marks) else queue.append((below, depth + 1))
+                if depth < 2: queue.insert(0, (below, depth + 1)) if is_it(below) else queue.append((below, depth + 1))
             else: titles[member['title']] += 1 + close; inside.add(member['title']); close > 1 and close_in.add(member['title'])
     ranked = []
     for title, hits in titles.items():
         if not re.search(r'\.(jpe?g|png|svg)$', title, re.I) or SKIP.search(title) or OTHER.search(title): continue
-        if title not in inside and not any(m in plain(title) for m in marks): continue  # 낱말만 비슷한 엉뚱한 사진
-        point = min(hits, 6) + 6 * any(m in plain(title) for m in marks) + 5 * (title in close_in) + 8 * bool(DRAWN.search(title)) + 3 * bool(SIDE.search(title))
+        if title not in inside and not is_it(title): continue  # 낱말만 비슷한 엉뚱한 사진
+        point = min(hits, 6) + 6 * is_it(title) + 5 * (title in close_in) + 8 * bool(DRAWN.search(title)) + 3 * bool(SIDE.search(title))
         ranked.append((point, title))
     ranked.sort(key=lambda x: (-x[0], x[1]))
     # 한 행사에서 연달아 찍은 사진은 셋까지만 쓴다.
@@ -200,9 +213,9 @@ def hunt(unit, commons):
 def more(unit, have):
     """공용에 사진이 모자란 기종은 오픈버스(플리커 들의 공개 사진)에서 채운다. 하루에 열 번까지만 물을 수 있어 모자랄 때만 묻는다."""
     marks, out = words(unit), []
-    path = CACHE / 'api' / f"{digest(['openverse', names_of(unit)[-1]])}.json"
+    path = CACHE / 'api' / f"{digest(['openverse', (unit.get('search') or [unit['name']])[0]])}.json"
     if not path.is_file():
-        try: write(path, json.loads(fetch('https://api.openverse.org/v1/images/?' + urllib.parse.urlencode({'q': names_of(unit)[-1], 'license': 'by,by-sa,cc0,pdm', 'page_size': 20}), 1, 1)))
+        try: write(path, json.loads(fetch('https://api.openverse.org/v1/images/?' + urllib.parse.urlencode({'q': (unit.get('search') or [unit['name']])[0], 'license': 'by,by-sa,cc0,pdm', 'page_size': 20}), 1, 1)))
         except Exception as error: say('  오픈버스를 건너뜀:', str(error)[:80]); return out
     for hit in read(path)['results']:
         text = re.sub(r'[^a-z0-9]', '', (hit['title'] or '').lower() + ' '.join(t['name'] for t in hit.get('tags') or []).lower())
@@ -218,6 +231,11 @@ def german(title, dims):
     other = next(iter(api('de.wikipedia.org', titles=link, prop='revisions', rvprop='content|ids', rvslots='main')['query']['pages'].values())); rev = other['revisions'][0]; text = rev['slots']['main']['*']
     for word, name in (('Länge', 'length'), ('Breite', 'width'), ('Höhe', 'height'), ('Spannweite', 'span')):
         hit = re.search(r'^\s*\|\s*' + word + r'\s*=\s*([^\n]*)', text, re.M); got = hit and re.search(r'(\d+(?:,\d+)?)\s*(?:&nbsp;|\s)*(mm|m)?', hit[1])
+        hull = word == 'Länge' and hit and re.search(r'(\d+(?:,\d+)?)\s*(?:&nbsp;|\s)*m?\s*\(?(?:[^()\d]{0,12})(Wanne|Rumpf|Fahrgestell|ohne)', hit[1]) if hit else None
+        if hull and 'hull' not in dims: dims['hull'] = {'value': float(hull[1].replace(',', '.')), 'from': f'위키백과(de) {link} 판 {rev["revid"]}'}
+        if got and word == 'Länge' and 'hull' not in dims and 'length' in dims and not hull:
+            value = float(got[1].replace(',', '.')) / (1000 if got[2] == 'mm' else 1)
+            if .6 * dims['length']['value'] < value < .88 * dims['length']['value']: dims['hull'] = {'value': value, 'from': f'위키백과(de) {link} 판 {rev["revid"]}: 영문 글의 포를 앞으로 둔 길이보다 짧은 차체 길이'}
         if got and name not in dims:
             value = float(got[1].replace(',', '.')); value = value / 1000 if got[2] == 'mm' or value > 100 else value
             dims[name] = {'value': round(value, 3), 'from': f'위키백과(de) {link} 판 {rev["revid"]}'}
@@ -228,11 +246,11 @@ def run(unit, options):
     title, rev, text, item = article_of(unit)
     if not title: raise RuntimeError('제원표가 있는 위키백과 글을 찾지 못했다')
     dims, commons = sizes(unit, title, rev, text, item)
-    if not {'length', 'width' if unit['kind'] in ('tank', 'carrier') else 'length', 'height'} <= set(dims): german(title, dims)
+    if not {'length', 'width' if unit['kind'] in ('tank', 'carrier') else 'length', 'height'} <= set(dims) or unit['kind'] == 'tank' and 'hull' not in dims: german(title, dims)
     if unit['kind'] in ('tank', 'carrier') and not re.search(r'8\s*(x|×)\s*8|6\s*(x|×)\s*6', text[:12000]):
         told = road_wheels(title, text)
         if told: dims['road-wheels'] = told
-    chosen, categories, close_in = hunt(unit, commons); marks = words(unit)
+    chosen, categories, close_in = hunt(unit, commons); marks = words(unit); is_it, kin = named(marks), named(roots(unit))
     photos, unknown, want = [], 0, options.get('photos', 72)
     (home / 'photos').mkdir(exist_ok=True)
     for at in range(0, len(chosen), 50):
@@ -246,12 +264,13 @@ def run(unit, options):
             licence = meta.get('LicenseShortName', '')
             if not FREE.search(licence): unknown += 1; continue
             if not ARMS.search(name + ' ' + meta.get('ImageDescription', '') + ' ' + meta.get('Categories', '')): continue
+            if name not in close_in and not kin(name + ' ' + meta.get('ImageDescription', '')): continue  # 같은 분류에 든 다른 병기
             if info['width'] < 1000 or info['height'] < 300: continue
             path = home / 'photos' / f'{digest([name])}{".png" if name.lower().endswith(("svg", "png")) else ".jpg"}'
             if not path.is_file():
                 try: path.write_bytes(fetch(info.get('thumburl') or info['url'], .6, 3))
                 except Exception as error: say('  못 받음', name[:60], str(error)[:60]); continue
-            photos.append({'file': path.name, 'title': name, 'page': 'https://commons.wikimedia.org/wiki/' + urllib.parse.quote(name.replace(' ', '_')), 'licence': licence, 'licenceUrl': meta.get('LicenseUrl', ''), 'author': re.sub(r'\s+', ' ', meta.get('Artist', ''))[:120], 'drawn': bool(DRAWN.search(name)), 'own': not OLDER.search(name) and (name in close_in or any(m in re.sub(r'[^a-z0-9]', '', (name + meta.get('ImageDescription', '')).lower()) for m in marks)), 'text': re.sub(r'\s+', ' ', meta.get('ImageDescription', ''))[:300]})
+            photos.append({'file': path.name, 'title': name, 'page': 'https://commons.wikimedia.org/wiki/' + urllib.parse.quote(name.replace(' ', '_')), 'licence': licence, 'licenceUrl': meta.get('LicenseUrl', ''), 'author': re.sub(r'\s+', ' ', meta.get('Artist', ''))[:120], 'drawn': bool(DRAWN.search(name)), 'own': not OLDER.search(name) and (name in close_in or is_it(name + ' ' + meta.get('ImageDescription', ''))), 'text': re.sub(r'\s+', ' ', meta.get('ImageDescription', ''))[:300]})
     if len(photos) < 40:
         for extra in more(unit, len(photos)):
             path = home / 'photos' / f"{digest([extra['url']])}.jpg"

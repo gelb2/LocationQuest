@@ -90,8 +90,10 @@ def run(unit, options):
         for other in boards:
             if other.shape == small.shape and np.logical_and(other, small).sum() / np.logical_or(other, small).sum() > .985: return drop('같은 사진')
         boards.append(small)
+        light = cv2.imread(str(home / 'photos' / photo['file']), cv2.IMREAD_GRAYSCALE); k = place['k']
+        light = cv2.warpAffine(light if light.shape == mask.shape else cv2.resize(light, mask.shape[::-1]), np.array([[k, 0, -place['x'] * k], [0, k, -place['y'] * k]], np.float32), small.shape[::-1], flags=cv2.INTER_AREA)
         name = f"{photo['file'].rsplit('.', 1)[0]}.b{n}"
-        (masks / f'{name}.bin').write_bytes(small.tobytes()); cv2.imwrite(str(masks / f'{name}.board.png'), small * 255)
+        (masks / f'{name}.bin').write_bytes(small.tobytes()); (masks / f'{name}.gray').write_bytes(light.tobytes()); cv2.imwrite(str(masks / f'{name}.board.png'), small * 255)
         kept.append({'photo': photo['file'], 'title': photo['title'], 'board': f'{name}.bin', 'w': int(small.shape[1]), 'h': int(small.shape[0]), 'place': place, 'drawn': photo['drawn'], 'own': photo.get('own', True), **more})
     for photo in photos:
         path = home / 'photos' / photo['file']
@@ -104,6 +106,7 @@ def run(unit, options):
         labels = row.get('labels', {})
         if not KIND[unit['kind']] & set(labels): drop('병기로 보이지 않음'); continue
         if any(labels.get(k, 0) > .3 for k in CIVIL): drop('민간 차량'); continue
+        if unit['kind'] in ('tank', 'carrier') and max(labels.get('aircraft', 0), labels.get('airplane', 0), labels.get('helicopter', 0)) > .3: drop('다른 종류'); continue
         shapes = []
         for m in row.get('masks', []):
             image = cv2.imread(str(masks / m['file']), cv2.IMREAD_GRAYSCALE)
@@ -116,6 +119,8 @@ def run(unit, options):
         ys, xs = np.nonzero(first); bw, bh = int(np.ptp(xs)), int(np.ptp(ys))
         if touch[0] + touch[1] > bh * .05 or touch[2] + touch[3] > bw * .05: drop('잘림'); continue
         people = sum(p[2] * p[3] for p in row.get('people', []))
+        box = (xs.min() / W, ys.min() / H, np.ptp(xs) / W, np.ptp(ys) / H)
+        if any(max(0, min(box[0] + box[2], x + w) - max(box[0], x)) * max(0, min(box[1] + box[3], y + h) - max(box[1], y)) > .55 * box[2] * box[3] for x, y, w, h in row.get('people', [])): drop('사람'); continue
         keep(photo, first, labels=labels, share=round(area / W / H, 3), people=[[round(x * W), round(y * H), round(w * W), round(h * H)] for x, y, w, h in row.get('people', [])], cut=source, edge=sum(touch))
     data = write(home / '2-pick.json', {'kept': kept, 'dropped': dropped})
     return f"남긴 외곽선 {len(kept)}개(도면 {sum(k['drawn'] for k in kept)}개), 거른 것 {dropped}", data
