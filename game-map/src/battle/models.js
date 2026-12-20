@@ -57,7 +57,9 @@ export function modelParts(b, gap) {
 /** 서 있는 모형을 지운다. `group` 이 있으면 조각에 새로 들어온 그 무리에서만 지운다. */
 export function clearModel(b, gap, group) {
   for (const { mesh, i } of houses(b, gap, group)) { mesh.setMatrixAt(i, turn.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; }
-  for (const mesh of standing(b, group)) { mesh.removeFromParent(); mesh.geometry.dispose(); }
+  const stood = standing(b, group);
+  // 떼어 냈다가 멀쩡한 채 지나친 건물은 되돌린다. 무너지면 버린다(ruins.js).
+  if (stood.length) { (b.stood ??= []).push(...stood.map(mesh => ({ mesh, parent: mesh.parent }))); for (const mesh of stood) mesh.removeFromParent(); return; }
   b.tile.details?.take(near(b, gap, .8), [b.x - b.tile.offset[0], b.z - b.tile.offset[1], Math.max(b.w, b.d)]);
   loose(b, gap, group ?? b.tile.group);
 }

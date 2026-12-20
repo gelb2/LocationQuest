@@ -166,7 +166,7 @@ export function wireRuins(renderer, world) {
       b.tiers.push({ grp, far: half === halves[1], localY: foot, h: Math.min(h, high) - foot, origMats: [] });
     }
     b.saved = [];
-    if (b.special) { erase(tile, item.id, () => true); clearModel(b, field.gap); } else erase(tile, item.id, isShell, b.saved);
+    if (b.special) { erase(tile, item.id, () => true, b.saved); clearModel(b, field.gap); } else erase(tile, item.id, isShell, b.saved);
     b.group.userData.unit = true;
     refBuildings.add(b.group);
     field.layer(b.group);
@@ -186,10 +186,11 @@ export function wireRuins(renderer, world) {
     // 모형이 아직 다 서지 않았으면 다음에 다시 읽는다.
     return parts.length ? b.model = parts : b.tile.state === 'built' ? b.model = null : null;
   }
-  /** 떼어 냈지만 멀쩡한 채 지나친 건물을 합친 메쉬로 되돌린다. */
+  /** 떼어 냈지만 무너지지 않고 지나친 건물을(깎인 체력은 남는다) 합친 메쉬로 되돌린다. */
   function unpart(b) {
     for (const { at, start, was } of b.saved ?? []) if (at.array) { at.array.set(was, start * 3); at.addUpdateRange(start * 3, was.length); at.needsUpdate = true; }
-    b.saved = null;
+    for (const { mesh, parent } of b.stood ?? []) parent.add(mesh);
+    b.saved = b.stood = null;
     drop(b);
     redraw();
   }
@@ -309,7 +310,8 @@ export function wireRuins(renderer, world) {
   function drop(b) {
     for (const tier of b.tiers) { tier.grp.removeFromParent(); giveBack(tier.grp); }
     b.group?.removeFromParent();
-    Object.assign(b, { tiers: [], tears: null, group: null, pivot: null, coreMesh: null });
+    for (const { mesh } of b.stood ?? []) mesh.geometry.dispose();
+    Object.assign(b, { stood: null, tiers: [], tears: null, group: null, pivot: null, coreMesh: null });
     const at = field.separate.indexOf(b);
     if (at >= 0) field.separate.splice(at, 1);
   }
@@ -336,7 +338,7 @@ export function wireRuins(renderer, world) {
     trim() {
       for (const b of field.separate) if (b.state === 'intact' && b.targetLean > 0 && !b.bare) strip(b);
       for (let i = 0; fracturedChunks.length > chunkLimit && i < fracturedChunks.length; i++) if (fracturedChunks[i].settled) { rubbleGroup.remove(fracturedChunks[i].mesh); fracturedChunks.splice(i--, 1); }
-      for (const b of [...field.separate]) if (b.state === 'ruined') drop(b); else if (b.state === 'intact' && !b.pushed && b.hp === b.maxHp && !b.special && Math.hypot(b.x - tankRoot.position.x, b.z - tankRoot.position.z) > 70) unpart(b);
+      for (const b of [...field.separate]) if (b.state === 'ruined') drop(b); else if (b.state === 'intact' && !b.pushed && !b.bare && !b.targetLean && (!b.special || b.stood) && Math.hypot(b.x - tankRoot.position.x, b.z - tankRoot.position.z) > 70) unpart(b);
     },
     restoreBuildings() {
       for (const chunk of fracturedChunks) rubbleGroup.remove(chunk.mesh);
