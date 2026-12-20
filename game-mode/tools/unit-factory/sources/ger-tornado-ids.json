@@ -84,6 +84,44 @@
       "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
       "author": "Julian Herzog ( Website )",
       "sha256": "4f3aa96a1f44623a23590c21adae276f4d9c7c6c577731efe3594a98ee788561"
+    },
+    {
+      "title": "File:PANAVIA TORNADO IDS 45+85 GERMAN AIR FORCE (7538226820).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3APANAVIA_TORNADO_IDS_45%2B85_GERMAN_AIR_FORCE_%287538226820%29.jpg",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "author": "simon butler from halesowen, uk",
+      "sha256": "1384bbd5937682c75cedfd382431d7b6ed38dfc25454cd61c4c1a9ef8e1892b9"
+    },
+    {
+      "title": "File:Panavia Tornado IDS '45+30' (15750730342).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_%2745%2B30%27_%2815750730342%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Alan Wilson from Stilton, Peterborough, Cambs, UK",
+      "sha256": "3138e6a4ea265f0f030fdd2968ba40e229d1538bbbac2e56d86ce8a0a3d04e80"
+    },
+    {
+      "title": "File:Panavia Tornado IDS 5D3 2795 (35852356260).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_5D3_2795_%2835852356260%29.jpg",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "author": "Ronnie Macdonald from Chelmsford and Largs, United Kingdom",
+      "sha256": "dde950afd5b9dd845c5128b0ce3ab59c209d8867e6e4911fc31e2cd213dca776"
+    }
+  ],
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side",
+        "front"
+      ],
+      "page": "https://commons.wikimedia.org/wiki/File:Panavia_Tornado_IDS_3-view_line_drawing.svg",
+      "author": "A. Хаустова, Flappiefh 벡터 그림",
+      "licence": "Public domain",
+      "sha256": "03015932f1cf5a671dda3e44898e172d1038c797498bebb579b272af6e18ab81",
+      "notes": "위 도면에서 실선으로 그린 전개 자세를 사용했다. 접은 날개와 착륙 장치는 제외했다."
     }
   ]
 }
