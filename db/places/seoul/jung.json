@@ -1,0 +1,223 @@
+{
+ "areaCode": "jung",
+ "city": "seoul",
+ "program": null,
+ "course": null,
+ "source": {
+  "provider": "서울특별시 공공데이터",
+  "reuseScope": "이용허락범위 제한 없음"
+ },
+ "publishReason": "공공 자료와 OpenStreetMap이 이름·위치로 일치하는 중구 구역 장소(두 원천 대조). 현장 확인 전",
+ "places": [
+  {
+   "name": "드라마센터",
+   "kind": "공연장",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/85",
+   "latitude": 37.55913,
+   "longitude": 126.988389,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "명보아트홀",
+   "kind": "공연장",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/708",
+   "latitude": 37.564706,
+   "longitude": 126.993214,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "삼일로창고극장",
+   "kind": "공연장",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/318",
+   "latitude": 37.563469,
+   "longitude": 126.987971,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "명동문화공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11140-00037",
+   "latitude": 37.564728,
+   "longitude": 126.986924,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "저동2소공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11140-00018",
+   "latitude": 37.565261,
+   "longitude": 126.988866,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "남산골한옥마을",
+   "kind": "명소",
+   "entrance": "앞에서 전체가 보이게",
+   "record": "OA-15487/73",
+   "latitude": 37.559305,
+   "longitude": 126.99444,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "한국의집 민속극장",
+   "kind": "명소",
+   "entrance": "앞에서 전체가 보이게",
+   "record": "OA-15487/681",
+   "latitude": 37.560298,
+   "longitude": 126.994754,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "남대문세무서.국가인권위원회 정류장",
+   "kind": "버스정류장",
+   "entrance": "2287번 승차장",
+   "record": "bus/2287",
+   "latitude": 37.565233,
+   "longitude": 126.9878,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "명동성당.남대문세무서 정류장",
+   "kind": "버스정류장",
+   "entrance": "02001번 승차장",
+   "record": "bus/02001",
+   "latitude": 37.564985,
+   "longitude": 126.98753,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "명동성당.남대문세무서(중) 정류장",
+   "kind": "버스정류장",
+   "entrance": "2001번 승차장",
+   "record": "bus/2001",
+   "latitude": 37.564967,
+   "longitude": 126.987533,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "을지로2가.기업은행본점.서울노동청 정류장",
+   "kind": "버스정류장",
+   "entrance": "02158번 승차장",
+   "record": "bus/02158",
+   "latitude": 37.566246,
+   "longitude": 126.986523,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "을지로3가 정류장",
+   "kind": "버스정류장",
+   "entrance": "2161번 승차장",
+   "record": "bus/2161",
+   "latitude": 37.566167,
+   "longitude": 126.991283,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "을지로3가역12번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "02159번 승차장",
+   "record": "bus/02159",
+   "latitude": 37.566073,
+   "longitude": 126.988671,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "을지로3가역2번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "2160번 승차장",
+   "record": "bus/2160",
+   "latitude": 37.566383,
+   "longitude": 126.990367,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "충무로역.호텔피제이 정류장",
+   "kind": "버스정류장",
+   "entrance": "02679번 승차장",
+   "record": "bus/02679",
+   "latitude": 37.561718,
+   "longitude": 126.99556,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  }
+ ]
+}

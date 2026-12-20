@@ -161,6 +161,35 @@ When comparing building exteriors on Gwangju-daero, position the close-up camera
 The roadway in front of the terminal uses public boundary polygons for the specified street segment. The sidewalks and curbs on both sides share the roadway edge elevations, and the east sidewalk meets the paving in front of the terminal along the same boundary. Place the lane markings on top of the roadway mesh. In street comparisons, check whether asphalt, sidewalk paving, and curbs are distinct in both daytime and evening, and whether the terrain obscures the roadway or sidewalks. [Roadway and Sidewalk Source Data](TERRAIN-DATA-CANON.en.md#gwangju-daero-roadway-and-sidewalks)
 
 
+## Stairs, Slopes, Tunnel Entrances, and Construction Sites
+
+Read locations and outlines from the facility records of each Seoul tile (`street.records`). Measure heights on the tile's terrain.
+
+| Record | Read from the source data | Rendering values |
+| --- | --- | --- |
+| Stairs (`stairs`) | Outline | Stairs climb toward higher ground. Each step is about 15cm high with a dark, 7cm-wide anti-slip strip at its front edge. Treads are at least 28cm deep, and the number of steps comes from the difference in ground height. Where the 12m elevation grid flattens a short staircase, use up to five steps toward the wall if it adjoins a building, or one step per 1.2m, from two to four, on open ground. Curved stairs climb along their curve, and curved seating (`SRD002`) rises toward the back in rows 85cm deep. Aerial photos of two school grounds confirmed that these are stands |
+| Slope (`slope`) | Top and bottom lines | Join the two lines with one surface. If the elevation grid shows at least 10°, place a concrete grid with beams 2.4m apart. On gentler slopes, place a curb along the top line and a drain along the bottom line |
+| Steep slope site (`steep_slope`) | Parcel location | Treat a slope record or retaining wall within 60m as that steep slope. If there is neither, place a 24×8m beam grid on the steepest open ground within 60m |
+| Soundproof tunnel (`tunnel_area` with a height) | Outline and height | Steel arches 4m apart, a 1.1m concrete wall, and, following aerial photos of the Seokgye Station soundproof tunnel, green panels and a transparent strip along the top |
+| Hillside tunnel (`tunnel_area` without a height, `tunnel_line`) | Outline and entrance line | A 6.4m arch with a concrete portal wall, a dark lining and lights for the first 14m, and earth covering the top |
+| Construction site or empty lot (`site`) | Outline and status | A construction site has a 3m steel hoarding and gate, bare earth, piles of rebar, H-beams, and plywood, a two-story office, and mounds of soil. Sites of at least 900㎡ have one tower crane. [Redevelopment zones after demolition](../../design/landmarks/CHEONGNYANGNI-CANON.md#해체를-마친-정비구역) have no crane and show a pale rubble floor and covered mounds. Empty lots have bare earth and weeds |
+
+Stairs, slopes, and portal walls form one concrete mesh per tile. Only tiles with a soundproof tunnel or tunnel entrance add steel, transparent panel, and earth meshes. A construction site uses two meshes, earth and facilities, and is built together with the buildings so that its crane is visible from a distance. [Stairs, slopes, and tunnels](../../game-map/src/world-real/street-records.js) · [Construction sites](../../game-map/src/world-real/street-sites.js) · [Test](../../game-map/src/street-draw.test.js)
+
+## Rail Tracks
+
+Do not draw a building for a record that also lists a platform or soundproof tunnel as a one-story building without a height. The track records of Seoul tiles (`rail_line` in `street.records`) are the surface rail lines of the national continuous digital map, with one line per rail. Underground sections and sections covered by buildings or bridges are not in the records and are not drawn. Draw tracks on every tile that has records, regardless of region name.
+
+| What is drawn | Read from the source data | Rendering values |
+| --- | --- | --- |
+| Rails | Line position. Draw a rail once if two editions record it | Rusty sides and a bright top worn by wheels, 17cm high and 7cm wide. Join pieces that are straight to within 2cm into one bar of up to 15m |
+| Sleepers | Midline between two parallel rails 1.2~1.85m apart | 60cm apart and 2.4m long |
+| Ballast | Within 3.2m of a rail. Fill gaps between tracks of up to 6.4m | 32cm above the ground at a height evened out over 16m, with oil stains and rust between the rails. No grass or trees |
+| Platforms and platform roofs | Outlines (A0191221 · A0201222) | 1.1m above the rails. If only a roof is recorded and no rail lies under it, use the roof outline as the platform. White lines, yellow tactile paving, and columns 8m apart |
+| Overhead lines | Tracks classified as electric railway (`RRD004`) | Masts and lattice beams about 45m apart, with two wires above the center of the track |
+
+Where tracks meet a bridge, place them on the deck if the bridge runs parallel to them, or on the ground under the bridge if it crosses them. Fence data supplies fences, retaining walls, and barriers. Ballast, platforms, and overhead line masts are visible from a distance. Draw rails only within 320m and sleepers only within 110m. Beyond that, the ballast material paints the colors of the sleepers and rails in place. A tile uses up to six draw calls: ballast, facilities, rails, two for sleepers, and wires. Tiles without tracks add none. Place eight consecutive parallel sleepers as one model. Monorails and rides (`RRD005`·`RRD006`) have no ballast or sleepers. [Rail tracks](../../game-map/src/world-real/street-rails.js) · [Rails and sleepers](../../game-map/src/mapped/rail-lines.js) · [Test](../../game-map/src/street-draw.test.js)
+
 ## Roads and Building Ground Floors
 
 The terrain material draws roads directly on the ground. Roadways, sidewalks, and bike paths share a single top-down plan. The terrain shader uses that plan to place asphalt, paving blocks, and their boundaries. Only curbs, lane markings, stop lines, and crosswalks use overlay meshes. This keeps roads from floating above or sinking below the ground and reduces the triangle count. [Street plan](../../game-map/src/world-real/street-plan.js) · [Road material](../../game-map/src/world-real/street-surface.js) · [Lane markings and curbs](../../game-map/src/world-real/roads.js)

@@ -8,14 +8,17 @@ async function unpacked(response) {
 }
 const readBody = async response => JSON.parse(new TextDecoder().decode(await unpacked(response)));
 
-/** 파일 하나. 없으면 null. */
+/** 파일 하나. 없으면 null. 통신이 끊기거나 서버가 5xx로 답하면 한 번 더 받는다. */
 async function fetchJson(url, { fetcher, signal }) {
-  try {
-    const response = await fetcher(url, { signal });
-    return response.ok ? await readBody(response) : null;
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    return null;
+  for (let again = false; ; again = true) {
+    try {
+      const response = await fetcher(url, { signal });
+      if (response.ok) return await readBody(response);
+      if (again || response.status < 500) return null;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      if (again) return null;
+    }
   }
 }
 
@@ -33,7 +36,9 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
     model(hash) {
       if (!cache.has('model ' + hash)) {
         cache.set('model ' + hash, fetchJson(`${place}models/${hash}.json.gz`, { fetcher, signal })
-          .then(file => { if (file?.v !== 1 || !Array.isArray(file.ops)) throw new Error('부품 모형 ' + hash + '를 읽지 못했습니다.'); return file; }));
+          .then(file => { if (file?.v !== 1 || !Array.isArray(file.ops)) throw new Error('부품 모형 ' + hash + '를 읽지 못했습니다.'); return file; })
+          // 받지 못한 파일은 기억하지 않는다: 조각을 다시 지을 때 다시 받는다.
+          .catch(error => { cache.delete('model ' + hash); throw error; }));
       }
       return cache.get('model ' + hash);
     },
@@ -55,7 +60,7 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
       if (!hash) return Promise.resolve({});
       if (!cache.has(id)) {
         cache.set(id, fetchJson(`${place}tiles/${id}-${hash}.json.gz`, { fetcher, signal })
-          .then(file => (file?.v === 1 && file.tile === id ? file.buildings ?? {} : {}), () => ({})));
+          .then(file => { if (file?.v === 1 && file.tile === id) return file.buildings ?? {}; cache.delete(id); return {}; }, () => { cache.delete(id); return {}; }));
       }
       return cache.get(id);
     },

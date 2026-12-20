@@ -1,18 +1,21 @@
 """Turns Seoul zones' place candidates (two sources agreeing, made by src/features/manage-sources/seoul/zone_places.py) into
 places-only area files for scripts/register-area-course.mjs, one a zone (area code = zone name). No course: courses are frozen and
 participants make personal courses (PAUSE-TODO-PLAN H). The zones are the map's Seoul regions in their order
-(game-map/geodata/cities/seoul/regions.json), then any zone named after the folder whose candidates are ready before its region is
-(a zone the map is still building). Zones overlap: a place goes to the first zone that has it.
+(game-map/geodata/cities/seoul/regions.json), and src/features/manage-sources/seoul/zone_candidates.py says which places each has.
+Zones overlap: a place goes to the first zone that has it. Run it with a Python that has pyproj and shapely.
 정본: [서울 장소](../SOURCE-PIPELINE-CANON.md#서울-원천)
-Usage: python3 scripts/build-seoul-places.py <seoul cache folder> db/places/seoul [zone …]
+Usage: python3 scripts/build-seoul-places.py <seoul cache folder> db/places/seoul
 """
 import csv, io, json, math, sys
 from pathlib import Path
 
 BASE, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 REGIONS = json.loads((Path(__file__).resolve().parent.parent / 'game-map/geodata/cities/seoul/regions.json').read_text())
-ZONES = [region['id'] for region in REGIONS] + [zone for zone in sys.argv[3:] if zone not in {region['id'] for region in REGIONS}]
-missing = [zone for zone in ZONES if not (BASE / f'places/{zone}-places.geojson').exists()]
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src/features/manage-sources/seoul'))
+from zone_candidates import candidates, full_name  # noqa: E402
+ZONES = [region['id'] for region in REGIONS]
+CANDIDATES = candidates(BASE, REGIONS)
+missing = [zone for zone in ZONES if not CANDIDATES.get(zone)]
 if missing:
     sys.exit('장소 후보가 없는 구역: ' + ', '.join(missing) + ' (src/features/manage-sources/seoul/zone_places.py로 먼저 만든다)')
 SOURCES = {
@@ -46,9 +49,11 @@ def ars_numbers():
 
 TITLES = {region['id']: region.get('title', region['id']) for region in REGIONS} | {'samseong': '삼성·코엑스'}
 signs, kept, seen = ars_numbers(), set(), []
+# Public records that point at the wrong spot, as (longitude, latitude): 경복궁 수정전 had 광화문's; this is the middle of OpenStreetMap way 170199467.
+MOVED = {'OA-15487/549': (126.975951, 37.578972)}
 from collections import Counter
 for zone in ZONES:
-    features = json.loads((BASE / f'places/{zone}-places.geojson').read_text())['features']
+    features = CANDIDATES[zone]
     places = []
     for feature in features:
         props, point = feature['properties'], feature['geometry']['coordinates']
@@ -62,11 +67,12 @@ for zone in ZONES:
             if zone == 'namsan' and public['id'] in ('GGB101000048', 'GGB102000109'):
                 entrance = number.zfill(5) + '번 승차장'
         elif props['kind'] == 'park':
-            name, kind, entrance, record = props['name'], '공원', '앞에서 공원 안쪽이 보이게', public['source'] + '/' + public['id']
+            name, kind, entrance, record = full_name(props), '공원', '앞에서 공원 안쪽이 보이게', public['source'] + '/' + public['id']
         else:
             kind = LANDMARKS.get(osm.get('tag'), '명소')
             entrance = '앞에서 건물이 보이게' if kind in BUILDINGS else '앞에서 성문 전체가 보이게' if kind == '성문' else '앞에서 전체가 보이게'
             name, record = props['name'], public['source'] + '/' + public['id']
+        point = MOVED.get(record, point)
         provider, url, scope = SOURCES[public['source']]
         # One record a place across every zone, and two public files naming the same park or hall within 200 m are one place.
         if (provider, record) in kept or (kind != '버스정류장' and any(other[0] == name and metres(other[1], point) < 200 for other in seen)):
