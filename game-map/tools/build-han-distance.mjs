@@ -1,0 +1,56 @@
+// 정본: [먼 땅](../../design/TERRAIN-DATA-CANON.md#먼-땅)
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import sharp from 'sharp';
+import { tileOf } from '../src/mapped/tile-index.js';
+import { tileManifest } from '../src/mapped/load-tiles.js';
+import { containsPoint } from '../src/mapped/polygon-coverage.js';
+import { settleWideWater, wideLevels } from '../src/mapped/water-level.js';
+
+const root = new URL('../public/cities/seoul/', import.meta.url);
+const index = JSON.parse(readFileSync(new URL('tiles/index.json', root)));
+const { size } = index.grid, half = size / 2, segments = 12, pixel = 6;
+const han = 'streams/water/434';
+const water = [], bridges = [], paths = [];
+const bank = [Infinity, Infinity, -Infinity, -Infinity];
+function layer(id, name) {
+  const hash = index.tiles[id].layers[name][0].slice(0, 12);
+  const file = new URL(`tiles/${id}/${name}-${hash}.json`, root), gzip = new URL(file.href + '.gz');
+  return JSON.parse(existsSync(file) ? readFileSync(file) : gunzipSync(readFileSync(gzip))).data;
+}
+for (const id of Object.keys(index.tiles)) {
+  const surface = layer(id, 'surface');
+  const outlines = surface.water.filter(item => item.sourceId === han);
+  if (!outlines.length) continue;
+  const data = settleWideWater({ manifest: tileManifest(index, id), surface, elevation: layer(id, 'elevation') });
+  const [col, row] = tileOf(id), [mx, mz] = data.manifest.anchor;
+  const channel = surface.water.filter(item => item.sourceId === han || (item.source === 'cover' && outlines.some(outline =>
+    containsPoint(item, outline.point) || containsPoint(outline, item.point))));
+  if (!channel.length) continue;
+  const level = wideLevels(data), height = [];
+  for (let z = 0; z <= segments; z++) for (let x = 0; x <= segments; x++) {
+    const point = [x * size / segments - half, z * size / segments - half];
+    const item = channel.find(item => containsPoint(item, point)) ?? channel[0];
+    height.push(Math.round(level(item)(...point) * 10));
+  }
+  water.push([col, row, height]);
+  for (const item of channel) {
+    const rings = [item.ring, ...item.holes];
+    for (const ring of rings) for (const [x, z] of ring) {
+      bank[0] = Math.min(bank[0], mx + x); bank[1] = Math.min(bank[1], mz + z);
+      bank[2] = Math.max(bank[2], mx + x); bank[3] = Math.max(bank[3], mz + z);
+    }
+    paths.push(rings.map(ring => 'M' + ring.map(([x, z]) => `${(mx + x).toFixed(1)},${(mz + z).toFixed(1)}`).join('L') + 'Z').join(' '));
+  }
+  for (const bridge of layer(id, 'mobility').bridges) {
+    if (!bridge.crossesWater || bridge.stones || bridge.widthM < 5 || !bridge.ring || !Number.isFinite(bridge.deckY)) continue;
+    if (!bridge.ring.some(([x, z]) => Math.abs(x) <= half && Math.abs(z) <= half)) continue;
+    bridges.push([col, row, bridge.deckY, [bridge.ring, ...bridge.holes]]);
+  }
+}
+const [left, top] = bank.slice(0, 2).map(value => Math.floor(value / pixel) * pixel - pixel);
+const width = Math.ceil((bank[2] - left) / pixel) + 1, height = Math.ceil((bank[3] - top) / pixel) + 1;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${left} ${top} ${width * pixel} ${height * pixel}">`
+  + paths.map(path => `<path d="${path}" fill="white" fill-rule="evenodd"/>`).join('') + '</svg>';
+await sharp(Buffer.from(svg)).flatten({ background: '#000' }).webp({ lossless: true }).toFile(new URL('far/han.webp', root).pathname);
+writeFileSync(new URL('far/han.json', root), JSON.stringify({ bounds: [left, top, width * pixel, height * pixel], segments, water, bridges }) + '\n');

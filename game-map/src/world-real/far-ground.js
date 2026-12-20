@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
 import { detailLayer } from './detail-range.js';
+import { hanMask } from './far-han.js';
 import { dropOnUpload } from '../webgl-resources.js';
 
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
@@ -14,7 +15,7 @@ export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom 
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
-export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, towerCamera, signal, anisotropy = 4, detail, fetcher = fetch } = {}) {
+export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, towerCamera, signal, anisotropy = 4, detail, han, fetcher = fetch } = {}) {
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
   const { size, pitch } = meta.heights;
   if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
@@ -27,10 +28,11 @@ export async function loadFarGround(base, origin, { aim, overhead, overviewRadiu
   const length = 2 * (tower?.samples ?? side * side);
   const path = base + 'far/';
   const read = (file, length) => (local ? fetchLayer : fetchChecked)(path + file, fetcher, signal, length);
-  const [bytes, image, boxBytes] = await Promise.all([
+  const [bytes, image, boxBytes, river] = await Promise.all([
     read(tower?.heights ?? opening?.terrain.file ?? (local ? meta.districts.heights : meta.heights.file), length),
     fetchChecked(path + (tower?.picture ?? (crop ? crop.file : meta.picture.file)), fetcher, signal, 8_000_000),
     group.cells ? readDistrict(group, read) : read(group.file, group.count * 9),
+    han,
   ]);
   if (bytes.byteLength !== length || boxBytes.byteLength !== group.count * 9) throw new Error('먼 땅 자료의 크기가 다릅니다.');
   const values = local ? restoreHeights(bytes) : new Uint16Array(bytes.slice().buffer);
@@ -45,7 +47,7 @@ export async function loadFarGround(base, origin, { aim, overhead, overviewRadiu
   }
   const heights = Float32Array.from(raw, value => value / 10);
   const picture = await createImageBitmap(new Blob([image], { type: 'image/webp' }));
-  const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local, group.positionDelta), origin, { anisotropy, detail, crop, terrain: opening?.terrain });
+  const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local, group.positionDelta), origin, { anisotropy, detail, crop, han: river, terrain: opening?.terrain });
   ground.opening = opening;
   ground.tower = tower;
   ground.local = local;
@@ -113,7 +115,7 @@ const walls = ['#d9d6cf', '#cfc9bd', '#e4e2dc', '#bfc3c4', '#d3c7b4'].map(hex =>
 const roofs = ['#c6c4bd', '#c6c4bd', '#b9b8b2', '#7fa38b', '#7b98ab'].map(hex => new THREE.Color(hex)), pitched = new THREE.Color('#8b6d5c');
 
 // Which of the 5 × 5 tiles around the tile under the aim are built: one bit for each, row by row from the north-west.
-const builtAt = `
+export const builtAt = `
   uniform int farCells;
   uniform vec2 farCellCorner;
   uniform float farCellSize;
@@ -134,7 +136,7 @@ const heightAt = `
     return mix(mix(farHeight(node), farHeight(node + ivec2(1, 0)), part.x), mix(farHeight(node + ivec2(0, 1)), farHeight(node + ivec2(1, 1)), part.x), part.y);
   }`;
 
-export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, crop, terrain } = {}) {
+export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, crop, han, terrain } = {}) {
   const { pitch } = meta.heights, size = terrain?.side ?? meta.heights.size;
   const field = new THREE.DataTexture(heights, size, size, THREE.RedFormat, THREE.FloatType);
   field.needsUpdate = true;
@@ -152,9 +154,10 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     farHeights: { value: field }, farFirst: { value: first }, farCorner: { value: imageCorner }, farSpan: { value: crop ? pixel * crop.width : meta.span },
     farPitch: { value: pitch }, farSize: { value: size }, farAim: { value: new THREE.Vector2() }, farInner: { value: 800 }, farOuter: { value: 1e9 }, farDetail: { value: detail },
     farCells: { value: 0 }, farCellCorner: { value: new THREE.Vector2() }, farCellSize: { value: 960 },
+    ...han?.uniforms,
   };
   const material = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
-  material.customProgramCacheKey = () => 'far-ground';
+  material.customProgramCacheKey = () => han ? 'far-ground-han' : 'far-ground';
   material.userData.uniforms = uniforms;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
@@ -176,6 +179,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     `).replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, farHere - ${sink.toFixed(1)}, position.z);`);
     shader.fragmentShader = `
       ${builtAt}
+      ${han ? hanMask : ''}
       uniform vec2 farAim;
       uniform float farInner, farOuter;
       uniform sampler2D farDetail;
@@ -184,9 +188,13 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     ` + shader.fragmentShader.replace('void main() {', `void main() {
       // A built tile draws its own ground as far as the tiles are drawn; the far ground fills the rest, and the tiles not built yet.
       float farAway = distance(farWorld, farAim);
-      if (farOutside > .5 || farAway > farOuter || (farAway < farInner && farBuilt(farWorld))) discard;`).replace('#include <map_fragment>', `#include <map_fragment>
+      if (farOutside > .5 || farAway > farOuter || (farAway < farInner && farBuilt(farWorld))) discard;
+      ${han ? 'if (hanDepth(hanUv(farWorld)) >= .5) discard;' : ''}`).replace('#include <map_fragment>', `#include <map_fragment>
       // The picture's pixels are 18.75 m; the ground's own grain breaks them up.
       // The picture is drawn as the tiles' ground reads from above; their own shading of plots and joints takes this much off it.
+      ${han ? `float green = smoothstep(.015, .11, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
+      float gray = dot(diffuseColor.rgb, vec3(.28, .64, .08));
+      diffuseColor.rgb = mix(diffuseColor.rgb, gray * vec3(.97, 1., .87), green * .33) * mix(.90, .76, green);` : ''}
       diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);`);
   };
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);

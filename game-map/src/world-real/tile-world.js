@@ -47,7 +47,8 @@ import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
-import { insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
+import { loadFarHan } from './far-han.js';
+import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
 import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
@@ -212,16 +213,26 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const mirror = reflection ? sharedMirror(640) : undefined, mirrorSight = new THREE.Frustum(), mirrorMatrix = new THREE.Matrix4();
   if (mirror) lifetime.defer(() => mirror.dispose());
   // The ground past the built tiles, in place of the tiles still to come, and the ridges past the end on the ground; fetched with the first picture.
-  let far, closed = false;
-  lifetime.defer(() => { closed = true; far?.dispose(); });
+  let far, han, hanLoading, closed = false;
+  lifetime.defer(() => { closed = true; far?.dispose(); han?.dispose(); });
   let expanding = false, startsClose = false;
   const flightView = { inner: 0, outer: 1e9, cells: 0, corner: [0, 0], size: frame.size, shown: true };
-  function fetchFar(aim, overhead = false, overviewRadius, towerCamera) {
+  async function fetchFar(aim, overhead = false, overviewRadius, towerCamera) {
     if (!far) far = null;
     expanding = true;
     // A city whose far ground is not built yet shows its tiles and the air past them.
     if (city && !city.far?.spanM) return;
-    return loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail }).then(ground => {
+    if (seoulCity) hanLoading ??= loadFarHan(base, index.regions[region], index.grid, mats, builtAt, signal).then(water => {
+        if (closed) return water.dispose();
+        han = water;
+        han.group.visible = false;
+        han.light(profile);
+        scene.add(han.group);
+        return han;
+      }, error => {
+        if (!signal?.aborted && !closed) console.error(error);
+    });
+    return loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail, han: hanLoading }).then(ground => {
       if (closed) return ground.dispose();
       if (far) {
         scene.remove(far.mesh);
@@ -616,7 +627,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) {
         if (!data.surface.water.length) return;
         // Wide water lies at the city's level, which runs down with the river from tile to tile.
-        const water = yield* mappedWaterSteps(data, { reflection: false, mirror, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: level });
+        const water = yield* mappedWaterSteps(data, { reflection: false, mirror, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: level, seoul: seoulCity });
         if (data.surface.water.some(item => item.role !== 'stream')) tile.river = true;
         // The squares of the river that reads the mirror, to draw the mirror only while one of them is in view.
         if (mirror) {
@@ -1097,6 +1108,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   function light(next, nextProfile, floor) {
     profile = nextProfile;
+    han?.light(profile);
     lighting.apply(next, profile, mats, { light() {} }, sky);
     film.light(profile, floor, tileAt(cameraTarget.x, cameraTarget.z)?.data.elevation.waterY ?? 0);
     reliefSun.value.set(profile.sun.position[0], profile.sun.position[2]).normalize();
@@ -1232,6 +1244,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     fly(camera, target) {
       cameraTarget.copy(target);
       far.update(camera, target, flightView);
+      han?.update(target, 0, far.reach * Math.SQRT2, true);
       film.reach(far.reach);
       film.far(far.reach, 0);
       sky.follow(camera);
@@ -1268,6 +1281,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           else if (far.opening && namsanViewRadius(camera, target) > far.opening.radius - 120) fetchFar(target.clone(), true);
         }
         far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20 });
+        han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown);
         film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
       }
       each(tile => {
