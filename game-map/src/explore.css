@@ -60,8 +60,8 @@ body[data-explore]:not([data-battle]) .stage > .music-player:not([hidden]) { top
   body[data-explore]:has(#course-now:not([hidden])) .trail-panel { top:calc(max(12px,env(safe-area-inset-top)) + 90px) }
 }
 @media (width <= 850px), (height < 500px) {
-  body[data-explore] .trail-panel { transition:translate .2s ease }
-  @starting-style { body[data-explore] .trail-panel:not([hidden]) { translate:0 24px } }
+  body[data-explore] .trail-panel { clip-path:inset(0); transition:clip-path .2s ease }
+  @starting-style { body[data-explore] .trail-panel:not([hidden]) { clip-path:inset(100% 0 0) } }
 }
 @media (prefers-reduced-motion:reduce) { body[data-explore] .trail-panel { transition:none } }
 img.mode-previous { object-fit:cover }

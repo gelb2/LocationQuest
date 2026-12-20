@@ -561,7 +561,7 @@ export function startMappedExplorer(configuration, boot) {
       const dest=center&&tileFrame(tileIndex,opened).point(center[1],center[0]);
       if(next)await renderer.stageBattle(dest,progress);
       const nextAddress=mapModeAddress(location.search,city.id,region.id,next,center);
-      await fade(()=>source?.snapshot()??(fromBoot?element('boot-poster').querySelector('img'):undefined),time==='night',seconds=>{
+      await fade(()=>source?.snapshot()??(fromBoot?element('boot-poster').querySelector('img'):undefined),dayTimeOf(clock)==='night',seconds=>{
         renderer.mix(next,seconds);
         dispatchEvent(new CustomEvent('lq:mode-sound',{detail:{next,seconds}}));
       },()=>{
@@ -671,7 +671,7 @@ export function startMappedExplorer(configuration, boot) {
     if(boot&&!address.has('city')&&!address.has('battle')){
       const show=()=>{
         boot.returning(renderer);
-        renderer?.enterFlight();
+        renderer?.enterFlight?.();
         if(renderer?.flyingOver)boot.ready(renderer);
       };
       if(battle)changeMode(false,true).then(show);

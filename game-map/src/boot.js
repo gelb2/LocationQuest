@@ -6,7 +6,9 @@ export function mountBoot() {
   const boot = {
     looking: !posterOnly,
     get onScreen() { return !screen.hidden; },
-    ready(scene) {
+    async ready(scene) {
+      await screen.querySelector('img').decode().catch(() => {});
+      if (screen.hidden || !boot.looking) return;
       performance.mark('서울 비행 첫 장면');
       screen.dataset.live = '';
       start = setTimeout(() => {

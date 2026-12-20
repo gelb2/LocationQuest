@@ -24,9 +24,6 @@ AREA = json.loads((ROOT / "db/places/walk-songjeong.json").read_text())
 
 
 def check_service_screens(query, guarded_node, app_env):
-    # Every tile of Seoul is made, so the first screen names the whole city (src/shared/ui/city-maps.ts).
-    seoul_line = "서울시 25개 구 전역"
-
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -35,12 +32,13 @@ def check_service_screens(query, guarded_node, app_env):
     app = subprocess.Popen([*guarded_node, "node_modules/.bin/next", "start", "--hostname", "127.0.0.1", "--port", str(port)],
                            cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    def call(method, path, body=None, cookie="", **more):
+    def call(method, path, body=None, cookie="", binary=False, **more):
         headers = {"Host": HOST, "Origin": ORIGIN, "Cookie": cookie, "Content-Type": "application/json", **more}
         with closing(HTTPConnection("127.0.0.1", port, timeout=10)) as client:
             client.request(method, path, None if body is None else json.dumps(body), headers)
             answer = client.getresponse()
-            return answer.status, html.unescape(answer.read().decode().replace("<!-- -->", "")), answer.getheader("set-cookie") or ""
+            payload = answer.read()
+            return answer.status, payload if binary else html.unescape(payload.decode().replace("<!-- -->", "")), answer.getheader("set-cookie") or ""
 
     try:
         for _ in range(50):
@@ -50,16 +48,25 @@ def check_service_screens(query, guarded_node, app_env):
             except OSError:
                 time.sleep(0.2)
         status, text, _ = call("GET", "/")
-        assert status == 200 and "공개 자료로 그린 경기도 광주시와 서울시" in text, status
-        assert "city=gwangju&view=3d" in text and "city=seoul" in text and seoul_line in text, seoul_line
-        # The game mode opens from the first screen, with its own bundle of three.js and no outside address.
-        assert 'href="/game-mode"' in text and "게임 모드" in text
-        assert text.count('battle=1"') == 2 and "경기 광주 전투" in text and "서울 전투" in text and "자동 전투" not in text
+        assert status == 200 and '<h1 id="boot-title">LocationQuest</h1>' in text, status
+        assert 'data-entry="explore">서울 탐색' in text and 'data-entry="battle">ARGOS 투입' in text
+        assert 'href="/game-map/index.html?city=gwangju&view=3d"' in text
+        assert text.count('battle=1"') == 2 and "경기 광주 전투" in text
+        assert all(f'href="{url}">{label}' in text for url, label in [
+            ('/account', '내 코스'), ('/connect', 'AI 연결'), ('/game-mode', '전차 시안'), ('/licenses', '라이선스'),
+        ])
+        assert 'Claude·ChatGPT에서 개인 코스 만들기' not in text
+        assert call("GET", "/game-map/entry/seoul.webp", binary=True)[0] == 200
+        for route in ('/?city=seoul&view=2d', '/?battle=1'):
+            status, linked, _ = call("GET", route)
+            assert status == 200 and 'id="boot"' not in linked and 'id="scene"' in linked
         status, draft, _ = call("GET", "/game-mode")
         bundle = re.search(r'src="(/game-mode/assets/[^"]+\.js)"', draft)
         assert status == 200 and bundle and "https://" not in draft, status
         assert call("GET", bundle.group(1))[0] == 200 and call("GET", "/game-mode/audio/sounds.json")[0] == 200
-        assert 'href="/signup' not in text and 'href="/login' not in text and "회원가입" in text and "연결하기" in text
+        status, guide, _ = call("GET", "/connect")
+        assert status == 200 and "Claude·ChatGPT에서 개인 코스 만들기" in guide and "연결하기" in guide
+        assert 'href="/signup' not in text and 'href="/login' not in text
         for page in ("/signup", "/login", "/ranking", "/chat", "/check", "/account/join", "/quests/" + AREA["course"]["runId"]):
             status, text, _ = call("GET", page)
             assert status == 404 and "화면을 찾을 수 없습니다" in text, page

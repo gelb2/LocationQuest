@@ -464,11 +464,11 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       async stageBattle(center, progress) {
         const start = battleSite(center);
-        await world.prepareBattle(start.at, progress);
-        progress(.66);
         const pose = flyover ? {
           offset: flyover.camera.position.clone().sub(flyover.target).toArray(),
         } : cameras.state;
+        await world.prepareBattle(start.at, progress);
+        progress(.66);
         if (!prepared) {
           prepared = await makeBattle(start);
           prepared.position(null, pose);

@@ -276,3 +276,4 @@ body[data-battle][data-battle-idle] :is(#battle-ammo, #battle-hints, .music-key,
   body[data-battle][data-battle-idle] :is(#battle-ammo, #battle-hints, .music-key, .music-player, #timeline, #fire-pad, #stick-base) { transition: none; }
 }
 body[data-battle] #battle-feeds { top:calc(var(--battle-top) + 48px) }
+@media (width < 600px), (height < 600px) { body[data-battle] { --battle-feed:84px } }

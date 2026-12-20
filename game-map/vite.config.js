@@ -1,5 +1,5 @@
 // 정본: [구역](../design/RENDERING-STRATEGY-CANON.md#구역)
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { constants, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
 import { packSeoulDistance } from './tools/pack-seoul-distance.mjs';
@@ -29,13 +29,20 @@ const oneAtATime = () => {
 };
 
 const packedLayers = () => {
-  let out;
+  let out, files;
   return {
     name: 'packed-layers',
     apply: 'build',
-    configResolved(config) { out = config.build.outDir; },
+    configResolved(config) {
+      out = resolve(config.root, config.build.outDir);
+      files = config.publicDir;
+    },
     async closeBundle() {
-      const page = readFileSync(join(out, 'index.html'), 'utf8');
+      const index = join(out, 'index.html');
+      if (!existsSync(index)) return;
+      // 원본과 빌드 파일을 함께 두는 동안 복제 가능한 볼륨에서는 같은 디스크 블록을 쓴다.
+      if (files) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
+      const page = readFileSync(index, 'utf8');
       writeFileSync(join(out, 'home.html'), page
         .replace('<body>', '<body data-boot>')
         .replace('<!-- boot -->', readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8'))
@@ -94,4 +101,4 @@ const battlePrefetch = () => ({
   },
 });
 
-export default { plugins: [battleModules(), battlePrefetch(), oneAtATime(), packedLayers()], build: { rollupOptions: { output: { chunkFileNames } } } };
+export default { plugins: [battleModules(), battlePrefetch(), oneAtATime(), packedLayers()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
