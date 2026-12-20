@@ -82,7 +82,7 @@ export function projectileShape(kind) {
   return grp;
 }
 
-export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, homingTarget = null, targetMode = 'both' }) {
+export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, owner = null, homingTarget = null, targetMode = 'both' }) {
   const grp = projectileShape(kind).clone();
   grp.position.copy(pos);
   scene.add(grp);
@@ -97,7 +97,7 @@ export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, ho
     : (kind === 'grenade' ? 2.4
     : ((kind === 'missile' || kind === 'enemyRocket') ? 2.1 : 1.1)));
   if (field.ready) field.onShot(kind, fromEnemy);
-  projectiles.push({ grp, vel: vel.clone(), kind, fromEnemy, age: 0, grav, maxLife, homingTarget, targetMode, prevTargetDist: null, speed: vel.length() });
+  projectiles.push({ grp, vel: vel.clone(), kind, fromEnemy, owner, age: 0, grav, maxLife, homingTarget, targetMode, prevTargetDist: null, speed: vel.length() });
 }
 
 // WWII Battleship Main-Battery Style Multi-Stage Muzzle Blast Animation
