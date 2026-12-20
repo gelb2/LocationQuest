@@ -14,6 +14,7 @@
 
 - 변경 순서는 **사용자 지시 → PRD 검토·수정 → 하위 정본 검토·수정 → 코드 수정 → 검증**이다. 단계마다 할 일은 PRD의 [문서 권한과 변경 순서](PRD.md#문서-권한과-변경-순서)에 있다. PRD와 하위 정본에 고칠 내용이 없으면 검토 근거를 작업 기록에 적는다.
 - 규칙은 [문서 관계도](CANONICAL.md)의 요구별 담당 정본에서 찾는다. 두 문서가 다르면 [문서 등급](CANONICAL.md#문서-등급)이 높은 쪽을 따르고 낮은 쪽을 고친다. 조사·실행 근거는 [안내와 기록 문서](CANONICAL.md#안내와-기록-문서)에 있다.
+- **새 게임·게임 모드·놀이를 기획하면 [기획 정론](design/GAME-PLANNING-CANON.md)부터 읽는다(2026-12-20 사용자 지시).** 일러스트 → 기획 → 개발 순서다. 서로 다른 컨셉아트 여러 장에서 플레이를 상상하고, 시안을 고르고, 필요하면 프로토타입으로 확인하고, 한 판이 돌아갈 MVP의 틀을 잡은 뒤 본개발한다.
 - 브랜치 생성·통합·릴리스는 [브랜치 관리 정본](BRANCH-MANAGEMENT.md), 로컬 개발·검증과 루비얀카의 실행 환경은 [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md), LLM 키와 인증 토큰은 [LLM 키 관리 정본](LLM-SECRET-CANON.md)을 따른다.
 - 화면·지도의 색, 글자, 버튼, 배치, 움직임과 2D·3D 품질 하한은 [시각 디자인 정본](VISUAL-DESIGN-CANON.md)을 따른다. 지면·수면·오브젝트의 재질·조명·효과를 작업할 때 [render-locationquest-environments](.agents/skills/render-locationquest-environments/SKILL.md)를 적용한다.
 - **3D 스킬은 반드시 쓴다(2026-12-13 사용자 지시).** 3D 작업을 시작하기 전에 `.agents/skills/threejs-*` 여덟 스킬(geometry·materials·textures·lighting·shaders·postprocessing·animation·performance) 본문을 모두 읽고 그 규칙대로 한다. 작업 보고에는 스킬별로 적용한 규칙을 표로 적는다. ShuraHall에서 들여온 [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) MIT 배포본이고 사용 허가는 `.agents/skills/LICENSE.threejs-skills`에 있다.
