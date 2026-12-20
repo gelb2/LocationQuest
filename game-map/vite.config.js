@@ -77,4 +77,21 @@ const battleModules = () => {
   } };
 };
 
-export default { plugins: [battleModules(), oneAtATime(), packedLayers()], build: { rollupOptions: { output: { chunkFileNames } } } };
+const battlePrefetch = () => ({
+  name: 'battle-prefetch',
+  generateBundle(_options, bundle) {
+    const index = Object.values(bundle).find(item => item.facadeModuleId?.endsWith('/battle/index.js'));
+    if (!index) return;
+    const files = new Set();
+    function visit(name) {
+      const chunk = bundle[name];
+      if (files.has(name) || chunk?.type !== 'chunk') return;
+      files.add(name);
+      for (const dependency of [...chunk.imports, ...chunk.dynamicImports]) visit(dependency);
+    }
+    visit(index.fileName);
+    this.emitFile({ type: 'asset', fileName: 'battle-prefetch.json', source: JSON.stringify([...files]) });
+  },
+});
+
+export default { plugins: [battleModules(), battlePrefetch(), oneAtATime(), packedLayers()], build: { rollupOptions: { output: { chunkFileNames } } } };

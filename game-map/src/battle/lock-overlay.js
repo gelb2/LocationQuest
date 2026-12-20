@@ -75,6 +75,7 @@ export function openLockOverlay(field, late, camera) {
       }
       dirty = true;
     },
+    show(on) { canvas.hidden = !on; },
     dispose() { canvas.remove(); },
   };
 }

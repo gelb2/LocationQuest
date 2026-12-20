@@ -202,7 +202,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   box.setIndex(kept.flatMap(group => [...shape.index.array.slice(group * 6, group * 6 + 6)]));
   shape.dispose();
   const step = meta.span / 65535;
-  let room = 0, placed = new THREE.Vector2(Infinity, Infinity), pickedFor = '';
+  let room = 0, placed = new THREE.Vector2(Infinity, Infinity), pickedFor = {};
   function grow(need) {
     room = Math.max(4096, 2 ** Math.ceil(Math.log2(need)));
     box.setAttribute('farBox', new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4));
@@ -344,9 +344,10 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       }
       if (!shown) return;
       mesh.position.set(first.x + Math.round((target.x - first.x) / pitch) * pitch, 0, first.y + Math.round((target.z - first.y) / pitch) * pitch);
-      const state = [inner, outer, cells, corner, size].join();
-      if (Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || state !== pickedFor) {
-        pickedFor = state;
+      if (Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep ||
+          pickedFor.inner !== inner || pickedFor.outer !== outer || pickedFor.cells !== cells ||
+          pickedFor.x !== corner[0] || pickedFor.z !== corner[1] || pickedFor.size !== size) {
+        Object.assign(pickedFor, { inner, outer, cells, x: corner[0], z: corner[1], size });
         pick(target, { inner, outer, cells, corner, size });
       }
       uniforms.farAim.value.set(target.x, target.z);

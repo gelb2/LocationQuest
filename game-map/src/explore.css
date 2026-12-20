@@ -21,8 +21,8 @@ body[data-explore] .trail-panel {
   width:min(350px,90vw); z-index:8; overflow:auto; overscroll-behavior:contain; border:0; background:#0e1416f0;
 }
 .area-picker { padding:14px 54px 4px 16px }
-.area-picker .cities { margin:0; flex-wrap:wrap }
-.area-picker .cities a, .area-picker .region-views button { color:#eef2ee; background:none; border-color:#ffffff44; min-height:44px }
+.area-picker :is(.cities,.region-views) { display:flex; margin:0 0 4px; gap:4px; flex-wrap:wrap }
+.area-picker :is(.cities a,.region-views button) { display:inline-flex; align-items:center; min-height:44px; padding:0 8px; color:#eef2ee; background:none; border:1px solid #ffffff44; text-decoration:none; font-size:.85rem }
 .area-picker .cities a[aria-current=page], .area-picker button[aria-pressed=true] { color:#0e1416; background:#fac84d }
 .area-picker select { width:100%; min-height:44px; margin-top:8px; background:#10191d; color:#eef2ee; border:1px solid #ffffff44; padding:0 8px; font:inherit }
 .place-close { position:absolute; right:6px; top:6px; display:grid; place-items:center }
@@ -38,9 +38,30 @@ body[data-boot] :is(.place-name,.tools,#timeline,.music-key,.music-player) { dis
   body[data-explore]:not([data-battle]) .stage > .music-key { bottom:calc(max(10px,env(safe-area-inset-bottom)) + 50px) }
 }
 @media (width <= 850px), (height < 500px) {
-  body[data-explore] .trail-panel { inset:auto 0 0; width:auto; max-height:min(52dvh,480px); padding-bottom:env(safe-area-inset-bottom); border-top:1px solid #fff3 }
+  body[data-explore] .trail-panel { inset:auto 0 calc(max(10px,env(safe-area-inset-bottom)) + 106px); width:auto; max-height:min(52dvh,480px); padding-bottom:env(safe-area-inset-bottom); border-top:1px solid #fff3 }
 }
 @media (prefers-reduced-motion:reduce) { body[data-explore]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player) { transition:none } }
 #mode-switch { position:fixed; z-index:9; top:max(12px,env(safe-area-inset-top)); right:max(14px,env(safe-area-inset-right)); min-height:44px; padding:0 10px; border:0; background:none; color:#f6f8f6; font:650 1rem system-ui,sans-serif; text-shadow:0 1px 6px #040608; white-space:nowrap }
 #mode-switch:hover { color:#fac84d }
 body[data-boot] #mode-switch, body[data-battle] #mode-switch { display:none }
+#mode-fade { position:fixed; inset:0; z-index:100; opacity:0; background:#fff; pointer-events:none }
+.mode-previous { display:block; width:100%; height:100% }
+#mode-switch::after { content:''; position:absolute; left:10px; right:10px; bottom:3px; height:1px; background:#fac84d; transform-origin:left; transform:scaleX(var(--ready,0)); transition:transform .18s ease }
+body[data-explore][data-battle]:not([data-boot]) #mode-switch:not([hidden]) { display:block; transition:opacity .25s ease }
+body[data-battle][data-battle-idle] #mode-switch:not(:focus-visible):not([aria-busy=true]) { opacity:0; pointer-events:none }
+@media (prefers-reduced-motion:reduce) { #mode-switch, #mode-switch::after { transition:none!important } }
+.mode-staged { visibility:hidden }
+body[data-battle] .map-markers { display:none }
+#boot a[data-entry] { position:relative }
+#boot a[data-entry]::after { content:''; position:absolute; bottom:0; inset-inline:0; height:1px; background:#fac84d; transform-origin:left; transform:scaleX(var(--ready,0)) }
+
+body[data-explore]:not([data-battle]) .stage > .music-player:not([hidden]) { top:auto; bottom:calc(max(10px,env(safe-area-inset-bottom)) + 104px) }
+@media (min-width:851px) and (min-height:500px) {
+  body[data-explore]:has(#course-now:not([hidden])) .trail-panel { top:calc(max(12px,env(safe-area-inset-top)) + 90px) }
+}
+@media (width <= 850px), (height < 500px) {
+  body[data-explore] .trail-panel { transition:translate .2s ease }
+  @starting-style { body[data-explore] .trail-panel:not([hidden]) { translate:0 24px } }
+}
+@media (prefers-reduced-motion:reduce) { body[data-explore] .trail-panel { transition:none } }
+img.mode-previous { object-fit:cover }

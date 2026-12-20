@@ -111,8 +111,8 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard, battle: roams }, { reflection, lifetime, signal, time }) {
-  const battle = roams ? (await import('../battle/hooks.js')).hooks : undefined;
+export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard, battle: roams, battleReady }, { reflection, lifetime, signal, time }) {
+  const battle = roams || battleReady ? (await import('../battle/hooks.js')).hooks : undefined;
   const frame = tileFrame(index, region), half = frame.half;
   const seoulCity = city?.id === 'seoul';
   // Where the summit tower stands against the frame of this view: a view that opens on the tower gets its opening and landing care.
@@ -1040,6 +1040,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   /** Fetches and lets go of tiles for where the camera looks and where it is heading. */
   let last = new THREE.Vector3(Infinity, 0, 0), velocity = new THREE.Vector2(), lastTime = 0;
+  let preparing;
   function stream(target, seconds) {
     if (lastTime && seconds > lastTime) {
       const gap = seconds - lastTime;
@@ -1049,6 +1050,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     last.copy(target);
     const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, needed);
     const want = [...frame.around(target.x, target.z, needed), ...ahead].map(({ id }) => id);
+    if (preparing) want.unshift(preparing);
     for (const tile of [...tiles.values()]) {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
       if (away > kept && !want.includes(tile.id)) close(tile);
@@ -1200,6 +1202,28 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       lighting.follow(camera);
       await renderer.compileAsync(scene, camera);
     },
+    async prepareBattle([x, z], progress) {
+      const id = preparing = frame.at(x, z);
+      try {
+        while (!tiles.get(id)?.terrainAt || busy(tiles.get(id))) {
+          if (modelError) throw modelError;
+          signal?.throwIfAborted();
+          if (!tiles.has(id) && !open(id)) {
+            let farthest, distance = frame.size * 2;
+            for (const tile of tiles.values()) {
+              const away = Math.hypot(tile.offset[0] - cameraTarget.x, tile.offset[1] - cameraTarget.z);
+              if (away > distance) { farthest = tile; distance = away; }
+            }
+            if (farthest) { close(farthest); open(id); }
+          }
+          const tile = tiles.get(id);
+          if (tile?.state === 'failed' || !index.tiles[id]) throw new Error('전투 시작 자리를 열 수 없습니다.');
+          progress(tile?.terrainAt ? .55 : .3);
+          grow(performance.now() + 5, true);
+          await new Promise(resolve => setTimeout(resolve, 45));
+        }
+      } finally { preparing = undefined; }
+    },
     async warmFlight(camera, target) {
       await fetchFar();
       if (!far) throw new Error('서울 상공 자료를 열 수 없습니다.');
@@ -1220,7 +1244,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       else if (camera.zoom > 2) eye.copy(target);
       else eye.set(Infinity, 0, Infinity);
       watch(camera);
-      const above = !camera.isPerspectiveCamera;
+      const above = !camera.isPerspectiveCamera || camera.userData.mapAerial === true;
       if (!board) stream(target, seconds);
       queuePieces();
       refine(camera, target);
@@ -1230,7 +1254,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         // and the far ground fills the tiles near the aim that are not built yet.
         const shown = Boolean(far) && (above || missing), drawn = shown && above ? longest : end;
         reach.aim(target, drawn);
-        film.reach(end);
+        film.reach(camera.userData.mapAerial && far ? far.reach : end);
         // On the ground the ridges past the end stand above the haze as they do in a photograph.
         if (far === undefined) {
           const opening = opensOnTower && above && !startsClose;

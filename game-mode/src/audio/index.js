@@ -24,6 +24,14 @@ class GameAudio extends HeavyTankAudio {
     try { Object.assign(this.mix, JSON.parse(localStorage.getItem('lq-game-mode-sound') ?? '{}')); } catch { /* 저장값이 없거나 깨짐: 기본값 */ }
   }
 
+  fadeMode(on, seconds) {
+    this.modeGain = on ? 1 : 0;
+    if (!this.outlet) return;
+    const { currentTime } = this.ctx, { gain } = this.outlet;
+    gain.cancelScheduledValues(currentTime);
+    gain.setValueAtTime(gain.value, currentTime);
+    gain.linearRampToValueAtTime(this.modeGain * (this.underMusic ? UNDER_MUSIC : 1), currentTime + seconds);
+  }
   /** 원본 합성음 모선(master)은 효과음 크기, musicBus 는 음악 크기를 맡는다. */
   init() {
     super.init();
@@ -39,7 +47,7 @@ class GameAudio extends HeavyTankAudio {
     if (!this.ctx) return;
     const { music, sfx, musicMute, sfxMute } = this.mix;
     this.master.gain.setTargetAtTime(0.94 * (sfxMute ? 0 : sfx), this.ctx.currentTime, 0.05);
-    this.outlet.gain.setTargetAtTime(this.underMusic ? UNDER_MUSIC : 1, this.ctx.currentTime, 0.15);
+    if (this.modeGain !== 0) this.outlet.gain.setTargetAtTime(this.underMusic ? UNDER_MUSIC : 1, this.ctx.currentTime, 0.15);
     this.musicBus.gain.value = musicMute ? 0 : music;
     if (this.bgmOn && this.bgmGain) this.bgmGain.gain.setTargetAtTime(0.22 * (musicMute ? 0 : music), this.ctx.currentTime, 0.05);
   }

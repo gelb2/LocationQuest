@@ -37,7 +37,8 @@ export function wireField(renderer, world, start) {
   wireDecks(renderer, world);
   const streets = wireStreets(renderer, world);
   wireDrivers();
-  wireRoads(world, new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' }));
+  const worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' });
+  wireRoads(world, worker);
 
   hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.openStreets(tile); field.closeRoads(); };
   hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.closeDrivers(tile); field.closeStreets(tile); field.tiles.delete(tile.id); field.closeRoads(); };
@@ -86,9 +87,9 @@ export function wireField(renderer, world, start) {
   // 탱크: 조각이 선 땅만 밟고, 강에는 들어가지 못한다. 다리가 끊겨 강에 떨어진 탱크는 걸어 나올 수 있다.
   const before = new THREE.Vector3();
   const wade = (x, z, y) => { const sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y); for (const [lx, lz] of feet) { const px = x + lx * cos + lz * sin, pz = z - lx * sin + lz * cos; if (field.water(px, pz) === 1 && !field.deckAt(px, pz, y)) return true; } return false; };
-  field.placeTank = () => {
-    tankRoot.position.set(start.at[0], field.height(...start.at), start.at[1]);
-    tankRoot.rotation.y = start.yaw;
+  field.placeTank = (spot = start) => {
+    tankRoot.position.set(spot.at[0], field.height(...spot.at), spot.at[1]);
+    tankRoot.rotation.y = spot.yaw;
     Object.assign(tankRoot.userData, { surfY: tankRoot.position.y, surfPitch: 0, surfRoll: 0, fall: 0 });
     before.copy(tankRoot.position);
   };
@@ -139,5 +140,5 @@ export function wireField(renderer, world, start) {
     reach = reach === undefined || now < reach ? now : Math.min(far, reach + (now - reach) * Math.min(1, dt * 2.5));
     return reach;
   };
-  return streets;
+  return { ...streets, stopRoads: () => worker.terminate() };
 }

@@ -2,7 +2,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { detailLayer, skywardLayer } from './detail-range.js';
 
 export const flightPeriod = 90;
-const center = [126.986, 37.524];
+const center = [126.986, 37.511];
 
 export function flightPose(seconds, x, z, eye, target) {
   const a = Math.PI * 2 * seconds / flightPeriod - Math.PI / 2;
@@ -27,5 +27,13 @@ export function makeFlyover(frame) {
     camera.updateMatrixWorld();
   }
   at(0);
-  return { camera, target, at };
+  return {
+    camera, target, at,
+    resize(width, height) {
+      const aspect = width / height, poster = width <= 720 && aspect < 1 ? 540 / 1170 : 1920 / 1080;
+      camera.aspect = aspect;
+      camera.fov = 360 / Math.PI * Math.atan(Math.tan(53 * Math.PI / 360) * Math.min(1, poster / aspect));
+      camera.updateProjectionMatrix();
+    },
+  };
 }

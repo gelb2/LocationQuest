@@ -50,7 +50,12 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   const at = selector => bar.querySelector(selector), play = at('.time-play'), now = at('.time-now'), [digits, part] = now.children;
   const line = at('.time-line'), daylight = line.children[1], slider = at('input'), knob = at('b'), pace = at('.time-speed');
   [...at('.time-hours').children].forEach((label, index) => { label.style.left = index * 25 + '%'; });
-  if (battle) { bar.dataset.battle = ''; slider.tabIndex = -1; }
+  function setMode(on) {
+    battle = on;
+    bar.toggleAttribute('data-battle', on);
+    slider.tabIndex = on ? -1 : 0;
+  }
+  setMode(battle);
   home.append(bar);
 
   function draw() {
@@ -97,9 +102,9 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   line.addEventListener('pointermove', event => { if (line.hasPointerCapture(event.pointerId)) scrub(event); });
   // The map and the guns hear nothing of a hand on the bar.
   for (const type of ['pointerdown', 'wheel', 'dblclick', 'contextmenu', 'touchstart']) bar.addEventListener(type, event => event.stopPropagation(), { passive: true });
-  if (!battle) addEventListener('keydown', event => {
+  addEventListener('keydown', event => {
     const { target } = event;
-    if (event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || bar.hidden) return;
+    if (battle || document.body.hasAttribute('data-boot') || event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || bar.hidden) return;
     // A field being written in and a key reached with Tab keep their own space bar.
     if (target.isContentEditable || target.matches?.('textarea, select, input:not([type=range]), :is(button, a, summary):focus-visible')) return;
     event.preventDefault();
@@ -110,6 +115,7 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   return {
     /** The clock moved elsewhere: by the minute of the day outside, or by the light button of the 2D map. */
     set(next) { clock = next; draw(); },
+    setMode,
     show(on) { bar.hidden = !on; if (!on) run(false); },
   };
 }

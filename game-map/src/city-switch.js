@@ -59,7 +59,7 @@ export function showService(page, here, base, next) {
 }
 
 if (typeof document !== 'undefined') {
-  const here = cityOf(location.search), base = import.meta.env.BASE_URL;
+  const here = cityOf(document.getElementById('boot') ? '?city=seoul' : location.search), base = import.meta.env.BASE_URL;
   // The explorer moves the same city links into its place panel.
   showCities(document, here, base);
   // The same answer the panel's course link reads (mapped/next-step.js); without a game server the page stays as it is.

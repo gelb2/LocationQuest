@@ -5,6 +5,7 @@ export function mountBoot() {
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const boot = {
     looking: !posterOnly,
+    get onScreen() { return !screen.hidden; },
     ready(scene) {
       performance.mark('서울 비행 첫 장면');
       screen.dataset.live = '';
@@ -12,6 +13,12 @@ export function mountBoot() {
         performance.mark('서울 비행 시작');
         scene.startFlight();
       }, 600);
+    },
+    returning(scene) {
+      screen.hidden = false;
+      delete screen.dataset.live;
+      document.body.dataset.boot = '';
+      boot.looking = Boolean(!posterOnly && scene);
     },
     failed() { boot.looking = false; boot.failedWebgl = true; },
     leave() {

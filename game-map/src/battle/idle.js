@@ -78,6 +78,14 @@ export function mountIdle({
   return {
     wake,
     start() { ready = true; wake(); },
+    stop() {
+      ready = false;
+      clearTimeout(timer);
+      timer = undefined;
+      hover = hidden = false;
+      keys.clear(); pointers.clear(); swallowed.clear();
+      body.removeAttribute(attribute);
+    },
     manual(on) { if (manual !== on) { manual = on; wake(); } },
   };
 }

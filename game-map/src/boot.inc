@@ -1,7 +1,7 @@
 <section id="boot" aria-labelledby="boot-title">
   <picture id="boot-poster">
     <source media="(max-width: 720px) and (orientation: portrait)" srcset="/game-map/entry/seoul-mobile.webp">
-    <img src="/game-map/entry/seoul.webp" alt="" fetchpriority="high" width="1920" height="1080">
+    <img src="/game-map/entry/seoul.webp" alt="" fetchpriority="high" elementtiming="서울 출발" width="1920" height="1080">
   </picture>
   <h1 id="boot-title">LocationQuest</h1>
   <p class="boot-description">공공 자료로 그린 서울과 경기도 광주시를 탐색하거나 ARGOS 전투에 들어갑니다.</p>

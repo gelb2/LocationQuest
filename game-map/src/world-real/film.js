@@ -351,15 +351,15 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     post(on) { raw = !on; },
     /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
     far(end, ridges = 0) { filmPass.uniforms.farEnd.value = end; filmPass.uniforms.ridgeEnd.value = ridges; },
-    render(scene, camera, seconds, target) {
+    render(scene, camera, seconds, target, output = null) {
       filmPass.uniforms.aim.value.copy(target);
       camera.getWorldDirection(filmPass.uniforms.forward.value);
       cache.render(scene, camera);
-      if (raw) return draw(rawPass, null);
+      if (raw) return draw(rawPass, output);
       camera.updateMatrixWorld();
       shared.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
       shared.eye.value.copy(camera.position);
-      shared.overview.value = !camera.isPerspectiveCamera;
+      shared.overview.value = !camera.isPerspectiveCamera || camera.userData.mapAerial === true;
       airPass.uniforms.seconds.value = seconds;
       airPass.uniforms.spread.value = camera.projectionMatrix.elements[5] / 2;
       airPass.uniforms.shadowMap.value = sun.shadow.map.depthTexture;
@@ -371,7 +371,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
         draw(mirrorPass, mirror);
       }
       draw(shrink, glow);
-      draw(filmPass, null);
+      draw(filmPass, output);
     },
     dispose() {
       for (const target of [picture, air, mirror, glow]) target.dispose();

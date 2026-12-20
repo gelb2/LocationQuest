@@ -28,13 +28,27 @@ export function openHud(canvas, city) {
   hud.innerHTML = body + display;
   ownStyles(hud);
   document.body.append(hud);
-  document.body.dataset.battle = city.id;
+  document.body.dataset.battleSetup = '';
   canvas.id = 'gl';
   // 지도가 열릴 때까지 로딩 문구만 보인다.
-  hud.style.visibility = 'hidden';
-  return () => {
-    hud.style.visibility = '';
-    setTimeout(() => { hud.querySelector('#battle-hints').hidden = true; }, 10000);
+  hud.hidden = true;
+  let timer;
+  const hints = hud.querySelector('#battle-hints');
+  return {
+    show() {
+      hud.hidden = false;
+      delete document.body.dataset.battleSetup;
+      document.body.dataset.battle = city.id;
+      hints.hidden = false;
+      timer = setTimeout(() => { hints.hidden = true; }, 10000);
+    },
+    hide() {
+      clearTimeout(timer);
+      hud.hidden = true;
+      document.getElementById('lab')?.classList.remove('open');
+      for (const key of ['battle', 'battleIdle', 'battleLab', 'battleSetup']) delete document.body.dataset[key];
+    },
+    destroy() { this.hide(); hud.remove(); },
   };
 }
 

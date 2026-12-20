@@ -1,3 +1,4 @@
+import { mountModeFade } from './mode-fade.js';
 import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { flightClock } from './flight-clock.js';
@@ -69,14 +70,13 @@ export function startMappedExplorer(configuration, boot) {
   const chrome=!board&&window.top===window&&!configuration.has('still')&&configuration.get('scene')!=='illustration'
     ? mountExploreChrome(stage,trail) : undefined;
   const switcher=element('mode-switch');
+  const fade=chrome&&mountModeFade();
+  let switching=false, previousView, parked, prefetched=false;
+  const exploreName=()=>city.id==='seoul'?'서울 탐색':'광주 탐색';
   if(chrome){
     trail.querySelector('.place-close').hidden=false;
     switcher.hidden=false;
-    switcher.onclick=()=>{
-      const center=renderer?.looking?.();
-      const address=center&&data?.manifest.originWgs84&&centerOf(data.manifest.originWgs84,center);
-      location.assign(mapModeAddress(location.search,city.id,region.id,true,address));
-    };
+    switcher.onclick=()=>changeMode(!battle);
   }
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
@@ -84,7 +84,7 @@ export function startMappedExplorer(configuration, boot) {
   // The city the address names (geodata/cities.json): its files lie under its own path, and it has its own regions.
   // 전투(battle=)는 두 도시의 3D 조각 지도에서 켠다. 광주는 시작 자리가 있는 구역을, 서울은 주소의 구역을 연다. 서울에서 구역을 적지 않으면 종로·광화문이다.
   let battle=configuration.has('battle')&&!board;
-  if(battle&&cityFor(configuration).id==='gwangju')configuration.set('region','gyeongan');
+  if(battle&&cityFor(configuration).id==='gwangju'&&!configuration.has('at'))configuration.set('region','gyeongan');
   else if(battle&&!cityFor(configuration).regions.some(({id})=>id===configuration.get('region')))configuration.set('region','jongno');
   const city=cityFor(configuration), base=import.meta.env.BASE_URL+city.path, regions=city.regions;
   const indexed=loadTileIndex(base).catch(error=>{console.error(error);return null;});
@@ -353,21 +353,54 @@ export function startMappedExplorer(configuration, boot) {
     }
   }
 
-  async function choose(next) {
-    if(!['2d','3d'].includes(next)||loading===next||(mode===next&&renderer))return;
+  async function choose(next, keep = false, there) {
+    if(!['2d','3d'].includes(next)||loading===next||(!keep&&mode===next&&renderer))return;
     const ticket=++generation;
-    controller?.abort();
+    if(next==='3d'&&parked){
+      if(keep){
+        previousView={renderer,data,live,mode,controller,mount:host.firstElementChild};
+        parked.mount.classList.add('mode-staged');
+        host.append(parked.mount);
+      }else{
+        dispose(renderer);
+        controller?.abort();
+        host.replaceChildren(parked.mount);
+      }
+      ({renderer,data,opened,live,controller}=parked);
+      mode='3d';
+      parked=null;
+      renderer.suspend(false);
+      if(there)renderer.moveTo(data.places.landmarks,tileFrame(tileIndex,opened).point(there[1],there[0]));
+      stops.replaceChildren();stopButtons=[];printStops();
+      if(!keep){
+        host.dataset.mode=mode;
+        modeForControls(mode);
+        history.replaceState(null,'',mapModeAddress(location.search,city.id,region.id,false));
+      }
+      return renderer;
+    }
+    if(next==='2d'&&renderer?.battleReady){
+      parked={renderer,data,opened,live,controller,mount:host.firstElementChild};
+      renderer.suspend(true);
+    }
+    const old=keep?{renderer,data,live,mode,controller,mount:host.firstElementChild}:undefined;
+    if(!keep&&!parked)controller?.abort();
     controller=new AbortController();
     const signal=controller.signal;
     // The 3D map opens again where it was left.
     if(renderer?.tiled)kept={view:renderer.view(),opened};
-    dispose(renderer);renderer=null;mode=null;loading=next;bar?.show(false);
-    controls.hidden=true;
-    stopButtons.forEach(button=>button.disabled=true);
-    buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
-    newOverlay((next==='2d'?'2D':'3D')+' 지도 여는 중');
+    if(!keep&&!parked)dispose(renderer);
+    renderer=null;mode=null;loading=next;
+    if(!keep)bar?.show(false);
+    if(!keep){
+      controls.hidden=true;
+      stopButtons.forEach(button=>button.disabled=true);
+      buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
+      newOverlay((next==='2d'?'2D':'3D')+' 지도 여는 중');
+    }
     const mount=document.createElement('div');mount.className='surface';
-    host.replaceChildren(mount);
+    if(keep){mount.classList.add('mode-staged');host.append(mount);}
+    else host.replaceChildren(mount);
     let candidate, restoring=false;
     const interrupted = () => {
       if(ticket!==generation || signal.aborted || !candidate)return;
@@ -383,12 +416,13 @@ export function startMappedExplorer(configuration, boot) {
     opening.catch(()=>{});
     try {
       // `tiles=0` opens the region alone, as before the tiles, for comparing the two.
-      tileIndex ??= next==='3d'&&configuration.get('tiles')!=='0' ? await indexed : null;
+      tileIndex ??= next==='3d'&&(keep||configuration.get('tiles')!=='0') ? await indexed : null;
       const tiled=next==='3d'&&Boolean(tileIndex);
       if(board&&next==='3d'&&!tiled)throw new Error('남산 지도 조각 목록을 열지 못했습니다.');
       const goalId=goal?.id;
       // A region's places carry over from one view to the other; each view keeps its own copy of the region.
       if(tiled?!data?.lite:data?.lite){
+        stops.replaceChildren();stopButtons=[];selected=-1;
         if(data&&!data.lite)loaded=undefined;
         data=undefined;live=undefined;network=undefined;walked=undefined;goal=undefined;
         stageNote.hidden=true;
@@ -404,7 +438,7 @@ export function startMappedExplorer(configuration, boot) {
       }
       if(!live){
         const step=await upcoming, {spot}=step;
-        if(spot&&!configuration.has('spot')&&inCity(spot)){configuration.set('spot',spot.latitude+','+spot.longitude);configuration.set('name',step.title);}
+        if(spot&&!over&&!configuration.has('spot')&&inCity(spot)){configuration.set('spot',spot.latitude+','+spot.longitude);configuration.set('name',step.title);}
         // On the map of tiles a place may lie anywhere a tile lies, not only inside the region it opened with.
         const frame=tiled?tileFrame(tileIndex,opened):undefined, onTiles=frame&&{point:frame.point,holds:(x,z)=>Boolean(tileIndex.tiles[frame.at(x,z)])};
         live=livePlaces(data,configuration,onTiles);
@@ -417,20 +451,20 @@ export function startMappedExplorer(configuration, boot) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),index=>select(index),{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,flyover:boot?.looking,onModelError:interrupted,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,battleReady:Boolean(chrome),flyover:boot?.looking,onModelError:interrupted,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(sun(next));
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
-      if (restoring) candidate.restore(kept.view);
+      if (restoring&&!keep) candidate.restore(kept.view);
       printStops();
       renderer=candidate;loading=null;mode=next;
       // The address names the view now shown, so the page opens it again.
       const address=new URLSearchParams(location.search);
       const shown=board&&next==='3d'?'board':next;
-      if(!boot?.looking&&address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
+      if(!keep&&!boot?.looking&&address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
       if(selected>=0)highlightSelected();
-      else if(!boot?.looking&&!board&&!battle&&live.mission&&!restoring){
+      else if(!keep&&!boot?.looking&&!board&&!battle&&live.mission&&!restoring&&!over){
         select(data.places.landmarks.indexOf(live.mission),false);
         renderer.detailView();
       }
@@ -439,21 +473,29 @@ export function startMappedExplorer(configuration, boot) {
       if(tiled&&!board&&!boot?.looking)watchArea(candidate,signal);
       else showRegion();
       host.classList.toggle('board',board&&tiled);
-      controls.hidden=false;detail.hidden=board&&tiled;
-      light.hidden=Boolean(bar)&&next==='3d';bar?.show(next==='3d');
+      if(!keep)modeForControls(next);
       stopButtons.forEach(button=>button.disabled=false);
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===next)));
       host.dataset.revision=data.manifest.revision;
-      host.dataset.mode=next;
+      if(!keep)host.dataset.mode=next;
+      if(keep)previousView=old;
+      switcher.textContent=battle?exploreName():'ARGOS 투입';
+      if(!battle&&!boot?.looking)prefetch();
       overlay.hidden=true;
       if(candidate.flyingOver)boot.ready(candidate);
-      if(boot?.choice)acceptBoot(boot.choice);
+      if(boot?.choice)queueMicrotask(()=>acceptBoot(boot.choice));
       mount.addEventListener('webglcontextlost',event=>{
         event.preventDefault();
         interrupted();
       },{capture:true,once:true});
+      return candidate;
     }catch(error){
       if(signal.aborted)return;
+      if(old){
+        dispose(candidate);mount.remove();
+        ({renderer,data,live,mode,controller}=old);loading=null;
+        throw error;
+      }
       if(boot?.looking){
         renderer=null;mode=null;loading=null;dispose(candidate);
         boot.failed();
@@ -468,26 +510,113 @@ export function startMappedExplorer(configuration, boot) {
     }
   }
 
+  function modeForControls(view) {
+    controls.hidden=false;
+    for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.mode===view));
+    detail.hidden=board&&view==='3d';
+    light.hidden=Boolean(bar)&&view==='3d';
+    bar?.setMode(battle);
+    bar?.show(view==='3d');
+  }
+
+  function prefetch() {
+    if(prefetched||!chrome||navigator.connection?.saveData)return;
+    prefetched=true;
+    (window.requestIdleCallback??setTimeout)(async()=>{
+      try {
+        const answer=await fetch(import.meta.env.BASE_URL+'battle-prefetch.json');
+        if(!answer.ok)return;
+        for(const path of await answer.json()){
+          const link=document.createElement('link');
+          link.rel='modulepreload';link.href=import.meta.env.BASE_URL+path;
+          document.head.append(link);
+        }
+      } catch { prefetched=false; }
+    });
+  }
+
+  function coords(point, sceneData = data) {
+    return point&&sceneData?.manifest.originWgs84&&centerOf(sceneData.manifest.originWgs84,point);
+  }
+
+  async function changeMode(next, fromHistory=false, fromBoot=false) {
+    if(switching||loading||!fade||next===battle)return;
+    switching=true;
+    const control=fromBoot?document.querySelector('[data-entry=battle]'):switcher;
+    control.setAttribute('aria-busy','true');
+    performance.mark('모드 전환 누름');
+    const progress=value=>{
+      const ready=String(value);
+      if(control.style.getPropertyValue('--ready')!==ready)control.style.setProperty('--ready',ready);
+    };
+    const source=renderer;
+    try{
+      progress(.12);
+      const center=coords(next?renderer?.looking?.():renderer?.tankPoint);
+      if(next&&!renderer?.tiled){
+        const first=renderer;
+        await choose('3d',Boolean(first),center);
+        if(!renderer?.tiled)throw new Error('3D 지도를 열지 못했습니다.');
+      }
+      const dest=center&&tileFrame(tileIndex,opened).point(center[1],center[0]);
+      if(next)await renderer.stageBattle(dest,progress);
+      const nextAddress=mapModeAddress(location.search,city.id,region.id,next,center);
+      await fade(()=>source?.snapshot()??(fromBoot?element('boot-poster').querySelector('img'):undefined),time==='night',seconds=>{
+        renderer.mix(next,seconds);
+        dispatchEvent(new CustomEvent('lq:mode-sound',{detail:{next,seconds}}));
+      },()=>{
+        previousView?.controller.abort();
+        previousView?.renderer.destroy();
+        previousView?.mount?.remove();
+        previousView=undefined;
+        host.querySelector('.mode-staged')?.classList.remove('mode-staged');
+        battle=next;
+        if(fromBoot)boot.leave();
+        chrome.open(false);
+        renderer.setBattle(next);
+        switcher.textContent=next?exploreName():'ARGOS 투입';
+        host.dataset.mode='3d';
+        modeForControls('3d');
+        if(!fromHistory)history.pushState(null,'',import.meta.env.BASE_URL+'index.html'+nextAddress);
+      });
+    }catch(error){
+      if(previousView){
+        dispose(renderer);
+        host.querySelector('.mode-staged')?.remove();
+        ({renderer,data,live,mode,controller}=previousView);
+        previousView=undefined;
+        modeForControls(mode);
+      }
+      if(fromBoot)boot.choice=undefined;
+      if(!fromBoot){status.textContent='전투 화면을 열 수 없습니다.';chrome.open(true);}
+      console.error(error);
+    }finally{
+      progress(0);
+      control.removeAttribute('aria-busy');
+      switching=false;
+    }
+  }
+
   document.addEventListener('click',event=>{
     const button=event.target.closest('[data-mode]');
-    if(button)choose(button.dataset.mode);
+    if(button&&!switching)choose(button.dataset.mode);
   });
   element('zoom-in').addEventListener('click',()=>renderer?.zoom(1.2));
   element('zoom-out').addEventListener('click',()=>renderer?.zoom(1/1.2));
   element('reset').addEventListener('click',()=>renderer?.reset());
   detail.addEventListener('click',()=>renderer?.detailView());
   locate.addEventListener('click',()=>{
-    if(!navigator.geolocation){status.textContent='이 브라우저에서는 위치를 볼 수 없습니다.';return;}
+    if(!navigator.geolocation){status.textContent='이 브라우저에서는 위치를 볼 수 없습니다.';chrome?.open(true);return;}
     status.textContent='내 위치를 찾는 중입니다.';
     if(watch!==undefined)navigator.geolocation.clearWatch(watch);
     let first=true;
     watch=navigator.geolocation.watchPosition(({coords})=>{
-      if(!live?.locate(coords)){status.textContent='지금 위치는 이 지도 밖입니다.';return;}
+      if(!live?.locate(coords)){status.textContent='지금 위치는 이 지도 밖입니다.';chrome?.open(true);return;}
       if(first)select(data.places.landmarks.indexOf(live.self),false);
       else{renderer?.refresh();guide();}
       first=false;
       locate.setAttribute('aria-pressed','true');
-    },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');},
+    },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');chrome?.open(true);},
     {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   });
   const times=Object.keys(dayTimes), nextTime=()=>times[(times.indexOf(time)+1)%times.length];
@@ -521,29 +650,46 @@ export function startMappedExplorer(configuration, boot) {
     if(renderer?.flow)renderer.flow(sun(mode));else renderer?.light(sun(mode));
   },20000);
   addEventListener('pagehide',()=>clearInterval(ticking),{once:true});
-  function acceptBoot(next) {
-    if(loading)return;
-    const address=new URLSearchParams({city:city.id,view:'3d'});
-    if(next==='battle')address.set('battle','1');
-    history.pushState(null,'',import.meta.env.BASE_URL+'index.html?'+address);
+  function acceptBoot(next, historyChange = false) {
+    if(loading||switching)return;
+    if(next==='battle'&&!boot.failedWebgl){changeMode(true,historyChange,true);return;}
+    if(next==='battle'){location.assign(document.querySelector('[data-entry=battle]').href);return;}
+    if(!historyChange)history.pushState(null,'',import.meta.env.BASE_URL+'index.html'+mapModeAddress(location.search,city.id,region.id,false));
     const liveFlight=renderer?.flyingOver;
     boot.leave();
-    if(liveFlight&&next==='explore'){
+    if(liveFlight){
       renderer.leaveFlight();
       watchArea(renderer,controller.signal);
+      prefetch();
       return;
     }
-    battle=next==='battle';
-    if(liveFlight){dispose(renderer);renderer=null;mode=null;}
-    choose(boot.failedWebgl&&!battle?'2d':'3d');
+    choose(boot.failedWebgl?'2d':'3d');
   }
+  addEventListener('popstate',()=>{
+    if(!chrome)return;
+    const address=new URLSearchParams(location.search);
+    if(boot&&!address.has('city')&&!address.has('battle')){
+      const show=()=>{
+        boot.returning(renderer);
+        renderer?.enterFlight();
+        if(renderer?.flyingOver)boot.ready(renderer);
+      };
+      if(battle)changeMode(false,true).then(show);
+      else show();
+    }else if(boot?.onScreen){
+      acceptBoot(address.has('battle')?'battle':'explore',true);
+    }else if(address.has('battle')!==battle){
+      const next=address.has('battle');
+      changeMode(next,true).then(()=>{if(!next&&address.get('view')==='2d')choose('2d');});
+    }else if(address.get('view')==='3d'||address.get('view')==='2d')choose(address.get('view'));
+  });
   if(boot){
     boot.choose=acceptBoot;
     if(boot.looking)choose('3d');
     else if(boot.choice)acceptBoot(boot.choice);
     return;
   }
-  const first=configuration.get('view')??(battle||configuration.has('city')?'3d':null);
+  const first=configuration.get('view')??(battle||['city','region','at','spot','run','light','clock'].some(key=>configuration.has(key))?'3d':null);
   if(board)choose('3d');
   else if(first==='2d'||first==='3d')choose(first);
 }
