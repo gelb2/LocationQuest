@@ -751,6 +751,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // A square at the tile's edge also takes the kerbs that run just past it.
     const edgeBox = ([x0, z0, x1, z1]) => [x0 <= -half ? -Infinity : x0, z0 <= -half ? -Infinity : z0, x1 >= half ? Infinity : x1, z1 >= half ? Infinity : z1];
     tile.pieces = pieces.map(box => ({ box, queued: false, run: () => pieceTasks(box) }));
+    let parked = false;
+    const kerbside = () => !parked && (parked = true) && data;
     function pieceTasks([x0, z0, x1, z1]) {
       const inside = ({ point: [x, z] }) => x >= x0 && x < x1 && z >= z0 && z < z1, pick = list => list.filter(inside);
       const fronts = { ...data, structures: { ...data.structures, buildings: pick(data.structures.buildings) } };
@@ -776,7 +778,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           fixtures.light(lampsOn);
           tile.light.push(() => fixtures.light(lampsOn));
         },
-        group => parkingSteps(group, street, terrainAt, mats.laneWhite, point => underLowDeck(point) || atDoor(point) || seoulCity && overGrown({ x: point[0], z: point[1] })),
+        group => parkingSteps(group, street, terrainAt, mats.laneWhite, point => underLowDeck(point) || atDoor(point) || seoulCity && overGrown({ x: point[0], z: point[1] }), kerbside()),
         // Kerbs and the railings between lanes are smaller than a pixel past the reach of small parts.
         group => edges(group, mats, edgeBox([x0, z0, x1, z1])),
       ].map((run, index) => ({ klass: 2, label: 'piece ' + index, run }));

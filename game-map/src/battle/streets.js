@@ -31,12 +31,13 @@ export function wireStreets(renderer, world) {
   const modelKey = mesh => [mesh.name, mesh.geometry.attributes.position.count, mesh.material.color?.getHex(), mesh.material.emissive?.getHex()].join();
 
   /** 쓰러지거나 눌린 것 하나. `matrix` 는 조각 좌표의 자리다. */
-  function lay(key, matrix, [ox, oz], color) {
+  function lay(key, matrix, [ox, oz], color, shape) {
     const model = models.get(key);
     if (!model) return undefined;
     const mesh = new THREE.Mesh(model.geometry, model.material);
     new THREE.Matrix4().fromArray(matrix).decompose(mesh.position, mesh.quaternion, mesh.scale);
     mesh.position.x += ox; mesh.position.z += oz;
+    shape?.(mesh); // 묶음에 들어간 뒤에는 자리를 다시 읽지 않으므로 먼저 모양을 잡는다.
     mesh.castShadow = true;
     mesh.userData.still = true;
     if (color) mesh.userData.color = color;
@@ -87,9 +88,8 @@ export function wireStreets(renderer, world) {
 
   /** 원본의 차량 압사 효과: 찌그러지는 소리, 터지는 불꽃과 연기, 튀는 쇳조각. 차체는 눌려 남는다. */
   function crush(key, at, kind, [ox, oz], color) {
-    const mesh = lay(key, at, [ox, oz], color);
+    const mesh = lay(key, at, [ox, oz], color, car => { car.scale.y *= .34; car.scale.x *= 1.06; car.scale.z *= 1.12; car.rotateX((Math.random() - .5) * .14); car.rotateZ((Math.random() - .5) * .12); });
     const x = at[12] + ox, y = at[13], z = at[14] + oz;
-    if (mesh) { mesh.scale.y *= .34; mesh.scale.x *= 1.06; mesh.scale.z *= 1.12; mesh.rotateX((Math.random() - .5) * .14); mesh.rotateZ((Math.random() - .5) * .12); }
     audio.playVehicleCrush(false);
     spawnImpactExplosion(new THREE.Vector3(x, y + .9, z), .42);
     spawnWreckDebris({ x, y, z }, false);

@@ -95,6 +95,7 @@ export function wireRuins(renderer, world) {
   /** 한 채를 층 묶음으로 떼어 낸다. 층수 나누기는 원본과 같고, 나누는 높이는 그 건물의 층에 맞춘다. */
   function separate(b) {
     if (b.group) return;
+    cutAt = field.clock;
     const { x, z, baseY, h, item, tile } = b, [ox, oz] = tile.offset, shift = [ox - x, -baseY, oz - z], style = buildingStyle(item);
     b.facadeMat = shards.get(mats.facades[style]);
     b.pieceGeo = pieceGeo;
@@ -233,6 +234,7 @@ export function wireRuins(renderer, world) {
   }
 
   const waiting = new Set();
+  let cutAt = -1;
   const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본은 건물 18채라 제한이 없다.
   function drop(b) {
     for (const tier of b.tiers) { tier.grp.removeFromParent(); giveBack(tier.grp); }
@@ -247,7 +249,7 @@ export function wireRuins(renderer, world) {
     // 기관포 몇 발로는 떼어 내지 않는다. 체력의 8% 가 깎일 때 층 묶음으로 바꾼다.
     beforeDamage: (b, dmg) => { if (!b.isDeck && !b.group && b.maxHp - b.hp + dmg > b.maxHp * .08) waiting.add(b); },
     /** 한꺼번에 여러 채가 맞으면 한 프레임에 한 채씩 떼어 낸다. 무너지는 건물은 그 자리에서 떼어 낸다. */
-    updateRuins() { for (const b of waiting) { waiting.delete(b); if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); break; } } },
+    updateRuins() { if (cutAt === field.clock) return; for (const b of waiting) { waiting.delete(b); if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); break; } } },
     beforeCollapse: (b, dir, hit) => {
       if (b.isDeck) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       separate(b);
