@@ -27,14 +27,18 @@ git fetch -q --prune || exit 1
 STORED=$([ -f map-store.json ] && node -e "const s = require('./map-store.json'); if (s.enabled) console.log(s.cities.map(c => '/game-map/public/cities/' + c).join(' '))")
 # The worker's whole build first: a build that fails leaves main, the database and production as they are. It packs Gwangju's map layers,
 # leaves the store's cities out and refuses more files than the free plan takes (cloudflare/build.mjs).
-BUILT=$(mktemp); npm run -s build:cloudflare > "$BUILT" 2>&1 || { echo "DEPLOY STOPPED before main: the worker's build failed."; tail -8 "$BUILT" | cut -c1-300; exit 1; }
+BUILT=$(mktemp) || exit 1
+at_exit 'rm -f "$BUILT"'
+npm run -s build:cloudflare > "$BUILT" 2>&1 || { echo "DEPLOY STOPPED before main: the worker's build failed."; tail -8 "$BUILT" | cut -c1-300; exit 1; }
 grep -a '^정적 파일' "$BUILT"
 # Deploying needs this Mac's own sign-in (wrangler login in this folder); CLOUDFLARE_API_TOKEN in the shell only reaches the map bucket.
 CF_HOME=${LQ_CLOUDFLARE_HOME:-$HOME/.local/share/locationquest-cloudflare}
 cloudflare() { env -u CLOUDFLARE_API_TOKEN -u CF_API_TOKEN HOME="$CF_HOME" XDG_CONFIG_HOME="$CF_HOME/.config" WRANGLER_HIDE_BANNER=true WRANGLER_SEND_METRICS=false CI=1 node_modules/.bin/wrangler "$@"; }
 cloudflare whoami 2>&1 | grep -q 'logged in' || { echo "DEPLOY STOPPED before main: not signed in to Cloudflare. Run $CF_HOME/login.sh"; exit 1; }
 if [ -n "$STORED" ]; then
-  UPLOADED=$(mktemp); node scripts/upload-map-store.mjs | tee "$UPLOADED"; UPLOAD_EXIT=${PIPESTATUS[0]}
+  UPLOADED=$(mktemp) || exit 1
+  at_exit 'rm -f "$UPLOADED"'
+  node scripts/upload-map-store.mjs | tee "$UPLOADED"; UPLOAD_EXIT=${PIPESTATUS[0]}
   EDITION=$(sed -n 's/^LQ_MAP_EDITION=\([0-9a-f]\{12\}\)$/\1/p' "$UPLOADED")
   [ "$UPLOAD_EXIT" = 0 ] && [ -n "$EDITION" ] || { echo "MAP STORE UPLOAD FAILED: main, production and the map edition production reads are unchanged. Hashed files that went up stay unused."; exit 1; }
 fi
