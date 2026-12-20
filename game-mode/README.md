@@ -84,6 +84,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 
 - **곡.** `src/ui/music-tracks.json` 에 제목과 유튜브 영상 ID를 적는다. 첫 곡은 Lofi Girl 방송, 둘째 곡은 EDLISE 〈Machinery Force〉(Dust Front OST)다. 곡이 끝나면 다음 곡으로 넘어간다.
 - **재생.** 유튜브 액자를 플레이어 안에 두고 메시지로 재생·멈춤·이동을 보낸다. 유튜브 스크립트는 우리 페이지에 들이지 않고 보안 정책은 `frame-src https://www.youtube.com` 하나만 연다. 액자는 플레이어에 손을 댔을 때 만들어 지도를 여는 시간에 들지 않는다.
+- **크기.** 곡은 유튜브의 가장 큰 소리로 튼다. 곡이 나오는 동안 게임 효과음과 지도의 배경 소리를 14dB 낮추고(`audio/index.js` `UNDER_MUSIC`, `game-map/src/sound/ambience.js`), 멈추면 되돌린다. 전투 소리는 평균 -4 LUFS, 유튜브 곡은 -14 LUFS 안팎이다.
 - **겹침.** 플레이어를 틀면 게임의 로파이 BGM이 꺼지고, BGM을 켜면 플레이어가 멈춘다. 탭을 숨기면 멈춘다.
 - **자리.** 손잡이로 옮기고 자리·곡·접은 상태를 기억한다. 좁은 화면은 ♪ 버튼으로 접힌 채 시작한다. 정지 그림(`still`), 측정(`measure`), 전경 판(`board`)과 다른 화면 안에 연 지도에는 두지 않는다.
 

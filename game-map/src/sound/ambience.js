@@ -4,7 +4,7 @@
 const setting = 'lq-sound';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const times = { 아침: 'dawn', 한낮: 'day', 노을: 'dusk', 밤: 'night' };
-let context, synth, ready, playing, timer, woken = false;
+let context, outlet, underMusic = false, synth, ready, playing, timer, woken = false;
 
 const soundOn = () => {
   try { return localStorage.getItem(setting) !== 'off'; } catch { return true; }
@@ -19,6 +19,7 @@ function wake() {
   if (!context) {
     if (navigator.audioSession) navigator.audioSession.type = 'ambient';
     context = new AudioContext({ latencyHint: 'interactive' });
+    outlet = context.createGain(); outlet.gain.value = underMusic ? .2 : 1; outlet.connect(context.destination);
   }
   if (context.state === 'suspended') context.resume();
   synth ??= import('./ambience-synth.js').then(module => ready = module);
@@ -36,6 +37,9 @@ function shown() {
   };
 }
 
+// 음악 플레이어가 곡을 트는 동안 배경 소리를 14dB 낮춘다(게임 효과음도 같다, game-mode/src/audio/index.js).
+addEventListener('lq:music-playing', ({ detail }) => { underMusic = detail; outlet?.gain.setTargetAtTime(detail ? .2 : 1, context.currentTime, .15); });
+
 async function update() {
   const now = shown(), wanted = soundOn() && woken && !calm.matches && !document.hidden && now.open && now.time;
   const id = wanted ? now.time + ' ' + now.region : '';
@@ -46,7 +50,7 @@ async function update() {
   if (!id) return;
   const module = await synth;
   if (playing || shown().time !== now.time) return update();
-  const scene = module.ambience(context, context.destination, now);
+  const scene = module.ambience(context, outlet, now);
   playing = { id, scene };
   scene.schedule(context.currentTime + 3);
   timer = setInterval(() => scene.schedule(context.currentTime + 3), 1000);
