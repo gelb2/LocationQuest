@@ -93,5 +93,15 @@
       "sha256": "a89a2d71ef5d32672b412b73abd0beba1441141806865144ce6331d135b0144a",
       "notes": "F-22A. 외곽과 기준점을 추적하고 위·옆은 전장, 앞은 전폭으로 맞췄다."
     }
+  ],
+  "canopyReview": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:F-22_Raptor%2C_head_on_view_-_030709-F-6911G-005.jpg",
+      "author": "미 공군 Kevin J. Gruenwald",
+      "licence": "미국 공공 영역",
+      "licenceUrl": "https://commons.wikimedia.org/wiki/Template:PD-USGov-Military-Air_Force",
+      "sha256": "690b18f57994be082ee1bb763a8cd41baf2324554b296afca7e8d5ff12c66ced",
+      "notes": "정면 유리의 둥근 윗선과 하단이 기수 위에서 가려지는 범위를 대조했다."
+    }
   ]
 }
