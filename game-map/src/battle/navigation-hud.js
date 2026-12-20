@@ -30,6 +30,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     nav.onArrival = () => { if (loop) nav.stops.push(loop()); };
   }
   const mini = smallMap(field, frame, contacts), large = largeMap(nav, mini.button, name, contains, set, contacts);
+  nav.showMap();
   const label = document.getElementById('battle-destination');
   let shown, tenth, destination;
   return {

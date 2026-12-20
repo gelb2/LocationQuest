@@ -10,6 +10,23 @@ const track = (ctx, points, start, x, z, scale, linked = false) => {
   for (let i = start + 1; i < points.length; i++) ctx.lineTo((points[i][0] - x) * scale, (points[i][1] - z) * scale);
 };
 
+function cityBackground(ctx, raster, grid, x, z, scale) {
+  if (!raster) return;
+  const [left, top, right, bottom] = raster.bounds;
+  ctx.drawImage(raster.image, (left + grid[0] - x) * scale, (top + grid[1] - z) * scale, (right - left) * scale, (bottom - top) * scale);
+}
+
+function blendTile(ctx, size, border) {
+  ctx.resetTransform();
+  ctx.globalCompositeOperation = 'destination-in';
+  for (let axis = 0; axis < 2; axis++) {
+    const fade = ctx.createLinearGradient(0, 0, axis ? 0 : size, axis ? size : 0);
+    fade.addColorStop(0, 'transparent'); fade.addColorStop(border, 'black');
+    fade.addColorStop(1 - border, 'black'); fade.addColorStop(1, 'transparent');
+    ctx.fillStyle = fade; ctx.fillRect(0, 0, size, size);
+  }
+}
+
 export function smallMap(field, frame, contacts) {
   const button = document.createElement('button'), canvas = document.createElement('canvas');
   button.type = 'button'; button.setAttribute('aria-label', '큰 지도');
@@ -58,6 +75,7 @@ export function smallMap(field, frame, contacts) {
       g.stroke();
     }
     fill(tile.data.mobility.bridges, roads);
+    blendTile(g, size, 35 / frame.size);
     cached.set(tile, image);
     return image;
   }
@@ -65,14 +83,14 @@ export function smallMap(field, frame, contacts) {
     if (now - drawn < 100) return;
     drawn = now;
     ctx.fillStyle = ground; ctx.fillRect(0, 0, miniSize, miniSize);
-    const x = p.x - span, z = p.z - span;
+    const x = p.x - span, z = p.z - span, nav = field.navigation;
+    cityBackground(ctx, nav.map, nav.grid, x, z, scale);
     for (const tile of field.tiles.values()) {
       const [a, b] = tile.offset, west = a - frame.half, north = b - frame.half;
       if (Math.abs(p.x - a) > span + frame.half || Math.abs(p.z - b) > span + frame.half) continue;
       const image = cached.get(tile);
       if (image) ctx.drawImage(image, (west - x) * scale, (north - z) * scale, frame.size * scale, frame.size * scale);
     }
-    const nav = field.navigation;
     ctx.strokeStyle = route; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.beginPath();
     ctx.moveTo(miniSize / 2, miniSize / 2);
     if (nav.paths.length) track(ctx, nav.paths[0], nav.cursor, x, z, scale, true);
@@ -117,10 +135,7 @@ export function largeMap(nav, button, name, contains, set, contacts) {
     drawn = now;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.fillStyle = ground; ctx.fillRect(0, 0, width, height);
-    if (raster) {
-      const [left, top, right, bottom] = raster.bounds;
-      ctx.drawImage(raster.image, (left + nav.grid[0] - x) * scale, (top + nav.grid[1] - z) * scale, (right - left) * scale, (bottom - top) * scale);
-    }
+    cityBackground(ctx, raster, nav.grid, x, z, scale);
     ctx.beginPath(); ctx.strokeStyle = route; ctx.lineWidth = 2.5;
     ctx.moveTo((p.x - x) * scale, (p.z - z) * scale);
     for (const points of paths) track(ctx, points, 0, x, z, scale, true);
