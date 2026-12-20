@@ -107,9 +107,10 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   }
   field.shade = () => { shade = true; };
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
+  let unitScale = innerHeight * camera.projectionMatrix.elements[5] * .5;
   function show() {
     turnWheels();
-    units.roll();
+    units.roll(unitScale);
     showPad();
     shades.update(tracks);
     batches.sync();
@@ -204,7 +205,12 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
     light(profile) { dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), new THREE.Vector3(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
     mix(on, seconds) { if (on) audio.unlock(); audio.fadeMode(on, seconds); },
-    resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); field.steadyCamera.projectionMatrix.copy(camera.projectionMatrix); },
+    resize(width, height) {
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      field.steadyCamera.projectionMatrix.copy(camera.projectionMatrix);
+      unitScale = height * camera.projectionMatrix.elements[5] * .5;
+    },
     position,
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     activate() {

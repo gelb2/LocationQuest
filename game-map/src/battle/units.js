@@ -15,7 +15,7 @@ import { fuse, fusedMaterial, fuseSteps, rollingMaterial } from './merge.js';
 import { layer, scene } from './scene.js';
 import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/factory/unit.js';
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
-import { lodSeconds, nearLevel, patchMaterial, screenDither } from '../world-real/lod.js';
+import { lodSeconds, patchMaterial, screenDither, unitLevel } from '../world-real/lod.js';
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
@@ -50,6 +50,8 @@ import { field } from '../../../game-mode/src/field/hook.js';
 const tire = rollingMaterial(factoryTireMat);
 const rolled = new Map([[factoryTireMat, tire]]);
 const levelsOf = new WeakMap();
+const detailOf = new WeakMap();
+export const gunDetail = mesh => detailOf.get(mesh);
 const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainRotor', 'tailRotor'];
 const leaves = ['hpGroup', 'muzzleFlash', 'mgFlash', 'coaxFlash', 'trackShoeMesh', 'navStrobe'];
 
@@ -118,8 +120,11 @@ function copyOf(unit) {
   const stepped = clones.filter(({ like }) => levelsOf.has(like)).map(({ object, like }) => {
     const other = object.clone(false);
     other.visible = other.castShadow = false;
+    other.userData.lodOutgoing = true;
     object.parent.add(other);
-    return { object, other, levels: levelsOf.get(like), material: object.material };
+    const part = { object, other, levels: levelsOf.get(like), material: object.material };
+    detailOf.set(object, part);
+    return part;
   }), shoes = made.trackShoeMesh;
   const blend = { value: 0 }, paints = new Map();
   let level = 0, prior = 0, since, settled = -Infinity;
@@ -156,7 +161,7 @@ function copyOf(unit) {
   return {
     made,
     dispose() { for (const pair of paints.values()) for (const material of pair) material.dispose(); },
-    see(distance, time) {
+    see(pixels, time) {
       if (since !== undefined) {
         blend.value = Math.min(1, (time - since) / lodSeconds);
         if (blend.value < 1) return;
@@ -164,7 +169,7 @@ function copyOf(unit) {
         settled = time;
       }
       if (time - settled < 1.25) return;
-      const next = nearLevel(level === 0, distance, 66) ? 0 : nearLevel(level < 2, distance, 198) ? 1 : 2;
+      const next = unitLevel(level, pixels);
       if (next === level) return;
       prior = level;
       level = next;
@@ -275,10 +280,11 @@ export function stockUnits(renderer, models) {
     get longestStep() { return longestStep; },
     get bytes() { return bytes; },
     get ready() { return kinds.size; },
-    roll() {
+    roll(scale) {
       for (const copy of owner.values()) {
         copy.roll();
-        copy.see(tankRoot.position.distanceTo(copy.made.root.position) * 8 / (copy.made.spec.size.length ?? 8), field.clock);
+        const { root, spec } = copy.made;
+        copy.see(scale * (spec.size.length ?? 8) / Math.max(1, tankRoot.position.distanceTo(root.position)), field.clock);
       }
     },
     collect() {

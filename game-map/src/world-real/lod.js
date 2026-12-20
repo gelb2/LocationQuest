@@ -1,6 +1,10 @@
 // 정본: [60프레임](../../../game-mode/README.md#60프레임)
 export const lodSeconds = .25;
 export const nearLevel = (near, distance, edge) => distance < edge * (near ? 1.075 : .925);
+export function unitLevel(level, pixels) {
+  if (pixels >= 240 * (level === 0 ? .925 : 1.075)) return 0;
+  return pixels >= 80 * (level < 2 ? .925 : 1.075) ? 1 : 2;
+}
 
 export function stepLod(state, distance, edge, time) {
   const near = nearLevel(state.near, distance, edge);

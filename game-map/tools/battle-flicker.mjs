@@ -10,7 +10,7 @@ const { values } = parseArgs({ options: {
   root: { type: 'string', default: 'public' }, out: { type: 'string' },
   seconds: { type: 'string', default: '60' }, seed: { type: 'string', default: '1221' },
   places: { type: 'string', default: 'sejong,gangnam,seongsu,jamsil,gwangju' },
-  light: { type: 'string', default: 'day' }, timing: { type: 'boolean' }, ratio: { type: 'string' },
+  light: { type: 'string', default: 'day' }, timing: { type: 'boolean' }, ratio: { type: 'string' }, fresh: { type: 'boolean' },
   video: { type: 'boolean' }, inspect: { type: 'boolean' }, chrome: { type: 'string', default: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' },
 } });
 const seconds = Number(values.seconds), fixedRatio = values.ratio === undefined ? undefined : Number(values.ratio);
@@ -65,6 +65,9 @@ try {
   });
   stop.signal.throwIfAborted();
   const page = browser.pages()[0], errors = [];
+  if (values.fresh) await page.addInitScript(() => {
+    localStorage.removeItem('battle-ratio:' + devicePixelRatio + ':' + Math.round(innerWidth * innerHeight / 500_000));
+  });
   page.on('pageerror', error => errors.push(error.stack ?? error.message));
   page.on('console', message => {
     if (message.type() === 'error' && /Shader Error|WebGL|TypeError|ReferenceError/.test(message.text()) && errors.length < 30) errors.push(message.text());
@@ -120,11 +123,14 @@ try {
         for (const list of [lists.opaque, lists.transmissive, lists.transparent]) for (const { id } of list) drawn.add(id);
         return newObjects;
       }
-      const owners = new Map(), effects = new Map(), causes = {};
+      const owners = new Map(), effects = new Map(), causes = {}, transient = {}, gunWrites = {}, watched = new WeakSet();
+      const animated = new Set(['muzzleFlash', 'mgFlash', 'coaxFlash', 'hpGroup']);
+      let checkingGun = false;
+      const endGun = () => { checkingGun = false; };
       function markUnits() {
         owners.clear(); effects.clear();
         for (const enemy of b.game.enemies) {
-          for (const root of [enemy.root, enemy.turretGrp, enemy.shadowMesh]) if (root) owners.set(root, enemy.id);
+          for (const root of [enemy.root, enemy.turretGrp, enemy.shadowMesh]) if (root) owners.set(root, enemy);
           if (enemy.isJet && enemy.shadowMesh) effects.set(enemy.shadowMesh, 'jetShadow');
           for (const key of ['muzzleFlash', 'mgFlash', 'coaxFlash', 'navStrobe', 'hpGroup']) if (enemy[key]) effects.set(enemy[key], key);
         }
@@ -149,32 +155,44 @@ try {
       function walk(node, visible, unit, named, now, frame, owner, effect) {
         const shown = visible && node.visible, model = unit || node.userData.unit;
         const label = node.name || named;
-        if (inspect) { owner = owners.get(node) ?? owner; effect = effects.get(node) ?? effect; }
+        owner = owners.get(node) ?? owner; effect = effects.get(node) ?? effect;
+        if (effect === 'navStrobe' || node.name === 'Navigation strobe') return;
         if (node.isMesh && (model || byType.test(label))) {
           const state = shown && camera.layers.test(node.layers) ? (node.isInstancedMesh ? node.count : node.geometry.instanceCount ?? 1) : 0;
           if (!names.has(node.id)) {
-            names.set(node.id, node.name === 'Navigation strobe' ? node.name : model ? 'Unit' : label);
+            names.set(node.id, model ? 'Unit' : label);
             parts.set(node.id, { name: node.name || label, geometry: node.geometry.type, use: node.material?.name });
           }
-          change(node.id, state, now, frame, owner, effect);
+          if (inspect && owner && !watched.has(node)) {
+            watched.add(node);
+            for (const key of node.isInstancedMesh ? ['visible', 'geometry', 'count'] : ['visible', 'geometry']) {
+              let value = node[key];
+              Object.defineProperty(node, key, { configurable: true, enumerable: true, get: () => value, set(next) {
+                if (checkingGun && next !== value) gunWrites[key] = (gunWrites[key] ?? 0) + 1;
+                value = next;
+              } });
+            }
+          }
+          change(node.id, state, now, frame, owner, effect, node.userData.lodOutgoing);
         }
         for (const child of node.children) walk(child, shown, model, label, now, frame, owner, effect);
       }
-      function change(id, state, now, frame, owner, effect) {
+      function change(id, state, now, frame, owner, effect, lodOutgoing) {
         const history = seen.get(id);
-        if (!history) { if (state) seen.set(id, { state, at: -Infinity, prior: null, frame, owner }); return; }
+        if (!history) { if (state) seen.set(id, { state, at: -Infinity, prior: null, frame, owner: owner?.id }); return; }
         if (history.state !== state) {
           if (now - history.at < 1000 && history.prior === state && state > history.state) {
-            const label = names.get(id);
-            flickers[label] = (flickers[label] ?? 0) + 1;
-            const cause = effect ?? (owner !== undefined && history.owner !== undefined && owner !== history.owner ? 'unitReuse' : label);
-            if (inspect) causes[cause] = (causes[cause] ?? 0) + 1;
-            const key = inspect ? cause : label;
-            if ((inspect ? causes[cause] : flickers[label]) <= 8) (samples[key] ??= []).push({ id, ...parts.get(id), seconds: (now - started) / 1000, quietMs: now - history.at, from: state, via: history.state, owner });
+            const label = owner?.spec?.id ?? names.get(id);
+            const reused = owner && history.owner !== undefined && owner.id !== history.owner;
+            const cause = effect ?? (reused ? 'unitReuse' : lodOutgoing ? '거리 모형' : history.state === 0 ? '보이기' : '인스턴스 수');
+            const key = label + ' / ' + cause, totals = reused || animated.has(effect) ? transient : causes;
+            totals[key] = (totals[key] ?? 0) + 1;
+            if (totals === causes) flickers[label] = (flickers[label] ?? 0) + 1;
+            if (totals[key] <= 8) (samples[key] ??= []).push({ id, ...parts.get(id), seconds: (now - started) / 1000, quietMs: now - history.at, from: state, via: history.state, owner: owner?.id });
           }
           history.prior = history.state;
           history.state = state;
-          if (state) history.owner = owner;
+          if (state) history.owner = owner?.id;
           history.at = now;
         }
         history.frame = frame;
@@ -196,7 +214,7 @@ try {
         const ratio = renderer.getPixelRatio();
         if (ratios.at(-1)?.value !== ratio) ratios.push({ seconds: (now - started) / 1000, value: ratio });
         const current = b.view.steady.quaternion, yaw = b.late.camYaw, deltaYaw = yaw - priorYaw;
-        const newObjects = visibility();
+        const newObjects = timingOnly ? null : visibility();
         sight.push([turned.angleTo(current), Math.abs(Math.atan2(Math.sin(deltaYaw), Math.cos(deltaYaw))),
           frame ? newObjects : 0, renderer.info.render.calls, look ? followCpu : null, poseCpu]);
         turned.copy(current);
@@ -204,9 +222,10 @@ try {
         followCpu = poseCpu = 0;
         renderer.info.reset();
         if (timingOnly) return;
-        if (inspect) markUnits();
+        markUnits();
         walk(scene, true, false, '', now, frame);
         for (const [id, part] of seen) if (part.frame !== frame) change(id, 0, now, frame);
+        if (inspect) { checkingGun = true; queueMicrotask(endGun); }
         const stats = field.stats, total = Object.values(stats.shots).reduce((sum, n) => sum + n, 0) + stats.buildings + stats.decks;
         shotsThisFrame = total - shotTotal; shotTotal = total;
         pixels.drawImage(renderer.domElement, 0, 0, width, height);
@@ -247,11 +266,11 @@ try {
       const total = column => draws.reduce((sum, row) => sum + row[column], 0);
       const viewCost = {
         degrees: total(0) * 180 / Math.PI, yawDegrees: total(1) * 180 / Math.PI,
-        newObjects: total(2) / draws.length, calls: total(3) / draws.length,
+        newObjects: timingOnly ? null : total(2) / draws.length, calls: total(3) / draws.length,
         followCpu: look ? total(4) : null, poseCpu: total(5),
       };
       return { frames: draws.length, duration: (previous-started)/1000, p95: p95(frames.slice(1)), rafP95: p95(raf), viewCost, sight,
-        flickers, causes, samples, flashes, flashesAt, zoom, peaks, ratios, cameraTrace, timing, strips, field: field.report() };
+        flickers, causes, transient, gunWrites, samples, flashes, flashesAt, zoom, peaks, ratios, cameraTrace, timing, strips, field: field.report() };
     }, { seconds, position, yaw, record, inspect: values.inspect ?? values.video, timingOnly: values.timing, fixedRatio }));
     const { strips } = results;
     delete results.strips;
@@ -269,7 +288,7 @@ try {
       }, at), 'base64'));
       await writeFile(join(out, name + '.webm'), Buffer.concat(chunks));
     }
-    console.log(name, JSON.stringify({ p95: results.p95, rafP95: results.rafP95, viewCost: results.viewCost, frames: results.frames, flickers: results.flickers, causes: results.causes, flashes: results.flashes, zoom: results.zoom, ratios: results.ratios, errors: results.pageErrors }));
+    console.log(name, JSON.stringify({ p95: results.p95, rafP95: results.rafP95, viewCost: results.viewCost, frames: results.frames, flickers: results.flickers, causes: results.causes, transient: results.transient, gunWrites: results.gunWrites, flashes: results.flashes, zoom: results.zoom, ratios: results.ratios, errors: results.pageErrors }));
   }
 } finally {
   try { await browser?.close(); } finally {

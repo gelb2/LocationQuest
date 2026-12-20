@@ -1,7 +1,18 @@
 // 정본: [60프레임](../../game-mode/README.md#60프레임)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { nearLevel, stepLod } from './world-real/lod.js';
+import { nearLevel, stepLod, unitLevel } from './world-real/lod.js';
+
+test('유닛은 두 화소 문턱 각각의 겹친 구간에서 단계를 유지한다', () => {
+  assert.equal(unitLevel(0, 240), 0);
+  assert.equal(unitLevel(1, 240), 1);
+  assert.equal(unitLevel(1, 80), 1);
+  assert.equal(unitLevel(2, 80), 2);
+  assert.equal(unitLevel(0, 221), 1);
+  assert.equal(unitLevel(1, 259), 0);
+  assert.equal(unitLevel(1, 73), 2);
+  assert.equal(unitLevel(2, 87), 1);
+});
 
 test('거리 문턱 사이를 오가도 가까운 단계와 먼 단계가 유지된다', () => {
   for (const distance of [93, 101, 107, 94]) {

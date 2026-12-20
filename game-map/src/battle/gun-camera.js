@@ -10,6 +10,7 @@ import { gunDirector, gunPriority, gunTags } from './gun-director.js';
 import { gunSignal, signalSize } from './gun-signal.js';
 import { unitLayer } from './host.js';
 import { projectSubject, subjectBounds } from './subject.js';
+import { gunDetail } from './units.js';
 
 function panel(canvas) {
   let anchor = document.getElementById('battle-cam'), own = !anchor;
@@ -124,25 +125,52 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     info.calls = calls; info.triangles = triangles; info.points = points; info.lines = lines;
   }
 
+  const subjectsOf = new WeakMap();
+  function placeSubject(object, hp, subjects) {
+    if (object === hp || object.userData.lodOutgoing) return;
+    const detail = gunDetail(object);
+    if (!object.visible && !detail) return;
+    if (object.isMesh && camera.layers.test(object.layers)) {
+      let picture = subjectsOf.get(object);
+      if (!picture) {
+        picture = object.isInstancedMesh ? new T.InstancedMesh(object.geometry, object.material, 0) : new T.Mesh(object.geometry, object.material);
+        picture.matrixAutoUpdate = picture.matrixWorldAutoUpdate = picture.frustumCulled = false;
+        picture.renderOrder = object.renderOrder;
+        subjectsOf.set(object, picture);
+      }
+      picture.geometry = detail?.levels[0] ?? object.geometry;
+      picture.material = detail && object.material === detail.incoming ? detail.material : object.material;
+      picture.matrixWorld.copy(object.matrixWorld);
+      if (object.isInstancedMesh) {
+        picture.count = object.count;
+        picture.instanceMatrix = object.instanceMatrix;
+        picture.instanceColor = object.instanceColor;
+      }
+      subjects.push(picture);
+    }
+    for (const child of object.children) placeSubject(child, hp, subjects);
+  }
+
   function renderTarget(view) {
-    const target = view.target, root = target.root, hp = target.hpGroup;
-    const wasVisible = hp?.visible;
-    if (hp) hp.visible = false;
-    // 부모와 재질은 본 화면에서 쓰는 것을 유지한다. 이 장면은 그릴 물체만 잠깐 참조한다.
+    const target = view.target, root = target.root;
     const subjects = borrow.children;
-    subjects.push(root, flame, sprite);
-    if (view.phase === 'blast' && target.turretGrp?.parent && target.turretGrp.parent !== target.bodyPivot) subjects.push(target.turretGrp);
-    for (const shot of projectiles) if (shot.owner === target || shot.homingTarget === target) subjects.push(shot.grp);
-    for (const bomb of freeFallBombs) if (bomb.owner === target) subjects.push(bomb.grp);
     try {
       root.updateWorldMatrix(true, true);
+      placeSubject(root, target.hpGroup, subjects);
+      const turret = target.turretGrp;
+      if (view.phase === 'blast' && turret?.parent && turret.parent !== target.bodyPivot) {
+        turret.updateWorldMatrix(true, true);
+        placeSubject(turret, target.hpGroup, subjects);
+      }
+      subjects.push(flame, sprite);
+      for (const shot of projectiles) if (shot.owner === target || shot.homingTarget === target) subjects.push(shot.grp);
+      for (const bomb of freeFallBombs) if (bomb.owner === target) subjects.push(bomb.grp);
       const distance = frame(target);
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);
       return distance;
     } finally {
       subjects.length = 0;
-      if (hp) hp.visible = wasVisible;
     }
   }
 

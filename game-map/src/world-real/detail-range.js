@@ -11,6 +11,7 @@ export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass'
   'Guard fences', 'Street walls', 'Rails', 'Sleepers', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Coach', 'Utility poles', 'Street signs', 'Street boxes']);
 
 const tiny = new Set(['Sleepers', 'Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
+const steadyCrowds = new Set(['Street boxes', 'Street posts', 'Street lamps', 'Car paint']);
 
 /** Cuts one merged mesh into squares that share its vertices, some thousands of triangles a step. Returns the squares. */
 export function* squareSteps(mesh) {
@@ -79,6 +80,11 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
         const matrices = mesh.instanceMatrix.array.slice(), crowd = { mesh, matrices, colors: mesh.instanceColor?.array.slice(), total: mesh.count };
         const [from, to] = mesh.userData.range ?? [0, reach];
         if (kept) {
+          if (steadyCrowds.has(mesh.name) && crowd.total) {
+            mesh.computeBoundingSphere();
+            mesh.boundingSphere.radius = 1.25 * mesh.boundingSphere.radius + 12;
+            crowd.steady = true;
+          }
           const paired = mesh.name === 'Car paint' || mesh.name === 'Utility poles';
           crowd.near = !paired || to < 200;
           crowd.drawn = 0;
@@ -135,6 +141,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     // From above, the simple model is enough even for objects close to the centre.
     const [from, to] = mesh.userData.range ?? [0, reach];
     const placed = mesh.instanceMatrix.array;
+    mesh.frustumCulled = Boolean(fighting && crowd.steady);
     let count = 0;
     for (let i = 0; i < total && !(all && to < 200); i++) {
       if (matrices[i * 16 + 15] === 0) continue;
@@ -178,6 +185,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     projection.elements[0] *= .8; projection.elements[5] *= .8;
     frustum.setFromProjectionMatrix(sightline.multiplyMatrices(projection, camera.matrixWorldInverse));
     for (const crowd of crowds) {
+      if (crowd.steady) continue;
       const { mesh } = crowd;
       const { array } = mesh.instanceMatrix, [, , , , , , , , , , , , ox, , oz] = mesh.matrixWorld.elements, bounds = mesh.geometry.boundingSphere;
       ball.radius = bounds ? bounds.center.length() + bounds.radius + 1 : 14;
