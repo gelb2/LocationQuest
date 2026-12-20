@@ -48,6 +48,7 @@ export class SoundLibrary {
         priority: e.priority ?? 5,
         refDistance: e.refDistance ?? 18,
         rolloff: e.rolloff ?? 1.2,
+        lowpass: e.lowpass ?? 0,               // Hz. 반복음에서 이 위를 자른다
       });
     }
     if (this.defs.size) this.state = 'listed';
@@ -183,7 +184,9 @@ export class SoundLibrary {
     src.playbackRate.value = rate;
     const g = ctx.createGain(); g.gain.value = 0.0001;
     const pan = ctx.createStereoPanner?.();
-    src.connect(g); if (pan) { g.connect(pan); pan.connect(out); } else g.connect(out);
+    let head = src;
+    for (let i = 0; def.lowpass && i < 4; i++) { const cut = ctx.createBiquadFilter(); cut.type = 'lowpass'; cut.frequency.value = def.lowpass; cut.Q.value = [0.51, 0.6, 0.9, 2.56][i]; head.connect(cut); head = cut; }
+    head.connect(g); if (pan) { g.connect(pan); pan.connect(out); } else g.connect(out);
     src.start(0, start);
     const set = (v, r) => {
       const t = ctx.currentTime;

@@ -643,7 +643,7 @@ export function updateVFX(dt) {
         c.vel.y = -c.vel.y * 0.42;
         c.vel.x *= 0.68; c.vel.z *= 0.68;
         c.angVel.multiplyScalar(0.65);
-        if (!c.bounced) { c.bounced = true; audio.playCasingPing(c.isHeavy); }
+        c.bounced = true; // 탄피 구르는 소리는 내지 않는다(사용자 지시 2026-12-20)
       } else {
         c.vel.set(0, 0, 0); c.angVel.set(0, 0, 0);
       }
