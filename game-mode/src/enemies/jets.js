@@ -6,7 +6,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
-import { spawnBreakRing, spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
+import { spawnShockwave, spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
 import { enemies, enemyGroup, hpBgMat } from './assets.js';
 
 
@@ -168,6 +168,7 @@ function spawnFreeFallBomb(pos, vel) {
 }
 
 function spawnStrikeMarker(x, z, life = 2.4) {
+  if (field.ready) return; // 지도 전투에는 둥근 표시를 두지 않는다
   const gy = sampleTerrainHeight(x, z);
   const ring = new THREE.Mesh(strikeRing, strikeWarnMat.clone());
   ring.rotation.x = -Math.PI * 0.5;
@@ -444,7 +445,7 @@ export function updateFreeFallBombsAndMarkers(dt) {
       // Heavy 500lb free-fall bomb detonation!
       spawnImpactExplosion(hitPos, 1.42);
       late.camShake = Math.min(0.65, late.camShake + 0.34);
-      spawnBreakRing({
+      spawnShockwave({
         pos: new THREE.Vector3(hitPos.x, gy + 0.22, hitPos.z), normal: new THREE.Vector3(0, 1, 0),
         color: 0xd9a86c, r0: 2.2, r1: 22.0, life: 0.72, opacity: 0.65
       });

@@ -96,7 +96,7 @@ export function pilotisCars(group, cars, reach = 140) {
     sets.push({ own, mesh });
   }
   let last;
-  return camera => {
+  const fill = camera => {
     eye.copy(camera.position); // 조각 좌표의 카메라다(tile.camera).
     if (last && last.distanceTo(eye) < 12) return;
     last = eye.clone();
@@ -111,4 +111,13 @@ export function pilotisCars(group, cars, reach = 140) {
       if (count) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; }
     }
   };
+  /** 전투: 탱크가 밟은 차를 빼고 [x, y, z, 방향, 색, 종류] 목록을 준다. */
+  fill.take = test => {
+    const taken = [];
+    for (const { own } of sets) for (let i = own.length - 1; i >= 0; i--) if (test(own[i][0], own[i][2])) taken.push(...own.splice(i, 1));
+    if (taken.length) last = undefined;
+    return taken;
+  };
+  if (group.userData) group.userData.pilotis = fill;
+  return fill;
 }

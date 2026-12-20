@@ -6,7 +6,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { buildingGap, buildingsNear, collapseBuilding, concreteDebris, damageBuilding, destructibleBuildings, fallingTiers, fracturedChunks, overBuilding, refBuildings, spawnBuildingDebris, spawnFloorDustRing } from '../world/buildings.js';
-import { MAX_GROUND_FIRES, flameStreams, groundFires, projectiles, shellCasings, shockwaves, spawnBreakRing, spawnImpactExplosion, spawnSprite, vfxParticles } from './spawn.js';
+import { MAX_GROUND_FIRES, flameStreams, groundFires, projectiles, shellCasings, shockwaves, spawnShockwave, spawnImpactExplosion, spawnSprite, vfxParticles } from './spawn.js';
 import { fireSalvo, matchesTargetMode } from '../weapons/guns.js';
 import { crushedWrecks, enemies, enemyGroup } from '../enemies/assets.js';
 import { damageEnemy, fireSecondaryWeapons, getEnemyAimPos, spawnWreckDebris } from '../enemies/combat.js';
@@ -268,7 +268,7 @@ export function updateVFX(dt) {
           spawnImpactExplosion(new THREE.Vector3(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), proxAirburst ? 0.92 : 0.78);
           if (proxAirburst) {
             // Proximity-fuse mid-air fragmentation ring & shrapnel burst
-            spawnBreakRing({ pos: hitPt.clone(), normal: new THREE.Vector3(0, 1, 0), color: 0xffe4a0, r0: 0.8, r1: 9.5, life: 0.28, opacity: 0.82 });
+            spawnShockwave({ pos: hitPt.clone(), normal: new THREE.Vector3(0, 1, 0), color: 0xffe4a0, r0: 0.8, r1: 9.5, life: 0.28, opacity: 0.82 });
             for (let sf = 0; sf < 12; sf++) {
               const a1 = Math.random() * Math.PI * 2, a2 = (Math.random() - 0.5) * Math.PI;
               const sp = 14 + Math.random() * 18;
@@ -460,7 +460,7 @@ export function updateVFX(dt) {
             spawnFloorDustRing(ft.grp.position.x, gY + 0.5, ft.grp.position.z, Math.max(ft.building.w, ft.building.d) * 0.68, 16);
             spawnBuildingDebris(ft.grp.position.x, gY + 0.8, ft.grp.position.z, ft.building.w * 0.9, 2.5, ft.building.d * 0.9, 8, new THREE.Vector3(0, 0, 0));
           } else {
-            spawnBreakRing({
+            spawnShockwave({
               pos: new THREE.Vector3(ft.grp.position.x, gY + 0.22, ft.grp.position.z),
               normal: new THREE.Vector3(0, 1, 0),
               color: 0x9b958c, r0: 2.5, r1: ft.isTopTier ? 18.0 : 11.0,

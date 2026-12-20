@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { hooks } from './hooks.js';
 import { wireDecks } from './decks.js';
+import { wireDrivers } from './drivers.js';
 import { wireGround } from './ground.js';
 import { wireRoads } from './roads.js';
 import { wireRecoil } from './recoil.js';
@@ -35,10 +36,11 @@ export function wireField(renderer, world, start) {
   wireRuins(renderer, world);
   wireDecks(renderer, world);
   const streets = wireStreets(renderer, world);
+  wireDrivers();
   wireRoads(world, new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' }));
 
   hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.closeRoads(); };
-  hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.tiles.delete(tile.id); field.closeRoads(); };
+  hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.closeDrivers(tile); field.tiles.delete(tile.id); field.closeRoads(); };
   // 조각의 물체는 서면 움직이지 않는다(차·사람·물은 인스턴스와 셰이더로 움직인다). 행렬을 프레임마다 다시 셈하지 않는다.
   const settled = () => {};
   // 한 재질을 인스턴스와 보통 메쉬가 나눠 쓰면 three 가 그릴 때마다 셰이더를 다시 고른다. 쓰는 방식마다 재질을 따로 준다.
@@ -79,7 +81,7 @@ export function wireField(renderer, world, start) {
     return e.seen;
   };
 
-  field.restore = () => { const again = field.restoreDecks(); for (const id of field.restoreStreets()) again.add(id); field.restoreBuildings(); for (const id of again) world.again(id); field.closeRoads(); };
+  field.restore = () => { const again = field.restoreDecks(); for (const id of field.restoreStreets()) again.add(id); field.restoreBuildings(); field.restoreDrivers(); for (const id of again) world.again(id); field.closeRoads(); };
 
   // 탱크: 조각이 선 땅만 밟고, 강에는 들어가지 못한다. 다리가 끊겨 강에 떨어진 탱크는 걸어 나올 수 있다.
   const before = new THREE.Vector3();

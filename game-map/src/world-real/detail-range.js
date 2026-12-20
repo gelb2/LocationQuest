@@ -7,7 +7,7 @@ export const detailLayer = 1;
 export const skywardLayer = 2;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
 export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass', 'Shop signs', 'Blade signs',
-  'Guard fences', 'Street walls', 'Rails', 'Sleepers', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Utility poles', 'Street signs', 'Street boxes']);
+  'Guard fences', 'Street walls', 'Rails', 'Sleepers', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Coach', 'Utility poles', 'Street signs', 'Street boxes']);
 
 const tiny = new Set(['Sleepers', 'Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
 
@@ -142,7 +142,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     take(test, [nx, nz, far] = [0, 0, Infinity]) {
       const taken = [];
       for (const { mesh, matrices, colors, total } of crowds) for (let i = 0; i < total; i++) {
-        if (Math.abs(matrices[i * 16 + 12] - nx) > far || Math.abs(matrices[i * 16 + 14] - nz) > far || matrices[i * 16 + 15] === 0 || !test(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh)) continue;
+        if (Math.abs(matrices[i * 16 + 12] - nx) > far || Math.abs(matrices[i * 16 + 14] - nz) > far || matrices[i * 16 + 15] === 0 || !test(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh, matrices, i * 16)) continue;
         taken.push({ mesh, matrix: matrices.slice(i * 16, i * 16 + 16), color: colors?.slice(i * 3, i * 3 + 3) });
         matrices.fill(0, i * 16, i * 16 + 16);
         matrices[i * 16 + 12] = 1e7;

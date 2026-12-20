@@ -697,7 +697,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
       group => roadTexts(group, data, roadAt),
       function* (group) {
-        const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt, battle && ((at, heading, kind, paint) => battle.road?.(tile, at, heading, kind, paint)));
+        const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt, battle && ((routes, cars, kindOf) => battle.drive?.(tile, routes, cars, kindOf)));
         traffic.light(lampsOn);
         tile.light.push(() => traffic.light(lampsOn));
         // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.
