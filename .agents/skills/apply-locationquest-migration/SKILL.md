@@ -30,7 +30,7 @@ git fetch -q && git diff origin/main origin/develop -- db/migrations db/runtime-
 ## 2. 적용 전 판본과 영향 행을 읽는다
 
 ```sh
-vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector
+vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf
 ```
 
 세션을 읽기 전용으로 열고 판본, 드리즐 기록 수, 남은 파일, 실행 역할의 권한 수와 실행 권한 주석을 출력한다. `연결: LQ_NEON_DATABASE_URL_UNPOOLED`가 나와야 한다. 1의 `UPDATE`·`DELETE`가 건드릴 행 수는 같은 조건의 `count(*)`를 읽기 전용 세션으로 센다.
@@ -42,7 +42,7 @@ vercel env run -e production -- sh -c 'PGOPTIONS="-c default_transaction_read_on
 ## 3. 적용한다
 
 ```sh
-vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <2에서 읽은 판본>
+vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <2에서 읽은 판본>
 ```
 
 판본이 다르면 아무것도 바꾸지 않는다. 남은 파일을 시험 실행하고 되돌린 뒤, 트랜잭션 하나로 적용하고 같은 연결에서 실행 권한을 적용한다. 하나라도 실패하면 모두 되돌린다. `<번호>_<이름> 시험 실행: …`, `<번호>_<이름> 적용`, `실행 권한 적용`이 나와야 한다. 그 뒤 `ensure_admin_operator()`가 `최고관리자 admin이 있습니다`(빈 DB면 `최고관리자 admin을 비밀번호 없이 만들었습니다`)를 출력한다. [최고관리자 admin](../../../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
@@ -55,5 +55,5 @@ vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web
 
 1. 조정자가 다른 이유로 걸어 둔 보류 파일(`<팀 상태 폴더>/hold-release`)이 있으면 사유가 끝났는지 확인하고 지운다.
 2. `bash .agents/team/unhold.sh <적용한 판본> "<제목>"`을 실행한다. 판본 없이 `unhold.sh "<제목>"`을 부르면 릴리스가 3을 대신 한다. `develop needs migration`이나 더 큰 판본이 나오면 그사이 새 마이그레이션이 들어온 것이다. 1부터 다시 한다.
-3. 운영 도메인의 `/api/health`가 200이고 응답의 `schema`가 `true`인지 본다. 운영 도메인은 2026-12-06부터 로그인 없이 열리므로 `curl -s https://locationquest-self.vercel.app/api/health`로 읽는다. 로그인 보호가 있는 배포 주소를 볼 때만 [Safari 도구](../../team/tools/safari.py)로 새 창을 열어 보고 그 창만 닫는다.
+3. 운영 도메인의 `/api/health`가 200이고 응답의 `schema`가 `true`인지 본다. 운영 도메인은 2026-12-06부터 로그인 없이 열리므로 `curl -s https://locationquest.rainmaker8492.workers.dev/api/health`로 읽는다. 로그인 보호가 있는 배포 주소를 볼 때만 [Safari 도구](../../team/tools/safari.py)로 새 창을 열어 보고 그 창만 닫는다.
 4. 적용한 판본, 드리즐 기록 수, 영향 행 수, 확인 결과를 [서버 작업 기록](../../../evidence/server-record.md)에 남긴다.

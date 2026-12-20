@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "redirects": [{ "source": "/:path*", "destination": "https://locationquest.rainmaker8492.workers.dev/:path*", "permanent": false }]
+}

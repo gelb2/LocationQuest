@@ -6,7 +6,7 @@
 
 Run through the steps below once within 30 minutes using one phone and one laptop you’ll use for the demo. If a row differs from its expected result, capture and send what’s listed under `안 되면 보낼 것` (What to send if it fails). The automated tests on the Mac mini (Playwright Chromium and WebKit, plus Chrome for Mac under mobile test conditions) couldn’t verify these items. The people responsible marked them for testing on a real device or in the field. See the [table at the bottom](#collected-evidence-and-sources) for sources.
 
-This runbook reflects the state of the production site (`https://locationquest-self.vercel.app`) on 2026-12-06. The participant AI integration (`/mcp`, the endpoint Claude and ChatGPT use to read game records) was enabled on 2026-12-07. The privacy policy is closed, so the game doesn’t ask for location consent before opening the camera. If the rehearsal location is more than 15m from the photo spot, the photo goes to an operator for review.
+This runbook reflects the state of the production site (`https://locationquest.rainmaker8492.workers.dev`) on 2026-12-06. The participant AI integration (`/mcp`, the endpoint Claude and ChatGPT use to read game records) was enabled on 2026-12-07. The privacy policy is closed, so the game doesn’t ask for location consent before opening the camera. If the rehearsal location is more than 15m from the photo spot, the photo goes to an operator for review.
 
 ## Day-Before Preparation
 
@@ -35,8 +35,8 @@ Run the field check (a photo within 15m) and test the Claude and ChatGPT integra
 
 ### 0:00 Setup
 
-1. Open `https://locationquest-self.vercel.app/check` in a private window on the phone (Safari `탭` (Tabs) → `개인 정보 보호` (Private), Chrome `새 시크릿 탭` (New Incognito Tab)).
-2. On the laptop, open `https://locationquest-self.vercel.app/admin/login` and sign in with the operator username and password. The dashboard opens, and the session lasts 12 hours.
+1. Open `https://locationquest.rainmaker8492.workers.dev/check` in a private window on the phone (Safari `탭` (Tabs) → `개인 정보 보호` (Private), Chrome `새 시크릿 탭` (New Incognito Tab)).
+2. On the laptop, open `https://locationquest.rainmaker8492.workers.dev/admin/login` and sign in with the operator username and password. The dashboard opens, and the session lasts 12 hours.
 3. Open a stopwatch on the laptop.
 
 ### 0:02 Phone Check

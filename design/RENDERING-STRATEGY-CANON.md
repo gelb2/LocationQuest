@@ -209,7 +209,7 @@
 
 1. 아이폰에서 `설정` → `앱` → `Safari` → `고급` → `웹 속성`을 켠다(iOS 17 이하는 `설정` → `Safari` → `고급`). 저전력 모드를 끄고 Safari의 다른 탭을 모두 닫는다.
 2. 맥 Safari에서 `Safari` → `설정` → `고급` → `웹 개발자용 기능 보기`를 켠다. 아이폰을 케이블로 맥에 연결하고 아이폰에서 이 컴퓨터를 신뢰한다.
-3. 아이폰 Safari 새 탭에서 `https://locationquest-self.vercel.app/game-map/index.html?view=3d&spot=37.409817,127.258279&name=경안시장`을 연다. 맥 Safari의 `개발자용` 메뉴 → 아이폰 이름 → 그 페이지를 고르면 Web Inspector가 열린다.
+3. 아이폰 Safari 새 탭에서 `https://locationquest.rainmaker8492.workers.dev/game-map/index.html?view=3d&spot=37.409817,127.258279&name=경안시장`을 연다. 맥 Safari의 `개발자용` 메뉴 → 아이폰 이름 → 그 페이지를 고르면 Web Inspector가 열린다.
 4. Web Inspector의 `Timelines`에서 타임라인 목록에 `Memory`를 켜고 기록 단추(●)를 누른 뒤 Web Inspector 창에서 ⌘R을 눌러 페이지를 다시 읽는다. 지도는 위에서 경안시장으로 내려와 지상에 선다.
 5. 지상에 선 뒤 10초를 기다렸다가 기록을 멈춘다.
 6. 기록 전체를 골라 아래를 적는다.

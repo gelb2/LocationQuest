@@ -9,7 +9,7 @@ This guide shows participants how to connect LocationQuest to their own Claude o
 ## Connection URL
 
 ```text
-https://locationquest-self.vercel.app/mcp
+https://locationquest.rainmaker8492.workers.dev/mcp
 ```
 
 Do not add a trailing `/`. The game displays the URL that the server advertises as its MCP resource (`LOCATIONQUEST_MCP_ORIGIN` or the website URL followed by `/mcp`). In production, this is the URL above.
