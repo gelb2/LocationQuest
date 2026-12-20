@@ -23,7 +23,7 @@ export const battleStart = (frame, { region }) => {
   return { at: [at[0] + dx, at[1] + dz], yaw };
 };
 
-export async function openBattle({ renderer, world, sun, tiles }) {
+export async function openBattle({ renderer, world, sun, tiles, models }) {
   host.canvas = renderer.domElement;
   const reveal = openHud(renderer.domElement, tiles.city);
   const { update } = await import('../../../game-mode/src/frame.js');
@@ -33,7 +33,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
-  const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart ? { roll() {}, collect() {}, samples: () => [] } : stockUnits();
+  const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart ? { roll() {}, collect() {}, samples: () => [] } : stockUnits(renderer, models);
   layer(scene);
   if (!apart) adopt(buildings.rubbleGroup);
   scene.batching = !apart;
@@ -109,7 +109,6 @@ export async function openBattle({ renderer, world, sun, tiles }) {
   function show() {
     turnWheels();
     units.roll();
-    if (field.tick % 30 === 0) units.collect();
     showPad();
     shades.update(tracks);
     batches.sync();
@@ -139,7 +138,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
       field.updateDrivers(dt);
       field.updateRuins(dt);
       dust.update(field.clock); flames.update(field.clock);
-      if (field.tick % 30 === 0) field.trim();
+      if (field.tick % 30 === 0) { field.trim(); units.collect(); }
       field.watch();
     } catch (error) { field.stats.errors.push(String(error?.stack ?? error).slice(0, 400)); if (field.stats.errors.length < 4) console.error(error); }
     finally { Math.random = native; }
@@ -169,6 +168,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     sprites.mesh.visible = flames.mesh.visible = dust.mesh.visible = dust.grit.visible = true;
     samples.add(dust.cracks[0]); dust.cracks[0].position.copy(at);
   }
+  await units.initial;
   rehearse();
   gunCamera.warm(units.samples());
   const battle = {
@@ -179,7 +179,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
       for (const root of [...samples.children]) root.removeFromParent();
       samples.removeFromParent();
       for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
-      units.settle?.();
+      units.next?.();
       dust.update(field.clock); flames.update(field.clock);
       opened = true;
       reveal();
@@ -189,7 +189,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
     light(profile) { dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), new THREE.Vector3(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
     resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
-    dispose() { gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose(); scene.removeFromParent(); },
+    dispose() { units.dispose?.(); gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose(); scene.removeFromParent(); },
   };
   if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;

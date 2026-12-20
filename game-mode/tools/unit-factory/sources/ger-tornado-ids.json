@@ -1,0 +1,239 @@
+{
+ "unit": "ger-tornado-ids",
+ "article": "Panavia Tornado",
+ "revision": 1390651040,
+ "wikidata": "Q152200",
+ "sizes": {
+  "length": {
+   "value": 16.72,
+   "from": "위키백과 Panavia Tornado 판 1390651040"
+  },
+  "span": {
+   "value": 13.91,
+   "from": "위키백과 Panavia Tornado 판 1390651040"
+  },
+  "height": {
+   "value": 5.95,
+   "from": "위키백과 Panavia Tornado 판 1390651040"
+  },
+  "eng1-number": {
+   "value": 2,
+   "from": "위키백과 Panavia Tornado 판 1390651040"
+  }
+ },
+ "traits": {
+  "fins": "공용 사진에서 센 세로 꼬리날개 수"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8103,
+  "photos": 11,
+  "views": [
+   "뒤비스듬",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "span": 0.0068,
+   "length": 0.0109
+  },
+  "parts": [
+   127,
+   36,
+   18
+  ],
+  "triangles": [
+   5984,
+   2092,
+   1144
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.810(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:Panavia Tornado IDS 3-view line drawing.svg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_3-view_line_drawing.svg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "source credited to A. Хаустова ; vector version hand-drawn by Flappiefh"
+  },
+  {
+   "title": "File:Panavia Tornado IDS - Royal Saudi Air Force - 8306 (49596125828).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_-_Royal_Saudi_Air_Force_-_8306_%2849596125828%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Steve Lynes from Sandshurst, United Kingdom"
+  },
+  {
+   "title": "File:EGXC - Panavia Tornado IDS - Royal Saudi Air Force - 8306 (46827888561).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AEGXC_-_Panavia_Tornado_IDS_-_Royal_Saudi_Air_Force_-_8306_%2846827888561%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Steve Lynes from Sandshurst, United Kingdom"
+  },
+  {
+   "title": "File:43+98 German Air Force Panavia Tornado IDS ILA Berlin 2016 06.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A43%2B98_German_Air_Force_Panavia_Tornado_IDS_ILA_Berlin_2016_06.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Julian Herzog ( Website )"
+  },
+  {
+   "title": "File:43+98 German Air Force Panavia Tornado IDS ILA Berlin 2016 07.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A43%2B98_German_Air_Force_Panavia_Tornado_IDS_ILA_Berlin_2016_07.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Julian Herzog ( Website )"
+  },
+  {
+   "title": "File:Panavia Tornado IDS 45+20, German Air Force, NATO Days 2026, Ostrava, 20260919 1446 1425.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_45%2B20%2C_German_Air_Force%2C_NATO_Days_2026%2C_Ostrava%2C_20260919_1446_1425.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Jakub Hałun"
+  },
+  {
+   "title": "File:Panavia Tornado IDS and ECR, German Air Force.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_and_ECR%2C_German_Air_Force.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Olga Ernst"
+  },
+  {
+   "title": "File:RSAF Tornado (6987652897).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARSAF_Tornado_%286987652897%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Steven Byles from Singapore, Singapore"
+  },
+  {
+   "title": "File:Tornado IDS (5167337877).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATornado_IDS_%285167337877%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Carlos Menendez San Juan"
+  },
+  {
+   "title": "File:Tornado IDS (5167899932).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATornado_IDS_%285167899932%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Carlos Menendez San Juan"
+  },
+  {
+   "title": "File:44+65, 2018, Fairford, Germany, Tornado IDS - 7827 (54062369397).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A44%2B65%2C_2018%2C_Fairford%2C_Germany%2C_Tornado_IDS_-_7827_%2854062369397%29.jpg",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Jim van de Burgt from Wijk bij Duurstede, Netherlands"
+  },
+  {
+   "title": "File:44+78 Luftwaffe Tornado (3100249764).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A44%2B78_Luftwaffe_Tornado_%283100249764%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Jerry Gunner from Lincoln, UK"
+  },
+  {
+   "title": "File:44+78 Luftwaffe Tornado (3100264750).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A44%2B78_Luftwaffe_Tornado_%283100264750%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Jerry Gunner from Lincoln, UK"
+  },
+  {
+   "title": "File:45+39, 2024, Fairford, Germany, Tornado IDS - 9846 (53998841141).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A45%2B39%2C_2024%2C_Fairford%2C_Germany%2C_Tornado_IDS_-_9846_%2853998841141%29.jpg",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Jim van de Burgt from Wijk bij Duurstede, Netherlands"
+  },
+  {
+   "title": "File:F-15C Tornado IDS DFST8901717.JPEG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AF-15C_Tornado_IDS_DFST8901717.JPEG",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "camera operator: SSgt. David Nolan, USAF"
+  },
+  {
+   "title": "File:German Air Force - Tornado IDS.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGerman_Air_Force_-_Tornado_IDS.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hossbrook"
+  },
+  {
+   "title": "File:PANAVIA TORNADO IDS 45+85 GERMAN AIR FORCE (7538226820).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APANAVIA_TORNADO_IDS_45%2B85_GERMAN_AIR_FORCE_%287538226820%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "simon butler from halesowen, uk"
+  },
+  {
+   "title": "File:Panavia Tornado IDS '45+30' (15750730342).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_%2745%2B30%27_%2815750730342%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Alan Wilson from Stilton, Peterborough, Cambs, UK"
+  },
+  {
+   "title": "File:Panavia Tornado IDS (c-n 157 - GS032 - 4059, 43+59) 2023-06-21 Andre Gerwing Collection ID 013547.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_%28c-n_157_-_GS032_-_4059%2C_43%2B59%29_2023-06-21_Andre_Gerwing_Collection_ID_013547.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "André Gerwing"
+  },
+  {
+   "title": "File:Panavia Tornado IDS (c-n 157 - GS032 - 4059, 43+59) 2023-06-21 Andre Gerwing Collection ID 013548.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_%28c-n_157_-_GS032_-_4059%2C_43%2B59%29_2023-06-21_Andre_Gerwing_Collection_ID_013548.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "André Gerwing"
+  },
+  {
+   "title": "File:Panavia Tornado IDS 5D3 2795 (35852356260).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_5D3_2795_%2835852356260%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Ronnie Macdonald from Chelmsford and Largs, United Kingdom"
+  },
+  {
+   "title": "File:Panavia Tornado IDS and ECR, German Air Force (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_and_ECR%2C_German_Air_Force_%28cropped%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Olga Ernst"
+  },
+  {
+   "title": "File:Panavia Tornado IDS(T) ‘45+13’ (39075301165).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS%28T%29_%E2%80%9845%2B13%E2%80%99_%2839075301165%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Alan Wilson from Stilton, Peterborough, Cambs, UK"
+  },
+  {
+   "title": "File:Tornado IDS MLU (3870335275).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATornado_IDS_MLU_%283870335275%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Carlos Menendez San Juan"
+  },
+  {
+   "title": "File:46+38, 2007, Germany, JBG32, Tornado ECR, Volkel - 1010202 (54041041587).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A46%2B38%2C_2007%2C_Germany%2C_JBG32%2C_Tornado_ECR%2C_Volkel_-_1010202_%2854041041587%29.jpg",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Jim van de Burgt from Wijk bij Duurstede, Netherlands"
+  },
+  {
+   "title": "File:Arctic Thunder Open House at Joint Base Elmendorf-Richardson (JBER), Alaska, July 19, 2024 - 19.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArctic_Thunder_Open_House_at_Joint_Base_Elmendorf-Richardson_%28JBER%29%2C_Alaska%2C_July_19%2C_2024_-_19.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Joint Base Elmendorf-Richardson"
+  }
+ ]
+}

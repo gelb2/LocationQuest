@@ -1,0 +1,75 @@
+{
+ "id": "kor-lah",
+ "country": "KOR",
+ "kind": "heli",
+ "name": "KAI LAH",
+ "ko": "LAH 미르온",
+ "size": {
+  "length": 14.3,
+  "height": 4.3,
+  "rotor": 12.6,
+  "width": 3.9
+ },
+ "has": {
+  "fenestron": true,
+  "sideBySide": true,
+  "endPlates": false
+ },
+ "count": {
+  "blades": 4
+ },
+ "k": {
+  "long": 1.0224,
+  "nose": 0.33,
+  "wide": 0.06,
+  "deep": 0.13,
+  "noseDrop": 0.8,
+  "chin": 0.8,
+  "cabin": 0.2732,
+  "step": 0.4,
+  "hump": 0.6,
+  "humpBack": -0.1424,
+  "boomTop": -0.15,
+  "boom": 0.0595,
+  "boomEnd": 0.9,
+  "boomRise": -0.011,
+  "boomFrom": -0.239,
+  "belly": 0,
+  "finUp": 0.1532,
+  "finLow": 0,
+  "finRoot": 0.1005,
+  "finTip": 0.0707,
+  "finSweep": 0.0644,
+  "tailSpan": 0.11,
+  "tailZ": 0.95,
+  "tailY": 0.34,
+  "wingSpan": 0.0915,
+  "wingZ": -0.0434,
+  "wingY": -0.365,
+  "mast": 0.75,
+  "engineW": 0.0547,
+  "engineY": 0.2095,
+  "engineL": 0.1022,
+  "gear": 0.656,
+  "gearZ": 0.05,
+  "gearX": 0.0394,
+  "rearGear": 0.9
+ },
+ "paint": {
+  "colors": [
+   "#5b5d62",
+   "#55575c"
+  ],
+  "seed": 4073,
+  "dust": 0.16,
+  "wear": 0.3,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2,
+  "rough": 0.78,
+  "metal": 0.22
+ }
+}

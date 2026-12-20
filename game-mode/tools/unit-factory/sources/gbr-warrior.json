@@ -1,0 +1,116 @@
+{
+ "unit": "gbr-warrior",
+ "article": "FV510 Warrior",
+ "revision": 1390288827,
+ "wikidata": "Q589212",
+ "sizes": {
+  "length": {
+   "value": 6.3,
+   "from": "위키백과 FV510 Warrior 판 1390288827"
+  },
+  "width": {
+   "value": 3.03,
+   "from": "위키백과 FV510 Warrior 판 1390288827"
+  },
+  "height": {
+   "value": 2.8,
+   "from": "위키백과 FV510 Warrior 판 1390288827"
+  },
+  "calibre": {
+   "value": 0.03,
+   "from": "요청한 형식과 외형 대조에 쓴 사진의 무장"
+  },
+  "drive": {
+   "value": "Torsion bar with hydraulic damper ",
+   "from": "위키백과 FV510 Warrior 판 1390288827"
+  }
+ },
+ "traits": {
+  "turret": "30&nbsp;mm L21A1 RARDEN"
+ },
+ "wheels": {
+  "count": 6,
+  "from": "외형 대조에 쓴 사진의 한쪽에서 센 바퀴"
+ },
+ "check": {
+  "overlap": 0.8624,
+  "whole": 0.8578,
+  "photos": 5,
+  "views": [
+   "뒤",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0056,
+   "height": 0.0196,
+   "length": 0.0237
+  },
+  "parts": [
+   523,
+   163,
+   42
+  ],
+  "triangles": [
+   48176,
+   9830,
+   3100
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": [],
+  "measured": {
+   "length": 6.449,
+   "width": 3.047,
+   "height": 2.745,
+   "heightAt": "조준경"
+  }
+ },
+ "photos": [
+  {
+   "title": "File:A Warrior on Salisbury Plain during Exercise Lion Strike. MOD 45157700.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Warrior_on_Salisbury_Plain_during_Exercise_Lion_Strike._MOD_45157700.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)",
+   "sha256": "3b0b66d30e145449b86046c18c8d0ff00c8c01d004716d936bb8b18c2fc14c34"
+  },
+  {
+   "title": "File:Warrior Infantry Fighting Vehicle in Germany MOD 45155715.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_Infantry_Fighting_Vehicle_in_Germany_MOD_45155715.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Wes Calder RLC",
+   "sha256": "72fa3e23d781a27b75273f82fcfe64cc0c9d3ef1d92ada3c454458f6e9bf5daa"
+  },
+  {
+   "title": "File:Warrior infantry fighting vehicles travel on a fire road on Salisbury Plain during Exercise Lion Strike. MOD 45157680.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_infantry_fighting_vehicles_travel_on_a_fire_road_on_Salisbury_Plain_during_Exercise_Lion_Strike._MOD_45157680.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)",
+   "sha256": "a92154063413a110806485f3a16bb7e1e9db065c0ff161a7252fa9437bf10c7b"
+  },
+  {
+   "title": "File:Allied Strength Across Waters- Wet Gap Crossing with NATO Forces (8411774).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAllied_Strength_Across_Waters-_Wet_Gap_Crossing_with_NATO_Forces_%288411774%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Capt. Michael Mastrangelo",
+   "sha256": "b91120cb343e4f89633bc0c14cde3305ed465f31e73569bb75ce63a98ea400c9"
+  },
+  {
+   "title": "File:Armed Forces Day 2009 (3668889329).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmed_Forces_Day_2009_%283668889329%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "ian.plumb",
+   "sha256": "589f87e4fc288fe8e76c83e824d5bd55e292a7b3012b373e18b6daf84feb7d8d"
+  }
+ ]
+}

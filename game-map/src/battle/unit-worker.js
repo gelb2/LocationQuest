@@ -1,0 +1,36 @@
+import { modelParts, paintModel } from '../../../game-mode/src/enemies/factory/model.js';
+
+self.onmessage = ({ data: { spec, sizes } }) => {
+  const transfer = [];
+  function pack(geometry) {
+    const attributes = Object.entries(geometry.attributes).map(([name, a]) => {
+      transfer.push(a.array.buffer);
+      return [name, a.array, a.itemSize];
+    });
+    const index = geometry.index?.array;
+    if (index) transfer.push(index.buffer);
+    return { attributes, index };
+  }
+  try {
+    const make = (size = 1) => new OffscreenCanvas(size, size);
+    const { art, sheet, yard } = paintModel(spec, sizes, make);
+    const images = {};
+    for (const [name, canvas] of Object.entries(art)) {
+      // ImageBitmap은 GPU에 올릴 때 뒤집히지 않는다.
+      const flipped = make(canvas.width), ctx = flipped.getContext('2d');
+      ctx.setTransform(1, 0, 0, -1, 0, canvas.height);
+      ctx.drawImage(canvas, 0, 0);
+      images[name] = flipped.transferToImageBitmap();
+      transfer.push(images[name]);
+    }
+    const tiers = [0, 1, 2].map(tier => {
+      const { meshes, shape } = modelParts(spec, tier, sheet, tier ? undefined : yard);
+      if (shape.bands) shape.bands = shape.bands.map(pack);
+      if (shape.track) shape.track = { ...shape.track, shoe: pack(shape.track.shoe) };
+      return { meshes: meshes.map(mesh => ({ ...mesh, geometry: pack(mesh.geometry) })), shape };
+    });
+    self.postMessage({ id: spec.id, art: images, tiers }, transfer);
+  } catch (error) {
+    self.postMessage({ id: spec.id, error: String(error) });
+  }
+};
