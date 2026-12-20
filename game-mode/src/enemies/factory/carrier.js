@@ -5,7 +5,7 @@ import { runningGear } from './tank.js';
 // 차체의 갈래(has.hull): box 상자, boat 배처럼 앞코가 뾰족하고 옆이 허리에서 꺾이는 것. 포탑의 갈래(has.turretShape): plates 각진 것, cone 낮은 원뿔.
 export const tune = ({ has = {} }) => ({
   ...has.hull === 'boat' ? { nose: [.52, .4, .64], glacis: [.26, .14, .4], blunt: [.02, 0, .08], under: [.18, .1, .28], lean: [.24, .1, .38], belly: [.34, .15, .6], waist: [.42, .3, .6], bow: [.22, .06, .4], crown: [0, -.1, .06] } : {},
-  ...has.turretShape === 'cone' ? { turWide: [.46, .34, .6], turHigh: [.17, .1, .28], turSlope: [.4, .15, .65], over: [0, -.2, .2], ring: [.12, -.02, .24] } : {},
+  ...has.turretShape === 'cone' ? { turWide: [.46, .34, .6], turHigh: [.17, .1, .28], turSlope: [.4, .15, .65], over: [0, -.2, .2], ring: [.12, -.02, .24], turLong: [.16], turShift: [.45] } : {},
 });
 export const knobs = {
   bow: [0],

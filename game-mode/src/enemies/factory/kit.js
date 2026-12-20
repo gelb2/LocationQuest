@@ -110,7 +110,7 @@ export const weld = geo => mergeVertices(geo, 1e-4);
 
 /** 전차 바퀴 한 쌍(두 겹)과 고무 테, 바퀴 볼트. */
 export function roadWheel(yard, { x, y, z, r, width, side: s, k = 1, steel = 'paint', hole = 0 }) {
-  const wheel = { y, z, k: 1 / r * k, r }, put = (geo, mat, dx, to) => yard.add(geo, mat, { at: [x + dx * s, y, z], wheel, to, zone: 'wheel', cast: to > 1 });
+  const wheel = { y, z, k: 1 / r * k, r }, scale = s < 0 ? [-1, 1, 1] : undefined, put = (geo, mat, dx, to) => yard.add(geo, mat, { at: [x + dx * s, y, z], wheel, to, zone: 'wheel', cast: to > 1, scale }); // 왼쪽 바퀴는 뒤집어 겉이 바깥을 보게 한다
   const gap = width * .14, half = (width - gap) / 2, seg = yard.seg(22);
   for (const i of yard.tier ? [0] : [-1, 1]) {
     const w = yard.tier ? width : half, dx = i * (half + gap) / 2;
@@ -123,7 +123,7 @@ export function roadWheel(yard, { x, y, z, r, width, side: s, k = 1, steel = 'pa
 }
 /** 이가 달린 구동륜. */
 export function sprocket(yard, { x, y, z, r, width, side: s, teeth = 11 }) {
-  const wheel = { y, z, k: 1 / r, r }, put = (geo, mat, dx, to) => yard.add(geo, mat, { at: [x + dx * s, y, z], wheel, to, zone: 'wheel' });
+  const wheel = { y, z, k: 1 / r, r }, scale = s < 0 ? [-1, 1, 1] : undefined, put = (geo, mat, dx, to) => yard.add(geo, mat, { at: [x + dx * s, y, z], wheel, to, zone: 'wheel', scale });
   put(tube(r * .62, r * .62, width * .86, yard.seg(16), 'x'), 'steel', 0, 1);
   for (const i of [-1, 1]) {
     put(tube(r * .88, r * .88, .035, yard.seg(22), 'x'), 'steel', i * width * .4, 1);
@@ -133,10 +133,10 @@ export function sprocket(yard, { x, y, z, r, width, side: s, teeth = 11 }) {
 }
 /** 특수 차륜(장갑차). */
 export function tyre(yard, { x, y, z, r, width, side: s }) {
-  const wheel = { y, z, k: 1 / r, r }, put = (geo, mat, to, dx = 0) => yard.add(geo, mat, { at: [x + dx * s, y, z], wheel, to, zone: 'wheel', cast: to > 1 }), w = width / 2, seg = yard.seg(26);
+  const wheel = { y, z, k: 1 / r, r }, scale = s < 0 ? [-1, 1, 1] : undefined, put = (geo, mat, to, dx = 0) => yard.add(geo, mat, { at: [x + dx * s, y, z], wheel, to, zone: 'wheel', cast: to > 1, scale }), w = width / 2, seg = yard.seg(26);
   put(lathe([[-w * .7, r * .6], [-w, r * .72], [-w, r * .88], [-w * .82, r * .985], [-w * .4, r], [w * .4, r], [w * .82, r * .985], [w, r * .88], [w, r * .72], [w * .7, r * .6]], seg, 'x', .5), 'rubber', 2);
   put(lathe([[-w * .6, r * .6], [w * .78, r * .61], [w * .8, r * .55], [w * .35, r * .5], [w * .3, r * .3], [w * .62, r * .26], [w * .66, r * .14], [w * .7, 0]], seg, 'x', .35), 'paint', 1);
-  put(tube(r * .62, r * .62, width * .5, seg, 'x'), 'steel', 2, -w * .25); // 속을 막아 안쪽이 비쳐 보이지 않게 한다
+  put(tube(r * .74, r * .74, width * .4, seg, 'x'), 'steel', 2, -w * .3); // 속을 막아 안쪽이 비쳐 보이지 않게 한다
   if (yard.tier) return;
   const lugs = 26; // 홈이 깊은 고무 무늬
   for (let i = 0; i < lugs; i++) for (const e of [-1, 1]) { const a = (i + (e > 0 ? .5 : 0)) / lugs * PI * 2; yard.add(box(w * .95, .035, r * .105, .004), 'rubber', { at: [x + e * w * .5, y + cos(a) * r * .995, z + sin(a) * r * .995], rot: [a, e * .35, 0], wheel, zone: 'wheel' }); }

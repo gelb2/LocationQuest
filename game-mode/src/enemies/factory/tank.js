@@ -4,8 +4,8 @@ import { alongTrack, antenna, basket, box, cable, glassBlock, grille, hatch, lam
 /** 사진에 맞춰 움직이는 값: [처음 값, 아래 끝, 위 끝]. 높이는 전체 높이, z 는 차체 길이, 너비는 전체 너비에 대한 비다. */
 // 포탑의 갈래(has.turretShape): long 각진 긴 포탑, wedge 앞이 화살촉처럼 모이는 포탑, round 위에서 보면 원에 가까운 포탑.
 /** 갈래마다 다른 움직임 범위. 자동기계가 맞출 때 읽는다. */
-export const tune = ({ has = {} }) => has.turretShape === 'round' ? { turFront: [.17, .12, .24], turRear: [.16, .11, .23], turWide: [.7, .55, .86], roundness: [2.2, 1.8, 3.6], bow: [.5, .2, 1], crown: [.12, 0, .3], box: [.12, .04, .2], boxWide: [.66, .4, .9], boxHigh: [.62, .35, .9], vee: [.12, .04, .2], roofFront: [.15, 0, .4], gunY: [.42, .22, .6], ring: [0, -.06, .08] }
-  : has.turretShape === 'wedge' ? { chin: [.06, .02, .13], rake: [.07, .02, .16], wedge: [.45, .25, .7], turNose: [.34, .14, .6], turLean: [.04, 0, .16] } : {};
+export const tune = ({ has = {} }) => has.turretShape === 'round' ? { turFront: [.17, .12, .24], turRear: [.16, .11, .23], turWide: [.7, .55, .86], roundness: [2.2, 1.8, 3.6], bow: [.5, .2, 1], crown: [.12, 0, .3], box: [.12, .04, .2], boxWide: [.66, .4, .9], boxHigh: [.6, .35, .74], vee: [.12, .04, .2], roofFront: [.15, 0, .4], gunY: [.42, .22, .6], ring: [0, -.06, .08] }
+  : has.turretShape === 'wedge' ? { chin: [.06, .02, .13], rake: [.07, .02, .16], wedge: [.45, .25, .7], turNose: [.34, .14, .6], turLean: [.04, 0, .16], deck: [.56, .46, .7], shoulderF: [.08, -.06, .24] } : {};
 export const knobs = {
   roundness: [2.2], bow: [.5], crown: [.1], box: [.1], boxWide: [.66], boxHigh: [.62], vee: [.1],
   high: [1, .97, 1.03], long: [.75, .64, 1],   deck: [.6, .48, .74], clear: [.18, .14, .25], nose: [.42, .26, .55], glacis: [.17, .04, .36], under: [.09, .03, .2], brow: [0, -.14, .1], engine: [.02, -.08, .14], engineFrom: [-.2, -.34, -.05], tail: [.02, -.04, .1], body: [.93, .82, 1],
@@ -78,7 +78,7 @@ export function tank(yard, { size, k: given = {}, has = {}, count = {} }) {
 
   // 포탑: 위에서 본 여덟 모서리를 아래·어깨·지붕 세 높이로 쌓는다
   const tz = k.ring * L, T = 'turret', base = deck + .05, roof = H - base; yard.frame(T, B, [0, base, tz]);
-  const round = has.turretShape === 'round', f = k.turFront * L, r = -k.turRear * L, w = k.turWide * W / 2, lean = round ? w * .3 : k.turLean * W / 2, sR = round ? r * .6 : Math.max(r + .25, k.shoulderR * L), sF = round ? f * .6 : Math.min(f - .2, k.shoulderF * L), line = round ? [[r, w * .25], [sR, w * .84], [0, w], [sF, w * .84], [f, w * .3]] : [[r, k.turTail * w], [sR, w], [sF, w], [f, k.turNose * w]];
+  const round = has.turretShape === 'round', f = k.turFront * L, r = -k.turRear * L, w = k.turWide * W / 2 - (has.era && !round ? .08 : 0), lean = round ? w * .3 : k.turLean * W / 2, sR = round ? r * .6 : Math.max(r + .25, k.shoulderR * L), sF = round ? f * .6 : Math.min(f - .2, k.shoulderF * L), line = round ? [[r, w * .25], [sR, w * .84], [0, w], [sF, w * .84], [f, w * .3]] : [[r, k.turTail * w], [sR, w], [sF, w], [f, k.turNose * w]];
   const along1 = (points, z) => { for (let i = 1; i < points.length; i++) if (z <= points[i][0] || i === points.length - 1) { const [a, p] = points[i - 1], [b, q] = points[i]; return mix(p, q, b > a ? (z - a) / (b - a) : 0); } };
   // 지붕은 네 곳의 높이로 정한다: 뒤, 뒤어깨, 앞어깨, 앞끝. 뒤로 내민 버슬은 바닥이 들려 있다.
   const roofLine = round ? [[r, roof * .66], [r * .5, roof * .94], [0, roof], [f * .5, roof * .93], [f, roof * (1 - Math.max(.3, k.roofFront))]] : [[r, roof * (1 - k.roofRear)], [sR, roof], [sF, roof * (1 - k.roofMid)], [f, roof * (1 - Math.max(k.roofFront, k.roofMid))]], roofY = z => along1(roofLine, Math.max(r, Math.min(f, z)));
