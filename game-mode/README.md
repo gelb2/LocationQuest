@@ -118,6 +118,8 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 | `ground.js` | 높이, 물, 시야선, 둘레 건물 |
 | `ruins.js` · `cut.js` | 건물 한 채를 합친 메쉬에서 지우고 층 묶음으로 잘라 무너뜨리기, 잔해 |
 | `crumble.js` · `hold.js` | 들이받기, 무너짐, 잔해 다시 밀기, 버티는 시간 |
+| `flames.js` | 포구·착탄의 불길과 흙 줄기 |
+| `flat-car.js` | 밟힌 차의 모양 |
 | `drivers.js` · `driving.js` | 민간 차량의 상태와 움직임, 값과 셈 |
 | `torn.js` | 층이 갈라진 자리의 깨진 벽·철근·칸막이벽 |
 | `dust.js` | 먼지·잔조각·금의 그림, 버퍼, 셰이더 |
@@ -168,6 +170,18 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 | 78,000㎥ | 광주종합터미널 | 7.5초 |
 | 134,000㎥ | 참조은병원 | 9.0초 |
 
+### 포구와 착탄의 불길
+
+불길은 둥근 빛을 겹치지 않고, 뻗는 방향과 길이가 있는 줄기로 그린다(`flames.js`). 어느 순간을 멈춰 봐도 동그라미로 보이는 것을 두지 않는다. 고리와 공 모양 막도 그리지 않는다.
+
+- **불길 하나.** 뿌리에서 끝으로 갈수록 잡음 그림이 깊게 파고들어 여러 갈래로 찢긴다. 흰 노랑 → 주황 → 검붉음 → 그을음으로 식고, 식은 자리는 연기처럼 풀린다. 시선과 나란히 뻗는 줄기는 서로 다른 쪽으로 벌려, 뒤에서 봐도 뾰족한 별 모양이 된다. 상한은 240개다.
+- **주포.** 앞으로 최대 11.5m 뻗는 불길 셋과 앞지르는 가는 줄기 다섯, 양옆으로 갈라지는 넷, 위로 하나가 0.1~0.3초 동안 나온다. 이어서 검붉은 연기와 포신 방향으로 이어진 포연이 남는다.
+- **착탄.** 건물은 맞은 벽의 바깥쪽으로 부채처럼 뻗는 불길과 콘크리트 줄기, 땅은 위로 선 불기둥과 그보다 오래 서는 흙 줄기, 차량은 위와 옆으로 찢긴 불길과 검은 연기다.
+- **부포와 적의 총구.** 앞이 뾰족한 불꽃 하나와 옆으로 갈라진 작은 것 둘이 0.1초 안에 사라진다. 불티는 날아가는 쪽으로 늘인 줄기다.
+- **연기.** 원본이 뿌리는 연기도 [들이받기와 무너짐](#들이받기와-무너짐)의 뭉게구름 그림과 해 방향 계산으로 그린다(`sprites.js`).
+
+위키미디어 공용의 사진을 보고 맞췄다. [M1A1 사격](https://commons.wikimedia.org/wiki/File:M1-A1_Abrams_Fire.jpg)에서 차체 길이만큼 뻗어 찢기는 불길을, [CALFEX 전차 사격](https://commons.wikimedia.org/wiki/File:CbR_IV_CALFEX_150625-A-BS310-187.jpg)에서 주황 조각이 곧바로 검은 연기로 바뀌는 모습을, [5인치 함포](https://commons.wikimedia.org/wiki/File:5-54-Mark-45-firing.jpg)에서 연기 앞으로 먼저 나가는 줄기를, [위치타 일제 사격](https://commons.wikimedia.org/wiki/File:USS_Wichita_(CA-45)_firing_broadside_c1944.png)에서 이어진 포연을, [.50 기관총](https://commons.wikimedia.org/wiki/File:US_Navy_070822-F-8678B-105_Builder_Constructionman_Apprentice_Jonathan_Dibiasi_lights_up_the_night_sky_with_the_M2_.50-caliber_machine_gun_while_Steelworker_Constructionman_Apprentice_Steven_A._Amador_provides_cover_with_his_M1.jpg)에서 길고 뾰족한 총구 불꽃을 따랐다.
+
 ### 민간 차량
 
 넓은 길을 달리는 승용차·SUV·승합차·트럭이 탱크를 보고 움직인다(`drivers.js`, 셈과 값은 `driving.js`). 전투를 켜지 않은 지도는 정해진 자리를 시각으로 셈하는 `world-real/traffic.js` 그대로다.
@@ -193,6 +207,8 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 1/30초 고정 간격으로 셈하고 난수는 차 번호와 씨앗(7, 주소에 `seed=` 이 있으면 그 값)에서만 뽑는다. 80m 안은 두 걸음, 250m 안은 네 걸음에 한 번 앞을 보고, 그보다 먼 차는 선만 따라간다. 풀린 차는 담·울타리·중앙분리대·건물·물을 지나지 않는다.
 
 탱크에 밟히는 차는 달리는 네 종류, 세운 네 종류, 필로티 아래 차, 광주종합터미널 앞 고속버스 두 대다. 밟힌 차와 터진 차는 조각을 떠났다 돌아와도 그대로다.
+
+밟힌 모양은 차종과 버스마다 세 벌(앞뒤로, 가로로, 비스듬히 밟힘)을 조각이 서기 전에 만들어 두고, 밟은 방향에 맞는 것을 고른다(`flat-car.js`). 궤도가 지나간 띠가 더 깊이 눌리고 궤도판 자국이 남는다. 유리는 칸마다 흐려지고 조각이 둘레에 흩어지며, 칠에는 먼지와 긁힌 줄이 남고, 문짝 하나와 바퀴 하나가 떨어져 눕는다.
 
 ### 원본에 없어서 정한 값
 
