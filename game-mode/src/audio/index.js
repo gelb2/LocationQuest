@@ -116,7 +116,7 @@ class GameAudio extends HeavyTankAudio {
   }
   playEnemyCannon(vol = 0.45, at) { if (!this._file('EnemyCannon', { at, gain: vol / 0.45 })) super.playEnemyCannon(vol); }
   playEnemyMG(vol = 0.22, at) { if (!this._file('EnemyMG', { at, gain: vol / 0.22 })) super.playEnemyMG(vol); }
-  playArmorRicochet(isHeavy = false, at) { if (!this._file(isHeavy ? 'ArmorRicochet_large' : 'ArmorRicochet_small', { at })) super.playArmorRicochet(isHeavy); }
+  playArmorRicochet(isHeavy = false, at) { if (!this._file('BulletHit_metal', isHeavy ? { at, gain: 1.5, rate: 0.62 } : { at })) super.playArmorRicochet(isHeavy); }
   playJetFlyby(at) { if (!this._file('JetFlyby', { at })) super.playJetFlyby(); }
   playBombWhistle(at) { if (!this._file('BombWhistle', { at })) super.playBombWhistle(); }
 

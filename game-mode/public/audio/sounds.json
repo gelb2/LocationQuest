@@ -401,56 +401,6 @@
       "maxVoices": 6,
       "loop": null
     },
-    "ArmorRicochet_small": {
-      "name": "ArmorRicochet_small",
-      "files": [
-        {
-          "ogg": "sfx/ArmorRicochet_small_v1.ogg",
-          "m4a": "sfx/ArmorRicochet_small_v1.m4a"
-        },
-        {
-          "ogg": "sfx/ArmorRicochet_small_v2.ogg",
-          "m4a": "sfx/ArmorRicochet_small_v2.m4a"
-        },
-        {
-          "ogg": "sfx/ArmorRicochet_small_v3.ogg",
-          "m4a": "sfx/ArmorRicochet_small_v3.m4a"
-        },
-        {
-          "ogg": "sfx/ArmorRicochet_small_v4.ogg",
-          "m4a": "sfx/ArmorRicochet_small_v4.m4a"
-        }
-      ],
-      "gain": 0.43,
-      "priority": 5,
-      "maxVoices": 5,
-      "loop": null
-    },
-    "ArmorRicochet_large": {
-      "name": "ArmorRicochet_large",
-      "files": [
-        {
-          "ogg": "sfx/ArmorRicochet_large_v1.ogg",
-          "m4a": "sfx/ArmorRicochet_large_v1.m4a"
-        },
-        {
-          "ogg": "sfx/ArmorRicochet_large_v2.ogg",
-          "m4a": "sfx/ArmorRicochet_large_v2.m4a"
-        },
-        {
-          "ogg": "sfx/ArmorRicochet_large_v3.ogg",
-          "m4a": "sfx/ArmorRicochet_large_v3.m4a"
-        },
-        {
-          "ogg": "sfx/ArmorRicochet_large_v4.ogg",
-          "m4a": "sfx/ArmorRicochet_large_v4.m4a"
-        }
-      ],
-      "gain": 0.53,
-      "priority": 4,
-      "maxVoices": 5,
-      "loop": null
-    },
     "JetFlyby": {
       "name": "JetFlyby",
       "files": [
