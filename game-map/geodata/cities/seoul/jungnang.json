@@ -1,0 +1,177 @@
+{
+  "id": "jungnang",
+  "bbox": [
+    127.094524,
+    37.593144,
+    127.104774,
+    37.602394
+  ],
+  "origin": [
+    127.0996,
+    37.5978
+  ],
+  "projection": "EPSG:5186",
+  "reachM": 0,
+  "elevationPitch": 12,
+  "elevationMargin": 12,
+  "roadWidths": {
+    "trunk": 17,
+    "trunk_link": 7,
+    "primary_link": 7,
+    "secondary_link": 6,
+    "tertiary_link": 6,
+    "track": 3,
+    "motorway": 20,
+    "motorway_link": 8
+  },
+  "featured": [],
+  "sources": {
+    "elevation": {
+      "file": "seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif",
+      "catalog": "https://registry.opendata.aws/copernicus-dem/",
+      "download": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E126_00_DEM/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif",
+      "publisher": "Copernicus · ESA",
+      "edition": "2021 release · N37 E126",
+      "license": "Copernicus DEM GLO-30 Public",
+      "format": "geotiff",
+      "crs": "EPSG:4326",
+      "sha256": "f530dd28308ecd6c5ceb0405dc1ffb7113bcafdec30d023de50f16dc433a274f"
+    },
+    "osm": {
+      "catalog": "https://www.openstreetmap.org/copyright",
+      "publisher": "OpenStreetMap 기여자 · Geofabrik",
+      "edition": "south-korea-261211.osm.pbf · 서울시 땅 조각(2026-12-11 빌드, 판본 73d2a16c8ed0)에서 잘라 모음",
+      "license": "ODbL-1.0",
+      "format": "osm-xml",
+      "crs": "EPSG:4326",
+      "sha256": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f"
+    },
+    "gis_buildings": {
+      "catalog": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18",
+      "publisher": "국토교통부 GIS건물통합정보 · V-World",
+      "edition": "서울특별시 전체데이터(AL_D010_11) · 서울시 땅 조각(2026-12-11 빌드, 판본 73d2a16c8ed0)에서 잘라 모음",
+      "license": "CC BY",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "98b00419939d7436e8d71bff5d0778acb6f1c7dacc462e28433b7bff10b16a99"
+    },
+    "building_register": {
+      "catalog": "https://www.data.go.kr/data/15083033/fileData.do",
+      "publisher": "소상공인시장진흥공단",
+      "edition": "상가정보 2026-09 · 서울시 땅 조각(2026-12-11 빌드, 판본 73d2a16c8ed0)에서 잘라 모음",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "c10970fa8cf946a5155fdbe19178073d67da346c5e0664a0fd1117671c0d2ce3"
+    },
+    "street_objects": {
+      "catalog": "https://data.seoul.go.kr/",
+      "catalogs": [
+        "https://data.seoul.go.kr/dataList/OA-22205/S/1/datasetView.do",
+        "https://data.seoul.go.kr/dataList/OA-15546/S/1/datasetView.do",
+        "https://data.seoul.go.kr/dataList/OA-15017/S/1/datasetView.do",
+        "https://www.data.go.kr/data/15067528/fileData.do",
+        "https://data.seoul.go.kr/dataList/OA-15554/S/1/datasetView.do",
+        "https://data.seoul.go.kr/dataList/OA-21134/S/1/datasetView.do",
+        "https://data.seoul.go.kr/dataList/OA-21306/S/1/datasetView.do",
+        "https://data.seoul.go.kr/dataList/OA-21210/S/1/datasetView.do"
+      ],
+      "publisher": "서울특별시 · 국토교통부",
+      "edition": "가로등 2026-11-18 · 신호등 부착대 · 도로표지 2025-04-17 · 버스정류장 2026-11-09 · 횡단보도 2021-08-09 · 도시계획시설(도로) 2026-09 · 소방용수 2026 · 육교 2026-12-12 · 서울시 땅 조각(2026-12-11 빌드, 판본 73d2a16c8ed0)에서 잘라 모음",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "6ebfad1a8d5746f3ac570472476b23a432ab38721305bead340ecfe353808954"
+    },
+    "land_cover": {
+      "catalog": "https://esa-worldcover.org/en",
+      "publisher": "ESA WorldCover",
+      "edition": "2021 v200 · 서울시 땅 조각(2026-12-11 빌드, 판본 73d2a16c8ed0)에서 잘라 모음",
+      "license": "CC BY 4.0",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f"
+    },
+    "contours": {
+      "catalog": "https://data.seoul.go.kr/dataList/OA-22241/S/1/datasetView.do",
+      "publisher": "서울특별시 · 서울 열린데이터광장",
+      "edition": "서울시 등고선 1:5,000 (2025-03-20) · 서울시 땅 조각(2026-12-11 빌드, 판본 73d2a16c8ed0)에서 잘라 모음",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "2073f5fd32705558029c19ba616c81db1cfb94c51592a65f05742aadfb4cc6ad"
+    },
+    "street_tree_points": {
+      "catalog": "https://data.seoul.go.kr/dataList/OA-22904/S/1/datasetView.do",
+      "publisher": "서울특별시 · 서울 열린데이터광장",
+      "edition": "2026 서울시 가로수 위치정보",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f"
+    },
+    "street_trees": {
+      "catalog": "https://data.seoul.go.kr/dataList/OA-22904/S/1/datasetView.do",
+      "publisher": "서울특별시 · 서울 열린데이터광장",
+      "edition": "2026 서울시 가로수 위치정보",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f"
+    },
+    "bridge_outlines": {
+      "catalog": "https://data.seoul.go.kr/dataList/OA-11674/S/1/datasetView.do",
+      "publisher": "서울특별시 · 서울 열린데이터광장",
+      "edition": "교량 위치 2020-03-02",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f"
+    },
+    "bridges": {
+      "catalog": "https://data.seoul.go.kr/dataList/OA-11674/S/1/datasetView.do",
+      "publisher": "서울특별시 · 서울 열린데이터광장",
+      "edition": "교량 위치 2020-03-02",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f"
+    },
+    "streams": {
+      "catalog": "https://www.data.go.kr/data/15165046/fileData.do",
+      "publisher": "기후에너지환경부",
+      "edition": "하천 면 2026-10-06",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:4326",
+      "sha256": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f"
+    },
+    "river_zone": {
+      "catalog": "https://data.seoul.go.kr/dataList/OA-20962/S/1/datasetView.do",
+      "publisher": "서울특별시 · 국토교통부 도시계획",
+      "edition": "도시계획시설(방재시설) 2026-09 중 하천(UQW1xx)",
+      "license": "이용허락범위 제한 없음",
+      "format": "geojson",
+      "crs": "EPSG:5174",
+      "sha256": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f"
+    },
+    "bike_paths": {
+      "catalog": "https://www.openstreetmap.org/copyright",
+      "publisher": "OpenStreetMap 기여자 · 국토지리정보원 연속수치지도",
+      "edition": "seoul-261211.osm.pbf(highway=cycleway, cycleway=track), 연속수치지도 1:5,000 보도 A0033320 (2024)",
+      "license": "ODbL-1.0 · 국토지리정보원",
+      "format": "geojson",
+      "crs": "EPSG:5186",
+      "sha256": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f"
+    },
+    "ngii": {
+      "catalog": "https://www.ngii.go.kr/",
+      "publisher": "국토지리정보원",
+      "edition": "연속수치지도(서울특별시) 1:5,000 2024: 하천 E0010001·E0032111·E0052114·E0020000, 도로면 A0010000, 담장 B0020000, 옹벽 F0040000, 제방 C0050000, 분리대 C0520000, 보호수 D0030000",
+      "license": "국토지리정보원 공개",
+      "format": "shapefile",
+      "crs": "EPSG:5179",
+      "sha256": "73d2a16c8ed0e4f1156ff67c8b0af3576468339777c290eafcfcf7814a1e271f"
+    }
+  }
+}

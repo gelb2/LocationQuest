@@ -15,7 +15,9 @@ test('every GIS building number a Seoul model asks for is on a Seoul tile', () =
     if (!statSync(new URL(name, tiles)).isDirectory()) continue;
     const folder = new URL(name + '/', tiles);
     const file = readdirSync(folder).find(item => item.startsWith('structures') && item.includes('.json'));
-    if (file) for (const { sourceId } of JSON.parse(gunzipSync(readFileSync(new URL(file, folder)))).data.buildings) known.add(sourceId);
+    if (!file) continue;
+    const bytes = readFileSync(new URL(file, folder));
+    for (const { sourceId } of JSON.parse(file.endsWith('.gz') ? gunzipSync(bytes) : bytes).data.buildings) known.add(sourceId);
   }
   const models = new URL('./world-real/', import.meta.url), asked = new Map();
   for (const file of readdirSync(models, { recursive: true }).filter(item => item.endsWith('.js') && !item.endsWith('.test.js')))

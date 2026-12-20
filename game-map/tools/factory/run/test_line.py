@@ -67,7 +67,7 @@ class Precheck(unittest.TestCase):
 
 
 class Memory(unittest.TestCase):
-    """나란히 돌려도 메모리의 30%가 남는다."""
+    """나란히 돌려도 메모리의 KEEP_FREE만큼 남는다."""
 
     def test_width(self):
         kept = line.free_share, line.total_gb
@@ -75,7 +75,7 @@ class Memory(unittest.TestCase):
             for share, total in ((.9, 25), (.6, 25), (.45, 25), (.31, 25), (.8, 64)):
                 line.free_share, line.total_gb = lambda share=share: share, lambda total=total: total
                 width, jobs = line.alongside(8)
-                self.assertTrue(width == 1 or (share - .3) * total >= width * line.zone_gb(jobs))
+                self.assertTrue(width == 1 or (share - line.KEEP_FREE) * total >= width * line.zone_gb(jobs))
                 self.assertGreaterEqual(jobs, 2)
         finally:
             line.free_share, line.total_gb = kept
