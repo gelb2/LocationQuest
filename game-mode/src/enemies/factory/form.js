@@ -2,6 +2,7 @@
 // 좌표: x 차체의 왼쪽, y 위(땅이 0), z 앞. 포탑과 포의 부품은 저마다의 축을 원점으로 한다. `two` 인 부품은 왼쪽에 거울처럼 하나 더 놓는다.
 import { airfoil, airSections, canopyFrames, cockpits } from './air-shapes.js';
 import { airFittings, airRig } from './air-detail.js';
+import airframes from './airframes.json' with { type: 'json' };
 import { antenna, ball, basket, box, cable, glassBlock, grille, hatch, join, lamp, lathe, loft, machineGun, mix, rod, roadWheel, shackle, side, smoke, sprocket, trackBand, trackPath, trackShoe, tube, tyre, weaponStation } from './kit.js';
 
 const { PI, cos, hypot, max, min, round, sin } = Math;
@@ -125,10 +126,12 @@ function rotor(yard, frame, { at, radius, blades, hub, chord, sweep = 0, phase =
   if (sculpt && !ducted) airRig(yard, frame, { radius, hub, tail }, angles);
 }
 
+export const airBody = form => form.body ?? airframes[form.bodyRef];
+
 function formedAir(yard, { form, size, kind }) {
   yard.frame('body', 'root', [0, 0, 0]);
   const add = (b, home = 'body') => place(yard, b, home);
-  for (const b of form.body) {
+  for (const b of airBody(form)) {
     add(b);
     for (const frame of canopyFrames(b, yard.tier)) yard.add(frame, 'framePaint', { frame: 'body', thin: true });
   }
