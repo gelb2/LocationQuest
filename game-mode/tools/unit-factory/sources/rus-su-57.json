@@ -94,6 +94,54 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
       "author": "Anna Zvereva from Tallinn, Estonia",
       "sha256": "82a1cf5f70c871ded2692c4dc855475405a70b87417cb10455209b424c334a52"
+    },
+    {
+      "title": "File:Sukhoi T-50 and a MiG-29M2.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ASukhoi_T-50_and_a_MiG-29M2.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Vitaly V. Kuzmin",
+      "sha256": "bf3e146e8ca6734646de1c5c63f17b2fcb990d33bd766869551aba1511eb69bb"
+    },
+    {
+      "title": "File:Russian Air Force, 052, 054, Sukhoi Su-57 (36975276060).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ARussian_Air_Force%2C_052%2C_054%2C_Sukhoi_Su-57_%2836975276060%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Anna Zvereva from Tallinn, Estonia",
+      "sha256": "f0327fd4a5a31c62032da06a33dfa510a82c5199c80e0859f031c4e94f829a8f"
+    },
+    {
+      "title": "File:Sukhoi T-50 Beltyukov.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ASukhoi_T-50_Beltyukov.jpg",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "author": "Alex Beltyukov",
+      "sha256": "ddc5411b01671c08af138fbf1c244f306269f651e7a3d8c10649fd06da1db086"
+    }
+  ],
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side"
+      ],
+      "page": "https://commons.wikimedia.org/wiki/File:Sukhoi_T-50_3-view.svg",
+      "author": "XaHyMaH",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sha256": "55c8ea3c0b967e3d776f1e09eb56dd3dd8fb4a965bd187d0a8c075dced0c85c2",
+      "notes": "T-50 도면에서 위와 옆의 윤곽과 기준점을 추적했다."
+    },
+    {
+      "views": [
+        "front"
+      ],
+      "page": "https://patents.google.com/patent/RU2440916C1/en",
+      "author": "Sukhoi",
+      "licence": "공개 특허 도면, 그림 3",
+      "sha256": "1eef14e66b04230423a26bf375ac835c2d9c87cd816dacf624b84e70d518f0d9",
+      "notes": "정면 그림의 전폭으로 축척을 맞췄다."
     }
   ]
 }
