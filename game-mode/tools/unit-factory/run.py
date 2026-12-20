@@ -4,7 +4,7 @@
   run <기종>[ <기종>…] [--fresh] [--from 단계]   목록의 번호·영어 이름·한국어 이름. 끝난 단계는 건너뛴다
   run --list KOR | --all                         한 나라, 또는 목록 전체
   run --new "이름" --kind tank --country GER     목록에 없는 기종을 더해 만든다
-  plan <기종> [--output <경로>]                   세 방향 도면 겹침과 기준점 검사
+  plan <기종> [--output <경로>] [--before <기종 값 JSON>]                   세 방향 도면 겹침과 기준점 검사
   pair <기종>                                     본 사진마다 실물과 모형을 같은 방향으로 크게 놓은 pair.jpg
   status                                          기종마다 어느 단계까지 갔고 겹침과 치수 오차가 얼마인지
 단계: 찾기 고르기 재기 짓기 맞추기 칠하기 검사 등록. --fresh 는 처음부터, --from 맞추기 는 그 단계부터 다시 한다."""
@@ -231,7 +231,7 @@ def main():
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ask.add_argument('command', choices=['run', 'pair', 'plan', 'status']); ask.add_argument('names', nargs='*')
     for flag in ('--fresh', '--all', '--trace'): ask.add_argument(flag, action='store_true')
     for option in ('--list', '--from', '--new', '--kind', '--country'): ask.add_argument(option)
-    ask.add_argument('--output', type=Path); ask.add_argument('--jobs', type=int, default=3); ask.add_argument('--photos', type=int, default=72); a = ask.parse_args()
+    ask.add_argument('--output', type=Path); ask.add_argument('--before', type=Path); ask.add_argument('--jobs', type=int, default=3); ask.add_argument('--photos', type=int, default=72); a = ask.parse_args()
     if a.command == 'status': return status()
     if a.new:
         unit = {'id': f"{a.country.lower()}-{find.slug(a.new)}", 'country': a.country, 'kind': a.kind, 'name': a.new, 'ko': a.new}; BOOK['units'].append(unit); write(HERE / 'units.json', BOOK); chosen = [unit]
@@ -246,7 +246,7 @@ def main():
         unit = chosen[0]
         output = a.output or CACHE / 'shots' / f"{unit['name']}-plan.jpg"
         output.parent.mkdir(parents=True, exist_ok=True)
-        return 0 if plan.run(unit, output) else 1
+        return 0 if plan.run(unit, output, a.before) else 1
     if a.command == 'pair': [say(str(report.pair(u))) for u in chosen]; return 0
     options = {'photos': a.photos, 'trace': a.trace, 'from': a.__dict__['from'] or ('찾기' if a.fresh else None), 'fresh': a.fresh, 'wipe': a.fresh}
     with concurrent.futures.ThreadPoolExecutor(max(1, min(a.jobs, len(chosen)))) as pool: results = list(pool.map(lambda u: one(u, dict(options)), chosen))

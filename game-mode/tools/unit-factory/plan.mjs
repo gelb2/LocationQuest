@@ -3,20 +3,20 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { Euler, Vector3 } from 'three';
 import { airBody } from '../../src/enemies/factory/form.js';
 import { raise } from '../../src/enemies/factory/skeletons.js';
-import { bounds, fill, flatten, posed, project, shade } from './raster.mjs';
+import { bounds, fill, flatten, posed, project, shade, visibleMask } from './raster.mjs';
 
 const [, , input, output] = process.argv;
-const { spec, plan, panels, photos } = JSON.parse(readFileSync(input));
+const { spec, before, plan, panels, photos } = JSON.parse(readFileSync(input));
 const get = (obj, path) => path.reduce((value, key) => value[key], obj);
 const form = ['jet', 'heli'].includes(spec.kind) ? { ...spec.form, body: airBody(spec.form) } : spec.form;
 const yard = raise(spec.kind, spec);
 const rotorFrames = ['rotor', 'rotorUpper', 'tail'];
-const mesh = flatten(yard, { skip: p => {
+const solid = (yard, kind) => flatten(yard, { skip: p => {
   if (p.loose) return true;
-  if (spec.kind === 'heli' && rotorFrames.includes(p.frame)) return Boolean(plan.sideSurvey);
+  if (kind === 'heli' && rotorFrames.includes(p.frame)) return Boolean(plan.sideSurvey);
   return p.thin;
 } });
-const xyz = posed(mesh, plan.turn);
+const xyz = posed(solid(yard, spec.kind), plan.turn);
 const axes = { top: [2, -1, 0, 1], side: [2, -1, 1, -1], front: [0, 1, 1, -1] };
 const pair = (xyz, [x, sx, y, sy], start = 0) => [xyz[start + x] * sx, xyz[start + y] * sy];
 
@@ -40,18 +40,51 @@ function landmark({ part, section, corner, vertex, point, mirror }) {
 
 const length = spec.size.length;
 const result = {};
-for (const [view, { w, h, k, tx, ty, path }] of Object.entries(panels)) {
-  const axis = axes[view], flat = new Float32Array(xyz.length / 3 * 2);
-  for (let i = 0, j = 0; i < xyz.length; i += 3, j += 2) {
-    flat[j] = xyz[i + axis[0]] * axis[1];
-    flat[j + 1] = xyz[i + axis[2]] * axis[3];
+const selected = new Map([[JSON.stringify([false, null]), xyz]]);
+function projection(model, select) {
+  const key = JSON.stringify([model === before, select ?? null]);
+  if (!selected.has(key)) {
+    let shape = model;
+    if (select) {
+      const source = { ...model.form, body: airBody(model.form) };
+      const form = { ...source, bombs: [], cockpits: [] };
+      for (const name of ['body', 'foils', 'details', 'fittings']) {
+        form[name] = (select[name] ?? []).map(i => source[name][i]);
+        if (form[name].some(p => !p)) throw new Error(`부위 번호가 없습니다 · ${name}`);
+      }
+      shape = { ...model, form };
+    }
+    selected.set(key, posed(solid(raise(model.kind, shape), model.kind), plan.turn));
   }
-  writeFileSync(path, fill(flat, k / length, tx, ty, w, h));
-  result[view] = Object.fromEntries(Object.entries(plan.views[view].points ?? {}).map(([name, { model }]) =>
-    [name, pair(landmark(model), axis).map(v => v / length)]));
+  return selected.get(key);
 }
 
-const full = flatten(yard, { skip: p => p.loose });
+for (const [name, { w, h, k, tx, ty, path, beforePath, view = name, select, beforeSelect, occlusion }] of Object.entries(panels)) {
+  const axis = axes[view];
+  const mask = (positions, scale) => {
+    const flat = new Float32Array(positions.length / 3 * 2);
+    for (let i = 0, j = 0; i < positions.length; i += 3, j += 2) {
+      flat[j] = positions[i + axis[0]] * axis[1];
+      flat[j + 1] = positions[i + axis[2]] * axis[3];
+    }
+    return fill(flat, scale, tx, ty, w, h);
+  };
+  const draw = (model, parts) => {
+    const positions = projection(model, parts), scale = k / length;
+    if (occlusion) return visibleMask(projection(model), positions, axis, scale, tx, ty, w, h);
+    return mask(positions, scale);
+  };
+  writeFileSync(path, draw(spec, select));
+  if (beforePath) {
+    writeFileSync(beforePath, draw(before, beforeSelect ?? select));
+  }
+  if (name === view) {
+    result[view] = Object.fromEntries(Object.entries(plan.views[view].points ?? {}).map(([name, { model }]) =>
+      [name, pair(landmark(model), axis).map(v => v / length)]));
+  }
+}
+
+const full = photos.length ? flatten(yard, { skip: p => p.loose }) : null;
 const lo = [Infinity, Infinity, Infinity], hi = lo.map(v => -v);
 for (let i = 0; i < xyz.length; i++) {
   const a = i % 3;
