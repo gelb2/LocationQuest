@@ -1,7 +1,7 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
 import { areaIndex } from '../mapped/area-index.js';
 import { deckDepth, sections } from '../mapped/viaducts.js';
-import { GeometryBatch, addBatch } from './geometry.js';
+import { GeometryBatch, addBatch, ownership } from './geometry.js';
 
 const barrier = 1.05, slab = .35, paint = .05, walled = 3.2;
 
@@ -155,6 +155,7 @@ export function* viaductSteps(group, data, ground, mats) {
   const asphalt = new GeometryBatch(), concrete = new GeometryBatch(), white = new GeometryBatch(), yellow = new GeometryBatch(), metal = new GeometryBatch(), inWater = areaIndex(data.surface.water), wet = (x, z) => Boolean(inWater(x, z));
   for (const [index, strip] of made.strips.entries()) {
     if (index % 4 === 3) yield;
+    ownership.id = 'strip/' + strip.id;
     const rows = sections(strip), s = [strip.from];
     for (let at = 1; at < rows.length; at++) {
       const [a, b] = [rows[at - 1], rows[at]];
@@ -166,6 +167,7 @@ export function* viaductSteps(group, data, ground, mats) {
     if (strip.foot) handrails(metal, rows, s);
     else lanePaint({ white, yellow }, strip, rows, s);
   }
+  ownership.id = undefined;
   for (const [index, row] of made.piers.entries()) {
     if (index % 24 === 23) yield;
     pier(concrete, row, ground, data.elevation.waterY, wet);

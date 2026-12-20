@@ -1,4 +1,4 @@
-// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 거리에 선 것과 다니는 것. 나무·가로등·전신주·신호등·표지판은 탱크에 닿거나 포탄이 옆에서 터지면 지도의 그 모형 그대로 쓰러진다.
 // 세워 둔 차와 달리던 차는 원본의 차량 압사 효과로 납작해지고, 사람은 탱크와 적 차량이 오면 물러난다.
 import * as THREE from 'three';
@@ -47,8 +47,11 @@ export function wireStreets(renderer, world) {
     mesh.userData.still = true;
     if (color) mesh.userData.color = color;
     scene.add(mesh);
+    laid.add(mesh);
     return mesh;
   }
+  // 누운 것은 그 조각이 열려 있는 동안만 그린다. 닫히면 묶음에서 빼 두었다가 다시 열리면 넣는다.
+  const laid = new Set(), shelf = new Map();
   const remember = (tile, what) => { if (!fallen.has(tile.id)) fallen.set(tile.id, []); fallen.get(tile.id).push(what); };
   const near = reach => [...field.tiles.values()].filter(tile => tile.details && Math.abs(tile.offset[0] - reach.x) < world.frame.half + reach.r && Math.abs(tile.offset[1] - reach.z) < world.frame.half + reach.r);
 
@@ -200,7 +203,7 @@ export function wireStreets(renderer, world) {
     return mesh;
   };
   /** 터진 차체를 탱크가 밟았다. */
-  field.pressWreck = (mesh, car) => { scene.remove(mesh); const at = matrix.compose(tip.set(car.x, car.y, car.z), turn.setFromEuler(lean.set(0, car.yaw, car.pitch, 'YZX')), scale.set(1, 1, 1)).toArray(); lay('flat ' + car.kind + ' ' + wayOf(tankRoot.rotation.y, at), at, [0, 0], burnt); audio.playVehicleCrush(false); };
+  field.pressWreck = (mesh, car) => { scene.remove(mesh); laid.delete(mesh); const at = matrix.compose(tip.set(car.x, car.y, car.z), turn.setFromEuler(lean.set(0, car.yaw, car.pitch, 'YZX')), scale.set(1, 1, 1)).toArray(); lay('flat ' + car.kind + ' ' + wayOf(tankRoot.rotation.y, at), at, [0, 0], burnt); audio.playVehicleCrush(false); };
   field.under = under;
   hooks.avoid = (tile, x, z) => {
     const [ox, oz] = tile.offset;
@@ -230,6 +233,15 @@ export function wireStreets(renderer, world) {
   }
 
   Object.assign(field, {
+    closeStreets(tile) {
+      const away = [...laid].filter(mesh => world.frame.at(mesh.position.x, mesh.position.z) === tile.id);
+      for (const mesh of away) { scene.remove(mesh); laid.delete(mesh); }
+      if (away.length) shelf.set(tile.id, [...shelf.get(tile.id) ?? [], ...away]);
+    },
+    openStreets(tile) {
+      for (const mesh of shelf.get(tile.id) ?? []) { mesh.userData.still = true; scene.add(mesh); laid.add(mesh); }
+      shelf.delete(tile.id);
+    },
     knock,
     /** 끊긴 다리 칸 위에 선 것을 지운다. */
     clearStreet(inside) {
@@ -276,6 +288,7 @@ export function wireStreets(renderer, world) {
     },
     restoreStreets() {
       const again = new Set(fallen.keys());
+      laid.clear(); shelf.clear();
       fallen.clear(); tipping.length = felled.length = 0; treesMoved = true; drawTrees();
       batches.removeStill(mesh => mesh.userData.still && mesh.isMesh);
       return again;

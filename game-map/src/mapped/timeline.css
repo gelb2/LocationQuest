@@ -36,24 +36,3 @@
   .stage:has(>#timeline:not([hidden])) .stage-note{bottom:122px}
   .tools:has(>#light[hidden]){grid-template-columns:repeat(2,48px) repeat(3,minmax(0,1fr))}
 }
-
-/* 전투: 집계 줄이 바 위로 올라간다. 오른쪽에는 조작판이 있다. */
-body[data-battle]:not([data-input=touch]) #timeline{right:348px}
-body:not([data-input=touch]):has(#timeline[data-battle]:not([hidden])) .field-status{bottom:calc(84px + env(safe-area-inset-bottom))}
-/* 손가락으로 하는 전투: 시각만 보이는 단추로 접어 ♪ 단추 옆에 두고, 누르면 그 아래에 펼친다. */
-body[data-input=touch] #timeline[data-battle],body[data-input=touch] .stage:has(>.music-player:not([hidden]))>#timeline[data-battle]{left:62px;right:auto;bottom:auto;top:10px;height:46px;margin:0;padding:0}
-body[data-input=touch] #timeline[data-battle]:not([data-open])>:not(.time-now){display:none}
-body[data-input=touch] #timeline[data-battle] .time-now{pointer-events:auto;min-width:56px;padding-left:8px}
-body[data-input=touch] #timeline[data-battle][data-open]{left:10px;right:10px;top:62px;padding-right:4px;gap:4px}
-body[data-input=touch] .stage:has(>.music-player:not([hidden]))>#timeline[data-battle][data-open]{top:178px}
-body[data-input=touch]:has(#timeline[data-battle]:not([hidden])) .field-status{max-width:calc(100vw - 260px)}
-@media (width < 768px) and (orientation: portrait){
-  body[data-input=touch]:has(#timeline[data-battle]:not([hidden])) .field-status{left:124px;right:88px;max-width:none;transform:none}
-}
-/* 넓은 손가락 화면: ♪ 단추는 아래에 있으므로 왼쪽 끝에 둔다. 태블릿은 제목 판 위의 첫 줄에 펼치고, 집계 줄이 그 아래 오른쪽으로 내려간다. */
-@media (width >= 768px){
-  body[data-input=touch] .stage>#timeline[data-battle]:not([data-open]){left:10px}
-  body[data-input=touch] .stage:has(>.music-player:not([hidden]))>#timeline[data-battle][data-open]{left:10px;top:62px}
-  body[data-input=touch][data-device=tablet] .stage>#timeline[data-battle][data-open]{top:10px;right:110px;max-width:none}
-  body[data-input=touch][data-device=tablet]:has(#timeline[data-battle][data-open]) .field-status{top:66px;left:auto;right:12px;transform:none;max-width:calc(100vw - 460px)}
-}
