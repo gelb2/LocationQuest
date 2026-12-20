@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createArgos, places, readArgos } from './battle/argos/state.js';
+import { argosDistrict, startCoordinates } from './battle/argos/districts.js';
+import { tileFrame } from './mapped/tile-index.js';
+import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' };
+import radio from './battle/argos/argos-radio.json' with { type: 'json' };
+import extra from './battle/argos/argos-extra.json' with { type: 'json' };
+
+const euljiro = 'euljiro_3ga', hongdae = 'hongdae_daeheung', sillim = 'sillim_dong', park = 'han_river_park';
+const chapters = argos => [...argos.state.chapters].sort((a, b) => a - b);
+function fixture(options = {}) {
+  const lines = [], transmissions = [], effects = [], reboots = [];
+  const data = new Map();
+  const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
+  let time = -20;
+  const view = {
+    logOpen() {}, logLine() { lines.push(''); }, logText(text) { lines[lines.length - 1] = text; }, logClose() {},
+    radioOpen(channel) { transmissions.push([time, channel]); }, radioText(text, effect) { if (effect) effects.push([time, text, effect]); }, radioClose() {},
+  };
+  const argos = createArgos({ storage, random: () => 0, view, reboot: count => reboots.push(count), ...options });
+  return {
+    argos, view, storage, lines, transmissions, effects, reboots,
+    until(end) { for (time += 20; time <= end; time += 20) argos.step(time); time -= 20; },
+    place(id, phase = 'scanned') { argos.place({ id, tier: places.get(id).tier, phase }); },
+  };
+}
+
+test('시작 기록, 정차 시간에 맞춘 장소 기록, 보류한 전투 기록, 이동 기억 순서', () => {
+  const f = fixture(), { argos, lines } = f, opening = ['> GIS', '> SEED', '> SUBJECT', '> AFFILIATION'];
+  argos.start(opening);
+  f.until(980);
+  assert.deepEqual(lines, []);
+  f.until(1400);
+  assert.deepEqual(lines, opening);
+  f.place(euljiro, 'enter');
+  f.until(1420);
+  argos.fieldLog('> COMBAT');
+  argos.fieldLog('> COMBAT');
+  argos.travel(1399);
+  f.until(5920);
+  const original = places.get(euljiro).argosLog;
+  assert.deepEqual(lines.slice(4, 4 + original.length), original);
+  assert.equal(lines.at(-1), original.at(-1));
+  argos.travel(1);
+  f.until(15000);
+  assert.match(lines[4 + original.length], /^\[RANDOM_CACHE/);
+  assert.equal(lines.filter(line => line === '> COMBAT').length, 1);
+  f.place(euljiro, 'leave');
+  f.place(euljiro, 'enter');
+  f.until(20000);
+  assert.equal(lines.filter(line => line === original[0]).length, 2);
+});
+
+test('뉴스 발생 시각, 550ms 깨짐, CBC 뒤 끼어들기', () => {
+  const f = fixture();
+  f.until(100000);
+  assert.deepEqual(f.transmissions.map(([at]) => at), [8000, 45000, 95000]);
+  assert.deepEqual(f.effects.map(([, text, effect]) => [text, effect]), [[radio.timedGlobalNews[0].glitchHijack.corruptedText, 'glitch']]);
+  const cbc = radio.timedGlobalNews[1];
+  assert.ok(f.lines.includes(cbc.argosInterruptLog.at(-1)));
+  assert.equal(f.argos.state.heard.size, 2);
+  f.until(110000);
+  assert.equal(f.argos.state.heard.size, 3);
+});
+
+test('장소 무전은 우선순위를 적용하고 22초 간격으로 대기 후 표시한다', () => {
+  const f = fixture(), [first, second] = radio.nodeLinkedCrises;
+  f.place(euljiro, 'enter');
+  f.place(hongdae, 'enter');
+  f.until(0);
+  assert.deepEqual(f.transmissions, [[0, second.channel]]);
+  f.until(29980);
+  assert.equal(f.transmissions.filter(([, channel]) => channel === first.channel).length, 0);
+  f.until(30000);
+  assert.deepEqual(f.transmissions.at(-1), [30000, first.channel]);
+});
+
+test('전투 무전 간격, 예외, 끊기는 원문과 잡음', () => {
+  const f = fixture(), { argos } = f;
+  argos.combat('FIRST_ENGAGEMENT');
+  f.until(0);
+  argos.combat('BUILDING_COLLAPSE');
+  argos.combat('MAIN_GUN_ELEVATE');
+  f.until(6000);
+  assert.equal(f.transmissions.length, 2);
+  assert.deepEqual(f.effects.map(([, text, effect]) => [text, effect]), [[radio.combatRadioEvents[1].lines[0].text, 'noise']]);
+  argos.combat('FIRST_ENGAGEMENT');
+  f.until(18000);
+  argos.combat('BUILDING_COLLAPSE');
+  f.until(20000);
+  assert.equal(f.transmissions.filter(([, channel]) => channel === radio.combatRadioEvents[0].lines[0].unit).length, 1);
+  assert.deepEqual(f.transmissions.at(-1)?.[1], radio.combatRadioEvents[3].lines[0].unit);
+});
+
+test('신림동 두 갈래, 고리 두 번, 단계 조건과 모든 장 열기', () => {
+  const f = fixture(), { argos } = f;
+  assert.deepEqual(chapters(argos), [1]);
+  f.place(sillim, 'enter');
+  assert.equal(argos.state.early, false);
+  f.place(sillim);
+  f.place(sillim);
+  f.until(6000);
+  assert.ok(argos.state.early);
+  assert.ok(!argos.state.visited.has(sillim));
+  assert.deepEqual(f.reboots, []);
+  assert.equal(f.lines.filter(line => line === extra.early.argosLog[0]).length, 1);
+  f.place(euljiro);
+  f.place(hongdae);
+  f.place(park, 'enter');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5]);
+  const passes = [...places.values()].filter(node => node.tier === 'PASS_THROUGH');
+  for (const { id } of passes.slice(0, 4)) f.place(id, 'enter');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6]);
+  for (const { id } of passes.slice(4)) f.place(id, 'enter');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7]);
+  argos.district('도봉구');
+  argos.district('도봉구');
+  f.place(sillim);
+  f.place(sillim);
+  f.until(85000);
+  assert.deepEqual(f.reboots, [1]);
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  argos.loop(1);
+  f.place(sillim);
+  f.until(100000);
+  assert.deepEqual(f.reboots, [1, 2]);
+  argos.loop(2);
+  argos.loop(1);
+  f.until(300000);
+  assert.equal(argos.state.loops, 2);
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  for (const stage of extra.stages) assert.equal(f.transmissions.filter(([, channel]) => channel === stage.channel).length, 1);
+  assert.equal(f.lines.filter(line => line === extra.stages[1].log).length, 1);
+  assert.equal(f.lines.filter(line => line.includes('균질화 지수 99.1%')).length, 1);
+  assert.equal(f.lines.filter(line => line.includes('PREMATURE_ACCESS_HOLD')).length, 1);
+});
+
+test('한강과 다리별 기록은 전투 중 한 번씩 표시한다', () => {
+  const f = fixture();
+  for (let i = 0; i < 2; i++) {
+    f.argos.water({ kind: 'river' });
+    f.argos.water({ kind: 'bridge', name: '성산대교' });
+    f.argos.water({ kind: 'bridge', name: '양화대교' });
+  }
+  f.until(160000);
+  assert.equal(f.lines.filter(line => line === extra.water.river.argosLog[0]).length, 1);
+  for (const name of ['성산대교', '양화대교']) {
+    assert.equal(f.lines.filter(line => line === extra.water.bridge.argosLog[0].replace('{BRIDGE_NAME}', name)).length, 1);
+  }
+  assert.equal(f.transmissions.filter(([, channel]) => channel === extra.water.bridge.channel).length, 2);
+});
+
+test('저장한 방문·스캔·고리·열람 위치와 무전을 복구하고 모르는 값을 거른다', () => {
+  const f = fixture();
+  f.place(euljiro);
+  f.argos.loop(2);
+  f.argos.district('노원구');
+  f.argos.read(2, 77);
+  f.until(100000);
+  const encoded = JSON.parse(f.storage.getItem('lq:argos'));
+  encoded.chapters.push(528);
+  encoded.visited.push('unknown');
+  encoded.heard.push('unknown');
+  f.storage.setItem('lq:argos', JSON.stringify(encoded));
+  const read = readArgos(f.storage);
+  assert.deepEqual(read.reading, { chapter: 2, offset: 77 });
+  assert.deepEqual([...read.visited], [euljiro]);
+  assert.deepEqual([...read.scanned], [euljiro]);
+  assert.deepEqual([...read.empty], ['노원구']);
+  assert.equal(read.loops, 2);
+  assert.ok(read.heard.has('NEWS_CBC_NORTH_AMERICA'));
+  assert.ok(!read.heard.has('unknown'));
+  assert.ok(!read.chapters.has(528));
+  assert.deepEqual([...readArgos(f.storage, true).chapters], [1]);
+  f.storage.setItem('lq:argos', '{');
+  assert.equal(readArgos(f.storage).loops, 0);
+});
+
+test('법정동에 속한 구와 시작 좌표를 현재 지도 틀에서 찾는다', () => {
+  const frame = tileFrame(index, 'jongno'), district = argosDistrict(frame);
+  assert.equal(district(...frame.point(127.04710, 37.65319)), '도봉구');
+  assert.equal(district(...frame.point(126.991, 37.5663)), undefined);
+  assert.deepEqual(startCoordinates(frame, ...frame.point(126.991, 37.5663)), ['37.56630', '126.99100']);
+});

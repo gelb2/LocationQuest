@@ -210,6 +210,22 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 `command.add(direction, { label, value, choices })`로 명령을 등록한다. 방향은 `up`, `right`, `down`, `left`다. `value()`는 화면에 표시할 현재 값이다. `choices`는 방향별 `{ label, value, run }`이며 `value`가 현재 값과 같으면 주황색으로 표시한다. `list: true`인 선택은 방향 명령 대신 목록을 연다.
 
+### 아르고스 기록
+
+왼쪽 기록은 데스크톱에서 18줄, 휴대전화에서 5줄까지 보인다. 위쪽 무전은 하나씩 표시한다. Esc 메뉴의 `열람 기록`을 누르면 열린 장을 읽을 수 있다. 휴대전화에서는 명령에서 조종(↓), 열람 기록(→)을 고른다. 읽는 동안에도 전투는 계속된다. 다음 전투는 브라우저에 저장한 방문·스캔·고리·열람·무전 기록을 읽는다. 주소에 `argos=reset`을 붙이면 기록을 지운다.
+
+| `window` 이벤트 | `detail`과 처리 |
+| --- | --- |
+| `lq:argos-place` | `{ id, tier, phase }`. 장소 반경에 들면 `enter`, 스캔을 마치면 `scanned`, 떠나면 `leave`를 보낸다. `id`는 [장소 원문](../game-map/src/battle/argos/argos-log.json)의 값이다. 신림동은 `scanned`에서 조기·최종 결말을 판정한다. |
+| `lq:argos-loop` | `{ count }`. 신림동을 마치고 을지로로 되돌아갈 때 누적 고리 수를 보낸다. |
+| `lq:argos-reboot` | `{ count }`. 최종 신림동 로그를 마치면 다음 고리 번호를 내비게이션에 보낸다. 내비게이션이 이동 후 `lq:argos-loop`로 수를 확정한다. |
+| `lq:argos-water` | `{ kind: 'river' \| 'bridge', name }`. 한강 본류와 한강 다리 진입을 알린다. |
+| `lq:argos-route` | `{ deviationM }`. 길을 다시 찾을 때 이탈 거리를 m 단위로 보낸다. |
+
+빈 구의 경계는 국가공간정보포털(V-World)의 2023년 7월 법정동 자료에서 해당 구의 동 경계를 골라 지도 좌표로 옮겼다. 원본을 가공한 [법정동 GeoJSON](https://github.com/KnellBalm/kr-admin-geojson/blob/3a859f2a45be8acf8237d9eefd9565f99cc603da/emd.geojson)의 SHA-256은 `ca8d03b0df83e5d90f78b83090ef0ef03143c1be339cce9c448260005ac1e004`다.
+
+내비게이션 없이 확인할 때는 `debug`를 주소에 넣고 콘솔에서 `__battle.argosTest.place('euljiro_3ga', 'enter')`를 부른다. 함수는 장소 자료의 등급을 담아 실제 이벤트와 같은 경로로 보낸다. `loop(count)`, `water(kind, name)`, `route(deviationM)`, `district(name)`, `combat(trigger)`도 같은 대역에 있다.
+
 ### 스스로 싸우는 탱크
 
 2026-12-21 사용자 지시로 직접 전투와 자동 전투를 하나로 합쳤다(`tally.js` `makePilot`).
