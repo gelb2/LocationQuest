@@ -1,5 +1,6 @@
 // 정본: [목적지와 경유지](../../../game-mode/README.md#목적지와-경유지)
 export const scanDurationMs = 3000;
+const planIds = ['short', 'middle', 'long'];
 const key = 'lq-battle-argos';
 export const insidePlace = (place, x, z) => Math.hypot(x - place.at[0], z - place.at[1]) <= place.radiusM;
 
@@ -9,6 +10,7 @@ export function argosRun(places, storage, send) {
   try {
     const saved = JSON.parse(storage?.getItem(key));
     if (Number.isSafeInteger(saved?.count) && saved.count >= 0) progress.count = saved.count;
+    if (planIds.includes(saved?.lastPlan)) progress.lastPlan = saved.lastPlan;
     for (const { id } of places) if (Number.isSafeInteger(saved?.visits?.[id]) && saved.visits[id] > 0) visits[id] = saved.visits[id];
   } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 기록한다. */ }
 
@@ -38,7 +40,7 @@ export function argosRun(places, storage, send) {
       }
     },
     scanned(id) { return states.get(id)?.scanned === true; },
-    lap() { progress.count++; save(); return progress.count; },
+    lap(plan) { progress.count++; progress.lastPlan = plan; save(); return progress.count; },
     water(inRiver, name) {
       if (inRiver && !water) send('water', { kind: 'river' });
       if (name && name !== bridge) send('water', { kind: 'bridge', name });
@@ -60,20 +62,35 @@ export function routeDeviation(path, cursor, x, z) {
   return nearest;
 }
 
-export function argosLaps(run, final, choose, send, replace) {
+export function argosLaps(run, final, choose, send, activePlan) {
   let pending = false, completed = 0, rebooted = 0;
   function announce() { rebooted = completed; send('loop', { count: completed }); }
   return {
     arrived(stop) {
       if (stop.id !== final.id) return;
-      completed = run.lap();
+      completed = run.lap(activePlan());
       const order = choose();
       if (pending) { pending = false; announce(); }
       return order;
     },
     reboot(goal) {
       if (goal?.id === final.id && run.scanned(final.id)) pending = true;
-      else if (completed > rebooted) { replace(choose()); announce(); }
+      else if (completed > rebooted) announce();
     },
+  };
+}
+
+
+export function argosSelection(preview, names, send) {
+  let ticket = 0;
+  return stops => {
+    const request = ++ticket;
+    if (!stops.length) return;
+    const order = stops.slice();
+    preview(order, async (_, distance) => {
+      if (request !== ticket || !Number.isFinite(distance)) return;
+      const labels = await names(order);
+      if (request === ticket) send('route-selected', { stops: labels, km: Math.round(distance / 100) / 10 });
+    });
   };
 }

@@ -55,4 +55,8 @@ export function nextPlan(plans, visits, previous) {
   return best;
 }
 
+export function autoPlan(plans, { count, visits, lastPlan }) {
+  return count ? nextPlan(plans, visits, lastPlan) : plans[1];
+}
+
 export const routeDistance = metres => (metres / 1000).toFixed(1) + 'km';

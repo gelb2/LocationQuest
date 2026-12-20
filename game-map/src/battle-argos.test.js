@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import source from './battle/argos-places.json' with { type: 'json' };
-import { argosPlans, editStops, nextPlan, withFinal } from './battle/argos-plans.js';
-import { argosLaps, argosRun, insidePlace, routeDeviation, scanDurationMs } from './battle/argos-run.js';
+import { argosPlans, autoPlan, editStops, withFinal } from './battle/argos-plans.js';
+import { argosLaps, argosRun, argosSelection, insidePlace, routeDeviation, scanDurationMs } from './battle/argos-run.js';
 import { euljiro, orderByRoad, sillim } from './battle/argos-order.js';
 import { decodeRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute, routeToRadius } from './battle/navigation-graph.js';
@@ -69,12 +69,23 @@ test('경유지 추가·삭제·순서 변경을 해도 신림동을 맨 뒤에 
   assert.deepEqual(withFinal([], final), [final]);
 });
 
-test('다음 바퀴는 들르지 않은 곳이 많은 길을 우선한다', () => {
+test('첫 바퀴는 중간, 미방문이 남으면 가장 많은 길, 전부 다녀오면 바퀴마다 다른 길을 고른다', () => {
   const { plans, candidates } = fixture;
+  const first = { count: 0, visits: {} };
+  assert.equal(autoPlan(plans, first).id, 'middle');
   const visited = Object.fromEntries(plans[1].stops.map(stop => [stop.id, 1]));
-  assert.equal(nextPlan(plans, visited, 'middle').id, 'long');
-  const all = Object.fromEntries(candidates.map(stop => [stop.id, 1]));
-  assert.equal(nextPlan(plans, all, 'long').id, 'short');
+  assert.equal(autoPlan(plans, { count: 1, visits: visited, lastPlan: 'middle' }).id, 'long');
+  const visits = Object.fromEntries(candidates.map(stop => [stop.id, 1]));
+  const original = plans.map(plan => ids(plan.stops));
+  let lastPlan = 'long';
+  for (let count = 2; count < 62; count++) {
+    const plan = autoPlan(plans, { count, visits, lastPlan });
+    assert.notEqual(plan.id, lastPlan);
+    assert.equal(plan.stops[0].id, euljiro);
+    assert.equal(plan.stops.at(-1).id, sillim);
+    lastPlan = plan.id;
+  }
+  assert.deepEqual(plans.map(plan => ids(plan.stops)), original);
 });
 
 test('반경과 정지 시간을 지키며 장소별 방문과 바퀴 수를 복원한다', () => {
@@ -106,28 +117,51 @@ test('반경과 정지 시간을 지키며 장소별 방문과 바퀴 수를 복
   assert.deepEqual(events.slice(-3), [
     { type: 'water', kind: 'river' }, { type: 'water', kind: 'bridge', name: '성산대교' }, { type: 'water', kind: 'bridge', name: '성산대교' },
   ]);
-  run.lap();
+  run.lap('middle');
   const loaded = argosRun([stop, pass, transit], storage, () => {});
   assert.equal(loaded.progress.count, 1);
+  assert.equal(loaded.progress.lastPlan, 'middle');
   assert.deepEqual({ ...loaded.progress.visits }, { pass: 1, transit: 1, [euljiro]: 1 });
 });
 
-test('신림동을 지난 다음 바퀴와 로그가 알린 재시작을 가른다', () => {
-  const events = [], starts = [], end = { id: sillim }, next = [{ id: euljiro }];
-  let count = 0, scanned = false;
-  const run = { lap: () => ++count, scanned: () => scanned };
-  const laps = argosLaps(run, end, () => next, (type, detail) => events.push([type, detail.count]), order => starts.push(order));
+test('재시작 신호가 늦거나 두 번 와도 한 바퀴에 한 번만 길을 고른다', () => {
+  const events = [], completedPlans = [], end = { id: sillim }, next = [{ id: euljiro }];
+  let count = 0, scanned = false, selections = 0, activePlan = 'middle';
+  const run = { lap(plan) { completedPlans.push(plan); return ++count; }, scanned: () => scanned };
+  const laps = argosLaps(run, end, () => { selections++; return next; }, (type, detail) => events.push([type, detail.count]), () => activePlan);
   laps.reboot(end);
   assert.deepEqual(laps.arrived(end), next);
   assert.deepEqual(events, []);
-  scanned = true;
+  activePlan = 'long'; scanned = true;
   laps.reboot(end);
   assert.deepEqual(laps.arrived(end), next);
   assert.deepEqual(events, [['loop', 2]]);
   laps.reboot(next[0]);
-  assert.deepEqual(starts, []);
+  activePlan = 'short';
   laps.arrived(end);
+  activePlan = 'middle';
+  laps.reboot(next[0]);
   laps.reboot(next[0]);
   assert.deepEqual(events, [['loop', 2], ['loop', 3]]);
-  assert.deepEqual(starts, [next]);
+  assert.deepEqual(completedPlans, ['middle', 'long', 'short']);
+  assert.equal(selections, 3);
+});
+
+test('경로를 다시 고르면 이전 계산은 무시하고 선택한 순서와 km를 보낸다', async () => {
+  const requests = [], events = [];
+  const select = argosSelection((order, reply) => requests.push({ order, reply }),
+    async order => order.map(stop => stop.name || '경유지'), (type, detail) => events.push({ type, detail }));
+  select(fixture.plans[1].stops);
+  const discarded = requests[0].reply([], 30000);
+  const chosen = [fixture.plans[0].stops[1], { at: [0, 1], name: '' }, fixture.final];
+  select(chosen);
+  chosen.shift();
+  await discarded;
+  assert.deepEqual(events, []);
+  assert.equal(requests[1].order.length, 3);
+  await requests[1].reply([], 10271);
+  assert.deepEqual(events, [{ type: 'route-selected', detail: { stops: ['홍대·대흥', '경유지', '신림동'], km: 10.3 } }]);
+  select(fixture.plans[2].stops);
+  await requests[2].reply([], undefined);
+  assert.equal(events.length, 1);
 });

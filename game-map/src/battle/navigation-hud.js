@@ -1,5 +1,5 @@
-import { argosPlans, nextPlan, withFinal } from './argos-plans.js';
-import { argosLaps, argosRun } from './argos-run.js';
+import { argosPlans, autoPlan, withFinal } from './argos-plans.js';
+import { argosLaps, argosRun, argosSelection } from './argos-run.js';
 import { dongTracker, loadDongs, nextDong } from './navigation-dongs.js';
 import { locationLabel } from './navigation-label.js';
 import { gwangjuPresets, destinationQuery } from './navigation-stops.js';
@@ -11,26 +11,34 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   const presets = argos?.candidates ?? gwangjuPresets(frame, starts);
   const contains = (x, z) => Object.hasOwn(index.tiles, frame.at(x, z));
   const controller = new AbortController(), { position } = tank;
+  const dongs = loadDongs(base, nav.grid, controller.signal);
   let areas, track, here = 0, goal, there = 0, activePlan;
   const name = (x, z) => areas?.name(areas.at(x, z)) ?? '';
   const nameStops = stops => { if (areas) for (const stop of stops) stop.name ||= name(...stop.at); };
   function set(stops, plan) {
-    activePlan = plan;
     const order = argos ? withFinal(stops, argos.final) : stops;
+    activePlan = plan ?? argos?.plans.find(candidate =>
+      candidate.stops.length === order.length && candidate.stops.every((stop, i) => stop.id === order[i].id))?.id;
     nameStops(order); nav.set(order);
   }
   const follow = plan => set(plan.stops, plan.id);
   const address = destinationQuery(query.get('to'), frame, contains, name);
   if (argos) {
-    const emit = (type, detail) => window.dispatchEvent(new CustomEvent('lq:argos-' + type, { detail }));
+    const emit = (type, detail) => {
+      if (!controller.signal.aborted) window.dispatchEvent(new CustomEvent('lq:argos-' + type, { detail }));
+    };
     let storage;
     try { storage = localStorage; } catch {}
     const run = argosRun(presets, storage, emit);
+    nav.onSelected = argosSelection(nav.preview, async order => {
+      const atlas = await dongs;
+      return order.map(stop => stop.name || atlas?.name(atlas.at(...stop.at)) || '경유지');
+    }, emit);
     const laps = argosLaps(run, argos.final, () => {
-      const plan = nextPlan(argos.plans, run.progress.visits, activePlan);
+      const plan = autoPlan(argos.plans, run.progress);
       activePlan = plan.id;
       return plan.stops;
-    }, emit, nav.set);
+    }, emit, () => activePlan);
     nav.onArrival = laps.arrived;
     nav.hasScanned = run.scanned;
     nav.onReplan = deviation => emit('route', { deviation });
@@ -46,7 +54,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     window.addEventListener('lq:argos-reboot', () => laps.reboot(nav.stops[0]), { signal: controller.signal });
     if (address.length) {
       set(address.map(stop => presets.find(place => Math.hypot(place.at[0] - stop.at[0], place.at[1] - stop.at[1]) < 15) ?? stop));
-    } else if (!document.body.hasAttribute('data-battle-lab')) follow(argos.plans[1]);
+    } else if (!document.body.hasAttribute('data-battle-lab')) follow(autoPlan(argos.plans, run.progress));
   } else if (address.length) set(address);
 
   const mini = smallMap(field, frame, contacts, argos?.final);
@@ -58,7 +66,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   }, { once: true });
   nav.showMap();
   const show = locationLabel(document.getElementById('battle-destination'));
-  loadDongs(base, nav.grid, controller.signal).then(value => {
+  dongs.then(value => {
     if (!value || controller.signal.aborted) return;
     areas = value;
     nameStops(nav.stops);
@@ -84,7 +92,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     },
     dispose() {
       controller.abort();
-      nav.onArrival = nav.onStep = nav.onReplan = nav.hasScanned = undefined;
+      nav.onArrival = nav.onStep = nav.onReplan = nav.onSelected = nav.hasScanned = undefined;
       large.dispose(); mini.dispose();
     },
   };

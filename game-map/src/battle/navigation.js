@@ -72,6 +72,7 @@ export function wireNavigation({ index, region, base }) {
     nav.stops = stops.slice(); nav.paths = []; nav.arrived = null; nav.bans.length = 0;
     nav.remaining = 0; nav.cursor = 0; nav.planning = false; nav.holding = false; nav.glide = 0; pending.delete(routeId);
     nav.replan(false);
+    nav.onSelected?.(nav.stops);
   };
   let lastPath, lastCursor, upcoming;
   nav.ahead = () => {
@@ -119,6 +120,7 @@ export function wireNavigation({ index, region, base }) {
     const next = nav.onArrival?.(nav.arrived);
     if (Array.isArray(next)) nav.stops = next.slice();
     nav.replan(false);
+    if (next) nav.onSelected?.(nav.stops);
   };
   return () => worker.terminate();
 }
