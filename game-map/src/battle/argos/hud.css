@@ -94,3 +94,20 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
   padding-right: 12px;
 }
 .argos-page:focus-visible { outline: 1px solid #819787; outline-offset: -1px; }
+
+@media (orientation: portrait) {
+  body[data-battle][data-device=phone] #battle-ticker {
+    right: calc(var(--battle-tools-end) + 120px);
+  }
+}
+@media (orientation: portrait) and (width <= 360px) {
+  body[data-battle][data-device=phone] #battle-ticker {
+    top: calc(var(--battle-top) + var(--battle-log-height) + 8px);
+    left: var(--battle-left);
+  }
+}
+@media (orientation: landscape) and (width < 720px) {
+  body[data-battle][data-device=phone] #battle-ticker {
+    right: calc(var(--battle-tools-end) + 124px);
+  }
+}
