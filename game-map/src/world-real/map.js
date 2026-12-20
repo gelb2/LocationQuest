@@ -537,7 +537,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           battle = undefined;
           const target = new THREE.Vector3(point[0], ground(...point), point[1]);
           const eye = new THREE.PerspectiveCamera(53);
-          eye.position.copy(target).add(new THREE.Vector3(160 * Math.sin(yaw), 240, 160 * Math.cos(yaw)));
+          const x = Math.sin(yaw), z = Math.cos(yaw);
+          let reach = 160, above = 240;
+          // Keep the battle heading while clearing the first row of roofs on return.
+          for (let metres = 12; metres <= reach; metres += 4) {
+            const dx = target.x + x * metres, dz = target.z + z * metres;
+            const slope = (Math.max(ground(dx, dz), space.topAt(dx, dz)) + 6 - target.y) / metres;
+            if (slope * reach > 360) reach = Math.max(12, Math.min(reach, 360 / slope));
+            above = Math.max(above, Math.min(360, slope * reach));
+          }
+          eye.position.copy(target).add(new THREE.Vector3(reach * x, above, reach * z));
           cameras.adopt(eye, target);
           cameras.camera.layers.enable(unitLayer);
           budget = exploreBudget;

@@ -112,19 +112,6 @@ export function wireField(renderer, world, start) {
     return true;
   };
 
-  // 자동 시점의 후보 방향만 비교한다.
-  const back = new THREE.Vector3(), from = new THREE.Vector3(), side = new THREE.Vector3(), under = new THREE.Vector3();
-  const clear = (pitch, far, yaw = late.camYaw) => {
-    side.set(Math.cos(yaw), 0, -Math.sin(yaw));
-    back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    let open = far;
-    // 가운데와, 카메라 쪽으로 갈수록 양옆 4.5m 까지 벌어지는 두 선을 함께 본다. 가까운 벽이 화면 옆을 덮지 않는다.
-    for (const aside of [0, 4.5, -4.5]) open = Math.min(open, field.march(late.camTarget, from.copy(back).multiplyScalar(far).addScaledVector(side, aside).normalize(), far + 1.5, 1.5, 6.5) - 1.5);
-    // 시선보다 낮은 나란한 선도 본다. 지붕 난간 바로 위에 앉아 난간이 탱크를 가리는 일이 없다.
-    under.copy(late.camTarget); under.y -= Math.max(0, Math.min(3, pitch * 8));
-    return Math.min(open, field.march(under, back, far + 1.5, 1.5, 6.5) - 1.5);
-  };
-  field.camOpen = yaw => Math.max(0, Math.min(1, clear(late.camPitch, late.camDist, yaw) / late.camDist));
   const steady = new THREE.PerspectiveCamera();
   field.steadyCamera = steady;
   let shakeSide = 0, shakeUp = 0;
@@ -136,7 +123,8 @@ export function wireField(renderer, world, start) {
     orbit(steady.position, camTarget, camYaw, camPitch, camDist, field.land);
     steady.lookAt(camTarget);
     steady.updateMatrixWorld();
-    orbit(view.position, camTarget, camYaw + shakeSide / camDist, camPitch + shakeUp / camDist, camDist, field.land);
+    if (Math.abs(shakeSide) + Math.abs(shakeUp) > .001) orbit(view.position, camTarget, camYaw + shakeSide / camDist, camPitch + shakeUp / camDist, camDist, field.land);
+    else view.position.copy(steady.position);
   };
   return { ...streets, stopRoads: () => worker.terminate() };
 }

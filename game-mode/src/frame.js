@@ -145,11 +145,12 @@ export function update(ts, dt) {
 
   // Update camera transform before raycasting so 3D aim & reticles have zero 1-frame lag
   late.camShake *= Math.pow(0.015, dt);
-  let sx = (Math.random() - 0.5) * late.camShake;
-  let sy = (Math.random() - 0.5) * late.camShake;
-  if (field.ready) { const kick = field.kick(dt); sx += kick.side * Math.cos(late.camYaw); sy += kick.up; }
-  if (field.placeCamera) field.placeCamera(camera, sx, sy, dt);
-  else {
+  const sx = (Math.random() - 0.5) * late.camShake;
+  const sy = (Math.random() - 0.5) * late.camShake;
+  if (field.placeCamera) {
+    const kick = field.kick(dt);
+    field.placeCamera(camera, kick.side * Math.cos(late.camYaw), kick.up, dt);
+  } else {
     const { camTarget, camDist, camYaw, camPitch } = late;
     const horizontal = Math.cos(camPitch) * camDist;
     camera.position.set(camTarget.x + Math.sin(camYaw) * horizontal + sx, camTarget.y + Math.sin(camPitch) * camDist + sy, camTarget.z + Math.cos(camYaw) * horizontal);

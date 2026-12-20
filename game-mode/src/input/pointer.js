@@ -40,6 +40,7 @@ document.querySelectorAll('[data-cam]').forEach(btn => {
     const p = camPresets[btn.dataset.cam];
     tgtYaw = p.yaw; tgtPitch = p.pitch; tgtDist = p.dist;
     tgtLook.set(...p.look);
+    late.cameraPresetChanged?.(p.yaw);
   };
 });
 

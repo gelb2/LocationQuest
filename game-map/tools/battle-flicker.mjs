@@ -10,14 +10,17 @@ const { values } = parseArgs({ options: {
   root: { type: 'string', default: 'public' }, out: { type: 'string' },
   seconds: { type: 'string', default: '60' }, seed: { type: 'string', default: '1221' },
   places: { type: 'string', default: 'sejong,gangnam,seongsu,jamsil,gwangju' },
+  light: { type: 'string', default: 'day' }, timing: { type: 'boolean' }, ratio: { type: 'string' },
   video: { type: 'boolean' }, inspect: { type: 'boolean' }, chrome: { type: 'string', default: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' },
 } });
-const seconds = Number(values.seconds);
+const seconds = Number(values.seconds), fixedRatio = values.ratio === undefined ? undefined : Number(values.ratio);
+if (fixedRatio !== undefined && !(fixedRatio >= 1 && fixedRatio <= 2)) throw new Error('--ratio는 1에서 2 사이여야 합니다.');
 if (!values.out || !Number.isFinite(seconds) || seconds <= 0) throw new Error('--out과 양수인 --seconds가 필요합니다.');
 const places = {
   sejong: ['seoul', 'jongno', [126.9769, 37.5727], 0], gangnam: ['seoul', 'gangnam'],
-  seongsu: ['seoul', 'seongdong', [127.0557, 37.5422], 1.45], jamsil: ['seoul', 'jamsil'], gwangju: ['gwangju', 'gyeongan'],
+  yeouido: ['seoul', 'yeongdeungpo', [126.9321, 37.5252], .5], seongsu: ['seoul', 'seongdong', [127.0557, 37.5422], 1.45], jamsil: ['seoul', 'jamsil'], gwangju: ['gwangju', 'gyeongan'],
 };
+if (!['day', 'dawn', 'dusk', 'night', 'default'].includes(values.light)) throw new Error('시험 시각 이름을 확인하세요.');
 const wanted = values.places.split(',');
 if (wanted.some(name => !places[name])) throw new Error('시험 장소 이름을 확인하세요.');
 const out = resolve(values.out), root = resolve(values.root);
@@ -68,21 +71,55 @@ try {
   });
   for (const name of wanted) {
     const [city, region, position, yaw] = places[name];
-    const query = new URLSearchParams({ city, region, view: '3d', battle: '1', light: 'day', debug: '1', seed: values.seed });
+    const query = new URLSearchParams({ city, region, view: '3d', battle: '1', debug: '1', seed: values.seed });
+    if (values.light !== 'default') query.set('light', values.light);
     if (position) query.set('at', position.slice().reverse().join(','));
     await untilStopped(page.goto(origin + '/game-map/index.html?' + query, { waitUntil: 'domcontentloaded' }));
     await untilStopped(page.waitForFunction(() => window.__battle?.field.ready && document.querySelector('#overlay').hidden, null, { timeout: 150_000 }));
     const record = values.video && ['sejong', 'gangnam'].includes(name);
-    const results = await untilStopped(page.evaluate(async ({ seconds, position, yaw, record, inspect }) => {
+    const results = await untilStopped(page.evaluate(async ({ seconds, position, yaw, record, inspect, timingOnly, fixedRatio }) => {
       const b = window.__battle, { renderer, world, camera, target, field } = b;
       if (position) b.position({ at: world.frame.point(...position), yaw });
+      const pacing = b.budget.frame;
+      if (fixedRatio !== undefined) {
+        b.budget.frame = () => {};
+        renderer.setPixelRatio(fixedRatio);
+        world.film.resize(true);
+      }
       const width = 128, height = 72, count = width * height * 4, small = document.createElement('canvas');
       small.width = width; small.height = height;
       const pixels = small.getContext('2d', { willReadFrequently: true });
       const frames = [], cameraTrace = [], timing = [], flashesAt = [], ratios = [], seen = new Map(), flickers = {}, samples = {}, names = new Map(), parts = new Map(), images = [];
       const byType = /building|ruin|wall|roof|tree|woods|car|coach|lamp|street|pole|civic|debris/i;
       const film = world.film.render, blast = field.blast, started = performance.now();
-      const strips = [];
+      const strips = [], sight = [], drawn = new Set(), turned = b.view.steady.quaternion.clone();
+      const autoReset = renderer.info.autoReset;
+      renderer.info.autoReset = false;
+      renderer.info.reset();
+      const look = field.look, placeCamera = field.placeCamera;
+      let followCpu = 0, poseCpu = 0;
+      if (look) field.look = function(dt, clock, was) {
+        const began = performance.now();
+        const result = look.call(this, dt, clock, was);
+        followCpu += performance.now() - began;
+        return result;
+      };
+      field.placeCamera = function(view, side, up, dt) {
+        const began = performance.now();
+        placeCamera.call(this, view, side, up, dt);
+        poseCpu += performance.now() - began;
+      };
+      let priorYaw = b.late.camYaw;
+      function visibility() {
+        const lists = renderer.renderLists.get(world.scene, 0);
+        let newObjects = 0;
+        for (const list of [lists.opaque, lists.transmissive, lists.transparent]) for (const { id } of list) {
+          if (!drawn.has(id)) newObjects++;
+        }
+        drawn.clear();
+        for (const list of [lists.opaque, lists.transmissive, lists.transparent]) for (const { id } of list) drawn.add(id);
+        return newObjects;
+      }
       let impact = 0;
       if (inspect && blast) field.blast = function(...args) { impact++; return blast.apply(this, args); };
       let previous, distance, peaks = 0, zoom = 0, flashes = 0, shotTotal = 0, shotsThisFrame = 0;
@@ -144,6 +181,15 @@ try {
         distance = reach; previous = now;
         const ratio = renderer.getPixelRatio();
         if (ratios.at(-1)?.value !== ratio) ratios.push({ seconds: (now - started) / 1000, value: ratio });
+        const current = b.view.steady.quaternion, yaw = b.late.camYaw, deltaYaw = yaw - priorYaw;
+        const newObjects = visibility();
+        sight.push([turned.angleTo(current), Math.abs(Math.atan2(Math.sin(deltaYaw), Math.cos(deltaYaw))),
+          frame ? newObjects : 0, renderer.info.render.calls, look ? followCpu : null, poseCpu]);
+        turned.copy(current);
+        priorYaw = yaw;
+        followCpu = poseCpu = 0;
+        renderer.info.reset();
+        if (timingOnly) return;
         walk(scene, true, false, '', now, frame);
         for (const [id, part] of seen) if (part.frame !== frame) change(id, 0, now, frame);
         const stats = field.stats, total = Object.values(stats.shots).reduce((sum, n) => sum + n, 0) + stats.buildings + stats.decks;
@@ -170,16 +216,28 @@ try {
       active = false;
       world.film.render = film;
       if (inspect && blast) field.blast = blast;
+      field.look = look;
+      field.placeCamera = placeCamera;
+      b.budget.frame = pacing;
+      renderer.info.autoReset = autoReset;
+      renderer.info.reset();
       if (recorder) {
         recorder.stop();
         const video = await recording;
         stream.getTracks().forEach(track => track.stop());
         window.__battleVideo = new Uint8Array(await video.arrayBuffer());
       }
-      const sorted = frames.slice(1).sort((a,b)=>a-b);
-      return { frames: sorted.length, duration: (previous-started)/1000, p95: sorted[Math.ceil(sorted.length*.95)-1],
+      const p95 = values => values.sort((a, b) => a - b)[Math.ceil(values.length * .95) - 1];
+      const draws = sight.slice(1), raf = timing.slice(1).map(([at], index) => (at - timing[index][0]) * 1000);
+      const total = column => draws.reduce((sum, row) => sum + row[column], 0);
+      const viewCost = {
+        degrees: total(0) * 180 / Math.PI, yawDegrees: total(1) * 180 / Math.PI,
+        newObjects: total(2) / draws.length, calls: total(3) / draws.length,
+        followCpu: look ? total(4) : null, poseCpu: total(5),
+      };
+      return { frames: draws.length, duration: (previous-started)/1000, p95: p95(frames.slice(1)), rafP95: p95(raf), viewCost, sight,
         flickers, samples, flashes, flashesAt, zoom, peaks, ratios, cameraTrace, timing, strips, field: field.report() };
-    }, { seconds, position, yaw, record, inspect: values.inspect ?? values.video }));
+    }, { seconds, position, yaw, record, inspect: values.inspect ?? values.video, timingOnly: values.timing, fixedRatio }));
     const { strips } = results;
     delete results.strips;
     for (const [index, strip] of strips.entries()) await writeFile(join(out, name + '-flash-' + (index + 1) + '.png'), Buffer.from(strip, 'base64'));
@@ -196,7 +254,7 @@ try {
       }, at), 'base64'));
       await writeFile(join(out, name + '.webm'), Buffer.concat(chunks));
     }
-    console.log(name, JSON.stringify({ p95: results.p95, frames: results.frames, flickers: results.flickers, flashes: results.flashes, zoom: results.zoom, ratios: results.ratios, errors: results.pageErrors }));
+    console.log(name, JSON.stringify({ p95: results.p95, rafP95: results.rafP95, viewCost: results.viewCost, frames: results.frames, flickers: results.flickers, flashes: results.flashes, zoom: results.zoom, ratios: results.ratios, errors: results.pageErrors }));
   }
 } finally {
   try { await browser?.close(); } finally {

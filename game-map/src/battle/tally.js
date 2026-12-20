@@ -1,4 +1,4 @@
-import { asideHold, followYaw, viewPause } from './camera-motion.js';
+import { hullView, shortestTurn } from './camera-motion.js';
 // 정본: [스스로 싸우는 탱크](../../../game-mode/README.md#스스로-싸우는-탱크)
 // 전투의 집계와 자동 조종. 조종은 원본의 키 입력과 같은 값(전진·후진·좌우)만 낸다.
 import { late } from '../../../game-mode/src/late.js';
@@ -72,8 +72,22 @@ const handsOff = 3, keepKey = 'lq-battle-drive-lock'; // 손을 뗀 뒤 이만�
 export function makePilot(random, canvas) {
   // ── 누가 모는가 ──
   // 이동 키와 화면 조종 원판만 조종을 가져온다. 발사·조준·시점은 조종을 바꾸지 않는다.
-  let locked = false, touched = -Infinity, resumed = -Infinity, manual = false, viewed = -Infinity, yawWas, pitchWas, distanceWas, looking = false, aside = .5, chose = field.clock;
-  const angles = [.5, .25, 0, -.25, -.5];
+  let locked = false, touched = -Infinity, resumed = -Infinity, manual = false, looking = false;
+  const view = hullView(tankRoot.rotation.y, late.tgtYaw);
+  let yawWas = late.tgtYaw, pitchWas = late.tgtPitch;
+  const rememberView = () => {
+    yawWas = late.tgtYaw; pitchWas = late.tgtPitch;
+    view.rebase(tankRoot.rotation.y, yawWas);
+  };
+  late.cameraPresetChanged = angle => {
+    late.tgtYaw = late.camYaw + shortestTurn(tankRoot.rotation.y + angle - late.camYaw);
+    rememberView();
+  };
+  field.resetView = () => {
+    late.camYaw = late.tgtYaw = view.at(tankRoot.rotation.y);
+    yawWas = late.tgtYaw;
+    pitchWas = late.tgtPitch;
+  };
   try { locked = localStorage.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
   field.driveLocked = () => locked;
   field.lockDrive = on => {
@@ -91,34 +105,15 @@ export function makePilot(random, canvas) {
     const was = manual;
     manual = locked || clock - touched < handsOff || document.body.hasAttribute('data-battle-lab');
     fight(clock);
-    look(dt, clock, was);
+    field.look(dt);
     if (manual) { path = null; return { throttle, steer }; }
     if (was) { resumed = clock; escape = 0; haltFrom = clock - 13; haltUntil = -1; mark = { clock, x: tankRoot.position.x, z: tankRoot.position.z }; }
     return field.pilot(dt);
   };
-  /** 스스로 몰 때 시점은 탱크 뒤를 따라간다. 사용자가 돌린 시점은 3초 동안 두었다가 천천히 되돌린다. */
-  function look(dt, clock, was) {
-    if (yawWas !== undefined && (Math.abs(late.tgtYaw - yawWas) > 1e-6 || late.tgtPitch !== pitchWas || late.tgtDist !== distanceWas) || looking) viewed = clock;
-    const since = Math.min(clock - viewed - viewPause, manual || was ? 0 : clock - resumed);
-    if (since > 0) {
-      const behind = tankRoot.rotation.y + Math.PI;
-      if (clock - chose >= asideHold && field.tick % 20 === 0) {
-        const current = field.camOpen(behind + aside);
-        let best = current, next = aside;
-        for (const angle of angles) {
-          if (angle === aside) continue;
-          const open = field.camOpen(behind + angle);
-          if (open > best + .06) { next = angle; best = open; }
-        }
-        if (current < Math.min(.8, best - .12)) { aside = next; chose = clock; }
-      }
-      late.tgtYaw = followYaw(late.tgtYaw, behind + aside, dt, since);
-    }
-    yawWas = late.tgtYaw;
-    pitchWas = late.tgtPitch;
-    distanceWas = late.tgtDist;
-
-  }
+  field.look = dt => {
+    if (late.tgtYaw !== yawWas || late.tgtPitch !== pitchWas) rememberView();
+    yawWas = late.tgtYaw = view.step(tankRoot.rotation.y, late.tgtYaw, dt, !manual && !looking);
+  };
   /** 적이 줄면 다음 웨이브를 부르고, 겨눈 적에게 미사일을 쏜다. 누가 몰든 이어진다. */
   function fight(clock) {
     if (!document.body.hasAttribute('data-battle-lab')) {

@@ -6,6 +6,7 @@ import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
+import { behind } from './camera-motion.js';
 import { battlePace, savedRatio } from './pace.js';
 import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
@@ -45,7 +46,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   late.enemyFireEnabled = true;
   late.camTarget.copy(late.tgtLook).add(tankRoot.position);
   // 달릴 앞길이 보이도록 뒤에서 연다.
-  late.camYaw = late.tgtYaw = .42; late.camPitch = late.tgtPitch = .36; // 세로 화면은 좌우가 좁으므로 더 물러나 탱크 전체를 담는다.
+  late.camYaw = late.tgtYaw = behind(tankRoot.rotation.y); late.camPitch = late.tgtPitch = .36; // 세로 화면은 좌우가 좁으므로 더 물러나 탱크 전체를 담는다.
   late.camDist = late.tgtDist = 34 * Math.max(1, Math.min(2, 1.15 * innerHeight / innerWidth));
   audio.attach(camera);
   // 소리의 잡음 버퍼는 로딩 때 만든다. 첫 입력에서는 켜기만 한다.
@@ -173,12 +174,12 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       late.camTarget.copy(late.tgtLook).add(tankRoot.position);
       field.closeRoads();
     }
-    if (!pose) { aimCamera(); return; }
-    heading.set(...pose.offset).normalize();
-    const yaw = Math.atan2(heading.x, heading.z);
-    late.camYaw = late.tgtYaw = yaw;
-    late.camPitch = Math.max(.37, Math.min(1.15, Math.asin(heading.y)));
-    late.tgtPitch = .37;
+    if (pose) {
+      heading.set(...pose.offset).normalize();
+      late.camPitch = Math.max(.36, Math.min(1.15, Math.asin(heading.y)));
+      late.tgtPitch = .36;
+    }
+    field.resetView();
     aimCamera();
   }
 
