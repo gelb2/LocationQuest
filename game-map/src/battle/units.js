@@ -49,7 +49,7 @@ import { field } from '../../../game-mode/src/field/hook.js';
 const tire = rollingMaterial(factoryTireMat);
 const rolled = new Map([[factoryTireMat, tire]]);
 const levelsOf = new WeakMap();
-const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainRotor', 'tailRotor'];
+const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainRotor', 'upperRotor', 'tailRotor'];
 const leaves = ['hpGroup', 'muzzleFlash', 'mgFlash', 'coaxFlash', 'trackShoeMesh', 'navStrobe'];
 
 function* template(kind, spec, fused) {

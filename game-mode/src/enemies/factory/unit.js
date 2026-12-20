@@ -64,7 +64,7 @@ export function acceptModel(spec, { art, tiers }) {
   return skin;
 }
 
-const names = { body: 'bodyPivot', turret: 'turretGrp', gun: 'barrelRecoilGrp', mg: 'mgGrp', chin: 'chinGunGrp', rotor: 'mainRotor', tail: 'tailRotor' };
+const names = { body: 'bodyPivot', turret: 'turretGrp', gun: 'barrelRecoilGrp', mg: 'mgGrp', chin: 'chinGunGrp', rotor: 'mainRotor', rotorUpper: 'upperRotor', tail: 'tailRotor' };
 const rules = { // 체력·반지름·겨누는 높이·체력 막대는 게임 규칙이라 종류마다 정해진 값 그대로다(meshes.js 원본 값).
   heavy: { maxHp: 180, radius: 3.5, aimY: 1.75, hpY: 4.6, barW: 4.6 }, light: { maxHp: 75, radius: 2.7, aimY: 1.45, hpY: 4.2, barW: 3.6 }, air: { maxHp: 45, radius: 3.2, aimY: .2, hpY: 3.7, barW: 4.2 },
 };

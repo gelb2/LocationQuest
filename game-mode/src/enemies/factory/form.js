@@ -11,6 +11,9 @@ const makers = {
   stack: b => loft(b.levels.map(({ y, plan }) => closed(plan, y, !b.half)), { crease: b.crease ?? .3 }),
   /** 옆에서 본 외곽선 [z, y] 를 너비만큼 민다. */
   side: b => side(b.line, b.width, { bevel: b.bevel ?? .015 }),
+  sections: b => loft(b.sections.map(({ z, outline }) => outline.map(([x, y]) => [x, y, z])),
+    { crease: b.crease ?? .4, caps: b.caps }),
+  foil: b => foil(b),
   box: b => box(...b.size, b.bevel ?? .015),
   tube: b => tube(b.r, b.r1 ?? b.r, b.long, b.seg ?? 18, b.axis ?? 'z'),
   lathe: b => lathe(b.line, b.seg ?? 24, b.axis ?? 'y', b.crease ?? .4),
@@ -81,16 +84,76 @@ function turretShape({ layers, side: line, half = true }) {
   return loft(layers.map(({ y, plan }) => closed(plan.map(([x, z]) => [x, z, fit(y, z)]), y, !half)), { crease: .3 });
 }
 
-export function formed(yard, { form, size }) {
+function foil({ plan, thick, dihedral = 0 }) {
+  const slope = Math.tan(dihedral * PI / 180);
+  const x0 = plan.reduce((sum, [x]) => sum + x, 0) / plan.length;
+  const z0 = plan.reduce((sum, [, z]) => sum + z, 0) / plan.length;
+  const edge = Math.min(thick * .24, .035);
+  const ring = (scale, h) => plan.map(([x, z]) => {
+    const xx = mix(x0, x, scale);
+    return [xx, xx * slope + h, mix(z0, z, scale)];
+  });
+  return loft([ring(.96, -thick / 2), ring(1, -edge), ring(1, edge), ring(.96, thick / 2)], { crease: .3 });
+}
+
+function place(yard, b, home) {
+  if (yard.tier > (b.to ?? 2)) return;
+  const frame = b.on ?? home; if (b.part) { if (!fittings[b.part]) throw new Error('모르는 부품: ' + b.part); return fittings[b.part](yard, frame, b); }
+  if (!makers[b.is]) throw new Error('모르는 덩어리: ' + b.is);
+  const geo = makers[b.is](b), at = b.at ?? [0, 0, 0], rot = (b.rot ?? [0, 0, 0]).map(v => v * PI / 180);
+  for (const s of b.two ? [1, -1] : [1]) yard.add(geo, b.mat ?? 'paint', { frame, at: [at[0] * s, at[1], at[2]], rot: [rot[0], rot[1] * s, rot[2] * s], to: b.to ?? 2, plate: b.plate ?? (b.mat === undefined), loose: b.loose, thin: b.thin, scale: s < 0 ? [-1, 1, 1] : undefined });
+}
+
+function rotor(yard, frame, { at, radius, blades, hub, chord, sweep = 0, phase = 0, spread = 0, tail = false }) {
+  yard.frame(frame, 'body', at);
+  const [r, h] = hub;
+  yard.add(tube(r, r * .85, h, yard.seg(14), tail ? 'x' : 'y'), 'steel', { frame, to: 2, thin: true });
+  const blade = foil({ plan: [[r, chord * .5], [radius * .88, chord * .5], [radius, chord * .2 + sweep],
+    [radius, -chord * .4 + sweep], [radius * .88, -chord * .5], [r, -chord * .4]], thick: chord * .13 });
+  for (let i = 0; i < blades; i++) {
+    const a = i * 2 * PI / blades + (phase + (i % 2 ? spread : 0)) * PI / 180;
+    yard.add(blade, 'gun', { frame, rot: tail ? [a, 0, PI / 2] : [0, a, 0], to: 2, thin: true });
+  }
+}
+
+function formedAir(yard, { form, size, kind }) {
+  yard.frame('body', 'root', [0, 0, 0]);
+  const add = (b, home = 'body') => place(yard, b, home);
+  for (const b of form.body) add(b);
+  for (const wing of form.foils ?? []) {
+    add({ is: 'foil', ...wing });
+    for (const [from, to] of wing.seams ?? []) add({ is: 'rod', from, to, r: .012, seg: 4,
+      at: wing.at, rot: wing.rot, two: wing.two, mat: 'bore', to: 1 });
+  }
+  if (kind === 'heli') {
+    for (const [i, r] of form.rotors.entries()) rotor(yard, i ? 'rotorUpper' : 'rotor', r);
+    if (form.tailRotor) rotor(yard, 'tail', { ...form.tailRotor, tail: true });
+    yard.frame('chin', 'body', form.chin);
+    yard.frame('gun', 'chin', [0, 0, 0]);
+    yard.strobe = form.strobe;
+    yard.gunDrop = form.gunDrop;
+  } else {
+    yard.bombs = form.bombs.map(({ at }, i) => {
+      yard.frame('bomb' + i, 'body', at);
+      return at;
+    });
+    for (const [i, { parts }] of form.bombs.entries()) for (const b of parts ?? []) add(b, 'bomb' + i);
+    yard.burners = form.burners;
+    yard.shade = { L: size.length, S: size.span, ...form.shade };
+  }
+  for (const b of form.details ?? []) add(b);
+  yard.spots = form.marks ?? [];
+  yard.ports = form.ports ?? {};
+  for (const v of form.varies ?? []) yard.vary(v.name, v.on ?? 'body', v.lo, v.hi);
+  return yard;
+}
+
+export function formed(yard, spec) {
+  const { form, size, kind } = spec;
+  if (kind === 'heli' || kind === 'jet') return formedAir(yard, spec);
   const B = 'body', T = 'turret', t = form.turret, g = form.gun; yard.frame(B, 'root', [0, 0, 0]); yard.frame(T, B, t.at); yard.frame('gun', T, [g.x ?? 0, g.y, 0]);
   yard.add(turretShape(t), 'paint', { frame: T, to: 2, plate: true });
-  const place = (b, home) => {
-    const frame = b.on ?? home; if (b.part) { if (!fittings[b.part]) throw new Error('모르는 부품: ' + b.part); return fittings[b.part](yard, frame, b); }
-    if (!makers[b.is]) throw new Error('모르는 덩어리: ' + b.is);
-    const geo = makers[b.is](b), at = b.at ?? [0, 0, 0], rot = (b.rot ?? [0, 0, 0]).map(v => v * PI / 180);
-    for (const s of b.two ? [1, -1] : [1]) yard.add(geo, b.mat ?? 'paint', { frame, at: [at[0] * s, at[1], at[2]], rot: [rot[0], rot[1] * s, rot[2] * s], to: b.to ?? 2, plate: b.plate ?? (b.mat === undefined), loose: b.loose, thin: b.thin, scale: s < 0 ? [-1, 1, 1] : undefined });
-  };
-  for (const [name, home] of Object.entries(SECTIONS)) for (const b of form[name] ?? []) place(b, home);
+  for (const [name, home] of Object.entries(SECTIONS)) for (const b of form[name] ?? []) place(yard, b, home);
   // 포신: [포탑 축에서의 z, 반지름] 을 차례로
   const cal = size.calibre ?? .12, tip = g.line.at(-1)[0]; yard.add(lathe([...g.line, [tip, cal / 2], [tip - .25, cal / 2]], yard.seg(18), 'z', .35), g.mat ?? 'paint', { frame: 'gun', to: 2 }); yard.add(tube(cal * .49, cal * .49, .02, yard.seg(12)), 'bore', { frame: 'gun', at: [0, 0, tip - .2], to: 1 });
   for (const z of g.rings ?? []) { const i = g.line.findIndex(p => p[0] > z), r = i > 0 ? mix(g.line[i - 1][1], g.line[i][1], (z - g.line[i - 1][0]) / (g.line[i][0] - g.line[i - 1][0])) : g.line[0][1]; yard.add(tube(r * 1.08, r * 1.08, .045, yard.seg(16)), 'paint', { frame: 'gun', at: [0, 0, z] }); }

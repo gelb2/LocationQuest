@@ -215,6 +215,7 @@ export function update(ts, dt) {
       e.turretGrp.rotation.y += THREE.MathUtils.clamp(relYaw, -maxStep, maxStep);
     }
     if (e.mainRotor) e.mainRotor.rotation.y += dt * 26.0;
+    if (e.upperRotor) e.upperRotor.rotation.y -= dt * 26.0;
     if (e.tailRotor) e.tailRotor.rotation.x += dt * 36.0;
     if (e.navStrobe) e.navStrobe.visible = ((Math.floor(ts * 0.004 + e.id) % 4) === 0);
 
