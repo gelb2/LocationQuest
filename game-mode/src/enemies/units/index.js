@@ -4,6 +4,12 @@ const files = import.meta.glob('./*.json', { eager: true, import: 'default' });
 export const units = new Map(Object.values(files).map(spec => [spec.id, spec]));
 /** 나라 코드와 기종 이름: `GER / Leopard 2A7`. */
 export const labelOf = spec => `${spec.country} / ${spec.name}`;
-/** 게임의 네 종류가 지금 쓰는 기종. */
-const fleet = { heavy: 'usa-m1a2-sepv3', light: 'usa-stryker', air: 'usa-ah-64e', jet: 'kor-kf-21' };
-export const specOf = kind => units.get(fleet[kind]);
+/** 실물 외형을 맞춘 지상 기종과 지도에서 쓰는 공중 기종. */
+const ids = {
+  heavy: ['usa-m1a2-sepv3', 'chn-type-99a', 'fra-leclerc', 'gbr-challenger-2', 'ger-leopard-2a7', 'jpn-type-10', 'kor-k2', 'rus-t-90m'],
+  light: ['usa-stryker', 'fra-vbci', 'ger-boxer', 'rus-btr-82a'],
+  air: ['usa-ah-64e'],
+  jet: ['kor-kf-21'],
+};
+export const fleet = Object.fromEntries(Object.entries(ids).map(([kind, list]) => [kind, list.map(id => units.get(id))]));
+export const specOf = kind => fleet[kind][0];

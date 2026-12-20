@@ -142,6 +142,7 @@ export function applyScorchedWreckMaterials(enemy) {
     if (o.userData.charred) { o.material = charred(hullMat, Boolean(o.isInstancedMesh)); o.instanceColor = null; return; }
     if (o.isMesh && o.parent !== enemy.hpGroup) {
       const om = o.material;
+      if (o.userData.rolls) o.instanceColor = null;
       // Preserve multi-tone contrast: dark steel/gun/rubber parts get charred dark steel, armor gets weathered scorched hull
       if (charsDark(om)) {
         o.material = o.isInstancedMesh ? instanced(wreckMatDark) : wreckMatDark;

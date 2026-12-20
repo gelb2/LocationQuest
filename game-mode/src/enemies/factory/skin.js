@@ -74,7 +74,7 @@ const hex = c => [c >> 16 & 255, c >> 8 & 255, c & 255], css = (c, a = 1) => `rg
 const paper = (size, make) => { const c = make(size); c.width = c.height = size; return c; };
 
 /** `paint` = { colors: [바탕, …], share: […], scale, kind: solid|blotch|stripe|pixel, dust, wear, seed, marks }. 캔버스 세 장을 준다. */
-export function paintSkin(sheet, parts, paint, marks = [], make = () => document.createElement('canvas')) {
+export function paintSkin(sheet, parts, paint, marks = [], make = () => document.createElement('canvas'), detail = sheet.size) {
   const { zones, k, size } = sheet, C = paper(size, make), D = paper(size, make), G = paper(size, make), E = paper(size, make), c = C.getContext('2d', { willReadFrequently: true }), d = D.getContext('2d', { willReadFrequently: true }), g = G.getContext('2d', { willReadFrequently: true }), m = E.getContext('2d', { willReadFrequently: true });
   const roll = random(paint.seed ?? 7), tone0 = paint.tone ?? 1, colors = paint.colors.map(v => typeof v === 'string' ? hex(parseInt(v.slice(1), 16)) : hex(v)), base = colors[0], n3 = noise3((paint.seed ?? 7) * 31 + 5), dust = paint.dustColor ? hex(parseInt(paint.dustColor.slice(1), 16)) : [150, 132, 104];
   c.fillStyle = css(base); c.fillRect(0, 0, size, size); d.fillStyle = '#808080'; d.fillRect(0, 0, size, size); g.fillStyle = css([1, 1, 1].map(() => 255 * (paint.rough ?? .84))); g.fillRect(0, 0, size, size); m.fillStyle = css([1, 1, 1].map(() => 255 * (paint.metal ?? .16))); m.fillRect(0, 0, size, size);
@@ -188,7 +188,14 @@ export function paintSkin(sheet, parts, paint, marks = [], make = () => document
     for (let i = 0; i < area * 6 * amount; i++) patch(x + roll() * w, y + (up ? 1 - roll() * roll() : roll()) * h, (2 + roll() * 14) * u, dust, .34 * amount);
     c.restore(); g.restore(); m.restore();
   }
-  return { color: C, normal: normals(d, size, make), surface: combine(g, m, size) };
+  const reduce = ctx => {
+    if (detail === size) return ctx;
+    const small = paper(detail, make).getContext('2d', { willReadFrequently: true });
+    small.imageSmoothingQuality = 'high';
+    small.drawImage(ctx.canvas, 0, 0, detail, detail);
+    return small;
+  };
+  return { color: C, normal: normals(reduce(d), detail, make), surface: combine(reduce(g), reduce(m), detail) };
 }
 /** 높이에서 법선을 만든다. */
 function normals(ctx, size, make) {

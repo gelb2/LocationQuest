@@ -1,13 +1,10 @@
 // 값(units/*.json) 하나로 게임에 서는 유닛을 만든다. 무리 이름과 움직이는 부분은 원본 유닛(meshes.js)과 같다.
 // 정본: [유닛 자동기계](../../../README.md#유닛-자동기계)
 import * as THREE from '../../compat/three.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr } from '../../tank/materials.js';
 import { makeEnemyMuzzleFlash } from '../assets.js';
 import { alongTrack } from './kit.js';
-import { marksOf } from './marks.js';
-import { raise } from './skeletons.js';
-import { coordinates, layout, paintSkin } from './skin.js';
+import { modelParts, paintModel } from './model.js';
 
 const bumps = { normalMap: pbr.normalMap }, plain = (color, roughness, metalness, k = .6, more = {}) => new THREE.MeshStandardMaterial({ color, ...bumps, normalScale: new THREE.Vector2(k, k), roughness, metalness, envMapIntensity: 1, ...more });
 const shared = {
@@ -38,43 +35,33 @@ export const factoryTireMat = generateTireTreadMat();
 factoryTireMat.userData.dark = true;
 
 const texture = (canvas, srgb) => { const t = new THREE.CanvasTexture(canvas); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-const skins = new Map();
-/** 그림 한 장의 긴 변. 휴대전화는 절반으로 그려 메모리를 4분의 1로 줄인다. */
+const skins = new Map(), prepared = new Map();
 export const skinSize = () => globalThis.matchMedia?.('(pointer: coarse)').matches ? 1024 : 2048;
-/** 기종의 재질과 그림. 한 번만 칠한다. */
-export function skinOf(spec, size = skinSize()) {
+function paintedSkin(spec, art) {
+  const surface = texture(art.surface), paint = new THREE.MeshStandardMaterial({ map: texture(art.color, true), normalMap: texture(art.normal), normalScale: new THREE.Vector2(1, 1), roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1, envMapIntensity: .9 });
+  paint.name = 'Skin ' + spec.id;
+  return { paint, art, materials: { ...shared, paint } };
+}
+export function skinOf(spec, size) {
+  if (size === undefined && prepared.has(spec.id)) return prepared.get(spec.id);
+  size ??= skinSize();
   const key = spec.id + size;
   if (!skins.has(key)) {
-    const yard = raise(spec.kind, spec, 0), sheet = layout(yard.parts, size), art = paintSkin(sheet, yard.parts, spec.paint, marksOf(yard.spots ?? [], spec)), surface = texture(art.surface);
-    const paint = new THREE.MeshStandardMaterial({ map: texture(art.color, true), normalMap: texture(art.normal), normalScale: new THREE.Vector2(1, 1), roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1, envMapIntensity: .9 });
-    paint.name = 'Skin ' + spec.id;
-    skins.set(key, { sheet, paint, art, yard, materials: { ...shared, paint } });
+    const { sheet, yard, art } = paintModel(spec, [size, size]);
+    skins.set(key, { ...paintedSkin(spec, art), sheet, yard });
   }
   return skins.get(key);
 }
-
-function tireUV({ geo, wheel }) {
-  const p = geo.attributes.position, uv = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i += 3) {
-    const angle = j => Math.atan2(p.getY(j) - wheel.y, p.getZ(j) - wheel.z) / (2 * Math.PI);
-    const start = angle(i);
-    for (let j = i; j < i + 3; j++) {
-      const turn = angle(j) - start;
-      uv[2 * j] = p.getX(j) * 2;
-      uv[2 * j + 1] = start + turn - Math.round(turn);
-    }
-  }
-  return uv;
+function unpack({ attributes, index }) {
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, array, size] of attributes) geometry.setAttribute(name, new THREE.BufferAttribute(array, size));
+  if (index) geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  return geometry;
 }
-
-/** 한 무리에서 재질이 같은 부품을 한 지오메트리로 잇는다. */
-function merged(parts, sheet, tread) {
-  let n = 0; for (const { geo } of parts) n += geo.attributes.position.count;
-  const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), uv = new Float32Array(n * 2); let at = 0;
-  for (const part of parts) { const { position: p, normal: q } = part.geo.attributes; position.set(p.array, at * 3); normal.set(q.array, at * 3); uv.set(tread ? tireUV(part) : coordinates(part, sheet), at * 2); at += p.count; }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(position, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  return mergeVertices(geo, 1e-4);
+export function acceptModel(spec, { art, tiers }) {
+  const skin = { ...paintedSkin(spec, art), tiers };
+  prepared.set(spec.id, skin);
+  return skin;
 }
 
 const names = { body: 'bodyPivot', turret: 'turretGrp', gun: 'barrelRecoilGrp', mg: 'mgGrp', chin: 'chinGunGrp', rotor: 'mainRotor', tail: 'tailRotor' };
@@ -85,25 +72,23 @@ const flashes = { heavy: [1.65, .55, .45], light: [.88, .55, .42], air: [.85, .5
 
 /** `kind` 는 게임의 종류(heavy·light·air·jet), `spec` 은 기종 값. 원본 createEnemyMesh 와 같은 것을 돌려준다(체력 막대는 부르는 쪽이 단다). */
 export function buildUnit(kind, spec, tier = 0) {
-  const { sheet, materials, yard: first } = skinOf(spec), yard = tier ? raise(spec.kind, spec, tier) : first, root = new THREE.Group(), groups = { root }, unit = { root, wheels: [], ...rules[kind] };
+  const { sheet, materials, yard: first, tiers } = skinOf(spec);
+  const model = tiers?.[tier] ?? modelParts(spec, tier, sheet, tier ? undefined : first);
+  const yard = model.shape, root = new THREE.Group(), groups = { root }, unit = { root, wheels: [], ...rules[kind] };
   for (const [name, { parent, at }] of Object.entries(yard.frames)) if (parent) { const g = groups[name] = new THREE.Group(); g.position.set(...at); groups[parent].add(g); if (names[name]) unit[names[name]] = g; }
-  // 포는 뒤로 밀릴 때 z 를 0 에서 잰다. 무리의 자리는 높이만 갖는다.
-  const bins = new Map();
-  for (const part of yard.parts) { const w = part.wheel, key = [part.frame, part.mat, part.cast, w ? w.y.toFixed(3) + ',' + w.z.toFixed(3) + ',' + Math.sign(part.geo.attributes.position.getX(0)) : ''].join('|'); if (!bins.has(key)) bins.set(key, []); bins.get(key).push(part); }
   const spun = new Map();
-  for (const [key, parts] of bins) {
-    const { frame, mat, cast, wheel } = parts[0], tread = kind === 'light' && spec.wheeled && wheel && mat === 'rubber';
-    const mesh = new THREE.Mesh(merged(parts, sheet, tread), tread ? factoryTireMat : materials[mat]);
+  for (const { frame, mat, cast, wheel, tag, tread, geometry } of model.meshes) {
+    const mesh = new THREE.Mesh(tiers ? unpack(geometry) : geometry, tread ? factoryTireMat : materials[mat]);
     mesh.castShadow = cast; mesh.receiveShadow = true;
     if (wheel) {
-      const tag = key.split('|')[3]; let g = spun.get(tag);
+      let g = spun.get(tag);
       if (!g) { spun.set(tag, g = new THREE.Group()); g.position.set(0, wheel.y, wheel.z); g.userData.k = wheel.k * (yard.roll ?? wheel.r); groups[frame].add(g); unit.wheels.push(g); }
-      mesh.geometry.translate(0, -wheel.y, -wheel.z); g.add(mesh);
+      g.add(mesh);
     } else groups[frame].add(mesh);
   }
-  if (yard.bands) for (const band of yard.bands) { const mesh = new THREE.Mesh(band.clone(), bandMaterial()); mesh.castShadow = mesh.receiveShadow = true; root.add(mesh); }
+  if (yard.bands) for (const band of yard.bands) { const mesh = new THREE.Mesh(tiers ? unpack(band) : band.clone(), bandMaterial()); mesh.castShadow = mesh.receiveShadow = true; root.add(mesh); }
   if (yard.track && !tier) {
-    const { track } = yard, count = Math.round(track.loop.length / track.pitch), shoes = new THREE.InstancedMesh(track.shoeGeo ??= shoeOf(track), shoeMaterial(), count * 2);
+    const { track } = yard, count = Math.round(track.loop.length / track.pitch), shoes = new THREE.InstancedMesh(track.shoeGeo ??= shoeOf(track, tiers), shoeMaterial(), count * 2);
     shoes.castShadow = false; shoes.receiveShadow = true; shoes.frustumCulled = false; unit.trackShoeMesh = shoes; unit.track = { ...track, count }; root.add(shoes); layShoes(unit.track, shoes, 0);
   }
   if (spec.kind === 'heli') { unit.barrelRecoilGrp = groups.gun; if (yard.disk) { const disk = new THREE.Mesh(new THREE.CircleGeometry(yard.disk, 40), blur); disk.rotation.x = -Math.PI / 2; disk.userData.isBlurDisk = true; groups.rotor.add(disk); } unit.navStrobe = new THREE.Mesh(strobe, strobeMat); unit.navStrobe.position.set(...yard.strobe); groups.body.add(unit.navStrobe); }
@@ -122,7 +107,7 @@ export function layShoes(track, shoes, dist) {
   for (const x of track.xs) for (let n = 0; n < track.count; n++) { const { z, y, turn } = alongTrack(track.loop, n / track.count - dist / track.loop.length); dummy.position.set(x, y, z); dummy.rotation.set(turn, 0, 0, 'XYZ'); dummy.updateMatrix(); shoes.setMatrixAt(i++, dummy.matrix); }
   shoes.instanceMatrix.needsUpdate = true;
 }
-function shoeOf(track) { const geo = track.shoe.clone(), p = geo.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / 1.4; uv[i * 2 + 1] = p.getZ(i) / 1.4 + p.getY(i); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo; }
+function shoeOf(track, packed) { const geo = packed ? unpack(track.shoe) : track.shoe.clone(), p = geo.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / 1.4; uv[i * 2 + 1] = p.getZ(i) / 1.4 + p.getY(i); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo; }
 let shoe, band;
 const shoeMaterial = () => shoe ??= Object.assign(plain(0x151311, .88, .3, .5), { name: 'Enemy shoes', userData: { dark: true } });
 /** 궤도 띠의 그림: 가로는 궤도 너비, 세로는 궤도판 하나. */

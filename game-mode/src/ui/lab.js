@@ -6,6 +6,7 @@ import { field } from '../field/hook.js';
 import { audio, AUDITION } from '../audio/index.js';
 import { enemyGroup } from '../enemies/assets.js';
 import { addEnemyInstance } from '../enemies/meshes.js';
+import { tankRoot } from '../tank/hull.js';
 import { buildFighterJetMesh } from '../enemies/jets.js';
 import { labelOf, units as made } from '../enemies/units/index.js';
 import { mountAllSecondaryModules, setAimMode, updateSlotVisuals } from '../input/pointer.js';
@@ -18,8 +19,9 @@ let turn = true;     // 돌려 보기
 /** 자동기계가 만든 기종 하나를 세운다. */
 function shown(spec) {
   const kind = { tank: 'heavy', carrier: 'light', heli: 'air' }[spec.kind], flying = spec.kind === 'heli';
-  if (!kind) { const jm = buildFighterJetMesh(0, spec); jm.root.position.set(0, 7, 26); enemyGroup.add(jm.root); return jm.root; }
-  addEnemyInstance({ kind, spec, x: 0, y: flying ? 7 : 0, z: 26, rotY: Math.PI, stationary: true });
+  const x = field.ready ? tankRoot.position.x : 0, z = 26 + (field.ready ? tankRoot.position.z : 0), y = field.ready ? field.height(x, z) : 0;
+  if (!kind) { const jm = buildFighterJetMesh(0, spec); jm.root.position.set(x, y + 7, z); enemyGroup.add(jm.root); return jm.root; }
+  addEnemyInstance({ kind, spec, x, y: y + (flying ? 7 : 0), z, rotY: Math.PI, stationary: true, exhibit: true });
 }
 const units = [
   ...[...made.values()].map(spec => ({ id: spec.id, label: `${labelOf(spec)} (${spec.ko})`, show: () => shown(spec) })),
@@ -27,7 +29,7 @@ const units = [
 
 function clearStage() {
   // 전시 유닛은 터뜨리지 않고 조용히 치운다(전멸 K 는 파괴 연출을 낸다).
-  for (const e of late.enemies.splice(0)) enemyGroup.remove(e.root);
+  for (const e of late.enemies.splice(0)) { enemyGroup.remove(e.root); e.shadowMesh?.removeFromParent(); }
   if (staged?.jet) { enemyGroup.remove(staged.jet); staged = null; }
 }
 function showUnit(unit) {

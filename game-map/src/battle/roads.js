@@ -6,10 +6,11 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { crushedWrecks, enemies, enemyGroup } from '../../../game-mode/src/enemies/assets.js';
 import { addEnemyInstance } from '../../../game-mode/src/enemies/meshes.js';
+import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import { spawnFighterJetSortie } from '../../../game-mode/src/enemies/jets.js';
 import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';
 import { camera } from './scene.js';
-import { attackDelay, liveLimit, waveQueue } from './waves.js';
+import { attackDelay, liveLimit, waveQueue, waveRoster } from './waves.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -141,10 +142,11 @@ export function wireRoads(world, worker) {
   };
   const entry = { near: 120, far: 190, route: 520 };
   const turnRate = { heavy: .9, light: 1.5 }, lane = { heavy: 2.2, light: 1.4 }, spacing = 9;
-  const waves = waveQueue(), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
+  const waves = waveQueue(number => waveRoster(fleet, field.seed, number)), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
   const ball = new THREE.Sphere(), sight = new THREE.Vector3(), attackers = new Set();
   const front = 100 * Math.PI / 180;
   let retryAt = 0, requested = false;
+  field.waves = waves;
   field.spawnWave = () => { requested = true; };
   field.hasRoom = () => liveCount() < liveLimit;
   field.attacking = e => attackers.has(e);
@@ -187,12 +189,12 @@ export function wireRoads(world, worker) {
     }
     return spot;
   }
-  function send(kind, level, index, count) {
+  function send({ kind, spec }, level, index, count) {
     const { x, z } = tankRoot.position, heading = field.travelYaw(), auto = !field.driven();
     const sector = (index + .5) / count * 2 - 1, angle = heading + sector * front;
     let enemy;
     if (kind === 'jet') {
-      enemy = spawnFighterJetSortie(0, { angle, outside });
+      enemy = spawnFighterJetSortie(0, { angle, outside, spec });
     } else {
       const [dist, spd, alt, dir] = variants[kind][index % variants[kind].length];
       if (kind === 'air') {
@@ -202,16 +204,15 @@ export function wireRoads(world, worker) {
           let y = field.height(px, pz) + alt;
           for (const b of field.near(px, pz, 14)) if (b.state === 'intact') y = Math.max(y, b.baseY + b.h + 8);
           if (!outside(px, y, pz, 8, true) || enemies.some(e => e.alive && e.kind === 'air' && Math.hypot(e.root.position.x - px, e.root.position.z - pz) < 20)) continue;
-          enemy = addEnemyInstance({ kind, x: px, y, z: pz, orbitAng: ang, orbitDist: 155, orbitSpd: spd / dist * dir, anchorX: x, anchorZ: z });
-          Object.assign(enemy, { alt, orbitGoal: dist });
+          enemy = addEnemyInstance({ kind, spec, x: px, y, z: pz, orbitAng: ang, orbitDist: 155, orbitSpd: spd / dist * dir, anchorX: x, anchorZ: z });
+          if (enemy) Object.assign(enemy, { alt, orbitGoal: dist });
           break;
         }
       } else {
         const spot = groundSpot(kind, heading, angle, auto);
         if (spot) {
-          enemy = addEnemyInstance({ kind, ...spot });
-          enemy.root.position.y = spot.y;
-          Object.assign(enemy, { speed: spd, standoff: dist });
+          enemy = addEnemyInstance({ kind, spec, ...spot });
+          if (enemy) { enemy.root.position.y = spot.y; Object.assign(enemy, { speed: spd, standoff: dist }); }
         }
       }
     }
@@ -245,16 +246,18 @@ export function wireRoads(world, worker) {
   field.assignAttackers = () => {
     attackers.clear();
     if (!late.enemyFireEnabled) return;
+    const slots = waves.level.slots;
     for (const e of enemies) {
-      if (!e.alive || !e.root.visible || e.crushing) continue;
-      if (e.isJet) {
-        if (e.jetProgress < -105 || e.jetProgress > -10) continue;
-      } else {
-        const d = e.root.position.distanceToSquared(tankRoot.position);
-        if (d < 121 || d > 122 * 122 || !field.sees(e)) continue;
-      }
+      if (!e.alive || !e.root.visible || !e.isJet || e.jetProgress < -105 || e.jetProgress > -10) continue;
       attackers.add(e);
-      if (attackers.size >= waves.level.slots) break;
+      if (attackers.size >= slots) return;
+    }
+    for (const e of enemies) {
+      if (!e.alive || !e.root.visible || e.isJet || e.crushing) continue;
+      const d = e.root.position.distanceToSquared(tankRoot.position);
+      if (d < 121 || d > 122 * 122 || !field.sees(e)) continue;
+      attackers.add(e);
+      if (attackers.size >= slots) return;
     }
   };
 

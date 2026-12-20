@@ -35,9 +35,13 @@ export function wireTally(world) {
     if (mode === shown) return;
     helm.textContent = shown = mode;
   };
-  const counted = new WeakSet(), last = { x: 0, z: 0 };
+  field.onKill = e => {
+    add(s.kills, e.isJet ? 'jet' : e.kind);
+    if (e.country) add(s.byCountry.kills, e.country);
+  };
+  const last = { x: 0, z: 0 };
   let at, idleAt;
-  /** 걸음마다: 파괴한 적을 세고, 땅에 묻히거나 벽 안에 든 유닛을 찾는다. */
+  /** 살아 있는 적과 땅에 묻히거나 벽 안에 든 유닛을 센다. */
   field.watch = () => {
     const p = tankRoot.position, moved = Math.hypot(p.x - last.x, p.z - last.z);
     if (moved < 5) s.driven += moved;
@@ -46,10 +50,7 @@ export function wireTally(world) {
     if (tile !== at) { if (at) s.tiles++; at = tile; }
     let alive = 0;
     for (const e of enemies) {
-      if (!e.alive) {
-        if (!counted.has(e)) { counted.add(e); add(s.kills, e.isJet ? 'jet' : e.kind); if (e.country) add(s.byCountry.kills, e.country); }
-        continue;
-      }
+      if (!e.alive) continue;
       alive++;
       if (field.tick % 15 || e.isJet) continue;
       const q = e.root.position;
@@ -86,7 +87,7 @@ export function makePilot(random, canvas) {
     const { clock } = field;
     if (hand) touched = clock;
     const was = manual;
-    manual = locked || clock - touched < handsOff;
+    manual = locked || clock - touched < handsOff || document.body.hasAttribute('data-battle-lab');
     fight(clock);
     look(dt, clock, was);
     if (manual) { path = null; return { throttle, steer }; }

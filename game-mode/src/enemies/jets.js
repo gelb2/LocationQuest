@@ -114,9 +114,10 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
 
 export function spawnFighterJetSortie(initialDelay = 0, arrival) {
   if (field.hasRoom && !field.hasRoom()) return;
-  const jm = late.takeUnit ? late.takeUnit('jet') : buildFighterJetMesh();
+  const jm = late.takeUnit ? late.takeUnit('jet', arrival?.spec) : buildFighterJetMesh();
+  if (!jm) return;
   const e = {
-    id: late.enemySeq++, kind: 'air', isJet: true, alive: true, crushLevel: 99, stationary: true,
+    id: late.enemySeq++, kind: 'air', isJet: true, country: jm.spec.country, name: jm.spec.name, alive: true, crushLevel: 99, stationary: true,
     hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW, spec: jm.spec,
     root: jm.root, bodyPivot: jm.bodyPivot, hpGroup: jm.hpGroup, fill: jm.fill, fillMat: jm.fillMat,
     abCones: jm.abCones, pylonBombs: jm.pylonBombs, shadowMesh: jm.shadowMesh,
@@ -201,11 +202,11 @@ export function updateJetEnemy(e, dt) {
   if (late.enemyFireEnabled && e.jetBombsLeft > 0 && p >= -72 && (!field.attacking || field.attacking(e))) {
     e.jetBombCd -= dt;
     if (e.jetBombCd <= 0) {
-      e.jetBombCd = 0.135 * (e.waveLevel?.interval[0] ?? 1);
+      e.jetBombCd = 0.135;
       const idx = 4 - e.jetBombsLeft;
       e.jetBombsLeft--;
       if (e.pylonBombs[idx]) e.pylonBombs[idx].visible = false;
-      const dropPos = e.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.2, -1.2, (Math.random() - 0.5) * 2.2));
+      const dropPos = e.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.2 * (e.waveLevel?.spread ?? 1), -1.2, (Math.random() - 0.5) * 2.2 * (e.waveLevel?.spread ?? 1)));
       const dropVel = velVec.clone().multiplyScalar(0.56);
       dropVel.y = Math.min(-14, dropVel.y * 0.7);
       spawnFreeFallBomb(dropPos, dropVel, e);
@@ -246,7 +247,7 @@ export function updateJetEnemy(e, dt) {
   // Exit offscreen -> enter loiter cooldown before next sortie
   if (p > 255) {
     e.jetPhase = 'cooldown';
-    e.jetTimer = 14.0 + Math.random() * 4.5;
+    e.jetTimer = field.attackDelay ? field.attackDelay(14, 18.5, e.waveLevel, Math.random()) : 14 + Math.random() * 4.5;
     e.root.visible = false;
     e.shadowMesh.visible = false;
   }

@@ -52,3 +52,24 @@ export function waveQueue(plan = number => waveLevel(number).groups) {
     },
   };
 }
+
+/** 단일 후보의 나라를 먼저 세고, 각 자리에 지금까지 가장 적게 나온 나라를 고른다. */
+export function waveRoster(fleet, seed, number) {
+  let state = (seed ^ Math.imul(number, 0x9e3779b9)) >>> 0;
+  const pick = n => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return Math.floor(state / 4294967296 * n); };
+  return waveLevel(number).groups.map(group => {
+    const used = new Map();
+    const count = country => used.get(country) ?? 0;
+    const add = country => used.set(country, count(country) + 1);
+    for (const kind of group) if (fleet[kind].length === 1) add(fleet[kind][0].country);
+    return group.map(kind => {
+      const models = fleet[kind];
+      if (models.length === 1) return { kind, spec: models[0] };
+      const least = Math.min(...models.map(spec => count(spec.country)));
+      const candidates = models.filter(spec => count(spec.country) === least);
+      const spec = candidates[pick(candidates.length)];
+      add(spec.country);
+      return { kind, spec };
+    });
+  });
+}
