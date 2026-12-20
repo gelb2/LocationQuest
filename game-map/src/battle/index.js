@@ -5,6 +5,7 @@ import { host } from './host.js';
 import { hooks } from './hooks.js';
 import { openHud } from './hud.js';
 import { battlePace } from './pace.js';
+import { wireTargetLock } from './target-lock.js';
 import starts from './starts.json' with { type: 'json' };
 import { lit, reflectSky } from './three.js';
 
@@ -89,6 +90,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     }
   }
   makePilot(field.seeded ? seeded : native, renderer.domElement);
+  wireTargetLock(field);
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   let last, held = false, shade = false, shaded = 0;

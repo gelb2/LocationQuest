@@ -256,6 +256,13 @@ export function computeLeadAimPos(origin, target, projSpd, out) {
 export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts) {
   const spec = FCS_SPECS[turretKey];
   const roeMode = weaponTargetModes[turretKey] || 'both';
+  if (field.ready && turretKey === 'main') {
+    const target = field.targetLock.select(enemies, tankRoot.position, tankRoot.rotation.y, field.driven(), matchesTargetMode, roeMode, currentTarget);
+    const distance = target ? originWorld.distanceTo(target.root.position) : Infinity;
+    field.mainInRange = distance >= spec.minRange && distance <= spec.maxRange;
+    if (field.mainInRange) claimedCounts.set(target.id, 1);
+    return target;
+  }
   if (currentTarget && currentTarget.alive && currentTarget.root.visible && (!field.ready || field.sees(currentTarget)) && matchesTargetMode(roeMode, currentTarget)) {
     const d = originWorld.distanceTo(currentTarget.root.position);
     if (d >= spec.minRange && d <= spec.maxRange) {

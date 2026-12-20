@@ -491,6 +491,7 @@ export function update(ts, dt) {
     if (late.mainTarget) getEnemyAimPos(late.mainTarget, aimTargetWorld);
   } else {
     late.mainTarget = null;
+    if (field.ready) field.targetLock.reset();
   }
 
   // --- ALTITUDE-ADAPTIVE AIM RESOLUTION & BALLISTIC SLEW SOLVER ---
@@ -556,7 +557,7 @@ export function update(ts, dt) {
   late.mainAutoFireCd = Math.max(0, late.mainAutoFireCd - dt);
   if (late.mainAutoAim && late.mainTarget && late.mainTarget.alive) {
     const errDeg = THREE.MathUtils.radToDeg(Math.hypot(yawErr, pitchErr));
-    if (errDeg < 2.6 && late.mainAutoFireCd <= 0) {
+    if (errDeg < 2.6 && (!field.ready || field.mainInRange) && late.mainAutoFireCd <= 0) {
       fireMainBarrel(late.mainBarrelSeq);
       late.mainBarrelSeq = (late.mainBarrelSeq + 1) % 3;
       late.mainAutoFireCd = late.mainBarrelSeq === 0 ? 2.1 : 0.42;
