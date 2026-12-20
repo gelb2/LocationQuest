@@ -29,7 +29,7 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 | 지도에 넣기 | 조각·설정·모형을 `game-map/public/cities/seoul`에 쓴다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
 | 구역 목록과 동 이름 | 새 구역을 목록에 넣고 동 이름을 다시 적는다 | [names.py](run/names.py) |
 | 고가도로와 다리 | [viaducts.py](../geography/viaducts.py)([정본](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)) | |
-| 지도에 실린 것 확인 | 조각마다 설정 없는 건물이 0인지, 파일 해시가 목록과 같은지 본다 | [line.py](run/line.py) |
+| 지도에 실린 것 확인 | 조각마다 설정 없는 건물이 0인지, 파일 해시가 목록과 같은지, 지도와 같은 함수로 세웠을 때 건물이 다 서는지 본다 | [line.py](run/line.py), [stand_check.mjs](run/stand_check.mjs) |
 | 화면 검사와 고침 | 지도를 빌드해 길가 벽 다섯 곳을 찍고 선명도와 하얗게 뜬 화소를 [운영판에서 잰 값](run/look-baseline.json)과 견준다. 나쁘면 [벽 무늬의 대비](../../src/world-real/factory/wall-look.json)를 올려 다시 본다. 이 값은 도시 전체가 함께 쓰므로 운영판에서 같은 자리를 잰 구역만 고친다 | [screen.mjs](run/screen.mjs) |
 
 여러 구역을 주면 조각부터 명소까지는 구역끼리 나란히 돌고, 저장소 파일을 함께 고치는 지도에 넣기·구역 목록·고가도로와 지도 빌드는 모아서 한 번만 한다. 화면은 그 한 판에서 구역을 나눠 찍고, 나쁜 구역이 있을 때만 고쳐 다시 빌드한다. 나란히 돌릴 구역 수는 남은 메모리로 정하며 12%는 비워 둔다. 같은 폴더로 나가는 `build:map`은 잠금이 있어 뒤의 것이 기다린다.

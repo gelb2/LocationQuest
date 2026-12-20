@@ -1,5 +1,4 @@
 // 정본: [화면 배치](../../../design/UI-CANON.md#화면-배치) · [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
-import seoulRegions from '../../../game-map/geodata/cities/seoul/regions.json' with { type: 'json' }
 
 /** The game map of each city, at the addresses the map's own city keys open (game-map/src/city-switch.js). */
 export const cityMaps = {
@@ -13,9 +12,8 @@ export const gameMode = '/game-mode'
 /** The same tank on the game map of Gwangju itself: driven by hand, or fighting by itself. */
 export const gwangjuBattle = { drive: `${cityMaps.gwangju}&battle=1`, auto: `${cityMaps.gwangju}&battle=auto&seed=2` } as const
 
-/** What each city's map holds, for the first screen. Seoul's regions are read from the map's own list when the site is built, so a
- * region the map gains shows here with the next build; every one of them is named. */
+/** What each city's map holds, for the first screen. Every tile of both cities is made. */
 export const cityAreas = {
   gwangju: '경기도 광주시 전역',
-  seoul: seoulRegions.map(region => region.title).join(' · '),
+  seoul: '서울시 25개 구 전역',
 } as const

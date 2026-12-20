@@ -67,7 +67,12 @@ export function middle(ring) {
 
 /** A ring moved inwards by `metres` along each edge's normal (for setbacks and parapets). */
 export function offset(ring, metres) {
-  const loop = closed(ring).slice(0, -1), edges = faces([...loop, loop[0]]);
+  // faces() leaves out edges of 10 cm and less, so their corners go too: every corner keeps one edge before and one after it.
+  const open = closed(ring).slice(0, -1), loop = [];
+  for (const point of open) if (!loop.length || Math.hypot(point[0] - loop.at(-1)[0], point[1] - loop.at(-1)[1]) > .1) loop.push(point);
+  while (loop.length > 1 && Math.hypot(loop[0][0] - loop.at(-1)[0], loop[0][1] - loop.at(-1)[1]) <= .1) loop.pop();
+  if (loop.length < 3) return closed(ring);
+  const edges = faces([...loop, loop[0]]);
   return closed(loop.map((_, i) => {
     const before = edges[(i - 1 + edges.length) % edges.length], after = edges[i];
     const nx = before.nx + after.nx, nz = before.nz + after.nz, size = Math.hypot(nx, nz) || 1, scale = metres / Math.max(.35, (nx * after.nx + nz * after.nz) / size);
