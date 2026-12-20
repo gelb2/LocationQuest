@@ -51,7 +51,7 @@ function grassCover(cover) {
 }
 
 /** Grass around the close camera: on lawns, and where the satellite cover is grass. Instances move with the view, so the map keeps one small mesh. */
-export function makeGroundCover(data, ground, paved = []) {
+export function makeGroundCover(data, ground, paved = [], few) {
   const radius = 58;
   const capacity = Math.ceil(Math.PI * ((radius / spacing) ** 2 + (closeRadius / closeSpacing) ** 2) * 1.03);
   const mesh = new THREE.InstancedMesh(tuft(), new THREE.MeshLambertMaterial({ vertexColors: true }), capacity);
@@ -77,15 +77,25 @@ export function makeGroundCover(data, ground, paved = []) {
   const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const place = new THREE.Vector3(), size = new THREE.Vector3(), tint = new THREE.Color();
 
+  let growing;
   return {
     mesh,
     update(camera) {
       mesh.visible = camera.isPerspectiveCamera;
       if (!mesh.visible) return;
+      if (growing) { const until = performance.now() + few; let done; do ({ done } = growing.next()); while (!done && performance.now() < until); if (done) growing = undefined; return; }
       camera.getWorldDirection(forward).setY(0).normalize();
       const cx = camera.position.x + forward.x * radius * .8, cz = camera.position.z + forward.z * radius * .8;
       if (Math.hypot(cx - anchor.x, cz - anchor.y) < 7) return;
       anchor.set(cx, cz);
+      growing = fill(camera, cx, cz);
+      if (few) return;
+      while (!growing.next().done);
+      growing = undefined;
+    },
+  };
+  /** 풀을 다시 심는다. 늘 움직이는 전투의 카메라는 `few` 밀리초씩 나눠 심고, 다 심은 뒤 한 번에 바꾼다. */
+  function* fill(camera, cx, cz) {
       const nearLawns = lawns.filter(box => reach(box, cx, cz)), nearWilds = wilds.filter(box => reach(box, cx, cz)), nearPaths = paths.filter(box => reach(box, cx, cz));
       let count = 0;
       const spots = [], { x: ex, z: ez } = camera.position;
@@ -97,7 +107,9 @@ export function makeGroundCover(data, ground, paved = []) {
           if (Math.hypot(x - middleX, z - middleZ) < reach && (Math.hypot(x - ex, z - ez) < closeRadius) === close) spots.push([x, z, a, b]);
         }
       }
+      let looked = 0;
       for (const [x, z, a, b] of spots) {
+        if (few && ++looked % 48 === 0) yield;
         if (count >= capacity) break;
         const lawn = nearLawns.some(box => inside(box, x, z)), wild = !lawn && (grass(x, z) || nearWilds.some(box => inside(box, x, z)));
         if (!lawn && !wild || track(x, z) || nearPaths.some(box => inside(box, x, z))) continue;
@@ -117,6 +129,5 @@ export function makeGroundCover(data, ground, paved = []) {
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    },
-  };
+  }
 }

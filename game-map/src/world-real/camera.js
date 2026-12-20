@@ -189,6 +189,8 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     },
     land,
     arrive,
+    /** 전투가 화면을 쥐면 지도의 손가락·마우스 조작을 놓는다. */
+    release() { orbit.enabled = false; },
     dispose() {
       orbit.dispose();
       canvas.removeEventListener('pointerdown', touchDown);

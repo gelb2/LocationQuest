@@ -1,6 +1,6 @@
 import { drain } from './steps.js';
 import * as THREE from 'three';
-import { GeometryBatch, addBatch } from './geometry.js';
+import { GeometryBatch, addBatch, ownership } from './geometry.js';
 import { bridgeRails, deckThickness, railTop } from '../mapped/bridge-details.js';
 import { addRailContacts } from './bridge-contacts.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
@@ -18,6 +18,7 @@ function boxesBetween(group, positions, material) {
     helper.scale.set(diff.length(),height,width);helper.updateMatrix();
     mesh.setMatrixAt(index,helper.matrix);
   });
+  if(ownership.on)mesh.userData.rails=true;
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
 }
 
@@ -47,6 +48,7 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
   const roads = new GeometryBatch(), paths = new GeometryBatch(), footways = new GeometryBatch(), sides = new GeometryBatch(), rails = [], curbs = [], stones = [];
   for (const item of bridges) {
     yield;
+    ownership.id = item.id;
     if (item.stones) {
       stones.push(...steppingStones(item, waterY));
       continue;

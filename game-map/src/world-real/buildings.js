@@ -1,5 +1,5 @@
 import { applyNamsanHeights } from './namsan-heights.js';
-import { GeometryBatch, PaintedBatch, addBatch } from './geometry.js';
+import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
 import { drain } from './steps.js';
 import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
 import { paletteOf, skinOf } from './factory/exterior.js';
@@ -88,6 +88,7 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
   const tileBatch = new PaintedBatch();
   for (const item of buildings) {
     yield;
+    ownership.id = item.id;
     if (replaced?.has(item.id)) continue;
     // 설정이 있는 건물은 마감 배열 재질(12번부터), 없으면 지금 팔레트 12종이다.
     const skin = facades.length > districtPalette.length ? skinOf(item) : undefined, palette = skin ? paletteOf(item) : districtPalette[buildingStyle(item)], style = skin ? districtPalette.length + skin.window : buildingStyle(item);
@@ -139,6 +140,7 @@ export function* foundationSteps(group, buildings, ground, material, replaced) {
   const batch = new GeometryBatch();
   for (const item of buildings) {
     yield;
+    ownership.id = item.id;
     if (replaced?.has(item.id)) continue;
     const top = item.baseY - facadeSkirt + .02;
     const low = Math.min(...item.ring.map(([x, z]) => ground(x, z)));

@@ -91,8 +91,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       // A map opened again where it was left builds the tiles there first.
       const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
       const at = modelAt(spot) ?? spot?.point;
-      const begin = kept ? [kept.target[0], 0, kept.target[2]] : at ? [at[0], 0, at[1]] : tiles.at ? [tiles.at[0], 0, tiles.at[1]] : [middle[0], 0, middle[1]];
-      await world.opening(new THREE.Vector3(...begin), kept ? kept.close : Boolean(spot));
+      const begin = tiles.battle ? (({ at: [x, z] }) => [x, 0, z])((await import('../battle/index.js')).battleStart(world.frame)) : kept ? [kept.target[0], 0, kept.target[2]] : at ? [at[0], 0, at[1]] : tiles.at ? [tiles.at[0], 0, tiles.at[1]] : [middle[0], 0, middle[1]];
+      await world.opening(new THREE.Vector3(...begin), tiles.battle || (kept ? kept.close : Boolean(spot)));
       // The places' heights come from the tiles now that the ground under them has arrived.
       for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
     }
@@ -141,8 +141,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     function resize() {
       const width = Math.max(1, stage.clientWidth), height = Math.max(1, stage.clientHeight);
       cameras.resize(width, height);
+      battle?.resize(width, height);
       renderer.setSize(width, height, false);
       world.film.resize();
+    }
+    // 전투는 켠 주소에서만 코드를 받고, 로딩 화면에서 탱크와 셰이더까지 준비한다.
+    let battle;
+    if (tiles?.battle) {
+      battle = await (await import('../battle/index.js')).openBattle({ renderer, world, sun: world.sun });
+      lifetime.defer(battle.dispose);
+      cameras.release();
     }
     cameras.reset();
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
@@ -158,7 +166,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         console.error(error);
       }
     }
-    await firstFrame(renderer, world, cameras.camera);
+    if (battle) relight();
+    await firstFrame(renderer, world, battle?.camera ?? cameras.camera);
+    battle?.opened();
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
 
@@ -166,7 +176,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     lifetime.defer(route.dispose);
     const beacon = makeBeacon(world.scene, world.roadAt);
     lifetime.defer(beacon.dispose);
-    let markers = makeMarkers(stage, data.places.landmarks, select, renderer.domElement);
+    let markers = makeMarkers(stage, battle ? [] : data.places.landmarks, select, renderer.domElement);
     lifetime.defer(() => markers.dispose());
     // The surroundings are built in what is left of each frame, and not while the eye comes down to a place.
     let closed = false, growing = true;
@@ -316,7 +326,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     lifetime.defer(runFrames(now => {
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
       previous = now;
-      cameras.update(now);
+      if (battle) battle.step(now);
+      else cameras.update(now);
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
       if (dirty || !reduced) draw(now);
       if ((growing || tiles) && !cameras.flying) {
@@ -331,8 +342,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }
     }));
     function draw(now) {
-      const camera = cameras.camera;
-      const reflectionUpdated = world.update(now * .001, camera, reduced, cameras.target);
+      const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
+      const reflectionUpdated = world.update(now * .001, camera, reduced, target);
       route.follow(camera);
       const near = close && camera.isPerspectiveCamera;
       beacon.draw(near || still);
@@ -340,18 +351,18 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       measure?.before();
       world.beforePicture(camera);
       ads?.update(now, camera, world.film.picture.depthTexture, reduced);
-      world.film.render(world.scene, camera, now * .001, cameras.target);
+      world.film.render(world.scene, camera, now * .001, target);
       ads?.measure(now, camera, world.film.picture.depthTexture);
       markers.draw(camera, active, near);
       measure?.after(now);
       dirty = reflectionUpdated;
-      if (!world.board && last && !reduced) budget.frame(now - last);
+      if (!world.board && !battle && last && !reduced) budget.frame(now - last);
       last = now;
     }
     function relight() {
-      const { camera, target } = cameras;
+      const { camera, target } = battle ?? cameras;
       world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
-      const profile = camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
+      const profile = battle ? typeof time === 'object' ? sunLight(time) : regionLight(time) : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
       if (world.board && named(time) === 'day') {
         // Fill the shaded slopes without the continuous map's distance haze.
         profile.sky.intensity = 1.35;
@@ -360,6 +371,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }
       world.light(named(time), profile, ground(target.x, target.z));
       ads?.light(profile.lamps);
+      battle?.light(profile);
     }
     return {
       focus(place) {

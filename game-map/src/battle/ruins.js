@@ -1,0 +1,309 @@
+// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 지도의 건물이 맞고 무너지는 자리. 조각이 설 때 건물마다 윤곽과 높이만 적어 두고, 처음 맞은 한 채를 합친 메쉬에서 지워 같은 모양의 층 묶음으로 바꾼다.
+// 층 묶음은 지도가 그 건물을 지을 때 쓴 함수·재질로 만든 벽과 지붕을 층 높이에서 자른 것이다. 붕괴 네 방식과 체력 식은 원본 코드(game-mode/src/world/buildings.js)가 맡는다.
+import * as THREE from './three.js';
+import { boxOf } from '../mapped/area-index.js';
+import { facadeGrid, facadeSkirt, storeys } from '../mapped/facade-grid.js';
+import { containsPoint } from '../mapped/polygon-coverage.js';
+import { buildingStyle, hashId } from '../mapped/spatial.js';
+import { assembleBuildingDetails } from '../world-real/building-details.js';
+import { assembleBuildings, assembleFoundations } from '../world-real/buildings.js';
+import { GeometryBatch, ownership } from '../world-real/geometry.js';
+import { pilotisItems, pilotisSteps } from '../world-real/factory/pilotis.js';
+import { drain } from '../world-real/steps.js';
+import { hooks } from './hooks.js';
+import { twin } from './merge.js';
+import { batches } from './scene.js';
+import { clip, giveBack, piece, soup } from './cut.js';
+import { place, unplace } from './ground.js';
+import { field } from '../../../game-mode/src/field/hook.js';
+import { late } from '../../../game-mode/src/late.js';
+import { concreteDebris, bldDmgMat, buildInternalCore, debrisGeo, exposedCoreMat, fallingTiers, fracturedChunks, rebarGeo, rebarMat, refBuildings, rubbleGroup, rubbleMat, winMat } from '../../../game-mode/src/world/buildings.js';
+import { scene } from './scene.js';
+
+/** 가장 긴 변에 나란한 상자: 가운데, 폭, 깊이, 방향. */
+function turnedBox(ring) {
+  let span = 0, yaw = 0;
+  for (let i = 1; i < ring.length; i++) {
+    const dx = ring[i][0] - ring[i - 1][0], dz = ring[i][1] - ring[i - 1][1], length = Math.hypot(dx, dz);
+    if (length > span) { span = length; yaw = -Math.atan2(dz, dx); }
+  }
+  const cos = Math.cos(yaw), sin = Math.sin(yaw);
+  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+  for (const [x, z] of ring) { const u = x * cos - z * sin, v = x * sin + z * cos; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  const u = (u0 + u1) / 2, v = (v0 + v1) / 2;
+  return { x: u * cos + v * sin, z: -u * sin + v * cos, w: u1 - u0, d: v1 - v0, yaw };
+}
+const quiet = run => { const { on, id } = ownership; ownership.on = false; try { return run(); } finally { ownership.on = on; ownership.id = id; } };
+
+/** 조각 안 건물 → 전투가 쓰는 건물. 체력·높은 건물 기준·붕괴 방식 고르기는 원본 registerDestructibleBuilding 의 식이다. 40m부터는 원본의 고층 전도 방식으로 넘어진다. */
+function record(tile, item) {
+  const [ox, oz] = tile.offset, move = ring => ring.map(([x, z]) => [x + ox, z + oz]), ring = move(item.ring), box = turnedBox(ring), h = item.heightM, isTall = h > 16, hp = isTall ? Math.round(280 + h * 3.5) : Math.round(125 + h * 2.5);
+  return {
+    name: item.name ?? item.id, id: item.id, key: tile.id + '|' + item.id, item, tile, ring, holes: item.holes.map(move), box: boxOf({ ring }), ...box, baseY: item.baseY, h,
+    group: null, pivot: null, coreMesh: null, hitMeshes: [], tiers: [], isTall, isLandmark: false,
+    collapseMode: h >= 40 ? 'topple' : ['cake', 'shatter', 'scatter'][Math.abs(Math.round(box.x * 5 + box.z * 3)) % 3],
+    hp, maxHp: hp, damageStage: 0, state: 'intact', leanAngle: 0, targetLean: 0, leanAxis: new THREE.Vector3(1, 0, 0),
+    shake: 0, hitCooldown: 0, smokeAcc: 0, rubbleMesh: null, craters: [], ruinH: isTall ? 1.1 : .7,
+  };
+}
+
+/** 외벽 조각의 상자. 창 한 칸의 폭(2.4m)과 한 층의 높이가 실물 크기로 남도록 칸 수가 다른 세 가지를 둔다. */
+const pieceGeos = [1, 2, 3].map(bays => {
+  const geometry = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), { uv } = geometry.attributes, count = uv.count, rim = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) { uv.setXY(i, uv.getX(i) * bays / facadeGrid.columns, uv.getY(i) / facadeGrid.rows); rim.set([2, 2, .5], i * 3); }
+  geometry.setAttribute('rim', new THREE.BufferAttribute(rim, 3));
+  return geometry;
+});
+const pieceGeo = width => pieceGeos[Math.min(2, Math.max(0, Math.round(width / 2.4) - 1))];
+
+let trims;
+export function wireRuins(renderer, world) {
+  const { mats } = world, book = new Map();   // 건물 열쇠 → 무너진 기록. 조각이 닫혀도 남는다
+  const redraw = () => field.shade();
+  // 지도의 콘크리트는 실제 동네 색에 맞춰 원본 시안보다 어둡다. 잔해도 같은 만큼 낮춘다.
+  for (const mat of [rubbleMat, exposedCoreMat, bldDmgMat]) mat.color.multiplyScalar(.5);
+  // 파편은 인스턴스로 그린다. 외벽과 같은 값의 재질을 따로 두어 셰이더를 프레임마다 다시 고르지 않게 한다.
+  const shards = new Map(mats.facades.map(mat => [mat, twin(mat)]));
+  field.lightShards = () => { for (const [mat, shard] of shards) shard.emissiveIntensity = mat.emissiveIntensity; };
+  trims = new THREE.MeshStandardMaterial({ name: 'Battle trims', vertexColors: true, roughness: .86 });
+  trims.color.setScalar(1);
+
+  /** 조각의 합친 메쉬에서 주인이 `id` 인 구간을 지운다. 지운 좌표는 되돌릴 때 쓴다. */
+  function erase(tile, id, wanted, saved) {
+    for (const { mesh, at, start, count } of tile.owned?.get(id) ?? []) {
+      if (!at.array || !wanted(mesh)) continue;
+      saved?.push({ at, start, was: at.array.slice(start * 3, (start + count) * 3) });
+      at.array.fill(0, start * 3, (start + count) * 3);
+      at.addUpdateRange(start * 3, count * 3);
+      at.needsUpdate = true;
+    }
+  }
+  /** 조각에 들어온 메쉬의 구간을 주인별로 모아 둔다. 맞을 때마다 조각 전체를 뒤지지 않는다. */
+  function enroll(tile, group) {
+    const owned = tile.owned ??= new Map(), seen = new Set();
+    group.traverse(mesh => {
+      const { geometry } = mesh, owners = geometry?.userData.owners, at = geometry?.attributes.position;
+      if (!owners || !at || seen.has(at)) return;
+      seen.add(at);
+      for (const [id, start, count] of owners) { if (!count) continue; if (!owned.has(id)) owned.set(id, []); owned.get(id).push({ mesh, at, start, count }); }
+    });
+  }
+  const shells = new Set(['facade', 'roof', 'tile', 'foundation']);
+  const isShell = mesh => shells.has(mesh.userData.part) || mesh.name === 'Building trims' || mesh.name === 'Building foundations';
+
+  /** 한 채를 층 묶음으로 떼어 낸다. 층수 나누기는 원본과 같고, 나누는 높이는 그 건물의 층에 맞춘다. */
+  function separate(b) {
+    if (b.group) return;
+    cutAt = field.clock;
+    const { x, z, baseY, h, item, tile } = b, [ox, oz] = tile.offset, shift = [ox - x, -baseY, oz - z], style = buildingStyle(item);
+    b.facadeMat = shards.get(mats.facades[style]);
+    b.pieceGeo = pieceGeo;
+    b.group = new THREE.Group(); b.group.position.set(x, baseY, z);
+    b.pivot = new THREE.Group(); b.group.add(b.pivot);
+    b.coreMesh = buildInternalCore(b.w * .8, h, b.d * .8);
+    b.coreMesh.rotation.y = b.yaw;
+    b.pivot.add(b.coreMesh);
+    const special = tile.replaced.has(item.id);
+    const made = { children: [], add(mesh) { this.children.push(mesh); } }, raised = pilotisItems([item]);
+    quiet(() => {
+      assembleBuildings(made, raised, mats);
+      drain(pilotisSteps(Object.assign(made, { cars: [] }), raised, mats.roofTile));
+      assembleFoundations(made, [item], tile.terrainAt, mats.bridge);
+      assembleBuildingDetails(made, { structures: { buildings: raised } }, new Set(), () => false);
+    });
+    const parts = made.children.filter(mesh => mesh.isMesh).map(mesh => ({ from: soup(mesh, shift), material: mesh.name === 'Building trims' ? trims : mesh.material }));
+    const floor = storeys(item).height, count = h >= 26 ? 4 : h >= 15 ? 3 : 2, levels = [-Infinity];
+    for (let t = 1; t < count; t++) { const level = t === 1 ? Math.max(1, Math.round(Math.min(4.2, h * .28) / floor)) * floor : Math.round((h / count * t) / floor) * floor; if (level > (levels.at(-1) === -Infinity ? 0 : levels.at(-1)) + .5 && level < h - .5) levels.push(level); }
+    levels.push(Infinity);
+    const local = { ring: b.ring.map(([px, pz]) => [px - x, pz - z]), holes: b.holes.map(hole => hole.map(([px, pz]) => [px - x, pz - z])) };
+    for (let t = 0; t + 1 < levels.length; t++) {
+      const [low, high] = [levels[t], levels[t + 1]], foot = low === -Infinity ? 0 : low, grp = new THREE.Group();
+      for (const { from, material } of parts) {
+        const mesh = piece(clip(from, [...low > -Infinity ? [[0, 1, 0, low]] : [], ...high < Infinity ? [[0, -1, 0, -high]] : []]), material, [0, foot, 0]);
+        if (mesh) grp.add(mesh);
+      }
+      if (high < Infinity) {
+        // 층이 갈라지면 보이는 슬래브 윗면.
+        const slab = quiet(() => { const batch = new GeometryBatch(); batch.floor(local, () => high - .04); return batch.mesh(mats.bridge); });
+        if (slab) { const mesh = piece(soup(slab), mats.bridge, [0, foot, 0]); if (mesh) grp.add(mesh); }
+      }
+      grp.position.y = foot;
+      grp.userData.unit = true;
+      b.pivot.add(grp);
+      // 원본은 부서진 층의 재질을 회갈색 하나로 바꾼다. 지도의 건물은 그 건물의 벽을 그대로 둔다.
+      b.tiers.push({ grp, localY: foot, h: Math.min(h, high) - foot, origMats: [] });
+    }
+    b.saved = [];
+    if (special) eraseSpecial(b); else erase(tile, item.id, isShell, b.saved);
+    b.group.userData.unit = true;
+    refBuildings.add(b.group);
+    field.layer(b.group);
+    field.separate.push(b);
+    redraw();
+  }
+
+  /** 자기 모형이 있는 건물(한옥·온실·병원 등)은 구간이 없다. 윤곽 안의 삼각형과 인스턴스를 지운다. */
+  function eraseSpecial(b) {
+    const inside = (px, pz) => field.gap(b, px, pz) < 1.4, [ox, oz] = b.tile.offset, seen = new Set(), m = new THREE.Matrix4();
+    b.tile.group.traverse(mesh => {
+      if (mesh.isInstancedMesh && mesh.name === 'Greenhouses') {
+        for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); if (m.elements[0] + m.elements[2] !== 0 && inside(m.elements[12] + ox, m.elements[14] + oz)) { mesh.setMatrixAt(i, m.clone().makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; } }
+        return;
+      }
+      const { geometry } = mesh, at = geometry?.attributes.position;
+      if (!geometry?.userData.kept || !at?.array || seen.has(at) || mesh.isInstancedMesh) return;
+      seen.add(at);
+      const box = geometry.boundingBox;
+      if (box && (box.max.x + ox < b.box[0] - 2 || box.min.x + ox > b.box[2] + 2 || box.max.z + oz < b.box[1] - 2 || box.min.z + oz > b.box[3] + 2)) return;
+      let changed = false;
+      for (let i = 0; i < at.count; i++) if (at.array[i * 3 + 1] > b.baseY - 2 && inside(at.array[i * 3] + ox, at.array[i * 3 + 2] + oz)) { at.array[i * 3] = at.array[i * 3 + 1] = at.array[i * 3 + 2] = 0; changed = true; }
+      if (changed) { at.clearUpdateRanges(); at.needsUpdate = true; }
+    });
+    b.special = true;
+  }
+
+  /** 무너지는 순간: 가게 앞면·간판과 벽에 달린 것까지 지우고 기록에 남긴다. */
+  function strip(b) {
+    b.bare = true;
+    const { tile } = b, [w, n, e, s] = b.box;
+    world.props.drop(tile, [w - 1, n - 1, e + 1, s + 1], (x, z) => field.gap(b, x, z) < 1.1 && !field.cellOf(x, z).some(o => o !== b && !o.isDeck && o.state === 'intact' && field.gap(o, x, z) < field.gap(b, x, z)));
+  }
+  function fall(b) {
+    const { tile, item } = b;
+    erase(tile, item.id, mesh => !isShell(mesh), b.saved);
+    if (!b.bare) strip(b);
+    tile.replaced.add(item.id);
+    if (!hooks.fallen.has(tile.id)) hooks.fallen.set(tile.id, new Set());
+    hooks.fallen.get(tile.id).add(item.id);
+    book.set(b.key, b);
+    redraw();
+  }
+
+  /** 무너진 자리의 잔해: 그 건물의 벽이 한두 층 높이로 들쭉날쭉 남고, 윤곽 안에 벽 조각·슬래브·철근이 쌓인다. */
+  const helper = new THREE.Object3D();
+  function rubble(b) {
+    let state = hashId('ruin' + b.id) % 2147483646 + 1;
+    const random = () => (state = state * 16807 % 2147483647) / 2147483647;
+    const grp = new THREE.Group(), { item } = b, floor = storeys(item).height, area = Math.abs(b.ring.slice(1).reduce((sum, p, i) => sum + b.ring[i][0] * p[1] - p[0] * b.ring[i][1], 0)) / 2;
+    const at = [b.x, b.baseY, b.z], wall = { position: [], normal: [], uv: [], rim: [] };
+    const corner = (p, n, uv, rim) => { wall.position.push(...p); wall.normal.push(...n); wall.uv.push(...uv); wall.rim.push(...rim); };
+    for (let i = 1; i < b.ring.length; i++) {
+      const [ax, az] = b.ring[i - 1], [bx, bz] = b.ring[i], span = Math.hypot(bx - ax, bz - az);
+      if (span < 1.2) continue;
+      const dx = (bx - ax) / span, dz = (bz - az) / span, normal = [dz, 0, -dx], bays = Math.max(1, Math.round(span / 2.4)), width = span / bays;
+      // 모서리는 높게, 가운데는 낮게 남는다.
+      let height = floor * (.5 + random() * .9);
+      for (let k = 0; k < bays; k++) {
+        const ends = Math.min(k, bays - 1 - k) === 0, next = random() < .26 && !ends ? .25 : floor * (ends ? .6 + random() * (b.isTall ? 1.5 : .7) : .25 + random() * (b.isTall ? 1.1 : .75));
+        const points = [[k * width, height], [(k + .34 + random() * .3) * width, next * (.6 + random() * .6)], [(k + 1) * width, next]];
+        for (let q = 1; q < points.length; q++) {
+          const [[u0, h0], [u1, h1]] = [points[q - 1], points[q]], spot = (u, y) => [ax + dx * u, b.baseY + y, az + dz * u], uv = (u, y) => [u / facadeGrid.width, y / floor / facadeGrid.rows], rim = (u, y) => [span - u, 3, .5];
+          const [p, r, s, t] = [[u0, -facadeSkirt], [u1, -facadeSkirt], [u1, h1], [u0, h0]];
+          for (const [u, y] of [p, t, s, p, s, r]) corner(spot(u, y), normal, uv(u, y), rim(u, y));
+        }
+        height = next;
+      }
+    }
+    const walls = piece({ count: wall.position.length / 3, position: new Float32Array(wall.position), normal: new Float32Array(wall.normal), uv: new Float32Array(wall.uv), rim: new Float32Array(wall.rim) }, mats.facades[buildingStyle(item)], at);
+    if (walls) { const stand = new THREE.Group(); stand.userData.unit = true; walls.position.set(...at); stand.add(walls); grp.userData.stand = stand; rubbleGroup.add(stand); }
+    const put = (geometry, mat, y, size, tilt) => {
+      for (let tries = 0; tries < 8; tries++) {
+        const [x, z] = field.turned(b, (random() - .5) * b.w * .92, (random() - .5) * b.d * .92);
+        if (!containsPoint(b, [x, z])) continue;
+        const mesh = new THREE.Mesh(geometry, mat);
+        mesh.position.set(x, field.land(x, z) + y, z);
+        mesh.rotation.set((random() - .5) * tilt, random() * Math.PI, (random() - .5) * tilt);
+        mesh.scale.set(...size);
+        mesh.castShadow = true;
+        grp.add(mesh);
+        return;
+      }
+    };
+    const chunks = Math.round(THREE.MathUtils.clamp(area / 9, 12, 110)), big = Math.min(6.5, Math.sqrt(area) * .45);
+    for (let i = 0; i < chunks; i++) {
+      const slab = i % 3 === 0, facade = i % 3 === 1, w = big * (slab ? .55 + random() * .45 : .2 + random() * .3), d = big * (slab ? .45 + random() * .4 : .18 + random() * .3);
+      // 벽 조각은 한 층 높이의 판이 눕거나 기댄 것이다.
+      if (facade) { const wide = 2.4 * (1 + Math.floor(random() * 3)); put(pieceGeo(wide), b.facadeMat ?? shards.get(mats.facades[buildingStyle(item)]), .5 + random() * b.ruinH, [wide, floor * .9, .34], 2.6); }
+      else put(debrisGeo, i % 4 === 0 ? exposedCoreMat : rubbleMat, slab ? .5 + random() * b.ruinH : .25 + random() * .5, [w, slab ? .3 + random() * .25 : .5 + random() * b.ruinH, d], .42);
+    }
+    for (let i = 0; i < Math.min(40, chunks * .5); i++) put(rebarGeo, rebarMat, .9 + random(), [1.1, 1.5 + random() * 2.2, 1.1], 1);
+    grp.userData.still = true;
+    rubbleGroup.add(grp);
+    return grp;
+  }
+
+  const waiting = new Set();
+  let cutAt = -1;
+  const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본은 건물 18채라 제한이 없다.
+  function drop(b) {
+    for (const tier of b.tiers) { tier.grp.removeFromParent(); giveBack(tier.grp); }
+    b.group?.removeFromParent();
+    Object.assign(b, { tiers: [], group: null, pivot: null, coreMesh: null });
+    const at = field.separate.indexOf(b);
+    if (at >= 0) field.separate.splice(at, 1);
+  }
+  Object.assign(field, {
+    separate: [], rubble,
+    turned: (b, u, v) => { const cos = Math.cos(b.yaw), sin = Math.sin(b.yaw); return [b.x + u * cos + v * sin, b.z - u * sin + v * cos]; },
+    // 기관포 몇 발로는 떼어 내지 않는다. 체력의 8% 가 깎일 때 층 묶음으로 바꾼다.
+    beforeDamage: (b, dmg) => { if (!b.isDeck && !b.group && b.maxHp - b.hp + dmg > b.maxHp * .08) waiting.add(b); },
+    /** 한꺼번에 여러 채가 맞으면 한 프레임에 한 채씩 떼어 낸다. 무너지는 건물은 그 자리에서 떼어 낸다. */
+    updateRuins() { if (cutAt === field.clock) return; for (const b of waiting) { waiting.delete(b); if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); break; } } },
+    beforeCollapse: (b, dir, hit) => {
+      if (b.isDeck) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
+      separate(b);
+      fall(b);
+      field.onCollapse(b);
+      return false;
+    },
+    trim() {
+      for (const b of field.separate) if (b.targetLean > 0 && !b.bare) strip(b);
+      for (let i = 0; fracturedChunks.length > chunkLimit && i < fracturedChunks.length; i++) if (fracturedChunks[i].settled) { rubbleGroup.remove(fracturedChunks[i].mesh); fracturedChunks.splice(i--, 1); }
+      for (const b of [...field.separate]) if (b.state === 'ruined' && !fallingTiers.some(tier => tier.building === b)) drop(b);
+    },
+    restoreBuildings() {
+      for (const chunk of fracturedChunks) rubbleGroup.remove(chunk.mesh);
+      for (const each of concreteDebris) scene.remove(each.mesh);
+      fracturedChunks.length = fallingTiers.length = concreteDebris.length = 0;
+      const again = new Set();
+      for (const b of new Set([...field.separate, ...book.values()])) {
+        const standing = field.tiles.get(b.tile.id) === b.tile && b.tile.state !== 'gone';
+        if (b.rubbleMesh) { rubbleGroup.remove(b.rubbleMesh); if (b.rubbleMesh.userData.stand) { b.rubbleMesh.userData.stand.removeFromParent(); giveBack(b.rubbleMesh.userData.stand); } }
+        for (const crater of b.craters) rubbleGroup.remove(crater);
+        drop(b);
+        hooks.fallen.get(b.tile.id)?.delete(b.item.id);
+        b.tile.replaced.delete(b.item.id);
+        // 합친 메쉬가 그대로 서 있으면 지운 좌표를 되돌리고, 조각이 다시 지어졌으면 한 번 더 짓는다. 벽에 달린 것은 다시 지어야 돌아온다.
+        if (standing && book.has(b.key) || !standing && field.tiles.has(b.tile.id)) again.add(b.tile.id);
+        for (const { at, start, was } of b.saved ?? []) if (standing && at.array) { at.array.set(was, start * 3); at.addUpdateRange(start * 3, was.length); at.needsUpdate = true; }
+        Object.assign(b, { rubbleMesh: null, craters: [], saved: null, bare: false, hp: b.maxHp, state: 'intact', damageStage: 0, leanAngle: 0, targetLean: 0, shake: 0, hitCooldown: 0, smokeAcc: 0 });
+      }
+      book.clear();
+      for (const id of again) world.again(id);
+      redraw();
+    },
+    /** 조각에 새로 들어온 것에서 이미 무너진 건물의 몫을 지운다(무너질 때 만드는 중이던 것). */
+    joinRuins(tile, group) { enroll(tile, group); for (const id of hooks.fallen.get(tile.id) ?? []) erase(tile, id, () => true); },
+    openBuildings(tile) {
+      tile.houses = tile.data.structures.buildings.map(item => {
+        const old = book.get(tile.id + '|' + item.id);
+        if (old) { old.tile = tile; place(old); return old; }
+        const b = record(tile, item);
+        place(b);
+        return b;
+      });
+    },
+    closeBuildings(tile) {
+      for (const b of tile.houses ?? []) { unplace(b); if (b.state === 'intact' && b.group) { for (const crater of b.craters) rubbleGroup.remove(crater); drop(b); } }
+      tile.houses = undefined;
+    },
+    /** 로딩 때 파편의 자리를 잡는다. */
+    reservePieces() {
+      for (const geometry of pieceGeos) for (const mat of shards.values()) batches.reserve(geometry, mat, 48, true);
+      for (const cast of [true, false]) { batches.reserve(debrisGeo, rubbleMat, 512, cast); batches.reserve(debrisGeo, exposedCoreMat, 256, cast); batches.reserve(debrisGeo, bldDmgMat, 256, cast); batches.reserve(debrisGeo, winMat, 64, cast); batches.reserve(rebarGeo, rebarMat, 512, cast); }
+    },
+    trims: () => trims,
+  });
+  for (const geometry of pieceGeos) geometry.computeBoundingSphere();
+}

@@ -23,7 +23,7 @@ const TERRAIN_FEATURES = [
 ];
 
 export function sampleTerrainHeight(x, z, y) {
-  // 시험장: 실제 고도와 다리 상판. y 는 묻는 물체의 높이로, 상판보다 한참 낮으면 다리 밑이다.
+  // 지도: 실제 고도와 다리 상판. y 는 묻는 물체의 높이로, 상판보다 한참 낮으면 다리 밑이다.
   if (field.ready) return field.height(x, z, y);
   // Keep central spawn plaza (r < 22m) flat at y=0, smoothly blending outward
   const rCenter = Math.hypot(x, z);

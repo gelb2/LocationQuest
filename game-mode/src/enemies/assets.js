@@ -329,16 +329,29 @@ export const wreckMatLight = generateScorchedWreckMat('#3b372e', 'rgba(136, 64, 
 const wreckMatAir   = generateScorchedWreckMat('#2a2d2f', 'rgba(120, 52, 20, 0.70)', 9941);
 const wreckMatDark  = generateScorchedWreckMat('#1d1c1b', 'rgba(98, 42, 18, 0.55)', 5519);
 export const wreckScrapGeo = new THREE.BoxGeometry(1, 1, 1);
+/** 잔해의 재질 넷과 쇳조각의 모양. 지도는 로딩 때 셰이더를 엮어 둔다. */
+export const charredMaterials = Object.assign([wreckMatHeavy, wreckMatLight], { scrap: wreckScrapGeo });
+
+const charredSets = new Map();
+const twins = new Map();
+// 인스턴스로 그리는 메쉬는 같은 값의 재질을 따로 쓴다. 한 재질을 두 방식이 나눠 쓰면 three 가 셰이더를 매번 다시 고른다.
+const instanced = mat => { if (!twins.has(mat)) twins.set(mat, mat.clone()); return twins.get(mat); };
+const charred = (hull, many) => { const key = hull.uuid + many; if (!charredSets.has(key)) charredSets.set(key, many ? [instanced(wreckMatDark), instanced(hull)] : [wreckMatDark, hull]); return charredSets.get(key); };
+/** 잔해가 될 때 어두운 강철이 되는 부품의 재질. */
+export const charsDark = m => m === enemyRubberMat || m === enemyTireMat || m === darkSteelMat || m === gunMetalMat || m === treadMat || m === trackBandMatL || m === trackBandMatR;
 
 export function applyScorchedWreckMaterials(enemy) {
   const hullMat = enemy.kind === 'heavy' ? wreckMatHeavy : (enemy.kind === 'air' ? wreckMatAir : wreckMatLight);
   enemy.root.traverse(o => {
     if (o.userData && o.userData.isBlurDisk) { o.visible = false; return; }
+    if (o.userData.shadowOnly) return;
+    // 합친 메쉬는 어두운 강철 묶음과 장갑 묶음으로 나뉘어 있다.
+    if (o.userData.charred) { o.material = charred(hullMat, Boolean(o.isInstancedMesh)); o.instanceColor = null; return; }
     if (o.isMesh && o.parent !== enemy.hpGroup) {
       const om = o.material;
       // Preserve multi-tone contrast: dark steel/gun/rubber parts get charred dark steel, armor gets weathered scorched hull
-      if (om === enemyRubberMat || om === enemyTireMat || om === darkSteelMat || om === gunMetalMat || om === treadMat || om === trackBandMatL || om === trackBandMatR) {
-        o.material = wreckMatDark;
+      if (charsDark(om)) {
+        o.material = o.isInstancedMesh ? instanced(wreckMatDark) : wreckMatDark;
       } else {
         o.material = hullMat;
       }

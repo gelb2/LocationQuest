@@ -1,0 +1,215 @@
+// 정본: [탱크와 적을 그리는 방법](../../../game-mode/README.md#탱크와-적을-그리는-방법)
+// 원본 유닛은 부품 메쉬 수백 개로 되어 있다. 함께 움직이는 덩어리마다 한 메쉬로 합치고, 부품마다 다른 재질 값은 표(팔레트 텍스처)에서 읽어
+// 한 재질로 그린다. 형상·법선·UV·재질 값은 원본 그대로다.
+import * as T from 'three';
+import { MeshStandardMaterial, lit } from './three.js';
+import { castLayer } from './host.js';
+
+const rowTexels = 4, rows = 128;
+const table = new Float32Array(rowTexels * rows * 4);
+const palette = new T.DataTexture(table, rowTexels, rows, T.RGBAFormat, T.FloatType);
+const index = new Map();
+
+/** 재질 하나의 값을 표에 적고 줄 번호를 준다. `maps` 는 한 재질이 쓰는 그림 묶음이다. */
+function row(material, maps) {
+  const own = maps.id + '|' + material.uuid;
+  if (index.has(own)) return index.get(own);
+  const at = index.size;
+  if (at >= rows) throw new Error('재질 표의 줄이 모자랍니다');
+  index.set(own, at);
+  const basic = material.isMeshBasicMaterial, glow = basic ? material.color : material.emissive, strength = basic ? 1 : material.emissiveIntensity;
+  const normal = material.normalMap ? material.normalMap === maps.normalMap ? 1 : 2 : 0;
+  table.set([
+    ...(basic ? [0, 0, 0] : material.color.toArray()), basic ? 1 : 0,
+    glow.r * strength, glow.g * strength, glow.b * strength, material.map ? 1 : 0,
+    basic ? 1 : material.roughness, basic ? 0 : material.metalness, basic ? 0 : material.userData.reflects ?? material.envMapIntensity, material.normalScale?.x ?? 0,
+    normal, material.roughnessMap ? 1 : 0, material.metalnessMap ? 1 : 0, 0,
+  ], at * rowTexels * 4);
+  palette.needsUpdate = true;
+  return at;
+}
+
+const spinHead = `
+attribute vec4 part;
+#ifdef USE_INSTANCING_COLOR
+  // 바퀴의 구른 거리(왼쪽, 오른쪽). 인스턴스 색 자리를 빌려 메쉬마다 따로 보낸다.
+  #define ROLLED instanceColor
+#else
+  #define ROLLED vec3( 0.0 )
+#endif
+// part: 재질 표의 줄, 바퀴 축의 y·z, 반지름의 역수(왼쪽 +, 오른쪽 -, 0 은 돌지 않음).
+void roll( inout vec3 p, bool point ) {
+  if ( part.w == 0.0 ) return;
+  float turn = ( part.w > 0.0 ? ROLLED.x : ROLLED.y ) * abs( part.w ), c = cos( turn ), s = sin( turn );
+  vec2 at = point ? p.yz - part.yz : p.yz;
+  p.yz = vec2( c * at.x - s * at.y, s * at.x + c * at.y ) + ( point ? part.yz : vec2( 0.0 ) );
+}
+`;
+/** 바퀴가 도는 버텍스 셰이더. 인스턴스 색은 구른 거리이므로 색으로 곱하지 않는다. */
+function rolling(shader) {
+  shader.vertexShader = spinHead + shader.vertexShader
+    .replace('#include <color_vertex>', '')
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\troll( objectNormal, false );')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n\troll( transformed, true );');
+  shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '');
+}
+
+/** 그림 묶음(원본 재질의 색·법선·거칠기·금속 그림과, 다른 부품이 함께 쓰는 법선 그림)마다 재질 하나. */
+export function fusedMaterial(id, { map, normalMap, roughnessMap, metalnessMap }, otherNormal = normalMap) {
+  const material = new MeshStandardMaterial({ map, normalMap, roughnessMap, metalnessMap, roughness: 1, metalness: 1, envMapIntensity: 1 });
+  material.name = 'Fused ' + id;
+  material.onBeforeCompile = shader => {
+    shader.uniforms.parts = { value: palette };
+    shader.uniforms.otherNormal = { value: otherNormal };
+    rolling(shader);
+    shader.vertexShader = 'uniform sampler2D parts;\nflat varying vec4 partA, partB, partC, partD;\nattribute float receives;\nflat varying float receiving;\n' + shader.vertexShader
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+	int line = int( part.x + 0.5 );
+	partA = texelFetch( parts, ivec2( 0, line ), 0 ); partB = texelFetch( parts, ivec2( 1, line ), 0 );
+	partC = texelFetch( parts, ivec2( 2, line ), 0 ); partD = texelFetch( parts, ivec2( 3, line ), 0 );
+	receiving = receives;`);
+    const swap = (from, to) => { if (!shader.fragmentShader.includes(from)) throw new Error('합친 재질의 셰이더에서 바꿀 부분을 찾지 못했습니다: ' + from); shader.fragmentShader = shader.fragmentShader.replace(from, to); };
+    const chunk = (name, edit) => swap(`#include <${name}>`, edit(T.ShaderChunk[name]));
+    const take = (text, from, to) => { if (!text.includes(from)) throw new Error(`three ${T.REVISION}: ${from}`); return text.replaceAll(from, to); };
+    shader.fragmentShader = 'uniform sampler2D otherNormal;\nflat varying vec4 partA, partB, partC, partD;\nflat varying float receiving;\n' + shader.fragmentShader;
+    chunk('map_fragment', text => take(text, 'diffuseColor *= sampledDiffuseColor;', 'diffuseColor.rgb *= partA.rgb * mix( vec3( 1.0 ), sampledDiffuseColor.rgb, partB.a );'));
+    chunk('roughnessmap_fragment', text => take(take(text, 'float roughnessFactor = roughness;', 'float roughnessFactor = partC.x;'), 'roughnessFactor *= texelRoughness.g;', 'roughnessFactor *= mix( 1.0, texelRoughness.g, partD.y );'));
+    chunk('metalnessmap_fragment', text => take(take(text, 'float metalnessFactor = metalness;', 'float metalnessFactor = partC.y;'), 'metalnessFactor *= texelMetalness.b;', 'metalnessFactor *= mix( 1.0, texelMetalness.b, partD.z );'));
+    chunk('normal_fragment_maps', text => {
+      const from = text.match(/vec3 mapN = texture2D\( normalMap, vNormalMapUv \)\.xyz \* 2\.0 - 1\.0;/)?.[0];
+      if (!from) throw new Error(`three ${T.REVISION}: 법선 그림 셰이더가 바뀌었습니다`);
+      return take(take(text, from, 'vec3 mapN = ( partD.x > 1.5 ? texture2D( otherNormal, vNormalMapUv ) : texture2D( normalMap, vNormalMapUv ) ).xyz * 2.0 - 1.0;'), 'mapN.xy *= normalScale;', 'mapN.xy *= partC.w;')
+        .replace(/normal = normalize\( tbn \* mapN \);/, 'if ( partD.x > 0.5 ) normal = normalize( tbn * mapN );');
+    });
+    chunk('emissivemap_fragment', () => 'totalEmissiveRadiance = partB.rgb * ( 1.0 - partA.a );');
+    chunk('envmap_physical_pars_fragment', text => take(text, '* envMapIntensity', '* ( envMapIntensity * partC.z )'));
+    chunk('lights_fragment_begin', text => take(text, 'receiveShadow', '( receiving > 0.5 )'));
+    chunk('opaque_fragment', text => 'outgoingLight = mix( outgoingLight, partB.rgb, partA.a );\n' + text);
+  };
+  material.customProgramCacheKey = () => 'battle-fused';
+  // 바퀴가 도는 메쉬는 인스턴스로 그린다. 한 재질을 두 방식이 나눠 쓰면 three 가 프레임마다 셰이더를 다시 고르므로 재질을 따로 둔다.
+  const gear = twin(material);
+  const maps = { id, map, normalMap, roughnessMap, metalnessMap, otherNormal };
+  return { material, gear, maps, takes: m => (m.isMeshStandardMaterial || m.isMeshBasicMaterial) && !m.transparent && m.visible && !m.wireframe && m.side === T.FrontSide && !m.emissiveMap && !m.bumpMap && !m.userData.alone
+    && [['map', map], ['roughnessMap', roughnessMap], ['metalnessMap', metalnessMap]].every(([key, own]) => !m[key] || m[key] === own) && (!m.normalMap || m.normalMap === normalMap || m.normalMap === otherNormal) };
+}
+
+/** 같은 셰이더를 쓰는 재질 하나 더. */
+export function twin(material) {
+  const own = material.clone();
+  own.onBeforeCompile = material.onBeforeCompile;
+  own.customProgramCacheKey = material.customProgramCacheKey;
+  return own;
+}
+
+/** 그림을 따로 쓰는 바퀴(장갑차 타이어)의 재질. */
+export function rollingMaterial(material) {
+  const own = material.clone();
+  lit.add(own);
+  own.onBeforeCompile = rolling;
+  own.customProgramCacheKey = () => 'battle-rolling';
+  return own;
+}
+
+const inverse = new T.Matrix4(), relative = new T.Matrix4(), turn = new T.Matrix3(), v = new T.Vector3();
+/** 메쉬들을 `anchor` 의 좌표로 한 지오메트리에 담는다. */
+function geometryOf(anchor, list, { rowOf, wheels, full = true }) {
+  let vertices = 0, indices = 0;
+  for (const { geometry } of list) { vertices += geometry.attributes.position.count; indices += geometry.index?.count ?? geometry.attributes.position.count; }
+  const position = new Float32Array(vertices * 3), normal = full && new Float32Array(vertices * 3), uv = full && new Float32Array(vertices * 2), part = full && new Float32Array(vertices * 4), receives = full && new Uint8Array(vertices);
+  const order = new (vertices > 65535 ? Uint32Array : Uint16Array)(indices);
+  let at = 0, to = 0;
+  for (const mesh of list) {
+    const { geometry } = mesh, { position: p, normal: n, uv: t } = geometry.attributes, wheel = wheels?.get(mesh);
+    relative.multiplyMatrices(inverse, mesh.matrixWorld);
+    turn.getNormalMatrix(relative);
+    const line = full && rowOf ? rowOf(mesh.material) : 0;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(relative).toArray(position, (at + i) * 3);
+      if (!full) continue;
+      v.fromBufferAttribute(n, i).applyMatrix3(turn).normalize().toArray(normal, (at + i) * 3);
+      if (t) { uv[(at + i) * 2] = t.getX(i); uv[(at + i) * 2 + 1] = t.getY(i); }
+      part[(at + i) * 4] = line;
+      if (wheel) { part[(at + i) * 4 + 1] = wheel.y; part[(at + i) * 4 + 2] = wheel.z; part[(at + i) * 4 + 3] = wheel.k; }
+      receives[at + i] = mesh.receiveShadow ? 1 : 0;
+    }
+    const count = geometry.index?.count ?? p.count, mirrored = relative.determinant() < 0;
+    for (let i = 0; i < count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => at + (geometry.index ? geometry.index.getX(i + k) : i + k));
+      order[to++] = a; order[to++] = mirrored ? c : b; order[to++] = mirrored ? b : c;
+    }
+    at += p.count;
+  }
+  const made = new T.BufferGeometry();
+  made.setAttribute('position', new T.BufferAttribute(position, 3));
+  if (full) {
+    made.setAttribute('normal', new T.BufferAttribute(normal, 3));
+    made.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    made.setAttribute('part', new T.BufferAttribute(part, 4));
+    made.setAttribute('receives', new T.BufferAttribute(receives, 1));
+  }
+  made.setIndex(new T.BufferAttribute(order, 1));
+  made.computeBoundingBox();
+  made.computeBoundingSphere();
+  return made;
+}
+
+const shadowOnly = new T.MeshBasicMaterial({ name: 'Battle shadow' });
+/** `root` 아래를 합친다. `moves` 는 따로 움직이는 무리, `leave` 는 그대로 두는 물체, `wheels` 는 메쉬 → 구르는 축 { y, z, k }(움직이는 무리의 좌표),
+ * `dark` 는 잔해가 될 때 검은 강철이 되는 재질인지 답한다. 합친 메쉬의 목록을 돌려준다. */
+export function fuse(root, { moves = new Set(), leave = new Set(), wheels = new Map(), rolled = new Map(), dark, fused }) {
+  root.updateWorldMatrix(true, true);
+  const made = [];
+  const anchors = [root, ...moves];
+  for (const anchor of anchors) {
+    const own = [], others = new Map(), cast = [];
+    (function walk(node) {
+      for (const child of node.children) {
+        if (moves.has(child) || leave.has(child) || child.userData.isHitProxy || child.userData.isBlurDisk) continue;
+        if (child.isMesh && !child.isInstancedMesh && child.visible && child.material.visible) {
+          if (fused.takes(child.material)) own.push(child);
+          else { const key = rolled.get(child.material) && wheels.has(child) ? rolled.get(child.material) : child.material; if (!others.has(key)) others.set(key, []); others.get(key).push(child); }
+          if (child.castShadow) cast.push(child);
+        }
+        if (!child.isMesh || child.children.length) walk(child);
+      }
+    })(anchor);
+    if (!own.length && !others.size) continue;
+    inverse.copy(anchor.matrixWorld).invert();
+    const put = (list, material, name) => {
+      const rolls = list.some(mesh => wheels.has(mesh)), geometry = geometryOf(anchor, list, { rowOf: material === fused.material ? m => row(m, fused.maps) : null, wheels });
+      const mesh = rolls ? new T.InstancedMesh(geometry, material === fused.material ? fused.gear : material, 1) : new T.Mesh(geometry, material);
+      if (rolls) { mesh.setMatrixAt(0, new T.Matrix4()); mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(3), 3); mesh.userData.rolls = true; }
+      mesh.name = name;
+      mesh.receiveShadow = material === fused.material || list[0].receiveShadow;
+      mesh.renderOrder = list[0].renderOrder;
+      anchor.add(mesh);
+      made.push(mesh);
+      return mesh;
+    };
+    if (own.length) {
+      // 잔해가 되면 어두운 강철과 그을린 장갑 두 재질로 나뉜다.
+      const ordered = dark ? [...own.filter(mesh => dark(mesh.material)), ...own.filter(mesh => !dark(mesh.material))] : own;
+      const mesh = put(ordered, fused.material, 'Fused');
+      if (dark) {
+        const size = list => list.reduce((sum, { geometry }) => sum + (geometry.index?.count ?? geometry.attributes.position.count), 0), split = size(own.filter(each => dark(each.material)));
+        mesh.geometry.addGroup(0, split, 0);
+        mesh.geometry.addGroup(split, mesh.geometry.index.count - split, 1);
+        mesh.userData.charred = true;
+      }
+    }
+    for (const [material, list] of others) put(list, material, 'Fused ' + material.type);
+    if (cast.length) {
+      const shade = new T.Mesh(geometryOf(anchor, cast, { full: false }), shadowOnly);
+      shade.userData.shadowOnly = true;
+      shade.layers.set(castLayer);
+      anchor.add(shade);
+    }
+    for (const mesh of [...own, ...[...others.values()].flat()]) mesh.removeFromParent();
+  }
+  // 비어 남은 무리는 행렬 계산만 늘린다.
+  (function prune(node) {
+    for (const child of [...node.children]) { prune(child); if (child.type === 'Group' && !child.children.length && !moves.has(child) && !leave.has(child)) child.removeFromParent(); }
+  })(root);
+  return made;
+}

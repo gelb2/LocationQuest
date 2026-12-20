@@ -65,6 +65,9 @@ export function startMappedExplorer(configuration) {
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
   let lite, tileIndex, opened, areas, kept;
   // The city the address names (geodata/cities.json): its files lie under its own path, and it has its own regions.
+  // 전투(battle=)는 광주의 3D 조각 지도에서만 켠다. 시작 자리가 있는 구역을 연다.
+  const battle=configuration.has('battle')&&cityFor(configuration).id==='gwangju'&&!board;
+  if(battle)configuration.set('region','gyeongan');
   const city=cityFor(configuration), base=import.meta.env.BASE_URL+city.path, regions=city.regions;
   const indexed=loadTileIndex(base).catch(error=>{console.error(error);return null;});
   let live, watch, network, goal, walked;
@@ -341,7 +344,7 @@ export function startMappedExplorer(configuration) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,onModelError:interrupted,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,onModelError:interrupted,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(sun(next));
@@ -354,7 +357,7 @@ export function startMappedExplorer(configuration) {
       const shown=board&&next==='3d'?'board':next;
       if(address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
       if(selected>=0)highlightSelected();
-      else if(!board&&live.mission&&!restoring){
+      else if(!board&&!battle&&live.mission&&!restoring){
         select(data.places.landmarks.indexOf(live.mission));
         renderer.detailView();
       }
