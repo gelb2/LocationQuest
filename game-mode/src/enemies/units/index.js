@@ -8,8 +8,8 @@ export const labelOf = spec => `${spec.country} / ${spec.name}`;
 const ids = {
   heavy: ['usa-m1a2-sepv3', 'chn-type-99a', 'fra-leclerc', 'gbr-challenger-2', 'ger-leopard-2a7', 'jpn-type-10', 'kor-k2', 'rus-t-90m'],
   light: ['usa-stryker', 'fra-vbci', 'ger-boxer', 'rus-btr-82a', 'kor-k21', 'gbr-warrior', 'jpn-type-96', 'chn-zbl-08'],
-  air: ['usa-ah-64e', 'gbr-ah-64e', 'rus-ka-52'],
-  jet: ['kor-kf-21', 'usa-f-22'],
+  air: ['usa-ah-64e', 'gbr-ah-64e', 'rus-ka-52', 'kor-lah', 'jpn-ah-1s', 'chn-z-10', 'fra-tiger-had', 'ger-tiger-uht'],
+  jet: ['kor-kf-21', 'usa-f-22', 'jpn-f-2', 'chn-j-20', 'rus-su-57', 'gbr-typhoon', 'fra-rafale', 'ger-tornado-ids'],
 };
 export const fleet = Object.fromEntries(Object.entries(ids).map(([kind, list]) => [kind, list.map(id => units.get(id))]));
 export const specOf = kind => fleet[kind][0];
