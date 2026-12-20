@@ -106,7 +106,7 @@ export function wireField(renderer, world, start) {
   };
 
   // 카메라와 탱크 사이에 건물이나 땅이 들면 앞으로 당긴다. 너무 가까워지면 벽 위로 올라가 내려다본다.
-  const back = new THREE.Vector3(), from = new THREE.Vector3(), side = new THREE.Vector3(), under = new THREE.Vector3(), least = 15;
+  const back = new THREE.Vector3(), from = new THREE.Vector3(), side = new THREE.Vector3(), under = new THREE.Vector3();
   const clear = (pitch, far) => {
     back.set(Math.sin(late.camYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(late.camYaw) * Math.cos(pitch));
     let open = far;
@@ -121,8 +121,10 @@ export function wireField(renderer, world, start) {
   field.camReach = dt => {
     side.set(Math.cos(late.camYaw), 0, -Math.sin(late.camYaw));
     const far = late.camDist;
+    // 멀리서 보는 화면(세로 화면)일수록 덜 붙는다. 탱크가 화면 밖으로 잘리지 않는다.
+    const least = Math.min(far, Math.max(15, Math.min(32, far * .48)));
     let open = clear(late.camPitch, far), want = 0;
-    if (open < Math.min(least, far)) for (want = .12; want < 1.05 && late.camPitch + want < 1.45; want += .12) { const next = clear(late.camPitch + want, far); if (next > open) open = next; if (open >= Math.min(least, far)) break; }
+    if (open < least) for (want = .12; want < 1.05 && late.camPitch + want < 1.45; want += .12) { const next = clear(late.camPitch + want, far); if (next > open) open = next; if (open >= least) break; }
     open = Math.max(9, open);
     lift += (want - lift) * Math.min(1, dt * (want > lift ? 7 : 1.6));
     field.camLift = lift;
