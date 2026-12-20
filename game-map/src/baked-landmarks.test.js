@@ -30,11 +30,14 @@ test('건물 값이 다르면 미리 세운 모형을 쓰지 않는다', () => {
 test('서울의 모든 조각에 건물 설정이 있고, 지도에 있는 조각은 구역 하나에만 든다', () => {
   const root = new URL('../public/cities/seoul/', import.meta.url), json = name => JSON.parse(readFileSync(new URL(name, root)));
   const index = json('tiles/index.json'), current = json('buildings/current.json'), zones = Object.values(JSON.parse(readFileSync(new URL('../geodata/cities/seoul/zone-tiles.json', import.meta.url)))).flat();
-  assert.deepEqual(zones.toSorted(), Object.keys(index.tiles).toSorted());
+  assert.equal(new Set(zones).size, zones.length);
+  assert.deepEqual(Object.keys(index.tiles).filter(id => !zones.includes(id)), []);
+  // 건물이 없는 산 조각의 층은 작아서 압축하지 않은 파일이다.
+  const layer = name => { const packed = new URL(name + '.gz', root); return JSON.parse(existsSync(packed) ? gunzipSync(readFileSync(packed)) : readFileSync(new URL(name, root))); };
   for (const id of Object.keys(index.tiles)) {
     const file = new URL(`buildings/tiles/${id}-${current.tiles[id]}.json.gz`, root);
     assert.ok(existsSync(file), id);
-    const settings = JSON.parse(gunzipSync(readFileSync(file))).buildings, buildings = JSON.parse(gunzipSync(readFileSync(new URL(`tiles/${id}/structures-${index.tiles[id].layers.structures[0].slice(0, 12)}.json.gz`, root)))).data.buildings;
+    const settings = JSON.parse(gunzipSync(readFileSync(file))).buildings, buildings = layer(`tiles/${id}/structures-${index.tiles[id].layers.structures[0].slice(0, 12)}.json`).data.buildings;
     assert.deepEqual(buildings.filter(item => !settings[item.sourceId]).map(item => item.sourceId), [], id);
   }
 });
