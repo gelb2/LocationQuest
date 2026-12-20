@@ -28,12 +28,12 @@ export function showCities(page, here, base) {
     keys.append(key);
   }
   // The city comes first; the keys of its region lists (mapped/explorer.js) stay under it.
-  const title = page.querySelector('.stage-title');
+  const title = page.querySelector('body[data-explore] .area-picker') ?? page.querySelector('.stage-title');
   title?.insertBefore(keys, title.querySelector?.('.region-views') ?? null);
   // The top bar's 지도 is this page: it opens the city on screen.
   const map = page.querySelector('.bar nav a[aria-current=page]');
   if (map) map.href = cityAddress(here, base);
-  if (here.id !== 'seoul') return;
+  if (here.id !== 'seoul' || page.body.hasAttribute('data-explore')) return;
   const note = page.createElement('p');
   note.className = 'city-empty';
   note.textContent = '서울시에는 아직 코스가 없습니다.';
@@ -60,6 +60,7 @@ export function showService(page, here, base, next) {
 
 if (typeof document !== 'undefined') {
   const here = cityOf(location.search), base = import.meta.env.BASE_URL;
+  // The explorer moves the same city links into its place panel.
   showCities(document, here, base);
   // The same answer the panel's course link reads (mapped/next-step.js); without a game server the page stays as it is.
   const run = new URLSearchParams(location.search).get('run');

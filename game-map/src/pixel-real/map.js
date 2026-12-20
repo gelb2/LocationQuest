@@ -97,6 +97,7 @@ export async function makePixelScene(stage, data, select, { city, region }) {
     draw(time);
   });
   return {
+    looking: viewport.looking,
     focus(place) { if (canvas.dataset.drawn === 'yes') keep(); viewport.focus(place); active = place.id; dirty = true; },
     refresh() { dirty = true; },
     route(points) { route = points; dirty = true; },

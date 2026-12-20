@@ -1,0 +1,46 @@
+/* 정본: [화면 배치](../../design/UI-CANON.md#화면-배치) */
+body[data-explore] { overflow:hidden; background:#0e1416 }
+body[data-explore] > .bar { display:none }
+body[data-explore] main { display:block; max-width:none; min-height:0; width:100%; height:100dvh }
+body[data-explore] .stage { width:100%; height:100%; min-height:0 }
+body[data-explore]:not([data-battle],[data-boot]) .stage::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(#080d11a6,transparent 17% 80%,#080d1190);
+}
+body[data-explore] .stage-title { z-index:3; left:max(14px,env(safe-area-inset-left)); top:max(12px,env(safe-area-inset-top)); max-width:calc(100% - 155px); padding:0; border:0; background:none }
+.place-name, .place-close { min-width:44px; min-height:44px; border:0; color:#f6f8f6; background:none; padding:0 6px; pointer-events:auto }
+.place-name { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 6px #040608; text-align:left }
+.place-name::after { content:''; display:inline-block; margin-left:10px; border:4px solid transparent; border-top-color:currentColor; translate:0 2px }
+body[data-explore] .modes { display:none }
+body[data-explore] .tools { z-index:5; display:flex; inset:auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) auto; flex-wrap:wrap; justify-content:end }
+body[data-explore] .tools button { flex:0 0 44px; min-width:44px; min-height:44px; padding:0; display:grid; place-items:center }
+:is(.tools,.place-close) svg { fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round }
+body[data-explore] .overlay { z-index:4; background:#101518d0; text-align:center; border:0 }
+body[data-explore] .trail-panel {
+  position:fixed; inset:max(64px,calc(env(safe-area-inset-top) + 56px)) auto max(110px,calc(env(safe-area-inset-bottom) + 108px)) 0;
+  width:min(350px,90vw); z-index:8; overflow:auto; overscroll-behavior:contain; border:0; background:#0e1416f0;
+}
+.area-picker { padding:14px 54px 4px 16px }
+.area-picker .cities { margin:0; flex-wrap:wrap }
+.area-picker .cities a, .area-picker .region-views button { color:#eef2ee; background:none; border-color:#ffffff44; min-height:44px }
+.area-picker .cities a[aria-current=page], .area-picker button[aria-pressed=true] { color:#0e1416; background:#fac84d }
+.area-picker select { width:100%; min-height:44px; margin-top:8px; background:#10191d; color:#eef2ee; border:1px solid #ffffff44; padding:0 8px; font:inherit }
+.place-close { position:absolute; right:6px; top:6px; display:grid; place-items:center }
+#course-now { position:absolute; z-index:3; top:calc(max(12px,env(safe-area-inset-top)) + 46px); left:max(14px,env(safe-area-inset-left)); max-width:calc(100% - 28px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#fac84d; padding:10px 6px; min-height:44px; text-shadow:0 1px 5px #010101 }
+body[data-battle] #course-now, body[data-boot] :is(#course-now,.place-close) { display:none }
+body[data-explore]:not([data-battle]) #timeline { left:max(62px,calc(env(safe-area-inset-left) + 58px)); right:340px; margin:0; bottom:max(10px,env(safe-area-inset-bottom)); }
+body[data-explore]:not([data-battle]) .stage > .music-key { bottom:max(10px,env(safe-area-inset-bottom)); left:max(10px,env(safe-area-inset-left)) }
+body[data-explore]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player) { transition:opacity .25s ease }
+body[data-explore-idle]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player):not(:focus-within) { opacity:0 }
+body[data-boot] :is(.place-name,.tools,#timeline,.music-key,.music-player) { display:none }
+@media (width < 1000px) {
+  body[data-explore]:not([data-battle]) #timeline { right:max(10px,env(safe-area-inset-right)); bottom:calc(max(10px,env(safe-area-inset-bottom)) + 50px) }
+  body[data-explore]:not([data-battle]) .stage > .music-key { bottom:calc(max(10px,env(safe-area-inset-bottom)) + 50px) }
+}
+@media (width <= 850px), (height < 500px) {
+  body[data-explore] .trail-panel { inset:auto 0 0; width:auto; max-height:min(52dvh,480px); padding-bottom:env(safe-area-inset-bottom); border-top:1px solid #fff3 }
+}
+@media (prefers-reduced-motion:reduce) { body[data-explore]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player) { transition:none } }
+#mode-switch { position:fixed; z-index:9; top:max(12px,env(safe-area-inset-top)); right:max(14px,env(safe-area-inset-right)); min-height:44px; padding:0 10px; border:0; background:none; color:#f6f8f6; font:650 1rem system-ui,sans-serif; text-shadow:0 1px 6px #040608; white-space:nowrap }
+#mode-switch:hover { color:#fac84d }
+body[data-boot] #mode-switch, body[data-battle] #mode-switch { display:none }

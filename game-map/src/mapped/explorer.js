@@ -1,3 +1,5 @@
+import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
+import { mountExploreChrome } from './explore-chrome.js';
 import { flightClock } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { dayTimes } from './day-time.js';
@@ -63,6 +65,19 @@ export function startMappedExplorer(configuration, boot) {
   const panel=document.querySelector('.panel-foot');
   const light=element('light'), detail=element('close-view'), station=element('follow');
   const buttons=[...document.querySelectorAll('.modes button')];
+  const stage=document.querySelector('.stage'), trail=element('place-panel');
+  const chrome=!board&&window.top===window&&!configuration.has('still')&&configuration.get('scene')!=='illustration'
+    ? mountExploreChrome(stage,trail) : undefined;
+  const switcher=element('mode-switch');
+  if(chrome){
+    trail.querySelector('.place-close').hidden=false;
+    switcher.hidden=false;
+    switcher.onclick=()=>{
+      const center=renderer?.looking?.();
+      const address=center&&data?.manifest.originWgs84&&centerOf(data.manifest.originWgs84,center);
+      location.assign(mapModeAddress(location.search,city.id,region.id,true,address));
+    };
+  }
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
   let lite, tileIndex, opened, areas, kept;
@@ -90,7 +105,16 @@ export function startMappedExplorer(configuration, boot) {
     nameSoon();
   }});
   const upcoming=nextStep(element('next'),element('next-course'));
-  status.textContent='지도에서 장소를 누르세요.';
+  if(chrome){
+    status.textContent='';
+    upcoming.then(step=>{
+      if(!step.href || (!step.active&&!step.spot&&step.label!=='다음 미션 보기'&&!configuration.has('run')))return;
+      const action=element('course-now');
+      action.href=step.href;
+      action.textContent=step.title ? step.title+' · '+step.label : step.label;
+      action.hidden=false;
+    });
+  }else status.textContent='지도에서 장소를 누르세요.';
   stageNote.hidden=true;
   element('benchmark').hidden=true;
   overlay.querySelector('p').remove();
@@ -101,7 +125,7 @@ export function startMappedExplorer(configuration, boot) {
 
   // The address names the region or a place in it. Without either, the current mission picks one.
   // `at` opens the map of tiles from above over a point, as a course page does for a course past the regions; `spot` comes down to a place.
-  const asked=configuration.get('spot')?.split(',').map(Number), over=configuration.get('at')?.split(',').map(Number);
+  const asked=readCenter(configuration.get('spot')), over=readCenter(configuration.get('at'));
   const near=asked??over;
   let region=regionFor(configuration.get('region'),near&&{latitude:near[0],longitude:near[1]},regions);
   // Seoul lists its well-known places and its districts apart; the list opens on the one that holds the region.
@@ -130,7 +154,12 @@ export function startMappedExplorer(configuration, boot) {
       address.set('view',mode??loading??'3d');address.set('region',list.value);address.delete('spot');address.delete('name');
       location.assign('?'+address);
     });
-    document.querySelector('.stage-title h1').replaceChildren(list);
+    if(chrome){
+      const before=chrome.picker.querySelector('select');
+      if(before)before.replaceWith(list);
+      else chrome.picker.append(list);
+      chrome.name.textContent=region.title;
+    }else document.querySelector('.stage-title h1').replaceChildren(list);
     if(!listed.regions.includes(region))showArea(region.title);
     showViews();
     document.querySelector('.stage').setAttribute('aria-label',region.title+' 게임 지도');
@@ -141,7 +170,7 @@ export function startMappedExplorer(configuration, boot) {
   /** The keys under the title that choose which list the title opens. Pressing one opens that list; the map stays where it is until a region is picked. */
   function showViews() {
     if(views.length<2)return;
-    const title=document.querySelector('.stage-title');
+    const title=chrome?.picker??document.querySelector('.stage-title');
     let keys=title.querySelector('.region-views');
     if(!keys){
       keys=document.createElement('div');keys.className='region-views';keys.setAttribute('role','group');keys.setAttribute('aria-label','구역 목록');
@@ -167,6 +196,7 @@ export function startMappedExplorer(configuration, boot) {
   /** On the map of tiles the title names the neighbourhood under the camera: a hidden first option of the region list carries
    * the name and the region's id, so the list still opens on the regions and the region whose places are listed stays as it was. */
   function showArea(name) {
+    if(chrome){if(chrome.name.textContent!==name)chrome.name.textContent=name;return;}
     const list=document.querySelector('.stage-title select');
     if(!list)return;
     let here=list.querySelector('option[data-here]');
@@ -181,7 +211,7 @@ export function startMappedExplorer(configuration, boot) {
     const look=()=>{
       if(renderer!==rendered||!named)return;
       const name=named(...rendered.looking())||city.title+' 밖';
-      if(document.querySelector('.stage-title option[data-here]')?.textContent!==name)showArea(name);
+      if(chrome||document.querySelector('.stage-title option[data-here]')?.textContent!==name)showArea(name);
     };
     areas.then(found=>{
       if(!found||signal.aborted)return;
@@ -262,10 +292,11 @@ export function startMappedExplorer(configuration, boot) {
     });
   }
 
-  function select(index) {
+  function select(index, reveal = true) {
     const place=data?.places.landmarks[index];
     if(!renderer||!place)return;
     selected=index;
+    if(reveal)chrome?.open(true);
     renderer.focus(place);
     if(!place.live&&goal!==place){goal=place;walked=undefined;}
     highlightSelected();
@@ -385,7 +416,7 @@ export function startMappedExplorer(configuration, boot) {
       const module=await opening;
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
-      candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,{city,region})
+      candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),index=>select(index),{city,region})
         : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,flyover:boot?.looking,onModelError:interrupted,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
@@ -400,7 +431,7 @@ export function startMappedExplorer(configuration, boot) {
       if(!boot?.looking&&address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
       if(selected>=0)highlightSelected();
       else if(!boot?.looking&&!board&&!battle&&live.mission&&!restoring){
-        select(data.places.landmarks.indexOf(live.mission));
+        select(data.places.landmarks.indexOf(live.mission),false);
         renderer.detailView();
       }
       guide();
@@ -452,7 +483,7 @@ export function startMappedExplorer(configuration, boot) {
     let first=true;
     watch=navigator.geolocation.watchPosition(({coords})=>{
       if(!live?.locate(coords)){status.textContent='지금 위치는 이 지도 밖입니다.';return;}
-      if(first)select(data.places.landmarks.indexOf(live.self));
+      if(first)select(data.places.landmarks.indexOf(live.self),false);
       else{renderer?.refresh();guide();}
       first=false;
       locate.setAttribute('aria-pressed','true');
