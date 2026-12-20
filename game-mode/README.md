@@ -64,7 +64,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 } }
 ```
 
-이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, BombWhistle, Drive_slow·_fast·_pivot(반복), LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다.
+이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, BombWhistle, Drive_slow·_fast·_pivot(반복), LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다.
 
 ### 연사 무기와 전폭기
 
@@ -72,7 +72,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 
 전폭기는 `JetApproach_loop` 가 기체를 따라 커지고, `JetFlyby` 의 가장 큰 때(1.5초)가 머리 위에 오도록 1.5초 앞서 틀고, 지난 뒤 1.2초에 `JetAway` 를 낸다. 격추되면 접근음이 0.25초 안에 멎는다. 소리는 2026-12-20 미디어룸이 합성해 납품했다(simpleMediaRoom `projects/locationquest-sfx-20261220`). 콘크리트와 흙에 맞는 소리에는 CC0 1.0 발걸음 녹음이 섞여 있다.
 
-착탄 뒤에 띠링거리는 소리는 쓰지 않는다(2026-12-20 사용자 지시). 탄피 구르는 소리를 뺐고, 탄이 쇠에 맞는 소리는 울림 없는 것으로 바꿨다. 주행음 세 종에는 1.7~3.5kHz의 짧은 쇳소리가 초당 8~14번 섞여 있어 `sounds.json` 의 `lowpass` 로 1.3kHz 위를 자른다. 착탄음·건물 붕괴음·파편음·화염·차 눌리는 소리의 꼬리와 해치 소리에도 같은 쇳소리가 있어 파일에서 걷어 냈다. 첫 타격과 250Hz 아래 울림은 그대로다. 장갑에 맞는 소리는 휘파람처럼 미끄러지던 것 대신 `BulletHit_metal` 을 쓴다. 새 소리를 넣을 때 음정이 남는 금속 울림이 없는지 본다.
+착탄 뒤에 띠링거리는 소리는 쓰지 않는다(2026-12-20 사용자 지시). 탄피는 2026-12-20 미디어룸이 새로 만든 마른 소리(CasingDrop_small·_large, CasingPile)를 바닥에 처음 닿을 때만 낸다. 부포 탄피가 0.4초에 셋 넘게 떨어지면 낱개 대신 무더기 소리 하나를 낸다. 탄이 쇠에 맞는 소리는 울림 없는 것으로 바꿨다. 주행음 세 종에는 1.7~3.5kHz의 짧은 쇳소리가 초당 8~14번 섞여 있어 `sounds.json` 의 `lowpass` 로 1.3kHz 위를 자른다. 착탄음·건물 붕괴음·파편음·화염·차 눌리는 소리의 꼬리와 해치 소리에도 같은 쇳소리가 있어 파일에서 걷어 냈다. 첫 타격과 250Hz 아래 울림은 그대로다. 장갑에 맞는 소리는 휘파람처럼 미끄러지던 것 대신 `BulletHit_metal` 을 쓴다. 새 소리를 넣을 때 음정이 남는 금속 울림이 없는지 본다.
 
 ### 배경음악
 
@@ -107,7 +107,8 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 | `ground.js` | 높이, 물, 시야선, 둘레 건물 |
 | `ruins.js` · `cut.js` | 건물 한 채를 합친 메쉬에서 지우고 층 묶음으로 잘라 무너뜨리기, 잔해 |
 | `crumble.js` · `hold.js` | 들이받기, 무너짐, 잔해 다시 밀기, 버티는 시간 |
-| `dust.js` | 먼지·잔조각·금의 버퍼와 셰이더 |
+| `torn.js` | 층이 갈라진 자리의 깨진 벽·철근·칸막이벽 |
+| `dust.js` | 먼지·잔조각·금의 그림, 버퍼, 셰이더 |
 | `models.js` | 전용 모형이 선 건물을 부수는 자리 |
 | `recoil.js` | 주포 세 문의 진동 |
 | `decks.js` | 다리 칸 절단과 낙하 |
@@ -135,7 +136,14 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 - **들이받기.** 부피 900㎥보다 작은 건물은 닿자마자 깨진다. 나머지는 밀고 있는 시간만 쌓이고, (부피 ÷ 900)의 0.45제곱 초를 채우면 무너진다. 가장 길어도 9초다(`hold.js`). 미는 동안 건물이 떨리고 벽 전체에서 먼지와 조각이 나며, 35%에서 금이 가고 75%에서 탱크 쪽으로 기운다.
 - **무너짐.** 16m 이하는 맞은 쪽 절반이 먼저 꺾이고 나머지가 따라온다. 더 높으면 한 층 묶음씩 눌리며 맞은 쪽으로 기운 채 내려앉고, 40m부터는 아래 3분의 1 높이에서 먼저 꺾인다. 원본의 네 붕괴 방식은 시안 화면에 그대로 있다.
 - **잔해.** 무너지고 2초 뒤부터 탱크가 밀면 닿은 조각부터 가루가 되어 사라진다. 지나간 자리는 2m 칸으로 건물 기록에 남아, 조각을 떠났다 돌아와도 그대로다.
-- **먼지와 조각.** 먼지 420, 잔조각 1,400, 금 64가 상한이다(`dust.js`). 버퍼는 로딩 때 만들고 움직임은 버텍스 셰이더가 셈한다. 자리가 차면 가장 오래된 것부터 덮어쓴다.
+- **잘린 자리.** 층이 갈라지면 들쭉날쭉 깨진 벽, 콘크리트 두께, 휜 철근, 칸막이벽과 기둥이 드러난다(`torn.js`). 무너지기 시작할 때부터 그리고, 서 있는 동안에는 숨겨 둔다.
+- **먼지와 조각.** 먼지 560, 잔조각 1,400, 금 64가 상한이다(`dust.js`). 버퍼는 로딩 때 만들고 움직임은 버텍스 셰이더가 셈한다. 자리가 차면 가장 오래된 것부터 덮어쓴다.
+  - 먼지 그림은 크고 작은 공을 겹쳐 만든 뭉게구름 8장이다. 면의 방향을 함께 담아 해 쪽은 밝고 반대쪽과 주름은 어둡다. 색은 콘크리트 회색, 벽 색, 흙색을 섞는다.
+  - 밀 때는 벽 넓이, 무너질 때는 둘레에 비례해 낸다. 덩이는 건물이 클수록 크다(끝 크기 6~22m).
+  - 층이 앉을 때와 다 무너졌을 때 바닥으로 깔리는 구름이 5~8초 흐른다. 옆 건물이 막은 쪽은 짧게, 트인 길 쪽은 멀리 간다.
+  - 16m보다 높은 건물은 1~2.3m 벽판과 덩어리를 섞어 떨어뜨린다.
+
+무너지는 모습은 위키미디어 공용의 철거 사진을 보고 맞췄다. [Muehlebach 1996](https://commons.wikimedia.org/wiki/File:Muehlebach_Implosion_1996.jpg)에서 또렷한 덩이와 해 쪽·그늘의 차이를, [Dortmund 2008](https://commons.wikimedia.org/wiki/File:Dortmund_sprengung_volkswohlbund_feb_2008.jpg)에서 꺾인 자리를 가리는 먼지와 떨어져 나가는 벽판을, [Hagen 2004](https://commons.wikimedia.org/wiki/File:Sprengung_Langer_Oskar_Hagen_2004-04-07.jpg)에서 아래에서 양옆으로 부푸는 구름을 따랐다.
 
 | 부피 | 예 | 버티는 시간 |
 | --- | --- | --- |

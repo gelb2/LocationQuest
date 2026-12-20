@@ -1,10 +1,10 @@
-// 부서질 때의 먼지와 잔조각, 벽의 금. 로딩 때 만든 버퍼(먼지 420, 조각 1400, 금 64)를 돌려 쓴다.
+// 부서질 때의 먼지와 잔조각, 벽의 금. 로딩 때 만든 버퍼(먼지 560, 조각 1400, 금 64)를 돌려 쓴다.
 // 먼지와 조각의 움직임은 버텍스 셰이더가 시각으로 셈하고, 프로세서는 새로 생긴 것의 값만 적어 보낸다. 자리가 차면 가장 오래된 것부터 덮어쓴다.
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { unitLayer } from './host.js';
 
-export const caps = { dust: 420, grit: 1400, cracks: 64 };
+export const caps = { dust: 560, grit: 1400, cracks: 64 };
 const pull = 14; // 조각이 떨어지는 가속도(m/s²). 원본 파편(24)보다 느려 쏟아지는 것이 눈에 남는다.
 
 /** 값 16개씩의 고리 버퍼. `put` 은 적고, `send` 는 새로 적은 구간만 올린다. */
@@ -48,47 +48,113 @@ function crackPicture() {
   return new T.CanvasTexture(canvas);
 }
 
-export function makeDust(cloud) {
-  const clock = { value: 0 }, day = { value: 1 }; // day: 햇빛의 세기. 밤의 먼지는 어둡다
+/** 뭉게구름 여덟 장. 큰 공에 작은 공을 거듭 붙여 만든 덩이를 앞에서 본 그림이다. 빨강·초록은 면의 방향, 파랑은 주름의 밝기, 투명도는 두께다. */
+const atlas = { side: 256, across: 4, down: 2 };
+function billows() {
+  const { side, across, down } = atlas, width = side * across, data = new Uint8Array(width * side * down * 4);
+  let state = 7321;
+  const random = () => (state = state * 16807 % 2147483647) / 2147483647;
+  const high = new Float32Array(side * side), nx = new Float32Array(side * side), ny = new Float32Array(side * side), soft = new Float32Array(side * side);
+  const blur = (from, reach) => {
+    const out = new Float32Array(side * side), line = new Float32Array(side * side);
+    for (let y = 0; y < side; y++) { let sum = 0; for (let x = -reach; x < side; x++) { if (x + reach < side) sum += from[y * side + x + reach]; if (x - reach > 0) sum -= from[y * side + x - reach - 1]; if (x >= 0) line[y * side + x] = sum / (reach * 2 + 1); } }
+    for (let x = 0; x < side; x++) { let sum = 0; for (let y = -reach; y < side; y++) { if (y + reach < side) sum += line[(y + reach) * side + x]; if (y - reach > 0) sum -= line[(y - reach - 1) * side + x]; if (y >= 0) out[y * side + x] = sum / (reach * 2 + 1); } }
+    return out;
+  };
+  for (let cell = 0; cell < across * down; cell++) {
+    for (const each of [high, nx, ny, soft]) each.fill(0);
+    const balls = [], long = .7 + random() * .6;
+    const add = (x, y, z, r, lean, level) => {
+      const out = Math.hypot(x, y) + r;
+      if (out > .485) { const pull = (.485 - r) / Math.hypot(x, y); x *= pull; y *= pull; }
+      balls.push([x, y, z, r, lean]);
+      if (level < 2) for (let i = level ? 5 : 8; i > 0; i--) { const a = random() * 6.28, up = random() * .9, flat = Math.sqrt(1 - up * up), size = r * (.34 + random() * .26); add(x + Math.cos(a) * flat * r * .9, y + Math.sin(a) * flat * r * .9, z + up * r * .8, size, [Math.cos(a) * flat, Math.sin(a) * flat], level + 1); }
+    };
+    for (let i = 0; i < 6; i++) { const a = random() * 6.28, d = Math.sqrt(random()) * .2; add(Math.cos(a) * d * long, Math.sin(a) * d / long, random() * .08, .11 + random() * .08, [Math.cos(a) * d * 3, Math.sin(a) * d * 3], 0); }
+    for (const [x, y, z, r, lean] of balls) {
+      const cx = (x + .5) * side, cy = (y + .5) * side, reach = r * side;
+      for (let v = Math.max(0, Math.ceil(cy - reach)); v <= Math.min(side - 1, cy + reach); v++) for (let u = Math.max(0, Math.ceil(cx - reach)); u <= Math.min(side - 1, cx + reach); u++) {
+        const dx = (u - cx) / reach, dy = (v - cy) / reach, rest = 1 - dx * dx - dy * dy;
+        if (rest <= 0) continue;
+        const at = v * side + u, top = z + r * Math.sqrt(rest);
+        if (top <= high[at]) continue;
+        high[at] = top; nx[at] = dx * .62 + lean[0] * .38; ny[at] = dy * .62 + lean[1] * .38;
+      }
+    }
+    for (let i = 0; i < soft.length; i++) soft[i] = Math.min(1, high[i] / .12);
+    const thick = blur(blur(soft, 5), 5), wide = blur(high, 11), sx = blur(nx, 2), sy = blur(ny, 2), ox = cell % across * side, oy = Math.floor(cell / across) * side;
+    for (let v = 0; v < side; v++) for (let u = 0; u < side; u++) {
+      const at = v * side + u, to = ((oy + v) * width + ox + u) * 4, edge = Math.min(1, Math.min(u, v, side - 1 - u, side - 1 - v) / 8);
+      data[to] = 127.5 + 127 * Math.max(-1, Math.min(1, sx[at])); data[to + 1] = 127.5 + 127 * Math.max(-1, Math.min(1, sy[at]));
+      data[to + 2] = 255 * Math.max(.3, Math.min(1, .86 + (high[at] - wide[at]) * 5)); data[to + 3] = 255 * Math.min(1, thick[at]) * edge;
+    }
+  }
+  const texture = new T.DataTexture(data, width, side * down);
+  texture.magFilter = T.LinearFilter; texture.minFilter = T.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true;
+  return texture;
+}
+/** 모서리가 어긋난 콘크리트 덩어리. */
+function chunkShape() {
+  const box = new T.BoxGeometry(1, 1, 1).toNonIndexed(), at = box.attributes.position, moved = new Map();
+  let state = 191;
+  const random = () => (state = state * 16807 % 2147483647) / 2147483647 - .5;
+  for (let i = 0; i < at.count; i++) { const key = [at.getX(i), at.getY(i), at.getZ(i)].join(); if (!moved.has(key)) moved.set(key, [random() * .24, random() * .2, random() * .24]); const [x, y, z] = moved.get(key); at.setXYZ(i, at.getX(i) + x, at.getY(i) + y, at.getZ(i) + z); }
+  box.computeVertexNormals();
+  return box;
+}
+
+export function makeDust() {
+  const clock = { value: 0 }, day = { value: 1 }, sun = { value: new T.Vector3(0, 1, 0) }; // day: 햇빛의 세기. 밤의 먼지는 어둡다
   const quad = new T.InstancedBufferGeometry();
   quad.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3));
   quad.setIndex([0, 1, 2, 0, 2, 3]);
   const puffs = ringBuffer(quad, ['from', 'go', 'look', 'tint'], caps.dust);
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { clock, day, cloud: { value: cloud } },
-    // from: 자리·태어난 시각, go: 속도·수명, look: 처음 크기·끝 크기·회전·농도, tint: 색·불티인지
-    vertexShader: `uniform float clock; attribute vec4 from, go, look, tint; varying vec2 at; varying vec4 color; varying float fire;
+    uniforms: { clock, day, sun, cloud: { value: billows() } },
+    // from: 자리·태어난 시각, go: 속도·수명, look: 처음 크기·끝 크기·회전·농도, tint: 색·종류(1 은 불티, 0 아래는 먼지이고 작을수록 멀리 흐른다)
+    vertexShader: `uniform float clock; uniform vec3 sun; attribute vec4 from, go, look, tint; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin;
       void main() {
         float t = clock - from.w, u = go.w > 0. ? t / go.w : 2.;
-        at = position.xy + .5; fire = tint.w; color = vec4(0.);
+        fire = tint.w; worn = u; color = vec4(0.); spot = position.xy * 2.; ray = vec3(0.);
+        float cell = floor(fract(look.z * 7.31) * 8.);
+        at = (position.xy + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
         if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
-        vec3 p = from.xyz + go.xyz * (1. - exp(-1.7 * t)) / 1.7;
+        float drag = fire > .5 ? 1.7 : 1.7 + fire;
+        vec3 p = from.xyz + go.xyz * (1. - exp(-drag * t)) / drag;
         p.y += fire > .5 ? -4. * t * t : .22 * t * t / (1. + .4 * t);
         vec4 eye = viewMatrix * vec4(p, 1.);
-        float grown = 1. - (1. - u) * (1. - u), turn = look.z * (1. + .35 * t), c = cos(turn), s = sin(turn);
-        eye.xy += mat2(c, s, -s, c) * position.xy * mix(look.x, look.y, grown);
+        float grown = 1. - (1. - u) * (1. - u), size = mix(look.x, look.y, grown), turn = look.z * (1. + .1 * t), c = cos(turn), s = sin(turn);
+        mat2 spin = mat2(c, s, -s, c);
+        eye.xy += spin * position.xy * size;
+        vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz);
+        ray = vec3(toSun.xy * spin, toSun.z);
+        thin = look.w < .5 ? 3.2 : 1.1; // 옅은 먼지는 그림을 흐리게 읽어 덩이의 윤곽이 서지 않게 한다
         // 카메라 앞을 덮는 먼지는 옅게 해 화면을 가리지 않고, 채우는 화소도 줄인다.
-        color = vec4(tint.rgb, look.w * smoothstep(0., .1, u) * pow(1. - u, 1.3) * smoothstep(4., 18., -eye.z));
+        color = vec4(tint.rgb, look.w * smoothstep(0., .07, u) * (1. - u * u) * smoothstep(4., 18., -eye.z));
         gl_Position = projectionMatrix * eye;
         // 깊이만 반지름만큼 앞으로 당긴다. 벽에 걸친 먼지 판이 세모로 잘리지 않는다.
-        eye.z = min(eye.z + mix(look.x, look.y, grown) * .5, -1.);
+        eye.z = min(eye.z + min(size * .5, 7.), -1.);
         vec4 ahead = projectionMatrix * eye;
         gl_Position.z = ahead.z / ahead.w * gl_Position.w;
       }`,
-    fragmentShader: `uniform sampler2D cloud; uniform float day; varying vec2 at; varying vec4 color; varying float fire;
+    fragmentShader: `uniform sampler2D cloud; uniform float day; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin;
       void main() {
-        vec4 texel = texture2D(cloud, at);
-        float a = 1. - pow(1. - min(1., texel.a * color.a), 2.2);
-        if (a < .006) discard;
-        gl_FragColor = vec4(texel.rgb * color.rgb * (fire > .5 ? 1. : day) * a, fire > .5 ? 0. : a);
+        if (fire > .5) { float glow = exp(-dot(spot, spot) * 3.5) * color.a; if (glow < .01) discard; gl_FragColor = vec4(color.rgb * glow, 0.); return; }
+        vec4 texel = texture2D(cloud, at, thin);
+        // 사라질 때는 얇은 가장자리부터 뜯긴다.
+        float a = smoothstep(worn * .5, worn * .5 + .85, texel.a) * min(1., color.a);
+        if (a < .008) discard;
+        vec3 face = vec3(texel.rg * 2. - 1., 0.); face.z = sqrt(max(.05, 1. - dot(face.xy, face.xy)));
+        float lit = smoothstep(-.55, .95, dot(normalize(face), ray));
+        vec3 shade = mix(vec3(.36, .37, .41), vec3(1.5, 1.41, 1.25), lit) * mix(.45, 1.1, texel.b);
+        gl_FragColor = vec4(color.rgb * shade * day * a, a);
       }`,
   }));
   mesh.name = 'Battle dust'; mesh.renderOrder = 2;
 
-  const box = new T.BoxGeometry(1, 1, 1), chip = new T.InstancedBufferGeometry();
+  const box = chunkShape(), chip = new T.InstancedBufferGeometry();
   for (const name of ['position', 'normal']) chip.setAttribute(name, box.attributes[name]);
-  chip.setIndex(box.index);
   const chips = ringBuffer(chip, ['from', 'go', 'look', 'tint'], caps.grit);
   const material = new T.MeshStandardMaterial({ name: 'Battle grit', roughness: .94 });
   material.onBeforeCompile = shader => {
@@ -116,15 +182,15 @@ export function makeDust(cloud) {
   let next = 0;
 
   const r = Math.random;
-  /** 먼지 한 덩이. `tone` 은 밝기(0~1), `fire` 는 불티다. */
-  field.puff = (x, y, z, vx, vy, vz, size, grown, life, opacity, tone = .5, fire = false, delay = 0) => {
-    const shade = tone * (.85 + r() * .3), birth = clock.value + delay;
-    puffs.put([x, y, z, birth, vx, vy, vz, life, size, grown, r() * 6.3, opacity, ...fire ? [2.6, 1.05, .22, 1] : [shade * 1.04, shade, shade * .93, 0]], birth, life);
+  /** 먼지 한 덩이. `tone` 은 밝기(0~1)나 색이고, `fire` 는 불티, `flow` 는 바닥으로 멀리 흐르는 정도(0~1.3)다. */
+  field.puff = (x, y, z, vx, vy, vz, size, grown, life, opacity, tone = .5, fire = false, delay = 0, flow = 0) => {
+    const shade = .85 + r() * .3, birth = clock.value + delay, [red, green, blue] = tone.length ? tone : [tone * 1.04, tone, tone * .93];
+    puffs.put([x, y, z, birth, vx, vy, vz, life, size, grown, r() * 6.3, opacity, ...fire ? [2.6, 1.05, .22, 1] : [red * shade, green * shade, blue * shade, -flow]], birth, life);
   };
-  /** 떨어지는 잔조각 하나. 바닥에 멈췄다가 줄어들어 사라진다. `hue` 는 선형 색이다. */
-  field.grain = (x, y, z, vx, vy, vz, size, life, hue, floor = field.land(x, z)) => {
-    const tone = .75 + r() * .5, birth = clock.value;
-    chips.put([x, y, z, birth, vx, vy, vz, life, size * (.6 + r() * .9), size * (.35 + r() * .6), size * (.6 + r() * .9), floor + size * .2, hue[0] * tone, hue[1] * tone, hue[2] * tone, (r() - .5) * 16], birth, life);
+  /** 떨어지는 잔조각 하나. 바닥에 멈췄다가 줄어들어 사라진다. `hue` 는 선형 색이고, `flat` 은 벽판이다. */
+  field.grain = (x, y, z, vx, vy, vz, size, life, hue, flat = false) => {
+    const tone = .75 + r() * .5, birth = clock.value, floor = field.land(x, z), thick = flat ? .22 + r() * .2 : size * (.35 + r() * .6);
+    chips.put([x, y, z, birth, vx, vy, vz, life, size * (.6 + r() * .9), thick, size * (.6 + r() * .9), floor + thick * .5, hue[0] * tone, hue[1] * tone, hue[2] * tone, (r() - .5) * (size > 1 ? 5 : 16)], birth, life);
   };
   /** 벽에 금 하나를 붙인다. 떼어 낸 건물에 매달려 함께 떨리고 기운다. */
   field.crack = (b, x, y, z, nx, nz, size) => {
@@ -141,7 +207,7 @@ export function makeDust(cloud) {
   };
   return {
     mesh, grit, cracks,
-    light(share) { day.value = share; },
+    light(share, towards) { day.value = share; if (towards) sun.value.copy(towards); },
     update(now) { clock.value = now; puffs.send(); chips.send(); mesh.visible = puffs.alive(now); grit.visible = chips.alive(now); },
   };
 }
