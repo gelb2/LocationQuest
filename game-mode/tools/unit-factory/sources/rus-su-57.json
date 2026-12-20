@@ -143,5 +143,18 @@
       "sha256": "1eef14e66b04230423a26bf375ac835c2d9c87cd816dacf624b84e70d518f0d9",
       "notes": "정면 그림의 전폭으로 축척을 맞췄다."
     }
+  ],
+  "productionReview": [
+    {
+      "page": "https://theaviationist.com/2024/12/25/additional-su-34-su-57-delivered-russian-air-force/",
+      "author": "UAC·Rostec",
+      "licence": "별도 재사용 조건 표기 없음",
+      "sha256": "75898e7afd1ba810c30d8e09c80c4a8be6e53238117f85d4de5bed57a551da05",
+      "notes": "양산 인도 영상의 옆 사선 장면. 기울어진 두 꼬리가 함께 보이고 후미가 사진 끝에서 잘린다."
+    },
+    {
+      "page": "https://www.rostec.ru/media/news/oak-peredala-v-voyska-partiyu-samoletov-su-57-v-novom-tekhnicheskom-oblike/",
+      "notes": "양산 배치 확인 자료. 두 꼬리와 노즐을 같은 축척으로 비교할 근접 정면·직상·후면 사진을 확보하지 못했다. 시제기 도면에서 잰 부분은 별도로 표시한다."
+    }
   ]
 }
