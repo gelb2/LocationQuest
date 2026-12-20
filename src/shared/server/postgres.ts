@@ -1,6 +1,7 @@
 // 정본: [첫 운영 방식](../../../INFRASTRUCTURE-MIGRATION-CANON.md#2-첫-운영-방식과-공급사-의존성)
 import 'server-only'
 import { createHash } from 'node:crypto'
+import { onCloudflare } from './host.mjs'
 import { Pool, type QueryConfig, type QueryResult, type QueryResultRow } from 'pg'
 
 // The Next.js build copies this module into several bundles, and each copy made its own pool. Keeping the pool on the process makes `connections` the limit per server.
@@ -8,7 +9,7 @@ const shared = globalThis as typeof globalThis & { locationquestPool?: Pool }
 const connections = 4
 
 function connectionLost(error: Error & { code?: string }) {
-  return ['57P01', 'ECONNRESET', 'EPIPE'].includes(error.code ?? '') || error.message.startsWith('Connection terminated')
+  return ['57P01', 'ECONNRESET', 'EPIPE'].includes(error.code ?? '') || /^(?:Connection terminated|Network connection lost)/u.test(error.message)
 }
 
 export function db() {
@@ -23,7 +24,10 @@ export function db() {
   })
   // A suspended database closes idle connections. pool.query sends once: a write whose answer was lost may have been applied, and
   // sending it again applied it twice (2026-12-13 audit C01). Only read() below sends again.
-  pool.on('error', error => console.error('Idle database connection closed', 'code' in error ? error.code : error.name))
+  // In a worker the socket reports an error when the pool itself closes it after its idle time; that one carries no code.
+  pool.on('error', error => {
+    if ('code' in error || !onCloudflare) console.error('Idle database connection closed', 'code' in error ? error.code : error.name)
+  })
   shared.locationquestPool = pool
   return pool
 }

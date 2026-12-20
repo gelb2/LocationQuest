@@ -1,6 +1,5 @@
-import sharp from 'sharp';
+import { flatPhoto, photoFacts, photoPreview } from '../../../shared/server/photo.mjs';
 
-const imageOptions = { limitInputPixels: 16_000_000, failOn: 'warning' };
 const supportedFormats = new Set(['jpeg', 'png', 'webp']);
 const exifPrefix = Buffer.from('Exif\0\0');
 
@@ -27,17 +26,14 @@ function exifState({ format, exif }) {
 export async function prepareEvidencePreview(file) {
   let exifStatus;
   try {
-    const image = sharp(file, imageOptions);
-    const metadata = await image.metadata();
+    const metadata = await photoFacts(file);
     if (!supportedFormats.has(metadata.format)) return { result: 'bad_file' };
     exifStatus = exifState(metadata);
-    const preview = await image.autoOrient()
-      .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 82 }).toBuffer();
-    // A covered lens gives one flat colour even at 16 by 16.
-    const { channels } = await sharp(preview).resize(16, 16, { fit: 'fill' }).removeAlpha().stats();
-    return { result: 'ready', exifStatus, preview, blank: channels.every(channel => channel.stdev < 2) };
-  } catch {
+    const preview = await photoPreview(file);
+    return { result: 'ready', exifStatus, preview, blank: await flatPhoto(preview) };
+  } catch (error) {
+    // The image service failed, not the photo: the caller tries again.
+    if (error?.name === 'PhotoServiceError') throw error;
     return { result: 'bad_file', exifStatus };
   }
 }

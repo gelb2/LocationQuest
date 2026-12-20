@@ -41,7 +41,7 @@ export const difficultyOf = (minutes: number): Composition['difficulty'] => minu
 /**
  * A course from the rules alone: the seed picks the first place that is not a bus stop, then each next place is the nearest one
  * left that keeps bus stops within the share. It stops before the first walk that would take the course over the time.
- * Walking is measured on the walk grid.
+ * Walking is measured on the walk grid, which the caller has made ready.
  */
 export function composeCourse(places: ComposablePlace[], request: CompositionRequest): Composition {
   const wanted = places.filter(place => !request.kinds.length || request.kinds.includes(place.kind))

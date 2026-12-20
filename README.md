@@ -70,16 +70,16 @@
   <img alt="Three.js 0.187" src="https://img.shields.io/badge/Three.js-0.187-111111?style=flat-square&logo=threedotjs&logoColor=white">
   <img alt="PostgreSQL Neon" src="https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=flat-square&logo=postgresql&logoColor=white">
   <img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare-R2-F38020?style=flat-square&logo=cloudflare&logoColor=white">
-  <img alt="Vercel hosting" src="https://img.shields.io/badge/Vercel-hosting-000000?style=flat-square&logo=vercel&logoColor=white">
+  <img alt="Cloudflare Workers hosting" src="https://img.shields.io/badge/Cloudflare_Workers-hosting-F38020?style=flat-square&logo=cloudflareworkers&logoColor=white">
 </p>
 
 <p>
-  <a href="https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d"><b>광주시 3D 지도 열기</b></a> ·
-  <a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d"><b>서울시 3D 지도 열기</b></a> ·
-  <a href="https://locationquest-self.vercel.app/">첫 화면</a>
+  <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><b>광주시 3D 지도 열기</b></a> ·
+  <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><b>서울시 3D 지도 열기</b></a> ·
+  <a href="https://locationquest.rainmaker8492.workers.dev/">첫 화면</a>
 </p>
 
-<a href="https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="경안천 양쪽의 도로와 건물, 송정교와 청석공원이 보이는 광주시 3D 지도" width="860"></a>
+<a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="경안천 양쪽의 도로와 건물, 송정교와 청석공원이 보이는 광주시 3D 지도" width="860"></a>
 
 <p><sub>경기도 광주시 · 경안천 수변. 2026년 12월 16일 운영 화면</sub></p>
 
@@ -113,11 +113,11 @@
 
 ## 서울 지도
 
-<a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="남산 정상의 N서울타워와 숲, 주변 시가지를 내려다본 서울시 3D 지도" width="860"></a>
+<a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="남산 정상의 N서울타워와 숲, 주변 시가지를 내려다본 서울시 3D 지도" width="860"></a>
 
 12월 15일에 N서울타워의 전망대 외벽과 안테나 철골을 고쳤고 12월 16일에 운영 지도에 배포했다.
 
-<a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d&spot=37.5512,126.9882&name=N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C"><img src="records/screens-20261216/tower.jpg" alt="운영 지도에서 연 N서울타워와 남산 숲" width="860"></a>
+<a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&spot=37.5512,126.9882&name=N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C"><img src="records/screens-20261216/tower.jpg" alt="운영 지도에서 연 N서울타워와 남산 숲" width="860"></a>
 
 아래 그림의 왼쪽이 수정 전, 오른쪽이 수정 후다.
 

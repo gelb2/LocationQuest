@@ -1,9 +1,10 @@
 import 'server-only'
 import { revalidateTag, unstable_cache } from 'next/cache'
+import { deploymentName } from './host.mjs'
 import { read, readNamed } from './postgres'
 
 const shared = unstable_cache(async (text: string, values: unknown[]) => (await read(text, values)).rows,
-  [process.env.VERCEL_DEPLOYMENT_ID ?? String(process.pid)], { revalidate: 1800, tags: ['visitors'] })
+  [process.env.VERCEL_DEPLOYMENT_ID ?? deploymentName() ?? String(process.pid)], { revalidate: 1800, tags: ['visitors'] })
 
 /**
  * Everyone without an account sees the same rows, so those are read once in half an hour.

@@ -50,11 +50,11 @@ def check_service_screens(query, guarded_node, app_env):
             except OSError:
                 time.sleep(0.2)
         status, text, _ = call("GET", "/")
-        assert status == 200 and "공개 자료로 그린 광주시와 서울시" in text, status
+        assert status == 200 and "공개 자료로 그린 경기도 광주시와 서울시" in text, status
         assert "city=gwangju&view=3d" in text and "city=seoul" in text and seoul_line in text, seoul_line
         # The game mode opens from the first screen, with its own bundle of three.js and no outside address.
         assert 'href="/game-mode"' in text and "게임 모드" in text
-        assert 'battle=1"' in text and "광주 자동 전투" in text
+        assert 'battle=1"' in text and "경기 광주 자동 전투" in text
         status, draft, _ = call("GET", "/game-mode")
         bundle = re.search(r'src="(/game-mode/assets/[^"]+\.js)"', draft)
         assert status == 200 and bundle and "https://" not in draft, status

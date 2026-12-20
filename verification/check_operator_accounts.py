@@ -187,7 +187,7 @@ def check_password_command(query, node, owner_env, username="admin"):
     assert saved.returncode == 0 and f"{username} 비밀번호를 저장했습니다" in saved.stdout, saved
     assert f"/admin/login을 열고 아이디 {username}, 비밀번호는 방금 정한 것으로 로그인합니다" in saved.stdout, saved.stdout
     assert password not in saved.stdout + saved.stderr
-    assert query(f"""SELECT password_hash ~ '^s1\\.', password_set_at > now() - interval '1 minute', position('{password}' IN row_to_json(o)::text) = 0
+    assert query(f"""SELECT password_hash ~ '^p1\\.', password_set_at > now() - interval '1 minute', position('{password}' IN row_to_json(o)::text) = 0
                      FROM operator_accounts o WHERE username = '{username}'""") == "t|t|t"
     assert query(f"""SELECT actor_id IS NULL, action, reason FROM operator_account_audit
                      WHERE account_id = (SELECT account_id FROM operator_accounts WHERE username = '{username}') ORDER BY audit_id DESC LIMIT 1""") == \

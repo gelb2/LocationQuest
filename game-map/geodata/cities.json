@@ -3,7 +3,7 @@
  "default": "gwangju",
  "cities": {
   "gwangju": {
-   "title": "광주시",
+   "title": "경기 광주시",
    "fullName": "경기도 광주시",
    "path": "",
    "bbox": [127.12, 37.29, 127.48, 37.53],
