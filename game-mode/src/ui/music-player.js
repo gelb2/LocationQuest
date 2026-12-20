@@ -36,7 +36,10 @@ export function mountMusicPlayer(home = document.body) {
   let track = Math.max(0, tracks.findIndex(item => item.videoId === keep.get(TRACK))), frame, ready = false, wants = false, seeking = false, pending, failed = false, live = false, duration = 0, beat, limit, stall;
 
   const say = status => {
-    dock.dataset.playing = String(status === 'playing');
+    const on = String(status === 'playing'), changed = dock.dataset.playing !== on;
+    dock.dataset.playing = on;
+    // 게임과 지도의 소리가 음악 아래로 물러난다(audio/index.js, game-map sound/ambience.js).
+    if (changed) window.dispatchEvent(new CustomEvent('lq:music-playing', { detail: status === 'playing' }));
     note.hidden = !words[status]; note.textContent = words[status] ?? '';
     play.querySelector('svg').innerHTML = wants ? icon.pause : icon.play;
     play.setAttribute('aria-label', wants ? '일시정지' : '재생'); play.title = wants ? '일시정지' : '재생';
@@ -79,6 +82,7 @@ export function mountMusicPlayer(home = document.body) {
     if (!ready && (told.event === 'onReady' || told.event === 'initialDelivery')) {
       ready = true; clearInterval(beat); clearTimeout(limit);
       for (const event of ['onStateChange', 'onError']) frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: [event], id: 1, channel: 'widget' }), HOST);
+      send('unMute'); send('setVolume', 100);
       if (wants) send('playVideo'); else say('idle');
     }
     if (told.event === 'onError') return fail();
