@@ -93,9 +93,8 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
     }
   }
   makePilot(field.seeded ? seeded : native, renderer.domElement);
-  const { setTargetMode, targetMode } = await import('../../../game-mode/src/ui/panel.js');
   const idle = mountIdle();
-  mountCommand(field, setTargetMode, targetMode);
+  mountCommand(field, await import('../../../game-mode/src/ui/panel.js'));
   const closeTargetLock = wireTargetLock(field);
   const lockOverlay = openLockOverlay(field, late, camera);
   const { openGunCamera } = await import('./gun-camera.js');
