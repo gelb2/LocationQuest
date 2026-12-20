@@ -64,7 +64,13 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 } }
 ```
 
-이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, CasingPing_small·_large, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, ArmorRicochet_small·_large, JetFlyby, BombWhistle, Drive_slow·_fast·_pivot(반복), LoFiBGM(반복), Scream(시험실에서만 들린다). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다.
+이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, CasingPing_small·_large, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, ArmorRicochet_small·_large, HmgShot, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, BombWhistle, Drive_slow·_fast·_pivot(반복), LoFiBGM(반복), Scream(시험실에서만 들린다). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다.
+
+### 연사 무기와 전폭기
+
+카쉬탄과 C-RAM은 쏠 때마다 `playBurst` 를 부른다. 첫 발에 `_start`, 0.14초 뒤부터 `_loop` 반복, 0.2초 동안 다음 발이 없으면 반복을 줄이며 `_end` 를 낸다. 파일이 없으면 원본처럼 한 발씩 `GatlingShot` 을 낸다.
+
+전폭기는 `JetApproach_loop` 가 기체를 따라 커지고, `JetFlyby` 의 가장 큰 때(1.5초)가 머리 위에 오도록 1.5초 앞서 틀고, 지난 뒤 1.2초에 `JetAway` 를 낸다. 격추되면 접근음이 0.25초 안에 멎는다. 소리는 2026-12-20 미디어룸이 합성해 납품했다(simpleMediaRoom `projects/locationquest-sfx-20261220`). 콘크리트와 흙에 맞는 소리에는 CC0 1.0 발걸음 녹음이 섞여 있다.
 
 ### 배경음악
 
@@ -98,6 +104,8 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 | `batch.js` · `sprites.js` | 파편·탄·탄피·충격파와 연기를 인스턴스로 그리기 |
 | `ground.js` | 높이, 물, 시야선, 둘레 건물 |
 | `ruins.js` · `cut.js` | 건물 한 채를 합친 메쉬에서 지우고 층 묶음으로 잘라 무너뜨리기, 잔해 |
+| `crumble.js` · `hold.js` | 들이받기, 무너짐, 잔해 다시 밀기, 버티는 시간 |
+| `dust.js` | 먼지·잔조각·금의 버퍼와 셰이더 |
 | `models.js` | 전용 모형이 선 건물을 부수는 자리 |
 | `recoil.js` | 주포 세 문의 진동 |
 | `decks.js` | 다리 칸 절단과 낙하 |
@@ -111,12 +119,31 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 
 ### 파괴
 
-- **건물.** 전투를 켜면 조각의 합친 메쉬가 건물마다 버텍스 구간을 남긴다(`world-real/geometry.js` 의 `ownership`). 체력의 8%가 깎인 건물은 그 구간을 지우고, 지도가 그 건물을 지을 때 쓴 함수와 재질로 만든 벽·지붕을 층 높이에서 잘라 세운다. 붕괴 네 방식과 체력 식은 원본 코드다. 무너진 자리에는 그 건물의 벽이 들쭉날쭉 남고 벽 조각과 슬래브가 쌓인다.
+- **건물.** 전투를 켜면 조각의 합친 메쉬가 건물마다 버텍스 구간을 남긴다(`world-real/geometry.js` 의 `ownership`). 체력의 8%가 깎인 건물은 그 구간을 지우고, 지도가 그 건물을 지을 때 쓴 함수와 재질로 만든 벽·지붕을 층 높이에서 잘라 세운다. 체력 식은 원본 코드다. 무너지는 모습은 아래 [들이받기와 무너짐](#들이받기와-무너짐)을 따른다. 무너진 자리에는 그 건물의 벽이 들쭉날쭉 남고 벽 조각과 슬래브가 쌓인다.
 - **전용 모형.** 참조은병원·광주종합터미널·GA타워, 한옥과 성문, 온실은 지도가 건물 기록 대신 모형을 세운다. 모형의 삼각형에도 건물 번호를 적고(`world-real/street-buildings/own-models.js`, `old-town.js`), 무너질 때 그 모형을 층으로 잘라 쓴다(`models.js`). 광주의 건물 67,309채를 모두 부술 수 있는지 `game-map/src/battle-buildings.test.js` 가 센다.
 - **고리와 비명.** 부서질 때 땅에 퍼지던 고리는 지도 전투에서 그리지 않는다. 건물이 무너질 때 붕괴음에 겹치던 비명 소리는 뺐다. 시안 화면의 고리는 그대로다.
 - **기억.** 무너진 건물, 끊긴 다리, 쓰러진 나무와 전신주는 조각을 떠났다 돌아와도 그대로다. B 키가 모두 되돌린다.
 - **다리.** 지도의 교각 자리에서 칸으로 나눈다. 칸이 끊기면 두 조각이 꺾여 떨어지고 위에 있던 탱크와 적도 떨어진다.
 - **거리.** 나무·가로등·전신주·신호등은 지도의 그 모형이 쓰러진다. 차는 탱크 앞에서 서고, 깔리면 원본의 차량 압사 효과로 납작해진다. 사람은 탱크와 적 차량이 오면 물러난다.
+
+### 들이받기와 무너짐
+
+건물 하나는 멀쩡함 → 떼어짐 → 금 감 → 기움 → 무너짐 → 잔해 → 가루를 차례로 지난다. 포탄과 밀기가 이 길을 앞으로만 민다(`crumble.js`).
+
+- **들이받기.** 부피 900㎥보다 작은 건물은 닿자마자 깨진다. 나머지는 밀고 있는 시간만 쌓이고, (부피 ÷ 900)의 0.45제곱 초를 채우면 무너진다. 가장 길어도 9초다(`hold.js`). 미는 동안 건물이 떨리고 벽 전체에서 먼지와 조각이 나며, 35%에서 금이 가고 75%에서 탱크 쪽으로 기운다.
+- **무너짐.** 16m 이하는 맞은 쪽 절반이 먼저 꺾이고 나머지가 따라온다. 더 높으면 한 층 묶음씩 눌리며 맞은 쪽으로 기운 채 내려앉고, 40m부터는 아래 3분의 1 높이에서 먼저 꺾인다. 원본의 네 붕괴 방식은 시안 화면에 그대로 있다.
+- **잔해.** 무너지고 2초 뒤부터 탱크가 밀면 닿은 조각부터 가루가 되어 사라진다. 지나간 자리는 2m 칸으로 건물 기록에 남아, 조각을 떠났다 돌아와도 그대로다.
+- **먼지와 조각.** 먼지 420, 잔조각 1,400, 금 64가 상한이다(`dust.js`). 버퍼는 로딩 때 만들고 움직임은 버텍스 셰이더가 셈한다. 자리가 차면 가장 오래된 것부터 덮어쓴다.
+
+| 부피 | 예 | 버티는 시간 |
+| --- | --- | --- |
+| 900㎥ 미만 | 130㎡ 2층 집까지(광주 건물의 46%) | 바로 깨짐 |
+| 2,000㎥ | 작은 상가 | 1.4초 |
+| 5,000㎥ | 4층 빌라 | 2.2초 |
+| 10,000㎥ | 중형 상가 | 3.0초 |
+| 30,000㎥ | 15층 아파트 | 4.8초 |
+| 78,000㎥ | 광주종합터미널 | 7.5초 |
+| 134,000㎥ | 참조은병원 | 9.0초 |
 
 ### 원본에 없어서 정한 값
 
@@ -130,9 +157,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 | 적 등장 | 원본 적 사거리(122m) 밖 190m 안의 도로. 원본의 거리(44~88m)는 멈춰 쏘는 거리로 쓴다 |
 | 적 길 | 중전차 9m, 장갑차 6m 이상 도로. 오른쪽 차로 2.2m·1.4m, 앞차 간격 9m, 선회 0.9·1.5rad/초 |
 | 헬기 | 지붕보다 8m 위를 지키고 도는 중심이 초속 4m로 탱크를 따라간다 |
-| 넘어지는 건물 | 40m부터 원본의 전도 방식을 쓴다 |
 | 잔해 높이 | 16m 이하 건물 0.7m, 더 높은 건물 1.1m. 탱크가 밟고 지나간다 |
-| 남기는 파편 | 260개 |
 | 나무·가로등 | 탱크 발밑과 주포 착탄 7m 안에서 쓰러진다 |
 | 자동 조종 | 230m 안의 적이 3기 이하면 다음 웨이브, 적이 보이면 12초까지 멈춰 쏘고 20초마다 다시 멈춘다. 미사일은 2.8초 간격 |
 

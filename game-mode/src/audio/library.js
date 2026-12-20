@@ -169,7 +169,7 @@ export class SoundLibrary {
 
   /** 이음매 없는 반복음. 반환값으로 음량·속도를 바꾸고 멈춘다. 파일이 없으면 null. bus 로 연결할 모선을 고른다(기본은 효과음 모선).
    *  m4a 는 앞뒤에 빈 구간이 붙을 수 있으므로 AudioBuffer 로 푼 뒤 loopStart·loopEnd 를 sounds.json 의 정확한 길이로 맞춘다. */
-  loop(name, { gain = 1, rate = 1, bus = null } = {}) {
+  loop(name, { gain = 1, rate = 1, bus = null, fadeIn = 0.08, fadeOut = 0.12 } = {}) {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx, out = bus ?? this.owner.master;
     if (!def || !ctx || !out || !this.has(name)) return null;
@@ -182,14 +182,17 @@ export class SoundLibrary {
     if (end > start) { src.loopStart = start; src.loopEnd = end; }
     src.playbackRate.value = rate;
     const g = ctx.createGain(); g.gain.value = 0.0001;
-    src.connect(g); g.connect(out);
+    const pan = ctx.createStereoPanner?.();
+    src.connect(g); if (pan) { g.connect(pan); pan.connect(out); } else g.connect(out);
     src.start(0, start);
     const set = (v, r) => {
       const t = ctx.currentTime;
-      g.gain.setTargetAtTime(Math.max(0.0001, v * def.gain), t, 0.08);
+      g.gain.setTargetAtTime(Math.max(0.0001, v * def.gain), t, fadeIn);
       if (r !== undefined) src.playbackRate.setTargetAtTime(r, t, 0.08);
     };
     set(gain, rate);
-    return { src, buffer: buf, set, stop: () => { try { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12); src.stop(ctx.currentTime + 0.6); } catch { /* 이미 끝남 */ } } };
+    /** 움직이는 소리를 `at` 자리에 놓는다. */
+    const place = at => { const spot = this._spatial(def, at); set(gain * spot.vol); pan?.pan.setTargetAtTime(spot.pan, ctx.currentTime, 0.05); };
+    return { src, buffer: buf, set, place, stop: () => { try { g.gain.setTargetAtTime(0.0001, ctx.currentTime, fadeOut); src.stop(ctx.currentTime + fadeOut * 5); } catch { /* 이미 끝남 */ } } };
   }
 }

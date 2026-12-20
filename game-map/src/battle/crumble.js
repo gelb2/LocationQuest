@@ -1,0 +1,275 @@
+// 정본: [들이받기와 무너짐](../../../game-mode/README.md#들이받기와-무너짐)
+// 건물 하나의 파괴가 지나는 길: 멀쩡함 → 떼어짐 → 금 감 → 기움 → 무너짐 → 잔해 → 가루. 포탄과 밀기는 이 길을 앞으로만 민다.
+import * as THREE from 'three';
+import { containsPoint } from '../mapped/polygon-coverage.js';
+import { audio } from '../../../game-mode/src/audio/index.js';
+import { field } from '../../../game-mode/src/field/hook.js';
+import { late } from '../../../game-mode/src/late.js';
+import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { collapseBuilding } from '../../../game-mode/src/world/buildings.js';
+import { clearedKey } from './ground.js';
+import { holdOfBuilding } from './hold.js';
+import { batches } from './scene.js';
+
+const concrete = [.23, .215, .195], steel = [.07, .075, .08], soot = [.05, .048, .045], r = Math.random, spread = n => (r() - .5) * n, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const settleFor = 2;    // 무너진 뒤 이만큼은 잔해가 그대로 남는다(초)
+const cracksAt = .35, leansAt = .75; // 버티는 시간의 이만큼이 지나면 금이 가고, 기운다
+
+export function wireCrumble() {
+  /** 윤곽선 위의 한 점과 바깥 방향. 변의 길이만큼 자주 뽑힌다. */
+  function edge(b) {
+    if (!b.edges) { let sum = 0; b.edges = b.ring.slice(1).map((p, i) => [sum += Math.hypot(p[0] - b.ring[i][0], p[1] - b.ring[i][1]), i]); b.round = sum; }
+    const want = r() * b.round, [, i] = b.edges.find(([to]) => to >= want) ?? b.edges.at(-1), [ax, az] = b.ring[i], [bx, bz] = b.ring[i + 1], t = r(), length = Math.hypot(bx - ax, bz - az) || 1;
+    return [ax + (bx - ax) * t, az + (bz - az) * t, (bz - az) / length, -(bx - ax) / length];
+  }
+  const within = b => { for (let i = 0; i < 6; i++) { const at = field.turned(b, spread(b.w), spread(b.d)); if (containsPoint(b, at)) return at; } return [b.x, b.z]; };
+  const hueOf = b => b.hue ?? concrete;
+
+  /** 벽 전체에서 나는 먼지와 떨어지는 조각. `share` 는 얼마나 버텼는지(0~1). */
+  function shed(b, dust, chips, share) {
+    const wide = 4 + Math.min(6, Math.sqrt((b.round ?? 40) * b.h) * .1);
+    for (let i = 0; i < dust; i++) { const [x, z, nx, nz] = edge(b), y = b.baseY + r() * b.h; field.puff(x + nx * .4, y, z + nz * .4, nx * (.6 + r()), -.5 - r() * .6, nz * (.6 + r()), 1.2 + r(), wide * (.8 + r() * .5), 1.7 + r() * 1.4, .15 + share * .14, .52); }
+    for (let i = 0; i < chips; i++) { const [x, z, nx, nz] = edge(b), y = b.baseY + (.25 + r() * .75) * b.h; field.grain(x + nx * .25, y, z + nz * .25, nx * (.5 + r() * 1.8), r() * .8, nz * (.5 + r() * 1.8), .12 + r() * (.22 + share * .26), 2.6 + r() * 2 + b.h * .03, r() < .3 ? concrete : hueOf(b)); }
+  }
+  /** 맞은 자리 둘레의 벽에 금을 낸다. */
+  function split(b, x, z, y, wide) {
+    for (let tries = 0; tries < 12; tries++) {
+      const [ex, ez, nx, nz] = edge(b);
+      if (Math.hypot(ex - x, ez - z) > wide) continue;
+      const size = Math.min(b.h * .5, 2.6 + r() * 2.8);
+      field.crack(b, ex, clamp(y + spread(wide), b.baseY + size * .5, b.baseY + b.h - size * .55), ez, nx, nz, size);
+      return;
+    }
+  }
+  function lean(b, share) {
+    if (!b.push) return;
+    b.leanAxis.set(-b.push[1], 0, b.push[0]).normalize();
+    b.targetLean = Math.max(b.targetLean, .035 + .05 * share);
+  }
+
+  const pushed = { b: null, dust: 0, chips: 0, sound: 0 };
+  /** 탱크가 건물에 닿은 걸음(원본 resolveTankBuildingCollisions 자리). 작은 건물은 닿자마자 무너지고, 나머지는 밀고 있는 시간만 쌓인다. */
+  field.ram = (b, dt, dx, dz, dist, reach, drive, dir, at) => {
+    const policy = late.steeringPolicy, way = Math.sign(drive.linearVel || 1);
+    b.hold ??= holdOfBuilding(b.item);
+    b.push = [dir.x, dir.z];
+    if (!b.hold) {
+      policy.vL *= .42; policy.vR *= .42;
+      policy.pitchVel -= .44 * way; policy.rollVel += spread(.34);
+      collapseBuilding(b, dir, at);
+      return;
+    }
+    let nx = dx / dist, nz = dz / dist;
+    if (dist < 1e-4) { const away = Math.hypot(tankRoot.position.x - b.x, tankRoot.position.z - b.z) || 1; nx = (tankRoot.position.x - b.x) / away; nz = (tankRoot.position.z - b.z) / away; }
+    tankRoot.position.x += nx * (reach - dist); tankRoot.position.z += nz * (reach - dist);
+    const speed = Math.abs(drive.linearVel), into = -(dir.x * nx + dir.z * nz);
+    if (speed < .35 || into < .3) return;
+    if (speed > 2.2) {
+      // 달려와 부딪힌 순간.
+      late.camShake = Math.min(.45, late.camShake + .05 * speed); policy.pitchVel -= .05 * speed * way;
+      shed(b, 8, 26, .3);
+      for (let i = 0; i < 7; i++) field.puff(at.x + spread(4), at.y - 1.5 + r() * 3, at.z + spread(4), nx * (2 + r() * 3), r() * 1.4, nz * (2 + r() * 3), 1.6, 5 + r() * 2, 1.8, .42, .52);
+    }
+    // 궤도가 헛돌며 민다.
+    for (const side of ['vL', 'vR']) if (Math.abs(policy[side]) > 1.4) policy[side] = Math.sign(policy[side]) * 1.4;
+    field.part(b);
+    const was = b.pushed / b.hold;
+    b.pushed += dt;
+    const share = Math.min(1, b.pushed / b.hold);
+    b.shake = Math.max(b.shake, .11 + .2 * share);
+    late.camShake = Math.max(late.camShake, .02 + .05 * share);
+    if (pushed.b !== b) Object.assign(pushed, { b, dust: 0, chips: 0 });
+    const size = Math.min(2.2, Math.sqrt((b.round ?? 40) * b.h / 900));
+    pushed.dust += dt * (16 + 34 * share) * size; pushed.chips += dt * (24 + 90 * share) * size;
+    shed(b, Math.floor(pushed.dust), Math.floor(pushed.chips), share);
+    pushed.dust %= 1; pushed.chips %= 1;
+    if (share > cracksAt && Math.floor(share * 14) > Math.floor(was * 14)) { const wide = 4 + b.h * share * .5; for (let i = 0; i < 2; i++) split(b, at.x, at.z, b.baseY + 2 + r() * b.h * share * .8, wide); }
+    if (share > leansAt) lean(b, (share - leansAt) / (1 - leansAt));
+    if (field.clock > pushed.sound) { pushed.sound = field.clock + .42; audio.playBuildingChip(); }
+    if (b.pushed >= b.hold) collapseBuilding(b, dir, at);
+  };
+
+  /** 포탄·폭탄이 때린 자리: 벽 조각과 먼지, 금. 옆 건물에 번진 피해는 그 건물의 벽에만 남는다. */
+  field.chip = (b, hit, dir, dmg) => {
+    if (dir) b.push = [dir.x, dir.z];
+    if (field.gap(b, hit.x, hit.z) > 1.6) return;
+    const n = Math.min(18, 3 + Math.round(dmg / 8));
+    for (let i = 0; i < n; i++) field.grain(hit.x + spread(1.6), hit.y + spread(1.6), hit.z + spread(1.6), (dir ? -dir.x * 3 : 0) + spread(7), 1 + r() * 4, (dir ? -dir.z * 3 : 0) + spread(7), .12 + r() * .32, 2.4 + r() * 1.6, r() < .4 ? concrete : hueOf(b));
+    if (dmg < 20) return;
+    for (let i = 0; i < 5; i++) field.puff(hit.x + spread(2), hit.y + spread(2), hit.z + spread(2), spread(3), .5 + r(), spread(3), 1.4, 6, 2.4, .38, .52);
+    if (b.group) for (let i = 0; i < 3; i++) split(b, hit.x, hit.z, hit.y, 4);
+  };
+
+  /** 원본이 둥글게 뿌리던 바닥 먼지 자리. */
+  field.floorDust = (x, y, z, radius, count) => {
+    for (let i = Math.ceil(count * .7); i > 0; i--) { const a = r() * 6.3, d = Math.sqrt(r()) * radius, v = .6 + r() * r() * 6, way = a + spread(3.4); field.puff(x + Math.cos(a) * d, y + r() * .8, z + Math.sin(a) * d, Math.cos(way) * v, .3 + r() * 1.3, Math.sin(way) * v, 1.8 + r() * 1.6, 5 + r() * 5, 2 + r() * 1.6, .36, .5, false, r() * .5); }
+  };
+  /** 부서진 차와 적: 쇳조각, 불티, 검은 연기. */
+  field.wreckDust = (p, heavy) => {
+    for (let i = heavy ? 34 : 20; i > 0; i--) field.grain(p.x + spread(2), p.y + .5 + r(), p.z + spread(2), spread(13), 2 + r() * 7, spread(13), .1 + r() * .3, 2.6 + r() * 2, r() < .5 ? steel : soot);
+    for (let i = heavy ? 18 : 10; i > 0; i--) field.puff(p.x + spread(1.5), p.y + .8, p.z + spread(1.5), spread(13), 3 + r() * 8, spread(13), .3, .06, .4 + r() * .6, 1, 1, true);
+    for (let i = heavy ? 9 : 5; i > 0; i--) field.puff(p.x + spread(2), p.y + .6 + r(), p.z + spread(2), spread(2.4), 1.6 + r() * 2.4, spread(2.4), 1.2, 5 + r() * 4, 2.6 + r() * 2, .46, .06, false, r() * .9);
+  };
+
+  // ── 무너짐 ──
+  const falls = [], tip = new THREE.Quaternion(), twist = new THREE.Quaternion(), axis = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  /** 층 하나가 눌려 앉은 순간: 그 높이의 벽에서 먼지와 조각이 터져 나온다. */
+  function crunch(f, y, strong) {
+    const { b } = f, area = Math.max(40, b.w * b.d), grown = Math.min(13, 5.5 + Math.sqrt(area) * .22);
+    late.camShake = Math.min(.6, late.camShake + (b.isTall ? .16 : .1) * strong);
+    for (let i = Math.min(34, 9 + area / 45) * strong; i > 0; i--) { const [x, z, nx, nz] = edge(b), v = 2 + r() * r() * 9, turn = spread(1.5), c = Math.cos(turn), s = Math.sin(turn); field.puff(x, y + r() * 2, z, (nx * c - nz * s) * v, .2 + r() * 1.4, (nx * s + nz * c) * v, 2.2 + r() * 2, grown * (.65 + r() * .6), 2.4 + r() * 2.2, .44, r() < .2 ? .22 : .52, false, r() * .25); }
+    for (let i = Math.min(120, 34 + area * .22) * strong; i > 0; i--) { const [x, z, nx, nz] = edge(b); field.grain(x, y + r() * 3, z, nx * r() * 8 + spread(3), r() * 5, nz * r() * 8 + spread(3), .16 + r() * r() * .85, 3.2 + r() * 2.4, r() < .45 ? concrete : hueOf(b)); }
+  }
+  /** 무너지기 시작한다. 층 묶음은 떼어 낼 때 잘라 두었다(ruins.js). */
+  field.crash = (b, hit) => {
+    const [px, pz] = b.push ?? [1, 0], tall = b.h >= 40, low = !b.isTall;
+    b.fellAt = field.clock;
+    audio.playBuildingCollapse(b.isTall);
+    late.camShake = Math.min(.65, late.camShake + .2);
+    const parts = b.tiers.map(tier => ({ ...tier, y: tier.localY, crushed: 0, dx: 0, dz: 0, lean: 0, yaw: 0, spin: spread(.09), slip: .5 + r() * .8, wait: tier.far ? .42 + r() * .12 : 0, done: false })).sort((p, q) => p.localY - q.localY);
+    // 40m 부터는 아래 3분의 1 높이의 층이 먼저 꺾인다.
+    const first = tall ? Math.max(1, parts.findIndex(part => part.localY >= b.h * .3)) : 0;
+    falls.push({ b, parts, first, low, tall, v: low ? 1.2 : .6, age: 0, floor: first, pile: parts[first].localY, side: [-px, -pz], lean: 0, dust: 0, smoke: 0, ruin: false, ended: 0 });
+    if (hit) for (let i = 0; i < 14; i++) field.puff(hit.x + spread(2), hit.y + spread(2), hit.z + spread(2), spread(16), 3 + r() * 8, spread(16), .34, .08, .5 + r() * .6, 1, 1, true);
+    shed(b, 14, 60, .8);
+    crunch(falls.at(-1), b.baseY + parts[first].localY + .6, .55);
+  };
+  /** 한 덩이를 제자리에 놓는다. 눌린 만큼 낮아지고, 맞은 쪽으로 기울며 밀려난다. */
+  function pose(f, part, bottom) {
+    const { grp, h } = part, left = Math.max(.06, 1 - part.crushed);
+    axis.set(f.side[1], 0, -f.side[0]);
+    grp.quaternion.copy(tip.setFromAxisAngle(axis, part.lean)).multiply(twist.setFromAxisAngle(up, part.yaw));
+    grp.scale.set(1 + part.crushed * .05, left, 1 + part.crushed * .05);
+    grp.position.set(part.dx, bottom, part.dz);
+    part.top = bottom + h * left;
+  }
+  const finish = (f, part) => { part.done = true; part.grp.visible = false; };
+  /** 낮은 건물: 맞은 쪽 절반이 먼저 꺾여 주저앉고, 나머지 절반이 따라 넘어온다. */
+  function lowFall(f, dt) {
+    let all = true;
+    const reached = new Map();
+    for (const part of f.parts) {
+      if (part.done) continue;
+      all = false;
+      part.wait -= dt;
+      if (part.wait > 0) { part.dx = spread(.1); part.dz = spread(.1); pose(f, part, part.y); continue; }
+      part.v = (part.v ?? .8) + 9.5 * dt;
+      part.drop = (part.drop ?? 0) + part.v * dt;
+      const key = part.far ? 1 : 0, under = reached.get(key) ?? 0, bottom = Math.max(under, part.localY - part.drop), top = part.localY + part.h - part.drop;
+      part.crushed = clamp(1 - (top - bottom) / part.h, part.crushed, .94);
+      part.lean = Math.min(.62, part.lean + dt * (part.far ? .34 : .62) * (1 + part.localY / f.b.h));
+      part.yaw += part.spin * dt * 2; part.dx += f.side[0] * part.slip * dt * 1.8; part.dz += f.side[1] * part.slip * dt * 1.8;
+      pose(f, part, bottom);
+      reached.set(key, bottom + part.h * (1 - part.crushed) * .8);
+      if (part.crushed > .34 && !part.burst) { part.burst = true; crunch(f, f.b.baseY + bottom + 1, .75); }
+      if (part.crushed >= .9) finish(f, part);
+    }
+    return all;
+  }
+  /** 중간·높은 건물: 한 층 묶음씩 눌려 앉고 위가 맞은 쪽으로 기운 채 따라 내려온다. 층이 눌릴 때마다 잠깐 걸렸다가 다시 빨라진다. */
+  function highFall(f, dt) {
+    const { parts, b } = f, at = parts[f.floor];
+    if (!at) {
+      // 꺾인 자리 아래에 남은 층이 마지막으로 눌린다.
+      const left = parts.filter(part => !part.done).at(-1);
+      if (!left) return true;
+      f.v = Math.min(22, f.v + 8 * dt);
+      left.crushed = clamp(left.crushed + f.v * dt / left.h, 0, .94); left.lean += .1 * dt;
+      pose(f, left, left.localY);
+      if (left.crushed >= .9) { crunch(f, b.baseY + left.localY + 1, .8); finish(f, left); f.v *= .6; }
+      return false;
+    }
+    f.v = Math.min(26, f.v + (f.tall ? 7.2 : 7.8) * dt);
+    const step = f.v * dt;
+    at.crushed = clamp(at.crushed + step / at.h, 0, .94);
+    f.lean = Math.min(f.tall ? .34 : .2, f.lean + dt * (f.tall ? .11 : .075) * (1 + f.floor - f.first));
+    if (!at.half && at.crushed > .4) { at.half = true; crunch(f, b.baseY + f.pile + 1, .5); }
+    let bottom = f.pile;
+    for (let i = f.floor; i < parts.length; i++) {
+      const part = parts[i], high = i - f.floor;
+      part.lean = f.lean * (high ? 1 : .5) + (f.tall && high > 1 ? f.lean * .25 * high : 0);
+      part.yaw += part.spin * dt;
+      part.dx += f.side[0] * part.slip * dt * (.5 + high * .7); part.dz += f.side[1] * part.slip * dt * (.5 + high * .7);
+      pose(f, part, bottom);
+      // 기운 만큼 윗덩이를 맞은 쪽으로 옮겨 아랫덩이 위에 얹는다.
+      if (i + 1 < parts.length) { const carry = Math.sin(part.lean) * (part.top - bottom) * dt * .9; parts[i + 1].dx += f.side[0] * carry; parts[i + 1].dz += f.side[1] * carry; }
+      bottom = part.top - .05;
+    }
+    if (at.crushed >= .9) { crunch(f, b.baseY + f.pile + 1, .8); finish(f, at); f.floor++; f.pile += at.h * .06; f.v *= .55; }
+    return false;
+  }
+  function settle(dt) {
+    for (let i = falls.length - 1; i >= 0; i--) {
+      const f = falls[i], { b } = f;
+      f.age += dt;
+      if (!f.ended) {
+        const over = f.low ? lowFall(f, dt) : highFall(f, dt), done = f.parts.filter(part => part.done).length / f.parts.length;
+        // 첫 층이 다 눌리면 먼지 속에서 잔해가 드러난다.
+        if (!f.ruin && (done > (f.low ? .45 : .6) || over)) { f.ruin = true; b.rubbleMesh = field.rubble(b); field.shade(); }
+        f.dust += dt * Math.min(46, 14 + b.w * b.d / 30);
+        for (; f.dust >= 1; f.dust--) {
+          if (r() < .45) { const [x, z, nx, nz] = edge(b), v = 1 + r() * r() * 8, turn = spread(1.7), c = Math.cos(turn), s = Math.sin(turn); field.puff(x, field.land(x, z) + .4 + r() * 1.4, z, (nx * c - nz * s) * v, .2 + r(), (nx * s + nz * c) * v, 2.2 + r() * 2, 7 + r() * 6, 2.6 + r() * 2.2, .4, .5); continue; }
+          const [x, z] = within(b), top = b.h * (1 - done); field.puff(x + spread(3), b.baseY + r() * Math.max(2, top), z + spread(3), spread(4), .6 + r() * 3, spread(4), 2.4 + r() * 2, 6 + r() * 5, 2.4 + r() * 2, .4, r() < .25 ? .2 : .52);
+        }
+        if (over || f.age > 9) { f.ended = field.clock; b.state = 'ruined'; b.fellAt = field.clock; field.shade(); }
+      } else {
+        // 잔해에서 한동안 오르는 연기와 먼지.
+        f.smoke += dt * 2.4;
+        for (; f.smoke >= 1; f.smoke--) { const [x, z] = within(b); field.puff(x, field.land(x, z) + .8, z, spread(.8), .8 + r(), spread(.8), 1.6, 5 + r() * 3, 3.4 + r() * 1.6, .24, r() < .5 ? .12 : .45); }
+        if (field.clock - f.ended > 7) falls.splice(i, 1);
+      }
+    }
+  }
+  field.fallingNow = () => falls.filter(f => !f.ended).length;
+
+  // ── 잔해를 다시 밀기 ──
+  // 탱크의 발밑(앞 궤도는 좁고 뒤 궤도는 넓다). `more` 는 조각의 반지름이다.
+  const under = (x, z, more) => {
+    const { x: tx, z: tz } = tankRoot.position, sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y), dx = x - tx, dz = z - tz, lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
+    return Math.abs(lx) < (lz > 2.8 ? 3.9 : 6.2) + more && lz > -7 - more && lz < 8.6 + more;
+  };
+  /** 조각 하나를 더 잘게 깨고 가루로 날린다. */
+  function powder(x, y, z, size, hue) {
+    for (let i = Math.min(12, 4 + Math.round(size * 2.4)); i > 0; i--) field.grain(x + spread(size), y + r() * size * .5, z + spread(size), spread(3.4), .6 + r() * 2.4, spread(3.4), .08 + r() * Math.min(.34, size * .11), .9 + r() * 1.1, hue);
+    for (let i = size > 2 ? 3 : 2; i > 0; i--) field.puff(x + spread(size), y + .4, z + spread(size), spread(4), .8 + r() * 2, spread(4), 1.4 + size * .3, 5 + size * .9, 1.8 + r() * 1.6, .5, .5, false, r() * .2);
+  }
+  /** 남아 있는 잔해를 밀면 닿은 것부터 두 걸음에 세 개까지 가루가 된다. */
+  function grind() {
+    const { x: tx, z: tz } = tankRoot.position, policy = late.steeringPolicy;
+    if (Math.abs(policy.vL) + Math.abs(policy.vR) < .6) return;
+    let left = 3;
+    for (const b of field.near(tx, tz, 11)) {
+      if (b.isDeck || b.state !== 'ruined' || !b.rubbleMesh || field.clock - b.fellAt < settleFor) continue;
+      const { scraps, stand } = b.rubbleMesh.userData;
+      for (let i = scraps.length - 1; i >= 0 && left > 0; i--) {
+        const mesh = scraps[i], { x, y, z } = mesh.position, size = Math.max(mesh.scale.x, mesh.scale.z);
+        if (!under(x, z, Math.min(1.6, size * .4))) continue;
+        batches.peel(b.rubbleMesh, mesh); scraps.splice(i, 1);
+        powder(x, Math.max(y, field.land(x, z)), z, size, mesh.userData.hue ?? concrete);
+        left--;
+      }
+      if (stand && left > 0 && bite(b, stand.children[0])) left--;
+      for (let u = -3; u <= 3; u++) for (let v = -4; v <= 4; v++) { const x = tx + u * 2, z = tz + v * 2; if (under(x, z, -.4) && field.gap(b, x, z) < 2) (b.cleared ??= new Set()).add(clearedKey(x, z)); }
+    }
+  }
+  /** 들쭉날쭉 남은 벽에서 궤도에 닿은 칸 하나를 떼어 낸다. */
+  function bite(b, wall) {
+    const at = wall.geometry.attributes.position, { array } = at, { count } = wall.geometry.drawRange;
+    for (let i = 0; i < count; i += 6) {
+      const k = i * 3;
+      if (array[k + 1] === -1e4) continue;
+      let x = 0, y = -Infinity, z = 0;
+      for (let c = 0; c < 6; c++) { x += array[k + c * 3] / 6; y = Math.max(y, array[k + c * 3 + 1]); z += array[k + c * 3 + 2] / 6; }
+      if (!under(x + b.x, z + b.z, .5)) continue;
+      for (let c = 0; c < 6; c++) { array[k + c * 3] = array[k]; array[k + c * 3 + 1] = -1e4; array[k + c * 3 + 2] = array[k + 2]; }
+      at.addUpdateRange(k, 18); at.needsUpdate = true;
+      powder(x + b.x, b.baseY + Math.max(.3, y * .5), z + b.z, 1.6, hueOf(b));
+      field.shade();
+      return true;
+    }
+    return false;
+  }
+
+  field.updateCrumble = dt => { settle(dt); if (field.tick % 2 === 0) grind(); };
+  field.clearCrumble = () => { falls.length = 0; pushed.b = null; };
+}

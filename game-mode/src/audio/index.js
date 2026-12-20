@@ -13,6 +13,8 @@ class GameAudio extends HeavyTankAudio {
     this.fileDrive = null;
     this.fileBgm = null;
     this._pingAt = 0;
+    this._bursts = {};
+    this._hitAt = {};
     this.musicBus = null;
     this._forceSynth = false;
     this.mix = { music: 0.8, sfx: 1, musicMute: false, sfxMute: false };
@@ -68,6 +70,50 @@ class GameAudio extends HeavyTankAudio {
   playFlameBurst(at) { if (!this._file('FlameBurst', { at })) super.playFlameBurst(); }
   playAutocannonShot(at) { if (!this._file('AutocannonShot', { at })) super.playAutocannonShot(); }
   playGatlingShot(at) { if (!this._file('GatlingShot', { at })) super.playGatlingShot(); }
+  playHmgShot(at) { if (!this._file('HmgShot', { at })) this.playAutocannonShot(at); }
+  /** 연사 무기. 한 발마다 부른다: 첫 발에 시작음, 0.14초 뒤부터 반복음, 0.2초 동안 다음 발이 없으면 꼬리음. 파일이 없으면 원본처럼 한 발씩 낸다. */
+  playBurst(name) {
+    if (this._forceSynth || !this.lib.has(name + '_loop') || this.ctx?.state !== 'running') { this.playGatlingShot(); return; }
+    let burst = this._bursts[name];
+    if (!burst) {
+      burst = this._bursts[name] = {};
+      this._file(name + '_start');
+      burst.wait = setTimeout(() => { burst.loop = this.lib.loop(name + '_loop', { fadeIn: 0.008, fadeOut: 0.013 }); }, 140);
+    }
+    clearTimeout(burst.quiet);
+    burst.quiet = setTimeout(() => {
+      clearTimeout(burst.wait);
+      burst.loop?.stop();
+      delete this._bursts[name];
+      this._file(name + '_end');
+    }, 200);
+  }
+  playKashtanFire() { this.playBurst('KashtanFire'); }
+  playCramFire() { this.playBurst('CramFire'); }
+  /** 탄환이 맞는 소리. what: concrete | metal | ground. 한꺼번에 쏟아지는 탄은 종류마다 0.05초에 한 번만 낸다. 파일이 없으면 false. */
+  playBulletHit(what, at) { return this._spaced('BulletHit_' + what, at, 50); }
+  playBulletWhiz(at) { return this._spaced('BulletWhiz', at, 90); }
+  _spaced(name, at, gap) {
+    if (this._forceSynth || !this.lib.has(name)) return false;
+    const now = performance.now();
+    if (now - (this._hitAt[name] ?? -1e9) < gap) return true;
+    this._hitAt[name] = now;
+    return this._file(name, { at });
+  }
+  /** 전폭기 한 번의 통과. `left` 는 머리 위까지 남은 시간(초), 지나면 음수다. 접근음은 기체를 따라 커지고, 통과음은 가장 큰 때(1.5초)가 머리 위에 오게, 이탈음은 1.2초 뒤에 낸다. */
+  playJetPass(pass, left, at) {
+    if (this._forceSynth || !this.lib.has('JetApproach_loop') || !this.lib.has('JetAway')) {
+      if (!pass.over && left < 2.7) { pass.over = true; this.playJetFlyby(); }
+      return;
+    }
+    if (!pass.over) { pass.loop ??= this.lib.loop('JetApproach_loop', { fadeIn: 0.1 }); pass.loop?.place(at); }
+    if (!pass.over && left <= 1.5) { pass.over = true; this.playJetFlyby(); }
+    if (pass.loop && left <= 1.02) { pass.loop.stop(); pass.loop = null; }
+    if (!pass.away && left <= -1.2) { pass.away = true; this._file('JetAway'); }
+    // 기체가 도중에 격추되면 부르는 쪽이 멈춘다: 접근음도 끈다.
+    clearTimeout(pass.quiet);
+    if (pass.loop) pass.quiet = setTimeout(() => { pass.loop?.stop(); pass.loop = null; }, 250);
+  }
   playMissileLaunch(at) { if (!this._file('MissileLaunch', { at })) super.playMissileLaunch(); }
   playHatchSound(isOpen = true) { if (!this._file(isOpen ? 'HatchSound_open' : 'HatchSound_close')) super.playHatchSound(isOpen); }
   playVehicleCrush(isHeavy = false, at) { if (!this._file(isHeavy ? 'VehicleCrush_large' : 'VehicleCrush_small', { at })) super.playVehicleCrush(isHeavy); }
@@ -116,7 +162,9 @@ class GameAudio extends HeavyTankAudio {
     if (!fn) return null;
     if (kind === 'new' && !this.lib.has(name)) return null;
     this._forceSynth = kind === 'orig';
-    try { fn(this); } finally { this._forceSynth = false; }
+    let made;
+    try { made = fn(this); } finally { this._forceSynth = false; }
+    if (made === false) return null;   // 원본에 없던 소리
     return kind === 'orig' ? '원본 합성음' : '새 소리 파일';
   }
   /** 주행음 시연: 속도별 층을 3초 틀고 끈다. */
@@ -126,6 +174,17 @@ class GameAudio extends HeavyTankAudio {
     this.updateDriveAudio(...v);
     clearTimeout(this._driveDemo);
     this._driveDemo = setTimeout(() => this.updateDriveAudio(0, 0, false), 3000);
+  }
+  /** 시험실: 1.5초 연속 사격. */
+  burstDemo(name) {
+    const shot = this._forceSynth ? () => super.playGatlingShot() : () => this.playBurst(name);
+    for (let t = 0; t <= 1500; t += 100) setTimeout(shot, t);
+  }
+  /** 시험실: 전폭기가 다가와 지나가고 멀어지는 5초. */
+  jetDemo() {
+    const pass = {}, from = performance.now();
+    const tick = () => { const left = 3 - (performance.now() - from) / 1000; this.playJetPass(pass, left, null); if (left > -2) setTimeout(tick, 50); };
+    tick();
   }
   /** 소리 이름이 파일로 올라와 있는지. */
   hasFile(name) { return this.lib.has(name); }
@@ -162,6 +221,9 @@ export const AUDITION = {
   BuildingCollapse_low: a => a.playBuildingCollapse(false), BuildingCollapse_tall: a => a.playBuildingCollapse(true),
   EnemyCannon: a => a.playEnemyCannon(0.45), EnemyMG: a => a.playEnemyMG(0.22),
   ArmorRicochet_small: a => a.playArmorRicochet(false), ArmorRicochet_large: a => a.playArmorRicochet(true),
+  HmgShot: a => a.playHmgShot(), KashtanFire_loop: a => a.burstDemo('KashtanFire'), CramFire_loop: a => a.burstDemo('CramFire'),
+  BulletWhiz: a => a.playBulletWhiz(), BulletHit_concrete: a => a.playBulletHit('concrete'), BulletHit_metal: a => a.playBulletHit('metal'), BulletHit_ground: a => a.playBulletHit('ground'),
+  JetApproach_loop: a => !a._forceSynth && a.jetDemo(), JetAway: a => !a._forceSynth && a.lib.play('JetAway'),
   JetFlyby: a => a.playJetFlyby(), BombWhistle: a => a.playBombWhistle(),
   Scream: a => a.lib.play('Scream'),
 };
