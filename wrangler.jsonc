@@ -2,7 +2,8 @@
 // One worker on the free plan. `npm run build:cloudflare` makes .open-next first.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "locationquest-dev",
+  "name": "locationquest",
+  "account_id": "ddd3cdd10f0209a5ef923759826a7ec0",
   "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -15,5 +16,7 @@
     { "binding": "PHOTOS", "bucket_name": "locationquest-evidence" }
   ],
   "images": { "binding": "IMAGES" },
+  // LQ_MAP_EDITION comes from the release (.agents/team/release.sh). Secrets: the canon's section above.
+  "vars": { "LOCATIONQUEST_WEB_ORIGIN": "https://locationquest.rainmaker8492.workers.dev" },
   "workers_dev": true
 }

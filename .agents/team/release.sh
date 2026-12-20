@@ -6,7 +6,8 @@
 # variables, and main follows only when that succeeded. Without that variable the release stops at develop (HELD).
 # [운영 DB 마이그레이션](../../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)
 # A coordinator hold ($TEAM/hold-release holding the reason) keeps production where it is; develop still takes merges.
-# LQ_DEPLOY_LIMIT_MB (default 300) is the most the deployment may upload, LQ_DEPLOY_LIMIT_FILES (default 15000, the CLI's own limit) the most files.
+# Production is the Cloudflare worker `locationquest` (wrangler.jsonc); its database owner's address still comes from Vercel's Neon integration.
+# The old vercel.app address only redirects here (cloudflare/old-address).
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/common.sh"
 # Only under the team lock, held by this run's ship.sh or unhold.sh (an ancestor of this process). Run directly, it would race a ship.
 owns_lock() {
@@ -20,32 +21,19 @@ cd "$ROOT" || exit 1
 [ "$(git branch --show-current)" = develop ] && [ -z "$(git status --porcelain)" ] || { echo "develop must be clean"; git status --short | head -5; exit 1; }
 git fetch -q --prune || exit 1
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/develop)" ] || { echo "DEPLOY STOPPED: this folder differs from origin/develop"; exit 1; }
-# With the map store on (map-store.json), its cities' map files go to Cloudflare R2 before main moves and stay out of the Vercel upload.
+# With the map store on (map-store.json), its cities' map files go to Cloudflare R2 before main moves and stay out of the worker's files.
 # Hashed files go first; the lists and manifests go under a new edition that only this release's deployment reads (LQ_MAP_EDITION). A
 # release that stops after the upload leaves production reading its own edition. [Cloudflare R2 지도 저장소](../../INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소)
 STORED=$([ -f map-store.json ] && node -e "const s = require('./map-store.json'); if (s.enabled) console.log(s.cities.map(c => '/game-map/public/cities/' + c).join(' '))")
-KEEP_OUT=(); for path in $STORED; do KEEP_OUT+=(--exclude="$path"); done
-# The CLI uploads every file .vercelignore leaves, whether git ignores it or not. A forgotten data folder once made that 5.5GB.
-# This lists the same files: an empty index makes every file untracked, and only .vercelignore and the CLI's own defaults exclude.
-# Gwangju's map layers go up gzip-packed, their plain files stay out (scripts/pack-deploy.mjs). The packed copies are git-ignored and go at the end.
-PLAIN=$(mktemp)
-if [ -f scripts/pack-deploy.mjs ]; then
-  at_exit "node '$ROOT/scripts/pack-deploy.mjs' --clean"
-  node scripts/pack-deploy.mjs > "$PLAIN" || { echo "DEPLOY STOPPED before main: packing the map layers failed"; exit 1; }
-  KEEP_OUT+=(--exclude-from="$PLAIN")
-fi
-LIMIT=${LQ_DEPLOY_LIMIT_MB:-300}; MAXFILES=${LQ_DEPLOY_LIMIT_FILES:-15000}
-SIZES=$(GIT_INDEX_FILE=$(mktemp -u) git ls-files -z --others --exclude-from=.vercelignore --exclude=node_modules --exclude=.git \
-  --exclude=.next --exclude=.vercel --exclude=.cache --exclude=.venv --exclude=__pycache__ --exclude=.DS_Store "${KEEP_OUT[@]}" | xargs -0 stat -f '%z %N')
-MB=$(echo "$SIZES" | awk '{ total += $1 } END { printf "%d", total / 1e6 }'); FILES=$(echo "$SIZES" | grep -c .)
-if [ "$MB" -gt "$LIMIT" ] || [ "$FILES" -gt "$MAXFILES" ]; then
-  echo "DEPLOY STOPPED before main: the upload would be ${MB}MB in ${FILES} files, over ${LIMIT}MB or ${MAXFILES} files. Largest folders, to add to .vercelignore:"
-  echo "$SIZES" | awk '{ n = split($2, part, "/"); key = n > 2 ? part[1] "/" part[2] : part[1]; size[key] += $1; count[key]++ } END { for (k in size) printf "%8.1fMB %6d files %s\n", size[k] / 1e6, count[k], k }' | sort -rn | head -5
-  exit 1
-fi
+# The worker's whole build first: a build that fails leaves main, the database and production as they are. It packs Gwangju's map layers,
+# leaves the store's cities out and refuses more files than the free plan takes (cloudflare/build.mjs).
+BUILT=$(mktemp); npm run -s build:cloudflare > "$BUILT" 2>&1 || { echo "DEPLOY STOPPED before main: the worker's build failed."; tail -8 "$BUILT" | cut -c1-300; exit 1; }
+grep -a '^정적 파일' "$BUILT"
+# Deploying needs this Mac's own sign-in (wrangler login in this folder); CLOUDFLARE_API_TOKEN in the shell only reaches the map bucket.
+CF_HOME=${LQ_CLOUDFLARE_HOME:-$HOME/.local/share/locationquest-cloudflare}
+cloudflare() { env -u CLOUDFLARE_API_TOKEN -u CF_API_TOKEN HOME="$CF_HOME" XDG_CONFIG_HOME="$CF_HOME/.config" WRANGLER_HIDE_BANNER=true WRANGLER_SEND_METRICS=false CI=1 node_modules/.bin/wrangler "$@"; }
+cloudflare whoami 2>&1 | grep -q 'logged in' || { echo "DEPLOY STOPPED before main: not signed in to Cloudflare. Run $CF_HOME/login.sh"; exit 1; }
 if [ -n "$STORED" ]; then
-  BUILT=$(mktemp)
-  npm run -s build:map > "$BUILT" 2>&1 || { echo "MAP STORE: the map build failed. main and production are unchanged."; tail -5 "$BUILT" | cut -c1-300; exit 1; }
   UPLOADED=$(mktemp); node scripts/upload-map-store.mjs | tee "$UPLOADED"; UPLOAD_EXIT=${PIPESTATUS[0]}
   EDITION=$(sed -n 's/^LQ_MAP_EDITION=\([0-9a-f]\{12\}\)$/\1/p' "$UPLOADED")
   [ "$UPLOAD_EXIT" = 0 ] && [ -n "$EDITION" ] || { echo "MAP STORE UPLOAD FAILED: main, production and the map edition production reads are unchanged. Hashed files that went up stay unused."; exit 1; }
@@ -58,7 +46,7 @@ if { [ "$APPLIED" != "$LATEST" ] || [ -n "$GRANTS" ]; } && [ "$2" != "$LATEST" ]
   # The address stays in the child's environment: only the variable's presence, the tool's own lines and its exit code come back.
   # apply-migrations refuses unless production stands at $APPLIED, and rolls every file of the run back when one fails.
   OUT=$(vercel env run -e production -- sh -c '[ -n "$LQ_NEON_DATABASE_URL_UNPOOLED" ] || { echo LQ_NO_OWNER; exit 64; }
-    node scripts/apply-migrations.mjs --apply lq_web lq_inspector "$1"; echo "LQ_MIGRATE_EXIT=$?"' sh "$APPLIED" 2>&1)
+    node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf "$1"; echo "LQ_MIGRATE_EXIT=$?"' sh "$APPLIED" 2>&1)
   if echo "$OUT" | grep -qx LQ_NO_OWNER; then
     echo "HELD: merged to develop, but production needs database version $LATEST first, and production's variables have no LQ_NEON_DATABASE_URL_UNPOOLED. The coordinator applies it as INFRASTRUCTURE-MIGRATION-CANON.md says and runs unhold.sh $LATEST \"$1\""; exit 0
   fi
@@ -77,19 +65,17 @@ if ! git diff --quiet origin/main origin/develop; then
   git fetch -q --prune; git fetch origin main:main >/dev/null 2>&1
 fi
 git diff --quiet origin/main origin/develop && echo "main = develop" || { echo "main differs from develop"; exit 1; }
-# The CLI uploads the files of this folder, not main. They must be main's files: this folder's develop at main's tree, nothing changed.
+# The worker was built from this folder's files. They must be main's files: this folder's develop at main's tree, nothing changed.
 if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse 'origin/main^{tree}')" ] || [ -n "$(git status --porcelain)" ]; then
   echo "DEPLOY STOPPED: this folder ($(git rev-parse --short HEAD)) is not main's tree ($(git rev-parse --short origin/main)). main moved, production did not."
   git status --short | head -5; exit 1
 fi
-echo "upload ${MB}MB, ${FILES} files"
-if [ -n "$STORED" ] || [ -s "$PLAIN" ]; then
-  # Only for the upload: the CLI reads .vercelignore, and the store's cities are not in it while the store is off.
-  IGNORED=$(mktemp); cp .vercelignore "$IGNORED"; at_exit "cp '$IGNORED' '$ROOT/.vercelignore'"
-  { for path in $STORED; do echo "$path"; done; cat "$PLAIN"; } >> .vercelignore
-fi
-OUT=$(vercel deploy --prod --yes ${EDITION:+--build-env LQ_MAP_EDITION=$EDITION} 2>&1); echo "$OUT" | grep -E 'readyState|rror' | head -3
-echo "$OUT" | grep -qE '"readyState": *"READY"' || { echo "DEPLOY FAILED: production still runs the previous version and its map edition. See: vercel inspect <url> --logs"; exit 1; }
+OUT=$(cloudflare deploy ${EDITION:+--var LQ_MAP_EDITION:$EDITION} 2>&1) || { echo "DEPLOY FAILED: production still runs the previous version."; echo "$OUT" | grep -iE 'error|denied' | head -5 | cut -c1-300; exit 1; }
+echo "$OUT" | grep -oE 'Current Version ID: .*'
+ORIGIN=$(node -e "const s = require('fs').readFileSync('wrangler.jsonc', 'utf8'); console.log(s.match(/LOCATIONQUEST_WEB_ORIGIN\": \"([^\"]+)/)[1])")
+for try in 1 2 3 4 5 6; do sleep 5; HEALTH=$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$ORIGIN/api/health"); [ "$HEALTH" = 200 ] && break; done
+[ "$HEALTH" = 200 ] || { echo "DEPLOYED, BUT /api/health ANSWERS $HEALTH. Back to the previous version: wrangler rollback (COORDINATOR.md)"; exit 1; }
+echo "$ORIGIN healthy"
 [ -z "$EDITION" ] || echo "map edition $EDITION"
 # Every production deployment gets the next patch tag (v1.0.1, v1.0.2, ...) on main's commit, with the release title.
 # A failed tag leaves the deployment as it is and says so.

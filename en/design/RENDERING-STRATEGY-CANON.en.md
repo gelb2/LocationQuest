@@ -211,7 +211,7 @@ During a rehearsal on the demo iPhone, measure the map tab’s memory in the fol
 
 1. On the iPhone, go to `설정` (Settings) → `앱` (Apps) → `Safari` → `고급` (Advanced) and turn on `웹 속성` (Web Inspector) (on iOS 17 and earlier, go to `설정` (Settings) → `Safari` → `고급` (Advanced)). Turn off Low Power Mode and close all other tabs in Safari.
 2. In Safari on the Mac, go to `Safari` → `설정` (Settings) → `고급` (Advanced) and turn on `웹 개발자용 기능 보기` (Show features for web developers). Connect the iPhone to the Mac with a cable and trust the computer on the iPhone.
-3. In a new Safari tab on the iPhone, open `https://locationquest-self.vercel.app/game-map/index.html?view=3d&spot=37.409817,127.258279&name=경안시장`. In Safari on the Mac, open the `개발자용` (Develop) menu, select the iPhone by name, and select the page to open Web Inspector.
+3. In a new Safari tab on the iPhone, open `https://locationquest.rainmaker8492.workers.dev/game-map/index.html?view=3d&spot=37.409817,127.258279&name=경안시장`. In Safari on the Mac, open the `개발자용` (Develop) menu, select the iPhone by name, and select the page to open Web Inspector.
 4. In Web Inspector’s `Timelines`, enable `Memory` in the timeline list and click the record button (●). Then press ⌘R in the Web Inspector window to reload the page. The map camera descends from above to Gyeongan Market and stops at ground level.
 5. Wait 10 seconds after the camera reaches ground level, then stop recording.
 6. Select the entire recording and note the following.

@@ -4,7 +4,7 @@
 
 [Guide](CANONICAL.en.md#document-tiers) · [PRD](PRD.en.md) · [Operator Guide](OPERATOR-GUIDE.en.md) · [CMS Delivery Checklist](DELIVERY-CHECKLIST-CMS.en.md) · [Admin CMS and Account Canonical Spec](OPERATOR-SECURITY-CANON.en.md) · [Infrastructure and Migration Canonical Spec](INFRASTRUCTURE-MIGRATION-CANON.en.md)
 
-Add `/admin` to the game URL to open the admin interface (the current production admin URL is `https://locationquest-self.vercel.app/admin`). If you are signed out, the app redirects you to the admin sign-in page (`/admin/login`). The `admin` superadmin account has no password yet. When the user enters `admin` and a password of their choice on the sign-in page, the app saves that password. The operator gathers the [prerequisites](#prerequisites) and completes [initial superadmin setup](#set-up-the-first-super-admin), then handles the daily tasks and incident response below. See [Deployment and Rollback](#deployment-and-rollback) for how to deploy and roll back a new version.
+Add `/admin` to the game URL to open the admin interface (the current production admin URL is `https://locationquest.rainmaker8492.workers.dev/admin`). If you are signed out, the app redirects you to the admin sign-in page (`/admin/login`). The `admin` superadmin account has no password yet. When the user enters `admin` and a password of their choice on the sign-in page, the app saves that password. The operator gathers the [prerequisites](#prerequisites) and completes [initial superadmin setup](#set-up-the-first-super-admin), then handles the daily tasks and incident response below. See [Deployment and Rollback](#deployment-and-rollback) for how to deploy and roll back a new version.
 
 ## Current Status
 
@@ -47,7 +47,7 @@ Pausing blocks new mission issuance. Participants can still submit photos for mi
 
 | Situation | First action | Who to notify |
 | --- | --- | --- |
-| The participant screen fails to open or photo submissions fail | Check the four values at `https://locationquest-self.vercel.app/api/health`. If `database` and `storage` are `false`, check [Vercel status](https://www.vercel-status.com) and [Neon status](https://neonstatus.com). If the issue started right after a deployment, [roll back](#deployment-and-rollback). If you need to stop accepting submissions, pause new issuance as described in the table above. | Super admin → Person with deployment permissions |
+| The participant screen fails to open or photo submissions fail | Check the four values at `https://locationquest.rainmaker8492.workers.dev/api/health`. If `database` and `storage` are `false`, check [Vercel status](https://www.vercel-status.com) and [Neon status](https://neonstatus.com). If the issue started right after a deployment, [roll back](#deployment-and-rollback). If you need to stop accepting submissions, pause new issuance as described in the table above. | Super admin → Person with deployment permissions |
 | Participant information or photos are found outside the service | Pause new issuance and place reports. Rotate exposed secrets in the Vercel project settings, then redeploy. In `변경·접속 기록` (Change and access record), filter for admin screen access and failed logins during that period. | Super admin → Person responsible for service operations |
 | `변경·접속 기록` (Change and access record) shows admin logins or changes you did not make | The super admin revokes all roles for the account. The DB owner sets a new password using the password command (this closes all sessions for that account). | Super admin |
 
@@ -75,8 +75,8 @@ On 2026-12-06, the coordinator ran the production DB backup for the first time. 
 Anyone applying production DB changes must have DB owner permissions and follow [Production DB migration](INFRASTRUCTURE-MIGRATION-CANON.en.md#production-db-migrations) and [Apply production DB changes](agents/skills/apply-locationquest-migration/SKILL.en.md). The [release script](../.agents/team/release.sh) currently runs `--apply` as shown below on a Mac signed in to the Vercel CLI. It merges into main and deploys only after that command succeeds ([Automatic execution during deployment](INFRASTRUCTURE-MIGRATION-CANON.en.md#automatic-execution-during-deployment)). The 2026-12-06 cms change (053) used the same process (release output `production database 52 -> 53`, `production database at 53`). Use these commands to run it manually.
 
 ```sh
-vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector            # Read the version and runtime permissions without making changes
-vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <지금 판본>  # Apply pending migrations and runtime permissions
+vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf            # Read the version and runtime permissions without making changes
+vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <지금 판본>  # Apply pending migrations and runtime permissions
 ```
 
 - `--apply` makes no changes if the current version differs from the supplied value. Read the version from the `--check` output.
@@ -88,25 +88,24 @@ When the customer team releases a new version directly, follow the steps below f
 
 1. Get the version to deploy with `git switch main && git pull` and `npm ci`.
 2. Run `npm run check:web` against a disposable DB. The test requires PostgreSQL 18 tools. On 2026-12-06, server measured a runtime of 165 seconds on a Mac mini.
-3. Read the current production version with `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector`. If any files are listed as `pending`, apply them first with `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <읽은 판본>`. If any migration fails, all changes roll back and the production code stays in place.
-4. Deploy with `vercel deploy --prod`. Record the deployment URL from the output.
+3. Read the current production version with `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`. If any files are listed as `pending`, apply them first with `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <읽은 판본>`. If any migration fails, all changes roll back and the production code stays in place.
+4. Run `npm run build:cloudflare`, then `npx wrangler deploy --var LQ_MAP_EDITION:<map edition>`. Sign in once with `npx wrangler login`. Record the `Current Version ID` from the output.
 5. Verify that all four values at `/api/health` are `true`. The super admin checks that `운영 점검` (Operations check) shows `확인할 것이 없습니다.` (Nothing to check.) (if social login is disabled, only that line shows `참고` (Info)).
 
-If a problem occurs after deployment, use Vercel to point the production URL back to the previous deployment.
+If a problem occurs after deployment, go back to the worker’s previous version.
 
 ```sh
-vercel ls locationquest --environment production   # Find the previous deployment URL
-vercel rollback <앞 배포 주소> -y                     # Point the production URL to the previous deployment
-vercel promote <고친 새 배포 주소> -y                 # Point the production URL to the next deployment after rollback
+npx wrangler deployments list        # Find the previous Version ID
+npx wrangler rollback <Version ID>   # Point production to that version
 ```
 
-After a rollback, Vercel requires you to promote the next production deployment manually. Deploy the fixed version, then use `vercel promote` to point the production URL to it. [Rollback](https://vercel.com/docs/instant-rollback) So far, the coordinator's [release script](../.agents/team/release.sh) has run steps 3 and 4 in this order.
+The next deployment becomes production at once. [Rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/) So far, the coordinator’s [release script](../.agents/team/release.sh) has run steps 3 and 4 in this order.
 
 ## Set up the first super admin
 
 The super admin account already exists with the username `admin`. The command that applies production database changes (`apply-migrations.mjs --apply`) created the account without a password after applying migration 055 (output `최고관리자 admin을 비밀번호 없이 만들었습니다`). Signing in requires a username and password (the authenticator app step was removed at the user's request on 2026-12-06). Operator accounts are separate from participant accounts and are created outside the game.
 
-1. **First sign-in (user).** At `https://locationquest-self.vercel.app/admin/login`, enter `admin` and a password of your choice (8~100 characters), then select `로그인` (Sign in). The system saves the password for `admin`, opens the dashboard immediately, and displays `비밀번호를 정했습니다.` (Password set.). The database stores only the hash, and the account history in `계정·권한` (Accounts and Permissions) records `비밀번호 정함 · 첫 로그인` (Password set · First sign-in). Until a password is set, the first person to submit one on the sign-in page sets the account password. Complete this step promptly. [Sign in](OPERATOR-GUIDE.en.md#1-login)
+1. **First sign-in (user).** At `https://locationquest.rainmaker8492.workers.dev/admin/login`, enter `admin` and a password of your choice (8~100 characters), then select `로그인` (Sign in). The system saves the password for `admin`, opens the dashboard immediately, and displays `비밀번호를 정했습니다.` (Password set.). The database stores only the hash, and the account history in `계정·권한` (Accounts and Permissions) records `비밀번호 정함 · 첫 로그인` (Password set · First sign-in). Until a password is set, the first person to submit one on the sign-in page sets the account password. Complete this step promptly. [Sign in](OPERATOR-GUIDE.en.md#1-login)
 2. **Other staff (super admin).** In `계정·권한` (Accounts and Permissions), open `운영자 계정 만들기` (Create operator account) and enter a username, role, and reason. Have the staff member enter their initial password twice on the spot. They then use that username and password to sign in at `/admin/login`. [Operator accounts and roles](OPERATOR-GUIDE.en.md#2-operator-accounts-and-roles)
 3. **Second super admin (super admin).** Follow step 2 to create another operator account and assign it the super admin role. This lets the other super admin create accounts and change permissions when one person is away.
 4. The super admin opens `운영 점검` (Operations Check) and checks for items marked `확인 필요` (Needs review).
