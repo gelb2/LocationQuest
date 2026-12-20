@@ -54,11 +54,20 @@ const tmpDustPos = new THREE.Vector3();
 // 글자는 바뀐 때만 적고 창 크기는 바뀔 때만 읽는다. 프레임마다 적고 읽으면 브라우저가 배치를 매번 다시 계산한다.
 const said = new Map();
 const say = (el, text) => { if (said.get(el) !== text) { said.set(el, text); el.textContent = text; } };
+const colors = new Map();
+const tint = (el, color) => { if (colors.get(el) !== color) { colors.set(el, color); el.style.color = color; } };
+const fmtSpd = v => (v >= 0 ? '+' : '') + v.toFixed(1);
+function dial(input, label, angle) {
+  const value = String(Math.round(angle));
+  if (input.value !== value) input.value = value;
+  say(label, value + '°');
+}
 let viewW = window.innerWidth, viewH = window.innerHeight;
 window.addEventListener('resize', () => { viewW = window.innerWidth; viewH = window.innerHeight; });
 
 // 한 번의 갱신. 원본 화면(main.js)과 도시 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
 export function update(ts, dt) {
+  const panel = !field.ready || document.body.hasAttribute('data-battle-lab');
   let throttle = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
   let steer = (keys.a ? 1 : 0) - (keys.d ? 1 : 0);
   if (late.demoCruise && throttle === 0 && steer === 0) {
@@ -90,13 +99,13 @@ export function update(ts, dt) {
     while (late.targetYawDeg > 180) late.targetYawDeg -= 360;
     while (late.targetYawDeg < -180) late.targetYawDeg += 360;
     turretYaw.rotation.y -= dYaw;
-    slYawEl.value = Math.round(late.targetYawDeg);
-    say(lblYawEl, Math.round(late.targetYawDeg) + '°');
+    if (panel) dial(slYawEl, lblYawEl, late.targetYawDeg);
   }
 
-  const fmtSpd = v => (v >= 0 ? '+' : '') + v.toFixed(1);
-  say(telemetryEl, `조향: ${steeringPolicy.modeLabel} · 좌궤도 ${fmtSpd(drive.vL)} m/s · 우궤도 ${fmtSpd(drive.vR)} m/s`);
-  telemetryEl.style.color = drive.isPivot ? '#ffae52' : (Math.abs(drive.linearVel) > 0.2 ? '#8fd4a4' : '#9ea0a6');
+  if (panel) {
+    say(telemetryEl, `조향: ${steeringPolicy.modeLabel} · 좌궤도 ${fmtSpd(drive.vL)} m/s · 우궤도 ${fmtSpd(drive.vR)} m/s`);
+    tint(telemetryEl, drive.isPivot ? '#ffae52' : Math.abs(drive.linearVel) > 0.2 ? '#8fd4a4' : '#9ea0a6');
+  }
   audio.updateDriveAudio(drive.vL, drive.vR, drive.isPivot);
 
   const trackActivity = Math.abs(drive.vL) + Math.abs(drive.vR);
@@ -514,8 +523,7 @@ export function update(ts, dt) {
   if (activeAim === 'stowed') {
     late.targetYawDeg = 0;
     late.targetPitchDeg = 4;
-    slYawEl.value = 0; say(lblYawEl, '0°');
-    slPitchEl.value = 4; say(lblPitchEl, '4°');
+    if (panel) { dial(slYawEl, lblYawEl, 0); dial(slPitchEl, lblPitchEl, 4); }
   } else if (activeAim !== 'manual') {
     chassisPivot.updateMatrixWorld(true);
     const localAim = chassisPivot.worldToLocal(aimTargetWorld.clone());
@@ -533,10 +541,10 @@ export function update(ts, dt) {
     let pitchRad = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (g * dEff)) : Math.atan2(dy, dEff);
     late.targetPitchDeg = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(pitchRad), -4, 26);
 
-    slYawEl.value = Math.round(late.targetYawDeg);
-    say(lblYawEl, Math.round(late.targetYawDeg) + '°');
-    slPitchEl.value = Math.round(late.targetPitchDeg);
-    say(lblPitchEl, Math.round(late.targetPitchDeg) + '°');
+    if (panel) {
+      dial(slYawEl, lblYawEl, late.targetYawDeg);
+      dial(slPitchEl, lblPitchEl, late.targetPitchDeg);
+    }
   }
 
   // Physical heavy turret slew rate limiter (max 28 deg/s Yaw, 16 deg/s Pitch) with smooth arrival
@@ -671,9 +679,11 @@ export function update(ts, dt) {
     }
   });
 
-  const mainTxt = late.mainAutoAim ? (late.mainTarget ? `자동교전(#${late.mainTarget.id})` : '사거리 적 없음·정위치복귀') : '수동조준';
-  say(fcsTelemetryEl, `화력관제: 적 ${aliveEnemyCount}기 · 압사 ${late.crushKillCount}기 · 주포[${mainTxt}] · 부포 ${secEngagingCount}/5`);
-  fcsTelemetryEl.style.color = (aliveEnemyCount > 0 && (secEngagingCount > 0 || late.mainTarget)) ? '#ffae52' : '#8fd4a4';
+  if (panel) {
+    const mainTxt = late.mainAutoAim ? (late.mainTarget ? `자동교전(#${late.mainTarget.id})` : '사거리 적 없음·정위치복귀') : '수동조준';
+    say(fcsTelemetryEl, `화력관제: 적 ${aliveEnemyCount}기 · 압사 ${late.crushKillCount}기 · 주포[${mainTxt}] · 부포 ${secEngagingCount}/5`);
+    tint(fcsTelemetryEl, aliveEnemyCount > 0 && (secEngagingCount > 0 || late.mainTarget) ? '#ffae52' : '#8fd4a4');
+  }
 
   barrels.forEach((b, i) => {
     b.recoil = Math.max(0, b.recoil - dt * 2.1);
@@ -724,7 +734,7 @@ export function update(ts, dt) {
   if (late.podFireLock > 0) late.podFireLock = Math.max(0, late.podFireLock - dt);
   if (late.podMissileGauge < POD_MAX_GAUGE) {
     late.podMissileGauge = Math.min(POD_MAX_GAUGE, late.podMissileGauge + POD_RECHARGE_RATE * dt);
-    updatePodGaugeUI();
+    updatePodGaugeUI(panel);
   }
   if (late.podRecoilPitch > 0.0005) {
     late.podRecoilPitch = Math.max(0, late.podRecoilPitch - dt * 0.45);
@@ -865,18 +875,19 @@ export function update(ts, dt) {
     reticleGunEl.style.display = 'none';
   }
 
+  if (!panel) return;
   const camAltM = Math.round(cy);
   if (late.freeLook) {
     say(aimModeBadgeEl, `자유시점 (우클릭 · 포탑 고정) · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
-    aimModeBadgeEl.style.color = '#ffbd66';
+    tint(aimModeBadgeEl, '#ffbd66');
   } else if (activeAim === 'manual') {
     say(aimModeBadgeEl, `조준계: 수동 슬라이더 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
-    aimModeBadgeEl.style.color = '#c7b89c';
+    tint(aimModeBadgeEl, '#c7b89c');
   } else if (activeAim === 'cursor') {
     say(aimModeBadgeEl, `조준계: ${late.aimMode === 'auto' ? '고도 자동 → ' : ''}전술 3D 커서 조준 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
-    aimModeBadgeEl.style.color = '#7cd4ff';
+    tint(aimModeBadgeEl, '#7cd4ff');
   } else {
     say(aimModeBadgeEl, `조준계: 고도 자동 → 근접 중앙 조준경 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
-    aimModeBadgeEl.style.color = '#6df2ae';
+    tint(aimModeBadgeEl, '#6df2ae');
   }
 }

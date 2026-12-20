@@ -269,17 +269,22 @@ Object.defineProperty(late, 'podRecoilPitch', { get: () => podRecoilPitch, set: 
 const podBtnEl = document.getElementById('btn-fire-pod');
 const podSegEls = [0, 1, 2, 3].map(i => document.getElementById('pod-seg-' + i));
 
-export function updatePodGaugeUI() {
+let shownPod = -1;
+const podFills = new Int16Array(4).fill(-1);
+export function updatePodGaugeUI(panel = !field.ready || document.body.hasAttribute('data-battle-lab')) {
   const ready = Math.floor(podMissileGauge + 1e-6);
-  if (podBtnEl) {
+  if (panel && podBtnEl && shownPod !== ready) {
+    shownPod = ready;
     podBtnEl.textContent = `측면 미사일 포드 발사 (Q) · ${ready}/4`;
     podBtnEl.style.opacity = ready > 0 ? '1' : '0.52';
   }
   for (let i = 0; i < 4; i++) {
     const fill = THREE.MathUtils.clamp(podMissileGauge - i, 0, 1);
     const seg = podSegEls[i];
-    if (seg) {
-      seg.style.width = `${(fill * 100).toFixed(1)}%`;
+    const percent = Math.round(fill * 1000);
+    if (panel && seg && podFills[i] !== percent) {
+      podFills[i] = percent;
+      seg.style.width = percent / 10 + '%';
       seg.style.background = fill >= 0.999 ? '#ff9f43' : '#58a6ff';
     }
     if (podTubeCells[i] && podTubeCells[i].nose) {

@@ -60,6 +60,7 @@ body[data-battle][data-input=touch] :is(#battle-ammo, #battle-hints) { display: 
 body[data-battle] .stage > :is(.music-key,.music-player) {
   top: var(--battle-tools-y); bottom: auto; left: var(--battle-left);
 }
+body[data-battle] .stage > .music-key { transition: none; }
 body[data-battle] .stage > .music-player { top: calc(var(--battle-tools-y) + 54px); }
 body[data-battle] .stage > #timeline[data-battle] {
   top: var(--battle-tools-y); bottom: auto; left: calc(var(--battle-left) + 54px); right: var(--battle-right);
@@ -125,7 +126,7 @@ body[data-battle] #fire-pad {
 body[data-battle] #fire-pad .tbtn {
   display: grid; place-content: center; gap: 3px;
   width: var(--battle-pad-small); height: var(--battle-pad-small); font-size: clamp(12px, 2.9vmin, 21px);
-  border: 1.5px solid #ffffff80; background: #111716a6; color: #f5f3ed; touch-action: none;
+  border: 1.5px solid #ffffff80; background: #111716a6; color: #f5f3ed; touch-action: none; transition: none;
 }
 body[data-battle] #fire-pad .tbtn-main {
   width: var(--battle-pad-main); height: var(--battle-pad-main); background: #e77d38ba;

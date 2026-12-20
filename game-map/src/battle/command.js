@@ -40,8 +40,8 @@ export function makeCommand(draw = () => {}) {
   };
 }
 
-export const command = makeCommand((...args) => paint(...args));
 let paint = () => {};
+export const command = makeCommand((...args) => paint(...args));
 
 export function mountCommand(field, setTargetMode, targetMode) {
   const hud = document.getElementById('battle-hud');
