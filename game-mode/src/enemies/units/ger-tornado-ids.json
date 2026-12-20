@@ -1,0 +1,75 @@
+{
+ "id": "ger-tornado-ids",
+ "country": "GER",
+ "kind": "jet",
+ "name": "Tornado IDS",
+ "ko": "토네이도 IDS",
+ "size": {
+  "length": 16.72,
+  "span": 13.91,
+  "height": 5.95
+ },
+ "has": {},
+ "count": {
+  "engines": 2,
+  "fins": 1
+ },
+ "k": {
+  "deep": 0.097,
+  "wide": 0.1672,
+  "noseLong": 0.1565,
+  "noseDrop": 0.236,
+  "cabinZ": 0.3,
+  "cabinLong": 0.08,
+  "cabinUp": 0.6495,
+  "spine": 0.6,
+  "tailDeep": 0.4105,
+  "tailWide": 0.9499,
+  "inletZ": 0.0998,
+  "inletW": 0.09,
+  "inletH": 0.0694,
+  "inletY": -0.1,
+  "inletX": 0.684,
+  "wingZ": 0.12,
+  "wingRoot": 0.356,
+  "wingTip": 0.0838,
+  "wingSweep": 0.2,
+  "wingY": 0.1,
+  "lerx": 0.12,
+  "lerxW": 0.05,
+  "tailZ": -0.2532,
+  "tailRoot": 0.162,
+  "tailTip": 0.056,
+  "tailSweep": 0.1136,
+  "tailSpan": 0.2468,
+  "foreZ": 0.27,
+  "foreSpan": 0.3,
+  "finZ": -0.28,
+  "finRoot": 0.1646,
+  "finTip": 0.1561,
+  "finSweep": 0.1422,
+  "finUp": 0.17,
+  "finX": 0.07,
+  "cant": 0.35,
+  "nozzle": 0.02,
+  "nozzleZ": -0.466,
+  "apart": 0.0455
+ },
+ "paint": {
+  "colors": [
+   "#70757d",
+   "#696e76"
+  ],
+  "seed": 4876,
+  "dust": 0.05,
+  "wear": 0.14,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2,
+  "rough": 0.62,
+  "metal": 0.22
+ }
+}

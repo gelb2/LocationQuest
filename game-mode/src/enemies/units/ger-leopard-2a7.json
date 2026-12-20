@@ -1,0 +1,82 @@
+{
+ "id": "ger-leopard-2a7",
+ "country": "GER",
+ "kind": "tank",
+ "name": "Leopard 2A7",
+ "ko": "레오파르트 2A7",
+ "size": {
+  "length": 10.97,
+  "width": 3.7,
+  "height": 2.8,
+  "calibre": 0.12
+ },
+ "has": {
+  "station": true,
+  "wedge": true
+ },
+ "count": {
+  "wheels": 7
+ },
+ "k": {
+  "high": 1,
+  "long": 0.8,
+  "deck": 0.6,
+  "clear": 0.1624,
+  "nose": 0.4338,
+  "glacis": 0.1572,
+  "under": 0.124,
+  "brow": 0.0232,
+  "engine": 0.0662,
+  "engineFrom": -0.2073,
+  "tail": 0.0074,
+  "body": 0.93,
+  "ring": -0.01,
+  "turFront": 0.2848,
+  "turRear": 0.36,
+  "turWide": 0.88,
+  "turNose": 0.68,
+  "turTail": 0.8,
+  "shoulderF": 0.0972,
+  "shoulderR": 0.02,
+  "turLean": 0.07,
+  "bustle": 0.1,
+  "roofFront": 0.1628,
+  "roofMid": 0,
+  "roofRear": 0.02,
+  "wedge": 0.5392,
+  "rake": 0.03,
+  "chin": 0.0256,
+  "gunY": 0.5,
+  "over": 0.22,
+  "evac": 0.25,
+  "wheelR": 0.135,
+  "first": 0.2518,
+  "last": -0.3678,
+  "idler": 0.36,
+  "idlerY": 0.279,
+  "drive": -0.43,
+  "driveY": 0.398,
+  "track": 0.2,
+  "skirt": 0.28,
+  "skirtFront": 0.444,
+  "skirtBack": -0.412,
+  "cupX": 0.2,
+  "cupZ": -0.02,
+  "top": 0.08
+ },
+ "paint": {
+  "colors": [
+   "#5c5c45",
+   "#565641"
+  ],
+  "seed": 2865,
+  "dust": 0.5,
+  "wear": 0.5,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2
+ }
+}

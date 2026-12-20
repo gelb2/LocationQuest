@@ -1,0 +1,238 @@
+{
+ "unit": "fra-vbci",
+ "article": "VBCI",
+ "revision": 1384260108,
+ "wikidata": "Q1422707",
+ "sizes": {
+  "length": {
+   "value": 7.6,
+   "from": "위키백과 VBCI 판 1384260108"
+  },
+  "width": {
+   "value": 2.98,
+   "from": "위키백과 VBCI 판 1384260108"
+  },
+  "height": {
+   "value": 3.0,
+   "from": "위키백과 VBCI 판 1384260108"
+  },
+  "calibre": {
+   "value": 0.025,
+   "from": "위키백과 VBCI 판 1384260108"
+  },
+  "drive": {
+   "value": "Wheel",
+   "from": "위키백과 VBCI 판 1384260108"
+  }
+ },
+ "traits": {
+  "wheeled": "Wheel {{Short description|French wheeled infantry fighting vehicle}} {{Use dmy d",
+  "remote": "would supply unmanned medium-calibre turrets and Protector remote weapons stations in the event th",
+  "turret": "25 mm autocannon"
+ },
+ "wheels": {
+  "count": 4,
+  "gap": 1.25,
+  "sure": 0.05,
+  "wheelR": 0.15,
+  "first": 0.1847,
+  "last": -0.3087,
+  "photos": 6
+ },
+ "check": {
+  "overlap": 0.8869,
+  "photos": 8,
+  "views": [
+   "뒤비스듬",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0124
+  },
+  "parts": [
+   715,
+   58,
+   20
+  ],
+  "triangles": [
+   28704,
+   5984,
+   1988
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.887(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:VBCI in the Musée des Blindés, France.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVBCI_in_the_Mus%C3%A9e_des_Blind%C3%A9s%2C_France.JPG",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Alf van Beem"
+  },
+  {
+   "title": "File:VBCI (Véhicule blindé de combat d'infanterie) (1).JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVBCI_%28V%C3%A9hicule_blind%C3%A9_de_combat_d%27infanterie%29_%281%29.JPG",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Selvejp"
+  },
+  {
+   "title": "File:VBCI, (Véhicule Blindé de Combat de l'Infanterie), French army licence registration '6094 0048', OURCQ 1918 photo-1.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVBCI%2C_%28V%C3%A9hicule_Blind%C3%A9_de_Combat_de_l%27Infanterie%29%2C_French_army_licence_registration_%276094_0048%27%2C_OURCQ_1918_photo-1.JPG",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "AlfvanBeem"
+  },
+  {
+   "title": "File:VBCI, (Véhicule Blindé de Combat de l'Infanterie), French army licence registration '6094 0048', OURCQ 1918 photo-2.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVBCI%2C_%28V%C3%A9hicule_Blind%C3%A9_de_Combat_de_l%27Infanterie%29%2C_French_army_licence_registration_%276094_0048%27%2C_OURCQ_1918_photo-2.JPG",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "AlfvanBeem"
+  },
+  {
+   "title": "File:VBCI, (Véhicule Blindé de Combat de l'Infanterie), French army licence registration '6094 0048', OURCQ 1918 photo-3.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVBCI%2C_%28V%C3%A9hicule_Blind%C3%A9_de_Combat_de_l%27Infanterie%29%2C_French_army_licence_registration_%276094_0048%27%2C_OURCQ_1918_photo-3.JPG",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "AlfvanBeem"
+  },
+  {
+   "title": "File:VBCI, nouvelles couleurs Armée de Terre (14 juillet 2021) (3).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVBCI%2C_nouvelles_couleurs_Arm%C3%A9e_de_Terre_%2814_juillet_2021%29_%283%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Kevin.B"
+  },
+  {
+   "title": "File:-i---i- (51608941007).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A-i---i-_%2851608941007%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Kaitseliit from Estonia"
+  },
+  {
+   "title": "File:-i---i- (51608941712).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A-i---i-_%2851608941712%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Kaitseliit from Estonia"
+  },
+  {
+   "title": "File:-i---i- (51608941732).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A-i---i-_%2851608941732%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Kaitseliit from Estonia"
+  },
+  {
+   "title": "File:-i---i- (51610644600) (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A-i---i-_%2851610644600%29_%28cropped%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Kaitseliit from Estonia"
+  },
+  {
+   "title": "File:2013-07-14 11-50-21-defile-mil-belfort.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2013-07-14_11-50-21-defile-mil-belfort.jpg",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "author": "Thomas Bresson"
+  },
+  {
+   "title": "File:2016-07-14 12-21-27 fete-nat-belfort.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2016-07-14_12-21-27_fete-nat-belfort.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Thomas Bresson"
+  },
+  {
+   "title": "File:2017-07-14 11-25-45 fete-nationale-belfort.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2017-07-14_11-25-45_fete-nationale-belfort.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Thomas Bresson"
+  },
+  {
+   "title": "File:After the military parade, France (2).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAfter_the_military_parade%2C_France_%282%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Ibex73"
+  },
+  {
+   "title": "File:Défilé motorisé - Véhicule Blindé de Combat d'Infanterie (Colmar).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AD%C3%A9fil%C3%A9_motoris%C3%A9_-_V%C3%A9hicule_Blind%C3%A9_de_Combat_d%27Infanterie_%28Colmar%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Gzen92"
+  },
+  {
+   "title": "File:Fin de défilé 14 juillet 2022, Paris Porte d'Orléans (1) 18.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFin_de_d%C3%A9fil%C3%A9_14_juillet_2022%2C_Paris_Porte_d%27Orl%C3%A9ans_%281%29_18.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Ibex73"
+  },
+  {
+   "title": "File:Fin de défilé 14 juillet 2022, Paris Porte d'Orléans (1) 19.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFin_de_d%C3%A9fil%C3%A9_14_juillet_2022%2C_Paris_Porte_d%27Orl%C3%A9ans_%281%29_19.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Ibex73"
+  },
+  {
+   "title": "File:Fin de défilé 14 juillet 2022, Paris Porte d'Orléans (1) 20.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFin_de_d%C3%A9fil%C3%A9_14_juillet_2022%2C_Paris_Porte_d%27Orl%C3%A9ans_%281%29_20.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Ibex73"
+  },
+  {
+   "title": "File:VCBI-1RCA-IMG 5590.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVCBI-1RCA-IMG_5590.jpg",
+   "licence": "CC BY-SA 2.0 fr",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
+   "author": "Rama"
+  },
+  {
+   "title": "File:VCBI-IMG 7138.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVCBI-IMG_7138.JPG",
+   "licence": "CC BY-SA 2.0 fr",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
+   "author": "Rama"
+  },
+  {
+   "title": "File:VCBI-openphotonet PICT6027.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVCBI-openphotonet_PICT6027.JPG",
+   "licence": "CC BY-SA 2.5",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+   "author": "Daniel Steger (Lausanne, Switzerland)"
+  },
+  {
+   "title": "File:VCBI-openphotonet PICT6029.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVCBI-openphotonet_PICT6029.jpg",
+   "licence": "CC BY-SA 2.5",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+   "author": "Daniel Steger"
+  },
+  {
+   "title": "File:Villabé - 2014-10-23 - IMG 6918.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVillab%C3%A9_-_2014-10-23_-_IMG_6918.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Poudou99"
+  },
+  {
+   "title": "File:Villabé - 2014-10-23 - IMG 6920.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVillab%C3%A9_-_2014-10-23_-_IMG_6920.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Poudou99"
+  }
+ ]
+}

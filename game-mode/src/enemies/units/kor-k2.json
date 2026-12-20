@@ -1,0 +1,87 @@
+{
+ "id": "kor-k2",
+ "country": "KOR",
+ "kind": "tank",
+ "name": "K2 Black Panther",
+ "ko": "K2 흑표",
+ "size": {
+  "hull": 7.5,
+  "length": 10.8,
+  "width": 3.6,
+  "height": 2.4,
+  "calibre": 0.12
+ },
+ "has": {
+  "era": true,
+  "autoloader": true,
+  "station": true,
+  "wedge": true
+ },
+ "count": {
+  "wheels": 6
+ },
+ "k": {
+  "high": 1,
+  "long": 0.8,
+  "deck": 0.6,
+  "clear": 0.14,
+  "nose": 0.4222,
+  "glacis": 0.1244,
+  "under": 0.0611,
+  "brow": 0.0064,
+  "engine": 0.0116,
+  "engineFrom": -0.1768,
+  "tail": 0.0228,
+  "body": 0.93,
+  "ring": -0.01,
+  "turFront": 0.346,
+  "turRear": 0.4374,
+  "turWide": 0.718,
+  "turNose": 0.394,
+  "turTail": 0.752,
+  "shoulderF": 0.1896,
+  "shoulderR": -0.1904,
+  "turLean": 0.1084,
+  "bustle": 0,
+  "roofFront": 0.076,
+  "roofMid": 0.072,
+  "roofRear": 0.017,
+  "wedge": 0.35,
+  "rake": 0.0264,
+  "chin": 0.1145,
+  "gunY": 0.5,
+  "over": 0.4,
+  "evac": 0.43,
+  "wheelR": 0.135,
+  "first": 0.2616,
+  "last": -0.2176,
+  "idler": 0.4286,
+  "idlerY": 0.294,
+  "drive": -0.43,
+  "driveY": 0.31,
+  "track": 0.2,
+  "skirt": 0.311,
+  "skirtFront": 0.468,
+  "skirtBack": -0.4,
+  "cupX": 0.2,
+  "cupZ": -0.02,
+  "top": 0.08
+ },
+ "paint": {
+  "colors": [
+   "#514d44",
+   "#726656",
+   "#697248"
+  ],
+  "seed": 2754,
+  "dust": 0.5,
+  "wear": 0.5,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.545,
+   0.618
+  ],
+  "scale": 0.7
+ }
+}

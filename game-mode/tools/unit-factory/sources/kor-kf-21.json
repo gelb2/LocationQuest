@@ -1,0 +1,67 @@
+{
+ "unit": "kor-kf-21",
+ "article": "KAI KF-21 Boramae",
+ "revision": 1392506332,
+ "wikidata": "Q495218",
+ "sizes": {
+  "length": {
+   "value": 16.9,
+   "from": "위키백과 KAI KF-21 Boramae 판 1392506332"
+  },
+  "span": {
+   "value": 11.2,
+   "from": "위키백과 KAI KF-21 Boramae 판 1392506332"
+  },
+  "height": {
+   "value": 4.7,
+   "from": "위키백과 KAI KF-21 Boramae 판 1392506332"
+  }
+ },
+ "traits": {
+  "maybeCanard": "공용 사진에서 앞날개가 없다. 글의 앞날개는 채택되지 않은 초기 안이다",
+  "fins": "공용 사진에서 센 세로 꼬리날개 수"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8927,
+  "photos": 2,
+  "views": [
+   "앞비스듬"
+  ],
+  "gaps": {
+   "span": 0.0085,
+   "length": 0.0016
+  },
+  "parts": [
+   128,
+   37,
+   19
+  ],
+  "triangles": [
+   6016,
+   2124,
+   1176
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.893(기준 0.92)",
+   "사진 수: 맞은 사진 2장(기준 4장)",
+   "방향 수: 본 방향 ['앞비스듬']"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:A South Korean Air Force KF-21, developed by Korea Aerospace Industries, performs an aerial demonstration at the Aerospace and Defense Exhibition in Seoul, South Korea, October 21, 2023.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_South_Korean_Air_Force_KF-21%2C_developed_by_Korea_Aerospace_Industries%2C_performs_an_aerial_demonstration_at_the_Aerospace_and_Defense_Exhibition_in_Seoul%2C_South_Korea%2C_October_21%2C_2023.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Sgt. Alexander Kelly"
+  },
+  {
+   "title": "File:KF-21 prototype 003 and 004 during flight testing.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKF-21_prototype_003_and_004_during_flight_testing.jpg",
+   "licence": "KOGL Type 1",
+   "licenceUrl": "http://www.kogl.or.kr/info/licenseType1.do",
+   "author": "Defense Acquisition Program Administration (DAPA)"
+  }
+ ]
+}

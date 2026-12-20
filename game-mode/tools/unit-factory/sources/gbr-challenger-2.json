@@ -1,0 +1,375 @@
+{
+ "unit": "gbr-challenger-2",
+ "article": "Challenger 2",
+ "revision": 1390288275,
+ "wikidata": "Q234676",
+ "sizes": {
+  "length": {
+   "value": 8.3,
+   "from": "위키백과 Challenger 2 판 1390288275"
+  },
+  "width": {
+   "value": 3.5,
+   "from": "위키백과 Challenger 2 판 1390288275"
+  },
+  "height": {
+   "value": 2.49,
+   "from": "위키백과 Challenger 2 판 1390288275"
+  },
+  "calibre": {
+   "value": 0.12,
+   "from": "위키백과 Challenger 2 판 1390288275"
+  },
+  "calibres-long": {
+   "value": 30,
+   "from": "위키백과 Challenger 2 판 1390288275"
+  },
+  "drive": {
+   "value": "  Hydropneumatic suspension|Hydropneumatic  ",
+   "from": "위키백과 Challenger 2 판 1390288275"
+  }
+ },
+ "traits": {
+  "station": "ent overhangs the left and right front fenders. A remote controlled weapon systems (RCWS) has also been fitted to"
+ },
+ "wheels": {
+  "count": 7,
+  "gap": 0.703,
+  "sure": 0.044,
+  "wheelR": 0.1,
+  "first": 0.3117,
+  "last": -0.3237,
+  "photos": 8
+ },
+ "check": {
+  "overlap": 0.8914,
+  "photos": 19,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0269,
+   "height": 0.0
+  },
+  "parts": [
+   558,
+   114,
+   32
+  ],
+  "triangles": [
+   52820,
+   8232,
+   2556
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.891(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:Challenger 2 external diagram 01.png",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_external_diagram_01.png",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "RajatonRakkaus"
+  },
+  {
+   "title": "File:Challenger 2 Main Battle Tank patrolling outside Basra, Iraq MOD 45148325.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Main_Battle_Tank_patrolling_outside_Basra%2C_Iraq_MOD_45148325.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Graeme Main"
+  },
+  {
+   "title": "File:Challenger 2 (62 KK 40) front-left 2017 Bovington.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_%2862_KK_40%29_front-left_2017_Bovington.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Morio"
+  },
+  {
+   "title": "File:Challenger 2 Main Battle Tank patrolling outside Basra, Iraq MOD 45148321.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Main_Battle_Tank_patrolling_outside_Basra%2C_Iraq_MOD_45148321.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Graeme Main"
+  },
+  {
+   "title": "File:Challenger 2 tank outside the Discovery Museum September 2022.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_tank_outside_the_Discovery_Museum_September_2022.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Nick-D"
+  },
+  {
+   "title": "File:Challenger 2 MBT on Sailsbury Plain.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_MBT_on_Sailsbury_Plain.jpg",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "author": "Bthebest ( talk )"
+  },
+  {
+   "title": "File:Challenger 2 Tank Firing a Shell MOD 45157421.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_Firing_a_Shell_MOD_45157421.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)"
+  },
+  {
+   "title": "File:Challenger 2 UA.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_UA.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "82nd Air Assault Brigade (Ukraine)"
+  },
+  {
+   "title": "File:Exercise Saif Sareea 3 Challenger 2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AExercise_Saif_Sareea_3_Challenger_2.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Ministry of Defence (UK)"
+  },
+  {
+   "title": "File:A British Royal Scots Dragon Guards, Challenger 2 MBT.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_British_Royal_Scots_Dragon_Guards%2C_Challenger_2_MBT.JPG",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Gustavo Olgiati, U.S. Army"
+  },
+  {
+   "title": "File:A Challenger 2 MBT firing as part of the Royal Welsh Battle Group during Exercise Prairie Lightning. MOD 45158851.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Challenger_2_MBT_firing_as_part_of_the_Royal_Welsh_Battle_Group_during_Exercise_Prairie_Lightning._MOD_45158851.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Sgt Mark Webster RLC"
+  },
+  {
+   "title": "File:A Challenger 2 Main Battle Tank from the Royal Dragoon Guards MOD 45149718.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Challenger_2_Main_Battle_Tank_from_the_Royal_Dragoon_Guards_MOD_45149718.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Ian Forsyth RLC"
+  },
+  {
+   "title": "File:A Challenger 2 Main Battle Tank from the Royal Scots Dragoon Guards. GERMANY. 21-01-2003 MOD 45142222.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Challenger_2_Main_Battle_Tank_from_the_Royal_Scots_Dragoon_Guards._GERMANY._21-01-2003_MOD_45142222.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "PICTURE BY : Cpl Paul Jarvis RLC"
+  },
+  {
+   "title": "File:A Challenger 2 crosses into Iraq. 21-03-2003 MOD 45142823.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Challenger_2_crosses_into_Iraq._21-03-2003_MOD_45142823.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Paul (Jabba) Jarvis RLC"
+  },
+  {
+   "title": "File:A QRL Challenger 2 at a media demonstratio. Kuwait. 13-03-2003 MOD 45142648.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_QRL_Challenger_2_at_a_media_demonstratio._Kuwait._13-03-2003_MOD_45142648.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Paul (Jabba) Jarvis RLC"
+  },
+  {
+   "title": "File:British Challenger 2 and Polish Leopard 2 Tank Operating Together MOD 45158296.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABritish_Challenger_2_and_Polish_Leopard_2_Tank_Operating_Together_MOD_45158296.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "SSgt Mark Nesbit RLC (Phot)"
+  },
+  {
+   "title": "File:Challenger 2 (62 KK 40) front 2017 Bovington.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_%2862_KK_40%29_front_2017_Bovington.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Morio"
+  },
+  {
+   "title": "File:Challenger 2 - Saber Junction 2012.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_-_Saber_Junction_2012.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army Europe photo by Spc. Joshua Leonard"
+  },
+  {
+   "title": "File:Challenger 2 FV4034 - Megatron (7527720374).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_FV4034_-_Megatron_%287527720374%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Simon Q from United Kingdom"
+  },
+  {
+   "title": "File:Challenger 2 Live Firing MOD 45155086.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Live_Firing_MOD_45155086.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Ross Fernie RLC"
+  },
+  {
+   "title": "File:Challenger 2 MBT (51571651142).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_MBT_%2851571651142%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Airwolfhound from Hertfordshire, UK"
+  },
+  {
+   "title": "File:Challenger 2 MBT (51571651627).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_MBT_%2851571651627%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Airwolfhound from Hertfordshire, UK"
+  },
+  {
+   "title": "File:Challenger 2 MBT (51573149204).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_MBT_%2851573149204%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Airwolfhound from Hertfordshire, UK"
+  },
+  {
+   "title": "File:Challenger 2 MBT in Estonia-902250.jpeg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_MBT_in_Estonia-902250.jpeg",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Andrii Nikolaienko"
+  },
+  {
+   "title": "File:Challenger 2 MOD 45149096.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_MOD_45149096.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Steve Dock"
+  },
+  {
+   "title": "File:Challenger 2 MOD 45149223.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_MOD_45149223.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Graeme Main"
+  },
+  {
+   "title": "File:Challenger 2 Main Battle Tank MOD 45150226.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Main_Battle_Tank_MOD_45150226.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Russ Nolan RLC"
+  },
+  {
+   "title": "File:Challenger 2 Main Battle Tank MOD 45150230.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Main_Battle_Tank_MOD_45150230.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Russ Nolan RLC"
+  },
+  {
+   "title": "File:Challenger 2 Tank During Amphibious Demonstration MOD 45152078.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_During_Amphibious_Demonstration_MOD_45152078.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Kellie Williams, RLC"
+  },
+  {
+   "title": "File:Challenger 2 Tank During Amphibious Demonstration MOD 45152080.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_During_Amphibious_Demonstration_MOD_45152080.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Kellie Williams, RLC"
+  },
+  {
+   "title": "File:Challenger 2 Tank Live Firing During Exercise - Flickr - Defence Images.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_Live_Firing_During_Exercise_-_Flickr_-_Defence_Images.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Defence Images from London, United Kingdom"
+  },
+  {
+   "title": "File:Challenger 2 Tank Live Firing During Exercise MOD 45155713.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_Live_Firing_During_Exercise_MOD_45155713.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Wes Calder RLC"
+  },
+  {
+   "title": "File:Challenger 2 Tank Live Firing During Exercise MOD 45155718.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_Live_Firing_During_Exercise_MOD_45155718.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Wes Calder RLC"
+  },
+  {
+   "title": "File:Challenger 2 Tank MOD 45148907.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_MOD_45148907.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Russ Nolan RLC"
+  },
+  {
+   "title": "File:Challenger 2 Tank MOD 45149095.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_MOD_45149095.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Steve Dock"
+  },
+  {
+   "title": "File:Challenger 2 Tank MOD 45149253.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_MOD_45149253.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Graeme Main"
+  },
+  {
+   "title": "File:Challenger 2 Tank Moving Quickly During Exercise in Poland MOD 45158299.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_Moving_Quickly_During_Exercise_in_Poland_MOD_45158299.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "SSgt Mark Nesbit RLC (Phot)"
+  },
+  {
+   "title": "File:Challenger 2 Tank on Exercise Urban Warrior MOD 45154850.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_on_Exercise_Urban_Warrior_MOD_45154850.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Corporal Mark Larner RY"
+  },
+  {
+   "title": "File:Challenger 2 Tank on Salisbury Plain MOD 45157662.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_on_Salisbury_Plain_MOD_45157662.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)"
+  },
+  {
+   "title": "File:Challenger 2 Training Tank (52932021596).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Training_Tank_%2852932021596%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Airwolfhound from Hertfordshire, UK"
+  },
+  {
+   "title": "File:Challenger 2 Training Tank (52932178229).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Training_Tank_%2852932178229%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Airwolfhound from Hertfordshire, UK"
+  },
+  {
+   "title": "File:Challenger 2 at Land Combat Power Visit MOD 45165203.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_at_Land_Combat_Power_Visit_MOD_45165203.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Sergeant Steve Blake RLC"
+  },
+  {
+   "title": "File:Challenger 2 at speed, Oman, 25-09-2001. MOD 45140649.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_at_speed%2C_Oman%2C_25-09-2001._MOD_45140649.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "WO2 Pete Bristo MBE"
+  }
+ ]
+}

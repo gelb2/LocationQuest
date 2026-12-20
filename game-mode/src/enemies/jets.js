@@ -8,12 +8,12 @@ import { tankRoot } from '../tank/hull.js';
 import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
 import { spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
 import { enemies, enemyGroup, hpBgMat } from './assets.js';
+import { buildUnit } from './factory/unit.js';
+import { specOf } from './units/index.js';
 
 
 // --- HIGH-ALTITUDE DIVE-BOMBING FIGHTER JET (KF-15K / KF-21 STYLE) & FREE-FALL BOMBS ---
-const jetBodyMat = new THREE.MeshStandardMaterial({ color: 0x67717b, roughness: 0.44, metalness: 0.56 });
 const jetDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b424a, roughness: 0.50, metalness: 0.62 });
-const jetCanopyMat = new THREE.MeshStandardMaterial({ color: 0x1e2c38, roughness: 0.14, metalness: 0.78 });
 const jetAbMat = new THREE.MeshBasicMaterial({ color: 0xff9a38, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false });
 const jetShadowMat = new THREE.MeshBasicMaterial({ color: 0x050608, transparent: true, opacity: 0.44, depthWrite: false, side: THREE.DoubleSide });
 const bombMat = new THREE.MeshStandardMaterial({ color: 0x3f4738, roughness: 0.68, metalness: 0.35 });
@@ -22,108 +22,11 @@ const bombNoseMat = new THREE.MeshStandardMaterial({ color: 0xd9b33a, roughness:
 export const freeFallBombs = [];
 const jetFlares = [];
 
-export function buildFighterJetMesh() {
-  const root = new THREE.Group();
-  const bodyPivot = new THREE.Group();
-  root.add(bodyPivot);
-
-  // Sleek twin-engine fuselage (+Z forward)
-  const fuse = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.95, 11.4), jetBodyMat);
-  fuse.castShadow = true;
-  bodyPivot.add(fuse);
-
-  // Pointed radar nose cone
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.86, 4.4, 8), jetDarkMat);
-  nose.rotation.x = Math.PI * 0.5;
-  nose.position.z = 7.9;
-  bodyPivot.add(nose);
-
-  // Tinted bubble canopy
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.62, 3.2), jetCanopyMat);
-  canopy.position.set(0, 0.62, 3.3);
-  bodyPivot.add(canopy);
-
-  // Twin side air intakes
-  for (const sx of [-1, 1]) {
-    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.88, 4.8), jetDarkMat);
-    intake.position.set(sx * 1.28, -0.05, 1.1);
-    bodyPivot.add(intake);
-  }
-
-  // Swept trapezoidal main wings (high readability from top-down camera)
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(0.9, 2.2);
-  wingShape.lineTo(6.9, -1.8);
-  wingShape.lineTo(6.9, -3.5);
-  wingShape.lineTo(0.9, -3.2);
-  wingShape.closePath();
-  const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.18, bevelEnabled: false });
-  wingGeo.rotateX(Math.PI * 0.5);
-  const rWing = new THREE.Mesh(wingGeo, jetBodyMat);
-  rWing.position.y = 0.08; rWing.castShadow = true;
-  bodyPivot.add(rWing);
-  const lWing = rWing.clone();
-  lWing.scale.x = -1;
-  bodyPivot.add(lWing);
-
-  // Horizontal tailplanes
-  for (const sx of [-1, 1]) {
-    const hStab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 1.8), jetDarkMat);
-    hStab.position.set(sx * 2.2, -0.05, -5.2);
-    hStab.rotation.y = sx * 0.35;
-    bodyPivot.add(hStab);
-  }
-
-  // Twin canted vertical tail stabilizers (F-15K / KF-21 signature)
-  for (const sx of [-1, 1]) {
-    const vFin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.35, 2.6), jetBodyMat);
-    vFin.position.set(sx * 1.35, 1.35, -4.6);
-    vFin.rotation.z = -sx * 0.22;
-    vFin.rotation.x = -0.24;
-    bodyPivot.add(vFin);
-  }
-
-  // Twin exhaust nozzles & afterburner cones
-  const abCones = [];
-  for (const sx of [-0.62, 0.62]) {
-    const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.1, 10), jetDarkMat);
-    noz.rotation.x = Math.PI * 0.5;
-    noz.position.set(sx, -0.05, -6.1);
-    bodyPivot.add(noz);
-
-    const ab = new THREE.Mesh(new THREE.ConeGeometry(0.40, 3.8, 10), jetAbMat);
-    ab.rotation.x = -Math.PI * 0.5;
-    ab.position.set(sx, -0.05, -8.3);
-    bodyPivot.add(ab);
-    abCones.push(ab);
-  }
-
-  // 4 underwing Mk.82 free-fall bombs on pylons (hidden as they drop)
-  const pylonBombs = [];
-  [-3.4, -2.2, 2.2, 3.4].forEach(bx => {
-    const bg = new THREE.Group();
-    bg.position.set(bx, -0.42, -0.4);
-    const bBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.9, 8), bombMat);
-    bBody.rotation.x = Math.PI * 0.5;
-    bg.add(bBody);
-    const bTip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 8), bombNoseMat);
-    bTip.rotation.x = Math.PI * 0.5; bTip.position.z = 1.15;
-    bg.add(bTip);
-    bodyPivot.add(bg);
-    pylonBombs.push(bg);
-  });
-
-  // Fast ground-sweeping shadow silhouette (diegetic high-altitude telegraph)
+export function buildFighterJetMesh(tier = 0, spec = specOf('jet')) {
+  const unit = buildUnit('jet', spec, tier), { root, bodyPivot, pylonBombs } = unit, abCones = [];
   const shGrp = new THREE.Group();
-  const shFuse = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 14.5), jetShadowMat);
-  shFuse.rotation.x = -Math.PI * 0.5;
-  shGrp.add(shFuse);
-  const shWing = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 4.6), jetShadowMat);
-  shWing.rotation.x = -Math.PI * 0.5; shWing.position.z = -1.2;
-  shGrp.add(shWing);
-  const shTail = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 2.2), jetShadowMat);
-  shTail.rotation.x = -Math.PI * 0.5; shTail.position.z = -5.4;
-  shGrp.add(shTail);
+  for (const [x, y, z, r] of unit.burners) { const ab = new THREE.Mesh(new THREE.ConeGeometry(r * 0.8, 3.8, 14), jetAbMat); ab.rotation.x = -Math.PI * 0.5; ab.position.set(x, y, z); bodyPivot.add(ab); abCones.push(ab); }
+  const { L, S, W, wz, wr } = unit.shade; for (const [w, d, z] of [[W, L * 0.94, 0], [S * 0.94, wr, wz], [S * 0.5, L * 0.12, -L * 0.36]]) { const part = new THREE.Mesh(new THREE.PlaneGeometry(w, d), jetShadowMat); part.rotation.x = -Math.PI * 0.5; part.position.z = z; shGrp.add(part); }
 
   // HP bar
   const barW = 5.4;
@@ -137,7 +40,7 @@ export function buildFighterJetMesh() {
   hpGroup.add(fill);
   root.add(hpGroup);
 
-  return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, shadowMesh: shGrp };
+  return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, shadowMesh: shGrp, spec };
 }
 
 // 폭탄은 한 번 만들어 두고 같은 지오메트리로 떨어뜨린다.
@@ -206,7 +109,7 @@ export function spawnFighterJetSortie(initialDelay = 0) {
   enemyGroup.add(jm.root);
   const e = {
     id: late.enemySeq++, kind: 'air', isJet: true, alive: true, crushLevel: 99, stationary: true,
-    hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW,
+    hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW, spec: jm.spec,
     root: jm.root, bodyPivot: jm.bodyPivot, hpGroup: jm.hpGroup, fill: jm.fill, fillMat: jm.fillMat,
     abCones: jm.abCones, pylonBombs: jm.pylonBombs, shadowMesh: jm.shadowMesh,
     turretGrp: null, wheels: [], mainRotor: null, tailRotor: null,

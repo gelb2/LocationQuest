@@ -1,0 +1,78 @@
+{
+ "id": "kor-k21",
+ "country": "KOR",
+ "kind": "carrier",
+ "name": "K21",
+ "ko": "K21",
+ "size": {
+  "length": 6.9,
+  "width": 3.4,
+  "height": 2.6
+ },
+ "has": {
+  "turret": true,
+  "missile": true,
+  "camo": true
+ },
+ "count": {
+  "wheels": 6
+ },
+ "k": {
+  "high": 1,
+  "long": 1,
+  "roof": 0.78,
+  "clear": 0.13,
+  "nose": 0.532,
+  "glacis": 0.42,
+  "under": 0.0912,
+  "rear": 0.02,
+  "rise": 0.009,
+  "waist": 0.6064,
+  "lean": 0.073,
+  "belly": 0.12,
+  "body": 0.96,
+  "chin": 0.5,
+  "blunt": 0.143,
+  "rearCut": 0.02,
+  "crown": -0.0112,
+  "wheelR": 0.1808,
+  "first": 0.34,
+  "last": -0.32,
+  "pairA": 0,
+  "pairB": 0,
+  "tread": 0.13,
+  "idler": 0.4184,
+  "idlerY": 0.3858,
+  "drive": -0.43,
+  "driveY": 0.3352,
+  "track": 0.2,
+  "skirt": 0.249,
+  "skirtFront": 0.5,
+  "skirtBack": -0.44,
+  "ring": -0.064,
+  "turLong": 0.46,
+  "turWide": 0.796,
+  "turHigh": 0.2,
+  "turSlope": 0.2192,
+  "turShift": 0.4372,
+  "over": 0.1,
+  "gunY": 0.5,
+  "top": 0.05,
+  "offset": 0
+ },
+ "paint": {
+  "colors": [
+   "#6a6e56",
+   "#646751"
+  ],
+  "seed": 3195,
+  "dust": 0.45,
+  "wear": 0.42,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2
+ }
+}
