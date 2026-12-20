@@ -6,7 +6,7 @@
  "sizes": {
   "length": {
    "value": 9.87,
-   "from": "위키백과 Leclerc (tank) 판 1386381335"
+   "from": "https://soldier.army.mod.uk/media/huin0gue/soldier-jul-2018.pdf#page=37"
   },
   "width": {
    "value": 3.6,
@@ -27,50 +27,53 @@
   "road-wheels": {
    "value": 6,
    "from": "위키백과(de) Leclerc (Panzer): sechs Laufrollen"
+  },
+  "hull": {
+   "value": 6.88,
+   "from": "위키백과 Leclerc (tank) 판 1386381335"
   }
  },
  "traits": {
   "autoloader": "3<ref name=TGelbart /> (Commander, gunner",
   "station": "ogrammable high-explosive round. * FN Herstal T2B remote weapon station. * Obsolescence management of t",
-  "wheels": "위키백과(de) Leclerc (Panzer): sechs Laufrollen"
+  "wheels": "공용 사진 Leclerc p1040615.jpg의 옆면에서 센 값",
+  "turretShape": "공용 사진에서 본 모양: 각진 긴 포탑"
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8759,
-  "photos": 20,
+  "overlap": 0.8451,
+  "whole": 0.8342,
+  "photos": 7,
   "views": [
    "뒤",
    "뒤비스듬",
    "앞",
-   "앞비스듬",
-   "옆"
+   "앞비스듬"
   ],
   "gaps": {
-   "width": 0.0261,
+   "width": 0.0044,
+   "length": 0.0128,
    "height": 0.0
   },
   "parts": [
-   548,
-   111,
-   32
+   582,
+   166,
+   38
   ],
   "triangles": [
-   55980,
-   8060,
-   2556
+   54682,
+   10446,
+   2916
   ],
-  "wrong": [
-   "겹침: 평균 겹침 0.876(기준 0.92)"
-  ]
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
  },
  "photos": [
-  {
-   "title": "File:Leclerc-IMG 1744-b (vect).svg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc-IMG_1744-b_%28vect%29.svg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Habib M'henni / Habib M'henni"
-  },
   {
    "title": "File:Leclerc p1040612.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc_p1040612.jpg",
@@ -86,130 +89,11 @@
    "author": "David Monniaux"
   },
   {
-   "title": "File:Leclerc p1040615.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc_p1040615.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "David Monniaux"
-  },
-  {
-   "title": "File:Leclerc p1040703 cropped.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc_p1040703_cropped.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "David Monniaux"
-  },
-  {
-   "title": "File:Leclerc p1040705 cropped.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc_p1040705_cropped.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "David Monniaux"
-  },
-  {
-   "title": "File:Leclerc-IMG 1744-b.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc-IMG_1744-b.jpg",
-   "licence": "CC BY-SA 2.0 fr",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
-   "author": "Rama"
-  },
-  {
-   "title": "File:Leclerc-triebw-satory06.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc-triebw-satory06.JPG",
-   "licence": "CC BY-SA 3.0 de",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
-   "author": "Uhde"
-  },
-  {
-   "title": "File:Leo 2 Imp, M1 Abrams, Leclerc under strv NY utprovning 1.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeo_2_Imp%2C_M1_Abrams%2C_Leclerc_under_strv_NY_utprovning_1.jpg",
-   "licence": "PDM-owner",
-   "licenceUrl": "",
-   "author": "Sveriges försvarsmakt"
-  },
-  {
-   "title": "File:French Leclerc main battle tank during Strong Europe Tank Challenge exercise, 2017.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AFrench_Leclerc_main_battle_tank_during_Strong_Europe_Tank_Challenge_exercise%2C_2017.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Staff Sgt. Kathleen Polanco; 7th Army Training Command"
-  },
-  {
-   "title": "File:LECLERC named Duroc, Tanks in the Musée des Blindés, France, pic-1.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALECLERC_named_Duroc%2C_Tanks_in_the_Mus%C3%A9e_des_Blind%C3%A9s%2C_France%2C_pic-1.JPG",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Alf van Beem"
-  },
-  {
-   "title": "File:LECLERC named Duroc, Tanks in the Musée des Blindés, France, pic-2.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALECLERC_named_Duroc%2C_Tanks_in_the_Mus%C3%A9e_des_Blind%C3%A9s%2C_France%2C_pic-2.JPG",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Alf van Beem"
-  },
-  {
-   "title": "File:LECLERC named Duroc, Tanks in the Musée des Blindés, France, pic-3.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALECLERC_named_Duroc%2C_Tanks_in_the_Mus%C3%A9e_des_Blind%C3%A9s%2C_France%2C_pic-3.JPG",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Alf van Beem"
-  },
-  {
-   "title": "File:LECLERC prototype named Foch, Tanks in the Musée des Blindés, France, pic-1.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALECLERC_prototype_named_Foch%2C_Tanks_in_the_Mus%C3%A9e_des_Blind%C3%A9s%2C_France%2C_pic-1.JPG",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Alf van Beem"
-  },
-  {
-   "title": "File:Leclerc MBT DSC00832-clean.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc_MBT_DSC00832-clean.jpg",
-   "licence": "CC BY-SA 1.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/1.0",
-   "author": ""
-  },
-  {
-   "title": "File:Leclerc p1040703 cropped boosted colors.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc_p1040703_cropped_boosted_colors.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "David Monniaux"
-  },
-  {
-   "title": "File:Leclerc-IMG 1395.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc-IMG_1395.jpg",
-   "licence": "CC BY-SA 2.0 fr",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
-   "author": "Rama"
-  },
-  {
-   "title": "File:Leclerc-IMG 1396.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc-IMG_1396.jpg",
-   "licence": "CC BY-SA 2.0 fr",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
-   "author": "Rama"
-  },
-  {
    "title": "File:Leclerc-IMG 1744.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc-IMG_1744.jpg",
    "licence": "CC BY-SA 2.0 fr",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
    "author": "Rama"
-  },
-  {
-   "title": "File:LeClerc MBT photo-1.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeClerc_MBT_photo-1.JPG",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Alf van Beem"
-  },
-  {
-   "title": "File:LeClerc MBT photo-2.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeClerc_MBT_photo-2.JPG",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Alf van Beem"
   },
   {
    "title": "File:LeClerc MBT photo-3.JPG",
@@ -219,32 +103,11 @@
    "author": "AlfvanBeem"
   },
   {
-   "title": "File:Prototype Leclerc MBT ‘6904-0116’ “FOCH” at Musée des Blindés, Saumur, France (53360617095).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3APrototype_Leclerc_MBT_%E2%80%986904-0116%E2%80%99_%E2%80%9CFOCH%E2%80%9D_at_Mus%C3%A9e_des_Blind%C3%A9s%2C_Saumur%2C_France_%2853360617095%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Alan Wilson from Peterborough, Cambs, UK"
-  },
-  {
-   "title": "File:Strong Europe Tank Challenge 2018 (40967137160).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AStrong_Europe_Tank_Challenge_2018_%2840967137160%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "7th Army Training Command from Grafenwoehr, Germany"
-  },
-  {
    "title": "File:Concorde à l'entrée 875.JPG",
    "page": "https://commons.wikimedia.org/wiki/File%3AConcorde_%C3%A0_l%27entr%C3%A9e_875.JPG",
    "licence": "CC BY-SA 3.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
    "author": "G.Garitan"
-  },
-  {
-   "title": "File:Panhard VBL (Vèhicule Blindé Legér), French army licence registration '6924 0057' pic1.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3APanhard_VBL_%28V%C3%A8hicule_Blind%C3%A9_Leg%C3%A9r%29%2C_French_army_licence_registration_%276924_0057%27_pic1.JPG",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "AlfvanBeem"
   },
   {
    "title": "File:Parade14juillet2014Cachan10.jpg",
@@ -259,41 +122,6 @@
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Barraki"
-  },
-  {
-   "title": "File:SETC France’s CBRN-E Lane (28711336178).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ASETC_France%E2%80%99s_CBRN-E_Lane_%2828711336178%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "7th Army Training Command from Grafenwoehr, Germany"
-  },
-  {
-   "title": "File:SETC France’s CBRN-E Lane (40777451330).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ASETC_France%E2%80%99s_CBRN-E_Lane_%2840777451330%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "7th Army Training Command from Grafenwoehr, Germany"
-  },
-  {
-   "title": "File:SETC France’s CBRN-E Lane (40777463240).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ASETC_France%E2%80%99s_CBRN-E_Lane_%2840777463240%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "7th Army Training Command from Grafenwoehr, Germany"
-  },
-  {
-   "title": "File:SETC France’s Defensive Operations Lane (28688863048).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ASETC_France%E2%80%99s_Defensive_Operations_Lane_%2828688863048%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "7th Army Training Command from Grafenwoehr, Germany"
-  },
-  {
-   "title": "File:SETC France’s Defensive Operations Lane (40754307190).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ASETC_France%E2%80%99s_Defensive_Operations_Lane_%2840754307190%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "7th Army Training Command from Grafenwoehr, Germany"
   }
  ]
 }
