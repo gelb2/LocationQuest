@@ -1,207 +1,92 @@
 {
- "unit": "gbr-typhoon",
- "article": "Eurofighter Typhoon",
- "revision": 1391660509,
- "wikidata": "Q151384",
- "sizes": {
-  "length": {
-   "value": 15.96,
-   "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+  "unit": "gbr-typhoon",
+  "article": "Eurofighter Typhoon",
+  "revision": 1391660509,
+  "wikidata": "Q151384",
+  "sizes": {
+    "length": {
+      "value": 15.96,
+      "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+    },
+    "span": {
+      "value": 10.95,
+      "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+    },
+    "height": {
+      "value": 5.28,
+      "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+    },
+    "eng1-number": {
+      "value": 2,
+      "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+    }
   },
-  "span": {
-   "value": 10.95,
-   "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+  "traits": {
+    "maybeChin": "acement of the side-mounted engine intakes with a chin intake. The ACA was to be powered by a",
+    "canard": "a European multinational twin-engine, supersonic, canard delta wing, multirole fighter. The Typhoon wa",
+    "fins": "공용 사진에서 센 세로 꼬리날개 수"
   },
-  "height": {
-   "value": 5.28,
-   "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+  "wheels": null,
+  "check": {
+    "overlap": 0.8144,
+    "photos": 15,
+    "views": [
+      "뒤비스듬",
+      "앞",
+      "앞비스듬",
+      "옆",
+      "위"
+    ],
+    "gaps": {
+      "span": 0.0087,
+      "length": 0.001
+    },
+    "parts": [
+      125,
+      34,
+      17
+    ],
+    "triangles": [
+      5816,
+      1988,
+      1084
+    ],
+    "wrong": [
+      "겹침: 평균 겹침 0.814(기준 0.92)"
+    ]
   },
-  "eng1-number": {
-   "value": 2,
-   "from": "위키백과 Eurofighter Typhoon 판 1391660509"
-  }
- },
- "traits": {
-  "maybeChin": "acement of the side-mounted engine intakes with a chin intake. The ACA was to be powered by a",
-  "canard": "a European multinational twin-engine, supersonic, canard delta wing, multirole fighter. The Typhoon wa",
-  "fins": "공용 사진에서 센 세로 꼬리날개 수"
- },
- "wheels": null,
- "check": {
-  "overlap": 0.8144,
-  "photos": 15,
-  "views": [
-   "뒤비스듬",
-   "앞",
-   "앞비스듬",
-   "옆",
-   "위"
-  ],
-  "gaps": {
-   "span": 0.0087,
-   "length": 0.001
-  },
-  "parts": [
-   125,
-   34,
-   17
-  ],
-  "triangles": [
-   5816,
-   1988,
-   1084
-  ],
-  "wrong": [
-   "겹침: 평균 겹침 0.814(기준 0.92)"
+  "photos": [
+    {
+      "title": "File:Eurofighter Typhoon F2.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_F2.JPG",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "Lorenzo Tomasi",
+      "sha256": "76882f0cdcbe5f92e97afd4bbf416303823ed551357ec3bdd97d6fdb217fb496"
+    },
+    {
+      "title": "File:Eurofighter Typhoon - RIAT 2015 (22887977172).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_-_RIAT_2015_%2822887977172%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Airwolfhound from Hertfordshire, UK",
+      "sha256": "8ea261db1e6db70ddb27ac601f9dfe58052b3eeb2d4f19bc02b1cff42180e4d7"
+    },
+    {
+      "title": "File:RAF Typhoons, Abacete AFB, Trident Juncture 15 (21812281053).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ARAF_Typhoons%2C_Abacete_AFB%2C_Trident_Juncture_15_%2821812281053%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Allied Joint Force Command Brunssum",
+      "sha256": "d76066628a9efb3c014335a9d31bd4750d548a651afd1925660852a115863990"
+    },
+    {
+      "title": "File:Eurofighter Typhoon - RIAT 2015 (21493670048).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_-_RIAT_2015_%2821493670048%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Airwolfhound from Hertfordshire, UK",
+      "sha256": "93ae350025761220e7daa3455c072fe2d049e29cc4d427147482193ded2997b7"
+    }
   ]
- },
- "photos": [
-  {
-   "title": "File:Eurofighter Typhoon line drawing.svg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_line_drawing.svg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Inductiveload"
-  },
-  {
-   "title": "File:Eurofighter Typhoon Sanicole Airshow 2024 22-09-2024 13-46-36.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_Sanicole_Airshow_2024_22-09-2024_13-46-36.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Paul Hermans"
-  },
-  {
-   "title": "File:Eurofighter Typhoon \"Ghost Tiger\".jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_%22Ghost_Tiger%22.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Juergen Schiffmann"
-  },
-  {
-   "title": "File:Eurofighter Typhoon (T) ‘ZH590’ (24197505331).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_%28T%29_%E2%80%98ZH590%E2%80%99_%2824197505331%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Alan Wilson from Stilton, Peterborough, Cambs, UK"
-  },
-  {
-   "title": "File:Eurofighter Typhoon - RIAT 2014 (14698283485).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_-_RIAT_2014_%2814698283485%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Tim Felce (Airwolfhound)"
-  },
-  {
-   "title": "File:Eurofighter Typhoon - RIAT 2015 (21493670048).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_-_RIAT_2015_%2821493670048%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Airwolfhound from Hertfordshire, UK"
-  },
-  {
-   "title": "File:Eurofighter Typhoon - RIAT 2015 (22887977172).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_-_RIAT_2015_%2822887977172%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Airwolfhound from Hertfordshire, UK"
-  },
-  {
-   "title": "File:Eurofighter Typhoon 31+00 Ghost Tiger 1.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_31%2B00_Ghost_Tiger_1.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Sebastian Koppehel"
-  },
-  {
-   "title": "File:Eurofighter Typhoon 31+00 Ghost Tiger 2.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_31%2B00_Ghost_Tiger_2.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Sebastian Koppehel"
-  },
-  {
-   "title": "File:Eurofighter Typhoon 7L-WB at AirPower19 (48706909761).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_7L-WB_at_AirPower19_%2848706909761%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "TehWulf"
-  },
-  {
-   "title": "File:Eurofighter Typhoon Germany 30+73 Laage (17709612549).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_Germany_30%2B73_Laage_%2817709612549%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "bomberpilot"
-  },
-  {
-   "title": "File:Eurofighter Typhoon Germany 30+73 Laage (17895859685).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_Germany_30%2B73_Laage_%2817895859685%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "bomberpilot"
-  },
-  {
-   "title": "File:Eurofighter Typhoon Luftwaffe 30+90.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_Luftwaffe_30%2B90.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Clemens Vasters"
-  },
-  {
-   "title": "File:Eurofighter Typhoon Luftwaffe.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_Luftwaffe.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "TunaFish Spotting"
-  },
-  {
-   "title": "File:Eurofighter Typhoon S Germany Air Force \"Bavarian Tigers\" 30-29 (9631658780).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_S_Germany_Air_Force_%22Bavarian_Tigers%22_30-29_%289631658780%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Curimedia | P H O T O G R A P H Y"
-  },
-  {
-   "title": "File:Eurofighter Typhoon prototype, Imperial War Museum, Duxford (11697411216).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_prototype%2C_Imperial_War_Museum%2C_Duxford_%2811697411216%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Roland Turner from Birmingham, Great Britain"
-  },
-  {
-   "title": "File:DASS by numbers.png",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADASS_by_numbers.png",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Dave Hamster (the first photo) + User:MatthiasKabel (the second photo) + User:Sorruno (the own work)"
-  },
-  {
-   "title": "File:RAF Typhoons, Abacete AFB, Trident Juncture 15 (21812281053).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ARAF_Typhoons%2C_Abacete_AFB%2C_Trident_Juncture_15_%2821812281053%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Allied Joint Force Command Brunssum"
-  },
-  {
-   "title": "File:2019 Royal International Air Tattoo 1P4A6438 (48380971916).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A2019_Royal_International_Air_Tattoo_1P4A6438_%2848380971916%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "wallycacsabre"
-  },
-  {
-   "title": "File:2019 Royal International Air Tattoo 1P4A6455 (48381029087).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A2019_Royal_International_Air_Tattoo_1P4A6455_%2848381029087%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "wallycacsabre"
-  },
-  {
-   "title": "File:2019 Royal International Air Tattoo 1P4A6459 (48381109492).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A2019_Royal_International_Air_Tattoo_1P4A6459_%2848381109492%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "wallycacsabre"
-  }
- ]
 }
