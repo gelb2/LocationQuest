@@ -13,7 +13,7 @@ import { prepareNamsanBuildings } from './buildings.js';
 import { shapeBuffers, tileShapes } from './tile-shapes.js';
 
 let region;
-onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds, replaced } }) => {
+onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned } }) => {
   try {
     if (scene) region = scene;
     let data, shapes;
@@ -28,7 +28,7 @@ onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds,
         prepareNamsanBuildings(own);
         applyBuildingSettings(own, tile.settings);
         if (tile.settings && Object.keys(tile.settings).length) markRidges(own);
-        shapes = tileShapes(own, replaced);
+        shapes = tileShapes(own, replaced, owned);
       }
       data = paintedTile({ ...own, places: { landmarks } });
     } else {

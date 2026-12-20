@@ -14,7 +14,7 @@ export class SoundLibrary {
     this.voices = new Map();    // 이름 -> [{ src, gain, at }]
     this.listener = null;       // 듣는 쪽 카메라
     // 페이지 주소가 /game-mode(끝 빗금 없음)여도 파일 위치가 어긋나지 않게 빌드의 base 에서 잡는다.
-    this.manifestUrl = new URL(import.meta.env.BASE_URL + 'audio/sounds.json', location.origin).href;
+    this.manifestUrl = new URL('/game-mode/audio/sounds.json', location.origin).href;
     this.state = 'idle';        // idle | none | listed | decoding | ready
     this._turn = new Map();
     this._done = new Set();

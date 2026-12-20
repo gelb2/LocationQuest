@@ -135,7 +135,7 @@ export const bldBrickMat = new THREE.MeshStandardMaterial({ map: texBrick, rough
 export const bldOfficetelMat = new THREE.MeshStandardMaterial({ map: texOfficetel, roughness: 0.80, metalness: 0.12 });
 export const bldDmgMat = new THREE.MeshStandardMaterial({ color: 0x3f3c38, roughness: 0.96, metalness: 0.08 });
 export const exposedCoreMat = new THREE.MeshStandardMaterial({ color: 0x35322e, roughness: 0.98, metalness: 0.06 });
-const winMat = new THREE.MeshStandardMaterial({ color: 0x222c34, roughness: 0.22, metalness: 0.55 });
+export const winMat = new THREE.MeshStandardMaterial({ color: 0x222c34, roughness: 0.22, metalness: 0.55 });
 const lobbyGlassMat = new THREE.MeshStandardMaterial({ color: 0x2f4450, roughness: 0.18, metalness: 0.48 });
 const steelTrimMat = new THREE.MeshStandardMaterial({ color: 0x9aa4aa, roughness: 0.38, metalness: 0.72 });
 const charcoalMetalMat = new THREE.MeshStandardMaterial({ color: 0x455058, roughness: 0.46, metalness: 0.65 });
@@ -158,22 +158,25 @@ const nTowerBeaconMat = new THREE.MeshStandardMaterial({ color: 0xff2a2a, emissi
 const kyoboBrickMat = new THREE.MeshStandardMaterial({ color: 0x4f302b, map: texBrick, roughness: 0.88, metalness: 0.04 });
 const kyoboLanternMat = new THREE.MeshStandardMaterial({ color: 0x3c5560, emissive: 0x1b2f38, emissiveIntensity: 0.45, roughness: 0.18, metalness: 0.48 });
 
-const debrisGeo = new THREE.BoxGeometry(1, 1, 1);
-const rebarGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 5);
+export const debrisGeo = new THREE.BoxGeometry(1, 1, 1);
+export const rebarGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 5);
 export const destructibleBuildings = [];
 export const concreteDebris = [];
 export const fracturedChunks = [];
 export const fallingTiers = [];
 export const aimableObjects = [ground];
 
-/** 맞을 수 있는 건물. 원본은 전부, 시험장은 그 자리 둘레(reach m)의 건물·다리 칸만 준다. */
+/** 맞을 수 있는 건물. 원본은 전부, 지도는 그 자리 둘레(reach m)의 건물·다리 칸만 준다. */
 export const buildingsNear = (x, z, reach) => field.ready ? field.near(x, z, reach) : destructibleBuildings;
-/** 점이 건물 둘레 pad 안인지. 원본 건물은 축에 나란한 상자, 시험장 건물은 실제 윤곽이다. */
+/** 점이 건물 둘레 pad 안인지. 원본 건물은 축에 나란한 상자, 지도 건물은 실제 윤곽이다. */
 export const overBuilding = (b, x, z, pad) => b.ring ? field.gap(b, x, z) <= pad : Math.abs(x - b.x) <= b.w * 0.5 + pad && Math.abs(z - b.z) <= b.d * 0.5 + pad;
 /** 건물 윤곽까지의 수평 거리(안이면 0). */
 export const buildingGap = (b, x, z) => b.ring ? field.gap(b, x, z) : Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w * 0.5), Math.max(0, Math.abs(z - b.z) - b.d * 0.5));
 export function isWorldVisible(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
 
+
+/** 외벽 재질을 쓰는 조각의 모양. 지도의 건물은 조각 크기에 맞춰 창과 층 높이가 실물 크기로 남는 상자를 준다. */
+const pieceGeo = (b, mat, width) => b.pieceGeo && mat === b.facadeMat ? b.pieceGeo(width) : debrisGeo;
 
 export function spawnBuildingDebris(x, yBase, z, w, h, d, count, outDir, customMat) {
   for (let i = 0; i < count; i++) {
@@ -267,12 +270,14 @@ function addFoundationPlinth(parent, w, d, depth = 4.2) {
 export function buildInternalCore(w, h, d) {
   const coreGrp = new THREE.Group();
   const cw = Math.max(2.4, w * 0.62), cd = Math.max(2.4, d * 0.62);
-  const shaft = new THREE.Mesh(new THREE.BoxGeometry(cw, h * 0.88, cd), exposedCoreMat);
+  const shaft = new THREE.Mesh(debrisGeo, exposedCoreMat);
+  shaft.scale.set(cw, h * 0.88, cd);
   shaft.position.y = h * 0.44;
   coreGrp.add(shaft);
   const slabs = Math.max(2, Math.min(7, Math.floor(h / 4.8)));
   for (let s = 1; s <= slabs; s++) {
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, 0.34, d * 0.86), rubbleMat);
+    const slab = new THREE.Mesh(debrisGeo, rubbleMat);
+    slab.scale.set(w * 0.86, 0.34, d * 0.86);
     slab.position.y = (s / (slabs + 1)) * h * 0.9;
     coreGrp.add(slab);
   }
@@ -837,8 +842,9 @@ function spawnBuildingFracture(b, pushDir, hitPt) {
   const impact = hitPt ? hitPt.clone() : new THREE.Vector3(b.x - dir.x * b.w * 0.4, b.baseY + Math.min(4.0, b.h * 0.35), b.z - dir.z * b.d * 0.4);
 
   // 실제 건물은 시안보다 훨씬 넓은 것이 있어 조각 크기가 7m 안팎이 되게 나누고 아래에서 솎는다.
-  const nx = b.ring ? Math.max(2, Math.round(b.w / 7)) : (b.w >= 16 ? 3 : 2);
-  const nz = b.ring ? Math.max(2, Math.round(b.d / 7)) : (b.d >= 16 ? 3 : 2);
+  // 지도의 건물은 속이 찬 덩어리 대신 벽 판으로 깨진다: 창 두 칸 폭, 한 층 높이.
+  const nx = b.ring ? Math.max(2, Math.round(b.w / 4.8)) : (b.w >= 16 ? 3 : 2);
+  const nz = b.ring ? Math.max(2, Math.round(b.d / 4.8)) : (b.d >= 16 ? 3 : 2);
   const ny = Math.max(2, Math.min(5, Math.round(b.h / 5.5)));
   const cw = b.w / nx, ch = Math.min(b.h, 24) / ny, cd = b.d / nz;
   const maxSpan = Math.hypot(b.w, b.h, b.d) + 1.0;
@@ -848,7 +854,7 @@ function spawnBuildingFracture(b, pushDir, hitPt) {
       for (let iz = 0; iz < nz; iz++) {
         const isShell = ix === 0 || ix === nx - 1 || iz === 0 || iz === nz - 1 || iy === ny - 1;
         if (!isShell || Math.random() < 0.25) continue;
-        if (b.ring && Math.random() > 45 / (nx * nz)) continue; // 넓은 건물은 조각을 솎아 개수를 묶는다
+        if (b.ring && Math.random() > 70 / (2 * (nx + nz) * ny)) continue; // 넓은 건물은 조각을 솎아 개수를 묶는다
 
         let px = b.x - b.w * 0.5 + (ix + 0.5) * cw;
         const py = b.baseY + (iy + 0.5) * ch;
@@ -858,11 +864,14 @@ function spawnBuildingFracture(b, pushDir, hitPt) {
           if (field.gap(b, px, pz) > 1) continue;
         }
 
-        const matPick = (iy % 2 === 1 && Math.random() < 0.35) ? winMat : (Math.random() < 0.55 ? bldDmgMat : b.facadeMat);
-        const m = new THREE.Mesh(debrisGeo, matPick);
+        const matPick = b.ring ? (Math.random() < 0.82 ? b.facadeMat : bldDmgMat) : (iy % 2 === 1 && Math.random() < 0.35) ? winMat : (Math.random() < 0.55 ? bldDmgMat : b.facadeMat);
+        const m = new THREE.Mesh(pieceGeo(b, matPick, (ix === 0 || ix === nx - 1) && b.ring ? cd : cw), matPick);
         m.scale.set(cw * (0.72 + Math.random() * 0.24), ch * (0.68 + Math.random() * 0.24), cd * (0.72 + Math.random() * 0.24));
         m.position.set(px, py, pz);
-        if (b.ring) m.rotation.y = b.yaw;
+        if (b.ring) {
+          m.rotation.y = b.yaw;
+          if (ix === 0 || ix === nx - 1) m.scale.x = 0.45; else m.scale.z = 0.45;
+        }
         m.castShadow = iy < 2;
         m.receiveShadow = true;
         rubbleGroup.add(m);
@@ -928,7 +937,7 @@ function spawnConcreteShatter(b, hitPt, dir) {
     const isRebar = i % 6 === 5;
     const s = 0.32 + Math.random() * 1.05;
     const matPick = isRebar ? rebarMat : (i % 3 === 0 ? bldDmgMat : (i % 3 === 1 ? rubbleMat : b.facadeMat));
-    const m = new THREE.Mesh(isRebar ? rebarGeo : debrisGeo, matPick);
+    const m = new THREE.Mesh(isRebar ? rebarGeo : pieceGeo(b, matPick, 1), matPick);
     if (isRebar) m.scale.set(1.15, 2.0 + Math.random() * 2.5, 1.15);
     else m.scale.set(s * (0.65 + Math.random() * 1.1), s * (0.35 + Math.random() * 0.7), s * (0.65 + Math.random() * 1.1));
     m.position.set(
@@ -1137,7 +1146,7 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
 
 export function damageBuilding(b, dmg, hitPt, pushDir) {
   if (!b || b.state !== 'intact') return;
-  if (b.ring) field.beforeDamage(b);
+  if (b.ring) field.beforeDamage(b, dmg);
   b.hp = Math.max(0, b.hp - dmg);
   b.shake = Math.min(1.0, b.shake + (b.isTall ? 0.45 : 0.75));
   const hpRatio = b.hp / b.maxHp;

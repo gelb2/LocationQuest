@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hashId } from '../mapped/spatial.js';
 import { wireSpans } from '../mapped/wires.js';
-import { GeometryBatch } from './geometry.js';
+import { GeometryBatch, ownership } from './geometry.js';
 
 const part = (geometry, hex) => {
   const result = geometry.index ? geometry.toNonIndexed() : geometry, tone = new THREE.Color(hex).toArray();
@@ -57,7 +57,7 @@ function stand(group, geometry, rows, ground, material, turn = () => 0, range) {
 
 /** Power lines between the cross-arms and a thicker telephone bundle below them. They fade out with distance. */
 function wires(group, poles, spans, ground, turns) {
-  const positions = [], steps = 7;
+  const positions = [], steps = 7, runs = [];
   const line = (a, b, sag) => {
     for (let step = 0; step < steps; step++) for (const at of [step / steps, (step + 1) / steps]) {
       positions.push(...[0, 1, 2].map(axis => a[axis] + (b[axis] - a[axis]) * at - (axis === 1 ? sag * 4 * at * (1 - at) : 0)));
@@ -65,14 +65,17 @@ function wires(group, poles, spans, ground, turns) {
   };
   for (const [from, to] of spans) {
     const ends = [from, to].map(index => ({ at: poles[index].point, y: ground(...poles[index].point), turn: turns[index] }));
+    const start = positions.length / 3;
     const sag = Math.hypot(ends[0].at[0] - ends[1].at[0], ends[0].at[1] - ends[1].at[1]) * .018;
     const spot = ({ at: [x, z], y, turn }, aside, height) => [x + Math.sin(turn) * aside, y + height, z + Math.cos(turn) * aside];
     const flip = Math.cos(ends[0].turn - ends[1].turn) < 0 ? -1 : 1;
     for (const [height, half] of arms) for (const side of [-1, 0, 1]) line(spot(ends[0], side * (half - .08), height + .22), spot(ends[1], side * flip * (half - .08), height + .22), sag);
     for (const drop of [0, .12, .26, .34]) line(spot(ends[0], .16, 5.7 - drop), spot(ends[1], .16 * flip, 5.7 - drop), sag * (1.2 + drop * 2));
+    if (ownership.on) runs.push({ ends: ends.map(({ at }) => at), start, count: positions.length / 3 - start });
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  if (ownership.on) Object.assign(geometry.userData, { runs, kept: true });
   const material = new THREE.LineBasicMaterial({ color: '#17191a', transparent: true, depthWrite: false });
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'varying float wireAway;\n' + shader.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nwireAway = isOrthographic ? 1e3 : -mvPosition.z;');
@@ -131,6 +134,7 @@ function signs(group, rows, ground) {
     batch.triangle(spots[0], spots[2], spots[3], [uv[0], uv[2], uv[3]]);
   };
   for (const { id, point: [x, z], toRoad: [dx, dz], role, code } of rows) {
+    ownership.id = `sign ${x} ${z}`;
     const guide = role === 'guide_sign', seed = hashId(id), y = ground(x, z), height = guide ? 5.4 : 2.9, size = guide ? 1.35 : .34;
     // Plates face the traffic, square to the way to the road.
     const [ax, az] = [dx, dz], lift = guide ? .85 : .34, reach = guide ? 1.9 : 0;

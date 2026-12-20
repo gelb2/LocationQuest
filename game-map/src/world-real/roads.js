@@ -1,6 +1,6 @@
 import { areaIndex } from '../mapped/area-index.js';
 import { aside } from '../mapped/aside.js';
-import { GeometryBatch, addBatch } from './geometry.js';
+import { GeometryBatch, addBatch, ownership } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { drain } from './steps.js';
 
@@ -144,7 +144,8 @@ export function assembleRoadPaint(group, { mobility }, ground, mats) {
       paintLine(batches[colour], points, ground, width, dash);
     }
   }
-  for (const { deckY, middles = [] } of mobility.bridges) for (const stretch of middles) markStretch({ white, yellow }, stretch, () => deckY);
+  for (const { id, deckY, middles = [] } of mobility.bridges) for (const stretch of (ownership.id = id, middles)) markStretch({ white, yellow }, stretch, () => deckY);
+  ownership.id = undefined;
   addBatch(group, white, mats.laneWhite);
   addBatch(group, yellow, mats.laneYellow);
   if (mats.laneBlue) addBatch(group, blue, mats.laneBlue);

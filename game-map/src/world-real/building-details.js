@@ -7,7 +7,7 @@ import { drawHanokEaves, hanokEave } from './factory/hanok-eaves.js';
 import { gable, lowHome } from './residential-roofs.js';
 import { homeFixtures, placeRoof } from './roof-props.js';
 import { tiledRoof } from './buildings.js';
-import { PaintedBatch, addBatch } from './geometry.js';
+import { PaintedBatch, addBatch, ownership } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
 function box(batch, x, z, width, depth, turn, low, high) {
@@ -48,6 +48,7 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
   const batches = { ledge: trims.in('#aaa69b'), door: trims.in('#6b6860'), hut: trims.in('#b9aa95'), tank: trims.in('#c9a53c'), unit: trims.in('#c4c7c4'), pot: trims.in('#8a5a41'), leaf: trims.in('#5d7c3d'), tarp: trims.in('#2c5f9e'), solar: trims.in('#1c2740'), pipe: trims.in('#c8a02c'), fan: trims.in('#4b5052') };
   for (const item of data.structures.buildings) {
     yield;
+    ownership.id = item.id;
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM;
     // 설정의 지붕이 평지붕이 아니면(맞배·모임·한옥·돔 …) 지붕 위에 계단실·물탱크를 얹지 않는다.

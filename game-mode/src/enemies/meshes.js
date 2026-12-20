@@ -6,7 +6,7 @@ import { tankRoot } from '../tank/hull.js';
 import { MBT_SHOES_PER_SIDE, enemies, enemyApcDarkMat, enemyApcMat, enemyBoreMat, enemyBrassBeltMat, enemyCanopyMat, enemyGreenNavMat, enemyGroup, enemyHeliMat, enemyMbtDarkMat, enemyMbtMat, enemyOpticMat, enemyPilotHelmetMat, enemyRotorBlurMat, enemyRubberMat, enemyShoeDummy, enemyStripeMat, enemyTailLightMat, enemyTireMat, enemyWarnYellowMat, hpBgMat, hydraFaceMat, makeEnemyMuzzleFlash, mbtTrackBandGeo, mbtTrackLoop, mbtTrackShoeGeo } from './assets.js';
 
 
-function createEnemyMesh(kind) {
+export function createEnemyMesh(kind) {
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
@@ -640,7 +640,7 @@ function createEnemyMesh(kind) {
 }
 
 export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, orbitAng = 0, orbitDist = 50, orbitSpd = 0, anchorX = 0, anchorZ = 0 }) {
-  const m = createEnemyMesh(kind);
+  const m = late.takeUnit ? late.takeUnit(kind) : createEnemyMesh(kind); // 지도는 로딩 때 만들어 둔 유닛을 꺼내 쓴다
   const groundY = kind === 'air' ? y : sampleTerrainHeight(x, z);
   m.root.position.set(x, groundY, z);
   m.root.rotation.y = rotY;

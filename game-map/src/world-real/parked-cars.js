@@ -10,7 +10,8 @@ export const parkedKinds = ['sedan', 'suv', 'sedan', 'van', 'sedan', 'truck', 's
 
 export const assembleParking = (...args) => drain(parkingSteps(...args));
 
-export function* parkingSteps(group, data, ground, paint, taken) {
+/** `kerbs` 는 길가에 세운 차를 놓을 자료다. 조각을 구획으로 나눠 지을 때는 한 번만 준다: 구획마다 놓으면 같은 차가 겹친다. */
+export function* parkingSteps(group, data, ground, paint, taken, kerbs = data) {
   const lines = new GeometryBatch(), cars = [];
   for (const { point: [x, z], axis: [ax, az], seed, car } of parkingBays(data, 5)) {
     yield;
@@ -28,7 +29,7 @@ export function* parkingSteps(group, data, ground, paint, taken) {
   yield;
   addBatch(group, lines, paint);
   yield;
-  for (const { point: [x, z], axis: [ax, az], seed } of kerbsideCars(data, 3)) if (!taken([x, z])) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 2 ? 0 : Math.PI), seed]);
+  for (const { point: [x, z], axis: [ax, az], seed } of kerbs ? kerbsideCars(kerbs, 3) : []) if (!taken([x, z])) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 2 ? 0 : Math.PI), seed]);
   const model = new THREE.Object3D(), material = carMaterial('Car paint');
   for (const kind of new Set(parkedKinds)) {
     const own = cars.filter(([, , , , seed]) => parkedKinds[seed % parkedKinds.length] === kind);

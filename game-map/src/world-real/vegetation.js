@@ -346,6 +346,20 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
 
   let depth = 36, clearCrowns = false;
   return {
+    /** 전투에서 한 점 둘레의 나무를 쓰러뜨릴 때 그 자리를 비우고 나무의 줄을 준다. */
+    fell(test, [nx, nz, near] = [0, 0, Infinity]) {
+      const felled = [];
+      rowsOfTrees.forEach((row, index) => {
+        if (Math.abs(row.x - nx) > near || Math.abs(row.z - nz) > near || row.felled || !test(row.x, row.z)) return;
+        row.felled = true;
+        // The far picture and the modelled tree both copy this matrix. The rows stay in order.
+        placing.fill(0, index * 16, index * 16 + 16);
+        placing[index * 16 + 13] = -1e5;
+        felled.push({ ...row, color: crown(row).clone() });
+      });
+      if (felled.length) { far.instanceMatrix.needsUpdate = true; nearTrees.z = 0; renderer.shadowMap.needsUpdate = true; }
+      return felled;
+    },
     /** How far the eye is from what it looks at. Trees well behind that place stay. */
     keepClear(away = 36, crowns = false) {
       clearCrowns = crowns && away < 36;
@@ -389,7 +403,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         return away > -5 && away < depth + (clearCrowns ? row.spread : 0) && Math.abs(dx * ahead.z - dz * ahead.x) < 4 + row.spread && row.y + row.height > camera.position.y + ahead.y * away - 3;
       };
       if (close) rowsOfTrees.forEach((row, index) => {
-        if (Math.hypot(row.x - x, row.z - z) >= reach + 8 || inSight(row)) return;
+        if (row.felled || Math.hypot(row.x - x, row.z - z) >= reach + 8 || inSight(row)) return;
         const [wood, leaves] = pools[row.variant];
         for (const mesh of pools[row.variant]) mesh.instanceMatrix.array.set(placing.subarray(index * 16, index * 16 + 16), counts[row.variant] * 16);
         wood.setColorAt(counts[row.variant], tint.set('#fff'));

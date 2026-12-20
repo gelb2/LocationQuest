@@ -3,7 +3,7 @@ import { drain } from './steps.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
-import { GeometryBatch, PaintedBatch, addBatch } from './geometry.js';
+import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
 import { calm } from './print-sheet.js';
 import { interiorMaterial, roomKinds } from './shop-interior.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
@@ -204,6 +204,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
   };
   for (const item of buildings) {
     yield;
+    ownership.id = item.id;
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM, shops = item.shops ?? [];
     current = item.id;
