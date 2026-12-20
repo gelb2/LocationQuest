@@ -320,6 +320,12 @@ class Line:
         if not ok:
             raise RuntimeError(said)
         links = json.loads((F / "landmarks" / "models" / f"links-{self.zone}.json").read_text())
+        # 건물 하나가 오류를 내면 지도에서 그 조각이 통째로 빈다: 지도와 같은 함수로 세워 본다.
+        ok, said = self.call(["node", HERE / "stand_check.mjs", site, ",".join(self.good)], heavy=False, codes=(0, 1)) if self.good else (True, "")
+        if not ok:
+            raise RuntimeError(said)
+        for tile, why in json.loads(said.splitlines()[-1])["안서는조각"] if said else []:
+            self.fail(tile, "지도에서 세워 보기", why)
         self.notes["명소"] = {"이은 건물": len(links["made"]), "잇지 않은 명소": len(links["lost"]), "안 맞는 연결": len(links["wrong"]), "모형": len(published["models"]), "모형이 이 구역 건물이 아닌 것": len(published["modelsWithoutBuilding"])}
         total = Counter()
         for row in rows.values():
