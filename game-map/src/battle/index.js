@@ -6,7 +6,7 @@ import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
-import { behind } from './camera-motion.js';
+import { behind, shortestTurn } from './camera-motion.js';
 import { battlePace, savedRatio } from './pace.js';
 import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
@@ -83,7 +83,10 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       audio[name] = (...args) => { const now = Math.random; Math.random = native; try { return play.apply(audio, args); } finally { Math.random = now; } };
     }
   }
-  makePilot(field.seeded ? seeded : native, renderer.domElement);
+  makePilot(field.seeded ? seeded : native);
+  late.cameraPresetChanged = angle => {
+    late.tgtYaw = late.camYaw + shortestTurn(tankRoot.rotation.y + angle - late.camYaw);
+  };
   const { keys, setTargetMode, targetMode } = await import('../../../game-mode/src/ui/panel.js');
   const idle = mountIdle();
   const resetCommand = mountCommand(field, setTargetMode, targetMode, buildings.resetBuildings, on => { paused = on; });
@@ -179,7 +182,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       late.camPitch = Math.max(.36, Math.min(1.15, Math.asin(heading.y)));
       late.tgtPitch = .36;
     }
-    field.resetView();
+    late.camYaw = late.tgtYaw = behind(tankRoot.rotation.y);
     aimCamera();
   }
 

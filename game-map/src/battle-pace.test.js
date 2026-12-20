@@ -33,15 +33,33 @@ test('줄여도 늦은 장이 그대로면 멈추고 마지막 값을 다음 전
   run(pace, 0, 30);
   run(pace, 40, 30);
   assert.deepEqual(sizes, [2, 1.8]);
-  assert.equal(savedRatio(2, 750000, storage).first, 1.8);
+  assert.equal(savedRatio(2, 750000, storage).first, 2);
   assert.equal(savedRatio(2, 3e6, storage).first, firstRatio(2, 3e6));
   assert.equal(savedRatio(2, 750000, { getItem() { throw Error(); } }).first, 2);
 });
 
 test('큰 화면은 화소를 줄여 열고, 휴대전화는 그대로 연다', () => {
   const points = 1920 * 1080, ratio = firstRatio(2, points);
-  assert.ok(Math.abs(points * ratio ** 2 - 3750000) < 1);
-  assert.equal(savedRatio(2, points, { getItem: () => '1.252' }).first, 1.252);
+  assert.equal(ratio, 1.5);
+  assert.equal(savedRatio(2, points, { getItem: () => '1.3' }).first, ratio);
   assert.equal(firstRatio(2, 412 * 915), 2);
   assert.equal(firstRatio(1, 3840 * 2160), 1);
+});
+
+test('전투를 다시 열 때 정상 속도의 배율을 한 단계씩 되찾는다', () => {
+  const points = 1920 * 1080;
+  let prior = '1';
+  const storage = { getItem: () => prior, setItem: (_, value) => { prior = String(value); } };
+  const sizes = [];
+  const pace = battlePace(2, ratio => sizes.push(ratio), savedRatio(2, points, storage));
+  assert.deepEqual(sizes, [1.2]);
+  run(pace, 0, 3);
+  assert.equal(prior, '1');
+  run(pace, 0, 20);
+  assert.equal(prior, '1.2');
+  assert.deepEqual(sizes, [1.2]);
+  const next = savedRatio(2, points, storage);
+  assert.equal(next.first, 1.44);
+  run(battlePace(2, () => {}, next), 0, 4);
+  assert.equal(savedRatio(2, points, storage).first, 1.5);
 });
