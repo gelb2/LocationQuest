@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { host } from './host.js';
 import { hooks } from './hooks.js';
 import { openHud } from './hud.js';
+import { battlePace } from './pace.js';
 import starts from './starts.json' with { type: 'json' };
 import { lit, reflectSky } from './three.js';
 
@@ -109,7 +110,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
       for (const tile of field.tiles.values()) tile.details?.sightOf(tile.offset, sight, looked);
     }
   }
-  const pace = { update: 0, show: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
+  const cost = { update: 0, show: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
   function step(now) {
     if (held) return;
     const real = last === undefined ? 0 : (now - last) / 1000, dt = Math.min(.05, real), began = performance.now();
@@ -137,7 +138,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
-    pace.update = middle - began; pace.show = performance.now() - middle;
+    cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);
 
@@ -155,7 +156,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
   }
   rehearse();
   const battle = {
-    camera, target: late.camTarget, step,
+    camera, target: late.camTarget, step, pace: (...args) => battle.budget = battlePace(...args),
     /** 첫 그림을 그린 뒤 부른다. */
     opened() {
       for (const root of [...samples.children]) root.removeFromParent();
@@ -172,6 +173,6 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
     dispose() { shadows.dispose(); scene.removeFromParent(); },
   };
-  if (debug) window.__battle = { hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, pace, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
+  if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }

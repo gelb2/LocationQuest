@@ -319,14 +319,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const sharp = renderer.getPixelRatio();
     // Keep the initial drawing buffer in the two Seoul districts even under sustained load.
     const fixed = tiles?.city?.id === 'seoul';
-    const budget = frameBudget(sharp, {
+    const passes = {
       resize(ratio) {
         renderer.setPixelRatio(ratio);
         resize();
         dirty = true;
       },
       steps: ['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); dirty = true; }),
-    }, fixed ? { least: sharp } : undefined);
+    };
+    // 전투는 어느 도시에서나 60프레임을 먼저 지킨다(battle/pace.js).
+    const budget = battle ? battle.pace(sharp, passes) : frameBudget(sharp, passes, fixed ? { least: sharp } : undefined);
     let margin = growMargin.start, onTime = 0, previous, waited = 0;
     lifetime.defer(runFrames(now => {
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
@@ -367,7 +369,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       markers.draw(camera, active, near);
       measure?.after(now);
       dirty = reflectionUpdated;
-      if (!world.board && !battle && last && !reduced) budget.frame(now - last);
+      if (!world.board && last && !reduced) budget.frame(now - last);
       last = now;
     }
     /** The sun that the edge of a building uncovers or hides changes the opening of the lens over a third of a second, and is looked up four times a second. */
