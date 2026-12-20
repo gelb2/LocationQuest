@@ -20,10 +20,36 @@ function houses(b, gap, group = b.tile.group) {
   return found;
 }
 
+/** 건물 제작기의 모형으로 선 메쉬. */
+const standing = (b, group = b.tile.group) => { const found = []; group.traverse(mesh => { if (mesh.userData.house === b.item.id) found.push(mesh); }); return found; };
+/** 명소 모형에서 이 건물의 윤곽 안에 든 삼각형. 바닥에 깔린 것은 뺀다. */
+function* within(b, gap, group = b.tile.group) {
+  const inside = near(b, gap, eaves), meshes = [];
+  group.traverse(mesh => { const { geometry } = mesh; if (geometry?.userData.whole && !geometry.userData.owners && !mesh.isInstancedMesh && geometry.attributes.normal?.array && !mesh.material.transparent) meshes.push(mesh); });
+  for (const mesh of meshes) {
+    const { geometry } = mesh, { array } = geometry.attributes.position, index = geometry.index?.array, total = index?.length ?? array.length / 3, box = geometry.boundingBox, faces = [], { px, py, pz, ox, oz } = seat(mesh, b);
+    if (box && (box.max.x + ox < b.box[0] - eaves || box.min.x + ox > b.box[2] + eaves || box.max.z + oz < b.box[1] - eaves || box.min.z + oz > b.box[3] + eaves)) continue;
+    for (let i = 0; i < total; i += 3) {
+      const [p, q, r] = [0, 1, 2].map(k => (index ? index[i + k] : i + k) * 3), x = (array[p] + array[q] + array[r]) / 3, z = (array[p + 2] + array[q + 2] + array[r + 2]) / 3;
+      if (p === q || Math.max(array[p + 1], array[q + 1], array[r + 1]) + py < b.baseY + .4 || x + ox < b.box[0] - eaves || x + ox > b.box[2] + eaves || z + oz < b.box[1] - eaves || z + oz > b.box[3] + eaves || !inside(x + px, z + pz)) continue;
+      faces.push(i, i + 1, i + 2);
+    }
+    if (faces.length) yield { mesh, faces };
+  }
+}
+// 모형의 처마와 기단은 자료의 윤곽보다 조금 넓다.
+const eaves = 2;
+/** 명소 모형은 자기 자리로 옮겨 놓은 메쉬다. 조각 안의 자리(px, py, pz)와 그것을 더한 조각의 원점. */
+const seat = ({ position }, b) => ({ px: position.x, py: position.y, pz: position.z, ox: b.tile.offset[0] + position.x, oz: b.tile.offset[1] + position.z });
+
 /** 모형의 부품: 건물 원점 기준의 삼각형과 재질. 없으면 빈 목록이다. */
 export function modelParts(b, gap) {
   const { tile, item } = b, [ox, oz] = tile.offset, shift = [ox - b.x, -b.baseY, oz - b.z], parts = [];
   for (const { mesh, start, count } of tile.owned?.get(item.id) ?? []) if (mesh.geometry.userData.whole && mesh.geometry.attributes.normal.array) parts.push({ from: soupOf(mesh, start, count, shift), material: mesh.material });
+  // 건물 제작기의 모형은 다시 풀어 쓰고, 명소 모형은 여러 건물이 한 메쉬에 들어 있어 윤곽 안의 삼각형만 고른다.
+  const made = tile.remake?.get(item.id)?.();
+  if (made) for (const mesh of standing(b)) { const geometry = mesh.name.startsWith('Parts wall') ? made.wall : made.parts; if (geometry) parts.push({ from: soup({ geometry }, [shift[0], item.baseY - b.baseY, shift[2]]), material: mesh.material }); }
+  if (!parts.length) for (const { mesh, faces } of within(b, gap)) parts.push({ from: soup(mesh, [shift[0] + mesh.position.x, shift[1] + mesh.position.y, shift[2] + mesh.position.z], faces), material: mesh.material });
   for (const { mesh, matrix } of houses(b, gap)) if (mesh.geometry.attributes.position.array) parts.push({ from: soup({ isInstancedMesh: true, count: 1, geometry: mesh.geometry, getMatrixAt: (_, m) => m.fromArray(matrix) }, shift), material: mesh.material });
   return parts;
 }
@@ -31,17 +57,18 @@ export function modelParts(b, gap) {
 /** 서 있는 모형을 지운다. `group` 이 있으면 조각에 새로 들어온 그 무리에서만 지운다. */
 export function clearModel(b, gap, group) {
   for (const { mesh, i } of houses(b, gap, group)) { mesh.setMatrixAt(i, turn.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; }
+  for (const mesh of standing(b, group)) { mesh.removeFromParent(); mesh.geometry.dispose(); }
   b.tile.details?.take(near(b, gap, .8), [b.x - b.tile.offset[0], b.z - b.tile.offset[1], Math.max(b.w, b.d)]);
   loose(b, gap, group ?? b.tile.group);
 }
 
 /** 주인이 적히지 않은 삼각형(역 승강장, 지붕 있는 길, 벽에 붙은 정문·글자)을 윤곽 안에서 지운다. 바닥에 깔린 것은 둔다. */
 function loose(b, gap, group) {
-  const inside = near(b, gap, .6), seen = new Set(), [ox, oz] = b.tile.offset, put = [0, 0, 0];
+  const reach = b.tile.remake?.has(b.item.id) ? .6 : eaves, inside = near(b, gap, reach), seen = new Set(), put = [0, 0, 0];
   group.traverse(mesh => {
     const { geometry } = mesh, at = geometry?.attributes.position, index = geometry?.index?.array;
     if (!geometry?.userData.kept || !at?.array || mesh.isInstancedMesh || geometry.index && !index) return;
-    const box = geometry.boundingBox;
+    const box = geometry.boundingBox, { px, py, pz, ox, oz } = seat(mesh, b);
     if (box && (box.max.x + ox < b.box[0] || box.min.x + ox > b.box[2] || box.max.z + oz < b.box[1] || box.min.z + oz > b.box[3])) return;
     const key = geometry.index ?? at;
     if (seen.has(key)) return;
@@ -50,7 +77,7 @@ function loose(b, gap, group) {
     for (let i = 0, total = index?.length ?? at.count; i < total; i += 3) {
       let x = 0, y = -Infinity, z = 0;
       for (let k = 0; k < 3; k++) { const v = put[k] = (index ? index[i + k] : i + k) * 3; x += at.array[v] / 3; y = Math.max(y, at.array[v + 1]); z += at.array[v + 2] / 3; }
-      if (y < b.baseY + .4 || x + ox < b.box[0] - 1 || x + ox > b.box[2] + 1 || z + oz < b.box[1] - 1 || z + oz > b.box[3] + 1 || !inside(x, z)) continue;
+      if (y + py < b.baseY + .4 || x + ox < b.box[0] - reach || x + ox > b.box[2] + reach || z + oz < b.box[1] - reach || z + oz > b.box[3] + reach || !inside(x + px, z + pz)) continue;
       if (index) index[i + 1] = index[i + 2] = index[i]; else for (const v of put) at.array[v] = at.array[v + 1] = at.array[v + 2] = 0;
       low = Math.min(low, i); high = i + 3;
     }

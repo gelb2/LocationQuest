@@ -12,6 +12,8 @@ export const hooks = {
   tiles: new Map(),
   /** 세우지 않을 건물의 번호. 서울에서만 묻는다. */
   overRoad,
+  /** 따로 만든 모형은 무너질 때 그 모양 그대로 갈라지도록 배열을 모두 들고 있는다. */
+  landmark(root) { root.traverse(({ geometry }) => { if (geometry) { geometry.userData.whole = true; if (!geometry.userData.owners) geometry.userData.kept = true; } }); },
   opened() {}, closed() {}, planted() {}, joined() {},
   /** 거리에 선 것의 모형을 받아 둔다. */
   keep() {},

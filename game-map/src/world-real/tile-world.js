@@ -416,7 +416,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // A building whose settings name a parts model (parts:<hash>) is drawn from it; its ordinary walls, roof and ground floor are left out.
     // A model that cannot be read or fails its checks leaves the ordinary building and records fallback `parts`.
     tile.partModels = [];
-    const partIds = new Set(), wanted = data.structures.buildings.filter(item => partsHash(item.settings));
+    const partIds = new Set(), wanted = data.structures.buildings.filter(item => partsHash(item.settings) && !battle?.fallen.get(tile.id)?.has(item.id));
     if (wanted.length) {
       // The files come together; the models are built one after another, giving the page a turn every few milliseconds.
       // The build has made most of them already (tools/bake-landmarks.mjs): those are read as they are. One whose values differ here (an editor's draft, the summit survey) is made on the spot.
@@ -433,8 +433,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (tile.state === 'gone') return;
           try {
             if (error) throw error;
-            const made = open ? open() : partsModel(json, contextOf(item));
+            const remake = open ?? (() => partsModel(json, contextOf(item))), made = remake();
             tile.partModels.push({ item, made });
+            // 전투가 이 건물을 무너뜨릴 때 같은 모형을 다시 풀어 자른다. 서 있는 동안 배열을 들고 있지 않는다.
+            if (battle) (tile.remake ??= new Map()).set(item.id, remake);
             replaced.add(item.id);
             partIds.add(item.id);
             tile.use.model(key, 'parts:' + partsHash(item.settings), { triangles: made.triangles });
@@ -553,7 +555,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         }
         const partsPaint = tile.partModels.length && partsMaterial('Building parts', mats.detail, [0, -1000, 0]);
         for (const { item, made } of tile.partModels) {
-          const put = (geometry, material, name) => { const mesh = new THREE.Mesh(geometry, material); mesh.name = name; mesh.position.y = item.baseY; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); };
+          const put = (geometry, material, name) => { const mesh = new THREE.Mesh(geometry, material); mesh.name = name; mesh.position.y = item.baseY; mesh.castShadow = mesh.receiveShadow = true; if (battle) mesh.userData.house = item.id; group.add(mesh); };
           if (made.parts) put(made.parts, partsPaint, 'Parts model ' + item.sourceId);
           if (made.wall) put(made.wall, facadeLibrary().material, 'Parts wall ' + item.sourceId);
           yield;
@@ -564,7 +566,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         assembleGreenhouses(group, data.structures.buildings);
         if (civicLandmarks.length) {
           const material = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]);
+          const before = new Set(group.children);
           yield* seoul.seoulBuildingSteps(group, civicLandmarks, data.manifest, terrainAt, material);
+          if (battle) for (const each of group.children) if (!before.has(each)) battle.landmark(each);
           tile.light.push(() => { material.userData.dusk.value = indoors(profile); });
         }
       },
@@ -596,7 +600,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         }
         yield;
         // 사진으로 만든 모형은 무너질 때 그 모양 그대로 갈라지도록 배열을 모두 들고 있는다.
-        if (battle) group.traverse(object => { if (object.geometry) { object.geometry.userData.whole = true; if (!object.geometry.userData.owners) object.geometry.userData.kept = true; } });
+        if (battle) battle.landmark(group);
         tile.tops = new Map([terminal && [terminal.item.id, terminal.floor + terminal.eave + 2], hospital && [hospital.item.id, hospital.upperRoof], gaTower && [gaTower.item.id, gaTower.roof]].filter(Boolean));
         for (const { shells } of civicLandmarks) {
           for (const { id, baseY, heightM } of shells) tile.tops.set(id, baseY + heightM);
@@ -676,7 +680,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         assembleGrounds(group, grounds, terrainAt, near);
         if (gonjiam) gonjiam.assembleGonjiam(group, rocks, fronts.filter(({ kind }) => kind === '역'), terrainAt, near);
         assemblePocketParks(group, pockets, terrainAt, near);
+        const before = new Set(group.children);
         if (seoul) seoul.assembleSeoul(group, landmarksHere, terrainAt, near);
+        if (battle) for (const each of group.children) if (!before.has(each)) battle.landmark(each);
         assembleCrossings(group, data, near);
         assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail);
         // 다리 칸이 끊기면 사진으로 만든 난간도 그 칸만큼 지운다.
