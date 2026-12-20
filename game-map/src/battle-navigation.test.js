@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { fordBlend, fordDepth, fordPhase, fordSpeed, mayFord } from './battle/ford.js';
+import { fordBlend, fordDepth, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
 import { decodeRoads, encodeRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute } from './battle/navigation-graph.js';
 import { destinationLoop, destinationPresets, destinationQuery, manualSteering, visitOrder } from './battle/navigation-stops.js';
@@ -118,4 +118,15 @@ test('물속에서 절반 속도로 1.5초 동안 3.5m 잠긴다', () => {
   assert.equal(fordBlend(fordPhase(middle, true, .75)) * fordDepth, 3.5);
   assert.equal(fordPhase(1, false, 1.5), 0);
   assert.equal(fordSpeed, .5);
+});
+
+test('물가의 마른 궤도가 차체를 받치고 흙탕물과 자국이 정해진 시간에 가라앉는다', () => {
+  const seats = [[-2, 3], [2, 3], [2, -2]];
+  const bank = (x, z) => z > 2 ? 10 + x / 2 : -Infinity;
+  assert.equal(fordSupport(seats, 0, 0, 0, 0, 0, bank), 10.83);
+  assert.ok(fordSupport(seats, 0, 0, 0, -.15, .15, bank) < 10.83);
+  assert.equal(fordSupport(seats, 0, -10, 0, 0, 0, bank), -Infinity);
+  assert.equal(disturbedLife(0), 3);
+  assert.equal(disturbedLife(4.2), 4.55);
+  assert.equal(dampLife, 20);
 });

@@ -768,7 +768,7 @@ export function update(ts, dt) {
     targetGroundY = base + Math.max(0, over) * 0.62 + seat;
   }
   if (field.ready) targetGroundY = field.fordHeight(targetGroundY, dt);
-  const dry = field.ready ? 1 - field.ford.phase : 1;
+  const dry = field.ready && field.ford.wet ? 1 - field.ford.phase : 1;
   const targetSlopePitch = dry * -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
   const targetSlopeRoll  = dry * Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
 
@@ -794,6 +794,11 @@ export function update(ts, dt) {
   late.hullRock *= Math.pow(0.08, dt);
   chassisPivot.rotation.x = -late.hullRock * Math.cos(turretYaw.rotation.y) + steeringPolicy.pitchAng + tankRoot.userData.surfPitch;
   chassisPivot.rotation.z =  late.hullRock * Math.sin(turretYaw.rotation.y) + steeringPolicy.rollAng  + tankRoot.userData.surfRoll;
+
+  if (field.ready && (field.ford.phase || field.tankSpeed() < 1)) {
+    const floor = field.fordSupport(chassisPivot.rotation.x, chassisPivot.rotation.z);
+    tankRoot.position.y = tankRoot.userData.surfY = Math.max(tankRoot.position.y, floor);
+  }
 
   wheelMeshes.forEach(w => {
     const v = w.side > 0 ? drive.vL : drive.vR;

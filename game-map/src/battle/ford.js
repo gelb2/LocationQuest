@@ -4,3 +4,18 @@ export const fordSpeed = .5;
 export const mayFord = (wet, han, deck, manual, destination) => wet && !deck && (manual || !han && destination);
 export const fordPhase = (phase, wet, dt) => Math.max(0, Math.min(1, phase + (wet ? dt : -dt) / fordTime));
 export const fordBlend = phase => phase * phase * (3 - 2 * phase);
+
+export const disturbedLife = speed => 3 + 1.55 * Math.min(1, Math.abs(speed) / 4.2);
+export const dampLife = 20;
+export const trackSeats = [[2.55, 2.1], [2.55, 6.4], [-2.55, 2.1], [-2.55, 6.4],
+  [5.05, -4.6], [5.05, 1.3], [-5.05, -4.6], [-5.05, 1.3]];
+
+export function fordSupport(feet, x, z, yaw, pitch, roll, at) {
+  const sin = Math.sin(yaw), cos = Math.cos(yaw), across = Math.sin(roll) * Math.cos(pitch), along = -Math.sin(pitch);
+  let floor = -Infinity;
+  for (const [lx, lz] of feet) {
+    const ground = at(x + lx * cos + lz * sin, z - lx * sin + lz * cos);
+    floor = Math.max(floor, ground - across * lx - along * lz - .17);
+  }
+  return floor;
+}
