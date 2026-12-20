@@ -554,15 +554,16 @@ export function update(ts, dt) {
   gunPitch.rotation.x += THREE.MathUtils.clamp(pitchErr * Math.min(1, dt * 6.5), -maxPitchStep, maxPitchStep);
 
   // Main turret autonomous firing when locked onto hostile target
+  const mainAligned = Math.hypot(yawErr, pitchErr) < THREE.MathUtils.degToRad(2.6);
+  if (field.ready) field.mainAligned = mainAligned;
   late.mainAutoFireCd = Math.max(0, late.mainAutoFireCd - dt);
   if (late.mainAutoAim && late.mainTarget && late.mainTarget.alive) {
-    const errDeg = THREE.MathUtils.radToDeg(Math.hypot(yawErr, pitchErr));
-    if (errDeg < 2.6 && (!field.ready || field.mainInRange) && late.mainAutoFireCd <= 0) {
+    if (mainAligned && (!field.ready || field.mainInRange) && late.mainAutoFireCd <= 0) {
       fireMainBarrel(late.mainBarrelSeq);
       late.mainBarrelSeq = (late.mainBarrelSeq + 1) % 3;
       late.mainAutoFireCd = late.mainBarrelSeq === 0 ? 2.1 : 0.42;
     }
-    if (late.showFcsLines) {
+    if (!field.ready && late.showFcsLines) {
       const bTip = new THREE.Vector3(0, 0, 7.98).applyMatrix4(barrels[1].grp.matrixWorld);
       const lp = mainFcsLine.geometry.attributes.position;
       lp.setXYZ(0, bTip.x, bTip.y, bTip.z);
@@ -653,7 +654,7 @@ export function update(ts, dt) {
         mod.userData.fireCd = spec.cd;
         if (fireMsl) mod.userData.missileCd = (mod.userData.target && mod.userData.target.isJet) ? 1.15 : 2.4;
       }
-      if (late.showFcsLines && line) {
+      if (!field.ready && late.showFcsLines && line) {
         const lp = line.geometry.attributes.position;
         lp.setXYZ(0, secOriginTmp.x, secOriginTmp.y, secOriginTmp.z);
         lp.setXYZ(1, secAimTmp.x, secAimTmp.y, secAimTmp.z);
@@ -811,7 +812,7 @@ export function update(ts, dt) {
   trackShoeMesh.instanceMatrix.needsUpdate = true;
 
   // --- DUAL RETICLE & 3D TARGET/IMPACT RING PROJECTION ---
-  const showReticles = (activeAim !== 'manual' && activeAim !== 'stowed' && !late.draggedMod);
+  const showReticles = (!field.ready && activeAim !== 'manual' && activeAim !== 'stowed' && !late.draggedMod);
   aimTargetRing.visible = showReticles;
   gunImpactRing.visible = showReticles;
   if (showReticles) {

@@ -6,6 +6,7 @@ import { hooks } from './hooks.js';
 import { openHud } from './hud.js';
 import { battlePace } from './pace.js';
 import { wireTargetLock } from './target-lock.js';
+import { openLockOverlay } from './lock-overlay.js';
 import starts from './starts.json' with { type: 'json' };
 import { lit, reflectSky } from './three.js';
 
@@ -91,6 +92,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
   }
   makePilot(field.seeded ? seeded : native, renderer.domElement);
   wireTargetLock(field);
+  const lockOverlay = openLockOverlay(field, late, camera);
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   let last, held = false, shade = false, shaded = 0;
@@ -140,6 +142,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
+    if (opened) lockOverlay.draw();
     cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);
@@ -173,7 +176,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
     light(profile) { dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), new THREE.Vector3(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
     resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
-    dispose() { shadows.dispose(); scene.removeFromParent(); },
+    dispose() { lockOverlay.dispose(); shadows.dispose(); scene.removeFromParent(); },
   };
   if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
