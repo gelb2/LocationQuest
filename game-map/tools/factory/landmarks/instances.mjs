@@ -93,18 +93,26 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   // 이을 건물이 없는 명소도 발행을 막지 않는다: 그 자리의 건물은 자료대로의 외벽으로 선다. 무엇을 왜 이었고 잇지 않았는지는 links-<구역>.json에 남는다.
   writeFileSync(join(out, 'shared.txt'), [...shared.map(([, , id]) => id), ...lost.map(({ id }) => id)].filter(Boolean).join('\n'));
   writeFileSync(join(out, '../links-' + o.zone + '.json'), JSON.stringify({ v: 1, zone: o.zone, made: [...made].map(([key, { landmarks, name, type, building, by }]) => ({ key, landmarks, name, type, building: by.name ?? null, use: by.use ?? null, floors: building.floors, d: by.d, off: by.off, why: by.why })), lost, wrong }, null, 1));
+  // 창이 아주 많은 큰 건물은 삼각형 한도를 넘는다: 같은 모형을 띠창으로, 그래도 넘으면 사무 건물 모형(통유리 벽)으로 세운다. 명소는 빼지 않는다.
+  const lighter = [];
+  const within = (model, context) => {
+    const args = model.ops[0].args, tries = [{}, { look: { ...args.look, window: { kind: 'ribbon' } } }, { type: 'office' }];
+    for (const [index, change] of tries.entries()) {
+      const held = { ...args }; Object.assign(args, change);
+      try { const built = partsModel(model, context); if (index) lighter.push(`${model.name}: ${JSON.stringify(change)}`); return built; }
+      catch (error) { if (index === tries.length - 1 || !/한도 \d+개를 넘는/.test(error.message)) throw error; for (const key of Object.keys(args)) delete args[key]; Object.assign(args, held); }
+    }
+  };
   for (const [key, { model, landmarks, type, building, name }] of made) {
     count[type] = (count[type] ?? 0) + 1;
     if (partsModel) try {
-      const context = { outlines: [dedupeRing(building.ring)], holes: building.holes, heightM: building.heightM, floors: building.floors, year: building.year, use: building.use }, near = partsModel(model, context); partsModel(model, { ...context, fine: false });
+      const context = { outlines: [dedupeRing(building.ring)], holes: building.holes, heightM: building.heightM, floors: building.floors, year: building.year, use: building.use }, near = within(model, context); partsModel(model, { ...context, fine: false });
       for (const g of [near.wall, near.parts]) if (g && !g.attributes.position.array.every(Number.isFinite)) throw new Error('좌표가 숫자가 아니다');
       heavy.push([near.triangles, name, type]);
     } catch (error) { bad.push(`${name}(${type}): ${error.message}`); continue; }
     writeFileSync(join(out, key.replaceAll('/', '_') + '.json'), JSON.stringify({ ...model, landmarks }));
   }
   heavy.sort((a, b) => b[0] - a[0]);
-  console.log(JSON.stringify({ 명소: total, 건물: made.size, 종류: count, 못세움: bad, 못이음: lost, 안맞음: wrong, 함께쓰는건물: shared, 약한연결: [...made.values()].filter(x => x.by.score < 30).map(x => [x.name, x.by.name, x.by.use, x.by.d + 'm', x.by.score]), 지하역: [...made.values()].filter(x => x.under).map(x => x.name), 삼각형: { 합: heavy.reduce((n, x) => n + x[0], 0), 큰것: heavy.slice(0, 5) } }, null, 1));
-  // 삼각형 한도를 넘는 모형은 세우지 않고 그 건물은 외벽 설정으로 선다(못세움에 적는다). 다른 까닭으로 서지 않는 모형은 실패다.
-  const broken = bad.filter(text => !/한도 \d+개를 넘는/.test(text));
-  if (wrong.length || broken.length) { console.error(`안 맞는 명소 연결 ${wrong.length}곳, 서지 않는 모형 ${broken.length}개: ` + [...wrong.map(link => `${link.name}→${link.key}(${link.why})`), ...broken].slice(0, 20).join(', ')); process.exitCode = 1; }
+  console.log(JSON.stringify({ 명소: total, 건물: made.size, 종류: count, 못세움: bad, 창을줄인모형: lighter, 못이음: lost, 안맞음: wrong, 함께쓰는건물: shared, 약한연결: [...made.values()].filter(x => x.by.score < 30).map(x => [x.name, x.by.name, x.by.use, x.by.d + 'm', x.by.score]), 지하역: [...made.values()].filter(x => x.under).map(x => x.name), 삼각형: { 합: heavy.reduce((n, x) => n + x[0], 0), 큰것: heavy.slice(0, 5) } }, null, 1));
+  if (wrong.length || bad.length) { console.error(`안 맞는 명소 연결 ${wrong.length}곳, 서지 않는 모형 ${bad.length}개: ` + [...wrong.map(link => `${link.name}→${link.key}(${link.why})`), ...bad].slice(0, 20).join(', ')); process.exitCode = 1; }
 }
