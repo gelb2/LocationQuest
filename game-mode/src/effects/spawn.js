@@ -6,7 +6,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 
 // 앞쪽 모듈이 부르는 함수는 다리(late)에 올려 둔다.
-Object.assign(late, { spawnSprite, spawnShockwave });
+Object.assign(late, { spawnSprite });
 
 
 // ============================================================
@@ -51,11 +51,8 @@ export const cloudTex = makeCloudPuffTex();
 export const brassCasingMat = new THREE.MeshStandardMaterial({ color: 0xd8a844, roughness: 0.26, metalness: 0.92 });
 export const steelCasingMat = new THREE.MeshStandardMaterial({ color: 0x6c7278, roughness: 0.36, metalness: 0.88 });
 export const casingGeo = new THREE.CylinderGeometry(1, 1, 1, 8);
-export const shockRingGeo = new THREE.RingGeometry(0.68, 1.0, 28);
-export const blastDomeGeo = new THREE.SphereGeometry(1, 20, 14);
 
 export const vfxParticles = [];
-export const shockwaves = [];
 export const projectiles = [];
 export const shellCasings = [];
 export const flameStreams = [];
@@ -90,33 +87,6 @@ export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, 
   });
 }
 
-/** 퍼지는 고리와 공 모양의 막(spawnBlastDome)은 시안 화면에만 남긴다. 지도 전투에서는 쏠 때도 맞을 때도 부서질 때도 둥근 것을 그리지 않는다(사용자 지시 2026-12-20). */
-export function spawnShockwave({ pos, normal, color = 0xd8d2c6, r0 = 0.6, r1 = 8.5, life = 0.42, opacity = 0.55, vel = null }) {
-  if (field.ready) return;
-  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
-  const m = new THREE.Mesh(shockRingGeo, mat);
-  m.position.copy(pos);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal.clone().normalize());
-  m.scale.setScalar(r0);
-  scene.add(m);
-  shockwaves.push({ mesh: m, age: 0, life, r0, r1, opacity, vel: vel ? vel.clone() : new THREE.Vector3() });
-}
-
-
-// Translucent 3D Wilson-cloud overpressure vapor dome seen in WWII battleship main-battery firing
-export function spawnBlastDome({ pos, r0 = 0.9, r1 = 14.5, life = 0.28, opacity = 0.24, vel = null }) {
-  if (field.ready) return;
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0xede8dc, transparent: true, opacity,
-    depthWrite: false, side: THREE.FrontSide
-  });
-  const m = new THREE.Mesh(blastDomeGeo, mat);
-  m.position.copy(pos);
-  m.scale.setScalar(r0);
-  scene.add(m);
-  shockwaves.push({ mesh: m, age: 0, life, r0, r1, opacity, vel: vel ? vel.clone() : new THREE.Vector3() });
-}
-
 export function spawnShellCasing({ pos, vel, radius, length, mat = brassCasingMat, isHeavy = false }) {
   const m = new THREE.Mesh(casingGeo, mat);
   m.scale.set(radius, length, radius);
@@ -136,23 +106,27 @@ export function spawnImpactExplosion(pos, scale = 1.0) {
   if (field.ready) field.shock?.(pos.x, pos.z, scale);
   camShake = Math.min(0.45, camShake + 0.14 * scale);
   const gy = sampleTerrainHeight(pos.x, pos.z);
-  spawnShockwave({ pos: new THREE.Vector3(pos.x, Math.max(gy + 0.12, pos.y * 0.15), pos.z), normal: new THREE.Vector3(0, 1, 0), color: 0xffb36b, r0: 0.8 * scale, r1: 11.5 * scale, life: 0.50, opacity: 0.65 });
-  for (let i = 0; i < Math.max(4, Math.round(7 * scale)); i++) {
+  // 불꽃은 작은 덩이 여럿이 저마다 다른 쪽과 빠르기로 튀어 오르고, 연기는 불꽃이 줄어든 뒤 그 위에서 피어오른다.
+  // 큰 불꽃 한 덩이의 가운데를 검은 연기가 덮으면 가장자리만 남아 둥근 고리로 보인다.
+  const jets = Math.max(6, Math.round(13 * scale)), turn = Math.random() * 6.28;
+  for (let i = 0; i < jets; i++) {
+    const a = turn + i * 2.4, up = Math.random(), out = (1 - up * 0.75) * (2 + Math.random() * 9) * scale, big = (0.45 + Math.random() * 0.75) * scale;
     spawnSprite({
-      pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6 * scale, 0.5 + Math.random() * 1.3 * scale, (Math.random() - 0.5) * 1.6 * scale)),
-      vel: new THREE.Vector3((Math.random() - 0.5) * 6 * scale, 3 + Math.random() * 7 * scale, (Math.random() - 0.5) * 6 * scale),
-      color: i % 2 === 0 ? 0xffaa33 : 0xff4b14,
-      size0: 2.2 * scale, size1: 7.2 * scale, life: 0.50 + Math.random() * 0.30,
-      drag: 0.92, grav: 1.5, additive: true, opacity: 0.92, useCloud: true, rotVel: (Math.random() - 0.5) * 2.2
+      pos: pos.clone().add(new THREE.Vector3(Math.cos(a) * 0.5 * scale, 0.5 + up * 1.4 * scale, Math.sin(a) * 0.5 * scale)),
+      vel: new THREE.Vector3(Math.cos(a) * out, (3 + up * 15) * scale, Math.sin(a) * out),
+      color: i % 3 === 0 ? 0xffd08a : i % 3 === 1 ? 0xff8a2a : 0xff4b14,
+      size0: 1.1 * big, size1: 1.2 * big, peakSize: 3.3 * big, peakT: 0.35, life: 0.20 + Math.random() * 0.24,
+      drag: 0.90, grav: -4, additive: true, opacity: 0.95, useCloud: true, rotVel: (Math.random() - 0.5) * 5
     });
   }
-  for (let i = 0; i < Math.max(5, Math.round(9 * scale)); i++) {
+  for (let i = 0; i < Math.max(5, Math.round(10 * scale)); i++) {
+    const a = turn + i * 2.4, big = (0.6 + Math.random() * 0.7) * scale, r = Math.random() * 1.8 * scale;
     spawnSprite({
-      pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.2 * scale, 0.6 + Math.random() * 1.6 * scale, (Math.random() - 0.5) * 2.2 * scale)),
-      vel: new THREE.Vector3((Math.random() - 0.5) * 4.5 * scale, 3.2 + Math.random() * 5.0 * scale, (Math.random() - 0.5) * 4.5 * scale),
+      pos: pos.clone().add(new THREE.Vector3(Math.cos(a) * r, 1.0 + Math.random() * 3.2 * scale, Math.sin(a) * r)),
+      vel: new THREE.Vector3(Math.cos(a) * (0.6 + Math.random() * 2.6) * scale, (2.2 + Math.random() * 5.2) * scale, Math.sin(a) * (0.6 + Math.random() * 2.6) * scale),
       color: i % 3 === 0 ? 0x22201e : 0x484440,
-      size0: 2.5 * scale, size1: 9.8 * scale, life: 1.9 + Math.random() * 1.2,
-      drag: 0.95, grav: 0.8, additive: false, opacity: 0.70, useCloud: true, rotVel: (Math.random() - 0.5) * 1.1
+      size0: 1.5 * big, size1: 7.5 * big, life: 1.5 + Math.random() * 1.3, delay: 0.16 + Math.random() * 0.22,
+      drag: 0.95, grav: 0.8, additive: false, opacity: 0.62, useCloud: true, rotVel: (Math.random() - 0.5) * 1.1
     });
   }
   for (let i = 0; i < Math.max(5, Math.round(8 * scale)); i++) {

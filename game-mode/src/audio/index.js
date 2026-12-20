@@ -126,10 +126,12 @@ class GameAudio extends HeavyTankAudio {
   }
   playMissileLaunch(at) { if (!this._file('MissileLaunch', { at })) super.playMissileLaunch(); }
   playHatchSound(isOpen = true) { if (!this._file(isOpen ? 'HatchSound_open' : 'HatchSound_close')) super.playHatchSound(isOpen); }
-  playVehicleCrush(isHeavy = false, at) { if (!this._file(isHeavy ? 'VehicleCrush_large' : 'VehicleCrush_small', { at })) super.playVehicleCrush(isHeavy); }
-  playBuildingChip(at) { if (!this._file('BuildingChip', { at })) super.playBuildingChip(); }
+  // 합성음으로 대신하지 않는다(울리는 음이 있다).
+  playVehicleCrush(isHeavy = false, at) { this._file(isHeavy ? 'VehicleCrush_large' : 'VehicleCrush_small', { at }); }
+  // 건물 밀 때 조각 소리는 '또로롱'으로 들리는 울림이 있어 끈다(2026-12-20 사용자 지시). 미디어룸이 새로 만든 파일이 오면 다시 잇는다.
+  playBuildingChip() {}
   playBuildingCollapse(isTall = false, at) {
-    if (!this._file(isTall ? 'BuildingCollapse_tall' : 'BuildingCollapse_low', { at })) super.playBuildingCollapse(isTall);
+    this._file(isTall ? 'BuildingCollapse_tall' : 'BuildingCollapse_low', { at }); // 합성음으로 대신하지 않는다(울리는 음이 있다)
   }
   playEnemyCannon(vol = 0.45, at) { if (!this._file('EnemyCannon', { at, gain: vol / 0.45 })) super.playEnemyCannon(vol); }
   playEnemyMG(vol = 0.22, at) { if (!this._file('EnemyMG', { at, gain: vol / 0.22 })) super.playEnemyMG(vol); }

@@ -34,7 +34,7 @@ import { TRACK_PITCH, barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzl
 import { weaponModules } from './tank/modules.js';
 import { aimableObjects, isWorldVisible, resolveTankBuildingCollisions } from './world/buildings.js';
 import { aimModeBadgeEl, aimRaycaster, aimTargetRing, aimTargetWorld, barrelRaycaster, cursorNDC, gunImpactRing, gunImpactWorld, gunRingMat, lblPitchEl, reticleCamEl, reticleGunEl, reticleGunLblEl, slPitchEl } from './input/pointer.js';
-import { brassCasingMat, projectiles, spawnShellCasing, spawnShockwave, spawnSprite } from './effects/spawn.js';
+import { brassCasingMat, projectiles, spawnShellCasing, spawnSprite } from './effects/spawn.js';
 import { POD_MAX_GAUGE, POD_RECHARGE_RATE, fireMainBarrel, spawnProjectile, updatePodGaugeUI } from './weapons/guns.js';
 import { CRUSHER_LEVEL, FCS_SPECS, MBT_SHOES_PER_SIDE, enemies, enemySharedMuzzleLight, enemyShoeDummy, mainFcsLine, mbtTrackLoop } from './enemies/assets.js';
 import { updateFreeFallBombsAndMarkers, updateJetEnemy } from './enemies/jets.js';
@@ -296,7 +296,6 @@ export function update(ts, dt) {
           const vel = aimVec.normalize().multiplyScalar(spd);
           vel.y += 0.5 * 9.8 * (d / spd) * 0.92;
           spawnProjectile({ pos: muzPos, vel, kind: 'enemyShell', fromEnemy: true });
-          spawnShockwave({ pos: muzPos.clone().addScaledVector(muzDir, 0.5), normal: muzDir, color: 0xffe4c4, r0: 0.45, r1: 4.2, life: 0.28, opacity: 0.52, vel: muzDir.clone().multiplyScalar(10) });
           for (let f = 0; f < 6; f++) {
             spawnSprite({
               pos: muzPos.clone().addScaledVector(muzDir, 0.4 + f * 0.65),
