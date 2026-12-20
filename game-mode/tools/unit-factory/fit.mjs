@@ -33,7 +33,7 @@ const modelOf = (values, tier = 2) => {
   const yard = raise(kind, { ...spec, k: values }, tier), full = { flat: flatten(yard) }, body = { flat: flatten(yard, { skip: part => part.thin || part.loose }) }, free = { flat: boxes(yard) }; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const one of [full, body, free]) one.all = posed(one.flat);
   for (let i = 0; i < full.all.length; i++) { const a = i % 3; lo[a] = min(lo[a], full.all[i]); hi[a] = max(hi[a], full.all[i]); }
-  return { full, body, free, middle: lo.map((v, i) => (v + hi[i]) / 2), span: max(hi[0] - lo[0], hi[2] - lo[2]), lo, hi };
+  return { values, full, body, free, middle: lo.map((v, i) => (v + hi[i]) / 2), span: max(hi[0] - lo[0], hi[2] - lo[2]), lo, hi };
 };
 const bendy = Object.keys(skeleton.poses ?? {});
 const bent = (one, pose) => bendy.some(name => pose[name]) ? posed(one.flat, pose) : one.all;
@@ -72,6 +72,8 @@ function climb(f, x, steps, { rounds = 24, shrinkBy = .55, least = .04 } = {}) {
 const limit = pose => abs(pose.el) > 1.5 || pose.far < 1.8 || pose.far > 40 || abs(pose.roll ?? 0) > (flying ? PI : .35) || !flying && (pose.el < -.2) || abs(pose.gun ?? 0) > .32 || abs(pose.grow ?? 0) > .14 || abs(pose.dx ?? 0) > .12 || abs(pose.dy ?? 0) > .12;
 const poseSteps = { az: 7 * rad, el: 5 * rad, roll: 2.5 * rad, far: 2, grow: .02, dx: .012, dy: .012 };
 
+// 앞뒤를 아는 사진 112장(tests/facing.json)에서 고른 무게. 병기 사진은 앞에서 찍은 것이 훨씬 많아 앞쪽에 조금 더 준다.
+const INNER = { light: .25, line: .25, front: .05 };
 function findPose(model, board) {
   const small = board.sets[0], tries = [], els = flying ? [-70, -45, -22, -8, 4, 18, 40, 70] : board.drawn ? [0, 12, 85] : [1, 9, 24];
   const rolls = flying ? [0, 40, -40, 90, -90] : [0];
@@ -88,21 +90,24 @@ function findPose(model, board) {
   // 외곽선은 앞에서 본 것과 뒤에서 본 것이 같다. 가장 나은 자세들의 앞뒤를 뒤집은 것을 늘 함께 겨룬다.
   pool.sort((p, q) => q[0] - p[0]); const mid = board.sets[1], rivals = [];
   for (const [, pose] of pool.slice(0, 3)) { const flip = { ...pose, az: PI - pose.az }; rivals.push(pose, { ...flip, ...(pose.turret !== undefined ? { turret: -pose.turret } : {}) }); if (bendy.includes('turret')) rivals.push({ ...flip, turret: PI - (pose.turret ?? 0) }, { ...flip, turret: 0 }); }
-  const judged = rivals.map(p => climb(q => at(q, mid), p, steps, { rounds: 9, least: .2 })).sort((p, q) => q[0] - p[0]).filter((r, i, all) => r[0] > all[0][0] - .07).map(([outline, pose]) => ({ outline, pose, inner: innerOf(model, board, pose) })).map(r => ({ ...r, all: r.outline + .22 * r.inner + (cos(r.pose.az) > 0 ? .006 : 0) })).sort((p, q) => q.all - p.all);
+  const judged = rivals.map(p => climb(q => at(q, mid), p, steps, { rounds: 9, least: .2 })).sort((p, q) => q[0] - p[0]).filter((r, i, all) => r[0] > all[0][0] - .07).map(([outline, pose]) => ({ outline, pose, inner: innerOf(model, board, pose) })).map(r => ({ ...r, all: r.outline + INNER.light * r.inner[0] + INNER.line * r.inner[1] + (cos(r.pose.az) > 0 && !flying ? INNER.front : 0) })).sort((p, q) => q.all - p.all);
+  if (process.env.LQ_UNIT_RIVALS) board.rivals = judged.map(r => [+r.outline.toFixed(4), ...r.inner.map(v => +v.toFixed(3)), +cos(r.pose.az).toFixed(2), +Math.sin(r.pose.az).toFixed(2), +(r.pose.turret ?? 0).toFixed(2)]);
   const best = judged[0], other = judged.find(r => cos(r.pose.az) * cos(best.pose.az) < 0 && abs(cos(best.pose.az)) > .15); // 앞뒤가 반대인 것 가운데 가장 나은 것
-  let pick = best; const doubt = Boolean(other && best.all - other.all < .012); if (doubt && cos(best.pose.az) < 0) pick = other; // 애매하면 앞에서 찍은 것으로 본다
+  let pick = best; const doubt = Boolean(other && best.all - other.all < .015); if (doubt && cos(best.pose.az) < 0) pick = other; // 애매하면 앞에서 찍은 것으로 본다
   return Object.assign(climb(p => at(p, mid), pick.pose, steps, { rounds: 12 }), { doubt, margin: other ? +(best.all - other.all).toFixed(4) : null });
 }
+/** 안쪽을 견줄 때는 격자·등·해치까지 있는 중간 단계 모형을 쓴다. 앞뒤를 가르는 것은 그런 작은 것들이다. */
+const fineOf = model => model.fine ??= modelOf(model.values, 1).full;
 /** 안쪽 밝기와 선이 사진과 얼마나 닮았나. */
 function innerOf(model, board, pose) {
   const set = board.sets[1], { got, k, tx, ty } = score(model, set, pose, true), both = new Uint8Array(got.length); for (let i = 0; i < both.length; i++) both[i] = got[i] & set.bits[i];
-  return inside(shade(bent(model.full, pose), model.full.flat.tones, pose, model.middle, model.span, k, tx, ty, set.w, set.h), set.gray, both, set.w, set.h);
+  return inside(shade(bent(fineOf(model), pose), fineOf(model).flat.tones, pose, model.middle, model.span, k, tx, ty, set.w, set.h), set.gray, both, set.w, set.h);
 }
 const tidy = pose => Object.fromEntries(Object.entries(pose).map(([k, v]) => [k, +v.toFixed(4)]));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** 어느 쪽에서 본 그림인가. */
 function viewOf(pose) { const e = pose.el / rad, a = abs(wrap(pose.az)) / rad; if (e > 55) return '위'; if (e < -55) return '아래'; return a < 22 ? '앞' : a < 62 ? '앞비스듬' : a < 118 ? '옆' : a < 158 ? '뒤비스듬' : '뒤'; }
-const report = (model, board, pose) => { const { iou, whole, off, k, tx, ty } = score(model, board.sets[2], pose, true); return { k, tx, ty, board: board.board, photo: board.photo, title: board.title, own: board.own, doubt: board.doubt, margin: board.margin, drawn: board.drawn, view: viewOf(pose), fit: +(iou - 3 * off).toFixed(4), iou: +iou.toFixed(4), whole: +whole.toFixed(4), off: +off.toFixed(5), pose: tidy(pose) }; };
+const report = (model, board, pose) => { const { iou, whole, off, k, tx, ty } = score(model, board.sets[2], pose, true); return { k, tx, ty, board: board.board, photo: board.photo, title: board.title, own: board.own, rivals: board.rivals, doubt: board.doubt, margin: board.margin, drawn: board.drawn, view: viewOf(pose), fit: +(iou - 3 * off).toFixed(4), iou: +iou.toFixed(4), whole: +whole.toFixed(4), off: +off.toFixed(5), pose: tidy(pose) }; };
 
 if (spec.size.hull && spec.size.length > spec.size.hull * 1.04) spec.k = { over: (spec.size.length - spec.size.hull) / spec.size.hull, ...spec.k };
 const start = Object.fromEntries(Object.entries(skeleton.knobs).map(([name, [v, lo, hi]]) => [name, min(hi, max(lo, spec.k?.[name] ?? v))]));

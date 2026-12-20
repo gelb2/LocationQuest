@@ -89,5 +89,5 @@ const alike = (a, b, mask) => { let n = 0, p = 0, q = 0; for (let i = 0; i < mas
 /** 안쪽 모양이 얼마나 닮았나(-1~1): 크게 본 밝기와 안쪽 선을 따로 견줘 평균한다. 선은 조금 어긋나도 닮은 것으로 보게 번지게 한다. */
 export function inside(model, photo, mask, w, h) {
   const r = Math.max(1, Math.round(w / 60)), soft = v => { const g = blur(slopes(v, w, h, mask), w, h, r); for (let i = 0; i < g.length; i++) g[i] = Math.sqrt(g[i]); return g; };
-  return .5 * alike(blur(model, w, h, r), blur(photo, w, h, r), mask) + .5 * alike(soft(model), soft(photo), mask);
+  return [alike(blur(model, w, h, r), blur(photo, w, h, r), mask), alike(soft(model), soft(photo), mask)];
 }
