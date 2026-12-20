@@ -73,7 +73,7 @@ fi
 OUT=$(cloudflare deploy ${EDITION:+--var LQ_MAP_EDITION:$EDITION} 2>&1) || { echo "DEPLOY FAILED: production still runs the previous version."; echo "$OUT" | grep -iE 'error|denied' | head -5 | cut -c1-300; exit 1; }
 echo "$OUT" | grep -oE 'Current Version ID: .*'
 ORIGIN=$(node -e "const s = require('fs').readFileSync('wrangler.jsonc', 'utf8'); console.log(s.match(/LOCATIONQUEST_WEB_ORIGIN\": \"([^\"]+)/)[1])")
-for try in 1 2 3 4 5 6; do sleep 5; HEALTH=$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$ORIGIN/api/health"); [ "$HEALTH" = 200 ] && break; done
+for try in 1 2 3 4 5 6; do sleep "${LQ_HEALTH_WAIT:-5}"; HEALTH=$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$ORIGIN/api/health"); [ "$HEALTH" = 200 ] && break; done
 [ "$HEALTH" = 200 ] || { echo "DEPLOYED, BUT /api/health ANSWERS $HEALTH. Back to the previous version: wrangler rollback (COORDINATOR.md)"; exit 1; }
 echo "$ORIGIN healthy"
 [ -z "$EDITION" ] || echo "map edition $EDITION"

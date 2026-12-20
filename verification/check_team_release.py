@@ -1,4 +1,4 @@
-"""Run the team's release script in a disposable repository, with gh and vercel replaced by stand-ins that only record.
+"""Run the team's release script in a disposable repository, with gh, vercel, wrangler and curl replaced by stand-ins that only record.
 정본: [조정자 안내](../.agents/team/COORDINATOR.md)"""
 import os
 from pathlib import Path
@@ -25,8 +25,19 @@ if [ "$1 $2" = "env run" ]; then
   if [ -n "$LQ_FAKE_OWNER" ]; then export LQ_NEON_DATABASE_URL_UNPOOLED="$LQ_FAKE_OWNER"; else unset LQ_NEON_DATABASE_URL_UNPOOLED; fi
   VERCEL=1 exec "$@"
 fi
-echo '"readyState": "READY"'
 """
+# The worker's command of this folder: signed in unless LQ_FAKE_SIGNED_OUT, and `deploy` ends as LQ_FAKE_DEPLOY says.
+WRANGLER = """#!/bin/sh
+echo "wrangler $* token=${CLOUDFLARE_API_TOKEN:-unset}" >> "$LQ_FAKE_LOG"
+case "$1" in
+  whoami) [ -n "$LQ_FAKE_SIGNED_OUT" ] && echo "You are not authenticated" || echo "You are logged in with an OAuth Token" ;;
+  deploy) [ "$LQ_FAKE_DEPLOY" = fail ] && { echo "ERROR A request to the Cloudflare API failed"; exit 1; }; echo "Current Version ID: fixture" ;;
+esac
+"""
+CURL = """#!/bin/sh
+printf '%s' "${LQ_FAKE_HEALTH:-200}"
+"""
+DEPLOYED = "wrangler deploy"
 # The migration tool, standing in: records how it was called and ends as LQ_FAKE_MIGRATE says (success, or a refusal).
 APPLY = """import { appendFileSync } from 'node:fs';
 appendFileSync(process.env.LQ_FAKE_LOG, `apply ${process.argv.slice(2).join(' ')} owner=${process.env.LQ_NEON_DATABASE_URL_UNPOOLED ? 'set' : 'unset'} vercel=${process.env.VERCEL}\\n`);
@@ -42,10 +53,10 @@ def check_team_release():
         base = Path(folder)
         bin_dir, log = base / "bin", base / "calls.log"
         bin_dir.mkdir()
-        for name, body in (("gh", GH), ("vercel", VERCEL)):
+        for name, body in (("gh", GH), ("vercel", VERCEL), ("curl", CURL)):
             (bin_dir / name).write_text(body)
             (bin_dir / name).chmod(0o755)
-        env = {**ENV, "PATH": f"{bin_dir}:{ENV['PATH']}", "LQ_FAKE_LOG": str(log), "LQ_TEAM_STATE": str(base / "state")}
+        env = {**ENV, "PATH": f"{bin_dir}:{ENV['PATH']}", "LQ_FAKE_LOG": str(log), "LQ_TEAM_STATE": str(base / "state"), "LQ_HEALTH_WAIT": "0", "CLOUDFLARE_API_TOKEN": "map-bucket-only"}
         checkout = base / "main"
 
         def git(*args, cwd=checkout):
@@ -77,8 +88,10 @@ def check_team_release():
         for path in (".gitignore", ".vercelignore", ".agents/team/release.sh", ".agents/team/common.sh", ".agents/team/unhold.sh", ".agents/team/ship.sh", ".agents/team/tools/retention.py", "db/migrations/001_start.sql"):
             write(path, (ROOT / path).read_text() if path.startswith(".") else "SELECT 1;")
         write("scripts/apply-migrations.mjs", APPLY)
-        # Like the data folders of the map tools: ignored by git, so only .vercelignore keeps them from the upload.
-        write(".gitignore", (ROOT / ".gitignore").read_text() + "/data-archive/\n/game-map/.terrain-cache/\n")
+        write("wrangler.jsonc", (ROOT / "wrangler.jsonc").read_text())
+        write("package.json", '{"scripts": {"build:cloudflare": "test -z \\"$LQ_FAKE_BUILD_FAILS\\" && echo 정적 파일 3개"}}')
+        write("node_modules/.bin/wrangler", WRANGLER)
+        (checkout / "node_modules/.bin/wrangler").chmod(0o755)
         git("add", "-A")
         git("commit", "-qm", "start")
         git("push", "-q", "origin", "HEAD:main", "HEAD:develop")
@@ -100,7 +113,7 @@ def check_team_release():
 
         # A README beside the migrations is not a database change.
         code, out, calls = release()
-        assert code == 0 and "main = develop" in out and "gh pr create" in calls and "vercel deploy --prod --yes" in calls, out
+        assert code == 0 and "main = develop" in out and "gh pr create" in calls and DEPLOYED in calls, out
 
         # A newer migration goes to production's database from this Mac, with the version production has. Without the owner's address
         # in production's variables main waits (HELD).
@@ -108,28 +121,28 @@ def check_team_release():
         code, out, calls = release()
         assert code == 0 and "HELD" in out and "version 2 first" in out and "LQ_NEON_DATABASE_URL_UNPOOLED" in out, out
         assert "vercel env run -e production --" in calls and not any(line.startswith("apply ") for line in calls.splitlines()), calls
-        assert "pr create" not in calls and "deploy" not in calls, calls
+        assert "pr create" not in calls and DEPLOYED not in calls, calls
         # A refused or failed migration stops before main as well, and shows the tool's own words, never the address.
         code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="failure")
         assert code == 1 and "MIGRATION FAILED" in out and "판본이 1이 아니라 0" in out and "pr create" not in calls, out
-        assert "apply --apply lq_web lq_inspector 1 owner=set vercel=1" in calls and "not-for-the-log" not in out, calls
+        assert "apply --apply lq_web_cf lq_inspector_cf 1 owner=set vercel=1" in calls and "not-for-the-log" not in out, calls
         # The coordinator applied it by hand: nothing runs, main follows.
         code, out, calls = release("2")
-        assert code == 0 and "main = develop" in out and "vercel deploy" in calls and "env run" not in calls, out
+        assert code == 0 and "main = develop" in out and DEPLOYED in calls and "env run" not in calls, out
         # With the address the migration runs and main follows in the same release, database first.
         develop_adds("db/migrations/003_again.sql")
         code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="success")
         assert code == 0 and "production database at 3" in out and "002_more 적용" in out and "main = develop" in out, out
         # The rehearsal's rows and the `admin` line of the tool reach the release output.
         assert "002_more 시험 실행: UPDATE 2행. 행 수: account_roles 3→0" in out and "최고관리자 admin이 있습니다" in out, out
-        assert calls.index("apply --apply lq_web lq_inspector 2") < calls.index("pr create") < calls.index("vercel deploy"), calls
+        assert calls.index("apply --apply lq_web_cf lq_inspector_cf 2") < calls.index("pr create") < calls.index(DEPLOYED), calls
         assert "not-for-the-log" not in out
         # Changed runtime grants alone also go to the database first.
         develop_adds("db/runtime-grants.sql")
         code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="success")
-        assert code == 0 and "apply --apply lq_web lq_inspector 3" in calls and "main = develop" in out, out
+        assert code == 0 and "apply --apply lq_web_cf lq_inspector_cf 3" in calls and "main = develop" in out, out
 
-        # The CLI uploads this folder. When it is not at main's tree (develop moved on without it), nothing is deployed.
+        # The worker is built from this folder. When it is not at main's tree (develop moved on without it), nothing is deployed.
         other = base / "other"
         git("clone", "-q", "--branch", "develop", str(base / "origin.git"), str(other), cwd=base)
         for setting in (("user.name", "fixture"), ("user.email", "fixture@example.invalid"), ("commit.gpgsign", "false")):
@@ -140,10 +153,10 @@ def check_team_release():
         git("commit", "-qm", "elsewhere", cwd=other)
         git("push", "-q", "origin", "develop", cwd=other)
         code, out, calls = release()
-        assert code == 1 and "DEPLOY STOPPED: this folder" in out and "vercel deploy" not in calls, out
+        assert code == 1 and "DEPLOY STOPPED: this folder" in out and DEPLOYED not in calls, out
         git("merge", "-q", "--ff-only", "origin/develop")
         code, out, calls = release()
-        assert code == 0 and "main = develop" in out and "vercel deploy --prod --yes" in calls, out
+        assert code == 0 and "main = develop" in out and DEPLOYED in calls, out
 
         # Python checks run in the main checkout leave bytecode caches, which must not count as changes.
         write("db/places/__pycache__/check.cpython-314.pyc")
@@ -151,21 +164,19 @@ def check_team_release():
         code, out, calls = release()
         assert code == 0 and "main = develop" in out, out
 
-        # Files git ignores are still uploaded unless .vercelignore leaves them out. Too much stops before main.
-        write("data-archive/tiles.bin", "x" * 3_000_000)
-        write("game-map/.terrain-cache/tiles.bin", "x" * 3_000_000)
+        # The worker is built and the sign-in looked at before anything moves; the shell's map bucket token never reaches the deployment.
         develop_adds("src/other.ts")
-        code, out, calls = release(LQ_DEPLOY_LIMIT_MB="2")
-        assert code == 1 and "DEPLOY STOPPED before main" in out and "data-archive" in out and "terrain-cache" not in out and calls == "", out
-        code, out, calls = release(LQ_DEPLOY_LIMIT_MB="3")
-        assert code == 0 and "main = develop" in out and "upload 3MB" in out, out
-        # Map tiles add files faster than bytes. The CLI refuses more than 15,000 files, so too many stops before main too.
-        for index in range(30):
-            write(f"public/tiles/t{index}.json")
-        git("add", "public/tiles")
-        develop_adds("src/fourth.ts")
-        code, out, calls = release(LQ_DEPLOY_LIMIT_FILES="25")
-        assert code == 1 and "DEPLOY STOPPED before main" in out and "30 files public/tiles" in out and calls == "", out
+        code, out, calls = release(LQ_FAKE_BUILD_FAILS="1")
+        assert code == 1 and "DEPLOY STOPPED before main: the worker's build failed" in out and calls == "", out
+        code, out, calls = release(LQ_FAKE_SIGNED_OUT="1")
+        assert code == 1 and "not signed in to Cloudflare" in out and "pr create" not in calls and DEPLOYED not in calls, out
+        code, out, calls = release(LQ_FAKE_DEPLOY="fail")
+        assert code == 1 and "DEPLOY FAILED: production still runs the previous version" in out, out
+        # A worker that answers badly is reported, with the way back, and gets no tag.
+        code, out, calls = release(LQ_FAKE_HEALTH="503")
+        assert code == 1 and "/api/health ANSWERS 503" in out and "wrangler rollback" in out and "\ntag " not in out, out
+        code, out, calls = release()
+        assert code == 0 and "healthy" in out and "\ntag v1.0." in out and "map-bucket-only" not in calls, out + calls
 
         # The coordinator's hold keeps production where it is.
         (base / "state").mkdir(exist_ok=True)
@@ -188,11 +199,11 @@ def check_team_release():
         code, out, calls = script("unhold.sh", "3", "제목")
         assert code == 1 and "develop needs migration 4; production is at 3" in out and calls == "", out
         code, out, calls = script("unhold.sh", "4", "제목")
-        assert code == 0 and "main = develop" in out and "vercel deploy" in calls and "env run" not in calls and not (base / "state/lock").exists(), out
+        assert code == 0 and "main = develop" in out and DEPLOYED in calls and "env run" not in calls and not (base / "state/lock").exists(), out
         # Without a version the coordinator's release applies what develop needs, as a ship's does.
         develop_adds("db/migrations/005_after_secret.sql")
         code, out, calls = script("unhold.sh", "제목", extra={"LQ_FAKE_OWNER": OWNER, "LQ_FAKE_MIGRATE": "success"})
-        assert code == 0 and "apply --apply lq_web lq_inspector 4" in calls and "main = develop" in out, out
+        assert code == 0 and "apply --apply lq_web_cf lq_inspector_cf 4" in calls and "main = develop" in out, out
 
         # A ship runs only in a worktree of its own role.
         code, out, _ = script("ship.sh", "제목")
@@ -204,20 +215,19 @@ def check_team_release():
         # With the map store on, production's map edition moves only with its deployment (2026-12-13 audit C03). The upload names the
         # edition; a release that stops after it deploys nothing, so production keeps reading the lists of its own edition.
         write("map-store.json", '{"enabled": true, "cities": ["seoul"]}')
-        write("package.json", '{"scripts": {"build:map": "true"}}')
         write("scripts/upload-map-store.mjs", """if (process.env.LQ_FAKE_UPLOAD === 'fail') { console.log('지도 저장소: 실패 1'); process.exit(1); }
 console.log('지도 저장소: 실패 0'); console.log('LQ_MAP_EDITION=0123456789ab');""")
         git("add", "-A")
         git("commit", "-qm", "map store")
         git("push", "-q", "origin", "develop")
         code, out, calls = release(LQ_FAKE_UPLOAD="fail")
-        assert code == 1 and "MAP STORE UPLOAD FAILED: main, production and the map edition production reads are unchanged" in out and calls == "", out
+        assert code == 1 and "MAP STORE UPLOAD FAILED: main, production and the map edition production reads are unchanged" in out and "pr create" not in calls and DEPLOYED not in calls, out
         develop_adds("db/migrations/006_after_map.sql")
         code, out, calls = release(LQ_FAKE_OWNER=OWNER)
-        assert code == 1 and "MIGRATION FAILED" in out and "LQ_MAP_EDITION=0123456789ab" in out and "vercel deploy" not in calls, out
+        assert code == 1 and "MIGRATION FAILED" in out and "LQ_MAP_EDITION=0123456789ab" in out and DEPLOYED not in calls, out
         code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="success")
-        assert code == 0 and "vercel deploy --prod --yes --build-env LQ_MAP_EDITION=0123456789ab" in calls and "map edition 0123456789ab" in out, out
-    print("팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 이 맥에서 vercel env run으로 DB에 먼저 적용(소유자 주소 없음은 보류, 실패는 main 전에 멈추고 주소는 출력하지 않음, 시험 실행 행 수와 admin 줄은 출력에 남음), 기준 폴더가 main의 트리가 아니면 배포 전에 멈춤, 잠금 없이 직접 부르면 아무것도 하지 않음, 지도 판본은 배포와 함께만 바뀜(올리기 실패·마이그레이션 실패 때 배포 없음), __pycache__는 무시, 올릴 크기나 파일 수 초과는 main 전에 멈춤, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
+        assert code == 0 and "wrangler deploy --var LQ_MAP_EDITION:0123456789ab" in calls and "map edition 0123456789ab" in out, out
+    print("팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 이 맥에서 vercel env run으로 DB에 먼저 적용(소유자 주소 없음은 보류, 실패는 main 전에 멈추고 주소는 출력하지 않음, 시험 실행 행 수와 admin 줄은 출력에 남음), 기준 폴더가 main의 트리가 아니면 배포 전에 멈춤, 잠금 없이 직접 부르면 아무것도 하지 않음, 지도 판본은 배포와 함께만 바뀜(올리기 실패·마이그레이션 실패 때 배포 없음), __pycache__는 무시, 워커 빌드 실패와 로그인 없음은 main 전에 멈춤, 상태 점검이 나쁘면 태그 없이 되돌리는 법을 알림, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
 
 
 if __name__ == "__main__":
