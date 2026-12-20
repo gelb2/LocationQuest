@@ -49,31 +49,69 @@
   "photos": 2
  },
  "check": {
-  "overlap": 0.8481,
-  "photos": 7,
+  "overlap": 0.8585,
+  "whole": 0.821,
+  "photos": 4,
   "views": [
-   "뒤",
    "뒤비스듬",
    "앞비스듬",
    "옆"
   ],
   "gaps": {
-   "width": 0.0056,
-   "length": 0.013,
+   "width": 0.0103,
+   "length": 0.0139,
    "height": 0.0
   },
   "parts": [
-   630,
-   193,
-   32
+   499,
+   170,
+   43
   ],
   "triangles": [
-   57620,
-   10356,
-   2556
+   51488,
+   10708,
+   3224
   ],
-  "wrong": [
-   "겹침: 평균 겹침 0.848(기준 0.92)"
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": [],
+  "photoPoses": [
+   {
+    "title": "Gyeryong World Military Culture Expo 2022 - 14 of 16.jpg",
+    "view": "앞비스듬",
+    "pose": {
+     "az": 5.8349,
+     "el": 0.0698,
+     "roll": -0.0132,
+     "far": 18.9133,
+     "dx": -0.0008,
+     "dy": 0.0156,
+     "gun": 0.2094,
+     "grow": -0.033,
+     "turret": -0.2164
+    },
+    "iou": 0.9132
+   },
+   {
+    "title": "K2 Tank Joins the Fight with eFP Battle Group Poland - 1.jpg",
+    "view": "옆",
+    "pose": {
+     "az": 1.8438,
+     "el": -0.0388,
+     "roll": -0.0101,
+     "far": 7.9984,
+     "turret": -0.2074,
+     "gun": 0.0355,
+     "grow": -0.1001,
+     "dx": 0.0028,
+     "dy": 0.0223
+    },
+    "iou": 0.8328
+   }
   ]
  },
  "photos": [
@@ -90,27 +128,6 @@
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "Pfc. Lee Hee-won and Pfc. Park Joon-hyeok"
-  },
-  {
-   "title": "File:K2 tank at the Hyundai Rotem stand at MSPO 2026 in Kielce.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AK2_tank_at_the_Hyundai_Rotem_stand_at_MSPO_2026_in_Kielce.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Krzysztof Popławski"
-  },
-  {
-   "title": "File:K2PL MBT.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AK2PL_MBT.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Hyundai Rotem"
-  },
-  {
-   "title": "File:ROK Armed Forces Parade 2023 - 12 of 13.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AROK_Armed_Forces_Parade_2023_-_12_of_13.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Sgt. Jason Palacios"
   },
   {
    "title": "File:K2 Tank Joins the Fight with eFP Battle Group Poland - 1.jpg",
