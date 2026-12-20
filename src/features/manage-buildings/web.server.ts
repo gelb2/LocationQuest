@@ -57,7 +57,7 @@ const countFilters: Record<string, string> = {
 export async function listBuildings(query: URLSearchParams) {
   const zone = query.get('zone') ?? '', state = query.get('state') ?? '', q = (query.get('q') ?? '').trim(), cursor = query.get('cursor') ?? '', count = query.get('count') ?? ''
   if (state && !states.includes(state)) throw new HttpError(400, 'INVALID_STATE')
-  if (count && !countFilters[count]) throw new HttpError(400, 'INVALID_COUNT')
+  if (count && !Object.hasOwn(countFilters, count)) throw new HttpError(400, 'INVALID_COUNT')
   if (zone.length > 40 || q.length > 80 || cursor.length > 80) throw new HttpError(400, 'INVALID_QUERY')
   const like = '%' + q.replace(/[\\%_]/gu, '\\$&') + '%'
   const { rows } = await db().query(
