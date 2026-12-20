@@ -13,6 +13,8 @@ const shared = {
   light: new THREE.MeshStandardMaterial({ color: 0x9c9686, emissive: 0xffe2a8, emissiveIntensity: .35, roughness: .2, metalness: .2 }), tail: new THREE.MeshStandardMaterial({ color: 0x4a0b0b, emissive: 0xff2418, emissiveIntensity: .8, roughness: .3 }),
 };
 Object.assign(shared, {
+  radome: plain(0x57777a, .68, .13, .2),
+  airGlass: new THREE.MeshStandardMaterial({ color: 0x263138, roughness: .23, metalness: .22, envMapIntensity: .9 }),
   canopy: new THREE.MeshStandardMaterial({ color: 0x1b2a2e, roughness: .06, metalness: .55, envMapIntensity: 1.9, transparent: true, opacity: .62, depthWrite: false }), yellow: plain(0x8a5c08, .5, .15, .3), green: new THREE.MeshStandardMaterial({ color: 0x0b3a18, emissive: 0x2cff66, emissiveIntensity: 1.2, roughness: .3 }), nozzle: plain(0x1f1d1a, .42, .85, .6), bomb: plain(0x141a0e, .7, .3, .4),
 });
 for (const name of ['steel', 'gun', 'rubber', 'bore']) shared[name].userData.dark = true;

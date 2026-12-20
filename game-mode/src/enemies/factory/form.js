@@ -27,7 +27,7 @@ const makers = {
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const g = gap / 2, quad = [[i + g, j + g], [i + 1 - g, j + g], [i + 1 - g, j + 1 - g], [i + g, j + 1 - g]].map(([a, c]) => at(a / nx, c / ny)); made.push(loft([quad, quad.map(v => v.map((c, k) => c + n[k] * t))], { crease: .3 })); }
     return join(made);
   },
-  rod: b => rod(b.from, b.to, b.r ?? .02, b.seg ?? 8),
+  rod: b => rod(b.from, b.end ?? b.to, b.r ?? .02, b.seg ?? 8),
   cable: b => cable(b.line, b.r ?? .016, 5, 5),
 };
 
@@ -122,7 +122,7 @@ function formedAir(yard, { form, size, kind }) {
   for (const b of form.body) add(b);
   for (const wing of form.foils ?? []) {
     add({ is: 'foil', ...wing });
-    for (const [from, to] of wing.seams ?? []) add({ is: 'rod', from, to, r: .012, seg: 4,
+    for (const [from, to] of wing.seams ?? []) add({ is: 'rod', from, end: to, r: .012, seg: 4,
       at: wing.at, rot: wing.rot, two: wing.two, mat: 'bore', to: 1 });
   }
   if (kind === 'heli') {
