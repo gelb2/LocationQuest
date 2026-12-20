@@ -38,7 +38,7 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
         draw(stage, entry.choices, entry.label, entry.value());
       } else if (stage === 2) {
         const choice = entry.choices[direction];
-        if (!choice) return;
+        if (!choice || choice.available && !choice.available()) return;
         stage = choice.list ? weaponStage : 3;
         choice.run?.();
         draw(stage, entry.choices, entry.label, choice.value, direction);
@@ -53,7 +53,7 @@ let paint = () => {};
 let moveWeapon = () => {};
 export const command = makeCommand((...args) => paint(...args), direction => moveWeapon(direction));
 
-export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }) {
+export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, archive) {
   const hud = document.getElementById('battle-hud');
   const menu = document.createElement('div');
   menu.id = 'battle-command'; menu.hidden = true;
@@ -122,9 +122,9 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     center.textContent = title;
     for (const direction of directions) {
       const cell = cells[direction], option = stage === 1 ? options.get(direction) : options[direction];
-      cell.hidden = !option;
-      if (!option) continue;
-      cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current === option.value);
+      cell.hidden = !option || Boolean(option.available && !option.available());
+      if (cell.hidden) continue;
+      cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current !== undefined && current === option.value);
       cell.querySelector('b').textContent = option.label;
       cell.querySelector('small').textContent = stage === 1 ? option.value() : option.detail ?? '';
     }
@@ -145,6 +145,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     choices: {
       up: choice('자동', '자동', () => field.lockDrive(false)),
       down: choice('직접', '직접', () => field.lockDrive(true)),
+      right: { label: '열람 기록', run: archive, available: () => Boolean(archive) && document.body.dataset.device === 'phone' },
     },
   });
   const cameraChoices = { up: ['초고도', 'aerial'], left: ['전면', 'hero'], right: ['포수', 'gunner'] };

@@ -60,6 +60,7 @@ export function wireGround(world) {
       let level;
       grids.set(tile, grid = {
         heights: new Float32Array(count * count).fill(NaN), wet: new Uint8Array(count * count).fill(255),
+        waterAt: at,
         wetAt(x, z) { const item = at(x, z); return !item ? 0 : item.role === 'surface' || item.sourceId === river || areas.get(item) > wideBrook ? 1 : 2; },
         level(x, z) { level ??= waterLevel(tile.data); return level(x, z); },
       });
@@ -92,6 +93,10 @@ export function wireGround(world) {
     land, gap, touch, cellOf, slabs: [], ruins: [],
     /** 조각이 다 서기 전의 땅에는 들어가지 않는다. */
     ready2(x, z) { return Boolean(tileAt(x, z)?.buildingAt); },
+    inHanRiver(x, z) {
+      const tile = tileAt(x, z);
+      return tile && gridOf(tile).waterAt(x - tile.offset[0], z - tile.offset[1])?.sourceId === river;
+    },
     /** 0 마른 땅, 1 건널 수 없는 물, 2 좁은 도랑. */
     water(x, z) {
       const tile = tileAt(x, z);

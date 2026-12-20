@@ -55,7 +55,7 @@ body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
 #battle-ticker {
   top: var(--battle-top); left: max(calc(50% - 240px), calc(var(--battle-left) + var(--battle-log-width) + 12px));
   right: max(calc(50% - 240px), var(--battle-ticker-end)); text-align: center;
-  max-height: 2.8em; overflow: hidden;
+
 }
 #battle-feeds { top: var(--battle-top); right: var(--battle-right); display: grid; gap: 12px; }
 #battle-feeds > div { width: var(--battle-feed); aspect-ratio: 1; }

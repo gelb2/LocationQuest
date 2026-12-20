@@ -1,0 +1,96 @@
+#battle-log {
+  color: #dfead9;
+  font: 500 12px/21px ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#battle-log > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  max-height: inherit;
+  transition: opacity 160ms;
+}
+#battle-log > div.fading { opacity: .16; transition: opacity 7s linear 3s; }
+#battle-log > div > div { flex: none; min-height: 1lh; }
+#battle-log > div > div:nth-last-child(n+6) { opacity: .8; }
+#battle-log > div > div:nth-last-child(n+12) { opacity: .58; }
+#battle-log > div > div:nth-last-child(n+16) { opacity: .38; }
+
+#battle-ticker {
+  color: #fff;
+  font: 650 14px/1.35 system-ui, sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+#battle-ticker > :first-child { color: var(--battle-orange); font-size: 11px; margin-bottom: 3px; }
+#battle-ticker[data-effect=glitch] > :last-child {
+  text-shadow: 2px 0 #d24f40, -2px 0 #97d3bd, 0 1px 4px #000;
+  animation: argos-glitch 90ms steps(2, jump-none) infinite alternate;
+}
+@keyframes argos-glitch { from { translate: -1px 0; } to { translate: 1px 1px; } }
+#battle-ticker[data-effect=noise]::after {
+  content: '';
+  display: block;
+  height: 3px;
+  width: min(100%, 180px);
+  margin: 3px auto 0;
+  background: repeating-linear-gradient(97deg, #dfead9 0 2px, #6d897b 3px, transparent 5px 8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  #battle-ticker[data-effect=glitch] > :last-child { animation: none; }
+}
+body[data-battle][data-device=phone] #battle-log { font-size: 10px; }
+body[data-battle][data-device=phone] #battle-ticker { font-size: 11px; }
+body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 9px; }
+
+#argos-escape[hidden], #argos-archive[hidden] { display: none; }
+#argos-escape {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 43;
+}
+#argos-archive {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 43;
+  width: 66.6667%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: var(--battle-top) 0 var(--battle-bottom) var(--battle-left);
+  background: #090f0ded;
+  color: #dfead9;
+  font: 500 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+#argos-archive header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: start;
+  padding-right: 12px;
+  margin-bottom: 12px;
+}
+#argos-archive h2 { margin: 0; color: var(--battle-orange); font: inherit; font-weight: 700; }
+#argos-archive select { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
+#argos-archive :is(button, select), #argos-escape button {
+  padding: 5px 9px;
+  background: #0c1411;
+  border: 1px solid #819787;
+  color: #dfead9;
+  font: inherit;
+  cursor: pointer;
+}
+.argos-page {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-right: 12px;
+}
+.argos-page:focus-visible { outline: 1px solid #819787; outline-offset: -1px; }

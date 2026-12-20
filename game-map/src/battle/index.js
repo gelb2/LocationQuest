@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { host } from './host.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
-import { mountCommand } from './command.js';
+import { openArgos } from './argos/index.js';
+import { command, mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
 import { battlePace, firstRatio } from './pace.js';
 import { wireTargetLock } from './target-lock.js';
@@ -27,7 +28,7 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
   host.canvas = renderer.domElement;
   const reveal = openHud(renderer.domElement, tiles.city);
   const { update } = await import('../../../game-mode/src/frame.js');
-  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { field }, { late }, { barrels, muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemySharedMuzzleLight }] = await Promise.all([
+  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { field }, { late }, { barrels, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemySharedMuzzleLight }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('./flames.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/field/hook.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
@@ -94,7 +95,8 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
   }
   makePilot(field.seeded ? seeded : native, renderer.domElement);
   const idle = mountIdle();
-  mountCommand(field, await import('../../../game-mode/src/ui/panel.js'));
+  const argos = openArgos({ field, frame: world.frame, city: tiles.city, query, command, position: tankRoot.position, gunPitch, random: native });
+  mountCommand(field, await import('../../../game-mode/src/ui/panel.js'), argos.archive);
   const closeTargetLock = wireTargetLock(field);
   const lockOverlay = openLockOverlay(field, late, camera);
   const { openGunCamera } = await import('./gun-camera.js');
@@ -119,7 +121,7 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
       for (const tile of field.tiles.values()) tile.details?.sightOf(tile.offset, sight, looked);
     }
   }
-  const cost = { update: 0, show: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
+  const cost = { update: 0, show: 0, argos: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
   const showAmmo = ammoDisplay(barrels, late);
   function step(now) {
     if (held) return;
@@ -145,6 +147,9 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
     field.status();
     idle.manual(field.driven());
     showAmmo();
+    const hudAt = debug ? performance.now() : 0;
+    argos.step(now);
+    if (debug) cost.argos = performance.now() - hudAt;
     // 포구 화염의 빛은 원본의 값이 톤을 입히기 전의 빛에 더해져 길과 벽이 하얗게 탄다. 원본과 나란히 찍어 맞춘 비율이다.
     for (const light of flashes) light.intensity *= .22;
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
@@ -182,14 +187,15 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
       dust.update(field.clock); flames.update(field.clock);
       opened = true;
       reveal();
+      argos.start();
       idle.start();
       show();
     },
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
     light(profile) { dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), new THREE.Vector3(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
     resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
-    dispose() { units.dispose?.(); gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose(); scene.removeFromParent(); },
+    dispose() { argos.dispose(); units.dispose?.(); gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose(); scene.removeFromParent(); },
   };
-  if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
+  if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }

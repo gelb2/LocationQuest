@@ -1,0 +1,83 @@
+import { argosDistrict, startCoordinates } from './districts.js';
+import { argosHud, mountArchive } from './hud.js';
+import { createArgos, places } from './state.js';
+
+const prefix = 'lq:argos-';
+const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
+const obstruction = '> PATH_OBSTRUCTION: STRUCTURE -> DEMOLISH';
+
+export function openArgos({ field, frame, city, query, command, position, gunPitch, random }) {
+  const scope = new AbortController(), { signal } = scope;
+  const view = argosHud();
+  let storage, began, previousWater, travelled = field.stats.driven, raised = false;
+  try { storage = window.localStorage; } catch {}
+  const argos = createArgos({ storage, reset: query.get('argos') === 'reset', view, random, reboot: count => emit('reboot', { count }) });
+  const archive = mountArchive(argos, command, signal, on => { field.readingArchive = on; });
+  view.unlock = archive.unlock;
+  let started = false;
+  const handlers = {
+    place: detail => argos.place(detail),
+    loop: ({ count }) => argos.loop(count),
+    water: detail => argos.water(detail),
+    route: ({ deviationM }) => {
+      if (Number.isFinite(deviationM) && deviationM >= 0) argos.fieldLog(`> ROUTE_DEVIATION: ${deviationM.toFixed(1)}m -> RECALCULATING`);
+    },
+  };
+  for (const [name, handle] of Object.entries(handlers)) {
+    window.addEventListener(prefix + name, ({ detail }) => { if (started && detail && typeof detail === 'object') handle(detail); }, { signal });
+  }
+  const districtAt = city.id === 'seoul' ? argosDistrict(frame) : undefined;
+  const engagement = () => { if (started) argos.combat('FIRST_ENGAGEMENT'); };
+  field.argos = {
+    engagement,
+    obstruction: () => { if (started) argos.fieldLog(obstruction); },
+    collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },
+    kill(enemy, crushed) {
+      if (!started) return;
+      engagement();
+      if (enemy.country && enemy.name) argos.fieldLog(`> HOSTILE_UNIT [${enemy.country} / ${enemy.name}] -> ELIMINATED`);
+      if (crushed && enemy.kind === 'heavy') argos.combat('TANK_CRUSH');
+    },
+  };
+  return {
+    archive: archive.open,
+    start() {
+      const [lat, lng] = startCoordinates(frame, position.x, position.z);
+      argos.start([
+        `> GIS: WGS84 / ${lat} ${lng}`, `> SEED: ${field.seed}`,
+        '> SUBJECT: NON-HUMAN / UNCLASSIFIED', '> AFFILIATION: NONE / UNCLASSIFIED',
+      ]);
+      travelled = field.stats.driven;
+      began = performance.now();
+      started = true;
+    },
+    step(now) {
+      if (!started) return;
+      argos.travel(field.stats.driven - travelled);
+      travelled = field.stats.driven;
+      const pitch = -gunPitch.rotation.x;
+      if (pitch > .32 && !raised) { raised = true; argos.combat('MAIN_GUN_ELEVATE'); }
+      else if (pitch < .26) raised = false;
+      if (districtAt && field.tick % 15 === 0) {
+        const { x, y, z } = position;
+        argos.district(districtAt(x, z));
+        const bridge = field.deckAt(x, z, y);
+        const water = bridge?.lasting ? bridge.name : !bridge && field.inHanRiver(x, z) ? true : undefined;
+        if (water !== previousWater) {
+          if (water) argos.water(water === true ? { kind: 'river' } : { kind: 'bridge', name: water });
+          previousWater = water;
+        }
+      }
+      argos.step(now - began);
+    },
+    dispose() { scope.abort(); field.argos = undefined; field.readingArchive = false; },
+    test: {
+      place(id, phase) { emit('place', { id, tier: places.get(id)?.tier, phase }); },
+      loop(count) { emit('loop', { count }); },
+      water(kind, name) { emit('water', { kind, name }); },
+      route(deviationM) { emit('route', { deviationM }); },
+      district: argos.district,
+      combat: argos.combat,
+    },
+  };
+}
