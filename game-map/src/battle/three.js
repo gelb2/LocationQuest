@@ -30,6 +30,8 @@ const raw = (Base, names, ready) => class extends Base {
     super();
     for (const name of names) this[name] = new Color().copy(this[name]);
     if (parameters) this.setValues(parameters);
+    // three 는 투명한 양면 재질을 뒷면과 앞면으로 두 번 그리며 그때마다 셰이더를 다시 고른다. 전투의 투명한 면은 모두 납작해 한 번이면 같은 그림이다.
+    this.forceSinglePass = true;
     ready?.(this);
   }
 };

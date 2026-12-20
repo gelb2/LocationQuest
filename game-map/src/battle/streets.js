@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { carMaterial, carModel } from '../world-real/car-model.js';
 import { hooks } from './hooks.js';
 import { batches, scene } from './scene.js';
-import { unitLayer } from './host.js';
+import { castManyLayer, unitLayer } from './host.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { spawnImpactExplosion, spawnSprite } from '../../../game-mode/src/effects/spawn.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
@@ -14,7 +14,7 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
-const standing = new Set(['Utility poles', 'Street posts', 'Street lamps', 'Signal light', 'Street boxes']), thin = new Set(['Guard fences', 'Street signs']);
+const standing = new Set(['Utility poles', 'Street posts', 'Street lamps', 'Signal light', 'Street boxes']), thin = new Set(['Guard fences', 'Street signs', 'Street walls']);
 const up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), tip = new THREE.Vector3();
 
 export function wireStreets(renderer, world) {
@@ -55,7 +55,7 @@ export function wireStreets(renderer, world) {
       const mesh = new THREE.InstancedMesh(geometry, material, 96);
       mesh.setColorAt(0, new THREE.Color('#fff'));
       mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
-      mesh.layers.set(unitLayer); mesh.layers.enable(8);
+      mesh.layers.set(unitLayer); mesh.layers.enable(castManyLayer);
       scene.draw(mesh);
       return mesh;
     }));
@@ -105,13 +105,13 @@ export function wireStreets(renderer, world) {
   function knock(x, z, reach, cars = false, wanted = (a, b) => Math.hypot(a - x, b - z) < reach) {
     for (const tile of near({ x, z, r: reach })) {
       const { offset: [ox, oz] } = tile, hit = (a, b) => wanted(a + ox, b + oz), away = (a, b) => { const dx = a - x, dz = b - z, d = Math.hypot(dx, dz); return d > .1 ? [dx / d, dz / d] : [1, 0]; };
-      for (const row of tile.planting?.fell(hit) ?? []) {
+      for (const row of tile.planting?.fell(hit, [x - ox, z - oz, reach + 1]) ?? []) {
         const tree = layTree(row, tile.offset, 0, away(row.x + ox, row.z + oz), .6);
         tipping.push({ tree }); remember(tile, { x: row.x, z: row.z, tree: true });
         field.add('나무');
       }
       const down = new Map();
-      for (const { mesh, matrix: at, color } of tile.details.take((a, b, mesh) => (standing.has(mesh.name) || cars && mesh.name === 'Car paint') && hit(a, b))) {
+      for (const { mesh, matrix: at, color } of tile.details.take((a, b, mesh) => (standing.has(mesh.name) || cars && mesh.name === 'Car paint') && hit(a, b), [x - ox, z - oz, reach + 1])) {
         remember(tile, { x: at[12], z: at[14] });
         // 가까이서만 보이는 모형과 멀리서만 보이는 모형이 한 자리에 있다. 가까운 것만 쓰러뜨린다.
         if (mesh.userData.range?.[0] > 0 && mesh.userData.range[0] >= 100) continue;
@@ -272,7 +272,7 @@ export function contactShades() {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 64, 64);
   for (let edge = 0; edge < 20; edge++) { ctx.fillStyle = `rgba(255,255,255,${edge / 110})`; ctx.beginPath(); ctx.roundRect(edge, edge, 64 - edge * 2, 64 - edge * 2, 20 - edge); ctx.fill(); }
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: '#0b0e11', alphaMap: new THREE.CanvasTexture(canvas), transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }), 64);
+    new THREE.MeshBasicMaterial({ color: '#0b0e11', alphaMap: new THREE.CanvasTexture(canvas), transparent: true, opacity: .8, depthWrite: false, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }), 64);
   mesh.name = 'Battle contact'; mesh.frustumCulled = false; mesh.layers.set(unitLayer); mesh.count = 0;
   const place = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(), basis = new THREE.Matrix4();
   /** (cx, cz) 에 방향 yaw 로 폭 w, 길이 l 의 판을 땅의 기울기에 맞춰 놓는다. */

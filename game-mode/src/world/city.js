@@ -8,7 +8,7 @@ import { addJongnoTower, addKyoboTower, addNamsanTower, addRefBuilding, addSamsu
 
 
 // --- PLACE SEOUL LANDMARKS (NAMSAN SUMMIT + JONGNO + GANGNAM) ---
-// 광주 시험장(?field=gwangju)은 지도 자료의 건물을 세우므로 서울 시안 건물을 놓지 않는다.
+// 광주 지도 전투(?battle=)은 지도 자료의 건물을 세우므로 서울 시안 건물을 놓지 않는다.
 if (!field.id) {
   addNamsanTower(-74, -76);
   addJongnoTower(40, -48);

@@ -19,7 +19,7 @@ export const battleStart = frame => {
 
 export async function openBattle({ renderer, world, sun }) {
   host.canvas = renderer.domElement;
-  openHud(renderer.domElement);
+  const reveal = openHud(renderer.domElement);
   const { update } = await import('../../../game-mode/src/frame.js');
   const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { studioSky }, { field }, { late }, { muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemySharedMuzzleLight }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
@@ -106,7 +106,8 @@ export async function openBattle({ renderer, world, sun }) {
     const real = last === undefined ? 0 : (now - last) / 1000, dt = Math.min(.05, real), began = performance.now();
     last = now;
     if (field.sim) Math.random = seeded;
-    try {
+    // 검수용: 한 프레임에 여러 걸음을 돌려 긴 주행을 줄인다.
+    for (let more = debug && window.__battle?.rate || 1; more > 0; more--) try {
       field.tick++; field.clock += dt;
       for (let i = 0; i < field.queue.length;) if (field.queue[i].at <= field.clock) field.queue.splice(i, 1)[0].run(); else i++;
       if (field.tick % 30 === 1) field.refreshRoads();
@@ -148,10 +149,11 @@ export async function openBattle({ renderer, world, sun }) {
       for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
       units.settle?.();
       opened = true;
+      reveal();
       show();
     },
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
-    light(profile) { reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
+    light(profile) { field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
     resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
     dispose() { shadows.dispose(); scene.removeFromParent(); },
   };

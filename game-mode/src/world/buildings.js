@@ -166,9 +166,9 @@ export const fracturedChunks = [];
 export const fallingTiers = [];
 export const aimableObjects = [ground];
 
-/** 맞을 수 있는 건물. 원본은 전부, 시험장은 그 자리 둘레(reach m)의 건물·다리 칸만 준다. */
+/** 맞을 수 있는 건물. 원본은 전부, 지도은 그 자리 둘레(reach m)의 건물·다리 칸만 준다. */
 export const buildingsNear = (x, z, reach) => field.ready ? field.near(x, z, reach) : destructibleBuildings;
-/** 점이 건물 둘레 pad 안인지. 원본 건물은 축에 나란한 상자, 시험장 건물은 실제 윤곽이다. */
+/** 점이 건물 둘레 pad 안인지. 원본 건물은 축에 나란한 상자, 지도 건물은 실제 윤곽이다. */
 export const overBuilding = (b, x, z, pad) => b.ring ? field.gap(b, x, z) <= pad : Math.abs(x - b.x) <= b.w * 0.5 + pad && Math.abs(z - b.z) <= b.d * 0.5 + pad;
 /** 건물 윤곽까지의 수평 거리(안이면 0). */
 export const buildingGap = (b, x, z) => b.ring ? field.gap(b, x, z) : Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w * 0.5), Math.max(0, Math.abs(z - b.z) - b.d * 0.5));

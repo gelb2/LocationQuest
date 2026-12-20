@@ -1,11 +1,11 @@
 // 파편·탄피·탄·충격파처럼 같은 모양이 되풀이되는 것을 (모양, 재질)마다 InstancedMesh 하나로 그린다.
 // 원본 코드는 물체를 만들어 장면에 넣고 빼는 것만 하고, 여기서 프레임마다 행렬을 옮겨 적는다. 새 지오메트리·재질은 GPU 에 가지 않는다.
 import * as T from 'three';
-import { castLayer, unitLayer } from './host.js';
+import { castManyLayer, unitLayer } from './host.js';
 
 /** 투명도가 저마다 다른 물체(충격파, 폭격 표시)의 재질. 색과 불투명도를 인스턴스마다 읽는다. */
 function toned(like) {
-  const material = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: like.side, blending: like.blending });
+  const material = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: like.side, blending: like.blending, forceSinglePass: true });
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'attribute vec4 tone;\nvarying vec4 toneAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttoneAt = tone;');
     shader.fragmentShader = 'varying vec4 toneAt;\n' + shader.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = toneAt;');
@@ -29,8 +29,10 @@ export function makeBatches(parent) {
     mesh.frustumCulled = false;
     mesh.receiveShadow = !material.transparent;
     if (material.transparent) mesh.renderOrder = 1;
+    // 인스턴스마다 자리를 적으므로 메쉬 자신은 움직이지 않는다.
+    mesh.updateMatrixWorld = () => {};
     mesh.layers.set(unitLayer);
-    if (cast) mesh.layers.enable(castLayer);
+    if (cast) mesh.layers.enable(castManyLayer);
     parent.draw(mesh);
     made.drawn?.(mesh);
     return mesh;

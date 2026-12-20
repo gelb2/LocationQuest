@@ -12,6 +12,7 @@ import { GeometryBatch, ownership } from '../world-real/geometry.js';
 import { pilotisItems, pilotisSteps } from '../world-real/factory/pilotis.js';
 import { drain } from '../world-real/steps.js';
 import { hooks } from './hooks.js';
+import { twin } from './merge.js';
 import { batches } from './scene.js';
 import { clip, giveBack, piece, soup } from './cut.js';
 import { place, unplace } from './ground.js';
@@ -62,6 +63,9 @@ export function wireRuins(renderer, world) {
   const redraw = () => { renderer.shadowMap.needsUpdate = true; };
   // 지도의 콘크리트는 실제 동네 색에 맞춰 원본 시안보다 어둡다. 잔해도 같은 만큼 낮춘다.
   for (const mat of [rubbleMat, exposedCoreMat, bldDmgMat]) mat.color.multiplyScalar(.5);
+  // 파편은 인스턴스로 그린다. 외벽과 같은 값의 재질을 따로 두어 셰이더를 프레임마다 다시 고르지 않게 한다.
+  const shards = new Map(mats.facades.map(mat => [mat, twin(mat)]));
+  field.lightShards = () => { for (const [mat, shard] of shards) shard.emissiveIntensity = mat.emissiveIntensity; };
   trims = new THREE.MeshStandardMaterial({ name: 'Battle trims', vertexColors: true, roughness: .86 });
   trims.color.setScalar(1);
 
@@ -88,7 +92,7 @@ export function wireRuins(renderer, world) {
   function separate(b) {
     if (b.group) return;
     const { x, z, baseY, h, item, tile } = b, [ox, oz] = tile.offset, shift = [ox - x, -baseY, oz - z], style = buildingStyle(item);
-    b.facadeMat = mats.facades[style];
+    b.facadeMat = shards.get(mats.facades[style]);
     b.pieceGeo = pieceGeo;
     b.group = new THREE.Group(); b.group.position.set(x, baseY, z);
     b.pivot = new THREE.Group(); b.group.add(b.pivot);
@@ -215,7 +219,7 @@ export function wireRuins(renderer, world) {
     for (let i = 0; i < chunks; i++) {
       const slab = i % 3 === 0, facade = i % 3 === 1, w = big * (slab ? .55 + random() * .45 : .2 + random() * .3), d = big * (slab ? .45 + random() * .4 : .18 + random() * .3);
       // 벽 조각은 한 층 높이의 판이 눕거나 기댄 것이다.
-      if (facade) { const wide = 2.4 * (1 + Math.floor(random() * 3)); put(pieceGeo(wide), b.facadeMat ?? mats.facades[buildingStyle(item)], .5 + random() * b.ruinH, [wide, floor * .9, .34], 2.6); }
+      if (facade) { const wide = 2.4 * (1 + Math.floor(random() * 3)); put(pieceGeo(wide), b.facadeMat ?? shards.get(mats.facades[buildingStyle(item)]), .5 + random() * b.ruinH, [wide, floor * .9, .34], 2.6); }
       else put(debrisGeo, i % 4 === 0 ? exposedCoreMat : rubbleMat, slab ? .5 + random() * b.ruinH : .25 + random() * .5, [w, slab ? .3 + random() * .25 : .5 + random() * b.ruinH, d], .42);
     }
     for (let i = 0; i < Math.min(40, chunks * .5); i++) put(rebarGeo, rebarMat, .9 + random(), [1.1, 1.5 + random() * 2.2, 1.1], 1);
@@ -287,7 +291,7 @@ export function wireRuins(renderer, world) {
     },
     /** 로딩 때 파편의 자리를 잡는다. */
     reservePieces() {
-      for (const geometry of pieceGeos) for (const mat of mats.facades) batches.reserve(geometry, mat, 48, true);
+      for (const geometry of pieceGeos) for (const mat of shards.values()) batches.reserve(geometry, mat, 48, true);
       for (const cast of [true, false]) { batches.reserve(debrisGeo, rubbleMat, 512, cast); batches.reserve(debrisGeo, exposedCoreMat, 256, cast); batches.reserve(debrisGeo, bldDmgMat, 256, cast); batches.reserve(debrisGeo, winMat, 64, cast); batches.reserve(rebarGeo, rebarMat, 512, cast); }
     },
     trims: () => trims,

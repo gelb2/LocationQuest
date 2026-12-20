@@ -347,10 +347,10 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   let depth = 36, clearCrowns = false;
   return {
     /** 전투에서 한 점 둘레의 나무를 쓰러뜨릴 때 그 자리를 비우고 나무의 줄을 준다. */
-    fell(test) {
+    fell(test, [nx, nz, near] = [0, 0, Infinity]) {
       const felled = [];
       rowsOfTrees.forEach((row, index) => {
-        if (row.felled || !test(row.x, row.z)) return;
+        if (Math.abs(row.x - nx) > near || Math.abs(row.z - nz) > near || row.felled || !test(row.x, row.z)) return;
         row.felled = true;
         // The far picture and the modelled tree both copy this matrix. The rows stay in order.
         placing.fill(0, index * 16, index * 16 + 16);

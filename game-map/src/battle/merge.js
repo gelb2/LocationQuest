@@ -87,9 +87,19 @@ export function fusedMaterial(id, { map, normalMap, roughnessMap, metalnessMap }
     chunk('opaque_fragment', text => 'outgoingLight = mix( outgoingLight, partB.rgb, partA.a );\n' + text);
   };
   material.customProgramCacheKey = () => 'battle-fused';
+  // 바퀴가 도는 메쉬는 인스턴스로 그린다. 한 재질을 두 방식이 나눠 쓰면 three 가 프레임마다 셰이더를 다시 고르므로 재질을 따로 둔다.
+  const gear = twin(material);
   const maps = { id, map, normalMap, roughnessMap, metalnessMap, otherNormal };
-  return { material, maps, takes: m => (m.isMeshStandardMaterial || m.isMeshBasicMaterial) && !m.transparent && m.visible && !m.wireframe && m.side === T.FrontSide && !m.emissiveMap && !m.bumpMap && !m.userData.alone
+  return { material, gear, maps, takes: m => (m.isMeshStandardMaterial || m.isMeshBasicMaterial) && !m.transparent && m.visible && !m.wireframe && m.side === T.FrontSide && !m.emissiveMap && !m.bumpMap && !m.userData.alone
     && [['map', map], ['roughnessMap', roughnessMap], ['metalnessMap', metalnessMap]].every(([key, own]) => !m[key] || m[key] === own) && (!m.normalMap || m.normalMap === normalMap || m.normalMap === otherNormal) };
+}
+
+/** 같은 셰이더를 쓰는 재질 하나 더. */
+export function twin(material) {
+  const own = material.clone();
+  own.onBeforeCompile = material.onBeforeCompile;
+  own.customProgramCacheKey = material.customProgramCacheKey;
+  return own;
 }
 
 /** 그림을 따로 쓰는 바퀴(장갑차 타이어)의 재질. */
@@ -168,7 +178,7 @@ export function fuse(root, { moves = new Set(), leave = new Set(), wheels = new 
     inverse.copy(anchor.matrixWorld).invert();
     const put = (list, material, name) => {
       const rolls = list.some(mesh => wheels.has(mesh)), geometry = geometryOf(anchor, list, { rowOf: material === fused.material ? m => row(m, fused.maps) : null, wheels });
-      const mesh = rolls ? new T.InstancedMesh(geometry, material, 1) : new T.Mesh(geometry, material);
+      const mesh = rolls ? new T.InstancedMesh(geometry, material === fused.material ? fused.gear : material, 1) : new T.Mesh(geometry, material);
       if (rolls) { mesh.setMatrixAt(0, new T.Matrix4()); mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(3), 3); mesh.userData.rolls = true; }
       mesh.name = name;
       mesh.receiveShadow = material === fused.material || list[0].receiveShadow;

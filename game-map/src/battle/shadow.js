@@ -1,14 +1,13 @@
 // 정본: [그림자](../../../design/RENDERING-STRATEGY-CANON.md#그림자)
 import * as THREE from 'three';
-import { castLayer } from './host.js';
+import { castLayer, castManyLayer } from './host.js';
 
 /** 지도의 해 그림자 맵은 서 있는 것만 담고 카메라가 옮겨 갈 때만 다시 그린다. 움직이는 전투 물체는 그 깊이의 사본 위에 프레임마다 덧그린다.
  * 그래서 탱크가 달려도 건물·나무의 그림자를 다시 그리지 않고, 지도의 모든 재질이 같은 그림자 맵 하나로 탱크 그림자를 받는다. */
 export function unitShadows(renderer, sun, units) {
   const { shadowMap } = renderer, draw = shadowMap.render;
-  const depthOnly = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, colorWrite: false });
+  const passes = [castLayer, castManyLayer].map(layer => ({ layer, material: new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, colorWrite: false }) }));
   const scene = new THREE.Scene();
-  scene.overrideMaterial = depthOnly;
   scene.matrixWorldAutoUpdate = false;
   // 부모를 바꾸지 않고 같은 물체를 그리는 장면이다.
   scene.children = [units];
@@ -31,13 +30,12 @@ export function unitShadows(renderer, sun, units) {
     if (redrawn) renderer.copyTextureToTexture(map.depthTexture, still.depthTexture);
     else renderer.copyTextureToTexture(still.depthTexture, map.depthTexture);
     frame.copy(camera, false);
-    frame.layers.set(castLayer);
     frame.matrixWorldAutoUpdate = false;
     frame.matrixWorld.copy(camera.matrixWorld);
     frame.matrixWorldInverse.copy(camera.matrixWorldInverse);
     renderer.autoClear = false;
     renderer.setRenderTarget(map);
-    renderer.render(scene, frame);
+    for (const { layer, material } of passes) { frame.layers.set(layer); scene.overrideMaterial = material; renderer.render(scene, frame); }
     renderer.setRenderTarget(target);
     renderer.autoClear = autoClear;
   }
@@ -53,6 +51,6 @@ export function unitShadows(renderer, sun, units) {
   return {
     /** 전투 물체가 움직였다. 다음 그림에서 그림자를 다시 얹는다. */
     moved() { stale = true; },
-    dispose() { shadowMap.render = draw; still?.dispose(); depthOnly.dispose(); },
+    dispose() { shadowMap.render = draw; still?.dispose(); for (const { material } of passes) material.dispose(); },
   };
 }

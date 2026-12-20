@@ -4,7 +4,7 @@ import * as THREE from './three.js';
 import { detailLayer, skywardLayer } from '../world-real/detail-range.js';
 import { makeBatches } from './batch.js';
 import { makeSprites } from './sprites.js';
-import { castLayer, host, unitLayer } from './host.js';
+import { castLayer, castManyLayer, host, unitLayer } from './host.js';
 
 export const canvas = host.canvas;
 
@@ -13,7 +13,7 @@ export function layer(root) {
   root.traverse(object => {
     if (object.isLight || object.userData.shadowOnly) return;
     object.layers.set(unitLayer);
-    if (object.isMesh && object.castShadow) object.layers.enable(castLayer);
+    if (object.isMesh && object.castShadow) object.layers.enable(object.isInstancedMesh ? castManyLayer : castLayer);
   });
 }
 

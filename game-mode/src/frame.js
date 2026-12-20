@@ -51,8 +51,13 @@ const trackDustAnchors = [
   { pos: new THREE.Vector3( 5.05, 0.25, -1.65), side:  1 }
 ];
 const tmpDustPos = new THREE.Vector3();
+// 글자는 바뀐 때만 적고 창 크기는 바뀔 때만 읽는다. 프레임마다 적고 읽으면 브라우저가 배치를 매번 다시 계산한다.
+const said = new Map();
+const say = (el, text) => { if (said.get(el) !== text) { said.set(el, text); el.textContent = text; } };
+let viewW = window.innerWidth, viewH = window.innerHeight;
+window.addEventListener('resize', () => { viewW = window.innerWidth; viewH = window.innerHeight; });
 
-// 한 번의 갱신. 원본 화면(main.js)과 광주 지도(game-map/src/battle)가 같은 함수를 부른다. 원본 화면은 그림마다 한 번, 시험장은 1/60초 고정 간격으로 부른다.
+// 한 번의 갱신. 원본 화면(main.js)과 광주 지도(game-map/src/battle)가 같은 함수를 부른다. 원본 화면은 그림마다 한 번, 지도은 1/60초 고정 간격으로 부른다.
 export function update(ts, dt) {
   let throttle = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
   let steer = (keys.a ? 1 : 0) - (keys.d ? 1 : 0);
@@ -86,12 +91,11 @@ export function update(ts, dt) {
     while (late.targetYawDeg < -180) late.targetYawDeg += 360;
     turretYaw.rotation.y -= dYaw;
     slYawEl.value = Math.round(late.targetYawDeg);
-    lblYawEl.textContent = Math.round(late.targetYawDeg) + '°';
+    say(lblYawEl, Math.round(late.targetYawDeg) + '°');
   }
 
   const fmtSpd = v => (v >= 0 ? '+' : '') + v.toFixed(1);
-  telemetryEl.textContent =
-    `조향: ${steeringPolicy.modeLabel} · 좌궤도 ${fmtSpd(drive.vL)} m/s · 우궤도 ${fmtSpd(drive.vR)} m/s`;
+  say(telemetryEl, `조향: ${steeringPolicy.modeLabel} · 좌궤도 ${fmtSpd(drive.vL)} m/s · 우궤도 ${fmtSpd(drive.vR)} m/s`);
   telemetryEl.style.color = drive.isPivot ? '#ffae52' : (Math.abs(drive.linearVel) > 0.2 ? '#8fd4a4' : '#9ea0a6');
   audio.updateDriveAudio(drive.vL, drive.vR, drive.isPivot);
 
@@ -131,7 +135,7 @@ export function update(ts, dt) {
   late.camShake *= Math.pow(0.015, dt);
   const sx = (Math.random() - 0.5) * late.camShake;
   const sy = (Math.random() - 0.5) * late.camShake;
-  const camReach = field.ready ? field.camReach(dt) : late.camDist; // 시험장: 건물이 탱크를 가리면 당긴다
+  const camReach = field.ready ? field.camReach(dt) : late.camDist; // 지도: 건물이 탱크를 가리면 당긴다
   const camPitch = late.camPitch + (field.ready ? field.camLift : 0); // 지도: 벽에 막히면 올라가 내려다본다
   const cx = late.camTarget.x + Math.sin(late.camYaw) * Math.cos(camPitch) * camReach + sx;
   const cy = late.camTarget.y + Math.sin(camPitch) * camReach + sy;
@@ -510,8 +514,8 @@ export function update(ts, dt) {
   if (activeAim === 'stowed') {
     late.targetYawDeg = 0;
     late.targetPitchDeg = 4;
-    slYawEl.value = 0; lblYawEl.textContent = '0°';
-    slPitchEl.value = 4; lblPitchEl.textContent = '4°';
+    slYawEl.value = 0; say(lblYawEl, '0°');
+    slPitchEl.value = 4; say(lblPitchEl, '4°');
   } else if (activeAim !== 'manual') {
     chassisPivot.updateMatrixWorld(true);
     const localAim = chassisPivot.worldToLocal(aimTargetWorld.clone());
@@ -530,9 +534,9 @@ export function update(ts, dt) {
     late.targetPitchDeg = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(pitchRad), -4, 26);
 
     slYawEl.value = Math.round(late.targetYawDeg);
-    lblYawEl.textContent = Math.round(late.targetYawDeg) + '°';
+    say(lblYawEl, Math.round(late.targetYawDeg) + '°');
     slPitchEl.value = Math.round(late.targetPitchDeg);
-    lblPitchEl.textContent = Math.round(late.targetPitchDeg) + '°';
+    say(lblPitchEl, Math.round(late.targetPitchDeg) + '°');
   }
 
   // Physical heavy turret slew rate limiter (max 28 deg/s Yaw, 16 deg/s Pitch) with smooth arrival
@@ -668,7 +672,7 @@ export function update(ts, dt) {
   });
 
   const mainTxt = late.mainAutoAim ? (late.mainTarget ? `자동교전(#${late.mainTarget.id})` : '사거리 적 없음·정위치복귀') : '수동조준';
-  fcsTelemetryEl.textContent = `화력관제: 적 ${aliveEnemyCount}기 · 압사 ${late.crushKillCount}기 · 주포[${mainTxt}] · 부포 ${secEngagingCount}/5`;
+  say(fcsTelemetryEl, `화력관제: 적 ${aliveEnemyCount}기 · 압사 ${late.crushKillCount}기 · 주포[${mainTxt}] · 부포 ${secEngagingCount}/5`);
   fcsTelemetryEl.style.color = (aliveEnemyCount > 0 && (secEngagingCount > 0 || late.mainTarget)) ? '#ffae52' : '#8fd4a4';
 
   barrels.forEach((b, i) => {
@@ -739,7 +743,7 @@ export function update(ts, dt) {
   // Unified 4-point Track Surface Height Sampler (Seoul hills + crushed enemy vehicles!)
   const sinH = Math.sin(tankRoot.rotation.y), cosH = Math.cos(tankRoot.rotation.y);
   const tx = tankRoot.position.x, tz = tankRoot.position.z;
-  // 시험장: 해발 높이에 0.62를 곱하지 않도록 탱크 밑 지면을 0으로 놓고 계산한다.
+  // 지도: 해발 높이에 0.62를 곱하지 않도록 탱크 밑 지면을 0으로 놓고 계산한다.
   const seat = field.ready ? field.height(tx, tz, tankRoot.position.y) : 0;
   function samplePodH(lx, lz) {
     return sampleSurfaceHeight(tx + lx * cosH + lz * sinH, tz - lx * sinH + lz * cosH, tankRoot.position.y) - seat;
@@ -750,7 +754,13 @@ export function update(ts, dt) {
   const hRR = samplePodH(-5.05, -2.05);
   const hAvg = (hFL + hFR + hRL + hRR) * 0.25;
   const hMax = Math.max(hFL, hFR, hRL, hRR);
-  const targetGroundY = Math.max(hAvg, hMax * 0.62) + seat;
+  let targetGroundY = Math.max(hAvg, hMax * 0.62) + seat;
+  if (field.ready) {
+    // 지도의 비탈: 네 궤도를 지나는 면 위에 앉히고, 한 궤도만 솟은 만큼(잔해·적 차량)은 원본의 비율로 든다.
+    const along = ((hFL + hFR) - (hRL + hRR)) / 13, across = ((hFL + hRL) - (hFR + hRR)) / 15.6, base = hAvg - along * 1.2;
+    const over = Math.max(hFL - base - along * 4.45 - across * 2.75, hFR - base - along * 4.45 + across * 2.75, hRL - base + along * 2.05 - across * 5.05, hRR - base + along * 2.05 + across * 5.05);
+    targetGroundY = base + Math.max(0, over) * 0.62 + seat;
+  }
   const targetSlopePitch = -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
   const targetSlopeRoll  =  Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
 
@@ -829,7 +839,7 @@ export function update(ts, dt) {
 
     const projectToScreen = (worldPt) => {
       const p = worldPt.clone().project(camera);
-      return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight, visible: p.z < 1.0 };
+      return { x: (p.x * 0.5 + 0.5) * viewW, y: (-p.y * 0.5 + 0.5) * viewH, visible: p.z < 1.0 };
     };
     const camScr = projectToScreen(aimTargetWorld);
     if (camScr.visible) {
@@ -846,7 +856,7 @@ export function update(ts, dt) {
       reticleGunEl.style.left = gunScr.x + 'px';
       reticleGunEl.style.top = gunScr.y + 'px';
       reticleGunEl.classList.toggle('locked', isLocked);
-      reticleGunLblEl.textContent = isLocked ? `LOCK · ${rangeM}m` : `선회 중 · ${rangeM}m`;
+      say(reticleGunLblEl, isLocked ? `LOCK · ${rangeM}m` : `선회 중 · ${rangeM}m`);
     } else {
       reticleGunEl.style.display = 'none';
     }
@@ -857,16 +867,16 @@ export function update(ts, dt) {
 
   const camAltM = Math.round(cy);
   if (late.freeLook) {
-    aimModeBadgeEl.textContent = `자유시점 (우클릭 · 포탑 고정) · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`;
+    say(aimModeBadgeEl, `자유시점 (우클릭 · 포탑 고정) · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
     aimModeBadgeEl.style.color = '#ffbd66';
   } else if (activeAim === 'manual') {
-    aimModeBadgeEl.textContent = `조준계: 수동 슬라이더 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`;
+    say(aimModeBadgeEl, `조준계: 수동 슬라이더 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
     aimModeBadgeEl.style.color = '#c7b89c';
   } else if (activeAim === 'cursor') {
-    aimModeBadgeEl.textContent = `조준계: ${late.aimMode === 'auto' ? '고도 자동 → ' : ''}전술 3D 커서 조준 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`;
+    say(aimModeBadgeEl, `조준계: ${late.aimMode === 'auto' ? '고도 자동 → ' : ''}전술 3D 커서 조준 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
     aimModeBadgeEl.style.color = '#7cd4ff';
   } else {
-    aimModeBadgeEl.textContent = `조준계: 고도 자동 → 근접 중앙 조준경 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`;
+    say(aimModeBadgeEl, `조준계: 고도 자동 → 근접 중앙 조준경 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
     aimModeBadgeEl.style.color = '#6df2ae';
   }
 }

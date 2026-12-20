@@ -16,4 +16,7 @@ export function openHud(canvas) {
   document.body.append(hud);
   document.body.dataset.battle = 'gwangju';
   canvas.id = 'gl';
+  // 지도가 열릴 때까지 로딩 문구만 보인다.
+  hud.style.visibility = 'hidden';
+  return () => { hud.style.visibility = ''; };
 }

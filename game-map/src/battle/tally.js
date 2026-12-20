@@ -68,7 +68,9 @@ export function makePilot(random) {
       if (Math.hypot(gx - x, gz - z) < 30) { tour.stops.shift(); return; }
       let best = -1, least = Infinity;
       for (let i = 0; i < nodes.length; i++) if (cost[i] < 1e9) { const d = Math.hypot(nodes[i][0] - gx, nodes[i][1] - gz); if (d < least) { least = d; best = i; } }
-      if (best >= 0) path = field.routeTo(tour.kind, best)?.points ?? null;
+      // 닿을 수 있는 가장 가까운 길목까지 왔으면 다음 곳으로 간다.
+      if (best < 0 || Math.hypot(nodes[best][0] - x, nodes[best][1] - z) < 14) { tour.stops.shift(); return; }
+      path = field.routeTo(tour.kind, best)?.points ?? null;
       at = 1;
       return;
     }

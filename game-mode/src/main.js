@@ -1,7 +1,6 @@
 // 정본: [게임 모드 계획](../../records/GAME-MODE-PLAN-20261219.md) · 원본 [ht_03_3_3d.html](../../references/Gemini/ht_03_3_3d.html)
 import * as THREE from './compat/three.js';
 import { late } from './late.js';
-import { field } from './field/hook.js';
 import { update } from './frame.js';
 import { audio } from './audio/index.js';
 import { camera, renderer, scene } from './scene.js';
@@ -13,12 +12,10 @@ function animate(ts) {
   if (!last) last = ts;
   const real = (ts - last) / 1000;
   last = ts;
-  if (field.ready) field.advance(real, update);
-  else update(ts, Math.min(0.05, real));
+  update(ts, Math.min(0.05, real));
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
-if (field.id) await (await import('./field/index.js')).openField(update);
 requestAnimationFrame(animate);
 
 audio.attach(camera);

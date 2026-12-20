@@ -8,6 +8,7 @@ import { wireRoads } from './roads.js';
 import { wireRuins } from './ruins.js';
 import { wireStreets } from './streets.js';
 import { wireTally } from './tally.js';
+import { twin } from './merge.js';
 import { layer } from './scene.js';
 import { getEnemyAimPos } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
@@ -29,9 +30,28 @@ export function wireField(renderer, world, start) {
 
   hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.closeRoads(); };
   hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.tiles.delete(tile.id); field.closeRoads(); };
-  hooks.joined = (tile, group) => { field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
+  // 조각의 물체는 서면 움직이지 않는다(차·사람·물은 인스턴스와 셰이더로 움직인다). 행렬을 프레임마다 다시 셈하지 않는다.
+  const settled = () => {};
+  // 한 재질을 인스턴스와 보통 메쉬가 나눠 쓰면 three 가 그릴 때마다 셰이더를 다시 고른다. 쓰는 방식마다 재질을 따로 준다.
+  const used = new WeakMap(), common = new Set(Object.values(world.mats).flat().filter(value => value?.isMaterial)), pairs = [];
+  const split = object => {
+    const { material, geometry } = object;
+    if (!object.isMesh || Array.isArray(material) || !material.isMeshStandardMaterial || object.customDepthMaterial) return;
+    const way = [object.isInstancedMesh, Boolean(object.instanceColor), geometry.attributes.color?.itemSize].join();
+    if (!used.has(material)) used.set(material, new Map([[way, material]]));
+    const ways = used.get(material);
+    if (!ways.has(way)) {
+      const own = twin(material);
+      used.set(own, ways); ways.set(way, own); pairs.push([new WeakRef(material), new WeakRef(own)]);
+      // 조각들이 함께 쓰는 재질은 조각 하나가 닫힌다고 버리지 않는다.
+      if (common.has(material)) own.dispose = () => {};
+    }
+    object.material = ways.get(way);
+  };
+  field.lightTwins = () => { for (const [from, to] of pairs) { const a = from.deref(), b = to.deref(); if (a && b) b.emissiveIntensity = a.emissiveIntensity; } };
+  hooks.joined = (tile, group) => { group.traverse(split); if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
   // 전투 코드가 준비되기 전에 선 조각을 잇는다.
-  for (const tile of hooks.tiles.values()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); }
+  for (const tile of hooks.tiles.values()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }
 
   const eye = new THREE.Vector3(), aim = new THREE.Vector3();
   field.sees = e => {

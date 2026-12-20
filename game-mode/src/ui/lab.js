@@ -34,18 +34,21 @@ function showUnit(unit) {
   note.textContent = `${unit.label}을(를) 전시했습니다. 적 반격은 꺼 두었습니다(V).`;
 }
 
+// 지도 화면의 보안 정책은 글로 적은 style 속성을 막는다. 같은 값을 스크립트로 적는다.
+const ownStyles = root => { for (const el of root.querySelectorAll('[data-style]')) { el.style.cssText = el.dataset.style; delete el.dataset.style; } };
 const lab = document.createElement('div');
 lab.id = 'lab'; lab.className = 'panel';
 lab.innerHTML = `
   <div class="lab-head"><b>소리·유닛 시험실</b><button type="button" id="lab-close" aria-label="닫기">닫기</button></div>
   <div><div class="sec-label">소리 크기</div>
     <div class="slider-row"><span>음악 <b id="lbl-mix-music"></b> <button type="button" id="mute-music" class="lab-mute">끄기</button></span><input id="mix-music" type="range" min="0" max="100" /></div>
-    <div class="slider-row" style="margin-top:6px;"><span>효과음 <b id="lbl-mix-sfx"></b> <button type="button" id="mute-sfx" class="lab-mute">끄기</button></span><input id="mix-sfx" type="range" min="0" max="100" /></div></div>
+    <div class="slider-row" data-style="margin-top:6px;"><span>효과음 <b id="lbl-mix-sfx"></b> <button type="button" id="mute-sfx" class="lab-mute">끄기</button></span><input id="mix-sfx" type="range" min="0" max="100" /></div></div>
   <div><div class="sec-label">소리 듣기 (원본 합성음과 새 소리를 번갈아)</div><div class="lab-sounds" id="lab-sounds"></div></div>
   <div><div class="sec-label">주행음·배경음</div><div class="btn-row" id="lab-loops"></div></div>
   <div><div class="sec-label">유닛 하나씩 보기</div><div class="btn-row" id="lab-units"></div>
-    <div class="btn-row" style="margin-top:5px;"><button type="button" id="lab-turn" class="active">돌려 보기</button><button type="button" id="lab-clear">전시 치우기</button></div></div>
-  <div id="lab-note" style="font-size:10.5px; color:#c7b89c; line-height:1.4;">소리 이름 옆 표시는 지금 쓰는 소리의 출처입니다.</div>`;
+    <div class="btn-row" data-style="margin-top:5px;"><button type="button" id="lab-turn" class="active">돌려 보기</button><button type="button" id="lab-clear">전시 치우기</button></div></div>
+  <div id="lab-note" data-style="font-size:10.5px; color:#c7b89c; line-height:1.4;">소리 이름 옆 표시는 지금 쓰는 소리의 출처입니다.</div>`;
+ownStyles(lab);
 document.body.appendChild(lab);
 const note = lab.querySelector('#lab-note');
 
@@ -112,7 +115,8 @@ lab.querySelector('#lab-close').onclick = () => toggleLab(false);
 
 // 패널 맨 아래의 여는 버튼(원본 패널 구성은 그대로 두고 끝에만 더한다)
 const entry = document.createElement('div');
-entry.innerHTML = '<div class="sec-label">소리·유닛 시험실</div><div class="btn-row"><button type="button" id="btn-lab" style="flex:1;">시험실 열기 (L)</button></div>';
+entry.innerHTML = '<div class="sec-label">소리·유닛 시험실</div><div class="btn-row"><button type="button" id="btn-lab" data-style="flex:1;">시험실 열기 (L)</button></div>';
+ownStyles(entry);
 document.querySelector('.panel').appendChild(entry);
 document.getElementById('btn-lab').onclick = () => toggleLab();
 window.addEventListener('keydown', e => {

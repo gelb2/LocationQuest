@@ -137,10 +137,10 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     add,
     addSteps,
     /** 한 점 둘레에 선 것을 빼고 그 목록을 준다(전투). 모은 자리는 다시 채울 때 나오지 않는다. */
-    take(test) {
+    take(test, [nx, nz, far] = [0, 0, Infinity]) {
       const taken = [];
       for (const { mesh, matrices, colors, total } of crowds) for (let i = 0; i < total; i++) {
-        if (matrices[i * 16 + 15] === 0 || !test(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh)) continue;
+        if (Math.abs(matrices[i * 16 + 12] - nx) > far || Math.abs(matrices[i * 16 + 14] - nz) > far || matrices[i * 16 + 15] === 0 || !test(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh)) continue;
         taken.push({ mesh, matrix: matrices.slice(i * 16, i * 16 + 16), color: colors?.slice(i * 3, i * 3 + 3) });
         matrices.fill(0, i * 16, i * 16 + 16);
         matrices[i * 16 + 12] = 1e7;
