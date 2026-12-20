@@ -230,6 +230,29 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 교차 확인한 모순(R2 결제 수단 필수, r2.dev 개발용, 정지 때 노출)은 [Cloudflare 진단 기록](records/SEOUL-CLOUDFLARE-READINESS-20261210.md#교차-확인한-모순-codexgemini-2026-12-10)에 있다.
 
+### 클라우드플레어 워커
+
+사용자 결정(2026-12-20): 웹도 Cloudflare 무료 요금제로 옮긴다. 워커는 하나만 쓰고 화면과 동작은 그대로 둔다. 전환하기 전까지 운영은 Vercel이고, 같은 코드가 양쪽에서 돈다. `npm run build:cloudflare`([빌드](cloudflare/build.mjs))가 `.open-next`를 만들고 [워커 설정](wrangler.jsonc)이 그것을 올린다. 빌드에 넣은 `LQ_HOST=cloudflare`로 코드가 갈리고([호스트 구분](src/shared/server/host.mjs)), 다른 호스트의 코드는 프로그램에 들어가지 않는다.
+
+| 할 일 | Vercel | 워커 |
+| --- | --- | --- |
+| 화면과 API | Node 함수 | Durable Object(한 개만 뜨는 서버 객체) `AppServer` 하나에서 Next.js를 돌린다. [워커 진입점](cloudflare/worker.mjs) |
+| 정적 파일·광주 지도·게임·소리 | Vercel CDN | 워커의 정적 파일. 머리글은 빌드가 [응답 헤더](next.config.mjs)와 프록시의 값으로 `_headers`에 적는다 |
+| 서울 지도 | 프록시가 r2.dev로 rewrite | R2 바인딩 `MAPS`로 읽는다. 공개 개발 주소를 쓰지 않는다 |
+| 사진 저장 | Vercel Blob 비공개 | R2 바인딩 `PHOTOS`(버킷 `locationquest-evidence`). 버킷에 공개 주소를 열지 않는다. 이름은 Blob과 같은 `evidence/…`다 |
+| 사진 확인·미리보기 | sharp | Images 바인딩 `IMAGES`([사진 처리](src/shared/server/photo.mjs)). 무료 한도는 한 달 변환 5,000건이고 넘으면 과금 없이 오류(9422)로 답하며, 그 사진은 검사 대기로 남는다. 사진 한 장이 변환 2건을 쓴다 |
+| 방문자 화면과 조회 저장 | Vercel 캐시 | `AppServer`의 저장 공간([화면 저장](cloudflare/cache.mjs)). 30분이 지나면 그 요청에서 다시 만든다 |
+| 외부 주소 받기 | 검사한 주소로 연결을 고정 | 이름의 모든 주소가 공인 주소인지 확인한 뒤 받는다. 워커에는 사설망이 없고 `global_fetch_strictly_public`로 공개 인터넷만 나간다. [외부 주소 받기](src/features/quest-mcp/server/worker-fetch.ts) |
+| 걷는 길 격자 | 서버 코드 | 워커 안에서만 읽는 파일 `cdn-cgi/_lq/walk-grid.bin` |
+| 접속 주소 | `x-forwarded-for` | 진입점이 `cf-connecting-ip` 값으로 `x-forwarded-for`를 다시 쓴다. 요청이 적어 온 값은 버린다 |
+
+- **CPU 한도.** 무료 워커는 요청마다 CPU 10ms이고, Durable Object는 요청마다 30초다. 화면 렌더와 비밀번호 확인이 10ms를 넘어서 앱 전체를 `AppServer`에 둔다. [워커 한도](https://developers.cloudflare.com/workers/platform/limits/) · [Durable Object 한도](https://developers.cloudflare.com/durable-objects/platform/limits/)
+- **하루 한도.** 워커 요청 100,000건, Durable Object 요청 100,000건과 13,000GB-초. 정적 파일 요청은 세지 않는다. 서울 지도 파일은 워커 요청으로 센다.
+- **크기.** 워커는 압축 전 64MiB까지다(2026-12-20 공식 문서). 정적 파일은 20,000개, 파일마다 25MiB까지이고 빌드가 넘으면 멈춘다.
+- **DB 연결.** `AppServer`가 하나라서 연결 네 개를 요청끼리 나눠 쓴다. Hyperdrive는 쓰지 않는다.
+- **닫아 둔 것.** 로컬 시험 로그인과 약관 초안은 워커에서 항상 닫힌다. `/_next/image`는 404다.
+- **로컬 확인.** `npm run build:cloudflare` 뒤 `LQ_ROOT=$PWD LQ_PORT=43910 LQ_HOST=cloudflare python3 .agents/team/tools/server.py`가 일회용 DB에 이어 wrangler로 띄운다. 사진 처리는 `npm run check:photos`, 화면 저장은 [시험](cloudflare/cache.test.mjs)으로 본다.
+
 ## 로컬 산출물 보관
 
 2026-12-05 사용자 지시로 HeavyMach 1·2와 MachDefense의 규칙(허브의 `tools/maintenance`와 작업 지침의 로컬 산출물 보관 절)을 LocationQuest 팀 배포 도구에 적용했다. 분류마다 이 맥에 1GB까지 둔다. 분류는 리포트·검증 자료(실행 로그, 캡처, 측정)와 빌드(`.next`, game-map/dist, `public/game-map`)이고 기준 폴더와 모든 작업 폴더를 합산한다.
@@ -451,7 +474,7 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 | 상한 | 세는 단위 | 이유 |
 | --- | --- | --- |
 | 새 참가(`join`, 익명 계정을 만들 때만) | 통신망 | 1,000명이 한 번씩 만들고 남는다. 계정이 없을 때만 세므로 나눌 단위가 없다. |
-| 닉네임 로그인·복구(`password`) | 통신망 | 1,000명이 한 번씩 로그인하고 몇 명이 비밀번호를 틀리면 1,000을 넘는다. 한 번마다 scrypt(N=32,768)를 한 번 돌리므로 서버 CPU를 지키는 상한으로 남긴다. |
+| 닉네임 로그인·복구(`password`) | 통신망 | 1,000명이 한 번씩 로그인하고 몇 명이 비밀번호를 틀리면 1,000을 넘는다. 한 번마다 PBKDF2(100,000번)나 옛 scrypt(N=32,768)를 한 번 돌리므로 서버 CPU를 지키는 상한으로 남긴다. |
 | 같은 닉네임의 로그인·복구(`password_name`, 새로) | 닉네임(소문자로 맞춤) | 통신망 상한을 올려도 한 계정을 여러 통신망에서 맞혀 보지 못하게 한다. 그 닉네임으로 한 시간에 상한만큼 시도가 쌓이면 누가 보냈든 그 시간 동안 로그인·복구가 거절된다. 이미 열린 세션은 그대로 쓴다. |
 | 휴대폰 점검 사진 시험(`check`) | 통신망 | 행사 전에 1,000명이 한두 번씩 점검한다. 세션 없이도 여는 화면이라 계정으로 나눠 세면 쿠키를 빼고 피할 수 있어 통신망으로만 센다. |
 | 휴대폰 점검 전체(`checks`) | 모두 | 시험 한 번에 사진 저장소 업로드 1번(Advanced Operation)과 읽기 1번(Simple Operation)을 쓰고 지우기는 무료다. Pro 요금은 문서 예시(iad1)로 업로드 100만 번에 5달러, 한 달 내내 상한이면 216만 번이다. Hobby는 한 달 업로드 2,000번을 넘기면 30일 동안 저장소를 못 쓰는데, 그 경우 참가자 사진도 함께 막히므로 이 상한으로 지킬 수 없다. [Vercel Blob 요금](https://vercel.com/docs/vercel-blob/usage-and-pricing) |

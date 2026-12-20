@@ -2,7 +2,7 @@
 // Walking metres between draft places on the 5 m city grid that build_walk_grid.py writes, the way db/places/build_walks.py
 // measures the registered courses. No network.
 import { gunzipSync } from 'node:zlib'
-import { walkGrid } from './walk-grid'
+import { bindings } from '../../shared/server/host.mjs'
 
 type Point = { latitude: number; longitude: number }
 
@@ -14,16 +14,33 @@ const farthest = 10_000 // straight metres beyond which a walk is the straight l
 const costs = [offRoad, 1, 30, 60]
 const across = 60
 
-let grid: { offsets: Uint32Array; runs: Uint8Array } | undefined
+type Grid = { west: number; north: number; columns: number; rows: number; cell: number; offsets: Uint32Array; runs: Uint8Array }
+let grid: Grid | undefined
+
+/** A worker has the grid beside it, unpacked, where no request from outside reaches it (cloudflare/build.mjs): a worker's program stays small. */
+async function gridFile() {
+  if (process.env.LQ_HOST === 'cloudflare') {
+    const answer = await bindings().ASSETS.fetch('http://assets.local/cdn-cgi/_lq/walk-grid.bin')
+    if (!answer.ok) throw new Error('The walk grid is missing from the worker')
+    const bytes = Buffer.from(await answer.arrayBuffer())
+    const [west, north, columns, rows, cell] = Array.from({ length: 5 }, (_, at) => bytes.readUInt32LE(at * 4))
+    return { west, north, columns, rows, cell, bytes: bytes.subarray(20) }
+  }
+  const { walkGrid: { data, ...box } } = await import('./walk-grid')
+  return { ...box, bytes: gunzipSync(Buffer.from(data, 'base64')) }
+}
+
+/** Reads the grid once for this server. Await it before `walk` or `missionSeconds`. */
+export async function walkGridReady() {
+  if (grid) return
+  const { bytes, ...box } = await gridFile(), count = box.rows + 1
+  const offsets = new Uint32Array(count)
+  for (let row = 0; row < count; row++) offsets[row] = bytes.readUInt32LE(row * 4)
+  grid = { ...box, offsets, runs: bytes.subarray(count * 4) }
+}
 
 function load() {
-  if (!grid) {
-    const bytes = gunzipSync(Buffer.from(walkGrid.data, 'base64'))
-    const count = walkGrid.rows + 1
-    const offsets = new Uint32Array(count)
-    for (let row = 0; row < count; row++) offsets[row] = bytes.readUInt32LE(row * 4)
-    grid = { offsets, runs: bytes.subarray(count * 4) }
-  }
+  if (!grid) throw new Error('walkGridReady() comes before a walk')
   return grid
 }
 
@@ -81,7 +98,7 @@ const straight = (a: Point, b: Point) =>
 
 /** The cheapest way from `a` to `b`: its cost, and its metres with a metre off any road or path counted as 1.5. */
 export function walk(a: Point, b: Point) {
-  const { west, north, columns: width, rows: height, cell: size } = walkGrid
+  const { west, north, columns: width, rows: height, cell: size } = load()
   if (straight(a, b) > farthest) return { cost: straight(a, b) * 1.5, meters: straight(a, b) * 1.5 }
   const [ax, ay] = toPlane(a), [bx, by] = toPlane(b)
   const column0 = Math.max(0, Math.floor((Math.min(ax, bx) - margin - west) / size))

@@ -1,3 +1,4 @@
+// npm run check:photos 는 Node의 sharp와 워커의 Images 바인딩(wrangler의 로컬 흉내)으로 같은 사진을 검사한다.
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -54,6 +55,9 @@ for (const [name, image, expectedStatus, orientation, expectedWidth = width,
     assert.ok(pixels[corner + ((cornerChannel + 1) % 3)] < 50, name);
     assert.ok(pixels[corner + ((cornerChannel + 2) % 3)] < 50, name);
   }
+  if (orientation !== null) assert.equal(inspection.blank, false, name);
   if (process.argv[2]) await writeFile(join(process.argv[2], name), image, { flag: 'wx', mode: 0o600 });
 }
-console.log('합성 이미지 8건에서 EXIF, 방향, 비공개 미리보기와 지원하지 않는 형식·픽셀 초과·손상 파일을 확인했습니다.');
+const covered = await sharp({ create: { width: 320, height: 240, channels: 3, background: '#0a0a0a' } }).jpeg().toBuffer();
+assert.deepEqual(await prepareEvidencePreview(covered).then(({ result, blank }) => ({ result, blank })), { result: 'ready', blank: true });
+console.log('합성 이미지 9건에서 EXIF, 방향, 비공개 미리보기와 지원하지 않는 형식·픽셀 초과·손상 파일, 한 가지 색 사진을 확인했습니다.');

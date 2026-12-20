@@ -13,7 +13,7 @@ export function ServiceFrame({ terms, children }: { terms: boolean; children: Re
     <header className="s-top">
       <Link className="s-name" href="/">LocationQuest</Link>
       <nav aria-label="주요 화면">
-        <a href={cityMaps.gwangju}>광주시</a>
+        <a href={cityMaps.gwangju}>경기 광주시</a>
         <a href={cityMaps.seoul}>서울시</a>
         <Link href="/account">내 코스</Link>
       </nav>

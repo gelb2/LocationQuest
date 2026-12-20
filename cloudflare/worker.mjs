@@ -1,0 +1,78 @@
+// 정본: [클라우드플레어 워커](../INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커)
+// The worker's entrance. Files of the build answer before this code runs (wrangler.jsonc `assets`). Here: another city's map files
+// from the R2 bucket, the two folder pages, and everything else handed to the one AppServer, which runs the Next.js app.
+import { DurableObject } from 'cloudflare:workers'
+import app from '../.open-next/worker.js'
+import site from '../.open-next/site.json'
+import { mapStoreHeaders, mapStorePath } from '../src/shared/server/map-store/request.ts'
+
+/**
+ * The Next.js app in one Durable Object. A free worker may compute 10 ms a request, which a page rendered by React passes; a Durable
+ * Object may compute 30 seconds on every plan. One object also keeps what one server kept before: database connections, the minute's
+ * health answer, the visitors' pages (cloudflare/cache.mjs).
+ */
+export class AppServer extends DurableObject {
+  fetch(request) {
+    return app.fetch(request, this.env, this.ctx)
+  }
+}
+
+const storedMap = new RegExp(`^/game-map/cities/(?:${site.storedCities.join('|') || '(?!)'})/[\\w./-]+$`, 'u')
+/** Folders of files only. A name that is not there is answered here, without waking the app. */
+const files = /^\/(?:game-map|game-mode|_next\/static|maps|places|share)\/.+\.[a-z0-9]+$/u
+const noStore = { 'Cache-Control': 'private, no-store' }
+
+async function fromMapStore(request, env, pathname) {
+  const sent = mapStoreHeaders(request.method, request.headers)
+  if (!sent) return Response.json({ code: 'METHOD_NOT_ALLOWED' }, { status: 405, headers: { ...site.everyPage, ...noStore, Allow: 'GET, HEAD' } })
+  const key = mapStorePath(pathname, env.LQ_MAP_EDITION ?? '').slice(1)
+  const found = request.method === 'HEAD' ? await env.MAPS.head(key) : await env.MAPS.get(key, { onlyIf: sent, range: sent })
+  const headers = new Headers({ ...site.mapPage, ...noStore })
+  if (!found) return new Response(null, { status: 404, headers })
+  found.writeHttpMetadata(headers)
+  headers.set('Cache-Control', noStore['Cache-Control'])
+  headers.set('ETag', found.httpEtag)
+  headers.set('Last-Modified', found.uploaded.toUTCString())
+  headers.set('Accept-Ranges', 'bytes')
+  // A file stored gzip-encoded goes out as it is stored.
+  const encodeBody = headers.has('Content-Encoding') ? 'manual' : 'automatic'
+  if (request.method === 'HEAD') {
+    headers.set('Content-Length', String(found.size))
+    return new Response(null, { headers, encodeBody })
+  }
+  if (!('body' in found)) return new Response(null, { status: request.headers.has('if-none-match') || request.headers.has('if-modified-since') ? 304 : 412, headers })
+  if (request.headers.has('range') && found.range && 'length' in found.range && found.range.length < found.size) {
+    const { offset = 0, length } = found.range
+    headers.set('Content-Range', `bytes ${offset}-${offset + length - 1}/${found.size}`)
+    return new Response(found.body, { status: 206, headers, encodeBody })
+  }
+  return new Response(found.body, { headers, encodeBody })
+}
+
+/** The request as the app may trust it: the caller's address from Cloudflare, not from a header the caller wrote. */
+function trusted(request, url) {
+  const headers = new Headers(request.headers)
+  for (const name of ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-port', 'x-real-ip', 'forwarded']) headers.delete(name)
+  const address = request.headers.get('cf-connecting-ip')
+  if (address) headers.set('x-forwarded-for', address)
+  headers.set('x-forwarded-proto', url.protocol.slice(0, -1))
+  return new Request(request, { headers, redirect: 'manual' })
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url), { pathname } = url
+    if (storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, env, pathname)
+    if (pathname === '/game-map' || pathname === '/game-mode') return env.ASSETS.fetch(new Request(new URL(pathname + '/index.html', url), request))
+    // Next.js image conversion is off (next.config.mjs); OpenNext's own would spend the month's image allowance on anyone's request.
+    const image = pathname === '/_next/image' || pathname.startsWith('/cdn-cgi/')
+    if (image || (files.test(pathname) && !request.headers.get('accept')?.includes('text/html'))) return new Response(null, { status: 404, headers: { ...site.everyPage, ...noStore } })
+    // Near the database in Singapore. The hint counts when the object is first made.
+    const server = env.APP.get(env.APP.idFromName('app'), { locationHint: 'apac' })
+    const answer = await server.fetch(trusted(request, url))
+    if (!answer.headers.has('Vercel-CDN-Cache-Control')) return answer
+    const response = new Response(answer.body, answer)
+    response.headers.delete('Vercel-CDN-Cache-Control')
+    return response
+  },
+}

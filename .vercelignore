@@ -2,6 +2,11 @@
 /.agents
 /.githooks
 /.next
+/.open-next
+/.wrangler
+/cloudflare
+/open-next.config.ts
+/wrangler.jsonc
 /android
 /db/*
 !/db/migrations

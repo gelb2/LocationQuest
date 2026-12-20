@@ -3,7 +3,7 @@ import 'server-only'
 import type { PoolClient } from 'pg'
 import { db } from '@/shared/server/postgres'
 import type { DraftMission } from '../../mission-spec'
-import { missionSeconds, walk } from '../../walk'
+import { missionSeconds, walk, walkGridReady } from '../../walk'
 import { checkMissionSpec, DraftBlocked } from './mission-spec'
 
 // A course draft an editor's AI app plans through the operator MCP. The app sends only IDs and the order: the server reads the
@@ -60,6 +60,7 @@ async function missionsOf(client: Pick<PoolClient, 'query'>, plan: DraftPlan): P
     const entrance = found.get(stop.placeId + ':' + stop.entranceId)!
     return { latitude: entrance.latitude!, longitude: entrance.longitude!, versionId: entrance.versionId }
   })
+  await walkGridReady()
   const seconds = missionSeconds(points)
   const meters = points.reduce((sum, point, index) => sum + (index ? Math.round(walk(points[index - 1], point).meters / 10) * 10 : 0), 0)
   const missions = plan.stops.map((stop, index): DraftMission => ({
