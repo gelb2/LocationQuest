@@ -19,7 +19,7 @@ PASS = {'overlap': {'tank': .92, 'carrier': .92, 'heli': .92, 'jet': .92}, 'phot
 def simple(sizes): return {k: v['value'] for k, v in sizes.items() if isinstance(v['value'], (int, float)) and k not in ('rot-number', 'eng1-number', 'calibres-long', 'road-wheels')}
 
 
-def boards(unit, draw=False): home = folder(unit); return [{**b, 'path': str(home / 'masks' / b['board'])} for b in read(home / '2-pick.json')['kept']]
+def boards(unit, draw=False): home = folder(unit); return [{**b, 'path': str(home / 'masks' / b['board'])} for b in sorted(read(home / '2-pick.json')['kept'], key=lambda b: not b.get('own', True))[:36]]
 
 
 def fitting(unit, spec, name, mode='fit', **more):
@@ -91,7 +91,7 @@ def s_fit(unit, o, led):
     if len(options) > 1 and not led.get('again'):
         for i, (has, count, *shape) in enumerate(options): tried.append((level(fitting(unit, {**spec, 'has': has, 'count': count, 'k': {**spec['k'], **(shape[0] if shape else {})}}, f'5-try{i}', rounds=1, hold=built['hold'])), i))
         spec = {**spec, 'has': options[max(tried)[1]][0], 'count': options[max(tried)[1]][1]}; spec['k'] = read(home / f'5-try{max(tried)[1]}.json')['values']
-    result = fitting(unit, spec, '5-fit', rounds=2 if led.get('again') else 4, draw=True, hold=built['hold']); good = used(result); spec['k'] = result['values']
+    result = fitting(unit, spec, '5-fit', rounds=2 if led.get('again') else 4, draw=True, jolt=not led.get('again'), hold=built['hold']); good = used(result); spec['k'] = result['values']
     write(home / '5-spec.json', {'spec': spec, 'tried': [[round(a, 4), options[i][0], options[i][1]] for a, i in tried]})
     return f"사진 {len(good)}장 평균 겹침 {sum(v['iou'] for v in good) / max(1, len(good)):.3f}" + (f", 겨룬 모양 {len(options)}가지" if tried else '')
 
@@ -162,7 +162,7 @@ def one(unit, o):
         if step == '검사' and led['again'] == 1 and led['result']['overlap'] < led['first'] - .0005:
             # 두 번째가 나아지지 않았으면 처음 것으로 돌아간다.
             led['again'] = 2; spec = read(home / '5-spec.first.json')['spec']; old = read(home / '5-fit.first.json')
-            fitting(unit, spec, '5-fit', mode='pose', draw=True, poses={v['board']: v['pose'] for v in old['views']}); shutil.copy(home / '5-spec.first.json', home / '5-spec.json'); i = STEPS.index('칠하기'); continue
+            fitting(unit, spec, '5-fit', mode='pose', draw=True, poses={v['board']: v['pose'] for v in old['views']}); write(home / '5-fit.json', {**read(home / '5-fit.json'), 'signs': old['signs']}); shutil.copy(home / '5-spec.first.json', home / '5-spec.json'); i = STEPS.index('칠하기'); continue
         i += 1
     led['seconds'] = round(time.time() - began, 1); write(path, led); return not led['result']['wrong']
 

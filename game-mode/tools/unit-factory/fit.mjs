@@ -69,7 +69,8 @@ function climb(f, x, steps, { rounds = 24, shrinkBy = .55, least = .04 } = {}) {
   }
   return [best, x];
 }
-const limit = pose => abs(pose.el) > 1.5 || pose.far < 1.8 || pose.far > 40 || abs(pose.roll ?? 0) > (flying ? PI : .35) || !flying && (pose.el < -.2) || abs(pose.gun ?? 0) > .32 || abs(pose.grow ?? 0) > .14 || abs(pose.dx ?? 0) > .12 || abs(pose.dy ?? 0) > .12;
+// 땅 위의 병기는 사람 눈높이보다 낮은 곳에서 거의 찍지 않는다.
+const limit = pose => abs(pose.el) > 1.5 || pose.far < 1.8 || pose.far > 40 || abs(pose.roll ?? 0) > (flying ? PI : .35) || !flying && pose.el < -.07 || abs(pose.gun ?? 0) > .32 || abs(pose.grow ?? 0) > .14 || abs(pose.dx ?? 0) > .12 || abs(pose.dy ?? 0) > .12;
 const poseSteps = { az: 7 * rad, el: 5 * rad, roll: 2.5 * rad, far: 2, grow: .02, dx: .012, dy: .012 };
 
 // 앞뒤를 아는 사진 112장(tests/facing.json)에서 고른 무게. 병기 사진은 앞에서 찍은 것이 훨씬 많아 앞쪽에 조금 더 준다.
@@ -111,6 +112,8 @@ const report = (model, board, pose) => { const { iou, whole, off, k, tx, ty } = 
 
 if (spec.size.hull && spec.size.length > spec.size.hull * 1.04) spec.k = { over: (spec.size.length - spec.size.hull) / spec.size.hull, ...spec.k };
 const start = Object.fromEntries(Object.entries(skeleton.knobs).map(([name, [v, lo, hi]]) => [name, min(hi, max(lo, spec.k?.[name] ?? v))]));
+// 처음 값을 조금씩 흔들어 놓고 시작한다. 그래도 제자리에 남은 값은 사진이 움직이지 못한 것이다.
+if (mode === 'fit' && job.jolt !== false) { let n = 1; for (const [name, [, lo, hi]] of Object.entries(skeleton.knobs)) if (hi > lo && !(job.hold ?? []).includes(name)) start[name] = min(hi, max(lo, start[name] + (((n++ * .618034) % 1) - .5) * .18 * (hi - lo))); }
 let values = start, model = modelOf(values), poses = job.poses ? boards.map(b => job.poses[b.board]) : boards.map(() => undefined);
 const look = (b, i) => { const got = findPose(model, b); poses[i] = got[1]; b.doubt = got.doubt; b.margin = got.margin; };
 boards.forEach((b, i) => { if (!poses[i]) look(b, i); });
@@ -131,18 +134,18 @@ if (mode === 'fit') {
       const m = modelOf(v); let sum = 0; for (const r of used) sum += weight(r) * score(m, boards[r.i].sets[1], poses[r.i]);
       let cost = 0; for (const name of names) { const [d, lo, hi] = skeleton.knobs[name]; cost += ((v[name] - (spec.k?.[name] ?? d)) / (hi - lo)) ** 2; }
       // 제원표의 너비·길이를 벗어나면 깎는다.
-      const want = kind === 'jet' ? [[0, spec.size.span], [2, spec.size.length]] : kind === 'heli' ? [] : [[0, spec.size.width]]; for (const [a, v] of want) if (v) cost += 400 * max(0, abs(m.hi[a] - m.lo[a] - v) / v - .012);
-      return sum / total - .016 * cost / names.length * 6;
+      const want = kind === 'jet' ? [[0, spec.size.span], [2, spec.size.length]] : kind === 'heli' ? [] : [[0, spec.size.width], ...(spec.size.hull && spec.size.length > spec.size.hull * 1.04 ? [[2, spec.size.length]] : [])]; for (const [a, v] of want) if (v) cost += 400 * max(0, abs(m.hi[a] - m.lo[a] - v) / v - .012);
+      return sum / total - .016 * cost / names.length * 6 * max(1, 10 / used.length); // 사진이 적으면 처음 모양에 더 머문다
     };
     let size = [.16, .1, .06][round] ?? .05, best = judge(values);
-    for (let turn = 0; turn < 10; turn++) {
+    for (let turn = 0; turn < 14; turn++) {
       let gained = 0;
       for (const name of names) { const [, lo, hi] = skeleton.knobs[name]; for (const s of [1, -1]) { let hit = false; for (;;) { const next = min(hi, max(lo, values[name] + s * size * (hi - lo))); if (next === values[name]) break; const y = { ...values, [name]: next }, v = judge(y); if (v > best + 2e-5) { gained += v - best; best = v; values = y; hit = true; } else break; } if (hit) break; } }
       // 값이 달라졌으니 카메라도 다시 맞춘다.
       model = modelOf(values);
       for (const r of used) { const steps = { ...poseSteps, ...(bendy.includes('turret') ? { turret: 5 * rad, gun: 1.5 * rad } : {}) }; poses[r.i] = climb(p => limit(p) ? -9 : score(model, boards[r.i].sets[1], p), poses[r.i], Object.fromEntries(Object.entries(steps).map(([k, v]) => [k, v * .35])), { rounds: 5, least: .3 })[1]; }
       best = judge(values);
-      if (gained < .0015) size *= .5; if (size < .008) break;
+      size *= gained < .0015 ? .5 : .8; if (size < .006) break; // 성공해도 걸음을 줄여 작은 차이까지 맞춘다
     }
     console.error(`  맞추기 ${round + 1}번째: 사진 ${used.length}장, 겹침 ${(used.reduce((s, r) => s + score(model, boards[r.i].sets[2], poses[r.i], true).iou, 0) / used.length).toFixed(4)}`);
     const busy = new Set(used.map(r => r.i));
@@ -153,7 +156,7 @@ if (mode === 'fit') {
 const signs = { edge: [], still: [], unseen: [] };
 if (mode === 'fit') {
   const picked = boards.map((b, i) => ({ i, ...report(model, b, poses[i]) })).sort((p, q) => q.fit - p.fit).slice(0, 10), sum = v => { const m = modelOf(v); return picked.reduce((s, r) => s + score(m, boards[r.i].sets[1], poses[r.i]), 0) / picked.length; }, now = sum(values), held = new Set([...job.hold ?? [], 'long', 'over', 'high']);
-  for (const [name, [v, lo, hi]] of Object.entries(skeleton.knobs)) { if (hi <= lo || held.has(name)) continue; const step = (hi - lo) * .2, felt = Math.max(...[-1, 1].map(s => now - sum({ ...values, [name]: min(hi, max(lo, values[name] + s * step)) }))), at = values[name]; if (felt < .0012) signs.unseen.push(name); else if (at - lo < (hi - lo) * .01 || hi - at < (hi - lo) * .01) signs.edge.push(name); else if (abs(at - v) < (hi - lo) * .004) signs.still.push(name); }
+  for (const [name, [, lo, hi]] of Object.entries(skeleton.knobs)) { if (hi <= lo || held.has(name)) continue; const step = (hi - lo) * .2, felt = Math.max(...[-1, 1].map(s => now - sum({ ...values, [name]: min(hi, max(lo, values[name] + s * step)) }))), at = values[name]; if (felt < .0012) signs.unseen.push(name); else if (at - lo < (hi - lo) * .01 || hi - at < (hi - lo) * .01) signs.edge.push(name); else if (abs(at - start[name]) < (hi - lo) * .004) signs.still.push(name); }
 }
 // 겹친 그림: 사진의 외곽선과 모형의 외곽선 판을 나란히 남긴다.
 if (job.draw) boards.forEach((b, i) => { const { got, free } = score(model, b.sets[2], poses[i], true); writeFileSync(b.path.replace(/\.bin$/, '.model.bin'), got.map((v, n) => v | free[n] << 1)); });
