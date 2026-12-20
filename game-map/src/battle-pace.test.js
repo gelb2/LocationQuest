@@ -39,7 +39,9 @@ test('줄여도 늦은 장이 그대로면 멈추고 마지막 값을 다음 전
 });
 
 test('큰 화면은 화소를 줄여 열고, 휴대전화는 그대로 연다', () => {
-  assert.ok(Math.abs(firstRatio(2, 1728 * 1000) - 1.37) < .01);
+  const points = 1920 * 1080, ratio = firstRatio(2, points);
+  assert.ok(Math.abs(points * ratio ** 2 - 3750000) < 1);
+  assert.equal(savedRatio(2, points, { getItem: () => '1.252' }).first, 1.252);
   assert.equal(firstRatio(2, 412 * 915), 2);
   assert.equal(firstRatio(1, 3840 * 2160), 1);
 });
