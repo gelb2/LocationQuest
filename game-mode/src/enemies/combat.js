@@ -318,7 +318,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false) {
     const vel = aimDir.clone().multiplyScalar(96).addScaledVector(right, (Math.random() - 0.5) * 1.8).addScaledVector(up, (Math.random() - 0.5) * 1.2 + 0.013 * dist);
     spawnProjectile({ pos: muz, vel, kind: 'tracer' });
     spawnSprite({ pos: muz, vel: fwd.clone().multiplyScalar(5), color: 0xffc857, size0: 0.72, size1: 1.35, life: 0.11, additive: true, opacity: 0.9 });
-    audio.playAutocannonShot();
+    audio.playHmgShot();
     const ejPos = origin.clone().addScaledVector(right, side * 1.3).addScaledVector(up, 0.25);
     const ejVel = fwd.clone().multiplyScalar(-3.8 - Math.random() * 1.6).addScaledVector(up, 5.2 + Math.random() * 1.6).addScaledVector(right, Math.sign(side) * (1.2 + Math.random()));
     spawnShellCasing({ pos: ejPos, vel: ejVel, radius: 0.036, length: 0.24, mat: brassCasingMat });
@@ -328,7 +328,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false) {
     const vel = aimDir.clone().multiplyScalar(162).addScaledVector(right, (Math.random() - 0.5) * 1.7).addScaledVector(up, (Math.random() - 0.5) * 1.5 + 0.0075 * dist);
     spawnProjectile({ pos: muz, vel, kind: 'tracer' });
     spawnSprite({ pos: muz, vel: fwd.clone().multiplyScalar(6), color: 0xff7722, size0: 0.6, size1: 1.2, life: 0.08, additive: true, opacity: 0.92 });
-    audio.playGatlingShot();
+    audio.playCramFire();
     const ejPos = origin.clone().addScaledVector(fwd, -0.15).addScaledVector(up, 0.42);
     const ejVel = fwd.clone().multiplyScalar(-2.8 - Math.random() * 1.8).addScaledVector(up, 6.2 + Math.random() * 2.2).addScaledVector(right, (Math.random() - 0.5) * 2.0);
     spawnShellCasing({ pos: ejPos, vel: ejVel, radius: 0.028, length: 0.17, mat: brassCasingMat });
@@ -342,7 +342,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false) {
       const ejVel = fwd.clone().multiplyScalar(-3.4 - Math.random() * 1.5).addScaledVector(up, 5.4 + Math.random() * 1.8).addScaledVector(right, Math.sign(sx) * (1.4 + Math.random()));
       spawnShellCasing({ pos: ejPos, vel: ejVel, radius: 0.026, length: 0.16, mat: steelCasingMat });
     });
-    audio.playGatlingShot();
+    audio.playKashtanFire();
     if (allowMissile) {
       mod.userData.shotParity = (mod.userData.shotParity || 0) + 1;
       const mx = mod.userData.shotParity % 2 === 0 ? -1.02 : 1.02;

@@ -1203,7 +1203,7 @@ export function damageBuilding(b, dmg, hitPt, pushDir) {
     }
   }
   if (b.hp <= 0) collapseBuilding(b, dir, hitPt);
-  else if (hitPt) audio.playBuildingChip();
+  else if (hitPt && !(dmg <= 2 && audio.playBulletHit('concrete', hitPt))) audio.playBuildingChip();
 }
 
 export function resetBuildings() {
