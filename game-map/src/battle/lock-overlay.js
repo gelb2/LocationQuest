@@ -1,4 +1,4 @@
-import { lockMark, lockScale, lockStatus } from './lock-mark.js';
+import { lockMark, lockScale, lockStatus, switchKeyScale } from './lock-mark.js';
 import { projectSubject } from './subject.js';
 import { stencilWidth, traceStencil } from './stencil.js';
 
@@ -11,8 +11,24 @@ export function openLockOverlay(field, late, camera) {
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
   document.body.append(canvas);
   const project = projectSubject(), mark = {};
+  const targetButton = document.querySelector('[data-touch=target]');
+  const body = document.body;
+  const windows = ['battle-map', 'battle-cam'].map(id => document.getElementById(id));
+  let feeds;
+  function sizeFeeds() {
+    const scale = lockScale(innerWidth, innerHeight);
+    feeds = [];
+    for (const element of windows) {
+      const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+      if (width && height) feeds.push({ left: left / scale, right: right / scale, top: top / scale, bottom: bottom / scale });
+    }
+  }
+  const observer = new ResizeObserver(sizeFeeds);
+  for (const element of windows) observer.observe(element);
+  addEventListener('resize', sizeFeeds);
+  sizeFeeds();
   let width, height, logicalWidth, logicalHeight, ratio, target, acquired, name = '';
-  let dirty = false, x0, y0, x1, y1;
+  let dirty = false, selectable = false, x0, y0, x1, y1;
   function clear() {
     if (dirty) ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
     dirty = false;
@@ -21,6 +37,11 @@ export function openLockOverlay(field, late, camera) {
   return {
     draw() {
       const next = late.mainTarget?.alive ? late.mainTarget : null;
+      const canSwitch = Boolean(next && field.targetLock.canSwitch);
+      if (selectable !== canSwitch) {
+        selectable = canSwitch;
+        targetButton.classList.toggle('target-ready', selectable);
+      }
       if (target !== next) {
         target = next;
         acquired = field.clock;
@@ -37,9 +58,10 @@ export function openLockOverlay(field, late, camera) {
         ctx.setTransform(ratio * scale, 0, 0, ratio * scale, 0, 0);
         ctx.lineWidth = 2; ctx.lineCap = 'round';
       }
-      const label = lockStatus(field.mainInRange, field.mainAligned);
+      const label = lockStatus(!field.targetLock.outOfRange, field.mainInRange && field.mainAligned);
       const subject = project(target, camera, logicalWidth, logicalHeight);
-      lockMark(mark, subject, logicalWidth, logicalHeight, field.clock - acquired, label, name);
+      const showSwitch = canSwitch && body.dataset.device === 'desktop' && body.dataset.input !== 'touch';
+      lockMark(mark, subject, logicalWidth, logicalHeight, field.clock - acquired, label, name, feeds, showSwitch);
       const { arrow, x, y, left, top, right, bottom } = mark, color = colors[label];
       ctx.strokeStyle = color;
       ctx.beginPath();
@@ -56,7 +78,7 @@ export function openLockOverlay(field, late, camera) {
         line(mark.anchorX, mark.anchorY, mark.elbowX, mark.elbowY);
         line(mark.elbowX, mark.elbowY, mark.endX, mark.elbowY);
         x0 = Math.max(0, Math.floor(Math.min(left, x, mark.nameX) - 3));
-        x1 = Math.min(logicalWidth, Math.ceil(Math.max(right, x + stencilWidth(label), mark.nameX + stencilWidth(name)) + 3));
+        x1 = Math.min(logicalWidth, Math.ceil(Math.max(right, mark.labelRight, mark.nameX + stencilWidth(name)) + 3));
         y0 = Math.max(0, Math.floor(Math.min(top, y - 6) - 3));
         y1 = Math.min(logicalHeight, Math.ceil(Math.max(bottom, y + 13) + 3));
       }
@@ -66,15 +88,17 @@ export function openLockOverlay(field, late, camera) {
         ctx.strokeStyle = '#0f1414';
         traceStencil(ctx, label, x + .7, y + .7);
         traceStencil(ctx, name, mark.nameX + .7, y + 11.7);
+        if (mark.switchX !== null) traceStencil(ctx, 'R', mark.switchX + .7, y + .7, switchKeyScale);
         ctx.stroke();
         ctx.beginPath();
         ctx.strokeStyle = mark.flash ? '#fff' : color;
         traceStencil(ctx, label, x, y);
         traceStencil(ctx, name, mark.nameX, y + 11);
+        if (mark.switchX !== null) traceStencil(ctx, 'R', mark.switchX, y, switchKeyScale);
         ctx.stroke();
       }
       dirty = true;
     },
-    dispose() { canvas.remove(); },
+    dispose() { observer.disconnect(); removeEventListener('resize', sizeFeeds); canvas.remove(); },
   };
 }

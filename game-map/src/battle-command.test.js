@@ -61,6 +61,22 @@ test('반복 입력을 건너뛰고 손을 떼거나 초점을 잃으면 선택�
   assert.equal(value(), '전부');
 });
 
+test('무기별 목록은 손을 떼도 방향 입력을 받다가 닫힌다', () => {
+  const moves = [];
+  const command = makeCommand(() => {}, direction => moves.push(direction));
+  command.add('right', { label: '사격', value: () => '무기별', choices: { down: { list: true } } });
+  command.open();
+  command.direction('right');
+  command.direction('down');
+  command.release();
+  command.direction('down');
+  command.direction('left');
+  command.direction('right', true);
+  command.close();
+  command.direction('right');
+  assert.deepEqual(moves, ['down', 'left']);
+});
+
 test('3초가 지나고 조작 중인 사람이 없을 때만 조작을 숨긴다', () => {
   const quiet = [false, false, false, false, false];
   assert.equal(shouldHide(2999, ...quiet), false);

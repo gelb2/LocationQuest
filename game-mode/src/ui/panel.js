@@ -72,7 +72,7 @@ document.getElementById('btn-clear-enemies').onclick = () => clearAllEnemies();
 document.getElementById('btn-reset-bld').onclick = () => resetBuildings();
 
 const ROE_CYCLE = ['both', 'ground', 'air'];
-const ROE_META = {
+export const ROE_META = {
   both:   { label: '양용', color: '#6df2ae', border: 'rgba(109,242,174,0.42)', bg: 'rgba(109,242,174,0.10)' },
   ground: { label: '지상', color: '#ffb74d', border: 'rgba(255,183,77,0.48)',  bg: 'rgba(255,183,77,0.12)' },
   air:    { label: '공중', color: '#4cc9f0', border: 'rgba(76,201,240,0.52)',  bg: 'rgba(76,201,240,0.14)' }
@@ -88,9 +88,13 @@ function refreshRoeButtons() {
     btn.style.background = meta.bg;
   });
 }
-const defaultTargetModes = { ...weaponTargetModes };
-let groupTargetMode = 'both';
-export const targetMode = () => groupTargetMode;
+const targetKeys = Object.keys(weaponTargetModes);
+const targetStorage = 'lq.weaponTargetModes';
+export { weaponTargetModes };
+export const targetMode = () => {
+  const mode = weaponTargetModes.main;
+  return targetKeys.every(key => weaponTargetModes[key] === mode) ? mode : 'mixed';
+};
 
 function setTarget(key, mode) {
   weaponTargetModes[key] = mode;
@@ -103,18 +107,24 @@ function setTarget(key, mode) {
   }
 }
 export function setTargetMode(mode) {
-  groupTargetMode = mode;
-  for (const [key, original] of Object.entries(defaultTargetModes)) {
-    setTarget(key, mode === 'both' || original === 'ground' ? original : mode);
-  }
+  for (const key of targetKeys) setTarget(key, mode);
+  saveTargetModes();
+}
+export function cycleTargetMode(key, step = 1) {
+  const current = ROE_CYCLE.indexOf(weaponTargetModes[key]);
+  setTarget(key, ROE_CYCLE[(current + step + ROE_CYCLE.length) % ROE_CYCLE.length]);
+  saveTargetModes();
+}
+function saveTargetModes() {
+  try { localStorage.setItem(targetStorage, JSON.stringify(weaponTargetModes)); } catch { /* 이번 전투에서만 고른다 */ }
   refreshRoeButtons();
 }
+try {
+  const saved = JSON.parse(localStorage.getItem(targetStorage));
+  for (const key of targetKeys) if (ROE_CYCLE.includes(saved?.[key])) setTarget(key, saved[key]);
+} catch { /* 기본 사격 값을 쓴다 */ }
 document.querySelectorAll('#roe-grid button[data-roe]').forEach(btn => {
-  btn.onclick = () => {
-    const key = btn.dataset.roe, cur = weaponTargetModes[key] || 'both';
-    setTarget(key, ROE_CYCLE[(ROE_CYCLE.indexOf(cur) + 1) % ROE_CYCLE.length]);
-    refreshRoeButtons();
-  };
+  btn.onclick = () => cycleTargetMode(btn.dataset.roe);
 });
 refreshRoeButtons();
 
