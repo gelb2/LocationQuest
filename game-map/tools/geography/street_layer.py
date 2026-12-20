@@ -166,6 +166,10 @@ def build_street(path, frame, elevation, water, river, mobility, squares=(), *, 
             continue
         # Moving the points to the tile's frame can cross two edges that nearly touch: mended again after it.
         geometry = make_valid(frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326"))
+        if geometry.geom_type == "GeometryCollection":
+            # A mended outline can come with the lines and points its folds left: only the parts of the highest dimension are the feature.
+            size = max(shapely.get_dimensions(part) for part in geometry.geoms)
+            geometry = unary_union([part for part in geometry.geoms if shapely.get_dimensions(part) == size])
         if kind == "lane":
             for line in parts(on_paint(geometry.intersection(edge)), "LineString"):
                 if line.length < .5 or not drawn:

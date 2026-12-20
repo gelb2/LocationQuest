@@ -1,17 +1,17 @@
 {
   "id": "gangnam-gu",
   "bbox": [
-    127.061803,
-    37.472073,
-    127.072053,
-    37.481323
+    127.05095,
+    37.472079,
+    127.0612,
+    37.481329
   ],
   "origin": [
-    127.0669,
+    127.0561,
     37.4767
   ],
   "projection": "EPSG:5186",
-  "reachM": 800,
+  "reachM": 400,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {

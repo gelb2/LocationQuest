@@ -1,17 +1,17 @@
 {
   "id": "seongdong",
   "bbox": [
-    127.051015,
-    37.558575,
-    127.061265,
-    37.567825
+    127.040149,
+    37.558579,
+    127.050399,
+    37.567829
   ],
   "origin": [
-    127.0561,
+    127.0453,
     37.5632
   ],
   "projection": "EPSG:5186",
-  "reachM": 0,
+  "reachM": 200,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {

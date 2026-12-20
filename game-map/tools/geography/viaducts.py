@@ -56,6 +56,8 @@ LANE, SHOULDER = 3.5, 1.5  # 차로 폭과 한쪽 길어깨·방호벽(m)
 
 
 def read_json(path):
+    # A layer with nothing in it (a tile of mountain without a building) is too small to pack and stays a plain file.
+    path = path if path.is_file() or path.suffix != ".gz" else path.with_suffix("")
     raw = path.read_bytes()
     return json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
 

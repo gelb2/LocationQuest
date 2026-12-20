@@ -1,17 +1,17 @@
 {
   "id": "seodaemun",
   "bbox": [
-    126.923324,
-    37.578028,
-    126.933574,
-    37.587278
+    126.90974,
+    37.575857,
+    126.91999,
+    37.585107
   ],
   "origin": [
-    126.9284,
-    37.5827
+    126.9149,
+    37.5805
   ],
   "projection": "EPSG:5186",
-  "reachM": 200,
+  "reachM": 0,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {
