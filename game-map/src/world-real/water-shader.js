@@ -4,9 +4,16 @@ export const waterSky = `
   vec3 waterSky(float elevation, vec3 top, vec3 low) {
     return pow(max(mix(top, low, 1. - smoothstep(-.03, .50, elevation)), 0.), vec3(1.25));
   }
-  vec3 duskSurface(vec3 water, vec3 color, vec3 top, vec3 low, float elevation, float dusk, float depth) {
+  vec3 duskSurface(vec3 water, vec3 color, vec3 top, vec3 low, float elevation, float dusk, float depth, bool softDusk) {
     vec3 sky = waterSky(elevation, top, low);
     vec3 open = mix(color * vec3(.62,.50,.46), sky, .46 + .36 * pow(1. - max(0., elevation), 3.));
+    if (softDusk) {
+      float horizon = 1. - smoothstep(.10, .59, elevation);
+      vec3 evening = pow(max(mix(low, top, smoothstep(.16, .61, elevation)), 0.), vec3(1.25));
+      float gray = dot(evening, vec3(.2126, .7152, .0722));
+      vec3 reflected = mix(vec3(gray), evening, .58) * .70;
+      open = mix(vec3(.023, .032, .050), reflected, .12 + .76 * horizon);
+    }
     return mix(water, open, dusk * smoothstep(.03, .78, depth) * .94);
   }`;
 
@@ -24,6 +31,7 @@ export function waterFragment(reflection) {
       varying vec4 reflectionUv;
       uniform vec3 color,sun,sunColor,skyTop,skyLow,fogColor;
       uniform float timeAt,fogDistance,detailScale,flowing,waterDusk;
+      uniform bool softDusk;
       ${waterSky}
       uniform vec4 rapids[${rapidCount}];
       uniform sampler2D tDiffuse,detailNormals,bedColor,materialLayers;
@@ -118,7 +126,8 @@ export function waterFragment(reflection) {
         float flash = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
         flash = smoothstep(.955, 1., flash) * smoothstep(.3, 1., sin(timeAt * 2.6 + flash * 900.)) * smoothstep(.5, .12, length(spot - cell - .5));
         float path = isOrthographic ? .34 : pow(max(0., dot(normalize(vec3(-view.x, 0., -view.z)), normalize(vec3(sun.x, 0., sun.z)))), 2.) * pow(1. - max(0., view.y), 1.5);
-        water += sunColor * sunlight * flash * (path + min(lobe * .02, 1.)) * (.35 + .65 * streak) * 8.;
+        float shimmer = softDusk ? mix(1., .45, waterDusk) : 1.;
+        water += sunColor * sunlight * flash * (path + min(lobe * .02, 1.)) * (.35 + .65 * streak) * 8. * shimmer;
 
         // Foam: torn white water, and a broken line that laps where the water meets the bank.
         float tear = mix(texture2D(materialLayers, one / 9.).r * .55 + texture2D(materialLayers, one / 3.1).g * .45, texture2D(materialLayers, two / 9.).r * .55 + texture2D(materialLayers, two / 3.1).g * .45, blend) * .8 + .18;
@@ -128,7 +137,7 @@ export function waterFragment(reflection) {
         froth = max(froth, (1. - smoothstep(.05, .7, lap)) * smoothstep(-.2, .05, lap) * smoothstep(.34, .58, lace * .6 + tear * .4) * .72);
         water = mix(water, (sunColor * .62 + skyLow * .34) * mix(.6, 1., sunlight), clamp(froth, 0., .92));
 
-        gl_FragColor = vec4(duskSurface(water, color, skyTop, skyLow, view.y, waterDusk, depth), 1.);
+        gl_FragColor = vec4(duskSurface(water, color, skyTop, skyLow, view.y, waterDusk, depth, softDusk), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`;

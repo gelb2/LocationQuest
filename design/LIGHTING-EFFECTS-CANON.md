@@ -18,6 +18,8 @@
 
 [2D 렌더러](../game-map/src/pixel-map.js) · [3D 렌더러](../game-map/src/world-3d.js) · [물거품 좌표](../game-map/src/river-foam.js) · [GPU 입자](../game-map/src/foam-points.js) · [색·노멀·거칠기·AO 출처](../game-map/atlas/surface-sources.json)
 
+서울 탐색의 저녁 한강은 먼 수면과 가까운 수면에 같은 하늘 반사를 쓴다. 낮은 각도에서는 지평선의 주황빛을 남기고, 내려다보는 각도에서는 채도를 낮춘 짙은 남빛 회색을 낸다. 가까운 잔물결 반짝임은 약하게 남긴다. [수면 셰이더](../game-map/src/world-real/water-shader.js)
+
 ## 비교 조건과 합격 판단
 
 1. 시장 진입과 교량 위에서 낮·저녁 두 상태를 각각 연다. 카메라, 화면 크기와 DPR, 앱 커밋과 에셋 해시를 기록한다. 2D의 밝은 면·접지·가림은 헤비멕 시리즈 원본, 3D의 재질·빛·물은 OPEN CRAB 원본과 각각 비교한다.

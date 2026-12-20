@@ -75,7 +75,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
       uniforms: {
         ...uniforms, color: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() },
         skyTop: { value: new THREE.Color() }, skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() },
-        waterDusk: { value: 0 },
+        waterDusk: { value: 0 }, softDusk: { value: false },
       },
       vertexShader: `
         varying vec3 point;
@@ -89,6 +89,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         varying vec3 point;
         uniform vec3 color, sun, sunColor, skyTop, skyLow;
         uniform float waterDusk;
+        uniform bool softDusk;
         ${waterSky}
         void main() {
           vec2 uv = hanUv(point.xz);
@@ -98,7 +99,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
           vec3 sky = waterSky(view.y, skyTop, skyLow);
           vec3 body = color * vec3(.62,.50,.46);
           vec3 water = mix(body, sky, fresnel);
-          water = duskSurface(water, color, skyTop, skyLow, view.y, waterDusk, 1.);
+          water = duskSurface(water, color, skyTop, skyLow, view.y, waterDusk, 1., softDusk);
           gl_FragColor = vec4(water, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
