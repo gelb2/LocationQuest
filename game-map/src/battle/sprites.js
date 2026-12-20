@@ -1,5 +1,6 @@
 // 연기와 불꽃(원본의 Sprite)을 드로우콜 하나로 그린다. 크기·회전·색·불투명도는 원본이 프레임마다 적는 값을 그대로 읽는다.
 import * as T from 'three';
+import { Color } from './three.js';
 import { unitLayer } from './host.js';
 
 const most = 400;
@@ -36,12 +37,20 @@ export function makeSprites() {
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
   mesh.layers.set(unitLayer);
-  const live = new Set(), drawn = [], eye = new T.Vector3(), ahead = new T.Vector3();
+  const live = new Set(), free = [], drawn = [], eye = new T.Vector3(), ahead = new T.Vector3();
   let softTex;
   return {
     mesh,
     add(sprite) { live.add(sprite); },
-    remove(sprite) { return live.delete(sprite); },
+    remove(sprite) { const had = live.delete(sprite); if (had && sprite.light) free.push(sprite); return had; },
+    /** 장면 나무에 들지 않는 가벼운 연기 하나. 쓰고 난 것을 다시 준다. */
+    take(map, color, opacity, additive) {
+      const sprite = free.pop() ?? { isSprite: true, light: true, position: new T.Vector3(), scale: new T.Vector3(1, 1, 1), material: { color: new Color(), dispose() {} }, userData: {} };
+      sprite.visible = true;
+      Object.assign(sprite.material, { map, opacity, rotation: 0, blending: additive ? T.AdditiveBlending : T.NormalBlending });
+      sprite.material.color.setHex(color);
+      return sprite;
+    },
     get count() { return quad.instanceCount; },
     sync(camera) {
       camera.getWorldDirection(ahead);

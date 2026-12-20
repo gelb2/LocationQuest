@@ -22,6 +22,12 @@ export function wireField(renderer, world, start) {
   field.layer = layer;
   field.tick = 0;
   field.shade = () => {};
+  /** 셰이더를 미리 엮는다. 지도는 화면이 아니라 필름의 그림에 그리므로 그 그림을 걸어 두고 엮어야 같은 셰이더가 나온다. */
+  field.weave = object => {
+    const target = renderer.getRenderTarget();
+    renderer.setRenderTarget(world.film.picture);
+    try { return renderer.compileAsync(object, camera, world.scene); } finally { renderer.setRenderTarget(target); }
+  };
   wireTally(world);
   wireGround(world);
   wireRuins(renderer, world);
@@ -53,7 +59,7 @@ export function wireField(renderer, world, start) {
   hooks.joined = (tile, group) => {
     group.traverse(split);
     // 달리는 동안 새로 선 조각은 셰이더를 따로 엮은 뒤에 보인다. 그동안은 먼 땅이 대신한다.
-    if (field.ready && !group.userData.moving) { group.visible = false; renderer.compileAsync(group, camera, world.scene).catch(() => {}).finally(() => { group.visible = true; }); }
+    if (field.ready && !group.userData.moving) { group.visible = false; field.weave(group).catch(() => {}).finally(() => { group.visible = true; }); }
     if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
   // 전투 코드가 준비되기 전에 선 조각을 잇는다.
   for (const tile of hooks.tiles.values()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }

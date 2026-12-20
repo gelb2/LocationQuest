@@ -51,8 +51,8 @@ export const cloudTex = makeCloudPuffTex();
 export const brassCasingMat = new THREE.MeshStandardMaterial({ color: 0xd8a844, roughness: 0.26, metalness: 0.92 });
 export const steelCasingMat = new THREE.MeshStandardMaterial({ color: 0x6c7278, roughness: 0.36, metalness: 0.88 });
 export const casingGeo = new THREE.CylinderGeometry(1, 1, 1, 8);
-const shockRingGeo = new THREE.RingGeometry(0.68, 1.0, 28);
-const blastDomeGeo = new THREE.SphereGeometry(1, 20, 14);
+export const shockRingGeo = new THREE.RingGeometry(0.68, 1.0, 28);
+export const blastDomeGeo = new THREE.SphereGeometry(1, 20, 14);
 
 export const vfxParticles = [];
 export const shockwaves = [];
@@ -67,19 +67,16 @@ Object.defineProperty(late, 'camShake', { get: () => camShake, set: v => { camSh
 // TODO(MediaRoom): 무기 이펙트(포구 화염, 착탄 폭발, 화염방사기, 연기 등)는 추후 미디어룸 프로젝트 파이프라인을 통해
 // 플립북(Flipbook) 스프라이트 시트 및 전용 GLSL 셰이더 기반으로 고도화할 것. 현재는 프리뷰용 임시 파티클 구현.
 const MAX_VFX_PARTICLES = 260;
+// 지도는 late.takeSprite 로 쓰고 난 것을 다시 쓴다.
+const newSprite = (map, color, opacity, additive) => new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
 export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, grav = 0, additive = false, opacity = 0.78, useCloud = false, rotVel = 0, peakSize = null, peakT = 0.28, delay = 0, wind = null, colorEnd = null }) {
   if (vfxParticles.length >= MAX_VFX_PARTICLES) {
     const old = vfxParticles.shift();
     scene.remove(old.sp);
     old.sp.material.dispose();
   }
-  const mat = new THREE.SpriteMaterial({
-    map: useCloud ? cloudTex : softTex, color, transparent: true, opacity: delay > 0 ? 0 : opacity,
-    depthWrite: false,
-    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
-  });
-  if (useCloud) mat.rotation = Math.random() * Math.PI * 2;
-  const sp = new THREE.Sprite(mat);
+  const sp = (late.takeSprite ?? newSprite)(useCloud ? cloudTex : softTex, color, delay > 0 ? 0 : opacity, additive);
+  if (useCloud) sp.material.rotation = Math.random() * Math.PI * 2;
   sp.position.copy(pos);
   sp.scale.setScalar(size0);
   if (delay > 0) sp.visible = false;

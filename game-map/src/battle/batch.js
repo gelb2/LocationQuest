@@ -16,7 +16,7 @@ function toned(like) {
 
 /** `userData.still` 인 물체(잔해, 다 쓰러진 전신주)는 한 번만 적고, 더하거나 뺄 때만 다시 적는다. `userData.color` 는 인스턴스 색이다. */
 export function makeBatches(parent) {
-  const sets = new Map(), roots = new Map(), shared = new Set();
+  const known = new WeakMap(), sets = new Map(), roots = new Map(), shared = new Set();
   function build({ geometry, material, cast, tones, tint }, size) {
     const shape = tones ? Object.assign(new T.BufferGeometry(), { index: geometry.index, attributes: { ...geometry.attributes }, boundingSphere: geometry.boundingSphere }) : geometry;
     const mesh = new T.InstancedMesh(shape, tones ? toned(material) : material, size);
@@ -39,9 +39,15 @@ export function makeBatches(parent) {
   }
   function setFor(geometry, material, cast, still, tint, size = 64) {
     const tones = Boolean(material.isMeshBasicMaterial && material.transparent && !shared.has(material));
-    const key = geometry.uuid + (tones ? '|t' + material.side + material.blending : '|' + material.uuid) + (cast ? '|c' : '') + (still ? '|s' : '') + (tint ? '|i' : '');
+    const way = (cast ? 1 : 0) + (still ? 2 : 0) + (tint ? 4 : 0), quick = known.get(geometry)?.get(material)?.[way];
+    if (quick) return quick;
+    const key = geometry.uuid + (tones ? '|t' + material.side + material.blending : '|' + material.uuid) + '|' + way;
     if (!sets.has(key)) { const set = { geometry, material, cast, tones, still, tint, n: 0, dirty: true }; set.mesh = build(set, size); sets.set(key, set); }
-    return sets.get(key);
+    // 탄피 하나마다 열쇠 글자를 만들지 않게 모양과 재질로 바로 찾는다.
+    if (!known.has(geometry)) known.set(geometry, new WeakMap());
+    const ways = known.get(geometry);
+    if (!ways.has(material)) ways.set(material, []);
+    return ways.get(material)[way] = sets.get(key);
   }
   function room(set) {
     if (set.n < set.mesh.instanceMatrix.count) return;

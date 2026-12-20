@@ -18,7 +18,7 @@ const jetAbMat = new THREE.MeshBasicMaterial({ color: 0xff9a38, transparent: tru
 const jetShadowMat = new THREE.MeshBasicMaterial({ color: 0x050608, transparent: true, opacity: 0.44, depthWrite: false, side: THREE.DoubleSide });
 const bombMat = new THREE.MeshStandardMaterial({ color: 0x3f4738, roughness: 0.68, metalness: 0.35 });
 const bombNoseMat = new THREE.MeshStandardMaterial({ color: 0xd9b33a, roughness: 0.5, metalness: 0.3 });
-const strikeWarnMat = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
+export const strikeWarnMat = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
 
 export const freeFallBombs = [];
 const jetFlares = [];
@@ -157,7 +157,7 @@ const bombShape = (() => {
   fin2.position.z = -1.1; grp.add(fin2);
   return grp;
 })();
-const strikeRing = new THREE.RingGeometry(2.6, 3.6, 20);
+export const strikeRing = new THREE.RingGeometry(2.6, 3.6, 20);
 export const bombParts = bombShape.children;
 
 function spawnFreeFallBomb(pos, vel) {

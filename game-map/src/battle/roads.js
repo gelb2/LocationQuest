@@ -220,8 +220,8 @@ export function wireRoads(world, worker) {
       const nx = e.anchorX + Math.sin(e.orbitAng) * e.orbitDist, nz = e.anchorZ + Math.cos(e.orbitAng) * e.orbitDist, mx = nx - p.x, mz = nz - p.z, moved = Math.hypot(mx, mz);
       if (e.roofAt === undefined || field.tick - e.roofAt >= 6) {
         e.roofAt = field.tick + e.id % 3; e.roof = 0;
-        const ahead = moved > 1e-5 ? 32 / moved : 0;
-        for (let t = 0; t <= 1; t += .25) for (const b of field.near(nx + mx * ahead * t, nz + mz * ahead * t, 7)) if (b.state === 'intact' && !b.isDeck) e.roof = Math.max(e.roof, b.baseY + b.h + 8);
+        const ahead = moved > 1e-5 ? 56 / moved : 0;
+        for (let t = 0; t <= 1; t += .125) for (const b of field.near(nx + mx * ahead * t, nz + mz * ahead * t, 7)) if (b.state === 'intact' && !b.isDeck) e.roof = Math.max(e.roof, b.baseY + b.h + 8);
       }
       const want = Math.max(field.height(nx, nz) + (e.alt ?? 17), e.roof);
       e.orbitAlt += THREE.MathUtils.clamp(want - e.orbitAlt, -5 * dt, 14 * dt);
