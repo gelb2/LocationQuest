@@ -3,7 +3,7 @@
   "kinds": {"tank": "주력전차", "carrier": "장갑차", "heli": "건십", "jet": "전투기"},
   "units": [
     {"id": "kor-k2", "country": "KOR", "kind": "tank", "name": "K2 Black Panther", "ko": "K2 흑표", "facts": {"wheels": {"value": 6, "from": "공용 사진(K2 흑표 옆모습)에서 센 값. 영문 글의 「five road wheels」는 첫 바퀴를 뺀 수다"}, "turretShape": {"value": "long", "from": "공용 사진에서 본 모양: 각진 긴 포탑"}}},
-    {"id": "kor-k21", "country": "KOR", "kind": "carrier", "name": "K21", "ko": "K21", "facts": {"camo": {"value": true, "from": "공용 사진에서 세 색 무늬가 보인다. 쓸 사진이 적어 저절로는 가려지지 않는다"}}, "search": ["K21 infantry fighting vehicle"]},
+    {"id": "kor-k21", "country": "KOR", "kind": "carrier", "name": "K21", "ko": "K21", "facts": {"calibre": {"value": 0.04, "from": "K21 기본형의 40mm 기관포"}, "camo": {"value": true, "from": "공용 사진에서 세 색 무늬가 보인다. 쓸 사진이 적어 저절로는 가려지지 않는다"}}, "search": ["K21 infantry fighting vehicle"]},
     {"id": "kor-lah", "country": "KOR", "kind": "heli", "name": "KAI LAH", "ko": "LAH 미르온", "facts": {"fenestron": {"value": true, "from": "공용 사진에서 꼬리 회전날개가 날개 속에 든 원통이다"}, "sideBySide": {"value": true, "from": "공용 사진에서 조종석이 나란히 놓인다"}}},
     {"id": "kor-kf-21", "country": "KOR", "kind": "jet", "name": "KAI KF-21 Boramae", "ko": "KF-21", "facts": {"maybeCanard": {"value": false, "from": "공용 사진에서 앞날개가 없다. 글의 앞날개는 채택되지 않은 초기 안이다"}, "fins": {"value": 2, "from": "공용 사진에서 센 세로 꼬리날개 수"}}},
     {"id": "usa-m1a2-sepv3", "country": "USA", "kind": "tank", "name": "M1A2 SEPv3", "ko": "M1A2 SEPv3", "article": "M1 Abrams", "facts": {"wheels": {"value": 7, "from": "공용 사진 Cav. M1A2 SEPv3.jpg의 옆면에서 센 값"}, "turretShape": {"value": "long", "from": "공용 사진에서 본 모양: 각진 긴 포탑"}}},

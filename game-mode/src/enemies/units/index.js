@@ -7,7 +7,7 @@ export const labelOf = spec => `${spec.country} / ${spec.name}`;
 /** 실물 외형을 맞춘 지상 기종과 지도에서 쓰는 공중 기종. */
 const ids = {
   heavy: ['usa-m1a2-sepv3', 'chn-type-99a', 'fra-leclerc', 'gbr-challenger-2', 'ger-leopard-2a7', 'jpn-type-10', 'kor-k2', 'rus-t-90m'],
-  light: ['usa-stryker', 'fra-vbci', 'ger-boxer', 'rus-btr-82a'],
+  light: ['usa-stryker', 'fra-vbci', 'ger-boxer', 'rus-btr-82a', 'kor-k21'],
   air: ['usa-ah-64e'],
   jet: ['kor-kf-21'],
 };
