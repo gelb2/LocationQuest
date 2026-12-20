@@ -13,7 +13,7 @@ const shared = {
   light: new THREE.MeshStandardMaterial({ color: 0x9c9686, emissive: 0xffe2a8, emissiveIntensity: .35, roughness: .2, metalness: .2 }), tail: new THREE.MeshStandardMaterial({ color: 0x4a0b0b, emissive: 0xff2418, emissiveIntensity: .8, roughness: .3 }),
 };
 Object.assign(shared, {
-  radome: plain(0x57777a, .68, .13, .2),
+  radome: plain(0x57777a, .68, .13, .2), grayRadome: plain(0x424750, .77, .11, .13),
   goldGlass: new THREE.MeshStandardMaterial({ color: 0x8c7048, roughness: .19, metalness: .48, envMapIntensity: 1.0, transparent: true, opacity: .51, depthWrite: false }),
   airGlass: new THREE.MeshStandardMaterial({ color: 0x293c45, roughness: .21, metalness: .4, envMapIntensity: 1.0, transparent: true, opacity: .57, depthWrite: false }),
   tintedAirGlass: new THREE.MeshStandardMaterial({ color: 0x202f36, roughness: .25, metalness: .37, envMapIntensity: .68, transparent: true, opacity: .63, depthWrite: false }),

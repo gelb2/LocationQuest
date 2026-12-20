@@ -95,6 +95,18 @@ function roundIntake({ radius: r, depth: d, squash = .93 }, put) {
   }
 }
 
+function curvedIntake({ width: w, height: h, depth: d, chin = false }, put) {
+  const arc = Array.from({ length: 13 }, (_, i) => {
+    const a = i * PI / 12;
+    return chin ? [cos(a) * w / 2, -sin(a) * h] : [sin(a) * w, cos(a) * h / 2];
+  });
+  const lip = (z, k) => arc.map(([x,y]) => [x * k, y * k, z]);
+  put(loft([lip(-.10,1.08),lip(0,1),lip(.012,.92),lip(-.052,.91)], { caps: [false,false], crease: .40 }), 'paint');
+  put(loft([lip(-.052,.91),lip(-d*.35,.83),lip(-d*.82,.61)], { caps: [false,false], crease: .45 }), 'ductWall');
+  put(loft([lip(-d*.84,.62),lip(-d*.82,.62)]), 'bore');
+  put(rod(arc[0].concat(-.04), arc.at(-1).concat(-.04), .028, 10), 'steel');
+}
+
 function roundNozzle({ radius: r, length: l }, put) {
   put(lathe([[-l,r*.77],[-l*.73,r*.85],[0,r],[l*.18,r*.91],[l*.23,r*.68]],32),'nozzle');
   put(lathe([[-l,r*.72],[-l*.55,r*.66],[-l*.16,r*.59],[l*.26,r*.48],[l*.3,0]],28),'duct');
@@ -172,7 +184,7 @@ function panel({ size:[w,h], radius: r = .04, bolts = [3,2], vent }, put) {
   }
 }
 
-const build = { wheel, strut, pod, store, sensor, intake, roundIntake, roundNozzle, flatNozzle, panel };
+const build = { wheel, strut, pod, store, sensor, intake, roundIntake, curvedIntake, roundNozzle, flatNozzle, panel };
 
 /** 정비판을 지나는 광선으로 가까운 외피를 찾아 판과 체결구를 함께 구부린다. */
 function panelSurface(skin, { at, rot, size }) {
