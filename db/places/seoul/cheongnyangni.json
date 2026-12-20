@@ -1,0 +1,6775 @@
+{
+ "areaCode": "cheongnyangni",
+ "city": "seoul",
+ "program": null,
+ "course": null,
+ "source": {
+  "provider": "서울특별시 공공데이터",
+  "reuseScope": "이용허락범위 제한 없음"
+ },
+ "publishReason": "공공 자료와 OpenStreetMap이 이름·위치로 일치하는 청량리 구역 장소(두 원천 대조). 현장 확인 전",
+ "places": [
+  {
+   "name": "광운대학교동해문화예술관",
+   "kind": "공연장",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/897",
+   "latitude": 37.61932,
+   "longitude": 127.058338,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "천장산우화극장",
+   "kind": "공연장",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/649",
+   "latitude": 37.604973,
+   "longitude": 127.050585,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "겸재 어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00024",
+   "latitude": 37.587976,
+   "longitude": 127.093223,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "까치공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00030",
+   "latitude": 37.583508,
+   "longitude": 127.086969,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "남촌공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00028",
+   "latitude": 37.58549,
+   "longitude": 127.091256,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "늘푸른 어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11230-00006",
+   "latitude": 37.57619,
+   "longitude": 127.071575,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "다솜마을마당",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "OA-15529/생활서비스시설_공원_0322",
+   "latitude": 37.58462,
+   "longitude": 127.071722,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 생활권계획 시설(공원) 공간정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15529/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "도란도란 소공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11290-00049",
+   "latitude": 37.605671,
+   "longitude": 127.065364,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "돌이음 소공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11290-00048",
+   "latitude": 37.606904,
+   "longitude": 127.065217,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "먹골 어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00048",
+   "latitude": 37.611537,
+   "longitude": 127.079072,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00022",
+   "latitude": 37.589564,
+   "longitude": 127.085923,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "미리내 어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11230-00020",
+   "latitude": 37.580691,
+   "longitude": 127.071736,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "본동공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00046",
+   "latitude": 37.601136,
+   "longitude": 127.085775,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "봉우재마을마당",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "OA-15529/생활서비스시설_공원_0376",
+   "latitude": 37.602454,
+   "longitude": 127.081642,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 생활권계획 시설(공원) 공간정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15529/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "봉현마을마당",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "OA-15529/생활서비스시설_공원_0383",
+   "latitude": 37.599028,
+   "longitude": 127.085749,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 생활권계획 시설(공원) 공간정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15529/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "봉황공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00038",
+   "latitude": 37.595054,
+   "longitude": 127.08449,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "사랑어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00027",
+   "latitude": 37.585648,
+   "longitude": 127.081868,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상리어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00040",
+   "latitude": 37.591937,
+   "longitude": 127.073935,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉 어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00039",
+   "latitude": 37.593131,
+   "longitude": 127.082489,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "새싹마을마당",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "OA-15529/생활서비스시설_공원_0314",
+   "latitude": 37.587915,
+   "longitude": 127.058438,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 생활권계획 시설(공원) 공간정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15529/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "샛별상상어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11290-00017",
+   "latitude": 37.614016,
+   "longitude": 127.064299,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "소망공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00047",
+   "latitude": 37.611143,
+   "longitude": 127.074885,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "송계공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00032",
+   "latitude": 37.584536,
+   "longitude": 127.077965,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "아름드리 어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11230-00035",
+   "latitude": 37.579025,
+   "longitude": 127.059682,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "아름어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "OA-15529/생활서비스시설_공원_0299",
+   "latitude": 37.586345,
+   "longitude": 127.066611,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 생활권계획 시설(공원) 공간정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15529/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "양지어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00023",
+   "latitude": 37.590205,
+   "longitude": 127.088887,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "열매 어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00026",
+   "latitude": 37.588571,
+   "longitude": 127.080954,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "오거리공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00025",
+   "latitude": 37.577108,
+   "longitude": 127.084447,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "오동공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11290-00002",
+   "latitude": 37.610646,
+   "longitude": 127.040413,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장안근린공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11230-00011",
+   "latitude": 37.577165,
+   "longitude": 127.070903,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전곡마을마당",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "OA-15529/생활서비스시설_공원_0293",
+   "latitude": 37.580695,
+   "longitude": 127.054502,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 생활권계획 시설(공원) 공간정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15529/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "초롱어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "OA-15529/생활서비스시설_공원_0393",
+   "latitude": 37.595648,
+   "longitude": 127.07298,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 생활권계획 시설(공원) 공간정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15529/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한신공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00035",
+   "latitude": 37.588169,
+   "longitude": 127.076908,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "햇살공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11260-00029",
+   "latitude": 37.589933,
+   "longitude": 127.083209,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "햇살어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11290-00014",
+   "latitude": 37.605913,
+   "longitude": 127.048516,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "홍릉근린공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11230-00017",
+   "latitude": 37.589584,
+   "longitude": 127.043538,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "활터어린이공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "OA-15529/생활서비스시설_공원_0315",
+   "latitude": 37.57684,
+   "longitude": 127.050561,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 생활권계획 시설(공원) 공간정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15529/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동대문구정보화도서관",
+   "kind": "도서관",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/947",
+   "latitude": 37.58997,
+   "longitude": 127.04729,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "배봉산숲속도서관",
+   "kind": "도서관",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/919",
+   "latitude": 37.578443,
+   "longitude": 127.062735,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "석관동미리내도서관",
+   "kind": "도서관",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/886",
+   "latitude": 37.613482,
+   "longitude": 127.065439,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "성북정보도서관",
+   "kind": "도서관",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/536",
+   "latitude": 37.605003,
+   "longitude": 127.050742,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "월곡꿈그림도서관",
+   "kind": "도서관",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/875",
+   "latitude": 37.60412,
+   "longitude": 127.04193,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "중랑구립정보도서관",
+   "kind": "도서관",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/749",
+   "latitude": 37.615171,
+   "longitude": 127.086906,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "중랑상봉도서관",
+   "kind": "도서관",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/748",
+   "latitude": 37.592892,
+   "longitude": 127.080852,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "중랑아트센터",
+   "kind": "문화센터",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/369",
+   "latitude": 37.598333,
+   "longitude": 127.091624,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "김희수아트센터",
+   "kind": "미술관",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/215",
+   "latitude": 37.590706,
+   "longitude": 127.042819,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "경희대학교 중앙박물관",
+   "kind": "박물관",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/457",
+   "latitude": 37.597137,
+   "longitude": 127.052729,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "세종대왕기념관",
+   "kind": "박물관",
+   "entrance": "앞에서 건물이 보이게",
+   "record": "OA-15487/8",
+   "latitude": 37.590993,
+   "longitude": 127.042703,
+   "address": "서울특별시",
+   "source": {
+    "provider": "서울특별시 문화공간 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
+    "reuseScope": "공공누리 제1유형"
+   }
+  },
+  {
+   "name": "88병원 정류장",
+   "kind": "버스정류장",
+   "entrance": "7150번 승차장",
+   "record": "bus/7150",
+   "latitude": 37.5914,
+   "longitude": 127.080883,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "IBK기업은행면목동지점 정류장",
+   "kind": "버스정류장",
+   "entrance": "07518번 승차장",
+   "record": "bus/07518",
+   "latitude": 37.587655,
+   "longitude": 127.08501,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "SK뷰아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06296번 승차장",
+   "record": "bus/06296",
+   "latitude": 37.594405,
+   "longitude": 127.065172,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경춘선숲길.토끼굴앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "11113번 승차장",
+   "record": "bus/11113",
+   "latitude": 37.619205,
+   "longitude": 127.07968,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희대동문 정류장",
+   "kind": "버스정류장",
+   "entrance": "06517번 승차장",
+   "record": "bus/06517",
+   "latitude": 37.596671,
+   "longitude": 127.056867,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희대동문 정류장",
+   "kind": "버스정류장",
+   "entrance": "06560번 승차장",
+   "record": "bus/06560",
+   "latitude": 37.596741,
+   "longitude": 127.056746,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희대의료원.경희여중고 정류장",
+   "kind": "버스정류장",
+   "entrance": "06510번 승차장",
+   "record": "bus/06510",
+   "latitude": 37.594127,
+   "longitude": 127.052311,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희대입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "06270번 승차장",
+   "record": "bus/06270",
+   "latitude": 37.591272,
+   "longitude": 127.053012,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희대입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "06506번 승차장",
+   "record": "bus/06506",
+   "latitude": 37.591566,
+   "longitude": 127.052781,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희대입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "6270번 승차장",
+   "record": "bus/6270",
+   "latitude": 37.59135,
+   "longitude": 127.052817,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희대입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "6271번 승차장",
+   "record": "bus/6271",
+   "latitude": 37.591567,
+   "longitude": 127.0528,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희맨션 정류장",
+   "kind": "버스정류장",
+   "entrance": "06513번 승차장",
+   "record": "bus/06513",
+   "latitude": 37.595615,
+   "longitude": 127.057,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희맨션 정류장",
+   "kind": "버스정류장",
+   "entrance": "06564번 승차장",
+   "record": "bus/06564",
+   "latitude": 37.595656,
+   "longitude": 127.056911,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희중고 정류장",
+   "kind": "버스정류장",
+   "entrance": "06124번 승차장",
+   "record": "bus/06124",
+   "latitude": 37.592923,
+   "longitude": 127.057747,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희중고 정류장",
+   "kind": "버스정류장",
+   "entrance": "06125번 승차장",
+   "record": "bus/06125",
+   "latitude": 37.593347,
+   "longitude": 127.058335,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희중고 정류장",
+   "kind": "버스정류장",
+   "entrance": "06509번 승차장",
+   "record": "bus/06509",
+   "latitude": 37.594359,
+   "longitude": 127.056427,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "경희중고 정류장",
+   "kind": "버스정류장",
+   "entrance": "06567번 승차장",
+   "record": "bus/06567",
+   "latitude": 37.594651,
+   "longitude": 127.056342,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "공릉1동삼익아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "11107번 승차장",
+   "record": "bus/11107",
+   "latitude": 37.61795,
+   "longitude": 127.07276,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "공릉1동삼익아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "11901번 승차장",
+   "record": "bus/11901",
+   "latitude": 37.618329,
+   "longitude": 127.072531,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "공릉초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "11108번 승차장",
+   "record": "bus/11108",
+   "latitude": 37.618652,
+   "longitude": 127.073547,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "광운중.광운인공지능고등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "11333번 승차장",
+   "record": "bus/11333",
+   "latitude": 37.618955,
+   "longitude": 127.056305,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "광운중.광운인공지능고등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "11334번 승차장",
+   "record": "bus/11334",
+   "latitude": 37.618947,
+   "longitude": 127.056528,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "구묵동교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07371번 승차장",
+   "record": "bus/07371",
+   "latitude": 37.618035,
+   "longitude": 127.079282,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "구묵동교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07372번 승차장",
+   "record": "bus/07372",
+   "latitude": 37.618001,
+   "longitude": 127.079458,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "구묵동교 정류장",
+   "kind": "버스정류장",
+   "entrance": "11478번 승차장",
+   "record": "bus/11478",
+   "latitude": 37.618367,
+   "longitude": 127.0786,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "국민은행중화동지점 정류장",
+   "kind": "버스정류장",
+   "entrance": "7109번 승차장",
+   "record": "bus/7109",
+   "latitude": 37.598867,
+   "longitude": 127.0798,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "극동늘푸른아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "7101번 승차장",
+   "record": "bus/7101",
+   "latitude": 37.6147,
+   "longitude": 127.076333,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "금보당금은방 정류장",
+   "kind": "버스정류장",
+   "entrance": "07387번 승차장",
+   "record": "bus/07387",
+   "latitude": 37.608187,
+   "longitude": 127.076422,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "금보당금은방 정류장",
+   "kind": "버스정류장",
+   "entrance": "07388번 승차장",
+   "record": "bus/07388",
+   "latitude": 37.607926,
+   "longitude": 127.07665,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "꿈의숲아이파크아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "08220번 승차장",
+   "record": "bus/08220",
+   "latitude": 37.617995,
+   "longitude": 127.051061,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "남대문중학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "08244번 승차장",
+   "record": "bus/08244",
+   "latitude": 37.617767,
+   "longitude": 127.055379,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "녹색병원입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07237번 승차장",
+   "record": "bus/07237",
+   "latitude": 37.584902,
+   "longitude": 127.083364,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "누구나교회 정류장",
+   "kind": "버스정류장",
+   "entrance": "08953번 승차장",
+   "record": "bus/08953",
+   "latitude": 37.611908,
+   "longitude": 127.044896,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "늘푸른근린공원 정류장",
+   "kind": "버스정류장",
+   "entrance": "7465번 승차장",
+   "record": "bus/7465",
+   "latitude": 37.58315,
+   "longitude": 127.0796,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "대농빌라앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "08272번 승차장",
+   "record": "bus/08272",
+   "latitude": 37.601778,
+   "longitude": 127.043291,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "돌곶이역1번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08142번 승차장",
+   "record": "bus/08142",
+   "latitude": 37.610586,
+   "longitude": 127.056208,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "돌곶이역2번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08207번 승차장",
+   "record": "bus/08207",
+   "latitude": 37.612092,
+   "longitude": 127.055532,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "돌곶이역3번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08210번 승차장",
+   "record": "bus/08210",
+   "latitude": 37.611744,
+   "longitude": 127.056203,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "돌곶이역3번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08785번 승차장",
+   "record": "bus/08785",
+   "latitude": 37.611117,
+   "longitude": 127.056897,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "돌곶이역5번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08141번 승차장",
+   "record": "bus/08141",
+   "latitude": 37.611291,
+   "longitude": 127.058213,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "돌곶이역7번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08209번 승차장",
+   "record": "bus/08209",
+   "latitude": 37.610227,
+   "longitude": 127.057553,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동구햇살아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07378번 승차장",
+   "record": "bus/07378",
+   "latitude": 37.613482,
+   "longitude": 127.074006,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동대문경찰서 정류장",
+   "kind": "버스정류장",
+   "entrance": "06283번 승차장",
+   "record": "bus/06283",
+   "latitude": 37.583559,
+   "longitude": 127.044261,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동대문경찰서 정류장",
+   "kind": "버스정류장",
+   "entrance": "6282번 승차장",
+   "record": "bus/6282",
+   "latitude": 37.58365,
+   "longitude": 127.04395,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동대문노인종합복지관.청소년센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "06357번 승차장",
+   "record": "bus/06357",
+   "latitude": 37.585946,
+   "longitude": 127.049713,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동대문중앙새마을금고 정류장",
+   "kind": "버스정류장",
+   "entrance": "06287번 승차장",
+   "record": "bus/06287",
+   "latitude": 37.582988,
+   "longitude": 127.042218,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동대문해병전우회 정류장",
+   "kind": "버스정류장",
+   "entrance": "06580번 승차장",
+   "record": "bus/06580",
+   "latitude": 37.576372,
+   "longitude": 127.045524,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동대부고.은석초교앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06572번 승차장",
+   "record": "bus/06572",
+   "latitude": 37.57926,
+   "longitude": 127.073669,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동덕여대부속유치원앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "08588번 승차장",
+   "record": "bus/08588",
+   "latitude": 37.606123,
+   "longitude": 127.045275,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동덕여대앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "08134번 승차장",
+   "record": "bus/08134",
+   "latitude": 37.603003,
+   "longitude": 127.042834,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동덕여대후문 정류장",
+   "kind": "버스정류장",
+   "entrance": "08527번 승차장",
+   "record": "bus/08527",
+   "latitude": 37.606657,
+   "longitude": 127.040839,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동부시장남문입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07148번 승차장",
+   "record": "bus/07148",
+   "latitude": 37.59043,
+   "longitude": 127.077666,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동부시장남문입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07149번 승차장",
+   "record": "bus/07149",
+   "latitude": 37.59077,
+   "longitude": 127.078259,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동부아동보호전문기관.동대부중고 정류장",
+   "kind": "버스정류장",
+   "entrance": "06258번 승차장",
+   "record": "bus/06258",
+   "latitude": 37.576833,
+   "longitude": 127.076383,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동부아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06330번 승차장",
+   "record": "bus/06330",
+   "latitude": 37.586688,
+   "longitude": 127.045232,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동서그랜드맨션 정류장",
+   "kind": "버스정류장",
+   "entrance": "07223번 승차장",
+   "record": "bus/07223",
+   "latitude": 37.586482,
+   "longitude": 127.07881,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동아아파트정문앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "08924번 승차장",
+   "record": "bus/08924",
+   "latitude": 37.606887,
+   "longitude": 127.046134,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동안교회 정류장",
+   "kind": "버스정류장",
+   "entrance": "06505번 승차장",
+   "record": "bus/06505",
+   "latitude": 37.593827,
+   "longitude": 127.057773,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동안교회 정류장",
+   "kind": "버스정류장",
+   "entrance": "06570번 승차장",
+   "record": "bus/06570",
+   "latitude": 37.59286,
+   "longitude": 127.057301,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동원시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "07312번 승차장",
+   "record": "bus/07312",
+   "latitude": 37.590458,
+   "longitude": 127.093707,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동원시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "07313번 승차장",
+   "record": "bus/07313",
+   "latitude": 37.5904,
+   "longitude": 127.093441,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동원전통종합시장정문 정류장",
+   "kind": "버스정류장",
+   "entrance": "07230번 승차장",
+   "record": "bus/07230",
+   "latitude": 37.589183,
+   "longitude": 127.091972,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동원전통종합시장정문 정류장",
+   "kind": "버스정류장",
+   "entrance": "07231번 승차장",
+   "record": "bus/07231",
+   "latitude": 37.589447,
+   "longitude": 127.091997,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동일스위트리버아파트.휘봉고교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06136번 승차장",
+   "record": "bus/06136",
+   "latitude": 37.587799,
+   "longitude": 127.067752,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동일스위트리버앞.휘봉고교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06417번 승차장",
+   "record": "bus/06417",
+   "latitude": 37.587181,
+   "longitude": 127.067659,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "동일하이빌.현대베스트빌아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06504번 승차장",
+   "record": "bus/06504",
+   "latitude": 37.582473,
+   "longitude": 127.073998,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "두산아파트후문 정류장",
+   "kind": "버스정류장",
+   "entrance": "08543번 승차장",
+   "record": "bus/08543",
+   "latitude": 37.605963,
+   "longitude": 127.04029,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "떡전교사거리.동대문노인복지관 정류장",
+   "kind": "버스정류장",
+   "entrance": "06014번 승차장",
+   "record": "bus/06014",
+   "latitude": 37.586445,
+   "longitude": 127.052013,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "떡전교앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06186번 승차장",
+   "record": "bus/06186",
+   "latitude": 37.584904,
+   "longitude": 127.052695,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "떡전교앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06187번 승차장",
+   "record": "bus/06187",
+   "latitude": 37.584618,
+   "longitude": 127.052577,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "래미안라그란데 정류장",
+   "kind": "버스정류장",
+   "entrance": "06518번 승차장",
+   "record": "bus/06518",
+   "latitude": 37.59979,
+   "longitude": 127.060119,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "래미안라그란데 정류장",
+   "kind": "버스정류장",
+   "entrance": "06520번 승차장",
+   "record": "bus/06520",
+   "latitude": 37.599997,
+   "longitude": 127.059674,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "래미안라그란데아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06120번 승차장",
+   "record": "bus/06120",
+   "latitude": 37.600442,
+   "longitude": 127.06192,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "마을금고 정류장",
+   "kind": "버스정류장",
+   "entrance": "07504번 승차장",
+   "record": "bus/07504",
+   "latitude": 37.599679,
+   "longitude": 127.080446,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "마을금고 정류장",
+   "kind": "버스정류장",
+   "entrance": "07520번 승차장",
+   "record": "bus/07520",
+   "latitude": 37.599505,
+   "longitude": 127.080398,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "망우3동주민센터.혜원여중고후문 정류장",
+   "kind": "버스정류장",
+   "entrance": "07310번 승차장",
+   "record": "bus/07310",
+   "latitude": 37.592168,
+   "longitude": 127.093544,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "망우3동주민센터.혜원여중고후문 정류장",
+   "kind": "버스정류장",
+   "entrance": "07311번 승차장",
+   "record": "bus/07311",
+   "latitude": 37.592134,
+   "longitude": 127.093286,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "망우역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07001번 승차장",
+   "record": "bus/07001",
+   "latitude": 37.597828,
+   "longitude": 127.091138,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "망우역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07133번 승차장",
+   "record": "bus/07133",
+   "latitude": 37.59864,
+   "longitude": 127.094072,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "망우역 정류장",
+   "kind": "버스정류장",
+   "entrance": "7417번 승차장",
+   "record": "bus/7417",
+   "latitude": 37.598617,
+   "longitude": 127.092933,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "망우역 정류장",
+   "kind": "버스정류장",
+   "entrance": "7771번 승차장",
+   "record": "bus/7771",
+   "latitude": 37.598517,
+   "longitude": 127.0925,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "망우역(중) 정류장",
+   "kind": "버스정류장",
+   "entrance": "7002번 승차장",
+   "record": "bus/7002",
+   "latitude": 37.597517,
+   "longitude": 127.09035,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "먹골역.묵동자이아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "7104번 승차장",
+   "record": "bus/7104",
+   "latitude": 37.613567,
+   "longitude": 127.077183,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "먹골역4번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07426번 승차장",
+   "record": "bus/07426",
+   "latitude": 37.609364,
+   "longitude": 127.078182,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "먹골역5번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "7425번 승차장",
+   "record": "bus/7425",
+   "latitude": 37.608983,
+   "longitude": 127.077867,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "먹골역입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07383번 승차장",
+   "record": "bus/07383",
+   "latitude": 37.611463,
+   "longitude": 127.075802,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "먹골역입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07384번 승차장",
+   "record": "bus/07384",
+   "latitude": 37.611487,
+   "longitude": 127.07589,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "먹골파출소.신안아파트입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07350번 승차장",
+   "record": "bus/07350",
+   "latitude": 37.61456,
+   "longitude": 127.08234,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "먹골파출소.신안아파트입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07351번 승차장",
+   "record": "bus/07351",
+   "latitude": 37.61441,
+   "longitude": 127.08124,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면동초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07174번 승차장",
+   "record": "bus/07174",
+   "latitude": 37.584257,
+   "longitude": 127.088454,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면동초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07175번 승차장",
+   "record": "bus/07175",
+   "latitude": 37.584855,
+   "longitude": 127.08836,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목2동사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "07115번 승차장",
+   "record": "bus/07115",
+   "latitude": 37.587155,
+   "longitude": 127.07973,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목2동사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "07116번 승차장",
+   "record": "bus/07116",
+   "latitude": 37.587479,
+   "longitude": 127.08012,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목2동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "7113번 승차장",
+   "record": "bus/7113",
+   "latitude": 37.589417,
+   "longitude": 127.07985,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목2동한신아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "7218번 승차장",
+   "record": "bus/7218",
+   "latitude": 37.587567,
+   "longitude": 127.0739,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목5동 정류장",
+   "kind": "버스정류장",
+   "entrance": "7220번 승차장",
+   "record": "bus/7220",
+   "latitude": 37.58565,
+   "longitude": 127.075867,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목5동 정류장",
+   "kind": "버스정류장",
+   "entrance": "7221번 승차장",
+   "record": "bus/7221",
+   "latitude": 37.585833,
+   "longitude": 127.075833,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목5동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "7117번 승차장",
+   "record": "bus/7117",
+   "latitude": 37.585083,
+   "longitude": 127.079617,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목6거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "07155번 승차장",
+   "record": "bus/07155",
+   "latitude": 37.59294,
+   "longitude": 127.087203,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목6거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "7154번 승차장",
+   "record": "bus/7154",
+   "latitude": 37.592867,
+   "longitude": 127.087733,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목7동주민센터.면남초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07181번 승차장",
+   "record": "bus/07181",
+   "latitude": 37.578634,
+   "longitude": 127.086325,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목7동주민센터.면남초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07182번 승차장",
+   "record": "bus/07182",
+   "latitude": 37.5783,
+   "longitude": 127.085932,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목동금호어울림아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07203번 승차장",
+   "record": "bus/07203",
+   "latitude": 37.579245,
+   "longitude": 127.091719,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목동금호어울림아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07204번 승차장",
+   "record": "bus/07204",
+   "latitude": 37.577838,
+   "longitude": 127.090708,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목두산1차.사가정아이파크 정류장",
+   "kind": "버스정류장",
+   "entrance": "07239번 승차장",
+   "record": "bus/07239",
+   "latitude": 37.581831,
+   "longitude": 127.083487,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목두산아파트2차 정류장",
+   "kind": "버스정류장",
+   "entrance": "07244번 승차장",
+   "record": "bus/07244",
+   "latitude": 37.581108,
+   "longitude": 127.084848,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목두산아파트2차 정류장",
+   "kind": "버스정류장",
+   "entrance": "07245번 승차장",
+   "record": "bus/07245",
+   "latitude": 37.580998,
+   "longitude": 127.084642,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목마젤란아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07234번 승차장",
+   "record": "bus/07234",
+   "latitude": 37.586824,
+   "longitude": 127.08374,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목마젤란아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07235번 승차장",
+   "record": "bus/07235",
+   "latitude": 37.586705,
+   "longitude": 127.083947,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목복개천 정류장",
+   "kind": "버스정류장",
+   "entrance": "07226번 승차장",
+   "record": "bus/07226",
+   "latitude": 37.587913,
+   "longitude": 127.086043,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목복개천 정류장",
+   "kind": "버스정류장",
+   "entrance": "7227번 승차장",
+   "record": "bus/7227",
+   "latitude": 37.5881,
+   "longitude": 127.085867,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목본동주민센터.면목정보도서관 정류장",
+   "kind": "버스정류장",
+   "entrance": "07172번 승차장",
+   "record": "bus/07172",
+   "latitude": 37.586909,
+   "longitude": 127.088244,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목본동주민센터.면목정보도서관 정류장",
+   "kind": "버스정류장",
+   "entrance": "07173번 승차장",
+   "record": "bus/07173",
+   "latitude": 37.586515,
+   "longitude": 127.088098,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목본동파출소 정류장",
+   "kind": "버스정류장",
+   "entrance": "07314번 승차장",
+   "record": "bus/07314",
+   "latitude": 37.588671,
+   "longitude": 127.094133,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목신우아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07119번 승차장",
+   "record": "bus/07119",
+   "latitude": 37.580271,
+   "longitude": 127.079441,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목신우아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "7120번 승차장",
+   "record": "bus/7120",
+   "latitude": 37.580633,
+   "longitude": 127.079767,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목아남리치카운티아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07346번 승차장",
+   "record": "bus/07346",
+   "latitude": 37.590318,
+   "longitude": 127.085089,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07512번 승차장",
+   "record": "bus/07512",
+   "latitude": 37.588313,
+   "longitude": 127.086954,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목역2번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07228번 승차장",
+   "record": "bus/07228",
+   "latitude": 37.588496,
+   "longitude": 127.088634,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목역2번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07229번 승차장",
+   "record": "bus/07229",
+   "latitude": 37.588679,
+   "longitude": 127.08855,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목우체국.녹색병원 정류장",
+   "kind": "버스정류장",
+   "entrance": "07176번 승차장",
+   "record": "bus/07176",
+   "latitude": 37.582055,
+   "longitude": 127.088718,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목우체국.녹색병원 정류장",
+   "kind": "버스정류장",
+   "entrance": "07177번 승차장",
+   "record": "bus/07177",
+   "latitude": 37.582733,
+   "longitude": 127.088455,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07168번 승차장",
+   "record": "bus/07168",
+   "latitude": 37.591344,
+   "longitude": 127.086973,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면목초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07169번 승차장",
+   "record": "bus/07169",
+   "latitude": 37.591302,
+   "longitude": 127.086678,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면중초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "7199번 승차장",
+   "record": "bus/7199",
+   "latitude": 37.581267,
+   "longitude": 127.093467,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "면중초등학교.면목중학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07200번 승차장",
+   "record": "bus/07200",
+   "latitude": 37.582036,
+   "longitude": 127.093299,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "목동교입구.로프트원오피스텔 정류장",
+   "kind": "버스정류장",
+   "entrance": "07376번 승차장",
+   "record": "bus/07376",
+   "latitude": 37.615584,
+   "longitude": 127.07685,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "묵1동주민센터입구.먹골역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07214번 승차장",
+   "record": "bus/07214",
+   "latitude": 37.611863,
+   "longitude": 127.077952,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "묵1동주민센터입구.먹골역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07215번 승차장",
+   "record": "bus/07215",
+   "latitude": 37.612589,
+   "longitude": 127.077799,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "묵2동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07385번 승차장",
+   "record": "bus/07385",
+   "latitude": 37.609895,
+   "longitude": 127.076035,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "묵2동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07386번 승차장",
+   "record": "bus/07386",
+   "latitude": 37.609907,
+   "longitude": 127.076185,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "묵동공감대아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "7202번 승차장",
+   "record": "bus/7202",
+   "latitude": 37.613883,
+   "longitude": 127.078117,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "묵동도깨비시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "07212번 승차장",
+   "record": "bus/07212",
+   "latitude": 37.615519,
+   "longitude": 127.079055,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "묵동롯데시네마 정류장",
+   "kind": "버스정류장",
+   "entrance": "07379번 승차장",
+   "record": "bus/07379",
+   "latitude": 37.614848,
+   "longitude": 127.075273,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "묵동롯데시네마 정류장",
+   "kind": "버스정류장",
+   "entrance": "07380번 승차장",
+   "record": "bus/07380",
+   "latitude": 37.615033,
+   "longitude": 127.075498,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "묵동삼거리.먹골역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07103번 승차장",
+   "record": "bus/07103",
+   "latitude": 37.612557,
+   "longitude": 127.07712,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "묵동자이.신도브래뉴아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07102번 승차장",
+   "record": "bus/07102",
+   "latitude": 37.61527,
+   "longitude": 127.076588,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "배봉산입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "06322번 승차장",
+   "record": "bus/06322",
+   "latitude": 37.580325,
+   "longitude": 127.068212,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "배봉초등학교.전농우성아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06210번 승차장",
+   "record": "bus/06210",
+   "latitude": 37.578695,
+   "longitude": 127.067295,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "배봉초등학교.전농우성아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06211번 승차장",
+   "record": "bus/06211",
+   "latitude": 37.57844,
+   "longitude": 127.067416,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "봉화산역2번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "7296번 승차장",
+   "record": "bus/7296",
+   "latitude": 37.616867,
+   "longitude": 127.092833,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "봉화산역3번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "7297번 승차장",
+   "record": "bus/7297",
+   "latitude": 37.616483,
+   "longitude": 127.092883,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "봉화초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07283번 승차장",
+   "record": "bus/07283",
+   "latitude": 37.613761,
+   "longitude": 127.091724,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "봉화초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07284번 승차장",
+   "record": "bus/07284",
+   "latitude": 37.613877,
+   "longitude": 127.091528,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "북서울꿈의숲 정류장",
+   "kind": "버스정류장",
+   "entrance": "08199번 승차장",
+   "record": "bus/08199",
+   "latitude": 37.619247,
+   "longitude": 127.045103,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "북서울꿈의숲 정류장",
+   "kind": "버스정류장",
+   "entrance": "09767번 승차장",
+   "record": "bus/09767",
+   "latitude": 37.618983,
+   "longitude": 127.044096,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "브라운스톤태릉아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07369번 승차장",
+   "record": "bus/07369",
+   "latitude": 37.618275,
+   "longitude": 127.083077,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "브라운스톤태릉아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07370번 승차장",
+   "record": "bus/07370",
+   "latitude": 37.618176,
+   "longitude": 127.082952,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "브라운캐슬 정류장",
+   "kind": "버스정류장",
+   "entrance": "07381번 승차장",
+   "record": "bus/07381",
+   "latitude": 37.61359,
+   "longitude": 127.075318,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "브라운캐슬 정류장",
+   "kind": "버스정류장",
+   "entrance": "07382번 승차장",
+   "record": "bus/07382",
+   "latitude": 37.613619,
+   "longitude": 127.075574,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "브라운캐슬B동 정류장",
+   "kind": "버스정류장",
+   "entrance": "07467번 승차장",
+   "record": "bus/07467",
+   "latitude": 37.613647,
+   "longitude": 127.074999,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "사가정센트럴아이파크아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07242번 승차장",
+   "record": "bus/07242",
+   "latitude": 37.581373,
+   "longitude": 127.081988,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "사가정역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07246번 승차장",
+   "record": "bus/07246",
+   "latitude": 37.580905,
+   "longitude": 127.087622,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "사가정역.국민건강보험공단중랑지사 정류장",
+   "kind": "버스정류장",
+   "entrance": "07178번 승차장",
+   "record": "bus/07178",
+   "latitude": 37.57986,
+   "longitude": 127.088066,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "사가정역2번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07179번 승차장",
+   "record": "bus/07179",
+   "latitude": 37.581224,
+   "longitude": 127.088434,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "사가정역3번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07247번 승차장",
+   "record": "bus/07247",
+   "latitude": 37.580662,
+   "longitude": 127.087297,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "사가정역4번출구.사가정시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "07249번 승차장",
+   "record": "bus/07249",
+   "latitude": 37.58044,
+   "longitude": 127.089301,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "삼성래미안 정류장",
+   "kind": "버스정류장",
+   "entrance": "06528번 승차장",
+   "record": "bus/06528",
+   "latitude": 37.599915,
+   "longitude": 127.057411,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "삼육서울병원 정류장",
+   "kind": "버스정류장",
+   "entrance": "06118번 승차장",
+   "record": "bus/06118",
+   "latitude": 37.589765,
+   "longitude": 127.06061,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "삼육서울병원 정류장",
+   "kind": "버스정류장",
+   "entrance": "06416번 승차장",
+   "record": "bus/06416",
+   "latitude": 37.590283,
+   "longitude": 127.062361,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "삼육서울병원 정류장",
+   "kind": "버스정류장",
+   "entrance": "06595번 승차장",
+   "record": "bus/06595",
+   "latitude": 37.590276,
+   "longitude": 127.062222,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "삼육서울병원.삼육보건대학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06012번 승차장",
+   "record": "bus/06012",
+   "latitude": 37.589992,
+   "longitude": 127.061951,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "삼육서울병원.삼육보건대학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "6011번 승차장",
+   "record": "bus/6011",
+   "latitude": 37.5897,
+   "longitude": 127.060667,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉1동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07408번 승차장",
+   "record": "bus/07408",
+   "latitude": 37.600438,
+   "longitude": 127.087649,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉1동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07409번 승차장",
+   "record": "bus/07409",
+   "latitude": 37.600665,
+   "longitude": 127.087367,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉2동복합청사.도서관 정류장",
+   "kind": "버스정류장",
+   "entrance": "07111번 승차장",
+   "record": "bus/07111",
+   "latitude": 37.591891,
+   "longitude": 127.079978,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉2동복합청사.도서관 정류장",
+   "kind": "버스정류장",
+   "entrance": "7112번 승차장",
+   "record": "bus/7112",
+   "latitude": 37.591867,
+   "longitude": 127.080317,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉2동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07151번 승차장",
+   "record": "bus/07151",
+   "latitude": 37.591647,
+   "longitude": 127.081088,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉신협 정류장",
+   "kind": "버스정류장",
+   "entrance": "07157번 승차장",
+   "record": "bus/07157",
+   "latitude": 37.593653,
+   "longitude": 127.090568,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉신협 정류장",
+   "kind": "버스정류장",
+   "entrance": "7156번 승차장",
+   "record": "bus/7156",
+   "latitude": 37.593317,
+   "longitude": 127.089917,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉역.중랑우체국 정류장",
+   "kind": "버스정류장",
+   "entrance": "07003번 승차장",
+   "record": "bus/07003",
+   "latitude": 37.595959,
+   "longitude": 127.083743,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉역.중랑우체국 정류장",
+   "kind": "버스정류장",
+   "entrance": "07004번 승차장",
+   "record": "bus/07004",
+   "latitude": 37.59575,
+   "longitude": 127.083273,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉역2번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07130번 승차장",
+   "record": "bus/07130",
+   "latitude": 37.596624,
+   "longitude": 127.087246,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉역3번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "7166번 승차장",
+   "record": "bus/7166",
+   "latitude": 37.594433,
+   "longitude": 127.086133,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉역4번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07167번 승차장",
+   "record": "bus/07167",
+   "latitude": 37.594197,
+   "longitude": 127.08594,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉터미널 정류장",
+   "kind": "버스정류장",
+   "entrance": "07308번 승차장",
+   "record": "bus/07308",
+   "latitude": 37.596466,
+   "longitude": 127.093142,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상봉터미널 정류장",
+   "kind": "버스정류장",
+   "entrance": "07309번 승차장",
+   "record": "bus/07309",
+   "latitude": 37.596227,
+   "longitude": 127.092859,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상진운수종점 정류장",
+   "kind": "버스정류장",
+   "entrance": "08341번 승차장",
+   "record": "bus/08341",
+   "latitude": 37.611201,
+   "longitude": 127.065254,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "상진운수종점 정류장",
+   "kind": "버스정류장",
+   "entrance": "08342번 승차장",
+   "record": "bus/08342",
+   "latitude": 37.611267,
+   "longitude": 127.065628,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울바이오허브 정류장",
+   "kind": "버스정류장",
+   "entrance": "06272번 승차장",
+   "record": "bus/06272",
+   "latitude": 37.591388,
+   "longitude": 127.05014,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울바이오허브.농촌경제연구원 정류장",
+   "kind": "버스정류장",
+   "entrance": "6273번 승차장",
+   "record": "bus/6273",
+   "latitude": 37.59155,
+   "longitude": 127.049483,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울생활사박물관.농협앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "11116번 승차장",
+   "record": "bus/11116",
+   "latitude": 37.6185,
+   "longitude": 127.07755,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울성심병원 정류장",
+   "kind": "버스정류장",
+   "entrance": "06113번 승차장",
+   "record": "bus/06113",
+   "latitude": 37.584392,
+   "longitude": 127.050244,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울성심병원 정류장",
+   "kind": "버스정류장",
+   "entrance": "6114번 승차장",
+   "record": "bus/6114",
+   "latitude": 37.58465,
+   "longitude": 127.05085,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울시동부교육지원청.해성국제컨벤션고교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06190번 승차장",
+   "record": "bus/06190",
+   "latitude": 37.579183,
+   "longitude": 127.056865,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울시립대 정류장",
+   "kind": "버스정류장",
+   "entrance": "06575번 승차장",
+   "record": "bus/06575",
+   "latitude": 37.583115,
+   "longitude": 127.053182,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울시립대입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "06188번 승차장",
+   "record": "bus/06188",
+   "latitude": 37.583006,
+   "longitude": 127.054056,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울시립대학교앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06189번 승차장",
+   "record": "bus/06189",
+   "latitude": 37.58268,
+   "longitude": 127.05394,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울시립대학교앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "6189번 승차장",
+   "record": "bus/6189",
+   "latitude": 37.582817,
+   "longitude": 127.053867,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울우유앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "07145번 승차장",
+   "record": "bus/07145",
+   "latitude": 37.591323,
+   "longitude": 127.073171,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울준법지원센터.동성빌라 정류장",
+   "kind": "버스정류장",
+   "entrance": "06140번 승차장",
+   "record": "bus/06140",
+   "latitude": 37.585555,
+   "longitude": 127.067389,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울창업카페상봉점 정류장",
+   "kind": "버스정류장",
+   "entrance": "7152번 승차장",
+   "record": "bus/7152",
+   "latitude": 37.592033,
+   "longitude": 127.083883,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서울창업카페상봉점 정류장",
+   "kind": "버스정류장",
+   "entrance": "7153번 승차장",
+   "record": "bus/7153",
+   "latitude": 37.592233,
+   "longitude": 127.083717,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역 정류장",
+   "kind": "버스정류장",
+   "entrance": "08333번 승차장",
+   "record": "bus/08333",
+   "latitude": 37.613598,
+   "longitude": 127.065462,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역 정류장",
+   "kind": "버스정류장",
+   "entrance": "11594번 승차장",
+   "record": "bus/11594",
+   "latitude": 37.615422,
+   "longitude": 127.064459,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역 정류장",
+   "kind": "버스정류장",
+   "entrance": "11874번 승차장",
+   "record": "bus/11874",
+   "latitude": 37.615295,
+   "longitude": 127.06397,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역1번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "11457번 승차장",
+   "record": "bus/11457",
+   "latitude": 37.615298,
+   "longitude": 127.064773,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역1번출구.B 정류장",
+   "kind": "버스정류장",
+   "entrance": "11481번 승차장",
+   "record": "bus/11481",
+   "latitude": 37.614924,
+   "longitude": 127.065202,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역1번출구A 정류장",
+   "kind": "버스정류장",
+   "entrance": "11283번 승차장",
+   "record": "bus/11283",
+   "latitude": 37.61495,
+   "longitude": 127.065117,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역2번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "11284번 승차장",
+   "record": "bus/11284",
+   "latitude": 37.615274,
+   "longitude": 127.066973,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역4번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08147번 승차장",
+   "record": "bus/08147",
+   "latitude": 37.615104,
+   "longitude": 127.067112,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역5번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08332번 승차장",
+   "record": "bus/08332",
+   "latitude": 37.613892,
+   "longitude": 127.06537,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역7번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08603번 승차장",
+   "record": "bus/08603",
+   "latitude": 37.614303,
+   "longitude": 127.065428,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석계역문화공원 정류장",
+   "kind": "버스정류장",
+   "entrance": "11607번 승차장",
+   "record": "bus/11607",
+   "latitude": 37.614888,
+   "longitude": 127.064366,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석관고등학교후문 정류장",
+   "kind": "버스정류장",
+   "entrance": "08335번 승차장",
+   "record": "bus/08335",
+   "latitude": 37.610699,
+   "longitude": 127.0665,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석관동새마을금고 정류장",
+   "kind": "버스정류장",
+   "entrance": "08213번 승차장",
+   "record": "bus/08213",
+   "latitude": 37.607457,
+   "longitude": 127.0604,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석관동새마을금고 정류장",
+   "kind": "버스정류장",
+   "entrance": "08214번 승차장",
+   "record": "bus/08214",
+   "latitude": 37.607272,
+   "longitude": 127.060937,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석관동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "8144번 승차장",
+   "record": "bus/8144",
+   "latitude": 37.6134,
+   "longitude": 127.061933,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석관동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "8145번 승차장",
+   "record": "bus/8145",
+   "latitude": 37.613467,
+   "longitude": 127.061417,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석관동코오롱아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "08197번 승차장",
+   "record": "bus/08197",
+   "latitude": 37.606585,
+   "longitude": 127.066126,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석관시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "08211번 승차장",
+   "record": "bus/08211",
+   "latitude": 37.60869,
+   "longitude": 127.05907,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "석관중고등학교앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "08195번 승차장",
+   "record": "bus/08195",
+   "latitude": 37.609261,
+   "longitude": 127.064025,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "성북레포츠타운 정류장",
+   "kind": "버스정류장",
+   "entrance": "08605번 승차장",
+   "record": "bus/08605",
+   "latitude": 37.610083,
+   "longitude": 127.070302,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "성북청소년센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "08190번 승차장",
+   "record": "bus/08190",
+   "latitude": 37.616156,
+   "longitude": 127.057514,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "성은교회앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "07422번 승차장",
+   "record": "bus/07422",
+   "latitude": 37.597175,
+   "longitude": 127.071965,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "세방아파트입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07348번 승차장",
+   "record": "bus/07348",
+   "latitude": 37.61511,
+   "longitude": 127.08462,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "세종대왕기념관 정류장",
+   "kind": "버스정류장",
+   "entrance": "6278번 승차장",
+   "record": "bus/6278",
+   "latitude": 37.589833,
+   "longitude": 127.04235,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "세종대왕기념관 정류장",
+   "kind": "버스정류장",
+   "entrance": "6279번 승차장",
+   "record": "bus/6279",
+   "latitude": 37.59045,
+   "longitude": 127.042533,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "수협 정류장",
+   "kind": "버스정류장",
+   "entrance": "07506번 승차장",
+   "record": "bus/07506",
+   "latitude": 37.599553,
+   "longitude": 127.079387,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "수협 정류장",
+   "kind": "버스정류장",
+   "entrance": "07530번 승차장",
+   "record": "bus/07530",
+   "latitude": 37.599383,
+   "longitude": 127.079431,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "시립대입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "06537번 승차장",
+   "record": "bus/06537",
+   "latitude": 37.583852,
+   "longitude": 127.053466,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "시조사 정류장",
+   "kind": "버스정류장",
+   "entrance": "6115번 승차장",
+   "record": "bus/6115",
+   "latitude": 37.586867,
+   "longitude": 127.052283,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "시조사삼거리.회기역 정류장",
+   "kind": "버스정류장",
+   "entrance": "6013번 승차장",
+   "record": "bus/6013",
+   "latitude": 37.588633,
+   "longitude": 127.057017,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내4단지아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07292번 승차장",
+   "record": "bus/07292",
+   "latitude": 37.616593,
+   "longitude": 127.086081,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내5단지아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "7293번 승차장",
+   "record": "bus/7293",
+   "latitude": 37.616467,
+   "longitude": 127.086183,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내6단지 정류장",
+   "kind": "버스정류장",
+   "entrance": "07286번 승차장",
+   "record": "bus/07286",
+   "latitude": 37.616207,
+   "longitude": 127.091775,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내6단지아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07367번 승차장",
+   "record": "bus/07367",
+   "latitude": 37.616412,
+   "longitude": 127.091705,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내6단지아파트.옹기테마공원 정류장",
+   "kind": "버스정류장",
+   "entrance": "07285번 승차장",
+   "record": "bus/07285",
+   "latitude": 37.613897,
+   "longitude": 127.090418,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내6단지아파트.옹기테마공원 정류장",
+   "kind": "버스정류장",
+   "entrance": "07287번 승차장",
+   "record": "bus/07287",
+   "latitude": 37.613983,
+   "longitude": 127.090082,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내7단지아파트.홈플러스 정류장",
+   "kind": "버스정류장",
+   "entrance": "07281번 승차장",
+   "record": "bus/07281",
+   "latitude": 37.615253,
+   "longitude": 127.093887,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내7단지아파트.홈플러스 정류장",
+   "kind": "버스정류장",
+   "entrance": "07282번 승차장",
+   "record": "bus/07282",
+   "latitude": 37.615524,
+   "longitude": 127.093706,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내쌍용아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07410번 승차장",
+   "record": "bus/07410",
+   "latitude": 37.601538,
+   "longitude": 127.087469,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내쌍용아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07411번 승차장",
+   "record": "bus/07411",
+   "latitude": 37.602263,
+   "longitude": 127.087109,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내우체국.5단지두산대림아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07288번 승차장",
+   "record": "bus/07288",
+   "latitude": 37.616566,
+   "longitude": 127.090017,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신내우체국.5단지두산대림아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "7289번 승차장",
+   "record": "bus/7289",
+   "latitude": 37.6165,
+   "longitude": 127.0896,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신동신약국 정류장",
+   "kind": "버스정류장",
+   "entrance": "07393번 승차장",
+   "record": "bus/07393",
+   "latitude": 37.603537,
+   "longitude": 127.07725,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신동신약국 정류장",
+   "kind": "버스정류장",
+   "entrance": "07394번 승차장",
+   "record": "bus/07394",
+   "latitude": 37.603468,
+   "longitude": 127.07742,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신묵초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07390번 승차장",
+   "record": "bus/07390",
+   "latitude": 37.60674,
+   "longitude": 127.076797,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신묵초등학교입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07389번 승차장",
+   "record": "bus/07389",
+   "latitude": 37.606737,
+   "longitude": 127.076707,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신성미소지움아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06526번 승차장",
+   "record": "bus/06526",
+   "latitude": 37.578932,
+   "longitude": 127.050131,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신성미소지움아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06578번 승차장",
+   "record": "bus/06578",
+   "latitude": 37.578658,
+   "longitude": 127.049576,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신성은하수아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07216번 승차장",
+   "record": "bus/07216",
+   "latitude": 37.588578,
+   "longitude": 127.073707,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신안2차아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07352번 승차장",
+   "record": "bus/07352",
+   "latitude": 37.614797,
+   "longitude": 127.078895,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신안2차아파트입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07353번 승차장",
+   "record": "bus/07353",
+   "latitude": 37.614411,
+   "longitude": 127.080063,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신이문역 정류장",
+   "kind": "버스정류장",
+   "entrance": "06253번 승차장",
+   "record": "bus/06253",
+   "latitude": 37.602617,
+   "longitude": 127.067899,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신현중학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07265번 승차장",
+   "record": "bus/07265",
+   "latitude": 37.605312,
+   "longitude": 127.091763,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "신현중학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07266번 승차장",
+   "record": "bus/07266",
+   "latitude": 37.604792,
+   "longitude": 127.091421,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "쌍용아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06358번 승차장",
+   "record": "bus/06358",
+   "latitude": 37.60135,
+   "longitude": 127.068389,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "쌍용아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06359번 승차장",
+   "record": "bus/06359",
+   "latitude": 37.601452,
+   "longitude": 127.068522,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "쌍용아파트.신내테크노타운앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "07262번 승차장",
+   "record": "bus/07262",
+   "latitude": 37.603116,
+   "longitude": 127.088053,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "엘지아파트앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "07263번 승차장",
+   "record": "bus/07263",
+   "latitude": 37.6041,
+   "longitude": 127.089863,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "엘지아파트앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "07264번 승차장",
+   "record": "bus/07264",
+   "latitude": 37.603949,
+   "longitude": 127.090003,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "영광빌딩 정류장",
+   "kind": "버스정류장",
+   "entrance": "06533번 승차장",
+   "record": "bus/06533",
+   "latitude": 37.581843,
+   "longitude": 127.052506,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "영광빌딩 정류장",
+   "kind": "버스정류장",
+   "entrance": "06576번 승차장",
+   "record": "bus/06576",
+   "latitude": 37.581981,
+   "longitude": 127.052199,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "영휘원사거리.(구)홍릉사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "06281번 승차장",
+   "record": "bus/06281",
+   "latitude": 37.586014,
+   "longitude": 127.043466,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "영휘원사거리.(구)홍릉사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "6280번 승차장",
+   "record": "bus/6280",
+   "latitude": 37.586,
+   "longitude": 127.043183,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "외대.경희대후문 정류장",
+   "kind": "버스정류장",
+   "entrance": "06521번 승차장",
+   "record": "bus/06521",
+   "latitude": 37.598313,
+   "longitude": 127.057151,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "외대.경희대후문 정류장",
+   "kind": "버스정류장",
+   "entrance": "06556번 승차장",
+   "record": "bus/06556",
+   "latitude": 37.598304,
+   "longitude": 127.056962,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "외대앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06126번 승차장",
+   "record": "bus/06126",
+   "latitude": 37.595628,
+   "longitude": 127.059606,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "외대앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06127번 승차장",
+   "record": "bus/06127",
+   "latitude": 37.595481,
+   "longitude": 127.059768,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "외대앞역 정류장",
+   "kind": "버스정류장",
+   "entrance": "06539번 승차장",
+   "record": "bus/06539",
+   "latitude": 37.595336,
+   "longitude": 127.062826,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "외대역앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06293번 승차장",
+   "record": "bus/06293",
+   "latitude": 37.59601,
+   "longitude": 127.060947,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "외대역앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06294번 승차장",
+   "record": "bus/06294",
+   "latitude": 37.596066,
+   "longitude": 127.06136,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "용마산교차로 정류장",
+   "kind": "버스정류장",
+   "entrance": "07250번 승차장",
+   "record": "bus/07250",
+   "latitude": 37.580637,
+   "longitude": 127.092499,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "우리은행 정류장",
+   "kind": "버스정류장",
+   "entrance": "07375번 승차장",
+   "record": "bus/07375",
+   "latitude": 37.615766,
+   "longitude": 127.076789,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "우산빌딩앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06321번 승차장",
+   "record": "bus/06321",
+   "latitude": 37.588882,
+   "longitude": 127.054677,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "원묵고등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07349번 승차장",
+   "record": "bus/07349",
+   "latitude": 37.615601,
+   "longitude": 127.085586,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월계472교 정류장",
+   "kind": "버스정류장",
+   "entrance": "11599번 승차장",
+   "record": "bus/11599",
+   "latitude": 37.615922,
+   "longitude": 127.060777,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월계어르신휴센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "11282번 승차장",
+   "record": "bus/11282",
+   "latitude": 37.617163,
+   "longitude": 127.064171,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월계어르신휴센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "11476번 승차장",
+   "record": "bus/11476",
+   "latitude": 37.617054,
+   "longitude": 127.064032,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월계어르신휴센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "11881번 승차장",
+   "record": "bus/11881",
+   "latitude": 37.616656,
+   "longitude": 127.064309,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월계현대아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "11281번 승차장",
+   "record": "bus/11281",
+   "latitude": 37.61932,
+   "longitude": 127.063398,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월곡1동밤골경로당 정류장",
+   "kind": "버스정류장",
+   "entrance": "08499번 승차장",
+   "record": "bus/08499",
+   "latitude": 37.607417,
+   "longitude": 127.040385,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월곡2SH빌아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "08334번 승차장",
+   "record": "bus/08334",
+   "latitude": 37.597512,
+   "longitude": 127.042217,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월곡시장.동덕여대오거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "08909번 승차장",
+   "record": "bus/08909",
+   "latitude": 37.604127,
+   "longitude": 127.042714,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월곡역 정류장",
+   "kind": "버스정류장",
+   "entrance": "08132번 승차장",
+   "record": "bus/08132",
+   "latitude": 37.60163,
+   "longitude": 127.041452,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월곡중학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "08137번 승차장",
+   "record": "bus/08137",
+   "latitude": 37.606895,
+   "longitude": 127.049787,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월곡중학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "08353번 승차장",
+   "record": "bus/08353",
+   "latitude": 37.606235,
+   "longitude": 127.047849,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월곡중학교입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08931번 승차장",
+   "record": "bus/08931",
+   "latitude": 37.607591,
+   "longitude": 127.047129,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월곡청소년센터.오동숲속도서관 정류장",
+   "kind": "버스정류장",
+   "entrance": "08468번 승차장",
+   "record": "bus/08468",
+   "latitude": 37.611015,
+   "longitude": 127.040431,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월곡초교 정류장",
+   "kind": "버스정류장",
+   "entrance": "08938번 승차장",
+   "record": "bus/08938",
+   "latitude": 37.609129,
+   "longitude": 127.04618,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월곡초등학교후문 정류장",
+   "kind": "버스정류장",
+   "entrance": "08947번 승차장",
+   "record": "bus/08947",
+   "latitude": 37.611379,
+   "longitude": 127.045476,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "월릉교앞.한진한화그랑빌아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "11312번 승차장",
+   "record": "bus/11312",
+   "latitude": 37.615805,
+   "longitude": 127.069232,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "의료원입구사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "06594번 승차장",
+   "record": "bus/06594",
+   "latitude": 37.592699,
+   "longitude": 127.052658,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "의릉입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "06130번 승차장",
+   "record": "bus/06130",
+   "latitude": 37.603888,
+   "longitude": 127.061963,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "의릉입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "06131번 승차장",
+   "record": "bus/06131",
+   "latitude": 37.603485,
+   "longitude": 127.062176,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "이문동교회 정류장",
+   "kind": "버스정류장",
+   "entrance": "06129번 승차장",
+   "record": "bus/06129",
+   "latitude": 37.599973,
+   "longitude": 127.062091,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "이문동쌍용아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06301번 승차장",
+   "record": "bus/06301",
+   "latitude": 37.598878,
+   "longitude": 127.068855,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "이문동쌍용아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06302번 승차장",
+   "record": "bus/06302",
+   "latitude": 37.598831,
+   "longitude": 127.069119,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "이문동우체국 정류장",
+   "kind": "버스정류장",
+   "entrance": "06128번 승차장",
+   "record": "bus/06128",
+   "latitude": 37.598348,
+   "longitude": 127.061338,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "이화연립.경동제일교회앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "07259번 승차장",
+   "record": "bus/07259",
+   "latitude": 37.602352,
+   "longitude": 127.084997,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "이화연립.경동제일교회앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "07260번 승차장",
+   "record": "bus/07260",
+   "latitude": 37.602294,
+   "longitude": 127.085315,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장곡초교 정류장",
+   "kind": "버스정류장",
+   "entrance": "08293번 승차장",
+   "record": "bus/08293",
+   "latitude": 37.616202,
+   "longitude": 127.04853,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장곡초교사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "08222번 승차장",
+   "record": "bus/08222",
+   "latitude": 37.617257,
+   "longitude": 127.049918,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장곡초교앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "08201번 승차장",
+   "record": "bus/08201",
+   "latitude": 37.617652,
+   "longitude": 127.047712,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장안2동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "06212번 승차장",
+   "record": "bus/06212",
+   "latitude": 37.57884,
+   "longitude": 127.070404,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장안2동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "06213번 승차장",
+   "record": "bus/06213",
+   "latitude": 37.578696,
+   "longitude": 127.070461,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장안교.은석초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06215번 승차장",
+   "record": "bus/06215",
+   "latitude": 37.579619,
+   "longitude": 127.07469,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장안교앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06214번 승차장",
+   "record": "bus/06214",
+   "latitude": 37.579653,
+   "longitude": 127.07397,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장안동근린공원 정류장",
+   "kind": "버스정류장",
+   "entrance": "06237번 승차장",
+   "record": "bus/06237",
+   "latitude": 37.577324,
+   "longitude": 127.071954,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장안동근린공원 정류장",
+   "kind": "버스정류장",
+   "entrance": "06238번 승차장",
+   "record": "bus/06238",
+   "latitude": 37.578312,
+   "longitude": 127.072382,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장안동현대아파트앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06144번 승차장",
+   "record": "bus/06144",
+   "latitude": 37.579746,
+   "longitude": 127.068541,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장안시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "07118번 승차장",
+   "record": "bus/07118",
+   "latitude": 37.585525,
+   "longitude": 127.080023,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위1동노인정 정류장",
+   "kind": "버스정류장",
+   "entrance": "08966번 승차장",
+   "record": "bus/08966",
+   "latitude": 37.611614,
+   "longitude": 127.043045,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위1동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "08277번 승차장",
+   "record": "bus/08277",
+   "latitude": 37.613862,
+   "longitude": 127.042787,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위1동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "08278번 승차장",
+   "record": "bus/08278",
+   "latitude": 37.613973,
+   "longitude": 127.043464,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위1동치안센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "08280번 승차장",
+   "record": "bus/08280",
+   "latitude": 37.613943,
+   "longitude": 127.046111,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위1동치안센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "08510번 승차장",
+   "record": "bus/08510",
+   "latitude": 37.613804,
+   "longitude": 127.045524,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위동고개 정류장",
+   "kind": "버스정류장",
+   "entrance": "08275번 승차장",
+   "record": "bus/08275",
+   "latitude": 37.614245,
+   "longitude": 127.04065,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위동고개 정류장",
+   "kind": "버스정류장",
+   "entrance": "08276번 승차장",
+   "record": "bus/08276",
+   "latitude": 37.61438,
+   "longitude": 127.040918,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위동그린빌아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "8104번 승차장",
+   "record": "bus/8104",
+   "latitude": 37.617883,
+   "longitude": 127.043067,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위동동원베네스트.온누리병원 정류장",
+   "kind": "버스정류장",
+   "entrance": "08143번 승차장",
+   "record": "bus/08143",
+   "latitude": 37.612043,
+   "longitude": 127.058969,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위동원천주유소 정류장",
+   "kind": "버스정류장",
+   "entrance": "08205번 승차장",
+   "record": "bus/08205",
+   "latitude": 37.614699,
+   "longitude": 127.052571,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위동원천주유소 정류장",
+   "kind": "버스정류장",
+   "entrance": "8206번 승차장",
+   "record": "bus/8206",
+   "latitude": 37.61465,
+   "longitude": 127.052933,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위래미안아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "08242번 승차장",
+   "record": "bus/08242",
+   "latitude": 37.61864,
+   "longitude": 127.052362,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "08193번 승차장",
+   "record": "bus/08193",
+   "latitude": 37.61159,
+   "longitude": 127.061832,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위자이레디언트아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "08191번 승차장",
+   "record": "bus/08191",
+   "latitude": 37.614118,
+   "longitude": 127.059224,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위자이레디언트아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "08192번 승차장",
+   "record": "bus/08192",
+   "latitude": 37.613973,
+   "longitude": 127.059736,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "장위중학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "08452번 승차장",
+   "record": "bus/08452",
+   "latitude": 37.611909,
+   "longitude": 127.040501,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전곡시장앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06145번 승차장",
+   "record": "bus/06145",
+   "latitude": 37.577237,
+   "longitude": 127.067795,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전농119안전센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "06519번 승차장",
+   "record": "bus/06519",
+   "latitude": 37.576183,
+   "longitude": 127.045608,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전농1동파출소 정류장",
+   "kind": "버스정류장",
+   "entrance": "06523번 승차장",
+   "record": "bus/06523",
+   "latitude": 37.576422,
+   "longitude": 127.048096,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전농래미안크레시티아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06206번 승차장",
+   "record": "bus/06206",
+   "latitude": 37.576277,
+   "longitude": 127.055592,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전농로터리시장.동부교육지원청 정류장",
+   "kind": "버스정류장",
+   "entrance": "6191번 승차장",
+   "record": "bus/6191",
+   "latitude": 37.57895,
+   "longitude": 127.056667,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전농사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "06208번 승차장",
+   "record": "bus/06208",
+   "latitude": 37.577818,
+   "longitude": 127.059038,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전농사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "06209번 승차장",
+   "record": "bus/06209",
+   "latitude": 37.577563,
+   "longitude": 127.059241,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전농우체국앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06192번 승차장",
+   "record": "bus/06192",
+   "latitude": 37.576367,
+   "longitude": 127.057575,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전농우체국앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "6193번 승차장",
+   "record": "bus/6193",
+   "latitude": 37.5764,
+   "longitude": 127.05785,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전동초등학교.전농동SK아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06298번 승차장",
+   "record": "bus/06298",
+   "latitude": 37.577751,
+   "longitude": 127.060945,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "전동초등학교.전농동SK아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06304번 승차장",
+   "record": "bus/06304",
+   "latitude": 37.57812,
+   "longitude": 127.061495,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "정신교회 정류장",
+   "kind": "버스정류장",
+   "entrance": "07503번 승차장",
+   "record": "bus/07503",
+   "latitude": 37.599794,
+   "longitude": 127.081397,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "정신교회 정류장",
+   "kind": "버스정류장",
+   "entrance": "07521번 승차장",
+   "record": "bus/07521",
+   "latitude": 37.599655,
+   "longitude": 127.081603,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "정화여중.정화고등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06780번 승차장",
+   "record": "bus/06780",
+   "latitude": 37.586803,
+   "longitude": 127.041753,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "정화여중.정화고등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06781번 승차장",
+   "record": "bus/06781",
+   "latitude": 37.586611,
+   "longitude": 127.041843,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "제2방정환교육지원센터.면목시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "07180번 승차장",
+   "record": "bus/07180",
+   "latitude": 37.579647,
+   "longitude": 127.087651,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "제일시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "07391번 승차장",
+   "record": "bus/07391",
+   "latitude": 37.60497,
+   "longitude": 127.076992,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "제일프라자 정류장",
+   "kind": "버스정류장",
+   "entrance": "07392번 승차장",
+   "record": "bus/07392",
+   "latitude": 37.604997,
+   "longitude": 127.077127,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "종로사약국 정류장",
+   "kind": "버스정류장",
+   "entrance": "06318번 승차장",
+   "record": "bus/06318",
+   "latitude": 37.594567,
+   "longitude": 127.065237,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "종월2교 정류장",
+   "kind": "버스정류장",
+   "entrance": "08240번 승차장",
+   "record": "bus/08240",
+   "latitude": 37.597311,
+   "longitude": 127.041249,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "주유소앞다운복지관 정류장",
+   "kind": "버스정류장",
+   "entrance": "11114번 승차장",
+   "record": "bus/11114",
+   "latitude": 37.6189,
+   "longitude": 127.0797,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06010번 승차장",
+   "record": "bus/06010",
+   "latitude": 37.591426,
+   "longitude": 127.066835,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06121번 승차장",
+   "record": "bus/06121",
+   "latitude": 37.591144,
+   "longitude": 127.066431,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑교(중) 정류장",
+   "kind": "버스정류장",
+   "entrance": "6009번 승차장",
+   "record": "bus/6009",
+   "latitude": 37.591733,
+   "longitude": 127.067683,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑구립정보도서관.구민체육센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07290번 승차장",
+   "record": "bus/07290",
+   "latitude": 37.61561,
+   "longitude": 127.087083,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑구방정환교육지원센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07132번 승차장",
+   "record": "bus/07132",
+   "latitude": 37.597364,
+   "longitude": 127.088628,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑구청 정류장",
+   "kind": "버스정류장",
+   "entrance": "07267번 승차장",
+   "record": "bus/07267",
+   "latitude": 37.606645,
+   "longitude": 127.094183,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑구청 정류장",
+   "kind": "버스정류장",
+   "entrance": "07268번 승차장",
+   "record": "bus/07268",
+   "latitude": 37.606206,
+   "longitude": 127.093635,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑세무서 정류장",
+   "kind": "버스정류장",
+   "entrance": "07320번 승차장",
+   "record": "bus/07320",
+   "latitude": 37.593817,
+   "longitude": 127.072459,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑세무서 정류장",
+   "kind": "버스정류장",
+   "entrance": "07321번 승차장",
+   "record": "bus/07321",
+   "latitude": 37.593884,
+   "longitude": 127.072697,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑역.동부시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "07005번 승차장",
+   "record": "bus/07005",
+   "latitude": 37.594008,
+   "longitude": 127.076031,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑역.동부시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "07006번 승차장",
+   "record": "bus/07006",
+   "latitude": 37.593613,
+   "longitude": 127.074938,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑역.동부시장1 정류장",
+   "kind": "버스정류장",
+   "entrance": "07124번 승차장",
+   "record": "bus/07124",
+   "latitude": 37.593924,
+   "longitude": 127.075523,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑으뜸새마을금고본점 정류장",
+   "kind": "버스정류장",
+   "entrance": "07319번 승차장",
+   "record": "bus/07319",
+   "latitude": 37.595532,
+   "longitude": 127.072348,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑초교정문.면목2동치안센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07515번 승차장",
+   "record": "bus/07515",
+   "latitude": 37.589674,
+   "longitude": 127.076024,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중랑초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "7147번 승차장",
+   "record": "bus/7147",
+   "latitude": 37.5895,
+   "longitude": 127.074283,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중목초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "7114번 승차장",
+   "record": "bus/7114",
+   "latitude": 37.589583,
+   "longitude": 127.0802,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화2동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07251번 승차장",
+   "record": "bus/07251",
+   "latitude": 37.601637,
+   "longitude": 127.076759,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화2동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07252번 승차장",
+   "record": "bus/07252",
+   "latitude": 37.601413,
+   "longitude": 127.077011,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화2동체육공원 정류장",
+   "kind": "버스정류장",
+   "entrance": "07316번 승차장",
+   "record": "bus/07316",
+   "latitude": 37.60036,
+   "longitude": 127.073872,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화동종점 정류장",
+   "kind": "버스정류장",
+   "entrance": "07501번 승차장",
+   "record": "bus/07501",
+   "latitude": 37.60006,
+   "longitude": 127.082532,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화동종점 정류장",
+   "kind": "버스정류장",
+   "entrance": "07523번 승차장",
+   "record": "bus/07523",
+   "latitude": 37.599933,
+   "longitude": 127.082644,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화동한신아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "07110번 승차장",
+   "record": "bus/07110",
+   "latitude": 37.599076,
+   "longitude": 127.080169,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화역2번출구.중화1동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07255번 승차장",
+   "record": "bus/07255",
+   "latitude": 37.601694,
+   "longitude": 127.080683,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화역2번출구.중화1동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "07256번 승차장",
+   "record": "bus/07256",
+   "latitude": 37.601522,
+   "longitude": 127.080945,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화역3번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07253번 승차장",
+   "record": "bus/07253",
+   "latitude": 37.601707,
+   "longitude": 127.078735,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화역3번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07254번 승차장",
+   "record": "bus/07254",
+   "latitude": 37.60145,
+   "longitude": 127.078997,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화역입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07396번 승차장",
+   "record": "bus/07396",
+   "latitude": 37.601901,
+   "longitude": 127.077747,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화역입구.대원사약국 정류장",
+   "kind": "버스정류장",
+   "entrance": "07395번 승차장",
+   "record": "bus/07395",
+   "latitude": 37.601253,
+   "longitude": 127.077711,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중화중학교.면목고등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07197번 승차장",
+   "record": "bus/07197",
+   "latitude": 37.583998,
+   "longitude": 127.09405,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중흥초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07257번 승차장",
+   "record": "bus/07257",
+   "latitude": 37.601789,
+   "longitude": 127.082732,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "중흥초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07258번 승차장",
+   "record": "bus/07258",
+   "latitude": 37.601683,
+   "longitude": 127.083092,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "지하철7호선면목역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07170번 승차장",
+   "record": "bus/07170",
+   "latitude": 37.589132,
+   "longitude": 127.08724,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "지하철7호선면목역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07171번 승차장",
+   "record": "bus/07171",
+   "latitude": 37.589166,
+   "longitude": 127.087523,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "지하철7호선면목역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07524번 승차장",
+   "record": "bus/07524",
+   "latitude": 37.588388,
+   "longitude": 127.088323,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "지하철7호선중화역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07107번 승차장",
+   "record": "bus/07107",
+   "latitude": 37.602649,
+   "longitude": 127.079156,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "지하철7호선중화역 정류장",
+   "kind": "버스정류장",
+   "entrance": "07108번 승차장",
+   "record": "bus/07108",
+   "latitude": 37.602844,
+   "longitude": 127.07945,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "진흥선원 정류장",
+   "kind": "버스정류장",
+   "entrance": "08203번 승차장",
+   "record": "bus/08203",
+   "latitude": 37.616211,
+   "longitude": 127.050021,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "진흥선원 정류장",
+   "kind": "버스정류장",
+   "entrance": "08204번 승차장",
+   "record": "bus/08204",
+   "latitude": 37.61643,
+   "longitude": 127.050048,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리미주상가앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06315번 승차장",
+   "record": "bus/06315",
+   "latitude": 37.581958,
+   "longitude": 127.047256,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리미주상가앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "6112번 승차장",
+   "record": "bus/6112",
+   "latitude": 37.58185,
+   "longitude": 127.047633,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리미주아파트.동대문세무서 정류장",
+   "kind": "버스정류장",
+   "entrance": "06021번 승차장",
+   "record": "bus/06021",
+   "latitude": 37.58278,
+   "longitude": 127.048395,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리수산시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "6418번 승차장",
+   "record": "bus/6418",
+   "latitude": 37.578683,
+   "longitude": 127.0408,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리역6번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "06217번 승차장",
+   "record": "bus/06217",
+   "latitude": 37.577945,
+   "longitude": 127.043786,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리역고가도로교동단 정류장",
+   "kind": "버스정류장",
+   "entrance": "06530번 승차장",
+   "record": "bus/06530",
+   "latitude": 37.580509,
+   "longitude": 127.051415,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리역고가도로교동단 정류장",
+   "kind": "버스정류장",
+   "entrance": "06577번 승차장",
+   "record": "bus/06577",
+   "latitude": 37.58059,
+   "longitude": 127.051135,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리역환승센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "06018번 승차장",
+   "record": "bus/06018",
+   "latitude": 37.580223,
+   "longitude": 127.045748,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리역환승센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "06019번 승차장",
+   "record": "bus/06019",
+   "latitude": 37.580304,
+   "longitude": 127.045721,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리역환승센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "06020번 승차장",
+   "record": "bus/06020",
+   "latitude": 37.580672,
+   "longitude": 127.045381,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리역환승센터(2번승강장) 정류장",
+   "kind": "버스정류장",
+   "entrance": "6018번 승차장",
+   "record": "bus/6018",
+   "latitude": 37.58035,
+   "longitude": 127.045717,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리역환승센터(3번승강장) 정류장",
+   "kind": "버스정류장",
+   "entrance": "6019번 승차장",
+   "record": "bus/6019",
+   "latitude": 37.5805,
+   "longitude": 127.0458,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리청과물도매시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "06022번 승차장",
+   "record": "bus/06022",
+   "latitude": 37.578791,
+   "longitude": 127.040605,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청량리한신아파트.청량사입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "06297번 승차장",
+   "record": "bus/06297",
+   "latitude": 37.586742,
+   "longitude": 127.047414,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "청소년문화누림센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "08282번 승차장",
+   "record": "bus/08282",
+   "latitude": 37.613883,
+   "longitude": 127.048769,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "초림빌라 정류장",
+   "kind": "버스정류장",
+   "entrance": "08512번 승차장",
+   "record": "bus/08512",
+   "latitude": 37.607459,
+   "longitude": 127.041067,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "태광빌라 정류장",
+   "kind": "버스정류장",
+   "entrance": "08960번 승차장",
+   "record": "bus/08960",
+   "latitude": 37.612209,
+   "longitude": 127.043931,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "태릉고등학교.원묵초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "07430번 승차장",
+   "record": "bus/07430",
+   "latitude": 37.618295,
+   "longitude": 127.087244,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "태릉고등학교.원묵초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "7431번 승차장",
+   "record": "bus/7431",
+   "latitude": 37.617917,
+   "longitude": 127.087217,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "태릉시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "07508번 승차장",
+   "record": "bus/07508",
+   "latitude": 37.599772,
+   "longitude": 127.078243,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "태릉시장입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "07397번 승차장",
+   "record": "bus/07397",
+   "latitude": 37.599479,
+   "longitude": 127.078033,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "태릉시장입구굴다리 정류장",
+   "kind": "버스정류장",
+   "entrance": "07399번 승차장",
+   "record": "bus/07399",
+   "latitude": 37.596675,
+   "longitude": 127.075747,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "태릉입구역1번출구 정류장",
+   "kind": "버스정류장",
+   "entrance": "11105번 승차장",
+   "record": "bus/11105",
+   "latitude": 37.617405,
+   "longitude": 127.074373,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "태릉입구역7번출구.서울생활사박물관 정류장",
+   "kind": "버스정류장",
+   "entrance": "11117번 승차장",
+   "record": "bus/11117",
+   "latitude": 37.617883,
+   "longitude": 127.07665,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "태릉프라자약국.농협 정류장",
+   "kind": "버스정류장",
+   "entrance": "07398번 승차장",
+   "record": "bus/07398",
+   "latitude": 37.598336,
+   "longitude": 127.077146,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "하나은행면목지점 정류장",
+   "kind": "버스정류장",
+   "entrance": "07224번 승차장",
+   "record": "bus/07224",
+   "latitude": 37.586817,
+   "longitude": 127.08111,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "하나은행면목지점 정류장",
+   "kind": "버스정류장",
+   "entrance": "07225번 승차장",
+   "record": "bus/07225",
+   "latitude": 37.587028,
+   "longitude": 127.081042,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "하트마트편의점 정류장",
+   "kind": "버스정류장",
+   "entrance": "08971번 승차장",
+   "record": "bus/08971",
+   "latitude": 37.61203,
+   "longitude": 127.041414,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한국과학기술연구원입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "08271번 승차장",
+   "record": "bus/08271",
+   "latitude": 37.603913,
+   "longitude": 127.044818,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한국과학기술원.홍릉초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06274번 승차장",
+   "record": "bus/06274",
+   "latitude": 37.591769,
+   "longitude": 127.045747,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한국과학기술원.홍릉초등학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "06275번 승차장",
+   "record": "bus/06275",
+   "latitude": 37.591545,
+   "longitude": 127.046963,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한국예술종합학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "08215번 승차장",
+   "record": "bus/08215",
+   "latitude": 37.605647,
+   "longitude": 127.061829,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한국예술종합학교 정류장",
+   "kind": "버스정류장",
+   "entrance": "08216번 승차장",
+   "record": "bus/08216",
+   "latitude": 37.605762,
+   "longitude": 127.062017,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한국전력동대문중랑지사 정류장",
+   "kind": "버스정류장",
+   "entrance": "07105번 승차장",
+   "record": "bus/07105",
+   "latitude": 37.606957,
+   "longitude": 127.07826,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한국전력동대문중랑지사 정류장",
+   "kind": "버스정류장",
+   "entrance": "7106번 승차장",
+   "record": "bus/7106",
+   "latitude": 37.606067,
+   "longitude": 127.078817,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한샘교회 정류장",
+   "kind": "버스정류장",
+   "entrance": "07128번 승차장",
+   "record": "bus/07128",
+   "latitude": 37.59542,
+   "longitude": 127.082492,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한신아파트상가 정류장",
+   "kind": "버스정류장",
+   "entrance": "07517번 승차장",
+   "record": "bus/07517",
+   "latitude": 37.588421,
+   "longitude": 127.076553,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한신아파트후문 정류장",
+   "kind": "버스정류장",
+   "entrance": "07519번 승차장",
+   "record": "bus/07519",
+   "latitude": 37.587356,
+   "longitude": 127.076503,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "한진한화그랑빌아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "11313번 승차장",
+   "record": "bus/11313",
+   "latitude": 37.618255,
+   "longitude": 127.069859,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "현대코아 정류장",
+   "kind": "버스정류장",
+   "entrance": "6284번 승차장",
+   "record": "bus/6284",
+   "latitude": 37.581783,
+   "longitude": 127.044833,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "현대코아 정류장",
+   "kind": "버스정류장",
+   "entrance": "6285번 승차장",
+   "record": "bus/6285",
+   "latitude": 37.5815,
+   "longitude": 127.044667,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "혜원사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "07158번 승차장",
+   "record": "bus/07158",
+   "latitude": 37.59388,
+   "longitude": 127.092532,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "혜원사거리 정류장",
+   "kind": "버스정류장",
+   "entrance": "07159번 승차장",
+   "record": "bus/07159",
+   "latitude": 37.594371,
+   "longitude": 127.093674,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "홈플러스면목동점 정류장",
+   "kind": "버스정류장",
+   "entrance": "7243번 승차장",
+   "record": "bus/7243",
+   "latitude": 37.581167,
+   "longitude": 127.0817,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "회기동현대아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06320번 승차장",
+   "record": "bus/06320",
+   "latitude": 37.589113,
+   "longitude": 127.05446,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "회기시장 정류장",
+   "kind": "버스정류장",
+   "entrance": "06122번 승차장",
+   "record": "bus/06122",
+   "latitude": 37.591203,
+   "longitude": 127.056639,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "회기역 정류장",
+   "kind": "버스정류장",
+   "entrance": "06502번 승차장",
+   "record": "bus/06502",
+   "latitude": 37.590123,
+   "longitude": 127.057848,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "회기역종점 정류장",
+   "kind": "버스정류장",
+   "entrance": "06269번 승차장",
+   "record": "bus/06269",
+   "latitude": 37.5899,
+   "longitude": 127.058862,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "회기역종점 정류장",
+   "kind": "버스정류장",
+   "entrance": "06546번 승차장",
+   "record": "bus/06546",
+   "latitude": 37.589852,
+   "longitude": 127.05874,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "휘경2동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "06256번 승차장",
+   "record": "bus/06256",
+   "latitude": 37.590736,
+   "longitude": 127.068049,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "휘경2동주민센터 정류장",
+   "kind": "버스정류장",
+   "entrance": "06257번 승차장",
+   "record": "bus/06257",
+   "latitude": 37.590505,
+   "longitude": 127.068086,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "휘경동입구 정류장",
+   "kind": "버스정류장",
+   "entrance": "06117번 승차장",
+   "record": "bus/06117",
+   "latitude": 37.587663,
+   "longitude": 127.055203,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "휘경미소지움아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06422번 승차장",
+   "record": "bus/06422",
+   "latitude": 37.590928,
+   "longitude": 127.064564,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "휘경여중고.휘경리오포레아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06142번 승차장",
+   "record": "bus/06142",
+   "latitude": 37.582603,
+   "longitude": 127.068282,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "휘경여중고.휘경리오포레아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06143번 승차장",
+   "record": "bus/06143",
+   "latitude": 37.582157,
+   "longitude": 127.068543,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "휘경여중고.휘경리오포레아파트 정류장",
+   "kind": "버스정류장",
+   "entrance": "06524번 승차장",
+   "record": "bus/06524",
+   "latitude": 37.582455,
+   "longitude": 127.068563,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "휘경유수지견인차고지앞 정류장",
+   "kind": "버스정류장",
+   "entrance": "06137번 승차장",
+   "record": "bus/06137",
+   "latitude": 37.58842,
+   "longitude": 127.068577,
+   "address": "서울특별시",
+   "source": {
+    "provider": "국토교통부·서울특별시",
+    "url": "https://www.data.go.kr/data/15067528/fileData.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  }
+ ]
+}
