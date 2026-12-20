@@ -56,7 +56,8 @@ export function projectileShape(kind) {
     tracer.rotation.x = Math.PI / 2; tracer.position.z = -1.1;
     grp.add(tracer);
   } else if (kind === 'grenade') {
-    const gMesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff8c2b }));
+    // 지도 전투는 날아가는 유탄도 빛 공 대신 짧은 줄기로 그린다.
+    const gMesh = new THREE.Mesh(field.id ? new THREE.CylinderGeometry(0.05, 0.02, 0.9, 6).rotateX(Math.PI / 2) : new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff8c2b }));
     grp.add(gMesh);
   } else if (kind === 'podMissile') {
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 1.48, 8), new THREE.MeshStandardMaterial({ color: 0xbfc4c0, roughness: 0.45, metalness: 0.55 }));
@@ -118,6 +119,8 @@ export function fireMainBarrel(i) {
   const rightDir = new THREE.Vector3(1, 0, 0).transformDirection(barrels[i].grp.matrixWorld).normalize();
   const upDir = new THREE.Vector3(0, 1, 0).transformDirection(barrels[i].grp.matrixWorld).normalize();
 
+  if (field.ready) field.muzzle(muzzlePos, muzzleDir, rightDir, upDir); // 지도 전투: 포신 방향으로 뻗는 불길(battle/flames.js)
+  else {
   // 2. 3-stage muzzle flame (50% compact scale): small ignition -> overpressure bloom -> pressure & wind collapse
   const blastWind = muzzleDir.clone().multiplyScalar(-4.5)
     .addScaledVector(rightDir, 3.2)
@@ -219,6 +222,7 @@ export function fireMainBarrel(i) {
       size0: 0.34 + Math.random() * 0.22, size1: 0.06,
       life: 0.45 + Math.random() * 0.55, drag: 0.97, grav: -16, additive: true, opacity: 1.0
     });
+  }
   }
 
   // 7. Launch flying fiery-tail heavy artillery shell

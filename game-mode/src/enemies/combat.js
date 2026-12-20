@@ -302,7 +302,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false) {
     const vel = aimDir.clone().multiplyScalar(vSpd);
     vel.y += 0.5 * 18.0 * flightT * 0.88;
     spawnProjectile({ pos: muz, vel, kind: 'grenade' });
-    spawnSprite({ pos: muz, vel: fwd.clone().multiplyScalar(4), color: 0xffaa44, size0: 0.65, size1: 1.6, life: 0.22, additive: true, opacity: 0.85 });
+    if (field.ready) field.spit(muz, fwd, 0.8); else spawnSprite({ pos: muz, vel: fwd.clone().multiplyScalar(4), color: 0xffaa44, size0: 0.65, size1: 1.6, life: 0.22, additive: true, opacity: 0.85 });
     audio.playAGLShot();
     const ejPos = origin.clone().addScaledVector(fwd, -0.15).addScaledVector(up, 0.35);
     const ejVel = fwd.clone().multiplyScalar(-3.2 - Math.random() * 1.4).addScaledVector(up, 4.8 + Math.random() * 1.4).addScaledVector(right, 0.9 + Math.random() * 0.8);
@@ -315,7 +315,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false) {
     const muz = origin.clone().addScaledVector(right, side).addScaledVector(fwd, 2.65).addScaledVector(up, -0.10);
     const vel = aimDir.clone().multiplyScalar(96).addScaledVector(right, (Math.random() - 0.5) * 1.8).addScaledVector(up, (Math.random() - 0.5) * 1.2 + 0.013 * dist);
     spawnProjectile({ pos: muz, vel, kind: 'tracer' });
-    spawnSprite({ pos: muz, vel: fwd.clone().multiplyScalar(5), color: 0xffc857, size0: 0.72, size1: 1.35, life: 0.11, additive: true, opacity: 0.9 });
+    if (field.ready) field.spit(muz, fwd, 0.95); else spawnSprite({ pos: muz, vel: fwd.clone().multiplyScalar(5), color: 0xffc857, size0: 0.72, size1: 1.35, life: 0.11, additive: true, opacity: 0.9 });
     audio.playHmgShot();
     const ejPos = origin.clone().addScaledVector(right, side * 1.3).addScaledVector(up, 0.25);
     const ejVel = fwd.clone().multiplyScalar(-3.8 - Math.random() * 1.6).addScaledVector(up, 5.2 + Math.random() * 1.6).addScaledVector(right, Math.sign(side) * (1.2 + Math.random()));
@@ -325,7 +325,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false) {
     const muz = origin.clone().addScaledVector(fwd, 2.05).addScaledVector(up, 0.24);
     const vel = aimDir.clone().multiplyScalar(162).addScaledVector(right, (Math.random() - 0.5) * 1.7).addScaledVector(up, (Math.random() - 0.5) * 1.5 + 0.0075 * dist);
     spawnProjectile({ pos: muz, vel, kind: 'tracer' });
-    spawnSprite({ pos: muz, vel: fwd.clone().multiplyScalar(6), color: 0xff7722, size0: 0.6, size1: 1.2, life: 0.08, additive: true, opacity: 0.92 });
+    if (field.ready) field.spit(muz, fwd, 0.85); else spawnSprite({ pos: muz, vel: fwd.clone().multiplyScalar(6), color: 0xff7722, size0: 0.6, size1: 1.2, life: 0.08, additive: true, opacity: 0.92 });
     audio.playCramFire();
     const ejPos = origin.clone().addScaledVector(fwd, -0.15).addScaledVector(up, 0.42);
     const ejVel = fwd.clone().multiplyScalar(-2.8 - Math.random() * 1.8).addScaledVector(up, 6.2 + Math.random() * 2.2).addScaledVector(right, (Math.random() - 0.5) * 2.0);
@@ -335,7 +335,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false) {
       const muz = origin.clone().addScaledVector(right, sx).addScaledVector(fwd, 1.72).addScaledVector(up, -0.1);
       const vel = aimDir.clone().multiplyScalar(142).addScaledVector(right, (Math.random() - 0.5) * 2.0).addScaledVector(up, (Math.random() - 0.5) * 1.6 + 0.008 * dist);
       spawnProjectile({ pos: muz, vel, kind: 'tracer' });
-      spawnSprite({ pos: muz, vel: fwd.clone().multiplyScalar(5), color: 0xff8c33, size0: 0.52, size1: 1.05, life: 0.08, additive: true, opacity: 0.88 });
+      if (field.ready) field.spit(muz, fwd, 0.75); else spawnSprite({ pos: muz, vel: fwd.clone().multiplyScalar(5), color: 0xff8c33, size0: 0.52, size1: 1.05, life: 0.08, additive: true, opacity: 0.88 });
       const ejPos = origin.clone().addScaledVector(right, sx).addScaledVector(fwd, -0.1).addScaledVector(up, 0.2);
       const ejVel = fwd.clone().multiplyScalar(-3.4 - Math.random() * 1.5).addScaledVector(up, 5.4 + Math.random() * 1.8).addScaledVector(right, Math.sign(sx) * (1.4 + Math.random()));
       spawnShellCasing({ pos: ejPos, vel: ejVel, radius: 0.026, length: 0.16, mat: steelCasingMat });
