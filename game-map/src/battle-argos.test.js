@@ -93,7 +93,7 @@ test('전투 무전 간격, 예외, 끊기는 원문과 잡음', () => {
   assert.deepEqual(f.transmissions.at(-1)?.[1], radio.combatRadioEvents[3].lines[0].unit);
 });
 
-test('신림동 두 갈래, 고리 두 번, 단계 조건과 모든 장 열기', () => {
+test('신림동 두 갈래, 첫 을지로 복귀에서 모든 장 열기, 둘째 고리에서 3단계 무전', () => {
   const f = fixture(), { argos } = f;
   assert.deepEqual(chapters(argos), [1]);
   f.place(sillim, 'enter');
@@ -105,6 +105,8 @@ test('신림동 두 갈래, 고리 두 번, 단계 조건과 모든 장 열기',
   assert.ok(!argos.state.visited.has(sillim));
   assert.deepEqual(f.reboots, []);
   assert.equal(f.lines.filter(line => line === extra.early.argosLog[0]).length, 1);
+  f.place(euljiro, 'enter');
+  assert.deepEqual(chapters(argos), [1]);
   f.place(euljiro);
   f.place(hongdae);
   f.place(park, 'enter');
@@ -118,9 +120,15 @@ test('신림동 두 갈래, 고리 두 번, 단계 조건과 모든 장 열기',
   argos.district('도봉구');
   f.place(sillim);
   f.place(sillim);
+  f.place(euljiro, 'enter');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8]);
   f.until(85000);
   assert.deepEqual(f.reboots, [1]);
-  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  f.place(euljiro, 'scanned');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8]);
+  f.place(euljiro, 'enter');
+  f.place(euljiro, 'enter');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   argos.loop(1);
   f.place(sillim);
   f.until(100000);
@@ -130,10 +138,41 @@ test('신림동 두 갈래, 고리 두 번, 단계 조건과 모든 장 열기',
   f.until(300000);
   assert.equal(argos.state.loops, 2);
   assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.deepEqual(f.lines.filter(line => line.startsWith('> ARCHIVE_UNLOCKED: ZERO-DAY // ')),
+    ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map(number => '> ARCHIVE_UNLOCKED: ZERO-DAY // ' + number));
   for (const stage of extra.stages) assert.equal(f.transmissions.filter(([, channel]) => channel === stage.channel).length, 1);
   assert.equal(f.lines.filter(line => line === extra.stages[1].log).length, 1);
   assert.equal(f.lines.filter(line => line.includes('균질화 지수 99.1%')).length, 1);
   assert.equal(f.lines.filter(line => line.includes('PREMATURE_ACCESS_HOLD')).length, 1);
+});
+
+test('재기동 뒤 전투를 다시 열어도 을지로 진입에서 열람을 이어 간다', () => {
+  const original = fixture();
+  original.place(euljiro);
+  original.place(hongdae);
+  original.place(sillim);
+  original.until(20000);
+  assert.deepEqual(original.reboots, [1]);
+  const f = fixture({ storage: original.storage });
+  f.argos.start([]);
+  f.argos.loop(1);
+  assert.deepEqual(chapters(f.argos), [1, 2, 3, 4, 8]);
+  f.place(euljiro, 'enter');
+  assert.deepEqual(chapters(f.argos), [1, 2, 3, 4, 8, 9, 10, 11]);
+  assert.equal(readArgos(original.storage).awaitingEuljiro, false);
+});
+
+test('이전 기록에서 이미 열린 장과 읽던 위치를 보존한다', () => {
+  const f = fixture(), key = 'lq:argos';
+  f.storage.setItem(key, JSON.stringify({
+    version: 1, loops: 1, scanned: [euljiro, hongdae, sillim], chapters: [1, 2, 3, 4, 8, 9], reading: { chapter: 9, offset: 16 },
+  }));
+  const resumed = fixture({ storage: f.storage });
+  resumed.argos.start([]);
+  assert.deepEqual(chapters(resumed.argos), [1, 2, 3, 4, 8, 9]);
+  resumed.place(euljiro, 'enter');
+  assert.deepEqual(chapters(resumed.argos), [1, 2, 3, 4, 8, 9, 10, 11]);
+  assert.deepEqual(resumed.argos.state.reading, { chapter: 9, offset: 16 });
 });
 
 test('한강과 다리별 기록은 전투 중 한 번씩 표시한다', () => {
@@ -172,6 +211,7 @@ test('저장한 방문·스캔·고리·열람 위치와 무전을 복구하고 
   assert.ok(read.heard.has('NEWS_CBC_NORTH_AMERICA'));
   assert.ok(!read.heard.has('unknown'));
   assert.ok(!read.chapters.has(528));
+  assert.deepEqual(chapters(f.argos), [1, 2]);
   assert.deepEqual([...readArgos(f.storage, true).chapters], [1]);
   f.storage.setItem('lq:argos', '{');
   assert.equal(readArgos(f.storage).loops, 0);

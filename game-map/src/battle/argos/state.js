@@ -15,6 +15,7 @@ const key = 'lq:argos', version = 1;
 const valid = (values, allowed) => new Set(Array.isArray(values) ? values.filter(value => allowed.has(value)) : []);
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
 const chapterNumbers = new Set(Array.from({ length: 11 }, (_, i) => i + 1));
+const returnChapters = [9, 10, 11];
 
 export function readArgos(storage, reset) {
   let saved;
@@ -25,11 +26,14 @@ export function readArgos(storage, reset) {
   const data = saved?.version === version ? saved : {};
   const chapters = valid(data.chapters, chapterNumbers);
   chapters.add(1);
-  const reading = data.reading;
+  const reading = data.reading, scanned = valid(data.scanned, places);
+  const loops = nonnegative(data.loops) ? data.loops : 0;
+  const awaitingEuljiro = data.awaitingEuljiro ?? (loops >= 1 && scanned.has(sillim));
   return {
-    visited: valid(data.visited, places), scanned: valid(data.scanned, places), empty: valid(data.empty, districts),
-    chapters, heard: valid(data.heard, broadcasts), loops: nonnegative(data.loops) ? data.loops : 0,
+    visited: valid(data.visited, places), scanned, empty: valid(data.empty, districts),
+    chapters, heard: valid(data.heard, broadcasts), loops,
     early: data.early === true,
+    awaitingEuljiro: awaitingEuljiro === true && returnChapters.some(number => !chapters.has(number)),
     reading: chapters.has(reading?.chapter) && nonnegative(reading.offset) ? { chapter: reading.chapter, offset: reading.offset } : { chapter: 1, offset: 0 },
   };
 }
@@ -52,7 +56,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   function addChapter(number) {
     if (state.chapters.has(number)) return;
     state.chapters.add(number);
-    fieldLog('> ARCHIVE_UNLOCKED: ZERO-DAY // ' + (number === 11 ? '에필로그' : number));
+    fieldLog('> ARCHIVE_UNLOCKED: ZERO-DAY // ' + String(number).padStart(2, '0'));
     view.unlock?.(number);
   }
   function fieldLog(line) {
@@ -73,8 +77,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     for (const id of state.visited) if (places.get(id).tier === 'PASS_THROUGH') passes++;
     if (passes >= 4) addChapter(6);
     if (passes >= 8) addChapter(7);
-    if (state.scanned.has(sillim)) { addChapter(8); addChapter(9); }
-    if (state.loops >= 2) { addChapter(10); addChapter(11); }
+    if (state.scanned.has(sillim)) addChapter(8);
     if (state.empty.size >= 1) queueRadio(stages[0]);
     if (state.scanned.size >= 3) queueRadio(stages[1]);
     if (state.loops >= 2) queueRadio(stages[2]);
@@ -84,6 +87,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (!node) return;
     if (phase === 'leave') { here.delete(id); return; }
     if (phase !== 'enter' && phase !== 'scanned') return;
+    const returning = id === euljiro && phase === 'enter' && state.awaitingEuljiro;
     if (id === sillim) {
       if (phase !== 'scanned') return;
       if (!state.scanned.has(euljiro) || !state.scanned.has(hongdae)) {
@@ -94,11 +98,20 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       if (pendingReboot || lastSillim === state.loops) return;
       lastSillim = state.loops;
       pendingReboot = true;
-      block(node, () => { pendingReboot = false; reboot(lastSillim + 1); });
+      block(node, () => {
+        pendingReboot = false;
+        state.awaitingEuljiro = returnChapters.some(number => !state.chapters.has(number));
+        if (state.awaitingEuljiro) persist();
+        reboot(lastSillim + 1);
+      });
     } else if (!here.has(id)) {
       here.add(id);
       block(node);
-    } else if (phase === 'enter' || state.scanned.has(id)) return;
+    } else if (!returning && (phase === 'enter' || state.scanned.has(id))) return;
+    if (returning) {
+      state.awaitingEuljiro = false;
+      for (const number of returnChapters) addChapter(number);
+    }
     state.visited.add(id);
     if (phase === 'scanned') state.scanned.add(id);
     review();
