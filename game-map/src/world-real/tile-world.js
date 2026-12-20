@@ -1,7 +1,7 @@
 import { namsanExhibit } from './namsan-exhibits.js';
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import * as THREE from 'three';
-import { regionLight } from '../lighting.js';
+import { indoors, regionLight } from '../lighting.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
@@ -74,7 +74,7 @@ import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
 import { crownIndex, makeTrees, treeKit, treeRows } from './vegetation.js';
-import { dropRelief, lampsAt, reliefLamps, reliefFromArrays, reliefOf, reliefSun, shadeRows, useRelief } from './relief.js';
+import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, shadeRows, useRelief } from './relief.js';
 import { markMoving } from './static-cache.js';
 import { mappedWaterSteps, sharedMirror } from './water.js';
 import { waterCells } from './water-cells.js';
@@ -120,7 +120,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const opensOnTower = seoulCity && Math.hypot(towerSite[0] - frameEast, towerSite[1] - frameNorth) < 500;
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
   const settings = seoulCity ? await loadBuildingSettings({ base, signal }).catch(() => emptySettings()) : emptySettings();
-  let profile = regionLight(time, { above: true }), lampsOn = false, cameraTarget = new THREE.Vector3(...(start ?? [0, 0, 0])), sight = [];
+  let profile = regionLight(time, { above: true }), cameraTarget = new THREE.Vector3(...(start ?? [0, 0, 0])), sight = [];
   const scene = new THREE.Scene();
   const resources = sceneResources(scene);
   lifetime.defer(() => resources.release());
@@ -511,7 +511,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     const taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || (gonjiam ? gonjiam.aroundRock(rocks)({ x: point[0], z: point[1] }) : false);
     const shops = [];
-    tile.light.push(() => shops.forEach(light => light(lampsOn)));
+    tile.light.push(() => shops.forEach(light => light(profile.glow)));
     // A car stands under a viaduct, not in a deck that crosses at the height of the bank.
     const deckOver = undersides(data.viaducts), underLowDeck = ([x, z]) => deckOver(x, z) < terrainAt(x, z) + 2.2;
     const civicLandmarks = seoul?.civicLandmarks(landmarksHere) ?? [];
@@ -564,7 +564,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (civicLandmarks.length) {
           const material = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]);
           yield* seoul.seoulBuildingSteps(group, civicLandmarks, data.manifest, terrainAt, material);
-          tile.light.push(() => { material.userData.dusk.value = lampsOn ? 1 : profile.lit < .5 ? .55 : 0; });
+          tile.light.push(() => { material.userData.dusk.value = indoors(profile); });
         }
       },
       // These wait for nothing, so the near parts that read `tile.rails` always come after them.
@@ -576,7 +576,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (village) {
             own.add(village.id);
             const material = oldTown.drawVillage(group, village, mats.detail);
-            tile.light.push(() => { material.userData.dusk.value = lampsOn ? 1 : profile.lit < .5 ? .55 : 0; });
+            tile.light.push(() => { material.userData.dusk.value = indoors(profile); });
             yield;
           }
           yield* oldTown.oldTownSteps(group, data, terrainAt, mats, own, oldTown.inGate(halls));
@@ -585,13 +585,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield;
         for (const { draw } of ownModels(data, { terminal, hospital, gaTower })) {
           const made = draw(group, mats);
-          if (made) tile.light.push(() => made.light(lampsOn));
+          if (made) tile.light.push(() => made.light(profile.glow));
           yield;
         }
         if (namsanTower) {
           const { material } = namsanTowerMeshes(group, namsanTower, terrainAt, mats.detail);
           // The drum's windows and the mast's lamp show from dusk; the tower is floodlit at night.
-          tile.light.push(() => { material.userData.dusk.value = lampsOn ? 1 : profile.lit < .5 ? .45 : 0; });
+          tile.light.push(() => { material.userData.dusk.value = indoors(profile, .45); });
         }
         yield;
         // 사진으로 만든 모형은 무너질 때 그 모양 그대로 갈라지도록 배열을 모두 들고 있는다.
@@ -630,7 +630,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => inside(x, z) && terrainAt(x, z) - plain(x, z) < .3 && !atBridge([x, z])), terrainAt);
         const shore = makeShoreHighlights(data);
         group.add(markMoving(shore.mesh));
-        tile.light.push(() => shore.light(lampsOn));
+        tile.light.push(() => shore.light(profile.glow));
         tile.tick.push(seconds => shore.tick(seconds));
       },
       function* (group) {
@@ -681,7 +681,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         // 다리 칸이 끊기면 사진으로 만든 난간도 그 칸만큼 지운다.
         if (battle) group.traverse(object => { if (object.geometry) object.geometry.userData.kept = true; });
         tile.light.push(() => {
-          const lit = lampsOn ? 1 : profile.lit < .5 ? .55 : 0;
+          const lit = indoors(profile);
           near.prints.emissiveIntensity = lit * .75;
           near.solid.userData.dusk.value = lit;
         });
@@ -698,8 +698,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       group => roadTexts(group, data, roadAt),
       function* (group) {
         const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt, battle && ((routes, cars, kindOf) => battle.drive?.(tile, routes, cars, kindOf)));
-        traffic.light(lampsOn);
-        tile.light.push(() => traffic.light(lampsOn));
+        traffic.light(profile.glow);
+        tile.light.push(() => traffic.light(profile.glow));
         // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.
         tile.tick.push(seconds => {
           group.visible = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) < 700;
@@ -767,8 +767,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         },
         function* (group) {
           const fixtures = yield* streetObjectSteps(group, street, roadAt, mats, stops, taken);
-          fixtures.light(lampsOn);
-          tile.light.push(() => fixtures.light(lampsOn));
+          fixtures.light(profile.glow);
+          tile.light.push(() => fixtures.light(profile.glow));
         },
         group => parkingSteps(group, street, terrainAt, mats.laneWhite, point => underLowDeck(point) || atDoor(point) || seoulCity && overGrown({ x: point[0], z: point[1] }), kerbside()),
         // Kerbs and the railings between lanes are smaller than a pixel past the reach of small parts.
@@ -1087,11 +1087,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   function light(next, nextProfile, floor) {
     profile = nextProfile;
-    lampsOn = profile.lamps;
     lighting.apply(next, profile, mats, { light() {} }, sky);
     film.light(profile, floor, tileAt(cameraTarget.x, cameraTarget.z)?.data.elevation.waterY ?? 0);
     reliefSun.value.set(profile.sun.position[0], profile.sun.position[2]).normalize();
-    reliefLamps.value = lampsAt(next);
+    reliefLamps.value = profile.pools;
     each(tile => tile.light.forEach(set => set()));
   }
 
@@ -1193,7 +1192,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       lighting.follow(camera);
       await renderer.compileAsync(scene, camera);
     },
-    update(seconds, camera, reduced, target) {
+    update(seconds, camera, reduced, target, casting) {
       cameraTarget.copy(target);
       arrive();
       if (camera.isPerspectiveCamera) eye.copy(camera.position);
@@ -1235,7 +1234,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       props.update(camera);
       roofs?.update(camera, eye);
       sky.follow(camera);
-      lighting.follow(camera);
+      lighting.follow(camera, casting);
       return false;
     },
     light,

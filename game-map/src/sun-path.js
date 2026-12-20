@@ -39,6 +39,24 @@ export function clockFor(name, day) {
   return { day, minute: Math.round(minute) };
 }
 
+/** The clock `minutes` later. Past midnight the day after begins, and after the last day of the year its first. */
+export function clockAfter({ day, minute }, minutes) {
+  const at = minute + minutes, days = Math.floor(at / 1440);
+  return { day: ((day - 1 + days) % 365 + 365) % 365 + 1, minute: at - days * 1440 };
+}
+
+/** The part of the day as one says it: by sunrise, the two hours either side of the highest sun, and sunset. */
+export function partOfDay(clock) {
+  const { altitude, noon, rise, set } = sunAt(clock.day, clock.minute), { minute } = clock;
+  if (altitude < -6) return minute >= 240 && minute < noon ? '새벽' : '밤';
+  if (minute < rise) return '새벽';
+  if (minute > set - 40) return '저녁';
+  return minute < noon - 120 ? '아침' : minute < noon + 120 ? '낮' : '오후';
+}
+
+/** `06:05` for a minute of the day. */
+export const clockText = minute => { const whole = Math.floor(minute + 1e-6) % 1440; return [Math.floor(whole / 60), whole % 60].map(part => String(part).padStart(2, '0')).join(':'); };
+
 /** Day of the year and minute in Korean time now. */
 export function clockNow(date = new Date()) {
   const korea = new Date(date.getTime() + 9 * 36e5);

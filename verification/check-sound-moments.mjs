@@ -180,8 +180,8 @@ try {
   await settle(page, 1500);
   assert.equal(count('ambience'), 1, 'a tap starts the sound of the place');
   const first = heard.find(item => item.cue === 'ambience');
-  await page.locator('#light').click();
-  await settle(page, 1500);
+  await page.locator('#timeline input').fill(first.time === 'night' ? '780' : '1320');
+  await settle(page, 3500);
   const changed = heard.filter(item => item.cue === 'ambience');
   assert.equal(changed.length, 2, 'a new time of day changes the sound once');
   assert.notEqual(changed[1].time, first.time);

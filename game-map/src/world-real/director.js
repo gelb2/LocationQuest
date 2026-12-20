@@ -202,7 +202,7 @@ export function waterAhead(stage, eye, along) {
 }
 
 /** How much of the place ahead of the eye the sun reaches: the place itself counts twice as much as the ground around it. */
-function sunReach(stage, eye, along, [dx, dy, dz]) {
+export function sunReach(stage, eye, along, [dx, dy, dz]) {
   let lit = 0;
   for (const [part, high] of [[1, .5], [1, 5], [.86, .5], [.7, .5], [.5, .5], [1.2, .5]]) {
     const x = eye[0] + along[0] * part, z = eye[2] + along[1] * part, y = stage.ground(x, z) + high;
@@ -212,12 +212,13 @@ function sunReach(stage, eye, along, [dx, dy, dz]) {
 }
 
 /** Moves the sun around the upper left of the shot until it reaches the place, higher up if it must, and opens the lens for a place left in the shade.
+ * `reach` gives the share of sun on the place; while the clock runs the map hands in one that changes little by little.
  * Looking over a river at dusk the sun comes round to 10° left of the look, low enough that its path on the water falls in the picture. */
-export function lightShot(stage, time, eye, target, side = 0) {
+export function lightShot(stage, time, eye, target, side = 0, reach = sunReach) {
   const along = [target[0] - eye[0], target[2] - eye[2]];
   // A sun on the clock stays where the sky puts it: the shot only opens the lens and the sky for a place it leaves in the shade.
   if (typeof time === 'object') {
-    const profile = sunLight(time), lit = sunReach(stage, eye, along, profile.sun.position);
+    const profile = sunLight(time), lit = reach(stage, eye, along, profile.sun.position);
     return { ...profile, lit, exposure: profile.exposure * (1 + (side ? .5 : .3) * (1 - lit)), sky: { ...profile.sky, intensity: profile.sky.intensity * (side ? 3 - 2 * lit : 1) } };
   }
   const glint = time === 'dusk' && !side && waterAhead(stage, eye, along) >= .5, turns = [];

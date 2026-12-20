@@ -32,7 +32,7 @@ export async function prepareAds({ renderer, scene, base, world, signal }) {
       sky?.measure(now, camera, depthTexture);
       ground?.measure(now, camera, depthTexture);
     },
-    light(lamps) { ground?.light(lamps); },
+    light(level) { ground?.light(level); },
     dispose() { sky?.dispose(); ground?.dispose(); id.dispose(); },
   };
 }

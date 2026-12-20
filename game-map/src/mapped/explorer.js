@@ -1,6 +1,7 @@
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { dayTimes } from './day-time.js';
 import { clockFor, clockNow, dayTimeOf, readDay, readMinute } from '../sun-path.js';
+import { mountTimeline } from './timeline.js';
 import { loadMappedRing, loadMappedScene, loadRegionPlaces, withRing } from './load-scene.js';
 import { loadTileAreas, loadTileIndex } from './load-tiles.js';
 import { areaNamer, tileFrame } from './tile-index.js';
@@ -79,6 +80,12 @@ export function startMappedExplorer(configuration) {
   let clock=named?clockFor(named,day):{day,minute:askedMinute??today.minute}, following=!named&&askedMinute===undefined&&!configuration.has('date');
   let time=named??dayTimeOf(clock);
   const sun=view=>view==='2d'||(still&&named)?time:clock;
+  // The 3D map carries the bar of the day, and the bar takes the place of the light button. A place still and a map inside another page have none.
+  const bar=still||window.top!==window?undefined:mountTimeline(document.querySelector('.stage'),{battle,clock,change(next){
+    following=false;clock=next;
+    renderer?.flow?.(sun(mode));
+    nameSoon();
+  }});
   const upcoming=nextStep(element('next'),element('next-course'));
   status.textContent='지도에서 장소를 누르세요.';
   stageNote.hidden=true;
@@ -320,7 +327,7 @@ export function startMappedExplorer(configuration) {
     const signal=controller.signal;
     // The 3D map opens again where it was left.
     if(renderer?.tiled)kept={view:renderer.view(),opened};
-    dispose(renderer);renderer=null;mode=null;loading=next;
+    dispose(renderer);renderer=null;mode=null;loading=next;bar?.show(false);
     controls.hidden=true;
     stopButtons.forEach(button=>button.disabled=true);
     buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
@@ -399,6 +406,7 @@ export function startMappedExplorer(configuration) {
       else showRegion();
       host.classList.toggle('board',board&&tiled);
       controls.hidden=false;detail.hidden=board&&tiled;
+      light.hidden=Boolean(bar)&&next==='3d';bar?.show(next==='3d');
       stopButtons.forEach(button=>button.disabled=false);
       buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===next)));
       host.dataset.revision=data.manifest.revision;
@@ -445,6 +453,13 @@ export function startMappedExplorer(configuration) {
     light.textContent=dayTimes[nextTime()];
     light.setAttribute('aria-label','지금은 '+dayTimes[time]+' 풍경입니다. '+dayTimes[nextTime()]+' 풍경으로 바꾸기');
   }
+  // The button's name tells the map's sound which part of the day it is (sound/ambience.js): at most once in two seconds while the clock runs.
+  let naming;
+  function nameSoon() {
+    const name=dayTimeOf(clock);
+    if(naming||name===time)return;
+    naming=setTimeout(()=>{naming=undefined;time=dayTimeOf(clock);nameTime();},2000);
+  }
   light.removeAttribute('aria-pressed');
   nameTime();
   light.addEventListener('click',()=>{
@@ -452,6 +467,7 @@ export function startMappedExplorer(configuration) {
     clock=clockFor(time,clock.day);
     following=false;
     nameTime();
+    bar?.set(clock);
     renderer?.light(sun(mode));
   });
   // A sun on the real clock moves a minute at a time; the 3D map draws its shadows again only once it has moved half a degree.
@@ -459,7 +475,8 @@ export function startMappedExplorer(configuration) {
     if(!following)return;
     const now=clockNow();
     if(now.minute===clock.minute&&now.day===clock.day)return;
-    clock=now;time=dayTimeOf(clock);nameTime();renderer?.light(sun(mode));
+    clock=now;time=dayTimeOf(clock);nameTime();bar?.set(clock);
+    if(renderer?.flow)renderer.flow(sun(mode));else renderer?.light(sun(mode));
   },20000);
   addEventListener('pagehide',()=>clearInterval(ticking),{once:true});
   const first=configuration.get('view');

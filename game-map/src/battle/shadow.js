@@ -41,8 +41,10 @@ export function unitShadows(renderer, sun, units) {
   }
   shadowMap.render = (lights, from, camera) => {
     if (busy) return;
-    const redrawn = shadowMap.needsUpdate && lights.length > 0;
+    let redrawn = shadowMap.needsUpdate && lights.length > 0;
     draw.call(shadowMap, lights, from, camera);
+    // 시간이 흐르는 동안에는 지도가 그림자 맵을 나눠 그려 다 되었을 때 갈아 끼운다(world-real/shadow-steps.js).
+    if (sun.userData.recast) { redrawn = true; sun.userData.recast = false; }
     if (!redrawn && !stale || !lights.length) return;
     stale = false;
     busy = true;

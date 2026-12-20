@@ -107,9 +107,9 @@ export function streetWalls(item, street, built) {
 }
 
 /** Kept apart from the assembly, so the parts it collected can be released. */
-const shopLights = ({ sign, blade: board, glass }) => dusk => {
-  sign.emissiveIntensity = board.emissiveIntensity = dusk ? .55 : 0;
-  glass.userData.dusk.value = dusk ? 1 : 0;
+const shopLights = ({ sign, blade: board, glass }) => glow => {
+  sign.emissiveIntensity = board.emissiveIntensity = glow * .55;
+  glass.userData.dusk.value = glow;
 };
 
 /** Shop fronts, doors, steps, awnings and signs at street level. The register gives the use and the shop names; the parts are drawn. */
