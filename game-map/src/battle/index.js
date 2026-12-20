@@ -10,6 +10,8 @@ import { behind, shortestTurn } from './camera-motion.js';
 import { battlePace, savedRatio } from './pace.js';
 import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
+import { openContacts } from './contacts.js';
+import starts from './starts.json' with { type: 'json' };
 import { lit, reflectSky } from './three.js';
 export { battleStart } from './entry.js';
 
@@ -17,7 +19,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   host.canvas = renderer.domElement;
   const hud = openHud(renderer.domElement, tiles.city);
   const { update } = await import('../../../game-mode/src/frame.js');
-  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { field }, { late }, { barrels, muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
+  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { field }, { late }, { barrels, muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('./flames.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/field/hook.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
@@ -33,6 +35,9 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   const dust = makeDust(), noise = noiseMap(), flames = makeFlames(dust.shared, noise);
   sprites.share(dust.shared, noise);
   scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh);
+  const { fordEffects } = await import('./ford-effects.js');
+  const ford = fordEffects();
+  scene.draw(ford.mesh);
   const { tracks, stopRoads } = wireField(renderer, world, start);
   field.reservePieces();
   for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
@@ -43,6 +48,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
 
   field.ready = true;
   field.placeTank();
+  const closeNavigation = (await import('./navigation.js')).wireNavigation(tiles);
   late.enemyFireEnabled = true;
   late.camTarget.copy(late.tgtLook).add(tankRoot.position);
   // 달릴 앞길이 보이도록 뒤에서 연다.
@@ -89,8 +95,11 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   };
   const panel = await import('../../../game-mode/src/ui/panel.js');
   const { keys } = panel;
-  const idle = mountIdle();
-  const resetCommand = mountCommand(field, panel, buildings.resetBuildings, on => { paused = on; });
+  const idle = mountIdle({ open: () => Boolean(document.getElementById('battle-navigation')?.open) });
+  const { mountNavigation } = await import('./navigation-hud.js');
+  const contacts = openContacts(field, late, camera, tankRoot, enemies, effects.projectiles);
+  const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts);
+  const resetCommand = mountCommand(field, panel, buildings.resetBuildings, on => { paused = on; }, navigation);
   const closeTargetLock = wireTargetLock(field);
   const lockOverlay = openLockOverlay(field, late, camera);
   lockOverlay.show(false);
@@ -99,7 +108,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   let last, held = false, paused = false, shade = false, shaded = 0;
-  const battleOnly = [tankRoot, enemyGroup, fcsLinesGroup, dust.mesh, dust.grit, flames.mesh, shades.mesh, sprites.mesh];
+  const battleOnly = [tankRoot, enemyGroup, fcsLinesGroup, dust.mesh, dust.grit, flames.mesh, shades.mesh, sprites.mesh, ford.mesh];
   const heading = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
@@ -145,6 +154,8 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     finally { Math.random = native; }
     if (window.__battle?.eye) { camera.position.set(...window.__battle.eye[0]); camera.lookAt(...window.__battle.eye[1]); camera.updateMatrixWorld(); }
     field.status();
+    if (opened) navigation.draw(now);
+    ford.draw(now, late.steeringPolicy.linearVel);
     idle.manual(field.driven());
     showAmmo();
     // 포구 화염의 빛은 원본의 값이 톤을 입히기 전의 빛에 더해져 길과 벽이 하얗게 탄다. 원본과 나란히 찍어 맞춘 비율이다.
@@ -152,7 +163,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
-    if (opened) lockOverlay.draw();
+    if (opened) { contacts.draw(); lockOverlay.draw(); }
     cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);
@@ -178,6 +189,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       field.placeTank(spot);
       late.camTarget.copy(late.tgtLook).add(tankRoot.position);
       field.closeRoads();
+      field.navigation.replan(false);
     }
     if (pose) {
       heading.set(...pose.offset).normalize();
@@ -195,6 +207,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     opened(active = true) {
       for (const root of [...samples.children]) root.removeFromParent();
       samples.removeFromParent();
+      ford.warm(field.weave).catch(() => {});
       for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
       units.next?.();
       dust.update(field.clock); flames.update(field.clock);
@@ -204,7 +217,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       show();
     },
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
-    light(profile) { dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), new THREE.Vector3(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
+    light(profile) { ford.light(profile); dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), new THREE.Vector3(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
     mix(on, seconds) { if (on) audio.unlock(); audio.fadeMode(on, seconds); },
     resize(width, height) {
       camera.aspect = width / height;
@@ -215,10 +228,13 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     position,
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     activate() {
-      for (const object of [tankRoot, enemyGroup, fcsLinesGroup, shades.mesh]) object.visible = true;
+      for (const object of [tankRoot, enemyGroup, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
       paused = false;
       last = undefined;
       hud.show();
+      hooks.ahead = field.navigation.ahead;
+      navigation.start();
+      contacts.show(true);
       lockOverlay.show(true);
       idle.start();
     },
@@ -228,6 +244,9 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       for (const code of Object.keys(keys)) keys[code] = false;
       for (const light of flashes) light.intensity = 0;
       resetCommand();
+      navigation.close();
+      hooks.ahead = undefined;
+      contacts.show(false);
       idle.stop();
       hud.hide();
       lockOverlay.show(false);
@@ -235,6 +254,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     destroy() {
       this.dispose();
       stopRoads();
+      navigation.dispose(); contacts.dispose(); ford.dispose(); closeNavigation();
       units.dispose?.();
       gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose();
       hud.destroy(); scene.removeFromParent();
@@ -244,6 +264,6 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     },
 
   };
-  if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
+  if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }

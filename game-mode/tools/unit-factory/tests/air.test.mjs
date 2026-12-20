@@ -15,7 +15,7 @@ const ids = [
 
 for (const id of ids) test(`${id}의 외곽선, 치수, 거리 단계와 움직이는 부분`, () => {
   const spec = load(units, id);
-  const { features, matched, paint, seen, ...form } = load('../forms/', id);
+  const { features, matched, paint, seen, plan, ...form } = load('../forms/', id);
   assert.deepEqual(spec.form, form);
   assert.ok(features.length >= 8 && features.length <= 12);
   assert.deepEqual(matched, features);

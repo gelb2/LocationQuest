@@ -37,7 +37,7 @@ export function currentAt(flows) {
 export const waterGeometry = (...args) => drain(waterGeometrySteps(...args));
 
 /** The surface of `polygons` divided to `pitch`, one face of the outline a step. */
-export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0) {
+export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false) {
   const positions=[], bank=[], current=[], corners=new Map();
   const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []));
   const edges = boxIndex(shoreline(polygons, bounds).map(({ a, b }) =>
@@ -49,11 +49,19 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0) {
   };
   for(const polygon of polygons){
     const {points,faces}=triangulate(polygon);
+    const top = (x, z) => {
+      if (seamless) {
+        const [west, north, east, south] = bounds;
+        if (x === west || x === east) return THREE.MathUtils.lerp(level(x, north, polygon), level(x, south, polygon), (z - north) / (south - north));
+        if (z === north || z === south) return THREE.MathUtils.lerp(level(west, z, polygon), level(east, z, polygon), (x - west) / (east - west));
+      }
+      return level(x, z, polygon);
+    };
     function subdivide(a,b,c,depth){
       const options=[[a,b,c],[b,c,a],[c,a,b]].map(([p,q,r])=>({p,q,r,d:Math.hypot(p[0]-q[0],p[1]-q[1])}));
       const {p,q,r,d}=options.reduce((max,next)=>next.d>max.d?next:max);
       if(d>pitch&&depth<13){
-        const center=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+        const center=[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2];
         subdivide(p,center,r,depth+1);subdivide(center,q,r,depth+1);
         return;
       }
@@ -61,15 +69,15 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0) {
       for(const point of (clockwise?[a,c,b]:[a,b,c])){
         // Neighbouring triangles share their corners, so each corner is measured once.
         const key = point[0] + ',' + point[1];
-        if (!corners.has(key)) corners.set(key, [level(point[0], point[1], polygon), shoreDistance(point), ...flowAt(...point)]);
+        if (!corners.has(key)) corners.set(key, [seamless ? point[2] : level(point[0], point[1], polygon), shoreDistance(point), ...flowAt(...point)]);
         const [y, shore, east, south] = corners.get(key);
         positions.push(point[0],-point[1],y);bank.push(shore);current.push(east, south);
       }
     }
-    for(const face of faces){yield;subdivide(...face.map(i=>[points[i].x,points[i].y]),0);}
+    for(const face of faces){yield;subdivide(...face.map(i=>[points[i].x,points[i].y,top(points[i].x,points[i].y)]),0);}
     // Where the tile's edge cuts the water, a curtain of it hangs down, so the far ground past an edge not built yet
     // shows no gap under the water's edge.
-    if (bounds) for (const ring of [polygon.ring, ...polygon.holes]) for (let i = 1; i < ring.length; i++) {
+    if (bounds && !seamless) for (const ring of [polygon.ring, ...polygon.holes]) for (let i = 1; i < ring.length; i++) {
       const a = ring[i - 1], b = ring[i];
       if (!bounds.some((edge, index) => Math.abs(a[index % 2] - edge) < .05 && Math.abs(b[index % 2] - edge) < .05)) continue;
       const [ya, yb] = [a, b].map(point => level(point[0], point[1], polygon)), flow = flowAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);

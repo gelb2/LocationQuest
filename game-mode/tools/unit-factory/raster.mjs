@@ -67,6 +67,38 @@ export function fill(flat, k, tx, ty, w, h, out = new Uint8Array(w * h)) {
 }
 export function overlap(a, b, skip) { let and = 0, or = 0; for (let i = 0; i < a.length; i++) { if (skip && skip[i]) continue; const p = a[i], q = b[i]; and += p & q; or += p | q; } return or ? and / or : 0; }
 
+/** 직교 투영에서 가려지지 않은 부위만 남긴다. 깊이는 카메라 쪽으로 커진다. */
+export function visibleMask(mesh, part, axis, k, tx, ty, w, h) {
+  const [u, su, v, sv] = axis;
+  const forward = 3 - u - v;
+  const depth = new Float32Array(w * h).fill(-Infinity), mask = new Uint8Array(w * h);
+  for (const points of [mesh, part]) {
+    for (let i = 0; i < points.length; i += 9) {
+      const ax = points[i + u] * su * k + tx, ay = points[i + v] * sv * k + ty;
+      const bx = points[i + 3 + u] * su * k + tx, by = points[i + 3 + v] * sv * k + ty;
+      const cx = points[i + 6 + u] * su * k + tx, cy = points[i + 6 + v] * sv * k + ty;
+      const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+      if (Math.abs(area) < 1e-6) continue;
+      const left = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - .5));
+      const right = Math.min(w - 1, Math.floor(Math.max(ax, bx, cx) - .5));
+      const top = Math.max(0, Math.ceil(Math.min(ay, by, cy) - .5));
+      const bottom = Math.min(h - 1, Math.floor(Math.max(ay, by, cy) - .5));
+      const az = points[i + forward], bz = points[i + 3 + forward], cz = points[i + 6 + forward];
+      for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
+        const p = x + .5, q = y + .5;
+        const a = ((bx - p) * (cy - q) - (by - q) * (cx - p)) / area;
+        const b = ((cx - p) * (ay - q) - (cy - q) * (ax - p)) / area;
+        const c = 1 - a - b;
+        if (a < 0 || b < 0 || c < 0) continue;
+        const z = a * az + b * bz + c * cz, index = y * w + x;
+        if (points === mesh) depth[index] = Math.max(depth[index], z);
+        else if (z >= depth[index] - .00001) mask[index] = 1;
+      }
+    }
+  }
+  return mask;
+}
+
 /** 모형의 밝기 그림: 하늘빛을 위에서 받은 것으로 어림하고 앞에 선 면이 뒤를 가린다. 앞과 뒤처럼 외곽선이 같은 자세를 안쪽 모양으로 가릴 때 쓴다. */
 export function shade(points, tones, pose, middle, span, k, tx, ty, w, h) {
   const D = pose.far * span, ca = Math.cos(pose.az), sa = Math.sin(pose.az), ce = Math.cos(pose.el), se = Math.sin(pose.el), flat = project(points, pose, middle, span), lum = new Float32Array(w * h), depth = new Float32Array(w * h).fill(-1e9);

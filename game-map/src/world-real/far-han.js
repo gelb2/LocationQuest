@@ -5,6 +5,7 @@ import { GeometryBatch, addBatch } from './geometry.js';
 import { detailLayer } from './detail-range.js';
 import { waterSky } from './water-shader.js';
 import { lightWater } from './water.js';
+import { hanWaterY } from '../mapped/water-level.js';
 import { dropOnUpload } from '../webgl-resources.js';
 
 export const hanMask = `
@@ -36,10 +37,11 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
     hanInner: { value: 0 }, hanOuter: { value: 0 }, hanAim: { value: new THREE.Vector2() },
   };
   const position = [], indices = [], stride = segments + 1;
-  for (const [col, row, heights] of water) {
+  for (const [col, row] of water) {
     const base = position.length / 3;
     for (let z = 0; z <= segments; z++) for (let x = 0; x <= segments; x++) {
-      position.push(ox + size * (col + x / segments), heights[z * stride + x] * .1 + .07, oz + size * (row + z / segments));
+      const across = size * (col + x / segments);
+      position.push(ox + across, hanWaterY(west + across) + .07, oz + size * (row + z / segments));
     }
     for (let z = 0; z < segments; z++) for (let x = 0; x < segments; x++) {
       const a = base + z * stride + x, b = a + stride;

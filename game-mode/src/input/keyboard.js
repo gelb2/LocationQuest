@@ -16,6 +16,7 @@ const activeBattle = () => !battle || document.body.hasAttribute('data-battle');
 // 한글 입력 중 키, 버튼에 초점이 있을 때의 Space·Enter 는 건드리지 않는다.
 window.addEventListener('keydown', e => {
   if (!activeBattle() || e.defaultPrevented || (battle && document.querySelector('#battle-command[data-paused]'))) return;
+  if (battle && document.getElementById('battle-navigation')?.open) return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   if (e.code === 'Space' && e.target.closest?.('button, a, input, select, summary')) return;
   if (e.code === 'Space') { e.preventDefault(); fireSalvo(); return; }

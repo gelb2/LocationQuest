@@ -56,5 +56,16 @@
       "author": "Vitaly V. Kuzmin",
       "sha256": "cd642ccb58e4318d343526a35ec09a79e6cf1777fffa1142bf1a43ffca665426"
     }
-  ]
+  ],
+  "sideSurvey": {
+    "photo": {
+      "title": "File:Ka-52 at MAKS-2009.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AKa-52_at_MAKS-2009.jpg",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "author": "Vlsergey",
+      "sha256": "e01ade0057ba352ea5ae20af6e0e127a9258dd7e31d140c1bc036f2cd96f2745"
+    },
+    "notes": "사진에서 동체 양끝을 맞추었다. 촬영 각도에 따라 길이와 높이에 차이가 남는다."
+  }
 }

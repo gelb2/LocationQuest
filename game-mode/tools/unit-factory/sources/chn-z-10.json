@@ -87,5 +87,16 @@
       "author": "Peng Chen",
       "sha256": "81b413b8ecd0be80f5f093ae1217c275159ff343b6649b6f3a40f01f1ceb80c3"
     }
-  ]
+  ],
+  "sideSurvey": {
+    "photo": {
+      "title": "File:Z-10 at ZhuHai Air Show 2018.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AZ-10_at_ZhuHai_Air_Show_2018.jpg",
+      "licence": "CC0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "author": "乘号同学",
+      "sha256": "2abeba0aa3e160034ecd5d7dee0df77196aebec4b7a7dcd01cb22907b67f03b6"
+    },
+    "notes": "사진에서 동체 양끝을 맞추었다. 촬영 각도에 따라 길이와 높이에 차이가 남는다."
+  }
 }

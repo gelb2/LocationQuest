@@ -189,7 +189,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   const history = debug ? [] : null;
   const groundRequests = debug ? { inside: 0, outside: 0 } : null;
   const receipt = debug ? { view: director.view, history, groundRequests, shown: false } : null;
-  let last, lastSource, lastRank, alternate = false;
+  let last, lastSource, lastRank, lastPhase, alternate = false;
   if (receipt) field.gun = receipt;
   return {
     warm(samples) {
@@ -219,7 +219,9 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
         if (podRank === 1) break;
       }
       offer('pod', pod, podRank);
-      offer('main', late.mainTarget, rankFor('main', late.mainTarget, field.mainAligned && field.mainInRange));
+      const main = late.mainTarget, aligned = field.mainAligned && field.mainInRange;
+      const mainRank = rankFor('main', main, aligned);
+      offer('main', main, mainRank);
       for (const { userData: mod } of weaponModules) {
         if (mod.id === 'kashtan' || mod.id === 'cram') offer(mod.id, mod.target, rankFor(mod.id, mod.target, true));
         const shot = groundFire[mod.id];
@@ -230,16 +232,17 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
         if (groundRequests && engaging && shot.fresh) groundRequests[rank === 3 ? 'outside' : 'inside']++;
         shot.fresh = false;
       }
-      const view = director.finish();
+      const view = director.finish(aligned && mainRank ? main : null);
+      const signalChanged = last !== view.target || lastPhase !== view.phase;
       const changed = last !== view.target || lastSource !== view.source || lastRank !== view.rank;
       if (changed && history) {
         if (history.length) history.at(-1).end ??= now;
         if (view.target) history.push({ id: view.target.id, source: view.source, rank: view.rank, start: now });
       }
-      last = view.target; lastSource = view.source; lastRank = view.rank;
+      last = view.target; lastSource = view.source; lastRank = view.rank; lastPhase = view.phase;
       if (receipt) receipt.shown = false;
       if (!view.target || !display.viewport.z) { alternate = false; return; }
-      alternate = !alternate;
+      alternate = signalChanged || !alternate;
       save();
       try {
         renderer.autoClear = true;

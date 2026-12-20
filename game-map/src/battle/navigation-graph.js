@@ -1,0 +1,147 @@
+const cell = 64;
+const key = (x, z) => Math.floor(x / cell) * 65536 + Math.floor(z / cell);
+const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+function projection([x, z], a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+  return [a[0] + t * dx, a[1] + t * dz];
+}
+
+export function cityGraph({ nodes: coordinates, links }) {
+  const nodes = [], grid = new Map();
+  for (let i = 0; i < coordinates.length; i += 2) nodes.push([coordinates[i], coordinates[i + 1]]);
+  const edges = nodes.map(() => []);
+  for (let i = 0; i < links.length; i += 3) {
+    const a = links[i], b = links[i + 1], kind = links[i + 2], from = nodes[a], to = nodes[b], length = gap(from, to);
+    const edge = { a, b, kind, length };
+    edges[a].push(edge); edges[b].push(edge);
+    const [x, z] = from, steps = Math.ceil(length / (cell / 2)), cells = new Set();
+    for (let j = 0; j <= steps; j++) cells.add(key(x + (to[0] - x) * j / steps, z + (to[1] - z) * j / steps));
+    for (const address of cells) {
+      if (!grid.has(address)) grid.set(address, []);
+      grid.get(address).push(edge);
+    }
+  }
+  function entry(point, usable) {
+    const [x, z] = point;
+    let best, least = 600;
+    for (let r = 0; r < 10 && (r - 1) * cell < least; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+      for (const edge of grid.get(key(x + dx * cell, z + dz * cell)) ?? []) {
+        if (!usable(edge)) continue;
+        const on = projection(point, nodes[edge.a], nodes[edge.b]), away = gap(on, point);
+        if (away < least) { best = { edge, on }; least = away; }
+      }
+    }
+    return best;
+  }
+  const components = new Int32Array(nodes.length).fill(-1), stack = [];
+  for (let i = 0; i < nodes.length; i++) {
+    if (components[i] !== -1) continue;
+    components[i] = i; stack.push(i);
+    while (stack.length) {
+      const id = stack.pop();
+      for (const { a, b } of edges[id]) {
+        const next = a === id ? b : a;
+        if (components[next] === -1) { components[next] = i; stack.push(next); }
+      }
+    }
+  }
+  return { nodes, edges, entry, components };
+}
+
+function heap() {
+  const data = [];
+  return {
+    push(id, cost) {
+      let i = data.length;
+      while (i) {
+        const up = (i - 1) >> 1;
+        if (data[up][1] <= cost) break;
+        data[i] = data[up]; i = up;
+      }
+      data[i] = [id, cost];
+    },
+    take() {
+      const first = data[0], last = data.pop();
+      if (data.length) {
+        let i = 0;
+        for (let k = 1; k < data.length; k = i * 2 + 1) {
+          if (k + 1 < data.length && data[k + 1][1] < data[k][1]) k++;
+          if (last[1] <= data[k][1]) break;
+          data[i] = data[k]; i = k;
+        }
+        data[i] = last;
+      }
+      return first;
+    },
+  };
+}
+
+const crossing = 1500;
+export function cityRoute(graph, from, to, bans = [], breaks = []) {
+  const { nodes, edges, entry, components } = graph;
+  const crosses = (a, b, list) => list.some(([x, z, r]) => {
+    const p = [x, z];
+    return gap(p, projection(p, nodes[a], nodes[b])) < r;
+  });
+  const wet = ({ a, b, kind }) => kind === 2 || kind === 1 && crosses(a, b, breaks);
+  const usable = ({ a, b }) => !crosses(a, b, bans);
+  const dry = edge => usable(edge) && !wet(edge);
+  let start = entry(from, dry), finish = entry(to, dry);
+  if (!start || !finish) return null;
+  const component = ({ a }) => components[a];
+  if (component(start.edge) !== component(finish.edge)) {
+    const startGroup = component(start.edge), finishGroup = component(finish.edge);
+    const nearStart = entry(from, edge => dry(edge) && component(edge) === finishGroup);
+    const nearFinish = entry(to, edge => dry(edge) && component(edge) === startGroup);
+    const byStart = nearStart ? gap(nearStart.on, from) + gap(finish.on, to) : Infinity;
+    const byFinish = nearFinish ? gap(start.on, from) + gap(nearFinish.on, to) : Infinity;
+    if (byStart === Infinity && byFinish === Infinity) return null;
+    if (byStart < byFinish) start = nearStart;
+    else finish = nearFinish;
+  }
+  const queue = heap(), distances = new Map(), back = new Map(), estimate = id => gap(nodes[id % nodes.length], finish.on);
+  const end = finish.edge, size = nodes.length;
+  let length = start.edge === end ? gap(start.on, finish.on) : Infinity, last;
+  for (const id of [start.edge.a, start.edge.b]) {
+    const d = gap(nodes[id], start.on);
+    distances.set(id, d); queue.push(id, d + estimate(id));
+  }
+  for (let next; (next = queue.take()) && next[1] < length;) {
+    const [state, rank] = next, id = state % size, cost = distances.get(state);
+    if (rank > cost + estimate(id)) continue;
+    if (id === end.a || id === end.b) { length = rank; last = state; break; }
+    for (const edge of edges[id]) {
+      if (!usable(edge)) continue;
+      const inWater = wet(edge), node = (edge.a === id ? edge.b : edge.a) + (inWater ? size : 0);
+      const walked = cost + edge.length + (inWater && state < size ? crossing : 0);
+      if (walked >= (distances.get(node) ?? Infinity)) continue;
+      distances.set(node, walked); back.set(node, state); queue.push(node, walked + estimate(node));
+    }
+  }
+  if (!Number.isFinite(length)) return null;
+  const path = [finish.on];
+  for (let id = last; id !== undefined; id = back.get(id)) path.push(nodes[id % size]);
+  path.push(start.on);
+  path.reverse();
+  return path.filter((p, i) => !i || gap(p, path[i - 1]) >= .5);
+}
+
+// 도로가 반경을 처음 통과하는 곳까지만 간다. 다음 구간도 그 자리에서 잇는다.
+export function routeToRadius(path, from, to, radius) {
+  const limit = radius - 1, limit2 = limit * limit;
+  if ((from[0] - to[0]) ** 2 + (from[1] - to[1]) ** 2 <= limit2) return [from];
+  let a = from;
+  for (let i = 0; i < path.length; i++) {
+    const b = path[i], dx = b[0] - a[0], dz = b[1] - a[1], x = a[0] - to[0], z = a[1] - to[1];
+    const square = dx * dx + dz * dz, middle = dx * x + dz * z, det = middle * middle - square * (x * x + z * z - limit2);
+    if (square && det >= 0) {
+      const t = (-middle - Math.sqrt(det)) / square;
+      if (t >= 0 && t <= 1) return [...path.slice(0, i), [a[0] + dx * t, a[1] + dz * t]];
+    }
+    a = b;
+  }
+  return path;
+}

@@ -94,7 +94,7 @@ export function update(ts, dt) {
 
   if (field.ready) ({ throttle, steer } = field.helm(dt, throttle, steer, keys.w || keys.s || keys.a || keys.d)); // 지도: 손을 떼면 탱크가 스스로 몬다
 
-  const drive = steeringPolicy.update(throttle, steer, dt);
+  const drive = steeringPolicy.update(throttle * (field.ready ? field.tankSpeed() : 1), steer, dt);
   const dYaw = drive.yawRate * dt;
   tankRoot.rotation.y += dYaw;
   const sinY = Math.sin(tankRoot.rotation.y);
@@ -123,7 +123,7 @@ export function update(ts, dt) {
   audio.updateDriveAudio(drive.vL, drive.vR, drive.isPivot);
 
   const trackActivity = Math.abs(drive.vL) + Math.abs(drive.vR);
-  if (trackActivity > 0.6) {
+  if ((!field.ready || !field.ford.wet) && trackActivity > 0.6) {
     const spawnProb = drive.isPivot ? dt * 26 : dt * Math.min(18, trackActivity * 1.4);
     if (Math.random() < spawnProb) {
       const anchor = trackDustAnchors[Math.floor(Math.random() * trackDustAnchors.length)];
@@ -499,12 +499,14 @@ export function update(ts, dt) {
   const claimedCounts = new Map();
   mainOriginWorld.set(0, 5.2, 0.55).applyMatrix4(chassisPivot.matrixWorld);
 
+  const obstacle = field.ready && !field.driven() && field.obstacle?.state === 'intact' ? field.obstacle : null;
   if (late.mainAutoAim) {
     const previous = late.mainTarget;
     const blocked = field.ready && previous?.alive
       && pitchLimited(mainAimPitch(chassisPivot.worldToLocal(getEnemyAimPos(previous, localMainAim))));
     late.mainTarget = pickTargetForTurret('main', mainOriginWorld, previous, claimedCounts, blocked);
-    if (late.mainTarget) getEnemyAimPos(late.mainTarget, aimTargetWorld);
+    if (obstacle) aimTargetWorld.set(obstacle.x, Math.max(obstacle.baseY + Math.min(5, obstacle.h * .6), tankRoot.position.y + 3), obstacle.z);
+    else if (late.mainTarget) getEnemyAimPos(late.mainTarget, aimTargetWorld);
   } else {
     late.mainTarget = null;
     if (field.ready) {
@@ -516,7 +518,7 @@ export function update(ts, dt) {
   // --- ALTITUDE-ADAPTIVE AIM RESOLUTION & BALLISTIC SLEW SOLVER ---
   const isHighAlt = (late.camDist >= 22.0 || late.camPitch >= 0.55);
   const activeAim = late.mainAutoAim
-    ? (late.mainTarget ? 'fcs-auto' : 'stowed')
+    ? (late.mainTarget || obstacle ? 'fcs-auto' : 'stowed')
     : (late.aimMode === 'manual' ? 'manual' : (late.aimMode === 'cursor' ? 'cursor' : (isHighAlt ? 'cursor' : 'crosshair')));
 
   if (!late.mainAutoAim && activeAim !== 'manual' && !late.freeLook && !late.draggedMod) {
@@ -569,8 +571,8 @@ export function update(ts, dt) {
   const mainAligned = (!field.ready || !field.mainPitchBlocked) && Math.hypot(yawErr, pitchErr) < THREE.MathUtils.degToRad(2.6);
   if (field.ready) field.mainAligned = mainAligned;
   late.mainAutoFireCd = Math.max(0, late.mainAutoFireCd - dt);
-  if (late.mainAutoAim && late.mainTarget && late.mainTarget.alive) {
-    if (mainAligned && (!field.ready || field.mainInRange) && late.mainAutoFireCd <= 0) {
+  if (late.mainAutoAim && (obstacle || late.mainTarget?.alive)) {
+    if (mainAligned && (!field.ready || field.mainInRange || obstacle) && late.mainAutoFireCd <= 0) {
       fireMainBarrel(late.mainBarrelSeq);
       late.mainBarrelSeq = (late.mainBarrelSeq + 1) % 3;
       late.mainAutoFireCd = late.mainBarrelSeq === 0 ? 2.1 : 0.42;
@@ -777,14 +779,17 @@ export function update(ts, dt) {
     const over = Math.max(hFL - base - along * 4.45 - across * 2.75, hFR - base - along * 4.45 + across * 2.75, hRL - base + along * 2.05 - across * 5.05, hRR - base + along * 2.05 + across * 5.05);
     targetGroundY = base + Math.max(0, over) * 0.62 + seat;
   }
-  const targetSlopePitch = -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
-  const targetSlopeRoll  =  Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
+  if (field.ready) targetGroundY = field.fordHeight(targetGroundY, dt);
+  const dry = field.ready && field.ford.wet ? 1 - field.ford.phase : 1;
+  const targetSlopePitch = dry * -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
+  const targetSlopeRoll  = dry * Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
 
   const suspAlpha = 1 - Math.exp(-dt * 9.5);
   if (typeof tankRoot.userData.surfY !== 'number') {
     tankRoot.userData.surfY = 0; tankRoot.userData.surfPitch = 0; tankRoot.userData.surfRoll = 0;
   }
-  if (!(field.ready && field.tankFalls(targetGroundY, dt))) tankRoot.userData.surfY += (targetGroundY - tankRoot.userData.surfY) * suspAlpha;
+  if (field.ready && field.ford.phase) tankRoot.userData.fall = 0;
+  if (!(field.ready && !field.ford.phase && field.tankFalls(targetGroundY, dt))) tankRoot.userData.surfY += (targetGroundY - tankRoot.userData.surfY) * suspAlpha;
   tankRoot.userData.surfPitch += (targetSlopePitch - tankRoot.userData.surfPitch) * suspAlpha;
   tankRoot.userData.surfRoll  += (targetSlopeRoll  - tankRoot.userData.surfRoll)  * suspAlpha;
   tankRoot.position.y = tankRoot.userData.surfY;
@@ -801,6 +806,11 @@ export function update(ts, dt) {
   late.hullRock *= Math.pow(0.08, dt);
   chassisPivot.rotation.x = -late.hullRock * Math.cos(turretYaw.rotation.y) + steeringPolicy.pitchAng + tankRoot.userData.surfPitch;
   chassisPivot.rotation.z =  late.hullRock * Math.sin(turretYaw.rotation.y) + steeringPolicy.rollAng  + tankRoot.userData.surfRoll;
+
+  if (field.ready && (field.ford.phase || field.tankSpeed() < 1)) {
+    const floor = field.fordSupport(chassisPivot.rotation.x, chassisPivot.rotation.z);
+    tankRoot.position.y = tankRoot.userData.surfY = Math.max(tankRoot.position.y, floor);
+  }
 
   wheelMeshes.forEach(w => {
     const v = w.side > 0 ? drive.vL : drive.vR;

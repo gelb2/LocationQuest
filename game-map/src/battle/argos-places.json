@@ -1,0 +1,14 @@
+[
+  {"id": "euljiro_3ga", "name": "을지로 3가", "district": "중구", "tier": "CORE", "coords": {"lat": 37.5663, "lng": 126.991}, "radiusM": 380},
+  {"id": "hongdae_daeheung", "name": "홍대입구 · 대흥", "district": "마포구", "tier": "CORE", "coords": {"lat": 37.5572, "lng": 126.9245}, "radiusM": 480},
+  {"id": "sillim_dong", "name": "신림동", "district": "관악구", "tier": "CORE", "coords": {"lat": 37.4842, "lng": 126.9297}, "radiusM": 460},
+  {"id": "han_river_park", "name": "한강공원 (마포·여의도 축)", "district": "영등포구", "tier": "TRANSIT", "coords": {"lat": 37.5284, "lng": 126.9329}, "radiusM": 500},
+  {"id": "gangnam_teheran", "name": "강남 테헤란로", "district": "강남구", "tier": "PASS_THROUGH", "coords": {"lat": 37.5007, "lng": 127.0365}, "radiusM": 480},
+  {"id": "anam_korea_univ", "name": "안암 (고려대 일대)", "district": "성북구", "tier": "PASS_THROUGH", "coords": {"lat": 37.5894, "lng": 127.0324}, "radiusM": 420},
+  {"id": "sinchon_yonsei_univ", "name": "신촌 (연세대 일대)", "district": "서대문구", "tier": "PASS_THROUGH", "coords": {"lat": 37.5658, "lng": 126.9386}, "radiusM": 420},
+  {"id": "samcheong_dong", "name": "삼청동", "district": "종로구", "tier": "PASS_THROUGH", "coords": {"lat": 37.5826, "lng": 126.9818}, "radiusM": 380},
+  {"id": "seongsu_dong", "name": "성수동", "district": "성동구", "tier": "PASS_THROUGH", "coords": {"lat": 37.5446, "lng": 127.056}, "radiusM": 460},
+  {"id": "itaewon", "name": "이태원", "district": "용산구", "tier": "PASS_THROUGH", "coords": {"lat": 37.5345, "lng": 126.9946}, "radiusM": 400},
+  {"id": "magok_district", "name": "마곡 업무지구", "district": "강서구", "tier": "PASS_THROUGH", "coords": {"lat": 37.5604, "lng": 126.8273}, "radiusM": 480},
+  {"id": "hoegi_kyunghee_univ", "name": "회기 (경희대 일대)", "district": "동대문구", "tier": "PASS_THROUGH", "coords": {"lat": 37.5962, "lng": 127.0525}, "radiusM": 420}
+]

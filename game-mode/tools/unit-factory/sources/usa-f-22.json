@@ -61,6 +61,47 @@
       "licenceUrl": "",
       "author": "U.S. Air Force photo/Scott Wolfe",
       "sha256": "8c93385190c7266e00e6a8150784e2af3ea8e1aac76fb1b448e2c01bf4653f95"
+    },
+    {
+      "title": "File:F-22 Raptor performs alongside two Tigers and a Falcon (8892841).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_performs_alongside_two_Tigers_and_a_Falcon_%288892841%29.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "U.S. Air Force photo by Staff Sgt. Lauren Cobin",
+      "sha256": "c4f73671bcb9ae06d2d305d9cee0e944a588119df807114a469ed2033cf3e683"
+    },
+    {
+      "title": "File:F-22 Raptor Ignites the Sky at NAS Oceana (9373688).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Ignites_the_Sky_at_NAS_Oceana_%289373688%29.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "U.S. Air Force photo by Staff Sgt. Lauren Cobin",
+      "sha256": "b7e09fefa2cb8a05b78591d99ab932a73f35d0d41a831f827fe19971b61c5f80"
+    }
+  ],
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side",
+        "front"
+      ],
+      "page": "https://commons.wikimedia.org/wiki/File:Lockheed_Martin_F-22A_Raptor_3-view.png",
+      "author": "Zaku",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "sha256": "a89a2d71ef5d32672b412b73abd0beba1441141806865144ce6331d135b0144a",
+      "notes": "F-22A. 외곽과 기준점을 추적하고 위·옆은 전장, 앞은 전폭으로 맞췄다."
+    }
+  ],
+  "canopyReview": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:F-22_Raptor%2C_head_on_view_-_030709-F-6911G-005.jpg",
+      "author": "미 공군 Kevin J. Gruenwald",
+      "licence": "미국 공공 영역",
+      "licenceUrl": "https://commons.wikimedia.org/wiki/Template:PD-USGov-Military-Air_Force",
+      "sha256": "690b18f57994be082ee1bb763a8cd41baf2324554b296afca7e8d5ff12c66ced",
+      "notes": "정면 유리의 둥근 윗선과 하단이 기수 위에서 가려지는 범위를 대조했다."
     }
   ]
 }

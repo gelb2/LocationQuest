@@ -87,6 +87,74 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
       "author": "Aleksandr Markin",
       "sha256": "19e59d5974ded3d5078f31427ae5aef5ea365b988f768824fd81fc0dea4b97bf"
+    },
+    {
+      "title": "File:Dassault Rafale C (4-IU) - Paris Air Show 2025 (1).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_C_%284-IU%29_-_Paris_Air_Show_2025_%281%29.jpg",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "author": "Kilyann Le Hen",
+      "sha256": "aeed9eef6fca43a7b158539183ed2f51a74a40030475badaa6ad4694f9aa98cf"
+    },
+    {
+      "title": "File:Dassault Rafale C (4-IU) - Paris Air Show 2025 (2).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_C_%284-IU%29_-_Paris_Air_Show_2025_%282%29.jpg",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "author": "Kilyann Le Hen",
+      "sha256": "d3e3b568ee5489c69608792ed9f75ec4777a75b7a3d03a8d70c3d8ac8e120aaf"
+    },
+    {
+      "title": "File:Airpower on Display at Paris Airshow 2025 (9124123).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AAirpower_on_Display_at_Paris_Airshow_2025_%289124123%29.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "U.S. Air Force photo by Staff Sgt. Brieana Bolfing",
+      "sha256": "c59665b3dabe12db1632ad55bc7809701bf33e3f1457c5f76bd73de8ba0416bc"
+    }
+  ],
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side"
+      ],
+      "page": "https://commons.wikimedia.org/wiki/File:Dassault_Rafale_3-view_line_drawing.svg",
+      "author": "Kaboldy",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sha256": "abfecf5ae4286ce5d11032ade1bf497c128bbe6bebc851799a14cf4902b6deb5",
+      "notes": "위·옆 도면을 사용했다. 측면 캐노피와 뒤쪽 덮개는 라팔 C 측면도의 윤곽을 썼다."
+    },
+    {
+      "views": [
+        "side"
+      ],
+      "page": "https://commons.wikimedia.org/wiki/File:RafaleCprovence.jpg",
+      "author": "Newresid",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sha256": "7662aa7a029f2848449219956ee5d7d173101ae26d3f29694902a045a222d32c",
+      "notes": "단좌형 C의 캐노피와 뒤쪽 덮개를 측정했다."
+    },
+    {
+      "views": [
+        "front"
+      ],
+      "page": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B8%D0%BB%D1%83%D0%B5%D1%82%D0%B0_%D0%A0%D0%B0%D1%84%D0%B0%D0%BB%D0%B05.svg",
+      "author": "Sahara",
+      "licence": "Public domain",
+      "sha256": "6472961ddabf63f2f6029a16ad4fbb91570dd154dcaa3678102dae1ad64007a9"
+    }
+  ],
+  "canopyReview": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Dassault_Rafale_C_%2829276021817%29.jpg",
+      "author": "Dave_S.",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sha256": "5ab5fd227bd7f290ccb97affbfcd698bc267a9cf9c89bc5918c7f1ba97698184",
+      "notes": "비행 중인 프랑스 공군 C형의 앞 틀과 단좌 유리 길이를 대조했다. 정면 면적은 기존 도면에서 쟀다."
     }
   ]
 }

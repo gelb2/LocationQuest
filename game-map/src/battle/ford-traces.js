@@ -1,0 +1,100 @@
+import * as T from 'three';
+import { dampLife } from './ford.js';
+
+export const finish = `
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+`;
+
+export const noise = `
+  float hash(vec2 p) {
+    p = fract(p * vec2(.1031, .11369));
+    p += dot(p, p.yx + 19.19);
+    return fract((p.x + p.y) * p.x);
+  }
+  float grain(vec2 p) {
+    vec2 cell = floor(p), f = fract(p);
+    f = f * f * (3. - 2. * f);
+    return mix(mix(hash(cell), hash(cell + vec2(1., 0.)), f.x),
+               mix(hash(cell + vec2(0., 1.)), hash(cell + 1.), f.x), f.y);
+  }
+`;
+
+export const depth = `
+  uniform sampler2D bottom;
+  uniform vec2 maskOrigin;
+  float wetness(vec2 world) {
+    vec2 uv = (world - maskOrigin) / 48.;
+    if (any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) return 0.;
+    float deep = texture2D(bottom, uv).r * 3. - 1.;
+    return smoothstep(.035, .7, deep);
+  }
+`;
+
+export function traces(uniforms, dry) {
+  const count = dry ? 64 : 24;
+  const quad = new T.PlaneGeometry(1, 1), geo = new T.InstancedBufferGeometry().copy(quad);
+  quad.dispose();
+  geo.instanceCount = count;
+  const stamps = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(T.DynamicDrawUsage);
+  const shapes = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(T.DynamicDrawUsage);
+  geo.setAttribute('stamp', stamps); geo.setAttribute('shape', shapes);
+  for (let i = 0; i < count; i++) stamps.setW(i, -100);
+  const mat = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.DoubleSide, uniforms,
+    polygonOffset: dry, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    vertexShader: `
+      attribute vec4 stamp, shape;
+      uniform float time;
+      varying vec2 point, world;
+      varying float age;
+      void main() {
+        age = (time - stamp.w) / ${dry ? dampLife.toFixed(1) : 'shape.w'};
+        if (stamp.w < 0. || age >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
+        point = position.xy * 2.;
+        float c = cos(shape.x), s = sin(shape.x);
+        vec2 local = position.xy * ${dry ? 'vec2(2.05, 3.3)' : 'vec2(6. + 4. * age, 4.5 + 2.4 * age)'};
+        world = stamp.xz + vec2(c * local.x + s * local.y, -s * local.x + c * local.y);
+        float y = stamp.y ${dry ? '+ dot(local, shape.yz)' : ''};
+        gl_Position = projectionMatrix * viewMatrix * vec4(world.x, y, world.y, 1.);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 foamColor;
+      varying vec2 point, world;
+      varying float age;
+      ${noise}
+      ${dry ? '' : depth}
+      void main() {
+        float t = grain(world * 2.4), fine = grain(world * 6.7);
+        ${dry ? `
+          float mask = (1. - smoothstep(.64, 1., abs(point.x))) * (1. - smoothstep(.55, 1., abs(point.y)));
+          float cleat = .64 + .36 * smoothstep(.02, .13, abs(fract(point.y * 5.) - .5));
+          gl_FragColor = vec4(vec3(.090, .058, .032), mask * cleat * (.3 + .43 * t) * (1. - age));
+        ` : `
+          float mask = 1. - smoothstep(.12, .94, dot(point * vec2(.85, 1.), point * vec2(.85, 1.)) + .2 * t);
+          float foam = smoothstep(.59, .86, t * .68 + fine * .32) * (1. - age);
+          gl_FragColor = vec4(mix(vec3(.30, .22, .10), foamColor, foam * .64),
+                              wetness(world) * mask * pow(1. - age, 1.5) * (.22 + .44 * foam));
+        `}
+        if (gl_FragColor.a < .01) discard;
+        ${finish}
+      }
+    `,
+  });
+  const mesh = new T.Mesh(geo, mat);
+  mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = dry ? 7 : 8;
+  let at = 0, until = 0;
+  return {
+    mesh,
+    add(x, y, z, time, yaw, gradeX, gradeZ, life) {
+      stamps.setXYZW(at, x, y, z, time);
+      shapes.setXYZW(at, yaw, gradeX, gradeZ, life);
+      stamps.needsUpdate = shapes.needsUpdate = true;
+      at = (at + 1) % count;
+      until = Math.max(until, time + life);
+    },
+    draw(time) { mesh.visible = time < until; },
+    dispose() { geo.dispose(); mat.dispose(); },
+  };
+}

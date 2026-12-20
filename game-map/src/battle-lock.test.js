@@ -246,7 +246,7 @@ test('적 모형의 투영 높이를 화면에서 재고 카메라 뒤의 적을
 test('중계는 2초 동안 같은 순위를 버리고 높은 순위부터 받는다', () => {
   const gun = gunDirector(), a = enemy(1, 0, 0), b = enemy(2, 0, 0), air = enemy(3, 0, 0, 'air');
   gun.begin(0); gun.offer('hmg', a, 3);
-  assert.equal(gun.finish().phase, 'noise');
+  assert.equal(gun.finish().phase, 'live');
   gun.begin(.15); gun.offer('agl', b, 3);
   assert.equal(gun.finish().target, a);
   assert.equal(gun.view.phase, 'live');
@@ -287,7 +287,7 @@ test('4순위는 부포 표적부터 비추고 주포 표적만 남아도 창을
   const gun = gunDirector(), main = enemy(1, 0, 0), aux = enemy(2, 0, 0, 'air');
   gun.begin(0); gun.offer('main', main, 4, false);
   assert.equal(gun.finish().target, main);
-  assert.equal(gun.view.phase, 'noise');
+  assert.equal(gun.view.phase, 'live');
   gun.begin(1); gun.offer('main', main, 4, false); gun.offer('cram', aux, 4);
   assert.equal(gun.finish().target, main);
   gun.begin(2); gun.offer('main', main, 4, false); gun.offer('cram', aux, 4, false);
@@ -303,7 +303,7 @@ test('4순위를 비추면 새 발사 없이 이어지던 1~3순위도 바로 �
     gun.begin(.1); gun.offer('main', main, 4, false); gun.offer(source, other, rank, false);
     assert.equal(gun.finish().target, other);
     assert.equal(gun.view.rank, rank);
-    assert.equal(gun.view.phase, 'noise');
+    assert.equal(gun.view.phase, 'live');
     gun.begin(2.11); gun.offer(source, other, rank, false); gun.offer('main', main, 4);
     assert.equal(gun.finish().target, other);
   }
@@ -317,7 +317,7 @@ test('조준이 사라지면 2초가 지나기 전에도 0.3초 뒤 가리고 �
   gun.begin(.399); assert.equal(gun.finish().phase, 'lost');
   gun.begin(.401); assert.equal(gun.finish().phase, 'hidden');
   gun.begin(.5); gun.offer('main', target, 4, false);
-  assert.equal(gun.finish().phase, 'noise');
+  assert.equal(gun.finish().phase, 'live');
   assert.equal(gun.view.aimed, true);
 });
 
@@ -325,16 +325,29 @@ test('격파 후 폭발 0.8초와 OFFLINE 2초를 이어서 내보낸다', () =>
   const gun = gunDirector(), a = enemy(1, 0, 0), b = enemy(2, 0, 0);
   gun.begin(0); gun.offer('agl', a, 3); gun.finish();
   a.alive = false;
-  gun.begin(.1); gun.offer('pod', b, 1);
+  gun.begin(.1);
   assert.equal(gun.finish().phase, 'blast');
-  gun.begin(.89); gun.offer('pod', b, 1);
+  gun.begin(.89);
   assert.equal(gun.finish().target, a);
   assert.equal(gun.view.phase, 'blast');
-  gun.begin(.91); gun.offer('pod', b, 1);
+  gun.begin(.91);
   assert.equal(gun.finish().phase, 'offline');
-  gun.begin(2.89); gun.offer('pod', b, 1);
+  gun.begin(2.89);
   assert.equal(gun.finish().target, a);
-  gun.begin(2.91); gun.offer('pod', b, 1, false);
-  assert.equal(gun.finish().target, b);
-  assert.equal(gun.view.phase, 'noise');
+  gun.begin(2.91);
+  assert.equal(gun.finish().phase, 'hidden');
+});
+
+test('이미 비추고 있는 적이 있어도 락온한 적을 같은 시각에 바로 비춘다', () => {
+  const gun = gunDirector(), a = enemy(1, 0, 0), b = enemy(2, 0, 0);
+  gun.begin(0); gun.offer('pod', a, 1);
+  assert.equal(gun.finish().target, a);
+  gun.begin(0); gun.offer('pod', a, 1); gun.offer('main', b, 4);
+  assert.equal(gun.finish(b).target, b);
+  assert.equal(gun.view.source, 'main');
+  assert.equal(gun.view.phase, 'live');
+  b.alive = false;
+  gun.begin(.05); gun.offer('pod', a, 1);
+  assert.equal(gun.finish().target, a);
+  assert.equal(gun.view.phase, 'live');
 });

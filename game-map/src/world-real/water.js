@@ -5,7 +5,7 @@ import { drain } from './steps.js';
 import { detailNormal } from './water-normal.js';
 import { rapidCount, waterFragment } from './water-shader.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
-import { isBrook, isWide, waterLevel, wideLevels } from '../mapped/water-level.js';
+import { isBrook, isWide, waterLevel, wideLevels, hanRiver } from '../mapped/water-level.js';
 
 /** Where the river breaks: weirs, stepping stones and low crossings. */
 function rapidLines({ surface, street, mobility }) {
@@ -20,11 +20,14 @@ export const makeMappedWater = (...args) => drain(mappedWaterSteps(...args));
 /** The river and brooks of `data`, a little of their surface a step. */
 export function* mappedWaterSteps(data, options) {
   const { waterY } = data.elevation, level = waterLevel(data), normalTexture = detailNormal();
-  const river = data.surface.water.filter(water => water.role !== 'stream'), wide = data.surface.water.filter(isWide), brooks = data.surface.water.filter(isBrook);
+  const han = options.hanLevel ? data.surface.water.filter(water => water.sourceId === hanRiver) : [];
+  const river = data.surface.water.filter(water => water.role !== 'stream' && !han.includes(water));
+  const wide = data.surface.water.filter(water => isWide(water) && !han.includes(water)), brooks = data.surface.water.filter(water => isBrook(water) && !han.includes(water));
   // A lake or river of the stream records lies at the level of its own shore. Each one's level is worked out a step at a time.
   const levels = wideLevels(data);
   for (const item of wide) { levels(item); yield; }
   const parts = [
+    han.length && (yield* waterSurface(data, han, { ...options, normalTexture, level: x => options.hanLevel(x) - waterY })),
     // On a tile the river runs down with the city's level of wide water.
     river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z) => options.riverLevel(x, z) - waterY) })),
     wide.length && (yield* waterSurface(data, wide, { ...options, normalTexture, reflection: false, mirror: undefined, still: true, level: (x, z, item) => levels(item)(x, z) - waterY })),
@@ -92,8 +95,8 @@ export function sharedMirror(resolution) {
   };
 }
 
-function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, seoul = false }) {
-  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level);
+function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, tiled = false, seoul = false }) {
+  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled);
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
     name:'GyeonganSurveyWater',
@@ -126,9 +129,9 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
         stream=current;
         float edge=smoothstep(0.,4.5,shore);
         vec2 p=worldPosition.xz;
-        worldPosition.y+=edge*(sin(dot(p,vec2(.22,.10))-timeAt*.92)*.12
+        ${tiled ? '' : `worldPosition.y+=edge*(sin(dot(p,vec2(.22,.10))-timeAt*.92)*.12
           +sin(dot(p,vec2(-.19,.35))+timeAt*.56)*.07
-          +sin(dot(p,vec2(.64,-.39))-timeAt*1.46)*.033);
+          +sin(dot(p,vec2(.64,-.39))-timeAt*1.46)*.033);`}
         point=worldPosition.xyz;
         reflectionUv=textureMatrix*vec4(position,1.);
         vec4 mvPosition = viewMatrix * worldPosition;
