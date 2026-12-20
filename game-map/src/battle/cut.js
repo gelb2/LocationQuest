@@ -85,7 +85,7 @@ function blank(kind, room) {
   return geometry;
 }
 /** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. */
-export const stock = [['wall', 900, 64], ['painted', 4200, 36], ['painted', 300, 48], ['plain', 600, 56], ['plain', 9000, 8]];
+export const stock = [['wall', 900, 64], ['painted', 4200, 52], ['painted', 300, 48], ['plain', 600, 40], ['plain', 3000, 24], ['plain', 9000, 8]];
 export function stockPieces() { for (const [kind, room, count] of stock) for (let i = 0; i < count; i++) free[kind].push(blank(kind, room)); for (const list of Object.values(free)) list.sort((a, b) => a.userData.room - b.userData.room); }
 export const spare = () => Object.values(free).flat();
 

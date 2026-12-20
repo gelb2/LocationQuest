@@ -24,12 +24,26 @@ export function wireCrumble() {
   }
   const within = b => { for (let i = 0; i < 6; i++) { const at = field.turned(b, spread(b.w), spread(b.d)); if (containsPoint(b, at)) return at; } return [b.x, b.z]; };
   const hueOf = b => b.hue ?? concrete;
+  /** 먼지의 색: 콘크리트 회색, 벽 색, 흙색 가운데 하나. */
+  const dustOf = b => { const pick = r(); if (pick < .5) return .46 + r() * .12; if (pick < .75) return [.55, .48, .38]; const hue = hueOf(b), top = Math.max(...hue); return hue.map((value, i) => .5 * (value / top * .4 + [.62, .59, .54][i])); };
+  const wallOf = b => { if (!b.round) edge(b); return b.round * b.h; };
+  /** 큰 건물의 덩어리와 벽판(1~3m). */
+  const boulder = (b, x, y, z, vx, vy, vz) => { const flat = r() < .55; field.grain(x, y, z, vx, vy, vz, 1 + r() * r() * 1.3, 5 + r() * 3 + b.h * .02, r() < (flat ? .3 : .75) ? concrete : hueOf(b), flat); };
+  /** 여러 채가 함께 무너지면 먼지를 나눠 쓴다. */
+  const shared = () => 1 / Math.sqrt(Math.max(1, falls.filter(f => !f.ended).length));
+  /** 둘레를 빈틈없이 돈다. 간격마다 자리를 흩뜨려 한 줄로 보이지 않게 한다. */
+  function around(b, gap, each) {
+    for (let i = 1; i < b.ring.length; i++) {
+      const [ax, az] = b.ring[i - 1], [bx, bz] = b.ring[i], length = Math.hypot(bx - ax, bz - az);
+      for (let u = gap * r(); u < length; u += gap * (.6 + r() * .8)) each(ax + (bx - ax) * u / length, az + (bz - az) * u / length, (bz - az) / length, -(bx - ax) / length);
+    }
+  }
 
   /** 벽 전체에서 나는 먼지와 떨어지는 조각. `share` 는 얼마나 버텼는지(0~1). */
   function shed(b, dust, chips, share) {
-    const wide = 4 + Math.min(6, Math.sqrt((b.round ?? 40) * b.h) * .1);
-    for (let i = 0; i < dust; i++) { const [x, z, nx, nz] = edge(b), y = b.baseY + r() * b.h; field.puff(x + nx * .4, y, z + nz * .4, nx * (.6 + r()), -.5 - r() * .6, nz * (.6 + r()), 1.2 + r(), wide * (.8 + r() * .5), 1.7 + r() * 1.4, .15 + share * .14, .52); }
-    for (let i = 0; i < chips; i++) { const [x, z, nx, nz] = edge(b), y = b.baseY + (.25 + r() * .75) * b.h; field.grain(x + nx * .25, y, z + nz * .25, nx * (.5 + r() * 1.8), r() * .8, nz * (.5 + r() * 1.8), .12 + r() * (.22 + share * .26), 2.6 + r() * 2 + b.h * .03, r() < .3 ? concrete : hueOf(b)); }
+    const wide = 4 + Math.min(10, Math.sqrt(wallOf(b)) * .1), big = b.isTall && wallOf(b) > 2500;
+    for (let i = 0; i < dust; i++) { const [x, z, nx, nz] = edge(b), y = b.baseY + r() * b.h; field.puff(x + nx * .4, y, z + nz * .4, nx * (.5 + r()), -1.4 - r() * 2.6, nz * (.5 + r()), 1.2 + r(), wide * (.8 + r() * .9), 1.9 + r() * 1.8, .2 + share * .24, dustOf(b)); }
+    for (let i = 0; i < chips; i++) { const [x, z, nx, nz] = edge(b), y = b.baseY + (.25 + r() * .75) * b.h; if (big && r() < .09 * share) boulder(b, x + nx * .6, y, z + nz * .6, nx * (1 + r() * 2), 0, nz * (1 + r() * 2)); else field.grain(x + nx * .25, y, z + nz * .25, nx * (.5 + r() * 1.8), r() * .8, nz * (.5 + r() * 1.8), .12 + r() * (.22 + share * .26), 2.6 + r() * 2 + b.h * .03, r() < .3 ? concrete : hueOf(b)); }
   }
   /** 맞은 자리 둘레의 벽에 금을 낸다. */
   function split(b, x, z, y, wide) {
@@ -80,7 +94,8 @@ export function wireCrumble() {
     late.camShake = Math.max(late.camShake, .02 + .05 * share);
     if (pushed.b !== b) Object.assign(pushed, { b, dust: 0, chips: 0 });
     const size = Math.min(2.2, Math.sqrt((b.round ?? 40) * b.h / 900));
-    pushed.dust += dt * (16 + 34 * share) * size; pushed.chips += dt * (24 + 90 * share) * size;
+    const wide = 4 + Math.min(10, Math.sqrt(wallOf(b)) * .1);
+    pushed.dust += dt * Math.max((16 + 34 * share) * size, wallOf(b) / (wide * wide) * (.35 + .65 * share)); pushed.chips += dt * (24 + 90 * share) * size;
     shed(b, Math.floor(pushed.dust), Math.floor(pushed.chips), share);
     pushed.dust %= 1; pushed.chips %= 1;
     if (share > cracksAt && Math.floor(share * 14) > Math.floor(was * 14)) { const wide = 4 + b.h * share * .5; for (let i = 0; i < 2; i++) split(b, at.x, at.z, b.baseY + 2 + r() * b.h * share * .8, wide); }
@@ -113,12 +128,26 @@ export function wireCrumble() {
 
   // ── 무너짐 ──
   const falls = [], tip = new THREE.Quaternion(), twist = new THREE.Quaternion(), axis = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  /** 층 하나가 눌려 앉은 순간: 그 높이의 벽에서 먼지와 조각이 터져 나온다. */
-  function crunch(f, y, strong) {
-    const { b } = f, area = Math.max(40, b.w * b.d), grown = Math.min(13, 5.5 + Math.sqrt(area) * .22);
+  const footing = b => Math.max(40, b.w * b.d), puffOf = b => Math.min(19, 5.5 + Math.sqrt(footing(b)) * .22);
+  /** 층 하나가 눌려 앉은 순간: 그 이음매의 둘레 전체에서 먼지와 조각이 옆으로 터져 나와 잘린 면을 가린다. */
+  function crunch(f, y, strong, part) {
+    const { b } = f, area = footing(b), grown = puffOf(b), share = shared(), ox = part?.dx ?? 0, oz = part?.dz ?? 0;
     late.camShake = Math.min(.6, late.camShake + (b.isTall ? .16 : .1) * strong);
-    for (let i = Math.min(34, 9 + area / 45) * strong; i > 0; i--) { const [x, z, nx, nz] = edge(b), v = 2 + r() * r() * 9, turn = spread(1.5), c = Math.cos(turn), s = Math.sin(turn); field.puff(x, y + r() * 2, z, (nx * c - nz * s) * v, .2 + r() * 1.4, (nx * s + nz * c) * v, 2.2 + r() * 2, grown * (.65 + r() * .6), 2.4 + r() * 2.2, .44, r() < .2 ? .22 : .52, false, r() * .25); }
-    for (let i = Math.min(120, 34 + area * .22) * strong; i > 0; i--) { const [x, z, nx, nz] = edge(b); field.grain(x, y + r() * 3, z, nx * r() * 8 + spread(3), r() * 5, nz * r() * 8 + spread(3), .16 + r() * r() * .85, 3.2 + r() * 2.4, r() < .45 ? concrete : hueOf(b)); }
+    around(b, grown * .42 / (strong * share), (x, z, nx, nz) => { const v = 2 + r() * r() * 11, turn = spread(1.3), c = Math.cos(turn), s = Math.sin(turn); field.puff(x + ox + nx, y + spread(3), z + oz + nz, (nx * c - nz * s) * v, .3 + r() * 1.8, (nx * s + nz * c) * v, grown * (.2 + r() * .16), grown * (.5 + r() * .65), 2.2 + r() * 2 + grown * .08, .62 + r() * .3, dustOf(b), false, r() * .22); });
+    for (let i = Math.min(130, 34 + area * .22) * strong; i > 0; i--) { const [x, z, nx, nz] = edge(b); field.grain(x + ox, y + r() * 3, z + oz, nx * r() * 8 + spread(3), r() * 5, nz * r() * 8 + spread(3), .16 + r() * r() * .85, 3.2 + r() * 2.4, r() < .45 ? concrete : hueOf(b)); }
+    if (b.isTall) for (let i = Math.min(26, b.round * .12) * strong; i > 0; i--) { const [x, z, nx, nz] = edge(b); boulder(b, x + ox + nx * .5, y + r() * 5, z + oz + nz * .5, nx * (1 + r() * 7) + spread(2), r() * 3.5, nz * (1 + r() * 7) + spread(2)); }
+  }
+  /** 바닥으로 깔려 흐르는 먼지. 옆 건물이 막은 쪽은 짧게, 트인 길 쪽은 멀리 간다. 방향마다 세기가 달라 고리가 되지 않는다. */
+  function surge(f, strong) {
+    const { b } = f, grown = puffOf(b), far = Math.min(1, b.h / 40), lobes = f.lobes ??= [r() * 6.3, r() * 6.3, 2 + Math.floor(r() * 2)];
+    around(b, grown * .34 / (strong * shared()), (x, z, nx, nz) => {
+      const turn = spread(1.5), c = Math.cos(turn), s = Math.sin(turn), dx = nx * c - nz * s, dz = nx * s + nz * c, way = Math.atan2(dz, dx), lobe = .55 + .3 * Math.sin(way * lobes[2] + lobes[0]) + .25 * Math.sin(way * 5 + lobes[1]);
+      const shut = field.near(x + dx * 11, z + dz * 11, 2).some(o => o !== b && !o.isDeck && o.state === 'intact' && field.gap(o, x + dx * 11, z + dz * 11) < 1);
+      const v = (3 + 13 * far * (.3 + r() * .7)) * lobe * (shut ? .3 : 1), size = grown * (.6 + r() * .6);
+      field.puff(x + nx * 2 + spread(3), field.land(x, z) + size * (.1 + r() * .14), z + nz * 2 + spread(3), dx * v, .1 + r() * .5, dz * v, size * .35, size, 4.4 + r() * 2.2 + far * 1.8, .5 + r() * .32, dustOf(b), false, r() * .9, .9 + r() * .35);
+    });
+    // 가운데에서 솟아 잔해를 덮는 구름. 둘레의 것과 이어져 테두리로 남지 않는다.
+    for (let i = Math.min(56, footing(b) / (grown * grown * .22)) * strong * shared(); i > 0; i--) { const [x, z] = within(b), size = grown * (.7 + r() * .6); field.puff(x, field.land(x, z) + size * (.12 + r() * .35), z, spread(5), .5 + r() * 2.4, spread(5), size * .4, size, 3.4 + r() * 2.6 + far, .5 + r() * .34, dustOf(b), false, r() * .7, r() * .6); }
   }
   /** 무너지기 시작한다. 층 묶음은 떼어 낼 때 잘라 두었다(ruins.js). */
   field.crash = (b, hit) => {
@@ -126,6 +155,7 @@ export function wireCrumble() {
     b.fellAt = field.clock;
     audio.playBuildingCollapse(b.isTall);
     late.camShake = Math.min(.65, late.camShake + .2);
+    for (const { grp } of b.tiers) for (const mesh of grp.children) if (mesh.userData.torn) mesh.visible = true;
     const parts = b.tiers.map(tier => ({ ...tier, y: tier.localY, crushed: 0, dx: 0, dz: 0, lean: 0, yaw: 0, spin: spread(.09), slip: .5 + r() * .8, wait: tier.far ? .42 + r() * .12 : 0, done: false })).sort((p, q) => p.localY - q.localY);
     // 40m 부터는 아래 3분의 1 높이의 층이 먼저 꺾인다.
     const first = tall ? Math.max(1, parts.findIndex(part => part.localY >= b.h * .3)) : 0;
@@ -183,7 +213,8 @@ export function wireCrumble() {
     const step = f.v * dt;
     at.crushed = clamp(at.crushed + step / at.h, 0, .94);
     f.lean = Math.min(f.tall ? .34 : .2, f.lean + dt * (f.tall ? .11 : .075) * (1 + f.floor - f.first));
-    if (!at.half && at.crushed > .4) { at.half = true; crunch(f, b.baseY + f.pile + 1, .5); }
+    if (!at.half && at.crushed > .4) { at.half = true; crunch(f, b.baseY + f.pile + 1, .6, at); }
+    seep(f, at, dt);
     let bottom = f.pile;
     for (let i = f.floor; i < parts.length; i++) {
       const part = parts[i], high = i - f.floor;
@@ -195,8 +226,16 @@ export function wireCrumble() {
       if (i + 1 < parts.length) { const carry = Math.sin(part.lean) * (part.top - bottom) * dt * .9; parts[i + 1].dx += f.side[0] * carry; parts[i + 1].dz += f.side[1] * carry; }
       bottom = part.top - .05;
     }
-    if (at.crushed >= .9) { crunch(f, b.baseY + f.pile + 1, .8); finish(f, at); f.floor++; f.pile += at.h * .06; f.v *= .55; }
+    if (at.crushed >= .9) { crunch(f, b.baseY + f.pile + 1, .9, at); surge(f, .6); finish(f, at); f.floor++; f.pile += at.h * .06; f.v *= .55; }
     return false;
+  }
+  /** 눌리는 층과 갈라진 이음매에서 이어서 새어 나오는 먼지. */
+  function seep(f, at, dt) {
+    const { b, parts } = f, grown = puffOf(b), rate = b.round / grown * shared();
+    f.seep = (f.seep ?? 0) + dt * rate * 5.5;
+    for (; f.seep >= 1; f.seep--) { const [x, z, nx, nz] = edge(b), v = 2 + r() * 6; field.puff(x + at.dx + nx, b.baseY + f.pile + r() * at.h * (1 - at.crushed), z + at.dz + nz, nx * v + spread(3), r() * 1.6, nz * v + spread(3), grown * .3, grown * (.6 + r() * .6), 2 + r() * 2, .62 + r() * .3, dustOf(b)); }
+    f.open = (f.open ?? 0) + dt * rate * 3.4;
+    for (; f.open >= 1; f.open--) { const part = parts[f.floor + 1 + Math.floor(r() * (parts.length - f.floor - 1))]; if (!part) continue; const [x, z, nx, nz] = edge(b), v = 1 + r() * 4; field.puff(x + part.dx + nx * .5, b.baseY + part.grp.position.y + (r() < .45 ? spread(2) : r() * part.h), z + part.dz + nz * .5, nx * v, -.4 + r() * 1.2, nz * v, grown * .2, grown * (.45 + r() * .5), 1.8 + r() * 1.8, .5 + r() * .3, dustOf(b)); }
   }
   function settle(dt) {
     for (let i = falls.length - 1; i >= 0; i--) {
@@ -211,11 +250,11 @@ export function wireCrumble() {
           if (r() < .45) { const [x, z, nx, nz] = edge(b), v = 1 + r() * r() * 8, turn = spread(1.7), c = Math.cos(turn), s = Math.sin(turn); field.puff(x, field.land(x, z) + .4 + r() * 1.4, z, (nx * c - nz * s) * v, .2 + r(), (nx * s + nz * c) * v, 2.2 + r() * 2, 7 + r() * 6, 2.6 + r() * 2.2, .4, .5); continue; }
           const [x, z] = within(b), top = b.h * (1 - done); field.puff(x + spread(3), b.baseY + r() * Math.max(2, top), z + spread(3), spread(4), .6 + r() * 3, spread(4), 2.4 + r() * 2, 6 + r() * 5, 2.4 + r() * 2, .4, r() < .25 ? .2 : .52);
         }
-        if (over || f.age > 9) { f.ended = field.clock; b.state = 'ruined'; b.fellAt = field.clock; field.shade(); }
+        if (over || f.age > 9) { surge(f, f.low ? .6 : 1); f.ended = field.clock; b.state = 'ruined'; b.fellAt = field.clock; field.shade(); }
       } else {
         // 잔해에서 한동안 오르는 연기와 먼지.
-        f.smoke += dt * 2.4;
-        for (; f.smoke >= 1; f.smoke--) { const [x, z] = within(b); field.puff(x, field.land(x, z) + .8, z, spread(.8), .8 + r(), spread(.8), 1.6, 5 + r() * 3, 3.4 + r() * 1.6, .24, r() < .5 ? .12 : .45); }
+        f.smoke += dt * Math.max(2.4, Math.min(9, footing(b) / 130)) * shared();
+        for (; f.smoke >= 1; f.smoke--) { const [x, z] = within(b); field.puff(x, field.land(x, z) + .8, z, spread(.8), .8 + r(), spread(.8), 2, Math.max(5, puffOf(b) * .8) + r() * 3, 3.4 + r() * 2, .34, r() < .25 ? .16 : dustOf(b)); }
         if (field.clock - f.ended > 7) falls.splice(i, 1);
       }
     }
