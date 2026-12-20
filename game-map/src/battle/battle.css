@@ -75,6 +75,7 @@ body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
 #battle-destination .battle-current strong { font-weight: 750; }
 #battle-destination .battle-prior { position: absolute; left: 50%; transform: translateX(-50%); opacity: 0; }
 #battle-destination .battle-next:not([hidden]) { display: inline-flex; align-items: center; gap: .34em; color: #e1ded4; }
+#battle-destination .battle-final { color: #75e0d2; font-size: .76em; margin-left: .4em; }
 #battle-destination svg { width: .85em; height: .66em; }
 @media (orientation: portrait) {
   body[data-battle][data-device=phone] #battle-destination {
@@ -304,10 +305,19 @@ body[data-battle][data-battle-idle] :is(#battle-ammo, #battle-hints, .music-key,
 #battle-navigation > div { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
 #battle-navigation canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 #battle-navigation footer { display: flex; align-items: center; justify-content: end; gap: 10px; padding: 8px 12px; border-top: 1px solid #f5f3ed44; }
-#battle-navigation output { margin-right: auto; overflow-wrap: anywhere; font: 600 14px system-ui, sans-serif; }
+#battle-navigation output { margin-right: auto; word-break: keep-all; overflow-wrap: anywhere; font: 600 14px system-ui, sans-serif; }
 #battle-navigation button { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid #f5f3ed66; background: transparent; color: inherit; font: 600 14px system-ui, sans-serif; }
-#battle-navigation button:last-child { border-color: var(--battle-orange); background: var(--battle-orange); color: #171f1e; }
+#battle-navigation footer > button:last-child { border-color: var(--battle-orange); background: var(--battle-orange); color: #171f1e; }
 #battle-navigation button:disabled { opacity: .45; }
+#battle-navigation footer:has(.battle-route-plans) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+#battle-navigation .battle-route-plans { grid-column: 1 / -1; display: flex; gap: 8px; }
+#battle-navigation .battle-route-plans button { min-width: 110px; text-align: left; padding: 5px 12px; }
+#battle-navigation .battle-route-plans button[aria-pressed=true] { border-color: var(--battle-orange); color: var(--battle-orange); }
+#battle-navigation .battle-route-plans small { display: block; color: #cad3cd; font-size: 11px; white-space: nowrap; }
 @media (width < 560px) {
   #battle-navigation { width: calc(100% - 12px); height: calc(100% - 12px); }
+  #battle-navigation .battle-route-plans button { flex: 1; min-width: 0; padding-inline: 8px; }
+  #battle-navigation footer { padding-inline: 8px; gap: 6px; }
+  #battle-navigation footer > button { padding-inline: 10px; }
+  #battle-navigation output { font-size: 12px; }
 }

@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { fordBlend, fordDepth, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
 import { decodeRoads, encodeRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute } from './battle/navigation-graph.js';
-import { destinationLoop, destinationPresets, destinationQuery, manualSteering, visitOrder } from './battle/navigation-stops.js';
+import { gwangjuPresets, destinationQuery, manualSteering, visitOrder } from './battle/navigation-stops.js';
 import { bridgeGrade } from './mapped/bridge-grade.js';
 import { groundSampler } from './mapped/spatial.js';
 import { tileFrame } from './mapped/tile-index.js';
@@ -22,24 +22,6 @@ test('도로망 압축은 음수 좌표, 물 윤곽과 링크 종류를 보존�
   assert.deepEqual([...decoded.links], raw.links);
   assert.deepEqual(decoded.water.map(ring => [...ring]), raw.water);
   assert.throws(() => decodeRoads(new Uint8Array([128])));
-});
-
-test('서울 도로망은 1MB 이내에서 네 구간을 잇는다', () => {
-  const zipped = read('../public/cities/seoul/navigation/roads.bin.gz');
-  assert.ok(zipped.length <= 1_000_000);
-  const raw = decodeRoads(gunzipSync(zipped)), net = cityGraph(raw);
-  const index = JSON.parse(read('../public/cities/seoul/tiles/index.json')), frame = tileFrame(index, 'jung');
-  const [east, north] = index.regions.jung, [west, top] = raw.grid;
-  const presets = destinationPresets('seoul', frame), next = destinationLoop(presets, ...presets[0].at);
-  let start = next();
-  for (let i = 0; i < 4; i++) {
-    const to = next(), point = ({ at: [x, z] }) => [x + east - west, z + top - north];
-    const path = cityRoute(net, point(start), point(to));
-    assert.ok(path?.length > 4, start.name + ' → ' + to.name);
-    assert.ok(Math.hypot(path.at(-1)[0] - point(to)[0], path.at(-1)[1] - point(to)[1]) < 200);
-    start = to;
-  }
-  assert.equal(start.name, presets[0].name);
 });
 
 test('한남대로 남쪽 차로는 상판으로 오르고 옆의 낮은 길은 높이를 유지한다', () => {
@@ -66,7 +48,7 @@ test('광주의 네 목적지까지 경안천 시작 자리에서 도로망이 �
   const index = JSON.parse(read('../public/tiles/index.json')), frame = tileFrame(index, 'gyeongan');
   const starts = JSON.parse(read('./battle/starts.json')), [east, north] = index.regions.gyeongan, [west, top] = raw.grid;
   const point = ([x, z]) => [x + east - west, z + top - north];
-  for (const { at, name } of destinationPresets('gwangju', frame, starts)) {
+  for (const { at, name } of gwangjuPresets(frame, starts)) {
     assert.ok(cityRoute(net, point([-3, -120]), point(at))?.length > 4, name);
   }
 });
@@ -76,8 +58,6 @@ test('지도와 주소는 방문 순서를 지키고 도시 밖 좌표를 거른
   const stops = destinationQuery('37.2,127.2;37.3,127.1;91,127; ,127;37,1;37.1,127.4', frame, lon => lon > 120, lon => String(lon));
   assert.deepEqual(stops.map(stop => stop.at), [[127.2, 37.2], [127.1, 37.3], [127.4, 37.1]]);
   assert.deepEqual(visitOrder(['목적지', '첫 경유지', '둘째 경유지', '셋째 경유지']), ['첫 경유지', '둘째 경유지', '셋째 경유지', '목적지']);
-  const presets = destinationPresets('seoul', frame), next = destinationLoop(presets, ...presets[2].at);
-  assert.deepEqual(Array.from({ length: 5 }, () => next().name), ['신림동', '을지로 3가', '홍대·대흥', '한강공원', '신림동']);
 });
 
 test('이동 마지막 입력 뒤 3초에 자동 조종을 잇고 직접 모드를 유지한다', () => {

@@ -1,4 +1,5 @@
 import { field } from '../../../game-mode/src/field/hook.js';
+import { insidePlace, routeDeviation } from './argos-run.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -15,7 +16,7 @@ export function wireNavigation({ index, region, base }) {
   function ask(stops, callback, bans) {
     const request = ++id;
     pending.set(request, callback);
-    worker.postMessage({ url, id: request, from: origin(), stops: stops.map(({ at }) => [at[0] - grid[0], at[1] - grid[1]]), bans, breaks: [...breaks.values()] });
+    worker.postMessage({ url, id: request, from: origin(), stops: stops.map(({ at, tier, radiusM }) => [at[0] - grid[0], at[1] - grid[1], tier && tier !== 'CORE' ? radiusM : 0]), bans, breaks: [...breaks.values()] });
     return request;
   }
   worker.onmessage = ({ data }) => {
@@ -29,13 +30,24 @@ export function wireNavigation({ index, region, base }) {
     if (nav.map || mapPending) return;
     mapPending = true; worker.postMessage({ url, map: true });
   };
-  nav.preview = (stops, draw) => ask(stops, paths => draw(paths.map(toScene)));
+  nav.preview = (stops, draw) => {
+    const from = [position.x, position.z];
+    ask(stops, paths => {
+      const lines = paths.map(toScene);
+      let metres = 0, last = from;
+      for (const line of lines) for (const point of line) {
+        metres += Math.hypot(point[0] - last[0], point[1] - last[1]); last = point;
+      }
+      draw(lines, lines.length === stops.length ? metres : undefined);
+    }, nav.bans);
+  };
   function toScene(path) {
     return path.map(([x, z]) => [x + grid[0], z + grid[1]]);
   }
   let routeId;
-  nav.replan = () => {
+  nav.replan = (changed = true) => {
     if (!destination()) return;
+    if (changed) nav.onReplan?.(routeDeviation(nav.paths[0], nav.cursor, position.x, position.z));
     nav.planning = true;
     pending.delete(routeId);
     retryAt = field.clock + 3;
@@ -58,8 +70,8 @@ export function wireNavigation({ index, region, base }) {
   nav.restore = () => { breaks.clear(); nav.replan(); };
   nav.set = stops => {
     nav.stops = stops.slice(); nav.paths = []; nav.arrived = null; nav.bans.length = 0;
-    nav.remaining = 0; nav.cursor = 0; nav.planning = false; pending.delete(routeId);
-    nav.replan();
+    nav.remaining = 0; nav.cursor = 0; nav.planning = false; nav.holding = false; nav.glide = 0; pending.delete(routeId);
+    nav.replan(false);
   };
   let lastPath, lastCursor, upcoming;
   nav.ahead = () => {
@@ -73,29 +85,40 @@ export function wireNavigation({ index, region, base }) {
     }
     return upcoming;
   };
-  nav.step = active => {
-    const goal = destination(), path = nav.paths[0];
-    if (!goal) return;
-    const x = position.x, z = position.z;
-    if (!path) {
-      nav.remaining = Math.hypot(x - goal.at[0], z - goal.at[1]);
-      if (!nav.planning && field.clock >= retryAt) nav.replan();
-      return;
+  nav.step = (active, stopped) => {
+    const goal = destination(), path = nav.paths[0], { x, z } = position;
+    let reached = false, radial = false;
+    nav.holding = false;
+    if (goal) {
+      radial = Boolean(goal.tier && goal.tier !== 'CORE');
+      if (path) {
+        let i = nav.cursor, away = Math.hypot(path[i][0] - x, path[i][1] - z);
+        while (i + 1 < path.length) {
+          const point = path[i + 1], next = Math.hypot(point[0] - x, point[1] - z);
+          if (away >= 7 && (next >= away || next >= 16)) break;
+          i++; away = next;
+        }
+        nav.cursor = i;
+        nav.remaining = away + tail[i];
+        reached = i === path.length - 1 && away < 9;
+      } else {
+        nav.remaining = Math.hypot(x - goal.at[0], z - goal.at[1]);
+        reached = Boolean(goal.tier === 'CORE' && nav.remaining < 9);
+        if (!nav.planning && field.clock >= retryAt) nav.replan();
+      }
+      if (goal.tier) {
+        reached = insidePlace(goal, x, z) && (radial || reached);
+        nav.holding = goal.tier === 'CORE' && reached;
+      }
     }
-    let i = nav.cursor, away = Math.hypot(path[i][0] - x, path[i][1] - z);
-    while (i + 1 < path.length) {
-      const point = path[i + 1], next = Math.hypot(point[0] - x, point[1] - z);
-      if (away >= 7 && (next >= away || next >= 16)) break;
-      i++; away = next;
-    }
-    nav.cursor = i;
-    nav.remaining = away + tail[i];
-    if (active && i === path.length - 1 && away < 9) {
-      nav.arrived = nav.stops.shift();
-      nav.onArrival?.(nav.arrived);
-      nav.paths = []; nav.cursor = 0; nav.remaining = 0; nav.bans.length = 0;
-      nav.replan();
-    }
+    nav.onStep?.(goal, reached, stopped);
+    if (!goal || !reached || (goal.tier ? !nav.hasScanned?.(goal.id) : !active)) return;
+    nav.arrived = nav.stops.shift();
+    nav.paths = []; nav.cursor = 0; nav.remaining = 0; nav.bans.length = 0;
+    nav.holding = false; nav.glide = radial && nav.stops.length ? field.clock + 1 : 0;
+    const next = nav.onArrival?.(nav.arrived);
+    if (Array.isArray(next)) nav.stops = next.slice();
+    nav.replan(false);
   };
   return () => worker.terminate();
 }

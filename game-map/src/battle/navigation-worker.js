@@ -1,4 +1,4 @@
-import { cityGraph, cityRoute } from './navigation-graph.js';
+import { cityGraph, cityRoute, routeToRadius } from './navigation-graph.js';
 
 import { decodeRoads } from './navigation-data.js';
 
@@ -39,11 +39,13 @@ self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map } }) =
     const net = await graph;
     if (map) { const picture = raster(raw); self.postMessage({ map: picture }, [picture.image, picture.large]); return; }
     const paths = [];
-    for (const to of stops) {
-      const path = cityRoute(net, from, to, bans, breaks);
+    for (const [x, z, radius] of stops) {
+      const to = [x, z];
+      const path = radius && Math.hypot(x - from[0], z - from[1]) <= radius ? [from] : cityRoute(net, from, to, bans, breaks);
       if (!path) break;
-      paths.push(path);
-      from = path.at(-1);
+      const leg = radius ? routeToRadius(path, from, to, radius) : path;
+      paths.push(leg);
+      from = leg.at(-1);
     }
     self.postMessage({ id, paths });
   } catch (error) {

@@ -1,11 +1,11 @@
 export function locationLabel(row) {
   const here = row.querySelector('.battle-here'), prior = row.querySelector('.battle-prior');
   const next = row.querySelector('.battle-next'), goal = row.querySelector('.battle-goal');
-  const distance = row.querySelector('.battle-range'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let current = '', destination = '', remaining = -1, chars = 0, enter, leave;
+  const distance = row.querySelector('.battle-range'), final = row.querySelector('.battle-final'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let current = '', destination = '', remaining = -1, chars = 0, enter, leave, last = '';
 
-  return (name, target, tenth) => {
-    if (name === current && target === destination && tenth === remaining) return;
+  return (name, target, tenth, end = '') => {
+    if (name === current && target === destination && tenth === remaining && end === last) return;
     if (name !== current) {
       enter?.cancel(); leave?.cancel();
       prior.textContent = current;
@@ -26,7 +26,10 @@ export function locationLabel(row) {
       remaining = tenth;
       distance.textContent = tenth < 0 ? '' : (tenth / 10).toFixed(1) + 'km';
     }
-    const letters = name.length + (target ? target.length + distance.textContent.length + 3 : 0);
+    if (last !== end) {
+      last = end; final.hidden = !end; final.textContent = end ? '최종 ' + end : '';
+    }
+    const letters = name.length + (target ? target.length + distance.textContent.length + 3 : 0) + (end ? end.length + 4 : 0);
     if (letters !== chars) row.style.setProperty('--battle-location-chars', chars = letters);
   };
 }

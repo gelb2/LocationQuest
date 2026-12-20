@@ -104,7 +104,7 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
   const { mountNavigation } = await import('./navigation-hud.js');
   const contacts = openContacts(field, late, camera, tankRoot, enemies, effects.projectiles);
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts);
-  mountCommand(field, setTargetMode, targetMode, navigation.presets, navigation.set);
+  mountCommand(field, setTargetMode, targetMode, navigation);
   const closeTargetLock = wireTargetLock(field);
   const lockOverlay = openLockOverlay(field, late, camera);
   const { openGunCamera } = await import('./gun-camera.js');

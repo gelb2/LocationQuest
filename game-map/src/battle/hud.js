@@ -15,7 +15,7 @@ const display = `
     <div id="battle-feeds"><div id="battle-map"></div><div id="battle-cam"></div></div>
     <div class="field-status"><strong id="battle-helm"></strong><span id="battle-destination" hidden>
       <span class="battle-current"><strong class="battle-prior" aria-hidden="true"></strong><strong class="battle-here"></strong></span>
-      <span class="battle-next" hidden><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="battle-goal"></span><span class="battle-range"></span></span>
+      <span class="battle-next" hidden><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="battle-goal"></span><span class="battle-range"></span></span><span class="battle-final" hidden></span>
     </span></div>
     <div id="battle-hints"><span><kbd>TAB</kbd> 명령</span><span><kbd>R</kbd> 표적 전환</span></div>
     <div id="battle-ammo">

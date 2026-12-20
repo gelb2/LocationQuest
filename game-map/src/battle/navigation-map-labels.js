@@ -1,3 +1,5 @@
+import { finalColor } from './argos-plans.js';
+
 const overlap = (ax, ay, aw, bx, by, bw) => Math.abs(ax - bx) < (aw + bw) / 2 + 6 && Math.abs(ay - by) < 18;
 const dongFont = '600 12px system-ui', bold = '750 13px system-ui';
 const styles = {
@@ -31,7 +33,8 @@ export function mapDongLabels(ctx, places = [], presets = []) {
     return { ...item, kind: kind ?? item.kind, font, color, icon, size };
   });
   const points = set(places, undefined).sort((a, b) => (b.span ?? 0) - (a.span ?? 0));
-  const fixed = set(presets.map(({ name, at: [x, z] }) => ({ name, x, z })), 'preset');
+  const fixed = set(presets.map(({ id, name, at: [x, z], tier, final }) => ({ id, name, x, z, tier, final })), 'preset');
+  const selected = new Set();
   const layout = (x, z, scale, width, height, zoom) => {
     lastX = x; lastZ = z; lastScale = scale; lastWidth = width; lastHeight = height;
     chosen.length = 0; dots.length = 0; symbols.length = 0;
@@ -42,11 +45,12 @@ export function mapDongLabels(ctx, places = [], presets = []) {
         if (item.kind === 'preset') dots.push(item);
         if (item.icon && !dots.some(dot => Math.hypot(a - dot.dotX, dotY - dot.dotY) < 9)) symbols.push(item);
       }
+      if (item.id && (selected.has(item.id) || item.tier === 'PASS_THROUGH' && zoom < 1.15)) return;
       if (a < size / 2 + 3 || a > width - size / 2 - 3 || b < 9 || b > height - 9 ||
           chosen.some(other => overlap(a, b, size, other.a, other.b, other.size))) return;
       item.a = a; item.b = b; chosen.push(item);
     };
-    for (const item of fixed) put(item, -12);
+    for (const item of fixed) put(item, -16);
     for (const item of points) if (item.kind === 'river') put(item);
     if (zoom < 3.4) for (const item of points) if (item.kind === 'district') put(item);
     for (const item of points) if (item.kind !== 'district' && item.kind !== 'river') put(item, 12);
@@ -59,6 +63,11 @@ export function mapDongLabels(ctx, places = [], presets = []) {
     ctx.strokeText(value, a, b); ctx.fillText(value, a, b);
   }
   return {
+    selected(stops) {
+      selected.clear();
+      for (const stop of stops) if (stop.id) selected.add(stop.id);
+      lastScale = undefined;
+    },
     dongs(value) {
       labels = set(value, 'dong').sort((a, b) => b.span - a.span);
       lastScale = undefined;
@@ -89,16 +98,27 @@ export function mapDongLabels(ctx, places = [], presets = []) {
       }
     },
     markers() {
-      ctx.fillStyle = '#ffa24a'; ctx.strokeStyle = '#131b1a'; ctx.lineWidth = 1.25;
-      for (const item of dots) {
-        ctx.beginPath(); ctx.arc(item.dotX, item.dotY, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      for (const { dotX: x, dotY: y, tier, final } of dots) {
+        ctx.beginPath();
+        ctx.fillStyle = ctx.strokeStyle = final ? finalColor : '#ffb267';
+        if (tier === 'TRANSIT') {
+          ctx.moveTo(x - 7, y + 1); ctx.quadraticCurveTo(x - 4, y - 4, x, y);
+          ctx.quadraticCurveTo(x + 4, y + 4, x + 7, y - 1);
+          ctx.lineWidth = 4; ctx.strokeStyle = '#131b1a'; ctx.stroke();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#ffb267'; ctx.stroke();
+          continue;
+        }
+        if (tier === 'CORE') {
+          ctx.moveTo(x - 7, y); ctx.lineTo(x, y - 6); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 6); ctx.closePath();
+        } else ctx.arc(x, y, tier ? 3.2 : 4, 0, Math.PI * 2);
+        ctx.fill(); ctx.strokeStyle = '#131b1a'; ctx.lineWidth = 1.25; ctx.stroke();
       }
     },
     tank() { if (own) text(name, hereX, hereY, bold, '#fff'); },
-    pin(value, x, y, width) {
+    pin(value, x, y, width, final) {
       ctx.font = bold;
       const edge = ctx.measureText(value).width / 2 + 4;
-      text(value, Math.max(edge, Math.min(width - edge, x)), y, bold, '#ffe0b9');
+      text(value, Math.max(edge, Math.min(width - edge, x)), y, bold, final ? finalColor : '#ffe0b9');
     },
     point(value, x, y) { text(value, x, y, bold, '#fff'); },
   };

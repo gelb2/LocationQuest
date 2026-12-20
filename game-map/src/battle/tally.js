@@ -90,7 +90,8 @@ export function makePilot(random, canvas) {
     const { clock } = field;
     const was = manual;
     manual = manualSteer.active(clock, hand) || document.body.hasAttribute('data-battle-lab');
-    field.navigation.step(!manual);
+    const { vL, vR } = late.steeringPolicy;
+    field.navigation.step(!manual, !hand && Math.max(Math.abs(vL), Math.abs(vR)) < .35);
     if (manual && !was) navigation.reset();
     if (was && !manual && field.navigation.stops.length) field.navigation.replan();
     if (!field.navigation.stops.length && field.obstacle) navigation.reset();

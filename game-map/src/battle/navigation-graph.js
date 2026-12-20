@@ -128,3 +128,20 @@ export function cityRoute(graph, from, to, bans = [], breaks = []) {
   path.reverse();
   return path.filter((p, i) => !i || gap(p, path[i - 1]) >= .5);
 }
+
+// 도로가 반경을 처음 통과하는 곳까지만 간다. 다음 구간도 그 자리에서 잇는다.
+export function routeToRadius(path, from, to, radius) {
+  const limit = radius - 1, limit2 = limit * limit;
+  if ((from[0] - to[0]) ** 2 + (from[1] - to[1]) ** 2 <= limit2) return [from];
+  let a = from;
+  for (let i = 0; i < path.length; i++) {
+    const b = path[i], dx = b[0] - a[0], dz = b[1] - a[1], x = a[0] - to[0], z = a[1] - to[1];
+    const square = dx * dx + dz * dz, middle = dx * x + dz * z, det = middle * middle - square * (x * x + z * z - limit2);
+    if (square && det >= 0) {
+      const t = (-middle - Math.sqrt(det)) / square;
+      if (t >= 0 && t <= 1) return [...path.slice(0, i), [a[0] + dx * t, a[1] + dz * t]];
+    }
+    a = b;
+  }
+  return path;
+}

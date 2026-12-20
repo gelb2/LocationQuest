@@ -53,18 +53,24 @@ export async function mapRoads(base, grid, signal) {
   };
 }
 
-export function fitMap(bounds, grid, width, height, tank, goal) {
+export function fitMap(bounds, grid, width, height, tank, goal, stops = []) {
   const [left, top, right, bottom] = bounds;
   const fit = Math.min(Math.max(1, width - 16) / (right - left), Math.max(1, height - 16) / (bottom - top));
   if (!goal) return [fit, fit, (left + right) / 2 + grid[0], (top + bottom) / 2 + grid[1]];
-  const x = (tank.x + goal[0]) / 2, z = (tank.z + goal[1]) / 2;
-  const scale = Math.min(fit * 10, Math.max(1, width - 100) / Math.max(1, Math.abs(tank.x - goal[0])),
-    Math.max(1, height - 100) / Math.max(1, Math.abs(tank.z - goal[1])));
+  let west = Math.min(tank.x, goal[0]), east = Math.max(tank.x, goal[0]);
+  let north = Math.min(tank.z, goal[1]), south = Math.max(tank.z, goal[1]);
+  for (const { at: [a, b] } of stops) {
+    west = Math.min(west, a); east = Math.max(east, a);
+    north = Math.min(north, b); south = Math.max(south, b);
+  }
+  const x = (west + east) / 2, z = (north + south) / 2;
+  const scale = Math.min(fit * 10, Math.max(1, width - 100) / Math.max(1, east - west),
+    Math.max(1, height - 100) / Math.max(1, south - north));
   return [fit, scale, x, z];
 }
 
-export function mapItinerary(here, pins, name, total) {
-  const places = visitOrder(pins).map(({ at, name: fallback }) => name(...at) || fallback).filter(Boolean);
+export function mapItinerary(here, pins, name, total, chronological = false) {
+  const places = (chronological ? pins : visitOrder(pins)).map(stop => stop.id ? stop.name : name(...stop.at) || stop.name).filter(Boolean);
   if (here) places.unshift(here);
   return places.join(' → ') + (Number.isFinite(total) ? ' ' + (total / 1000).toFixed(1) + 'km' : '');
 }
