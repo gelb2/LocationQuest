@@ -99,7 +99,7 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
   const closeTargetLock = wireTargetLock(field);
   const lockOverlay = openLockOverlay(field, late, camera);
   const { openGunCamera } = await import('./gun-camera.js');
-  const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug);
+  const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug, units.showLevel);
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   let last, held = false, shade = false, shaded = 0;

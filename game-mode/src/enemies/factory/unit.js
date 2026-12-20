@@ -14,8 +14,16 @@ const shared = {
 };
 Object.assign(shared, {
   radome: plain(0x57777a, .68, .13, .2),
-  goldGlass: new THREE.MeshStandardMaterial({ color: 0x74593f, roughness: .22, metalness: .42, envMapIntensity: 1 }),
-  airGlass: new THREE.MeshStandardMaterial({ color: 0x263138, roughness: .23, metalness: .22, envMapIntensity: .9 }),
+  goldGlass: new THREE.MeshStandardMaterial({ color: 0x8c7048, roughness: .19, metalness: .48, envMapIntensity: 1.0, transparent: true, opacity: .51, depthWrite: false }),
+  airGlass: new THREE.MeshStandardMaterial({ color: 0x293c45, roughness: .21, metalness: .4, envMapIntensity: 1.0, transparent: true, opacity: .57, depthWrite: false }),
+  hudGlass: new THREE.MeshStandardMaterial({ color: 0x457d66, roughness: .18, transparent: true, opacity: .39, depthWrite: false }),
+  seat: plain(0x343931, .94, .02, .15), belt: plain(0x777868, .9, 0, .14),
+  screen: new THREE.MeshStandardMaterial({ color: 0x203034, emissive: 0x294441, emissiveIntensity: .18, roughness: .48 }),
+  framePaint: plain(0x414540, .72, .13, .08),
+  ductWall: plain(0x141617, .79, .22, .12, { envMapIntensity: .56, side: THREE.DoubleSide }),
+  panelEdge: plain(0x383938, .78, .1, .12), fastener: plain(0x696967, .7, .31, .15),
+  duct: plain(0x252628, .85, .34, .16), optic: plain(0x30414b, .13, .69, .05),
+  podMetal: plain(0x696b65, .57, .49, .18), brightMetal: plain(0x8c8e88, .28, .76, .1),
   canopy: new THREE.MeshStandardMaterial({ color: 0x1b2a2e, roughness: .06, metalness: .55, envMapIntensity: 1.9, transparent: true, opacity: .62, depthWrite: false }), yellow: plain(0x8a5c08, .5, .15, .3), green: new THREE.MeshStandardMaterial({ color: 0x0b3a18, emissive: 0x2cff66, emissiveIntensity: 1.2, roughness: .3 }), nozzle: plain(0x1f1d1a, .42, .85, .6), bomb: plain(0x141a0e, .7, .3, .4),
 });
 for (const name of ['steel', 'gun', 'rubber', 'bore']) shared[name].userData.dark = true;

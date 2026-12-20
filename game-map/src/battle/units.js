@@ -116,15 +116,22 @@ function copyOf(unit) {
   if (made.shadowMesh) layer(made.shadowMesh);
   const stepped = clones.filter(({ like }) => levelsOf.has(like)).map(({ object, like }) => ({ object, levels: levelsOf.get(like) })), shoes = made.trackShoeMesh;
   let level = 0;
+  function showLevel(next) {
+    const previous = level;
+    if (next !== previous) {
+      level = next;
+      for (const { object, levels } of stepped) { const geometry = levels[level]; object.visible = Boolean(geometry); if (geometry) object.geometry = geometry; }
+      if (shoes) shoes.visible = level === 0;
+    }
+    return previous;
+  }
   return {
+    showLevel,
     made,
     /** 화면에 보이는 크기(차체 길이의 화소)로 단계를 바꾼다. 경계에서 깜박이지 않게 8% 를 겹친다. */
     see(pixels) {
       const next = pixels > (level === 0 ? 1 / 1.08 : 1.08) * 240 ? 0 : pixels > (level < 2 ? 1 / 1.08 : 1.08) * 80 ? 1 : 2;
-      if (next === level) return;
-      level = next;
-      for (const { object, levels } of stepped) { const geometry = levels[level]; object.visible = Boolean(geometry); if (geometry) object.geometry = geometry; }
-      if (shoes) shoes.visible = level === 0;
+      showLevel(next);
     },
     roll() { if (!gear.length) return; const angle = made.wheels[0].rotation.x; gear.forEach(mesh => { if (mesh.instanceColor && mesh.instanceColor.array[0] !== angle) { mesh.instanceColor.array[0] = angle; mesh.instanceColor.needsUpdate = true; } }); },
     renew() {
@@ -236,5 +243,6 @@ export function stockUnits(renderer, models) {
       });
     },
     owner,
+    showLevel: (root, level) => owner.get(root)?.showLevel(level),
   };
 }
