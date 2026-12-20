@@ -17,11 +17,16 @@ import { clearAllEnemies, spawnEnemyWave } from '../enemies/combat.js';
 import { steeringPolicy } from '../tank/steering.js';
 
 document.getElementById('btn-fire-pod').onclick = fireTurretMissilePod;
-document.getElementById('btn-bgm').onclick = function () {
+const bgmButton = document.getElementById('btn-bgm');
+const switchBgm = () => {
   const on = audio.toggleLoFiBGM();
-  this.textContent = on ? '로파이 BGM: ON' : '로파이 BGM: OFF';
-  this.classList.toggle('active', on);
+  bgmButton.textContent = on ? '로파이 BGM: ON' : '로파이 BGM: OFF';
+  bgmButton.classList.toggle('active', on);
+  if (on) window.dispatchEvent(new CustomEvent('lq:music', { detail: 'game' }));
 };
+bgmButton.onclick = switchBgm;
+// 음악 플레이어(ui/music-player.js)가 곡을 틀면 배경음악을 끈다.
+window.addEventListener('lq:music', ({ detail }) => { if (detail === 'player' && bgmButton.classList.contains('active')) switchBgm(); });
 export const keys = { w: false, s: false, a: false, d: false };
 export const telemetryEl = document.getElementById('drive-telemetry');
 export const slYawEl = document.getElementById('sl-yaw');

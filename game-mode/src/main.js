@@ -6,6 +6,7 @@ import { audio } from './audio/index.js';
 import { camera, renderer, scene } from './scene.js';
 import { barrels, tankRoot } from './tank/hull.js';
 import { projectiles } from './effects/spawn.js';
+import { mountMusicPlayer } from './ui/music-player.js';
 
 let last = 0;
 function animate(ts) {
@@ -19,6 +20,7 @@ function animate(ts) {
 requestAnimationFrame(animate);
 
 audio.attach(camera);
+mountMusicPlayer();
 
 // 검수용: ?debug 로 열면 장면을 창에 내보낸다(원본과 새 판을 같은 방법으로 들여다보는 데 쓴다).
 if (new URLSearchParams(location.search).has('debug')) window.__lq = { scene, camera, renderer, THREE, late, tankRoot, projectiles, barrels, audio };
