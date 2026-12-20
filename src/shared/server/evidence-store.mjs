@@ -102,7 +102,7 @@ function r2Store() {
   const store = {
     async create(path, bytes, type) {
       // The condition fails when the name is taken: `put` then answers null and writes nothing.
-      const written = await bindings().PHOTOS.put(name(path), bytes, { onlyIf: { etagDoesNotMatch: '*' }, httpMetadata: { contentType: type } });
+      const written = await bindings().PHOTOS.put(name(path), bytes, { onlyIf: new Headers({ 'If-None-Match': '*' }), httpMetadata: { contentType: type } });
       return written !== null || Boolean((await store.read(path))?.equals(bytes));
     },
     async read(path) {
