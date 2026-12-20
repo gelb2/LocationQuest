@@ -104,14 +104,14 @@ function chunkShape() {
 }
 
 export function makeDust() {
-  const clock = { value: 0 }, day = { value: 1 }, sun = { value: new T.Vector3(0, 1, 0) }; // day: 햇빛의 세기. 밤의 먼지는 어둡다
+  const cloud = { value: billows() }, clock = { value: 0 }, day = { value: 1 }, sun = { value: new T.Vector3(0, 1, 0) }; // day: 햇빛의 세기. 밤의 먼지는 어둡다
   const quad = new T.InstancedBufferGeometry();
   quad.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3));
   quad.setIndex([0, 1, 2, 0, 2, 3]);
   const puffs = ringBuffer(quad, ['from', 'go', 'look', 'tint'], caps.dust);
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { clock, day, sun, cloud: { value: billows() } },
+    uniforms: { clock, day, sun, cloud },
     // from: 자리·태어난 시각, go: 속도·수명, look: 처음 크기·끝 크기·회전·농도, tint: 색·종류(1 은 불티, 0 아래는 먼지이고 작을수록 멀리 흐른다)
     vertexShader: `uniform float clock; uniform vec3 sun; attribute vec4 from, go, look, tint; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin;
       void main() {
@@ -126,7 +126,11 @@ export function makeDust() {
         vec4 eye = viewMatrix * vec4(p, 1.);
         float grown = 1. - (1. - u) * (1. - u), size = mix(look.x, look.y, grown), turn = look.z * (1. + .1 * t), c = cos(turn), s = sin(turn);
         mat2 spin = mat2(c, s, -s, c);
-        eye.xy += spin * position.xy * size;
+        if (fire > .5) {
+          // 불티는 날아가는 쪽으로 늘인 줄기다.
+          vec2 way = (viewMatrix * vec4(go.xyz * exp(-drag * t) + vec3(0., -8. * t, 0.), 0.)).xy; float fast = length(way); way = fast > .01 ? way / fast : vec2(1., 0.);
+          eye.xy += way * position.x * size * (2.4 + min(9., fast * .32)) + vec2(-way.y, way.x) * position.y * size * .75;
+        } else eye.xy += spin * position.xy * size;
         vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz);
         ray = vec3(toSun.xy * spin, toSun.z);
         thin = look.w < .5 ? 3.2 : 1.1; // 옅은 먼지는 그림을 흐리게 읽어 덩이의 윤곽이 서지 않게 한다
@@ -140,7 +144,7 @@ export function makeDust() {
       }`,
     fragmentShader: `uniform sampler2D cloud; uniform float day; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin;
       void main() {
-        if (fire > .5) { float glow = exp(-dot(spot, spot) * 3.5) * color.a; if (glow < .01) discard; gl_FragColor = vec4(color.rgb * glow, 0.); return; }
+        if (fire > .5) { float glow = smoothstep(1., .1, abs(spot.x)) * smoothstep(1. - .75 * abs(spot.x), .0, abs(spot.y)) * color.a; if (glow < .01) discard; gl_FragColor = vec4(color.rgb * glow, 0.); return; }
         vec4 texel = texture2D(cloud, at, thin);
         // 사라질 때는 얇은 가장자리부터 뜯긴다.
         float a = smoothstep(worn * .5, worn * .5 + .85, texel.a) * min(1., color.a);
@@ -206,7 +210,7 @@ export function makeDust() {
     each.scale.setScalar(size);
   };
   return {
-    mesh, grit, cracks,
+    mesh, grit, cracks, shared: { clock, day, sun, cloud },
     light(share, towards) { day.value = share; if (towards) sun.value.copy(towards); },
     update(now) { clock.value = now; puffs.send(); chips.send(); mesh.visible = puffs.alive(now); grit.visible = chips.alive(now); },
   };

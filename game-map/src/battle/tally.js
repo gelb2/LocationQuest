@@ -16,6 +16,7 @@ export function wireTally(world) {
   field.onHit = (shot, { hitPlayer, directHitEnemy, directHitBuilding, hitGround }) => {
     const on = hitPlayer ? '탱크' : directHitEnemy ? '적' : directHitBuilding ? (directHitBuilding.isDeck ? '다리' : '건물') : hitGround ? '땅' : '소멸';
     add(s.hits[shot.kind] ??= {}, on);
+    if (on !== '소멸') field.strike(directHitBuilding && !directHitBuilding.isDeck ? '건물' : directHitEnemy || hitPlayer ? '차량' : '땅', directHitBuilding && !directHitBuilding.isDeck ? field.outward(directHitBuilding, shot.grp.position) : undefined, directHitBuilding);
     if (shot.kind === 'main' && on !== '소멸') field.knock(shot.grp.position.x, shot.grp.position.z, 7);
   };
   field.onCollapse = b => { if (b.isDeck) s.decks++; else s.buildings++; field.note(b.isDeck ? `${b.name} ${b.part}번 칸 절단` : `건물 붕괴 ${b.h}m`, b); };

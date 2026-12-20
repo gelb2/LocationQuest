@@ -4,6 +4,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { clip, piece, soup } from './battle/cut.js';
 import { findPath, idm, randomOf, rightSide, rules } from './battle/driving.js';
+import { crumple, wayOf, ways } from './battle/flat-car.js';
 import { holdOf, holdOfBuilding, smallVolume } from './battle/hold.js';
 import { assembleBuildings } from './world-real/buildings.js';
 import { GeometryBatch, ownership } from './world-real/geometry.js';
@@ -87,4 +88,24 @@ test('차의 난수는 차 이름과 씨앗에서만 나온다', () => {
   assert.deepEqual(draw('13_17:4', 7), draw('13_17:4', 7));
   assert.notDeepEqual(draw('13_17:4', 7), draw('13_17:5', 7));
   assert.notDeepEqual(draw('13_17:4', 7), draw('13_17:4', 8));
+});
+
+test('밟힌 차는 납작하고 판이 이어져 있으며, 밟은 방향에 맞는 모양을 고른다', async () => {
+  const { carModel } = await import('./world-real/car-model.js');
+  for (const kind of ['sedan', 'suv', 'van', 'truck']) {
+    const whole = carModel(kind); whole.computeBoundingBox();
+    for (const way of ways) {
+      const flat = crumple(carModel(kind), way, { seed: 3 }); flat.computeBoundingBox();
+      const { min, max } = flat.boundingBox;
+      assert.ok(max.y < whole.boundingBox.max.y * .58, `${kind} 높이 ${max.y}`);
+      assert.ok(min.y >= 0 && max.x - min.x < 7.5 && max.z - min.z < 5, `${kind} 둘레`);
+      assert.ok(flat.attributes.position.count < 15_000, `${kind} 버텍스 ${flat.attributes.position.count}`);
+      assert.ok(flat.attributes.position.array.every(Number.isFinite) && flat.attributes.normal.array.every(Number.isFinite));
+    }
+  }
+  const east = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  assert.equal(wayOf(Math.PI / 2, east), 0);
+  assert.equal(wayOf(0, east), 1);
+  assert.equal(wayOf(Math.PI / 4, east), 2);
+  assert.equal(wayOf(0, east, true), 0);
 });

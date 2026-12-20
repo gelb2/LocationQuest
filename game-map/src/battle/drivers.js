@@ -329,7 +329,7 @@ export function wireDrivers() {
   function burst(c, hit) {
     lose(c);
     const mesh = field.flattenCar(c, { burnt: true, hit });
-    wrecks.push({ x: c.x, z: c.z, mesh, burnt: true });
+    wrecks.push({ x: c.x, z: c.z, mesh, burnt: true, car: { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, kind: c.kind } });
     smoking.push({ x: c.x, y: c.y, z: c.z, until: field.clock + 14, next: 0 });
   }
   function crushed(c, mine) { lose(c); wrecks.push({ x: c.x, z: c.z, mesh: field.flattenCar(c, { mine }) }); }
@@ -365,7 +365,7 @@ export function wireDrivers() {
       acts[c.state](c, dt, close);
       c.was ??= [c.x, c.y, c.z, c.yaw, c.pitch];
     }
-    for (const w of wrecks) if (w.burnt && w.mesh && hypot(w.x - tx, w.z - tz) < 9 && field.under(w.x, w.z, .6)) { w.burnt = false; field.pressWreck(w.mesh); }
+    for (const w of wrecks) if (w.burnt && w.mesh && hypot(w.x - tx, w.z - tz) < 9 && field.under(w.x, w.z, .6)) { w.burnt = false; field.pressWreck(w.mesh, w.car); }
     for (let i = smoking.length - 1; i >= 0; i--) {
       const s = smoking[i];
       if (field.clock > s.until) { smoking.splice(i, 1); continue; }

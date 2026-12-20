@@ -78,8 +78,10 @@ export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, 
   sp.scale.setScalar(size0);
   if (delay > 0) sp.visible = false;
   scene.add(sp);
+  const way = vel.clone();
+  if (sp.light) sp.vel = way; // 지도는 불꽃을 날아가는 쪽으로 뾰족하게 그린다
   vfxParticles.push({
-    sp, vel: vel.clone(), age: 0, life, size0, size1, drag, grav, opacity, rotVel,
+    sp, vel: way, age: 0, life, size0, size1, drag, grav, opacity, rotVel,
     peakSize, peakT, delay,
     wind: wind ? wind.clone() : null,
     colorStart: colorEnd !== null ? new THREE.Color(color) : null,
@@ -105,6 +107,7 @@ export function spawnImpactExplosion(pos, scale = 1.0) {
   audio.playImpactExplosion(scale);
   if (field.ready) field.shock?.(pos.x, pos.z, scale);
   camShake = Math.min(0.45, camShake + 0.14 * scale);
+  if (field.ready) { field.blast(pos, scale); return; } // 지도 전투: 맞은 면에서 뻗는 불길(battle/flames.js)
   const gy = sampleTerrainHeight(pos.x, pos.z);
   // 불꽃은 작은 덩이 여럿이 저마다 다른 쪽과 빠르기로 튀어 오르고, 연기는 불꽃이 줄어든 뒤 그 위에서 피어오른다.
   // 큰 불꽃 한 덩이의 가운데를 검은 연기가 덮으면 가장자리만 남아 둥근 고리로 보인다.
