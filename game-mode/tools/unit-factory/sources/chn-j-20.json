@@ -115,5 +115,19 @@
       "sha256": "6d13e9fa2c95df4c686b54f165a7749f6b63e3ccea8f18216b28519d881e93e1",
       "notes": "2001호 시제기 도면을 사용했다. 실기 사진에는 후속 기체도 들어 있으므로 도면과 차이가 남는다."
     }
+  ],
+  "productionReview": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:J-20_at_China%27s_Air_Force_Aviation_Open_Activity_20250921.jpg",
+      "author": "颐园居",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "cb9b3b3c3c102b9902d8d09304e23cf2118b27289628ed204b2d31996a63b8ca",
+      "notes": "양산기 정적 전시. 22mm 사선 사진에서 앞날개와 꼬리 끝의 원근 차이를 확인했다."
+    },
+    {
+      "page": "https://www.jetphotos.com/photo/11850819",
+      "notes": "63106호 정면 후보. 원본 요청이 403으로 끝났다. 같은 형식의 직상 사진과 보정에 쓸 정면 원본을 확보하지 못했다. 앞날개와 꼬리 판정은 시제기 도면에 남긴다."
+    }
   ]
 }
