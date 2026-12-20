@@ -1,6 +1,6 @@
 // 정본: [스스로 싸우는 탱크](../../../game-mode/README.md#스스로-싸우는-탱크)
 // 전투의 집계와 자동 조종. 조종은 원본의 키 입력과 같은 값(전진·후진·좌우)만 낸다.
-import { handsOff, manualSteering } from './navigation-stops.js';
+import { manualSteering } from './navigation-stops.js';
 import { navigationPilot } from './navigation-pilot.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
@@ -70,10 +70,10 @@ export function wireTally(world) {
 
 const keepKey = 'lq-battle-drive-lock';
 
-export function makePilot(random, canvas) {
+export function makePilot(random) {
   // ── 누가 모는가 ──
   // 이동 키와 화면 조종 원판만 조종을 가져온다. 발사·조준·시점은 조종을 바꾸지 않는다.
-  let locked = false, resumed = -Infinity, manual = false, viewed = -Infinity, yawWas, looking = false, aside = .5;
+  let locked = false, resumed = -Infinity, manual = false;
   try { locked = localStorage.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
   const manualSteer = manualSteering(locked);
   field.driveLocked = () => manualSteer.locked;
@@ -82,8 +82,6 @@ export function makePilot(random, canvas) {
     manualSteer.lock(on, field.clock);
     try { localStorage.setItem(keepKey, on ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
   };
-  canvas.addEventListener('pointerdown', () => { looking = true; });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { looking = false; });
   const navigation = navigationPilot(), handInput = { throttle: 0, steer: 0 };
   field.driven = () => manual;
   field.helm = (dt, throttle, steer, hand) => {
@@ -96,21 +94,10 @@ export function makePilot(random, canvas) {
     if (was && !manual && field.navigation.stops.length) field.navigation.replan();
     if (!field.navigation.stops.length && field.obstacle) navigation.reset();
     fight(clock);
-    look(dt, clock, was);
     if (manual) { path = null; handInput.throttle = throttle; handInput.steer = steer; return handInput; }
     if (was) { resumed = clock; escape = 0; haltFrom = clock - 13; haltUntil = -1; mark = { clock, x: tankRoot.position.x, z: tankRoot.position.z }; }
     return field.navigation.stops.length ? navigation.drive() : field.pilot(dt);
   };
-  /** 스스로 몰 때 시점은 탱크 뒤를 따라간다. 사용자가 돌린 시점은 3초 동안 두었다가 천천히 되돌린다. */
-  function look(dt, clock, was) {
-    if (yawWas !== undefined && Math.abs(late.tgtYaw - yawWas) > 1e-6 || looking && viewed > clock - handsOff) viewed = clock;
-    if (manual) viewed = -Infinity;
-    const since = Math.min(clock - viewed - handsOff, manual || was ? 0 : clock - resumed);
-    // 비스듬한 뒤가 건물에 막히면 덜 비스듬한 쪽이나 반대쪽에서 본다. 좁은 길에서는 길을 따라 바로 뒤에서 보게 된다.
-    if (since > 0 && field.tick % 20 === 0) { const open = [aside, .5, .25, 0, -.25, -.5].map(value => [value, field.camOpen(tankRoot.rotation.y + Math.PI + value)]), most = Math.max(...open.map(([, share]) => share)); if (open[0][1] < Math.min(.8, most - .12)) [aside] = open.slice(1).find(([, share]) => share > most - .06); else if (aside !== .5 && open[1][1] > .9) aside = .5; }
-    if (since > 0) late.tgtYaw = late.camYaw + wrap(tankRoot.rotation.y + Math.PI + aside - late.camYaw) * Math.min(1, dt * 2 * Math.min(1, since / 3));
-    yawWas = late.tgtYaw;
-  }
   /** 적이 줄면 다음 웨이브를 부르고, 겨눈 적에게 미사일을 쏜다. 누가 몰든 이어진다. */
   function fight(clock) {
     if (!document.body.hasAttribute('data-battle-lab')) {
@@ -164,7 +151,7 @@ export function makePilot(random, canvas) {
     const target = late.mainTarget;
     if (escape > clock) return { throttle: -1, steer: turn };
     // 겨눈 적이 보이면 멈춰 쏜다. 한 번에 12초까지, 그 뒤 8초는 달린다.
-    if (target && !target.isJet && clock > haltUntil) { if (clock - haltFrom > 20) haltFrom = clock; if (clock - haltFrom < 12) { mark = { clock, x: p.x, z: p.z }; return { throttle: 0, steer: 0 }; } }
+    if (target && field.mainInRange && !field.mainPitchBlocked && !target.isJet && clock > haltUntil) { if (clock - haltFrom > 20) haltFrom = clock; if (clock - haltFrom < 12) { mark = { clock, x: p.x, z: p.z }; return { throttle: 0, steer: 0 }; } }
     if (turned !== field.roadsTurn) { turned = field.roadsTurn; path = null; onward = true; } // 길이 바뀌면 새로 고른다
     if (!path || at >= path.length) { choose(); if (!path) { mark = { clock, x: p.x, z: p.z }; return { throttle: 0, steer: 0 }; } }
     while (at < path.length && Math.hypot(path[at][0] - p.x, path[at][1] - p.z) < 9) at++;

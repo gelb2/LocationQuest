@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import { readBoxes } from './world-real/far-ground.js';
 
 const root = new URL('../public/far/', import.meta.url), tiles = new URL('../public/tiles/', import.meta.url);
@@ -60,13 +61,13 @@ test('Seoul district packs preserve every height and the visible buildings inclu
   assert.deepEqual(Buffer.from(restoreHeights(heightPlanes(heights)).buffer), heights);
   const bytes = read('far/' + city.boxes.file), full = readBoxes(new Uint8Array(bytes), city.boxes.count);
   const { regions } = JSON.parse(read('tiles/index.json'));
-  const step = city.span / 65535;
+  const { west, north, span } = city.boxes, step = span / 65535;
   for (const center of [regions.namsan, regions.jongno]) {
     const radius = 3400, packed = nearby(bytes, city, center, radius);
     const local = readBoxes(new Uint8Array(packed), packed.length / 9, true);
     let j = 0;
     for (let i = 0; i < full.count; i++) {
-      if (Math.hypot(city.west + step * full.x[i] - center[0], city.north - step * full.z[i] - center[1]) > radius) continue;
+      if (Math.hypot(west + step * full.x[i] - center[0], north - step * full.z[i] - center[1]) > radius) continue;
       for (const key of ['x', 'z', 'width', 'depth', 'turn', 'height']) assert.equal(local[key][j], full[key][i]);
       assert.equal(local.roof[j] >> 1, i % 5);
       assert.equal(local.roof[j] & 1, full.roof[i]);
@@ -98,16 +99,43 @@ test('서울 두 구역의 모든 촬영 지점에서 먼 건물 조각을 고�
   const group = districtAt(grid, origin, { x: 0, z: 0 });
   const merged = await readDistrict(group, async file => blocks[file]);
   await assert.rejects(readDistrict(group, async file => blocks[file].subarray(1)), /크기/);
-  const unit = city.span / 65535;
+  const { west, north, span } = city.boxes, unit = span / 65535;
   function circle(boxes) {
     const rows = [];
     for (let i = 0; i < boxes.count; i++) {
       const x = boxes.x[i], z = boxes.z[i];
-      if (Math.hypot(city.west + unit * x - origin[0], city.north - unit * z - origin[1]) > group.radius) continue;
+      if (Math.hypot(west + unit * x - origin[0], north - unit * z - origin[1]) > group.radius) continue;
       const roof = boxes.local ? boxes.roof[i] : i % 5 * 2 + boxes.roof[i];
       rows.push([x, z, boxes.width[i], boxes.depth[i], boxes.turn[i], boxes.height[i], roof].join(','));
     }
     return rows.sort();
   }
   assert.deepEqual(circle(readBoxes(merged, group.count, true)), circle(readBoxes(new Uint8Array(bytes), city.boxes.count)));
+});
+
+test('잠실·신천·방이와 남산 남쪽 조각의 건물은 서울 전체 원거리 자료에도 들어 있다', () => {
+  const base = new URL('../public/cities/seoul/', import.meta.url), read = file => readFileSync(new URL(file, base));
+  const { grid, tiles } = JSON.parse(read('tiles/index.json'));
+  const { boxes: { file, count, west, north, span } } = JSON.parse(read('far/ground.json'));
+  const { x, z } = readBoxes(read('far/' + file), count), step = span / 65535, totals = new Map();
+  const ids = ['-2_5', '-3_5', '-4_5', '0_5', '-12_2', '-12_3'];
+  for (let i = 0; i < count; i++) {
+    const col = Math.floor((west + step * x[i] - grid.west) / grid.size);
+    const row = Math.floor((grid.north - north + step * z[i]) / grid.size);
+    const id = col + '_' + row;
+    if (ids.includes(id)) totals.set(id, (totals.get(id) ?? 0) + 1);
+  }
+  for (const id of ids) {
+    const [hash] = tiles[id].layers.structures;
+    const path = 'tiles/' + id + '/structures-' + hash.slice(0, 12) + '.json';
+    let data;
+    try { data = JSON.parse(read(path)).data; }
+    catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      data = JSON.parse(gunzipSync(read(path + '.gz'))).data;
+    }
+    const own = data.buildings.filter(({ point }) => point.every(value => value >= -grid.size / 2 && value < grid.size / 2));
+    // Quantisation and a rotated rectangle may put a centre just across a tile line.
+    assert.ok(own.length > 300 && totals.get(id) >= own.length * .95, id);
+  }
 });

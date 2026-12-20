@@ -16,7 +16,20 @@ export const codeOf = country => codes[country] ?? codes.USA;
 export const lettering = (text, ink) => (c, s) => { c.fillStyle = ink; c.globalAlpha = .82; c.font = `700 ${s}px "Arial Narrow", "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, 0); };
 export const inkOf = country => inks[country] ?? inks.USA;
 /** 뼈대가 알려 준 자리(`spots`)에 나라의 표식을 놓는다. */
+function koreanLowVis(c, s) {
+  c.fillStyle = '#a6a9aa';
+  c.fillRect(-s * .98, -s * .148, s * 1.96, s * .296);
+  disc(c, s * .47, '#a6a9aa');
+  c.save();
+  c.rotate(-.53);
+  c.fillStyle = '#777b7e';
+  c.beginPath();
+  c.arc(0, 0, s * .36, 0, PI);
+  c.fill();
+  c.restore();
+}
+
 export function marksOf(spots, spec) {
   const [long, short] = codeOf(spec.country), flying = spec.kind === 'heli' || spec.kind === 'jet', ink = spec.paint.ink ?? inkOf(spec.country);
-  return spots.map(spot => ({ ...spot, draw: spot.is === 'emblem' ? emblem(spec.country, flying) : lettering(spot.is === 'long' ? long : short, ink) }));
+  return spots.map(spot => ({ ...spot, draw: spot.is === 'emblem' ? (spot.lowVis && spec.country === 'KOR' ? koreanLowVis : emblem(spec.country, flying)) : lettering(spot.is === 'long' ? long : short, ink) }));
 }

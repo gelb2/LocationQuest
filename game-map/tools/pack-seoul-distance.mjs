@@ -9,11 +9,12 @@ import { epsg5186 } from '../src/mapped/tile-index.js';
 // Keep original quantised positions. The roof plane has a one-bit flag; its upper bits
 // carry the old index modulo five, so filtering never changes wall or roof colours.
 export function nearby(bytes, meta, [east, north], radius, sortByEast = false) {
-  const n = meta.boxes.count, step = meta.span / 65535, keep = [];
+  const { count: n, west = meta.west, north: top = meta.north, span = meta.span } = meta.boxes;
+  const step = span / 65535, keep = [];
   if (bytes.length !== 9 * n) throw new Error('서울 원거리 건물 자료 크기 오류');
   for (let i = 0; i < n; i++) {
     const x = bytes.readUInt16LE(i * 2), z = bytes.readUInt16LE((n + i) * 2);
-    if (Math.hypot(meta.west + step * x - east, meta.north - step * z - north) <= radius) keep.push(i);
+    if (Math.hypot(west + step * x - east, top - step * z - north) <= radius) keep.push(i);
   }
   if (sortByEast) keep.sort((a, b) => bytes.readUInt16LE(2 * a) - bytes.readUInt16LE(2 * b));
   return selectedBoxes(bytes, n, keep);
@@ -34,10 +35,11 @@ function selectedBoxes(bytes, n, keep) {
 export function boxGrid(bytes, meta, save) {
   const west = 191040, north = 558720, size = 1920, side = 8;
   const bins = Array.from({ length: side * side }, () => []);
-  const n = meta.boxes.count, unit = meta.span / 65535;
+  const { count: n, west: left = meta.west, north: top = meta.north, span = meta.span } = meta.boxes;
+  const unit = span / 65535;
   for (let i = 0; i < n; i++) {
-    const column = Math.floor((meta.west + unit * bytes.readUInt16LE(2 * i) - west) / size);
-    const row = Math.floor((north - meta.north + unit * bytes.readUInt16LE(2 * (i + n))) / size);
+    const column = Math.floor((left + unit * bytes.readUInt16LE(2 * i) - west) / size);
+    const row = Math.floor((north - top + unit * bytes.readUInt16LE(2 * (i + n))) / size);
     if (row >= 0 && row < side && column >= 0 && column < side) bins[row * side + column].push(i);
   }
   const cells = bins.map(ids => ids.length ? { file: save('block', selectedBoxes(bytes, n, ids)), count: ids.length } : null);
@@ -69,6 +71,8 @@ export async function packSeoulDistance(root) {
     return file;
   };
   const boxes = readFileSync(join(folder, meta.boxes.file)), radius = 3400;
+  writeFileSync(join(folder, meta.boxes.file + '.gz'), gzipSync(boxes, { level: 9 }));
+  meta.boxes.packed = true;
   const centres = [regions.namsan, regions.jongno, epsg5186(126.97686, 37.57591)];
   // Overhead views use the 96 × 75 m grid. Crop its footprint plus 900 m on
   // each side without resampling. Ground views still use the full ridge image.

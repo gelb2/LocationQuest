@@ -13,6 +13,18 @@ const shared = {
   light: new THREE.MeshStandardMaterial({ color: 0x9c9686, emissive: 0xffe2a8, emissiveIntensity: .35, roughness: .2, metalness: .2 }), tail: new THREE.MeshStandardMaterial({ color: 0x4a0b0b, emissive: 0xff2418, emissiveIntensity: .8, roughness: .3 }),
 };
 Object.assign(shared, {
+  radome: plain(0x57777a, .68, .13, .2), grayRadome: plain(0x424750, .77, .11, .13),
+  goldGlass: new THREE.MeshStandardMaterial({ color: 0x8c7048, roughness: .19, metalness: .48, envMapIntensity: 1.0, transparent: true, opacity: .51, depthWrite: false }),
+  airGlass: new THREE.MeshStandardMaterial({ color: 0x293c45, roughness: .21, metalness: .4, envMapIntensity: 1.0, transparent: true, opacity: .57, depthWrite: false }),
+  tintedAirGlass: new THREE.MeshStandardMaterial({ color: 0x202f36, roughness: .25, metalness: .37, envMapIntensity: .68, transparent: true, opacity: .63, depthWrite: false }),
+  hudGlass: new THREE.MeshStandardMaterial({ color: 0x457d66, roughness: .18, transparent: true, opacity: .39, depthWrite: false }),
+  seat: plain(0x343931, .94, .02, .15), belt: plain(0x777868, .9, 0, .14),
+  screen: new THREE.MeshStandardMaterial({ color: 0x203034, emissive: 0x294441, emissiveIntensity: .18, roughness: .48 }),
+  framePaint: plain(0x414540, .72, .13, .08),
+  ductWall: plain(0x141617, .79, .22, .12, { envMapIntensity: .56, side: THREE.DoubleSide }),
+  panelEdge: plain(0x383938, .78, .1, .12), fastener: plain(0x696967, .7, .31, .15),
+  duct: plain(0x252628, .85, .34, .16), optic: plain(0x30414b, .13, .69, .05),
+  podMetal: plain(0x696b65, .57, .49, .18), brightMetal: plain(0x8c8e88, .28, .76, .1),
   canopy: new THREE.MeshStandardMaterial({ color: 0x1b2a2e, roughness: .06, metalness: .55, envMapIntensity: 1.9, transparent: true, opacity: .62, depthWrite: false }), yellow: plain(0x8a5c08, .5, .15, .3), green: new THREE.MeshStandardMaterial({ color: 0x0b3a18, emissive: 0x2cff66, emissiveIntensity: 1.2, roughness: .3 }), nozzle: plain(0x1f1d1a, .42, .85, .6), bomb: plain(0x141a0e, .7, .3, .4),
 });
 for (const name of ['steel', 'gun', 'rubber', 'bore']) shared[name].userData.dark = true;
@@ -64,7 +76,7 @@ export function acceptModel(spec, { art, tiers }) {
   return skin;
 }
 
-const names = { body: 'bodyPivot', turret: 'turretGrp', gun: 'barrelRecoilGrp', mg: 'mgGrp', chin: 'chinGunGrp', rotor: 'mainRotor', tail: 'tailRotor' };
+const names = { body: 'bodyPivot', turret: 'turretGrp', gun: 'barrelRecoilGrp', mg: 'mgGrp', chin: 'chinGunGrp', rotor: 'mainRotor', rotorUpper: 'upperRotor', tail: 'tailRotor' };
 const rules = { // 체력·반지름·겨누는 높이·체력 막대는 게임 규칙이라 종류마다 정해진 값 그대로다(meshes.js 원본 값).
   heavy: { maxHp: 180, radius: 3.5, aimY: 1.75, hpY: 4.6, barW: 4.6 }, light: { maxHp: 75, radius: 2.7, aimY: 1.45, hpY: 4.2, barW: 3.6 }, air: { maxHp: 45, radius: 3.2, aimY: .2, hpY: 3.7, barW: 4.2 },
 };
@@ -91,8 +103,9 @@ export function buildUnit(kind, spec, tier = 0) {
     const { track } = yard, count = Math.round(track.loop.length / track.pitch), shoes = new THREE.InstancedMesh(track.shoeGeo ??= shoeOf(track, tiers), shoeMaterial(), count * 2);
     shoes.castShadow = false; shoes.receiveShadow = true; shoes.frustumCulled = false; unit.trackShoeMesh = shoes; unit.track = { ...track, count }; root.add(shoes); layShoes(unit.track, shoes, 0);
   }
-  if (spec.kind === 'heli') { unit.barrelRecoilGrp = groups.gun; if (yard.disk) { const disk = new THREE.Mesh(new THREE.CircleGeometry(yard.disk, 40), blur); disk.rotation.x = -Math.PI / 2; disk.userData.isBlurDisk = true; groups.rotor.add(disk); } unit.navStrobe = new THREE.Mesh(strobe, strobeMat); unit.navStrobe.position.set(...yard.strobe); groups.body.add(unit.navStrobe); }
+  if (spec.kind === 'heli') { unit.barrelRecoilGrp = groups.gun; if (yard.disk) { const disk = new THREE.Mesh(new THREE.CircleGeometry(yard.disk, 40), blur); disk.rotation.x = -Math.PI / 2; disk.userData.isBlurDisk = true; groups.rotor.add(disk); } unit.navStrobe = new THREE.Mesh(strobe, strobeMat); unit.navStrobe.name = 'Navigation strobe'; unit.navStrobe.position.set(...yard.strobe); groups.body.add(unit.navStrobe); }
   if (yard.bombs) { unit.pylonBombs = yard.bombs.map((_, i) => groups['bomb' + i]); unit.burners = yard.burners; unit.shade = yard.shade; }
+  if (yard.leadingEdges) unit.leadingEdges = yard.leadingEdges.map(name => groups[name]);
   unit.ports = yard.ports ?? {}; unit.roll = yard.roll;
   // 총구의 불꽃 자리
   const [big, mg, coax] = flashes[kind] ?? flashes.heavy, put = (key, size, parent, at) => { if (!parent || !at) return; const f = unit[key] = makeEnemyMuzzleFlash(size, 0xffdf99); f.position.set(...at); parent.add(f); };

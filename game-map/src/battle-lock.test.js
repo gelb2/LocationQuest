@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera } from 'three';
 import { targetLock } from './battle/target-lock.js';
-import { lockMark, lockScale, lockStatus } from './battle/lock-mark.js';
+import { lockMark, lockScale, lockStatus, switchKeyScale } from './battle/lock-mark.js';
 import { gunDirector, gunPriority } from './battle/gun-director.js';
 import { projectSubject } from './battle/subject.js';
+import { stencilWidth } from './battle/stencil.js';
 
 const tank = { x: 0, y: 0, z: 0 };
 const enemy = (id, x, z, kind = 'heavy') => ({
@@ -13,6 +14,8 @@ const enemy = (id, x, z, kind = 'heavy') => ({
 const allowed = (mode, unit) => mode === 'both' || (mode === 'air') === (unit.kind === 'air');
 const choose = (lock, list, current, driven = false, mode = 'both', yaw = 0) =>
   lock.select(list, tank, yaw, driven, allowed, mode, current);
+const inBattle = (lock, list, current, time, pitchBlocked = false) =>
+  lock.select(list, tank, 0, true, allowed, 'both', current, { origin: tank, min: 14, max: 148, time, pitchBlocked });
 
 test('차체 앞 좌우 100도에서 가까운 표적을 잡고 직접 조종할 때는 뒤도 본다', () => {
   const ahead = enemy(3, 0, 40), behind = enemy(1, 0, -7);
@@ -57,6 +60,86 @@ test('다른 후보가 없으면 놓고 새 후보가 들어오거나 버튼을 
   assert.equal(choose(lock, [a, b], b), a);
 });
 
+test('바꿀 적은 사격 방침과 조종 범위를 따르고 실제 전환만 기록한다', () => {
+  let switched = 0;
+  const lock = targetLock(() => switched++);
+  const a = enemy(1, 0, 20), rear = enemy(2, 0, -20), air = enemy(3, 0, 30, 'air');
+  const list = [a, rear, air];
+  assert.equal(choose(lock, list, a, false, 'ground'), a);
+  assert.equal(lock.canSwitch, false);
+  lock.next();
+  assert.equal(choose(lock, list, a, false, 'ground'), null);
+  assert.equal(switched, 0);
+  lock.next();
+  assert.equal(choose(lock, list, null, false, 'ground'), a);
+  assert.equal(switched, 0);
+  assert.equal(choose(lock, list, a, true, 'ground'), a);
+  assert.equal(lock.canSwitch, true);
+  lock.next();
+  assert.equal(choose(lock, list, a, true, 'ground'), rear);
+  assert.equal(switched, 1);
+  a.root.visible = false;
+  assert.equal(choose(lock, list, rear, true, 'ground'), rear);
+  assert.equal(lock.canSwitch, false);
+  assert.equal(choose(lock, list, rear), air);
+  assert.equal(switched, 1);
+});
+
+test('주포 사거리와 양끝을 적용하고 R은 사거리 안에서만 돈다', () => {
+  const lock = targetLock(), close = enemy(1, 0, 13), own = enemy(2, 0, 14), edge = enemy(3, 0, 148), far = enemy(4, 0, 149);
+  assert.equal(inBattle(lock, [close, far], null, 0), null);
+  const group = [close, own, edge, far];
+  assert.equal(inBattle(lock, group, null, 0), own);
+  lock.next();
+  assert.equal(inBattle(lock, group, own, .1), edge);
+  lock.next();
+  assert.equal(inBattle(lock, group, edge, .2), own);
+});
+
+test('해제 거리 밖에 1.5초가 이어져야 놓고 다시 사거리에 들어오면 잡는다', () => {
+  const lock = targetLock(), target = enemy(1, 0, 148);
+  assert.equal(inBattle(lock, [target], null, 0), target);
+  target.root.position.z = 165;
+  assert.equal(inBattle(lock, [target], target, 3), target);
+  assert.equal(lock.outOfRange, false);
+  target.root.position.z = 172;
+  assert.equal(inBattle(lock, [target], target, 4), target);
+  assert.equal(lock.outOfRange, true);
+  target.root.position.z = 169;
+  assert.equal(inBattle(lock, [target], target, 5), target);
+  target.root.position.z = 172;
+  assert.equal(inBattle(lock, [target], target, 6), target);
+  assert.equal(inBattle(lock, [target], target, 7.49), target);
+  assert.equal(inBattle(lock, [target], target, 7.5), null);
+  assert.equal(lock.outOfRange, false);
+  assert.equal(lock.suppressed(target), true);
+  target.root.position.z = 148;
+  assert.equal(inBattle(lock, [target], null, 8), target);
+  assert.equal(lock.suppressed(target), false);
+});
+
+test('바깥 표적은 사거리 안의 적으로 바로 갈아탄다', () => {
+  const lock = targetLock(), target = enemy(1, 0, 145), other = enemy(2, 0, 150);
+  assert.equal(inBattle(lock, [target, other], null, 0), target);
+  target.root.position.z = 155;
+  other.root.position.z = 140;
+  assert.equal(inBattle(lock, [target, other], target, .1), other);
+  assert.equal(lock.canSwitch, false);
+  assert.equal(lock.suppressed(target), true);
+});
+
+test('포 각도 한계가 4초 이어지면 다른 적을 잡고 놓은 적을 3초 뺀다', () => {
+  const lock = targetLock(), above = enemy(1, 0, 20, 'air'), other = enemy(2, 0, 30);
+  assert.equal(inBattle(lock, [above, other], above, 0, true), above);
+  assert.equal(inBattle(lock, [above, other], above, 3, false), above);
+  assert.equal(inBattle(lock, [above, other], above, 4, true), above);
+  assert.equal(inBattle(lock, [above, other], above, 7.99, true), above);
+  assert.equal(inBattle(lock, [above, other], above, 8, true), other);
+  assert.equal(lock.suppressed(above), true);
+  assert.equal(inBattle(lock, [above], other, 10.99), null);
+  assert.equal(inBattle(lock, [above], null, 11), above);
+});
+
 test('표식의 상태와 간격, 선의 끝, 흰 글자 구간을 계산한다', () => {
   assert.equal(lockStatus(false, true), 'OUT OF RANGE');
   assert.equal(lockStatus(true, false), 'TRACK');
@@ -82,6 +165,47 @@ test('표식은 화면의 짧은 변을 따라 커지고 배율에 상한과 하
   assert.equal(lockScale(844, 390), 1.25);
   assert.equal(lockScale(390, 844), 1.25);
   assert.equal(lockScale(1920, 1080), 2.2);
+});
+
+test('작은 R까지 창 왼쪽에 놓고 화살표에는 붙이지 않는다', () => {
+  const mark = {}, label = 'LOCKED';
+  const subject = { left: 100, right: 115, top: 104, bottom: 123, inside: true };
+  const feeds = [{ left: 169, right: 238, top: 10, bottom: 102 }];
+  lockMark(mark, subject, 250, 320, 1, label, '', feeds);
+  assert.equal(mark.switchX, null);
+  assert.equal(mark.x, 131);
+  lockMark(mark, subject, 250, 320, 1, label, '', feeds, true);
+  assert.equal(mark.switchX, mark.x + stencilWidth(label) + 6);
+  assert.equal(mark.labelRight, mark.switchX + stencilWidth('R') * switchKeyScale);
+  assert.ok(mark.labelRight < feeds[0].left);
+  lockMark(mark, { x: 310, y: 50, inside: false }, 250, 320, 1, label, '', feeds, true);
+  assert.equal(mark.switchX, null);
+});
+
+test('긴 표적 이름까지 창의 왼쪽으로 옮기고 자리가 좁으면 두 창 아래에 둔다', () => {
+  const mark = {}, label = 'LOCKED', name = '[RUS] T-90M';
+  const subject = { left: 100, right: 115, top: 104, bottom: 123, inside: true };
+  const feeds = [{ left: 172, right: 238, top: 10, bottom: 102 }, { left: 172, right: 238, top: 114, bottom: 206 }];
+  lockMark(mark, subject, 250, 320, 1, label, name, feeds);
+  assert.ok(mark.nameX + stencilWidth(name) < feeds[0].left);
+  assert.equal(mark.y, 85);
+  for (const box of feeds) box.left = 56;
+  lockMark(mark, subject, 250, 320, 1, label, name, feeds);
+  assert.ok(mark.y - 8 > feeds[1].bottom);
+});
+
+test('화면 밖 화살표는 두 창의 가장자리를 지나 표적을 가리킨다', () => {
+  const mark = {}, subject = { x: 310, y: 50, inside: false };
+  const feeds = [{ left: 172, right: 238, top: 10, bottom: 102 }, { left: 172, right: 238, top: 114, bottom: 206 }];
+  lockMark(mark, subject, 250, 320, 1, 'LOCKED', '', feeds);
+  assert.deepEqual([mark.x, mark.y, mark.angle], [159, 50, 0]);
+  subject.y = 190;
+  lockMark(mark, subject, 250, 320, 1, 'LOCKED', '', feeds);
+  assert.deepEqual([mark.x, mark.y, mark.angle], [159, 190, 0]);
+  for (const box of feeds) box.left = 20;
+  lockMark(mark, subject, 250, 320, 1, 'LOCKED', '', feeds);
+  assert.deepEqual([mark.x, mark.y], [238, 219]);
+  assert.ok(mark.angle < 0);
 });
 
 test('화면 높이의 12%부터 4순위로 내리고 화염방사기는 뺀다', () => {
@@ -150,6 +274,13 @@ test('2초가 지나면 이어지던 추적을 새 요청처럼 다시 넣지 �
   assert.equal(gun.finish().target, side);
   gun.begin(2.2); gun.offer('main', main, 1, false);
   assert.equal(gun.finish().target, side);
+});
+
+test('놓은 표적을 중계하고 있으면 2초가 되기 전에도 새 표적으로 바꾼다', () => {
+  const gun = gunDirector(), a = enemy(1, 0, 20), b = enemy(2, 0, 40);
+  gun.begin(0); gun.offer('pod', a, 1); gun.finish();
+  gun.begin(.1); gun.drop(); gun.offer('main', b, 4);
+  assert.equal(gun.finish().target, b);
 });
 
 test('4순위는 부포 표적부터 비추고 주포 표적만 남아도 창을 연다', () => {

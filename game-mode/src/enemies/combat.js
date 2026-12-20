@@ -188,7 +188,7 @@ export function damageEnemy(enemy, dmg, hitPos) {
         angVel: enemy.isJet
           ? new THREE.Vector3(0.4, (Math.random() - 0.5) * 1.2, (Math.random() < 0.5 ? -1 : 1) * 5.2)
           : new THREE.Vector3((Math.random() - 0.5) * 3.2, (Math.random() < 0.5 ? -1 : 1) * 5.8, (Math.random() - 0.5) * 3.8),
-        mainRotor: enemy.mainRotor,
+        mainRotor: enemy.mainRotor, upperRotor: enemy.upperRotor,
         age: 0, holdDur: 8.5, fadeDur: 2.2, smokeCd: 0
       });
     } else {
@@ -261,11 +261,17 @@ function inFront(enemy, sin, cos) {
   return dx * sin + dz * cos >= frontArc * Math.hypot(dx, dz);
 }
 
-export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts) {
+const fireControl = { origin: null, time: 0, min: 0, max: 0, pitchBlocked: false };
+export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts, pitchBlocked = false) {
   const spec = FCS_SPECS[turretKey];
   const roeMode = weaponTargetModes[turretKey] || 'both';
   if (field.ready && turretKey === 'main') {
-    const target = field.targetLock.select(enemies, tankRoot.position, field.navigation?.stops.length ? field.travelYaw() : tankRoot.rotation.y, field.driven(), matchesTargetMode, roeMode, currentTarget);
+    fireControl.origin = originWorld;
+    fireControl.time = field.clock;
+    fireControl.min = spec.minRange;
+    fireControl.max = spec.maxRange;
+    fireControl.pitchBlocked = pitchBlocked;
+    const target = field.targetLock.select(enemies, tankRoot.position, field.navigation?.stops.length ? field.travelYaw() : tankRoot.rotation.y, field.driven(), matchesTargetMode, roeMode, currentTarget, fireControl);
     const distance = target ? originWorld.distanceTo(target.root.position) : Infinity;
     field.mainInRange = distance >= spec.minRange && distance <= spec.maxRange;
     if (field.mainInRange) claimedCounts.set(target.id, 1);

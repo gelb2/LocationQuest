@@ -142,6 +142,7 @@ ownStyles(entry);
 document.querySelector('.panel').appendChild(entry);
 document.getElementById('btn-lab').onclick = () => toggleLab();
 window.addEventListener('keydown', e => {
+  if (document.getElementById('battle-hud')?.hidden) return;
   if (e.code === 'KeyL' && (!e.repeat || !document.body.hasAttribute('data-battle')) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) { e.preventDefault(); toggleLab(); }
 });
 if (new URLSearchParams(location.search).has('lab')) toggleLab(true);

@@ -100,6 +100,7 @@ export function edgeMarkers() {
 export function openContacts(field, late, camera, tank, enemies, projectiles) {
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
   canvas.id = 'battle-contacts';
+  canvas.hidden = true;
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5';
   document.body.append(canvas);
@@ -219,7 +220,7 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
   function drawArrow(row, x, y) {
     const locked = row === lockRow;
     ctx.globalAlpha = arrowAlpha(field.attacking(row.unit), clock);
-    ctx.fillStyle = locked ? lockColors[lockStatus(field.mainInRange, field.mainAligned)] : contactColor(row.unit);
+    ctx.fillStyle = locked ? lockColors[lockStatus(!field.targetLock.outOfRange, field.mainInRange && field.mainAligned)] : contactColor(row.unit);
     ctx.beginPath(); traceArrow(ctx, x, y, row.angle, arrowSize(locked, phone)); ctx.fill(); ctx.stroke();
   }
 
@@ -259,7 +260,7 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
     ctx.fill();
     if (locked) { ctx.globalAlpha = 1; ctx.stroke(); }
   }
-  return { draw, map, dispose() {
+  return { draw, map, show(on) { canvas.hidden = !on; if (on) measure(); }, dispose() {
     removeEventListener('resize', measure); resize.disconnect(); mode.disconnect(); canvas.remove();
   } };
 }

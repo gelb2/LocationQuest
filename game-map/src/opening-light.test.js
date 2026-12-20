@@ -1,0 +1,52 @@
+// 정본: [해의 길](../../design/LIGHTING-EFFECTS-CANON.md#해의-길)
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { flightClock, openingLight } from './mapped/flight-clock.js';
+import { balanceMapDusk, sunLight } from './lighting.js';
+import { clockAfter, clockFor, clockText, dayTimeOf } from './sun-path.js';
+
+const open = (query, today = { day: 355, minute: 135 }) => openingLight(new URLSearchParams(query), today);
+
+test('탐색과 전투는 도시와 현재 시각에 관계없이 첫 비행과 같은 노을에 연다', () => {
+  for (const city of ['seoul', 'gwangju']) for (const mode of ['view=2d', 'view=3d', 'battle=1']) {
+    const query = 'city=' + city + '&' + mode;
+    for (const today of [{ day: 1, minute: 0 }, { day: 225, minute: 750 }, { day: 365, minute: 1439 }]) {
+      const { clock } = open(query, today);
+      assert.deepEqual(clock, flightClock);
+      assert.equal(clockText(clock.minute), '19:10');
+      assert.equal(dayTimeOf(clock), 'dusk');
+    }
+  }
+});
+
+test('주소가 시각과 날을 지정하면 그 값을 쓰고 잘못된 시각은 기본값으로 연다', () => {
+  for (const name of ['dawn', 'day', 'dusk', 'night']) {
+    assert.deepEqual(open('light=' + name), { named: name, clock: clockFor(name, 355) });
+  }
+  assert.deepEqual(open('clock=00:00&light=day'), { clock: { day: 355, minute: 0 } });
+  assert.deepEqual(open('clock=13:51&date=1-1'), { clock: { day: 1, minute: 831 } });
+  assert.deepEqual(open('date=1-1'), { clock: { day: 1, minute: 1150 } });
+  assert.deepEqual(open('light=unknown&clock=26:00'), { clock: flightClock });
+});
+
+test('타임랩스와 사용자가 옮긴 시각은 다음 열기의 기본값을 바꾸지 않는다', () => {
+  const { clock } = open('');
+  clock.minute = 725;
+  assert.equal(clockAfter(clock, 10).minute, 735);
+  assert.equal(open('').clock.minute, 1150);
+  assert.equal(flightClock.minute, 1150);
+});
+
+test('지도 노을의 하늘빛과 햇빛 색을 보정하고 낮과 밤의 빛을 유지한다', () => {
+  const dusk = sunLight(flightClock);
+  const { color, intensity } = dusk.sun, sky = dusk.sky.intensity;
+  balanceMapDusk(dusk);
+  assert.notEqual(dusk.sun.color, color);
+  assert.equal(dusk.sun.intensity, intensity);
+  assert.equal(dusk.sky.intensity, sky + .18);
+  for (const minute of [540, 831, 1260]) {
+    const when = { day: flightClock.day, minute }, profile = sunLight(when);
+    balanceMapDusk(profile);
+    assert.deepEqual(profile, sunLight(when));
+  }
+});

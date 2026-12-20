@@ -248,6 +248,26 @@ const filmShader = `
     gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
   }`;
 
+const flightShader = `
+  varying vec2 at;
+  uniform sampler2D picture, depthMap, glow;
+  uniform mat4 toWorld;
+  uniform vec3 eye, hazeColor, horizon;
+  void main() {
+    vec3 color = texture2D(picture, at).rgb;
+    float depth = texture2D(depthMap, at).r;
+    if (depth < 1.) {
+      vec4 p = toWorld * vec4(vec3(at, depth) * 2. - 1., 1.);
+      float away = length(p.xyz / p.w - eye);
+      color = mix(color, hazeColor, .52 * smoothstep(1300., 14200., away));
+      color = mix(color, horizon, smoothstep(12000., 20000., away));
+    }
+    color += textureLod(glow, at, 1.5).rgb * .12;
+    gl_FragColor = vec4(color, 1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+
 const shrinkShader = `
   varying vec2 at;
   uniform sampler2D source;
@@ -290,6 +310,9 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     filmPass.defines.BOARD = 1;
     filmPass.uniforms.boardBase = value(board.base);
   }
+  const flightPass = pass(flightShader, {
+    ...shared, picture: value(picture.texture), glow: value(glow.texture), horizon: value(new THREE.Color()),
+  }, { toneMapped: true });
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
   const rawPass = pass('varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
@@ -321,11 +344,12 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
         filmPass.needsUpdate = true;
       }
     },
-    resize() {
+    resize(battle) {
+      const divisor = battle ? Math.max(4, part) : part;
       renderer.getDrawingBufferSize(size);
       picture.setSize(size.x, size.y);
       cache.resize();
-      air.setSize(Math.ceil(size.x / part), Math.ceil(size.y / part));
+      air.setSize(Math.ceil(size.x / divisor), Math.ceil(size.y / divisor));
       mirror.setSize(air.width, air.height);
       glow.setSize(Math.max(16, size.x >> 2), Math.max(16, size.y >> 2));
       airPass.uniforms.texel.value.set(1 / air.width, 1 / air.height);
@@ -340,6 +364,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       f.sunMist.value.set(profile.sun.color).multiplyScalar(own.sun);
       f.mistColor.value.set(own.color);
       shared.hazeColor.value.set(profile.fog);
+      flightPass.uniforms.horizon.value.set(profile.sky.horizon ?? profile.fog);
       mirrorPass.uniforms.skyTop.value.set(profile.sky.gradient[0]);
       wet = own.wet > .05;
       f.hazeFar.value = own.far;
@@ -351,15 +376,19 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     post(on) { raw = !on; },
     /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
     far(end, ridges = 0) { filmPass.uniforms.farEnd.value = end; filmPass.uniforms.ridgeEnd.value = ridges; },
-    render(scene, camera, seconds, target) {
+    render(scene, camera, seconds, target, output = null) {
       filmPass.uniforms.aim.value.copy(target);
       camera.getWorldDirection(filmPass.uniforms.forward.value);
       cache.render(scene, camera);
-      if (raw) return draw(rawPass, null);
+      if (raw) return draw(rawPass, output);
       camera.updateMatrixWorld();
       shared.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
       shared.eye.value.copy(camera.position);
-      shared.overview.value = !camera.isPerspectiveCamera;
+      if (camera.userData.seoulFlight) {
+        draw(shrink, glow);
+        return draw(flightPass, output);
+      }
+      shared.overview.value = !camera.isPerspectiveCamera || camera.userData.mapAerial === true;
       airPass.uniforms.seconds.value = seconds;
       airPass.uniforms.spread.value = camera.projectionMatrix.elements[5] / 2;
       airPass.uniforms.shadowMap.value = sun.shadow.map.depthTexture;
@@ -371,12 +400,12 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
         draw(mirrorPass, mirror);
       }
       draw(shrink, glow);
-      draw(filmPass, null);
+      draw(filmPass, output);
     },
     dispose() {
       for (const target of [picture, air, mirror, glow]) target.dispose();
       picture.depthTexture.dispose();
-      for (const material of [airPass, mirrorPass, filmPass, shrink, rawPass]) material.dispose();
+      for (const material of [airPass, mirrorPass, filmPass, flightPass, shrink, rawPass]) material.dispose();
       cache.dispose();
       quad.dispose();
     },

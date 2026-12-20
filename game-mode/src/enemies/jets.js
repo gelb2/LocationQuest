@@ -40,7 +40,7 @@ export function buildFighterJetMesh(tier = 0, spec = specOf('jet')) {
   hpGroup.add(fill);
   root.add(hpGroup);
 
-  return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, shadowMesh: shGrp, spec };
+  return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, leadingEdges: unit.leadingEdges, shadowMesh: shGrp, spec };
 }
 
 // 폭탄은 한 번 만들어 두고 같은 지오메트리로 떨어뜨린다.
@@ -69,6 +69,18 @@ function spawnFreeFallBomb(pos, vel, owner) {
 
 function spawnJetFlare(pos, vel) {
   jetFlares.push({ pos: pos.clone(), vel: vel.clone(), age: 0, life: 1.55, emitCd: 0 });
+}
+
+function placeJetShadow(e, yaw) {
+  e.shadowMesh.visible = e.root.visible && e.jetProgress > -185 && e.jetProgress < 175;
+  if (!e.shadowMesh.visible) return;
+  const { x, y, z } = e.root.position;
+  const sx = x + e.jetDir.x * 10, sz = z + e.jetDir.z * 10;
+  const ground = sampleTerrainHeight(sx, sz);
+  const scale = THREE.MathUtils.clamp(1.65 - (y - ground) / 170, .75, 1.55);
+  e.shadowMesh.position.set(sx, ground + .26, sz);
+  e.shadowMesh.rotation.y = yaw ?? Math.atan2(e.jetDir.x, e.jetDir.z);
+  e.shadowMesh.scale.set(scale, 1, scale);
 }
 
 function setupJetSortiePass(e, initialDelay = 0, arrival) {
@@ -108,7 +120,7 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
 
   e.root.position.set(aimX - dirX * start, pullout + 104 * ((start - 12) / 233) ** 1.35, aimZ - dirZ * start);
   e.root.visible = initialDelay <= 0;
-  e.shadowMesh.visible = initialDelay <= 0;
+  placeJetShadow(e);
   return true;
 }
 
@@ -120,7 +132,7 @@ export function spawnFighterJetSortie(initialDelay = 0, arrival) {
     id: late.enemySeq++, kind: 'air', isJet: true, country: jm.spec.country, name: jm.spec.name, alive: true, crushLevel: 99, stationary: true,
     hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW, spec: jm.spec,
     root: jm.root, bodyPivot: jm.bodyPivot, hpGroup: jm.hpGroup, fill: jm.fill, fillMat: jm.fillMat,
-    abCones: jm.abCones, pylonBombs: jm.pylonBombs, shadowMesh: jm.shadowMesh,
+    abCones: jm.abCones, pylonBombs: jm.pylonBombs, leadingEdges: jm.leadingEdges, shadowMesh: jm.shadowMesh,
     turretGrp: null, wheels: [], mainRotor: null, tailRotor: null,
     barrelRecoilGrp: null, muzzleFlash: null, mgGrp: null, mgFlash: null, coaxFlash: null,
     chinGunGrp: null, trackShoeMesh: null, navStrobe: null,
@@ -180,21 +192,17 @@ export function updateJetEnemy(e, dt) {
   const yaw = Math.atan2(e.jetDir.x, e.jetDir.z);
   e.root.rotation.set(0, yaw, 0);
   e.bodyPivot.rotation.set(pitchRad, 0, bankRad);
+  if (e.leadingEdges) {
+    const angle = 0.025 + Math.max(0, -pitchRad) * 0.31;
+    for (const edge of e.leadingEdges) edge.rotation.x += (angle - edge.rotation.x) * Math.min(1, dt * 9);
+  }
 
   // Afterburner flare scaling
   e.abCones.forEach(ab => {
     ab.scale.set(0.9 + Math.random() * 0.2, abScale, 0.9 + Math.random() * 0.2);
   });
 
-  // Ground-sweeping shadow silhouette (leads slightly ahead for cinematic readability)
-  const shX = wx + e.jetDir.x * 10;
-  const shZ = wz + e.jetDir.z * 10;
-  const shY = sampleTerrainHeight(shX, shZ);
-  e.shadowMesh.visible = p > -185 && p < 175;
-  e.shadowMesh.position.set(shX, shY + 0.26, shZ);
-  e.shadowMesh.rotation.y = yaw;
-  const shScale = THREE.MathUtils.clamp(1.65 - (wy - shY) / 170, 0.75, 1.55);
-  e.shadowMesh.scale.set(shScale, 1, shScale);
+  placeJetShadow(e, yaw);
 
   // 접근음 → 머리 위 통과음 → 이탈음. 파일이 없으면 원본처럼 통과음 하나만 낸다.
   audio.playJetPass(e.jetPass, -p / e.jetSpeed, e.root.position);

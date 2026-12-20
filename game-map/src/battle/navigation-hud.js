@@ -23,6 +23,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   }
   const follow = plan => set(plan.stops, plan.id);
   const address = destinationQuery(query.get('to'), frame, contains, name);
+  let active = false, start = () => {};
   if (argos) {
     const emit = (type, detail) => {
       if (!controller.signal.aborted) window.dispatchEvent(new CustomEvent('lq:argos-' + type, { detail }));
@@ -44,6 +45,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     nav.onReplan = deviation => emit('route', { deviation });
     let waterAt = -Infinity;
     nav.onStep = (stop, reached, stopped) => {
+      if (!active) return;
       run.update(position.x, position.z, field.clock * 1000, stop, reached, stopped);
       if (field.clock < waterAt) return;
       waterAt = field.clock + .12;
@@ -52,10 +54,12 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       run.water(!deck && field.ford.wet && field.hanAt(position.x, position.z), bridge);
     };
     window.addEventListener('lq:argos-reboot', () => laps.reboot(nav.stops[0]), { signal: controller.signal });
-    if (address.length) {
-      set(address.map(stop => presets.find(place => Math.hypot(place.at[0] - stop.at[0], place.at[1] - stop.at[1]) < 15) ?? stop));
-    } else if (!document.body.hasAttribute('data-battle-lab')) follow(autoPlan(argos.plans, run.progress));
-  } else if (address.length) set(address);
+    start = () => {
+      if (address.length) set(address.map(stop => presets.find(place =>
+        Math.hypot(place.at[0] - stop.at[0], place.at[1] - stop.at[1]) < 15) ?? stop));
+      else if (!document.body.hasAttribute('data-battle-lab')) follow(autoPlan(argos.plans, run.progress));
+    };
+  } else if (address.length) start = () => set(address);
 
   const mini = smallMap(field, frame, contacts, argos?.final);
   const large = largeMap(nav, mini.button, name, contains, set, contacts, mapPlaces(city, frame, nav.grid), presets, argos);
@@ -78,6 +82,8 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     get plans() { return argos?.plans; },
     get activePlan() { return activePlan; },
     follow, open: () => mini.button.click(),
+    close() { active = false; large.close(); },
+    start() { active = true; start?.(); start = undefined; },
     draw(now) {
       if (track) {
         const current = track(position.x, position.z, now);

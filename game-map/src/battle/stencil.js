@@ -11,14 +11,14 @@ const strokes = {
 };
 export const stencilWidth = text => text.length * 6 - 2;
 
-export function traceStencil(ctx, text, x, y) {
-  for (let i = 0; i < text.length; i++, x += 6) {
+export function traceStencil(ctx, text, x, y, scale = 1) {
+  for (let i = 0; i < text.length; i++, x += 6 * scale) {
     const glyph = strokes[text[i]];
     if (!glyph) continue;
     for (let j = 0; j < glyph.length; j += 2) {
       const a = glyph.charCodeAt(j) - 48, b = glyph.charCodeAt(j + 1) - 48;
-      ctx.moveTo(x + a % 3 * 2, y - 6 + Math.floor(a / 3) * 3);
-      ctx.lineTo(x + b % 3 * 2, y - 6 + Math.floor(b / 3) * 3);
+      ctx.moveTo(x + a % 3 * 2 * scale, y + (Math.floor(a / 3) * 3 - 6) * scale);
+      ctx.lineTo(x + b % 3 * 2 * scale, y + (Math.floor(b / 3) * 3 - 6) * scale);
     }
   }
 }

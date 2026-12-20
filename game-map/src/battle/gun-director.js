@@ -37,6 +37,7 @@ export function gunDirector() {
       best.rank = next.rank = continuing = 0;
       best.target = next.target = null;
     },
+    drop() { view.target = null; view.source = ''; view.rank = 0; phase('hidden'); },
     offer(source, target, rank, request = true) {
       if (!rank) return;
       if (prefer(best, source, rank)) {

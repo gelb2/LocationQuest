@@ -90,8 +90,12 @@ export function paintSkin(sheet, parts, paint, marks = [], make = () => document
       if (paint.kind === 'pixel') { const g0 = paint.pixel ?? .12; q = q.map(t => floor(t / g0) * g0); }
       const tone = n3(q[0] * .9 + shift, q[1] * .9, q[2] * .9) * .6 + n3(q[0] * 3.1, q[1] * 3.1 + shift, q[2] * 3.1) * .4, mottle = n3(q[0] * 14 + 9, q[1] * 14, q[2] * 14);
       let col = base, stretch = paint.kind === 'stripe' ? [1.7, 2.4, .55] : [1, 1, .72];
-      for (let i = 1; i < colors.length; i++) { const f = n3(q[0] * s * stretch[0] + i * 17.1 + shift, q[1] * s * stretch[1] + i * 5.7, q[2] * s * stretch[2] + i * 11.3) * .78 + n3(q[0] * s * 2.6 + i * 3, q[1] * s * 2.6 + shift, q[2] * s * 2.6) * .22; if (f > (paint.cut?.[i] ?? .56)) col = colors[i]; }
-      const f = 1 + (tone - .5) * .3 + (mottle - .5) * .07, o = (y * W + x) * 4; px[o] = col[0] * f; px[o + 1] = col[1] * f; px[o + 2] = col[2] * f; px[o + 3] = 255;
+      for (let i = 1; i < colors.length; i++) { const f = n3(q[0] * s * stretch[0] + i * 17.1 + shift, q[1] * s * stretch[1] + i * 5.7, q[2] * s * stretch[2] + i * 11.3) * .78 + n3(q[0] * s * 2.6 + i * 3, q[1] * s * 2.6 + shift, q[2] * s * 2.6) * .22; const edge = paint.cut?.[i] ?? .56;
+        if (paint.softCut) {
+          const weight = max(0, min(1, .5 + (f - edge) / paint.softCut));
+          col = col.map((v, k) => v + (colors[i][k] - v) * weight);
+        } else if (f > edge) col = colors[i]; }
+      const f = 1 + ((tone - .5) * .3 + (mottle - .5) * .07) * (paint.surfaceContrast ?? 1), o = (y * W + x) * 4; px[o] = col[0] * f; px[o + 1] = col[1] * f; px[o + 2] = col[2] * f; px[o + 3] = 255;
     }
     l.putImageData(image, 0, 0); c.save(); c.beginPath(); c.rect(z.at[0] - 5, z.at[1] - 5, (z.hi[0] - z.lo[0]) * k + 10, (z.hi[1] - z.lo[1]) * k + 10); c.clip(); c.imageSmoothingEnabled = paint.kind !== 'pixel'; c.imageSmoothingQuality = 'high'; c.drawImage(lows, x0, y0, W * step, H * step); c.restore();
   }
@@ -103,6 +107,7 @@ export function paintSkin(sheet, parts, paint, marks = [], make = () => document
     const once = new Set(), list = [...z.parts].map(([part, tris]) => { let deep = -1e9; const p = part.geo.attributes.position.array; for (const t of tris) for (let i = 0; i < 3; i++) deep = max(deep, views[z.view].deep([p[t * 9 + i * 3], p[t * 9 + i * 3 + 1], p[t * 9 + i * 3 + 2]])); return { part, tris, deep }; }).sort((a, b) => a.deep - b.deep);
     c.save(); d.save(); g.save(); m.save(); for (const t of [c, d, g, m]) { t.beginPath(); t.rect(z.at[0] - 4, z.at[1] - 4, (z.hi[0] - z.lo[0]) * k + 8, (z.hi[1] - z.lo[1]) * k + 8); t.clip(); t.lineJoin = 'round'; }
     for (const { part, tris } of list) {
+      if (part.skinEdges === false) continue;
       if (part.wheel) { const p = part.geo.attributes.position, tag = 'w' + p.count; if (once.has(tag)) continue; once.add(tag); }
       const p = part.geo.attributes.position.array, edges = new Map(), key = q => `${round(q[0])},${round(q[1])}`;
       for (const t of tris) { const q = [0, 1, 2].map(i => P(z, [p[t * 9 + i * 3], p[t * 9 + i * 3 + 1], p[t * 9 + i * 3 + 2]], part.wheel)); for (let i = 0; i < 3; i++) { const a = q[i], b = q[(i + 1) % 3], ka = key(a), kb = key(b); if (ka === kb) continue; const id = ka < kb ? ka + '|' + kb : kb + '|' + ka; edges.has(id) ? edges.get(id)[2]++ : edges.set(id, [a, b, 1]); } }

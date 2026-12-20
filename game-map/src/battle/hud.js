@@ -1,5 +1,6 @@
 // 지도 전투 표시와 시험실이 쓰는 원본 요소를 함께 둔다.
 import page from '../../../game-mode/index.html?raw';
+import { restoreHints } from './hints.js';
 import '../../../game-mode/style.css';
 import './battle.css';
 
@@ -17,7 +18,7 @@ const display = `
       <span class="battle-current"><strong class="battle-prior" aria-hidden="true"></strong><strong class="battle-here"></strong></span>
       <span class="battle-next" hidden><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="battle-goal"></span><span class="battle-range"></span></span><span class="battle-final" hidden></span>
     </span></div>
-    <div id="battle-hints"><span><kbd>TAB</kbd> 명령</span><span><kbd>R</kbd> 표적 전환</span></div>
+    <div id="battle-hints"><span id="battle-hint-command" data-hint="command"><kbd>TAB</kbd> 명령</span><span id="battle-hint-target" data-hint="target"><kbd>R</kbd> 표적 전환</span></div>
     <div id="battle-ammo">
       <div id="battle-main" aria-label="주포 장전">${slots(3)}<kbd>SPACE</kbd></div>
       <div id="battle-pod" aria-label="미사일 장전">${slots(4)}<kbd>Q</kbd></div>
@@ -30,14 +31,24 @@ export function openHud(canvas, city) {
   hud.id = 'battle-hud';
   hud.innerHTML = body + display;
   ownStyles(hud);
+  restoreHints(hud);
   document.body.append(hud);
-  document.body.dataset.battle = city.id;
+  document.body.dataset.battleSetup = '';
   canvas.id = 'gl';
   // 지도가 열릴 때까지 로딩 문구만 보인다.
-  hud.style.visibility = 'hidden';
-  return () => {
-    hud.style.visibility = '';
-    setTimeout(() => { hud.querySelector('#battle-hints').hidden = true; }, 10000);
+  hud.hidden = true;
+  return {
+    show() {
+      hud.hidden = false;
+      delete document.body.dataset.battleSetup;
+      document.body.dataset.battle = city.id;
+    },
+    hide() {
+      hud.hidden = true;
+      document.getElementById('lab')?.classList.remove('open');
+      for (const key of ['battle', 'battleIdle', 'battleLab', 'battleSetup']) delete document.body.dataset[key];
+    },
+    destroy() { this.hide(); hud.remove(); },
   };
 }
 

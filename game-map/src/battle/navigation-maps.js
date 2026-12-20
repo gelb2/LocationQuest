@@ -350,6 +350,7 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
     current(id, label) { here = label; dongs.current(id, label); if (dialog.open) showRoute(); },
     roads(data) { roads = data.paths; backgroundScale = undefined; dongs.bridges(data.bridges); },
     draw(now) { if (dialog.open && now - drawn >= 100) paint(now); },
+    close() { if (dialog.open) dialog.close(); },
     dispose() { clearTimeout(hold); measure.disconnect(); raster?.image.close(); raster?.large.close(); dialog.remove(); },
   };
 }

@@ -4,7 +4,7 @@ import { waveRoster } from './waves.js';
 
 /** 지도 조각을 읽는 동안 첫 무리의 그림과 지오메트리를 만든다. */
 export function prepareUnits() {
-  const sizes = matchMedia('(pointer: coarse)').matches ? [768, 256] : [1536, 512];
+  const sizes = matchMedia('(pointer: coarse)').matches ? [608, 192] : [1120, 320];
   const crew = Array.from({ length: 3 }, () => new Worker(new URL('./unit-worker.js', import.meta.url), { type: 'module' }));
   const first = waveRoster(fleet, field.seed, 1), queues = crew.map(() => Promise.resolve());
   function build(lane, spec) {

@@ -95,7 +95,7 @@ export function sharedMirror(resolution) {
   };
 }
 
-function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, tiled = false }) {
+function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, tiled = false, seoul = false }) {
   const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled);
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
@@ -105,7 +105,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
     uniforms:{
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
       color:{value:new THREE.Color('#3f6971')},tDiffuse:{value:null},textureMatrix:{value:new THREE.Matrix4()},
-      timeAt:{value:0},detailScale:{value:1},flowing:{value:still ? .18 : 1},sun:{value:new THREE.Vector3()},sunColor:{value:new THREE.Color()},
+      waterDusk:{value:0},softDusk:{value:false},timeAt:{value:0},detailScale:{value:1},flowing:{value:still ? .18 : 1},sun:{value:new THREE.Vector3()},sunColor:{value:new THREE.Color()},
       skyTop:{value:new THREE.Color()},skyLow:{value:new THREE.Color()},fogColor:{value:new THREE.Color()},fogDistance:{value:900},detailNormals:{value:null},bedColor:{value:null},materialLayers:{value:null},
       rapids: { value: Array.from({ length: rapidCount }, (_, index) => new THREE.Vector4(...(rapids[index] ?? [9e4, 9e4, 9e4, 9e4]))) },
       // limitReach shares its own end of what is drawn with these.
@@ -171,13 +171,17 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
   return {
     mesh,
     tick(time,zoom){u.timeAt.value=time;u.detailScale.value=zoom;},
-    light(profile){
-      u.sun.value.set(...profile.sun.position).normalize();
-      u.sunColor.value.set(profile.sun.color);
-      u.skyTop.value.set(profile.sky.gradient[0]);
-      u.skyLow.value.set(profile.sky.gradient[2]);
-      u.fogColor.value.set(profile.fog);
-      u.color.value.set(profile.water);
-    },
+    light(profile) { lightWater(u, profile, seoul); },
   };
+}
+
+export function lightWater(u, profile, seoul) {
+  u.sun.value.set(...profile.sun.position).normalize();
+  u.sunColor.value.set(profile.sun.color);
+  u.skyTop.value.set(profile.sky.gradient[0]);
+  u.skyLow.value.set(profile.sky.gradient[2]);
+  u.fogColor.value.set(profile.fog);
+  u.color.value.set(profile.water);
+  u.waterDusk.value = seoul ? profile.waterDusk : 0;
+  u.softDusk.value = u.waterDusk.value > 0 && !profile.sky.horizon;
 }

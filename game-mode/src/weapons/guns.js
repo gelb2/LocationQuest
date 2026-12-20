@@ -309,6 +309,7 @@ function pickPodMissileTarget(turretPos, turretFwd) {
     const en = late.enemies[i];
     if (!en.alive || !en.root.visible) continue;
     if (!matchesTargetMode(weaponTargetModes.pod, en)) continue;
+    if (field.ready && field.targetLock.suppressed(en)) continue;
     if (field.ready && !field.sees(en)) continue;
     const dx = en.root.position.x - turretPos.x;
     const dz = en.root.position.z - turretPos.z;
