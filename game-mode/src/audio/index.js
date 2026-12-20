@@ -64,7 +64,7 @@ class GameAudio extends HeavyTankAudio {
   playAutocannonShot(at) { if (!this._file('AutocannonShot', { at })) super.playAutocannonShot(); }
   playGatlingShot(at) { if (!this._file('GatlingShot', { at })) super.playGatlingShot(); }
   playHmgShot(at) { if (!this._file('HmgShot', { at })) this.playAutocannonShot(at); }
-  /** 연사 무기. 한 발마다 부른다: 첫 발에 시작음, 0.14초 뒤부터 반복음, 0.2초 동안 다음 발이 없으면 꼬리음. 파일이 없으면 원본처럼 한 발씩 낸다. */
+  /** 연사 무기. 한 발마다 부른다: 첫 발에 시작음, 0.14초 뒤부터 반복음, 0.35초 동안 다음 발이 없으면 꼬리음. 파일이 없으면 원본처럼 한 발씩 낸다. */
   playBurst(name) {
     if (this._forceSynth || !this.lib.has(name + '_loop') || this.ctx?.state !== 'running') { this.playGatlingShot(); return; }
     let burst = this._bursts[name];
@@ -79,11 +79,11 @@ class GameAudio extends HeavyTankAudio {
       burst.loop?.stop();
       delete this._bursts[name];
       this._file(name + '_end');
-    }, 200);
+    }, 350);
   }
   playKashtanFire() { this.playBurst('KashtanFire'); }
   playCramFire() { this.playBurst('CramFire'); }
-  /** 탄환이 맞는 소리. what: concrete | metal | ground. metal 은 울림 없는 파일이 올 때까지 소리가 없다. 한꺼번에 쏟아지는 탄은 종류마다 0.05초에 한 번만 낸다. 파일이 없으면 false. */
+  /** 탄환이 맞는 소리. what: concrete | metal | ground. 한꺼번에 쏟아지는 탄은 종류마다 0.05초에 한 번만 낸다. 파일이 없으면 false. */
   playBulletHit(what, at) { return this._spaced('BulletHit_' + what, at, 50); }
   playBulletWhiz(at) { return this._spaced('BulletWhiz', at, 90); }
   _spaced(name, at, gap) {
@@ -214,7 +214,7 @@ export const AUDITION = {
   EnemyCannon: a => a.playEnemyCannon(0.45), EnemyMG: a => a.playEnemyMG(0.22),
   ArmorRicochet_small: a => a.playArmorRicochet(false), ArmorRicochet_large: a => a.playArmorRicochet(true),
   HmgShot: a => a.playHmgShot(), KashtanFire_loop: a => a.burstDemo('KashtanFire'), CramFire_loop: a => a.burstDemo('CramFire'),
-  BulletWhiz: a => a.playBulletWhiz(), BulletHit_concrete: a => a.playBulletHit('concrete'), BulletHit_ground: a => a.playBulletHit('ground'),
+  BulletWhiz: a => a.playBulletWhiz(), BulletHit_concrete: a => a.playBulletHit('concrete'), BulletHit_metal: a => a.playBulletHit('metal'), BulletHit_ground: a => a.playBulletHit('ground'),
   JetApproach_loop: a => !a._forceSynth && a.jetDemo(), JetAway: a => !a._forceSynth && a.lib.play('JetAway'),
   JetFlyby: a => a.playJetFlyby(), BombWhistle: a => a.playBombWhistle(),
 };
