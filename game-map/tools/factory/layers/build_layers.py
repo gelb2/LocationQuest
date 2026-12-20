@@ -455,7 +455,9 @@ def patch_tile(identity):
     # Short lines that end where another begins are one wall: joined, the length stays and the count falls.
     if garden:
         from shapely.ops import linemerge
-        joined = linemerge(unary_union([line for _, line in garden]))
+        joined = unary_union([line for _, line in garden])
+        # A single line has nothing to join (linemerge refuses it).
+        joined = joined if joined.geom_type == "LineString" else linemerge(joined)
         first = garden[0][0]
         # A line that runs along a building wall for 80% of its length (within 1 m) is what is left of the building's outline, not a yard wall
         # (checked against the aerial photograph with aerial_check.py): left out.

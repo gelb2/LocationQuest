@@ -27,7 +27,7 @@ from shapely import make_valid
 from shapely.geometry import LineString, Point, Polygon, shape
 from shapely.wkt import loads as wkt_loads
 
-from common import CACHE, RAW, SEOUL, converter, count_shapes, read_raw, read_shapes, region, to_grid, write_raw
+from common import outline_of, CACHE, RAW, SEOUL, converter, count_shapes, read_raw, read_shapes, region, to_grid, write_raw
 
 # Groups the registry gives to other readers that the map layers reflect too (the biotope map of the woods).
 EXTRA_GROUPS = {"forest"}
@@ -565,11 +565,10 @@ def road_outline(rel, layer):
         west, south, east, north = state["area"].bounds
         back = converter("EPSG:5186", "EPSG:3857")
         xs, ys = back.transform([west, east], [south, north])
-        from shapely.geometry import shape as _shape
         for sr in reader.iterShapeRecords(bbox=(min(xs), min(ys), max(xs), max(ys))):
             if sr.shape.shapeType == 0:
                 continue
-            g = to_grid(_shape(sr.shape.__geo_interface__), "EPSG:3857")
+            g = to_grid(outline_of(sr.shape), "EPSG:3857")
             if not g.intersects(state["area"]):
                 continue
             inside += 1
@@ -581,7 +580,6 @@ def road_outline(rel, layer):
 def forest_shp(rel, layer):
     """A biotope shapefile that lies unzipped: its woods (H types) in the area as reference points, matched to the stands of the zipped edition."""
     import shapefile
-    from shapely.geometry import shape as _shape
     reader = shapefile.Reader(str(CACHE / rel), encoding="cp949", encodingErrors="replace")
     back = converter("EPSG:5186", "EPSG:5174")
     west, south, east, north = state["area"].bounds
@@ -591,7 +589,7 @@ def forest_shp(rel, layer):
         code = str(sr.record.as_dict().get("비오톱유형", ""))
         if not code.startswith("H"):
             continue
-        g = to_grid(make_valid(_shape(sr.shape.__geo_interface__)), "EPSG:5174")
+        g = to_grid(make_valid(outline_of(sr.shape)), "EPSG:5174")
         if g.intersects(state["area"]):
             inside += 1
             emit("forest_stand_ref", f"{Path(rel).stem}-{inside}", g.representative_point(), {"code": code}, rel)
@@ -604,7 +602,6 @@ def road_centres(rel, layer):
         shp = next(i for i in packed.infolist() if i.filename.endswith("도로중심선.shp") or i.filename.endswith("중심선.shp"))
         stem = shp.filename[:-4]
         reader = shapefile_reader(lambda e: io.BytesIO(packed.read(stem + "." + e)))
-        from shapely.geometry import shape as _shape
         back = converter("EPSG:5186", "EPSG:3857")
         west, south, east, north = state["area"].bounds
         xs, ys = back.transform([west, east], [south, north])
@@ -612,7 +609,7 @@ def road_centres(rel, layer):
         for sr in reader.iterShapeRecords(bbox=(min(xs), min(ys), max(xs), max(ys))):
             if sr.shape.shapeType == 0:
                 continue
-            g = to_grid(_shape(sr.shape.__geo_interface__), "EPSG:3857")
+            g = to_grid(outline_of(sr.shape), "EPSG:3857")
             if g.intersects(state["area"]):
                 found += 1
                 rec = sr.record.as_dict()

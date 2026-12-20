@@ -129,8 +129,10 @@ function makeRegion(course, reach) {
   const near = point => Math.min(...spots.map(([x, z]) => Math.hypot(x - point[0], z - point[1])));
   // The features the region's list names come first, in its order.
   const named = Object.keys(featured), rank = item => named.includes(item.sourceId) ? named.indexOf(item.sourceId) - 1e9 : near(item.point);
-  const candidates = [...layers.surface.green.filter(item => item.source === 'osm' && item.name), ...layers.mobility.bridges.filter(item => item.source === 'bridges' && item.name),
-    ...layers.structures.buildings.filter(item => item.source === 'osm' && (item.name || named.includes(item.sourceId)))].filter(item => inside(item.point, shrunk)).sort((a, b) => rank(a) - rank(b));
+  const spotted = [...layers.surface.green.filter(item => item.source === 'osm' && item.name), ...layers.mobility.bridges.filter(item => item.source === 'bridges' && item.name),
+    ...layers.structures.buildings.filter(item => item.source === 'osm' && (item.name || named.includes(item.sourceId)))].filter(item => item.sourceId).sort((a, b) => rank(a) - rank(b));
+  // Where the box holds none of them, the nearest around it; where OpenStreetMap names nothing there, the buildings the register names.
+  const candidates = [spotted.filter(item => inside(item.point, shrunk)), spotted, layers.structures.buildings.filter(item => item.name && item.sourceId).sort((a, b) => rank(a) - rank(b))].find(list => list.length) ?? [];
   const titles = new Set(), landmarks = [];
   for (const item of candidates) {
     // The bridge record calls a bridge without a name 무명교.

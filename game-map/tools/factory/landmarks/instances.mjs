@@ -9,7 +9,9 @@ import { judge, namesOf } from './linking.mjs';
 import { inZone } from './zone-items.mjs';
 
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(' '); return [key, rest.join(' ') || true]; })), here = new URL('.', import.meta.url).pathname;
-const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join(here, '../../../.terrain-cache'), 'seoul/factory'), read = file => JSON.parse(file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file));
+const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join(here, '../../../.terrain-cache'), 'seoul/factory'), 
+  // 조각에서 건물이 없는 층은 작아서 압축하지 않은 파일로 있다.
+  read = file => { const at = file.endsWith('.gz') && !existsSync(file) ? file.slice(0, -3) : file; return JSON.parse(at.endsWith('.gz') ? gunzipSync(readFileSync(at)) : readFileSync(at)); };
 
 /** 이름으로 먼저 정하고, 이름이 말하지 않으면 용도와 크기로 정한다. [종류, 이름 규칙, 그 종류가 들어설 수 있는 용도] */
 const byName = [

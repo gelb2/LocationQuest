@@ -72,7 +72,7 @@ async function measure(a, b) {
 export async function shoot(url, views, folder, once) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] }), out = [];
   try {
-    for (const view of views) {
+    for (const [view, again] of views.map(view => [view, { left: 2 }])) for (;;) try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), clip = { x: 0, y: 190, width: 960, height: 470 };
       await page.goto(`${url}/game-map/index.html?measure=1&view=3d&city=seoul&light=day&at=${view.at[0]},${view.at[1]}`);
       await page.waitForFunction(() => window.__point && window.__view, null, { timeout: 90000 });
@@ -90,6 +90,11 @@ export async function shoot(url, views, folder, once) {
       out.push({ ...view, ...await measure(shot, await page.screenshot({ clip })), draft: draft.draft });
       if (folder) { mkdirSync(folder, { recursive: true }); writeFileSync(join(folder, view.name.replaceAll('/', '_') + '.png'), shot); }
       await page.close();
+      break;
+    } catch (error) {
+      // 맥이 바쁘면 브라우저가 지도를 여는 데 90초를 넘길 때가 있다: 그 자리만 두 번까지 다시 찍는다.
+      if (!again.left-- || !/Timeout|closed|crash/i.test(String(error))) throw error;
+      for (const page of browser.contexts().flatMap(context => context.pages())) await page.close().catch(() => {});
     }
   } finally { await browser.close(); }
   return out;

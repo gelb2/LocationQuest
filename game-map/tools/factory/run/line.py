@@ -106,10 +106,11 @@ class Line:
 
     def tiles(self):
         """서 있는 조각은 지도에서 가져오고, 없는 조각은 원자료에서 만든다."""
-        index, built = map_index(), tilemod.steps(self.zone).get("built", {})
+        # 층까지 합친 조각만 다 만든 조각이다: 층을 넣다가 끊긴 조각은 다시 만든다.
+        index, built, layered = map_index(), tilemod.steps(self.zone).get("built", {}), set(tilemod.steps(self.zone).get("layered", []))
         out = self.work / "public" / "tiles"
         held = json.loads((out / "index.json").read_text()) if (out / "index.json").is_file() else None
-        made = [t for t in self.wanted if t not in index["tiles"] and built.get(t) == "whole" and held and t in held["tiles"]]
+        made = [t for t in self.wanted if t not in index["tiles"] and built.get(t) == "whole" and t in layered and held and t in held["tiles"]]
         todo = [t for t in self.wanted if self.fresh or (t not in index["tiles"] and t not in made)]
         seed = [t for t in self.wanted if t in index["tiles"] and t not in made and t not in todo]
         if seed:
@@ -145,10 +146,15 @@ class Line:
                 self.fail(tile, "자료 자르기", error)
             return
         try:
-            tilemod.build(self.zone, todo, raw, 2, say, facts)
+            # 층을 넣다가 멈춘 조각은 땅과 건물이 이미 있다: 층부터 한다.
+            whole, stood = tilemod.steps(self.zone).get("built", {}), self.work / "public" / "tiles" / "index.json"
+            stood = json.loads(stood.read_text())["tiles"] if stood.is_file() else {}
+            fresh = [t for t in todo if self.fresh or whole.get(t) != "whole" or t not in stood]
+            if fresh:
+                tilemod.build(self.zone, fresh, raw, 2, say, {t: facts[t] for t in fresh})
         except (RuntimeError, OSError) as error:
             self.log(f"    조각 만들기가 멈춰 하나씩 만든다: {str(error)[-200:]}")
-            for tile in todo:
+            for tile in fresh:
                 try:
                     tilemod.build(self.zone, [tile], raw, 1, say, {tile: facts[tile]})
                 except (RuntimeError, OSError) as single:
@@ -157,13 +163,26 @@ class Line:
         if not todo:
             return
         base = self.work / "public" / "tiles"
-        ok, why = self.call(["bash", "run_set.sh", self.zone, base, ",".join(todo), "2", raw], cwd=FACTORY / "layers", heavy=False)
+        layers = lambda some, steps: self.call(["bash", "run_set.sh", self.zone, base, ",".join(some), "2", raw], cwd=FACTORY / "layers", heavy=False, env={"LQ_STEPS": steps})
+        ok, why = layers(todo, "collect,ingest,build,track,assemble")
+        if not ok and len(todo) > 1 and (F / "layers" / f"raw-{self.zone}").is_dir():
+            # 조각 하나의 자료 때문에 구역이 다 멈추지 않게, 하나씩 해 보고 되는 조각만 모은다.
+            self.log(f"    층 넣기가 멈춰 조각 하나씩 다시 한다 ({why.splitlines()[-1][:120] if why else ''})")
+            for tile in todo:
+                fine, single = layers([tile], "build")
+                if not fine:
+                    self.fail(tile, "층 넣기", single)
+            todo = [t for t in todo if t not in self.bad]
+            if not todo:
+                return
+            ok, why = layers(todo, "track,assemble")
         merged = tilemod.merge_layers(self.zone, todo) if ok else None
         if not merged or merged.get("stale"):
             for tile in todo:
                 self.fail(tile, "층 합치기", why if not ok else "층 폴더가 지금 조각으로 만든 것이 아니다")
             return
         tilemod.pack(self.zone, base)
+        tilemod.mark(self.zone, "layered", sorted(set(tilemod.steps(self.zone).get("layered", [])) | set(todo)))
         dangling = tilemod.dangling_refs(self.zone, todo)["dangling"]
         self.notes["없는 건물을 가리키는 층"] = {name: keys[:50] for name, keys in dangling.items()}
         fine, said = self.call(["node", HERE / "tile_check.mjs", base, ",".join(todo)], heavy=False)
@@ -259,14 +278,18 @@ class Line:
         # 나무나 이웃에 가려 벽이 거의 안 보이는 자리는 뺀다. 운영판에서 잰 같은 자리끼리 견주고, 같은 자리가 세 곳이 안 되는 구역은 운영판 전체 평균과 견준다.
         views = [view for view in found["views"] if view["벽화소"] >= 20000]
         if not views:
-            raise RuntimeError("벽이 보이는 자리가 없다")
+            # 산이 대부분인 구역은 길가 벽이 없을 수 있다.
+            self.shown = "길가 벽이 보이는 자리가 없어 재지 않음"
+            return []
         same = [view for view in views if view["name"] in baseline["views"]]
         views = same if len(same) >= 3 else views
         found |= {name: round(sum(view[name] for view in views) / len(views), 4) for name in ("sharp", "grain", "pale")}
         known = [baseline["views"].get(view["name"], baseline["all"]) for view in views]
         want = {name: round(sum(row[name] for row in known) / len(known), 4) for name in ("sharp", "grain", "pale")}
         wrong = [name for name, bad in (("흐림", found["sharp"] < want["sharp"] or found["grain"] < want["grain"]), ("하얗게 뜸", found["pale"] > want["pale"]), ("임시 무늬", found["draft"] > 0)) if bad]
-        self.notes.setdefault("화면", []).append({"선명도": found["sharp"], "맨벽의 결": found["grain"], "하얀 벽": found["pale"], "임시 무늬": found["draft"], "운영판": want, "문제": wrong})
+        # 벽 무늬의 대비(wall-look.json)는 도시 전체가 함께 쓴다. 운영판에서 같은 자리를 잰 구역만 그 값을 고치게 하고, 새 구역은 잰 값을 장부에 적는다.
+        seen, wrong = wrong, wrong if same else [name for name in wrong if name == "임시 무늬"]
+        self.notes.setdefault("화면", []).append({"선명도": found["sharp"], "맨벽의 결": found["grain"], "하얀 벽": found["pale"], "임시 무늬": found["draft"], "운영판": want, "문제": seen, "기준": "같은 자리" if same else "전체 평균(고치지 않음)"})
         self.shown = f"선명도 {found['sharp']}(운영판 {want['sharp']}), 맨벽의 결 {found['grain']}(운영판 {want['grain']}), 하얀 벽 {found['pale']}(운영판 {want['pale']}), 임시 무늬 {found['draft']}"
         return wrong
 
@@ -348,7 +371,7 @@ class Line:
 
 
 # 메모리(GB). 2026-12-20에 잰 값: 외벽 설정은 24조각에 1.2, 검증은 작업 하나에 0.54. 구역의 최댓값은 둘 가운데 큰 쪽이다.
-ZONE_GB, JOB_GB, KEEP_FREE = 1.3, .55, .30
+ZONE_GB, JOB_GB, KEEP_FREE = 1.9, .55, .12
 
 
 def zone_gb(jobs):
@@ -369,7 +392,7 @@ def total_gb():
 
 
 def alongside(count):
-    """나란히 돌릴 구역 수와 구역마다 줄 검증 작업 수. 다 돌 때도 메모리의 30%가 남아야 한다."""
+    """나란히 돌릴 구역 수와 구역마다 줄 검증 작업 수. 다 돌 때도 메모리의 12%가 남아야 한다(24GB 맥에서 쟀다: 한 구역이 층 자료를 읽을 때 가장 많이 2GB쯤 쓴다)."""
     spare, cores = (free_share() - KEEP_FREE) * total_gb(), os.cpu_count() or 4
     for width in range(min(count, 4), 1, -1):
         for jobs in range(max(2, (cores - 2) // width), 1, -1):
@@ -401,7 +424,7 @@ def run_zones(names, log=print, failed=False, fresh=False):
         with ThreadPoolExecutor(width) as pool:
             futures = []
             for line in lines:
-                # 앞 구역들이 메모리를 쓰기 시작한 뒤에도 30%가 남을 때만 다음 구역을 시작한다.
+                # 앞 구역들이 메모리를 쓰기 시작한 뒤에도 KEEP_FREE가 남을 때만 다음 구역을 시작한다.
                 while futures and any(not future.done() for future in futures) and free_share() < KEEP_FREE + zone_gb(jobs) / total_gb():
                     time.sleep(3)
                 futures.append(pool.submit(make, line))

@@ -105,9 +105,17 @@ def shape_crs(archive, member=None, inner=None):
         return CRS.from_wkt(packed.read(prj).decode("utf-8", "replace")) if prj else "EPSG:5186"
 
 
+def outline_of(row):
+    """The geometry of a shapefile row; empty when its ring is broken (a source holds rings of one point, which the reader cannot turn into a polygon)."""
+    from shapely.geometry import Polygon, shape
+    try:
+        return shape(row.__geo_interface__)
+    except (IndexError, ValueError):
+        return Polygon()
+
+
 def read_shapes(archive, crs, area, member=None, encoding="cp949", inner=None):
     """(row number, geometry in EPSG:5186, record) of the shapefile in a zip whose shapes meet `area` (EPSG:5186)."""
-    from shapely.geometry import shape
     from shapely import prepare
     if crs is None:
         crs = shape_crs(archive, member, inner)
@@ -130,7 +138,7 @@ def read_shapes(archive, crs, area, member=None, encoding="cp949", inner=None):
         for row in reader.iterShapeRecords(bbox=window):
             if row.shape.shapeType == shapefile.NULL:
                 continue
-            geometry = to_grid(shape(row.shape.__geo_interface__), crs)
+            geometry = to_grid(outline_of(row.shape), crs)
             if geometry.is_empty or not geometry.intersects(area):
                 continue
             yield row.record.oid, geometry, row.record.as_dict()
