@@ -95,15 +95,19 @@ export function pilotisCars(group, cars, reach = 140) {
     group.add(mesh);
     sets.push({ own, mesh });
   }
-  let last;
-  const fill = camera => {
-    eye.copy(camera.position); // 조각 좌표의 카메라다(tile.camera).
-    if (last && last.distanceTo(eye) < 12) return;
-    last = eye.clone();
+  const last = new Vector3(Infinity, 0, 0);
+  let inBattle;
+  const fill = (camera, tank) => {
+    eye.copy(tank ?? camera.position); // 조각 좌표의 카메라다(tile.camera).
+    if (inBattle === Boolean(tank) && last.distanceTo(eye) < 12) return;
+    inBattle = Boolean(tank);
+    last.copy(eye);
     for (const { own, mesh } of sets) {
       let count = 0;
-      for (const [x, y, z, facing, color] of own) {
-        if (Math.hypot(x - eye.x, y - eye.y, z - eye.z) > reach) continue;
+      for (const car of own) {
+        const [x, y, z, facing, color] = car;
+        if (Math.hypot(x - eye.x, y - eye.y, z - eye.z) > reach * (tank ? (car.shown ? 1.075 : .925) : 1)) { car.shown = false; continue; }
+        car.shown = true;
         place.position.set(x, y, z); place.rotation.y = facing; place.updateMatrix();
         mesh.setMatrixAt(count, place.matrix); mesh.setColorAt(count++, paints[color]);
       }
@@ -115,7 +119,7 @@ export function pilotisCars(group, cars, reach = 140) {
   fill.take = test => {
     const taken = [];
     for (const { own } of sets) for (let i = own.length - 1; i >= 0; i--) if (test(own[i][0], own[i][2])) taken.push(...own.splice(i, 1));
-    if (taken.length) last = undefined;
+    if (taken.length) last.x = Infinity;
     return taken;
   };
   if (group.userData) group.userData.pilotis = fill;

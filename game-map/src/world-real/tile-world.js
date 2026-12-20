@@ -115,6 +115,8 @@ function localCameras([x, z]) {
 export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard, battle: roams, battleReady }, { reflection, lifetime, signal, time }) {
   const battle = roams || battleReady ? (await import('../battle/hooks.js')).hooks : undefined;
   const frame = tileFrame(index, region), half = frame.half;
+  const localTarget = new THREE.Vector3(), localTank = new THREE.Vector3();
+  let farSeen = -Infinity;
   const seoulCity = city?.id === 'seoul';
   // Where the summit tower stands against the frame of this view: a view that opens on the tower gets its opening and landing care.
   const [frameEast, frameNorth] = index.regions[region];
@@ -560,7 +562,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (!woods) yield plan;
         if (shapes) {
           for (const shell of shapes.shells) { group.add(shellMesh(shell)); yield; }
-          if (shapes.cars?.length) { const fill = pilotisCars(group, shapes.cars); tile.tick.push((_, camera) => fill(camera)); yield; }
+          if (shapes.cars?.length) { const fill = pilotisCars(group, shapes.cars); tile.tick.push((_, camera, tank) => fill(camera, tank)); yield; }
           // The meshes drop their arrays once the GPU has them; the worker's list would keep them all.
           shapes.shells = undefined;
         } else {
@@ -568,7 +570,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           const raised = pilotisItems(data.structures.buildings);
           yield* buildingSteps(group, raised, mats, replaced);
           const fill = yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
-          if (fill) tile.tick.push((_, camera) => fill(camera));
+          if (fill) tile.tick.push((_, camera, tank) => fill(camera, tank));
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
         for (const item of data.structures.buildings) {
@@ -684,7 +686,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.leafAt = crownIndex(rows);
         tile.planting = planting;
         battle?.planted(tile);
-        tile.tick.push((seconds, camera) => planting.update(camera, seconds));
+        tile.tick.push((seconds, camera, tank, time) => planting.update(camera, seconds, tank, time));
         watchSight(tile, (eye, target) => planting.keepClear(eye && eye.distanceTo(target), seoulCity));
       },
     ], near = [
@@ -1268,7 +1270,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       sky.follow(camera);
       lighting.follow(camera, false);
     },
-    update(seconds, camera, reduced, target, casting) {
+    update(seconds, camera, reduced, target, casting, battleView) {
       cameraTarget.copy(target);
       arrive();
       if (camera.isPerspectiveCamera) eye.copy(camera.position);
@@ -1283,7 +1285,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const end = reachAt(target, Boolean(far)), { cells, filled, corner, missing } = builtCells(target);
         // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the air hides everything past the end,
         // and the far ground fills the tiles near the aim that are not built yet.
-        const shown = Boolean(far) && (above || missing), drawn = shown && above ? longest : end;
+        if (missing) farSeen = seconds;
+        const shown = Boolean(far) && (above || missing || battleView && seconds - farSeen < 1.25), drawn = shown && above ? longest : end;
         reach.aim(target, drawn);
         film.reach(camera.userData.mapAerial && far ? far.reach : end);
         // On the ground the ridges past the end stand above the haze as they do in a photograph.
@@ -1307,10 +1310,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
       }
       each(tile => {
-        const local = tile.camera(camera);
-        const localTarget = new THREE.Vector3(target.x - tile.offset[0], target.y, target.z - tile.offset[1]);
-        for (const tick of tile.tick) tick(reduced ? 0 : seconds, local);
-        tile.details?.update(local, localTarget);
+        const local = tile.camera(camera), [ox, oz] = tile.offset;
+        localTarget.set(target.x - ox, target.y, target.z - oz);
+        const tank = battleView && localTank.set(battleView.tank.x - ox, battleView.tank.y, battleView.tank.z - oz);
+        for (const tick of tile.tick) tick(reduced ? 0 : seconds, local, tank, seconds);
+        tile.details?.update(local, localTarget, tank, seconds, battleView?.steady);
       });
       props.update(camera);
       roofs?.update(camera, eye);

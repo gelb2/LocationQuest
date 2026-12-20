@@ -1,0 +1,37 @@
+// 정본: [60프레임](../../../game-mode/README.md#60프레임)
+export const lodSeconds = .25;
+export const nearLevel = (near, distance, edge) => distance < edge * (near ? 1.075 : .925);
+
+export function stepLod(state, distance, edge, time) {
+  const near = nearLevel(state.near, distance, edge);
+  if (state.time === undefined) state.fade = Number(near);
+  else if (near === state.near) {
+    const step = Math.max(0, time - state.time) / lodSeconds;
+    state.fade = near ? Math.min(1, state.fade + step) : Math.max(0, state.fade - step);
+  }
+  state.near = near;
+  state.time = time;
+  return state.fade;
+}
+
+// 화면의 같은 점을 두 단계가 서로 반대로 선택한다.
+export const screenDither = 'float screenDither() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }';
+
+export function patchMaterial(material, name, edit) {
+  const compile = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = function(shader, renderer) { compile.call(this, shader, renderer); edit(shader); };
+  material.customProgramCacheKey = () => key + '|' + name;
+  material.needsUpdate = true;
+}
+
+const dithered = new WeakSet();
+export function instanceDither(material) {
+  if (dithered.has(material)) return;
+  dithered.add(material);
+  patchMaterial(material, 'instance-dither', shader => {
+    shader.vertexShader = 'attribute float lodDither; varying float lodCover;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlodCover = lodDither;');
+    shader.fragmentShader = 'varying float lodCover;\n' + screenDither + '\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+      if (lodCover > 0. && screenDither() >= lodCover - 1.) discard;
+      if (lodCover < 0. && screenDither() < -lodCover - 1.) discard;`);
+  });
+}

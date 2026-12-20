@@ -97,7 +97,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   }
 
   const viewport = new T.Vector4(), scissor = new T.Vector4();
-  let targetBefore, faceBefore, levelBefore, scissorBefore, clearBefore, redrawBefore;
+  let targetBefore, faceBefore, levelBefore, scissorBefore, clearBefore, redrawBefore, shadowAutoBefore;
   let calls, triangles, points, lines;
   function save() {
     targetBefore = renderer.getRenderTarget();
@@ -106,6 +106,8 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     scissorBefore = renderer.getScissorTest();
     clearBefore = renderer.autoClear;
     redrawBefore = renderer.shadowMap.needsUpdate;
+    shadowAutoBefore = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
     const info = renderer.info.render;
     calls = info.calls; triangles = info.triangles; points = info.points; lines = info.lines;
   }
@@ -117,6 +119,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     renderer.setRenderTarget(targetBefore, faceBefore, levelBefore);
     renderer.autoClear = clearBefore;
     renderer.shadowMap.needsUpdate = redrawBefore;
+    renderer.shadowMap.autoUpdate = shadowAutoBefore;
     const info = renderer.info.render;
     info.calls = calls; info.triangles = triangles; info.points = points; info.lines = lines;
   }

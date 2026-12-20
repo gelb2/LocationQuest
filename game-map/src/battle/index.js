@@ -108,7 +108,6 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     if (t === 1) descending = undefined;
   }
   field.shade = () => { shade = true; };
-  const sight = new THREE.Vector3(Infinity, 0, 0), looked = new THREE.Vector3();
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
   function show() {
     turnWheels();
@@ -118,11 +117,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     batches.sync();
     sprites.sync(camera);
     shadows.moved();
-    // 카메라와 탱크 사이에 선 전신주·가로등은 지도의 가까이 보기처럼 치운다.
-    if (camera.position.distanceTo(sight) > 10 || late.camTarget.distanceTo(looked) > 10) {
-      sight.copy(camera.position); looked.copy(late.camTarget);
-      for (const tile of field.tiles.values()) tile.details?.sightOf(tile.offset, sight, looked);
-    }
+
   }
   const cost = { update: 0, show: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
   const showAmmo = ammoDisplay(barrels, late);
@@ -192,7 +187,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   }
 
   const battle = {
-    camera, target: late.camTarget, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
+    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: camera }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
     picture: gunCamera.draw,
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {

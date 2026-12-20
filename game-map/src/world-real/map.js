@@ -423,7 +423,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     function draw(now) {
       applyRatio();
       const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
-      const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting);
+      const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, battle?.view);
       route.follow(camera);
       const near = !battle && close && camera.isPerspectiveCamera;
       beacon.draw(!battle && (near || still));
@@ -456,7 +456,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     function relight(moving = false) {
       const { camera, target } = flyover ?? battle ?? cameras;
-      if (!moving && !flyover) world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
+      if (!moving && !flyover && !battle) world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
       const profile = flyover ? flightLight(time) : camera.userData.mapAerial ? sunLight(time, { above: true }) : battle ? typeof time === 'object' ? sunLight(time) : regionLight(time) : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
       profile.flowing = moving;
       if (!moving) { sunny = sunnyNext = profile.lit ?? 1; easedAt = performance.now(); }
