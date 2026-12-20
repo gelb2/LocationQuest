@@ -26,7 +26,7 @@
     {"id": "gbr-warrior", "country": "GBR", "kind": "carrier", "name": "Warrior", "ko": "워리어", "article": "Warrior tracked armoured vehicle", "search": ["FV510 Warrior"]},
     {"id": "gbr-ah-64e", "country": "GBR", "kind": "heli", "name": "AH-64E Apache", "ko": "AH-64E(영국군)", "article": "Boeing AH-64 Apache", "search": ["British Army Apache AH-64E", "Apache AH2"]},
     {"id": "gbr-typhoon", "country": "GBR", "kind": "jet", "name": "Eurofighter Typhoon", "ko": "타이푼", "facts": {"fins": {"value": 1, "from": "공용 사진에서 센 세로 꼬리날개 수"}}},
-    {"id": "fra-leclerc", "country": "FRA", "kind": "tank", "name": "Leclerc", "ko": "르클레르", "article": "Leclerc tank", "search": ["Leclerc tank", "char Leclerc"], "facts": {"turretShape": {"value": "long", "from": "공용 사진에서 본 모양: 각진 긴 포탑"}}},
+    {"id": "fra-leclerc", "country": "FRA", "kind": "tank", "name": "Leclerc", "ko": "르클레르", "article": "Leclerc tank", "search": ["Leclerc tank", "char Leclerc"], "facts": {"hull": {"value": 6.88, "from": "위키백과 Leclerc (tank) 판 1386381335"}, "length": {"value": 9.87, "from": "https://soldier.army.mod.uk/media/huin0gue/soldier-jul-2018.pdf#page=37"}, "wheels": {"value": 6, "from": "공용 사진 Leclerc p1040615.jpg의 옆면에서 센 값"}, "turretShape": {"value": "long", "from": "공용 사진에서 본 모양: 각진 긴 포탑"}}},
     {"id": "fra-vbci", "country": "FRA", "kind": "carrier", "name": "VBCI", "ko": "VBCI"},
     {"id": "fra-tiger-had", "country": "FRA", "kind": "heli", "name": "Tiger HAD", "ko": "타이거 HAD", "article": "Eurocopter Tiger", "search": ["Eurocopter Tigre HAD", "Tigre ALAT"]},
     {"id": "fra-rafale", "country": "FRA", "kind": "jet", "name": "Dassault Rafale", "ko": "라팔", "facts": {"fins": {"value": 1, "from": "공용 사진에서 센 세로 꼬리날개 수"}}},
