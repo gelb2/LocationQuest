@@ -24,7 +24,7 @@ window.shoot = ({ spec, old, tier = 0, shots, ground = true, player = false, tur
   const { scene, floor } = stage(), unit = old ? createEnemyMesh(old) : buildUnit(kinds[spec.kind], spec, tier);
   if (unit.hpGroup) unit.hpGroup.visible = false;
   if (unit.turretGrp) { unit.turretGrp.rotation.y = turn.turret ?? 0; unit.barrelRecoilGrp.rotation.x = -(turn.gun ?? 0); }
-  if (hideRotor && unit.mainRotor) unit.mainRotor.visible = unit.tailRotor.visible = false;
+  if (hideRotor) for (const rotor of [unit.mainRotor, unit.upperRotor, unit.tailRotor]) if (rotor) rotor.visible = false;
   shine(unit.root); scene.add(unit.root); if (ground) scene.add(floor);
   if (player) { shine(tankRoot); scene.add(tankRoot); tankRoot.position.set(-9.5, 0, 0); } else tankRoot.removeFromParent();
   const box = new THREE.Box3().setFromObject(unit.root), middle = box.getCenter(new THREE.Vector3()); floor.position.y = Math.min(0, box.min.y);

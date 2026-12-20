@@ -1,192 +1,59 @@
 {
- "unit": "usa-ah-64e",
- "article": "Boeing AH-64 Apache",
- "revision": 1390387025,
- "wikidata": "Q171468",
- "sizes": {
-  "length": {
-   "value": 17.73,
-   "from": "위키백과 Boeing AH-64 Apache 판 1390387025"
+  "unit": "usa-ah-64e",
+  "article": "Boeing AH-64 Apache",
+  "revision": 1390387025,
+  "wikidata": "Q171468",
+  "sizes": {
+    "length": {
+      "value": 14.7,
+      "from": "https://www.boeing.com/content/theboeingcompany/us/en/defense/military-rotorcraft/ah-64-apache.html"
+    },
+    "height": {
+      "value": 4.7,
+      "from": "https://www.boeing.com/content/theboeingcompany/us/en/defense/military-rotorcraft/ah-64-apache.html"
+    },
+    "rotor": {
+      "value": 14.6,
+      "from": "https://www.boeing.com/content/theboeingcompany/us/en/defense/military-rotorcraft/ah-64-apache.html"
+    }
   },
-  "height": {
-   "value": 3.87,
-   "from": "위키백과 Boeing AH-64 Apache 판 1390387025"
+  "traits": {
+    "blades": "four-blade main rotor",
+    "mastRadar": "ard via a FMS contract with the US, along with 17 APG-78 fire control radar units. In November 2"
   },
-  "rotor": {
-   "value": 14.63,
-   "from": "위키백과 Boeing AH-64 Apache 판 1390387025"
-  },
-  "rot-number": {
-   "value": 1,
-   "from": "위키백과 Boeing AH-64 Apache 판 1390387025"
-  },
-  "eng1-number": {
-   "value": 2,
-   "from": "위키백과 Boeing AH-64 Apache 판 1390387025"
-  }
- },
- "traits": {
-  "blades": "four-blade main rotor",
-  "mastRadar": "ard via a FMS contract with the US, along with 17 APG-78 fire control radar units. In November 2"
- },
- "wheels": null,
- "check": {
-  "overlap": 0.8194,
-  "photos": 10,
-  "views": [
-   "뒤비스듬",
-   "앞",
-   "앞비스듬",
-   "옆"
-  ],
-  "gaps": {},
-  "parts": [
-   165,
-   65,
-   25
-  ],
-  "triangles": [
-   8016,
-   3288,
-   1316
-  ],
-  "wrong": [
-   "겹침: 평균 겹침 0.819(기준 0.92)"
+  "wheels": null,
+  "photos": [
+    {
+      "title": "File:IAF AH-64E Apache in Aero India 2023 1.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AIAF_AH-64E_Apache_in_Aero_India_2023_1.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Shanze1",
+      "sha256": "681d05f6dfa74fdafae17f8fc5881f4c559fdd68b79b41398cf1e023389779f1"
+    },
+    {
+      "title": "File:FRBR 240726 AH-64E Apache Guardian ZM713 03.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AFRBR_240726_AH-64E_Apache_Guardian_ZM713_03.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Oren Rozen",
+      "sha256": "35f21d5b1aca4a7e3e0d380a9be6f6d6d1729518e4dd7f08ba936150d0e6c352"
+    },
+    {
+      "title": "File:ROCA AH-64E 816 Display at Hukou Camp Right Rear View 20140329.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AROCA_AH-64E_816_Display_at_Hukou_Camp_Right_Rear_View_20140329.jpg",
+      "licence": "CC0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "author": "玄史生",
+      "sha256": "db0fe3b6042d1ea3043bcd2baed0ffa500b5326eef58c736068a8e1d516c926f"
+    },
+    {
+      "title": "File:Boeing AH-64E Apache (30874933072).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ABoeing_AH-64E_Apache_%2830874933072%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Tomás Del Coro from Las Vegas, Nevada, USA",
+      "sha256": "681fde8142539a25ae5dd158e68b57041725c47c64d8e21ff59c60774180f97a"
+    }
   ]
- },
- "photos": [
-  {
-   "title": "File:A Boeing AH-64E Apache Guardian (V6).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AA_Boeing_AH-64E_Apache_Guardian_%28V6%29.jpg",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Phấn Nguyễn Thị"
-  },
-  {
-   "title": "File:FRBR 240726 AH-64E Apache Guardian ZM713 01.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AFRBR_240726_AH-64E_Apache_Guardian_ZM713_01.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Oren Rozen"
-  },
-  {
-   "title": "File:FRBR 240726 AH-64E Apache Guardian ZM713 03.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AFRBR_240726_AH-64E_Apache_Guardian_ZM713_03.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Oren Rozen"
-  },
-  {
-   "title": "File:A U.S. Army AH-64E Apache helicopter takes off after Soldiers assigned as petroleum supply specialists with the 16th Combat Aviation Brigade, 7th Infantry Division, conduct hot refuel training at Joint Base 131126-A-XP915-002.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AA_U.S._Army_AH-64E_Apache_helicopter_takes_off_after_Soldiers_assigned_as_petroleum_supply_specialists_with_the_16th_Combat_Aviation_Brigade%2C_7th_Infantry_Division%2C_conduct_hot_refuel_training_at_Joint_Base_131126-A-XP915-002.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Staff Sgt. Bryan Lewis"
-  },
-  {
-   "title": "File:AH-64E Apache-Guardian-0006.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AAH-64E_Apache-Guardian-0006.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "US Army"
-  },
-  {
-   "title": "File:Apache AH-64E (53877302889).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AApache_AH-64E_%2853877302889%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Airwolfhound from Hertfordshire, UK"
-  },
-  {
-   "title": "File:16th Combat Aviation Brigade fly alongside Indonesian partners during Super Garuda Shield 25 (9287559).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A16th_Combat_Aviation_Brigade_fly_alongside_Indonesian_partners_during_Super_Garuda_Shield_25_%289287559%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Pfc. Seu Chan"
-  },
-  {
-   "title": "File:11th MEU Marines Conduct FARP Operations with 82nd CAB (9905676).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A11th_MEU_Marines_Conduct_FARP_Operations_with_82nd_CAB_%289905676%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Marine Corps photo by Lance Cpl. Nicole Stuart"
-  },
-  {
-   "title": "File:11th MEU Marines Conduct FARP Operations with 82nd CAB (9905678).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A11th_MEU_Marines_Conduct_FARP_Operations_with_82nd_CAB_%289905678%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Marine Corps photo by Lance Cpl. Nicole Stuart"
-  },
-  {
-   "title": "File:1st Battalion, 57th Air Defense Artillery Regiment Training (8591222).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A1st_Battalion%2C_57th_Air_Defense_Artillery_Regiment_Training_%288591222%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Sgt. Austin Robertson"
-  },
-  {
-   "title": "File:1st Battalion, 57th Air Defense Artillery Regiment Training (8594016).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A1st_Battalion%2C_57th_Air_Defense_Artillery_Regiment_Training_%288594016%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Sgt. Gianna Sulger"
-  },
-  {
-   "title": "File:Apache Helicopter conquers the sky over Baumholder (8353551).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AApache_Helicopter_conquers_the_sky_over_Baumholder_%288353551%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army TSAE by Ruediger Hess"
-  },
-  {
-   "title": "File:Apache in fog (6415166).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AApache_in_fog_%286415166%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Staff Sgt. Garrett Dipuma"
-  },
-  {
-   "title": "File:Super Garuda Shield 25 joint land strike (9288111).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ASuper_Garuda_Shield_25_joint_land_strike_%289288111%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Pfc. Seu Chan"
-  },
-  {
-   "title": "File:12CAB flight missions at Grafenwoehr Training Area (8664724).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A12CAB_flight_missions_at_Grafenwoehr_Training_Area_%288664724%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Staff Sgt. Randis Monroe"
-  },
-  {
-   "title": "File:1-25 ARB heats up training 141905-A-AB123-001-CC.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A1-25_ARB_heats_up_training_141905-A-AB123-001-CC.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": ""
-  },
-  {
-   "title": "File:2023 Royal International Air Tattoo ZM710 (53079558929).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A2023_Royal_International_Air_Tattoo_ZM710_%2853079558929%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Mike Burdett from CROMER, UK"
-  },
-  {
-   "title": "File:352 SOW & 100th ARW FARP with British Army Apaches (8725456).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A352_SOW_%26_100th_ARW_FARP_with_British_Army_Apaches_%288725456%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Tech. Sgt. Westin Warburton"
-  },
-  {
-   "title": "File:AH-6E Apache Helicopter provides security 140527-A-QU939-264.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AAH-6E_Apache_Helicopter_provides_security_140527-A-QU939-264.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Sgt. Richard Jones"
-  }
- ]
 }
