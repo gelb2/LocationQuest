@@ -1,4 +1,5 @@
 import * as THREE from '../compat/three.js';
+import { field } from '../field/hook.js';
 import { late } from '../late.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
@@ -27,13 +28,14 @@ export function createEnemyMesh(kind, tier = 0, spec = specOf(kind)) {
 }
 
 export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, orbitAng = 0, orbitDist = 50, orbitSpd = 0, anchorX = 0, anchorZ = 0, spec }) {
+  if (field.hasRoom && !field.hasRoom()) return;
   const m = late.takeUnit && !spec ? late.takeUnit(kind) : createEnemyMesh(kind, 0, spec); // 지도는 로딩 때 만들어 둔 유닛을 꺼내 쓴다
   const groundY = kind === 'air' ? y : sampleTerrainHeight(x, z);
   m.root.position.set(x, groundY, z);
   m.root.rotation.y = rotY;
   enemyGroup.add(m.root);
   const crushLevel = kind === 'light' ? 1 : (kind === 'heavy' ? 2 : 99);
-  enemies.push({
+  const enemy = {
     id: late.enemySeq++, kind, alive: true, crushLevel, stationary,
     hp: m.maxHp, maxHp: m.maxHp, radius: m.radius, aimY: m.aimY, barW: m.barW,
     root: m.root, bodyPivot: m.bodyPivot, hpGroup: m.hpGroup, fill: m.fill, fillMat: m.fillMat,
@@ -48,7 +50,9 @@ export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, 
     mgBurstLeft: 0, mgShotCd: 0, mgBurstCd: 1.8 + Math.random() * 2.0,
     rocketCd: 3.4 + Math.random() * 2.6, rocketParity: 0,
     orbitAng, orbitDist, orbitAlt: y, orbitSpd, anchorX, anchorZ
-  });
+  };
+  enemies.push(enemy);
+  return enemy;
 }
 
 export function spawnCrushLineup() {

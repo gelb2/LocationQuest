@@ -67,6 +67,8 @@ let viewW = window.innerWidth, viewH = window.innerHeight;
 window.addEventListener('resize', () => { viewW = window.innerWidth; viewH = window.innerHeight; });
 
 // 한 번의 갱신. 원본 화면(main.js)과 도시 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
+const enemyAim = new THREE.Vector3(), crushLocalTmp = new THREE.Vector3();
+const attackDelay = (low, high, level) => field.attackDelay ? field.attackDelay(low, high, level, Math.random()) : low + (high - low) * Math.random();
 export function update(ts, dt) {
   const panel = !field.ready || document.body.hasAttribute('data-battle-lab');
   let throttle = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
@@ -159,7 +161,6 @@ export function update(ts, dt) {
   tankRoot.updateMatrixWorld(true);
   const groundBase = field.ready ? tankRoot.position.y : 0; // 원본의 조준 높이는 지면 0m 기준이다
   const canCrushNow = (Math.abs(drive.vL) + Math.abs(drive.vR)) > 0.35;
-  const crushLocalTmp = new THREE.Vector3();
   let aliveEnemyCount = 0;
   updateFreeFallBombsAndMarkers(dt);
   enemies.forEach(e => {
@@ -203,7 +204,8 @@ export function update(ts, dt) {
       if (e.trackShoeMesh.visible) layShoes(e.track, e.trackShoeMesh, e.trackDist);
     }
     let turretYawErr = 99;
-    if (e.turretGrp) {
+    const attacking = !field.attacking || field.attacking(e);
+    if (e.turretGrp && attacking) {
       const desiredWorldYaw = Math.atan2(tankRoot.position.x - e.root.position.x, tankRoot.position.z - e.root.position.z);
       let relYaw = desiredWorldYaw - e.root.rotation.y - e.turretGrp.rotation.y;
       while (relYaw > Math.PI) relYaw -= Math.PI * 2;
@@ -256,7 +258,7 @@ export function update(ts, dt) {
     }
 
     // Gimbaled AH-64 M230 chin gun tracking
-    if (e.kind === 'air' && e.chinGunGrp) {
+    if (e.kind === 'air' && e.chinGunGrp && attacking) {
       e.root.updateMatrixWorld(true);
       const playerAimW = new THREE.Vector3(tankRoot.position.x, 3.8 + groundBase, tankRoot.position.z);
       const localP = e.bodyPivot.worldToLocal(playerAimW.clone()).sub(e.chinGunGrp.position);
@@ -268,17 +270,18 @@ export function update(ts, dt) {
 
     // Autonomous enemy weapon firing (120mm cannon + recoil + blast, 30mm autocannon + casings, MG bursts, ATGM/Hydra rockets)
     const distToPlayer = e.root.position.distanceTo(tankRoot.position);
-    if (late.enemyFireEnabled && distToPlayer >= 11 && distToPlayer <= 122 && (!field.ready || field.sees(e))) {
+    if (attacking && late.enemyFireEnabled && distToPlayer >= 11 && distToPlayer <= 122 && (!field.ready || field.sees(e))) {
       const atten = THREE.MathUtils.clamp(1.15 - distToPlayer / 118, 0.08, 0.62);
-      const playerTgt = new THREE.Vector3(
-        tankRoot.position.x + (Math.random() - 0.5) * 3.8,
-        2.6 + Math.random() * 2.4 + groundBase,
-        tankRoot.position.z + (Math.random() - 0.5) * 3.8
+      const spread = e.waveLevel?.spread ?? 1;
+      const playerTgt = enemyAim.set(
+        tankRoot.position.x + (Math.random() - 0.5) * 3.8 * spread,
+        3.8 + (Math.random() - 0.5) * 2.4 * spread + groundBase,
+        tankRoot.position.z + (Math.random() - 0.5) * 3.8 * spread
       );
       if (e.kind === 'heavy') {
         e.mainFireCd -= dt;
         if (e.mainFireCd <= 0 && turretYawErr < 0.24) {
-          e.mainFireCd = 3.5 + Math.random() * 1.6;
+          e.mainFireCd = attackDelay(3.5, 5.1, e.waveLevel);
           e.barrelRecoil = 1.0;
           e.hullRock = Math.min(0.14, e.hullRock + 0.11);
           e.muzzleFlashLife = 1.0;
@@ -351,7 +354,7 @@ export function update(ts, dt) {
             const muzPos = new THREE.Vector3(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
             const rightW = new THREE.Vector3(1, 0, 0).transformDirection(e.turretGrp.matrixWorld).normalize();
             const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(96);
-            vel.x += (Math.random() - 0.5) * 3.0; vel.y += (Math.random() - 0.5) * 2.0 + 0.012 * distToPlayer; vel.z += (Math.random() - 0.5) * 3.0;
+            vel.x += (Math.random() - 0.5) * 3.0 * spread; vel.y += (Math.random() - 0.5) * 2.0 * spread + 0.012 * distToPlayer; vel.z += (Math.random() - 0.5) * 3.0 * spread;
             spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true, owner: e });
             spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffb84d, size0: 0.72, size1: 1.4, life: 0.12, additive: true, opacity: 0.9 });
             const ejPos = new THREE.Vector3(...e.ports.eject).applyMatrix4(e.turretGrp.matrixWorld);
@@ -363,7 +366,7 @@ export function update(ts, dt) {
           if (e.mgBurstCd <= 0 && turretYawErr < 0.28) {
             e.mgBurstLeft = 4;
             e.mgShotCd = 0;
-            e.mgBurstCd = 2.0 + Math.random() * 1.4;
+            e.mgBurstCd = attackDelay(2.0, 3.4, e.waveLevel);
           }
         }
         // Periodic ATGM launch from right-side twin pod
@@ -392,7 +395,7 @@ export function update(ts, dt) {
             e.barrelRecoilGrp.updateWorldMatrix(true, false);
             const muzPos = new THREE.Vector3(0, -0.14, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
             const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(102);
-            vel.x += (Math.random() - 0.5) * 4.2; vel.y += (Math.random() - 0.5) * 3.0; vel.z += (Math.random() - 0.5) * 4.2;
+            vel.x += (Math.random() - 0.5) * 4.2 * spread; vel.y += (Math.random() - 0.5) * 3.0 * spread; vel.z += (Math.random() - 0.5) * 4.2 * spread;
             spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true, owner: e });
             spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffc857, size0: 0.68, size1: 1.35, life: 0.10, additive: true, opacity: 0.9 });
             audio.playEnemyMG(atten * 0.85);
@@ -402,7 +405,7 @@ export function update(ts, dt) {
           if (e.mgBurstCd <= 0) {
             e.mgBurstLeft = 5;
             e.mgShotCd = 0;
-            e.mgBurstCd = 2.0 + Math.random() * 1.5;
+            e.mgBurstCd = attackDelay(2.0, 3.5, e.waveLevel);
           }
         }
         // Wing-pod Hydra/Hellfire rocket salvo

@@ -71,7 +71,7 @@ function spawnJetFlare(pos, vel) {
   jetFlares.push({ pos: pos.clone(), vel: vel.clone(), age: 0, life: 1.55, emitCd: 0 });
 }
 
-function setupJetSortiePass(e, initialDelay = 0) {
+function setupJetSortiePass(e, initialDelay = 0, arrival) {
   const tgt = tankRoot.position;
   const sinT = Math.sin(tankRoot.rotation.y), cosT = Math.cos(tankRoot.rotation.y);
   const leadDist = THREE.MathUtils.clamp((late.steeringPolicy.vL + late.steeringPolicy.vR) * 0.5 * 1.35, -14, 24);
@@ -79,16 +79,24 @@ function setupJetSortiePass(e, initialDelay = 0) {
   const aimZ = tgt.z + cosT * leadDist + (Math.random() - 0.5) * 8;
   const aimY = sampleTerrainHeight(aimX, aimZ);
 
-  const approachAng = Math.random() * Math.PI * 2;
-  const dirX = Math.cos(approachAng), dirZ = Math.sin(approachAng);
-  e.jetDir = new THREE.Vector3(dirX, 0, dirZ);
-  e.jetAim = new THREE.Vector3(aimX, aimY, aimZ);
-  e.jetProgress = -245; // starts 245m away outside camera
+  let toward = Math.random() * Math.PI * 2, pullout, found = false;
+  const start = arrival ? 155 : 245;
+  for (let i = 0; i < (arrival ? 24 : 1); i++) {
+    if (arrival) toward = arrival.angle + Math.PI * 1.5 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12;
+    const x = Math.cos(toward), z = Math.sin(toward);
+    pullout = Math.max(aimY + 29, 31);
+    if (field.ready) pullout = Math.max(pullout, field.skyline(aimX, aimZ, x, z) + 8);
+    if (!arrival || arrival.outside(aimX - x * start, pullout + 104 * ((start - 12) / 233) ** 1.35, aimZ - z * start, 9)) { found = true; break; }
+  }
+  if (!found) return false;
+  const dirX = Math.cos(toward), dirZ = Math.sin(toward);
+  (e.jetDir ??= new THREE.Vector3()).set(dirX, 0, dirZ);
+  (e.jetAim ??= new THREE.Vector3()).set(aimX, aimY, aimZ);
+  e.jetProgress = -start;
   e.jetPhase = initialDelay > 0 ? 'delay' : 'approach';
   e.jetTimer = initialDelay;
   e.jetSpeed = 72.0;
-  e.jetPulloutAlt = Math.max(aimY + 29, 31);
-  if (field.ready) e.jetPulloutAlt = Math.max(e.jetPulloutAlt, field.skyline(aimX, aimZ, dirX, dirZ) + 8);
+  e.jetPulloutAlt = pullout;
   e.jetBombsLeft = 4;
   e.jetBombCd = 0;
   e.jetFlaresLeft = 3;
@@ -98,15 +106,15 @@ function setupJetSortiePass(e, initialDelay = 0) {
   e.jetVaporCd = 0;
   e.pylonBombs.forEach(b => { b.visible = true; });
 
-  e.root.position.set(aimX - dirX * 245, e.jetPulloutAlt + 102, aimZ - dirZ * 245);
+  e.root.position.set(aimX - dirX * start, pullout + 104 * ((start - 12) / 233) ** 1.35, aimZ - dirZ * start);
   e.root.visible = initialDelay <= 0;
   e.shadowMesh.visible = initialDelay <= 0;
+  return true;
 }
 
-export function spawnFighterJetSortie(initialDelay = 0) {
+export function spawnFighterJetSortie(initialDelay = 0, arrival) {
+  if (field.hasRoom && !field.hasRoom()) return;
   const jm = late.takeUnit ? late.takeUnit('jet') : buildFighterJetMesh();
-  scene.add(jm.shadowMesh);
-  enemyGroup.add(jm.root);
   const e = {
     id: late.enemySeq++, kind: 'air', isJet: true, alive: true, crushLevel: 99, stationary: true,
     hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW, spec: jm.spec,
@@ -120,7 +128,9 @@ export function spawnFighterJetSortie(initialDelay = 0) {
     mainFireCd: 99, mgBurstLeft: 0, mgShotCd: 0, mgBurstCd: 99, rocketCd: 99, rocketParity: 0,
     orbitAng: 0, orbitDist: 0, orbitAlt: 120, orbitSpd: 0, anchorX: 0, anchorZ: 0
   };
-  setupJetSortiePass(e, initialDelay);
+  if (!setupJetSortiePass(e, initialDelay, arrival)) return;
+  scene.add(jm.shadowMesh);
+  enemyGroup.add(jm.root);
   enemies.push(e);
   return e;
 }
@@ -162,10 +172,9 @@ export function updateJetEnemy(e, dt) {
     abScale = 1.45 + Math.random() * 0.35;
   }
 
-  const prevPos = e.root.position.clone();
+  const velVec = e.jetVel ??= new THREE.Vector3();
+  velVec.set(wx, wy, wz).sub(e.root.position).divideScalar(Math.max(1e-4, dt));
   e.root.position.set(wx, wy, wz);
-  const velVec = e.root.position.clone().sub(prevPos).divideScalar(Math.max(1e-4, dt));
-  e.jetVel = velVec;
 
   const yaw = Math.atan2(e.jetDir.x, e.jetDir.z);
   e.root.rotation.set(0, yaw, 0);
@@ -189,10 +198,10 @@ export function updateJetEnemy(e, dt) {
   // 접근음 → 머리 위 통과음 → 이탈음. 파일이 없으면 원본처럼 통과음 하나만 낸다.
   audio.playJetPass(e.jetPass, -p / e.jetSpeed, e.root.position);
   // Free-fall bomb ripple drop during dive (-68 .. -18)
-  if (late.enemyFireEnabled && e.jetBombsLeft > 0 && p >= -72) {
+  if (late.enemyFireEnabled && e.jetBombsLeft > 0 && p >= -72 && (!field.attacking || field.attacking(e))) {
     e.jetBombCd -= dt;
     if (e.jetBombCd <= 0) {
-      e.jetBombCd = 0.135;
+      e.jetBombCd = 0.135 * (e.waveLevel?.interval[0] ?? 1);
       const idx = 4 - e.jetBombsLeft;
       e.jetBombsLeft--;
       if (e.pylonBombs[idx]) e.pylonBombs[idx].visible = false;

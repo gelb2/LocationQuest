@@ -19,7 +19,7 @@ let turn = true;     // 돌려 보기
 function shown(spec) {
   const kind = { tank: 'heavy', carrier: 'light', heli: 'air' }[spec.kind], flying = spec.kind === 'heli';
   if (!kind) { const jm = buildFighterJetMesh(0, spec); jm.root.position.set(0, 7, 26); enemyGroup.add(jm.root); return jm.root; }
-  return addEnemyInstance({ kind, spec, x: 0, y: flying ? 7 : 0, z: 26, rotY: Math.PI, stationary: true });
+  addEnemyInstance({ kind, spec, x: 0, y: flying ? 7 : 0, z: 26, rotY: Math.PI, stationary: true });
 }
 const units = [
   ...[...made.values()].map(spec => ({ id: spec.id, label: `${labelOf(spec)} (${spec.ko})`, show: () => shown(spec) })),
