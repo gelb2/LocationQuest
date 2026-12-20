@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { host } from './host.js';
 import { hooks } from './hooks.js';
-import { openHud } from './hud.js';
+import { ammoDisplay, openHud } from './hud.js';
 import { battlePace } from './pace.js';
 import starts from './starts.json' with { type: 'json' };
 import { lit, reflectSky } from './three.js';
@@ -23,7 +23,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
   host.canvas = renderer.domElement;
   const reveal = openHud(renderer.domElement, tiles.city);
   const { update } = await import('../../../game-mode/src/frame.js');
-  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { field }, { late }, { muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemySharedMuzzleLight }] = await Promise.all([
+  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { field }, { late }, { barrels, muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemySharedMuzzleLight }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('./flames.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/field/hook.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
@@ -39,7 +39,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
   const dust = makeDust(), noise = noiseMap(), flames = makeFlames(dust.shared, noise);
   sprites.share(dust.shared, noise);
   scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh);
-  const { tracks } = wireField(renderer, world, battleStart(world.frame, tiles), tiles.city);
+  const { tracks } = wireField(renderer, world, battleStart(world.frame, tiles));
   field.reservePieces();
   for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
   for (const each of bombParts) batches.reserve(each.geometry, each.material, 8);
@@ -111,6 +111,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     }
   }
   const cost = { update: 0, show: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
+  const showAmmo = ammoDisplay(barrels, late);
   function step(now) {
     if (held) return;
     const real = last === undefined ? 0 : (now - last) / 1000, dt = Math.min(.05, real), began = performance.now();
@@ -133,6 +134,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     finally { Math.random = native; }
     if (window.__battle?.eye) { camera.position.set(...window.__battle.eye[0]); camera.lookAt(...window.__battle.eye[1]); camera.updateMatrixWorld(); }
     field.status();
+    showAmmo();
     // 포구 화염의 빛은 원본의 값이 톤을 입히기 전의 빛에 더해져 길과 벽이 하얗게 탄다. 원본과 나란히 찍어 맞춘 비율이다.
     for (const light of flashes) light.intensity *= .22;
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }

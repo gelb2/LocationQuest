@@ -19,7 +19,7 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 const feet = [[2.75, 4.45], [-2.75, 4.45], [5.05, -2.05], [-5.05, -2.05]];
 
-export function wireField(renderer, world, start, city) {
+export function wireField(renderer, world, start) {
   field.tiles = new Map();
   field.layer = layer;
   field.tick = 0;
@@ -30,7 +30,7 @@ export function wireField(renderer, world, start, city) {
     renderer.setRenderTarget(world.film.picture);
     try { return renderer.compileAsync(object, camera, world.scene); } finally { renderer.setRenderTarget(target); }
   };
-  wireTally(world, city);
+  wireTally(world);
   wireGround(world);
   wireRecoil();
   wireRuins(renderer, world);

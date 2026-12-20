@@ -10,10 +10,7 @@ import { field } from '../../../game-mode/src/field/hook.js';
 const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 const fresh = () => ({ waves: 0, spawned: { heavy: 0, light: 0, air: 0, jet: 0 }, shots: {}, hits: {}, buildings: 0, decks: 0, kills: { heavy: 0, light: 0, air: 0, jet: 0 }, falls: {}, street: {}, noSpawn: 0, lost: 0, stuck: 0, tankStuck: 0, buried: 0, inWall: 0, driven: 0, tiles: 0, errors: [], notes: [] });
 
-/** 집계 줄에 쓰는 도시 이름. 광주는 광주광역시로 읽히지 않게 도를 붙인다. */
-const cityNames = { gwangju: '경기 광주', seoul: '서울' };
-
-export function wireTally(world, city) {
+export function wireTally(world) {
   const s = field.stats = fresh(), add = (table, key) => { table[key] = (table[key] ?? 0) + 1; };
   field.add = key => add(s.street, key);
   field.onShot = kind => add(s.shots, kind);
@@ -27,19 +24,12 @@ export function wireTally(world, city) {
   field.onFall = who => add(s.falls, who);
   field.note = (text, p) => { if (s.notes.length < 400) s.notes.push(`${field.clock.toFixed(1)}s ${text} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`); };
   field.report = () => ({ seed: field.seed, seconds: +field.clock.toFixed(1), ...structuredClone(s), alive: enemies.filter(e => e.alive).length });
-  const box = document.createElement('div'), [place, helm, tally] = ['span', 'strong', 'span'].map(tag => document.createElement(tag)), lock = field.lockKey = document.createElement('button');
-  box.className = 'field-status';
-  lock.type = 'button'; lock.textContent = '직접 조종 고정'; lock.className = 'drive-lock';
-  place.textContent = cityNames[city.id];
-  box.append(place, helm, tally, lock);
-  document.body.append(box);
-  let shown = '';
+  const helm = document.getElementById('battle-helm'), lock = field.lockKey = document.createElement('button');
+  let shown;
   field.status = () => {
-    const { shots, hits, buildings, decks, kills } = s, dead = kills.heavy + kills.light + kills.air + kills.jet;
-    // 두 상태 문구는 사용자가 정했다.
-    const mode = field.driven() ? 'EXTERNAL OVERRIDE DETECTED' : 'AUTONOMOUS EXECUTION', text = `주포 ${shots.main ?? 0}발 중 명중 ${hits.main?.적 ?? 0} · 적 ${dead}기 파괴 · 건물 ${buildings}채 · 다리 ${decks}칸`;
-    if (mode + text === shown) return;
-    helm.textContent = mode; tally.textContent = text; shown = mode + text;
+    const mode = field.driven() ? 'EXTERNAL OVERRIDE DETECTED' : 'AUTONOMOUS EXECUTION';
+    if (mode === shown) return;
+    helm.textContent = shown = mode;
   };
   const counted = new WeakSet(), last = { x: 0, z: 0 };
   let at;

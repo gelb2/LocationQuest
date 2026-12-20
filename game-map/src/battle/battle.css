@@ -8,17 +8,78 @@ body[data-battle] :is(#reticle-layer, #zoom-pad, #panel-toggle, [data-touch=sec]
 body[data-battle][data-battle-lab] .hud-top { position: fixed; z-index: 8; padding-top: 0; }
 body[data-battle][data-battle-lab] .hud-top > .panel { display: flex; margin-left: auto; }
 body[data-battle] #lab.open { display: flex; }
-/* 집계 줄: 도시, 누가 모는지, 집계. 세로 휴대전화에서는 한 줄씩 놓는다. */
-.field-status strong { font-weight: 600; white-space: nowrap; }
-.field-status :is(strong, strong + span)::before { content: ' · '; font-weight: 400; white-space: pre; }
-/* 집계 줄에 붙은 고정 단추. 켜 두면 손을 놓아도 탱크가 조종을 가져가지 않는다. */
-.field-status .drive-lock { margin-left: 10px; padding: 3px 9px; border: 1px solid #6f7478; border-radius: 4px; background: transparent; color: inherit; font: inherit; white-space: nowrap; pointer-events: auto; cursor: pointer; }
-.field-status .drive-lock.active { border-color: #e4784a; background: #c9582a; color: #fff; }
-body[data-input="touch"] .field-status .drive-lock { min-height: 36px; padding: 6px 12px; }
-@media (width < 768px) and (orientation: portrait) {
-  body[data-input="touch"] .field-status { padding: 6px 4px; }
-  body[data-input="touch"] .field-status :is(strong, strong + span) { display: block; }
-  body[data-input="touch"] .field-status strong { font-size: 10px; }
-  body[data-input="touch"] .field-status :is(strong, strong + span)::before { content: none; }
-  body[data-input="touch"] .field-status .drive-lock { display: block; margin: 5px auto 0; }
+
+body[data-battle] {
+  --battle-left: max(24px, env(safe-area-inset-left));
+  --battle-right: max(24px, env(safe-area-inset-right));
+  --battle-top: max(24px, env(safe-area-inset-top));
+  --battle-bottom: max(28px, env(safe-area-inset-bottom));
+  --battle-feed: 168px;
+  --battle-tools-y: calc(var(--battle-top) + 74px);
+  --battle-orange: #ffa24a;
+}
+body[data-battle][data-device=phone] {
+  --battle-left: max(12px, env(safe-area-inset-left));
+  --battle-right: max(12px, env(safe-area-inset-right));
+  --battle-top: max(10px, env(safe-area-inset-top));
+  --battle-bottom: max(18px, env(safe-area-inset-bottom));
+  --battle-feed: 84px;
+  --battle-tools-y: calc(var(--battle-top) + 42px);
+}
+#battle-display {
+  position: fixed; inset: 0; z-index: 4; pointer-events: none; color: #f5f3ed;
+  background: linear-gradient(#0a0d0ce0, #0a0d0c66 9%, transparent 28%, transparent 76%, #0a0d0cc2);
+  text-shadow: 0 1px 3px #000; font: 600 12px/1.4 system-ui, sans-serif;
+}
+#battle-log, #battle-ticker, #battle-feeds, #battle-hints, #battle-ammo { position: absolute; }
+#battle-log { top: var(--battle-top); left: var(--battle-left); max-width: 30%; }
+#battle-ticker { top: var(--battle-top); left: 50%; transform: translateX(-50%); max-width: 40%; }
+#battle-feeds { top: var(--battle-top); right: var(--battle-right); display: grid; gap: 12px; }
+#battle-feeds > div { width: var(--battle-feed); aspect-ratio: 1; }
+#battle-feeds > div:empty { visibility: hidden; }
+#battle-hud .field-status {
+  top: auto; bottom: var(--battle-bottom); left: 50%; padding: 0; background: none;
+  color: inherit; text-shadow: inherit; white-space: nowrap; font: 500 13px/1.4 ui-monospace, monospace;
+}
+#battle-helm { font-weight: inherit; }
+#battle-destination:not(:empty) { display: block; font: 700 16px/1.4 system-ui, sans-serif; }
+#battle-hints { bottom: var(--battle-bottom); left: var(--battle-left); display: flex; gap: 16px; }
+#battle-hints[hidden] { display: none; }
+#battle-display kbd {
+  display: inline-grid; place-items: center; min-width: 25px; height: 24px; padding: 0 7px;
+  border: 1px solid #ffffff80; background: #090c0bc7; color: inherit; font: 700 10px ui-monospace, monospace;
+}
+#battle-hints kbd { margin-right: 5px; }
+#battle-ammo { right: var(--battle-right); bottom: var(--battle-bottom); display: grid; gap: 8px; }
+#battle-ammo > div { display: flex; align-items: center; justify-content: end; gap: 4px; }
+#battle-ammo i { width: 26px; height: 6px; background: #ffffff4a; }
+#battle-ammo b { display: block; height: 100%; background: var(--battle-orange); }
+#battle-ammo kbd { margin-left: 6px; }
+body[data-battle][data-input=touch] :is(#battle-ammo, #battle-hints) { display: none; }
+
+body[data-battle] .stage > :is(.music-key,.music-player) {
+  top: var(--battle-tools-y); bottom: auto; left: var(--battle-left);
+}
+body[data-battle] .stage > .music-player { top: calc(var(--battle-tools-y) + 54px); }
+body[data-battle] .stage > #timeline[data-battle] {
+  top: var(--battle-tools-y); bottom: auto; left: calc(var(--battle-left) + 54px); right: var(--battle-right);
+  max-width: 480px; height: 46px; margin: 0;
+}
+body[data-battle][data-input=touch] .stage > #timeline[data-battle] { right: auto; padding: 0; }
+body[data-battle][data-input=touch] #timeline[data-battle]:not([data-open]) > :not(.time-now) { display: none; }
+body[data-battle][data-input=touch] #timeline[data-battle] .time-now { pointer-events: auto; min-width: 56px; padding-left: 8px; }
+body[data-battle][data-input=touch] .stage > #timeline[data-battle][data-open] {
+  right: calc(var(--battle-right) + var(--battle-feed) + 8px); padding-right: 4px; gap: 4px;
+}
+@media (width < 560px) {
+  body[data-battle][data-input=touch] .stage > #timeline[data-battle][data-open] {
+    top: calc(var(--battle-top) + 188px); left: var(--battle-left); right: var(--battle-right);
+  }
+  body[data-battle][data-input=touch] .stage:has(>.music-player:not([hidden])) > #timeline[data-battle][data-open] {
+    top: auto; bottom: calc(var(--battle-bottom) + 174px);
+  }
+  #battle-hints span { font-size: 0; }
+  #battle-hints { gap: 3px; }
+  #battle-ammo i { width: 9px; }
+  #battle-hud .field-status { font-size: 11px; }
 }
