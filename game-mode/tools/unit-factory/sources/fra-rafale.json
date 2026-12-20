@@ -146,5 +146,15 @@
       "licence": "Public domain",
       "sha256": "6472961ddabf63f2f6029a16ad4fbb91570dd154dcaa3678102dae1ad64007a9"
     }
+  ],
+  "canopyReview": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Dassault_Rafale_C_%2829276021817%29.jpg",
+      "author": "Dave_S.",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sha256": "5ab5fd227bd7f290ccb97affbfcd698bc267a9cf9c89bc5918c7f1ba97698184",
+      "notes": "비행 중인 프랑스 공군 C형의 앞 틀과 단좌 유리 길이를 대조했다. 정면 면적은 기존 도면에서 쟀다."
+    }
   ]
 }
