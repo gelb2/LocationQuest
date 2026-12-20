@@ -5,4 +5,7 @@ if(configuration.get('scene')==='illustration'){
 }else{
   const { startMappedExplorer } = await import('./mapped/explorer.js');
   startMappedExplorer(configuration);
+  // 음악 플레이어는 지도가 뜬 뒤에 받는다. 정지 그림, 측정, 다른 화면 안에 연 지도에는 두지 않는다.
+  if(window.top===window&&!['still','measure','board'].some(name=>configuration.has(name)))
+    (window.requestIdleCallback??setTimeout)(()=>import('../../game-mode/src/ui/music-player.js').then(({mountMusicPlayer})=>mountMusicPlayer(document.querySelector('.stage')??document.body)));
 }

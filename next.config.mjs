@@ -11,12 +11,15 @@ const operatorHeaders = [
 
 const apiPolicy = { key: 'Content-Security-Policy', value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" };
 
+// The music player (game-mode/src/ui/music-player.js) plays YouTube in a frame and loads no script of YouTube's into the page.
+const musicFrame = 'frame-src https://www.youtube.com';
+
 // The game map is a page made ahead, so its policy is fixed: its scripts and workers are its own files and it draws with WebGL.
 // Its styles are its own files too: the sound button's moved from a <style> element to style.css. The phone check opens the map in a frame of the same origin.
 const mapPolicy = {
   key: 'Content-Security-Policy',
   value: ["default-src 'none'", "script-src 'self'", "worker-src 'self'", "connect-src 'self'", "img-src 'self' data:",
-    "style-src 'self'", "font-src 'self'", "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
+    "style-src 'self'", "font-src 'self'", musicFrame, "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
 };
 
 // The game mode is a page of its own built from game-mode/ (script and styles are files of its own, so scripts need no 'unsafe-inline').
@@ -24,7 +27,7 @@ const mapPolicy = {
 const gameModePolicy = {
   key: 'Content-Security-Policy',
   value: ["default-src 'none'", "script-src 'self'", "style-src 'self'", "style-src-attr 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self'", "connect-src 'self'",
-    "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
+    musicFrame, "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
 };
 
 const everyPage = [
