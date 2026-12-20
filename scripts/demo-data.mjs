@@ -1,5 +1,5 @@
 // 정본: [시연 기록 넣기와 지우기](../DEMO-SCRIPT.md#시연-기록-넣기와-지우기)
-import { createHash, randomBytes, scrypt } from 'node:crypto';
+import { createHash, randomBytes, pbkdf2 } from 'node:crypto';
 import { closeSync, openSync } from 'node:fs';
 import tty from 'node:tty';
 import { parseArgs } from 'node:util';
@@ -217,11 +217,11 @@ async function readTwice() {
   }
 }
 
-/** scrypt N=32768, r=8, p=2 over the NFKC form: `s1.<salt>.<key>` in base64url, as the web hashes (src/shared/server/password.ts). */
+/** PBKDF2-SHA256, 100,000 rounds over the NFKC form: `p1.<salt>.<key>` in base64url, as the web hashes (src/shared/server/password.ts). */
 function hash(password) {
   const salt = randomBytes(16);
-  return new Promise((resolve, reject) => scrypt(password.normalize('NFKC'), salt, 32, { N: 32_768, r: 8, p: 2, maxmem: 64 * 1024 * 1024 },
-    (error, key) => error ? reject(error) : resolve(['s1', salt.toString('base64url'), key.toString('base64url')].join('.'))));
+  return new Promise((resolve, reject) => pbkdf2(password.normalize('NFKC'), salt, 100_000, 32, 'sha256',
+    (error, key) => error ? reject(error) : resolve(['p1', salt.toString('base64url'), key.toString('base64url')].join('.'))));
 }
 
 // The login screen takes 1 to 100 characters, so this command takes the same; the owner chooses the length.

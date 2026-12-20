@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
+import { deploymentName, onCloudflare } from '@/shared/server/host.mjs'
 import { mapStoreHeaders, mapStorePath } from '@/shared/server/map-store/request'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { fullGame } from '@/shared/service'
@@ -8,7 +9,7 @@ import { fullGame } from '@/shared/service'
 // The proxy marks the request and next.config.mjs rewrites what it marked. [방문자 첫 화면](../INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)
 const visitorMark = 'x-lq-visitor-home'
 // One page per deployment. A local server that starts again makes its own, so a page made from an earlier database is not served.
-const edition = process.env.VERCEL_DEPLOYMENT_ID?.replace(/[^\w-]/gu, '').slice(0, 64) || randomBytes(6).toString('hex')
+const edition = process.env.VERCEL_DEPLOYMENT_ID?.replace(/[^\w-]/gu, '').slice(0, 64) || (onCloudflare && deploymentName()) || randomBytes(6).toString('hex')
 const sessionCookies = ['__Host-lq-session', 'lq_session']
 const homeQuery = ['signin', 'next', 'region']
 

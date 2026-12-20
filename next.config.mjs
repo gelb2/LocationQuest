@@ -56,7 +56,8 @@ export default {
   poweredByHeader: false,
   // 앱은 원본 이미지 파일을 쓴다. Next.js 이미지 변환 경로에서 파생 이미지를 보내지 않는다.
   images: { unoptimized: true },
-  env: { LQ_SCHEMA_VERSION: String(schemaVersion), LQ_BUILD: process.env.LQ_BUILD, LQ_MAP_STORE: mapOrigin, LQ_MAP_EDITION: mapEdition, LQ_MAP_CITIES: mapStore.cities.join(' '),
+  // LQ_HOST=cloudflare comes from cloudflare/build.mjs. [클라우드플레어 워커](INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커)
+  env: { LQ_HOST: process.env.LQ_HOST ?? '', LQ_SCHEMA_VERSION: String(schemaVersion), LQ_BUILD: process.env.LQ_BUILD, LQ_MAP_STORE: mapOrigin, LQ_MAP_EDITION: mapEdition, LQ_MAP_CITIES: mapStore.cities.join(' '),
     LQ_MAP_HEADERS: JSON.stringify(Object.fromEntries([...everyPage, ...mapHeaders].map(({ key, value }) => [key, value]))) },
   // `/` for a visitor without a session is the page made ahead. The proxy decides and marks the request; before the file routes,
   // or app/page.tsx would answer. [방문자 첫 화면](INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)

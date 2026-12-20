@@ -2,7 +2,7 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
 import { reviewMission } from '@/entities/quest/server/course/reviewed-input.mjs'
-import { missionSeconds } from '@/entities/quest/walk'
+import { missionSeconds, walkGridReady } from '@/entities/quest/walk'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
 import type { DraftMission, MissionCandidates } from '../contract'
@@ -80,6 +80,7 @@ export async function missionCandidates(draftId: string, input: Record<string, u
   const byId = new Map(places.map(place => [place.placeId, place]))
   const usable = placeIds.map(id => byId.get(id)).filter((place): place is Place & { latitude: number; longitude: number } =>
     !!place && place.status === 'active' && place.areaCode === draft.areaCode && !!place.entranceId)
+  await walkGridReady()
   const seconds = usable.length ? missionSeconds(usable) : []
   return {
     seed,

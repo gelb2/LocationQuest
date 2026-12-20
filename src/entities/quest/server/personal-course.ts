@@ -12,7 +12,7 @@ import { publishCourse } from './course/repository.mjs'
 
 type Point = { latitude: number; longitude: number }
 /** The walk grid and the registration's time limits, handed in by the route: they belong to the source pipeline. */
-export interface PersonalMeasure { walkMeters(a: Point, b: Point): number; missionSeconds(points: Point[]): number[] }
+export interface PersonalMeasure { ready(): Promise<void>; walkMeters(a: Point, b: Point): number; missionSeconds(points: Point[]): number[] }
 export interface PersonalPlan { stops: { placeId: string; featureId?: string }[]; maxMinutes?: number }
 export interface PersonalBlocker { code: string; reason: string; stop?: number; [value: string]: unknown }
 
@@ -76,6 +76,7 @@ async function reviewPlan(plan: PersonalPlan, measure: PersonalMeasure) {
   if (cities.length > 1) blockers.push({ code: 'CITIES_DIFFER', reason: '한 도시의 장소로만 만듭니다.', cities })
   const busStops = stops.filter(stop => stop.kind === stopKind).length
   if (busStops > stopShare * stops.length) blockers.push({ code: 'TOO_MANY_STOPS', reason: '버스 정류장은 장소의 절반까지입니다.', stops: busStops, places: stops.length })
+  await measure.ready()
   const legs = stops.map((stop, index) => index ? Math.round(measure.walkMeters(stops[index - 1], stop) / 10) * 10 : 0)
   const meters = legs.reduce((sum, leg) => sum + leg, 0)
   if (stops.length >= 2 && meters < shortest) blockers.push({ code: 'WALK_TOO_SHORT', reason: `걷는 거리가 ${shortest}m보다 짧습니다.`, meters })

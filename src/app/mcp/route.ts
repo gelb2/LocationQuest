@@ -1,10 +1,11 @@
-import { challenge, handleQuestMcp, mcpActor, mcpForRequest, mcpGet, ScopeNeeded } from '@/features/quest-mcp/web.server'
-import { missionSeconds, walk } from '@/entities/quest/walk'
+import { handleQuestMcp } from '@/features/quest-mcp/server/transport'
+import { challenge, mcpActor, mcpForRequest, mcpGet, ScopeNeeded } from '@/features/quest-mcp/web.server'
+import { missionSeconds, walk, walkGridReady } from '@/entities/quest/walk'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { limitRequests } from '@/shared/server/request-limit'
 
 // Personal courses are measured on the city walk grid with the registration's time limits. [개인 코스](../../../USER-LLM-CANON.md#개인-코스)
-const measure = { walkMeters: (a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) => walk(a, b).meters, missionSeconds }
+const measure = { ready: walkGridReady, walkMeters: (a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) => walk(a, b).meters, missionSeconds }
 
 export const runtime = 'nodejs'
 

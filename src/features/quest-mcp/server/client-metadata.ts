@@ -2,7 +2,7 @@
 // A client ID that is an HTTPS address names the client's own metadata document (CIMD). The authorization server fetches it, so the
 // fetch must not reach this network: HTTPS on port 443 only, a host name that resolves to public addresses only (checked on the
 // address the connection then uses), no redirects, 5 KB and 3 seconds at most. Answers are kept 10 minutes, refusals 1 minute.
-// Only node: modules, so the check can load this file on its own.
+// Only node: modules, so the check can load this file on its own. A worker fetches with worker-fetch.ts.
 import { lookup as resolve, type LookupAddress } from 'node:dns'
 import { request } from 'node:https'
 import { BlockList, isIP } from 'node:net'
@@ -49,7 +49,17 @@ export function metadataAddress(clientId: string, anyPort = false) {
 /** The server passes only `redirectAddress`; the check also passes which addresses to allow, its own CA and any port. */
 type Options = { redirectAddress: (value: unknown) => string | undefined; allow?: (address: string) => boolean; ca?: string | Buffer; anyPort?: boolean }
 
+/** In a worker: no node:https that takes a checked address, so the names are checked first and the worker's own fetch follows. */
+async function workerDocument(url: URL) {
+  const { fetchPublic } = await import('./worker-fetch')
+  const answer = await fetchPublic(url, { accept: 'application/json', 'user-agent': 'LocationQuest-OAuth/1' }, AbortSignal.timeout(timeoutMs), publicAddress)
+  if (answer.status !== 200) throw new ClientMetadataRefused(`status ${answer.status}`)  // redirects are not followed
+  if (!/^application\/json\b/iu.test(answer.headers.get('content-type') ?? '')) throw new ClientMetadataRefused('not json')
+  return (await answer.read(maxBytes)).toString('utf8')
+}
+
 function fetchDocument(url: URL, options: Options) {
+  if (process.env.LQ_HOST === 'cloudflare') return workerDocument(url)
   const allow = options.allow ?? publicAddress
   return new Promise<string>((done, fail) => {
     const refuse = (why: string) => fail(new ClientMetadataRefused(why))

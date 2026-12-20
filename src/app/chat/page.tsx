@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { AiApps, Chat } from '@/features/quest-mcp'
 import { mcpConfig } from '@/features/quest-mcp/web.server'
-import { engineOn } from '@/features/quest-mcp/server/chat-engines'
+import { engineOn } from '@/features/quest-mcp/server/chat-engine-list'
 
 // 정본: [웹 안 채팅](../../../USER-LLM-CANON.md#웹-안-채팅)
 export const metadata = { title: 'AI 채팅', robots: { index: false } }

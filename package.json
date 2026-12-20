@@ -5,6 +5,7 @@
     "node": "22.x"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.2",
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.3",
@@ -13,7 +14,8 @@
     "drizzle-orm": "0.45.2",
     "lubyanka-oracle-scaffold": "https://github.com/gelb2/ProjectLubyanka/releases/download/v0.14.7/lubyanka-oracle-scaffold-0.14.7.tgz",
     "playwright-core": "1.65.2",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "wrangler": "4.176.0"
   },
   "scripts": {
     "workflow:install": "python3 verification/install-git-workflow.py",
@@ -29,12 +31,14 @@
     "check:fsd": "node verification/check-fsd.mjs",
     "check:web": "python3 verification/check-web.py",
     "evidence:inspect": "node scripts/process-evidence-jobs.mjs",
+    "check:photos": "node verification/check-evidence-image.mjs && node verification/worker-bindings.mjs verification/check-evidence-image.mjs && node verification/worker-bindings.mjs verification/check-worker-store.mjs",
     "check:docs": "node verification/document-authority.mjs && python3 verification/check_writing.py && node verification/check-doc-links.mjs",
     "check:audit": "node verification/check-audit-goal.mjs",
     "test:namsan": "node --test game-map/src/namsan*.test.js",
     "check:map": "node verification/check-map-data.mjs",
     "factory": "python3 game-map/tools/factory/run/cli.py",
     "factory:setup": "python3 game-map/tools/factory/run/cli.py setup",
+    "build:cloudflare": "node cloudflare/build.mjs",
     "build:map": "npm run build --workspace game-map -- --base /game-map/ --outDir ../public/game-map --emptyOutDir",
     "build:game-mode": "vite build game-mode --base /game-mode/ --outDir ../public/game-mode --emptyOutDir"
   },
@@ -42,7 +46,7 @@
     "@anthropic-ai/sdk": "1.17.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@vercel/blob": "2.9.0",
-    "next": "16.5.0",
+    "next": "16.5.3",
     "openid-client": "6.9.1",
     "pg": "8.23.1",
     "react": "19.3.1",

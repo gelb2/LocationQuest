@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 // (2026-12-13 audit H03: the main checkout failed this check on it while a clean copy passed).
 const generatedPaths = ['public/game-map', 'public/game-mode', 'android/.gradle', 'android/build', 'android/app/build', 'build', 'references', '.local-data'];
 // .terrain-cache keeps downloaded source data outside Git; its pages are not project documents.
-const ignored = new Set(['.git', '.next', 'dist', 'node_modules', '.terrain-cache']);
+const ignored = new Set(['.git', '.next', '.open-next', '.wrangler', 'dist', 'node_modules', '.terrain-cache']);
 
 function ignoredPath(path) {
   return generatedPaths.some(directory => path === directory || path.startsWith(directory + '/')) ||
