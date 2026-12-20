@@ -1,6 +1,6 @@
 // 정본: [포구와 착탄의 불길](../../../game-mode/README.md#포구와-착탄의-불길)
 // 방향과 길이가 있는 불길. 빛 공을 겹치는 대신 뻗는 쪽으로 길게 그리고, 잡음 그림으로 가장자리를 찢는다.
-// 흰 노랑에서 주황, 검붉음을 거쳐 그을음으로 식는다. 열이 없는 것은 흙 줄기다. 버퍼는 로딩 때 만들고 움직임은 버텍스 셰이더가 셈한다.
+// 흰 노랑에서 주황, 검붉음을 거쳐 그을음으로 식는다(포구의 섬광은 붉어지기 전에 사라진다). 열이 없는 것은 흙 줄기다. 버퍼는 로딩 때 만들고 움직임은 버텍스 셰이더가 셈한다.
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { ringBuffer } from './dust.js';
@@ -24,7 +24,9 @@ export function noiseMap() {
 
 /** 뻗는 불길의 모양과 색. 스프라이트의 불꽃(sprites.js)도 같은 식을 쓴다. `at` 은 (뿌리 0 → 끝 1, 가운데 0 → 가장자리 ±1). */
 export const flameGlsl = `uniform sampler2D noise;
+  // heat 가 1 보다 크면 포구의 섬광이다: 흰 노랑일 때만 보이고 주황·빨강으로 식기 전에 사라진다.
   vec4 flame(vec2 at, float seed, float age, float heat, vec3 soot) {
+    float flash = step(1.01, heat); heat -= flash;
     float coarse = texture2D(noise, vec2(at.x * .85 - age * 1.6 + seed, at.y * .42 + seed * 3.7)).r, fine = texture2D(noise, vec2(at.x * 1.9 - age * 2.6 + seed * 5.1, at.y * .9 - seed)).g;
     float body = pow(max(at.x, 0.), .42) * pow(max(1. - at.x, 0.), .72) * 1.62;
     // 끝으로 갈수록 결이 깊게 파여 여러 갈래로 갈라진다.
@@ -34,6 +36,7 @@ export const flameGlsl = `uniform sampler2D noise;
     // 식은 자리는 연기처럼 옅고 가장자리가 풀린다. 흙 줄기(heat 0)는 그대로 짙다.
     float cold = heat > .01 ? 1. - smoothstep(.03, .22, hot) : 0.;
     float a = smoothstep(0., .13 + .5 * cold + (heat > .01 ? 0. : .16), edge) * (1. - smoothstep(.72, 1., age)) * (1. - .55 * cold * smoothstep(.25, .8, age));
+    a *= mix(1., smoothstep(.36, .6, hot), flash);
     vec3 tone = mix(soot, vec3(.62, .07, .012), smoothstep(.02, .16, hot));
     tone = mix(tone, vec3(2.3, .62, .07), smoothstep(.14, .38, hot));
     tone = mix(tone, vec3(3.3, 1.75, .42), smoothstep(.36, .66, hot));
@@ -103,13 +106,11 @@ export function makeFlames(light, noise) {
   /** 주포: 앞으로 뻗는 불길과 앞질러 나가는 가는 줄기, 제퇴기 양옆으로 갈라지는 불길, 이어진 포연. */
   field.muzzle = (at, dir, right, above) => {
     const put = (way, long, wide, life, off, more) => field.flame(at.x + dir.x * off, at.y + dir.y * off, at.z + dir.z * off, way, long, wide, life, more);
-    put(cone(dir, .03), 11.5, 3.3, .34, .1);
-    for (let i = 0; i < 2; i++) put(cone(dir, .1 + r() * .1), 8 + r() * 3, 2.1 + r() * .7, .28 + r() * .08, .2, { delay: r() * .025 });
-    for (let i = 0; i < 5; i++) put(cone(dir, .14 + r() * .26), 6 + r() * 5, .55 + r() * .5, .16 + r() * .1, .4, { heat: .9 });
-    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const way = right.clone().multiplyScalar(s).addScaledVector(dir, i ? .55 : -.3).addScaledVector(above, spread(.5)); put(way, 3.6 + r() * 1.7, 1 + r() * .5, .18 + r() * .07, -.05, { heat: .95 }); }
-    put(above.clone().addScaledVector(dir, .35).addScaledVector(right, spread(.6)), 2.8 + r(), .9, .17, 0, { heat: .85 });
-    // 불길이 식으며 검붉은 연기가 된다.
-    for (let i = 0; i < 4; i++) put(cone(dir, .1 + r() * .2), 8 + r() * 5, 2 + r() * 1.2, .42 + r() * .2, 1 + r() * 3, { heat: .34, delay: .05 + r() * .05, soot: grime });
+    put(cone(dir, .03), 8.5, 2.9, .22, .1, { heat: 2 });
+    for (let i = 0; i < 2; i++) put(cone(dir, .1 + r() * .1), 6 + r() * 2.4, 1.9 + r() * .6, .18 + r() * .05, .2, { heat: 2, delay: r() * .02 });
+    for (let i = 0; i < 5; i++) put(cone(dir, .14 + r() * .26), 5 + r() * 4, .55 + r() * .5, .14 + r() * .06, .4, { heat: 1.95 });
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const way = right.clone().multiplyScalar(s).addScaledVector(dir, i ? .55 : -.3).addScaledVector(above, spread(.5)); put(way, 3.6 + r() * 1.7, 1 + r() * .5, .18 + r() * .07, -.05, { heat: 1.95 }); }
+    put(above.clone().addScaledVector(dir, .35).addScaledVector(right, spread(.6)), 2.8 + r(), .9, .17, 0, { heat: 1.9 });
     for (let i = 0; i < 16; i++) {
       const far = i / 16, v = 4 + (1 - far) * 10 + r() * 6, off = .8 + far * 12 + spread(1.6), a = r() * 6.283, w = .4 + far * 1.5;
       const x = at.x + dir.x * off + (right.x * Math.cos(a) + above.x * Math.sin(a)) * w, y = at.y + dir.y * off + Math.sin(a) * w, z = at.z + dir.z * off + (right.z * Math.cos(a) + above.z * Math.sin(a)) * w, out = 1.5 + r() * 2.5;
@@ -123,8 +124,8 @@ export function makeFlames(light, noise) {
   };
   /** 짧고 뾰족한 총구 불꽃: 앞으로 하나, 옆으로 갈라진 작은 것 둘. */
   field.spit = (at, dir, size) => {
-    field.flame(at.x, at.y, at.z, cone(dir, r() * .06), size * (2.2 + r()), size * .62, .07 + r() * .03);
-    for (let i = 0; i < 2; i++) field.flame(at.x, at.y, at.z, cone(dir, .45 + r() * .5), size * (.8 + r() * .6), size * .3, .05 + r() * .03, { heat: .9 });
+    field.flame(at.x, at.y, at.z, cone(dir, r() * .06), size * (2.2 + r()), size * .62, .07 + r() * .03, { heat: 2 });
+    for (let i = 0; i < 2; i++) field.flame(at.x, at.y, at.z, cone(dir, .45 + r() * .5), size * (.8 + r() * .6), size * .3, .05 + r() * .03, { heat: 1.9 });
   };
 
   let struck;
