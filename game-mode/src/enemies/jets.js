@@ -8,6 +8,8 @@ import { tankRoot } from '../tank/hull.js';
 import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
 import { spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
 import { enemies, enemyGroup, hpBgMat } from './assets.js';
+import { buildUnit } from './factory/unit.js';
+import { specOf } from './units/index.js';
 
 
 // --- HIGH-ALTITUDE DIVE-BOMBING FIGHTER JET (KF-15K / KF-21 STYLE) & FREE-FALL BOMBS ---
@@ -22,10 +24,15 @@ const bombNoseMat = new THREE.MeshStandardMaterial({ color: 0xd9b33a, roughness:
 export const freeFallBombs = [];
 const jetFlares = [];
 
-export function buildFighterJetMesh() {
-  const root = new THREE.Group();
-  const bodyPivot = new THREE.Group();
+export function buildFighterJetMesh(tier = 0, spec = specOf('jet')) {
+  const unit = spec && buildUnit('jet', spec, tier), root = unit?.root ?? new THREE.Group(), bodyPivot = unit?.bodyPivot ?? new THREE.Group();
   root.add(bodyPivot);
+  let abCones = [], pylonBombs = unit?.pylonBombs ?? [];
+  const shGrp = new THREE.Group();
+  if (unit) {
+    for (const [x, y, z, r] of unit.burners) { const ab = new THREE.Mesh(new THREE.ConeGeometry(r * 0.8, 3.8, 14), jetAbMat); ab.rotation.x = -Math.PI * 0.5; ab.position.set(x, y, z); bodyPivot.add(ab); abCones.push(ab); }
+    const { L, S, W, wz, wr } = unit.shade; for (const [w, d, z] of [[W, L * 0.94, 0], [S * 0.94, wr, wz], [S * 0.5, L * 0.12, -L * 0.36]]) { const part = new THREE.Mesh(new THREE.PlaneGeometry(w, d), jetShadowMat); part.rotation.x = -Math.PI * 0.5; part.position.z = z; shGrp.add(part); }
+  } else {
 
   // Sleek twin-engine fuselage (+Z forward)
   const fuse = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.95, 11.4), jetBodyMat);
@@ -84,7 +91,6 @@ export function buildFighterJetMesh() {
   }
 
   // Twin exhaust nozzles & afterburner cones
-  const abCones = [];
   for (const sx of [-0.62, 0.62]) {
     const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.1, 10), jetDarkMat);
     noz.rotation.x = Math.PI * 0.5;
@@ -99,7 +105,6 @@ export function buildFighterJetMesh() {
   }
 
   // 4 underwing Mk.82 free-fall bombs on pylons (hidden as they drop)
-  const pylonBombs = [];
   [-3.4, -2.2, 2.2, 3.4].forEach(bx => {
     const bg = new THREE.Group();
     bg.position.set(bx, -0.42, -0.4);
@@ -114,7 +119,6 @@ export function buildFighterJetMesh() {
   });
 
   // Fast ground-sweeping shadow silhouette (diegetic high-altitude telegraph)
-  const shGrp = new THREE.Group();
   const shFuse = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 14.5), jetShadowMat);
   shFuse.rotation.x = -Math.PI * 0.5;
   shGrp.add(shFuse);
@@ -125,6 +129,7 @@ export function buildFighterJetMesh() {
   shTail.rotation.x = -Math.PI * 0.5; shTail.position.z = -5.4;
   shGrp.add(shTail);
 
+  }
   // HP bar
   const barW = 5.4;
   const hpGroup = new THREE.Group();
@@ -137,7 +142,7 @@ export function buildFighterJetMesh() {
   hpGroup.add(fill);
   root.add(hpGroup);
 
-  return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, shadowMesh: shGrp };
+  return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, shadowMesh: shGrp, spec };
 }
 
 // 폭탄은 한 번 만들어 두고 같은 지오메트리로 떨어뜨린다.
@@ -206,7 +211,7 @@ export function spawnFighterJetSortie(initialDelay = 0) {
   enemyGroup.add(jm.root);
   const e = {
     id: late.enemySeq++, kind: 'air', isJet: true, alive: true, crushLevel: 99, stationary: true,
-    hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW,
+    hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW, spec: jm.spec,
     root: jm.root, bodyPivot: jm.bodyPivot, hpGroup: jm.hpGroup, fill: jm.fill, fillMat: jm.fillMat,
     abCones: jm.abCones, pylonBombs: jm.pylonBombs, shadowMesh: jm.shadowMesh,
     turretGrp: null, wheels: [], mainRotor: null, tailRotor: null,

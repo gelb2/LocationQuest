@@ -34,6 +34,7 @@
     "test:namsan": "node --test game-map/src/namsan*.test.js",
     "check:map": "node verification/check-map-data.mjs",
     "factory": "python3 game-map/tools/factory/run/cli.py",
+    "unit-factory": "python3 game-mode/tools/unit-factory/cli.py",
     "factory:setup": "python3 game-map/tools/factory/run/cli.py setup",
     "build:map": "npm run build --workspace game-map -- --base /game-map/ --outDir ../public/game-map --emptyOutDir",
     "build:game-mode": "vite build game-mode --base /game-mode/ --outDir ../public/game-mode --emptyOutDir"

@@ -1,0 +1,80 @@
+{
+ "id": "usa-m1a2-sepv3",
+ "country": "USA",
+ "kind": "tank",
+ "name": "M1A2 SEPv3",
+ "ko": "M1A2 SEPv3",
+ "size": {
+  "hull": 7.931,
+  "length": 9.766,
+  "width": 3.658,
+  "height": 2.438,
+  "calibre": 0.12
+ },
+ "has": {
+  "station": true,
+  "wedge": false
+ },
+ "count": {
+  "wheels": 7
+ },
+ "k": {
+  "high": 1,
+  "long": 0.8,
+  "deck": 0.6,
+  "clear": 0.2064,
+  "nose": 0.4345,
+  "glacis": 0.1748,
+  "under": 0.0747,
+  "brow": -0.004,
+  "engine": 0.1012,
+  "engineFrom": -0.258,
+  "tail": -0.0024,
+  "body": 0.93,
+  "ring": -0.01,
+  "turFront": 0.25,
+  "turRear": 0.3056,
+  "turWide": 0.88,
+  "turNose": 0.5809,
+  "turTail": 0.8,
+  "shoulderF": 0,
+  "shoulderR": -0.1568,
+  "turLean": 0.07,
+  "bustle": 0.1,
+  "roofFront": 0.142,
+  "roofRear": 0,
+  "wedge": 0.354,
+  "gunY": 0.5,
+  "over": 0.2314,
+  "evac": 0.38,
+  "wheelR": 0.1238,
+  "first": 0.2964,
+  "last": -0.3025,
+  "idler": 0.419,
+  "idlerY": 0.332,
+  "drive": -0.43,
+  "driveY": 0.3661,
+  "track": 0.2,
+  "skirt": 0.2064,
+  "skirtFront": 0.46,
+  "skirtBack": -0.463,
+  "cupX": 0.2,
+  "cupZ": -0.02,
+  "top": 0.08
+ },
+ "paint": {
+  "colors": [
+   "#6d5e49",
+   "#675844"
+  ],
+  "seed": 1463,
+  "dust": 0.5,
+  "wear": 0.5,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2
+ }
+}

@@ -1,0 +1,112 @@
+"""유닛 자동기계가 함께 쓰는 자리·목록·장부. 받은 사진과 도구는 저장소 밖 캐시에만 둔다."""
+import hashlib, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+CACHE = Path(os.environ.get('LQ_UNIT_CACHE') or Path.home() / 'Library/Caches/locationquest-unit-factory')
+SOURCES = HERE / 'sources'                       # 저장소에 남기는 출처 목록
+SPECS = REPO / 'game-mode/src/enemies/units'     # 게임이 읽는 기종별 값
+BOOK = json.loads((HERE / 'units.json').read_text())
+AGENT = 'reference-fetch/1.0'
+
+
+def slug(text):
+    return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')
+
+
+def unit_of(name):
+    """목록의 기종 번호, 한국어 이름, 영어 이름 가운데 무엇으로든 찾는다. 목록에 없으면 None."""
+    key = slug(name) or name
+    for unit in BOOK['units']:
+        if name in (unit['id'], unit['ko'], unit['name']) or key in (unit['id'], slug(unit['name'])):
+            return unit
+
+
+def folder(unit):
+    path = CACHE / 'units' / unit['id']
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def read(path, default=None):
+    path = Path(path)
+    return json.loads(path.read_text()) if path.is_file() else default
+
+
+def write(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(path.suffix + f'.{os.getpid()}.part')
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n')
+    temp.replace(path)
+    return data
+
+
+def digest(*things):
+    h = hashlib.sha256()
+    for thing in things:
+        h.update(Path(thing).read_bytes() if isinstance(thing, Path) else json.dumps(thing, sort_keys=True, ensure_ascii=False).encode())
+    return h.hexdigest()[:16]
+
+
+_last, _turn = [0.0], threading.Lock()
+
+
+def fetch(url, pace=1.1, tries=9):
+    """공개 주소 하나를 받는다. 너무 잦다는 답(429)에는 서버가 말한 시간만큼 쉬고 다시 묻는다."""
+    for turn in range(tries):
+        with _turn:  # 여러 기종을 함께 돌려도 바깥에는 한 줄로 묻는다
+            time.sleep(max(0, _last[0] + pace - time.time()))
+            _last[0] = time.time()
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT}), timeout=60) as got:
+                return got.read()
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                raise
+            wait = min(70, int(error.headers.get('Retry-After') or 0)) if error.code in (429, 503) else 0
+            if os.environ.get('LQ_UNIT_LOUD'): say('   ', error.code, error.headers.get('Retry-After'), url[:140])
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            wait = 0
+        time.sleep(wait + 1 if wait else min(90, 5 * 2 ** turn))
+    raise RuntimeError(f'{tries}번 물어도 답이 없다: {urllib.parse.urlsplit(url).netloc}')
+
+
+def api(site, **query):
+    """미디어위키 API. 같은 물음의 답은 캐시에서 다시 쓴다."""
+    query = dict(format='json', action='query', **query) if 'action' not in query else dict(format='json', **query)
+    path = CACHE / 'api' / f'{digest([site, query])}.json'
+    if path.is_file():
+        return read(path)
+    for turn in range(4):
+        data = json.loads(fetch(f'https://{site}/w/api.php?' + urllib.parse.urlencode(query)))
+        if 'error' not in data:
+            break
+        if 'busy' not in data['error'].get('info', '') or turn == 3:
+            raise RuntimeError(data['error'].get('info'))
+        time.sleep(6 * (turn + 1))
+    return write(path, data)
+
+
+def search(words):
+    """위키미디어 공용 검색. 파일과 분류의 제목을 준다."""
+    path = CACHE / 'api' / f'{digest(["search", words])}.json'
+    if not path.is_file():
+        write(path, [p['title'] for p in json.loads(fetch('https://api.wikimedia.org/core/v1/commons/search/page?' + urllib.parse.urlencode({'q': words, 'limit': 100}), .8))['pages']])
+    return read(path)
+
+
+def say(*text):
+    print(*text, flush=True)
+
+
+NODE = ['node', '--no-warnings']
+
+
+def node(script, *args, timeout=3600):
+    """자동기계의 자바스크립트 단계 하나."""
+    got = subprocess.run([*NODE, str(HERE / script), *map(str, args)], capture_output=True, text=True, timeout=timeout, env={**os.environ, 'LQ_UNIT_CACHE': str(CACHE)})
+    if got.returncode:
+        raise RuntimeError(f'{script} 실패: ' + (got.stderr or got.stdout)[-700:])
+    return got

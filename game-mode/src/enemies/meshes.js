@@ -4,9 +4,26 @@ import { sampleTerrainHeight } from '../world/terrain.js';
 import { darkSteelMat, evalPolyLoop, glowAmberMat, glowTealMat, gunMetalMat, hydraulicMat, makeBeveledBox, makePlanExtruded, makeSideExtruded, makeStrut, trackBandMatL, trackBandMatR, treadMat, trussMat } from '../tank/materials.js';
 import { tankRoot } from '../tank/hull.js';
 import { MBT_SHOES_PER_SIDE, enemies, enemyApcDarkMat, enemyApcMat, enemyBoreMat, enemyBrassBeltMat, enemyCanopyMat, enemyGreenNavMat, enemyGroup, enemyHeliMat, enemyMbtDarkMat, enemyMbtMat, enemyOpticMat, enemyPilotHelmetMat, enemyRotorBlurMat, enemyRubberMat, enemyShoeDummy, enemyStripeMat, enemyTailLightMat, enemyTireMat, enemyWarnYellowMat, hpBgMat, hydraFaceMat, makeEnemyMuzzleFlash, mbtTrackBandGeo, mbtTrackLoop, mbtTrackShoeGeo } from './assets.js';
+import { buildUnit } from './factory/unit.js';
+import { specOf } from './units/index.js';
 
 
-export function createEnemyMesh(kind) {
+/** 체력 막대. 규칙의 하나라 기종이 달라도 같다. */
+function healthBar(root, hpY, barW) {
+  const hpGroup = new THREE.Group();
+  hpGroup.position.y = hpY;
+  const bg = new THREE.Mesh(new THREE.PlaneGeometry(barW + 0.18, 0.44), hpBgMat);
+  hpGroup.add(bg);
+  const fillMat = new THREE.MeshBasicMaterial({ color: 0xff4d4d, side: THREE.DoubleSide });
+  const fill = new THREE.Mesh(new THREE.PlaneGeometry(barW, 0.28), fillMat);
+  fill.position.z = 0.02;
+  hpGroup.add(fill);
+  root.add(hpGroup);
+  return { hpGroup, fill, fillMat };
+}
+
+export function createEnemyMesh(kind, tier = 0, spec = specOf(kind)) {
+  if (spec) { const unit = buildUnit(kind, spec, tier); return Object.assign(unit, healthBar(unit.root, unit.hpY, unit.barW), { spec }); }
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
@@ -622,15 +639,7 @@ export function createEnemyMesh(kind) {
     bodyPivot.add(tailRotor);
   }
 
-  const hpGroup = new THREE.Group();
-  hpGroup.position.y = hpY;
-  const bg = new THREE.Mesh(new THREE.PlaneGeometry(barW + 0.18, 0.44), hpBgMat);
-  hpGroup.add(bg);
-  const fillMat = new THREE.MeshBasicMaterial({ color: 0xff4d4d, side: THREE.DoubleSide });
-  const fill = new THREE.Mesh(new THREE.PlaneGeometry(barW, 0.28), fillMat);
-  fill.position.z = 0.02;
-  hpGroup.add(fill);
-  root.add(hpGroup);
+  const { hpGroup, fill, fillMat } = healthBar(root, hpY, barW);
   return {
     root, bodyPivot, hpGroup, fill, fillMat, maxHp, radius, aimY, barW,
     turretGrp, wheels, mainRotor, tailRotor,
@@ -639,8 +648,8 @@ export function createEnemyMesh(kind) {
   };
 }
 
-export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, orbitAng = 0, orbitDist = 50, orbitSpd = 0, anchorX = 0, anchorZ = 0 }) {
-  const m = late.takeUnit ? late.takeUnit(kind) : createEnemyMesh(kind); // 지도는 로딩 때 만들어 둔 유닛을 꺼내 쓴다
+export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, orbitAng = 0, orbitDist = 50, orbitSpd = 0, anchorX = 0, anchorZ = 0, spec }) {
+  const m = late.takeUnit ? late.takeUnit(kind) : createEnemyMesh(kind, 0, spec); // 지도는 로딩 때 만들어 둔 유닛을 꺼내 쓴다
   const groundY = kind === 'air' ? y : sampleTerrainHeight(x, z);
   m.root.position.set(x, groundY, z);
   m.root.rotation.y = rotY;
@@ -653,7 +662,7 @@ export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, 
     turretGrp: m.turretGrp, wheels: m.wheels, mainRotor: m.mainRotor, tailRotor: m.tailRotor,
     barrelRecoilGrp: m.barrelRecoilGrp, muzzleFlash: m.muzzleFlash,
     mgGrp: m.mgGrp, mgFlash: m.mgFlash, coaxFlash: m.coaxFlash,
-    chinGunGrp: m.chinGunGrp, trackShoeMesh: m.trackShoeMesh, navStrobe: m.navStrobe,
+    chinGunGrp: m.chinGunGrp, trackShoeMesh: m.trackShoeMesh, navStrobe: m.navStrobe, ports: m.ports, track: m.track, roll: m.roll, spec: m.spec,
     trackDist: 0, barrelRecoil: 0, hullRock: 0, muzzleFlashLife: 0, mgFlashLife: 0, smokeTimer: 0,
     crushing: false, crushProgress: 0, crushSoundCd: 0,
     crushTwistSign: Math.random() < 0.5 ? -1 : 1,

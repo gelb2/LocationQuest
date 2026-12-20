@@ -1,0 +1,265 @@
+{
+ "unit": "usa-m1a2-sepv3",
+ "article": "M1 Abrams",
+ "revision": 1391526640,
+ "wikidata": "Q173684",
+ "sizes": {
+  "hull": {
+   "value": 7.931,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "length": {
+   "value": 9.766,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "width": {
+   "value": 3.658,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "height": {
+   "value": 2.438,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "calibre": {
+   "value": 0.12,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "calibres-long": {
+   "value": 44,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "drive": {
+   "value": "  Torsion bar suspension|High-hardness-steel torsion bars   with rotary shock absorbers",
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  }
+ },
+ "traits": {
+  "station": "r second-generation FLIR systems. The Low-Profile CROWS (LP CROWS) significantly reduces the we"
+ },
+ "wheels": {
+  "count": 7,
+  "gap": 0.766,
+  "sure": 0.055,
+  "wheelR": 0.112,
+  "first": 0.2156,
+  "last": -0.3636,
+  "photos": 2
+ },
+ "check": {
+  "overlap": 0.8678,
+  "photos": 18,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0159,
+   "length": 0.0164
+  },
+  "parts": [
+   580,
+   118,
+   34
+  ],
+  "triangles": [
+   58340,
+   8752,
+   2636
+  ],
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:M1 Abrams vs FMBT silhouette comparison flank.png",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1_Abrams_vs_FMBT_silhouette_comparison_flank.png",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Dept of the Army"
+  },
+  {
+   "title": "File:M1 Schaubild.svg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1_Schaubild.svg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "author": "Original von Dhatfield ; Überarbeitet von Hedwig Klawuttke"
+  },
+  {
+   "title": "File:M1 Abrams-TUSK nv.svg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1_Abrams-TUSK_nv.svg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Seb az86556 , based on File:M1 Abrams-TUSK.svg . Navajo by Arizona86002"
+  },
+  {
+   "title": "File:Mil Land Vehicle Icon.svg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMil_Land_Vehicle_Icon.svg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Dhatfield"
+  },
+  {
+   "title": "File:Cav. M1A2 SEPv3.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ACav._M1A2_SEPv3.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army"
+  },
+  {
+   "title": "File:GREYWOLF Fires M1A2 SepV3 Main Battle Tank at Gunnery Qualification (7439256).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGREYWOLF_Fires_M1A2_SepV3_Main_Battle_Tank_at_Gunnery_Qualification_%287439256%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army 3BCT-1CD by Staff Sgt. Charles Porter"
+  },
+  {
+   "title": "File:M1A2 SEP V3 Abrams.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1A2_SEP_V3_Abrams.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Sgt. Calab Franklin"
+  },
+  {
+   "title": "File:M1a2sepv3.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1a2sepv3.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Levo1Desno2"
+  },
+  {
+   "title": "File:Estonian president visits Anvil Troop 150509-A-ZZ359-007.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AEstonian_president_visits_Anvil_Troop_150509-A-ZZ359-007.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Capt. Albert Jernegan"
+  },
+  {
+   "title": "File:BRIGHT STAR 25- CALFEX (9316128).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABRIGHT_STAR_25-_CALFEX_%289316128%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army USARCENT by Joseph Kumzak"
+  },
+  {
+   "title": "File:BRIGHT STAR 25- CALFEX (9316147).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABRIGHT_STAR_25-_CALFEX_%289316147%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army USARCENT by Joseph Kumzak"
+  },
+  {
+   "title": "File:BRIGHT STAR 25- Range maneuvers (9293781).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABRIGHT_STAR_25-_Range_maneuvers_%289293781%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army USARCENT by Joseph Kumzak"
+  },
+  {
+   "title": "File:BRIGHT STAR 25- Task Force Reaper live fire training (9293476).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABRIGHT_STAR_25-_Task_Force_Reaper_live_fire_training_%289293476%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army USARCENT by Joseph Kumzak"
+  },
+  {
+   "title": "File:BRIGHT STAR 25- Task Force Reaper live fire training (9293481).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABRIGHT_STAR_25-_Task_Force_Reaper_live_fire_training_%289293481%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army USARCENT by Joseph Kumzak"
+  },
+  {
+   "title": "File:Bright Star 18 Combined Arms Live Fire Exercise rehearsal 180916-Z-IX878-0026.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABright_Star_18_Combined_Arms_Live_Fire_Exercise_rehearsal_180916-Z-IX878-0026.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Staff Sgt. Matthew Keeler"
+  },
+  {
+   "title": "File:Left front view M1A1 Abrams Main Battle Tank at U.S. Army Armor Center, USAARMC DA-SC-94-01698.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeft_front_view_M1A1_Abrams_Main_Battle_Tank_at_U.S._Army_Armor_Center%2C_USAARMC_DA-SC-94-01698.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Mr. Steve Catlin"
+  },
+  {
+   "title": "File:Lighting Up the Range!.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALighting_Up_the_Range%21.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "The U.S. Army"
+  },
+  {
+   "title": "File:1st Tank Battalion prepares to provide support 120416-M-DL630-004.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1st_Tank_Battalion_prepares_to_provide_support_120416-M-DL630-004.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Cpl. Andrew Good"
+  },
+  {
+   "title": "File:4MEB spearheads combined arms breach 150129-A-IA935-007.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A4MEB_spearheads_combined_arms_breach_150129-A-IA935-007.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Staff Sgt. Mark Patton"
+  },
+  {
+   "title": "File:America's Company rolls through Mech. Assault Course 141103-M-vz998-632.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAmerica%27s_Company_rolls_through_Mech._Assault_Course_141103-M-vz998-632.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Lance Cpl. John Baker"
+  },
+  {
+   "title": "File:Completed M1 Abrams Tank Chrysler Lima 1979.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ACompleted_M1_Abrams_Tank_Chrysler_Lima_1979.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Unknown author Unknown author"
+  },
+  {
+   "title": "File:Karelian Lock 23 (7827359).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKarelian_Lock_23_%287827359%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army 2BCT-1CD by Sgt. Brayton Daniel"
+  },
+  {
+   "title": "File:Karelian Lock 23 (7827361).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKarelian_Lock_23_%287827361%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army 2BCT-1CD by Sgt. Brayton Daniel"
+  },
+  {
+   "title": "File:Leo 2 Imp, M1 Abrams, Leclerc under strv NY utprovning 1.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeo_2_Imp%2C_M1_Abrams%2C_Leclerc_under_strv_NY_utprovning_1.jpg",
+   "licence": "PDM-owner",
+   "licenceUrl": "",
+   "author": "Sveriges försvarsmakt"
+  },
+  {
+   "title": "File:Live Fire Missions at Dawn.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALive_Fire_Missions_at_Dawn.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "The U.S. Army"
+  },
+  {
+   "title": "File:M1 Abrams Fires on Army Day.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1_Abrams_Fires_on_Army_Day.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "The U.S. Army"
+  },
+  {
+   "title": "File:M1 Abrams-TUSK (hy).png",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1_Abrams-TUSK_%28hy%29.png",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "El-ßäbrega"
+  }
+ ]
+}

@@ -6,12 +6,20 @@ import { audio, AUDITION } from '../audio/index.js';
 import { enemyGroup } from '../enemies/assets.js';
 import { addEnemyInstance } from '../enemies/meshes.js';
 import { buildFighterJetMesh } from '../enemies/jets.js';
+import { labelOf, units as made } from '../enemies/units/index.js';
 import { resetTankPosition, setEnemyFire } from './panel.js';
 
 let staged = null;   // 전시 중인 유닛 { root, label }
 let turn = true;     // 돌려 보기
 
+/** 자동기계가 만든 기종 하나를 세운다. */
+function shown(spec) {
+  const kind = { tank: 'heavy', carrier: 'light', heli: 'air' }[spec.kind], flying = spec.kind === 'heli';
+  if (!kind) { const jm = buildFighterJetMesh(0, spec); jm.root.position.set(0, 7, 26); enemyGroup.add(jm.root); return jm.root; }
+  return addEnemyInstance({ kind, spec, x: 0, y: flying ? 7 : 0, z: 26, rotY: Math.PI, stationary: true });
+}
 const units = [
+  ...[...made.values()].map(spec => ({ id: spec.id, label: `${labelOf(spec)} (${spec.ko})`, show: () => shown(spec) })),
   { id: 'heavy', label: '적 주력전차', show: () => addEnemyInstance({ kind: 'heavy', x: 0, z: 26, rotY: Math.PI, stationary: true }) },
   { id: 'light', label: '적 장갑차', show: () => addEnemyInstance({ kind: 'light', x: 0, z: 26, rotY: Math.PI, stationary: true }) },
   { id: 'air', label: '적 헬기', show: () => addEnemyInstance({ kind: 'air', x: 0, y: 7, z: 26, rotY: Math.PI, stationary: true }) },

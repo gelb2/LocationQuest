@@ -1,0 +1,120 @@
+// 5. 맞추기: 사진마다 카메라를 찾고, 모형의 외곽선이 사진과 겹치는 비율이 오르도록 뼈대의 값을 고친다.
+// node fit.mjs pose|fit <작업 JSON> <결과 JSON>
+import { readFileSync, writeFileSync } from 'node:fs';
+import { raise, skeletons } from '../../src/enemies/factory/skeletons.js';
+import { outlineOnly } from '../../src/enemies/factory/kit.js';
+import { bounds, fill, flatten, overlap, posed, project } from './raster.mjs';
+
+const { PI, abs, hypot, max, min } = Math, rad = PI / 180;
+const [, , mode, from, to] = process.argv, job = JSON.parse(readFileSync(from, 'utf8')), { kind, spec } = job, skeleton = skeletons[kind], flying = kind === 'heli' || kind === 'jet';
+
+outlineOnly(true);
+// ── 사진의 외곽선 판 ──
+const shrink = (bits, w, h, k) => { const W = Math.round(w * k), H = Math.round(h * k), out = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let q = Math.floor(y / k); q < min(h, (y + 1) / k); q++) for (let p = Math.floor(x / k); p < min(w, (x + 1) / k); p++) { s += bits[q * w + p]; n++; } out[y * W + x] = s * 2 > n ? 1 : 0; } return { bits: out, w: W, h: H, k }; };
+/** 외곽선에서 떨어진 거리(화소). 두 번 훑는 근사다. */
+function distance({ bits, w, h }) {
+  const d = new Float32Array(w * h);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const v = bits[i]; d[i] = v !== (x < w - 1 ? bits[i + 1] : 0) || v !== (y < h - 1 ? bits[i + w] : 0) || v !== (x ? bits[i - 1] : 0) || v !== (y ? bits[i - w] : 0) ? 0 : 1e3; }
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { let v = d[i]; if (v === 0) continue; if (x) v = min(v, d[i - 1] + 1); if (y) { v = min(v, d[i - w] + 1); if (x) v = min(v, d[i - w - 1] + 1.41); if (x < w - 1) v = min(v, d[i - w + 1] + 1.41); } d[i] = v; }
+  for (let y = h - 1, i = w * h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--, i--) { let v = d[i]; if (v === 0) continue; if (x < w - 1) v = min(v, d[i + 1] + 1); if (y < h - 1) { v = min(v, d[i + w] + 1); if (x < w - 1) v = min(v, d[i + w + 1] + 1.41); if (x) v = min(v, d[i + w - 1] + 1.41); } d[i] = v; }
+  return d;
+}
+const boards = job.boards.map(b => {
+  const bits = new Uint8Array(readFileSync(b.path)), full = { bits, w: b.w, h: b.h, k: 1 }, long = max(b.w, b.h), sets = [96, 176].map(size => shrink(bits, b.w, b.h, size / long));
+  for (const s of [...sets, full]) { s.far = distance(s); s.rim = []; for (let i = 0; i < s.bits.length; i++) if (s.bits[i] && !s.far[i]) s.rim.push(i); let a = 1e9, c = 1e9, d = 0, e = 0; for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.bits[y * s.w + x]) { a = min(a, x); c = min(c, y); d = max(d, x + 1); e = max(e, y + 1); } s.box = [a, c, d, e]; }
+  return { ...b, sets: [...sets, full] };
+});
+
+// ── 모형 ──
+const modelOf = (values, tier = 2) => { const yard = raise(kind, { ...spec, k: values }, tier), flat = flatten(yard); let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; const all = posed(flat); for (let i = 0; i < all.length; i++) { const a = i % 3; lo[a] = min(lo[a], all[i]); hi[a] = max(hi[a], all[i]); } return { flat, all, middle: lo.map((v, i) => (v + hi[i]) / 2), span: max(hi[0] - lo[0], hi[2] - lo[2]), lo, hi }; };
+const bendy = Object.keys(skeleton.poses ?? {});
+const bent = (model, pose) => bendy.some(name => pose[name]) ? posed(model.flat, pose) : model.all;
+
+/** 이 자세로 그린 외곽선과 사진의 겹침. 가장자리가 어긋난 거리도 함께 깎는다. */
+function score(model, set, pose, keep) {
+  const flat = project(bent(model, pose), pose, model.middle, model.span), b = bounds(flat), [x0, y0, x1, y1] = set.box;
+  const k = ((x1 - x0) / (b[2] - b[0]) + (y1 - y0) / (b[3] - b[1])) / 2 * (1 + (pose.grow ?? 0)), L = max(set.w, set.h);
+  const tx = (x0 + x1) / 2 - (b[0] + b[2]) / 2 * k + (pose.dx ?? 0) * L, ty = (y0 + y1) / 2 - (b[1] + b[3]) / 2 * k + (pose.dy ?? 0) * L;
+  const got = fill(flat, k, tx, ty, set.w, set.h), same = overlap(got, set.bits);
+  let off = 0, n = 0; const { w, h } = set;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (got[i] && !(got[i - 1] & got[i + 1] & got[i - w] & got[i + w])) { off += min(set.far[i], L * .08); n++; } }
+  off = n ? off / n / L : 1;
+  // 거꾸로 사진의 가장자리가 모형에서 떨어진 거리. 포처럼 가는 것이 빠지면 넓이로는 거의 드러나지 않는다.
+  const back = distance({ bits: got, w, h }); let miss = 0; for (const i of set.rim) miss += min(back[i], L * .2); miss /= set.rim.length * L; off = (off + miss) / 2;
+  if (keep) return { iou: same, off, got, k, tx, ty };
+  return same - 3 * off - .03 * abs(Math.sin((pose.turret ?? 0) / 2));
+}
+
+/** 값 몇 개를 조금씩 흔들어 가장 좋은 자리를 찾는다. */
+function climb(f, x, steps, { rounds = 24, shrinkBy = .55, least = .04 } = {}) {
+  const names = Object.keys(steps); let best = f(x), size = 1; x = { ...x };
+  for (let r = 0; r < rounds && size > least; r++) {
+    let moved = false;
+    for (const name of names) for (const s of [1, -1]) { const y = { ...x, [name]: (x[name] ?? 0) + s * steps[name] * size }, v = f(y); if (v > best + 1e-5) { best = v; x = y; moved = true; for (;;) { const z = { ...x, [name]: x[name] + s * steps[name] * size }, u = f(z); if (u > best + 1e-5) { best = u; x = z; } else break; } break; } }
+    if (!moved) size *= shrinkBy;
+  }
+  return [best, x];
+}
+const limit = pose => abs(pose.el) > 1.5 || pose.far < 1.8 || pose.far > 40 || abs(pose.roll ?? 0) > (flying ? PI : .35) || !flying && (pose.el < -.2) || abs(pose.gun ?? 0) > .32 || abs(pose.grow ?? 0) > .14 || abs(pose.dx ?? 0) > .12 || abs(pose.dy ?? 0) > .12;
+const poseSteps = { az: 7 * rad, el: 5 * rad, roll: 2.5 * rad, far: 2, grow: .02, dx: .012, dy: .012 };
+
+function findPose(model, board) {
+  const small = board.sets[0], tries = [], els = flying ? [-70, -45, -22, -8, 4, 18, 40, 70] : board.drawn ? [0, 12, 85] : [1, 9, 24];
+  const rolls = flying ? [0, 40, -40, 90, -90] : [0];
+  for (let a = 0; a < 360; a += 15) for (const e of els) for (const q of rolls) for (const far of flying ? [7] : [3, 9]) { const pose = { az: a * rad, el: e * rad, roll: q * rad, far }; tries.push([score(model, small, pose), pose]); }
+  if (bendy.includes('turret')) {
+    tries.sort((p, q) => q[0] - p[0]);
+    for (const [, pose] of tries.slice(0, 14)) for (const t of [-150, -110, -70, -35, 35, 70, 110, 150, 180]) { const bend = { ...pose, turret: t * rad }; tries.push([score(model, small, bend), bend]); }
+  }
+  tries.sort((p, q) => q[0] - p[0]);
+  // 포탑이 앞을 보는 자세도 몇 개는 반드시 겨룬다.
+  const kept = []; for (const t of [...tries.filter(([, p]) => !p.turret).slice(0, 9), ...tries]) { if (kept.length >= (flying ? 7 : 9)) break; if (kept.every(([, p]) => abs(Math.sin((p.az - t[1].az) / 2)) > .12 || abs(p.el - t[1].el) > .3 || abs((p.turret ?? 0) - (t[1].turret ?? 0)) > .4 || abs(p.roll - t[1].roll) > .5)) kept.push(t); }
+  const steps = { ...poseSteps, ...(bendy.includes('turret') ? { turret: 8 * rad, gun: 2 * rad } : {}) };
+  let best = [-9]; for (const [, pose] of kept) { const got = climb(p => limit(p) ? -9 : score(model, small, p), pose, steps, { rounds: 14, least: .12 }); if (got[0] > best[0]) best = got; }
+  return climb(p => limit(p) ? -9 : score(model, board.sets[1], p), best[1], steps, { rounds: 16 });
+}
+const tidy = pose => Object.fromEntries(Object.entries(pose).map(([k, v]) => [k, +v.toFixed(4)]));
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+/** 어느 쪽에서 본 그림인가. */
+function viewOf(pose) { const e = pose.el / rad, a = abs(wrap(pose.az)) / rad; if (e > 55) return '위'; if (e < -55) return '아래'; return a < 22 ? '앞' : a < 62 ? '앞비스듬' : a < 118 ? '옆' : a < 158 ? '뒤비스듬' : '뒤'; }
+const report = (model, board, pose) => { const { iou, off, k, tx, ty } = score(model, board.sets[2], pose, true); return { k, tx, ty, board: board.board, photo: board.photo, title: board.title, drawn: board.drawn, view: viewOf(pose), fit: +(iou - 3 * off).toFixed(4), iou: +iou.toFixed(4), off: +off.toFixed(5), pose: tidy(pose) }; };
+
+if (spec.size.hull && spec.size.length > spec.size.hull * 1.04) spec.k = { over: (spec.size.length - spec.size.hull) / spec.size.hull, ...spec.k };
+const start = Object.fromEntries(Object.entries(skeleton.knobs).map(([name, [v, lo, hi]]) => [name, min(hi, max(lo, spec.k?.[name] ?? v))]));
+let values = start, model = modelOf(values), poses = job.poses ? boards.map(b => job.poses[b.board]) : boards.map(() => undefined);
+boards.forEach((b, i) => { if (!poses[i]) poses[i] = findPose(model, b)[1]; });
+
+if (process.env.LQ_UNIT_TIME) { const t = performance.now(); for (let i = 0; i < 400; i++) score(model, boards[0].sets[1], poses[0]); const u = performance.now(); for (let i = 0; i < 60; i++) modelOf(values); console.error('한 번 셈', ((u - t) / 400).toFixed(3), 'ms, 짓기', ((performance.now() - u) / 60).toFixed(2), 'ms, 삼각형', model.all.length / 9); }
+if (mode === 'fit') {
+  const held = new Set([...job.hold ?? [], ...(spec.size.hull ? ['long'] : []), ...(spec.size.hull && spec.size.length > spec.size.hull * 1.04 ? ['over'] : [])]), names = Object.keys(skeleton.knobs).filter(name => !held.has(name) && Object.keys(skeleton.knobs[name]).length > 2);
+  const quota = { 옆: 6, 앞비스듬: 4, 뒤비스듬: 3, 앞: 2, 뒤: 2, 위: 3, 아래: 2 };
+  for (let round = 0; round < (job.rounds ?? 4); round++) {
+    const rows = boards.map((b, i) => ({ i, ...report(model, b, poses[i]) })), count = {}, floor = [.74, .79, .82][round] ?? .82;
+    rows.sort((p, q) => q.fit - p.fit);
+    const used = rows.filter(r => r.fit > floor && abs(wrap(r.pose.turret ?? 0)) < ([.7, 1.2][round] ?? 4) && (count[r.view] = (count[r.view] ?? 0) + 1) <= quota[r.view]);
+    if (!used.length) break;
+    const weight = r => (r.view === '옆' || r.drawn ? 1.6 : 1) * (r.fit - .5);
+    let total = used.reduce((s, r) => s + weight(r), 0);
+    const judge = v => {
+      const m = modelOf(v); let sum = 0; for (const r of used) sum += weight(r) * score(m, boards[r.i].sets[1], poses[r.i]);
+      let cost = 0; for (const name of names) { const [d, lo, hi] = skeleton.knobs[name]; cost += ((v[name] - (spec.k?.[name] ?? d)) / (hi - lo)) ** 2; }
+      return sum / total - .016 * cost / names.length * 6;
+    };
+    let size = [.16, .1, .06][round] ?? .05, best = judge(values);
+    for (let turn = 0; turn < 10; turn++) {
+      let gained = 0;
+      for (const name of names) { const [, lo, hi] = skeleton.knobs[name]; for (const s of [1, -1]) { let hit = false; for (;;) { const next = min(hi, max(lo, values[name] + s * size * (hi - lo))); if (next === values[name]) break; const y = { ...values, [name]: next }, v = judge(y); if (v > best + 2e-5) { gained += v - best; best = v; values = y; hit = true; } else break; } if (hit) break; } }
+      // 값이 달라졌으니 카메라도 다시 맞춘다.
+      model = modelOf(values);
+      for (const r of used) { const steps = { ...poseSteps, ...(bendy.includes('turret') ? { turret: 5 * rad, gun: 1.5 * rad } : {}) }; poses[r.i] = climb(p => limit(p) ? -9 : score(model, boards[r.i].sets[1], p), poses[r.i], Object.fromEntries(Object.entries(steps).map(([k, v]) => [k, v * .35])), { rounds: 5, least: .3 })[1]; }
+      best = judge(values);
+      if (gained < .0015) size *= .5; if (size < .008) break;
+    }
+    console.error(`  맞추기 ${round + 1}번째: 사진 ${used.length}장, 겹침 ${(used.reduce((s, r) => s + score(model, boards[r.i].sets[2], poses[r.i], true).iou, 0) / used.length).toFixed(4)}`);
+    const busy = new Set(used.map(r => r.i));
+    if (round < (job.rounds ?? 4) - 1) boards.forEach((b, i) => { if (!busy.has(i)) poses[i] = findPose(model, b)[1]; });
+  }
+}
+// 겹친 그림: 사진의 외곽선과 모형의 외곽선 판을 나란히 남긴다.
+if (job.draw) boards.forEach((b, i) => writeFileSync(b.path.replace(/\.bin$/, '.model.bin'), score(model, b.sets[2], poses[i], true).got));
+writeFileSync(to, JSON.stringify({ values: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, +v.toFixed(4)])), box: { lo: model.lo, hi: model.hi }, views: boards.map((b, i) => report(model, b, poses[i])).sort((p, q) => q.fit - p.fit) }, null, 1));

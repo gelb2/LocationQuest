@@ -1,0 +1,36 @@
+"""8. 보고서 그림: 실물 사진, 같은 자리에서 찍은 모형, 겹친 외곽선을 나란히 놓고 그 아래에 네 방향과 그림 세 장을 붙인다."""
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from common import folder, read
+
+
+def font(size):
+    for path in ('/System/Library/Fonts/AppleSDGothicNeo.ttc', '/usr/share/fonts/truetype/nanum/NanumGothic.ttf'):
+        try: return ImageFont.truetype(path, size)
+        except OSError: continue
+    return ImageFont.load_default()
+
+
+def fit(image, w, h, back=(236, 235, 231)):
+    image = image.convert('RGBA'); k = min(w / image.width, h / image.height); image = image.resize((max(1, round(image.width * k)), max(1, round(image.height * k))), Image.LANCZOS)
+    out = Image.new('RGB', (w, h), back); out.paste(image, ((w - image.width) // 2, (h - image.height) // 2), image); return out
+
+
+def run(unit, check, spec, verdict):
+    home, shots = folder(unit), folder(unit) / 'report'; kept = {k['board']: k for k in read(home / '2-pick.json')['kept']}
+    views, cw, ch = check['views'][:6], 420, 250; W = cw * 3 * 2 + 30; rows = (len(views) + 1) // 2
+    page = Image.new('RGB', (W, 74 + rows * (ch + 26) + 420 + 330), (250, 249, 246)); pen = ImageDraw.Draw(page)
+    pen.text((16, 12), f"{unit['country']} / {unit['name']}  ({unit['ko']})", fill=(20, 20, 20), font=font(28)); pen.text((16, 46), verdict, fill=(70, 70, 70), font=font(17))
+    for i, v in enumerate(views):
+        x0, y0, b = (i % 2) * (cw * 3 + 30), 74 + i // 2 * (ch + 26), kept[v['board']]; p = b['place']
+        photo = Image.open(home / 'photos' / b['photo']).convert('RGB'); crop = photo.crop((int(p['x']), int(p['y']), int(p['x'] + b['w'] / p['k']), int(p['y'] + b['h'] / p['k'])))
+        a, m = (np.frombuffer((home / 'masks' / name).read_bytes(), np.uint8).reshape(b['h'], b['w']) for name in (b['board'], b['board'].replace('.bin', '.model.bin')))
+        mix = np.full((b['h'], b['w'], 3), 250, np.uint8); mix[(a & m) > 0] = (176, 176, 172); mix[(a > 0) & (m == 0)] = (214, 72, 60); mix[(a == 0) & (m > 0)] = (58, 110, 214)
+        for j, image in enumerate((crop, Image.open(shots / v['shot']), Image.fromarray(mix))): page.paste(fit(image, cw - 6, ch), (x0 + j * cw, y0))
+        pen.text((x0 + 4, y0 + ch + 2), f"{v['view']}  겹침 {v['iou'] * 100:.1f}%   {v['title'][5:75]}", fill=(60, 60, 60), font=font(14))
+    y = 74 + rows * (ch + 26)
+    for i in range(4): page.paste(fit(Image.open(shots / f'studio-{i}.png'), W // 4 - 6, 400), (i * W // 4, y + 6))
+    for i, name in enumerate(('color', 'normal', 'surface')): page.paste(fit(Image.open(shots / f'sheet-{name}.png'), 320, 320), (i * 330 + 8, y + 414))
+    size = spec['size']; made = check['made']; lines = [f"실물 치수 {', '.join(f'{k} {v}m' for k, v in size.items() if k in ('hull', 'length', 'width', 'height', 'span', 'rotor'))}", f"만든 치수 길이 {made['length']}m, 너비 {made['width']}m, 높이 {made['height']}m", f"부품 {check['parts'][0]}·{check['parts'][1]}·{check['parts'][2]}개, 삼각형 {check['triangles'][0]:,}·{check['triangles'][1]:,}·{check['triangles'][2]:,}개(가까이·중간·멀리)", f"움직이는 무리 {', '.join(check['moving'])}, 바퀴 {check['wheels']}개", '회색은 겹친 곳, 빨강은 사진에만, 파랑은 모형에만 있는 곳']
+    for i, line in enumerate(lines): pen.text((1010, y + 424 + i * 30), line, fill=(40, 40, 40), font=font(18))
+    page.save(home / 'report.jpg', quality=90); return home / 'report.jpg'

@@ -338,7 +338,7 @@ const twins = new Map();
 const instanced = mat => { if (!twins.has(mat)) twins.set(mat, mat.clone()); return twins.get(mat); };
 const charred = (hull, many) => { const key = hull.uuid + many; if (!charredSets.has(key)) charredSets.set(key, many ? [instanced(wreckMatDark), instanced(hull)] : [wreckMatDark, hull]); return charredSets.get(key); };
 /** 잔해가 될 때 어두운 강철이 되는 부품의 재질. */
-export const charsDark = m => m === enemyRubberMat || m === enemyTireMat || m === darkSteelMat || m === gunMetalMat || m === treadMat || m === trackBandMatL || m === trackBandMatR;
+export const charsDark = m => m.userData.dark || m === enemyRubberMat || m === enemyTireMat || m === darkSteelMat || m === gunMetalMat || m === treadMat || m === trackBandMatL || m === trackBandMatR;
 
 export function applyScorchedWreckMaterials(enemy) {
   const hullMat = enemy.kind === 'heavy' ? wreckMatHeavy : (enemy.kind === 'air' ? wreckMatAir : wreckMatLight);

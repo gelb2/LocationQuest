@@ -5,7 +5,7 @@ import * as T from 'three';
 import { MeshStandardMaterial, lit } from './three.js';
 import { castLayer } from './host.js';
 
-const rowTexels = 4, rows = 128;
+const rowTexels = 4, rows = 256;
 const table = new Float32Array(rowTexels * rows * 4);
 const palette = new T.DataTexture(table, rowTexels, rows, T.RGBAFormat, T.FloatType);
 const index = new Map();
@@ -180,7 +180,7 @@ export function fuse(root, { moves = new Set(), leave = new Set(), wheels = new 
       const rolls = list.some(mesh => wheels.has(mesh)), geometry = geometryOf(anchor, list, { rowOf: material === fused.material ? m => row(m, fused.maps) : null, wheels });
       const mesh = rolls ? new T.InstancedMesh(geometry, material === fused.material ? fused.gear : material, 1) : new T.Mesh(geometry, material);
       if (rolls) { mesh.setMatrixAt(0, new T.Matrix4()); mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(3), 3); mesh.userData.rolls = true; }
-      mesh.name = name;
+      mesh.name = name; mesh.userData.part = material.uuid;
       mesh.receiveShadow = material === fused.material || list[0].receiveShadow;
       mesh.renderOrder = list[0].renderOrder;
       anchor.add(mesh);
@@ -201,7 +201,7 @@ export function fuse(root, { moves = new Set(), leave = new Set(), wheels = new 
     for (const [material, list] of others) put(list, material, 'Fused ' + material.type);
     if (cast.length) {
       const shade = new T.Mesh(geometryOf(anchor, cast, { full: false }), shadowOnly);
-      shade.userData.shadowOnly = true;
+      shade.userData.shadowOnly = true; shade.userData.part = 'shadow';
       shade.layers.set(castLayer);
       anchor.add(shade);
     }
