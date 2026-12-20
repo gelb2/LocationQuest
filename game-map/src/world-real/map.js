@@ -365,6 +365,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.beforePicture(camera);
       ads?.update(now, camera, world.film.picture.depthTexture, reduced);
       world.film.render(world.scene, camera, now * .001, target);
+      battle?.picture();
       ads?.measure(now, camera, world.film.picture.depthTexture);
       markers.draw(camera, active, near);
       measure?.after(now);

@@ -48,6 +48,7 @@ export function targetLock() {
 }
 
 export function wireTargetLock(field) {
-  field.targetLock = targetLock();
-  window.addEventListener('lq:next-target', () => field.targetLock.next());
+  const lock = field.targetLock = targetLock();
+  window.addEventListener('lq:next-target', lock.next);
+  return () => window.removeEventListener('lq:next-target', lock.next);
 }

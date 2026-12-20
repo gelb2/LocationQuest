@@ -296,6 +296,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false) {
   const right = new THREE.Vector3(1, 0, 0).transformDirection(head.matrixWorld).normalize();
   const up = new THREE.Vector3(0, 1, 0).transformDirection(head.matrixWorld).normalize();
   const tgtObj = (mod.userData.target && mod.userData.target.alive && mod.userData.target.root.visible) ? mod.userData.target : null;
+  if (field.ready && tgtObj) field.gunShot(id, tgtObj);
   const resolvedAim = aimPointWorld ? aimPointWorld.clone() : null;
   const toTarget = resolvedAim ? new THREE.Vector3().subVectors(resolvedAim, origin) : fwd.clone().multiplyScalar(50);
   const dist = Math.max(6, toTarget.length());

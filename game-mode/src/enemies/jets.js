@@ -157,11 +157,11 @@ const bombShape = (() => {
 })();
 export const bombParts = bombShape.children;
 
-function spawnFreeFallBomb(pos, vel) {
+function spawnFreeFallBomb(pos, vel, owner) {
   const grp = bombShape.clone();
   grp.position.copy(pos);
   scene.add(grp);
-  freeFallBombs.push({ grp, vel: vel.clone(), age: 0, smokeCd: 0 });
+  freeFallBombs.push({ grp, vel: vel.clone(), owner, age: 0, smokeCd: 0 });
 }
 
 function spawnJetFlare(pos, vel) {
@@ -296,7 +296,7 @@ export function updateJetEnemy(e, dt) {
       const dropPos = e.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.2, -1.2, (Math.random() - 0.5) * 2.2));
       const dropVel = velVec.clone().multiplyScalar(0.56);
       dropVel.y = Math.min(-14, dropVel.y * 0.7);
-      spawnFreeFallBomb(dropPos, dropVel);
+      spawnFreeFallBomb(dropPos, dropVel, e);
       if (idx === 0 || idx === 2) audio.playBombWhistle();
     }
   }
