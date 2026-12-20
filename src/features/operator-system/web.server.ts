@@ -1,6 +1,7 @@
 // 정본: [운영 점검](../../../OPERATOR-SECURITY-CANON.md#운영-점검)
 import 'server-only'
 import { evidenceStore } from '@/shared/server/evidence-store.mjs'
+import { onCloudflare } from '@/shared/server/host.mjs'
 import { db } from '@/shared/server/postgres'
 
 /** One line of the check. `ok` null is information, not a fault. Values of settings are never returned, only names and whether they fit. */
@@ -76,7 +77,7 @@ export async function systemChecks(): Promise<SystemCheck[]> {
       detail: `DB ${state.version}` + (Number.isFinite(built) ? ` · 이 배포가 기대하는 판본 ${built}` : ''),
       todo: Number.isFinite(built) && state.version < built ? '마이그레이션을 적용하세요.' : undefined },
     { label: '사진 저장소', ok: store !== undefined, detail: store ? '연결했습니다.' : '없습니다. 사진을 받을 수 없습니다.',
-      todo: store ? undefined : 'Vercel 프로젝트에 비공개 Blob 저장소를 연결하세요.' },
+      todo: store ? undefined : onCloudflare ? '워커에 비공개 R2 버킷을 PHOTOS 이름으로 연결하세요.' : 'Vercel 프로젝트에 비공개 Blob 저장소를 연결하세요.' },
     { label: '사진 검사 DB 연결 LOCATIONQUEST_EVIDENCE_DATABASE_URL',
       ok: Boolean(inspector) && inspector !== state.role,
       detail: !inspector ? '없습니다. 접수한 사진을 검사하지 못합니다.' : inspector === state.role ? '웹 연결과 같은 역할입니다.' : '웹과 다른 역할로 연결합니다.',

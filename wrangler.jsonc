@@ -1,0 +1,19 @@
+// 정본: [클라우드플레어 워커](INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커)
+// One worker on the free plan. `npm run build:cloudflare` makes .open-next first.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "locationquest-dev",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" },
+  "durable_objects": { "bindings": [{ "name": "APP", "class_name": "AppServer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AppServer"] }],
+  "r2_buckets": [
+    { "binding": "MAPS", "bucket_name": "locationquest-maps" },
+    // Participants' photos: no public address on this bucket.
+    { "binding": "PHOTOS", "bucket_name": "locationquest-evidence" }
+  ],
+  "images": { "binding": "IMAGES" },
+  "workers_dev": true
+}

@@ -8,7 +8,7 @@ import { readOperatorRoles, requireOperatorActor } from '@/shared/server/auth'
 import { db } from '@/shared/server/postgres'
 import { findDataset, mapSource, maxSourceBytes, SourceFileError } from './datasets'
 import { composeCourse, type ComposablePlace } from './compose'
-import { missionSeconds } from '@/entities/quest/walk'
+import { missionSeconds, walkGridReady } from '@/entities/quest/walk'
 import type { CandidateDetail, CandidateRow, MissingPlace, SnapshotChange, SnapshotDetail, SnapshotRow } from './contract'
 
 export const sourceRoles: OperatorRole[] = ['place_admin', 'quest_editor']
@@ -271,6 +271,7 @@ export async function draftFromCandidates(actor: string, input: Record<string, u
     if (ordered.some(place => !place)) throw new HttpError(409, 'CANDIDATE_NOT_PUBLIC')
     const areas = new Set(ordered.map(place => place!.areaCode))
     if (areas.size !== 1) throw new HttpError(409, 'CANDIDATE_AREAS_DIFFER')
+    await walkGridReady()
     const seconds = missionSeconds(ordered.map(place => place!))
     const missions = ordered.map((place, index) => ({ kind: 'entrance-sign', placeId: place!.placeId, placeVersionId: place!.versionId,
       entranceId: place!.entranceId, durationSeconds: seconds[index] }))
@@ -338,6 +339,7 @@ function compositionInput(input: Record<string, unknown>) {
 /** What the rules would make now. Nothing is written. */
 export async function previewComposition(input: Record<string, unknown>) {
   const { areaCode, request } = compositionInput(input)
+  await walkGridReady()
   const composed = composeCourse(await composablePlaces(areaCode), request)
   const seconds = composed.stops.length ? missionSeconds(composed.stops) : []
   return { ...composed, digest: compositionDigest(composed.stops), stops: composed.stops.map((stop, index) => ({ ...stop, durationSeconds: seconds[index] })) }
@@ -357,6 +359,7 @@ export async function saveComposition(actor: string, input: Record<string, unkno
     await client.query('BEGIN')
     const { rows: [locked] } = await client.query<{ allowed: boolean }>('SELECT lock_quest_operator($1, $2) AS allowed', [actor, ['quest_editor']])
     if (!locked.allowed) throw new HttpError(403, 'QUEST_OPERATOR_REQUIRED')
+    await walkGridReady()
     const composed = composeCourse(await composablePlaces(areaCode), request)
     if (!composed.stops.length) throw new HttpError(409, 'EMPTY_COMPOSITION')
     if (compositionDigest(composed.stops) !== digest) throw new HttpError(409, 'COMPOSITION_CHANGED')

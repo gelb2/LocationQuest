@@ -3,6 +3,7 @@ import 'server-only'
 import Anthropic from '@anthropic-ai/sdk'
 import { cardProblems, evidenceLinks, finish, forbiddenAnswer, groundingProblems, refusalText, screenQuestion, writingProblems, type Problem,
   type RefusalKind } from './chat-guard'
+import { engineOn } from './chat-engine-list'
 import rules from './chat-rules.json' with { type: 'json' }
 import { gameTools, proposedTools, runTool, toolList, type ChatToolName } from './chat-tools'
 
@@ -16,7 +17,7 @@ export type ChatCard = { tool: ChatToolName; arguments: Record<string, unknown> 
 /** What the guard did to an answer: a fixed refusal before the model, a replaced answer, the one rewrite, and what stayed caught. */
 export type ChatGuard = { refused?: RefusalKind; replaced?: RefusalKind; rewritten: boolean; problems: string[] }
 export type ChatAnswer = { text: string; cards: ChatCard[]; guard?: ChatGuard }
-type Engine = { id: string; name: string; on: () => boolean; answer: (origin: string, accountId: string | null, turns: ChatTurn[]) => Promise<ChatAnswer> }
+type Engine = { id: string; answer: (origin: string, accountId: string | null, turns: ChatTurn[]) => Promise<ChatAnswer> }
 
 // After the Candidate PR chatbot's data scope: only the sources given, no facts made by joining facts, fixed refusals, and
 // LocationQuest's writing rules (.agents/skills/write-locationquest-text). [답 검사](../../../../USER-LLM-CANON.md#답-검사)
@@ -98,7 +99,7 @@ const correction = (problems: Problem[]) => `방금 답을 다시 써라. 걸린
 
 
 const claude: Engine = {
-  id: 'claude-api', name: 'Claude', on: () => !!process.env.ANTHROPIC_API_KEY?.trim(),
+  id: 'claude-api',
   async answer(origin, accountId, turns) {
     const home = origin + '/'
     // Forbidden requests get a fixed line before the model runs (Candidate's checkForbiddenRequest).
@@ -164,5 +165,9 @@ const claude: Engine = {
   },
 }
 
-export const engines: Engine[] = [claude]
-export const engineOn = () => engines.find(engine => engine.on())
+const engines: Engine[] = [claude]
+/** The engine whose key is in the environment, with its name from the list. */
+export function answeringEngine() {
+  const listed = engineOn(), engine = engines.find(each => each.id === listed?.id)
+  return listed && engine && { ...engine, name: listed.name }
+}

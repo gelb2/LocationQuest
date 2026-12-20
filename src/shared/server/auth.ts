@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers'
 import { cache } from 'react'
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { operatorRoles, type OperatorRole } from '@/shared/operator-roles'
+import { hosted } from './host.mjs'
 import { readOperatorSession } from './web-session/operator-store'
 import { webOrigin } from './web-session/origin'
 import { readWebActor } from './web-session/store'
@@ -15,7 +16,7 @@ function localConfig() {
   const origin = process.env.LOCATIONQUEST_LOCAL_ORIGIN
   const secret = process.env.LOCATIONQUEST_LOCAL_SECRET
   const account = process.env.LOCATIONQUEST_LOCAL_ACCOUNT
-  if (!origin || !secret || Buffer.byteLength(secret) < 32 || !account || process.env.VERCEL) return undefined
+  if (!origin || !secret || Buffer.byteLength(secret) < 32 || !account || hosted()) return undefined
   const url = new URL(origin)
   if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || url.origin !== origin) return undefined
   return { origin, secret, account: requireUuid(account) }

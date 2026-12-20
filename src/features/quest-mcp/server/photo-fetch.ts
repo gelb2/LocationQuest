@@ -23,7 +23,27 @@ function addressOf(value: string) {
   }
 }
 
+/** In a worker, as client-metadata.ts. */
+async function workerOnce(url: URL, maxBytes: number, deadline: number): Promise<{ bytes?: Buffer; redirect?: string }> {
+  const { fetchPublic } = await import('./worker-fetch')
+  try {
+    const answer = await fetchPublic(url, { accept: 'image/*', 'user-agent': 'LocationQuest-Photo/1' }, AbortSignal.timeout(Math.max(0, deadline - Date.now())))
+    const location = answer.headers.get('location')
+    if (answer.status >= 300 && answer.status < 400 && location) {
+      const redirect = URL.parse(location, url)?.href
+      if (!redirect) throw new Error('redirect address')
+      return { redirect }
+    }
+    if (answer.status !== 200) throw new Error(`status ${answer.status}`)
+    if (!/^(?:image\/|application\/octet-stream\b)/iu.test(answer.headers.get('content-type') ?? '')) throw new Error('not an image')
+    return { bytes: await answer.read(maxBytes) }
+  } catch (error) {
+    throw new ImageFetchRefused((error as Error).name === 'TimeoutError' ? 'timeout' : (error as Error).message)
+  }
+}
+
 function once(url: URL, maxBytes: number, deadline: number) {
+  if (process.env.LQ_HOST === 'cloudflare') return workerOnce(url, maxBytes, deadline)
   return new Promise<{ bytes?: Buffer; redirect?: string }>((done, fail) => {
     const refuse = (why: string) => fail(new ImageFetchRefused(why))
     const call = request(url, {

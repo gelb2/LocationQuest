@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { link, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
+import { bindings, hosted } from './host.mjs';
 
 /**
  * Objects are written once. `create` returns false when other bytes already use the path.
@@ -59,7 +60,8 @@ export function localStore(root) {
 /** @returns {EvidenceStore} */
 function blobStore() {
   const name = path => 'evidence/' + path;
-  const blob = () => import('@vercel/blob');
+  // Left out of the worker's program.
+  const blob = () => process.env.LQ_HOST === 'cloudflare' ? Promise.reject(new Error('No Blob in a worker')) : import('@vercel/blob');
   /** @type {EvidenceStore} */
   const store = {
     async create(path, bytes, type) {
@@ -90,9 +92,37 @@ function blobStore() {
   return store;
 }
 
+/**
+ * The worker's private R2 bucket, under the same names as the Blob store so that a copy keeps them. No public address reads it.
+ * @returns {EvidenceStore}
+ */
+function r2Store() {
+  const name = path => 'evidence/' + path;
+  /** @type {EvidenceStore} */
+  const store = {
+    async create(path, bytes, type) {
+      // The condition fails when the name is taken: `put` then answers null and writes nothing.
+      const written = await bindings().PHOTOS.put(name(path), bytes, { onlyIf: { etagDoesNotMatch: '*' }, httpMetadata: { contentType: type } });
+      return written !== null || Boolean((await store.read(path))?.equals(bytes));
+    },
+    async read(path) {
+      const found = await bindings().PHOTOS.get(name(path));
+      return found ? Buffer.from(await found.arrayBuffer()) : undefined;
+    },
+    async replace(path, bytes, type) {
+      await bindings().PHOTOS.put(name(path), bytes, { httpMetadata: { contentType: type } });
+    },
+    async remove(path) {
+      await bindings().PHOTOS.delete(name(path));
+    },
+  };
+  return store;
+}
+
 /** @returns {EvidenceStore | undefined} */
 export function evidenceStore() {
-  const { LOCATIONQUEST_LOCAL_FILES: root, VERCEL, BLOB_READ_WRITE_TOKEN, BLOB_STORE_ID } = process.env;
-  if (root && isAbsolute(root) && !VERCEL) return localStore(root);
+  if (process.env.LQ_HOST === 'cloudflare') return bindings().PHOTOS ? r2Store() : undefined;
+  const { LOCATIONQUEST_LOCAL_FILES: root, BLOB_READ_WRITE_TOKEN, BLOB_STORE_ID } = process.env;
+  if (root && isAbsolute(root) && !hosted()) return localStore(root);
   return BLOB_READ_WRITE_TOKEN || BLOB_STORE_ID ? blobStore() : undefined;
 }

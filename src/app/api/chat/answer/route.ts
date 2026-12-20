@@ -1,5 +1,5 @@
 import { conversationOf, keepChatTurn } from '@/features/quest-mcp/server/ai-usage'
-import { engineOn, type ChatTurn } from '@/features/quest-mcp/server/chat-engines'
+import { answeringEngine, type ChatTurn } from '@/features/quest-mcp/server/chat-engines'
 import { parseJsonBody } from '@/shared/http/json-body.server'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { readActor, requireWriteOrigin } from '@/shared/server/auth'
@@ -13,7 +13,7 @@ export const maxDuration = 120
 export async function POST(request: Request) {
   try {
     requireWriteOrigin(request)
-    const engine = engineOn()
+    const engine = answeringEngine()
     if (!engine) throw new HttpError(404, 'ENGINE_OFF')
     const actor = await readActor()
     await limitRequests('mcp_plan', actor?.accountId ?? request)

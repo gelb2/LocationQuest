@@ -1,4 +1,5 @@
-import { challenge, draftScope, handleOperatorMcp, mcpForRequest, mcpGet, operatorActor } from '@/features/quest-mcp/web.server'
+import { handleOperatorMcp } from '@/features/quest-mcp/server/operator-tools'
+import { challenge, draftScope, mcpForRequest, mcpGet, operatorActor } from '@/features/quest-mcp/web.server'
 import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { limitRequests } from '@/shared/server/request-limit'
 

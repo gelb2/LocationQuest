@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { Pool } from 'pg'
 import { evidenceStore, type EvidenceStore } from '@/shared/server/evidence-store.mjs'
+import { deploymentName } from '@/shared/server/host.mjs'
 import { putEvidence, readEvidence, removeEvidence } from '@/shared/server/object-storage'
 import { prepareEvidencePreview } from './server/evidence-image.mjs'
 import { processEvidence, runCleanupJob } from './server/process-evidence.mjs'
@@ -27,8 +28,7 @@ export async function cleanUpHourly() {
   // The local checks that count each request's writes turn it off; the cleanup run has its own check.
   if (process.env.LOCATIONQUEST_CLEANUP === 'off' || Date.now() - cleaned < 3_600_000) return
   cleaned = Date.now()
-  const deployment = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || process.env.VERCEL_DEPLOYMENT_ID?.slice(0, 64) || null
-  await withWorker((pool, store) => runCleanupJob(pool, store, deployment))
+  await withWorker((pool, store) => runCleanupJob(pool, store, deploymentName() ?? null))
     .catch(error => console.error('Evidence cleanup failed', error instanceof Error ? error.name : typeof error))
 }
 
