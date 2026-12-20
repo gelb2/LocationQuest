@@ -810,7 +810,7 @@ export function update(ts, dt) {
   trackShoeMesh.instanceMatrix.needsUpdate = true;
 
   // --- DUAL RETICLE & 3D TARGET/IMPACT RING PROJECTION ---
-  const showReticles = (activeAim !== 'manual' && activeAim !== 'stowed' && !late.draggedMod);
+  const showReticles = !field.ready && (activeAim !== 'manual' && activeAim !== 'stowed' && !late.draggedMod);
   aimTargetRing.visible = showReticles;
   gunImpactRing.visible = showReticles;
   if (showReticles) {
@@ -860,7 +860,7 @@ export function update(ts, dt) {
     } else {
       reticleGunEl.style.display = 'none';
     }
-  } else {
+  } else if (!field.ready) {
     reticleCamEl.style.display = 'none';
     reticleGunEl.style.display = 'none';
   }

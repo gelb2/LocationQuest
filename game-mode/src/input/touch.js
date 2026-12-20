@@ -8,6 +8,7 @@ import { fireSalvo, fireTurretMissilePod } from '../weapons/guns.js';
 import { fireSecondaryWeapons } from '../enemies/combat.js';
 import { inputMode } from './mode.js';
 
+const battle = document.body.hasAttribute('data-battle');
 const root = document.createElement('div');
 root.id = 'touch-ui';
 root.innerHTML = `
@@ -79,6 +80,7 @@ const actions = {
 };
 for (const btn of root.querySelectorAll('[data-touch]')) {
   const act = actions[btn.dataset.touch];
+  if (battle && !['main', 'pod'].includes(btn.dataset.touch)) continue;
   btn.addEventListener('pointerdown', e => {
     e.preventDefault();
     btn.setPointerCapture(e.pointerId);

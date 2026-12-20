@@ -6,7 +6,9 @@ import { audio, AUDITION } from '../audio/index.js';
 import { enemyGroup } from '../enemies/assets.js';
 import { addEnemyInstance } from '../enemies/meshes.js';
 import { buildFighterJetMesh } from '../enemies/jets.js';
-import { resetTankPosition, setEnemyFire } from './panel.js';
+import { mountAllSecondaryModules, setAimMode, updateSlotVisuals } from '../input/pointer.js';
+import { refBuildings } from '../world/buildings.js';
+import { resetTankPosition, setEnemyFire, setMainAutoAim } from './panel.js';
 
 let staged = null;   // 전시 중인 유닛 { root, label }
 let turn = true;     // 돌려 보기
@@ -109,6 +111,18 @@ requestAnimationFrame(spin);
 
 export function toggleLab(open = !lab.classList.contains('open')) {
   lab.classList.toggle('open', open);
+  if (document.body.hasAttribute('data-battle')) {
+    document.body.toggleAttribute('data-battle-lab', open);
+    if (!open) {
+      setEnemyFire(true);
+      setMainAutoAim(true);
+      setAimMode('auto');
+      if (!late.stabilizerOn) document.getElementById('btn-stab').click();
+      if (!refBuildings.visible) document.getElementById('btn-buildings').click();
+      mountAllSecondaryModules();
+    }
+    updateSlotVisuals();
+  }
   if (open) { tags(); audio.unlock(); audio.lib.ensureAll().then(tags); }
 }
 lab.querySelector('#lab-close').onclick = () => toggleLab(false);
@@ -120,6 +134,6 @@ ownStyles(entry);
 document.querySelector('.panel').appendChild(entry);
 document.getElementById('btn-lab').onclick = () => toggleLab();
 window.addEventListener('keydown', e => {
-  if (e.code === 'KeyL' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) { e.preventDefault(); toggleLab(); }
+  if (e.code === 'KeyL' && (!e.repeat || !document.body.hasAttribute('data-battle')) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) { e.preventDefault(); toggleLab(); }
 });
 if (new URLSearchParams(location.search).has('lab')) toggleLab(true);

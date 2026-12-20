@@ -3,6 +3,11 @@ body[data-battle] :is(.bar, .trail-panel, .tools, .modes, .stage-title, .stage-n
 body[data-battle] main { display: block; min-height: 0; max-width: none; }
 body[data-battle] .stage { position: fixed; inset: 0; min-height: 0; }
 body[data-battle] :is(.tex-preview, .hint) { display: none !important; }
+body[data-battle]:not([data-battle-lab]) .hud-top,
+body[data-battle] :is(#reticle-layer, #zoom-pad, #panel-toggle, [data-touch=sec], [data-touch=auto]) { display: none; }
+body[data-battle][data-battle-lab] .hud-top { position: fixed; z-index: 8; padding-top: 0; }
+body[data-battle][data-battle-lab] .hud-top > .panel { display: flex; margin-left: auto; }
+body[data-battle] #lab.open { display: flex; }
 /* 집계 줄: 도시, 누가 모는지, 집계. 세로 휴대전화에서는 한 줄씩 놓는다. */
 .field-status strong { font-weight: 600; white-space: nowrap; }
 .field-status :is(strong, strong + span)::before { content: ' · '; font-weight: 400; white-space: pre; }
