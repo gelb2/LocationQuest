@@ -1,10 +1,12 @@
-// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 전투가 밟는 땅. 지도 조각의 고도·다리 진입 경사·물을 1.5m 격자로 물을 때마다 적어 두고, 그 위에 다리 상판과 잔해를 더한다.
 import { areaIndex } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { waterLevel } from '../mapped/water-level.js';
+import { river } from './han.js';
 import { field } from '../../../game-mode/src/field/hook.js';
+import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 const pitch = 1.5;
 // 강바닥 깊이는 자료에 없다. 화면과 낙하에 쓰는 표현값이다.
@@ -58,7 +60,7 @@ export function wireGround(world) {
       let level;
       grids.set(tile, grid = {
         heights: new Float32Array(count * count).fill(NaN), wet: new Uint8Array(count * count).fill(255),
-        wetAt(x, z) { const item = at(x, z); return !item ? 0 : item.role === 'surface' || areas.get(item) > wideBrook ? 1 : 2; },
+        wetAt(x, z) { const item = at(x, z); return !item ? 0 : item.role === 'surface' || item.sourceId === river || areas.get(item) > wideBrook ? 1 : 2; },
         level(x, z) { level ??= waterLevel(tile.data); return level(x, z); },
       });
     }
@@ -107,13 +109,22 @@ export function wireGround(world) {
       }
       return [...found];
     },
-    deckAt(x, z) {
-      for (const b of cellOf(x, z)) { if (!b.isDeck || b.state !== 'intact') continue; const [w, n, e, s] = b.box; if (x >= w && x <= e && z >= n && z <= s && containsPoint(b, [x, z])) return b; }
-      return undefined;
+    /** (x, z) 위의 다리 칸. `y` 를 주면 그 높이에서 밟을 수 있는 것 가운데 가장 높은 칸이다: 다리 밑에 있는 물체는 그 다리를 밟지 않는다. */
+    deckAt(x, z, y) {
+      let best, top = -Infinity;
+      for (const b of cellOf(x, z)) {
+        if (!b.isDeck || b.state !== 'intact') continue;
+        const [w, n, e, s] = b.box;
+        if (x < w || x > e || z < n || z > s || !containsPoint(b, [x, z])) continue;
+        // 서울의 고가는 길 위를 겹쳐 지나간다. 높이를 묻지 않으면 탱크가 있는 높이에서 본다.
+        const high = b.topAt ? b.topAt(x, z) : b.deckY, from = y ?? (b.topAt ? tankRoot.position.y + 3 : undefined);
+        if (high > top && (from === undefined || from > high - underDeck)) { best = b; top = high; }
+      }
+      field.deckTop = top;
+      return best;
     },
     height(x, z, y) {
-      const deck = field.deckAt(x, z);
-      if (deck && (y === undefined || y > deck.deckY - underDeck)) return deck.deckY;
+      if (field.deckAt(x, z, y)) return field.deckTop;
       let h = land(x, z);
       for (const slab of field.slabs) { const top = slab.top(x, z); if (top > h) h = top; }
       for (const b of cellOf(x, z)) {
@@ -132,7 +143,7 @@ export function wireGround(world) {
     for (const b of cellOf(x, z)) {
       if (b === skip || b.state !== 'intact' || y < b.baseY - 1 || y > b.baseY + b.h) continue;
       const [w, n, e, s] = b.box;
-      if (x >= w && x <= e && z >= n && z <= s && containsPoint(b, [x, z])) return true;
+      if (x >= w && x <= e && z >= n && z <= s && containsPoint(b, [x, z]) && (!b.topAt || Math.abs(b.topAt(x, z) - b.depth / 2 - y) < b.depth / 2)) return true;
     }
     return false;
   };

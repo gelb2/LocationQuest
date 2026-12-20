@@ -1,4 +1,4 @@
-// 정본: [광주 지도 전투](../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
 // 광주 조각 556개의 건물을 모두 짓고, 무너질 때 지울 삼각형이 없는 건물이 한 채도 없는지 센다. 전용 모형을 더하며 주인을 빠뜨리면 여기서 걸린다.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

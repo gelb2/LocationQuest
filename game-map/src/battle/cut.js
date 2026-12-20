@@ -10,52 +10,49 @@ const shapes = {
 };
 const typed = name => name === 'normal' ? Int8Array : Float32Array;
 
-/** 삼각형 목록: 속성마다 배열 하나. 색인은 풀고, 인스턴스는 펼친다. `shift` 만큼 옮긴다. */
-export function soup(mesh, [dx, dy, dz] = [0, 0, 0]) {
-  const { geometry } = mesh, { position, normal, uv, rim, color } = geometry.attributes, index = geometry.index, per = index?.count ?? position.count;
-  const copies = mesh.isInstancedMesh ? mesh.count : 1, count = per * copies, out = { count, position: new Float32Array(count * 3), normal: new Float32Array(count * 3), uv: new Float32Array(count * 2) };
-  if (rim) out.rim = new Float32Array(count * 3);
-  if (color) out.color = new Float32Array(count * 3);
+/** 삼각형 목록의 속성마다 성분 수. 전용 모형의 속성(finish, skin 따위)은 그 모형의 것을 그대로 잇는다. */
+const widths = { position: 3, normal: 3, uv: 2, rim: 3, color: 3 };
+const namesOf = from => Object.keys(from).filter(name => from[name]?.length !== undefined), widthOf = (from, name) => widths[name] ?? from[name].length / from.count;
+const blankSoup = (attributes, count) => Object.fromEntries([['count', count], ...Object.entries(attributes).map(([name, { itemSize }]) => [name, new Float32Array(count * (widths[name] ?? itemSize))])]);
+
+/** 색인은 풀고, 인스턴스는 펼친다. `shift` 만큼 옮긴다. */
+export function soup(mesh, [dx, dy, dz] = [0, 0, 0], only) {
+  const { geometry } = mesh, { attributes } = geometry, { position, normal, ...rest } = attributes, index = geometry.index, per = only?.length ?? index?.count ?? position.count;
+  const copies = mesh.isInstancedMesh ? mesh.count : 1, count = per * copies, out = blankSoup({ ...attributes, uv: attributes.uv ?? { itemSize: 2 } }, count), more = Object.entries(rest);
   const p = new T.Vector3(), n = new T.Vector3(), m = new T.Matrix4(), turn = new T.Matrix3();
   for (let copy = 0, to = 0; copy < copies; copy++) {
     if (mesh.isInstancedMesh) { mesh.getMatrixAt(copy, m); turn.getNormalMatrix(m); }
     for (let i = 0; i < per; i++, to++) {
-      const at = index ? index.getX(i) : i;
+      const k = only ? only[i] : i, at = index ? index.getX(k) : k;
       p.fromBufferAttribute(position, at); n.fromBufferAttribute(normal, at);
       if (mesh.isInstancedMesh) { p.applyMatrix4(m); n.applyMatrix3(turn).normalize(); }
       out.position[to * 3] = p.x + dx; out.position[to * 3 + 1] = p.y + dy; out.position[to * 3 + 2] = p.z + dz;
       n.toArray(out.normal, to * 3);
-      if (uv) { out.uv[to * 2] = uv.getX(at); out.uv[to * 2 + 1] = uv.getY(at); }
-      if (rim) for (let k = 0; k < 3; k++) out.rim[to * 3 + k] = rim.getComponent(at, k);
-      if (color) for (let k = 0; k < 3; k++) out.color[to * 3 + k] = color.getComponent(at, k);
+      for (const [name, attribute] of more) { const size = widths[name] ?? attribute.itemSize; for (let c = 0; c < size; c++) out[name][to * size + c] = attribute.getComponent(at, c); }
     }
   }
   return out;
 }
-
 /** 합친 메쉬의 한 구간만. */
-export function soupOf(mesh, start, count, [dx, dy, dz]) {
-  const { position, normal, uv, rim, color } = mesh.geometry.attributes, out = { count, position: new Float32Array(count * 3), normal: new Float32Array(count * 3), uv: new Float32Array(count * 2) };
-  if (rim) out.rim = new Float32Array(count * 3);
-  if (color) out.color = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const at = start + i;
-    out.position[i * 3] = position.getX(at) + dx; out.position[i * 3 + 1] = position.getY(at) + dy; out.position[i * 3 + 2] = position.getZ(at) + dz;
-    for (let k = 0; k < 3; k++) { out.normal[i * 3 + k] = normal.getComponent(at, k); if (rim) out.rim[i * 3 + k] = rim.getComponent(at, k); if (color) out.color[i * 3 + k] = color.getComponent(at, k); }
-    if (uv) { out.uv[i * 2] = uv.getX(at); out.uv[i * 2 + 1] = uv.getY(at); }
-  }
-  return out;
-}
+export const soupOf = (mesh, start, count, shift) => soup({ geometry: { attributes: mesh.geometry.attributes } }, shift, Array.from({ length: count }, (_, i) => start + i));
 
-const widths = { position: 3, normal: 3, uv: 2, rim: 3, color: 3 };
-/** 평면들의 안쪽(nx·x + ny·y + nz·z >= d)만 남긴다. */
+/** 평면들의 안쪽(nx·x + ny·y + nz·z >= d)만 남긴다. 통째로 안에 든 삼각형은 배열째 옮기고, 걸친 것만 자른다. */
 export function clip(from, planes) {
-  const names = Object.keys(widths).filter(name => from[name]), size = names.reduce((sum, name) => sum + widths[name], 0), kept = [];
-  const read = i => { const v = new Array(size); let k = 0; for (const name of names) for (let c = 0; c < widths[name]; c++) v[k++] = from[name][i * widths[name] + c]; return v; };
+  const names = namesOf(from), sizes = names.map(name => widthOf(from, name)), size = sizes.reduce((sum, each) => sum + each, 0), at = from.position, whole = [], kept = [];
+  const read = i => { const v = new Array(size); let k = 0; names.forEach((name, n) => { for (let c = 0; c < sizes[n]; c++) v[k++] = from[name][i * sizes[n] + c]; }); return v; }, first = names.indexOf('position'), shift = sizes.slice(0, first).reduce((sum, each) => sum + each, 0);
   for (let i = 0; i < from.count; i += 3) {
+    let cut = false, out = false;
+    for (const [a, b, c, d] of planes) {
+      let inside = 0;
+      for (let k = i * 3; k < i * 3 + 9; k += 3) if (at[k] * a + at[k + 1] * b + at[k + 2] * c - d >= 0) inside++;
+      if (!inside) { out = true; break; }
+      if (inside < 3) cut = true;
+    }
+    if (out) continue;
+    if (!cut) { whole.push(i); continue; }
     let poly = [read(i), read(i + 1), read(i + 2)];
     for (const [a, b, c, d] of planes) {
-      const side = v => v[0] * a + v[1] * b + v[2] * c - d, next = [];
+      const side = v => v[shift] * a + v[shift + 1] * b + v[shift + 2] * c - d, next = [];
       for (let k = 0; k < poly.length; k++) {
         const p = poly[k], q = poly[(k + 1) % poly.length], sp = side(p), sq = side(q);
         if (sp >= 0) next.push(p);
@@ -66,13 +63,15 @@ export function clip(from, planes) {
     }
     for (let k = 2; k < poly.length; k++) kept.push(poly[0], poly[k - 1], poly[k]);
   }
-  const out = { count: kept.length };
-  let first = 0;
-  for (const name of names) {
-    const width = widths[name], array = out[name] = new Float32Array(kept.length * width);
-    kept.forEach((v, i) => { for (let c = 0; c < width; c++) array[i * width + c] = v[first + c]; });
-    first += width;
-  }
+  const out = { count: whole.length * 3 + kept.length };
+  let start = 0;
+  names.forEach((name, n) => {
+    const width = sizes[n], array = out[name] = new Float32Array(out.count * width), source = from[name];
+    let to = 0;
+    for (const i of whole) for (let k = i * width, end = k + width * 3; k < end; k++) array[to++] = source[k];
+    for (const v of kept) for (let c = 0; c < width; c++) array[to++] = v[start + c];
+    start += width;
+  });
   return out;
 }
 
@@ -91,6 +90,8 @@ export const spare = () => Object.values(free).flat();
 
 /** 조각 하나의 메쉬. `origin` 이 조각의 원점이 된다. */
 export function piece(part, material, [ox, oy, oz] = [0, 0, 0]) {
+  // 전용 모형은 속성이 저마다 달라 돌려 쓰는 버퍼에 담지 않는다.
+  if (part.count && namesOf(part).some(name => !Object.hasOwn(widths, name))) return apart(part, material, [ox, oy, oz]);
   const kind = part.rim ? 'wall' : part.color ? 'painted' : 'plain', { count } = part;
   if (!count) return undefined;
   const at = free[kind].findIndex(geometry => geometry.userData.room >= count), geometry = at < 0 ? blank(kind, Math.ceil(count * 1.2)) : free[kind].splice(at, 1)[0];
@@ -111,9 +112,20 @@ export function piece(part, material, [ox, oy, oz] = [0, 0, 0]) {
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
+function apart(part, material, [ox, oy, oz]) {
+  const geometry = new T.BufferGeometry(), { position } = part;
+  for (let i = 0; i < position.length; i += 3) { position[i] -= ox; position[i + 1] -= oy; position[i + 2] -= oz; }
+  for (const name of namesOf(part)) geometry.setAttribute(name, new T.BufferAttribute(part[name], widthOf(part, name)));
+  geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+  geometry.userData.once = true;
+  const mesh = new T.Mesh(geometry, material);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
 /** 다 쓴 조각의 버퍼를 돌려준다. */
 export function giveBack(root) {
   root.traverse(({ geometry }) => {
+    if (geometry?.userData.once) return geometry.dispose();
     const kind = geometry?.userData.kind;
     if (!kind || free[kind].includes(geometry)) return;
     const at = free[kind].findIndex(other => other.userData.room >= geometry.userData.room);
