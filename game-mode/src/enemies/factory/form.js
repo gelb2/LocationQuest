@@ -97,8 +97,17 @@ export function formed(yard, { form, size }) {
 
   // 달리는 부분
   const { gear } = form;
-  if (gear.tyres) for (const z of gear.tyres) for (const s of [1, -1]) tyre(yard, { x: s * gear.x, y: gear.r, z, r: gear.r, width: gear.w, side: s });
-  else {
+  if (gear.tyres) {
+    for (const z of gear.tyres) for (const s of [1, -1]) {
+      const start = yard.parts.length;
+      tyre(yard, { x: s * gear.x, y: gear.r, z, r: gear.r, width: gear.w, side: s });
+      // 실물의 단색 휠에는 차체 위장색을 입히지 않는다.
+      if (gear.hub) for (let i = start; i < yard.parts.length; i++) {
+        const part = yard.parts[i];
+        if (part.mat === 'paint') part.mat = gear.hub;
+      }
+    }
+  } else {
     const thick = .05, ground = thick + .012, wheels = gear.wheels.map(z => ({ z, y: ground + gear.r, r: gear.r })), [idler, drive] = [gear.idler, gear.drive].map(([z, y, r]) => ({ z, y, r })), loop = trackPath([...wheels, idler, drive], gear.sag ?? .03), pitch = gear.pitch ?? .16;
     for (const s of [1, -1]) {
       for (const w of wheels) { roadWheel(yard, { x: s * gear.x, y: w.y, z: w.z, r: gear.r, width: gear.w * .72, side: s, hole: gear.holes }); if (gear.ribs && !yard.tier) for (let i = 0; i < gear.ribs; i++) { const a = i / gear.ribs * PI * 2; yard.add(box(.03, gear.r * .5, .045, .008), 'paint', { at: [s * (gear.x + gear.w * .3), w.y + cos(a) * gear.r * .52, w.z + sin(a) * gear.r * .52], rot: [a, 0, 0], wheel: { y: w.y, z: w.z, k: 1 / gear.r, r: gear.r }, zone: 'wheel' }); } yard.add(box(.1, .13, .42, .03), 'steel', { at: [s * (gear.x - gear.w * .55), w.y + .12, w.z + .2], rot: [.5, 0, 0] }); }
