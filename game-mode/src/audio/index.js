@@ -28,6 +28,8 @@ class GameAudio extends HeavyTankAudio {
       this.musicBus = this.ctx.createGain();
       this.musicBus.connect(this.ctx.destination);
       this._applyMix();
+      // 소리 파일은 첫 클릭을 기다리지 않고 로딩 중에 푼다. 늦으면 첫 몇 초 동안 원본 합성음이 대신 난다.
+      this.lib.decodeAll();
     }
   }
   _applyMix() {
