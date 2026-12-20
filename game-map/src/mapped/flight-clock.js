@@ -1,1 +1,1 @@
-export const flightClock = { day: 272, minute: 1085 };
+export const flightClock = { day: 225, minute: 1150 };

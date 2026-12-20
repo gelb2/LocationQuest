@@ -11,7 +11,7 @@ const root = new URL('../public/cities/seoul/', import.meta.url);
 const index = JSON.parse(readFileSync(new URL('tiles/index.json', root)));
 const { size } = index.grid, half = size / 2, segments = 12, pixel = 6;
 const han = 'streams/water/434';
-const water = [], bridges = [], paths = [];
+const water = [], bridges = new Map(), paths = [];
 const bank = [Infinity, Infinity, -Infinity, -Infinity];
 function layer(id, name) {
   const hash = index.tiles[id].layers[name][0].slice(0, 12);
@@ -45,7 +45,8 @@ for (const id of Object.keys(index.tiles)) {
   for (const bridge of layer(id, 'mobility').bridges) {
     if (!bridge.crossesWater || bridge.stones || bridge.widthM < 5 || !bridge.ring || !Number.isFinite(bridge.deckY)) continue;
     if (!bridge.ring.some(([x, z]) => Math.abs(x) <= half && Math.abs(z) <= half)) continue;
-    bridges.push([col, row, bridge.deckY, [bridge.ring, ...bridge.holes]]);
+    const piece = [col, row, bridge.deckY, [bridge.ring, ...bridge.holes]];
+    bridges.set(JSON.stringify(piece), piece);
   }
 }
 const [left, top] = bank.slice(0, 2).map(value => Math.floor(value / pixel) * pixel - pixel);
@@ -53,4 +54,4 @@ const width = Math.ceil((bank[2] - left) / pixel) + 1, height = Math.ceil((bank[
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${left} ${top} ${width * pixel} ${height * pixel}">`
   + paths.map(path => `<path d="${path}" fill="white" fill-rule="evenodd"/>`).join('') + '</svg>';
 await sharp(Buffer.from(svg)).flatten({ background: '#000' }).webp({ lossless: true }).toFile(new URL('far/han.webp', root).pathname);
-writeFileSync(new URL('far/han.json', root), JSON.stringify({ bounds: [left, top, width * pixel, height * pixel], segments, water, bridges }) + '\n');
+writeFileSync(new URL('far/han.json', root), JSON.stringify({ bounds: [left, top, width * pixel, height * pixel], segments, water, bridges: [...bridges.values()] }) + '\n');

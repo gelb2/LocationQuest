@@ -24,6 +24,7 @@ import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
 import { unitLayer } from '../battle/host.js';
 import { makeFlyover } from './flyover.js';
+import { flightLight } from './flight-light.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
 
 // Phones report three device pixels per CSS pixel. Two keep text and edges sharp at a cost the frame budget can still lower.
@@ -111,6 +112,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const still = view.get('still') === '1', street = measured('street'), given = measured('eye')?.split(',').map(Number);
 
     let active, dirty = true, last = 0, close, measure;
+    const flightMinute = measured('flight-minute');
+    if (flyover && flightMinute !== null && /^\d+$/.test(flightMinute)) time = { ...time, minute: Number(flightMinute) };
+    let flightStill = false;
     // While the clock runs: whether it has moved since the last picture, and the share of sun on the close view with where it is going.
     let turn = 0, resting = 0, worked = 0, flowing = false, casting = false, sunny = 1, sunnyNext = 1, lookedAt = -Infinity, easedAt = 0, movedAt = 0;
     let captionPlace = '전체', captionCamera = '전체', captionLight = '낮';
@@ -267,6 +271,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       window.__subject = () => close?.subject ?? null;
       window.__post = on => { world.film.post(on); dirty = true; };
       // The sun at another minute of a day ({ day, minute }) without opening the map again; the shadow map follows it.
+      if (tiles?.flyover) window.__flightPose = seconds => {
+        if (!flyover) return;
+        flightStill = seconds !== null;
+        if (flightStill) flyover.at(seconds);
+        dirty = true;
+      };
       window.__clock = clock => { time = clock; relight(); captionLight = dayTimes[named(time)]; labelSample(); dirty = true; };
       // A camera as `view()` gives it ({ close, target, offset, zoom }), for pictures framed like another map's. `width` in metres sets the zoom from above.
       window.__look = ({ width, ...state }) => {
@@ -353,7 +363,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (suspended) return;
       if (flyover) {
         if (dirty || flightTime !== undefined) {
-          if (flightTime !== undefined) {
+          if (!flightStill && flightTime !== undefined) {
             if (flightTime < 0) flightTime = now;
             flyover.at((now - flightTime) / 1000);
           }
@@ -422,7 +432,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     function relight(moving = false) {
       const { camera, target } = flyover ?? battle ?? cameras;
       if (!moving && !flyover) world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
-      const profile = flyover || camera.userData.mapAerial ? sunLight(time, { above: true }) : battle ? typeof time === 'object' ? sunLight(time) : regionLight(time) : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
+      const profile = flyover ? flightLight(time) : camera.userData.mapAerial ? sunLight(time, { above: true }) : battle ? typeof time === 'object' ? sunLight(time) : regionLight(time) : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
       profile.flowing = moving;
       if (!moving) { sunny = sunnyNext = profile.lit ?? 1; easedAt = performance.now(); }
       if (world.board) {
