@@ -13,12 +13,12 @@ body{color:var(--c-ink);background:var(--c-bg)}
 .brand span{display:none}
 
 /* Keys over the map and in the panel */
-:is(.modes,.tools,.overlay,.panel-foot) button,.next,.stage-title .cities a{
+:is(.modes,.tools,.overlay,.panel-foot,.region-views) button,.next,.stage-title .cities a{
   border:1px solid var(--c-edge);border-image:none;border-radius:2px;background:var(--c-glass);color:var(--c-ink);
   font-weight:500;letter-spacing:0;image-rendering:auto;translate:none;filter:none}
-:is(.modes,.tools,.overlay,.panel-foot) button:hover,.next:hover,.stage-title .cities a:hover{border-color:var(--c-ink);filter:none}
-:is(.modes,.tools,.overlay,.panel-foot) button:active,.next:active,.stage-title .cities a:active{translate:none;filter:brightness(.92)}
-:is(.modes,.tools,.panel-foot) button[aria-pressed=true],.overlay button,.next,.stage-title .cities a[aria-current=page]{
+:is(.modes,.tools,.overlay,.panel-foot,.region-views) button:hover,.next:hover,.stage-title .cities a:hover{border-color:var(--c-ink);filter:none}
+:is(.modes,.tools,.overlay,.panel-foot,.region-views) button:active,.next:active,.stage-title .cities a:active{translate:none;filter:brightness(.92)}
+:is(.modes,.tools,.panel-foot,.region-views) button[aria-pressed=true],.overlay button,.next,.stage-title .cities a[aria-current=page]{
   border-color:var(--c-accent);background:var(--c-accent);color:var(--c-bg);font-weight:600}
 .modes{gap:4px}
 .tools{gap:4px}

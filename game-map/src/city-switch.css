@@ -1,5 +1,7 @@
-/* 정본: [화면 배치](../../design/UI-CANON.md#화면-배치). The city keys under the map title; chrome.css draws them like the 2D·3D keys. */
+/* 정본: [화면 배치](../../design/UI-CANON.md#화면-배치). The city keys and, for Seoul, the keys of its two region lists (mapped/explorer.js) under the map title; chrome.css draws them like the 2D·3D keys. */
 .stage-title .cities{display:flex;gap:4px;margin:10px 0 0;pointer-events:auto}
+.stage-title .region-views{display:flex;gap:4px;margin:4px 0 0;pointer-events:auto}
+.stage-title .region-views button{flex:1 0 auto;min-width:64px;min-height:48px;padding:0 8px;font-size:.84rem;cursor:pointer}
 .stage-title .cities a{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:48px;padding:0 8px;font-size:.84rem;text-decoration:none}
 /* Seoul has no course yet: the link to a course of Gwangju and its name stay off its panel. */
 [data-city=seoul] :is(#next,#next-course){display:none!important}

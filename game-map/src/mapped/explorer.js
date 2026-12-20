@@ -6,7 +6,7 @@ import { loadTileAreas, loadTileIndex } from './load-tiles.js';
 import { areaNamer, tileFrame } from './tile-index.js';
 import { addSpots, nextStep } from './next-step.js';
 import { regionFor } from './regions.js';
-import { cityFor } from './city.js';
+import { cityFor, regionViews } from './city.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
 
 function element(id) { return document.getElementById(id); }
@@ -94,6 +94,9 @@ export function startMappedExplorer(configuration) {
   const asked=configuration.get('spot')?.split(',').map(Number), over=configuration.get('at')?.split(',').map(Number);
   const near=asked??over;
   let region=regionFor(configuration.get('region'),near&&{latitude:near[0],longitude:near[1]},regions);
+  // Seoul lists its well-known places and its districts apart; the list opens on the one that holds the region.
+  const views=regionViews(city);
+  let listed=views.find(view=>view.regions.includes(region));
   showRegion();
   // The mission picks the region only in the city it lies in.
   const inCity=spot=>{const [west,south,east,north]=city.bbox;return spot&&spot.longitude>west&&spot.longitude<east&&spot.latitude>south&&spot.latitude<north;};
@@ -101,13 +104,14 @@ export function startMappedExplorer(configuration) {
     const spot=step.spot??step.spots?.[0];
     if(!inCity(spot))return;
     region=regionFor(null,spot,regions);
+    listed=views.find(view=>view.regions.includes(region));
     showRegion();
   });
 
   function showRegion() {
     const list=document.createElement('select');
     list.setAttribute('aria-label','지도 구역');
-    list.append(...regions.map(({id,title})=>new Option(title,id,false,id===region.id)));
+    list.append(...listed.regions.map(({id,title})=>new Option(title,id,false,id===region.id)));
     // On the map of tiles a region is a shortcut to its neighbourhood. The 2D map opens it anew.
     // The address keeps the course the map was opened from (`run`) and the light; only the view, the region and the place change.
     list.addEventListener('change',()=>{
@@ -117,9 +121,37 @@ export function startMappedExplorer(configuration) {
       location.assign('?'+address);
     });
     document.querySelector('.stage-title h1').replaceChildren(list);
+    if(!listed.regions.includes(region))showArea(region.title);
+    showViews();
     document.querySelector('.stage').setAttribute('aria-label',region.title+' 게임 지도');
     document.title=region.title+' 게임 지도 · LocationQuest';
     heading.textContent=region.title;
+  }
+
+  /** The keys under the title that choose which list the title opens. Pressing one opens that list; the map stays where it is until a region is picked. */
+  function showViews() {
+    if(views.length<2)return;
+    const title=document.querySelector('.stage-title');
+    let keys=title.querySelector('.region-views');
+    if(!keys){
+      keys=document.createElement('div');keys.className='region-views';keys.setAttribute('role','group');keys.setAttribute('aria-label','구역 목록');
+      keys.append(...views.map(view=>{
+        const key=document.createElement('button');
+        key.type='button';key.textContent=view.title;key.dataset.view=view.id;
+        key.addEventListener('click',()=>{
+          const name=title.querySelector('option[data-here]')?.textContent;
+          listed=view;showRegion();
+          if(name)showArea(name);
+          const list=title.querySelector('select');
+          list.focus();
+          // A browser without showPicker leaves the list closed under the title, one press away.
+          try{list.showPicker?.();}catch{}
+        });
+        return key;
+      }));
+      title.append(keys);
+    }
+    for(const key of keys.children)key.setAttribute('aria-pressed',String(key.dataset.view===listed.id));
   }
 
   /** On the map of tiles the title names the neighbourhood under the camera: a hidden first option of the region list carries
