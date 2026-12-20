@@ -4,5 +4,8 @@
   "installCommand": "",
   "buildCommand": "",
   "outputDirectory": ".",
-  "redirects": [{ "source": "/:path*", "destination": "https://locationquest.rainmaker8492.workers.dev/:path*", "permanent": false }]
+  "redirects": [
+    { "source": "/", "destination": "https://locationquest.rainmaker8492.workers.dev/", "permanent": false },
+    { "source": "/:path*", "destination": "https://locationquest.rainmaker8492.workers.dev/:path*", "permanent": false }
+  ]
 }
