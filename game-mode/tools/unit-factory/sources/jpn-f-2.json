@@ -117,5 +117,23 @@
       "sha256": "435f8256ae41de3895a36ecbcf8346aa79fabf24e6a629065a3f3a4a35f3b32e",
       "notes": "FS-X 3면도에서 외부 장착물과 착륙 장치를 빼고 F-2A 윤곽을 추적했다. 너비가 퍼진 평면도는 공시 전폭 11.125m로 보정했다."
     }
+  ],
+  "canopyReview": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:JASDF_F-2A%2893-8550%29_canopy_left_front_view_at_Komaki_Air_Base_February_23%2C_2014.jpg",
+      "author": "Hunini",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "cab8a7b5b5cb68831d51d0b92e3844953b07a44d137593885e9b1104ca8b6742",
+      "notes": "닫힌 유리 옆선의 앞유리 경사, 가로 틀과 뒤쪽 연결을 대조했다. 비스듬한 사진이어서 옆 면적은 기존 도면에서 쟀다."
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:JASDF_F-2A%2843-8530%29_Front_in_Hamamatsu_Air_Base_20140928.JPG",
+      "author": "Hunini",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "f7ac72f8c877bbd412d018368e3106ba5e20b17ecb669bef529d97f4cf4c3f1a",
+      "notes": "열린 덮개 아래에 남는 고정 앞유리의 틀과 너비를 대조했다."
+    }
   ]
 }

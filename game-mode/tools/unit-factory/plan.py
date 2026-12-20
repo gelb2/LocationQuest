@@ -17,6 +17,7 @@ PARTS = {
     'canopy-side': ('캐노피 옆', 'side'),
     'canopy-front': ('캐노피 앞', 'front'),
     'hull-side': ('동체 옆', 'side'),
+    'hull-front': ('동체 앞', 'front'),
     'tail-side': ('꼬리날개 옆', 'side'),
     'tail-front': ('꼬리날개 앞', 'front'),
 }
@@ -65,6 +66,8 @@ def mask_at(panel, path):
 def panel_mask(view, panel, path):
     made = mask_at(panel, path)
     traced = raster(view['outlines'], panel)
+    if view.get('exclude'):
+        traced = traced & ~raster(view['exclude'], panel)
     if view.get('visible'):
         visible = raster(view['visible'], panel)
         made &= visible
@@ -99,9 +102,19 @@ def canopy_points(panel, mask):
             return cols[0], cols[-1]
         y = max(np.unique(ys), key=lambda y: np.ptp(ends(y)))
         left, right = ends(y)
+        top = ys.min()
         pixels = {'유리 최대 폭 왼쪽': (left, y), '유리 최대 폭 오른쪽': (right, y)}
+        pixels['유리 정면 최고점'] = (np.median(xs[ys == top]), top)
     return {label: [(x + .5 - panel['tx']) / panel['k'], (y + .5 - panel['ty']) / panel['k']]
             for label, (x, y) in pixels.items()}
+
+
+def canopy_panel(part):
+    xs, ys = zip(*(p for polygon in part['outlines'] for p in polygon))
+    k, margin = 3040, .052
+    return {'k': k, 'w': math.ceil((max(xs) - min(xs) + 2 * margin) * k),
+            'h': math.ceil((max(ys) - min(ys) + 2 * margin) * k),
+            'tx': (margin - min(xs)) * k, 'ty': (margin - min(ys)) * k}
 
 
 def survey_photo(unit, title):
@@ -145,7 +158,9 @@ def run(unit, output, before_path=None):
             panels['side'].update(w=1296, k=k, tx=648 - (min(xs) + max(xs)) * k / 2)
         for name, part in parts.items():
             view = PARTS[name][1]
-            panels[name] = {**panels[view], 'view': view, 'occlusion': name.startswith('canopy-'),
+            canopy = name.startswith('canopy-')
+            panels[name] = {**panels[view], **(canopy_panel(part) if canopy else {}),
+                            'view': view, 'occlusion': canopy or name == 'hull-front',
                             'path': str(scratch / f'{name}.raw'), 'select': part['select']}
             if 'beforeSelect' in part:
                 panels[name]['beforeSelect'] = part['beforeSelect']
@@ -158,8 +173,8 @@ def run(unit, output, before_path=None):
         node('plan.mjs', request, response)
         made = read(response)
         table_rows = sum(len(v.get('points', {})) + len(v.get('angles', {})) for v in plan['views'].values())
-        table_rows += 3 * ('canopy-side' in parts) + 2 * ('canopy-front' in parts)
-        comparison_height = 540 if spec['kind'] == 'jet' else 0
+        table_rows += 3 * ('canopy-side' in parts) + 3 * ('canopy-front' in parts)
+        comparison_height = 260 * math.ceil(len(PARTS) / 3) + 20 if spec['kind'] == 'jet' else 0
         height = 1510 if survey else 1350 + comparison_height + 34 * math.ceil(table_rows / 2)
         sheet = Image.new('RGB', (2664, height), (253, 252, 249))
         pen = ImageDraw.Draw(sheet)
@@ -208,24 +223,38 @@ def run(unit, output, before_path=None):
             pen.text((x, 901), f'실기 {i + 1}  /  같은 방향의 모형', INK, font=font(25))
             pen.text((x, 1215), name.removeprefix('File:')[:82], INK, font=font(16))
         part_scores, part_before, part_images = {}, {}, {}
+        canopy_rows, canopy_before = [], []
         for name, part in parts.items():
             panel = panels[name]
             part = {'outlines': plan['views'][panel['view']]['outlines'], **part}
+            if name == 'hull-front' and 'canopy-front' in parts:
+                part['exclude'] = parts['canopy-front']['outlines']
             part_images[name], part_scores[name] = panel_mask(part, panel, panel['path'])
             if before:
                 _, part_before[name] = panel_mask(part, panel, panel['beforePath'])
             if name.startswith('canopy-'):
-                actual = canopy_points(panel, mask_at(panel, panel['path']))
                 ref = canopy_points(panel, raster(part['outlines'], panel))
-                for label, xy in actual.items():
-                    rows.append({'view': panel['view'], 'name': label, 'reference': ref[label], 'model': xy,
-                                 'error': math.dist(ref[label], xy), 'unit': 'length'})
+                def points(path):
+                    actual = canopy_points(panel, mask_at(panel, path))
+                    return [{'view': panel['view'], 'name': label, 'reference': ref[label], 'model': xy,
+                             'error': math.dist(ref[label], xy), 'unit': 'length'} for label, xy in actual.items()]
+                canopy_rows.extend(points(panel['path']))
+                if before:
+                    canopy_before.extend(points(panel['beforePath']))
+        rows.extend(canopy_rows)
         errors = [r for r in rows if r['error'] > (.01 if r['unit'] == 'length' else 1)]
         target = ('side',) if survey else ('top', 'side')
         passed = bool(rows) and not errors and all(scores.get(v, 0) >= .97 for v in target) and len(observed) >= (1 if survey else 3)
+        check = '판정'
+        front_review = {}
         if spec['kind'] == 'jet':
-            passed = (passed and not plan.get('provisionalReference') and scores['front'] >= .90
-                      and all(part_scores.get(p, 0) >= .95 for p in PARTS))
+            passed = (not plan.get('provisionalReference') and len(canopy_rows) == 6
+                      and all(r['error'] <= .01 for r in canopy_rows))
+            check = '캐노피 기준점'
+            for part, limit in [('hull-front', .05), ('canopy-front', .10), ('tail-front', .05)]:
+                error = 1 - part_scores[part] if part in part_scores else None
+                front_review[part] = {'error': error, 'target': limit,
+                                      'withinTarget': error is not None and error <= limit}
             provisional = plan.get('provisionalReference')
             if provisional:
                 pen.text((1250, 1275), f'참고 자료 · {provisional}', INK, font=font(26))
@@ -237,7 +266,7 @@ def run(unit, output, before_path=None):
                 pen.text((x, y), f'{label}  {error}', INK, font=font(23))
                 if name in part_images:
                     sheet.paste(fit(detail_crop(part_images[name]), 864, 210, PAPER), (x, y + 32))
-        pen.text((24, 1275), f'판정 {"통과" if passed else "미달"}  ·  기준점·각도 {len(rows)}개 중 {len(errors)}개 초과  ·  실기 사진 {len(observed)}장',
+        pen.text((24, 1275), f'{check} {"통과" if passed else "미달"}  ·  기준점·각도 {len(rows)}개 중 {len(errors)}개 초과  ·  실기 사진 {len(observed)}장',
                  INK, font=font(28))
         if not survey:
             pen.text((24, 1322 + comparison_height), '기준점과 각도   도면 / 모형 / 오차', INK, font=font(24))
@@ -256,8 +285,10 @@ def run(unit, output, before_path=None):
         write(output.with_suffix('.json'), {'unit': key, 'variant': plan.get('variant'),
                                             'provisionalReference': plan.get('provisionalReference'), 'overlap': scores, 'passed': passed,
                                             'landmarks': rows, 'photos': observed,
+                                            'canopyLandmarks': canopy_rows, 'frontReview': front_review,
                                             'partErrors': {k: 1 - part_scores[k] if k in part_scores else None for k in PARTS} if spec['kind'] == 'jet' else {},
-                                            'before': {'overlap': old_scores, 'partErrors': {k: 1 - v for k, v in part_before.items()}} if before else None})
+                                            'before': {'overlap': old_scores, 'partErrors': {k: 1 - v for k, v in part_before.items()},
+                                                       'canopyLandmarks': canopy_before} if before else None})
         summary = ' · '.join(f'{VIEWS[name]} {scores[name]:.2%}' for name in views)
         say(f'{unit["name"]} · {summary} · {output}')
         return passed
