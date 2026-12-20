@@ -28,6 +28,10 @@
 
 이 작업에서 띄운 Chrome·Chromium은 성공·실패·중단 뒤 정상 종료하고 해당 프로세스가 남았는지 확인한다. 사용자가 연 브라우저와 다른 세션의 프로세스는 건드리지 않는다. 정상 종료에 실패했을 때만 기록한 PID를 강제 종료한다. [검사 브라우저 절차](INFRASTRUCTURE-MIGRATION-CANON.md#검사-브라우저)
 
+## 개발·운영 배포 마감
+
+개발 배포와 운영 배포를 각각 마칠 때 [배포 마감 절차](INFRASTRUCTURE-MIGRATION-CANON.md#개발운영-배포-마감)를 실행한다. 배포한 커밋과 실행 결과를 먼저 대조한다. 자기 시험 파일과 임시 사본은 실패·취소 때도 정리한다. 병합됐고 사용이 끝난 깨끗한 작업 트리와 작업 브랜치는 같은 작업에서 지운다. 다른 작업자의 파일, 원본과 복구 자료는 보존한다. 지운 경로·용량과 남은 경로·이유를 보고한다.
+
 ## Mac Storage Guardian 정리 대상 신고
 
 LocationQuest에서 지워도 되는 것과 지우면 안 되는 것의 목록은 [인프라 정본의 Mac Storage Guardian 정리 목록](INFRASTRUCTURE-MIGRATION-CANON.md#mac-storage-guardian-정리-목록)에 있다. 신고 파일은 그 목록과 맞춘다.

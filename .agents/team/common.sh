@@ -12,6 +12,7 @@ TEAM=$(cd "$TEAM" && pwd -P) || exit 1
 EXIT_TASKS=()
 at_exit() { EXIT_TASKS=("$1" "${EXIT_TASKS[@]}"); }
 trap 'EXIT_CODE=$?; for task in "${EXIT_TASKS[@]}"; do eval "$task"; done' EXIT
+trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
@@ -103,6 +104,56 @@ end_run() {
   (cd "$TEAM/log-$RUN_ROLE" && rm -f tsc docs fsd map install merge npm commit build web push pr pull)
   alive=$(running_from "$RUN"); left=$(ls -A "$RUN/tmp" 2>/dev/null | head -5 | tr '\n' ' ' | sed 's/ $//')
   echo "run end: exit $EXIT_CODE, logs in $keep, still running from this run: ${alive:-none}, left in its temporary folder: ${left:-nothing}"
-  if [ -z "$alive" ]; then rm -rf "$RUN"; else echo "kept $RUN until those processes end"; fi
+  if [ -z "$alive" ] && [ ! -L "$RUN/tmp" ] && command -v lsof >/dev/null &&
+     ! lsof -t +D "$RUN/tmp" 2>/dev/null | grep -q .; then
+    du -sk "$RUN/tmp" >> "$TEAM/close.log"
+    rm -rf "$RUN/tmp"
+    rmdir "$RUN" 2>/dev/null || echo "kept unexpected files in $RUN"
+  else
+    echo "kept $RUN for review"
+  fi
   python3 "$HERE/tools/retention.py" "$TEAM" "$ROOT" ${WT:+--own "$WT"} | tail -6
+  echo "exit=$EXIT_CODE run=$RUN remaining=$([ -e "$RUN" ] && echo yes || echo no)" | tee -a "$TEAM/close.log"
+  git -C "$ROOT" worktree list
+  git -C "$ROOT" branch --list 'ship/*'
+  git -C "$ROOT" status --short --branch
+  git -C "$ROOT" stash list
+  git -C "$ROOT" branch --no-merged develop
+  git -C "$ROOT" branch --no-merged main
+}
+
+# Remove only this team's disposable checkout when another checkout contains its commit.
+close_ship() {
+  local folder=$1 branch=$2 pid tip base ignored dirty role candidate
+  pid=${branch##*-}
+  [[ "$branch" == ship/* && "$pid" =~ ^[0-9]+$ && "$folder" == "$TEAM"/runs/*-"$pid"/ship ]] || return 1
+  [ "$pid" = "$$" ] || ! kill -0 "$pid" 2>/dev/null || return 1
+  [ -f "$folder/.git" ] && [ ! -L "$folder" ] || return 1
+  [ "$(git -C "$folder" rev-parse --path-format=absolute --git-common-dir)" = "$COMMON" ] || return 1
+  [ "$(git -C "$folder" branch --show-current)" = "$branch" ] || return 1
+  [ -z "$(running_from "$folder")" ] || return 1
+  dirty=$(git -C "$folder" status --porcelain --untracked-files=all) || return 1
+  [ -z "$dirty" ] || return 1
+  ignored=$(git -C "$folder" ls-files --others --ignored --exclude-standard --directory) || return 1
+  if printf '%s\n' "$ignored" | grep -Ev '^($|node_modules/|[.]next/|[.]open-next/|public/game-(map|mode)/|game-map/[.]bake/|next-env[.]d[.]ts$|tsconfig[.]tsbuildinfo$|(.*/)?__pycache__/)' | grep -q .; then return 1; fi
+  tip=$(git -C "$folder" rev-parse HEAD) || return 1
+  base=$ROOT
+  if ! git -C "$base" merge-base --is-ancestor "$tip" HEAD; then
+    role=${branch#ship/}; role=${role%-*}
+    base=
+    while IFS= read -r candidate; do
+      [[ "$candidate" == "worktree "* ]] || continue
+      candidate=${candidate#worktree }
+      [[ "$(git -C "$candidate" branch --show-current)" == feat/"$role"-* ]] || continue
+      if git -C "$candidate" merge-base --is-ancestor "$tip" HEAD; then base=$candidate; break; fi
+    done < <(git -C "$ROOT" worktree list --porcelain)
+    [ -n "$base" ] || return 1
+  fi
+  command -v lsof >/dev/null || return 1
+  if lsof -t +D "$folder" 2>/dev/null | grep -q .; then return 1; fi
+  du -sk "$folder" >> "$TEAM/close.log"
+  git -C "$base" worktree remove "$folder" || return 1
+  [ ! -e "$folder" ] && [ "$(git -C "$base" rev-parse "refs/heads/$branch")" = "$tip" ] || return 1
+  git -C "$base" branch -q -d "$branch" || return 1
+  echo "removed $branch $tip $folder" >> "$TEAM/close.log"
 }
