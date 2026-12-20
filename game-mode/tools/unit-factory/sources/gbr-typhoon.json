@@ -87,6 +87,44 @@
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
       "author": "Airwolfhound from Hertfordshire, UK",
       "sha256": "93ae350025761220e7daa3455c072fe2d049e29cc4d427147482193ded2997b7"
+    },
+    {
+      "title": "File:Eurofighter Typhoon 7L-WB at AirPower19 (48706909761).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_7L-WB_at_AirPower19_%2848706909761%29.jpg",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "author": "TehWulf",
+      "sha256": "889eb119060b61bb8d7733cb396fabcf582e89517976e797f9ebaa0adad32452"
+    },
+    {
+      "title": "File:Eurofighter Typhoon Germany 30+73 Laage (17895859685).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_Germany_30%2B73_Laage_%2817895859685%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "bomberpilot",
+      "sha256": "bf57caec7ba86f9fc19ceef120aaa5a4efaf6f40e74bd85eea3d4fed3cbc358c"
+    },
+    {
+      "title": "File:2019 Royal International Air Tattoo 1P4A6459 (48381109492).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3A2019_Royal_International_Air_Tattoo_1P4A6459_%2848381109492%29.jpg",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "author": "wallycacsabre",
+      "sha256": "05e276b2cbb377aa15cdc3254a72f1c8f60e5d34f2e53c4ffb57cc0af838da54"
+    }
+  ],
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side",
+        "front"
+      ],
+      "page": "https://commons.wikimedia.org/wiki/File:Eurofighter_Typhoon_line_drawing.svg",
+      "author": "Inductiveload",
+      "licence": "Public domain",
+      "sha256": "a9b2414916fbfeb2f75f64c28ec9adaffa54cb178f5fa59e4162f2567a409f7a",
+      "notes": "도면의 붉은 외부 장착물과 착륙 장치를 제외했다."
     }
   ]
 }
