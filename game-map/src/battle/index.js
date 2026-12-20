@@ -122,6 +122,7 @@ export async function openBattle({ renderer, world, sun }) {
       update(now, dt);
       field.updateDecks(dt);
       field.updateStreets(dt);
+      field.updateDrivers(dt);
       field.updateRuins(dt);
       dust.update(field.clock);
       if (field.tick % 30 === 0) field.trim();

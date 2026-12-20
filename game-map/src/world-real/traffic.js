@@ -11,8 +11,8 @@ const gap = 95;
 /** Cars on the wider streets. They are dressing and do not show real traffic. */
 export const makeTraffic = (...args) => drain(trafficSteps(...args));
 
-/** `road` 는 전투를 켠 지도가 준다: 탱크와 적의 자리를 묻고, 깔린 차를 알린다(battle/streets.js). */
-export function* trafficSteps(group, data, height, road) {
+/** `drive` 는 전투를 켠 지도가 준다: 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다(battle/drivers.js). */
+export function* trafficSteps(group, data, height, drive) {
   const routes = driveRoutes(data).map(points => {
     const marks = [0];
     for (let index = 1; index < points.length; index++) marks.push(marks[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]));
@@ -27,9 +27,9 @@ export function* trafficSteps(group, data, height, road) {
   });
   if (!cars.length) return { update() {}, light() {}, keepClear() {} };
   yield;
-  const kinds = ['sedan', 'suv', 'sedan', 'truck'], material = carMaterial('Moving cars');
+  const kinds = ['sedan', 'suv', 'sedan', 'truck', ...drive ? ['van'] : []], kindOf = index => kinds[(cars[index].color + index) % kinds.length], material = carMaterial('Moving cars');
   const bodies = [...new Set(kinds)].map(kind => {
-    const own = cars.map((car, index) => [car, index]).filter(([car, index]) => kinds[(car.color + index) % kinds.length] === kind);
+    const own = cars.map((car, index) => [car, index]).filter(([, index]) => kindOf(index) === kind);
     const mesh = new THREE.InstancedMesh(carModel(kind), material, Math.max(1, own.length));
     // Every body carries colours, so the shared material keeps one shader.
     mesh.setColorAt(0, paints[0]);
@@ -79,12 +79,24 @@ export function* trafficSteps(group, data, height, road) {
     return target.lerpVectors(points[car.part - 1], points[car.part], (at - from) / (marks[car.part] - from || 1));
   }
 
+  let crew;
   return {
     update(seconds) {
+      crew ??= drive?.(routes, cars, kindOf);
+      if (crew) {
+        for (let index = 0; index < cars.length; index++) {
+          model.scale.setScalar(crew.pose(index, model) ? 1 : 0);
+          model.updateMatrix();
+          for (const mesh of [shade, lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, model.matrix);
+          const [body, slot] = slots.get(index);
+          body.setMatrixAt(slot, model.matrix);
+        }
+        for (const mesh of meshes) if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+        return;
+      }
       for (const spot of placed) spot.set(1e6, 0, 0);
       cars.forEach((car, index) => {
-        if (car.gone) { model.scale.setScalar(0); model.updateMatrix(); slots.get(index)[0].setMatrixAt(slots.get(index)[1], model.matrix); if (shade.visible) shade.setMatrixAt(index, model.matrix); return; }
-        const at = (car.start + (seconds - (car.held ?? 0)) * car.speed) % car.route.length;
+        const at = (car.start + seconds * car.speed) % car.route.length;
         place(car, Math.min(car.route.length, at + 1.6), ahead);
         place(car, at, model.position);
         ahead.sub(model.position);
@@ -95,14 +107,6 @@ export function* trafficSteps(group, data, height, road) {
         const taken = placed.some(other => Math.abs(other.x - model.position.x) < 6 && other.distanceToSquared(model.position) < 25);
         placed[index].copy(model.position);
         model.scale.setScalar(taken || car.route.still ? 0 : 1);
-        if (road && !taken) {
-          const met = road(model.position, model.rotation.y, kinds[(car.color + index) % kinds.length], paints[car.color]);
-          // 앞에 탱크가 있으면 그 자리에 선다: 흐른 시각만큼 늦춘다.
-          if (met === 'stop') car.held = (car.held ?? 0) + Math.min(.1, Math.max(0, seconds - (car.seen ?? seconds)));
-          else if (met === 'hidden') model.scale.setScalar(0);
-          else if (met === 'crushed') { car.gone = true; model.scale.setScalar(0); }
-          car.seen = seconds;
-        }
         model.updateMatrix();
         for (const mesh of [shade, lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, model.matrix);
         const [body, slot] = slots.get(index);

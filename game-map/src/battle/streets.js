@@ -3,6 +3,7 @@
 // 세워 둔 차와 달리던 차는 원본의 차량 압사 효과로 납작해지고, 사람은 탱크와 적 차량이 오면 물러난다.
 import * as THREE from 'three';
 import { carMaterial, carModel } from '../world-real/car-model.js';
+import { paints } from '../world-real/parked-cars.js';
 import { hooks } from './hooks.js';
 import { batches, scene } from './scene.js';
 import { castManyLayer, unitLayer } from './host.js';
@@ -26,9 +27,15 @@ export function wireStreets(renderer, world) {
     if (thin.has(mesh.name)) mesh.geometry.userData.kept = true;
     if (!mesh.isInstancedMesh) return;
     const key = modelKey(mesh);
-    if (!models.has(key)) { const geometry = mesh.geometry.clone(); geometry.userData = { pooled: true }; models.set(key, { geometry, material: mesh.material.clone() }); Object.assign(models.get(key).material, { onBeforeCompile: mesh.material.onBeforeCompile, name: mesh.material.name }); batches.reserve(geometry, models.get(key).material, 32, true, Boolean(mesh.instanceColor)); }
+    if (!models.has(key)) { const geometry = mesh.geometry.clone(); geometry.userData = { pooled: true }; if (mesh.name === 'Coach') scuff(geometry); models.set(key, { geometry, material: mesh.material.clone() }); Object.assign(models.get(key).material, { onBeforeCompile: mesh.material.onBeforeCompile, name: mesh.material.name }); batches.reserve(geometry, models.get(key).material, 32, true, Boolean(mesh.instanceColor)); }
   };
-  const modelKey = mesh => [mesh.name, mesh.geometry.attributes.position.count, mesh.material.color?.getHex(), mesh.material.emissive?.getHex()].join();
+  /** 밟힌 버스의 겉: 닦인 칠의 해 반사와 전조등을 없애고 먼지 낀 색으로 낮춘다. */
+  function scuff({ attributes: { finish, color } }) {
+    for (let i = 0; i < finish.count; i++) finish.setXYZ(i, Math.max(.85, finish.getX(i)), finish.getY(i) * .2, 0);
+    for (let i = 0; i < color.array.length; i++) color.array[i] *= .62;
+  }
+  // 승합차와 트럭은 버텍스 수가 같다. 종류(look)까지 봐야 갈린다.
+  const modelKey = mesh => [mesh.name, mesh.geometry.attributes.position.count, mesh.material.color?.getHex(), mesh.material.emissive?.getHex(), mesh.userData.look].join();
 
   /** 쓰러지거나 눌린 것 하나. `matrix` 는 조각 좌표의 자리다. */
   function lay(key, matrix, [ox, oz], color, shape) {
@@ -87,17 +94,18 @@ export function wireStreets(renderer, world) {
   }
 
   /** 원본의 차량 압사 효과: 찌그러지는 소리, 터지는 불꽃과 연기, 튀는 쇳조각. 차체는 눌려 남는다. */
-  function crush(key, at, kind, [ox, oz], color) {
-    const mesh = lay(key, at, [ox, oz], color, car => { car.scale.y *= .34; car.scale.x *= 1.06; car.scale.z *= 1.12; car.rotateX((Math.random() - .5) * .14); car.rotateZ((Math.random() - .5) * .12); });
+  function crush(key, at, [ox, oz], color, { mine = true, large = false } = {}) {
+    const mesh = lay(key, at, [ox, oz], color, car => { car.scale.y *= large ? .26 : .34; car.scale.x *= 1.06; car.scale.z *= 1.12; car.rotateX((Math.random() - .5) * .14); car.rotateZ((Math.random() - .5) * .12); });
     const x = at[12] + ox, y = at[13], z = at[14] + oz;
-    audio.playVehicleCrush(false);
-    spawnImpactExplosion(new THREE.Vector3(x, y + .9, z), .42);
-    spawnWreckDebris({ x, y, z }, false);
+    audio.playVehicleCrush(large);
+    spawnImpactExplosion(new THREE.Vector3(x, y + .9, z), large ? .49 : .42);
+    spawnWreckDebris({ x, y, z }, large);
+    field.add(large ? '고속버스' : '차');
+    if (!mine) return mesh;
     const side = Math.sign(Math.cos(tankRoot.rotation.y) * (x - tankRoot.position.x) - Math.sin(tankRoot.rotation.y) * (z - tankRoot.position.z)) || 1;
     late.steeringPolicy.pitchVel -= .12;
     late.steeringPolicy.rollVel += side * .08;
-    late.camShake = Math.min(.45, late.camShake + .1);
-    field.add('차');
+    late.camShake = Math.min(.45, late.camShake + (large ? .18 : .1));
     return mesh;
   }
 
@@ -111,15 +119,19 @@ export function wireStreets(renderer, world) {
         field.add('나무');
       }
       const down = new Map();
-      for (const { mesh, matrix: at, color } of tile.details.take((a, b, mesh) => (standing.has(mesh.name) || cars && mesh.name === 'Car paint') && hit(a, b), [x - ox, z - oz, reach + 1])) {
+      for (const { mesh, matrix: at, color } of tile.details.take((a, b, mesh, matrices, i) => (standing.has(mesh.name) || cars && mesh.name === 'Car paint') ? hit(a, b) : cars && mesh.name === 'Coach' && [-4.4, -1.5, 1.5, 4.4].some(t => hit(a + matrices[i + 8] * t, b + matrices[i + 10] * t)), [x - ox, z - oz, reach + 6])) {
         remember(tile, { x: at[12], z: at[14] });
         // 가까이서만 보이는 모형과 멀리서만 보이는 모형이 한 자리에 있다. 가까운 것만 쓰러뜨린다.
         if (mesh.userData.range?.[0] > 0 && mesh.userData.range[0] >= 100) continue;
-        if (mesh.name === 'Car paint') { crush(modelKey(mesh), at, 'car', tile.offset, color); continue; }
+        if (mesh.name === 'Car paint' || mesh.name === 'Coach') { crush(modelKey(mesh), at, tile.offset, color, { large: mesh.name === 'Coach' }); continue; }
         const key = at[12].toFixed(1) + ',' + at[14].toFixed(1);
         if (!down.has(key)) { down.set(key, { meshes: [], angle: 0, v: .5, dir: away(at[12] + ox, at[14] + oz) }); field.add(mesh.name === 'Utility poles' ? '전신주' : mesh.name === 'Street boxes' ? '거리 시설' : mesh.name === 'Street lamps' || mesh.geometry.attributes.position.count < 100 ? '가로등' : '신호등'); }
         const laid = lay(modelKey(mesh), at, tile.offset, color);
         if (laid) { laid.userData.still = false; down.get(key).meshes.push({ mesh: laid, from: laid.quaternion.clone() }); }
+      }
+      if (cars) for (const [cx, cy, cz, facing, color, kind] of tile.pilotis?.take(hit) ?? []) {
+        remember(tile, { x: cx, z: cz });
+        crush('moving ' + kind, matrix.compose(tip.set(cx, cy, cz), turn.setFromAxisAngle(up, facing), scale.set(1, 1, 1)).toArray(), tile.offset, paints[color].toArray());
       }
       for (const each of down.values()) tipping.push(each);
       cutWires(tile, hit);
@@ -176,18 +188,22 @@ export function wireStreets(renderer, world) {
     return Math.abs(lx) < (lz > 2.8 ? 3.6 : 6.2) + more && lz > -6.9 - more && lz < 8.3 + more;
   };
   let heavies = [];
-  hooks.road = (tile, at, heading, kind, paint) => {
-    const x = at.x + tile.offset[0], z = at.z + tile.offset[1], { x: tx, z: tz } = tankRoot.position;
-    if (Math.hypot(x - tx, z - tz) < 9 && under(x, z, 1.1)) {
-      matrix.compose(at, turn.setFromAxisAngle(up, heading), scale.set(1, 1, 1));
-      crush('moving ' + kind, matrix.toArray(), 'car', tile.offset, paint.toArray());
-      return 'crushed';
-    }
-    for (const b of field.cellOf(x, z)) if (b.isDeck && b.state !== 'intact' && field.gap(b, x, z) < 1) return 'hidden';
-    const fx = Math.cos(heading), fz = -Math.sin(heading);
-    for (const h of heavies) { const dx = h.x - x, dz = h.z - z, d = Math.hypot(dx, dz); if (d < h.r + 13 && (dx * fx + dz * fz) / (d || 1) > .55) return 'stop'; }
-    return undefined;
+  const burnt = [.028, .026, .025], lean = new THREE.Euler();
+  /** 달리던 차를 눌러 남기거나(`mine` 은 우리 탱크가 밟은 것), 터진 차체로 남긴다(`burnt`). */
+  field.flattenCar = (car, { mine, burnt: blown, hit } = {}) => {
+    const key = 'moving ' + car.kind, at = matrix.compose(tip.set(car.x, car.y, car.z), turn.setFromEuler(lean.set(0, car.yaw, car.pitch, 'YZX')), scale.set(1, 1, 1)).toArray();
+    if (!blown) return crush(key, at, [0, 0], paints[car.color].toArray(), { mine });
+    const mesh = lay(key, at, [0, 0], burnt, each => { each.scale.y *= .8; each.rotateX((Math.random() - .5) * .2); each.rotateZ((Math.random() - .5) * .12); });
+    const pos = new THREE.Vector3(car.x, car.y + .9, car.z);
+    spawnImpactExplosion(pos, 1);
+    field.wreckDust(car, true);
+    spawnWreckDebris(car, false);
+    if (hit) { late.hullRock = Math.min(.06, late.hullRock + .012); late.camShake = Math.min(.45, late.camShake + .08); audio.playArmorRicochet(true); field.add('달려든 차'); } else field.add('터진 차');
+    return mesh;
   };
+  /** 터진 차체를 탱크가 밟았다. */
+  field.pressWreck = mesh => { scene.remove(mesh); mesh.scale.y *= .42; mesh.scale.z *= 1.1; scene.add(mesh); audio.playVehicleCrush(false); };
+  field.under = under;
   hooks.avoid = (tile, x, z) => {
     const [ox, oz] = tile.offset;
     for (const b of field.cellOf(x + ox, z + oz)) if (b.isDeck && b.state !== 'intact' && field.gap(b, x + ox, z + oz) < 1) return [1e6, 0, 0];
@@ -209,7 +225,7 @@ export function wireStreets(renderer, world) {
     if (gone.length) tile.planting.fell((x, z) => gone.some(each => Math.abs(each.x - x) < .05 && Math.abs(each.z - z) < .05));
   };
   // 사람 탄 차 한 벌: 달리던 차는 바퀴까지 있는 모형이다.
-  for (const kind of ['sedan', 'suv', 'truck']) { const geometry = carModel(kind), material = carMaterial('Crushed cars'); models.set('moving ' + kind, { geometry, material }); batches.reserve(geometry, material, 16, true, true); }
+  for (const kind of ['sedan', 'suv', 'truck', 'van']) { const geometry = carModel(kind), material = carMaterial('Crushed cars'); models.set('moving ' + kind, { geometry, material }); batches.reserve(geometry, material, 16, true, true); }
 
   Object.assign(field, {
     knock,
@@ -224,10 +240,12 @@ export function wireStreets(renderer, world) {
     },
     /** 조각에 새로 들어온 것 가운데 이미 쓰러뜨린 자리의 것을 뺀다. */
     joinStreets(tile, group) {
+      if (group.userData.pilotis) tile.pilotis = group.userData.pilotis;
       const gone = fallen.get(tile.id);
       if (!gone?.length) return;
       const hit = (x, z) => gone.some(each => Math.abs(each.x - x) < .05 && Math.abs(each.z - z) < .05);
       tile.details?.take(hit);
+      tile.pilotis?.take(hit);
       cutWires(tile, (x, z) => gone.some(each => Math.hypot(each.x - x, each.z - z) < .4), group);
     },
     updateStreets(dt) {

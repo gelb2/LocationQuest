@@ -11,8 +11,8 @@ import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
-// 중전차는 폭 9m, 장갑차는 6m 이상 도로로 다닌다.
-const widths = { heavy: 9, light: 6 };
+// 중전차는 폭 9m, 장갑차는 6m, 민간 차량의 우회로는 5m 이상 도로로 다닌다.
+const widths = { heavy: 9, light: 6, civil: 5 };
 const cover = 720;   // 탱크 둘레 이만큼의 조각을 잇는다
 const cell = 40;
 
@@ -76,7 +76,7 @@ export function wireRoads(world, worker) {
     const near = ([px, pz]) => Math.hypot(px - x, pz - z) < cover + 150, roads = [], bridges = [], buildings = [], water = [], broken = [];
     for (const { data, offset: [ox, oz], houses, decks } of around) {
       const move = ring => ring.map(([a, b]) => [a + ox, b + oz]);
-      for (const road of data.mobility.roads) if (!roadIsFootpath(road) && road.widthM >= widths.light && road.centerlines?.length) {
+      for (const road of data.mobility.roads) if (!roadIsFootpath(road) && road.widthM >= widths.civil && road.centerlines?.length) {
         const lines = road.centerlines.map(move).flatMap(line => { const out = [[]]; for (const p of line) if (near(p)) out.at(-1).push(p); else if (out.at(-1).length) out.push([]); return out.filter(part => part.length > 1); });
         if (lines.length) roads.push({ role: road.role, widthM: road.widthM, centerlines: lines, ...road.role === 'carriageway' && { ring: move(road.ring), holes: [] } });
       }
