@@ -6,7 +6,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 
 // 앞쪽 모듈이 부르는 함수는 다리(late)에 올려 둔다.
-Object.assign(late, { spawnSprite, spawnShockwave });
+Object.assign(late, { spawnSprite, spawnShockwave, spawnBreakRing });
 
 
 // ============================================================
@@ -108,6 +108,9 @@ export function spawnShockwave({ pos, normal, color = 0xd8d2c6, r0 = 0.6, r1 = 8
   shockwaves.push({ mesh: m, age: 0, life, r0, r1, opacity, vel: vel ? vel.clone() : new THREE.Vector3() });
 }
 
+/** 부서질 때 땅에 퍼지는 고리. 시안 화면에만 남기고 지도 전투에서는 그리지 않는다(사용자 지시 2026-12-20). */
+export function spawnBreakRing(ring) { if (!field.ready) spawnShockwave(ring); }
+
 // Translucent 3D Wilson-cloud overpressure vapor dome seen in WWII battleship main-battery firing
 export function spawnBlastDome({ pos, r0 = 0.9, r1 = 14.5, life = 0.28, opacity = 0.24, vel = null }) {
   const mat = new THREE.MeshBasicMaterial({
@@ -139,7 +142,7 @@ export function spawnImpactExplosion(pos, scale = 1.0) {
   audio.playImpactExplosion(scale);
   camShake = Math.min(0.45, camShake + 0.14 * scale);
   const gy = sampleTerrainHeight(pos.x, pos.z);
-  spawnShockwave({ pos: new THREE.Vector3(pos.x, Math.max(gy + 0.12, pos.y * 0.15), pos.z), normal: new THREE.Vector3(0, 1, 0), color: 0xffb36b, r0: 0.8 * scale, r1: 11.5 * scale, life: 0.50, opacity: 0.65 });
+  spawnBreakRing({ pos: new THREE.Vector3(pos.x, Math.max(gy + 0.12, pos.y * 0.15), pos.z), normal: new THREE.Vector3(0, 1, 0), color: 0xffb36b, r0: 0.8 * scale, r1: 11.5 * scale, life: 0.50, opacity: 0.65 });
   for (let i = 0; i < Math.max(4, Math.round(7 * scale)); i++) {
     spawnSprite({
       pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6 * scale, 0.5 + Math.random() * 1.3 * scale, (Math.random() - 0.5) * 1.6 * scale)),

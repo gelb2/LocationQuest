@@ -64,7 +64,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 } }
 ```
 
-이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, CasingPing_small·_large, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, ArmorRicochet_small·_large, JetFlyby, BombWhistle, Drive_slow·_fast·_pivot(반복), LoFiBGM(반복), Scream(건물 붕괴 때 멀리서). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다.
+이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, CasingPing_small·_large, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, ArmorRicochet_small·_large, JetFlyby, BombWhistle, Drive_slow·_fast·_pivot(반복), LoFiBGM(반복), Scream(시험실에서만 들린다). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다.
 
 ### 배경음악
 
@@ -98,6 +98,8 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 | `batch.js` · `sprites.js` | 파편·탄·탄피·충격파와 연기를 인스턴스로 그리기 |
 | `ground.js` | 높이, 물, 시야선, 둘레 건물 |
 | `ruins.js` · `cut.js` | 건물 한 채를 합친 메쉬에서 지우고 층 묶음으로 잘라 무너뜨리기, 잔해 |
+| `models.js` | 전용 모형이 선 건물을 부수는 자리 |
+| `recoil.js` | 주포 세 문의 진동 |
 | `decks.js` | 다리 칸 절단과 낙하 |
 | `streets.js` | 나무·가로등·전신주·신호등·표지판·가드레일·차·사람, 접촉 그림자 |
 | `roads.js` · `roads-worker.js` | 차도 길 잇기, 적의 등장과 이동 |
@@ -110,6 +112,8 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 ### 파괴
 
 - **건물.** 전투를 켜면 조각의 합친 메쉬가 건물마다 버텍스 구간을 남긴다(`world-real/geometry.js` 의 `ownership`). 체력의 8%가 깎인 건물은 그 구간을 지우고, 지도가 그 건물을 지을 때 쓴 함수와 재질로 만든 벽·지붕을 층 높이에서 잘라 세운다. 붕괴 네 방식과 체력 식은 원본 코드다. 무너진 자리에는 그 건물의 벽이 들쭉날쭉 남고 벽 조각과 슬래브가 쌓인다.
+- **전용 모형.** 참조은병원·광주종합터미널·GA타워, 한옥과 성문, 온실은 지도가 건물 기록 대신 모형을 세운다. 모형의 삼각형에도 건물 번호를 적고(`world-real/street-buildings/own-models.js`, `old-town.js`), 무너질 때 그 모형을 층으로 잘라 쓴다(`models.js`). 광주의 건물 67,309채를 모두 부술 수 있는지 `game-map/src/battle-buildings.test.js` 가 센다.
+- **고리와 비명.** 부서질 때 땅에 퍼지던 고리는 지도 전투에서 그리지 않는다. 건물이 무너질 때 붕괴음에 겹치던 비명 소리는 뺐다. 시안 화면의 고리는 그대로다.
 - **기억.** 무너진 건물, 끊긴 다리, 쓰러진 나무와 전신주는 조각을 떠났다 돌아와도 그대로다. B 키가 모두 되돌린다.
 - **다리.** 지도의 교각 자리에서 칸으로 나눈다. 칸이 끊기면 두 조각이 꺾여 떨어지고 위에 있던 탱크와 적도 떨어진다.
 - **거리.** 나무·가로등·전신주·신호등은 지도의 그 모형이 쓰러진다. 차는 탱크 앞에서 서고, 깔리면 원본의 차량 압사 효과로 납작해진다. 사람은 탱크와 적 차량이 오면 물러난다.
@@ -120,6 +124,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 | --- | --- |
 | 탱크의 환경 맵 세기 | 1.6. 같은 구도에서 원본과 나란히 찍어 맞췄다. 해가 약해지면 함께 낮아진다 |
 | 포구 화염의 점광 세기 | 원본의 0.22배. 지도는 톤을 입히기 전의 빛에 더한다 |
+| 주포 진동 | 화면 떨림은 오른쪽 0.22, 가운데 0.25, 왼쪽 0.23(원본은 모두 0.18). 문마다 밀리는 방향·빠르기·길이가 다르다. 값은 `recoil.js` 에 있다 |
 | 다리 칸 체력 | 원본의 높은 건물 식에 상판 높이를 넣었다: 280 + 높이 × 3.5 |
 | 물 깊이 | 강 1.6m, 개울 0.5m. 면적 5,000㎡가 넘는 개울은 강처럼 막는다 |
 | 적 등장 | 원본 적 사거리(122m) 밖 190m 안의 도로. 원본의 거리(44~88m)는 멈춰 쏘는 거리로 쓴다 |

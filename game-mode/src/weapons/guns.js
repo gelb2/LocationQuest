@@ -105,8 +105,11 @@ export function fireMainBarrel(i) {
   barrels[i].smokeTimer = 0;
   muzzleFlashes[i].life = 1.0;
   muzzleFlashes[i].age = 0.0001;
-  late.hullRock = Math.min(0.078, late.hullRock + 0.028);
-  late.camShake = Math.min(0.48, late.camShake + 0.18);
+  if (field.ready) field.fireShake(i); // 지도 전투: 세 문이 저마다 다르게 흔든다(battle/recoil.js)
+  else {
+    late.hullRock = Math.min(0.078, late.hullRock + 0.028);
+    late.camShake = Math.min(0.48, late.camShake + 0.18);
+  }
   audio.playCannonBlast(i);
   audio.playShellWhoosh(0.08);
 

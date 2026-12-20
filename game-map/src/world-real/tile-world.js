@@ -80,11 +80,9 @@ import { mappedWaterSteps, sharedMirror } from './water.js';
 import { waterCells } from './water-cells.js';
 import { ownership } from './geometry.js';
 import { isWide, wideLevels } from '../mapped/water-level.js';
-import { terminalMaterials } from './street-buildings/terminal-materials.js';
-import { terminalMeshes } from './street-buildings/terminal-mesh.js';
-import { hospitalPlan, hospitalMaterials, hospitalMeshes } from './street-buildings/chamjoeun-hospital.js';
-import { gaTowerPlan, gaTowerMeshes } from './street-buildings/ga-tower.js';
-import { gaTowerMaterials } from './street-buildings/ga-tower-materials.js';
+import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
+import { gaTowerPlan } from './street-buildings/ga-tower.js';
+import { ownModels } from './street-buildings/own-models.js';
 import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
 import { jongnoInTile } from './jongno/here.js';
 
@@ -585,25 +583,19 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         }
         if (gonjiam) rocks = gonjiam.rockPlans(data, terrainAt);
         yield;
-        if (hospital) {
-          const exterior = hospitalMaterials(mats.street);
-          hospitalMeshes(group, hospital, exterior);
+        for (const { draw } of ownModels(data, { terminal, hospital, gaTower })) {
+          const made = draw(group, mats);
+          if (made) tile.light.push(() => made.light(lampsOn));
+          yield;
         }
-        yield;
-        if (gaTower) gaTowerMeshes(group, gaTower, gaTowerMaterials(mats.street));
         if (namsanTower) {
           const { material } = namsanTowerMeshes(group, namsanTower, terrainAt, mats.detail);
           // The drum's windows and the mast's lamp show from dusk; the tower is floodlit at night.
           tile.light.push(() => { material.userData.dusk.value = lampsOn ? 1 : profile.lit < .5 ? .45 : 0; });
         }
         yield;
-        if (terminal) {
-          const apron = data.mobility.roads.find(road => road.role === 'terminal_paving'), apronZ = apron?.ring.map(([, z]) => z);
-          const exterior = terminalMaterials({ concrete: mats.street.map, detail: mats.detail });
-          terminalMeshes(group, terminal, exterior, apronZ && [Math.min(...apronZ), Math.max(...apronZ)]);
-          tile.light.push(() => { exterior.shop.emissiveIntensity = lampsOn ? .4 : 0; });
-        }
-        if (battle) group.traverse(object => { if (object.geometry && !object.geometry.userData.owners) object.geometry.userData.kept = true; });
+        // 사진으로 만든 모형은 무너질 때 그 모양 그대로 갈라지도록 배열을 모두 들고 있는다.
+        if (battle) group.traverse(object => { if (object.geometry) { object.geometry.userData.whole = true; if (!object.geometry.userData.owners) object.geometry.userData.kept = true; } });
         tile.tops = new Map([terminal && [terminal.item.id, terminal.floor + terminal.eave + 2], hospital && [hospital.item.id, hospital.upperRoof], gaTower && [gaTower.item.id, gaTower.roof]].filter(Boolean));
         for (const { shells } of civicLandmarks) {
           for (const { id, baseY, heightM } of shells) tile.tops.set(id, baseY + heightM);

@@ -13,7 +13,6 @@ import { assembleRoadPaint } from '../world-real/roads.js';
 import { clip, giveBack, piece, soup } from './cut.js';
 import { gap, place, unplace } from './ground.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
-import { spawnShockwave } from '../../../game-mode/src/effects/spawn.js';
 import { crushedWrecks } from '../../../game-mode/src/enemies/assets.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
@@ -164,7 +163,6 @@ export function wireDecks(renderer, world) {
       f.b.state = 'ruined';
       late.camShake = Math.min(.58, late.camShake + .2);
       spawnFloorDustRing(center[0], f.rest + .4, center[1], f.half.half + f.b.d * .3, 14);
-      spawnShockwave({ pos: new THREE.Vector3(center[0], f.rest + .2, center[1]), normal: new THREE.Vector3(0, 1, 0), color: 0x9b958c, r0: 2.5, r1: 18, life: .95, opacity: .5 });
       const slope = Math.tan(f.tilt), { ring, box } = f.half;
       f.half.slab = { b: f.b, top: (x, z) => x < box[0] || x > box[2] || z < box[1] || z > box[3] || !containsPoint({ ring, holes: [] }, [x, z]) ? -Infinity : f.rest - ((x - center[0]) * dir[0] + (z - center[1]) * dir[1]) * slope };
       field.slabs.push(f.half.slab);
