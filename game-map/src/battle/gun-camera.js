@@ -144,7 +144,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   }
 
   function rankFor(source, target, engaging) {
-    if (!target?.alive || !target.root.visible) return 0;
+    if (!target?.alive || !target.root.visible || field.targetLock.suppressed(target)) return 0;
     const screen = project(target, mainCamera, innerWidth, innerHeight);
     return gunPriority(source, target, screen.inside, screen.share, engaging);
   }
@@ -178,6 +178,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     draw() {
       const now = field.clock;
       director.begin(now);
+      if (director.view.target?.alive && field.targetLock.suppressed(director.view.target)) director.drop();
       let pod = null, podRank = 0;
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const shot = projectiles[i];

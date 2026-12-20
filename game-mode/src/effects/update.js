@@ -57,6 +57,11 @@ export function updateVFX(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const pr = projectiles[i];
     pr.age += dt;
+    const mapPod = field.ready && pr.kind === 'podMissile';
+    if (mapPod && pr.homingTarget && field.targetLock.suppressed(pr.homingTarget)) {
+      pr.homingTarget = null;
+      pr.prevTargetDist = null;
+    }
     if (pr.kind === 'podMissile' || (pr.kind === 'missile' && pr.homingTarget)) {
       const armTime = pr.kind === 'missile' ? 0.06 : 0.065;
       if (pr.age > armTime) {
@@ -67,6 +72,7 @@ export function updateVFX(dt) {
             const en = enemies[ei];
             if (!en.alive || !en.root.visible) continue;
             if (!matchesTargetMode(pr.targetMode || 'both', en)) continue;
+            if (mapPod && field.targetLock.suppressed(en)) continue;
             getEnemyAimPos(en, tmpEPos);
             const toE = tmpEPos.clone().sub(pr.grp.position);
             const d = toE.length();

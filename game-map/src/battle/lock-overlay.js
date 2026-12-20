@@ -58,7 +58,7 @@ export function openLockOverlay(field, late, camera) {
         ctx.setTransform(ratio * scale, 0, 0, ratio * scale, 0, 0);
         ctx.lineWidth = 2; ctx.lineCap = 'round';
       }
-      const label = lockStatus(field.mainInRange, field.mainAligned);
+      const label = lockStatus(!field.targetLock.outOfRange, field.mainInRange && field.mainAligned);
       const subject = project(target, camera, logicalWidth, logicalHeight);
       const showSwitch = canSwitch && body.dataset.device === 'desktop' && body.dataset.input !== 'touch';
       lockMark(mark, subject, logicalWidth, logicalHeight, field.clock - acquired, label, name, feeds, showSwitch);
