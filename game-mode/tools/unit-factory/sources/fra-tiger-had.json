@@ -85,5 +85,16 @@
       "author": "Ibex73",
       "sha256": "df524ebe7e3abeb00db868f1bc5838c68abd56975613e215f8f239759909acb8"
     }
-  ]
+  ],
+  "sideSurvey": {
+    "photo": {
+      "title": "File:Airbus Helicopter Tiger BJJ at Paris Air Show 2019 (2).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AAirbus_Helicopter_Tiger_BJJ_at_Paris_Air_Show_2019_%282%29.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Ibex73",
+      "sha256": "df524ebe7e3abeb00db868f1bc5838c68abd56975613e215f8f239759909acb8"
+    },
+    "notes": "사진에서 동체 양끝을 맞추었다. 촬영 각도에 따라 길이와 높이에 차이가 남는다."
+  }
 }

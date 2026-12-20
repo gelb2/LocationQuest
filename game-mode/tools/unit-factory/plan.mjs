@@ -10,7 +10,12 @@ const { spec, plan, panels, photos } = JSON.parse(readFileSync(input));
 const get = (obj, path) => path.reduce((value, key) => value[key], obj);
 const form = ['jet', 'heli'].includes(spec.kind) ? { ...spec.form, body: airBody(spec.form) } : spec.form;
 const yard = raise(spec.kind, spec);
-const mesh = flatten(yard, { skip: p => p.loose || p.thin && (spec.kind !== 'heli' || !['rotor', 'rotorUpper', 'tail'].includes(p.frame)) });
+const rotorFrames = ['rotor', 'rotorUpper', 'tail'];
+const mesh = flatten(yard, { skip: p => {
+  if (p.loose) return true;
+  if (spec.kind === 'heli' && rotorFrames.includes(p.frame)) return Boolean(plan.sideSurvey);
+  return p.thin;
+} });
 const xyz = posed(mesh, plan.turn);
 const axes = { top: [2, -1, 0, 1], side: [2, -1, 1, -1], front: [0, 1, 1, -1] };
 const pair = (xyz, [x, sx, y, sy], start = 0) => [xyz[start + x] * sx, xyz[start + y] * sy];
