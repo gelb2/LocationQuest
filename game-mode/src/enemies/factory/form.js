@@ -112,7 +112,7 @@ function place(yard, b, home) {
   }
 }
 
-function rotor(yard, frame, { at, radius, blades, hub, chord, sweep = 0, phase = 0, spread = 0, tail = false, sculpt = false }) {
+function rotor(yard, frame, { at, radius, blades, hub, chord, sweep = 0, phase = 0, spread = 0, tail = false, sculpt = false, ducted = false }) {
   yard.frame(frame, 'body', at);
   const [r, h] = hub;
   yard.add(tube(r, r * .85, h, yard.seg(14), tail ? 'x' : 'y'), 'steel', { frame, to: 2, thin: true });
@@ -122,7 +122,7 @@ function rotor(yard, frame, { at, radius, blades, hub, chord, sweep = 0, phase =
     : foil({ plan, thick: chord * .13 });
   const angles = Array.from({ length: blades }, (_, i) => i * 2 * PI / blades + (phase + (i % 2 ? spread : 0)) * PI / 180);
   for (const a of angles) yard.add(blade, 'gun', { frame, rot: tail ? [a, 0, PI / 2] : [0, a, 0], to: 2, thin: true });
-  if (sculpt) airRig(yard, frame, { radius, hub, tail }, angles);
+  if (sculpt && !ducted) airRig(yard, frame, { radius, hub, tail }, angles);
 }
 
 function formedAir(yard, { form, size, kind }) {

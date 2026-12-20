@@ -16,6 +16,7 @@ Object.assign(shared, {
   radome: plain(0x57777a, .68, .13, .2),
   goldGlass: new THREE.MeshStandardMaterial({ color: 0x8c7048, roughness: .19, metalness: .48, envMapIntensity: 1.0, transparent: true, opacity: .51, depthWrite: false }),
   airGlass: new THREE.MeshStandardMaterial({ color: 0x293c45, roughness: .21, metalness: .4, envMapIntensity: 1.0, transparent: true, opacity: .57, depthWrite: false }),
+  tintedAirGlass: new THREE.MeshStandardMaterial({ color: 0x202f36, roughness: .25, metalness: .37, envMapIntensity: .68, transparent: true, opacity: .63, depthWrite: false }),
   hudGlass: new THREE.MeshStandardMaterial({ color: 0x457d66, roughness: .18, transparent: true, opacity: .39, depthWrite: false }),
   seat: plain(0x343931, .94, .02, .15), belt: plain(0x777868, .9, 0, .14),
   screen: new THREE.MeshStandardMaterial({ color: 0x203034, emissive: 0x294441, emissiveIntensity: .18, roughness: .48 }),
