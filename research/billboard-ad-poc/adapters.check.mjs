@@ -26,9 +26,9 @@ assert.deepEqual(native.impressionUrls, ['https://t.example/imp']);
 assert.deepEqual(native.clickTrackers, ['https://t.example/click']);
 assert.deepEqual(native.viewableUrls, ['https://t.example/view']);
 assert.equal(native.viewMs, 2000);
-const body = targetpickRequest({ section: 12345, page: 'https://locationquest-self.vercel.app/game-map/index.html', ip: '203.0.113.7',
+const body = targetpickRequest({ section: 12345, page: 'https://locationquest.rainmaker8492.workers.dev/game-map/index.html', ip: '203.0.113.7',
   ua: 'Mozilla/5.0 (Linux; Android 17) Chrome/158', screen: [384, 692], assets: { ver: '1.2', assets: [{ id: 128, required: 1, img: { type: 3, wmin: 640, hmin: 960 } }] } });
 assert.equal(body.device.os_type, 3);
 assert.equal(body.user.age_level, -1);
-assert.equal(body.site.domain, 'locationquest-self.vercel.app');
+assert.equal(body.site.domain, 'locationquest.rainmaker8492.workers.dev');
 console.log('어댑터 대조 통과', JSON.stringify({ metamoa: face, targetpick: native }, null, 1));

@@ -33,7 +33,7 @@ git fetch -q && git diff origin/main origin/develop -- db/migrations db/runtime-
 ## 2. Check the version and affected rows before applying
 
 ```sh
-vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector
+vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf
 ```
 
 The command opens a read-only session and prints the version, the Drizzle record count, the pending files, the number of privileges for the runtime roles, and a note about runtime privileges. The output should include `연결: LQ_NEON_DATABASE_URL_UNPOOLED` (Connection: LQ_NEON_DATABASE_URL_UNPOOLED). To count the rows that the `UPDATE` or `DELETE` statements in section 1 will affect, run `count(*)` with the same conditions in a read-only session.
@@ -45,7 +45,7 @@ vercel env run -e production -- sh -c 'PGOPTIONS="-c default_transaction_read_on
 ## 3. Apply the migrations
 
 ```sh
-vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <2에서 읽은 판본>
+vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <2에서 읽은 판본>
 ```
 
 If the version differs, the command changes nothing. It runs the pending files as a dry run and rolls back the changes, then applies the migrations in a single transaction and applies the runtime grants on the same connection. If any step fails, it rolls back all changes. The output should include `<번호>_<이름> 시험 실행: …` (dry run for <number>_<name>: …), `<번호>_<이름> 적용` (applied <number>_<name>), and `실행 권한 적용` (runtime grants applied). Then `ensure_admin_operator()` prints `최고관리자 admin이 있습니다` (Super administrator admin exists), or `최고관리자 admin을 비밀번호 없이 만들었습니다` (Created super administrator admin without a password) if the database was empty. [Super administrator admin](../../../OPERATOR-SECURITY-CANON.en.md#super-admin-account)
@@ -58,5 +58,5 @@ Run `--check` from section 2 again. The output should include `확인: 판본 <d
 
 1. If the coordinator created a hold file (`<팀 상태 폴더>/hold-release`) for another reason, verify that the reason no longer applies and delete the file.
 2. Run `bash .agents/team/unhold.sh <적용한 판본> "<제목>"`. If you call `unhold.sh "<제목>"` without a version, the release performs section 3 for you. If the output shows `develop needs migration` or a higher version, a new migration was added in the meantime. Start again at section 1.
-3. Check that `/api/health` on the production domain returns 200 and that `schema` is `true` in the response. The production domain has been accessible without signing in since 2026-12-06, so use `curl -s https://locationquest-self.vercel.app/api/health`. Use the [Safari tool](../../../../.agents/team/tools/safari.py) only for deployment URLs that require sign-in. Open a new window, check the URL, and close only that window.
+3. Check that `/api/health` on the production domain returns 200 and that `schema` is `true` in the response. The production domain has been accessible without signing in since 2026-12-06, so use `curl -s https://locationquest.rainmaker8492.workers.dev/api/health`. Use the [Safari tool](../../../../.agents/team/tools/safari.py) only for deployment URLs that require sign-in. Open a new window, check the URL, and close only that window.
 4. Log the applied version, Drizzle record count, affected row count, and verification results in the [server operations record](../../../evidence/server-record.en.md).

@@ -52,16 +52,16 @@ Thank you to the owner of that GitLab project. If I am still alive next year, I 
   <img alt="Three.js 0.187" src="https://img.shields.io/badge/Three.js-0.187-111111?style=flat-square&logo=threedotjs&logoColor=white">
   <img alt="PostgreSQL Neon" src="https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=flat-square&logo=postgresql&logoColor=white">
   <img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare-R2-F38020?style=flat-square&logo=cloudflare&logoColor=white">
-  <img alt="Vercel hosting" src="https://img.shields.io/badge/Vercel-hosting-000000?style=flat-square&logo=vercel&logoColor=white">
+  <img alt="Cloudflare Workers hosting" src="https://img.shields.io/badge/Cloudflare_Workers-hosting-F38020?style=flat-square&logo=cloudflareworkers&logoColor=white">
 </p>
 
 <p>
-  <a href="https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d"><b>Open the Gwangju 3D map</b></a> ·
-  <a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d"><b>Open the Seoul 3D map</b></a> ·
-  <a href="https://locationquest-self.vercel.app/">Home</a>
+  <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><b>Open the Gwangju 3D map</b></a> ·
+  <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><b>Open the Seoul 3D map</b></a> ·
+  <a href="https://locationquest.rainmaker8492.workers.dev/">Home</a>
 </p>
 
-<a href="https://locationquest-self.vercel.app/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="3D map of Gwangju showing roads and buildings on both sides of Gyeongancheon Stream, Songjeong Bridge, and Cheongseok Park" width="860"></a>
+<a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="3D map of Gwangju showing roads and buildings on both sides of Gyeongancheon Stream, Songjeong Bridge, and Cheongseok Park" width="860"></a>
 
 <p><sub>Gwangju, Gyeonggi-do · Gyeongancheon Stream waterfront. Live map as of December 16, 2026</sub></p>
 
@@ -95,11 +95,11 @@ These screenshots were taken on December 6, 2026 using test data. The green pict
 
 ## Seoul Map
 
-<a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="Overhead view of the Seoul 3D map showing N Seoul Tower on the summit of Namsan, the forest, and the surrounding city" width="860"></a>
+<a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="Overhead view of the Seoul 3D map showing N Seoul Tower on the summit of Namsan, the forest, and the surrounding city" width="860"></a>
 
 On December 15, I fixed the exterior walls of the N Seoul Tower observation deck and the steel framework of its antenna. I deployed the changes to the live map on December 16.
 
-<a href="https://locationquest-self.vercel.app/game-map/index.html?city=seoul&view=3d&spot=37.5512,126.9882&name=N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C"><img src="records/screens-20261216/tower.jpg" alt="N Seoul Tower and the Namsan forest as shown on the live map" width="860"></a>
+<a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&spot=37.5512,126.9882&name=N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C"><img src="records/screens-20261216/tower.jpg" alt="N Seoul Tower and the Namsan forest as shown on the live map" width="860"></a>
 
 The image below shows the view before the update on the left and after the update on the right.
 

@@ -2,7 +2,7 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [CMS 납품 점검표](DELIVERY-CHECKLIST-CMS.md) · [운영 CMS·계정 정본](OPERATOR-SECURITY-CANON.md) · [인프라·마이그레이션 정본](INFRASTRUCTURE-MIGRATION-CANON.md)
 
-운영 화면은 게임 주소 뒤에 `/admin`을 붙여 연다(지금 운영 주소는 `https://locationquest-self.vercel.app/admin`). 로그인하지 않았으면 운영 로그인(`/admin/login`)으로 간다. 최고관리자 `admin`은 아직 비밀번호가 없다. 사용자가 로그인 화면에서 아이디 `admin`과 정할 비밀번호를 넣으면 그 비밀번호가 저장된다. 운영 담당은 [준비물](#준비물)을 갖추고 [첫 최고관리자 준비](#첫-최고관리자-준비)를 마친 뒤 아래의 매일 할 일과 사고 대응을 맡는다. 새 판의 배포와 되돌리기는 [배포와 되돌리기](#배포와-되돌리기)에 있다.
+운영 화면은 게임 주소 뒤에 `/admin`을 붙여 연다(지금 운영 주소는 `https://locationquest.rainmaker8492.workers.dev/admin`). 로그인하지 않았으면 운영 로그인(`/admin/login`)으로 간다. 최고관리자 `admin`은 아직 비밀번호가 없다. 사용자가 로그인 화면에서 아이디 `admin`과 정할 비밀번호를 넣으면 그 비밀번호가 저장된다. 운영 담당은 [준비물](#준비물)을 갖추고 [첫 최고관리자 준비](#첫-최고관리자-준비)를 마친 뒤 아래의 매일 할 일과 사고 대응을 맡는다. 새 판의 배포와 되돌리기는 [배포와 되돌리기](#배포와-되돌리기)에 있다.
 
 ## 지금 상태
 
@@ -45,7 +45,7 @@
 
 | 상황 | 먼저 할 일 | 알릴 곳 |
 | --- | --- | --- |
-| 참가자 화면이 열리지 않거나 사진이 접수되지 않는다 | `https://locationquest-self.vercel.app/api/health`의 네 값을 본다. `database`·`storage`가 `false`이면 [Vercel 상태](https://www.vercel-status.com)와 [Neon 상태](https://neonstatus.com)를 본다. 배포 직후 생겼으면 [되돌리기](#배포와-되돌리기)를 한다. 계속 받으면 안 되면 위 표대로 새 발급을 멈춘다. | 최고관리자 → 배포 권한이 있는 사람 |
+| 참가자 화면이 열리지 않거나 사진이 접수되지 않는다 | `https://locationquest.rainmaker8492.workers.dev/api/health`의 네 값을 본다. `database`·`storage`가 `false`이면 [Vercel 상태](https://www.vercel-status.com)와 [Neon 상태](https://neonstatus.com)를 본다. 배포 직후 생겼으면 [되돌리기](#배포와-되돌리기)를 한다. 계속 받으면 안 되면 위 표대로 새 발급을 멈춘다. | 최고관리자 → 배포 권한이 있는 사람 |
 | 참가자 정보나 사진이 서비스 밖에서 발견됐다 | 새 발급과 장소 제보를 멈춘다. 노출된 비밀값은 Vercel 프로젝트 설정에서 바꾼 뒤 다시 배포한다. `변경·접속 기록`에서 그 기간의 운영 화면 열기와 로그인 실패를 거른다. | 최고관리자 → 서비스 운영 책임자 |
 | `변경·접속 기록`에 본인이 하지 않은 운영 로그인·변경이 있다 | 최고관리자가 그 계정의 역할을 모두 철회한다. DB 소유자가 비밀번호 명령으로 새 비밀번호를 정한다(그 계정의 로그인이 모두 닫힌다). | 최고관리자 |
 
@@ -73,8 +73,8 @@
 운영 DB 변경은 DB 소유자 권한이 있는 사람이 [운영 DB 마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션)과 [운영 DB 변경 적용](.agents/skills/apply-locationquest-migration/SKILL.md)을 따른다. 지금은 [릴리스 스크립트](.agents/team/release.sh)가 main에 병합하기 전에 Vercel CLI가 로그인된 맥에서 아래 `--apply`를 실행하고, 성공해야 병합·배포한다([배포에서 자동 실행](INFRASTRUCTURE-MIGRATION-CANON.md#배포에서-자동-실행)). 2026-12-06 cms 변경(053)도 이 경로로 적용됐다(릴리스 출력 `production database 52 -> 53`, `production database at 53`). 사람이 직접 실행할 때의 명령은 아래 모양이다.
 
 ```sh
-vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector            # 바꾸지 않고 판본·실행 권한을 읽는다
-vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <지금 판본>  # 남은 마이그레이션과 실행 권한을 적용한다
+vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf            # 바꾸지 않고 판본·실행 권한을 읽는다
+vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <지금 판본>  # 남은 마이그레이션과 실행 권한을 적용한다
 ```
 
 - `--apply`는 지금 판본이 적은 값과 다르면 아무것도 바꾸지 않는다. 판본은 `--check`의 출력에서 읽는다.
@@ -86,25 +86,24 @@ vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web
 
 1. 배포할 판을 받는다: `git switch main && git pull`, `npm ci`.
 2. 일회용 DB 시험: `npm run check:web`. PostgreSQL 18 도구가 필요하고, 2026-12-06 server가 맥미니에서 잰 시간은 165초였다.
-3. 지금 운영 판본을 읽는다: `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector`. 남은 파일(`pending`)이 있으면 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <읽은 판본>`으로 먼저 적용한다. 하나라도 실패하면 모두 되돌아가고 운영 코드는 그대로다.
-4. 배포: `vercel deploy --prod`. 출력의 배포 주소를 적어 둔다.
+3. 지금 운영 판본을 읽는다: `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`. 남은 파일(`pending`)이 있으면 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <읽은 판본>`으로 먼저 적용한다. 하나라도 실패하면 모두 되돌아가고 운영 코드는 그대로다.
+4. 배포: `npm run build:cloudflare` 뒤 `npx wrangler deploy --var LQ_MAP_EDITION:<지도 판본>`. 처음 한 번 `npx wrangler login`이 필요하다. 출력의 `Current Version ID`를 적어 둔다.
 5. 확인: `/api/health`의 네 값이 모두 `true`이고, 최고관리자가 `운영 점검`에서 `확인할 것이 없습니다.`(SNS 로그인을 쓰지 않으면 그 줄만 `참고`)를 본다.
 
-배포 뒤 문제가 생기면 Vercel에서 앞 배포로 운영 주소를 되돌린다.
+배포 뒤 문제가 생기면 워커의 앞 판으로 되돌린다.
 
 ```sh
-vercel ls locationquest --environment production   # 앞 배포 주소를 찾는다
-vercel rollback <앞 배포 주소> -y                     # 운영 주소를 앞 배포로 옮긴다
-vercel promote <고친 새 배포 주소> -y                 # 되돌린 뒤 다음 배포를 운영 주소에 붙인다
+npx wrangler deployments list        # 앞 판의 Version ID를 찾는다
+npx wrangler rollback <Version ID>   # 운영을 앞 판으로 옮긴다
 ```
 
-되돌리면 Vercel이 다음 운영 배포를 운영 주소에 자동으로 붙이지 않으므로, 고친 판을 배포한 뒤 `vercel promote`로 붙인다. [되돌리기](https://vercel.com/docs/instant-rollback) 지금까지는 조정자의 [릴리스 스크립트](.agents/team/release.sh)가 3·4를 이 순서로 했다.
+고친 판을 다시 배포하면 그 판이 바로 운영이 된다. [되돌리기](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/) 지금까지는 조정자의 [릴리스 스크립트](.agents/team/release.sh)가 3·4를 이 순서로 했다.
 
 ## 첫 최고관리자 준비
 
 최고관리자 계정은 아이디 `admin`으로 이미 있다. 운영 DB 변경을 적용하는 명령(`apply-migrations.mjs --apply`)이 055를 적용한 뒤 비밀번호 없이 넣었다(출력 `최고관리자 admin을 비밀번호 없이 만들었습니다`). 로그인은 아이디와 비밀번호만 쓴다(2026-12-06 사용자 지시로 휴대폰 인증 앱 단계를 뺐다). 운영자 계정은 참가자 계정과 따로 있어서 게임에서 가입하지 않는다.
 
-1. **첫 로그인(사용자).** `https://locationquest-self.vercel.app/admin/login`에서 아이디 `admin`과 정할 비밀번호(8~100자)를 넣고 `로그인`을 누른다. 그 비밀번호가 `admin`의 비밀번호로 저장되고 바로 대시보드가 열리며 `비밀번호를 정했습니다.`가 나온다. DB에는 해시만 남고, `계정·권한`의 계정 기록에 `비밀번호 정함 · 첫 로그인`이 남는다. 비밀번호가 없는 동안은 로그인 화면에서 먼저 넣은 사람이 비밀번호를 정하므로, 이 단계는 미루지 않는다. [로그인](OPERATOR-GUIDE.md#1-로그인)
+1. **첫 로그인(사용자).** `https://locationquest.rainmaker8492.workers.dev/admin/login`에서 아이디 `admin`과 정할 비밀번호(8~100자)를 넣고 `로그인`을 누른다. 그 비밀번호가 `admin`의 비밀번호로 저장되고 바로 대시보드가 열리며 `비밀번호를 정했습니다.`가 나온다. DB에는 해시만 남고, `계정·권한`의 계정 기록에 `비밀번호 정함 · 첫 로그인`이 남는다. 비밀번호가 없는 동안은 로그인 화면에서 먼저 넣은 사람이 비밀번호를 정하므로, 이 단계는 미루지 않는다. [로그인](OPERATOR-GUIDE.md#1-로그인)
 2. **다른 담당자(최고관리자).** `계정·권한`의 `운영자 계정 만들기`에서 아이디·역할·사유를 넣고, 담당자 본인이 그 자리에서 첫 비밀번호를 두 번 넣는다. 담당자는 `/admin/login`에서 그 아이디와 비밀번호로 로그인한다. [운영자 계정과 역할](OPERATOR-GUIDE.md#2-운영자-계정과-역할)
 3. **두 번째 최고관리자(최고관리자).** 2처럼 운영자 계정을 하나 더 만들어 최고관리자 역할을 준다. 한 사람이 자리를 비워도 계정 만들기와 권한 변경을 할 수 있다.
 4. 최고관리자가 `운영 점검`을 열어 `확인 필요`가 없는지 본다.
