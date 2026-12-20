@@ -1,7 +1,7 @@
 // 정본: [저장 데이터와 상태 전이](../../../TIMED-QUEST-EVIDENCE-CANON.md#3-저장-데이터와-상태-전이)
 import 'server-only'
-import sharp from 'sharp'
 import { db } from '@/shared/server/postgres'
+import { thumbnail } from '@/shared/server/photo.mjs'
 import { readPreview } from '@/shared/server/object-storage'
 import { HttpError } from '@/shared/http/response'
 
@@ -20,5 +20,5 @@ export async function ownedPreview(accountId: string, fileId: string, operatorVe
   )
   if (!row) throw new HttpError(404, 'NOT_FOUND')
   const preview = await readPreview(row.object_key, row.preview_version)
-  return small ? await sharp(preview).resize({ width: 360, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer() : preview
+  return small ? await thumbnail(preview) : preview
 }

@@ -4,8 +4,10 @@ import './atmosphere.js';
 import { environmentLight } from './environment-light.js';
 import { shadowArea } from './shadow-area.js';
 import './shadow-filter.js';
+import { shadowSteps } from './shadow-steps.js';
 
-const sunDistance = 900, sunStep = .5 * Math.PI / 180;
+// While the clock runs a shadow map is started for every eighth of a degree the sun has moved, and drawn over the next `squares` squared frames.
+const sunDistance = 900, sunStep = .125 * Math.PI / 180, squares = 2;
 
 /** The sun's shadow map. PCF reads only its depth, but a three.js target always has a colour picture: here one byte a texel, not four. */
 function shadowMap(size) {
@@ -25,19 +27,27 @@ export function mappedLighting(scene, renderer, bounds, ground) {
   sun.shadow.map = shadowMap(texels);
   scene.add(hemisphere, sun, sun.target);
   scene.background = new THREE.Color();
-  const direction = new THREE.Vector3();
-  const environments = new Map();
+  // Where the light comes from now, and where it came from when the shadow map was drawn.
+  const direction = new THREE.Vector3(), cast = new THREE.Vector3();
+  const environment = environmentLight(renderer), steps = shadowSteps(renderer, scene, sun, squares, shadowMap);
+  let mirrored, turned = 0, kept = 0;
   // A map of tiles has no edge: its shadows follow where the camera looks.
   const around = bounds.around, middle = around ? around() : { x: (bounds[0] + bounds[2]) / 2, z: (bounds[1] + bounds[3]) / 2 };
   let drawn;
 
-  /** Keeps the whole shadow map on the ground the camera sees. A small move reuses the last one. */
-  function follow(camera) {
+  /** Keeps the whole shadow map on the ground the camera sees. A small move reuses the last one. `step` lets this frame draw a square of the next one. */
+  function follow(camera, step = true) {
     // Seen from above, the middle of the map stands for the ground. Up close it is what lies under the camera.
     const { x, z } = camera.isPerspectiveCamera ? camera.position : middle;
     const shown = around ? [middle.x - 1600, middle.z - 1600, middle.x + 1600, middle.z + 1600] : bounds;
     const floor = Math.max(6, ground(x, z)), area = shadowArea(camera, shown, floor);
-    if (drawn && drawn.reach === area.reach && Math.hypot(drawn.x - area.x, drawn.z - area.z) < area.reach * .12) return;
+    if (drawn && drawn.reach === area.reach && Math.hypot(drawn.x - area.x, drawn.z - area.z) < area.reach * .12) {
+      // Something new stands in the map: it is drawn whole, under the sun as it is now.
+      if (renderer.shadowMap.needsUpdate) { steps.stop(); cast.copy(direction); }
+      else if (!steps.busy && direction.angleTo(cast) > sunStep) { cast.copy(direction); steps.start(sun.position); }
+      if (step) steps.next();
+      return;
+    }
     drawn = area;
     const { reach } = area, frame = sun.shadow.camera;
     // Whole texels, so an edge does not crawl while the area moves.
@@ -49,24 +59,28 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     frame.updateProjectionMatrix();
     sun.shadow.bias = -texel * 1.1 / (frame.far - frame.near);
     sun.shadow.normalBias = .02 + texel * .7;
+    steps.stop();
+    cast.copy(direction);
     renderer.shadowMap.needsUpdate = true;
   }
 
   const next = new THREE.Vector3();
   function apply(time, p, materials, water, sky) {
-    // A sun that follows the clock names its mirrored sky by its height; the last few are kept and the oldest freed.
+    // A sun on the clock names its mirrored sky by its height. A light named without one turns its sky with the camera's sun.
     const key = p.key ?? time;
-    if (!environments.has(key)) {
-      environments.set(key, { target: environmentLight(renderer, p), turn: p.sun.turn });
-      if (environments.size > 6) { const [oldest, { target }] = environments.entries().next().value; target.dispose(); environments.delete(oldest); }
+    // However fast the clock runs, three pictures in four keep the sky they have.
+    if (key !== mirrored && (!p.flowing || ++kept > 3)) {
+      environment.draw(p);
+      scene.environment = environment.texture;
+      [mirrored, turned, kept] = [key, p.sun.turn, 0];
     }
-    const environment = environments.get(key);
-    scene.environment = environment.target.texture;
-    scene.environmentRotation.y = environment.turn - p.sun.turn;
+    scene.environmentRotation.y = p.key ? 0 : turned - p.sun.turn;
     scene.environmentIntensity = p.sky.reflect;
-    // The shadow map is drawn again only when the sun has moved half a degree (two minutes of the clock) or the camera's ground moved.
+    // The light turns with every minute. The shadow map follows a square a frame while the clock runs, and at once for another light or another camera.
     next.set(...p.sun.position).normalize();
-    if (!drawn || next.angleTo(direction) > sunStep) { direction.copy(next); drawn = undefined; }
+    if (!p.flowing && next.angleTo(cast) > sunStep) drawn = undefined;
+    direction.copy(next);
+    sun.position.copy(direction).multiplyScalar(sunDistance).add(sun.target.position);
     sun.color.set(p.sun.color);
     sun.intensity = p.sun.intensity;
     sun.shadow.intensity = p.shadow ?? 1;
@@ -76,7 +90,7 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     scene.background.set(p.fog);
     renderer.toneMappingExposure = p.exposure;
     materials.wet.value = p.air.wet;
-    for (const material of materials.facades) material.emissiveIntensity = p.lamps ? .62 : 0;
+    for (const material of materials.facades) material.emissiveIntensity = p.glow * .62;
     water.light(p);
     sky.light(p);
   }
@@ -95,7 +109,8 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     },
     dispose() {
       sun.shadow.dispose();
-      for (const { target } of environments.values()) target.dispose();
+      steps.dispose();
+      environment.dispose();
     },
   };
 }

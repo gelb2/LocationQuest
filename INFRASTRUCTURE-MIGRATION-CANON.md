@@ -45,11 +45,11 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 | 대상 | 설정 |
 | --- | --- |
-| 웹 | Vercel 프로젝트 `locationquest`, 싱가포르 함수, Node.js 22. `vercel deploy --prod`로 배포한다. 운영 도메인 `locationquest-self.vercel.app`과 미리보기, 개별 배포 주소를 Vercel 로그인 없이 연다. MCP는 2026-12-07 02:20 사용자 지시로 켰다(`LOCATIONQUEST_MCP=on`). [공개 화면 점검](#운영-도메인-공개-점검) |
+| 웹 | 2026-12-20부터 Cloudflare 무료 워커 `locationquest` 하나(사용자 Cloudflare 계정). [릴리스 스크립트](.agents/team/release.sh)가 `wrangler deploy`로 올린다. 운영 주소는 `https://locationquest.rainmaker8492.workers.dev`이다. 전의 운영 주소 `locationquest-self.vercel.app`은 같은 경로의 새 주소로 넘기기만 한다([옛 주소 설정](cloudflare/old-address/vercel.json)). MCP는 켜져 있다(`LOCATIONQUEST_MCP=on`). [클라우드플레어 워커](#클라우드플레어-워커) |
 | DB | 2026-12-06부터 Vercel이 관리하는 Neon의 `locationquest-db`(싱가포르 `sin1`, production 환경에만 연결). 사용자 결정("Vercel–Neon 구성으로 간다")에 따라 조정자가 `vercel integration add neon`으로 만들었다. 이전 Neon 무료 조직 `LocationQuest`의 프로젝트는 그대로 두었고 그 시험 데이터는 옮기지 않았다. [Vercel이 관리하는 Neon](#vercel이-관리하는-neon) |
-| 사진 | 싱가포르의 Vercel Blob 비공개 저장소 |
-| 지도 저장소 | 2026-12-12부터 Cloudflare R2 버킷 `locationquest-maps`(사용자 Cloudflare 계정, 아시아태평양, Standard). 서울 지도 자료를 앱 배포 밖에 두는 자리다. 앱·DB는 그대로 Vercel·Neon이다. [Cloudflare R2 지도 저장소](#cloudflare-r2-지도-저장소) |
-| 실행 계정 | 웹 `lq_web`, 사진 검사 `lq_inspector`. 조정자가 임의 비밀번호로 만들고 풀 연결 주소를 Vercel production의 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`(민감 변수)에 넣었다. DB 소유자 연결은 Neon 통합이 넣은 `LQ_NEON_*` 변수에 있다. 마이그레이션과 코스 등록은 조정자의 맥에서 `vercel env run -e production`으로 한다. [운영 DB 마이그레이션](#운영-db-마이그레이션) |
+| 사진 | 비공개 Cloudflare R2 버킷 `locationquest-evidence`(아시아태평양). 2026-12-20 Vercel Blob의 파일 2개를 옮기고 해시를 대조했다 |
+| 지도 저장소 | 2026-12-12부터 Cloudflare R2 버킷 `locationquest-maps`(사용자 Cloudflare 계정, 아시아태평양, Standard). 서울 지도 자료를 앱 배포 밖에 두는 자리다. 워커가 바인딩으로 읽는다. [Cloudflare R2 지도 저장소](#cloudflare-r2-지도-저장소) |
+| 실행 계정 | 워커는 `lq_web_cf`(웹)와 `lq_inspector_cf`(사진 검사)를 쓴다. 2026-12-20 임의 비밀번호로 만들어 워커 비밀값 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`에 넣었다. 전의 `lq_web`·`lq_inspector`는 Vercel 배포로 되돌릴 때를 위해 남겨 두었다. DB 소유자 연결은 Vercel production의 `LQ_NEON_*` 변수에 있고, 마이그레이션과 코스 등록은 조정자의 맥에서 `vercel env run -e production`으로 한다. [운영 DB 마이그레이션](#운영-db-마이그레이션) |
 | 자료 수집 계정 | V-World(국토교통부 공간정보). 사용자의 카카오 통합로그인을 쓴다. 2026-12-04에 Safari에서 로그인해 건물 파일을 받았다. 비밀번호·세션·인증키를 저장하지 않으며 오픈API 인증키는 발급하지 않았다. 공공데이터포털 파일은 로그인 없이 받는다. 2026-12-12 서울 원천: 사용자가 Safari에서 브이월드(카카오 통합로그인)와 국토정보플랫폼 map.ngii.go.kr(카카오톡 로그인)에 로그인해 두었고, 조정자가 그 창으로 받는다. 브이월드 서울 GIS건물통합정보(AL_D010_11, 2026-12-09)를 받았다. 국토정보플랫폼의 연속수치지형도는 지도에서 범위를 골라 신청하는 화면이라 받는 중이다. |
 
 마이그레이션의 적용, 배포에서의 자동 실행, 소유자 연결의 보안 조건과 새 파일 작성 규칙은 [운영 DB 마이그레이션](#운영-db-마이그레이션)에 있다.
@@ -100,7 +100,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 마이그레이션은 드리즐(drizzle-orm 0.45.2의 마이그레이터)로 적용한다. 2026-12-05 사용자가 다른 프로젝트처럼 드리즐로 바꾸라고 결정했다. Candidate Web과 같이 설정 파일, 마이그레이션 폴더의 SQL과 `meta/_journal.json`, `npm run db:migrate`를 쓴다. 파일 이름은 `db/migrations/<세 자리 번호>_<이름>.sql`을 유지하고 저널이 순서와 시각을 적는다. 적용 기록은 DB의 `drizzle.__drizzle_migrations`(해시, 저널 시각)에 남는다. 스키마를 TypeScript로 다시 쓰지 않았고 쿼리 코드도 그대로다. [설정](drizzle.config.ts) · [적용 명령](scripts/apply-migrations.mjs) · [저널](db/migrations/meta/_journal.json)
 
 ```sh
-vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <지금 판본>   # 운영, 조정자의 맥
+vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <지금 판본>   # 운영, 조정자의 맥
 DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판본>                                      # 로컬·일회용 DB
 ```
 
@@ -112,7 +112,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 ### Vercel이 관리하는 Neon
 
-운영 DB는 Vercel의 Neon 통합이 만든 `locationquest-db`다. 지역 `sin1`, production 환경에만 연결하고 변수 접두사는 `LQ_NEON`이다. 통합이 DB 소유자 연결을 Vercel production 변수 `LQ_NEON_*`(직접 연결 `LQ_NEON_DATABASE_URL_UNPOOLED` 포함)로 넣고, 이 변수들은 읽을 수 있는 설정이다. 실행 역할 `lq_web`·`lq_inspector`의 풀 연결 주소는 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`(민감 변수)에 있다. 마이그레이션은 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <판본>`으로 적용한다. 코스 등록 계정은 운영자 계정 `op-e0ec472a`다. 2026-12-16 사용자 지시로 이 계정의 역할을 거뒀다. 등록할 때만 사용자 승인을 받아 두 역할을 주고 끝나면 거둔다. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md) · [구성 경위](records/INFRA-RECORD-20261207.md)
+운영 DB는 Vercel의 Neon 통합이 만든 `locationquest-db`다. 지역 `sin1`, production 환경에만 연결하고 변수 접두사는 `LQ_NEON`이다. 통합이 DB 소유자 연결을 Vercel production 변수 `LQ_NEON_*`(직접 연결 `LQ_NEON_DATABASE_URL_UNPOOLED` 포함)로 넣고, 이 변수들은 읽을 수 있는 설정이다. 실행 역할 `lq_web`·`lq_inspector`의 풀 연결 주소는 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`(민감 변수)에 있다. 마이그레이션은 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <판본>`으로 적용한다. 코스 등록 계정은 운영자 계정 `op-e0ec472a`다. 2026-12-16 사용자 지시로 이 계정의 역할을 거뒀다. 등록할 때만 사용자 승인을 받아 두 역할을 주고 끝나면 거둔다. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md) · [구성 경위](records/INFRA-RECORD-20261207.md)
 
 **보안 조건.** 이 구성은 편의를 위해 다음을 받아들인다.
 
@@ -124,9 +124,9 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 ### 배포에서 자동 실행
 
-[릴리스 스크립트](.agents/team/release.sh)는 develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌었으면, main에 병합하기 전에 이 맥에서 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web lq_inspector <main의 마지막 번호>`를 실행한다. 성공하면 main에 병합하고 배포한다. 릴리스 출력에는 적용 명령의 줄 가운데 연결 변수, 파일마다의 `시험 실행` 행 수와 `적용`, `실행 권한 적용`, `최고관리자 admin…` 줄이 남는다. DB를 먼저 바꾸고 코드를 나중에 배포하므로 새 파일은 이전 코드와 함께 돌아야 한다. `vercel deploy`는 기준 폴더의 파일을 올리므로, 배포 직전에 기준 폴더의 `HEAD` 트리가 `origin/main` 트리와 같고 바뀐 파일이 없는지 본다. 다르면 `DEPLOY STOPPED: this folder …`로 멈추고 운영 주소는 그대로다. 실패하면 main과 운영 주소를 그대로 두고 `MIGRATION FAILED`와 적용 명령의 마지막 줄을 출력한다. production 변수에 `LQ_NEON_DATABASE_URL_UNPOOLED`가 없으면 `HELD`로 멈춘다. 조정자가 직접 적용한 뒤 `unhold.sh <판본> "<제목>"`으로 배포한다. 판본 없이 `unhold.sh "<제목>"`을 부르면 같은 적용을 한다. [릴리스 시험](verification/check_team_release.py)은 가짜 `vercel`로 보류, 실패, 직접 적용한 판본, 적용 뒤 병합의 순서, 시험 실행 줄과 `admin` 줄이 출력에 남는 것, 기준 폴더가 main의 트리가 아닐 때 배포 전에 멈추는 것과 주소가 출력에 나오지 않는 것을 확인한다.
+[릴리스 스크립트](.agents/team/release.sh)는 develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌었으면, main에 병합하기 전에 이 맥에서 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <main의 마지막 번호>`를 실행한다. 성공하면 main에 병합하고 배포한다. 릴리스 출력에는 적용 명령의 줄 가운데 연결 변수, 파일마다의 `시험 실행` 행 수와 `적용`, `실행 권한 적용`, `최고관리자 admin…` 줄이 남는다. DB를 먼저 바꾸고 코드를 나중에 배포하므로 새 파일은 이전 코드와 함께 돌아야 한다. `vercel deploy`는 기준 폴더의 파일을 올리므로, 배포 직전에 기준 폴더의 `HEAD` 트리가 `origin/main` 트리와 같고 바뀐 파일이 없는지 본다. 다르면 `DEPLOY STOPPED: this folder …`로 멈추고 운영 주소는 그대로다. 실패하면 main과 운영 주소를 그대로 두고 `MIGRATION FAILED`와 적용 명령의 마지막 줄을 출력한다. production 변수에 `LQ_NEON_DATABASE_URL_UNPOOLED`가 없으면 `HELD`로 멈춘다. 조정자가 직접 적용한 뒤 `unhold.sh <판본> "<제목>"`으로 배포한다. 판본 없이 `unhold.sh "<제목>"`을 부르면 같은 적용을 한다. [릴리스 시험](verification/check_team_release.py)은 가짜 `vercel`로 보류, 실패, 직접 적용한 판본, 적용 뒤 병합의 순서, 시험 실행 줄과 `admin` 줄이 출력에 남는 것, 기준 폴더가 main의 트리가 아닐 때 배포 전에 멈추는 것과 주소가 출력에 나오지 않는 것을 확인한다.
 
-`vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector`는 아무것도 바꾸지 않는 확인이다. 세션을 읽기 전용(`default_transaction_read_only`)으로 열고 PostgreSQL 판본, DB 소유자 여부, `schema_migrations` 판본, 드리즐 기록 수, 남은 파일, 두 실행 역할의 설정과 읽기·쓰기 테이블 수·실행 함수 수, 실행 권한 주석이 지금 `db/runtime-grants.sql`과 같은지를 출력한다. 소유자 연결이 아니거나, 두 기록이 다르거나, 실행 역할이 없으면 실패한다.
+`vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`는 아무것도 바꾸지 않는 확인이다. 세션을 읽기 전용(`default_transaction_read_only`)으로 열고 PostgreSQL 판본, DB 소유자 여부, `schema_migrations` 판본, 드리즐 기록 수, 남은 파일, 두 실행 역할의 설정과 읽기·쓰기 테이블 수·실행 함수 수, 실행 권한 주석이 지금 `db/runtime-grants.sql`과 같은지를 출력한다. 소유자 연결이 아니거나, 두 기록이 다르거나, 실행 역할이 없으면 실패한다.
 
 코스 등록도 같은 방식이다. `vercel env run -e production -- node scripts/register-area-course.mjs db/places <등록 계정 ID> --publish`. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md)
 
@@ -229,6 +229,32 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | GCP로 옮길 때 | 파일을 Google Cloud Storage로 그대로 복사하고 rewrite 대상 주소만 바꾼다 |
 
 교차 확인한 모순(R2 결제 수단 필수, r2.dev 개발용, 정지 때 노출)은 [Cloudflare 진단 기록](records/SEOUL-CLOUDFLARE-READINESS-20261210.md#교차-확인한-모순-codexgemini-2026-12-10)에 있다.
+
+### 클라우드플레어 워커
+
+사용자 결정(2026-12-20): 웹도 Cloudflare 무료 요금제로 옮긴다. 워커는 하나만 쓰고 화면과 동작은 그대로 둔다. 같은 날 운영을 이 워커로 바꿨다. 같은 코드는 Vercel에서도 돌아, 앞 Vercel 배포로 되돌릴 수 있다. `npm run build:cloudflare`([빌드](cloudflare/build.mjs))가 `.open-next`를 만들고 [워커 설정](wrangler.jsonc)이 그것을 올린다. 빌드에 넣은 `LQ_HOST=cloudflare`로 코드가 갈리고([호스트 구분](src/shared/server/host.mjs)), 다른 호스트의 코드는 프로그램에 들어가지 않는다.
+
+| 할 일 | Vercel | 워커 |
+| --- | --- | --- |
+| 화면과 API | Node 함수 | Durable Object(한 개만 뜨는 서버 객체) `AppServer` 하나에서 Next.js를 돌린다. [워커 진입점](cloudflare/worker.mjs) |
+| 정적 파일·광주 지도·게임·소리 | Vercel CDN | 워커의 정적 파일. 머리글은 빌드가 [응답 헤더](next.config.mjs)와 프록시의 값으로 `_headers`에 적는다 |
+| 서울 지도 | 프록시가 r2.dev로 rewrite | R2 바인딩 `MAPS`로 읽는다. 공개 개발 주소를 쓰지 않는다 |
+| 사진 저장 | Vercel Blob 비공개 | R2 바인딩 `PHOTOS`(버킷 `locationquest-evidence`). 버킷에 공개 주소를 열지 않는다. 이름은 Blob과 같은 `evidence/…`다 |
+| 사진 확인·미리보기 | sharp | Images 바인딩 `IMAGES`([사진 처리](src/shared/server/photo.mjs)). 무료 한도는 한 달 변환 5,000건이고 넘으면 과금 없이 오류(9422)로 답하며, 그 사진은 검사 대기로 남는다. 사진 한 장이 변환 2건을 쓴다 |
+| 방문자 화면과 조회 저장 | Vercel 캐시 | `AppServer`의 저장 공간([화면 저장](cloudflare/cache.mjs)). 30분이 지나면 그 요청에서 다시 만든다 |
+| 외부 주소 받기 | 검사한 주소로 연결을 고정 | 이름의 모든 주소가 공인 주소인지 확인한 뒤 받는다. 워커에는 사설망이 없고 `global_fetch_strictly_public`로 공개 인터넷만 나간다. [외부 주소 받기](src/features/quest-mcp/server/worker-fetch.ts) |
+| 걷는 길 격자 | 서버 코드 | 워커 안에서만 읽는 파일 `cdn-cgi/_lq/walk-grid.bin` |
+| 접속 주소 | `x-forwarded-for` | 진입점이 `cf-connecting-ip` 값으로 `x-forwarded-for`를 다시 쓴다. 요청이 적어 온 값은 버린다 |
+
+- **CPU 한도.** 무료 워커는 요청마다 CPU 10ms이고, Durable Object는 요청마다 30초다. 화면 렌더와 비밀번호 확인이 10ms를 넘어서 앱 전체를 `AppServer`에 둔다. [워커 한도](https://developers.cloudflare.com/workers/platform/limits/) · [Durable Object 한도](https://developers.cloudflare.com/durable-objects/platform/limits/)
+- **하루 한도.** 워커 요청 100,000건, Durable Object 요청 100,000건과 13,000GB-초. 정적 파일 요청은 세지 않는다. 서울 지도 파일은 워커 요청으로 센다.
+- **크기.** 워커는 압축 전 64MiB까지다(2026-12-20 공식 문서). 정적 파일은 20,000개, 파일마다 25MiB까지이고 빌드가 넘으면 멈춘다.
+- **DB 연결.** `AppServer`가 하나라서 연결 네 개를 요청끼리 나눠 쓴다. Hyperdrive는 쓰지 않는다.
+- **닫아 둔 것.** 로컬 시험 로그인과 약관 초안은 워커에서 항상 닫힌다. `/_next/image`는 404다.
+- **비밀값.** `DATABASE_URL`, `LOCATIONQUEST_EVIDENCE_DATABASE_URL`, `LOCATIONQUEST_OFFER_KEY`, `LOCATIONQUEST_OPERATOR_KEY`, `LOCATIONQUEST_MCP`를 `wrangler secret`으로 둔다. 2026-12-20 두 키는 새로 만들었다. 읽을 수 없으므로 옮기지 않고 다시 만든다. 운영 주소는 [워커 설정](wrangler.jsonc)의 `vars`, 지도 판본 `LQ_MAP_EDITION`은 릴리스가 넣는다.
+- **되돌리기.** 워커의 앞 판으로는 `wrangler rollback`, Vercel로는 `vercel rollback https://locationquest-fomo6w9lj-gelb2s-projects.vercel.app -y`(v1.0.25)다. DB는 함께 쓰므로 그대로다.
+- **잰 값(2026-12-20, 운영 워커).** 주소 23개의 응답 코드가 Vercel과 같았다. `/api/health` 1.1~1.5초, 첫 화면 0.6초. 비밀번호 계산 10번(CPU 약 1초)을 한 요청에 넣은 시험 워커와 연속 80건이 모두 200이었다.
+- **로컬 확인.** `npm run build:cloudflare` 뒤 `LQ_ROOT=$PWD LQ_PORT=43910 LQ_HOST=cloudflare python3 .agents/team/tools/server.py`가 일회용 DB에 이어 wrangler로 띄운다. 사진 처리는 `npm run check:photos`, 화면 저장은 [시험](cloudflare/cache.test.mjs)으로 본다.
 
 ## 로컬 산출물 보관
 
@@ -366,7 +392,7 @@ DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소
 2. **드리즐 기준선.** 드리즐 기록이 없는 백업만 한다. `DATABASE_URL=… node scripts/apply-migrations.mjs --write-baseline <판본>`이 그 판본까지의 파일을 적용한 것으로 기록한다. 마이그레이션은 실행하지 않는다. 판본이 다르거나 기록이 이미 있으면 거절한다.
 3. **실행 역할.** 새 클러스터면 `lq_web`·`lq_inspector`를 SQL로 만든다([새 계정으로 옮기기](#새-계정으로-옮기기)의 2).
 4. **실행 권한.** `DATABASE_URL=… npm run db:migrate -- <판본>`. 남은 파일이 없으면 실행 권한만 적용하고 `admin`을 확인한다. 저장소가 더 새 판본이면 남은 파일을 시험 실행한 뒤 적용한다.
-5. **확인.** `DATABASE_URL=… node scripts/apply-migrations.mjs --check lq_web lq_inspector`가 `확인: 판본 <N>, 드리즐 기록 <N>개, 남은 파일 0개`와 `db/runtime-grants.sql과 같음`을 보여야 한다. 4 전에는 실행 권한 주석이 `기록 없음`이다.
+5. **확인.** `DATABASE_URL=… node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`가 `확인: 판본 <N>, 드리즐 기록 <N>개, 남은 파일 0개`와 `db/runtime-grants.sql과 같음`을 보여야 한다. 4 전에는 실행 권한 주석이 `기록 없음`이다.
 
 [백업 검사](verification/check_backup.py)가 일회용 PostgreSQL 18에서 이 순서를 돈다. 2026-12-06 맥미니에서 백업을 빈 새 DB에 복원하고 실행 권한을 적용하면 `--check`가 판본 55, 드리즐 기록 55개, `db/runtime-grants.sql과 같음`으로 통과했다. 드리즐 기록을 뺀 이전 형식의 백업은 2의 기준선을 쓴 뒤 같은 결과였다. 4 전에는 웹 역할에 `public` 사용 권한과 테이블 읽기 권한이 없었다.
 
@@ -451,7 +477,7 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 | 상한 | 세는 단위 | 이유 |
 | --- | --- | --- |
 | 새 참가(`join`, 익명 계정을 만들 때만) | 통신망 | 1,000명이 한 번씩 만들고 남는다. 계정이 없을 때만 세므로 나눌 단위가 없다. |
-| 닉네임 로그인·복구(`password`) | 통신망 | 1,000명이 한 번씩 로그인하고 몇 명이 비밀번호를 틀리면 1,000을 넘는다. 한 번마다 scrypt(N=32,768)를 한 번 돌리므로 서버 CPU를 지키는 상한으로 남긴다. |
+| 닉네임 로그인·복구(`password`) | 통신망 | 1,000명이 한 번씩 로그인하고 몇 명이 비밀번호를 틀리면 1,000을 넘는다. 한 번마다 PBKDF2(100,000번)나 옛 scrypt(N=32,768)를 한 번 돌리므로 서버 CPU를 지키는 상한으로 남긴다. |
 | 같은 닉네임의 로그인·복구(`password_name`, 새로) | 닉네임(소문자로 맞춤) | 통신망 상한을 올려도 한 계정을 여러 통신망에서 맞혀 보지 못하게 한다. 그 닉네임으로 한 시간에 상한만큼 시도가 쌓이면 누가 보냈든 그 시간 동안 로그인·복구가 거절된다. 이미 열린 세션은 그대로 쓴다. |
 | 휴대폰 점검 사진 시험(`check`) | 통신망 | 행사 전에 1,000명이 한두 번씩 점검한다. 세션 없이도 여는 화면이라 계정으로 나눠 세면 쿠키를 빼고 피할 수 있어 통신망으로만 센다. |
 | 휴대폰 점검 전체(`checks`) | 모두 | 시험 한 번에 사진 저장소 업로드 1번(Advanced Operation)과 읽기 1번(Simple Operation)을 쓰고 지우기는 무료다. Pro 요금은 문서 예시(iad1)로 업로드 100만 번에 5달러, 한 달 내내 상한이면 216만 번이다. Hobby는 한 달 업로드 2,000번을 넘기면 30일 동안 저장소를 못 쓰는데, 그 경우 참가자 사진도 함께 막히므로 이 상한으로 지킬 수 없다. [Vercel Blob 요금](https://vercel.com/docs/vercel-blob/usage-and-pricing) |
@@ -548,7 +574,7 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
    CREATE ROLE lq_web WITH LOGIN PASSWORD '<새로 만든 긴 무작위 값>';
    CREATE ROLE lq_inspector WITH LOGIN PASSWORD '<다른 긴 무작위 값>';
    ```
-3. **스키마와 실행 권한.** `DATABASE_URL=$NEW_OWNER npm run db:migrate -- 0`. 드리즐이 빈 DB에 모든 마이그레이션을 적용하고 같은 연결에서 `db/runtime-grants.sql`을 적용한다. 출력의 `적용 후`에서 두 역할의 읽기·쓰기 테이블 수와 실행 함수 수를 본다. 적용 명령은 최고관리자 `admin`을 비밀번호 없이 만든다(`최고관리자 admin을 비밀번호 없이 만들었습니다`). 이 계정은 8에서 옛 DB의 행으로 바뀐다. `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --check lq_web lq_inspector`의 `server`가 지금 운영과 같은 주 판본 18인지 본다. [운영 DB 마이그레이션](#운영-db-마이그레이션)
+3. **스키마와 실행 권한.** `DATABASE_URL=$NEW_OWNER npm run db:migrate -- 0`. 드리즐이 빈 DB에 모든 마이그레이션을 적용하고 같은 연결에서 `db/runtime-grants.sql`을 적용한다. 출력의 `적용 후`에서 두 역할의 읽기·쓰기 테이블 수와 실행 함수 수를 본다. 적용 명령은 최고관리자 `admin`을 비밀번호 없이 만든다(`최고관리자 admin을 비밀번호 없이 만들었습니다`). 이 계정은 8에서 옛 DB의 행으로 바뀐다. `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`의 `server`가 지금 운영과 같은 주 판본 18인지 본다. [운영 DB 마이그레이션](#운영-db-마이그레이션)
 4. **Blob.** 1의 Vercel 프로젝트의 Storage에서 비공개 Blob 저장소를 싱가포르에 만들어 연결하면 `BLOB_READ_WRITE_TOKEN`이 환경 변수로 들어간다. 함수 지역(`sin1`)과 Vercel 빌드 명령은 [`vercel.json`](vercel.json)이 정한다. 예약 작업은 없다.
 5. **환경 변수.** 아래 [표](#새-프로젝트의-환경-변수)의 값을 Production 환경에 넣는다.
 6. **사진 미리 복사.** `DATABASE_URL=$OLD_OWNER BLOB_READ_WRITE_TOKEN=$OLD_BLOB node scripts/copy-evidence.mjs save <폴더>`. 접수한 사진은 바뀌지 않으므로 이때 대부분이 옮겨진다. 없는 파일만 복사하고 해시를 확인한다.
@@ -569,10 +595,10 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
    DATABASE_URL=$NEW_OWNER BLOB_READ_WRITE_TOKEN=$NEW_BLOB node scripts/copy-evidence.mjs restore <폴더>
    ```
    두 번째 `restore`가 `"copied":0`이고 `missing`·`changed`가 0이면 새 DB가 가리키는 원본과 미리보기가 모두 새 저장소에 있고 해시가 맞다.
-10. **새 DB 확인.** `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --check lq_web lq_inspector`가 `확인: 판본 <N>, 드리즐 기록 <N>개, 남은 파일 0개`와 `db/runtime-grants.sql과 같음`을 보여야 한다.
+10. **새 DB 확인.** `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`가 `확인: 판본 <N>, 드리즐 기록 <N>개, 남은 파일 0개`와 `db/runtime-grants.sql과 같음`을 보여야 한다.
 11. **배포.** 기준 폴더를 새 프로젝트에 연결하고(`vercel link`, 연결 파일 `.vercel/`은 Git이 무시한다) `vercel deploy --prod`로 배포한다. 방문자 첫 화면은 배포마다 첫 요청이 만들고 30분 동안 쓰므로, 8 전에 새 배포의 첫 화면을 열면 빈 DB로 만든 화면이 30분 동안 나간다. 그래서 8 다음에 배포한다. 새 배포 주소에서 `LQ_LIVE_URL=<주소> python3 .agents/team/tools/live.py`로 `/api/health` 200, 첫 화면, 순위, 게임 지도를 본다. 팀 [릴리스 스크립트](.agents/team/release.sh)도 이 연결로 배포한다.
 12. **도메인.** 직접 산 도메인이면 옛 계정의 Domains에서 **Move**로 새 계정의 팀에 옮기고, 새 프로젝트의 Settings → Domains에 추가한다. 옮겨도 DNS 기록은 그대로이고, 옛 프로젝트에 붙어 있던 도메인 설정은 옮겨지지 않는다. [Vercel 도메인 이전](https://vercel.com/docs/domains/working-with-domains/transfer-your-domain) `vercel.app` 주소는 프로젝트마다 다르다. 새 프로젝트를 만들면 주소가 바뀌므로 `LOCATIONQUEST_WEB_ORIGIN`, SNS 로그인의 콜백, Android App Links 선언을 새 주소로 바꾸고 배포한다. 주소가 바뀌면 브라우저의 세션 쿠키가 따라가지 않아, 닉네임을 등록하지 않은 익명 참가자는 기록을 이어 받지 못한다. 주소를 유지하려면 새 프로젝트 대신 옛 프로젝트를 새 계정으로 넘긴다. 이때 환경 변수와 도메인은 함께 넘어가고 Blob은 따로 넘긴다. [Vercel 프로젝트 이전](https://vercel.com/docs/projects/transferring-projects)
-13. **운영 명령의 연결.** 11에서 기준 폴더를 새 프로젝트에 연결했으므로 `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web lq_inspector`가 `연결: LQ_NEON_DATABASE_URL_UNPOOLED`, 10과 같은 판본, `db/runtime-grants.sql과 같음`을 보여야 한다. 릴리스 스크립트, 비밀번호 명령, 코스 등록이 이 연결을 쓴다. 1의 통합이 넣은 변수이므로 따로 붙이지 않는다. [Vercel이 관리하는 Neon](#vercel이-관리하는-neon)
+13. **운영 명령의 연결.** 11에서 기준 폴더를 새 프로젝트에 연결했으므로 `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`가 `연결: LQ_NEON_DATABASE_URL_UNPOOLED`, 10과 같은 판본, `db/runtime-grants.sql과 같음`을 보여야 한다. 릴리스 스크립트, 비밀번호 명령, 코스 등록이 이 연결을 쓴다. 1의 통합이 넣은 변수이므로 따로 붙이지 않는다. [Vercel이 관리하는 Neon](#vercel이-관리하는-neon)
 
 ### 옮긴 뒤 운영자 계정
 

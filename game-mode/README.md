@@ -133,6 +133,7 @@ npm run unit-factory -- status
 | 주소 | 하는 일 |
 | --- | --- |
 | `battle=1` | 직접 조종한다. 키·터치·버튼은 원본과 같다(E 웨이브, B 복구, R 위치 리셋) |
+| 시각 바 | 지도의 [타임랩스](../design/LIGHTING-EFFECTS-CANON.md#타임랩스)다. 휴대전화에서는 ♪ 옆의 시각 단추를 눌러 펼친다. 스페이스는 주포 그대로다 |
 | `battle=auto&seed=2` | 탱크와 적이 스스로 싸운다. 탱크와 적이 뽑는 난수는 씨앗에서 나온다 |
 | `debug` | `window.__battle` 을 연다. `__battle.field.report()` 는 집계를 준다. `parts=1` 을 붙이면 합치지 않은 원본 부품으로 그려 화소를 대조한다 |
 

@@ -7,7 +7,7 @@
 // There only the Neon integration's owner address counts; the web role's DATABASE_URL is refused before anything is typed.
 // A disposable database: DATABASE_URL=<owner's direct address> node scripts/set-operator-password.mjs admin
 // Unattended checks give both lines on standard input with --stdin.
-import { randomBytes, scrypt } from 'node:crypto';
+import { randomBytes, pbkdf2 } from 'node:crypto';
 import { closeSync, openSync } from 'node:fs';
 import tty from 'node:tty';
 import pg from 'pg';
@@ -70,11 +70,11 @@ async function readTwice() {
   }
 }
 
-/** scrypt N=32768, r=8, p=2 over the NFKC form: `s1.<salt>.<key>` in base64url, as the web hashes. */
+/** PBKDF2-SHA256, 100,000 rounds over the NFKC form: `p1.<salt>.<key>` in base64url, as the web hashes. */
 function hash(password) {
   const salt = randomBytes(16);
-  return new Promise((resolve, reject) => scrypt(password.normalize('NFKC'), salt, 32, { N: 32_768, r: 8, p: 2, maxmem: 64 * 1024 * 1024 },
-    (error, key) => error ? reject(error) : resolve(['s1', salt.toString('base64url'), key.toString('base64url')].join('.'))));
+  return new Promise((resolve, reject) => pbkdf2(password.normalize('NFKC'), salt, 100_000, 32, 'sha256',
+    (error, key) => error ? reject(error) : resolve(['p1', salt.toString('base64url'), key.toString('base64url')].join('.'))));
 }
 
 let first, second;

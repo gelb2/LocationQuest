@@ -19,7 +19,8 @@ npm run start -- --port 43944
 - `/game-map/index.html?view=3d&region=taejeon`
 - `/game-map/index.html?view=3d&spot=37.390445,127.229677&name=장소이름`
 - `/game-map/index.html?city=seoul&view=3d`는 서울 남산 구역을 연다. `city`가 없거나 `gwangju`면 광주다. 도시마다 다른 값은 [도시 설정](geodata/cities.json)에 있다. [도시](../design/TERRAIN-DATA-CANON.md#도시)
-- `&light=dawn|day|dusk|night`를 붙이면 그 시각의 빛으로 연다. 장소 그림을 찍을 때는 `&still=1`로 내려오는 움직임을 끈다.
+- `&light=dawn|day|dusk|night`를 붙이면 그 시각의 빛으로 연다. 장소 그림을 찍을 때는 `&still=1`로 내려오는 움직임을 끈다. `&clock=13:51`과 `&date=12-13`은 그 분과 날로 연다.
+- 3D 지도 아래의 시각 바로 시간을 흐르게 하거나 하루의 아무 시각이나 고른다. 전투에서도 같다. [타임랩스](../design/LIGHTING-EFFECTS-CANON.md#타임랩스) 바의 코드는 [fifteenmania(Magpie Labs)의 lqm-viewer](https://lqm.magpielabs.co.kr/)(MIT)를 본떴다.
 
 구역을 새로 만들거나 다시 만드는 순서와 통과 조건은 [구역 만들기 스킬](../.agents/skills/build-locationquest-region/SKILL.md)에 있다. 원천 자료의 출처·판본·해시·보관 위치와 가공 단계는 [지형 데이터 정본](../design/TERRAIN-DATA-CANON.md#원천-자료)에, 구역마다 읽은 원천 파일과 만든 명령, 산출물 해시는 [제작 기록](geodata/builds.json)에 있다.
 

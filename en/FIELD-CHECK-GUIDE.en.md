@@ -8,7 +8,7 @@
 
 Run the check once on an iPhone and once on an Android phone. On each phone, run the automated check, try five game actions, and copy the results from the same screen (`/check`).
 
-The production domain `locationquest-self.vercel.app` has been accessible without signing in since 2026-12-06. Deployment-specific URLs and previews require [Vercel sign-in](INFRASTRUCTURE-MIGRATION-CANON.en.md#current-production-candidate). Send a [shareable link](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/sharable-links) to anyone without a Vercel account.
+The production domain `locationquest.rainmaker8492.workers.dev` has been accessible without signing in since 2026-12-06. Deployment-specific URLs and previews require [Vercel sign-in](INFRASTRUCTURE-MIGRATION-CANON.en.md#current-production-candidate). Send a [shareable link](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/sharable-links) to anyone without a Vercel account.
 
 1. Append `/check` to the LocationQuest URL and open it in Safari on iPhone or Chrome on Android.
 2. Tap `점검 시작` (Start check) and allow camera and location access. The automated check ends when the 3D map fills the screen and then disappears.

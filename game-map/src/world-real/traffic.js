@@ -69,6 +69,9 @@ export function* trafficSteps(group, data, height, drive) {
     group.add(mesh);
   }
   lamps.visible = tails.visible = beam.visible = false;
+  // The drivers turn their lamps on one after another while the street lamps come up.
+  let glow = 0;
+  const dark = new THREE.Matrix4().makeScale(0, 0, 0), lampOf = index => glow > (index * .618034) % 1 * .95 ? model.matrix : dark;
   const placed = cars.map(() => new THREE.Vector3()), model = new THREE.Object3D(), ahead = new THREE.Vector3();
 
   function place(car, at, target) {
@@ -87,7 +90,8 @@ export function* trafficSteps(group, data, height, drive) {
         for (let index = 0; index < cars.length; index++) {
           model.scale.setScalar(crew.pose(index, model) ? 1 : 0);
           model.updateMatrix();
-          for (const mesh of [shade, lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, model.matrix);
+          if (shade.visible) shade.setMatrixAt(index, model.matrix);
+          for (const mesh of [lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, lampOf(index));
           const [body, slot] = slots.get(index);
           body.setMatrixAt(slot, model.matrix);
         }
@@ -108,7 +112,8 @@ export function* trafficSteps(group, data, height, drive) {
         placed[index].copy(model.position);
         model.scale.setScalar(taken || car.route.still ? 0 : 1);
         model.updateMatrix();
-        for (const mesh of [shade, lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, model.matrix);
+        if (shade.visible) shade.setMatrixAt(index, model.matrix);
+        for (const mesh of [lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, lampOf(index));
         const [body, slot] = slots.get(index);
         body.setMatrixAt(slot, model.matrix);
       });
@@ -125,6 +130,6 @@ export function* trafficSteps(group, data, height, drive) {
         });
       }
     },
-    light(dusk) { lamps.visible = tails.visible = beam.visible = dusk; },
+    light(level) { glow = level; lamps.visible = tails.visible = beam.visible = level > 0; },
   };
 }

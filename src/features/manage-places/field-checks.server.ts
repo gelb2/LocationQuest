@@ -2,6 +2,7 @@
 import 'server-only'
 import { createHash, randomUUID } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
+import { thumbnail } from '@/shared/server/photo.mjs'
 import { evidenceStore } from '@/shared/server/evidence-store.mjs'
 import { maxEvidenceBytes, putEvidence, readBoundedBody, readPreview, removeEvidence, removePreview } from '@/shared/server/object-storage'
 import { db } from '@/shared/server/postgres'
@@ -119,9 +120,7 @@ export async function checkPhoto(checkId: string, small: boolean) {
     'SELECT photo_key AS key, preview_version AS version FROM place_feature_checks WHERE check_id = $1', [checkId])
   if (!row) throw new HttpError(404, 'NOT_FOUND')
   const preview = await readPreview(row.key, row.version)
-  if (!small) return preview
-  const { default: sharp } = await import('sharp')
-  return sharp(preview).resize({ width: 360, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer()
+  return small ? thumbnail(preview) : preview
 }
 
 const featureColumns = `jsonb_build_object('id', f.feature_id, 'kind', f.kind, 'value', f.value, 'status', f.status, 'revision', f.revision,

@@ -36,7 +36,7 @@ function losingPool() {
       return { rows: [{ applied: applied.count }] }
     }
   }
-  return { applied, pg: load('src/shared/server/postgres.ts', { 'server-only': {}, pg: { Pool } }) }
+  return { applied, pg: load('src/shared/server/postgres.ts', { 'server-only': {}, './host.mjs': { onCloudflare: false }, pg: { Pool } }) }
 }
 
 test('C01 · 답을 잃은 쓰기는 한 번만 적용되고 오류가 호출자에게 간다', async () => {

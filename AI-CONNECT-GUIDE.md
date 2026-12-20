@@ -7,7 +7,7 @@
 ## 연결 주소
 
 ```text
-https://locationquest-self.vercel.app/mcp
+https://locationquest.rainmaker8492.workers.dev/mcp
 ```
 
 끝에 `/`를 붙이지 않는다. 게임 화면의 주소는 서버가 MCP 리소스로 알리는 값(`LOCATIONQUEST_MCP_ORIGIN` 또는 웹 주소 뒤 `/mcp`)이라 운영에서는 위 주소와 같다.

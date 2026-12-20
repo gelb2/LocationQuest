@@ -4,7 +4,7 @@
 
 시연에 쓸 휴대폰 한 대와 노트북 한 대로 아래 순서를 30분 안에 한 번 한다. 줄마다 기대 결과와 다르면 `안 되면 보낼 것`을 찍어 보낸다. 여기 모은 항목은 맥미니의 자동 시험(Playwright Chromium·WebKit, 맥 Chrome의 휴대폰 조건)으로는 확인하지 못하고 각 담당이 실기기나 현장으로 남긴 것이다. 출처는 [맨 아래 표](#모은-항목과-출처)에 있다.
 
-2026-12-06 운영 주소(`https://locationquest-self.vercel.app`) 상태로 썼다. 참가자 AI 연결(`/mcp`, Claude·ChatGPT가 게임 기록을 읽는 주소)은 2026-12-07에 켰다. 처리방침이 닫혀 있어 카메라를 열기 전에 위치 동의를 묻지 않는다. 리허설 장소가 촬영 지점에서 15m 밖이면 사진은 운영자 심사로 간다.
+2026-12-06 운영 주소(`https://locationquest.rainmaker8492.workers.dev`) 상태로 썼다. 참가자 AI 연결(`/mcp`, Claude·ChatGPT가 게임 기록을 읽는 주소)은 2026-12-07에 켰다. 처리방침이 닫혀 있어 카메라를 열기 전에 위치 동의를 묻지 않는다. 리허설 장소가 촬영 지점에서 15m 밖이면 사진은 운영자 심사로 간다.
 
 ## 전날 준비
 
@@ -33,8 +33,8 @@
 
 ### 0:00 준비
 
-1. 휴대폰의 비공개 창(Safari `탭` → `개인 정보 보호`, Chrome `새 시크릿 탭`)에서 `https://locationquest-self.vercel.app/check`를 연다.
-2. 노트북에서 `https://locationquest-self.vercel.app/admin/login`을 열고 운영자 아이디와 비밀번호로 로그인해 둔다. 대시보드가 열리고 로그인은 12시간 이어진다.
+1. 휴대폰의 비공개 창(Safari `탭` → `개인 정보 보호`, Chrome `새 시크릿 탭`)에서 `https://locationquest.rainmaker8492.workers.dev/check`를 연다.
+2. 노트북에서 `https://locationquest.rainmaker8492.workers.dev/admin/login`을 열고 운영자 아이디와 비밀번호로 로그인해 둔다. 대시보드가 열리고 로그인은 12시간 이어진다.
 3. 노트북에서 스톱워치를 연다.
 
 ### 0:02 휴대폰 점검

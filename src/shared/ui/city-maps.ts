@@ -14,6 +14,6 @@ export const gwangjuBattle = { drive: `${cityMaps.gwangju}&battle=1`, auto: `${c
 
 /** What each city's map holds, for the first screen. Every tile of both cities is made. */
 export const cityAreas = {
-  gwangju: '경기도 광주시 전역',
+  gwangju: '광주시 전역, 동 16곳',
   seoul: '서울시 25개 구 전역',
 } as const

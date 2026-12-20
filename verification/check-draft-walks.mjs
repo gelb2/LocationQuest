@@ -15,7 +15,8 @@ const header = readFileSync(new URL('src/entities/quest/walk-grid.ts', root), 'u
 for (const [, file, digest] of header.matchAll(/^\/\/ (\S+) SHA-256 ([0-9a-f]{64})$/gmu)) {
   assert.equal(digest, listed[file], `walk-grid.ts를 만든 ${file}이 자료 목록과 다릅니다. python3 src/features/manage-sources/build_walk_grid.py를 다시 실행하세요.`)
 }
-const { missionSeconds } = await import(new URL('src/entities/quest/walk.ts', root).href)
+const { missionSeconds, walkGridReady } = await import(new URL('src/entities/quest/walk.ts', root).href)
+await walkGridReady()
 
 let legs = 0, same = 0, worst = 0
 for (const file of readdirSync(new URL('db/places/', root)).filter(name => /^(gyeongan|gyeongan-stops|walk-.+)\.json$/u.test(name))) {

@@ -1,4 +1,5 @@
 import 'server-only'
+import { onCloudflare } from './host.mjs'
 
 // 정본: [사용자가 할 일](../../../PRIVACY-CANON.md#사용자가-할-일)
 const blank = '[사업자가 정함]'
@@ -18,8 +19,8 @@ export function serviceProvider() {
   return process.env.LOCATIONQUEST_LEGAL_PAGES === 'on' && Object.values(provider).every(Boolean) ? provider as Record<keyof typeof provider, string> : undefined
 }
 
-/** The terms as a draft for review, with LOCATIONQUEST_LEGAL_PAGES=draft anywhere but the production deployment. Missing values read [사업자가 정함]. */
+/** The terms as a draft for review, with LOCATIONQUEST_LEGAL_PAGES=draft anywhere but the production deployment; a worker never shows it. Missing values read [사업자가 정함]. */
 export function legalDraft() {
-  if (process.env.LOCATIONQUEST_LEGAL_PAGES !== 'draft' || process.env.VERCEL_ENV === 'production') return undefined
+  if (process.env.LOCATIONQUEST_LEGAL_PAGES !== 'draft' || process.env.VERCEL_ENV === 'production' || onCloudflare) return undefined
   return Object.fromEntries(Object.entries(values()).map(([key, value]) => [key, value || blank])) as Record<keyof ReturnType<typeof values>, string>
 }

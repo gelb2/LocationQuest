@@ -120,9 +120,9 @@ export function* streetObjectSteps(group, data, ground, mats, stops, taken) {
   yield;
   const glow = makeLampGlow(group, lamps, ground, stops.filter(stop => stop.roofed));
   return {
-    light(dusk) {
-      lamp.emissiveIntensity = dusk ? 4 : 0;
-      glow(dusk);
+    light(level) {
+      lamp.emissiveIntensity = level * 4;
+      glow(level);
     },
   };
 }

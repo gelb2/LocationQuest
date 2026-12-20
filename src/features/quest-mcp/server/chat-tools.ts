@@ -4,7 +4,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { missionSeconds, walk } from '@/entities/quest/walk'
+import { missionSeconds, walk, walkGridReady } from '@/entities/quest/walk'
 import { currentQuestBrief } from '@/entities/quest/web.server'
 import { outcomeOf, recordAiToolCall } from './ai-usage'
 import type { TokenActor } from './authorization'
@@ -30,7 +30,7 @@ export type ToolAnswer = { text: string; structured: Record<string, unknown> | n
 
 // Someone who has not started yet reads the open courses as an account that has joined none.
 const nobody = '00000000-0000-0000-0000-000000000000'
-const measure = { walkMeters: (a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) => walk(a, b).meters, missionSeconds }
+const measure = { ready: walkGridReady, walkMeters: (a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) => walk(a, b).meters, missionSeconds }
 
 function briefTool(server: McpServer, origin: string, accountId: string) {
   server.registerTool('get_current_quest_brief', {

@@ -43,7 +43,10 @@ try {
     await page.getByRole('button',{name:'가까이 보기'}).click();
     await page.evaluate(()=>scrollTo(0,0));
     if(output)await page.screenshot({path:join(output,name+'-3d.png')});
-    await light.click();
+    // The 3D map's clock takes the place of the light button.
+    assert.equal(await light.isVisible(),false);
+    await page.locator('#timeline input').fill('1020');
+    assert.equal(await page.locator('#timeline .time-now span').innerText(),'17:00');
     if(output)await page.screenshot({path:join(output,name+'-3d-dusk.png')});
     await page.getByRole('button',{name:'2D 환경',exact:true}).first().click();
     await page.waitForFunction(()=>document.getElementById('scene')?.dataset.mode==='2d');
