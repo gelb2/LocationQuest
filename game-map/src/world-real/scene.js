@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { regionLight } from '../lighting.js';
+import { indoors, regionLight } from '../lighting.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { shoreDetails } from '../mapped/shore-details.js';
 import { bridgeGrade } from '../mapped/bridge-grade.js';
@@ -117,7 +117,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   scene.add(props.group);
   lifetime.defer(props.dispose);
   props.add('region', [0, 0], drain(facadePropSteps(local.structures.buildings, replaced, faced, { ground: terrainAt, built: areaIndex(data.structures.buildings), street: streetIndex(local) })));
-  const shops = dusk => shopLights.forEach(light => light(dusk));
+  const shops = glow => shopLights.forEach(light => light(glow));
   // Only one region has an old town.
   const oldTown = data.structures.buildings.some(({ roof }) => roof === 'hanok') && await import('./hanok.js');
   // Only one has a split rock and a station.
@@ -176,7 +176,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   let traffic = { light() {}, keepClear() {}, update() {} }, walkers = () => {}, birds = () => {}, cover = { update() {} };
   later.push(function* (group) {
     traffic = yield* trafficSteps(group, local, roadHeight(local, roadAt));
-    traffic.light(lampsOn);
+    traffic.light(lastProfile?.glow ?? 0);
     traffic.keepClear(...sight);
   }, group => { walkers = makeWalkers(group, local, roadAt); }, group => {
     birds = makeBirds(group, data);
@@ -238,26 +238,28 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   const film = makeFilm(renderer, { sun: lighting.sun, detail: mats.detail, river: mats.controls.texture, riverArea: mats.controls.area });
   lifetime.defer(film.dispose);
 
-  let lampsOn = false;
-  let lastProfile;
+  let lastProfile, probed;
   const ringLight = [];
   function light(time, profile, floor) {
-    const dusk = lampsOn = profile.lamps;
+    const { glow } = profile;
     lastProfile = profile;
     for (const set of ringLight) set(profile);
     lighting.apply(time, profile, mats, water, sky);
     film.light(profile, floor, data.elevation.waterY);
-    if (exterior) exterior.shop.emissiveIntensity = dusk ? .4 : 0;
-    fixtures.light(dusk);
+    if (exterior) exterior.shop.emissiveIntensity = glow * .4;
+    fixtures.light(glow);
     // A stop that no sun reaches keeps its light on.
-    const lit = dusk ? 1 : profile.lit < .5 ? .55 : 0;
+    const lit = indoors(profile);
     near.prints.emissiveIntensity = lit * .75;
     near.solid.userData.dusk.value = lit;
-    shops(dusk);
-    traffic.light(dusk);
-    for (const probe of reflections) probe.light(profile, dusk);
+    shops(glow);
+    traffic.light(glow);
+    // The pictures of the street in the glass are taken again for another sky, not for every minute of the clock.
+    const sky = profile.key ?? profile;
+    if (sky !== probed) for (const probe of reflections) probe.light(profile, profile.lamps);
+    probed = sky;
     shines.light(profile);
-    shore.light(dusk);
+    shore.light(glow);
   }
   light(time, regionLight(time, { above: true }), ground(0, 0));
   lifetime.defer(closePlanWorker);
@@ -297,7 +299,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
         shines.mesh.visible = false;
       }
     },
-    update(seconds, camera, reduced, target) {
+    update(seconds, camera, reduced, target, casting) {
       const end = reachAround(data.manifest.bounds, target);
       reach.aim(target, end);
       film.reach(end);
@@ -314,7 +316,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
       detailRange.update(camera, target);
       props.update(camera);
       sky.follow(camera);
-      lighting.follow(camera);
+      lighting.follow(camera, casting);
       return reflectionUpdated;
     },
     light,
@@ -366,8 +368,8 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
         function* () { props.add('ring', [0, 0], yield* facadePropSteps(near.structures.buildings, replaced, faced, { ground: terrainAt, built: areaIndex(own.structures.buildings), street: streetIndex(near) })); },
         function* (group) {
           const more = yield* streetObjectSteps(group, nearStreet, roadAt, mats, [], () => false);
-          more.light(lampsOn);
-          ringLight.push(profile => more.light(profile.lamps));
+          more.light(lastProfile.glow);
+          ringLight.push(profile => more.light(profile.glow));
         },
         group => fixtureSteps(group, nearStreet, roadAt, () => false),
         group => parkingSteps(group, near, terrainAt, mats.laneWhite, () => false),
@@ -398,7 +400,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
           reach.add(group);
           keepOnGpuOnly(world);
           group.updateMatrixWorld(true);
-          shops(lampsOn);
+          shops(lastProfile.glow);
           renderer.shadowMap.needsUpdate = true;
         }
       } while (performance.now() < until);

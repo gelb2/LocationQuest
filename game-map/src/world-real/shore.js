@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { shoreline } from '../mapped/shoreline.js';
 import { isWide, waterLevel, wideLevels } from '../mapped/water-level.js';
 
+const byDay=new THREE.Color('#c2d5ad'),byLamps=new THREE.Color('#ada88b');
+
 export function makeShoreHighlights(data) {
   const positions=[], uv=[], brook=waterLevel(data), levels=wideLevels(data), owners=new Map(data.surface.water.map(item=>[item.id,item]));
   let along=0;
@@ -50,7 +52,7 @@ export function makeShoreHighlights(data) {
   });
   return {
     mesh:new THREE.Mesh(geo,material),
-    light(dusk){material.uniforms.tint.value.set(dusk?'#ada88b':'#c2d5ad');},
+    light(glow){material.uniforms.tint.value.copy(byDay).lerp(byLamps,glow);},
     tick(now){material.uniforms.elapsed.value=now;},
   };
 }

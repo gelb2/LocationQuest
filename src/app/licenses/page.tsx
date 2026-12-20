@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Metadata } from 'next'
 import seoulSources from './seoul-sources.json'
+import timelapse from './timelapse-mit.json'
 
 // 정본: [지형 데이터·렌더러 인계](../../../design/TERRAIN-DATA-CANON.md) · [PRD LQ-05](../../../PRD.md#첫-시험-범위)
 // The notices the map data licenses ask for, moved off the first screen (사용자 지시 2026-12-06). The 3D map keeps its own source panel.
@@ -66,7 +67,9 @@ export default function Licenses() {
     <h2>오픈소스</h2>
     <ul className="credits">{software.filter(item => versions[item.pkg]).map(item => <li key={item.pkg}>
       <strong>{item.name}</strong> {versions[item.pkg]}<br />{item.use} · {item.license}
-    </li>)}<li><strong>Three.js</strong> r128<br />게임 모드 시안 · MIT</li></ul>
+    </li>)}<li><strong>Three.js</strong> r128<br />게임 모드 시안 · MIT</li>
+      <li><strong>{timelapse.name}</strong><br /><a href={timelapse.url}>{timelapse.from}</a> · 3D 지도의 타임랩스 바가 본뜬 코드 · MIT
+        <details><summary>MIT 라이선스 전문</summary>{timelapse.license.split('\n\n').map(part => <p lang="en" key={part}>{part}</p>)}</details></li></ul>
     <p>숫자 글꼴 Barlow Condensed · SIL Open Font License 1.1</p>
   </article>
 }

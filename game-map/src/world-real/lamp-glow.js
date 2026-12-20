@@ -38,5 +38,9 @@ export function makeLampGlow(group, lamps, ground, shelters = []) {
   halos.name = 'Lamp halos';
   pools.visible = halos.visible = false;
   group.add(pools, halos);
-  return dusk => { pools.visible = halos.visible = dusk; };
+  return glow => {
+    pools.visible = halos.visible = glow > 0;
+    pools.material.opacity = glow;
+    halos.material.opacity = glow * .8;
+  };
 }

@@ -1,38 +1,53 @@
 import * as THREE from 'three';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
-/** What polished surfaces mirror: the sky, the sun's side of it and the roofs across the street. */
-export function environmentLight(renderer, profile) {
-  const width = 256, height = 128;
-  const texture = new THREE.DataTexture(new Uint8Array(width * height * 4), width, height);
-  const sun = new THREE.Vector3(...profile.sun.position).normalize();
-  const [zenith, horizon, low, ground] = profile.sky.gradient.map(value => new THREE.Color(value));
-  const glow = new THREE.Color(profile.sun.color).multiplyScalar(.71);
-  const color = new THREE.Color(), reflection = new THREE.Color();
-  const pixels = texture.image.data;
-  for (let row = 0; row < height; row++) {
-    const latitude = ((row + .5) / height - .5) * Math.PI;
-    const up = Math.sin(latitude), radial = Math.cos(latitude);
-    for (let column = 0; column < width; column++) {
-      const longitude = ((column + .5) / width - .5) * 2 * Math.PI;
-      const sunDot = radial * (Math.cos(longitude) * sun.x + Math.sin(longitude) * sun.z) + up * sun.y;
-      if (up >= 0) color.copy(horizon).lerp(zenith, Math.pow(up, .70));
-      else color.copy(low).lerp(ground, Math.min(1, -up * 9)).multiplyScalar(.62);
-      const amount = Math.pow(Math.max(0, sunDot), 19) * Math.max(0, Math.min(1, up * 8));
-      color.add(reflection.copy(glow).multiplyScalar(amount));
-      const roof = .05 + .30 * ((Math.sin(Math.floor(column / 7) * 12.9898) * 43758.5453 % 1 + 1) % 1) ** 1.6;
-      if (up > -.02 && up < roof) color.lerp(ground, .8).multiplyScalar(.62);
-      const offset = (row * width + column) * 4;
-      pixels[offset] = Math.round(Math.min(1, color.r) * 255);
-      pixels[offset + 1] = Math.round(Math.min(1, color.g) * 255);
-      pixels[offset + 2] = Math.round(Math.min(1, color.b) * 255);
-      pixels[offset + 3] = 255;
-    }
-  }
-  texture.mapping = THREE.EquirectangularReflectionMapping;
-  texture.magFilter = texture.minFilter = THREE.LinearFilter;
-  texture.needsUpdate = true;
-  const generator = new THREE.PMREMGenerator(renderer), target = generator.fromEquirectangular(texture);
-  generator.dispose();
-  texture.dispose();
-  return target;
+const width = 256, height = 128;
+
+/** The heights of the roofs across the street, one for every seven columns of the picture, as a share of the way up. */
+const roofs = Array.from({ length: Math.ceil(width / 7) }, (_, block) => .05 + .30 * ((Math.sin(block * 12.9898) * 43758.5453 % 1 + 1) % 1) ** 1.6);
+
+const fragmentShader = `
+  uniform vec3 zenith, horizon, low, ground, glow, sun;
+  uniform float roofs[${roofs.length}];
+  void main() {
+    float column = floor(gl_FragCoord.x), latitude = (gl_FragCoord.y / ${height}. - .5) * PI, longitude = (gl_FragCoord.x / ${width}. - .5) * PI2;
+    float up = sin(latitude), around = cos(latitude);
+    float aim = around * (cos(longitude) * sun.x + sin(longitude) * sun.z) + up * sun.y;
+    vec3 color = up >= 0. ? mix(horizon, zenith, pow(up, .70)) : mix(low, ground, min(1., -up * 9.)) * .62;
+    color += glow * pow(max(0., aim), 19.) * clamp(up * 8., 0., 1.);
+    float roof = roofs[int(column / 7.)];
+    if (up > -.02 && up < roof) color = mix(color, ground, .8) * .62;
+    gl_FragColor = vec4(min(color, 1.), 1.);
+  }`;
+
+/** What polished surfaces mirror: the sky, the sun's side of it and the roofs across the street.
+ * One picture, one generator and one target serve the whole day: drawing the sky again for another sun makes nothing new on the GPU. */
+export function environmentLight(renderer) {
+  const picture = new THREE.WebGLRenderTarget(width, height, { depthBuffer: false });
+  picture.texture.mapping = THREE.EquirectangularReflectionMapping;
+  const uniforms = { roofs: { value: roofs }, sun: { value: new THREE.Vector3() }, ...Object.fromEntries(['zenith', 'horizon', 'low', 'ground', 'glow'].map(name => [name, { value: new THREE.Color() }])) };
+  const material = new THREE.ShaderMaterial({ uniforms, fragmentShader: '#include <common>\n' + fragmentShader, vertexShader: 'void main() { gl_Position = vec4(position.xy, 1., 1.); }', depthTest: false, depthWrite: false, toneMapped: false });
+  const quad = new FullScreenQuad(material), generator = new THREE.PMREMGenerator(renderer);
+  let target;
+  return {
+    get texture() { return target.texture; },
+    draw(profile) {
+      const [zenith, horizon, low, ground] = profile.sky.gradient;
+      for (const [name, color] of Object.entries({ zenith, horizon, low, ground, glow: profile.sun.color })) uniforms[name].value.set(color);
+      uniforms.glow.value.multiplyScalar(.71);
+      uniforms.sun.value.set(...profile.sun.position).normalize();
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(picture);
+      quad.render(renderer);
+      renderer.setRenderTarget(before);
+      target = generator.fromEquirectangular(picture.texture, target);
+    },
+    dispose() {
+      target?.dispose();
+      picture.dispose();
+      generator.dispose();
+      material.dispose();
+      quad.dispose();
+    },
+  };
 }

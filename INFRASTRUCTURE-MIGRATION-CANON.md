@@ -252,7 +252,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 - **DB 연결.** `AppServer`가 하나라서 연결 네 개를 요청끼리 나눠 쓴다. Hyperdrive는 쓰지 않는다.
 - **닫아 둔 것.** 로컬 시험 로그인과 약관 초안은 워커에서 항상 닫힌다. `/_next/image`는 404다.
 - **비밀값.** `DATABASE_URL`, `LOCATIONQUEST_EVIDENCE_DATABASE_URL`, `LOCATIONQUEST_OFFER_KEY`, `LOCATIONQUEST_OPERATOR_KEY`, `LOCATIONQUEST_MCP`를 `wrangler secret`으로 둔다. 2026-12-20 두 키는 새로 만들었다. 읽을 수 없으므로 옮기지 않고 다시 만든다. 운영 주소는 [워커 설정](wrangler.jsonc)의 `vars`, 지도 판본 `LQ_MAP_EDITION`은 릴리스가 넣는다.
-- **되돌리기.** 워커의 앞 판으로는 `wrangler rollback`, Vercel로는 `vercel rollback <v1.0.25 배포 주소> -y`다. DB는 함께 쓰므로 그대로다.
+- **되돌리기.** 워커의 앞 판으로는 `wrangler rollback`, Vercel로는 `vercel rollback https://locationquest-fomo6w9lj-gelb2s-projects.vercel.app -y`(v1.0.25)다. DB는 함께 쓰므로 그대로다.
 - **잰 값(2026-12-20, 운영 워커).** 주소 23개의 응답 코드가 Vercel과 같았다. `/api/health` 1.1~1.5초, 첫 화면 0.6초. 비밀번호 계산 10번(CPU 약 1초)을 한 요청에 넣은 시험 워커와 연속 80건이 모두 200이었다.
 - **로컬 확인.** `npm run build:cloudflare` 뒤 `LQ_ROOT=$PWD LQ_PORT=43910 LQ_HOST=cloudflare python3 .agents/team/tools/server.py`가 일회용 DB에 이어 wrangler로 띄운다. 사진 처리는 `npm run check:photos`, 화면 저장은 [시험](cloudflare/cache.test.mjs)으로 본다.
 

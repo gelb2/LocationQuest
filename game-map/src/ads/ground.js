@@ -155,9 +155,9 @@ export async function prepareGroundAds({ renderer, scene, base, world, provider 
         results.forEach((result, index) => next[index].gate.update(at, result, active));
       }, error => { measuring = false; console.error(error); });
     },
-    /** 가로등이 켜지면(밤·노을) 전광판과 조명 광고를 밝힌다. */
-    light(lamps) {
-      for (const slot of slots) panelMaterials[slot].emissiveIntensity = glow[slot][lamps ? 1 : 0];
+    /** 가로등이 켜지는 만큼(0~1) 전광판과 조명 광고를 밝힌다. */
+    light(level) {
+      for (const slot of slots) panelMaterials[slot].emissiveIntensity = glow[slot][0] + (glow[slot][1] - glow[slot][0]) * level;
     },
     dispose() {
       scene.remove(group);
