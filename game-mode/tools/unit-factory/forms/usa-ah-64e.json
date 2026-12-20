@@ -851,7 +851,21 @@
     "앞의 큰 바퀴 두 개와 작은 꼬리 바퀴",
     "기수의 센서 덩어리와 아래 기관포"
   ],
-  "paint": {"colors": ["#484d43"], "kind": "solid", "cut": [0], "dust": 0.06, "wear": 0.18},
+  "paint": {
+    "colors": [
+      "#484d43"
+    ],
+    "seed": 5806,
+    "dust": 0.06,
+    "wear": 0.18,
+    "kind": "solid",
+    "cut": [
+      0
+    ],
+    "scale": 2.2,
+    "rough": 0.78,
+    "metal": 0.22
+  },
   "seen": {
     "IAF AH-64E Apache in Aero India 2023 1.jpg": "앞",
     "FRBR 240726 AH-64E Apache Guardian ZM713 03.jpg": "앞",

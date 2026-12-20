@@ -63,5 +63,11 @@
       "author": "Rhk111",
       "sha256": "936d543bf1c8f01ac20129daaa42d035e6c95b52dd8a4aa76b7cdc7ee443ebe9"
     }
-  ]
+  ],
+  "upperView": {
+    "page": "https://go.seoul.co.kr/news/newsView.php?id=20260924030002",
+    "image": "https://img.seoul.co.kr/img/upload/2026/09/23/SSC_20260923225400.jpg.webp",
+    "sha256": "55d449e7c154f64bd0bb57e3401d6c5d636140c7e490accd2014af04eaa1a3b4",
+    "note": "복좌형 실기의 날개·동체 윗면을 단좌형 모형과 대조했다."
+  }
 }
