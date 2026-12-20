@@ -5,6 +5,7 @@ import { hooks } from './hooks.js';
 import { wireDecks } from './decks.js';
 import { wireGround } from './ground.js';
 import { wireRoads } from './roads.js';
+import { wireRecoil } from './recoil.js';
 import { wireRuins } from './ruins.js';
 import { wireStreets } from './streets.js';
 import { wireTally } from './tally.js';
@@ -30,6 +31,7 @@ export function wireField(renderer, world, start) {
   };
   wireTally(world);
   wireGround(world);
+  wireRecoil();
   wireRuins(renderer, world);
   wireDecks(renderer, world);
   const streets = wireStreets(renderer, world);

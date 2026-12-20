@@ -74,7 +74,6 @@ class GameAudio extends HeavyTankAudio {
   playBuildingChip(at) { if (!this._file('BuildingChip', { at })) super.playBuildingChip(); }
   playBuildingCollapse(isTall = false, at) {
     if (!this._file(isTall ? 'BuildingCollapse_tall' : 'BuildingCollapse_low', { at })) super.playBuildingCollapse(isTall);
-    this._file('Scream', { at, gain: 0.8 });          // 먼 곳의 군중 비명: 파일이 있을 때만
   }
   playEnemyCannon(vol = 0.45, at) { if (!this._file('EnemyCannon', { at, gain: vol / 0.45 })) super.playEnemyCannon(vol); }
   playEnemyMG(vol = 0.22, at) { if (!this._file('EnemyMG', { at, gain: vol / 0.22 })) super.playEnemyMG(vol); }
