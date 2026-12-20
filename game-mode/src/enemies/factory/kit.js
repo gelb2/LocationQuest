@@ -115,7 +115,7 @@ export function roadWheel(yard, { x, y, z, r, width, side: s, k = 1, steel = 'pa
   for (const i of yard.tier ? [0] : [-1, 1]) {
     const w = yard.tier ? width : half, dx = i * (half + gap) / 2;
     put(lathe([[-w / 2, r * .8], [-w / 2, r * .97], [-w / 2 + .02, r], [w / 2 - .02, r], [w / 2, r * .97], [w / 2, r * .8]], seg, 'x'), 'rubber', dx, 2);
-    if (i >= 0) put(lathe([[-w / 2, 0], [w * .18, r * .18], [w * .12, r * .42], [w * .38, r * .62], [w * .44, r * .82], [-w / 2, r * .82]], seg, 'x', .35), steel, dx, 1);
+    if (i >= 0) put(lathe([[-w / 2, r * .82], [w * .44, r * .82], [w * .38, r * .62], [w * .12, r * .42], [w * .18, r * .18], [w * .2, 0]], seg, 'x', .35), steel, dx, 1);
   }
   put(lathe([[-.02, r * .3], [width * .55, r * .28], [width * .6, r * .2], [width * .62, 0]], yard.seg(12), 'x'), steel, 0, 1);
   if (!yard.tier) for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; yard.add(tube(.016, .016, .03, 6, 'x'), 'steel', { at: [x + s * width * .5, y + sin(a) * r * .36, z + cos(a) * r * .36], wheel, zone: 'wheel' }); }
