@@ -94,7 +94,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       // A map opened again where it was left builds the tiles there first.
       const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
       const at = modelAt(spot) ?? spot?.point;
-      const begin = tiles.battle ? (({ at: [x, z] }) => [x, 0, z])((await import('../battle/index.js')).battleStart(world.frame)) : kept ? [kept.target[0], 0, kept.target[2]] : at ? [at[0], 0, at[1]] : tiles.at ? [tiles.at[0], 0, tiles.at[1]] : [middle[0], 0, middle[1]];
+      const begin = tiles.battle ? (({ at: [x, z] }) => [x, 0, z])((await import('../battle/index.js')).battleStart(world.frame, tiles)) : kept ? [kept.target[0], 0, kept.target[2]] : at ? [at[0], 0, at[1]] : tiles.at ? [tiles.at[0], 0, tiles.at[1]] : [middle[0], 0, middle[1]];
       await world.opening(new THREE.Vector3(...begin), tiles.battle || (kept ? kept.close : Boolean(spot)));
       // The places' heights come from the tiles now that the ground under them has arrived.
       for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
@@ -153,7 +153,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // 전투는 켠 주소에서만 코드를 받고, 로딩 화면에서 탱크와 셰이더까지 준비한다.
     let battle;
     if (tiles?.battle) {
-      battle = await (await import('../battle/index.js')).openBattle({ renderer, world, sun: world.sun });
+      battle = await (await import('../battle/index.js')).openBattle({ renderer, world, sun: world.sun, tiles });
       lifetime.defer(battle.dispose);
       cameras.release();
     }
@@ -319,14 +319,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const sharp = renderer.getPixelRatio();
     // Keep the initial drawing buffer in the two Seoul districts even under sustained load.
     const fixed = tiles?.city?.id === 'seoul';
-    const budget = frameBudget(sharp, {
+    const passes = {
       resize(ratio) {
         renderer.setPixelRatio(ratio);
         resize();
         dirty = true;
       },
       steps: ['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); dirty = true; }),
-    }, fixed ? { least: sharp } : undefined);
+    };
+    // 전투는 어느 도시에서나 60프레임을 먼저 지킨다(battle/pace.js).
+    const budget = battle ? battle.pace(sharp, passes) : frameBudget(sharp, passes, fixed ? { least: sharp } : undefined);
     let margin = growMargin.start, onTime = 0, previous, waited = 0;
     lifetime.defer(runFrames(now => {
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
@@ -367,7 +369,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       markers.draw(camera, active, near);
       measure?.after(now);
       dirty = reflectionUpdated;
-      if (!world.board && !battle && last && !reduced) budget.frame(now - last);
+      if (!world.board && last && !reduced) budget.frame(now - last);
       last = now;
     }
     /** The sun that the edge of a building uncovers or hides changes the opening of the lens over a third of a second, and is looked up four times a second. */

@@ -1,25 +1,27 @@
-// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 지도(world-real/map.js)가 주소의 battle= 을 보고 로딩 중에 부른다. 지도의 장면·조각·빛·하늘을 그대로 쓰고 탱크와 전투만 얹는다.
 import * as THREE from 'three';
 import { host } from './host.js';
 import { hooks } from './hooks.js';
 import { openHud } from './hud.js';
+import { battlePace } from './pace.js';
+import starts from './starts.json' with { type: 'json' };
 import { lit, reflectSky } from './three.js';
 
 // 조각은 전투 코드보다 먼저 서기 시작한다. 그동안 선 것을 모아 두었다가 잇는다.
 hooks.opened = tile => hooks.tiles.set(tile.id, tile);
 hooks.closed = tile => hooks.tiles.delete(tile.id);
 
-// 경안천 송정교 남쪽 110m, 광주대로 위. 좌표는 경안천 구역의 원점 기준이다.
-const spawn = { region: 'gyeongan', at: [-3, -120], yaw: Math.PI };
-export const battleStart = frame => {
-  const [dx, dz] = frame.shift(spawn.region);
-  return { at: [spawn.at[0] + dx, spawn.at[1] + dz], yaw: spawn.yaw };
+// 광주는 경안천 송정교 남쪽 110m, 광주대로 위다. 서울의 구역마다 시작하는 자리는 조각 자료에서 고른다(start.js, tools/battle-starts.mjs). 좌표는 그 구역의 원점 기준이다.
+const spots = { gyeongan: { at: [-3, -120], yaw: Math.PI }, ...starts };
+export const battleStart = (frame, { region }) => {
+  const [dx, dz] = frame.shift(region), { at, yaw } = spots[region];
+  return { at: [at[0] + dx, at[1] + dz], yaw };
 };
 
-export async function openBattle({ renderer, world, sun }) {
+export async function openBattle({ renderer, world, sun, tiles }) {
   host.canvas = renderer.domElement;
-  const reveal = openHud(renderer.domElement);
+  const reveal = openHud(renderer.domElement, tiles.city);
   const { update } = await import('../../../game-mode/src/frame.js');
   const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { field }, { late }, { muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemySharedMuzzleLight }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
@@ -37,7 +39,7 @@ export async function openBattle({ renderer, world, sun }) {
   const dust = makeDust(), noise = noiseMap(), flames = makeFlames(dust.shared, noise);
   sprites.share(dust.shared, noise);
   scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh);
-  const { tracks } = wireField(renderer, world, battleStart(world.frame));
+  const { tracks } = wireField(renderer, world, battleStart(world.frame, tiles), tiles.city);
   field.reservePieces();
   for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
   for (const each of bombParts) batches.reserve(each.geometry, each.material, 8);
@@ -76,17 +78,17 @@ export async function openBattle({ renderer, world, sun }) {
     stagingPad.visible = loose;
   }
 
-  // 자동 전투의 난수는 씨앗에서만 뽑는다. 소리는 따로 뽑는다.
+  // 주소에 seed= 가 있으면 전투의 난수를 씨앗에서만 뽑는다. 소리는 따로 뽑는다.
   const native = Math.random;
   let state = field.seed >>> 0 || 1;
   const seeded = () => { state = state + 0x6D2B79F5 | 0; let t = Math.imul(state ^ state >>> 15, 1 | state); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  if (field.sim) {
+  if (field.seeded) {
     for (let kind = Object.getPrototypeOf(audio); kind !== Object.prototype; kind = Object.getPrototypeOf(kind)) for (const name of Object.getOwnPropertyNames(kind)) if (/^(play|update)/.test(name) && !Object.hasOwn(audio, name)) {
       const play = audio[name];
       audio[name] = (...args) => { const now = Math.random; Math.random = native; try { return play.apply(audio, args); } finally { Math.random = now; } };
     }
-    makePilot(seeded);
   }
+  makePilot(field.seeded ? seeded : native, renderer.domElement);
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   let last, held = false, shade = false, shaded = 0;
@@ -108,12 +110,12 @@ export async function openBattle({ renderer, world, sun }) {
       for (const tile of field.tiles.values()) tile.details?.sightOf(tile.offset, sight, looked);
     }
   }
-  const pace = { update: 0, show: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
+  const cost = { update: 0, show: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
   function step(now) {
     if (held) return;
     const real = last === undefined ? 0 : (now - last) / 1000, dt = Math.min(.05, real), began = performance.now();
     last = now;
-    if (field.sim) Math.random = seeded;
+    if (field.seeded) Math.random = seeded;
     // 검수용: 한 프레임에 여러 걸음을 돌려 긴 주행을 줄인다.
     for (let more = debug && window.__battle?.rate || 1; more > 0; more--) try {
       field.tick++; field.clock += dt;
@@ -136,7 +138,7 @@ export async function openBattle({ renderer, world, sun }) {
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
-    pace.update = middle - began; pace.show = performance.now() - middle;
+    cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);
 
@@ -154,7 +156,7 @@ export async function openBattle({ renderer, world, sun }) {
   }
   rehearse();
   const battle = {
-    camera, target: late.camTarget, step,
+    camera, target: late.camTarget, step, pace: (...args) => battle.budget = battlePace(...args),
     /** 첫 그림을 그린 뒤 부른다. */
     opened() {
       for (const root of [...samples.children]) root.removeFromParent();
@@ -171,6 +173,6 @@ export async function openBattle({ renderer, world, sun }) {
     resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
     dispose() { shadows.dispose(); scene.removeFromParent(); },
   };
-  if (debug) window.__battle = { hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, pace, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
+  if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }

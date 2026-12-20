@@ -66,9 +66,10 @@ export function startMappedExplorer(configuration) {
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
   let lite, tileIndex, opened, areas, kept;
   // The city the address names (geodata/cities.json): its files lie under its own path, and it has its own regions.
-  // 전투(battle=)는 광주의 3D 조각 지도에서만 켠다. 시작 자리가 있는 구역을 연다.
-  const battle=configuration.has('battle')&&cityFor(configuration).id==='gwangju'&&!board;
-  if(battle)configuration.set('region','gyeongan');
+  // 전투(battle=)는 두 도시의 3D 조각 지도에서 켠다. 광주는 시작 자리가 있는 구역을, 서울은 주소의 구역을 연다. 서울에서 구역을 적지 않으면 종로·광화문이다.
+  const battle=configuration.has('battle')&&!board;
+  if(battle&&cityFor(configuration).id==='gwangju')configuration.set('region','gyeongan');
+  else if(battle&&!cityFor(configuration).regions.some(({id})=>id===configuration.get('region')))configuration.set('region','jongno');
   const city=cityFor(configuration), base=import.meta.env.BASE_URL+city.path, regions=city.regions;
   const indexed=loadTileIndex(base).catch(error=>{console.error(error);return null;});
   let live, watch, network, goal, walked;
