@@ -103,7 +103,7 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5';
   document.body.append(canvas);
-  const nodes = Array.from(document.querySelectorAll('#battle-map, #battle-cam, #fire-pad, #stick-base, #battle-display .field-status'));
+  const nodes = Array.from(document.querySelectorAll('#battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status'));
   const zones = new Float64Array((nodes.length + 1) * 4);
   let nZones = 0, width, height, scale, ratio, phone;
   function measure() {
