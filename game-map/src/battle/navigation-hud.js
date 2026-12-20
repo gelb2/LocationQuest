@@ -1,28 +1,17 @@
-import { loadTileAreas } from '../mapped/load-tiles.js';
-import { areaNamer } from '../mapped/tile-index.js';
+import { dongTracker, loadDongs, nextDong } from './navigation-dongs.js';
+import { locationLabel } from './navigation-label.js';
 import { destinationLoop, destinationPresets, destinationQuery } from './navigation-stops.js';
 import { largeMap, smallMap } from './navigation-maps.js';
 
 export function mountNavigation(field, { index, city, base }, frame, starts, tank, query, contacts) {
   const nav = field.navigation, presets = destinationPresets(city.id, frame, starts);
   const contains = (x, z) => Object.hasOwn(index.tiles, frame.at(x, z));
-  const nearest = (x, z) => {
-    let least = Infinity, best;
-    for (const { name, at } of presets) {
-      const gap = Math.hypot(x - at[0], z - at[1]);
-      if (gap < least) { least = gap; best = name; }
-    }
-    return best;
-  };
-  let named, loop;
-  const name = (x, z) => named?.(x, z) || nearest(x, z);
-  function set(stops) { loop = undefined; nav.set(stops); }
+  const controller = new AbortController(), { position } = tank;
+  let areas, track, here = 0, goal, there = 0, loop;
+  const name = (x, z) => areas?.name(areas.at(x, z)) ?? '';
+  const nameStops = stops => { if (areas) for (const stop of stops) stop.name ||= name(...stop.at); };
+  function set(stops) { loop = undefined; nameStops(stops); nav.set(stops); }
   const address = destinationQuery(query.get('to'), frame, contains, name);
-  loadTileAreas(base).then(areas => {
-    if (!areas) return;
-    named = areaNamer(areas, frame);
-    for (const stop of address) stop.name = name(...stop.at);
-  });
   if (address.length) set(address);
   else if (city.id === 'seoul' && !document.body.hasAttribute('data-battle-lab')) {
     loop = destinationLoop(presets, tank.position.x, tank.position.z);
@@ -31,18 +20,27 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   }
   const mini = smallMap(field, frame, contacts), large = largeMap(nav, mini.button, name, contains, set, contacts);
   nav.showMap();
-  const label = document.getElementById('battle-destination');
-  let shown, tenth, destination;
+  const show = locationLabel(document.getElementById('battle-destination'));
+  loadDongs(base, nav.grid, controller.signal).then(value => {
+    if (!value || controller.signal.aborted) return;
+    areas = value;
+    nameStops(nav.stops);
+    track = dongTracker(areas);
+    large.dongs(areas.labels);
+  });
   return {
     presets, set,
     draw(now) {
+      if (track) {
+        const current = track(position.x, position.z, now);
+        if (current !== here) { here = current; large.current(here, areas.name(here)); }
+        const stop = nav.stops[0];
+        if (stop !== goal) { goal = stop; there = goal ? areas.at(...goal.at) : 0; }
+        const next = nextDong(here, there, nav.paths.length > 0);
+        show(areas.name(here), areas.name(next), next ? Math.round(nav.remaining / 100) : -1);
+      }
       mini.draw(now); large.draw(now);
-      const stop = nav.stops[0], km = Math.round(nav.remaining / 100);
-      if (stop?.name === destination && km === tenth) return;
-      destination = stop?.name; tenth = km;
-      const text = stop ? destination + ' ' + (km / 10).toFixed(1) + 'km' : '';
-      if (text !== shown) label.textContent = shown = text;
     },
-    dispose() { large.dispose(); mini.dispose(); },
+    dispose() { controller.abort(); large.dispose(); mini.dispose(); },
   };
 }

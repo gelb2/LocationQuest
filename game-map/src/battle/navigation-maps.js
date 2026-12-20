@@ -1,3 +1,4 @@
+import { mapDongLabels } from './navigation-map-labels.js';
 import { visitOrder } from './navigation-stops.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
@@ -113,7 +114,7 @@ export function largeMap(nav, button, name, contains, set, contacts) {
   document.getElementById('battle-hud').append(dialog);
   const canvas = dialog.querySelector('canvas'), ctx = canvas.getContext('2d');
   const [clear, go] = dialog.querySelectorAll('button'), distance = dialog.querySelector('output');
-  const pointers = new Map(), p = tankRoot.position;
+  const pointers = new Map(), p = tankRoot.position, dongs = mapDongLabels(ctx);
   let raster, stops = [], paths = [], scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1, moved, editing, request = 0, drawn = -Infinity;
   const order = () => visitOrder(stops);
   const measure = new ResizeObserver(() => {
@@ -136,12 +137,14 @@ export function largeMap(nav, button, name, contains, set, contacts) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.fillStyle = ground; ctx.fillRect(0, 0, width, height);
     cityBackground(ctx, raster, nav.grid, x, z, scale);
+    const tankX = (p.x - x) * scale, tankY = (p.z - z) * scale;
+    dongs.draw(x, z, scale, width, height, tankX, tankY);
     ctx.beginPath(); ctx.strokeStyle = route; ctx.lineWidth = 2.5;
-    ctx.moveTo((p.x - x) * scale, (p.z - z) * scale);
+    ctx.moveTo(tankX, tankY);
     for (const points of paths) track(ctx, points, 0, x, z, scale, true);
     ctx.stroke();
     contacts.map(ctx, x, z, scale, width, height, 5, now);
-    ctx.fillStyle = '#f9f3e6'; ctx.beginPath(); ctx.arc((p.x - x) * scale, (p.z - z) * scale, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f9f3e6'; ctx.beginPath(); ctx.arc(tankX, tankY, 3, 0, Math.PI * 2); ctx.fill();
     ctx.font = '700 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     stops.forEach(({ at }, i) => {
       const a = (at[0] - x) * scale, b = (at[1] - z) * scale;
@@ -149,6 +152,7 @@ export function largeMap(nav, button, name, contains, set, contacts) {
       ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a - 8, b - 12); ctx.quadraticCurveTo(a - 12, b - 27, a, b - 27); ctx.quadraticCurveTo(a + 12, b - 27, a + 8, b - 12); ctx.fill();
       if (i) { ctx.fillStyle = ground; ctx.fillText(i, a, b - 18); }
     });
+    dongs.tank();
   }
   function redraw() {
     const wanted = ++request;
@@ -218,6 +222,7 @@ export function largeMap(nav, button, name, contains, set, contacts) {
   }
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
   return {
+    dongs: dongs.dongs, current: dongs.current,
     draw(now) { if (dialog.open && now - drawn >= 100) paint(now); },
     dispose() { measure.disconnect(); raster?.image.close(); dialog.remove(); },
   };

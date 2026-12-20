@@ -67,7 +67,20 @@ body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
   color: inherit; text-shadow: inherit; white-space: nowrap; font: 500 13px/1.4 ui-monospace, monospace;
 }
 #battle-helm { font-weight: inherit; }
-#battle-destination:not(:empty) { display: block; font: 700 16px/1.4 system-ui, sans-serif; }
+#battle-destination:not([hidden]) {
+  display: flex; align-items: center; justify-content: center; gap: .42em;
+  font: 600 16px/1.4 system-ui, sans-serif;
+}
+#battle-destination .battle-current { position: relative; color: #fff; }
+#battle-destination .battle-current strong { font-weight: 750; }
+#battle-destination .battle-prior { position: absolute; left: 50%; transform: translateX(-50%); opacity: 0; }
+#battle-destination .battle-next:not([hidden]) { display: inline-flex; align-items: center; gap: .34em; color: #e1ded4; }
+#battle-destination svg { width: .85em; height: .66em; }
+@media (orientation: portrait) {
+  body[data-battle][data-device=phone] #battle-destination {
+    font-size: clamp(9px, calc((100vw - 30px) / max(1, var(--battle-location-chars, 1))), 16px);
+  }
+}
 #battle-hints { bottom: var(--battle-bottom); left: var(--battle-left); display: flex; gap: 16px; }
 #battle-hints[hidden] { display: none; }
 #battle-display kbd {
