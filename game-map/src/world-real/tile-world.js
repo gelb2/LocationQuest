@@ -1077,14 +1077,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (preparing) want.unshift(preparing);
     for (const tile of [...tiles.values()]) {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
-      if (away > kept && !want.includes(tile.id)) close(tile);
+      if (away > kept && !want.includes(tile.id) && !battle?.keepTile?.(tile)) close(tile);
     }
     let flying = [...tiles.values()].filter(tile => tile.state === 'fetching').length;
     for (const id of opened ? want : want.slice(0, 1)) {
       if (tiles.has(id) || flying >= fetching) continue;
       if (!slots.some(slot => !slot.tile)) {
         // The farthest tile no one needs gives up its slot.
-        const spare = [...tiles.values()].filter(tile => !want.includes(tile.id))
+        const spare = [...tiles.values()].filter(tile => !want.includes(tile.id) && !battle?.keepTile?.(tile))
           .sort((a, b) => Math.hypot(b.offset[0] - target.x, b.offset[1] - target.z) - Math.hypot(a.offset[0] - target.x, a.offset[1] - target.z))[0];
         if (!spare) break;
         close(spare);

@@ -125,6 +125,8 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     if (held || paused) { last = now; return; }
     const real = last === undefined ? 0 : (now - last) / 1000, dt = Math.min(.05, real), began = performance.now();
     last = now;
+    field.finishRuins();
+    field.ruinView(camera);
     if (field.seeded) Math.random = seeded;
     // 검수용: 한 프레임에 여러 걸음을 돌려 긴 주행을 줄인다.
     for (let more = debug && window.__battle?.rate || 1; more > 0; more--) try {
