@@ -2,7 +2,7 @@
 
 [안내](../../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../../PRD.md) · 정본: [지형 데이터와 렌더러 인계](../../../design/TERRAIN-DATA-CANON.md)
 
-구역 하나를 명령 하나로 만든다. 서울 여덟 구역(198조각)이 이 명령으로 지도에 들어간다. 2026-12-19에 멈춘 경위는 [경위서](../../../records/INCIDENT-SEOUL-FACTORY-20261219.md)에 있다.
+구역 하나를 명령 하나로 만든다. 서울에 닿는 762조각이 모두 이 명령으로 지도에 들어갔다. 구역은 관광지 8곳과 그 밖의 조각을 나눈 구 24개다. 2026-12-19에 멈춘 경위는 [경위서](../../../records/INCIDENT-SEOUL-FACTORY-20261219.md)에 있다.
 
 ```
 npm run factory -- run --zone gangnam            # 자료 읽기부터 지도에 넣기까지

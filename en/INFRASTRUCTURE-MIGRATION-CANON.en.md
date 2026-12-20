@@ -290,8 +290,8 @@ User instruction (2026-12-12): “Are you saying a Mac mini can’t run 2,3 proj
 
 - **LocationQuest.** The [3D map frame regression check](../verification/check-map-frames.mjs) acquires this lock after it acquires LocationQuest’s frame check lock. If another project holds it, the check waits up to 30 minutes. If the lock is still held, the check exits with `맥이 바빠 재지 못함` (Could not measure because the Mac is busy) (exit code 75). This does not count as a failure. The measurement criteria still require GPU usage by other programs to stay below 0.35 and core usage to stay below 90%. [Lock](../verification/machine-lock.mjs) · [Test](../verification/check-machine-lock.mjs)
 - **Other projects (shell).** Run each command separately in the shell that takes the measurement. `$$` is the PID of that shell, which stays running until the measurement finishes.
-  - Acquire (waits up to 30 minutes, returns 0 if acquired or 75 otherwise): `bash /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.agents/team/tools/gpu-lock.sh take DuskSortie $$`
-  - Release (only releases the lock owned by the calling shell’s PID): `bash /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/.agents/team/tools/gpu-lock.sh release $$`
+  - Acquire (waits up to 30 minutes, returns 0 if acquired or 75 otherwise): `bash <LocationQuest folder>/.agents/team/tools/gpu-lock.sh take DuskSortie $$`
+  - Release (only releases the lock owned by the calling shell’s PID): `bash <LocationQuest folder>/.agents/team/tools/gpu-lock.sh release $$`
   - Configure the [shell tool](../.agents/team/tools/gpu-lock.sh) with `GPU_MEASURE_LOCK` (directory) and `GPU_MEASURE_PATIENCE` (seconds).
 
 ### Deferring Frame Measurements
