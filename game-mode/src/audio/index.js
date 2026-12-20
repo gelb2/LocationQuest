@@ -14,6 +14,7 @@ class GameAudio extends HeavyTankAudio {
     this.fileBgm = null;
     this._bursts = {};
     this._hitAt = {};
+    this._casings = [];
     this.musicBus = null;
     this._forceSynth = false;
     this.mix = { music: 0.8, sfx: 1, musicMute: false, sfxMute: false };
@@ -85,6 +86,16 @@ class GameAudio extends HeavyTankAudio {
   playCramFire() { this.playBurst('CramFire'); }
   /** 탄환이 맞는 소리. what: concrete | metal | ground. 한꺼번에 쏟아지는 탄은 종류마다 0.05초에 한 번만 낸다. 파일이 없으면 false. */
   playBulletHit(what, at) { return this._spaced('BulletHit_' + what, at, 50); }
+  /** 탄피가 바닥에 처음 닿을 때. 주포 탄피는 하나씩, 부포 탄피는 0.4초에 셋 넘게 떨어지면 낱개 대신 무더기 소리 하나로 낸다. 새 소리 파일이 없으면 내지 않는다(원본의 맑은 울림은 쓰지 않는다, 사용자 지시 2026-12-20). */
+  playCasingDrop(isHeavy, at) {
+    if (isHeavy) return this._spaced('CasingDrop_large', at, 180);
+    const now = performance.now();
+    this._casings = this._casings.filter(time => now - time < 400);
+    this._casings.push(now);
+    if (this._casings.length > 3) return this._spaced('CasingPile', at, 900);
+    if (now - (this._hitAt.CasingPile ?? -1e9) < 900) return false;
+    return this._spaced('CasingDrop_small', at, 140);
+  }
   playBulletWhiz(at) { return this._spaced('BulletWhiz', at, 90); }
   _spaced(name, at, gap) {
     if (this._forceSynth || !this.lib.has(name)) return false;
@@ -214,6 +225,7 @@ export const AUDITION = {
   EnemyCannon: a => a.playEnemyCannon(0.45), EnemyMG: a => a.playEnemyMG(0.22),
   ArmorRicochet_small: a => a.playArmorRicochet(false), ArmorRicochet_large: a => a.playArmorRicochet(true),
   HmgShot: a => a.playHmgShot(), KashtanFire_loop: a => a.burstDemo('KashtanFire'), CramFire_loop: a => a.burstDemo('CramFire'),
+  CasingDrop_small: a => a.lib.play('CasingDrop_small'), CasingDrop_large: a => a.lib.play('CasingDrop_large'), CasingPile: a => a.lib.play('CasingPile'),
   BulletWhiz: a => a.playBulletWhiz(), BulletHit_concrete: a => a.playBulletHit('concrete'), BulletHit_metal: a => a.playBulletHit('metal'), BulletHit_ground: a => a.playBulletHit('ground'),
   JetApproach_loop: a => !a._forceSynth && a.jetDemo(), JetAway: a => !a._forceSynth && a.lib.play('JetAway'),
   JetFlyby: a => a.playJetFlyby(), BombWhistle: a => a.playBombWhistle(),
