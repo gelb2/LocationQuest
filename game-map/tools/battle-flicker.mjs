@@ -120,6 +120,15 @@ try {
         for (const list of [lists.opaque, lists.transmissive, lists.transparent]) for (const { id } of list) drawn.add(id);
         return newObjects;
       }
+      const owners = new Map(), effects = new Map(), causes = {};
+      function markUnits() {
+        owners.clear(); effects.clear();
+        for (const enemy of b.game.enemies) {
+          for (const root of [enemy.root, enemy.turretGrp, enemy.shadowMesh]) if (root) owners.set(root, enemy.id);
+          if (enemy.isJet && enemy.shadowMesh) effects.set(enemy.shadowMesh, 'jetShadow');
+          for (const key of ['muzzleFlash', 'mgFlash', 'coaxFlash', 'navStrobe', 'hpGroup']) if (enemy[key]) effects.set(enemy[key], key);
+        }
+      }
       let impact = 0;
       if (inspect && blast) field.blast = function(...args) { impact++; return blast.apply(this, args); };
       let previous, distance, peaks = 0, zoom = 0, flashes = 0, shotTotal = 0, shotsThisFrame = 0;
@@ -137,30 +146,35 @@ try {
         for (let i = 0; i < count; i += 4) sum += Math.abs(a[i] - b[i]) + Math.abs(a[i+1] - b[i+1]) + Math.abs(a[i+2] - b[i+2]);
         return sum / (width * height * 3);
       };
-      function walk(node, visible, unit, named, now, frame) {
+      function walk(node, visible, unit, named, now, frame, owner, effect) {
         const shown = visible && node.visible, model = unit || node.userData.unit;
         const label = node.name || named;
+        if (inspect) { owner = owners.get(node) ?? owner; effect = effects.get(node) ?? effect; }
         if (node.isMesh && (model || byType.test(label))) {
           const state = shown && camera.layers.test(node.layers) ? (node.isInstancedMesh ? node.count : node.geometry.instanceCount ?? 1) : 0;
           if (!names.has(node.id)) {
             names.set(node.id, node.name === 'Navigation strobe' ? node.name : model ? 'Unit' : label);
             parts.set(node.id, { name: node.name || label, geometry: node.geometry.type, use: node.material?.name });
           }
-          change(node.id, state, now, frame);
+          change(node.id, state, now, frame, owner, effect);
         }
-        for (const child of node.children) walk(child, shown, model, label, now, frame);
+        for (const child of node.children) walk(child, shown, model, label, now, frame, owner, effect);
       }
-      function change(id, state, now, frame) {
+      function change(id, state, now, frame, owner, effect) {
         const history = seen.get(id);
-        if (!history) { if (state) seen.set(id, { state, at: -Infinity, prior: null, frame }); return; }
+        if (!history) { if (state) seen.set(id, { state, at: -Infinity, prior: null, frame, owner }); return; }
         if (history.state !== state) {
           if (now - history.at < 1000 && history.prior === state && state > history.state) {
             const label = names.get(id);
             flickers[label] = (flickers[label] ?? 0) + 1;
-            if (flickers[label] <= 8) (samples[label] ??= []).push({ id, ...parts.get(id), seconds: (now - started) / 1000, from: state, via: history.state });
+            const cause = effect ?? (owner !== undefined && history.owner !== undefined && owner !== history.owner ? 'unitReuse' : label);
+            if (inspect) causes[cause] = (causes[cause] ?? 0) + 1;
+            const key = inspect ? cause : label;
+            if ((inspect ? causes[cause] : flickers[label]) <= 8) (samples[key] ??= []).push({ id, ...parts.get(id), seconds: (now - started) / 1000, quietMs: now - history.at, from: state, via: history.state, owner });
           }
           history.prior = history.state;
           history.state = state;
+          if (state) history.owner = owner;
           history.at = now;
         }
         history.frame = frame;
@@ -190,6 +204,7 @@ try {
         followCpu = poseCpu = 0;
         renderer.info.reset();
         if (timingOnly) return;
+        if (inspect) markUnits();
         walk(scene, true, false, '', now, frame);
         for (const [id, part] of seen) if (part.frame !== frame) change(id, 0, now, frame);
         const stats = field.stats, total = Object.values(stats.shots).reduce((sum, n) => sum + n, 0) + stats.buildings + stats.decks;
@@ -236,7 +251,7 @@ try {
         followCpu: look ? total(4) : null, poseCpu: total(5),
       };
       return { frames: draws.length, duration: (previous-started)/1000, p95: p95(frames.slice(1)), rafP95: p95(raf), viewCost, sight,
-        flickers, samples, flashes, flashesAt, zoom, peaks, ratios, cameraTrace, timing, strips, field: field.report() };
+        flickers, causes, samples, flashes, flashesAt, zoom, peaks, ratios, cameraTrace, timing, strips, field: field.report() };
     }, { seconds, position, yaw, record, inspect: values.inspect ?? values.video, timingOnly: values.timing, fixedRatio }));
     const { strips } = results;
     delete results.strips;
@@ -254,7 +269,7 @@ try {
       }, at), 'base64'));
       await writeFile(join(out, name + '.webm'), Buffer.concat(chunks));
     }
-    console.log(name, JSON.stringify({ p95: results.p95, rafP95: results.rafP95, viewCost: results.viewCost, frames: results.frames, flickers: results.flickers, flashes: results.flashes, zoom: results.zoom, ratios: results.ratios, errors: results.pageErrors }));
+    console.log(name, JSON.stringify({ p95: results.p95, rafP95: results.rafP95, viewCost: results.viewCost, frames: results.frames, flickers: results.flickers, causes: results.causes, flashes: results.flashes, zoom: results.zoom, ratios: results.ratios, errors: results.pageErrors }));
   }
 } finally {
   try { await browser?.close(); } finally {

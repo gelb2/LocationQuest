@@ -122,7 +122,7 @@ function copyOf(unit) {
     return { object, other, levels: levelsOf.get(like), material: object.material };
   }), shoes = made.trackShoeMesh;
   const blend = { value: 0 }, paints = new Map();
-  let level = 0, prior = 0, since, switched = -Infinity;
+  let level = 0, prior = 0, since, settled = -Infinity;
   function fadePaint(source, outgoing) {
     if (Array.isArray(source)) return source.map(material => fadePaint(material, outgoing));
     let pair = paints.get(source);
@@ -161,13 +161,14 @@ function copyOf(unit) {
         blend.value = Math.min(1, (time - since) / lodSeconds);
         if (blend.value < 1) return;
         finish();
+        settled = time;
       }
-      if (time - switched < 1.25) return;
+      if (time - settled < 1.25) return;
       const next = nearLevel(level === 0, distance, 66) ? 0 : nearLevel(level < 2, distance, 198) ? 1 : 2;
       if (next === level) return;
       prior = level;
       level = next;
-      since = switched = time;
+      since = time;
       blend.value = 0;
       for (const part of stepped) {
         const { object, other, levels } = part;
@@ -197,7 +198,7 @@ function copyOf(unit) {
       }
       for (const { object, levels } of stepped) object.geometry = levels[0];
       level = 0;
-      switched = -Infinity;
+      settled = -Infinity;
       finish();
       gear.forEach((mesh, i) => { mesh.instanceColor = spins[i]; });
       made.fillMat.color.copy(unit.fillMat.color);
