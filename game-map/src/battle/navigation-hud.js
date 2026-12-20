@@ -2,6 +2,7 @@ import { dongTracker, loadDongs, nextDong } from './navigation-dongs.js';
 import { locationLabel } from './navigation-label.js';
 import { destinationLoop, destinationPresets, destinationQuery } from './navigation-stops.js';
 import { largeMap, smallMap } from './navigation-maps.js';
+import { mapPlaces, mapRoads } from './navigation-map-places.js';
 
 export function mountNavigation(field, { index, city, base }, frame, starts, tank, query, contacts) {
   const nav = field.navigation, presets = destinationPresets(city.id, frame, starts);
@@ -18,7 +19,13 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     nav.set([loop()]);
     nav.onArrival = () => { if (loop) nav.stops.push(loop()); };
   }
-  const mini = smallMap(field, frame, contacts), large = largeMap(nav, mini.button, name, contains, set, contacts);
+  const mini = smallMap(field, frame, contacts);
+  const large = largeMap(nav, mini.button, name, contains, set, contacts, mapPlaces(city, frame, nav.grid), presets);
+  mini.button.addEventListener('click', () => {
+    mapRoads(base, nav.grid, controller.signal).then(data => {
+      if (!controller.signal.aborted) large.roads(data);
+    }).catch(() => {});
+  }, { once: true });
   nav.showMap();
   const show = locationLabel(document.getElementById('battle-destination'));
   loadDongs(base, nav.grid, controller.signal).then(value => {

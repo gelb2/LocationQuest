@@ -1,45 +1,105 @@
-const overlap = (ax, ay, aw, bx, by, bw) => Math.abs(ax - bx) < (aw + bw) / 2 + 6 && Math.abs(ay - by) < 16;
-const font = '600 12px system-ui', bold = '750 13px system-ui';
+const overlap = (ax, ay, aw, bx, by, bw) => Math.abs(ax - bx) < (aw + bw) / 2 + 6 && Math.abs(ay - by) < 18;
+const dongFont = '600 12px system-ui', bold = '750 13px system-ui';
+const styles = {
+  district: ['650 15px system-ui', '#b2c6bcbd'],
+  river: ['650 15px system-ui', '#a3cdef'],
+  dong: [dongFont, '#b8c0bac0'],
+  bridge: ['600 11px system-ui', '#a2b8c0'],
+  site: ['650 11px system-ui', '#d9e5de'],
+  preset: ['750 12px system-ui', '#ffb267'],
+};
+const icons = {
+  tower: 'M-3 4L0-5 3 4M-3-1H3M-5 4H5',
+  gate: 'M-5-1L0-5 5-1M-4 0H4M-3 0V4M3 0V4M-5 4H5',
+  station: 'M-4-4H4V2H-4ZM-4-1H4M-2 2L-4 5M2 2L4 5',
+  stadium: 'M-5-3Q0-5 5-3V3Q0 5-5 3ZM-3 0H3',
+  hall: 'M-5 4V-2L2-4 5-1V4ZM-2 4V0M1 4V-1',
+  park: 'M-4 2L0-5 4 2ZM0 2V5',
+  bridge: 'M-5 2H5M-4 2Q0-5 4 2M-5 4H5',
+};
 
-export function mapDongLabels(ctx) {
-  let labels = [], chosen = [], current = 0, name = '', nameWidth = 0;
+export function mapDongLabels(ctx, places = [], presets = []) {
+  const glyphs = new Map(places.length ? Object.entries(icons).map(([kind, shape]) => [kind, new Path2D(shape)]) : []);
+  let labels = [], bridges = [], current = 0, name = '', nameWidth = 0;
+  const chosen = [], dots = [], symbols = [];
   let own, hereX, hereY;
   let lastX, lastZ, lastScale, lastWidth, lastHeight;
-  const layout = (x, z, scale, width, height) => {
+  const set = (value, kind) => value.map(item => {
+    const [font, color] = styles[kind ?? (Object.hasOwn(styles, item.kind) ? item.kind : 'site')];
+    ctx.font = font;
+    const icon = glyphs.get(item.kind), size = ctx.measureText(item.name).width;
+    return { ...item, kind: kind ?? item.kind, font, color, icon, size };
+  });
+  const points = set(places, undefined).sort((a, b) => (b.span ?? 0) - (a.span ?? 0));
+  const fixed = set(presets.map(({ name, at: [x, z] }) => ({ name, x, z })), 'preset');
+  const layout = (x, z, scale, width, height, zoom) => {
     lastX = x; lastZ = z; lastScale = scale; lastWidth = width; lastHeight = height;
-    chosen.length = 0;
-    for (const item of labels) {
-      const { id, x: east, z: south, span, size } = item;
-      if (id === current || span * scale < Math.max(18, size * .78)) continue;
-      const a = (east - x) * scale, b = (south - z) * scale;
-      if (a < size / 2 + 4 || a > width - size / 2 - 4 || b < 8 || b > height - 8) continue;
-      if (chosen.some(other => overlap(a, b, size, other.a, other.b, other.size))) continue;
+    chosen.length = 0; dots.length = 0; symbols.length = 0;
+    const put = (item, dy = 0) => {
+      const a = (item.x - x) * scale, dotY = (item.z - z) * scale, b = dotY + dy, { size } = item;
+      if (a >= 0 && a <= width && dotY >= 0 && dotY <= height) {
+        item.dotX = a; item.dotY = dotY;
+        if (item.kind === 'preset') dots.push(item);
+        if (item.icon && !dots.some(dot => Math.hypot(a - dot.dotX, dotY - dot.dotY) < 9)) symbols.push(item);
+      }
+      if (a < size / 2 + 3 || a > width - size / 2 - 3 || b < 9 || b > height - 9 ||
+          chosen.some(other => overlap(a, b, size, other.a, other.b, other.size))) return;
       item.a = a; item.b = b; chosen.push(item);
-    }
+    };
+    for (const item of fixed) put(item, -12);
+    for (const item of points) if (item.kind === 'river') put(item);
+    if (zoom < 3.4) for (const item of points) if (item.kind === 'district') put(item);
+    for (const item of points) if (item.kind !== 'district' && item.kind !== 'river') put(item, 12);
+    if (zoom >= 2.2) for (const item of bridges) if (item.span * scale >= 12) put(item, -10);
+    if (zoom >= 1.65) for (const item of labels) if (item.id !== current && item.span * scale >= Math.max(18, item.size * .78)) put(item);
   };
+  function text(value, a, b, font, color) {
+    ctx.font = font; ctx.fillStyle = color; ctx.strokeStyle = '#131b1a'; ctx.lineWidth = 3;
+    ctx.lineJoin = 'round'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeText(value, a, b); ctx.fillText(value, a, b);
+  }
   return {
     dongs(value) {
-      ctx.font = font;
-      labels = value.map(item => ({ ...item, size: ctx.measureText(item.name).width }));
+      labels = set(value, 'dong').sort((a, b) => b.span - a.span);
       lastScale = undefined;
     },
-    current(id, text) {
-      current = id; name = text;
-      ctx.font = bold; nameWidth = ctx.measureText(text).width;
+    bridges(value) {
+      bridges = set(value, 'bridge');
       lastScale = undefined;
     },
-    draw(x, z, scale, width, height, tankX, tankY) {
-      if (x !== lastX || z !== lastZ || scale !== lastScale || width !== lastWidth || height !== lastHeight) layout(x, z, scale, width, height);
+    current(id, value) {
+      current = id; name = value;
+      ctx.font = bold; nameWidth = ctx.measureText(name).width;
+      lastScale = undefined;
+    },
+    draw(x, z, scale, width, height, tankX, tankY, zoom = 2) {
+      if (x !== lastX || z !== lastZ || scale !== lastScale || width !== lastWidth || height !== lastHeight) layout(x, z, scale, width, height, zoom);
       own = name && tankX >= 0 && tankX <= width && tankY >= 0 && tankY <= height;
       hereX = tankX + (tankX + nameWidth + 13 < width ? 1 : -1) * (9 + nameWidth / 2);
-      hereY = Math.max(8, Math.min(height - 8, tankY));
-      ctx.font = font; ctx.fillStyle = '#b8c0baaa'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (const item of chosen) if (!own || !overlap(item.a, item.b, item.size, hereX, hereY, nameWidth)) ctx.fillText(item.name, item.a, item.b);
+      hereY = Math.max(9, Math.min(height - 9, tankY));
+      for (const item of chosen) {
+        const { a, b, size, name: value, font, color } = item;
+        if (own && overlap(a, b, size, hereX, hereY, nameWidth)) continue;
+        text(value, a, b, font, color);
+      }
+      for (const item of symbols) {
+        ctx.save(); ctx.translate(item.dotX, item.dotY);
+        ctx.strokeStyle = '#131b1a'; ctx.lineWidth = 3; ctx.stroke(item.icon);
+        ctx.strokeStyle = item.color; ctx.lineWidth = 1.2; ctx.stroke(item.icon); ctx.restore();
+      }
     },
-    tank() {
-      if (!own) return;
-      ctx.font = bold; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111916'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
-      ctx.strokeText(name, hereX, hereY); ctx.fillText(name, hereX, hereY);
+    markers() {
+      ctx.fillStyle = '#ffa24a'; ctx.strokeStyle = '#131b1a'; ctx.lineWidth = 1.25;
+      for (const item of dots) {
+        ctx.beginPath(); ctx.arc(item.dotX, item.dotY, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
     },
+    tank() { if (own) text(name, hereX, hereY, bold, '#fff'); },
+    pin(value, x, y, width) {
+      ctx.font = bold;
+      const edge = ctx.measureText(value).width / 2 + 4;
+      text(value, Math.max(edge, Math.min(width - edge, x)), y, bold, '#ffe0b9');
+    },
+    point(value, x, y) { text(value, x, y, bold, '#fff'); },
   };
 }

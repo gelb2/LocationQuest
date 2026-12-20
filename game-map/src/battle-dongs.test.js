@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { dongGrid, dongTracker, nextDong } from './battle/navigation-dongs.js';
+import { fitMap, mapItinerary } from './battle/navigation-map-places.js';
 import { mapDongLabels } from './battle/navigation-map-labels.js';
 import { tileFrame } from './mapped/tile-index.js';
 
@@ -65,4 +66,16 @@ test('큰 지도의 이름이 겹치면 넓은 동과 탱크 옆의 이름을 �
   map.draw(0, 0, .5, 200, 200, 21, 37);
   map.tank();
   assert.deepEqual(shown, ['가동']);
+});
+
+test('큰 지도는 세로 화면에도 탱크와 목적지를 담고 경유 순서로 거리를 적는다', () => {
+  const pins = [{ at: [1800, -3500], name: '신림동' }, { at: [200, 840], name: '여의도동' }];
+  const tank = { x: -900, z: 2400 }, width = 390, height = 740;
+  const [fit, scale, x, z] = fitMap([-5000, -9000, 5000, 6000], [0, 0], width, height, tank, pins[0].at);
+  assert.ok(scale > fit);
+  for (const [a, b] of [[tank.x, tank.z], pins[0].at]) {
+    assert.ok(Math.abs(a - x) * scale < width / 2);
+    assert.ok(Math.abs(b - z) * scale < height / 2);
+  }
+  assert.equal(mapItinerary('동교동', pins, () => '', 14230), '동교동 → 여의도동 → 신림동 14.2km');
 });
