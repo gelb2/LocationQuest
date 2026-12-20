@@ -11,6 +11,7 @@
 
 ## 규칙
 - 시작할 때 `AGENTS.md`, `PRD.md`, `CANONICAL.md`, 담당 정본, `.agents/skills/write-locationquest-text/SKILL.md`를 읽는다. 변경 순서는 PRD → 하위 정본 → 코드 → 검증이다. 화면·문서 문구는 글쓰기 스킬을 따른다.
+- 새 게임 모드나 놀이를 기획하는 일이면 [기획 정론](../../design/GAME-PLANNING-CANON.md)의 순서(일러스트 → 기획 → 개발)를 따른다. 컨셉아트와 고른 시안 없이 본개발을 시작하지 않는다.
 - 보고서·제안서·최종 보고·화면 문구를 쓰기 전에 [write-locationquest-text](../skills/write-locationquest-text/SKILL.md)를 적용한다. 보고서·제안서·최종 보고는 [write-locationquest-report](../skills/write-locationquest-report/SKILL.md)도 함께 적용하고, 내기 전에 `python3 verification/check_writing.py`(초안은 `-`로 표준 입력)로 걸리는 표현을 고친다.
 - 새 기능 폴더나 지도 모듈을 만들면 진입 파일 첫 줄 근처에 `정본: [이름](경로.md#절)`을 넣고 [문서 관계도](../../CANONICAL.md)의 해당 요구 행에 더한다. 새 정본·스킬도 관계도에 링크한다. `npm run check:docs`가 없는 경로, 빠진 링크와 모듈을 잡는다.
 - 코드는 짧고 단순하게. 새 의존성은 꼭 필요할 때만, 정확한 버전으로.
