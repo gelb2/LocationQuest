@@ -6,7 +6,7 @@
     {"id": "kor-k21", "country": "KOR", "kind": "carrier", "name": "K21", "ko": "K21", "facts": {"camo": {"value": true, "from": "공용 사진에서 세 색 무늬가 보인다. 쓸 사진이 적어 저절로는 가려지지 않는다"}}, "search": ["K21 infantry fighting vehicle"]},
     {"id": "kor-lah", "country": "KOR", "kind": "heli", "name": "KAI LAH", "ko": "LAH 미르온", "facts": {"fenestron": {"value": true, "from": "공용 사진에서 꼬리 회전날개가 날개 속에 든 원통이다"}, "sideBySide": {"value": true, "from": "공용 사진에서 조종석이 나란히 놓인다"}}},
     {"id": "kor-kf-21", "country": "KOR", "kind": "jet", "name": "KAI KF-21 Boramae", "ko": "KF-21", "facts": {"maybeCanard": {"value": false, "from": "공용 사진에서 앞날개가 없다. 글의 앞날개는 채택되지 않은 초기 안이다"}, "fins": {"value": 2, "from": "공용 사진에서 센 세로 꼬리날개 수"}}},
-    {"id": "usa-m1a2-sepv3", "country": "USA", "kind": "tank", "name": "M1A2 SEPv3", "ko": "M1A2 SEPv3", "article": "M1 Abrams", "facts": {"turretShape": {"value": "long", "from": "공용 사진에서 본 모양: 각진 긴 포탑"}}},
+    {"id": "usa-m1a2-sepv3", "country": "USA", "kind": "tank", "name": "M1A2 SEPv3", "ko": "M1A2 SEPv3", "article": "M1 Abrams", "facts": {"wheels": {"value": 7, "from": "공용 사진 Cav. M1A2 SEPv3.jpg의 옆면에서 센 값"}, "turretShape": {"value": "long", "from": "공용 사진에서 본 모양: 각진 긴 포탑"}}},
     {"id": "usa-stryker", "country": "USA", "kind": "carrier", "name": "Stryker", "ko": "스트라이커", "search": ["M1126 Stryker"]},
     {"id": "usa-ah-64e", "country": "USA", "kind": "heli", "name": "AH-64E Apache", "ko": "AH-64E", "article": "Boeing AH-64 Apache"},
     {"id": "usa-f-22", "country": "USA", "kind": "jet", "name": "F-22 Raptor", "ko": "F-22", "facts": {"fins": {"value": 2, "from": "공용 사진에서 센 세로 꼬리날개 수"}}},
