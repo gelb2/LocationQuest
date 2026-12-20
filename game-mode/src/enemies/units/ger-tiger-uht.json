@@ -1,0 +1,75 @@
+{
+ "id": "ger-tiger-uht",
+ "country": "GER",
+ "kind": "heli",
+ "name": "Tiger UHT",
+ "ko": "타이거 UHT",
+ "size": {
+  "length": 13.85,
+  "height": 3.84,
+  "rotor": 13.0
+ },
+ "has": {
+  "mastSight": true,
+  "endPlates": false
+ },
+ "count": {
+  "blades": 4
+ },
+ "k": {
+  "long": 1.0032,
+  "nose": 0.33,
+  "wide": 0.0994,
+  "deep": 0.13,
+  "noseDrop": 0.786,
+  "chin": 0.497,
+  "cabin": 0.2575,
+  "step": 0.8,
+  "hump": 0.28,
+  "humpBack": -0.1924,
+  "boomTop": -0.15,
+  "boom": 0.0695,
+  "boomEnd": 0.795,
+  "boomRise": 0.034,
+  "boomFrom": -0.3,
+  "belly": 0,
+  "finUp": 0.1284,
+  "finLow": 0,
+  "finRoot": 0.14,
+  "finTip": 0.1,
+  "finSweep": 0.097,
+  "tailSpan": 0.1308,
+  "tailZ": 0.95,
+  "tailY": 0,
+  "wingSpan": 0.093,
+  "wingZ": 0.07,
+  "wingY": 0.3,
+  "mast": 0.75,
+  "engineW": 0.07,
+  "engineY": 0.5915,
+  "engineL": 0.1956,
+  "gear": 0.3342,
+  "gearZ": 0.1254,
+  "gearX": 0.0682,
+  "rearGear": 0.9
+ },
+ "paint": {
+  "colors": [
+   "#3f414f",
+   "#565950",
+   "#80818c"
+  ],
+  "seed": 1680,
+  "dust": 0.16,
+  "wear": 0.3,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.551,
+   0.633
+  ],
+  "scale": 2.6,
+  "rough": 0.78,
+  "metal": 0.22
+ }
+}

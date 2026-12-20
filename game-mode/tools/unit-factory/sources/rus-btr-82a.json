@@ -1,0 +1,113 @@
+{
+ "unit": "rus-btr-82a",
+ "article": "BTR-80",
+ "revision": 1390188951,
+ "wikidata": "Q477818",
+ "sizes": {
+  "length": {
+   "value": 7.7,
+   "from": "위키백과 BTR-80 판 1390188951"
+  },
+  "width": {
+   "value": 2.9,
+   "from": "위키백과 BTR-80 판 1390188951"
+  },
+  "height": {
+   "value": 2.41,
+   "from": "위키백과 BTR-80 판 1390188951"
+  },
+  "calibre": {
+   "value": 0.0145,
+   "from": "위키백과 BTR-80 판 1390188951"
+  },
+  "drive": {
+   "value": "wheeled 8×8",
+   "from": "위키백과 BTR-80 판 1390188951"
+  }
+ },
+ "traits": {
+  "wheeled": "wheeled 8×8 {{Short description|Soviet armored",
+  "turret": "위키백과 BTR-80: BTR-82A는 30mm 2A72 기관포 포탑을 쓴다",
+  "hull": "공용 사진: 앞코가 뾰족하고 옆이 허리에서 꺾인 수륙 양용 차체",
+  "turretShape": "공용 사진: 낮은 원뿔 포탑",
+  "sideDoor": "위키백과 BTR-80: 둘째와 셋째 바퀴 사이에 옆문"
+ },
+ "wheels": {
+  "count": 4,
+  "gap": 1.156,
+  "sure": -0.133,
+  "wheelR": 0.15,
+  "first": 0.1775,
+  "last": -0.2695,
+  "photos": 6
+ },
+ "check": {
+  "overlap": 0.9104,
+  "whole": 0.8764,
+  "photos": 5,
+  "views": [
+   "뒤비스듬",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0066,
+   "height": 0.0
+  },
+  "parts": [
+   622,
+   96,
+   36
+  ],
+  "triangles": [
+   27516,
+   8376,
+   2692
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:BTR-82A (3).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-82A_%283%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Army2016demo-003.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmy2016demo-003.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Interpolitex 2011 (402-42).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AInterpolitex_2011_%28402-42%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Interpolitex2016part2-51.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AInterpolitex2016part2-51.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Interpolitex2016part2-52.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AInterpolitex2016part2-52.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  }
+ ]
+}

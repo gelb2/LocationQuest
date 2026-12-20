@@ -1,0 +1,117 @@
+{
+ "unit": "usa-stryker",
+ "article": "Stryker",
+ "revision": 1391276480,
+ "wikidata": "Q612829",
+ "sizes": {
+  "length": {
+   "value": 6.95,
+   "from": "위키백과 Stryker 판 1391276480"
+  },
+  "width": {
+   "value": 2.72,
+   "from": "위키백과 Stryker 판 1391276480"
+  },
+  "height": {
+   "value": 2.64,
+   "from": "위키백과 Stryker 판 1391276480"
+  },
+  "calibre": {
+   "value": 0.0127,
+   "from": "위키백과 Stryker 판 1391276480"
+  },
+  "drive": {
+   "value": "8×8 wheeled",
+   "from": "위키백과 Stryker 판 1391276480"
+  }
+ },
+ "traits": {
+  "wheeled": "8×8 wheeled {{Short description|Canadian/Am",
+  "remote": "* or * 40 mm Mk 19 grenade launcher mounted in a Protector remote weapon station * '''or''' * 30 m",
+  "turret": "30 mm Mk44 Bushmaster"
+ },
+ "wheels": {
+  "count": 4,
+  "gap": 1.094,
+  "sure": 0.269,
+  "wheelR": 0.2,
+  "first": 0.2181,
+  "last": -0.2541,
+  "photos": 2
+ },
+ "check": {
+  "overlap": 0.9031,
+  "whole": 0.8213,
+  "photos": 6,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞비스듬"
+  ],
+  "gaps": {
+   "width": 0.021,
+   "height": 0.0
+  },
+  "parts": [
+   624,
+   87,
+   30
+  ],
+  "triangles": [
+   26976,
+   8164,
+   2396
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:2nd Cavalry Regiment external evaluation - Stryker move (7308721582).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2nd_Cavalry_Regiment_external_evaluation_-_Stryker_move_%287308721582%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "U.S. Army Europe Images from Heidelberg, Germany"
+  },
+  {
+   "title": "File:A Stryker armored vehicle manned by U.S. Soldiers with the 2nd Cavalry Regiment moves in a convoy during exercise Saber Junction near Hohenfels, Germany 121023-A-ZR192-004.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Stryker_armored_vehicle_manned_by_U.S._Soldiers_with_the_2nd_Cavalry_Regiment_moves_in_a_convoy_during_exercise_Saber_Junction_near_Hohenfels%2C_Germany_121023-A-ZR192-004.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Spc. Joshua Edwards"
+  },
+  {
+   "title": "File:Flickr - The U.S. Army - Stryker gunnery training.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFlickr_-_The_U.S._Army_-_Stryker_gunnery_training.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "The U.S. Army"
+  },
+  {
+   "title": "File:Fort Irwin National Training Center - Stryker - 1.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFort_Irwin_National_Training_Center_-_Stryker_-_1.JPG",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Jarek Tuszyński"
+  },
+  {
+   "title": "File:Fort Irwin National Training Center - Stryker - 3.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFort_Irwin_National_Training_Center_-_Stryker_-_3.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Jarek Tuszyński"
+  },
+  {
+   "title": "File:Mobilizing the Strykers 150623-M-RZ020-002.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMobilizing_the_Strykers_150623-M-RZ020-002.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Cpl. Tyler Giguere"
+  }
+ ]
+}

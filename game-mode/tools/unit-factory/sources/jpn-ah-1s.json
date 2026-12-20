@@ -1,0 +1,187 @@
+{
+ "unit": "jpn-ah-1s",
+ "article": "Bell AH-1 Cobra",
+ "revision": 1390238862,
+ "wikidata": "Q219629",
+ "sizes": {
+  "length": {
+   "value": 16.154,
+   "from": "위키백과 Bell AH-1 Cobra 판 1390238862"
+  },
+  "height": {
+   "value": 4.115,
+   "from": "위키백과 Bell AH-1 Cobra 판 1390238862"
+  },
+  "rotor": {
+   "value": 13.4,
+   "from": "위키백과 Bell AH-1 Cobra 판 1390238862"
+  },
+  "width": {
+   "value": 3.15,
+   "from": "위키백과 Bell AH-1 Cobra 판 1390238862"
+  },
+  "rot-number": {
+   "value": 1,
+   "from": "위키백과 Bell AH-1 Cobra 판 1390238862"
+  },
+  "eng1-number": {
+   "value": 1,
+   "from": "위키백과 Bell AH-1 Cobra 판 1390238862"
+  }
+ },
+ "traits": {
+  "blades": "위키백과 Bell AH-1 Cobra: AH-1S·F 계열의 540 회전날개는 두 장이다. 네 장은 시험기와 AH-1W/Z 글귀다",
+  "skids": "odel 209 prototype of the AH-1 Cobra series, with skids retracted (FAA no. N209J) On 3 Septembe"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8531,
+  "photos": 6,
+  "views": [
+   "뒤비스듬",
+   "앞비스듬"
+  ],
+  "gaps": {},
+  "parts": [
+   156,
+   63,
+   22
+  ],
+  "triangles": [
+   7264,
+   2976,
+   1076
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.853(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:Air-to-air left front view of an AH-1S Cobra helicopter on a mission during Exercise Gallant Eagle '86 - DPLA - 044ed75d7dc4b11e3c24813506230f48.jpeg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAir-to-air_left_front_view_of_an_AH-1S_Cobra_helicopter_on_a_mission_during_Exercise_Gallant_Eagle_%2786_-_DPLA_-_044ed75d7dc4b11e3c24813506230f48.jpeg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Department of Defense. American Forces Information Service. Defense Visual Information Center. 1994"
+  },
+  {
+   "title": "File:JGSDF AH-1S 20140420-03.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_AH-1S_20140420-03.jpg",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "author": "Crescent moon"
+  },
+  {
+   "title": "File:JGSDF AH-1S(73465) left side view at Camp Akeno October 2, 2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_AH-1S%2873465%29_left_side_view_at_Camp_Akeno_October_2%2C_2016.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JGSDF AH-1S(73472) left side view at Camp Shinodayama April 16, 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_AH-1S%2873472%29_left_side_view_at_Camp_Shinodayama_April_16%2C_2017.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JGSDF AH-1S(73472) right side view at Camp Shinodayama April 16, 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_AH-1S%2873472%29_right_side_view_at_Camp_Shinodayama_April_16%2C_2017.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:2021-11-19 Cobra Sangley 003.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2021-11-19_Cobra_Sangley_003.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "15th Strike Wing"
+  },
+  {
+   "title": "File:2022-07-01 15th SW 003.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2022-07-01_15th_SW_003.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "15th Strike Wing, Philippine Air Force (PAF)"
+  },
+  {
+   "title": "File:JGSDF AH-1S(73465) right side view at Camp Akeno October 2, 2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_AH-1S%2873465%29_right_side_view_at_Camp_Akeno_October_2%2C_2016.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JGSDF AH-1S(73482) left side view at Camp Akeno November 4, 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_AH-1S%2873482%29_left_side_view_at_Camp_Akeno_November_4%2C_2017.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JGSDF AH-1S(73455) left rear view at Camp Akeno November 4, 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_AH-1S%2873455%29_left_rear_view_at_Camp_Akeno_November_4%2C_2017.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JGSDF AH-1S(73465) left rear view at Camp Akeno October 2, 2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_AH-1S%2873465%29_left_rear_view_at_Camp_Akeno_October_2%2C_2016.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JGSDF AH-1S(73482) left front view at Camp Akeno November 4, 2017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_AH-1S%2873482%29_left_front_view_at_Camp_Akeno_November_4%2C_2017.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:11th MEU 140925-M-ET630-078 (15347511722).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A11th_MEU_140925-M-ET630-078_%2815347511722%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "U.S. Naval Forces Central Command/U.S. Fifth Fleet"
+  },
+  {
+   "title": "File:AH-1S Cobra.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAH-1S_Cobra.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "author": ""
+  },
+  {
+   "title": "File:AH-1S Hawaii Army National Guard in flight 1985.JPEG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAH-1S_Hawaii_Army_National_Guard_in_flight_1985.JPEG",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "SSgt. Zimmerman"
+  },
+  {
+   "title": "File:AH-1S firing cannon Grenada 1983.JPEG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAH-1S_firing_cannon_Grenada_1983.JPEG",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "MSgt. David Goldie"
+  },
+  {
+   "title": "File:AH-1S over Grenada October 1983.JPEG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAH-1S_over_Grenada_October_1983.JPEG",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Unknown author Unknown author"
+  },
+  {
+   "title": "File:Army AH-1S 1985 crop.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmy_AH-1S_1985_crop.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "SSGT Mike Haggerty."
+  }
+ ]
+}

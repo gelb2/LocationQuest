@@ -1,0 +1,99 @@
+{
+ "unit": "kor-k21",
+ "article": "K21",
+ "revision": 1376704920,
+ "wikidata": "Q486699",
+ "sizes": {
+  "length": {
+   "value": 6.9,
+   "from": "위키백과 K21 판 1376704920"
+  },
+  "width": {
+   "value": 3.4,
+   "from": "위키백과 K21 판 1376704920"
+  },
+  "height": {
+   "value": 2.6,
+   "from": "위키백과 K21 판 1376704920"
+  },
+  "drive": {
+   "value": "Passive in-arm suspension unit (ISU)",
+   "from": "위키백과 K21 판 1376704920"
+  }
+ },
+ "traits": {
+  "remote": "an optional roof-mounted 12.7 mm machine gun in a remote weapon station. The K21-105 retains the protection lev",
+  "turret": "autocannon",
+  "missile": "date=24 May 2022|author=}}</ref><br />Two Raybolt ATGM launchers (planned)",
+  "camo": "공용 사진에서 세 색 무늬가 보인다. 쓸 사진이 적어 저절로는 가려지지 않는다"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8923,
+  "photos": 6,
+  "views": [
+   "뒤비스듬",
+   "앞비스듬"
+  ],
+  "gaps": {
+   "width": 0.0
+  },
+  "parts": [
+   408,
+   95,
+   28
+  ],
+  "triangles": [
+   51644,
+   7292,
+   2244
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.892(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:2014.4.1 육군 수도기계화보병사단 K-21 장갑차 사격집중훈련 Republic of Korea Army (13592630584).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2014.4.1_%EC%9C%A1%EA%B5%B0_%EC%88%98%EB%8F%84%EA%B8%B0%EA%B3%84%ED%99%94%EB%B3%B4%EB%B3%91%EC%82%AC%EB%8B%A8_K-21_%EC%9E%A5%EA%B0%91%EC%B0%A8_%EC%82%AC%EA%B2%A9%EC%A7%91%EC%A4%91%ED%9B%88%EB%A0%A8_Republic_of_Korea_Army_%2813592630584%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "대한민국 국군 Republic of Korea Armed Forces"
+  },
+  {
+   "title": "File:2014.5.20 육군 수도기계화보병사단 K-21 장갑차 전투사격훈련 K-21 combat firing practice, Republic of Korea Army Capital Mechanized Infantry Division (14115068249).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2014.5.20_%EC%9C%A1%EA%B5%B0_%EC%88%98%EB%8F%84%EA%B8%B0%EA%B3%84%ED%99%94%EB%B3%B4%EB%B3%91%EC%82%AC%EB%8B%A8_K-21_%EC%9E%A5%EA%B0%91%EC%B0%A8_%EC%A0%84%ED%88%AC%EC%82%AC%EA%B2%A9%ED%9B%88%EB%A0%A8_K-21_combat_firing_practice%2C_Republic_of_Korea_Army_Capital_Mechanized_Infantry_Division_%2814115068249%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "대한민국 국군 Republic of Korea Armed Forces"
+  },
+  {
+   "title": "File:Hanhwa K21-105 Medium Tank - Front at ADAS 2018.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AHanhwa_K21-105_Medium_Tank_-_Front_at_ADAS_2018.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Rhk111"
+  },
+  {
+   "title": "File:Hanhwa K21-105 Medium Tank - Rear at ADAS 2018.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AHanhwa_K21-105_Medium_Tank_-_Rear_at_ADAS_2018.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Rhk111"
+  },
+  {
+   "title": "File:2ID US-ROK Combined Division conducts joint live fire exercise for Freedom Shield 24 - 1 of 13.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2ID_US-ROK_Combined_Division_conducts_joint_live_fire_exercise_for_Freedom_Shield_24_-_1_of_13.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Spc. Joe Cantu"
+  },
+  {
+   "title": "File:2ID US-ROK Combined Division conducts joint live fire exercise for Freedom Shield 24 - 2 of 13.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2ID_US-ROK_Combined_Division_conducts_joint_live_fire_exercise_for_Freedom_Shield_24_-_2_of_13.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Spc. Joe Cantu"
+  }
+ ]
+}

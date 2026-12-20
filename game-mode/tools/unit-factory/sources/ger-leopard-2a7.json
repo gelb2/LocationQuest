@@ -1,0 +1,109 @@
+{
+ "unit": "ger-leopard-2a7",
+ "article": "Leopard 2",
+ "revision": 1392466345,
+ "wikidata": "Q151968",
+ "sizes": {
+  "length": {
+   "value": 10.97,
+   "from": "위키백과 Leopard 2 판 1392466345"
+  },
+  "width": {
+   "value": 3.7,
+   "from": "위키백과 Leopard 2 판 1392466345"
+  },
+  "height": {
+   "value": 2.8,
+   "from": "위키백과 Leopard 2 판 1392466345"
+  },
+  "calibre": {
+   "value": 0.12,
+   "from": "위키백과 Leopard 2 판 1392466345"
+  },
+  "calibres-long": {
+   "value": 55,
+   "from": "위키백과 Leopard 2 판 1392466345"
+  },
+  "drive": {
+   "value": "  Torsion bar suspension  ",
+   "from": "위키백과 Leopard 2 판 1392466345"
+  },
+  "road-wheels": {
+   "value": 7,
+   "from": "위키백과(en) Leopard 2: seven dual rubber-tired road wheels"
+  }
+ },
+ "traits": {
+  "station": "uch as the Leopard 2A7+ are capable of mounting a Remotely-Controlled Weapons Station fitted with a Browning M2HB He",
+  "wheels": "위키백과(en) Leopard 2: seven dual rubber-tired road wheels"
+ },
+ "wheels": {
+  "count": 7,
+  "gap": 0.906,
+  "sure": 0.298,
+  "wheelR": 0.118,
+  "first": 0.2518,
+  "last": -0.3678,
+  "photos": 3
+ },
+ "check": {
+  "overlap": 0.8602,
+  "whole": 0.8453,
+  "photos": 3,
+  "views": [
+   "앞",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0081,
+   "height": 0.0
+  },
+  "parts": [
+   625,
+   151,
+   46
+  ],
+  "triangles": [
+   63740,
+   11416,
+   3240
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:Leopard 2A7 right side.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2A7_right_side.JPG",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Boevaya mashina"
+  },
+  {
+   "title": "File:Leopard 2A7 turret back side.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2A7_turret_back_side.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Boevaya mashina"
+  },
+  {
+   "title": "File:Leopard 2A7 (51099412420).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2A7_%2851099412420%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Thomas Vogt from Paderborn, Deutschland"
+  },
+  {
+   "title": "File:Leopard 2 A7.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Leopard_2_A7.JPG",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Boevaya mashina"
+  }
+ ]
+}

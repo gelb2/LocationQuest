@@ -73,6 +73,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   });
 
   try {
+    const models = tiles?.battle && !(view.has('debug') && view.get('parts') === '1')
+      ? await import('../battle/unit-preparation.js').then(module => module.prepareUnits()) : null;
+    if (models) lifetime.defer(models.dispose);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, startRatio));
     renderer.toneMapping = THREE.CustomToneMapping;
     renderer.shadowMap.enabled = true;
@@ -153,7 +156,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // 전투는 켠 주소에서만 코드를 받고, 로딩 화면에서 탱크와 셰이더까지 준비한다.
     let battle;
     if (tiles?.battle) {
-      battle = await (await import('../battle/index.js')).openBattle({ renderer, world, sun: world.sun, tiles });
+      battle = await (await import('../battle/index.js')).openBattle({ renderer, world, sun: world.sun, tiles, models });
       lifetime.defer(battle.dispose);
       cameras.release();
     }

@@ -8,12 +8,12 @@ import { tankRoot } from '../tank/hull.js';
 import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
 import { spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
 import { enemies, enemyGroup, hpBgMat } from './assets.js';
+import { buildUnit } from './factory/unit.js';
+import { specOf } from './units/index.js';
 
 
 // --- HIGH-ALTITUDE DIVE-BOMBING FIGHTER JET (KF-15K / KF-21 STYLE) & FREE-FALL BOMBS ---
-const jetBodyMat = new THREE.MeshStandardMaterial({ color: 0x67717b, roughness: 0.44, metalness: 0.56 });
 const jetDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b424a, roughness: 0.50, metalness: 0.62 });
-const jetCanopyMat = new THREE.MeshStandardMaterial({ color: 0x1e2c38, roughness: 0.14, metalness: 0.78 });
 const jetAbMat = new THREE.MeshBasicMaterial({ color: 0xff9a38, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false });
 const jetShadowMat = new THREE.MeshBasicMaterial({ color: 0x050608, transparent: true, opacity: 0.44, depthWrite: false, side: THREE.DoubleSide });
 const bombMat = new THREE.MeshStandardMaterial({ color: 0x3f4738, roughness: 0.68, metalness: 0.35 });
@@ -22,108 +22,11 @@ const bombNoseMat = new THREE.MeshStandardMaterial({ color: 0xd9b33a, roughness:
 export const freeFallBombs = [];
 const jetFlares = [];
 
-export function buildFighterJetMesh() {
-  const root = new THREE.Group();
-  const bodyPivot = new THREE.Group();
-  root.add(bodyPivot);
-
-  // Sleek twin-engine fuselage (+Z forward)
-  const fuse = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.95, 11.4), jetBodyMat);
-  fuse.castShadow = true;
-  bodyPivot.add(fuse);
-
-  // Pointed radar nose cone
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.86, 4.4, 8), jetDarkMat);
-  nose.rotation.x = Math.PI * 0.5;
-  nose.position.z = 7.9;
-  bodyPivot.add(nose);
-
-  // Tinted bubble canopy
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.62, 3.2), jetCanopyMat);
-  canopy.position.set(0, 0.62, 3.3);
-  bodyPivot.add(canopy);
-
-  // Twin side air intakes
-  for (const sx of [-1, 1]) {
-    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.88, 4.8), jetDarkMat);
-    intake.position.set(sx * 1.28, -0.05, 1.1);
-    bodyPivot.add(intake);
-  }
-
-  // Swept trapezoidal main wings (high readability from top-down camera)
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(0.9, 2.2);
-  wingShape.lineTo(6.9, -1.8);
-  wingShape.lineTo(6.9, -3.5);
-  wingShape.lineTo(0.9, -3.2);
-  wingShape.closePath();
-  const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.18, bevelEnabled: false });
-  wingGeo.rotateX(Math.PI * 0.5);
-  const rWing = new THREE.Mesh(wingGeo, jetBodyMat);
-  rWing.position.y = 0.08; rWing.castShadow = true;
-  bodyPivot.add(rWing);
-  const lWing = rWing.clone();
-  lWing.scale.x = -1;
-  bodyPivot.add(lWing);
-
-  // Horizontal tailplanes
-  for (const sx of [-1, 1]) {
-    const hStab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 1.8), jetDarkMat);
-    hStab.position.set(sx * 2.2, -0.05, -5.2);
-    hStab.rotation.y = sx * 0.35;
-    bodyPivot.add(hStab);
-  }
-
-  // Twin canted vertical tail stabilizers (F-15K / KF-21 signature)
-  for (const sx of [-1, 1]) {
-    const vFin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.35, 2.6), jetBodyMat);
-    vFin.position.set(sx * 1.35, 1.35, -4.6);
-    vFin.rotation.z = -sx * 0.22;
-    vFin.rotation.x = -0.24;
-    bodyPivot.add(vFin);
-  }
-
-  // Twin exhaust nozzles & afterburner cones
-  const abCones = [];
-  for (const sx of [-0.62, 0.62]) {
-    const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.1, 10), jetDarkMat);
-    noz.rotation.x = Math.PI * 0.5;
-    noz.position.set(sx, -0.05, -6.1);
-    bodyPivot.add(noz);
-
-    const ab = new THREE.Mesh(new THREE.ConeGeometry(0.40, 3.8, 10), jetAbMat);
-    ab.rotation.x = -Math.PI * 0.5;
-    ab.position.set(sx, -0.05, -8.3);
-    bodyPivot.add(ab);
-    abCones.push(ab);
-  }
-
-  // 4 underwing Mk.82 free-fall bombs on pylons (hidden as they drop)
-  const pylonBombs = [];
-  [-3.4, -2.2, 2.2, 3.4].forEach(bx => {
-    const bg = new THREE.Group();
-    bg.position.set(bx, -0.42, -0.4);
-    const bBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.9, 8), bombMat);
-    bBody.rotation.x = Math.PI * 0.5;
-    bg.add(bBody);
-    const bTip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 8), bombNoseMat);
-    bTip.rotation.x = Math.PI * 0.5; bTip.position.z = 1.15;
-    bg.add(bTip);
-    bodyPivot.add(bg);
-    pylonBombs.push(bg);
-  });
-
-  // Fast ground-sweeping shadow silhouette (diegetic high-altitude telegraph)
+export function buildFighterJetMesh(tier = 0, spec = specOf('jet')) {
+  const unit = buildUnit('jet', spec, tier), { root, bodyPivot, pylonBombs } = unit, abCones = [];
   const shGrp = new THREE.Group();
-  const shFuse = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 14.5), jetShadowMat);
-  shFuse.rotation.x = -Math.PI * 0.5;
-  shGrp.add(shFuse);
-  const shWing = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 4.6), jetShadowMat);
-  shWing.rotation.x = -Math.PI * 0.5; shWing.position.z = -1.2;
-  shGrp.add(shWing);
-  const shTail = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 2.2), jetShadowMat);
-  shTail.rotation.x = -Math.PI * 0.5; shTail.position.z = -5.4;
-  shGrp.add(shTail);
+  for (const [x, y, z, r] of unit.burners) { const ab = new THREE.Mesh(new THREE.ConeGeometry(r * 0.8, 3.8, 14), jetAbMat); ab.rotation.x = -Math.PI * 0.5; ab.position.set(x, y, z); bodyPivot.add(ab); abCones.push(ab); }
+  const { L, S, W, wz, wr } = unit.shade; for (const [w, d, z] of [[W, L * 0.94, 0], [S * 0.94, wr, wz], [S * 0.5, L * 0.12, -L * 0.36]]) { const part = new THREE.Mesh(new THREE.PlaneGeometry(w, d), jetShadowMat); part.rotation.x = -Math.PI * 0.5; part.position.z = z; shGrp.add(part); }
 
   // HP bar
   const barW = 5.4;
@@ -137,7 +40,7 @@ export function buildFighterJetMesh() {
   hpGroup.add(fill);
   root.add(hpGroup);
 
-  return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, shadowMesh: shGrp };
+  return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, shadowMesh: shGrp, spec };
 }
 
 // 폭탄은 한 번 만들어 두고 같은 지오메트리로 떨어뜨린다.
@@ -168,7 +71,7 @@ function spawnJetFlare(pos, vel) {
   jetFlares.push({ pos: pos.clone(), vel: vel.clone(), age: 0, life: 1.55, emitCd: 0 });
 }
 
-function setupJetSortiePass(e, initialDelay = 0) {
+function setupJetSortiePass(e, initialDelay = 0, arrival) {
   const tgt = tankRoot.position;
   const sinT = Math.sin(tankRoot.rotation.y), cosT = Math.cos(tankRoot.rotation.y);
   const leadDist = THREE.MathUtils.clamp((late.steeringPolicy.vL + late.steeringPolicy.vR) * 0.5 * 1.35, -14, 24);
@@ -176,16 +79,24 @@ function setupJetSortiePass(e, initialDelay = 0) {
   const aimZ = tgt.z + cosT * leadDist + (Math.random() - 0.5) * 8;
   const aimY = sampleTerrainHeight(aimX, aimZ);
 
-  const approachAng = Math.random() * Math.PI * 2;
-  const dirX = Math.cos(approachAng), dirZ = Math.sin(approachAng);
-  e.jetDir = new THREE.Vector3(dirX, 0, dirZ);
-  e.jetAim = new THREE.Vector3(aimX, aimY, aimZ);
-  e.jetProgress = -245; // starts 245m away outside camera
+  let toward = Math.random() * Math.PI * 2, pullout, found = false;
+  const start = arrival ? 155 : 245;
+  for (let i = 0; i < (arrival ? 24 : 1); i++) {
+    if (arrival) toward = arrival.angle + Math.PI * 1.5 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12;
+    const x = Math.cos(toward), z = Math.sin(toward);
+    pullout = Math.max(aimY + 29, 31);
+    if (field.ready) pullout = Math.max(pullout, field.skyline(aimX, aimZ, x, z) + 8);
+    if (!arrival || arrival.outside(aimX - x * start, pullout + 104 * ((start - 12) / 233) ** 1.35, aimZ - z * start, 9)) { found = true; break; }
+  }
+  if (!found) return false;
+  const dirX = Math.cos(toward), dirZ = Math.sin(toward);
+  (e.jetDir ??= new THREE.Vector3()).set(dirX, 0, dirZ);
+  (e.jetAim ??= new THREE.Vector3()).set(aimX, aimY, aimZ);
+  e.jetProgress = -start;
   e.jetPhase = initialDelay > 0 ? 'delay' : 'approach';
   e.jetTimer = initialDelay;
   e.jetSpeed = 72.0;
-  e.jetPulloutAlt = Math.max(aimY + 29, 31);
-  if (field.ready) e.jetPulloutAlt = Math.max(e.jetPulloutAlt, field.skyline(aimX, aimZ, dirX, dirZ) + 8);
+  e.jetPulloutAlt = pullout;
   e.jetBombsLeft = 4;
   e.jetBombCd = 0;
   e.jetFlaresLeft = 3;
@@ -195,18 +106,19 @@ function setupJetSortiePass(e, initialDelay = 0) {
   e.jetVaporCd = 0;
   e.pylonBombs.forEach(b => { b.visible = true; });
 
-  e.root.position.set(aimX - dirX * 245, e.jetPulloutAlt + 102, aimZ - dirZ * 245);
+  e.root.position.set(aimX - dirX * start, pullout + 104 * ((start - 12) / 233) ** 1.35, aimZ - dirZ * start);
   e.root.visible = initialDelay <= 0;
   e.shadowMesh.visible = initialDelay <= 0;
+  return true;
 }
 
-export function spawnFighterJetSortie(initialDelay = 0) {
-  const jm = late.takeUnit ? late.takeUnit('jet') : buildFighterJetMesh();
-  scene.add(jm.shadowMesh);
-  enemyGroup.add(jm.root);
+export function spawnFighterJetSortie(initialDelay = 0, arrival) {
+  if (field.hasRoom && !field.hasRoom()) return;
+  const jm = late.takeUnit ? late.takeUnit('jet', arrival?.spec) : buildFighterJetMesh();
+  if (!jm) return;
   const e = {
-    id: late.enemySeq++, kind: 'air', isJet: true, alive: true, crushLevel: 99, stationary: true,
-    hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW,
+    id: late.enemySeq++, kind: 'air', isJet: true, country: jm.spec.country, name: jm.spec.name, alive: true, crushLevel: 99, stationary: true,
+    hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW, spec: jm.spec,
     root: jm.root, bodyPivot: jm.bodyPivot, hpGroup: jm.hpGroup, fill: jm.fill, fillMat: jm.fillMat,
     abCones: jm.abCones, pylonBombs: jm.pylonBombs, shadowMesh: jm.shadowMesh,
     turretGrp: null, wheels: [], mainRotor: null, tailRotor: null,
@@ -217,7 +129,9 @@ export function spawnFighterJetSortie(initialDelay = 0) {
     mainFireCd: 99, mgBurstLeft: 0, mgShotCd: 0, mgBurstCd: 99, rocketCd: 99, rocketParity: 0,
     orbitAng: 0, orbitDist: 0, orbitAlt: 120, orbitSpd: 0, anchorX: 0, anchorZ: 0
   };
-  setupJetSortiePass(e, initialDelay);
+  if (!setupJetSortiePass(e, initialDelay, arrival)) return;
+  scene.add(jm.shadowMesh);
+  enemyGroup.add(jm.root);
   enemies.push(e);
   return e;
 }
@@ -259,10 +173,9 @@ export function updateJetEnemy(e, dt) {
     abScale = 1.45 + Math.random() * 0.35;
   }
 
-  const prevPos = e.root.position.clone();
+  const velVec = e.jetVel ??= new THREE.Vector3();
+  velVec.set(wx, wy, wz).sub(e.root.position).divideScalar(Math.max(1e-4, dt));
   e.root.position.set(wx, wy, wz);
-  const velVec = e.root.position.clone().sub(prevPos).divideScalar(Math.max(1e-4, dt));
-  e.jetVel = velVec;
 
   const yaw = Math.atan2(e.jetDir.x, e.jetDir.z);
   e.root.rotation.set(0, yaw, 0);
@@ -286,14 +199,14 @@ export function updateJetEnemy(e, dt) {
   // 접근음 → 머리 위 통과음 → 이탈음. 파일이 없으면 원본처럼 통과음 하나만 낸다.
   audio.playJetPass(e.jetPass, -p / e.jetSpeed, e.root.position);
   // Free-fall bomb ripple drop during dive (-68 .. -18)
-  if (late.enemyFireEnabled && e.jetBombsLeft > 0 && p >= -72) {
+  if (late.enemyFireEnabled && e.jetBombsLeft > 0 && p >= -72 && (!field.attacking || field.attacking(e))) {
     e.jetBombCd -= dt;
     if (e.jetBombCd <= 0) {
       e.jetBombCd = 0.135;
       const idx = 4 - e.jetBombsLeft;
       e.jetBombsLeft--;
       if (e.pylonBombs[idx]) e.pylonBombs[idx].visible = false;
-      const dropPos = e.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.2, -1.2, (Math.random() - 0.5) * 2.2));
+      const dropPos = e.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.2 * (e.waveLevel?.spread ?? 1), -1.2, (Math.random() - 0.5) * 2.2 * (e.waveLevel?.spread ?? 1)));
       const dropVel = velVec.clone().multiplyScalar(0.56);
       dropVel.y = Math.min(-14, dropVel.y * 0.7);
       spawnFreeFallBomb(dropPos, dropVel, e);
@@ -334,7 +247,7 @@ export function updateJetEnemy(e, dt) {
   // Exit offscreen -> enter loiter cooldown before next sortie
   if (p > 255) {
     e.jetPhase = 'cooldown';
-    e.jetTimer = 14.0 + Math.random() * 4.5;
+    e.jetTimer = field.attackDelay ? field.attackDelay(14, 18.5, e.waveLevel, Math.random()) : 14 + Math.random() * 4.5;
     e.root.visible = false;
     e.shadowMesh.visible = false;
   }

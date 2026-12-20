@@ -1,0 +1,119 @@
+{
+ "unit": "fra-vbci",
+ "article": "VBCI",
+ "revision": 1384260108,
+ "wikidata": "Q1422707",
+ "sizes": {
+  "length": {
+   "value": 7.6,
+   "from": "위키백과 VBCI 판 1384260108"
+  },
+  "width": {
+   "value": 2.98,
+   "from": "위키백과 VBCI 판 1384260108"
+  },
+  "height": {
+   "value": 3.0,
+   "from": "위키백과 VBCI 판 1384260108"
+  },
+  "calibre": {
+   "value": 0.025,
+   "from": "위키백과 VBCI 판 1384260108"
+  },
+  "drive": {
+   "value": "Wheel",
+   "from": "위키백과 VBCI 판 1384260108"
+  }
+ },
+ "traits": {
+  "wheeled": "Wheel {{Short description|French wheeled infantry fighting vehicle}} {{Use dmy d",
+  "remote": "would supply unmanned medium-calibre turrets and Protector remote weapons stations in the event th",
+  "turret": "25 mm autocannon"
+ },
+ "wheels": {
+  "count": 4,
+  "gap": 1.25,
+  "sure": 0.05,
+  "wheelR": 0.15,
+  "first": 0.1847,
+  "last": -0.3087,
+  "photos": 6
+ },
+ "check": {
+  "overlap": 0.9106,
+  "whole": 0.8499,
+  "photos": 6,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0054,
+   "height": 0.0
+  },
+  "parts": [
+   662,
+   110,
+   40
+  ],
+  "triangles": [
+   30676,
+   8988,
+   2492
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:VBCI, (Véhicule Blindé de Combat de l'Infanterie), French army licence registration '6094 0048', OURCQ 1918 photo-2.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVBCI%2C_%28V%C3%A9hicule_Blind%C3%A9_de_Combat_de_l%27Infanterie%29%2C_French_army_licence_registration_%276094_0048%27%2C_OURCQ_1918_photo-2.JPG",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "AlfvanBeem"
+  },
+  {
+   "title": "File:-i---i- (51608941712).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A-i---i-_%2851608941712%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Kaitseliit from Estonia"
+  },
+  {
+   "title": "File:-i---i- (51608941732).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A-i---i-_%2851608941732%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Kaitseliit from Estonia"
+  },
+  {
+   "title": "File:2013-07-14 11-50-21-defile-mil-belfort.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2013-07-14_11-50-21-defile-mil-belfort.jpg",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "author": "Thomas Bresson"
+  },
+  {
+   "title": "File:After the military parade, France (2).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAfter_the_military_parade%2C_France_%282%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Ibex73"
+  },
+  {
+   "title": "File:VCBI-openphotonet PICT6029.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVCBI-openphotonet_PICT6029.jpg",
+   "licence": "CC BY-SA 2.5",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+   "author": "Daniel Steger"
+  }
+ ]
+}

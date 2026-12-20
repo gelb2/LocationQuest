@@ -1,0 +1,77 @@
+{
+ "id": "gbr-warrior",
+ "country": "GBR",
+ "kind": "carrier",
+ "name": "Warrior",
+ "ko": "워리어",
+ "size": {
+  "length": 6.3,
+  "width": 3.03,
+  "height": 2.8,
+  "calibre": 0.03
+ },
+ "has": {
+  "turret": true
+ },
+ "count": {
+  "wheels": 6
+ },
+ "k": {
+  "high": 1,
+  "long": 1,
+  "roof": 0.78,
+  "clear": 0.13,
+  "nose": 0.5,
+  "glacis": 0.3748,
+  "under": 0.0904,
+  "rear": -0.0056,
+  "rise": 0.0252,
+  "waist": 0.6712,
+  "lean": 0.196,
+  "belly": 0.12,
+  "body": 0.96,
+  "chin": 0.5,
+  "blunt": 0.224,
+  "rearCut": 0.052,
+  "crown": -0.0483,
+  "wheelR": 0.2,
+  "first": 0.316,
+  "last": -0.304,
+  "pairA": 0,
+  "pairB": 0,
+  "tread": 0.13,
+  "idler": 0.42,
+  "idlerY": 0.3605,
+  "drive": -0.43,
+  "driveY": 0.3352,
+  "track": 0.2,
+  "skirt": 0.336,
+  "skirtFront": 0.458,
+  "skirtBack": -0.44,
+  "ring": 0,
+  "turLong": 0.3,
+  "turWide": 0.62,
+  "turHigh": 0.2,
+  "turSlope": 0.2768,
+  "turShift": 0.45,
+  "over": 0.1,
+  "gunY": 0.5,
+  "top": 0.05,
+  "offset": 0
+ },
+ "paint": {
+  "colors": [
+   "#645f51",
+   "#5e594c"
+  ],
+  "seed": 9285,
+  "dust": 0.45,
+  "wear": 0.42,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2
+ }
+}

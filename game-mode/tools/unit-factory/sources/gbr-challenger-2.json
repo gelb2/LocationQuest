@@ -1,0 +1,154 @@
+{
+ "unit": "gbr-challenger-2",
+ "article": "Challenger 2",
+ "revision": 1390288275,
+ "wikidata": "Q234676",
+ "sizes": {
+  "length": {
+   "value": 11.55,
+   "from": "https://soldier.army.mod.uk/media/huin0gue/soldier-jul-2018.pdf#page=37"
+  },
+  "width": {
+   "value": 3.5,
+   "from": "위키백과 Challenger 2 판 1390288275"
+  },
+  "height": {
+   "value": 2.49,
+   "from": "위키백과 Challenger 2 판 1390288275"
+  },
+  "calibre": {
+   "value": 0.12,
+   "from": "위키백과 Challenger 2 판 1390288275"
+  },
+  "calibres-long": {
+   "value": 30,
+   "from": "위키백과 Challenger 2 판 1390288275"
+  },
+  "drive": {
+   "value": "  Hydropneumatic suspension|Hydropneumatic  ",
+   "from": "위키백과 Challenger 2 판 1390288275"
+  },
+  "hull": {
+   "value": 8.3,
+   "from": "위키백과 Challenger 2 판 1390288275"
+  }
+ },
+ "traits": {
+  "station": "ent overhangs the left and right front fenders. A remote controlled weapon systems (RCWS) has also been fitted to",
+  "wheels": "공용 사진 Challenger 2 Tank During Amphibious Demonstration MOD 45152078.jpg의 옆면에서 센 값",
+  "turretShape": "공용 사진에서 본 모양: 각진 긴 포탑"
+ },
+ "wheels": {
+  "count": 6,
+  "gap": 0.859,
+  "sure": 0.178,
+  "wheelR": 0.154,
+  "first": 0.3008,
+  "last": -0.2168,
+  "photos": 2
+ },
+ "check": {
+  "overlap": 0.8688,
+  "whole": 0.8337,
+  "photos": 10,
+  "views": [
+   "뒤비스듬",
+   "앞",
+   "앞비스듬"
+  ],
+  "gaps": {
+   "width": 0.0023,
+   "length": 0.0165,
+   "height": 0.0
+  },
+  "parts": [
+   615,
+   143,
+   38
+  ],
+  "triangles": [
+   58090,
+   10494,
+   3020
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:Challenger 2 (62 KK 40) front-left 2017 Bovington.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_%2862_KK_40%29_front-left_2017_Bovington.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Morio"
+  },
+  {
+   "title": "File:Challenger 2 Tank Firing a Shell MOD 45157421.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_Firing_a_Shell_MOD_45157421.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)"
+  },
+  {
+   "title": "File:Challenger 2 (62 KK 40) front 2017 Bovington.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_%2862_KK_40%29_front_2017_Bovington.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Morio"
+  },
+  {
+   "title": "File:Challenger 2 - Saber Junction 2012.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_-_Saber_Junction_2012.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army Europe photo by Spc. Joshua Leonard"
+  },
+  {
+   "title": "File:Challenger 2 MOD 45149096.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_MOD_45149096.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Steve Dock"
+  },
+  {
+   "title": "File:Challenger 2 Tank During Amphibious Demonstration MOD 45152078.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_During_Amphibious_Demonstration_MOD_45152078.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Kellie Williams, RLC"
+  },
+  {
+   "title": "File:Challenger 2 Tank During Amphibious Demonstration MOD 45152080.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_During_Amphibious_Demonstration_MOD_45152080.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Kellie Williams, RLC"
+  },
+  {
+   "title": "File:Challenger 2 Tank Live Firing During Exercise MOD 45155713.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_Live_Firing_During_Exercise_MOD_45155713.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Wes Calder RLC"
+  },
+  {
+   "title": "File:Challenger 2 Tank on Salisbury Plain MOD 45157662.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_on_Salisbury_Plain_MOD_45157662.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)"
+  },
+  {
+   "title": "File:Challenger 2 Tank on Salisbury Plain MOD 45157698.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_Tank_on_Salisbury_Plain_MOD_45157698.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)"
+  }
+ ]
+}

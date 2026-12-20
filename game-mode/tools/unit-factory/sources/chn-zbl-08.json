@@ -1,0 +1,117 @@
+{
+ "unit": "chn-zbl-08",
+ "article": "Type 08",
+ "revision": 1391071822,
+ "wikidata": "Q4053519",
+ "sizes": {
+  "length": {
+   "value": 8.0,
+   "from": "위키백과 Type 08 판 1391071822"
+  },
+  "width": {
+   "value": 3.0,
+   "from": "위키백과 Type 08 판 1391071822"
+  },
+  "height": {
+   "value": 2.1,
+   "from": "위키백과 Type 08 판 1391071822"
+  },
+  "calibre": {
+   "value": 0.0127,
+   "from": "위키백과 Type 08 판 1391071822"
+  },
+  "drive": {
+   "value": "8×8 wheeled",
+   "from": "위키백과 Type 08 판 1391071822"
+  }
+ },
+ "traits": {
+  "wheeled": "8×8 wheeled {{Short description|Chinese amp",
+  "turret": "30&nbsp;mm cannon",
+  "missile": "HJ-73C Anti-Tank Guided Missile<br />Type 8"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8353,
+  "photos": 6,
+  "views": [
+   "뒤",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0123
+  },
+  "parts": [
+   719,
+   60,
+   20
+  ],
+  "triangles": [
+   28832,
+   6032,
+   1980
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.835(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:Xibu zbl08 4.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AXibu_zbl08_4.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Mil.ru"
+  },
+  {
+   "title": "File:Xibu zbl08 camo.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AXibu_zbl08_camo.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Mil.ru"
+  },
+  {
+   "title": "File:ZBL-08.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZBL-08.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:ZBL08A 4131 02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZBL08A_4131_02.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Key-Needleworker-702 on reddit"
+  },
+  {
+   "title": "File:ZBL08A 4131 03.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZBL08A_4131_03.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Key-Needleworker-702 on reddit"
+  },
+  {
+   "title": "File:CNS 20261204 SWS2.png",
+   "page": "https://commons.wikimedia.org/wiki/File%3ACNS_20261204_SWS2.png",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "中国新闻社"
+  },
+  {
+   "title": "File:ZLT-11 4433 02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZLT-11_4433_02.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Key-Needleworker-702 on reddit"
+  },
+  {
+   "title": "File:ZLT-11 4433 03.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZLT-11_4433_03.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Thehistorianisaac"
+  }
+ ]
+}
