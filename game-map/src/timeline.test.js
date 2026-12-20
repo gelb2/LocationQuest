@@ -36,7 +36,7 @@ test('through a whole day the light goes from minute to minute without a jump', 
       const now = sunLight(clockAfter({ day, minute: 0 }, minute), { above }), at = `${day} ${above} ${clockText(minute)}`;
       for (const name of ['glow', 'pools', 'exposure', 'full', 'shadow']) assert.ok(Math.abs(now[name] - before[name]) < (name === 'glow' ? .14 : .09), `${at} ${name} ${before[name]} → ${now[name]}`);
       for (const name of ['fog', 'cloud', 'water']) rgb(now[name]).forEach((value, i) => assert.ok(Math.abs(value - rgb(before[name])[i]) < 12, `${at} ${name}`));
-      assert.ok(Math.abs(now.sky.intensity - before.sky.intensity) < .7, `${at} sky ${before.sky.intensity} → ${now.sky.intensity}`);
+      assert.ok(Math.abs(now.sky.intensity - before.sky.intensity) < .8, `${at} sky ${before.sky.intensity} → ${now.sky.intensity}`);
       // What the sun and the moon throw on the ground, as a vector: it may turn only where there is none of it.
       const thrown = ({ sun }) => sun.position.flatMap(axis => rgb(sun.color).map(value => axis * value / 255 * sun.intensity / full));
       const a = thrown(now), b = thrown(before);

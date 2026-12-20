@@ -69,7 +69,7 @@ export default function Licenses() {
       <strong>{item.name}</strong> {versions[item.pkg]}<br />{item.use} · {item.license}
     </li>)}<li><strong>Three.js</strong> r128<br />게임 모드 시안 · MIT</li>
       <li><strong>{timelapse.name}</strong><br /><a href={timelapse.url}>{timelapse.from}</a> · 3D 지도의 타임랩스 바가 본뜬 코드 · MIT
-        <details><summary>MIT 라이선스 전문</summary><p lang="en" style={{ whiteSpace: 'pre-wrap' }}>{timelapse.license}</p></details></li></ul>
+        <details><summary>MIT 라이선스 전문</summary>{timelapse.license.split('\n\n').map(part => <p lang="en" key={part}>{part}</p>)}</details></li></ul>
     <p>숫자 글꼴 Barlow Condensed · SIL Open Font License 1.1</p>
   </article>
 }

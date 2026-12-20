@@ -50,3 +50,10 @@ body[data-input=touch]:has(#timeline[data-battle]:not([hidden])) .field-status{m
 @media (width < 768px) and (orientation: portrait){
   body[data-input=touch]:has(#timeline[data-battle]:not([hidden])) .field-status{left:124px;right:88px;max-width:none;transform:none}
 }
+/* 넓은 손가락 화면: ♪ 단추는 아래에 있으므로 왼쪽 끝에 둔다. 태블릿은 제목 판 위의 첫 줄에 펼치고, 집계 줄이 그 아래 오른쪽으로 내려간다. */
+@media (width >= 768px){
+  body[data-input=touch] .stage>#timeline[data-battle]:not([data-open]){left:10px}
+  body[data-input=touch] .stage:has(>.music-player:not([hidden]))>#timeline[data-battle][data-open]{left:10px;top:62px}
+  body[data-input=touch][data-device=tablet] .stage>#timeline[data-battle][data-open]{top:10px;right:110px;max-width:none}
+  body[data-input=touch][data-device=tablet]:has(#timeline[data-battle][data-open]) .field-status{top:66px;left:auto;right:12px;transform:none;max-width:calc(100vw - 460px)}
+}

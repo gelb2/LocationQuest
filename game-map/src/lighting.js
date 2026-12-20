@@ -43,21 +43,22 @@ const smooth = (low, high, value) => { const t = Math.min(1, Math.max(0, (value 
 // At night the light is the moon's, standing still in the south-south-east.
 const moon = { azimuth: 150, altitude: 38 };
 
-/** Light of the map at a minute of a day over Seoul. The sun stands where it stands in the sky, the same for every camera.
- * The four times of day are the colours at the sun's height: night up to 6° below the horizon, dawn or dusk near it, day from 22° up.
- * Shadows never fall from lower than 10°, so a setting sun does not throw them across the whole map. */
 /** How far the lamps and the lit windows are up (0 to 1) and how far their light reaches over the ground. They come up as the evening sun
- * falls from 9° to 7° and go out as the morning light grows between 4° below the horizon and the horizon. */
+ * falls from 9° to 6° and go out as the morning light grows between 4° below the horizon and the horizon. */
 export function lampLight(altitude, morning) {
-  const glow = 1 - (morning ? smooth(-4, 0, altitude) : smooth(7, 9, altitude));
+  const glow = 1 - (morning ? smooth(-4, 0, altitude) : smooth(6, 9, altitude));
   return { glow, pools: glow * (1 - .69 * smooth(-6, 2, altitude)) };
 }
+
 /** The same for a light named without a clock. */
 export const namedLamps = name => name === 'night' ? { glow: 1, pools: 1 } : name === 'dusk' ? { glow: 1, pools: .31 } : { glow: 0, pools: 0 };
 
 /** How far the signs, the print and the glass of a tile are lit: the lamps, or a share of them by day where the sun does not reach the shot. */
 export const indoors = ({ glow, lit = 1 }, share = .55) => Math.max(glow, share * (1 - smooth(.375, .5, lit)));
 
+/** Light of the map at a minute of a day over Seoul. The sun stands where it stands in the sky, the same for every camera.
+ * The four times of day are the colours at the sun's height: night up to 6° below the horizon, dawn or dusk near it, day from 22° up.
+ * Shadows never fall from lower than 10°, so a setting sun does not throw them across the whole map. */
 export function sunLight(clock, { above = false } = {}) {
   const { altitude, azimuth, morning } = sunAt(clock.day, clock.minute);
   const preset = name => { const profile = profiles.region[name], own = profile.above; return above ? { ...profile, ...(own.exposure && { exposure: own.exposure }), sun: { ...profile.sun, ...own.sun }, sky: { ...profile.sky, ...own.sky } } : profile; };
@@ -65,12 +66,12 @@ export function sunLight(clock, { above = false } = {}) {
   const profile = altitude < mark ? mix(preset('night'), preset(low), smooth(-6, mark, altitude)) : mix(preset(low), preset('day'), smooth(mark, 22, altitude));
   // The last light goes down to nothing at 4° below the horizon, and the moon's comes up from there: no shadow swings across the sky from one to the other.
   // In between the whole sky lights the ground without a shadow, so twilight is never darker than the night after it.
-  const gone = altitude < -4 ? smooth(-4, -5.5, altitude) : smooth(-4, -2, altitude);
+  const left = altitude < -4 ? smooth(-4, -5.5, altitude) : smooth(-4, -2, altitude);
   const position = altitude < -4 ? sceneDirection(moon.azimuth, moon.altitude) : sceneDirection(azimuth, Math.max(10, altitude));
-  const sun = { ...profile.sun, position, color: mix('#000000', profile.sun.color, gone) };
+  const sun = { ...profile.sun, position, color: mix('#000000', profile.sun.color, left) };
   sun.height = Math.asin(sun.position[1]) * 180 / Math.PI;
   sun.turn = Math.atan2(sun.position[2], sun.position[0]);
-  const name = dayTimeOf(clock), sky = { ...profile.sky, intensity: profile.sky.intensity + profile.sun.intensity * (1 - gone) };
+  const name = dayTimeOf(clock), sky = { ...profile.sky, intensity: profile.sky.intensity + profile.sun.intensity * (1 - left) };
   // Polished surfaces mirror a sky drawn again for each half degree of the sun's height and 2° of its bearing (world-real/lighting.js).
   // Shade under trees and buildings keeps the sky's light: by day the shadow takes 62% of the sun; a low sun throws long shadows over nearly everything, so near the horizon and under the moon 50%.
   const shadow = altitude < mark ? .5 : .5 + .12 * smooth(mark, 22, altitude);

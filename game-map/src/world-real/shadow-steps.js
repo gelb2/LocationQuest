@@ -46,7 +46,10 @@ export function shadowSteps(renderer, scene, sun, side, make) {
     draw.call(shadowMap, lights, root, camera);
     if (!turn || !steps || root !== scene || !lights.includes(sun)) return;
     turn = false;
+    // Copying a depth picture leaves no target bound: the picture being drawn takes its own back.
+    const target = renderer.getRenderTarget();
     step(camera);
+    renderer.setRenderTarget(target);
   };
 
   return {

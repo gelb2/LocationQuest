@@ -30,6 +30,9 @@ const startRatio = 2;
 // At least 9 ms of every frame is left to the browser: its garbage collector keeps up with what building throws away.
 const growMargin = { start: 9, least: 9, most: 12, late: 20, wider: 1.5, narrower: .5, run: 60 };
 
+// A frame whose own work took longer than this many milliseconds has no room for the light of a running clock.
+const roomy = 9;
+
 async function firstFrame(renderer, world, camera) {
   let shaderError;
   renderer.debug.onShaderError = (gl, program, vert, frag) => {
@@ -101,7 +104,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
 
     let active, dirty = true, last = 0, close, measure;
     // While the clock runs: whether it has moved since the last picture, and the share of sun on the close view with where it is going.
-    let turn = 0, resting = 0, flowing = false, casting = false, sunny = 1, sunnyNext = 1, lookedAt = -Infinity, easedAt = 0, movedAt = 0;
+    let turn = 0, resting = 0, worked = 0, flowing = false, casting = false, sunny = 1, sunnyNext = 1, lookedAt = -Infinity, easedAt = 0, movedAt = 0;
     let captionPlace = '전체', captionCamera = '전체', captionLight = '낮';
     const labelSample = () => measure?.setView([captionPlace, captionCamera, captionLight].join(' · '));
     const buildingAt = tiles ? undefined : areaIndex(data.structures.buildings);
@@ -328,16 +331,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     lifetime.defer(runFrames(now => {
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
       previous = now;
-      // The light of a running clock and a square of its shadow map take turns, and a frame after a late one does neither, three times in a row at most.
-      turn++;
-      const spared = gap > growMargin.late && ++resting < 4;
-      if (!spared) resting = 0;
-      if (flowing && !spared && turn % 2) flow();
-      casting = !spared && turn % 2 === 0;
+      // The light of a running clock and a square of its shadow map take turns. After a frame that was late or left little to spare both wait, seven frames at most.
+      const full = (gap > growMargin.late || worked > roomy) && ++resting < 8;
+      if (!full) { resting = 0; turn++; }
+      if (flowing && !full && turn % 2) flow();
+      casting = !full && turn % 2 === 0;
       if (battle) battle.step(now);
       else cameras.update(now);
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
       if (dirty || !reduced) draw(now);
+      worked = performance.now() - began;
       if ((growing || tiles) && !cameras.flying) {
         if (gap > growMargin.late) [margin, onTime] = [Math.min(growMargin.most, margin + growMargin.wider), 0];
         else if (++onTime >= growMargin.run) [margin, onTime] = [Math.max(growMargin.least, margin - growMargin.narrower), 0];
