@@ -2,10 +2,10 @@
 // 원본 유닛은 부품 메쉬 수백 개로 되어 있다. 함께 움직이는 덩어리마다 한 메쉬로 합치고, 부품마다 다른 재질 값은 표(팔레트 텍스처)에서 읽어
 // 한 재질로 그린다. 형상·법선·UV·재질 값은 원본 그대로다.
 import * as T from 'three';
-import { MeshStandardMaterial, lit } from './three.js';
+import { MeshStandardMaterial } from './three.js';
 import { castLayer } from './host.js';
 
-const rowTexels = 4, rows = 128;
+const rowTexels = 4, rows = 256;
 const table = new Float32Array(rowTexels * rows * 4);
 const palette = new T.DataTexture(table, rowTexels, rows, T.RGBAFormat, T.FloatType);
 const index = new Map();
@@ -102,15 +102,6 @@ export function twin(material) {
   return own;
 }
 
-/** 그림을 따로 쓰는 바퀴(장갑차 타이어)의 재질. */
-export function rollingMaterial(material) {
-  const own = material.clone();
-  lit.add(own);
-  own.onBeforeCompile = rolling;
-  own.customProgramCacheKey = () => 'battle-rolling';
-  return own;
-}
-
 const inverse = new T.Matrix4(), relative = new T.Matrix4(), turn = new T.Matrix3(), v = new T.Vector3();
 /** 메쉬들을 `anchor` 의 좌표로 한 지오메트리에 담는다. */
 function geometryOf(anchor, list, { rowOf, wheels, full = true }) {
@@ -157,7 +148,7 @@ function geometryOf(anchor, list, { rowOf, wheels, full = true }) {
 const shadowOnly = new T.MeshBasicMaterial({ name: 'Battle shadow' });
 /** `root` 아래를 합친다. `moves` 는 따로 움직이는 무리, `leave` 는 그대로 두는 물체, `wheels` 는 메쉬 → 구르는 축 { y, z, k }(움직이는 무리의 좌표),
  * `dark` 는 잔해가 될 때 검은 강철이 되는 재질인지 답한다. 합친 메쉬의 목록을 돌려준다. */
-export function fuse(root, { moves = new Set(), leave = new Set(), wheels = new Map(), rolled = new Map(), dark, fused }) {
+export function fuse(root, { moves = new Set(), leave = new Set(), wheels = new Map(), dark, fused }) {
   root.updateWorldMatrix(true, true);
   const made = [];
   const anchors = [root, ...moves];
@@ -168,7 +159,7 @@ export function fuse(root, { moves = new Set(), leave = new Set(), wheels = new 
         if (moves.has(child) || leave.has(child) || child.userData.isHitProxy || child.userData.isBlurDisk) continue;
         if (child.isMesh && !child.isInstancedMesh && child.visible && child.material.visible) {
           if (fused.takes(child.material)) own.push(child);
-          else { const key = rolled.get(child.material) && wheels.has(child) ? rolled.get(child.material) : child.material; if (!others.has(key)) others.set(key, []); others.get(key).push(child); }
+          else { const key = child.material; if (!others.has(key)) others.set(key, []); others.get(key).push(child); }
           if (child.castShadow) cast.push(child);
         }
         if (!child.isMesh || child.children.length) walk(child);
@@ -180,7 +171,7 @@ export function fuse(root, { moves = new Set(), leave = new Set(), wheels = new 
       const rolls = list.some(mesh => wheels.has(mesh)), geometry = geometryOf(anchor, list, { rowOf: material === fused.material ? m => row(m, fused.maps) : null, wheels });
       const mesh = rolls ? new T.InstancedMesh(geometry, material === fused.material ? fused.gear : material, 1) : new T.Mesh(geometry, material);
       if (rolls) { mesh.setMatrixAt(0, new T.Matrix4()); mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(3), 3); mesh.userData.rolls = true; }
-      mesh.name = name;
+      mesh.name = name; mesh.userData.part = material.uuid;
       mesh.receiveShadow = material === fused.material || list[0].receiveShadow;
       mesh.renderOrder = list[0].renderOrder;
       anchor.add(mesh);
@@ -201,7 +192,7 @@ export function fuse(root, { moves = new Set(), leave = new Set(), wheels = new 
     for (const [material, list] of others) put(list, material, 'Fused ' + material.type);
     if (cast.length) {
       const shade = new T.Mesh(geometryOf(anchor, cast, { full: false }), shadowOnly);
-      shade.userData.shadowOnly = true;
+      shade.userData.shadowOnly = true; shade.userData.part = 'shadow';
       shade.layers.set(castLayer);
       anchor.add(shade);
     }

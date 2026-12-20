@@ -1,0 +1,82 @@
+{
+ "id": "gbr-challenger-2",
+ "country": "GBR",
+ "kind": "tank",
+ "name": "Challenger 2",
+ "ko": "챌린저 2",
+ "size": {
+  "length": 8.3,
+  "width": 3.5,
+  "height": 2.49,
+  "calibre": 0.12
+ },
+ "has": {
+  "station": true,
+  "wedge": true
+ },
+ "count": {
+  "wheels": 6
+ },
+ "k": {
+  "high": 1,
+  "long": 0.8,
+  "deck": 0.6,
+  "clear": 0.1411,
+  "nose": 0.3707,
+  "glacis": 0.2212,
+  "under": 0.09,
+  "brow": -0.0016,
+  "engine": 0.0088,
+  "engineFrom": -0.1855,
+  "tail": -0.0024,
+  "body": 0.9588,
+  "ring": -0.01,
+  "turFront": 0.3292,
+  "turRear": 0.36,
+  "turWide": 0.8744,
+  "turNose": 0.6816,
+  "turTail": 0.704,
+  "shoulderF": 0.1,
+  "shoulderR": 0.0133,
+  "turLean": 0.2331,
+  "bustle": 0,
+  "roofFront": 0.3566,
+  "roofMid": 0,
+  "roofRear": 0.02,
+  "wedge": 0.1952,
+  "rake": 0.0354,
+  "chin": -0.0172,
+  "gunY": 0.5,
+  "over": 0.22,
+  "evac": 0.315,
+  "wheelR": 0.1387,
+  "first": 0.33,
+  "last": -0.3,
+  "idler": 0.43,
+  "idlerY": 0.356,
+  "drive": -0.3988,
+  "driveY": 0.3012,
+  "track": 0.2,
+  "skirt": 0.266,
+  "skirtFront": 0.366,
+  "skirtBack": -0.4,
+  "cupX": 0.2,
+  "cupZ": -0.02,
+  "top": 0.08
+ },
+ "paint": {
+  "colors": [
+   "#706759",
+   "#696154"
+  ],
+  "seed": 5322,
+  "dust": 0.5,
+  "wear": 0.5,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2
+ }
+}

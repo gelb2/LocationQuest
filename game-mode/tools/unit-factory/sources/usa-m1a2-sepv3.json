@@ -1,0 +1,287 @@
+{
+ "unit": "usa-m1a2-sepv3",
+ "article": "M1 Abrams",
+ "revision": 1391526640,
+ "wikidata": "Q173684",
+ "sizes": {
+  "hull": {
+   "value": 7.931,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "length": {
+   "value": 9.766,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "width": {
+   "value": 3.658,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "height": {
+   "value": 2.438,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "calibre": {
+   "value": 0.12,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "calibres-long": {
+   "value": 44,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "drive": {
+   "value": "  Torsion bar suspension|High-hardness-steel torsion bars   with rotary shock absorbers",
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "road-wheels": {
+   "value": 7,
+   "from": "위키백과(ru) M1 «Абрамс»: семь опорных катк"
+  }
+ },
+ "traits": {
+  "station": "r second-generation FLIR systems. The Low-Profile CROWS (LP CROWS) significantly reduces the we",
+  "wheels": "위키백과(ru) M1 «Абрамс»: семь опорных катк"
+ },
+ "wheels": {
+  "count": 7,
+  "gap": 0.828,
+  "sure": 0.142,
+  "wheelR": 0.13,
+  "first": 0.2272,
+  "last": -0.3992,
+  "photos": 5
+ },
+ "check": {
+  "overlap": 0.8709,
+  "photos": 17,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0257,
+   "length": 0.0164,
+   "height": 0.0
+  },
+  "parts": [
+   588,
+   120,
+   34
+  ],
+  "triangles": [
+   59412,
+   8888,
+   2716
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.871(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:M1 Abrams diagram num.svg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1_Abrams_diagram_num.svg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "derivative work Dhatfield M1 Abrams-TUSK.svg : *derivative work: Dhatfield OCPA-2005-03-09-165522.jpg : US Military"
+  },
+  {
+   "title": "File:U.S. Soldiers with the 2nd Battalion, 12th Cavalry Regiment, 1st Brigade Combat Team, 1st Cavalry Division convoy through the countryside in M1A2 Abrams tanks en route to Hohenfels, Germany, Oct. 18, 2014 141018-A-DU810-253.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AU.S._Soldiers_with_the_2nd_Battalion%2C_12th_Cavalry_Regiment%2C_1st_Brigade_Combat_Team%2C_1st_Cavalry_Division_convoy_through_the_countryside_in_M1A2_Abrams_tanks_en_route_to_Hohenfels%2C_Germany%2C_Oct._18%2C_2014_141018-A-DU810-253.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "SGT Alexander Skripnichuk"
+  },
+  {
+   "title": "File:1-3ID conducts Live Fire with M1A2 Abrams (7321432).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1-3ID_conducts_Live_Fire_with_M1A2_Abrams_%287321432%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Kevin Payne"
+  },
+  {
+   "title": "File:1st ABCT, 1st Infantry Division Conducts M1A2 Abrams LFAST in Bulgaria (9345319).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1st_ABCT%2C_1st_Infantry_Division_Conducts_M1A2_Abrams_LFAST_in_Bulgaria_%289345319%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Sgt. 1st Class Richard Perez"
+  },
+  {
+   "title": "File:1st ABCT, 1st Infantry Division, M1A2 Abrams Conduct Table V Gunnery in Bulgaria (9352470).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1st_ABCT%2C_1st_Infantry_Division%2C_M1A2_Abrams_Conduct_Table_V_Gunnery_in_Bulgaria_%289352470%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Sgt. 1st Class Richard Perez"
+  },
+  {
+   "title": "File:1st ABCT, 1st Infantry Division, M1A2 Abrams LFAST at Novo Selo Training Area (9344273).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1st_ABCT%2C_1st_Infantry_Division%2C_M1A2_Abrams_LFAST_at_Novo_Selo_Training_Area_%289344273%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Spc. Brandi Frizzell"
+  },
+  {
+   "title": "File:M1A2 Abram tank Troops drive down the road during a Combined Resolve training exercise in Grafenwoehr Training Area, August, 8, 2019 (5652909).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1A2_Abram_tank_Troops_drive_down_the_road_during_a_Combined_Resolve_training_exercise_in_Grafenwoehr_Training_Area%2C_August%2C_8%2C_2019_%285652909%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Pfc. Zachary Stahlberg"
+  },
+  {
+   "title": "File:M1A2 Abram tank Troops drive down the road during a Combined Resolve training exercise in Grafenwoehr Training Area, August, 8, 2019 (5652914).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1A2_Abram_tank_Troops_drive_down_the_road_during_a_Combined_Resolve_training_exercise_in_Grafenwoehr_Training_Area%2C_August%2C_8%2C_2019_%285652914%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Pfc. Zachary Stahlberg"
+  },
+  {
+   "title": "File:M1a2-2 large.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1a2-2_large.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": ""
+  },
+  {
+   "title": "File:Polish Land Forces train on newly equipped U S M1A2 Abrams Main Battle Tanks (8009555).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APolish_Land_Forces_train_on_newly_equipped_U_S_M1A2_Abrams_Main_Battle_Tanks_%288009555%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Spc. Devin Klecan"
+  },
+  {
+   "title": "File:Polish Land Forces train on newly equipped U S M1A2 Abrams Main Battle Tanks (8009556).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APolish_Land_Forces_train_on_newly_equipped_U_S_M1A2_Abrams_Main_Battle_Tanks_%288009556%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Spc. Devin Klecan"
+  },
+  {
+   "title": "File:An M1A2 Abrams Main Battle Tank (MBT) patrols the border between Kuwait and Afghanistan on February 14, 2002. Since US troops liberated Kuwait from an Iraqi incursion 11 years ago, - DPLA - d47ee909f5f0a0a184793bd1c355eee9.jpeg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAn_M1A2_Abrams_Main_Battle_Tank_%28MBT%29_patrols_the_border_between_Kuwait_and_Afghanistan_on_February_14%2C_2002._Since_US_troops_liberated_Kuwait_from_an_Iraqi_incursion_11_years_ago%2C_-_DPLA_-_d47ee909f5f0a0a184793bd1c355eee9.jpeg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Department of Defense. American Forces Information Service. Defense Visual Information Center. 1994"
+  },
+  {
+   "title": "File:An M1A2 Abrams main battle tank crosses an improved ribbon bridge during a gap crossing as part of Remagen Ready at Fort Hood, Texas, Oct. 26, 2022.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAn_M1A2_Abrams_main_battle_tank_crosses_an_improved_ribbon_bridge_during_a_gap_crossing_as_part_of_Remagen_Ready_at_Fort_Hood%2C_Texas%2C_Oct._26%2C_2022.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Army Sgt. Kaden Pitt"
+  },
+  {
+   "title": "File:EAS M1A2s arrive in Grafenwoehr (12234282715).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AEAS_M1A2s_arrive_in_Grafenwoehr_%2812234282715%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "7th Army Joint Multinational Training Command from Grafenwoehr, Germany"
+  },
+  {
+   "title": "File:EAS M1A2s arrive in Grafenwoehr (12234290235).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AEAS_M1A2s_arrive_in_Grafenwoehr_%2812234290235%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "7th Army Joint Multinational Training Command from Grafenwoehr, Germany"
+  },
+  {
+   "title": "File:M1A2 Abrams crosses a small bridge in Cincu, Romania.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1A2_Abrams_crosses_a_small_bridge_in_Cincu%2C_Romania.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Capt. Jennifer Cruz"
+  },
+  {
+   "title": "File:M1A2 Abrams ramp test at YPG.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1A2_Abrams_ramp_test_at_YPG.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Mark Schauer (U.S. Army) or Mark Holloway (U.S. Army) (both Army employees claim credit for the photo)"
+  },
+  {
+   "title": "File:M1A2 tanks at Combined Resolve II (14069811359).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1A2_tanks_at_Combined_Resolve_II_%2814069811359%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "7th Army Joint Multinational Training Command from Grafenwoehr, Germany"
+  },
+  {
+   "title": "File:M1A2 training in Germany in 2018 - 180608-A-XV631-0101.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1A2_training_in_Germany_in_2018_-_180608-A-XV631-0101.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Christoph Koppers"
+  },
+  {
+   "title": "File:M1A2 training in Germany in 2018 - 180608-A-XV631-0103.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1A2_training_in_Germany_in_2018_-_180608-A-XV631-0103.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Christoph Koppers"
+  },
+  {
+   "title": "File:Polish Land Forces train on their newly equipped M1A2 Abrams Main Battle Tank during the M1A2 Abrams Tank Training Academy class at Biedrusko Training Area, Poland, 7 September 2023.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APolish_Land_Forces_train_on_their_newly_equipped_M1A2_Abrams_Main_Battle_Tank_during_the_M1A2_Abrams_Tank_Training_Academy_class_at_Biedrusko_Training_Area%2C_Poland%2C_7_September_2023.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Spc. Devin Klecan"
+  },
+  {
+   "title": "File:Soldiers from the 3rd Battalion, 116th Cavalry Regiment conduct tank table VI gunnery training July 27, 2025 with M1A2SEP Abrams tanks on Range 26 at Orchard Combat Training Center, Idaho - 1.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ASoldiers_from_the_3rd_Battalion%2C_116th_Cavalry_Regiment_conduct_tank_table_VI_gunnery_training_July_27%2C_2025_with_M1A2SEP_Abrams_tanks_on_Range_26_at_Orchard_Combat_Training_Center%2C_Idaho_-_1.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Oregon National Guard"
+  },
+  {
+   "title": "File:Soldiers from the 3rd Battalion, 116th Cavalry Regiment conduct tank table VI gunnery training July 27, 2025 with M1A2SEP Abrams tanks on Range 26 at Orchard Combat Training Center, Idaho - 11.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ASoldiers_from_the_3rd_Battalion%2C_116th_Cavalry_Regiment_conduct_tank_table_VI_gunnery_training_July_27%2C_2025_with_M1A2SEP_Abrams_tanks_on_Range_26_at_Orchard_Combat_Training_Center%2C_Idaho_-_11.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Oregon National Guard"
+  },
+  {
+   "title": "File:Strong Europe Tank Challenge 2018 U S M1A2 Abrams (4470591).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AStrong_Europe_Tank_Challenge_2018_U_S_M1A2_Abrams_%284470591%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Christoph Koppers"
+  },
+  {
+   "title": "File:U.S. Army M1A2 Abrams Iraq 2005 retouched.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AU.S._Army_M1A2_Abrams_Iraq_2005_retouched.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "DoD photo By Staff Sgt. Aaron Allmon, U.S. Air Force."
+  },
+  {
+   "title": "File:U.S. Army M1A2 Abrams at Tal Afar.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AU.S._Army_M1A2_Abrams_at_Tal_Afar.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Staff Sergeant Aaron Allmon"
+  },
+  {
+   "title": "File:Cav. M1A2 SEPv3.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ACav._M1A2_SEPv3.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army"
+  },
+  {
+   "title": "File:US Soldiers, Marines maneuver tanks during BRIGHT STAR 25 (9307302).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AUS_Soldiers%2C_Marines_maneuver_tanks_during_BRIGHT_STAR_25_%289307302%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Sgt. Grace Nechanicky"
+  },
+  {
+   "title": "File:US Soldiers, Marines maneuver tanks during BRIGHT STAR 25 (9307305).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AUS_Soldiers%2C_Marines_maneuver_tanks_during_BRIGHT_STAR_25_%289307305%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Sgt. Grace Nechanicky"
+  }
+ ]
+}

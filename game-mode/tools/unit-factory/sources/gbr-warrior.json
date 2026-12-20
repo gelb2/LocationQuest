@@ -1,0 +1,350 @@
+{
+ "unit": "gbr-warrior",
+ "article": "FV510 Warrior",
+ "revision": 1390288827,
+ "wikidata": "Q589212",
+ "sizes": {
+  "length": {
+   "value": 6.3,
+   "from": "위키백과 FV510 Warrior 판 1390288827"
+  },
+  "width": {
+   "value": 3.03,
+   "from": "위키백과 FV510 Warrior 판 1390288827"
+  },
+  "height": {
+   "value": 2.8,
+   "from": "위키백과 FV510 Warrior 판 1390288827"
+  },
+  "calibre": {
+   "value": 0.03,
+   "from": "위키백과 FV510 Warrior 판 1390288827"
+  },
+  "drive": {
+   "value": "Torsion bar with hydraulic damper ",
+   "from": "위키백과 FV510 Warrior 판 1390288827"
+  }
+ },
+ "traits": {
+  "wheeled": "itted with the Delco turret as used on the LAV-25 wheeled IFV, mounting a stabilised 25 mm M242",
+  "turret": "30&nbsp;mm L21A1 RARDEN"
+ },
+ "wheels": {
+  "count": 6,
+  "gap": 0.781,
+  "sure": 0.215,
+  "wheelR": 0.1,
+  "first": 0.316,
+  "last": -0.304,
+  "photos": 8
+ },
+ "check": {
+  "overlap": 0.9048,
+  "photos": 20,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0
+  },
+  "parts": [
+   404,
+   93,
+   28
+  ],
+  "triangles": [
+   50204,
+   7244,
+   2252
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.905(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:A Warrior Safety Vehicle MOD 45149094.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Warrior_Safety_Vehicle_MOD_45149094.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Steve Dock"
+  },
+  {
+   "title": "File:A Warrior on Salisbury Plain during Exercise Lion Strike. MOD 45157693.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Warrior_on_Salisbury_Plain_during_Exercise_Lion_Strike._MOD_45157693.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)"
+  },
+  {
+   "title": "File:A Warrior on Salisbury Plain during Exercise Lion Strike. MOD 45157700.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Warrior_on_Salisbury_Plain_during_Exercise_Lion_Strike._MOD_45157700.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)"
+  },
+  {
+   "title": "File:BAE Systems Warrior.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABAE_Systems_Warrior.JPG",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Grippenn"
+  },
+  {
+   "title": "File:British Army Warrior Infantry Fighting Vehicles MOD 45154626.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABritish_Army_Warrior_Infantry_Fighting_Vehicles_MOD_45154626.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "PO(Phot) Terry Seward"
+  },
+  {
+   "title": "File:British Warrior (4536088819).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABritish_Warrior_%284536088819%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Simon Q from United Kingdom"
+  },
+  {
+   "title": "File:FV510 Warrior Applique Armor.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFV510_Warrior_Applique_Armor.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "KyūMaruOtami"
+  },
+  {
+   "title": "File:FV510 Warrior Mechanized Combat Vehicle.JPEG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFV510_Warrior_Mechanized_Combat_Vehicle.JPEG",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "SGT Paul L. Anstine II, U.S. Marine Corps"
+  },
+  {
+   "title": "File:Head First, Warrior, Kosovo, 21-09-2000. MOD 45109948.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AHead_First%2C_Warrior%2C_Kosovo%2C_21-09-2000._MOD_45109948.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "PO[Phot] Lewis.S.J."
+  },
+  {
+   "title": "File:SFOR Warrior DF-SD-99-01344.JPEG",
+   "page": "https://commons.wikimedia.org/wiki/File%3ASFOR_Warrior_DF-SD-99-01344.JPEG",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "SRA BLAZE LIPOWSKI"
+  },
+  {
+   "title": "File:UK Warrior Armoured Fighting Vehicles on Exercise in Poland MOD 45158301.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AUK_Warrior_Armoured_Fighting_Vehicles_on_Exercise_in_Poland_MOD_45158301.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "SSgt Mark Nesbit RLC (Phot)"
+  },
+  {
+   "title": "File:Warrior (3665345641).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_%283665345641%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Simon Q from United Kingdom"
+  },
+  {
+   "title": "File:Warrior IFV in Germany REFORGER '85.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_IFV_in_Germany_REFORGER_%2785.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Unknown author Unknown author"
+  },
+  {
+   "title": "File:Warrior Infantry Fighting Vehicle MOD 45149219.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_Infantry_Fighting_Vehicle_MOD_45149219.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Graeme Main"
+  },
+  {
+   "title": "File:Warrior Infantry Fighting Vehicle MOD 45149221.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_Infantry_Fighting_Vehicle_MOD_45149221.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Graeme Main"
+  },
+  {
+   "title": "File:Warrior Infantry Fighting Vehicle in Germany MOD 45155715.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_Infantry_Fighting_Vehicle_in_Germany_MOD_45155715.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Wes Calder RLC"
+  },
+  {
+   "title": "File:Warrior Light Tank MOD 45148919.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_Light_Tank_MOD_45148919.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Russ Nolan RLC"
+  },
+  {
+   "title": "File:Warrior Light Tank with Increased Armour MOD 45149018.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_Light_Tank_with_Increased_Armour_MOD_45149018.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Russ Nolan RLC"
+  },
+  {
+   "title": "File:Warrior infantry fighting vehicles travel on a fire road on Salisbury Plain during Exercise Lion Strike. MOD 45157680.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_infantry_fighting_vehicles_travel_on_a_fire_road_on_Salisbury_Plain_during_Exercise_Lion_Strike._MOD_45157680.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)"
+  },
+  {
+   "title": "File:Warriors of The Royal Regiment of Scotland MOD 45156559.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarriors_of_The_Royal_Regiment_of_Scotland_MOD_45156559.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Sgt Dan Bardsley RLC (Phot)"
+  },
+  {
+   "title": "File:Exercise Saif Sareea 3 Warrior.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AExercise_Saif_Sareea_3_Warrior.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Ministry of Defence (UK)"
+  },
+  {
+   "title": "File:Kuwaiti Desert Warrior IFV Joint Exercise 2014 (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKuwaiti_Desert_Warrior_IFV_Joint_Exercise_2014_%28cropped%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Sgt. Marcus Fichtl; 2nd Brigade Combat Team, 4th Infantry Division Public Affairs"
+  },
+  {
+   "title": "File:Kuwaiti Desert Warrior IFV Joint Exercise 2014.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKuwaiti_Desert_Warrior_IFV_Joint_Exercise_2014.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Sgt. Marcus Fichtl; 2nd Brigade Combat Team, 4th Infantry Division Public Affairs"
+  },
+  {
+   "title": "File:Warrior FV513 MRV (7527705756).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_FV513_MRV_%287527705756%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Simon Q from United Kingdom"
+  },
+  {
+   "title": "File:1 PWRR Exercise Allied Spirit VIII MOD 45163768.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1_PWRR_Exercise_Allied_Spirit_VIII_MOD_45163768.jpg",
+   "licence": "OGL 3",
+   "licenceUrl": "http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3",
+   "author": "Mr Dominic King"
+  },
+  {
+   "title": "File:1 PWRR Exercise Allied Spirit VIII MOD 45163769.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1_PWRR_Exercise_Allied_Spirit_VIII_MOD_45163769.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Mr Dominic King"
+  },
+  {
+   "title": "File:29ID positions Royal Army tanks and fighting vehicles with 12th ABCT (8415074).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A29ID_positions_Royal_Army_tanks_and_fighting_vehicles_with_12th_ABCT_%288415074%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Chad Menegay"
+  },
+  {
+   "title": "File:5-7 Cav assist NATO Forces with Training during Exercise Winter Camp (8846177).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A5-7_Cav_assist_NATO_Forces_with_Training_during_Exercise_Winter_Camp_%288846177%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army 105MPAD by Sgt. Kourtney Nunnery"
+  },
+  {
+   "title": "File:5-7 Cav assist NATO Forces with Training during Exercise Winter Camp (8846180).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A5-7_Cav_assist_NATO_Forces_with_Training_during_Exercise_Winter_Camp_%288846180%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army 105MPAD by Sgt. Kourtney Nunnery"
+  },
+  {
+   "title": "File:A Scimitar Armoured Reconnaissance Vehicle at the Firepower Demonstration MOD 45149225.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Scimitar_Armoured_Reconnaissance_Vehicle_at_the_Firepower_Demonstration_MOD_45149225.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Graeme Main"
+  },
+  {
+   "title": "File:Allied Strength Across Waters- Wet Gap Crossing with NATO Forces (8411774).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAllied_Strength_Across_Waters-_Wet_Gap_Crossing_with_NATO_Forces_%288411774%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Capt. Michael Mastrangelo"
+  },
+  {
+   "title": "File:Armed Forces Day 2009 (3668889329).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmed_Forces_Day_2009_%283668889329%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "ian.plumb"
+  },
+  {
+   "title": "File:Armoured Vehicle (9651035815).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmoured_Vehicle_%289651035815%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "ozz13x"
+  },
+  {
+   "title": "File:Army Truck (13693453994).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmy_Truck_%2813693453994%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "ozz13x"
+  },
+  {
+   "title": "File:Joint Expeditionary Force Live Exercise MOD 45164244.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJoint_Expeditionary_Force_Live_Exercise_MOD_45164244.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Peter Davies"
+  },
+  {
+   "title": "File:MOD MOD 45149480.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMOD_MOD_45149480.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "SAC Oliver Brant RAF"
+  },
+  {
+   "title": "File:Major's Battle Exercise. MOD 45157683.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMajor%27s_Battle_Exercise._MOD_45157683.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)"
+  },
+  {
+   "title": "File:Saber Junction 2012 121017-A-HE359-103.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ASaber_Junction_2012_121017-A-HE359-103.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Gertrud Zach"
+  },
+  {
+   "title": "File:Tankfest 2019 34.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATankfest_2019_34.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "hyenaguy.adam1"
+  },
+  {
+   "title": "File:Tankfest 2019 35.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATankfest_2019_35.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "hyenaguy.adam1"
+  }
+ ]
+}

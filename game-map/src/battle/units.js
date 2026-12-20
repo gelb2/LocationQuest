@@ -6,13 +6,15 @@ import { armorMat, pbr, trackBandMatL, trackBandMatR } from '../../../game-mode/
 import { barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, podTubeCells, radarRig, rightMissilePod, shtoraHalo, tankRoot, trackShoeMesh, turretYaw, wheelMeshes } from '../../../game-mode/src/tank/hull.js';
 import { hardpoints, weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { steeringPolicy } from '../../../game-mode/src/tank/steering.js';
-import { applyScorchedWreckMaterials, charsDark, crushedWrecks, enemies, enemyApcMat, enemyGroup, enemyHeliMat, enemyMbtMat, enemyTireMat } from '../../../game-mode/src/enemies/assets.js';
+import { applyScorchedWreckMaterials, charsDark, crushedWrecks, enemies, enemyGroup } from '../../../game-mode/src/enemies/assets.js';
 import { concreteDebris } from '../../../game-mode/src/world/buildings.js';
 import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
 import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
-import { fuse, fusedMaterial, rollingMaterial } from './merge.js';
-import { layer, scene } from './scene.js';
+import { fuse, fusedMaterial } from './merge.js';
+import { camera, layer, scene } from './scene.js';
+import { skinOf } from '../../../game-mode/src/enemies/factory/unit.js';
+import { specOf } from '../../../game-mode/src/enemies/units/index.js';
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
@@ -40,16 +42,28 @@ export function fuseTank() {
   };
 }
 
+const levelsOf = new Map();
 const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainRotor', 'tailRotor'];
 const leaves = ['hpGroup', 'muzzleFlash', 'mgFlash', 'coaxFlash', 'trackShoeMesh', 'navStrobe'];
 
-/** 한 종류의 본. 한 번 만들어 합치고, 유닛은 같은 지오메트리를 나눠 쓰는 사본이다. */
-function template(kind, fused, tire) {
-  const unit = kind === 'jet' ? buildFighterJetMesh() : createEnemyMesh(kind), { root } = unit, wheels = new Map();
-  root.updateMatrixWorld(true);
-  for (const wheel of unit.wheels ?? []) { const { y, z } = local(wheel, root); wheel.traverse(object => { if (object.isMesh) wheels.set(object, { y, z, k: 1 }); }); }
-  fuse(root, { moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? []].filter(Boolean)), leave: new Set([...leaves.map(key => unit[key]), ...unit.abCones ?? []].filter(Boolean)), wheels, rolled: new Map([[enemyTireMat, tire]]), dark: charsDark, fused });
-  if (unit.shadowMesh) fuse(unit.shadowMesh, { fused });
+/** 한 종류의 본. 한 번 만들어 합치고, 유닛은 같은 지오메트리를 나눠 쓰는 사본이다. 기종 값으로 지은 유닛은 가까이·중간·멀리 세 벌의 지오메트리를 갖는다. */
+function template(kind, fused) {
+  const build = tier => {
+    const unit = kind === 'jet' ? buildFighterJetMesh(tier) : createEnemyMesh(kind, tier), { root } = unit, wheels = new Map();
+    root.updateMatrixWorld(true);
+    for (const wheel of unit.wheels ?? []) { const { y, z } = local(wheel, root); wheel.traverse(object => { if (object.isMesh) wheels.set(object, { y, z, k: wheel.userData.k ?? 1 }); }); }
+    fuse(root, { moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? []].filter(Boolean)), leave: new Set([...leaves.map(key => unit[key]), ...unit.abCones ?? []].filter(Boolean)), wheels, dark: charsDark, fused });
+    if (unit.shadowMesh) fuse(unit.shadowMesh, { fused });
+    return unit;
+  };
+  const unit = build(0);
+  // 먼 단계의 지오메트리를 같은 무리·같은 재질의 메쉬에 걸어 둔다. 그림자는 늘 중간 단계로 그린다.
+  const anchors = made => new Map([['root', made.root], ...parts.map(key => [key, made[key]]), ...(made.pylonBombs ?? []).map((bomb, i) => ['bomb' + i, bomb])].filter(([, at]) => at)), pieces = made => { const found = new Map(); for (const [key, at] of anchors(made)) for (const mesh of at.children) if (mesh.userData.part) found.set(key + mesh.userData.part + (mesh.userData.rolls ? 'r' : ''), mesh); return found; };
+  const near = pieces(unit), far = [1, 2].map(tier => pieces(build(tier)));
+  for (const [key, mesh] of near) {
+    const [middle, small] = far.map(found => found.get(key)?.geometry ?? null);
+    if (mesh.userData.shadowOnly) { if (middle) mesh.geometry = middle; } else levelsOf.set(mesh, [mesh.geometry, middle, small]);
+  }
   return unit;
 }
 
@@ -75,8 +89,18 @@ function copyOf(unit) {
   if (made.shadowMesh) made.shadowMesh.userData.unit = true;
   layer(made.root);
   if (made.shadowMesh) layer(made.shadowMesh);
+  const stepped = clones.filter(({ like }) => levelsOf.has(like)).map(({ object, like }) => ({ object, levels: levelsOf.get(like) })), shoes = made.trackShoeMesh;
+  let level = 0;
   return {
     made,
+    /** 화면에 보이는 크기(차체 길이의 화소)로 단계를 바꾼다. 경계에서 깜박이지 않게 8% 를 겹친다. */
+    see(pixels) {
+      const next = pixels > (level === 0 ? 1 / 1.08 : 1.08) * 240 ? 0 : pixels > (level < 2 ? 1 / 1.08 : 1.08) * 80 ? 1 : 2;
+      if (next === level) return;
+      level = next;
+      for (const { object, levels } of stepped) { const geometry = levels[level]; object.visible = Boolean(geometry); if (geometry) object.geometry = geometry; }
+      if (shoes) shoes.visible = level === 0;
+    },
     roll() { if (!gear.length) return; const angle = made.wheels[0].rotation.x; gear.forEach(mesh => { if (mesh.instanceColor && mesh.instanceColor.array[0] !== angle) { mesh.instanceColor.array[0] = angle; mesh.instanceColor.needsUpdate = true; } }); },
     renew() {
       for (const { like, object } of clones) {
@@ -86,6 +110,8 @@ function copyOf(unit) {
         const parent = like.parent && twin.get(like.parent);
         if (parent && object.parent !== parent) { object.removeFromParent(); parent.add(object); }
       }
+      for (const { object, levels } of stepped) object.geometry = levels[0];
+      level = 0;
       gear.forEach((mesh, i) => { mesh.instanceColor = spins[i]; });
       made.fillMat.color.copy(unit.fillMat.color);
       if (made.wheels?.length) made.wheels[0].rotation.x = 0;
@@ -94,11 +120,10 @@ function copyOf(unit) {
 }
 
 export function stockUnits() {
-  const tire = rollingMaterial(enemyTireMat);
-  const maps = { heavy: fusedMaterial('mbt', enemyMbtMat, pbr.normalMap), light: fusedMaterial('apc', enemyApcMat, pbr.normalMap), air: fusedMaterial('heli', enemyHeliMat, pbr.normalMap) };
+  const maps = Object.fromEntries(['heavy', 'light', 'air', 'jet'].map(kind => [kind, fusedMaterial(specOf(kind).id, skinOf(specOf(kind)).paint, pbr.normalMap)]));
   const kept = { heavy: 8, light: 8, air: 5, jet: 2 }, kinds = {}, owner = new Map();
   for (const kind in kept) {
-    const unit = template(kind, maps[kind] ?? maps.air, tire);
+    const unit = template(kind, maps[kind]);
     kinds[kind] = { unit, free: Array.from({ length: kept[kind] }, () => copyOf(unit)) };
   }
   late.takeUnit = kind => {
@@ -119,7 +144,10 @@ export function stockUnits() {
     }
   }
   return {
-    roll() { for (const copy of owner.values()) copy.roll(); },
+    roll() {
+      const scale = innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360)) * 8;
+      for (const copy of owner.values()) { copy.roll(); copy.see(scale / Math.max(1, camera.position.distanceTo(copy.made.root.position))); }
+    },
     collect,
     /** 로딩 때 셰이더를 엮도록 종류마다 한 기씩 세운다. */
     samples() {
