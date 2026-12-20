@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera } from 'three';
 import { targetLock } from './battle/target-lock.js';
-import { lockMark, lockStatus } from './battle/lock-mark.js';
+import { lockMark, lockScale, lockStatus } from './battle/lock-mark.js';
 import { gunDirector, gunPriority } from './battle/gun-director.js';
 import { projectSubject } from './battle/subject.js';
 
@@ -75,6 +75,13 @@ test('표식의 상태와 간격, 선의 끝, 흰 글자 구간을 계산한다'
   assert.deepEqual([mark.anchorX, mark.elbowX, mark.x, mark.flash], [126, 114, 80, false]);
   lockMark(mark, { x: -30, y: 70, inside: false }, 218, 330, 1, 'TRACK');
   assert.deepEqual([mark.arrow, mark.x, mark.y, Math.abs(mark.angle)], [true, 12, 70, Math.PI]);
+});
+
+test('표식은 화면의 짧은 변을 따라 커지고 배율에 상한과 하한이 있다', () => {
+  assert.equal(lockScale(1440, 900), 2);
+  assert.equal(lockScale(844, 390), 1.25);
+  assert.equal(lockScale(390, 844), 1.25);
+  assert.equal(lockScale(1920, 1080), 2.2);
 });
 
 test('화면 높이의 12%부터 4순위로 내리고 화염방사기는 뺀다', () => {

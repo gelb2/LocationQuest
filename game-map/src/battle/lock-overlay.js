@@ -1,4 +1,4 @@
-import { lockMark, lockStatus } from './lock-mark.js';
+import { lockMark, lockScale, lockStatus } from './lock-mark.js';
 import { projectSubject } from './subject.js';
 import { stencilWidth, traceStencil } from './stencil.js';
 
@@ -11,7 +11,7 @@ export function openLockOverlay(field, late, camera) {
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
   document.body.append(canvas);
   const project = projectSubject(), mark = {};
-  let width, height, ratio, target, acquired, name = '';
+  let width, height, logicalWidth, logicalHeight, ratio, target, acquired, name = '';
   let dirty = false, x0, y0, x1, y1;
   function clear() {
     if (dirty) ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
@@ -32,11 +32,14 @@ export function openLockOverlay(field, late, camera) {
       if (width !== innerWidth || height !== innerHeight || ratio !== dpr) {
         width = innerWidth; height = innerHeight; ratio = dpr;
         canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        const scale = lockScale(width, height);
+        logicalWidth = width / scale; logicalHeight = height / scale;
+        ctx.setTransform(ratio * scale, 0, 0, ratio * scale, 0, 0);
         ctx.lineWidth = 2; ctx.lineCap = 'round';
       }
       const label = lockStatus(field.mainInRange, field.mainAligned);
-      lockMark(mark, project(target, camera, width, height), width, height, field.clock - acquired, label, name);
+      const subject = project(target, camera, logicalWidth, logicalHeight);
+      lockMark(mark, subject, logicalWidth, logicalHeight, field.clock - acquired, label, name);
       const { arrow, x, y, left, top, right, bottom } = mark, color = colors[label];
       ctx.strokeStyle = color;
       ctx.beginPath();
@@ -53,9 +56,9 @@ export function openLockOverlay(field, late, camera) {
         line(mark.anchorX, mark.anchorY, mark.elbowX, mark.elbowY);
         line(mark.elbowX, mark.elbowY, mark.endX, mark.elbowY);
         x0 = Math.max(0, Math.floor(Math.min(left, x, mark.nameX) - 3));
-        x1 = Math.min(width, Math.ceil(Math.max(right, x + stencilWidth(label), mark.nameX + stencilWidth(name)) + 3));
+        x1 = Math.min(logicalWidth, Math.ceil(Math.max(right, x + stencilWidth(label), mark.nameX + stencilWidth(name)) + 3));
         y0 = Math.max(0, Math.floor(Math.min(top, y - 6) - 3));
-        y1 = Math.min(height, Math.ceil(Math.max(bottom, y + 13) + 3));
+        y1 = Math.min(logicalHeight, Math.ceil(Math.max(bottom, y + 13) + 3));
       }
       ctx.stroke();
       if (!arrow) {

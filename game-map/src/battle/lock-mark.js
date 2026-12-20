@@ -2,6 +2,7 @@ import { stencilWidth } from './stencil.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const lockStatus = (inRange, aligned) => !inRange ? 'OUT OF RANGE' : aligned ? 'LOCKED' : 'TRACK';
+export const lockScale = (width, height) => clamp(Math.min(width, height) / 450, 1.25, 2.2);
 
 export function lockMark(out, subject, width, height, elapsed, label, name = '') {
   const progress = clamp(elapsed / .15, 0, 1), gap = 16 - 12 * progress;
