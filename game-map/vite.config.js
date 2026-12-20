@@ -35,6 +35,11 @@ const packedLayers = () => {
     apply: 'build',
     configResolved(config) { out = config.build.outDir; },
     async closeBundle() {
+      const page = readFileSync(join(out, 'index.html'), 'utf8');
+      writeFileSync(join(out, 'home.html'), page
+        .replace('<body>', '<body data-boot>')
+        .replace('<!-- boot -->', readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8'))
+        .replace('<title>경안천 수변 게임 지도 · LocationQuest</title>', '<title>LocationQuest · 서울 탐색과 ARGOS</title>\n<meta name="description" content="공공 자료로 그린 서울과 경기도 광주시를 탐색하거나 ARGOS 전투에 들어갑니다.">'));
       const seoul = join(out, 'cities/seoul');
       if (existsSync(join(seoul, 'far/ground.json'))) await packSeoulDistance(seoul);
       // The photographed surfaces in a GPU's own format compress as well; the map asks for the packed copy first.

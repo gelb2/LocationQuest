@@ -191,6 +191,13 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     arrive,
     /** 전투가 화면을 쥐면 지도의 손가락·마우스 조작을 놓는다. */
     release() { orbit.enabled = false; },
+    resume() { orbit.enabled = true; },
+    adopt(camera, target) {
+      orbit.enabled = true;
+      view(close, target, camera.position.clone().sub(target), 1, 'exact');
+      close.fov = camera.fov;
+      close.updateProjectionMatrix();
+    },
     dispose() {
       orbit.dispose();
       canvas.removeEventListener('pointerdown', touchDown);

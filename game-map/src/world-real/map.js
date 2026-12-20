@@ -21,6 +21,7 @@ import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { sceneLifetime } from '../webgl-resources.js';
 import { startEditorBridge } from './editor-bridge.js';
+import { makeFlyover } from './flyover.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
 
 // Phones report three device pixels per CSS pixel. Two keep text and edges sharp at a cost the frame budget can still lower.
@@ -88,6 +89,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // The registry pin and the model may lie on opposite sides of a tile edge.
     // Open and query the tile owning the named model, keeping the pin in place.
     const modelAt = place => tiles && modelPoint(world.frame, place);
+    let flyover = tiles?.flyover ? makeFlyover(world.frame) : undefined;
+    let flightTime;
     if (tiles) {
       ground = world.ground;
       world.places(data.places.landmarks);
@@ -95,7 +98,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
       const at = modelAt(spot) ?? spot?.point;
       const begin = tiles.battle ? (({ at: [x, z] }) => [x, 0, z])((await import('../battle/index.js')).battleStart(world.frame, tiles)) : kept ? [kept.target[0], 0, kept.target[2]] : at ? [at[0], 0, at[1]] : tiles.at ? [tiles.at[0], 0, tiles.at[1]] : [middle[0], 0, middle[1]];
-      await world.opening(new THREE.Vector3(...begin), tiles.battle || (kept ? kept.close : Boolean(spot)));
+      if (!flyover) await world.opening(new THREE.Vector3(...begin), tiles.battle || (kept ? kept.close : Boolean(spot)));
       // The places' heights come from the tiles now that the ground under them has arrived.
       for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
     }
@@ -146,6 +149,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     function resize() {
       const width = Math.max(1, stage.clientWidth), height = Math.max(1, stage.clientHeight);
       cameras.resize(width, height);
+      if (flyover) { flyover.camera.aspect = width / height; flyover.camera.updateProjectionMatrix(); }
       battle?.resize(width, height);
       renderer.setSize(width, height, false);
       world.film.resize();
@@ -162,7 +166,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     resize();
     // 서울 지도의 하늘 광고와 지상 광고판(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 로딩 중에 모형·그림·자리·셰이더를 준비한다. 실패해도 지도는 연다.
     let ads;
-    if (tiles && !world.board && skyAdsEnabled(tiles.city, view)) {
+    if (tiles && !flyover && !world.board && skyAdsEnabled(tiles.city, view)) {
       try {
         ads = await (await import('../ads/index.js')).prepareAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, world, signal });
         lifetime.defer(() => ads.dispose());
@@ -171,8 +175,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         console.error(error);
       }
     }
-    if (battle) relight();
-    await firstFrame(renderer, world, battle?.camera ?? cameras.camera);
+    if (flyover) {
+      cameras.release();
+      relight();
+      await world.warmFlight(flyover.camera, flyover.target);
+    } else if (battle) relight();
+    await firstFrame(renderer, world, flyover?.camera ?? battle?.camera ?? cameras.camera);
     battle?.opened();
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
@@ -331,6 +339,18 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const budget = battle ? battle.pace(sharp, passes) : frameBudget(sharp, passes, fixed ? { least: sharp } : undefined);
     let margin = growMargin.start, onTime = 0, previous, waited = 0;
     lifetime.defer(runFrames(now => {
+      if (flyover) {
+        if (dirty || flightTime !== undefined) {
+          if (flightTime !== undefined) {
+            if (flightTime < 0) flightTime = now;
+            flyover.at((now - flightTime) / 1000);
+          }
+          world.fly(flyover.camera, flyover.target);
+          world.film.render(world.scene, flyover.camera, 0, flyover.target);
+          dirty = false;
+        }
+        return;
+      }
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
       previous = now;
       // The light of a running clock and a square of its shadow map take turns. After a frame that was late or left little to spare both wait, seven frames at most.
@@ -388,9 +408,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       dirty = true;
     }
     function relight(moving = false) {
-      const { camera, target } = battle ?? cameras;
+      const { camera, target } = flyover ?? battle ?? cameras;
       if (!moving) world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
-      const profile = battle ? typeof time === 'object' ? sunLight(time) : regionLight(time) : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
+      const profile = flyover ? sunLight(time, { above: true }) : battle ? typeof time === 'object' ? sunLight(time) : regionLight(time) : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
       profile.flowing = moving;
       if (!moving) { sunny = sunnyNext = profile.lit ?? 1; easedAt = performance.now(); }
       if (world.board) {
@@ -405,6 +425,15 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       battle?.light(profile);
     }
     return {
+      get flyingOver() { return Boolean(flyover); },
+      startFlight() { if (flyover) flightTime = -1; },
+      leaveFlight() {
+        if (!flyover) return;
+        const { camera, target } = flyover;
+        flyover = undefined;
+        cameras.adopt(camera, target);
+        relight();
+      },
       focus(place) {
         active = place.id;
         close = undefined;

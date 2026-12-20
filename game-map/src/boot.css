@@ -1,0 +1,21 @@
+/* 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면) */
+body[data-boot] { overflow:hidden; background:#10191f }
+body[data-boot] main { display:block; width:100%; max-width:none; height:100dvh }
+body[data-boot] .stage { width:100%; height:100%; min-height:0 }
+body[data-boot] :is(.bar,.trail-panel,.stage-title,.overlay,.tools,.modes,.stage-note,.map-markers,#timeline,.music-key,.music-player,.render-measure) { display:none }
+#boot { position:fixed; inset:0; z-index:20; overflow:hidden; color:#f7f8f4; isolation:isolate }
+#boot-poster, #boot-poster img, #boot::before { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#boot-poster { z-index:-2; transition:opacity .6s ease }
+#boot-poster img { object-fit:cover }
+#boot[data-live] #boot-poster { opacity:0 }
+#boot::before { content:''; z-index:-1; background:linear-gradient(to bottom,#0a1015a6,transparent 19% 53%,#090d12d9 94%) }
+#boot-title { position:absolute; top:max(18px,env(safe-area-inset-top)); left:max(20px,env(safe-area-inset-left)); font-size:1.02rem; font-weight:700 }
+.boot-description { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+#boot a { display:flex; align-items:center; justify-content:center; min-height:44px; color:inherit; text-decoration:none; white-space:nowrap }
+#boot a:hover { color:#fac84d }
+.boot-choices { position:absolute; left:50%; bottom:clamp(84px,17vh,180px); transform:translateX(-50%); display:flex; align-items:stretch; border-block:1px solid #f7f8f475 }
+.boot-choices a { padding:.23em clamp(12px,4vw,60px); font-size:clamp(1.45rem,4.1vw,3.55rem); font-weight:560; letter-spacing:-.035em; text-shadow:0 2px 18px #080c10 }
+.boot-choices a + a { border-inline-start:1px solid #f7f8f475 }
+.boot-links { position:absolute; inset:auto max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); display:flex; justify-content:center; gap:clamp(4px,1.25vw,20px); font-size:clamp(.57rem,2.35vw,.84rem) }
+.boot-links a { min-width:44px }
+@media (prefers-reduced-motion:reduce) { #boot-poster { transition:none } }

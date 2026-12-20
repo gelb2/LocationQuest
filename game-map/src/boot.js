@@ -1,0 +1,32 @@
+export function mountBoot() {
+  const screen = document.getElementById('boot');
+  if (!screen) return;
+  let start;
+  const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const boot = {
+    looking: !posterOnly,
+    ready(scene) {
+      performance.mark('서울 비행 첫 장면');
+      screen.dataset.live = '';
+      start = setTimeout(() => {
+        performance.mark('서울 비행 시작');
+        scene.startFlight();
+      }, 600);
+    },
+    failed() { boot.looking = false; boot.failedWebgl = true; },
+    leave() {
+      clearTimeout(start);
+      boot.looking = false;
+      boot.choice = undefined;
+      screen.hidden = true;
+      delete document.body.dataset.boot;
+    },
+  };
+  for (const link of screen.querySelectorAll('[data-entry]')) link.addEventListener('click', event => {
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    boot.choice = link.dataset.entry;
+    boot.choose?.(boot.choice);
+  });
+  return boot;
+}

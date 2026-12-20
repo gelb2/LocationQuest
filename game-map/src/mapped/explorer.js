@@ -1,3 +1,4 @@
+import { flightClock } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { dayTimes } from './day-time.js';
 import { clockFor, clockNow, dayTimeOf, readDay, readMinute } from '../sun-path.js';
@@ -46,7 +47,7 @@ function showCredit(foot, city) {
   return list=>{for(const text of list){const link=document.createElement('a');link.className='attribution';link.textContent=text;link.href='/licenses';all.before(link);}};
 }
 
-export function startMappedExplorer(configuration) {
+export function startMappedExplorer(configuration, boot) {
   const board=configuration.getAll('view').includes('board');
   if(board){
     configuration.set('city','seoul');
@@ -67,7 +68,7 @@ export function startMappedExplorer(configuration) {
   let lite, tileIndex, opened, areas, kept;
   // The city the address names (geodata/cities.json): its files lie under its own path, and it has its own regions.
   // 전투(battle=)는 두 도시의 3D 조각 지도에서 켠다. 광주는 시작 자리가 있는 구역을, 서울은 주소의 구역을 연다. 서울에서 구역을 적지 않으면 종로·광화문이다.
-  const battle=configuration.has('battle')&&!board;
+  let battle=configuration.has('battle')&&!board;
   if(battle&&cityFor(configuration).id==='gwangju')configuration.set('region','gyeongan');
   else if(battle&&!cityFor(configuration).regions.some(({id})=>id===configuration.get('region')))configuration.set('region','jongno');
   const city=cityFor(configuration), base=import.meta.env.BASE_URL+city.path, regions=city.regions;
@@ -79,6 +80,7 @@ export function startMappedExplorer(configuration) {
   const named=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):undefined, askedMinute=readMinute(configuration.get('clock'));
   const today=clockNow(), day=readDay(configuration.get('date'))??today.day, still=configuration.get('still')==='1';
   let clock=named?clockFor(named,day):{day,minute:askedMinute??today.minute}, following=!named&&askedMinute===undefined&&!configuration.has('date');
+  if(boot){clock=flightClock;following=false;}
   let time=named??dayTimeOf(clock);
   const sun=view=>view==='2d'||(still&&named)?time:clock;
   // The 3D map carries the bar of the day, and the bar takes the place of the light button. A place still and a map inside another page have none.
@@ -384,7 +386,7 @@ export function startMappedExplorer(configuration) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),select,{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,onModelError:interrupted,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,flyover:boot?.looking,onModelError:interrupted,view:restoring?kept.view:undefined,at:over&&tileFrame(tileIndex,opened).point(over[1],over[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(sun(next));
@@ -395,15 +397,15 @@ export function startMappedExplorer(configuration) {
       // The address names the view now shown, so the page opens it again.
       const address=new URLSearchParams(location.search);
       const shown=board&&next==='3d'?'board':next;
-      if(address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
+      if(!boot?.looking&&address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
       if(selected>=0)highlightSelected();
-      else if(!board&&!battle&&live.mission&&!restoring){
+      else if(!boot?.looking&&!board&&!battle&&live.mission&&!restoring){
         select(data.places.landmarks.indexOf(live.mission));
         renderer.detailView();
       }
       guide();
       // The 2D map draws one region: the title names it, not the neighbourhood the 3D camera looked at.
-      if(tiled&&!board)watchArea(candidate,signal);
+      if(tiled&&!board&&!boot?.looking)watchArea(candidate,signal);
       else showRegion();
       host.classList.toggle('board',board&&tiled);
       controls.hidden=false;detail.hidden=board&&tiled;
@@ -413,12 +415,20 @@ export function startMappedExplorer(configuration) {
       host.dataset.revision=data.manifest.revision;
       host.dataset.mode=next;
       overlay.hidden=true;
+      if(candidate.flyingOver)boot.ready(candidate);
+      if(boot?.choice)acceptBoot(boot.choice);
       mount.addEventListener('webglcontextlost',event=>{
         event.preventDefault();
         interrupted();
       },{capture:true,once:true});
     }catch(error){
       if(signal.aborted)return;
+      if(boot?.looking){
+        renderer=null;mode=null;loading=null;dispose(candidate);
+        boot.failed();
+        if(boot.choice)acceptBoot(boot.choice);
+        return;
+      }
       renderer=null;mode=null;loading=null;
       dispose(candidate);
       delete host.dataset.mode;
@@ -480,7 +490,29 @@ export function startMappedExplorer(configuration) {
     if(renderer?.flow)renderer.flow(sun(mode));else renderer?.light(sun(mode));
   },20000);
   addEventListener('pagehide',()=>clearInterval(ticking),{once:true});
-  const first=configuration.get('view');
+  function acceptBoot(next) {
+    if(loading)return;
+    const address=new URLSearchParams({city:city.id,view:'3d'});
+    if(next==='battle')address.set('battle','1');
+    history.pushState(null,'',import.meta.env.BASE_URL+'index.html?'+address);
+    const liveFlight=renderer?.flyingOver;
+    boot.leave();
+    if(liveFlight&&next==='explore'){
+      renderer.leaveFlight();
+      watchArea(renderer,controller.signal);
+      return;
+    }
+    battle=next==='battle';
+    if(liveFlight){dispose(renderer);renderer=null;mode=null;}
+    choose(boot.failedWebgl&&!battle?'2d':'3d');
+  }
+  if(boot){
+    boot.choose=acceptBoot;
+    if(boot.looking)choose('3d');
+    else if(boot.choice)acceptBoot(boot.choice);
+    return;
+  }
+  const first=configuration.get('view')??(battle||configuration.has('city')?'3d':null);
   if(board)choose('3d');
   else if(first==='2d'||first==='3d')choose(first);
 }

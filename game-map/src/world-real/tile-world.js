@@ -215,12 +215,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   let far, closed = false;
   lifetime.defer(() => { closed = true; far?.dispose(); });
   let expanding = false, startsClose = false;
+  const flightView = { inner: 0, outer: 1e9, cells: 0, corner: [0, 0], size: frame.size, shown: true };
   function fetchFar(aim, overhead = false, overviewRadius, towerCamera) {
     if (!far) far = null;
     expanding = true;
     // A city whose far ground is not built yet shows its tiles and the air past them.
     if (city && !city.far?.spanM) return;
-    loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail }).then(ground => {
+    return loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail }).then(ground => {
       if (closed) return ground.dispose();
       if (far) {
         scene.remove(far.mesh);
@@ -231,7 +232,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       scene.add(ground.mesh);
     }, error => {
       if (signal?.aborted || closed) return;
-      if (aim) fetchFar();
+      if (aim) return fetchFar();
       else console.error(error);
     });
   }
@@ -1198,6 +1199,19 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       sky.follow(camera);
       lighting.follow(camera);
       await renderer.compileAsync(scene, camera);
+    },
+    async warmFlight(camera, target) {
+      await fetchFar();
+      if (!far) throw new Error('서울 상공 자료를 열 수 없습니다.');
+      this.fly(camera, target);
+    },
+    fly(camera, target) {
+      cameraTarget.copy(target);
+      far.update(camera, target, flightView);
+      film.reach(far.reach);
+      film.far(far.reach, 0);
+      sky.follow(camera);
+      lighting.follow(camera, false);
     },
     update(seconds, camera, reduced, target, casting) {
       cameraTarget.copy(target);

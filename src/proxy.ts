@@ -12,6 +12,7 @@ const visitorMark = 'x-lq-visitor-home'
 const edition = process.env.VERCEL_DEPLOYMENT_ID?.replace(/[^\w-]/gu, '').slice(0, 64) || (onCloudflare && deploymentName()) || randomBytes(6).toString('hex')
 const sessionCookies = ['__Host-lq-session', 'lq_session']
 const homeQuery = ['signin', 'next', 'region']
+const mapQuery = ['city', 'battle', 'view', 'region', 'at', 'spot', 'run', 'light', 'clock', 'scene']
 
 function policyFor(scripts: string, operator: boolean) {
   const dev = process.env.NODE_ENV === 'development'
@@ -31,7 +32,7 @@ function policyFor(scripts: string, operator: boolean) {
 
 // Pages rendered for each request. Any other path that reaches the proxy gets the not-found page, made ahead like the visitor home.
 // The router matches the path as it comes: an escaped letter (`/%72anking`) or `/index` is not found either.
-const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|ranking$|login$|signup$|chat$|runs\/|quests\/|places\/report$|check$|access$|admin(?:\/|$))/u
+const rendered = /^\/(?:$|account(?:\/|$)|privacy$|location-terms$|connect$|ranking$|login$|signup$|chat$|runs\/|quests\/|places\/report$|check$|access$|admin(?:\/|$))/u
 
 // Screens paused with the game (src/shared/service.ts). They answer with the not-found page, which cannot carry a nonce either.
 const paused = /^\/(?:signup|login|ranking|chat|check|account\/join|quests\/[^/]+)$/u
@@ -74,6 +75,13 @@ export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
   const covered = !publicEndpoints.has(pathname) && !publicFiles.test(pathname)
   if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
+  if (pathname === '/' && (!fullGame() || mapQuery.some(key => key !== 'region' && searchParams.has(key)))) {
+    const url = request.nextUrl.clone()
+    url.pathname = mapQuery.some(key => searchParams.has(key)) ? '/game-map/index.html' : '/game-map/home.html'
+    const response = NextResponse.rewrite(url)
+    for (const [key, value] of Object.entries(mapHeaders)) response.headers.set(key, value)
+    return noStore(response)
+  }
   // Only in place of `/`.
   if (pathname.startsWith('/visitor/')) return noStore(new NextResponse(null, { status: 404 }))
   if (!rendered.test(pathname) || (paused.test(pathname) && !fullGame())) {
