@@ -1,0 +1,176 @@
+{
+ "unit": "ger-tiger-uht",
+ "article": "Eurocopter Tiger",
+ "revision": 1388715715,
+ "wikidata": "Q159601",
+ "sizes": {
+  "length": {
+   "value": 13.85,
+   "from": "위키백과 Eurocopter Tiger 판 1388715715"
+  },
+  "height": {
+   "value": 3.84,
+   "from": "위키백과 Eurocopter Tiger 판 1388715715"
+  },
+  "rotor": {
+   "value": 13.0,
+   "from": "위키백과 Eurocopter Tiger 판 1388715715"
+  },
+  "rot-number": {
+   "value": 1,
+   "from": "위키백과 Eurocopter Tiger 판 1388715715"
+  },
+  "eng1-number": {
+   "value": 2,
+   "from": "위키백과 Eurocopter Tiger 판 1388715715"
+  }
+ },
+ "traits": {
+  "blades": "four-bladed hingeless main rotor",
+  "mastSight": "h limited antitank capability, fitted with a SFIM Osiris mast-mounted sight and nose-mounted the"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8344,
+  "photos": 5,
+  "views": [
+   "앞",
+   "앞비스듬"
+  ],
+  "gaps": {},
+  "parts": [
+   165,
+   65,
+   25
+  ],
+  "triangles": [
+   7952,
+   3184,
+   1232
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.834(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:German Army Eurocopter EC 665 Tiger UHT 98-18 1.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGerman_Army_Eurocopter_EC_665_Tiger_UHT_98-18_1.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Julian Herzog ( Website )"
+  },
+  {
+   "title": "File:German Army Eurocopter EC 665 Tiger UHT 98-18 2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGerman_Army_Eurocopter_EC_665_Tiger_UHT_98-18_2.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Julian Herzog ( Website )"
+  },
+  {
+   "title": "File:German Army Eurocopter EC 665 Tiger UHT 98-18 3.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGerman_Army_Eurocopter_EC_665_Tiger_UHT_98-18_3.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Julian Herzog ( Website )"
+  },
+  {
+   "title": "File:Eurocopter EC 665 Tiger UHT (c-n 1042, 74+42) 2026-06-10 Andre Gerwing Collection ID 029668.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AEurocopter_EC_665_Tiger_UHT_%28c-n_1042%2C_74%2B42%29_2026-06-10_Andre_Gerwing_Collection_ID_029668.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "André Gerwing"
+  },
+  {
+   "title": "File:German Eurocopter Tiger UHT 74+47 at NATO Days 2026 in Ostrava, 20260919 1138 0877.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGerman_Eurocopter_Tiger_UHT_74%2B47_at_NATO_Days_2026_in_Ostrava%2C_20260919_1138_0877.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Jakub Hałun"
+  },
+  {
+   "title": "File:Airbus Helicopter Tiger (48098266662).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAirbus_Helicopter_Tiger_%2848098266662%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Clemens Vasters from Viersen, Germany, Germany"
+  },
+  {
+   "title": "File:Airbus Helicopter Tiger BJJ at Paris Air Show 2019 (1).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAirbus_Helicopter_Tiger_BJJ_at_Paris_Air_Show_2019_%281%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Ibex73"
+  },
+  {
+   "title": "File:Airbus Helicopter Tiger BJJ at Paris Air Show 2019 (2).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAirbus_Helicopter_Tiger_BJJ_at_Paris_Air_Show_2019_%282%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Ibex73"
+  },
+  {
+   "title": "File:Airbus Helicopter Tiger BJJ at Paris Air Show 2019 (3).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAirbus_Helicopter_Tiger_BJJ_at_Paris_Air_Show_2019_%283%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Ibex73"
+  },
+  {
+   "title": "File:BJJ Eurocopter Tiger 11.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABJJ_Eurocopter_Tiger_11.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "New York-air"
+  },
+  {
+   "title": "File:BarkhaneGao2017(4).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABarkhaneGao2017%284%29.jpg",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "author": "France 3 Grand Est"
+  },
+  {
+   "title": "File:Eurocopter Tigre de l'aviation légère de l'armée de terre.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AEurocopter_Tigre_de_l%27aviation_l%C3%A9g%C3%A8re_de_l%27arm%C3%A9e_de_terre.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Arnaud Lambert"
+  },
+  {
+   "title": "File:French Army, 6010, Eurocopter EC 665 Tiger HAD (49580123847).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFrench_Army%2C_6010%2C_Eurocopter_EC_665_Tiger_HAD_%2849580123847%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Anna Zvereva from Tallinn, Estonia"
+  },
+  {
+   "title": "File:Gagah Setia- Malaysian, Australian and U S armies conduct air assault exercise during Keris Strike 26 (9841594).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGagah_Setia-_Malaysian%2C_Australian_and_U_S_armies_conduct_air_assault_exercise_during_Keris_Strike_26_%289841594%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Sgt. 1st Class John Carkeet IV"
+  },
+  {
+   "title": "File:Gagah Setia- Malaysian, Australian and U S armies conduct air assault exercise during Keris Strike 26 (9841622).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGagah_Setia-_Malaysian%2C_Australian_and_U_S_armies_conduct_air_assault_exercise_during_Keris_Strike_26_%289841622%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Sgt. 1st Class John Carkeet IV"
+  },
+  {
+   "title": "File:Trident Juncture 2018 - Oct 30 - Distinguished Visitor Day (4865224).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATrident_Juncture_2018_-_Oct_30_-_Distinguished_Visitor_Day_%284865224%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Air Force photo by Tech. Sgt. Brian Kimball"
+  },
+  {
+   "title": "File:Trident Juncture 2018 - Oct 30 - Distinguished Visitor Day (4865229).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATrident_Juncture_2018_-_Oct_30_-_Distinguished_Visitor_Day_%284865229%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Air Force photo by Tech. Sgt. Brian Kimball"
+  }
+ ]
+}

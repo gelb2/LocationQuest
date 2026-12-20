@@ -1,0 +1,86 @@
+{
+ "id": "jpn-type-10",
+ "country": "JPN",
+ "kind": "tank",
+ "name": "Type 10",
+ "ko": "10식",
+ "size": {
+  "length": 9.485,
+  "width": 3.24,
+  "height": 2.3,
+  "calibre": 0.12
+ },
+ "has": {
+  "autoloader": true,
+  "station": false,
+  "camo": true,
+  "wedge": true
+ },
+ "count": {
+  "wheels": 5
+ },
+ "k": {
+  "high": 1,
+  "long": 0.8,
+  "deck": 0.6,
+  "clear": 0.1668,
+  "nose": 0.4164,
+  "glacis": 0.17,
+  "under": 0.1282,
+  "brow": -0.006,
+  "engine": 0.0064,
+  "engineFrom": -0.2,
+  "tail": 0.0102,
+  "body": 0.93,
+  "ring": -0.01,
+  "turFront": 0.3148,
+  "turRear": 0.36,
+  "turWide": 0.88,
+  "turNose": 0.524,
+  "turTail": 0.8,
+  "shoulderF": 0.1,
+  "shoulderR": -0.0644,
+  "turLean": 0.1844,
+  "bustle": 0,
+  "roofFront": 0.1938,
+  "roofMid": 0,
+  "roofRear": 0.02,
+  "wedge": 0.2941,
+  "rake": 0.0156,
+  "chin": 0.005,
+  "gunY": 0.5,
+  "over": 0.22,
+  "evac": 0.44,
+  "wheelR": 0.135,
+  "first": 0.33,
+  "last": -0.236,
+  "idler": 0.43,
+  "idlerY": 0.34,
+  "drive": -0.397,
+  "driveY": 0.3188,
+  "track": 0.1828,
+  "skirt": 0.31,
+  "skirtFront": 0.464,
+  "skirtBack": -0.43,
+  "cupX": 0.2,
+  "cupZ": -0.02,
+  "top": 0.08
+ },
+ "paint": {
+  "colors": [
+   "#586d5d",
+   "#978d70",
+   "#464e42"
+  ],
+  "seed": 7091,
+  "dust": 0.5,
+  "wear": 0.5,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.577,
+   0.594
+  ],
+  "scale": 0.7
+ }
+}

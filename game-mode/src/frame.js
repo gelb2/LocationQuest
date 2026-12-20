@@ -36,7 +36,8 @@ import { aimableObjects, isWorldVisible, resolveTankBuildingCollisions } from '.
 import { aimModeBadgeEl, aimRaycaster, aimTargetRing, aimTargetWorld, barrelRaycaster, cursorNDC, gunImpactRing, gunImpactWorld, gunRingMat, lblPitchEl, reticleCamEl, reticleGunEl, reticleGunLblEl, slPitchEl } from './input/pointer.js';
 import { brassCasingMat, projectiles, spawnShellCasing, spawnSprite } from './effects/spawn.js';
 import { POD_MAX_GAUGE, POD_RECHARGE_RATE, fireMainBarrel, spawnProjectile, updatePodGaugeUI } from './weapons/guns.js';
-import { CRUSHER_LEVEL, FCS_SPECS, MBT_SHOES_PER_SIDE, enemies, enemySharedMuzzleLight, enemyShoeDummy, mainFcsLine, mbtTrackLoop } from './enemies/assets.js';
+import { layShoes } from './enemies/factory/unit.js';
+import { CRUSHER_LEVEL, FCS_SPECS, enemies, enemySharedMuzzleLight, mainFcsLine } from './enemies/assets.js';
 import { updateFreeFallBombsAndMarkers, updateJetEnemy } from './enemies/jets.js';
 import { computeLeadAimPos, finalizeCrushEnemy, fireSingleSecondary, getEnemyAimPos, pickTargetForTurret, sampleSurfaceHeight } from './enemies/combat.js';
 import { updateVFX } from './effects/update.js';
@@ -182,27 +183,15 @@ export function update(ts, dt) {
     }
     // Animated mechanical parts: APC 8x8 wheels, MBT 3D track shoes, turrets, rotors, strobes, barrel recoil & combat fire
     if (e.wheels && e.wheels.length && movedDist > 1e-4) {
-      const wSpin = movedDist / (e.kind === 'heavy' ? 0.36 : 0.56);
-      for (let wi = 0; wi < e.wheels.length; wi++) e.wheels[wi].rotation.x += wSpin;
+      const wSpin = movedDist / e.roll;
+      for (let wi = 0; wi < e.wheels.length; wi++) e.wheels[wi].rotation.x += wSpin * (e.wheels[wi].userData?.k ?? 1);
     }
     if (e.kind !== 'air' && !field.ready) {
       e.root.position.y = sampleTerrainHeight(e.root.position.x, e.root.position.z);
     }
-    if (e.trackShoeMesh && movedDist > 1e-4) {
-      e.trackDist = (e.trackDist + movedDist) % mbtTrackLoop.totalLen;
-      const uOff = e.trackDist / mbtTrackLoop.totalLen;
-      let shoeIdx = 0;
-      [-1.56, 1.56].forEach(sx => {
-        for (let si = 0; si < MBT_SHOES_PER_SIDE; si++) {
-          const ev = evalPolyLoop(mbtTrackLoop.segs, mbtTrackLoop.totalLen, (si / MBT_SHOES_PER_SIDE) - uOff);
-          enemyShoeDummy.position.set(sx, ev.y, ev.z);
-          enemyShoeDummy.rotation.set(ev.rx, 0, 0);
-          enemyShoeDummy.scale.set(0.64, 0.72, 0.72);
-          enemyShoeDummy.updateMatrix();
-          e.trackShoeMesh.setMatrixAt(shoeIdx++, enemyShoeDummy.matrix);
-        }
-      });
-      e.trackShoeMesh.instanceMatrix.needsUpdate = true;
+    if (e.track && e.trackShoeMesh && movedDist > 1e-4) {
+      e.trackDist = (e.trackDist + movedDist) % e.track.loop.length;
+      if (e.trackShoeMesh.visible) layShoes(e.track, e.trackShoeMesh, e.trackDist);
     }
     let turretYawErr = 99;
     if (e.turretGrp) {
@@ -248,7 +237,7 @@ export function update(ts, dt) {
       e.smokeTimer = Math.max(0, e.smokeTimer - dt);
       if (Math.random() < dt * 12) {
         e.barrelRecoilGrp.updateWorldMatrix(true, false);
-        const tipW = new THREE.Vector3(0, 0, 6.62).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
+        const tipW = new THREE.Vector3(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
         const dirW = new THREE.Vector3(0, 0, 1).transformDirection(e.barrelRecoilGrp.matrixWorld).normalize();
         spawnSprite({
           pos: tipW, vel: dirW.multiplyScalar(1.4).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.1, (Math.random() - 0.5) * 0.6)),
@@ -286,7 +275,7 @@ export function update(ts, dt) {
           e.muzzleFlashLife = 1.0;
           e.smokeTimer = 2.6;
           e.barrelRecoilGrp.updateWorldMatrix(true, false);
-          const muzPos = new THREE.Vector3(0, 0, 6.66).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
+          const muzPos = new THREE.Vector3(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
           const muzDir = new THREE.Vector3(0, 0, 1).transformDirection(e.barrelRecoilGrp.matrixWorld).normalize();
           enemySharedMuzzleLight.position.copy(muzPos);
           late.enemySharedMuzzleLightLife = 1.0;
@@ -317,15 +306,15 @@ export function update(ts, dt) {
             e.turretGrp.updateWorldMatrix(true, false);
             const useCupola = (e.mgBurstLeft % 2 === 0) && e.mgGrp;
             const muzPos = useCupola
-              ? new THREE.Vector3(0.68, 1.38, 1.14).applyMatrix4(e.turretGrp.matrixWorld)
-              : new THREE.Vector3(-0.34, 0.50, 3.04).applyMatrix4(e.turretGrp.matrixWorld);
+              ? new THREE.Vector3(...e.ports.mg).applyMatrix4(e.turretGrp.matrixWorld)
+              : new THREE.Vector3(...e.ports.coax).applyMatrix4(e.turretGrp.matrixWorld);
             const rightW = new THREE.Vector3(1, 0, 0).transformDirection(e.turretGrp.matrixWorld).normalize();
             const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(92);
             vel.x += (Math.random() - 0.5) * 3.4; vel.y += (Math.random() - 0.5) * 2.2 + 0.012 * distToPlayer; vel.z += (Math.random() - 0.5) * 3.4;
             spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true });
             spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffc857, size0: 0.55, size1: 1.05, life: 0.09, additive: true, opacity: 0.88 });
             if (useCupola) {
-              const ejPos = new THREE.Vector3(0.76, 1.44, -0.20).applyMatrix4(e.turretGrp.matrixWorld);
+              const ejPos = new THREE.Vector3(...e.ports.eject).applyMatrix4(e.turretGrp.matrixWorld);
               spawnShellCasing({ pos: ejPos, vel: rightW.multiplyScalar(2.4 + Math.random()).add(new THREE.Vector3(0, 3.6, 0)), radius: 0.025, length: 0.16, mat: brassCasingMat });
             }
             audio.playEnemyMG(atten * 0.65);
@@ -350,13 +339,13 @@ export function update(ts, dt) {
             e.muzzleFlashLife = 1.0;
             e.mgFlashLife = 0.8;
             e.barrelRecoilGrp.updateWorldMatrix(true, false);
-            const muzPos = new THREE.Vector3(0, 0, 3.62).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
+            const muzPos = new THREE.Vector3(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
             const rightW = new THREE.Vector3(1, 0, 0).transformDirection(e.turretGrp.matrixWorld).normalize();
             const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(96);
             vel.x += (Math.random() - 0.5) * 3.0; vel.y += (Math.random() - 0.5) * 2.0 + 0.012 * distToPlayer; vel.z += (Math.random() - 0.5) * 3.0;
             spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true });
             spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffb84d, size0: 0.72, size1: 1.4, life: 0.12, additive: true, opacity: 0.9 });
-            const ejPos = new THREE.Vector3(-0.35, 0.55, 0.25).applyMatrix4(e.turretGrp.matrixWorld);
+            const ejPos = new THREE.Vector3(...e.ports.eject).applyMatrix4(e.turretGrp.matrixWorld);
             spawnShellCasing({ pos: ejPos, vel: rightW.multiplyScalar(-2.6 - Math.random()).add(new THREE.Vector3(0, 4.0, 0)), radius: 0.032, length: 0.21, mat: brassCasingMat });
             audio.playEnemyMG(atten * 0.95);
           }
@@ -375,8 +364,8 @@ export function update(ts, dt) {
           e.rocketParity = (e.rocketParity + 1) % 2;
           e.turretGrp.updateWorldMatrix(true, false);
           const podY = e.rocketParity === 0 ? 0.62 : 0.34;
-          const lPos = new THREE.Vector3(0.94, podY, 0.88).applyMatrix4(e.turretGrp.matrixWorld);
-          const bPos = new THREE.Vector3(0.94, podY, -0.82).applyMatrix4(e.turretGrp.matrixWorld);
+          const lPos = new THREE.Vector3(...e.ports?.missile ?? [0.94, podY, 0.88]).applyMatrix4(e.turretGrp.matrixWorld);
+          const bPos = new THREE.Vector3(...e.ports?.missile ? [e.ports.missile[0], e.ports.missile[1], e.ports.missile[2] - 1.4] : [0.94, podY, -0.82]).applyMatrix4(e.turretGrp.matrixWorld);
           const dir = new THREE.Vector3().subVectors(playerTgt, lPos).normalize();
           spawnProjectile({ pos: lPos, vel: dir.multiplyScalar(52), kind: 'enemyRocket', fromEnemy: true });
           spawnSprite({ pos: bPos, vel: dir.clone().multiplyScalar(-6), color: 0xc8c4bc, size0: 0.7, size1: 2.8, life: 0.95, drag: 0.90, opacity: 0.55, useCloud: true });
@@ -392,7 +381,7 @@ export function update(ts, dt) {
             e.barrelRecoil = 1.0;
             e.muzzleFlashLife = 1.0;
             e.barrelRecoilGrp.updateWorldMatrix(true, false);
-            const muzPos = new THREE.Vector3(0, -0.04, 2.16).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
+            const muzPos = new THREE.Vector3(0, -0.14, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
             const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(102);
             vel.x += (Math.random() - 0.5) * 4.2; vel.y += (Math.random() - 0.5) * 3.0; vel.z += (Math.random() - 0.5) * 4.2;
             spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true });
@@ -414,7 +403,7 @@ export function update(ts, dt) {
           e.rocketParity = (e.rocketParity + 1) % 2;
           e.bodyPivot.updateMatrixWorld(true, false);
           const sideX = e.rocketParity === 0 ? -1.38 : 1.38;
-          const lPos = new THREE.Vector3(sideX, -0.50, 1.12).applyMatrix4(e.bodyPivot.matrixWorld);
+          const lPos = new THREE.Vector3(...e.ports?.pod ? [Math.sign(sideX) * e.ports.pod[0], e.ports.pod[1], e.ports.pod[2]] : [sideX, -0.50, 1.12]).applyMatrix4(e.bodyPivot.matrixWorld);
           const dir = new THREE.Vector3().subVectors(playerTgt, lPos).normalize();
           spawnProjectile({ pos: lPos, vel: dir.multiplyScalar(58), kind: 'enemyRocket', fromEnemy: true });
           spawnSprite({ pos: lPos, vel: dir.clone().multiplyScalar(5), color: 0xffaa33, size0: 0.8, size1: 1.9, life: 0.18, additive: true, opacity: 0.92 });

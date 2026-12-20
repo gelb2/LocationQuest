@@ -1,0 +1,78 @@
+{
+ "id": "usa-stryker",
+ "country": "USA",
+ "kind": "carrier",
+ "name": "Stryker",
+ "ko": "스트라이커",
+ "size": {
+  "length": 6.95,
+  "width": 2.72,
+  "height": 2.64,
+  "calibre": 0.0127
+ },
+ "has": {
+  "wheeled": true,
+  "turret": false
+ },
+ "count": {
+  "wheels": 4
+ },
+ "k": {
+  "high": 1,
+  "long": 1,
+  "roof": 0.78,
+  "clear": 0.1676,
+  "nose": 0.5,
+  "glacis": 0.2416,
+  "under": 0.1352,
+  "rear": 0.0148,
+  "rise": 0,
+  "waist": 0.52,
+  "lean": 0.1105,
+  "belly": 0,
+  "body": 1,
+  "chin": 0.5,
+  "blunt": 0.0845,
+  "rearCut": 0.038,
+  "crown": 0.006,
+  "wheelR": 0.2384,
+  "first": 0.22,
+  "last": -0.2541,
+  "pairA": 0.026,
+  "pairB": -0.002,
+  "tread": 0.1372,
+  "idler": 0.42,
+  "idlerY": 0.3,
+  "drive": -0.43,
+  "driveY": 0.3,
+  "track": 0.16,
+  "skirt": 0.36,
+  "skirtFront": 0.44,
+  "skirtBack": -0.44,
+  "ring": 0,
+  "turLong": 0.3,
+  "turWide": 0.62,
+  "turHigh": 0.2,
+  "turSlope": 0.2,
+  "turShift": 0.45,
+  "over": 0.1,
+  "gunY": 0.5,
+  "top": 0.05,
+  "offset": 0
+ },
+ "paint": {
+  "colors": [
+   "#626556",
+   "#5c5f51"
+  ],
+  "seed": 9406,
+  "dust": 0.45,
+  "wear": 0.42,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2
+ }
+}

@@ -1,0 +1,130 @@
+{
+ "unit": "kor-k2",
+ "article": "K2 Black Panther",
+ "revision": 1388762953,
+ "wikidata": "Q495177",
+ "sizes": {
+  "hull": {
+   "value": 7.5,
+   "from": "위키백과 K2 Black Panther 판 1388762953"
+  },
+  "length": {
+   "value": 10.8,
+   "from": "위키백과 K2 Black Panther 판 1388762953"
+  },
+  "width": {
+   "value": 3.6,
+   "from": "위키백과 K2 Black Panther 판 1388762953"
+  },
+  "height": {
+   "value": 2.4,
+   "from": "위키백과 K2 Black Panther 판 1388762953"
+  },
+  "calibre": {
+   "value": 0.12,
+   "from": "위키백과 K2 Black Panther 판 1388762953"
+  },
+  "drive": {
+   "value": "  Active suspension#Adaptive and semi-active|Semi-active   in-arm suspension unit (ISU) with dynamic track tension syste",
+   "from": "위키백과 K2 Black Panther 판 1388762953"
+  },
+  "road-wheels": {
+   "value": 7,
+   "from": "위키백과(en) K2 Black Panther: 7 road wheels"
+  }
+ },
+ "traits": {
+  "era": "ilicon carbide non-oxide ceramic plate along with ERA add-on armor",
+  "autoloader": "3 (commander, gunner and driver)",
+  "station": "ban and mountainous environments, and an AI-based Remote-Controlled Weapon Station (RCWS) for enhanced firepower.",
+  "wheels": "공용 사진(K2 흑표 옆모습)에서 센 값. 영문 글의 「five road wheels」는 첫 바퀴를 뺀 수다"
+ },
+ "wheels": {
+  "count": 6,
+  "gap": 0.719,
+  "sure": 0.359,
+  "wheelR": 0.148,
+  "first": 0.2616,
+  "last": -0.2176,
+  "photos": 2
+ },
+ "check": {
+  "overlap": 0.8481,
+  "photos": 7,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0056,
+   "length": 0.013,
+   "height": 0.0
+  },
+  "parts": [
+   630,
+   193,
+   32
+  ],
+  "triangles": [
+   57620,
+   10356,
+   2556
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.848(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:2014.9.26 육군 20기계화보병사단 기동화력 시범 K-2 전차 firing demonstration, Republic of Korea Army The 20th Mechanized Infantry Division (15373704976).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2014.9.26_%EC%9C%A1%EA%B5%B0_20%EA%B8%B0%EA%B3%84%ED%99%94%EB%B3%B4%EB%B3%91%EC%82%AC%EB%8B%A8_%EA%B8%B0%EB%8F%99%ED%99%94%EB%A0%A5_%EC%8B%9C%EB%B2%94_K-2_%EC%A0%84%EC%B0%A8_firing_demonstration%2C_Republic_of_Korea_Army_The_20th_Mechanized_Infantry_Division_%2815373704976%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "대한민국 국군 Republic of Korea Armed Forces"
+  },
+  {
+   "title": "File:Gyeryong World Military Culture Expo 2022 - 14 of 16.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGyeryong_World_Military_Culture_Expo_2022_-_14_of_16.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Pfc. Lee Hee-won and Pfc. Park Joon-hyeok"
+  },
+  {
+   "title": "File:K2 tank at the Hyundai Rotem stand at MSPO 2026 in Kielce.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AK2_tank_at_the_Hyundai_Rotem_stand_at_MSPO_2026_in_Kielce.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Krzysztof Popławski"
+  },
+  {
+   "title": "File:K2PL MBT.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AK2PL_MBT.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hyundai Rotem"
+  },
+  {
+   "title": "File:ROK Armed Forces Parade 2023 - 12 of 13.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AROK_Armed_Forces_Parade_2023_-_12_of_13.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Sgt. Jason Palacios"
+  },
+  {
+   "title": "File:K2 Tank Joins the Fight with eFP Battle Group Poland - 1.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AK2_Tank_Joins_the_Fight_with_eFP_Battle_Group_Poland_-_1.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Staff Sgt. Matthew Foster"
+  },
+  {
+   "title": "File:K2 Tank Joins the Fight with eFP Battle Group Poland - 2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AK2_Tank_Joins_the_Fight_with_eFP_Battle_Group_Poland_-_2.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Staff Sgt. Matthew Foster"
+  }
+ ]
+}

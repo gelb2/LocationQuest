@@ -1,0 +1,140 @@
+{
+ "unit": "chn-type-99a",
+ "article": "Type 99 tank",
+ "revision": 1382270534,
+ "wikidata": "Q645845",
+ "sizes": {
+  "hull": {
+   "value": 7.6,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "length": {
+   "value": 11.0,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "width": {
+   "value": 3.7,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "height": {
+   "value": 2.35,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "calibre": {
+   "value": 0.125,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "drive": {
+   "value": "  Torsion bar suspension  ",
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "road-wheels": {
+   "value": 6,
+   "from": "위키백과(en) Type 99 tank: six rubber-tired road wheels"
+  }
+ },
+ "traits": {
+  "era": "welded turret with applique and modular composite/reactive armor",
+  "autoloader": "3 (commander, driver, gunner)<ref name=\"u",
+  "wedge": "pre-production prototype. The tank features a new wedge-shaped turret and applique armor panels",
+  "wheels": "위키백과(en) Type 99 tank: six rubber-tired road wheels",
+  "camo": "공용 사진 ZTZ-99A tank front: 초록·연두·모래색 네모 무늬",
+  "turretShape": "공용 사진 ZTZ-99A tank front: 포 양옆이 화살촉처럼 모인다"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8911,
+  "whole": 0.7905,
+  "photos": 4,
+  "views": [
+   "앞",
+   "앞비스듬"
+  ],
+  "gaps": {
+   "width": 0.0054,
+   "length": 0.019,
+   "height": 0.0032
+  },
+  "parts": [
+   616,
+   185,
+   32
+  ],
+  "triangles": [
+   56466,
+   10102,
+   2554
+  ],
+  "signs": {
+   "edge": [
+    "shoulderF",
+    "evac",
+    "driveY",
+    "track"
+   ],
+   "still": [
+    "deck",
+    "clear",
+    "engine",
+    "body",
+    "ring",
+    "turNose",
+    "gunY"
+   ],
+   "unseen": [
+    "nose",
+    "under",
+    "engineFrom",
+    "turTail",
+    "shoulderR",
+    "turLean",
+    "bustle",
+    "roofMid",
+    "roofRear",
+    "wedge",
+    "chin",
+    "skirt",
+    "skirtFront",
+    "skirtBack",
+    "cupX",
+    "cupZ",
+    "top"
+   ]
+  },
+  "doubt": 0,
+  "wrong": [
+   "겹침: 몸통 겹침 0.891(기준 0.92)",
+   "뼈대 범위: 범위 끝에 붙은 값 ['shoulderF', 'evac', 'driveY', 'track'], 안 움직인 값 ['deck', 'clear', 'engine', 'body', 'ring', 'turNose', 'gunY']"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:ZTZ-99A tank front right 20170902.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZTZ-99A_tank_front_right_20170902.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Tyg728"
+  },
+  {
+   "title": "File:ZTZ-99A tank front 20170902.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZTZ-99A_tank_front_20170902.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Tyg728"
+  },
+  {
+   "title": "File:Type 99 MBT front right.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AType_99_MBT_front_right.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Max Smith"
+  },
+  {
+   "title": "File:Vostok2018-Type 99 tank.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVostok2018-Type_99_tank.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  }
+ ]
+}
