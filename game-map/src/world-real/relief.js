@@ -16,7 +16,6 @@ export const mapSun = new THREE.Vector2(-.977, .211);
 /** Shared by every ground: where the sun stands along the ground, and how much the street lamps light it (0 by day, .31 at dusk, 1 at night). */
 export const reliefSun = { value: mapSun.clone() };
 export const reliefLamps = { value: 0 };
-export const lampsAt = time => time === 'night' ? 1 : time === 'dusk' ? .31 : 0;
 
 const crossings = (ring, x, z) => {
   let inside = false;

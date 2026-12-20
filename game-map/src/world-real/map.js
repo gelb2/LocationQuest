@@ -12,7 +12,7 @@ import { makeMarkers } from './markers.js';
 import { measureRendering } from '../render-measure.js';
 import { regionLight, sunLight } from '../lighting.js';
 import { dayTimeOf } from '../sun-path.js';
-import { arrivalSubjects, frameShot, lightShot, nearShot } from './director.js';
+import { arrivalSubjects, frameShot, lightShot, nearShot, sunReach } from './director.js';
 import { frameBudget } from './frame-budget.js';
 import { makeRouteLine } from './route-line.js';
 import { buildScene } from './scene.js';
@@ -100,6 +100,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const still = view.get('still') === '1', street = measured('street'), given = measured('eye')?.split(',').map(Number);
 
     let active, dirty = true, last = 0, close, measure;
+    // While the clock runs: whether it has moved since the last picture, and the share of sun on the close view with where it is going.
+    let turn = 0, resting = 0, flowing = false, casting = false, sunny = 1, sunnyNext = 1, lookedAt = -Infinity, easedAt = 0, movedAt = 0;
     let captionPlace = '전체', captionCamera = '전체', captionLight = '낮';
     const labelSample = () => measure?.setView([captionPlace, captionCamera, captionLight].join(' · '));
     const buildingAt = tiles ? undefined : areaIndex(data.structures.buildings);
@@ -326,6 +328,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     lifetime.defer(runFrames(now => {
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
       previous = now;
+      // The light of a running clock and a square of its shadow map take turns, and a frame after a late one does neither, three times in a row at most.
+      turn++;
+      const spared = gap > growMargin.late && ++resting < 4;
+      if (!spared) resting = 0;
+      if (flowing && !spared && turn % 2) flow();
+      casting = !spared && turn % 2 === 0;
       if (battle) battle.step(now);
       else cameras.update(now);
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
@@ -343,7 +351,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }));
     function draw(now) {
       const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
-      const reflectionUpdated = world.update(now * .001, camera, reduced, target);
+      const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting);
       route.follow(camera);
       const near = close && camera.isPerspectiveCamera;
       beacon.draw(near || still);
@@ -359,18 +367,35 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (!world.board && !battle && last && !reduced) budget.frame(now - last);
       last = now;
     }
-    function relight() {
+    /** The sun that the edge of a building uncovers or hides changes the opening of the lens over a third of a second, and is looked up four times a second. */
+    function easedReach(stage, eye, along, sun) {
+      const now = performance.now();
+      if (now - lookedAt > 250) { sunnyNext = sunReach(stage, eye, along, sun); lookedAt = now; }
+      sunny += (sunnyNext - sunny) * Math.min(1, (now - easedAt) / 330);
+      easedAt = now;
+      return sunny;
+    }
+    function flow() {
+      // The shadow map, the mirrored sky and the lens catch up for a moment after the clock stops.
+      flowing = performance.now() - movedAt < 900;
+      relight(true);
+      dirty = true;
+    }
+    function relight(moving = false) {
       const { camera, target } = battle ?? cameras;
-      world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
-      const profile = battle ? typeof time === 'object' ? sunLight(time) : regionLight(time) : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
-      if (world.board && named(time) === 'day') {
-        // Fill the shaded slopes without the continuous map's distance haze.
-        profile.sky.intensity = 1.35;
-        profile.sky.reflect = .42;
-        profile.sun.intensity = 5.4;
+      if (!moving) world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
+      const profile = battle ? typeof time === 'object' ? sunLight(time) : regionLight(time) : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
+      profile.flowing = moving;
+      if (!moving) { sunny = sunnyNext = profile.lit ?? 1; easedAt = performance.now(); }
+      if (world.board) {
+        // By day, fill the shaded slopes without the continuous map's distance haze.
+        const toward = (value, day) => value + (day - value) * profile.full;
+        profile.sky.intensity = toward(profile.sky.intensity, 1.35);
+        profile.sky.reflect = toward(profile.sky.reflect, .42);
+        profile.sun.intensity = toward(profile.sun.intensity, 5.4);
       }
       world.light(named(time), profile, ground(target.x, target.z));
-      ads?.light(profile.lamps);
+      ads?.light(profile.glow);
       battle?.light(profile);
     }
     return {
@@ -436,6 +461,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         dirty = true;
         captionLight = dayTimes[named(time)];
         labelSample();
+      },
+      /** The clock moved a little: the next picture takes the new light, without opening the shot again. */
+      flow(next) {
+        time = next;
+        flowing = true;
+        movedAt = performance.now();
       },
       destroy: lifetime.close,
     };
