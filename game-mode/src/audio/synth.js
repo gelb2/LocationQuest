@@ -51,7 +51,8 @@ export class HeavyTankAudio {
     const comp = this.ctx.createDynamicsCompressor();
     comp.threshold.value = -11; comp.knee.value = 12;
     comp.ratio.value = 5.5; comp.attack.value = 0.002; comp.release.value = 0.24;
-    this.master.connect(subShelf); subShelf.connect(sat); sat.connect(comp); comp.connect(this.ctx.destination);
+    this.master.connect(subShelf); subShelf.connect(sat); sat.connect(comp); // 음악 플레이어가 곡을 트는 동안 줄이는 자리. 압축기 앞에서 줄이면 압축이 풀려 절반만 작아진다.
+    this.outlet = this.ctx.createGain(); comp.connect(this.outlet); this.outlet.connect(this.ctx.destination);
 
     // Dark 2.45s urban-canyon / open-sea thunder convolution reverb with discrete early slapbacks
     const revLen = Math.floor(sr * 2.45);

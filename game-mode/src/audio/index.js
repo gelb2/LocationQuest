@@ -3,6 +3,9 @@
 import { HeavyTankAudio } from './synth.js';
 import { SoundLibrary } from './library.js';
 
+// 음악 플레이어가 곡을 트는 동안 효과음에 곱하는 크기(-14dB). 전투 소리는 평균 -4 LUFS, 유튜브 곡은 -14 LUFS 안팎이라 그대로면 묻힌다.
+const UNDER_MUSIC = 0.2;
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -28,12 +31,15 @@ class GameAudio extends HeavyTankAudio {
       this.musicBus = this.ctx.createGain();
       this.musicBus.connect(this.ctx.destination);
       this._applyMix();
+      // 소리 파일은 첫 클릭을 기다리지 않고 로딩 중에 푼다. 늦으면 첫 몇 초 동안 원본 합성음이 대신 난다.
+      this.lib.decodeAll();
     }
   }
   _applyMix() {
     if (!this.ctx) return;
     const { music, sfx, musicMute, sfxMute } = this.mix;
-    this.master.gain.value = 0.94 * (sfxMute ? 0 : sfx);
+    this.master.gain.setTargetAtTime(0.94 * (sfxMute ? 0 : sfx), this.ctx.currentTime, 0.05);
+    this.outlet.gain.setTargetAtTime(this.underMusic ? UNDER_MUSIC : 1, this.ctx.currentTime, 0.15);
     this.musicBus.gain.value = musicMute ? 0 : music;
     if (this.bgmOn && this.bgmGain) this.bgmGain.gain.setTargetAtTime(0.22 * (musicMute ? 0 : music), this.ctx.currentTime, 0.05);
   }
@@ -232,6 +238,7 @@ export const AUDITION = {
 };
 
 export const audio = new GameAudio();
+window.addEventListener('lq:music-playing', ({ detail }) => { audio.underMusic = detail; audio._applyMix(); });
 audio.lib.loadManifest();
 
 // 소리 켜기: 첫 사용자 동작에서 오디오 컨텍스트를 만들고 풀어 둔다. 탭이 숨었다 돌아오면(iOS 포함) 다시 켠다.
