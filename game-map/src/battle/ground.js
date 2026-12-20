@@ -1,4 +1,4 @@
-// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 전투가 밟는 땅. 지도 조각의 고도·다리 진입 경사·물을 1.5m 격자로 물을 때마다 적어 두고, 그 위에 다리 상판과 잔해를 더한다.
 import { areaIndex } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';

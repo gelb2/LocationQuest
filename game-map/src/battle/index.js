@@ -1,4 +1,4 @@
-// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 지도(world-real/map.js)가 주소의 battle= 을 보고 로딩 중에 부른다. 지도의 장면·조각·빛·하늘을 그대로 쓰고 탱크와 전투만 얹는다.
 import * as THREE from 'three';
 import { host } from './host.js';

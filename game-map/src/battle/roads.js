@@ -1,4 +1,4 @@
-// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 적의 길과 등장. 길은 roads-worker.js 가 잇고, 탱크 자리에서 모든 길목까지의 가장 짧은 길을 한 번에 찾아 적이 나눠 쓴다.
 import * as THREE from 'three';
 import { roadIsFootpath } from '../mapped/road-roles.js';

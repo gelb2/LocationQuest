@@ -9,8 +9,8 @@ export const cityMaps = {
 /** The draft of the game mode, a page of its own (public/game-mode). */
 export const gameMode = '/game-mode'
 
-/** The same tank on the game map of Gwangju itself: driven by hand, or fighting by itself. */
-export const gwangjuBattle = { drive: `${cityMaps.gwangju}&battle=1`, auto: `${cityMaps.gwangju}&battle=auto&seed=2` } as const
+/** The same tank on the game map of each city. It fights by itself and gives way to the hand that drives it. */
+export const cityBattles = { gwangju: `${cityMaps.gwangju}&battle=1`, seoul: `${cityMaps.seoul}&battle=1` } as const
 
 /** What each city's map holds, for the first screen. Every tile of both cities is made. */
 export const cityAreas = {

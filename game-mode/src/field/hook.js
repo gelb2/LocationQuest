@@ -1,5 +1,5 @@
 // 도시 지도의 전투(game-map/src/battle)와 원본 코드가 만나는 자리. 원본 화면(/game-mode)에서는 field.ready 가 거짓이라 원본 코드가 그대로 돈다.
-// 정본: [광주 지도 전투](../../README.md#광주-지도-전투)
+// 정본: [지도 전투](../../README.md#지도-전투)
 const query = new URLSearchParams(location.search), asked = Math.floor(Number(query.get('seed')));
 
 export const field = {

@@ -1,4 +1,4 @@
-// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 조각 지도(world-real/tile-world.js)와 전투가 만나는 자리. 전투를 켠 지도만 이 파일을 받는다.
 // 조각이 서고 닫히는 것을 알리고, 무너진 건물은 다시 지을 때 빼고, 차의 자리와 사람이 탱크를 피할 자리를 묻는다.
 import { ownership } from '../world-real/geometry.js';

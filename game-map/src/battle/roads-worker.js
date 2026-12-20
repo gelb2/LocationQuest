@@ -1,4 +1,4 @@
-// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 탱크 둘레 조각들의 차도를 한 길로 잇는다. 잇는 규칙은 지도의 walkingNetwork 그대로이고, 건물과 물에 걸리는 구간과 끊긴 다리는 뺀다.
 // 수백 밀리초가 걸리므로 화면을 멈추지 않게 따로 돈다.
 import { areaIndex } from '../mapped/area-index.js';

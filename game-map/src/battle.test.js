@@ -1,4 +1,4 @@
-// 정본: [광주 지도 전투](../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
