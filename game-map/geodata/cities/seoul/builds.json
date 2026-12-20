@@ -809,6 +809,60 @@
     "street": "2a3879a1432f6b670d084b46cd4d2db966bb1f5051800fe57fef78f1194e0d62"
    },
    "ring": "6cca9c747ba30393da92ffcc5368f4009e5983b4715f6d32cb522c829a6bb2e5"
+  },
+  "gangseo": {
+   "collected": "2026-12-20",
+   "cut": "tiles",
+   "raw": {},
+   "commands": [
+    "LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs gangseo"
+   ],
+   "bbox": [
+    126.833756,
+    37.532529,
+    126.844006,
+    37.541779
+   ],
+   "catalog": "3cd5fa100946628b1b149c9f6a7e45ccf2b29de5c260f3558dd0391d497d1c60",
+   "manifest": "43cd86bffa10c7c3738d482b81deb4d105675de87527df2391b70462df9e025f",
+   "revision": "4c289c078dcbab9f8de84adcdc237671da4f830a49b0e83f8df0be1468195d4b",
+   "layers": {
+    "elevation": "1bf15cb229ba79890c7db70bb02e568fae1c1adee60047b9c48c27c099024eee",
+    "surface": "ce0191c7682b2a1100398b8787b72a4e9040c8d2c0e7990a29df1300a7c1dd05",
+    "mobility": "11590bb86cc31c1324859e015121692c6f9d215e8e21b5120a7a9510bb5e815d",
+    "structures": "04e9d57fcc35f5d128d30a47701e036ebdf5b3592ce43bbfee5e45197e26f48b",
+    "vegetation": "d89b25cbc7361d83c741f5d30ed39c60162ff8f4a89d8f59abe48802bd431b7a",
+    "places": "127e58343f078e34336dee9d37e61676668f74475c3efc3a83d306cd0ed5cacf",
+    "street": "d58211dbcbad99eb74c7c7e31deb9a61d14e36edc4db88bb046b27ccb7c91aa3"
+   },
+   "ring": "0cf6ac29d6ecaa49ec3a405b435881e77672f787c1cb3a6f8c9af74ba576fefe"
+  },
+  "guro": {
+   "collected": "2026-12-20",
+   "cut": "tiles",
+   "raw": {},
+   "commands": [
+    "LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs guro"
+   ],
+   "bbox": [
+    126.844687,
+    37.497945,
+    126.854937,
+    37.507195
+   ],
+   "catalog": "7ebf9735dab3d45298d0644400c6bd349f70b2fbdd4af32dc4560c9b5362a3ee",
+   "manifest": "005b382c92b0e7577dbc616f01d03f091e1de7c60f48b20750ff1e88332aa739",
+   "revision": "30733021991810ac8fc1aec758e0b7a50a04838eb5553d3ffae74d7733e8812f",
+   "layers": {
+    "elevation": "ea7cf36259cd317d2e42bea5a8a08017d08bd80dcaca85cd76f5c3a493f41f74",
+    "surface": "18e353f19efd778480503df6c17388c6ebaecb3d9415f8e6c289f50614400edb",
+    "mobility": "edf56a59551d4cf6cd12b38a7675edf8c043b39cff45ab007ec6af878a56e2ab",
+    "structures": "e83fdae8dcd37255fad7b819fd8fd1aceec15c64e83168bd22e534b1005ea127",
+    "vegetation": "0c4fa3413fca88e471963fa9183bcd3b127f069d2f77faa657a2ed304931916f",
+    "places": "fbb13c88c3a6b456af201b8e4c9f4d2778e41f605630bdb6bf023b30465113b9",
+    "street": "f9a55480766cfee3082e16aac7c02f05f54a30c7e3499a72383eeceeee5443da"
+   },
+   "ring": "4adea36fdeebde7348da7cbfed998846f2de77912e2a6bdd3d34afca9fa56237"
   }
  }
 }
