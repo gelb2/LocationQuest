@@ -1,0 +1,118 @@
+{
+ "unit": "jpn-type-10",
+ "article": "Type 10",
+ "revision": 1373325051,
+ "wikidata": "Q909224",
+ "sizes": {
+  "length": {
+   "value": 9.485,
+   "from": "위키백과 Type 10 판 1373325051"
+  },
+  "width": {
+   "value": 3.24,
+   "from": "위키백과 Type 10 판 1373325051"
+  },
+  "height": {
+   "value": 2.3,
+   "from": "위키백과 Type 10 판 1373325051"
+  },
+  "calibre": {
+   "value": 0.12,
+   "from": "위키백과 Type 10 판 1373325051"
+  },
+  "calibres-long": {
+   "value": 44,
+   "from": "위키백과 Type 10 판 1373325051"
+  },
+  "drive": {
+   "value": "  Hydropneumatic suspension  ",
+   "from": "위키백과 Type 10 판 1373325051"
+  },
+  "road-wheels": {
+   "value": 5,
+   "from": "위키백과(de) Typ 10 (Panzer): fünf Laufrollen"
+  }
+ },
+ "traits": {
+  "autoloader": "3 (commander, gunner and driver)",
+  "wheels": "위키백과(de) Typ 10 (Panzer): fünf Laufrollen",
+  "camo": "공용 사진에서 두 색 무늬가 보인다. 두 색의 밝기가 비슷해 저절로는 가려지지 않는다"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8753,
+  "whole": 0.8508,
+  "photos": 6,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞",
+   "앞비스듬"
+  ],
+  "gaps": {
+   "width": 0.0049,
+   "height": 0.0
+  },
+  "parts": [
+   501,
+   153,
+   48
+  ],
+  "triangles": [
+   46836,
+   8616,
+   3104
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:JGSDF Type 10 tank front view.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_10_tank_front_view.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Z3144228"
+  },
+  {
+   "title": "File:JGSDF Type10 tank 20120527-03.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type10_tank_20120527-03.JPG",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Los688"
+  },
+  {
+   "title": "File:JGSDF type10 Tank higashi fuji Firing Space accident.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_type10_Tank_higashi_fuji_Firing_Space_accident.JPG",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Toshinori baba"
+  },
+  {
+   "title": "File:JGSDF type10 Tank higashi fuji Firing Space.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_type10_Tank_higashi_fuji_Firing_Space.JPG",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Toshinori baba"
+  },
+  {
+   "title": "File:Soukaen 10shiki IMG 3330.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ASoukaen_10shiki_IMG_3330.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "雑用部"
+  },
+  {
+   "title": "File:１０式戦車 (1) (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A%EF%BC%91%EF%BC%90%E5%BC%8F%E6%88%A6%E8%BB%8A_%281%29_%28cropped%29.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Rikujojieitai Boueisho （ 陸上自衛隊 / Japan Ground Self-Defense Force）"
+  }
+ ]
+}

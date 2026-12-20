@@ -6,8 +6,11 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { crushedWrecks, enemies, enemyGroup } from '../../../game-mode/src/enemies/assets.js';
 import { addEnemyInstance } from '../../../game-mode/src/enemies/meshes.js';
+import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import { spawnFighterJetSortie } from '../../../game-mode/src/enemies/jets.js';
 import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';
+import { camera } from './scene.js';
+import { attackDelay, liveLimit, waveQueue, waveRoster } from './waves.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -132,51 +135,130 @@ export function wireRoads(world, worker) {
   field.refreshRoads = refresh;
   field.roadsReady = () => done > 0;
 
-  // 원본 시안의 웨이브 구성·속도·교전 거리. 원본은 이 거리에서 탱크 둘레를 돌고, 지도에서는 이 거리까지 도로를 따라 다가온다.
-  const wave = [
-    { kind: 'heavy', ang: -.55, dist: 76, spd: 1.6 }, { kind: 'heavy', ang: .82, dist: 88, spd: 1.3 }, { kind: 'heavy', ang: 2.45, dist: 82, spd: 1.5 },
-    { kind: 'light', ang: .18, dist: 44, spd: 5.2 }, { kind: 'light', ang: -1.65, dist: 48, spd: 5.6 }, { kind: 'light', ang: 1.78, dist: 52, spd: 4.9 },
-    { kind: 'air', ang: -.95, dist: 54, alt: 17, spd: 9.5, dir: 1 }, { kind: 'air', ang: 1.25, dist: 62, alt: 22, spd: 10.5, dir: -1 },
-  ];
-  const entry = { near: 122, far: 190, route: 520 }; // 원본 적 사거리(122m) 밖의 도로에서 나온다
+  const variants = {
+    heavy: [[76, 1.6], [88, 1.3], [82, 1.5]],
+    light: [[44, 5.2], [48, 5.6], [52, 4.9]],
+    air: [[54, 9.5, 17, 1], [62, 10.5, 22, -1]],
+  };
+  const entry = { near: 120, far: 190, route: 520 };
   const turnRate = { heavy: .9, light: 1.5 }, lane = { heavy: 2.2, light: 1.4 }, spacing = 9;
-
-  field.spawnWave = () => {
-    for (let i = enemies.length - 1; i >= 0; i--) if (!enemies[i].alive) { if (!crushedWrecks.some(w => w.root === enemies[i].root)) enemyGroup.remove(enemies[i].root); enemies.splice(i, 1); }
-    const { x, z } = tankRoot.position, taken = [];
-    field.stats.waves++;
-    for (const spec of wave) {
-      const { ang } = spec;
-      if (spec.kind === 'air') {
-        const px = x + Math.sin(ang) * entry.near, pz = z + Math.cos(ang) * entry.near;
-        const y = Math.max(field.height(px, pz) + spec.alt, ...field.near(px, pz, 14).filter(b => b.state === 'intact').map(b => b.baseY + b.h + 8));
-        addEnemyInstance({ kind: 'air', x: px, y, z: pz, orbitAng: ang, orbitDist: entry.near, orbitSpd: spec.spd / spec.dist * spec.dir, anchorX: x, anchorZ: z });
-        Object.assign(enemies.at(-1), { alt: spec.alt, orbitGoal: spec.dist });
-        field.stats.spawned.air++;
-        continue;
-      }
-      const net = nets[spec.kind], tree = treeOf(spec.kind)?.found, spots = [];
-      if (net && tree) for (let a = 0; a < net.nodes.length; a++) {
-        if (tree.cost[a] > entry.route) continue;
-        for (const [b, length] of net.edges[a]) {
-          if (b < a) continue;
-          const [ax, az] = net.nodes[a], dx = net.nodes[b][0] - ax, dz = net.nodes[b][1] - az, n = Math.max(1, Math.round(length / 14));
-          for (let i = 0; i < n; i++) {
-            const t = (i + .5) / n, px = ax + dx * t, pz = az + dz * t, up = net.nodes[a].length > 2 && net.nodes[b].length > 2, away = Math.hypot(px - x, pz - z);
-            if (away < entry.near || away > entry.far || !up && field.water(px, pz) && !field.deckAt(px, pz) || !field.ready2(px, pz) || taken.some(([tx, tz]) => Math.hypot(tx - px, tz - pz) < 16) || enemies.some(e => e.alive && Math.hypot(e.root.position.x - px, e.root.position.z - pz) < 14)) continue;
-            spots.push({ p: [px, pz], y: up ? net.nodes[a][2] + (net.nodes[b][2] - net.nodes[a][2]) * t : field.height(px, pz, field.land(px, pz) + 2), yaw: Math.atan2(dx, dz), off: Math.abs(wrap(Math.atan2(px - x, pz - z) - ang)) + (away - entry.near) * .004 });
-          }
+  const waves = waveQueue(number => waveRoster(fleet, field.seed, number)), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
+  const ball = new THREE.Sphere(), sight = new THREE.Vector3(), attackers = new Set();
+  const front = 100 * Math.PI / 180;
+  let retryAt = 0, requested = false;
+  field.waves = waves;
+  field.spawnWave = () => { requested = true; };
+  field.hasRoom = () => liveCount() < liveLimit;
+  field.attacking = e => attackers.has(e);
+  field.attackDelay = attackDelay;
+  function liveCount() { let n = 0; for (const e of enemies) if (e.alive) n++; return n; }
+  function updateView() { view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
+  function outside(x, y, z, radius, hidden = false) {
+    ball.center.set(x, y, z); ball.radius = radius;
+    if (!view.intersectsSphere(ball)) return true;
+    if (!hidden) return false;
+    sight.copy(ball.center).sub(camera.position);
+    const reach = sight.length();
+    return field.march(camera.position, sight.multiplyScalar(1 / reach), reach - radius, 3, 1) < Infinity;
+  }
+  function groundSpot(kind, heading, preferred, auto) {
+    const { x, z } = tankRoot.position, net = nets[kind], tree = treeOf(kind)?.found;
+    if (!tree) return;
+    let spot, best = Infinity;
+    for (let a = 0; a < net.nodes.length; a++) {
+      if (tree.cost[a] > entry.route) continue;
+      for (const [b, length] of net.edges[a]) {
+        if (b < a) continue;
+        const [ax, az, ay] = net.nodes[a], [bx, bz, by] = net.nodes[b], dx = bx - ax, dz = bz - az, n = Math.max(1, Math.round(length / 14));
+        for (let i = 0; i < n; i++) {
+          const t = (i + .5) / n, px = ax + dx * t, pz = az + dz * t, away = Math.hypot(px - x, pz - z);
+          if (away < entry.near || away > entry.far) continue;
+          const angle = Math.atan2(px - x, pz - z), behind = auto && Math.abs(wrap(angle - heading)) > front;
+          const rank = (behind ? 10 : 0) + Math.abs(wrap(angle - preferred)) + (away - entry.near) * .004;
+          if (rank >= best || !field.ready2(px, pz)) continue;
+          const up = ay !== undefined && by !== undefined;
+          if (!up && field.water(px, pz) && !field.deckAt(px, pz)) continue;
+          const y = up ? ay + (by - ay) * t : field.height(px, pz, field.land(px, pz) + 2);
+          if (field.cellOf(px, pz).some(b => !b.isDeck && b.state === 'intact' && y < b.baseY + b.h && field.gap(b, px, pz) < 4)) continue;
+          if (enemies.some(e => e.alive && Math.hypot(e.root.position.x - px, e.root.position.z - pz) < 16) || !outside(px, y + 2, pz, 5, true)) continue;
+          best = rank;
+          const aim = Math.atan2(x - px, z - pz), along = Math.atan2(dx, dz);
+          spot = { x: px, y, z: pz, rotY: Math.abs(wrap(aim - along)) < Math.PI / 2 ? along : wrap(along + Math.PI) };
         }
       }
-      const spot = spots.sort((p, q) => p.off - q.off)[0];
-      if (!spot) { field.stats.noSpawn++; continue; }
-      taken.push(spot.p);
-      addEnemyInstance({ kind: spec.kind, x: spot.p[0], y: spot.y, z: spot.p[1], rotY: spot.yaw });
-      Object.assign(enemies.at(-1), { speed: spec.spd, standoff: spec.dist });
-      field.stats.spawned[spec.kind]++;
     }
-    spawnFighterJetSortie(2.4);
-    field.stats.spawned.jet++;
+    return spot;
+  }
+  function send({ kind, spec }, level, index, count) {
+    const { x, z } = tankRoot.position, heading = field.travelYaw(), auto = !field.driven();
+    const sector = (index + .5) / count * 2 - 1, angle = heading + sector * front;
+    let enemy;
+    if (kind === 'jet') {
+      enemy = spawnFighterJetSortie(0, { angle, outside, spec });
+    } else {
+      const [dist, spd, alt, dir] = variants[kind][index % variants[kind].length];
+      if (kind === 'air') {
+        for (let j = 0; j < 24; j++) {
+          const ang = angle + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * Math.PI / 12;
+          const px = x + Math.sin(ang) * 155, pz = z + Math.cos(ang) * 155;
+          let y = field.height(px, pz) + alt;
+          for (const b of field.near(px, pz, 14)) if (b.state === 'intact') y = Math.max(y, b.baseY + b.h + 8);
+          if (!outside(px, y, pz, 8, true) || enemies.some(e => e.alive && e.kind === 'air' && Math.hypot(e.root.position.x - px, e.root.position.z - pz) < 20)) continue;
+          enemy = addEnemyInstance({ kind, spec, x: px, y, z: pz, orbitAng: ang, orbitDist: 155, orbitSpd: spd / dist * dir, anchorX: x, anchorZ: z });
+          if (enemy) Object.assign(enemy, { alt, orbitGoal: dist });
+          break;
+        }
+      } else {
+        const spot = groundSpot(kind, heading, angle, auto);
+        if (spot) {
+          enemy = addEnemyInstance({ kind, spec, ...spot });
+          if (enemy) { enemy.root.position.y = spot.y; Object.assign(enemy, { speed: spd, standoff: dist }); }
+        }
+      }
+    }
+    if (!enemy) { field.stats.noSpawn++; return false; }
+    enemy.waveLevel = level;
+    enemy.hp = enemy.maxHp *= level.health;
+    enemy.mainFireCd = attackDelay(1.4, 3.6, level, Math.random());
+    field.onSpawn(enemy);
+    return true;
+  }
+  field.advanceWave = auto => {
+    if (field.clock < retryAt || !field.roadsReady() || !auto && !requested) return;
+    updateView();
+    const { x, z } = tankRoot.position, yaw = field.travelYaw(), sin = Math.sin(yaw), cos = Math.cos(yaw);
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i], p = e.root.position;
+      if (e.alive) {
+        if ((p.x - x) * sin + (p.z - z) * cos >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4)) continue;
+        e.shadowMesh?.removeFromParent();
+        field.stats.retired++;
+      }
+      if (!crushedWrecks.some(w => w.root === e.root)) enemyGroup.remove(e.root);
+      enemies.splice(i, 1);
+    }
+    if (waves.step(field.clock, liveCount(), send)) {
+      requested = false;
+      retryAt = field.clock + .35;
+      field.stats.waves = waves.number;
+    }
+  };
+  field.assignAttackers = () => {
+    attackers.clear();
+    if (!late.enemyFireEnabled) return;
+    const slots = waves.level.slots;
+    for (const e of enemies) {
+      if (!e.alive || !e.root.visible || !e.isJet || e.jetProgress < -105 || e.jetProgress > -10) continue;
+      attackers.add(e);
+      if (attackers.size >= slots) return;
+    }
+    for (const e of enemies) {
+      if (!e.alive || !e.root.visible || e.isJet || e.crushing) continue;
+      const d = e.root.position.distanceToSquared(tankRoot.position);
+      if (d < 121 || d > 122 * 122 || !field.sees(e)) continue;
+      attackers.add(e);
+      if (attackers.size >= slots) return;
+    }
   };
 
   /** 길을 오른쪽 차로로 옮기고 2m 간격으로 나눈다. */

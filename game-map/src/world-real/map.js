@@ -80,6 +80,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   });
 
   try {
+    let modelLoading;
+    function prepareBattleModels() {
+      if (view.has('debug') && view.get('parts') === '1') return;
+      return modelLoading ??= import('../battle/unit-preparation.js').then(({ prepareUnits }) => {
+        const models = prepareUnits();
+        lifetime.defer(models.dispose);
+        return models;
+      });
+    }
+    if (tiles?.battle) prepareBattleModels()?.catch(() => {});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, startRatio));
     renderer.toneMapping = THREE.CustomToneMapping;
     renderer.shadowMap.enabled = true;
@@ -167,7 +177,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const battleSite = center => battleStart(world.frame, { ...tiles, center });
     async function makeBattle(start) {
       const { openBattle } = await import('../battle/index.js');
-      const session = await openBattle({ renderer, world, sun: world.sun, tiles, start });
+      const models = await prepareBattleModels();
+      const session = await openBattle({ renderer, world, sun: world.sun, tiles, start, models });
       lifetime.defer(() => session.destroy());
       return session;
     }
@@ -477,6 +488,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const pose = flyover ? {
           offset: flyover.camera.position.clone().sub(flyover.target).toArray(),
         } : cameras.state;
+        if (!prepared) prepareBattleModels()?.catch(() => {});
         await world.prepareBattle(start.at, progress);
         progress(.66);
         if (!prepared) {

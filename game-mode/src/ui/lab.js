@@ -2,10 +2,13 @@
 // 새 음원·사운드 개선·추가 유닛은 이 페이지 안에서 시험한다. 새 유닛은 units 목록에 한 줄을 더하면 시험실에 나온다.
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { field } from '../field/hook.js';
 import { audio, AUDITION } from '../audio/index.js';
 import { enemyGroup } from '../enemies/assets.js';
 import { addEnemyInstance } from '../enemies/meshes.js';
+import { tankRoot } from '../tank/hull.js';
 import { buildFighterJetMesh } from '../enemies/jets.js';
+import { labelOf, units as made } from '../enemies/units/index.js';
 import { mountAllSecondaryModules, setAimMode, updateSlotVisuals } from '../input/pointer.js';
 import { refBuildings } from '../world/buildings.js';
 import { resetTankPosition, setEnemyFire, setMainAutoAim } from './panel.js';
@@ -13,16 +16,20 @@ import { resetTankPosition, setEnemyFire, setMainAutoAim } from './panel.js';
 let staged = null;   // 전시 중인 유닛 { root, label }
 let turn = true;     // 돌려 보기
 
+/** 자동기계가 만든 기종 하나를 세운다. */
+function shown(spec) {
+  const kind = { tank: 'heavy', carrier: 'light', heli: 'air' }[spec.kind], flying = spec.kind === 'heli';
+  const x = field.ready ? tankRoot.position.x : 0, z = 26 + (field.ready ? tankRoot.position.z : 0), y = field.ready ? field.height(x, z) : 0;
+  if (!kind) { const jm = buildFighterJetMesh(0, spec); jm.root.position.set(x, y + 7, z); enemyGroup.add(jm.root); return jm.root; }
+  addEnemyInstance({ kind, spec, x, y: y + (flying ? 7 : 0), z, rotY: Math.PI, stationary: true, exhibit: true });
+}
 const units = [
-  { id: 'heavy', label: '적 주력전차', show: () => addEnemyInstance({ kind: 'heavy', x: 0, z: 26, rotY: Math.PI, stationary: true }) },
-  { id: 'light', label: '적 장갑차', show: () => addEnemyInstance({ kind: 'light', x: 0, z: 26, rotY: Math.PI, stationary: true }) },
-  { id: 'air', label: '적 헬기', show: () => addEnemyInstance({ kind: 'air', x: 0, y: 7, z: 26, rotY: Math.PI, stationary: true }) },
-  { id: 'jet', label: '전투기', show: () => { const jm = buildFighterJetMesh(); jm.root.position.set(0, 7, 26); enemyGroup.add(jm.root); return jm.root; } },
+  ...[...made.values()].map(spec => ({ id: spec.id, label: `${labelOf(spec)} (${spec.ko})`, show: () => shown(spec) })),
 ];
 
 function clearStage() {
   // 전시 유닛은 터뜨리지 않고 조용히 치운다(전멸 K 는 파괴 연출을 낸다).
-  for (const e of late.enemies.splice(0)) enemyGroup.remove(e.root);
+  for (const e of late.enemies.splice(0)) { enemyGroup.remove(e.root); e.shadowMesh?.removeFromParent(); }
   if (staged?.jet) { enemyGroup.remove(staged.jet); staged = null; }
 }
 function showUnit(unit) {
@@ -32,6 +39,7 @@ function showUnit(unit) {
   document.querySelector('[data-cam="enemies"]').click();
   const made = unit.show();
   staged = made?.isObject3D ? { jet: made, root: made } : { root: late.enemies[late.enemies.length - 1]?.root };
+  if (staged.root) field.layer?.(staged.root);
   for (const b of lab.querySelectorAll('[data-unit]')) b.classList.toggle('active', b.dataset.unit === unit.id);
   note.textContent = `${unit.label}을(를) 전시했습니다. 적 반격은 꺼 두었습니다(V).`;
 }

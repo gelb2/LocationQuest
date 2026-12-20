@@ -1,0 +1,109 @@
+{
+ "unit": "usa-m1a2-sepv3",
+ "article": "M1 Abrams",
+ "revision": 1391526640,
+ "wikidata": "Q173684",
+ "sizes": {
+  "hull": {
+   "value": 7.931,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "length": {
+   "value": 9.766,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "width": {
+   "value": 3.658,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "height": {
+   "value": 2.438,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "calibre": {
+   "value": 0.12,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "calibres-long": {
+   "value": 44,
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "drive": {
+   "value": "  Torsion bar suspension|High-hardness-steel torsion bars   with rotary shock absorbers",
+   "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "road-wheels": {
+   "value": 7,
+   "from": "위키백과(ru) M1 «Абрамс»: семь опорных катк"
+  }
+ },
+ "traits": {
+  "station": "r second-generation FLIR systems. The Low-Profile CROWS (LP CROWS) significantly reduces the we",
+  "wheels": "공용 사진 Cav. M1A2 SEPv3.jpg의 옆면에서 센 값",
+  "turretShape": "공용 사진에서 본 모양: 각진 긴 포탑"
+ },
+ "wheels": {
+  "count": 7,
+  "gap": 0.984,
+  "sure": 0.218,
+  "wheelR": 0.154,
+  "first": 0.3424,
+  "last": -0.4024,
+  "photos": 1
+ },
+ "check": {
+  "overlap": 0.8959,
+  "whole": 0.8475,
+  "photos": 3,
+  "views": [
+   "뒤",
+   "앞",
+   "앞비스듬"
+  ],
+  "gaps": {
+   "width": 0.0049,
+   "length": 0.0108,
+   "height": 0.0
+  },
+  "parts": [
+   641,
+   181,
+   40
+  ],
+  "triangles": [
+   59342,
+   11474,
+   3068
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:M1A2 SEP v3.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM1A2_SEP_v3.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Spc. Kali Ecton"
+  },
+  {
+   "title": "File:Cav. M1A2 SEPv3.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ACav._M1A2_SEPv3.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army"
+  },
+  {
+   "title": "File:US Soldiers, Marines maneuver tanks during BRIGHT STAR 25 (9307305).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AUS_Soldiers%2C_Marines_maneuver_tanks_during_BRIGHT_STAR_25_%289307305%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Sgt. Grace Nechanicky"
+  }
+ ]
+}

@@ -12,7 +12,7 @@ import { openLockOverlay } from './lock-overlay.js';
 import { lit, reflectSky } from './three.js';
 export { battleStart } from './entry.js';
 
-export async function openBattle({ renderer, world, sun, tiles, start }) {
+export async function openBattle({ renderer, world, sun, tiles, start, models }) {
   host.canvas = renderer.domElement;
   const hud = openHud(renderer.domElement, tiles.city);
   const { update } = await import('../../../game-mode/src/frame.js');
@@ -22,7 +22,7 @@ export async function openBattle({ renderer, world, sun, tiles, start }) {
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
-  const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart ? { roll() {}, collect() {}, samples: () => [] } : stockUnits();
+  const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart ? { roll() {}, collect() {}, samples: () => [] } : stockUnits(renderer, models);
   layer(scene);
   if (!apart) adopt(buildings.rubbleGroup);
   scene.batching = !apart;
@@ -113,7 +113,6 @@ export async function openBattle({ renderer, world, sun, tiles, start }) {
   function show() {
     turnWheels();
     units.roll();
-    if (field.tick % 30 === 0) units.collect();
     showPad();
     shades.update(tracks);
     batches.sync();
@@ -143,7 +142,7 @@ export async function openBattle({ renderer, world, sun, tiles, start }) {
       field.updateDrivers(dt);
       field.updateRuins(dt);
       dust.update(field.clock); flames.update(field.clock);
-      if (field.tick % 30 === 0) field.trim();
+      if (field.tick % 30 === 0) { field.trim(); units.collect(); }
       field.watch();
     } catch (error) { field.stats.errors.push(String(error?.stack ?? error).slice(0, 400)); if (field.stats.errors.length < 4) console.error(error); }
     finally { Math.random = native; }
@@ -174,6 +173,7 @@ export async function openBattle({ renderer, world, sun, tiles, start }) {
     sprites.mesh.visible = flames.mesh.visible = dust.mesh.visible = dust.grit.visible = true;
     samples.add(dust.cracks[0]); dust.cracks[0].position.copy(at);
   }
+  await units.initial;
   rehearse();
   gunCamera.warm(units.samples());
   function position(spot, pose) {
@@ -199,7 +199,7 @@ export async function openBattle({ renderer, world, sun, tiles, start }) {
       for (const root of [...samples.children]) root.removeFromParent();
       samples.removeFromParent();
       for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
-      units.settle?.();
+      units.next?.();
       dust.update(field.clock); flames.update(field.clock);
       opened = true;
       if (active) this.activate();
@@ -233,6 +233,7 @@ export async function openBattle({ renderer, world, sun, tiles, start }) {
     destroy() {
       this.dispose();
       stopRoads();
+      units.dispose?.();
       gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose();
       hud.destroy(); scene.removeFromParent();
       field.ready = false;

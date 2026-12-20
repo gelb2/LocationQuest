@@ -24,8 +24,8 @@ function measure(unit, kind) {
   return model;
 }
 
-export function subjectBounds(unit, kind = unit.isJet ? 'jet' : unit.kind) {
-  return bounds.get(kind) ?? measure(unit, kind);
+export function subjectBounds(unit, key = unit.spec?.id ?? (unit.isJet ? 'jet' : unit.kind)) {
+  return bounds.get(key) ?? measure(unit, key);
 }
 
 export function projectSubject() {

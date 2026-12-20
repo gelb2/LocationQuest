@@ -1,0 +1,157 @@
+{
+ "unit": "rus-ka-52",
+ "article": "Kamov Ka-50",
+ "revision": 1391477169,
+ "wikidata": "Q269250",
+ "sizes": {
+  "length": {
+   "value": 16.0,
+   "from": "위키백과 Kamov Ka-50 판 1391477169"
+  },
+  "height": {
+   "value": 4.93,
+   "from": "위키백과 Kamov Ka-50 판 1391477169"
+  },
+  "rotor": {
+   "value": 14.5,
+   "from": "위키백과 Kamov Ka-50 판 1391477169"
+  },
+  "rot-number": {
+   "value": 2,
+   "from": "위키백과 Kamov Ka-50 판 1391477169"
+  },
+  "eng1-number": {
+   "value": 2,
+   "from": "위키백과 Kamov Ka-50 판 1391477169"
+  }
+ },
+ "traits": {
+  "blades": "3-bladed main rotor",
+  "coaxial": "ingle-seat attack helicopter with the distinctive coaxial rotor system of the Kamov design bureau. It w",
+  "sideBySide": "adar reconnaissance suite. Kamov decided to use a side-by-side seating arrangement due to the verified"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8031,
+  "photos": 11,
+  "views": [
+   "뒤비스듬",
+   "앞",
+   "앞비스듬"
+  ],
+  "gaps": {},
+  "parts": [
+   161,
+   61,
+   21
+  ],
+  "triangles": [
+   7540,
+   3020,
+   1088
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.803(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:Ka-52 at MAKS-2009.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKa-52_at_MAKS-2009.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Vlsergey"
+  },
+  {
+   "title": "File:Kamov Ka-52 MAKS 2005 2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKamov_Ka-52_MAKS_2005_2.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": ""
+  },
+  {
+   "title": "File:Russian Air Force Kamov Ka-52 Maksimov.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARussian_Air_Force_Kamov_Ka-52_Maksimov.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Maxim Maksimov"
+  },
+  {
+   "title": "File:Ka-52 - MAKS-2013Firstpixflights19.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKa-52_-_MAKS-2013Firstpixflights19.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Ka-52E rear quarter view at Dubai Airshow 2023.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKa-52E_rear_quarter_view_at_Dubai_Airshow_2023.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Mztourist"
+  },
+  {
+   "title": "File:Kamov Ka-52 Hokum 96 yellow (8584304905).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKamov_Ka-52_Hokum_96_yellow_%288584304905%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Alan Wilson"
+  },
+  {
+   "title": "File:Kamov Ka-52 Hokum 96 yellow (8585406112).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKamov_Ka-52_Hokum_96_yellow_%288585406112%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Alan Wilson"
+  },
+  {
+   "title": "File:Kamov Ka-52 on the production line in Arsenyev.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKamov_Ka-52_on_the_production_line_in_Arsenyev.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Fedor Leukhin"
+  },
+  {
+   "title": "File:Kamov Ka-52 ‘RF-90392 - 80 red’ (36581837323).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKamov_Ka-52_%E2%80%98RF-90392_-_80_red%E2%80%99_%2836581837323%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Alan Wilson from Stilton, Peterborough, Cambs, UK"
+  },
+  {
+   "title": "File:Russian Air Force, RF-90385, Kamov Ka-52 Alligator (51263818917).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARussian_Air_Force%2C_RF-90385%2C_Kamov_Ka-52_Alligator_%2851263818917%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Anna Zvereva"
+  },
+  {
+   "title": "File:Russian Air Force, RF-91341, Kamov Ka-52 (36561781573).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARussian_Air_Force%2C_RF-91341%2C_Kamov_Ka-52_%2836561781573%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Anna Zvereva from Tallinn, Estonia"
+  },
+  {
+   "title": "File:Russian Kamov Ka-52 helicopter - Bronnitsy.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARussian_Kamov_Ka-52_helicopter_-_Bronnitsy.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Ka-52M at Army-2023 02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKa-52M_at_Army-2023_02.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:Kamov Ka-52K - MAKS-2015first05.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKamov_Ka-52K_-_MAKS-2015first05.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  }
+ ]
+}

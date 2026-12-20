@@ -1,0 +1,251 @@
+{
+ "unit": "jpn-f-2",
+ "article": "Mitsubishi F-2",
+ "revision": 1386540889,
+ "wikidata": "Q209480",
+ "sizes": {
+  "length": {
+   "value": 15.52,
+   "from": "위키백과 Mitsubishi F-2 판 1386540889"
+  },
+  "span": {
+   "value": 11.125,
+   "from": "위키백과 Mitsubishi F-2 판 1386540889"
+  },
+  "eng1-number": {
+   "value": 1,
+   "from": "위키백과 Mitsubishi F-2 판 1386540889"
+  }
+ },
+ "traits": {
+  "maybeChin": "Mitsubishi F-2''' is a multirole fighter that was derived from the General Dynamics F-16 Fighting Falcon, and manufactured by Mi",
+  "fins": "공용 사진에서 센 세로 꼬리날개 수"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8374,
+  "photos": 13,
+  "views": [
+   "뒤비스듬",
+   "아래",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "span": 0.0085,
+   "length": 0.0057
+  },
+  "parts": [
+   109,
+   32,
+   16
+  ],
+  "triangles": [
+   5120,
+   1780,
+   964
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.837(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:JASDF F-2 at Andersen for Cope North 2020.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2_at_Andersen_for_Cope_North_2020.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Air Force photo by Staff Sgt. Curt Beach"
+  },
+  {
+   "title": "File:JASDF F-2 lands at Andersen Air Force Base during Cope North 24.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2_lands_at_Andersen_Air_Force_Base_during_Cope_North_24.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Staff Sgt. Gerald R. Willis"
+  },
+  {
+   "title": "File:20170810034434!Mitsubishi F-2 in flight 23 (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A20170810034434%21Mitsubishi_F-2_in_flight_23_%28cropped%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Jerry Gunner from Lincoln, UK"
+  },
+  {
+   "title": "File:JASDF F-2 solo flight.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2_solo_flight.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Original: Ministry of Defense of Japan Modified: Yoichi Kurono ( CT-17StarGazer )"
+  },
+  {
+   "title": "File:JASDF F-2B(03-8105) fly over at Gifu Air Base November 10, 2019 01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2B%2803-8105%29_fly_over_at_Gifu_Air_Base_November_10%2C_2019_01.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JASDF F-2B(03-8105) fly over at Gifu Air Base November 10, 2019 02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2B%2803-8105%29_fly_over_at_Gifu_Air_Base_November_10%2C_2019_02.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JASDF F-2B(03-8105) fly over at Gifu Air Base November 10, 2019 03.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2B%2803-8105%29_fly_over_at_Gifu_Air_Base_November_10%2C_2019_03.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:Mitsubishi F-2 at Guam.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMitsubishi_F-2_at_Guam.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Marine Cpl. Ashleigh Bryant"
+  },
+  {
+   "title": "File:Mitsubishi F-2 in flight 01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMitsubishi_F-2_in_flight_01.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Jerry Gunner from Lincoln, UK"
+  },
+  {
+   "title": "File:Mitsubishi F-2 in flight 03.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMitsubishi_F-2_in_flight_03.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Jerry Gunner from Lincoln, UK"
+  },
+  {
+   "title": "File:230120 SU-30 & F-2 pt2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A230120_SU-30_%26_F-2_pt2.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "名古屋太郎"
+  },
+  {
+   "title": "File:A Japan Air Self-Defense Force F-2 aircraft flies in formation with a U.S. Air Force B-52H Stratofortress.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Japan_Air_Self-Defense_Force_F-2_aircraft_flies_in_formation_with_a_U.S._Air_Force_B-52H_Stratofortress.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Staff Sgt. Devin Rumbaugh"
+  },
+  {
+   "title": "File:F-2A (505) of 3 Sqn takes off from Misawa Air Base during Keen Sword '05, -16 Nov. 2004 a.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AF-2A_%28505%29_of_3_Sqn_takes_off_from_Misawa_Air_Base_during_Keen_Sword_%2705%2C_-16_Nov._2004_a.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Quinton T. Burris, U.S. Air Force"
+  },
+  {
+   "title": "File:F-2A (519) takes off from Andersen Air Force Base during Cope North, -12 Feb. 2010 f.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AF-2A_%28519%29_takes_off_from_Andersen_Air_Force_Base_during_Cope_North%2C_-12_Feb._2010_f.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Andy M. Kin, U.S. Air Force"
+  },
+  {
+   "title": "File:F-2B (132) of 3 Sqn takes off from Misawa Air Base during the exercise Seikan War, -11 Mar. 2008 a.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AF-2B_%28132%29_of_3_Sqn_takes_off_from_Misawa_Air_Base_during_the_exercise_Seikan_War%2C_-11_Mar._2008_a.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Rachel Martinez, U.S. Air Force"
+  },
+  {
+   "title": "File:JASDF F-2A(13-8514) fly over at Komatsu Air Base September 17, 2018 01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2A%2813-8514%29_fly_over_at_Komatsu_Air_Base_September_17%2C_2018_01.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JASDF F-2A(13-8514) fly over at Komatsu Air Base September 17, 2018 02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2A%2813-8514%29_fly_over_at_Komatsu_Air_Base_September_17%2C_2018_02.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JASDF F-2A(13-8514) fly over at Komatsu Air Base September 17, 2018 03.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2A%2813-8514%29_fly_over_at_Komatsu_Air_Base_September_17%2C_2018_03.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JASDF KC-767(07-3604) & F-2A(63-8502) Aerial refueling Demonstration at Komaki Air Base March 3, 2018 01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_KC-767%2807-3604%29_%26_F-2A%2863-8502%29_Aerial_refueling_Demonstration_at_Komaki_Air_Base_March_3%2C_2018_01.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Hunini"
+  },
+  {
+   "title": "File:JASDF Mitsubishi F-2 Tsuiki AB Photo 2 (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_Mitsubishi_F-2_Tsuiki_AB_Photo_2_%28cropped%29.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Japan Air Self-Defense Force (cropped by coolgurl5555 )"
+  },
+  {
+   "title": "File:JASDF Mitsubishi F-2 Tsuiki AB Photo 2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_Mitsubishi_F-2_Tsuiki_AB_Photo_2.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Japan Air Self-Defense Force"
+  },
+  {
+   "title": "File:Japan air self defense force Mitsubishi F-2 6th Tactical Fighter Squadron 50th anniv. 6SQ.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJapan_air_self_defense_force_Mitsubishi_F-2_6th_Tactical_Fighter_Squadron_50th_anniv._6SQ.JPG",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Cp9asngf"
+  },
+  {
+   "title": "File:Mitsubishi F-2 at Guam (Cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMitsubishi_F-2_at_Guam_%28Cropped%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Marine Cpl. Ashleigh Bryant"
+  },
+  {
+   "title": "File:Mitsubishi F-2A ‘63-8540 540’ (46987380005).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMitsubishi_F-2A_%E2%80%9863-8540_540%E2%80%99_%2846987380005%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Alan Wilson from Peterborough, Cambs, UK"
+  },
+  {
+   "title": "File:Mitsubishi F-2A ‘63-8540 540’ (47851407012).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMitsubishi_F-2A_%E2%80%9863-8540_540%E2%80%99_%2847851407012%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Alan Wilson from Peterborough, Cambs, UK"
+  },
+  {
+   "title": "File:Mitsubishi F-2A, Japan - Air Force AN1881631.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMitsubishi_F-2A%2C_Japan_-_Air_Force_AN1881631.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Toshi Aoki - JP Spotters"
+  },
+  {
+   "title": "File:Mitsubishi F-2A, Japan - Air Force AN1983555.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMitsubishi_F-2A%2C_Japan_-_Air_Force_AN1983555.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Toshi Aoki - JP Spotters"
+  },
+  {
+   "title": "File:Mitsubishi F-2B ‘33-8121 121’ (47842266542).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMitsubishi_F-2B_%E2%80%9833-8121_121%E2%80%99_%2847842266542%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Alan Wilson from Peterborough, Cambs, UK"
+  }
+ ]
+}
