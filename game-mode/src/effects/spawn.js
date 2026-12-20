@@ -6,7 +6,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 
 // 앞쪽 모듈이 부르는 함수는 다리(late)에 올려 둔다.
-Object.assign(late, { spawnSprite, spawnShockwave, spawnBreakRing });
+Object.assign(late, { spawnSprite, spawnShockwave });
 
 
 // ============================================================
@@ -90,29 +90,22 @@ export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, 
   });
 }
 
-/** 지도의 땅은 평평하지 않다. 퍼지는 고리가 땅에 묻히지 않도록 둘레 땅 높이 위로 올린다(1.6m 까지). */
-function overGround(pos, r1) {
-  let top = pos.y;
-  for (let i = 0; i < 8; i++) top = Math.max(top, field.land(pos.x + Math.cos(i * Math.PI / 4) * r1 * 0.5, pos.z + Math.sin(i * Math.PI / 4) * r1 * 0.5) + 0.15);
-  return Math.min(top, pos.y + 1.6);
-}
-
+/** 퍼지는 고리와 공 모양의 막(spawnBlastDome)은 시안 화면에만 남긴다. 지도 전투에서는 쏠 때도 맞을 때도 부서질 때도 둥근 것을 그리지 않는다(사용자 지시 2026-12-20). */
 export function spawnShockwave({ pos, normal, color = 0xd8d2c6, r0 = 0.6, r1 = 8.5, life = 0.42, opacity = 0.55, vel = null }) {
+  if (field.ready) return;
   const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
   const m = new THREE.Mesh(shockRingGeo, mat);
   m.position.copy(pos);
-  if (field.ready && normal.y > 0.9) m.position.y = overGround(pos, r1);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal.clone().normalize());
   m.scale.setScalar(r0);
   scene.add(m);
   shockwaves.push({ mesh: m, age: 0, life, r0, r1, opacity, vel: vel ? vel.clone() : new THREE.Vector3() });
 }
 
-/** 부서질 때 땅에 퍼지는 고리. 시안 화면에만 남기고 지도 전투에서는 그리지 않는다(사용자 지시 2026-12-20). */
-export function spawnBreakRing(ring) { if (!field.ready) spawnShockwave(ring); }
 
 // Translucent 3D Wilson-cloud overpressure vapor dome seen in WWII battleship main-battery firing
 export function spawnBlastDome({ pos, r0 = 0.9, r1 = 14.5, life = 0.28, opacity = 0.24, vel = null }) {
+  if (field.ready) return;
   const mat = new THREE.MeshBasicMaterial({
     color: 0xede8dc, transparent: true, opacity,
     depthWrite: false, side: THREE.FrontSide
@@ -142,7 +135,7 @@ export function spawnImpactExplosion(pos, scale = 1.0) {
   audio.playImpactExplosion(scale);
   camShake = Math.min(0.45, camShake + 0.14 * scale);
   const gy = sampleTerrainHeight(pos.x, pos.z);
-  spawnBreakRing({ pos: new THREE.Vector3(pos.x, Math.max(gy + 0.12, pos.y * 0.15), pos.z), normal: new THREE.Vector3(0, 1, 0), color: 0xffb36b, r0: 0.8 * scale, r1: 11.5 * scale, life: 0.50, opacity: 0.65 });
+  spawnShockwave({ pos: new THREE.Vector3(pos.x, Math.max(gy + 0.12, pos.y * 0.15), pos.z), normal: new THREE.Vector3(0, 1, 0), color: 0xffb36b, r0: 0.8 * scale, r1: 11.5 * scale, life: 0.50, opacity: 0.65 });
   for (let i = 0; i < Math.max(4, Math.round(7 * scale)); i++) {
     spawnSprite({
       pos: pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6 * scale, 0.5 + Math.random() * 1.3 * scale, (Math.random() - 0.5) * 1.6 * scale)),

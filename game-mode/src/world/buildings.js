@@ -997,7 +997,7 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
 
   audio.playBuildingCollapse(b.isTall);
   late.camShake = Math.min(0.65, late.camShake + (b.isLandmark ? 0.48 : (mode === 'shatter' ? 0.36 : 0.26)));
-  late.spawnBreakRing({
+  late.spawnShockwave({
     pos: new THREE.Vector3(b.x, b.baseY + 0.18, b.z), normal: new THREE.Vector3(0, 1, 0),
     color: mode === 'cake' ? 0xbab4a8 : 0xa8a298,
     r0: Math.max(b.w, b.d) * 0.45,

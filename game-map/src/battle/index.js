@@ -21,7 +21,7 @@ export async function openBattle({ renderer, world, sun }) {
   host.canvas = renderer.domElement;
   const reveal = openHud(renderer.domElement);
   const { update } = await import('../../../game-mode/src/frame.js');
-  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { studioSky }, { field }, { late }, { muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts, strikeRing, strikeWarnMat }, { charredMaterials, enemySharedMuzzleLight }] = await Promise.all([
+  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { studioSky }, { field }, { late }, { muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemySharedMuzzleLight }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/field/hook.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
@@ -41,8 +41,6 @@ export async function openBattle({ renderer, world, sun }) {
   field.reservePieces();
   for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
   for (const each of bombParts) batches.reserve(each.geometry, each.material, 8);
-  const ring = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide }), dome = new THREE.MeshBasicMaterial({ transparent: true });
-  for (const [geometry, material] of [[effects.shockRingGeo, ring], [effects.blastDomeGeo, dome], [strikeRing, strikeWarnMat]]) batches.reserve(geometry, material, 32);
   for (const material of charredMaterials) batches.reserve(charredMaterials.scrap, material, 64);
   const shades = contactShades();
   scene.draw(shades.mesh);
