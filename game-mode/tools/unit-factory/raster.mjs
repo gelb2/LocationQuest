@@ -1,6 +1,6 @@
 // 모형을 사진과 같은 자리에서 본 외곽선으로 그린다. 그래픽 장치 없이 셈으로만 그려 작업 스레드에서 여럿을 함께 돌린다.
 /** 모형의 삼각형을 무리별로 펼친다. 포탑과 포는 사진마다 방향이 다르므로 따로 돌린다. */
-const DARK = { rubber: .28, steel: .5, gun: .4, bore: .08, glass: .35, lens: .2, canopy: .35, cloth: .6, nozzle: .4 };
+const DARK = { rubber: .28, steel: .5, pad: .6, gun: .4, bore: .08, glass: .35, lens: .2, canopy: .35, cloth: .6, nozzle: .4 };
 export function flatten(yard, { skip = part => part.thin } = {}) {
   const groups = {}, tones = {};
   for (const part of yard.parts) {

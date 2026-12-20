@@ -11,7 +11,7 @@ import { coordinates, layout, paintSkin } from './skin.js';
 
 const bumps = { normalMap: pbr.normalMap }, plain = (color, roughness, metalness, k = .6, more = {}) => new THREE.MeshStandardMaterial({ color, ...bumps, normalScale: new THREE.Vector2(k, k), roughness, metalness, envMapIntensity: 1, ...more });
 const shared = {
-  steel: plain(0x151617, .6, .7), gun: plain(0x16181a, .45, .8, .4), rubber: plain(0x080808, .95, .02, .5), bore: new THREE.MeshBasicMaterial({ color: 0x060607 }), cloth: plain(0x1d1b11, .96, 0, .9), brass: plain(0x6a4c12, .38, .8, .2),
+  steel: plain(0x151617, .6, .7), pad: plain(0x0a0c08, 1, 0, .25, { envMapIntensity: .5 }), gun: plain(0x16181a, .45, .8, .4), rubber: plain(0x080808, .95, .02, .5), bore: new THREE.MeshBasicMaterial({ color: 0x060607 }), cloth: plain(0x1d1b11, .96, 0, .9), brass: plain(0x6a4c12, .38, .8, .2),
   glass: new THREE.MeshStandardMaterial({ color: 0x10282c, roughness: .12, metalness: .5, envMapIntensity: 1.7 }), lens: new THREE.MeshStandardMaterial({ color: 0x040507, emissive: 0x0a0202, emissiveIntensity: .4, roughness: .08, metalness: .6, envMapIntensity: 1.9 }),
   light: new THREE.MeshStandardMaterial({ color: 0x9c9686, emissive: 0xffe2a8, emissiveIntensity: .35, roughness: .2, metalness: .2 }), tail: new THREE.MeshStandardMaterial({ color: 0x4a0b0b, emissive: 0xff2418, emissiveIntensity: .8, roughness: .3 }),
 };
