@@ -105,6 +105,7 @@ export function buildUnit(kind, spec, tier = 0) {
   }
   if (spec.kind === 'heli') { unit.barrelRecoilGrp = groups.gun; if (yard.disk) { const disk = new THREE.Mesh(new THREE.CircleGeometry(yard.disk, 40), blur); disk.rotation.x = -Math.PI / 2; disk.userData.isBlurDisk = true; groups.rotor.add(disk); } unit.navStrobe = new THREE.Mesh(strobe, strobeMat); unit.navStrobe.position.set(...yard.strobe); groups.body.add(unit.navStrobe); }
   if (yard.bombs) { unit.pylonBombs = yard.bombs.map((_, i) => groups['bomb' + i]); unit.burners = yard.burners; unit.shade = yard.shade; }
+  if (yard.leadingEdges) unit.leadingEdges = yard.leadingEdges.map(name => groups[name]);
   unit.ports = yard.ports ?? {}; unit.roll = yard.roll;
   // 총구의 불꽃 자리
   const [big, mg, coax] = flashes[kind] ?? flashes.heavy, put = (key, size, parent, at) => { if (!parent || !at) return; const f = unit[key] = makeEnemyMuzzleFlash(size, 0xffdf99); f.position.set(...at); parent.add(f); };

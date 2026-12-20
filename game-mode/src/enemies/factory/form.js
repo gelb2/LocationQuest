@@ -137,9 +137,17 @@ function formedAir(yard, { form, size, kind }) {
   }
   const skin = yard.parts.filter(part => part.mat === 'paint' && part.frame === 'body');
   for (const wing of form.foils ?? []) {
-    add({ is: 'foil', ...wing });
+    let frame = 'body', at = wing.at;
+    if (wing.hinge !== undefined) {
+      const names = yard.leadingEdges ??= [];
+      const [x, y, z] = at;
+      frame = yard.frame('leadingEdge' + names.length, 'body', [0, y, z + wing.hinge]);
+      names.push(frame);
+      at = [x, 0, -wing.hinge];
+    }
+    add({ is: 'foil', ...wing, at }, frame);
     for (const [from, to] of wing.seams ?? []) add({ is: 'rod', from, end: to, r: .012, seg: 4,
-      at: wing.at, rot: wing.rot, two: wing.two, mat: 'bore', to: 1 });
+      at, rot: wing.rot, two: wing.two, mat: 'bore', to: 1 }, frame);
   }
   if (kind === 'heli') {
     for (const [i, r] of form.rotors.entries()) rotor(yard, i ? 'rotorUpper' : 'rotor', r);
