@@ -57,7 +57,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
       report.fresh = true;
     }
   };
-  const tracking = { main: null, pod: null, kashtan: null, cram: null };
+  const tracking = Object.fromEntries(Object.keys(gunTags).map(source => [source, { target: null, rank: 0 }]));
 
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, .2, 420);
   camera.layers.enable(unitLayer);
@@ -143,18 +143,23 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     }
   }
 
-  function offer(from, target, fresh) {
-    if (!target?.alive || !target.root.visible) return false;
+  function rankFor(source, target, engaging) {
+    if (!target?.alive || !target.root.visible) return 0;
     const screen = project(target, mainCamera, innerWidth, innerHeight);
-    if (!gunPriority(from, target, screen.inside, screen.share)) return false;
-    director.offer(from, target, screen.inside, screen.share, fresh ?? tracking[from] !== target);
-    return true;
+    return gunPriority(source, target, screen.inside, screen.share, engaging);
+  }
+  function offer(source, target, rank, fresh = false) {
+    const previous = tracking[source];
+    director.offer(source, target, rank, fresh || previous.target !== target || previous.rank !== rank);
+    previous.target = rank ? target : null;
+    previous.rank = rank;
   }
 
   const history = debug ? [] : null;
   const groundRequests = debug ? { inside: 0, outside: 0 } : null;
-  let last, lastSource, alternate = false;
-  if (debug) field.gun = { view: director.view, history, groundRequests };
+  const receipt = debug ? { view: director.view, history, groundRequests, shown: false } : null;
+  let last, lastSource, lastRank, alternate = false;
+  if (receipt) field.gun = receipt;
   return {
     warm(samples) {
       save();
@@ -173,30 +178,34 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     draw() {
       const now = field.clock;
       director.begin(now);
-      let pod = null;
+      let pod = null, podRank = 0;
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const shot = projectiles[i];
-        if (shot.kind === 'podMissile' && offer('pod', shot.homingTarget)) { pod = shot.homingTarget; break; }
+        if (shot.kind !== 'podMissile') continue;
+        const rank = rankFor('pod', shot.homingTarget, true);
+        if (rank && (!podRank || rank < podRank)) { pod = shot.homingTarget; podRank = rank; }
+        if (podRank === 1) break;
       }
-      tracking.pod = pod;
-      tracking.main = field.mainAligned && field.mainInRange && offer('main', late.mainTarget) ? late.mainTarget : null;
+      offer('pod', pod, podRank);
+      offer('main', late.mainTarget, rankFor('main', late.mainTarget, field.mainAligned && field.mainInRange));
       for (const { userData: mod } of weaponModules) {
-        if (mod.id === 'kashtan' || mod.id === 'cram') tracking[mod.id] = offer(mod.id, mod.target) ? mod.target : null;
+        if (mod.id === 'kashtan' || mod.id === 'cram') offer(mod.id, mod.target, rankFor(mod.id, mod.target, true));
         const shot = groundFire[mod.id];
         if (!shot) continue;
-        if (shot.target === mod.target && now <= shot.until) {
-          const ready = offer(mod.id, shot.target, shot.fresh);
-          if (groundRequests && shot.fresh) groundRequests[ready ? 'outside' : 'inside']++;
-        }
+        const engaging = shot.target === mod.target && now <= shot.until;
+        const rank = rankFor(mod.id, mod.target, engaging);
+        offer(mod.id, mod.target, rank, engaging && shot.fresh);
+        if (groundRequests && engaging && shot.fresh) groundRequests[rank === 3 ? 'outside' : 'inside']++;
         shot.fresh = false;
       }
       const view = director.finish();
-      const changed = last !== view.target || lastSource !== view.source;
+      const changed = last !== view.target || lastSource !== view.source || lastRank !== view.rank;
       if (changed && history) {
         if (history.length) history.at(-1).end ??= now;
         if (view.target) history.push({ id: view.target.id, source: view.source, rank: view.rank, start: now });
       }
-      last = view.target; lastSource = view.source;
+      last = view.target; lastSource = view.source; lastRank = view.rank;
+      if (receipt) receipt.shown = false;
       if (!view.target || !display.viewport.z) { alternate = false; return; }
       alternate = !alternate;
       save();
@@ -212,6 +221,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
         renderer.setViewport(display.viewport); renderer.setScissor(display.viewport); renderer.setScissorTest(true);
         const text = view.phase === 'offline' ? (Math.floor((now - view.since) * 6) % 2 ? '' : 'OFFLINE') : gunTags[view.source];
         crt.draw(renderer, text);
+        if (receipt) receipt.shown = true;
       } finally { restore(); }
     },
     dispose() {
