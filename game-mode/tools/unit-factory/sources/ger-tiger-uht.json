@@ -1,0 +1,89 @@
+{
+  "unit": "ger-tiger-uht",
+  "article": "Eurocopter Tiger",
+  "revision": 1388715715,
+  "wikidata": "Q159601",
+  "sizes": {
+    "length": {
+      "value": 13.85,
+      "from": "위키백과 Eurocopter Tiger 판 1388715715"
+    },
+    "height": {
+      "value": 3.84,
+      "from": "위키백과 Eurocopter Tiger 판 1388715715"
+    },
+    "rotor": {
+      "value": 13.0,
+      "from": "위키백과 Eurocopter Tiger 판 1388715715"
+    },
+    "rot-number": {
+      "value": 1,
+      "from": "위키백과 Eurocopter Tiger 판 1388715715"
+    },
+    "eng1-number": {
+      "value": 2,
+      "from": "위키백과 Eurocopter Tiger 판 1388715715"
+    }
+  },
+  "traits": {
+    "blades": "four-bladed hingeless main rotor",
+    "mastSight": "h limited antitank capability, fitted with a SFIM Osiris mast-mounted sight and nose-mounted the"
+  },
+  "wheels": null,
+  "check": {
+    "overlap": 0.8344,
+    "photos": 5,
+    "views": [
+      "앞",
+      "앞비스듬"
+    ],
+    "gaps": {},
+    "parts": [
+      165,
+      65,
+      25
+    ],
+    "triangles": [
+      7952,
+      3184,
+      1232
+    ],
+    "wrong": [
+      "겹침: 평균 겹침 0.834(기준 0.92)"
+    ]
+  },
+  "photos": [
+    {
+      "title": "File:Eurocopter EC 665 Tiger UHT (c-n 1042, 74+42) 2026-06-11 Andre Gerwing Collection ID 029673.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurocopter_EC_665_Tiger_UHT_%28c-n_1042%2C_74%2B42%29_2026-06-11_Andre_Gerwing_Collection_ID_029673.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "André Gerwing",
+      "sha256": "9cb9459778288be401b52933d206d3c46b89b43594c672a5fd362e81fbf88664"
+    },
+    {
+      "title": "File:German Army Eurocopter EC 665 Tiger UHT 98-18 2.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AGerman_Army_Eurocopter_EC_665_Tiger_UHT_98-18_2.jpg",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "author": "Julian Herzog ( Website )",
+      "sha256": "989a59019599900b8f32f2e9a39543b3a58215e188eb3bcc6b2f4c7db3ca4676"
+    },
+    {
+      "title": "File:Eurocopter EC 665 Tiger UHT (74+53) 2016-06-03 Andre Gerwing Collection ID 007722.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurocopter_EC_665_Tiger_UHT_%2874%2B53%29_2016-06-03_Andre_Gerwing_Collection_ID_007722.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "André Gerwing",
+      "sha256": "0ca7eccbb2e347db346f82c50c55385acc32e40a83ab29eec41c3530d5ce6e20"
+    },
+    {
+      "title": "File:Eurocopter EC-665 Tiger UHT (crooped).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurocopter_EC-665_Tiger_UHT_%28crooped%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Gunnar Ries",
+      "sha256": "aada9fd196a82bce7a2a61c319d3595532641d6f08acf8d9f8b854f118545b24"
+    }
+  ]
+}

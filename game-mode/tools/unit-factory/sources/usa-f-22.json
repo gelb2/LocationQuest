@@ -1,0 +1,66 @@
+{
+  "unit": "usa-f-22",
+  "article": "Lockheed Martin F-22 Raptor",
+  "revision": 1392515831,
+  "wikidata": "Q133324",
+  "sizes": {
+    "length": {
+      "value": 18.92,
+      "from": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104506/f-22-raptor/About-Us/f-22-raptor/"
+    },
+    "span": {
+      "value": 13.56,
+      "from": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104506/f-22-raptor/About-Us/f-22-raptor/"
+    },
+    "height": {
+      "value": 5.08,
+      "from": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104506/f-22-raptor/About-Us/f-22-raptor/"
+    }
+  },
+  "traits": {
+    "fins": "공용 사진에서 센 세로 꼬리날개 수"
+  },
+  "wheels": null,
+  "photos": [
+    {
+      "title": "File:F22A Raptor - RIAT 2016 (28416765372).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AF22A_Raptor_-_RIAT_2016_%2828416765372%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Airwolfhound from Hertfordshire, UK",
+      "sha256": "c7d4bbceccce3b5b6da61fb9f1e419ae8eaecf2ba97384e66f905ed2a2429b12"
+    },
+    {
+      "title": "File:F-22 Raptor Aerial Demonstration Team performs at the 75th Toronto International Air Show (8775348).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Aerial_Demonstration_Team_performs_at_the_75th_Toronto_International_Air_Show_%288775348%29.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "U.S. Air Force 1FW by Staff Sgt. Michael Bowman",
+      "sha256": "339153a93f01b983694095bf990168ad6157f0bc3eb09ff4dd5caefec149c189"
+    },
+    {
+      "title": "File:An F-22 Raptor from the F-22 Raptor Demonstration Team performs during the 2023 Dyess Big Country Air Fest at Dyess Air Force Base, Texas, April 22, 2023.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AAn_F-22_Raptor_from_the_F-22_Raptor_Demonstration_Team_performs_during_the_2023_Dyess_Big_Country_Air_Fest_at_Dyess_Air_Force_Base%2C_Texas%2C_April_22%2C_2023.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "Senior Airman Mercedes Porter",
+      "sha256": "d237419da725b26926ef412c329b0d7b464e846177ae65c73eaaee35a2e88cfc"
+    },
+    {
+      "title": "File:Lockheed Martin F-22A Raptor JSOH.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ALockheed_Martin_F-22A_Raptor_JSOH.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Rob Shenk from Great Falls, VA, USA",
+      "sha256": "db3c2f7b982c2a5dd36a99a0390810f061309dd30a6063c50757344d253ceb5f"
+    },
+    {
+      "title": "File:Lockheed Martin F-22 Raptor in flight, starboard side.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ALockheed_Martin_F-22_Raptor_in_flight%2C_starboard_side.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "U.S. Air Force photo/Scott Wolfe",
+      "sha256": "8c93385190c7266e00e6a8150784e2af3ea8e1aac76fb1b448e2c01bf4653f95"
+    }
+  ]
+}

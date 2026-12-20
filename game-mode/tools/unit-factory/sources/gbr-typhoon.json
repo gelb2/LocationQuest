@@ -1,0 +1,92 @@
+{
+  "unit": "gbr-typhoon",
+  "article": "Eurofighter Typhoon",
+  "revision": 1391660509,
+  "wikidata": "Q151384",
+  "sizes": {
+    "length": {
+      "value": 15.96,
+      "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+    },
+    "span": {
+      "value": 10.95,
+      "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+    },
+    "height": {
+      "value": 5.28,
+      "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+    },
+    "eng1-number": {
+      "value": 2,
+      "from": "위키백과 Eurofighter Typhoon 판 1391660509"
+    }
+  },
+  "traits": {
+    "maybeChin": "acement of the side-mounted engine intakes with a chin intake. The ACA was to be powered by a",
+    "canard": "a European multinational twin-engine, supersonic, canard delta wing, multirole fighter. The Typhoon wa",
+    "fins": "공용 사진에서 센 세로 꼬리날개 수"
+  },
+  "wheels": null,
+  "check": {
+    "overlap": 0.8144,
+    "photos": 15,
+    "views": [
+      "뒤비스듬",
+      "앞",
+      "앞비스듬",
+      "옆",
+      "위"
+    ],
+    "gaps": {
+      "span": 0.0087,
+      "length": 0.001
+    },
+    "parts": [
+      125,
+      34,
+      17
+    ],
+    "triangles": [
+      5816,
+      1988,
+      1084
+    ],
+    "wrong": [
+      "겹침: 평균 겹침 0.814(기준 0.92)"
+    ]
+  },
+  "photos": [
+    {
+      "title": "File:Eurofighter Typhoon F2.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_F2.JPG",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "Lorenzo Tomasi",
+      "sha256": "76882f0cdcbe5f92e97afd4bbf416303823ed551357ec3bdd97d6fdb217fb496"
+    },
+    {
+      "title": "File:Eurofighter Typhoon - RIAT 2015 (22887977172).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_-_RIAT_2015_%2822887977172%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Airwolfhound from Hertfordshire, UK",
+      "sha256": "8ea261db1e6db70ddb27ac601f9dfe58052b3eeb2d4f19bc02b1cff42180e4d7"
+    },
+    {
+      "title": "File:RAF Typhoons, Abacete AFB, Trident Juncture 15 (21812281053).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ARAF_Typhoons%2C_Abacete_AFB%2C_Trident_Juncture_15_%2821812281053%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Allied Joint Force Command Brunssum",
+      "sha256": "d76066628a9efb3c014335a9d31bd4750d548a651afd1925660852a115863990"
+    },
+    {
+      "title": "File:Eurofighter Typhoon - RIAT 2015 (21493670048).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurofighter_Typhoon_-_RIAT_2015_%2821493670048%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Airwolfhound from Hertfordshire, UK",
+      "sha256": "93ae350025761220e7daa3455c072fe2d049e29cc4d427147482193ded2997b7"
+    }
+  ]
+}

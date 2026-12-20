@@ -1,0 +1,60 @@
+{
+  "unit": "rus-ka-52",
+  "article": "Kamov Ka-50",
+  "revision": 1391477169,
+  "wikidata": "Q269250",
+  "sizes": {
+    "length": {
+      "value": 16,
+      "from": "https://vertipedia.vtol.org//aircraft/getAircraft?aircraftid=161"
+    },
+    "height": {
+      "value": 4.93,
+      "from": "https://vertipedia.vtol.org//aircraft/getAircraft?aircraftid=161"
+    },
+    "rotor": {
+      "value": 14.5,
+      "from": "https://vertipedia.vtol.org//aircraft/getAircraft?aircraftid=161"
+    }
+  },
+  "traits": {
+    "blades": "3-bladed main rotor",
+    "coaxial": "ingle-seat attack helicopter with the distinctive coaxial rotor system of the Kamov design bureau. It w",
+    "sideBySide": "adar reconnaissance suite. Kamov decided to use a side-by-side seating arrangement due to the verified"
+  },
+  "wheels": null,
+  "photos": [
+    {
+      "title": "File:Kamov Ka-52.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AKamov_Ka-52.jpg",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "author": "Alex Beltyukov",
+      "sha256": "95360ea05122d08fd283bc8e701c51ea4652d8ccfea15d9e05fcbbc4d89f800c"
+    },
+    {
+      "title": "File:Ka-52 at MAKS-2009.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AKa-52_at_MAKS-2009.jpg",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "author": "Vlsergey",
+      "sha256": "e01ade0057ba352ea5ae20af6e0e127a9258dd7e31d140c1bc036f2cd96f2745"
+    },
+    {
+      "title": "File:Kamov Ka-52 100letpart428.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AKamov_Ka-52_100letpart428.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Vitaly V. Kuzmin",
+      "sha256": "40806838344f3f1209ad5a4fd9ba116c46ae7b9773e6150230adfeb3ea5c7ac6"
+    },
+    {
+      "title": "File:Kamov Ka-52 100letpart427.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AKamov_Ka-52_100letpart427.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Vitaly V. Kuzmin",
+      "sha256": "cd642ccb58e4318d343526a35ec09a79e6cf1777fffa1142bf1a43ffca665426"
+    }
+  ]
+}

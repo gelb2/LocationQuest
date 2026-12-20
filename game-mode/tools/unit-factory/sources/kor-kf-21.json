@@ -1,0 +1,73 @@
+{
+  "unit": "kor-kf-21",
+  "article": "KAI KF-21 Boramae",
+  "revision": 1392506332,
+  "wikidata": "Q495218",
+  "sizes": {
+    "length": {
+      "value": 16.9,
+      "from": "https://m.koreaaero.com/EN/data_file/BROCUERE/2022_KAI_brochure_KOR_221012.pdf#page=17"
+    },
+    "span": {
+      "value": 11.2,
+      "from": "https://m.koreaaero.com/EN/data_file/BROCUERE/2022_KAI_brochure_KOR_221012.pdf#page=17"
+    },
+    "height": {
+      "value": 4.7,
+      "from": "https://m.koreaaero.com/EN/data_file/BROCUERE/2022_KAI_brochure_KOR_221012.pdf#page=17"
+    }
+  },
+  "traits": {
+    "maybeCanard": "공용 사진에서 앞날개가 없다. 글의 앞날개는 채택되지 않은 초기 안이다",
+    "fins": "공용 사진에서 센 세로 꼬리날개 수"
+  },
+  "wheels": null,
+  "photos": [
+    {
+      "title": "File:KF-21 prototype.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AKF-21_prototype.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "KF-21A",
+      "sha256": "e00694bf5a8c8d2fcbfa05a0d25f03510e6e6a05db988e556d6d6e5e7ff1f01e"
+    },
+    {
+      "title": "File:A South Korean Air Force KF-21, developed by Korea Aerospace Industries, performs an aerial demonstration at the Aerospace and Defense Exhibition in Seoul, South Korea, October 21, 2023.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AA_South_Korean_Air_Force_KF-21%2C_developed_by_Korea_Aerospace_Industries%2C_performs_an_aerial_demonstration_at_the_Aerospace_and_Defense_Exhibition_in_Seoul%2C_South_Korea%2C_October_21%2C_2023.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "Sgt. Alexander Kelly",
+      "sha256": "b62401f685c9a56a9b0dced43caad9832f68b21d83cb278f877934c3c1c4da52"
+    },
+    {
+      "title": "File:KAI KF-21 model in Indo Defence 2024.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AKAI_KF-21_model_in_Indo_Defence_2024.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Jauhsekali",
+      "sha256": "95529a7067e5a735924d3b2cdd752fb0f59a9ab114b1966cd067cb333bdd1779"
+    },
+    {
+      "title": "File:KF21-4.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AKF21-4.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "KF-21A",
+      "sha256": "a08ccc1486ba5649b9c44299344a7857be0af14145818203a3859257135efd41"
+    },
+    {
+      "title": "File:2024-09-25 KF-21 Boramae 002.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3A2024-09-25_KF-21_Boramae_002.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Rhk111",
+      "sha256": "936d543bf1c8f01ac20129daaa42d035e6c95b52dd8a4aa76b7cdc7ee443ebe9"
+    }
+  ],
+  "upperView": {
+    "page": "https://go.seoul.co.kr/news/newsView.php?id=20260924030002",
+    "image": "https://img.seoul.co.kr/img/upload/2026/09/23/SSC_20260923225400.jpg.webp",
+    "sha256": "55d449e7c154f64bd0bb57e3401d6c5d636140c7e490accd2014af04eaa1a3b4",
+    "note": "복좌형 실기의 날개·동체 윗면을 단좌형 모형과 대조했다."
+  }
+}

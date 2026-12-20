@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { attackDelay, kinds, waveLevel, waveQueue, waveRoster } from './battle/waves.js';
+
+test('웨이브 편성, 두 무리의 크기, 6단계 상한', () => {
+  const counts = [[3, 4, 2, 1], [4, 5, 3, 2], [5, 6, 3, 2], [6, 7, 4, 3], [7, 7, 5, 3], [8, 7, 5, 4]];
+  for (const [i, expected] of counts.entries()) {
+    const level = waveLevel(i + 1), [one, two] = level.groups;
+    assert.equal(one.length, two.length);
+    assert.deepEqual(kinds.map(kind => [...one, ...two].filter(item => item === kind).length), expected);
+    assert.equal(level.health, 1 + i / 12);
+    assert.equal(level.slots, [1, 1, 2, 2, 2, 3][i]);
+  }
+  assert.equal(waveLevel(7), waveLevel(6));
+  assert.equal(waveLevel(1000), waveLevel(6));
+  assert.equal(attackDelay(2.6, 3.6, waveLevel(1), 0), 2.6);
+  assert.equal(attackDelay(2.6, 3.6, waveLevel(3), 1), 3.4);
+  assert.equal(attackDelay(2.6, 3.6, waveLevel(6), 0), 2);
+  assert.equal(waveLevel(6).spread, .06 / .09);
+});
+
+test('둘째 무리는 첫 무리의 절반 미만 또는 20초 뒤에 나온다', () => {
+  for (const [time, alive] of [[10, 2], [20, 5]]) {
+    const queue = waveQueue(), seen = [], spawn = kind => seen.push(kind);
+    queue.step(0, 0, spawn);
+    assert.equal(seen.length, 5);
+    queue.step(time - .01, 3, spawn);
+    assert.equal(seen.length, 5);
+    queue.step(time, alive, spawn);
+    assert.equal(seen.length, 10);
+    queue.step(time + 3.99, 0, spawn);
+    queue.step(time + 4, 4, spawn);
+    assert.equal(queue.number, 1);
+    queue.step(time + 4, 3, spawn);
+    assert.equal(queue.number, 2);
+  }
+});
+
+test('24기 상한과 배치 실패 뒤 재시도', () => {
+  const queue = waveQueue();
+  let alive = 0;
+  const spawn = () => { alive++; return true; };
+  queue.step(0, alive, spawn);
+  alive = 20;
+  queue.step(20, alive, spawn);
+  assert.equal(alive, 20);
+  alive = 19;
+  queue.step(21, alive, spawn);
+  assert.equal(alive, 24);
+  alive = 0;
+  let fail = true;
+  queue.step(25, alive, () => alive === 2 && fail ? false : spawn());
+  assert.equal(alive, 2);
+  fail = false;
+  queue.step(26, alive, spawn);
+  assert.equal(alive, 7);
+  assert.equal(queue.number, 2);
+  // 첫 무리가 일부만 나온 동안 둘째 무리를 시작하지 않는다.
+  queue.step(30, alive, spawn);
+  assert.equal(alive, 7);
+});
+
+test('진행 번호는 6을 지나도 계속 오르고 난이도는 6으로 고정한다', () => {
+  const queue = waveQueue();
+  const spawn = () => true;
+  for (let number = 1; number <= 50; number++) {
+    const at = (number - 1) * 24;
+    queue.step(at, 0, spawn);
+    assert.equal(queue.number, number);
+    assert.equal(queue.level.difficulty, Math.min(number, 6));
+    queue.step(at + 20, 0, spawn);
+  }
+});
+
+test('같은 씨앗은 같은 편성을 만들고 첫 전차 셋의 나라가 다르다', () => {
+  const base = new URL('../../game-mode/', import.meta.url);
+  const files = readdirSync(new URL('tools/unit-factory/forms/', base));
+  const read = filename => JSON.parse(readFileSync(new URL('src/enemies/units/' + filename, base)));
+  const specs = files.map(read);
+  const fleet = {
+    heavy: specs.filter(spec => spec.kind === 'tank'),
+    light: specs.filter(spec => spec.kind === 'carrier'),
+    air: specs.filter(spec => spec.kind === 'heli'),
+    jet: specs.filter(spec => spec.kind === 'jet'),
+  };
+  for (const models of Object.values(fleet)) {
+    assert.equal(models.length, 8);
+    assert.equal(new Set(models.map(spec => spec.country)).size, 8);
+  }
+  for (let seed = 1; seed <= 40; seed++) {
+    const first = waveRoster(fleet, seed, 1);
+    assert.deepEqual(first, waveRoster(fleet, seed, 1));
+    const tanks = first[0].filter(({ kind }) => kind === 'heavy');
+    assert.equal(tanks.length, 3);
+    assert.equal(new Set(tanks.map(({ spec }) => spec.country)).size, 3);
+    for (const group of waveRoster(fleet, seed, 6)) assert.ok(new Set(group.map(({ spec }) => spec.country)).size >= 6);
+  }
+  assert.notDeepEqual(waveRoster(fleet, 2, 1), waveRoster(fleet, 3, 1));
+});

@@ -33,7 +33,7 @@ window.addEventListener('keydown', e => {
 }, true);
 
 // 눌렀던 버튼에 초점이 남으면 다음 Space·Enter 가 그 버튼을 한 번 더 누른다. 누른 뒤에는 초점을 푼다.
-document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b) b.blur(); });
+document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && e.detail) b.blur(); });
 // iOS Safari 는 두 손가락 확대·더블탭 확대를 페이지에 적용한다. 조작과 겹치므로 막는다.
 for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => e.preventDefault());
 

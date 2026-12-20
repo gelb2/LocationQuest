@@ -1,0 +1,127 @@
+{
+ "unit": "fra-leclerc",
+ "article": "Leclerc (tank)",
+ "revision": 1386381335,
+ "wikidata": "Q242398",
+ "sizes": {
+  "length": {
+   "value": 9.87,
+   "from": "https://soldier.army.mod.uk/media/huin0gue/soldier-jul-2018.pdf#page=37"
+  },
+  "width": {
+   "value": 3.6,
+   "from": "위키백과 Leclerc (tank) 판 1386381335"
+  },
+  "height": {
+   "value": 2.53,
+   "from": "위키백과 Leclerc (tank) 판 1386381335"
+  },
+  "calibre": {
+   "value": 0.12,
+   "from": "위키백과 Leclerc (tank) 판 1386381335"
+  },
+  "drive": {
+   "value": "Hydropneumatic",
+   "from": "위키백과 Leclerc (tank) 판 1386381335"
+  },
+  "road-wheels": {
+   "value": 6,
+   "from": "위키백과(de) Leclerc (Panzer): sechs Laufrollen"
+  },
+  "hull": {
+   "value": 6.88,
+   "from": "위키백과 Leclerc (tank) 판 1386381335"
+  }
+ },
+ "traits": {
+  "autoloader": "3<ref name=TGelbart /> (Commander, gunner",
+  "station": "ogrammable high-explosive round. * FN Herstal T2B remote weapon station. * Obsolescence management of t",
+  "wheels": "공용 사진 Leclerc p1040615.jpg의 옆면에서 센 값",
+  "turretShape": "공용 사진에서 본 모양: 각진 긴 포탑"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8451,
+  "whole": 0.8342,
+  "photos": 7,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞",
+   "앞비스듬"
+  ],
+  "gaps": {
+   "width": 0.0044,
+   "length": 0.0128,
+   "height": 0.0
+  },
+  "parts": [
+   582,
+   166,
+   38
+  ],
+  "triangles": [
+   54682,
+   10446,
+   2916
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:Leclerc p1040612.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc_p1040612.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "author": "David Monniaux"
+  },
+  {
+   "title": "File:Leclerc p1040614.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc_p1040614.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "author": "David Monniaux"
+  },
+  {
+   "title": "File:Leclerc-IMG 1744.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeclerc-IMG_1744.jpg",
+   "licence": "CC BY-SA 2.0 fr",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
+   "author": "Rama"
+  },
+  {
+   "title": "File:LeClerc MBT photo-3.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeClerc_MBT_photo-3.JPG",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "AlfvanBeem"
+  },
+  {
+   "title": "File:Concorde à l'entrée 875.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AConcorde_%C3%A0_l%27entr%C3%A9e_875.JPG",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "G.Garitan"
+  },
+  {
+   "title": "File:Parade14juillet2014Cachan10.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AParade14juillet2014Cachan10.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Barraki"
+  },
+  {
+   "title": "File:Parade14juillet2014Cachan13.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AParade14juillet2014Cachan13.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Barraki"
+  }
+ ]
+}

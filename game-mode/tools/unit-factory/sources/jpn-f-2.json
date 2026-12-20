@@ -1,0 +1,91 @@
+{
+  "unit": "jpn-f-2",
+  "article": "Mitsubishi F-2",
+  "revision": 1386540889,
+  "wikidata": "Q209480",
+  "sizes": {
+    "length": {
+      "value": 15.52,
+      "from": "위키백과 Mitsubishi F-2 판 1386540889"
+    },
+    "span": {
+      "value": 11.125,
+      "from": "위키백과 Mitsubishi F-2 판 1386540889"
+    },
+    "eng1-number": {
+      "value": 1,
+      "from": "위키백과 Mitsubishi F-2 판 1386540889"
+    },
+    "height": {
+      "value": 4.96,
+      "from": "https://dl.ndl.go.jp/view/download/digidepo_1282483_po_jasdf.pdf?alternativeNo=&contentNo=1#page=24"
+    }
+  },
+  "traits": {
+    "maybeChin": "Mitsubishi F-2''' is a multirole fighter that was derived from the General Dynamics F-16 Fighting Falcon, and manufactured by Mi",
+    "fins": "공용 사진에서 센 세로 꼬리날개 수"
+  },
+  "wheels": null,
+  "check": {
+    "overlap": 0.8374,
+    "photos": 13,
+    "views": [
+      "뒤비스듬",
+      "아래",
+      "앞",
+      "앞비스듬",
+      "옆"
+    ],
+    "gaps": {
+      "span": 0.0085,
+      "length": 0.0057
+    },
+    "parts": [
+      109,
+      32,
+      16
+    ],
+    "triangles": [
+      5120,
+      1780,
+      964
+    ],
+    "wrong": [
+      "겹침: 평균 겹침 0.837(기준 0.92)"
+    ]
+  },
+  "photos": [
+    {
+      "title": "File:JASDF Mitsubishi F-2 (22).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_Mitsubishi_F-2_%2822%29.jpg",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "author": "航空自衛隊",
+      "sha256": "a9d466d8e47e8824f3d412c983bf08708109dfdd4b80e188f14c6e29dfb9c398"
+    },
+    {
+      "title": "File:JASDF F-2 at Andersen for Cope North 2020.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2_at_Andersen_for_Cope_North_2020.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "U.S. Air Force photo by Staff Sgt. Curt Beach",
+      "sha256": "1b16a86a056eb54f5f9d59a1abf26c843a99f1ea6eb7a5101e94b0d5d5360e95"
+    },
+    {
+      "title": "File:F-2A (519) takes off from Andersen Air Force Base during Cope North, -12 Feb. 2010 f.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AF-2A_%28519%29_takes_off_from_Andersen_Air_Force_Base_during_Cope_North%2C_-12_Feb._2010_f.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "Andy M. Kin, U.S. Air Force",
+      "sha256": "93954e6f38dfedff34a395fc634efc5fb021f6e7f03fbf16a7eb17ee9e2e32cf"
+    },
+    {
+      "title": "File:JASDF F-2A(13-8514) fly over at Komatsu Air Base September 17, 2018 02.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AJASDF_F-2A%2813-8514%29_fly_over_at_Komatsu_Air_Base_September_17%2C_2018_02.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Hunini",
+      "sha256": "3797e582250ea7065548223bd0552926631ee42ce520c4706649997c5c16d8f0"
+    }
+  ]
+}

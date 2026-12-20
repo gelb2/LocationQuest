@@ -1,0 +1,92 @@
+{
+  "unit": "fra-rafale",
+  "article": "Dassault Rafale",
+  "revision": 1390750019,
+  "wikidata": "Q190973",
+  "sizes": {
+    "length": {
+      "value": 15.27,
+      "from": "위키백과 Dassault Rafale 판 1390750019"
+    },
+    "span": {
+      "value": 10.9,
+      "from": "위키백과 Dassault Rafale 판 1390750019"
+    },
+    "height": {
+      "value": 5.34,
+      "from": "위키백과 Dassault Rafale 판 1390750019"
+    },
+    "eng1-number": {
+      "value": 2,
+      "from": "위키백과 Dassault Rafale 판 1390750019"
+    }
+  },
+  "traits": {
+    "canard": "n a more military sense) is a French twin-engine, canard delta wing, multirole fighter aircraft design",
+    "fins": "공용 사진에서 센 세로 꼬리날개 수"
+  },
+  "wheels": null,
+  "check": {
+    "overlap": 0.8164,
+    "photos": 18,
+    "views": [
+      "뒤비스듬",
+      "아래",
+      "앞",
+      "앞비스듬",
+      "옆",
+      "위"
+    ],
+    "gaps": {
+      "span": 0.0087,
+      "length": 0.0111
+    },
+    "parts": [
+      127,
+      36,
+      18
+    ],
+    "triangles": [
+      5984,
+      2092,
+      1144
+    ],
+    "wrong": [
+      "겹침: 평균 겹침 0.816(기준 0.92)"
+    ]
+  },
+  "photos": [
+    {
+      "title": "File:Rafale - RIAT 2013 (9435456345).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ARafale_-_RIAT_2013_%289435456345%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Tim Felce (Airwolfhound)",
+      "sha256": "8d5241d6d1c0de504552e4252e65d7926fb0ca2d30594d09e3c884fff72e51e0"
+    },
+    {
+      "title": "File:Dassault Rafale C 4 (7567928696).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_C_4_%287567928696%29.jpg",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "author": "Ronnie Macdonald from Chelmsford, United Kingdom",
+      "sha256": "6269b18deb96c526176773f53f5c345f80283ba2d54ac08df6ef1899b498731b"
+    },
+    {
+      "title": "File:Rafale - RIAT 2013 (10595421776).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ARafale_-_RIAT_2013_%2810595421776%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Tim Felce (Airwolfhound)",
+      "sha256": "ef27e7ca62a1a2b254d2985dbd84f0c590a3bbf2a7a905e74ea09c2cdae39216"
+    },
+    {
+      "title": "File:Rafale after flight (8059829581).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ARafale_after_flight_%288059829581%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Aleksandr Markin",
+      "sha256": "19e59d5974ded3d5078f31427ae5aef5ea365b988f768824fd81fc0dea4b97bf"
+    }
+  ]
+}

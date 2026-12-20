@@ -1,0 +1,89 @@
+{
+  "unit": "fra-tiger-had",
+  "article": "Eurocopter Tiger",
+  "revision": 1388715715,
+  "wikidata": "Q159601",
+  "sizes": {
+    "length": {
+      "value": 13.85,
+      "from": "위키백과 Eurocopter Tiger 판 1388715715"
+    },
+    "height": {
+      "value": 3.84,
+      "from": "위키백과 Eurocopter Tiger 판 1388715715"
+    },
+    "rotor": {
+      "value": 13.0,
+      "from": "위키백과 Eurocopter Tiger 판 1388715715"
+    },
+    "rot-number": {
+      "value": 1,
+      "from": "위키백과 Eurocopter Tiger 판 1388715715"
+    },
+    "eng1-number": {
+      "value": 2,
+      "from": "위키백과 Eurocopter Tiger 판 1388715715"
+    }
+  },
+  "traits": {
+    "blades": "four-bladed hingeless main rotor"
+  },
+  "wheels": null,
+  "check": {
+    "overlap": 0.8006,
+    "photos": 7,
+    "views": [
+      "뒤비스듬",
+      "앞",
+      "앞비스듬"
+    ],
+    "gaps": {},
+    "parts": [
+      164,
+      64,
+      24
+    ],
+    "triangles": [
+      7728,
+      3120,
+      1196
+    ],
+    "wrong": [
+      "겹침: 평균 겹침 0.801(기준 0.92)"
+    ]
+  },
+  "photos": [
+    {
+      "title": "File:BJJ Eurocopter Tiger 10.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ABJJ_Eurocopter_Tiger_10.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "New York-air",
+      "sha256": "5289af1bdf3d393e4a5b79fb99543fa44fd4ae561936b30d51e05cdd39b7a350"
+    },
+    {
+      "title": "File:French Army, 6010, Eurocopter EC 665 Tiger HAD (49580123847).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AFrench_Army%2C_6010%2C_Eurocopter_EC_665_Tiger_HAD_%2849580123847%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Anna Zvereva from Tallinn, Estonia",
+      "sha256": "e0bbd81002ff0e367a8d49ae60c75a311539c5e12c122f99601a2b071011c370"
+    },
+    {
+      "title": "File:Paris Air Show 2019, Le Bourget (SIAE1132).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AParis_Air_Show_2019%2C_Le_Bourget_%28SIAE1132%29.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Matti Blume",
+      "sha256": "ceea130f66efb61d70f55607acdaaf28e8846ff84078b3a5eaefcf7bed489319"
+    },
+    {
+      "title": "File:Airbus Helicopter Tiger BJJ at Paris Air Show 2019 (2).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AAirbus_Helicopter_Tiger_BJJ_at_Paris_Air_Show_2019_%282%29.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Ibex73",
+      "sha256": "df524ebe7e3abeb00db868f1bc5838c68abd56975613e215f8f239759909acb8"
+    }
+  ]
+}

@@ -116,6 +116,7 @@ export function spawnWreckDebris(pos, isHeavy) {
 export function finalizeCrushEnemy(enemy, localPos) {
   if (!enemy || !enemy.alive) return;
   enemy.alive = false;
+  field.onKill?.(enemy);
   enemy.hp = 0;
   enemy.hpGroup.visible = false;
   late.crushKillCount++;
@@ -162,6 +163,7 @@ export function damageEnemy(enemy, dmg, hitPos) {
   }
   if (enemy.hp <= 0) {
     enemy.alive = false;
+    field.onKill?.(enemy);
     enemy.hpGroup.visible = false;
     const deathPos = enemy.root.position.clone();
     deathPos.y += enemy.aimY;
@@ -186,7 +188,7 @@ export function damageEnemy(enemy, dmg, hitPos) {
         angVel: enemy.isJet
           ? new THREE.Vector3(0.4, (Math.random() - 0.5) * 1.2, (Math.random() < 0.5 ? -1 : 1) * 5.2)
           : new THREE.Vector3((Math.random() - 0.5) * 3.2, (Math.random() < 0.5 ? -1 : 1) * 5.8, (Math.random() - 0.5) * 3.8),
-        mainRotor: enemy.mainRotor,
+        mainRotor: enemy.mainRotor, upperRotor: enemy.upperRotor,
         age: 0, holdDur: 8.5, fadeDur: 2.2, smokeCd: 0
       });
     } else {
@@ -253,11 +255,17 @@ export function computeLeadAimPos(origin, target, projSpd, out) {
   return out;
 }
 
-export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts) {
+const fireControl = { origin: null, time: 0, min: 0, max: 0, pitchBlocked: false };
+export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts, pitchBlocked = false) {
   const spec = FCS_SPECS[turretKey];
   const roeMode = weaponTargetModes[turretKey] || 'both';
   if (field.ready && turretKey === 'main') {
-    const target = field.targetLock.select(enemies, tankRoot.position, tankRoot.rotation.y, field.driven(), matchesTargetMode, roeMode, currentTarget);
+    fireControl.origin = originWorld;
+    fireControl.time = field.clock;
+    fireControl.min = spec.minRange;
+    fireControl.max = spec.maxRange;
+    fireControl.pitchBlocked = pitchBlocked;
+    const target = field.targetLock.select(enemies, tankRoot.position, tankRoot.rotation.y, field.driven(), matchesTargetMode, roeMode, currentTarget, fireControl);
     const distance = target ? originWorld.distanceTo(target.root.position) : Infinity;
     field.mainInRange = distance >= spec.minRange && distance <= spec.maxRange;
     if (field.mainInRange) claimedCounts.set(target.id, 1);

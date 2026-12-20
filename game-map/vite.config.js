@@ -1,5 +1,5 @@
 // 정본: [구역](../design/RENDERING-STRATEGY-CANON.md#구역)
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { constants, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
 import { packSeoulDistance } from './tools/pack-seoul-distance.mjs';
@@ -29,12 +29,24 @@ const oneAtATime = () => {
 };
 
 const packedLayers = () => {
-  let out;
+  let out, files;
   return {
     name: 'packed-layers',
     apply: 'build',
-    configResolved(config) { out = config.build.outDir; },
+    configResolved(config) {
+      out = resolve(config.root, config.build.outDir);
+      files = config.publicDir;
+    },
     async closeBundle() {
+      const index = join(out, 'index.html');
+      if (!existsSync(index)) return;
+      // 원본과 빌드 파일을 함께 두는 동안 복제 가능한 볼륨에서는 같은 디스크 블록을 쓴다.
+      if (files) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
+      const page = readFileSync(index, 'utf8');
+      writeFileSync(join(out, 'home.html'), page
+        .replace('<body>', '<body data-boot>')
+        .replace('<!-- boot -->', readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8'))
+        .replace('<title>경안천 수변 게임 지도 · LocationQuest</title>', '<title>LocationQuest · 서울 탐색과 ARGOS</title>\n<meta name="description" content="공공 자료로 그린 서울과 경기도 광주시를 탐색하거나 ARGOS 전투에 들어갑니다.">'));
       const seoul = join(out, 'cities/seoul');
       if (existsSync(join(seoul, 'far/ground.json'))) await packSeoulDistance(seoul);
       // The photographed surfaces in a GPU's own format compress as well; the map asks for the packed copy first.
@@ -72,4 +84,21 @@ const battleModules = () => {
   } };
 };
 
-export default { plugins: [battleModules(), oneAtATime(), packedLayers()], build: { rollupOptions: { output: { chunkFileNames } } } };
+const battlePrefetch = () => ({
+  name: 'battle-prefetch',
+  generateBundle(_options, bundle) {
+    const index = Object.values(bundle).find(item => item.facadeModuleId?.endsWith('/battle/index.js'));
+    if (!index) return;
+    const files = new Set();
+    function visit(name) {
+      const chunk = bundle[name];
+      if (files.has(name) || chunk?.type !== 'chunk') return;
+      files.add(name);
+      for (const dependency of [...chunk.imports, ...chunk.dynamicImports]) visit(dependency);
+    }
+    visit(index.fileName);
+    this.emitFile({ type: 'asset', fileName: 'battle-prefetch.json', source: JSON.stringify([...files]) });
+  },
+});
+
+export default { plugins: [battleModules(), battlePrefetch(), oneAtATime(), packedLayers()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };

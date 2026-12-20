@@ -1,0 +1,89 @@
+{
+  "unit": "ger-tornado-ids",
+  "article": "Panavia Tornado",
+  "revision": 1390651040,
+  "wikidata": "Q152200",
+  "sizes": {
+    "length": {
+      "value": 16.72,
+      "from": "위키백과 Panavia Tornado 판 1390651040"
+    },
+    "span": {
+      "value": 13.91,
+      "from": "위키백과 Panavia Tornado 판 1390651040"
+    },
+    "height": {
+      "value": 5.95,
+      "from": "위키백과 Panavia Tornado 판 1390651040"
+    },
+    "eng1-number": {
+      "value": 2,
+      "from": "위키백과 Panavia Tornado 판 1390651040"
+    }
+  },
+  "traits": {
+    "fins": "공용 사진에서 센 세로 꼬리날개 수"
+  },
+  "wheels": null,
+  "check": {
+    "overlap": 0.8103,
+    "photos": 11,
+    "views": [
+      "뒤비스듬",
+      "앞",
+      "앞비스듬",
+      "옆"
+    ],
+    "gaps": {
+      "span": 0.0068,
+      "length": 0.0109
+    },
+    "parts": [
+      127,
+      36,
+      18
+    ],
+    "triangles": [
+      5984,
+      2092,
+      1144
+    ],
+    "wrong": [
+      "겹침: 평균 겹침 0.810(기준 0.92)"
+    ]
+  },
+  "photos": [
+    {
+      "title": "File:Panavia Tornado IDS 45+20, German Air Force, NATO Days 2026, Ostrava, 20260919 1447 1427.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3APanavia_Tornado_IDS_45%2B20%2C_German_Air_Force%2C_NATO_Days_2026%2C_Ostrava%2C_20260919_1447_1427.jpg",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "author": "Jakub Hałun",
+      "sha256": "9d6ede7599924df845554ca1f68dd38cca50c10d4c77bd754751dc092e3bc11c"
+    },
+    {
+      "title": "File:43+98 German Air Force Panavia Tornado IDS ILA Berlin 2016 06.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3A43%2B98_German_Air_Force_Panavia_Tornado_IDS_ILA_Berlin_2016_06.jpg",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "author": "Julian Herzog ( Website )",
+      "sha256": "3191354e081036cd5c08116538dbaa912e2b04fba32f9fe117a588832a91624f"
+    },
+    {
+      "title": "File:Tornado IDS (5167337877).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ATornado_IDS_%285167337877%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Carlos Menendez San Juan",
+      "sha256": "76c640181361df20a1b1e245010d4befcdc955ef645ba2c6f870c517e504ab99"
+    },
+    {
+      "title": "File:46+22 German Air Force Panavia Tornado IDS ILA 2012 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3A46%2B22_German_Air_Force_Panavia_Tornado_IDS_ILA_2012_01.jpg",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "author": "Julian Herzog ( Website )",
+      "sha256": "4f3aa96a1f44623a23590c21adae276f4d9c7c6c577731efe3594a98ee788561"
+    }
+  ]
+}

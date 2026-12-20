@@ -1,0 +1,97 @@
+{
+ "unit": "ger-boxer",
+ "article": "Boxer (armoured fighting vehicle)",
+ "revision": 1390288066,
+ "wikidata": "Q28216",
+ "sizes": {
+  "drive": {
+   "value": "",
+   "from": "위키백과 Boxer (armoured fighting vehicle) 판 1390288066"
+  },
+  "length": {
+   "value": 7.93,
+   "from": "위키데이터 Q28216 P2043"
+  },
+  "width": {
+   "value": 2.99,
+   "from": "위키데이터 Q28216 P2049"
+  },
+  "height": {
+   "value": 2.37,
+   "from": "위키데이터 Q28216 P2048"
+  }
+ },
+ "traits": {
+  "wheeled": "{{Short description|Multinational wheeled armoured fighting vehicle}} {{Use dmy d"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8917,
+  "whole": 0.8476,
+  "photos": 5,
+  "views": [
+   "뒤비스듬",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0033,
+   "height": 0.0
+  },
+  "parts": [
+   597,
+   96,
+   39
+  ],
+  "triangles": [
+   24940,
+   8028,
+   2824
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:Blue Light Mile Dresden City Festival 2024 - Wheeled Tank - GTK BOXER Bundeswehr; Armored transport motor vehicle.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABlue_Light_Mile_Dresden_City_Festival_2024_-_Wheeled_Tank_-_GTK_BOXER_Bundeswehr%3B_Armored_transport_motor_vehicle.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Lupus in Saxonia"
+  },
+  {
+   "title": "File:GTK Boxer front.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_front.JPG",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "No machine-readable author provided. Veppar assumed (based on copyright claims)."
+  },
+  {
+   "title": "File:GTK Boxer grünfarben auf Autobahn.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_gr%C3%BCnfarben_auf_Autobahn.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Axel Hindemith"
+  },
+  {
+   "title": "File:GTK Boxer im Camp Marmal.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_im_Camp_Marmal.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "ISAF Headquarters Public Affairs Office"
+  },
+  {
+   "title": "File:Gepanzertes Transportkraftfahrzeug (GTK) Boxer - Frontansicht.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGepanzertes_Transportkraftfahrzeug_%28GTK%29_Boxer_-_Frontansicht.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Bundeswehr-Fotos Wir.Dienen.Deutschland."
+  }
+ ]
+}

@@ -14,8 +14,11 @@
   "size": 2048
  },
  "boxes": {
-  "file": "boxes-7f96c6ded83f.bin",
-  "count": 333625
+  "file": "boxes-7a3aa69d26cc.bin",
+  "count": 727708,
+  "west": 178560,
+  "north": 569280,
+  "span": 40320
  },
  "range": [
   1.3584288358688354,

@@ -212,7 +212,7 @@ test('남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경�
   const red = name => {
     setSeason(name);
     trees.update(camera, 1);
-    const near = group.children.find(mesh => mesh.geometry === leaves && mesh.visible);
+    const near = group.children.find(mesh => mesh.name === 'Near trees' && mesh.geometry.attributes.position === leaves.attributes.position && mesh.visible);
     assert.equal(near.instanceColor.array[0], far.instanceColor.array[0]);
     return far.instanceColor.array[0];
   };

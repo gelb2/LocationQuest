@@ -10,6 +10,7 @@ export function riverSky() {
       sunDirection: { value: new THREE.Vector3() },
       sunColor: { value: new THREE.Color() },
       cloudLight: { value: new THREE.Color() },
+      flight: { value: false },
     },
     vertexShader: `
       varying vec3 direction;
@@ -21,6 +22,7 @@ export function riverSky() {
     fragmentShader: `
       varying vec3 direction;
       uniform vec3 horizon, zenith, sunDirection, sunColor, cloudLight;
+      uniform bool flight;
       float hash21(vec2 p) {
         return fract(sin(dot(p, vec2(16.473, 43.159))) * 35274.815);
       }
@@ -36,10 +38,10 @@ export function riverSky() {
       }
       void main() {
         vec3 dir = normalize(direction);
-        float high = smoothstep(-.10,.58,dir.y);
+        float high = flight ? smoothstep(-.025,.23,dir.y) : smoothstep(-.10,.58,dir.y);
         vec3 sky = mix(horizon,zenith,high);
         float sunAim = max(0.,dot(dir,sunDirection));
-        sky += sunColor * (pow(sunAim,5.)*.16*(1.-.6*high) + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
+        sky += sunColor * (pow(sunAim,5.)*(flight ? .09 : .16)*(1.-.9*high) + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
         // Heaped clouds: a broad shape eaten away by finer noise, lit on the side that faces the sun.
         vec2 plane = dir.xz / (max(0.,dir.y) + .14) * vec2(1.5,2.1);
         vec2 toSun = normalize(sunDirection.xz) * .16;
@@ -62,7 +64,8 @@ export function riverSky() {
     follow(camera) { mesh.position.copy(camera.position); },
     light(p) {
       const u = material.uniforms;
-      u.horizon.value.set(p.fog);
+      u.flight.value = Boolean(p.sky.horizon);
+      u.horizon.value.set(p.sky.horizon ?? p.fog);
       u.zenith.value.set(p.sky.gradient[0]);
       u.sunDirection.value.set(...p.sun.position).normalize();
       u.sunColor.value.set(p.sun.color);

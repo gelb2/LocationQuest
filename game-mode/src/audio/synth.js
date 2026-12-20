@@ -31,29 +31,6 @@ export class HeavyTankAudio {
     this.ctx = new AC();
     const sr = this.ctx.sampleRate;
 
-    // Master bus: sub-bass low-shelf -> asymmetric field-mic overload -> glue compressor
-    this.master = this.ctx.createGain();
-    this.master.gain.value = 0.94;
-
-    const subShelf = this.ctx.createBiquadFilter();
-    subShelf.type = 'lowshelf'; subShelf.frequency.value = 74; subShelf.gain.value = 6.5;
-
-    const sat = this.ctx.createWaveShaper();
-    const curve = new Float32Array(2048);
-    for (let i = 0; i < 2048; i++) {
-      const x = (i * 2) / 2048 - 1;
-      // Asymmetric condenser-mic capsule saturation under blast overpressure
-      curve[i] = x >= 0 ? Math.tanh(x * 2.15) : Math.tanh(x * 1.48);
-    }
-    sat.curve = curve;
-    sat.oversample = '2x';
-
-    const comp = this.ctx.createDynamicsCompressor();
-    comp.threshold.value = -11; comp.knee.value = 12;
-    comp.ratio.value = 5.5; comp.attack.value = 0.002; comp.release.value = 0.24;
-    this.master.connect(subShelf); subShelf.connect(sat); sat.connect(comp); // 음악 플레이어가 곡을 트는 동안 줄이는 자리. 압축기 앞에서 줄이면 압축이 풀려 절반만 작아진다.
-    this.outlet = this.ctx.createGain(); comp.connect(this.outlet); this.outlet.connect(this.ctx.destination);
-
     // Dark 2.45s urban-canyon / open-sea thunder convolution reverb with discrete early slapbacks
     const revLen = Math.floor(sr * 2.45);
     const ir = this.ctx.createBuffer(2, revLen, sr);
@@ -76,13 +53,15 @@ export class HeavyTankAudio {
         }
       });
     }
-    const conv = this.ctx.createConvolver();
-    conv.buffer = ir;
-    const revLP = this.ctx.createBiquadFilter();
-    revLP.type = 'lowpass'; revLP.frequency.value = 680;
-    this.reverbSend = this.ctx.createGain();
-    this.reverbSend.gain.value = 0.72;
-    this.reverbSend.connect(conv); conv.connect(revLP); revLP.connect(this.master);
+    const effects = this._effectsBus(ir);
+    this.master = effects.input;
+    this.outlet = effects.outlet;
+    this.reverbSend = effects.reverb;
+    this.blast = this._effectsBus(ir);
+    // 곡이 없을 때는 기존처럼 모든 효과음을 합친 뒤 한꺼번에 압축한다.
+    this.blast.outlet.gain.value = 0;
+    this.blastToEffects = this.ctx.createGain();
+    this.blast.input.connect(this.blastToEffects).connect(effects.shelf);
 
     // Buffer 1: Uncorrelated white noise (shock crack & high-pressure hiss)
     this.whiteBuf = this.ctx.createBuffer(1, sr * 2.5, sr);
@@ -134,6 +113,39 @@ export class HeavyTankAudio {
       nd[i] = Math.tanh(attack * (fried * 1.35 + disp + turb * Math.exp(-sec * 7.5) * 1.6));
     }
   }
+  _effectsBus(ir) {
+    // Master bus: sub-bass low-shelf -> asymmetric field-mic overload -> glue compressor
+    const input = this.ctx.createGain();
+    input.gain.value = 0.94;
+
+    const subShelf = this.ctx.createBiquadFilter();
+    subShelf.type = 'lowshelf'; subShelf.frequency.value = 74; subShelf.gain.value = 6.5;
+
+    const sat = this.ctx.createWaveShaper();
+    const curve = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) {
+      const x = (i * 2) / 2048 - 1;
+      // Asymmetric condenser-mic capsule saturation under blast overpressure
+      curve[i] = x >= 0 ? Math.tanh(x * 2.15) : Math.tanh(x * 1.48);
+    }
+    sat.curve = curve;
+    sat.oversample = '2x';
+
+    const comp = this.ctx.createDynamicsCompressor();
+    comp.threshold.value = -11; comp.knee.value = 12;
+    comp.ratio.value = 5.5; comp.attack.value = 0.002; comp.release.value = 0.24;
+    input.connect(subShelf); subShelf.connect(sat); sat.connect(comp);
+    const outlet = this.ctx.createGain(); comp.connect(outlet); outlet.connect(this.ctx.destination);
+
+    const conv = this.ctx.createConvolver();
+    conv.buffer = ir;
+    const revLP = this.ctx.createBiquadFilter();
+    revLP.type = 'lowpass'; revLP.frequency.value = 680;
+    const reverb = this.ctx.createGain();
+    reverb.gain.value = 0.72;
+    reverb.connect(conv); conv.connect(revLP); revLP.connect(input);
+    return { input, outlet, reverb, shelf: subShelf };
+  }
   playCannonBlast(barrelIdx) {
     this.init(); if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -145,7 +157,7 @@ export class HeavyTankAudio {
     const nLP = this.ctx.createBiquadFilter(); nLP.type = 'lowpass'; nLP.frequency.value = 148;
     const nGain = this.ctx.createGain();
     nGain.gain.setValueAtTime(1.55, t); nGain.gain.exponentialRampToValueAtTime(0.001, t + 1.05);
-    nWave.connect(nLP); nLP.connect(nGain); nGain.connect(this.master);
+    nWave.connect(nLP); nLP.connect(nGain); nGain.connect(this.blast.input);
     nWave.start(t); nWave.stop(t + 1.08);
 
     // Layer 2: Supersonic muzzle shock-front crack (18ms violent air snap)
@@ -154,7 +166,7 @@ export class HeavyTankAudio {
     cHP.frequency.setValueAtTime(1750, t); cHP.frequency.exponentialRampToValueAtTime(240, t + 0.09);
     const cGain = this.ctx.createGain();
     cGain.gain.setValueAtTime(0.95, t); cGain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-    crk.connect(cHP); cHP.connect(cGain); cGain.connect(this.master); cGain.connect(this.reverbSend);
+    crk.connect(cHP); cHP.connect(cGain); cGain.connect(this.blast.input); cGain.connect(this.blast.reverb);
     crk.start(t, Math.random() * 0.8, 0.13);
 
     // Layer 3: Expanding cordite propellant blast body (1/f pink noise lowpass decay)
@@ -163,7 +175,7 @@ export class HeavyTankAudio {
     bLP.frequency.setValueAtTime(1120, t); bLP.frequency.exponentialRampToValueAtTime(92, t + 0.72);
     const bGain = this.ctx.createGain();
     bGain.gain.setValueAtTime(1.18, t); bGain.gain.exponentialRampToValueAtTime(0.001, t + 0.92);
-    body.connect(bLP); bLP.connect(bGain); bGain.connect(this.master); bGain.connect(this.reverbSend);
+    body.connect(bLP); bLP.connect(bGain); bGain.connect(this.blast.input); bGain.connect(this.blast.reverb);
     body.start(t, Math.random() * 0.6, 0.98);
 
     // Layer 4: Battleship-scale rolling low-end thunder tail (deep turbulent rumble + canyon echo)
@@ -174,7 +186,7 @@ export class HeavyTankAudio {
     const thGain = this.ctx.createGain();
     thGain.gain.setValueAtTime(0.01, t); thGain.gain.linearRampToValueAtTime(1.25, t + 0.035);
     thGain.gain.exponentialRampToValueAtTime(0.001, t + 2.45);
-    th.connect(thLP); thLP.connect(thGain); thGain.connect(this.master); thGain.connect(this.reverbSend);
+    th.connect(thLP); thLP.connect(thGain); thGain.connect(this.blast.input); thGain.connect(this.blast.reverb);
     th.start(t, Math.random() * 0.4, 2.55);
 
     // Layer 5: Heavy steel breech-recoil hydraulic thud (filtered noise impact, no oscillator)
@@ -183,7 +195,7 @@ export class HeavyTankAudio {
     clBP.frequency.setValueAtTime(220, t + 0.17); clBP.frequency.exponentialRampToValueAtTime(74, t + 0.28);
     const clG = this.ctx.createGain();
     clG.gain.setValueAtTime(0.42, t + 0.17); clG.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
-    cl.connect(clBP); clBP.connect(clG); clG.connect(this.master);
+    cl.connect(clBP); clBP.connect(clG); clG.connect(this.blast.input);
     cl.start(t + 0.17, Math.random() * 0.5, 0.15);
   }
   playShellWhoosh(delaySec = 0.08) {
@@ -207,7 +219,7 @@ export class HeavyTankAudio {
     const nLP = this.ctx.createBiquadFilter(); nLP.type = 'lowpass'; nLP.frequency.value = 96;
     const nG = this.ctx.createGain();
     nG.gain.setValueAtTime(1.25 * intensity, t); nG.gain.exponentialRampToValueAtTime(0.001, t + 1.25);
-    nw.connect(nLP); nLP.connect(nG); nG.connect(this.master); nw.start(t); nw.stop(t + 1.3);
+    nw.connect(nLP); nLP.connect(nG); nG.connect(this.blast.input); nw.start(t); nw.stop(t + 1.3);
 
     // Deep earth-shaking rolling rumble & debris roar
     const rm = this.ctx.createBufferSource(); rm.buffer = this.rumbleBuf;
@@ -215,7 +227,7 @@ export class HeavyTankAudio {
     f.frequency.setValueAtTime(340, t); f.frequency.exponentialRampToValueAtTime(44, t + 2.35);
     const ng = this.ctx.createGain();
     ng.gain.setValueAtTime(1.15 * intensity, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 2.45);
-    rm.connect(f); f.connect(ng); ng.connect(this.master); ng.connect(this.reverbSend);
+    rm.connect(f); f.connect(ng); ng.connect(this.blast.input); ng.connect(this.blast.reverb);
     rm.start(t, Math.random() * 0.4, 2.55);
 
     // Debris crackle burst
@@ -223,7 +235,7 @@ export class HeavyTankAudio {
     const df = this.ctx.createBiquadFilter(); df.type = 'bandpass'; df.frequency.value = 680; df.Q.value = 0.9;
     const dg = this.ctx.createGain();
     dg.gain.setValueAtTime(0.55 * intensity, t); dg.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
-    deb.connect(df); df.connect(dg); dg.connect(this.reverbSend); deb.start(t, Math.random() * 0.6, 0.6);
+    deb.connect(df); df.connect(dg); dg.connect(this.blast.reverb); deb.start(t, Math.random() * 0.6, 0.6);
   }
   playCasingPing(isHeavy = false) {
     if (!this.ctx) return;
@@ -326,7 +338,7 @@ export class HeavyTankAudio {
     bp.frequency.setValueAtTime(1450, t); bp.frequency.exponentialRampToValueAtTime(340, t + 0.82);
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.01, t);
     g.gain.linearRampToValueAtTime(0.58, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + 0.90);
-    n.connect(bp); bp.connect(g); g.connect(this.master); g.connect(this.reverbSend); n.start(t, Math.random() * 0.4, 0.95);
+    n.connect(bp); bp.connect(g); g.connect(this.blast.input); g.connect(this.blast.reverb); n.start(t, Math.random() * 0.4, 0.95);
   }
   playHatchSound(isOpen = true) {
     if (!this.ctx) return;
@@ -551,14 +563,14 @@ export class HeavyTankAudio {
     lp.frequency.setValueAtTime(520, t); lp.frequency.exponentialRampToValueAtTime(65, t + 0.55);
     const ng = this.ctx.createGain();
     ng.gain.setValueAtTime(0.75 * v, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
-    nw.connect(lp); lp.connect(ng); ng.connect(this.master); ng.connect(this.reverbSend);
+    nw.connect(lp); lp.connect(ng); ng.connect(this.blast.input); ng.connect(this.blast.reverb);
     nw.start(t);
 
     const cr = this.ctx.createBufferSource(); cr.buffer = this.whiteBuf;
     const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 880; bp.Q.value = 0.9;
     const cg = this.ctx.createGain();
     cg.gain.setValueAtTime(0.42 * v, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-    cr.connect(bp); bp.connect(cg); cg.connect(this.master);
+    cr.connect(bp); bp.connect(cg); cg.connect(this.blast.input);
     cr.start(t, Math.random() * 0.8, 0.18);
   }
   playEnemyMG(vol = 0.22) {

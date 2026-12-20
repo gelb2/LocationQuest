@@ -1,0 +1,59 @@
+{
+  "unit": "usa-ah-64e",
+  "article": "Boeing AH-64 Apache",
+  "revision": 1390387025,
+  "wikidata": "Q171468",
+  "sizes": {
+    "length": {
+      "value": 14.7,
+      "from": "https://www.boeing.com/content/theboeingcompany/us/en/defense/military-rotorcraft/ah-64-apache.html"
+    },
+    "height": {
+      "value": 4.7,
+      "from": "https://www.boeing.com/content/theboeingcompany/us/en/defense/military-rotorcraft/ah-64-apache.html"
+    },
+    "rotor": {
+      "value": 14.6,
+      "from": "https://www.boeing.com/content/theboeingcompany/us/en/defense/military-rotorcraft/ah-64-apache.html"
+    }
+  },
+  "traits": {
+    "blades": "four-blade main rotor",
+    "mastRadar": "ard via a FMS contract with the US, along with 17 APG-78 fire control radar units. In November 2"
+  },
+  "wheels": null,
+  "photos": [
+    {
+      "title": "File:IAF AH-64E Apache in Aero India 2023 1.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AIAF_AH-64E_Apache_in_Aero_India_2023_1.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Shanze1",
+      "sha256": "681d05f6dfa74fdafae17f8fc5881f4c559fdd68b79b41398cf1e023389779f1"
+    },
+    {
+      "title": "File:FRBR 240726 AH-64E Apache Guardian ZM713 03.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AFRBR_240726_AH-64E_Apache_Guardian_ZM713_03.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Oren Rozen",
+      "sha256": "35f21d5b1aca4a7e3e0d380a9be6f6d6d1729518e4dd7f08ba936150d0e6c352"
+    },
+    {
+      "title": "File:ROCA AH-64E 816 Display at Hukou Camp Right Rear View 20140329.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AROCA_AH-64E_816_Display_at_Hukou_Camp_Right_Rear_View_20140329.jpg",
+      "licence": "CC0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "author": "玄史生",
+      "sha256": "db0fe3b6042d1ea3043bcd2baed0ffa500b5326eef58c736068a8e1d516c926f"
+    },
+    {
+      "title": "File:Boeing AH-64E Apache (30874933072).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ABoeing_AH-64E_Apache_%2830874933072%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Tomás Del Coro from Las Vegas, Nevada, USA",
+      "sha256": "681fde8142539a25ae5dd158e68b57041725c47c64d8e21ff59c60774180f97a"
+    }
+  ]
+}

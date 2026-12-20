@@ -1,0 +1,109 @@
+{
+ "unit": "chn-zbl-08",
+ "article": "Type 08",
+ "revision": 1391071822,
+ "wikidata": "Q4053519",
+ "sizes": {
+  "length": {
+   "value": 8.0,
+   "from": "위키백과 Type 08 판 1391071822"
+  },
+  "width": {
+   "value": 3.0,
+   "from": "위키백과 Type 08 판 1391071822"
+  },
+  "height": {
+   "value": 2.1,
+   "from": "https://weaponsystems.net/system/1199-ZBL08"
+  },
+  "calibre": {
+   "value": 0.03,
+   "from": "Type 08의 ZBL-08 보병전투차 항목"
+  },
+  "drive": {
+   "value": "8×8 wheeled",
+   "from": "위키백과 Type 08 판 1391071822"
+  }
+ },
+ "traits": {
+  "wheeled": "8×8 wheeled {{Short description|Chinese amp",
+  "turret": "30&nbsp;mm cannon",
+  "missile": "HJ-73C Anti-Tank Guided Missile<br />Type 8"
+ },
+ "wheels": {
+  "count": 4,
+  "from": "외형 대조에 쓴 사진의 한쪽에서 센 바퀴"
+ },
+ "check": {
+  "overlap": 0.8809,
+  "whole": 0.8523,
+  "photos": 4,
+  "views": [
+   "뒤비스듬",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0253,
+   "height": 0.0,
+   "length": 0.004
+  },
+  "parts": [
+   691,
+   134,
+   31
+  ],
+  "triangles": [
+   30034,
+   10450,
+   2416
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": [],
+  "measured": {
+   "length": 8.032,
+   "width": 3.076,
+   "height": 2.1,
+   "heightAt": "차체 상판"
+  }
+ },
+ "photos": [
+  {
+   "title": "File:Xibu zbl08 4.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AXibu_zbl08_4.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Mil.ru",
+   "sha256": "bb995cfb0fb55fc0d5fa94d82d869e19cc8b070f46010cfcde9a9946e446e92e"
+  },
+  {
+   "title": "File:Xibu zbl08 camo.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AXibu_zbl08_camo.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Mil.ru",
+   "sha256": "4038eea5ae623f01f816a35934ed6073f7adaa41a746c9b476dea94fe667bd67"
+  },
+  {
+   "title": "File:ZBL-08.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZBL-08.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation",
+   "sha256": "b277d448d3361dbd9ed9561d16647d2dd1144d8dbd58953d8e6f3d787aa3c515"
+  },
+  {
+   "title": "File:Xibu zbl08 5.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Xibu_zbl08_5.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "author": "Mil.ru",
+   "sha256": "adb0c3fb858fc302bafe48aa313e2ba9a892009983dbd849e0527b01953ed805"
+  }
+ ]
+}

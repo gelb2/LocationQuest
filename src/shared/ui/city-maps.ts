@@ -11,9 +11,3 @@ export const gameMode = '/game-mode'
 
 /** The same tank on the game map of each city. It fights by itself and gives way to the hand that drives it. */
 export const cityBattles = { gwangju: `${cityMaps.gwangju}&battle=1`, seoul: `${cityMaps.seoul}&battle=1` } as const
-
-/** What each city's map holds, for the first screen. Every tile of both cities is made. */
-export const cityAreas = {
-  gwangju: '광주시 전역, 동 16곳',
-  seoul: '서울시 25개 구 전역',
-} as const
