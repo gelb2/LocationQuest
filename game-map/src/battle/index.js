@@ -53,6 +53,7 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
 
   field.ready = true;
   field.placeTank();
+  const closeNavigation = (await import('./navigation.js')).wireNavigation(tiles);
   late.enemyFireEnabled = true;
   late.camTarget.copy(late.tgtLook).add(tankRoot.position);
   // 달릴 앞길이 보이도록 뒤에서 연다.
@@ -132,6 +133,7 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
       field.tick++; field.clock += dt;
       for (let i = 0; i < field.queue.length;) if (field.queue[i].at <= field.clock) field.queue.splice(i, 1)[0].run(); else i++;
       if (field.tick % 30 === 1) field.refreshRoads();
+      field.navigation.step(!field.driven());
       update(now, dt);
       field.updateDecks(dt);
       field.updateStreets(dt);
@@ -189,7 +191,7 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
     light(profile) { dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), new THREE.Vector3(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
     resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
-    dispose() { units.dispose?.(); gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose(); scene.removeFromParent(); },
+    dispose() { closeNavigation(); units.dispose?.(); gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose(); scene.removeFromParent(); },
   };
   if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;

@@ -1,0 +1,78 @@
+import { field } from '../../../game-mode/src/field/hook.js';
+import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+
+const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+export function wireNavigation({ index, region, base }) {
+  const [east, north] = index.regions[region], grid = [index.grid.west - east, north - index.grid.north];
+  const worker = new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' });
+  const url = new URL(base + 'navigation/roads.bin.gz', location.href).href;
+  const { position } = tankRoot, origin = () => [position.x - grid[0], position.z - grid[1]];
+  const nav = field.navigation = { stops: [], paths: [], cursor: 0, remaining: 0, arrived: null, grid, bans: [] };
+  let id = 0, pending, tail, retryAt = -Infinity;
+  const destination = () => nav.stops[0];
+  function ask(stops, callback, bans) {
+    const request = ++id;
+    pending.set(request, callback);
+    worker.postMessage({ url, id: request, from: origin(), stops: stops.map(({ at }) => [at[0] - grid[0], at[1] - grid[1]]), bans });
+    return request;
+  }
+  pending = new Map();
+  worker.onmessage = ({ data }) => {
+    if (data.map) { nav.map = data.map; nav.onMap?.(data.map); return; }
+    const done = pending.get(data.id);
+    pending.delete(data.id);
+    done?.(data.paths ?? []);
+  };
+  nav.showMap = () => { if (!nav.map) worker.postMessage({ url, map: true }); };
+  nav.preview = (stops, draw) => ask(stops, paths => draw(paths.map(toScene)));
+  function toScene(path) {
+    return path.map(([x, z]) => [x + grid[0], z + grid[1]]);
+  }
+  let routeId;
+  nav.replan = () => {
+    if (!destination()) return;
+    nav.planning = true;
+    pending.delete(routeId);
+    retryAt = field.clock + 3;
+    routeId = ask(nav.stops, paths => {
+      nav.planning = false;
+      nav.paths = paths.map(toScene);
+      nav.cursor = 0;
+      const path = nav.paths[0];
+      if (!path) return;
+      tail = new Float64Array(path.length);
+      for (let i = path.length - 2; i >= 0; i--) tail[i] = tail[i + 1] + metres(path[i], path[i + 1]);
+    }, nav.bans);
+  };
+  nav.set = stops => {
+    nav.stops = stops.slice(); nav.paths = []; nav.arrived = null; nav.bans.length = 0;
+    nav.remaining = 0; nav.cursor = 0; nav.planning = false; pending.delete(routeId);
+    nav.replan();
+  };
+  nav.step = active => {
+    const goal = destination(), path = nav.paths[0];
+    if (!goal) return;
+    const x = position.x, z = position.z;
+    if (!path) {
+      nav.remaining = Math.hypot(x - goal.at[0], z - goal.at[1]);
+      if (!nav.planning && field.clock >= retryAt) nav.replan();
+      return;
+    }
+    let i = nav.cursor, away = Math.hypot(path[i][0] - x, path[i][1] - z);
+    while (i + 1 < path.length) {
+      const point = path[i + 1], next = Math.hypot(point[0] - x, point[1] - z);
+      if (away >= 7 && (next >= away || next >= 16)) break;
+      i++; away = next;
+    }
+    nav.cursor = i;
+    nav.remaining = away + tail[i];
+    if (active && i === path.length - 1 && away < 9) {
+      nav.arrived = nav.stops.shift();
+      nav.onArrival?.(nav.arrived);
+      nav.paths = []; nav.cursor = 0; nav.remaining = 0; nav.bans.length = 0;
+      nav.replan();
+    }
+  };
+  return () => worker.terminate();
+}
