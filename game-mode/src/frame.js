@@ -487,9 +487,11 @@ export function update(ts, dt) {
   const claimedCounts = new Map();
   const mainOriginWorld = new THREE.Vector3(0, 5.2, 0.55).applyMatrix4(chassisPivot.matrixWorld);
 
+  const obstacle = field.ready && !field.driven() && field.obstacle?.state === 'intact' ? field.obstacle : null;
   if (late.mainAutoAim) {
     late.mainTarget = pickTargetForTurret('main', mainOriginWorld, late.mainTarget, claimedCounts);
-    if (late.mainTarget) getEnemyAimPos(late.mainTarget, aimTargetWorld);
+    if (obstacle) aimTargetWorld.set(obstacle.x, Math.max(obstacle.baseY + Math.min(5, obstacle.h * .6), tankRoot.position.y + 3), obstacle.z);
+    else if (late.mainTarget) getEnemyAimPos(late.mainTarget, aimTargetWorld);
   } else {
     late.mainTarget = null;
     if (field.ready) field.targetLock.reset();
@@ -498,7 +500,7 @@ export function update(ts, dt) {
   // --- ALTITUDE-ADAPTIVE AIM RESOLUTION & BALLISTIC SLEW SOLVER ---
   const isHighAlt = (late.camDist >= 22.0 || late.camPitch >= 0.55);
   const activeAim = late.mainAutoAim
-    ? (late.mainTarget ? 'fcs-auto' : 'stowed')
+    ? (late.mainTarget || obstacle ? 'fcs-auto' : 'stowed')
     : (late.aimMode === 'manual' ? 'manual' : (late.aimMode === 'cursor' ? 'cursor' : (isHighAlt ? 'cursor' : 'crosshair')));
 
   if (!late.mainAutoAim && activeAim !== 'manual' && !late.freeLook && !late.draggedMod) {
@@ -557,8 +559,8 @@ export function update(ts, dt) {
   const mainAligned = Math.hypot(yawErr, pitchErr) < THREE.MathUtils.degToRad(2.6);
   if (field.ready) field.mainAligned = mainAligned;
   late.mainAutoFireCd = Math.max(0, late.mainAutoFireCd - dt);
-  if (late.mainAutoAim && late.mainTarget && late.mainTarget.alive) {
-    if (mainAligned && (!field.ready || field.mainInRange) && late.mainAutoFireCd <= 0) {
+  if (late.mainAutoAim && (obstacle || late.mainTarget?.alive)) {
+    if (mainAligned && (!field.ready || field.mainInRange || obstacle) && late.mainAutoFireCd <= 0) {
       fireMainBarrel(late.mainBarrelSeq);
       late.mainBarrelSeq = (late.mainBarrelSeq + 1) % 3;
       late.mainAutoFireCd = late.mainBarrelSeq === 0 ? 2.1 : 0.42;

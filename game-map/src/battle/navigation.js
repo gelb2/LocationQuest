@@ -9,7 +9,8 @@ export function wireNavigation({ index, region, base }) {
   const url = new URL(base + 'navigation/roads.bin.gz', location.href).href;
   const { position } = tankRoot, origin = () => [position.x - grid[0], position.z - grid[1]];
   const nav = field.navigation = { stops: [], paths: [], cursor: 0, remaining: 0, arrived: null, grid, bans: [] };
-  let id = 0, pending, tail, retryAt = -Infinity;
+  const pending = new Map();
+  let id = 0, tail, retryAt = -Infinity;
   const destination = () => nav.stops[0];
   function ask(stops, callback, bans) {
     const request = ++id;
@@ -17,7 +18,6 @@ export function wireNavigation({ index, region, base }) {
     worker.postMessage({ url, id: request, from: origin(), stops: stops.map(({ at }) => [at[0] - grid[0], at[1] - grid[1]]), bans });
     return request;
   }
-  pending = new Map();
   worker.onmessage = ({ data }) => {
     if (data.map) { nav.map = data.map; nav.onMap?.(data.map); return; }
     const done = pending.get(data.id);
@@ -49,6 +49,18 @@ export function wireNavigation({ index, region, base }) {
     nav.stops = stops.slice(); nav.paths = []; nav.arrived = null; nav.bans.length = 0;
     nav.remaining = 0; nav.cursor = 0; nav.planning = false; pending.delete(routeId);
     nav.replan();
+  };
+  let lastPath, lastCursor, upcoming;
+  nav.ahead = () => {
+    const path = nav.paths[0];
+    if (lastPath === path && lastCursor === nav.cursor) return upcoming;
+    lastPath = path; lastCursor = nav.cursor; upcoming = undefined;
+    if (!path) return undefined;
+    for (let i = nav.cursor; i < path.length; i++) {
+      upcoming = path[i];
+      if (tail[nav.cursor] - tail[i] >= 300) break;
+    }
+    return upcoming;
   };
   nav.step = active => {
     const goal = destination(), path = nav.paths[0];

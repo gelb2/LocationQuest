@@ -255,17 +255,25 @@ export function computeLeadAimPos(origin, target, projSpd, out) {
   return out;
 }
 
+const frontArc = Math.cos(100 * Math.PI / 180);
+function inFront(enemy, sin, cos) {
+  const dx = enemy.root.position.x - tankRoot.position.x, dz = enemy.root.position.z - tankRoot.position.z;
+  return dx * sin + dz * cos >= frontArc * Math.hypot(dx, dz);
+}
+
 export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts) {
   const spec = FCS_SPECS[turretKey];
   const roeMode = weaponTargetModes[turretKey] || 'both';
   if (field.ready && turretKey === 'main') {
-    const target = field.targetLock.select(enemies, tankRoot.position, tankRoot.rotation.y, field.driven(), matchesTargetMode, roeMode, currentTarget);
+    const target = field.targetLock.select(enemies, tankRoot.position, field.navigation?.stops.length ? field.travelYaw() : tankRoot.rotation.y, field.driven(), matchesTargetMode, roeMode, currentTarget);
     const distance = target ? originWorld.distanceTo(target.root.position) : Infinity;
     field.mainInRange = distance >= spec.minRange && distance <= spec.maxRange;
     if (field.mainInRange) claimedCounts.set(target.id, 1);
     return target;
   }
-  if (currentTarget && currentTarget.alive && currentTarget.root.visible && (!field.ready || field.sees(currentTarget)) && matchesTargetMode(roeMode, currentTarget)) {
+  const forward = field.ready && !field.driven() && field.navigation?.stops.length;
+  const yaw = forward ? field.travelYaw() : 0, sin = Math.sin(yaw), cos = Math.cos(yaw);
+  if (currentTarget && (!forward || inFront(currentTarget, sin, cos)) && currentTarget.alive && currentTarget.root.visible && (!field.ready || field.sees(currentTarget)) && matchesTargetMode(roeMode, currentTarget)) {
     const d = originWorld.distanceTo(currentTarget.root.position);
     if (d >= spec.minRange && d <= spec.maxRange) {
       claimedCounts.set(currentTarget.id, (claimedCounts.get(currentTarget.id) || 0) + 1);
@@ -275,7 +283,7 @@ export function pickTargetForTurret(turretKey, originWorld, currentTarget, claim
   let best = null, bestScore = -1e9;
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
-    if (!e.alive || !e.root.visible) continue;
+    if (!e.alive || !e.root.visible || forward && !inFront(e, sin, cos)) continue;
     if (!matchesTargetMode(roeMode, e)) continue;
     if (field.ready && !field.sees(e)) continue; // 건물에 가린 적은 겨누지 않는다
     const d = originWorld.distanceTo(e.root.position);

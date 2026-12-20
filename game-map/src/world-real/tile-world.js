@@ -904,12 +904,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   const closeEnough = tile => Math.hypot(Math.max(0, Math.abs(tile.offset[0] - eye.x) - half), Math.max(0, Math.abs(tile.offset[1] - eye.z) - half)) < nearDetail;
   /** The step to take next: the nearest tile's earliest kind of work. */
+  let routeTile;
   function nextTask() {
     let best, score = Infinity;
     for (const tile of tiles.values()) {
       const task = tile.resumed[0] ?? tile.tasks[0];
       if (!task || (task.klass === 2 && !tile.resumed.length && !(closeEnough(tile) && inView(tile)))) continue;
-      const value = order(task) + Math.hypot(tile.offset[0] - cameraTarget.x, tile.offset[1] - cameraTarget.z);
+      const value = order(task) + Math.hypot(tile.offset[0] - cameraTarget.x, tile.offset[1] - cameraTarget.z) - (tile.id === routeTile ? 550 : 0);
       if (value < score) [best, score] = [tile, value];
     }
     if (!best) return undefined;
@@ -1046,15 +1047,17 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
     lastTime = seconds;
     last.copy(target);
+    const route = battle?.ahead?.(), here = frame.at(target.x, target.z);
+    routeTile = route && frame.at(route[0], route[1]);
     const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, needed);
-    const want = [...frame.around(target.x, target.z, needed), ...ahead].map(({ id }) => id);
+    const want = [...new Set([here, ...(routeTile ? [routeTile] : []), ...frame.around(target.x, target.z, needed).map(({ id }) => id), ...ahead.map(({ id }) => id)])];
     for (const tile of [...tiles.values()]) {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
       if (away > kept && !want.includes(tile.id)) close(tile);
     }
     let flying = [...tiles.values()].filter(tile => tile.state === 'fetching').length;
     for (const id of opened ? want : want.slice(0, 1)) {
-      if (tiles.has(id) || flying >= fetching) continue;
+      if (!index.tiles[id] || tiles.has(id) || flying >= fetching) continue;
       if (!slots.some(slot => !slot.tile)) {
         // The farthest tile no one needs gives up its slot.
         const spare = [...tiles.values()].filter(tile => !want.includes(tile.id))

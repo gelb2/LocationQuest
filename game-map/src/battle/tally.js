@@ -1,5 +1,6 @@
 // 정본: [스스로 싸우는 탱크](../../../game-mode/README.md#스스로-싸우는-탱크)
 // 전투의 집계와 자동 조종. 조종은 원본의 키 입력과 같은 값(전진·후진·좌우)만 낸다.
+import { navigationPilot } from './navigation-pilot.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
@@ -82,17 +83,22 @@ export function makePilot(random, canvas) {
   };
   canvas.addEventListener('pointerdown', () => { looking = true; });
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { looking = false; });
+  const navigation = navigationPilot(), handInput = { throttle: 0, steer: 0 };
   field.driven = () => manual;
   field.helm = (dt, throttle, steer, hand) => {
     const { clock } = field;
     if (hand) touched = clock;
     const was = manual;
     manual = locked || clock - touched < handsOff || document.body.hasAttribute('data-battle-lab');
+    field.navigation.step(!manual);
+    if (manual && !was) navigation.reset();
+    if (was && !manual && field.navigation.stops.length) field.navigation.replan();
+    if (!field.navigation.stops.length && field.obstacle) navigation.reset();
     fight(clock);
     look(dt, clock, was);
-    if (manual) { path = null; return { throttle, steer }; }
+    if (manual) { path = null; handInput.throttle = throttle; handInput.steer = steer; return handInput; }
     if (was) { resumed = clock; escape = 0; haltFrom = clock - 13; haltUntil = -1; mark = { clock, x: tankRoot.position.x, z: tankRoot.position.z }; }
-    return field.pilot(dt);
+    return field.navigation.stops.length ? navigation.drive() : field.pilot(dt);
   };
   /** 스스로 몰 때 시점은 탱크 뒤를 따라간다. 사용자가 돌린 시점은 3초 동안 두었다가 천천히 되돌린다. */
   function look(dt, clock, was) {
@@ -110,7 +116,7 @@ export function makePilot(random, canvas) {
       field.advanceWave(tour.fight);
       field.assignAttackers();
     }
-    if (late.mainTarget && clock >= podAt && late.podMissileGauge >= 1) { fireTurretMissilePod(); podAt = clock + 2.8; }
+    if (late.mainTarget && !field.obstacle && clock >= podAt && late.podMissileGauge >= 1) { fireTurretMissilePod(); podAt = clock + 2.8; }
   }
   late.mainAutoAim = late.gradedSteer = true;
   // 원본이 여는 순간 난수로 정한 부포의 첫 발사 시각도 씨앗에서 다시 뽑는다.
@@ -119,6 +125,7 @@ export function makePilot(random, canvas) {
   // 검사용: 자동 조종이 갈 곳을 정해 준다. 길 종류(heavy·light)와 여러 곳을 차례로 받는다.
   const tour = field.tour = { kind: 'heavy', stops: null, fight: true };
   field.travelYaw = () => {
+    if (!manual && field.navigation.stops.length) return navigation.heading();
     const p = tankRoot.position, waypoint = path?.[at];
     return !manual && waypoint ? Math.atan2(waypoint[0] - p.x, waypoint[1] - p.z) : tankRoot.rotation.y;
   };

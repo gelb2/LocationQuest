@@ -175,7 +175,7 @@ export function wireRoads(world, worker) {
           if (away < entry.near || away > entry.far) continue;
           const angle = Math.atan2(px - x, pz - z), behind = auto && Math.abs(wrap(angle - heading)) > front;
           const rank = (behind ? 10 : 0) + Math.abs(wrap(angle - preferred)) + (away - entry.near) * .004;
-          if (rank >= best || !field.ready2(px, pz)) continue;
+          if (rank >= best || behind && field.navigation.stops.length || !field.ready2(px, pz)) continue;
           const up = ay !== undefined && by !== undefined;
           if (!up && field.water(px, pz) && !field.deckAt(px, pz)) continue;
           const y = up ? ay + (by - ay) * t : field.height(px, pz, field.land(px, pz) + 2);
@@ -200,6 +200,7 @@ export function wireRoads(world, worker) {
       if (kind === 'air') {
         for (let j = 0; j < 24; j++) {
           const ang = angle + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * Math.PI / 12;
+          if (auto && field.navigation.stops.length && Math.abs(wrap(ang - heading)) > front) continue;
           const px = x + Math.sin(ang) * 155, pz = z + Math.cos(ang) * 155;
           let y = field.height(px, pz) + alt;
           for (const b of field.near(px, pz, 14)) if (b.state === 'intact') y = Math.max(y, b.baseY + b.h + 8);
