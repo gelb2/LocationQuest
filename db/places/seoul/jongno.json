@@ -584,20 +584,6 @@
    }
   },
   {
-   "name": "독립",
-   "kind": "공원",
-   "entrance": "앞에서 공원 안쪽이 보이게",
-   "record": "std-15012890/11410-00026",
-   "latitude": 37.574608,
-   "longitude": 126.955612,
-   "address": "서울특별시",
-   "source": {
-    "provider": "공공데이터포털 전국도시공원정보표준데이터",
-    "url": "https://www.data.go.kr/data/15012890/standard.do",
-    "reuseScope": "이용허락범위 제한 없음"
-   }
-  },
-  {
    "name": "마로니에공원",
    "kind": "공원",
    "entrance": "앞에서 공원 안쪽이 보이게",
@@ -674,6 +660,20 @@
    "record": "std-15012890/11110-00022",
    "latitude": 37.587699,
    "longitude": 126.983451,
+   "address": "서울특별시",
+   "source": {
+    "provider": "공공데이터포털 전국도시공원정보표준데이터",
+    "url": "https://www.data.go.kr/data/15012890/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
+   }
+  },
+  {
+   "name": "서대문독립공원",
+   "kind": "공원",
+   "entrance": "앞에서 공원 안쪽이 보이게",
+   "record": "std-15012890/11410-00026",
+   "latitude": 37.574608,
+   "longitude": 126.955612,
    "address": "서울특별시",
    "source": {
     "provider": "공공데이터포털 전국도시공원정보표준데이터",
