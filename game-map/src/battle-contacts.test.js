@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { contactColor, edgeMarkers, edgePoint, mapContactPoint, traceContact } from './battle/contacts.js';
+import { arrowAlpha, arrowInset, arrowSize, traceArrow, contactColor, edgeMarkers, edgePoint, mapContactPoint, traceContact } from './battle/contacts.js';
 
 test('화면과 지도 밖의 점을 같은 방위의 테두리에 붙인다', () => {
   const point = {};
@@ -47,4 +47,27 @@ test('공중과 지상 색을 구별하고 네 모양을 적의 방향에 맞춰
     traceContact(ctx, kind, 10, 10, 4, Math.PI / 2);
     assert.equal(Math.max(...points.map(p => p[0])), 14);
   }
+});
+
+test('화살촉은 28px 안쪽에서 화면별 크기로 닫힌 세모를 그리며 조준 중에 깜박인다', () => {
+  const out = {};
+  edgePoint(out, 400, 200, 900, 200, 800, 400, arrowInset);
+  assert.deepEqual(out, {edge: 1, x: 772, y: 200});
+  assert.deepEqual([arrowSize(false, false), arrowSize(false, true), arrowSize(true, false), arrowSize(true, true)], [16, 13, 22, 22]);
+  assert.deepEqual([arrowAlpha(false, 300), arrowAlpha(true, 200), arrowAlpha(true, 300)], [.95, .95, .35]);
+  const points = [], ctx = {
+    moveTo(x, y) { points.push([x, y]); }, lineTo(x, y) { points.push([x, y]); }, closePath() { points.push(points[0]); },
+  };
+  traceArrow(ctx, out.x, out.y, 0, 16);
+  assert.deepEqual(points[0], points[3]);
+  assert.ok(Math.abs(Math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]) - 16) < .01);
+});
+
+test('락온 화살촉은 먼저 자리를 차지하고 마지막에 그린다', () => {
+  const arrows = edgeMarkers(), rows = [];
+  for (let i = 1; i <= 8; i++) arrows.add({edge: 3, y: 80, distance: i}, 6);
+  arrows.add({edge: 3, y: 80, distance: -1}, 6);
+  arrows.place(300, 200, arrowInset, [], 0, (row, x, y) => rows.push([row.distance, x, y]), 3);
+  assert.deepEqual(rows.map(([distance]) => distance), [1, 2, 3, 4, 5, -1]);
+  assert.deepEqual(rows.at(-1), [-1, 28, 80]);
 });

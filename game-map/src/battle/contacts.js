@@ -1,9 +1,21 @@
 import { Vector3 } from 'three';
-import { lockMark, lockScale } from './lock-mark.js';
+import { lockScale, lockStatus } from './lock-mark.js';
 import { projectSubject } from './subject.js';
 
 const ground = '#ff9c42', air = '#ff4d6d';
 const gap = 12, most = 6, count = 24;
+export const arrowInset = 28;
+const lockColors = { TRACK: '#ffa633', LOCKED: '#33ff33', 'OUT OF RANGE': '#8c8c8c' };
+export const arrowSize = (locked, phone) => locked ? 22 : phone ? 13 : 16;
+export const arrowAlpha = (attacking, now) => attacking && Math.floor(now / 250) % 2 ? .35 : .95;
+
+export function traceArrow(ctx, x, y, angle, size) {
+  const dx = Math.cos(angle) * size, dy = Math.sin(angle) * size;
+  ctx.moveTo(x, y);
+  ctx.lineTo(x - .91 * dx + .414 * dy, y - .91 * dy - .414 * dx);
+  ctx.lineTo(x - .91 * dx - .414 * dy, y - .91 * dy + .414 * dx);
+  ctx.closePath();
+}
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 export const contactColor = enemy => enemy.isJet || enemy.kind === 'air' ? air : ground;
 
@@ -41,7 +53,7 @@ export function mapContactPoint(out, cx, cy, x, y, width, height, inset) {
   return out;
 }
 
-/** 가장 가까운 표식부터 여섯 자리를 채운다. 락온 화살촉은 기존 캔버스가 그린다. */
+/** 가장 가까운 표식부터 여섯 자리를 채운다. */
 export function edgeMarkers() {
   const lanes = Array.from({ length: 4 }, () => Array(most)), length = new Uint8Array(4), placed = new Float64Array(2 * 4 * most);
   function add(row, limit) {
@@ -54,9 +66,10 @@ export function edgeMarkers() {
   return {
     reset() { length.fill(0); },
     add,
-    place(width, height, inset, boxes, nBoxes, draw) {
-      let n = 0;
-      for (let side = 0; side < 4; side++) {
+    place(width, height, inset, boxes, nBoxes, draw, priority = -1) {
+      let n = 0, lockedX, lockedY;
+      for (let turn = 0; turn < 4; turn++) {
+        const side = (Math.max(0, priority) + turn) % 4;
         const vertical = side % 2, lane = lanes[side], high = (vertical ? height : width) - inset;
         const fixed = side === 0 || side === 3 ? inset : (vertical ? width : height) - inset;
         for (let i = 0; i < length[side]; i++) {
@@ -69,14 +82,17 @@ export function edgeMarkers() {
               if (x >= boxes[j] && x <= boxes[j + 2] && y >= boxes[j + 1] && y <= boxes[j + 3]) continue seek;
             }
             for (let j = 0; j < n; j += 2) {
-              if (Math.abs(placed[j] - x) < gap && Math.abs(placed[j + 1] - y) < gap) continue seek;
+              const spacing = j === 0 && lockedX !== undefined ? gap + 4 : gap;
+              if (Math.abs(placed[j] - x) < spacing && Math.abs(placed[j + 1] - y) < spacing) continue seek;
             }
             placed[n++] = x; placed[n++] = y;
-            draw(row, x, y);
+            if (side === priority && i === 0) { lockedX = x; lockedY = y; }
+            else draw(row, x, y);
             break;
           }
         }
       }
+      if (lockedX !== undefined) draw(lanes[priority][0], lockedX, lockedY);
     },
   };
 }
@@ -85,11 +101,11 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
   canvas.id = 'battle-contacts';
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2';
+  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5';
   document.body.append(canvas);
   const nodes = Array.from(document.querySelectorAll('#battle-map, #battle-cam, #fire-pad, #stick-base'));
   const zones = new Float64Array((nodes.length + 1) * 4);
-  let nZones = 0, width, height, scale, ratio;
+  let nZones = 0, width, height, scale, ratio, phone;
   function measure() {
     if (width !== innerWidth || height !== innerHeight || ratio !== Math.min(2, devicePixelRatio)) {
       width = innerWidth; height = innerHeight; ratio = Math.min(2, devicePixelRatio); scale = lockScale(width, height);
@@ -97,12 +113,13 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
       ctx.scale(ratio, ratio);
       ctx.lineCap = 'round';
     }
+    phone = document.body.dataset.device === 'phone';
     nZones = 0;
     for (const node of nodes) {
       const box = node.getBoundingClientRect();
       if (!box.width || !box.height) continue;
-      zones[nZones++] = box.left - 8; zones[nZones++] = box.top - 8;
-      zones[nZones++] = box.right + 8; zones[nZones++] = box.bottom + 8;
+      zones[nZones++] = box.left - 14; zones[nZones++] = box.top - 14;
+      zones[nZones++] = box.right + 14; zones[nZones++] = box.bottom + 14;
     }
   }
   const resize = new ResizeObserver(measure), mode = new MutationObserver(measure);
@@ -111,10 +128,10 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
   addEventListener('resize', measure);
   measure();
 
-  const targetScreen = projectSubject(), targetMark = {}, point = new Vector3(), ray = new Vector3();
+  const targetScreen = projectSubject(), lockRow = { distance: -1 }, point = new Vector3(), ray = new Vector3();
   const rows = Array.from({ length: count }, () => ({ unit: null, visible: false, checked: -Infinity }));
   const edges = edgeMarkers(), mapPoint = {}, p = tank.position;
-  let seen = 0, checking = 0, painted = false;
+  let seen = 0, checking = 0, painted = false, lockEdge = false, clock = 0;
 
   function classify(row, enemy, inset) {
     const at = enemy.root.position, dx = at.x - p.x, dz = at.z - p.z;
@@ -148,35 +165,30 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
     ctx.moveTo(left, bottom - size); ctx.lineTo(left, bottom); ctx.lineTo(left + size, bottom);
     ctx.moveTo(right - size, bottom); ctx.lineTo(right, bottom); ctx.lineTo(right, bottom - size);
   }
-  const arrow = (row, x, y) => {
-    const dx = Math.cos(row.angle) * scale, dy = Math.sin(row.angle) * scale;
-    ctx.moveTo(x - 5 * dx + 3 * dy, y - 5 * dy - 3 * dx);
-    ctx.lineTo(x, y);
-    ctx.lineTo(x - 5 * dx - 3 * dy, y - 5 * dy + 3 * dx);
-  };
   function draw() {
     if (painted) ctx.clearRect(0, 0, width, height);
-    const inset = 12 * scale, lock = late.mainTarget?.alive ? late.mainTarget : null;
-    let reserved = -1, avoid = nZones;
-    if (lock) {
-      const sizeX = width / scale, sizeY = height / scale, subject = targetScreen(lock, camera, sizeX, sizeY);
-      if (!subject.inside) {
-        lockMark(targetMark, subject, sizeX, sizeY, 1, 'TRACK');
-        const { x, y } = targetMark;
-        reserved = x <= 12 ? 3 : x >= sizeX - 12 ? 1 : y <= 12 ? 0 : 2;
-        zones[avoid++] = (x - 15) * scale; zones[avoid++] = (y - 15) * scale;
-        zones[avoid++] = (x + 15) * scale; zones[avoid++] = (y + 15) * scale;
-      }
-    }
+    const inset = arrowInset, lock = late.mainTarget?.alive ? late.mainTarget : null;
+    const subject = lock && targetScreen(lock, camera, width, height);
+    const outside = Boolean(subject && !subject.inside);
+    if (outside !== lockEdge) canvas.toggleAttribute('data-lock-edge', lockEdge = outside);
     seen = 0;
     edges.reset();
+    let priority = -1;
+    if (outside) {
+      edgePoint(lockRow, width / 2, height / 2, subject.x, subject.y, width, height, inset);
+      lockRow.angle = Math.atan2(subject.y - height / 2, subject.x - width / 2);
+      lockRow.unit = lock;
+      priority = lockRow.edge;
+      edges.add(lockRow, most);
+    }
+    clock = performance.now();
     for (const enemy of enemies) {
       if (!enemy.alive || seen === count) continue;
       const row = rows[seen++];
       if (row.unit !== enemy) { row.unit = enemy; row.visible = false; row.checked = -Infinity; }
       if (enemy === lock) { row.edge = -2; continue; }
       classify(row, enemy, inset);
-      if (row.edge >= 0) edges.add(row, most - (row.edge === reserved ? 1 : 0));
+      if (row.edge >= 0) edges.add(row, most);
       else if (!enemy.root.visible || row.distance > 250 ** 2) row.edge = -2;
       if (row.edge !== -1) { row.visible = false; row.checked = -Infinity; }
     }
@@ -200,11 +212,15 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
     ctx.strokeStyle = air; ctx.beginPath();
     for (let i = 0; i < seen; i++) if (rows[i].edge === -1 && rows[i].visible && contactColor(rows[i].unit) === air) corners(rows[i]);
     ctx.stroke();
-    edges.place(width, height, inset, zones, avoid, drawArrow);
+    ctx.lineWidth = 2; ctx.strokeStyle = '#0e1214'; ctx.lineJoin = 'round';
+    edges.place(width, height, inset, zones, nZones, drawArrow, priority);
     ctx.globalAlpha = 1;
   }
   function drawArrow(row, x, y) {
-    ctx.strokeStyle = contactColor(row.unit); ctx.beginPath(); arrow(row, x, y); ctx.stroke();
+    const locked = row === lockRow;
+    ctx.globalAlpha = arrowAlpha(field.attacking(row.unit), clock);
+    ctx.fillStyle = locked ? lockColors[lockStatus(field.mainInRange, field.mainAligned)] : contactColor(row.unit);
+    ctx.beginPath(); traceArrow(ctx, x, y, row.angle, arrowSize(locked, phone)); ctx.fill(); ctx.stroke();
   }
 
   function map(ctx, x, z, scale, width, height, size, now) {
