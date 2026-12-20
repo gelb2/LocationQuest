@@ -6,7 +6,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
-import { spawnShockwave, spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
+import { spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
 import { enemies, enemyGroup, hpBgMat } from './assets.js';
 
 
@@ -18,11 +18,9 @@ const jetAbMat = new THREE.MeshBasicMaterial({ color: 0xff9a38, transparent: tru
 const jetShadowMat = new THREE.MeshBasicMaterial({ color: 0x050608, transparent: true, opacity: 0.44, depthWrite: false, side: THREE.DoubleSide });
 const bombMat = new THREE.MeshStandardMaterial({ color: 0x3f4738, roughness: 0.68, metalness: 0.35 });
 const bombNoseMat = new THREE.MeshStandardMaterial({ color: 0xd9b33a, roughness: 0.5, metalness: 0.3 });
-export const strikeWarnMat = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
 
 export const freeFallBombs = [];
 const jetFlares = [];
-export const strikeMarkers = [];
 
 export function buildFighterJetMesh() {
   const root = new THREE.Group();
@@ -157,7 +155,6 @@ const bombShape = (() => {
   fin2.position.z = -1.1; grp.add(fin2);
   return grp;
 })();
-export const strikeRing = new THREE.RingGeometry(2.6, 3.6, 20);
 export const bombParts = bombShape.children;
 
 function spawnFreeFallBomb(pos, vel) {
@@ -165,16 +162,6 @@ function spawnFreeFallBomb(pos, vel) {
   grp.position.copy(pos);
   scene.add(grp);
   freeFallBombs.push({ grp, vel: vel.clone(), age: 0, smokeCd: 0 });
-}
-
-function spawnStrikeMarker(x, z, life = 2.4) {
-  if (field.ready) return; // 지도 전투에는 둥근 표시를 두지 않는다
-  const gy = sampleTerrainHeight(x, z);
-  const ring = new THREE.Mesh(strikeRing, strikeWarnMat.clone());
-  ring.rotation.x = -Math.PI * 0.5;
-  ring.position.set(x, gy + 0.22, z);
-  scene.add(ring);
-  strikeMarkers.push({ mesh: ring, age: 0, life });
 }
 
 function spawnJetFlare(pos, vel) {
@@ -205,7 +192,6 @@ function setupJetSortiePass(e, initialDelay = 0) {
   e.jetFlareCd = 0;
   e.jetBankDir = Math.random() < 0.5 ? -1 : 1;
   e.jetPass = {};
-  e.jetMarkersPlaced = false;
   e.jetVaporCd = 0;
   e.pylonBombs.forEach(b => { b.visible = true; });
 
@@ -299,18 +285,6 @@ export function updateJetEnemy(e, dt) {
 
   // 접근음 → 머리 위 통과음 → 이탈음. 파일이 없으면 원본처럼 통과음 하나만 낸다.
   audio.playJetPass(e.jetPass, -p / e.jetSpeed, e.root.position);
-  // Diegetic impact corridor markers along bombing run
-  if (!e.jetMarkersPlaced && p > -135) {
-    e.jetMarkersPlaced = true;
-    for (let k = -1; k <= 2; k++) {
-      spawnStrikeMarker(
-        e.jetAim.x + e.jetDir.x * (k * 13.5),
-        e.jetAim.z + e.jetDir.z * (k * 13.5),
-        2.35
-      );
-    }
-  }
-
   // Free-fall bomb ripple drop during dive (-68 .. -18)
   if (late.enemyFireEnabled && e.jetBombsLeft > 0 && p >= -72) {
     e.jetBombCd -= dt;
@@ -367,22 +341,6 @@ export function updateJetEnemy(e, dt) {
 }
 
 export function updateFreeFallBombsAndMarkers(dt) {
-  // Update pulsing ground strike warning rings
-  for (let i = strikeMarkers.length - 1; i >= 0; i--) {
-    const sm = strikeMarkers[i];
-    sm.age += dt;
-    if (sm.age >= sm.life) {
-      scene.remove(sm.mesh);
-      sm.mesh.material.dispose();
-      strikeMarkers.splice(i, 1);
-      continue;
-    }
-    const t = sm.age / sm.life;
-    const s = 1.15 - t * 0.45;
-    sm.mesh.scale.set(s, s, 1);
-    sm.mesh.material.opacity = (1 - t) * (0.35 + 0.25 * Math.sin(sm.age * 22));
-  }
-
   // Update decoy flares
   for (let i = jetFlares.length - 1; i >= 0; i--) {
     const fl = jetFlares[i];
@@ -445,10 +403,6 @@ export function updateFreeFallBombsAndMarkers(dt) {
       // Heavy 500lb free-fall bomb detonation!
       spawnImpactExplosion(hitPos, 1.42);
       late.camShake = Math.min(0.65, late.camShake + 0.34);
-      spawnShockwave({
-        pos: new THREE.Vector3(hitPos.x, gy + 0.22, hitPos.z), normal: new THREE.Vector3(0, 1, 0),
-        color: 0xd9a86c, r0: 2.2, r1: 22.0, life: 0.72, opacity: 0.65
-      });
 
       // Collateral destruction on Seoul buildings!
       if (refBuildings.visible) {

@@ -11,7 +11,7 @@ import { brassCasingMat, flameStreams, spawnImpactExplosion, spawnShellCasing, s
 import { matchesTargetMode, spawnProjectile, weaponTargetModes } from '../weapons/guns.js';
 import { CRUSHER_LEVEL, FCS_SPECS, applyScorchedWreckMaterials, crushedWrecks, detachAndFlingTurret, enemies, enemyGroup, wreckMatHeavy, wreckMatLight, wreckScrapGeo } from './assets.js';
 import { addEnemyInstance } from './meshes.js';
-import { freeFallBombs, spawnFighterJetSortie, strikeMarkers } from './jets.js';
+import { freeFallBombs, spawnFighterJetSortie } from './jets.js';
 
 // 앞쪽 모듈이 부르는 함수는 다리(late)에 올려 둔다.
 Object.assign(late, { damageEnemy });
@@ -213,8 +213,6 @@ export function clearAllEnemies() {
   });
   for (let i = freeFallBombs.length - 1; i >= 0; i--) scene.remove(freeFallBombs[i].grp);
   freeFallBombs.length = 0;
-  for (let i = strikeMarkers.length - 1; i >= 0; i--) scene.remove(strikeMarkers[i].mesh);
-  strikeMarkers.length = 0;
   enemies.length = 0;
   for (let i = crushedWrecks.length - 1; i >= 0; i--) {
     const w = crushedWrecks[i];

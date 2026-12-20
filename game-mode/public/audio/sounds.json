@@ -577,6 +577,7 @@
       "priority": 2,
       "maxVoices": 3,
       "loop": null,
+      "lowpass": 300,
       "phases": [
         [
           {
@@ -672,6 +673,7 @@
       "priority": 1,
       "maxVoices": 2,
       "loop": null,
+      "lowpass": 300,
       "phases": [
         [
           {

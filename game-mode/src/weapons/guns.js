@@ -4,7 +4,7 @@ import { after, field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
 import { scene } from '../scene.js';
 import { barrels, muzzleFlashes, podTubeCells, rightMissilePod, turretYaw } from '../tank/hull.js';
-import { brassCasingMat, projectiles, spawnBlastDome, spawnShellCasing, spawnShockwave, spawnSprite } from '../effects/spawn.js';
+import { brassCasingMat, projectiles, spawnShellCasing, spawnSprite } from '../effects/spawn.js';
 
 
 // Per-weapon Rules of Engagement (ROE): 'ground' | 'air' | 'both'
@@ -118,11 +118,6 @@ export function fireMainBarrel(i) {
   const rightDir = new THREE.Vector3(1, 0, 0).transformDirection(barrels[i].grp.matrixWorld).normalize();
   const upDir = new THREE.Vector3(0, 1, 0).transformDirection(barrels[i].grp.matrixWorld).normalize();
 
-  // 1. Wilson-cloud 3D overpressure vapor dome + concentric muzzle shock rings
-  spawnBlastDome({ pos: muzzlePos.clone().addScaledVector(muzzleDir, 2.2), r0: 0.9, r1: 14.5, life: 0.28, opacity: 0.24, vel: muzzleDir.clone().multiplyScalar(14) });
-  spawnShockwave({ pos: muzzlePos.clone().addScaledVector(muzzleDir, 1.0), normal: muzzleDir, color: 0xffe8cc, r0: 0.85, r1: 9.2, life: 0.34, opacity: 0.62, vel: muzzleDir.clone().multiplyScalar(18) });
-  spawnShockwave({ pos: muzzlePos.clone().addScaledVector(muzzleDir, 0.2), normal: muzzleDir, color: 0xc4beb4, r0: 0.65, r1: 6.2, life: 0.46, opacity: 0.40, vel: muzzleDir.clone().multiplyScalar(-6) });
-
   // 2. 3-stage muzzle flame (50% compact scale): small ignition -> overpressure bloom -> pressure & wind collapse
   const blastWind = muzzleDir.clone().multiplyScalar(-4.5)
     .addScaledVector(rightDir, 3.2)
@@ -201,7 +196,6 @@ export function fireMainBarrel(i) {
   // 5. Ground blast-pressure depression fan + 18-puff radial asphalt dust blowout
   const groundPos = new THREE.Vector3(muzzlePos.x, 0.12, muzzlePos.z).addScaledVector(muzzleDir, 3.2);
   groundPos.y = field.ready ? field.height(groundPos.x, groundPos.z, muzzlePos.y) + 0.12 : 0.12;
-  spawnShockwave({ pos: groundPos, normal: new THREE.Vector3(0, 1, 0), color: 0xb8aa98, r0: 1.4, r1: 16.5, life: 0.65, opacity: 0.52 });
   for (let d = 0; d < 18; d++) {
     const ang = (d / 18) * Math.PI * 2 + Math.random() * 0.25;
     const spd = 8 + Math.random() * 11;

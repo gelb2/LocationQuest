@@ -997,13 +997,6 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
 
   audio.playBuildingCollapse(b.isTall);
   late.camShake = Math.min(0.65, late.camShake + (b.isLandmark ? 0.48 : (mode === 'shatter' ? 0.36 : 0.26)));
-  late.spawnShockwave({
-    pos: new THREE.Vector3(b.x, b.baseY + 0.18, b.z), normal: new THREE.Vector3(0, 1, 0),
-    color: mode === 'cake' ? 0xbab4a8 : 0xa8a298,
-    r0: Math.max(b.w, b.d) * 0.45,
-    r1: Math.max(b.w, b.d) * (b.isLandmark ? 3.3 : (mode === 'cake' ? 2.7 : 2.3)),
-    life: b.isTall ? 1.25 : 0.85, opacity: 0.64
-  });
 
   // Persistent ground ruin mound underneath
   b.rubbleMesh = createRubbleMound(b);
