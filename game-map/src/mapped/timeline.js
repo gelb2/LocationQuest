@@ -113,7 +113,7 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   run(false); name(); draw();
 
   return {
-    /** The clock moved elsewhere: by the minute of the day outside, or by the light button of the 2D map. */
+    /** The clock moved elsewhere: by the light button of the 2D map. */
     set(next) { clock = next; draw(); },
     setMode,
     show(on) { bar.hidden = !on; if (!on) run(false); },

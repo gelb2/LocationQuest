@@ -1,6 +1,7 @@
 // 정본: design/landmarks/DONGDAEMUN-CANON.md — 광장·둑·앞길
 import * as THREE from 'three';
-import { dayTimeNow, dayTimes } from '../mapped/day-time.js';
+import { openingLight } from '../mapped/flight-clock.js';
+import { dayTimeOf } from '../sun-path.js';
 import { Parts } from './parts.js';
 import { bakeVerticalAO, chiseled, seeded, turnedProfile } from './mesh-utils.js';
 import { crowd, dress, seat } from './scenery.js';
@@ -311,8 +312,8 @@ export function assembleDongdaemunPlaza(group, plans, ground, solid) {
     }
   }
   if (!people.length) return;
-  const light = new URLSearchParams(globalThis.location?.search).get('light');
-  const time = Object.hasOwn(dayTimes, light) ? light : dayTimeNow();
+  const { clock, named } = openingLight(new URLSearchParams(globalThis.location?.search));
+  const time = named ?? dayTimeOf(clock);
   const looks = Array.from({ length: 5 }, () => []);
   // Interleave both sides so even the night view includes both crowds.
   const size = Math.ceil(people.length / 2);

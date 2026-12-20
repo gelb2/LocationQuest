@@ -1,10 +1,10 @@
 import { mountModeFade } from './mode-fade.js';
 import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
 import { mountExploreChrome } from './explore-chrome.js';
-import { flightClock } from './flight-clock.js';
+import { openingLight } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { dayTimes } from './day-time.js';
-import { clockFor, clockNow, dayTimeOf, readDay, readMinute } from '../sun-path.js';
+import { clockFor, dayTimeOf } from '../sun-path.js';
 import { mountTimeline } from './timeline.js';
 import { loadMappedRing, loadMappedScene, loadRegionPlaces, withRing } from './load-scene.js';
 import { loadTileAreas, loadTileIndex } from './load-tiles.js';
@@ -90,17 +90,13 @@ export function startMappedExplorer(configuration, boot) {
   const indexed=loadTileIndex(base).catch(error=>{console.error(error);return null;});
   let live, watch, network, goal, walked;
   const locate=element('locate');
-  // The 3D sun follows a clock over Seoul: `light=` names one of the four times on today's sun path, `clock=13:51` and `date=12-13` pick a minute and a day,
-  // and with neither the sun moves with the real minute. A place still (`still=1`) keeps the named light whose sun turns to the camera.
-  const named=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):undefined, askedMinute=readMinute(configuration.get('clock'));
-  const today=clockNow(), day=readDay(configuration.get('date'))??today.day, still=configuration.get('still')==='1';
-  let clock=named?clockFor(named,day):{day,minute:askedMinute??today.minute}, following=!named&&askedMinute===undefined&&!configuration.has('date');
-  if(boot){clock=flightClock;following=false;}
+  const { clock: firstClock, named }=openingLight(configuration), still=configuration.get('still')==='1';
+  let clock=firstClock;
   let time=named??dayTimeOf(clock);
   const sun=view=>view==='2d'||(still&&named)?time:clock;
   // The 3D map carries the bar of the day, and the bar takes the place of the light button. A place still and a map inside another page have none.
   const bar=still||window.top!==window?undefined:mountTimeline(document.querySelector('.stage'),{battle,clock,change(next){
-    following=false;clock=next;
+    clock=next;
     renderer?.flow?.(sun(mode));
     nameSoon();
   }});
@@ -636,20 +632,10 @@ export function startMappedExplorer(configuration, boot) {
   light.addEventListener('click',()=>{
     time=nextTime();
     clock=clockFor(time,clock.day);
-    following=false;
     nameTime();
     bar?.set(clock);
     renderer?.light(sun(mode));
   });
-  // A sun on the real clock moves a minute at a time; the 3D map draws its shadows again only once it has moved half a degree.
-  const ticking=setInterval(()=>{
-    if(!following)return;
-    const now=clockNow();
-    if(now.minute===clock.minute&&now.day===clock.day)return;
-    clock=now;time=dayTimeOf(clock);nameTime();bar?.set(clock);
-    if(renderer?.flow)renderer.flow(sun(mode));else renderer?.light(sun(mode));
-  },20000);
-  addEventListener('pagehide',()=>clearInterval(ticking),{once:true});
   function acceptBoot(next, historyChange = false) {
     if(loading||switching)return;
     if(next==='battle'&&!boot.failedWebgl){changeMode(true,historyChange,true);return;}
@@ -689,7 +675,7 @@ export function startMappedExplorer(configuration, boot) {
     else if(boot.choice)acceptBoot(boot.choice);
     return;
   }
-  const first=configuration.get('view')??(battle||['city','region','at','spot','run','light','clock'].some(key=>configuration.has(key))?'3d':null);
+  const first=configuration.get('view')??(battle||['city','region','at','spot','run','light','clock','date'].some(key=>configuration.has(key))?'3d':null);
   if(board)choose('3d');
   else if(first==='2d'||first==='3d')choose(first);
 }

@@ -76,5 +76,13 @@ export function sunLight(clock, { above = false } = {}) {
   // Shade under trees and buildings keeps the sky's light: by day the shadow takes 62% of the sun; a low sun throws long shadows over nearly everything, so near the horizon and under the moon 50%.
   const shadow = altitude < mark ? .5 : .5 + .12 * smooth(mark, 22, altitude);
   const waterDusk = name === 'dusk' ? smooth(-6, 0, altitude) * (1 - smooth(7, 16, altitude)) : 0;
-  return { ...profile, sun, sky, shadow, waterDusk, lamps: name === 'dusk' || name === 'night', ...lampLight(altitude, morning), full: morning ? smooth(16, 20, altitude) : smooth(6, 10, altitude), name, clock, key: `${above ? 'above' : 'eye'}:${altitude < -6 ? 'moon' : Math.round(altitude * 2) + ':' + Math.round(azimuth / 2)}` };
+  const duskBalance = !morning ? smooth(-3, 0, altitude) * (1 - smooth(5, 8, altitude)) : 0;
+  return { ...profile, sun, sky, shadow, waterDusk, duskBalance, lamps: name === 'dusk' || name === 'night', ...lampLight(altitude, morning), full: morning ? smooth(16, 20, altitude) : smooth(6, 10, altitude), name, clock, key: `${above ? 'above' : 'eye'}:${altitude < -6 ? 'moon' : Math.round(altitude * 2) + ':' + Math.round(azimuth / 2)}` };
+}
+
+export function balanceMapDusk(profile) {
+  const weight = profile.duskBalance;
+  if (!weight) return;
+  profile.sun.color = mix(profile.sun.color, '#ffe7cd', .38 * weight);
+  profile.sky.intensity += .18 * weight;
 }

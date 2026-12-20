@@ -10,7 +10,7 @@ import { areaIndex } from '../mapped/area-index.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { makeMarkers } from './markers.js';
 import { measureRendering } from '../render-measure.js';
-import { regionLight, sunLight } from '../lighting.js';
+import { balanceMapDusk, regionLight, sunLight } from '../lighting.js';
 import { dayTimeOf } from '../sun-path.js';
 import { arrivalSubjects, frameShot, lightShot, nearShot, sunReach } from './director.js';
 import { frameBudget } from './frame-budget.js';
@@ -460,6 +460,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       const { camera, target } = flyover ?? battle ?? cameras;
       if (!moving && !flyover && !battle) world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
       const profile = flyover ? flightLight(time) : camera.userData.mapAerial ? sunLight(time, { above: true }) : battle ? typeof time === 'object' ? sunLight(time) : regionLight(time) : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
+      if (!flyover) balanceMapDusk(profile);
       profile.flowing = moving;
       if (!moving) { sunny = sunnyNext = profile.lit ?? 1; easedAt = performance.now(); }
       if (world.board) {

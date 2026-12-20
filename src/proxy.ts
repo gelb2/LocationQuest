@@ -12,7 +12,7 @@ const visitorMark = 'x-lq-visitor-home'
 const edition = process.env.VERCEL_DEPLOYMENT_ID?.replace(/[^\w-]/gu, '').slice(0, 64) || (onCloudflare && deploymentName()) || randomBytes(6).toString('hex')
 const sessionCookies = ['__Host-lq-session', 'lq_session']
 const homeQuery = ['signin', 'next', 'region']
-const mapQuery = ['city', 'battle', 'view', 'region', 'at', 'spot', 'run', 'light', 'clock', 'scene']
+const mapQuery = ['city', 'battle', 'view', 'region', 'at', 'spot', 'run', 'light', 'clock', 'date', 'scene']
 
 function policyFor(scripts: string, operator: boolean) {
   const dev = process.env.NODE_ENV === 'development'
