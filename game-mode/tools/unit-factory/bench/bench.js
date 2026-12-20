@@ -26,7 +26,7 @@ window.shoot = ({ spec, old, tier = 0, shots, ground = true, player = false, tur
   if (unit.turretGrp) { unit.turretGrp.rotation.y = turn.turret ?? 0; unit.barrelRecoilGrp.rotation.x = -(turn.gun ?? 0); }
   if (hideRotor && unit.mainRotor) unit.mainRotor.visible = unit.tailRotor.visible = false;
   shine(unit.root); scene.add(unit.root); if (ground) scene.add(floor);
-  if (player) { shine(tankRoot); scene.add(tankRoot); tankRoot.position.set(-8.5, 0, 0); }
+  if (player) { shine(tankRoot); scene.add(tankRoot); tankRoot.position.set(-9.5, 0, 0); } else tankRoot.removeFromParent();
   const box = new THREE.Box3().setFromObject(unit.root), middle = box.getCenter(new THREE.Vector3()); floor.position.y = Math.min(0, box.min.y);
   return shots.map(({ az, el, roll = 0, far = 16, w = 1200, h = 800, fov = 30, look, focal, centre }) => {
     if (focal) fov = Math.atan(h / 2 / focal) * 360 / Math.PI;

@@ -3,7 +3,7 @@ import { antenna, box, cable, glassBlock, grille, hatch, lamp, lathe, loft, mach
 import { runningGear } from './tank.js';
 
 export const knobs = {
-  high: [1, .8, 1.12], long: [1, .9, 1.02], roof: [.78, .55, .98], clear: [.19, .13, .27], nose: [.5, .28, .68], glacis: [.22, .06, .42], under: [.1, .02, .24], rear: [.02, -.06, .1], rise: [0, -.08, .1], waist: [.52, .36, .72], lean: [.1, 0, .3], belly: [.12, 0, .3], body: [.96, .84, 1], chin: [.5, .2, .8],
+  high: [1, .8, 1.12], long: [1, .9, 1.02], roof: [.78, .55, .98], clear: [.19, .13, .27], nose: [.5, .28, .68], glacis: [.22, .06, .42], under: [.1, .02, .24], rear: [.02, -.06, .1], rise: [0, -.08, .1], waist: [.52, .36, .72], lean: [.1, 0, .3], belly: [.12, 0, .3], body: [.96, .84, 1], chin: [.5, .2, .8], blunt: [.08, 0, .3], rearCut: [.04, 0, .2], crown: [0, -.06, .08],
   wheelR: [.2, .15, .27], first: [.34, .22, .44], last: [-.32, -.45, -.2], pairA: [0, -.05, .05], pairB: [0, -.05, .05], tread: [.13, .09, .18],
   idler: [.42, .34, .47], idlerY: [.3, .2, .42], drive: [-.43, -.48, -.34], driveY: [.3, .2, .42], track: [.16, .12, .2], skirt: [.36, .2, .55], skirtFront: [.44, .3, .5], skirtBack: [-.44, -.5, -.2],
   ring: [0, -.22, .18], turLong: [.3, .12, .46], turWide: [.62, .3, .85], turHigh: [.2, .06, .34], turSlope: [.2, .02, .5], turShift: [.45, .3, .62], over: [.1, -.3, .34], gunY: [.5, .3, .75], top: [.05, 0, .2], offset: [0, -.12, .12],
@@ -16,12 +16,11 @@ export function carrier(yard, { size, k: given = {}, has = {}, count = {} }) {
   yard.frame('body', 'root', [0, 0, 0]); const B = 'body', tw = (wheeled ? k.tread : k.track) * W, gx = W / 2 - tw / 2 - .03, inner = W - tw * 2 - .14, brow = roof + k.rise * H * .5, tail = -Z + k.rear * L;
 
   // 몸통: 배 바닥에서 허리까지 벌어지고 지붕으로 좁아지는 세 고리. 앞코와 앞 비탈은 옆모습에서 온다.
-  const cut = [[-Z, 0], [tail, 1], [gz, 1], [Z, 0]]; void cut;
   const shell = (x, y, zr, zf) => [[x, y, zr], [x, y, zf], [-x, y, zf], [-x, y, zr]];
-  const upper = [shell(hw - .02, Math.min(waist, nose) - .12, -Z + .03, mix(Z, gz, .08)), shell(hw, Math.min(waist, nose), -Z + .01, Z - .03), shell(hw, waist, mix(-Z, tail, .5), mix(Z, gz, Math.max(0, (waist - nose) / Math.max(.05, brow - nose)))), shell(hw - lean, roof, tail, gz)];
+  const blunt = k.blunt * H, lip = Math.min(waist, nose), upper = [shell(hw - .02, lip - .1 - blunt, -Z + .03 + k.rearCut * L * .3, Z - .05), shell(hw, lip, -Z + .01, Z - .03), shell(hw, waist, mix(-Z, tail, .5), mix(Z, gz, Math.max(0, (waist - nose) / Math.max(.05, brow - nose)))), shell(hw - lean, roof, tail, gz)].map((ring, i, all) => i === all.length - 1 ? ring.map(([x, y, z]) => [x, z < 0 ? y + k.crown * H : y, z]) : ring);
   if (waist - nose < .03) upper.splice(2, 1);
   yard.add(loft(upper.map(r => [r[0], r[1], r[2], r[3]]), { crease: .3 }), 'paint', { frame: B, to: 2, plate: true });
-  yard.add(side([[-Z + .1, low], [Z - k.under * L, low], [Z - .03, mix(low, nose, .8)], [Z - .1, Math.min(waist, nose)], [-Z + .06, Math.min(waist, nose)]], inner * (1 - (wheeled ? k.belly : 0) * .4), { bevel: .04, lean: y => wheeled ? k.belly * hw * .5 * Math.max(0, 1 - (y - low) / Math.max(.1, nose - low)) : 0 }), 'paint', { frame: B, to: 2, plate: true });
+  yard.add(side([[-Z + .1 + k.rearCut * L, low], [Z - k.under * L, low], [Z - .04, Math.max(low + .1, lip - .08 - blunt)], [Z - .1, lip], [-Z + .06, lip], [-Z + .06, mix(low, lip, .55)]], inner * (1 - (wheeled ? k.belly : 0) * .4), { bevel: .04, lean: y => wheeled ? k.belly * hw * .5 * Math.max(0, 1 - (y - low) / Math.max(.1, nose - low)) : 0 }), 'paint', { frame: B, to: 2, plate: true });
   const slope = Math.atan2(brow - nose, Math.max(.05, Z - gz)), on = t => [mix(Z - .03, gz, t), mix(nose, roof, t)];
 
   // 앞: 물막이 판, 조종수 해치, 전조등, 고리
@@ -30,7 +29,7 @@ export function carrier(yard, { size, k: given = {}, has = {}, count = {} }) {
   for (const s of [-1, 1]) {
     const [lz, ly] = on(.16); lamp(yard, { frame: B, at: [s * hw * .72, ly + .09, lz] }); shackle(yard, { frame: B, at: [s * hw * .42, nose - .16, Z - .06] });
     lamp(yard, { frame: B, at: [s * hw * .84, waist + .05, -Z - .02], lens: 'tail', w: .14, h: .1, back: true });
-    yard.add(box(.02, .16, .24, .006), 'steel', { frame: B, at: [s * (hw + .12), roof - .02, gz + .1], to: 0 }); yard.add(cable([[s * (hw - lean), roof - .08, gz + .02], [s * (hw + .06), roof - .04, gz + .08], [s * (hw + .12), roof - .02, gz + .1]], .012), 'steel', { frame: B });
+    yard.add(box(.02, .16, .24, .006), 'steel', { frame: B, at: [s * (hw + .12), roof - .02, gz + .1], thin: true }); yard.add(cable([[s * (hw - lean), roof - .08, gz + .02], [s * (hw + .06), roof - .04, gz + .08], [s * (hw + .12), roof - .02, gz + .1]], .012), 'steel', { frame: B, thin: true });
   }
   // 뒤: 병력 문(램프)과 손잡이, 옆: 상자와 손잡이 줄, 위: 병력 해치와 엔진 격자
   const doorH = (roof - low) * .72; yard.add(box(inner * .74, doorH, .06, .02), 'paint', { frame: B, at: [0, low + doorH * .58, -Z - .01], rot: [Math.atan2(tail + Z, roof - low) * .5, 0, 0], to: 1, plate: true }); yard.add(box(.42, doorH * .66, .03, .01), 'paint', { frame: B, at: [.12, low + doorH * .58, -Z - .05], plate: true });

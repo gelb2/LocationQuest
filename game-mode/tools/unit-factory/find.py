@@ -1,7 +1,7 @@
 """1. 찾기: 위키백과 제원표와 위키데이터에서 치수를, 위키미디어 공용에서 이용 조건이 적힌 사진과 도면을 받는다."""
-import html, re, urllib.parse
+import html, json, re, urllib.parse
 from collections import Counter
-from common import api, digest, fetch, folder, say, search, slug, write
+from common import CACHE, api, digest, fetch, folder, read, say, search, slug, write
 
 FREE = re.compile(r'^(public domain|pd|cc0|cc[ -]by([ -]sa)?[ -]\d|cc-by|cc by|ogl|no restrictions|attribution$|kogl)', re.I)
 SKIP = re.compile(r'interior|cockpit|inside|driver.?s|simulat|engine|turbine|seat|crew|portrait|ceremon|badge|insignia|patch|logo|map|chart|graph|wreck|destroy|damag|burn|crash|toy|model kit|scale model|museum sign|round|ammun|missile launch|maintenance|mechanic|repair|soldiers? (eat|sit|talk|stand)|audio|video|locator|operators?\b|flag|\bgun tube\b|muzzle|radar|helmet|pilot|painting|game|stamp|loading|orthographic projection', re.I)
@@ -114,6 +114,11 @@ def sizes(unit, title, rev, text, item):
     return out, commons
 
 
+# 그 기종이라고 적혀 있어도 모양을 재는 데 쓰지 않는 것: 시제차, 여럿을 견준 그림, 다른 기종을 늘어놓은 것
+OLDER = re.compile(r'prototype|\bXM-?1\b|\b19[4-8]\d\b|pre-?production|demonstrator', re.I)  # 같은 기종의 다른 때: 낮은 무게로만 쓴다
+OTHER = re.compile(r'\bvs\.?\b|versus|comparison|compared|silhouette|mock-?up|concept|export|variant table|icon\b', re.I)
+
+
 def names_of(unit):
     """찾을 이름들: 기종 이름, 목록에 적은 다른 이름, 이름 속의 형식 번호(KF-21 처럼 글자와 숫자가 함께 든 낱말)."""
     names = [unit['name'], *unit.get('search', [])]
@@ -126,7 +131,7 @@ def words(unit):
 
 
 def hunt(unit, commons):
-    names, titles, marks = names_of(unit), Counter(), words(unit)
+    names, titles, marks, inside = names_of(unit), Counter(), words(unit), set()
     plain = lambda s: re.sub(r'[^a-z0-9]', '', s.lower())
     categories = [commons] if commons else []
     for name in names:
@@ -136,6 +141,7 @@ def hunt(unit, commons):
                 elif title.startswith('File:'): titles[title] += 1
     # 세부 형식의 이름이 든 분류를 먼저 본다.
     categories = sorted(dict.fromkeys(categories), key=lambda c: -any(m in plain(c) for m in marks))
+    close_in = set()
     seen, queue = set(), [(c, 0) for c in categories if c == commons or any(m in plain(c) for m in marks)]
     while queue and len(seen) < 9:
         name, depth = queue.pop(0)
@@ -145,11 +151,12 @@ def hunt(unit, commons):
             if member['ns'] == 14:
                 below = member['title'][9:]
                 if depth < 2: queue.insert(0, (below, depth + 1)) if any(m in plain(below) for m in marks) else queue.append((below, depth + 1))
-            else: titles[member['title']] += 1 + close
+            else: titles[member['title']] += 1 + close; inside.add(member['title']); close > 1 and close_in.add(member['title'])
     ranked = []
     for title, hits in titles.items():
-        if not re.search(r'\.(jpe?g|png|svg)$', title, re.I) or SKIP.search(title): continue
-        point = min(hits, 6) + 6 * any(m in plain(title) for m in marks) + 8 * bool(DRAWN.search(title)) + 3 * bool(SIDE.search(title))
+        if not re.search(r'\.(jpe?g|png|svg)$', title, re.I) or SKIP.search(title) or OTHER.search(title): continue
+        if title not in inside and not any(m in plain(title) for m in marks): continue  # 낱말만 비슷한 엉뚱한 사진
+        point = min(hits, 6) + 6 * any(m in plain(title) for m in marks) + 5 * (title in close_in) + 8 * bool(DRAWN.search(title)) + 3 * bool(SIDE.search(title))
         ranked.append((point, title))
     ranked.sort(key=lambda x: (-x[0], x[1]))
     # 한 행사에서 연달아 찍은 사진은 셋까지만 쓴다.
@@ -159,7 +166,21 @@ def hunt(unit, commons):
         if stems[stem] >= 3: continue
         stems[stem] += 1
         chosen.append(title)
-    return chosen[:200], sorted(seen)
+    return chosen[:200], sorted(seen), close_in
+
+
+def more(unit, have):
+    """공용에 사진이 모자란 기종은 오픈버스(플리커 들의 공개 사진)에서 채운다. 하루에 열 번까지만 물을 수 있어 모자랄 때만 묻는다."""
+    marks, out = words(unit), []
+    path = CACHE / 'api' / f"{digest(['openverse', names_of(unit)[-1]])}.json"
+    if not path.is_file():
+        try: write(path, json.loads(fetch('https://api.openverse.org/v1/images/?' + urllib.parse.urlencode({'q': names_of(unit)[-1], 'license': 'by,by-sa,cc0,pdm', 'page_size': 20}), 1, 1)))
+        except Exception as error: say('  오픈버스를 건너뜀:', str(error)[:80]); return out
+    for hit in read(path)['results']:
+        text = re.sub(r'[^a-z0-9]', '', (hit['title'] or '').lower() + ' '.join(t['name'] for t in hit.get('tags') or []).lower())
+        if hit['provider'] == 'wikimedia' or (hit['width'] or 0) < 800 or not any(m in text for m in marks) or re.search(r'lego|chibi|plastic model|toy|1/\d\d', (hit['title'] or '') + ' '.join(t['name'] for t in hit.get('tags') or []), re.I): continue
+        out.append({'title': 'File:' + (hit['title'] or hit['id']), 'url': hit['url'], 'page': hit['foreign_landing_url'], 'licence': f"CC {hit['license'].upper()} {hit['license_version'] or ''}".strip(), 'licenceUrl': hit['license_url'], 'author': hit['creator'] or ''})
+    return out
 
 
 def run(unit, options):
@@ -167,7 +188,7 @@ def run(unit, options):
     title, rev, text, item = article_of(unit)
     if not title: raise RuntimeError('제원표가 있는 위키백과 글을 찾지 못했다')
     dims, commons = sizes(unit, title, rev, text, item)
-    chosen, categories = hunt(unit, commons)
+    chosen, categories, close_in = hunt(unit, commons); marks = words(unit)
     photos, unknown, want = [], 0, options.get('photos', 72)
     (home / 'photos').mkdir(exist_ok=True)
     for at in range(0, len(chosen), 50):
@@ -185,7 +206,14 @@ def run(unit, options):
             if not path.is_file():
                 try: path.write_bytes(fetch(info.get('thumburl') or info['url'], .6, 3))
                 except Exception as error: say('  못 받음', name[:60], str(error)[:60]); continue
-            photos.append({'file': path.name, 'title': name, 'page': 'https://commons.wikimedia.org/wiki/' + urllib.parse.quote(name.replace(' ', '_')), 'licence': licence, 'licenceUrl': meta.get('LicenseUrl', ''), 'author': re.sub(r'\s+', ' ', meta.get('Artist', ''))[:120], 'drawn': bool(DRAWN.search(name)), 'text': re.sub(r'\s+', ' ', meta.get('ImageDescription', ''))[:300]})
+            photos.append({'file': path.name, 'title': name, 'page': 'https://commons.wikimedia.org/wiki/' + urllib.parse.quote(name.replace(' ', '_')), 'licence': licence, 'licenceUrl': meta.get('LicenseUrl', ''), 'author': re.sub(r'\s+', ' ', meta.get('Artist', ''))[:120], 'drawn': bool(DRAWN.search(name)), 'own': not OLDER.search(name) and (name in close_in or any(m in re.sub(r'[^a-z0-9]', '', (name + meta.get('ImageDescription', '')).lower()) for m in marks)), 'text': re.sub(r'\s+', ' ', meta.get('ImageDescription', ''))[:300]})
+    if len(photos) < 40:
+        for extra in more(unit, len(photos)):
+            path = home / 'photos' / f"{digest([extra['url']])}.jpg"
+            if not path.is_file():
+                try: path.write_bytes(fetch(extra['url'], .5, 2))
+                except Exception: continue
+            photos.append({'file': path.name, **{k: v for k, v in extra.items() if k != 'url'}, 'drawn': False, 'own': True, 'text': ''})
     (home / 'article.txt').write_text(text)
     data = write(home / '1-find.json', {'unit': unit['id'], 'article': title, 'revision': rev, 'wikidata': item, 'sizes': dims, 'categories': categories, 'photos': photos, 'unknownLicence': unknown})
     return f'치수 {len(dims)}개, 사진 {len(photos)}장, 이용 조건을 몰라 뺀 것 {unknown}장', data

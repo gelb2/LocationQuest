@@ -3,8 +3,8 @@ import { alongTrack, antenna, basket, box, cable, glassBlock, grille, hatch, lam
 
 /** 사진에 맞춰 움직이는 값: [처음 값, 아래 끝, 위 끝]. 높이는 전체 높이, z 는 차체 길이, 너비는 전체 너비에 대한 비다. */
 export const knobs = {
-  high: [1, .84, 1.1], long: [.8, .68, 1],   deck: [.6, .48, .74], clear: [.18, .14, .25], nose: [.42, .26, .55], glacis: [.17, .04, .36], under: [.09, .03, .2], brow: [0, -.1, .06], engine: [.02, -.02, .12], engineFrom: [-.2, -.34, -.05], tail: [.02, -.04, .1], body: [.93, .82, 1],
-  ring: [-.01, -.12, .12], turFront: [.25, .12, .36], turRear: [.36, .16, .5], turWide: [.88, .55, 1], turNose: [.42, .2, .85], turTail: [.8, .4, 1], shoulderF: [.1, 0, .28], shoulderR: [-.14, -.4, .02], turLean: [.07, 0, .26], bustle: [.1, 0, .5], roofFront: [.1, 0, .6], roofRear: [.02, 0, .3], wedge: [.45, .1, .9],
+  high: [1, .97, 1.03], long: [.8, .68, 1],   deck: [.6, .48, .74], clear: [.18, .14, .25], nose: [.42, .26, .55], glacis: [.17, .04, .36], under: [.09, .03, .2], brow: [0, -.1, .06], engine: [.02, -.02, .12], engineFrom: [-.2, -.34, -.05], tail: [.02, -.04, .1], body: [.93, .82, 1],
+  ring: [-.01, -.12, .12], turFront: [.25, .12, .36], turRear: [.36, .16, .5], turWide: [.88, .55, 1], turNose: [.42, .2, .85], turTail: [.8, .4, 1], shoulderF: [.1, 0, .28], shoulderR: [-.14, -.4, .02], turLean: [.07, 0, .26], bustle: [.1, 0, .5], roofFront: [.2, 0, .62], roofMid: [.03, 0, .3], roofRear: [.02, 0, .3], wedge: [.35, .04, .9], rake: [.03, -.03, .15], chin: [.02, -.02, .12],
   gunY: [.5, .25, .72], over: [.22, .02, .4], evac: [.47, .25, .75],
   wheelR: [.135, .1, .17], first: [.33, .2, .41], last: [-.3, -.4, -.2], idler: [.43, .36, .47], idlerY: [.3, .2, .4], drive: [-.43, -.48, -.36], driveY: [.31, .2, .42], track: [.17, .12, .2],
   skirt: [.36, .2, .52], skirtFront: [.46, .3, .5], skirtBack: [-.4, -.5, -.2], cupX: [.2, .1, .3], cupZ: [-.02, -.16, .08], top: [.08, 0, .24],
@@ -14,7 +14,7 @@ export const poses = { turret: [0, -Math.PI, Math.PI], gun: [0, -.15, .3] };
 
 export function tank(yard, { size, k: given = {}, has = {}, count = {} }) {
   const k = Object.fromEntries(Object.entries(knobs).map(([name, [value]]) => [name, given[name] ?? value]));
-  const L = size.hull ?? size.length * k.long, W = size.width, H = size.height * k.high, Z = L / 2, deck = k.deck * H, low = k.clear * H, nose = k.nose * H, tw = k.track * W, gx = W / 2 - tw / 2 - .05;
+  const L = size.hull ?? size.length * k.long, W = size.width, tall = size.height / size.width > .74, H = size.height * k.high * (tall ? .82 : 1), Z = L / 2, deck = k.deck * H, low = k.clear * H, nose = k.nose * H, tw = k.track * W, gx = W / 2 - tw / 2 - .05;
   yard.frame('body', 'root', [0, 0, 0]);
   const B = 'body', hullW = W * k.body, inner = W - tw * 2 - .16, shelf = mix(low, deck, .5), engineY = deck + k.engine * H, gz = Z - k.glacis * L, brow = deck + k.brow * H;
 
@@ -53,29 +53,39 @@ export function tank(yard, { size, k: given = {}, has = {}, count = {} }) {
   runningGear(yard, { L, H, k, n, gx, tw, inner, R, frontDrive: has.frontDrive, pitch: size.pitch });
 
   // 옆 치마: 앞쪽은 두꺼운 장갑, 뒤쪽은 얇은 판
-  const top = deck - .04, sk = k.skirt * H, z0 = k.skirtBack * L, z1 = k.skirtFront * L, panels = count.skirts ?? 7, pl = (z1 - z0) / panels;
+  const top = deck - .04, sk = k.skirt * H, z0 = k.skirtBack * L, z1 = k.skirtFront * L, heavyN = 3, thinN = (count.skirts ?? 7) - heavyN, heavyL = (z1 - z0) * .46, joints = [z0]; for (let i = 1; i <= thinN; i++) joints.push(z0 + (z1 - z0 - heavyL) * i / thinN); for (let i = 1; i <= heavyN; i++) joints.push(z1 - heavyL + heavyL * i / heavyN);
   for (const s of [-1, 1]) {
     yard.add(box(W / 2 - inner / 2 + .02, .05, L * .94, .012), 'paint', { frame: B, at: [s * (W / 4 + inner / 4 - .02), deck - .05, -L * .012], to: 1 });
-    for (let i = 0; i < panels; i++) {
-      const heavy = i >= panels - 3, t = heavy ? .07 : .03, z = z0 + pl * (i + .5), cut = i === 0 ? .14 * H : 0, px = s * (W / 2 - t / 2);
-      yard.add(side([[-pl / 2 + .008, sk + cut], [pl / 2 - .008, sk], [pl / 2 - .008, top], [-pl / 2 + .008, top]], t, { bevel: .012 }), 'paint', { frame: B, at: [px, 0, z], to: 2, plate: true });
-      for (const e of [-.32, .32]) { yard.add(box(.025, .16, .07, .006), 'steel', { frame: B, at: [px + s * (t / 2 + .012), top - .12, z + e * pl] }); yard.add(tube(.02, .02, .03, 6, 'x'), 'steel', { frame: B, at: [px + s * (t / 2 + .014), sk + .12 + cut, z + e * pl] }); }
-      if (has.era && i > 0) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) yard.add(box(.12, (top - sk) * .42, pl * .44, .015), 'paint', { frame: B, at: [s * (W / 2 + .05), mix(sk, top, .27 + b * .46), z + (a - .5) * pl * .48], to: 1 });
+    for (let i = 0; i < joints.length - 1; i++) {
+      const heavy = i >= thinN, a = joints[i] + .008, b = joints[i + 1] - .008, pl = b - a, z = (a + b) / 2, t = heavy ? .1 : .022, px = s * (W / 2 - (heavy ? .05 : .075)), low = heavy ? sk : sk + .035 * H, first = i === 0, last = i === joints.length - 2;
+      const shape = [[-pl / 2, low + (first ? .15 * H : 0)], [first ? -pl * .12 : -pl / 2, low], [last ? pl * .22 : pl / 2, low], [pl / 2, low + (last ? .1 * H : 0)], [pl / 2, top], [-pl / 2, top]].filter((p, n, all) => Math.hypot(p[0] - all[(n + 1) % all.length][0], p[1] - all[(n + 1) % all.length][1]) > .01);
+      yard.add(side(shape, t, { bevel: heavy ? .022 : .006 }), 'paint', { frame: B, at: [px, 0, z], to: 2, plate: true });
+      const face = px + s * t / 2;
+      if (heavy) { // 두꺼운 장갑판: 위아래 걸쇠와 들어 올리는 고리
+        for (const e of [-.3, .3]) { yard.add(box(.035, .12, .16, .01), 'paint', { frame: B, at: [face + s * .014, top - .1, z + e * pl] }); yard.add(tube(.024, .024, .05, 8, 'x'), 'steel', { frame: B, at: [face + s * .022, top - .1, z + e * pl] }); yard.add(tube(.02, .02, .03, 6, 'x'), 'steel', { frame: B, at: [face + s * .01, low + .1, z + e * pl] }); }
+      } else { // 얇은 고무·강판: 경첩과 세로 주름
+        yard.add(box(.02, .05, pl * .9, .004), 'steel', { frame: B, at: [face + s * .008, top - .05, z] }); for (const e of [-.28, .28]) yard.add(box(.018, (top - low) * .62, .035, .004), 'paint', { frame: B, at: [face + s * .008, mix(low, top, .46), z + e * pl] });
+      }
+      if (has.era && !first) for (let m = 0; m < 2; m++) for (let n = 0; n < 2; n++) yard.add(box(.12, (top - sk) * .42, pl * .44, .015), 'paint', { frame: B, at: [s * (W / 2 + .05), mix(sk, top, .27 + n * .46), z + (m - .5) * pl * .48], to: 1 });
     }
   }
   if (has.era) for (let r = 0; r < 3; r++) for (let c = -3; c <= 3; c++) if (Math.abs(c * .36 - dx) > .5 || r < 2) onGlacis(box(.32, .1, .3, .015), 'paint', c * .36, .22 + r * .25, .07, { to: 1 });
 
   // 포탑: 위에서 본 여덟 모서리를 아래·어깨·지붕 세 높이로 쌓는다
   const tz = k.ring * L, T = 'turret', base = deck + .05, roof = H - base; yard.frame(T, B, [0, base, tz]);
-  const f = k.turFront * L, r = -k.turRear * L, w = k.turWide * W / 2, lean = k.turLean * W / 2, plan = [[k.turTail * w, r], [w, Math.max(r + .25, k.shoulderR * L)], [w, Math.min(f - .2, k.shoulderF * L)], [k.turNose * w, f]];
-  const ringAt = (y, inset, pull = 0) => mirrorRing(plan.map(([x, z], i) => [Math.max(.12, x - inset), typeof y === 'function' ? y(z) : y, z - (i === 3 ? pull : i === 0 ? -pull * .25 : 0)]));
-  const roofY = z => roof - (z > 0 ? k.roofFront * roof * Math.pow(Math.max(0, z / f), 1.4) : k.roofRear * roof * Math.max(0, z / r)), lowY = z => z < -.2 * L * .9 ? k.bustle * roof : 0, waist = k.wedge * roof;
-  const shoulder = z => Math.max(Math.min(waist, roofY(z) - .08), lowY(z) + .05);
-  yard.add(loft([ringAt(lowY, lean * .5 + .03, has.wedge ? .55 : .12), ringAt(shoulder, 0), ringAt(z => roofY(z) - .03, lean * .92, .05), ringAt(roofY, lean + .03, .09)], { crease: .3 }), 'paint', { frame: T, to: 2, plate: true });
+  const f = k.turFront * L, r = -k.turRear * L, w = k.turWide * W / 2, lean = k.turLean * W / 2, sR = Math.max(r + .25, k.shoulderR * L), sF = Math.min(f - .2, k.shoulderF * L), line = [[r, k.turTail * w], [sR, w], [sF, w], [f, k.turNose * w]];
+  const along1 = (points, z) => { for (let i = 1; i < points.length; i++) if (z <= points[i][0] || i === points.length - 1) { const [a, p] = points[i - 1], [b, q] = points[i]; return mix(p, q, b > a ? (z - a) / (b - a) : 0); } };
+  // 지붕은 네 곳의 높이로 정한다: 뒤, 뒤어깨, 앞어깨, 앞끝. 뒤로 내민 버슬은 바닥이 들려 있다.
+  const roofLine = [[r, roof * (1 - k.roofRear)], [sR, roof], [sF, roof * (1 - k.roofMid)], [f, roof * (1 - Math.max(k.roofFront, k.roofMid))]], roofY = z => along1(roofLine, Math.max(r, Math.min(f, z)));
+  const bz = Math.max(r + .3, -1.25), lowY = z => z < bz + .01 ? k.bustle * roof : 0, waist = k.wedge * roof, zs = [...new Set([r, bz, Math.min(bz + .18, f - .4), sR, sF, (sF + f) / 2, f].map(z => +z.toFixed(3)))].sort((a, b) => a - b);
+  const shoulder = z => Math.max(Math.min(waist, roofY(z) - .08), lowY(z) + .05), front = z => z > sF - .002 ? 1 : 0;
+  // 고리마다 옆으로 들어간 만큼(inset)과 앞볼이 뒤로 누운 만큼(pull)이 다르다. 앞볼은 통째로 물러나 한 평면을 지킨다.
+  const ringAt = (y, inset, pull) => mirrorRing(zs.map(z => [Math.max(.12, along1(line, z) - inset), y(z), z - pull * front(z) + (z === r ? inset * .25 : 0)]));
+  yard.add(loft([ringAt(lowY, lean * .3 + .03, k.chin * L), ringAt(shoulder, 0, 0), ringAt(z => roofY(z) - .03, lean * .95, k.rake * L), ringAt(roofY, lean + .03, k.rake * L + .04)], { crease: .3 }), 'paint', { frame: T, to: 2, plate: true });
   yard.add(tube(Math.min(w * .82, 1.12), Math.min(w * .86, 1.16), .16, yard.seg(30), 'y'), 'steel', { frame: T, at: [0, -.02, 0], to: 1 });
 
   // 포방패와 포. 포신은 뒤로 밀리는 무리에 있다.
-  const gy = k.gunY * roof, mz = f - .12, cal = size.calibre ?? .12, ro = cal * .5 + .035, tip = Z + k.over * L - tz;
+  const gy = k.gunY * roof, mz = f - Math.max(0, k.rake) * L * .5 - .12, cal = size.calibre ?? .12, ro = cal * .5 + .035, tip = Z + k.over * L - tz;
   yard.frame('gun', T, [0, gy, 0]);
   yard.add(loft([mirrorRing([[.46, -.3 * roof, 0], [.46, .3 * roof, 0]]), mirrorRing([[.4, -.26 * roof, .28], [.4, .24 * roof, .28]]), mirrorRing([[.24, -.17 * roof, .5], [.24, .16 * roof, .5]])].map(ring => ring.map(([x, y, z]) => [x * (cal > .06 ? 1 : .6), y, z])), { crease: .3 }), 'paint', { frame: T, at: [0, gy, mz - .18], to: 1, plate: true });
   const g0 = mz + .1, gl = tip - g0, ez = g0 + gl * k.evac;
@@ -92,24 +102,28 @@ export function tank(yard, { size, k: given = {}, has = {}, count = {} }) {
   if (has.station !== false) weaponStation(yard, { frame: T, x: side1 * cx, y: cy + .08, z: cz + .62, size: Math.min(1.1, .55 + rise * 1.2) });
   hatch(yard, { frame: T, x: side1 * cx, y: cy, z: cz, r: .38, periscopes: 8, h: .16 });
   if (!has.autoloader) { hatch(yard, { frame: T, x: -side1 * cx, y: at(0, cz - .2)[1], z: cz - .2, r: .34, periscopes: 1 }); machineGun(yard, { frame: T, at: [-side1 * (cx + .1), at(0, cz)[1] + .34, cz + .35], length: .7, r: .016, box: [.09, .12, .42] }); }
-  yard.add(lathe([[0, .2], [.16, .2], [.18, .17], [.2, .2], [.46, .19], [.5, .14], [.5, 0]], yard.seg(16), 'y', .3), 'paint', { frame: T, at: at(-side1 * cx * 1.05, f * .42), to: 1 });
-  yard.add(box(.22, .15, .02, .004), 'lens', { frame: T, at: [-side1 * cx * 1.05, roofY(f * .42) + .32, f * .42 + .19] });
+  const eye = tall ? size.height - base - roofY(f * .42) + .01 : .5; if (tall) yard.real = { height: size.height };
+  yard.add(lathe([[0, .2], [eye * .32, .2], [eye * .36, .17], [eye * .4, .2], [eye * .92, .19], [eye, .14], [eye, 0]], yard.seg(16), 'y', .3), 'paint', { frame: T, at: at(-side1 * cx * 1.05, f * .42), to: 1 });
+  yard.add(box(.22, .15, .02, .004), 'lens', { frame: T, at: [-side1 * cx * 1.05, roofY(f * .42) + eye * .66, f * .42 + .19] });
   const sx = side1 * cx * .98, sz = f * .5; yard.add(box(.5, .26, .62, .03), 'paint', { frame: T, at: [sx, roofY(sz) + .1, sz], to: 1, plate: true }); yard.add(box(.36, .16, .02, .004), 'lens', { frame: T, at: [sx, roofY(sz) + .11, sz + .315] });
   for (const s of [-1, 1]) { // 탄약칸 덮개, 손잡이, 연막탄, 안테나
-    yard.add(box(w * .62, .03, Math.max(.4, -r * .34), .01), 'paint', { frame: T, at: [s * w * .36, roofY(r * .72) + .012, r * .68], rot: [-Math.atan2(k.roofRear * roof, -r), 0, 0], plate: true });
+    yard.add(box(w * .62, .03, Math.max(.4, -r * .34), .01), 'paint', { frame: T, at: [s * w * .36, roofY(r * .72) + .012, r * .68], rot: [-Math.atan2((roof - roofY(r)), sR - r), 0, 0], plate: true });
     yard.add(cable([[s * (w - lean) * .96, roof * .93, r * .25], [s * (w - lean + .08), roof * .9, r * .28], [s * (w * .98 - lean + .06), roof * .9, r * .78], [s * (w * .95 - lean), roof * .9, r * .82]], .014, 5, 5), 'steel', { frame: T });
-    smoke(yard, { frame: T, at: [s * (mix(w, k.turNose * w, .45) + .02), roof * .62, mix(Math.min(f - .2, k.shoulderF * L), f, .42)], s });
+    smoke(yard, { frame: T, at: [s * (along1(line, sF - .4) - lean * .5 + .05), roof * .56, sF - .42], s });
     antenna(yard, { frame: T, at: [s * k.turTail * w * .82, roofY(r * .93), r * .93], h: s > 0 ? 2.1 : 1.7 });
-    yard.add(box(.1, roof * .34, Math.max(.5, -r * .5), .02), 'paint', { frame: T, at: [s * (w * .97 - lean * .3), roof * .5, r * .5], to: 1, plate: true });
-    for (const t of [.3, .5, .7]) yard.add(box(.02, .05, .12, .004), 'steel', { frame: T, at: [s * (w * 1 - lean * .3 + .04), roof * .62, r * t] });
+    // 옆면에 붙은 짐 상자와 걸쇠는 비탈진 면을 따라 눕는다.
+    const tilt = Math.atan2(lean, roof - waist), faceX = (y, z) => along1(line, z) - lean * Math.max(0, (y - waist) / (roof - waist)), bl = Math.min(1.1, (sR - r) * .42), sz1 = mix(r, sR, .45);
+    for (const z of [sz1 - bl * .56, sz1 + bl * .56]) { const y = roof * .55; yard.add(box(.16, roof * .36, bl, .022), 'paint', { frame: T, at: [s * (faceX(y, z) + .05), y, z], rot: [0, 0, s * tilt], to: 1, plate: true }); yard.add(box(.02, .07, .05, .006), 'steel', { frame: T, at: [s * (faceX(y, z) + .135), y + roof * .1, z] }); }
+    for (const z of [mix(sR, sF, .3), mix(sR, sF, .75)]) yard.add(box(.05, .05, .2, .01), 'steel', { frame: T, at: [s * (faceX(roof * .8, z) + .015), roof * .8, z], rot: [0, 0, s * tilt] });
   }
   if (has.era) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const t = (i + .5) / 3, x = mix(w, k.turNose * w, t), z = mix(k.shoulderF * L, f, t); yard.add(loft([mirrorRing([[.2, 0, -.16], [.2, 0, .16]]), mirrorRing([[.2, roof * .5, -.06], [.2, roof * .5, .1]])].map(q => q.map(([a, b, c]) => [a, b, c]))), 'paint', { frame: T, at: [s * (x + .06), roof * .2, z], rot: [0, s * Math.atan2(w - k.turNose * w, f - k.shoulderF * L) * -1 + s * Math.PI / 2, 0], to: 1 }); }
   basket(yard, { frame: T, w: k.turTail * w * 1.8, h: roof * .52, d: Math.max(.35, L * .06), at: [0, k.bustle * roof + roof * .12, r - .02] });
   yard.add(tube(.02, .02, .62, 6, 'y'), 'steel', { frame: T, at: [-.1, roofY(r * .9) + .3, r * .9], thin: true }); yard.add(tube(.05, .05, .07, 8, 'y'), 'steel', { frame: T, at: [-.1, roofY(r * .9) + .62, r * .9], thin: true });
 
   yard.ports = { muzzle: tip + .05, mg: [side1 * cx, cy + .08 + .52, cz + .62 + 1.3], coax: [.27, gy + .05, mz + .6], eject: [side1 * cx + .2, cy + .6, cz + .5] };
+  yard.real ??= { height: base + roof }; // 제원표의 높이가 지붕까지일 때 견주는 값
   yard.spots = [
-    ...['right', 'left'].flatMap(view => { const s = view === 'right' ? 1 : -1; return [{ is: 'emblem', zone: 'body', view, at: [s * W / 2, mix(sk, top, .55), L * .3], size: .34 }, { is: 'short', zone: T, view, at: [s * w, roof * .5, r * .42], size: .34 }, { is: 'long', zone: 'body', view, at: [s * W / 2, mix(sk, top, .62), -L * .26], size: .15 }]; }),
+    ...['right', 'left'].flatMap(view => { const s = view === 'right' ? 1 : -1; return [{ is: 'emblem', outer: true, zone: 'body', view, at: [s * W / 2, mix(sk, top, .55), L * .3], size: .34 }, { is: 'short', zone: T, view, at: [s * w, roof * .55, mix(sR, sF, .5)], size: .36 }, { is: 'long', outer: true, zone: 'body', view, at: [s * W / 2, mix(sk, top, .62), -L * .26], size: .15 }]; }),
     { is: 'long', zone: 'body', view: 'front', at: [-hullW * .3, mix(nose, brow, .3), Z], size: .12 }, { is: 'short', zone: 'body', view: 'rear', at: [-hullW * .34, engineY - .34, -Z], size: .2 }, { is: 'emblem', zone: 'body', view: 'rear', at: [hullW * .1, engineY - .34, -Z], size: .16 },
   ];
   yard.roll = R;

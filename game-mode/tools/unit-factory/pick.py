@@ -25,6 +25,16 @@ def largest(mask):
     return (label == 1 + int(np.argmax(stat[1:, 4]))).astype(np.uint8)
 
 
+def trim(mask, kind):
+    """헬기의 회전날개처럼 가늘고 긴 것을 깎아 낸다. 날개가 남으면 몸통의 크기와 자리를 잘못 읽는다."""
+    if kind != 'heli': return mask
+    ys, xs = np.nonzero(mask); n = max(3, round(max(np.ptp(xs), np.ptp(ys)) * .021)) | 1
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n)); small = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+    if not small.any(): return mask
+    small = largest(small); ys, xs = np.nonzero(small); n = max(3, round(max(np.ptp(xs), np.ptp(ys)) * .03)) | 1  # 날개가 빠진 크기로 한 번 더
+    again = cv2.morphologyEx(small, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))); return largest(again) if again.any() else small
+
+
 def board(mask):
     """외곽선을 긴 변 SIZE 로 줄이고 가는 안테나를 지운 판과, 원본 사진에서의 자리."""
     ys, xs = np.nonzero(mask)
@@ -72,7 +82,7 @@ def run(unit, options):
     kept, dropped, boards = [], {}, []
     drop = lambda why: dropped.__setitem__(why, dropped.get(why, 0) + 1)
     def keep(photo, mask, n=0, **more):
-        small, place = board(mask)
+        small, place = board(trim(mask, unit['kind']))
         hull = cv2.convexHull(np.argwhere(small)[:, ::-1].astype(np.int32))
         if small.sum() / cv2.contourArea(hull) > .965: return drop('병기 모양이 아닌 둥근 덩어리')
         if small.sum() < 2500: return drop('외곽선이 너무 작음')
@@ -81,7 +91,7 @@ def run(unit, options):
         boards.append(small)
         name = f"{photo['file'].rsplit('.', 1)[0]}.b{n}"
         (masks / f'{name}.bin').write_bytes(small.tobytes()); cv2.imwrite(str(masks / f'{name}.board.png'), small * 255)
-        kept.append({'photo': photo['file'], 'title': photo['title'], 'board': f'{name}.bin', 'w': int(small.shape[1]), 'h': int(small.shape[0]), 'place': place, 'drawn': photo['drawn'], **more})
+        kept.append({'photo': photo['file'], 'title': photo['title'], 'board': f'{name}.bin', 'w': int(small.shape[1]), 'h': int(small.shape[0]), 'place': place, 'drawn': photo['drawn'], 'own': photo.get('own', True), **more})
     for photo in photos:
         path = home / 'photos' / photo['file']
         if photo['drawn']:
@@ -104,6 +114,6 @@ def run(unit, options):
         ys, xs = np.nonzero(first); bw, bh = int(np.ptp(xs)), int(np.ptp(ys))
         if touch[0] + touch[1] > bh * .05 or touch[2] + touch[3] > bw * .05: drop('잘림'); continue
         people = sum(p[2] * p[3] for p in row.get('people', []))
-        keep(photo, first, labels=labels, share=round(area / W / H, 3), people=round(people, 3), cut=source, edge=sum(touch))
+        keep(photo, first, labels=labels, share=round(area / W / H, 3), people=[[round(x * W), round(y * H), round(w * W), round(h * H)] for x, y, w, h in row.get('people', [])], cut=source, edge=sum(touch))
     data = write(home / '2-pick.json', {'kept': kept, 'dropped': dropped})
     return f"남긴 외곽선 {len(kept)}개(도면 {sum(k['drawn'] for k in kept)}개), 거른 것 {dropped}", data

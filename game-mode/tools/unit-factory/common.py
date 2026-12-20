@@ -1,5 +1,5 @@
 """유닛 자동기계가 함께 쓰는 자리·목록·장부. 받은 사진과 도구는 저장소 밖 캐시에만 둔다."""
-import hashlib, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import hashlib, json, os, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -55,6 +55,8 @@ _last, _turn = [0.0], threading.Lock()
 
 def fetch(url, pace=1.1, tries=9):
     """공개 주소 하나를 받는다. 너무 잦다는 답(429)에는 서버가 말한 시간만큼 쉬고 다시 묻는다."""
+    if shutil.disk_usage(CACHE).free < 2e9:
+        raise RuntimeError('디스크가 2GB 밑으로 남아 내려받기를 멈췄다')
     for turn in range(tries):
         with _turn:  # 여러 기종을 함께 돌려도 바깥에는 한 줄로 묻는다
             time.sleep(max(0, _last[0] + pace - time.time()))

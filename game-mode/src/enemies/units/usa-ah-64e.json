@@ -1,0 +1,73 @@
+{
+ "id": "usa-ah-64e",
+ "country": "USA",
+ "kind": "heli",
+ "name": "AH-64E Apache",
+ "ko": "AH-64E",
+ "size": {
+  "length": 17.73,
+  "height": 3.87,
+  "rotor": 14.63
+ },
+ "has": {
+  "mastRadar": true,
+  "endPlates": false
+ },
+ "count": {
+  "blades": 4
+ },
+ "k": {
+  "long": 1,
+  "nose": 0.3355,
+  "wide": 0.0854,
+  "deep": 0.12,
+  "noseDrop": 0.76,
+  "chin": 0.65,
+  "cabin": 0.3632,
+  "step": 0.4,
+  "hump": 0.28,
+  "humpBack": -0.1528,
+  "boomTop": 0.42,
+  "boom": 0.0533,
+  "boomEnd": 0.8112,
+  "boomRise": 0.02,
+  "boomFrom": -0.256,
+  "belly": 0,
+  "finUp": 0.1496,
+  "finLow": 0,
+  "finRoot": 0.1098,
+  "finTip": 0.0706,
+  "finSweep": 0.0924,
+  "tailSpan": 0.11,
+  "tailZ": 0.95,
+  "tailY": 0.095,
+  "wingSpan": 0.2089,
+  "wingZ": 0.0683,
+  "wingY": -0.036,
+  "mast": 0.75,
+  "engineW": 0.0772,
+  "engineY": 0.1735,
+  "engineL": 0.2616,
+  "gear": 0.224,
+  "gearZ": 0.0565,
+  "gearX": 0.0323,
+  "rearGear": 0.9
+ },
+ "paint": {
+  "colors": [
+   "#4d4c4e",
+   "#484749"
+  ],
+  "seed": 5806,
+  "dust": 0.16,
+  "wear": 0.3,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2,
+  "rough": 0.78,
+  "metal": 0.22
+ }
+}

@@ -43,32 +43,54 @@ def wheels(sides, size, wheeled, told):
         waves.append(best)
     if not waves: return None
     r_i = int(np.argmax(sum(np.sort(w, 1)[:, -max(4, w.shape[1] // 12):].mean(1) - np.median(w, 1) for w in waves))); r = float(radii[r_i]); n = waves[0].shape[1]
-    lags = np.arange(int(max(2.04 * r, .075 * L) * PX), int(min((3.6 if wheeled else 2.9) * r, .3 * L) * PX)); power = np.zeros(len(lags)); inside_z = slice(int(n * .12), int(n * .86))
+    lags = np.arange(int(max(2.04 * r, (.15 if wheeled else .092) * L) * PX), int(min((3.6 if wheeled else 2.9) * r, .3 * L) * PX)); power = np.zeros(len(lags)); inside_z = slice(int(n * .12), int(n * .86))
     for w in waves:
         line = cv2.GaussianBlur(w[r_i][None], (0, 0), r * PX * .12)[0][inside_z]; line = line - cv2.GaussianBlur(line[None], (0, 0), r * PX * 1.2)[0]; power += [float((line[:-k] * line[k:]).mean() / (line ** 2).mean()) for k in lags]
     if len(lags) < 3: return None
-    gap = float(lags[int(np.argmax(power))]) / PX; count = told or (int(np.clip(round(.62 * L / gap) + 1, 3, 4)) if wheeled else int(np.clip(round(.585 * L / gap) + 1, 5, 8)))
+    gap = float(lags[int(np.argmax(power))]) / PX; count = told or (int(np.clip(round(.62 * L / gap) + 1, 3, 4)) if wheeled else int(np.clip(round(.585 * L / gap) + 1, 5, 7)))
     line = sum(w[r_i] for w in waves); reach = gap * (count - 1); shift = max(np.arange(-.09, .09, .004) * L, key=lambda m: sum(line[int(np.clip((L / 2 - (m + reach / 2 - i * gap)) * PX, 0, n - 1))] for i in range(count)))
     return {'count': count, 'gap': round(gap, 3), 'sure': round(float(power.max() / len(waves)), 3), 'wheelR': round(r / H, 4), 'first': round(float(shift + reach / 2) / L, 4), 'last': round(float(shift - reach / 2) / L, 4), 'photos': len(waves)}
 
 
+def skirt_line(sides, size):
+    """치마의 아랫선: 편 옆면에서 밝은 치마가 끝나고 어두운 바퀴가 시작되는 높이. 사진마다 재어 가운데 값을 쓴다."""
+    H, found = size[2], []
+    for image, inside in sides:
+        n = image.shape[1]; light = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY).astype(np.float32)[:, int(n * .18):int(n * .8)]; row = np.median(light, 1) / max(1, np.median(light)); step = int(.07 * PX) + 1
+        ys = [y for y in range(step, len(row) - step) if .22 * H < H * 1.05 - y / PX < .56 * H]
+        drop = [(float(row[y - step:y].mean() - row[y:y + step].mean()), y) for y in ys]
+        if drop and max(drop)[0] > .1: found.append((H * 1.05 - max(drop)[1] / PX) / H)
+    return {'skirt': round(float(np.median(found)), 3), 'photos': len(found)} if len(found) >= 2 else None
+
+
+def hue(a, b):
+    """두 색의 빛깔 차이. 같은 칠이 그늘에 들면 밝기와 함께 빛깔도 묽어지므로 밝기를 나눠 견준다."""
+    p, q = ((c[1:] - 128) * (128 / np.clip(c[0], 50, 220)) ** .8 for c in (np.float32(a), np.float32(b))); return float(np.hypot(*(p - q)))
+
+
 def colours(samples, flying):
     """병기 화소의 바탕색과 무늬색. 사진마다 밝기가 달라 밝기를 맞춘 뒤 묶고, 색이 갈리지 않으면 한 가지 색으로 본다."""
-    pool, bright, rng = [], [], np.random.default_rng(3)
+    pool, bright, split, rng, weight = [], [], 0, np.random.default_rng(3), np.float32([.55, 2.2, 2.2]); ask = (3, 60, .3)
     for lab in samples:
         L = lab[:, 0]; lab = lab[(L > np.percentile(L, 12)) & (L < np.percentile(L, 96))].astype(np.float32)
         if len(lab) < 400: continue
-        bright.append(np.median(lab[:, 0])); lab[:, 0] += 128 - np.median(lab[:, 0]); pool.append(lab[rng.choice(len(lab), min(3000, len(lab)), replace=False)])
+        lab = lab[rng.choice(len(lab), min(3000, len(lab)), replace=False)]; bright.append(np.median(lab, 0)); lab[:, 0] += 128 - bright[-1][0]; pool.append(lab)
+        # 사진 한 장 안에서 색이 갈리는가. 사진끼리 다른 빛과 먼지를 무늬로 읽지 않으려고 한 장씩 본다.
+        cv2.setRNGSeed(3); _, label, centre = cv2.kmeans(lab * weight, 2, None, ask, 4, cv2.KMEANS_PP_CENTERS); centre = centre / weight; share = np.bincount(label.ravel(), minlength=2) / len(label)
+        split += bool(hue(centre[0], centre[1]) > 6.5 and share.min() > .14)
     if not pool: return None
-    data = np.concatenate(pool); cv2.setRNGSeed(3); scaled = data * np.float32([.55, 2.2, 2.2])
-    _, label, centre = cv2.kmeans(scaled, 3, None, (3, 60, .3), 6, cv2.KMEANS_PP_CENTERS); centre = centre / np.float32([.55, 2.2, 2.2]); label = label.ravel()
-    share = np.bincount(label, minlength=3) / len(label); order = np.argsort(-share); level = float(np.clip(np.median(bright), 78, 168)); base = centre[order[0]]; rows = []
+    middle = np.median(np.float32(bright), 0); level = float(np.clip(middle[0] * 1.14, 88, 172)); camo = split >= max(2, len(pool) * .45)
+    for lab, b in zip(pool, bright): lab[:, 1:] += (middle - b)[1:]  # 사진마다 다른 빛깔을 가운데로 맞춘다
+    data = np.concatenate(pool); cv2.setRNGSeed(3); _, label, centre = cv2.kmeans(data * weight, 3 if camo else 1, None, ask, 6, cv2.KMEANS_PP_CENTERS); centre = centre / weight; label = label.ravel()
+    share = np.bincount(label, minlength=len(centre)) / len(label); order = np.argsort(-share); base = centre[order[0]]; rows = []
     for i in order:
-        c = centre[i].copy(); tint = float(np.hypot(*(c[1:] - base[1:]))); dark = float(base[0] - c[0])
-        if len(rows) and not (tint > 5.5 and share[i] > .1 or not flying and dark > 42 and share[i] > .16): continue
+        c = centre[i].copy(); tint = hue(c, base); dark = float(base[0] - c[0])
+        if len(rows) and not (tint > 5.5 and share[i] > .1 or not flying and dark > 42 and share[i] > .12): continue
         c[0] = np.clip(c[0] - 128 + level, 22, 215); c[1:] = 128 + (c[1:] - 128) * 1.3  # 사진의 안개와 하늘빛이 색을 묽게 한 만큼 되돌린다
         rgb = cv2.cvtColor(np.uint8([[np.clip(c, 0, 255)]]), cv2.COLOR_LAB2BGR)[0, 0][::-1]
-        rows.append({'rgb': '#%02x%02x%02x' % tuple(int(v) for v in rgb), 'share': round(float(share[i]), 3), 'tint': round(tint, 1), 'dark': round(dark, 1)})
+        rows.append({'rgb': '#%02x%02x%02x' % tuple(int(v) for v in rgb), 'share': round(float(share[i]), 3), 'tint': round(tint, 1), 'dark': round(dark, 1), 'split': f'{split}/{len(pool)}'})
+    # 검정은 다른 무늬색이 함께 있을 때만 위장색으로 본다. 한 가지 색으로 칠한 차의 그늘을 무늬로 잘못 읽지 않게 한다.
+    if not any(r['tint'] > 5.5 for r in rows): rows = rows[:1]
     return rows
 
 
@@ -86,23 +108,24 @@ def blotch(sides, rows):
 def run(unit, options, fitted, size, seen):
     home = folder(unit); kept = {k['board']: k for k in read(home / '2-pick.json')['kept']}
     lo, hi = np.array(fitted['box']['lo']), np.array(fitted['box']['hi']); middle, span = (lo + hi) / 2, max(hi[0] - lo[0], hi[2] - lo[2])
-    sides, samples, used, colour_from = [], [], [], []
+    sides, samples, used, colour_from = [], [], [], []; plenty = sum(k.get('own', True) for k in kept.values()) >= 6
     for view in fitted['views']:
         board = kept[view['board']]
-        if board['drawn'] or view['fit'] < .76: continue
+        if board['drawn'] or view['fit'] < (.74 if unit['kind'] in ('tank', 'carrier') else .6): continue
         image = cv2.imread(str(home / 'photos' / board['photo'])); mask = cv2.imread(str(home / 'masks' / board['cut']), cv2.IMREAD_GRAYSCALE)
         if mask.shape != image.shape[:2]: mask = cv2.resize(mask, image.shape[1::-1])
         lab = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)[cv2.erode(mask, np.ones((9, 9))) > 200]
         chroma = np.hypot(lab[:, 1].astype(float) - 128, lab[:, 2].astype(float) - 128).mean() if len(lab) else 0
-        if len(lab) > 4000 and 25 < np.median(lab[:, 0]) < 220 and len(samples) < 12: samples.append(lab); colour_from.append(board['title'])
+        if len(lab) > 4000 and 25 < np.median(lab[:, 0]) < 220 and len(samples) < 14 and (board.get('own', True) or not plenty): samples.append(lab[: len(lab) * 3 // 5] if unit['kind'] in ('tank', 'carrier') else lab); colour_from.append(board['title'])
         if unit['kind'] in ('tank', 'carrier') and abs(np.sin(view['pose']['az'])) > .72 and abs(view['pose']['el']) < .22 and len(sides) < 8:
             flat, inside = flat_side(image, mask, view, board['place'], middle, span, size)
             if inside.mean() > .45: sides.append((flat, inside)); used.append(board['title'])
     out, ground = {'colourFrom': colour_from, 'sideFrom': used}, unit['kind'] in ('tank', 'carrier')
     if ground and sides:
         out['wheels'] = wheels(sides, size, seen.get('wheeled'), seen.get('count'))
+        out['skirt'] = None if seen.get('wheeled') else skirt_line(sides, size)
         cv2.imwrite(str(home / 'sides.jpg'), np.concatenate([s[0] for s in sides], 0))
-    if ground and len(sides) > 1:  # 궤도와 흙이 섞이지 않게 치마와 포탑 옆면에서만 뽑는다
+    if ground and len(sides) > 2:  # 궤도와 흙이 섞이지 않게 치마와 포탑 옆면에서만 뽑는다
         samples = [cv2.cvtColor(image, cv2.COLOR_BGR2LAB)[int(image.shape[0] * .4):int(image.shape[0] * .66)][inside[int(image.shape[0] * .4):int(image.shape[0] * .66)]] for image, inside in sides]; out['colourFrom'] = used
     rows = colours(samples, not ground)
     if rows: out['colours'] = rows; out['blotch'] = blotch(sides, rows)

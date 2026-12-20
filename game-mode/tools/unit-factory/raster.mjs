@@ -58,4 +58,4 @@ export function fill(flat, k, tx, ty, w, h, out = new Uint8Array(w * h)) {
   }
   return out;
 }
-export function overlap(a, b) { let and = 0, or = 0; for (let i = 0; i < a.length; i++) { const p = a[i], q = b[i]; and += p & q; or += p | q; } return or ? and / or : 0; }
+export function overlap(a, b, skip) { let and = 0, or = 0; for (let i = 0; i < a.length; i++) { if (skip && skip[i]) continue; const p = a[i], q = b[i]; and += p & q; or += p | q; } return or ? and / or : 0; }

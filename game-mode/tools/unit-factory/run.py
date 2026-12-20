@@ -13,7 +13,7 @@ from common import BOOK, CACHE, HERE, SOURCES, SPECS, digest, folder, node, read
 
 STEPS = ['찾기', '고르기', '재기', '짓기', '맞추기', '칠하기', '검사', '등록']
 # 통과 기준. 고치면 README 의 표도 함께 고친다.
-PASS = {'overlap': {'tank': .86, 'carrier': .86, 'heli': .8, 'jet': .8}, 'photos': 4, 'views': 2, 'size': .04, 'parts': {'tank': 250, 'carrier': 250, 'heli': 140, 'jet': 70}, 'triangles': [75000, 16000, 5000]}
+PASS = {'overlap': {'tank': .92, 'carrier': .92, 'heli': .92, 'jet': .92}, 'photos': 4, 'views': 2, 'size': .03, 'parts': {'tank': 250, 'carrier': 250, 'heli': 140, 'jet': 70}, 'triangles': [75000, 16000, 5000]}
 
 
 def simple(sizes): return {k: v['value'] for k, v in sizes.items() if isinstance(v['value'], (int, float)) and k not in ('rot-number', 'eng1-number', 'calibres-long')}
@@ -29,9 +29,9 @@ def fitting(unit, spec, name, mode='fit', **more):
 
 def used(result, n=99):
     """쓸 만한 사진: 모형과 잘 겹치는 것을 방향이 고르게 고른다."""
-    seen, out = {}, []
+    seen, out = {}, []; own = sum(v['fit'] >= .7 and v.get('own', True) for v in result['views'])
     for v in result['views']:
-        if v['fit'] < .7 or abs((v['pose'].get('turret') or 0)) > 1.3 and v['fit'] < .8: continue
+        if v['fit'] < .7 or not v.get('own', True) and own >= 6 or abs((v['pose'].get('turret') or 0)) > 1.3 and v['fit'] < .8: continue
         seen[v['view']] = seen.get(v['view'], 0) + 1
         if seen[v['view']] <= 4: out.append(v)
     return out[:n]
@@ -64,34 +64,35 @@ def s_measure(unit, o, led):
 
 
 def s_build(unit, o, led):
-    home, m = folder(unit), read(folder(unit) / '3-measure.json'); count, has, k = dict(m['count']), dict(m['has']), {}; w = m.get('wheels')
+    home, m = folder(unit), read(folder(unit) / '3-measure.json'); count, has, k = dict(m['count']), dict(m['has']), {}; hold = []; w = m.get('wheels')
     if unit['kind'] in ('tank', 'carrier'):
-        if w and (w['sure'] > .12 or count.get('wheels')):
+        if w and (w['sure'] > .17 or count.get('wheels')):
             count.setdefault('wheels', w['count'])
-            if w['sure'] > .12: k = {n: w[n] for n in ('first', 'last')}
+            if w['sure'] > .17: k = {n: w[n] for n in ('first', 'last')}; hold += ['first', 'last']
+        if m.get('skirt'): k['skirt'] = m['skirt']['skirt']; hold.append('skirt')
         count.setdefault('wheels', 4 if has.get('wheeled') else 7 if unit['kind'] == 'tank' else 6)
     spec = {'size': m['size'], 'has': has, 'count': count, 'k': {**{n: v for n, v in m['rough'].items()}, **k}}
-    write(home / '4-build.json', {'spec': spec, 'hold': []}); return f"바퀴 {count.get('wheels')}개, 값 {len(spec['k'])}개로 시작"
+    write(home / '4-build.json', {'spec': spec, 'hold': hold}); return f"바퀴 {count.get('wheels')}개, 값 {len(spec['k'])}개로 시작"
 
 
 def variants(unit, has, count):
     """글로 정하지 못한 모양은 두 가지로 지어 사진과 겨룬다."""
     if unit['kind'] == 'jet':
         tails = [{'tailless': False, 'canard': False}] + ([{'tailless': True, 'canard': True}] if has.get('maybeCanard') else []); return [({**has, **t, 'chinInlet': c}, {**count, 'fins': f}) for t in tails for f in (1, 2) for c in (False, True)]
-    if unit['kind'] == 'heli': return [({**has, 'endPlates': e}, count) for e in (False, True)]
+    if unit['kind'] == 'heli': return [({**has, 'endPlates': e}, count, {'boomTop': b}) for e in (False, True) for b in (.45, -.15)]  # 꼬리대가 높은 것과 낮은 것
     if unit['kind'] == 'tank' and not has.get('wedge'): return [({**has, 'wedge': e}, count) for e in (False, True)]
     return [(has, count)]
 
 
-def level(result): good = used(result); best = sorted((v['fit'] for v in good), reverse=True)[:10]; return sum(best) / len(best) if len(best) >= 3 else 0
+def level(result): best = sorted((v['fit'] for v in result['views']), reverse=True)[:10]; return sum(best) / max(1, len(best))
 
 
 def s_fit(unit, o, led):
     home, built = folder(unit), read(folder(unit) / '4-build.json'); spec, options = built['spec'], variants(unit, built['spec']['has'], built['spec']['count']); tried = []
     if len(options) > 1:
-        for i, (has, count) in enumerate(options): tried.append((level(fitting(unit, {**spec, 'has': has, 'count': count}, f'5-try{i}', rounds=1)), i))
-        spec = {**spec, 'has': options[max(tried)[1]][0], 'count': options[max(tried)[1]][1]}
-    result = fitting(unit, spec, '5-fit', rounds=4 + led.get('again', 0), draw=True); good = used(result); spec['k'] = result['values']
+        for i, (has, count, *shape) in enumerate(options): tried.append((level(fitting(unit, {**spec, 'has': has, 'count': count, 'k': {**spec['k'], **(shape[0] if shape else {})}}, f'5-try{i}', rounds=1, hold=built['hold'])), i))
+        spec = {**spec, 'has': options[max(tried)[1]][0], 'count': options[max(tried)[1]][1]}; spec['k'] = read(home / f'5-try{max(tried)[1]}.json')['values']
+    result = fitting(unit, spec, '5-fit', rounds=4 + led.get('again', 0), draw=True, hold=built['hold']); good = used(result); spec['k'] = result['values']
     write(home / '5-spec.json', {'spec': spec, 'tried': [[round(a, 4), options[i][0], options[i][1]] for a, i in tried]})
     return f"사진 {len(good)}장 평균 겹침 {sum(v['iou'] for v in good) / max(1, len(good)):.3f}" + (f", 겨룬 모양 {len(options)}가지" if tried else '')
 
@@ -114,6 +115,7 @@ def s_check(unit, o, led):
     pairs = {'width': (real.get('width'), made['width'])} if unit['kind'] in ('tank', 'carrier') else {'span': (real.get('span'), made['width'])} if unit['kind'] == 'jet' else {}
     if unit['kind'] == 'tank' and real.get('hull') and real.get('length', 0) > real['hull'] * 1.04: pairs['length'] = (real['length'], made['length'])
     if unit['kind'] in ('jet',): pairs['length'] = (real['length'], made['length'])
+    if c.get('real', {}).get('height') and real.get('height'): pairs['height'] = (real['height'], c['real']['height'])
     for name, (a, b) in pairs.items():
         if a: gaps[name] = round(abs(b - a) / a, 4)
     overlap = sum(v['iou'] for v in good) / max(1, len(good)); kind = unit['kind']
@@ -152,8 +154,8 @@ def one(unit, o):
             if o.get('trace'): traceback.print_exc()
             return False
         write(path, led)
-        if step == '검사' and led['result']['wrong'] and led['again'] < 2 and any(w.startswith(('겹침', '사진', '방향')) for w in led['result']['wrong']):
-            # 못 미치면 찾은 값에서 다시 맞춘다. 두 번 더 해도 안 되면 모자란 것을 적고 넘어간다.
+        if step == '검사' and led['result']['wrong'] and led['again'] < 1 and any(w.startswith(('겹침', '사진', '방향')) for w in led['result']['wrong']):
+            # 못 미치면 찾은 값에서 다시 맞춘다. 한 번 더 해도 안 되면 모자란 것을 적고 넘어간다.
             before = led.get('best', 0); led['again'] += 1; built = read(home / '4-build.json'); built['spec']['k'] = read(home / '5-spec.json')['spec']['k']; write(home / '4-build.json', built)
             if led['again'] == 1 or led['result']['overlap'] > before + .002: led['best'] = led['result']['overlap']; i = STEPS.index('맞추기'); continue
         i += 1
@@ -181,7 +183,7 @@ def main():
         chosen = [unit_of(n) for n in a.names]
         if not chosen or None in chosen: say('목록에 없는 이름이다. units.json 을 보거나 --new 로 더한다'); return 2
     options = {'photos': a.photos, 'trace': a.trace, 'from': a.__dict__['from'] or ('찾기' if a.fresh else None), 'fresh': a.fresh, 'wipe': a.fresh}
-    with concurrent.futures.ThreadPoolExecutor(max(1, min(a.jobs, len(chosen)))) as pool: results = list(pool.map(lambda u: one(u, options), chosen))
+    with concurrent.futures.ThreadPoolExecutor(max(1, min(a.jobs, len(chosen)))) as pool: results = list(pool.map(lambda u: one(u, dict(options)), chosen))
     say(f"끝: {sum(results)}/{len(results)} 기종이 기준을 통과했다"); return 0 if all(results) else 1
 
 

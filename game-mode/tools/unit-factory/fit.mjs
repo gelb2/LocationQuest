@@ -22,6 +22,8 @@ function distance({ bits, w, h }) {
 const boards = job.boards.map(b => {
   const bits = new Uint8Array(readFileSync(b.path)), full = { bits, w: b.w, h: b.h, k: 1 }, long = max(b.w, b.h), sets = [96, 176].map(size => shrink(bits, b.w, b.h, size / long));
   for (const s of [...sets, full]) { s.far = distance(s); s.rim = []; for (let i = 0; i < s.bits.length; i++) if (s.bits[i] && !s.far[i]) s.rim.push(i); let a = 1e9, c = 1e9, d = 0, e = 0; for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.bits[y * s.w + x]) { a = min(a, x); c = min(c, y); d = max(d, x + 1); e = max(e, y + 1); } s.box = [a, c, d, e]; }
+  // 해치로 몸을 내민 사람과 곁에 선 사람은 병기가 아니므로 겹침을 셈할 때 그 자리를 뺀다.
+  for (const s of [...sets, full]) { s.skip = new Uint8Array(s.w * s.h); let out = 0; for (const [x, y, w, h] of b.people ?? []) { const k = b.place.k * s.k, x0 = max(0, Math.floor((x - b.place.x) * k)), y0 = max(0, Math.floor((y - b.place.y) * k)), x1 = min(s.w, Math.ceil((x + w - b.place.x) * k)), y1 = min(s.h, Math.ceil((y + h - b.place.y) * k)); for (let q = y0; q < y1; q++) for (let p = x0; p < x1; p++) s.skip[q * s.w + p] = 1; } for (const v of s.skip) out += v; if (out > s.w * s.h * .12) s.skip.fill(0); s.rim = s.rim.filter(i => !s.skip[i]); }
   return { ...b, sets: [...sets, full] };
 });
 
@@ -30,19 +32,24 @@ const modelOf = (values, tier = 2) => { const yard = raise(kind, { ...spec, k: v
 const bendy = Object.keys(skeleton.poses ?? {});
 const bent = (model, pose) => bendy.some(name => pose[name]) ? posed(model.flat, pose) : model.all;
 
+/** 사진의 판에서 회전날개를 깎은 것과 똑같이 모형의 판도 깎는다(pick.py 의 trim). 깎는 폭은 물체 긴 변의 3%. */
+function opened(bits, w, h, r) {
+  const pass = (from, want) => { const mid = new Uint8Array(w * h), out = new Uint8Array(w * h); for (let y = 0; y < h; y++) { let run = 0; for (let x = -r; x < w + r; x++) { if (x + r < w && from[y * w + x + r] === want) run = 2 * r + 1; else run--; if (x >= 0 && x < w && run > 0) mid[y * w + x] = 1; } } for (let x = 0; x < w; x++) { let run = 0; for (let y = -r; y < h + r; y++) { if (y + r < h && mid[(y + r) * w + x]) run = 2 * r + 1; else run--; if (y >= 0 && y < h && run > 0) out[y * w + x] = 1; } } return out; };
+  const hole = pass(bits, 0), kept = hole.map(v => 1 - v); return pass(kept, 1);
+}
 /** 이 자세로 그린 외곽선과 사진의 겹침. 가장자리가 어긋난 거리도 함께 깎는다. */
 function score(model, set, pose, keep) {
   const flat = project(bent(model, pose), pose, model.middle, model.span), b = bounds(flat), [x0, y0, x1, y1] = set.box;
   const k = ((x1 - x0) / (b[2] - b[0]) + (y1 - y0) / (b[3] - b[1])) / 2 * (1 + (pose.grow ?? 0)), L = max(set.w, set.h);
   const tx = (x0 + x1) / 2 - (b[0] + b[2]) / 2 * k + (pose.dx ?? 0) * L, ty = (y0 + y1) / 2 - (b[1] + b[3]) / 2 * k + (pose.dy ?? 0) * L;
-  const got = fill(flat, k, tx, ty, set.w, set.h), same = overlap(got, set.bits);
+  const raw = fill(flat, k, tx, ty, set.w, set.h), got = kind === 'heli' ? opened(raw, set.w, set.h, Math.max(1, Math.round(L * .0125))) : raw, same = overlap(got, set.bits, set.skip);
   let off = 0, n = 0; const { w, h } = set;
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (got[i] && !(got[i - 1] & got[i + 1] & got[i - w] & got[i + w])) { off += min(set.far[i], L * .08); n++; } }
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (got[i] && !set.skip[i] && !(got[i - 1] & got[i + 1] & got[i - w] & got[i + w])) { off += min(set.far[i], L * .08); n++; } }
   off = n ? off / n / L : 1;
   // 거꾸로 사진의 가장자리가 모형에서 떨어진 거리. 포처럼 가는 것이 빠지면 넓이로는 거의 드러나지 않는다.
   const back = distance({ bits: got, w, h }); let miss = 0; for (const i of set.rim) miss += min(back[i], L * .2); miss /= set.rim.length * L; off = (off + miss) / 2;
   if (keep) return { iou: same, off, got, k, tx, ty };
-  return same - 3 * off - .03 * abs(Math.sin((pose.turret ?? 0) / 2));
+  return same - 3 * off - .03 * abs(Math.sin((pose.turret ?? 0) / 2)) - (flying ? .03 * abs(Math.sin(pose.el)) ** 2 + .015 * abs(Math.sin((pose.roll ?? 0) / 2)) : 0);
 }
 
 /** 값 몇 개를 조금씩 흔들어 가장 좋은 자리를 찾는다. */
@@ -77,7 +84,7 @@ const tidy = pose => Object.fromEntries(Object.entries(pose).map(([k, v]) => [k,
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** 어느 쪽에서 본 그림인가. */
 function viewOf(pose) { const e = pose.el / rad, a = abs(wrap(pose.az)) / rad; if (e > 55) return '위'; if (e < -55) return '아래'; return a < 22 ? '앞' : a < 62 ? '앞비스듬' : a < 118 ? '옆' : a < 158 ? '뒤비스듬' : '뒤'; }
-const report = (model, board, pose) => { const { iou, off, k, tx, ty } = score(model, board.sets[2], pose, true); return { k, tx, ty, board: board.board, photo: board.photo, title: board.title, drawn: board.drawn, view: viewOf(pose), fit: +(iou - 3 * off).toFixed(4), iou: +iou.toFixed(4), off: +off.toFixed(5), pose: tidy(pose) }; };
+const report = (model, board, pose) => { const { iou, off, k, tx, ty } = score(model, board.sets[2], pose, true); return { k, tx, ty, board: board.board, photo: board.photo, title: board.title, own: board.own, drawn: board.drawn, view: viewOf(pose), fit: +(iou - 3 * off).toFixed(4), iou: +iou.toFixed(4), off: +off.toFixed(5), pose: tidy(pose) }; };
 
 if (spec.size.hull && spec.size.length > spec.size.hull * 1.04) spec.k = { over: (spec.size.length - spec.size.hull) / spec.size.hull, ...spec.k };
 const start = Object.fromEntries(Object.entries(skeleton.knobs).map(([name, [v, lo, hi]]) => [name, min(hi, max(lo, spec.k?.[name] ?? v))]));
@@ -89,15 +96,18 @@ if (mode === 'fit') {
   const held = new Set([...job.hold ?? [], ...(spec.size.hull ? ['long'] : []), ...(spec.size.hull && spec.size.length > spec.size.hull * 1.04 ? ['over'] : [])]), names = Object.keys(skeleton.knobs).filter(name => !held.has(name) && Object.keys(skeleton.knobs[name]).length > 2);
   const quota = { 옆: 6, 앞비스듬: 4, 뒤비스듬: 3, 앞: 2, 뒤: 2, 위: 3, 아래: 2 };
   for (let round = 0; round < (job.rounds ?? 4); round++) {
-    const rows = boards.map((b, i) => ({ i, ...report(model, b, poses[i]) })), count = {}, floor = [.74, .79, .82][round] ?? .82;
+    const rows = boards.map((b, i) => ({ i, ...report(model, b, poses[i]) })), count = {}, want = [.74, .79, .82][round] ?? .82;
     rows.sort((p, q) => q.fit - p.fit);
-    const used = rows.filter(r => r.fit > floor && abs(wrap(r.pose.turret ?? 0)) < ([.7, 1.2][round] ?? 4) && (count[r.view] = (count[r.view] ?? 0) + 1) <= quota[r.view]);
+    const floor = min(want, rows[min(rows.length - 1, 7)].fit - .001); // 처음 모양이 멀어 문턱을 넘는 사진이 적으면 가장 나은 여덟 장으로 시작한다
+    const own = rows.filter(r => boards[r.i].own && r.fit > floor).length, used = rows.filter(r => (boards[r.i].own || own < 5) && r.fit > floor && abs(wrap(r.pose.turret ?? 0)) < ([.7, 1.2][round] ?? 4) && (count[r.view] = (count[r.view] ?? 0) + 1) <= quota[r.view]);
     if (!used.length) break;
-    const weight = r => (r.view === '옆' || r.drawn ? 1.6 : 1) * (r.fit - .5);
+    const weight = r => (boards[r.i].own ? 1 : .25) * (r.view === '옆' || r.drawn ? 1.6 : 1) * (r.fit - .5);
     let total = used.reduce((s, r) => s + weight(r), 0);
     const judge = v => {
       const m = modelOf(v); let sum = 0; for (const r of used) sum += weight(r) * score(m, boards[r.i].sets[1], poses[r.i]);
       let cost = 0; for (const name of names) { const [d, lo, hi] = skeleton.knobs[name]; cost += ((v[name] - (spec.k?.[name] ?? d)) / (hi - lo)) ** 2; }
+      // 제원표의 너비·길이를 벗어나면 깎는다.
+      const want = kind === 'jet' ? [[0, spec.size.span], [2, spec.size.length]] : kind === 'heli' ? [] : [[0, spec.size.width]]; for (const [a, v] of want) if (v) cost += 400 * max(0, abs(m.hi[a] - m.lo[a] - v) / v - .012);
       return sum / total - .016 * cost / names.length * 6;
     };
     let size = [.16, .1, .06][round] ?? .05, best = judge(values);

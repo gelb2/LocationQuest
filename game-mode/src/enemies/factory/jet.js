@@ -49,6 +49,18 @@ export function jet(yard, { size, k: given = {}, has = {}, count = {} }) {
   // 세로 꼬리날개
   const fr = k.finRoot * L, fz = k.finZ * L + fr / 2, fh = k.finUp * L, fs = k.finSweep * L, f2 = k.finTip * L, f0 = half * .55;
   for (const s of fins === 2 ? [-1, 1] : [0]) yard.add(fin([fz, fz - fr, f0, .2], [fz - fs, fz - fs - f2, f0 + fh, .07], { x: s * k.finX * L, cant: s * k.cant }), 'paint', { frame: B, to: 2, plate: true });
+  // 겉에 붙은 작은 것들: 조종면의 틈과 경첩, 안테나, 편대등, 감지기, 방전 막대, 동체 아래 공대공 미사일
+  if (!yard.tier) {
+    for (const s of [-1, 1]) {
+      const edge = t => [s * mix(x0, x1, t), wy, wz - sweep * t - mix(wr, wt, t)];
+      for (const [t0, t1] of [[.08, .46], [.5, .86]]) { const a = edge(t0), b = edge(t1), c = mix(wr, wt, (t0 + t1) / 2) * .2; yard.add(rod([a[0], wy + .07, a[2] + c], [b[0], wy + .05, b[2] + c], .012), 'bore', { frame: B }); for (const t of [.15, .5, .85]) yard.add(box(.05, .12, .34, .015), 'paint', { frame: B, at: [mix(a[0], b[0], t), wy - .07, mix(a[2], b[2], t) + c] }); }
+      for (let i = 0; i < 4; i++) { const p = edge(.7 + i * .08); yard.add(rod(p, [p[0], p[1], p[2] - .22], .006, 4), 'steel', { frame: B, thin: true }); }
+      yard.add(box(.02, .07, .62, .01), 'yellow', { frame: B, at: [s * H * .44, half * .16, zc - cl * .9] }); yard.add(box(.03, .1, .24, .01), 'steel', { frame: B, at: [s * H * .42, -half * .18, Z - nl * 1.1] });
+      for (const z of [L * .02, -L * .16]) { yard.add(lathe([[-1.7, .05], [-1.66, .09], [1.3, .09], [1.55, .06], [1.7, 0]], yard.seg(12)), 'paint', { frame: B, at: [s * W * .24, -half - .12, z] }); for (const q of [.78, 2.36]) yard.add(box(.44, .012, .2, .003), 'steel', { frame: B, at: [s * W * .24, -half - .12, z - 1.5], rot: [0, 0, q] }); }
+    }
+    for (const [y, z] of [[half * 1.02, -L * .05], [-half * 1.02, L * .12], [half * .98, -L * .16]]) yard.add(fin([z + .16, z - .16, y, .03], [z, z - .16, y + Math.sign(y) * .3, .02]), 'paint', { frame: B });
+    yard.add(ball(.09, 10), 'glass', { frame: B, at: [0, half * .62, zc + cl * .58] }); yard.add(tube(.05, .05, .5, 8), 'bore', { frame: B, at: [-H * .42, half * .3, zc - cl * .7] }); yard.add(box(W * .3, .02, L * .06, .008), 'paint', { frame: B, at: [0, half * .98, -L * .1] });
+  }
   // 배기구
   const nr = k.nozzle * L; for (const s of engines === 2 ? [-1, 1] : [0]) { const x = s * k.apart * L; yard.add(lathe([[-.75, nr * .74], [-.6, nr * .84], [0, nr], [.35, nr * 1.04], [.35, nr * .9], [0, nr * .84], [-.75, nr * .68]], yard.seg(24), 'z', .3), 'nozzle', { frame: B, at: [x, 0, noz], to: 2 }); yard.add(tube(nr * .7, nr * .7, .03, yard.seg(18)), 'bore', { frame: B, at: [x, 0, noz - .2], to: 1 }); if (!yard.tier) for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; yard.add(rod([x + Math.cos(a) * nr * 1.01, Math.sin(a) * nr * 1.01, noz + .1], [x + Math.cos(a) * nr * .78, Math.sin(a) * nr * .78, noz - .74], .018), 'steel', { frame: B }); } }
   // 무장을 다는 자리: 폭탄은 게임이 떨어뜨리므로 저마다 무리를 갖는다

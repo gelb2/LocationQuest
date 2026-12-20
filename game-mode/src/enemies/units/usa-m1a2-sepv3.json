@@ -13,59 +13,63 @@
  },
  "has": {
   "station": true,
-  "wedge": false
+  "wedge": true
  },
  "count": {
-  "wheels": 7
+  "wheels": 8
  },
  "k": {
   "high": 1,
   "long": 0.8,
   "deck": 0.6,
-  "clear": 0.2064,
-  "nose": 0.4345,
-  "glacis": 0.1748,
-  "under": 0.0747,
-  "brow": -0.004,
-  "engine": 0.1012,
-  "engineFrom": -0.258,
-  "tail": -0.0024,
+  "clear": 0.1646,
+  "nose": 0.42,
+  "glacis": 0.2244,
+  "under": 0.1542,
+  "brow": -0.0088,
+  "engine": 0.0217,
+  "engineFrom": -0.2348,
+  "tail": 0.0165,
   "body": 0.93,
   "ring": -0.01,
-  "turFront": 0.25,
-  "turRear": 0.3056,
+  "turFront": 0.262,
+  "turRear": 0.36,
   "turWide": 0.88,
-  "turNose": 0.5809,
+  "turNose": 0.55,
   "turTail": 0.8,
-  "shoulderF": 0,
-  "shoulderR": -0.1568,
-  "turLean": 0.07,
-  "bustle": 0.1,
-  "roofFront": 0.142,
-  "roofRear": 0,
-  "wedge": 0.354,
+  "shoulderF": 0.1896,
+  "shoulderR": -0.1599,
+  "turLean": 0.174,
+  "bustle": 0.025,
+  "roofFront": 0.014,
+  "roofMid": 0.018,
+  "roofRear": 0.02,
+  "wedge": 0.3758,
+  "rake": 0.0683,
+  "chin": -0.02,
   "gunY": 0.5,
   "over": 0.2314,
-  "evac": 0.38,
-  "wheelR": 0.1238,
-  "first": 0.2964,
-  "last": -0.3025,
+  "evac": 0.47,
+  "wheelR": 0.135,
+  "first": 0.3043,
+  "last": -0.3163,
   "idler": 0.419,
-  "idlerY": 0.332,
+  "idlerY": 0.312,
   "drive": -0.43,
-  "driveY": 0.3661,
+  "driveY": 0.3474,
   "track": 0.2,
-  "skirt": 0.2064,
+  "skirt": 0.435,
   "skirtFront": 0.46,
-  "skirtBack": -0.463,
+  "skirtBack": -0.397,
   "cupX": 0.2,
   "cupZ": -0.02,
   "top": 0.08
  },
  "paint": {
   "colors": [
-   "#6d5e49",
-   "#675844"
+   "#887148",
+   "#787872",
+   "#261b13"
   ],
   "seed": 1463,
   "dust": 0.5,
@@ -73,8 +77,9 @@
   "kind": "blotch",
   "cut": [
    0,
-   0.6
+   0.546,
+   0.598
   ],
-  "scale": 2.2
+  "scale": 0.7
  }
 }

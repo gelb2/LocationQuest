@@ -19,7 +19,7 @@ def fit(image, w, h, back=(236, 235, 231)):
 def run(unit, check, spec, verdict):
     home, shots = folder(unit), folder(unit) / 'report'; kept = {k['board']: k for k in read(home / '2-pick.json')['kept']}
     views, cw, ch = check['views'][:6], 420, 250; W = cw * 3 * 2 + 30; rows = (len(views) + 1) // 2
-    page = Image.new('RGB', (W, 74 + rows * (ch + 26) + 420 + 330), (250, 249, 246)); pen = ImageDraw.Draw(page)
+    page = Image.new('RGB', (W, 74 + rows * (ch + 26) + 420 + 560), (250, 249, 246)); pen = ImageDraw.Draw(page)
     pen.text((16, 12), f"{unit['country']} / {unit['name']}  ({unit['ko']})", fill=(20, 20, 20), font=font(28)); pen.text((16, 46), verdict, fill=(70, 70, 70), font=font(17))
     for i, v in enumerate(views):
         x0, y0, b = (i % 2) * (cw * 3 + 30), 74 + i // 2 * (ch + 26), kept[v['board']]; p = b['place']
@@ -31,6 +31,7 @@ def run(unit, check, spec, verdict):
     y = 74 + rows * (ch + 26)
     for i in range(4): page.paste(fit(Image.open(shots / f'studio-{i}.png'), W // 4 - 6, 400), (i * W // 4, y + 6))
     for i, name in enumerate(('color', 'normal', 'surface')): page.paste(fit(Image.open(shots / f'sheet-{name}.png'), 320, 320), (i * 330 + 8, y + 414))
+    page.paste(fit(Image.open(shots / 'beside.png'), W - 1010, 550), (1004, y + 414)); pen.text((1012, y + 420), '플레이어 탱크와 나란히', fill=(250, 250, 250), font=font(16))
     size = spec['size']; made = check['made']; lines = [f"실물 치수 {', '.join(f'{k} {v}m' for k, v in size.items() if k in ('hull', 'length', 'width', 'height', 'span', 'rotor'))}", f"만든 치수 길이 {made['length']}m, 너비 {made['width']}m, 높이 {made['height']}m", f"부품 {check['parts'][0]}·{check['parts'][1]}·{check['parts'][2]}개, 삼각형 {check['triangles'][0]:,}·{check['triangles'][1]:,}·{check['triangles'][2]:,}개(가까이·중간·멀리)", f"움직이는 무리 {', '.join(check['moving'])}, 바퀴 {check['wheels']}개", '회색은 겹친 곳, 빨강은 사진에만, 파랑은 모형에만 있는 곳']
-    for i, line in enumerate(lines): pen.text((1010, y + 424 + i * 30), line, fill=(40, 40, 40), font=font(18))
+    for i, line in enumerate(lines): pen.text((8 + 330 * 0 + 8, y + 424 + 330 + i * 30), line, fill=(40, 40, 40), font=font(18))
     page.save(home / 'report.jpg', quality=90); return home / 'report.jpg'

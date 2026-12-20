@@ -2,9 +2,9 @@
 import { antenna, ball, box, fin, glassBlock, hull, lathe, mix, rod, tube, wing } from './kit.js';
 
 export const knobs = {
-  long: [1, .84, 1.16], nose: [.33, .22, .44], wide: [.085, .06, .15], deep: [.12, .085, .17], noseDrop: [.35, 0, .8], chin: [.5, .2, .8], cabin: [.25, .1, .4], step: [.4, .1, .8], hump: [.28, .05, .6], humpBack: [-.11, -.22, -.04], boomTop: [.42, .1, .7], boom: [.045, .028, .08], boomEnd: [.6, .4, .9], boomRise: [.02, -.04, .09], boomFrom: [-.18, -.3, -.1], belly: [.0, -.03, .03],
-  finUp: [.13, .06, .2], finLow: [.0, -.08, 0], finRoot: [.085, .05, .14], finTip: [.06, .03, .1], finSweep: [.07, 0, .14], tailSpan: [.11, .05, .18], tailZ: [.95, .6, 1], tailY: [.1, 0, 1],
-  wingSpan: [.17, .09, .24], wingZ: [.0, -.07, .07], wingY: [-.12, -.4, .3], mast: [.75, .4, 1.3], engineW: [.07, .03, .12], engineY: [.3, .05, .6], engineL: [.2, .1, .32], gear: [.55, .2, 1], gearZ: [.05, -.12, .14], gearX: [.07, .03, .12], rearGear: [.9, -.3, 1],
+  long: [1, .84, 1.16], nose: [.33, .22, .44], wide: [.085, .06, .15], deep: [.13, .09, .19], noseDrop: [.35, 0, .8], chin: [.5, .2, .8], cabin: [.25, .1, .4], step: [.4, .1, .8], hump: [.28, .05, .6], humpBack: [-.11, -.22, -.04], boomTop: [.3, -.6, .8], boom: [.045, .028, .08], boomEnd: [.6, .4, .9], boomRise: [.01, -.06, .09], boomFrom: [-.18, -.3, -.1], belly: [.0, -.03, .03],
+  finUp: [.15, .06, .22], finLow: [.0, -.08, 0], finRoot: [.085, .05, .14], finTip: [.06, .03, .1], finSweep: [.07, 0, .14], tailSpan: [.11, .05, .18], tailZ: [.95, .6, 1], tailY: [.1, 0, 1],
+  wingSpan: [.17, .09, .24], wingZ: [.0, -.07, .07], wingY: [-.12, -.4, .3], mast: [.75, .4, 1.3], engineW: [.07, .03, .12], engineY: [.3, .05, .6], engineL: [.2, .1, .32], gear: [.7, .2, 1.3], gearZ: [.05, -.12, .14], gearX: [.07, .03, .12], rearGear: [.9, -.3, 1],
 };
 export const poses = {};
 

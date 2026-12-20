@@ -132,6 +132,7 @@ export function tyre(yard, { x, y, z, r, width, side: s }) {
   const wheel = { y, z, k: 1 / r, r }, put = (geo, mat, to, dx = 0) => yard.add(geo, mat, { at: [x + dx * s, y, z], wheel, to, zone: 'wheel', cast: to > 1 }), w = width / 2, seg = yard.seg(26);
   put(lathe([[-w * .7, r * .6], [-w, r * .72], [-w, r * .88], [-w * .82, r * .985], [-w * .4, r], [w * .4, r], [w * .82, r * .985], [w, r * .88], [w, r * .72], [w * .7, r * .6]], seg, 'x', .5), 'rubber', 2);
   put(lathe([[-w * .6, r * .6], [w * .78, r * .61], [w * .8, r * .55], [w * .35, r * .5], [w * .3, r * .3], [w * .62, r * .26], [w * .66, r * .14], [w * .7, 0]], seg, 'x', .35), 'paint', 1);
+  put(tube(r * .62, r * .62, width * .5, seg, 'x'), 'steel', 2, -w * .25); // 속을 막아 안쪽이 비쳐 보이지 않게 한다
   if (yard.tier) return;
   const lugs = 26; // 홈이 깊은 고무 무늬
   for (let i = 0; i < lugs; i++) for (const e of [-1, 1]) { const a = (i + (e > 0 ? .5 : 0)) / lugs * PI * 2; yard.add(box(w * .95, .035, r * .105, .004), 'rubber', { at: [x + e * w * .5, y + cos(a) * r * .995, z + sin(a) * r * .995], rot: [a, e * .35, 0], wheel, zone: 'wheel' }); }

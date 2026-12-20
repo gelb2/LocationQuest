@@ -11,7 +11,7 @@ const hullOnly = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] };
 for (const part of yard.parts) { if (part.thin) continue; const p = part.geo.attributes.position, o = where(part.frame); for (let i = 0; i < p.count; i++) [p.getX(i), p.getY(i), p.getZ(i)].forEach((v, a) => { const q = v + o[a]; size.lo[a] = Math.min(size.lo[a], q); size.hi[a] = Math.max(size.hi[a], q); if (part.frame === 'body' && part.plate) { hullOnly.lo[a] = Math.min(hullOnly.lo[a], q); hullOnly.hi[a] = Math.max(hullOnly.hi[a], q); } }); }
 const triangles = yards.map((y, tier) => Math.round(y.parts.reduce((n, p) => n + p.geo.attributes.position.count / 3, 0) + (y.bands ?? []).reduce((n, b) => n + b.index.count / 3, 0) + (tier || !y.track ? 0 : Math.round(y.track.loop.length / y.track.pitch) * 2 * y.track.shoe.attributes.position.count / 3)));
 let broken = 0; for (const y of yards) for (const p of y.parts) for (const v of p.geo.attributes.position.array) if (!Number.isFinite(v)) { broken++; break; }
-const result = { parts: yards.map(y => y.parts.length), triangles, broken, made: { length: +(size.hi[2] - size.lo[2]).toFixed(3), hull: +(hullOnly.hi[2] - hullOnly.lo[2]).toFixed(3), width: +(size.hi[0] - size.lo[0]).toFixed(3), height: +(size.hi[1] - size.lo[1]).toFixed(3) }, moving: Object.keys(yard.frames).filter(f => f !== 'root'), wheels: new Set(yard.parts.filter(p => p.wheel).map(p => p.wheel.z.toFixed(2) + Math.sign(p.geo.attributes.position.getX(0)))).size };
+const result = { real: yard.real, parts: yards.map(y => y.parts.length), triangles, broken, made: { length: +(size.hi[2] - size.lo[2]).toFixed(3), hull: +(hullOnly.hi[2] - hullOnly.lo[2]).toFixed(3), width: +(size.hi[0] - size.lo[0]).toFixed(3), height: +(size.hi[1] - size.lo[1]).toFixed(3) }, moving: Object.keys(yard.frames).filter(f => f !== 'root'), wheels: new Set(yard.parts.filter(p => p.wheel).map(p => p.wheel.z.toFixed(2) + Math.sign(p.geo.attributes.position.getX(0)))).size };
 
 const bench = await openBench(), { page, save } = bench;
 try {
@@ -23,7 +23,7 @@ try {
   }
   const long = Math.max(span, 7), shots = [[40, 13], [90, 4], [142, 16], [20, 72]].map(([az, el]) => ({ az: az * rad, el: el * rad, far: long * 2.35, w: 1100, h: 720 }));
   (await page.evaluate(job => window.shoot(job), { spec, shots })).forEach((url, i) => save(url, join(out, `studio-${i}.png`)));
-  const old = { tank: 'heavy', carrier: 'light', heli: 'air' }[spec.kind]; void old;
+  const reach = spec.kind === 'jet' ? 48 : spec.kind === 'heli' ? 44 : 33, [beside] = await page.evaluate(job => window.shoot(job), { spec, player: true, shots: [{ az: 28 * rad, el: 12 * rad, far: reach, look: [spec.kind === 'tank' || spec.kind === 'carrier' ? -4.4 : -3, 1.8, 0], w: 1500, h: 760 }] }); save(beside, join(out, 'beside.png'));
   const sheets = await page.evaluate(s => window.sheets(s, 700), spec); for (const [name, url] of Object.entries(sheets)) save(url, join(out, `sheet-${name}.png`));
   result.tally = await page.evaluate(s => window.tally(s), spec); result.errors = bench.errors;
 } finally { await bench.close(); }
