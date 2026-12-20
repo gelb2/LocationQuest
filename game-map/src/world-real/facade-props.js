@@ -246,12 +246,12 @@ export function makePropBatch(ranges, models, casters, name) {
   };
   for (const kind of Object.keys(ranges)) made(kind, 256);
   const anchor = new THREE.Vector3(Infinity, 0, 0), facing = new THREE.Vector3(), heading = new THREE.Vector3();
-  let changed = true;
+  let changed = true, wasBattle = false;
 
-  function fill(camera, centre) {
+  function fill(camera, centre, battle) {
     const { x: ex, z: ez } = centre;
     // What lies well behind the lens is left out; the margin covers a turn until the next fill.
-    const halfWidth = camera.isPerspectiveCamera ? Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + .45 : Math.PI;
+    const halfWidth = camera.isPerspectiveCamera ? Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + (battle ? .58 : .45) : Math.PI;
     const flat = camera.isPerspectiveCamera ? Math.hypot(heading.x, heading.z) : 0, cone = Math.cos(Math.min(Math.PI, halfWidth));
     const [fx, fz] = flat > .35 ? [heading.x / flat, heading.z / flat] : [0, 0];
     for (const [kind, reach] of Object.entries(ranges)) {
@@ -266,8 +266,11 @@ export function makePropBatch(ranges, models, casters, name) {
           write(mesh, count++, list, at);
         }
       }
-      mesh.count = count;
-      mesh.visible = count > 0;
+      const slots = battle ? Math.max(mesh.userData.slots ?? 0, Math.min(mesh.instanceMatrix.count, Math.ceil(count / 8) * 8)) : count;
+      mesh.userData.slots = battle ? slots : 0;
+      for (let i = count; i < slots; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
+      mesh.count = slots;
+      mesh.visible = slots > 0;
       mesh.instanceMatrix.needsUpdate = true;
       mesh.instanceColor.needsUpdate = true;
     }
@@ -323,14 +326,15 @@ export function makePropBatch(ranges, models, casters, name) {
         }
       }
     },
-    update(camera, centre = camera.isPerspectiveCamera ? camera.position : null) {
+    update(camera, centre = camera.isPerspectiveCamera ? camera.position : null, battle = false) {
       if (!centre || !Number.isFinite(centre.x)) { group.visible = false; anchor.set(Infinity, 0, 0); return; }
       camera.getWorldDirection(facing);
-      if (!changed && centre.distanceTo(anchor) < 5 && facing.angleTo(heading) < .14) return;
+      if (battle === wasBattle && !changed && centre.distanceTo(anchor) < 5 && facing.angleTo(heading) < .14) return;
       changed = false;
       anchor.copy(centre);
       heading.copy(facing);
-      fill(camera, centre);
+      wasBattle = battle;
+      fill(camera, centre, battle);
     },
     /** How many props are drawn now, for measuring. */
     counts: () => Object.fromEntries(Object.entries(meshes).map(([kind, mesh]) => [kind, mesh.visible ? mesh.count : 0])),

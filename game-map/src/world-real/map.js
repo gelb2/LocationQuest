@@ -171,18 +171,17 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       flyover?.resize(width, height);
       battle?.resize(width, height);
       renderer.setSize(width, height, false);
-      world.film.resize();
+      world.film.resize(Boolean(battle));
     }
     const sharp = renderer.getPixelRatio();
-    let battle, prepared, budget, nextRatio;
+    let battle, prepared, budget, nextRatio, modeSize;
     const battleResize = ratio => { nextRatio = ratio; };
     function applyRatio() {
-      if (nextRatio === undefined) return;
-      if (nextRatio !== renderer.getPixelRatio()) {
-        renderer.setPixelRatio(nextRatio);
-        resize();
-      }
-      nextRatio = undefined;
+      if (nextRatio === undefined && !modeSize) return;
+      const changed = nextRatio !== undefined && nextRatio !== renderer.getPixelRatio();
+      if (changed) renderer.setPixelRatio(nextRatio);
+      if (changed || modeSize) resize();
+      nextRatio = modeSize = undefined;
     }
     const battleSite = center => battleStart(world.frame, { ...tiles, center });
     async function makeBattle(start) {
@@ -216,7 +215,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       cameras.release();
       relight();
       await world.warmFlight(flyover.camera, flyover.target);
-    } else if (battle) relight();
+    } else if (battle) {
+      relight();
+      world.update(performance.now() / 1000, battle.camera, reduced, battle.target, false, battle.view);
+    }
     await firstFrame(renderer, world, flyover?.camera ?? battle?.camera ?? cameras.camera);
     battle?.opened();
     signal?.throwIfAborted();
@@ -519,6 +521,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       get tankPoint() { return battle?.point; },
       setBattle(on) {
+        modeSize = true;
         if (on) {
           flyover = undefined;
           cameras.release();

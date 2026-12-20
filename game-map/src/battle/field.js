@@ -127,12 +127,16 @@ export function wireField(renderer, world, start) {
   field.camOpen = yaw => Math.max(0, Math.min(1, clear(late.camPitch, late.camDist, yaw) / late.camDist));
   const steady = new THREE.PerspectiveCamera();
   field.steadyCamera = steady;
-  field.placeCamera = (view, side, up) => {
+  let shakeSide = 0, shakeUp = 0;
+  field.placeCamera = (view, side, up, dt = 1) => {
+    const ease = Math.min(1, dt * 12);
+    shakeSide += (side - shakeSide) * ease;
+    shakeUp += (up - shakeUp) * ease;
     const { camTarget, camYaw, camPitch, camDist } = late;
     orbit(steady.position, camTarget, camYaw, camPitch, camDist, field.land);
     steady.lookAt(camTarget);
     steady.updateMatrixWorld();
-    orbit(view.position, camTarget, camYaw + side / camDist, camPitch + up / camDist, camDist, field.land);
+    orbit(view.position, camTarget, camYaw + shakeSide / camDist, camPitch + shakeUp / camDist, camDist, field.land);
   };
   return { ...streets, stopRoads: () => worker.terminate() };
 }

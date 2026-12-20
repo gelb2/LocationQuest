@@ -77,15 +77,18 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
       kept?.(mesh);
       if (mesh.isInstancedMesh) {
         const matrices = mesh.instanceMatrix.array.slice(), crowd = { mesh, matrices, colors: mesh.instanceColor?.array.slice(), total: mesh.count };
-        const [from, to] = mesh.userData.range ?? [0, reach], paired = kept && (mesh.name === 'Car paint' || mesh.name === 'Utility poles');
-        if (paired) {
-          crowd.near = to < 200;
-          const edge = crowd.near ? to : from;
-          const coverage = crowd.coverage = new THREE.InstancedBufferAttribute(new Float32Array(mesh.count), 1);
-          mesh.geometry.setAttribute('lodDither', coverage);
+        const [from, to] = mesh.userData.range ?? [0, reach];
+        if (kept) {
+          const paired = mesh.name === 'Car paint' || mesh.name === 'Utility poles';
+          crowd.near = !paired || to < 200;
+          crowd.drawn = 0;
+          const edge = paired ? crowd.near ? to : from : Math.min(to, reach);
+          crowd.coverage = new THREE.InstancedBufferAttribute(new Float32Array(mesh.count), 1);
+          mesh.geometry.setAttribute('lodDither', crowd.coverage);
           instanceDither(mesh.material);
           crowd.lods = Array.from({ length: mesh.count }, (_, i) => {
-            const x = matrices[i * 16 + 12], z = matrices[i * 16 + 14], key = mesh.name + ':' + x + ':' + z;
+            const x = matrices[i * 16 + 12], z = matrices[i * 16 + 14];
+            const key = paired ? mesh.name + ':' + x + ':' + z : mesh.id + ':' + i;
             let lod = pairs.get(key);
             if (!lod) pairs.set(key, lod = { x, z, edge });
             return lod;
@@ -116,7 +119,9 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     const { make } = mesh.userData;
     if (!make) return;
     mesh.userData.make = undefined;
+    const coverage = mesh.geometry.attributes.lodDither;
     mesh.geometry = make();
+    if (coverage) mesh.geometry.setAttribute('lodDither', coverage);
   }
 
   /** Whether a post stands between the eye and what it looks at. */
@@ -125,26 +130,40 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     return ahead > -2 && ahead < length + radius && Math.abs((x - ex) * az - (z - ez) * ax) < 1 + Math.max(0, ahead) * .5;
   }
 
-  function fill({ mesh, matrices, colors, total, coverage, near, lods }, all, fighting) {
-    // A fixture may come in two forms, one for near and one for far. From above only the far one is drawn.
+  function fill(crowd, all, fighting) {
+    const { mesh, matrices, colors, total, coverage, near, lods } = crowd;
+    // From above, the simple model is enough even for objects close to the centre.
     const [from, to] = mesh.userData.range ?? [0, reach];
+    const placed = mesh.instanceMatrix.array;
     let count = 0;
     for (let i = 0; i < total && !(all && to < 200); i++) {
+      if (matrices[i * 16 + 15] === 0) continue;
       const away = Math.hypot(matrices[i * 16 + 12] - eye.x, matrices[i * 16 + 14] - eye.z);
-      // From above the distance is counted from where the camera looks.
-      const paired = fighting && lods, blend = paired ? lods[i].fade : 0;
-      if (paired ? (near ? blend <= 0 : blend >= 1 || away >= reach * 1.075)
+      const dither = fighting && lods, blend = dither ? lods[i].fade : 0;
+      if (dither ? (near ? blend <= 0 : blend >= 1 || away >= reach * 1.075)
         : all ? away >= reach
-          : away < from || away >= (to > 1000 ? to : Math.min(to, reach)) * (fighting ? 1.075 : 1)
+          : away < from || away >= (to > 1000 ? to : Math.min(to, reach))
           || (!fighting && sight && posts.has(mesh.name) && blocks(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh.name === 'Car paint' ? carRadius : 0))) continue;
-      if (coverage) coverage.array[count] = paired ? (near ? 1 + blend : -1 - blend) : 0;
-      mesh.instanceMatrix.array.set(matrices.subarray(i * 16, i * 16 + 16), count * 16);
-      if (colors) mesh.instanceColor.array.set(colors.subarray(i * 3, i * 3 + 3), count * 3);
+      if (coverage) coverage.array[count] = dither ? (near ? 1 + blend : -1 - blend) : 0;
+      for (let k = 0; k < 16; k++) placed[count * 16 + k] = matrices[i * 16 + k];
+      if (colors) for (let k = 0; k < 3; k++) mesh.instanceColor.array[count * 3 + k] = colors[i * 3 + k];
       count++;
     }
-    // 전투에서는 달리면서 새 모형이 한꺼번에 필요해진다. 한 프레임에 하나씩 만든다.
-    if (count && kept && mesh.userData.make) { if (!coming.some(each => each.mesh === mesh)) coming.push({ mesh, late: true }); count = 0; }
-    mesh.count = count;
+    if (count && fighting && mesh.userData.make) {
+      if (!coming.some(each => each.mesh === mesh)) coming.push({ mesh, late: true });
+      count = 0;
+    }
+    crowd.drawn = count;
+    // Keep slots while the tank crosses the range band. Empty slots are clipped beyond the map.
+    if (fighting) {
+      const ceiling = Math.min(total, Math.ceil(count / 8) * 8);
+      mesh.count = Math.max(crowd.slots ?? 0, ceiling);
+      crowd.slots = mesh.count;
+      for (let i = count; i < mesh.count; i++) placed[i * 16 + 12] = 1e7;
+    } else {
+      crowd.slots = 0;
+      mesh.count = count;
+    }
     if (count) build(mesh);
     mesh.instanceMatrix.needsUpdate = true;
     if (colors) mesh.instanceColor.needsUpdate = true;
@@ -163,9 +182,9 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
       const { array } = mesh.instanceMatrix, [, , , , , , , , , , , , ox, , oz] = mesh.matrixWorld.elements, bounds = mesh.geometry.boundingSphere;
       ball.radius = bounds ? bounds.center.length() + bounds.radius + 1 : 14;
       let seen = false;
-      for (let i = 0; i < mesh.count && !seen; i++) { ball.center.set(array[i * 16 + 12] + ox, array[i * 16 + 13], array[i * 16 + 14] + oz); seen = frustum.intersectsSphere(ball); }
+      for (let i = 0; i < crowd.drawn && !seen; i++) { ball.center.set(array[i * 16 + 12] + ox, array[i * 16 + 13], array[i * 16 + 14] + oz); seen = frustum.intersectsSphere(ball); }
       if (seen) crowd.seenAt = time;
-      mesh.visible = seen || time - crowd.seenAt < 1.1;
+      mesh.visible = seen || time - crowd.seenAt < 2;
     }
   }
 
@@ -203,7 +222,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
       if (coming.length) { const { mesh, late } = coming.shift(); build(mesh); if (late && !coming.length) anchor.set(Infinity, 0, 0); }
       const close = camera.isPerspectiveCamera;
       eye.copy(tank ?? (close ? camera.position : target));
-      if (close === wasClose && fighting === wasBattle && !fading && eye.distanceTo(anchor) < (fighting ? 1 : step)) {
+      if (close === wasClose && fighting === wasBattle && !fading && eye.distanceTo(anchor) < (fighting ? 4 : step)) {
         if (!close) showDetails(camera.zoom > 2.2);
         else if (fighting) inSight(steady, time);
         return;

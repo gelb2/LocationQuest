@@ -344,11 +344,12 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
         filmPass.needsUpdate = true;
       }
     },
-    resize() {
+    resize(battle) {
+      const divisor = battle ? Math.max(4, part) : part;
       renderer.getDrawingBufferSize(size);
       picture.setSize(size.x, size.y);
       cache.resize();
-      air.setSize(Math.ceil(size.x / part), Math.ceil(size.y / part));
+      air.setSize(Math.ceil(size.x / divisor), Math.ceil(size.y / divisor));
       mirror.setSize(air.width, air.height);
       glow.setSize(Math.max(16, size.x >> 2), Math.max(16, size.y >> 2));
       airPass.uniforms.texel.value.set(1 / air.width, 1 / air.height);

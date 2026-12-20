@@ -17,7 +17,9 @@ const discard = `#include <alphatest_fragment>
   if (coverOn && dot(cameraPosition - coverNow, cameraPosition - coverNow) < 1.) {
     vec3 away = coverWorld - coverNow;
     // Fragments well past the tank cannot obscure it.
-    if (dot(away, away) < coverRadius2) {
+    vec3 current = coverAim[0] - coverEye[0], local = coverWorld - coverEye[0];
+    vec3 gap = cross(current, local);
+    if (dot(away, away) < coverRadius2 && dot(gap, gap) < 196. * dot(current, current)) {
       float cover = 0.;
       for (int i = 0; i < ${samples}; ++i) {
         vec3 arm = coverAim[i] - coverEye[i], from = coverWorld - coverEye[i];
@@ -31,7 +33,7 @@ const discard = `#include <alphatest_fragment>
     }
   }`;
 
-export function cameraOcclusion() {
+export function cameraOcclusion(ground) {
   const vector = () => new Vector3(), vectors = () => Array.from({ length: samples }, vector);
   const enabled = { value: false }, eye = { value: vectors() }, aim = { value: vectors() };
   const now = { value: vector() }, radius = { value: 0 }, far = vector(), seen = new WeakSet();
@@ -40,7 +42,7 @@ export function cameraOcclusion() {
     root.traverse(object => {
       if (!object.isMesh) return;
       for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-        if (!material || seen.has(material) || material.isShaderMaterial || (!force && !occluder.test(object.name + ' ' + material.name))) continue;
+        if (!material || material === ground || seen.has(material) || material.isShaderMaterial || (!force && !occluder.test(object.name + ' ' + material.name))) continue;
         seen.add(material);
         patchMaterial(material, 'battle-cover', shader => {
           Object.assign(shader.uniforms, { coverOn: enabled, coverNow: now, coverRadius2: radius, coverEye: eye, coverAim: aim });

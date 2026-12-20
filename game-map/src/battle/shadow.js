@@ -29,7 +29,9 @@ export function unitShadows(renderer, sun, units) {
     const target = renderer.getRenderTarget(), { autoClear } = renderer;
     if (redrawn) renderer.copyTextureToTexture(map.depthTexture, still.depthTexture);
     else renderer.copyTextureToTexture(still.depthTexture, map.depthTexture);
-    frame.copy(camera, false);
+    frame.near = camera.near; frame.far = camera.far;
+    frame.projectionMatrix.copy(camera.projectionMatrix);
+    frame.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
     frame.matrixWorldAutoUpdate = false;
     frame.matrixWorld.copy(camera.matrixWorld);
     frame.matrixWorldInverse.copy(camera.matrixWorldInverse);
@@ -40,12 +42,12 @@ export function unitShadows(renderer, sun, units) {
     renderer.autoClear = autoClear;
   }
   shadowMap.render = (lights, from, camera) => {
-    if (busy) return;
-    let redrawn = shadowMap.needsUpdate && lights.length > 0;
+    if (busy || !lights.length) return;
+    let redrawn = shadowMap.needsUpdate;
     draw.call(shadowMap, lights, from, camera);
     // 시간이 흐르는 동안에는 지도가 그림자 맵을 나눠 그려 다 되었을 때 갈아 끼운다(world-real/shadow-steps.js).
     if (sun.userData.recast) { redrawn = true; sun.userData.recast = false; }
-    if (!redrawn && !stale || !lights.length) return;
+    if (!redrawn && !stale) return;
     stale = false;
     busy = true;
     try { compose(redrawn); } finally { busy = false; }

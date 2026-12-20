@@ -115,7 +115,6 @@ function localCameras([x, z]) {
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
 export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard, battle: roams, battleReady }, { reflection, lifetime, signal, time }) {
   const battle = roams || battleReady ? (await import('../battle/hooks.js')).hooks : undefined;
-  const cover = battle && cameraOcclusion();
   const frame = tileFrame(index, region), half = frame.half;
   const localTarget = new THREE.Vector3(), localTank = new THREE.Vector3();
   let farSeen = -Infinity;
@@ -131,6 +130,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => resources.release());
   // The finishes of the building factory load only where building settings exist; a city without them is drawn as before.
   const mats = await tileMaterials(renderer, { finishes: settings.has });
+  const cover = battle && cameraOcclusion(mats.bridge);
   // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
   if (mats.finishes) useFinishes(mats.finishes);
   resources.useMaterials(Object.values(mats).filter(value => value?.isMaterial || Array.isArray(value)));
@@ -1275,7 +1275,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     cover,
     update(seconds, camera, reduced, target, casting, battleView) {
-      cover?.frame(battleView && camera, target, seconds);
+      cover?.frame(battleView?.steady, target, seconds);
       cameraTarget.copy(target);
       arrive();
       if (camera.isPerspectiveCamera) eye.copy(camera.position);
@@ -1306,7 +1306,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           else if (far.cropped && !above) fetchFar(target.clone());
           else if (far.opening && namsanViewRadius(camera, target) > far.opening.radius - 120) fetchFar(target.clone(), true);
         }
-        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20 });
+        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
         han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown);
         if (landmarksFar) {
           landmarksFar.group.visible = shown;
@@ -1321,8 +1321,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         for (const tick of tile.tick) tick(reduced ? 0 : seconds, local, tank, seconds);
         tile.details?.update(local, localTarget, tank, seconds, battleView?.steady);
       });
-      props.update(camera);
-      roofs?.update(camera, eye);
+      if (battleView) props.update(battleView.steady, battleView.tank, true);
+      else props.update(camera);
+      roofs?.update(camera, battleView?.tank ?? eye);
       sky.follow(camera);
       lighting.follow(camera, casting);
       return false;

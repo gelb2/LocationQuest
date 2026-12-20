@@ -27,19 +27,19 @@ test('전투 한 번에 8초 이상 간격으로 세 번만 0.9배까지 줄인�
 
 test('줄여도 늦은 장이 그대로면 멈추고 마지막 값을 다음 전투에서 쓴다', () => {
   const values = new Map(), storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
-  const sizes = [], pace = battlePace(2, ratio => sizes.push(ratio), savedRatio(2, 1e6, storage));
+  const sizes = [], pace = battlePace(2, ratio => sizes.push(ratio), savedRatio(2, 750000, storage));
   run(pace, 0, 3);
   run(pace, 12, 30);
   run(pace, 0, 30);
   run(pace, 40, 30);
   assert.deepEqual(sizes, [2, 1.8]);
-  assert.equal(savedRatio(2, 1e6, storage).first, 1.8);
+  assert.equal(savedRatio(2, 750000, storage).first, 1.8);
   assert.equal(savedRatio(2, 3e6, storage).first, firstRatio(2, 3e6));
-  assert.equal(savedRatio(2, 1e6, { getItem() { throw Error(); } }).first, 2);
+  assert.equal(savedRatio(2, 750000, { getItem() { throw Error(); } }).first, 2);
 });
 
 test('큰 화면은 화소를 줄여 열고, 휴대전화는 그대로 연다', () => {
-  assert.ok(Math.abs(firstRatio(2, 1728 * 1000) - 1.61) < .01);
+  assert.ok(Math.abs(firstRatio(2, 1728 * 1000) - 1.37) < .01);
   assert.equal(firstRatio(2, 412 * 915), 2);
   assert.equal(firstRatio(1, 3840 * 2160), 1);
 });

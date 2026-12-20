@@ -1,6 +1,6 @@
 // 정본: [60프레임](../../../game-mode/README.md#60프레임)
-const sample = 60, late = 20, longGap = 400, many = 4, warm = 3, pixels = 4.5e6;
-const minimum = sharp => Math.max(1, sharp * .55);
+const sample = 60, late = 20, longGap = 400, many = 4, warm = 3, pixels = 3.25e6;
+const minimum = sharp => Math.max(1, sharp * .5);
 export const firstRatio = (sharp, points) => Math.min(sharp, Math.max(1, Math.sqrt(pixels / points)));
 
 export function savedRatio(sharp, points, storage) {

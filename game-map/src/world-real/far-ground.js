@@ -307,7 +307,13 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       attribute vec3 farWall, farRoof;
       varying vec3 farTint;
       ${windows ? 'varying vec2 farPane; varying float farWallFace;' : ''}
-    ` + shader.vertexShader.replace('#include <beginnormal_vertex>', `
+    ` + shader.vertexShader.replace('void main() {', `void main() {
+      // The box stays in the instance list while a tile takes its place.
+      float away = distance(farBox.xy, farAim);
+      if (away > farOuter || (away < farInner && farBuilt(farBox.xy))) {
+        gl_Position = vec4(0., 0., 2., 1.);
+        return;
+      }`).replace('#include <beginnormal_vertex>', `
       // The rectangle's width runs at farBox.z from east towards north; the scene's z runs south.
       vec3 farAlong = vec3(cos(farBox.z), 0., -sin(farBox.z)), farAcross = vec3(sin(farBox.z), 0., cos(farBox.z));
       vec3 objectNormal = normal.x * farAlong + normal.y * vec3(0., 1., 0.) + normal.z * farAcross;
@@ -322,10 +328,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       if (farFlight && max(fromAim.x, fromAim.y) > 3640.) foot -= 5.;
       vec3 transformed = vec3(farBox.x, foot, farBox.y) + position.x * farSide.x * farAlong + position.z * farSide.y * farAcross
         + vec3(0., position.y * (farBox.w + 2.), 0.);
-    `).replace('#include <project_vertex>', `#include <project_vertex>
-      // Buildings inside the built tiles are the tiles' own.
-      float farAway = distance(farBox.xy, farAim);
-      if (farAway > farOuter || (farAway < farInner && farBuilt(farBox.xy))) gl_Position = vec4(0., 0., 2., 1.);`);
+    `);
     shader.fragmentShader = 'varying vec3 farTint;\n' + shader.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= farTint;');
     if (windows) shader.fragmentShader = `
       varying vec2 farPane;
@@ -400,7 +403,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     ridgeReach: squeezeFrom + 3000 * (1 - Math.exp(-(ridgeOuter - squeezeFrom) / 6000)),
     /** Drawn past `inner` metres of the aim and where a tile is not built yet (`cells`, whose north-west corner is at `corner`),
      * out to `outer` metres. On the ground it is drawn only while a tile near the camera is not built. The grid's nodes stay on the heights' nodes. */
-    update(camera, target, { inner, outer = 1e9, cells, corner, size, shown, ridges = 0 }) {
+    update(camera, target, { inner, outer = 1e9, cells, corner, size, shown, ridges = 0, battle = false }) {
       const flight = camera.userData.seoulFlight === true;
       const aerial = flight || (han && !boxes.local && camera.userData.mapAerial === true);
       uniforms.farFlight.value = flight;
@@ -420,11 +423,15 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       if (aerial) camera.getWorldDirection(bearing);
       const moved = aerial && (Math.hypot(camera.position.x - seenFrom.x, camera.position.z - seenFrom.y) > boxStep ||
         bearing.dot(seenAlong) < .9988);
-      if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep ||
-          pickedFor.inner !== inner || pickedFor.outer !== outer || pickedFor.cells !== cells ||
-          pickedFor.x !== corner[0] || pickedFor.z !== corner[1] || pickedFor.size !== size || pickedFor.aerial !== aerial) {
-        Object.assign(pickedFor, { inner, outer, cells, x: corner[0], z: corner[1], size, aerial });
-        pick(camera, target, inner, outer, cells, corner[0], corner[1], size, aerial);
+      // A changing tile mask already takes effect in the shader. Keep a wider set of distant boxes
+      // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
+      const near = battle ? -1 : inner, reach = battle ? 1850 : outer, mask = battle ? 0 : cells;
+      const shifted = !battle && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
+      if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || shifted ||
+          pickedFor.inner !== near || pickedFor.outer !== reach || pickedFor.cells !== mask ||
+          pickedFor.size !== size || pickedFor.aerial !== aerial) {
+        Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial });
+        pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial);
       }
       uniforms.farAim.value.set(target.x, target.z);
       uniforms.farInner.value = inner;

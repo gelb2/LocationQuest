@@ -148,7 +148,7 @@ export function update(ts, dt) {
   let sx = (Math.random() - 0.5) * late.camShake;
   let sy = (Math.random() - 0.5) * late.camShake;
   if (field.ready) { const kick = field.kick(dt); sx += kick.side * Math.cos(late.camYaw); sy += kick.up; }
-  if (field.placeCamera) field.placeCamera(camera, sx, sy);
+  if (field.placeCamera) field.placeCamera(camera, sx, sy, dt);
   else {
     const { camTarget, camDist, camYaw, camPitch } = late;
     const horizontal = Math.cos(camPitch) * camDist;

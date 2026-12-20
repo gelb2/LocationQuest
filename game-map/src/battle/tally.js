@@ -72,7 +72,7 @@ const handsOff = 3, keepKey = 'lq-battle-drive-lock'; // 손을 뗀 뒤 이만�
 export function makePilot(random, canvas) {
   // ── 누가 모는가 ──
   // 이동 키와 화면 조종 원판만 조종을 가져온다. 발사·조준·시점은 조종을 바꾸지 않는다.
-  let locked = false, touched = -Infinity, resumed = -Infinity, manual = false, viewed = -Infinity, yawWas, pitchWas, distanceWas, looking = false, aside = .5, chose = -Infinity;
+  let locked = false, touched = -Infinity, resumed = -Infinity, manual = false, viewed = -Infinity, yawWas, pitchWas, distanceWas, looking = false, aside = .5, chose = field.clock;
   const angles = [.5, .25, 0, -.25, -.5];
   try { locked = localStorage.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
   field.driveLocked = () => locked;

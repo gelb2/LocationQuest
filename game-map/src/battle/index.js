@@ -96,6 +96,11 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   let last, held = false, paused = false, shade = false, shaded = 0;
   const battleOnly = [tankRoot, enemyGroup, fcsLinesGroup, dust.mesh, dust.grit, flames.mesh, shades.mesh, sprites.mesh];
   const heading = new THREE.Vector3();
+  function aimCamera() {
+    field.placeCamera(camera, 0, 0);
+    camera.lookAt(late.camTarget);
+    camera.updateMatrixWorld();
+  }
   field.shade = () => { shade = true; };
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
   function show() {
@@ -159,6 +164,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     samples.add(dust.cracks[0]); dust.cracks[0].position.copy(at);
   }
   await units.initial;
+  aimCamera();
   rehearse();
   gunCamera.warm(units.samples());
   function position(spot, pose) {
@@ -167,12 +173,13 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       late.camTarget.copy(late.tgtLook).add(tankRoot.position);
       field.closeRoads();
     }
-    if (!pose) return;
+    if (!pose) { aimCamera(); return; }
     heading.set(...pose.offset).normalize();
     const yaw = Math.atan2(heading.x, heading.z);
     late.camYaw = late.tgtYaw = yaw;
     late.camPitch = Math.max(.37, Math.min(1.15, Math.asin(heading.y)));
     late.tgtPitch = .37;
+    aimCamera();
   }
 
   const battle = {

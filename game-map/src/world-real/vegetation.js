@@ -154,7 +154,7 @@ const facing = shadow => `
   treeGrainOut = spot;`}
   gl_Position = projectionMatrix * mvPosition;
   // The modelled trees around the eye take the place of these: over the last ${band} m of their reach the two are dithered on the screen.
-  ${shadow ? `if (distance(own.xz, nearTrees.xy) < nearTrees.z - ${(band / 2).toFixed(2)}) gl_Position = vec4(2., 2., 2., 1.);`
+  ${shadow ? `if (!treeTankLOD && distance(own.xz, nearTrees.xy) < nearTrees.z - ${(band / 2).toFixed(2)}) gl_Position = vec4(2., 2., 2., 1.);`
     : `treeFadeOut = nearTrees.z > 0. && !treeTankLOD ? smoothstep(nearTrees.z - ${band.toFixed(2)}, nearTrees.z, distance(foot.xz, cameraPosition.xz)) : 1.;
   if (treeFadeOut <= 0.) gl_Position = vec4(2., 2., 2., 1.);`}`;
 const farPixel = `
@@ -357,7 +357,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   });
 
   let depth = 36, clearCrowns = false, fighting = false, fading = false, states;
-  const counts = new Int32Array(kinds), center = new THREE.Vector2();
+  const counts = new Int32Array(kinds), slots = new Int32Array(kinds), center = new THREE.Vector2();
   return {
     /** 전투에서 한 점 둘레의 나무를 쓰러뜨릴 때 그 자리를 비우고 나무의 줄을 준다. */
     fell(test, [nx, nz, near] = [0, 0, Infinity]) {
@@ -397,6 +397,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       const still = battle === fighting && !fading && close === nearTrees.z > 0 && (!close || Math.hypot(x - around.x, z - around.y) < (battle ? 2 : 7));
       if (battle !== fighting) {
         distantDither.array.fill(0); distantDither.needsUpdate = true;
+        slots.fill(0);
         if (states) for (const state of states) state.time = undefined;
       }
       fighting = battle;
@@ -446,7 +447,10 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       if (battle) distantDither.needsUpdate = true;
       pools.forEach((pool, kind) => pool.forEach(mesh => {
         mesh.geometry.attributes.lodDither.needsUpdate = true;
-        mesh.count = counts[kind];
+        const count = counts[kind], capacity = mesh.instanceMatrix.count;
+        slots[kind] = battle ? Math.max(slots[kind], Math.min(capacity, Math.ceil(count / 8) * 8)) : count;
+        mesh.count = slots[kind];
+        for (let i = count; i < mesh.count; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
         mesh.visible = mesh.count > 0;
         mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
       }));
