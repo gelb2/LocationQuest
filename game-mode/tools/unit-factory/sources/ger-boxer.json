@@ -26,172 +26,44 @@
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8575,
-  "photos": 18,
+  "overlap": 0.8917,
+  "whole": 0.8476,
+  "photos": 5,
   "views": [
-   "뒤",
    "뒤비스듬",
    "앞",
    "앞비스듬",
    "옆"
   ],
   "gaps": {
-   "width": 0.0124
+   "width": 0.0033,
+   "height": 0.0
   },
   "parts": [
-   707,
-   57,
-   22
+   597,
+   96,
+   39
   ],
   "triangles": [
-   28128,
-   5748,
-   1952
+   24940,
+   8028,
+   2824
   ],
-  "wrong": [
-   "겹침: 평균 겹침 0.857(기준 0.92)"
-  ]
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
  },
  "photos": [
   {
-   "title": "File:KMW Boxer (armoured fighting vehicle).JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3AKMW_Boxer_%28armoured_fighting_vehicle%29.JPG",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Alf van Beem"
-  },
-  {
-   "title": "File:Op de foto een prototype van een Boxer Infanterie gevechtsvoertuig (2170-004-78).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AOp_de_foto_een_prototype_van_een_Boxer_Infanterie_gevechtsvoertuig_%282170-004-78%29.jpg",
+   "title": "File:Blue Light Mile Dresden City Festival 2024 - Wheeled Tank - GTK BOXER Bundeswehr; Armored transport motor vehicle.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABlue_Light_Mile_Dresden_City_Festival_2024_-_Wheeled_Tank_-_GTK_BOXER_Bundeswehr%3B_Armored_transport_motor_vehicle.jpg",
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Joosen, S.A.M. (DMKL)"
-  },
-  {
-   "title": "File:GTK Boxer side.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_side.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Heldt"
-  },
-  {
-   "title": "File:Boxer Skyranger 30 right side at ILA-2024.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABoxer_Skyranger_30_right_side_at_ILA-2024.jpg",
-   "licence": "CC BY-SA 3.0 de",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:Boxer MRAV .50.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABoxer_MRAV_.50.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Ministerie van Defensie"
-  },
-  {
-   "title": "File:GTK Boxer Fuehrungsfahrzeug front.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_Fuehrungsfahrzeug_front.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:Boxer Ambulance 17 Painfbat La Courtine 2015.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABoxer_Ambulance_17_Painfbat_La_Courtine_2015.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Ministerie van Defensie"
-  },
-  {
-   "title": "File:Boxer DTV Netherlands.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABoxer_DTV_Netherlands.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Unknown author Unknown author"
-  },
-  {
-   "title": "File:Boxer DTV Netherlands2.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABoxer_DTV_Netherlands2.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Unknown author Unknown author"
-  },
-  {
-   "title": "File:Boxer DTV Netherlands3.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABoxer_DTV_Netherlands3.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Unknown author Unknown author"
-  },
-  {
-   "title": "File:Boxer Driving Training Vehicle.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABoxer_Driving_Training_Vehicle.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Ministerie van Defensie"
-  },
-  {
-   "title": "File:Boxer Mechanised Infantry Vehicle of the British Army.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABoxer_Mechanised_Infantry_Vehicle_of_the_British_Army.jpg",
-   "licence": "OGL v1.0",
-   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
-   "author": "Unknown author Unknown author"
-  },
-  {
-   "title": "File:Boxer Skyranger 30, ILA 2024, Schoenefeld (ILA45458).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABoxer_Skyranger_30%2C_ILA_2024%2C_Schoenefeld_%28ILA45458%29.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-   "author": "Matti Blume"
-  },
-  {
-   "title": "File:Dutch Army - Boxer Command post (2).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADutch_Army_-_Boxer_Command_post_%282%29.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Unknown author Unknown author"
-  },
-  {
-   "title": "File:GTK Boxer - Dutch Army 1.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_-_Dutch_Army_1.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Defensie Nederlands"
-  },
-  {
-   "title": "File:GTK Boxer - Dutch Army 3.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_-_Dutch_Army_3.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Defensie Nederlands"
-  },
-  {
-   "title": "File:GTK Boxer - PuBo - RCT30 turret.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_-_PuBo_-_RCT30_turret.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Defensie"
-  },
-  {
-   "title": "File:GTK Boxer Fuehrungsfahrzeug back.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_Fuehrungsfahrzeug_back.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:GTK Boxer Schakal - RCT-30 (1).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_Schakal_-_RCT-30_%281%29.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Unknown author Unknown author"
-  },
-  {
-   "title": "File:GTK Boxer Schakal - RCT-30 (3).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_Schakal_-_RCT-30_%283%29.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Unknown author Unknown author"
+   "author": "Lupus in Saxonia"
   },
   {
    "title": "File:GTK Boxer front.JPG",
@@ -199,41 +71,6 @@
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "No machine-readable author provided. Veppar assumed (based on copyright claims)."
-  },
-  {
-   "title": "File:Boxer DTV on train Dutch Army.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABoxer_DTV_on_train_Dutch_Army.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Unknown author Unknown author"
-  },
-  {
-   "title": "File:Demonstratie GTK Boxer.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADemonstratie_GTK_Boxer.jpg",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Ministerie van Defensie"
-  },
-  {
-   "title": "File:Dutch Army - Boxer Ambulance (1).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADutch_Army_-_Boxer_Ambulance_%281%29.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Unknown author Unknown author"
-  },
-  {
-   "title": "File:GTK Boxer Fuehrungsfahrzeug opened.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_Fuehrungsfahrzeug_opened.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:GTK Boxer Schwerer Waffenträger - Boxer CRV.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AGTK_Boxer_Schwerer_Waffentr%C3%A4ger_-_Boxer_CRV.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Defensie Nederlands"
   },
   {
    "title": "File:GTK Boxer grünfarben auf Autobahn.jpg",
@@ -255,20 +92,6 @@
    "licence": "CC BY 2.0",
    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
    "author": "Bundeswehr-Fotos Wir.Dienen.Deutschland."
-  },
-  {
-   "title": "File:Oefening GTK Boxer Bcie BLJ 03.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AOefening_GTK_Boxer_Bcie_BLJ_03.jpg",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Ministerie van Defensie"
-  },
-  {
-   "title": "File:SLT Elefant mit GTK Boxer.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ASLT_Elefant_mit_GTK_Boxer.JPG",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Unterillertaler"
   }
  ]
 }
