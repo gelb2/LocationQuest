@@ -68,6 +68,17 @@ window.addEventListener('resize', () => { viewW = window.innerWidth; viewH = win
 
 // 한 번의 갱신. 원본 화면(main.js)과 도시 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
 const enemyAim = new THREE.Vector3(), crushLocalTmp = new THREE.Vector3();
+const mainOriginWorld = new THREE.Vector3(), localMainAim = new THREE.Vector3();
+const mainPitchMin = -4, mainPitchMax = 26;
+function mainAimPitch(point) {
+  const dy = point.y - (3.72 + 1.56);
+  const dist = Math.max(8, Math.hypot(point.x, point.z - 0.55) - 3.35);
+  const v2 = 78 ** 2, g = 11.5;
+  const disc = v2 ** 2 - g * (g * dist * dist + 2 * dy * v2);
+  const pitch = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (g * dist)) : Math.atan2(dy, dist);
+  return THREE.MathUtils.radToDeg(pitch);
+}
+const pitchLimited = pitch => pitch < mainPitchMin || pitch > mainPitchMax;
 const attackDelay = (low, high, level) => field.attackDelay ? field.attackDelay(low, high, level, Math.random()) : low + (high - low) * Math.random();
 export function update(ts, dt) {
   const panel = !field.ready || document.body.hasAttribute('data-battle-lab');
@@ -145,15 +156,16 @@ export function update(ts, dt) {
 
   // Update camera transform before raycasting so 3D aim & reticles have zero 1-frame lag
   late.camShake *= Math.pow(0.015, dt);
-  let sx = (Math.random() - 0.5) * late.camShake;
-  let sy = (Math.random() - 0.5) * late.camShake;
-  if (field.ready) { const kick = field.kick(dt); sx += kick.side * Math.cos(late.camYaw); sy += kick.up; }
-  const camReach = field.ready ? field.camReach(dt) : late.camDist; // 지도: 건물이 탱크를 가리면 당긴다
-  const camPitch = late.camPitch + (field.ready ? field.camLift : 0); // 지도: 벽에 막히면 올라가 내려다본다
-  const cx = late.camTarget.x + Math.sin(late.camYaw) * Math.cos(camPitch) * camReach + sx;
-  const cy = late.camTarget.y + Math.sin(camPitch) * camReach + sy;
-  const cz = late.camTarget.z + Math.cos(late.camYaw) * Math.cos(camPitch) * camReach;
-  camera.position.set(cx, cy, cz);
+  const sx = (Math.random() - 0.5) * late.camShake;
+  const sy = (Math.random() - 0.5) * late.camShake;
+  if (field.placeCamera) {
+    const kick = field.kick(dt);
+    field.placeCamera(camera, kick.side * Math.cos(late.camYaw), kick.up, dt);
+  } else {
+    const { camTarget, camDist, camYaw, camPitch } = late;
+    const horizontal = Math.cos(camPitch) * camDist;
+    camera.position.set(camTarget.x + Math.sin(camYaw) * horizontal + sx, camTarget.y + Math.sin(camPitch) * camDist + sy, camTarget.z + Math.cos(camYaw) * horizontal);
+  }
   camera.lookAt(late.camTarget);
   camera.updateMatrixWorld();
 
@@ -485,14 +497,20 @@ export function update(ts, dt) {
   });
 
   const claimedCounts = new Map();
-  const mainOriginWorld = new THREE.Vector3(0, 5.2, 0.55).applyMatrix4(chassisPivot.matrixWorld);
+  mainOriginWorld.set(0, 5.2, 0.55).applyMatrix4(chassisPivot.matrixWorld);
 
   if (late.mainAutoAim) {
-    late.mainTarget = pickTargetForTurret('main', mainOriginWorld, late.mainTarget, claimedCounts);
+    const previous = late.mainTarget;
+    const blocked = field.ready && previous?.alive
+      && pitchLimited(mainAimPitch(chassisPivot.worldToLocal(getEnemyAimPos(previous, localMainAim))));
+    late.mainTarget = pickTargetForTurret('main', mainOriginWorld, previous, claimedCounts, blocked);
     if (late.mainTarget) getEnemyAimPos(late.mainTarget, aimTargetWorld);
   } else {
     late.mainTarget = null;
-    if (field.ready) field.targetLock.reset();
+    if (field.ready) {
+      field.mainInRange = field.mainPitchBlocked = false;
+      field.targetLock.reset();
+    }
   }
 
   // --- ALTITUDE-ADAPTIVE AIM RESOLUTION & BALLISTIC SLEW SOLVER ---
@@ -516,23 +534,17 @@ export function update(ts, dt) {
   if (activeAim === 'stowed') {
     late.targetYawDeg = 0;
     late.targetPitchDeg = 4;
+    if (field.ready) field.mainPitchBlocked = false;
     if (panel) { dial(slYawEl, lblYawEl, 0); dial(slPitchEl, lblPitchEl, 4); }
   } else if (activeAim !== 'manual') {
     chassisPivot.updateMatrixWorld(true);
-    const localAim = chassisPivot.worldToLocal(aimTargetWorld.clone());
-    const dx = localAim.x;
-    const dz = localAim.z - 0.55;
-    const horizDist = Math.max(6.0, Math.hypot(dx, dz));
-    const desiredYawRad = Math.atan2(dx, dz);
+    const localAim = chassisPivot.worldToLocal(localMainAim.copy(aimTargetWorld));
+    const desiredYawRad = Math.atan2(localAim.x, localAim.z - 0.55);
     late.targetYawDeg = THREE.MathUtils.radToDeg(desiredYawRad);
 
-    const dy = localAim.y - (3.72 + 1.56);
-    const v0 = 78.0, g = 11.5;
-    const v2 = v0 * v0, v4 = v2 * v2;
-    const dEff = Math.max(8.0, horizDist - 3.35);
-    const disc = v4 - g * (g * dEff * dEff + 2 * dy * v2);
-    let pitchRad = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (g * dEff)) : Math.atan2(dy, dEff);
-    late.targetPitchDeg = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(pitchRad), -4, 26);
+    const pitch = mainAimPitch(localAim);
+    if (field.ready) field.mainPitchBlocked = activeAim === 'fcs-auto' && pitchLimited(pitch);
+    late.targetPitchDeg = THREE.MathUtils.clamp(pitch, mainPitchMin, mainPitchMax);
 
     if (panel) {
       dial(slYawEl, lblYawEl, late.targetYawDeg);
@@ -554,7 +566,7 @@ export function update(ts, dt) {
   gunPitch.rotation.x += THREE.MathUtils.clamp(pitchErr * Math.min(1, dt * 6.5), -maxPitchStep, maxPitchStep);
 
   // Main turret autonomous firing when locked onto hostile target
-  const mainAligned = Math.hypot(yawErr, pitchErr) < THREE.MathUtils.degToRad(2.6);
+  const mainAligned = (!field.ready || !field.mainPitchBlocked) && Math.hypot(yawErr, pitchErr) < THREE.MathUtils.degToRad(2.6);
   if (field.ready) field.mainAligned = mainAligned;
   late.mainAutoFireCd = Math.max(0, late.mainAutoFireCd - dt);
   if (late.mainAutoAim && late.mainTarget && late.mainTarget.alive) {

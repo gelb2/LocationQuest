@@ -59,6 +59,7 @@ test('lamps and windows come up in the evening and go out in the morning, and th
 
 test('the bar leaves the space bar to the main gun in the battle and carries its license', () => {
   const source = readFileSync(new URL('./mapped/timeline.js', import.meta.url), 'utf8');
-  assert.match(source, /if \(!battle\) addEventListener\('keydown'/);
+  assert.match(source, /addEventListener\('keydown'[\s\S]*?if \(battle \|\|[^\n]*event.code !== 'Space'[^\n]*\) return;/);
+  assert.match(source, /setMode\(on\) \{\s*battle = on;/);
   assert.match(source, /MIT License\s+Copyright \(c\) 2026 fifteenmania[\s\S]+WITHOUT WARRANTY OF ANY KIND/);
 });

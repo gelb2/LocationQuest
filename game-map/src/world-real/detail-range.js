@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { instanceDither, stepLod } from './lod.js';
 import { drain } from './steps.js';
 
 const cell = 120;
@@ -10,6 +11,7 @@ export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass'
   'Guard fences', 'Street walls', 'Rails', 'Sleepers', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Coach', 'Utility poles', 'Street signs', 'Street boxes']);
 
 const tiny = new Set(['Sleepers', 'Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
+const steadyCrowds = new Set(['Street boxes', 'Street posts', 'Street lamps', 'Car paint']);
 
 /** Cuts one merged mesh into squares that share its vertices, some thousands of triangles a step. Returns the squares. */
 export function* squareSteps(mesh) {
@@ -64,7 +66,7 @@ export const cutIntoSquares = mesh => drain(squareSteps(mesh));
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
 /** 전투를 켠 지도는 `kept` 로 한 자리에 선 것(가로등·전신주·신호등·세운 차)의 모형을 받아 둔다: 쓰러뜨릴 때 같은 모형을 쓴다. */
 export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
-  const reach = 320, step = 14, squares = [], crowds = [];
+  const reach = 320, step = 14, squares = [], crowds = [], pairs = new Map();
   /** Takes in the small parts under `root`, a step at a time. Parts built after the first frame join the same way. */
   function* addSteps(root) {
     const found = [], joined = [];
@@ -75,7 +77,30 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     for (const mesh of found) {
       kept?.(mesh);
       if (mesh.isInstancedMesh) {
-        crowds.push({ mesh, matrices: mesh.instanceMatrix.array.slice(), colors: mesh.instanceColor?.array.slice(), total: mesh.count });
+        const matrices = mesh.instanceMatrix.array.slice(), crowd = { mesh, matrices, colors: mesh.instanceColor?.array.slice(), total: mesh.count };
+        const [from, to] = mesh.userData.range ?? [0, reach];
+        if (kept) {
+          if (steadyCrowds.has(mesh.name) && crowd.total) {
+            mesh.computeBoundingSphere();
+            mesh.boundingSphere.radius = 1.25 * mesh.boundingSphere.radius + 12;
+            crowd.steady = true;
+          }
+          const paired = mesh.name === 'Car paint' || mesh.name === 'Utility poles';
+          crowd.near = !paired || to < 200;
+          crowd.drawn = 0;
+          const edge = paired ? crowd.near ? to : from : Math.min(to, reach);
+          crowd.coverage = new THREE.InstancedBufferAttribute(new Float32Array(mesh.count), 1);
+          mesh.geometry.setAttribute('lodDither', crowd.coverage);
+          instanceDither(mesh.material);
+          crowd.lods = Array.from({ length: mesh.count }, (_, i) => {
+            const x = matrices[i * 16 + 12], z = matrices[i * 16 + 14];
+            const key = paired ? mesh.name + ':' + x + ':' + z : mesh.id + ':' + i;
+            let lod = pairs.get(key);
+            if (!lod) pairs.set(key, lod = { x, z, edge });
+            return lod;
+          });
+        }
+        crowds.push(crowd);
         mesh.frustumCulled = false;
         joined.push(mesh);
         continue;
@@ -94,13 +119,15 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
   const anchor = new THREE.Vector3(Infinity, 0, 0), eye = new THREE.Vector3();
   add(world);
   const posts = new Set(['Utility poles', 'Street posts', 'Street lamps', 'Signal light', 'Street boxes', 'Car paint']);
-  let wasClose, sight, coming = [];
+  let wasClose, wasBattle, sight, coming = [], fading = false;
 
   function build(mesh) {
     const { make } = mesh.userData;
     if (!make) return;
     mesh.userData.make = undefined;
+    const coverage = mesh.geometry.attributes.lodDither;
     mesh.geometry = make();
+    if (coverage) mesh.geometry.setAttribute('lodDither', coverage);
   }
 
   /** Whether a post stands between the eye and what it looks at. */
@@ -109,36 +136,63 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     return ahead > -2 && ahead < length + radius && Math.abs((x - ex) * az - (z - ez) * ax) < 1 + Math.max(0, ahead) * .5;
   }
 
-  function fill({ mesh, matrices, colors, total }, all) {
-    // A fixture may come in two forms, one for near and one for far. From above only the far one is drawn.
+  function fill(crowd, all, fighting) {
+    const { mesh, matrices, colors, total, coverage, near, lods } = crowd;
+    // From above, the simple model is enough even for objects close to the centre.
     const [from, to] = mesh.userData.range ?? [0, reach];
+    const placed = mesh.instanceMatrix.array;
+    mesh.frustumCulled = Boolean(fighting && crowd.steady);
     let count = 0;
     for (let i = 0; i < total && !(all && to < 200); i++) {
+      if (matrices[i * 16 + 15] === 0) continue;
       const away = Math.hypot(matrices[i * 16 + 12] - eye.x, matrices[i * 16 + 14] - eye.z);
-      // From above the distance is counted from where the camera looks.
-      if (all ? away >= reach : away < from || away >= (to > 1000 ? to : Math.min(to, reach)) || (sight && posts.has(mesh.name) && blocks(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh.name === 'Car paint' ? carRadius : 0))) continue;
-      mesh.instanceMatrix.array.set(matrices.subarray(i * 16, i * 16 + 16), count * 16);
-      if (colors) mesh.instanceColor.array.set(colors.subarray(i * 3, i * 3 + 3), count * 3);
+      const dither = fighting && lods, blend = dither ? lods[i].fade : 0;
+      if (dither ? (near ? blend <= 0 : blend >= 1 || away >= reach * 1.075)
+        : all ? away >= reach
+          : away < from || away >= (to > 1000 ? to : Math.min(to, reach))
+          || (!fighting && sight && posts.has(mesh.name) && blocks(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh.name === 'Car paint' ? carRadius : 0))) continue;
+      if (coverage) coverage.array[count] = dither ? (near ? 1 + blend : -1 - blend) : 0;
+      for (let k = 0; k < 16; k++) placed[count * 16 + k] = matrices[i * 16 + k];
+      if (colors) for (let k = 0; k < 3; k++) mesh.instanceColor.array[count * 3 + k] = colors[i * 3 + k];
       count++;
     }
-    // 전투에서는 달리면서 새 모형이 한꺼번에 필요해진다. 한 프레임에 하나씩 만든다.
-    if (count && kept && mesh.userData.make) { if (!coming.some(each => each.mesh === mesh)) coming.push({ mesh, late: true }); count = 0; }
-    mesh.count = count;
+    if (count && fighting && mesh.userData.make) {
+      if (!coming.some(each => each.mesh === mesh)) coming.push({ mesh, late: true });
+      count = 0;
+    }
+    crowd.drawn = count;
+    // Keep slots while the tank crosses the range band. Empty slots are clipped beyond the map.
+    if (fighting) {
+      const ceiling = Math.min(total, Math.ceil(count / 8) * 8);
+      mesh.count = Math.max(crowd.slots ?? 0, ceiling);
+      crowd.slots = mesh.count;
+      for (let i = count; i < mesh.count; i++) placed[i * 16 + 12] = 1e7;
+    } else {
+      crowd.slots = 0;
+      mesh.count = count;
+    }
     if (count) build(mesh);
     mesh.instanceMatrix.needsUpdate = true;
     if (colors) mesh.instanceColor.needsUpdate = true;
+    if (coverage) coverage.needsUpdate = true;
   }
 
-  const frustum = new THREE.Frustum(), sightline = new THREE.Matrix4(), ball = new THREE.Sphere();
+  const frustum = new THREE.Frustum(), sightline = new THREE.Matrix4(), projection = new THREE.Matrix4(), ball = new THREE.Sphere();
+  const activeSquares = new WeakSet();
   /** 전투: 화면에 하나도 들지 않는 모형은 그리지 않는다. 이 층은 그림자 맵과 강 반사가 보지 않으므로 화면만 따진다. */
-  function inSight(camera) {
-    frustum.setFromProjectionMatrix(sightline.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const { mesh } of crowds) {
+  function inSight(camera, time) {
+    projection.copy(camera.projectionMatrix);
+    projection.elements[0] *= .8; projection.elements[5] *= .8;
+    frustum.setFromProjectionMatrix(sightline.multiplyMatrices(projection, camera.matrixWorldInverse));
+    for (const crowd of crowds) {
+      if (crowd.steady) continue;
+      const { mesh } = crowd;
       const { array } = mesh.instanceMatrix, [, , , , , , , , , , , , ox, , oz] = mesh.matrixWorld.elements, bounds = mesh.geometry.boundingSphere;
       ball.radius = bounds ? bounds.center.length() + bounds.radius + 1 : 14;
       let seen = false;
-      for (let i = 0; i < mesh.count && !seen; i++) { ball.center.set(array[i * 16 + 12] + ox, array[i * 16 + 13], array[i * 16 + 14] + oz); seen = frustum.intersectsSphere(ball); }
-      mesh.visible = seen;
+      for (let i = 0; i < crowd.drawn && !seen; i++) { ball.center.set(array[i * 16 + 12] + ox, array[i * 16 + 13], array[i * 16 + 14] + oz); seen = frustum.intersectsSphere(ball); }
+      if (seen) crowd.seenAt = time;
+      mesh.visible = seen || time - crowd.seenAt < 2;
     }
   }
 
@@ -171,25 +225,35 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
       coming = from ? crowds.filter(({ mesh, matrices, total }) => mesh.userData.make
         && Array.from({ length: total }, (_, i) => Math.hypot(matrices[i * 16 + 12] - from.x, matrices[i * 16 + 14] - from.z)).some(away => away < Math.min(mesh.userData.range?.[1] ?? reach, reach))) : [];
     },
-    /** 전투: 카메라와 탱크를 잇는 선에 선 것을 치운다. 조각 좌표로 바꿔 듣는다. */
-    sightOf([ox, oz], from, to) { const length = Math.hypot(to.x - from.x, to.z - from.z) || 1; sight = [from.x - ox, from.z - oz, (to.x - from.x) / length, (to.z - from.z) / length, length]; },
-    update(camera, target) {
+    update(camera, target, tank, time, steady = camera) {
+      const fighting = Boolean(tank);
       if (coming.length) { const { mesh, late } = coming.shift(); build(mesh); if (late && !coming.length) anchor.set(Infinity, 0, 0); }
       const close = camera.isPerspectiveCamera;
-      eye.copy(close ? camera.position : target);
-      if (close === wasClose && eye.distanceTo(anchor) < step) {
+      eye.copy(tank ?? (close ? camera.position : target));
+      if (close === wasClose && fighting === wasBattle && !fading && eye.distanceTo(anchor) < (fighting ? 4 : step)) {
         if (!close) showDetails(camera.zoom > 2.2);
-        else if (kept) inSight(camera);
+        else if (fighting) inSight(steady, time);
         return;
       }
+      if (wasBattle !== fighting) for (const lod of pairs.values()) lod.time = undefined;
+      wasBattle = fighting;
       wasClose = close;
+      fading = false;
+      if (fighting) for (const lod of pairs.values()) {
+        const fade = stepLod(lod, Math.hypot(eye.x - lod.x, eye.z - lod.z), lod.edge, time);
+        fading ||= fade !== Number(lod.near);
+      }
       anchor.copy(eye);
-      for (const crowd of crowds) fill(crowd, !close);
+      for (const crowd of crowds) fill(crowd, !close, fighting);
       if (!close) showDetails(camera.zoom > 2.2);
       else {
-        for (const part of squares) part.visible = part.geometry.boundingBox.distanceToPoint(eye) < reach;
+        for (const part of squares) {
+          const where = part.geometry.boundingBox.distanceToPoint(eye);
+          part.visible = fighting ? where < reach * (activeSquares.has(part) ? 1.075 : .925) : where < reach;
+          if (fighting) { if (part.visible) activeSquares.add(part); else activeSquares.delete(part); }
+        }
         for (const { mesh } of crowds) mesh.visible = true;
-        if (kept) inSight(camera);
+        if (fighting) inSight(steady, time);
       }
     },
   };

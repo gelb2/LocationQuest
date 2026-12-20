@@ -31,10 +31,10 @@ test('남산 첫 화면의 지면 화소, 고도, 건물과 색이 원본과 같
   assert.ok(gzipSync(group.file).length < gzipSync(plain).length);
   const subset = readBoxes(new Uint8Array(group.file), group.count, true, group.positionDelta);
   assert.deepEqual(Buffer.from(subset.x.buffer), plain);
-  const step = meta.span / 65535;
+  const { west, north, span } = meta.boxes, step = span / 65535;
   let count = 0;
   for (let i = 0; i < source.count; i++) {
-    const dx = meta.west + step * source.x[i] - center[0], dz = meta.north - step * source.z[i] - center[1];
+    const dx = west + step * source.x[i] - center[0], dz = north - step * source.z[i] - center[1];
     if (Math.hypot(dx, dz) > group.radius) continue;
     for (const key of ['x', 'z', 'turn', 'width', 'depth', 'height']) assert.equal(subset[key][count], source[key][i]);
     assert.equal(subset.roof[count] >> 1, i % 5);
@@ -67,9 +67,9 @@ test('타워에서 내려다보는 지면과 반경 20km 능선의 고도 및 �
   assert.ok(gzipSync(tower.file).length < gzipSync(plain).length);
   const subset = readBoxes(new Uint8Array(tower.file), tower.count, true, tower.positionDelta);
   assert.deepEqual(Buffer.from(subset.x.buffer), plain);
-  const unit = meta.span / 65535, ids = [];
+  const { west, north, span } = meta.boxes, unit = span / 65535, ids = [];
   for (let i = 0; i < source.count; i++) {
-    const x = meta.west + unit * source.x[i], z = meta.north - unit * source.z[i];
+    const x = west + unit * source.x[i], z = north - unit * source.z[i];
     if (Math.hypot(x - tower.center[0], z - tower.center[1]) <= 1601) ids.push(i);
   }
   assert.equal(ids.length, tower.count);
