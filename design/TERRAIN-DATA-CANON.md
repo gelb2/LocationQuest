@@ -380,7 +380,7 @@ OpenStreetMap 글자가 비오톱 글자보다 앞선다. 비오톱 코드의 �
 - **건물 상자.** 조각의 건물 67,307채마다 외곽을 감싸는 가장 작은 직사각형의 가운데, 폭, 깊이, 방향과 건물 높이, 경사 지붕 여부를 9바이트로 담는다(605KB).
 - **파일.** `game-map/public/far/`에 `heights-<해시>.bin`, `ground-<해시>.webp`, `boxes-<해시>.bin`, `ground.json`을 둔다. 해시는 SHA-256 앞 12자리다. 지도는 처음 위에서 볼 때, 또는 땅에서 보는 지점 820m 안에 받거나 짓는 중인 조각이 있을 때 받는다. 높이와 그림은 GPU에 올린 뒤 페이지의 사본을 지운다.
 - **한강.** 서울 조각의 강 윤곽과 수위를 먼 수면에도 쓴다. 강가의 마스크는 6m 간격으로 굽고, 상판은 조각과 같은 윤곽과 높이로 잇는다. 다 지은 조각 자리만 먼 수면과 상판에서 뺀다. [만들기](../game-map/tools/build-han-distance.mjs)
-- **만들기.** `build_far_ground.py <WorldCover 창 GeoTIFF> <copernicus.tif>`는 `game-map/public/tiles`의 조각을 읽는다. 조각을 다시 만들면 먼 땅도 다시 만든다.
+- **만들기.** `build_far_ground.py <WorldCover 창 GeoTIFF> <copernicus.tif>`는 도시의 조각을 읽는다. 서울 건물만 갱신할 때는 `LQ_CITY=seoul build_far_ground.py --boxes-only`로 최신 조각 전체의 건물 상자를 다시 만든다. 조각 밖에 이미 있는 건물 상자와 기존 고도·그림은 보존한다. 비행을 열 때 전체 건물 자료를 먼저 받고, 카메라 옆과 바라보는 곳에서 가까운 건물을 촘촘히 그린다. 먼 곳일수록 그리는 수를 줄이되 도심이 끊겨 보이지 않게 한다.
 
 ## 수집부터 장면까지
 
