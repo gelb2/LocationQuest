@@ -5,6 +5,7 @@ import { targetLock } from './battle/target-lock.js';
 import { lockMark, lockScale, lockStatus } from './battle/lock-mark.js';
 import { gunDirector, gunPriority } from './battle/gun-director.js';
 import { projectSubject } from './battle/subject.js';
+import { stencilWidth } from './battle/stencil.js';
 
 const tank = { x: 0, y: 0, z: 0 };
 const enemy = (id, x, z, kind = 'heavy') => ({
@@ -82,6 +83,32 @@ test('표식은 화면의 짧은 변을 따라 커지고 배율에 상한과 하
   assert.equal(lockScale(844, 390), 1.25);
   assert.equal(lockScale(390, 844), 1.25);
   assert.equal(lockScale(1920, 1080), 2.2);
+});
+
+test('긴 표적 이름까지 창의 왼쪽으로 옮기고 자리가 좁으면 두 창 아래에 둔다', () => {
+  const mark = {}, label = 'LOCKED', name = '[RUS] T-90M';
+  const subject = { left: 100, right: 115, top: 104, bottom: 123, inside: true };
+  const feeds = [{ left: 172, right: 238, top: 10, bottom: 102 }, { left: 172, right: 238, top: 114, bottom: 206 }];
+  lockMark(mark, subject, 250, 320, 1, label, name, feeds);
+  assert.ok(mark.nameX + stencilWidth(name) < feeds[0].left);
+  assert.equal(mark.y, 85);
+  for (const box of feeds) box.left = 56;
+  lockMark(mark, subject, 250, 320, 1, label, name, feeds);
+  assert.ok(mark.y - 8 > feeds[1].bottom);
+});
+
+test('화면 밖 화살표는 두 창의 가장자리를 지나 표적을 가리킨다', () => {
+  const mark = {}, subject = { x: 310, y: 50, inside: false };
+  const feeds = [{ left: 172, right: 238, top: 10, bottom: 102 }, { left: 172, right: 238, top: 114, bottom: 206 }];
+  lockMark(mark, subject, 250, 320, 1, 'LOCKED', '', feeds);
+  assert.deepEqual([mark.x, mark.y, mark.angle], [159, 50, 0]);
+  subject.y = 190;
+  lockMark(mark, subject, 250, 320, 1, 'LOCKED', '', feeds);
+  assert.deepEqual([mark.x, mark.y, mark.angle], [159, 190, 0]);
+  for (const box of feeds) box.left = 20;
+  lockMark(mark, subject, 250, 320, 1, 'LOCKED', '', feeds);
+  assert.deepEqual([mark.x, mark.y], [238, 219]);
+  assert.ok(mark.angle < 0);
 });
 
 test('화면 높이의 12%부터 4순위로 내리고 화염방사기는 뺀다', () => {

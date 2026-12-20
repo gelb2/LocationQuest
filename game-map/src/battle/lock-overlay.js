@@ -11,6 +11,20 @@ export function openLockOverlay(field, late, camera) {
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
   document.body.append(canvas);
   const project = projectSubject(), mark = {};
+  const windows = ['battle-map', 'battle-cam'].map(id => document.getElementById(id));
+  let feeds;
+  function sizeFeeds() {
+    const scale = lockScale(innerWidth, innerHeight);
+    feeds = [];
+    for (const element of windows) {
+      const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+      if (width && height) feeds.push({ left: left / scale, right: right / scale, top: top / scale, bottom: bottom / scale });
+    }
+  }
+  const observer = new ResizeObserver(sizeFeeds);
+  for (const element of windows) observer.observe(element);
+  addEventListener('resize', sizeFeeds);
+  sizeFeeds();
   let width, height, logicalWidth, logicalHeight, ratio, target, acquired, name = '';
   let dirty = false, x0, y0, x1, y1;
   function clear() {
@@ -39,7 +53,7 @@ export function openLockOverlay(field, late, camera) {
       }
       const label = lockStatus(field.mainInRange, field.mainAligned);
       const subject = project(target, camera, logicalWidth, logicalHeight);
-      lockMark(mark, subject, logicalWidth, logicalHeight, field.clock - acquired, label, name);
+      lockMark(mark, subject, logicalWidth, logicalHeight, field.clock - acquired, label, name, feeds);
       const { arrow, x, y, left, top, right, bottom } = mark, color = colors[label];
       ctx.strokeStyle = color;
       ctx.beginPath();
@@ -75,6 +89,6 @@ export function openLockOverlay(field, late, camera) {
       }
       dirty = true;
     },
-    dispose() { canvas.remove(); },
+    dispose() { observer.disconnect(); removeEventListener('resize', sizeFeeds); canvas.remove(); },
   };
 }
