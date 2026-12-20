@@ -41,8 +41,8 @@ body[data-boot] :is(.place-name,.tools,#timeline,.music-key,.music-player) { dis
   body[data-explore] .trail-panel { inset:auto 0 calc(max(10px,env(safe-area-inset-bottom)) + 106px); width:auto; max-height:min(52dvh,480px); padding-bottom:env(safe-area-inset-bottom); border-top:1px solid #fff3 }
 }
 @media (prefers-reduced-motion:reduce) { body[data-explore]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player) { transition:none } }
-#mode-switch { position:fixed; z-index:9; top:max(12px,env(safe-area-inset-top)); right:max(14px,env(safe-area-inset-right)); min-height:44px; padding:0 10px; border:0; background:none; color:#f6f8f6; font:650 1rem system-ui,sans-serif; text-shadow:0 1px 6px #040608; white-space:nowrap }
-#mode-switch:hover { color:#fac84d }
+#mode-switch { position:fixed; z-index:9; top:max(12px,env(safe-area-inset-top)); right:max(14px,env(safe-area-inset-right)); min-height:44px; padding:0 10px; appearance:none; border:0; outline:0; box-shadow:none; background:none; color:#f6f8f6; font:650 1rem system-ui,sans-serif; text-shadow:0 1px 6px #040608; white-space:nowrap }
+#mode-switch:focus-visible { outline:2px solid currentColor; outline-offset:2px; box-shadow:none }
 body[data-boot] #mode-switch, body[data-battle] #mode-switch { display:none }
 #mode-fade { position:fixed; inset:0; z-index:100; opacity:0; background:#fff; pointer-events:none }
 .mode-previous { display:block; width:100%; height:100% }
