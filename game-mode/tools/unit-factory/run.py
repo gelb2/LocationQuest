@@ -147,7 +147,7 @@ def s_check(unit, o, led):
     form = form_of(unit) or {}; left = [f for f in form.get('features', ['특징 자료(forms)가 없다']) if f not in form.get('matched', [])]
     moving = {'tank': ('turret', 'gun'), 'carrier': ('turret', 'gun'), 'heli': ('rotor', 'tail', 'chin', 'gun'), 'jet': ('bomb0', 'bomb3')}[kind]
     if c.get('air') and kind == 'heli':
-        moving = ('rotor', 'chin', 'gun') + (('tail',) if form.get('tailRotor') else ()) + (('rotorUpper',) if len(form['rotors']) > 1 else ())
+        moving = ('rotor',) + (('chin', 'gun') if form.get('chin') else ()) + (('tail',) if form.get('tailRotor') else ()) + (('rotorUpper',) if len(form['rotors']) > 1 else ())
     for name, ok, text in (
         ('특징', not left, f'실물과 눈으로 맞추지 않은 특징 {left}'),
         ('치수', all(g <= PASS['size'] for g in gaps.values()), f'치수 오차 {gaps}'),

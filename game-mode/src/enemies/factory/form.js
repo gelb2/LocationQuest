@@ -144,8 +144,10 @@ function formedAir(yard, { form, size, kind }) {
   if (kind === 'heli') {
     for (const [i, r] of form.rotors.entries()) rotor(yard, i ? 'rotorUpper' : 'rotor', r);
     if (form.tailRotor) rotor(yard, 'tail', { ...form.tailRotor, tail: true });
-    yard.frame('chin', 'body', form.chin);
-    yard.frame('gun', 'chin', [0, 0, 0]);
+    if (form.chin) {
+      yard.frame('chin', 'body', form.chin);
+      yard.frame('gun', 'chin', [0, 0, 0]);
+    }
     yard.strobe = form.strobe;
     yard.gunDrop = form.gunDrop;
   } else {
