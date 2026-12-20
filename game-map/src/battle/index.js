@@ -5,6 +5,7 @@ import { host } from './host.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { mountCommand } from './command.js';
+import { mountIdle } from './idle.js';
 import { battlePace } from './pace.js';
 import starts from './starts.json' with { type: 'json' };
 import { lit, reflectSky } from './three.js';
@@ -91,6 +92,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
   }
   makePilot(field.seeded ? seeded : native, renderer.domElement);
   const { setTargetMode, targetMode } = await import('../../../game-mode/src/ui/panel.js');
+  const idle = mountIdle();
   mountCommand(field, setTargetMode, targetMode);
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
@@ -137,6 +139,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
     finally { Math.random = native; }
     if (window.__battle?.eye) { camera.position.set(...window.__battle.eye[0]); camera.lookAt(...window.__battle.eye[1]); camera.updateMatrixWorld(); }
     field.status();
+    idle.manual(field.driven());
     showAmmo();
     // 포구 화염의 빛은 원본의 값이 톤을 입히기 전의 빛에 더해져 길과 벽이 하얗게 탄다. 원본과 나란히 찍어 맞춘 비율이다.
     for (const light of flashes) light.intensity *= .22;
@@ -171,6 +174,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
       dust.update(field.clock); flames.update(field.clock);
       opened = true;
       reveal();
+      idle.start();
       show();
     },
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */

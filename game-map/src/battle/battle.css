@@ -176,3 +176,11 @@ body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5
   body[data-battle][data-battle-lab] .hud-top > .panel,
   body[data-battle] #lab.open { width: min(46vw, 340px); }
 }
+
+body[data-battle] :is(#battle-ammo, #battle-hints, .music-key, .music-player, #timeline, #fire-pad, #stick-base) { opacity: 1; }
+body[data-battle][data-battle-idle] :is(#battle-ammo, #battle-hints, .music-key, .music-player, #timeline, #fire-pad, #stick-base) {
+  opacity: 0; transition: opacity .3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-battle][data-battle-idle] :is(#battle-ammo, #battle-hints, .music-key, .music-player, #timeline, #fire-pad, #stick-base) { transition: none; }
+}
