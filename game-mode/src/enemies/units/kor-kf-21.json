@@ -1,0 +1,74 @@
+{
+ "id": "kor-kf-21",
+ "country": "KOR",
+ "kind": "jet",
+ "name": "KAI KF-21 Boramae",
+ "ko": "KF-21",
+ "size": {
+  "length": 16.9,
+  "span": 11.2,
+  "height": 4.7
+ },
+ "has": {},
+ "count": {
+  "fins": 2
+ },
+ "k": {
+  "deep": 0.097,
+  "wide": 0.0843,
+  "noseLong": 0.1646,
+  "noseDrop": 0.1,
+  "cabinZ": 0.3,
+  "cabinLong": 0.24,
+  "cabinUp": 0.48,
+  "spine": 0.1925,
+  "tailDeep": 0.764,
+  "tailWide": 1.1305,
+  "inletZ": 0.2517,
+  "inletW": 0.0554,
+  "inletH": 0.044,
+  "inletY": -0.188,
+  "inletX": 0.656,
+  "wingZ": 0.089,
+  "wingRoot": 0.306,
+  "wingTip": 0.01,
+  "wingSweep": 0.2396,
+  "wingY": -0.0293,
+  "lerx": 0.0848,
+  "lerxW": 0.1058,
+  "tailZ": -0.36,
+  "tailRoot": 0.168,
+  "tailTip": 0.06,
+  "tailSweep": 0.1,
+  "tailSpan": 0.29,
+  "foreZ": 0.27,
+  "foreSpan": 0.3,
+  "finZ": -0.28,
+  "finRoot": 0.2504,
+  "finTip": 0.0856,
+  "finSweep": 0.14,
+  "finUp": 0.17,
+  "finX": 0.07,
+  "cant": 0.17,
+  "nozzle": 0.032,
+  "nozzleZ": -0.454,
+  "apart": 0.0532
+ },
+ "paint": {
+  "colors": [
+   "#716c68",
+   "#6a6662"
+  ],
+  "seed": 4614,
+  "dust": 0.05,
+  "wear": 0.14,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2,
+  "rough": 0.62,
+  "metal": 0.22
+ }
+}

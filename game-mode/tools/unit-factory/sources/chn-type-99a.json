@@ -1,0 +1,99 @@
+{
+ "unit": "chn-type-99a",
+ "article": "Type 99 tank",
+ "revision": 1382270534,
+ "wikidata": "Q645845",
+ "sizes": {
+  "hull": {
+   "value": 7.6,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "length": {
+   "value": 11.0,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "width": {
+   "value": 3.7,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "height": {
+   "value": 2.35,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "calibre": {
+   "value": 0.125,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "drive": {
+   "value": "  Torsion bar suspension  ",
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "road-wheels": {
+   "value": 6,
+   "from": "위키백과(en) Type 99 tank: six rubber-tired road wheels"
+  }
+ },
+ "traits": {
+  "era": "welded turret with applique and modular composite/reactive armor",
+  "autoloader": "3 (commander, driver, gunner)<ref name=\"u",
+  "wedge": "pre-production prototype. The tank features a new wedge-shaped turret and applique armor panels",
+  "wheels": "위키백과(en) Type 99 tank: six rubber-tired road wheels",
+  "camo": "공용 사진 ZTZ-99A tank front: 초록·연두·모래색 네모 무늬",
+  "turretShape": "공용 사진 ZTZ-99A tank front: 포 양옆이 화살촉처럼 모인다"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8667,
+  "whole": 0.8473,
+  "photos": 3,
+  "views": [
+   "앞",
+   "앞비스듬"
+  ],
+  "gaps": {
+   "width": 0.0081,
+   "length": 0.0032,
+   "height": 0.0
+  },
+  "parts": [
+   540,
+   170,
+   48
+  ],
+  "triangles": [
+   57088,
+   10436,
+   3504
+  ],
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
+ },
+ "photos": [
+  {
+   "title": "File:ZTZ-99A tank front right 20170902.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZTZ-99A_tank_front_right_20170902.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Tyg728"
+  },
+  {
+   "title": "File:ZTZ-99A MBT 20170716.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZTZ-99A_MBT_20170716.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Tyg728"
+  },
+  {
+   "title": "File:ZTZ-99A tank front 20170902.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZTZ-99A_tank_front_20170902.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Tyg728"
+  }
+ ]
+}
