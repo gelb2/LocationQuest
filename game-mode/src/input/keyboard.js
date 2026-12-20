@@ -14,6 +14,7 @@ const battle = document.body.hasAttribute('data-battle');
 // 데스크톱·태블릿 외장 키보드. 키는 원본 그대로이고, 브라우저 단축키(Cmd/Ctrl/Alt + 키: 새로고침·찾기·탭 이동)와
 // 한글 입력 중 키, 버튼에 초점이 있을 때의 Space·Enter 는 건드리지 않는다.
 window.addEventListener('keydown', e => {
+  if (e.target.closest?.('#battle-navigation')) return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   if (e.code === 'Space') { e.preventDefault(); fireSalvo(); return; }
   if (e.code === 'KeyQ') { e.preventDefault(); if (!e.repeat) fireTurretMissilePod(); return; }

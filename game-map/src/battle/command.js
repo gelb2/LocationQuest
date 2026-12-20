@@ -43,7 +43,7 @@ export function makeCommand(draw = () => {}) {
 let paint = () => {};
 export const command = makeCommand((...args) => paint(...args));
 
-export function mountCommand(field, setTargetMode, targetMode) {
+export function mountCommand(field, setTargetMode, targetMode, presets, setDestination) {
   const hud = document.getElementById('battle-hud');
   const menu = document.createElement('div');
   menu.id = 'battle-command'; menu.hidden = true;
@@ -83,6 +83,10 @@ export function mountCommand(field, setTargetMode, targetMode) {
   const choice = (label, value, run) => ({ label, value, run });
   const fires = { up: 'both', right: 'ground', left: 'air' };
   const fireLabels = { both: '전부', ground: '지상', air: '공중' };
+  command.add('up', {
+    label: '목적지', value: () => field.navigation.stops.at(-1)?.name ?? '',
+    choices: Object.fromEntries(directions.map((direction, i) => [direction, choice(presets[i].name, presets[i].name, () => setDestination([presets[i]]))])),
+  });
   command.add('right', {
     label: '사격', value: () => fireLabels[targetMode()],
     choices: Object.fromEntries(Object.entries(fires).map(([dir, mode]) => [dir, choice(fireLabels[mode], fireLabels[mode], () => setTargetMode(mode))])),
@@ -104,10 +108,11 @@ export function mountCommand(field, setTargetMode, targetMode) {
 
   let tab = false, finger = null, x, y;
   const captured = new Set();
-  const nativeTab = () => document.body.hasAttribute('data-battle-lab') || document.querySelector('.music-player:not([hidden]) .music-list:not([hidden])');
+  const nativeTab = () => document.body.hasAttribute('data-battle-lab') || document.querySelector('#battle-navigation[open], .music-player:not([hidden]) .music-list:not([hidden])');
   addEventListener('keydown', event => {
     const { code, repeat } = event;
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+    if (document.getElementById('battle-navigation')?.open) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     if (code === 'Tab') {
       if (nativeTab()) return;
