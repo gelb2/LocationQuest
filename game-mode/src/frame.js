@@ -54,11 +54,20 @@ const tmpDustPos = new THREE.Vector3();
 // 글자는 바뀐 때만 적고 창 크기는 바뀔 때만 읽는다. 프레임마다 적고 읽으면 브라우저가 배치를 매번 다시 계산한다.
 const said = new Map();
 const say = (el, text) => { if (said.get(el) !== text) { said.set(el, text); el.textContent = text; } };
+const colors = new Map();
+const tint = (el, color) => { if (colors.get(el) !== color) { colors.set(el, color); el.style.color = color; } };
+const fmtSpd = v => (v >= 0 ? '+' : '') + v.toFixed(1);
+function dial(input, label, angle) {
+  const value = String(Math.round(angle));
+  if (input.value !== value) input.value = value;
+  say(label, value + '°');
+}
 let viewW = window.innerWidth, viewH = window.innerHeight;
 window.addEventListener('resize', () => { viewW = window.innerWidth; viewH = window.innerHeight; });
 
-// 한 번의 갱신. 원본 화면(main.js)과 광주 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
+// 한 번의 갱신. 원본 화면(main.js)과 도시 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
 export function update(ts, dt) {
+  const panel = !field.ready || document.body.hasAttribute('data-battle-lab');
   let throttle = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
   let steer = (keys.a ? 1 : 0) - (keys.d ? 1 : 0);
   if (late.demoCruise && throttle === 0 && steer === 0) {
@@ -69,7 +78,7 @@ export function update(ts, dt) {
     else                       { throttle = 0;    steer = -1.0; }
   }
 
-  if (field.ready && field.sim) ({ throttle, steer } = field.pilot(dt));
+  if (field.ready) ({ throttle, steer } = field.helm(dt, throttle, steer, keys.w || keys.s || keys.a || keys.d)); // 지도: 손을 떼면 탱크가 스스로 몬다
 
   const drive = steeringPolicy.update(throttle, steer, dt);
   const dYaw = drive.yawRate * dt;
@@ -90,13 +99,13 @@ export function update(ts, dt) {
     while (late.targetYawDeg > 180) late.targetYawDeg -= 360;
     while (late.targetYawDeg < -180) late.targetYawDeg += 360;
     turretYaw.rotation.y -= dYaw;
-    slYawEl.value = Math.round(late.targetYawDeg);
-    say(lblYawEl, Math.round(late.targetYawDeg) + '°');
+    if (panel) dial(slYawEl, lblYawEl, late.targetYawDeg);
   }
 
-  const fmtSpd = v => (v >= 0 ? '+' : '') + v.toFixed(1);
-  say(telemetryEl, `조향: ${steeringPolicy.modeLabel} · 좌궤도 ${fmtSpd(drive.vL)} m/s · 우궤도 ${fmtSpd(drive.vR)} m/s`);
-  telemetryEl.style.color = drive.isPivot ? '#ffae52' : (Math.abs(drive.linearVel) > 0.2 ? '#8fd4a4' : '#9ea0a6');
+  if (panel) {
+    say(telemetryEl, `조향: ${steeringPolicy.modeLabel} · 좌궤도 ${fmtSpd(drive.vL)} m/s · 우궤도 ${fmtSpd(drive.vR)} m/s`);
+    tint(telemetryEl, drive.isPivot ? '#ffae52' : Math.abs(drive.linearVel) > 0.2 ? '#8fd4a4' : '#9ea0a6');
+  }
   audio.updateDriveAudio(drive.vL, drive.vR, drive.isPivot);
 
   const trackActivity = Math.abs(drive.vL) + Math.abs(drive.vR);
@@ -295,7 +304,7 @@ export function update(ts, dt) {
           const spd = 76;
           const vel = aimVec.normalize().multiplyScalar(spd);
           vel.y += 0.5 * 9.8 * (d / spd) * 0.92;
-          spawnProjectile({ pos: muzPos, vel, kind: 'enemyShell', fromEnemy: true });
+          spawnProjectile({ pos: muzPos, vel, kind: 'enemyShell', fromEnemy: true, owner: e });
           for (let f = 0; f < 6; f++) {
             spawnSprite({
               pos: muzPos.clone().addScaledVector(muzDir, 0.4 + f * 0.65),
@@ -322,7 +331,7 @@ export function update(ts, dt) {
             const rightW = new THREE.Vector3(1, 0, 0).transformDirection(e.turretGrp.matrixWorld).normalize();
             const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(92);
             vel.x += (Math.random() - 0.5) * 3.4; vel.y += (Math.random() - 0.5) * 2.2 + 0.012 * distToPlayer; vel.z += (Math.random() - 0.5) * 3.4;
-            spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true });
+            spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true, owner: e });
             spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffc857, size0: 0.55, size1: 1.05, life: 0.09, additive: true, opacity: 0.88 });
             if (useCupola) {
               const ejPos = new THREE.Vector3(0.76, 1.44, -0.20).applyMatrix4(e.turretGrp.matrixWorld);
@@ -354,7 +363,7 @@ export function update(ts, dt) {
             const rightW = new THREE.Vector3(1, 0, 0).transformDirection(e.turretGrp.matrixWorld).normalize();
             const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(96);
             vel.x += (Math.random() - 0.5) * 3.0; vel.y += (Math.random() - 0.5) * 2.0 + 0.012 * distToPlayer; vel.z += (Math.random() - 0.5) * 3.0;
-            spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true });
+            spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true, owner: e });
             spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffb84d, size0: 0.72, size1: 1.4, life: 0.12, additive: true, opacity: 0.9 });
             const ejPos = new THREE.Vector3(-0.35, 0.55, 0.25).applyMatrix4(e.turretGrp.matrixWorld);
             spawnShellCasing({ pos: ejPos, vel: rightW.multiplyScalar(-2.6 - Math.random()).add(new THREE.Vector3(0, 4.0, 0)), radius: 0.032, length: 0.21, mat: brassCasingMat });
@@ -378,7 +387,7 @@ export function update(ts, dt) {
           const lPos = new THREE.Vector3(0.94, podY, 0.88).applyMatrix4(e.turretGrp.matrixWorld);
           const bPos = new THREE.Vector3(0.94, podY, -0.82).applyMatrix4(e.turretGrp.matrixWorld);
           const dir = new THREE.Vector3().subVectors(playerTgt, lPos).normalize();
-          spawnProjectile({ pos: lPos, vel: dir.multiplyScalar(52), kind: 'enemyRocket', fromEnemy: true });
+          spawnProjectile({ pos: lPos, vel: dir.multiplyScalar(52), kind: 'enemyRocket', fromEnemy: true, owner: e });
           spawnSprite({ pos: bPos, vel: dir.clone().multiplyScalar(-6), color: 0xc8c4bc, size0: 0.7, size1: 2.8, life: 0.95, drag: 0.90, opacity: 0.55, useCloud: true });
           audio.playEnemyCannon(atten * 0.55);
         }
@@ -395,7 +404,7 @@ export function update(ts, dt) {
             const muzPos = new THREE.Vector3(0, -0.04, 2.16).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
             const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(102);
             vel.x += (Math.random() - 0.5) * 4.2; vel.y += (Math.random() - 0.5) * 3.0; vel.z += (Math.random() - 0.5) * 4.2;
-            spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true });
+            spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true, owner: e });
             spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffc857, size0: 0.68, size1: 1.35, life: 0.10, additive: true, opacity: 0.9 });
             audio.playEnemyMG(atten * 0.85);
           }
@@ -416,7 +425,7 @@ export function update(ts, dt) {
           const sideX = e.rocketParity === 0 ? -1.38 : 1.38;
           const lPos = new THREE.Vector3(sideX, -0.50, 1.12).applyMatrix4(e.bodyPivot.matrixWorld);
           const dir = new THREE.Vector3().subVectors(playerTgt, lPos).normalize();
-          spawnProjectile({ pos: lPos, vel: dir.multiplyScalar(58), kind: 'enemyRocket', fromEnemy: true });
+          spawnProjectile({ pos: lPos, vel: dir.multiplyScalar(58), kind: 'enemyRocket', fromEnemy: true, owner: e });
           spawnSprite({ pos: lPos, vel: dir.clone().multiplyScalar(5), color: 0xffaa33, size0: 0.8, size1: 1.9, life: 0.18, additive: true, opacity: 0.92 });
           audio.playEnemyCannon(atten * 0.48);
         }
@@ -491,6 +500,7 @@ export function update(ts, dt) {
     if (late.mainTarget) getEnemyAimPos(late.mainTarget, aimTargetWorld);
   } else {
     late.mainTarget = null;
+    if (field.ready) field.targetLock.reset();
   }
 
   // --- ALTITUDE-ADAPTIVE AIM RESOLUTION & BALLISTIC SLEW SOLVER ---
@@ -514,8 +524,7 @@ export function update(ts, dt) {
   if (activeAim === 'stowed') {
     late.targetYawDeg = 0;
     late.targetPitchDeg = 4;
-    slYawEl.value = 0; say(lblYawEl, '0°');
-    slPitchEl.value = 4; say(lblPitchEl, '4°');
+    if (panel) { dial(slYawEl, lblYawEl, 0); dial(slPitchEl, lblPitchEl, 4); }
   } else if (activeAim !== 'manual') {
     chassisPivot.updateMatrixWorld(true);
     const localAim = chassisPivot.worldToLocal(aimTargetWorld.clone());
@@ -533,10 +542,10 @@ export function update(ts, dt) {
     let pitchRad = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (g * dEff)) : Math.atan2(dy, dEff);
     late.targetPitchDeg = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(pitchRad), -4, 26);
 
-    slYawEl.value = Math.round(late.targetYawDeg);
-    say(lblYawEl, Math.round(late.targetYawDeg) + '°');
-    slPitchEl.value = Math.round(late.targetPitchDeg);
-    say(lblPitchEl, Math.round(late.targetPitchDeg) + '°');
+    if (panel) {
+      dial(slYawEl, lblYawEl, late.targetYawDeg);
+      dial(slPitchEl, lblPitchEl, late.targetPitchDeg);
+    }
   }
 
   // Physical heavy turret slew rate limiter (max 28 deg/s Yaw, 16 deg/s Pitch) with smooth arrival
@@ -553,15 +562,16 @@ export function update(ts, dt) {
   gunPitch.rotation.x += THREE.MathUtils.clamp(pitchErr * Math.min(1, dt * 6.5), -maxPitchStep, maxPitchStep);
 
   // Main turret autonomous firing when locked onto hostile target
+  const mainAligned = Math.hypot(yawErr, pitchErr) < THREE.MathUtils.degToRad(2.6);
+  if (field.ready) field.mainAligned = mainAligned;
   late.mainAutoFireCd = Math.max(0, late.mainAutoFireCd - dt);
   if (late.mainAutoAim && late.mainTarget && late.mainTarget.alive) {
-    const errDeg = THREE.MathUtils.radToDeg(Math.hypot(yawErr, pitchErr));
-    if (errDeg < 2.6 && late.mainAutoFireCd <= 0) {
+    if (mainAligned && (!field.ready || field.mainInRange) && late.mainAutoFireCd <= 0) {
       fireMainBarrel(late.mainBarrelSeq);
       late.mainBarrelSeq = (late.mainBarrelSeq + 1) % 3;
       late.mainAutoFireCd = late.mainBarrelSeq === 0 ? 2.1 : 0.42;
     }
-    if (late.showFcsLines) {
+    if (!field.ready && late.showFcsLines) {
       const bTip = new THREE.Vector3(0, 0, 7.98).applyMatrix4(barrels[1].grp.matrixWorld);
       const lp = mainFcsLine.geometry.attributes.position;
       lp.setXYZ(0, bTip.x, bTip.y, bTip.z);
@@ -652,7 +662,7 @@ export function update(ts, dt) {
         mod.userData.fireCd = spec.cd;
         if (fireMsl) mod.userData.missileCd = (mod.userData.target && mod.userData.target.isJet) ? 1.15 : 2.4;
       }
-      if (late.showFcsLines && line) {
+      if (!field.ready && late.showFcsLines && line) {
         const lp = line.geometry.attributes.position;
         lp.setXYZ(0, secOriginTmp.x, secOriginTmp.y, secOriginTmp.z);
         lp.setXYZ(1, secAimTmp.x, secAimTmp.y, secAimTmp.z);
@@ -671,9 +681,11 @@ export function update(ts, dt) {
     }
   });
 
-  const mainTxt = late.mainAutoAim ? (late.mainTarget ? `자동교전(#${late.mainTarget.id})` : '사거리 적 없음·정위치복귀') : '수동조준';
-  say(fcsTelemetryEl, `화력관제: 적 ${aliveEnemyCount}기 · 압사 ${late.crushKillCount}기 · 주포[${mainTxt}] · 부포 ${secEngagingCount}/5`);
-  fcsTelemetryEl.style.color = (aliveEnemyCount > 0 && (secEngagingCount > 0 || late.mainTarget)) ? '#ffae52' : '#8fd4a4';
+  if (panel) {
+    const mainTxt = late.mainAutoAim ? (late.mainTarget ? `자동교전(#${late.mainTarget.id})` : '사거리 적 없음·정위치복귀') : '수동조준';
+    say(fcsTelemetryEl, `화력관제: 적 ${aliveEnemyCount}기 · 압사 ${late.crushKillCount}기 · 주포[${mainTxt}] · 부포 ${secEngagingCount}/5`);
+    tint(fcsTelemetryEl, aliveEnemyCount > 0 && (secEngagingCount > 0 || late.mainTarget) ? '#ffae52' : '#8fd4a4');
+  }
 
   barrels.forEach((b, i) => {
     b.recoil = Math.max(0, b.recoil - dt * 2.1);
@@ -724,7 +736,7 @@ export function update(ts, dt) {
   if (late.podFireLock > 0) late.podFireLock = Math.max(0, late.podFireLock - dt);
   if (late.podMissileGauge < POD_MAX_GAUGE) {
     late.podMissileGauge = Math.min(POD_MAX_GAUGE, late.podMissileGauge + POD_RECHARGE_RATE * dt);
-    updatePodGaugeUI();
+    updatePodGaugeUI(panel);
   }
   if (late.podRecoilPitch > 0.0005) {
     late.podRecoilPitch = Math.max(0, late.podRecoilPitch - dt * 0.45);
@@ -810,7 +822,7 @@ export function update(ts, dt) {
   trackShoeMesh.instanceMatrix.needsUpdate = true;
 
   // --- DUAL RETICLE & 3D TARGET/IMPACT RING PROJECTION ---
-  const showReticles = (activeAim !== 'manual' && activeAim !== 'stowed' && !late.draggedMod);
+  const showReticles = !field.ready && (activeAim !== 'manual' && activeAim !== 'stowed' && !late.draggedMod);
   aimTargetRing.visible = showReticles;
   gunImpactRing.visible = showReticles;
   if (showReticles) {
@@ -860,23 +872,24 @@ export function update(ts, dt) {
     } else {
       reticleGunEl.style.display = 'none';
     }
-  } else {
+  } else if (!field.ready) {
     reticleCamEl.style.display = 'none';
     reticleGunEl.style.display = 'none';
   }
 
+  if (!panel) return;
   const camAltM = Math.round(cy);
   if (late.freeLook) {
     say(aimModeBadgeEl, `자유시점 (우클릭 · 포탑 고정) · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
-    aimModeBadgeEl.style.color = '#ffbd66';
+    tint(aimModeBadgeEl, '#ffbd66');
   } else if (activeAim === 'manual') {
     say(aimModeBadgeEl, `조준계: 수동 슬라이더 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
-    aimModeBadgeEl.style.color = '#c7b89c';
+    tint(aimModeBadgeEl, '#c7b89c');
   } else if (activeAim === 'cursor') {
     say(aimModeBadgeEl, `조준계: ${late.aimMode === 'auto' ? '고도 자동 → ' : ''}전술 3D 커서 조준 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
-    aimModeBadgeEl.style.color = '#7cd4ff';
+    tint(aimModeBadgeEl, '#7cd4ff');
   } else {
     say(aimModeBadgeEl, `조준계: 고도 자동 → 근접 중앙 조준경 · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
-    aimModeBadgeEl.style.color = '#6df2ae';
+    tint(aimModeBadgeEl, '#6df2ae');
   }
 }

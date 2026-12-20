@@ -19,8 +19,11 @@ const icon = { play: '<path d="m8 5 11 7-11 7z"/>', pause: '<path d="M7 5h3v14H7
   all: '<path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/>', one: '<path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2zm-4-2V9h-1l-2 1v1h1.5v4z"/>', once: '<path d="M4 6h13v2H4zm0 4h13v2H4zm0 4h8v2H4zm10 0v7l6-3.5z"/>' };
 
 /** `home` 은 ♪ 단추를 둘 요소. 좁은 화면에서는 접힌 채로 시작한다. */
-export function mountMusicPlayer(home = document.body) {
+export function mountMusicPlayer(home = document.body, { collapsed = false, bounded = false } = {}) {
   const dock = document.createElement('aside'), key = document.createElement('button');
+  const space = bounded ? document.createElement('div') : null;
+  if (space) space.className = 'music-space';
+  const placeKey = bounded ? 'lq-battle-music-position' : PLACE;
   key.type = 'button'; key.className = 'music-key'; key.textContent = '♪'; key.setAttribute('aria-label', '음악 플레이어');
   dock.className = 'music-player'; dock.setAttribute('aria-label', '음악 플레이어');
   dock.innerHTML = `
@@ -94,7 +97,7 @@ export function mountMusicPlayer(home = document.body) {
     keep.set(MODE, id); note.textContent = label; note.hidden = false;
     clearTimeout(flash); flash = setTimeout(() => { if (note.textContent === label) note.hidden = true; }, 1400);
   }
-  function unfold(on) { list.hidden = !on; title.setAttribute('aria-expanded', String(on)); if (dock.style.top) placed(); }
+  function unfold(on) { list.hidden = !on; title.setAttribute('aria-expanded', String(on)); if (!bounded && dock.style.top) placed(); }
 
   addEventListener('message', ({ origin, source, data }) => {
     if (origin !== HOST || !frame || source !== frame.contentWindow || typeof data !== 'string') return;
@@ -140,8 +143,32 @@ export function mountMusicPlayer(home = document.body) {
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'wheel', 'keydown', 'keyup']) dock.addEventListener(type, event => event.stopPropagation(), { passive: true });
   dock.addEventListener('pointerenter', prepare, { once: true });
 
-  const move = (x, y, save = true) => { const box = dock.getBoundingClientRect(), to = musicPlace(x, y, box.width, box.height, innerWidth, innerHeight); Object.assign(dock.style, { position: 'fixed', left: to.x + 'px', top: to.y + 'px', right: 'auto', bottom: 'auto' }); if (save) keep.set(PLACE, JSON.stringify(to)); };
-  const home0 = () => { Object.assign(dock.style, { position: '', left: '', top: '', right: '', bottom: '' }); keep.set(PLACE, null); };
+  function place(to) {
+    if (space) {
+      dock.style.setProperty('--music-x', to.x + '%');
+      dock.style.setProperty('--music-y', to.y + '%');
+    } else {
+      Object.assign(dock.style, { position: 'fixed', left: to.x + 'px', top: to.y + 'px', right: 'auto', bottom: 'auto' });
+    }
+  }
+  function move(x, y) {
+    const box = dock.getBoundingClientRect();
+    let to;
+    if (space) {
+      const area = space.getBoundingClientRect();
+      const share = (offset, room) => room > 0 ? Math.max(0, Math.min(100, 100 * offset / room)) : 0;
+      to = { x: share(x - area.left, area.width - box.width), y: share(y - area.top, area.height - box.height) };
+    } else {
+      to = musicPlace(x, y, box.width, box.height, innerWidth, innerHeight);
+    }
+    place(to);
+    keep.set(placeKey, JSON.stringify(to));
+  }
+  const home0 = () => {
+    Object.assign(dock.style, { position: '', left: '', top: '', right: '', bottom: '' });
+    dock.style.removeProperty('--music-x'); dock.style.removeProperty('--music-y');
+    keep.set(placeKey, null);
+  };
   const handle = at('.music-handle'); let drag;
   handle.addEventListener('pointerdown', event => { if (event.button) return; const box = dock.getBoundingClientRect(); drag = { x: event.clientX - box.x, y: event.clientY - box.y, id: event.pointerId }; handle.setPointerCapture(event.pointerId); event.preventDefault(); });
   handle.addEventListener('pointermove', event => { if (drag?.id === event.pointerId) move(event.clientX - drag.x, event.clientY - drag.y); });
@@ -151,7 +178,15 @@ export function mountMusicPlayer(home = document.body) {
     const step = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[event.key];
     if (step) { event.preventDefault(); const box = dock.getBoundingClientRect(); move(box.x + step[0], box.y + step[1]); }
   });
-  const placed = () => { try { const p = JSON.parse(keep.get(PLACE)); if (Number.isFinite(p?.x) && Number.isFinite(p?.y)) move(p.x, p.y, false); } catch { /* 저장값이 깨짐: 처음 자리 */ } };
+  const placed = () => {
+    try {
+      const p = JSON.parse(keep.get(placeKey));
+      if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return;
+      const box = dock.getBoundingClientRect();
+      const clamp = value => Math.max(0, Math.min(100, value));
+      place(space ? { x: clamp(p.x), y: clamp(p.y) } : musicPlace(p.x, p.y, box.width, box.height, innerWidth, innerHeight));
+    } catch { /* 저장값이 깨짐: 처음 자리 */ }
+  };
 
   const open = on => { dock.hidden = !on; key.setAttribute('aria-expanded', String(on)); if (on) { placed(); if (matchMedia('(pointer: coarse)').matches) prepare(); } };
   key.addEventListener('click', () => { open(dock.hidden); keep.set(OPEN, dock.hidden ? '0' : '1'); });
@@ -161,7 +196,8 @@ export function mountMusicPlayer(home = document.body) {
   addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && wants) stop(); });
 
   name(); show(0); say('idle'); setMode(mode);
-  home.append(key, dock);
-  const saved = keep.get(OPEN); open(saved ? saved === '1' : matchMedia('(min-width: 768px) and (pointer: fine)').matches);
+  if (space) space.append(dock);
+  home.append(key, space ?? dock);
+  const saved = keep.get(OPEN); open(!collapsed && (saved ? saved === '1' : matchMedia('(min-width: 768px) and (pointer: fine)').matches));
   return { dock, key };
 }

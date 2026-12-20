@@ -66,6 +66,10 @@
 | OpenStreetMap 숲의 잎 형태 | `natural=wood`·`landuse=forest` 면의 `leaf_type`(needleleaved·broadleaved·mixed) | ODbL 1.0 | 2026-12-11 | 위 OpenStreetMap 서울 | `seoul/osm/seoul-261211.osm.pbf` | 없음 | [숲의 수종](#숲의-수종) |
 | 국토지리정보원 연속수치지형도 서울 1:5,000, 64개 층 | 국토지리정보원 · 국토정보플랫폼 | 공공누리 제1유형 | 2024년판, 2026-12-12 받음 | `SHA256SUMS` `aecd5a51a998` | `seoul/ngii/continuous-5000-2024/` | 필요. 조정자가 받았다 | [건물 대조표](../game-map/tools/factory/facts/README.md)(층수·윤곽·이름) · [거리층 원천 읽기](../game-map/tools/factory/layers/collect_raw.py)(담장·옹벽·제방·분리대·도로면·보도·물·보호수) |
 
+### 사진과 이미지 보관
+
+2026-12-21 사용자 지시. 작업을 끝내면 다시 받을 수 있는 사진과 이미지 파일을 지운다. 출처 목록과 다시 받는 명령만 남긴다. 목록에는 받은 크기의 파일 주소, 설명 페이지와 이용 조건이 있으면 그 값, 파일 크기와 SHA-256을 적는다. 주소를 찾지 못했거나 다시 받아 파일이 달라진 자료는 원본을 보관한다. [서울 명소 사진 출처와 복구 명령](../records/LANDMARK-PHOTO-SOURCES-20261221.md)
+
 ### 광주시 공간정보 파일
 
 파일 이름의 날짜가 판본이다. 2026-12-05에 [내려받기 도구](../game-map/tools/geography/get_public_data.py)로 다시 받은 23개와 교량·하천구역·자전거도로·가로수 4개의 SHA-256이 보관본과 같았다.

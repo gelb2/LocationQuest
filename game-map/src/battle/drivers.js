@@ -12,7 +12,7 @@ const { PI, abs, atan2, cos, exp, floor, hypot, max, min, sin, tan } = Math;
 
 export function wireDrivers() {
   const crews = new Map(), gone = new Map(), wrecks = [], smoking = [];
-  const seed = new URLSearchParams(location.search).has('seed') ? field.seed : 7;
+  const { seed } = field;
   let shocks = [], tick = 0, left = 0, searched = -1, tankSpeed = [0, 0], tankWas, blocks = [];
   const between = (c, [low, high]) => low + c.random() * (high - low);
 
@@ -360,7 +360,7 @@ export function wireDrivers() {
         const scare = loud.find(s => hypot(s.x - c.x, s.z - c.z) < rules.shock);
         if (scare) alarm(c, scare.x, scare.z);
         else if (c.away < rules.scared && c.state !== 'panic') alarm(c, tx, tz);
-        for (const b of field.cellOf(c.x, c.z)) if (b.isDeck && b.state !== 'intact' && field.gap(b, c.x, c.z) === 0) { c.drop = 0; go(c, 'fall'); break; }
+        for (const b of field.cellOf(c.x, c.z)) if (b.isDeck && b.state !== 'intact' && c.y > b.deckY - 2.5 && field.gap(b, c.x, c.z) === 0) { c.drop = 0; go(c, 'fall'); break; }
       }
       acts[c.state](c, dt, close);
       c.was ??= [c.x, c.y, c.z, c.yaw, c.pitch];

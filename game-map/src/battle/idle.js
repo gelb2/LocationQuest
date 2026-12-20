@@ -1,0 +1,80 @@
+// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+export const idleDelay = 3000;
+export function shouldHide(elapsed, manual, pressed, hover, open, focus) {
+  return elapsed >= idleDelay && !manual && !pressed && !hover && !open && !focus;
+}
+
+export function mountIdle() {
+  const body = document.body, hud = document.getElementById('battle-hud');
+  const controls = '#fire-pad button, .music-key, .music-player, #timeline';
+  const zones = controls + ', #stick-zone, #lab.open, [data-battle-lab] .hud-top';
+  const keys = new Set(), pointers = new Set(), swallowed = new Map();
+  let last, timer, manual = false, hover = false, hidden = false, ready = false;
+  const over = node => node?.closest?.(zones);
+  const open = () => hud.hasAttribute('data-command') || body.hasAttribute('data-battle-lab')
+    || Boolean(document.querySelector('.music-player:not([hidden]) .music-list:not([hidden])'));
+  function check() {
+    timer = undefined;
+    const elapsed = performance.now() - last;
+    if (elapsed < idleDelay) {
+      timer = setTimeout(check, idleDelay - elapsed);
+    } else if (shouldHide(elapsed, manual, keys.size || pointers.size, hover, open(), Boolean(over(document.activeElement)))) {
+      body.setAttribute('data-battle-idle', '');
+      hidden = true;
+    }
+  }
+  function wake() {
+    if (!ready) return;
+    last = performance.now();
+    if (hidden) { hidden = false; body.removeAttribute('data-battle-idle'); }
+    timer ??= setTimeout(check, idleDelay);
+  }
+  function changed() { if (timer === undefined && !hidden) wake(); }
+  const observer = new MutationObserver(changed);
+  observer.observe(body, { attributes: true, attributeFilter: ['data-battle-lab'] });
+  observer.observe(hud, { attributes: true, attributeFilter: ['data-command'] });
+  observer.observe(document.querySelector('.stage'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+
+  addEventListener('pointerdown', event => {
+    swallowed.delete(event.pointerId);
+    const control = event.target.closest?.(controls);
+    if (hidden && event.pointerType === 'touch' && control) {
+      swallowed.set(event.pointerId, control);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    pointers.add(event.pointerId);
+    wake();
+  }, true);
+  addEventListener('click', event => {
+    if (!event.detail) return;
+    const control = swallowed.get(event.pointerId);
+    if (control?.contains(event.target)) {
+      swallowed.delete(event.pointerId);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, event => {
+    pointers.delete(event.pointerId);
+    if (type === 'pointercancel') swallowed.delete(event.pointerId);
+    wake();
+  }, true);
+  addEventListener('pointerover', event => {
+    if (event.pointerType === 'touch') return;
+    hover = Boolean(over(event.target));
+    if (hover) wake();
+  }, true);
+  addEventListener('pointerout', event => {
+    if (event.pointerType === 'touch' || !hover || over(event.relatedTarget)) return;
+    hover = false; wake();
+  }, true);
+  addEventListener('keydown', event => { keys.add(event.code); wake(); }, true);
+  addEventListener('keyup', event => { keys.delete(event.code); wake(); }, true);
+  for (const type of ['pointermove', 'wheel', 'focusin', 'focusout']) addEventListener(type, wake, { capture: true, passive: true });
+  addEventListener('blur', () => { hover = false; pointers.clear(); keys.clear(); swallowed.clear(); wake(); });
+  return {
+    start() { ready = true; wake(); },
+    manual(on) { if (manual !== on) { manual = on; wake(); } },
+  };
+}
