@@ -35,13 +35,13 @@ export function carrier(yard, { size, k: given = {}, has = {}, count = {} }) {
   const doorH = (roof - low) * .72; yard.add(box(inner * .74, doorH, .06, .02), 'paint', { frame: B, at: [0, low + doorH * .58, -Z - .01], rot: [Math.atan2(tail + Z, roof - low) * .5, 0, 0], to: 1, plate: true }); yard.add(box(.42, doorH * .66, .03, .01), 'paint', { frame: B, at: [.12, low + doorH * .58, -Z - .05], plate: true });
   for (const s of [-1, 1]) {
     yard.add(box(.2, .3, .16, .02), 'steel', { frame: B, at: [s * hw * .74, waist - .22, -Z - .07], to: 1 });
-    const bl = L * .14; for (const z of [-L * .34, -L * .18]) yard.add(box(.16, (roof - waist) * .62, bl, .02), 'paint', { frame: B, at: [s * (hw - lean * .45 + .05), mix(waist, roof, .48), z], rot: [0, 0, s * Math.atan2(lean, roof - waist)], to: 1, plate: true });
+    const bl = L * .14; for (const z of [-L * .34, -L * .18]) yard.add(box(.16, (roof - waist) * .62, bl, .02), 'paint', { frame: B, at: [s * (hw - lean * .45 - .05), mix(waist, roof, .48), z], rot: [0, 0, s * Math.atan2(lean, roof - waist)], to: 1, plate: true });
     for (const z of [L * .02, L * .14]) yard.add(box(.03, (roof - waist) * .6, L * .1, .008), 'paint', { frame: B, at: [s * (hw - lean * .5 + .012), mix(waist, roof, .5), z], rot: [0, 0, s * Math.atan2(lean, roof - waist)], plate: true });
-    yard.add(cable([[s * (hw - lean - .04), roof + .02, gz - .7], [s * (hw - lean), roof + .09, gz - .75], [s * (hw - lean), roof + .09, -Z * .55], [s * (hw - lean - .04), roof + .02, -Z * .6]], .013, 5, 5), 'steel', { frame: B });
+    yard.add(cable([[s * (hw - lean - .04), roof + .02, gz - .7], [s * (hw - lean - .03), roof + .09, gz - .75], [s * (hw - lean), roof + .09, -Z * .55], [s * (hw - lean - .04), roof + .02, -Z * .6]], .013, 5, 5), 'steel', { frame: B });
     hatchPlate(yard, B, s * hw * .36, roof, -Z * .66, hw * .52, L * .13); antenna(yard, { frame: B, at: [s * (hw - lean) * .9, roof, -Z * .86], h: 1.9 });
     for (const z of [.3, 0, -.3]) yard.add(box(.014, .05, .16, .004), 'steel', { frame: B, at: [s * (hw + .01), waist + .04, z * L] });
   }
-  grille(yard, { frame: B, at: [-dx * 1.1, roof + .02, gz - .5], w: W * .3, d: L * .11, n: 7 }); yard.add(tube(.09, .09, L * .16, yard.seg(12)), 'steel', { frame: B, at: [-(hw + .02), mix(waist, roof, .75), gz - L * .12], to: 1 });
+  grille(yard, { frame: B, at: [-dx * 1.1, roof + .02, gz - .5], w: W * .3, d: L * .11, n: 7 }); yard.add(tube(.09, .09, L * .16, yard.seg(12)), 'steel', { frame: B, at: [-(hw - .07), mix(waist, roof, .75), gz - L * .12], to: 1 });
 
   const n = count.wheels ?? (wheeled ? 4 : 6), R = k.wheelR * H * (wheeled ? 1 : .72);
   if (wheeled) {

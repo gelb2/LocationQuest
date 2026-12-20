@@ -119,6 +119,34 @@ OLDER = re.compile(r'prototype|\bXM-?1\b|\b19[4-8]\d\b|pre-?production|demonstra
 OTHER = re.compile(r'\bvs\.?\b|versus|comparison|compared|silhouette|mock-?up|concept|export|variant table|icon\b', re.I)
 
 
+# K21 처럼 짧은 이름은 다른 물건도 쓴다. 이때는 군대 이야기가 함께 적힌 사진만 그 기종으로 본다.
+ARMS = re.compile(r'army|armou?r|militar|infantry|brigade|\bROK|tank|fighting vehicle|soldier|marine|regiment|battalion|육군|국방|장갑|戦車|自衛隊|陸自|駐屯|装甲|坦克|Bundeswehr|air force|aircraft|fighter|helicopter', re.I)
+
+
+# 바퀴 수를 말하는 글귀. 다른 나라말 글에 더 자주 적혀 있다.
+COUNT = {'five': 5, 'six': 6, 'seven': 7, 'fünf': 5, 'sechs': 6, 'sieben': 7, 'пять': 5, 'пяти': 5, 'шесть': 6, 'шести': 6, 'семь': 7, 'семи': 7, 'cinq': 5, 'sept': 7, '五': 5, '六': 6, '七': 7, '5': 5, '6': 6, '7': 7}
+WHEELS = {
+    'en': r'(?<!the )\b(five|six|seven|[567])\s+(?:[\w-]+\s+){0,4}road[ -]?wheels?', 'de': r'\b(fünf|sechs|sieben|[567])\s+(?:[\w-]+\s+){0,4}(?:Laufrollen|Rollenpaare|Laufrollenpaare|Doppellaufrollen)', 'ru': r'(пят[ьи]|шест[ьи]|сем[ьи]|[567])\s+(?:[\w-]+\s+){0,4}опорных\s+катк', 'fr': r'\b(cinq|six|sept|[567])\s+(?:[\w-]+\s+){0,4}galets',
+    'ja': r'転輪[^。\n]{0,12}?([5-7五六七])(?:個|対|組|つ|枚)|([5-7五六七])(?:個|対|組|つ)の?[^。\n]{0,8}転輪', 'ko': r'보기륜[^.\n]{0,10}?([5-7])|([5-7])\s*(?:개|쌍)의?\s*보기륜', 'zh': r'([5-7五六七])\s*(?:对|對|个|個)[^。\n]{0,8}(?:负重轮|負重輪|承重輪|路輪)|(?:负重轮|負重輪)[^。\n]{0,8}?([5-7五六七])(?:对|對|个|個)'}
+
+
+def road_wheels(title, text):
+    texts = {'en': (title, text)}; found = []
+    page = next(iter(api('en.wikipedia.org', titles=title, prop='langlinks', lllimit=500)['query']['pages'].values()))
+    links = {l['lang']: l['*'] for l in page.get('langlinks', [])}
+    for lang, pattern in WHEELS.items():
+        if lang not in texts:
+            if lang not in links: continue
+            other = next(iter(api(f'{lang}.wikipedia.org', titles=links[lang], prop='revisions', rvprop='content', rvslots='main')['query']['pages'].values()))
+            if 'revisions' not in other: continue
+            texts[lang] = (links[lang], other['revisions'][0]['slots']['main']['*'])
+        for hit in re.finditer(pattern, re.sub(r'\[\[(?:[^|\]]*\|)?([^\]]*)\]\]', r'\1', texts[lang][1]), re.I):
+            word = next(g for g in hit.groups() if g).lower(); found.append((COUNT.get(word), f'위키백과({lang}) {texts[lang][0]}: {re.sub(chr(10), " ", hit[0])[:70]}'))
+    found = [f for f in found if f[0]]
+    if not found: return None
+    best = Counter(n for n, _ in found).most_common(1)[0][0]; return {'value': best, 'from': next(w for n, w in found if n == best)}
+
+
 def names_of(unit):
     """찾을 이름들: 기종 이름, 목록에 적은 다른 이름, 이름 속의 형식 번호(KF-21 처럼 글자와 숫자가 함께 든 낱말)."""
     names = [unit['name'], *unit.get('search', [])]
@@ -188,6 +216,9 @@ def run(unit, options):
     title, rev, text, item = article_of(unit)
     if not title: raise RuntimeError('제원표가 있는 위키백과 글을 찾지 못했다')
     dims, commons = sizes(unit, title, rev, text, item)
+    if unit['kind'] in ('tank', 'carrier') and not re.search(r'8\s*(x|×)\s*8|6\s*(x|×)\s*6', text[:12000]):
+        told = road_wheels(title, text)
+        if told: dims['road-wheels'] = told
     chosen, categories, close_in = hunt(unit, commons); marks = words(unit)
     photos, unknown, want = [], 0, options.get('photos', 72)
     (home / 'photos').mkdir(exist_ok=True)
@@ -201,6 +232,7 @@ def run(unit, options):
             meta = {k: html.unescape(re.sub(r'<[^>]+>', ' ', str(v.get('value', '')))).strip() for k, v in info['extmetadata'].items()}
             licence = meta.get('LicenseShortName', '')
             if not FREE.search(licence): unknown += 1; continue
+            if max(len(m) for m in marks) <= 4 and not ARMS.search(name + ' ' + meta.get('ImageDescription', '') + ' ' + meta.get('Categories', '')): continue
             if info['width'] < 1000 or info['height'] < 300: continue
             path = home / 'photos' / f'{digest([name])}{".png" if name.lower().endswith(("svg", "png")) else ".jpg"}'
             if not path.is_file():

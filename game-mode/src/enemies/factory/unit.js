@@ -11,12 +11,12 @@ import { coordinates, layout, paintSkin } from './skin.js';
 
 const bumps = { normalMap: pbr.normalMap }, plain = (color, roughness, metalness, k = .6, more = {}) => new THREE.MeshStandardMaterial({ color, ...bumps, normalScale: new THREE.Vector2(k, k), roughness, metalness, envMapIntensity: 1, ...more });
 const shared = {
-  steel: plain(0x2a2c2d, .58, .78), gun: plain(0x2b2e31, .42, .86, .4), rubber: plain(0x17181a, .93, .04, .5), bore: new THREE.MeshBasicMaterial({ color: 0x060607 }), cloth: plain(0x3d3a2b, .96, 0, .9), brass: plain(0x9a7c34, .38, .8, .2),
+  steel: plain(0x151617, .6, .7), gun: plain(0x16181a, .45, .8, .4), rubber: plain(0x080808, .95, .02, .5), bore: new THREE.MeshBasicMaterial({ color: 0x060607 }), cloth: plain(0x1d1b11, .96, 0, .9), brass: plain(0x6a4c12, .38, .8, .2),
   glass: new THREE.MeshStandardMaterial({ color: 0x10282c, roughness: .12, metalness: .5, envMapIntensity: 1.7 }), lens: new THREE.MeshStandardMaterial({ color: 0x14101a, emissive: 0x1c0606, emissiveIntensity: .5, roughness: .08, metalness: .6, envMapIntensity: 1.9 }),
   light: new THREE.MeshStandardMaterial({ color: 0x9c9686, emissive: 0xffe2a8, emissiveIntensity: .35, roughness: .2, metalness: .2 }), tail: new THREE.MeshStandardMaterial({ color: 0x4a0b0b, emissive: 0xff2418, emissiveIntensity: .8, roughness: .3 }),
 };
 Object.assign(shared, {
-  canopy: new THREE.MeshStandardMaterial({ color: 0x1b2a2e, roughness: .06, metalness: .55, envMapIntensity: 1.9, transparent: true, opacity: .62, depthWrite: false }), yellow: plain(0xb08a24, .5, .15, .3), green: new THREE.MeshStandardMaterial({ color: 0x0b3a18, emissive: 0x2cff66, emissiveIntensity: 1.2, roughness: .3 }), nozzle: plain(0x3a3733, .42, .85, .6), bomb: plain(0x3a4130, .7, .3, .4),
+  canopy: new THREE.MeshStandardMaterial({ color: 0x1b2a2e, roughness: .06, metalness: .55, envMapIntensity: 1.9, transparent: true, opacity: .62, depthWrite: false }), yellow: plain(0x8a5c08, .5, .15, .3), green: new THREE.MeshStandardMaterial({ color: 0x0b3a18, emissive: 0x2cff66, emissiveIntensity: 1.2, roughness: .3 }), nozzle: plain(0x1f1d1a, .42, .85, .6), bomb: plain(0x141a0e, .7, .3, .4),
 });
 for (const name of ['steel', 'gun', 'rubber', 'bore']) shared[name].userData.dark = true;
 export const factoryMaterials = shared;
@@ -93,7 +93,7 @@ export function layShoes(track, shoes, dist) {
 }
 function shoeOf(track) { const geo = track.shoe.clone(), p = geo.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / 1.4; uv[i * 2 + 1] = p.getZ(i) / 1.4 + p.getY(i); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo; }
 let shoe, band;
-const shoeMaterial = () => shoe ??= Object.assign(plain(0x2f2c28, .86, .34, .5), { name: 'Enemy shoes', userData: { dark: true } });
+const shoeMaterial = () => shoe ??= Object.assign(plain(0x151311, .88, .3, .5), { name: 'Enemy shoes', userData: { dark: true } });
 /** 궤도 띠의 그림: 가로는 궤도 너비, 세로는 궤도판 하나. */
 function bandMaterial() {
   if (band) return band;

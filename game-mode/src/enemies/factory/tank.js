@@ -7,7 +7,7 @@ export const knobs = {
   ring: [-.01, -.12, .12], turFront: [.25, .12, .36], turRear: [.36, .16, .5], turWide: [.88, .55, 1], turNose: [.42, .2, .85], turTail: [.8, .4, 1], shoulderF: [.1, 0, .28], shoulderR: [-.14, -.4, .02], turLean: [.07, 0, .26], bustle: [.1, 0, .5], roofFront: [.2, 0, .62], roofMid: [.03, 0, .3], roofRear: [.02, 0, .3], wedge: [.35, .04, .9], rake: [.03, -.03, .15], chin: [.02, -.02, .12],
   gunY: [.5, .25, .72], over: [.22, .02, .4], evac: [.47, .25, .75],
   wheelR: [.135, .1, .17], first: [.33, .2, .41], last: [-.3, -.4, -.2], idler: [.43, .36, .47], idlerY: [.3, .2, .4], drive: [-.43, -.48, -.36], driveY: [.31, .2, .42], track: [.17, .12, .2],
-  skirt: [.36, .2, .52], skirtFront: [.46, .3, .5], skirtBack: [-.4, -.5, -.2], cupX: [.2, .1, .3], cupZ: [-.02, -.16, .08], top: [.08, 0, .24],
+  skirt: [.34, .18, .5], skirtFront: [.46, .3, .5], skirtBack: [-.4, -.5, -.2], cupX: [.2, .1, .3], cupZ: [-.02, -.16, .08], top: [.08, 0, .24],
 };
 /** 카메라와 함께 사진마다 움직이는 것. */
 export const poses = { turret: [0, -Math.PI, Math.PI], gun: [0, -.15, .3] };
@@ -57,7 +57,7 @@ export function tank(yard, { size, k: given = {}, has = {}, count = {} }) {
   for (const s of [-1, 1]) {
     yard.add(box(W / 2 - inner / 2 + .02, .05, L * .94, .012), 'paint', { frame: B, at: [s * (W / 4 + inner / 4 - .02), deck - .05, -L * .012], to: 1 });
     for (let i = 0; i < joints.length - 1; i++) {
-      const heavy = i >= thinN, a = joints[i] + .008, b = joints[i + 1] - .008, pl = b - a, z = (a + b) / 2, t = heavy ? .1 : .022, px = s * (W / 2 - (heavy ? .05 : .075)), low = heavy ? sk : sk + .035 * H, first = i === 0, last = i === joints.length - 2;
+      const heavy = i >= thinN, a = joints[i] + .008, b = joints[i + 1] - .008, pl = b - a, z = (a + b) / 2, t = heavy ? .1 : .022, px = s * (W / 2 - (heavy ? .05 : .075) - (has.era ? .13 : 0)), low = heavy ? sk : sk + .035 * H, first = i === 0, last = i === joints.length - 2;
       const shape = [[-pl / 2, low + (first ? .15 * H : 0)], [first ? -pl * .12 : -pl / 2, low], [last ? pl * .22 : pl / 2, low], [pl / 2, low + (last ? .1 * H : 0)], [pl / 2, top], [-pl / 2, top]].filter((p, n, all) => Math.hypot(p[0] - all[(n + 1) % all.length][0], p[1] - all[(n + 1) % all.length][1]) > .01);
       yard.add(side(shape, t, { bevel: heavy ? .022 : .006 }), 'paint', { frame: B, at: [px, 0, z], to: 2, plate: true });
       const face = px + s * t / 2;
@@ -66,7 +66,7 @@ export function tank(yard, { size, k: given = {}, has = {}, count = {} }) {
       } else { // 얇은 고무·강판: 경첩과 세로 주름
         yard.add(box(.02, .05, pl * .9, .004), 'steel', { frame: B, at: [face + s * .008, top - .05, z] }); for (const e of [-.28, .28]) yard.add(box(.018, (top - low) * .62, .035, .004), 'paint', { frame: B, at: [face + s * .008, mix(low, top, .46), z + e * pl] });
       }
-      if (has.era && !first) for (let m = 0; m < 2; m++) for (let n = 0; n < 2; n++) yard.add(box(.12, (top - sk) * .42, pl * .44, .015), 'paint', { frame: B, at: [s * (W / 2 + .05), mix(sk, top, .27 + n * .46), z + (m - .5) * pl * .48], to: 1 });
+      if (has.era && !first) for (let m = 0; m < 2; m++) for (let n = 0; n < 2; n++) yard.add(box(.12, (top - sk) * .42, pl * .44, .015), 'paint', { frame: B, at: [s * (W / 2 - .07), mix(sk, top, .27 + n * .46), z + (m - .5) * pl * .48], to: 1 });
     }
   }
   if (has.era) for (let r = 0; r < 3; r++) for (let c = -3; c <= 3; c++) if (Math.abs(c * .36 - dx) > .5 || r < 2) onGlacis(box(.32, .1, .3, .015), 'paint', c * .36, .22 + r * .25, .07, { to: 1 });
@@ -99,7 +99,7 @@ export function tank(yard, { size, k: given = {}, has = {}, count = {} }) {
   // 지붕: 차장 해치와 조준경, 탄약수 해치, 무장대, 조준경 상자
   const rise = k.top * H, cx = k.cupX * W, cz = k.cupZ * L, at = (x, z) => [x, roofY(z) - .01, z];
   const side1 = has.cupolaLeft ? -1 : 1, [, cy] = at(0, cz);
-  if (has.station !== false) weaponStation(yard, { frame: T, x: side1 * cx, y: cy + .08, z: cz + .62, size: Math.min(1.1, .55 + rise * 1.2) });
+  if (has.station !== false) weaponStation(yard, { frame: T, x: side1 * cx, y: cy + .08, z: cz + .62, size: Math.min(1.55, .55 + rise * 2) });
   hatch(yard, { frame: T, x: side1 * cx, y: cy, z: cz, r: .38, periscopes: 8, h: .16 });
   if (!has.autoloader) { hatch(yard, { frame: T, x: -side1 * cx, y: at(0, cz - .2)[1], z: cz - .2, r: .34, periscopes: 1 }); machineGun(yard, { frame: T, at: [-side1 * (cx + .1), at(0, cz)[1] + .34, cz + .35], length: .7, r: .016, box: [.09, .12, .42] }); }
   const eye = tall ? size.height - base - roofY(f * .42) + .01 : .5; if (tall) yard.real = { height: size.height };

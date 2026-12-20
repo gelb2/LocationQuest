@@ -16,7 +16,7 @@ STEPS = ['찾기', '고르기', '재기', '짓기', '맞추기', '칠하기', '�
 PASS = {'overlap': {'tank': .92, 'carrier': .92, 'heli': .92, 'jet': .92}, 'photos': 4, 'views': 2, 'size': .03, 'parts': {'tank': 250, 'carrier': 250, 'heli': 140, 'jet': 70}, 'triangles': [75000, 16000, 5000]}
 
 
-def simple(sizes): return {k: v['value'] for k, v in sizes.items() if isinstance(v['value'], (int, float)) and k not in ('rot-number', 'eng1-number', 'calibres-long')}
+def simple(sizes): return {k: v['value'] for k, v in sizes.items() if isinstance(v['value'], (int, float)) and k not in ('rot-number', 'eng1-number', 'calibres-long', 'road-wheels')}
 
 
 def boards(unit, draw=False): home = folder(unit); return [{**b, 'path': str(home / 'masks' / b['board'])} for b in read(home / '2-pick.json')['kept']]
@@ -58,7 +58,7 @@ def s_measure(unit, o, led):
     spec = {'size': size, 'has': has, 'count': dict(count)}
     rough = fitting(unit, spec, '3-rough', rounds=2)
     width, high = size.get('width', 3), size.get('height', 3) * rough['values'].get('high', 1)
-    got = measure.run(unit, o, rough, (size.get('hull') or size['length'] * rough['values'].get('long', 1), width, high), {'wheeled': has.get('wheeled'), 'count': count.get('wheels')})
+    got = measure.run(unit, o, rough, (size.get('hull') or size['length'] * rough['values'].get('long', 1), width, high), {'camo': has.get('camo'), 'wheeled': has.get('wheeled'), 'count': count.get('wheels')})
     write(home / '3-measure.json', {'size': size, 'has': has, 'count': count, 'why': why, 'rough': rough['values'], **got})
     w = got.get('wheels'); return f"특징 {', '.join(k for k, v in has.items() if v) or '없음'}; 바퀴 {w and w['count']}개(사진 {w and w['photos']}장); 색 {[c['rgb'] for c in got.get('colours') or []]}"
 
@@ -70,7 +70,7 @@ def s_build(unit, o, led):
             count.setdefault('wheels', w['count'])
             if w['sure'] > .17: k = {n: w[n] for n in ('first', 'last')}; hold += ['first', 'last']
         if m.get('skirt'): k['skirt'] = m['skirt']['skirt']; hold.append('skirt')
-        count.setdefault('wheels', 4 if has.get('wheeled') else 7 if unit['kind'] == 'tank' else 6)
+        count.setdefault('wheels', 4 if has.get('wheeled') else 6)
     spec = {'size': m['size'], 'has': has, 'count': count, 'k': {**{n: v for n, v in m['rough'].items()}, **k}}
     write(home / '4-build.json', {'spec': spec, 'hold': hold}); return f"바퀴 {count.get('wheels')}개, 값 {len(spec['k'])}개로 시작"
 
@@ -78,7 +78,7 @@ def s_build(unit, o, led):
 def variants(unit, has, count):
     """글로 정하지 못한 모양은 두 가지로 지어 사진과 겨룬다."""
     if unit['kind'] == 'jet':
-        tails = [{'tailless': False, 'canard': False}] + ([{'tailless': True, 'canard': True}] if has.get('maybeCanard') else []); return [({**has, **t, 'chinInlet': c}, {**count, 'fins': f}) for t in tails for f in (1, 2) for c in (False, True)]
+        tails = [{'tailless': False, 'canard': False}] + ([{'tailless': True, 'canard': True}] if has.get('maybeCanard') else []); return [({**has, **t, 'chinInlet': c}, {**count, 'fins': f}) for t in tails for f in (1, 2) for c in ((False, True) if has.get('maybeChin') else (False,))]
     if unit['kind'] == 'heli': return [({**has, 'endPlates': e}, count, {'boomTop': b}) for e in (False, True) for b in (.45, -.15)]  # 꼬리대가 높은 것과 낮은 것
     if unit['kind'] == 'tank' and not has.get('wedge'): return [({**has, 'wedge': e}, count) for e in (False, True)]
     return [(has, count)]

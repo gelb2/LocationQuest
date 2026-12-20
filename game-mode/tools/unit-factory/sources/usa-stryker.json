@@ -33,15 +33,15 @@
  "wheels": {
   "count": 4,
   "gap": 1.094,
-  "sure": 0.23,
+  "sure": 0.269,
   "wheelR": 0.2,
-  "first": 0.2581,
-  "last": -0.2141,
+  "first": 0.2181,
+  "last": -0.2541,
   "photos": 2
  },
  "check": {
-  "overlap": 0.8718,
-  "photos": 19,
+  "overlap": 0.8704,
+  "photos": 18,
   "views": [
    "뒤",
    "뒤비스듬",
@@ -50,7 +50,7 @@
    "옆"
   ],
   "gaps": {
-   "width": 0.0393
+   "width": 0.0136
   },
   "parts": [
    707,
@@ -58,13 +58,12 @@
    22
   ],
   "triangles": [
-   28136,
-   5756,
-   1960
+   28128,
+   5748,
+   1952
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.872(기준 0.92)",
-   "치수: 치수 오차 {'width': 0.0393}"
+   "겹침: 평균 겹침 0.870(기준 0.92)"
   ]
  },
  "photos": [
@@ -242,6 +241,13 @@
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "Markus Rauchenberger"
+  },
+  {
+   "title": "File:Mobilizing the Strykers 150623-M-RZ020-002.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMobilizing_the_Strykers_150623-M-RZ020-002.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Cpl. Tyler Giguere"
   },
   {
    "title": "File:NBC Stryker withstands field tests 110303-A-LI672-011.jpg",

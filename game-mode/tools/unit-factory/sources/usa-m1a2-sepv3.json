@@ -31,29 +31,33 @@
   "drive": {
    "value": "  Torsion bar suspension|High-hardness-steel torsion bars   with rotary shock absorbers",
    "from": "위키백과 M1 Abrams 판 1391526640"
+  },
+  "road-wheels": {
+   "value": 7,
+   "from": "위키백과(ru) M1 «Абрамс»: семь опорных катк"
   }
  },
  "traits": {
-  "station": "r second-generation FLIR systems. The Low-Profile CROWS (LP CROWS) significantly reduces the we"
+  "station": "r second-generation FLIR systems. The Low-Profile CROWS (LP CROWS) significantly reduces the we",
+  "wheels": "위키백과(ru) M1 «Абрамс»: семь опорных катк"
  },
  "wheels": {
-  "count": 8,
-  "gap": 0.703,
-  "sure": 0.15,
-  "wheelR": 0.142,
-  "first": 0.3043,
-  "last": -0.3163,
-  "photos": 4
+  "count": 7,
+  "gap": 0.828,
+  "sure": 0.142,
+  "wheelR": 0.13,
+  "first": 0.2272,
+  "last": -0.3992,
+  "photos": 5
  },
  "check": {
-  "overlap": 0.866,
-  "photos": 17,
+  "overlap": 0.8733,
+  "photos": 16,
   "views": [
    "뒤",
    "뒤비스듬",
    "앞",
-   "앞비스듬",
-   "옆"
+   "앞비스듬"
   ],
   "gaps": {
    "width": 0.0257,
@@ -61,17 +65,17 @@
    "height": 0.0
   },
   "parts": [
-   620,
-   126,
-   36
+   588,
+   120,
+   34
   ],
   "triangles": [
-   61176,
-   9540,
-   2872
+   59412,
+   8888,
+   2716
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.866(기준 0.92)"
+   "겹침: 평균 겹침 0.873(기준 0.92)"
   ]
  },
  "photos": [

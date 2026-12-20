@@ -6,6 +6,7 @@ from common import CACHE, HERE, folder, read, write
 
 SIZE = 320   # 외곽선 판의 긴 변
 KIND = {'tank': {'vehicle', 'truck', 'car', 'engine_vehicle', 'semi_truck', 'military_vehicle', 'tank'}, 'heli': {'helicopter', 'aircraft', 'vehicle'}, 'jet': {'airplane', 'aircraft', 'vehicle'}}
+CIVIL = ('police_car', 'van', 'suv', 'sedan', 'convertible', 'sportscar', 'bus', 'motorcycle', 'bicycle', 'license_plate')
 KIND['carrier'] = KIND['tank']
 
 
@@ -102,6 +103,7 @@ def run(unit, options):
         row = lines.get(photo['file'], {})
         labels = row.get('labels', {})
         if not KIND[unit['kind']] & set(labels): drop('병기로 보이지 않음'); continue
+        if any(labels.get(k, 0) > .3 for k in CIVIL): drop('민간 차량'); continue
         shapes = []
         for m in row.get('masks', []):
             image = cv2.imread(str(masks / m['file']), cv2.IMREAD_GRAYSCALE)

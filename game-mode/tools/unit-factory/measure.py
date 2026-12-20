@@ -57,9 +57,9 @@ def skirt_line(sides, size):
     H, found = size[2], []
     for image, inside in sides:
         n = image.shape[1]; light = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY).astype(np.float32)[:, int(n * .18):int(n * .8)]; row = np.median(light, 1) / max(1, np.median(light)); step = int(.07 * PX) + 1
-        ys = [y for y in range(step, len(row) - step) if .22 * H < H * 1.05 - y / PX < .56 * H]
+        ys = [y for y in range(step, len(row) - step) if .15 * H < H * 1.05 - y / PX < .52 * H]
         drop = [(float(row[y - step:y].mean() - row[y:y + step].mean()), y) for y in ys]
-        if drop and max(drop)[0] > .1: found.append((H * 1.05 - max(drop)[1] / PX) / H)
+        if drop and max(drop)[0] > .08: best = max(y for d, y in drop if d > max(drop)[0] * .6); found.append((H * 1.05 - best / PX) / H)  # 치마 위에도 그늘진 홈이 있으므로 뚜렷한 선 가운데 맨 아래 것을 쓴다
     return {'skirt': round(float(np.median(found)), 3), 'photos': len(found)} if len(found) >= 2 else None
 
 
@@ -68,18 +68,26 @@ def hue(a, b):
     p, q = ((c[1:] - 128) * (128 / np.clip(c[0], 50, 220)) ** .8 for c in (np.float32(a), np.float32(b))); return float(np.hypot(*(p - q)))
 
 
-def colours(samples, flying):
-    """병기 화소의 바탕색과 무늬색. 사진마다 밝기가 달라 밝기를 맞춘 뒤 묶고, 색이 갈리지 않으면 한 가지 색으로 본다."""
-    pool, bright, split, rng, weight = [], [], 0, np.random.default_rng(3), np.float32([.55, 2.2, 2.2]); ask = (3, 60, .3)
+def painted_in_parts(samples):
+    """위장 무늬가 있는가. 사진 한 장 안에서 색이 둘로 갈리는 사진이 열에 넷은 되어야 무늬로 본다. 사진끼리 다른 빛과 먼지는 무늬가 아니다."""
+    rng, weight, split, n = np.random.default_rng(3), np.float32([.4, 2.2, 2.2]), 0, 0
+    for lab in samples:
+        L = lab[:, 0]; lab = lab[(L > np.percentile(L, 15)) & (L < np.percentile(L, 95))].astype(np.float32)
+        if len(lab) < 400: continue
+        lab = lab[rng.choice(len(lab), min(3000, len(lab)), replace=False)]; cv2.setRNGSeed(3); _, label, centre = cv2.kmeans(lab * weight, 2, None, (3, 60, .3), 4, cv2.KMEANS_PP_CENTERS); centre = centre / weight; n += 1
+        split += bool(hue(centre[0], centre[1]) > 7 and np.bincount(label.ravel(), minlength=2).min() / len(label) > .2)
+    return split, n
+
+
+def colours(samples, flying, camo):
+    """병기 화소의 바탕색과 무늬색. 사진마다 밝기가 달라 밝기를 맞춘 뒤 묶는다."""
+    pool, bright, rng, weight = [], [], np.random.default_rng(3), np.float32([.55, 2.2, 2.2]); ask = (3, 60, .3)
     for lab in samples:
         L = lab[:, 0]; lab = lab[(L > np.percentile(L, 12)) & (L < np.percentile(L, 96))].astype(np.float32)
         if len(lab) < 400: continue
         lab = lab[rng.choice(len(lab), min(3000, len(lab)), replace=False)]; bright.append(np.median(lab, 0)); lab[:, 0] += 128 - bright[-1][0]; pool.append(lab)
-        # 사진 한 장 안에서 색이 갈리는가. 사진끼리 다른 빛과 먼지를 무늬로 읽지 않으려고 한 장씩 본다.
-        cv2.setRNGSeed(3); _, label, centre = cv2.kmeans(lab * weight, 2, None, ask, 4, cv2.KMEANS_PP_CENTERS); centre = centre / weight; share = np.bincount(label.ravel(), minlength=2) / len(label)
-        split += bool(hue(centre[0], centre[1]) > 6.5 and share.min() > .14)
     if not pool: return None
-    middle = np.median(np.float32(bright), 0); level = float(np.clip(middle[0] * 1.14, 88, 172)); camo = split >= max(2, len(pool) * .45)
+    middle = np.median(np.float32(bright), 0); level = float(np.clip(middle[0] * 1.14, 88, 172))
     for lab, b in zip(pool, bright): lab[:, 1:] += (middle - b)[1:]  # 사진마다 다른 빛깔을 가운데로 맞춘다
     data = np.concatenate(pool); cv2.setRNGSeed(3); _, label, centre = cv2.kmeans(data * weight, 3 if camo else 1, None, ask, 6, cv2.KMEANS_PP_CENTERS); centre = centre / weight; label = label.ravel()
     share = np.bincount(label, minlength=len(centre)) / len(label); order = np.argsort(-share); base = centre[order[0]]; rows = []
@@ -88,7 +96,7 @@ def colours(samples, flying):
         if len(rows) and not (tint > 5.5 and share[i] > .1 or not flying and dark > 42 and share[i] > .12): continue
         c[0] = np.clip(c[0] - 128 + level, 22, 215); c[1:] = 128 + (c[1:] - 128) * 1.3  # 사진의 안개와 하늘빛이 색을 묽게 한 만큼 되돌린다
         rgb = cv2.cvtColor(np.uint8([[np.clip(c, 0, 255)]]), cv2.COLOR_LAB2BGR)[0, 0][::-1]
-        rows.append({'rgb': '#%02x%02x%02x' % tuple(int(v) for v in rgb), 'share': round(float(share[i]), 3), 'tint': round(tint, 1), 'dark': round(dark, 1), 'split': f'{split}/{len(pool)}'})
+        rows.append({'rgb': '#%02x%02x%02x' % tuple(int(v) for v in rgb), 'share': round(float(share[i]), 3), 'tint': round(tint, 1), 'dark': round(dark, 1)})
     # 검정은 다른 무늬색이 함께 있을 때만 위장색으로 본다. 한 가지 색으로 칠한 차의 그늘을 무늬로 잘못 읽지 않게 한다.
     if not any(r['tint'] > 5.5 for r in rows): rows = rows[:1]
     return rows
@@ -125,8 +133,9 @@ def run(unit, options, fitted, size, seen):
         out['wheels'] = wheels(sides, size, seen.get('wheeled'), seen.get('count'))
         out['skirt'] = None if seen.get('wheeled') else skirt_line(sides, size)
         cv2.imwrite(str(home / 'sides.jpg'), np.concatenate([s[0] for s in sides], 0))
-    if ground and len(sides) > 2:  # 궤도와 흙이 섞이지 않게 치마와 포탑 옆면에서만 뽑는다
+    split, seen_in = painted_in_parts(samples); camo = seen.get('camo') or seen_in >= 3 and split / seen_in >= .4; out['camo'] = f'{split}/{seen_in}'
+    if ground and not camo and len(sides) > 2:  # 궤도와 흙이 섞이지 않게 치마와 포탑 옆면에서만 뽑는다
         samples = [cv2.cvtColor(image, cv2.COLOR_BGR2LAB)[int(image.shape[0] * .4):int(image.shape[0] * .66)][inside[int(image.shape[0] * .4):int(image.shape[0] * .66)]] for image, inside in sides]; out['colourFrom'] = used
-    rows = colours(samples, not ground)
+    rows = colours(samples, not ground, camo)
     if rows: out['colours'] = rows; out['blotch'] = blotch(sides, rows)
     return out

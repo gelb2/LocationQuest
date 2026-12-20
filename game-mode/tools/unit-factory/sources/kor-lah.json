@@ -1,0 +1,86 @@
+{
+ "unit": "kor-lah",
+ "article": "KAI LAH-1 Miron",
+ "revision": 1390395216,
+ "wikidata": "Q12623877",
+ "sizes": {
+  "length": {
+   "value": 14.3,
+   "from": "위키백과 KAI LAH-1 Miron 판 1390395216"
+  },
+  "height": {
+   "value": 4.3,
+   "from": "위키백과 KAI LAH-1 Miron 판 1390395216"
+  },
+  "rotor": {
+   "value": 12.6,
+   "from": "위키백과 KAI LAH-1 Miron 판 1390395216"
+  },
+  "width": {
+   "value": 3.9,
+   "from": "위키백과 KAI LAH-1 Miron 판 1390395216"
+  },
+  "rot-number": {
+   "value": 1,
+   "from": "위키백과 KAI LAH-1 Miron 판 1390395216"
+  },
+  "eng1-number": {
+   "value": 2,
+   "from": "위키백과 KAI LAH-1 Miron 판 1390395216"
+  }
+ },
+ "traits": {},
+ "wheels": null,
+ "check": {
+  "overlap": 0.8049,
+  "photos": 4,
+  "views": [
+   "뒤비스듬",
+   "앞비스듬"
+  ],
+  "gaps": {},
+  "parts": [
+   166,
+   66,
+   26
+  ],
+  "triangles": [
+   7792,
+   3184,
+   1260
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.805(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:KAI LAH side view at Dubai Airshow 2023.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKAI_LAH_side_view_at_Dubai_Airshow_2023.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Mztourist"
+  },
+  {
+   "title": "File:KAI LAH-1 Miron Armed Helicopter - 1.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKAI_LAH-1_Miron_Armed_Helicopter_-_1.jpg",
+   "licence": "KOGL Type 1",
+   "licenceUrl": "http://www.kogl.or.kr/info/licenseType1.do",
+   "author": "방위사업청 - Defense Acquisition Program Administration (DAPA)"
+  },
+  {
+   "title": "File:KAI LAH-1 Miron Armed Helicopter - 2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKAI_LAH-1_Miron_Armed_Helicopter_-_2.jpg",
+   "licence": "KOGL Type 1",
+   "licenceUrl": "http://www.kogl.or.kr/info/licenseType1.do",
+   "author": "방위사업청 - Defense Acquisition Program Administration (DAPA)"
+  },
+  {
+   "title": "File:LAH prototype.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALAH_prototype.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Flyblackarrow"
+  }
+ ]
+}

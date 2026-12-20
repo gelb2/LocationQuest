@@ -22,8 +22,8 @@
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8657,
-  "photos": 3,
+  "overlap": 0.8471,
+  "photos": 4,
   "views": [
    "뒤비스듬",
    "앞비스듬",
@@ -31,21 +31,20 @@
   ],
   "gaps": {
    "span": 0.0085,
-   "length": 0.0138
+   "length": 0.0056
   },
   "parts": [
-   128,
-   37,
-   19
+   126,
+   35,
+   18
   ],
   "triangles": [
-   6016,
-   2124,
-   1176
+   5848,
+   2020,
+   1116
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.866(기준 0.92)",
-   "사진 수: 맞은 사진 3장(기준 4장)"
+   "겹침: 평균 겹침 0.847(기준 0.92)"
   ]
  },
  "photos": [
@@ -69,6 +68,13 @@
    "licence": "KOGL Type 1",
    "licenceUrl": "http://www.kogl.or.kr/info/licenseType1.do",
    "author": "Defense Acquisition Program Administration (DAPA)"
+  },
+  {
+   "title": "File:KF21ADEX-20.10.2023 1.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKF21ADEX-20.10.2023_1.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "AnShmat"
   }
  ]
 }
