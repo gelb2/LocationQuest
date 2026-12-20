@@ -1,5 +1,6 @@
 import { stencilWidth } from './stencil.js';
 
+export const switchKeyScale = .75;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const noFeeds = [];
 export const lockStatus = (inRange, aligned) => !inRange ? 'OUT OF RANGE' : aligned ? 'LOCKED' : 'TRACK';
@@ -32,16 +33,19 @@ function placeArrow(out, subject, width, height, feeds) {
   out.angle = Math.atan2(subject.y - out.y, subject.x - out.x);
 }
 
-export function lockMark(out, subject, width, height, elapsed, label, name = '', feeds = noFeeds) {
+export function lockMark(out, subject, width, height, elapsed, label, name = '', feeds = noFeeds, showSwitch = false) {
   const progress = clamp(elapsed / .15, 0, 1), gap = 16 - 12 * progress;
   const left = out.left = subject.left - gap, right = out.right = subject.right + gap;
   const top = out.top = subject.top - gap, bottom = out.bottom = subject.bottom + gap;
   out.arrow = !subject.inside;
+  out.switchX = null;
   if (out.arrow) {
     placeArrow(out, subject, width, height, feeds);
     return out;
   }
-  const length = stencilWidth(label), space = Math.max(length, stencilWidth(name));
+  const labelWidth = stencilWidth(label);
+  const length = labelWidth + (showSwitch ? 6 + stencilWidth('R') * switchKeyScale : 0);
+  const space = Math.max(length, stencilWidth(name));
   let onRight = right + space + 24 < width;
   const anchorY = out.anchorY = clamp(top, 20, height - 4);
   const anchor = clamp(onRight ? right : left, 4, width - 4);
@@ -61,6 +65,8 @@ export function lockMark(out, subject, width, height, elapsed, label, name = '',
   }
   const anchorX = out.anchorX = clamp(onRight ? right : left, 4, width - 4);
   out.x = onRight ? start : start + space - length;
+  out.labelRight = out.x + length;
+  if (showSwitch) out.switchX = out.x + labelWidth + 6;
   out.nameX = onRight ? start : start + space - stencilWidth(name);
   out.y = y;
   out.elbowX = anchorX + ((onRight ? out.x : out.x + length) - anchorX) * progress;

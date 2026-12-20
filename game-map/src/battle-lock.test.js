@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera } from 'three';
 import { targetLock } from './battle/target-lock.js';
-import { lockMark, lockScale, lockStatus } from './battle/lock-mark.js';
+import { lockMark, lockScale, lockStatus, switchKeyScale } from './battle/lock-mark.js';
 import { gunDirector, gunPriority } from './battle/gun-director.js';
 import { projectSubject } from './battle/subject.js';
 import { stencilWidth } from './battle/stencil.js';
@@ -58,6 +58,31 @@ test('다른 후보가 없으면 놓고 새 후보가 들어오거나 버튼을 
   assert.equal(choose(lock, [a, b], b), a);
 });
 
+test('바꿀 적은 사격 방침과 조종 범위를 따르고 실제 전환만 기록한다', () => {
+  let switched = 0;
+  const lock = targetLock(() => switched++);
+  const a = enemy(1, 0, 20), rear = enemy(2, 0, -20), air = enemy(3, 0, 30, 'air');
+  const list = [a, rear, air];
+  assert.equal(choose(lock, list, a, false, 'ground'), a);
+  assert.equal(lock.canSwitch, false);
+  lock.next();
+  assert.equal(choose(lock, list, a, false, 'ground'), null);
+  assert.equal(switched, 0);
+  lock.next();
+  assert.equal(choose(lock, list, null, false, 'ground'), a);
+  assert.equal(switched, 0);
+  assert.equal(choose(lock, list, a, true, 'ground'), a);
+  assert.equal(lock.canSwitch, true);
+  lock.next();
+  assert.equal(choose(lock, list, a, true, 'ground'), rear);
+  assert.equal(switched, 1);
+  a.root.visible = false;
+  assert.equal(choose(lock, list, rear, true, 'ground'), rear);
+  assert.equal(lock.canSwitch, false);
+  assert.equal(choose(lock, list, rear), air);
+  assert.equal(switched, 1);
+});
+
 test('표식의 상태와 간격, 선의 끝, 흰 글자 구간을 계산한다', () => {
   assert.equal(lockStatus(false, true), 'OUT OF RANGE');
   assert.equal(lockStatus(true, false), 'TRACK');
@@ -83,6 +108,21 @@ test('표식은 화면의 짧은 변을 따라 커지고 배율에 상한과 하
   assert.equal(lockScale(844, 390), 1.25);
   assert.equal(lockScale(390, 844), 1.25);
   assert.equal(lockScale(1920, 1080), 2.2);
+});
+
+test('작은 R까지 창 왼쪽에 놓고 화살표에는 붙이지 않는다', () => {
+  const mark = {}, label = 'LOCKED';
+  const subject = { left: 100, right: 115, top: 104, bottom: 123, inside: true };
+  const feeds = [{ left: 169, right: 238, top: 10, bottom: 102 }];
+  lockMark(mark, subject, 250, 320, 1, label, '', feeds);
+  assert.equal(mark.switchX, null);
+  assert.equal(mark.x, 131);
+  lockMark(mark, subject, 250, 320, 1, label, '', feeds, true);
+  assert.equal(mark.switchX, mark.x + stencilWidth(label) + 6);
+  assert.equal(mark.labelRight, mark.switchX + stencilWidth('R') * switchKeyScale);
+  assert.ok(mark.labelRight < feeds[0].left);
+  lockMark(mark, { x: 310, y: 50, inside: false }, 250, 320, 1, label, '', feeds, true);
+  assert.equal(mark.switchX, null);
 });
 
 test('긴 표적 이름까지 창의 왼쪽으로 옮기고 자리가 좁으면 두 창 아래에 둔다', () => {

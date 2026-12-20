@@ -1,4 +1,6 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+import { useHint } from './hints.js';
+
 const directions = ['up', 'right', 'down', 'left'];
 const arrows = {
   ArrowUp: 'up', KeyW: 'up', ArrowRight: 'right', KeyD: 'right',
@@ -102,7 +104,6 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   menu.append(list);
   hud.append(menu);
   const button = document.querySelector('[data-touch=command]');
-  const hints = document.getElementById('battle-hints');
   let flash;
   paint = (stage, options, title, current, selected) => {
     clearTimeout(flash);
@@ -112,7 +113,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     list.hidden = stage !== weaponStage;
     button.classList.toggle('active', stage !== 0);
     if (!stage) return;
-    hints.hidden = true;
+    if (stage === 3 || stage === weaponStage) useHint('battle-hint-command');
     if (stage === weaponStage) {
       selectWeapon(0);
       weapons.forEach(showWeapon);
