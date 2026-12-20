@@ -52,7 +52,7 @@ const rolled = new Map([[factoryTireMat, tire]]);
 const levelsOf = new WeakMap();
 const detailOf = new WeakMap();
 export const gunDetail = mesh => detailOf.get(mesh);
-const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainRotor', 'tailRotor'];
+const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainRotor', 'upperRotor', 'tailRotor'];
 const leaves = ['hpGroup', 'muzzleFlash', 'mgFlash', 'coaxFlash', 'trackShoeMesh', 'navStrobe'];
 
 function* template(kind, spec, fused) {
@@ -67,7 +67,7 @@ function* template(kind, spec, fused) {
     }
     yield;
     yield* fuseSteps(root, {
-      moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? []].filter(Boolean)),
+      moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? [], ...unit.leadingEdges ?? []].filter(Boolean)),
       leave: new Set([...leaves.map(key => unit[key]), ...unit.abCones ?? []].filter(Boolean)),
       wheels, rolled, dark: charsDark, fused,
     });
@@ -78,7 +78,9 @@ function* template(kind, spec, fused) {
   const [near, ...far] = tiers;
   subjectBounds(near, spec.id);
   function pieces(unit) {
-    const anchors = [['root', unit.root], ...parts.map(key => [key, unit[key]]), ...(unit.pylonBombs ?? []).map((bomb, i) => ['bomb' + i, bomb])];
+    const anchors = [['root', unit.root], ...parts.map(key => [key, unit[key]]),
+      ...(unit.pylonBombs ?? []).map((bomb, i) => ['bomb' + i, bomb]),
+      ...(unit.leadingEdges ?? []).map((edge, i) => ['leadingEdge' + i, edge])];
     const found = new Map();
     for (const [key, at] of anchors) for (const mesh of at?.children ?? []) {
       if (mesh.userData.part) found.set(key + mesh.userData.part + (mesh.userData.rolls ? 'r' : ''), mesh);

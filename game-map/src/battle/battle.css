@@ -67,7 +67,7 @@ body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
 #battle-helm { font-weight: inherit; }
 #battle-destination:not(:empty) { display: block; font: 700 16px/1.4 system-ui, sans-serif; }
 #battle-hints { bottom: var(--battle-bottom); left: var(--battle-left); display: flex; gap: 16px; }
-#battle-hints[hidden] { display: none; }
+#battle-hints > [hidden], body[data-battle][data-device=phone] #battle-hints { display: none; }
 #battle-display kbd {
   display: inline-grid; place-items: center; min-width: 25px; height: 24px; padding: 0 7px;
   border: 1px solid #ffffff80; background: #090c0bc7; color: inherit; font: 700 10px ui-monospace, monospace;
@@ -154,8 +154,6 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
   }
 }
 @media (width < 560px) {
-  #battle-hints span { font-size: 0; }
-  #battle-hints { gap: 3px; }
   #battle-ammo i { width: 9px; }
   #battle-hud .field-status { font-size: 11px; }
 }
@@ -185,6 +183,25 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
 .command-cell[data-direction=left] svg { rotate: -90deg; }
 .command-cell[data-direction=right] svg { rotate: 90deg; }
 .command-cell[data-direction=down] svg { rotate: 180deg; }
+#battle-command.weapon-mode { background: none; }
+.weapon-mode :is(.command-title, .command-cell), .command-weapons[hidden] { display: none; }
+.command-weapons {
+  --weapons-bottom: calc(var(--battle-bottom) + 26px);
+  --weapons-height: min(320px, calc(100% - var(--weapons-bottom) - 8px));
+  position: absolute; left: 50%; transform: translate(-50%, -50%);
+  top: min(50%, calc(100% - var(--weapons-bottom) - var(--weapons-height) / 2));
+  display: grid; grid-auto-rows: minmax(0, 1fr); gap: 2px;
+  width: min(224px, calc(100% - 24px)); height: var(--weapons-height);
+  font-size: clamp(13px, 2.8vmin, 15px);
+}
+#battle-command .command-weapons button {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 0;
+  padding: 0 12px; border: 0; border-radius: 0; background: #080c0b9e;
+  color: inherit; font: inherit; text-shadow: 0 1px 3px #000;
+  pointer-events: auto; touch-action: manipulation; cursor: pointer;
+}
+.command-weapons button.active { box-shadow: inset 2px 0 var(--battle-orange); background: #080c0bcc; }
 
 body[data-battle] {
   --battle-pad-small: clamp(48px, 14.4vmin, 84px);
@@ -213,8 +230,11 @@ body[data-battle] #fire-pad .tbtn {
 body[data-battle] #fire-pad .tbtn-main {
   width: var(--battle-pad-main); height: var(--battle-pad-main); background: #e77d38ba;
 }
-body[data-battle] #fire-pad :is(.tbtn.down, .tbtn-command.active) { background: var(--battle-orange); color: #171005; }
+body[data-battle] #fire-pad :is(.tbtn.down, .tbtn-command.active, .tbtn.target-ready) { background: var(--battle-orange); color: #171005; }
 body[data-battle] #fire-pad [data-touch=target] { top: 0; right: 12%; }
+@media (orientation: landscape) and (height < 360px) {
+  body[data-battle][data-device=phone] #fire-pad [data-touch=target] { right: calc(var(--battle-fire-width) + 6px); }
+}
 body[data-battle] #fire-pad [data-touch=pod] { bottom: 0; right: calc(var(--battle-pad-main) + var(--battle-pad-gap)); }
 body[data-battle] #fire-pad [data-touch=command] {
   bottom: calc(var(--battle-pad-small) + var(--battle-pad-gap)); right: calc(var(--battle-pad-main) + var(--battle-pad-gap));
@@ -256,6 +276,9 @@ body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5
   body[data-battle][data-input=touch] #battle-hud .field-status {
     bottom: calc(var(--battle-bottom) + var(--battle-pad-main) + var(--battle-pad-small) + var(--battle-pad-gap) + 12px);
   }
+  body[data-battle][data-input=touch] .command-weapons {
+    --weapons-bottom: calc(var(--battle-bottom) + var(--battle-pad-main) + var(--battle-pad-small) + var(--battle-pad-gap) + 42px);
+  }
 }
 @media (width < 560px) {
   #battle-command { --command-x: 106px; --command-y: 60px; font-size: 12px; }
@@ -268,12 +291,12 @@ body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5
   body[data-battle] #lab.open { width: min(46vw, 340px); }
 }
 
-body[data-battle] :is(#battle-ammo, #battle-hints, .music-key, .music-player, #timeline, #fire-pad, #stick-base) { opacity: 1; }
-body[data-battle][data-battle-idle] :is(#battle-ammo, #battle-hints, .music-key, .music-player, #timeline, #fire-pad, #stick-base) {
+body[data-battle] :is(#battle-ammo, .music-key, .music-player, #timeline, #fire-pad .tbtn, #stick-base) { opacity: 1; }
+body[data-battle][data-battle-idle] :is(#battle-ammo, .music-key, .music-player, #timeline, #fire-pad .tbtn:not(.target-ready), #stick-base) {
   opacity: 0; transition: opacity .3s ease;
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-battle][data-battle-idle] :is(#battle-ammo, #battle-hints, .music-key, .music-player, #timeline, #fire-pad, #stick-base) { transition: none; }
+  body[data-battle][data-battle-idle] :is(#battle-ammo, .music-key, .music-player, #timeline, #fire-pad .tbtn:not(.target-ready), #stick-base) { transition: none; }
 }
 body[data-battle] #battle-feeds { top:calc(var(--battle-top) + 48px) }
 @media (width < 600px), (height < 600px) { body[data-battle] { --battle-feed:84px } }

@@ -3,8 +3,9 @@
 import { HeavyTankAudio } from './synth.js';
 import { SoundLibrary } from './library.js';
 
-// 음악 플레이어가 곡을 트는 동안 효과음에 곱하는 크기(-14dB). 전투 소리는 평균 -4 LUFS, 유튜브 곡은 -14 LUFS 안팎이라 그대로면 묻힌다.
+// 압축기 뒤에서 줄여야 곡을 틀었을 때도 정한 크기 비율이 나온다.
 const UNDER_MUSIC = 0.2;
+const BLAST_UNDER_MUSIC = 0.3;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -27,10 +28,13 @@ class GameAudio extends HeavyTankAudio {
   fadeMode(on, seconds) {
     this.modeGain = on ? 1 : 0;
     if (!this.outlet) return;
-    const { currentTime } = this.ctx, { gain } = this.outlet;
-    gain.cancelScheduledValues(currentTime);
-    gain.setValueAtTime(gain.value, currentTime);
-    gain.linearRampToValueAtTime(this.modeGain * (this.underMusic ? UNDER_MUSIC : 1), currentTime + seconds);
+    const { currentTime } = this.ctx;
+    for (const [bus, level] of [[this.outlet, this.underMusic ? UNDER_MUSIC : 1], [this.blast.outlet, this.underMusic ? BLAST_UNDER_MUSIC : 0]]) {
+      const { gain } = bus;
+      gain.cancelScheduledValues(currentTime);
+      gain.setValueAtTime(gain.value, currentTime);
+      gain.linearRampToValueAtTime(this.modeGain * level, currentTime + seconds);
+    }
   }
   /** 원본 합성음 모선(master)은 효과음 크기, musicBus 는 음악 크기를 맡는다. */
   init() {
@@ -46,8 +50,14 @@ class GameAudio extends HeavyTankAudio {
   _applyMix() {
     if (!this.ctx) return;
     const { music, sfx, musicMute, sfxMute } = this.mix;
-    this.master.gain.setTargetAtTime(0.94 * (sfxMute ? 0 : sfx), this.ctx.currentTime, 0.05);
-    if (this.modeGain !== 0) this.outlet.gain.setTargetAtTime(this.underMusic ? UNDER_MUSIC : 1, this.ctx.currentTime, 0.15);
+    const level = 0.94 * (sfxMute ? 0 : sfx), now = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(level, now, 0.05);
+    this.blast.input.gain.setTargetAtTime(level, now, 0.05);
+    if (this.modeGain !== 0) {
+      this.outlet.gain.setTargetAtTime(this.underMusic ? UNDER_MUSIC : 1, now, 0.15);
+      this.blast.outlet.gain.setTargetAtTime(this.underMusic ? BLAST_UNDER_MUSIC : 0, now, 0.15);
+    }
+    this.blastToEffects.gain.setTargetAtTime(this.underMusic ? 0 : 1, now, 0.15);
     this.musicBus.gain.value = musicMute ? 0 : music;
     if (this.bgmOn && this.bgmGain) this.bgmGain.gain.setTargetAtTime(0.22 * (musicMute ? 0 : music), this.ctx.currentTime, 0.05);
   }
@@ -67,12 +77,12 @@ class GameAudio extends HeavyTankAudio {
 
   _file(name, opts) { return !this._forceSynth && this.lib.play(name, opts); }
 
-  playCannonBlast(i = 0, at) { if (!this._file('CannonBlast', { at })) super.playCannonBlast(i); }
+  playCannonBlast(i = 0, at) { if (!this._file('CannonBlast', { at, bus: this.blast?.input })) super.playCannonBlast(i); }
   playShellWhoosh(delaySec = 0.08, at) { if (!this._file('ShellWhoosh', { at, delay: delaySec })) super.playShellWhoosh(delaySec); }
   playImpactExplosion(intensity = 1.0, at) {
     const weak = intensity < 1.0;
     const gain = clamp(intensity / (weak ? 0.6 : 1.4), 0.5, 1.5);
-    if (!this._file(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', { at, gain })) super.playImpactExplosion(intensity);
+    if (!this._file(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', { at, gain, bus: this.blast?.input })) super.playImpactExplosion(intensity);
   }
   playAGLShot(at) { if (!this._file('AGLShot', { at })) super.playAGLShot(); }
   playFlameBurst(at) { if (!this._file('FlameBurst', { at })) super.playFlameBurst(); }
@@ -132,7 +142,7 @@ class GameAudio extends HeavyTankAudio {
     clearTimeout(pass.quiet);
     if (pass.loop) pass.quiet = setTimeout(() => { pass.loop?.stop(); pass.loop = null; }, 250);
   }
-  playMissileLaunch(at) { if (!this._file('MissileLaunch', { at })) super.playMissileLaunch(); }
+  playMissileLaunch(at) { if (!this._file('MissileLaunch', { at, bus: this.blast?.input })) super.playMissileLaunch(); }
   playHatchSound(isOpen = true) { if (!this._file(isOpen ? 'HatchSound_open' : 'HatchSound_close')) super.playHatchSound(isOpen); }
   // 차 밟기, 건물 조각, 건물 붕괴는 합성음으로 대신하지 않는다(울리는 음이 있다).
   playVehicleCrush(isHeavy = false, at) { this._file(isHeavy ? 'VehicleCrush_large' : 'VehicleCrush_small', { at }); }
@@ -140,7 +150,7 @@ class GameAudio extends HeavyTankAudio {
   playBuildingCollapse(isTall = false, at) {
     this._file(isTall ? 'BuildingCollapse_tall' : 'BuildingCollapse_low', { at });
   }
-  playEnemyCannon(vol = 0.45, at) { if (!this._file('EnemyCannon', { at, gain: vol / 0.45 })) super.playEnemyCannon(vol); }
+  playEnemyCannon(vol = 0.45, at) { if (!this._file('EnemyCannon', { at, gain: vol / 0.45, bus: this.blast?.input })) super.playEnemyCannon(vol); }
   playEnemyMG(vol = 0.22, at) { if (!this._file('EnemyMG', { at, gain: vol / 0.22 })) super.playEnemyMG(vol); }
   playArmorRicochet(isHeavy = false, at) { if (!this._file('BulletHit_metal', isHeavy ? { at, gain: 1.5, rate: 0.62 } : { at })) super.playArmorRicochet(isHeavy); }
   playJetFlyby(at) { if (!this._file('JetFlyby', { at })) super.playJetFlyby(); }

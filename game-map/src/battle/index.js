@@ -87,9 +87,10 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   late.cameraPresetChanged = angle => {
     late.tgtYaw = late.camYaw + shortestTurn(tankRoot.rotation.y + angle - late.camYaw);
   };
-  const { keys, setTargetMode, targetMode } = await import('../../../game-mode/src/ui/panel.js');
+  const panel = await import('../../../game-mode/src/ui/panel.js');
+  const { keys } = panel;
   const idle = mountIdle();
-  const resetCommand = mountCommand(field, setTargetMode, targetMode, buildings.resetBuildings, on => { paused = on; });
+  const resetCommand = mountCommand(field, panel, buildings.resetBuildings, on => { paused = on; });
   const closeTargetLock = wireTargetLock(field);
   const lockOverlay = openLockOverlay(field, late, camera);
   lockOverlay.show(false);

@@ -85,7 +85,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     dir.set(Math.sin(bearing), target.kind === 'air' ? .22 : .43, Math.cos(bearing)).normalize();
     right.set(dir.z, 0, -dir.x).normalize();
     up.crossVectors(dir, right);
-    const scale = camera.projectionMatrix.elements[5] / .89;
+    const scale = camera.projectionMatrix.elements[5] / (target.kind === 'air' ? .96 : .89);
     let distance = 3;
     for (let i = 0; i < 8; i++) {
       point.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(model).sub(center);
@@ -175,7 +175,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   }
 
   function rankFor(source, target, engaging) {
-    if (!target?.alive || !target.root.visible) return 0;
+    if (!target?.alive || !target.root.visible || field.targetLock.suppressed(target)) return 0;
     const screen = project(target, mainCamera, innerWidth, innerHeight);
     return gunPriority(source, target, screen.inside, screen.share, engaging);
   }
@@ -209,6 +209,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     draw() {
       const now = field.clock;
       director.begin(now);
+      if (director.view.target?.alive && field.targetLock.suppressed(director.view.target)) director.drop();
       let pod = null, podRank = 0;
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const shot = projectiles[i];

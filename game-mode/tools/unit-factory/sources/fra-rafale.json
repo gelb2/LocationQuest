@@ -1,284 +1,92 @@
 {
- "unit": "fra-rafale",
- "article": "Dassault Rafale",
- "revision": 1390750019,
- "wikidata": "Q190973",
- "sizes": {
-  "length": {
-   "value": 15.27,
-   "from": "위키백과 Dassault Rafale 판 1390750019"
+  "unit": "fra-rafale",
+  "article": "Dassault Rafale",
+  "revision": 1390750019,
+  "wikidata": "Q190973",
+  "sizes": {
+    "length": {
+      "value": 15.27,
+      "from": "위키백과 Dassault Rafale 판 1390750019"
+    },
+    "span": {
+      "value": 10.9,
+      "from": "위키백과 Dassault Rafale 판 1390750019"
+    },
+    "height": {
+      "value": 5.34,
+      "from": "위키백과 Dassault Rafale 판 1390750019"
+    },
+    "eng1-number": {
+      "value": 2,
+      "from": "위키백과 Dassault Rafale 판 1390750019"
+    }
   },
-  "span": {
-   "value": 10.9,
-   "from": "위키백과 Dassault Rafale 판 1390750019"
+  "traits": {
+    "canard": "n a more military sense) is a French twin-engine, canard delta wing, multirole fighter aircraft design",
+    "fins": "공용 사진에서 센 세로 꼬리날개 수"
   },
-  "height": {
-   "value": 5.34,
-   "from": "위키백과 Dassault Rafale 판 1390750019"
+  "wheels": null,
+  "check": {
+    "overlap": 0.8164,
+    "photos": 18,
+    "views": [
+      "뒤비스듬",
+      "아래",
+      "앞",
+      "앞비스듬",
+      "옆",
+      "위"
+    ],
+    "gaps": {
+      "span": 0.0087,
+      "length": 0.0111
+    },
+    "parts": [
+      127,
+      36,
+      18
+    ],
+    "triangles": [
+      5984,
+      2092,
+      1144
+    ],
+    "wrong": [
+      "겹침: 평균 겹침 0.816(기준 0.92)"
+    ]
   },
-  "eng1-number": {
-   "value": 2,
-   "from": "위키백과 Dassault Rafale 판 1390750019"
-  }
- },
- "traits": {
-  "canard": "n a more military sense) is a French twin-engine, canard delta wing, multirole fighter aircraft design",
-  "fins": "공용 사진에서 센 세로 꼬리날개 수"
- },
- "wheels": null,
- "check": {
-  "overlap": 0.8164,
-  "photos": 18,
-  "views": [
-   "뒤비스듬",
-   "아래",
-   "앞",
-   "앞비스듬",
-   "옆",
-   "위"
-  ],
-  "gaps": {
-   "span": 0.0087,
-   "length": 0.0111
-  },
-  "parts": [
-   127,
-   36,
-   18
-  ],
-  "triangles": [
-   5984,
-   2092,
-   1144
-  ],
-  "wrong": [
-   "겹침: 평균 겹침 0.816(기준 0.92)"
+  "photos": [
+    {
+      "title": "File:Rafale - RIAT 2013 (9435456345).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ARafale_-_RIAT_2013_%289435456345%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Tim Felce (Airwolfhound)",
+      "sha256": "8d5241d6d1c0de504552e4252e65d7926fb0ca2d30594d09e3c884fff72e51e0"
+    },
+    {
+      "title": "File:Dassault Rafale C 4 (7567928696).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_C_4_%287567928696%29.jpg",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+      "author": "Ronnie Macdonald from Chelmsford, United Kingdom",
+      "sha256": "6269b18deb96c526176773f53f5c345f80283ba2d54ac08df6ef1899b498731b"
+    },
+    {
+      "title": "File:Rafale - RIAT 2013 (10595421776).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ARafale_-_RIAT_2013_%2810595421776%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Tim Felce (Airwolfhound)",
+      "sha256": "ef27e7ca62a1a2b254d2985dbd84f0c590a3bbf2a7a905e74ea09c2cdae39216"
+    },
+    {
+      "title": "File:Rafale after flight (8059829581).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ARafale_after_flight_%288059829581%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Aleksandr Markin",
+      "sha256": "19e59d5974ded3d5078f31427ae5aef5ea365b988f768824fd81fc0dea4b97bf"
+    }
   ]
- },
- "photos": [
-  {
-   "title": "File:Dassault Rafale version.svg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_version.svg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Arz"
-  },
-  {
-   "title": "File:Dassault Rafale B 1 (5969517606).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_B_1_%285969517606%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Ronnie Macdonald from Chelmsford, United Kingdom"
-  },
-  {
-   "title": "File:Dassault Rafale C (4-IU) - Paris Air Show 2025 (1).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_C_%284-IU%29_-_Paris_Air_Show_2025_%281%29.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Kilyann Le Hen"
-  },
-  {
-   "title": "File:Dassault Rafale C (4-IU) - Paris Air Show 2025 (2).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_C_%284-IU%29_-_Paris_Air_Show_2025_%282%29.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Kilyann Le Hen"
-  },
-  {
-   "title": "File:Dassault Rafale C (4-IU) - Paris Air Show 2025.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_C_%284-IU%29_-_Paris_Air_Show_2025.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Kilyann Le Hen"
-  },
-  {
-   "title": "File:Dassault Rafale (40765376431).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_%2840765376431%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Clemens Vasters from Viersen, Germany, Germany"
-  },
-  {
-   "title": "File:Dassault Rafale 3-view line drawing.svg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_3-view_line_drawing.svg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Kaboldy"
-  },
-  {
-   "title": "File:Dassault Rafale C 4 (7567928696).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADassault_Rafale_C_4_%287567928696%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Ronnie Macdonald from Chelmsford, United Kingdom"
-  },
-  {
-   "title": "File:RafaleBGascogne.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ARafaleBGascogne.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Newresid stephanelhernault@yahoo.fr"
-  },
-  {
-   "title": "File:RafaleCprovence.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ARafaleCprovence.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Newresid by stephanelhernault@yahoo.fr"
-  },
-  {
-   "title": "File:Rafalefamily.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ARafalefamily.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Newresid by stephanelhernault@yahoo.fr"
-  },
-  {
-   "title": "File:330-EC Rafale French Air Force (3100253980).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A330-EC_Rafale_French_Air_Force_%283100253980%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Jerry Gunner from Lincoln, UK"
-  },
-  {
-   "title": "File:9265 Rafale DM Egyptian Air Force El Alamein 5.9.24 (54025821284).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A9265_Rafale_DM_Egyptian_Air_Force_El_Alamein_5.9.24_%2854025821284%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Colin Cooke Photo"
-  },
-  {
-   "title": "File:Airpower on Display at Paris Airshow 2025 (9124123).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AAirpower_on_Display_at_Paris_Airshow_2025_%289124123%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Staff Sgt. Brieana Bolfing"
-  },
-  {
-   "title": "File:MICA EM missile.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AMICA_EM_missile.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "David Monniaux"
-  },
-  {
-   "title": "File:Rafale (3861866700).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ARafale_%283861866700%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Carlos Menendez San Juan"
-  },
-  {
-   "title": "File:Rafale - RIAT 2013 (10595421776).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ARafale_-_RIAT_2013_%2810595421776%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Tim Felce (Airwolfhound)"
-  },
-  {
-   "title": "File:Rafale 13 (8665747475).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ARafale_13_%288665747475%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Mark Harkin"
-  },
-  {
-   "title": "File:Rafale 13 (8665748723).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ARafale_13_%288665748723%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Mark Harkin"
-  },
-  {
-   "title": "File:Rafale Normandie-Niemen.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ARafale_Normandie-Niemen.JPG",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Daxipedia"
-  },
-  {
-   "title": "File:Rafale StormShadowScalp Demonstrator2.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ARafale_StormShadowScalp_Demonstrator2.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:Vergleich Rafale A und C.png",
-   "page": "https://commons.wikimedia.org/wiki/File%3AVergleich_Rafale_A_und_C.png",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "http://sr.wikipedia.org/wiki/Корисник:Sahara"
-  },
-  {
-   "title": "File:114 118-IS (9042727427).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A114_118-IS_%289042727427%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Gerard van der Schaaf"
-  },
-  {
-   "title": "File:133 118-GL (9059330390).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A133_118-GL_%289059330390%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Gerard van der Schaaf"
-  },
-  {
-   "title": "File:15 Rafale French Navy 12 Flotille (3100255546).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A15_Rafale_French_Navy_12_Flotille_%283100255546%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Jerry Gunner from Lincoln, UK"
-  },
-  {
-   "title": "File:303 118-EA an AMD Rafale B of EC.05.330 based at Mont de Marsan (3937505272).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A303_118-EA_an_AMD_Rafale_B_of_EC.05.330_based_at_Mont_de_Marsan_%283937505272%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Jerry Gunner from Lincoln, UK"
-  },
-  {
-   "title": "File:305 118-EC an AMD Rafale B of EC.05.330 based at Mont de Marsan (3937507566).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A305_118-EC_an_AMD_Rafale_B_of_EC.05.330_based_at_Mont_de_Marsan_%283937507566%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Jerry Gunner from Lincoln, UK"
-  },
-  {
-   "title": "File:A Rafale Marine of the French navy lands during flight operations aboard USS George H.W. Bush. (41385978054).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AA_Rafale_Marine_of_the_French_navy_lands_during_flight_operations_aboard_USS_George_H.W._Bush._%2841385978054%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Mass Communication Specialist 3rd Class Brooke Macchietto/U.S. Navy"
-  },
-  {
-   "title": "File:Dsc 2594 35667906814 o (49071840428).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADsc_2594_35667906814_o_%2849071840428%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Bernardo Fernandez copado"
-  },
-  {
-   "title": "File:Dsc 2596 35694048233 o (49071840378).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADsc_2596_35694048233_o_%2849071840378%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Bernardo Fernandez copado"
-  },
-  {
-   "title": "File:Kentcuky Airmen provide tactical airlift for RAFL26 formation flight (9765431).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AKentcuky_Airmen_provide_tactical_airlift_for_RAFL26_formation_flight_%289765431%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force 103AW by Master Sgt. Sarah McClanahan"
-  },
-  {
-   "title": "File:Operation Inherent Resolve 150303-N-TP834-245.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AOperation_Inherent_Resolve_150303-N-TP834-245.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Petty Officer 2nd Class john wagner"
-  }
- ]
 }

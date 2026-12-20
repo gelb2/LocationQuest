@@ -143,7 +143,7 @@ export function makePilot(random) {
     const target = late.mainTarget;
     if (escape > clock) return { throttle: -1, steer: turn };
     // 겨눈 적이 보이면 멈춰 쏜다. 한 번에 12초까지, 그 뒤 8초는 달린다.
-    if (target && !target.isJet && clock > haltUntil) { if (clock - haltFrom > 20) haltFrom = clock; if (clock - haltFrom < 12) { mark = { clock, x: p.x, z: p.z }; return { throttle: 0, steer: 0 }; } }
+    if (target && field.mainInRange && !field.mainPitchBlocked && !target.isJet && clock > haltUntil) { if (clock - haltFrom > 20) haltFrom = clock; if (clock - haltFrom < 12) { mark = { clock, x: p.x, z: p.z }; return { throttle: 0, steer: 0 }; } }
     if (turned !== field.roadsTurn) { turned = field.roadsTurn; path = null; onward = true; } // 길이 바뀌면 새로 고른다
     if (!path || at >= path.length) { choose(); if (!path) { mark = { clock, x: p.x, z: p.z }; return { throttle: 0, steer: 0 }; } }
     while (at < path.length && Math.hypot(path[at][0] - p.x, path[at][1] - p.z) < 9) at++;

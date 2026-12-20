@@ -40,7 +40,7 @@ export function mountIdle({
   addEventListener('pointerdown', event => {
     swallowed.delete(event.pointerId);
     const control = event.target.closest?.(controls);
-    if (hidden && event.pointerType === 'touch' && control) {
+    if (hidden && event.pointerType === 'touch' && control && !control.classList.contains('target-ready')) {
       swallowed.set(event.pointerId, control);
       event.preventDefault();
       event.stopImmediatePropagation();

@@ -40,7 +40,7 @@ export function buildFighterJetMesh(tier = 0, spec = specOf('jet')) {
   hpGroup.add(fill);
   root.add(hpGroup);
 
-  return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, shadowMesh: shGrp, spec };
+  return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, leadingEdges: unit.leadingEdges, shadowMesh: shGrp, spec };
 }
 
 // 폭탄은 한 번 만들어 두고 같은 지오메트리로 떨어뜨린다.
@@ -132,7 +132,7 @@ export function spawnFighterJetSortie(initialDelay = 0, arrival) {
     id: late.enemySeq++, kind: 'air', isJet: true, country: jm.spec.country, name: jm.spec.name, alive: true, crushLevel: 99, stationary: true,
     hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW, spec: jm.spec,
     root: jm.root, bodyPivot: jm.bodyPivot, hpGroup: jm.hpGroup, fill: jm.fill, fillMat: jm.fillMat,
-    abCones: jm.abCones, pylonBombs: jm.pylonBombs, shadowMesh: jm.shadowMesh,
+    abCones: jm.abCones, pylonBombs: jm.pylonBombs, leadingEdges: jm.leadingEdges, shadowMesh: jm.shadowMesh,
     turretGrp: null, wheels: [], mainRotor: null, tailRotor: null,
     barrelRecoilGrp: null, muzzleFlash: null, mgGrp: null, mgFlash: null, coaxFlash: null,
     chinGunGrp: null, trackShoeMesh: null, navStrobe: null,
@@ -192,6 +192,10 @@ export function updateJetEnemy(e, dt) {
   const yaw = Math.atan2(e.jetDir.x, e.jetDir.z);
   e.root.rotation.set(0, yaw, 0);
   e.bodyPivot.rotation.set(pitchRad, 0, bankRad);
+  if (e.leadingEdges) {
+    const angle = 0.025 + Math.max(0, -pitchRad) * 0.31;
+    for (const edge of e.leadingEdges) edge.rotation.x += (angle - edge.rotation.x) * Math.min(1, dt * 9);
+  }
 
   // Afterburner flare scaling
   e.abCones.forEach(ab => {

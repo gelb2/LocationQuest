@@ -1,87 +1,91 @@
 {
- "unit": "chn-z-10",
- "article": "Changhe Z-10",
- "revision": 1390476727,
- "wikidata": "Q1094179",
- "sizes": {
-  "length": {
-   "value": 14.2,
-   "from": "위키백과 Changhe Z-10 판 1390476727"
+  "unit": "chn-z-10",
+  "article": "Changhe Z-10",
+  "revision": 1390476727,
+  "wikidata": "Q1094179",
+  "sizes": {
+    "length": {
+      "value": 14.2,
+      "from": "위키백과 Changhe Z-10 판 1390476727"
+    },
+    "height": {
+      "value": 3.85,
+      "from": "위키백과 Changhe Z-10 판 1390476727"
+    },
+    "rotor": {
+      "value": 13.0,
+      "from": "위키백과 Changhe Z-10 판 1390476727"
+    },
+    "rot-number": {
+      "value": 1,
+      "from": "위키백과 Changhe Z-10 판 1390476727"
+    },
+    "eng1-number": {
+      "value": 2,
+      "from": "위키백과 Changhe Z-10 판 1390476727"
+    }
   },
-  "height": {
-   "value": 3.85,
-   "from": "위키백과 Changhe Z-10 판 1390476727"
+  "traits": {
+    "blades": "five-blade main rotor",
+    "fenestron": "공용 사진에서 꼬리 회전날개가 드러나 있다",
+    "mastRadar": "f a Pakistani Z-10ME helicopter equipped with the mast-mounted millimetre-wave (MMW) radar. ===Strategic implications=== In June"
   },
-  "rotor": {
-   "value": 13.0,
-   "from": "위키백과 Changhe Z-10 판 1390476727"
+  "wheels": null,
+  "check": {
+    "overlap": 0.8004,
+    "photos": 4,
+    "views": [
+      "뒤비스듬",
+      "앞",
+      "앞비스듬"
+    ],
+    "gaps": {},
+    "parts": [
+      169,
+      67,
+      26
+    ],
+    "triangles": [
+      8128,
+      3348,
+      1348
+    ],
+    "wrong": [
+      "겹침: 평균 겹침 0.800(기준 0.92)"
+    ]
   },
-  "rot-number": {
-   "value": 1,
-   "from": "위키백과 Changhe Z-10 판 1390476727"
-  },
-  "eng1-number": {
-   "value": 2,
-   "from": "위키백과 Changhe Z-10 판 1390476727"
-  }
- },
- "traits": {
-  "blades": "five-blade main rotor",
-  "fenestron": "공용 사진에서 꼬리 회전날개가 드러나 있다",
-  "mastRadar": "f a Pakistani Z-10ME helicopter equipped with the mast-mounted millimetre-wave (MMW) radar. ===Strategic implications=== In June"
- },
- "wheels": null,
- "check": {
-  "overlap": 0.8004,
-  "photos": 4,
-  "views": [
-   "뒤비스듬",
-   "앞",
-   "앞비스듬"
-  ],
-  "gaps": {},
-  "parts": [
-   169,
-   67,
-   26
-  ],
-  "triangles": [
-   8128,
-   3348,
-   1348
-  ],
-  "wrong": [
-   "겹침: 평균 겹침 0.800(기준 0.92)"
+  "photos": [
+    {
+      "title": "File:PeacefulMission2018-07.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3APeacefulMission2018-07.jpg",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+      "author": "Евгений Кель (Yevgeny Kel).",
+      "sha256": "608baaea1a8640e51cf6cabc0dfb34e7563847a8756c8de485290abeff234557"
+    },
+    {
+      "title": "File:Z-10 at ZhuHai Air Show 2018.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AZ-10_at_ZhuHai_Air_Show_2018.jpg",
+      "licence": "CC0",
+      "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "author": "乘号同学",
+      "sha256": "2abeba0aa3e160034ecd5d7dee0df77196aebec4b7a7dcd01cb22907b67f03b6"
+    },
+    {
+      "title": "File:WZ-10 at Military Museum of the Chinese People's Revolution.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AWZ-10_at_Military_Museum_of_the_Chinese_People%27s_Revolution.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Tyg728",
+      "sha256": "23a855492c11a5b6d273db3dff99aba58f2b508d1b6e68b68c7890e0cd6564d4"
+    },
+    {
+      "title": "File:WZ-10.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AWZ-10.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Peng Chen",
+      "sha256": "81b413b8ecd0be80f5f093ae1217c275159ff343b6649b6f3a40f01f1ceb80c3"
+    }
   ]
- },
- "photos": [
-  {
-   "title": "File:(SGP-Singapore) Aviation Industry Corporation of China Changhe Z10-ME Z10ME-02 @ Singapore Airshow 2024-02-25.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%28SGP-Singapore%29_Aviation_Industry_Corporation_of_China_Changhe_Z10-ME_Z10ME-02_%40_Singapore_Airshow_2024-02-25.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "S5A-0043"
-  },
-  {
-   "title": "File:PLAAF Z-10K.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3APLAAF_Z-10K.jpg",
-   "licence": "Attribution",
-   "licenceUrl": "",
-   "author": "中華民國國防部"
-  },
-  {
-   "title": "File:Z-10 at ZhuHai Air Show 2018.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AZ-10_at_ZhuHai_Air_Show_2018.jpg",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "乘号同学"
-  },
-  {
-   "title": "File:Z-10K.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AZ-10K.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Alert5"
-  }
- ]
 }

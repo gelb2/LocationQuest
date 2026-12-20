@@ -127,10 +127,10 @@ export class SoundLibrary {
   }
 
   /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. */
-  play(name, { gain = 1, at = null, rate = 1, delay = 0 } = {}) {
+  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master } = {}) {
     const def = this.defs.get(name);
-    const ctx = this.owner.ctx, master = this.owner.master;
-    if (!def || !ctx || !master || !this.has(name) || ctx.state !== 'running') return false;
+    const ctx = this.owner.ctx;
+    if (!def || !ctx || !bus || !this.has(name) || ctx.state !== 'running') return false;
     const { vol, pan } = this._spatial(def, at);
     const level = def.gain * gain * vol;
     if (level < 0.004) return true;                     // 너무 멀어 안 들리면 재생하지 않는다(합성음도 내지 않는다)
@@ -149,7 +149,7 @@ export class SoundLibrary {
     const g = ctx.createGain(); g.gain.value = level;
     let tail = g;
     if (pan !== 0 && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); tail = p; }
-    this._cut(src, def.lowpass).connect(g); tail.connect(master);
+    this._cut(src, def.lowpass).connect(g); tail.connect(bus);
     const voice = { src, gain: g, name, priority: def.priority };
     list.push(voice);
     src.onended = () => { const i = list.indexOf(voice); if (i >= 0) list.splice(i, 1); try { tail.disconnect(); } catch { /* 이미 끊김 */ } };

@@ -68,6 +68,17 @@ window.addEventListener('resize', () => { viewW = window.innerWidth; viewH = win
 
 // 한 번의 갱신. 원본 화면(main.js)과 도시 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
 const enemyAim = new THREE.Vector3(), crushLocalTmp = new THREE.Vector3();
+const mainOriginWorld = new THREE.Vector3(), localMainAim = new THREE.Vector3();
+const mainPitchMin = -4, mainPitchMax = 26;
+function mainAimPitch(point) {
+  const dy = point.y - (3.72 + 1.56);
+  const dist = Math.max(8, Math.hypot(point.x, point.z - 0.55) - 3.35);
+  const v2 = 78 ** 2, g = 11.5;
+  const disc = v2 ** 2 - g * (g * dist * dist + 2 * dy * v2);
+  const pitch = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (g * dist)) : Math.atan2(dy, dist);
+  return THREE.MathUtils.radToDeg(pitch);
+}
+const pitchLimited = pitch => pitch < mainPitchMin || pitch > mainPitchMax;
 const attackDelay = (low, high, level) => field.attackDelay ? field.attackDelay(low, high, level, Math.random()) : low + (high - low) * Math.random();
 export function update(ts, dt) {
   const panel = !field.ready || document.body.hasAttribute('data-battle-lab');
@@ -216,6 +227,7 @@ export function update(ts, dt) {
       e.turretGrp.rotation.y += THREE.MathUtils.clamp(relYaw, -maxStep, maxStep);
     }
     if (e.mainRotor) e.mainRotor.rotation.y += dt * 26.0;
+    if (e.upperRotor) e.upperRotor.rotation.y -= dt * 26.0;
     if (e.tailRotor) e.tailRotor.rotation.x += dt * 36.0;
     if (e.navStrobe) e.navStrobe.visible = ((Math.floor(ts * 0.004 + e.id) % 4) === 0);
 
@@ -258,7 +270,7 @@ export function update(ts, dt) {
       }
     }
 
-    // Gimbaled AH-64 M230 chin gun tracking
+    // 기수 포는 표적을 따라 움직인다.
     if (e.kind === 'air' && e.chinGunGrp && attacking) {
       e.root.updateMatrixWorld(true);
       const playerAimW = new THREE.Vector3(tankRoot.position.x, 3.8 + groundBase, tankRoot.position.z);
@@ -385,8 +397,7 @@ export function update(ts, dt) {
           audio.playEnemyCannon(atten * 0.55);
         }
       } else if (e.kind === 'air') {
-        // Gimbaled M230 30mm chin gun bursts
-        if (e.mgBurstLeft > 0) {
+        if (e.barrelRecoilGrp && e.mgBurstLeft > 0) {
           e.mgShotCd -= dt;
           if (e.mgShotCd <= 0) {
             e.mgBurstLeft--;
@@ -401,7 +412,7 @@ export function update(ts, dt) {
             spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffc857, size0: 0.68, size1: 1.35, life: 0.10, additive: true, opacity: 0.9 });
             audio.playEnemyMG(atten * 0.85);
           }
-        } else {
+        } else if (e.barrelRecoilGrp) {
           e.mgBurstCd -= dt;
           if (e.mgBurstCd <= 0) {
             e.mgBurstLeft = 5;
@@ -486,14 +497,20 @@ export function update(ts, dt) {
   });
 
   const claimedCounts = new Map();
-  const mainOriginWorld = new THREE.Vector3(0, 5.2, 0.55).applyMatrix4(chassisPivot.matrixWorld);
+  mainOriginWorld.set(0, 5.2, 0.55).applyMatrix4(chassisPivot.matrixWorld);
 
   if (late.mainAutoAim) {
-    late.mainTarget = pickTargetForTurret('main', mainOriginWorld, late.mainTarget, claimedCounts);
+    const previous = late.mainTarget;
+    const blocked = field.ready && previous?.alive
+      && pitchLimited(mainAimPitch(chassisPivot.worldToLocal(getEnemyAimPos(previous, localMainAim))));
+    late.mainTarget = pickTargetForTurret('main', mainOriginWorld, previous, claimedCounts, blocked);
     if (late.mainTarget) getEnemyAimPos(late.mainTarget, aimTargetWorld);
   } else {
     late.mainTarget = null;
-    if (field.ready) field.targetLock.reset();
+    if (field.ready) {
+      field.mainInRange = field.mainPitchBlocked = false;
+      field.targetLock.reset();
+    }
   }
 
   // --- ALTITUDE-ADAPTIVE AIM RESOLUTION & BALLISTIC SLEW SOLVER ---
@@ -517,23 +534,17 @@ export function update(ts, dt) {
   if (activeAim === 'stowed') {
     late.targetYawDeg = 0;
     late.targetPitchDeg = 4;
+    if (field.ready) field.mainPitchBlocked = false;
     if (panel) { dial(slYawEl, lblYawEl, 0); dial(slPitchEl, lblPitchEl, 4); }
   } else if (activeAim !== 'manual') {
     chassisPivot.updateMatrixWorld(true);
-    const localAim = chassisPivot.worldToLocal(aimTargetWorld.clone());
-    const dx = localAim.x;
-    const dz = localAim.z - 0.55;
-    const horizDist = Math.max(6.0, Math.hypot(dx, dz));
-    const desiredYawRad = Math.atan2(dx, dz);
+    const localAim = chassisPivot.worldToLocal(localMainAim.copy(aimTargetWorld));
+    const desiredYawRad = Math.atan2(localAim.x, localAim.z - 0.55);
     late.targetYawDeg = THREE.MathUtils.radToDeg(desiredYawRad);
 
-    const dy = localAim.y - (3.72 + 1.56);
-    const v0 = 78.0, g = 11.5;
-    const v2 = v0 * v0, v4 = v2 * v2;
-    const dEff = Math.max(8.0, horizDist - 3.35);
-    const disc = v4 - g * (g * dEff * dEff + 2 * dy * v2);
-    let pitchRad = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (g * dEff)) : Math.atan2(dy, dEff);
-    late.targetPitchDeg = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(pitchRad), -4, 26);
+    const pitch = mainAimPitch(localAim);
+    if (field.ready) field.mainPitchBlocked = activeAim === 'fcs-auto' && pitchLimited(pitch);
+    late.targetPitchDeg = THREE.MathUtils.clamp(pitch, mainPitchMin, mainPitchMax);
 
     if (panel) {
       dial(slYawEl, lblYawEl, late.targetYawDeg);
@@ -555,7 +566,7 @@ export function update(ts, dt) {
   gunPitch.rotation.x += THREE.MathUtils.clamp(pitchErr * Math.min(1, dt * 6.5), -maxPitchStep, maxPitchStep);
 
   // Main turret autonomous firing when locked onto hostile target
-  const mainAligned = Math.hypot(yawErr, pitchErr) < THREE.MathUtils.degToRad(2.6);
+  const mainAligned = (!field.ready || !field.mainPitchBlocked) && Math.hypot(yawErr, pitchErr) < THREE.MathUtils.degToRad(2.6);
   if (field.ready) field.mainAligned = mainAligned;
   late.mainAutoFireCd = Math.max(0, late.mainAutoFireCd - dt);
   if (late.mainAutoAim && late.mainTarget && late.mainTarget.alive) {
