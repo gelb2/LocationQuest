@@ -46,7 +46,7 @@ function panel(canvas) {
   };
 }
 
-export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
+export function openGunCamera(renderer, mainCamera, flame, sprite, debug, showLevel) {
   const display = panel(renderer.domElement), director = gunDirector(), project = projectSubject();
   const groundFire = { agl: { target: null, until: 0, fresh: false }, hmg: { target: null, until: 0, fresh: false } };
   field.gunShot = (source, target) => {
@@ -84,7 +84,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     dir.set(Math.sin(bearing), target.kind === 'air' ? .22 : .43, Math.cos(bearing)).normalize();
     right.set(dir.z, 0, -dir.x).normalize();
     up.crossVectors(dir, right);
-    const scale = camera.projectionMatrix.elements[5] / .89;
+    const scale = camera.projectionMatrix.elements[5] / (target.kind === 'air' ? .96 : .89);
     let distance = 3;
     for (let i = 0; i < 8; i++) {
       point.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(model).sub(center);
@@ -123,7 +123,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
 
   function renderTarget(view) {
     const target = view.target, root = target.root, hp = target.hpGroup;
-    const wasVisible = hp?.visible;
+    const wasVisible = hp?.visible, previous = target.kind === 'air' ? showLevel?.(root, 0) : undefined;
     if (hp) hp.visible = false;
     // 부모와 재질은 본 화면에서 쓰는 것을 유지한다. 이 장면은 그릴 물체만 잠깐 참조한다.
     const subjects = borrow.children;
@@ -139,6 +139,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
       return distance;
     } finally {
       subjects.length = 0;
+      if (previous > 0) showLevel(root, previous);
       if (hp) hp.visible = wasVisible;
     }
   }

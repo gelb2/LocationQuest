@@ -226,6 +226,7 @@ export function update(ts, dt) {
       e.turretGrp.rotation.y += THREE.MathUtils.clamp(relYaw, -maxStep, maxStep);
     }
     if (e.mainRotor) e.mainRotor.rotation.y += dt * 26.0;
+    if (e.upperRotor) e.upperRotor.rotation.y -= dt * 26.0;
     if (e.tailRotor) e.tailRotor.rotation.x += dt * 36.0;
     if (e.navStrobe) e.navStrobe.visible = ((Math.floor(ts * 0.004 + e.id) % 4) === 0);
 
@@ -268,7 +269,7 @@ export function update(ts, dt) {
       }
     }
 
-    // Gimbaled AH-64 M230 chin gun tracking
+    // 기수 포는 표적을 따라 움직인다.
     if (e.kind === 'air' && e.chinGunGrp && attacking) {
       e.root.updateMatrixWorld(true);
       const playerAimW = new THREE.Vector3(tankRoot.position.x, 3.8 + groundBase, tankRoot.position.z);
@@ -395,8 +396,7 @@ export function update(ts, dt) {
           audio.playEnemyCannon(atten * 0.55);
         }
       } else if (e.kind === 'air') {
-        // Gimbaled M230 30mm chin gun bursts
-        if (e.mgBurstLeft > 0) {
+        if (e.barrelRecoilGrp && e.mgBurstLeft > 0) {
           e.mgShotCd -= dt;
           if (e.mgShotCd <= 0) {
             e.mgBurstLeft--;
@@ -411,7 +411,7 @@ export function update(ts, dt) {
             spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffc857, size0: 0.68, size1: 1.35, life: 0.10, additive: true, opacity: 0.9 });
             audio.playEnemyMG(atten * 0.85);
           }
-        } else {
+        } else if (e.barrelRecoilGrp) {
           e.mgBurstCd -= dt;
           if (e.mgBurstCd <= 0) {
             e.mgBurstLeft = 5;

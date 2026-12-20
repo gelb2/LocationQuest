@@ -77,14 +77,17 @@ test('같은 씨앗은 같은 편성을 만들고 첫 전차 셋의 나라가 �
   const base = new URL('../../game-mode/', import.meta.url);
   const files = readdirSync(new URL('tools/unit-factory/forms/', base));
   const read = filename => JSON.parse(readFileSync(new URL('src/enemies/units/' + filename, base)));
-  const ground = files.map(read);
+  const specs = files.map(read);
   const fleet = {
-    heavy: ground.filter(spec => spec.kind === 'tank'),
-    light: ground.filter(spec => spec.kind === 'carrier'),
-    air: [read('usa-ah-64e.json')],
-    jet: [read('kor-kf-21.json')],
+    heavy: specs.filter(spec => spec.kind === 'tank'),
+    light: specs.filter(spec => spec.kind === 'carrier'),
+    air: specs.filter(spec => spec.kind === 'heli'),
+    jet: specs.filter(spec => spec.kind === 'jet'),
   };
-  assert.equal(new Set(ground.map(spec => spec.country)).size, 8);
+  for (const models of Object.values(fleet)) {
+    assert.equal(models.length, 8);
+    assert.equal(new Set(models.map(spec => spec.country)).size, 8);
+  }
   for (let seed = 1; seed <= 40; seed++) {
     const first = waveRoster(fleet, seed, 1);
     assert.deepEqual(first, waveRoster(fleet, seed, 1));

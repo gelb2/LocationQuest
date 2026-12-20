@@ -188,7 +188,7 @@ export function damageEnemy(enemy, dmg, hitPos) {
         angVel: enemy.isJet
           ? new THREE.Vector3(0.4, (Math.random() - 0.5) * 1.2, (Math.random() < 0.5 ? -1 : 1) * 5.2)
           : new THREE.Vector3((Math.random() - 0.5) * 3.2, (Math.random() < 0.5 ? -1 : 1) * 5.8, (Math.random() - 0.5) * 3.8),
-        mainRotor: enemy.mainRotor,
+        mainRotor: enemy.mainRotor, upperRotor: enemy.upperRotor,
         age: 0, holdDur: 8.5, fadeDur: 2.2, smokeCd: 0
       });
     } else {

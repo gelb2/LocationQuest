@@ -60,8 +60,11 @@ export function gunSignal(picture, signal) {
         float nearTarget = 1. - smoothstep(1.10, 1.45, .2 / (max(1. - z, .0005) * focus));
         float edge = max(texture2D(depth, at + vec2(1./128., 0.)).r,
                          texture2D(depth, at + vec2(0., 1./128.)).r) - z;
-        if (air) level *= 1. - .25 * nearTarget;
-        level -= .25 * nearTarget * smoothstep(.14, .44, edge / max(1. - z, .0005));
+        if (air) {
+          float exposed = pow(max(brightness, 0.), mix(1., .58, nearTarget));
+          level = .10 + .71 * smoothstep(.02, .82, exposed);
+        }
+        level -= (air ? .105 : .25) * nearTarget * smoothstep(.14, .44, edge / max(1. - z, .0005));
       }
       level += (mod(pixel.y, 3.) < 1. ? -.024 : .005) + (grain - .5) * .049;
       level += (hash(vec2(clock, 37.)) - .5) * .022;

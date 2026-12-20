@@ -1,235 +1,66 @@
 {
- "unit": "usa-f-22",
- "article": "Lockheed Martin F-22 Raptor",
- "revision": 1392515831,
- "wikidata": "Q133324",
- "sizes": {
-  "length": {
-   "value": 18.92,
-   "from": "위키백과 Lockheed Martin F-22 Raptor 판 1392515831"
+  "unit": "usa-f-22",
+  "article": "Lockheed Martin F-22 Raptor",
+  "revision": 1392515831,
+  "wikidata": "Q133324",
+  "sizes": {
+    "length": {
+      "value": 18.92,
+      "from": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104506/f-22-raptor/About-Us/f-22-raptor/"
+    },
+    "span": {
+      "value": 13.56,
+      "from": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104506/f-22-raptor/About-Us/f-22-raptor/"
+    },
+    "height": {
+      "value": 5.08,
+      "from": "https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104506/f-22-raptor/About-Us/f-22-raptor/"
+    }
   },
-  "span": {
-   "value": 13.56,
-   "from": "위키백과 Lockheed Martin F-22 Raptor 판 1392515831"
+  "traits": {
+    "fins": "공용 사진에서 센 세로 꼬리날개 수"
   },
-  "height": {
-   "value": 5.08,
-   "from": "위키백과 Lockheed Martin F-22 Raptor 판 1392515831"
-  },
-  "eng1-number": {
-   "value": 2,
-   "from": "위키백과 Lockheed Martin F-22 Raptor 판 1392515831"
-  }
- },
- "traits": {
-  "fins": "공용 사진에서 센 세로 꼬리날개 수"
- },
- "wheels": null,
- "check": {
-  "overlap": 0.862,
-  "photos": 17,
-  "views": [
-   "뒤",
-   "뒤비스듬",
-   "아래",
-   "앞",
-   "앞비스듬",
-   "옆",
-   "위"
-  ],
-  "gaps": {
-   "span": 0.007,
-   "length": 0.0063
-  },
-  "parts": [
-   128,
-   37,
-   19
-  ],
-  "triangles": [
-   6016,
-   2124,
-   1176
-  ],
-  "wrong": [
-   "겹침: 평균 겹침 0.862(기준 0.92)"
+  "wheels": null,
+  "photos": [
+    {
+      "title": "File:F22A Raptor - RIAT 2016 (28416765372).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AF22A_Raptor_-_RIAT_2016_%2828416765372%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Airwolfhound from Hertfordshire, UK",
+      "sha256": "c7d4bbceccce3b5b6da61fb9f1e419ae8eaecf2ba97384e66f905ed2a2429b12"
+    },
+    {
+      "title": "File:F-22 Raptor Aerial Demonstration Team performs at the 75th Toronto International Air Show (8775348).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Aerial_Demonstration_Team_performs_at_the_75th_Toronto_International_Air_Show_%288775348%29.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "U.S. Air Force 1FW by Staff Sgt. Michael Bowman",
+      "sha256": "339153a93f01b983694095bf990168ad6157f0bc3eb09ff4dd5caefec149c189"
+    },
+    {
+      "title": "File:An F-22 Raptor from the F-22 Raptor Demonstration Team performs during the 2023 Dyess Big Country Air Fest at Dyess Air Force Base, Texas, April 22, 2023.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AAn_F-22_Raptor_from_the_F-22_Raptor_Demonstration_Team_performs_during_the_2023_Dyess_Big_Country_Air_Fest_at_Dyess_Air_Force_Base%2C_Texas%2C_April_22%2C_2023.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "Senior Airman Mercedes Porter",
+      "sha256": "d237419da725b26926ef412c329b0d7b464e846177ae65c73eaaee35a2e88cfc"
+    },
+    {
+      "title": "File:Lockheed Martin F-22A Raptor JSOH.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ALockheed_Martin_F-22A_Raptor_JSOH.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Rob Shenk from Great Falls, VA, USA",
+      "sha256": "db3c2f7b982c2a5dd36a99a0390810f061309dd30a6063c50757344d253ceb5f"
+    },
+    {
+      "title": "File:Lockheed Martin F-22 Raptor in flight, starboard side.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3ALockheed_Martin_F-22_Raptor_in_flight%2C_starboard_side.jpg",
+      "licence": "Public domain",
+      "licenceUrl": "",
+      "author": "U.S. Air Force photo/Scott Wolfe",
+      "sha256": "8c93385190c7266e00e6a8150784e2af3ea8e1aac76fb1b448e2c01bf4653f95"
+    }
   ]
- },
- "photos": [
-  {
-   "title": "File:Lockheed Martin F-22A Raptor 3-view.png",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALockheed_Martin_F-22A_Raptor_3-view.png",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Zaku Talk"
-  },
-  {
-   "title": "File:F-22 Raptor performs alongside two Tigers and a Falcon (8892841).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_performs_alongside_two_Tigers_and_a_Falcon_%288892841%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Staff Sgt. Lauren Cobin"
-  },
-  {
-   "title": "File:Lockheed Martin F-22 Raptor in flight, starboard side.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALockheed_Martin_F-22_Raptor_in_flight%2C_starboard_side.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo/Scott Wolfe"
-  },
-  {
-   "title": "File:F-22 underside.jpeg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_underside.jpeg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "US Air Force"
-  },
-  {
-   "title": "File:An F-22 Raptor from the F-22 Raptor Demonstration Team performs during the 2023 Dyess Big Country Air Fest at Dyess Air Force Base, Texas, April 22, 2023.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AAn_F-22_Raptor_from_the_F-22_Raptor_Demonstration_Team_performs_during_the_2023_Dyess_Big_Country_Air_Fest_at_Dyess_Air_Force_Base%2C_Texas%2C_April_22%2C_2023.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Senior Airman Mercedes Porter"
-  },
-  {
-   "title": "File:F-22 3d WG.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_3d_WG.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Tech. Sgt. William A Keele"
-  },
-  {
-   "title": "File:F-22 Eielson testing.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Eielson_testing.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Kevin Roberston"
-  },
-  {
-   "title": "File:F-22 Raptor (5143893967).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_%285143893967%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Carlos Menendez San Juan"
-  },
-  {
-   "title": "File:F-22 Raptor Aerial Demonstration Team performs at the 75th Toronto International Air Show (8775344).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Aerial_Demonstration_Team_performs_at_the_75th_Toronto_International_Air_Show_%288775344%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force 1FW by Staff Sgt. Michael Bowman"
-  },
-  {
-   "title": "File:F-22 Raptor Aerial Demonstration Team performs at the 75th Toronto International Air Show (8775348).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Aerial_Demonstration_Team_performs_at_the_75th_Toronto_International_Air_Show_%288775348%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force 1FW by Staff Sgt. Michael Bowman"
-  },
-  {
-   "title": "File:F-22 Raptor Captivates Crowds at Cold Lake Airshow (9876666).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Captivates_Crowds_at_Cold_Lake_Airshow_%289876666%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Staff Sgt. Lauren Diaz"
-  },
-  {
-   "title": "File:F-22 Raptor Captivates Crowds at Cold Lake Airshow (9876667).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Captivates_Crowds_at_Cold_Lake_Airshow_%289876667%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Staff Sgt. Lauren Diaz"
-  },
-  {
-   "title": "File:F-22 Raptor Captivates Crowds at Cold Lake Airshow (9876668).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Captivates_Crowds_at_Cold_Lake_Airshow_%289876668%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Staff Sgt. Lauren Diaz"
-  },
-  {
-   "title": "File:F-22 Raptor Ignites the Sky at NAS Oceana (9373686).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Ignites_the_Sky_at_NAS_Oceana_%289373686%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Staff Sgt. Lauren Cobin"
-  },
-  {
-   "title": "File:F-22 Raptor Ignites the Sky at NAS Oceana (9373687).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Ignites_the_Sky_at_NAS_Oceana_%289373687%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Staff Sgt. Lauren Cobin"
-  },
-  {
-   "title": "File:F-22 Raptor Ignites the Sky at NAS Oceana (9373688).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_Ignites_the_Sky_at_NAS_Oceana_%289373688%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Staff Sgt. Lauren Cobin"
-  },
-  {
-   "title": "File:F-22 Raptor taking off - 2023 Chinese balloon incident (230204-F-PG418-1230).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_taking_off_-_2023_Chinese_balloon_incident_%28230204-F-PG418-1230%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force photo by Airman 1st Class Mikaela Smith"
-  },
-  {
-   "title": "File:F-22 antennas 3.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_antennas_3.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Master Sgt. Andy Dunaway"
-  },
-  {
-   "title": "File:F-22 gun test.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_gun_test.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Lockheed Martin via U.S. Air Force"
-  },
-  {
-   "title": "File:F-22A low pass over R-W05R. (8730549589).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22A_low_pass_over_R-W05R._%288730549589%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Ken H / @chippyho"
-  },
-  {
-   "title": "File:Ken H. F-22A - HO107 on final for R-W36. (5095963984).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AKen_H._F-22A_-_HO107_on_final_for_R-W36._%285095963984%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "ken H from Yokohama, Kanagawa-ken, Japan"
-  },
-  {
-   "title": "File:Lockheed Martin F-22A Raptor JSOH.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALockheed_Martin_F-22A_Raptor_JSOH.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Rob Shenk from Great Falls, VA, USA"
-  },
-  {
-   "title": "File:A-10Cs & F-22s fly in formation (8737111).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AA-10Cs_%26_F-22s_fly_in_formation_%288737111%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force AFCENT by Airman 1st Class Zeeshan Naeem"
-  },
-  {
-   "title": "File:A-10Cs & F-22s fly in formation (8737114).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AA-10Cs_%26_F-22s_fly_in_formation_%288737114%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force AFCENT by Senior Airman Violette Hosack"
-  },
-  {
-   "title": "File:F-22 91-4002 over Edwards AFB.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_91-4002_over_Edwards_AFB.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Air Force"
-  }
- ]
 }
