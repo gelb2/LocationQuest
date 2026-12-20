@@ -21,16 +21,14 @@
  "k": {},
  "paint": {
   "colors": [
-   "#676a5c",
-   "#42463c"
+   "#454e38"
   ],
   "seed": 5322,
   "dust": 0.2,
   "wear": 0.17,
-  "kind": "stripe",
+  "kind": "solid",
   "cut": [
-   0,
-   0.54
+   0
   ],
   "scale": 1.78
  },
