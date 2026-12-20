@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { clip, piece, soup } from './battle/cut.js';
+import { findPath, idm, randomOf, rightSide, rules } from './battle/driving.js';
 import { holdOf, holdOfBuilding, smallVolume } from './battle/hold.js';
 import { assembleBuildings } from './world-real/buildings.js';
 import { GeometryBatch, ownership } from './world-real/geometry.js';
@@ -55,4 +56,35 @@ test('작은 건물은 닿자마자 깨지고, 클수록 오래 밀어야 한다
   // 가운데가 빈 건물은 빈 만큼 가볍다.
   const ring = [[0, 0], [0, 40], [40, 40], [40, 0], [0, 0]], hole = [[10, 10], [30, 10], [30, 30], [10, 30], [10, 10]];
   assert.ok(holdOfBuilding({ ring, holes: [hole], heightM: 12 }) < holdOfBuilding({ ring, heightM: 12 }));
+});
+
+test('앞차가 서 있으면 부딪히지 않고 그 뒤에 선다', () => {
+  let gap = 60, v = 9;
+  for (let i = 0; i < 900; i++) { v = Math.max(0, v + idm(v, 9, gap, v) * rules.step); gap -= v * rules.step; assert.ok(gap > 0); }
+  assert.ok(v < .1 && gap > 1.5 && gap < 5, `속도 ${v}, 간격 ${gap}`);
+  // 앞이 비어 있으면 원하는 속도까지 붙는다.
+  v = 0;
+  for (let i = 0; i < 900; i++) v += idm(v, 9, Infinity, 0) * rules.step;
+  assert.ok(Math.abs(v - 9) < .2);
+});
+
+test('우회로는 막힌 곳을 지나지 않고, 길이 없으면 없다고 한다', () => {
+  // 네모난 길 하나: 0-1-2-3-0. 1-2 사이를 막으면 반대로 돈다.
+  const nodes = [[0, 0], [100, 0], [100, 100], [0, 100]], edges = [[[1, 100], [3, 100]], [[0, 100], [2, 100]], [[1, 100], [3, 100]], [[2, 100], [0, 100]]];
+  const entry = (x, z) => ({ a: x < 50 ? 0 : 1, b: x < 50 ? 3 : 2, gap: 0, on: [x < 50 ? 0 : 100, z] });
+  const net = { nodes, edges, entry };
+  const open = findPath(net, [100, 20], [100, 90], []), round = findPath(net, [100, 20], [100, 90], [[100, 55, 10]]);
+  const metres = path => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
+  assert.ok(metres(open) < 130);
+  assert.equal(metres(round), 20 + 100 + 100 + 100 + 10);
+  assert.equal(findPath(net, [100, 20], [100, 90], [[100, 55, 10], [50, 0, 10]]), undefined);
+  // 오른쪽 차로: 동쪽(+x)으로 가면 남쪽(+z)으로 1.8m.
+  assert.ok(rightSide([[0, 0], [40, 0]]).every(([, z]) => Math.abs(z - 1.8) < 1e-9));
+});
+
+test('차의 난수는 차 이름과 씨앗에서만 나온다', () => {
+  const draw = (name, seed) => { const random = randomOf(name, seed); return Array.from({ length: 5 }, random); };
+  assert.deepEqual(draw('13_17:4', 7), draw('13_17:4', 7));
+  assert.notDeepEqual(draw('13_17:4', 7), draw('13_17:5', 7));
+  assert.notDeepEqual(draw('13_17:4', 7), draw('13_17:4', 8));
 });

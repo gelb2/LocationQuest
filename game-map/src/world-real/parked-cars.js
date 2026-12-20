@@ -44,7 +44,7 @@ export function* parkingSteps(group, data, ground, paint, taken, kerbs = data) {
         mesh.setColorAt(index, paints[color]);
       });
       mesh.name = material.name;
-      mesh.userData.range = range;
+      Object.assign(mesh.userData, { range, look: kind });
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     }

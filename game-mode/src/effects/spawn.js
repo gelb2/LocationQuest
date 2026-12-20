@@ -140,6 +140,7 @@ export function spawnShellCasing({ pos, vel, radius, length, mat = brassCasingMa
 
 export function spawnImpactExplosion(pos, scale = 1.0) {
   audio.playImpactExplosion(scale);
+  if (field.ready) field.shock?.(pos.x, pos.z, scale);
   camShake = Math.min(0.45, camShake + 0.14 * scale);
   const gy = sampleTerrainHeight(pos.x, pos.z);
   spawnBreakRing({ pos: new THREE.Vector3(pos.x, Math.max(gy + 0.12, pos.y * 0.15), pos.z), normal: new THREE.Vector3(0, 1, 0), color: 0xffb36b, r0: 0.8 * scale, r1: 11.5 * scale, life: 0.50, opacity: 0.65 });

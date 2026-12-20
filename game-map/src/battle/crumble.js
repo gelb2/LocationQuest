@@ -154,6 +154,7 @@ export function wireCrumble() {
     const [px, pz] = b.push ?? [1, 0], tall = b.h >= 40, low = !b.isTall;
     b.fellAt = field.clock;
     audio.playBuildingCollapse(b.isTall);
+    field.shock?.(b.x, b.z, .8);
     late.camShake = Math.min(.65, late.camShake + .2);
     for (const { grp } of b.tiers) for (const mesh of grp.children) if (mesh.userData.torn) mesh.visible = true;
     const parts = b.tiers.map(tier => ({ ...tier, y: tier.localY, crushed: 0, dx: 0, dz: 0, lean: 0, yaw: 0, spin: spread(.09), slip: .5 + r() * .8, wait: tier.far ? .42 + r() * .12 : 0, done: false })).sort((p, q) => p.localY - q.localY);
