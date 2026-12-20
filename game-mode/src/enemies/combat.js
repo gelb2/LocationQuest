@@ -89,6 +89,7 @@ export function sampleSurfaceHeight(x, z, y) {
 }
 
 export function spawnWreckDebris(pos, isHeavy) {
+  if (field.ready) field.wreckDust(pos, isHeavy);
   const mat = isHeavy ? wreckMatHeavy : wreckMatLight;
   const count = isHeavy ? 7 : 5;
   for (let i = 0; i < count; i++) {

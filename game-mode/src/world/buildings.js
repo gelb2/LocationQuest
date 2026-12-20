@@ -912,23 +912,8 @@ function spawnBuildingFracture(b, pushDir, hitPt) {
 //   2) 'shatter' : 콘크리트 폭산 (피격점 중심 고밀도 콘크리트/철근 비산 + 석회 분진 폭발)
 //   3) 'scatter' : 메쉬 파편 비산 + 연기·먼지 확산 (전차 충돌/고충격 시 메쉬 덩어리·연기·먼지 광범위 산개)
 //   4) 'topple'  : 랜드마크/고층 전도 절단 (상부 통째로 꺾이며 공중 분리 + 2차 지면 강타)
-/** 지도 전투의 바닥 먼지. 자리·방향·빠르기·크기·때를 흩뜨려 둥근 고리로 보이지 않는다(사용자 지시 2026-12-20). */
-function scatterFloorDust(cx, cy, cz, radius, count) {
-  for (let i = 0; i < count; i++) {
-    const at = Math.random() * Math.PI * 2, far = Math.sqrt(Math.random()) * radius * 0.9, way = at + (Math.random() - 0.5) * 3.4, spd = 0.5 + Math.random() * Math.random() * 6;
-    late.spawnSprite({
-      pos: new THREE.Vector3(cx + Math.cos(at) * far, cy + Math.random() * 1.2, cz + Math.sin(at) * far),
-      vel: new THREE.Vector3(Math.cos(way) * spd, 0.5 + Math.random() * 2.2, Math.sin(way) * spd),
-      color: i % 2 === 0 ? 0xa5a096 : 0x7e7972,
-      size0: 1.6 + Math.random() * 1.8, size1: 7 + Math.random() * 6,
-      life: 1.7 + Math.random() * 1.7, delay: Math.random() * 0.45,
-      drag: 0.91, grav: 0.25, opacity: 0.62, useCloud: true, rotVel: (Math.random() - 0.5) * 1.1
-    });
-  }
-}
-
 export function spawnFloorDustRing(cx, cy, cz, radius, count) {
-  if (field.ready) { scatterFloorDust(cx, cy, cz, radius, count); return; }
+  if (field.ready) { field.floorDust(cx, cy, cz, radius, count); return; }
   for (let i = 0; i < count; i++) {
     const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
     const spd = 4.5 + Math.random() * 6.5;
@@ -1188,7 +1173,8 @@ export function damageBuilding(b, dmg, hitPt, pushDir) {
 
   if (hitPt) {
     // Leave scorched structural breach + protruding rebar on facade before collapse
-    if (b.hp > 0 && b.craters.length < 14) {
+    if (b.ring) field.chip(b, hitPt, dir, dmg); // 지도 전투: 벽에 금을 내고 조각을 떨어뜨린다
+    else if (b.hp > 0 && b.craters.length < 14) {
       const gougeGrp = new THREE.Group();
       gougeGrp.position.copy(hitPt);
       const scar = new THREE.Mesh(debrisGeo, exposedCoreMat);
@@ -1204,8 +1190,8 @@ export function damageBuilding(b, dmg, hitPt, pushDir) {
       rubbleGroup.add(gougeGrp);
       b.craters.push(gougeGrp);
     }
-    spawnBuildingDebris(hitPt.x, Math.max(b.baseY + 0.8, hitPt.y), hitPt.z, 3.0, 3.0, 3.0, 8, dir);
-    for (let i = 0; i < 8; i++) {
+    if (!b.ring) spawnBuildingDebris(hitPt.x, Math.max(b.baseY + 0.8, hitPt.y), hitPt.z, 3.0, 3.0, 3.0, 8, dir);
+    for (let i = b.ring ? 8 : 0; i < 8; i++) {
       const dx = dir ? dir.x * (3 + Math.random() * 7) : (Math.random() - 0.5) * 6;
       const dz = dir ? dir.z * (3 + Math.random() * 7) : (Math.random() - 0.5) * 6;
       late.spawnSprite({
@@ -1280,6 +1266,7 @@ export function resolveTankBuildingCollisions(dt, sinY, cosY, drive) {
 
     const travelDir = new THREE.Vector3(sinY * Math.sign(drive.linearVel || 1), 0, cosY * Math.sign(drive.linearVel || 1));
     const contactPt = new THREE.Vector3(cx, b.baseY + 3.0, cz);
+    if (b.ring) { field.ram(b, dt, dx, dz, dist, tankR, drive, travelDir, contactPt); continue; }
     if (!b.isTall) {
       late.steeringPolicy.vL *= 0.42;
       late.steeringPolicy.vR *= 0.42;

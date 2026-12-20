@@ -97,6 +97,8 @@ export function makeBatches(parent) {
     has: root => roots.has(root),
     /** 움직임이 끝나 `still` 이 된 것을 옮겨 적는다. */
     settle() { for (const [root, { still }] of [...roots]) if (!still && root.userData.still) { roots.delete(root); enroll(root); } },
+    /** 멈춘 묶음에서 부품 하나만 뺀다(잔해를 다시 밀 때). */
+    peel(root, mesh) { const parts = roots.get(root)?.parts, at = parts?.findIndex(part => part.mesh === mesh) ?? -1; if (at >= 0) { parts[at].set.dirty = true; parts.splice(at, 1); } },
     removeStill(test) { for (const root of [...roots.keys()]) if (test(root)) leave(root); },
     sync() {
       for (const set of sets.values()) if (!set.still || set.dirty) set.n = 0;
