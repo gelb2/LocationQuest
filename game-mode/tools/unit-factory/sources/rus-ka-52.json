@@ -32,13 +32,12 @@
  },
  "wheels": null,
  "check": {
-  "overlap": 0.7972,
+  "overlap": 0.8031,
   "photos": 11,
   "views": [
    "뒤비스듬",
    "앞",
-   "앞비스듬",
-   "옆"
+   "앞비스듬"
   ],
   "gaps": {},
   "parts": [
@@ -52,17 +51,10 @@
    1088
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.797(기준 0.92)"
+   "겹침: 평균 겹침 0.803(기준 0.92)"
   ]
  },
  "photos": [
-  {
-   "title": "File:Ka-52 - MAKS2013firstpix12.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AKa-52_-_MAKS2013firstpix12.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Vitaly V. Kuzmin"
-  },
   {
    "title": "File:Ka-52 at MAKS-2009.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AKa-52_at_MAKS-2009.jpg",
@@ -146,6 +138,13 @@
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Ka-52M at Army-2023 02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AKa-52M_at_Army-2023_02.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
   },
   {
    "title": "File:Kamov Ka-52K - MAKS-2015first05.jpg",

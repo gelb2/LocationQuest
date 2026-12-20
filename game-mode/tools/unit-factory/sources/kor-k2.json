@@ -41,20 +41,19 @@
  },
  "wheels": {
   "count": 6,
-  "gap": 0.688,
-  "sure": -0.128,
-  "wheelR": 0.13,
-  "first": 0.2912,
-  "last": -0.1672,
+  "gap": 0.719,
+  "sure": 0.359,
+  "wheelR": 0.148,
+  "first": 0.2616,
+  "last": -0.2176,
   "photos": 2
  },
  "check": {
-  "overlap": 0.8426,
-  "photos": 9,
+  "overlap": 0.8481,
+  "photos": 7,
   "views": [
    "뒤",
    "뒤비스듬",
-   "앞",
    "앞비스듬",
    "옆"
   ],
@@ -69,29 +68,15 @@
    32
   ],
   "triangles": [
-   58276,
+   57620,
    10356,
    2556
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.843(기준 0.92)"
+   "겹침: 평균 겹침 0.848(기준 0.92)"
   ]
  },
  "photos": [
-  {
-   "title": "File:K2 Black Panther 20161106.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AK2_Black_Panther_20161106.jpg",
-   "licence": "CC BY 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-   "author": "KBS VIEW – theDEEP"
-  },
-  {
-   "title": "File:11사단 중대전투훈련 1 (24818999659).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A11%EC%82%AC%EB%8B%A8_%EC%A4%91%EB%8C%80%EC%A0%84%ED%88%AC%ED%9B%88%EB%A0%A8_1_%2824818999659%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "대한민국 국군 Republic of Korea Armed Forces"
-  },
   {
    "title": "File:2014.9.26 육군 20기계화보병사단 기동화력 시범 K-2 전차 firing demonstration, Republic of Korea Army The 20th Mechanized Infantry Division (15373704976).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3A2014.9.26_%EC%9C%A1%EA%B5%B0_20%EA%B8%B0%EA%B3%84%ED%99%94%EB%B3%B4%EB%B3%91%EC%82%AC%EB%8B%A8_%EA%B8%B0%EB%8F%99%ED%99%94%EB%A0%A5_%EC%8B%9C%EB%B2%94_K-2_%EC%A0%84%EC%B0%A8_firing_demonstration%2C_Republic_of_Korea_Army_The_20th_Mechanized_Infantry_Division_%2815373704976%29.jpg",

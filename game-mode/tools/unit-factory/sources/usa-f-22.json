@@ -22,12 +22,12 @@
   }
  },
  "traits": {
-  "maybeChin": ") initiated in 1981 to replace the F-15 Eagle and F-16 Fighting Falcon. Intelligence reports i"
+  "fins": "공용 사진에서 센 세로 꼬리날개 수"
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8809,
-  "photos": 21,
+  "overlap": 0.862,
+  "photos": 17,
   "views": [
    "뒤",
    "뒤비스듬",
@@ -39,7 +39,7 @@
   ],
   "gaps": {
    "span": 0.007,
-   "length": 0.0104
+   "length": 0.0063
   },
   "parts": [
    128,
@@ -52,7 +52,7 @@
    1176
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.881(기준 0.92)"
+   "겹침: 평균 겹침 0.862(기준 0.92)"
   ]
  },
  "photos": [
@@ -69,13 +69,6 @@
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "U.S. Air Force photo by Staff Sgt. Lauren Cobin"
-  },
-  {
-   "title": "File:F22 Raptor underside (4811699982).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF22_Raptor_underside_%284811699982%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Mark Kent"
   },
   {
    "title": "File:Lockheed Martin F-22 Raptor in flight, starboard side.jpg",
@@ -111,13 +104,6 @@
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "U.S. Air Force photo by Kevin Roberston"
-  },
-  {
-   "title": "File:F-22 Raptor (5143750563).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_Raptor_%285143750563%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Carlos Menendez San Juan"
   },
   {
    "title": "File:F-22 Raptor (5143893967).jpg",
@@ -204,67 +190,11 @@
    "author": "Lockheed Martin via U.S. Air Force"
   },
   {
-   "title": "File:F-22A Raptor & P51D (35453064244).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22A_Raptor_%26_P51D_%2835453064244%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Ronnie Macdonald from Chelmsford, United Kingdom"
-  },
-  {
-   "title": "File:F-22A Raptor & P51D (35892920600).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22A_Raptor_%26_P51D_%2835892920600%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Ronnie Macdonald from Chelmsford, United Kingdom"
-  },
-  {
-   "title": "File:F-22A Raptor & P51D (36119883412).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22A_Raptor_%26_P51D_%2836119883412%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Ronnie Macdonald from Chelmsford, United Kingdom"
-  },
-  {
-   "title": "File:F-22A Raptor (35480511183).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22A_Raptor_%2835480511183%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Ronnie Macdonald from Chelmsford, United Kingdom"
-  },
-  {
-   "title": "File:F-22A Raptor (36153669601).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF-22A_Raptor_%2836153669601%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "Ronnie Macdonald from Chelmsford, United Kingdom"
-  },
-  {
    "title": "File:F-22A low pass over R-W05R. (8730549589).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AF-22A_low_pass_over_R-W05R._%288730549589%29.jpg",
    "licence": "CC BY-SA 2.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
    "author": "Ken H / @chippyho"
-  },
-  {
-   "title": "File:F22 & P51 - RIAT 2017 (36662019000).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF22_%26_P51_-_RIAT_2017_%2836662019000%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Airwolfhound from Hertfordshire, UK"
-  },
-  {
-   "title": "File:F22 Raptor - RIAT 2017 (36224046914).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF22_Raptor_-_RIAT_2017_%2836224046914%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Airwolfhound from Hertfordshire, UK"
-  },
-  {
-   "title": "File:F22 Raptor - RIAT 2017 (37874712146).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AF22_Raptor_-_RIAT_2017_%2837874712146%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Airwolfhound from Hertfordshire, UK"
   },
   {
    "title": "File:Ken H. F-22A - HO107 on final for R-W36. (5095963984).jpg",
@@ -293,6 +223,13 @@
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "U.S. Air Force AFCENT by Senior Airman Violette Hosack"
+  },
+  {
+   "title": "File:F-22 91-4002 over Edwards AFB.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AF-22_91-4002_over_Edwards_AFB.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Air Force"
   }
  ]
 }

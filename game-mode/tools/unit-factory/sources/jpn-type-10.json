@@ -40,7 +40,7 @@
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8807,
+  "overlap": 0.8802,
   "photos": 16,
   "views": [
    "뒤",
@@ -59,12 +59,12 @@
    30
   ],
   "triangles": [
-   52556,
+   52228,
    7208,
    2396
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.881(기준 0.92)"
+   "겹침: 평균 겹침 0.880(기준 0.92)"
   ]
  },
  "photos": [
@@ -200,13 +200,6 @@
    "licence": "CC BY 2.0",
    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
    "author": "JGSDF"
-  },
-  {
-   "title": "File:1984 Chevrolet Cavalier Type 10 convertible, front left, 03-15-2026.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A1984_Chevrolet_Cavalier_Type_10_convertible%2C_front_left%2C_03-15-2026.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "MercurySable99"
   },
   {
    "title": "File:20211127 shisastu 06 (cropped).jpg",

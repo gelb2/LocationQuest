@@ -34,16 +34,16 @@
  },
  "wheels": {
   "count": 7,
-  "gap": 0.609,
-  "sure": 0.101,
-  "wheelR": 0.118,
-  "first": 0.3373,
-  "last": -0.2133,
+  "gap": 0.703,
+  "sure": 0.044,
+  "wheelR": 0.1,
+  "first": 0.3117,
+  "last": -0.3237,
   "photos": 8
  },
  "check": {
-  "overlap": 0.893,
-  "photos": 20,
+  "overlap": 0.8914,
+  "photos": 19,
   "views": [
    "뒤",
    "뒤비스듬",
@@ -61,12 +61,12 @@
    32
   ],
   "triangles": [
-   53476,
+   52820,
    8232,
    2556
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.893(기준 0.92)"
+   "겹침: 평균 겹침 0.891(기준 0.92)"
   ]
  },
  "photos": [
@@ -104,13 +104,6 @@
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Nick-D"
-  },
-  {
-   "title": "File:Challenger 2 (51599842954).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_%2851599842954%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Airwolfhound from Hertfordshire, UK"
   },
   {
    "title": "File:Challenger 2 MBT on Sailsbury Plain.jpg",
@@ -188,20 +181,6 @@
    "licence": "OGL v1.0",
    "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
    "author": "SSgt Mark Nesbit RLC (Phot)"
-  },
-  {
-   "title": "File:Challenger 2 (52626717721).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_%2852626717721%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Airwolfhound from Hertfordshire, UK"
-  },
-  {
-   "title": "File:Challenger 2 (52655817642).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_%2852655817642%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Airwolfhound from Hertfordshire, UK"
   },
   {
    "title": "File:Challenger 2 (62 KK 40) front 2017 Bovington.jpg",
@@ -384,6 +363,13 @@
    "licence": "OGL v1.0",
    "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
    "author": "Sergeant Steve Blake RLC"
+  },
+  {
+   "title": "File:Challenger 2 at speed, Oman, 25-09-2001. MOD 45140649.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChallenger_2_at_speed%2C_Oman%2C_25-09-2001._MOD_45140649.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "WO2 Pete Bristo MBE"
   }
  ]
 }

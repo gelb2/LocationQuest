@@ -32,16 +32,16 @@
  },
  "wheels": {
   "count": 4,
-  "gap": 1.234,
-  "sure": -0.004,
+  "gap": 1.25,
+  "sure": 0.05,
   "wheelR": 0.15,
-  "first": 0.1816,
-  "last": -0.3056,
-  "photos": 3
+  "first": 0.1847,
+  "last": -0.3087,
+  "photos": 6
  },
  "check": {
-  "overlap": 0.8934,
-  "photos": 7,
+  "overlap": 0.8869,
+  "photos": 8,
   "views": [
    "뒤비스듬",
    "앞",
@@ -62,7 +62,7 @@
    1988
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.893(기준 0.92)"
+   "겹침: 평균 겹침 0.887(기준 0.92)"
   ]
  },
  "photos": [
@@ -144,6 +144,20 @@
    "author": "Thomas Bresson"
   },
   {
+   "title": "File:2016-07-14 12-21-27 fete-nat-belfort.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2016-07-14_12-21-27_fete-nat-belfort.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Thomas Bresson"
+  },
+  {
+   "title": "File:2017-07-14 11-25-45 fete-nationale-belfort.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2017-07-14_11-25-45_fete-nationale-belfort.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Thomas Bresson"
+  },
+  {
    "title": "File:After the military parade, France (2).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AAfter_the_military_parade%2C_France_%282%29.jpg",
    "licence": "CC BY-SA 4.0",
@@ -191,6 +205,34 @@
    "licence": "CC BY-SA 2.0 fr",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
    "author": "Rama"
+  },
+  {
+   "title": "File:VCBI-openphotonet PICT6027.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVCBI-openphotonet_PICT6027.JPG",
+   "licence": "CC BY-SA 2.5",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+   "author": "Daniel Steger (Lausanne, Switzerland)"
+  },
+  {
+   "title": "File:VCBI-openphotonet PICT6029.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVCBI-openphotonet_PICT6029.jpg",
+   "licence": "CC BY-SA 2.5",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+   "author": "Daniel Steger"
+  },
+  {
+   "title": "File:Villabé - 2014-10-23 - IMG 6918.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVillab%C3%A9_-_2014-10-23_-_IMG_6918.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Poudou99"
+  },
+  {
+   "title": "File:Villabé - 2014-10-23 - IMG 6920.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVillab%C3%A9_-_2014-10-23_-_IMG_6920.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Poudou99"
   }
  ]
 }

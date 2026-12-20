@@ -26,20 +26,21 @@
   }
  },
  "traits": {
-  "wheeled": "wheeled 8×8 {{Short description|Soviet armored"
+  "wheeled": "wheeled 8×8 {{Short description|Soviet armored",
+  "turret": "위키백과 BTR-80: BTR-82A는 30mm 2A72 기관포 포탑을 쓴다"
  },
  "wheels": {
   "count": 4,
-  "gap": 1.969,
-  "sure": 0.25,
-  "wheelR": 0.24,
-  "first": 0.3815,
-  "last": -0.3855,
-  "photos": 6
+  "gap": 1.359,
+  "sure": 0.087,
+  "wheelR": 0.16,
+  "first": 0.1948,
+  "last": -0.3348,
+  "photos": 8
  },
  "check": {
-  "overlap": 0.8689,
-  "photos": 19,
+  "overlap": 0.886,
+  "photos": 20,
   "views": [
    "뒤",
    "뒤비스듬",
@@ -51,17 +52,17 @@
    "width": 0.0128
   },
   "parts": [
-   707,
-   57,
-   22
+   715,
+   58,
+   20
   ],
   "triangles": [
-   28128,
-   5748,
-   1952
+   28696,
+   5976,
+   1980
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.869(기준 0.92)"
+   "겹침: 평균 겹침 0.886(기준 0.92)"
   ]
  },
  "photos": [
@@ -383,6 +384,20 @@
   {
    "title": "File:TB2015ExhibitionP1-01.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3ATB2015ExhibitionP1-01.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:TankBiathlon2016opening-57.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATankBiathlon2016opening-57.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Victory Day Parade 2014 rehearsal in Alabino (557-05).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVictory_Day_Parade_2014_rehearsal_in_Alabino_%28557-05%29.jpg",
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Vitaly V. Kuzmin"

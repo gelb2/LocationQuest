@@ -31,10 +31,11 @@
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8292,
+  "overlap": 0.8194,
   "photos": 10,
   "views": [
    "뒤비스듬",
+   "앞",
    "앞비스듬",
    "옆"
   ],
@@ -50,7 +51,7 @@
    1316
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.829(기준 0.92)"
+   "겹침: 평균 겹침 0.819(기준 0.92)"
   ]
  },
  "photos": [
@@ -76,13 +77,6 @@
    "author": "Oren Rozen"
   },
   {
-   "title": "File:Helikopter Serang AH-64E Apache Guardian TNI AD meluncurkan rudal AGM-114R3 Hellfire.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AHelikopter_Serang_AH-64E_Apache_Guardian_TNI_AD_meluncurkan_rudal_AGM-114R3_Hellfire.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Puspenerbad, Indonesian Army Aviation Center"
-  },
-  {
    "title": "File:A U.S. Army AH-64E Apache helicopter takes off after Soldiers assigned as petroleum supply specialists with the 16th Combat Aviation Brigade, 7th Infantry Division, conduct hot refuel training at Joint Base 131126-A-XP915-002.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AA_U.S._Army_AH-64E_Apache_helicopter_takes_off_after_Soldiers_assigned_as_petroleum_supply_specialists_with_the_16th_Combat_Aviation_Brigade%2C_7th_Infantry_Division%2C_conduct_hot_refuel_training_at_Joint_Base_131126-A-XP915-002.jpg",
    "licence": "Public domain",
@@ -95,13 +89,6 @@
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "US Army"
-  },
-  {
-   "title": "File:AH-64E landing qualifications on USS Peleliu, RIMPAC 2014 140719-A-DB316-017.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AAH-64E_landing_qualifications_on_USS_Peleliu%2C_RIMPAC_2014_140719-A-DB316-017.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Chief Warrant Officer A. Mark Leung"
   },
   {
    "title": "File:Apache AH-64E (53877302889).jpg",
@@ -165,6 +152,13 @@
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "U.S. Army photo by Pfc. Seu Chan"
+  },
+  {
+   "title": "File:12CAB flight missions at Grafenwoehr Training Area (8664724).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A12CAB_flight_missions_at_Grafenwoehr_Training_Area_%288664724%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Staff Sgt. Randis Monroe"
   },
   {
    "title": "File:1-25 ARB heats up training 141905-A-AB123-001-CC.jpg",

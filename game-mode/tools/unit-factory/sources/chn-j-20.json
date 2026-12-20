@@ -22,33 +22,34 @@
   }
  },
  "traits": {
-  "maybeChin": "uced modified diverterless supersonic inlet (DSI) intakes, stealth coating, streamlined underwing fairings, and redesigned vertical s",
-  "maybeCanard": "X program. Chengdu had previously used the double-canard configuration in the J-9, its first des"
+  "maybeChin": "radome. An EOTS sensor is visible underneath the chin, while one of the six distributed apert",
+  "canard": "ner to generate 1.2 times the lift of an ordinary canard delta, and 1.8 times more lift than an equiva",
+  "fins": "공용 사진에서 센 세로 꼬리날개 수"
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8302,
-  "photos": 7,
+  "overlap": 0.8139,
+  "photos": 8,
   "views": [
    "앞비스듬",
    "옆"
   ],
   "gaps": {
    "span": 0.0073,
-   "length": 0.0116
+   "length": 0.0106
   },
   "parts": [
-   126,
-   35,
+   127,
+   36,
    18
   ],
   "triangles": [
-   5848,
-   2020,
-   1116
+   5936,
+   2080,
+   1144
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.830(기준 0.92)"
+   "겹침: 평균 겹침 0.814(기준 0.92)"
   ]
  },
  "photos": [
@@ -67,11 +68,11 @@
    "author": "https://militarywatchmagazine.com/editorial"
   },
   {
-   "title": "File:J-20 (cropped).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJ-20_%28cropped%29.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Alert5"
+   "title": "File:First Chinese J-20 Fifth Generation Production Fighter.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFirst_Chinese_J-20_Fifth_Generation_Production_Fighter.jpg",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Warens Goodwill"
   },
   {
    "title": "File:J-20 at Airshow China 2016.jpg",
@@ -79,6 +80,13 @@
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Alert5"
+  },
+  {
+   "title": "File:J-20 at CCAS2022 (20220827103424).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJ-20_at_CCAS2022_%2820220827103424%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "N509FZ"
   },
   {
    "title": "File:J-20 fighter (44040541250) (cropped).jpg",

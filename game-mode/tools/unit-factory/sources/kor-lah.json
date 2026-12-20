@@ -35,8 +35,8 @@
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8203,
-  "photos": 4,
+  "overlap": 0.8273,
+  "photos": 3,
   "views": [
    "앞",
    "앞비스듬"
@@ -53,7 +53,8 @@
    1084
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.820(기준 0.92)"
+   "겹침: 평균 겹침 0.827(기준 0.92)",
+   "사진 수: 맞은 사진 3장(기준 4장)"
   ]
  },
  "photos": [
@@ -77,13 +78,6 @@
    "licence": "KOGL Type 1",
    "licenceUrl": "http://www.kogl.or.kr/info/licenseType1.do",
    "author": "방위사업청 - Defense Acquisition Program Administration (DAPA)"
-  },
-  {
-   "title": "File:LAH prototype.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALAH_prototype.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Flyblackarrow"
   }
  ]
 }

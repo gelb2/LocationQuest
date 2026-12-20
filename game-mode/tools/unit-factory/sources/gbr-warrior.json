@@ -30,40 +30,39 @@
   "turret": "30&nbsp;mm L21A1 RARDEN"
  },
  "wheels": {
-  "count": 5,
-  "gap": 0.844,
-  "sure": 0.217,
-  "wheelR": 0.106,
-  "first": 0.2259,
-  "last": -0.3099,
+  "count": 6,
+  "gap": 0.781,
+  "sure": 0.215,
+  "wheelR": 0.1,
+  "first": 0.316,
+  "last": -0.304,
   "photos": 8
  },
  "check": {
-  "overlap": 0.8992,
+  "overlap": 0.9048,
   "photos": 20,
   "views": [
    "뒤",
    "뒤비스듬",
    "앞",
    "앞비스듬",
-   "옆",
-   "위"
+   "옆"
   ],
   "gaps": {
    "width": 0.0
   },
   "parts": [
-   374,
-   87,
-   26
+   404,
+   93,
+   28
   ],
   "triangles": [
-   48204,
-   6588,
-   2092
+   50204,
+   7244,
+   2252
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.899(기준 0.92)"
+   "겹침: 평균 겹침 0.905(기준 0.92)"
   ]
  },
  "photos": [
@@ -229,13 +228,6 @@
    "author": "Sgt. Marcus Fichtl; 2nd Brigade Combat Team, 4th Infantry Division Public Affairs"
   },
   {
-   "title": "File:Prehistory-sea-peoples-warrior-drawing-after-relief-funerary-temple-DB4J92.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3APrehistory-sea-peoples-warrior-drawing-after-relief-funerary-temple-DB4J92.jpg",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Ant888nsmb2"
-  },
-  {
    "title": "File:Warrior FV513 MRV (7527705756).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AWarrior_FV513_MRV_%287527705756%29.jpg",
    "licence": "CC BY 2.0",
@@ -255,13 +247,6 @@
    "licence": "OGL v1.0",
    "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
    "author": "Mr Dominic King"
-  },
-  {
-   "title": "File:2015 Roush Warrior Mustang, front left side, Carmody Middle School Car Show 2026-09-17.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A2015_Roush_Warrior_Mustang%2C_front_left_side%2C_Carmody_Middle_School_Car_Show_2026-09-17.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Xnatedawgx"
   },
   {
    "title": "File:29ID positions Royal Army tanks and fighting vehicles with 12th ABCT (8415074).jpg",
@@ -327,18 +312,39 @@
    "author": "Peter Davies"
   },
   {
-   "title": "File:Lulworth Cove Camp , Gunnary School - panoramio.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALulworth_Cove_Camp_%2C_Gunnary_School_-_panoramio.jpg",
-   "licence": "CC BY 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-   "author": "cowbridgeguide.co.uk"
+   "title": "File:MOD MOD 45149480.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMOD_MOD_45149480.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "SAC Oliver Brant RAF"
   },
   {
-   "title": "File:MCV-80 02.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AMCV-80_02.jpg",
+   "title": "File:Major's Battle Exercise. MOD 45157683.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMajor%27s_Battle_Exercise._MOD_45157683.jpg",
+   "licence": "OGL v1.0",
+   "licenceUrl": "http://NationalArchives.gov.uk/doc/open-government-licence/version/1/",
+   "author": "Cpl Si Longworth RLC (Phot)"
+  },
+  {
+   "title": "File:Saber Junction 2012 121017-A-HE359-103.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ASaber_Junction_2012_121017-A-HE359-103.jpg",
    "licence": "Public domain",
    "licenceUrl": "",
-   "author": "davric"
+   "author": "Gertrud Zach"
+  },
+  {
+   "title": "File:Tankfest 2019 34.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATankfest_2019_34.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "hyenaguy.adam1"
+  },
+  {
+   "title": "File:Tankfest 2019 35.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATankfest_2019_35.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "hyenaguy.adam1"
   }
  ]
 }

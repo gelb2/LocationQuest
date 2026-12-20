@@ -18,34 +18,34 @@
   }
  },
  "traits": {
-  "maybeChin": "ceeding the Dassault Rafale, Eurofighter Typhoon, F-16 Fighting Falcon, but less than those of",
-  "maybeCanard": "03, modelled after European fighters with forward canards. These configurations were outlined fo"
+  "maybeCanard": "공용 사진에서 앞날개가 없다. 글의 앞날개는 채택되지 않은 초기 안이다",
+  "fins": "공용 사진에서 센 세로 꼬리날개 수"
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8471,
-  "photos": 4,
+  "overlap": 0.8927,
+  "photos": 2,
   "views": [
-   "뒤비스듬",
-   "앞비스듬",
-   "옆"
+   "앞비스듬"
   ],
   "gaps": {
    "span": 0.0085,
-   "length": 0.0056
+   "length": 0.0016
   },
   "parts": [
-   126,
-   35,
-   18
+   128,
+   37,
+   19
   ],
   "triangles": [
-   5848,
-   2020,
-   1116
+   6016,
+   2124,
+   1176
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.847(기준 0.92)"
+   "겹침: 평균 겹침 0.893(기준 0.92)",
+   "사진 수: 맞은 사진 2장(기준 4장)",
+   "방향 수: 본 방향 ['앞비스듬']"
   ]
  },
  "photos": [
@@ -57,25 +57,11 @@
    "author": "Sgt. Alexander Kelly"
   },
   {
-   "title": "File:KF-21 Boramae First Production.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AKF-21_Boramae_First_Production.jpg",
-   "licence": "KOGL Type 1",
-   "licenceUrl": "http://www.kogl.or.kr/info/licenseType1.do",
-   "author": "대한민국 국방부 - Ministry of National Defense of the Republic of Korea"
-  },
-  {
    "title": "File:KF-21 prototype 003 and 004 during flight testing.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AKF-21_prototype_003_and_004_during_flight_testing.jpg",
    "licence": "KOGL Type 1",
    "licenceUrl": "http://www.kogl.or.kr/info/licenseType1.do",
    "author": "Defense Acquisition Program Administration (DAPA)"
-  },
-  {
-   "title": "File:KF21ADEX-20.10.2023 1.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AKF21ADEX-20.10.2023_1.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "AnShmat"
   }
  ]
 }

@@ -41,17 +41,17 @@
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8288,
-  "photos": 6,
+  "overlap": 0.8359,
+  "photos": 4,
   "views": [
-   "뒤비스듬",
+   "뒤",
    "앞",
    "앞비스듬"
   ],
   "gaps": {
    "width": 0.0054,
    "length": 0.0182,
-   "height": 0.0
+   "height": 0.0012
   },
   "parts": [
    618,
@@ -59,12 +59,12 @@
    32
   ],
   "triangles": [
-   57180,
+   56852,
    10160,
    2556
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.829(기준 0.92)"
+   "겹침: 평균 겹침 0.836(기준 0.92)"
   ]
  },
  "photos": [
@@ -81,20 +81,6 @@
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Tyg728"
-  },
-  {
-   "title": "File:2024-11-20 Entrance to 99a Akaki Tsereteli Avenue.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A2024-11-20_Entrance_to_99a_Akaki_Tsereteli_Avenue.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Yuri Samoylov"
-  },
-  {
-   "title": "File:Type 99 MBT front right.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AType_99_MBT_front_right.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Max Smith"
   },
   {
    "title": "File:Vostok2018-Type 99 tank.jpg",

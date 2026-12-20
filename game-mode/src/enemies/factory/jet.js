@@ -2,10 +2,10 @@
 import { ball, box, fin, hull, lathe, mix, rod, tube, wing } from './kit.js';
 
 export const knobs = {
-  deep: [.085, .055, .13], wide: [.1, .06, .2], noseLong: [.17, .08, .26], noseDrop: [.1, -.3, .5], cabinZ: [.3, .2, .4], cabinLong: [.15, .08, .24], cabinUp: [.45, .2, .8], spine: [.2, 0, .6], tailDeep: [.75, .4, 1.1], tailWide: [.85, .4, 1.3],
+  deep: [.085, .055, .13], wide: [.1, .06, .2], noseLong: [.17, .08, .26], noseDrop: [.1, -.3, .5], cabinZ: [.3, .2, .4], cabinLong: [.15, .08, .24], cabinUp: [.45, .2, .8], spine: [.2, 0, .6], tailDeep: [.75, .4, 1.1], tailWide: [1, .94, 1.3],
   inletZ: [.16, .02, .3], inletW: [.05, .015, .09], inletH: [.065, .035, .1], inletY: [-.1, -.7, .4], inletX: [.5, .2, 1],
   wingZ: [.12, -.1, .3], wingRoot: [.34, .16, .56], wingTip: [.08, .01, .2], wingSweep: [.2, .06, .42], wingY: [.1, -.5, .6], lerx: [.12, 0, .32], lerxW: [.05, 0, .12],
-  tailZ: [-.36, -.46, -.24], tailRoot: [.15, .07, .22], tailTip: [.06, .02, .12], tailSweep: [.1, .03, .2], tailSpan: [.29, .16, .4], foreZ: [.27, .12, .36], foreSpan: [.2, .1, .3],
+  tailZ: [-.36, -.46, -.24], tailRoot: [.15, .07, .22], tailTip: [.06, .02, .12], tailSweep: [.1, .03, .2], tailSpan: [.29, .16, .4], foreZ: [.27, .12, .36], foreSpan: [.3, .24, .4],
   finZ: [-.28, -.42, -.12], finRoot: [.2, .1, .34], finTip: [.07, .03, .16], finSweep: [.14, .04, .26], finUp: [.17, .08, .26], finX: [.07, .02, .14], cant: [.35, 0, .75], nozzle: [.032, .02, .055], nozzleZ: [-.47, -.5, -.4], apart: [.045, .022, .09],
 };
 export const poses = {};

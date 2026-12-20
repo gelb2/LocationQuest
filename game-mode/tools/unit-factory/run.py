@@ -78,7 +78,7 @@ def s_build(unit, o, led):
 def variants(unit, has, count):
     """글로 정하지 못한 모양은 두 가지로 지어 사진과 겨룬다."""
     if unit['kind'] == 'jet':
-        tails = [{'tailless': True, 'canard': True}] if has.get('canard') else [{'tailless': False, 'canard': False}] + ([{'tailless': True, 'canard': True}] if has.get('maybeCanard') and not has.get('canard') else []); return [({**has, **t, 'chinInlet': c}, {**count, 'fins': f}) for t in tails for f in (1, 2) for c in ((False, True) if has.get('maybeChin') else (False,))]
+        tails = [{'tailless': True, 'canard': True}] if has.get('canard') else [{'tailless': False, 'canard': False}] + ([{'tailless': True, 'canard': True}] if has.get('maybeCanard') and not has.get('canard') else []); return [({**has, **t, 'chinInlet': c}, {**count, 'fins': f}) for t in tails for f in ([count['fins']] if count.get('fins') else (1, 2)) for c in ((False, True) if has.get('maybeChin') else (False,))]
     if unit['kind'] == 'heli': return [({**has, 'endPlates': e}, count, {'boomTop': b}) for e in (False, True) for b in (.45, -.15)]  # 꼬리대가 높은 것과 낮은 것
     if unit['kind'] == 'tank' and not has.get('wedge'): return [({**has, 'wedge': e}, count) for e in (False, True)]
     return [(has, count)]

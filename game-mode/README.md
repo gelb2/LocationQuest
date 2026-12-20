@@ -107,7 +107,7 @@ npm run unit-factory -- run --new "Merkava Mk 4" --kind tank --country ISR
 npm run unit-factory -- status
 ```
 
-기종 목록은 [units.json](tools/unit-factory/units.json) 하나다. 받은 사진·도구·중간 결과는 저장소 밖 캐시(`LQ_UNIT_CACHE`, 없으면 `~/Library/Caches/locationquest-unit-factory`)에 있고, 저장소에는 사진마다 출처·이용 조건·만든 이를 적은 [출처 목록](tools/unit-factory/sources)과 기종 값([units](src/enemies/units))만 남는다. 사진은 치수와 색을 재는 데만 쓰고 텍스처로 붙이지 않는다. macOS와 설치된 크롬, Xcode 명령줄 도구가 있어야 한다.
+기종 목록은 [units.json](tools/unit-factory/units.json) 하나다. 글과 사진에서 저절로 읽히지 않은 값은 그 기종의 `facts`에 근거와 함께 적는다. 받은 사진·도구·중간 결과는 저장소 밖 캐시(`LQ_UNIT_CACHE`, 없으면 `~/Library/Caches/locationquest-unit-factory`)에 있고, 저장소에는 사진마다 출처·이용 조건·만든 이를 적은 [출처 목록](tools/unit-factory/sources)과 기종 값([units](src/enemies/units))만 남는다. 사진은 치수와 색을 재는 데만 쓰고 텍스처로 붙이지 않는다. macOS와 설치된 크롬, Xcode 명령줄 도구가 있어야 한다.
 
 | 공정 | 하는 일 | 파일 |
 | --- | --- | --- |
@@ -165,7 +165,7 @@ npm run unit-factory -- status
 
 ### 탱크와 적을 그리는 방법
 
-원본 탱크는 부품 메쉬 396개다. 함께 움직이는 덩어리(차체, 포탑, 주포, 포신마다, 부포마다)를 한 메쉬로 합치고, 부품마다 다른 색·거칠기·금속·발광 값은 표 텍스처에서 읽어 한 재질로 그린다. 바퀴는 버텍스 셰이더가 궤도가 구른 거리로 돌린다. 궤도 판은 원본처럼 InstancedMesh 하나다. 적도 종류마다 같은 방법으로 한 번 만들어 지오메트리를 나눠 쓴다. 형상·법선·UV·재질 값은 원본과 같다.
+원본 탱크는 부품 메쉬 396개다. 함께 움직이는 덩어리(차체, 포탑, 주포, 포신마다, 부포마다)를 한 메쉬로 합치고, 부품마다 다른 색·거칠기·금속·발광 값은 표 텍스처에서 읽어 한 재질로 그린다. 바퀴는 버텍스 셰이더가 궤도가 구른 거리로 돌린다. 궤도 판은 원본처럼 InstancedMesh 하나다. 탱크의 형상·법선·UV·재질 값은 원본과 같다. 적은 [유닛 자동기계](#유닛-자동기계)의 기종을 종류마다 같은 방법으로 합쳐 지오메트리를 나눠 쓴다.
 
 ### 파괴
 

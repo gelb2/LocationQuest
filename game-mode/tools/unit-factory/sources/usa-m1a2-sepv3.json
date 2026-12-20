@@ -51,13 +51,14 @@
   "photos": 5
  },
  "check": {
-  "overlap": 0.8733,
-  "photos": 16,
+  "overlap": 0.8709,
+  "photos": 17,
   "views": [
    "뒤",
    "뒤비스듬",
    "앞",
-   "앞비스듬"
+   "앞비스듬",
+   "옆"
   ],
   "gaps": {
    "width": 0.0257,
@@ -75,7 +76,7 @@
    2716
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.873(기준 0.92)"
+   "겹침: 평균 겹침 0.871(기준 0.92)"
   ]
  },
  "photos": [
@@ -190,13 +191,6 @@
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "Capt. Jennifer Cruz"
-  },
-  {
-   "title": "File:M1A2 Abrams in the Harju tn Tallinn 24 February 2017.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AM1A2_Abrams_in_the_Harju_tn_Tallinn_24_February_2017.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Pjotr Mahhonin"
   },
   {
    "title": "File:M1A2 Abrams ramp test at YPG.jpg",

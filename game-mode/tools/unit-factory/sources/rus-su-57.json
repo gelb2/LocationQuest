@@ -21,22 +21,24 @@
    "from": "위키백과 Sukhoi Su-57 판 1391570793"
   }
  },
- "traits": {},
+ "traits": {
+  "fins": "공용 사진에서 센 세로 꼬리날개 수"
+ },
  "wheels": null,
  "check": {
-  "overlap": 0.8735,
-  "photos": 11,
+  "overlap": 0.8729,
+  "photos": 10,
   "views": [
+   "뒤",
    "뒤비스듬",
    "아래",
-   "앞",
    "앞비스듬",
    "옆",
    "위"
   ],
   "gaps": {
    "span": 0.0067,
-   "length": 0.0073
+   "length": 0.0102
   },
   "parts": [
    127,
@@ -53,6 +55,13 @@
   ]
  },
  "photos": [
+  {
+   "title": "File:Su-57D and Su-57.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ASu-57D_and_Su-57.jpg",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Luis4516"
+  },
   {
    "title": "File:Sukhoi Su-57 bn058 Kubinka 2020.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3ASukhoi_Su-57_bn058_Kubinka_2020.jpg",
@@ -80,13 +89,6 @@
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Vitaly V. Kuzmin"
-  },
-  {
-   "title": "File:Су-57.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%D0%A1%D1%83-57.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Vladislav06112019"
   },
   {
    "title": "File:Russian Air Force, 052, 054, Sukhoi Su-57 (36975276060).jpg",
@@ -124,13 +126,6 @@
    "author": "Anna Zvereva from Tallinn, Estonia"
   },
   {
-   "title": "File:Sukhoi Design Bureau, 051, Sukhoi Su-57 (51528336260).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ASukhoi_Design_Bureau%2C_051%2C_Sukhoi_Su-57_%2851528336260%29.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Anna Zvereva"
-  },
-  {
    "title": "File:Sukhoi T-50 Maksimov.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3ASukhoi_T-50_Maksimov.jpg",
    "licence": "CC BY-SA 3.0",
@@ -145,8 +140,22 @@
    "author": "Alexey Yereshko."
   },
   {
+   "title": "File:Landing T-50 (051) (6129408802).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALanding_T-50_%28051%29_%286129408802%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Aleksandr Markin"
+  },
+  {
    "title": "File:MAKS Airshow 2013 (Ramenskoye Airport, Russia) (526-02).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AMAKS_Airshow_2013_%28Ramenskoye_Airport%2C_Russia%29_%28526-02%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:MAKS-2017part1-001.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMAKS-2017part1-001.jpg",
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Vitaly V. Kuzmin"
@@ -194,6 +203,13 @@
    "author": "Dmitry Zherdin"
   },
   {
+   "title": "File:Sukhoi T-50 at the 100th Anniversary of the Russian Air Force.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ASukhoi_T-50_at_the_100th_Anniversary_of_the_Russian_Air_Force.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
    "title": "File:Sukhoi T-50 at the MAKS-2013 (01).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3ASukhoi_T-50_at_the_MAKS-2013_%2801%29.jpg",
    "licence": "Public domain",
@@ -203,6 +219,13 @@
   {
    "title": "File:Sukhoi T-50 in 2011 (2).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3ASukhoi_T-50_in_2011_%282%29.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Dmitry Zherdin"
+  },
+  {
+   "title": "File:Sukhoi T-50 in 2011 (3).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ASukhoi_T-50_in_2011_%283%29.jpg",
    "licence": "CC BY-SA 3.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
    "author": "Dmitry Zherdin"
@@ -236,11 +259,46 @@
    "author": "Aleksandr Markin"
   },
   {
+   "title": "File:T-50 PAK FA (7842681794).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AT-50_PAK_FA_%287842681794%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Aleksandr Markin"
+  },
+  {
    "title": "File:T-50 PAK FA - MAKS-2013Firstpixflights01.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AT-50_PAK_FA_-_MAKS-2013Firstpixflights01.jpg",
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:T-50 PAK FA - MAKS-2013Firstpixflights03.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AT-50_PAK_FA_-_MAKS-2013Firstpixflights03.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:T-50 PAK FA.Lifting (9685067743).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AT-50_PAK_FA.Lifting_%289685067743%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Aleksandr Markin"
+  },
+  {
+   "title": "File:T-50-2 (7782446696).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AT-50-2_%287782446696%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Dmitry Terekhov from Odintsovo, Russian Federation"
+  },
+  {
+   "title": "File:Trio in flight (6073734955).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATrio_in_flight_%286073734955%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Aleksandr Markin"
   }
  ]
 }

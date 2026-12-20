@@ -1,0 +1,85 @@
+{
+ "id": "fra-leclerc",
+ "country": "FRA",
+ "kind": "tank",
+ "name": "Leclerc",
+ "ko": "르클레르",
+ "size": {
+  "length": 9.87,
+  "width": 3.6,
+  "height": 2.53,
+  "calibre": 0.12
+ },
+ "has": {
+  "autoloader": true,
+  "station": true,
+  "wedge": true
+ },
+ "count": {
+  "wheels": 6
+ },
+ "k": {
+  "high": 1,
+  "long": 0.8,
+  "deck": 0.6,
+  "clear": 0.1855,
+  "nose": 0.3678,
+  "glacis": 0.042,
+  "under": 0.1274,
+  "brow": 0.0176,
+  "engine": 0.068,
+  "engineFrom": -0.2,
+  "tail": 0.0088,
+  "body": 0.93,
+  "ring": -0.01,
+  "turFront": 0.3424,
+  "turRear": 0.36,
+  "turWide": 0.88,
+  "turNose": 0.4622,
+  "turTail": 0.788,
+  "shoulderF": 0.086,
+  "shoulderR": -0.1358,
+  "turLean": 0.109,
+  "bustle": 0.05,
+  "roofFront": 0.1938,
+  "roofMid": 0.102,
+  "roofRear": 0.02,
+  "wedge": 0.4102,
+  "rake": 0.0912,
+  "chin": -0.02,
+  "gunY": 0.5,
+  "over": 0.22,
+  "evac": 0.49,
+  "wheelR": 0.1308,
+  "first": 0.33,
+  "last": -0.288,
+  "idler": 0.4305,
+  "idlerY": 0.334,
+  "drive": -0.4021,
+  "driveY": 0.3188,
+  "track": 0.2,
+  "skirt": 0.259,
+  "skirtFront": 0.492,
+  "skirtBack": -0.436,
+  "cupX": 0.2,
+  "cupZ": -0.02,
+  "top": 0.08
+ },
+ "paint": {
+  "colors": [
+   "#3c3c32",
+   "#6d675c",
+   "#647b48"
+  ],
+  "seed": 8818,
+  "dust": 0.5,
+  "wear": 0.5,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.562,
+   0.595
+  ],
+  "scale": 0.91
+ }
+}
