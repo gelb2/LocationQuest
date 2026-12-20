@@ -40,103 +40,44 @@
  },
  "wheels": null,
  "check": {
-  "overlap": 0.8802,
-  "photos": 16,
+  "overlap": 0.8753,
+  "whole": 0.8508,
+  "photos": 6,
   "views": [
    "뒤",
    "뒤비스듬",
    "앞",
-   "앞비스듬",
-   "옆"
+   "앞비스듬"
   ],
   "gaps": {
-   "width": 0.029,
+   "width": 0.0049,
    "height": 0.0
   },
   "parts": [
-   506,
-   99,
-   30
+   501,
+   153,
+   48
   ],
   "triangles": [
-   52228,
-   7208,
-   2396
+   46836,
+   8616,
+   3104
   ],
-  "wrong": [
-   "겹침: 평균 겹침 0.880(기준 0.92)"
-  ]
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
  },
  "photos": [
-  {
-   "title": "File:Japanese Type10 Tank Side View.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJapanese_Type10_Tank_Side_View.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "STRONGlk7"
-  },
-  {
-   "title": "File:JGSDF Type 10 Tank (99-0239, Prototype No.3) front view at Camp Fuji October 5, 2025.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_10_Tank_%2899-0239%2C_Prototype_No.3%29_front_view_at_Camp_Fuji_October_5%2C_2025.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Hunini"
-  },
   {
    "title": "File:JGSDF Type 10 tank front view.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_10_tank_front_view.jpg",
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Z3144228"
-  },
-  {
-   "title": "File:Training demonstration of the JGSDF 1st Tank Battalion's Type 10 tank at the 1st Division founding anniversary event -01.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ATraining_demonstration_of_the_JGSDF_1st_Tank_Battalion%27s_Type_10_tank_at_the_1st_Division_founding_anniversary_event_-01.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "https://www.mod.go.jp/gsdf/ 陸上自衛隊"
-  },
-  {
-   "title": "File:Training demonstration of the JGSDF 1st Tank Battalion's Type 10 tank at the 1st Division founding anniversary event -02.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ATraining_demonstration_of_the_JGSDF_1st_Tank_Battalion%27s_Type_10_tank_at_the_1st_Division_founding_anniversary_event_-02.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "https://www.mod.go.jp/gsdf/ 陸上自衛隊"
-  },
-  {
-   "title": "File:Type 10 tank belonging to JGSDF 71st Tank Regiment.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AType_10_tank_belonging_to_JGSDF_71st_Tank_Regiment.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "https://www.mod.go.jp/gsdf/ 陸上自衛隊"
-  },
-  {
-   "title": "File:Type 10 tank belonging to the JGSDF 71st Tank Regiment.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AType_10_tank_belonging_to_the_JGSDF_71st_Tank_Regiment.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "https://www.mod.go.jp/gsdf/ 陸上自衛隊"
-  },
-  {
-   "title": "File:Type10MBT.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AType10MBT.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "T.Goto"
-  },
-  {
-   "title": "File:JGSDF Type 10 tank breaks.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_10_tank_breaks.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Z3144228"
-  },
-  {
-   "title": "File:JGSDF Type 10.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_10.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Toshinori baba"
   },
   {
    "title": "File:JGSDF Type10 tank 20120527-03.JPG",
@@ -160,90 +101,6 @@
    "author": "Toshinori baba"
   },
   {
-   "title": "File:Japanese soldiers prepare a Type 10 main battle tank for a maneuver training exercise during Rising Thunder 2014 at the Yakima Training Center, Wash., Sept 140903-A-BX700-002.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJapanese_soldiers_prepare_a_Type_10_main_battle_tank_for_a_maneuver_training_exercise_during_Rising_Thunder_2014_at_the_Yakima_Training_Center%2C_Wash.%2C_Sept_140903-A-BX700-002.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "SGT Cody Quinn"
-  },
-  {
-   "title": "File:Japanese Type10 and Type74 Tanks.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJapanese_Type10_and_Type74_Tanks.JPG",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "STRONGlk7"
-  },
-  {
-   "title": "File:Prototype Type 10 (JGSDF Public Information Center).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3APrototype_Type_10_%28JGSDF_Public_Information_Center%29.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "KyūMaruOtami"
-  },
-  {
-   "title": "File:Type 10 grenade drawing.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AType_10_grenade_drawing.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "US War Department"
-  },
-  {
-   "title": "File:Type10MBT (cropped).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AType10MBT_%28cropped%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "T.Goto"
-  },
-  {
-   "title": "File:10式戦車 (8465388990).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A10%E5%BC%8F%E6%88%A6%E8%BB%8A_%288465388990%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "JGSDF"
-  },
-  {
-   "title": "File:20211127 shisastu 06 (cropped).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A20211127_shisastu_06_%28cropped%29.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "内閣官房内閣広報室"
-  },
-  {
-   "title": "File:20211127 shisastu 06.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A20211127_shisastu_06.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "内閣官房内閣広報室"
-  },
-  {
-   "title": "File:23 03 095 富士総合火力演習・そうかえん 34.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A23_03_095_%E5%AF%8C%E5%A3%AB%E7%B7%8F%E5%90%88%E7%81%AB%E5%8A%9B%E6%BC%94%E7%BF%92%E3%83%BB%E3%81%9D%E3%81%86%E3%81%8B%E3%81%88%E3%82%93_34.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Rikujojieitai Boueisho"
-  },
-  {
-   "title": "File:23 03 098 富士総合火力演習・そうかえん 85.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A23_03_098_%E5%AF%8C%E5%A3%AB%E7%B7%8F%E5%90%88%E7%81%AB%E5%8A%9B%E6%BC%94%E7%BF%92%E3%83%BB%E3%81%9D%E3%81%86%E3%81%8B%E3%81%88%E3%82%93_85.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Rikujojieitai Boueisho"
-  },
-  {
-   "title": "File:JGSDF 71st Tank Regiment.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_71st_Tank_Regiment.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "あおのひーたん"
-  },
-  {
-   "title": "File:JGSDF Western Army Tank Unit communder.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Western_Army_Tank_Unit_communder.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "あおのひーたん"
-  },
-  {
    "title": "File:Soukaen 10shiki IMG 3330.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3ASoukaen_10shiki_IMG_3330.jpg",
    "licence": "CC BY-SA 4.0",
@@ -251,43 +108,8 @@
    "author": "雑用部"
   },
   {
-   "title": "File:前段8・戦車火力10-3 10式戦車・離脱 富士総合火力演習・そうかえん 64.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%E5%89%8D%E6%AE%B58%E3%83%BB%E6%88%A6%E8%BB%8A%E7%81%AB%E5%8A%9B10-3_10%E5%BC%8F%E6%88%A6%E8%BB%8A%E3%83%BB%E9%9B%A2%E8%84%B1_%E5%AF%8C%E5%A3%AB%E7%B7%8F%E5%90%88%E7%81%AB%E5%8A%9B%E6%BC%94%E7%BF%92%E3%83%BB%E3%81%9D%E3%81%86%E3%81%8B%E3%81%88%E3%82%93_64.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Rikujojieitai Boueisho"
-  },
-  {
-   "title": "File:富士駐屯地で走行する10式戦車.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%E5%AF%8C%E5%A3%AB%E9%A7%90%E5%B1%AF%E5%9C%B0%E3%81%A7%E8%B5%B0%E8%A1%8C%E3%81%99%E3%82%8B10%E5%BC%8F%E6%88%A6%E8%BB%8A.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Aki0108"
-  },
-  {
-   "title": "File:駒門移駐.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%E9%A7%92%E9%96%80%E7%A7%BB%E9%A7%90.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Aki0108"
-  },
-  {
    "title": "File:１０式戦車 (1) (cropped).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3A%EF%BC%91%EF%BC%90%E5%BC%8F%E6%88%A6%E8%BB%8A_%281%29_%28cropped%29.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Rikujojieitai Boueisho （ 陸上自衛隊 / Japan Ground Self-Defense Force）"
-  },
-  {
-   "title": "File:１０式戦車 (1).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%EF%BC%91%EF%BC%90%E5%BC%8F%E6%88%A6%E8%BB%8A_%281%29.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Rikujojieitai Boueisho （ 陸上自衛隊 / Japan Ground Self-Defense Force）"
-  },
-  {
-   "title": "File:１０式戦車・平成２５年度自衛隊記念日観閲式・車両行進（戦車部隊）(1).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%EF%BC%91%EF%BC%90%E5%BC%8F%E6%88%A6%E8%BB%8A%E3%83%BB%E5%B9%B3%E6%88%90%EF%BC%92%EF%BC%95%E5%B9%B4%E5%BA%A6%E8%87%AA%E8%A1%9B%E9%9A%8A%E8%A8%98%E5%BF%B5%E6%97%A5%E8%A6%B3%E9%96%B2%E5%BC%8F%E3%83%BB%E8%BB%8A%E4%B8%A1%E8%A1%8C%E9%80%B2%EF%BC%88%E6%88%A6%E8%BB%8A%E9%83%A8%E9%9A%8A%EF%BC%89%281%29.jpg",
    "licence": "CC BY 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
    "author": "Rikujojieitai Boueisho （ 陸上自衛隊 / Japan Ground Self-Defense Force）"
