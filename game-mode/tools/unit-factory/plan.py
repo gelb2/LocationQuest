@@ -73,14 +73,14 @@ def run(unit, output):
         raise ValueError('외곽선 자료를 게임 기종 값에 먼저 등록한다')
     with TemporaryDirectory(prefix='plan-', dir=output.parent) as scratch:
         scratch = Path(scratch)
-        panels = {name: {'w': 864, 'h': 610, 'k': 760, 'tx': 432, 'ty': 305,
+        panels = {name: {'w': 864, 'h': 800, 'k': 760, 'tx': 432, 'ty': 400,
                          'path': str(scratch / f'{name}.raw')} for name in VIEWS}
         photos = photo_pairs(unit, plan, scratch)
         request, response = scratch / 'job.json', scratch / 'landmarks.json'
         write(request, {'spec': spec, 'plan': plan, 'panels': panels, 'photos': [v for _, _, v in photos]})
         node('plan.mjs', request, response)
         made = read(response)
-        sheet = Image.new('RGB', (2664, 1320), (253, 252, 249))
+        sheet = Image.new('RGB', (2664, 1510), (253, 252, 249))
         pen = ImageDraw.Draw(sheet)
         pen.text((24, 14), f'{unit["name"]}   겹친 면은 회색 · 벗어난 면은 붉은색', INK, font=font(32))
         rows, scores = [], {}
@@ -103,19 +103,19 @@ def run(unit, output):
         for i, (name, photo, shot) in enumerate(photos):
             x = 24 + 880 * i
             model = Image.frombytes('L', (shot['w'], shot['h']), Path(shot['path']).read_bytes())
-            sheet.paste(fit(photo, 432, 270, PAPER), (x, 746))
-            sheet.paste(model.convert('RGB'), (x + 432, 746))
-            pen.text((x, 711), f'실기 {i + 1}  /  같은 방향의 모형', INK, font=font(25))
-            pen.text((x, 1025), name.removeprefix('File:')[:82], INK, font=font(16))
+            sheet.paste(fit(photo, 432, 270, PAPER), (x, 936))
+            sheet.paste(model.convert('RGB'), (x + 432, 936))
+            pen.text((x, 901), f'실기 {i + 1}  /  같은 방향의 모형', INK, font=font(25))
+            pen.text((x, 1215), name.removeprefix('File:')[:82], INK, font=font(16))
         errors = [r for r in rows if r['error'] > (.01 if r['unit'] == 'length' else 1)]
         passed = bool(rows) and not errors and all(scores.get(v, 0) >= .97 for v in ('top', 'side')) and len(photos) >= 3
-        pen.text((24, 1085), f'판정 {"통과" if passed else "미달"}  ·  기준점·각도 {len(rows)}개 중 {len(errors)}개 초과  ·  실기 사진 {len(photos)}장',
+        pen.text((24, 1275), f'판정 {"통과" if passed else "미달"}  ·  기준점·각도 {len(rows)}개 중 {len(errors)}개 초과  ·  실기 사진 {len(photos)}장',
                  INK, font=font(28))
         for i, r in enumerate(errors[:16]):
-            place = (24 + 660 * (i % 4), 1132 + 36 * (i // 4))
+            place = (24 + 660 * (i % 4), 1322 + 36 * (i // 4))
             error = f'{r["error"]:.2%}' if r['unit'] == 'length' else f'{r["error"]:.2f}°'
             pen.text(place, f'{VIEWS[r["view"]]} · {r["name"]}  {error}', INK, font=font(20))
-        sheet.crop((0, 0, 2664, 1290 if errors else 1140)).save(output, quality=94)
+        sheet.crop((0, 0, 2664, 1480 if errors else 1330)).save(output, quality=94)
         write(output.with_suffix('.json'), {'unit': key, 'overlap': scores, 'passed': passed,
                                             'landmarks': rows, 'photos': [name for name, _, _ in photos]})
         say(f'{unit["name"]} · 위 {scores["top"]:.2%} · 옆 {scores["side"]:.2%} · 앞 {scores["front"]:.2%} · {output}')

@@ -23,7 +23,7 @@ function landmark({ part, section, corner, vertex, point, mirror }) {
   }
   const radians = angle => angle * Math.PI / 180;
   if (vertex !== undefined) {
-    const [x, z] = shape.plan[vertex];
+    const [x, z] = shape.plan.at(vertex);
     const width = Math.max(...shape.plan.map(([a]) => Math.abs(a)));
     point = [x, x * Math.tan(radians(shape.dihedral ?? 0)) - (shape.droop ?? 0) * (x / width) ** 2, z];
   }
