@@ -48,7 +48,7 @@ export class SoundLibrary {
         priority: e.priority ?? 5,
         refDistance: e.refDistance ?? 18,
         rolloff: e.rolloff ?? 1.2,
-        lowpass: e.lowpass ?? 0,               // Hz. 반복음에서 이 위를 자른다
+        lowpass: e.lowpass ?? 0,               // Hz. 이 위를 자른다
       });
     }
     if (this.defs.size) this.state = 'listed';
@@ -149,12 +149,18 @@ export class SoundLibrary {
     const g = ctx.createGain(); g.gain.value = level;
     let tail = g;
     if (pan !== 0 && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); tail = p; }
-    src.connect(g); tail.connect(master);
+    this._cut(src, def.lowpass).connect(g); tail.connect(master);
     const voice = { src, gain: g, name, priority: def.priority };
     list.push(voice);
     src.onended = () => { const i = list.indexOf(voice); if (i >= 0) list.splice(i, 1); try { tail.disconnect(); } catch { /* 이미 끊김 */ } };
     src.start(ctx.currentTime + delay);
     return true;
+  }
+
+  /** `hz` 위를 가파르게 자른다(8차). 0 이면 그대로 잇는다. */
+  _cut(node, hz) {
+    for (const q of hz ? [0.51, 0.6, 0.9, 2.56] : []) { const cut = this.owner.ctx.createBiquadFilter(); cut.type = 'lowpass'; cut.frequency.value = hz; cut.Q.value = q; node.connect(cut); node = cut; }
+    return node;
   }
 
   _weakest(priority) {
@@ -184,8 +190,7 @@ export class SoundLibrary {
     src.playbackRate.value = rate;
     const g = ctx.createGain(); g.gain.value = 0.0001;
     const pan = ctx.createStereoPanner?.();
-    let head = src;
-    for (let i = 0; def.lowpass && i < 4; i++) { const cut = ctx.createBiquadFilter(); cut.type = 'lowpass'; cut.frequency.value = def.lowpass; cut.Q.value = [0.51, 0.6, 0.9, 2.56][i]; head.connect(cut); head = cut; }
+    const head = this._cut(src, def.lowpass);
     head.connect(g); if (pan) { g.connect(pan); pan.connect(out); } else g.connect(out);
     src.start(0, start);
     const set = (v, r) => {

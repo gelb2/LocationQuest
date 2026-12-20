@@ -5,6 +5,7 @@ import { shotsIn } from '../mapped/shots.js';
 import { hashId } from '../mapped/spatial.js';
 import { within } from '../mapped/stop-sites.js';
 import { chiseled, seeded } from './mesh-utils.js';
+import { ownership } from './geometry.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { bench } from './pocket-parks.js';
@@ -332,6 +333,9 @@ function coach(parts, x, z, tone, turn = 0) {
   }
 }
 
+/** 승강장에 선 고속버스 두 대: [x, z, 띠 색, 방향]. */
+const coachesOf = ({ width, look }) => [[-width / 2 + 2.2, 6.7, '#2f8a5a', 0], [3.6, 8, look.accent, Math.PI / 2]];
+
 /** People about a door, the first ones most often. Each is [x, y, z, turn, clothes, pose, more]. */
 function folk(parts, time, list) {
   list.slice(0, Math.max(1, Math.round(list.length * (share[time] ?? 1)))).forEach(([x, y, z, turn, look, pose = 'stand', more]) => {
@@ -502,8 +506,8 @@ const styles = {
       parts.box([.18, .3, reach - .2], [x, top - .12, (reach - .2) / 2], '#9aa0a3', painted);
     }
     for (const x of [-9.4, -5.2, -1.0]) bench(parts, [x, .22, 3.0], 0, 2.2);
-    coach(parts, -half + 2.2, edge + .5, '#2f8a5a');
-    coach(parts, 3.6, edge + 1.8, look.accent, Math.PI / 2);
+    // 전투를 켠 지도는 탱크가 밟을 수 있게 버스를 낱개로 세운다(assembleCivicFronts).
+    if (!ownership.on) for (const row of coachesOf(plan)) coach(parts, ...row);
     folk(parts, time, [
       [-4.9, .22, 1.0, Math.PI, 6, 'stand', { bag: '#4a6b52' }], [-1.5, .69, 3.0, 0, 2, 'sit'], [3.4, .22, 4.9, -.6, 1, 'stand', { case: '#3c5a7a' }], [-4.8, .69, 3.0, 0, 5, 'sit', { skirt: '#3b3f52' }],
       [-4.9, .22, 2.0, Math.PI, 3, 'stand', { case: '#56606a' }], [1.6, .22, 5.0, -.3, 7, 'phone'], [-9.8, .69, 3.0, 0, 4, 'sit'], [-.5, .69, 3.0, 0, 0, 'sit'],
@@ -667,6 +671,14 @@ export function assembleCivicFronts(group, fronts, ground, { sheet, prints, unli
     let built;
     const body = () => built ??= styles[plan.look.style](plan, time);
     crowd(group, () => body().parts.build(), solid, matrix, { range });
+    if (ownership.on && plan.look.style === 'terminal') for (const [x, z, tone, turn] of coachesOf(plan)) {
+      const parts = new Parts(), at = new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z).premultiply(matrix[0]).multiply(new THREE.Matrix4().makeTranslation(0, 0, 5.6));
+      coach(parts, 0, -5.6, tone);
+      const mesh = new THREE.InstancedMesh(parts.build(), solid, 1);
+      mesh.setMatrixAt(0, at);
+      mesh.name = 'Coach'; mesh.userData.look = tone; mesh.userData.range = range; mesh.castShadow = mesh.receiveShadow = true;
+      group.add(mesh);
+    }
     // Custom shells already have glazing. Their entrance uses just the opaque inserts.
     if (!plan.custom) crowd(group, () => panes(body().glassy), clear, matrix, { range, cast: false });
     const quads = which => sheet.quads(body().signs.filter(({ print }) => (print === 'letters') === which).map(({ at, size, print }) => ({ at, size, run: [1, 0], box: print === 'notices' ? signs.notices : signs[print][index] })));
