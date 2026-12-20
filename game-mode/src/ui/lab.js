@@ -20,10 +20,6 @@ function shown(spec) {
 }
 const units = [
   ...[...made.values()].map(spec => ({ id: spec.id, label: `${labelOf(spec)} (${spec.ko})`, show: () => shown(spec) })),
-  { id: 'heavy', label: '적 주력전차', show: () => addEnemyInstance({ kind: 'heavy', x: 0, z: 26, rotY: Math.PI, stationary: true }) },
-  { id: 'light', label: '적 장갑차', show: () => addEnemyInstance({ kind: 'light', x: 0, z: 26, rotY: Math.PI, stationary: true }) },
-  { id: 'air', label: '적 헬기', show: () => addEnemyInstance({ kind: 'air', x: 0, y: 7, z: 26, rotY: Math.PI, stationary: true }) },
-  { id: 'jet', label: '전투기', show: () => { const jm = buildFighterJetMesh(); jm.root.position.set(0, 7, 26); enemyGroup.add(jm.root); return jm.root; } },
 ];
 
 function clearStage() {

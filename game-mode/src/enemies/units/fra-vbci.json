@@ -1,0 +1,80 @@
+{
+ "id": "fra-vbci",
+ "country": "FRA",
+ "kind": "carrier",
+ "name": "VBCI",
+ "ko": "VBCI",
+ "size": {
+  "length": 7.6,
+  "width": 2.98,
+  "height": 3.0,
+  "calibre": 0.025
+ },
+ "has": {
+  "wheeled": true,
+  "turret": true
+ },
+ "count": {
+  "wheels": 4
+ },
+ "k": {
+  "high": 1,
+  "long": 1,
+  "roof": 0.78,
+  "clear": 0.183,
+  "nose": 0.544,
+  "glacis": 0.2398,
+  "under": 0.0835,
+  "rear": 0.034,
+  "rise": 0.0837,
+  "waist": 0.72,
+  "lean": 0.181,
+  "belly": 0.054,
+  "body": 1,
+  "chin": 0.5,
+  "blunt": 0.0522,
+  "rearCut": 0.116,
+  "crown": 0.0046,
+  "wheelR": 0.218,
+  "first": 0.34,
+  "last": -0.32,
+  "pairA": 0.011,
+  "pairB": -0.0098,
+  "tread": 0.1365,
+  "idler": 0.42,
+  "idlerY": 0.3,
+  "drive": -0.43,
+  "driveY": 0.3,
+  "track": 0.16,
+  "skirt": 0.36,
+  "skirtFront": 0.44,
+  "skirtBack": -0.44,
+  "ring": 0,
+  "turLong": 0.317,
+  "turWide": 0.675,
+  "turHigh": 0.2,
+  "turSlope": 0.1856,
+  "turShift": 0.5116,
+  "over": 0.1,
+  "gunY": 0.5,
+  "top": 0.05,
+  "offset": -0.0024
+ },
+ "paint": {
+  "colors": [
+   "#b1a489",
+   "#69686c",
+   "#19181f"
+  ],
+  "seed": 5068,
+  "dust": 0.45,
+  "wear": 0.42,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.561,
+   0.633
+  ],
+  "scale": 0.7
+ }
+}

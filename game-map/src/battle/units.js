@@ -6,12 +6,12 @@ import { armorMat, pbr, trackBandMatL, trackBandMatR } from '../../../game-mode/
 import { barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, podTubeCells, radarRig, rightMissilePod, shtoraHalo, tankRoot, trackShoeMesh, turretYaw, wheelMeshes } from '../../../game-mode/src/tank/hull.js';
 import { hardpoints, weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { steeringPolicy } from '../../../game-mode/src/tank/steering.js';
-import { applyScorchedWreckMaterials, charsDark, crushedWrecks, enemies, enemyApcMat, enemyGroup, enemyHeliMat, enemyMbtMat, enemyTireMat } from '../../../game-mode/src/enemies/assets.js';
+import { applyScorchedWreckMaterials, charsDark, crushedWrecks, enemies, enemyGroup } from '../../../game-mode/src/enemies/assets.js';
 import { concreteDebris } from '../../../game-mode/src/world/buildings.js';
 import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
 import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
-import { fuse, fusedMaterial, rollingMaterial } from './merge.js';
+import { fuse, fusedMaterial } from './merge.js';
 import { camera, layer, scene } from './scene.js';
 import { skinOf } from '../../../game-mode/src/enemies/factory/unit.js';
 import { specOf } from '../../../game-mode/src/enemies/units/index.js';
@@ -47,17 +47,16 @@ const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainR
 const leaves = ['hpGroup', 'muzzleFlash', 'mgFlash', 'coaxFlash', 'trackShoeMesh', 'navStrobe'];
 
 /** 한 종류의 본. 한 번 만들어 합치고, 유닛은 같은 지오메트리를 나눠 쓰는 사본이다. 기종 값으로 지은 유닛은 가까이·중간·멀리 세 벌의 지오메트리를 갖는다. */
-function template(kind, fused, tire) {
+function template(kind, fused) {
   const build = tier => {
     const unit = kind === 'jet' ? buildFighterJetMesh(tier) : createEnemyMesh(kind, tier), { root } = unit, wheels = new Map();
     root.updateMatrixWorld(true);
     for (const wheel of unit.wheels ?? []) { const { y, z } = local(wheel, root); wheel.traverse(object => { if (object.isMesh) wheels.set(object, { y, z, k: wheel.userData.k ?? 1 }); }); }
-    fuse(root, { moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? []].filter(Boolean)), leave: new Set([...leaves.map(key => unit[key]), ...unit.abCones ?? []].filter(Boolean)), wheels, rolled: new Map([[enemyTireMat, tire]]), dark: charsDark, fused });
+    fuse(root, { moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? []].filter(Boolean)), leave: new Set([...leaves.map(key => unit[key]), ...unit.abCones ?? []].filter(Boolean)), wheels, dark: charsDark, fused });
     if (unit.shadowMesh) fuse(unit.shadowMesh, { fused });
     return unit;
   };
   const unit = build(0);
-  if (!unit.spec) return unit;
   // 먼 단계의 지오메트리를 같은 무리·같은 재질의 메쉬에 걸어 둔다. 그림자는 늘 중간 단계로 그린다.
   const anchors = made => new Map([['root', made.root], ...parts.map(key => [key, made[key]]), ...(made.pylonBombs ?? []).map((bomb, i) => ['bomb' + i, bomb])].filter(([, at]) => at)), pieces = made => { const found = new Map(); for (const [key, at] of anchors(made)) for (const mesh of at.children) if (mesh.userData.part) found.set(key + mesh.userData.part + (mesh.userData.rolls ? 'r' : ''), mesh); return found; };
   const near = pieces(unit), far = [1, 2].map(tier => pieces(build(tier)));
@@ -121,11 +120,10 @@ function copyOf(unit) {
 }
 
 export function stockUnits() {
-  const tire = rollingMaterial(enemyTireMat);
-  const old = { heavy: enemyMbtMat, light: enemyApcMat, air: enemyHeliMat, jet: enemyHeliMat }, maps = Object.fromEntries(Object.entries(old).map(([kind, material]) => { const spec = specOf(kind); return [kind, fusedMaterial(spec?.id ?? kind, spec ? skinOf(spec).paint : material, pbr.normalMap)]; }));
+  const maps = Object.fromEntries(['heavy', 'light', 'air', 'jet'].map(kind => [kind, fusedMaterial(specOf(kind).id, skinOf(specOf(kind)).paint, pbr.normalMap)]));
   const kept = { heavy: 8, light: 8, air: 5, jet: 2 }, kinds = {}, owner = new Map();
   for (const kind in kept) {
-    const unit = template(kind, maps[kind], tire);
+    const unit = template(kind, maps[kind]);
     kinds[kind] = { unit, free: Array.from({ length: kept[kind] }, () => copyOf(unit)) };
   }
   late.takeUnit = kind => {

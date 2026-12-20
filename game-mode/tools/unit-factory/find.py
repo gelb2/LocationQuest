@@ -119,8 +119,8 @@ OLDER = re.compile(r'prototype|\bXM-?1\b|\b19[4-8]\d\b|pre-?production|demonstra
 OTHER = re.compile(r'\bvs\.?\b|versus|comparison|compared|silhouette|mock-?up|concept|export|variant table|icon\b', re.I)
 
 
-# K21 처럼 짧은 이름은 다른 물건도 쓴다. 이때는 군대 이야기가 함께 적힌 사진만 그 기종으로 본다.
-ARMS = re.compile(r'army|armou?r|militar|infantry|brigade|\bROK|tank|fighting vehicle|soldier|marine|regiment|battalion|육군|국방|장갑|戦車|自衛隊|陸自|駐屯|装甲|坦克|Bundeswehr|air force|aircraft|fighter|helicopter', re.I)
+# 같은 이름을 다른 물건도 쓴다(K21 경찰차, Type 10 승용차). 군대 이야기가 함께 적힌 사진만 그 기종으로 본다.
+ARMS = re.compile(r'army|armou?r|militar|infantry|brigade|\bROK|tank|fighting vehicle|soldier|marine|regiment|battalion|육군|국방|장갑|戦車|自衛隊|陸自|駐屯|装甲|坦克|Bundeswehr|air force|aircraft|fighter|helicopter|helikopter|hubschrauber|flugzeug|gunship|air ?show|\bAFV|\bAPC|\bIFV|\bMBT|\bchar\b|véhicule|Panzer|JGSDF|weapon|guns?\b|defen[cs]e|parade|военн|танк', re.I)
 
 
 # 바퀴 수를 말하는 글귀. 다른 나라말 글에 더 자주 적혀 있다.
@@ -211,11 +211,24 @@ def more(unit, have):
     return out
 
 
+def german(title, dims):
+    """영문 제원표에 없는 치수는 독일어 글의 제원표에서 채운다."""
+    page = next(iter(api('en.wikipedia.org', titles=title, prop='langlinks', lllimit=500)['query']['pages'].values())); link = next((l['*'] for l in page.get('langlinks', []) if l['lang'] == 'de'), None)
+    if not link: return
+    other = next(iter(api('de.wikipedia.org', titles=link, prop='revisions', rvprop='content|ids', rvslots='main')['query']['pages'].values())); rev = other['revisions'][0]; text = rev['slots']['main']['*']
+    for word, name in (('Länge', 'length'), ('Breite', 'width'), ('Höhe', 'height'), ('Spannweite', 'span')):
+        hit = re.search(r'^\s*\|\s*' + word + r'\s*=\s*([^\n]*)', text, re.M); got = hit and re.search(r'(\d+(?:,\d+)?)\s*(?:&nbsp;|\s)*(mm|m)?', hit[1])
+        if got and name not in dims:
+            value = float(got[1].replace(',', '.')); value = value / 1000 if got[2] == 'mm' or value > 100 else value
+            dims[name] = {'value': round(value, 3), 'from': f'위키백과(de) {link} 판 {rev["revid"]}'}
+
+
 def run(unit, options):
     home = folder(unit)
     title, rev, text, item = article_of(unit)
     if not title: raise RuntimeError('제원표가 있는 위키백과 글을 찾지 못했다')
     dims, commons = sizes(unit, title, rev, text, item)
+    if not {'length', 'width' if unit['kind'] in ('tank', 'carrier') else 'length', 'height'} <= set(dims): german(title, dims)
     if unit['kind'] in ('tank', 'carrier') and not re.search(r'8\s*(x|×)\s*8|6\s*(x|×)\s*6', text[:12000]):
         told = road_wheels(title, text)
         if told: dims['road-wheels'] = told
@@ -232,7 +245,7 @@ def run(unit, options):
             meta = {k: html.unescape(re.sub(r'<[^>]+>', ' ', str(v.get('value', '')))).strip() for k, v in info['extmetadata'].items()}
             licence = meta.get('LicenseShortName', '')
             if not FREE.search(licence): unknown += 1; continue
-            if max(len(m) for m in marks) <= 4 and not ARMS.search(name + ' ' + meta.get('ImageDescription', '') + ' ' + meta.get('Categories', '')): continue
+            if not ARMS.search(name + ' ' + meta.get('ImageDescription', '') + ' ' + meta.get('Categories', '')): continue
             if info['width'] < 1000 or info['height'] < 300: continue
             path = home / 'photos' / f'{digest([name])}{".png" if name.lower().endswith(("svg", "png")) else ".jpg"}'
             if not path.is_file():

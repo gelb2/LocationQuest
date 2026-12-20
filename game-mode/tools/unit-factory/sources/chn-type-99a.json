@@ -1,0 +1,114 @@
+{
+ "unit": "chn-type-99a",
+ "article": "Type 99 tank",
+ "revision": 1382270534,
+ "wikidata": "Q645845",
+ "sizes": {
+  "hull": {
+   "value": 7.6,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "length": {
+   "value": 11.0,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "width": {
+   "value": 3.7,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "height": {
+   "value": 2.35,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "calibre": {
+   "value": 0.125,
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "drive": {
+   "value": "  Torsion bar suspension  ",
+   "from": "위키백과 Type 99 tank 판 1382270534"
+  },
+  "road-wheels": {
+   "value": 6,
+   "from": "위키백과(en) Type 99 tank: six rubber-tired road wheels"
+  }
+ },
+ "traits": {
+  "era": "welded turret with applique and modular composite/reactive armor",
+  "autoloader": "3 (commander, driver, gunner)<ref name=\"u",
+  "wedge": "pre-production prototype. The tank features a new wedge-shaped turret and applique armor panels",
+  "wheels": "위키백과(en) Type 99 tank: six rubber-tired road wheels"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8288,
+  "photos": 6,
+  "views": [
+   "뒤비스듬",
+   "앞",
+   "앞비스듬"
+  ],
+  "gaps": {
+   "width": 0.0054,
+   "length": 0.0182,
+   "height": 0.0
+  },
+  "parts": [
+   618,
+   187,
+   32
+  ],
+  "triangles": [
+   57180,
+   10160,
+   2556
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.829(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:ZTZ-99A tank front right 20170902.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZTZ-99A_tank_front_right_20170902.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Tyg728"
+  },
+  {
+   "title": "File:ZTZ-99A tank front 20170902.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZTZ-99A_tank_front_20170902.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Tyg728"
+  },
+  {
+   "title": "File:2024-11-20 Entrance to 99a Akaki Tsereteli Avenue.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2024-11-20_Entrance_to_99a_Akaki_Tsereteli_Avenue.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Yuri Samoylov"
+  },
+  {
+   "title": "File:Type 99 MBT front right.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AType_99_MBT_front_right.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Max Smith"
+  },
+  {
+   "title": "File:Vostok2018-Type 99 tank.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AVostok2018-Type_99_tank.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:ZTZ99B 2025 V-J Parade CNS.png",
+   "page": "https://commons.wikimedia.org/wiki/File%3AZTZ99B_2025_V-J_Parade_CNS.png",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "中国新闻社"
+  }
+ ]
+}

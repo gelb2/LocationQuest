@@ -1,0 +1,79 @@
+{
+ "id": "gbr-typhoon",
+ "country": "GBR",
+ "kind": "jet",
+ "name": "Eurofighter Typhoon",
+ "ko": "타이푼",
+ "size": {
+  "length": 15.96,
+  "span": 10.95,
+  "height": 5.28
+ },
+ "has": {
+  "tailless": true,
+  "canard": true,
+  "chinInlet": true
+ },
+ "count": {
+  "engines": 2,
+  "fins": 1
+ },
+ "k": {
+  "deep": 0.097,
+  "wide": 0.1277,
+  "noseLong": 0.2366,
+  "noseDrop": 0.18,
+  "cabinZ": 0.28,
+  "cabinLong": 0.1852,
+  "cabinUp": 0.8,
+  "spine": 0.1205,
+  "tailDeep": 0.4,
+  "tailWide": 0.4,
+  "inletZ": 0.1376,
+  "inletW": 0.0815,
+  "inletH": 0.0754,
+  "inletY": -0.32,
+  "inletX": 0.372,
+  "wingZ": 0.12,
+  "wingRoot": 0.308,
+  "wingTip": 0.0952,
+  "wingSweep": 0.2,
+  "wingY": -0.098,
+  "lerx": 0.1232,
+  "lerxW": 0.0704,
+  "tailZ": -0.3688,
+  "tailRoot": 0.1481,
+  "tailTip": 0.0447,
+  "tailSweep": 0.1612,
+  "tailSpan": 0.2708,
+  "foreZ": 0.1992,
+  "foreSpan": 0.3,
+  "finZ": -0.28,
+  "finRoot": 0.1616,
+  "finTip": 0.0908,
+  "finSweep": 0.14,
+  "finUp": 0.17,
+  "finX": 0.0508,
+  "cant": 0.35,
+  "nozzle": 0.02,
+  "nozzleZ": -0.462,
+  "apart": 0.022
+ },
+ "paint": {
+  "colors": [
+   "#707172",
+   "#696a6b"
+  ],
+  "seed": 9352,
+  "dust": 0.05,
+  "wear": 0.14,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2,
+  "rough": 0.62,
+  "metal": 0.22
+ }
+}

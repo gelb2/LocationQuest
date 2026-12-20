@@ -1,0 +1,85 @@
+{
+ "id": "chn-type-99a",
+ "country": "CHN",
+ "kind": "tank",
+ "name": "Type 99A",
+ "ko": "99A식",
+ "size": {
+  "hull": 7.6,
+  "length": 11.0,
+  "width": 3.7,
+  "height": 2.35,
+  "calibre": 0.125
+ },
+ "has": {
+  "era": true,
+  "autoloader": true,
+  "wedge": true,
+  "station": false
+ },
+ "count": {
+  "wheels": 6
+ },
+ "k": {
+  "high": 1,
+  "long": 0.8,
+  "deck": 0.6,
+  "clear": 0.14,
+  "nose": 0.4679,
+  "glacis": 0.1956,
+  "under": 0.03,
+  "brow": 0.0288,
+  "engine": 0.076,
+  "engineFrom": -0.3218,
+  "tail": 0.1,
+  "body": 0.93,
+  "ring": -0.01,
+  "turFront": 0.2596,
+  "turRear": 0.4144,
+  "turWide": 0.808,
+  "turNose": 0.576,
+  "turTail": 0.692,
+  "shoulderF": 0.0468,
+  "shoulderR": -0.161,
+  "turLean": 0.1974,
+  "bustle": 0.18,
+  "roofFront": 0.1426,
+  "roofMid": 0,
+  "roofRear": 0.164,
+  "wedge": 0.5822,
+  "rake": 0.0372,
+  "chin": 0.0804,
+  "gunY": 0.5,
+  "over": 0.4,
+  "evac": 0.4937,
+  "wheelR": 0.1359,
+  "first": 0.33,
+  "last": -0.3,
+  "idler": 0.4476,
+  "idlerY": 0.358,
+  "drive": -0.385,
+  "driveY": 0.3727,
+  "track": 0.2,
+  "skirt": 0.2504,
+  "skirtFront": 0.418,
+  "skirtBack": -0.4,
+  "cupX": 0.2,
+  "cupZ": -0.02,
+  "top": 0.08
+ },
+ "paint": {
+  "colors": [
+   "#9eae97",
+   "#576544"
+  ],
+  "seed": 8609,
+  "dust": 0.5,
+  "wear": 0.5,
+  "kind": "pixel",
+  "cut": [
+   0,
+   0.524
+  ],
+  "scale": 0.95
+ }
+}

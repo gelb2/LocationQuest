@@ -31,8 +31,8 @@
  },
  "wheels": null,
  "check": {
-  "overlap": 0.7996,
-  "photos": 11,
+  "overlap": 0.8292,
+  "photos": 10,
   "views": [
    "뒤비스듬",
    "앞비스듬",
@@ -50,7 +50,7 @@
    1316
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.800(기준 0.92)"
+   "겹침: 평균 겹침 0.829(기준 0.92)"
   ]
  },
  "photos": [
@@ -74,6 +74,13 @@
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
    "author": "Oren Rozen"
+  },
+  {
+   "title": "File:Helikopter Serang AH-64E Apache Guardian TNI AD meluncurkan rudal AGM-114R3 Hellfire.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AHelikopter_Serang_AH-64E_Apache_Guardian_TNI_AD_meluncurkan_rudal_AGM-114R3_Hellfire.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Puspenerbad, Indonesian Army Aviation Center"
   },
   {
    "title": "File:A U.S. Army AH-64E Apache helicopter takes off after Soldiers assigned as petroleum supply specialists with the 16th Combat Aviation Brigade, 7th Infantry Division, conduct hot refuel training at Joint Base 131126-A-XP915-002.jpg",
@@ -102,6 +109,13 @@
    "licence": "CC BY-SA 2.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
    "author": "Airwolfhound from Hertfordshire, UK"
+  },
+  {
+   "title": "File:16th Combat Aviation Brigade fly alongside Indonesian partners during Super Garuda Shield 25 (9287559).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A16th_Combat_Aviation_Brigade_fly_alongside_Indonesian_partners_during_Super_Garuda_Shield_25_%289287559%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Pfc. Seu Chan"
   },
   {
    "title": "File:11th MEU Marines Conduct FARP Operations with 82nd CAB (9905676).jpg",
@@ -139,6 +153,13 @@
    "author": "U.S. Army TSAE by Ruediger Hess"
   },
   {
+   "title": "File:Apache in fog (6415166).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AApache_in_fog_%286415166%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Staff Sgt. Garrett Dipuma"
+  },
+  {
    "title": "File:Super Garuda Shield 25 joint land strike (9288111).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3ASuper_Garuda_Shield_25_joint_land_strike_%289288111%29.jpg",
    "licence": "Public domain",
@@ -146,11 +167,11 @@
    "author": "U.S. Army photo by Pfc. Seu Chan"
   },
   {
-   "title": "File:12CAB flight missions at Grafenwoehr Training Area (8664724).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A12CAB_flight_missions_at_Grafenwoehr_Training_Area_%288664724%29.jpg",
+   "title": "File:1-25 ARB heats up training 141905-A-AB123-001-CC.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1-25_ARB_heats_up_training_141905-A-AB123-001-CC.jpg",
    "licence": "Public domain",
    "licenceUrl": "",
-   "author": "U.S. Army photo by Staff Sgt. Randis Monroe"
+   "author": ""
   },
   {
    "title": "File:2023 Royal International Air Tattoo ZM710 (53079558929).jpg",

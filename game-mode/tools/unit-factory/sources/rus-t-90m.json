@@ -1,0 +1,292 @@
+{
+ "unit": "rus-t-90m",
+ "article": "T-90",
+ "revision": 1391640545,
+ "wikidata": "Q192757",
+ "sizes": {
+  "length": {
+   "value": 9.63,
+   "from": "위키백과 T-90 판 1391640545"
+  },
+  "width": {
+   "value": 3.78,
+   "from": "위키백과 T-90 판 1391640545"
+  },
+  "height": {
+   "value": 2.22,
+   "from": "위키백과 T-90 판 1391640545"
+  },
+  "calibre": {
+   "value": 0.125,
+   "from": "위키백과 T-90 판 1391640545"
+  },
+  "drive": {
+   "value": "  Torsion bar  ",
+   "from": "위키백과 T-90 판 1391640545"
+  },
+  "road-wheels": {
+   "value": 6,
+   "from": "위키백과(de) T-90: sechs drehstabgefederten Laufrollen"
+  }
+ },
+ "traits": {
+  "era": "nd APFSDS: 550{{nbsp}}mm + 250–280{{nbsp}}mm with Kontakt-5 = 800–830{{nbsp}}mm<br /> HEAT: 650–8",
+  "autoloader": "3",
+  "station": "hp engine, a Sosna-U gunner sight, a UDP T05BV-1 RWS with a 7.62{{nbsp}}mm machine gun, GLON",
+  "wheels": "위키백과(de) T-90: sechs drehstabgefederten Laufrollen"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8599,
+  "photos": 10,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞",
+   "앞비스듬"
+  ],
+  "gaps": {
+   "width": 0.0053,
+   "height": 0.0009
+  },
+  "parts": [
+   630,
+   193,
+   32
+  ],
+  "triangles": [
+   58276,
+   10356,
+   2556
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.860(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:T-90M MBT Army-2022 2022-08-20 2396.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AT-90M_MBT_Army-2022_2022-08-20_2396.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Mike1979 Russia"
+  },
+  {
+   "title": "File:Army-2023 vehicle showcase 02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmy-2023_vehicle_showcase_02.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:Army-2023 vehicle showcase 16.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmy-2023_vehicle_showcase_16.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:Т-90М з позначками (корма).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A%D0%A2-90%D0%9C_%D0%B7_%D0%BF%D0%BE%D0%B7%D0%BD%D0%B0%D1%87%D0%BA%D0%B0%D0%BC%D0%B8_%28%D0%BA%D0%BE%D1%80%D0%BC%D0%B0%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "RajatonRakkaus"
+  },
+  {
+   "title": "File:Т-90М.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A%D0%A2-90%D0%9C.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Тухачевский"
+  },
+  {
+   "title": "File:2012 Eurosatory Tank2.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2012_Eurosatory_Tank2.JPG",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Copyleft"
+  },
+  {
+   "title": "File:RWS2017-01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARWS2017-01.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:RWS2017-02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARWS2017-02.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:RWS2017-03.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARWS2017-03.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Т-90 (underwater).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A%D0%A2-90_%28underwater%29.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "author": "No machine-readable author provided. Serguei S. Dukachev assumed (based on copyright claims)."
+  },
+  {
+   "title": "File:T-90 Tank model. (49212550578).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AT-90_Tank_model._%2849212550578%29.jpg",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "author": "Mohit S from Mumbai, India"
+  },
+  {
+   "title": "File:Т-90 зр. 1992 з позначками.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A%D0%A2-90_%D0%B7%D1%80._1992_%D0%B7_%D0%BF%D0%BE%D0%B7%D0%BD%D0%B0%D1%87%D0%BA%D0%B0%D0%BC%D0%B8.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "RajatonRakkaus"
+  },
+  {
+   "title": "File:12aprilrehearsal 27.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A12aprilrehearsal_27.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:12aprilrehearsal 28.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A12aprilrehearsal_28.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:12aprilrehearsal 29.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A12aprilrehearsal_29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:13April-Rehersal-Alabino-19.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A13April-Rehersal-Alabino-19.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:13April-Rehersal-Alabino-20.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A13April-Rehersal-Alabino-20.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:2008 Moscow May Parade Rehearsal - T-90 tanks.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2008_Moscow_May_Parade_Rehearsal_-_T-90_tanks.JPG",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "author": "Vovan"
+  },
+  {
+   "title": "File:2008 Moscow May Parade Rehearsal - T-90.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2008_Moscow_May_Parade_Rehearsal_-_T-90.JPG",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "author": "Vovan"
+  },
+  {
+   "title": "File:2008 Moscow Victory Day Parade (59-20).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2008_Moscow_Victory_Day_Parade_%2859-20%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:4mayrehearsal 25.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A4mayrehearsal_25.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:4mayrehearsal 26 (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A4mayrehearsal_26_%28cropped%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:4mayrehearsal 26.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A4mayrehearsal_26.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:9may2015Moscow-29.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A9may2015Moscow-29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:9may2015Moscow-30.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A9may2015Moscow-30.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:9may2015Moscow-35 (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A9may2015Moscow-35_%28cropped%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Alabino220415part1-38.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAlabino220415part1-38.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:April 29th rehearsal of 2014 Victory Day Parade in Moscow (561-13).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AApril_29th_rehearsal_of_2014_Victory_Day_Parade_in_Moscow_%28561-13%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:April 29th rehearsal of 2014 Victory Day Parade in Moscow (561-14).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AApril_29th_rehearsal_of_2014_Victory_Day_Parade_in_Moscow_%28561-14%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:April 9th rehearsal in Alabino of 2014 Victory Day Parade (558-20).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AApril_9th_rehearsal_in_Alabino_of_2014_Victory_Day_Parade_%28558-20%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:April 9th rehearsal in Alabino of 2014 Victory Day Parade (558-21).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AApril_9th_rehearsal_in_Alabino_of_2014_Victory_Day_Parade_%28558-21%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Army2016demo-045.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmy2016demo-045.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  }
+ ]
+}

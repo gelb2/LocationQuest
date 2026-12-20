@@ -87,18 +87,20 @@ def colours(samples, flying, camo):
         if len(lab) < 400: continue
         lab = lab[rng.choice(len(lab), min(3000, len(lab)), replace=False)]; bright.append(np.median(lab, 0)); lab[:, 0] += 128 - bright[-1][0]; pool.append(lab)
     if not pool: return None
-    middle = np.median(np.float32(bright), 0); level = float(np.clip(middle[0] * 1.14, 88, 172))
+    middle = np.median(np.float32(bright), 0); level = float(np.clip(middle[0] * 1.08, 84, 172 if flying else 150))
     for lab, b in zip(pool, bright): lab[:, 1:] += (middle - b)[1:]  # 사진마다 다른 빛깔을 가운데로 맞춘다
     data = np.concatenate(pool); cv2.setRNGSeed(3); _, label, centre = cv2.kmeans(data * weight, 3 if camo else 1, None, ask, 6, cv2.KMEANS_PP_CENTERS); centre = centre / weight; label = label.ravel()
     share = np.bincount(label, minlength=len(centre)) / len(label); order = np.argsort(-share); base = centre[order[0]]; rows = []
     for i in order:
         c = centre[i].copy(); tint = hue(c, base); dark = float(base[0] - c[0])
-        if len(rows) and not (tint > 5.5 and share[i] > .1 or not flying and dark > 42 and share[i] > .12): continue
+        if len(rows) and not (tint > 4.5 and share[i] > .1 or not flying and dark > 42 and share[i] > .12): continue
         c[0] = np.clip(c[0] - 128 + level, 22, 215); c[1:] = 128 + (c[1:] - 128) * 1.3  # 사진의 안개와 하늘빛이 색을 묽게 한 만큼 되돌린다
+        if not flying:  # 맑은 날 하늘빛은 칠을 파랗게 밝힌다. 군용 초록·갈색은 어둡고 누른빛을 띠므로 그 범위로 되돌린다(모래색만 밝게 남긴다).
+            c[2] = max(c[2], 134); c[0] = min(c[0], 150 if c[2] >= 141 else 112)
         rgb = cv2.cvtColor(np.uint8([[np.clip(c, 0, 255)]]), cv2.COLOR_LAB2BGR)[0, 0][::-1]
         rows.append({'rgb': '#%02x%02x%02x' % tuple(int(v) for v in rgb), 'share': round(float(share[i]), 3), 'tint': round(tint, 1), 'dark': round(dark, 1)})
     # 검정은 다른 무늬색이 함께 있을 때만 위장색으로 본다. 한 가지 색으로 칠한 차의 그늘을 무늬로 잘못 읽지 않게 한다.
-    if not any(r['tint'] > 5.5 for r in rows): rows = rows[:1]
+    if not any(r['tint'] > 4.5 for r in rows): rows = rows[:1]
     return rows
 
 
@@ -133,6 +135,9 @@ def run(unit, options, fitted, size, seen):
         out['wheels'] = wheels(sides, size, seen.get('wheeled'), seen.get('count'))
         out['skirt'] = None if seen.get('wheeled') else skirt_line(sides, size)
         cv2.imwrite(str(home / 'sides.jpg'), np.concatenate([s[0] for s in sides], 0))
+    if ground:  # 눈 덮인 겨울 무늬와 해 질 녘의 푸른 사진은 평소 칠을 알려 주지 않는다
+        plain = [lab for lab in samples if np.median(lab[:, 2]) >= 129 and np.median(lab[:, 0]) < 186]
+        if len(plain) >= 3: samples = plain
     split, seen_in = painted_in_parts(samples); camo = seen.get('camo') or seen_in >= 3 and split / seen_in >= .4; out['camo'] = f'{split}/{seen_in}'
     if ground and not camo and len(sides) > 2:  # 궤도와 흙이 섞이지 않게 치마와 포탑 옆면에서만 뽑는다
         samples = [cv2.cvtColor(image, cv2.COLOR_BGR2LAB)[int(image.shape[0] * .4):int(image.shape[0] * .66)][inside[int(image.shape[0] * .4):int(image.shape[0] * .66)]] for image, inside in sides]; out['colourFrom'] = used

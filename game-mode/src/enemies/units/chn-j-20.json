@@ -1,0 +1,79 @@
+{
+ "id": "chn-j-20",
+ "country": "CHN",
+ "kind": "jet",
+ "name": "Chengdu J-20",
+ "ko": "J-20",
+ "size": {
+  "length": 21.2,
+  "span": 13.01,
+  "height": 4.69
+ },
+ "has": {
+  "tailless": true,
+  "canard": true,
+  "chinInlet": true
+ },
+ "count": {
+  "engines": 2,
+  "fins": 2
+ },
+ "k": {
+  "deep": 0.0835,
+  "wide": 0.1602,
+  "noseLong": 0.2001,
+  "noseDrop": 0.5,
+  "cabinZ": 0.292,
+  "cabinLong": 0.19,
+  "cabinUp": 0.275,
+  "spine": 0.2465,
+  "tailDeep": 0.4,
+  "tailWide": 0.4,
+  "inletZ": 0.2881,
+  "inletW": 0.0442,
+  "inletH": 0.035,
+  "inletY": 0.2685,
+  "inletX": 0.484,
+  "wingZ": 0.116,
+  "wingRoot": 0.364,
+  "wingTip": 0.08,
+  "wingSweep": 0.2,
+  "wingY": 0.1,
+  "lerx": 0.256,
+  "lerxW": 0.0572,
+  "tailZ": -0.36,
+  "tailRoot": 0.162,
+  "tailTip": 0.072,
+  "tailSweep": 0.0762,
+  "tailSpan": 0.2852,
+  "foreZ": 0.2772,
+  "foreSpan": 0.3,
+  "finZ": -0.3775,
+  "finRoot": 0.1208,
+  "finTip": 0.03,
+  "finSweep": 0.1026,
+  "finUp": 0.17,
+  "finX": 0.07,
+  "cant": 0.35,
+  "nozzle": 0.02,
+  "nozzleZ": -0.453,
+  "apart": 0.022
+ },
+ "paint": {
+  "colors": [
+   "#9ba4b0",
+   "#929aa6"
+  ],
+  "seed": 3565,
+  "dust": 0.05,
+  "wear": 0.14,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2,
+  "rough": 0.62,
+  "metal": 0.22
+ }
+}

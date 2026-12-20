@@ -1,0 +1,391 @@
+{
+ "unit": "rus-btr-82a",
+ "article": "BTR-80",
+ "revision": 1390188951,
+ "wikidata": "Q477818",
+ "sizes": {
+  "length": {
+   "value": 7.7,
+   "from": "위키백과 BTR-80 판 1390188951"
+  },
+  "width": {
+   "value": 2.9,
+   "from": "위키백과 BTR-80 판 1390188951"
+  },
+  "height": {
+   "value": 2.41,
+   "from": "위키백과 BTR-80 판 1390188951"
+  },
+  "calibre": {
+   "value": 0.0145,
+   "from": "위키백과 BTR-80 판 1390188951"
+  },
+  "drive": {
+   "value": "wheeled 8×8",
+   "from": "위키백과 BTR-80 판 1390188951"
+  }
+ },
+ "traits": {
+  "wheeled": "wheeled 8×8 {{Short description|Soviet armored"
+ },
+ "wheels": {
+  "count": 4,
+  "gap": 1.969,
+  "sure": 0.25,
+  "wheelR": 0.24,
+  "first": 0.3815,
+  "last": -0.3855,
+  "photos": 6
+ },
+ "check": {
+  "overlap": 0.8689,
+  "photos": 19,
+  "views": [
+   "뒤",
+   "뒤비스듬",
+   "앞",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "width": 0.0128
+  },
+  "parts": [
+   707,
+   57,
+   22
+  ],
+  "triangles": [
+   28128,
+   5748,
+   1952
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.869(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:BTR-80 and BTR-82A with RP-377 jammer.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-80_and_BTR-82A_with_RP-377_jammer.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:BTR-82A (1).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-82A_%281%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:BTR-82A (2).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-82A_%282%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:BTR-82A (3).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-82A_%283%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:BTR-82A - TankBiathlon14part2-59.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-82A_-_TankBiathlon14part2-59.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:BTR-82A - TankBiathlon14part2-60.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-82A_-_TankBiathlon14part2-60.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:BTR-82A and Tigr-M assembling at AMZ plant (06).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-82A_and_Tigr-M_assembling_at_AMZ_plant_%2806%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:A Russian Military Police BTR-82A with RP-377 jammer.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Russian_Military_Police_BTR-82A_with_RP-377_jammer.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:BTR-82A 12april Alabino 06.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-82A_12april_Alabino_06.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:BTR-82A during Combat Brotherhood - 2023 (Боевое братство - 2023) excersice.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-82A_during_Combat_Brotherhood_-_2023_%28%D0%91%D0%BE%D0%B5%D0%B2%D0%BE%D0%B5_%D0%B1%D1%80%D0%B0%D1%82%D1%81%D1%82%D0%B2%D0%BE_-_2023%29_excersice.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:BTR-82A of the 61st NIB.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR-82A_of_the_61st_NIB.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:CSTO collective peacekeeping forces in Kazakhstan 2022-JAN-10, Russian BTR-82A (APC) in Almaty Airport.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ACSTO_collective_peacekeeping_forces_in_Kazakhstan_2022-JAN-10%2C_Russian_BTR-82A_%28APC%29_in_Almaty_Airport.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defense of the Russian Federation"
+  },
+  {
+   "title": "File:Captured BTR-82A Ukrainian AF 2022.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ACaptured_BTR-82A_Ukrainian_AF_2022.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Григорій Мазур/Ігор Березинський/Інформаційне агентство АрміяInform"
+  },
+  {
+   "title": "File:2013 Moscow Victory Day Parade (24).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2013_Moscow_Victory_Day_Parade_%2824%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:4thTankDivisionOpenDay17p1-60.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A4thTankDivisionOpenDay17p1-60.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Army-2023 vehicle showcase 20.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmy-2023_vehicle_showcase_20.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:Interpolitex2016part2-50.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AInterpolitex2016part2-50.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Interpolitex2016part2-51.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AInterpolitex2016part2-51.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Interpolitex2016part2-54.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AInterpolitex2016part2-54.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:2013 Moscow Victory Day Parade (21).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2013_Moscow_Victory_Day_Parade_%2821%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:4mayrehearsal 45.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A4mayrehearsal_45.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:AirbornePlatoon2018-13.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAirbornePlatoon2018-13.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:AirbornePlatoon2018-26.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAirbornePlatoon2018-26.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:AirbornePlatoon2018-27.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAirbornePlatoon2018-27.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:Alabino220415part1-26.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAlabino220415part1-26.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Alabino22042016-10.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAlabino22042016-10.jpg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:April 29th rehearsal of 2014 Victory Day Parade in Moscow (561-06).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AApril_29th_rehearsal_of_2014_Victory_Day_Parade_in_Moscow_%28561-06%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:April 29th rehearsal of 2014 Victory Day Parade in Moscow (561-08).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AApril_29th_rehearsal_of_2014_Victory_Day_Parade_in_Moscow_%28561-08%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Army2016demo-002.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmy2016demo-002.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Army2016demo-003.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmy2016demo-003.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Army2016demo-004.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArmy2016demo-004.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Arzamas Machinery Plant (30).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AArzamas_Machinery_Plant_%2830%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:BTR of Russian peacekeeping forces during 2022 blockade of Lachin corridor, near Shusha.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABTR_of_Russian_peacekeeping_forces_during_2022_blockade_of_Lachin_corridor%2C_near_Shusha.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Aykhan Zayedzadeh"
+  },
+  {
+   "title": "File:GeneralRehearsal2018-20.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGeneralRehearsal2018-20.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Андрей Лузик (Andrey Luzik)"
+  },
+  {
+   "title": "File:Interpolitex 2011 (401-14).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AInterpolitex_2011_%28401-14%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Interpolitex 2011 (401-15).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AInterpolitex_2011_%28401-15%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Interpolitex 2011 (402-42).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AInterpolitex_2011_%28402-42%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:May 5th rehearsal of 2014 Victory Day Parade in Moscow (562-09).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMay_5th_rehearsal_of_2014_Victory_Day_Parade_in_Moscow_%28562-09%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:May 5th rehearsal of 2014 Victory Day Parade in Moscow (562-10).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMay_5th_rehearsal_of_2014_Victory_Day_Parade_in_Moscow_%28562-10%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:MethodicalCollection2019-01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AMethodicalCollection2019-01.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ольга Смольская"
+  },
+  {
+   "title": "File:NavalParade2018-02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ANavalParade2018-02.jpg",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "author": "Ministry of Defence of the Russian Federation"
+  },
+  {
+   "title": "File:Parade vehicles march from Alabino to Moscow (559-06).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AParade_vehicles_march_from_Alabino_to_Moscow_%28559-06%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Parade vehicles march from Alabino to Moscow (559-07).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AParade_vehicles_march_from_Alabino_to_Moscow_%28559-07%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Parade vehicles march from Alabino to Moscow (559-08).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AParade_vehicles_march_from_Alabino_to_Moscow_%28559-08%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:Rehearsal29april15Moscow-14.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ARehearsal29april15Moscow-14.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  },
+  {
+   "title": "File:TB2015ExhibitionP1-01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATB2015ExhibitionP1-01.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Vitaly V. Kuzmin"
+  }
+ ]
+}

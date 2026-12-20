@@ -116,7 +116,9 @@ export function tank(yard, { size, k: given = {}, has = {}, count = {} }) {
     for (const z of [sz1 - bl * .56, sz1 + bl * .56]) { const y = roof * .55; yard.add(box(.16, roof * .36, bl, .022), 'paint', { frame: T, at: [s * (faceX(y, z) + .05), y, z], rot: [0, 0, s * tilt], to: 1, plate: true }); yard.add(box(.02, .07, .05, .006), 'steel', { frame: T, at: [s * (faceX(y, z) + .135), y + roof * .1, z] }); }
     for (const z of [mix(sR, sF, .3), mix(sR, sF, .75)]) yard.add(box(.05, .05, .2, .01), 'steel', { frame: T, at: [s * (faceX(roof * .8, z) + .015), roof * .8, z], rot: [0, 0, s * tilt] });
   }
-  if (has.era) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const t = (i + .5) / 3, x = mix(w, k.turNose * w, t), z = mix(k.shoulderF * L, f, t); yard.add(loft([mirrorRing([[.2, 0, -.16], [.2, 0, .16]]), mirrorRing([[.2, roof * .5, -.06], [.2, roof * .5, .1]])].map(q => q.map(([a, b, c]) => [a, b, c]))), 'paint', { frame: T, at: [s * (x + .06), roof * .2, z], rot: [0, s * Math.atan2(w - k.turNose * w, f - k.shoulderF * L) * -1 + s * Math.PI / 2, 0], to: 1 }); }
+  if (has.era) { // 앞볼 면에 붙은 반응장갑 블록 두 줄
+    const ex = k.turNose * w - w, ez = f - sF, el = Math.hypot(ex, ez), nx = ez / el, nz = -ex / el, back = Math.atan2(k.rake * L, roof); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const t = (i + .6) / 4.3, y = roof * (.28 + j * .3), pull = k.rake * L * Math.max(0, (y - waist) / (roof - waist)); if (y + roof * .16 > roofY(mix(sF, f, t))) continue; yard.add(box(el / 4.6, roof * .27, .11, .015).rotateX(-back), 'paint', { frame: T, at: [s * (w + ex * t + nx * .03), y, sF + ez * t + nz * .03 - pull], rot: [0, Math.atan2(s * nx, nz), 0], to: 1 }); }
+  }
   basket(yard, { frame: T, w: k.turTail * w * 1.8, h: roof * .52, d: Math.max(.35, L * .06), at: [0, k.bustle * roof + roof * .12, r - .02] });
   yard.add(tube(.02, .02, .62, 6, 'y'), 'steel', { frame: T, at: [-.1, roofY(r * .9) + .3, r * .9], thin: true }); yard.add(tube(.05, .05, .07, 8, 'y'), 'steel', { frame: T, at: [-.1, roofY(r * .9) + .62, r * .9], thin: true });
 

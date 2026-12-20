@@ -37,35 +37,44 @@
   "era": "ilicon carbide non-oxide ceramic plate along with ERA add-on armor",
   "autoloader": "3 (commander, gunner and driver)",
   "station": "ban and mountainous environments, and an AI-based Remote-Controlled Weapon Station (RCWS) for enhanced firepower.",
-  "wheels": "위키백과(en) K2 Black Panther: 7 road wheels"
+  "wheels": "공용 사진(K2 흑표 옆모습)에서 센 값. 영문 글의 「five road wheels」는 첫 바퀴를 뺀 수다"
  },
- "wheels": null,
+ "wheels": {
+  "count": 6,
+  "gap": 0.688,
+  "sure": -0.128,
+  "wheelR": 0.13,
+  "first": 0.2912,
+  "last": -0.1672,
+  "photos": 2
+ },
  "check": {
-  "overlap": 0.847,
+  "overlap": 0.8426,
   "photos": 9,
   "views": [
    "뒤",
    "뒤비스듬",
+   "앞",
    "앞비스듬",
    "옆"
   ],
   "gaps": {
    "width": 0.0056,
-   "length": 0.0117,
+   "length": 0.013,
    "height": 0.0
   },
   "parts": [
-   650,
-   189,
-   34
+   630,
+   193,
+   32
   ],
   "triangles": [
-   59244,
-   10636,
-   2716
+   58276,
+   10356,
+   2556
   ],
   "wrong": [
-   "겹침: 평균 겹침 0.847(기준 0.92)"
+   "겹침: 평균 겹침 0.843(기준 0.92)"
   ]
  },
  "photos": [

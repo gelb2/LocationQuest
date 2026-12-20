@@ -1,0 +1,79 @@
+{
+ "id": "usa-f-22",
+ "country": "USA",
+ "kind": "jet",
+ "name": "F-22 Raptor",
+ "ko": "F-22",
+ "size": {
+  "length": 18.92,
+  "span": 13.56,
+  "height": 5.08
+ },
+ "has": {
+  "tailless": false,
+  "canard": false,
+  "chinInlet": false
+ },
+ "count": {
+  "engines": 2,
+  "fins": 2
+ },
+ "k": {
+  "deep": 0.0861,
+  "wide": 0.1889,
+  "noseLong": 0.152,
+  "noseDrop": 0.1,
+  "cabinZ": 0.297,
+  "cabinLong": 0.2292,
+  "cabinUp": 0.8,
+  "spine": 0.125,
+  "tailDeep": 0.435,
+  "tailWide": 0.9445,
+  "inletZ": 0.1796,
+  "inletW": 0.0535,
+  "inletH": 0.0585,
+  "inletY": -0.2705,
+  "inletX": 0.644,
+  "wingZ": 0.08,
+  "wingRoot": 0.444,
+  "wingTip": 0.0705,
+  "wingSweep": 0.2432,
+  "wingY": -0.01,
+  "lerx": 0.2496,
+  "lerxW": 0.0482,
+  "tailZ": -0.3765,
+  "tailRoot": 0.2003,
+  "tailTip": 0.0775,
+  "tailSweep": 0.1,
+  "tailSpan": 0.3476,
+  "foreZ": 0.27,
+  "foreSpan": 0.2,
+  "finZ": -0.28,
+  "finRoot": 0.2672,
+  "finTip": 0.057,
+  "finSweep": 0.14,
+  "finUp": 0.17,
+  "finX": 0.0766,
+  "cant": 0.3612,
+  "nozzle": 0.02,
+  "nozzleZ": -0.45,
+  "apart": 0.09
+ },
+ "paint": {
+  "colors": [
+   "#595a5b",
+   "#545555"
+  ],
+  "seed": 3590,
+  "dust": 0.05,
+  "wear": 0.14,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2,
+  "rough": 0.62,
+  "metal": 0.22
+ }
+}

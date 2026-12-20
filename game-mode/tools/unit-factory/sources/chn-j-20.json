@@ -1,0 +1,126 @@
+{
+ "unit": "chn-j-20",
+ "article": "Chengdu J-20",
+ "revision": 1392349606,
+ "wikidata": "Q560319",
+ "sizes": {
+  "length": {
+   "value": 21.2,
+   "from": "위키백과 Chengdu J-20 판 1392349606"
+  },
+  "span": {
+   "value": 13.01,
+   "from": "위키백과 Chengdu J-20 판 1392349606"
+  },
+  "height": {
+   "value": 4.69,
+   "from": "위키백과 Chengdu J-20 판 1392349606"
+  },
+  "eng1-number": {
+   "value": 2,
+   "from": "위키백과 Chengdu J-20 판 1392349606"
+  }
+ },
+ "traits": {
+  "maybeChin": "uced modified diverterless supersonic inlet (DSI) intakes, stealth coating, streamlined underwing fairings, and redesigned vertical s",
+  "maybeCanard": "X program. Chengdu had previously used the double-canard configuration in the J-9, its first des"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.8302,
+  "photos": 7,
+  "views": [
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {
+   "span": 0.0073,
+   "length": 0.0116
+  },
+  "parts": [
+   126,
+   35,
+   18
+  ],
+  "triangles": [
+   5848,
+   2020,
+   1116
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.830(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:Chengdu J-20.svg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChengdu_J-20.svg",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "author": "Kaboldy"
+  },
+  {
+   "title": "File:Chinese J-20S.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AChinese_J-20S.jpg",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "https://militarywatchmagazine.com/editorial"
+  },
+  {
+   "title": "File:J-20 (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJ-20_%28cropped%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Alert5"
+  },
+  {
+   "title": "File:J-20 at Airshow China 2016.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJ-20_at_Airshow_China_2016.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Alert5"
+  },
+  {
+   "title": "File:J-20 fighter (44040541250) (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJ-20_fighter_%2844040541250%29_%28cropped%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "emperornie"
+  },
+  {
+   "title": "File:J-20s.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJ-20s.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Alert5"
+  },
+  {
+   "title": "File:Two J-20s at CCAS2022 (20220827103223).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATwo_J-20s_at_CCAS2022_%2820220827103223%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "N509FZ"
+  },
+  {
+   "title": "File:Two J-20s at CCAS2022 (20220827103230).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ATwo_J-20s_at_CCAS2022_%2820220827103230%29.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "N509FZ"
+  },
+  {
+   "title": "File:J-Air Bombardier CRJ200ER (JA206J) at New Chitose Airport.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJ-Air_Bombardier_CRJ200ER_%28JA206J%29_at_New_Chitose_Airport.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "221.20 ( talk )"
+  },
+  {
+   "title": "File:Generation Fighter J-20 - Defense Industry",
+   "page": "https://www.flickr.com/photos/47430793@N08/32625076658",
+   "licence": "CC PDM 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "aeroman3"
+  }
+ ]
+}

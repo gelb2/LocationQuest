@@ -1,0 +1,78 @@
+{
+ "id": "jpn-f-2",
+ "country": "JPN",
+ "kind": "jet",
+ "name": "Mitsubishi F-2",
+ "ko": "F-2",
+ "size": {
+  "length": 15.52,
+  "span": 11.125
+ },
+ "has": {
+  "tailless": false,
+  "canard": false,
+  "chinInlet": false
+ },
+ "count": {
+  "engines": 1,
+  "fins": 1
+ },
+ "k": {
+  "deep": 0.1052,
+  "wide": 0.129,
+  "noseLong": 0.2258,
+  "noseDrop": 0.1,
+  "cabinZ": 0.2725,
+  "cabinLong": 0.1788,
+  "cabinUp": 0.8,
+  "spine": 0.1205,
+  "tailDeep": 0.484,
+  "tailWide": 1.1965,
+  "inletZ": 0.0928,
+  "inletW": 0.0388,
+  "inletH": 0.0771,
+  "inletY": -0.7,
+  "inletX": 0.484,
+  "wingZ": 0.12,
+  "wingRoot": 0.311,
+  "wingTip": 0.08,
+  "wingSweep": 0.2,
+  "wingY": 0.0863,
+  "lerx": 0.136,
+  "lerxW": 0.0491,
+  "tailZ": -0.3578,
+  "tailRoot": 0.1935,
+  "tailTip": 0.076,
+  "tailSweep": 0.1,
+  "tailSpan": 0.3218,
+  "foreZ": 0.27,
+  "foreSpan": 0.2,
+  "finZ": -0.283,
+  "finRoot": 0.1892,
+  "finTip": 0.1067,
+  "finSweep": 0.1422,
+  "finUp": 0.1574,
+  "finX": 0.0568,
+  "cant": 0.2619,
+  "nozzle": 0.02,
+  "nozzleZ": -0.4425,
+  "apart": 0.045
+ },
+ "paint": {
+  "colors": [
+   "#2e465c",
+   "#718593"
+  ],
+  "seed": 3110,
+  "dust": 0.05,
+  "wear": 0.14,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.595
+  ],
+  "scale": 2.6,
+  "rough": 0.62,
+  "metal": 0.22
+ }
+}

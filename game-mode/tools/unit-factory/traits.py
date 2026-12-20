@@ -42,9 +42,11 @@ def traits(unit, text, sizes):
     else:
         if 'eng1-number' in sizes: count['engines'] = min(2, sizes['eng1-number']['value'])
         elif re.search(r'single-engine', plain[:6000], re.I): count['engines'] = 1
-        see('maybeChin', r'\bchin\b|ventral[^.\n]{0,30}(intake|inlet)|(intake|inlet)s?[^.\n]{0,40}(under|below|beneath)|\bF-16', plain)
-        see('maybeCanard', r'canard', plain)  # 앞날개가 있는지는 5단계에서 두 모양을 사진과 겨뤄 정한다
+        see('maybeChin', r'\bchin\b|ventral[^.\n]{0,30}(intake|inlet)|(intake|inlet)s?[^.\n]{0,40}(under|below|beneath) the (fuselage|nose|belly|cockpit)|(based on|derived from|derivative of|development of)[^.\n]{0,80}F-16', plain)
+        if see('canard', r'canard[- –]delta|delta[^.\n]{0,60}canard|canards?[^.\n]{0,60}delta|foreplanes', plain): has['tailless'] = True
+        else: see('maybeCanard', r'canard', plain)  # 앞날개가 있는지는 5단계에서 두 모양을 사진과 겨뤄 정한다
     if kind in ('tank', 'carrier') and not has.get('wheeled') and 'road-wheels' in sizes: count['wheels'] = sizes['road-wheels']['value']; why['wheels'] = sizes['road-wheels']['from']
     for name, fact in (unit.get('facts') or {}).items():  # 글에서 바로 읽히지 않아 목록에 근거와 함께 적어 둔 값
+        if isinstance(fact['value'], float): continue  # 치수는 재기 단계가 치수로 넣는다
         (count if isinstance(fact['value'], int) and not isinstance(fact['value'], bool) else has)[name] = fact['value']; why[name] = fact['from']
     return has, count, why

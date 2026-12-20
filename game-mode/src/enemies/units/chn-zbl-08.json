@@ -1,0 +1,79 @@
+{
+ "id": "chn-zbl-08",
+ "country": "CHN",
+ "kind": "carrier",
+ "name": "ZBL-08",
+ "ko": "ZBL-08",
+ "size": {
+  "length": 8.0,
+  "width": 3.0,
+  "height": 2.1,
+  "calibre": 0.0127
+ },
+ "has": {
+  "wheeled": true,
+  "turret": true,
+  "missile": true
+ },
+ "count": {
+  "wheels": 4
+ },
+ "k": {
+  "high": 1,
+  "long": 1,
+  "roof": 0.78,
+  "clear": 0.1732,
+  "nose": 0.532,
+  "glacis": 0.42,
+  "under": 0.1,
+  "rear": 0.02,
+  "rise": 0.0036,
+  "waist": 0.6244,
+  "lean": 0.094,
+  "belly": 0.0975,
+  "body": 1,
+  "chin": 0.5,
+  "blunt": 0.08,
+  "rearCut": 0.064,
+  "crown": -0.0018,
+  "wheelR": 0.27,
+  "first": 0.34,
+  "last": -0.33,
+  "pairA": 0.0107,
+  "pairB": -0.026,
+  "tread": 0.1489,
+  "idler": 0.42,
+  "idlerY": 0.3,
+  "drive": -0.43,
+  "driveY": 0.3,
+  "track": 0.16,
+  "skirt": 0.36,
+  "skirtFront": 0.44,
+  "skirtBack": -0.44,
+  "ring": 0,
+  "turLong": 0.4054,
+  "turWide": 0.6475,
+  "turHigh": 0.2,
+  "turSlope": 0.176,
+  "turShift": 0.62,
+  "over": 0.1,
+  "gunY": 0.5,
+  "top": 0.05,
+  "offset": 0
+ },
+ "paint": {
+  "colors": [
+   "#9d9577",
+   "#948c70"
+  ],
+  "seed": 5793,
+  "dust": 0.45,
+  "wear": 0.42,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2
+ }
+}

@@ -1,0 +1,73 @@
+{
+ "id": "gbr-ah-64e",
+ "country": "GBR",
+ "kind": "heli",
+ "name": "AH-64E Apache",
+ "ko": "AH-64E(영국군)",
+ "size": {
+  "length": 17.73,
+  "height": 3.87,
+  "rotor": 14.63
+ },
+ "has": {
+  "mastRadar": true,
+  "endPlates": false
+ },
+ "count": {
+  "blades": 4
+ },
+ "k": {
+  "long": 1,
+  "nose": 0.3366,
+  "wide": 0.085,
+  "deep": 0.13,
+  "noseDrop": 0.8,
+  "chin": 0.659,
+  "cabin": 0.3865,
+  "step": 0.408,
+  "hump": 0.28,
+  "humpBack": -0.11,
+  "boomTop": 0.45,
+  "boom": 0.0549,
+  "boomEnd": 0.9,
+  "boomRise": 0.01,
+  "boomFrom": -0.298,
+  "belly": 0,
+  "finUp": 0.17,
+  "finLow": 0,
+  "finRoot": 0.1134,
+  "finTip": 0.0642,
+  "finSweep": 0.07,
+  "tailSpan": 0.11,
+  "tailZ": 0.95,
+  "tailY": 0,
+  "wingSpan": 0.24,
+  "wingZ": 0.07,
+  "wingY": -0.3055,
+  "mast": 0.606,
+  "engineW": 0.0871,
+  "engineY": 0.2437,
+  "engineL": 0.2132,
+  "gear": 0.7,
+  "gearZ": 0.05,
+  "gearX": 0.0844,
+  "rearGear": 0.9
+ },
+ "paint": {
+  "colors": [
+   "#4f5052",
+   "#4a4b4d"
+  ],
+  "seed": 5781,
+  "dust": 0.16,
+  "wear": 0.3,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2,
+  "rough": 0.78,
+  "metal": 0.22
+ }
+}

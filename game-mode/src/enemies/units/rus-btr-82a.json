@@ -1,0 +1,78 @@
+{
+ "id": "rus-btr-82a",
+ "country": "RUS",
+ "kind": "carrier",
+ "name": "BTR-82A",
+ "ko": "BTR-82A",
+ "size": {
+  "length": 7.7,
+  "width": 2.9,
+  "height": 2.41,
+  "calibre": 0.0145
+ },
+ "has": {
+  "wheeled": true,
+  "turret": false
+ },
+ "count": {
+  "wheels": 4
+ },
+ "k": {
+  "high": 1,
+  "long": 1,
+  "roof": 0.78,
+  "clear": 0.1718,
+  "nose": 0.5,
+  "glacis": 0.22,
+  "under": 0.0725,
+  "rear": 0.0008,
+  "rise": 0,
+  "waist": 0.52,
+  "lean": 0.112,
+  "belly": 0,
+  "body": 1,
+  "chin": 0.5,
+  "blunt": 0.104,
+  "rearCut": 0,
+  "crown": -0.0021,
+  "wheelR": 0.27,
+  "first": 0.3815,
+  "last": -0.3855,
+  "pairA": 0.0255,
+  "pairB": -0.002,
+  "tread": 0.18,
+  "idler": 0.42,
+  "idlerY": 0.3,
+  "drive": -0.43,
+  "driveY": 0.3,
+  "track": 0.16,
+  "skirt": 0.36,
+  "skirtFront": 0.44,
+  "skirtBack": -0.44,
+  "ring": 0.096,
+  "turLong": 0.3,
+  "turWide": 0.62,
+  "turHigh": 0.2,
+  "turSlope": 0.2,
+  "turShift": 0.45,
+  "over": 0.1,
+  "gunY": 0.5,
+  "top": 0.05,
+  "offset": 0
+ },
+ "paint": {
+  "colors": [
+   "#534e43",
+   "#4e493f"
+  ],
+  "seed": 7222,
+  "dust": 0.45,
+  "wear": 0.42,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.6
+  ],
+  "scale": 2.2
+ }
+}

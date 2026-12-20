@@ -11,7 +11,8 @@
  },
  "has": {
   "turret": true,
-  "missile": true
+  "missile": true,
+  "camo": true
  },
  "count": {
   "wheels": 6
@@ -61,8 +62,8 @@
  },
  "paint": {
   "colors": [
-   "#636754",
-   "#5d614f"
+   "#6a6e56",
+   "#646751"
   ],
   "seed": 3195,
   "dust": 0.45,

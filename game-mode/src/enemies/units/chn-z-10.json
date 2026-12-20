@@ -1,0 +1,74 @@
+{
+ "id": "chn-z-10",
+ "country": "CHN",
+ "kind": "heli",
+ "name": "CAIC Z-10",
+ "ko": "Z-10",
+ "size": {
+  "length": 14.2,
+  "height": 3.85,
+  "rotor": 13.0
+ },
+ "has": {
+  "fenestron": false,
+  "mastRadar": true,
+  "endPlates": false
+ },
+ "count": {
+  "blades": 5
+ },
+ "k": {
+  "long": 1,
+  "nose": 0.3388,
+  "wide": 0.085,
+  "deep": 0.13,
+  "noseDrop": 0.598,
+  "chin": 0.614,
+  "cabin": 0.25,
+  "step": 0.8,
+  "hump": 0.28,
+  "humpBack": -0.22,
+  "boomTop": 0.506,
+  "boom": 0.0721,
+  "boomEnd": 0.9,
+  "boomRise": 0.034,
+  "boomFrom": -0.3,
+  "belly": 0,
+  "finUp": 0.15,
+  "finLow": 0,
+  "finRoot": 0.14,
+  "finTip": 0.084,
+  "finSweep": 0.07,
+  "tailSpan": 0.11,
+  "tailZ": 0.95,
+  "tailY": 0.1,
+  "wingSpan": 0.188,
+  "wingZ": -0.07,
+  "wingY": 0.272,
+  "mast": 0.4,
+  "engineW": 0.0808,
+  "engineY": 0.556,
+  "engineL": 0.1857,
+  "gear": 0.7,
+  "gearZ": 0.1124,
+  "gearX": 0.03,
+  "rearGear": 0.9
+ },
+ "paint": {
+  "colors": [
+   "#525449",
+   "#2a3743"
+  ],
+  "seed": 3668,
+  "dust": 0.16,
+  "wear": 0.3,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.586
+  ],
+  "scale": 2.6,
+  "rough": 0.78,
+  "metal": 0.22
+ }
+}

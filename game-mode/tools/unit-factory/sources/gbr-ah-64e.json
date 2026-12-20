@@ -1,0 +1,205 @@
+{
+ "unit": "gbr-ah-64e",
+ "article": "Boeing AH-64 Apache",
+ "revision": 1390387025,
+ "wikidata": "Q171468",
+ "sizes": {
+  "length": {
+   "value": 17.73,
+   "from": "위키백과 Boeing AH-64 Apache 판 1390387025"
+  },
+  "height": {
+   "value": 3.87,
+   "from": "위키백과 Boeing AH-64 Apache 판 1390387025"
+  },
+  "rotor": {
+   "value": 14.63,
+   "from": "위키백과 Boeing AH-64 Apache 판 1390387025"
+  },
+  "rot-number": {
+   "value": 1,
+   "from": "위키백과 Boeing AH-64 Apache 판 1390387025"
+  },
+  "eng1-number": {
+   "value": 2,
+   "from": "위키백과 Boeing AH-64 Apache 판 1390387025"
+  }
+ },
+ "traits": {
+  "blades": "four-blade main rotor",
+  "mastRadar": "ard via a FMS contract with the US, along with 17 APG-78 fire control radar units. In November 2"
+ },
+ "wheels": null,
+ "check": {
+  "overlap": 0.832,
+  "photos": 12,
+  "views": [
+   "뒤비스듬",
+   "앞비스듬",
+   "옆"
+  ],
+  "gaps": {},
+  "parts": [
+   165,
+   65,
+   25
+  ],
+  "triangles": [
+   8016,
+   3288,
+   1316
+  ],
+  "wrong": [
+   "겹침: 평균 겹침 0.832(기준 0.92)"
+  ]
+ },
+ "photos": [
+  {
+   "title": "File:A Boeing AH-64E Apache Guardian (V6).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_Boeing_AH-64E_Apache_Guardian_%28V6%29.jpg",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Phấn Nguyễn Thị"
+  },
+  {
+   "title": "File:FRBR 240726 AH-64E Apache Guardian ZM713 01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFRBR_240726_AH-64E_Apache_Guardian_ZM713_01.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Oren Rozen"
+  },
+  {
+   "title": "File:FRBR 240726 AH-64E Apache Guardian ZM713 03.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFRBR_240726_AH-64E_Apache_Guardian_ZM713_03.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Oren Rozen"
+  },
+  {
+   "title": "File:Helikopter Serang AH-64E Apache Guardian TNI AD meluncurkan rudal AGM-114R3 Hellfire.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AHelikopter_Serang_AH-64E_Apache_Guardian_TNI_AD_meluncurkan_rudal_AGM-114R3_Hellfire.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Puspenerbad, Indonesian Army Aviation Center"
+  },
+  {
+   "title": "File:Apache AH-64E (53877302889).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AApache_AH-64E_%2853877302889%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Airwolfhound from Hertfordshire, UK"
+  },
+  {
+   "title": "File:A U.S. Army AH-64E Apache helicopter takes off after Soldiers assigned as petroleum supply specialists with the 16th Combat Aviation Brigade, 7th Infantry Division, conduct hot refuel training at Joint Base 131126-A-XP915-002.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_U.S._Army_AH-64E_Apache_helicopter_takes_off_after_Soldiers_assigned_as_petroleum_supply_specialists_with_the_16th_Combat_Aviation_Brigade%2C_7th_Infantry_Division%2C_conduct_hot_refuel_training_at_Joint_Base_131126-A-XP915-002.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Staff Sgt. Bryan Lewis"
+  },
+  {
+   "title": "File:AH-64E Apache-Guardian-0006.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAH-64E_Apache-Guardian-0006.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "US Army"
+  },
+  {
+   "title": "File:AH-64E landing qualifications on USS Peleliu, RIMPAC 2014 140719-A-DB316-017.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAH-64E_landing_qualifications_on_USS_Peleliu%2C_RIMPAC_2014_140719-A-DB316-017.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "Chief Warrant Officer A. Mark Leung"
+  },
+  {
+   "title": "File:16th Combat Aviation Brigade fly alongside Indonesian partners during Super Garuda Shield 25 (9287559).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A16th_Combat_Aviation_Brigade_fly_alongside_Indonesian_partners_during_Super_Garuda_Shield_25_%289287559%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Pfc. Seu Chan"
+  },
+  {
+   "title": "File:11th MEU Marines Conduct FARP Operations with 82nd CAB (9905676).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A11th_MEU_Marines_Conduct_FARP_Operations_with_82nd_CAB_%289905676%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Marine Corps photo by Lance Cpl. Nicole Stuart"
+  },
+  {
+   "title": "File:11th MEU Marines Conduct FARP Operations with 82nd CAB (9905678).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A11th_MEU_Marines_Conduct_FARP_Operations_with_82nd_CAB_%289905678%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Marine Corps photo by Lance Cpl. Nicole Stuart"
+  },
+  {
+   "title": "File:1st Battalion, 57th Air Defense Artillery Regiment Training (8591222).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1st_Battalion%2C_57th_Air_Defense_Artillery_Regiment_Training_%288591222%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Sgt. Austin Robertson"
+  },
+  {
+   "title": "File:1st Battalion, 57th Air Defense Artillery Regiment Training (8594016).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1st_Battalion%2C_57th_Air_Defense_Artillery_Regiment_Training_%288594016%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Sgt. Gianna Sulger"
+  },
+  {
+   "title": "File:Apache Helicopter conquers the sky over Baumholder (8353551).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AApache_Helicopter_conquers_the_sky_over_Baumholder_%288353551%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army TSAE by Ruediger Hess"
+  },
+  {
+   "title": "File:Super Garuda Shield 25 joint land strike (9288111).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ASuper_Garuda_Shield_25_joint_land_strike_%289288111%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Pfc. Seu Chan"
+  },
+  {
+   "title": "File:12CAB flight missions at Grafenwoehr Training Area (8664724).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A12CAB_flight_missions_at_Grafenwoehr_Training_Area_%288664724%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Army photo by Staff Sgt. Randis Monroe"
+  },
+  {
+   "title": "File:2023 Royal International Air Tattoo ZM710 (53079558929).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A2023_Royal_International_Air_Tattoo_ZM710_%2853079558929%29.jpg",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "author": "Mike Burdett from CROMER, UK"
+  },
+  {
+   "title": "File:352 SOW & 100th ARW FARP with British Army Apaches (8725456).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A352_SOW_%26_100th_ARW_FARP_with_British_Army_Apaches_%288725456%29.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": "U.S. Air Force photo by Tech. Sgt. Westin Warburton"
+  },
+  {
+   "title": "File:FRBR 240726 Apache Guardian and Wildcat 02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFRBR_240726_Apache_Guardian_and_Wildcat_02.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Oren Rozen"
+  },
+  {
+   "title": "File:FRBR 240726 Apache Guardian and Wildcat 03.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AFRBR_240726_Apache_Guardian_and_Wildcat_03.jpg",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Oren Rozen"
+  },
+  {
+   "title": "File:1-25 ARB heats up training 141905-A-AB123-001-CC.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A1-25_ARB_heats_up_training_141905-A-AB123-001-CC.jpg",
+   "licence": "Public domain",
+   "licenceUrl": "",
+   "author": ""
+  }
+ ]
+}

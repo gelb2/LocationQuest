@@ -1,0 +1,74 @@
+{
+ "id": "jpn-ah-1s",
+ "country": "JPN",
+ "kind": "heli",
+ "name": "AH-1S Cobra",
+ "ko": "AH-1S",
+ "size": {
+  "length": 16.154,
+  "height": 4.115,
+  "rotor": 13.4,
+  "width": 3.15
+ },
+ "has": {
+  "skids": true,
+  "endPlates": false
+ },
+ "count": {
+  "blades": 2
+ },
+ "k": {
+  "long": 1.1032,
+  "nose": 0.3273,
+  "wide": 0.0805,
+  "deep": 0.13,
+  "noseDrop": 0.458,
+  "chin": 0.3215,
+  "cabin": 0.241,
+  "step": 0.6082,
+  "hump": 0.291,
+  "humpBack": -0.11,
+  "boomTop": 0.45,
+  "boom": 0.045,
+  "boomEnd": 0.6526,
+  "boomRise": 0.01,
+  "boomFrom": -0.2975,
+  "belly": 0,
+  "finUp": 0.15,
+  "finLow": 0,
+  "finRoot": 0.131,
+  "finTip": 0.03,
+  "finSweep": 0.0959,
+  "tailSpan": 0.11,
+  "tailZ": 0.95,
+  "tailY": 0.16,
+  "wingSpan": 0.134,
+  "wingZ": -0.021,
+  "wingY": -0.008,
+  "mast": 0.75,
+  "engineW": 0.079,
+  "engineY": 0.5035,
+  "engineL": 0.1648,
+  "gear": 0.7,
+  "gearZ": 0.0344,
+  "gearX": 0.0799,
+  "rearGear": 0.9
+ },
+ "paint": {
+  "colors": [
+   "#494c48",
+   "#705f4d"
+  ],
+  "seed": 5257,
+  "dust": 0.16,
+  "wear": 0.3,
+  "kind": "blotch",
+  "cut": [
+   0,
+   0.57
+  ],
+  "scale": 2.6,
+  "rough": 0.78,
+  "metal": 0.22
+ }
+}

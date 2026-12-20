@@ -48,7 +48,7 @@ def s_pick(unit, o, led):
 
 
 def s_measure(unit, o, led):
-    home, found = folder(unit), read(folder(unit) / '1-find.json'); size = simple(found['sizes'])
+    home, found = folder(unit), read(folder(unit) / '1-find.json'); size = {**simple(found['sizes']), **{k: f['value'] for k, f in (unit.get('facts') or {}).items() if isinstance(f['value'], float)}}
     need = {'tank': ('width', 'height'), 'carrier': ('width', 'height', 'length'), 'heli': ('length',), 'jet': ('length', 'span')}[unit['kind']]
     if 'length' not in size and 'hull' in size: size['length'] = size['hull']
     missing = [k for k in need if k not in size]
@@ -78,7 +78,7 @@ def s_build(unit, o, led):
 def variants(unit, has, count):
     """글로 정하지 못한 모양은 두 가지로 지어 사진과 겨룬다."""
     if unit['kind'] == 'jet':
-        tails = [{'tailless': False, 'canard': False}] + ([{'tailless': True, 'canard': True}] if has.get('maybeCanard') else []); return [({**has, **t, 'chinInlet': c}, {**count, 'fins': f}) for t in tails for f in (1, 2) for c in ((False, True) if has.get('maybeChin') else (False,))]
+        tails = [{'tailless': True, 'canard': True}] if has.get('canard') else [{'tailless': False, 'canard': False}] + ([{'tailless': True, 'canard': True}] if has.get('maybeCanard') and not has.get('canard') else []); return [({**has, **t, 'chinInlet': c}, {**count, 'fins': f}) for t in tails for f in (1, 2) for c in ((False, True) if has.get('maybeChin') else (False,))]
     if unit['kind'] == 'heli': return [({**has, 'endPlates': e}, count, {'boomTop': b}) for e in (False, True) for b in (.45, -.15)]  # 꼬리대가 높은 것과 낮은 것
     if unit['kind'] == 'tank' and not has.get('wedge'): return [({**has, 'wedge': e}, count) for e in (False, True)]
     return [(has, count)]
@@ -89,10 +89,10 @@ def level(result): best = sorted((v['fit'] for v in result['views']), reverse=Tr
 
 def s_fit(unit, o, led):
     home, built = folder(unit), read(folder(unit) / '4-build.json'); spec, options = built['spec'], variants(unit, built['spec']['has'], built['spec']['count']); tried = []
-    if len(options) > 1:
+    if len(options) > 1 and not led.get('again'):
         for i, (has, count, *shape) in enumerate(options): tried.append((level(fitting(unit, {**spec, 'has': has, 'count': count, 'k': {**spec['k'], **(shape[0] if shape else {})}}, f'5-try{i}', rounds=1, hold=built['hold'])), i))
         spec = {**spec, 'has': options[max(tried)[1]][0], 'count': options[max(tried)[1]][1]}; spec['k'] = read(home / f'5-try{max(tried)[1]}.json')['values']
-    result = fitting(unit, spec, '5-fit', rounds=4 + led.get('again', 0), draw=True, hold=built['hold']); good = used(result); spec['k'] = result['values']
+    result = fitting(unit, spec, '5-fit', rounds=2 if led.get('again') else 4, draw=True, hold=built['hold']); good = used(result); spec['k'] = result['values']
     write(home / '5-spec.json', {'spec': spec, 'tried': [[round(a, 4), options[i][0], options[i][1]] for a, i in tried]})
     return f"사진 {len(good)}장 평균 겹침 {sum(v['iou'] for v in good) / max(1, len(good)):.3f}" + (f", 겨룬 모양 {len(options)}가지" if tried else '')
 
@@ -140,7 +140,8 @@ CODE = {'찾기': ['find.py'], '고르기': ['pick.py', 'mask.swift'], '재기':
 def one(unit, o):
     """기종 하나를 끝까지. 단계마다 장부에 시각과 결과를 적고, 바뀐 것이 없으면 건너뛴다."""
     home = folder(unit); path = home / 'ledger.json'
-    if o.get('fresh') and o.get('wipe'): [p.unlink() if p.is_file() else shutil.rmtree(p) for p in home.iterdir() if p.name not in ('photos',)]
+    if o.get('wipe'): [p.unlink() if p.is_file() else shutil.rmtree(p) for p in home.iterdir() if p.name not in ('photos',)]
+    if o.get('wipe'): [p.unlink(missing_ok=True) for p in (SPECS / f"{unit['id']}.json", SOURCES / f"{unit['id']}.json")]
     led = read(path, {'unit': unit['id'], 'steps': {}}); tag = f"[{unit['id']}]"; stale, began = False, time.time(); led['again'] = 0; start = STEPS.index(o['from']) if o.get('from') else None
     skeleton = digest(*[p for p in sorted((HERE / '../../src/enemies/factory').resolve().glob('*.js')) if p.name in (f"{unit['kind']}.js", 'kit.js', *(['tank.js'] if unit['kind'] == 'carrier' else []))])
     i = 0
@@ -154,10 +155,15 @@ def one(unit, o):
             if o.get('trace'): traceback.print_exc()
             return False
         write(path, led)
-        if step == '검사' and led['result']['wrong'] and led['again'] < 1 and any(w.startswith(('겹침', '사진', '방향')) for w in led['result']['wrong']):
-            # 못 미치면 찾은 값에서 다시 맞춘다. 한 번 더 해도 안 되면 모자란 것을 적고 넘어간다.
-            before = led.get('best', 0); led['again'] += 1; built = read(home / '4-build.json'); built['spec']['k'] = read(home / '5-spec.json')['spec']['k']; write(home / '4-build.json', built)
-            if led['again'] == 1 or led['result']['overlap'] > before + .002: led['best'] = led['result']['overlap']; i = STEPS.index('맞추기'); continue
+        if step == '검사' and led['again'] == 0 and any(w.startswith(('겹침', '사진', '방향')) for w in led['result']['wrong']):
+            # 못 미치면 찾은 값에서 한 번 더 맞춘다.
+            led['again'], led['first'] = 1, led['result']['overlap']
+            for name in ('5-fit', '5-spec'): shutil.copy(home / f'{name}.json', home / f'{name}.first.json')
+            built = read(home / '4-build.json'); built['spec'] = read(home / '5-spec.json')['spec']; write(home / '4-build.json', built); i = STEPS.index('맞추기'); continue
+        if step == '검사' and led['again'] == 1 and led['result']['overlap'] < led['first'] - .0005:
+            # 두 번째가 나아지지 않았으면 처음 것으로 돌아간다.
+            led['again'] = 2; spec = read(home / '5-spec.first.json')['spec']; old = read(home / '5-fit.first.json')
+            fitting(unit, spec, '5-fit', mode='pose', draw=True, poses={v['board']: v['pose'] for v in old['views']}); shutil.copy(home / '5-spec.first.json', home / '5-spec.json'); i = STEPS.index('칠하기'); continue
         i += 1
     led['seconds'] = round(time.time() - began, 1); write(path, led); return not led['result']['wrong']
 
