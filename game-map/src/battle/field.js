@@ -106,13 +106,15 @@ export function wireField(renderer, world, start) {
   };
 
   // 카메라와 탱크 사이에 건물이나 땅이 들면 앞으로 당긴다. 너무 가까워지면 벽 위로 올라가 내려다본다.
-  const back = new THREE.Vector3(), from = new THREE.Vector3(), side = new THREE.Vector3(), least = 15;
+  const back = new THREE.Vector3(), from = new THREE.Vector3(), side = new THREE.Vector3(), under = new THREE.Vector3(), least = 15;
   const clear = (pitch, far) => {
     back.set(Math.sin(late.camYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(late.camYaw) * Math.cos(pitch));
     let open = far;
     // 가운데와, 카메라 쪽으로 갈수록 양옆 4.5m 까지 벌어지는 두 선을 함께 본다. 가까운 벽이 화면 옆을 덮지 않는다.
     for (const aside of [0, 4.5, -4.5]) open = Math.min(open, field.march(late.camTarget, from.copy(back).multiplyScalar(far).addScaledVector(side, aside).normalize(), far + 1.5, 1.5, 6.5) - 1.5);
-    return open;
+    // 시선보다 낮은 나란한 선도 본다. 지붕 난간 바로 위에 앉아 난간이 탱크를 가리는 일이 없다.
+    under.copy(late.camTarget); under.y -= Math.max(0, Math.min(3, pitch * 8));
+    return Math.min(open, field.march(under, back, far + 1.5, 1.5, 6.5) - 1.5);
   };
   let reach, lift = 0;
   field.camLift = 0;

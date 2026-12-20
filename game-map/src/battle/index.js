@@ -51,7 +51,7 @@ export async function openBattle({ renderer, world, sun }) {
   late.camTarget.copy(late.tgtLook).add(tankRoot.position);
   // 달릴 앞길이 보이도록 뒤에서 연다.
   late.camYaw = late.tgtYaw = .42; late.camPitch = late.tgtPitch = .36; // 세로 화면은 좌우가 좁으므로 더 물러나 탱크 전체를 담는다.
-  late.camDist = late.tgtDist = 34 * Math.max(1, Math.min(1.5, .86 * innerHeight / innerWidth));
+  late.camDist = late.tgtDist = 34 * Math.max(1, Math.min(2, 1.15 * innerHeight / innerWidth));
   audio.attach(camera);
   // 소리의 잡음 버퍼는 로딩 때 만든다. 첫 입력에서는 켜기만 한다.
   audio.init();
