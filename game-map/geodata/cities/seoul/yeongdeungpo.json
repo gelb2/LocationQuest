@@ -1,17 +1,17 @@
 {
   "id": "yeongdeungpo",
   "bbox": [
-    126.874621,
-    37.526122,
-    126.884871,
-    37.535372
+    126.909819,
+    37.50666,
+    126.920069,
+    37.51591
   ],
   "origin": [
-    126.8797,
-    37.5307
+    126.9149,
+    37.5113
   ],
   "projection": "EPSG:5186",
-  "reachM": 400,
+  "reachM": 0,
   "elevationPitch": 12,
   "elevationMargin": 12,
   "roadWidths": {
