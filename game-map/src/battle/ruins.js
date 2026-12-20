@@ -60,7 +60,7 @@ const pieceGeo = width => pieceGeos[Math.min(2, Math.max(0, Math.round(width / 2
 let trims;
 export function wireRuins(renderer, world) {
   const { mats } = world, book = new Map();   // 건물 열쇠 → 무너진 기록. 조각이 닫혀도 남는다
-  const redraw = () => { renderer.shadowMap.needsUpdate = true; };
+  const redraw = () => field.shade();
   // 지도의 콘크리트는 실제 동네 색에 맞춰 원본 시안보다 어둡다. 잔해도 같은 만큼 낮춘다.
   for (const mat of [rubbleMat, exposedCoreMat, bldDmgMat]) mat.color.multiplyScalar(.5);
   // 파편은 인스턴스로 그린다. 외벽과 같은 값의 재질을 따로 두어 셰이더를 프레임마다 다시 고르지 않게 한다.
@@ -71,18 +71,22 @@ export function wireRuins(renderer, world) {
 
   /** 조각의 합친 메쉬에서 주인이 `id` 인 구간을 지운다. 지운 좌표는 되돌릴 때 쓴다. */
   function erase(tile, id, wanted, saved) {
-    const seen = new Set();
-    tile.group.traverse(mesh => {
+    for (const { mesh, at, start, count } of tile.owned?.get(id) ?? []) {
+      if (!at.array || !wanted(mesh)) continue;
+      saved?.push({ at, start, was: at.array.slice(start * 3, (start + count) * 3) });
+      at.array.fill(0, start * 3, (start + count) * 3);
+      at.addUpdateRange(start * 3, count * 3);
+      at.needsUpdate = true;
+    }
+  }
+  /** 조각에 들어온 메쉬의 구간을 주인별로 모아 둔다. 맞을 때마다 조각 전체를 뒤지지 않는다. */
+  function enroll(tile, group) {
+    const owned = tile.owned ??= new Map(), seen = new Set();
+    group.traverse(mesh => {
       const { geometry } = mesh, owners = geometry?.userData.owners, at = geometry?.attributes.position;
-      if (!owners || !at?.array || seen.has(at) || !wanted(mesh)) return;
+      if (!owners || !at || seen.has(at)) return;
       seen.add(at);
-      for (const [owner, start, count] of owners) {
-        if (owner !== id || !count) continue;
-        saved?.push({ at, start, was: at.array.slice(start * 3, (start + count) * 3) });
-        at.array.fill(0, start * 3, (start + count) * 3);
-        at.addUpdateRange(start * 3, count * 3);
-        at.needsUpdate = true;
-      }
+      for (const [id, start, count] of owners) { if (!count) continue; if (!owned.has(id)) owned.set(id, []); owned.get(id).push({ mesh, at, start, count }); }
     });
   }
   const shells = new Set(['facade', 'roof', 'tile', 'foundation']);
@@ -228,6 +232,7 @@ export function wireRuins(renderer, world) {
     return grp;
   }
 
+  const waiting = new Set();
   const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본은 건물 18채라 제한이 없다.
   function drop(b) {
     for (const tier of b.tiers) { tier.grp.removeFromParent(); giveBack(tier.grp); }
@@ -240,7 +245,9 @@ export function wireRuins(renderer, world) {
     separate: [], rubble,
     turned: (b, u, v) => { const cos = Math.cos(b.yaw), sin = Math.sin(b.yaw); return [b.x + u * cos + v * sin, b.z - u * sin + v * cos]; },
     // 기관포 몇 발로는 떼어 내지 않는다. 체력의 8% 가 깎일 때 층 묶음으로 바꾼다.
-    beforeDamage: (b, dmg) => { if (!b.isDeck && b.maxHp - b.hp + dmg > b.maxHp * .08) separate(b); },
+    beforeDamage: (b, dmg) => { if (!b.isDeck && !b.group && b.maxHp - b.hp + dmg > b.maxHp * .08) waiting.add(b); },
+    /** 한꺼번에 여러 채가 맞으면 한 프레임에 한 채씩 떼어 낸다. 무너지는 건물은 그 자리에서 떼어 낸다. */
+    updateRuins() { for (const b of waiting) { waiting.delete(b); if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); break; } } },
     beforeCollapse: (b, dir, hit) => {
       if (b.isDeck) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       separate(b);
@@ -275,7 +282,7 @@ export function wireRuins(renderer, world) {
       redraw();
     },
     /** 조각에 새로 들어온 것에서 이미 무너진 건물의 몫을 지운다(무너질 때 만드는 중이던 것). */
-    joinRuins(tile, group) { for (const id of hooks.fallen.get(tile.id) ?? []) erase({ group }, id, () => true); },
+    joinRuins(tile, group) { enroll(tile, group); for (const id of hooks.fallen.get(tile.id) ?? []) erase(tile, id, () => true); },
     openBuildings(tile) {
       tile.houses = tile.data.structures.buildings.map(item => {
         const old = book.get(tile.id + '|' + item.id);

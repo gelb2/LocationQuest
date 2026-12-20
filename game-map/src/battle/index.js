@@ -85,7 +85,9 @@ export async function openBattle({ renderer, world, sun }) {
     makePilot(seeded);
   }
 
-  let last, held = false;
+  // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
+  let last, held = false, shade = false, shaded = 0;
+  field.shade = () => { shade = true; };
   const sight = new THREE.Vector3(Infinity, 0, 0), looked = new THREE.Vector3();
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
   function show() {
@@ -117,6 +119,7 @@ export async function openBattle({ renderer, world, sun }) {
       update(now, dt);
       field.updateDecks(dt);
       field.updateStreets(dt);
+      field.updateRuins();
       if (field.tick % 30 === 0) field.trim();
       field.watch();
     } catch (error) { field.stats.errors.push(String(error?.stack ?? error).slice(0, 400)); if (field.stats.errors.length < 4) console.error(error); }
@@ -125,6 +128,7 @@ export async function openBattle({ renderer, world, sun }) {
     field.status();
     // 포구 화염의 빛은 원본의 값이 톤을 입히기 전의 빛에 더해져 길과 벽이 하얗게 탄다. 원본과 나란히 찍어 맞춘 비율이다.
     for (const light of flashes) light.intensity *= .22;
+    if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
     pace.update = middle - began; pace.show = performance.now() - middle;

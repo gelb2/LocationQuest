@@ -21,6 +21,7 @@ export function wireField(renderer, world, start) {
   field.tiles = new Map();
   field.layer = layer;
   field.tick = 0;
+  field.shade = () => {};
   wireTally(world);
   wireGround(world);
   wireRuins(renderer, world);

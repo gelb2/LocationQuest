@@ -19,7 +19,7 @@ const up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), tip = new 
 
 export function wireStreets(renderer, world) {
   const models = new Map(), fallen = new Map(), tipping = [];
-  const redraw = () => { renderer.shadowMap.needsUpdate = true; };
+  const redraw = () => field.shade();
   // 조각이 닫히면 그 조각이 만든 모형도 사라진다. 쓰러진 것은 같은 이름의 모형 한 벌을 따로 들고 그린다.
   hooks.keep = mesh => {
     if (!mesh.geometry?.attributes.position) return;

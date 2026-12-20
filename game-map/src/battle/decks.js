@@ -39,7 +39,7 @@ const falling = [];
 
 export function wireDecks(renderer, world) {
   const { mats } = world, kept = new Map();   // 다리 열쇠 → 칸들. 조각을 떠났다 돌아와도 끊긴 채로 있다
-  const redraw = () => { renderer.shadowMap.needsUpdate = true; };
+  const redraw = () => field.shade();
 
   /** 다리 하나의 칸 목록. 그림은 처음 맞을 때 나눈다. */
   function spansOf(tile, deck, sites) {
@@ -100,19 +100,13 @@ export function wireDecks(renderer, world) {
     hide(bridge);
   }
 
-  function hide({ deck, tile, spans }, group = tile.group) {
-    const [ox, oz] = tile.offset, whole = { ring: deck.ring.map(([x, z]) => [x + ox, z + oz]), holes: [], box: boxOf({ ring: deck.ring }).map((v, i) => v + (i % 2 ? oz : ox)) }, m = new THREE.Matrix4(), seen = new Set();
+  function hide({ deck, tile }, group = tile.group) {
+    for (const { at, start, count } of tile.owned?.get(deck.id) ?? []) if (at.array) { at.array.fill(0, start * 3, (start + count) * 3); at.addUpdateRange(start * 3, count * 3); at.needsUpdate = true; }
+    const [ox, oz] = tile.offset, whole = { ring: deck.ring.map(([x, z]) => [x + ox, z + oz]), holes: [], box: boxOf({ ring: deck.ring }).map((v, i) => v + (i % 2 ? oz : ox)) }, m = new THREE.Matrix4();
     group.traverse(mesh => {
-      const { geometry } = mesh, at = geometry?.attributes.position;
-      if (!at) return;
-      if (mesh.isInstancedMesh) {
-        // 난간과 연석은 상자 인스턴스다.
-        if (!mesh.userData.rails) return;
-        for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); const e = m.elements; if (Math.abs(e[13] - deck.deckY) < 2 && gap(whole, e[12] + ox, e[14] + oz) < .8) { mesh.setMatrixAt(i, m.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; } }
-        return;
-      }
-      if (!at.array || seen.has(at)) return;
-      for (const [owner, start, count] of geometry.userData.owners ?? []) if (owner === deck.id) { seen.add(at); at.array.fill(0, start * 3, (start + count) * 3); at.addUpdateRange(start * 3, count * 3); at.needsUpdate = true; }
+      // 난간과 연석은 상자 인스턴스다.
+      if (!mesh.userData.rails) return;
+      for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); const e = m.elements; if (Math.abs(e[13] - deck.deckY) < 2 && gap(whole, e[12] + ox, e[14] + oz) < .8) { mesh.setMatrixAt(i, m.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; } }
     });
     redraw();
   }
