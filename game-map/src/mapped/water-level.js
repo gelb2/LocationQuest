@@ -8,6 +8,14 @@ const wideWidth = 18, sliver = 1000;
 // A wide water lies this far below the low ground of its own shore.
 const below = .2;
 
+export const hanRiver = 'streams/water/434';
+
+// 조각의 한강 기록은 잠실 수중보 양쪽의 수면을 각각 4m와 9m로 둔다.
+export function hanWaterY(east) {
+  const part = Math.max(0, Math.min(1, (east - 208200) / 240));
+  return 4 + 5 * part;
+}
+
 /** The river lies level. A brook runs down with the land: low between grass banks in a river zone, and a wall's height below the street elsewhere.
  * Below a photographed bridge it runs deeper, so the opening shows. The contours do not record its bed.
  * Wide water of the city's stream records and of the satellite cover lies at the level of its own shore (`wideLevels`). */

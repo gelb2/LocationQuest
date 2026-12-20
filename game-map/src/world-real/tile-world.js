@@ -79,7 +79,7 @@ import { markMoving } from './static-cache.js';
 import { mappedWaterSteps, sharedMirror } from './water.js';
 import { waterCells } from './water-cells.js';
 import { ownership } from './geometry.js';
-import { isWide, wideLevels } from '../mapped/water-level.js';
+import { isWide, wideLevels, hanRiver, hanWaterY } from '../mapped/water-level.js';
 import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan } from './street-buildings/ga-tower.js';
 import { ownModels } from './street-buildings/own-models.js';
@@ -457,6 +457,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     Object.assign(tile, { ground: plain, roadAt, terrainAt, travelAt: roadHeight(data, roadAt) });
     yield;
     const level = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
+    tile.water = x => hanWaterY(frame.easting(tile.offset[0] + x));
     const inside = (x, z) => x >= -half && x < half && z >= -half && z < half;
     let rocks = [], halls = [], oldTown, gonjiam, seoul, landmarksHere = [], woods;
     // Only the old town and the station square with the rock have their own models. They load before the tile's steps are queued:
@@ -615,12 +616,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) {
         if (!data.surface.water.length) return;
         // Wide water lies at the city's level, which runs down with the river from tile to tile.
-        const water = yield* mappedWaterSteps(data, { reflection: false, mirror, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: level });
-        if (data.surface.water.some(item => item.role !== 'stream')) tile.river = true;
+        const water = yield* mappedWaterSteps(data, { reflection: false, mirror, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: level, hanLevel: tile.water, tiled: true });
+        if (data.surface.water.some(item => item.role !== 'stream' || item.sourceId === hanRiver)) tile.river = true;
         // The squares of the river that reads the mirror, to draw the mirror only while one of them is in view.
         if (mirror) {
           const [ox, oz] = tile.offset, y = data.elevation.waterY;
-          tile.waterBoxes = waterCells(data.surface.water.filter(item => item.role !== 'stream')).map(([x0, z0, x1, z1]) => new THREE.Box3(new THREE.Vector3(ox + x0, y - 12, oz + z0), new THREE.Vector3(ox + x1, y + 12, oz + z1)));
+          tile.waterBoxes = waterCells(data.surface.water.filter(item => item.role !== 'stream' || item.sourceId === hanRiver)).map(([x0, z0, x1, z1]) => new THREE.Box3(new THREE.Vector3(ox + x0, y - 12, oz + z0), new THREE.Vector3(ox + x1, y + 12, oz + z1)));
         }
         group.add(...water.meshes.map(markMoving));
         water.light(profile);
@@ -630,7 +631,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield;
         // The wet bank reads the slot's plan like the ground, so this group too joins after the plan's pictures have gone up.
         if (!woods) yield plan;
-        yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall);
+        yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water);
         yield;
         assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => inside(x, z) && terrainAt(x, z) - plain(x, z) < .3 && !atBridge([x, z])), terrainAt);
         const shore = makeShoreHighlights(data);
@@ -794,7 +795,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)) });
     watchSight(tile, tile.details.keepClear);
     tile.replaced = replaced;
-    tile.water = level;
     battle?.opened(tile);
     tile.state = 'building';
     world.add(tile.group);
@@ -1256,7 +1256,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       camera.updateMatrixWorld();
       mirrorSight.setFromProjectionMatrix(mirrorMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       if (![...tiles.values()].some(tile => tile.river && Math.hypot(tile.offset[0] - x, tile.offset[1] - z) < half + longest && tile.waterBoxes?.some(box => mirrorSight.intersectsBox(box)))) return;
-      const level = frame.level(x, z);
+      const level = city?.id === 'seoul' ? hanWaterY(frame.easting(x)) : frame.level(x, z);
       if (level === undefined) return;
       mirror.draw(renderer, scene, camera, x, level + .07, z);
     },

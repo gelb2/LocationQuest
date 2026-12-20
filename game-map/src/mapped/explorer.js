@@ -76,7 +76,8 @@ export function startMappedExplorer(configuration) {
   const locate=element('locate');
   // The 3D sun follows a clock over Seoul: `light=` names one of the four times on today's sun path, `clock=13:51` and `date=12-13` pick a minute and a day,
   // and with neither the sun moves with the real minute. A place still (`still=1`) keeps the named light whose sun turns to the camera.
-  const named=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):undefined, askedMinute=readMinute(configuration.get('clock'));
+  const askedMinute=readMinute(configuration.get('clock'));
+  const named=Object.hasOwn(dayTimes,configuration.get('light'))?configuration.get('light'):battle&&askedMinute===undefined?'dusk':undefined;
   const today=clockNow(), day=readDay(configuration.get('date'))??today.day, still=configuration.get('still')==='1';
   let clock=named?clockFor(named,day):{day,minute:askedMinute??today.minute}, following=!named&&askedMinute===undefined&&!configuration.has('date');
   let time=named??dayTimeOf(clock);
