@@ -18,7 +18,7 @@ const jetAbMat = new THREE.MeshBasicMaterial({ color: 0xff9a38, transparent: tru
 const jetShadowMat = new THREE.MeshBasicMaterial({ color: 0x050608, transparent: true, opacity: 0.44, depthWrite: false, side: THREE.DoubleSide });
 const bombMat = new THREE.MeshStandardMaterial({ color: 0x3f4738, roughness: 0.68, metalness: 0.35 });
 const bombNoseMat = new THREE.MeshStandardMaterial({ color: 0xd9b33a, roughness: 0.5, metalness: 0.3 });
-const strikeWarnMat = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
+export const strikeWarnMat = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
 
 export const freeFallBombs = [];
 const jetFlares = [];
@@ -126,7 +126,6 @@ export function buildFighterJetMesh() {
   const shTail = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 2.2), jetShadowMat);
   shTail.rotation.x = -Math.PI * 0.5; shTail.position.z = -5.4;
   shGrp.add(shTail);
-  scene.add(shGrp);
 
   // HP bar
   const barW = 5.4;
@@ -143,7 +142,8 @@ export function buildFighterJetMesh() {
   return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, shadowMesh: shGrp };
 }
 
-function spawnFreeFallBomb(pos, vel) {
+// 폭탄은 한 번 만들어 두고 같은 지오메트리로 떨어뜨린다.
+const bombShape = (() => {
   const grp = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.3, 8), bombMat);
   body.rotation.x = Math.PI * 0.5;
@@ -155,6 +155,13 @@ function spawnFreeFallBomb(pos, vel) {
   fin1.position.z = -1.1; grp.add(fin1);
   const fin2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.55), jetDarkMat);
   fin2.position.z = -1.1; grp.add(fin2);
+  return grp;
+})();
+export const strikeRing = new THREE.RingGeometry(2.6, 3.6, 20);
+export const bombParts = bombShape.children;
+
+function spawnFreeFallBomb(pos, vel) {
+  const grp = bombShape.clone();
   grp.position.copy(pos);
   scene.add(grp);
   freeFallBombs.push({ grp, vel: vel.clone(), age: 0, smokeCd: 0 });
@@ -162,7 +169,7 @@ function spawnFreeFallBomb(pos, vel) {
 
 function spawnStrikeMarker(x, z, life = 2.4) {
   const gy = sampleTerrainHeight(x, z);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.6, 20), strikeWarnMat.clone());
+  const ring = new THREE.Mesh(strikeRing, strikeWarnMat.clone());
   ring.rotation.x = -Math.PI * 0.5;
   ring.position.set(x, gy + 0.22, z);
   scene.add(ring);
@@ -207,7 +214,8 @@ function setupJetSortiePass(e, initialDelay = 0) {
 }
 
 export function spawnFighterJetSortie(initialDelay = 0) {
-  const jm = buildFighterJetMesh();
+  const jm = late.takeUnit ? late.takeUnit('jet') : buildFighterJetMesh();
+  scene.add(jm.shadowMesh);
   enemyGroup.add(jm.root);
   const e = {
     id: late.enemySeq++, kind: 'air', isJet: true, alive: true, crushLevel: 99, stationary: true,
@@ -367,7 +375,6 @@ export function updateFreeFallBombsAndMarkers(dt) {
     sm.age += dt;
     if (sm.age >= sm.life) {
       scene.remove(sm.mesh);
-      sm.mesh.geometry.dispose();
       sm.mesh.material.dispose();
       strikeMarkers.splice(i, 1);
       continue;

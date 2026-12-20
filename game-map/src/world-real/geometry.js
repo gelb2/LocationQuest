@@ -10,6 +10,10 @@ export function triangulate(item) {
   return { points,faces };
 }
 
+/** 전투를 켠 지도만 쓴다. `on` 이면 묶음이 건물·다리마다 자기 버텍스 구간을 `userData.owners` 에 남긴다: [주인, 시작, 개수].
+ * 맞은 건물 한 채를 합친 메쉬에서 지우는 데 쓴다(battle/ruins.js). 꺼져 있으면 아무것도 남기지 않는다. */
+export const ownership = { on: false, id: undefined };
+
 /** A typed array that grows as values are added. `view` is what has been added. */
 class Growing {
   constructor(Type) { this.Type = Type; this.array = new Type(1536); this.length = 0; }
@@ -49,6 +53,7 @@ export class GeometryBatch {
 
   triangle(a,b,c,uv) {
     const at = this.positions.take(9), p = this.positions.array, { low, high } = this;
+    if (ownership.on && (!this.owners || this.owners.at(-1)[0] !== ownership.id)) this.owners = [...this.owners ?? [], [ownership.id, at / 3]];
     p[at]=a[0];p[at+1]=a[1];p[at+2]=a[2];p[at+3]=b[0];p[at+4]=b[1];p[at+5]=b[2];p[at+6]=c[0];p[at+7]=c[1];p[at+8]=c[2];
     for (let axis = 0; axis < 3; axis++) {
       const least = Math.min(a[axis], b[axis], c[axis]), most = Math.max(a[axis], b[axis], c[axis]);
@@ -126,6 +131,7 @@ export class GeometryBatch {
     if(this.uvs)geometry.setAttribute('uv',new THREE.BufferAttribute(this.uvs.fitted,2));
     if(this.rimValues.length)geometry.setAttribute('rim',new THREE.BufferAttribute(this.rimValues.fitted,3));
     if(this.skins.length)for(const [name,growing] of [['skin',this.skins],['tint',this.tints],['trim',this.trims]])geometry.setAttribute(name,new THREE.BufferAttribute(growing.fitted,4));
+    if(this.owners)geometry.userData.owners=this.owners.map(([id,start],index)=>[id,start,(this.owners[index+1]?.[1]??this.positions.length/3)-start]).filter(([id])=>id!==undefined);
     geometry.boundingBox=new THREE.Box3(new THREE.Vector3(...this.low),new THREE.Vector3(...this.high));
     geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
     const mesh=new THREE.Mesh(geometry,material);

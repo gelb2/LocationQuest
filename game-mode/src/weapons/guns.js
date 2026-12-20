@@ -24,9 +24,11 @@ export function matchesTargetMode(mode, enemy) {
   return true;
 }
 
-export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, homingTarget = null, targetMode = 'both' }) {
+// 종류마다 모양을 한 번 만들고 탄마다 같은 지오메트리와 재질을 나눠 쓴다.
+const shapes = new Map();
+export function projectileShape(kind) {
+  if (shapes.has(kind)) return shapes.get(kind);
   const grp = new THREE.Group();
-  grp.position.copy(pos);
   if (kind === 'main') {
     const core = new THREE.Mesh(
       new THREE.CylinderGeometry(0.065, 0.085, 2.2, 6),
@@ -75,6 +77,13 @@ export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, ho
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 6), new THREE.MeshBasicMaterial({ color: 0xffb84d }));
     tr.rotation.x = Math.PI / 2; grp.add(tr);
   }
+  shapes.set(kind, grp);
+  return grp;
+}
+
+export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, homingTarget = null, targetMode = 'both' }) {
+  const grp = projectileShape(kind).clone();
+  grp.position.copy(pos);
   scene.add(grp);
   const grav = kind === 'podMissile' ? 0
     : (kind === 'grenade' ? -18

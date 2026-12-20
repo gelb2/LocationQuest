@@ -47,6 +47,8 @@ export function* squareSteps(mesh) {
       if (z > max.z) max.z = z;
     }
     piece.boundingBox = box;
+    if (geometry.userData.owners) piece.userData.owners = geometry.userData.owners;
+    if (geometry.userData.kept) piece.userData.kept = true;
     piece.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     const part = new THREE.Mesh(piece, mesh.material);
     part.name = mesh.name;
@@ -60,7 +62,8 @@ export function* squareSteps(mesh) {
 export const cutIntoSquares = mesh => drain(squareSteps(mesh));
 
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
-export function makeDetailRange(world, { carRadius = 0 } = {}) {
+/** 전투를 켠 지도는 `kept` 로 한 자리에 선 것(가로등·전신주·신호등·세운 차)의 모형을 받아 둔다: 쓰러뜨릴 때 같은 모형을 쓴다. */
+export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
   const reach = 320, step = 14, squares = [], crowds = [];
   /** Takes in the small parts under `root`, a step at a time. Parts built after the first frame join the same way. */
   function* addSteps(root) {
@@ -70,6 +73,7 @@ export function makeDetailRange(world, { carRadius = 0 } = {}) {
       if (mesh.isMesh && (detailNames.has(mesh.name) || (mesh.isInstancedMesh && mesh.name === 'Seoul civic buildings'))) found.push(mesh);
     });
     for (const mesh of found) {
+      kept?.(mesh);
       if (mesh.isInstancedMesh) {
         crowds.push({ mesh, matrices: mesh.instanceMatrix.array.slice(), colors: mesh.instanceColor?.array.slice(), total: mesh.count });
         mesh.frustumCulled = false;
@@ -117,6 +121,8 @@ export function makeDetailRange(world, { carRadius = 0 } = {}) {
       if (colors) mesh.instanceColor.array.set(colors.subarray(i * 3, i * 3 + 3), count * 3);
       count++;
     }
+    // 전투에서는 달리면서 새 모형이 한꺼번에 필요해진다. 한 프레임에 하나씩 만든다.
+    if (count && kept && mesh.userData.make) { if (!coming.some(each => each.mesh === mesh)) coming.push({ mesh, late: true }); count = 0; }
     mesh.count = count;
     if (count) build(mesh);
     mesh.instanceMatrix.needsUpdate = true;
@@ -132,6 +138,18 @@ export function makeDetailRange(world, { carRadius = 0 } = {}) {
   return {
     add,
     addSteps,
+    /** 한 점 둘레에 선 것을 빼고 그 목록을 준다(전투). 모은 자리는 다시 채울 때 나오지 않는다. */
+    take(test, [nx, nz, far] = [0, 0, Infinity]) {
+      const taken = [];
+      for (const { mesh, matrices, colors, total } of crowds) for (let i = 0; i < total; i++) {
+        if (Math.abs(matrices[i * 16 + 12] - nx) > far || Math.abs(matrices[i * 16 + 14] - nz) > far || matrices[i * 16 + 15] === 0 || !test(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh)) continue;
+        taken.push({ mesh, matrix: matrices.slice(i * 16, i * 16 + 16), color: colors?.slice(i * 3, i * 3 + 3) });
+        matrices.fill(0, i * 16, i * 16 + 16);
+        matrices[i * 16 + 12] = 1e7;
+      }
+      if (taken.length) anchor.set(Infinity, 0, 0);
+      return taken;
+    },
     keepClear(from, to) {
       const length = from && Math.hypot(to.x - from.x, to.z - from.z);
       sight = from && [from.x, from.z, (to.x - from.x) / length, (to.z - from.z) / length, length];
@@ -140,8 +158,10 @@ export function makeDetailRange(world, { carRadius = 0 } = {}) {
       coming = from ? crowds.filter(({ mesh, matrices, total }) => mesh.userData.make
         && Array.from({ length: total }, (_, i) => Math.hypot(matrices[i * 16 + 12] - from.x, matrices[i * 16 + 14] - from.z)).some(away => away < Math.min(mesh.userData.range?.[1] ?? reach, reach))) : [];
     },
+    /** 전투: 카메라와 탱크를 잇는 선에 선 것을 치운다. 조각 좌표로 바꿔 듣는다. */
+    sightOf([ox, oz], from, to) { const length = Math.hypot(to.x - from.x, to.z - from.z) || 1; sight = [from.x - ox, from.z - oz, (to.x - from.x) / length, (to.z - from.z) / length, length]; },
     update(camera, target) {
-      if (coming.length) build(coming.shift().mesh);
+      if (coming.length) { const { mesh, late } = coming.shift(); build(mesh); if (late && !coming.length) anchor.set(Infinity, 0, 0); }
       const close = camera.isPerspectiveCamera;
       eye.copy(close ? camera.position : target);
       if (close === wasClose && eye.distanceTo(anchor) < step) {
