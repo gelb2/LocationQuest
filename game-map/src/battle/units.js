@@ -11,9 +11,9 @@ import { concreteDebris } from '../../../game-mode/src/world/buildings.js';
 import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
 import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
-import { fuse, fusedMaterial } from './merge.js';
+import { fuse, fusedMaterial, rollingMaterial } from './merge.js';
 import { camera, layer, scene } from './scene.js';
-import { skinOf } from '../../../game-mode/src/enemies/factory/unit.js';
+import { factoryTireMat, skinOf } from '../../../game-mode/src/enemies/factory/unit.js';
 import { specOf } from '../../../game-mode/src/enemies/units/index.js';
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
@@ -42,6 +42,10 @@ export function fuseTank() {
   };
 }
 
+import { subjectBounds } from './subject.js';
+
+const tire = rollingMaterial(factoryTireMat);
+const rolled = new Map([[factoryTireMat, tire]]);
 const levelsOf = new Map();
 const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainRotor', 'tailRotor'];
 const leaves = ['hpGroup', 'muzzleFlash', 'mgFlash', 'coaxFlash', 'trackShoeMesh', 'navStrobe'];
@@ -52,11 +56,12 @@ function template(kind, fused) {
     const unit = kind === 'jet' ? buildFighterJetMesh(tier) : createEnemyMesh(kind, tier), { root } = unit, wheels = new Map();
     root.updateMatrixWorld(true);
     for (const wheel of unit.wheels ?? []) { const { y, z } = local(wheel, root); wheel.traverse(object => { if (object.isMesh) wheels.set(object, { y, z, k: wheel.userData.k ?? 1 }); }); }
-    fuse(root, { moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? []].filter(Boolean)), leave: new Set([...leaves.map(key => unit[key]), ...unit.abCones ?? []].filter(Boolean)), wheels, dark: charsDark, fused });
+    fuse(root, { moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? []].filter(Boolean)), leave: new Set([...leaves.map(key => unit[key]), ...unit.abCones ?? []].filter(Boolean)), wheels, rolled, dark: charsDark, fused });
     if (unit.shadowMesh) fuse(unit.shadowMesh, { fused });
     return unit;
   };
   const unit = build(0);
+  subjectBounds(unit, kind);
   // 먼 단계의 지오메트리를 같은 무리·같은 재질의 메쉬에 걸어 둔다. 그림자는 늘 중간 단계로 그린다.
   const anchors = made => new Map([['root', made.root], ...parts.map(key => [key, made[key]]), ...(made.pylonBombs ?? []).map((bomb, i) => ['bomb' + i, bomb])].filter(([, at]) => at)), pieces = made => { const found = new Map(); for (const [key, at] of anchors(made)) for (const mesh of at.children) if (mesh.userData.part) found.set(key + mesh.userData.part + (mesh.userData.rolls ? 'r' : ''), mesh); return found; };
   const near = pieces(unit), far = [1, 2].map(tier => pieces(build(tier)));

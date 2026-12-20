@@ -52,6 +52,7 @@ let demoCruise = false, stabilizerOn = true, hullRock = 0;
 Object.defineProperty(late, 'demoCruise', { get: () => demoCruise, set: v => { demoCruise = v; }, enumerable: true });
 Object.defineProperty(late, 'stabilizerOn', { get: () => stabilizerOn, set: v => { stabilizerOn = v; }, enumerable: true });
 Object.defineProperty(late, 'hullRock', { get: () => hullRock, set: v => { hullRock = v; }, enumerable: true });
+const battle = document.body.hasAttribute('data-battle');
 let showSlots = true;
 
 // --- ALTITUDE-ADAPTIVE HYBRID AIMING SYSTEM ---
@@ -103,9 +104,9 @@ Object.defineProperty(late, 'draggedMod', { get: () => draggedMod, set: v => { d
 let hoveredSlot = null;
 const modStatusEl = document.getElementById('mod-status');
 
-function updateSlotVisuals() {
+export function updateSlotVisuals() {
   hardpoints.forEach(hp => {
-    const visible = showSlots || draggedMod !== null;
+    const visible = (!battle || document.body.hasAttribute('data-battle-lab')) && (showSlots || draggedMod !== null);
     hp.ring.visible = visible;
     if (!visible) return;
     if (hp === hoveredSlot) {
@@ -168,10 +169,10 @@ canvas.addEventListener('pointerdown', e => {
     canvas.style.cursor = 'grabbing';
     return;
   }
-  raycaster.setFromCamera(ndc, camera);
-  const hits = raycaster.intersectObjects(weaponModules, true);
-  if (hits.length > 0) {
-    const mod = findModuleOwner(hits[0].object);
+  if (!battle || document.body.hasAttribute('data-battle-lab')) {
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(weaponModules, true);
+    const mod = hits.length ? findModuleOwner(hits[0].object) : null;
     if (mod) {
       draggedMod = mod;
       if (mod.userData.slot) {
@@ -284,7 +285,7 @@ const defaultMountMap = {
   kashtan: 'hull_right',
   flamer: 'hull_left'
 };
-function mountAllSecondaryModules() {
+export function mountAllSecondaryModules() {
   hardpoints.forEach(hp => { hp.occupiedBy = null; });
   weaponModules.forEach(mod => {
     const slotId = defaultMountMap[mod.userData.id];

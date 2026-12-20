@@ -21,6 +21,22 @@ Object.assign(shared, {
 for (const name of ['steel', 'gun', 'rubber', 'bore']) shared[name].userData.dark = true;
 export const factoryMaterials = shared;
 
+function generateTireTreadMat() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#181a1c'; ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#2b2e31';
+  for (let y = 0; y < 256; y += 24) {
+    ctx.beginPath(); ctx.moveTo(10, y); ctx.lineTo(120, y + 10); ctx.lineTo(120, y + 20); ctx.lineTo(10, y + 10); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(246, y + 12); ctx.lineTo(136, y + 22); ctx.lineTo(136, y + 32); ctx.lineTo(246, y + 22); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 5); tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.08, roughness: 0.90, metalness: 0.08, envMapIntensity: 0.7 });
+}
+
+export const factoryTireMat = generateTireTreadMat();
+factoryTireMat.userData.dark = true;
+
 const texture = (canvas, srgb) => { const t = new THREE.CanvasTexture(canvas); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const skins = new Map();
 /** 그림 한 장의 긴 변. 휴대전화는 절반으로 그려 메모리를 4분의 1로 줄인다. */
@@ -37,11 +53,25 @@ export function skinOf(spec, size = skinSize()) {
   return skins.get(key);
 }
 
+function tireUV({ geo, wheel }) {
+  const p = geo.attributes.position, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i += 3) {
+    const angle = j => Math.atan2(p.getY(j) - wheel.y, p.getZ(j) - wheel.z) / (2 * Math.PI);
+    const start = angle(i);
+    for (let j = i; j < i + 3; j++) {
+      const turn = angle(j) - start;
+      uv[2 * j] = p.getX(j) * 2;
+      uv[2 * j + 1] = start + turn - Math.round(turn);
+    }
+  }
+  return uv;
+}
+
 /** 한 무리에서 재질이 같은 부품을 한 지오메트리로 잇는다. */
-function merged(parts, sheet) {
+function merged(parts, sheet, tread) {
   let n = 0; for (const { geo } of parts) n += geo.attributes.position.count;
   const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), uv = new Float32Array(n * 2); let at = 0;
-  for (const part of parts) { const { position: p, normal: q } = part.geo.attributes; position.set(p.array, at * 3); normal.set(q.array, at * 3); uv.set(coordinates(part, sheet), at * 2); at += p.count; }
+  for (const part of parts) { const { position: p, normal: q } = part.geo.attributes; position.set(p.array, at * 3); normal.set(q.array, at * 3); uv.set(tread ? tireUV(part) : coordinates(part, sheet), at * 2); at += p.count; }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(position, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return mergeVertices(geo, 1e-4);
@@ -62,7 +92,8 @@ export function buildUnit(kind, spec, tier = 0) {
   for (const part of yard.parts) { const w = part.wheel, key = [part.frame, part.mat, part.cast, w ? w.y.toFixed(3) + ',' + w.z.toFixed(3) + ',' + Math.sign(part.geo.attributes.position.getX(0)) : ''].join('|'); if (!bins.has(key)) bins.set(key, []); bins.get(key).push(part); }
   const spun = new Map();
   for (const [key, parts] of bins) {
-    const { frame, mat, cast, wheel } = parts[0], mesh = new THREE.Mesh(merged(parts, sheet), materials[mat]);
+    const { frame, mat, cast, wheel } = parts[0], tread = kind === 'light' && spec.wheeled && wheel && mat === 'rubber';
+    const mesh = new THREE.Mesh(merged(parts, sheet, tread), tread ? factoryTireMat : materials[mat]);
     mesh.castShadow = cast; mesh.receiveShadow = true;
     if (wheel) {
       const tag = key.split('|')[3]; let g = spun.get(tag);

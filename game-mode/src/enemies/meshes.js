@@ -27,7 +27,7 @@ export function createEnemyMesh(kind, tier = 0, spec = specOf(kind)) {
 }
 
 export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, orbitAng = 0, orbitDist = 50, orbitSpd = 0, anchorX = 0, anchorZ = 0, spec }) {
-  const m = late.takeUnit ? late.takeUnit(kind) : createEnemyMesh(kind, 0, spec); // 지도는 로딩 때 만들어 둔 유닛을 꺼내 쓴다
+  const m = late.takeUnit && !spec ? late.takeUnit(kind) : createEnemyMesh(kind, 0, spec); // 지도는 로딩 때 만들어 둔 유닛을 꺼내 쓴다
   const groundY = kind === 'air' ? y : sampleTerrainHeight(x, z);
   m.root.position.set(x, groundY, z);
   m.root.rotation.y = rotY;

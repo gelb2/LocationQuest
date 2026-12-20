@@ -9,21 +9,30 @@ import { clearAllEnemies, fireSecondaryWeapons, spawnEnemyWave } from '../enemie
 import { keys, resetTankPosition, setEnemyFire, setMainAutoAim } from '../ui/panel.js';
 
 
+const battle = document.body.hasAttribute('data-battle');
+
 // 데스크톱·태블릿 외장 키보드. 키는 원본 그대로이고, 브라우저 단축키(Cmd/Ctrl/Alt + 키: 새로고침·찾기·탭 이동)와
 // 한글 입력 중 키, 버튼에 초점이 있을 때의 Space·Enter 는 건드리지 않는다.
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   if (e.code === 'Space') { e.preventDefault(); fireSalvo(); return; }
   if (e.code === 'KeyQ') { e.preventDefault(); if (!e.repeat) fireTurretMissilePod(); return; }
-  if (e.code === 'KeyF') { e.preventDefault(); fireSecondaryWeapons(); return; }
-  if (e.code === 'KeyR') { e.preventDefault(); resetTankPosition(); return; }
-  if (e.code === 'KeyT') { e.preventDefault(); setMainAutoAim(!late.mainAutoAim); return; }
-  if (e.code === 'KeyV') { e.preventDefault(); setEnemyFire(!late.enemyFireEnabled); return; }
-  if (e.code === 'KeyE') { e.preventDefault(); spawnEnemyWave(); return; }
-  if (e.code === 'KeyJ') { e.preventDefault(); spawnFighterJetSortie(0); return; }
-  if (e.code === 'KeyC') { e.preventDefault(); spawnCrushLineup(); return; }
-  if (e.code === 'KeyB') { e.preventDefault(); resetBuildings(); return; }
-  if (e.code === 'KeyK') { e.preventDefault(); clearAllEnemies(); return; }
+  if (battle && e.code === 'KeyR') {
+    e.preventDefault();
+    if (!e.repeat) window.dispatchEvent(new Event('lq:next-target'));
+    return;
+  }
+  if (!battle || document.body.hasAttribute('data-battle-lab')) {
+    if (e.code === 'KeyF') { e.preventDefault(); fireSecondaryWeapons(); return; }
+    if (e.code === 'KeyR') { e.preventDefault(); resetTankPosition(); return; }
+    if (e.code === 'KeyT') { e.preventDefault(); setMainAutoAim(!late.mainAutoAim); return; }
+    if (e.code === 'KeyV') { e.preventDefault(); setEnemyFire(!late.enemyFireEnabled); return; }
+    if (e.code === 'KeyE') { e.preventDefault(); spawnEnemyWave(); return; }
+    if (e.code === 'KeyJ') { e.preventDefault(); spawnFighterJetSortie(0); return; }
+    if (e.code === 'KeyC') { e.preventDefault(); spawnCrushLineup(); return; }
+    if (e.code === 'KeyB') { e.preventDefault(); resetBuildings(); return; }
+    if (e.code === 'KeyK') { e.preventDefault(); clearAllEnemies(); return; }
+  }
   let drove = false;
   if (e.code === 'KeyW' || e.code === 'ArrowUp')    { keys.w = true; drove = true; }
   if (e.code === 'KeyS' || e.code === 'ArrowDown')  { keys.s = true; drove = true; }

@@ -1,4 +1,4 @@
-// 정본: [광주 지도 전투](../../../game-mode/README.md#광주-지도-전투)
+// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
 import * as THREE from 'three';
 import { hooks } from './hooks.js';
@@ -39,8 +39,8 @@ export function wireField(renderer, world, start) {
   wireDrivers();
   wireRoads(world, new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' }));
 
-  hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.closeRoads(); };
-  hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.closeDrivers(tile); field.tiles.delete(tile.id); field.closeRoads(); };
+  hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.openStreets(tile); field.closeRoads(); };
+  hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.closeDrivers(tile); field.closeStreets(tile); field.tiles.delete(tile.id); field.closeRoads(); };
   // 조각의 물체는 서면 움직이지 않는다(차·사람·물은 인스턴스와 셰이더로 움직인다). 행렬을 프레임마다 다시 셈하지 않는다.
   const settled = () => {};
   // 한 재질을 인스턴스와 보통 메쉬가 나눠 쓰면 three 가 그릴 때마다 셰이더를 다시 고른다. 쓰는 방식마다 재질을 따로 준다.
@@ -59,7 +59,7 @@ export function wireField(renderer, world, start) {
     }
     object.material = ways.get(way);
   };
-  field.lightTwins = () => { for (const [from, to] of pairs) { const a = from.deref(), b = to.deref(); if (a && b) b.emissiveIntensity = a.emissiveIntensity; } };
+  field.lightTwins = () => { for (let i = pairs.length - 1; i >= 0; i--) if (!pairs[i][0].deref() || !pairs[i][1].deref()) pairs.splice(i, 1); for (const [from, to] of pairs) { const a = from.deref(), b = to.deref(); if (a && b) b.emissiveIntensity = a.emissiveIntensity; } };
   hooks.joined = (tile, group) => {
     group.traverse(split);
     // 달리는 동안 새로 선 조각은 셰이더를 따로 엮은 뒤에 보인다. 그동안은 먼 땅이 대신한다.
@@ -85,7 +85,7 @@ export function wireField(renderer, world, start) {
 
   // 탱크: 조각이 선 땅만 밟고, 강에는 들어가지 못한다. 다리가 끊겨 강에 떨어진 탱크는 걸어 나올 수 있다.
   const before = new THREE.Vector3();
-  const wade = (x, z, y) => { const sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y); for (const [lx, lz] of feet) { const px = x + lx * cos + lz * sin, pz = z - lx * sin + lz * cos; if (field.water(px, pz) === 1 && !(field.deckAt(px, pz)?.deckY < y + 2)) return true; } return false; };
+  const wade = (x, z, y) => { const sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y); for (const [lx, lz] of feet) { const px = x + lx * cos + lz * sin, pz = z - lx * sin + lz * cos; if (field.water(px, pz) === 1 && !field.deckAt(px, pz, y)) return true; } return false; };
   field.placeTank = () => {
     tankRoot.position.set(start.at[0], field.height(...start.at), start.at[1]);
     tankRoot.rotation.y = start.yaw;
@@ -111,8 +111,9 @@ export function wireField(renderer, world, start) {
 
   // 카메라와 탱크 사이에 건물이나 땅이 들면 앞으로 당긴다. 너무 가까워지면 벽 위로 올라가 내려다본다.
   const back = new THREE.Vector3(), from = new THREE.Vector3(), side = new THREE.Vector3(), under = new THREE.Vector3();
-  const clear = (pitch, far) => {
-    back.set(Math.sin(late.camYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(late.camYaw) * Math.cos(pitch));
+  const clear = (pitch, far, yaw = late.camYaw) => {
+    side.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     let open = far;
     // 가운데와, 카메라 쪽으로 갈수록 양옆 4.5m 까지 벌어지는 두 선을 함께 본다. 가까운 벽이 화면 옆을 덮지 않는다.
     for (const aside of [0, 4.5, -4.5]) open = Math.min(open, field.march(late.camTarget, from.copy(back).multiplyScalar(far).addScaledVector(side, aside).normalize(), far + 1.5, 1.5, 6.5) - 1.5);
@@ -121,9 +122,10 @@ export function wireField(renderer, world, start) {
     return Math.min(open, field.march(under, back, far + 1.5, 1.5, 6.5) - 1.5);
   };
   let reach, lift = 0;
+  /** 이 방향에서 탱크가 보이는 거리의 몫(0~1). 자동 시점이 높은 건물 사이에서 트인 쪽을 고를 때 묻는다. */
+  field.camOpen = yaw => Math.max(0, Math.min(1, clear(late.camPitch, late.camDist, yaw) / late.camDist));
   field.camLift = 0;
   field.camReach = dt => {
-    side.set(Math.cos(late.camYaw), 0, -Math.sin(late.camYaw));
     const far = late.camDist;
     // 멀리서 보는 화면(세로 화면)일수록 덜 붙는다. 탱크가 화면 밖으로 잘리지 않는다.
     const least = Math.min(far, Math.max(15, Math.min(32, far * .48)));

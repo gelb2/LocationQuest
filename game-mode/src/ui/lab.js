@@ -2,12 +2,15 @@
 // 새 음원·사운드 개선·추가 유닛은 이 페이지 안에서 시험한다. 새 유닛은 units 목록에 한 줄을 더하면 시험실에 나온다.
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { field } from '../field/hook.js';
 import { audio, AUDITION } from '../audio/index.js';
 import { enemyGroup } from '../enemies/assets.js';
 import { addEnemyInstance } from '../enemies/meshes.js';
 import { buildFighterJetMesh } from '../enemies/jets.js';
 import { labelOf, units as made } from '../enemies/units/index.js';
-import { resetTankPosition, setEnemyFire } from './panel.js';
+import { mountAllSecondaryModules, setAimMode, updateSlotVisuals } from '../input/pointer.js';
+import { refBuildings } from '../world/buildings.js';
+import { resetTankPosition, setEnemyFire, setMainAutoAim } from './panel.js';
 
 let staged = null;   // 전시 중인 유닛 { root, label }
 let turn = true;     // 돌려 보기
@@ -34,6 +37,7 @@ function showUnit(unit) {
   document.querySelector('[data-cam="enemies"]').click();
   const made = unit.show();
   staged = made?.isObject3D ? { jet: made, root: made } : { root: late.enemies[late.enemies.length - 1]?.root };
+  if (staged.root) field.layer?.(staged.root);
   for (const b of lab.querySelectorAll('[data-unit]')) b.classList.toggle('active', b.dataset.unit === unit.id);
   note.textContent = `${unit.label}을(를) 전시했습니다. 적 반격은 꺼 두었습니다(V).`;
 }
@@ -113,6 +117,18 @@ requestAnimationFrame(spin);
 
 export function toggleLab(open = !lab.classList.contains('open')) {
   lab.classList.toggle('open', open);
+  if (document.body.hasAttribute('data-battle')) {
+    document.body.toggleAttribute('data-battle-lab', open);
+    if (!open) {
+      setEnemyFire(true);
+      setMainAutoAim(true);
+      setAimMode('auto');
+      if (!late.stabilizerOn) document.getElementById('btn-stab').click();
+      if (!refBuildings.visible) document.getElementById('btn-buildings').click();
+      mountAllSecondaryModules();
+    }
+    updateSlotVisuals();
+  }
   if (open) { tags(); audio.unlock(); audio.lib.ensureAll().then(tags); }
 }
 lab.querySelector('#lab-close').onclick = () => toggleLab(false);
@@ -124,6 +140,6 @@ ownStyles(entry);
 document.querySelector('.panel').appendChild(entry);
 document.getElementById('btn-lab').onclick = () => toggleLab();
 window.addEventListener('keydown', e => {
-  if (e.code === 'KeyL' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) { e.preventDefault(); toggleLab(); }
+  if (e.code === 'KeyL' && (!e.repeat || !document.body.hasAttribute('data-battle')) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) { e.preventDefault(); toggleLab(); }
 });
 if (new URLSearchParams(location.search).has('lab')) toggleLab(true);
