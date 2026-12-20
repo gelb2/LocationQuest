@@ -17,6 +17,7 @@ import { twin } from './merge.js';
 import { batches } from './scene.js';
 import { clip, giveBack, piece, soup } from './cut.js';
 import { wireCrumble } from './crumble.js';
+import { brokenFloor, tornEdge, underside } from './torn.js';
 import { place, unplace } from './ground.js';
 import { clearModel, modelParts, modelled } from './models.js';
 import { field } from '../../../game-mode/src/field/hook.js';
@@ -124,7 +125,13 @@ export function wireRuins(renderer, world) {
     const local = { ring: b.ring.map(([px, pz]) => [px - x, pz - z]), holes: b.holes.map(hole => hole.map(([px, pz]) => [px - x, pz - z])) };
     // 낮은 건물은 맞은 쪽과 먼 쪽 두 덩이로도 자른다. 맞은 쪽이 먼저 무너진다.
     const [px, pz] = b.push ?? [Math.sin(b.yaw), Math.cos(b.yaw)], halves = b.isTall ? [null] : [[-px, 0, -pz, 0], [px, 0, pz, 0]];
+    let state = hashId('torn' + b.id) % 2147483646 + 1;
+    const random = () => (state = state * 16807 % 2147483647) / 2147483647;
+    // 깨진 단면은 무너지기 시작할 때 보인다(crumble.js). 떼어 내는 프레임이 길어지지 않게 한 프레임에 하나씩 만든다.
+    const tear = (grp, make, foot) => b.tears.push(() => { const mesh = piece(make(), trims, [0, foot, 0]); if (!mesh) return; mesh.visible = b.state !== 'intact'; mesh.userData.torn = true; grp.add(mesh); field.layer(mesh); });
+    b.tears = [];
     for (let t = 0; t + 1 < levels.length; t++) for (const half of halves) {
+      const side = half ? (u, v) => u * half[0] + v * half[2] >= 0 : undefined;
       const [low, high] = [levels[t], levels[t + 1]], foot = low === -Infinity ? 0 : low, grp = new THREE.Group();
       for (const { from, material } of parts) {
         const mesh = piece(clip(from, [...low > -Infinity ? [[0, 1, 0, low]] : [], ...high < Infinity ? [[0, -1, 0, -high]] : [], ...half ? [half] : []]), material, [0, foot, 0]);
@@ -132,8 +139,12 @@ export function wireRuins(renderer, world) {
       }
       if (high < Infinity) {
         // 층이 갈라지면 보이는 슬래브 윗면.
-        const slab = quiet(() => { const batch = new GeometryBatch(); batch.floor(local, () => high - .04); return batch.mesh(mats.bridge); });
-        if (slab) { const mesh = piece(half ? clip(soup(slab), [half]) : soup(slab), mats.bridge, [0, foot, 0]); if (mesh) grp.add(mesh); }
+        tear(grp, () => { const slab = quiet(() => { const batch = new GeometryBatch(); batch.floor(local, (u, v) => high - .04 - .55 * Math.abs(Math.sin(u * 1.7 + v * .6) * Math.sin(v * 1.3 - u * .4 + b.yaw)), b.isTall ? 3 : 6); return batch.mesh(mats.bridge); }); return brokenFloor(half ? clip(soup(slab), [half]) : soup(slab), random); }, foot);
+        tear(grp, () => tornEdge(local, high, 1, b.hue, random, floor, side), foot);
+      }
+      if (low > -Infinity) {
+        tear(grp, () => { const ceiling = quiet(() => { const batch = new GeometryBatch(); batch.floor(local, () => low + .06); return batch.mesh(mats.bridge); }); return underside(half ? clip(soup(ceiling), [half]) : soup(ceiling)); }, foot);
+        tear(grp, () => tornEdge(local, low, -1, b.hue, random, floor, side), foot);
       }
       grp.position.y = foot;
       grp.userData.unit = true;
@@ -258,7 +269,7 @@ export function wireRuins(renderer, world) {
   function drop(b) {
     for (const tier of b.tiers) { tier.grp.removeFromParent(); giveBack(tier.grp); }
     b.group?.removeFromParent();
-    Object.assign(b, { tiers: [], group: null, pivot: null, coreMesh: null });
+    Object.assign(b, { tiers: [], tears: null, group: null, pivot: null, coreMesh: null });
     const at = field.separate.indexOf(b);
     if (at >= 0) field.separate.splice(at, 1);
   }
@@ -270,7 +281,7 @@ export function wireRuins(renderer, world) {
     /** 밀기 시작한 건물을 층 묶음으로 떼어 낸다. 따로 서야 떨린다. */
     part: b => { if (!b.group) separate(b); },
     /** 한꺼번에 여러 채가 맞으면 한 프레임에 한 채씩 떼어 낸다. 무너지는 건물은 그 자리에서 떼어 낸다. */
-    updateRuins(dt) { field.updateCrumble(dt); warm(); if (cutAt === field.clock) return; for (const b of waiting) { waiting.delete(b); if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); break; } } },
+    updateRuins(dt) { field.updateCrumble(dt); for (const b of field.separate) if (b.tears?.length && cutAt !== field.clock) { b.tears.shift()(); break; } warm(); if (cutAt === field.clock) return; for (const b of waiting) { waiting.delete(b); if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); break; } } },
     beforeCollapse: (b, dir, hit) => {
       if (b.isDeck) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       if (dir?.lengthSq() > 1e-4) b.push = [dir.x, dir.z].map(value => value / Math.hypot(dir.x, dir.z));

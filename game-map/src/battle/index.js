@@ -35,7 +35,7 @@ export async function openBattle({ renderer, world, sun }) {
   sprites.textures(effects.softTex, effects.cloudTex);
   for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) guns.projectileShape(kind).traverse(mesh => { if (mesh.isMesh) { batches.share(mesh.material); batches.reserve(mesh.geometry, mesh.material, 128); } });
   stockPieces();
-  const dust = makeDust(effects.cloudTex);
+  const dust = makeDust();
   scene.draw(dust.mesh); scene.draw(dust.grit);
   const { tracks } = wireField(renderer, world, battleStart(world.frame));
   field.reservePieces();
@@ -168,7 +168,7 @@ export async function openBattle({ renderer, world, sun }) {
       show();
     },
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
-    light(profile) { dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9)); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
+    light(profile) { dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), new THREE.Vector3(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
     resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
     dispose() { shadows.dispose(); scene.removeFromParent(); },
   };
