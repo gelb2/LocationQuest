@@ -17,8 +17,8 @@
    "from": "위키백과 Type 96 armored personnel carrier 판 1361351992"
   },
   "calibre": {
-   "value": 0.04,
-   "from": "위키백과 Type 96 armored personnel carrier 판 1361351992"
+   "value": 0.0127,
+   "from": "12.7mm 중기관총형의 사격 사진"
   },
   "drive": {
    "value": "8×8 wheeled",
@@ -28,31 +28,48 @@
  "traits": {
   "wheeled": "8×8 wheeled {{Short description|Japanese wh"
  },
- "wheels": null,
+ "wheels": {
+  "count": 4,
+  "from": "외형 대조에 쓴 사진의 한쪽에서 센 바퀴"
+ },
  "check": {
-  "overlap": 0.8764,
-  "photos": 12,
+  "overlap": 0.9172,
+  "whole": 0.8501,
+  "photos": 7,
   "views": [
    "뒤",
+   "뒤비스듬",
    "앞",
-   "옆"
+   "앞비스듬"
   ],
   "gaps": {
-   "width": 0.0149
+   "width": 0.0036,
+   "height": 0.0,
+   "length": 0.0001
   },
   "parts": [
-   707,
-   57,
-   22
+   649,
+   115,
+   33
   ],
   "triangles": [
-   28128,
-   5748,
-   1952
+   26248,
+   8484,
+   2392
   ],
-  "wrong": [
-   "겹침: 평균 겹침 0.876(기준 0.92)"
-  ]
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": [],
+  "measured": {
+   "length": 6.841,
+   "width": 2.489,
+   "height": 1.85,
+   "heightAt": "차체 상판"
+  }
  },
  "photos": [
   {
@@ -60,224 +77,64 @@
    "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_96_Armored_Personnel_Carrier_%2825-4024%29_left_front_view_at_Camp_Imazu_September_21%2C_2024.jpg",
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Hunini"
+   "author": "Hunini",
+   "sha256": "ac866f78f520b6a02beac14a8e94a546a603a04254809df1932ff7717d99be10"
   },
   {
-   "title": "File:JGSDF Type 96 WAPC (Prototype, No.0003K) left side view at Camp Tsuchiura September 28, 2025.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_96_WAPC_%28Prototype%2C_No.0003K%29_left_side_view_at_Camp_Tsuchiura_September_28%2C_2025.jpg",
+   "title": "File:JGSDF Type 96 Armored Personnel Carrier (25-4024) left rear view at Camp Imazu September 21, 2024.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_96_Armored_Personnel_Carrier_%2825-4024%29_left_rear_view_at_Camp_Imazu_September_21%2C_2024.jpg",
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Hunini"
-  },
-  {
-   "title": "File:JGSDF Type 96 WAPC (Prototype, No.0003K) right front view at Camp Tsuchiura September 28, 2025 02.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_96_WAPC_%28Prototype%2C_No.0003K%29_right_front_view_at_Camp_Tsuchiura_September_28%2C_2025_02.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Hunini"
-  },
-  {
-   "title": "File:JGSDF APC Type 96 001.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_APC_Type_96_001.JPG",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "Tennen-Gas"
-  },
-  {
-   "title": "File:JGSDF APC Type 96 002.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_APC_Type_96_002.JPG",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
-   "author": "Tennen-gas"
-  },
-  {
-   "title": "File:JGSDF APC Type 96 20120108-01.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_APC_Type_96_20120108-01.jpg",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Los688"
+   "author": "Hunini",
+   "sha256": "3c4efa72e20631df69c960c3869c807a2dfd8f30adf0f99adc7d3360b003c185"
   },
   {
    "title": "File:JGSDF APC Type 96 at JGSDF Camp Shimoshizu 01.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_APC_Type_96_at_JGSDF_Camp_Shimoshizu_01.jpg",
    "licence": "Public domain",
    "licenceUrl": "",
-   "author": "Los688"
+   "author": "Los688",
+   "sha256": "60d213b74bda24529b22b5277cb6fde2de0e90821a5455abc7ae85c6e09b7a52"
   },
   {
    "title": "File:JGSDF APC Type 96 at JGSDF Camp Shimoshizu 02.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_APC_Type_96_at_JGSDF_Camp_Shimoshizu_02.jpg",
    "licence": "Public domain",
    "licenceUrl": "",
-   "author": "Los688"
-  },
-  {
-   "title": "File:JGSDF APC Type 96 at JGSDF Camp Shimoshizu 03.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_APC_Type_96_at_JGSDF_Camp_Shimoshizu_03.jpg",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Los688"
-  },
-  {
-   "title": "File:JGSDF Type 96 APC at the Camp Okubo.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_96_APC_at_the_Camp_Okubo.jpg",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Brakeet"
-  },
-  {
-   "title": "File:JGSDF Type96 APC 20081025.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type96_APC_20081025.JPG",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Los688"
-  },
-  {
-   "title": "File:JGSDF Type96 APC 20120408-01.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type96_APC_20120408-01.JPG",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Los688"
-  },
-  {
-   "title": "File:JGSDF Type96 APC 20120408-02.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type96_APC_20120408-02.JPG",
-   "licence": "CC0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-   "author": "Los688"
-  },
-  {
-   "title": "File:Osaka Auto Messe 2022 (247) - JGSDF Type 96 Armoured Personnel Carrier No.25-4024.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AOsaka_Auto_Messe_2022_%28247%29_-_JGSDF_Type_96_Armoured_Personnel_Carrier_No.25-4024.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Tokumeigakarinoaoshima"
+   "author": "Los688",
+   "sha256": "6e075c50fbd17a95a14024032188d76feaaaa0523381b1d55179b312ea29adab"
   },
   {
    "title": "File:Image-JGSDF APC Type 96 at JGSDF PI center 3 rear.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AImage-JGSDF_APC_Type_96_at_JGSDF_PI_center_3_rear.jpg",
    "licence": "CC BY-SA 2.5",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5",
-   "author": "hohoho"
-  },
-  {
-   "title": "File:96式装輪装甲車 (8464171563).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A96%E5%BC%8F%E8%A3%85%E8%BC%AA%E8%A3%85%E7%94%B2%E8%BB%8A_%288464171563%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "JGSDF"
+   "author": "hohoho",
+   "sha256": "5ae5d21d337a466471b8c52dc84b1ed964d3c2f0ab31e489f11c8232e621456a"
   },
   {
    "title": "File:96式装輪装甲車・平成２５年度自衛隊記念日観閲式・車両行進（国際派遣部隊）(1).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3A96%E5%BC%8F%E8%A3%85%E8%BC%AA%E8%A3%85%E7%94%B2%E8%BB%8A%E3%83%BB%E5%B9%B3%E6%88%90%EF%BC%92%EF%BC%95%E5%B9%B4%E5%BA%A6%E8%87%AA%E8%A1%9B%E9%9A%8A%E8%A8%98%E5%BF%B5%E6%97%A5%E8%A6%B3%E9%96%B2%E5%BC%8F%E3%83%BB%E8%BB%8A%E4%B8%A1%E8%A1%8C%E9%80%B2%EF%BC%88%E5%9B%BD%E9%9A%9B%E6%B4%BE%E9%81%A3%E9%83%A8%E9%9A%8A%EF%BC%89%281%29.jpg",
    "licence": "CC BY 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Rikujojieitai Boueisho （ 陸上自衛隊 / Japan Ground Self-Defense Force）"
-  },
-  {
-   "title": "File:96式装輪装甲車・平成２５年度自衛隊記念日観閲式・車両行進（国際派遣部隊）(2).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A96%E5%BC%8F%E8%A3%85%E8%BC%AA%E8%A3%85%E7%94%B2%E8%BB%8A%E3%83%BB%E5%B9%B3%E6%88%90%EF%BC%92%EF%BC%95%E5%B9%B4%E5%BA%A6%E8%87%AA%E8%A1%9B%E9%9A%8A%E8%A8%98%E5%BF%B5%E6%97%A5%E8%A6%B3%E9%96%B2%E5%BC%8F%E3%83%BB%E8%BB%8A%E4%B8%A1%E8%A1%8C%E9%80%B2%EF%BC%88%E5%9B%BD%E9%9A%9B%E6%B4%BE%E9%81%A3%E9%83%A8%E9%9A%8A%EF%BC%89%282%29.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Rikujojieitai Boueisho （ 陸上自衛隊 / Japan Ground Self-Defense Force）"
-  },
-  {
-   "title": "File:96式装輪装甲車・平成２５年度自衛隊記念日観閲式・車両行進（国際派遣部隊）(3).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A96%E5%BC%8F%E8%A3%85%E8%BC%AA%E8%A3%85%E7%94%B2%E8%BB%8A%E3%83%BB%E5%B9%B3%E6%88%90%EF%BC%92%EF%BC%95%E5%B9%B4%E5%BA%A6%E8%87%AA%E8%A1%9B%E9%9A%8A%E8%A8%98%E5%BF%B5%E6%97%A5%E8%A6%B3%E9%96%B2%E5%BC%8F%E3%83%BB%E8%BB%8A%E4%B8%A1%E8%A1%8C%E9%80%B2%EF%BC%88%E5%9B%BD%E9%9A%9B%E6%B4%BE%E9%81%A3%E9%83%A8%E9%9A%8A%EF%BC%89%283%29.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "Rikujojieitai Boueisho （ 陸上自衛隊 / Japan Ground Self-Defense Force）"
+   "author": "Rikujojieitai Boueisho （ 陸上自衛隊 / Japan Ground Self-Defense Force）",
+   "sha256": "7135551efb396a3020eef461e1b2efdecf466dbfd49b17b5d679285ee0401d26"
   },
   {
    "title": "File:前段5・近距離火力・普通科火力10-4 12.7mm重機関銃射撃（96式装輪装甲車） 富士総合火力演習・そうかえん 52.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3A%E5%89%8D%E6%AE%B55%E3%83%BB%E8%BF%91%E8%B7%9D%E9%9B%A2%E7%81%AB%E5%8A%9B%E3%83%BB%E6%99%AE%E9%80%9A%E7%A7%91%E7%81%AB%E5%8A%9B10-4_12.7mm%E9%87%8D%E6%A9%9F%E9%96%A2%E9%8A%83%E5%B0%84%E6%92%83%EF%BC%8896%E5%BC%8F%E8%A3%85%E8%BC%AA%E8%A3%85%E7%94%B2%E8%BB%8A%EF%BC%89_%E5%AF%8C%E5%A3%AB%E7%B7%8F%E5%90%88%E7%81%AB%E5%8A%9B%E6%BC%94%E7%BF%92%E3%83%BB%E3%81%9D%E3%81%86%E3%81%8B%E3%81%88%E3%82%93_52.jpg",
    "licence": "CC BY-SA 3.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Rikujojieitai Boueisho"
-  },
-  {
-   "title": "File:第15普通科連隊第2中隊に配備された96式装輪装甲車.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%E7%AC%AC15%E6%99%AE%E9%80%9A%E7%A7%91%E9%80%A3%E9%9A%8A%E7%AC%AC2%E4%B8%AD%E9%9A%8A%E3%81%AB%E9%85%8D%E5%82%99%E3%81%95%E3%82%8C%E3%81%9F96%E5%BC%8F%E8%A3%85%E8%BC%AA%E8%A3%85%E7%94%B2%E8%BB%8A.JPG",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "15th RDR"
-  },
-  {
-   "title": "File:９６式装輪装甲車 24.8.26 富士総合火力演習40ｍＧＬ・ＨＭＧ 003 R 装備 125.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%EF%BC%99%EF%BC%96%E5%BC%8F%E8%A3%85%E8%BC%AA%E8%A3%85%E7%94%B2%E8%BB%8A_24.8.26_%E5%AF%8C%E5%A3%AB%E7%B7%8F%E5%90%88%E7%81%AB%E5%8A%9B%E6%BC%94%E7%BF%9240%EF%BD%8D%EF%BC%A7%EF%BC%AC%E3%83%BB%EF%BC%A8%EF%BC%AD%EF%BC%A7_003_R_%E8%A3%85%E5%82%99_125.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Rikujojieitai Boueisho"
+   "author": "Rikujojieitai Boueisho",
+   "sha256": "6e1676c15ace8efa81df3658a6c4ec6f47219a4277ad656546b18159d7ae3936"
   },
   {
    "title": "File:９６式装輪装甲車 Ｈ２２富士総合火力演習・0824 前段 サワダ 014 R 装備 17.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3A%EF%BC%99%EF%BC%96%E5%BC%8F%E8%A3%85%E8%BC%AA%E8%A3%85%E7%94%B2%E8%BB%8A_%EF%BC%A8%EF%BC%92%EF%BC%92%E5%AF%8C%E5%A3%AB%E7%B7%8F%E5%90%88%E7%81%AB%E5%8A%9B%E6%BC%94%E7%BF%92%E3%83%BB0824_%E5%89%8D%E6%AE%B5_%E3%82%B5%E3%83%AF%E3%83%80_014_R_%E8%A3%85%E5%82%99_17.jpg",
    "licence": "CC BY-SA 3.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Rikujojieitai Boueisho"
-  },
-  {
-   "title": "File:13 06 036 R 自衛隊記念日 観閲式(Parade of Self-Defense Force) 33.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A13_06_036_R_%E8%87%AA%E8%A1%9B%E9%9A%8A%E8%A8%98%E5%BF%B5%E6%97%A5_%E8%A6%B3%E9%96%B2%E5%BC%8F%28Parade_of_Self-Defense_Force%29_33.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Rikujojieitai Boueisho"
-  },
-  {
-   "title": "File:21 03 140 R 富士総合火力演習・そうかえん 20.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A21_03_140_R_%E5%AF%8C%E5%A3%AB%E7%B7%8F%E5%90%88%E7%81%AB%E5%8A%9B%E6%BC%94%E7%BF%92%E3%83%BB%E3%81%9D%E3%81%86%E3%81%8B%E3%81%88%E3%82%93_20.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Rikujojieitai Boueisho"
-  },
-  {
-   "title": "File:Defense.gov photo essay 110315-N-KX202-022.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADefense.gov_photo_essay_110315-N-KX202-022.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Lt. K. Madison Carter"
-  },
-  {
-   "title": "File:JGSDF Type 96 Multi-Purpose Missile System launcher (04-5602) left front view at Camp Tsuchiura September 28, 2025 01.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_96_Multi-Purpose_Missile_System_launcher_%2804-5602%29_left_front_view_at_Camp_Tsuchiura_September_28%2C_2025_01.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Hunini"
-  },
-  {
-   "title": "File:JGSDF Type 96 Multi-Purpose Missile System launcher (04-5602) left front view at Camp Tsuchiura September 28, 2025 02.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_96_Multi-Purpose_Missile_System_launcher_%2804-5602%29_left_front_view_at_Camp_Tsuchiura_September_28%2C_2025_02.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Hunini"
-  },
-  {
-   "title": "File:JGSDF Type 96 Multi-Purpose Missile System launcher (04-5602) left side view at Camp Tsuchiura September 28, 2025.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_Type_96_Multi-Purpose_Missile_System_launcher_%2804-5602%29_left_side_view_at_Camp_Tsuchiura_September_28%2C_2025.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Hunini"
-  },
-  {
-   "title": "File:令和2年度第7次連隊野営訓練において攻撃前進する第22即応機動連隊の普通科中隊.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%E4%BB%A4%E5%92%8C2%E5%B9%B4%E5%BA%A6%E7%AC%AC7%E6%AC%A1%E9%80%A3%E9%9A%8A%E9%87%8E%E5%96%B6%E8%A8%93%E7%B7%B4%E3%81%AB%E3%81%8A%E3%81%84%E3%81%A6%E6%94%BB%E6%92%83%E5%89%8D%E9%80%B2%E3%81%99%E3%82%8B%E7%AC%AC22%E5%8D%B3%E5%BF%9C%E6%A9%9F%E5%8B%95%E9%80%A3%E9%9A%8A%E3%81%AE%E6%99%AE%E9%80%9A%E7%A7%91%E4%B8%AD%E9%9A%8A.jpg",
-   "licence": "CC BY 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-   "author": "https://www.mod.go.jp/gsdf/ 陸上自衛隊"
-  },
-  {
-   "title": "File:平成22年度観閲式(H22 Parade of Self-Defense Force) (10219224274).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%E5%B9%B3%E6%88%9022%E5%B9%B4%E5%BA%A6%E8%A6%B3%E9%96%B2%E5%BC%8F%28H22_Parade_of_Self-Defense_Force%29_%2810219224274%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "JGSDF"
-  },
-  {
-   "title": "File:平成22年度観閲式(H22 Parade of Self-Defense Force) (10219328665).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A%E5%B9%B3%E6%88%9022%E5%B9%B4%E5%BA%A6%E8%A6%B3%E9%96%B2%E5%BC%8F%28H22_Parade_of_Self-Defense_Force%29_%2810219328665%29.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "JGSDF"
+   "author": "Rikujojieitai Boueisho",
+   "sha256": "8b19441a01d04cb5f60b877b41c8c4ec670187e772ec5e16459ef2d4f3c6a7ee"
   }
  ]
 }
