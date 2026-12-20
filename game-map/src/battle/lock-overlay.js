@@ -99,6 +99,7 @@ export function openLockOverlay(field, late, camera) {
       }
       dirty = true;
     },
+    show(on) { canvas.hidden = !on; },
     dispose() { observer.disconnect(); removeEventListener('resize', sizeFeeds); canvas.remove(); },
   };
 }

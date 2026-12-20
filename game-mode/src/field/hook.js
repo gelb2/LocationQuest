@@ -3,7 +3,7 @@
 const query = new URLSearchParams(location.search), asked = Math.floor(Number(query.get('seed')));
 
 export const field = {
-  id: query.has('battle') ? 'map' : null,
+  id: query.has('battle') || document.body.hasAttribute('data-battle-setup') ? 'map' : null,
   seeded: asked > 0, // 주소에 seed= 가 있으면 같은 전투가 다시 나온다. 없으면 할 때마다 다르다
   seed: asked > 0 ? asked : 1 + Math.floor(Math.random() * 1e9),
   ready: false,      // 지도의 첫 조각이 선 뒤 참이 된다

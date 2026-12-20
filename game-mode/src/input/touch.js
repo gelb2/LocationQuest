@@ -8,7 +8,8 @@ import { fireSalvo, fireTurretMissilePod } from '../weapons/guns.js';
 import { fireSecondaryWeapons } from '../enemies/combat.js';
 import { inputMode } from './mode.js';
 
-const battle = document.body.hasAttribute('data-battle');
+const battle = document.body.matches('[data-battle], [data-battle-setup]');
+const activeBattle = () => !battle || document.body.hasAttribute('data-battle');
 const root = document.createElement('div');
 root.id = 'touch-ui';
 root.innerHTML = `
@@ -55,6 +56,7 @@ function stickEnd() {
   base.classList.remove('on'); knob.style.transform = '';
 }
 zone.addEventListener('pointerdown', e => {
+  if (!activeBattle()) return;
   if (stickId !== null) return;
   e.preventDefault();
   stickId = e.pointerId; zone.setPointerCapture(e.pointerId);

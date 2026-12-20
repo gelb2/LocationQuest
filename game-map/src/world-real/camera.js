@@ -114,6 +114,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
 
   function view(camera, target, offset, zoom, street = false) {
     land();
+    camera.userData.mapAerial = false;
     orbit.object = camera;
     // Beside a tall place the eye looks up at it.
     // The measuring hook's exact view (closeups.mjs) stands where it is told, however steep or far.
@@ -191,6 +192,15 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     arrive,
     /** 전투가 화면을 쥐면 지도의 손가락·마우스 조작을 놓는다. */
     release() { orbit.enabled = false; },
+    resume() { orbit.enabled = true; },
+    adopt(camera, target, aerial = false) {
+      orbit.enabled = true;
+      view(close, target, camera.position.clone().sub(target), 1, 'exact');
+      close.userData.mapAerial = aerial;
+      lens = camera.fov;
+      close.fov = lens;
+      close.updateProjectionMatrix();
+    },
     dispose() {
       orbit.dispose();
       canvas.removeEventListener('pointerdown', touchDown);

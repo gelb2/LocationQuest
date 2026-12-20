@@ -28,6 +28,7 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
       draw(stage, entries, '명령');
     },
     close,
+    openAt(direction) { close(); this.open(); this.direction(direction); },
     release() { if (stage === 1 || stage === 2) close(); },
     direction(direction, repeat = false) {
       if (repeat) return;
@@ -53,7 +54,7 @@ let paint = () => {};
 let moveWeapon = () => {};
 export const command = makeCommand((...args) => paint(...args), direction => moveWeapon(direction));
 
-export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }) {
+export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause) {
   const hud = document.getElementById('battle-hud');
   const menu = document.createElement('div');
   menu.id = 'battle-command'; menu.hidden = true;
@@ -112,7 +113,11 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     menu.classList.toggle('weapon-mode', stage === weaponStage);
     list.hidden = stage !== weaponStage;
     button.classList.toggle('active', stage !== 0);
-    if (!stage) return;
+    if (!stage) {
+      menu.removeAttribute('data-paused');
+      pause(false);
+      return;
+    }
     if (stage === 3 || stage === weaponStage) useHint('battle-hint-command');
     if (stage === weaponStage) {
       selectWeapon(0);
@@ -145,6 +150,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     choices: {
       up: choice('자동', '자동', () => field.lockDrive(false)),
       down: choice('직접', '직접', () => field.lockDrive(true)),
+      right: choice('도시 복구', '', restore),
     },
   });
   const cameraChoices = { up: ['초고도', 'aerial'], left: ['전면', 'hero'], right: ['포수', 'gunner'] };
@@ -160,6 +166,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   const nativeTab = () => document.body.hasAttribute('data-battle-lab') || document.querySelector('.music-player:not([hidden]) .music-list:not([hidden])');
   addEventListener('keydown', event => {
     const { code, repeat } = event;
+    if (hud.hidden) return;
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     if (command.stage === weaponStage && (code === 'Tab' || code === 'Escape')) {
@@ -167,11 +174,19 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       if (!repeat) command.close();
       return;
     }
+    if (code === 'Escape' && !nativeTab()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (repeat) return;
+      if (menu.hasAttribute('data-paused')) command.close();
+      else { command.openAt('down'); menu.dataset.paused = ''; pause(true); }
+      return;
+    }
     if (code === 'Tab') {
-      if (nativeTab()) return;
+      if (nativeTab() || event.shiftKey || event.target.id === 'mode-switch') return;
       event.preventDefault();
       if (!repeat && finger === null) { tab = true; command.open(); }
-    } else if ((tab || command.stage === weaponStage) && arrows[code]) {
+    } else if ((tab || menu.hasAttribute('data-paused') || command.stage === weaponStage) && arrows[code]) {
       event.preventDefault(); event.stopImmediatePropagation();
       if (!repeat) captured.add(code);
       command.direction(arrows[code], repeat);
@@ -184,7 +199,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     if (captured.delete(event.code)) event.stopImmediatePropagation();
     if (event.code === 'Tab' && tab) { tab = false; command.release(); }
   }, true);
-  addEventListener('blur', () => { tab = false; finger = null; captured.clear(); command.close(); });
+  function reset() { tab = false; finger = null; captured.clear(); command.close(); }
+  addEventListener('blur', reset);
   button.addEventListener('pointerdown', event => {
     if (finger !== null || tab || event.button !== 0) return;
     event.preventDefault();
@@ -202,4 +218,5 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, event => {
     if (finger === event.pointerId) { finger = null; command.release(); }
   });
+  return reset;
 }

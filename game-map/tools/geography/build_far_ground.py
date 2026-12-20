@@ -17,6 +17,7 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+from itertools import chain
 
 import numpy as np
 from pyproj import Transformer
@@ -74,14 +75,63 @@ def box_of(outline, item):
     return middle.x, middle.y, width, depth, turn, item.get("heightM", 6), item.get("roof") == "pitched"
 
 
-def pack_boxes(boxes, west, north):
+def pack_boxes(boxes, west, north, span=SPAN):
     values = np.array(boxes, np.float64).reshape(-1, 7)
-    step = SPAN / 65535
+    step = span / 65535
     planes = [np.round((values[:, 0] - west) / step).astype("<u2"), np.round((north - values[:, 1]) / step).astype("<u2")]
     planes += [np.clip(np.round(values[:, column] * 2), 1, 255).astype(np.uint8) for column in (2, 3)]
     planes += [np.round(values[:, 4] / math.pi * 256).astype(np.int64).clip(0, 255).astype(np.uint8),
                np.clip(np.round(values[:, 5] * 2), 2, 255).astype(np.uint8), values[:, 6].astype(np.uint8)]
     return b"".join(plane.tobytes() for plane in planes)
+
+
+def tile_boxes(index):
+    """Read each building only where the tile owns its centre."""
+    for identity, entry in index["tiles"].items():
+        col, row = map(int, identity.split("_"))
+        mx, mn = WEST + SIZE * (col + .5), NORTH - SIZE * (row + .5)
+        for item in layer(identity, entry, "structures")["buildings"]:
+            x, z = item["point"]
+            if not (-SIZE / 2 <= x < SIZE / 2 and -SIZE / 2 <= z < SIZE / 2):
+                continue
+            outline = Polygon([(mx + x, mn - z) for x, z in item["ring"]])
+            if outline.area > 0:
+                yield box_of(outline, item)
+
+
+def boxes_outside_tiles(meta, index, data):
+    """Keep the old packet's buildings outside the newer tiles."""
+    info = meta["boxes"]
+    count = info["count"]
+    unit = info.get("span", meta["span"]) / 65535
+    west, north = info.get("west", meta["west"]), info.get("north", meta["north"])
+    x, z = np.frombuffer(data, "<u2", count * 2).reshape(2, count)
+    for i, (east, northing) in enumerate(zip(west + x * unit, north - z * unit)):
+        identity = f"{math.floor((east - WEST) / SIZE)}_{math.floor((NORTH - northing) / SIZE)}"
+        if identity not in index["tiles"]:
+            yield east, northing, data[4 * count + i] / 2, data[5 * count + i] / 2, \
+                data[6 * count + i] * math.pi / 256, data[7 * count + i] / 2, data[8 * count + i]
+
+
+def refresh_boxes(output):
+    """Renew the boxes without resampling the published terrain."""
+    index = json.loads((PUBLIC / "tiles/index.json").read_text())
+    manifest = output / "ground.json"
+    meta = json.loads(manifest.read_text())
+    old = output / meta["boxes"]["file"]
+    boxes = list(chain(boxes_outside_tiles(meta, index, old.read_bytes()), tile_boxes(index)))
+    west = math.floor(min(meta["west"], min(box[0] for box in boxes)) / SIZE) * SIZE
+    north = math.ceil(max(meta["north"], max(box[1] for box in boxes)) / SIZE) * SIZE
+    span = math.ceil(max(meta["west"] + meta["span"] - west, north - meta["north"] + meta["span"],
+                         max(box[0] - west for box in boxes), max(north - box[1] for box in boxes)) / SIZE) * SIZE
+    data = pack_boxes(boxes, west, north, span)
+    name = f"boxes-{sha256(data).hexdigest()[:12]}.bin"
+    (output / name).write_bytes(data)
+    meta["boxes"] = {"file": name, "count": len(boxes), "west": west, "north": north, "span": span}
+    manifest.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
+    if old.name != name:
+        old.unlink()
+    print(json.dumps(meta["boxes"], ensure_ascii=False))
 
 
 def extra_boxes(path, index, west, north):
@@ -217,9 +267,15 @@ def build(cover_path, dem_paths, output, buildings=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("cover")
-    parser.add_argument("dem", nargs="+")
+    parser.add_argument("cover", nargs="?")
+    parser.add_argument("dem", nargs="*")
+    parser.add_argument("--boxes-only", action="store_true")
     parser.add_argument("--buildings", type=Path)
     parser.add_argument("--output", type=Path, default=PUBLIC / "far")
     arguments = parser.parse_args()
-    build(arguments.cover, arguments.dem, arguments.output, arguments.buildings)
+    if arguments.boxes_only:
+        refresh_boxes(arguments.output)
+    elif arguments.cover and arguments.dem:
+        build(arguments.cover, arguments.dem, arguments.output, arguments.buildings)
+    else:
+        parser.error("cover and DEM files are required unless --boxes-only is used")

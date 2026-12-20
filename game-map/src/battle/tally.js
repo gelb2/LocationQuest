@@ -68,10 +68,10 @@ export function wireTally(world) {
 
 const handsOff = 3, keepKey = 'lq-battle-drive-lock'; // 손을 뗀 뒤 이만큼 지나면 탱크가 다시 스스로 몬다(초, 사용자 지시)
 
-export function makePilot(random, canvas) {
+export function makePilot(random) {
   // ── 누가 모는가 ──
   // 이동 키와 화면 조종 원판만 조종을 가져온다. 발사·조준·시점은 조종을 바꾸지 않는다.
-  let locked = false, touched = -Infinity, resumed = -Infinity, manual = false, viewed = -Infinity, yawWas, looking = false, aside = .5;
+  let locked = false, touched = -Infinity, resumed = -Infinity, manual = false;
   try { locked = localStorage.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
   field.driveLocked = () => locked;
   field.lockDrive = on => {
@@ -80,8 +80,6 @@ export function makePilot(random, canvas) {
     if (!locked) touched = field.clock;
     try { localStorage.setItem(keepKey, locked ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
   };
-  canvas.addEventListener('pointerdown', () => { looking = true; });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { looking = false; });
   field.driven = () => manual;
   field.helm = (dt, throttle, steer, hand) => {
     const { clock } = field;
@@ -89,21 +87,10 @@ export function makePilot(random, canvas) {
     const was = manual;
     manual = locked || clock - touched < handsOff || document.body.hasAttribute('data-battle-lab');
     fight(clock);
-    look(dt, clock, was);
     if (manual) { path = null; return { throttle, steer }; }
     if (was) { resumed = clock; escape = 0; haltFrom = clock - 13; haltUntil = -1; mark = { clock, x: tankRoot.position.x, z: tankRoot.position.z }; }
     return field.pilot(dt);
   };
-  /** 스스로 몰 때 시점은 탱크 뒤를 따라간다. 사용자가 돌린 시점은 3초 동안 두었다가 천천히 되돌린다. */
-  function look(dt, clock, was) {
-    if (yawWas !== undefined && Math.abs(late.tgtYaw - yawWas) > 1e-6 || looking && viewed > clock - handsOff) viewed = clock;
-    if (manual) viewed = -Infinity;
-    const since = Math.min(clock - viewed - handsOff, manual || was ? 0 : clock - resumed);
-    // 비스듬한 뒤가 건물에 막히면 덜 비스듬한 쪽이나 반대쪽에서 본다. 좁은 길에서는 길을 따라 바로 뒤에서 보게 된다.
-    if (since > 0 && field.tick % 20 === 0) { const open = [aside, .5, .25, 0, -.25, -.5].map(value => [value, field.camOpen(tankRoot.rotation.y + Math.PI + value)]), most = Math.max(...open.map(([, share]) => share)); if (open[0][1] < Math.min(.8, most - .12)) [aside] = open.slice(1).find(([, share]) => share > most - .06); else if (aside !== .5 && open[1][1] > .9) aside = .5; }
-    if (since > 0) late.tgtYaw = late.camYaw + wrap(tankRoot.rotation.y + Math.PI + aside - late.camYaw) * Math.min(1, dt * 2 * Math.min(1, since / 3));
-    yawWas = late.tgtYaw;
-  }
   /** 적이 줄면 다음 웨이브를 부르고, 겨눈 적에게 미사일을 쏜다. 누가 몰든 이어진다. */
   function fight(clock) {
     if (!document.body.hasAttribute('data-battle-lab')) {

@@ -156,15 +156,16 @@ export function update(ts, dt) {
 
   // Update camera transform before raycasting so 3D aim & reticles have zero 1-frame lag
   late.camShake *= Math.pow(0.015, dt);
-  let sx = (Math.random() - 0.5) * late.camShake;
-  let sy = (Math.random() - 0.5) * late.camShake;
-  if (field.ready) { const kick = field.kick(dt); sx += kick.side * Math.cos(late.camYaw); sy += kick.up; }
-  const camReach = field.ready ? field.camReach(dt) : late.camDist; // 지도: 건물이 탱크를 가리면 당긴다
-  const camPitch = late.camPitch + (field.ready ? field.camLift : 0); // 지도: 벽에 막히면 올라가 내려다본다
-  const cx = late.camTarget.x + Math.sin(late.camYaw) * Math.cos(camPitch) * camReach + sx;
-  const cy = late.camTarget.y + Math.sin(camPitch) * camReach + sy;
-  const cz = late.camTarget.z + Math.cos(late.camYaw) * Math.cos(camPitch) * camReach;
-  camera.position.set(cx, cy, cz);
+  const sx = (Math.random() - 0.5) * late.camShake;
+  const sy = (Math.random() - 0.5) * late.camShake;
+  if (field.placeCamera) {
+    const kick = field.kick(dt);
+    field.placeCamera(camera, kick.side * Math.cos(late.camYaw), kick.up, dt);
+  } else {
+    const { camTarget, camDist, camYaw, camPitch } = late;
+    const horizontal = Math.cos(camPitch) * camDist;
+    camera.position.set(camTarget.x + Math.sin(camYaw) * horizontal + sx, camTarget.y + Math.sin(camPitch) * camDist + sy, camTarget.z + Math.cos(camYaw) * horizontal);
+  }
   camera.lookAt(late.camTarget);
   camera.updateMatrixWorld();
 

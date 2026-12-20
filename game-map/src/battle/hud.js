@@ -30,11 +30,23 @@ export function openHud(canvas, city) {
   ownStyles(hud);
   restoreHints(hud);
   document.body.append(hud);
-  document.body.dataset.battle = city.id;
+  document.body.dataset.battleSetup = '';
   canvas.id = 'gl';
   // 지도가 열릴 때까지 로딩 문구만 보인다.
-  hud.style.visibility = 'hidden';
-  return () => { hud.style.visibility = ''; };
+  hud.hidden = true;
+  return {
+    show() {
+      hud.hidden = false;
+      delete document.body.dataset.battleSetup;
+      document.body.dataset.battle = city.id;
+    },
+    hide() {
+      hud.hidden = true;
+      document.getElementById('lab')?.classList.remove('open');
+      for (const key of ['battle', 'battleIdle', 'battleLab', 'battleSetup']) delete document.body.dataset[key];
+    },
+    destroy() { this.hide(); hud.remove(); },
+  };
 }
 
 export function ammoDisplay(barrels, late) {

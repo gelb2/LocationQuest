@@ -12,9 +12,10 @@ import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
 import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
 import { fuse, fusedMaterial, fuseSteps, rollingMaterial } from './merge.js';
-import { camera, layer, scene } from './scene.js';
+import { layer, scene } from './scene.js';
 import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/factory/unit.js';
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
+import { lodSeconds, patchMaterial, screenDither, unitLevel } from '../world-real/lod.js';
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
@@ -49,6 +50,8 @@ import { field } from '../../../game-mode/src/field/hook.js';
 const tire = rollingMaterial(factoryTireMat);
 const rolled = new Map([[factoryTireMat, tire]]);
 const levelsOf = new WeakMap();
+const detailOf = new WeakMap();
+export const gunDetail = mesh => detailOf.get(mesh);
 const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainRotor', 'upperRotor', 'tailRotor'];
 const leaves = ['hpGroup', 'muzzleFlash', 'mgFlash', 'coaxFlash', 'trackShoeMesh', 'navStrobe'];
 
@@ -116,24 +119,80 @@ function copyOf(unit) {
   if (made.shadowMesh) made.shadowMesh.userData.unit = true;
   layer(made.root);
   if (made.shadowMesh) layer(made.shadowMesh);
-  const stepped = clones.filter(({ like }) => levelsOf.has(like)).map(({ object, like }) => ({ object, levels: levelsOf.get(like) })), shoes = made.trackShoeMesh;
-  let level = 0;
-  function showLevel(next) {
-    const previous = level;
-    if (next !== previous) {
-      level = next;
-      for (const { object, levels } of stepped) { const geometry = levels[level]; object.visible = Boolean(geometry); if (geometry) object.geometry = geometry; }
-      if (shoes) shoes.visible = level === 0;
+  const stepped = clones.filter(({ like }) => levelsOf.has(like)).map(({ object, like }) => {
+    const other = object.clone(false);
+    other.visible = other.castShadow = false;
+    other.userData.lodOutgoing = true;
+    object.parent.add(other);
+    const part = { object, other, levels: levelsOf.get(like), material: object.material };
+    detailOf.set(object, part);
+    return part;
+  }), shoes = made.trackShoeMesh;
+  const blend = { value: 0 }, paints = new Map();
+  let level = 0, prior = 0, since, settled = -Infinity;
+  function fadePaint(source, outgoing) {
+    if (Array.isArray(source)) return source.map(material => fadePaint(material, outgoing));
+    let pair = paints.get(source);
+    if (!pair) {
+      pair = [false, true].map(out => {
+        const material = source.clone();
+        material.onBeforeCompile = source.onBeforeCompile;
+        material.customProgramCacheKey = () => source.customProgramCacheKey();
+        patchMaterial(material, out ? 'lod-out' : 'lod-in', shader => {
+          shader.uniforms.unitBlend = blend;
+          shader.fragmentShader = 'uniform float unitBlend;\n' + screenDither + '\n' + shader.fragmentShader.replace('#include <alphatest_fragment>',
+            '#include <alphatest_fragment>\nif (screenDither() ' + (out ? '<' : '>=') + ' unitBlend) discard;');
+        });
+        return material;
+      });
+      paints.set(source, pair);
     }
-    return previous;
+    return pair[Number(outgoing)];
+  }
+  function finish() {
+    for (const part of stepped) {
+      const { object, other, levels, material } = part;
+      if (object.material === part.incoming) object.material = material;
+      other.visible = false;
+      object.visible = Boolean(levels[level]);
+      if (levels[level]) object.geometry = levels[level];
+    }
+    if (shoes) shoes.visible = level === 0;
+    since = undefined;
   }
   return {
-    showLevel,
     made,
-    /** 화면에 보이는 크기(차체 길이의 화소)로 단계를 바꾼다. 경계에서 깜박이지 않게 8% 를 겹친다. */
-    see(pixels) {
-      const next = pixels > (level === 0 ? 1 / 1.08 : 1.08) * 240 ? 0 : pixels > (level < 2 ? 1 / 1.08 : 1.08) * 80 ? 1 : 2;
-      showLevel(next);
+    dispose() { for (const pair of paints.values()) for (const material of pair) material.dispose(); },
+    see(pixels, time) {
+      if (since !== undefined) {
+        blend.value = Math.min(1, (time - since) / lodSeconds);
+        if (blend.value < 1) return;
+        finish();
+        settled = time;
+      }
+      if (time - settled < 1.25) return;
+      const next = unitLevel(level, pixels);
+      if (next === level) return;
+      prior = level;
+      level = next;
+      since = time;
+      blend.value = 0;
+      for (const part of stepped) {
+        const { object, other, levels } = part;
+        const source = part.material = object.material;
+        if (other.parent !== object.parent) object.parent?.add(other);
+        other.visible = Boolean(levels[prior]);
+        if (other.visible) {
+          other.geometry = levels[prior];
+          other.material = fadePaint(source, true);
+          if (object.isInstancedMesh) other.instanceColor = object.instanceColor;
+        }
+        object.visible = Boolean(levels[level]);
+        if (object.visible) {
+          object.geometry = levels[level];
+          object.material = part.incoming = fadePaint(source, false);
+        }
+      }
     },
     roll() { if (!gear.length) return; const angle = made.wheels[0].rotation.x; gear.forEach(mesh => { if (mesh.instanceColor && mesh.instanceColor.array[0] !== angle) { mesh.instanceColor.array[0] = angle; mesh.instanceColor.needsUpdate = true; } }); },
     renew() {
@@ -146,6 +205,8 @@ function copyOf(unit) {
       }
       for (const { object, levels } of stepped) object.geometry = levels[0];
       level = 0;
+      settled = -Infinity;
+      finish();
       gear.forEach((mesh, i) => { mesh.instanceColor = spins[i]; });
       made.fillMat.color.copy(unit.fillMat.color);
       if (made.wheels?.length) made.wheels[0].rotation.x = 0;
@@ -217,15 +278,15 @@ export function stockUnits(renderer, models) {
       for (const [kind, specs] of Object.entries(fleet)) for (const spec of specs) prepare({ kind, spec });
       queue.catch(error => { if (!stopped) field.stats.errors.push(String(error)); }).finally(models.dispose);
     },
-    dispose() { stopped = true; },
+    dispose() { stopped = true; for (const { free } of kinds.values()) for (const copy of free) copy.dispose(); for (const copy of owner.values()) copy.dispose(); },
     get longestStep() { return longestStep; },
     get bytes() { return bytes; },
     get ready() { return kinds.size; },
-    roll() {
-      const scale = innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
+    roll(scale) {
       for (const copy of owner.values()) {
         copy.roll();
-        copy.see(scale * (copy.made.spec.size.length ?? 8) / Math.max(1, camera.position.distanceTo(copy.made.root.position)));
+        const { root, spec } = copy.made;
+        copy.see(scale * (spec.size.length ?? 8) / Math.max(1, tankRoot.position.distanceTo(root.position)), field.clock);
       }
     },
     collect() {
@@ -245,6 +306,5 @@ export function stockUnits(renderer, models) {
       });
     },
     owner,
-    showLevel: (root, level) => owner.get(root)?.showLevel(level),
   };
 }

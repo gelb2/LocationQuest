@@ -25,6 +25,17 @@ class GameAudio extends HeavyTankAudio {
     try { Object.assign(this.mix, JSON.parse(localStorage.getItem('lq-game-mode-sound') ?? '{}')); } catch { /* 저장값이 없거나 깨짐: 기본값 */ }
   }
 
+  fadeMode(on, seconds) {
+    this.modeGain = on ? 1 : 0;
+    if (!this.outlet) return;
+    const { currentTime } = this.ctx;
+    for (const [bus, level] of [[this.outlet, this.underMusic ? UNDER_MUSIC : 1], [this.blast.outlet, this.underMusic ? BLAST_UNDER_MUSIC : 0]]) {
+      const { gain } = bus;
+      gain.cancelScheduledValues(currentTime);
+      gain.setValueAtTime(gain.value, currentTime);
+      gain.linearRampToValueAtTime(this.modeGain * level, currentTime + seconds);
+    }
+  }
   /** 원본 합성음 모선(master)은 효과음 크기, musicBus 는 음악 크기를 맡는다. */
   init() {
     super.init();
@@ -42,8 +53,10 @@ class GameAudio extends HeavyTankAudio {
     const level = 0.94 * (sfxMute ? 0 : sfx), now = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(level, now, 0.05);
     this.blast.input.gain.setTargetAtTime(level, now, 0.05);
-    this.outlet.gain.setTargetAtTime(this.underMusic ? UNDER_MUSIC : 1, now, 0.15);
-    this.blast.outlet.gain.setTargetAtTime(this.underMusic ? BLAST_UNDER_MUSIC : 0, now, 0.15);
+    if (this.modeGain !== 0) {
+      this.outlet.gain.setTargetAtTime(this.underMusic ? UNDER_MUSIC : 1, now, 0.15);
+      this.blast.outlet.gain.setTargetAtTime(this.underMusic ? BLAST_UNDER_MUSIC : 0, now, 0.15);
+    }
     this.blastToEffects.gain.setTargetAtTime(this.underMusic ? 0 : 1, now, 0.15);
     this.musicBus.gain.value = musicMute ? 0 : music;
     if (this.bgmOn && this.bgmGain) this.bgmGain.gain.setTargetAtTime(0.22 * (musicMute ? 0 : music), this.ctx.currentTime, 0.05);
