@@ -127,8 +127,10 @@ def tiles(only=None, zone=None, jobs=8, force=False, stage=True):
         found = [t for t in found if t in wanted]
     if only:
         wanted = {grid.parse(t) for t in only}
-        found = [t for t in found if t in wanted]
-    root = OUT / "stage" / (zone or "all" if not only else "some") if stage else OUT
+        # A tile asked for by name is made even when no building of V-World stands on it (mountains, the city's edge): its file lists none.
+        found = sorted(wanted)
+    # Zones are made side by side, so each call by name has a staging folder of its own.
+    root = OUT / "stage" / (zone or "all" if not only else f"some-{os.getpid()}") if stage else OUT
     root.mkdir(parents=True, exist_ok=True)
     started, done, total = time.time(), 0, 0
     with ProcessPoolExecutor(max_workers=jobs) as pool:
