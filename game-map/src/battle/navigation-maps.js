@@ -1,5 +1,4 @@
 import { visitOrder } from './navigation-stops.js';
-import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 const route = '#ffa24a', ground = '#171f1e', roads = '#75827a', river = '#304e56', blocks = '#343e39';
@@ -11,7 +10,7 @@ const track = (ctx, points, start, x, z, scale, linked = false) => {
   for (let i = start + 1; i < points.length; i++) ctx.lineTo((points[i][0] - x) * scale, (points[i][1] - z) * scale);
 };
 
-export function smallMap(field, frame) {
+export function smallMap(field, frame, contacts) {
   const button = document.createElement('button'), canvas = document.createElement('canvas');
   button.type = 'button'; button.setAttribute('aria-label', '큰 지도');
   document.getElementById('battle-map').append(button); button.append(canvas);
@@ -79,11 +78,7 @@ export function smallMap(field, frame) {
     if (nav.paths.length) track(ctx, nav.paths[0], nav.cursor, x, z, scale, true);
     for (let i = 1; i < nav.paths.length; i++) track(ctx, nav.paths[i], 0, x, z, scale);
     ctx.stroke();
-    ctx.fillStyle = '#ed655a';
-    for (const e of enemies) if (e.alive) {
-      const at = e.root.position, a = (at.x - x) * scale, b = (at.z - z) * scale;
-      ctx.beginPath(); ctx.arc(a, b, 3.6, 0, Math.PI * 2); ctx.fill();
-    }
+    contacts.map(ctx, x, z, scale, miniSize, miniSize, 8, now);
     ctx.save(); ctx.translate(miniSize / 2, miniSize / 2); ctx.rotate(Math.PI - tankRoot.rotation.y);
     ctx.fillStyle = '#f9f3e6'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(8, 8); ctx.lineTo(-8, 8); ctx.fill(); ctx.restore();
   }
@@ -93,7 +88,7 @@ export function smallMap(field, frame) {
   } };
 }
 
-export function largeMap(nav, button, name, contains, set) {
+export function largeMap(nav, button, name, contains, set, contacts) {
   const dialog = document.createElement('dialog');
   dialog.id = 'battle-navigation'; dialog.setAttribute('aria-label', '목적지');
   dialog.innerHTML = '<div><canvas aria-label="도시 지도"></canvas><footer><output></output><button type="button">지우기</button><button type="button" autofocus>출발</button></footer></div>';
@@ -101,7 +96,7 @@ export function largeMap(nav, button, name, contains, set) {
   const canvas = dialog.querySelector('canvas'), ctx = canvas.getContext('2d');
   const [clear, go] = dialog.querySelectorAll('button'), distance = dialog.querySelector('output');
   const pointers = new Map(), p = tankRoot.position;
-  let raster, stops = [], paths = [], scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1, moved, editing, request = 0;
+  let raster, stops = [], paths = [], scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1, moved, editing, request = 0, drawn = -Infinity;
   const order = () => visitOrder(stops);
   const measure = new ResizeObserver(() => {
     if (!dialog.open) return;
@@ -118,7 +113,8 @@ export function largeMap(nav, button, name, contains, set) {
     z = (top + bottom) / 2 + nav.grid[1] - height / (2 * scale);
     paint();
   }
-  function paint() {
+  function paint(now = performance.now()) {
+    drawn = now;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.fillStyle = ground; ctx.fillRect(0, 0, width, height);
     if (raster) {
@@ -129,6 +125,7 @@ export function largeMap(nav, button, name, contains, set) {
     ctx.moveTo((p.x - x) * scale, (p.z - z) * scale);
     for (const points of paths) track(ctx, points, 0, x, z, scale, true);
     ctx.stroke();
+    contacts.map(ctx, x, z, scale, width, height, 5, now);
     ctx.fillStyle = '#f9f3e6'; ctx.beginPath(); ctx.arc((p.x - x) * scale, (p.z - z) * scale, 3, 0, Math.PI * 2); ctx.fill();
     ctx.font = '700 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     stops.forEach(({ at }, i) => {
@@ -205,5 +202,8 @@ export function largeMap(nav, button, name, contains, set) {
     stops.push({ at, name: name(...at) }); redraw();
   }
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
-  return () => { measure.disconnect(); raster?.image.close(); dialog.remove(); };
+  return {
+    draw(now) { if (dialog.open && now - drawn >= 100) paint(now); },
+    dispose() { measure.disconnect(); raster?.image.close(); dialog.remove(); },
+  };
 }

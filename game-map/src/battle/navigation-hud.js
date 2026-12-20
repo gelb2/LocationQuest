@@ -3,7 +3,7 @@ import { areaNamer } from '../mapped/tile-index.js';
 import { destinationLoop, destinationPresets, destinationQuery } from './navigation-stops.js';
 import { largeMap, smallMap } from './navigation-maps.js';
 
-export function mountNavigation(field, { index, city, base }, frame, starts, tank, query) {
+export function mountNavigation(field, { index, city, base }, frame, starts, tank, query, contacts) {
   const nav = field.navigation, presets = destinationPresets(city.id, frame, starts);
   const contains = (x, z) => Object.hasOwn(index.tiles, frame.at(x, z));
   const nearest = (x, z) => {
@@ -29,19 +29,19 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     nav.set([loop()]);
     nav.onArrival = () => { if (loop) nav.stops.push(loop()); };
   }
-  const mini = smallMap(field, frame), close = largeMap(nav, mini.button, name, contains, set);
+  const mini = smallMap(field, frame, contacts), large = largeMap(nav, mini.button, name, contains, set, contacts);
   const label = document.getElementById('battle-destination');
   let shown, tenth, destination;
   return {
     presets, set,
     draw(now) {
-      mini.draw(now);
+      mini.draw(now); large.draw(now);
       const stop = nav.stops[0], km = Math.round(nav.remaining / 100);
       if (stop?.name === destination && km === tenth) return;
       destination = stop?.name; tenth = km;
       const text = stop ? destination + ' ' + (km / 10).toFixed(1) + 'km' : '';
       if (text !== shown) label.textContent = shown = text;
     },
-    dispose() { close(); mini.dispose(); },
+    dispose() { large.dispose(); mini.dispose(); },
   };
 }
