@@ -44,22 +44,34 @@ export function fordEffects() {
     uniform float time, flow, foam;
     varying vec2 point;
     varying float cover;
+    float hash(vec2 p) {
+      p = fract(p * vec2(.1031, .11369));
+      p += dot(p, p.yx + 19.19);
+      return fract((p.x + p.y) * p.x);
+    }
+    float foamNoise(vec2 p) {
+      vec2 cell = floor(p), f = fract(p);
+      f = f * f * (3. - 2. * f);
+      return mix(mix(hash(cell), hash(cell + vec2(1., 0.)), f.x),
+                 mix(hash(cell + vec2(0., 1.)), hash(cell + 1.), f.x), f.y);
+    }
     void main() {
       float x = abs(point.x), z = point.y;
-      float ripple = sin(point.x * 3.3 + z * 1.9 - time * 6.) * sin(point.x * 5.3 - z * 2.2 + time * 4.);
       float bow = z - (8.5 - x * .28 - x * x * .083);
-      float surge = (1. - smoothstep(.25, 2.6, abs(bow + ripple * .6))) * (1. - smoothstep(4., 7.5, x));
+      float surge = (1. - smoothstep(.25, 2.6, abs(bow + sin(point.x * 2.7 - time * 5.) * .24))) * (1. - smoothstep(4., 7.5, x));
       float back = max(0., 4. - z);
       float width = 1.1 + back * .022;
-      float arms = x - (4.2 + back * .43) + sin(back * .68 - time * 2.4) * (.48 + back * .014);
+      float arms = x - (4.2 + back * .43) + sin(back * .44 - time * 1.4) * (.22 + back * .005);
       float wake = (1. - smoothstep(.14, width, abs(arms)));
       float inner = (1. - smoothstep(.14, width * .8, abs(arms + 2.5 + back * .029))) * .57;
       float trail = (wake + inner) * (1. - smoothstep(40., ${wakeLength + 3}., back)) * smoothstep(0., 9., back);
       float wash = (1. - smoothstep(4., 7.4, x)) * (1. - smoothstep(7., 21., back)) * smoothstep(0., 5., back);
-      float grain = .31 + .69 * smoothstep(-.48, .63, ripple);
-      float alpha = cover * foam * (surge * .88 + flow * (trail * .98 + wash * .39)) * grain;
-      if (alpha < .02) discard;
-      gl_FragColor = vec4(mix(vec3(.64, .82, .83), vec3(.99, 1., .97), min(1., surge + wake)), min(.95, alpha));
+      float spread = cover * foam * (surge * .88 + flow * (trail * .95 + wash * .32));
+      if (spread < .023) discard;
+      vec2 drift = vec2(point.x, z + time * 1.5);
+      float lather = foamNoise(drift * vec2(2.2, 1.1)) * .69 + foamNoise(drift * vec2(5.6, 3.7)) * .31;
+      float grain = smoothstep(.19, .79, lather);
+      gl_FragColor = vec4(mix(vec3(.58, .72, .74), vec3(.99, 1., .97), grain), spread * (.32 + .68 * grain));
       ${finish}
     }
   `, 9);
@@ -92,9 +104,11 @@ export function fordEffects() {
     }
   `, 10);
 
-  const sprayGeometry = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
+  const card = new THREE.PlaneGeometry(1, 1);
+  const sprayGeometry = new THREE.InstancedBufferGeometry().copy(card);
+  card.dispose();
   const sprays = [];
-  for (let i = 0; i < 96; i++) {
+  for (let i = 0; i < 128; i++) {
     const seed = (i * .61803398875) % 1, side = i % 2 ? 1 : -1;
     const turret = i % 3 !== 0, x = side * (turret ? 2.4 + seed * 1.7 : seed * 6.4);
     sprays.push(x, turret ? 3.6 - seed * 4 : bowAt(x), seed, (i * .381267) % 1);
@@ -112,7 +126,7 @@ export function fordEffects() {
       vec3 p = vec3(jet.x + sign(jet.x) * age * (1.3 + jet.z * 4.1), .24 + lift * (.4 + .6 * flow),
                     jet.y - age * (3. + 3. * jet.z));
       vec4 eye = modelViewMatrix * vec4(p, 1.);
-      vec2 size = vec2(.33, .68) * (.38 + jet.z) * (1. + age * .4);
+      vec2 size = vec2(.23, .48) * (.34 + jet.z) * (1. + age * .45);
       eye.xy += position.xy * size;
       drop = uv * 2. - 1.;
       life = (1. - age) * foam * flow * (.46 + .54 * jet.z);
@@ -123,7 +137,7 @@ export function fordEffects() {
     varying float life;
     void main() {
       float edge = 1. - dot(drop, drop);
-      gl_FragColor = vec4(.95, .99, 1., life * smoothstep(0., .68, edge));
+      gl_FragColor = vec4(.95, .99, 1., life * smoothstep(0., .90, edge));
       ${finish}
     }
   `, 11);
@@ -131,8 +145,8 @@ export function fordEffects() {
 
   const sheets = [];
   for (const side of [-1, 1]) {
-    sheets.push(band(20, 4, (u, v) => [side * (4.8 + .65 * v + .13 * Math.sin(u * 55)), 3.6 - 3.85 * v, -5.6 + u * 11.5]));
-    sheets.push(band(16, 4, (u, v) => [side * (.2 + u * 4.7), 3.35 - 3.65 * v, -6.2 - v * .8]));
+    sheets.push(band(20, 4, (u, v) => [side * (5.65 + .81 * v + .18 * Math.sin(u * 55)), 3.7 - 4.02 * v, -6.05 + u * 11.75]));
+    sheets.push(band(16, 4, (u, v) => [side * (.1 + u * 5.6), 3.48 - 3.8 * v, -7.15 - v * 1.05]));
   }
   const geometry = new THREE.BufferGeometry();
   for (const name of ['position', 'uv']) {
@@ -153,11 +167,11 @@ export function fordEffects() {
     uniform float time, pour;
     varying vec2 fall;
     void main() {
-      float sheets = .25 + .75 * smoothstep(-.42, .65, sin(fall.x * 97.) * sin(fall.x * 193. + fall.y * 2.));
+      float sheets = .43 + .57 * smoothstep(-.42, .65, sin(fall.x * 97.) * sin(fall.x * 193. + fall.y * 2.));
       float flow = .52 + .48 * sin(fall.y * 25. - time * 18. + fall.x * 29.);
       float rim = smoothstep(0., .08, min(fall.x, 1. - fall.x));
       float base = 1. - smoothstep(.4 + .24 * flow, 1., fall.y);
-      gl_FragColor = vec4(mix(vec3(.66, .82, .85), vec3(1., 1., .96), flow), pour * rim * base * sheets * (.52 + .48 * flow));
+      gl_FragColor = vec4(mix(vec3(.66, .82, .85), vec3(1., 1., .96), flow), pour * rim * base * sheets * (.61 + .39 * flow));
       ${finish}
     }
   `, 12);
@@ -186,7 +200,8 @@ export function fordEffects() {
       spray.visible = wet && phase > .27;
       runoff.visible = !wet;
       const yaw = tankRoot.rotation.y + (speed < -.2 ? Math.PI : 0);
-      stream.position.set(p.x, surface + .11, p.z);
+      // Water can crest .29m above its sampled level.
+      stream.position.set(p.x, surface + .36, p.z);
       stream.rotation.y = yaw;
       if (runoff.visible) { runoff.position.copy(p); runoff.rotation.y = tankRoot.rotation.y; }
       uniforms.time.value = field.clock;
