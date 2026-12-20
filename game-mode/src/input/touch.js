@@ -15,21 +15,23 @@ root.innerHTML = `
   <div id="stick-zone" aria-label="주행 조작"><div id="stick-base"><div id="stick-knob"></div></div></div>
   <div id="fire-pad">
     <button type="button" class="tbtn tbtn-main" data-touch="main">주포</button>
-    <button type="button" class="tbtn" data-touch="pod">미사일</button>
-    <button type="button" class="tbtn" data-touch="sec">부포</button>
-    ${battle ? '<button type="button" class="tbtn tbtn-command" data-touch="command">명령</button>' : ''}
-    <button type="button" class="tbtn tbtn-auto" data-touch="auto">자동조준</button>
+    <button type="button" class="tbtn" data-touch="pod">미사일${battle ? '<span id="battle-missiles"></span>' : ''}</button>
+    ${battle ? `
+      <button type="button" class="tbtn" data-touch="target">표적</button>
+      <button type="button" class="tbtn tbtn-command" data-touch="command">명령</button>` : `
+      <button type="button" class="tbtn" data-touch="sec">부포</button>
+      <button type="button" class="tbtn tbtn-auto" data-touch="auto">자동조준</button>`}
   </div>
-  <div id="zoom-pad">
+  ${battle ? '' : `<div id="zoom-pad">
     <button type="button" class="tbtn tbtn-small" data-touch="zoom-in" aria-label="확대">＋</button>
     <button type="button" class="tbtn tbtn-small" data-touch="zoom-out" aria-label="축소">－</button>
   </div>
-  <button type="button" id="panel-toggle" class="tbtn tbtn-small">패널</button>`;
+  <button type="button" id="panel-toggle" class="tbtn tbtn-small">패널</button>`}`;
 document.body.appendChild(root);
 
 const $ = sel => root.querySelector(sel);
 const zone = $('#stick-zone'), base = $('#stick-base'), knob = $('#stick-knob');
-const RADIUS = 56;                 // 스틱 반지름(px)
+let radius = 56;                 // 스틱 반지름(px)
 const DEAD = 0.38;                 // 이 비율을 넘으면 그 방향 키가 눌린 것으로 본다
 let stickId = null, cx = 0, cy = 0;
 
@@ -44,9 +46,9 @@ function driveStarted() {
 function stickMove(e) {
   let dx = e.clientX - cx, dy = e.clientY - cy;
   const len = Math.hypot(dx, dy);
-  if (len > RADIUS) { dx = dx / len * RADIUS; dy = dy / len * RADIUS; }
+  if (len > radius) { dx = dx / len * radius; dy = dy / len * radius; }
   knob.style.transform = `translate(${dx}px, ${dy}px)`;
-  setKeys(dx / RADIUS, dy / RADIUS);
+  setKeys(dx / radius, dy / radius);
 }
 function stickEnd() {
   stickId = null; keys.w = keys.s = keys.a = keys.d = false;
@@ -57,9 +59,10 @@ zone.addEventListener('pointerdown', e => {
   e.preventDefault();
   stickId = e.pointerId; zone.setPointerCapture(e.pointerId);
   const r = zone.getBoundingClientRect();
+  if (battle) radius = base.offsetWidth / 2;
   // 스틱 중심은 처음 짚은 곳(영역 안쪽으로 맞춤)
-  cx = Math.min(Math.max(e.clientX, r.left + RADIUS + 8), r.right - RADIUS - 8);
-  cy = Math.min(Math.max(e.clientY, r.top + RADIUS + 8), r.bottom - RADIUS - 8);
+  cx = Math.min(Math.max(e.clientX, r.left + radius + 8), r.right - radius - 8);
+  cy = Math.min(Math.max(e.clientY, r.top + radius + 8), r.bottom - radius - 8);
   base.style.left = (cx - r.left) + 'px'; base.style.top = (cy - r.top) + 'px';
   base.classList.add('on');
   driveStarted(); stickMove(e);
@@ -75,13 +78,14 @@ const actions = {
   main: { down: fireSalvo, repeat: 760 },
   pod: { down: fireTurretMissilePod },
   sec: { down: fireSecondaryWeapons, repeat: 420 },
+  target: { down: () => window.dispatchEvent(new Event('lq:next-target')) },
   auto: { down: () => setMainAutoAim(!late.mainAutoAim) },
   'zoom-in': { down: () => zoom(0.8), repeat: 140 },
   'zoom-out': { down: () => zoom(1.25), repeat: 140 },
 };
 for (const btn of root.querySelectorAll('[data-touch]')) {
   const act = actions[btn.dataset.touch];
-  if (battle && !['main', 'pod'].includes(btn.dataset.touch)) continue;
+  if (!act) continue;
   btn.addEventListener('pointerdown', e => {
     e.preventDefault();
     btn.setPointerCapture(e.pointerId);
@@ -89,20 +93,20 @@ for (const btn of root.querySelectorAll('[data-touch]')) {
     act.down();
     if (act.repeat) pressed.set(e.pointerId, setInterval(act.down, act.repeat));
   });
+  if (battle) btn.addEventListener('click', e => { if (e.detail === 0) act.down(); });
   const up = e => {
     btn.classList.remove('down');
     clearInterval(pressed.get(e.pointerId)); pressed.delete(e.pointerId);
   };
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(type, up);
 }
-const autoBtn = $('.tbtn-auto');
-const syncAuto = () => autoBtn.classList.toggle('active', !!late.mainAutoAim);
-setInterval(syncAuto, 300);
+if (!battle) {
+  const autoBtn = $('.tbtn-auto');
+  setInterval(() => autoBtn.classList.toggle('active', !!late.mainAutoAim), 300);
 
-// 패널 접기: 휴대폰은 접은 채 시작하고, 가로 태블릿은 펴 둔다. 패널 버튼으로 바꾼다.
-const body = document.body;
-const panelDefault = () => (inputMode.device === 'tablet' && window.innerWidth >= 1000 ? 'open' : 'closed');
-body.dataset.panel = panelDefault();
-$('#panel-toggle').addEventListener('click', () => { body.dataset.panel = body.dataset.panel === 'open' ? 'closed' : 'open'; });
-$('#panel-toggle').addEventListener('pointerdown', e => e.stopPropagation());
+  const body = document.body;
+  body.dataset.panel = inputMode.device === 'tablet' && window.innerWidth >= 1000 ? 'open' : 'closed';
+  $('#panel-toggle').addEventListener('click', () => { body.dataset.panel = body.dataset.panel === 'open' ? 'closed' : 'open'; });
+  $('#panel-toggle').addEventListener('pointerdown', e => e.stopPropagation());
+}
 inputMode.onChange(kind => { if (kind !== 'touch') stickEnd(); });

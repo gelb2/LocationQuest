@@ -40,6 +40,8 @@ export function openHud(canvas, city) {
 
 export function ammoDisplay(barrels, late) {
   const main = document.querySelectorAll('#battle-main b'), pod = document.querySelectorAll('#battle-pod b');
+  const missiles = document.getElementById('battle-missiles');
+  let count = -1;
   const shown = new Int8Array(7).fill(-1);
   function fill(cell, index, percent) {
     if (shown[index] === percent) return;
@@ -48,6 +50,8 @@ export function ammoDisplay(barrels, late) {
   }
   return () => {
     for (let i = 0; i < main.length; i++) fill(main[i], i, Math.round(100 * (1 - barrels[i].recoil)));
+    const ready = Math.floor(late.podMissileGauge + 1e-6);
+    if (count !== ready) missiles.textContent = count = ready;
     for (let i = 0; i < pod.length; i++) fill(pod[i], i + main.length, Math.round(100 * Math.max(0, Math.min(1, late.podMissileGauge - i))));
   };
 }

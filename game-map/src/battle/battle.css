@@ -4,7 +4,7 @@ body[data-battle] main { display: block; min-height: 0; max-width: none; }
 body[data-battle] .stage { position: fixed; inset: 0; min-height: 0; }
 body[data-battle] :is(.tex-preview, .hint) { display: none !important; }
 body[data-battle]:not([data-battle-lab]) .hud-top,
-body[data-battle] :is(#reticle-layer, #zoom-pad, #panel-toggle, [data-touch=sec], [data-touch=auto]) { display: none; }
+body[data-battle] #reticle-layer { display: none; }
 body[data-battle][data-battle-lab] .hud-top { position: fixed; z-index: 8; padding-top: 0; }
 body[data-battle][data-battle-lab] .hud-top > .panel { display: flex; margin-left: auto; }
 body[data-battle] #lab.open { display: flex; }
@@ -109,5 +109,70 @@ body[data-battle][data-input=touch] .stage > #timeline[data-battle][data-open] {
 .command-cell[data-direction=left] svg { rotate: -90deg; }
 .command-cell[data-direction=right] svg { rotate: 90deg; }
 .command-cell[data-direction=down] svg { rotate: 180deg; }
-body[data-battle] .tbtn-command { right: 104px; bottom: 90px; }
-body[data-battle] .tbtn-command.active { background: var(--battle-orange); color: #171005; border-color: #fff9; }
+
+body[data-battle][data-input=touch] {
+  --battle-pad-small: clamp(48px, 14.4vmin, 84px);
+  --battle-pad-main: clamp(74px, 21.5vmin, 125px);
+  --battle-stick: clamp(90px, 26.6vmin, 155px);
+  --battle-pad-gap: clamp(8px, 1.5vmin, 16px);
+}
+body[data-battle] #fire-pad {
+  right: var(--battle-right); bottom: var(--battle-bottom);
+  width: calc(var(--battle-pad-main) + var(--battle-pad-small) + var(--battle-pad-gap));
+  height: calc(var(--battle-pad-main) + var(--battle-pad-small) + var(--battle-pad-gap));
+  transform: none;
+}
+body[data-battle] #fire-pad .tbtn {
+  display: grid; place-content: center; gap: 3px;
+  width: var(--battle-pad-small); height: var(--battle-pad-small); font-size: clamp(12px, 2.9vmin, 21px);
+  border: 1.5px solid #ffffff80; background: #111716a6; color: #f5f3ed; touch-action: none;
+}
+body[data-battle] #fire-pad .tbtn-main {
+  width: var(--battle-pad-main); height: var(--battle-pad-main); background: #e77d38ba;
+}
+body[data-battle] #fire-pad :is(.tbtn.down, .tbtn-command.active) { background: var(--battle-orange); color: #171005; }
+body[data-battle] #fire-pad [data-touch=target] { top: 0; right: 12%; }
+body[data-battle] #fire-pad [data-touch=pod] { bottom: 0; right: calc(var(--battle-pad-main) + var(--battle-pad-gap)); }
+body[data-battle] #fire-pad [data-touch=command] {
+  bottom: calc(var(--battle-pad-small) + var(--battle-pad-gap)); right: calc(var(--battle-pad-main) + var(--battle-pad-gap));
+}
+#battle-missiles { display: block; }
+body[data-battle] #stick-zone {
+  left: var(--battle-left); bottom: var(--battle-bottom);
+  width: max(calc(var(--battle-stick) + 16px), min(27vw, 250px));
+  height: max(calc(var(--battle-stick) + 16px), min(40vh, 225px));
+}
+body[data-battle] #stick-zone #stick-base {
+  width: var(--battle-stick); height: var(--battle-stick);
+  margin: calc(var(--battle-stick) / -2) 0 0 calc(var(--battle-stick) / -2);
+  left: calc(var(--battle-stick) / 2); top: calc(100% - var(--battle-stick) / 2);
+  border: 1.5px solid #ffffff99; background: #11171655;
+}
+body[data-battle] #stick-knob {
+  width: 42%; height: 42%; margin: -21% 0 0 -21%; background: #ffffffe0; border: 0;
+}
+body[data-battle][data-input=touch] #battle-hud .field-status {
+  font-size: clamp(12px, 2.55vmin, 20px);
+}
+body[data-battle][data-input=touch] #battle-command {
+  --command-x: clamp(105px, 15vw, 250px);
+  --command-y: clamp(53px, 15.8vh, 124px);
+  font-size: clamp(13px, 3.3vmin, 28px);
+}
+body[data-battle][data-input=touch] :is(.command-title, .command-cell) { top: 51%; }
+body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5vmin, 82px); }
+@media (orientation: portrait) {
+  body[data-battle][data-input=touch] #battle-hud .field-status {
+    bottom: calc(var(--battle-bottom) + var(--battle-pad-main) + var(--battle-pad-small) + var(--battle-pad-gap) + 12px);
+  }
+}
+@media (width < 560px) {
+  #battle-command { --command-x: 106px; --command-y: 60px; font-size: 12px; }
+  .command-cell { padding: 0 8px; gap: 4px; }
+  .command-cell svg { width: 13px; height: 13px; }
+  body[data-battle][data-input=touch] #battle-command { --command-y: 52px; }
+  body[data-battle][data-input=touch] :is(.command-title, .command-cell) { top: 46%; }
+  body[data-battle][data-battle-lab] .hud-top .title-card { display: none; }
+  body[data-battle][data-battle-lab] .hud-top > .panel,
+  body[data-battle] #lab.open { width: min(46vw, 340px); }
+}

@@ -17,6 +17,11 @@ window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   if (e.code === 'Space') { e.preventDefault(); fireSalvo(); return; }
   if (e.code === 'KeyQ') { e.preventDefault(); if (!e.repeat) fireTurretMissilePod(); return; }
+  if (battle && e.code === 'KeyR') {
+    e.preventDefault();
+    if (!e.repeat) window.dispatchEvent(new Event('lq:next-target'));
+    return;
+  }
   if (!battle || document.body.hasAttribute('data-battle-lab')) {
     if (e.code === 'KeyF') { e.preventDefault(); fireSecondaryWeapons(); return; }
     if (e.code === 'KeyR') { e.preventDefault(); resetTankPosition(); return; }
