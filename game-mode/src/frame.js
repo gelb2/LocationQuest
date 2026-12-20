@@ -776,7 +776,8 @@ export function update(ts, dt) {
   if (typeof tankRoot.userData.surfY !== 'number') {
     tankRoot.userData.surfY = 0; tankRoot.userData.surfPitch = 0; tankRoot.userData.surfRoll = 0;
   }
-  if (!(field.ready && (field.ford.phase ? (tankRoot.userData.fall = 0, false) : field.tankFalls(targetGroundY, dt)))) tankRoot.userData.surfY += (targetGroundY - tankRoot.userData.surfY) * suspAlpha;
+  if (field.ready && field.ford.phase) tankRoot.userData.fall = 0;
+  if (!(field.ready && !field.ford.phase && field.tankFalls(targetGroundY, dt))) tankRoot.userData.surfY += (targetGroundY - tankRoot.userData.surfY) * suspAlpha;
   tankRoot.userData.surfPitch += (targetSlopePitch - tankRoot.userData.surfPitch) * suspAlpha;
   tankRoot.userData.surfRoll  += (targetSlopeRoll  - tankRoot.userData.surfRoll)  * suspAlpha;
   tankRoot.position.y = tankRoot.userData.surfY;

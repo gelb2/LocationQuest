@@ -42,6 +42,6 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       const text = stop ? destination + ' ' + (km / 10).toFixed(1) + 'km' : '';
       if (text !== shown) label.textContent = shown = text;
     },
-    dispose() { close(); mini.button.remove(); },
+    dispose() { close(); mini.dispose(); },
   };
 }

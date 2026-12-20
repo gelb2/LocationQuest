@@ -46,18 +46,52 @@ export function fordEffects() {
     `,
   });
   const water = new THREE.Mesh(geometry, material), p = tankRoot.position;
+  const drainGeometry = new THREE.BufferGeometry();
+  const drops = [];
+  for (const side of [-1, 1]) for (const z of [-4.7, -3.2, -1.7, -.1, 2.5, 3.8]) {
+    const x = side * (Math.abs(z) < 3 ? 5.05 : 4.6);
+    drops.push(x, 3.5, z - .18, x, .25, z - .32, x, .25, z + .32, x, 3.5, z - .18, x, .25, z + .32, x, 3.5, z + .18);
+  }
+  drainGeometry.setAttribute('position', new THREE.Float32BufferAttribute(drops, 3));
+  const drainMaterial = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms,
+    vertexShader: `
+      varying vec3 point;
+      void main() { point = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }
+    `,
+    fragmentShader: `
+      uniform float time, pour;
+      varying vec3 point;
+      void main() {
+        float stream = smoothstep(.05, .85, sin(point.y * 11. + time * 18. + point.z * 6.));
+        gl_FragColor = vec4(.83, .91, .87, pour * stream * smoothstep(.25, 1.1, point.y) * .57);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const runoff = new THREE.Mesh(drainGeometry, drainMaterial);
+  runoff.visible = false; runoff.renderOrder = 10;
+  const mesh = new THREE.Group();
+  mesh.add(water, runoff);
   water.visible = false; water.renderOrder = 9;
   let last = -Infinity;
   return {
-    mesh: water,
+    mesh,
+    warm(weave) {
+      water.visible = runoff.visible = true;
+      try { return weave(mesh); } finally { water.visible = runoff.visible = false; }
+    },
     draw(now, speed) {
       const { phase, surface, wet } = field.ford;
       const active = phase > 0;
       water.visible = active;
+      runoff.visible = active && !wet;
       if (!active) return;
       water.position.set(p.x, surface + .11, p.z);
       const yaw = tankRoot.rotation.y + (speed < -.2 ? Math.PI : 0);
       water.rotation.y = yaw;
+      if (runoff.visible) { runoff.position.copy(p); runoff.rotation.y = tankRoot.rotation.y; }
       uniforms.time.value = field.clock;
       uniforms.foam.value = phase * (wet ? 1 : .45);
       uniforms.flow.value = Math.min(1, Math.abs(speed) / 3.5);
@@ -71,6 +105,6 @@ export function fordEffects() {
       }
       mask.needsUpdate = true;
     },
-    dispose() { geometry.dispose(); material.dispose(); },
+    dispose() { geometry.dispose(); material.dispose(); drainGeometry.dispose(); drainMaterial.dispose(); },
   };
 }

@@ -44,7 +44,7 @@ export function navigationPilot() {
       const x = e.root.position.x - p.x, z = e.root.position.z - p.z, along = dx * x + dz * z;
       if (along > 5 && along <= 60 && Math.abs(dz * x - dx * z) < 7 && Math.abs(e.root.position.y - p.y) < 5) { front = e; break; }
     }
-    if (!front) { blocker = null; canPause = true; }
+    if (!front) { blocker = null; canPause = true; pauseUntil = 0; }
     else if (front !== blocker) {
       blocker = front;
       if (canPause) { pauseUntil = field.clock + 3; canPause = false; }
@@ -87,7 +87,7 @@ export function navigationPilot() {
       return out(ready ? 1 : .25, Math.max(-1, Math.min(1, turn * 2.4)));
     },
     heading() {
-      const point = path?.[nav.cursor];
+      const point = local?.[cursor] ?? path?.[nav.cursor];
       return point ? Math.atan2(point[0] - p.x, point[1] - p.z) : tankRoot.rotation.y;
     },
   };

@@ -33,3 +33,23 @@ export function destinationLoop(presets, x, z) {
   }
   return () => { const stop = cycle[i]; i = (i + 1) % cycle.length; return stop; };
 }
+
+export const visitOrder = pins => pins.length ? [...pins.slice(1), pins[0]] : [];
+
+export const handsOff = 3;
+
+export function manualSteering(locked) {
+  let touched = -Infinity;
+  return {
+    get locked() { return locked; },
+    lock(on, clock) {
+      if (locked === on) return;
+      locked = on;
+      if (!on) touched = clock;
+    },
+    active(clock, hand) {
+      if (hand) touched = clock;
+      return locked || clock - touched < handsOff;
+    },
+  };
+}

@@ -1,11 +1,13 @@
+import { visitOrder } from './navigation-stops.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 const route = '#ffa24a', ground = '#171f1e', roads = '#75827a', river = '#304e56', blocks = '#343e39';
 const span = 600, miniSize = 336;
-const track = (ctx, points, start, x, z, scale) => {
+const track = (ctx, points, start, x, z, scale, linked = false) => {
   if (start >= points.length) return;
-  ctx.moveTo((points[start][0] - x) * scale, (points[start][1] - z) * scale);
+  if (linked) ctx.lineTo((points[start][0] - x) * scale, (points[start][1] - z) * scale);
+  else ctx.moveTo((points[start][0] - x) * scale, (points[start][1] - z) * scale);
   for (let i = start + 1; i < points.length; i++) ctx.lineTo((points[i][0] - x) * scale, (points[i][1] - z) * scale);
 };
 
@@ -15,7 +17,26 @@ export function smallMap(field, frame) {
   document.getElementById('battle-map').append(button); button.append(canvas);
   canvas.width = canvas.height = miniSize;
   const ctx = canvas.getContext('2d'), cached = new WeakMap(), scale = miniSize / (2 * span), p = tankRoot.position;
-  let drawn = -Infinity;
+  let drawn = -Infinity, idle = 0;
+  const waiting = new Set();
+  const schedule = fn => window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 500 }) : setTimeout(fn, 30);
+  const cancel = token => window.cancelIdleCallback ? window.cancelIdleCallback(token) : clearTimeout(token);
+  function bake(deadline) {
+    idle = 0;
+    let first = true;
+    for (const tile of waiting) {
+      if (!first && !(deadline?.timeRemaining() > 2)) break;
+      first = false;
+      waiting.delete(tile);
+      if (field.tiles.get(tile.id) === tile) background(tile);
+    }
+    if (waiting.size) idle = schedule(bake);
+  }
+  field.mapOpened = tile => {
+    waiting.add(tile);
+    if (!idle) idle = schedule(bake);
+  };
+  for (const tile of field.tiles.values()) field.mapOpened(tile);
   function background(tile) {
     if (cached.has(tile)) return cached.get(tile);
     const image = document.createElement('canvas'), size = Math.ceil(frame.size * scale);
@@ -49,11 +70,14 @@ export function smallMap(field, frame) {
     for (const tile of field.tiles.values()) {
       const [a, b] = tile.offset, west = a - frame.half, north = b - frame.half;
       if (Math.abs(p.x - a) > span + frame.half || Math.abs(p.z - b) > span + frame.half) continue;
-      ctx.drawImage(background(tile), (west - x) * scale, (north - z) * scale, frame.size * scale, frame.size * scale);
+      const image = cached.get(tile);
+      if (image) ctx.drawImage(image, (west - x) * scale, (north - z) * scale, frame.size * scale, frame.size * scale);
     }
     const nav = field.navigation;
     ctx.strokeStyle = route; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.beginPath();
-    for (let i = 0; i < nav.paths.length; i++) track(ctx, nav.paths[i], i ? 0 : nav.cursor, x, z, scale);
+    ctx.moveTo(miniSize / 2, miniSize / 2);
+    if (nav.paths.length) track(ctx, nav.paths[0], nav.cursor, x, z, scale, true);
+    for (let i = 1; i < nav.paths.length; i++) track(ctx, nav.paths[i], 0, x, z, scale);
     ctx.stroke();
     ctx.fillStyle = '#ed655a';
     for (const e of enemies) if (e.alive) {
@@ -63,7 +87,10 @@ export function smallMap(field, frame) {
     ctx.save(); ctx.translate(miniSize / 2, miniSize / 2); ctx.rotate(Math.PI - tankRoot.rotation.y);
     ctx.fillStyle = '#f9f3e6'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(8, 8); ctx.lineTo(-8, 8); ctx.fill(); ctx.restore();
   }
-  return { button, draw };
+  return { button, draw, dispose() {
+    if (idle) cancel(idle);
+    waiting.clear(); field.mapOpened = undefined; button.remove();
+  } };
 }
 
 export function largeMap(nav, button, name, contains, set) {
@@ -74,8 +101,8 @@ export function largeMap(nav, button, name, contains, set) {
   const canvas = dialog.querySelector('canvas'), ctx = canvas.getContext('2d');
   const [clear, go] = dialog.querySelectorAll('button'), distance = dialog.querySelector('output');
   const pointers = new Map(), p = tankRoot.position;
-  let raster, stops = [], paths = [], scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1, moved, request = 0;
-  function order() { return stops.length ? [...stops.slice(1), stops[0]] : []; }
+  let raster, stops = [], paths = [], scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1, moved, editing, request = 0;
+  const order = () => visitOrder(stops);
   const measure = new ResizeObserver(() => {
     if (!dialog.open) return;
     width = canvas.clientWidth; height = canvas.clientHeight; ratio = Math.min(2, devicePixelRatio);
@@ -99,7 +126,8 @@ export function largeMap(nav, button, name, contains, set) {
       ctx.drawImage(raster.image, (left + nav.grid[0] - x) * scale, (top + nav.grid[1] - z) * scale, (right - left) * scale, (bottom - top) * scale);
     }
     ctx.beginPath(); ctx.strokeStyle = route; ctx.lineWidth = 2.5;
-    for (const points of paths) track(ctx, points, 0, x, z, scale);
+    ctx.moveTo((p.x - x) * scale, (p.z - z) * scale);
+    for (const points of paths) track(ctx, points, 0, x, z, scale, true);
     ctx.stroke();
     ctx.fillStyle = '#f9f3e6'; ctx.beginPath(); ctx.arc((p.x - x) * scale, (p.z - z) * scale, 3, 0, Math.PI * 2); ctx.fill();
     ctx.font = '700 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -137,11 +165,11 @@ export function largeMap(nav, button, name, contains, set) {
   nav.onMap = map => { raster = map; if (dialog.open) centre(); };
   button.addEventListener('click', () => {
     stops = nav.stops.length ? [nav.stops.at(-1), ...nav.stops.slice(0, -1)] : [];
-    dialog.showModal(); redraw(); nav.showMap();
+    editing = false; dialog.showModal(); redraw(); nav.showMap();
   });
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   dialog.addEventListener('close', () => { pointers.clear(); });
-  clear.addEventListener('click', () => { stops = []; redraw(); });
+  clear.addEventListener('click', () => { stops = []; editing = true; set(stops); redraw(); });
   go.addEventListener('click', () => { set(order()); dialog.close(); });
   canvas.addEventListener('wheel', event => {
     event.preventDefault();
@@ -162,15 +190,18 @@ export function largeMap(nav, button, name, contains, set) {
     if (pointers.size === 2) {
       const other = [...pointers.values()].find(point => point !== current);
       const previous = Math.hypot(a - other[0], b - other[1]);
-      if (previous > 2) zoom(Math.hypot(event.clientX - other[0], event.clientY - other[1]) / previous, event.offsetX, event.offsetY);
+      const left = event.clientX - event.offsetX, top = event.clientY - event.offsetY;
+      if (previous > 2) zoom(Math.hypot(event.clientX - other[0], event.clientY - other[1]) / previous, (a + other[0]) / 2 - left, (b + other[1]) / 2 - top);
     }
-    x -= dx / scale; z -= dy / scale; current[0] += dx; current[1] += dy;
+    x -= dx / (scale * pointers.size); z -= dy / (scale * pointers.size);
+    current[0] += dx; current[1] += dy;
     paint();
   });
   function release(event) {
     if (!pointers.delete(event.pointerId) || pointers.size || moved || event.type !== 'pointerup') return;
     const at = [x + event.offsetX / scale, z + event.offsetY / scale];
     if (!contains(...at)) return;
+    if (!editing) { stops = []; editing = true; }
     stops.push({ at, name: name(...at) }); redraw();
   }
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);

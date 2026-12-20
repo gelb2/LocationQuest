@@ -36,7 +36,19 @@ export function cityGraph({ nodes: coordinates, links }) {
     }
     return best;
   }
-  return { nodes, edges, entry };
+  const components = new Int32Array(nodes.length).fill(-1), stack = [];
+  for (let i = 0; i < nodes.length; i++) {
+    if (components[i] !== -1) continue;
+    components[i] = i; stack.push(i);
+    while (stack.length) {
+      const id = stack.pop();
+      for (const { a, b } of edges[id]) {
+        const next = a === id ? b : a;
+        if (components[next] === -1) { components[next] = i; stack.push(next); }
+      }
+    }
+  }
+  return { nodes, edges, entry, components };
 }
 
 function heap() {
@@ -69,7 +81,7 @@ function heap() {
 
 const crossing = 1500;
 export function cityRoute(graph, from, to, bans = [], breaks = []) {
-  const { nodes, edges, entry } = graph;
+  const { nodes, edges, entry, components } = graph;
   const crosses = (a, b, list) => list.some(([x, z, r]) => {
     const p = [x, z];
     return gap(p, projection(p, nodes[a], nodes[b])) < r;
@@ -77,8 +89,19 @@ export function cityRoute(graph, from, to, bans = [], breaks = []) {
   const wet = ({ a, b, kind }) => kind === 2 || kind === 1 && crosses(a, b, breaks);
   const usable = ({ a, b }) => !crosses(a, b, bans);
   const dry = edge => usable(edge) && !wet(edge);
-  const start = entry(from, dry), finish = entry(to, dry);
+  let start = entry(from, dry), finish = entry(to, dry);
   if (!start || !finish) return null;
+  const component = ({ a }) => components[a];
+  if (component(start.edge) !== component(finish.edge)) {
+    const startGroup = component(start.edge), finishGroup = component(finish.edge);
+    const nearStart = entry(from, edge => dry(edge) && component(edge) === finishGroup);
+    const nearFinish = entry(to, edge => dry(edge) && component(edge) === startGroup);
+    const byStart = nearStart ? gap(nearStart.on, from) + gap(finish.on, to) : Infinity;
+    const byFinish = nearFinish ? gap(start.on, from) + gap(nearFinish.on, to) : Infinity;
+    if (byStart === Infinity && byFinish === Infinity) return null;
+    if (byStart < byFinish) start = nearStart;
+    else finish = nearFinish;
+  }
   const queue = heap(), distances = new Map(), back = new Map(), estimate = id => gap(nodes[id % nodes.length], finish.on);
   const end = finish.edge, size = nodes.length;
   let length = start.edge === end ? gap(start.on, finish.on) : Infinity, last;

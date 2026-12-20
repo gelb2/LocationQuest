@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
+import { fordBlend, fordDepth, fordPhase, fordSpeed, mayFord } from './battle/ford.js';
+import { decodeRoads, encodeRoads } from './battle/navigation-data.js';
+import { cityGraph, cityRoute } from './battle/navigation-graph.js';
+import { destinationLoop, destinationPresets, destinationQuery, manualSteering, visitOrder } from './battle/navigation-stops.js';
+import { tileFrame } from './mapped/tile-index.js';
+
+const read = url => readFileSync(new URL(url, import.meta.url));
+const coords = path => path.map(p => p.map(n => Math.round(n)));
+const graph = (nodes, links) => cityGraph({ nodes: nodes.flat(), links: links.flat() });
+
+test('도로망 압축은 음수 좌표, 물 윤곽과 링크 종류를 보존한다', () => {
+  const raw = { grid: [210240, 551040], nodes: [-2, 5, -43, 22], links: [0, 1, 3], water: [[-20, 140, -11, -5, 6, 20]] };
+  const decoded = decodeRoads(encodeRoads(raw));
+  assert.deepEqual(decoded.grid, raw.grid);
+  assert.deepEqual([...decoded.nodes], raw.nodes);
+  assert.deepEqual([...decoded.links], raw.links);
+  assert.deepEqual(decoded.water.map(ring => [...ring]), raw.water);
+  assert.throws(() => decodeRoads(new Uint8Array([128])));
+});
+
+test('서울 도로망은 1MB 이내에서 네 구간을 잇는다', () => {
+  const zipped = read('../public/cities/seoul/navigation/roads.bin.gz');
+  assert.ok(zipped.length <= 1_000_000);
+  const raw = decodeRoads(gunzipSync(zipped)), net = cityGraph(raw);
+  const index = JSON.parse(read('../public/cities/seoul/tiles/index.json')), frame = tileFrame(index, 'jung');
+  const [east, north] = index.regions.jung, [west, top] = raw.grid;
+  const presets = destinationPresets('seoul', frame), next = destinationLoop(presets, ...presets[0].at);
+  let start = next();
+  for (let i = 0; i < 4; i++) {
+    const to = next(), point = ({ at: [x, z] }) => [x + east - west, z + top - north];
+    const path = cityRoute(net, point(start), point(to));
+    assert.ok(path?.length > 4, start.name + ' → ' + to.name);
+    assert.ok(Math.hypot(path.at(-1)[0] - point(to)[0], path.at(-1)[1] - point(to)[1]) < 200);
+    start = to;
+  }
+  assert.equal(start.name, presets[0].name);
+});
+
+test('광주의 네 목적지까지 경안천 시작 자리에서 도로망이 이어진다', () => {
+  const raw = decodeRoads(gunzipSync(read('../public/navigation/roads.bin.gz'))), net = cityGraph(raw);
+  const index = JSON.parse(read('../public/tiles/index.json')), frame = tileFrame(index, 'gyeongan');
+  const starts = JSON.parse(read('./battle/starts.json')), [east, north] = index.regions.gyeongan, [west, top] = raw.grid;
+  const point = ([x, z]) => [x + east - west, z + top - north];
+  for (const { at, name } of destinationPresets('gwangju', frame, starts)) {
+    assert.ok(cityRoute(net, point([-3, -120]), point(at))?.length > 4, name);
+  }
+});
+
+test('지도와 주소는 방문 순서를 지키고 도시 밖 좌표를 거른다', () => {
+  const frame = { point: (lon, lat) => [lon, lat] };
+  const stops = destinationQuery('37.2,127.2;37.3,127.1;91,127; ,127;37,1;37.1,127.4', frame, lon => lon > 120, lon => String(lon));
+  assert.deepEqual(stops.map(stop => stop.at), [[127.2, 37.2], [127.1, 37.3], [127.4, 37.1]]);
+  assert.deepEqual(visitOrder(['목적지', '첫 경유지', '둘째 경유지', '셋째 경유지']), ['첫 경유지', '둘째 경유지', '셋째 경유지', '목적지']);
+  const presets = destinationPresets('seoul', frame), next = destinationLoop(presets, ...presets[2].at);
+  assert.deepEqual(Array.from({ length: 5 }, () => next().name), ['신림동', '을지로 3가', '홍대·대흥', '한강공원', '신림동']);
+});
+
+test('이동 마지막 입력 뒤 3초에 자동 조종을 잇고 직접 모드를 유지한다', () => {
+  const drive = manualSteering(false);
+  assert.equal(drive.active(0, false), false);
+  assert.equal(drive.active(2, true), true);
+  assert.equal(drive.active(4.999, false), true);
+  assert.equal(drive.active(5, false), false);
+  drive.lock(true, 5);
+  assert.equal(drive.active(100, false), true);
+  drive.lock(false, 100);
+  assert.equal(drive.active(102.99, false), true);
+  assert.equal(drive.active(103, false), false);
+});
+
+test('A*는 다리, 1.5km 우회 차이, 끊긴 다리와 한강 다리를 구별한다', () => {
+  const nodes = [[-20, 0], [0, 0], [100, 0], [120, 0], [0, 700], [100, 700], [0, 800], [100, 800]];
+  const edges = [[0, 1, 0], [2, 3, 0], [1, 2, 2]];
+  const route = (nodes, links, bans, breaks) => coords(cityRoute(graph(nodes, links), [-20, 0], [120, 0], bans, breaks));
+  assert.ok(route(nodes, [...edges, [1, 4, 0], [4, 5, 1], [5, 2, 0]]).some(p => p[1] === 700));
+  assert.ok(route(nodes, [...edges, [1, 6, 0], [6, 7, 1], [7, 2, 0]]).every(p => p[1] === 0));
+  const bridge = [[0, 1, 0], [2, 3, 0], [1, 2, 1], [1, 4, 0], [4, 5, 1], [5, 2, 0]];
+  assert.ok(route(nodes, bridge, [], [[50, 0, 12]]).some(p => p[1] === 700));
+  bridge[2][2] = 3;
+  assert.ok(route(nodes, bridge, [], [[50, 0, 12]]).every(p => p[1] === 0));
+  assert.ok(route(nodes, bridge, [[50, 0, 12]]).some(p => p[1] === 700));
+  const spur = graph([[0, 0], [200, 0], [100, 35], [150, 35]], [[0, 1, 0], [2, 3, 0]]);
+  assert.deepEqual(coords(cityRoute(spur, [0, 0], [110, 35])).at(-1), [110, 0]);
+});
+
+test('물속에서 절반 속도로 1.5초 동안 3.5m 잠긴다', () => {
+  assert.equal(mayFord(true, false, false, false, true), true);
+  assert.equal(mayFord(true, true, false, false, true), false);
+  assert.equal(mayFord(true, true, false, true, false), true);
+  assert.equal(mayFord(true, false, true, true, true), false);
+  const middle = fordPhase(0, true, .75);
+  assert.equal(fordBlend(middle), .5);
+  assert.equal(fordBlend(fordPhase(middle, true, .75)) * fordDepth, 3.5);
+  assert.equal(fordPhase(1, false, 1.5), 0);
+  assert.equal(fordSpeed, .5);
+});

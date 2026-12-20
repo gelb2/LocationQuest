@@ -187,7 +187,7 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
     opened() {
       for (const root of [...samples.children]) root.removeFromParent();
       samples.removeFromParent();
-      field.weave(ford.mesh).catch(() => {});
+      ford.warm(field.weave).catch(() => {});
       for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
       units.next?.();
       dust.update(field.clock); flames.update(field.clock);
@@ -201,6 +201,6 @@ export async function openBattle({ renderer, world, sun, tiles, models }) {
     resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
     dispose() { hooks.ahead = undefined; navigation.dispose(); ford.dispose(); closeNavigation(); units.dispose?.(); gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose(); scene.removeFromParent(); },
   };
-  if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
+  if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, navigation, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }

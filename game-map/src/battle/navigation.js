@@ -10,7 +10,7 @@ export function wireNavigation({ index, region, base }) {
   const { position } = tankRoot, origin = () => [position.x - grid[0], position.z - grid[1]];
   const nav = field.navigation = { stops: [], paths: [], cursor: 0, remaining: 0, arrived: null, grid, bans: [] };
   const pending = new Map(), breaks = new Map();
-  let id = 0, tail, retryAt = -Infinity;
+  let id = 0, tail, mapPending = false, retryAt = -Infinity;
   const destination = () => nav.stops[0];
   function ask(stops, callback, bans) {
     const request = ++id;
@@ -19,12 +19,16 @@ export function wireNavigation({ index, region, base }) {
     return request;
   }
   worker.onmessage = ({ data }) => {
-    if (data.map) { nav.map = data.map; nav.onMap?.(data.map); return; }
+    if (data.map) { mapPending = false; nav.map = data.map; nav.onMap?.(data.map); return; }
+    if (data.id === undefined) mapPending = false;
     const done = pending.get(data.id);
     pending.delete(data.id);
     done?.(data.paths ?? []);
   };
-  nav.showMap = () => { if (!nav.map) worker.postMessage({ url, map: true }); };
+  nav.showMap = () => {
+    if (nav.map || mapPending) return;
+    mapPending = true; worker.postMessage({ url, map: true });
+  };
   nav.preview = (stops, draw) => ask(stops, paths => draw(paths.map(toScene)));
   function toScene(path) {
     return path.map(([x, z]) => [x + grid[0], z + grid[1]]);
@@ -47,7 +51,7 @@ export function wireNavigation({ index, region, base }) {
   };
   nav.cut = b => {
     if (b.lasting) return;
-    breaks.set(b, [b.x - grid[0], b.z - grid[1], Math.max(6, Math.min(b.w, b.d) * .65)]);
+    breaks.set([b.bridge.tile.id, b.deck?.id ?? b.bridge.strip?.id, b.part].join('/'), [b.x - grid[0], b.z - grid[1], Math.max(6, Math.min(b.w, b.d) * .65)]);
     const route = nav.paths[0];
     if (route?.some(([x, z], i) => i >= nav.cursor && Math.hypot(x - b.x, z - b.z) < 65)) nav.replan();
   };

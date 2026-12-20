@@ -15,10 +15,11 @@ import { tileFrame } from './mapped/tile-index.js';
 import { undersides } from './mapped/viaducts.js';
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
-const starts = read('./battle/starts.json'), regions = read('../geodata/cities/seoul/regions.json');
+const all = read('./battle/starts.json'), regions = read('../geodata/cities/seoul/regions.json');
+const starts = Object.fromEntries(regions.map(({ id }) => [id, all[id]]));
 
 test('서울의 구역마다 시작 자리가 있고, 적힌 자리는 자료에서 고른 그 자리다', { timeout: 300_000 }, () => {
-  assert.deepEqual(Object.keys(starts).sort(), regions.map(({ id }) => id).sort());
+  assert.deepEqual(Object.keys(all).filter(id => !Object.hasOwn(starts, id)).sort(), ['chowol', 'gonjiam', 'songjeong', 'taejeon']);
   assert.deepEqual(findStarts(), starts);
 });
 

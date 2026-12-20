@@ -355,6 +355,7 @@ export function wireRoads(world, worker) {
     nav.wait = 0;
     e.root.rotation.y += THREE.MathUtils.clamp(err, -rate, rate);
     const speed = (e.speed ?? 2) * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
+    if (field.water(nx, nz) === 1 && !field.deckAt(nx, nz, p.y + .5)) return stop();
     for (const b of field.cellOf(nx, nz)) if (!b.isDeck && b.state === 'intact' && field.gap(b, nx, nz) === 0) { nav.path = null; nav.at = field.clock - 2; return 0; }
     p.x = nx; p.z = nz;
     go(e, Math.sin(e.root.rotation.y) * speed, Math.cos(e.root.rotation.y) * speed);
