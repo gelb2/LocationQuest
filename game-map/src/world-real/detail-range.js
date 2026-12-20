@@ -129,6 +129,19 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     if (colors) mesh.instanceColor.needsUpdate = true;
   }
 
+  const frustum = new THREE.Frustum(), sightline = new THREE.Matrix4(), ball = new THREE.Sphere();
+  /** 전투: 화면에 하나도 들지 않는 모형은 그리지 않는다. 이 층은 그림자 맵과 강 반사가 보지 않으므로 화면만 따진다. */
+  function inSight(camera) {
+    frustum.setFromProjectionMatrix(sightline.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const { mesh } of crowds) {
+      const { array } = mesh.instanceMatrix, [, , , , , , , , , , , , ox, , oz] = mesh.matrixWorld.elements, bounds = mesh.geometry.boundingSphere;
+      ball.radius = bounds ? bounds.center.length() + bounds.radius + 1 : 14;
+      let seen = false;
+      for (let i = 0; i < mesh.count && !seen; i++) { ball.center.set(array[i * 16 + 12] + ox, array[i * 16 + 13], array[i * 16 + 14] + oz); seen = frustum.intersectsSphere(ball); }
+      mesh.visible = seen;
+    }
+  }
+
   /** From above, poles and boxes are smaller than a pixel until the map is enlarged. */
   function showDetails(enlarged) {
     for (const part of squares) part.visible = enlarged;
@@ -166,6 +179,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
       eye.copy(close ? camera.position : target);
       if (close === wasClose && eye.distanceTo(anchor) < step) {
         if (!close) showDetails(camera.zoom > 2.2);
+        else if (kept) inSight(camera);
         return;
       }
       wasClose = close;
@@ -175,6 +189,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
       else {
         for (const part of squares) part.visible = part.geometry.boundingBox.distanceToPoint(eye) < reach;
         for (const { mesh } of crowds) mesh.visible = true;
+        if (kept) inSight(camera);
       }
     },
   };
