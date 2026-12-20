@@ -12,7 +12,6 @@ class GameAudio extends HeavyTankAudio {
     this.lib = new SoundLibrary(this);
     this.fileDrive = null;
     this.fileBgm = null;
-    this._pingAt = 0;
     this._bursts = {};
     this._hitAt = {};
     this.musicBus = null;
@@ -60,12 +59,6 @@ class GameAudio extends HeavyTankAudio {
     const gain = clamp(intensity / (weak ? 0.6 : 1.4), 0.5, 1.5);
     if (!this._file(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', { at, gain })) super.playImpactExplosion(intensity);
   }
-  playCasingPing(isHeavy = false, at) {
-    const now = performance.now();
-    if (this.lib.has(isHeavy ? 'CasingPing_large' : 'CasingPing_small') && now - this._pingAt < 60) return;
-    this._pingAt = now;
-    if (!this._file(isHeavy ? 'CasingPing_large' : 'CasingPing_small', { at })) super.playCasingPing(isHeavy);
-  }
   playAGLShot(at) { if (!this._file('AGLShot', { at })) super.playAGLShot(); }
   playFlameBurst(at) { if (!this._file('FlameBurst', { at })) super.playFlameBurst(); }
   playAutocannonShot(at) { if (!this._file('AutocannonShot', { at })) super.playAutocannonShot(); }
@@ -90,7 +83,7 @@ class GameAudio extends HeavyTankAudio {
   }
   playKashtanFire() { this.playBurst('KashtanFire'); }
   playCramFire() { this.playBurst('CramFire'); }
-  /** 탄환이 맞는 소리. what: concrete | metal | ground. 한꺼번에 쏟아지는 탄은 종류마다 0.05초에 한 번만 낸다. 파일이 없으면 false. */
+  /** 탄환이 맞는 소리. what: concrete | metal | ground. metal 은 울림 없는 파일이 올 때까지 소리가 없다. 한꺼번에 쏟아지는 탄은 종류마다 0.05초에 한 번만 낸다. 파일이 없으면 false. */
   playBulletHit(what, at) { return this._spaced('BulletHit_' + what, at, 50); }
   playBulletWhiz(at) { return this._spaced('BulletWhiz', at, 90); }
   _spaced(name, at, gap) {
@@ -214,7 +207,6 @@ class GameAudio extends HeavyTankAudio {
 export const AUDITION = {
   CannonBlast: a => a.playCannonBlast(0), ShellWhoosh: a => a.playShellWhoosh(0.08),
   ImpactExplosion_weak: a => a.playImpactExplosion(0.6), ImpactExplosion_strong: a => a.playImpactExplosion(1.4),
-  CasingPing_small: a => a.playCasingPing(false), CasingPing_large: a => a.playCasingPing(true),
   AGLShot: a => a.playAGLShot(), FlameBurst: a => a.playFlameBurst(), AutocannonShot: a => a.playAutocannonShot(), GatlingShot: a => a.playGatlingShot(),
   MissileLaunch: a => a.playMissileLaunch(), HatchSound_open: a => a.playHatchSound(true), HatchSound_close: a => a.playHatchSound(false),
   VehicleCrush_small: a => a.playVehicleCrush(false), VehicleCrush_large: a => a.playVehicleCrush(true), BuildingChip: a => a.playBuildingChip(),
@@ -222,10 +214,9 @@ export const AUDITION = {
   EnemyCannon: a => a.playEnemyCannon(0.45), EnemyMG: a => a.playEnemyMG(0.22),
   ArmorRicochet_small: a => a.playArmorRicochet(false), ArmorRicochet_large: a => a.playArmorRicochet(true),
   HmgShot: a => a.playHmgShot(), KashtanFire_loop: a => a.burstDemo('KashtanFire'), CramFire_loop: a => a.burstDemo('CramFire'),
-  BulletWhiz: a => a.playBulletWhiz(), BulletHit_concrete: a => a.playBulletHit('concrete'), BulletHit_metal: a => a.playBulletHit('metal'), BulletHit_ground: a => a.playBulletHit('ground'),
+  BulletWhiz: a => a.playBulletWhiz(), BulletHit_concrete: a => a.playBulletHit('concrete'), BulletHit_ground: a => a.playBulletHit('ground'),
   JetApproach_loop: a => !a._forceSynth && a.jetDemo(), JetAway: a => !a._forceSynth && a.lib.play('JetAway'),
   JetFlyby: a => a.playJetFlyby(), BombWhistle: a => a.playBombWhistle(),
-  Scream: a => a.lib.play('Scream'),
 };
 
 export const audio = new GameAudio();

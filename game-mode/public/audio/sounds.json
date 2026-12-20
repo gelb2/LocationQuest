@@ -101,56 +101,6 @@
       "maxVoices": 4,
       "loop": null
     },
-    "CasingPing_small": {
-      "name": "CasingPing_small",
-      "files": [
-        {
-          "ogg": "sfx/CasingPing_small_v1.ogg",
-          "m4a": "sfx/CasingPing_small_v1.m4a"
-        },
-        {
-          "ogg": "sfx/CasingPing_small_v2.ogg",
-          "m4a": "sfx/CasingPing_small_v2.m4a"
-        },
-        {
-          "ogg": "sfx/CasingPing_small_v3.ogg",
-          "m4a": "sfx/CasingPing_small_v3.m4a"
-        },
-        {
-          "ogg": "sfx/CasingPing_small_v4.ogg",
-          "m4a": "sfx/CasingPing_small_v4.m4a"
-        }
-      ],
-      "gain": 0.33,
-      "priority": 8,
-      "maxVoices": 5,
-      "loop": null
-    },
-    "CasingPing_large": {
-      "name": "CasingPing_large",
-      "files": [
-        {
-          "ogg": "sfx/CasingPing_large_v1.ogg",
-          "m4a": "sfx/CasingPing_large_v1.m4a"
-        },
-        {
-          "ogg": "sfx/CasingPing_large_v2.ogg",
-          "m4a": "sfx/CasingPing_large_v2.m4a"
-        },
-        {
-          "ogg": "sfx/CasingPing_large_v3.ogg",
-          "m4a": "sfx/CasingPing_large_v3.m4a"
-        },
-        {
-          "ogg": "sfx/CasingPing_large_v4.ogg",
-          "m4a": "sfx/CasingPing_large_v4.m4a"
-        }
-      ],
-      "gain": 0.4,
-      "priority": 8,
-      "maxVoices": 5,
-      "loop": null
-    },
     "AGLShot": {
       "name": "AGLShot",
       "files": [
@@ -840,31 +790,6 @@
         ]
       ]
     },
-    "Scream": {
-      "name": "Scream",
-      "files": [
-        {
-          "ogg": "sfx/Scream_v1.ogg",
-          "m4a": "sfx/Scream_v1.m4a"
-        },
-        {
-          "ogg": "sfx/Scream_v2.ogg",
-          "m4a": "sfx/Scream_v2.m4a"
-        },
-        {
-          "ogg": "sfx/Scream_v3.ogg",
-          "m4a": "sfx/Scream_v3.m4a"
-        },
-        {
-          "ogg": "sfx/Scream_v4.ogg",
-          "m4a": "sfx/Scream_v4.m4a"
-        }
-      ],
-      "gain": 0.44,
-      "priority": 6,
-      "maxVoices": 2,
-      "loop": null
-    },
     "LoFiBGM": {
       "name": "LoFiBGM",
       "files": [
@@ -1084,31 +1009,6 @@
         }
       ],
       "gain": 0.48,
-      "priority": 5,
-      "maxVoices": 5,
-      "loop": null
-    },
-    "BulletHit_metal": {
-      "name": "BulletHit_metal",
-      "files": [
-        {
-          "ogg": "sfx/BulletHit_metal_v1.ogg",
-          "m4a": "sfx/BulletHit_metal_v1.m4a"
-        },
-        {
-          "ogg": "sfx/BulletHit_metal_v2.ogg",
-          "m4a": "sfx/BulletHit_metal_v2.m4a"
-        },
-        {
-          "ogg": "sfx/BulletHit_metal_v3.ogg",
-          "m4a": "sfx/BulletHit_metal_v3.m4a"
-        },
-        {
-          "ogg": "sfx/BulletHit_metal_v4.ogg",
-          "m4a": "sfx/BulletHit_metal_v4.m4a"
-        }
-      ],
-      "gain": 0.44,
       "priority": 5,
       "maxVoices": 5,
       "loop": null

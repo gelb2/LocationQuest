@@ -64,13 +64,15 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 } }
 ```
 
-이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, CasingPing_small·_large, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, ArmorRicochet_small·_large, HmgShot, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, BombWhistle, Drive_slow·_fast·_pivot(반복), LoFiBGM(반복), Scream(시험실에서만 들린다). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다.
+이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, ArmorRicochet_small·_large, HmgShot, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_ground, JetApproach_loop(반복), JetFlyby, JetAway, BombWhistle, Drive_slow·_fast·_pivot(반복), LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다.
 
 ### 연사 무기와 전폭기
 
 카쉬탄과 C-RAM은 쏠 때마다 `playBurst` 를 부른다. 첫 발에 `_start`, 0.14초 뒤부터 `_loop` 반복, 0.2초 동안 다음 발이 없으면 반복을 줄이며 `_end` 를 낸다. 파일이 없으면 원본처럼 한 발씩 `GatlingShot` 을 낸다.
 
 전폭기는 `JetApproach_loop` 가 기체를 따라 커지고, `JetFlyby` 의 가장 큰 때(1.5초)가 머리 위에 오도록 1.5초 앞서 틀고, 지난 뒤 1.2초에 `JetAway` 를 낸다. 격추되면 접근음이 0.25초 안에 멎는다. 소리는 2026-12-20 미디어룸이 합성해 납품했다(simpleMediaRoom `projects/locationquest-sfx-20261220`). 콘크리트와 흙에 맞는 소리에는 CC0 1.0 발걸음 녹음이 섞여 있다.
+
+착탄 뒤에 띠링거리는 소리는 쓰지 않는다(2026-12-20 사용자 지시). 탄피 구르는 소리와 탄이 쇠에 맞아 울리는 소리를 뺐다. 새 소리를 넣을 때 음정이 남는 금속 울림이 없는지 본다.
 
 ### 배경음악
 
