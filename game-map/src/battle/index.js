@@ -21,9 +21,9 @@ export async function openBattle({ renderer, world, sun }) {
   host.canvas = renderer.domElement;
   const reveal = openHud(renderer.domElement);
   const { update } = await import('../../../game-mode/src/frame.js');
-  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { studioSky }, { field }, { late }, { muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts, strikeRing, strikeWarnMat }, { charredMaterials, enemySharedMuzzleLight }] = await Promise.all([
+  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { studioSky }, { field }, { late }, { muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts, strikeRing, strikeWarnMat }, { charredMaterials, enemySharedMuzzleLight }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
-    import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/field/hook.js'), import('../../../game-mode/src/late.js'),
+    import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/field/hook.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
@@ -35,6 +35,8 @@ export async function openBattle({ renderer, world, sun }) {
   sprites.textures(effects.softTex, effects.cloudTex);
   for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) guns.projectileShape(kind).traverse(mesh => { if (mesh.isMesh) { batches.share(mesh.material); batches.reserve(mesh.geometry, mesh.material, 128); } });
   stockPieces();
+  const dust = makeDust(effects.cloudTex);
+  scene.draw(dust.mesh); scene.draw(dust.grit);
   const { tracks } = wireField(renderer, world, battleStart(world.frame));
   field.reservePieces();
   for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
@@ -122,7 +124,8 @@ export async function openBattle({ renderer, world, sun }) {
       update(now, dt);
       field.updateDecks(dt);
       field.updateStreets(dt);
-      field.updateRuins();
+      field.updateRuins(dt);
+      dust.update(field.clock);
       if (field.tick % 30 === 0) field.trim();
       field.watch();
     } catch (error) { field.stats.errors.push(String(error?.stack ?? error).slice(0, 400)); if (field.stats.errors.length < 4) console.error(error); }
@@ -147,7 +150,8 @@ export async function openBattle({ renderer, world, sun }) {
     for (const geometry of spare()) { geometry.setDrawRange(0, 3); geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 1); const mesh = new THREE.Mesh(geometry, geometry.userData.kind === 'wall' ? facade : geometry.userData.kind === 'painted' ? field.trims() : world.mats.bridge); mesh.position.copy(at); mesh.castShadow = true; samples.add(mesh); }
     layer(samples);
     for (const mesh of batches.meshes()) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); }
-    sprites.mesh.visible = true;
+    sprites.mesh.visible = dust.mesh.visible = dust.grit.visible = true;
+    samples.add(dust.cracks[0]); dust.cracks[0].position.copy(at);
   }
   rehearse();
   const battle = {
@@ -158,12 +162,13 @@ export async function openBattle({ renderer, world, sun }) {
       samples.removeFromParent();
       for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
       units.settle?.();
+      dust.update(field.clock);
       opened = true;
       reveal();
       show();
     },
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
-    light(profile) { field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
+    light(profile) { dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9)); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
     resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
     dispose() { shadows.dispose(); scene.removeFromParent(); },
   };

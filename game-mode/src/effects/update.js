@@ -145,6 +145,13 @@ export function updateVFX(dt) {
       spawnSprite({ pos: pr.grp.position.clone(), vel: new THREE.Vector3(0, 0.6, 0), color: 0x76726c, size0: 0.25, size1: 0.9, life: 0.45, opacity: 0.35 });
     }
 
+    // 적의 탄이 탱크나 카메라 곁을 맞지 않고 지나가면 스치는 소리를 낸다.
+    if (pr.kind === 'enemyTracer' && !pr.whizzed) {
+      const gap = Math.min(pr.grp.position.distanceTo(tankRoot.position), audio.lib.listener ? pr.grp.position.distanceTo(audio.lib.listener.position) : Infinity);
+      if (gap > (pr.nearest ?? Infinity) && pr.nearest < 14) { pr.whizzed = true; audio.playBulletWhiz(pr.grp.position); }
+      pr.nearest = Math.min(gap, pr.nearest ?? Infinity);
+    }
+
     let directHitEnemy = null;
     let proxAirburst = false;
     let hitPlayer = false;
@@ -208,6 +215,9 @@ export function updateVFX(dt) {
     if (hitPlayer || directHitEnemy || directHitBuilding || hitGround || pr.age >= pr.maxLife) {
       const hitPt = pr.grp.position.clone();
       if (field.ready) field.onHit(pr, { hitPlayer, directHitEnemy, directHitBuilding, hitGround });
+      const bullet = pr.kind === 'tracer' || pr.kind === 'enemyTracer';
+      if (bullet && directHitEnemy) audio.playBulletHit('metal', hitPt);
+      else if (bullet && hitGround && !hitPlayer && !directHitBuilding) audio.playBulletHit('ground', hitPt);
       const bDir = pr.vel.clone().setY(0);
       if (hitPlayer) {
         const isHeavyHit = pr.kind === 'enemyShell' || pr.kind === 'enemyRocket';

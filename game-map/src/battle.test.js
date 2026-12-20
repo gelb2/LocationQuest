@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { clip, piece, soup } from './battle/cut.js';
+import { holdOf, holdOfBuilding, smallVolume } from './battle/hold.js';
 import { assembleBuildings } from './world-real/buildings.js';
 import { GeometryBatch, ownership } from './world-real/geometry.js';
 
@@ -44,4 +45,14 @@ test('층에서 자른 벽은 넓이와 창의 높이가 그대로다', () => {
 test('조각은 자기 원점을 기준으로 선다', () => {
   const wall = build([item('a', 100)]).find(mesh => typeof mesh.material.key === 'number'), mesh = piece(soup(wall), wall.material, [105, 30, 4]);
   assert.ok(mesh.geometry.boundingBox.min.x >= -5.01 && mesh.geometry.boundingBox.max.x <= 5.01);
+});
+
+test('작은 건물은 닿자마자 깨지고, 클수록 오래 밀어야 한다', () => {
+  assert.equal(holdOf(smallVolume / 10 - 1, 10), 0);
+  const times = [900, 2000, 5000, 10_000, 30_000, 78_000].map(volume => holdOf(volume / 10, 10));
+  assert.deepEqual(times.map(time => +time.toFixed(1)), [1, 1.4, 2.2, 3, 4.8, 7.4]);
+  assert.equal(holdOf(2580, 52), 9);
+  // 가운데가 빈 건물은 빈 만큼 가볍다.
+  const ring = [[0, 0], [0, 40], [40, 40], [40, 0], [0, 0]], hole = [[10, 10], [30, 10], [30, 30], [10, 30], [10, 10]];
+  assert.ok(holdOfBuilding({ ring, holes: [hole], heightM: 12 }) < holdOfBuilding({ ring, heightM: 12 }));
 });

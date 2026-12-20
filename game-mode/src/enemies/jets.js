@@ -203,7 +203,7 @@ function setupJetSortiePass(e, initialDelay = 0) {
   e.jetFlaresLeft = 3;
   e.jetFlareCd = 0;
   e.jetBankDir = Math.random() < 0.5 ? -1 : 1;
-  e.jetSoundPlayed = false;
+  e.jetPass = {};
   e.jetMarkersPlaced = false;
   e.jetVaporCd = 0;
   e.pylonBombs.forEach(b => { b.visible = true; });
@@ -296,11 +296,8 @@ export function updateJetEnemy(e, dt) {
   const shScale = THREE.MathUtils.clamp(1.65 - (wy - shY) / 170, 0.75, 1.55);
   e.shadowMesh.scale.set(shScale, 1, shScale);
 
-  // Audio Doppler flyby cue right as jet starts diving from offscreen
-  if (!e.jetSoundPlayed && p > -195) {
-    e.jetSoundPlayed = true;
-    audio.playJetFlyby();
-  }
+  // 접근음 → 머리 위 통과음 → 이탈음. 파일이 없으면 원본처럼 통과음 하나만 낸다.
+  audio.playJetPass(e.jetPass, -p / e.jetSpeed, e.root.position);
   // Diegetic impact corridor markers along bombing run
   if (!e.jetMarkersPlaced && p > -135) {
     e.jetMarkersPlaced = true;

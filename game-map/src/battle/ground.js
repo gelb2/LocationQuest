@@ -26,6 +26,9 @@ export function place(b) {
 export function unplace(b) { for (const key of b.cells ?? []) { const list = cells.get(key), at = list?.indexOf(b) ?? -1; if (at >= 0) list.splice(at, 1); } b.cells = []; }
 const cellOf = (x, z) => cells.get(keyOf(Math.floor(x / side), Math.floor(z / side))) ?? none;
 
+/** 잔해를 밀어 가루로 만든 2m 칸. 건물 기록(`b.cleared`)에 남아 조각을 다시 지어도 그대로다. */
+export const clearedKey = (x, z) => Math.floor(x / 2) * 65536 + Math.floor(z / 2);
+
 /** 윤곽까지의 수평 거리. 안이면 0. */
 export function gap(b, x, z) {
   const [w, n, e, s] = b.box, dx = Math.max(0, w - x, x - e), dz = Math.max(0, n - z, z - s), out = Math.hypot(dx, dz);
@@ -117,7 +120,7 @@ export function wireGround(world) {
         if (b.isDeck || b.state === 'intact') continue;
         const [w, n, e, s] = b.box;
         if (x < w || x > e || z < n || z > s || !containsPoint(b, [x, z])) continue;
-        h += b.ruinH * Math.min(1, edgeDistance(b, x, z) / 2.5);
+        if (b.rubbleMesh && !b.cleared?.has(clearedKey(x, z))) h += b.ruinH * Math.min(1, edgeDistance(b, x, z) / 2.5);
         break;
       }
       return h;
