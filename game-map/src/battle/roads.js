@@ -24,14 +24,17 @@ function graph({ nodes, links }) {
     edges[a].push([b, length]); edges[b].push([a, length]);
     const [ax, az] = nodes[a], [bx, bz] = nodes[b], n = Math.max(1, Math.ceil(length / cell * 2)), seen = new Set();
     for (let k = 0; k <= n; k++) seen.add(near(ax + (bx - ax) * k / n, az + (bz - az) * k / n));
-    for (const key of seen) { if (!grid.has(key)) grid.set(key, []); grid.get(key).push([a, b, length]); }
+    // 높이가 적힌 길목 둘을 잇는 길은 고가 위의 길이다.
+    const high = nodes[a].length > 2 && nodes[b].length > 2;
+    for (const key of seen) { if (!grid.has(key)) grid.set(key, []); grid.get(key).push([a, b, length, high]); }
   }
-  /** 점에서 가장 가까운 길 위의 자리. */
-  function entry(x, z) {
+  /** 점에서 가장 가까운 길 위의 자리. `up` 이면 고가 위의 길에서, 아니면 땅의 길에서 찾는다. */
+  function entry(x, z, up = false) {
     let best;
     for (let ring = 0; ring < 4 && (!best || best.gap > (ring - 1) * cell); ring++) for (let u = -ring; u <= ring; u++) for (let v = -ring; v <= ring; v++) {
       if (Math.max(Math.abs(u), Math.abs(v)) !== ring) continue;
-      for (const [a, b, length] of grid.get(near(x + u * cell, z + v * cell)) ?? []) {
+      for (const [a, b, length, high] of grid.get(near(x + u * cell, z + v * cell)) ?? []) {
+        if (high !== up) continue;
         const [ax, az] = nodes[a], dx = nodes[b][0] - ax, dz = nodes[b][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (length * length || 1))), gap = Math.hypot(x - ax - dx * t, z - az - dz * t);
         if (!best || gap < best.gap) best = { a, b, gap, on: [ax + dx * t, az + dz * t] };
       }
@@ -41,8 +44,8 @@ function graph({ nodes, links }) {
   return { nodes, edges, entry };
 }
 /** 한 점에서 모든 길목까지의 거리와 돌아갈 길목(이진 힙 다익스트라). */
-function reachFrom(net, x, z) {
-  const start = net.entry(x, z), cost = new Float64Array(net.nodes.length).fill(Infinity), back = new Int32Array(net.nodes.length).fill(-1), heap = [];
+function reachFrom(net, x, z, up) {
+  const start = net.entry(x, z, up), cost = new Float64Array(net.nodes.length).fill(Infinity), back = new Int32Array(net.nodes.length).fill(-1), heap = [];
   if (!start) return undefined;
   const push = (node, value) => { let i = heap.push([value, node]) - 1; while (i) { const up = i - 1 >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up; } };
   const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; for (let i = 0; ;) { let low = i; for (const k of [i * 2 + 1, i * 2 + 2]) if (k < heap.length && heap[k][0] < heap[low][0]) low = k; if (low === i) break; [heap[low], heap[i]] = [heap[i], heap[low]]; i = low; } } return top; };
@@ -54,6 +57,9 @@ function reachFrom(net, x, z) {
   }
   return { start, cost, back };
 }
+
+/** 고가 위에 서 있는지. */
+const raised = ({ x, y, z }) => Boolean(field.deckAt(x, z, y + .5)?.topAt);
 
 export function wireRoads(world, worker) {
   const nets = {}, trees = {};
@@ -73,7 +79,7 @@ export function wireRoads(world, worker) {
     const now = around.map(tile => tile.id).sort().join();
     if (waiting || !around.length || !stale && now === signature && centre && Math.hypot(centre[0] - x, centre[1] - z) < 260) return;
     signature = now; centre = [x, z]; stale = false; waiting = true;
-    const near = ([px, pz]) => Math.hypot(px - x, pz - z) < cover + 150, roads = [], bridges = [], buildings = [], water = [], broken = [];
+    const near = ([px, pz]) => Math.hypot(px - x, pz - z) < cover + 150, roads = [], bridges = [], buildings = [], water = [], broken = [], strips = [];
     for (const { data, offset: [ox, oz], houses, decks } of around) {
       const move = ring => ring.map(([a, b]) => [a + ox, b + oz]);
       for (const road of data.mobility.roads) if (!roadIsFootpath(road) && road.widthM >= widths.civil && road.centerlines?.length) {
@@ -81,21 +87,29 @@ export function wireRoads(world, worker) {
         if (lines.length) roads.push({ role: road.role, widthM: road.widthM, centerlines: lines, ...road.role === 'carriageway' && { ring: move(road.ring), holes: [] } });
       }
       for (const deck of data.mobility.bridges) if (!deck.stones && near(move([deck.point ?? deck.ring[0]])[0])) bridges.push({ ring: move(deck.ring), holes: [], widthM: deck.widthM, ...deck.endpoints && { endpoints: move(deck.endpoints) } });
-      for (const bridge of decks ?? []) for (const b of bridge.spans) if (b.state !== 'intact') broken.push(b.ring);
+      for (const { deck, strip, spans } of decks ?? []) {
+        if (deck) { for (const b of spans) if (b.state !== 'intact') broken.push(b.ring); continue; }
+        if (strip.foot || !near([spans[0]?.x ?? Infinity, spans[0]?.z ?? 0])) continue;
+        // 고가는 높이를 적은 길로 따로 잇는다. 끝이 땅에 닿은 곳만 땅의 길과 만난다.
+        let line = [];
+        const end = () => { if (line.length > 1) strips.push({ points: line, widthM: spans[0].d, down: [line[0], line.at(-1)].map(([px, pz, y]) => Math.abs(y - field.land(px, pz)) < 1.3) }); line = []; };
+        for (const b of spans) { if (b.state !== 'intact') { end(); continue; } for (const { l, r, y } of line.length ? b.rows.slice(1) : b.rows) line.push([(l[0] + r[0]) / 2, (l[1] + r[1]) / 2, y]); }
+        end();
+      }
       for (const b of houses) if (b.state === 'intact' && near([b.x, b.z])) buildings.push(b.ring);
       for (const item of data.surface.water) if (item.role === 'surface' || item.wide) water.push(move(item.ring));
     }
-    worker.postMessage({ id: ++asked, roads, bridges, broken, buildings, water, widths });
+    worker.postMessage({ id: ++asked, roads, bridges, strips, broken, buildings, water, widths });
   }
   function treeOf(kind) {
-    const net = nets[kind], { x, z } = tankRoot.position, tree = trees[kind];
+    const net = nets[kind], { x, z } = tankRoot.position, tree = trees[kind], up = raised(tankRoot.position);
     if (!net) return undefined;
-    if (tree && Math.hypot(tree.x - x, tree.z - z) < 20) return tree;
-    return trees[kind] = { x, z, found: reachFrom(net, x, z) };
+    if (tree && tree.up === up && Math.hypot(tree.x - x, tree.z - z) < 20) return tree;
+    return trees[kind] = { x, z, up, found: reachFrom(net, x, z, up) };
   }
   /** 적의 자리에서 탱크까지의 길. */
-  function route(kind, x, z) {
-    const net = nets[kind], tree = treeOf(kind)?.found, from = net?.entry(x, z);
+  function route(kind, at) {
+    const { x, z } = at, net = nets[kind], tree = treeOf(kind)?.found, from = net?.entry(x, z, raised(at));
     if (!tree || !from || from.gap > 40) return undefined;
     const ends = [from.a, from.b].map(node => ({ node, all: tree.cost[node] + Math.hypot(net.nodes[node][0] - from.on[0], net.nodes[node][1] - from.on[1]) })).sort((p, q) => p.all - q.all);
     if (!Number.isFinite(ends[0].all)) return undefined;
@@ -148,16 +162,16 @@ export function wireRoads(world, worker) {
           if (b < a) continue;
           const [ax, az] = net.nodes[a], dx = net.nodes[b][0] - ax, dz = net.nodes[b][1] - az, n = Math.max(1, Math.round(length / 14));
           for (let i = 0; i < n; i++) {
-            const px = ax + dx * (i + .5) / n, pz = az + dz * (i + .5) / n, away = Math.hypot(px - x, pz - z);
-            if (away < entry.near || away > entry.far || field.water(px, pz) && !field.deckAt(px, pz) || !field.ready2(px, pz) || taken.some(([tx, tz]) => Math.hypot(tx - px, tz - pz) < 16) || enemies.some(e => e.alive && Math.hypot(e.root.position.x - px, e.root.position.z - pz) < 14)) continue;
-            spots.push({ p: [px, pz], yaw: Math.atan2(dx, dz), off: Math.abs(wrap(Math.atan2(px - x, pz - z) - ang)) + (away - entry.near) * .004 });
+            const t = (i + .5) / n, px = ax + dx * t, pz = az + dz * t, up = net.nodes[a].length > 2 && net.nodes[b].length > 2, away = Math.hypot(px - x, pz - z);
+            if (away < entry.near || away > entry.far || !up && field.water(px, pz) && !field.deckAt(px, pz) || !field.ready2(px, pz) || taken.some(([tx, tz]) => Math.hypot(tx - px, tz - pz) < 16) || enemies.some(e => e.alive && Math.hypot(e.root.position.x - px, e.root.position.z - pz) < 14)) continue;
+            spots.push({ p: [px, pz], y: up ? net.nodes[a][2] + (net.nodes[b][2] - net.nodes[a][2]) * t : field.height(px, pz, field.land(px, pz) + 2), yaw: Math.atan2(dx, dz), off: Math.abs(wrap(Math.atan2(px - x, pz - z) - ang)) + (away - entry.near) * .004 });
           }
         }
       }
       const spot = spots.sort((p, q) => p.off - q.off)[0];
       if (!spot) { field.stats.noSpawn++; continue; }
       taken.push(spot.p);
-      addEnemyInstance({ kind: spec.kind, x: spot.p[0], y: 0, z: spot.p[1], rotY: spot.yaw });
+      addEnemyInstance({ kind: spec.kind, x: spot.p[0], y: spot.y, z: spot.p[1], rotY: spot.yaw });
       Object.assign(enemies.at(-1), { speed: spec.spd, standoff: spec.dist });
       field.stats.spawned[spec.kind]++;
     }
@@ -239,7 +253,7 @@ export function wireRoads(world, worker) {
     // 탱크가 20m 넘게 움직였거나 길이 바뀌면 4초 간격으로 다시 찾는다.
     if (field.clock - nav.at > 4 && (!nav.path || nav.at < 0 || Math.hypot(nav.goal[0] - tank.x, nav.goal[1] - tank.z) > 20)) {
       nav.at = field.clock + (e.id % 5) * .12; nav.goal = [tank.x, tank.z];
-      const way = route(e.kind, p.x, p.z);
+      const way = route(e.kind, p);
       nav.path = way ? lanePath(way.points, lane[e.kind]) : null; nav.i = 0;
       if (!way && !e.lost) { e.lost = true; field.stats.lost++; field.note(`${e.kind} #${e.id} 길 없음`, p); }
     }

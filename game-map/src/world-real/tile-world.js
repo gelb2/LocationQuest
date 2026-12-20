@@ -401,6 +401,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       applyBuildingSettings(data, tile.entries);
       if (Object.keys(tile.entries).length) markRidges(data);
     }
+    if (battle && seoulCity) { const away = new Set(battle.overRoad(data)); tile.unbuilt = [...away]; data.structures.buildings = data.structures.buildings.filter(({ id }) => !away.has(id)); }
     const { plain, terminal, frontage, roadAt, terrainAt, approach } = tileGrounds(data);
     // The ground inside the water mask gives way above this. A lake or river of the stream records lies at its own shore, which may lie below the tile's river level.
     const levels = wideLevels(data);
@@ -448,7 +449,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
     for (const { id, roof, role } of data.structures.buildings) if (roof === 'hanok' || role === 'greenhouse') replaced.add(id);
     // 전투에서 무너진 건물은 조각을 다시 지을 때 짓지 않는다.
-    for (const id of battle?.fallen.get(tile.id) ?? []) replaced.add(id);
+    for (const id of [...battle?.fallen.get(tile.id) ?? [], ...tile.unbuilt ?? []]) replaced.add(id);
     // Platforms and covered roads that a register also holds as one-storey buildings.
     for (const id of recordedWorks(data)) replaced.add(id);
     Object.assign(tile, { ground: plain, roadAt, terrainAt, travelAt: roadHeight(data, roadAt) });

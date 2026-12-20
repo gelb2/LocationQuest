@@ -18,7 +18,7 @@ import { batches } from './scene.js';
 import { clip, giveBack, piece, soup } from './cut.js';
 import { wireCrumble } from './crumble.js';
 import { brokenFloor, tornEdge, underside } from './torn.js';
-import { place, unplace } from './ground.js';
+import { clearedKey, place, unplace } from './ground.js';
 import { clearModel, modelParts, modelled } from './models.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
@@ -262,6 +262,28 @@ export function wireRuins(renderer, world) {
     return grp;
   }
 
+  // 조각이 닫히면 그 조각의 잔해는 치우고 기록만 남긴다. 다시 열리면 한 걸음에 한 채씩 같은 모양으로 되살린다(씨앗이 건물 번호라 모양이 같다).
+  const regrow = [];
+  function shelve(b) {
+    if (b.rubbleMesh) { const { stand } = b.rubbleMesh.userData; rubbleGroup.remove(b.rubbleMesh); if (stand) { stand.removeFromParent(); giveBack(stand); } }
+    for (const crater of b.craters) rubbleGroup.remove(crater);
+    drop(b);
+    const { id, offset } = b.tile;
+    Object.assign(b, { rubbleMesh: null, craters: [], saved: null, model: null, tile: { id, offset, state: 'gone', replaced: new Set() } });
+  }
+  function regrowOne() {
+    const b = regrow.shift();
+    if (!b || b.rubbleMesh || b.state !== 'ruined' || b.tile.state === 'gone') return;
+    b.rubbleMesh = rubble(b);
+    const { cleared } = b, { scraps, stand } = b.rubbleMesh.userData;
+    if (cleared) {
+      for (let i = scraps.length - 1; i >= 0; i--) if (cleared.has(clearedKey(scraps[i].position.x, scraps[i].position.z))) { batches.peel(b.rubbleMesh, scraps[i]); scraps.splice(i, 1); }
+      const wall = stand?.children[0], at = wall?.geometry.attributes.position;
+      for (let i = 0; i < (wall?.geometry.drawRange.count ?? 0); i += 6) { const k = i * 3; if (!cleared.has(clearedKey(at.array[k] + b.x, at.array[k + 2] + b.z))) continue; for (let c = 0; c < 6; c++) { at.array[k + c * 3] = at.array[k]; at.array[k + c * 3 + 1] = -1e4; at.array[k + c * 3 + 2] = at.array[k + 2]; } }
+    }
+    redraw();
+  }
+
   wireCrumble();
   const waiting = new Set();
   let cutAt = -1;
@@ -281,8 +303,9 @@ export function wireRuins(renderer, world) {
     /** 밀기 시작한 건물을 층 묶음으로 떼어 낸다. 따로 서야 떨린다. */
     part: b => { if (!b.group) separate(b); },
     /** 한꺼번에 여러 채가 맞으면 한 프레임에 한 채씩 떼어 낸다. 무너지는 건물은 그 자리에서 떼어 낸다. */
-    updateRuins(dt) { field.updateCrumble(dt); for (const b of field.separate) if (b.tears?.length && cutAt !== field.clock) { b.tears.shift()(); break; } warm(); if (cutAt === field.clock) return; for (const b of waiting) { waiting.delete(b); if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); break; } } },
+    updateRuins(dt) { field.updateCrumble(dt); regrowOne(); for (const b of field.separate) if (b.tears?.length && cutAt !== field.clock) { b.tears.shift()(); break; } warm(); if (cutAt === field.clock) return; for (const b of waiting) { waiting.delete(b); if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); break; } } },
     beforeCollapse: (b, dir, hit) => {
+      if (b.lasting) return true;
       if (b.isDeck) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       if (dir?.lengthSq() > 1e-4) b.push = [dir.x, dir.z].map(value => value / Math.hypot(dir.x, dir.z));
       b.state = 'collapsing'; b.hp = 0;
@@ -314,7 +337,7 @@ export function wireRuins(renderer, world) {
         for (const { at, start, was } of b.saved ?? []) if (standing && at.array) { at.array.set(was, start * 3); at.addUpdateRange(start * 3, was.length); at.needsUpdate = true; }
         Object.assign(b, { rubbleMesh: null, pushed: 0, fellAt: -99, cleared: null, push: null, craters: [], saved: null, bare: false, special: false, model: undefined, hp: b.maxHp, state: 'intact', damageStage: 0, leanAngle: 0, targetLean: 0, shake: 0, hitCooldown: 0, smokeAcc: 0 });
       }
-      book.clear();
+      book.clear(); regrow.length = 0;
       field.clearCrumble();
       for (const id of again) world.again(id);
       redraw();
@@ -324,14 +347,14 @@ export function wireRuins(renderer, world) {
     openBuildings(tile) {
       tile.houses = tile.data.structures.buildings.map(item => {
         const old = book.get(tile.id + '|' + item.id);
-        if (old) { old.tile = tile; place(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
+        if (old) { old.tile = tile; place(old); regrow.push(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
         const b = record(tile, item);
         place(b);
         return b;
       });
     },
     closeBuildings(tile) {
-      for (const b of tile.houses ?? []) { unplace(b); if (b.state === 'intact' && b.group) { for (const crater of b.craters) rubbleGroup.remove(crater); drop(b); } }
+      for (const b of tile.houses ?? []) { unplace(b); if (b.state === 'ruined') shelve(b); else if (b.state === 'intact' && b.group) { for (const crater of b.craters) rubbleGroup.remove(crater); drop(b); } }
       tile.houses = undefined;
     },
     /** 로딩 때 파편의 자리를 잡는다. */

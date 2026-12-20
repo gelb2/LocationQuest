@@ -7,14 +7,14 @@ import './battle.css';
 export function ownStyles(root) {
   for (const element of root.querySelectorAll('[data-style]')) { element.style.cssText = element.dataset.style; delete element.dataset.style; }
 }
-export function openHud(canvas) {
+export function openHud(canvas, city) {
   const body = page.slice(page.indexOf('<body>') + 6, page.indexOf('<script')).replace(/<canvas[^>]*><\/canvas>/, '').replaceAll(' style="', ' data-style="');
   const hud = document.createElement('div');
   hud.id = 'battle-hud';
   hud.innerHTML = body;
   ownStyles(hud);
   document.body.append(hud);
-  document.body.dataset.battle = 'gwangju';
+  document.body.dataset.battle = city.id;
   canvas.id = 'gl';
   // 지도가 열릴 때까지 로딩 문구만 보인다.
   hud.style.visibility = 'hidden';

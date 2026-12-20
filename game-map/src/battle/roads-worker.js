@@ -7,7 +7,31 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { boxIndex, boxOf } from '../mapped/area-index.js';
 import { walkingNetwork } from '../mapped/walking-route.js';
 
-onmessage = ({ data: { id, roads, bridges, broken, buildings, water, widths } }) => {
+/** 고가를 길에 더한다. 이어지는 고가는 끝과 끝이 만나고, 땅에 닿은 끝만 25m 안의 가장 가까운 길과 만난다. */
+function raise(nodes, links, strips) {
+  const ground = links.length, ends = [];
+  for (const { points, down } of strips) {
+    const first = nodes.length;
+    points.forEach((point, i) => { nodes.push(point); if (i) links.push(first + i - 1, first + i, Math.hypot(point[0] - points[i - 1][0], point[1] - points[i - 1][1])); });
+    ends.push([first, down[0]], [nodes.length - 1, down[1]]);
+  }
+  ends.forEach(([a, down], i) => {
+    const [x, z, y] = nodes[a];
+    for (const [b] of ends.slice(i + 1)) if (Math.hypot(nodes[b][0] - x, nodes[b][1] - z) < 4 && Math.abs(nodes[b][2] - y) < 1.5) links.push(a, b, Math.hypot(nodes[b][0] - x, nodes[b][1] - z));
+    if (!down) return;
+    let best, least = 25;
+    for (let k = 0; k < ground; k += 3) {
+      const [ax, az] = nodes[links[k]], dx = nodes[links[k + 1]][0] - ax, dz = nodes[links[k + 1]][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), gap = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (gap < least) { least = gap; best = [k, ax + dx * t, az + dz * t]; }
+    }
+    if (!best) return;
+    const on = nodes.push([best[1], best[2]]) - 1;
+    links.push(a, on, least);
+    for (const b of [links[best[0]], links[best[0] + 1]]) links.push(on, b, Math.hypot(nodes[b][0] - best[1], nodes[b][1] - best[2]));
+  });
+}
+
+onmessage = ({ data: { id, roads, bridges, strips, broken, buildings, water, widths } }) => {
   const built = boxIndex(buildings.map(ring => [...boxOf({ ring }, 1), { ring, holes: [] }])), wet = areaIndex(water.map(ring => ({ ring, holes: [] }))), decks = areaIndex(bridges), gone = areaIndex(broken.map(ring => ({ ring, holes: [] })));
   const blocked = (x, z) => gone(x, z) || wet(x, z) && !decks(x, z) || built(x, z).some(([, , , , shape]) => containsPoint(shape, [x, z]) || edgeDistance(shape, x, z) < .4);
   const out = {};
@@ -21,6 +45,7 @@ onmessage = ({ data: { id, roads, bridges, broken, buildings, water, widths } })
       for (let i = 0; i <= n && !bad; i++) bad = blocked(ax + dx * i / n, az + dz * i / n);
       if (!bad) links.push(a, b, length);
     }
+    raise(nodes, links, strips.filter(strip => strip.widthM >= width));
     out[name] = { nodes, links };
   }
   postMessage({ id, out });

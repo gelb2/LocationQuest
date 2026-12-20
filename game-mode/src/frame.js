@@ -57,7 +57,7 @@ const say = (el, text) => { if (said.get(el) !== text) { said.set(el, text); el.
 let viewW = window.innerWidth, viewH = window.innerHeight;
 window.addEventListener('resize', () => { viewW = window.innerWidth; viewH = window.innerHeight; });
 
-// 한 번의 갱신. 원본 화면(main.js)과 광주 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
+// 한 번의 갱신. 원본 화면(main.js)과 도시 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
 export function update(ts, dt) {
   let throttle = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
   let steer = (keys.a ? 1 : 0) - (keys.d ? 1 : 0);
@@ -69,7 +69,7 @@ export function update(ts, dt) {
     else                       { throttle = 0;    steer = -1.0; }
   }
 
-  if (field.ready && field.sim) ({ throttle, steer } = field.pilot(dt));
+  if (field.ready) ({ throttle, steer } = field.helm(dt, throttle, steer, keys.w || keys.s || keys.a || keys.d)); // 지도: 손을 떼면 탱크가 스스로 몬다
 
   const drive = steeringPolicy.update(throttle, steer, dt);
   const dYaw = drive.yawRate * dt;

@@ -94,7 +94,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       // A map opened again where it was left builds the tiles there first.
       const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
       const at = modelAt(spot) ?? spot?.point;
-      const begin = tiles.battle ? (({ at: [x, z] }) => [x, 0, z])((await import('../battle/index.js')).battleStart(world.frame)) : kept ? [kept.target[0], 0, kept.target[2]] : at ? [at[0], 0, at[1]] : tiles.at ? [tiles.at[0], 0, tiles.at[1]] : [middle[0], 0, middle[1]];
+      const begin = tiles.battle ? (({ at: [x, z] }) => [x, 0, z])((await import('../battle/index.js')).battleStart(world.frame, tiles)) : kept ? [kept.target[0], 0, kept.target[2]] : at ? [at[0], 0, at[1]] : tiles.at ? [tiles.at[0], 0, tiles.at[1]] : [middle[0], 0, middle[1]];
       await world.opening(new THREE.Vector3(...begin), tiles.battle || (kept ? kept.close : Boolean(spot)));
       // The places' heights come from the tiles now that the ground under them has arrived.
       for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
@@ -153,7 +153,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // 전투는 켠 주소에서만 코드를 받고, 로딩 화면에서 탱크와 셰이더까지 준비한다.
     let battle;
     if (tiles?.battle) {
-      battle = await (await import('../battle/index.js')).openBattle({ renderer, world, sun: world.sun });
+      battle = await (await import('../battle/index.js')).openBattle({ renderer, world, sun: world.sun, tiles });
       lifetime.defer(battle.dispose);
       cameras.release();
     }
