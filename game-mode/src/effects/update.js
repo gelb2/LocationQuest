@@ -151,7 +151,7 @@ export function updateVFX(dt) {
     if (pr.fromEnemy) {
       const dxP = pr.grp.position.x - tankRoot.position.x;
       const dzP = pr.grp.position.z - tankRoot.position.z;
-      const yP = field.ready ? pr.grp.position.y - tankRoot.position.y : pr.grp.position.y; // 원본은 지면이 0m 근처, 지도은 해발 높이다
+      const yP = field.ready ? pr.grp.position.y - tankRoot.position.y : pr.grp.position.y; // 원본은 지면이 0m 근처, 지도는 해발 높이다
       if (Math.hypot(dxP, dzP) <= 6.2 && yP >= 0.4 && yP <= 7.2) {
         hitPlayer = true;
       }
@@ -386,7 +386,7 @@ export function updateVFX(dt) {
     }
   }
 
-  const moving = field.ready ? field.separate : destructibleBuildings; // 지도은 묶음에서 떼어 낸 건물만 따로 움직인다
+  const moving = field.ready ? field.separate : destructibleBuildings; // 지도는 묶음에서 떼어 낸 건물만 따로 움직인다
   for (let i = 0; i < moving.length; i++) {
     const b = moving[i];
     if (b.state === 'intact') {

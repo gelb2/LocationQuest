@@ -121,6 +121,8 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
       if (colors) mesh.instanceColor.array.set(colors.subarray(i * 3, i * 3 + 3), count * 3);
       count++;
     }
+    // 전투에서는 달리면서 새 모형이 한꺼번에 필요해진다. 한 프레임에 하나씩 만든다.
+    if (count && kept && mesh.userData.make) { if (!coming.some(each => each.mesh === mesh)) coming.push({ mesh, late: true }); count = 0; }
     mesh.count = count;
     if (count) build(mesh);
     mesh.instanceMatrix.needsUpdate = true;
@@ -159,7 +161,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     /** 전투: 카메라와 탱크를 잇는 선에 선 것을 치운다. 조각 좌표로 바꿔 듣는다. */
     sightOf([ox, oz], from, to) { const length = Math.hypot(to.x - from.x, to.z - from.z) || 1; sight = [from.x - ox, from.z - oz, (to.x - from.x) / length, (to.z - from.z) / length, length]; },
     update(camera, target) {
-      if (coming.length) build(coming.shift().mesh);
+      if (coming.length) { const { mesh, late } = coming.shift(); build(mesh); if (late && !coming.length) anchor.set(Infinity, 0, 0); }
       const close = camera.isPerspectiveCamera;
       eye.copy(close ? camera.position : target);
       if (close === wasClose && eye.distanceTo(anchor) < step) {

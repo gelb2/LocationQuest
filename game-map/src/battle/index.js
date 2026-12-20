@@ -47,8 +47,11 @@ export async function openBattle({ renderer, world, sun }) {
   late.enemyFireEnabled = true;
   late.camTarget.copy(late.tgtLook).add(tankRoot.position);
   // 달릴 앞길이 보이도록 뒤에서 연다.
-  late.camYaw = late.tgtYaw = .42; late.camPitch = late.tgtPitch = .36; late.camDist = late.tgtDist = 34;
+  late.camYaw = late.tgtYaw = .42; late.camPitch = late.tgtPitch = .36; // 세로 화면은 좌우가 좁으므로 더 물러나 탱크 전체를 담는다.
+  late.camDist = late.tgtDist = 34 * Math.max(1, Math.min(1.5, .86 * innerHeight / innerWidth));
   audio.attach(camera);
+  // 소리의 잡음 버퍼는 로딩 때 만든다. 첫 입력에서는 켜기만 한다.
+  audio.init();
   world.scene.add(scene);
   const shadows = unitShadows(renderer, sun, scene);
   // 탱크는 원본의 환경 맵을 비춘다. 주광 띠가 지도의 해를 향하게 돌리고, 해가 약해지면 함께 어두워진다. 1.6 은 같은 구도에서 원본과 나란히 찍어 맞춘 값이다.

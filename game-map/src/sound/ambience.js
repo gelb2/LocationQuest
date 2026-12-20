@@ -11,8 +11,11 @@ const soundOn = () => {
 };
 const told = detail => window.dispatchEvent(new CustomEvent('lq:cue', { detail }));
 
+// 전투를 켠 지도는 전투의 소리만 낸다(battle/index.js).
+const battle = new URLSearchParams(location.search).has('battle');
+
 function wake() {
-  if (!soundOn()) return;
+  if (battle || !soundOn()) return;
   if (!context) {
     if (navigator.audioSession) navigator.audioSession.type = 'ambient';
     context = new AudioContext({ latencyHint: 'interactive' });

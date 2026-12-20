@@ -9,7 +9,7 @@ import { wireRuins } from './ruins.js';
 import { wireStreets } from './streets.js';
 import { wireTally } from './tally.js';
 import { twin } from './merge.js';
-import { layer } from './scene.js';
+import { camera, layer } from './scene.js';
 import { getEnemyAimPos } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
@@ -49,7 +49,11 @@ export function wireField(renderer, world, start) {
     object.material = ways.get(way);
   };
   field.lightTwins = () => { for (const [from, to] of pairs) { const a = from.deref(), b = to.deref(); if (a && b) b.emissiveIntensity = a.emissiveIntensity; } };
-  hooks.joined = (tile, group) => { group.traverse(split); if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
+  hooks.joined = (tile, group) => {
+    group.traverse(split);
+    // 달리는 동안 새로 선 조각은 셰이더를 따로 엮은 뒤에 보인다. 그동안은 먼 땅이 대신한다.
+    if (field.ready && !group.userData.moving) { group.visible = false; renderer.compileAsync(group, camera, world.scene).catch(() => {}).finally(() => { group.visible = true; }); }
+    if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
   // 전투 코드가 준비되기 전에 선 조각을 잇는다.
   for (const tile of hooks.tiles.values()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }
 
