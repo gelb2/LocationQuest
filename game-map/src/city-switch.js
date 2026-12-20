@@ -27,7 +27,9 @@ export function showCities(page, here, base) {
     if (city === here) key.setAttribute('aria-current', 'page');
     keys.append(key);
   }
-  page.querySelector('.stage-title')?.append(keys);
+  // The city comes first; the keys of its region lists (mapped/explorer.js) stay under it.
+  const title = page.querySelector('.stage-title');
+  title?.insertBefore(keys, title.querySelector?.('.region-views') ?? null);
   // The top bar's 지도 is this page: it opens the city on screen.
   const map = page.querySelector('.bar nav a[aria-current=page]');
   if (map) map.href = cityAddress(here, base);
