@@ -55,7 +55,7 @@ def s_measure(unit, o, led):
     if missing: raise RuntimeError(f"제원표에 치수가 없다: {', '.join(missing)}")
     if unit['kind'] == 'tank' and 'hull' not in size and size['length'] < 8.2: size['hull'] = size['length']
     has, count, why = traits.traits(unit, (home / 'article.txt').read_text(), found['sizes'])
-    spec = {'size': size, 'has': has, 'count': dict(count)}
+    spec = {'size': size, 'has': has, 'count': dict(count), 'shape': unit.get('shape') or {}}
     rough = fitting(unit, spec, '3-rough', rounds=2)
     width, high = size.get('width', 3), size.get('height', 3) * rough['values'].get('high', 1)
     got = measure.run(unit, o, rough, (size.get('hull') or size['length'] * rough['values'].get('long', 1), width, high), {'camo': has.get('camo'), 'wheeled': has.get('wheeled'), 'count': count.get('wheels')})
@@ -71,7 +71,7 @@ def s_build(unit, o, led):
             if w['sure'] > .17: k = {n: w[n] for n in ('first', 'last')}; hold += ['first', 'last']
         if m.get('skirt'): k['skirt'] = m['skirt']['skirt']; hold.append('skirt')
         count.setdefault('wheels', 4 if has.get('wheeled') else 6)
-    spec = {'size': m['size'], 'has': has, 'count': count, 'k': {**{n: v for n, v in m['rough'].items()}, **k}}
+    spec = {'size': m['size'], 'has': has, 'count': count, 'shape': unit.get('shape') or {}, 'k': {**{n: v for n, v in m['rough'].items()}, **k}}
     write(home / '4-build.json', {'spec': spec, 'hold': hold}); return f"바퀴 {count.get('wheels')}개, 값 {len(spec['k'])}개로 시작"
 
 
@@ -80,7 +80,6 @@ def variants(unit, has, count):
     if unit['kind'] == 'jet':
         tails = [{'tailless': True, 'canard': True}] if has.get('canard') else [{'tailless': False, 'canard': False}] + ([{'tailless': True, 'canard': True}] if has.get('maybeCanard') and not has.get('canard') else []); return [({**has, **t, 'chinInlet': c}, {**count, 'fins': f}) for t in tails for f in ([count['fins']] if count.get('fins') else (1, 2)) for c in ((False, True) if has.get('maybeChin') else (False,))]
     if unit['kind'] == 'heli': return [({**has, 'endPlates': e}, count, {'boomTop': b}) for e in (False, True) for b in (.45, -.15)]  # 꼬리대가 높은 것과 낮은 것
-    if unit['kind'] == 'tank' and not has.get('wedge'): return [({**has, 'wedge': e}, count) for e in (False, True)]
     return [(has, count)]
 
 
@@ -118,18 +117,18 @@ def s_check(unit, o, led):
     if c.get('real', {}).get('height') and real.get('height'): pairs['height'] = (real['height'], c['real']['height'])
     for name, (a, b) in pairs.items():
         if a: gaps[name] = round(abs(b - a) / a, 4)
-    overlap = sum(v['iou'] for v in good) / max(1, len(good)); kind = unit['kind']
-    for name, ok, text in (('겹침', overlap >= PASS['overlap'][kind], f"평균 겹침 {overlap:.3f}(기준 {PASS['overlap'][kind]})"), ('사진 수', len(good) >= PASS['photos'], f"맞은 사진 {len(good)}장(기준 {PASS['photos']}장)"), ('방향 수', len({v['view'] for v in good}) >= PASS['views'], f"본 방향 {sorted({v['view'] for v in good})}"), ('치수', all(g <= PASS['size'] for g in gaps.values()), f'치수 오차 {gaps}'), ('부품', c['parts'][0] >= PASS['parts'][kind], f"부품 {c['parts'][0]}개"), ('삼각형', all(a <= b for a, b in zip(c['triangles'], PASS['triangles'])), f"삼각형 {c['triangles']}"), ('깨진 점', not c['broken'], f"깨진 점 {c['broken']}"), ('화면 오류', not c['errors'], str(c['errors'])[:200]), ('움직이는 부분', all(f in c['moving'] for f in {'tank': ('turret', 'gun'), 'carrier': ('turret', 'gun'), 'heli': ('rotor', 'tail', 'chin', 'gun'), 'jet': ('bomb0', 'bomb3')}[kind]), f"무리 {c['moving']}")):
+    overlap = sum(v['iou'] for v in good) / max(1, len(good)); whole = sum(v['whole'] for v in good) / max(1, len(good)); kind = unit['kind']
+    for name, ok, text in (('겹침', overlap >= PASS['overlap'][kind], f"몸통 겹침 {overlap:.3f}(기준 {PASS['overlap'][kind]})"), ('사진 수', len(good) >= PASS['photos'], f"맞은 사진 {len(good)}장(기준 {PASS['photos']}장)"), ('방향 수', len({v['view'] for v in good}) >= PASS['views'], f"본 방향 {sorted({v['view'] for v in good})}"), ('치수', all(g <= PASS['size'] for g in gaps.values()), f'치수 오차 {gaps}'), ('부품', c['parts'][0] >= PASS['parts'][kind], f"부품 {c['parts'][0]}개"), ('삼각형', all(a <= b for a, b in zip(c['triangles'], PASS['triangles'])), f"삼각형 {c['triangles']}"), ('뼈대 범위', len(fit['signs']['edge']) + len(fit['signs']['still']) <= 3, f"범위 끝에 붙은 값 {fit['signs']['edge']}, 안 움직인 값 {fit['signs']['still']}"), ('깨진 점', not c['broken'], f"깨진 점 {c['broken']}"), ('화면 오류', not c['errors'], str(c['errors'])[:200]), ('움직이는 부분', all(f in c['moving'] for f in {'tank': ('turret', 'gun'), 'carrier': ('turret', 'gun'), 'heli': ('rotor', 'tail', 'chin', 'gun'), 'jet': ('bomb0', 'bomb3')}[kind]), f"무리 {c['moving']}")):
         if not ok: wrong.append(f'{name}: {text}')
-    led['result'] = {'overlap': round(overlap, 4), 'photos': len(good), 'views': sorted({v['view'] for v in good}), 'gaps': gaps, 'parts': c['parts'], 'triangles': c['triangles'], 'wrong': wrong}
-    return f"겹침 {overlap:.3f}, 치수 오차 {gaps}, 부품 {c['parts'][0]}개, 삼각형 {c['triangles']}" + (f"; 못 미친 것 {wrong}" if wrong else '; 통과')
+    led['result'] = {'overlap': round(overlap, 4), 'whole': round(whole, 4), 'photos': len(good), 'views': sorted({v['view'] for v in good}), 'gaps': gaps, 'parts': c['parts'], 'triangles': c['triangles'], 'signs': fit['signs'], 'doubt': sum(bool(v.get('doubt')) for v in fit['views']), 'wrong': wrong}
+    return f"몸통 겹침 {overlap:.3f}, 전체 {whole:.3f}, 치수 오차 {gaps}, 부품 {c['parts'][0]}개, 삼각형 {c['triangles']}" + (f"; 못 미친 것 {wrong}" if wrong else '; 통과')
 
 
 def s_register(unit, o, led):
     home, spec, c = folder(unit), read(folder(unit) / '6-spec.json'), read(folder(unit) / '7-check.json'); r = led['result']; found, m = read(home / '1-find.json'), read(home / '3-measure.json')
     write(SPECS / f"{unit['id']}.json", spec); in_use = {v['photo'] for v in read(home / '5-fit.json')['views'] if v['fit'] >= .7}
     write(SOURCES / f"{unit['id']}.json", {'unit': unit['id'], 'article': found['article'], 'revision': found['revision'], 'wikidata': found['wikidata'], 'sizes': {k: {'value': v['value'], 'from': v['from']} for k, v in found['sizes'].items()}, 'traits': m['why'], 'wheels': m.get('wheels'), 'check': r, 'photos': [{k: p[k] for k in ('title', 'page', 'licence', 'licenceUrl', 'author')} for p in found['photos'] if p['file'] in in_use]})
-    path = report.run(unit, c, spec, f"겹침 {r['overlap'] * 100:.1f}% (사진 {r['photos']}장), 치수 오차 {', '.join(f'{k} {v * 100:.1f}%' for k, v in r['gaps'].items()) or '없음'}" + (f"  못 미친 것: {'; '.join(r['wrong'])}" if r['wrong'] else '  기준 통과'))
+    path = report.run(unit, c, spec, f"몸통 겹침 {r['overlap'] * 100:.1f}%, 전체 {r['whole'] * 100:.1f}% (사진 {r['photos']}장), 치수 오차 {', '.join(f'{k} {v * 100:.1f}%' for k, v in r['gaps'].items()) or '없음'}" + (f"  못 미친 것: {'; '.join(r['wrong'])}" if r['wrong'] else '  기준 통과'))
     return f'게임 목록과 시험실에 넣음, 보고서 {path}'
 
 
@@ -143,7 +142,7 @@ def one(unit, o):
     if o.get('wipe'): [p.unlink() if p.is_file() else shutil.rmtree(p) for p in home.iterdir() if p.name not in ('photos',)]
     if o.get('wipe'): [p.unlink(missing_ok=True) for p in (SPECS / f"{unit['id']}.json", SOURCES / f"{unit['id']}.json")]
     led = read(path, {'unit': unit['id'], 'steps': {}}); tag = f"[{unit['id']}]"; stale, began = False, time.time(); led['again'] = 0; start = STEPS.index(o['from']) if o.get('from') else None
-    skeleton = digest(*[p for p in sorted((HERE / '../../src/enemies/factory').resolve().glob('*.js')) if p.name in (f"{unit['kind']}.js", 'kit.js', *(['tank.js'] if unit['kind'] == 'carrier' else []))])
+    skeleton = digest(*[p for p in sorted((HERE / '../../src/enemies/factory').resolve().glob('*.js')) if p.name in (f"{unit['kind']}.js", 'kit.js', 'skeletons.js', *(['tank.js'] if unit['kind'] == 'carrier' else []))])
     i = 0
     while i < len(STEPS):
         step = STEPS[i]; key = digest(unit, [digest(HERE / f) for f in CODE[step]], skeleton if step in ('재기', '맞추기', '검사') else ''); old = led['steps'].get(step)
@@ -173,7 +172,7 @@ def status():
         led = read(folder(unit) / 'ledger.json')
         if not led: say(f"{unit['country']} {unit['ko']:<14} 아직"); continue
         done = [s for s in STEPS if led['steps'].get(s, {}).get('ok')]; r = led.get('result') or {}; bad = next((s for s in STEPS if led['steps'].get(s) and not led['steps'][s].get('ok')), None)
-        say(f"{unit['country']} {unit['ko']:<14} {len(done)}/8 겹침 {r.get('overlap', '-')} 사진 {r.get('photos', '-')} 치수 {r.get('gaps', '-')} " + (f"멈춤 {bad}: {led['steps'][bad]['line']}" if bad else '; '.join(r.get('wrong', [])) or '통과'))
+        say(f"{unit['country']} {unit['ko']:<14} {len(done)}/8 몸통 {r.get('overlap', '-')} 전체 {r.get('whole', '-')} 사진 {r.get('photos', '-')} 치수 {r.get('gaps', '-')} " + (f"멈춤 {bad}: {led['steps'][bad]['line']}" if bad else '; '.join(r.get('wrong', [])) or '통과'))
 
 
 def main():
