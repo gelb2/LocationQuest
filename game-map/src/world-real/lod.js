@@ -30,7 +30,8 @@ export function instanceDither(material) {
   dithered.add(material);
   patchMaterial(material, 'instance-dither', shader => {
     shader.vertexShader = 'attribute float lodDither; varying float lodCover;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlodCover = lodDither;');
-    shader.fragmentShader = 'varying float lodCover;\n' + screenDither + '\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+    const dither = shader.fragmentShader.includes('float screenDither()') ? '' : screenDither;
+    shader.fragmentShader = 'varying float lodCover;\n' + dither + '\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
       if (lodCover > 0. && screenDither() >= lodCover - 1.) discard;
       if (lodCover < 0. && screenDither() < -lodCover - 1.) discard;`);
   });

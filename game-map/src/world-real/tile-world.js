@@ -1,3 +1,4 @@
+import { cameraOcclusion } from './occlusion.js';
 import { namsanExhibit } from './namsan-exhibits.js';
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import * as THREE from 'three';
@@ -114,6 +115,7 @@ function localCameras([x, z]) {
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
 export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard, battle: roams, battleReady }, { reflection, lifetime, signal, time }) {
   const battle = roams || battleReady ? (await import('../battle/hooks.js')).hooks : undefined;
+  const cover = battle && cameraOcclusion();
   const frame = tileFrame(index, region), half = frame.half;
   const localTarget = new THREE.Vector3(), localTank = new THREE.Vector3();
   let farSeen = -Infinity;
@@ -1014,6 +1016,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     faceSky(group);
     tile.group.add(group);
     reach.add(group);
+    cover?.add(group);
     keepOnGpuOnly(group);
     tile.group.updateMatrixWorld(true);
     battle?.joined(tile, group);
@@ -1270,7 +1273,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       sky.follow(camera);
       lighting.follow(camera, false);
     },
+    cover,
     update(seconds, camera, reduced, target, casting, battleView) {
+      cover?.frame(battleView && camera, target, seconds);
       cameraTarget.copy(target);
       arrive();
       if (camera.isPerspectiveCamera) eye.copy(camera.position);

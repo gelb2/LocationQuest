@@ -95,18 +95,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   let last, held = false, paused = false, shade = false, shaded = 0;
   const battleOnly = [tankRoot, enemyGroup, fcsLinesGroup, dust.mesh, dust.grit, flames.mesh, shades.mesh, sprites.mesh];
-  const departure = new THREE.Vector3(), heading = new THREE.Vector3();
-  let descending, length;
-  function settleIn(now) {
-    if (descending === undefined) return;
-    if (descending < 0) descending = now;
-    const t = Math.min(1, (now - descending) / 950);
-    const eased = t * t * (3 - 2 * t);
-    camera.position.lerp(departure.copy(late.camTarget).addScaledVector(heading, length), 1 - eased);
-    camera.lookAt(late.camTarget);
-    camera.updateMatrixWorld();
-    if (t === 1) descending = undefined;
-  }
+  const heading = new THREE.Vector3();
   field.shade = () => { shade = true; };
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
   function show() {
@@ -126,7 +115,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     const real = last === undefined ? 0 : (now - last) / 1000, dt = Math.min(.05, real), began = performance.now();
     last = now;
     field.finishRuins();
-    field.ruinView(camera);
+    field.ruinView(field.steadyCamera);
     if (field.seeded) Math.random = seeded;
     // 검수용: 한 프레임에 여러 걸음을 돌려 긴 주행을 줄인다.
     for (let more = debug && window.__battle?.rate || 1; more > 0; more--) try {
@@ -143,7 +132,6 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       field.watch();
     } catch (error) { field.stats.errors.push(String(error?.stack ?? error).slice(0, 400)); if (field.stats.errors.length < 4) console.error(error); }
     finally { Math.random = native; }
-    settleIn(now);
     if (window.__battle?.eye) { camera.position.set(...window.__battle.eye[0]); camera.lookAt(...window.__battle.eye[1]); camera.updateMatrixWorld(); }
     field.status();
     idle.manual(field.driven());
@@ -183,13 +171,12 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     heading.set(...pose.offset).normalize();
     const yaw = Math.atan2(heading.x, heading.z);
     late.camYaw = late.tgtYaw = yaw;
-    late.camPitch = late.tgtPitch = .37;
-    length = Math.max(60, Math.min(230, Math.hypot(...pose.offset)));
-    descending = -1;
+    late.camPitch = Math.max(.37, Math.min(1.15, Math.asin(heading.y)));
+    late.tgtPitch = .37;
   }
 
   const battle = {
-    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: camera }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
+    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
     picture: gunCamera.draw,
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {
@@ -206,7 +193,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
     light(profile) { dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), new THREE.Vector3(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9)); },
     mix(on, seconds) { if (on) audio.unlock(); audio.fadeMode(on, seconds); },
-    resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); },
+    resize(width, height) { camera.aspect = width / height; camera.updateProjectionMatrix(); field.steadyCamera.projectionMatrix.copy(camera.projectionMatrix); },
     position,
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     activate() {

@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
 import * as THREE from 'three';
+import { orbit } from './camera-motion.js';
 import { hooks } from './hooks.js';
 import { wireDecks } from './decks.js';
 import { wireDrivers } from './drivers.js';
@@ -111,7 +112,7 @@ export function wireField(renderer, world, start) {
     return true;
   };
 
-  // 카메라와 탱크 사이에 건물이나 땅이 들면 앞으로 당긴다. 너무 가까워지면 벽 위로 올라가 내려다본다.
+  // 자동 시점의 후보 방향만 비교한다.
   const back = new THREE.Vector3(), from = new THREE.Vector3(), side = new THREE.Vector3(), under = new THREE.Vector3();
   const clear = (pitch, far, yaw = late.camYaw) => {
     side.set(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -123,23 +124,15 @@ export function wireField(renderer, world, start) {
     under.copy(late.camTarget); under.y -= Math.max(0, Math.min(3, pitch * 8));
     return Math.min(open, field.march(under, back, far + 1.5, 1.5, 6.5) - 1.5);
   };
-  let reach, lift = 0;
-  /** 이 방향에서 탱크가 보이는 거리의 몫(0~1). 자동 시점이 높은 건물 사이에서 트인 쪽을 고를 때 묻는다. */
   field.camOpen = yaw => Math.max(0, Math.min(1, clear(late.camPitch, late.camDist, yaw) / late.camDist));
-  field.camLift = 0;
-  field.camReach = dt => {
-    const far = late.camDist;
-    // 멀리서 보는 화면(세로 화면)일수록 덜 붙는다. 탱크가 화면 밖으로 잘리지 않는다.
-    const least = Math.min(far, Math.max(15, Math.min(32, far * .48)));
-    let open = clear(late.camPitch, far), want = 0;
-    if (open < least) for (want = .12; want < 1.05 && late.camPitch + want < 1.45; want += .12) { const next = clear(late.camPitch + want, far); if (next > open) open = next; if (open >= least) break; }
-    open = Math.max(9, open);
-    lift += (want - lift) * Math.min(1, dt * (want > lift ? 7 : 1.6));
-    field.camLift = lift;
-    // 올라가거나 내려오는 동안에도 벽 앞에 머문다.
-    const now = Math.max(9, clear(late.camPitch + lift, far));
-    reach = reach === undefined || now < reach ? now : Math.min(far, reach + (now - reach) * Math.min(1, dt * 2.5));
-    return reach;
+  const steady = new THREE.PerspectiveCamera();
+  field.steadyCamera = steady;
+  field.placeCamera = (view, side, up) => {
+    const { camTarget, camYaw, camPitch, camDist } = late;
+    orbit(steady.position, camTarget, camYaw, camPitch, camDist, field.land);
+    steady.lookAt(camTarget);
+    steady.updateMatrixWorld();
+    orbit(view.position, camTarget, camYaw + side / camDist, camPitch + up / camDist, camDist, field.land);
   };
   return { ...streets, stopRoads: () => worker.terminate() };
 }
