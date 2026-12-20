@@ -27,7 +27,7 @@ function addressOf(value: string) {
 async function workerOnce(url: URL, maxBytes: number, deadline: number): Promise<{ bytes?: Buffer; redirect?: string }> {
   const { fetchPublic } = await import('./worker-fetch')
   try {
-    const answer = await fetchPublic(url, { accept: 'image/*', 'user-agent': 'LocationQuest-Photo/1' }, AbortSignal.timeout(Math.max(0, deadline - Date.now())))
+    const answer = await fetchPublic(url, { accept: 'image/*', 'user-agent': 'LocationQuest-Photo/1' }, AbortSignal.timeout(Math.max(0, deadline - Date.now())), publicAddress)
     const location = answer.headers.get('location')
     if (answer.status >= 300 && answer.status < 400 && location) {
       const redirect = URL.parse(location, url)?.href

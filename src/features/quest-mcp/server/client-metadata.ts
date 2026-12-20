@@ -52,7 +52,7 @@ type Options = { redirectAddress: (value: unknown) => string | undefined; allow?
 /** In a worker: no node:https that takes a checked address, so the names are checked first and the worker's own fetch follows. */
 async function workerDocument(url: URL) {
   const { fetchPublic } = await import('./worker-fetch')
-  const answer = await fetchPublic(url, { accept: 'application/json', 'user-agent': 'LocationQuest-OAuth/1' }, AbortSignal.timeout(timeoutMs))
+  const answer = await fetchPublic(url, { accept: 'application/json', 'user-agent': 'LocationQuest-OAuth/1' }, AbortSignal.timeout(timeoutMs), publicAddress)
   if (answer.status !== 200) throw new ClientMetadataRefused(`status ${answer.status}`)  // redirects are not followed
   if (!/^application\/json\b/iu.test(answer.headers.get('content-type') ?? '')) throw new ClientMetadataRefused('not json')
   return (await answer.read(maxBytes)).toString('utf8')

@@ -7,51 +7,50 @@ import { bindings } from './host.mjs';
 
 const pixelLimit = 16_000_000;
 
-/** The EXIF block of a JPEG, and whether its picture data ends. @param {Buffer} file */
+/** @typedef {{ exif?: Buffer, whole: boolean }} Structure the EXIF block, and whether the picture data is all there */
+
+/** @param {Buffer} file @returns {Structure} */
 function jpeg(file) {
   let at = 2, exif;
-  while (at + 4 <= file.length) {
-    if (file[at] !== 0xff) throw new Error('JPEG marker');
+  while (at + 4 <= file.length && file[at] === 0xff) {
     const marker = file[at + 1];
     if (marker === 0xff) { at += 1; continue; }
-    if (marker === 0xda) {
-      // Phones may write more after the picture, so the end marker is looked for and not expected last.
-      if (file.lastIndexOf(Buffer.from([0xff, 0xd9])) < at) throw new Error('JPEG is cut off');
-      return exif;
-    }
+    // Phones may write more after the picture, so its end marker is looked for and not expected last.
+    if (marker === 0xda) return { exif, whole: file.lastIndexOf(Buffer.from([0xff, 0xd9])) > at };
     const size = file.readUInt16BE(at + 2), body = file.subarray(at + 4, at + 2 + size);
     if (marker === 0xe1 && !exif && body.subarray(0, 6).equals(Buffer.from('Exif\0\0'))) exif = body;
     at += 2 + size;
   }
-  throw new Error('JPEG has no picture');
+  return { exif, whole: false };
 }
 
-/** The eXIf chunk of a PNG. @param {Buffer} file */
+/** @param {Buffer} file @returns {Structure} */
 function png(file) {
   let exif;
   for (let at = 8; at + 12 <= file.length;) {
     const size = file.readUInt32BE(at), kind = file.toString('latin1', at + 4, at + 8);
     if (at + 12 + size > file.length) break;
     if (kind === 'eXIf') exif = file.subarray(at + 8, at + 8 + size);
-    if (kind === 'IEND') return exif;
+    if (kind === 'IEND') return { exif, whole: true };
     at += 12 + size;
   }
-  throw new Error('PNG is cut off');
+  return { exif, whole: false };
 }
 
-/** The EXIF chunk of a WebP. @param {Buffer} file */
+/** @param {Buffer} file @returns {Structure} */
 function webp(file) {
   const end = 8 + file.readUInt32LE(4);
-  if (end > file.length) throw new Error('WebP is cut off');
-  for (let at = 12; at + 8 <= end;) {
+  let exif;
+  for (let at = 12; at + 8 <= Math.min(end, file.length);) {
     const size = file.readUInt32LE(at + 4);
-    if (file.toString('latin1', at, at + 4) === 'EXIF') return file.subarray(at + 8, at + 8 + size);
+    if (file.toString('latin1', at, at + 4) === 'EXIF') exif = file.subarray(at + 8, at + 8 + size);
     at += 8 + size + size % 2;
   }
-  return undefined;
+  return { exif, whole: end <= file.length };
 }
 
-const readers = { jpeg, png, webp };
+/** @param {Buffer} file */
+const structureOf = file => file[0] === 0xff ? jpeg(file) : file[0] === 0x89 ? png(file) : webp(file);
 
 /** The colours of a small PNG, one `[red, green, blue]` a pixel: 8 bits a channel or fewer with a palette. @param {Buffer} file */
 function pixels(file) {
@@ -115,12 +114,15 @@ const changed = (file, transform, output) => asked(async () => {
 export const imagesTools = {
   async facts(file) {
     const { format: type, ...size } = await asked(() => bindings().IMAGES.info(stream(file)));
-    const format = type.replace(/^image\//u, '');
+    const format = type.replace(/^image\//u, ''), read = ['jpeg', 'png', 'webp'].includes(format);
     if ('width' in size && size.width * size.height > pixelLimit) throw new Error('Too many pixels');
-    return { format, exif: Object.hasOwn(readers, format) ? readers[/** @type {keyof typeof readers} */ (format)](file) : undefined };
+    return { format, exif: read ? structureOf(file).exif : undefined };
   },
-  // Images turns a photo upright by its EXIF orientation by itself.
-  preview: file => changed(file, { width: 1200, height: 1200, fit: 'scale-down' }, { format: 'image/jpeg', quality: 82 }),
+  // Images turns a photo upright by its EXIF orientation by itself, and may answer for a file that is cut off with what there is of it.
+  async preview(file) {
+    if (!structureOf(file).whole) throw new Error('The picture is cut off');
+    return changed(file, { width: 1200, height: 1200, fit: 'scale-down' }, { format: 'image/jpeg', quality: 82 });
+  },
   async flat(preview) {
     // PNG and not the raw `rgb` output, which the local server cannot make.
     const colours = pixels(await changed(preview, { width: 16, height: 16, fit: 'squeeze' }, { format: 'image/png' }));

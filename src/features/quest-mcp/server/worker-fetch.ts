@@ -5,7 +5,6 @@
 // only (`global_fetch_strictly_public` in wrangler.jsonc, this site's own names included), and Cloudflare refuses private addresses.
 import 'server-only'
 import { promises as dns } from 'node:dns'
-import { publicAddress } from './client-metadata'
 
 async function addressesOf(host: string) {
   const none = (error: NodeJS.ErrnoException): string[] => {
@@ -15,11 +14,11 @@ async function addressesOf(host: string) {
   return (await Promise.all([dns.resolve4(host).catch(none), dns.resolve6(host).catch(none)])).flat()
 }
 
-/** GET without following redirects. `read` refuses a body over `maxBytes` before keeping it. */
-export async function fetchPublic(url: URL, headers: Record<string, string>, signal: AbortSignal) {
+/** GET without following redirects, when every address of the name is one `allowed` (client-metadata.ts publicAddress) takes. `read` refuses a body over `maxBytes` before keeping it. */
+export async function fetchPublic(url: URL, headers: Record<string, string>, signal: AbortSignal, allowed: (address: string) => boolean) {
   const addresses = await addressesOf(url.hostname)
   if (!addresses.length) throw new Error('no address')
-  if (!addresses.every(publicAddress)) throw new Error('private address')
+  if (!addresses.every(allowed)) throw new Error('private address')
   const response = await fetch(url, { headers, redirect: 'manual', signal })
   return {
     status: response.status, headers: response.headers,

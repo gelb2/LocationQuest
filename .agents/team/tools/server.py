@@ -28,9 +28,9 @@ def over_tcp(path):
 def worker(env, port, folder):
     """The worker on loopback. Only the app's own settings go in, never this shell's."""
     tcp = lambda address: address.replace("@localhost/postgres?host=" + str(sock), f"@127.0.0.1:{port}/postgres")
-    settings = {k: tcp(v) for k, v in env.items() if k == "DATABASE_URL" or k.startswith("LOCATIONQUEST_") and not k.startswith("LOCATIONQUEST_LOCAL_")}
+    settings = {k: tcp(v) for k, v in env.items() if k in ("DATABASE_URL", "LQ_MAP_EDITION") or k.startswith("LOCATIONQUEST_") and not k.startswith("LOCATIONQUEST_LOCAL_")}
     (file := Path(folder, "settings.env")).write_text("".join(f"{k}={v}\n" for k, v in settings.items())); file.chmod(0o600)
-    return subprocess.Popen(["node", "node_modules/wrangler/bin/wrangler.js", "dev", "--ip", "127.0.0.1", "--port", PORT, "--env-file", str(file), "--persist-to",
+    return subprocess.Popen(["node", "node_modules/wrangler/bin/wrangler.js", "dev", "--ip", "127.0.0.1", "--upstream-protocol", "https", "--port", PORT, "--env-file", str(file), "--persist-to",
                              os.environ.get("LQ_WORKER_STATE", str(Path(folder, "state"))), "--show-interactive-dev-session=false"], cwd=ROOT,
                             env={**{k: v for k, v in os.environ.items() if not k.startswith(("CLOUDFLARE_", "LOCATIONQUEST_"))}, "WRANGLER_SEND_METRICS": "false", "CI": "1"})
 
@@ -51,6 +51,7 @@ with W.PG["disposable_database"]() as sock, W.disposable_web_issuer() as oidc:
     folder = tempfile.TemporaryDirectory(prefix="lq-worker-")
     app = worker(env, over_tcp(str(sock) + "/.s.PGSQL.5432"), folder.name) if os.environ.get("LQ_HOST") == "cloudflare" else subprocess.Popen(
         ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", PORT], cwd=ROOT, env=env)
-    work = subprocess.Popen(["sh", "-c", "while sleep 1; do node scripts/process-evidence-jobs.mjs; done"], cwd=ROOT, env={k: v for k, v in env.items() if k in ("PATH", "LOCATIONQUEST_LOCAL_FILES", "LOCATIONQUEST_EVIDENCE_DATABASE_URL")}, stdout=subprocess.DEVNULL)
+    # The worker keeps photos in its own bucket and inspects them itself.
+    work = subprocess.Popen(["sleep", "86400"] if os.environ.get("LQ_HOST") == "cloudflare" else ["sh", "-c", "while sleep 1; do node scripts/process-evidence-jobs.mjs; done"], cwd=ROOT, env={k: v for k, v in env.items() if k in ("PATH", "LOCATIONQUEST_LOCAL_FILES", "LOCATIONQUEST_EVIDENCE_DATABASE_URL")}, stdout=subprocess.DEVNULL)
     try: app.wait()
     finally: work.terminate(); app.terminate(); Path("/tmp/locationquest-sock-" + PORT).unlink(missing_ok=True)

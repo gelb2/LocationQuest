@@ -231,6 +231,29 @@ User instructions (2026-12-12): “The Cloudflare account is … I’ve opened S
 
 The [Cloudflare Diagnostic Record](records/SEOUL-CLOUDFLARE-READINESS-20261210.en.md#conflicts-found-during-cross-checking-codex-and-gemini-2026-12-10) documents the discrepancies found during cross-checking (R2 requires a payment method, r2.dev is for development, and files can remain public during a suspension).
 
+### Cloudflare worker
+
+User decision (2026-12-20): the web moves to Cloudflare's free plan too, as one worker, with the same screens and behavior. Vercel stays in production until the switch, and the same code runs on both. `npm run build:cloudflare` ([build](../cloudflare/build.mjs)) makes `.open-next`, and the [worker settings](../wrangler.jsonc) upload it. `LQ_HOST=cloudflare` in the build selects the code ([host](../src/shared/server/host.mjs)); the other host's code stays out of the program.
+
+| Work | Vercel | Worker |
+| --- | --- | --- |
+| Pages and API | Node functions | One Durable Object, `AppServer`, runs Next.js. [Entrance](../cloudflare/worker.mjs) |
+| Static files, Gwangju map, game, sound | Vercel CDN | The worker's static files. The build writes their headers to `_headers` from the [response headers](../next.config.mjs) and the proxy |
+| Seoul map | Proxy rewrite to r2.dev | R2 binding `MAPS`, without the public development address |
+| Photo storage | Private Vercel Blob | R2 binding `PHOTOS` (bucket `locationquest-evidence`) with no public address and the same `evidence/…` names |
+| Photo checks and previews | sharp | Images binding `IMAGES` ([photo tools](../src/shared/server/photo.mjs)). The free plan takes 5,000 transformations a month, then answers with error 9422 without a charge, and the photo stays in the inspection queue. One photo uses 2 |
+| Kept visitor pages and rows | Vercel cache | `AppServer` storage ([page cache](../cloudflare/cache.mjs)). After 30 minutes the next request makes the page again |
+| Fetching outside addresses | Connects to the checked address | Every address of the name must be public, then the worker fetches it. A worker has no private network, and `global_fetch_strictly_public` sends it to the public internet only. [Outside fetch](../src/features/quest-mcp/server/worker-fetch.ts) |
+| Walking grid | Server code | `cdn-cgi/_lq/walk-grid.bin`, a file only the worker reads |
+| Caller's address | `x-forwarded-for` | The entrance rewrites `x-forwarded-for` from `cf-connecting-ip` and drops what the request wrote |
+
+- **CPU.** A free worker gets 10 ms per request and a Durable Object 30 seconds. Page rendering and password checks pass 10 ms, so the whole app runs in `AppServer`. [Worker limits](https://developers.cloudflare.com/workers/platform/limits/) · [Durable Object limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
+- **Daily limits.** 100,000 worker requests, 100,000 Durable Object requests and 13,000 GB-s. Static files do not count. Seoul map files count as worker requests.
+- **Size.** 64 MiB uncompressed (official documentation, 2026-12-20). The build stops above 20,000 static files or 25 MiB for one file.
+- **Database connections.** One `AppServer` shares four connections between requests. Hyperdrive is not used.
+- **Closed.** The local test sign-in and the draft terms are always closed in the worker. `/_next/image` answers 404.
+- **Local check.** After `npm run build:cloudflare`, `LQ_ROOT=$PWD LQ_PORT=43910 LQ_HOST=cloudflare python3 .agents/team/tools/server.py` runs it with wrangler on a disposable database. `npm run check:photos` checks photos and the [test](../cloudflare/cache.test.mjs) checks the page cache.
+
 ## Local artifact retention
 
 On 2026-12-05, at the user's direction, the LocationQuest team adopted the HeavyMach 1·2 and MachDefense rules (the hub's `tools/maintenance` and the local artifact retention section of the work instructions) in its deployment tooling. This Mac keeps up to 1GB per category. The categories are reports and verification artifacts (run logs, captures, and measurements) and builds (`.next`, game-map/dist, and `public/game-map`). Each total includes the base directory and all worktrees.
@@ -452,7 +475,7 @@ PRD LQ-07 sets the baseline: "Allow 1,000 participants sharing one carrier IP ad
 | Limit | Counted per | Reason |
 | --- | --- | --- |
 | New join (`join`, only when creating an anonymous account) | Network | The limit lets 1,000 participants create an account each, with room to spare. The counter only applies when there is no account, so there is no finer unit to count by. |
-| Nickname login and recovery (`password`) | Network | If 1,000 participants log in once each and a few enter the wrong password, the count exceeds 1,000. Each attempt runs scrypt(N=32,768) once, so this limit stays in place to protect server CPU. |
+| Nickname login and recovery (`password`) | Network | If 1,000 participants log in once each and a few enter the wrong password, the count exceeds 1,000. Each attempt runs PBKDF2 (100,000 rounds) or an earlier scrypt(N=32,768) once, so this limit stays in place to protect server CPU. |
 | Login and recovery for the same nickname (`password_name`, new) | Nickname (normalized to lowercase) | This prevents password guessing against one account from multiple networks even if the network limit is raised. Once attempts for that nickname reach the hourly limit, login and recovery for it are rejected for the rest of that hour, regardless of who sent the attempts. Existing sessions remain usable. |
 | Phone check photo test (`check`) | Network | Before an event, 1,000 participants run the check once or twice each. The screen is accessible without a session, so users could bypass a per-account limit by dropping the cookie. The counter uses only the network. |
 | All phone checks (`checks`) | Global | Each test uses 1 photo upload (Advanced Operation) and 1 read (Simple Operation). Deletion is free. In the Pro pricing example (iad1), 1 million uploads cost 5 dollars. Running at the limit for an entire month yields 2.16 million uploads. On Hobby, exceeding 2,000 uploads in a month makes the store unavailable for 30 days. That also blocks participant photos, so this limit cannot protect them. [Vercel Blob pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing) |

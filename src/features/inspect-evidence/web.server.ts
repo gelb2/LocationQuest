@@ -14,6 +14,8 @@ async function withWorker<T>(task: (pool: Pool, store: EvidenceStore) => Promise
   const store = evidenceStore()
   if (!connectionString || !store) return undefined
   const pool = new Pool({ connectionString, max: 4, connectionTimeoutMillis: 5_000 })
+  // A connection lost while idle: the query that needs one opens another.
+  pool.on('error', () => undefined)
   try {
     return await task(pool, store)
   } finally {
