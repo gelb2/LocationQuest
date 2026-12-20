@@ -1,4 +1,4 @@
-// 원본 화면의 패널·조준경·터치 자리(game-mode/index.html)를 지도 화면에 그대로 얹는다.
+// 지도 전투 표시와 시험실이 쓰는 원본 요소를 함께 둔다.
 import page from '../../../game-mode/index.html?raw';
 import '../../../game-mode/style.css';
 import './battle.css';
@@ -7,16 +7,51 @@ import './battle.css';
 export function ownStyles(root) {
   for (const element of root.querySelectorAll('[data-style]')) { element.style.cssText = element.dataset.style; delete element.dataset.style; }
 }
-export function openHud(canvas) {
+const slots = count => '<i><b></b></i>'.repeat(count);
+const display = `
+  <div id="battle-display">
+    <div id="battle-log"></div>
+    <div id="battle-ticker"></div>
+    <div id="battle-feeds"><div id="battle-map"></div><div id="battle-cam"></div></div>
+    <div class="field-status"><strong id="battle-helm"></strong><span id="battle-destination"></span></div>
+    <div id="battle-hints"><span><kbd>TAB</kbd> 명령</span><span><kbd>R</kbd> 표적 전환</span></div>
+    <div id="battle-ammo">
+      <div id="battle-main" aria-label="주포 장전">${slots(3)}<kbd>SPACE</kbd></div>
+      <div id="battle-pod" aria-label="미사일 장전">${slots(4)}<kbd>Q</kbd></div>
+    </div>
+  </div>`;
+
+export function openHud(canvas, city) {
   const body = page.slice(page.indexOf('<body>') + 6, page.indexOf('<script')).replace(/<canvas[^>]*><\/canvas>/, '').replaceAll(' style="', ' data-style="');
   const hud = document.createElement('div');
   hud.id = 'battle-hud';
-  hud.innerHTML = body;
+  hud.innerHTML = body + display;
   ownStyles(hud);
   document.body.append(hud);
-  document.body.dataset.battle = 'gwangju';
+  document.body.dataset.battle = city.id;
   canvas.id = 'gl';
   // 지도가 열릴 때까지 로딩 문구만 보인다.
   hud.style.visibility = 'hidden';
-  return () => { hud.style.visibility = ''; };
+  return () => {
+    hud.style.visibility = '';
+    setTimeout(() => { hud.querySelector('#battle-hints').hidden = true; }, 10000);
+  };
+}
+
+export function ammoDisplay(barrels, late) {
+  const main = document.querySelectorAll('#battle-main b'), pod = document.querySelectorAll('#battle-pod b');
+  const missiles = document.getElementById('battle-missiles');
+  let count = -1;
+  const shown = new Int8Array(7).fill(-1);
+  function fill(cell, index, percent) {
+    if (shown[index] === percent) return;
+    shown[index] = percent;
+    cell.style.width = percent + '%';
+  }
+  return () => {
+    for (let i = 0; i < main.length; i++) fill(main[i], i, Math.round(100 * (1 - barrels[i].recoil)));
+    const ready = Math.floor(late.podMissileGauge + 1e-6);
+    if (count !== ready) missiles.textContent = count = ready;
+    for (let i = 0; i < pod.length; i++) fill(pod[i], i + main.length, Math.round(100 * Math.max(0, Math.min(1, late.podMissileGauge - i))));
+  };
 }

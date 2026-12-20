@@ -13,6 +13,7 @@ import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
 import { fuse, fusedMaterial, rollingMaterial } from './merge.js';
 import { layer, scene } from './scene.js';
+import { subjectBounds } from './subject.js';
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
@@ -49,6 +50,7 @@ function template(kind, fused, tire) {
   root.updateMatrixWorld(true);
   for (const wheel of unit.wheels ?? []) { const { y, z } = local(wheel, root); wheel.traverse(object => { if (object.isMesh) wheels.set(object, { y, z, k: 1 }); }); }
   fuse(root, { moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? []].filter(Boolean)), leave: new Set([...leaves.map(key => unit[key]), ...unit.abCones ?? []].filter(Boolean)), wheels, rolled: new Map([[enemyTireMat, tire]]), dark: charsDark, fused });
+  subjectBounds(unit, kind);
   if (unit.shadowMesh) fuse(unit.shadowMesh, { fused });
   return unit;
 }

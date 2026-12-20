@@ -256,6 +256,13 @@ export function computeLeadAimPos(origin, target, projSpd, out) {
 export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts) {
   const spec = FCS_SPECS[turretKey];
   const roeMode = weaponTargetModes[turretKey] || 'both';
+  if (field.ready && turretKey === 'main') {
+    const target = field.targetLock.select(enemies, tankRoot.position, tankRoot.rotation.y, field.driven(), matchesTargetMode, roeMode, currentTarget);
+    const distance = target ? originWorld.distanceTo(target.root.position) : Infinity;
+    field.mainInRange = distance >= spec.minRange && distance <= spec.maxRange;
+    if (field.mainInRange) claimedCounts.set(target.id, 1);
+    return target;
+  }
   if (currentTarget && currentTarget.alive && currentTarget.root.visible && (!field.ready || field.sees(currentTarget)) && matchesTargetMode(roeMode, currentTarget)) {
     const d = originWorld.distanceTo(currentTarget.root.position);
     if (d >= spec.minRange && d <= spec.maxRange) {
@@ -289,6 +296,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false) {
   const right = new THREE.Vector3(1, 0, 0).transformDirection(head.matrixWorld).normalize();
   const up = new THREE.Vector3(0, 1, 0).transformDirection(head.matrixWorld).normalize();
   const tgtObj = (mod.userData.target && mod.userData.target.alive && mod.userData.target.root.visible) ? mod.userData.target : null;
+  if (field.ready && tgtObj) field.gunShot(id, tgtObj);
   const resolvedAim = aimPointWorld ? aimPointWorld.clone() : null;
   const toTarget = resolvedAim ? new THREE.Vector3().subVectors(resolvedAim, origin) : fwd.clone().multiplyScalar(50);
   const dist = Math.max(6, toTarget.length());

@@ -1,0 +1,234 @@
+import * as T from 'three';
+import { field } from '../../../game-mode/src/field/hook.js';
+import { late } from '../../../game-mode/src/late.js';
+import { projectiles } from '../../../game-mode/src/effects/spawn.js';
+import { freeFallBombs, bombParts } from '../../../game-mode/src/enemies/jets.js';
+import { FCS_SPECS } from '../../../game-mode/src/enemies/assets.js';
+import { weaponModules } from '../../../game-mode/src/tank/modules.js';
+import { projectileShape } from '../../../game-mode/src/weapons/guns.js';
+import { gunDirector, gunPriority, gunTags } from './gun-director.js';
+import { gunSignal, signalSize } from './gun-signal.js';
+import { unitLayer } from './host.js';
+import { projectSubject, subjectBounds } from './subject.js';
+
+function panel(canvas) {
+  let anchor = document.getElementById('battle-cam'), own = !anchor;
+  if (own) {
+    anchor = document.createElement('div');
+    anchor.id = 'battle-cam';
+    anchor.setAttribute('aria-hidden', 'true');
+    anchor.style.cssText = 'position:fixed;right:24px;top:204px;width:168px;height:168px;pointer-events:none';
+    document.body.append(anchor);
+  }
+  const phone = matchMedia('(pointer:coarse) and (max-width:767px)');
+  const viewport = new T.Vector4();
+  function place() {
+    if (own) {
+      const size = phone.matches ? '84px' : '168px';
+      if (anchor.style.width !== size) anchor.style.width = anchor.style.height = size;
+    }
+    const { left, top, width, height } = anchor.getBoundingClientRect();
+    const stage = canvas.getBoundingClientRect(), side = Math.min(width, height);
+    viewport.set(left - stage.left, stage.bottom - top - side, side, side);
+  }
+  const observer = new ResizeObserver(place);
+  observer.observe(anchor); observer.observe(canvas);
+  window.addEventListener('resize', place);
+  phone.addEventListener('change', place);
+  return {
+    viewport,
+    dispose() {
+      observer.disconnect();
+      window.removeEventListener('resize', place);
+      phone.removeEventListener('change', place);
+      if (own) anchor.remove();
+    },
+  };
+}
+
+export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
+  const display = panel(renderer.domElement), director = gunDirector(), project = projectSubject();
+  const groundFire = { agl: { target: null, until: 0, fresh: false }, hmg: { target: null, until: 0, fresh: false } };
+  field.gunShot = (source, target) => {
+    const report = groundFire[source];
+    if (report) {
+      report.target = target;
+      report.until = field.clock + FCS_SPECS[source].cd + .05;
+      report.fresh = true;
+    }
+  };
+  const tracking = Object.fromEntries(Object.keys(gunTags).map(source => [source, { target: null, rank: 0 }]));
+
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, .2, 420);
+  camera.layers.enable(unitLayer);
+  scene.background = new T.Color().setRGB(.46, .53, .57);
+  scene.fog = new T.Fog(scene.background, 95, 380);
+  const ground = new T.Mesh(new T.PlaneGeometry(850, 850), new T.MeshBasicMaterial({
+    color: new T.Color().setRGB(.34, .40, .34),
+  }));
+  ground.rotation.x = -Math.PI / 2;
+  const sun = new T.DirectionalLight(0xfff4df, 2.35);
+  sun.position.set(2, 5, 3);
+  const borrow = new T.Group();
+  scene.add(ground, sun, new T.HemisphereLight(0xe4f4ff, 0x89917d, 2.9), borrow);
+  const picture = new T.WebGLRenderTarget(signalSize, signalSize, { depthTexture: new T.DepthTexture(signalSize, signalSize) });
+  const signal = new T.WebGLRenderTarget(signalSize, signalSize, { depthBuffer: false });
+  const crt = gunSignal(picture, signal);
+
+  const center = new T.Vector3(), dir = new T.Vector3(), right = new T.Vector3(), up = new T.Vector3(), point = new T.Vector3();
+  function frame(target) {
+    const { min, max } = subjectBounds(target), model = target.root.matrixWorld;
+    center.addVectors(min, max).multiplyScalar(.5).applyMatrix4(model);
+    dir.subVectors(mainCamera.position, center);
+    const bearing = Math.atan2(dir.x, dir.z) + .34;
+    dir.set(Math.sin(bearing), target.kind === 'air' ? .22 : .43, Math.cos(bearing)).normalize();
+    right.set(dir.z, 0, -dir.x).normalize();
+    up.crossVectors(dir, right);
+    const scale = camera.projectionMatrix.elements[5] / .89;
+    let distance = 3;
+    for (let i = 0; i < 8; i++) {
+      point.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(model).sub(center);
+      distance = Math.max(distance, point.dot(dir) + scale * Math.max(Math.abs(point.dot(right)), Math.abs(point.dot(up))));
+    }
+    camera.position.copy(center).addScaledVector(dir, distance);
+    camera.lookAt(center);
+    ground.position.set(center.x, field.height(center.x, center.z, center.y) - .08, center.z);
+    return distance;
+  }
+
+  const viewport = new T.Vector4(), scissor = new T.Vector4();
+  let targetBefore, faceBefore, levelBefore, scissorBefore, clearBefore, redrawBefore;
+  let calls, triangles, points, lines;
+  function save() {
+    targetBefore = renderer.getRenderTarget();
+    faceBefore = renderer.getActiveCubeFace(); levelBefore = renderer.getActiveMipmapLevel();
+    renderer.getViewport(viewport); renderer.getScissor(scissor);
+    scissorBefore = renderer.getScissorTest();
+    clearBefore = renderer.autoClear;
+    redrawBefore = renderer.shadowMap.needsUpdate;
+    const info = renderer.info.render;
+    calls = info.calls; triangles = info.triangles; points = info.points; lines = info.lines;
+  }
+  function restore() {
+    renderer.setRenderTarget(null);
+    renderer.setViewport(viewport);
+    renderer.setScissor(scissor);
+    renderer.setScissorTest(scissorBefore);
+    renderer.setRenderTarget(targetBefore, faceBefore, levelBefore);
+    renderer.autoClear = clearBefore;
+    renderer.shadowMap.needsUpdate = redrawBefore;
+    const info = renderer.info.render;
+    info.calls = calls; info.triangles = triangles; info.points = points; info.lines = lines;
+  }
+
+  function renderTarget(view) {
+    const target = view.target, root = target.root, hp = target.hpGroup;
+    const wasVisible = hp?.visible;
+    if (hp) hp.visible = false;
+    // 부모와 재질은 본 화면에서 쓰는 것을 유지한다. 이 장면은 그릴 물체만 잠깐 참조한다.
+    const subjects = borrow.children;
+    subjects.push(root, flame, sprite);
+    if (view.phase === 'blast' && target.turretGrp?.parent && target.turretGrp.parent !== target.bodyPivot) subjects.push(target.turretGrp);
+    for (const shot of projectiles) if (shot.owner === target || shot.homingTarget === target) subjects.push(shot.grp);
+    for (const bomb of freeFallBombs) if (bomb.owner === target) subjects.push(bomb.grp);
+    try {
+      root.updateWorldMatrix(true, true);
+      const distance = frame(target);
+      renderer.setRenderTarget(picture);
+      renderer.render(scene, camera);
+      return distance;
+    } finally {
+      subjects.length = 0;
+      if (hp) hp.visible = wasVisible;
+    }
+  }
+
+  function rankFor(source, target, engaging) {
+    if (!target?.alive || !target.root.visible) return 0;
+    const screen = project(target, mainCamera, innerWidth, innerHeight);
+    return gunPriority(source, target, screen.inside, screen.share, engaging);
+  }
+  function offer(source, target, rank, fresh = false) {
+    const previous = tracking[source];
+    director.offer(source, target, rank, fresh || previous.target !== target || previous.rank !== rank);
+    previous.target = rank ? target : null;
+    previous.rank = rank;
+  }
+
+  const history = debug ? [] : null;
+  const groundRequests = debug ? { inside: 0, outside: 0 } : null;
+  const receipt = debug ? { view: director.view, history, groundRequests, shown: false } : null;
+  let last, lastSource, lastRank, alternate = false;
+  if (receipt) field.gun = receipt;
+  return {
+    warm(samples) {
+      save();
+      try {
+        // 탄과 폭탄은 실제 모형과 지오메트리·재질을 나눠 쓴다.
+        const spare = borrow.children;
+        spare.push(...samples, flame, sprite, ...bombParts);
+        for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) spare.push(projectileShape(kind));
+        renderer.setRenderTarget(picture);
+        renderer.initRenderTarget(picture);
+        renderer.compile(scene, camera);
+        spare.length = 0;
+        crt.warm(renderer);
+      } finally { borrow.children.length = 0; restore(); }
+    },
+    draw() {
+      const now = field.clock;
+      director.begin(now);
+      let pod = null, podRank = 0;
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const shot = projectiles[i];
+        if (shot.kind !== 'podMissile') continue;
+        const rank = rankFor('pod', shot.homingTarget, true);
+        if (rank && (!podRank || rank < podRank)) { pod = shot.homingTarget; podRank = rank; }
+        if (podRank === 1) break;
+      }
+      offer('pod', pod, podRank);
+      offer('main', late.mainTarget, rankFor('main', late.mainTarget, field.mainAligned && field.mainInRange));
+      for (const { userData: mod } of weaponModules) {
+        if (mod.id === 'kashtan' || mod.id === 'cram') offer(mod.id, mod.target, rankFor(mod.id, mod.target, true));
+        const shot = groundFire[mod.id];
+        if (!shot) continue;
+        const engaging = shot.target === mod.target && now <= shot.until;
+        const rank = rankFor(mod.id, mod.target, engaging);
+        offer(mod.id, mod.target, rank, engaging && shot.fresh);
+        if (groundRequests && engaging && shot.fresh) groundRequests[rank === 3 ? 'outside' : 'inside']++;
+        shot.fresh = false;
+      }
+      const view = director.finish();
+      const changed = last !== view.target || lastSource !== view.source || lastRank !== view.rank;
+      if (changed && history) {
+        if (history.length) history.at(-1).end ??= now;
+        if (view.target) history.push({ id: view.target.id, source: view.source, rank: view.rank, start: now });
+      }
+      last = view.target; lastSource = view.source; lastRank = view.rank;
+      if (receipt) receipt.shown = false;
+      if (!view.target || !display.viewport.z) { alternate = false; return; }
+      alternate = !alternate;
+      save();
+      try {
+        renderer.autoClear = true;
+        if (alternate) {
+          const live = view.phase === 'live' || view.phase === 'blast';
+          const distance = live ? renderTarget(view) : 1;
+          crt.bake(renderer, now, live, view.target.kind === 'air', distance);
+        }
+        renderer.setRenderTarget(null);
+        renderer.autoClear = false;
+        renderer.setViewport(display.viewport); renderer.setScissor(display.viewport); renderer.setScissorTest(true);
+        const text = view.phase === 'offline' ? (Math.floor((now - view.since) * 6) % 2 ? '' : 'OFFLINE') : gunTags[view.source];
+        crt.draw(renderer, text);
+        if (receipt) receipt.shown = true;
+      } finally { restore(); }
+    },
+    dispose() {
+      delete field.gunShot;
+      if (debug) delete field.gun;
+      display.dispose(); crt.dispose(); picture.dispose(); picture.depthTexture.dispose(); signal.dispose();
+      ground.geometry.dispose(); ground.material.dispose();
+    },
+  };
+}
