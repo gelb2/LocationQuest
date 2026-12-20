@@ -22,14 +22,14 @@ PIN=$(git rev-parse HEAD); git fetch -q --prune
 echo "pinned ${PIN:0:7} on $B: keep working in $WT, this ship uses only that commit"; stamp pinned
 # 2. A folder of the ship's own at that commit, on branch ship/<role>-<pid> so the branch hooks judge the merge with develop.
 # It goes when this ship ends, however it ends; one left by a killed ship goes with the next ship.
-git worktree list --porcelain | sed -n "s|^worktree \($TEAM/runs/.*-\([0-9]*\)/ship\)$|\2 \1|p" | while read -r pid folder; do
-  kill -0 "$pid" 2>/dev/null || git worktree remove --force "$folder"
+for folder in "$TEAM"/runs/*/ship; do
+  [ -f "$folder/.git" ] || continue
+  old_branch=$(git -C "$folder" branch --show-current) || continue
+  close_ship "$folder" "$old_branch" || echo "retained $folder $old_branch"
 done
-git worktree prune
-git for-each-ref --format='%(refname:short)' 'refs/heads/ship/' | while read -r ship; do kill -0 "${ship##*-}" 2>/dev/null || git branch -q -D "$ship"; done
 SHIP=$RUN/ship; SB=ship/$ROLE-$$
 git worktree add -q -b "$SB" "$SHIP" "$PIN" > "$LOG/folder" 2>&1 || fail "could not make the ship folder" "$LOG/folder"
-at_exit 'cd "$WT"; git worktree remove --force "$SHIP" 2>/dev/null; git worktree prune; git branch -q -D "$SB" 2>/dev/null'
+at_exit 'cd "$WT" || cd "$ROOT"; close_ship "$SHIP" "$SB" || echo "retained $SHIP $SB"'
 # APFS clones: no copy of the bytes. The build cache keeps the build as quick as in your folder.
 [ ! -d "$WT/node_modules" ] || cp -cR "$WT/node_modules" "$SHIP/node_modules"
 [ ! -d "$WT/.next/cache" ] || { mkdir -p "$SHIP/.next" && cp -cR "$WT/.next/cache" "$SHIP/.next/cache"; }

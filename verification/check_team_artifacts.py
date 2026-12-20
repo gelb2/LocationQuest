@@ -267,11 +267,17 @@ esac
         assert notes == [] and len((team / "retention-log").read_text().splitlines()) == len(log)
         # A waiting ship's worktree copy is not a report: with it the reports looked over the limit whenever ships waited.
         quiet_team = base / "state-ships"
+        # A dead PID does not authorize deleting a retained checkout through its parent.
+        retained = quiet_team / "runs/server-20261206-000000-99999999/ship"
+        write(retained / "pending.txt", 17, old)
+        write(retained / ".local-data/original.json", 21, old)
         write(quiet_team / "log-graphics/old.jpg", 300_000, old)
         write(quiet_team / f"runs/server-20261206-000000-{os.getpid()}/ship/node_modules/big", 2_000_000, old)
         write(quiet_team / f"runs/server-20261206-000000-{os.getpid()}/logs/web", 10, old)
         out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(quiet_team), str(main), "--limit-mb", "0.5", "--first-port", str(TEST_PORTS)],
                              env=env, capture_output=True, text=True, timeout=300)
+        assert (retained / "pending.txt").read_bytes() == b"x" * 17
+        assert (retained / ".local-data/original.json").read_bytes() == b"x" * 21
         assert out.returncode == 0 and (quiet_team / "log-graphics/old.jpg").exists() and "reports 0MB" in out.stdout, out.stdout + out.stderr
         # A build stays while a process works in its worktree, as a server or a check does between the files it reads.
         write(server / "game-map/dist/index.js", 300_000, old)

@@ -214,7 +214,9 @@ def main():
     runs = args.team / "runs"
     for run in sorted(runs.iterdir()) if runs.is_dir() else []:
         pid = run.name.rsplit("-", 1)[-1]
-        if run.is_dir() and pid.isdigit() and not alive(int(pid)) and not used_by_process(run):
+        if (run.is_dir() and not run.is_symlink() and pid.isdigit() and not alive(int(pid))
+                and not os.path.lexists(run / "ship") and not used_by_process(run)
+                and all(item.name in {"logs", "tmp"} for item in run.iterdir()) and not open_in(run)):
             remove(run, removed, "ended run", log)
 
     compiled = args.team / "cache" / "node-compile-cache"
