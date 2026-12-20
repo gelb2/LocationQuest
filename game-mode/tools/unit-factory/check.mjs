@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { raise } from '../../src/enemies/factory/skeletons.js';
-import { airCheck, airLimits } from './air-check.mjs';
+import { airCheck, airLimits, airMinimum } from './air-check.mjs';
 import { openBench } from './camera.mjs';
 const [, , from, to] = process.argv, { spec, views, box, out } = JSON.parse(readFileSync(from, 'utf8')), rad = Math.PI / 180;
 
@@ -15,7 +15,7 @@ let broken = 0; for (const y of yards) for (const p of y.parts) for (const v of 
 const result = { real: yard.real, parts: yards.map(y => y.parts.length), triangles, broken, made: { length: +(size.hi[2] - size.lo[2]).toFixed(3), hull: +(hullOnly.hi[2] - hullOnly.lo[2]).toFixed(3), width: +(size.hi[0] - size.lo[0]).toFixed(3), height: +(size.hi[1] - size.lo[1]).toFixed(3) }, moving: Object.keys(yard.frames).filter(f => f !== 'root'), wheels: new Set(yard.parts.filter(p => p.wheel).map(p => p.wheel.z.toFixed(2) + Math.sign(p.geo.attributes.position.getX(0)))).size };
 
 if (spec.form && airLimits[spec.kind]) {
-  result.air = { ...airCheck(spec, yards), limits: airLimits[spec.kind] };
+  result.air = { ...airCheck(spec, yards), limits: airLimits[spec.kind], minimum: airMinimum[spec.kind] };
   Object.assign(result.made, Object.fromEntries(Object.entries(result.air.made).map(([k, v]) => [k, +v.toFixed(3)])));
   if (spec.kind === 'jet') result.made.width = result.made.span;
 }

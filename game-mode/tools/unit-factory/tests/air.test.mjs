@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { airCheck, airLimits } from '../air-check.mjs';
+import { airCheck, airLimits, airMinimum } from '../air-check.mjs';
 import { raise } from '../../../src/enemies/factory/skeletons.js';
 
 const load = (base, id) => JSON.parse(readFileSync(new URL(base + id + '.json', import.meta.url)));
@@ -24,7 +24,15 @@ for (const id of ids) test(`${id}의 외곽선, 치수, 거리 단계와 움직�
   const tiers = [0, 1, 2].map(tier => raise(spec.kind, spec, tier));
   const { gaps, triangles } = airCheck(spec, tiers);
   assert.ok(Object.values(gaps).every(gap => gap <= .03), JSON.stringify(gaps));
+  assert.ok(triangles[0] >= airMinimum[spec.kind], triangles.join(', '));
   assert.ok(triangles.every((n, i) => n <= airLimits[spec.kind][i]), triangles.join(', '));
+  assert.ok(form.foils.every(foil => foil.profile));
+  const near = tiers[0].parts;
+  assert.ok(near.some(p => ['airGlass', 'goldGlass'].includes(p.mat)));
+  for (const mat of ['seat', 'screen', 'ductWall', 'fastener']) {
+    assert.ok(near.some(p => p.mat === mat), mat);
+    assert.ok(!tiers[2].parts.some(p => p.mat === mat), mat);
+  }
   assert.ok(triangles[0] >= triangles[1] && triangles[1] > triangles[2]);
   for (const yard of tiers) {
     for (const { geo, frame } of yard.parts) {

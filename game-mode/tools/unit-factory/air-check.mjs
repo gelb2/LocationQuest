@@ -2,6 +2,7 @@
 import { Box3, Vector3 } from 'three';
 import { raise } from '../../src/enemies/factory/skeletons.js';
 
+export const airMinimum = { heli: 25000, jet: 18000 };
 export const airLimits = { heli: [45000, 10000, 3000], jet: [40000, 9000, 2500] };
 
 export function airCheck(spec, yards = [0, 1, 2].map(tier => raise(spec.kind, spec, tier))) {

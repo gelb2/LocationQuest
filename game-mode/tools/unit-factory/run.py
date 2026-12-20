@@ -152,7 +152,8 @@ def s_check(unit, o, led):
         ('특징', not left, f'실물과 눈으로 맞추지 않은 특징 {left}'),
         ('치수', all(g <= PASS['size'] for g in gaps.values()), f'치수 오차 {gaps}'),
         ('부품', bool(c.get('air')) or c['parts'][0] >= PASS['parts'][kind], f"부품 {c['parts'][0]}개"),
-        ('삼각형', all(a <= b for a, b in zip(c['triangles'], c.get('air', {}).get('limits', PASS['triangles']))), f"삼각형 {c['triangles']}"),
+        ('삼각형', c['triangles'][0] >= c.get('air', {}).get('minimum', 0) and
+         all(a <= b for a, b in zip(c['triangles'], c.get('air', {}).get('limits', PASS['triangles']))), f"삼각형 {c['triangles']}"),
         ('깨진 점', not c['broken'], f"깨진 점 {c['broken']}"),
         ('화면 오류', not c['errors'], str(c['errors'])[:200]),
         ('움직이는 부분', all(f in c['moving'] for f in moving), f"무리 {c['moving']}"),
@@ -191,7 +192,7 @@ def one(unit, o):
     if o.get('wipe'): [p.unlink() if p.is_file() else shutil.rmtree(p) for p in home.iterdir() if p.name not in ('photos',)]
     if o.get('wipe'): [p.unlink(missing_ok=True) for p in (SPECS / f"{unit['id']}.json", SOURCES / f"{unit['id']}.json")]
     led = read(path, {'unit': unit['id'], 'steps': {}}); tag = f"[{unit['id']}]"; stale, began = False, time.time(); led['again'] = 0; start = STEPS.index(o['from']) if o.get('from') else None
-    skeleton = digest(*[p for p in sorted((HERE / '../../src/enemies/factory').resolve().glob('*.js')) if p.name in (f"{unit['kind']}.js", 'kit.js', 'skeletons.js', 'form.js', *(['tank.js'] if unit['kind'] == 'carrier' else []))])
+    skeleton = digest(*[p for p in sorted((HERE / '../../src/enemies/factory').resolve().glob('*.js')) if p.name in (f"{unit['kind']}.js", 'kit.js', 'skeletons.js', 'form.js', 'air-shapes.js', 'air-detail.js', *(['tank.js'] if unit['kind'] == 'carrier' else []))])
     i = 0
     while i < len(STEPS):
         step = STEPS[i]; key = digest(unit, form_of(unit) if step not in ('찾기', '고르기') else '', [digest(HERE / f) for f in CODE[step]], skeleton if step in ('재기', '맞추기', '검사') else ''); old = led['steps'].get(step)
