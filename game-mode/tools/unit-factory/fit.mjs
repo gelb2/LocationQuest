@@ -74,19 +74,21 @@ const limit = pose => abs(pose.el) > 1.5 || pose.far < 1.8 || pose.far > 40 || a
 const poseSteps = { az: 7 * rad, el: 5 * rad, roll: 2.5 * rad, far: 2, grow: .02, dx: .012, dy: .012 };
 
 // 앞뒤를 아는 사진 112장(tests/facing.json)에서 고른 무게. 병기 사진은 앞에서 찍은 것이 훨씬 많아 앞쪽에 조금 더 준다.
+/** 사람이 사진을 보고 앞뒤를 적어 둔 것(facing)은 그쪽 자세만 찾고, 포탑은 앞을 본 채로 둔다. */
+const outside = (pose, board) => Boolean(board.facing) && ((board.facing === '뒤' ? -1 : 1) * cos(pose.az) < -.05 || abs(wrap(pose.turret ?? 0)) > .5);
 const INNER = { light: .25, line: .25, front: .05 };
 function findPose(model, board) {
   const small = board.sets[0], tries = [], els = flying ? [-70, -45, -22, -8, 4, 18, 40, 70] : board.drawn ? [0, 12, 85] : [1, 9, 24];
   const rolls = flying ? [0, 40, -40, 90, -90] : [0];
-  for (let a = 0; a < 360; a += 15) for (const e of els) for (const q of rolls) for (const far of flying ? [7] : [3, 9]) { const pose = { az: a * rad, el: e * rad, roll: q * rad, far }; tries.push([score(model, small, pose), pose]); }
+  for (let a = 0; a < 360; a += 15) for (const e of els) for (const q of rolls) for (const far of flying ? [7] : [3, 9]) { const pose = { az: a * rad, el: e * rad, roll: q * rad, far }; if (!outside(pose, board)) tries.push([score(model, small, pose), pose]); }
   if (bendy.includes('turret')) {
     tries.sort((p, q) => q[0] - p[0]);
-    for (const [, pose] of tries.slice(0, 14)) for (const t of [-150, -110, -70, -35, 35, 70, 110, 150, 180]) { const bend = { ...pose, turret: t * rad }; tries.push([score(model, small, bend), bend]); }
+    for (const [, pose] of tries.slice(0, 14)) for (const t of [-150, -110, -70, -35, 35, 70, 110, 150, 180]) { const bend = { ...pose, turret: t * rad }; if (!outside(bend, board)) tries.push([score(model, small, bend), bend]); }
   }
   tries.sort((p, q) => q[0] - p[0]);
   // 포탑이 앞을 보는 자세도 몇 개는 반드시 겨룬다.
   const kept = []; for (const t of [...tries.filter(([, p]) => !p.turret).slice(0, 9), ...tries]) { if (kept.length >= (flying ? 7 : 9)) break; if (kept.every(([, p]) => abs(Math.sin((p.az - t[1].az) / 2)) > .12 || abs(p.el - t[1].el) > .3 || abs((p.turret ?? 0) - (t[1].turret ?? 0)) > .4 || abs(p.roll - t[1].roll) > .5)) kept.push(t); }
-  const steps = { ...poseSteps, ...(bendy.includes('turret') ? { turret: 8 * rad, gun: 2 * rad } : {}) }, at = (p, set) => limit(p) ? -9 : score(model, set, p), pool = [];
+  const steps = { ...poseSteps, ...(bendy.includes('turret') ? { turret: 8 * rad, gun: 2 * rad } : {}) }, at = (p, set) => limit(p) || outside(p, board) ? -9 : score(model, set, p), pool = [];
   for (const [, pose] of kept) pool.push(climb(p => at(p, small), pose, steps, { rounds: 14, least: .12 }));
   // 외곽선은 앞에서 본 것과 뒤에서 본 것이 같다. 가장 나은 자세들의 앞뒤를 뒤집은 것을 늘 함께 겨룬다.
   pool.sort((p, q) => q[0] - p[0]); const mid = board.sets[1], rivals = [];
