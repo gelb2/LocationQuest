@@ -85,5 +85,16 @@
       "author": "Gunnar Ries",
       "sha256": "aada9fd196a82bce7a2a61c319d3595532641d6f08acf8d9f8b854f118545b24"
     }
-  ]
+  ],
+  "sideSurvey": {
+    "photo": {
+      "title": "File:Eurocopter EC-665 Tiger UHT (crooped).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AEurocopter_EC-665_Tiger_UHT_%28crooped%29.jpg",
+      "licence": "CC BY-SA 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "author": "Gunnar Ries",
+      "sha256": "aada9fd196a82bce7a2a61c319d3595532641d6f08acf8d9f8b854f118545b24"
+    },
+    "notes": "사진에서 동체 양끝을 맞추었다. 촬영 각도에 따라 길이와 높이에 차이가 남는다."
+  }
 }
