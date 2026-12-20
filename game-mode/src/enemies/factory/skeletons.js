@@ -5,6 +5,13 @@ import * as heliKind from './heli.js';
 import * as jetKind from './jet.js';
 import * as tankKind from './tank.js';
 
-export const skeletons = { tank: { knobs: tankKind.knobs, poses: tankKind.poses, make: tankKind.tank }, carrier: { knobs: carrierKind.knobs, poses: carrierKind.poses, make: carrierKind.carrier }, heli: { knobs: heliKind.knobs, poses: heliKind.poses, make: heliKind.heli }, jet: { knobs: jetKind.knobs, poses: jetKind.poses, make: jetKind.jet } };
+export const skeletons = { tank: { knobs: tankKind.knobs, poses: tankKind.poses, make: tankKind.tank, tune: tankKind.tune }, carrier: { knobs: carrierKind.knobs, poses: carrierKind.poses, make: carrierKind.carrier, tune: carrierKind.tune }, heli: { knobs: heliKind.knobs, poses: heliKind.poses, make: heliKind.heli }, jet: { knobs: jetKind.knobs, poses: jetKind.poses, make: jetKind.jet } };
 /** 값으로 한 단계(0 가까이, 1 중간, 2 멀리)를 짓는다. */
 export const raise = (kind, spec, tier = 0) => skeletons[kind].make(new Yard(tier), spec);
+
+/** 이 기종이 쓰는 값의 범위: 뼈대의 처음 범위에 갈래의 범위와 기종 자료(shape)의 처음 값을 얹는다. 범위가 없는 값은 고정이다. */
+export function knobsOf(kind, spec) {
+  const base = { ...skeletons[kind].knobs, ...skeletons[kind].tune?.(spec) ?? {} };
+  for (const [name, given] of Object.entries(spec.shape ?? {})) { const [v, lo, hi] = [given].flat(), old = base[name] ?? [v]; base[name] = lo !== undefined ? [v, lo, hi] : old.length > 2 ? [v, Math.max(Math.min(old[1], v), v - (old[2] - old[1]) * .22), Math.min(Math.max(old[2], v), v + (old[2] - old[1]) * .22)] : [v]; }
+  return Object.fromEntries(Object.entries(base).map(([name, [v, lo, hi]]) => [name, [v, lo ?? v, hi ?? v]]));
+}

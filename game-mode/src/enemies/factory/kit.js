@@ -8,19 +8,23 @@ export const mix = (a, b, t) => a + (b - a) * t;
 
 /** 물체를 짓는 자리. `tier` 는 0 가까이, 1 중간, 2 멀리. 부품은 { geo, mat, frame, … } 목록으로 쌓인다. */
 export class Yard {
-  constructor(tier = 0) { this.tier = tier; this.parts = []; this.frames = { root: { parent: null, at: [0, 0, 0] } }; this.ports = {}; this.wheels = []; }
+  constructor(tier = 0) { this.tier = tier; this.parts = []; this.frames = { root: { parent: null, at: [0, 0, 0] } }; this.ports = {}; this.varies = []; this.loosely = false; }
+  /** `work` 안에서 놓는 부품은 모두 사진마다 다른 것으로 적는다. */
+  loosen(work) { this.loosely = true; work(); this.loosely = false; }
+  /** 사진마다 달라지는 자리(지붕 무장, 승무원, 짐, 바깥 무장). 몸통 겹침을 셈할 때 빼는 상자다. */
+  vary(name, frame, lo, hi) { this.varies.push({ name, frame, lo, hi }); }
   frame(name, parent, at) { this.frames[name] = { parent, at }; return name; }
   /** 원 둘레를 나누는 수. 멀수록 거칠다. */
   seg(n) { return max(6, round(n * [1, .6, .4][this.tier] / 2) * 2); }
   /** `to` 는 이 부품이 남아 있는 가장 먼 단계. at·rot 은 무리의 좌표. `thin` 은 외곽선을 잴 때 뺀다(안테나·철망·로터). */
-  add(geo, mat, { frame = 'root', at = [0, 0, 0], rot = [0, 0, 0], to = 0, thin = false, wheel, zone, mirror = false, flat = false, cast = to > 0, plate = false, scale } = {}) {
+  add(geo, mat, { frame = 'root', at = [0, 0, 0], rot = [0, 0, 0], to = 0, thin = false, wheel, zone, mirror = false, flat = false, cast = to > 0, plate = false, scale, is, loose = this.loosely } = {}) {
     if (!geo || this.tier > to) return this;
-    if (mirror) for (const s of [1, -1]) this.add(geo, mat, { frame, at: [at[0] * s, at[1], at[2]], rot: [rot[0], rot[1] * s, rot[2] * s], to, thin, wheel, zone, flat, cast, plate, scale: s < 0 && geo.userData.handed ? [-1, 1, 1] : undefined });
+    if (mirror) for (const s of [1, -1]) this.add(geo, mat, { frame, at: [at[0] * s, at[1], at[2]], rot: [rot[0], rot[1] * s, rot[2] * s], to, thin, wheel, zone, flat, cast, plate, is, loose, scale: s < 0 && geo.userData.handed ? [-1, 1, 1] : undefined });
     else {
       const made = geo.clone(), m = new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(...rot)), new T.Vector3(...scale ?? [1, 1, 1]));
       made.applyMatrix4(m);
       if (m.determinant() < 0) flip(made);
-      this.parts.push({ geo: made, mat, frame, thin, wheel, zone: zone ?? frame, cast, plate, smooth: geo.userData.smooth });
+      this.parts.push({ geo: made, mat, frame, thin, wheel, zone: zone ?? frame, cast, plate, smooth: geo.userData.smooth, is, loose });
     }
     return this;
   }
