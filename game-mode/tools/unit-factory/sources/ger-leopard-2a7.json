@@ -47,34 +47,43 @@
   "photos": 3
  },
  "check": {
-  "overlap": 0.8944,
-  "photos": 16,
+  "overlap": 0.8602,
+  "whole": 0.8453,
+  "photos": 3,
   "views": [
-   "뒤",
-   "뒤비스듬",
    "앞",
-   "앞비스듬",
    "옆"
   ],
   "gaps": {
-   "width": 0.0254,
+   "width": 0.0081,
    "height": 0.0
   },
   "parts": [
-   588,
-   120,
-   34
+   625,
+   151,
+   46
   ],
   "triangles": [
-   59740,
-   8888,
-   2716
+   63740,
+   11416,
+   3240
   ],
-  "wrong": [
-   "겹침: 평균 겹침 0.894(기준 0.92)"
-  ]
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
  },
  "photos": [
+  {
+   "title": "File:Leopard 2A7 right side.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2A7_right_side.JPG",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "author": "Boevaya mashina"
+  },
   {
    "title": "File:Leopard 2A7 turret back side.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2A7_turret_back_side.jpg",
@@ -83,172 +92,18 @@
    "author": "Boevaya mashina"
   },
   {
-   "title": "File:Leopard 2 A7V 001 Wettin Sword 2022.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2_A7V_001_Wettin_Sword_2022.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:Leopard 2 A7V 023 Bad Frankenhausen 2024.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2_A7V_023_Bad_Frankenhausen_2024.JPG",
-   "licence": "CC BY-SA 3.0 de",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:Leopard 2 A7V 313 Bad Frankenhausen 2024.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2_A7V_313_Bad_Frankenhausen_2024.JPG",
-   "licence": "CC BY-SA 3.0 de",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:Leopard 2 A7V 313 static Bad Frankenhausen 2024.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2_A7V_313_static_Bad_Frankenhausen_2024.JPG",
-   "licence": "CC BY-SA 3.0 de",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:Leopard 2 A7V 331 Bad Frankenhausen 2024.JPG",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2_A7V_331_Bad_Frankenhausen_2024.JPG",
-   "licence": "CC BY-SA 3.0 de",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:Leopard 2 A7V 331 targeted Bad Frankenhausen 2024.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2_A7V_331_targeted_Bad_Frankenhausen_2024.jpg",
-   "licence": "CC BY-SA 3.0 de",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:Leopard 2 A7V Wettin Sword 2022.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2_A7V_Wettin_Sword_2022.jpg",
-   "licence": "CC BY-SA 3.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-   "author": "Boevaya mashina"
-  },
-  {
-   "title": "File:U.S., Qatar and allies enhance regional defense during Exercise Ferocious Falcon 6 251120-F-LP948-1077.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AU.S.%2C_Qatar_and_allies_enhance_regional_defense_during_Exercise_Ferocious_Falcon_6_251120-F-LP948-1077.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Senior Master Sgt. Richard Ebensberger"
-  },
-  {
-   "title": "File:2CR Soldiers join Spanish and Hungarian Defense Forces for a multinational live-fire demonstration 02.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A2CR_Soldiers_join_Spanish_and_Hungarian_Defense_Forces_for_a_multinational_live-fire_demonstration_02.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Spc. Sar Paw"
-  },
-  {
-   "title": "File:Eurosatory-2010-france-leopard.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AEurosatory-2010-france-leopard.jpg",
+   "title": "File:Leopard 2A7 (51099412420).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeopard_2A7_%2851099412420%29.jpg",
    "licence": "CC BY 2.0",
    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "AMB Brescia"
+   "author": "Thomas Vogt from Paderborn, Deutschland"
   },
   {
-   "title": "File:Bundeswehr Priority Window- Tank Qualification Range (8333859).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ABundeswehr_Priority_Window-_Tank_Qualification_Range_%288333859%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Spc. Adrian Greenwood"
-  },
-  {
-   "title": "File:Daiga Mieriņa apmeklē NATO daudznacionālās brigādes mācību paraugdemonstrējumus 2024.gada 14.novembris - 11.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADaiga_Mieri%C5%86a_apmekl%C4%93_NATO_daudznacion%C4%81l%C4%81s_brig%C4%81des_m%C4%81c%C4%ABbu_paraugdemonstr%C4%93jumus_2024.gada_14.novembris_-_11.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Saeima"
-  },
-  {
-   "title": "File:Daiga Mieriņa apmeklē NATO daudznacionālās brigādes mācību paraugdemonstrējumus 2024.gada 14.novembris - 42.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADaiga_Mieri%C5%86a_apmekl%C4%93_NATO_daudznacion%C4%81l%C4%81s_brig%C4%81des_m%C4%81c%C4%ABbu_paraugdemonstr%C4%93jumus_2024.gada_14.novembris_-_42.jpg",
-   "licence": "CC BY-SA 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-   "author": "Saeima"
-  },
-  {
-   "title": "File:Israel and Germany inaugurated the first Leopard 2 tank equipped with the Israeli-made TROPHY Active Protection System, October 2024. II.jpeg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AIsrael_and_Germany_inaugurated_the_first_Leopard_2_tank_equipped_with_the_Israeli-made_TROPHY_Active_Protection_System%2C_October_2024._II.jpeg",
+   "title": "File:Leopard 2 A7.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Leopard_2_A7.JPG",
    "licence": "CC BY-SA 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Spokesperson and Public Relations Division of the Ministry of Defense of Israel photographer"
-  },
-  {
-   "title": "File:Noble Jump 23 230427-M-D0455-244.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ANoble_Jump_23_230427-M-D0455-244.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "OR-4 Martin Glinker"
-  },
-  {
-   "title": "File:Tank Challenge Offensive Lanes (8871552).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ATank_Challenge_Offensive_Lanes_%288871552%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Kevin Payne"
-  },
-  {
-   "title": "File:Tank Challenge Offensive Lanes (8871553).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ATank_Challenge_Offensive_Lanes_%288871553%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Kevin Payne"
-  },
-  {
-   "title": "File:Tank Challenge Offensive Lanes (8871554).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ATank_Challenge_Offensive_Lanes_%288871554%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Kevin Payne"
-  },
-  {
-   "title": "File:USAREUR-AF International Tank Challenge - Defensive Live Fire (8869555).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AUSAREUR-AF_International_Tank_Challenge_-_Defensive_Live_Fire_%288869555%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Sgt. Collin Mackall"
-  },
-  {
-   "title": "File:Weapon Calibration for the International Tank Challenge (8863796).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AWeapon_Calibration_for_the_International_Tank_Challenge_%288863796%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army TSAE by Kevin Payne"
-  },
-  {
-   "title": "File:Tank Leopard 2A7 NATO Days 2022 (cropped 2).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ATank_Leopard_2A7_NATO_Days_2022_%28cropped_2%29.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Fric.matej"
-  },
-  {
-   "title": "File:Tank Leopard 2A7 NATO Days 2022 (cropped).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ATank_Leopard_2A7_NATO_Days_2022_%28cropped%29.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Fric.matej"
-  },
-  {
-   "title": "File:Tank Leopard 2A7 NATO Days 2022 (no marks).png",
-   "page": "https://commons.wikimedia.org/wiki/File%3ATank_Leopard_2A7_NATO_Days_2022_%28no_marks%29.png",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Fric.matej"
-  },
-  {
-   "title": "File:Tank Leopard 2A7 NATO Days 2022.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ATank_Leopard_2A7_NATO_Days_2022.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Fric.matej"
+   "author": "Boevaya mashina"
   }
  ]
 }

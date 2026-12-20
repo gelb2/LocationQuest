@@ -40,54 +40,37 @@
   "photos": 2
  },
  "check": {
-  "overlap": 0.8694,
-  "photos": 19,
+  "overlap": 0.9031,
+  "whole": 0.8213,
+  "photos": 6,
   "views": [
    "뒤",
    "뒤비스듬",
-   "앞",
-   "앞비스듬",
-   "옆"
+   "앞비스듬"
   ],
   "gaps": {
-   "width": 0.0136
+   "width": 0.021,
+   "height": 0.0
   },
   "parts": [
-   707,
-   57,
-   22
+   624,
+   87,
+   30
   ],
   "triangles": [
-   28128,
-   5748,
-   1952
+   26976,
+   8164,
+   2396
   ],
-  "wrong": [
-   "겹침: 평균 겹침 0.869(기준 0.92)"
-  ]
+  "signs": {
+   "edge": [],
+   "still": [],
+   "unseen": []
+  },
+  "doubt": 0,
+  "wrong": []
  },
  "photos": [
-  {
-   "title": "File:A US Army (USA) M1126 Stryker Infantry Carrier Vehicle (ICV), from 2nd Platoon (PLT), Bravo (B) Company (CO), 1ST Battalion (BN), 5th Infantry (INF), 25th Infantry Division (ID) (St - DPLA - 70c2dce36640bd537dd5c3e71c844bc5.jpeg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AA_US_Army_%28USA%29_M1126_Stryker_Infantry_Carrier_Vehicle_%28ICV%29%2C_from_2nd_Platoon_%28PLT%29%2C_Bravo_%28B%29_Company_%28CO%29%2C_1ST_Battalion_%28BN%29%2C_5th_Infantry_%28INF%29%2C_25th_Infantry_Division_%28ID%29_%28St_-_DPLA_-_70c2dce36640bd537dd5c3e71c844bc5.jpeg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Department of Defense. American Forces Information Service. Defense Visual Information Center. 1994"
-  },
-  {
-   "title": "File:M1126 ICVV Stryker.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AM1126_ICVV_Stryker.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Owerlord18"
-  },
-  {
-   "title": "File:172nd Stryker Brigade in Mosul.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A172nd_Stryker_Brigade_in_Mosul.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "USAF"
-  },
   {
    "title": "File:2nd Cavalry Regiment external evaluation - Stryker move (7308721582).jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3A2nd_Cavalry_Regiment_external_evaluation_-_Stryker_move_%287308721582%29.jpg",
@@ -96,39 +79,11 @@
    "author": "U.S. Army Europe Images from Heidelberg, Germany"
   },
   {
-   "title": "File:2nd Cavalry Regiment hosts Czech Army leadership for Stryker demonstration (8867760).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A2nd_Cavalry_Regiment_hosts_Czech_Army_leadership_for_Stryker_demonstration_%288867760%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Spc. Hunter Carpenter"
-  },
-  {
    "title": "File:A Stryker armored vehicle manned by U.S. Soldiers with the 2nd Cavalry Regiment moves in a convoy during exercise Saber Junction near Hohenfels, Germany 121023-A-ZR192-004.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AA_Stryker_armored_vehicle_manned_by_U.S._Soldiers_with_the_2nd_Cavalry_Regiment_moves_in_a_convoy_during_exercise_Saber_Junction_near_Hohenfels%2C_Germany_121023-A-ZR192-004.jpg",
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "Spc. Joshua Edwards"
-  },
-  {
-   "title": "File:A Stryker armored vehicle, manned by U.S. Army infantrymen with Bravo Company, 2nd Battalion, 23rd Infantry Regiment, is used to secure an approach to an Afghan Uniformed Police (AUP) traffic control point 130228-A-MX357-406.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AA_Stryker_armored_vehicle%2C_manned_by_U.S._Army_infantrymen_with_Bravo_Company%2C_2nd_Battalion%2C_23rd_Infantry_Regiment%2C_is_used_to_secure_an_approach_to_an_Afghan_Uniformed_Police_%28AUP%29_traffic_control_point_130228-A-MX357-406.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Staff Sgt. Shane Hamann"
-  },
-  {
-   "title": "File:A U.S. Army Stryker armored vehicle navigates the streets of Shinkai district in Zabul province, Afghanistan, Aug. 27, 2012 120827-N-OH262-991.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AA_U.S._Army_Stryker_armored_vehicle_navigates_the_streets_of_Shinkai_district_in_Zabul_province%2C_Afghanistan%2C_Aug._27%2C_2012_120827-N-OH262-991.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "MCC Bill Mesta"
-  },
-  {
-   "title": "File:Defense.gov News Photo 100815-A-2476J-080 - U.S. Army soldiers with Fox Company 52nd Infantry Regiment 2nd Battalion 12th Field Artillery Regiment 4th Stryker Brigade Combat Team 2nd.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ADefense.gov_News_Photo_100815-A-2476J-080_-_U.S._Army_soldiers_with_Fox_Company_52nd_Infantry_Regiment_2nd_Battalion_12th_Field_Artillery_Regiment_4th_Stryker_Brigade_Combat_Team_2nd.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Sgt. Kimberly Johnson, U.S. Army"
   },
   {
    "title": "File:Flickr - The U.S. Army - Stryker gunnery training.jpg",
@@ -152,130 +107,11 @@
    "author": "Jarek Tuszyński"
   },
   {
-   "title": "File:Hawaii's Stryker Brigade soldiers conduct realistic combined live fire exercise 120920-F-MQ656-399.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AHawaii%27s_Stryker_Brigade_soldiers_conduct_realistic_combined_live_fire_exercise_120920-F-MQ656-399.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Tech. Sgt. Michael Holzworth"
-  },
-  {
-   "title": "File:Slovakia Stryker Sunset (6665727).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ASlovakia_Stryker_Sunset_%286665727%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Maj. John Ambelang"
-  },
-  {
-   "title": "File:Stryker DE M-SHORAD.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AStryker_DE_M-SHORAD.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Venetia Gonzales"
-  },
-  {
-   "title": "File:14 stryker.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A14_stryker.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army Medical Department photo"
-  },
-  {
-   "title": "File:95th Chemical Company Stryker NBCRV Training (120821-F-QT695-029).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A95th_Chemical_Company_Stryker_NBCRV_Training_%28120821-F-QT695-029%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army, Alaska/Percy Jones"
-  },
-  {
-   "title": "File:95th Chemical Company Stryker NBCRV Training (120823-F-QT695-042).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3A95th_Chemical_Company_Stryker_NBCRV_Training_%28120823-F-QT695-042%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army, Alaska/Percy Jones"
-  },
-  {
-   "title": "File:Flickr - DVIDSHUB - Third Army Moving Strykers to Afghanistan.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AFlickr_-_DVIDSHUB_-_Third_Army_Moving_Strykers_to_Afghanistan.jpg",
-   "licence": "CC BY 2.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-   "author": "DVIDSHUB"
-  },
-  {
-   "title": "File:M-SHORAD Stryker 2023 Oberdachstetten Range.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AM-SHORAD_Stryker_2023_Oberdachstetten_Range.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Capt. Jordan Allen"
-  },
-  {
-   "title": "File:M-SHORAD Stryker.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AM-SHORAD_Stryker.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Christopher Kaufmann"
-  },
-  {
-   "title": "File:M1128 Stryker MGS.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AM1128_Stryker_MGS.jpg",
-   "licence": "CC BY-SA 4.0",
-   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-   "author": "Owerlord18"
-  },
-  {
-   "title": "File:M1130 Stryker Command Vehicle.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AM1130_Stryker_Command_Vehicle.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Pfc. Brooke Davis"
-  },
-  {
-   "title": "File:M1296 Stryker Dragoon 190426-A-HE359-0014.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AM1296_Stryker_Dragoon_190426-A-HE359-0014.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Gertrud Zach"
-  },
-  {
-   "title": "File:M1296 Stryker Dragoon 221013-A-BS310-0866.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AM1296_Stryker_Dragoon_221013-A-BS310-0866.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Markus Rauchenberger"
-  },
-  {
    "title": "File:Mobilizing the Strykers 150623-M-RZ020-002.jpg",
    "page": "https://commons.wikimedia.org/wiki/File%3AMobilizing_the_Strykers_150623-M-RZ020-002.jpg",
    "licence": "Public domain",
    "licenceUrl": "",
    "author": "Cpl. Tyler Giguere"
-  },
-  {
-   "title": "File:NBC Stryker withstands field tests 110303-A-LI672-011.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ANBC_Stryker_withstands_field_tests_110303-A-LI672-011.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Staff Sgt. Luke Graziani"
-  },
-  {
-   "title": "File:Slovakia Stryker Sunset (6665730).jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3ASlovakia_Stryker_Sunset_%286665730%29.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "U.S. Army photo by Maj. John Ambelang"
-  },
-  {
-   "title": "File:Stryker Mobile Gun System vehicle fires the M240C machine gun.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AStryker_Mobile_Gun_System_vehicle_fires_the_M240C_machine_gun.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Gertrud Zach, U.S. Army"
-  },
-  {
-   "title": "File:Stryker NBCRV Joint Chemical Agent Detector 2012.jpg",
-   "page": "https://commons.wikimedia.org/wiki/File%3AStryker_NBCRV_Joint_Chemical_Agent_Detector_2012.jpg",
-   "licence": "Public domain",
-   "licenceUrl": "",
-   "author": "Percy G. Jones"
   }
  ]
 }
