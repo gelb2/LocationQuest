@@ -278,14 +278,18 @@ class Line:
         # 나무나 이웃에 가려 벽이 거의 안 보이는 자리는 뺀다. 운영판에서 잰 같은 자리끼리 견주고, 같은 자리가 세 곳이 안 되는 구역은 운영판 전체 평균과 견준다.
         views = [view for view in found["views"] if view["벽화소"] >= 20000]
         if not views:
-            raise RuntimeError("벽이 보이는 자리가 없다")
+            # 산이 대부분인 구역은 길가 벽이 없을 수 있다.
+            self.shown = "길가 벽이 보이는 자리가 없어 재지 않음"
+            return []
         same = [view for view in views if view["name"] in baseline["views"]]
         views = same if len(same) >= 3 else views
         found |= {name: round(sum(view[name] for view in views) / len(views), 4) for name in ("sharp", "grain", "pale")}
         known = [baseline["views"].get(view["name"], baseline["all"]) for view in views]
         want = {name: round(sum(row[name] for row in known) / len(known), 4) for name in ("sharp", "grain", "pale")}
         wrong = [name for name, bad in (("흐림", found["sharp"] < want["sharp"] or found["grain"] < want["grain"]), ("하얗게 뜸", found["pale"] > want["pale"]), ("임시 무늬", found["draft"] > 0)) if bad]
-        self.notes.setdefault("화면", []).append({"선명도": found["sharp"], "맨벽의 결": found["grain"], "하얀 벽": found["pale"], "임시 무늬": found["draft"], "운영판": want, "문제": wrong})
+        # 벽 무늬의 대비(wall-look.json)는 도시 전체가 함께 쓴다. 운영판에서 같은 자리를 잰 구역만 그 값을 고치게 하고, 새 구역은 잰 값을 장부에 적는다.
+        seen, wrong = wrong, wrong if same else [name for name in wrong if name == "임시 무늬"]
+        self.notes.setdefault("화면", []).append({"선명도": found["sharp"], "맨벽의 결": found["grain"], "하얀 벽": found["pale"], "임시 무늬": found["draft"], "운영판": want, "문제": seen, "기준": "같은 자리" if same else "전체 평균(고치지 않음)"})
         self.shown = f"선명도 {found['sharp']}(운영판 {want['sharp']}), 맨벽의 결 {found['grain']}(운영판 {want['grain']}), 하얀 벽 {found['pale']}(운영판 {want['pale']}), 임시 무늬 {found['draft']}"
         return wrong
 

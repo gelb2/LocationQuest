@@ -164,7 +164,8 @@ def build_street(path, frame, elevation, water, river, mobility, squares=(), *, 
         kind, name = item["properties"]["kind"], item["properties"].get("name")
         if kind == "footbridge":
             continue
-        geometry = frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326")
+        # Moving the points to the tile's frame can cross two edges that nearly touch: mended again after it.
+        geometry = make_valid(frame.to_local(make_valid(shape(item["geometry"])), "EPSG:4326"))
         if kind == "lane":
             for line in parts(on_paint(geometry.intersection(edge)), "LineString"):
                 if line.length < .5 or not drawn:
