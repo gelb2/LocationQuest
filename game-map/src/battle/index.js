@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { host } from './host.js';
 import { hooks } from './hooks.js';
 import { openHud } from './hud.js';
-import { battlePace } from './pace.js';
+import { battlePace, firstRatio } from './pace.js';
 import starts from './starts.json' with { type: 'json' };
 import { lit, reflectSky } from './three.js';
 
@@ -156,7 +156,7 @@ export async function openBattle({ renderer, world, sun, tiles }) {
   }
   rehearse();
   const battle = {
-    camera, target: late.camTarget, step, pace: (...args) => battle.budget = battlePace(...args),
+    camera, target: late.camTarget, step, pace: (...args) => battle.budget = battlePace(...args, undefined, firstRatio(args[0], innerWidth * innerHeight)),
     /** 첫 그림을 그린 뒤 부른다. */
     opened() {
       for (const root of [...samples.children]) root.removeFromParent();
