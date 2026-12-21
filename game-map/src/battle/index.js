@@ -205,7 +205,9 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     aimCamera();
   }
 
+  let operation;
   const battle = {
+    deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
     picture: gunCamera.draw,
     /** 첫 그림을 그린 뒤 부른다. */
@@ -239,7 +241,9 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       hud.show();
       hooks.ahead = field.navigation.ahead;
       argos.start();
-      navigation.start();
+      if (operation) argos.deploy(operation);
+      navigation.start(operation);
+      operation = undefined;
       contacts.show(true);
       lockOverlay.show(true);
       idle.start();

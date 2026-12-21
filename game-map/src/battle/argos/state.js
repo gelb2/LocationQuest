@@ -396,6 +396,20 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
 
   return {
     state, canFinish, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, fieldLog, hostileUnit,
+    deploy(lines, fresh) {
+      here.clear();
+      activeLog = euljiroLog = undefined; waitingRoutes = [];
+      logs.length = memories.length = 0;
+      pendingReboot = reconQueued = insideRecon = false; lastSillim = -1;
+      waterSeen.clear();
+      if (fresh) {
+        state.visited.clear(); state.scanned.clear();
+        state.pendingReturn = 0; state.reconPending = false;
+        hostileBatch = undefined; hostileLogs.length = 0; fieldLines.clear();
+      }
+      logs.push({ lines });
+      persist();
+    },
     start(lines) { boot = lines; bootAt = 1000; review(); persist(); },
     read(chapter, offset) {
       if (state.chapters.has(chapter) && nonnegative(offset) && (chapter !== state.reading.chapter || offset !== state.reading.offset)) {

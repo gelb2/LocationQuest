@@ -49,9 +49,10 @@ def check_service_screens(query, guarded_node, app_env):
                 time.sleep(0.2)
         status, text, _ = call("GET", "/")
         assert status == 200 and '<h1 id="boot-title">LocationQuest</h1>' in text, status
-        assert 'data-entry="explore">서울 탐색' in text and 'data-entry="battle">ARGOS 투입' in text
+        assert 'data-entry="explore">서울 탐색' in text
+        assert 'href="/game-map/index.html?city=seoul&view=3d&operation=1" data-entry="battle">ARGOS 투입' in text
         assert 'href="/game-map/index.html?city=gwangju&view=3d"' in text
-        assert text.count('battle=1"') == 2 and "경기 광주 전투" in text
+        assert 'href="/game-map/index.html?city=gwangju&view=3d&battle=1">경기 광주 전투' in text
         assert all(f'href="{url}">{label}' in text for url, label in [
             ('/account', '내 코스'), ('/connect', 'AI 연결'), ('/game-mode', '전차 시안'), ('/licenses', '라이선스'),
         ])

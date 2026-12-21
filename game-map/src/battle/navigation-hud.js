@@ -2,6 +2,7 @@
 import { argosPlans, autoPlan, withFinal } from './argos-plans.js';
 import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace } from './argos-run.js';
 import { euljiro } from './argos-order.js';
+import { encodeStop, saveOperation } from './operation-plan.js';
 import { dongTracker, loadDongs, nextDong } from './navigation-dongs.js';
 import { locationLabel } from './navigation-label.js';
 import { gwangjuPresets, destinationQuery } from './navigation-stops.js';
@@ -17,13 +18,21 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   let areas, track, here = 0, goal, there = 0, activePlan;
   const name = (x, z) => areas?.name(areas.at(x, z)) ?? '';
   const nameStops = stops => { if (areas) for (const stop of stops) stop.name ||= name(...stop.at); };
-  let departure;
+  let departure, deployment, deploy, visited, storage;
   function set(stops, plan) {
     departure?.cancel();
     const order = argos ? withFinal(stops, argos.final) : stops;
     activePlan = plan ?? argos?.plans.find(candidate =>
       candidate.stops.length === order.length && candidate.stops.every((stop, i) => stop.id === order[i].id))?.id;
     nameStops(order); nav.set(order);
+    remember(order);
+  }
+  function remember(stops) {
+    if (!deployment) return;
+    const [x, z] = nav.grid;
+    deployment = { ...deployment, plan: activePlan ?? 'custom',
+      stops: stops.map(stop => stop.id ? stop.id : encodeStop({ ...stop, at: [stop.at[0] - x, stop.at[1] - z] })) };
+    saveOperation(storage, deployment);
   }
   const follow = plan => set(plan.stops, plan.id);
   const address = destinationQuery(query.get('to'), frame, contains, name);
@@ -32,10 +41,24 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     const emit = (type, detail) => {
       if (!controller.signal.aborted) window.dispatchEvent(new CustomEvent('lq:argos-' + type, { detail }));
     };
-    let storage;
     try { storage = localStorage; } catch {}
     const run = argosRun(presets, storage, emit, query.get('argos') === 'reset');
-    const startPlace = presets.find(place => place.id === euljiro);
+    const byId = new Map(presets.map(place => [place.id, place]));
+    const startPlace = byId.get(euljiro);
+    visited = id => Boolean(run.progress.visits[id]);
+    deploy = operation => {
+      deployment = operation;
+      departure.cancel();
+      run.deploy(operation.fresh);
+      if (operation.automatic) field.lockDrive(false);
+      activePlan = operation.plan;
+      const [x, z] = nav.grid, start = byId.get(operation.origin.id);
+      const scenePoint = ([a, b]) => [a + x, b + z];
+      const stops = operation.stops.map(stop => typeof stop === 'string' ? byId.get(stop) : { ...stop, at: scenePoint(stop.at) }).filter(Boolean);
+      if (start && !start.final && !stops.some(stop => stop.id === start.id)) stops.unshift({ ...start, at: scenePoint(operation.origin.at) });
+      nav.set(withFinal(stops, argos.final), false);
+      saveOperation(storage, operation);
+    };
     const previewSelected = (stops, done) => nav.preview(stops, done, stops[0].id === euljiro);
     nav.onSelected = argosSelection(previewSelected, async order => {
       const atlas = await dongs;
@@ -51,6 +74,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       const plan = departure.take(stop);
       if (!plan) return laps.arrived(stop);
       activePlan = plan.id;
+      remember(plan.stops);
       return plan.stops.slice(1);
     };
     nav.canDepart = stop => laps.canDepart(stop) && departure.canDepart(stop, field.clock);
@@ -80,7 +104,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   } else if (address.length) start = () => set(address);
 
   const mini = smallMap(field, frame, contacts, argos?.final);
-  const large = largeMap(nav, mini.button, name, contains, set, contacts, mapPlaces(city, frame, nav.grid), presets, argos);
+  const large = largeMap(nav, mini.button, name, contains, set, contacts, mapPlaces(city, frame, nav.grid), presets, argos, visited);
   mini.button.addEventListener('click', () => {
     mapRoads(base, nav.grid, controller.signal).then(data => {
       if (!controller.signal.aborted) large.roads(data);
@@ -101,7 +125,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     get activePlan() { return activePlan; },
     follow, open: () => mini.button.click(),
     close() { active = false; large.close(); },
-    start() { active = true; start?.(); start = undefined; },
+    start(operation) { active = true; if (operation && deploy) deploy(operation); else start?.(); start = undefined; },
     draw(now) {
       if (track) {
         const current = track(position.x, position.z, now);

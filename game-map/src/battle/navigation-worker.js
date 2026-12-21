@@ -1,5 +1,5 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
-import { cityGraph, cityRoute, routeToRadius } from './navigation-graph.js';
+import { cityGraph, roadOrigin, routeLegs } from './navigation-graph.js';
 
 import { readRoads } from './navigation-data.js';
 
@@ -31,21 +31,18 @@ function raster({ nodes, links, water }) {
   }
   return { bounds: [x, z, east, south], image: draw('#304e56', '#62736a', 20), large: draw('#285873', '#526662', 15) };
 }
-self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map } }) => {
+self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map, plans } }) => {
   try {
     if (!graph) graph = fetch(url).then(readRoads).then(roads => { raw = roads; return cityGraph(raw); });
     const net = await graph;
     if (map) { const picture = raster(raw); self.postMessage({ map: picture }, [picture.image, picture.large]); return; }
-    const paths = [];
-    for (const [x, z, radius] of stops) {
-      const to = [x, z];
-      const path = radius && Math.hypot(x - from[0], z - from[1]) <= radius ? [from] : cityRoute(net, from, to, bans, breaks);
-      if (!path) break;
-      const leg = radius ? routeToRadius(path, from, to, radius) : path;
-      paths.push(leg);
-      from = leg.at(-1);
+    if (plans) {
+      const snapped = roadOrigin(net, from);
+      if (!snapped) throw new Error('출발할 도로를 찾지 못했습니다.');
+      self.postMessage({ id, snapped, routes: plans.map(order => routeLegs(net, snapped, order)) });
+      return;
     }
-    self.postMessage({ id, paths });
+    self.postMessage({ id, ...routeLegs(net, from, stops, bans, breaks) });
   } catch (error) {
     graph = undefined;
     self.postMessage({ id, error: error.message });

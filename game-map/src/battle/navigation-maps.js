@@ -120,7 +120,7 @@ export function smallMap(field, frame, contacts, final) {
   } };
 }
 
-export function largeMap(nav, button, name, contains, set, contacts, places, presets, argos) {
+export function largeMap(nav, button, name, contains, set, contacts, places, presets, argos, visited) {
   const dialog = document.createElement('dialog');
   dialog.id = 'battle-navigation'; dialog.setAttribute('aria-label', '목적지');
   dialog.innerHTML = '<div><canvas aria-label="도시 지도"></canvas><footer><output></output><button type="button">지우기</button><button type="button" autofocus>출발</button></footer></div>';
@@ -144,7 +144,7 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
       });
     }
   }
-  const pointers = new Map(), p = tankRoot.position, dongs = mapDongLabels(ctx, places, presets);
+  const pointers = new Map(), p = tankRoot.position, dongs = mapDongLabels(ctx, places, presets, visited);
   let raster = nav.map, roads, here, total, hover = false, pointerX = 0, pointerY = 0;
   let backgroundX, backgroundZ, backgroundScale;
   let stops = [], paths = [], scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1, moved, editing, request = 0, drawn = -Infinity;
@@ -200,7 +200,7 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
     stops.forEach((stop, i) => {
       const { at, name: fallback, id, final } = stop;
       const dragging = dragged === i && moved, a = dragging ? pointerX : (at[0] - x) * scale, b = dragging ? pointerY : (at[1] - z) * scale;
-      ctx.fillStyle = final ? finalColor : route;
+      ctx.fillStyle = visited ? (visited(id) ? '#a0aaa3' : route) : final ? finalColor : route;
       ctx.beginPath();
       if (id) ctx.arc(a, b - 17, 8, 0, Math.PI * 2);
       else {
@@ -212,7 +212,7 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
         ctx.font = '700 11px system-ui'; ctx.fillStyle = ground; ctx.fillText(argos ? i + 1 : i, a, b - (id ? 17 : 18));
       }
       const label = id ? fallback : name(...at) || fallback;
-      if (label && a >= 0 && a <= width && b >= 0 && b <= height) dongs.pin(label, a, b < 48 ? b + 12 : b - 35, width, final);
+      if (label && a >= 0 && a <= width && b >= 0 && b <= height) dongs.pin(label, a, b < 48 ? b + 12 : b - 35, width, final, id);
     });
     dongs.tank();
     if (hover) {

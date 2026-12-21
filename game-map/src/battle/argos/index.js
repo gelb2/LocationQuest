@@ -1,5 +1,6 @@
 import { argosDistrict, startCoordinates } from './districts.js';
 import { argosHud, mountArchive } from './hud.js';
+import { operationLog } from '../operation-plan.js';
 import { createArgos, places, sillimCenter } from './state.js';
 
 const prefix = 'lq:argos-';
@@ -52,6 +53,7 @@ export function openArgos({ field, frame, city, query, position, gunPitch, rando
   return {
     archive: archive.open,
     canFinish: argos.canFinish,
+    deploy(operation) { argos.deploy(operationLog(operation), operation.fresh); },
     start() {
       started = true;
       if (initialized) return;

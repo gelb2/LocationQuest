@@ -1,0 +1,256 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { epsg5186 } from '../mapped/tile-index.js';
+import { argosPlans, routeDistance } from './argos-plans.js';
+import { readNavigationProgress } from './argos-run.js';
+import { loadDongs } from './navigation-dongs.js';
+import { mapDongLabels } from './navigation-map-labels.js';
+import { fitMap, mapPlaces } from './navigation-map-places.js';
+import { defaultOrigin, encodeStop, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
+import './operation.css';
+
+const routeIds = ['short', 'middle', 'long', 'custom'];
+
+export function openOperation({ index, city, base, center }) {
+  const { west, north } = index.grid;
+  const frame = { point(lon, lat) {
+    const [east, y] = epsg5186(lon, lat);
+    return [east - west, north - y];
+  } };
+  const argos = argosPlans(frame), first = defaultOrigin(argos), presets = new Map(argos.candidates.map(stop => [stop.id, stop]));
+  let storage;
+  try { storage = localStorage; } catch {}
+  const saved = readOperation(storage), progress = readNavigationProgress(storage, presets);
+  const initial = center ? { at: frame.point(center[1], center[0]), name: '지금 자리' } : first;
+  const controller = new AbortController();
+  const worker = new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' });
+  const url = new URL(base + 'navigation/roads.bin.gz', location.href).href;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'argos-operation'; dialog.setAttribute('aria-labelledby', 'argos-operation-title');
+  dialog.innerHTML = `
+    <header><h2 id="argos-operation-title">ARGOS 투입</h2><div class="operation-session" hidden>
+      <button type="button" data-resume>이어서</button><button type="button" data-fresh>처음부터</button>
+    </div><button type="button" data-close aria-label="닫기">×</button></header>
+    <div class="operation-layout">
+      <div class="operation-map"><canvas aria-label="서울 작전 지도"></canvas><div class="operation-pins"></div>
+        <span class="operation-origin" aria-hidden="true"></span><div class="operation-log" role="status"></div>
+        <div class="operation-zoom"><button type="button" aria-label="지도 확대">+</button><button type="button" aria-label="지도 축소">−</button></div>
+      </div>
+      <section class="operation-controls" aria-label="작전 경로">
+        <div class="operation-edit"><button type="button" data-origin>출발점</button><strong></strong><button type="button" data-clear hidden>지우기</button></div>
+        <div class="operation-plans" role="group" aria-label="경로"></div>
+        <footer><button type="button" data-go disabled>출발</button></footer>
+      </section>
+    </div>`;
+  document.body.append(dialog);
+  const find = selector => dialog.querySelector(selector);
+  const canvas = find('canvas'), ctx = canvas.getContext('2d');
+  const map = find('.operation-map'), marker = find('.operation-origin'), log = find('.operation-log'), go = find('[data-go]');
+  const originButton = find('[data-origin]'), clear = find('[data-clear]');
+  const labels = mapDongLabels(ctx, mapPlaces(city, frame, [0, 0]), argos.candidates, id => !fresh && Boolean(progress.visits[id]));
+  const clock = operationClock(performance.now());
+  let origin = initial, fresh = true, selected = 'middle', custom = [], resumed, rows, snapped, result, dongs, customMode = false;
+  let currentId = 0, defaultRoute, expired = false, timer, raster, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
+  const choices = ['짧은 길', '중간 길', '긴 길', '직접 짜기'].map((title, i) => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.plan = routeIds[i];
+    const name = document.createElement('b'), detail = document.createElement('span'), list = document.createElement('small');
+    name.textContent = title; button.append(name, detail, list); find('.operation-plans').append(button);
+    button.addEventListener('click', () => {
+      selected = routeIds[i]; customMode = selected === 'custom';
+      drawChoices(); paint();
+    });
+    return { button, detail, list };
+  });
+  const pins = argos.candidates.map(stop => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.place = stop.id;
+    button.textContent = stop.name;
+    button.addEventListener('click', () => pick(stop));
+    find('.operation-pins').append(button);
+    return { button, stop };
+  });
+  const onMap = ([a, b]) => [(a - x) * scale, (b - z) * scale];
+  function placeElement(element, at) {
+    const [a, b] = onMap(at);
+    element.style.left = a + 'px'; element.style.top = b + 'px';
+    element.hidden = a < 0 || a > width || b < 0 || b > height;
+  }
+  function paint() {
+    if (!raster || !width || !height) return;
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    ctx.fillStyle = '#141d1b'; ctx.fillRect(0, 0, width, height);
+    const [a, b, c, d] = raster.bounds, [left, top] = onMap([a, b]);
+    ctx.drawImage(raster.large, left, top, (c - a) * scale, (d - b) * scale);
+    labels.draw(x, z, scale, width, height, -1, -1, Math.max(1.2, scale / fit));
+    const paths = rows?.[routeIds.indexOf(selected)]?.paths;
+    if (paths?.length) {
+      ctx.beginPath(); ctx.strokeStyle = '#ffae67'; ctx.lineWidth = 2.5;
+      ctx.moveTo(...onMap(snapped));
+      for (const leg of paths) for (const [a, b] of leg) ctx.lineTo((a - x) * scale, (b - z) * scale);
+      ctx.stroke();
+    }
+    placeElement(marker, snapped ?? origin.at);
+    for (const { button, stop } of pins) {
+      placeElement(button, stop.at);
+      button.classList.toggle('visited', !fresh && Boolean(progress.visits[stop.id]));
+      button.setAttribute('aria-pressed', String(customMode ? custom.some(item => item.id === stop.id) : origin.id === stop.id));
+    }
+  }
+  const measure = new ResizeObserver(() => {
+    if (!raster) return;
+    width = canvas.clientWidth; height = canvas.clientHeight;
+    if (!width || !height) return;
+    canvas.width = Math.round(width * devicePixelRatio); canvas.height = Math.round(height * devicePixelRatio);
+    let a, b;
+    [fit, scale, a, b] = fitMap(raster.bounds, [0, 0], width, height, {}, undefined);
+    x = a - width / (2 * scale); z = b - height / (2 * scale);
+    paint();
+  });
+  const pointer = new Map();
+  let panned = false;
+  function zoom(amount, a = width / 2, b = height / 2) {
+    const next = Math.max(fit * .9, Math.min(fit * 12, scale * amount));
+    x += a * (1 / scale - 1 / next); z += b * (1 / scale - 1 / next); scale = next;
+    paint();
+  }
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault(); input();
+    if (raster) zoom(Math.exp(-event.deltaY * .002), event.offsetX, event.offsetY);
+  }, { passive: false });
+  find('.operation-zoom').firstElementChild.onclick = () => { if (raster) zoom(1.4); };
+  find('.operation-zoom').lastElementChild.onclick = () => { if (raster) zoom(1 / 1.4); };
+  canvas.onpointerdown = event => {
+    if (!raster || event.button !== 0) return;
+    if (!pointer.size) panned = false;
+    if (pointer.size >= 2) return;
+    canvas.setPointerCapture(event.pointerId);
+    pointer.set(event.pointerId, [event.offsetX, event.offsetY]);
+  };
+  canvas.onpointermove = event => {
+    const previous = pointer.get(event.pointerId);
+    if (!previous) return;
+    const [a, b] = previous, dx = event.offsetX - a, dy = event.offsetY - b;
+    if (!panned && pointer.size === 1 && Math.hypot(dx, dy) < 5) return;
+    panned = true;
+    if (pointer.size === 2) {
+      const other = [...pointer.values()].find(value => value !== previous);
+      const distance = Math.hypot(a - other[0], b - other[1]);
+      if (distance > 2) zoom(Math.hypot(event.offsetX - other[0], event.offsetY - other[1]) / distance, (a + other[0]) / 2, (b + other[1]) / 2);
+    } else { x -= dx / scale; z -= dy / scale; paint(); }
+    pointer.set(event.pointerId, [event.offsetX, event.offsetY]);
+  };
+  canvas.onpointercancel = event => pointer.delete(event.pointerId);
+  canvas.onpointerup = event => {
+    if (!pointer.delete(event.pointerId) || panned || customMode) return;
+    const at = [x + event.offsetX / scale, z + event.offsetY / scale];
+    if (at[0] < raster.bounds[0] || at[0] > raster.bounds[2] || at[1] < raster.bounds[1] || at[1] > raster.bounds[3]) return;
+    pick({ at, name: dongs?.name(dongs.at(...at)) || '출발점' });
+  };
+  function pick(stop) {
+    if (!customMode) { origin = stop; resumed = undefined; }
+    else if (stop.id === argos.final.id || stop.id === origin.id) return;
+    else if (custom.some(item => item.id === stop.id)) custom = custom.filter(item => item.id !== stop.id);
+    else custom.push(stop);
+    if (customMode && resumed?.plan === 'custom') resumed = undefined;
+    compute();
+  }
+  function send(id, from, plans) {
+    worker.postMessage({ url, id, from: from.at, plans: plans.map(plan => plan.stops.map(stopToRoad)) });
+  }
+  let plans;
+  function compute() {
+    const stops = resumed?.plan === 'custom' ? resumed.stops : operationStops(custom, origin, argos.final);
+    plans = [...presetsFromStart(argos, origin, resumed), { id: 'custom', stops }];
+    rows = snapped = undefined;
+    send(++currentId, origin, plans);
+    drawChoices(); paint();
+  }
+  function drawChoices() {
+    clear.hidden = !customMode;
+    originButton.setAttribute('aria-pressed', String(!customMode));
+    if (saved) {
+      find('[data-resume]').setAttribute('aria-pressed', String(!fresh));
+      find('[data-fresh]').setAttribute('aria-pressed', String(fresh));
+    }
+    find('.operation-edit strong').textContent = origin.name;
+    for (const [i, { button, detail, list }] of choices.entries()) {
+      const stops = plans[i].stops, metres = rows?.[i]?.metres;
+      button.setAttribute('aria-pressed', String(routeIds[i] === selected));
+      detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stops.length + '곳' : rows ? '경로 없음' : '계산 중';
+      list.textContent = stops.map(stop => stop.name).join(' → ');
+    }
+    go.disabled = !Number.isFinite(rows?.[routeIds.indexOf(selected)]?.metres);
+    showSelection();
+  }
+  worker.onmessage = ({ data }) => {
+    if (data.map) { raster = data.map; measure.observe(map); return; }
+    if (data.id === 0) {
+      if (Number.isFinite(data.routes?.[0].metres)) defaultRoute = [data.snapped, data.routes[0]];
+      if (expired && defaultRoute) deploy(first, presetsFromStart(argos, first)[1], defaultRoute[0], defaultRoute[1], true);
+      return;
+    }
+    if (data.id !== currentId) return;
+    if (!data.routes) { log.textContent = '도로망을 열 수 없습니다.'; return; }
+    snapped = data.snapped; rows = data.routes; drawChoices(); paint();
+  };
+  function showSelection() {
+    if (expired || clock.read(performance.now()) !== undefined) return;
+    const i = routeIds.indexOf(selected), metres = rows?.[i]?.metres;
+    const text = Number.isFinite(metres) ? operationLog({ origin, names: plans[i].stops.map(stop => stop.name), metres }).join('\n')
+      : '> ORIGIN_SET: ' + origin.name;
+    if (log.textContent !== text) log.textContent = text;
+  }
+  function updateClock() {
+    const left = clock.read(performance.now());
+    if (left === undefined) {
+      showSelection();
+      return;
+    }
+    if (left > 0) {
+      const text = '> AWAITING OPERATOR INPUT… ' + left;
+      if (log.textContent !== text) log.textContent = text;
+      return;
+    }
+    expired = true; clock.stop(); clearInterval(timer);
+    log.textContent = '> NO INPUT. AUTONOMOUS ROUTE ENGAGED.';
+    if (defaultRoute) deploy(first, presetsFromStart(argos, first)[1], defaultRoute[0], defaultRoute[1], true);
+  }
+  function deploy(start, plan, at, route, auto = false) {
+    const next = route.paths.flat().find(point => Math.hypot(point[0] - at[0], point[1] - at[1]) >= 1);
+    result = { fresh: auto || fresh, automatic: auto, origin: { id: start.id, at, name: start.name },
+      plan: plan.id, stops: plan.stops.map(encodeStop), names: plan.stops.map(stop => stop.name),
+      metres: route.metres, yaw: next ? Math.atan2(next[0] - at[0], next[1] - at[1]) : Math.PI };
+    dialog.close();
+  }
+  function input() { if (!expired) { clock.stop(); clearInterval(timer); showSelection(); } }
+  dialog.addEventListener('pointerdown', input, true);
+  dialog.addEventListener('keydown', input, true);
+  find('[data-close]').onclick = () => dialog.close();
+  originButton.onclick = () => { customMode = false; drawChoices(); paint(); };
+  clear.onclick = () => { custom = []; if (resumed?.plan === 'custom') resumed = undefined; compute(); };
+  go.onclick = () => {
+    if (!go.disabled) {
+      const i = routeIds.indexOf(selected);
+      deploy(origin, plans[i], snapped, rows[i]);
+    }
+  };
+  if (saved) {
+    find('.operation-session').hidden = false;
+    find('[data-resume]').onclick = () => {
+      fresh = false; origin = saved.origin;
+      resumed = { plan: saved.plan, stops: restoreStops(saved.stops, origin, presets) };
+      custom = saved.plan === 'custom' ? resumed.stops.slice(0, -1) : [];
+      selected = saved.plan; customMode = selected === 'custom'; compute();
+    };
+    find('[data-fresh]').onclick = () => { fresh = true; origin = initial; selected = 'middle'; customMode = false; custom = []; resumed = undefined; compute(); };
+  }
+  loadDongs(base, [0, 0], controller.signal).then(atlas => { dongs = atlas; });
+  worker.postMessage({ url, map: true });
+  send(0, first, [presetsFromStart(argos, first)[1]]);
+  compute(); dialog.showModal(); updateClock();
+  timer = setInterval(updateClock, 100);
+  return new Promise(resolve => dialog.addEventListener('close', () => {
+    clearInterval(timer); controller.abort(); worker.terminate(); measure.disconnect();
+    raster?.image.close(); raster?.large.close(); dialog.remove(); resolve(result);
+  }, { once: true }));
+}

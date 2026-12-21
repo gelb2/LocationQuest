@@ -4,23 +4,35 @@ const planIds = ['short', 'middle', 'long'];
 const key = 'lq-battle-argos';
 export const insidePlace = (place, x, z) => Math.hypot(x - place.at[0], z - place.at[1]) <= place.radiusM;
 
-export function argosRun(places, storage, send, reset) {
-  if (reset) try { storage?.removeItem(key); } catch {}
+export function readNavigationProgress(storage, places) {
   const visits = Object.create(null);
   const progress = { count: 0, visits };
   try {
     const saved = JSON.parse(storage?.getItem(key));
     if (Number.isSafeInteger(saved?.count) && saved.count >= 0) progress.count = saved.count;
     if (planIds.includes(saved?.lastPlan)) progress.lastPlan = saved.lastPlan;
-    for (const { id } of places) if (Number.isSafeInteger(saved?.visits?.[id]) && saved.visits[id] > 0) visits[id] = saved.visits[id];
+    for (const id of places.keys()) if (Number.isSafeInteger(saved?.visits?.[id]) && saved.visits[id] > 0) visits[id] = saved.visits[id];
   } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 기록한다. */ }
+  return progress;
+}
 
+export function argosRun(places, storage, send, reset) {
+  if (reset) try { storage?.removeItem(key); } catch {}
+  const progress = readNavigationProgress(storage, new Map(places.map(place => [place.id, place]))), { visits } = progress;
   const states = new Map(places.map(place => [place.id, { inside: false, scanned: false, since: Infinity }]));
   const save = () => { try { storage?.setItem(key, JSON.stringify(progress)); } catch {} };
   const event = (place, phase) => send('place', { id: place.id, tier: place.tier, phase });
   let water, bridge;
   return {
     progress,
+    deploy(fresh) {
+      for (const state of states.values()) { state.inside = state.scanned = false; state.since = Infinity; }
+      water = bridge = undefined;
+      if (fresh) {
+        for (const id of Object.keys(visits)) delete visits[id];
+        save();
+      }
+    },
     update(x, z, now, goal, reached, stopped) {
       for (const place of places) {
         const state = states.get(place.id), inside = insidePlace(place, x, z);

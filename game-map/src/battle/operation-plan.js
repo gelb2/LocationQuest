@@ -1,0 +1,73 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { euljiro, sillim } from './argos-order.js';
+
+const key = 'lq:argos-operation';
+const planIds = new Set(['short', 'middle', 'long', 'custom']);
+const point = value => Array.isArray(value) && value.length === 2 && value.every(n => Number.isFinite(n) && Math.abs(n) < 100000);
+const name = value => typeof value === 'string' && value.length > 0 && value.length <= 100;
+const pin = value => point(value?.at) && name(value.name) && (value.id === undefined || typeof value.id === 'string');
+
+export function readOperation(storage) {
+  try {
+    const value = JSON.parse(storage?.getItem(key));
+    if (value?.version === 1 && pin(value.origin) && planIds.has(value.plan) &&
+        Array.isArray(value.stops) &&
+        value.stops.every(stop => typeof stop === 'string' || pin(stop)) && value.stops.at(-1) === sillim) return value;
+  } catch {}
+}
+
+export function saveOperation(storage, value) {
+  const { origin, plan, stops } = value;
+  try { storage?.setItem(key, JSON.stringify({ version: 1, origin, plan, stops })); } catch {}
+}
+
+export function operationStops(stops, origin, final) {
+  const ids = new Set([origin.id, final.id]);
+  return [...stops.filter(stop => {
+    if (!stop.id) return true;
+    if (ids.has(stop.id)) return false;
+    ids.add(stop.id);
+    return true;
+  }), final];
+}
+
+export function presetsFromStart(argos, origin, resumed) {
+  return argos.plans.map(plan => ({ ...plan,
+    stops: plan.id === resumed?.plan ? resumed.stops : operationStops(plan.stops, origin, argos.final),
+  }));
+}
+
+export function restoreStops(stops, origin, presets) {
+  const pending = stops.length > 1 && stops[0] === origin.id ? stops.slice(1) : stops;
+  return pending.map(stop => typeof stop === 'string' ? presets.get(stop) : stop).filter(Boolean);
+}
+
+export const defaultOrigin = argos => argos.candidates.find(stop => stop.id === euljiro);
+export const stopToRoad = ({ at, tier, radiusM }) => [...at, tier && tier !== 'CORE' ? radiusM : 0];
+export const encodeStop = ({ id, name, at }) => id ?? { name: name || '경유지', at };
+
+export function roadGrid(index, region) {
+  const [east, north] = index.regions[region];
+  return [index.grid.west - east, north - index.grid.north];
+}
+
+export function operationStart(operation, index, region) {
+  const [x, z] = roadGrid(index, region), [a, b] = operation.origin.at;
+  return { at: [a + x, b + z], yaw: operation.yaw ?? Math.PI };
+}
+
+export function operationClock(now, duration = 10000) {
+  const ends = now + duration;
+  let running = true;
+  return {
+    stop() { running = false; },
+    read(at) { return running ? Math.max(0, Math.ceil((ends - at) / 1000)) : undefined; },
+  };
+}
+
+export function operationLog({ automatic, origin, names, metres }) {
+  return automatic ? ['> NO INPUT. AUTONOMOUS ROUTE ENGAGED.'] : [
+    '> ORIGIN_SET: ' + origin.name,
+    '> ROUTE_SELECTED: ' + [origin.name, ...names].join(' → ') + ' (' + (metres / 1000).toFixed(1) + 'km)',
+  ];
+}
