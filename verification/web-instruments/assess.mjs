@@ -113,6 +113,15 @@ export function assess(events) {
         !samples.some(e => e.motion && Math.hypot(e.motion.x + 6317, e.motion.z - 2623) <= 48))
       unmeasured.push('reported-area');
   }
+  if (config?.route === 'argos' || config?.route === 'home') {
+    if (!has('plan')) unmeasured.push('route-selection');
+    const auto = samples.filter(e => !e.hidden && e.manual === false &&
+      Number.isFinite(e.motion?.x) && Number.isFinite(e.motion?.z));
+    if (!auto.some(e => Math.hypot(e.motion.x - auto[0].motion.x, e.motion.z - auto[0].motion.z) > 1))
+      unmeasured.push('automatic-travel');
+    if (config.full && !auto.some(e => e.destination && e.nextStop && Number.isFinite(e.remainingKm)))
+      unmeasured.push('route-display');
+  }
   const pictures = config?.full ? assessPictures(rows, start, last) : null;
   if (pictures) {
     if (pictures.misses || !pictures.comparisons) unmeasured.push('visual-change');

@@ -5,9 +5,9 @@ import { options } from '../check-web-instruments.mjs';
 import { destination, inputSequence, production, steer } from './route.mjs';
 import { assess, assessMusic, assessPictures, musicStep } from './assess.mjs';
 import { processes, gpuTimes } from './system.mjs';
-import { distribution, errorType, isMusicFrame, pixelChange } from './observe.mjs';
+import { distribution, errorType, graphicsCounter, graphicsError, isMusicFrame, pixelChange } from './observe.mjs';
 import { instrumentPage } from './preload.mjs';
-import { eventsOf, summarize, timing } from './summary.mjs';
+import { eventsOf, musicRetries, summarize, timing } from './summary.mjs';
 import { mergeGc } from './gc.mjs';
 import tracks from '../../game-mode/src/ui/music-tracks.json' with { type: 'json' };
 
@@ -64,6 +64,56 @@ function heartbeat(ms, seconds, overrides = {}) {
       player:{state:1, muted:false, seconds, measuredAt:ms}, ...overrides} };
 }
 
+test('WebGL diagnostics retain only recognized methods, reasons and explicit bounded fields', () => {
+  const head = 'GL_INVALID_OPERATION: glDrawElementsInstanced: Vertex buffer is not big enough for the draw call';
+  const expected = {code:'GL_INVALID_OPERATION', method:'drawElementsInstanced', reason:'vertex-buffer-too-small'};
+  assert.deepEqual(graphicsError('[driver] ' + head + '.'), expected);
+  assert.deepEqual(graphicsError(head + ' (offset=24, required: 4096, available: 64)'),
+    {...expected,offset:24,required:4096,available:64});
+  assert.deepEqual(graphicsError('WebGL: INVALID_OPERATION: drawArrays: Vertex fetch requires 120, but attribs only supply 8.'),
+    {code:'GL_INVALID_OPERATION',method:'drawArrays',reason:'vertex-fetch',required:120,available:8});
+  assert.deepEqual(graphicsError(head + ' (offset=55, unknown=9)'), expected);
+  assert.deepEqual(graphicsError(head + ' (size=4294967296)'), expected);
+  assert.deepEqual(graphicsError(head + ' https://example.invalid/?offset=420&count=4'), expected);
+  assert.deepEqual(graphicsError('GL_INVALID_OPERATION: otherMethod: arbitrary message'),
+    {code:'GL_INVALID_OPERATION'});
+  assert.deepEqual(graphicsError('WebGL: INVALID_UNRECOGNIZED: extra'), {code:'GL_INVALID'});
+  assert.deepEqual(graphicsError('WebGL: CONTEXT_LOST_WEBGL'), {code:'CONTEXT_LOST_WEBGL'});
+  assert.equal(graphicsError('drawElements: unrelated status'), null);
+});
+
+test('repeated console messages preserve time ranges and later methods without an unbounded log', () => {
+  const events = [];
+  let ms = 200;
+  const gl = graphicsCounter((kind, row) => events.push({kind,...row}), () => ms++);
+  assert.equal(gl.record('regular frame'),false);
+  for (let i = 0; i < 100; i++) gl.record('GL_INVALID_OPERATION: glDrawArrays: Vertex buffer is too small.');
+  gl.record('WebGL: INVALID_OPERATION: useProgram: No valid program.');
+  gl.flush();
+  assert.equal(events.length,37);
+  assert.equal(events.at(-2).method,'useProgram');
+  assert.equal(events.at(-2).ordinal,101);
+  assert.equal(events.at(-1).total,101);
+  assert.equal(events.at(-1).groups[0].count,100);
+  assert.equal(events.at(-1).groups[0].firstMs,200);
+  assert.equal(events.at(-1).groups[0].lastMs,299);
+});
+
+test('a retry separates the request, click completion and first observed forward interval', () => {
+  const attempts = musicRetries([
+    {kind:'player-error',ms:3000,lastTime:42}, {kind:'music-retry',retry:1,ms:4000},
+    {kind:'music-clicked',retry:1,ms:4100}, heartbeat(5000,42,{playing:false}),
+    heartbeat(6000,.2,{generation:2}),heartbeat(7000,1.2,{generation:2}),
+    {kind:'player-error',ms:8000,lastTime:3}, {kind:'music-retry',retry:2,ms:9000},
+    heartbeat(10000,2,{generation:3}), heartbeat(11000,1,{generation:3}),
+    {kind:'player-error',ms:12000,lastTime:1}, heartbeat(13000,2), heartbeat(14000,3)
+  ]);
+  assert.deepEqual(attempts[0], {retry:1,requestedMs:4000,clickedMs:4100,errorMs:3000,priorSeconds:42,
+    resumed:{firstMs:6000,secondMs:7000,generation:2,firstSeconds:.2,secondSeconds:1.2}});
+  assert.equal(attempts[1].clickedMs,null);
+  assert.equal(attempts[1].resumed,null);
+});
+
 test('time progress must be fresh, on the same track and in normal playback', () => {
   const a = heartbeat(10000, 12);
   assert.equal(musicStep(a, heartbeat(11000, 13)), 'advanced');
@@ -112,6 +162,41 @@ test('execution duration, coverage, graphics, interruption and track verdicts ar
   const early = assess(good.map(x => x.kind === 'finish' ? {...x,ms:11999} : x));
   assert.equal(early.execution.completed, false);
   assert.equal(early.exitCode, 1);
+});
+
+test('automatic trips require selection, moving samples in automatic mode and HUD evidence', () => {
+  const rows = [{kind:'ready',seconds:12,route:'argos',full:true}, {kind:'plan',plan:'short'}, {kind:'start',ms:0},
+    {kind:'pixels',ms:20,change:null}, {kind:'system',ms:50,pids:[{pid:1}]},
+    ...[1,2,3].map(i=>({...heartbeat(1000*i,i),manual:false,motion:{x:4*i,z:0},
+      destination:'순화동',nextStop:'홍대·대흥',remainingKm:4.7})),
+    {kind:'pixels',ms:11100,change:{fraction:.3}}, {kind:'finish',ms:12000}, {kind:'cleanup',remaining:[]}];
+  assert.equal(assess(rows).exitCode,0);
+  assert.deepEqual(assess(rows.filter(e=>e.kind !== 'plan')).verification.unmeasured,['route-selection']);
+  assert.deepEqual(assess(rows.map(e=>({...e,motion:{x:0,z:0}}))).verification.unmeasured,['automatic-travel']);
+  assert.deepEqual(assess(rows.map(e=>({...e,remainingKm:undefined}))).verification.unmeasured,['route-display']);
+  const manual = rows.map(e=>({...e,manual:true}));
+  assert.ok(assess(manual).verification.unmeasured.includes('automatic-travel'));
+});
+
+test('automatic HUD samples keep the current label separate from the prior label and next stop', () => {
+  let heartbeat, sample;
+  const next = { querySelector: selector => ({
+    '.battle-goal':{ textContent:'홍대·대흥' }, '.battle-range':{textContent:'4.7km'}
+  })[selector] };
+  const label = {textContent:'이전순화동\n홍대·대흥4.7km', querySelector: selector => ({
+    '.battle-here':{textContent:'순화동'}, '.battle-next:not([hidden])':next
+  })[selector]};
+  const context = { location:{origin:production}, performance:{now:()=>1}, Document:class {},
+    document:{ hidden:false, querySelector: s=>s === '#battle-destination:not([hidden])' ? label : null,
+      addEventListener(){}, querySelectorAll:()=>[] },
+    addEventListener(){}, requestAnimationFrame(){}, setInterval: cb=>{ heartbeat=cb; },
+    __lqObserve: async row=>{sample=row;} };
+  context.top=context.window=context;
+  runInNewContext('(' + instrumentPage.toString() + ')({full:true,origin:location.origin})',context);
+  heartbeat();
+  assert.equal(sample.destination,'순화동');
+  assert.equal(sample.nextStop,'홍대·대흥');
+  assert.equal(sample.remainingKm,4.7);
 });
 
 test('capture windows do not erase a visible stall away from the screenshot', () => {

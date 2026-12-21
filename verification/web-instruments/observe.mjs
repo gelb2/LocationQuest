@@ -18,6 +18,84 @@ export function errorType(error) {
   return /^[a-z]{1,40}Error$/iu.test(error.name) ? error.name : 'Error';
 }
 
+// Keep only fixed WebGL tokens and counts. Console messages may also contain
+// URLs, source labels, driver identifiers and arbitrary page text.
+const glMethods = new Map([
+  'drawElements', 'drawArrays', 'drawRangeElements', 'drawArraysInstanced', 'drawElementsInstanced',
+  'drawArraysInstancedANGLE', 'drawElementsInstancedANGLE', 'bindBuffer', 'bufferData', 'bufferSubData',
+  'copyBufferSubData', 'getBufferSubData', 'vertexAttribPointer', 'vertexAttribIPointer', 'vertexAttribDivisor',
+  'bindVertexArray', 'bindTexture', 'texImage2D', 'texImage3D', 'texSubImage2D', 'texSubImage3D',
+  'framebufferTexture2D', 'blitFramebuffer', 'readPixels', 'useProgram', 'linkProgram', 'compileShader'
+].map(name => [name.toLowerCase(), name]));
+
+export function graphicsError(text) {
+  const code = /\b(?:GL_|WebGL:\s*)(INVALID_(?:OPERATION|VALUE|ENUM|FRAMEBUFFER_OPERATION))\b/iu.exec(text);
+  const failure = code ? 'GL_' + code[1].toUpperCase()
+    : /\b(?:CONTEXT_LOST_WEBGL|context lost|lost context)\b/iu.test(text) ? 'CONTEXT_LOST_WEBGL'
+    : /\b(?:GL_OUT_OF_MEMORY|out of memory)\b/iu.test(text) ? 'out-of-memory'
+    : /\bbuffer is not big\b/iu.test(text) ? 'buffer-too-small'
+    : /\b(?:GL_|WebGL:\s*)INVALID_/iu.test(text) ? 'GL_INVALID' : null;
+  if (!failure) return null;
+  const result = { code: failure };
+  // Match the method following the error, not a substring of a URL or user text.
+  const detail = code ? text.slice(code.index + code[0].length, code.index + code[0].length + 512) : '';
+  const api = /^\s*:\s*(?:gl)?([a-z0-9]{1,40})\s*(?:\(\))?\s*:/iu.exec(detail);
+  const method = api && glMethods.get(api[1].toLowerCase());
+  if (!method) return result;
+  result.method = method;
+  const reason = detail.slice(api[0].length).trimStart();
+  if (/^vertex buffer is (?:not big enough|too small)/iu.test(reason)) result.reason = 'vertex-buffer-too-small';
+  else if (/^(?:index|element array) buffer is (?:not big enough|too small)/iu.test(reason)) result.reason = 'index-buffer-too-small';
+  else if (/^no (?:valid )?program/iu.test(reason)) result.reason = 'no-program';
+  else if (/^no (?:element array |array )?buffer/iu.test(reason)) result.reason = 'no-buffer';
+  else if (/^(?:framebuffer is incomplete|incomplete framebuffer)/iu.test(reason)) result.reason = 'incomplete-framebuffer';
+  else if (/^(?:attempt to access out of bounds|range out of bounds|buffer overflow)/iu.test(reason)) result.reason = 'out-of-bounds';
+  const fetch = /^vertex fetch requires (\d{1,10}), but attribs only supply (\d{1,10})(?=[., ]|$)/iu.exec(reason);
+  if (fetch && +fetch[1] <= 0xffffffff && +fetch[2] <= 0xffffffff) {
+    result.reason = 'vertex-fetch';
+    result.required = +fetch[1];
+    result.available = +fetch[2];
+  }
+  // Only a complete parenthesized list after a known buffer error is eligible.
+  const fields = /^(?:vertex|index|element array) buffer is (?:not big enough|too small)(?: for the draw call)?\.?\s*\(([^()]{1,160})\)\.?$/iu.exec(reason);
+  if (fields) {
+    const parts = fields[1].split(',').map(s => /^\s*(attribute|count|offset|stride|required|available|size)\s*[:=]\s*(\d{1,10})\s*$/iu.exec(s));
+    if (parts.every(m => m && +m[2] <= 0xffffffff)) {
+      for (const [, name, value] of parts) result[name.toLowerCase()] = +value;
+    }
+  }
+  return result;
+}
+
+// Cap individual records, but keep totals and the time range of each
+// operation. A burst of console errors must not hide later page exceptions.
+export function graphicsCounter(log, elapsed) {
+  const groups = new Map();
+  let total = 0, overflow = 0;
+  return {
+    record(text) {
+      const event = graphicsError(text);
+      if (!event) return false;
+      total++;
+      const { code, method, reason } = event;
+      const key = [code, method, reason].join('/');
+      const ms = elapsed();
+      let group = groups.get(key);
+      if (!group && groups.size < 32) {
+        group = { code, method, reason, firstMs: ms, count: 0 };
+        groups.set(key, group);
+      }
+      if (group) { group.count++; group.lastMs = ms; }
+      else overflow++;
+      if (total <= 35 || group?.count === 1) log('graphics-error', { ...event, ordinal: total });
+      return true;
+    },
+    flush() {
+      if (total) log('graphics-counts', { total, overflow, groups: [...groups.values()] });
+    }
+  };
+}
+
 export function distribution(values) {
   if (!values.length) return { count: 0, p95: null, max: null };
   const sorted = [...values].sort((a, b) => a - b);
@@ -55,7 +133,8 @@ export async function watch(page, config, store, monitor, cdp) {
   const { elapsed, log } = store;
   let last, lastAt, frameAt, renderAt, changeAt, snapshotAt, hidden, began, previous, stalled, ended = false;
   let previousSample, musicAt, prevNote = 0, failures = 0, samples = 0, changes = 0, musicMoves = 0, contextLoss = 0;
-  let imageSince;
+  let imageSince, pageFailures = 0;
+  const graphics = graphicsCounter(log, elapsed);
   const failedRequests = new Map();
   const mediaFrames = new WeakMap();
   let mediaSequence = 0;
@@ -130,12 +209,11 @@ export async function watch(page, config, store, monitor, cdp) {
   page.on('crash', () => log('crash', { lastAt, frameAt, renderAt, changeAt }));
   page.on('pageerror', error => {
     failures++;
-    if (failures <= 35) log('page-error', { name: errorType(error), lastAt, renderAt,
+    if (++pageFailures <= 35) log('page-error', { name: errorType(error), lastAt, renderAt,
       source: error.stack?.match(/[a-z0-9._-]+\.js:\d+:\d+/iu)?.[0] });
   });
   page.on('console', message => {
-    const code = message.text().match(/GL_INVALID_\w+|WebGL: INVALID_\w+|CONTEXT_LOST_WEBGL|context lost|out of memory|buffer is not big/iu)?.[0];
-    if (code && failures++ < 35) log('graphics-error', { code });
+    if (!ended && graphics.record(message.text())) failures++;
   });
   page.on('response', response => {
     const u = new URL(response.url());
@@ -201,7 +279,9 @@ export async function watch(page, config, store, monitor, cdp) {
         tiles: [...tiles], incomplete: Object.fromEntries(failedRequests), last };
     },
     async stop() {
+      if (ended) return;
       ended = true;
+      graphics.flush();
       for (const t of timers) clearInterval(t);
       if (running.size) await Promise.race([Promise.allSettled(running), new Promise(resolve => setTimeout(resolve, 1200))]);
     }

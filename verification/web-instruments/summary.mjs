@@ -2,7 +2,7 @@ import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { distribution } from './observe.mjs';
-import { assess } from './assess.mjs';
+import { assess, musicStep } from './assess.mjs';
 
 /** Ignore only an interrupted final write. Invalid complete records are evidence errors. */
 export function eventsOf(text) {
@@ -70,6 +70,34 @@ export function chromeStats(rows, postGc) {
   };
 }
 
+// The manual retry request precedes Playwright's click. A successful click
+// need not restore playback. Record only progress validated on the same
+// provider and track. Older traces lack a click receipt; never invent one.
+export function musicRetries(rows) {
+  const attempts = [];
+  let error, attempt, previous;
+  for (const row of rows) {
+    if (row.kind === 'player-error') {
+      error = row;
+      attempt = undefined;
+    } else if (row.kind === 'music-retry') {
+      attempt = { retry: row.retry, requestedMs: row.ms, clickedMs: null, errorMs: error?.ms ?? null,
+        priorSeconds: error?.lastTime ?? null, resumed: null };
+      attempts.push(attempt);
+      previous = error = undefined;
+    } else if (row.kind === 'music-clicked' && attempt && row.retry === attempt.retry) {
+      attempt.clickedMs = row.ms;
+    } else if (row.kind === 'sample' && attempt && !attempt.resumed) {
+      if (musicStep(previous, row) === 'advanced') {
+        attempt.resumed = { firstMs: previous.ms, secondMs: row.ms, generation: row.music.generation,
+          firstSeconds: previous.music.player.seconds, secondSeconds: row.music.player.seconds };
+      }
+      previous = row;
+    }
+  }
+  return attempts;
+}
+
 export function summarize(events) {
   const start = events.find(e => e.kind === 'start')?.ms;
   const finish = events.find(e => e.kind === 'finish')?.ms;
@@ -106,7 +134,10 @@ export function summarize(events) {
       processes.set(p.pid, data);
     }
   }
+  const graphics = events.find(e => e.kind === 'graphics-counts');
   return { start, finish, duration: ((finish ?? rows.at(-1)?.ms) - start) / 1000, frameGaps: distribution(gaps),
+    musicRetries: musicRetries(rows),
+    graphics: graphics && { total: graphics.total, overflow: graphics.overflow, groups: graphics.groups },
     samples: samples.length, hidden: samples.length - running.length, cells, visits,
     frameTiming: timing(samples, shots, start), endResources: resourceSample(running.at(-1), start),
     cdp: chromeStats(rows, events.find(e => e.kind === 'post-gc')),

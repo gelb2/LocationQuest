@@ -215,8 +215,16 @@ export function instrumentPage({ full, origin }) {
       Object.assign(m, { audio, devices, resources, lost, restored, longTasks, longestTask,
         renderer: r && { ...r.info.memory, programs: r.info.programs?.length, calls: r.info.render.calls,
           lost: r.getContext().isContextLost(), width: r.domElement.width, height: r.domElement.height },
-        tiles: b?.field?.tiles?.size, destination: document.querySelector('#battle-destination')?.textContent?.trim().split('\n')[0]?.slice(0, 32),
+        tiles: b?.field?.tiles?.size,
         mediaElements: document.querySelectorAll('video,audio').length });
+      // The HUD keeps the previous label during a crossfade. Its entire
+      // textContent joins the old and new names and can omit the next stop.
+      const place = document.querySelector('#battle-destination:not([hidden])');
+      const next = place?.querySelector('.battle-next:not([hidden])');
+      const rangeText = next?.querySelector('.battle-range')?.textContent?.trim();
+      m.destination = place?.querySelector('.battle-here')?.textContent?.trim().slice(0, 32);
+      m.nextStop = next?.querySelector('.battle-goal')?.textContent?.trim().slice(0, 32);
+      if (/^\d{1,4}\.\dkm$/u.test(rangeText)) m.remainingKm = Number(rangeText.slice(0, -2));
     }
     const value = b?.view?.tank;
     if (value && b.world?.frame?.at) {

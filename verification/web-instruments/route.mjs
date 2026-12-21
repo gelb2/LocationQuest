@@ -58,6 +58,7 @@ export async function retryMusic(page, number, log) {
   log('music-retry', { retry: number });
   try {
     await clicked.click({ timeout: 2500 });
+    log('music-clicked', { retry: number });
     return true;
   } finally {
     await page.evaluate(() => { if (document.activeElement?.closest('.music-player')) document.activeElement.blur(); });
