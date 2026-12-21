@@ -54,6 +54,8 @@ function mount(t) {
 
 test('중간에 경로를 바꾸고 이어서 열면 새로 길을 잡은 자리와 남은 경유지를 복원한다', t => {
   const { position, at, hud, nav, places } = mount(t);
+  globalThis.history = { state: { argosOperation: { metres: 9999 }, keep: true }, replaceState(value) { this.state = value; } };
+  t.after(() => { delete globalThis.history; });
   position.x += 900;
   hud.set([{ at: [position.x, position.z + 360], name: '정류장' }]);
   const saved = readOperation(localStorage);
@@ -61,6 +63,38 @@ test('중간에 경로를 바꾸고 이어서 열면 새로 길을 잡은 자리
   assert.equal(saved.origin.id, undefined);
   assert.deepEqual(restoreStops(saved.stops, saved.origin, places).map(s => s.name), ['정류장', '신림동']);
   assert.equal(nav.stops.length, 2);
+  assert.equal(history.state.keep, true);
+  assert.deepEqual(history.state.argosOperation.stops, saved.stops);
+  assert.deepEqual(history.state.argosOperation.origin.at, at());
+  assert.equal(history.state.argosOperation.metres, undefined);
+});
+
+test('신림동에서 돌아갈 때 큰 지도를 열었다 닫거나 다음 길을 바꿔도 을지로에서 먼저 정차한다', async t => {
+  const { places, hud, nav, scan } = mount(t);
+  const arrive = (id, detail) => window.dispatchEvent(new CustomEvent('lq:argos-' + id, { detail }));
+  const end = places.get(sillim), start = places.get(euljiro), first = places.get(hongdae);
+  nav.stops = [end];
+  scan(sillim);
+  assert.equal(nav.canDepart(end), false);
+  arrive('reboot', { count: 1 });
+  nav.stops = nav.onArrival(end);
+  hud.set(nav.stops.slice());
+  assert.deepEqual(nav.stops, [start]);
+  hud.set([first, end]);
+  assert.deepEqual(nav.stops, [start]);
+  const held = hud.checkpoint();
+  assert.equal(held.returning, true);
+  assert.deepEqual(held.nextRound.stops, [euljiro, hongdae, sillim]);
+  hud.start(undefined, held);
+  assert.deepEqual(nav.stops, [start]);
+  scan(euljiro);
+  window.addEventListener('lq:argos-route-selected', event => arrive('route-printed', event.detail), { once: true });
+  arrive('euljiro-ready');
+  assert.equal(nav.canDepart(start), false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(nav.canDepart(start));
+  assert.deepEqual(nav.onArrival(start), [first, end]);
+  assert.equal(hud.checkpoint().nextRound, undefined);
 });
 
 test('홍대 출발 뒤 다음 회차를 이어서 열면 을지로가 새 출발점이고 원래 출발점은 경유지로만 남는다', async t => {

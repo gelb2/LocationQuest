@@ -2,7 +2,7 @@
 import { epsg5186 } from '../mapped/tile-index.js';
 import { argosPlans, routeDistance } from './argos-plans.js';
 import { readNavigationProgress } from './argos-run.js';
-import { loadDongs } from './navigation-dongs.js';
+import { roadSession } from './road-session.js';
 import { mapDongLabels } from './navigation-map-labels.js';
 import { fitMap, mapPlaces } from './navigation-map-places.js';
 import { defaultOrigin, encodeStop, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
@@ -10,20 +10,58 @@ import './operation.css';
 
 const routeIds = ['short', 'middle', 'long', 'custom'];
 
-export function openOperation({ index, city, base, center, preview }) {
+function operationFrame(index) {
   const { west, north } = index.grid;
-  const frame = { point(lon, lat) {
+  return { point(lon, lat) {
     const [east, y] = epsg5186(lon, lat);
     return [east - west, north - y];
   } };
-  const argos = argosPlans(frame), first = defaultOrigin(argos), presets = new Map(argos.candidates.map(stop => [stop.id, stop]));
+}
+
+const requestPlans = (roads, from, plans) => roads.request({
+  from: from.at, plans: plans.map(plan => plan.stops.map(stopToRoad)),
+});
+
+export async function prepareOperation({ index, base, signal }) {
+  signal?.throwIfAborted();
+  const frame = operationFrame(index);
+  const argos = argosPlans(frame), first = defaultOrigin(argos);
+  const plans = [...presetsFromStart(argos, first), { id: 'custom', stops: [argos.final] }];
+  const roads = roadSession(base);
+  signal?.addEventListener('abort', roads.close, { once: true });
+  try {
+    const [raster, dongs, defaults] = await Promise.all([
+      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans),
+    ]);
+    signal?.throwIfAborted();
+    if (!dongs || !raster?.image || !raster.large || defaults.snapped?.length !== 2 ||
+        !defaults.snapped.every(Number.isFinite) || defaults.routes?.length !== plans.length ||
+        !defaults.routes.every((route, i) => Number.isFinite(route.metres) && route.paths?.length === plans[i].stops.length)) {
+      throw new Error('서울 작전 지도와 경로를 준비하지 못했습니다.');
+    }
+    performance.mark('작전 지도 준비 완료');
+    return { frame, argos, first, roads, raster, dongs, defaults, origin: defaults.snapped, signal };
+  } catch (error) {
+    signal?.removeEventListener('abort', roads.close);
+    roads.close();
+    throw error;
+  }
+}
+
+export async function openOperation({ index, city, base, center, preview, prepared }) {
+  const own = !prepared || prepared.signal?.aborted;
+  const assets = own ? await prepareOperation({ index, base }) : prepared;
+  try { return await chooseOperation(assets, city, center, preview); }
+  finally { if (own) assets.roads.close(); }
+}
+
+function chooseOperation({ frame, argos, first, roads, raster, dongs, defaults }, city, center, preview) {
+  const presets = new Map(argos.candidates.map(stop => [stop.id, stop]));
   let storage;
   try { storage = localStorage; } catch {}
   const saved = readOperation(storage), progress = readNavigationProgress(storage, presets);
   const initial = center ? { at: frame.point(center[1], center[0]), name: '지금 자리' } : first;
   const controller = new AbortController();
-  const worker = new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' });
-  const url = new URL(base + 'navigation/roads.bin.gz', location.href).href;
   const dialog = document.createElement('dialog');
   dialog.className = 'argos-operation'; dialog.setAttribute('aria-labelledby', 'argos-operation-title');
   dialog.innerHTML = `
@@ -51,8 +89,8 @@ export function openOperation({ index, city, base, center, preview }) {
   const labels = mapDongLabels(ctx, places, argos.candidates, visited);
   let desktopLabels;
   const clock = operationClock(performance.now());
-  let origin = initial, fresh = true, selected = 'middle', custom = [], resumed, rows, snapped, result, dongs, customMode = false;
-  let currentId = 0, defaultRoute, expired = false, timer, raster, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
+  let origin = initial, fresh = false, selected = 'middle', custom = [], resumed, rows, snapped, result, customMode = false;
+  let currentId = 0, expired = false, timer, failed = false, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
   const choices = ['짧은 길', '중간 길', '긴 길', '직접 짜기'].map((title, i) => {
     const button = document.createElement('button');
     button.type = 'button'; button.dataset.plan = routeIds[i];
@@ -158,9 +196,6 @@ export function openOperation({ index, city, base, center, preview }) {
     if (customMode && resumed?.plan === 'custom') resumed = undefined;
     compute();
   }
-  function send(id, from, plans) {
-    worker.postMessage({ url, id, from: from.at, plans: plans.map(plan => plan.stops.map(stopToRoad)) });
-  }
   let plans;
   let previewed;
   function prepareOrigin(at = origin.at) {
@@ -172,40 +207,46 @@ export function openOperation({ index, city, base, center, preview }) {
     const stops = resumed?.plan === 'custom' ? resumed.stops : operationStops(custom, origin, argos.final);
     plans = [...presetsFromStart(argos, origin, resumed), { id: 'custom', stops }];
     rows = snapped = undefined;
-    prepareOrigin();
-    send(++currentId, origin, plans);
+    failed = false;
+    const id = ++currentId;
+    if (origin === first && !resumed && custom.length === 0) {
+      snapped = defaults.snapped;
+      rows = defaults.routes;
+      prepareOrigin(snapped);
+    } else {
+      prepareOrigin();
+      requestPlans(roads, origin, plans).then(data => {
+        if (id !== currentId || controller.signal.aborted) return;
+        snapped = data.snapped; rows = data.routes; prepareOrigin(snapped); drawChoices(); paint();
+      }, () => {
+        if (id !== currentId || controller.signal.aborted) return;
+        failed = true;
+        clock.stop(); clearInterval(timer);
+        log.textContent = '경로를 찾지 못했습니다. 출발점을 다시 선택하세요.';
+        drawChoices();
+      });
+    }
     drawChoices(); paint();
   }
   function drawChoices() {
     clear.hidden = !customMode;
     originButton.setAttribute('aria-pressed', String(!customMode));
     if (saved) {
-      find('[data-resume]').setAttribute('aria-pressed', String(!fresh));
+      find('[data-resume]').setAttribute('aria-pressed', String(Boolean(resumed)));
       find('[data-fresh]').setAttribute('aria-pressed', String(fresh));
     }
     find('.operation-edit strong').textContent = origin.name;
     for (const [i, { button, detail, list }] of choices.entries()) {
       const stops = plans[i].stops, metres = rows?.[i]?.metres;
       button.setAttribute('aria-pressed', String(routeIds[i] === selected));
-      detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stops.length + '곳' : rows ? '경로 없음' : '계산 중';
+      detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stops.length + '곳' : rows || failed ? '경로 없음' : '계산 중';
       list.textContent = stops.map(stop => stop.name).join(' → ');
     }
     go.disabled = !Number.isFinite(rows?.[routeIds.indexOf(selected)]?.metres);
     showSelection();
   }
-  worker.onmessage = ({ data }) => {
-    if (data.map) { raster = data.map; measure.observe(map); return; }
-    if (data.id === 0) {
-      if (Number.isFinite(data.routes?.[0].metres)) defaultRoute = [data.snapped, data.routes[0]];
-      if (expired && defaultRoute) deploy(first, presetsFromStart(argos, first)[1], defaultRoute[0], defaultRoute[1], true);
-      return;
-    }
-    if (data.id !== currentId) return;
-    if (!data.routes) { log.textContent = '도로망을 열 수 없습니다.'; return; }
-    snapped = data.snapped; rows = data.routes; prepareOrigin(snapped); drawChoices(); paint();
-  };
   function showSelection() {
-    if (expired || clock.read(performance.now()) !== undefined) return;
+    if (failed || expired || clock.read(performance.now()) !== undefined) return;
     const i = routeIds.indexOf(selected), metres = rows?.[i]?.metres;
     const text = Number.isFinite(metres) ? operationLog({ origin, names: plans[i].stops.map(stop => stop.name), metres }).join('\n')
       : '> ORIGIN_SET: ' + origin.name;
@@ -224,11 +265,11 @@ export function openOperation({ index, city, base, center, preview }) {
     }
     expired = true; clock.stop(); clearInterval(timer);
     log.textContent = '> NO INPUT. AUTONOMOUS ROUTE ENGAGED.';
-    if (defaultRoute) deploy(first, presetsFromStart(argos, first)[1], defaultRoute[0], defaultRoute[1], true);
+    deploy(first, presetsFromStart(argos, first)[1], defaults.snapped, defaults.routes[1], true);
   }
   function deploy(start, plan, at, route, auto = false) {
     const next = route.paths.flat().find(point => Math.hypot(point[0] - at[0], point[1] - at[1]) >= 1);
-    result = { fresh: auto || fresh, automatic: auto, origin: { id: start.id, at, name: start.name },
+    result = { fresh, automatic: auto, origin: { id: start.id, at, name: start.name },
       plan: plan.id, stops: plan.stops.map(encodeStop), names: plan.stops.map(stop => stop.name),
       metres: route.metres, yaw: next ? Math.atan2(next[0] - at[0], next[1] - at[1]) : Math.PI };
     dialog.close();
@@ -255,13 +296,11 @@ export function openOperation({ index, city, base, center, preview }) {
     };
     find('[data-fresh]').onclick = () => { fresh = true; origin = initial; selected = 'middle'; customMode = false; custom = []; resumed = undefined; compute(); };
   }
-  loadDongs(base, [0, 0], controller.signal).then(atlas => { dongs = atlas; });
-  worker.postMessage({ url, map: true });
-  send(0, first, [presetsFromStart(argos, first)[1]]);
+  measure.observe(map);
   compute(); dialog.showModal(); updateClock();
   timer = setInterval(updateClock, 100);
   return new Promise(resolve => dialog.addEventListener('close', () => {
-    clearInterval(timer); controller.abort(); worker.terminate(); measure.disconnect();
-    raster?.image.close(); raster?.large.close(); dialog.remove(); resolve(result);
+    clearInterval(timer); controller.abort(); measure.disconnect();
+    dialog.remove(); resolve(result);
   }, { once: true }));
 }

@@ -14,17 +14,19 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   const presets = argos?.candidates ?? gwangjuPresets(frame, starts);
   const contains = (x, z) => Object.hasOwn(index.tiles, frame.at(x, z));
   const controller = new AbortController(), { position } = tank;
-  const dongs = loadDongs(base, nav.grid, controller.signal);
+  const dongs = nav.dongs?.() ?? loadDongs(base, nav.grid, controller.signal);
   let areas, track, here = 0, goal, there = 0, activePlan;
   const name = (x, z) => areas?.name(areas.at(x, z)) ?? '';
   const nameStops = stops => { if (areas) for (const stop of stops) stop.name ||= name(...stop.at); };
-  let departure, deployment, deploy, visited, storage, progress;
+  let departure, deployment, deploy, visited, storage, progress, nextRound, startPlace;
   let completed = false;
   let selectedStops = [];
   const visitedPoints = [];
   const withDestination = stops => argos ? withFinal(stops, argos.final) : stops;
+  const afterReturn = order => [startPlace, ...order.filter(stop => stop.id !== euljiro)];
   function remaining(order, plan) {
     if (!argos) return order;
+    if (departure?.returning) return afterReturn(order);
     if ((plan && plan === activePlan) || sameStops(order, selectedStops) || sameStops(order, nav.stops)) return nav.stops;
     return continueRoute(order, stop => stop.id ? visited(stop.id) : visitedPoints.some(point => sameStop(point, stop)),
       position, tank.rotation.y);
@@ -32,6 +34,14 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   function set(stops, plan, opening = false) {
     const order = withDestination(stops);
     const selected = plan ?? argos?.plans.find(candidate => sameStops(candidate.stops, order))?.id;
+    if (!opening && departure?.returning) {
+      if (!plan && sameStops(stops, nav.stops)) return;
+      // 복귀를 마쳐야 다음 회차가 시작된다. 지금 선택한 길은 을지로에서 출발한다.
+      nextRound = { id: selected ?? 'custom', stops: afterReturn(order) };
+      nameStops(nextRound.stops);
+      departure.reselect();
+      return;
+    }
     const pending = opening ? order : remaining(order, selected);
     if (pending === nav.stops) return;
     departure?.cancel();
@@ -45,8 +55,12 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     // 새 길은 지금 선 도로에서 출발한다. 이전 출발점과 남은 구간을 섞으면 이어서 할 때 되돌아간다.
     const { x, z } = position;
     const origin = { id: start?.id, name: start?.name || name(x, z) || '출발점', at: [x - nav.grid[0], z - nav.grid[1]] };
-    deployment = { ...deployment, origin, plan: activePlan ?? 'custom', stops: packStops(stops, nav.grid) };
+    deployment = { origin, fresh: false, automatic: false, plan: activePlan ?? 'custom',
+      stops: packStops(stops, nav.grid), names: stops.map(stop => stop.name), yaw: tank.rotation.y };
     saveOperation(storage, deployment);
+    if (globalThis.history?.state?.argosOperation) {
+      history.replaceState({ ...history.state, argosOperation: deployment }, '');
+    }
   }
   const follow = plan => set(plan.stops, plan.id);
   const address = destinationQuery(query.get('to'), frame, contains, name);
@@ -59,10 +73,11 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     const run = argosRun(presets, storage, emit, query.get('argos') === 'reset' && !history.state?.mapRecovery, canFinish);
     progress = run.progress;
     const byId = new Map(presets.map(place => [place.id, place]));
-    const startPlace = byId.get(euljiro);
+    startPlace = byId.get(euljiro);
     visited = id => Boolean(run.progress.visits[id]);
     deploy = operation => {
       deployment = operation;
+      nextRound = undefined;
       departure.cancel();
       run.deploy(operation.fresh);
       if (operation.automatic) field.lockDrive(false);
@@ -81,7 +96,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       const atlas = await dongs;
       return order.map(stop => stop.name || atlas?.name(atlas.at(...stop.at)) || '경유지');
     }, emit, first => first.id !== euljiro && insidePlace(startPlace, position.x, position.z) ? startPlace.name : undefined);
-    departure = argosDeparture(startPlace, () => autoPlan(argos.plans, run.progress), nav.onSelected);
+    departure = argosDeparture(startPlace, () => nextRound ?? autoPlan(argos.plans, run.progress), nav.onSelected);
     function returnToEuljiro(cleared) {
       completed = cleared;
       activePlan = undefined;
@@ -91,12 +106,14 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     const laps = argosLaps(run, argos.final, returnToEuljiro, emit, () => activePlan, canFinish);
     checkpoint = () => ({
       deployment, plan: activePlan, returning: departure.returning, completed,
+      nextRound: nextRound && { id: nextRound.id, stops: packStops(nextRound.stops, nav.grid) },
       stops: packStops(nav.stops, nav.grid), selected: packStops(selectedStops, nav.grid),
       visited: packStops(visitedPoints, nav.grid), scanned: presets.filter(place => run.scanned(place.id)).map(place => place.id),
     });
     resume = saved => {
       deployment = saved.deployment;
       activePlan = saved.plan;
+      if (saved.nextRound) nextRound = { id: saved.nextRound.id, stops: unpackStops(saved.nextRound.stops, byId, nav.grid) };
       selectedStops = unpackStops(saved.selected, byId, nav.grid);
       visitedPoints.push(...unpackStops(saved.visited, byId, nav.grid));
       const stops = saved.returning ? returnToEuljiro(saved.completed) : unpackStops(saved.stops, byId, nav.grid);
@@ -107,6 +124,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       if (!stop.id) visitedPoints.push(stop);
       const plan = departure.take(stop);
       if (!plan) return laps.arrived(stop);
+      nextRound = undefined;
       activePlan = plan.id;
       selectedStops = plan.stops;
       const next = plan.stops.slice(1);
@@ -147,11 +165,14 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   const mini = smallMap(field, frame, contacts, argos?.final);
   const routes = { set, remaining: (stops, plan) => remaining(withDestination(stops), plan), chosen: () => activePlan };
   const large = largeMap(nav, mini.button, name, contains, routes, contacts, mapPlaces(city, frame, nav.grid), presets, argos, visited);
-  mini.button.addEventListener('click', () => {
-    mapRoads(base, nav.grid, controller.signal).then(data => {
-      if (!controller.signal.aborted) large.roads(data);
-    }).catch(() => {});
-  }, { once: true });
+  let overlay;
+  function prepare() {
+    return overlay ??= mapRoads(base, nav.grid, controller.signal).then(data => {
+      controller.signal.throwIfAborted();
+      large.roads(data);
+    }).catch(error => { overlay = undefined; throw error; });
+  }
+  mini.button.addEventListener('click', () => { prepare().catch(() => {}); });
   nav.showMap();
   const show = locationLabel(document.getElementById('battle-destination'));
   const round = document.getElementById('battle-round');
@@ -164,7 +185,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     large.dongs(areas.labels);
   });
   return {
-    presets, set,
+    presets, set, prepare,
     get plans() { return argos?.plans; },
     get activePlan() { return activePlan; },
     follow, open: () => mini.button.click(),
@@ -187,7 +208,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       if (track) {
         const current = track(position.x, position.z, now);
         if (current !== here) { here = current; large.current(here, areas.name(here)); }
-        const stop = nav.stops[0];
+        const stop = nav.scanningStop ?? nav.stops[0];
         if (stop !== goal) { goal = stop; there = goal ? areas.at(...goal.at) : 0; }
         const next = nextDong(here, there, nav.paths.length > 0);
         const target = argos ? stop?.name || areas.name(there) : areas.name(next);

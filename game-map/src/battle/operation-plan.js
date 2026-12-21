@@ -17,6 +17,8 @@ export function readOperation(storage) {
 }
 
 export function saveOperation(storage, value) {
+  // 열 초 동안 입력이 없어서 출발해도 사용자가 저장한 길은 유지한다.
+  if (value.automatic && readOperation(storage)) return;
   const { origin, plan, stops } = value;
   try { storage?.setItem(key, JSON.stringify({ version: 1, origin, plan, stops })); } catch {}
 }
@@ -78,6 +80,6 @@ export function operationClock(now, duration = 10000) {
 export function operationLog({ automatic, origin, names, metres }) {
   return automatic ? ['> NO INPUT. AUTONOMOUS ROUTE ENGAGED.'] : [
     '> ORIGIN_SET: ' + origin.name,
-    '> ROUTE_SELECTED: ' + [origin.name, ...names].join(' → ') + ' (' + (metres / 1000).toFixed(1) + 'km)',
+    '> ROUTE_SELECTED: ' + [origin.name, ...names].join(' → ') + (Number.isFinite(metres) ? ' (' + (metres / 1000).toFixed(1) + 'km)' : ''),
   ];
 }

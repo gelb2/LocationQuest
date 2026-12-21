@@ -106,3 +106,16 @@ test('이전 출발점과 경로를 읽고 처음부터를 고르면 방문만 �
   assert.equal(argos.state.loops,2);
   assert(argos.state.chapters.has(4));
 });
+
+test('입력이 없어 을지로 중간 길로 시작해도 직접 정한 출발점과 경로는 덮지 않는다', () => {
+  const store = storage();
+  const auto = { origin: defaultOrigin(fixture), plan: 'middle', stops: ['sillim_dong'], automatic: true };
+  saveOperation(store, auto);
+  assert.equal(readOperation(store).plan, 'middle');
+  const chosen = { origin: hongdae, plan: 'long', stops: ['euljiro_3ga', 'sillim_dong'] };
+  saveOperation(store, chosen);
+  saveOperation(store, auto);
+  assert.deepEqual(readOperation(store).stops, chosen.stops);
+  assert.equal(readOperation(store).origin.id, hongdae.id);
+  assert.doesNotMatch(operationLog({ origin: hongdae, names: ['신림동'] }).join(''), /NaN|undefined/);
+});
