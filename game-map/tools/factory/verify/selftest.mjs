@@ -3,7 +3,7 @@
 //   node selftest.mjs [--tile -5_-5]
 // 종류 셋(자동 생성, 편집기 설정, 전용 모형)마다 여섯 가지: 높이 10% 다름, 한 층 모자람, 옆 건물 윤곽, 민무늬 벽, 문 없음, 명소를 일반 건물로.
 // 전용 모형은 부품 모형 JSON과 코드 모형(등록표)을 둘 다 쓴다. 고치는 값은 설정뿐이고 대조표의 값은 바뀌지 않는 것도 센다.
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as THREE from 'three';
@@ -18,6 +18,7 @@ const args = process.argv.slice(2);
 const tile = args.includes('--tile') ? args[args.indexOf('--tile') + 1] : '-5_-5';
 const work = mkdtempSync(join(tmpdir(), 'verify-selftest-'));
 
+process.once('exit', () => rmSync(work, { recursive: true, force: true }));
 const { scene } = loadScene(tile), { facts, shape } = loadTileInputs(tile);
 const k = await useKit();
 const bySource = new Map();
@@ -131,15 +132,15 @@ await expect('코드 모형 높이 20% 낮음', partsKey, set(pSettings, o => { 
 k.modelRegistry.delete(partsKey);
 await expect('등록표에 없는 코드 모형', partsKey, set(pSettings, o => { o.model = { id: 'code:selftest/absent' }; }), ['V8'], { extra: { landmark }, mustFix: false });
 
-// 21.3: 브이월드에 값이 있는데 채택 출처가 브이월드가 아니면 검증 전에 facts로 돌려보낸다. 같은 필지의 다른 도형 예외는 통과시킨다.
+// 21.3: 브이월드에 값이 있는데 채택 출처가 브이월드가 아니면 검증 전에 facts로 돌려보낸다. 다른 필지 정보로 이 도형의 수치를 덮어써도 같은 실패로 잡는다.
 {
   const key = baseline[0], entry = clone(facts.buildings[key]);
   const viol = clone(entry); viol.height.from = 'r'; viol.height.seen = [['v', 30, 'row1'], ['r', entry.height.use, 'x']];
   const exempt = clone(entry); exempt.height.from = 'N'; exempt.height.seen = [['v', 30, 'row1', 'other_building_on_parcel: 30m — 같은 필지에 도형 3개가 있고 이 도형(20㎡)은 대장 건축면적 300㎡의 본동이 아니라 본동 값을 받지 않음. 채택: 이웃 동']];
   const a = await verifyBuilding(jobOf(key, base[key], { entry: viol }));
   const b = await verifyBuilding(jobOf(key, base[key], { entry: exempt }));
-  const ok = a.returned === 'facts' && a.state === '뒤로 보냄' && b.returned !== 'facts';
-  rows.push({ label: '21.3 브이월드 값을 안 쓴 건물은 facts로, 필지 예외는 그대로', key, first: a.checks.F213 ? 'F213' : null, hit: ok, state: `${a.state}/${b.state}`, attempts: '' });
+  const ok = a.returned === 'facts' && a.state === '뒤로 보냄' && b.returned === 'facts' && b.state === '뒤로 보냄';
+  rows.push({ label: '같은 필지의 다른 건물과 값이 같아도 브이월드 대조를 생략하지 않는다', key, first: a.checks.F213 ? 'F213' : null, hit: ok, state: `${a.state}/${b.state}`, attempts: '' });
   wrong++; stayBack++; if (ok) { caught++; stayedBack++; }
 }
 

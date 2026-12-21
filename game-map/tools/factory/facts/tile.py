@@ -74,6 +74,13 @@ class Resources:
         user = OUT / "user.json"
         self.user = json.loads(user.read_text()) if user.exists() else {}
 
+    def close(self):
+        for handle in (self.register, self.shops, self.closed, self.more):
+            if handle is not None:
+                handle.db.close()
+        for buf in (self.ix.sf.shp, self.ix.sf.shx, self.ix.sf.dbf):
+            buf.close()
+
 
 def valid_polygon(parts):
     """A shapely geometry from [(outer, [holes])], repaired if it crosses itself. Returns (geometry or None, repaired)."""
@@ -864,7 +871,7 @@ def gather(i, b, blds, shapes, res, tile, ngii_for, n_rows, ngii_geoms, osm_for,
         if sibling_count > 1 and method == "footprint":
             note = None
     elif method == "other_building_on_parcel":
-        note = "필지의 본동이 아닌 도형: 대장·브이월드의 층수와 높이를 받지 않음"
+        note = "다른 건물의 대장 값은 제외하고 이 도형의 브이월드 층수와 높이를 씀"
     elif reg_rows:
         note = f"대장 행을 못 정함({method}): " + ", ".join(f"{r['serial']}" for r in ambiguous)
     annexes = [{"footprint": r["footprint"], "floors": r["floors"], "height": r["height"], "use": r["use"], "structure": r["structure"], "roof": r["roof"],

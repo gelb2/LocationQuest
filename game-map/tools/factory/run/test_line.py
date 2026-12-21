@@ -38,11 +38,11 @@ class Standing(Sandbox):
 
     def test_join(self):
         tile, count = standing.join(("0_0", self.root / "facts", self.root / "out", [str(self.root / "tiles")]))
-        self.assertEqual(count, {"filled": 1, "kept": 2})
+        self.assertEqual(count, {"filled": 1, "kept": 1})
         rows = json.loads(gzip.open(self.root / "out" / "0_0.json.gz").read())["buildings"]
         self.assertEqual([rows["gis_buildings/1"]["floors"]["use"], rows["gis_buildings/1"]["height"]["use"]], [9, 30.2])
         self.assertEqual(rows["gis_buildings/2"]["floors"]["use"], 1)
-        self.assertEqual([rows["gis_buildings/4"]["height"]["use"], rows["gis_buildings/5"]["height"]["use"]], [3.8, 7])
+        self.assertEqual([rows["gis_buildings/4"]["height"]["use"], rows["gis_buildings/5"]["height"]["use"]], [3.8, 98.6])
         self.assertEqual([rows["osm/way/3"]["use"]["use"], rows["osm/way/3"]["floors"]["use"]], ["공동주택", 9])
 
 

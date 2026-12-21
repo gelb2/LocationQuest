@@ -67,11 +67,13 @@ class Choose(unittest.TestCase):
         self.assertIn("height", e["empty"])
         self.assertIn("floors", e["empty"])
 
-    def test_other_building_on_parcel_gets_no_floors(self):
-        e = entry.build_entry(gather(props=props(floors=32, heightM=144.5), other_building=True), TABLE)
-        self.assertNotEqual(e["floors"]["from"], "v")
-        self.assertIn(["v", 32, "row1", "other_building_on_parcel"], coded(e["floors"]["seen"]))
-        self.assertEqual(e["height"]["from"], "x")
+    def test_row_keeps_its_own_measurements_on_shared_parcel(self):
+        for marker in ({"other_building": True}, {"replaced_reuse": {"source": "register"}}):
+            with self.subTest(marker=marker):
+                e = entry.build_entry(gather(props=props(floors=2, heightM=8.0), **marker), TABLE)
+                self.assertEqual((e["floors"]["use"], e["floors"]["from"]), (2, "v"))
+                self.assertEqual((e["height"]["use"], e["height"]["from"]), (8.0, "v"))
+                self.assertIn(["v", 2, "row1"], coded(e["floors"]["seen"]))
 
     def test_shop_floor_above_floors_rejects_floors(self):
         shops = [{"floor": 9, "cat1": "음식", "cat2": "", "cat3": "", "name": "a", "id": "1", "building_name": "", "road_address": "", "x": 0, "y": 0, "unit": "", "branch": "", "cat3_code": ""}]

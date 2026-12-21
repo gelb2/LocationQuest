@@ -69,14 +69,11 @@ def open_folder(folder, stem=None, encoding="cp949"):
     """A shapefile from a folder; the buffers are memory maps, kept alive by the object."""
     folder = Path(folder)
     shx = next(folder.glob(f"{stem or ''}*.shx"))
-    opened, maps = [], []
+    maps = []
     for suffix in (".shp", ".shx", ".dbf"):
-        stream = shx.with_suffix(suffix).open("rb")
-        opened.append(stream)
-        maps.append(mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ))
-    shape = Shapefile(*maps, encoding=encoding)
-    shape._keep = opened
-    return shape
+        with shx.with_suffix(suffix).open("rb") as stream:
+            maps.append(mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ))
+    return Shapefile(*maps, encoding=encoding)
 
 
 def open_zip(archive, member_part=None, encoding="cp949", inner=None):

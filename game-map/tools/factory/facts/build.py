@@ -297,8 +297,7 @@ def write_uses(result, examples):
 
 
 def vworld_priority(store, allowed=None):
-    """EDITOR-PLAN 21.3 over every building: a V-World floor count or height that is not 0 is the adopted value, unless the narrow
-    exception (the same values on a small shape beside a larger one on the parcel) took it. Returns the keys that break it."""
+    """Every positive V-World measurement has to match both the adopted value and the source."""
     bad = []
     for tile in store.tiles():
         if allowed is not None and grid.parse(tile) not in allowed:
@@ -308,10 +307,7 @@ def vworld_priority(store, allowed=None):
                 continue
             for field in ("floors", "height"):
                 row = next((r for r in e[field]["seen"] if r[0] == "v" and r[1] and r[1] > 0), None)
-                if row is None or e[field]["from"] == "v":
-                    continue
-                code = row[3].split(":")[0] if len(row) > 3 else ""
-                if code not in ("other_building_on_parcel", "replaced_by_newer_register", "too_many", "too_high", "not_whole"):
+                if row and (e[field]["from"] != "v" or e[field]["use"] != row[1]):
                     bad.append(f"{key}:{field}")
     return {"count": len(bad), "examples": bad[:10]}
 
