@@ -1,0 +1,158 @@
+// 정본: [웨이브](../../design/BATTLE-CANON.md#웨이브)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import { copyOf, gunDetail, levelsOf, recycleCopies } from './battle/unit-copy.js';
+
+function sample(id = 'first') {
+  const root = new T.Group(), turretGrp = new T.Group(), fill = new T.Mesh(), shadowMesh = new T.Mesh();
+  const wheel = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshStandardMaterial(), 1);
+  const trackShoeMesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshStandardMaterial(), 2);
+  root.position.set(1, 2, 3);
+  turretGrp.rotation.set(.3, .1, -.15, 'YZX');
+  wheel.userData.rolls = true;
+  wheel.instanceColor = new T.InstancedBufferAttribute(new Float32Array(3), 3);
+  levelsOf.set(wheel, [wheel.geometry, new T.BoxGeometry(), new T.BoxGeometry()]);
+  trackShoeMesh.setMatrixAt(0, new T.Matrix4().makeTranslation(3, 4, 5));
+  turretGrp.add(wheel);
+  root.add(turretGrp, fill, trackShoeMesh);
+  return { spec: { id }, root, fill, fillMat: fill.material, turretGrp, wheel, wheels: [wheel], trackShoeMesh, shadowMesh };
+}
+
+function stock(counts) {
+  const kinds = new Map(), owner = new Map(), enemies = [], wrecks = [], debris = [];
+  const pool = recycleCopies(kinds, owner, enemies, wrecks, debris);
+  const calls = [];
+  for (const [id, count] of Object.entries(counts)) {
+    const model = sample(id), free = [];
+    for (let i = 0; i < count; i++) {
+      const copy = copyOf(model, () => {});
+      copy.renew();
+      const renew = copy.renew;
+      copy.renew = () => { calls.push(copy.made); renew(); };
+      free.push(copy);
+    }
+    kinds.set(id, { free });
+  }
+  return { kinds, owner, enemies, wrecks, debris, pool, calls };
+}
+
+test('반납한 사본은 연결·자세·재질·거리 단계·바퀴와 인스턴스 행렬을 첫 출격 상태로 되돌린다', () => {
+  const model = sample(), copy = copyOf(model, () => {}), { made } = copy;
+  copy.renew();
+  const { root, turretGrp, fill, shadowMesh, wheel, trackShoeMesh } = made;
+  const pose = turretGrp.matrixWorld.clone(), shadow = shadowMesh.matrixWorld.clone();
+  const wheelColor = wheel.instanceColor, { other } = gunDetail(wheel);
+  copy.see(30, 1);
+  assert.equal(other.visible, true);
+  assert.notEqual(wheel.material, model.wheel.material);
+  made.wheels[0].rotation.x = 7;
+  copy.roll();
+  wheel.instanceColor = null;
+  wheel.material = new T.MeshBasicMaterial();
+  root.position.set(99, 0, 0);
+  root.visible = false;
+  turretGrp.removeFromParent();
+  turretGrp.position.y += 12;
+  turretGrp.rotation.set(2, 3, 1, 'XYZ');
+  turretGrp.scale.setScalar(2);
+  shadowMesh.position.y = 19;
+  made.fillMat.color.setHex(0);
+  fill.material = wheel.material;
+  trackShoeMesh.setMatrixAt(0, new T.Matrix4());
+  copy.renew();
+  assert.equal(turretGrp.parent, root);
+  assert.equal(turretGrp.rotation.order, model.turretGrp.rotation.order);
+  assert.deepEqual(turretGrp.quaternion.toArray(), model.turretGrp.quaternion.toArray());
+  assert.deepEqual(turretGrp.matrixWorld, pose);
+  assert.deepEqual(shadowMesh.matrixWorld, shadow);
+  assert.equal(root.visible, true);
+  assert.equal(wheel.material, model.wheel.material);
+  assert.equal(wheel.geometry, model.wheel.geometry);
+  assert.equal(wheel.instanceColor, wheelColor);
+  assert.equal(wheelColor.array[0], 0);
+  assert.equal(made.wheels[0].rotation.x, 0);
+  assert.equal(other.visible, false);
+  assert.equal(fill.material, made.fillMat);
+  assert.notEqual(fill.material, model.fillMat);
+  assert.deepEqual(fill.material.color, model.fillMat.color);
+  assert.deepEqual(trackShoeMesh.instanceMatrix.array, model.trackShoeMesh.instanceMatrix.array);
+  assert.equal(trackShoeMesh.visible, true);
+  copy.see(30, 1);
+  assert.equal(other.visible, true);
+});
+
+test('잔해·그림자·분리된 부품이 남은 사본은 마지막 소유자가 놓을 때까지 반납하지 않는다', () => {
+  const { pool, enemies, owner, kinds, wrecks, debris, calls } = stock({ first: 1 });
+  const made = pool.take({ id: 'first' }), { root, turretGrp, shadowMesh } = made;
+  const group = new T.Group();
+  group.add(root, turretGrp, shadowMesh);
+  enemies.push({ root });
+  wrecks.push({ root });
+  debris.push({ mesh: turretGrp });
+  for (const release of [() => root.removeFromParent(), () => shadowMesh.removeFromParent(),
+    () => enemies.pop(), () => wrecks.pop(), () => turretGrp.removeFromParent(), () => debris.pop()]) {
+    pool.collect();
+    pool.prepareOne();
+    assert.equal(kinds.get('first').free.length, 0);
+    assert.equal(owner.size, 1);
+    assert.equal(calls.length, 0);
+    release();
+  }
+  pool.collect();
+  pool.prepareOne();
+  assert.equal(owner.size, 0);
+  assert.equal(kinds.get('first').free.length, 1);
+  assert.equal(calls[0], made);
+  assert.equal(turretGrp.parent, root);
+});
+
+test('첫 출격과 반납 순서를 보존하고 한 번에 한 사본만 준비한다. 즉시 재요청하면 그 자리에서 준비한다', () => {
+  const { pool, owner, kinds, calls } = stock({ first: 7, second: 8 });
+  const a = { id: 'first' }, b = { id: 'second' };
+  const before = kinds.get(a.id).free.map(copy => copy.made);
+  const first = pool.take(a), second = pool.take(a), third = pool.take(b);
+  assert.equal(first, before.at(-1));
+  assert.equal(second, before.at(-2));
+  assert.equal(calls.length, 0);
+  pool.collect();
+  assert.equal(owner.size, 0);
+  assert.equal(kinds.get(a.id).free.length, 7);
+  assert.equal(kinds.get(b.id).free.length, 8);
+  assert.equal(pool.take(a), second);
+  assert.deepEqual(calls, [second]);
+  pool.prepareOne();
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1], first);
+  assert.equal(pool.take(a), first);
+  assert.equal(calls.length, 2);
+  pool.prepareOne();
+  assert.equal(calls[2], third);
+  assert.equal(pool.take(b), third);
+  pool.prepareOne();
+  assert.equal(calls.length, 3);
+  assert.equal(owner.size, 3);
+  assert.equal(kinds.get(a.id).free.length, 5);
+  assert.equal(kinds.get(b.id).free.length, 7);
+});
+
+test('초기화가 실패하면 사본을 잃거나 빌려주지 않고 같은 사본으로 다시 시도한다', () => {
+  const { pool, owner, kinds } = stock({ first: 1 });
+  const spec = { id: 'first' }, made = pool.take(spec);
+  assert.equal(pool.take(spec), undefined);
+  pool.collect();
+  const free = kinds.get(spec.id).free, copy = free[0], renew = copy.renew;
+  copy.renew = () => { throw new Error('초기화 실패'); };
+  assert.throws(() => pool.prepareOne(), /초기화 실패/);
+  assert.throws(() => pool.take(spec), /초기화 실패/);
+  assert.equal(free.length, 1);
+  assert.equal(owner.size, 0);
+  copy.renew = renew;
+  assert.equal(pool.take(spec), made);
+  assert.equal(free.length, 0);
+  assert.equal(owner.size, 1);
+  pool.collect();
+  pool.clear();
+  copy.renew = () => assert.fail('종료 후 초기화');
+  pool.prepareOne();
+});

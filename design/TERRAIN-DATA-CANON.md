@@ -194,7 +194,7 @@ flowchart LR
 
 ### 고가도로와 다리
 
-[만드는 도구](../game-map/tools/geography/viaducts.py)가 서울 조각의 고가도로와 다리를 [조각별 파일](../game-map/src/world-real/viaducts/)로 쓰고, 지도는 조각을 열 때 그 조각의 파일 하나를 받아 [상판과 교각](../game-map/src/world-real/viaducts.js)을 세운다. 조각의 층 파일과 해시는 바뀌지 않는다. 새 구역은 `viaducts.py --zone <구역>`이고 [자동 제작기](../game-map/tools/factory/README.md)의 4단계에서 같은 명령이 돈다. 지도에 있는 조각을 모두 다시 만들 때는 `viaducts.py --all`이다.
+[만드는 도구](../game-map/tools/geography/viaducts.py)가 서울 조각의 고가도로와 다리를 [조각별 파일](../game-map/src/world-real/viaducts/)로 쓰고, 서울 지도는 첫 화면을 준비할 때 [고가도로와 다리 자료](../game-map/src/world-real/viaduct-files.js)를 한 번에 읽는다. 조각을 열 때 해당 조각의 [상판과 교각](../game-map/src/world-real/viaducts.js)을 세운다. 조각의 층 파일과 해시는 바뀌지 않는다. 새 구역은 `viaducts.py --zone <구역>`이고 [자동 제작기](../game-map/tools/factory/README.md)의 4단계에서 같은 명령이 돈다. 지도에 있는 조각을 모두 다시 만들 때는 `viaducts.py --all`이다.
 
 항목마다 앞 자료에 값이 없으면 다음 자료로 내려가고, 다리마다 어느 자료에서 왔는지 장부(`seoul/factory/run/viaducts/<구역>.json`)에 적는다.
 
@@ -280,6 +280,7 @@ OpenStreetMap 글자가 비오톱 글자보다 앞선다. 비오톱 코드의 �
 
 ### 서울 조각 검사
 
+- [구역 장면 검사](../game-map/src/seoul-scene.test.js)는 2D 지도가 여는 모든 서울 구역의 해시와 지물 경계를 확인한다. [도로 기록 변환](../game-map/tools/factory/layers/records.py)이 `hump_area`에 저장한 과속방지턱의 중심·방향·길이·폭은 [장면 로더](../game-map/src/mapped/contract.js)가 닫힌 직사각형으로 복원한다. 원래 경계가 있으면 그대로 검사한다. 방향과 길이가 잘못됐거나 경계의 일부만 있으면 구역 검사를 실패로 기록한다.
 - 법정동과 조각은 일대일로 대응하지 않는다. 신길동은 50m 법정동 격자에서 영등포·동작 제작 구역의 10개 조각에 걸친다. 첫 화면의 행정동 이름만으로 구역을 고르지 않는다.
 - [조각별 제작 기록과 게임 대조](../verification/check-seoul-inventory.mjs)에서 동별 건물은 전투 지도가 건물 기준점에 붙인 법정동 번호로 센다. 동별로 조각 전체의 건물 수를 더하지 않는다. 지명이 같은 동은 번호로 나눈다. 50m 격자에 걸친 조각과 동 경계 안에 건물이 선 조각을 구분한다.
 - 사진을 보고 적은 외관, 개별 모형이 대신하는 건물, 제작기가 만든 부품, 한옥과 측량 교정을 구분한다. 사진 목록에 있는 키, 실제 적용된 외관, 실물과 대조한 결과를 따로 센다. 제작 기록과 공개 기록이 빠진 곳도 따로 남긴다. 화면 한 장으로 이웃 조각까지 판정하지 않는다.

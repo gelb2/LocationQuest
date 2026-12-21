@@ -16,6 +16,8 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 BROWSERS = ('chrome', 'webkit')
+HOMES = {'home-' + engine: engine for engine in BROWSERS}
+HOME_SHOTS = ('로딩', '진행', '메뉴', '작전', '탐색', '재진입')
 CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'journal', 'journal-touch', 'loop', 'lab')
 ALL_CASES = (*CASES[:-1], 'loop-middle', 'loop-long', 'lab')
 FIRST, HONGDAE, PARK, FINAL = 'euljiro_3ga', 'hongdae_daeheung', 'han_river_park', 'sillim_dong'
@@ -224,6 +226,32 @@ def browser_evidence(out, engine, all_routes=False):
     return len(rows)
 
 
+def home_evidence(out, engine):
+    data = json.loads((out / (engine + '-home.json')).read_text())
+    require(data['engine'] == engine and data['passed'] is True and data['faults'] is False and not data['errors'],
+            engine + ' 첫 화면 진입 실패')
+    loader = data['loader']
+    require(0 < loader['ms'] < 1000 and loader['full'] and loader['choicesHidden']
+            and len(loader['pointer']) == 2 and all(p['covered'] for p in loader['pointer']),
+            engine + ' 로딩 중 메뉴 노출 또는 입력 허용')
+    require(len(data['ready']) == 2 and data['operation']['reused'] and data['operation']['painted'] == 1
+            and not data['after'] and not data['afterTiming'], engine + ' 준비 뒤 추가 요청 또는 작전 화면 재생성')
+    previous = 0
+    for ready in data['ready']:
+        end = ready['marks']['첫 화면 준비 완료']
+        require(not ready['error'] and not ready['inert'] and ready['canvas'] and ready['loaded'] == [[32, 32], [163, 163]]
+                and all(previous < ready['marks'][mark] <= end for mark in
+                        ('서울 진입 준비 완료', '작전 화면 첫 그림', '서울 비행 첫 장면')),
+                engine + ' 미완성 상태로 진입 또는 이전 준비 기록 재사용')
+        previous = end
+    require(len(data['captures']) == len(HOME_SHOTS), engine + ' 첫 화면 장면 누락')
+    for label, shot in zip(HOME_SHOTS, data['captures']):
+        image = out / f'{engine}-{label}.jpg'
+        require(shot['file'] == image.name and not image.is_symlink() and image.stat().st_size > 0
+                and digest(image) == shot['sha256'], engine + ' 첫 화면 불일치 · ' + label)
+    return len(HOME_SHOTS)
+
+
 def streamed(out, expected):
     report = json.loads((out / 'stream.json').read_text())
     samples = report['results']
@@ -253,6 +281,8 @@ def run_on_server(origin, out):
         options.append('--audible')
     tasks = [(engine, ['verification/cheat/play.mjs', origin, str(out), engine, *options],
               4200 if all_routes else 900) for engine in BROWSERS]
+    tasks.extend((task, ['verification/check-home-ready.mjs', origin, str(out / 'home'), engine], 480)
+                 for task, engine in HOMES.items())
     all_seoul = plan['allSeoul']
     tasks.append(('seoul', ['verification/check-seoul-stream.mjs', origin, str(out / 'seoul'),
                             *(['--all'] if all_seoul else TILES)], 5400 if all_seoul else 600))
@@ -266,6 +296,8 @@ def run_on_server(origin, out):
             if task == 'seoul':
                 tiles = json.loads((ROOT / 'game-map/public/cities/seoul/tiles/index.json').read_text())['tiles']
                 count = streamed(out / 'seoul', tiles if all_seoul else TILES)
+            elif task in HOMES:
+                count = home_evidence(out / 'home', HOMES[task])
             else:
                 count = browser_evidence(out, task, all_routes)
             checks[task] = {'status': 'passed', 'count': count}
@@ -299,10 +331,15 @@ def evaluate(out, web, expected, matched=None, *, all_routes=False):
         states = json.loads((out / 'game.json').read_text())
     except (OSError, ValueError):
         states = {}
-    for task in [*BROWSERS, 'seoul']:
+    for task in [*BROWSERS, *HOMES, 'seoul']:
         state = states.get(task, {'status': 'pending'})
         try:
-            count = streamed(out / 'seoul', expected) if task == 'seoul' else browser_evidence(out, task, all_routes)
+            if task == 'seoul':
+                count = streamed(out / 'seoul', expected)
+            elif task in HOMES:
+                count = home_evidence(out / 'home', HOMES[task])
+            else:
+                count = browser_evidence(out, task, all_routes)
             require(state == {'status': 'passed', 'count': count}, task + ' 실행 근거 불일치')
         except Exception as error:
             if state.get('status') != 'failed':
@@ -337,6 +374,12 @@ def report(out, summary):
         parts.append('<p class="' + result['status'] + '">' + esc(key) + ' · ' + labels[result['status']] +
                      ' ' + esc(str(result.get('count', ''))) + ' ' + esc(result.get('reason', '')) + '</p>')
     for engine in BROWSERS:
+        if summary['checks']['home-' + engine]['status'] == 'passed':
+            parts.append('<h2>' + engine + ' · 로딩부터 첫 화면 재진입까지</h2>')
+            for label in HOME_SHOTS:
+                link = f'home/{engine}-{label}.jpg'
+                parts.append(f'<figure><a href="{link}"><img loading="lazy" width="320" src="{link}" alt="{label}"></a>'
+                             f'<figcaption>{label}</figcaption></figure>')
         try:
             rows = json.loads((out / (engine + '.json')).read_text())['results']
         except (OSError, ValueError, KeyError):

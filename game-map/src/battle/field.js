@@ -22,7 +22,7 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 const feet = [[2.75, 4.45], [-2.75, 4.45], [5.05, -2.05], [-5.05, -2.05]];
 
-export function wireField(renderer, world, start, flight) {
+export function wireField(renderer, world, start, flight, cars) {
   field.tiles = new Map();
   field.layer = layer;
   field.tick = 0;
@@ -39,7 +39,7 @@ export function wireField(renderer, world, start, flight) {
   wireRecoil();
   wireRuins(renderer, world);
   wireDecks(renderer, world);
-  const streets = wireStreets(renderer, world);
+  const streets = wireStreets(renderer, world, cars);
   wireDrivers();
   const worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' });
   wireRoads(world, worker, start?.wave);
@@ -50,7 +50,7 @@ export function wireField(renderer, world, start, flight) {
   // 조각의 물체는 서면 움직이지 않는다(차·사람·물은 인스턴스와 셰이더로 움직인다). 행렬을 프레임마다 다시 셈하지 않는다.
   const settled = () => {};
   // 한 재질을 인스턴스와 보통 메쉬가 나눠 쓰면 three 가 그릴 때마다 셰이더를 다시 고른다. 쓰는 방식마다 재질을 따로 준다.
-  const used = new WeakMap(), common = new Set(Object.values(world.mats).flat().filter(value => value?.isMaterial)), pairs = [];
+  const used = new WeakMap(), pairs = [];
   const split = object => {
     const { material, geometry } = object;
     if (!object.isMesh || Array.isArray(material) || !material.isMeshStandardMaterial || object.customDepthMaterial) return;
@@ -60,8 +60,7 @@ export function wireField(renderer, world, start, flight) {
     if (!ways.has(way)) {
       const own = twin(material);
       used.set(own, ways); ways.set(way, own); pairs.push([new WeakRef(material), new WeakRef(own)]);
-      // 조각들이 함께 쓰는 재질은 조각 하나가 닫힌다고 버리지 않는다.
-      if (common.has(material)) own.dispose = () => {};
+      world.shareTwin(material, own);
     }
     object.material = ways.get(way);
   };

@@ -195,7 +195,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   if (receipt) field.gun = receipt;
   return {
     unitWarm: () => unitWarm(renderer, scene, picture, camera),
-    async warm(flight) {
+    async warm(prepare) {
       let compiling;
       const objects = [flame, sprite, ...bombParts];
       for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) objects.push(projectileShape(kind));
@@ -208,32 +208,41 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
         compiling = renderer.compileAsync(scene, camera);
       } finally { borrow.children.length = 0; restore(); }
       await compiling;
-      if (flight) {
-        const meshes = [];
-        for (const object of objects) placeSubject(object, undefined, meshes);
-        for (const mesh of meshes) {
-          await new Promise(resolve => requestAnimationFrame(resolve));
-          const { geometry } = mesh, { start, count } = geometry.drawRange, instances = mesh.count;
-          const sort = renderer.sortObjects;
-          save();
-          try {
-            renderer.sortObjects = false;
-            geometry.setDrawRange(start, Math.min(3, count));
-            if (mesh.isInstancedMesh) mesh.count = Math.min(1, instances);
-            borrow.children.push(mesh);
-            renderer.setRenderTarget(picture);
-            renderer.render(scene, camera);
-          } finally {
-            renderer.sortObjects = sort;
-            borrow.children.length = 0;
-            geometry.setDrawRange(start, count);
-            if (mesh.isInstancedMesh) mesh.count = instances;
-            restore();
-          }
+      const meshes = [];
+      for (const object of objects) placeSubject(object, undefined, meshes);
+      for (const mesh of meshes) await prepare(() => {
+        const { geometry } = mesh, { start, count } = geometry.drawRange, instances = mesh.count;
+        const sort = renderer.sortObjects;
+        save();
+        try {
+          renderer.sortObjects = false;
+          geometry.setDrawRange(start, Math.min(3, count));
+          if (mesh.isInstancedMesh) mesh.count = Math.min(1, instances);
+          borrow.children.push(mesh);
+          renderer.setRenderTarget(picture);
+          renderer.render(scene, camera);
+        } finally {
+          renderer.sortObjects = sort;
+          borrow.children.length = 0;
+          geometry.setDrawRange(start, count);
+          if (mesh.isInstancedMesh) mesh.count = instances;
+          restore();
         }
-      }
+      });
       save();
-      try { crt.warm(renderer); } finally { restore(); }
+      try {
+        // compile만 호출하면 첫 등장 때 화면 변환과 글자 텍스처를 처음 그린다.
+        crt.warm(renderer);
+        renderer.setRenderTarget(picture);
+        renderer.render(scene, camera);
+        crt.bake(renderer, 0, false, false, 1);
+        renderer.setRenderTarget(null);
+        renderer.autoClear = false;
+        renderer.setViewport(0, 0, 1, 1);
+        renderer.setScissor(0, 0, 1, 1);
+        renderer.setScissorTest(true);
+        crt.draw(renderer, 'OFFLINE');
+      } finally { restore(); }
     },
     draw() {
       const now = field.clock;

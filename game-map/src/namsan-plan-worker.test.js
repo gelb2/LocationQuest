@@ -1,7 +1,40 @@
 // 정본: 메모리와 끊김 · 남산 근접 화면의 평면도 처리
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker } from './world-real/plan-textures.js';
+import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, retainTilePlanWorker } from './world-real/plan-textures.js';
+
+test('메뉴와 전투에서 같은 지면 작업자를 쓰고 마지막 지도가 닫힐 때 한 번 종료한다', async t => {
+  const saved = [globalThis.Worker, globalThis.OffscreenCanvas];
+  let created = 0, closed = 0;
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  globalThis.OffscreenCanvas = class { getContext() { return {}; } };
+  globalThis.Worker = class {
+    constructor() { created++; }
+    postMessage({ id }) { this.onmessage({ data: { id } }); }
+    terminate() { closed++; }
+  };
+  const leave = retainTilePlanWorker(), next = retainTilePlanWorker();
+  t.after(() => {
+    leave();
+    next();
+    for (const [i, key] of ['Worker', 'OffscreenCanvas'].entries()) {
+      if (saved[i] === undefined) delete globalThis[key];
+      else globalThis[key] = saved[i];
+    }
+  });
+  assert.equal(created, 0);
+  const draw = () => drawTilePlan({ width: 512, texture: {}, paved: {}, plan: {} }, { manifest: {} }, {}, [], []);
+  await draw();
+  t.mock.timers.tick(30000);
+  closePlanWorker();
+  leave();
+  leave();
+  await draw();
+  assert.deepEqual([created, closed], [1, 0]);
+  next();
+  next();
+  assert.deepEqual([created, closed], [1, 1]);
+});
 
 test('칸을 돌려쓴 뒤에 도착한 옛 조각은 새 그림과 지면 버퍼를 바꾸지 않는다', async t => {
   const saved = [globalThis.Worker, globalThis.OffscreenCanvas];

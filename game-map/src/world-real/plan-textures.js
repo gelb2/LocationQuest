@@ -8,12 +8,24 @@ import { tileShapes } from './tile-shapes.js';
 
 let worker, asked = 0, idle;
 const waiting = new Map();
-// A worker that has read tiles keeps their memory until it is collected; an idle one is ended and made again when needed.
+// A flight can spend many seconds on the menu while the rest of the scene is
+// prepared. Keep the same worker for the streaming map through that interval.
+const liveMaps = new Set();
+export function retainTilePlanWorker() {
+  const owner = {};
+  liveMaps.add(owner);
+  clearTimeout(idle);
+  return () => {
+    if (liveMaps.delete(owner) && !liveMaps.size) closePlanWorker();
+  };
+}
+
 const idleEnd = 1500;
 function settled(namsan) {
   clearTimeout(idle);
   // A region's worker keeps the region's bytes for the coarse plan that comes after its surroundings.
-  if (!waiting.size && worker && !worker.keepsScene) idle = setTimeout(() => { if (!waiting.size) closePlanWorker(); }, namsan ? 10000 : idleEnd);
+  if (!liveMaps.size && !waiting.size && worker && !worker.keepsScene)
+    idle = setTimeout(() => { if (!waiting.size && !liveMaps.size) closePlanWorker(); }, namsan ? 10000 : idleEnd);
 }
 // The fine plan cannot start until the close-up meshes finish. A completed mesh
 // counts as activity during that gap, without creating a worker or retaining a scene.
@@ -43,6 +55,7 @@ function planWorker() {
 
 /** Lets the worker go once no plan is left to draw. */
 export function closePlanWorker() {
+  if (liveMaps.size) return;
   clearTimeout(idle);
   if (worker) worker.terminate();
   worker = undefined;

@@ -340,16 +340,12 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       dialog.inert = true;
       find('.operation-session').hidden = !saved;
       document.body.append(dialog);
-      try {
-        compute();
-        resize();
-        if (!width || !height) throw new Error('작전 지도의 크기를 구할 수 없습니다.');
-        performance.mark('작전 화면 첫 그림');
-      } finally {
-        dialog.remove();
-        dialog.inert = false;
-        delete dialog.dataset.preparing;
-      }
+      compute();
+      resize();
+      if (!width || !height) throw new Error('작전 지도의 크기를 구할 수 없습니다.');
+      // 숨은 캔버스의 도로·지명 그리기가 첫 클릭까지 밀리지 않도록 여기서 첫 화소를 읽는다.
+      if (!ctx.getImageData(0, 0, 1, 1).data[3]) throw new Error('작전 지도의 첫 그림을 그리지 못했습니다.');
+      performance.mark('작전 화면 첫 그림');
     },
     open(onPreview) {
       preview = onPreview;
@@ -359,12 +355,14 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       progress = recent;
       saved = readOperation(storage);
       find('.operation-session').hidden = !saved;
-      document.body.append(dialog);
+      if (!dialog.isConnected) document.body.append(dialog);
       if (!plans) compute();
       else {
         prepareOrigin(snapped);
         if (changed) paint();
       }
+      dialog.inert = false;
+      delete dialog.dataset.preparing;
       dialog.showModal();
       measure.observe(map);
       clock = operationClock(performance.now());

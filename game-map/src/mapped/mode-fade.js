@@ -18,26 +18,34 @@ export function mountModeFade() {
       previous.className = 'mode-previous';
       if (image) veil.append(previous);
       veil.style.opacity = image ? '1' : '0';
-      sound(.3);
-      commit();
-      await round();
-      await veil.animate([{ opacity: image ? 1 : 0 }, { opacity: 0 }], { duration: 300, easing: ease }).finished;
-      previous.remove();
-      veil.style.opacity = '0';
+      try {
+        sound(.3);
+        commit();
+        await round();
+        await veil.animate([{ opacity: image ? 1 : 0 }, { opacity: 0 }], { duration: 300, easing: ease }).finished;
+      } finally {
+        previous.remove();
+        veil.style.opacity = '0';
+      }
       return;
     }
     const opacity = night ? .85 : 1;
     performance.mark('모드 전환 밝아짐');
     sound(1.05);
     const up = veil.animate([{ opacity: 0 }, { opacity }], { duration: 350, easing: landing ? 'ease-in' : ease, fill: 'forwards' });
-    await up.finished;
-    performance.mark('모드 전환 가장 밝음');
-    commit();
-    const down = veil.animate([{ opacity }, { opacity: 0 }], { duration: 700, easing: landing ? 'ease-out' : ease, fill: 'forwards' });
-    if (landing) down.startTime = up.startTime + 350;
-    performance.mark('모드 전환 걷힘');
-    up.cancel();
-    await down.finished;
-    down.cancel();
+    let down;
+    try {
+      await up.finished;
+      performance.mark('모드 전환 가장 밝음');
+      commit();
+      down = veil.animate([{ opacity }, { opacity: 0 }], { duration: 700, easing: landing ? 'ease-out' : ease, fill: 'forwards' });
+      if (landing) down.startTime = up.startTime + 350;
+      performance.mark('모드 전환 걷힘');
+      up.cancel();
+      await down.finished;
+    } finally {
+      up.cancel();
+      down?.cancel();
+    }
   };
 }

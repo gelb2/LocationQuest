@@ -38,50 +38,67 @@ export function smallMap(field, frame, contacts, final) {
   canvas.width = canvas.height = miniSize;
   const ctx = canvas.getContext('2d'), cached = new WeakMap(), scale = miniSize / (2 * span), p = tankRoot.position;
   let drawn = -Infinity, idle = 0, drawnPaths;
-  const waiting = new Set();
+  const waiting = new Map();
+  let closed = false;
   const schedule = fn => window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 500 }) : setTimeout(fn, 30);
   const cancel = token => window.cancelIdleCallback ? window.cancelIdleCallback(token) : clearTimeout(token);
   function bake(deadline) {
     idle = 0;
-    let first = true;
-    for (const tile of waiting) {
-      if (!first && !(deadline?.timeRemaining() > 2)) break;
-      first = false;
-      waiting.delete(tile);
-      if (field.tiles.get(tile.id) === tile) background(tile);
+    const until = performance.now() + Math.min(2, deadline?.timeRemaining() ?? 2);
+    for (const [tile, steps] of waiting) {
+      if (field.tiles.get(tile.id) !== tile) waiting.delete(tile);
+      else do {
+        if (steps.next().done) { waiting.delete(tile); break; }
+      } while (performance.now() < until);
+      if (performance.now() >= until) break;
     }
     if (waiting.size) idle = schedule(bake);
   }
   field.mapOpened = tile => {
-    waiting.add(tile);
+    if (cached.has(tile) || waiting.has(tile)) return;
+    waiting.set(tile, background(tile));
     if (!idle) idle = schedule(bake);
   };
+  field.prepareMiniMap = async (tile, prepare) => {
+    const steps = waiting.get(tile);
+    if (!steps) return;
+    waiting.delete(tile);
+    while (!closed && field.tiles.get(tile.id) === tile) {
+      if (await prepare(() => closed || steps.next().done)) break;
+    }
+  };
   for (const tile of field.tiles.values()) field.mapOpened(tile);
-  function background(tile) {
-    if (cached.has(tile)) return cached.get(tile);
+  // 조각 하나에 건물이 수천 개다. 같은 경로에 나눠 그리되 면은 마지막에 한 번만 채운다.
+  function* background(tile) {
     const image = document.createElement('canvas'), size = Math.ceil(frame.size * scale);
     image.width = image.height = size;
     const g = image.getContext('2d');
     g.fillStyle = ground; g.fillRect(0, 0, size, size);
     g.setTransform(size / frame.size, 0, 0, size / frame.size, size / 2, size / 2);
-    const fill = (shapes, color) => {
+    let count = 0;
+    function* fill(shapes, color) {
       g.fillStyle = color; g.beginPath();
-      for (const { ring, holes } of shapes) for (const line of [ring, ...(holes ?? [])]) { track(g, line, 0, 0, 0, 1); g.closePath(); }
+      for (const { ring, holes } of shapes) for (const line of [ring, ...(holes ?? [])]) {
+        track(g, line, 0, 0, 0, 1);
+        g.closePath();
+        if (++count % 64 === 0) yield;
+      }
       g.fill();
-    };
-    fill(tile.data.surface.water, river);
-    fill(tile.data.structures.buildings, blocks);
+      yield;
+    }
+    yield* fill(tile.data.surface.water, river);
+    yield* fill(tile.data.structures.buildings, blocks);
     g.strokeStyle = roads; g.lineCap = 'round';
     for (const road of tile.data.mobility.roads) {
       g.lineWidth = road.widthM >= 9 ? 2.8 : 1.2;
       g.beginPath();
       for (const line of road.centerlines ?? []) track(g, line, 0, 0, 0, 1);
       g.stroke();
+      if (++count % 32 === 0) yield;
     }
-    fill(tile.data.mobility.bridges, roads);
+    yield* fill(tile.data.mobility.bridges, roads);
     blendTile(g, size, 35 / frame.size);
     cached.set(tile, image);
-    return image;
   }
   function draw(now) {
     const nav = field.navigation;
@@ -118,7 +135,7 @@ export function smallMap(field, frame, contacts, final) {
   }
   return { button, draw, dispose() {
     if (idle) cancel(idle);
-    waiting.clear(); field.mapOpened = undefined; button.remove();
+    closed = true; waiting.clear(); field.mapOpened = field.prepareMiniMap = undefined; button.remove();
   } };
 }
 
@@ -216,6 +233,10 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
         ctx.quadraticCurveTo(a + 12, b - 27, a + 8, b - 12);
       }
       ctx.fill();
+      if (final && visited) {
+        ctx.strokeStyle = finalColor; ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
       if (i || argos) {
         ctx.font = '700 11px system-ui'; ctx.fillStyle = ground; ctx.fillText(argos ? i + 1 : i, a, b - (id ? 17 : 18));
       }
@@ -275,8 +296,11 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
     redraw();
   });
   go.addEventListener('click', () => {
-    const preset = editing && argos?.plans.find(plan => plan.id === chosen);
-    set(preset ? preset.stops : order(), chosen); dialog.close();
+    if (!argos || editing) {
+      const preset = argos?.plans.find(plan => plan.id === chosen);
+      set(preset ? preset.stops : order(), chosen);
+    }
+    dialog.close();
   });
   canvas.addEventListener('wheel', event => {
     event.preventDefault();
@@ -371,6 +395,6 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
       } else if (now - drawn >= 100) { if (live()) showRoute(); paint(now); }
     },
     close() { if (dialog.open) dialog.close(); },
-    dispose() { clearTimeout(hold); measure.disconnect(); raster?.image.close(); raster?.large.close(); dialog.remove(); },
+    dispose() { clearTimeout(hold); measure.disconnect(); dialog.remove(); },
   };
 }

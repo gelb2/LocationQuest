@@ -1,7 +1,8 @@
 // 정본: [문서와 코드의 연결 검사](../CANONICAL.md#문서와-코드의-연결-검사)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { argosPlans } from '../game-map/src/battle/argos-plans.js';
+import { operationClock } from '../game-map/src/battle/operation-plan.js';
 import { firstRatio } from '../game-map/src/battle/pace.js';
 import { kinds, liveLimit, waveLevel } from '../game-map/src/battle/waves.js';
 import { flightClock } from '../game-map/src/mapped/flight-clock.js';
@@ -51,6 +52,27 @@ assert.ok(Math.abs(Number(pixels.replaceAll(',', '')) - firstRatio(4, 1920 * 108
 
 const [short, middle, long] = value(battle, /짧은 길은 (\d+)곳, 중간 길은 (\d+)곳, 긴 길은 (\d+)곳/u, '서울 정류장 수').map(Number);
 assert.deepEqual([short, middle, long], argosPlans({ point: (x, z) => [x, z] }).plans.map(plan => plan.stops.length), '서울 정류장 수');
+const [countdown] = value(battle, /작전 지도는 (\d+)초를 센다/u, '자동 투입 대기').map(Number);
+const clock = operationClock(0);
+assert.equal(clock.read(0), countdown, '작전 대기 시작');
+assert.equal(clock.read(countdown * 1000 - 1), 1, '자동 출발 직전');
+assert.equal(clock.read(countdown * 1000), 0, '자동 출발 시각');
+const prd = read('../PRD.md');
+assert.equal(Number(value(prd, /(\d+)초간 입력이 없으면 을지로3가/u, 'PRD 자동 출발')[0]), countdown);
+const models = readdirSync(new URL('../game-mode/src/enemies/units/', import.meta.url)).filter(p => p.endsWith('.json'));
+assert.equal(Number(value(prd, /(\d+)종 모형의 거리별/u, 'PRD 모형 수')[0]), models.length);
+assert.equal(Number(value(battle, /(\d+)종 전체의 그림과 지오메트리/u, '시작 전 모형 수')[0]), models.length);
+const library = read('../game-mode/src/audio/library.js');
+const sounds = Object.values(JSON.parse(read('../game-mode/public/audio/sounds.json')).sounds);
+const effects = sounds.filter(item => item.name !== 'LoFiBGM');
+const [types, variants] = value(battle, /효과음 (\d+)종과 변주 (\d+)개/u, '효과음 준비 수').map(Number);
+assert.equal(types, effects.length, '효과음 종류');
+assert.equal(variants, new Set(effects.flatMap(item => item.files)).size, '효과음 변주 파일');
+const [limitVoices] = value(library, /const MAX_VOICES_ALL = (\d+);/u, '동시 재생 수').map(Number);
+const [idle] = value(library, /const MAX_IDLE_CONTROLS = (\d+);/u, '대기 노드 수').map(Number);
+assert.equal(Number(value(battle, /짧은 효과음은 동시에 (\d+)개/u, '효과음 상한')[0]), limitVoices);
+assert.equal(Number(value(battle, /교체된 소리는 최대 (\d+)개/u, '감쇠 상한')[0]), limitVoices);
+assert.equal(Number(value(battle, /조절 노드를 각각 (\d+)개/u, '재사용 노드 상한')[0]), idle);
 
 const blastPercent = source => value(source, /포성 버스에서 평소의 (\d+)%/u, '음악 중 포성 음량').map(Number)[0];
 const percent = blastPercent(battle);
@@ -58,4 +80,4 @@ assert.equal(blastPercent(read('../game-mode/README.md')), percent, '게임 모�
 const audio = read('../game-mode/src/audio/index.js');
 const [gain] = value(audio, /^const BLAST_UNDER_MUSIC = ([\d.]+);$/mu, '포성 코드 음량').map(Number);
 assert.equal(percent / 100, gain, '포성 음량');
-console.log('지도 시작 시각·비행 주기·웨이브 편성·첫 배율·정류장 수·포성 음량이 코드와 같습니다.');
+console.log('시각·비행 주기·웨이브·배율·정류장·출발 시각·모형과 효과음 수·재생 상한·포성 음량을 대조했습니다.');

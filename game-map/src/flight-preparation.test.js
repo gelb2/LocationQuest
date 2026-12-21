@@ -6,7 +6,7 @@ import { sceneResources } from './webgl-resources.js';
 import { tileResources } from './world-real/tile-resources.js';
 import { makeTrees } from './world-real/vegetation.js';
 import { twin } from './battle/merge.js';
-import { modelQueue, whileLoading } from './battle/loading.js';
+import { modelDelivery, modelQueue, whileLoading } from './battle/loading.js';
 import { checkedPreparation, landingTiles, preparationQueue, waitForUploads } from './world-real/flyover.js';
 import { makeFilm } from './world-real/film.js';
 
@@ -18,6 +18,44 @@ test('도시 경계 밖은 기다리지 않고 건물이 없는 하천·공원�
   assert.deepEqual(landingTiles(index, visible, near, 3), ['river', 'park']);
   assert.deepEqual(landingTiles(index, visible, near, 2), ['park']);
   assert.deepEqual(landingTiles(index, near, near, 4), ['river', 'park', 'hill']);
+});
+
+function delivery() {
+  const stop = new AbortController(), closed = [];
+  const art = Object.fromEntries(['color', 'normal', 'surface'].map(name => [name, { close: () => closed.push(name) }]));
+  const source = { art, tiers: [0, 1, 2] };
+  return { source, closed, stop, take: modelDelivery(source, stop.signal) };
+}
+
+test('모형을 꺼낸 직후 취소하면 미인수 그림만 한 번씩 닫는다', async () => {
+  const { stop, closed, take } = delivery();
+  const ready = await Promise.resolve(take);
+  stop.abort();
+  stop.abort();
+  assert.throws(() => ready(() => assert.fail('취소된 모형 인수')), { name: 'AbortError' });
+  assert.deepEqual(closed, ['color', 'normal', 'surface']);
+  const late = [];
+  modelDelivery({ art: { color: { close: () => late.push('color') } } }, stop.signal);
+  assert.deepEqual(late, ['color']);
+});
+
+test('모형 인수 도중 예외가 나면 실패를 전파하고 미인수 그림을 남기지 않는다', () => {
+  const { stop, closed, take } = delivery();
+  const failure = new Error('재질 인수 실패');
+  assert.throws(() => take(() => { throw failure; }), error => error === failure);
+  assert.throws(() => take(() => assert.fail('실패한 모형 재인수')), /이미 넘긴 모형/);
+  stop.abort();
+  assert.deepEqual(closed, ['color', 'normal', 'surface']);
+});
+
+test('재질이 넘겨받은 그림은 작업자를 종료해도 계속 쓴다', () => {
+  const { source, stop, closed, take } = delivery();
+  const claimed = take(model => model);
+  assert.equal(claimed, source);
+  assert.throws(() => take(() => assert.fail('같은 모형 재인수')), /이미 넘긴 모형/);
+  stop.abort();
+  assert.equal(claimed.art.color, source.art.color);
+  assert.deepEqual(closed, []);
 });
 
 test('무거운 첫 기종을 기다리지 않고 끝난 작업자에게 다음 기종을 맡긴다', async () => {

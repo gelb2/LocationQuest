@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { webkit } from 'playwright-core';
 import { launchBrowser } from '../browser.mjs';
 import { takeSlot } from '../../game-map/tools/capture-slot.mjs';
+import { nativeFrame } from './native-frame.mjs';
 import { plan } from './scenarios.mjs';
 import { extraLoops } from './argos-loop.mjs';
 
@@ -23,25 +24,6 @@ const cases = available.filter(test => (ids.length ? ids.includes(test.id) : pla
 const results = cases.map(({ id, title, conditions }) => ({ id, title, conditions, status: 'pending', evidence: [], captures: [], errors: [] }));
 assert.ok(results.length);
 mkdirSync(out, { recursive: true });
-// WebKit page.screenshot injects a <style> tag to sync animations. Keep the site's CSP and
-// capture a native JPEG frame instead. A missing frame or a blocked style remains a failure.
-async function nativeFrame(page) {
-  const { promise, resolve } = Promise.withResolvers();
-  await page.screencast.start({ size: page.viewportSize(), onFrame: ({ data }) => resolve(data) });
-  let timer;
-  try {
-    const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error('WebKit 화면 미수신')), 15000);
-    });
-    const bytes = await Promise.race([promise, timeout]);
-    assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff');
-    return bytes;
-  } finally {
-    clearTimeout(timer);
-    await page.screencast.stop();
-  }
-}
-
 const log = join(out, engine + '.json');
 function save() {
   writeFileSync(log + '.tmp', JSON.stringify({ engine, audible, results }, null, 2));

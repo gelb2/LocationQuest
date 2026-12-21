@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from verification.cheat.run import (ALL_CASES, BROWSERS, CASES, FIRST, LAP_STEPS, PARK, ROOT,
+from verification.cheat.run import (ALL_CASES, BROWSERS, CASES, FIRST, HOME_SHOTS, LAP_STEPS, PARK, ROOT,
                                     ROUTES, SHOTS, digest, evaluate, run_on_server, write)
 
 
@@ -71,8 +71,23 @@ class Gate(unittest.TestCase):
                          losses=0, failures=[], sha256=digest(image))
         self.rows = {}
         self.status = {}
+        home = self.out / 'home'
+        home.mkdir()
         self.all_routes = False
         for engine in BROWSERS:
+            captures = []
+            for label in HOME_SHOTS:
+                image = home / f'{engine}-{label}.jpg'
+                image.write_bytes((engine + label).encode())
+                captures.append(dict(file=image.name, sha256=digest(image)))
+            ready = [dict(error=False, inert=0, canvas=1, loaded=[[32, 32], [163, 163]],
+                          marks={'서울 진입 준비 완료': n+3, '작전 화면 첫 그림': n+1,
+                                 '서울 비행 첫 장면': n+4, '첫 화면 준비 완료': n+5}) for n in (0, 10)]
+            write(home / (engine + '-home.json'), dict(
+                engine=engine, passed=True, faults=False, errors=[], ready=ready, after=[], afterTiming=[],
+                loader=dict(ms=72, full=True, choicesHidden=True, pointer=[dict(covered=True)] * 2),
+                operation=dict(reused=True, painted=1), captures=captures))
+            self.status['home-' + engine] = dict(status='passed', count=len(HOME_SHOTS))
             self.rows[engine] = [self.make_row(engine, name) for name in CASES]
             self.status[engine] = dict(status='passed', count=len(CASES))
         self.status['seoul'] = dict(status='passed', count=1)
@@ -113,6 +128,27 @@ class Gate(unittest.TestCase):
     def test_clean(self):
         self.assertTrue(self.accepted())
 
+    def test_home_needs_its_own_readiness_and_pictures(self):
+        path = self.out / 'home/chrome-home.json'
+        for fail in ('late', 'opened', 'reused', 'model', 'effect', 'shot'):
+            raw = path.read_text()
+            data = json.loads(raw)
+            if fail == 'late':
+                data['afterTiming'].append({'path': 'operation.js', 'at': 6})
+            if fail == 'opened':
+                data['loader']['pointer'][0]['covered'] = False
+            if fail == 'reused':
+                data['ready'][1]['marks']['서울 비행 첫 장면'] = 4
+            if fail in ('model', 'effect'):
+                data['ready'][0]['loaded'][int(fail == 'effect')][0] -= 1
+            if fail == 'shot':
+                data['captures'].pop()
+            write(path, data)
+            self.assertFalse(self.accepted(), fail)
+            path.write_text(raw)
+        (self.out / 'home/webkit-메뉴.jpg').write_bytes(b'changed')
+        self.assertFalse(self.accepted())
+
     def test_silent_battle_fails(self):
         signal = self.rows['chrome'][CASES.index('argos')]['evidence'][0]['actual']
         signal.update(peak=0, rms=0, nonSilent=0)
@@ -131,7 +167,10 @@ class Gate(unittest.TestCase):
             invoke.reset_mock()
             write(self.out / 'plan.json', dict(allRoutes=enabled, allSeoul=False, audible=enabled, cases=ALL_CASES if enabled else CASES))
             run_on_server('http://127.0.0.1:4321', self.out)
-            self.assertEqual(invoke.call_count, 3)
+            self.assertEqual(invoke.call_count, 5)
+            for engine, call in zip(BROWSERS, invoke.call_args_list[2:4]):
+                self.assertIn('verification/check-home-ready.mjs', call.args[0])
+                self.assertIn(engine, call.args[0])
             for engine, call in zip(BROWSERS, invoke.call_args_list):
                 self.assertIn(engine, call.args[0])
                 self.assertEqual('--all-routes' in call.args[0], enabled)
