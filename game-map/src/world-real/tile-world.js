@@ -1272,7 +1272,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   async function warmMeshes(roots, source, output, schedule, stopped, onlyVisible = false, layer) {
     const camera = source.clone();
     camera.userData.flightPreparation = true;
-    const view = new THREE.Scene(), lights = view.children, meshes = [];
+    const view = new THREE.Scene(), lights = view.children;
     const noChildren = [];
     view.matrixWorldAutoUpdate = false;
     view.fog = scene.fog;
@@ -1281,11 +1281,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     view.environmentRotation.copy(scene.environmentRotation);
     scene.updateMatrixWorld();
     scene.traverseVisible(object => { if (object.isLight) lights.push(object); });
-    const collect = object => {
-      if ((object.isMesh || object.isLine || object.isPoints) && camera.layers.test(object.layers) &&
-          (layer === undefined || object.layers.isEnabled(layer))) meshes.push(object);
-    };
-    for (const root of roots) root[onlyVisible ? 'traverseVisible' : 'traverse'](collect);
+    const meshes = flightDrawables(roots, camera, onlyVisible, layer);
     function compile(mesh) {
       if (stopped()) return;
       const before = renderer.getRenderTarget(), children = mesh.children;
@@ -1852,4 +1848,15 @@ export function compileTileScene(renderer, scene, camera) {
     if (!object.layers.isEnabled(unitLayer) || camera.layers.test(object.layers)) visit(object);
   });
   return renderer.compileAsync(subject, camera, scene);
+}
+
+export function flightDrawables(roots, camera, onlyVisible, layer) {
+  const meshes = [];
+  const collect = object => {
+    // 포탑의 빛 번짐은 전차에 붙은 Sprite다. 컴파일만 하면 첫 실전 그림에서 GPU를 기다린다.
+    if ((object.isMesh || object.isLine || object.isPoints || object.isSprite) && camera.layers.test(object.layers) &&
+        (layer === undefined || object.layers.isEnabled(layer))) meshes.push(object);
+  };
+  for (const root of roots) root[onlyVisible ? 'traverseVisible' : 'traverse'](collect);
+  return meshes;
 }

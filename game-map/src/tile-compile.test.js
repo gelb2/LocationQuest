@@ -3,7 +3,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { unitLayer } from './battle/host.js';
-import { compileTileScene } from './world-real/tile-world.js';
+import { compileTileScene, flightDrawables } from './world-real/tile-world.js';
+
+test('전투 카메라로 포탑의 빛 번짐도 그려 두고 비행 카메라와 다른 층은 건드리지 않는다', () => {
+  const tank = new THREE.Group(), camera = new THREE.PerspectiveCamera();
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.Texture(), transparent: true }));
+  const body = new THREE.Mesh(), lamp = new THREE.PointLight(), city = new THREE.Mesh();
+  for (const part of [halo, body, lamp]) part.layers.set(unitLayer);
+  tank.add(body, halo, lamp);
+  const roots = [tank, city];
+  assert.deepEqual(flightDrawables(roots, camera), [city]);
+  camera.layers.enable(unitLayer);
+  assert.deepEqual(flightDrawables(roots, camera, true, unitLayer), [body, halo]);
+  tank.visible = false;
+  assert.deepEqual(flightDrawables(roots, camera, true, unitLayer), []);
+  assert.deepEqual(flightDrawables(roots, camera), [body, halo, city]);
+  assert.equal(halo.parent, tank);
+  assert.equal(halo.geometry.drawRange.count, Infinity);
+});
 
 function sample() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
