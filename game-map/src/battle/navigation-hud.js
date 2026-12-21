@@ -1,6 +1,6 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { argosPlans, autoPlan, continueRoute, sameStop, sameStops, withFinal } from './argos-plans.js';
-import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace } from './argos-run.js';
+import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, roundLabel } from './argos-run.js';
 import { euljiro } from './argos-order.js';
 import { encodeStop, saveOperation } from './operation-plan.js';
 import { dongTracker, loadDongs, nextDong } from './navigation-dongs.js';
@@ -18,7 +18,8 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   let areas, track, here = 0, goal, there = 0, activePlan;
   const name = (x, z) => areas?.name(areas.at(x, z)) ?? '';
   const nameStops = stops => { if (areas) for (const stop of stops) stop.name ||= name(...stop.at); };
-  let departure, deployment, deploy, visited, storage;
+  let departure, deployment, deploy, visited, storage, progress;
+  let completed = false;
   let selectedStops = [];
   const visitedPoints = [];
   const withDestination = stops => argos ? withFinal(stops, argos.final) : stops;
@@ -55,6 +56,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     };
     try { storage = localStorage; } catch {}
     const run = argosRun(presets, storage, emit, query.get('argos') === 'reset');
+    progress = run.progress;
     const byId = new Map(presets.map(place => [place.id, place]));
     const startPlace = byId.get(euljiro);
     visited = id => Boolean(run.progress.visits[id]);
@@ -79,7 +81,8 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       return order.map(stop => stop.name || atlas?.name(atlas.at(...stop.at)) || '경유지');
     }, emit, first => first.id !== euljiro && insidePlace(startPlace, position.x, position.z) ? startPlace.name : undefined);
     departure = argosDeparture(startPlace, () => autoPlan(argos.plans, run.progress), nav.onSelected);
-    function returnToEuljiro() {
+    function returnToEuljiro(cleared) {
+      completed = cleared;
       activePlan = undefined;
       selectedStops = [];
       return departure.begin();
@@ -116,7 +119,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       if (address.length) set(address.map(stop => presets.find(place =>
         Math.hypot(place.at[0] - stop.at[0], place.at[1] - stop.at[1]) < 15) ?? stop), undefined, true);
       else if (!document.body.hasAttribute('data-battle-lab')) {
-        if (run.progress.count) nav.set(returnToEuljiro(), false);
+        if (run.progress.count) nav.set(returnToEuljiro(canFinish()), false);
         else {
           const plan = autoPlan(argos.plans, run.progress);
           set(plan.stops, plan.id, true);
@@ -135,6 +138,8 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   }, { once: true });
   nav.showMap();
   const show = locationLabel(document.getElementById('battle-destination'));
+  const round = document.getElementById('battle-round');
+  let lastRound = '';
   dongs.then(value => {
     if (!value || controller.signal.aborted) return;
     areas = value;
@@ -150,6 +155,12 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     close() { active = false; large.close(); },
     start(operation) { active = true; if (operation && deploy) deploy(operation); else start?.(); start = undefined; },
     draw(now) {
+      const returning = departure?.returning;
+      const label = progress ? roundLabel(progress.count, returning, completed) : '';
+      if (label !== lastRound) {
+        round.hidden = !label;
+        round.textContent = lastRound = label;
+      }
       if (track) {
         const current = track(position.x, position.z, now);
         if (current !== here) { here = current; large.current(here, areas.name(here)); }
@@ -157,7 +168,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
         if (stop !== goal) { goal = stop; there = goal ? areas.at(...goal.at) : 0; }
         const next = nextDong(here, there, nav.paths.length > 0);
         const target = argos ? stop?.name || areas.name(there) : areas.name(next);
-        show(areas.name(here), target ?? '', target ? Math.round(nav.remaining / 100) : -1, argos && !stop?.final ? argos.final.name : '', nav.holding && Boolean(target));
+        show(areas.name(here), target ?? '', target ? Math.round(nav.remaining / 100) : -1, argos && !returning && !stop?.final ? argos.final.name : '', nav.holding && Boolean(target));
       }
       mini.draw(now); large.draw(now);
     },

@@ -67,6 +67,10 @@ body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
   color: inherit; text-shadow: inherit; white-space: nowrap; font: 500 13px/1.4 ui-monospace, monospace;
 }
 #battle-helm { font-weight: inherit; }
+#battle-round:not([hidden]) {
+  display: block; color: #75e0d2; text-align: center;
+  font: 700 clamp(12px, 2vmin, 15px)/1.5 system-ui, sans-serif;
+}
 #battle-destination:not([hidden]) {
   display: flex; align-items: center; justify-content: center; gap: .42em;
   font: 600 16px/1.4 system-ui, sans-serif;

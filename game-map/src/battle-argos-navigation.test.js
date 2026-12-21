@@ -4,7 +4,7 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import source from './battle/argos-places.json' with { type: 'json' };
 import { argosPlans, autoPlan, continueRoute, editStops, sameStops, withFinal } from './battle/argos-plans.js';
-import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, routeDeviation, scanDurationMs } from './battle/argos-run.js';
+import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, roundLabel, routeDeviation, scanDurationMs } from './battle/argos-run.js';
 import { euljiro, orderByRoad, sillim } from './battle/argos-order.js';
 import { decodeRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute, routeToRadius } from './battle/navigation-graph.js';
@@ -152,7 +152,8 @@ test('신림동 조기 진입은 고리를 늘리지 않고 최종 기록은 재
   const events = [], completedPlans = [], end = { id: sillim }, next = [{ id: euljiro }];
   let scanned = false, ready = false, selections = 0, activePlan = 'middle';
   const run = { lap(plan, count) { completedPlans.push([plan, count]); return count; }, scanned: () => scanned };
-  const laps = argosLaps(run, end, () => { selections++; return next; }, (type, detail) => events.push([type, detail.count]), () => activePlan, () => ready);
+  const returns = [];
+  const laps = argosLaps(run, end, completed => { selections++; returns.push(completed); return next; }, (type, detail) => events.push([type, detail.count]), () => activePlan, () => ready);
   laps.reboot(end, 1);
   assert.equal(laps.canDepart(end), true);
   assert.deepEqual(laps.arrived(end), next);
@@ -174,6 +175,14 @@ test('신림동 조기 진입은 고리를 늘리지 않고 최종 기록은 재
   assert.deepEqual(events, [['loop', 1], ['loop', 2]]);
   assert.deepEqual(completedPlans, [['long', 1], ['short', 2]]);
   assert.equal(selections, 3);
+  assert.deepEqual(returns, [false, true, true]);
+});
+
+test('신림동 조기 진입과 완료 뒤의 복귀를 구별하고 출발하면 다음 회차를 표시한다', () => {
+  assert.equal(roundLabel(0, false, false), '');
+  assert.equal(roundLabel(1, true, false), '을지로3가와 홍대·대흥 스캔 필요');
+  assert.equal(roundLabel(1, true, true), '1회차 클리어 · 을지로3가 복귀 중');
+  assert.equal(roundLabel(1, false, true), '2회차 진행 중');
 });
 
 test('복귀는 을지로만 지정하고 로그와 경로 줄을 모두 마치면 다음 길로 출발한다', () => {

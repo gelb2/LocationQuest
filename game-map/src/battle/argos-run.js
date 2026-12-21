@@ -4,6 +4,12 @@ const planIds = ['short', 'middle', 'long'];
 const key = 'lq-battle-argos';
 export const insidePlace = (place, x, z) => Math.hypot(x - place.at[0], z - place.at[1]) <= place.radiusM;
 
+export function roundLabel(count, returning, completed) {
+  if (!returning) return count ? (count + 1) + '회차 진행 중' : '';
+  if (!completed || !count) return '을지로3가와 홍대·대흥 스캔 필요';
+  return count + '회차 클리어 · 을지로3가 복귀 중';
+}
+
 export function readNavigationProgress(storage, places) {
   const visits = Object.create(null);
   const progress = { count: 0, visits };
@@ -94,11 +100,12 @@ export function argosLaps(run, final, returnToEuljiro, send, activePlan, canFini
     canDepart(stop) { return stop.id !== final.id || !canFinish() || confirmed > rebooted; },
     arrived(stop) {
       if (stop.id !== final.id) return;
-      if (confirmed > rebooted) {
+      const completed = confirmed > rebooted;
+      if (completed) {
         rebooted = run.lap(activePlan(), confirmed);
         send('loop', { count: rebooted });
       }
-      return returnToEuljiro();
+      return returnToEuljiro(completed);
     },
     reboot(goal, count) {
       if (goal?.id === final.id && run.scanned(final.id) && Number.isSafeInteger(count) && count > rebooted) confirmed = count;
