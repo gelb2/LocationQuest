@@ -101,6 +101,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     return true;
   }
   function fieldLog(line, combat = false) {
+    // 실제 거리와 피격 횟수가 다른 문구를 전투가 끝날 때까지 쌓아 두지 않는다.
+    for (const [text, at] of fieldTimes) if (now - at >= 5000) fieldTimes.delete(text);
     if (!fieldLines.has(line) && now - (fieldTimes.get(line) ?? -Infinity) >= 5000) fieldLines.set(line, { lines: [line], combat });
   }
   function flushHostiles() {

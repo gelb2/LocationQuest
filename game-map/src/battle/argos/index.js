@@ -1,6 +1,7 @@
 import { argosDistrict, startCoordinates } from './districts.js';
 import { transitAudio } from '../transit-audio.js';
 import { journal } from './journal.js';
+import { impactFeedback } from './impact.js';
 import { argosHud, mountArchive } from './hud.js';
 import { operationLog } from '../operation-plan.js';
 import { createArgos, places, sillimCenter } from './state.js';
@@ -27,6 +28,16 @@ export function openArgos({ field, library, frame, city, query, position, gunPit
     routePrinted: token => emit('route-printed', { token }),
   });
   const archive = mountArchive(argos, history, signal, on => { field.readingArchive = on; });
+  const display = document.getElementById('battle-display');
+  const clearImpact = () => display.removeAttribute('data-impact');
+  display.addEventListener('animationend', event => {
+    if (event.animationName === 'argos-impact') clearImpact();
+  }, { signal });
+  display.addEventListener('animationcancel', event => {
+    if (event.animationName === 'argos-impact') clearImpact();
+  }, { signal });
+  const impact = impactFeedback(argos.fieldLog, () => display.setAttribute('data-impact', ''),
+    matchMedia('(prefers-reduced-motion: reduce)'));
   view.unlock = archive.unlock;
   const districtAt = city.id === 'seoul' ? argosDistrict(frame) : undefined;
   const sillim = city.id === 'seoul' ? frame.point(sillimCenter.lng, sillimCenter.lat) : undefined;
@@ -49,6 +60,8 @@ export function openArgos({ field, library, frame, city, query, position, gunPit
   const engagement = () => { if (started) argos.combat('FIRST_ENGAGEMENT'); };
   field.argos = {
     engagement,
+    hit(kind, source) { if (started) impact.hit(field.clock, kind, source); },
+    offset(out) { if (started) impact.offset(field.clock, out); },
     obstruction: () => { if (started) argos.fieldLog(obstruction, true); },
     collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },
     kill(enemy, crushed) {
@@ -74,7 +87,7 @@ export function openArgos({ field, library, frame, city, query, position, gunPit
       travelled = field.stats.driven;
     },
     pause() { last = undefined; sound.pause(); },
-    stop() { started = false; last = undefined; sound.stop(); history.flush(); archive.close(); },
+    stop() { started = false; last = undefined; sound.stop(); history.flush(); archive.close(); impact.reset(); clearImpact(); },
     step(now, rate = 1) {
       if (!started) return;
       if (last !== undefined) elapsed += (now - last) * rate;
@@ -90,9 +103,10 @@ export function openArgos({ field, library, frame, city, query, position, gunPit
       }
       const wet = field.ford.wet && !field.deckAt(position.x, position.z, position.y + .3);
       sound.step(wet);
+      impact.finish(field.clock);
       argos.step(elapsed);
     },
-    dispose() { sound.stop(); history.flush(); scope.abort(); field.argos = undefined; field.readingArchive = false; },
+    dispose() { sound.stop(); clearImpact(); history.flush(); scope.abort(); field.argos = undefined; field.readingArchive = false; },
     test: {
       place(id, phase) { emit('place', { id, tier: places.get(id)?.tier, phase }); },
       approachSillim: argos.approachSillim,

@@ -227,7 +227,7 @@ export function updateVFX(dt) {
         }
         if (isHeavyHit) {
           spawnSprite({ pos: hitPt.clone(), vel: new THREE.Vector3(0, 1.2, 0), color: 0xffb347, size0: 1.4, size1: 3.4, life: 0.22, additive: true, opacity: 0.9 });
-          spawnSprite({ pos: hitPt.clone(), vel: new THREE.Vector3((Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2), color: 0x4b4844, size0: 1.0, size1: 3.8, life: 1.1, drag: 0.93, grav: 0.6, opacity: 0.45, useCloud: true });
+          spawnSprite({ pos: hitPt.clone(), vel: new THREE.Vector3((Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2), color: 0x4b4844, size0: 1.0, size1: 3.8, life: field.ready ? 2.4 : 1.1, drag: 0.93, grav: 0.6, opacity: 0.45, useCloud: true });
           late.hullRock = Math.min(0.06, late.hullRock + 0.012);
           late.camShake = Math.min(0.35, late.camShake + 0.08);
         }

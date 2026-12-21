@@ -43,6 +43,16 @@
   animation: argos-glitch 90ms steps(2, jump-none) infinite alternate;
 }
 @keyframes argos-glitch { from { translate: -1px 0; } to { translate: 1px 1px; } }
+@media (prefers-reduced-motion: no-preference) {
+  #battle-display[data-impact] { animation: argos-impact 400ms steps(1, end); }
+}
+@keyframes argos-impact {
+  0%, 15% { translate: -1px 1px; text-shadow: 1px 0 #b35939, -1px 0 #4a978e; }
+  8%, 22% { translate: 2px 0; }
+  33%, 58% { translate: 0 -1px; }
+  44%, 67% { translate: -1px 0; }
+  80%, 100% { translate: 0 0; }
+}
 #battle-ticker[data-effect=noise]::after {
   content: '';
   display: block;
