@@ -5,6 +5,7 @@ import { areaIndex } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { boxIndex, boxOf } from '../mapped/area-index.js';
+import { roadSpawnCells } from './road-spawn.js';
 import { walkingNetwork } from '../mapped/walking-route.js';
 
 /** 고가를 길에 더한다. 이어지는 고가는 끝과 끝이 만나고, 땅에 닿은 끝만 25m 안의 가장 가까운 길과 만난다. */
@@ -46,7 +47,7 @@ onmessage = ({ data: { id, roads, bridges, strips, broken, buildings, water, wid
       if (!bad) links.push(a, b, length);
     }
     raise(nodes, links, strips.filter(strip => strip.widthM >= width));
-    out[name] = { nodes, links };
+    out[name] = { nodes, links, spawnCells: name === 'civil' ? undefined : roadSpawnCells(nodes, links) };
   }
   postMessage({ id, out });
 };

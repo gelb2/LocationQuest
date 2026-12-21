@@ -43,6 +43,8 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   const ford = fordEffects();
   scene.draw(ford.mesh);
   const { tracks, stopRoads } = wireField(renderer, world, start);
+  field.unitAvailability = units.availability;
+  field.prioritizeUnits = units.prioritize;
   field.reservePieces();
   for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
   for (const each of bombParts) batches.reserve(each.geometry, each.material, 8);
@@ -146,6 +148,9 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     last = now;
     field.finishRuins();
     field.ruinView(field.steadyCamera);
+    const preparing = trace && performance.now();
+    field.prepareSpawns();
+    trace?.cost('planPositions', preparing);
     if (field.seeded) Math.random = seeded;
     // 검수용: 한 프레임에 여러 걸음을 돌려 긴 주행을 줄인다.
     for (let more = debug && window.__battle?.rate || 1; more > 0; more--) try {
@@ -263,6 +268,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       idle.start();
     },
     dispose() {
+      trace?.pause();
       last = undefined;
       for (const object of battleOnly) object.visible = false;
       for (const code of Object.keys(keys)) keys[code] = false;

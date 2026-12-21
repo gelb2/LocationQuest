@@ -1,8 +1,8 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
 const size = 8192, mask = size - 1;
 const uploads = ['bufferData', 'bufferSubData', 'texImage2D', 'texStorage2D', 'linkProgram'];
-const cpuStages = ['wave', 'roster', 'spawn', 'ground', 'tree', 'pool', 'lod', 'collect', 'batches', 'tileCompile', 'gunCamera', 'film'];
-const fields = ['ms', 'failed', ...uploads, ...cpuStages, 'gpuMs'];
+const cpuStages = ['wave', 'roster', 'planPositions', 'spawn', 'ground', 'tree', 'pool', 'lod', 'collect', 'batches', 'tileCompile', 'gunCamera', 'film'];
+const fields = ['at', 'ms', 'failed', ...uploads, ...cpuStages, 'gpuMs'];
 const rounded = value => +value.toFixed(3);
 
 export function spawnTrace(renderer) {
@@ -32,10 +32,10 @@ export function spawnTrace(renderer) {
   function report() {
     const first = Math.max(0, frame - size + 1);
     const recent = rows.ms, intervals = [];
-    for (let i = first; i < frame; i++) intervals.push(recent[i & mask]);
+    for (let i = first; i < frame; i++) if (recent[i & mask] > 0) intervals.push(recent[i & mask]);
     intervals.sort((a, b) => a - b);
     return {
-      fields, p95: intervals.length ? rounded(intervals[Math.ceil(intervals.length * .95) - 1]) : null,
+      fields: fields.slice(), timeOrigin: performance.timeOrigin, p95: intervals.length ? rounded(intervals[Math.ceil(intervals.length * .95) - 1]) : null,
       gpuTimer: !!ext, faults: faults.slice(), modelSteps: structuredClone(modelSteps),
       windows: changes.filter(event => event.frame >= first).map(event => {
         const from = Math.max(first, event.frame - 30), to = Math.min(frame - 1, event.frame + 60);
@@ -49,17 +49,18 @@ export function spawnTrace(renderer) {
           failed += rows.failed[slot];
           for (const name of uploads) sums[name] += rows[name][slot];
         }
-        return { ...event, from, complete: from === event.frame - 30 && to === event.frame + 60,
+        return { ...event, units: event.units.slice(), from, complete: from === event.frame - 30 && to === event.frame + 60 && frames.every(row => row[1] > 0),
           max: rounded(max), over25, over33, consecutive, failed, uploads: sums, frames };
       }),
     };
   }
   return {
     frame(now) {
-      if (frame >= 0) rows.ms[frame & mask] = now - last;
+      if (frame >= 0 && last !== undefined) rows.ms[frame & mask] = now - last;
       last = now; frame++;
       const slot = frame & mask;
       for (const name of fields) rows[name][slot] = name === 'gpuMs' ? -1 : 0;
+      rows.at[slot] = now;
       if (!queries.length || lost) return;
       const disjoint = gl.getParameter(ext.GPU_DISJOINT_EXT);
       for (const item of queries) {
@@ -69,6 +70,7 @@ export function spawnTrace(renderer) {
       }
       if (disjoint) for (const item of queries) if (item.frame >= 0) item.frame = -Infinity;
     },
+    pause() { last = undefined; },
     beginGpu() {
       if (lost || !queries.length) return;
       active = queries.find(item => item.frame === -1);

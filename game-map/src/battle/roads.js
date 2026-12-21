@@ -7,8 +7,9 @@ import { late } from '../../../game-mode/src/late.js';
 import { crushedWrecks, enemies, enemyGroup } from '../../../game-mode/src/enemies/assets.js';
 import { addEnemyInstance } from '../../../game-mode/src/enemies/meshes.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
-import { spawnFighterJetSortie } from '../../../game-mode/src/enemies/jets.js';
+import { planFighterJetSortie, spawnFighterJetSortie } from '../../../game-mode/src/enemies/jets.js';
 import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';
+import { nearbyRoadSpawns } from './road-spawn.js';
 import { camera } from './scene.js';
 import { attackDelay, liveLimit, waveQueue, waveRoster } from './waves.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
@@ -20,7 +21,7 @@ const cover = 720;   // 탱크 둘레 이만큼의 조각을 잇는다
 const cell = 40;
 
 /** 이웃 목록과 칸 색인을 갖춘 길. */
-function graph({ nodes, links }) {
+function graph({ nodes, links, spawnCells }) {
   const edges = nodes.map(() => []), grid = new Map(), near = (x, z) => Math.floor(x / cell) * 65536 + Math.floor(z / cell);
   for (let i = 0; i < links.length; i += 3) {
     const [a, b, length] = [links[i], links[i + 1], links[i + 2]];
@@ -46,7 +47,7 @@ function graph({ nodes, links }) {
     if (!best && beyond) for (const edges of grid.values()) for (const edge of edges) check(edge);
     return best;
   }
-  return { nodes, edges, entry };
+  return { nodes, edges, entry, spawnCells };
 }
 /** 한 점에서 모든 길목까지의 거리와 돌아갈 길목(이진 힙 다익스트라). */
 function reachFrom(net, x, z, up) {
@@ -175,63 +176,161 @@ export function wireRoads(world, worker) {
     const reach = sight.length();
     return field.march(camera.position, sight.multiplyScalar(1 / reach), reach - radius, 3, 1) < Infinity;
   }
-  function groundSpot(kind, heading, preferred, auto) {
-    const { x, z } = tankRoot.position, net = nets[kind], tree = treeOf(kind)?.found;
-    if (!tree) return;
-    let spot, best = Infinity;
-    for (let a = 0; a < net.nodes.length; a++) {
-      if (tree.cost[a] > entry.route) continue;
-      for (const [b, length] of net.edges[a]) {
-        if (b < a) continue;
-        const [ax, az, ay] = net.nodes[a], [bx, bz, by] = net.nodes[b], dx = bx - ax, dz = bz - az, n = Math.max(1, Math.round(length / 14));
-        for (let i = 0; i < n; i++) {
-          const t = (i + .5) / n, px = ax + dx * t, pz = az + dz * t, away = Math.hypot(px - x, pz - z);
-          if (away < entry.near || away > entry.far) continue;
-          const angle = Math.atan2(px - x, pz - z), behind = auto && Math.abs(wrap(angle - heading)) > front;
-          const rank = (behind ? 10 : 0) + Math.abs(wrap(angle - preferred)) + (away - entry.near) * .004;
-          if (rank >= best || !field.ready2(px, pz)) continue;
-          const up = ay !== undefined && by !== undefined;
-          if (!up && field.water(px, pz) && !field.deckAt(px, pz)) continue;
-          const y = up ? ay + (by - ay) * t : field.height(px, pz, field.land(px, pz) + 2);
-          if (field.cellOf(px, pz).some(b => !b.isDeck && b.state === 'intact' && y < b.baseY + b.h && field.gap(b, px, pz) < 4)) continue;
-          if (enemies.some(e => e.alive && Math.hypot(e.root.position.x - px, e.root.position.z - pz) < 16) || !outside(px, y + 2, pz, 5, true)) continue;
-          best = rank;
-          const aim = Math.atan2(x - px, z - pz), along = Math.atan2(dx, dz);
-          spot = { x: px, y, z: pz, rotY: Math.abs(wrap(aim - along)) < Math.PI / 2 ? along : wrap(along + Math.PI) };
-        }
-      }
-    }
-    return spot;
+  const failures = field.stats.spawnFailures = { candidate: 0, tile: 0, model: 0, pool: 0, outside: 0 };
+  let pack;
+  const groundKind = kind => kind === 'heavy' || kind === 'light';
+  function occupied(x, z, gap, kind) {
+    for (const e of enemies) if (e.alive && (!kind || e.kind === kind) && Math.hypot(e.root.position.x - x, e.root.position.z - z) < gap) return true;
+    return false;
   }
-  function send({ kind, spec }, level, index, count, wave, group) {
-    const { x, z } = tankRoot.position, heading = field.travelYaw(), auto = !field.driven();
-    const sector = (index + .5) / count * 2 - 1, angle = heading + sector * front;
+  function soil(spot) {
+    const { x, z, roadY } = spot;
+    if (!field.ready2(x, z)) return 'tile';
+    if (roadY === undefined && field.water(x, z) && !field.deckAt(x, z)) return 'candidate';
+    spot.y = roadY ?? field.height(x, z, field.land(x, z) + 2);
+    if (field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
+    if (!outside(x, spot.y + 2, z, 5, true)) return 'outside';
+  }
+  function reserved(slot, x, z, gap, sameKind) {
+    for (const other of pack.slots) {
+      if (other === slot || other.done || !other.spot || (sameKind ? other.kind !== slot.kind : !groundKind(other.kind))) continue;
+      if (Math.hypot(other.spot.x - x, other.spot.z - z) < gap) return true;
+    }
+    return false;
+  }
+  const probe = { x: 0, y: 0, z: 0, roadY: undefined, rotY: 0 };
+  function groundSpot(slot, angle) {
+    const { x, z, heading, auto } = pack, { kind } = slot;
+    const tree = pack.trees[kind] ??= treeOf(kind)?.found;
+    if (!tree) return 'candidate';
+    const nearby = pack.nearby[kind] ??= nearbyRoadSpawns(nets[kind]?.spawnCells, x, z, entry.far);
+    let best = Infinity, found, failure = 'candidate';
+    for (const { x: px, z: pz, y: roadY, a, along } of nearby) {
+      if (tree.cost[a] > entry.route) continue;
+      const away = Math.hypot(px - x, pz - z);
+      if (away < entry.near || away > entry.far) continue;
+      const bearing = Math.atan2(px - x, pz - z), behind = auto && Math.abs(wrap(bearing - heading)) > front;
+      const rank = (behind ? 10 : 0) + Math.abs(wrap(bearing - angle)) + (away - entry.near) * .004;
+      if (rank >= best || reserved(slot, px, pz, 16, false)) continue;
+      probe.x = px; probe.z = pz; probe.roadY = roadY;
+      const reason = soil(probe);
+      if (reason) {
+        if (reason === 'outside' || reason === 'tile' && failure === 'candidate') failure = reason;
+        continue;
+      }
+      best = rank;
+      const aim = Math.atan2(x - px, z - pz);
+      probe.rotY = Math.abs(wrap(aim - along)) < Math.PI / 2 ? along : wrap(along + Math.PI);
+      found ??= {};
+      Object.assign(found, probe);
+    }
+    slot.spot = found;
+    return found ? undefined : failure;
+  }
+  function airHeight(x, z, alt) {
+    let y = field.height(x, z) + alt;
+    for (const b of field.near(x, z, 14)) if (b.state === 'intact') y = Math.max(y, b.baseY + b.h + 8);
+    return y;
+  }
+  function airSpot(slot, angle) {
+    const { x, z } = pack, { alt } = slot;
+    let failure = 'candidate';
+    for (let j = 0; j < 24; j++) {
+      const ang = angle + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * Math.PI / 12;
+      const px = x + Math.sin(ang) * 155, pz = z + Math.cos(ang) * 155;
+      if (reserved(slot, px, pz, 20, true) || occupied(px, pz, 20, 'air')) continue;
+      const y = airHeight(px, pz, alt);
+      if (!outside(px, y, pz, 8, true)) { failure = 'outside'; continue; }
+      slot.spot = { x: px, y, z: pz, orbitAng: ang, orbitDist: 155, orbitSpd: slot.speed / slot.dist * slot.dir, anchorX: x, anchorZ: z };
+      return;
+    }
+    return failure;
+  }
+  function recheck(slot) {
+    const spot = slot.spot, { x, z } = tankRoot.position;
+    if (slot.kind === 'jet') return outside(spot.x, spot.y, spot.z, 9) ? undefined : 'outside';
+    if (slot.kind === 'air') {
+      spot.y = airHeight(spot.x, spot.z, slot.alt);
+      if (occupied(spot.x, spot.z, 20, 'air')) return 'candidate';
+      return outside(spot.x, spot.y, spot.z, 8, true) ? undefined : 'outside';
+    }
+    const away = Math.hypot(spot.x - x, spot.z - z);
+    return away < entry.near || away > entry.far ? 'candidate' : soil(spot);
+  }
+  field.unitPrepared = id => {
+    let needed = false;
+    for (const slot of pack?.slots ?? []) {
+      if (!slot.done && slot.reason === 'model' && slot.spec.id === id) { slot.checked = false; needed = true; }
+    }
+    if (needed) retryAt = Math.min(retryAt, field.clock);
+  };
+  field.prepareSpawns = () => {
+    if (!field.roadsReady() || !field.tour.fight && !requested || document.body.hasAttribute('data-battle-lab')) return;
+    const roster = waves.upcoming(), { x, z } = tankRoot.position, heading = field.travelYaw(), auto = !field.driven();
+    if (pack?.roster !== roster) {
+      const slots = roster.map(({ kind, spec }, i) => {
+        const [dist, speed, alt, dir] = variants[kind]?.[i % variants[kind].length] ?? [];
+        return { kind, spec, dist, speed, alt, dir, offset: ((i + .5) / roster.length * 2 - 1) * front };
+      });
+      pack = { roster, slots };
+      field.prioritizeUnits?.([...roster, ...waves.later()]);
+    }
+    if (pack.turn !== field.roadsTurn || auto !== pack.auto || Math.hypot(pack.x - x, pack.z - z) > 16 || Math.abs(wrap(pack.heading - heading)) > .45) {
+      Object.assign(pack, { x, z, heading, auto, turn: field.roadsTurn, nearby: {}, trees: {} });
+      for (const slot of pack.slots) if (!slot.done && slot.reason !== 'model') { slot.checked = false; slot.spot = undefined; }
+    }
+    let slot;
+    for (const each of pack.slots) if (!each.done && (!each.checked || each.reason === 'pool' && !field.unitAvailability?.(each.spec))) { slot = each; break; }
+    if (!slot) return;
+    slot.checked = true;
+    slot.spot = undefined;
+    slot.reason = field.unitAvailability?.(slot.spec);
+    if (slot.reason) return;
+    updateView();
+    const angle = pack.heading + slot.offset;
+    if (slot.kind === 'jet') {
+      // 미리 잡는 비행 경로의 난수가 조준과 발사 순서를 바꾸지 않게 한다.
+      let state = field.seed ^ Math.imul(waves.number + 1, 2654435761) ^ Math.trunc(slot.offset * 10000);
+      const random = () => ((state = Math.imul(state, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
+      slot.spot = planFighterJetSortie({ angle, outside }, random);
+      if (!slot.spot) slot.reason = 'outside';
+    } else if (slot.kind === 'air') slot.reason = airSpot(slot, angle);
+    else {
+      const at = trace && performance.now();
+      slot.reason = groundSpot(slot, angle);
+      trace?.cost('ground', at);
+    }
+  };
+  function send({ kind, spec }, level, index, _count, wave, group) {
+    const slot = pack?.slots[index];
+    if (!slot?.checked) return false;
+    let reason = field.unitAvailability?.(spec) ?? slot.reason;
+    if (!reason && slot.spot) reason = recheck(slot);
     let enemy;
-    if (kind === 'jet') {
-      enemy = spawnFighterJetSortie(0, { angle, outside, spec });
-    } else {
-      const [dist, spd, alt, dir] = variants[kind][index % variants[kind].length];
-      if (kind === 'air') {
-        for (let j = 0; j < 24; j++) {
-          const ang = angle + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * Math.PI / 12;
-          const px = x + Math.sin(ang) * 155, pz = z + Math.cos(ang) * 155;
-          let y = field.height(px, pz) + alt;
-          for (const b of field.near(px, pz, 14)) if (b.state === 'intact') y = Math.max(y, b.baseY + b.h + 8);
-          if (!outside(px, y, pz, 8, true) || enemies.some(e => e.alive && e.kind === 'air' && Math.hypot(e.root.position.x - px, e.root.position.z - pz) < 20)) continue;
-          enemy = addEnemyInstance({ kind, spec, x: px, y, z: pz, orbitAng: ang, orbitDist: 155, orbitSpd: spd / dist * dir, anchorX: x, anchorZ: z });
-          if (enemy) Object.assign(enemy, { alt, orbitGoal: dist });
-          break;
-        }
-      } else {
-        const at = trace && performance.now(), spot = groundSpot(kind, heading, angle, auto);
-        trace?.cost('ground', at);
-        if (spot) {
-          enemy = addEnemyInstance({ kind, spec, ...spot });
-          if (enemy) { enemy.root.position.y = spot.y; Object.assign(enemy, { speed: spd, standoff: dist }); }
+    if (!reason && slot.spot) {
+      if (kind === 'jet') enemy = spawnFighterJetSortie(0, { spec, site: slot.spot });
+      else {
+        enemy = addEnemyInstance({ kind, spec, ...slot.spot });
+        if (enemy && kind === 'air') Object.assign(enemy, { alt: slot.alt, orbitGoal: slot.dist });
+        else if (enemy) {
+          enemy.root.position.y = slot.spot.y;
+          Object.assign(enemy, { speed: slot.speed, standoff: slot.dist });
         }
       }
+      if (!enemy) reason = 'pool';
     }
-    if (!enemy) { field.stats.noSpawn++; trace?.fail(); return false; }
+    if (!enemy) {
+      reason ??= 'candidate';
+      if (reason !== 'model' || !slot.modelCounted) {
+        failures[reason]++; field.stats.noSpawn++; trace?.fail();
+      }
+      slot.modelCounted ||= reason === 'model';
+      slot.reason = reason;
+      slot.checked = reason === 'model' || reason === 'pool';
+      slot.spot = undefined;
+      return false;
+    }
+    slot.done = true;
     enemy.waveLevel = level;
     enemy.hp = enemy.maxHp *= level.health;
     enemy.mainFireCd = attackDelay(1.4, 3.6, level, Math.random());
@@ -255,7 +354,9 @@ export function wireRoads(world, worker) {
       enemies.splice(i, 1);
     }
     const spawning = trace && performance.now();
-    if (waves.step(field.clock, liveCount(), send)) {
+    const roster = waves.upcoming();
+    if (pack?.roster !== roster) { trace?.cost('wave', at); return; }
+    if (waves.step(field.clock, liveCount(), send, pack.slots.every(slot => slot.checked))) {
       requested = false;
       retryAt = field.clock + .35;
       field.stats.waves = waves.number;

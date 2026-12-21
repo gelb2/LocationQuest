@@ -83,15 +83,15 @@ function placeJetShadow(e, yaw) {
   e.shadowMesh.scale.set(scale, 1, scale);
 }
 
-function setupJetSortiePass(e, initialDelay = 0, arrival) {
+export function planFighterJetSortie(arrival, random = Math.random) {
   const tgt = tankRoot.position;
   const sinT = Math.sin(tankRoot.rotation.y), cosT = Math.cos(tankRoot.rotation.y);
   const leadDist = THREE.MathUtils.clamp((late.steeringPolicy.vL + late.steeringPolicy.vR) * 0.5 * 1.35, -14, 24);
-  const aimX = tgt.x + sinT * leadDist + (Math.random() - 0.5) * 8;
-  const aimZ = tgt.z + cosT * leadDist + (Math.random() - 0.5) * 8;
+  const aimX = tgt.x + sinT * leadDist + (random() - 0.5) * 8;
+  const aimZ = tgt.z + cosT * leadDist + (random() - 0.5) * 8;
   const aimY = sampleTerrainHeight(aimX, aimZ);
 
-  let toward = Math.random() * Math.PI * 2, pullout, found = false;
+  let toward = random() * Math.PI * 2, pullout, found = false;
   const start = arrival ? 155 : 245;
   for (let i = 0; i < (arrival ? 24 : 1); i++) {
     if (arrival) toward = arrival.angle + Math.PI * 1.5 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12;
@@ -100,8 +100,16 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
     if (field.ready) pullout = Math.max(pullout, field.skyline(aimX, aimZ, x, z) + 8);
     if (!arrival || arrival.outside(aimX - x * start, pullout + 104 * ((start - 12) / 233) ** 1.35, aimZ - z * start, 9)) { found = true; break; }
   }
-  if (!found) return false;
+  if (!found) return;
   const dirX = Math.cos(toward), dirZ = Math.sin(toward);
+  const x = aimX - dirX * start, y = pullout + 104 * ((start - 12) / 233) ** 1.35, z = aimZ - dirZ * start;
+  return { x, y, z, aimX, aimY, aimZ, dirX, dirZ, pullout, start };
+}
+
+function setupJetSortiePass(e, initialDelay = 0, arrival) {
+  const site = arrival?.site ?? planFighterJetSortie(arrival);
+  if (!site) return false;
+  const { x, y, z, aimX, aimY, aimZ, dirX, dirZ, pullout, start } = site;
   (e.jetDir ??= new THREE.Vector3()).set(dirX, 0, dirZ);
   (e.jetAim ??= new THREE.Vector3()).set(aimX, aimY, aimZ);
   e.jetProgress = -start;
@@ -118,7 +126,7 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
   e.jetVaporCd = 0;
   e.pylonBombs.forEach(b => { b.visible = true; });
 
-  e.root.position.set(aimX - dirX * start, pullout + 104 * ((start - 12) / 233) ** 1.35, aimZ - dirZ * start);
+  e.root.position.set(x, y, z);
   e.root.visible = initialDelay <= 0;
   placeJetShadow(e);
   return true;
@@ -126,6 +134,8 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
 
 export function spawnFighterJetSortie(initialDelay = 0, arrival) {
   if (field.hasRoom && !field.hasRoom()) return;
+  const site = arrival && (arrival.site ?? planFighterJetSortie(arrival));
+  if (arrival && !site) return;
   const jm = late.takeUnit ? late.takeUnit('jet', arrival?.spec) : buildFighterJetMesh();
   if (!jm) return;
   const e = {
@@ -141,7 +151,7 @@ export function spawnFighterJetSortie(initialDelay = 0, arrival) {
     mainFireCd: 99, mgBurstLeft: 0, mgShotCd: 0, mgBurstCd: 99, rocketCd: 99, rocketParity: 0,
     orbitAng: 0, orbitDist: 0, orbitAlt: 120, orbitSpd: 0, anchorX: 0, anchorZ: 0
   };
-  if (!setupJetSortiePass(e, initialDelay, arrival)) return;
+  if (!setupJetSortiePass(e, initialDelay, site && { site })) return;
   scene.add(jm.shadowMesh);
   enemyGroup.add(jm.root);
   enemies.push(e);
