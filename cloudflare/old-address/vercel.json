@@ -5,7 +5,10 @@
   "buildCommand": "",
   "outputDirectory": ".",
   "redirects": [
-    { "source": "/", "destination": "https://locationquest.rainmaker8492.workers.dev/", "permanent": false },
-    { "source": "/:path*", "destination": "https://locationquest.rainmaker8492.workers.dev/:path*", "permanent": false }
+    {
+      "source": "/(.*)",
+      "destination": "https://locationquest.rainmaker8492.workers.dev/$1",
+      "permanent": false
+    }
   ]
 }
