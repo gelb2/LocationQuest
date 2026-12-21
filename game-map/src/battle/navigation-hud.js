@@ -80,7 +80,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       nextRound = undefined;
       departure.cancel();
       run.deploy(operation.fresh);
-      if (operation.automatic) field.lockDrive(false);
+      if (operation.automatic) field.startAutomaticDrive();
       activePlan = operation.plan;
       visitedPoints.length = 0;
       const [x, z] = nav.grid, start = byId.get(operation.origin.id);

@@ -80,10 +80,18 @@ export function makePilot(random) {
   try { locked = localStorage.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
   const manualSteer = manualSteering(locked);
   field.driveLocked = () => manualSteer.locked;
+  const saveLock = on => {
+    try { localStorage.setItem(keepKey, on ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
+  };
+  field.startAutomaticDrive = () => {
+    if (manualSteer.locked) saveLock(false);
+    manualSteer.startAutomatic();
+    manual = false;
+  };
   field.lockDrive = on => {
     if (on === manualSteer.locked) return;
     manualSteer.lock(on, field.clock);
-    try { localStorage.setItem(keepKey, on ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
+    saveLock(on);
   };
   const navigation = navigationPilot(), handInput = { throttle: 0, steer: 0 }, pilotInput = { ...handInput };
   field.driven = () => manual;

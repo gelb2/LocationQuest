@@ -10,6 +10,7 @@ import { decodeRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute, routeToRadius } from './battle/navigation-graph.js';
 import { mapItinerary } from './battle/navigation-map-places.js';
 import { epsg5186 } from './mapped/tile-index.js';
+import { manualSteering } from './battle/navigation-stops.js';
 
 const ids = stops => stops.map(stop => stop.id);
 const fixture = argosPlans({ point: (x, z) => [x, z] });
@@ -24,6 +25,27 @@ test('셋째 정류장 뒤에 바꾼 길은 방문 장소와 앞쪽 첫 경유�
   assert.deepEqual(continueRoute([middle[0], final], () => true, { x, z }, 0), [final]);
   assert.ok(sameStops(long, long.map(stop => ({ ...stop }))));
   assert.ok(!sameStops(long, plans[2].stops));
+});
+
+test('자동 투입은 이전 직접 조종 잠금과 잔여 시간을 지우고 을지로에서 4.5초 멈춘다', () => {
+  for (const previous of ['locked', 'steering', 'unlocked', 'none']) {
+    const drive = manualSteering(previous === 'locked' || previous === 'unlocked');
+    if (previous === 'steering') drive.active(12, true);
+    if (previous === 'unlocked') drive.lock(false, 12);
+    drive.startAutomatic();
+    assert.equal(drive.locked, false, previous);
+    const stop = { id: euljiro, tier: 'CORE', at: [0, 0], radiusM: 70, scanDurationMs: 4500 };
+    const run = argosRun([stop], undefined, () => {});
+    for (const ms of [0, 1, 2999, 4499, 4500]) {
+      const manual = drive.active(ms / 1000, false);
+      assert.equal(manual, false, previous);
+      run.update(0, 0, ms, stop, true, true, manual);
+      assert.equal(Boolean(run.scanned(stop.id)), ms === 4500, previous);
+    }
+    assert.ok(drive.active(5, true));
+    assert.ok(drive.active(7.999, false));
+    assert.equal(drive.active(8, false), false);
+  }
 });
 
 test('직접 몰며 핵심 경유지 반경을 지나면 정지 없이 한 번 기록한다', () => {
