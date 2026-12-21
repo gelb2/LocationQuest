@@ -37,7 +37,7 @@ export function copyOf(unit, layer) {
     return part;
   }), shoes = made.trackShoeMesh;
   const blend = { value: 0 }, paints = new Map(), lists = new Map();
-  let level = 0, prior = 0, since, settled = -Infinity;
+  let level = 0, prior = 0, since, settled = -Infinity, closed = false;
   function fadePaint(source, outgoing) {
     if (Array.isArray(source)) {
       if (!lists.has(source)) lists.set(source, [false, true].map(out => source.map(material => fadePaint(material, out))));
@@ -109,9 +109,18 @@ export function copyOf(unit, layer) {
     },
     prepareWreck(sources) { for (const source of sources) fadePaint(source, false); },
     dispose() {
+      if (closed) return;
+      closed = true;
       for (const pair of paints.values()) for (const material of pair) material.dispose();
       paints.clear();
       lists.clear();
+      made.fillMat.dispose();
+      gear.forEach((mesh, i) => { mesh.instanceColor = spins[i]; });
+      for (const { object, other } of stepped) if (other.isInstancedMesh) {
+        if (other.instanceColor === object.instanceColor) other.instanceColor = null;
+        other.dispose();
+      }
+      for (const { object } of clones) if (object.isInstancedMesh) object.dispose();
     },
     see(pixels, time) {
       if (since !== undefined) {
@@ -222,6 +231,20 @@ export function recycleCopies(kinds, owner, enemies, wrecks, debris) {
       owner.set(copy.made.root, copy);
       return copy.made;
     },
-    clear() { waiting.clear(); },
+    // 잠시 화면을 바꿀 때는 소유자를 유지한다. 지도를 닫을 때만 이 전투가 남긴 물체를 걷는다.
+    clear() {
+      waiting.clear();
+      const parts = new Set(owner.keys());
+      for (const { made } of owner.values()) {
+        if (made.turretGrp) parts.add(made.turretGrp);
+        if (made.shadowMesh) parts.add(made.shadowMesh);
+      }
+      for (const list of [enemies, wrecks]) {
+        for (let i = list.length - 1; i >= 0; i--) if (owner.has(list[i].root)) list.splice(i, 1);
+      }
+      for (let i = debris.length - 1; i >= 0; i--) if (parts.has(debris[i].mesh)) debris.splice(i, 1);
+      for (const object of parts) object.removeFromParent();
+      owner.clear();
+    },
   };
 }

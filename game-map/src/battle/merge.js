@@ -12,20 +12,27 @@ const index = new Map();
 
 /** 재질 하나의 값을 표에 적고 줄 번호를 준다. `maps` 는 한 재질이 쓰는 그림 묶음이다. */
 function row(material, maps) {
-  const own = maps.id + '|' + material.uuid;
-  if (index.has(own)) return index.get(own);
-  const at = index.size;
-  if (at >= rows) throw new Error('재질 표의 줄이 모자랍니다');
-  index.set(own, at);
+  const prior = maps.lines.get(material);
+  if (prior !== undefined) return prior;
   const basic = material.isMeshBasicMaterial, glow = basic ? material.color : material.emissive, strength = basic ? 1 : material.emissiveIntensity;
   const normal = material.normalMap ? material.normalMap === maps.normalMap ? 1 : 2 : 0;
-  table.set([
+  const values = new Float32Array([
     ...(basic ? [0, 0, 0] : material.color.toArray()), basic ? 1 : 0,
     glow.r * strength, glow.g * strength, glow.b * strength, material.map ? 1 : 0,
     basic ? 1 : material.roughness, basic ? 0 : material.metalness, basic ? 0 : material.userData.reflects ?? material.envMapIntensity, material.normalScale?.x ?? 0,
     normal, material.roughnessMap ? 1 : 0, material.metalnessMap ? 1 : 0, 0,
-  ], at * rowTexels * 4);
-  palette.needsUpdate = true;
+  ]);
+  // 각 그림은 재질에서 따로 읽는다. 표에는 실제로 넘기는 16개 값이 다를 때만 한 줄을 더 쓴다.
+  const key = values.join();
+  let at = index.get(key);
+  if (at === undefined) {
+    at = index.size;
+    if (at >= rows) throw new Error('재질 표의 줄이 모자랍니다');
+    table.set(values, at * rowTexels * 4);
+    index.set(key, at);
+    palette.needsUpdate = true;
+  }
+  maps.lines.set(material, at);
   return at;
 }
 
@@ -55,8 +62,9 @@ function rolling(shader) {
 }
 
 /** 그림 묶음(원본 재질의 색·법선·거칠기·금속 그림과, 다른 부품이 함께 쓰는 법선 그림)마다 재질 하나. */
-export function fusedMaterial(id, { map, normalMap, roughnessMap, metalnessMap }, otherNormal = normalMap) {
+export function fusedMaterial(id, { map, normalMap, roughnessMap, metalnessMap }, otherNormal = normalMap, lifetime) {
   const material = new MeshStandardMaterial({ map, normalMap, roughnessMap, metalnessMap, roughness: 1, metalness: 1, envMapIntensity: 1 });
+  lifetime?.defer(() => material.dispose());
   material.name = 'Fused ' + id;
   material.onBeforeCompile = shader => {
     shader.uniforms.parts = { value: palette };
@@ -89,8 +97,9 @@ export function fusedMaterial(id, { map, normalMap, roughnessMap, metalnessMap }
   material.customProgramCacheKey = () => 'battle-fused';
   // 바퀴가 도는 메쉬는 인스턴스로 그린다. 한 재질을 두 방식이 나눠 쓰면 three 가 프레임마다 셰이더를 다시 고르므로 재질을 따로 둔다.
   const gear = twin(material);
-  const maps = { id, map, normalMap, roughnessMap, metalnessMap, otherNormal };
-  return { material, gear, maps, takes: m => (m.isMeshStandardMaterial || m.isMeshBasicMaterial) && !m.transparent && m.visible && !m.wireframe && m.side === T.FrontSide && !m.emissiveMap && !m.bumpMap && !m.userData.alone
+  lifetime?.defer(() => gear.dispose());
+  const maps = { id, map, normalMap, roughnessMap, metalnessMap, otherNormal, lines: new WeakMap() };
+  return { material, gear, maps, lifetime, takes: m => (m.isMeshStandardMaterial || m.isMeshBasicMaterial) && !m.transparent && m.visible && !m.wireframe && m.side === T.FrontSide && !m.emissiveMap && !m.bumpMap && !m.userData.alone
     && [['map', map], ['roughnessMap', roughnessMap], ['metalnessMap', metalnessMap]].every(([key, own]) => !m[key] || m[key] === own) && (!m.normalMap || m.normalMap === normalMap || m.normalMap === otherNormal) };
 }
 
@@ -115,7 +124,7 @@ export function rollingMaterial(material) {
 
 const inverse = new T.Matrix4(), relative = new T.Matrix4(), turn = new T.Matrix3(), v = new T.Vector3();
 /** 메쉬들을 `anchor` 의 좌표로 한 지오메트리에 담는다. */
-function geometryOf(anchor, list, { rowOf, wheels, full = true }) {
+function geometryOf(anchor, list, { rowOf, wheels, full = true, lifetime }) {
   let vertices = 0, indices = 0;
   for (const { geometry } of list) { vertices += geometry.attributes.position.count; indices += geometry.index?.count ?? geometry.attributes.position.count; }
   const position = new Float32Array(vertices * 3), normal = full && new Float32Array(vertices * 3), uv = full && new Float32Array(vertices * 2), part = full && new Float32Array(vertices * 4), receives = full && new Uint8Array(vertices);
@@ -143,6 +152,8 @@ function geometryOf(anchor, list, { rowOf, wheels, full = true }) {
     at += p.count;
   }
   const made = new T.BufferGeometry();
+  // 원본과 다른 세션의 같은 이름 부품은 건드리지 않고, 여기에서 만든 도형만 반납한다.
+  lifetime?.defer(() => made.dispose());
   made.setAttribute('position', new T.BufferAttribute(position, 3));
   if (full) {
     made.setAttribute('normal', new T.BufferAttribute(normal, 3));
@@ -185,7 +196,7 @@ export function* fuseSteps(root, { moves = new Set(), leave = new Set(), wheels 
     if (!own.length && !others.size) continue;
     inverse.copy(anchor.matrixWorld).invert();
     const put = (list, material, name) => {
-      const rolls = list.some(mesh => wheels.has(mesh)), geometry = geometryOf(anchor, list, { rowOf: material === fused.material ? m => row(m, fused.maps) : null, wheels });
+      const rolls = list.some(mesh => wheels.has(mesh)), geometry = geometryOf(anchor, list, { rowOf: material === fused.material ? m => row(m, fused.maps) : null, wheels, lifetime: fused.lifetime });
       const mesh = rolls ? new T.InstancedMesh(geometry, material === fused.material ? fused.gear : material, 1) : new T.Mesh(geometry, material);
       if (rolls) { mesh.setMatrixAt(0, new T.Matrix4()); mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(3), 3); mesh.userData.rolls = true; }
       mesh.name = name; mesh.userData.part = material.uuid;
@@ -208,7 +219,7 @@ export function* fuseSteps(root, { moves = new Set(), leave = new Set(), wheels 
     }
     for (const [material, list] of others) put(list, material, 'Fused ' + material.type);
     if (cast.length) {
-      const shade = new T.Mesh(geometryOf(anchor, cast, { full: false }), shadowOnly);
+      const shade = new T.Mesh(geometryOf(anchor, cast, { full: false, lifetime: fused.lifetime }), shadowOnly);
       shade.userData.shadowOnly = true; shade.userData.part = 'shadow';
       shade.layers.set(castLayer);
       anchor.add(shade);

@@ -16,6 +16,7 @@ import { layer } from './scene.js';
 import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/factory/unit.js';
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
 import { copyOf, levelsOf, recycleCopies } from './unit-copy.js';
+import { sceneLifetime } from '../webgl-resources.js';
 export { gunDetail } from './unit-copy.js';
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
@@ -53,10 +54,10 @@ const rolled = new Map([[factoryTireMat, tire]]);
 const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainRotor', 'upperRotor', 'tailRotor'];
 const leaves = ['hpGroup', 'muzzleFlash', 'mgFlash', 'coaxFlash', 'trackShoeMesh', 'navStrobe'];
 
-function* template(kind, spec, fused) {
+function* template(kind, spec, fused, model) {
   const tiers = [];
   for (let tier = 0; tier < 3; tier++) {
-    const unit = kind === 'jet' ? buildFighterJetMesh(tier, spec) : createEnemyMesh(kind, tier, spec);
+    const unit = model.build(() => kind === 'jet' ? buildFighterJetMesh(tier, spec) : createEnemyMesh(kind, tier, spec));
     const { root } = unit, wheels = new Map();
     root.updateMatrixWorld(true);
     for (const wheel of unit.wheels ?? []) {
@@ -99,7 +100,7 @@ export function stockUnits(renderer, models, prepare) {
   const { first, sizes } = models;
   const bytes = Object.values(fleet).flat().length * (sizes[0] ** 2 + 2 * sizes[1] ** 2) * 16 / 3;
   const kinds = new Map(), owner = new Map(), pending = new Map();
-  const stock = new Set(), wreckFades = new Set();
+  const stock = sceneLifetime(), wreckFades = new Set();
   const recycle = recycleCopies(kinds, owner, enemies, crushedWrecks, concreteDebris);
   const trace = field.spawnTrace;
   let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm;
@@ -127,23 +128,24 @@ export function stockUnits(renderer, models, prepare) {
     const takeModel = await loading;
     trace?.step(spec, 'workerWait', requested);
     if (stopped) return;
-    const paint = await prepare(() => {
+    const model = await prepare(() => {
       if (stopped) return;
-      const at = performance.now(), { paint } = takeModel(data => acceptModel(spec, data));
+      const at = performance.now(), source = takeModel(data => acceptModel(spec, data));
+      stock.defer(source.dispose);
       measure(spec, 'acceptModel', at);
-      return paint;
+      return source;
     });
     if (stopped) return;
-    const at = performance.now(), fused = fusedMaterial(spec.id, paint, pbr.normalMap);
+    const at = performance.now(), { paint } = model, fused = fusedMaterial(spec.id, paint, pbr.normalMap, stock);
     measure(spec, 'fusedMaterial', at);
-    const unit = await runSteps(template(kind, spec, fused), spec);
+    const unit = await runSteps(template(kind, spec, fused, model), spec);
     if (!unit || stopped) return;
     const free = await runSteps((function* () {
       const copies = [];
       for (let i = 0; i < capacity[kind]; i++) {
         const copy = copyOf(unit, layer);
         copies.push(copy);
-        stock.add(copy);
+        stock.defer(copy.dispose);
         yield 'copy';
       }
       for (const map of [paint.map, paint.normalMap, paint.roughnessMap]) { renderer.initTexture(map); yield 'texture'; }
@@ -271,13 +273,10 @@ export function stockUnits(renderer, models, prepare) {
       stopped = true;
       models.dispose();
       if (late.takeUnit === takeUnit) late.takeUnit = undefined;
-      for (const copy of stock) copy.dispose();
-      stock.clear();
       wreckFades.clear();
       kinds.clear();
-      owner.clear();
-      recycle.clear();
       pending.clear();
+      try { recycle.clear(); } finally { stock.close(); }
     },
     get longestStep() { return longestStep; },
     get bytes() { return bytes; },
