@@ -153,7 +153,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   resources.useMaterials([earth]);
   signal?.throwIfAborted();
   const kit = treeKit(renderer);
-  lifetime.defer(() => kit.target.dispose());
+  lifetime.defer(kit.dispose);
   const world = new THREE.Group();
   scene.add(world);
   const sky = riverSky();
