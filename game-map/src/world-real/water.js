@@ -105,7 +105,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
     uniforms:{
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
       color:{value:new THREE.Color('#3f6971')},tDiffuse:{value:null},textureMatrix:{value:new THREE.Matrix4()},
-      waterDusk:{value:0},softDusk:{value:false},timeAt:{value:0},detailScale:{value:1},flowing:{value:still ? .18 : 1},sun:{value:new THREE.Vector3()},sunColor:{value:new THREE.Color()},
+      waterDusk:{value:0},softDusk:{value:false},aerial:{value:false},timeAt:{value:0},detailScale:{value:1},flowing:{value:still ? .18 : 1},sun:{value:new THREE.Vector3()},sunColor:{value:new THREE.Color()},
       skyTop:{value:new THREE.Color()},skyLow:{value:new THREE.Color()},fogColor:{value:new THREE.Color()},fogDistance:{value:900},detailNormals:{value:null},bedColor:{value:null},materialLayers:{value:null},
       rapids: { value: Array.from({ length: rapidCount }, (_, index) => new THREE.Vector4(...(rapids[index] ?? [9e4, 9e4, 9e4, 9e4]))) },
       // limitReach shares its own end of what is drawn with these.
@@ -170,7 +170,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
   u.materialLayers.value = materialLayers;
   return {
     mesh,
-    tick(time,zoom){u.timeAt.value=time;u.detailScale.value=zoom;},
+    tick(time, zoom, aerial = false) { u.timeAt.value = time; u.detailScale.value = zoom; u.aerial.value = aerial; },
     light(profile) { lightWater(u, profile, seoul); },
   };
 }

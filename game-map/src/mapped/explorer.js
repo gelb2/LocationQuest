@@ -455,10 +455,11 @@ export function startMappedExplorer(configuration, boot) {
       if (restoring&&!keep) candidate.restore(kept.view);
       printStops();
       renderer=candidate;loading=null;mode=next;
-      // The address names the view now shown, so the page opens it again.
+      // Keep the incoming root query on the first view. Later view changes go in the address.
       const address=new URLSearchParams(location.search);
       const shown=board&&next==='3d'?'board':next;
-      if(!keep&&!boot?.looking&&address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
+      const firstRootView=ticket===1&&location.pathname==='/';
+      if(!firstRootView&&!keep&&!boot?.looking&&address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
       if(selected>=0)highlightSelected();
       else if(!keep&&!boot?.looking&&!board&&!battle&&live.mission&&!restoring&&!over){
         select(data.places.landmarks.indexOf(live.mission),false);
@@ -478,8 +479,8 @@ export function startMappedExplorer(configuration, boot) {
       switcher.textContent=battle?exploreName():'ARGOS 투입';
       if(!battle&&!boot?.looking)prefetch();
       overlay.hidden=true;
-      if(candidate.flyingOver)boot.ready(candidate);
       if(boot?.choice)queueMicrotask(()=>acceptBoot(boot.choice));
+      if(candidate.flyingOver)boot.ready(candidate);
       mount.addEventListener('webglcontextlost',event=>{
         event.preventDefault();
         interrupted();
@@ -675,6 +676,7 @@ export function startMappedExplorer(configuration, boot) {
     if(switching||planning)return;
     if(next==='battle'&&!historyChange){planBattle(true);return;}
     if(loading)return;
+    if(next==='battle'&&boot.failedWebgl){location.assign(document.querySelector('[data-entry=battle]').href);return;}
     if(next==='battle'){changeMode(true,true,true);return;}
     switching=true;
     boot.descending(true);
@@ -702,10 +704,15 @@ export function startMappedExplorer(configuration, boot) {
     if(!chrome)return;
     const address=new URLSearchParams(location.search);
     if(boot&&!address.has('city')&&!address.has('battle')){
-      const show=()=>{
+      const show=async()=>{
         boot.returning(renderer);
-        renderer?.enterFlight?.();
-        if(renderer?.flyingOver)boot.ready(renderer);
+        try {
+          await renderer?.enterFlight?.();
+          if(renderer?.flyingOver)boot.ready(renderer);
+        } catch (error) {
+          boot.failed();
+          console.error(error);
+        }
       };
       if(battle)changeMode(false,true).then(show);
       else show();
@@ -719,7 +726,7 @@ export function startMappedExplorer(configuration, boot) {
   if(boot){
     boot.choose=acceptBoot;
     if(boot.looking)bootOpening=choose('3d');
-    else if(boot.choice)acceptBoot(boot.choice);
+    if(boot.choice)acceptBoot(boot.choice);
     return;
   }
   const first=configuration.get('view')??(battle||['city','region','at','spot','run','light','clock','date'].some(key=>configuration.has(key))?'3d':null);

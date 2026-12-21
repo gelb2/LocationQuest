@@ -5,7 +5,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { descentMs, flightDescent, flightPeriod, flightPose } from './world-real/flyover.js';
+import { descentMs, flightDescent, flightPeriod, flightPose, flightTiles, makeFlyover } from './world-real/flyover.js';
 import { hasMapEntry, mapEntry } from '../../src/shared/server/map-entry.mjs';
 
 const local = name => new URL(name, import.meta.url);
@@ -61,7 +61,8 @@ test('첫 화면과 직접 연 지도는 같은 문서를 쓰고 주소가 시�
   const home = new URLSearchParams('debug'), battle = new URLSearchParams('operation=1');
   assert.equal(hasMapEntry(home), false);
   assert.equal(hasMapEntry(battle), true);
-  assert.equal(mapEntry(home, false), mapEntry(battle, true));
+  assert.equal(mapEntry(home, false), '/game-map/home.html');
+  assert.equal(mapEntry(battle, true), '/game-map/index.html');
   assert.equal(mapEntry(home, true), null);
 });
 
@@ -77,4 +78,25 @@ test('하강은 현재 비행 시점에서 시작해 같은 카메라로 도착�
   assert.equal(step(descentMs), true);
   assert.ok(camera.position.equals(end.position) && target.equals(focus));
   assert.equal(camera.fov, end.fov);
+});
+
+test('첫 비행은 가까운 조각을 먼저 받고 뒤 구간 조각은 등장 순서에 맞춘다', () => {
+  const frame = tileFrame(seoul, 'yongsan');
+  for (const [width, height] of [[1920, 1080], [390, 844], [844, 390]]) {
+    const flight = makeFlyover(frame);
+    flight.resize(width, height);
+    const { ordered: plan, first: count } = flightTiles(flight, frame);
+    const first = plan.slice(0, count);
+    assert.ok(first.every(([, seconds]) => seconds === 0));
+    assert.equal(count, width < height ? 4 : 6);
+    assert.ok(first.some(([id]) => id === frame.at(flight.target.x, flight.target.z)));
+    assert.ok(plan.some(([, seconds]) => seconds > 60));
+    assert.equal(new Set(plan.map(([id]) => id)).size, plan.length);
+    assert.deepEqual(plan.map(([, seconds]) => seconds), plan.map(([, seconds]) => seconds).sort((a, b) => a - b));
+    const distances = first.map(([id]) => {
+      const [x, z] = frame.middle(id);
+      return Math.hypot(x - flight.camera.position.x, z - flight.camera.position.z);
+    });
+    assert.deepEqual(distances, [...distances].sort((a, b) => a - b));
+  }
 });

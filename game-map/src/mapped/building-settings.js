@@ -43,12 +43,16 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
       return cache.get('model ' + hash);
     },
     /** 빌드가 미리 세운 조각의 모형 묶음(tools/bake-landmarks.mjs)의 바이트. 없으면 null이고 지도가 그 자리에서 세운다. */
-    async meshes(id) {
+    async meshes(id, kept) {
+      if (kept?.has(id)) return kept.get(id);
       const hash = list.meshes?.[id];
       if (!hash) return null;
       try {
         const response = await fetcher(`${place}meshes/${id}-${hash}.bin.gz`, { signal });
-        return response.ok ? await unpacked(response) : null;
+        if (!response.ok) return null;
+        const bytes = await unpacked(response);
+        kept?.set(id, bytes);
+        return bytes;
       } catch (error) {
         if (signal?.aborted) throw error;
         return null;

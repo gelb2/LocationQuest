@@ -63,8 +63,8 @@ function trusted(request, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), { pathname } = url
-    if (pathname === '/' || pathname === '/game-map/home.html') {
-      const entry = pathname === '/' ? mapEntry(url.searchParams, env.LOCATIONQUEST_FULL_GAME === 'on') : mapPage
+    if (pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
+      const entry = mapEntry(url.searchParams, env.LOCATIONQUEST_FULL_GAME === 'on')
       if (entry) {
         url.pathname = entry
         return env.ASSETS.fetch(new Request(url, request))

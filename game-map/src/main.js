@@ -10,6 +10,9 @@ if (boot) {
   configuration.set('city', 'seoul');
   configuration.set('region', 'yongsan');
   configuration.set('view', '3d');
+} else if (document.body.hasAttribute('data-boot')) {
+  document.getElementById('boot')?.remove();
+  delete document.body.dataset.boot;
 }
 
 let opening;

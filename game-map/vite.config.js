@@ -42,6 +42,11 @@ const packedLayers = () => {
       if (!existsSync(index)) return;
       // 원본과 빌드 파일을 함께 두는 동안 복제 가능한 볼륨에서는 같은 디스크 블록을 쓴다.
       if (files) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
+      const page = readFileSync(index, 'utf8');
+      writeFileSync(join(out, 'home.html'), page
+        .replace('<meta name="theme-color"', '<link rel="preload" as="image" href="/game-map/entry/seoul-mobile.webp" media="(max-width: 720px) and (orientation: portrait)">\n<link rel="preload" as="image" href="/game-map/entry/seoul.webp" media="(width > 720px), (orientation: landscape)">\n<meta name="theme-color"')
+        .replace('<body>', '<body data-boot>')
+        .replace('<!-- boot -->', readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8')));
       const seoul = join(out, 'cities/seoul');
       if (existsSync(join(seoul, 'far/ground.json'))) await packSeoulDistance(seoul);
       // The photographed surfaces in a GPU's own format compress as well; the map asks for the packed copy first.
@@ -98,6 +103,7 @@ const battlePrefetch = () => ({
 
 const bootTemplate = {
   name: 'boot-template',
+  apply: 'serve',
   transformIndexHtml: { order: 'pre', handler: html => html.replace('<!-- boot -->',
     `<template id="boot-template">${readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8')}</template>`) },
 };

@@ -28,7 +28,8 @@ export const depth = `
     vec2 uv = (world - maskOrigin) / 48.;
     if (any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) return 0.;
     float deep = texture2D(bottom, uv).r * 3. - 1.;
-    return smoothstep(.035, .7, deep);
+    // A .75 m texel can read from 1.06 m away diagonally. The bank caps depth at .38 m per metre.
+    return smoothstep(.41, .88, deep);
   }
 `;
 

@@ -21,7 +21,7 @@ addEventListener('lq:mode-sound', ({ detail: { next, seconds } }) => {
     gain.setValueAtTime(gain.value, now);
     gain.linearRampToValueAtTime(battle ? 0 : underMusic ? .2 : 1, now + seconds);
   }
-  if (!battle) prepare();
+  if (!battle) wake();
   else setTimeout(update, seconds * 1000);
 });
 

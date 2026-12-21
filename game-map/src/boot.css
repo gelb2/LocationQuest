@@ -6,8 +6,11 @@ body[data-boot] .stage { width:100%; height:100%; min-height:0 }
 body[data-boot] :is(.bar,.trail-panel,.stage-title,.overlay,.tools,.modes,.stage-note,.map-markers,#timeline,.music-key,.music-player,.render-measure) { display:none }
 #boot { position:fixed; inset:0; z-index:20; overflow:hidden; color:#f7f8f4; isolation:isolate }
 #boot-poster, #boot-poster img, #boot::before { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
-#boot-poster { z-index:-2; transition:opacity .6s ease }
-#boot-poster img { object-fit:cover }
+#boot-poster { z-index:-2; transition:opacity .5s ease }
+#boot-poster img { object-fit:cover; animation:boot-glide 18s ease-out both }
+#boot[data-still] img { animation:none }
+#boot[data-live] img { animation-play-state:paused }
+@keyframes boot-glide { to { transform:scale(1.018) } }
 #boot[data-live] #boot-poster { opacity:0 }
 #boot[data-descending] :is(h1,nav), #boot[data-descending]::before { visibility:hidden }
 #boot::before { content:''; z-index:-1; background:linear-gradient(to bottom,transparent 58%,#090d12d9 96%) }
@@ -20,4 +23,4 @@ body[data-boot] :is(.bar,.trail-panel,.stage-title,.overlay,.tools,.modes,.stage
 .boot-choices a + a { border-inline-start:1px solid #f7f8f475 }
 .boot-links { position:absolute; inset:auto max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); display:flex; justify-content:center; gap:clamp(4px,1.25vw,20px); font-size:clamp(.57rem,2.35vw,.84rem) }
 .boot-links a { min-width:44px }
-@media (prefers-reduced-motion:reduce) { #boot-poster { transition:none } }
+@media (prefers-reduced-motion:reduce) { #boot-poster { transition:none } #boot-poster img { animation:none } }

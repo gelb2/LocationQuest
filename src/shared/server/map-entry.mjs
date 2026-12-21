@@ -4,5 +4,5 @@ export const hasMapEntry = searchParams => mapQuery.some(key => searchParams.has
 
 export function mapEntry(searchParams, fullGame) {
   if (fullGame && !mapQuery.some(key => key !== 'region' && searchParams.has(key))) return null
-  return mapPage
+  return hasMapEntry(searchParams) ? mapPage : '/game-map/home.html'
 }

@@ -60,7 +60,7 @@ def check_service_screens(query, guarded_node, app_env):
         assert call("GET", "/game-map/entry/seoul.webp", binary=True)[0] == 200
         for route in ('/?city=seoul&view=2d', '/?battle=1', '/?light=dusk', '/?clock=13:51', '/?date=12-13'):
             status, linked, _ = call("GET", route)
-            assert status == 200 and 'id="boot-template"' in linked and 'id="scene"' in linked
+            assert status == 200 and 'id="boot-title"' not in linked and 'id="scene"' in linked
         status, draft, _ = call("GET", "/game-mode")
         bundle = re.search(r'src="(/game-mode/assets/[^"]+\.js)"', draft)
         assert status == 200 and bundle and "https://" not in draft, status
