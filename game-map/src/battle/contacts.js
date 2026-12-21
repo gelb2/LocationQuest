@@ -1,3 +1,4 @@
+// 정본: [적 표시](../../../design/BATTLE-CANON.md#적-표시)
 import { Vector3 } from 'three';
 import { lockScale, lockStatus } from './lock-mark.js';
 import { projectSubject } from './subject.js';

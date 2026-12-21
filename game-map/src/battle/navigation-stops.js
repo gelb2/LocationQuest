@@ -1,3 +1,4 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 const gwangju = [['송정동', 'songjeong'], ['태전동', 'taejeon'], ['초월읍', 'chowol'], ['곤지암읍', 'gonjiam']];
 
 export function gwangjuPresets(frame, starts) {

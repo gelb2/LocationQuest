@@ -1,3 +1,4 @@
+// 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 export const gunTags = {
   main: '', pod: 'POD // MISSILE', kashtan: 'AUX // KASHTAN CIWS',
   cram: 'AUX // C-RAM', hmg: 'AUX // HMG', agl: 'AUX // AGL',

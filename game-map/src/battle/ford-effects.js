@@ -1,3 +1,4 @@
+// 정본: [도하](../../../design/BATTLE-CANON.md#도하)
 import * as T from 'three';
 import { chassisPivot, tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { field } from '../../../game-mode/src/field/hook.js';

@@ -1,3 +1,4 @@
+// 정본: [웨이브](../../design/BATTLE-CANON.md#웨이브)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

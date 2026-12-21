@@ -1,4 +1,4 @@
-// 정본: [60프레임](../../../game-mode/README.md#60프레임)
+// 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임)
 const sample = 60, late = 20, longGap = 400, many = 4, warm = 3, pixels = 4_665_600;
 const minimum = sharp => Math.max(1, sharp * .5);
 export const firstRatio = (sharp, points) => Math.min(sharp, Math.max(1, Math.sqrt(pixels / points)));
