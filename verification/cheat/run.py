@@ -1,0 +1,224 @@
+"""정본: design/BATTLE-CANON.md — 치트 검증판. npm run check:cheat [-- --all-seoul]"""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import html
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[2]
+BROWSERS = ('chrome', 'webkit')
+CASES = ('explore', 'gwangju', 'argos', 'lab')
+TILES = ('-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5',
+         '-20_4', '-20_3', '-20_2', '-20_1', '-21_1', '-21_2', '-19_3')
+
+
+def write(path, value):
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
+    tmp.replace(path)
+
+
+def digest(path):
+    with path.open('rb') as handle:
+        return hashlib.file_digest(handle, 'sha256').hexdigest()
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def invoke(args, *, cwd=ROOT, env=None, timeout=1800, log=None):
+    """Stop just this command and its children; give Playwright and PG time to close."""
+    proc = subprocess.Popen(args, cwd=cwd, env=env, start_new_session=True, stdout=log, stderr=subprocess.STDOUT)
+    try:
+        return proc.wait(timeout=timeout)
+    finally:
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGTERM)
+            try:
+                proc.wait(timeout=25)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+
+
+def browser_evidence(out, engine):
+    report = json.loads((out / (engine + '.json')).read_text())
+    require(report['engine'] == engine, '브라우저 불일치')
+    rows = report['results']
+    require([r['id'] for r in rows] == list(CASES), '경로 누락·반복')
+    for row in rows:
+        name = row['id']
+        require(row['status'] == 'passed' and not row['errors'] and row['evidence'] and row['captures'], name + ' 실패·미실행')
+        for shot in row['captures']:
+            path = out / shot['file']
+            require(path.parent == out and not path.is_symlink() and path.name.startswith(engine + '-' + name + '-')
+                    and digest(path) == shot['sha256'], name + ' 화면 불일치')
+    return len(rows)
+
+
+def streamed(out, expected):
+    report = json.loads((out / 'stream.json').read_text())
+    samples = report['results']
+    ids = [r['key'] for r in samples]
+    require(not report['errors'] and report['expected'] == len(expected) == len(ids)
+            and set(ids) == set(expected), '서울 조각 불일치')
+    for row in samples:
+        key = row['key']
+        require(not row.get('failed') and not row['losses'] and not row['failures'], key + ' 그리기 실패')
+        image = out / (key + '.jpg')
+        require(not image.is_symlink() and image.stat().st_size > 0 and digest(image) == row['sha256'], key + ' 화면 누락·변경')
+        require(not row['buildings'] or row['facade'] or row['kept'], key + ' 건물 전부 미적용')
+        require(not row['facade'] or row['drawn']['wall'], key + ' 외벽 미표시')
+        require(not row['surfaces'] or row['plan']['carriageway'], key + ' 차도 미표시')
+    return len(ids)
+
+
+def run_on_server(origin, out):
+    """Use only the throwaway Next/Postgres fixture. A failed game case must not cancel the quest tests."""
+    url = urlsplit(origin)
+    require(url.scheme == 'http' and url.hostname == '127.0.0.1' and url.port, '시험 서버만 사용')
+    plan = json.loads((out / 'plan.json').read_text())
+    tasks = [(engine, ['verification/cheat/play.mjs', origin, str(out), engine], 900) for engine in BROWSERS]
+    all_seoul = plan['allSeoul']
+    tasks.append(('seoul', ['verification/check-seoul-stream.mjs', origin, str(out / 'seoul'),
+                            *(['--all'] if all_seoul else TILES)], 5400 if all_seoul else 600))
+    checks = {}
+    for task, args, limit in tasks:
+        checks[task] = {'status': 'running'}
+        write(out / 'game.json', checks)
+        try:
+            code = invoke(['node', *args], timeout=limit)
+            require(code == 0, task + ' 종료 코드 ' + str(code))
+            if task == 'seoul':
+                tiles = json.loads((ROOT / 'game-map/public/cities/seoul/tiles/index.json').read_text())['tiles']
+                count = streamed(out / 'seoul', tiles if all_seoul else TILES)
+            else:
+                count = browser_evidence(out, task)
+            checks[task] = {'status': 'passed', 'count': count}
+        except Exception as error:
+            checks[task] = {'status': 'failed', 'reason': str(error)[:400]}
+        write(out / 'game.json', checks)
+    return checks
+
+
+def evaluate(out, web, expected):
+    result = {}
+    try:
+        states = json.loads((out / 'game.json').read_text())
+    except (OSError, ValueError):
+        states = {}
+    for task in [*BROWSERS, 'seoul']:
+        state = states.get(task, {'status': 'pending'})
+        try:
+            count = streamed(out / 'seoul', expected) if task == 'seoul' else browser_evidence(out, task)
+            require(state == {'status': 'passed', 'count': count}, task + ' 실행 근거 불일치')
+        except Exception as error:
+            if state.get('status') != 'failed':
+                state = {'status': 'failed' if task in states else 'pending', 'reason': str(error)[:300]}
+        result[task] = state
+    result['web'] = {'status': 'passed' if web == 0 else 'pending' if web is None else 'failed', 'exit': web}
+    return result
+
+
+def report(out, summary):
+    write(out / 'result.json', summary)
+    esc = html.escape
+    labels = {'passed': '통과', 'failed': '실패', 'running': '실행 중', 'pending': '미실행'}
+    parts = ['<!doctype html><html lang="ko"><meta charset="utf-8"><title>LocationQuest 검증판</title>',
+             '<meta name="viewport" content="width=device-width, initial-scale=1">',
+             '<style>body{font:16px/1.6 system-ui;background:#102027;color:#edf2ef;max-width:1050px;margin:4vw auto;padding:0 18px}'
+             'h2{border-top:1px solid #567;padding-top:20px}img{max-width:100%;max-height:400px}pre{white-space:pre-wrap;overflow-wrap:anywhere}'
+             'b{color:#9be8ce}.failed,.pending{color:#ffa58d}figure{display:inline-block;vertical-align:top;margin:8px 16px 8px 0;max-width:100%}</style>',
+             '<h1>LocationQuest 검증판 · ' + ('통과' if summary['passed'] else '미통과') + '</h1>',
+             '<p>' + esc(summary['revision']) + '</p>',
+             '<p>브라우저에서 조건을 정해 실행한 결과입니다. 4배속 주행의 시간은 성능 판정에 쓰지 않습니다.</p>']
+    for key, result in summary['checks'].items():
+        parts.append('<p class="' + result['status'] + '">' + esc(key) + ' · ' + labels[result['status']] +
+                     ' ' + esc(str(result.get('count', ''))) + ' ' + esc(result.get('reason', '')) + '</p>')
+    for engine in BROWSERS:
+        try:
+            rows = json.loads((out / (engine + '.json')).read_text())['results']
+        except (OSError, ValueError, KeyError):
+            continue
+        for row in rows:
+            parts.append('<h2>' + esc(engine + ' · ' + row['title'] + ' · ' + labels[row['status']]) + '</h2>')
+            parts.append('<p>시작 조건 ' + esc(json.dumps(row['conditions'], ensure_ascii=False)) + '</p>')
+            for shot in row['captures']:
+                parts.append('<figure><img loading="lazy" alt="' + esc(shot['label']) + '" src="' +
+                             esc(Path(shot['file']).name) + '"></figure>')
+            parts.append('<pre class="failed">' + esc('\n'.join(row['errors'])) + '</pre>')
+            parts.append('<details><summary>실제 관측값</summary><pre>' +
+                         esc(json.dumps(row['evidence'], ensure_ascii=False, indent=2)) + '</pre></details>')
+    (out / 'index.html').write_text('\n'.join(parts) + '</html>\n')
+
+
+def main():
+    parser = argparse.ArgumentParser(description='한 번에 탐색·게임·서울 조각·퀘스트·사진·프레임을 검증합니다.')
+    parser.add_argument('--all-seoul', action='store_true', help='기본 신길과 인근 17조각 대신 서울 전 조각을 그립니다.')
+    args = parser.parse_args()
+    # No production credentials, caches or user saves in this clone. Build exactly the recorded revision.
+    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    require(not subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT), '검증할 변경을 커밋한 뒤 실행하세요.')
+    base = ROOT / '.local-data' / 'validation'
+    base.mkdir(parents=True, exist_ok=True)
+    out = Path(tempfile.mkdtemp(prefix=datetime.now().strftime('%Y%m%d-%H%M%S-'), dir=base))
+    print('검증판 결과', out, flush=True)
+    web, issue, size = None, None, None
+    begin = time.monotonic()
+    tiles = json.loads((ROOT / 'game-map/public/cities/seoul/tiles/index.json').read_text())['tiles']
+    expected = list(tiles) if args.all_seoul else list(TILES)
+    scratch = Path(tempfile.mkdtemp(prefix='lq-validation-'))
+    source = scratch / 'checkout'
+    plan = {'revision': head, 'allSeoul': args.all_seoul, 'tiles': expected, 'cases': CASES, 'engines': BROWSERS,
+            'started': datetime.now(timezone.utc).isoformat(), 'temporaryClone': str(source),
+            'cleanup': '실행 종료 직후 성공·실패·취소 모두 임시 복제본과 빌드 제거'}
+    write(out / 'plan.json', plan)
+    env = {key: os.environ[key] for key in ('PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TMPDIR', 'LOGNAME', 'SHELL',
+            'LOCATIONQUEST_CHROME', 'PLAYWRIGHT_BROWSERS_PATH') if key in os.environ}
+    env.update(LOCATIONQUEST_TEST_BROWSER='1', LQ_FACTORY_ALLOW_CLAUDE='0', NEXT_TELEMETRY_DISABLED='1',
+               PYTHONUNBUFFERED='1', LQ_VALIDATION_OUT=str(out), WRANGLER_SEND_METRICS='false')
+    try:
+        with (out / 'run.log').open('wb') as log:
+            for name, cmd, cwd in (
+                ('사본', ['git', 'clone', '-q', '--shared', '--no-checkout', str(ROOT), str(source)], scratch),
+                ('커밋', ['git', 'switch', '-q', '--detach', head], source),
+                ('의존성', ['npm', 'ci', '--prefer-offline', '--no-audit', '--no-fund'], source),
+                ('빌드', ['npm', 'run', '-s', 'build'], source)):
+                print(name, flush=True)
+                require(invoke(cmd, cwd=cwd, env=env, log=log) == 0, name + ' 실패')
+            plan['build'] = {file: digest(source / 'public' / file) for file in
+                             ('game-map/home.html', 'game-map/index.html', 'game-mode/index.html')}
+            write(out / 'plan.json', plan)
+            print('브라우저·퀘스트·프레임 실행', flush=True)
+            web = invoke(['python3', 'verification/check-web.py'], cwd=source, env=env, log=log, timeout=18000)
+    except (Exception, KeyboardInterrupt) as error:
+        issue = str(error) or '중단'
+    finally:
+        try:
+            size = int(subprocess.check_output(['du', '-sk', scratch], text=True).split()[0]) * 1024
+        finally:
+            shutil.rmtree(scratch)
+        checks = evaluate(out, web, expected)
+        passed = issue is None and all(v['status'] == 'passed' for v in checks.values()) and not scratch.exists()
+        summary = {'revision': head, 'passed': passed, 'checks': checks, 'failure': issue, 'temporaryBytes': size,
+                   'removed': not scratch.exists(), 'seconds': round(time.monotonic() - begin, 1)}
+        report(out, summary)
+        print(json.dumps(summary, ensure_ascii=False))
+    return 0 if passed else 1
+
+
+if __name__ == '__main__':
+    def stopped(_signal, _frame):
+        raise KeyboardInterrupt()
+    signal.signal(signal.SIGTERM, stopped)
+    raise SystemExit(main())

@@ -1,6 +1,7 @@
 // 정본: [지도 그리기](../design/RENDERING-STRATEGY-CANON.md)
 // npm run check:seoul-stream -- <주소> <검사 폴더> [조각 번호 ... | --all | --sites <receipt.json> [--after]]
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -192,9 +193,9 @@ async function travel(ids) {
             item.height === Number(focus.evidence.heightSource[1].toFixed(2)) && item.floors === focus.evidence.floorsSource[1]))
           errors.push([key, '건물 원본과 게임에 표시한 값이 다름']);
       }
-      await page.screenshot({ path: join(folder, key + '.jpg'), quality: focus ? 96 : 87, timeout: 15000,
+      const bytes = await page.screenshot({ path: join(folder, key + '.jpg'), quality: focus ? 96 : 87, timeout: 15000,
         ...(focus ? { clip: { x: 200, y: 20, width: 560, height: 560 } } : {}) });
-      results.push({ key, ms: Date.now() - start, ...sample });
+      results.push({ key, ms: Date.now() - start, sha256: createHash('sha256').update(bytes).digest('hex'), ...sample });
       if (sample.losses || sample.failures.length) errors.push([key, '그래픽 컨텍스트 손실 또는 전투 예외']);
       if (sample.surfaces && !sample.plan.carriageway) errors.push([key, '차도 면이 있으나 길 그림에 차도가 없음']);
       if (sample.facade && !sample.drawn.wall) errors.push([key, '건물 설정이 있으나 외벽이 보이지 않음']);

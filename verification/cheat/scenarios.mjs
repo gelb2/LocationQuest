@@ -1,0 +1,172 @@
+// 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+
+const specFolder = new URL('../../game-mode/src/enemies/units/', import.meta.url);
+const units = readdirSync(specFolder).filter(x => x.endsWith('.json')).map(file =>
+  JSON.parse(readFileSync(new URL(file, specFolder))).id).sort();
+const map = '/game-map/index.html?';
+const setting = 'lq-game-mode-sound';
+const report = page => page.evaluate(() => {
+  const b = window.__battle;
+  const { seconds, spawned, shots, hits, kills, waves, errors, seed, tankStuck, lost, noSpawn } = b.field.report();
+  return { seconds, spawned, shots, hits, kills, waves, errors, seed, tankStuck, lost, noSpawn,
+    x: b.tankRoot.position.x, z: b.tankRoot.position.z, clock: b.field.clock,
+    ready: b.field.ready, group: b.field.waves.number, frame: b.renderer.info.render.frame,
+    GL: b.renderer.getContext().isContextLost(), direct: b.field.driveLocked() };
+});
+const total = counts => Object.values(counts).reduce((a, b) => a + b, 0);
+const visible = async (page, selector) => page.locator(selector).waitFor({ state: 'visible' });
+const moving = page => page.waitForFunction(() =>
+  window.__battle?.field.ready && window.__battle.field.clock > 1 && document.querySelector('#overlay').hidden, null,
+  { timeout: 90000 });
+const twoD = page => page.waitForFunction(() =>
+  document.querySelector('#scene')?.dataset.mode === '2d' && document.querySelector('#scene canvas')?.width > 100);
+const twoFrames = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+async function explore({ page, start, record, capture }) {
+  await start(map + 'city=gwangju&view=2d&light=day');
+  await twoD(page);
+  const openSound = async () => {
+    await page.locator('.place-name').click();
+    await page.locator('.place-sound').click();
+    await visible(page, '#map-sound[open]');
+  };
+  await openSound();
+  const music = page.locator('#map-volume-music');
+  await music.press('Home');
+  await music.press('ArrowRight');
+  await page.getByRole('button', { name: '효과음 끄기', exact: true }).click();
+  const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), setting);
+  const after = await read();
+  record('설정 변경', after);
+  assert.deepEqual(after, { music: 0.01, sfx: 1, musicMute: false, sfxMute: true });
+  await capture('mix');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await twoD(page);
+  await openSound();
+  assert.equal(await music.inputValue(), '1');
+  await page.getByRole('button', { name: '효과음 켜기', exact: true }).click();
+  assert.deepEqual(await read(), { ...after, sfxMute: false });
+  await page.locator('#map-sound header button').click();
+  await page.locator('.place-close').click();
+  await page.locator('.tools [data-mode="3d"]').click();
+  await page.waitForFunction(() => document.querySelector('#scene')?.dataset.mode === '3d' && document.querySelector('#overlay').hidden, null, { timeout: 90000 });
+  await twoFrames(page);
+  await capture('3d');
+  await page.locator('.tools [data-mode="2d"]').click();
+  await twoD(page);
+  record('다시 열기', { music: await music.inputValue(), mode: '2D → 3D → 2D' });
+}
+
+async function command(page, first, second) {
+  await page.keyboard.press('Tab');
+  const menu = page.locator('#battle-command');
+  await menu.waitFor({ state: 'visible' });
+  for (const direction of [first, second]) await menu.locator('[data-direction="' + direction + '"]').click();
+  await menu.waitFor({ state: 'hidden' });
+}
+
+async function drive({ page, record, capture }, rate) {
+  await moving(page);
+  const first = await report(page);
+  record('전투 진입', first);
+  assert.equal(first.seed, 2);
+  assert.equal(first.GL, false);
+  await command(page, 'down', 'down');
+  assert.equal((await report(page)).direct, true);
+  await command(page, 'left', 'up');
+  assert.ok(await page.locator('[data-cam="aerial"].active').count());
+  await capture('view');
+  await command(page, 'down', 'up');
+  assert.equal((await report(page)).direct, false);
+  // Advance only the game's existing tick loop. Never clear enemies, set HP, force a wave or write progress.
+  await page.evaluate(n => { window.__battle.rate = n; }, rate);
+  try {
+    await page.waitForFunction(clock => {
+      const b = window.__battle;
+      return b.field.stats.errors.length || b.field.clock > clock + 90 ||
+        b.field.clock > clock + 10 && b.field.waves.number >= 2;
+    }, first.clock, { polling: 250, timeout: 120000 });
+  } finally { await page.evaluate(() => { window.__battle.rate = 1; }); }
+  const end = await report(page);
+  end.travel = Math.hypot(end.x - first.x, end.z - first.z);
+  record('자동 주행과 웨이브', end);
+  await capture('drive');
+  assert.deepEqual(end.errors, []);
+  assert.ok(end.frame > first.frame && end.ready && !end.GL);
+  assert.ok(end.travel > 2, '2m 이상 이동하지 못함');
+  assert.ok(total(end.spawned) >= 10 && total(end.shots) > 0 && total(end.kills) > 0, '첫 웨이브 등장·사격·격파 미확인');
+  assert.ok(end.group >= 2, '실제 2차 웨이브 미도달');
+}
+
+async function gwangju(ctx) {
+  await ctx.start(map + 'city=gwangju&view=3d&battle=1&debug&light=day&seed=2');
+  await drive(ctx, 4);
+}
+
+async function argos(ctx) {
+  const { page, start, record, capture } = ctx;
+  await start('/?debug&seed=2');
+  await page.waitForFunction(() => performance.getEntriesByName('서울 비행 시작').length);
+  await page.locator('[data-entry=battle]').click();
+  await visible(page, '.argos-operation [data-go]');
+  await capture('plan');
+  await page.locator('.argos-operation [data-go]').click();
+  await drive(ctx, 4);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('lq:argos')));
+  const before = await saved();
+  record('아르고스 기록', before);
+  assert.ok(before?.chapters.includes(1));
+  assert.ok(before.heard.length + before.visited.length + before.scanned.length > 0, '기본 1장 밖에 실제 기록 없음');
+  await start(map + 'city=seoul&view=3d&battle=1&light=day&seed=2&debug');
+  await moving(page);
+  const again = await saved();
+  for (const k of ['chapters', 'heard', 'visited', 'scanned']) assert.ok(before[k].every(id => again[k].includes(id)), '재진입 기록 소실 ' + k);
+  record('재진입', again);
+}
+
+async function lab({ start, page, record, capture }) {
+  await start('/game-mode/index.html?debug');
+  await page.waitForFunction(() => window.__lq?.renderer.info.render.frame > 2);
+  await page.locator('#btn-lab').click();
+  await visible(page, '#lab.open');
+  const options = await page.locator('#lab-units [data-unit]').evaluateAll(all => all.map(el => el.dataset.unit));
+  record('등록된 기종', { expected: units, actual: options });
+  assert.ok(units.length && units.every(Boolean));
+  assert.deepEqual([...options].sort(), units);
+  const frames = [];
+  for (const id of options) {
+    const button = page.locator('#lab-units [data-unit="' + id + '"]');
+    const previous = await page.evaluate(() => {
+      const { scene, renderer } = window.__lq;
+      const ids = [];
+      scene.traverse(o => { if (o.isMesh) ids.push(o.id); });
+      return { frame: renderer.info.render.frame, ids };
+    });
+    await button.click();
+    await page.waitForFunction(n => window.__lq.renderer.info.render.frame > n + 1, previous.frame);
+    const sample = await page.evaluate(before => {
+      const { renderer, scene } = window.__lq;
+      const { frame, calls, triangles } = renderer.info.render;
+      const existing = new Set(before);
+      let newMeshes = 0;
+      scene.traverseVisible(o => { if (o.isMesh && !existing.has(o.id)) newMeshes++; });
+      return { id: document.querySelector('#lab-units .active')?.dataset.unit, calls, triangles, newMeshes, frame };
+    }, previous.ids);
+    frames.push(sample);
+    assert.equal(sample.id, id);
+    assert.ok(sample.triangles > 0 && sample.calls > 0 && sample.newMeshes > 0, id + " 모형 추가 실패");
+  }
+  record('전시 화면', frames);
+  await capture('units');
+  await page.locator('#lab-close').click();
+  assert.equal(await page.locator('#lab.open').count(), 0);
+}
+
+export const plan = [
+  { id: 'explore', title: '광주 탐색 전환과 음량 저장', conditions: { width: 390, height: 844, rate: 1 }, run: explore },
+  { id: 'gwangju', title: '광주에서 시점 전환과 주행', conditions: { width: 1280, height: 800, seed: 2, rate: 4 }, run: gwangju },
+  { id: 'argos', title: '서울 비행에서 작전·주행·재진입까지', conditions: { width: 1280, height: 800, seed: 2, rate: 4 }, run: argos },
+  { id: 'lab', title: '게임 시험실의 전체 기종 전시', conditions: { width: 1400, height: 900, rate: 1 }, run: lab },
+];

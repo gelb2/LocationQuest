@@ -29,6 +29,7 @@
     "start": "next start --hostname 127.0.0.1",
     "workflow:test": "node --test verification/check-native-postgres.test.mjs && python3 verification/test-git-workflow.py",
     "check:fsd": "node verification/check-fsd.mjs",
+    "check:cheat": "python3 verification/cheat/run.py",
     "check:web": "python3 verification/check-web.py",
     "check:spawn": "node verification/check-spawn.mjs",
     "check:seoul-stream": "node verification/check-seoul-stream.mjs",
