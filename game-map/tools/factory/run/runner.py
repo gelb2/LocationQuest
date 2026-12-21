@@ -983,9 +983,9 @@ class Zone:
 
     def registry(self):
         real = REPO / "game-map/tools/factory/sources/registry.json"
-        if real.is_file():
-            return real, "real"
-        return (HERE / "fixture" / "registry.json", "fixture") if self.mode != "real" else (None, None)
+        if self.mode == "fixture":
+            return HERE / "fixture" / "registry.json", "fixture"
+        return (real, "real") if real.is_file() else (None, None)
 
     def check_reads(self):
         if self.sources_dir():

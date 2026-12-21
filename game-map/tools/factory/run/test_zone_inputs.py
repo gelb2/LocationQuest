@@ -76,12 +76,23 @@ class Inputs(unittest.TestCase):
                 self.assertFalse(zone.local_only("agents", "run", "real"))
                 self.assertFalse(zone.local_only("agents", "assign", "fixture"))
 
+    def test_fixture_registry_never_replaces_source_registry(self):
+        zone = runner.Zone.__new__(runner.Zone)
+        for mode in ("auto", "real", "fixture"):
+            zone.mode = mode
+            path, kind = zone.registry()
+            self.assertEqual(kind, "fixture" if mode == "fixture" else "real")
+            self.assertEqual(path.parent.name, "fixture" if mode == "fixture" else "sources")
+
     def test_zones(self):
-        from facts.build import zone_tiles
+        from facts.build import requested_tiles, zone_tiles
         wanted = zones.map_zones()
         self.assertEqual(len(wanted), 32)
         for key, ids in wanted.items():
             self.assertEqual(zone_tiles(key), [zones.parse(tile) for tile in ids])
+            self.assertEqual(requested_tiles(None, key), sorted(zones.parse(tile) for tile in ids))
+        with self.assertRaises(ValueError):
+            requested_tiles(["-7_-14"], "nowon")
 
 
 if __name__ == "__main__":

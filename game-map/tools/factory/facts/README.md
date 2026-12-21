@@ -61,7 +61,7 @@ python -m unittest discover -s facts/tests -t .
 
 ## 재개발로 필지가 없어진 헐린 건물 (21.8)
 
-대장 주건축물 행이 하나도 없는 필지의 브이월드 도형을 `demolished.py`가 판정한다. 신호는 `no_register_row`, `ngii_absent`(수치지도가 도형 넓이의 30% 미만만 덮음), `ngii_larger`(2배 넓이이거나 3층 높음), `closed_register`(폐쇄말소대장 OA-22432에 말소·폐쇄 기록, 지번변경·전환·합병에 의한 폐쇄는 제외)이다. 대장 없음 + 수치지도 신호가 후보이고 폐쇄말소대장이 더해지면 확정으로 조각에서 뺀다(`removed`의 `reason: demolished`, `demolishedLog`). 정비사업과 항공 사진은 아직 읽지 않아 근거 하나뿐인 후보는 두고 `찾는 중`으로 남긴다. `thresholds.json`의 `apply_demolished`가 스위치다. `python -m facts check`와 `summary`는 필지 행마다 적용 또는 이유가 있는지 합을 맞춘다.
+대장 주건축물 행이 하나도 없는 필지의 브이월드 도형을 `demolished.py`가 판정한다. 신호는 `no_register_row`, `ngii_absent`(수치지도가 도형 넓이의 30% 미만만 덮음), `ngii_larger`(2배 넓이이거나 3층 높음), `closed_register`(폐쇄말소대장 OA-22432에 말소·폐쇄 기록, 지번변경·전환·합병에 의한 폐쇄는 제외)이다. 대장에 없고 수치지도가 다른 건물은 철거 후보다. 필지가 바뀌었거나 폐쇄말소대장·정비사업에 기록이 있어도 그 건물의 항공 사진에서 철거가 확인되지 않으면 브이월드 외곽을 유지한다. `demolishedLog`에 근거와 판정을 남긴다. 철거 증거가 맞은 건물은 `removed`에 기록한다. `thresholds.json`의 `apply_demolished`가 스위치다. `python -m facts check`와 `summary`는 필지 행마다 적용 또는 이유가 있는지 합을 맞춘다.
 
 ## 조각을 바꿔 넣는 순서와 판 번호
 

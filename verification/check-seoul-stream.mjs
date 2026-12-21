@@ -120,22 +120,46 @@ async function travel(ids) {
         const tile = b.field.tiles.get(key), { structures, street, mobility, vegetation } = tile.data;
         const facade = structures.buildings.filter(row => row.settings?.facade).length;
         const kept = structures.buildings.filter(row => tile.entries[row.sourceId]?.keep).length;
-        const drawn = { wall: 0, detail: 0, road: 0, tree: 0 };
+        const drawn = { wall: 0, detail: 0, roadMeshes: 0, tree: 0 };
         tile.group.traverseVisible(object => {
           if (!object.isMesh) return;
           const name = object.name || object.material?.name || '';
           const kind = /^(?:Facade |Parts wall )/.test(name) ? 'wall'
             : /^(?:Street lamps|Shop |Street signs)/.test(name) ? 'detail'
-            : /tree/i.test(name) ? 'tree' : /road|lane|kerb/i.test(name) ? 'road' : null;
+            : /tree/i.test(name) ? 'tree' : /road|lane|kerb/i.test(name) ? 'roadMeshes' : null;
           if (kind) drawn[kind] += object.count ?? 1;
         });
-        return { buildings: structures.buildings.length, facade, kept, roads: mobility.roads.length,
+        // 차도·보도·자전거길은 지형 셰이더가 쓴 RGB 길 그림이다. 장면의 메시 이름만 세면 차도를 빠뜨린다.
+        // 현재 조각의 전체 해상도 텍스처를 읽고 렌더러의 읽기 대상을 복원한다.
+        const { textures } = tile.slot, gl = b.renderer.getContext();
+        const texture = b.renderer.properties.get(textures.plan).__webglTexture;
+        if (!texture) throw Error(key + ' 길 그림이 그래픽 메모리에 없음');
+        const previous = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), target = gl.createFramebuffer();
+        const width = textures.streets, rgba = new Uint8Array(width * width * 4);
+        try {
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target);
+          gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+          if (gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw Error(key + ' 길 그림 읽기 실패');
+          gl.readPixels(0, 0, width, width, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+        } finally {
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, previous);
+          gl.deleteFramebuffer(target);
+        }
+        const plan = { width, carriageway: 0, pavement: 0, cycleway: 0 };
+        for (let i = 0; i < rgba.length; i += 4) {
+          plan.carriageway += rgba[i];
+          plan.pavement += rgba[i + 1];
+          plan.cycleway += rgba[i + 2];
+        }
+        for (const field of ['carriageway', 'pavement', 'cycleway']) plan[field] = Math.round(plan[field] / 255);
+        return { plan, buildings: structures.buildings.length, facade, kept, roads: mobility.roads.length,
           surfaces: street.roadSurfaces.filter(row => row.role === 'road_surface').length,
           trees: vegetation.trees.length, drawn, losses: window.mapLosses, failures: b.field.stats.errors.slice(0, 5) };
       }, key);
       await page.screenshot({ path: join(folder, key + '.jpg'), quality: 87, timeout: 15000 });
       results.push({ key, ms: Date.now() - start, ...sample });
       if (sample.losses || sample.failures.length) errors.push([key, '그래픽 컨텍스트 손실 또는 전투 예외']);
+      if (sample.surfaces && !sample.plan.carriageway) errors.push([key, '차도 면이 있으나 길 그림에 차도가 없음']);
       if (sample.facade && !sample.drawn.wall) errors.push([key, '건물 설정이 있으나 외벽이 보이지 않음']);
       if (results.length % 10 === 0) {
         console.log('조각', results.length, '/', keys.length, key, '오류', errors.length);

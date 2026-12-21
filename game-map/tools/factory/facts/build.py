@@ -113,18 +113,23 @@ def tile_job(args):
     return grid.tile_id(col, row), len(entries), round(time.time() - started, 1)
 
 
+def requested_tiles(only, zone):
+    # A tile without V-World rows may still contain NGII or OSM buildings. It also needs a source record.
+    if only:
+        selected = {grid.parse(t) for t in only}
+        if zone and not selected.issubset(zone_tiles(zone)):
+            raise ValueError("요청한 조각이 구역 밖에 있다")
+        return sorted(selected)
+    if zone:
+        return sorted(set(zone_tiles(zone)))
+    from .vworld import Index
+    return sorted(set(Index().tile_ids()) | {grid.parse(t) for ids in map_zones().values() for t in ids})
+
+
 def tiles(only=None, zone=None, jobs=8, force=False, stage=True):
     """Resolves tiles. With `stage` (the default) the tiles are written to F/facts/stage/<zone or all>/, checked as a set, and moved into
     F/facts/ together, so a reader never sees a mix of two builds; `version.json` names the build."""
-    from .vworld import Index
-    found = sorted(Index().tile_ids())
-    if zone:
-        wanted = set(zone_tiles(zone))
-        found = [t for t in found if t in wanted]
-    if only:
-        wanted = {grid.parse(t) for t in only}
-        # A tile asked for by name is made even when no building of V-World stands on it (mountains, the city's edge): its file lists none.
-        found = sorted(wanted)
+    found = requested_tiles(only, zone)
     # Zones are made side by side, so each call by name has a staging folder of its own.
     root = OUT / "stage" / (zone or "all" if not only else f"some-{os.getpid()}") if stage else OUT
     root.mkdir(parents=True, exist_ok=True)

@@ -762,7 +762,6 @@ def detect_demolished(blds, shapes, res, tile):
     pois = shards.read(points.POIS, tile)
     places = [q for q in osm.load(osm.PLACES, tile) if not q.get("area")]
     extras_here = Extras(res, tile)
-    aerial_here = tile in res.presence_tiles  # the aerial picture of this tile was read: a wooden shape the closed register and the map call gone follows the others
     for i, b in enumerate(blds):
         p = b["props"]
         if not b["owned"] or shapes[i].is_empty or not p["pnu"]:
@@ -792,17 +791,17 @@ def detect_demolished(blds, shapes, res, tile):
             if not large_hold:
                 continue
         if not large_hold and parcels.gone(p["pnu"]) and res.eyes.get(key) != "있음":
-            # the parcel itself is gone from the cadastral map and the 2024 map shows no building of this outline: an old outline on new ground.
-            # A register row may outlive its parcel, so it does not keep the building; a roof seen in the aerial picture does.
+            # A missing lot number can mean renumbering. Check the precise outline against the aerial evidence.
             cover = [(shapes[i].intersection(n_geoms[int(j)]).area / shapes[i].area, n_geoms[int(j)].area) for j in (tree.query(shapes[i], predicate="intersects") if tree is not None else [])
                      if n_geoms[int(j)] is not None and n_geoms[int(j)].is_valid]
             shown = any(shapes[i].area * share / (shapes[i].area + area - shapes[i].area * share) >= .5 for share, area in cover)
             if not shown:
                 keep = protected_reasons(shapes[i], p, areas, pois, places)
-                log.append({"key": key, "pnu": p["pnu"], "decision": "protected" if keep else "confirmed", "signals": ["parcel_gone", "ngii_absent"], **({"protectedBy": keep} if keep else {}),
-                            "name": p.get("name") or None, "areaM2": round(shapes[i].area), "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
-                if not keep:
-                    found[i] = {"signals": ["parcel_gone", "ngii_absent"], "decision": "confirmed"}
+                review = demolish.settle({"signals": ["parcel_gone", "ngii_absent"], "decision": "confirmed"}, res.presence.get(key), keep)
+                log.append({"key": key, "pnu": p["pnu"], **review, "name": p.get("name") or None,
+                            "areaM2": round(shapes[i].area), "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
+                if review["decision"] == "confirmed":
+                    found[i] = review
                 continue
         if any(r["role"] != "부속건축물" for r in reg_rows):
             verdict = None if large_hold else res.eyes.get(f"gis_buildings/{b['key']}")
@@ -829,11 +828,7 @@ def detect_demolished(blds, shapes, res, tile):
             ev = {**ev, "decision": "eye_not_applied", "eye": verdict, "why": why}
         if ev["decision"] == "confirmed":
             keep = protected_reasons(shapes[i], p, areas, pois, places)
-            if keep:
-                ev = {**ev, "decision": "protected", "protectedBy": keep}
-            elif "목" in (p.get("structure") or "") and not res.presence.get(f"gis_buildings/{b['key']}") and not aerial_here:
-                # a wooden building that only the closed register and the map call gone, with no aerial picture of the area to look at: kept until the picture is read
-                ev = {**ev, "decision": "queued_for_aerial"}
+            ev = demolish.settle(ev, None if large_hold else res.presence.get(key), keep)
         if ev["decision"] != "none":
             log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": ev["decision"], "signals": ev["signals"],
                         **({"protectedBy": ev["protectedBy"]} if "protectedBy" in ev else {}), **({"eye": ev["eye"], "why": ev["why"]} if "eye" in ev else {}), "name": p.get("name") or None, "areaM2": round(shapes[i].area),
