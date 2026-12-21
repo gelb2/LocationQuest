@@ -48,6 +48,10 @@ export function argosRun(places, storage, send, reset, canFinish) {
           event(place, inside ? 'enter' : 'leave');
         }
         if (!inside) continue;
+        if (returning && place.final) {
+          state.scanned = false; state.since = Infinity;
+          continue;
+        }
         const pass = manual && !place.final && !(returning && place.id === goal?.id);
         if (pass && !state.passed) {
           state.passed = true;
@@ -73,7 +77,7 @@ export function argosRun(places, storage, send, reset, canFinish) {
     scanned(id) { return states.get(id)?.scanned === true; },
     resume(scanned, goal, returning) {
       for (const place of places) {
-        if (!scanned.includes(place.id)) continue;
+        if (!scanned.includes(place.id) || (returning && place.final)) continue;
         const state = states.get(place.id);
         state.inside = state.scanned = true;
         // 화면과 함께 사라진 도착 로그가 끝나야 다음 경로를 받을 수 있다.
@@ -159,6 +163,11 @@ export function argosDeparture(first, choose, select) {
   return {
     get returning() { return Boolean(pending); },
     begin() { select([]); pending = { logged: false, retryAt: 0 }; return [first]; },
+    reselect() {
+      if (!pending) return;
+      select([]);
+      pending = { logged: pending.logged, retryAt: 0 };
+    },
     cancel() { pending = undefined; select([]); },
     logged() { if (pending) pending.logged = true; },
     printed(number) { if (number !== undefined && pending?.token === number) pending.printed = true; },
