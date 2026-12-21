@@ -159,12 +159,13 @@ export function wireCrumble() {
     late.camShake = Math.min(.65, late.camShake + .2);
     for (const { grp } of b.tiers) for (const mesh of grp.children) if (mesh.userData.torn) mesh.visible = true;
     const parts = b.tiers.map(tier => ({ ...tier, y: tier.localY, crushed: 0, dx: 0, dz: 0, lean: 0, yaw: 0, spin: spread(.09), slip: .5 + r() * .8, wait: tier.far ? .42 + r() * .12 : 0, done: false })).sort((p, q) => p.localY - q.localY);
-    // 40m 부터는 아래 3분의 1 높이의 층이 먼저 꺾인다.
-    const first = tall ? Math.max(1, parts.findIndex(part => part.localY >= b.h * .3)) : 0;
-    falls.push({ b, parts, first, low, tall, v: low ? 1.2 : .6, age: 0, floor: first, pile: parts[first].localY, side: [-px, -pz], lean: 0, dust: 0, smoke: 0, ruin: false, ended: 0 });
+    // 40m 이상도 한 덩이면 바닥부터 무너진다. 떼어 낼 층이 없으면 곧바로 잔해가 드러난다.
+    const first = tall && parts.length > 1 ? Math.max(1, parts.findIndex(part => part.localY >= b.h * .3)) : 0;
+    const pile = parts[first]?.localY ?? 0;
+    falls.push({ b, parts, first, low, tall, v: low ? 1.2 : .6, age: 0, floor: first, pile, side: [-px, -pz], lean: 0, dust: 0, smoke: 0, ruin: false, ended: 0 });
     if (hit) for (let i = 0; i < 14; i++) field.puff(hit.x + spread(2), hit.y + spread(2), hit.z + spread(2), spread(16), 3 + r() * 8, spread(16), .34, .08, .5 + r() * .6, 1, 1, true);
     shed(b, 14, 60, .8);
-    crunch(falls.at(-1), b.baseY + parts[first].localY + .6, .55);
+    crunch(falls.at(-1), b.baseY + pile + .6, .55);
   };
   /** 한 덩이를 제자리에 놓는다. 눌린 만큼 낮아지고, 맞은 쪽으로 기울며 밀려난다. */
   function pose(f, part, bottom) {
@@ -244,7 +245,8 @@ export function wireCrumble() {
       const f = falls[i], { b } = f;
       f.age += dt;
       if (!f.ended) {
-        const over = f.low ? lowFall(f, dt) : highFall(f, dt), done = f.parts.filter(part => part.done).length / f.parts.length;
+        const over = f.low ? lowFall(f, dt) : highFall(f, dt);
+        const done = f.parts.length ? f.parts.filter(part => part.done).length / f.parts.length : 1;
         // 첫 층이 다 눌리면 먼지 속에서 잔해가 드러난다.
         if (!f.ruin && (done > (f.low ? .45 : .6) || over)) { f.ruin = true; b.rubbleMesh = field.rubble(b); field.shade(); }
         f.dust += dt * Math.min(46, 14 + b.w * b.d / 30);

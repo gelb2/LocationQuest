@@ -111,11 +111,17 @@ export function routeDeviation(path, cursor, x, z) {
 }
 
 export function argosLaps(run, final, returnToEuljiro, send, activePlan, canFinish) {
-  let confirmed = 0, rebooted = 0;
+  let confirmed = 0, rebooted = 0, awaitingLog = false;
   return {
-    canDepart(stop) { return stop.id !== final.id || !canFinish() || confirmed > rebooted; },
+    canDepart(stop) {
+      if (stop.id !== final.id || !canFinish() || confirmed > rebooted) return true;
+      // 마지막 기록은 정차 스캔 뒤에 끝난다. 그사이 직접 몰거나 길을 바꿔도 기록은 한 번만 온다.
+      awaitingLog ||= run.scanned(final.id);
+      return false;
+    },
     arrived(stop) {
       if (stop.id !== final.id) return;
+      awaitingLog = false;
       const completed = confirmed > rebooted;
       if (completed) {
         rebooted = run.lap(activePlan(), confirmed);
@@ -124,7 +130,8 @@ export function argosLaps(run, final, returnToEuljiro, send, activePlan, canFini
       return returnToEuljiro(completed);
     },
     reboot(goal, count) {
-      if (goal?.id === final.id && run.scanned(final.id) && Number.isSafeInteger(count) && count > rebooted) confirmed = count;
+      if (!awaitingLog && !(goal?.id === final.id && run.scanned(final.id))) return;
+      if (Number.isSafeInteger(count) && count > rebooted) confirmed = count;
     },
   };
 }

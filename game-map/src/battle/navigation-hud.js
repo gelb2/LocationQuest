@@ -40,9 +40,12 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     nameStops(pending); nav.set(pending);
     remember(pending);
   }
-  function remember(stops) {
+  function remember(stops, start) {
     if (!deployment) return;
-    deployment = { ...deployment, plan: activePlan ?? 'custom', stops: packStops(stops, nav.grid) };
+    // 새 길은 지금 선 도로에서 출발한다. 이전 출발점과 남은 구간을 섞으면 이어서 할 때 되돌아간다.
+    const { x, z } = position;
+    const origin = { id: start?.id, name: start?.name || name(x, z) || '출발점', at: [x - nav.grid[0], z - nav.grid[1]] };
+    deployment = { ...deployment, origin, plan: activePlan ?? 'custom', stops: packStops(stops, nav.grid) };
     saveOperation(storage, deployment);
   }
   const follow = plan => set(plan.stops, plan.id);
@@ -106,8 +109,9 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       if (!plan) return laps.arrived(stop);
       activePlan = plan.id;
       selectedStops = plan.stops;
-      remember(plan.stops);
-      return plan.stops.slice(1);
+      const next = plan.stops.slice(1);
+      remember(next, stop);
+      return next;
     };
     nav.canDepart = stop => laps.canDepart(stop) && departure.canDepart(stop, field.clock);
     nav.hasScanned = run.scanned;
