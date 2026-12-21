@@ -13,6 +13,7 @@ import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
 import { openContacts } from './contacts.js';
 import starts from './starts.json' with { type: 'json' };
+import { spawnTrace } from './spawn-trace.js';
 import { lit, reflectSky } from './three.js';
 export { battleStart } from './entry.js';
 
@@ -26,6 +27,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
+  const trace = field.spawnTrace = debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined;
   const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart ? { roll() {}, collect() {}, samples: () => [] } : stockUnits(renderer, models);
   layer(scene);
   if (!apart) adopt(buildings.rubbleGroup);
@@ -122,10 +124,14 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   let unitScale = innerHeight * camera.projectionMatrix.elements[5] * .5;
   function show() {
     turnWheels();
+    const at = trace && performance.now();
     units.roll(unitScale);
+    trace?.cost('lod', at);
     showPad();
     shades.update(tracks);
+    const syncing = trace && performance.now();
     batches.sync();
+    trace?.cost('batches', syncing);
     sprites.sync(camera);
     shadows.moved();
 
@@ -150,7 +156,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       field.updateDrivers(dt);
       field.updateRuins(dt);
       dust.update(field.clock); flames.update(field.clock);
-      if (field.tick % 30 === 0) { field.trim(); units.collect(); }
+      if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
       field.watch();
     } catch (error) { field.stats.errors.push(String(error?.stack ?? error).slice(0, 400)); if (field.stats.errors.length < 4) console.error(error); }
     finally { Math.random = native; }
@@ -209,7 +215,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   const battle = {
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
-    picture: gunCamera.draw,
+    trace, picture: gunCamera.draw,
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {
       for (const root of [...samples.children]) root.removeFromParent();
@@ -270,6 +276,8 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       units.dispose?.();
       gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose();
       hud.destroy(); scene.removeFromParent();
+      trace?.dispose();
+      field.spawnTrace = undefined;
       field.ready = false;
       for (const tile of [...field.tiles.values()]) hooks.closed(tile);
       hooks.fallen.clear();

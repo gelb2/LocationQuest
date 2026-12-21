@@ -30,7 +30,7 @@ export function wireTally(world) {
   field.onCollapse = b => { if (b.isDeck) s.decks++; else { s.buildings++; field.argos?.collapse(); } field.note(b.isDeck ? `${b.name} ${b.part}번 칸 절단` : `건물 붕괴 ${b.h}m`, b); };
   field.onFall = who => add(s.falls, who);
   field.note = (text, p) => { if (s.notes.length < 400) s.notes.push(`${field.clock.toFixed(1)}s ${text} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`); };
-  field.report = () => ({ seed: field.seed, seconds: +field.clock.toFixed(1), ...structuredClone(s), alive: enemies.filter(e => e.alive).length });
+  field.report = () => ({ seed: field.seed, seconds: +field.clock.toFixed(1), ...structuredClone(s), spawnTrace: field.spawnTrace?.report(), alive: enemies.filter(e => e.alive).length });
   const helm = document.getElementById('battle-helm');
   let shown;
   field.status = () => {

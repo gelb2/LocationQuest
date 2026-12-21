@@ -110,7 +110,10 @@ export function wireRoads(world, worker) {
     const net = nets[kind], { x, z } = tankRoot.position, tree = trees[kind], up = raised(tankRoot.position);
     if (!net) return undefined;
     if (tree && tree.up === up && Math.hypot(tree.x - x, tree.z - z) < 20) return tree;
-    return trees[kind] = { x, z, up, found: reachFrom(net, x, z, up) };
+    const at = trace && performance.now();
+    const found = reachFrom(net, x, z, up);
+    trace?.cost('tree', at);
+    return trees[kind] = { x, z, up, found };
   }
   /** 적의 자리에서 탱크까지의 길. */
   function route(kind, at) {
@@ -148,7 +151,12 @@ export function wireRoads(world, worker) {
   };
   const entry = { near: 120, far: 190, route: 520 };
   const turnRate = { heavy: .9, light: 1.5 }, lane = { heavy: 2.2, light: 1.4 }, spacing = 9;
-  const waves = waveQueue(number => waveRoster(fleet, field.seed, number)), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
+  const trace = field.spawnTrace;
+  const waves = waveQueue(number => {
+    const at = trace && performance.now(), groups = waveRoster(fleet, field.seed, number);
+    trace?.cost('roster', at);
+    return groups;
+  }), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
   const ball = new THREE.Sphere(), sight = new THREE.Vector3(), attackers = new Set();
   const front = 100 * Math.PI / 180;
   let retryAt = 0, requested = false;
@@ -195,7 +203,7 @@ export function wireRoads(world, worker) {
     }
     return spot;
   }
-  function send({ kind, spec }, level, index, count) {
+  function send({ kind, spec }, level, index, count, wave, group) {
     const { x, z } = tankRoot.position, heading = field.travelYaw(), auto = !field.driven();
     const sector = (index + .5) / count * 2 - 1, angle = heading + sector * front;
     let enemy;
@@ -215,22 +223,25 @@ export function wireRoads(world, worker) {
           break;
         }
       } else {
-        const spot = groundSpot(kind, heading, angle, auto);
+        const at = trace && performance.now(), spot = groundSpot(kind, heading, angle, auto);
+        trace?.cost('ground', at);
         if (spot) {
           enemy = addEnemyInstance({ kind, spec, ...spot });
           if (enemy) { enemy.root.position.y = spot.y; Object.assign(enemy, { speed: spd, standoff: dist }); }
         }
       }
     }
-    if (!enemy) { field.stats.noSpawn++; return false; }
+    if (!enemy) { field.stats.noSpawn++; trace?.fail(); return false; }
     enemy.waveLevel = level;
     enemy.hp = enemy.maxHp *= level.health;
     enemy.mainFireCd = attackDelay(1.4, 3.6, level, Math.random());
     field.onSpawn(enemy);
+    trace?.spawn(spec, wave, group);
     return true;
   }
   field.advanceWave = auto => {
     if (field.clock < retryAt || !field.roadsReady() || !auto && !requested) return;
+    const at = trace && performance.now();
     updateView();
     const { x, z } = tankRoot.position, yaw = field.travelYaw(), sin = Math.sin(yaw), cos = Math.cos(yaw);
     for (let i = enemies.length - 1; i >= 0; i--) {
@@ -243,11 +254,14 @@ export function wireRoads(world, worker) {
       if (!crushedWrecks.some(w => w.root === e.root)) enemyGroup.remove(e.root);
       enemies.splice(i, 1);
     }
+    const spawning = trace && performance.now();
     if (waves.step(field.clock, liveCount(), send)) {
       requested = false;
       retryAt = field.clock + .35;
       field.stats.waves = waves.number;
     }
+    trace?.cost('spawn', spawning);
+    trace?.cost('wave', at);
   };
   field.assignAttackers = () => {
     attackers.clear();

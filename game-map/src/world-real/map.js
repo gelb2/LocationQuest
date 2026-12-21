@@ -443,6 +443,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         }
         return;
       }
+      battle?.trace?.frame(now);
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
       previous = now;
       // The light of a running clock and a square of its shadow map take turns. After a frame that was late or left little to spare both wait, seven frames at most.
@@ -477,8 +478,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       measure?.before();
       world.beforePicture(camera);
       ads?.update(now, camera, world.film.picture.depthTexture, reduced);
-      world.film.render(world.scene, camera, now * .001, target);
+      const trace = battle?.trace, filmAt = trace && performance.now();
+      trace?.beginGpu();
+      try { world.film.render(world.scene, camera, now * .001, target); }
+      finally { trace?.endGpu(); trace?.cost('film', filmAt); }
+      const gunAt = trace && performance.now();
       battle?.picture();
+      trace?.cost('gunCamera', gunAt);
       ads?.measure(now, camera, world.film.picture.depthTexture);
       if (!battle) markers.draw(camera, active, near);
       measure?.after(now);

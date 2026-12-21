@@ -221,14 +221,16 @@ export function stockUnits(renderer, models) {
   const { first, sizes } = models;
   const bytes = Object.values(fleet).flat().length * (sizes[0] ** 2 + 2 * sizes[1] ** 2) * 16 / 3;
   const kinds = new Map(), owner = new Map(), pending = new Map();
+  const trace = field.spawnTrace;
   let stopped = false, longestStep = 0;
-  function runSteps(steps, initial) {
+  function runSteps(steps, initial, spec) {
     return new Promise((resolve, reject) => {
       const run = () => {
         try {
           do {
             if (stopped) { resolve(); return; }
             const began = performance.now(), result = steps.next();
+            trace?.step(spec, 'assemble', began);
             if (!initial) longestStep = Math.max(longestStep, performance.now() - began);
             if (result.done) { resolve(result.value); return; }
           } while (initial);
@@ -244,7 +246,9 @@ export function stockUnits(renderer, models) {
   async function assemble({ kind, spec }, initial) {
     if (stopped) return;
     const data = await models.model(spec);
+    const at = trace && performance.now();
     const { paint } = acceptModel(spec, data), fused = fusedMaterial(spec.id, paint, pbr.normalMap);
+    trace?.step(spec, 'acceptModel', at);
     await runSteps((function* () {
       const unit = yield* template(kind, spec, fused);
       const free = [];
@@ -253,7 +257,7 @@ export function stockUnits(renderer, models) {
         for (const map of [paint.map, paint.normalMap, paint.roughnessMap]) { renderer.initTexture(map); yield; }
       }
       kinds.set(spec.id, { unit, free });
-    })(), initial);
+    })(), initial, spec);
   }
   function prepare(entry, initial = false) {
     const { id } = entry.spec;
@@ -266,7 +270,9 @@ export function stockUnits(renderer, models) {
   late.takeUnit = (kind, spec = specOf(kind)) => {
     const copy = kinds.get(spec.id)?.free.pop();
     if (!copy) return;
+    const at = trace && performance.now();
     copy.renew();
+    trace?.cost('pool', at);
     owner.set(copy.made.root, copy);
     return copy.made;
   };

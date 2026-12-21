@@ -45,7 +45,7 @@ export function waveQueue(plan = number => waveLevel(number).groups) {
       const level = waveLevel(started ? number : number + 1);
       let waiting = 0;
       for (const i of pending) {
-        if (spawn(units[i], level, i, units.length)) {
+        if (spawn(units[i], level, i, units.length, started ? number : number + 1, group + 1)) {
           if (!started) { number++; started = true; }
         } else pending[waiting++] = i;
       }
