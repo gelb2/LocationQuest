@@ -140,7 +140,7 @@ flowchart TD
 
 ## 문서와 코드의 연결 검사
 
-`npm run check:docs`가 세 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지, 모든 `.md` 문서의 [위계 줄](#위계-줄)이 `[등급](CANONICAL.md#문서-등급)`로 시작하고 PRD를 링크하는지, 파일 이름·위치로 정해진 등급과 맞는지, 정본 등급 문서가 이 관계도에 링크돼 있는지 본다. [글쓰기 검사](verification/check_writing.py)는 정본·안내 문서와 화면 문구에서 [금지 표현](.agents/skills/write-locationquest-text/references/banned-phrases.md)을 찾고, 그 목록의 바꿔 쓰기 표로 검사 자신을 시험한다. 꼭 둘 문장은 [예외 목록](verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유로 둔다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다. 루트의 `references/`는 보존 사본이라 세 검사 모두 건너뛰고, 스킬 안의 `references/` 문서는 검사한다.
+`npm run check:docs`가 네 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지, 모든 `.md` 문서의 [위계 줄](#위계-줄)이 `[등급](CANONICAL.md#문서-등급)`로 시작하고 PRD를 링크하는지, 파일 이름·위치로 정해진 등급과 맞는지, 정본 등급 문서가 이 관계도에 링크돼 있는지 본다. [글쓰기 검사](verification/check_writing.py)는 정본·안내 문서와 화면 문구에서 [금지 표현](.agents/skills/write-locationquest-text/references/banned-phrases.md)을 찾고, 그 목록의 바꿔 쓰기 표로 검사 자신을 시험한다. 꼭 둘 문장은 [예외 목록](verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유로 둔다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다. 루트의 `references/`는 보존 사본이라 아래 링크 검사에서 건너뛰고, 스킬 안의 `references/` 문서는 검사한다.
 
 - 문서의 상대 링크가 있는 파일·폴더를 가리키고, `#절`이 그 문서의 제목에 있다. `#L12`는 그 줄이 있으면 통과한다.
 - 관계도, 정본, `design/`, 스킬·에이전트 안내, README에 백틱으로 적은 저장소 경로가 있다. 저장소에 없는 첫 폴더로 시작하는 경로와 `<이름>`처럼 자리 표시가 든 경로는 건너뛴다.
@@ -148,6 +148,8 @@ flowchart TD
 - 이 관계도가 모든 `*-CANON.md`, `design/` 정본, 스킬, 에이전트, 병렬 작업 문서와 모듈을 링크한다.
 - [스킬·에이전트 표](#스킬에이전트병렬-작업)의 쓰는 때 칸이 각 파일 머리말의 `description`과 같다.
 - 문서와 `game-map/geodata/*.json`에 지워질 임시 작업 폴더 경로가 없다.
+
+[지도 문서 값 검사](verification/check-map-doc-values.mjs)는 정본에 적힌 시작 시각, 첫 비행 주기, 웨이브 편성, 전투 첫 배율, 서울 경로별 정류장 수와 포성 음량을 실제 코드 값과 대조한다.
 
 새 모듈을 만들면 진입 파일에 담당 정본 링크를 넣고 이 표의 해당 요구 행에 더한다.
 
