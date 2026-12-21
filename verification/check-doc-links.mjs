@@ -57,6 +57,7 @@ export function inspectDocumentLinks(root) {
   const exists = path => fileSet.has(path) || dirSet.has(path);
   const read = path => readFileSync(resolve(root, path), 'utf8');
   const anchorCache = new Map();
+  const lengths = new Map();
   const anchorsOf = path => {
     if (!anchorCache.has(path)) anchorCache.set(path, anchors(read(path)));
     return anchorCache.get(path);
@@ -68,13 +69,34 @@ export function inspectDocumentLinks(root) {
   function checkTarget(doc, href, label) {
     if (!href || scheme.test(href) || href.startsWith('/') || href.startsWith('mailto:')) return null;
     const [rawPath, anchor] = href.split('#');
-    let path = rawPath ? posix.normalize(posix.join(posix.dirname(doc), decodeURI(rawPath))).replace(/\/$/u, '') : doc;
-    if (path.startsWith('../')) return null;
+    let path, fragment;
+    try {
+      path = rawPath ? posix.join(posix.dirname(doc), decodeURIComponent(rawPath)).replace(/\/$/u, '') : doc;
+      fragment = anchor && decodeURIComponent(anchor);
+    } catch { return `${doc}: ${label} ${href} 주소의 문자 인코딩이 잘못됐습니다.`; }
+    // 허브의 형제 프로젝트와 공유 문서는 독립 체크아웃에서 검사할 수 없다.
+    // 허브를 벗어나거나 자기 저장소로 돌아오는 상대 경로는 이동 후 깨진다.
+    if (path === '..' || path.startsWith('../')) {
+      const [, sibling, ...rest] = path.split('/');
+      if (!rest.length || sibling === '..' || sibling === 'LocationQuest' || sibling === posix.basename(root))
+        return `${doc}: ${label} ${href} 저장소 밖으로 연결됩니다.`;
+      return null;
+    }
     if (untrackedRoots.some(prefix => (path + '/').startsWith(prefix))) return null;
     if (!exists(path)) return `${doc}: ${label} ${href} 경로가 없습니다.`;
-    const line = anchor?.match(/^L(\d+)(?:-L\d+)?$/u);
-    if (line && Number(line[1]) <= read(path).split('\n').length) return null;
-    if (anchor && /\.md$/u.test(path) && !anchorsOf(path).has(decodeURIComponent(anchor))) {
+    const line = fragment?.match(/^L(\d+)(?:-L?(\d+))?$/u);
+    if (line) {
+      if (!fileSet.has(path)) return `${doc}: ${label} ${href} 폴더에 줄 번호가 있습니다.`;
+      if (!lengths.has(path)) {
+        const source = read(path);
+        lengths.set(path, source.split('\n').length - Number(!source || source.endsWith('\n')));
+      }
+      const first = Number(line[1]), last = Number(line[2] ?? first), total = lengths.get(path);
+      if (first < 1 || last < first || last > total)
+        return `${doc}: ${label} ${href} 줄 범위가 잘못됐습니다. 파일은 ${total}줄입니다.`;
+      return null;
+    }
+    if (fragment && /\.md$/u.test(path) && !anchorsOf(path).has(fragment)) {
       return `${doc}: ${label} ${href} 절이 없습니다.`;
     }
     return null;
