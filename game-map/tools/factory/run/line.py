@@ -257,7 +257,10 @@ class Line:
                 self.notes[spec["name"] + " 못 한 조각"] = {t: why for t, why in self.bad.items() if t not in before}
                 self.bad = before
         else:
-            ok, said = self.call(make(self.good), heavy=spec.get("heavy", True), codes=spec.get("codes", (0,)))
+            env = {}
+            if spec["id"] in ("looks", "landmarks", "publish"):
+                env.update(LQ_LOOKS_TILES=str(self.work / "public" / "tiles"), LQ_LOOKS_SELECTION=",".join(self.good))
+            ok, said = self.call(make(self.good), env=env, heavy=spec.get("heavy", True), codes=spec.get("codes", (0,)))
             if not ok:
                 raise RuntimeError(said)
         return said.splitlines()[-1] if said else ""

@@ -19,6 +19,8 @@ import { holdGpuMeasureLock, holdMachineLock } from './machine-lock.mjs';
 
 const root = new URL('../public', import.meta.url).pathname, baselineFile = new URL('map-frames-baseline.json', import.meta.url);
 const save = process.argv.includes('--save'), machine = cpus()[0].model;
+const matchSize = process.argv.includes('--baseline-size');
+if (save && matchSize) throw new Error('같은 크기 비교에서 기준을 덮어쓸 수 없습니다.');
 // The field test starts at the terminal, and Gwangju-daero around it is the busiest 3D scene.
 const spot = '37.408807,127.261098', name = '광주종합터미널';
 // Worse than the baseline by more than this share and this many milliseconds fails.
@@ -192,7 +194,14 @@ async function run(browserName) {
     ? await launchBrowser({ gpu: true, headless: true, args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] })
     : await webkit.launch({ headless: true });
   try {
-    const context = await browser.newContext(chrome ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : devices['iPhone 15']);
+    const device = chrome ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { ...devices['iPhone 15'] };
+    if (matchSize) {
+      const { size, ratio } = baseline[browserName].descent;
+      const [width, height] = size.split('×').map(n => Number(n) / ratio);
+      if (![width, height].every(n => Number.isInteger(n) && n > 0)) throw new Error('기준 해상도 오류 ' + browserName);
+      device.viewport = { width, height };
+    }
+    const context = await browser.newContext(device);
     await context.addInitScript(instrument, Number(process.env.LOCATIONQUEST_FRAMES_DELAY ?? 0));
     const page = await context.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -254,7 +263,7 @@ const line = (browserName, r) => [browserName + ` · ${busyText(r.busy)}` + (dis
   `열림 ${(r.ready / 1000).toFixed(1)}초`, `첫 내려오기 p50 ${r.firstDescent.p50} p95 ${r.firstDescent.p95}`,
   ...['descent', 'ground', 'above'].map(view => `${view} 간격 p50 ${r[view].p50} p95 ${r[view].p95} · 한 장면 ${r[view].frame} (95% ${r[view].frame95}) · ${r[view].size} 배율 ${r[view].ratio}`)].join('\n  ');
 
-const started = Date.now(), measured = {}, failures = [], busyNotes = [];
+const started = Date.now(), measured = {}, failures = [], busyNotes = [], samples = {};
 const baseline = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile, 'utf8')) : null;
 const combine = (runs, pick) => {
   const result = structuredClone(runs[0]);
@@ -280,6 +289,7 @@ try {
 const deadline = Date.now() + patience;
 try {
   for (const browserName of ['chrome', 'webkit']) {
+    if (matchSize && baseline?.machine !== machine) throw Error('기준과 같은 기종에서만 비교할 수 있습니다.');
     // The first run starts at once. Other work on the same Mac slows a run now and then, so a value counts as worse only when it is
     // over in every run and in two calm runs, during which the rest of the Mac stayed under the limits; a run under the margin
     // settles it. Runs after the first wait for the Mac to quiet down. The baseline keeps the slower of two calm runs.
@@ -291,11 +301,16 @@ try {
       runs.push(await calmRun(browserName, deadline));
       if (compared) over = worse(baseline[browserName], combine(runs, Math.min));
     }
+    samples[browserName] = runs;
     const result = save ? combine(calm().length ? calm() : runs, Math.max) : combine(runs, Math.min);
     if (calm().length < 2 && (save || over.length)) busyNotes.push(`${browserName}: 다른 프로그램이 GPU ${gpuLimit}·코어 ${coreLimit}개 아래로 쓴 조용한 측정이 ${calm().length}번뿐입니다(측정 ${runs.length}번: ${runs.map(r => busyText(r.busy)).join(' / ')}).`);
     for (const r of runs) console.log(line(browserName, r));
     measured[browserName] = result;
     const resized = baseline && !save ? ['descent', 'ground', 'above'].filter(view => result[view].size !== baseline[browserName][view].size || result[view].ratio !== baseline[browserName][view].ratio) : [];
+    if (matchSize && runs.some(run => ['descent', 'ground', 'above'].some(view =>
+      run[view].size !== baseline[browserName][view].size || run[view].ratio !== baseline[browserName][view].ratio))) {
+      throw new Error(browserName + ' 기준 크기 또는 배율과 다릅니다.');
+    }
     if (resized.length) console.log(`  그리는 해상도가 기준과 다릅니다: ${resized.map(view => `${view} ${baseline[browserName][view].size} 배율 ${baseline[browserName][view].ratio}`).join(', ')}`);
     failures.push(...over.map(text => browserName + ' ' + text));
   }
@@ -303,6 +318,12 @@ try {
   server.close();
 }
 const seconds = Math.round((Date.now() - started) / 1000);
+if (process.env.LQ_VALIDATION_OUT && !save) {
+  const compared = baseline?.machine === machine;
+  writeFileSync(join(process.env.LQ_VALIDATION_OUT, matchSize ? 'frames-baseline.json' : 'frames-current.json'),
+    JSON.stringify({ machine, compared, matchSize, measured, samples, failures, busyNotes, seconds,
+      passed: compared && !failures.length && !busyNotes.length }, null, 2) + '\n');
+}
 const note = '이 맥(' + machine + ')의 GPU로 그린 값이다. 휴대폰 GPU가 아니므로 휴대폰의 60fps 판단은 /check의 결과로 한다. Chrome은 CPU만 4배 느리게 했다.';
 // Not two quiet runs where they decide: a value over the margin in busy runs only, or a baseline to save.
 if (busyNotes.length) busyExit(busyNotes.join(' ') + (failures.length ? ' 바쁠 때 넘은 값: ' + failures.join(', ') : ''));

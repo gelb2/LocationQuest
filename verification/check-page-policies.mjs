@@ -47,16 +47,25 @@ try {
     // The first touch wakes the sound: an AudioContext and its code loaded then. The button's style comes from style.css, not a style element.
     await page.locator('#scene canvas').tap();
     await page.waitForFunction(() => document.querySelector('.bar .sound') && !document.querySelector('style'), null, { timeout: 15_000 });
-    // The button's style is read in 2D, before the 3D scene holds the page's thread; style.css is the same file in both modes.
+    // Exploration hides the legacy bar. Check its stylesheet, then the controls the player can actually reach.
+    await page.locator('.place-name').tap();
+    const sound = page.locator('.place-sound');
+    await sound.waitFor({ state: 'visible' });
     for (const [width, expected] of [[390, 44], [400, 44], [401, 48], [390, 44]]) {
       await page.setViewportSize({ width, height: 844 });
-      const soundButton = await page.locator('.bar .sound').evaluate(button => {
-        const rect = button.getBoundingClientRect();
-        return { style: getComputedStyle(button).width, width: rect.width, height: rect.height };
-      });
-      assert.equal(soundButton.style, expected + 'px', name + ' sound button CSS at ' + width);
-      assert.ok(soundButton.width >= expected && soundButton.height >= 52, name + ' sound button target at ' + width);
+      const css = await page.locator('.bar .sound').evaluate(button => getComputedStyle(button).width);
+      assert.equal(css, expected + 'px', name + ' sound button CSS at ' + width);
+      const rect = await sound.boundingBox();
+      assert.ok(rect && rect.width >= 56 && rect.height >= 44, name + ' sound button target at ' + width);
     }
+    await sound.tap();
+    const dialog = page.locator('#map-sound[open]');
+    await dialog.getByRole('button', { name: '효과음 끄기' }).tap();
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lq-game-mode-sound')).sfxMute), true);
+    await dialog.getByRole('button', { name: '효과음 켜기' }).tap();
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lq-game-mode-sound')).sfxMute), false);
+    await dialog.getByRole('button', { name: '닫기' }).tap();
+    await page.locator('.place-close').tap();
     assert.deepEqual(refused(tab), [], name + ' map in 2D');
     await page.getByRole('button', { name: '3D 환경', exact: true }).first().click();
     await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '3d', null, { timeout: 90_000 });

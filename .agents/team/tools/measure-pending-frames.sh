@@ -8,7 +8,7 @@
 # [프레임 측정 미룸](../../../INFRASTRUCTURE-MIGRATION-CANON.md#프레임-측정-미룸)
 HERE=$(cd "$(dirname "$0")/.." && pwd); . "$HERE/common.sh"
 cd "$ROOT" || exit 1
-git fetch -q --prune
+git fetch -q --prune || exit 1
 PENDING=$(ls "$TEAM/frames-pending" 2>/dev/null)
 HEAD=$(git rev-parse origin/develop)
 # Not while frames-off holds (user instruction 2026-12-13, until 2026-12-15 00:50 KST).
@@ -16,11 +16,23 @@ HEAD=$(git rev-parse origin/develop)
 # --now measures even with nothing put off.
 [ -n "$PENDING" ] || [ "$1" = --now ] || { echo "미룬 프레임 측정이 없습니다."; exit 0; }
 DIR=$TEAM/runs/frames-$$
-git worktree add -q --detach "$DIR" "$HEAD" || exit 1
-at_exit 'cd "$ROOT"; git worktree remove --force "$DIR" 2>/dev/null; git worktree prune'
-cp -cR "$ROOT/node_modules" "$DIR/node_modules"
+mkdir -p "$TEAM/runs" || exit 1
+PLAN="$DIR.plan"
+printf '%s\n' "$DIR detached $HEAD (origin/develop 병합본). 프레임 측정 종료 직후 성공·실패·취소 모두 정리." >"$PLAN" || exit 1
+git worktree add -q --detach "$DIR" "$HEAD" || { rm -f "$PLAN"; exit 1; }
+finish_measurement() {
+  cd "$ROOT" || exit 1
+  if [ "$(git -C "$DIR" rev-parse HEAD)" != "$HEAD" ] || ! git worktree remove "$DIR"; then
+    echo "측정 사본 보존: $DIR" >&2
+    exit 1
+  fi
+  rm -f "$PLAN"
+}
+at_exit finish_measurement
+cp -cR "$ROOT/node_modules" "$DIR/node_modules" || exit 1
 cd "$DIR" || exit 1
-OUT=$(mktemp)
+OUT=$(mktemp) || exit 1
+at_exit 'rm -f "$OUT"'
 npm run -s build:map > "$OUT" 2>&1 || { echo "지도 빌드 실패"; tail -5 "$OUT"; exit 1; }
 node verification/check-map-frames.mjs 2>&1 | tee "$OUT"; CODE=${PIPESTATUS[0]}
 case "$CODE" in
