@@ -4,7 +4,7 @@
 
 [서울 명소 사진 출처와 복구](../../../SOURCE-INDEX.md#서울-명소-사진)
 
-구역 하나를 명령 하나로 만든다. 서울에 닿는 762조각이 모두 이 명령으로 지도에 들어갔다. 구역은 관광지 8곳과 그 밖의 조각을 나눈 구 24개다. 2026-12-19에 멈춘 경위는 [경위서](../../../records/INCIDENT-SEOUL-FACTORY-20261219.md)에 있다.
+구역 하나를 명령 하나로 만든다. 지도에 서울 762조각이 있다. 2026-12-21 작업 시작 때 확인한 자동 제작기 공개 기록은 698조각을 덮었다. 구역은 관광지 8곳과 그 밖의 조각을 나눈 구 24개다. [누락 조각 목록](../../../records/SEOUL-TILE-AUDIT-20261221.md) · [2026-12-19 경위서](../../../records/INCIDENT-SEOUL-FACTORY-20261219.md)
 
 ```
 npm run factory -- run --zone gangnam            # 자료 읽기부터 지도에 넣기까지
@@ -17,7 +17,7 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 
 | 차례 | 하는 일 | 파일 |
 | --- | --- | --- |
-| 자료 읽기 | 자료 등록부를 훑고 다른 파일을 장부에 적는다 | `sources/sources.py scan` |
+| 자료 읽기 | 자료 등록부와 다른 파일이 있거나 검사가 실패하면 결과표에 적고 해당 구역의 생성과 지도 반영을 중단한다 | `sources/sources.py scan` |
 | 조각 | 지도에 서 있는 조각은 그대로 쓴다. 없는 조각은 원자료에서 만들고 층을 합쳐 묶는다 | [line.py](run/line.py), [tiles.py](run/tiles.py), `layers/run_set.sh` |
 | 대조표 | 건물마다 자료를 맞댄 표. 없는 조각만 만든다 | `facts` |
 | 확인해 고친 값 | 다시 대조해 고친 건물을 걸고, 해체를 마친 정비구역의 건물·담·나무·골목과 길 밖까지 덮은 횡단보도 면을 빼고 터를 놓는다 | [corrections.mjs](run/corrections.mjs), [corrections.json](run/corrections.json) |

@@ -51,8 +51,9 @@ function blockers(eye, tank, cell, point, hit) {
     for (const side of sides) {
       point[0] = x + sideX * width * side; point[1] = z + sideZ * width * side;
       for (const house of cell(point[0], point[1])) {
+        if (house.isDeck) continue;
         const owner = house.tile.coverOwners?.get(house.id);
-        if (owner && !house.isDeck && house.state === 'intact' && y + 2 >= house.baseY &&
+        if (owner && house.state === 'intact' && y + 2 >= house.baseY &&
             y - below <= house.baseY + house.h && containsPoint(house, point)) hit(owner);
       }
     }

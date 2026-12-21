@@ -39,7 +39,9 @@ PUBLIC_TILES = GAME_MAP / "public" / "cities" / CITY / "tiles"
 
 def python():
     """The interpreter of the geography tools: LQ_FACTORY_PY, the cache's venv, then the one running this."""
-    for candidate in (os.environ.get("LQ_FACTORY_PY"), str(CACHE / "venv/bin/python"), str(common_checkout() / "game-map/.terrain-cache/venv/bin/python")):
+    for candidate in (os.environ.get("LQ_FACTORY_PY"), str(CACHE / "venv/bin/python"),
+                      str(F / "venvs/venv-layers/bin/python"),
+                      str(common_checkout() / "game-map/.terrain-cache/venv/bin/python")):
         if candidate and Path(candidate).is_file():
             return candidate
     import sys
