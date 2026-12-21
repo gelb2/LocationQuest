@@ -129,6 +129,8 @@ def requested_tiles(only, zone):
 def tiles(only=None, zone=None, jobs=8, force=False, stage=True):
     """Resolves tiles. With `stage` (the default) the tiles are written to F/facts/stage/<zone or all>/, checked as a set, and moved into
     F/facts/ together, so a reader never sees a mix of two builds; `version.json` names the build."""
+    from . import inputs
+    inputs.load()  # 작업자들이 같은 자료 목록을 다시 만드는 것을 막는다.
     found = requested_tiles(only, zone)
     # Zones are made side by side, so each call by name has a staging folder of its own.
     root = OUT / "stage" / (zone or "all" if not only else f"some-{os.getpid()}") if stage else OUT

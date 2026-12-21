@@ -190,9 +190,24 @@ def build_tile(col, row, res, tile_rows=None):
                           "evidence": [["eyes", res.eyes.get(f"gis_buildings/{blds[i]['key']}"), "aerial-eyes"], *[["s", sig, None] for sig in ev["signals"]]],
                           "outline": [list(grid.to_local(*tile, x, y)) for x, y in shapes[i].exterior.coords]})
     # EDITOR-PLAN 21.7: the old shapes of replaced parcels are taken out of the tile; the new building stands in their place
-    parcels_here = replaced.applied(grid.tile_id(col, row))
-    shape_tree = STRtree(shapes)
     chosen_polys, picked, dispositions, skipped_q = [], [], [], []
+    parcels_here = []
+    # 필지가 맞지 않는 대체 후보 때문에 현재 건물이 충돌 검사에서 빠지면 안 된다.
+    for parcel in replaced.applied(grid.tile_id(col, row)):
+        selected, rejected = [], []
+        for candidate in parcel.get("candidates") or [parcel["outline"]]:
+            footprint = Polygon(candidate["ring"])
+            proof = parcels.check(parcel["pnu"], footprint if footprint.is_valid else make_valid(footprint))
+            if proof["ok"]:
+                selected.append({**candidate, "parcelMatch": proof})
+            else:
+                rejected.append({"ref": candidate["ref"], **proof})
+        if selected:
+            parcels_here.append({**parcel, "candidates": selected})
+        else:
+            dispositions.append({"pnu": parcel["pnu"], "serial": parcel["new"]["serial"], "result": "skipped",
+                                 "reason": "no_candidate_on_parcel", "candidates": rejected})
+    shape_tree = STRtree(shapes)
     all_old = {o["key"] for q in parcels_here for o in q["old"]}
     planned = {i for i, b in enumerate(blds) if f"gis_buildings/{b['key']}" in all_old} | set(demolished_idx)  # shapes that are going: not in the way
     for q in parcels_here:
@@ -241,13 +256,17 @@ def build_tile(col, row, res, tile_rows=None):
             if clash:
                 why.append({"ref": cand_outline["ref"], "reason": "overlaps_standing_building", "with": blocker})
             if not clash:
+                proof = parcels.check(q["pnu"], poly) if clipped else cand_outline["parcelMatch"]
+                if not proof["ok"]:
+                    why.append({"ref": cand_outline["ref"], **proof})
+                    continue
                 chosen_polys.append(poly)
                 picked.append({**q, "outline": cand_outline})
                 for i in old_idx | absorbed:
                     removed_idx[i] = picked[-1]
                     planned.add(i)
                 picked[-1] = {**picked[-1], "absorbed": [f"gis_buildings/{blds[i]['key']}" for i in sorted(absorbed)]}
-                dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "picked", "newKey": new_key_of(picked[-1]), "absorbed": len(absorbed)})
+                dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "picked", "parcelMatch": proof, "newKey": new_key_of(picked[-1]), "absorbed": len(absorbed)})
                 break
         else:
             dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "skipped", "reason": "every_candidate_overlaps", "candidates": why})
