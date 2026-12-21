@@ -53,6 +53,18 @@ class RoadGaps(unittest.TestCase):
         self.assertEqual(len(items[0]["holes"]), 1)
         self.assertEqual(outline(items[0]).intersection(box(124, 4, 135, 12)).area, 0)
 
+    def test_garden_clips_only_new_road(self):
+        before, _ = gaps("0_0", self.layers, self.source)
+        garden = box(86.12345, -2, 89.34567, 12)
+        after, result = gaps("0_0", self.layers, self.source, garden)
+        painted = union_all([outline(row) for row in after])
+        self.assertTrue(garden.disjoint(painted))
+        self.assertTrue(painted.covers(box(80, 1, 86, 9)))
+        self.assertTrue(painted.covers(box(90, 1, 95, 9)))
+        self.assertEqual(len(after), len({r["id"] for r in after}))
+        self.assertTrue(all(r in after for r in before if outline(r).disjoint(garden)))
+        self.assertAlmostEqual(result["gapM2"], result["filledM2"] + result["remainingM2"], delta=.01)
+
     def test_none(self):
         for areas in ([], [(1, from_local(box(30, 0, 35, 10), '0_0'))],
                       [(1, from_local(box(75, 3, 90, 3.2), '0_0'))]):

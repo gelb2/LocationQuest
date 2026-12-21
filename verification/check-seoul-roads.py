@@ -38,8 +38,7 @@ def images(folder, keys):
     return result['results']
 
 
-def compare(folder, keys, ledger):
-    before, after = [images(folder / name, keys) for name in ('before', 'after')]
+def compare(before, after, ledger):
     for a, b in zip(before, after):
         key, stat = a['key'], ledger['tiles'][a['key']]
         for field in ('camera', 'buildings', 'facade', 'kept', 'roads', 'trees'):
@@ -75,7 +74,8 @@ def replay(folder, count, seen):
             require(key in index['tiles'] and re.fullmatch(r'-?\d+_-?\d+', key), '조각 키')
             (prior / key).mkdir()
             # Use the precise input layers at the time of this run, even after later building repairs.
-            for layer in road_gaps.LAYERS:
+            garden = key in road_gaps.GARDEN_TILES
+            for layer in road_gaps.LAYERS + (road_gaps.PLANTING if garden else ()):
                 code, _, *packed = index['tiles'][key]['layers'][layer]
                 rel = Path(key) / (layer + '-' + code[:12] + '.json')
                 if layer == 'street':
@@ -92,15 +92,28 @@ def replay(folder, count, seen):
                     else:
                         (prior / rel).write_bytes(committed(rel))
         trial = Path(work) / 'rebuild'
-        road_gaps.stage(prior, keys, trial)
+        # Keep the two original surveys reproducible, then replay the garden repair on the same inputs.
+        road_gaps.stage(prior, keys, trial, version=1)
         require(read(trial / 'roads.json') == ledger, '원자료에서 만든 지도와 기록 불일치')
-        current, rebuilt = read(ROOT / AREA / 'index.json'), read(trial / 'tiles/index.json')
+        current = read(ROOT / AREA / 'index.json')
+        gardens = [k for k in road_gaps.GARDEN_TILES if k in keys]
+        repaired = Path(work) / 'gardens'
+        if gardens:
+            road_gaps.stage(prior, gardens, repaired)
+            require(read(repaired / 'roads.json') == read(folder / 'gardens/roads.json'), '식물원 차도 재현 불일치')
+        original = read(trial / 'tiles/index.json')
+        revised = read(repaired / 'tiles/index.json') if gardens else original
         for key in keys:
+            rebuilt, files = (revised, repaired) if key in gardens else (original, trial)
             require(current['tiles'][key]['layers']['street'] == rebuilt['tiles'][key]['layers']['street'], '게임 거리층 불일치 ' + key)
-            for p in (trial / 'tiles' / key).glob('street-*.gz'):
+            for p in (files / 'tiles' / key).glob('street-*.gz'):
                 require(gzip.decompress(p.read_bytes()) == gzip.decompress((ROOT / AREA / key / p.name).read_bytes()),
                         '게임 거리 파일 변경 ' + p.name)
-    compare(folder, keys, ledger)
+    before = images(folder / 'before', keys)
+    compare(before, images(folder / 'after', keys), ledger)
+    if gardens:
+        by_key = {row['key']: row for row in before}
+        compare([by_key[k] for k in gardens], images(folder / 'gardens', gardens), read(folder / 'gardens/roads.json'))
 
 
 if __name__ == '__main__':
