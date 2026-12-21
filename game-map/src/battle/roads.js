@@ -32,16 +32,18 @@ function graph({ nodes, links }) {
     for (const key of seen) { if (!grid.has(key)) grid.set(key, []); grid.get(key).push([a, b, length, high]); }
   }
   /** 점에서 가장 가까운 길 위의 자리. `up` 이면 고가 위의 길에서, 아니면 땅의 길에서 찾는다. */
-  function entry(x, z, up = false) {
+  function entry(x, z, up = false, beyond = false) {
     let best;
+    function check([a, b, length, high]) {
+      if (high !== up) return;
+      const [ax, az] = nodes[a], dx = nodes[b][0] - ax, dz = nodes[b][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (length * length || 1))), gap = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (!best || gap < best.gap) best = { a, b, gap, on: [ax + dx * t, az + dz * t] };
+    }
     for (let ring = 0; ring < 4 && (!best || best.gap > (ring - 1) * cell); ring++) for (let u = -ring; u <= ring; u++) for (let v = -ring; v <= ring; v++) {
       if (Math.max(Math.abs(u), Math.abs(v)) !== ring) continue;
-      for (const [a, b, length, high] of grid.get(near(x + u * cell, z + v * cell)) ?? []) {
-        if (high !== up) continue;
-        const [ax, az] = nodes[a], dx = nodes[b][0] - ax, dz = nodes[b][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (length * length || 1))), gap = Math.hypot(x - ax - dx * t, z - az - dz * t);
-        if (!best || gap < best.gap) best = { a, b, gap, on: [ax + dx * t, az + dz * t] };
-      }
+      for (const edge of grid.get(near(x + u * cell, z + v * cell)) ?? []) check(edge);
     }
+    if (!best && beyond) for (const edges of grid.values()) for (const edge of edges) check(edge);
     return best;
   }
   return { nodes, edges, entry };
@@ -130,6 +132,10 @@ export function wireRoads(world, worker) {
     points.unshift(tree.start.on);
     return { points, metres: tree.cost[to] };
   };
+  field.roadEntry = kind => {
+    const p = tankRoot.position;
+    return nets[kind]?.entry(p.x, p.z, raised(p), true);
+  };
   field.reached = kind => { const tree = treeOf(kind)?.found; return tree && { nodes: nets[kind].nodes, cost: tree.cost }; };
   field.closeRoads = () => { stale = true; };
   field.refreshRoads = refresh;
@@ -175,7 +181,7 @@ export function wireRoads(world, worker) {
           if (away < entry.near || away > entry.far) continue;
           const angle = Math.atan2(px - x, pz - z), behind = auto && Math.abs(wrap(angle - heading)) > front;
           const rank = (behind ? 10 : 0) + Math.abs(wrap(angle - preferred)) + (away - entry.near) * .004;
-          if (rank >= best || behind && field.navigation.stops.length || !field.ready2(px, pz)) continue;
+          if (rank >= best || !field.ready2(px, pz)) continue;
           const up = ay !== undefined && by !== undefined;
           if (!up && field.water(px, pz) && !field.deckAt(px, pz)) continue;
           const y = up ? ay + (by - ay) * t : field.height(px, pz, field.land(px, pz) + 2);
@@ -200,7 +206,6 @@ export function wireRoads(world, worker) {
       if (kind === 'air') {
         for (let j = 0; j < 24; j++) {
           const ang = angle + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * Math.PI / 12;
-          if (auto && field.navigation.stops.length && Math.abs(wrap(ang - heading)) > front) continue;
           const px = x + Math.sin(ang) * 155, pz = z + Math.cos(ang) * 155;
           let y = field.height(px, pz) + alt;
           for (const b of field.near(px, pz, 14)) if (b.state === 'intact') y = Math.max(y, b.baseY + b.h + 8);

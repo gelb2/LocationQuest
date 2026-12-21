@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { fordBlend, fordDepth, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
-import { decodeRoads, encodeRoads } from './battle/navigation-data.js';
+import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute } from './battle/navigation-graph.js';
 import { gwangjuPresets, destinationQuery, manualSteering, visitOrder } from './battle/navigation-stops.js';
 import { bridgeGrade } from './mapped/bridge-grade.js';
@@ -22,6 +22,31 @@ test('도로망 압축은 음수 좌표, 물 윤곽과 링크 종류를 보존�
   assert.deepEqual([...decoded.links], raw.links);
   assert.deepEqual(decoded.water.map(ring => [...ring]), raw.water);
   assert.throws(() => decodeRoads(new Uint8Array([128])));
+});
+
+test('운영에서 압축이 풀린 서울 도로망과 정적 서버의 gzip 파일이 같은 남산 경로를 낸다', async () => {
+  const base = '../public/cities/seoul/';
+  const packed = read(base + 'navigation/roads.bin.gz');
+  const index = JSON.parse(read(base + 'tiles/index.json'));
+  const [east, north] = index.regions.namsan;
+  const starts = JSON.parse(read('./battle/starts.json'));
+  let expected;
+  for (const bytes of [packed, gunzipSync(packed)]) {
+    const data = await readRoads(new Response(bytes));
+    const [west, top] = data.grid, [x, z] = starts.namsan.at;
+    const from = [x + east - west, z + top - north];
+    const path = cityRoute(cityGraph(data), from, [from[0] + 1200, from[1] - 1300]);
+    assert.ok(path.length > 2);
+    if (expected) assert.deepEqual(path, expected);
+    expected = path;
+  }
+  await assert.rejects(readRoads(new Response(null, { status: 404 })));
+});
+
+test('시작점이 도로에서 600m 밖이면 가장 가까운 마른 도로부터 탄다', () => {
+  const net = graph([[0, 0], [100, 0], [200, 0], [0, 800], [100, 800]], [[0, 1, 0], [1, 2, 0], [3, 4, 2]]);
+  const path = cityRoute(net, [60, 900], [175, 0]);
+  assert.deepEqual(coords(path), [[60, 0], [100, 0], [175, 0]]);
 });
 
 test('한남대로 남쪽 차로는 상판으로 오르고 옆의 낮은 길은 높이를 유지한다', () => {
