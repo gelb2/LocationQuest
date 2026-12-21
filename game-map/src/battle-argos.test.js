@@ -7,6 +7,7 @@ import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' 
 import radio from './battle/argos/argos-radio.json' with { type: 'json' };
 import extra from './battle/argos/argos-extra.json' with { type: 'json' };
 import { numberedVisits, secondVisit } from './battle/argos/euljiro-copy.js';
+import { nameReplies } from './battle/argos/name-copy.js';
 
 const euljiro = 'euljiro_3ga', hongdae = 'hongdae_daeheung', sillim = 'sillim_dong', park = 'han_river_park';
 const chapters = argos => [...argos.state.chapters].sort((a, b) => a - b);
@@ -93,6 +94,43 @@ test('뉴스 발생 시각, 550ms 깨짐, CBC 뒤 끼어들기', () => {
   assert.equal(f.argos.state.heard.size, 2);
   f.until(110000);
   assert.equal(f.argos.state.heard.size, 3);
+});
+
+test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 차례대로 답한다', () => {
+  const f = fixture(), { argos } = f, intro = radio.timedGlobalNews[0];
+  const recovery = 8000 + Math.floor(intro.ticker.length * 19 * .55) + intro.glitchHijack.durationMs;
+  f.until(recovery - 20);
+  assert.equal(argos.state.nameCalls, 0);
+  f.until(recovery + 20);
+  assert.equal(argos.state.nameCalls, 1);
+  assert.ok(readArgos(f.storage).heard.has(intro.id));
+  f.until(22000);
+  assert.equal(argos.state.nameCalls, 1);
+  argos.district('도봉구');
+  f.place(euljiro);
+  f.place(hongdae);
+  f.place(park);
+  argos.loop(2);
+  f.until(300000);
+  assert.equal(argos.state.nameCalls, 5);
+  assert.deepEqual(f.lines.filter(line => nameReplies.includes(line)), nameReplies.slice(0, 5));
+  const intercept = f.lines.indexOf(extra.stages[1].log);
+  assert.ok(intercept >= 0 && nameReplies.includes(f.lines[intercept + 1]));
+});
+
+test('다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한다', () => {
+  const prior = fixture();
+  prior.storage.setItem('lq:argos', JSON.stringify({ version: 1, nameCalls: 5 }));
+  const f = fixture({ storage: prior.storage });
+  f.until(24000);
+  assert.equal(readArgos(prior.storage).nameCalls, 6);
+  assert.equal(f.lines.filter(line => line === nameReplies[5]).length, 1);
+  const next = fixture({ storage: prior.storage });
+  next.argos.district('도봉구');
+  next.until(45000);
+  assert.equal(readArgos(prior.storage).nameCalls, 7);
+  assert.equal(next.lines.filter(line => line === nameReplies[5]).length, 1);
+  assert.equal(readArgos(prior.storage, true).nameCalls, 0);
 });
 
 test('장소 무전은 우선순위를 적용하고 22초 간격으로 대기 후 표시한다', () => {
@@ -328,7 +366,8 @@ test('을지로 첫 스캔과 두 복귀의 원문, 장 해제와 경로의 출�
 });
 
 test('4회차부터 회차 번호와 커서를 표시하고 다음 경로 블록에서 커서를 끝낸다', () => {
-  const f = fixture(), states = [];
+  const storage = { getItem: () => JSON.stringify({ version: 1, heard: ['NEWS_INTRO_WASHINGTON', 'STAGE_3'] }) };
+  const f = fixture({ storage }), states = [];
   f.view.logOpen = () => states.push('open');
   f.view.logClose = blink => states.push(Boolean(blink));
   f.argos.loop(3);

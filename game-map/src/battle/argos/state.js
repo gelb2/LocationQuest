@@ -4,6 +4,7 @@ import extra from './argos-extra.json' with { type: 'json' };
 import { epsg5186 } from '../../mapped/tile-index.js';
 import { reconCopy } from './recon-copy.js';
 import { numberedVisits, secondVisit } from './euljiro-copy.js';
+import { nameReplies } from './name-copy.js';
 
 export const places = new Map(log.nodes.map(node => [node.id, node]));
 const sillim = 'sillim_dong', park = 'han_river_park', [euljiro, hongdae] = log.nodes.map(node => node.id);
@@ -17,7 +18,9 @@ const reconTargets = log.nodes.filter(node => node.tier === 'PASS_THROUGH').map(
 const empty = log.emptyDistrictFallback, districts = new Set(empty.unmappedDistricts);
 const news = radio.timedGlobalNews.map(item => ({ ...item, text: item.ticker }));
 const linked = new Map([...radio.nodeLinkedCrises, extra.earlyRadio].map(item => [item.id, item]));
-const stages = extra.stages.map((item, i) => ({ ...item, id: 'STAGE_' + (i + 1) }));
+// 두 번째 감청은 원문을 유지하면서 아르고스 호칭으로 센다.
+const stages = extra.stages.map((item, i) => ({ ...item, id: 'STAGE_' + (i + 1), callsArgos: i === 1 }));
+const washington = 'NEWS_INTRO_WASHINGTON';
 const combat = new Map(radio.combatRadioEvents.map(item => [item.trigger, item]));
 const broadcasts = new Set([...linked.keys(), ...news.map(item => item.id), ...stages.map(item => item.id)]);
 const key = 'lq:argos', version = 1;
@@ -65,6 +68,7 @@ export function readArgos(storage, reset) {
     early: data.early === true,
     awaitingEuljiro: awaitingEuljiro === true && returnChapters.some(number => !chapters.has(number)),
     pendingReturn: nonnegative(data.pendingReturn) ? data.pendingReturn : 0,
+    nameCalls: nonnegative(data.nameCalls) ? data.nameCalls : 0,
     reconPending: data.reconPending === true && reconChapters.some(number => !chapters.has(number)),
     reading: chapters.has(reading?.chapter) && nonnegative(reading.offset) ? { chapter: reading.chapter, offset: reading.offset } : { chapter: 1, offset: 0 },
   };
@@ -334,6 +338,14 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const ready = now - lastCombat >= radio.meta.combatCooldownMs;
     for (let i = 0; i < combatQueue.length; i++) if (ready || combatQueue[i].override) return combatQueue.splice(i, 1)[0];
   }
+  function replyToName(item) {
+    if (item.nameReplied || !(item.callsArgos || /아르고스|\bARGOS\b/i.test(item.text))) return false;
+    item.nameReplied = true;
+    const index = Math.min(state.nameCalls, nameReplies.length - 1);
+    if (state.nameCalls < Number.MAX_SAFE_INTEGER) state.nameCalls++;
+    logs.push({ lines: [nameReplies[index]], irregular: index >= 2 });
+    return true;
+  }
   function stepRadio() {
     if (interrupt && now >= interrupt.at) { logs.push({ lines: interrupt.lines }); interrupt = undefined; }
     if (!activeRadio) {
@@ -350,7 +362,9 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     }
     const item = activeRadio, elapsed = now - item.at;
     if (elapsed >= item.end) {
-      if (broadcasts.has(item.id)) { state.heard.add(item.id); persist(); }
+      const saveBroadcast = broadcasts.has(item.id);
+      if (saveBroadcast) state.heard.add(item.id);
+      if (replyToName(item) || saveBroadcast) persist();
       if (item.argosInterruptLog) interrupt = { at: now + item.argosInterruptDelayMs, lines: item.argosInterruptLog };
       activeRadio = undefined;
       view.radioClose();
@@ -364,6 +378,10 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         return;
       }
       typed -= item.glitch.durationMs;
+      if (item.id === washington && !item.nameReplied && replyToName(item)) {
+        state.heard.add(item.id);
+        persist();
+      }
     }
     if (item.noise && typed >= item.typing) {
       if (!silenced) { silenced = true; view.radioText(item.text, 'noise'); }
