@@ -1,0 +1,168 @@
+// 정본: [지도 그리기](../design/RENDERING-STRATEGY-CANON.md)
+// npm run check:seoul-stream -- <주소> <검사 폴더> [조각 번호 ... | --all]
+import assert from 'node:assert/strict';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { launchBrowser } from './browser.mjs';
+import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+
+const [address, folder, ...args] = process.argv.slice(2);
+assert.ok(address && folder, '첫 화면 주소와 검사 결과를 남길 폴더를 지정하세요.');
+const origin = new URL(address).origin;
+const { tiles } = JSON.parse(await readFile(new URL('../game-map/public/cities/seoul/tiles/index.json', import.meta.url)));
+const singil = ['-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5'];
+const neighbours = ['-20_4', '-20_3', '-20_2', '-20_1', '-21_1', '-21_2', '-19_3'];
+const byRow = (a, b) => {
+  const [x, z] = a.split('_').map(Number), [xx, zz] = b.split('_').map(Number);
+  return z - zz || (z % 2 ? xx - x : x - xx);
+};
+const keys = args[0] === '--all' ? Object.keys(tiles).sort(byRow) : args.length ? args : [...singil, ...neighbours];
+for (const id of keys) assert.ok(Object.hasOwn(tiles, id), '지도에 없는 조각 ' + id);
+assert.equal(keys.length, new Set(keys).size, '같은 조각을 두 번 지정했습니다.');
+await mkdir(folder, { recursive: true });
+await takeSlot(console.log, { handleSignals: false });
+const browser = await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const results = [], errors = [];
+const save = () => writeFile(join(folder, 'stream.json'), JSON.stringify({ expected: keys.length, results, errors }, null, 1));
+async function open(label) {
+  const page = await browser.newPage({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 });
+  const error = message => {
+    if (errors.length < 100) errors.push([label, message.slice(0, 350)]);
+  };
+  page.on('pageerror', event => error(event.stack || event.message));
+  page.on('console', m => {
+    if (/GL_INVALID|buffer is not big|lost context|context lost|WebGL: INVALID|셰이더 링크 오류/i.test(m.text())) error(m.text());
+  });
+  page.on('response', response => {
+    const { pathname, origin: host } = new URL(response.url());
+    if (host === origin && response.status() >= 400 && /^\/(?:game-map|game-mode)\//.test(pathname)) error(response.status() + ' ' + pathname);
+  });
+  await page.addInitScript(() => {
+    window.mapLosses = 0;
+    addEventListener('webglcontextlost', e => { if (e.target.isConnected) window.mapLosses++; }, true);
+  });
+  return page;
+}
+
+async function entry() {
+  const page = await open('첫 화면');
+  try {
+    await page.goto(origin + '/?debug&seed=1221', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => performance.getEntriesByName('서울 비행 시작').length);
+    await page.locator('[data-entry=battle]').click();
+    await page.locator('[data-go]').click();
+    await page.waitForFunction(() => window.__battle?.field.clock > .05, null, { timeout: 90000 });
+    const first = await page.evaluate(() => {
+      const { world, view, field } = window.__battle;
+      const id = world.frame.at(view.tank.x, view.tank.z), tile = field.tiles.get(id);
+      return { id, x: view.tank.x, z: view.tank.z, visible: tile?.group.visible, state: tile?.state,
+        planned: tile?.planned, arriving: tile?.arriving ?? 0, children: tile?.group.children.filter(o => o.visible).length };
+    });
+    await page.screenshot({ path: join(folder, 'start.jpg'), quality: 87 });
+    assert.ok(first.visible && first.state === 'built' && first.planned, JSON.stringify(first));
+    // 첫 화면에서 들어가면 시작 주소에는 battle이 없다. 카메라가 멈추지 않아도 이동하며 세부를 만들어야 한다.
+    await page.waitForFunction(({ id, x, z }) => {
+      const { view, field } = window.__battle, tile = field.tiles.get(id);
+      return Math.hypot(view.tank.x - x, view.tank.z - z) > 24 && tile?.group.visible &&
+        Object.keys(tile.made ?? {}).some(name => name.startsWith('piece ')) &&
+        tile.group.children.filter(o => o.visible).length > 10;
+    }, first, { timeout: 45000 });
+    const after = await page.evaluate(id => {
+      const { field } = window.__battle, tile = field.tiles.get(id);
+      return { clock: field.clock, children: tile.group.children.filter(o => o.visible).length,
+        losses: window.mapLosses, failures: field.stats.errors.slice(0, 5) };
+    }, first.id);
+    await page.screenshot({ path: join(folder, 'moving.jpg'), quality: 87 });
+    await writeFile(join(folder, 'entry.json'), JSON.stringify({ first, after }));
+    assert.equal(after.losses, 0);
+    assert.deepEqual(after.failures, []);
+    console.log('첫 화면에서 전투로 이동', first.id, first.children, after.children);
+  } finally { await page.close(); }
+}
+
+// 같은 탭에서 건너가야 앞 조각이 해제할 때 다음 조각의 공유 버퍼가 사라지는 오류를 잡는다.
+async function travel(ids) {
+  const page = await open(ids[0]);
+  try {
+    const [lon, lat] = tiles[ids[0]].center;
+    await page.goto(origin + '/game-map/index.html?city=seoul&view=3d&region=yeongdeungpo&at=' + lat + ',' + lon +
+      '&debug&seed=1221&light=day&battle=1', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__battle?.field.ready && document.querySelector('#overlay').hidden, null, { timeout: 90000 });
+    for (const key of ids) {
+      const start = Date.now();
+      const sample = await page.evaluate(async key => {
+        const b = window.__battle, [x, z] = b.world.frame.middle(key);
+        function aim() {
+          const y = b.world.ground(x, z) || 0;
+          b.target.set(x, y, z);
+          b.camera.position.set(x + 93, y + 145, z + 155);
+          b.camera.lookAt(b.target);
+          b.camera.updateMatrixWorld();
+          b.view.steady.copy(b.camera, false);
+          b.view.tank.set(x, y, z);
+        }
+        b.hold(true);
+        aim();
+        let timer;
+        try {
+          await Promise.race([b.world.prepareBattle([x, z], () => {}),
+            new Promise((_, reject) => { timer = setTimeout(() => reject(Error(key + ' 조각 준비 시간 초과')), 45000); })]);
+        } finally { clearTimeout(timer); }
+        aim();
+        const began = performance.now();
+        for (let frames = 0; frames < 5;) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          const tile = b.field.tiles.get(key);
+          if (tile?.state === 'built' && tile.planned && !tile.arriving && tile.group.visible) frames++;
+          else frames = 0;
+          if (performance.now() - began > 10000) throw Error(key + ' 그리기 실패');
+        }
+        const tile = b.field.tiles.get(key), { structures, street, mobility, vegetation } = tile.data;
+        const facade = structures.buildings.filter(row => row.settings?.facade).length;
+        const kept = structures.buildings.filter(row => tile.entries[row.sourceId]?.keep).length;
+        const drawn = { wall: 0, detail: 0, road: 0, tree: 0 };
+        tile.group.traverseVisible(object => {
+          if (!object.isMesh) return;
+          const name = object.name || object.material?.name || '';
+          const kind = /^(?:Facade |Parts wall )/.test(name) ? 'wall'
+            : /^(?:Street lamps|Shop |Street signs)/.test(name) ? 'detail'
+            : /tree/i.test(name) ? 'tree' : /road|lane|kerb/i.test(name) ? 'road' : null;
+          if (kind) drawn[kind] += object.count ?? 1;
+        });
+        return { buildings: structures.buildings.length, facade, kept, roads: mobility.roads.length,
+          surfaces: street.roadSurfaces.filter(row => row.role === 'road_surface').length,
+          trees: vegetation.trees.length, drawn, losses: window.mapLosses, failures: b.field.stats.errors.slice(0, 5) };
+      }, key);
+      await page.screenshot({ path: join(folder, key + '.jpg'), quality: 87, timeout: 15000 });
+      results.push({ key, ms: Date.now() - start, ...sample });
+      if (sample.losses || sample.failures.length) errors.push([key, '그래픽 컨텍스트 손실 또는 전투 예외']);
+      if (sample.facade && !sample.drawn.wall) errors.push([key, '건물 설정이 있으나 외벽이 보이지 않음']);
+      if (results.length % 10 === 0) {
+        console.log('조각', results.length, '/', keys.length, key, '오류', errors.length);
+        await save();
+      }
+    }
+  } finally { await page.close(); }
+}
+try {
+  await entry();
+  for (let start = 0; start < keys.length; start += 24) {
+    const batch = keys.slice(start, start + 24);
+    try { await travel(batch); }
+    catch (error) {
+      const pending = keys.slice(results.length, start + batch.length);
+      errors.push([pending[0] ?? batch[0], error.message.slice(0, 350)]);
+      if (pending.length) {
+        results.push({ key: pending[0], failed: true });
+        if (pending.length > 1) await travel(pending.slice(1));
+      }
+    }
+    await save();
+  }
+  assert.deepEqual(results.map(row => row.key), keys);
+  assert.deepEqual(errors, []);
+  console.log('서울 조각', results.length, '개와 첫 화면 전환 검사를 통과했습니다.');
+} finally {
+  await browser.close();
+  await save();
+}

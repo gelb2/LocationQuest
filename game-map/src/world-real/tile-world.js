@@ -942,7 +942,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const pieceNear = (tile, [x0, z0, x1, z1]) => Math.hypot(Math.max(0, x0 - (eye.x - tile.offset[0]), (eye.x - tile.offset[0]) - x1), Math.max(0, z0 - (eye.z - tile.offset[1]), (eye.z - tile.offset[1]) - z1)) < nearDetail;
   // Once the first picture is up, the near work of a tile waits until the camera has stopped and the tile is in its view,
   // so the tiles behind a camera on the ground take no memory until it turns to them.
-  let sightFrustum, movedAt = 0;
+  let sightFrustum, movedAt = 0, inBattle = Boolean(roams);
   const sightMatrix = new THREE.Matrix4(), sightBox = new THREE.Box3(), lastEye = new THREE.Vector3(Infinity), lastTurn = new THREE.Quaternion();
   function watch(camera) {
     camera.updateMatrixWorld();
@@ -955,7 +955,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function inView(tile, [x0, z0, x1, z1] = [-half, -half, half, half]) {
     if (!sightFrustum) return true;
     // 전투에서는 탱크를 따라 카메라가 늘 움직이므로 멈추기를 기다리지 않는다.
-    if (!roams && performance.now() - movedAt < stillFor) return false;
+    if (!inBattle && performance.now() - movedAt < stillFor) return false;
     const [ox, oz] = tile.offset;
     return sightFrustum.intersectsBox(sightBox.set(new THREE.Vector3(ox + x0 - 30, -100, oz + z0 - 30), new THREE.Vector3(ox + x1 + 30, 900, oz + z1 + 30)));
   }
@@ -1502,6 +1502,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     cover,
     update(seconds, camera, reduced, target, casting, battleView) {
+      // 첫 화면, 탐색, 전투가 같은 지도를 쓴다. 시작 주소의 모드는 전환 뒤에도 바뀌지 않는다.
+      inBattle = Boolean(battleView);
       if (flightFocus !== undefined) {
         flightFocus = undefined;
         arrivedFromFlight = true;

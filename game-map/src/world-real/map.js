@@ -410,7 +410,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // 전투는 어느 도시에서나 60프레임을 먼저 지킨다(battle/pace.js).
     const exploreBudget = frameBudget(sharp, passes, fixed ? { least: sharp } : undefined);
     budget ??= exploreBudget;
-    let margin = growMargin.start, onTime = 0, previous, waited = 0;
+    let margin = growMargin.start, onTime = 0, previous, waited = 0, warmWait = 0;
     let operationPreview, lockedFlight, nearbyFlight, nearbyFlightTile, nextFlightPrep = 0, battleLoading;
     lifetime.defer(runFrames(now => {
       if (suspended) return;
@@ -479,7 +479,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         if (waited >= growMargin.run / 2) waited = 0;
         dirty = true;
       }
-      if (tiles?.flyover && !flightWarming && performance.now() - began < roomy) {
+      // 바쁜 프레임이 이어져도 조각과 거리 세부가 숨은 상태로 남지 않게 한다.
+      if (tiles?.flyover && !flightWarming && (performance.now() - began < roomy || ++warmWait >= growMargin.run / 2)) {
+        warmWait = 0;
         const camera = battle?.camera ?? cameras.camera;
         (warmFlightTile(world.nextFlightTile(), camera) ?? warmFlightPart(camera))?.catch(console.error);
       }
