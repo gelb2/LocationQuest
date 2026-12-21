@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import { unitShadows } from './battle/shadow.js';
 import { unitWarm } from './battle/unit-warm.js';
 
 test('사전 그리기는 실제 인스턴스와 첫 트리스를 제출하고 실패한 뒤에도 상태를 되돌린다', () => {
@@ -33,4 +34,18 @@ test('사전 그리기는 실제 인스턴스와 첫 트리스를 제출하고 �
   assert.equal(renderer.target, screen);
   assert.equal(renderer.shadowMap.render, draw);
   warm.dispose();
+});
+
+test('그림자 사전 그리기는 일반 메쉬와 인스턴스에 맞는 깊이 재질을 쓴다', () => {
+  const renderer = { shadowMap: { render() {} } }, sun = new T.DirectionalLight();
+  const picture = new T.WebGLRenderTarget(4, 4);
+  const shadows = unitShadows(renderer, sun, new T.Group());
+  const warm = shadows.warm(picture);
+  const plain = warm.material(new T.Mesh());
+  const many = warm.material(new T.InstancedMesh(new T.BufferGeometry(), new T.MeshBasicMaterial(), 1));
+  assert.ok(plain.isMeshDepthMaterial && many.isMeshDepthMaterial);
+  assert.notEqual(plain, many);
+  warm.dispose();
+  shadows.dispose();
+  picture.dispose();
 });

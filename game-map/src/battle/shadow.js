@@ -58,7 +58,7 @@ export function unitShadows(renderer, sun, units) {
       const camera = new THREE.Camera();
       camera.layers.enable(castLayer); camera.layers.enable(castManyLayer);
       const pass = unitWarm(renderer, new THREE.Scene(), sun.shadow.map ?? picture, camera);
-      return { ...pass, material: mesh => passes[Number(mesh.isInstancedMesh)].material };
+      return { ...pass, material: mesh => passes[mesh.isInstancedMesh ? 1 : 0].material };
     },
     /** 전투 물체가 움직였다. 다음 그림에서 그림자를 다시 얹는다. */
     moved() { stale = true; },
