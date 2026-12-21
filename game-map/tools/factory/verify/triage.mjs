@@ -6,14 +6,13 @@ import { join } from 'node:path';
 import { F } from './paths.mjs';
 import { closed, nearestEdge, overlapRatio, ringSegments } from './geom.mjs';
 import { readJson } from './io.mjs';
-import { loadLandmarks, loadScene, loadTileInputs } from './source.mjs';
+import { loadScene, loadTileInputs } from './source.mjs';
 
 const args = process.argv.slice(2), take = n => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
 const alsoDir = take('--also');   // 같은 건물키가 있으면 이 폴더의 결과가 앞선다(일부 건물만 다시 돌린 결과)
 const dir = take('--dir') ?? join(F, 'verify'), out = take('--out') ?? join(F, 'verify', 'triage');
 mkdirSync(out, { recursive: true });
 const OWNER = { 조립코드: 'materials', 윤곽모양: 'materials', 설정: 'shape', 대조표: 'facts', 조각: 'run', 명소: 'agents' };
-const landmarks = loadLandmarks();
 const table = new Map(), perOwner = {}, seen = new Set();
 const put = (check, cause, key) => {
   const t = table.get(check + '|' + cause) ?? table.set(check + '|' + cause, new Set()).get(check + '|' + cause);

@@ -273,13 +273,6 @@ function drawPicnicTable(parts) {
 
 const stone = { rough: .86 }, metal = { rough: .4, metal: .6 };
 
-/** A block with worn edges (mesh-utils `chiseled`), its foot darker. */
-function stoneBlock(parts, size, at, hex, seed) {
-  const geometry = chiseled(...size, seed);
-  parts.add(geometry, at, hex, stone);
-  geometry.dispose();
-}
-
 /** A busking zone of 걷고싶은거리: a dark round floor and three stone steps that wrap it and run off in a comma. */
 function drawBuskingStage(parts) {
   parts.add(new THREE.CylinderGeometry(3, 3, .04, 40), [0, .02, 0], '#62616a', { rough: .7 });

@@ -26,7 +26,7 @@ const outlines = {
 
 // The passage points from the temple courtyard to Bongeunsa-ro (OSM w382059901).
 const passage = [[127.0579371, 37.514408], [127.0579847, 37.5142709]];
-const stone = '#c5baaa', shade = '#b3a693', pale = '#d5ccba';
+const shade = '#b3a693';
 const timber = '#753b2c', green = '#245445';
 const matte = { rough: .89 };
 const eaves = 5.36;
