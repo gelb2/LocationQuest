@@ -36,10 +36,13 @@ export function copyOf(unit, layer) {
     detailOf.set(object, part);
     return part;
   }), shoes = made.trackShoeMesh;
-  const blend = { value: 0 }, paints = new Map();
+  const blend = { value: 0 }, paints = new Map(), lists = new Map();
   let level = 0, prior = 0, since, settled = -Infinity;
   function fadePaint(source, outgoing) {
-    if (Array.isArray(source)) return source.map(material => fadePaint(material, outgoing));
+    if (Array.isArray(source)) {
+      if (!lists.has(source)) lists.set(source, [false, true].map(out => source.map(material => fadePaint(material, out))));
+      return lists.get(source)[Number(outgoing)];
+    }
     let pair = paints.get(source);
     if (!pair) {
       pair = [false, true].map(out => {
@@ -89,7 +92,27 @@ export function copyOf(unit, layer) {
   }
   return {
     made, meshes,
-    dispose() { for (const pair of paints.values()) for (const material of pair) material.dispose(); },
+    // 잔해에는 그을린 장갑과 강철을 쓰며, 바퀴에서는 회전용 인스턴스 색을 뺀다.
+    *wreckFades(submitted, sources) {
+      for (let tier = 0; tier < 3; tier++) for (const entry of meshes(tier, true)) {
+        const { object, material, geometry } = entry, detail = detailOf.get(object);
+        if (!detail) continue;
+        sources.add(object.material);
+        const key = [material.id, Boolean(object.isInstancedMesh), Boolean(object.instanceColor),
+          Boolean(geometry.attributes.tangent), geometry.attributes.color?.itemSize].join();
+        if (submitted.has(key)) continue;
+        submitted.add(key);
+        if (object.isInstancedMesh) detail.other.instanceColor = object.instanceColor;
+        yield { ...entry, material: fadePaint(material, false) };
+        yield { ...entry, object: detail.other, material: fadePaint(material, true) };
+      }
+    },
+    prepareWreck(sources) { for (const source of sources) fadePaint(source, false); },
+    dispose() {
+      for (const pair of paints.values()) for (const material of pair) material.dispose();
+      paints.clear();
+      lists.clear();
+    },
     see(pixels, time) {
       if (since !== undefined) {
         blend.value = Math.min(1, (time - since) / lodSeconds);
@@ -145,6 +168,10 @@ export function copyOf(unit, layer) {
           spins[i].needsUpdate = true;
         }
       });
+      for (const { object, other } of stepped) {
+        if (object.isInstancedMesh) other.instanceColor = object.instanceColor;
+        other.material = object.material;
+      }
       made.fillMat.color.copy(unit.fillMat.color);
       if (made.wheels?.length) made.wheels[0].rotation.x = 0;
       if (shoes) {

@@ -82,6 +82,79 @@ test('반납한 사본은 연결·자세·재질·거리 단계·바퀴와 인�
   assert.equal(other.visible, true);
 });
 
+test('잔해의 전환은 재질과 메쉬별로 한 번만 제출하고 각 사본의 상태를 분리한다', () => {
+  const model = sample(), hull = model.hull = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial());
+  const levels = [hull.geometry, new T.BoxGeometry(), new T.BoxGeometry()];
+  for (const geometry of levels) {
+    geometry.clearGroups();
+    geometry.addGroup(0, 0, 0);
+    geometry.addGroup(0, 36, 1);
+  }
+  levelsOf.set(hull, levels);
+  model.root.add(hull);
+  const copies = [copyOf(model, () => {}), copyOf(model, () => {})];
+  const submitted = new Set(), sources = new Set(), empty = new T.MeshStandardMaterial();
+  const source = new T.MeshStandardMaterial({ map: new T.Texture(), emissiveMap: new T.Texture() });
+  const armor = [empty, source];
+  function scorch({ made }) {
+    made.hull.material = armor;
+    made.wheel.material = source;
+    made.wheel.instanceColor = null;
+  }
+  const [first, next] = copies;
+  scorch(first);
+  const draws = [...first.wreckFades(submitted, sources)];
+  assert.equal(draws.length, 4);
+  assert.deepEqual(sources, new Set([source, armor]));
+  assert.deepEqual(draws.map(({ object }) => object), [
+    first.made.wheel, gunDetail(first.made.wheel).other, first.made.hull, gunDetail(first.made.hull).other,
+  ]);
+  for (const { object, material } of draws) {
+    assert.ok(!object.instanceColor);
+    assert.equal(material.map, source.map);
+    assert.equal(material.emissiveMap, source.emissiveMap);
+    assert.ok(material.customProgramCacheKey().endsWith(object.userData.lodOutgoing ? '|lod-out' : '|lod-in'));
+  }
+  const again = new Set();
+  scorch(next);
+  assert.equal([...next.wreckFades(submitted, again)].length, 0);
+  assert.deepEqual(again, sources);
+  for (const copy of copies) {
+    copy.prepareWreck(sources);
+    copy.renew();
+    assert.equal(copy.made.wheel.instanceColor.count, 1);
+    assert.equal(gunDetail(copy.made.wheel).other.instanceColor, copy.made.wheel.instanceColor);
+    assert.equal(copy.made.hull.material, hull.material);
+    assert.equal(copy.made.wheel.material, model.wheel.material);
+  }
+  const paints = new Set();
+  let closed = 0, sharedClosed = 0;
+  source.addEventListener('dispose', () => sharedClosed++);
+  source.map.addEventListener('dispose', () => sharedClosed++);
+  for (const copy of copies) {
+    for (let round = 0; round < 2; round++) {
+      scorch(copy);
+      copy.see(30, 1);
+      const { wheel } = copy.made;
+      const pair = [wheel.material, gunDetail(wheel).other.material];
+      if (copy === first) assert.deepEqual(pair, draws.slice(0, 2).map(x => x.material));
+      for (const material of pair) {
+        if (round) assert.ok(paints.has(material));
+        else {
+          assert.ok(!paints.has(material));
+          material.addEventListener('dispose', () => closed++);
+          paints.add(material);
+        }
+      }
+      copy.renew();
+    }
+    copy.dispose();
+    copy.dispose();
+  }
+  assert.equal(closed, 4);
+  assert.equal(sharedClosed, 0);
+});
+
 test('잔해·그림자·분리된 부품이 남은 사본은 마지막 소유자가 놓을 때까지 반납하지 않는다', () => {
   const { pool, enemies, owner, kinds, wrecks, debris, calls } = stock({ first: 1 });
   const made = pool.take({ id: 'first' }), { root, turretGrp, shadowMesh } = made;

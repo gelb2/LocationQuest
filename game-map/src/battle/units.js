@@ -99,6 +99,7 @@ export function stockUnits(renderer, models, prepare) {
   const { first, sizes } = models;
   const bytes = Object.values(fleet).flat().length * (sizes[0] ** 2 + 2 * sizes[1] ** 2) * 16 / 3;
   const kinds = new Map(), owner = new Map(), pending = new Map();
+  const stock = new Set(), wreckFades = new Set();
   const recycle = recycleCopies(kinds, owner, enemies, crushedWrecks, concreteDebris);
   const trace = field.spawnTrace;
   let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm;
@@ -139,7 +140,12 @@ export function stockUnits(renderer, models, prepare) {
     if (!unit || stopped) return;
     const free = await runSteps((function* () {
       const copies = [];
-      for (let i = 0; i < capacity[kind]; i++) { copies.push(copyOf(unit, layer)); yield 'copy'; }
+      for (let i = 0; i < capacity[kind]; i++) {
+        const copy = copyOf(unit, layer);
+        copies.push(copy);
+        stock.add(copy);
+        yield 'copy';
+      }
       for (const map of [paint.map, paint.normalMap, paint.roughnessMap]) { renderer.initTexture(map); yield 'texture'; }
       return copies;
     })(), spec);
@@ -199,10 +205,14 @@ export function stockUnits(renderer, models, prepare) {
     if (stopped) return;
     await submit(spec, 'gunWreckDraw', gunWarm, wreck.meshes(0, true));
     if (stopped) return;
+    const sources = new Set();
+    await submit(spec, 'wreckFadeDraw', mainWarm, wreck.wreckFades(wreckFades, sources));
+    if (stopped) return;
     for (const copy of free) {
       await prepare(() => {
         if (stopped) return;
         const at = performance.now();
+        copy.prepareWreck(sources);
         copy.renew();
         measure(spec, 'renew', at);
       });
@@ -261,8 +271,9 @@ export function stockUnits(renderer, models, prepare) {
       stopped = true;
       models.dispose();
       if (late.takeUnit === takeUnit) late.takeUnit = undefined;
-      for (const { free } of kinds.values()) for (const copy of free) copy.dispose();
-      for (const copy of owner.values()) copy.dispose();
+      for (const copy of stock) copy.dispose();
+      stock.clear();
+      wreckFades.clear();
       kinds.clear();
       owner.clear();
       recycle.clear();

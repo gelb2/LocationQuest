@@ -224,7 +224,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const fines = Array.from({ length: fineSlots }, () => ({ textures: slotTextures(fineMask, finePlan, anisotropy), tile: null }));
   lifetime.defer(seoulCity && (openingFlight || battleReady || roams) ? retainTilePlanWorker() : closePlanWorker);
   // What every tile uses stays when a tile goes.
-  const { own, shareTwin, sharedTextures, release } = tileResources(resources, kit, mats.finishes && facadeLibrary());
+  const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
+  lifetime.defer(retire.finish);
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
   own(earth);
   function shareSlot({ ground: { terrain, wetBank }, textures }) {
@@ -414,6 +415,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (closed || signal?.aborted) return false;
     const slot = slots.find(each => !each.tile);
     if (!slot) return false;
+    retire.finish(id);
     const first = firstLoads.get(id);
     const controller = first?.controller ?? new AbortController(), offset = frame.middle(id);
     const tile = { id, slot, offset, controller, state: 'fetching', tasks: [], resumed: [], light: [], tick: [], clear: [], lifetime: [], subjects: [], posts: [], walls: [] };
@@ -460,7 +462,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     return open(id);
   }
 
-  function close(tile) {
+  function close(tile, gradual = false) {
     fromFlight.delete(tile);
     battle?.closed(tile);
     cover?.release(tile);
@@ -476,11 +478,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     for (const dispose of tile.lifetime) {
       try { dispose(); } catch (error) { console.error(error); }
     }
-    release(tile.group);
     coarse(tile);
     emptySlot(tile.slot);
     tiles.delete(tile.id);
     renderer.shadowMap.needsUpdate = true;
+    if (gradual) retire.start(tile.id, tile.group);
+    else release(tile.group);
   }
 
   // The entrance and the camera can be across the tile boundary. A neighbour
@@ -1200,9 +1203,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, needed);
     const priority = landingTile ?? preparing;
     const want = [...new Set([...(priority ? [priority] : []), here, ...route, ...frame.around(target.x, target.z, needed).map(({ id }) => id), ...ahead.map(({ id }) => id), ...battleTiles])];
-    // 착지 직후 시야 밖의 비행 조각은 한 장에 하나씩 회수한다.
-    // 길에 쓸 슬롯이 모자라면 아래의 기존 교체가 먼저 자리를 비운다.
-    let retired = false;
+    // 착지 직후 시야 밖의 비행 조각은 이전 조각의 자원까지 다 비운 뒤 다음 조각을 닫는다.
     for (const tile of [...tiles.values()]) {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
       if (away <= kept || want.includes(tile.id) || battle?.keepTile?.(tile)) {
@@ -1210,10 +1211,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         continue;
       }
       if (fromFlight.has(tile) && !inView(tile, undefined, true)) {
-        if (retired) continue;
-        retired = true;
-      }
-      close(tile);
+        if (!retire.busy) close(tile, true);
+      } else close(tile);
     }
     streamRequests(tiles, opened ? want : want.slice(0, 1), fetching, id => {
       if (!index.tiles[id]) return false;
@@ -1656,6 +1655,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       }
     },
     fly(camera, target, seconds = 0, landing = false) {
+      retire.advance();
       cameraTarget.copy(target);
       reach.aim(target, flightReach);
       const focus = frame.at(target.x, target.z);
@@ -1680,6 +1680,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     cover,
     update(seconds, camera, reduced, target, casting, battleView) {
+      retire.advance();
       // 첫 화면, 탐색, 전투가 같은 지도를 쓴다. 시작 주소의 모드는 전환 뒤에도 바뀌지 않는다.
       inBattle = Boolean(battleView);
       if (inBattle && battleTiles.length) battleTiles = [];
