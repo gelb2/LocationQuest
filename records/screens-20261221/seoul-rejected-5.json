@@ -1,0 +1,30 @@
+{
+  "-19_4": {
+    "gis_buildings/11560000218500": [
+      "measured",
+      "vworld_outside_settings_range"
+    ]
+  },
+  "-20_6": {
+    "gis_buildings/11560000216650": [
+      "measured",
+      "vworld_outside_settings_range"
+    ],
+    "gis_buildings/11560000236510": [
+      "measured",
+      "vworld_outside_settings_range"
+    ]
+  },
+  "-20_7": {
+    "gis_buildings/11560000327030": [
+      "measured",
+      "vworld_outside_settings_range"
+    ]
+  },
+  "-21_2": {
+    "gis_buildings/11560000062370": [
+      "measured",
+      "vworld_outside_settings_range"
+    ]
+  }
+}

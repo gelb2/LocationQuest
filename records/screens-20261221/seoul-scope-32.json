@@ -1,0 +1,52 @@
+{
+  "-18_5": {
+    "gis_buildings/11560000157360": "restore",
+    "ngii/B0010000000RCU4S5": "unlink"
+  },
+  "-18_6": {
+    "gis_buildings/11590000034120": "restore",
+    "gis_buildings/11590000114420": "restore",
+    "gis_buildings/11590000145350": "restore",
+    "gis_buildings/11590000246090": "restore",
+    "ngii/B0010000000RD5QQ1": "unlink",
+    "ngii/B0010000000RGTFD4": "unlink"
+  },
+  "-19_3": {
+    "gis_buildings/11560000254110": "measured"
+  },
+  "-19_5": {
+    "gis_buildings/11560000147450": "measured",
+    "gis_buildings/11560000179260": "measured"
+  },
+  "-20_3": {
+    "gis_buildings/11560000250400": "measured",
+    "gis_buildings/11560000263250": "measured"
+  },
+  "-20_4": {
+    "gis_buildings/11560000071290": "measured",
+    "gis_buildings/11560000181890": "measured",
+    "gis_buildings/11560000192820": "measured",
+    "gis_buildings/11560000195910": "measured",
+    "gis_buildings/11560000200480": "measured"
+  },
+  "-20_6": {
+    "gis_buildings/11560000330150": "measured"
+  },
+  "-20_7": {
+    "gis_buildings/11560000280230": "measured",
+    "gis_buildings/11560000305250": "restore",
+    "gis_buildings/11560000314780": "restore",
+    "gis_buildings/11560000314790": "restore",
+    "gis_buildings/11560000330360": "restore",
+    "ngii/B0010000000RGGOAX": "unlink",
+    "ngii/B0010000000RGGSA1": "unlink",
+    "ngii/B0010000000RGHAOY": "unlink"
+  },
+  "-21_2": {
+    "gis_buildings/11560000051530": "restore",
+    "gis_buildings/11560000052430": "measured",
+    "gis_buildings/11560000056490": "measured",
+    "gis_buildings/11560000064120": "restore",
+    "ngii/B0010000000R90DK9": "unlink"
+  }
+}
