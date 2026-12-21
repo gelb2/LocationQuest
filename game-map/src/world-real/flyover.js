@@ -52,9 +52,9 @@ export function flightPose(seconds, x, z, eye, target) {
   target.set(eye.x + reach * eastward, eye.y + reach * Math.tan(pitch), eye.z + reach * southward);
 }
 
-/** The first map tile along the middle of the frame and the first under its aim. The rest uses the map's far layer. */
+/** The tiles in the order they first appear. The far layer covers the rest. */
 export function flightTiles(flight, frame) {
-  const ids = new Set(), box = new Box3(), matrix = new Matrix4(), view = new Frustum();
+  const arrivals = new Map(), box = new Box3(), matrix = new Matrix4(), view = new Frustum();
   const { camera, target, at } = flight;
   for (let seconds = 0; seconds < flightPeriod; seconds += 1.5) {
     at(seconds);
@@ -69,13 +69,23 @@ export function flightTiles(flight, frame) {
         box.min.set(mx - half, -10, mz - half);
         box.max.set(mx + half, 550, mz + half);
         if (!view.intersectsBox(box)) continue;
-        ids.add(id);
+        if (!arrivals.has(id)) arrivals.set(id, seconds);
         if (--count === 0) break;
       }
     }
   }
   at(0);
-  return [...ids];
+  const distance = ([id]) => {
+    const [x, z] = frame.middle(id);
+    return (x - camera.position.x) ** 2 + (z - camera.position.z) ** 2;
+  };
+  const ordered = [...arrivals].sort((a, b) => a[1] - b[1] || (a[1] === 0 ? distance(a) - distance(b) : 0));
+  const first = Math.min(camera.aspect < 1 ? 4 : 6, ordered.length);
+  const subject = frame.at(target.x, target.z);
+  const atSubject = ordered.findIndex(([id, seconds]) => id === subject && seconds === 0);
+  // The narrow view still opens on the actual landmark.
+  if (atSubject >= first) ordered.splice(first - 1, 0, ...ordered.splice(atSubject, 1));
+  return { ordered, first };
 }
 
 export function makeFlyover(frame) {

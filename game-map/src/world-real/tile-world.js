@@ -114,8 +114,9 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard, battle: roams, battleReady, flyover: opensOnFlight }, { reflection, lifetime, signal, time }) {
-  const battle = roams || battleReady ? (await import('../battle/hooks.js')).hooks : undefined;
+export async function buildTileWorld(renderer, { index, region, base, start, city, onModelError, board: showBoard, battle: roams, battleReady, flyover: openingFlight }, { reflection, lifetime, signal, time }) {
+  const hooks = roams || battleReady ? import('../battle/hooks.js').then(module => module.hooks) : undefined;
+  hooks?.catch(() => {});
   const frame = tileFrame(index, region), half = frame.half;
   const localTarget = new THREE.Vector3(), localTank = new THREE.Vector3();
   let farSeen = -Infinity;
@@ -124,13 +125,24 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const [frameEast, frameNorth] = index.regions[region];
   const opensOnTower = seoulCity && Math.hypot(towerSite[0] - frameEast, towerSite[1] - frameNorth) < 500;
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
-  const settings = seoulCity ? await loadBuildingSettings({ base, signal }).catch(() => emptySettings()) : emptySettings();
+  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal }).catch(() => emptySettings()) : Promise.resolve(emptySettings());
+  const flightCache = openingFlight ? new Map() : undefined, flightModels = openingFlight ? new Map() : undefined, firstLoads = new Map();
+  let flightPlan = openingFlight && flightTiles(openingFlight, frame);
+  for (const [id] of flightPlan?.ordered.slice(0, flightPlan.first) ?? []) {
+    const packedLayers = new Map();
+    flightCache.set(id, packedLayers);
+    const request = loadTile(base, index, id, { signal, packedLayers });
+    request.catch(() => {});
+    firstLoads.set(id, request);
+    settingLoad.then(settings => settings.tileSettings(id));
+  }
   let profile = regionLight(time, { above: true }), cameraTarget = new THREE.Vector3(...(start ?? [0, 0, 0])), sight = [];
   const scene = new THREE.Scene();
   const resources = sceneResources(scene);
   lifetime.defer(() => resources.release());
   // The finishes of the building factory load only where building settings exist; a city without them is drawn as before.
-  const mats = await tileMaterials(renderer, { finishes: settings.has });
+  const mats = await tileMaterials(renderer, { finishes: settingLoad.then(settings => settings.has) });
+  const settings = await settingLoad, battle = await hooks;
   const cover = battle && cameraOcclusion(mats.bridge, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
   if (cover) lifetime.defer(cover.dispose);
   // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
@@ -158,7 +170,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   scene.add(props.group);
   lifetime.defer(props.dispose);
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const tiles = new Map(), slots = [], flightCache = opensOnFlight ? new Map() : undefined, flightModels = opensOnFlight ? new Map() : undefined;
+  const tiles = new Map(), slots = [];
   function addSlot() {
     const textures = slotTextures(maskTexels, planTexels, anisotropy), waterY = { value: 0 }, shift = { value: new THREE.Vector2() };
     const uniforms = () => ({ texture: { value: textures.texture }, area: { value: new THREE.Vector4(-half, -half, half * 2, half * 2) }, paved: { value: textures.paved }, plan: { value: textures.plan }, planTexel: { value: half * 2 / planTexels } });
@@ -225,7 +237,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => { closed = true; far?.dispose(); flightCache?.clear(); flightModels?.clear(); han?.dispose(); landmarksFar?.dispose(); });
   let expanding = false, startsClose = false;
   const flightReach = 2500, flightView = { inner: flightReach - 40, outer: 1e9, cells: 0, corner: [0, 0], size: frame.size, shown: true };
-  let flightFocus, flightIds;
+  let flightFocus, flightNext, flightCellsDirty;
 
   async function fetchFar(aim, overhead = false, overviewRadius, towerCamera, flight = false) {
     if (!far) far = null;
@@ -357,7 +369,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.camera = localCameras(offset);
     // A board has no fine pass. Other views can reuse this tile's gzip layers until it leaves.
     if (!board && seoulCity) tile.packedLayers = flightCache?.get(id) ?? new Map();
-    loadTile(base, index, id, { signal: controller.signal, packedLayers: tile.packedLayers }).then(({ bytes }) => {
+    const request = firstLoads.get(id) ?? loadTile(base, index, id, { signal: controller.signal, packedLayers: tile.packedLayers });
+    firstLoads.delete(id);
+    request.then(({ bytes }) => {
       if (tile.state === 'gone') return;
       tile.bytes = bytes;
       tile.state = 'reading';
@@ -372,6 +386,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       tile.state = 'failed';
     });
     return true;
+  }
+
+  function openFlight(id) {
+    if (!flightCache.has(id)) flightCache.set(id, tiles.get(id)?.packedLayers ?? new Map());
+    if (tiles.has(id)) return;
+    if (!slots.some(slot => !slot.tile)) { addSlot(); shareSlot(slots.at(-1)); }
+    open(id);
   }
 
   function close(tile) {
@@ -535,7 +556,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         // A tile that went while its plan was drawn leaves no pictures on the page.
         if (tile.state === 'gone') return planPictures(slot.textures).forEach(letGo);
         // The plan's three pictures go up before the ground that reads them joins the picture.
-        for (const texture of planPictures(slot.textures)) arriving.push({ tile, texture, bytes: textureBytes(texture) });
+        for (const texture of planPictures(slot.textures)) enqueue(tile, { texture, bytes: textureBytes(texture) });
       }, error => { console.error(error); woods = []; applyRelief(); });
     tile.bytes = undefined;
     const village = oldTown?.villagePlan(data);
@@ -885,9 +906,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       .then(drawn => {
         if (!drawn) return;
         if (fine.tile !== tile || tile.state === 'gone') return planPictures(fine.textures).forEach(letGo);
-        for (const texture of planPictures(fine.textures)) arriving.push({ tile, texture, bytes: textureBytes(texture) });
+        for (const texture of planPictures(fine.textures)) enqueue(tile, { texture, bytes: textureBytes(texture) });
         // The ground reads the fine plan once its pictures are on the GPU.
-        arriving.push({ tile, bytes: 1, run() {
+        enqueue(tile, { bytes: 1, run() {
           if (fine.tile !== tile) return;
           const { near } = tile.slot;
           near.texture.value = fine.textures.texture;
@@ -968,6 +989,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const uploadShare = 3e6;
   let uploaded = 0;
   const arriving = [];
+  function enqueue(tile, part) {
+    tile.arriving = (tile.arriving ?? 0) + 1;
+    arriving.push({ tile, ...part });
+  }
   function bytesOf(group) {
     let bytes = 0;
     const seen = new Set();
@@ -981,7 +1006,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   function attach(tile, group, label) {
     if (!group.children.length) return;
-    arriving.push({ tile, group, bytes: bytesOf(group) });
+    enqueue(tile, { group, bytes: bytesOf(group) });
     tally(tile, group, label);
   }
   /** The arrays an object keeps on the page: its geometry's, unless pooled, and its instances'. */
@@ -1016,6 +1041,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     while (arriving.length && (uploaded === 0 || uploaded + arriving[0].bytes <= uploadShare)) {
       const { tile, group, texture, run, bytes } = arriving.shift();
       if (tile.state === 'gone') continue;
+      if (--tile.arriving === 0 && tile.state === 'built') flightCellsDirty = true;
       uploaded += bytes || 1;
       if (texture) renderer.initTexture(texture);
       else if (run) run();
@@ -1065,7 +1091,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         // What shows only near comes in many parts; after one is made the rest of the frame is left to the garbage collector.
         if (current.klass === 2 && opensOnTower) keepNamsanPlanWorker();
         if (current.klass === 2 && !opening) until = 0;
-        if (!current.tile.tasks.some(task => task.klass < 2) && !current.tile.resumed.length && !current.tile.parked) current.tile.state = 'built';
+        if (!current.tile.tasks.some(task => task.klass < 2) && !current.tile.resumed.length && !current.tile.parked) {
+          current.tile.state = 'built';
+          flightCellsDirty = true;
+        }
       } else if (value?.then) {
         building = undefined;
         current.tile.parked = (current.tile.parked ?? 0) + 1;
@@ -1117,12 +1146,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   /** Which of the 5 × 5 tiles around the tile under the aim are built, as bits row by row from the north-west, and that square's north-west corner.
    * `filled` also counts the squares where the city has no tile, so on the ground the far ground stands in only for tiles still being built. */
-  function builtCells(target) {
+  function builtCells(target, flight = false) {
     const [mx, mz] = frame.middle(frame.at(target.x, target.z)), corner = [mx - half - 2 * frame.size, mz - half - 2 * frame.size];
     let cells = 0, filled = 0, missing = false;
     for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
       const id = frame.at(corner[0] + (column + .5) * frame.size, corner[1] + (row + .5) * frame.size), bit = 1 << (row * 5 + column);
-      if (tiles.get(id)?.state === 'built') { cells |= bit; filled |= bit; }
+      const tile = tiles.get(id);
+      if (tile?.state === 'built' && (!flight || !tile.arriving)) { cells |= bit; filled |= bit; }
       else if (!index.tiles[id]) filled |= bit;
       else if (Math.hypot(Math.max(0, Math.abs(corner[0] + (column + .5) * frame.size - target.x) - half), Math.max(0, Math.abs(corner[1] + (row + .5) * frame.size - target.z) - half)) < needed) missing = true;
     }
@@ -1253,13 +1283,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         renderer.clippingPlanes = board.planes;
       }
       // Before the first picture everything made so far joins at once.
-      while (arriving.length) {
-        const { tile, group, texture, run } = arriving.shift();
-        if (tile.state === 'gone') continue;
-        if (texture) renderer.initTexture(texture);
-        else if (run) run();
-        else join(tile, group);
-      }
+      while (arriving.length) arrive();
     },
     /** The places of the open region, so no tree is planted on them. */
     places(list) { landmarks.splice(0, landmarks.length, ...list); },
@@ -1297,37 +1321,44 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     async warmFlight(flight) {
       const { camera, target } = flight;
-      flightIds ??= flightTiles(flight, frame);
+      if (flight !== openingFlight) flightPlan = flightTiles(flight, frame);
+      flightNext = flightPlan.first;
       cameraTarget.copy(target);
       eye.set(Infinity, 0, Infinity);
       const ground = far?.flight ? Promise.resolve() : fetchFar(undefined, false, undefined, undefined, true);
-      for (const id of flightIds) if (!flightCache.has(id)) flightCache.set(id, tiles.get(id)?.packedLayers ?? new Map());
-      const room = tiles.size + flightIds.filter(id => !tiles.has(id)).length;
-      while (slots.length < room) { addSlot(); shareSlot(slots.at(-1)); }
-      const pending = flightIds.filter(id => !tiles.has(id));
-      while (pending.length || flightIds.some(id => tiles.get(id).state === 'fetching' || busy(tiles.get(id)))) {
-        const flying = flightIds.filter(id => tiles.get(id)?.state === 'fetching').length;
-        for (let i = flying; i < fetching && pending.length; i++) open(pending.shift());
-        if (flightIds.some(id => tiles.get(id)?.state === 'failed')) throw new Error('서울 상공 지도 조각을 읽을 수 없습니다.');
-        grow(performance.now() + 16, true, true);
+      const first = flightPlan.ordered.slice(0, flightNext).map(([id]) => { openFlight(id); return tiles.get(id); });
+      while (first.some(tile => tile.state === 'fetching' || busy(tile))) {
+        if (modelError) throw modelError;
+        grow(performance.now() + 9, true, true);
         arrive();
         await new Promise(resolve => setTimeout(resolve, 0));
         signal?.throwIfAborted();
       }
-      if (flightIds.some(id => tiles.get(id)?.state === 'failed')) throw new Error('서울 상공 지도 조각을 읽을 수 없습니다.');
       while (arriving.length) arrive();
       await ground;
       if (!far || !han || !landmarksFar) throw new Error('서울 상공 자료를 열 수 없습니다.');
       flightFocus = undefined;
       this.fly(camera, target);
     },
+    streamFlight(seconds, until) {
+      if (preparing) return;
+      const { ordered } = flightPlan;
+      if (flightNext < ordered.length && ordered[flightNext][1] <= seconds + 7 && performance.now() < until) {
+        let pending = 0;
+        for (const tile of tiles.values()) if (tile.state === 'fetching' || busy(tile)) pending++;
+        if (pending < fetching) openFlight(ordered[flightNext++][0]);
+      }
+      arrive();
+      grow(until);
+    },
     fly(camera, target, seconds = 0) {
       cameraTarget.copy(target);
       reach.aim(target, flightReach);
       const focus = frame.at(target.x, target.z);
-      if (focus !== flightFocus) {
+      if (focus !== flightFocus || flightCellsDirty) {
         flightFocus = focus;
-        const { cells, corner } = builtCells(target);
+        flightCellsDirty = false;
+        const { cells, corner } = builtCells(target, true);
         flightView.cells = cells;
         flightView.corner = corner;
       }
@@ -1336,7 +1367,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       landmarksFar.group.visible = true;
       landmarksFar.update(target, flightView.inner, 6500, flightView.cells, flightView.corner, frame.size, true);
       for (const tile of tiles.values()) {
-        tile.group.visible = Math.abs(tile.offset[0] - target.x) < flightReach + half && Math.abs(tile.offset[1] - target.z) < flightReach + half;
+        tile.group.visible = tile.state === 'built' && !tile.arriving &&
+          Math.abs(tile.offset[0] - target.x) < flightReach + half && Math.abs(tile.offset[1] - target.z) < flightReach + half;
         if (tile.group.visible) tile.waterTick?.(seconds, 1, true);
       }
       sky.follow(camera);
