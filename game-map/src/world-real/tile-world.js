@@ -1,4 +1,5 @@
 import { cameraOcclusion } from './occlusion.js';
+import { unitLayer } from '../battle/host.js';
 import { namsanExhibit } from './namsan-exhibits.js';
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import * as THREE from 'three';
@@ -237,7 +238,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => { closed = true; far?.dispose(); flightCache?.clear(); flightModels?.clear(); han?.dispose(); landmarksFar?.dispose(); });
   let expanding = false, startsClose = false;
   const flightReach = 2500, flightView = { inner: flightReach - 40, outer: 1e9, cells: 0, corner: [0, 0], size: frame.size, shown: true };
-  let flightFocus, flightNext, flightCellsDirty, flightLanding;
+  let flightFocus, flightNext, flightCellsDirty, flightLanding, arrivedFromFlight = false;
 
   async function fetchFar(aim, overhead = false, overviewRadius, towerCamera, flight = false) {
     if (!far) far = null;
@@ -365,6 +366,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     slot.tile = tile;
     tiles.set(id, tile);
     tile.group = new THREE.Group();
+    if (openingFlight || flightFocus !== undefined || arrivedFromFlight) tile.group.visible = false;
     tile.group.position.set(offset[0], 0, offset[1]);
     tile.camera = localCameras(offset);
     // A board has no fine pass. Other views can reuse this tile's gzip layers until it leaves.
@@ -862,7 +864,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     battle?.opened(tile);
     tile.state = 'building';
     world.add(tile.group);
-    plan.then(() => { tile.planned = true; renderer.shadowMap.needsUpdate = true; });
+    plan.then(() => { tile.planned = true; if (tile.group.visible) renderer.shadowMap.needsUpdate = true; });
   }
 
   const planPictures = textures => [textures.texture, textures.paved, textures.plan];
@@ -997,7 +999,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // A part larger than the share goes up alone in a frame of its own.
   const uploadShare = 3e6;
   let uploaded = 0;
-  const arriving = [];
+  const arriving = [], warming = [];
   function enqueue(tile, part) {
     tile.arriving = (tile.arriving ?? 0) + 1;
     arriving.push({ tile, ...part });
@@ -1045,9 +1047,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // A picture with its smaller copies: a third more than its own size.
   const textureBytes = texture => texture.image ? Math.round((texture.image.width ?? 0) * (texture.image.height ?? 0) * 4 * (texture.generateMipmaps && !texture.isDataTexture ? 4 / 3 : 1)) : 0;
   /** Lets the parts and pictures that fit this frame's share into the picture. */
-  function arrive() {
+  function arrive(until = Infinity) {
     uploaded = 0;
-    while (arriving.length && (uploaded === 0 || uploaded + arriving[0].bytes <= uploadShare)) {
+    while (arriving.length && performance.now() < until && (uploaded === 0 || uploaded + arriving[0].bytes <= uploadShare)) {
       const { tile, group, texture, run, bytes } = arriving.shift();
       if (tile.state === 'gone') continue;
       if (--tile.arriving === 0 && tile.state === 'built') flightCellsDirty = true;
@@ -1064,9 +1066,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     cover?.add(group, false, tile);
     keepOnGpuOnly(group);
     tile.group.updateMatrixWorld(true);
-    battle?.joined(tile, group);
+    battle?.joined(tile, group, openingFlight || arrivedFromFlight || flightFocus !== undefined);
     tile.light.forEach(light => light());
-    renderer.shadowMap.needsUpdate = true;
+    if (tile.flightWarmed && group.visible) {
+      group.visible = false;
+      warming.push({ tile, group });
+    }
+    if (tile.group.visible) renderer.shadowMap.needsUpdate = true;
   }
 
   /** Builds tiles a step at a time until `until` (a time of performance.now()); at least one step if `surely`. Returns whether more are waiting.
@@ -1164,7 +1170,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
       const id = frame.at(corner[0] + (column + .5) * frame.size, corner[1] + (row + .5) * frame.size), bit = 1 << (row * 5 + column);
       const tile = tiles.get(id);
-      if (tile?.state === 'built' && (flight === 'landing' ? tile.flightWarmed : !flight || !tile.arriving)) { cells |= bit; filled |= bit; }
+      if (tile?.state === 'built' && (!(flight || arrivedFromFlight) || readyToFly(tile))) { cells |= bit; filled |= bit; }
       else if (!index.tiles[id]) filled |= bit;
       else if (Math.hypot(Math.max(0, Math.abs(corner[0] + (column + .5) * frame.size - target.x) - half), Math.max(0, Math.abs(corner[1] + (row + .5) * frame.size - target.z) - half)) < needed) missing = true;
     }
@@ -1176,33 +1182,81 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // Its building and water lookups come at the end of the tile's preparation.
   function tileAt(x, z) { const tile = tiles.get(frame.at(x, z)); return tile?.buildingAt ? tile : undefined; }
 
-  function uploadFlight(camera) {
-    const groups = new Map(), parts = new Map(), ranges = new Map();
-    for (const tile of tiles.values()) {
-      groups.set(tile.group, tile.group.visible);
-      tile.group.visible = true;
-      tile.group.traverse(mesh => {
-        if (!mesh.isMesh || !mesh.visible) return;
-        parts.set(mesh, mesh.frustumCulled);
+  const readyToFly = tile => tile.flightWarmed === true && !tile.arriving;
+  const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
+
+  const flightLamp = new THREE.DirectionalLight();
+  flightLamp.castShadow = true;
+  flightLamp.shadow.mapSize.setScalar(1);
+  flightLamp.shadow.camera.layers.mask = lighting.sun.shadow.camera.layers.mask;
+  lifetime.defer(() => flightLamp.shadow.dispose());
+
+  async function warmMeshes(roots, source, output, budget, stopped, onlyVisible = false, layer) {
+    const camera = source.clone();
+    camera.userData.flightPreparation = true;
+    const view = new THREE.Scene(), lights = view.children, meshes = [];
+    const noChildren = [];
+    view.matrixWorldAutoUpdate = false;
+    view.fog = scene.fog;
+    view.environment = scene.environment;
+    view.environmentIntensity = scene.environmentIntensity;
+    view.environmentRotation.copy(scene.environmentRotation);
+    scene.updateMatrixWorld();
+    scene.traverseVisible(object => { if (object.isLight) lights.push(object); });
+    const collect = object => {
+      if ((object.isMesh || object.isLine || object.isPoints) && camera.layers.test(object.layers) &&
+          (layer === undefined || object.layers.isEnabled(layer))) meshes.push(object);
+    };
+    for (const root of roots) root[onlyVisible ? 'traverseVisible' : 'traverse'](collect);
+    let until = 0;
+    const next = () => new Promise(resolve => requestAnimationFrame(() => resolve(performance.now() + budget)));
+    for (const mesh of meshes) {
+      if (performance.now() >= until) until = await next();
+      if (stopped()) return;
+      const before = renderer.getRenderTarget();
+      let compiling;
+      try {
+        renderer.setRenderTarget(film.picture);
+        compiling = renderer.compileAsync(mesh, camera, view);
+      } finally { renderer.setRenderTarget(before); }
+      await compiling;
+      if (performance.now() >= until) until = await next();
+      if (stopped()) return;
+      const target = renderer.getRenderTarget(), shadow = renderer.shadowMap, sort = renderer.sortObjects;
+      const { render: drawShadow, needsUpdate: shadows } = shadow;
+      const { visible, frustumCulled, geometry, children } = mesh, { start, count } = geometry.drawRange;
+      const instances = mesh.isInstancedMesh ? mesh.count : geometry.instanceCount;
+      try {
+        lights.push(mesh);
+        mesh.children = noChildren;
+        mesh.visible = true;
         mesh.frustumCulled = false;
-        const geometry = mesh.geometry;
-        if (ranges.has(geometry)) return;
-        ranges.set(geometry, { ...geometry.drawRange });
-        geometry.setDrawRange(0, 0);
-      });
-    }
-    const target = new THREE.WebGLRenderTarget(1, 1), before = renderer.getRenderTarget();
-    try {
-      renderer.setRenderTarget(target);
-      renderer.render(scene, camera);
-      for (const tile of tiles.values()) if (tile.state === 'built' && !tile.arriving) tile.flightWarmed = true;
-    } finally {
-      renderer.setRenderTarget(before);
-      target.dispose();
-      for (const [mesh, culled] of parts) mesh.frustumCulled = culled;
-      for (const [geometry, { start, count }] of ranges) geometry.setDrawRange(start, count);
-      for (const [group, visible] of groups) group.visible = visible;
-      renderer.shadowMap.needsUpdate = true;
+        geometry.setDrawRange(start, Math.min(count, 3));
+        if (mesh.isInstancedMesh) mesh.count = Math.min(1, instances);
+        else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = Math.min(1, instances);
+        if (mesh.castShadow && flightLamp.shadow.camera.layers.test(mesh.layers)) {
+          shadow.render = () => {
+            shadow.needsUpdate = true;
+            drawShadow.call(shadow, [flightLamp], mesh, camera);
+          };
+        }
+        shadow.needsUpdate = false;
+        renderer.sortObjects = false;
+        renderer.setRenderTarget(output);
+        renderer.render(view, camera);
+      } finally {
+        renderer.setRenderTarget(target);
+        renderer.sortObjects = sort;
+        shadow.needsUpdate = shadows;
+        shadow.render = drawShadow;
+        geometry.setDrawRange(start, count);
+        if (mesh.isInstancedMesh) mesh.count = instances;
+        else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = instances;
+        mesh.frustumCulled = frustumCulled;
+        mesh.visible = visible;
+        mesh.children = children;
+        lights.pop();
+      }
     }
   }
 
@@ -1308,8 +1362,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     async compile(camera) {
       sky.follow(camera);
       lighting.follow(camera);
-      await renderer.compileAsync(scene, camera);
-      if (camera.userData.seoulFlight) uploadFlight(camera);
+      if (!camera.userData.seoulFlight) return renderer.compileAsync(scene, camera);
+      const children = world.children;
+      let compiling;
+      try {
+        world.children = [];
+        compiling = renderer.compileAsync(scene, camera);
+      } finally { world.children = children; }
+      await compiling;
+      this.fly(camera, cameraTarget);
     },
     approach(target) {
       const id = target && frame.at(target.x, target.z);
@@ -1323,52 +1384,42 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (required) throw modelError ?? new Error('서울 하강 지점을 열 수 없습니다.');
         return;
       }
-      if (!tile?.planned || tile.state !== 'built') return;
-      for (const part of arriving) if (part.tile === tile) return;
-      return tile;
+      if (tile?.planned && tile.state === 'built' && !tile.arriving) return tile;
     },
-    prepareFlight(until, waiting) {
-      if (landingTile) openFlight(landingTile);
-      arrive();
-      grow(until, waiting);
-    },
-    async warmFlightTile(tile, camera, output) {
-      const before = renderer.getRenderTarget();
-      let compiling;
-      try {
-        renderer.setRenderTarget(film.picture);
-        compiling = renderer.compileAsync(tile.group, camera, scene);
-      } finally { renderer.setRenderTarget(before); }
-      await compiling;
-      const parts = tile.group.children;
-      for (const part of parts) {
-        await new Promise(resolve => requestAnimationFrame(resolve));
-        if (closed || tile.state === 'gone') return;
-        if (!part.visible) continue;
-        // Upload one finished part without redrawing the rest of Seoul.
-        const target = renderer.getRenderTarget(), all = world.children;
-        const [city, land, river, features, shadows] = [world.visible, far.mesh.visible, han?.group.visible, landmarksFar?.group.visible, renderer.shadowMap.needsUpdate];
-        try {
-          world.visible = true;
-          world.children = [tile.group];
-          tile.group.children = [part];
-          far.mesh.visible = renderer.shadowMap.needsUpdate = false;
-          if (han) han.group.visible = false;
-          if (landmarksFar) landmarksFar.group.visible = false;
-          renderer.setRenderTarget(output);
-          renderer.render(scene, camera);
-        } finally {
-          renderer.setRenderTarget(target);
-          renderer.shadowMap.needsUpdate = shadows;
-          if (landmarksFar) landmarksFar.group.visible = features;
-          if (han) han.group.visible = river;
-          far.mesh.visible = land;
-          tile.group.children = parts;
-          world.children = all;
-          world.visible = city;
-        }
+    nextFlightTile() {
+      for (const tile of tiles.values()) {
+        if (!tile.flightWarmed && inFlightReach(tile, cameraTarget) && this.flightReady(tile.id)) return tile.id;
       }
+    },
+    nextFlightPart(camera, output, budget) {
+      while (warming.length) {
+        const { tile, group } = warming.shift();
+        if (tile.state === 'gone') continue;
+        return warmMeshes([group], camera, output, budget, () => closed || tile.state === 'gone').then(() => {
+          if (closed || tile.state === 'gone') return;
+          group.visible = true;
+          if (tile.group.visible) renderer.shadowMap.needsUpdate = true;
+        });
+      }
+    },
+    prepareFlight(until) {
+      if (landingTile) openFlight(landingTile);
+      arrive(until);
+      grow(until);
+    },
+    async warmFlightTile(tile, camera, output, budget) {
+      await warmMeshes([tile.group], camera, output, budget, () => closed || tile.state === 'gone');
+      if (closed || tile.state === 'gone') return;
       tile.flightWarmed = true;
+      if (arrivedFromFlight && flightFocus === undefined) tile.group.visible = true;
+      flightCellsDirty = true;
+      renderer.shadowMap.needsUpdate = true;
+    },
+    warmBattleScene(camera, output, budget, unitsOnly) {
+      if (unitsOnly) return warmMeshes([scene], camera, output, budget, () => closed, true, unitLayer);
+      const roots = scene.children.filter(object => object !== world);
+      for (const tile of tiles.values()) if (readyToFly(tile)) roots.push(tile.group);
+      return warmMeshes(roots, camera, output, budget, () => closed);
     },
     async prepareBattle([x, z], progress) {
       const id = preparing = frame.at(x, z);
@@ -1434,7 +1485,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         flightFocus = focus;
         flightLanding = landing;
         flightCellsDirty = false;
-        const { cells, corner } = builtCells(target, landing ? 'landing' : true);
+        const { cells, corner } = builtCells(target, true);
         flightView.cells = cells;
         flightView.corner = corner;
       }
@@ -1443,21 +1494,22 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       landmarksFar.group.visible = true;
       landmarksFar.update(target, flightView.inner, 6500, flightView.cells, flightView.corner, frame.size, true);
       for (const tile of tiles.values()) {
-        tile.group.visible = tile.state === 'built' && !tile.arriving && (!landing || tile.flightWarmed) &&
-          Math.abs(tile.offset[0] - target.x) < flightReach + half && Math.abs(tile.offset[1] - target.z) < flightReach + half;
+        tile.group.visible = tile.state === 'built' && readyToFly(tile) && inFlightReach(tile, target);
         if (tile.group.visible && !landing) tile.waterTick?.(seconds, 1, true);
       }
       sky.follow(camera);
+      if (!landing) lighting.follow(camera, true, true);
     },
     cover,
     update(seconds, camera, reduced, target, casting, battleView) {
       if (flightFocus !== undefined) {
         flightFocus = undefined;
-        for (const tile of tiles.values()) tile.group.visible = true;
+        arrivedFromFlight = true;
+        for (const tile of tiles.values()) tile.group.visible = Boolean(tile.flightWarmed);
       }
       cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
       cameraTarget.copy(target);
-      arrive();
+      arrive(arrivedFromFlight ? performance.now() + 4 : Infinity);
       if (camera.isPerspectiveCamera) eye.copy(camera.position);
       else if (camera.zoom > 2) eye.copy(target);
       else eye.set(Infinity, 0, Infinity);
@@ -1505,7 +1557,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       else props.update(camera);
       roofs?.update(camera, battleView?.tank ?? eye);
       sky.follow(camera);
-      lighting.follow(camera, casting);
+      lighting.follow(camera, casting, arrivedFromFlight);
       return false;
     },
     light,

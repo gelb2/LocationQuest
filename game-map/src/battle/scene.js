@@ -11,7 +11,11 @@ export const canvas = host.canvas;
 /** 전투 물체를 전투 층에 올린다. 그림자를 드리우는 것은 그림자 층에도 올린다. */
 export function layer(root) {
   root.traverse(object => {
-    if (object.isLight || object.userData.shadowOnly) return;
+    if (object.isLight) {
+      if (object.isPointLight) object.layers.set(unitLayer);
+      return;
+    }
+    if (object.userData.shadowOnly) return;
     object.layers.set(unitLayer);
     if (object.isMesh && object.castShadow) object.layers.enable(object.isInstancedMesh ? castManyLayer : castLayer);
   });

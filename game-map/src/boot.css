@@ -3,7 +3,8 @@ body[data-boot] { overflow:hidden; background:#10191f }
 body:has(> #boot-template):not([data-entry-ready]) > :is(header,main,footer) { visibility:hidden }
 body[data-boot] main { display:block; width:100%; max-width:none; height:100dvh }
 body[data-boot] .stage { width:100%; height:100%; min-height:0 }
-body[data-boot] :is(.bar,.trail-panel,.stage-title,.overlay,.tools,.modes,.stage-note,.map-markers,#timeline,.music-key,.music-player,.render-measure) { display:none }
+body[data-boot] :is(.bar,.trail-panel,.overlay,.stage-note,.render-measure) { display:none }
+body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key,.music-player) { visibility:hidden }
 #boot { position:fixed; inset:0; z-index:20; overflow:hidden; color:#f7f8f4; isolation:isolate }
 #boot-poster, #boot-poster img, #boot::before { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 #boot-poster { z-index:-2; transition:opacity .5s ease }

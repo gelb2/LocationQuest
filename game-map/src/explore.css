@@ -47,7 +47,6 @@ body[data-explore]:not([data-battle]) #timeline { left:max(62px,calc(env(safe-ar
 body[data-explore]:not([data-battle]) .stage > .music-key { bottom:max(10px,env(safe-area-inset-bottom)); left:max(10px,env(safe-area-inset-left)) }
 body[data-explore]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player) { transition:opacity .25s ease }
 body[data-explore-idle]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player):not(:focus-within) { opacity:0 }
-body[data-boot] :is(.place-name,.tools,#timeline,.music-key,.music-player) { display:none }
 @media (width < 1000px) {
   body[data-explore]:not([data-battle]) #timeline { right:max(10px,env(safe-area-inset-right)); bottom:calc(max(10px,env(safe-area-inset-bottom)) + 50px) }
   body[data-explore]:not([data-battle]) .stage > .music-key { bottom:calc(max(10px,env(safe-area-inset-bottom)) + 50px) }

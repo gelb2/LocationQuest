@@ -460,7 +460,7 @@ export function startMappedExplorer(configuration, boot) {
       }
       guide();
       // The 2D map draws one region: the title names it, not the neighbourhood the 3D camera looked at.
-      if(tiled&&!board&&!boot?.looking)watchArea(candidate,signal);
+      if(tiled&&!board)watchArea(candidate,signal);
       else showRegion();
       host.classList.toggle('board',board&&tiled);
       if(!keep)modeForControls(next);
@@ -707,8 +707,6 @@ export function startMappedExplorer(configuration, boot) {
     try {
       if(renderer?.flyingOver){
         await renderer.leaveFlight();
-        watchArea(renderer,controller.signal);
-        prefetch();
       } else {
         await choose(boot.failedWebgl?'2d':'3d');
       }
