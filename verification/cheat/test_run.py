@@ -11,6 +11,13 @@ from verification.cheat.run import (ALL_CASES, BROWSERS, CASES, FIRST, LAP_STEPS
 def lap(name):
     route, order = ROUTES[name]
     following, next_order = ROUTES['loop' if route == 'long' else 'loop-long']
+    duration = dict(zip(ROUTES['loop'][1], [90, 84, 120]))  # 한 틱은 0.05초다.
+    clear = len(order) * 10
+
+    def point(clock, frame, x):
+        return dict(clock=clock, tick=round(clock*20) + 2, frame=frame, frames=frame-1,
+                    driven=700+x, x=x, z=0, stops=next_order[1:])
+
     evidence = []
     for i, step in enumerate(LAP_STEPS):
         path = [] if i == 0 else list(order)
@@ -20,18 +27,33 @@ def lap(name):
         for j, key in enumerate(path):
             core = key in ROUTES['loop'][1]
             tier = 'CORE' if core else 'TRANSIT' if key == PARK else 'PASS_THROUGH'
-            stops.append(dict(id=key, held=core, tier=tier, at=j+2, x=j*50, z=0))
-        events = [] if not i else [dict(name='reboot', count=1), dict(name='loop', count=1)]
+            tick = 92 if j == 0 else (j + 1) * 200 + 2
+            x = 0 if key == FIRST else j * 50
+            stop = dict(id=key, held=core, tier=tier, tick=tick, at=(tick - 2) / 20, x=x, z=0)
+            if core:
+                stop['hold'] = [[k, (k - 2) / 20, x, 0, 0] for k in range(tick - duration[key], tick + 1)]
+            stops.append(stop)
+        events = [] if not i else [dict(name='reboot', count=1, at=clear + 1), dict(name='loop', count=1, at=clear + 1.5)]
         if i >= 2:
-            events.extend([dict(name='euljiro-ready'), dict(name='route-selected', token=2),
-                           dict(name='route-printed', token=2)])
+            events.extend([dict(name='euljiro-ready', at=clear + 8), dict(name='route-selected', token=2, at=clear + 10.1),
+                           dict(name='route-printed', token=2, at=clear + 10.5)])
+        clock = (.05, clear + 2, clear + 12, clear + 72)[i]
         actual = dict(plan=(route, None, following, following)[i],
                       stops=(list(order), [FIRST], next_order[1:], next_order[1:])[i],
                       round=('', '1회차 클리어', '2회차 진행 중', '2회차 진행 중')[i], destination='을지로3가',
                       count=int(i > 0), loops=int(i > 0), visits={k: path.count(k) for k in path},
                       scans=list(order) if i else [], chapters=list(range(1, (2, 9, 12, 12)[i])),
                       trail=dict(fault=None, frames=i * 20, stops=stops, events=events),
-                      frame=i*20+1, clock=i*20+1, driven=i*350, x=i*350, z=0, early=False, lost=False, errors=[])
+                      frame=i*20+1, clock=clock, tick=int(clock*20) + 2, driven=(0, 350, 705, 1060)[i],
+                      x=(0, 350, 5, 360)[i], z=0,
+                      early=False, lost=False, errors=[])
+        actual['trail']['launch'] = dict(warm=1, tick=2, clock=0, x=0, z=0, origin=dict(id=FIRST, at=[-10, 20]),
+                                         target=[0, 0], grid=[10, -20], maxFwd=8.4, plan=route, stops=order[1:])
+        if i >= 2:
+            actual['trail']['departure'] = point(clear+10.5, 40, 0)
+        if i == 3:
+            actual['trail'].update(at300=point(clear+55.5, 48, 300), at350=point(clear+65.5, 55, 350))
+            actual.update(frames=60, afterCapture=point(clear+66.5, 58, 351))
         evidence.append(dict(step=step, actual=actual))
     return dict(conditions=dict(route=route, seed=2, rate=32), evidence=evidence)
 
@@ -67,6 +89,9 @@ class Gate(unittest.TestCase):
             file.write_bytes(b'sample')
             captures.append(dict(label=label, file=file.name, sha256=digest(file)))
         row = dict(id=name, status='passed', errors=[], evidence=[1], captures=captures)
+        if name in ('gwangju', 'argos'):
+            row['evidence'] = [dict(step='전투 효과음 출력', actual=dict(state='running', seconds=2, rate=48000,
+                                                               samples=50, nonSilent=48, peak=.4, rms=.07))]
         if name in ROUTES:
             row.update(lap(name))
         return row
@@ -88,6 +113,11 @@ class Gate(unittest.TestCase):
     def test_clean(self):
         self.assertTrue(self.accepted())
 
+    def test_silent_battle_fails(self):
+        signal = self.rows['chrome'][CASES.index('argos')]['evidence'][0]['actual']
+        signal.update(peak=0, rms=0, nonSilent=0)
+        self.assertFalse(self.accepted())
+
     def test_all_routes(self):
         self.enable_routes()
         self.assertTrue(self.accepted())
@@ -99,12 +129,13 @@ class Gate(unittest.TestCase):
     def test_engine_options(self, invoke):
         for enabled in (False, True):
             invoke.reset_mock()
-            write(self.out / 'plan.json', dict(allRoutes=enabled, allSeoul=False, cases=ALL_CASES if enabled else CASES))
+            write(self.out / 'plan.json', dict(allRoutes=enabled, allSeoul=False, audible=enabled, cases=ALL_CASES if enabled else CASES))
             run_on_server('http://127.0.0.1:4321', self.out)
             self.assertEqual(invoke.call_count, 3)
             for engine, call in zip(BROWSERS, invoke.call_args_list):
                 self.assertIn(engine, call.args[0])
                 self.assertEqual('--all-routes' in call.args[0], enabled)
+                self.assertEqual('--audible' in call.args[0], enabled)
                 if enabled:
                     self.assertGreater(call.kwargs['timeout'], 55 * 60)
             self.assertNotIn('--all-routes', invoke.call_args_list[-1].args[0])
@@ -127,6 +158,8 @@ class Gate(unittest.TestCase):
             ('을지로 방문 누락', lambda s: s[2]['visits'].update({FIRST: 1})),
             ('복귀 직후 경로 인쇄 누락', lambda s: s[2]['trail']['events'].pop()),
             ('경로 인쇄 번호 오류', lambda s: s[2]['trail']['events'][-1].update(token=1)),
+            ('클리어 당시 재기동 누락', lambda s: s[1]['trail']['events'].clear()),
+            ('재주행 후 복귀 스캔 누락', lambda s: s[3]['trail']['stops'].pop()),
             ('이동 거리 미달', lambda s: s[3].update(x=s[2]['x']+299)),
             ('프레임 정지', lambda s: s[3].update(frame=s[2]['frame'])),
             ('주행 중간 오류', lambda s: s[2]['trail'].update(fault={'reason': 'exception'})),
@@ -135,6 +168,84 @@ class Gate(unittest.TestCase):
                 row.update(lap(row['id']))
                 change([item['actual'] for item in row['evidence']])
                 self.assertFalse(self.accepted())
+
+    def test_lap_requires_continuous_stops(self):
+        from verification.cheat.run import lap_evidence
+        for key in ROUTES:
+            lap_evidence(dict(id=key, **lap(key)))
+        for name, change in (
+            ('정차 증거 누락', lambda p: p[0].pop('hold')),
+            ('첫 정차 부족', lambda p: p[0]['hold'].pop(0)),
+            ('홍대 정차 부족', lambda p: p[1]['hold'].pop(0)),
+            ('신림동 정차 부족', lambda p: p[2]['hold'].pop(0)),
+            ('복귀 정차 부족', lambda p: p[3]['hold'].pop(0)),
+            ('정차 중 틱 누락', lambda p: p[0]['hold'].pop(12)),
+            ('정차 중 시각 건너뜀', lambda p: p[0]['hold'][12].__setitem__(1, .62)),
+            ('정차 중 순간 이동 뒤 복귀', lambda p: p[0]['hold'][12].__setitem__(2, 1)),
+            ('정차 중 속도 초과', lambda p: p[0]['hold'][12].__setitem__(4, .35)),
+            ('시간을 채우기 전 스캔', lambda p: p[2].update(at=p[2]['at'] - .01)),
+            ('스캔 위치 불일치', lambda p: p[3].update(x=10)),
+            ('시간을 채운 틱 이후에도 스캔 지연', lambda p: p[2]['hold'].insert(0, [481, 23.95, 100, 0, 0])),
+            ('복귀 때 출발지 정차 재사용', lambda p: p[3].update(hold=p[0]['hold'])),
+        ):
+            with self.subTest(name=name):
+                row = dict(id='loop', **lap('loop'))
+                samples = [item['actual'] for item in row['evidence']]
+                stops = samples[2]['trail']['stops']
+                change(stops)
+                samples[1]['trail']['stops'] = stops[:-1]
+                samples[3]['trail']['stops'] = stops[:]
+                with self.assertRaises((ValueError, KeyError)):
+                    lap_evidence(row)
+
+    def test_lap_event_clocks(self):
+        from verification.cheat.run import lap_evidence
+        for name, index, at in (('신림동 스캔 전 재기동', 0, 29), ('재기동 전 회차 확정', 1, 30.5),
+                                ('을지로 정차 완료 전 길 선택', 3, 39), ('길 선택 전 출력 완료', 4, 40)):
+            with self.subTest(name=name):
+                row = dict(id='loop', **lap('loop'))
+                for step in row['evidence'][1:]:
+                    events = step['actual']['trail']['events']
+                    if index < len(events):
+                        events[index]['at'] = at
+                with self.assertRaises(ValueError):
+                    lap_evidence(row)
+
+    def test_lap_real_drive(self):
+        from verification.cheat.run import lap_evidence
+        for name, change in (
+            ('출발 위치 불일치', lambda s: s[0].update(x=1000, z=-1000)),
+            ('지정 출발점과 다름', lambda s: s[0]['trail']['launch']['origin'].update(at=[-100, 20])),
+            ('첫 주행 틱 누락', lambda s: s[0]['trail']['launch'].update(tick=3)),
+            ('한 틱에 350m 도약', lambda s: s[3].update(tick=s[2]['tick']+1, clock=s[2]['clock']+.05, driven=705.01)),
+            ('실제 주행 거리 부족', lambda s: s[3]['trail']['at300'].update(driven=710)),
+            ('최고 속도보다 빠른 이동', lambda s: s[3]['trail']['at300'].update(clock=s[2]['clock']+10)),
+            ('300m 기록 누락', lambda s: s[3]['trail'].pop('at300')),
+            ('350m 미달', lambda s: s[3]['trail']['at350'].update(x=349)),
+            ('2회차 경유지 일괄 누락', lambda s: s[3].update(stops=['sillim_dong'])),
+            ('2회차 도중 경유지 건너뜀', lambda s: s[3]['trail']['at300']['stops'].pop(0)),
+            ('촬영 후 완전 정지', lambda s: s[3].update(**s[3]['afterCapture'])),
+            ('촬영 후 위치 정지', lambda s: s[3].update(x=s[3]['afterCapture']['x'])),
+            ('촬영 후 화면 정지', lambda s: s[3].update(frame=s[3]['afterCapture']['frame'])),
+        ):
+            with self.subTest(name=name):
+                row = dict(id='loop', **lap('loop'))
+                change([item['actual'] for item in row['evidence']])
+                with self.assertRaises((ValueError, KeyError)):
+                    lap_evidence(row)
+
+    def test_lap_capture_at_350(self):
+        from verification.cheat.run import lap_evidence
+        for name in ROUTES:
+            with self.subTest(route=name):
+                row = dict(id=name, **lap(name))
+                moved = row['evidence'][-1]['actual']
+                moved['afterCapture'] = dict(moved['trail']['at350'])
+                lap_evidence(row)
+                moved.update(**moved['afterCapture'])
+                moved['trail']['frames'] = moved['frames']
+                with self.assertRaises(ValueError):
+                    lap_evidence(row)
 
     def test_return_code(self):
         for code in (1, 75, None):

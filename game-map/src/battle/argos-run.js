@@ -34,10 +34,9 @@ export function argosRun(places, storage, send, reset, canFinish) {
     deploy(fresh) {
       for (const state of states.values()) { state.inside = state.scanned = state.passed = false; state.since = Infinity; }
       water = bridge = undefined;
-      if (fresh) {
-        for (const id of Object.keys(visits)) delete visits[id];
-        save();
-      }
+      if (fresh) for (const id of Object.keys(visits)) delete visits[id];
+      // 작전을 확정할 때 방문 전 상태도 남긴다. 작전창만 열어 둔 동안에는 쓰지 않는다.
+      save();
     },
     update(x, z, now, goal, reached, stopped, manual, returning) {
       let passed;

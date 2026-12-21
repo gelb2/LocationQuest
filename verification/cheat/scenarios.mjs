@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { sharedSeoul } from './shared-seoul.mjs';
 import { journal, touchJournal } from './argos-journal.mjs';
-import { loop } from './argos-loop.mjs';
+import { loop, waitForFlight } from './argos-loop.mjs';
 import { nightStreets } from './road-stream.mjs';
+import { measureEffects } from './sound.mjs';
 
 const specFolder = new URL('../../game-mode/src/enemies/units/', import.meta.url);
 const units = readdirSync(specFolder).filter(x => x.endsWith('.json')).map(file =>
@@ -84,6 +85,11 @@ async function drive({ page, record, capture }, rate) {
   await capture('view');
   await command(page, 'down', 'up');
   assert.equal((await report(page)).direct, false);
+  const sound = await page.evaluate(measureEffects);
+  record('전투 효과음 출력', sound);
+  console.log('전투 효과음 출력', JSON.stringify(sound));
+  assert.ok(sound.state === 'running' && sound.seconds >= 1 && sound.nonSilent >= 3 && sound.peak > 0.001,
+    '전투 효과음 출력 신호 미확인');
   // Advance only the game's existing tick loop. Never clear enemies, set HP, force a wave or write progress.
   await page.evaluate(n => { window.__battle.rate = n; }, rate);
   try {
@@ -112,7 +118,7 @@ async function gwangju(ctx) {
 async function argos(ctx) {
   const { page, start, record, capture } = ctx;
   await start('/?debug&seed=2');
-  await page.waitForFunction(() => performance.getEntriesByName('서울 비행 시작').length);
+  await waitForFlight(page);
   await page.locator('[data-entry=battle]').click();
   await visible(page, '.argos-operation [data-go]');
   await capture('plan');

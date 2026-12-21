@@ -77,6 +77,31 @@ def invoke(args, *, cwd=ROOT, env=None, timeout=1800, log=None, nested=False):
 
 def lap_evidence(row):
     """브라우저가 통과로 적었어도 실제 경유·기록·다음 주행이 빠지면 반려한다."""
+    required_ms = {FIRST: 4500, HONGDAE: 4200, FINAL: 6000}
+
+    def number(value):
+        return type(value) in (int, float) and math.isfinite(value)
+
+    def check_stop(p, previous, last_tick):
+        name, hold = p['id'], p.get('hold')
+        require(isinstance(hold, list) and len(hold) >= 2, name + ' 정차 증거 누락')
+        for j, point in enumerate(hold):
+            require(isinstance(point, list) and len(point) == 5 and all(map(number, point)), name + ' 정차 기록 오류')
+            tick, at, x, z, speed = point
+            require(type(tick) is int and tick > last_tick and at >= 0 and at > previous and 0 <= speed < .35,
+                    name + ' 정차 시점·속도 오류')
+            if not j:
+                continue
+            before, time, px, pz, _ = hold[j - 1]
+            # 현재 위치에는 바로 전 걸음의 이동이 반영된다. 게임은 한 걸음에 최대 0.05초 전진한다.
+            dt = .05 if j == 1 else time - hold[j - 2][1]
+            require(tick == before + 1 and 0 < at - time <= .05 + 1e-9 and math.hypot(x - px, z - pz) <= dt * .35 + 1e-9,
+                    name + ' 정차 중 틱·시각·위치 건너뜀')
+        require(hold[-1][:4] == [p['tick'], p['at'], p['x'], p['z']], name + ' 스캔 시점 불일치')
+        since = hold[0][1] * 1000
+        require(hold[-2][1] * 1000 - since < required_ms[name] <= p['at'] * 1000 - since,
+                name + ' 필수 정차 시간 미달·스캔 지연')
+
     route, order = ROUTES[row['id']]
     next_route, next_stops = ROUTES['loop' if route == 'long' else 'loop-long']
     conditions = row['conditions']
@@ -87,12 +112,25 @@ def lap_evidence(row):
     for s in samples:
         require(s['errors'] == [] and s['lost'] is False and s['early'] is False and s['trail']['fault'] is None,
                 route + ' 주행 오류·조기 도착')
-        require(all(math.isfinite(s[key]) for key in ('x', 'z', 'driven', 'frame', 'clock')), route + ' 관측값 오류')
+        require(all(number(s[key]) for key in ('x', 'z', 'driven', 'frame', 'clock')) and type(s['tick']) is int
+                and s['tick'] > 0 and s['clock'] > 0, route + ' 관측값 오류')
     for a, b in zip(samples, samples[1:]):
-        require(all(b[key] > a[key] for key in ('clock', 'driven', 'frame')) and b['trail']['frames'] > a['trail']['frames'],
+        require(all(b[key] > a[key] for key in ('clock', 'tick', 'driven', 'frame')) and b['trail']['frames'] > a['trail']['frames'],
                 route + ' 이동·렌더링 기록 누락')
     require(start['stops'] == order and start['plan'] == route and start['loops'] == start['count'] == 0
-            and start['chapters'] == [1] and start['visits'] == {} and start['scans'] == [], route + ' 출발 경로·저장 불일치')
+            and start['chapters'] == [1] and start['visits'] == {} and start['scans'] == []
+            and start['trail']['stops'] == [], route + ' 출발 경로·저장 불일치')
+    launch = start['trail']['launch']
+    require(launch['origin']['id'] == FIRST and launch['plan'] == route and launch['stops'] == order[1:]
+            and type(launch['warm']) is int and launch['warm'] >= 0 and type(launch['tick']) is int
+            and launch['warm'] + 1 == launch['tick'] <= start['tick'] and 0 <= launch['clock'] <= start['clock']
+            and launch['maxFwd'] == 8.4 and all(s['trail']['launch'] == launch for s in samples),
+            route + ' 지정한 출발점·첫 틱 불일치')
+    require(all(len(pair) == 2 and all(map(number, pair)) for pair in (launch['grid'], launch['origin']['at']))
+            and [v + d for v, d in zip(launch['origin']['at'], launch['grid'])]
+            == launch['target'] == [launch['x'], launch['z']]
+            and math.hypot(start['x'] - launch['x'], start['z'] - launch['z']) < 9,
+            route + ' 지정한 도로점과 첫 위치 불일치')
     for s in samples[1:]:
         require(s['loops'] == s['count'] == 1 and all(s['visits'].get(k, 0) > 0 for k in order)
                 and [k for k in s['scans'] if k in order] == order,
@@ -100,27 +138,67 @@ def lap_evidence(row):
     for s, wanted in ((clear, order), (depart, [*order, FIRST])):
         stops = s['trail']['stops']
         require([p['id'] for p in stops] == wanted, route + ' 경유지 누락·순서 불일치')
-        previous = -1
-        for p in stops:
-            require(previous < p['at'] <= s['clock'] and math.isfinite(p['x']) and math.isfinite(p['z']),
+        previous, last_tick = -1, 0
+        for i, p in enumerate(stops):
+            if s is depart and i == len(order):
+                previous, last_tick = clear['clock'], clear['tick']
+            require(all(number(p[k]) for k in ('at', 'x', 'z')) and previous < p['at'] <= s['clock']
+                    and type(p['tick']) is int and last_tick < p['tick'] <= s['tick'],
                     p['id'] + ' 방문 시각·위치 누락')
-            previous = p['at']
             tier = 'CORE' if p['id'] in ROUTES['loop'][1] else 'TRANSIT' if p['id'] == PARK else 'PASS_THROUGH'
             require(p['tier'] == tier and p['held'] is (tier == 'CORE'), p['id'] + ' 정차·통과 불일치')
+            if tier == 'CORE':
+                check_stop(p, previous, last_tick)
+            else:
+                require('hold' not in p, p['id'] + ' 통과 지점에 정차 기록')
+            previous, last_tick = p['at'], p['tick']
+    first = clear['trail']['stops'][0]
+    require(first['hold'][0][0] >= launch['tick'] and first['at'] > start['clock']
+            and math.hypot(first['x'] - launch['x'], first['z'] - launch['z']) < 9, route + ' 출발점 스캔 불일치')
     require(clear['stops'] == [FIRST] and '1회차 클리어' in clear['round'] and '최종 신림동' not in clear['destination']
             and sorted(clear['chapters']) == list(range(1, 9)), route + ' 엔딩·복귀 누락')
     events = depart['trail']['events']
     tail = events[-5:]
     require(sum(e['name'] == 'reboot' for e in events) == 1
             and [e['name'] for e in tail] == ['reboot', 'loop', 'euljiro-ready', 'route-selected', 'route-printed']
+            and clear['trail']['events'][-2:] == tail[:2] and moved['trail']['events'][:len(events)] == events
             and tail[0]['count'] == tail[1]['count'] == 1 and tail[3]['token'] == tail[4]['token'] > 0,
             route + ' 재기동·다음 길 출력 순서 오류')
-    require(depart['stops'] == next_stops[1:] and depart['trail']['stops'][:-1] == clear['trail']['stops'],
+    require(all(number(e['at']) for e in tail)
+            and clear['trail']['stops'][-1]['at'] <= tail[0]['at'] <= tail[1]['at'] <= clear['clock']
+            < tail[2]['at'] <= tail[3]['at'] <= tail[4]['at'] <= depart['clock']
+            and depart['trail']['stops'][-1]['at'] <= tail[3]['at'], route + ' 스캔·엔딩·재출발 시각 불일치')
+    require(depart['stops'] == next_stops[1:] and depart['trail']['stops'][:-1] == clear['trail']['stops']
+            and moved['trail']['stops'][:len(order) + 1] == depart['trail']['stops'],
             route + ' 을지로 재출발 누락')
     for s in (depart, moved):
         require(s['plan'] == next_route and s['stops'][-1] == FINAL and s['visits'][FIRST] == 2 and '2회차 진행 중' in s['round']
                 and sorted(s['chapters']) == list(range(1, 12)), route + ' 다음 회차·열람 기록 누락')
-    require(math.hypot(moved['x'] - depart['x'], moved['z'] - depart['z']) >= 300, route + ' 다음 회차 300m 미달')
+    # 경로 출력 순간을 원점으로 삼는다. 재출발을 읽는 500ms 사이에도 32배속으로 주행한다.
+    trail = moved['trail']
+    origin, stop = trail['departure'], depart['trail']['stops'][-1]
+    require(origin == depart['trail']['departure'] and origin['clock'] == tail[-1]['at']
+            and stop['tick'] <= origin['tick'] <= depart['tick']
+            and math.hypot(origin['x'] - stop['x'], origin['z'] - stop['z']) < 9,
+            route + ' 을지로 정차·경로 출력과 재출발 불일치')
+    require(moved['frames'] == trail['frames'], route + ' 촬영 후 관측 누락')
+    points = (origin, trail['at300'], trail['at350'], moved['afterCapture'], moved)
+    for p in points:
+        require(all(number(p[k]) for k in ('x', 'z', 'clock', 'driven'))
+                and all(type(p[k]) is int and p[k] >= 0 for k in ('frame', 'frames', 'tick')), route + ' 주행값 오류')
+    for i, (a, b) in enumerate(zip(points, points[1:]), 1):
+        require(b['stops'] == next_stops[1:], route + ' 2회차 경유지 누락')
+        elapsed = b['clock'] - a['clock']
+        distance = math.hypot(b['x'] - a['x'], b['z'] - a['z'])
+        require(0 <= elapsed <= (b['tick'] - a['tick']) * .05 + 1e-8
+                and distance <= b['driven'] - a['driven'] + 1e-7, route + ' 2회차 틱·주행 거리 불일치')
+        if i != 3:  # 350m를 넘긴 그림을 촬영할 수 있다. 촬영 후에는 새 그림과 주행이 필요하다.
+            require(b['tick'] > a['tick'] and elapsed > 0 and distance > 0
+                    and b['frame'] > a['frame'] and b['frames'] > a['frames'],
+                    route + ' 다음 회차 정지')
+        away = math.hypot(b['x'] - origin['x'], b['z'] - origin['z'])
+        require((300 if i == 1 else 350) <= away <= launch['maxFwd'] * (b['clock'] - origin['clock']) + 1e-7,
+                route + ' 2회차 이동 시간·거리 불일치')
 
 
 def browser_evidence(out, engine, all_routes=False):
@@ -131,6 +209,11 @@ def browser_evidence(out, engine, all_routes=False):
     for row in rows:
         name = row['id']
         require(row['status'] == 'passed' and not row['errors'] and row['evidence'] and row['captures'], name + ' 실패·미실행')
+        if name in ('gwangju', 'argos'):
+            sound, = [s['actual'] for s in row['evidence'] if s['step'] == '전투 효과음 출력']
+            require(sound['state'] == 'running' and sound['seconds'] >= 1 and sound['rate'] > 0
+                    and sound['samples'] >= sound['nonSilent'] >= 3 and 0 < sound['rms'] <= sound['peak']
+                    and math.isfinite(sound['peak']) and sound['peak'] > .001, name + ' 효과음 미출력')
         if name in ROUTES:
             lap_evidence(row)
         require([s['label'] for s in row['captures']] == SHOTS[name], name + ' 장면 누락·반복')
@@ -166,6 +249,8 @@ def run_on_server(origin, out):
     all_routes = plan['allRoutes']
     require(type(all_routes) is bool and plan['cases'] == list(ALL_CASES if all_routes else CASES), '검증판 실행 계획 불일치')
     options = ['--all-routes'] if all_routes else []
+    if plan.get('audible'):
+        options.append('--audible')
     tasks = [(engine, ['verification/cheat/play.mjs', origin, str(out), engine, *options],
               4200 if all_routes else 900) for engine in BROWSERS]
     all_seoul = plan['allSeoul']
@@ -284,6 +369,7 @@ def report(out, summary):
 def main():
     parser = argparse.ArgumentParser(description='한 번에 탐색·게임·서울 조각·퀘스트·사진·프레임을 검증합니다.')
     parser.add_argument('--all-seoul', action='store_true', help='기본 신길과 인근 17조각 대신 서울 전 조각을 그립니다.')
+    parser.add_argument('--audible', action='store_true', help='Chrome의 자동 음소거를 해제해 게임 소리를 내보냅니다.')
     parser.add_argument('--all-routes', action='store_true', help='Chrome과 WebKit에서 서울 짧은 길·중간 길·긴 길의 클리어와 2회차를 검사합니다.')
     args = parser.parse_args()
     # No production credentials, caches or user saves in this clone. Build exactly the recorded revision.
@@ -300,7 +386,7 @@ def main():
     matched = None
     scratch = Path(tempfile.mkdtemp(prefix='lq-validation-'))
     source = scratch / 'checkout'
-    plan = {'revision': head, 'allSeoul': args.all_seoul, 'allRoutes': args.all_routes,
+    plan = {'revision': head, 'allSeoul': args.all_seoul, 'allRoutes': args.all_routes, 'audible': args.audible,
             'tiles': expected, 'cases': ALL_CASES if args.all_routes else CASES, 'engines': BROWSERS,
             'started': datetime.now(timezone.utc).isoformat(), 'temporaryClone': str(source),
             'cleanup': '실행 종료 직후 성공·실패·취소 모두 임시 복제본과 빌드 제거'}

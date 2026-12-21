@@ -27,6 +27,22 @@ test('셋째 정류장 뒤에 바꾼 길은 방문 장소와 앞쪽 첫 경유�
   assert.ok(!sameStops(long, plans[2].stops));
 });
 
+test('작전을 확정한 시점부터 아직 방문하지 않은 진행 상황과 기존 회차를 구분한다', () => {
+  const disk = new Map(), key = 'lq-battle-argos';
+  const storage = { getItem: k => disk.get(k) ?? null, setItem: (k, v) => disk.set(k, v) };
+  const open = () => argosRun([{ id: euljiro }], storage, () => {});
+  const first = open();
+  assert.equal(disk.has(key), false);
+  first.deploy(false);
+  assert.deepEqual(JSON.parse(disk.get(key)), { count: 0, visits: {} });
+  const saved = { count: 2, visits: { [euljiro]: 3 }, lastPlan: 'short' };
+  disk.set(key, JSON.stringify(saved));
+  open().deploy(false);
+  assert.deepEqual(JSON.parse(disk.get(key)), saved);
+  open().deploy(true);
+  assert.deepEqual(JSON.parse(disk.get(key)), { ...saved, visits: {} });
+});
+
 test('자동 투입은 이전 직접 조종 잠금과 잔여 시간을 지우고 을지로에서 4.5초 멈춘다', () => {
   for (const previous of ['locked', 'steering', 'unlocked', 'none']) {
     const drive = manualSteering(previous === 'locked' || previous === 'unlocked');

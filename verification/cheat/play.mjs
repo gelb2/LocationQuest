@@ -13,7 +13,8 @@ const [address, out, engine, ...selection] = process.argv.slice(2);
 const { origin, hostname, protocol, port } = new URL(address);
 assert.ok(hostname === '127.0.0.1' && protocol === 'http:' && port && out);
 assert.ok(['chrome', 'webkit'].includes(engine));
-const ids = selection.filter(id => id !== '--all-routes');
+const audible = selection.includes('--audible');
+const ids = selection.filter(id => id !== '--all-routes' && id !== '--audible');
 const allRoutes = selection.includes('--all-routes');
 const available = plan.flatMap(test => test.id === 'loop' ? [test, ...extraLoops] : [test]);
 assert.ok(ids.every(id => available.some(test => test.id === id)), '알 수 없는 검사 경로');
@@ -43,7 +44,7 @@ async function nativeFrame(page) {
 
 const log = join(out, engine + '.json');
 function save() {
-  writeFileSync(log + '.tmp', JSON.stringify({ engine, results }, null, 2));
+  writeFileSync(log + '.tmp', JSON.stringify({ engine, audible, results }, null, 2));
   renameSync(log + '.tmp', log);
 }
 save();
@@ -54,7 +55,16 @@ process.once('SIGTERM', () => stop(143));
 process.once('SIGINT', () => stop(130));
 try {
   browser = engine === 'webkit' ? await webkit.launch({ headless: true })
-    : await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio'] });
+    : await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--enable-automation', ...(audible ? [] : ['--mute-audio'])],
+      ignoreDefaultArgs: audible ? ['--mute-audio'] : [] });
+  if (engine === 'chrome') {
+    const cdp = await browser.newBrowserCDPSession();
+    const flags = (await cdp.send('Browser.getBrowserCommandLine')).arguments;
+    await cdp.detach();
+    const muted = flags.some(flag => flag.split('=')[0] === '--mute-audio');
+    console.log('Chrome --mute-audio', muted);
+    assert.equal(muted, !audible, 'Chrome 출력 설정 불일치');
+  }
   for (const [i, { run }] of cases.entries()) {
     const row = results[i], began = Date.now();
     const { width, height } = row.conditions;
@@ -86,6 +96,8 @@ try {
         return route.abort();
       });
       page = await context.newPage();
+      if (row.id === 'argos' || row.id === 'gwangju')
+        await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
       page.setDefaultTimeout(30000);
       page.on('pageerror', e => error(e.stack ?? e));
       page.on('crash', () => error('브라우저 중단'));
