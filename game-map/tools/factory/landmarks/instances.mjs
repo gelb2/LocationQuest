@@ -1,12 +1,13 @@
 // 명소 명단의 건물마다 클래스 하나를 골라 인스턴스를 적는다: F/landmarks/models/<건물키>.json. 모형을 새로 쓰지 않고 종류·이름·정면·색만 적으며 윤곽·높이·층수는 지도 자료가 준다.
-//   node tools/factory/landmarks/instances.mjs --zone cheongnyangni [--check]   (--check는 하나하나 실제로 세워 본다)
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+//   node tools/factory/landmarks/instances.mjs --zone cheongnyangni [--check]   (항상 근경과 원경 모형을 세운다)
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { dedupeRing } from '../../../src/mapped/building-settings.js';
 import { faces } from '../../../src/world-real/jongno/facade-kit.js';
 import { judge, namesOf } from './linking.mjs';
 import { checkModels } from '../looks/proof.mjs';
+import { writeModels } from './write-models.mjs';
 import { readApproved } from '../looks/audit.mjs';
 import { zoneStructures, candidateTiles } from './zone-structures.mjs';
 import { inZone } from './zone-items.mjs';
@@ -92,28 +93,27 @@ export function instances(zone, opts = {}) {
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const approved = readApproved(o.zone);
   const looks = Object.fromEntries([...approved].map(([key, row]) => [key, row.look]));
-  const { made, lost, shared, total, links } = instances(o.zone, { looks }), out = join(F, 'landmarks/models', o.zone), count = {}, bad = [], heavy = [];
+  const { made, lost, shared, total, links } = instances(o.zone, { looks }), out = join(F, 'landmarks/models'), count = {}, bad = [], heavy = [];
   checkModels(approved, Array.from(made.values(), m => ({ ...m.model, landmarks: m.landmarks })));
   if (lost.length) throw Error('명소 미연결 ' + lost.length);
-  mkdirSync(out, { recursive: true });
-  const { partsModel } = o.check ? await import('../../../src/world-real/factory/index.js') : {};
+  const compiled = new Map();
+  const { partsModel } = await import('../../../src/world-real/factory/index.js');
   // 고른 연결을 다시 하나씩 견준다. 이름, 용도, 층수, 거리 가운데 하나라도 안 맞는 연결이 남으면 이 단계는 실패다.
   const wrong = links.map(({ item, x }) => ({ id: item.id, name: item.name, key: x.key, ...judge(item, x, nameType(item.name), nameType) })).filter(link => !link.ok);
   // 함께 쓰는 모형은 모형 파일에 두 번호가 모두 있어야 한다. 미연결은 별도로 기록하고 실패한다.
-  writeFileSync(join(out, 'shared.txt'), shared.map(([, , id]) => id).join('\n'));
-  writeFileSync(join(out, '../links-' + o.zone + '.json'), JSON.stringify({ v: 1, zone: o.zone, made: [...made].map(([key, { landmarks, name, type, building, by }]) => ({ key, landmarks, name, type, building: by.name ?? null, use: by.use ?? null, floors: building.floors, d: by.d, off: by.off, why: by.why })), lost, wrong }, null, 1));
   // 대조 뒤 모형을 단순화하면 다시 찍어야 한다. 대조한 모형 그대로 두 거리에서 확인한다.
   const lighter = [];
   for (const [key, { model, landmarks, type, building, name }] of made) {
     count[type] = (count[type] ?? 0) + 1;
-    if (partsModel) try {
-      const context = { outlines: [dedupeRing(building.ring)], holes: building.holes, heightM: building.heightM, floors: building.floors, year: building.year, use: building.use }, near = partsModel(model, context); partsModel(model, { ...context, fine: false });
-      for (const g of [near.wall, near.parts]) if (g && !g.attributes.position.array.every(Number.isFinite)) throw new Error('좌표가 숫자가 아니다');
+    try {
+      const context = { outlines: [dedupeRing(building.ring)], holes: building.holes, heightM: building.heightM, floors: building.floors, year: building.year, use: building.use }, near = partsModel(model, context), far = partsModel(model, { ...context, fine: false });
+      for (const g of [near.wall, near.parts, far.wall, far.parts]) if (g && !g.attributes.position.array.every(Number.isFinite)) throw new Error('좌표가 숫자가 아니다');
       heavy.push([near.triangles, name, type]);
     } catch (error) { bad.push(`${name}(${type}): ${error.message}`); continue; }
-    writeFileSync(join(out, key.replaceAll('/', '_') + '.json'), JSON.stringify({ ...model, landmarks }));
+    compiled.set(key, { ...model, landmarks });
   }
   heavy.sort((a, b) => b[0] - a[0]);
   console.log(JSON.stringify({ 명소: total, 건물: made.size, 종류: count, 못세움: bad, 창을줄인모형: lighter, 못이음: lost, 안맞음: wrong, 함께쓰는건물: shared, 약한연결: [...made.values()].filter(x => x.by.score < 30).map(x => [x.name, x.by.name, x.by.use, x.by.d + 'm', x.by.score]), 지하역: [...made.values()].filter(x => x.under).map(x => x.name), 삼각형: { 합: heavy.reduce((n, x) => n + x[0], 0), 큰것: heavy.slice(0, 5) } }, null, 1));
   if (lost.length || wrong.length || bad.length) { console.error(`미연결 ${lost.length}곳, 안 맞는 명소 연결 ${wrong.length}곳, 서지 않는 모형 ${bad.length}개: ` + [...wrong.map(link => `${link.name}→${link.key}(${link.why})`), ...bad].slice(0, 20).join(', ')); process.exitCode = 1; }
+  else writeModels(out, o.zone, compiled, shared, { v: 1, zone: o.zone, made: [...made].map(([key, { landmarks, name, type, building, by }]) => ({ key, landmarks, name, type, building: by.name ?? null, use: by.use ?? null, floors: building.floors, d: by.d, off: by.off, why: by.why })), lost, wrong });
 }

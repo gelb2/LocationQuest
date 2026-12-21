@@ -29,7 +29,7 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 | 명소 번호 잇기 | 명단에서 구역의 명소를 읽어 건물번호를 바로잡는다 | `landmarks/join_keys.py` |
 | 명소 사진 대조 | 저장한 사진과 실물 대조 기록이 이번 모형과 일치해야 한다. 기본 실행에서는 새 사진을 수집하지 않는다 | [audit.mjs](looks/audit.mjs), [proof.mjs](looks/proof.mjs) |
 | 명소 잇기와 모형 | 이름·용도·층수·거리가 맞는 건물에만 모형과 간판을 단다. 맞는 건물이나 모형이 없는 명소가 남으면 구역 반영을 중단한다 | [linking.mjs](landmarks/linking.mjs), [instances.mjs](landmarks/instances.mjs) |
-| 지도에 넣기 | 조각·설정·모형을 `game-map/public/cities/seoul`에 쓴다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
+| 지도에 넣기 | [원본 대조](sources/publish_inputs.py) 뒤 지도 밖에서 모든 설정을 다시 조립한다. 성공한 구역만 [공개 목록에 반영](run/publication.mjs)한다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
 | 구역 목록과 동 이름 | 새 구역을 목록에 넣고 동 이름을 다시 적는다 | [names.py](run/names.py) |
 | 고가도로와 다리 | [viaducts.py](../geography/viaducts.py)([정본](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)) | |
 | 지도에 실린 것 확인 | 조각마다 설정 없는 건물이 0인지, 파일 해시가 목록과 같은지, 지도와 같은 함수로 세웠을 때 건물이 다 서는지 본다 | [line.py](run/line.py), [stand_check.mjs](run/stand_check.mjs) |
@@ -44,6 +44,10 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 구역 잠금을 얻은 뒤에만 기존 장부와 로그를 `F/run/line/before`에 보존하고 실행을 시작한다. `--failed`는 실패한 조각, 검사에서 남은 조각, 누락되거나 중단된 조각을 다시 만든다. 화면 실패처럼 범위가 구역 전체이거나 성공 기록을 확인할 수 없으면 구역 전체를 검사한다.
 
 지붕색 측정은 기본으로 `F/sources/downloads/vworld-18`의 원본을 읽는다. `LQ_FACTORY_FETCH_AERIAL=1`로 실행하면 없는 사진을 브이월드에서 받는다. 대조표, 사용한 사진, 계산 코드의 SHA-256과 기존 결과를 대조하고 바뀐 값이 있으면 다시 측정한다.
+
+명소 모형은 가까이서 볼 때와 멀리서 볼 때 모두 세운다. 통과한 구역만 폴더와 연결 기록을 함께 교체한다. 이전 판은 `F/landmarks/models/before`에 남긴다.
+
+일부 조각만 반영할 때는 새 설정과 기존 공개 기록을 [함께 검사](run/publication.test.mjs)한다. 이전 목록은 `F/run/published-history`에, 원본 파일 해시와 완성된 판의 조각별 시험 기록은 `F/run/published-checks`에 둔다. 구역의 `F/run/published/<구역>.json`에서 `tiles`는 유지한 조각을 포함한 목록이고 `updatedTiles`는 이번에 반영한 조각이다. `settings`는 건물 번호별 설정 해시다. 기존 목록에 없던 조각은 직접 반영할 때까지 과거 실적으로 추가하지 않는다.
 
 장부는 `F/run/line/<구역>.json`이다. 조각마다 외벽을 정한 단계(OSM 재료·색, 대장 낱말, 용도·구조·연도·층수, 용도 어림, 둘레 60m 투표, 상가 여부), 층수와 높이의 출처, 지도 값으로 채운 건물 수, 검사에서 남은 문제가 있다. 구역의 조각은 [zone-tiles.json](../../geodata/cities/seoul/zone-tiles.json)이 정하고, 거기 없는 구역은 자료 목록의 5×5칸이다.
 
