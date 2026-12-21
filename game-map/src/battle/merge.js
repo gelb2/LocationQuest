@@ -96,7 +96,9 @@ export function fusedMaterial(id, { map, normalMap, roughnessMap, metalnessMap }
 
 /** 같은 셰이더를 쓰는 재질 하나 더. */
 export function twin(material) {
-  const own = material.clone();
+  // This material uses the same textures, including those whose source pixels are now on the GPU.
+  const own = Object.create(material, { userData: { value: {} } }).clone();
+  own.userData = { ...material.userData };
   own.onBeforeCompile = material.onBeforeCompile;
   own.customProgramCacheKey = material.customProgramCacheKey;
   return own;

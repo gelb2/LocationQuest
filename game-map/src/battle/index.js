@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { host } from './host.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
-import { mountCommand } from './command.js';
+import { openArgos } from './argos/index.js';
+import { command, mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
 import { behind, shortestTurn } from './camera-motion.js';
 import { battlePace, savedRatio } from './pace.js';
@@ -19,7 +20,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   host.canvas = renderer.domElement;
   const hud = openHud(renderer.domElement, tiles.city);
   const { update } = await import('../../../game-mode/src/frame.js');
-  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { field }, { late }, { barrels, muzzleFlashes, tankRoot }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
+  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { field }, { late }, { barrels, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('./flames.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/field/hook.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
@@ -98,8 +99,9 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   const idle = mountIdle({ open: () => Boolean(document.getElementById('battle-navigation')?.open) });
   const { mountNavigation } = await import('./navigation-hud.js');
   const contacts = openContacts(field, late, camera, tankRoot, enemies, effects.projectiles);
-  const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts);
-  const resetCommand = mountCommand(field, panel, buildings.resetBuildings, on => { paused = on; }, navigation);
+  const argos = openArgos({ field, frame: world.frame, city: tiles.city, query, position: tankRoot.position, gunPitch, random: native });
+  const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
+  const resetCommand = mountCommand(field, panel, field.restore, on => { paused = on; }, navigation, argos.archive);
   const closeTargetLock = wireTargetLock(field);
   const lockOverlay = openLockOverlay(field, late, camera);
   lockOverlay.show(false);
@@ -128,10 +130,10 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     shadows.moved();
 
   }
-  const cost = { update: 0, show: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
+  const cost = { update: 0, show: 0, argos: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
   const showAmmo = ammoDisplay(barrels, late);
   function step(now) {
-    if (held || paused) { last = now; return; }
+    if (held || paused) { last = now; argos.pause(); return; }
     const real = last === undefined ? 0 : (now - last) / 1000, dt = Math.min(.05, real), began = performance.now();
     last = now;
     field.finishRuins();
@@ -158,6 +160,9 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     ford.draw(now, late.steeringPolicy.linearVel);
     idle.manual(field.driven());
     showAmmo();
+    const hudAt = debug ? performance.now() : 0;
+    argos.step(now, debug && window.__battle?.hudRate || 1);
+    if (debug) cost.argos = performance.now() - hudAt;
     // 포구 화염의 빛은 원본의 값이 톤을 입히기 전의 빛에 더해져 길과 벽이 하얗게 탄다. 원본과 나란히 찍어 맞춘 비율이다.
     for (const light of flashes) light.intensity *= .22;
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
@@ -200,8 +205,10 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     aimCamera();
   }
 
+  let operation;
   const battle = {
-    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
+    deploy(plan) { operation = plan; },
+    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
     picture: gunCamera.draw,
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {
@@ -233,7 +240,10 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       last = undefined;
       hud.show();
       hooks.ahead = field.navigation.ahead;
-      navigation.start();
+      argos.start();
+      if (operation) argos.deploy(operation);
+      navigation.start(operation);
+      operation = undefined;
       contacts.show(true);
       lockOverlay.show(true);
       idle.start();
@@ -244,6 +254,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       for (const code of Object.keys(keys)) keys[code] = false;
       for (const light of flashes) light.intensity = 0;
       resetCommand();
+      argos.stop();
       navigation.close();
       hooks.ahead = undefined;
       contacts.show(false);
@@ -254,6 +265,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     destroy() {
       this.dispose();
       stopRoads();
+      argos.dispose();
       navigation.dispose(); contacts.dispose(); ford.dispose(); closeNavigation();
       units.dispose?.();
       gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose();
@@ -264,6 +276,6 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     },
 
   };
-  if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
+  if (debug) window.__battle = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }

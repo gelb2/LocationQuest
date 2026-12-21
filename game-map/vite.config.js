@@ -44,6 +44,7 @@ const packedLayers = () => {
       if (files) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
       const page = readFileSync(index, 'utf8');
       writeFileSync(join(out, 'home.html'), page
+        .replace('<meta name="theme-color"', '<link rel="preload" as="image" href="/game-map/entry/seoul-mobile.webp" media="(max-width: 720px) and (orientation: portrait)">\n<link rel="preload" as="image" href="/game-map/entry/seoul.webp" media="(width > 720px), (orientation: landscape)">\n<meta name="theme-color"')
         .replace('<body>', '<body data-boot>')
         .replace('<!-- boot -->', readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8'))
         .replace('<title>경안천 수변 게임 지도 · LocationQuest</title>', '<title>LocationQuest · 서울 탐색과 ARGOS</title>\n<meta name="description" content="공공 자료로 그린 서울과 경기도 광주시를 탐색하거나 ARGOS 전투에 들어갑니다.">'));

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fetchChecked, readJson } from '../mapped/load-scene.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { detailLayer } from './detail-range.js';
-import { waterSky } from './water-shader.js';
+import { waterAerial, waterSky, waterWaves } from './water-shader.js';
 import { lightWater } from './water.js';
 import { hanWaterY } from '../mapped/water-level.js';
 import { dropOnUpload } from '../webgl-resources.js';
@@ -34,6 +34,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
     hanCover: { value: map },
     hanArea: { value: new THREE.Vector4(bounds[0] + ox, bounds[1] + oz, bounds[2], bounds[3]) },
     farCells: { value: 0 }, farCellCorner: { value: new THREE.Vector2() }, farCellSize: { value: size },
+    hanFlight: { value: false }, hanTime: { value: 0 },
     hanInner: { value: 0 }, hanOuter: { value: 0 }, hanAim: { value: new THREE.Vector2() },
   };
   const position = [], indices = [], stride = segments + 1;
@@ -52,6 +53,18 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setIndex(indices);
 
+  // One surface covers the whole mask, including fragments on the edges of the source tiles.
+  const westEdge = bounds[0] + ox, eastEdge = westEdge + bounds[2], front = bounds[1] + oz, back = front + bounds[3];
+  const columns = [westEdge, 208200 - east, 208440 - east, eastEdge].filter(x => x >= westEdge && x <= eastEdge);
+  const skin = new THREE.BufferGeometry(), strip = [], faces = [];
+  for (const x of columns) {
+    const y = hanWaterY(x + east) + .07;
+    strip.push(x, y, front, x, y, back);
+    const i = strip.length / 3 - 2;
+    if (i) faces.push(i - 2, i - 1, i, i - 1, i + 1, i);
+  }
+  skin.setAttribute('position', new THREE.Float32BufferAttribute(strip, 3));
+  skin.setIndex(faces);
   const mesh = new THREE.Mesh(geometry);
   const decks = new THREE.Group(), deck = new GeometryBatch(), side = new GeometryBatch();
   for (const [col, row, y, [ring, ...holes]] of bridges) {
@@ -91,17 +104,30 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         varying vec3 point;
         uniform vec3 color, sun, sunColor, skyTop, skyLow;
         uniform float waterDusk;
-        uniform bool softDusk;
+        uniform bool softDusk, hanFlight;
+        uniform float hanTime;
         ${waterSky}
+        ${waterWaves}
+        ${waterAerial}
         void main() {
           vec2 uv = hanUv(point.xz);
-          if (!hanShown(point.xz) || hanDepth(uv) < .5) discard;
+          float cover = hanDepth(uv);
+          if (!hanShown(point.xz) || cover < .5) discard;
           vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z)) : normalize(cameraPosition - point);
           float fresnel = .03 + .92 * pow(1. - max(0., view.y), 4.2);
           vec3 sky = waterSky(view.y, skyTop, skyLow);
           vec3 body = color * vec3(.62,.50,.46);
           vec3 water = mix(body, sky, fresnel);
-          water = duskSurface(water, color, skyTop, skyLow, view.y, waterDusk, 1., softDusk);
+          if (hanFlight) {
+            vec2 texel = 1. / vec2(textureSize(hanCover, 0));
+            vec2 step = texel * 2.;
+            float shore = min(min(hanDepth(uv + vec2(step.x, 0.)), hanDepth(uv - vec2(step.x, 0.))),
+                              min(hanDepth(uv + vec2(0., step.y)), hanDepth(uv - vec2(0., step.y))));
+            float depth = mix(.12, 1., smoothstep(.25, .9, shore));
+            water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, waterDusk, hanTime, depth);
+          } else {
+            water = duskSurface(water, color, skyTop, skyLow, view.y, waterDusk, 1., softDusk);
+          }
           gl_FragColor = vec4(water, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -125,8 +151,11 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
   }
   return {
     group, uniforms,
-    update(target, inner, outer, shown) {
+    update(target, inner, outer, shown, flight = false, seconds = 0) {
       group.visible = shown;
+      mesh.geometry = flight ? skin : geometry;
+      uniforms.hanFlight.value = flight;
+      uniforms.hanTime.value = seconds;
       uniforms.hanAim.value.set(target.x, target.z);
       uniforms.hanInner.value = inner;
       uniforms.hanOuter.value = outer;
@@ -135,8 +164,10 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
     dispose() {
       map.image?.close?.();
       map.dispose();
+      geometry.dispose();
+      skin.dispose();
       group.traverse(object => {
-        object.geometry?.dispose();
+        if (object !== mesh) object.geometry?.dispose();
         object.material?.dispose();
       });
     },

@@ -1,10 +1,12 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import places from './argos-places.json' with { type: 'json' };
+import log from './argos/argos-log.json' with { type: 'json' };
 import long from './argos-long.json' with { type: 'json' };
 import { euljiro, sillim } from './argos-order.js';
 
 const hongdae = 'hongdae_daeheung', park = 'han_river_park', sinchon = 'sinchon_yonsei_univ';
 const names = { [euljiro]: '을지로3가', [hongdae]: '홍대·대흥', [park]: '한강공원', [sinchon]: '신촌', anam_korea_univ: '안암', hoegi_kyunghee_univ: '회기', magok_district: '마곡' };
+const scanTimes = new Map(log.nodes.map(place => [place.id, place.scanDurationMs]));
 const plans = [
   ['short', '짧은 길', [euljiro, hongdae, sillim]],
   ['middle', '중간 길', [euljiro, sinchon, hongdae, park, sillim]],
@@ -15,7 +17,7 @@ export const finalColor = '#75e0d2';
 
 export function argosPlans(frame) {
   const candidates = places.map(({ coords, ...place }) => ({
-    ...place, name: names[place.id] ?? place.name,
+    ...place, name: names[place.id] ?? place.name, scanDurationMs: scanTimes.get(place.id),
     at: frame.point(coords.lng, coords.lat), final: place.id === sillim,
   }));
   const byId = new Map(candidates.map(place => [place.id, place]));

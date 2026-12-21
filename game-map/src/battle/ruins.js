@@ -183,7 +183,7 @@ export function wireRuins(renderer, world) {
     b.saved = [];
     if (b.special) { erase(tile, item.id, () => true, b.saved); clearModel(b, field.gap); } else erase(tile, item.id, isShell, b.saved);
     b.group.userData.unit = true;
-    world.cover?.add(b.group, true);
+    world.cover?.add(b.group, true, b.tile, b.id);
     refBuildings.add(b.group);
     field.layer(b.group);
     field.separate.push(b);

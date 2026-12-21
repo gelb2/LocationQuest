@@ -4,22 +4,35 @@ const planIds = ['short', 'middle', 'long'];
 const key = 'lq-battle-argos';
 export const insidePlace = (place, x, z) => Math.hypot(x - place.at[0], z - place.at[1]) <= place.radiusM;
 
-export function argosRun(places, storage, send) {
+export function readNavigationProgress(storage, places) {
   const visits = Object.create(null);
   const progress = { count: 0, visits };
   try {
     const saved = JSON.parse(storage?.getItem(key));
     if (Number.isSafeInteger(saved?.count) && saved.count >= 0) progress.count = saved.count;
     if (planIds.includes(saved?.lastPlan)) progress.lastPlan = saved.lastPlan;
-    for (const { id } of places) if (Number.isSafeInteger(saved?.visits?.[id]) && saved.visits[id] > 0) visits[id] = saved.visits[id];
+    for (const id of places.keys()) if (Number.isSafeInteger(saved?.visits?.[id]) && saved.visits[id] > 0) visits[id] = saved.visits[id];
   } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 기록한다. */ }
+  return progress;
+}
 
+export function argosRun(places, storage, send, reset) {
+  if (reset) try { storage?.removeItem(key); } catch {}
+  const progress = readNavigationProgress(storage, new Map(places.map(place => [place.id, place]))), { visits } = progress;
   const states = new Map(places.map(place => [place.id, { inside: false, scanned: false, since: Infinity }]));
   const save = () => { try { storage?.setItem(key, JSON.stringify(progress)); } catch {} };
   const event = (place, phase) => send('place', { id: place.id, tier: place.tier, phase });
   let water, bridge;
   return {
     progress,
+    deploy(fresh) {
+      for (const state of states.values()) { state.inside = state.scanned = false; state.since = Infinity; }
+      water = bridge = undefined;
+      if (fresh) {
+        for (const id of Object.keys(visits)) delete visits[id];
+        save();
+      }
+    },
     update(x, z, now, goal, reached, stopped) {
       for (const place of places) {
         const state = states.get(place.id), inside = insidePlace(place, x, z);
@@ -32,7 +45,7 @@ export function argosRun(places, storage, send) {
           const atStop = place.id === goal?.id ? reached : !place.final && Math.hypot(x - place.at[0], z - place.at[1]) < 9;
           if (!atStop || !stopped) { state.since = Infinity; continue; }
           state.since = Math.min(state.since, now);
-          if (now - state.since < scanDurationMs) continue;
+          if (now - state.since < (place.scanDurationMs ?? scanDurationMs)) continue;
         }
         state.scanned = true;
         visits[place.id] = (visits[place.id] ?? 0) + 1;
@@ -40,7 +53,12 @@ export function argosRun(places, storage, send) {
       }
     },
     scanned(id) { return states.get(id)?.scanned === true; },
-    lap(plan) { progress.count++; progress.lastPlan = plan; save(); return progress.count; },
+    lap(plan, count) {
+      progress.count = Math.max(progress.count + 1, count ?? 0);
+      progress.lastPlan = plan;
+      save();
+      return progress.count;
+    },
     water(inRiver, name) {
       if (inRiver && !water) send('water', { kind: 'river' });
       if (name && name !== bridge) send('water', { kind: 'bridge', name });
@@ -62,35 +80,65 @@ export function routeDeviation(path, cursor, x, z) {
   return nearest;
 }
 
-export function argosLaps(run, final, choose, send, activePlan) {
-  let pending = false, completed = 0, rebooted = 0;
-  function announce() { rebooted = completed; send('loop', { count: completed }); }
+export function argosLaps(run, final, returnToEuljiro, send, activePlan, canFinish) {
+  let confirmed = 0, rebooted = 0;
   return {
+    canDepart(stop) { return stop.id !== final.id || !canFinish() || confirmed > rebooted; },
     arrived(stop) {
       if (stop.id !== final.id) return;
-      completed = run.lap(activePlan());
-      const order = choose();
-      if (pending) { pending = false; announce(); }
-      return order;
+      if (confirmed > rebooted) {
+        rebooted = run.lap(activePlan(), confirmed);
+        send('loop', { count: rebooted });
+      }
+      return returnToEuljiro();
     },
-    reboot(goal) {
-      if (goal?.id === final.id && run.scanned(final.id)) pending = true;
-      else if (completed > rebooted) announce();
+    reboot(goal, count) {
+      if (goal?.id === final.id && run.scanned(final.id) && Number.isSafeInteger(count) && count > rebooted) confirmed = count;
     },
   };
 }
 
-
-export function argosSelection(preview, names, send) {
+export function argosSelection(preview, names, send, departure = () => undefined) {
   let ticket = 0;
-  return stops => {
+  return (stops, token, failed) => {
     const request = ++ticket;
     if (!stops.length) return;
-    const order = stops.slice();
+    const order = stops.slice(), from = departure(order[0]);
     preview(order, async (_, distance) => {
-      if (request !== ticket || !Number.isFinite(distance)) return;
+      if (request !== ticket) return;
+      if (!Number.isFinite(distance)) { failed?.(); return; }
       const labels = await names(order);
-      if (request === ticket) send('route-selected', { stops: labels, km: Math.round(distance / 100) / 10 });
+      if (request !== ticket) return;
+      const detail = { stops: from ? [from, ...labels] : labels, km: Math.round(distance / 100) / 10 };
+      if (token !== undefined) detail.token = token;
+      send('route-selected', detail);
     });
+  };
+}
+
+export function argosDeparture(first, choose, select) {
+  let pending, token = 0;
+  return {
+    begin() { select([]); pending = { logged: false, retryAt: 0 }; return [first]; },
+    cancel() { pending = undefined; select([]); },
+    logged() { if (pending) pending.logged = true; },
+    printed(number) { if (number !== undefined && pending?.token === number) pending.printed = true; },
+    canDepart(stop, now) {
+      if (!pending || stop.id !== first.id) return true;
+      if (pending.printed) return true;
+      if (!pending.logged || pending.plan || now < pending.retryAt) return false;
+      const entry = pending;
+      entry.plan = choose();
+      entry.token = ++token;
+      entry.retryAt = now + 3;
+      select(entry.plan.stops.slice(1), entry.token, () => { entry.plan = undefined; entry.token = undefined; });
+      return false;
+    },
+    take(stop) {
+      if (stop.id !== first.id || !pending?.printed) return;
+      const { plan } = pending;
+      pending = undefined;
+      return plan;
+    },
   };
 }

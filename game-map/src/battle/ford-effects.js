@@ -7,7 +7,7 @@ import { depth, finish, noise, traces } from './ford-traces.js';
 
 const patch = 64, metres = .75;
 const podEnds = [[2.55, .8], [-2.55, .8], [5.05, -5], [-5.05, -5]];
-const mild = new T.Color('#b5c8c6'), white = new T.Color('#edf3e9'), mud = [.22, .15, .083];
+const mild = new T.Color('#b5c8c6'), white = new T.Color('#edf3e9');
 
 export function fordEffects() {
   const pixels = new Uint8Array(patch * patch), bottom = new T.DataTexture(pixels, patch, patch, T.RedFormat);
@@ -131,22 +131,27 @@ export function fordEffects() {
   drain.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   drain.setAttribute('uv', new T.Float32BufferAttribute(tex, 2));
   const runoff = make(drain, `
-    varying vec2 falling;
+    varying vec2 falling, world;
     void main() {
       falling = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      vec4 at = modelMatrix * vec4(position, 1.);
+      world = at.xz;
+      gl_Position = projectionMatrix * viewMatrix * at;
     }
   `, `
     uniform vec3 foamColor;
     uniform float time, pour;
-    varying vec2 falling;
+    varying vec2 falling, world;
     ${noise}
+    ${depth}
     void main() {
+      float coverage = wetness(world);
+      if (coverage <= 0.) discard;
       float strands = pow(grain(vec2(falling.x * 85., 1.5)), 2.) * smoothstep(.24, .6, grain(vec2(falling.x * 16., 3.8)));
       float flow = grain(vec2(falling.x * 39., falling.y * 6. - time * 13.));
       float edges = smoothstep(0., .095, min(falling.x, 1. - falling.x));
       float base = 1. - smoothstep(.24 + .48 * flow, 1., falling.y);
-      gl_FragColor = vec4(mix(vec3(.28,.28,.22), foamColor, .72 + flow * .28), pour * strands * base * edges * (.44 + .55 * flow));
+      gl_FragColor = vec4(mix(vec3(.28,.28,.22), foamColor, .72 + flow * .28), coverage * pour * strands * base * edges * (.44 + .55 * flow));
       ${finish}
     }
   `, 12);
@@ -168,7 +173,7 @@ export function fordEffects() {
     }
     bottom.needsUpdate = true;
   }
-  function stamp(time, yaw, speed) {
+  function stamp(time, yaw) {
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
     for (const [lx, lz] of podEnds) {
       const x = p.x + lx * cos + lz * sin, z = p.z - lx * sin + lz * cos;
@@ -177,8 +182,6 @@ export function fordEffects() {
       if (Math.abs(y - p.y) > 2.2) continue;
       const xx = field.land(x + cos, z - sin), zz = field.land(x + sin, z + cos);
       damp.add(x, y + .046, z, time, yaw, xx - y, zz - y, dampLife);
-      const sway = Math.sin(x + z);
-      field.grain(x, y + .25, z, sway * cos - speed * .18 * sin, 1.3 + 1.1 * Math.abs(sway), -sway * sin - speed * .18 * cos, .14, .44, mud);
     }
   }
   return {
@@ -213,9 +216,9 @@ export function fordEffects() {
         wake.add(p.x - 3.8 * sin + stagger * cos, surface + .13, p.z - 3.8 * cos - stagger * sin, time, yaw, 0, 0, disturbedLife(speed));
         lastWake = time;
       }
-      if (runoff.visible && Math.abs(speed) > .6 && time > lastMark + .24) { stamp(time, tankRoot.rotation.y, speed); lastMark = time; }
+      if (runoff.visible && Math.abs(speed) > .6 && time > lastMark + .24) { stamp(time, tankRoot.rotation.y); lastMark = time; }
       wake.draw(time); damp.draw(time);
-      if (stream.visible || wake.mesh.visible) sample(now);
+      if (stream.visible || runoff.visible || wake.mesh.visible) sample(now);
     },
     dispose() {
       for (const effect of [water, spray, runoff]) { effect.geometry.dispose(); effect.material.dispose(); }

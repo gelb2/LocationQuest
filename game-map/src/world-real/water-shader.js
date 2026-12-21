@@ -17,6 +17,47 @@ export const waterSky = `
     return mix(water, open, dusk * smoothstep(.03, .78, depth) * .94);
   }`;
 
+export const waterWaves = `
+      float randomAt(vec2 p) {
+        vec3 q = fract(vec3(p.xyx) * .1031);
+        q += dot(q, q.yzx + 19.19);
+        return fract((q.x + q.y) * q.z);
+      }
+      float swellAt(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f *= f * (3. - 2. * f);
+        return mix(mix(randomAt(i), randomAt(i + vec2(1., 0.)), f.x),
+                   mix(randomAt(i + vec2(0., 1.)), randomAt(i + 1.), f.x), f.y);
+      }
+      vec3 waves(vec2 at, float pixel, float seconds) {
+        vec2 drift = vec2(sin(dot(at, vec2(.077,.071)) + .8 * sin(at.x * .14)),
+                          sin(dot(at, vec2(-.064,.081)) + .9 * sin(at.y * .16)));
+        vec2 broad = mat2(.84, -.54, .54, .84) * (at + drift * 4.) / vec2(13.1, 5.6);
+        vec2 chop = mat2(.32, -.95, .95, .32) * (at + drift * 1.3) / vec2(3.9, 1.05);
+        broad.x -= seconds * .115;
+        chop.y += seconds * .34;
+        float reach = 1. - smoothstep(.09, .86, pixel);
+        float wide = 1. - smoothstep(.36, 4.8, pixel);
+        float a = swellAt(broad) - .5, b = swellAt(chop) - .5;
+        vec2 slope = a * wide * vec2(.16, .27) + b * reach * vec2(-.21, .11);
+        return vec3(slope, .014 + (1. - reach) * .022);
+      }
+`;
+
+export const waterAerial = `
+  vec3 aerialSurface(vec2 at, vec3 view, vec3 color, vec3 sun, vec3 sunColor, vec3 top, vec3 low, float dusk, float seconds, float depth) {
+    float pixel = max(length(dFdx(at)), length(dFdy(at)));
+    vec3 wave = waves(at, pixel, seconds);
+    vec3 normal = normalize(vec3(wave.x * .38, 1., wave.y * .38));
+    vec3 bounce = reflect(-view, normal);
+    float fresnel = .03 + .92 * pow(1. - max(0., dot(view, normal)), 4.2);
+    vec3 deep = color * vec3(.62,.50,.46), shallow = color * vec3(1.65, 1.17, .74);
+    vec3 bed = vec3(.18, .148, .091) * (.93 + .7 * wave.y);
+    vec3 water = mix(mix(bed, mix(shallow, deep, depth), .55 + .45 * depth), waterSky(bounce.y, top, low), fresnel);
+    water = duskSurface(water, color, top, low, view.y, dusk, depth, true);
+    return water + sunColor * pow(max(0., dot(bounce, sun)), 110.) * (.09 + .8 * abs(wave.x));
+  }`;
+
 export function waterFragment(reflection) {
   return `
       #include <common>
@@ -31,37 +72,15 @@ export function waterFragment(reflection) {
       varying vec4 reflectionUv;
       uniform vec3 color,sun,sunColor,skyTop,skyLow,fogColor;
       uniform float timeAt,fogDistance,detailScale,flowing,waterDusk;
-      uniform bool softDusk;
+      uniform bool softDusk, aerial;
       ${waterSky}
       uniform vec4 rapids[${rapidCount}];
       uniform sampler2D tDiffuse,detailNormals,bedColor,materialLayers;
       uniform vec3 drawAim;
       uniform float drawEnd;
 
-      float randomAt(vec2 p) {
-        vec3 q = fract(vec3(p.xyx) * .1031);
-        q += dot(q, q.yzx + 19.19);
-        return fract((q.x + q.y) * q.z);
-      }
-      float swellAt(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        f *= f * (3. - 2. * f);
-        return mix(mix(randomAt(i), randomAt(i + vec2(1., 0.)), f.x),
-                   mix(randomAt(i + vec2(0., 1.)), randomAt(i + 1.), f.x), f.y);
-      }
-      vec3 waves(vec2 at, float pixel) {
-        vec2 drift = vec2(sin(dot(at, vec2(.077,.071)) + .8 * sin(at.x * .14)),
-                          sin(dot(at, vec2(-.064,.081)) + .9 * sin(at.y * .16)));
-        vec2 broad = mat2(.84, -.54, .54, .84) * (at + drift * 4.) / vec2(13.1, 5.6);
-        vec2 chop = mat2(.32, -.95, .95, .32) * (at + drift * 1.3) / vec2(3.9, 1.05);
-        broad.x -= timeAt * .115;
-        chop.y += timeAt * .34;
-        float reach = 1. - smoothstep(.09, .86, pixel);
-        float wide = 1. - smoothstep(.36, 4.8, pixel);
-        float a = swellAt(broad) - .5, b = swellAt(chop) - .5;
-        vec2 slope = a * wide * vec2(.16, .27) + b * reach * vec2(-.21, .11);
-        return vec3(slope, .014 + (1. - reach) * .022);
-      }
+      ${waterWaves}
+      ${waterAerial}
       void main(){
         #include <clipping_planes_fragment>
         // Past the end of what is drawn the far ground shows the water.
@@ -69,6 +88,13 @@ export function waterFragment(reflection) {
         vec2 position = point.xz, run = normalize(stream + vec2(1e-4));
         vec3 eye = cameraPosition - point;
         vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)) : normalize(eye);
+        if (aerial) {
+          float depth = mix(.12, 1., smoothstep(1., 13., shore));
+          gl_FragColor = vec4(aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, waterDusk, timeAt, depth), 1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          return;
+        }
         float perPixel = max(length(dFdx(position)), length(dFdy(position)));
 
         // White water below every weir, stone row and low crossing. It fades as it runs on.
@@ -84,7 +110,7 @@ export function waterFragment(reflection) {
         // Two overlapping pieces of the shoreline foam advect without stretching.
         float turn = timeAt * .10, first = fract(turn), second = fract(turn + .5), blend = abs(first * 2. - 1.);
         vec2 carried = run * (7. + 12. * broken), one = position - carried * first, two = position + 61. - carried * second;
-        vec3 wave = waves(position - run * timeAt * (.055 + broken * .1), perPixel);
+        vec3 wave = waves(position - run * timeAt * (.055 + broken * .1), perPixel, timeAt);
         // Near the bank the water is calmer.
         float calm = mix(.45, .92, smoothstep(.2, 8., shore)) * (1. + 2.2 * broken);
         vec2 slope = wave.xy * calm;

@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 
+export const skyGradient = `
+  vec3 openSky(vec3 dir, vec3 horizon, vec3 zenith, vec3 sunDirection, vec3 sunColor, bool flight) {
+    float high = flight ? smoothstep(-.025,.23,dir.y) : smoothstep(-.10,.58,dir.y);
+    float sunAim = max(0., dot(dir,sunDirection));
+    return mix(horizon, zenith, high) + sunColor *
+      (pow(sunAim,5.)*(flight ? .09 : .16)*(1.-.9*high) + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
+  }`;
+
 export function riverSky() {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -36,12 +44,11 @@ export function riverSky() {
         float shape = noise(p) * .50 + noise(p * 2.07 + 7.) * .25;
         return shape + noise(p * 4.3 - 3.) * .13 + noise(p * 8.9 + 1.7) * .08 + noise(p * 18.) * .04;
       }
+      ${skyGradient}
       void main() {
         vec3 dir = normalize(direction);
-        float high = flight ? smoothstep(-.025,.23,dir.y) : smoothstep(-.10,.58,dir.y);
-        vec3 sky = mix(horizon,zenith,high);
+        vec3 sky = openSky(dir, horizon, zenith, sunDirection, sunColor, flight);
         float sunAim = max(0.,dot(dir,sunDirection));
-        sky += sunColor * (pow(sunAim,5.)*(flight ? .09 : .16)*(1.-.9*high) + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
         // Heaped clouds: a broad shape eaten away by finer noise, lit on the side that faces the sun.
         vec2 plane = dir.xz / (max(0.,dir.y) + .14) * vec2(1.5,2.1);
         vec2 toSun = normalize(sunDirection.xz) * .16;

@@ -2,20 +2,17 @@
 export function mountBoot() {
   const screen = document.getElementById('boot');
   if (!screen) return;
-  let start;
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (posterOnly) screen.dataset.still = '';
   const boot = {
     looking: !posterOnly,
     get onScreen() { return !screen.hidden; },
     async ready(scene) {
       await screen.querySelector('img').decode().catch(() => {});
-      if (screen.hidden || !boot.looking) return;
+      if (screen.hidden || boot.choice === 'explore' || !boot.looking) return;
       performance.mark('서울 비행 첫 장면');
       screen.dataset.live = '';
-      start = setTimeout(() => {
-        performance.mark('서울 비행 시작');
-        scene.startFlight();
-      }, 600);
+      scene.startFlight();
     },
     returning(scene) {
       screen.hidden = false;
@@ -25,7 +22,6 @@ export function mountBoot() {
     },
     failed() { boot.looking = false; boot.failedWebgl = true; },
     leave() {
-      clearTimeout(start);
       boot.looking = false;
       boot.choice = undefined;
       screen.hidden = true;
