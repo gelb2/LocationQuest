@@ -2,7 +2,7 @@
 import { argosPlans, autoPlan, continueRoute, sameStop, sameStops, withFinal } from './argos-plans.js';
 import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, roundLabel } from './argos-run.js';
 import { euljiro } from './argos-order.js';
-import { encodeStop, saveOperation } from './operation-plan.js';
+import { packStops, saveOperation, unpackStops } from './operation-plan.js';
 import { dongTracker, loadDongs, nextDong } from './navigation-dongs.js';
 import { locationLabel } from './navigation-label.js';
 import { gwangjuPresets, destinationQuery } from './navigation-stops.js';
@@ -42,20 +42,18 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   }
   function remember(stops) {
     if (!deployment) return;
-    const [x, z] = nav.grid;
-    deployment = { ...deployment, plan: activePlan ?? 'custom',
-      stops: stops.map(stop => stop.id ? stop.id : encodeStop({ ...stop, at: [stop.at[0] - x, stop.at[1] - z] })) };
+    deployment = { ...deployment, plan: activePlan ?? 'custom', stops: packStops(stops, nav.grid) };
     saveOperation(storage, deployment);
   }
   const follow = plan => set(plan.stops, plan.id);
   const address = destinationQuery(query.get('to'), frame, contains, name);
-  let active = false, start = () => {};
+  let active = false, start = () => {}, checkpoint, resume;
   if (argos) {
     const emit = (type, detail) => {
       if (!controller.signal.aborted) window.dispatchEvent(new CustomEvent('lq:argos-' + type, { detail }));
     };
     try { storage = localStorage; } catch {}
-    const run = argosRun(presets, storage, emit, query.get('argos') === 'reset', canFinish);
+    const run = argosRun(presets, storage, emit, query.get('argos') === 'reset' && !history.state?.mapRecovery, canFinish);
     progress = run.progress;
     const byId = new Map(presets.map(place => [place.id, place]));
     const startPlace = byId.get(euljiro);
@@ -69,7 +67,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       visitedPoints.length = 0;
       const [x, z] = nav.grid, start = byId.get(operation.origin.id);
       const scenePoint = ([a, b]) => [a + x, b + z];
-      const stops = operation.stops.map(stop => typeof stop === 'string' ? byId.get(stop) : { ...stop, at: scenePoint(stop.at) }).filter(Boolean);
+      const stops = unpackStops(operation.stops, byId, nav.grid);
       if (start && !start.final && !stops.some(stop => stop.id === start.id)) stops.unshift({ ...start, at: scenePoint(operation.origin.at) });
       selectedStops = withFinal(stops, argos.final);
       nav.set(selectedStops, false);
@@ -88,6 +86,20 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       return departure.begin();
     }
     const laps = argosLaps(run, argos.final, returnToEuljiro, emit, () => activePlan, canFinish);
+    checkpoint = () => ({
+      deployment, plan: activePlan, returning: departure.returning, completed,
+      stops: packStops(nav.stops, nav.grid), selected: packStops(selectedStops, nav.grid),
+      visited: packStops(visitedPoints, nav.grid), scanned: presets.filter(place => run.scanned(place.id)).map(place => place.id),
+    });
+    resume = saved => {
+      deployment = saved.deployment;
+      activePlan = saved.plan;
+      selectedStops = unpackStops(saved.selected, byId, nav.grid);
+      visitedPoints.push(...unpackStops(saved.visited, byId, nav.grid));
+      const stops = saved.returning ? returnToEuljiro(saved.completed) : unpackStops(saved.stops, byId, nav.grid);
+      nav.set(stops, false);
+      run.resume(saved.scanned, stops[0], saved.returning);
+    };
     nav.onArrival = stop => {
       if (!stop.id) visitedPoints.push(stop);
       const plan = departure.take(stop);
@@ -153,7 +165,14 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     get activePlan() { return activePlan; },
     follow, open: () => mini.button.click(),
     close() { active = false; large.close(); },
-    start(operation) { active = true; if (operation && deploy) deploy(operation); else start?.(); start = undefined; },
+    checkpoint,
+    start(operation, saved) {
+      active = true;
+      if (saved && resume) resume(saved);
+      else if (operation && deploy) deploy(operation);
+      else start?.();
+      start = undefined;
+    },
     draw(now) {
       const returning = departure?.returning;
       const label = progress ? roundLabel(progress.count, returning, completed) : '';

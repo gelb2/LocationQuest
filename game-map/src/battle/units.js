@@ -372,7 +372,7 @@ export function stockUnits(renderer, models) {
       for (const unit of await assembled) if (unit && !stopped) await warm(unit);
     },
     next() {
-      for (const entry of [...first[1], ...waveRoster(fleet, field.seed, 2).flat()]) if (!kinds.has(entry.spec.id)) pending.set(entry.spec.id, entry);
+      for (const entry of [...first[1], ...waveRoster(fleet, field.seed, models.wave + 1).flat()]) if (!kinds.has(entry.spec.id)) pending.set(entry.spec.id, entry);
       for (const [kind, specs] of Object.entries(fleet)) for (const spec of specs) if (!kinds.has(spec.id)) pending.set(spec.id, { kind, spec });
       void preload();
     },

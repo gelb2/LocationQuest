@@ -16,7 +16,7 @@ export function openArgos({ field, library, frame, city, query, position, gunPit
   const view = argosHud(sound.radio);
   let storage, last, elapsed = 0, travelled = field.stats.driven, raised = false;
   try { storage = window.localStorage; } catch {}
-  const reset = query.get('argos') === 'reset';
+  const reset = query.get('argos') === 'reset' && !window.history.state?.mapRecovery;
   const history = journal(storage, reset);
   view.record = history.append;
   window.addEventListener('pagehide', history.flush, { signal });

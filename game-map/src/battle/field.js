@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
 import * as THREE from 'three';
-import { fordBlend, fordDepth, fordPhase, fordSpeed, fordSupport, mayFord, trackSeats } from './ford.js';
+import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, trackSeats } from './ford.js';
 import { orbit } from './camera-motion.js';
 import { hooks } from './hooks.js';
 import { wireDecks } from './decks.js';
@@ -41,7 +41,7 @@ export function wireField(renderer, world, start, flight) {
   const streets = wireStreets(renderer, world);
   wireDrivers();
   const worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' });
-  wireRoads(world, worker);
+  wireRoads(world, worker, start?.wave);
 
   hooks.keepTile = tile => field.keepRuins(tile);
   hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.openStreets(tile); field.closeRoads(); field.mapOpened?.(tile); };
@@ -106,7 +106,7 @@ export function wireField(renderer, world, start, flight) {
   }
   field.tankSpeed = () => wetAhead || ford.phase > 0 ? fordSpeed : 1;
   field.fordHeight = (land, dt) => {
-    const p = tankRoot.position, wet = field.waterDepth(p.x, p.z) > 0;
+    const p = tankRoot.position, wet = fordDepthAt(field, p.x, p.z, p.y) > 0;
     if (wet) {
       const surface = field.waterY(p.x, p.z);
       if (!ford.wet) floor = land;
@@ -118,7 +118,7 @@ export function wireField(renderer, world, start, flight) {
     const blend = fordBlend(ford.phase), dry = wet ? floor : land;
     return dry + (ford.surface - fordDepth - dry) * blend;
   };
-  const bank = (x, z) => field.waterDepth(x, z) < 0 ? field.height(x, z, tankRoot.position.y + 1) : -Infinity;
+  const bank = (x, z) => fordDepthAt(field, x, z, tankRoot.position.y + 1) < 0 ? field.height(x, z, tankRoot.position.y + 1) : -Infinity;
   field.fordSupport = (pitch, roll) => {
     if (!ford.phase && !wetAhead) return -Infinity;
     const p = tankRoot.position;

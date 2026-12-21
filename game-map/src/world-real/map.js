@@ -90,7 +90,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     function prepareBattleModels() {
       if (view.has('debug') && view.get('parts') === '1') return;
       return modelLoading ??= import('../battle/unit-preparation.js').then(({ prepareUnits }) => {
-        const models = prepareUnits();
+        const models = prepareUnits(tiles.recovery?.start);
         lifetime.defer(models.dispose);
         return models;
       });
@@ -126,7 +126,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       : battleStart(world.frame, { ...tiles, center: tiles.at })));
     if (start && tiles.recovery?.start && tiles.recovery.region !== tiles.region) {
       const [dx, dz] = world.frame.shift(tiles.recovery.region), [x, z] = start.at;
-      start = { at: [x + dx, z + dz], yaw: start.yaw };
+      start = { ...start, at: [x + dx, z + dz] };
     }
     if (tiles) {
       ground = world.ground;

@@ -71,6 +71,18 @@ export function argosRun(places, storage, send, reset, canFinish) {
       return passed;
     },
     scanned(id) { return states.get(id)?.scanned === true; },
+    resume(scanned, goal, returning) {
+      for (const place of places) {
+        if (!scanned.includes(place.id)) continue;
+        const state = states.get(place.id);
+        state.inside = state.scanned = true;
+        // 화면과 함께 사라진 도착 로그가 끝나야 다음 경로를 받을 수 있다.
+        if (place.id === goal?.id && (returning || place.final)) {
+          event(place, 'enter');
+          event(place, 'scanned');
+        }
+      }
+    },
     lap(plan, count) {
       progress.count = Math.max(progress.count + 1, count ?? 0);
       progress.lastPlan = plan;

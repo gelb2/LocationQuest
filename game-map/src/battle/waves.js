@@ -22,8 +22,8 @@ export function attackDelay(low, high, level, roll) {
   return low * a * (1 - roll) + high * b * roll;
 }
 
-export function waveQueue(plan = number => waveLevel(number).groups) {
-  let number = 0, group = 0, groups, upcoming, pending, began, firstAt, started, attempted, finishedAt = -Infinity;
+export function waveQueue(plan = number => waveLevel(number).groups, resume = 1) {
+  let number = Math.max(0, resume - 1), group = 0, groups, upcoming, pending, began, firstAt, started, attempted, finishedAt = -Infinity;
   let upcomingNumber;
   function next(wanted = number + 1) {
     if (wanted !== upcomingNumber || !upcoming) { upcomingNumber = wanted; upcoming = plan(wanted); }

@@ -67,7 +67,7 @@ function reachFrom(net, x, z, up) {
 /** 고가 위에 서 있는지. */
 const raised = ({ x, y, z }) => Boolean(field.deckAt(x, z, y + .5)?.topAt);
 
-export function wireRoads(world, worker) {
+export function wireRoads(world, worker, resumeWave) {
   const nets = {}, trees = {};
   let asked = 0, done = 0, waiting = false, centre, signature = '', stale = true;
   worker.onmessage = ({ data: { id, out } }) => {
@@ -157,7 +157,7 @@ export function wireRoads(world, worker) {
     const at = trace && performance.now(), groups = waveRoster(fleet, field.seed, number);
     trace?.cost('roster', at);
     return groups;
-  }), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
+  }, resumeWave), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
   const ball = new THREE.Sphere(), sight = new THREE.Vector3(), attackers = new Set();
   const front = 100 * Math.PI / 180;
   let retryAt = 0, requested = false;

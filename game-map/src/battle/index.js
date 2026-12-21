@@ -28,6 +28,8 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, f
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
+  let recovery = start?.navigation;
+  if (start?.seed) field.seed = start.seed;
   const trace = field.spawnTrace = debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined;
   const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart ? { roll() {}, collect() {} } : stockUnits(renderer, models);
   layer(scene);
@@ -253,7 +255,10 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, f
     position,
     previewLights(on) { tankRoot.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
-    get recoveryStart() { return { at: this.point, yaw: tankRoot.rotation.y }; },
+    get recoveryStart() {
+      return { at: this.point, yaw: tankRoot.rotation.y, wave: field.waves.number,
+        seed: field.seed, navigation: navigation.checkpoint?.() };
+    },
     activate() {
       if (!continued) { continued = true; units.next?.(); }
       for (const object of [tankRoot, enemyGroup, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
@@ -262,8 +267,9 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, f
       hud.show();
       hooks.ahead = field.navigation.ahead;
       argos.start();
-      if (operation) argos.deploy(operation);
-      navigation.start(operation);
+      if (operation && !recovery) argos.deploy(operation);
+      navigation.start(operation, recovery);
+      recovery = undefined;
       operation = undefined;
       contacts.show(true);
       lockOverlay.show(true);

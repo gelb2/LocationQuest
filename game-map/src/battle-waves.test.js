@@ -4,6 +4,19 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { attackDelay, kinds, waveLevel, waveQueue, waveRoster } from './battle/waves.js';
 
+test('화면을 복구할 때 진행 중이던 웨이브의 첫 무리부터 준비한다', () => {
+  const calls = [];
+  const queue = waveQueue(n => { calls.push(n); return waveLevel(n).groups; }, 17);
+  assert.deepEqual(queue.upcoming(), waveLevel(17).groups[0]);
+  const numbers = [];
+  queue.step(0, 0, (_kind, _level, _i, _n, number) => { numbers.push(number); return true; });
+  assert.deepEqual(calls, [17]);
+  assert.equal(queue.number, 17);
+  assert.deepEqual([...new Set(numbers)], [17]);
+  const beginning = waveQueue(undefined, 0);
+  assert.deepEqual(beginning.upcoming(), waveLevel(1).groups[0]);
+});
+
 test('웨이브 편성, 두 무리의 크기, 6단계 상한', () => {
   const counts = [[3, 4, 2, 1], [4, 5, 3, 2], [5, 6, 3, 2], [6, 7, 4, 3], [7, 7, 5, 3], [8, 7, 5, 4]];
   for (const [i, expected] of counts.entries()) {

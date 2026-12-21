@@ -3,10 +3,49 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { fordBlend, fordDepth, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
+import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
 import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute } from './battle/navigation-graph.js';
+import { avoidBlock, bridgePoint } from './battle/bridge-route.js';
+
+test('같은 자리에서 다리 위는 주행하고 다리 아래 물에서는 도하한다', () => {
+  const field = { waterDepth: () => 3.5, deckAt: (x, z, y) => y > 24 && Math.abs(x - 3851) < 8 && z < -1540 };
+  assert.equal(fordDepthAt(field, 3851, -1558, 26.1), -1);
+  assert.equal(fordDepthAt(field, 3851, -1558, 0.5), 3.5);
+  assert.equal(fordDepthAt(field, 3821, -1558, 26.1), 3.5);
+});
 import { gwangjuPresets, destinationQuery, manualSteering, visitOrder } from './battle/navigation-stops.js';
+
+test('긴 길 복귀 때 길 점 옆의 낮은 경사로를 타고 위를 지나는 고가는 고르지 않는다', () => {
+  const deck = points => ({
+    isDeck: true, lasting: true, state: 'intact',
+    rows: points.map(([x, z, y]) => ({ l: [x - 8.5, z], r: [x + 8.5, z], y })),
+  });
+  const ramp = deck([[3824.97, -1348.02, 20.07], [3829.78, -1387, 22.23], [3830.99, -1396.75, 22.77]]);
+  const high = deck([[3818.51, -1430.06, 28.84], [3818.93, -1397.98, 28.97]]);
+  const cross = deck([[3790, -1398, 20], [3840, -1398, 20]]);
+  const path = [[3813.6, -1349.1], [3818.6, -1398.1], [3824.6, -1436.1], [3949.6, -2396.1]];
+  const field = { hanAt: (_, z) => z < -1540, cellOf: () => [high, cross, ramp] };
+  const entry = bridgePoint(path, 0, { x: 3805, y: 20, z: -1280 }, field);
+  assert.ok(Math.hypot(entry[0] - 3825, entry[1] + 1348) < 1);
+  const next = bridgePoint(path, 1, { x: 3825, y: 20, z: -1348 }, field);
+  assert.ok(Math.hypot(next[0] - 3831, next[1] + 1397) < 1);
+  assert.equal(bridgePoint(path, 0, { x: 3813, y: 6, z: -1347 }, field), undefined);
+  assert.equal(bridgePoint(path, 0, { x: 3813, y: 20, z: -1347 }, { ...field, hanAt: () => false }), undefined);
+  ramp.state = 'gone';
+  assert.equal(bridgePoint(path, 1, { x: 3825, y: 20, z: -1348 }, field), undefined);
+});
+
+test('같은 물가에서 다시 막히면 한 자리의 우회 범위만 넓힌다', () => {
+  const bans = [];
+  avoidBlock(bans, 3, 3, true);
+  assert.deepEqual(bans, [[3, 3, 24]]);
+  for (let i = 0; i < 5; i++) avoidBlock(bans, 4, 4, true);
+  assert.deepEqual(bans, [[4, 4, 42]]);
+  for (let i = 1; i < 6; i++) avoidBlock(bans, 100 * i, 4, false);
+  assert.equal(bans.length, 4);
+  assert.deepEqual(bans[0], [200, 4, 6]);
+});
 import { bridgeGrade } from './mapped/bridge-grade.js';
 import { groundSampler } from './mapped/spatial.js';
 import { tileFrame } from './mapped/tile-index.js';
