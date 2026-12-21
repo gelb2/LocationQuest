@@ -4,8 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from verification.cheat.route_memory import memory_section
 from verification.cheat.run import (ALL_CASES, BROWSERS, CASES, FIRST, HOME_SHOTS, LAP_STEPS, PARK, ROOT,
-                                    ROUTES, SHOTS, digest, evaluate, run_on_server, write)
+                                    ROUTES, SHOTS, digest, evaluate, report, run_on_server, write)
 
 
 def lap(name):
@@ -59,6 +60,44 @@ def lap(name):
 
 
 class Gate(unittest.TestCase):
+    def test_recorded_peak_and_interrupted_route_in_final_report(self):
+        write(self.out / 'chrome.json', dict(results=[dict(id='loop', title='짧은 길', status='running',
+              conditions={}, captures=[], errors=[], evidence=[], memoryFile='../other.ndjson')]))
+        (self.out / 'chrome-loop-memory.ndjson').write_text(
+            json.dumps(dict(ms=900, pids=[dict(role='gpu', footprintBytes=3 * 2**30)])))
+        checks = {key: dict(status='failed') for key in ('chrome', 'webkit', 'home-chrome', 'home-webkit',
+                                                        'frames-current', 'frames-baseline', 'seoul')}
+        report(self.out, dict(passed=False, revision='test', audible=True, checks=checks))
+        text = (self.out / 'index.html').read_text()
+        self.assertIn('중단 · 미통과', text)
+        self.assertIn('0.9초에 최대 3,072MiB', text)
+        self.assertNotIn('other.ndjson', text)
+
+    def test_route_memory_preserves_gaps_and_last_known_game_time(self):
+        path = self.out / 'chrome-loop-memory.ndjson'
+        self.assertIn('측정하지 못했습니다', memory_section(path))
+        sample = dict(ms=0, pids=[dict(role='gpu', footprintBytes=2**20)])
+        peak = dict(ms=4000, game=dict(ms=1000, driven=12345),
+                    pids=[dict(role='gpu', footprintBytes=7 * 2**30), dict(role='gpu', footprintBytes=2**30),
+                          dict(role='web', footprintBytes=12 * 2**30)])
+        data = [sample, peak, dict(ms=8000, pids=None), dict(sample, ms=12000), dict(sample, ms=24000)]
+        path.write_text(''.join(json.dumps(row) + '\n' for row in data) + '{"ms":')
+        graph = memory_section(path)
+        self.assertIn('4.0초에 최대 7,168MiB', graph)
+        self.assertIn('1.0초에 주행 거리 12.35km', graph)
+        self.assertIn('표본 4/6개', graph)
+        self.assertEqual(graph.count('<circle'), 4)
+        self.assertEqual(graph.count('stroke-width="2"'), 1)
+
+    def test_route_memory_does_not_follow_links_or_take_rss_for_footprint(self):
+        path = self.out / 'webkit-loop-memory.ndjson'
+        path.write_text(json.dumps(dict(ms=0, pids=[dict(role='gpu', rssKiB=6e6, footprintBytes='<img>')])))
+        self.assertNotIn('<svg', memory_section(path))
+        other = self.out / 'chrome-loop-memory.ndjson'
+        other.symlink_to(path)
+        path.write_text(json.dumps(dict(ms=0, pids=[dict(role='gpu', footprintBytes=2**20)])))
+        self.assertNotIn('<svg', memory_section(other))
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

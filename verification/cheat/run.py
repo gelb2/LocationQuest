@@ -14,6 +14,11 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
+if __package__:
+    from .route_memory import memory_section
+else:
+    from route_memory import memory_section
+
 ROOT = Path(__file__).resolve().parents[2]
 BROWSERS = ('chrome', 'webkit')
 HOMES = {'home-' + engine: engine for engine in BROWSERS}
@@ -400,8 +405,13 @@ def report(out, summary):
         except (OSError, ValueError, KeyError):
             continue
         for row in rows:
-            parts.append('<h2>' + esc(engine + ' · ' + row['title'] + ' · ' + labels[row['status']]) + '</h2>')
+            status = labels[row['status']]
+            if row['status'] == 'running' and summary['checks'][engine]['status'] == 'failed':
+                status = '중단 · 미통과'
+            parts.append('<h2>' + esc(engine + ' · ' + row['title'] + ' · ' + status) + '</h2>')
             parts.append('<p>시작 조건 ' + esc(json.dumps(row['conditions'], ensure_ascii=False)) + '</p>')
+            if row['id'] in ROUTES:
+                parts.append(memory_section(out / f"{engine}-{row['id']}-memory.ndjson"))
             for shot in row['captures']:
                 parts.append('<figure><img loading="lazy" alt="' + esc(shot['label']) + '" src="' +
                              esc(Path(shot['file']).name) + '"></figure>')
