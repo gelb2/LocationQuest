@@ -83,7 +83,7 @@ try {
     console.log(name, JSON.stringify(levels));
   };
   await synth.click();
-  await mix('합성 BGM', true, .3, .2);
+  await mix('합성 BGM', true, .65, .2);
   await synth.click();
   await mix('합성 BGM 정지', false, 0, 1);
   await page.waitForFunction(() => window.__lq.audio.lib.defs.has('LoFiBGM'));
@@ -97,15 +97,15 @@ try {
   await file.click();
   resume();
   await page.waitForFunction(() => window.__lq.audio.fileBgm);
-  await mix('파일 BGM', true, .3, .2);
+  await mix('파일 BGM', true, .65, .2);
   await file.click();
   await mix('파일 BGM 정지', false, 0, 1);
   const player = on => page.evaluate(playing => window.dispatchEvent(new CustomEvent('lq:music-playing', { detail: playing })), on);
   await player(true);
-  await mix('유튜브 재생 신호', true, .3, .2);
+  await mix('유튜브 재생 신호', true, .65, .2);
   await synth.click();
   await player(false);
-  await mix('유튜브 정지 중 합성 재생', true, .3, .2);
+  await mix('유튜브 정지 중 합성 재생', true, .65, .2);
   await synth.click();
   await mix('음악 정지', false, 0, 1);
 

@@ -3,10 +3,12 @@
 // 소리 이름은 원본 함수 이름에서 play 를 뺀 것이다(CannonBlast, ShellWhoosh, ImpactExplosion …). 파일 형식은 audio/README.md.
 import { HeavyTankAudio } from './synth.js';
 import { SoundLibrary } from './library.js';
+import { MUSIC_DUCK_GAIN, MUSIC_DUCK_HOLD_MS, MUSIC_DUCK_RELEASE_MS } from './music-duck.js';
 
 // 압축기 뒤에서 줄여야 곡을 틀었을 때도 정한 크기 비율이 나온다.
 const UNDER_MUSIC = 0.2;
-const BLAST_UNDER_MUSIC = 0.3;
+const BLAST_UNDER_MUSIC = 0.65;
+const MUSIC_DUCK_ATTACK = .015;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -21,6 +23,12 @@ class GameAudio extends HeavyTankAudio {
     this._hitAt = {};
     this._casings = [];
     this.musicBus = null;
+    this.duckEnd = -Infinity;
+    this.duckAttackEnd = 0;
+    this.duckFrom = 1;
+    this.duckBlast = level => {
+      if (level >= .04) this._duckMusic();
+    };
     this._forceSynth = false;
     this.mix = { music: 0.8, sfx: 1, musicMute: false, sfxMute: false };
     try { Object.assign(this.mix, JSON.parse(localStorage.getItem('lq-game-mode-sound') ?? '{}')); } catch { /* 저장값이 없거나 깨짐: 기본값 */ }
@@ -44,7 +52,8 @@ class GameAudio extends HeavyTankAudio {
     super.init();
     if (this.ctx && !this.musicBus) {
       this.musicBus = this.ctx.createGain();
-      this.musicBus.connect(this.ctx.destination);
+      this.musicDuck = this.ctx.createGain();
+      this.musicBus.connect(this.musicDuck).connect(this.ctx.destination);
       this._applyMix();
       // 소리 파일은 첫 클릭을 기다리지 않고 로딩 중에 푼다. 늦으면 첫 몇 초 동안 원본 합성음이 대신 난다.
       this.lib.decodeAll();
@@ -79,12 +88,42 @@ class GameAudio extends HeavyTankAudio {
 
   _file(name, opts) { return !this._forceSynth && this.lib.play(name, opts); }
 
-  playCannonBlast(i = 0, at) { if (!this._file('CannonBlast', { at, bus: this.blast?.input })) super.playCannonBlast(i); }
+  _duckMusic() {
+    if (!this.underMusic || this.modeGain === 0 || this.mix.sfxMute || !this.mix.sfx || this.ctx?.state !== 'running') return;
+    if (this.playerPlaying) window.dispatchEvent(new Event('lq:music-duck'));
+    if (!this.fileBgm && !this.bgmOn) return;
+    const now = this.ctx.currentTime, gain = this.musicDuck.gain;
+    const hold = MUSIC_DUCK_HOLD_MS / 1000, release = MUSIC_DUCK_RELEASE_MS / 1000;
+    let level = MUSIC_DUCK_GAIN;
+    if (now < this.duckAttackEnd) {
+      const part = clamp((this.duckAttackEnd - now) / MUSIC_DUCK_ATTACK, 0, 1);
+      level += (this.duckFrom - level) * part;
+    } else if (now > this.duckEnd) {
+      level += (1 - level) * clamp((now - this.duckEnd) / release, 0, 1);
+      this.duckFrom = level;
+      this.duckAttackEnd = now + MUSIC_DUCK_ATTACK;
+    }
+    this.duckEnd = now + hold;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(level, now);
+    if (this.duckAttackEnd > now) gain.linearRampToValueAtTime(MUSIC_DUCK_GAIN, this.duckAttackEnd);
+    gain.setValueAtTime(MUSIC_DUCK_GAIN, this.duckEnd);
+    gain.linearRampToValueAtTime(1, this.duckEnd + release);
+  }
+
+  _blastFile(name, at, gain) {
+    return this._file(name, { at, gain, bus: this.blast?.input, onStart: this.duckBlast });
+  }
+
+  playCannonBlast(i = 0, at) { if (!this._blastFile('CannonBlast', at)) { super.playCannonBlast(i); this._duckMusic(); } }
   playShellWhoosh(delaySec = 0.08, at) { if (!this._file('ShellWhoosh', { at, delay: delaySec })) super.playShellWhoosh(delaySec); }
   playImpactExplosion(intensity = 1.0, at) {
     const weak = intensity < 1.0;
     const gain = clamp(intensity / (weak ? 0.6 : 1.4), 0.5, 1.5);
-    if (!this._file(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', { at, gain, bus: this.blast?.input })) super.playImpactExplosion(intensity);
+    if (!this._blastFile(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', at, gain)) {
+      super.playImpactExplosion(intensity);
+      this._duckMusic();
+    }
   }
   playAGLShot(at) { if (!this._file('AGLShot', { at })) super.playAGLShot(); }
   playFlameBurst(at) { if (!this._file('FlameBurst', { at })) super.playFlameBurst(); }
@@ -144,15 +183,16 @@ class GameAudio extends HeavyTankAudio {
     clearTimeout(pass.quiet);
     if (pass.loop) pass.quiet = setTimeout(() => { pass.loop?.stop(); pass.loop = null; }, 250);
   }
-  playMissileLaunch(at) { if (!this._file('MissileLaunch', { at, bus: this.blast?.input })) super.playMissileLaunch(); }
+  playMissileLaunch(at) { if (!this._blastFile('MissileLaunch', at)) { super.playMissileLaunch(); this._duckMusic(); } }
   playHatchSound(isOpen = true) { if (!this._file(isOpen ? 'HatchSound_open' : 'HatchSound_close')) super.playHatchSound(isOpen); }
   // 차 밟기, 건물 조각, 건물 붕괴는 합성음으로 대신하지 않는다(울리는 음이 있다).
   playVehicleCrush(isHeavy = false, at) { this._file(isHeavy ? 'VehicleCrush_large' : 'VehicleCrush_small', { at }); }
   playBuildingChip(at) { this._file('BuildingChip', { at }); }
   playBuildingCollapse(isTall = false, at) {
-    this._file(isTall ? 'BuildingCollapse_tall' : 'BuildingCollapse_low', { at });
+    if (this.underMusic) this._blastFile(isTall ? 'BuildingCollapse_tall' : 'BuildingCollapse_low', at);
+    else this._file(isTall ? 'BuildingCollapse_tall' : 'BuildingCollapse_low', { at });
   }
-  playEnemyCannon(vol = 0.45, at) { if (!this._file('EnemyCannon', { at, gain: vol / 0.45, bus: this.blast?.input })) super.playEnemyCannon(vol); }
+  playEnemyCannon(vol = 0.45, at) { if (!this._blastFile('EnemyCannon', at, vol / 0.45)) { super.playEnemyCannon(vol); if (vol >= .04) this._duckMusic(); } }
   playEnemyMG(vol = 0.22, at) { if (!this._file('EnemyMG', { at, gain: vol / 0.22 })) super.playEnemyMG(vol); }
   playArmorRicochet(isHeavy = false, at) { if (!this._file('BulletHit_metal', isHeavy ? { at, gain: 1.5, rate: 0.62 } : { at })) super.playArmorRicochet(isHeavy); }
   playJetFlyby(at) { if (!this._file('JetFlyby', { at })) super.playJetFlyby(); }
