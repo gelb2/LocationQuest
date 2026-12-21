@@ -1,9 +1,10 @@
-"""정본: design/BATTLE-CANON.md — 치트 검증판. npm run check:cheat [-- --all-seoul]"""
+"""정본: design/BATTLE-CANON.md — 치트 검증판. npm run check:cheat [-- --all-seoul --all-routes]"""
 import argparse
 from datetime import datetime, timezone
 import hashlib
 import html
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -16,9 +17,20 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 BROWSERS = ('chrome', 'webkit')
 CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'journal', 'journal-touch', 'loop', 'lab')
+ALL_CASES = (*CASES[:-1], 'loop-middle', 'loop-long', 'lab')
+FIRST, HONGDAE, PARK, FINAL = 'euljiro_3ga', 'hongdae_daeheung', 'han_river_park', 'sillim_dong'
+ROUTES = {
+    'loop': ('short', [FIRST, HONGDAE, FINAL]),
+    'loop-middle': ('middle', [FIRST, 'sinchon_yonsei_univ', HONGDAE, PARK, FINAL]),
+    'loop-long': ('long', [FIRST, 'samcheong_dong', 'anam_korea_univ', 'hoegi_kyunghee_univ',
+                           'seongsu_dong', 'gangnam_teheran', 'itaewon', 'sinchon_yonsei_univ',
+                           HONGDAE, 'magok_district', PARK, FINAL]),
+}
+LAP_STEPS = ['첫 출발', '신림동 클리어', '을지로 재출발', '다음 회차 300m 주행']
 SHOTS = {'explore': ['mix', '3d'], 'gwangju': ['view', 'drive'], 'argos': ['plan', 'view', 'drive'],
          'shared': ['map', 'battle'], 'streets': ['night'], 'journal': ['live', 'radio', 'log', 'book'],
-         'journal-touch': ['portrait', 'landscape'], 'loop': ['clear', 'return', 'next'], 'lab': ['units']}
+         'journal-touch': ['portrait', 'landscape'], 'lab': ['units'],
+         **{name: ['clear', 'return', 'next'] for name in ROUTES}}
 TILES = ('-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5',
          '-20_4', '-20_3', '-20_2', '-20_1', '-21_1', '-21_2', '-19_3')
 
@@ -63,14 +75,64 @@ def invoke(args, *, cwd=ROOT, env=None, timeout=1800, log=None, nested=False):
                 proc.wait()
 
 
-def browser_evidence(out, engine):
+def lap_evidence(row):
+    """브라우저가 통과로 적었어도 실제 경유·기록·다음 주행이 빠지면 반려한다."""
+    route, order = ROUTES[row['id']]
+    next_route, next_stops = ROUTES['loop' if route == 'long' else 'loop-long']
+    conditions = row['conditions']
+    require(conditions['route'] == route and conditions['rate'] == 32 and conditions['seed'] == 2, route + ' 시작 조건 불일치')
+    require([item['step'] for item in row['evidence']] == LAP_STEPS, route + ' 주행 표본 누락·반복')
+    samples = [item['actual'] for item in row['evidence']]
+    start, clear, depart, moved = samples
+    for s in samples:
+        require(s['errors'] == [] and s['lost'] is False and s['early'] is False and s['trail']['fault'] is None,
+                route + ' 주행 오류·조기 도착')
+        require(all(math.isfinite(s[key]) for key in ('x', 'z', 'driven', 'frame', 'clock')), route + ' 관측값 오류')
+    for a, b in zip(samples, samples[1:]):
+        require(all(b[key] > a[key] for key in ('clock', 'driven', 'frame')) and b['trail']['frames'] > a['trail']['frames'],
+                route + ' 이동·렌더링 기록 누락')
+    require(start['stops'] == order and start['plan'] == route and start['loops'] == start['count'] == 0
+            and start['chapters'] == [1] and start['visits'] == {} and start['scans'] == [], route + ' 출발 경로·저장 불일치')
+    for s in samples[1:]:
+        require(s['loops'] == s['count'] == 1 and all(s['visits'].get(k, 0) > 0 for k in order)
+                and [k for k in s['scans'] if k in order] == order,
+                route + ' 스캔·방문·회차 누락')
+    for s, wanted in ((clear, order), (depart, [*order, FIRST])):
+        stops = s['trail']['stops']
+        require([p['id'] for p in stops] == wanted, route + ' 경유지 누락·순서 불일치')
+        previous = -1
+        for p in stops:
+            require(previous < p['at'] <= s['clock'] and math.isfinite(p['x']) and math.isfinite(p['z']),
+                    p['id'] + ' 방문 시각·위치 누락')
+            previous = p['at']
+            tier = 'CORE' if p['id'] in ROUTES['loop'][1] else 'TRANSIT' if p['id'] == PARK else 'PASS_THROUGH'
+            require(p['tier'] == tier and p['held'] is (tier == 'CORE'), p['id'] + ' 정차·통과 불일치')
+    require(clear['stops'] == [FIRST] and '1회차 클리어' in clear['round'] and '최종 신림동' not in clear['destination']
+            and sorted(clear['chapters']) == list(range(1, 9)), route + ' 엔딩·복귀 누락')
+    events = depart['trail']['events']
+    tail = events[-5:]
+    require(sum(e['name'] == 'reboot' for e in events) == 1
+            and [e['name'] for e in tail] == ['reboot', 'loop', 'euljiro-ready', 'route-selected', 'route-printed']
+            and tail[0]['count'] == tail[1]['count'] == 1 and tail[3]['token'] == tail[4]['token'] > 0,
+            route + ' 재기동·다음 길 출력 순서 오류')
+    require(depart['stops'] == next_stops[1:] and depart['trail']['stops'][:-1] == clear['trail']['stops'],
+            route + ' 을지로 재출발 누락')
+    for s in (depart, moved):
+        require(s['plan'] == next_route and s['stops'][-1] == FINAL and s['visits'][FIRST] == 2 and '2회차 진행 중' in s['round']
+                and sorted(s['chapters']) == list(range(1, 12)), route + ' 다음 회차·열람 기록 누락')
+    require(math.hypot(moved['x'] - depart['x'], moved['z'] - depart['z']) >= 300, route + ' 다음 회차 300m 미달')
+
+
+def browser_evidence(out, engine, all_routes=False):
     report = json.loads((out / (engine + '.json')).read_text())
     require(report['engine'] == engine, '브라우저 불일치')
     rows = report['results']
-    require([r['id'] for r in rows] == list(CASES), '경로 누락·반복')
+    require([r['id'] for r in rows] == list(ALL_CASES if all_routes else CASES), '경로 누락·반복')
     for row in rows:
         name = row['id']
         require(row['status'] == 'passed' and not row['errors'] and row['evidence'] and row['captures'], name + ' 실패·미실행')
+        if name in ROUTES:
+            lap_evidence(row)
         require([s['label'] for s in row['captures']] == SHOTS[name], name + ' 장면 누락·반복')
         for shot in row['captures']:
             path = out / shot['file']
@@ -101,7 +163,11 @@ def run_on_server(origin, out):
     url = urlsplit(origin)
     require(url.scheme == 'http' and url.hostname == '127.0.0.1' and url.port, '시험 서버만 사용')
     plan = json.loads((out / 'plan.json').read_text())
-    tasks = [(engine, ['verification/cheat/play.mjs', origin, str(out), engine], 900) for engine in BROWSERS]
+    all_routes = plan['allRoutes']
+    require(type(all_routes) is bool and plan['cases'] == list(ALL_CASES if all_routes else CASES), '검증판 실행 계획 불일치')
+    options = ['--all-routes'] if all_routes else []
+    tasks = [(engine, ['verification/cheat/play.mjs', origin, str(out), engine, *options],
+              4200 if all_routes else 900) for engine in BROWSERS]
     all_seoul = plan['allSeoul']
     tasks.append(('seoul', ['verification/check-seoul-stream.mjs', origin, str(out / 'seoul'),
                             *(['--all'] if all_seoul else TILES)], 5400 if all_seoul else 600))
@@ -116,7 +182,7 @@ def run_on_server(origin, out):
                 tiles = json.loads((ROOT / 'game-map/public/cities/seoul/tiles/index.json').read_text())['tiles']
                 count = streamed(out / 'seoul', tiles if all_seoul else TILES)
             else:
-                count = browser_evidence(out, task)
+                count = browser_evidence(out, task, all_routes)
             checks[task] = {'status': 'passed', 'count': count}
         except Exception as error:
             checks[task] = {'status': 'failed', 'reason': str(error)[:400]}
@@ -142,7 +208,7 @@ def frames(out, mode):
     return {'status': 'passed', 'count': len(BROWSERS) * 3}
 
 
-def evaluate(out, web, expected, matched=None):
+def evaluate(out, web, expected, matched=None, *, all_routes=False):
     result = {}
     try:
         states = json.loads((out / 'game.json').read_text())
@@ -151,7 +217,7 @@ def evaluate(out, web, expected, matched=None):
     for task in [*BROWSERS, 'seoul']:
         state = states.get(task, {'status': 'pending'})
         try:
-            count = streamed(out / 'seoul', expected) if task == 'seoul' else browser_evidence(out, task)
+            count = streamed(out / 'seoul', expected) if task == 'seoul' else browser_evidence(out, task, all_routes)
             require(state == {'status': 'passed', 'count': count}, task + ' 실행 근거 불일치')
         except Exception as error:
             if state.get('status') != 'failed':
@@ -218,6 +284,7 @@ def report(out, summary):
 def main():
     parser = argparse.ArgumentParser(description='한 번에 탐색·게임·서울 조각·퀘스트·사진·프레임을 검증합니다.')
     parser.add_argument('--all-seoul', action='store_true', help='기본 신길과 인근 17조각 대신 서울 전 조각을 그립니다.')
+    parser.add_argument('--all-routes', action='store_true', help='Chrome과 WebKit에서 서울 짧은 길·중간 길·긴 길의 클리어와 2회차를 검사합니다.')
     args = parser.parse_args()
     # No production credentials, caches or user saves in this clone. Build exactly the recorded revision.
     head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
@@ -233,7 +300,8 @@ def main():
     matched = None
     scratch = Path(tempfile.mkdtemp(prefix='lq-validation-'))
     source = scratch / 'checkout'
-    plan = {'revision': head, 'allSeoul': args.all_seoul, 'tiles': expected, 'cases': CASES, 'engines': BROWSERS,
+    plan = {'revision': head, 'allSeoul': args.all_seoul, 'allRoutes': args.all_routes,
+            'tiles': expected, 'cases': ALL_CASES if args.all_routes else CASES, 'engines': BROWSERS,
             'started': datetime.now(timezone.utc).isoformat(), 'temporaryClone': str(source),
             'cleanup': '실행 종료 직후 성공·실패·취소 모두 임시 복제본과 빌드 제거'}
     write(out / 'plan.json', plan)
@@ -266,9 +334,9 @@ def main():
             size = int(subprocess.check_output(['du', '-sk', scratch], text=True).split()[0]) * 1024
         finally:
             shutil.rmtree(scratch)
-        checks = evaluate(out, web, expected, matched)
+        checks = evaluate(out, web, expected, matched, all_routes=args.all_routes)
         passed = issue is None and all(v['status'] == 'passed' for v in checks.values()) and not scratch.exists()
-        summary = {'revision': head, 'passed': passed, 'checks': checks, 'failure': issue, 'temporaryBytes': size,
+        summary = {'revision': head, 'allRoutes': args.all_routes, 'passed': passed, 'checks': checks, 'failure': issue, 'temporaryBytes': size,
                    'removed': not scratch.exists(), 'seconds': round(time.monotonic() - begin, 1)}
         report(out, summary)
         print(json.dumps(summary, ensure_ascii=False))

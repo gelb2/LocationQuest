@@ -7,13 +7,18 @@ import { webkit } from 'playwright-core';
 import { launchBrowser } from '../browser.mjs';
 import { takeSlot } from '../../game-map/tools/capture-slot.mjs';
 import { plan } from './scenarios.mjs';
+import { extraLoops } from './argos-loop.mjs';
 
 const [address, out, engine, ...selection] = process.argv.slice(2);
 const { origin, hostname, protocol, port } = new URL(address);
 assert.ok(hostname === '127.0.0.1' && protocol === 'http:' && port && out);
 assert.ok(['chrome', 'webkit'].includes(engine));
-assert.ok(selection.every(id => plan.some(test => test.id === id)));
-const cases = plan.filter(test => !selection.length || selection.includes(test.id));
+const ids = selection.filter(id => id !== '--all-routes');
+const allRoutes = selection.includes('--all-routes');
+const available = plan.flatMap(test => test.id === 'loop' ? [test, ...extraLoops] : [test]);
+assert.ok(ids.every(id => available.some(test => test.id === id)), '알 수 없는 검사 경로');
+const cases = available.filter(test => (ids.length ? ids.includes(test.id) : plan.includes(test))
+  || allRoutes && test.conditions.route);
 const results = cases.map(({ id, title, conditions }) => ({ id, title, conditions, status: 'pending', evidence: [], captures: [], errors: [] }));
 assert.ok(results.length);
 mkdirSync(out, { recursive: true });
@@ -57,7 +62,10 @@ try {
     save();
     console.log(engine, row.id, row.title);
     let context, page;
-    const error = e => { if (row.errors.length < 25) { row.errors.push(String(e).slice(0, 700)); save(); } };
+    const error = e => {
+      if (row.status === 'passed') row.status = 'failed';
+      if (row.errors.length < 25) { row.errors.push(String(e).slice(0, 700)); save(); }
+    };
     const record = (step, actual) => { row.evidence.push({ step, actual }); save(); };
     const capture = async label => {
       const file = engine + '-' + row.id + '-' + label + '.jpg';
@@ -109,4 +117,4 @@ try {
     }
   }
 } finally { await browser?.close(); save(); }
-if (results.some(r => r.status !== 'passed')) process.exitCode = 1;
+if (results.some(r => r.status !== 'passed' || r.errors.length)) process.exitCode = 1;
