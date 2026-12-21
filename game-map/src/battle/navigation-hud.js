@@ -110,7 +110,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
         if (stop !== goal) { goal = stop; there = goal ? areas.at(...goal.at) : 0; }
         const next = nextDong(here, there, nav.paths.length > 0);
         const target = argos ? stop?.name || areas.name(there) : areas.name(next);
-        show(areas.name(here), target ?? '', target ? Math.round(nav.remaining / 100) : -1, argos && !stop?.final ? argos.final.name : '');
+        show(areas.name(here), target ?? '', target ? Math.round(nav.remaining / 100) : -1, argos && !stop?.final ? argos.final.name : '', nav.holding && Boolean(target));
       }
       mini.draw(now); large.draw(now);
     },
