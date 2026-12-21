@@ -80,6 +80,16 @@ const windowDepth = kind => {
  */
 export function facadeSkinMaterial(kind, library, detail) {
   const open = Boolean(kind.rect), geometry = open ? kind : { ...windows[1], id: 'none' };
+  const night = kind.id === 'curtain' ? `
+      // 같은 방의 유리칸은 함께 밝히고 창틀과 블라인드는 빛을 막는다.
+      vec2 windowPixel = vec2(fract(uvBay.x), 1. - fract(uvBay.y)) * ${size}.;
+      vec2 windowCell = floor(uvBay) * vec2(${columns}., -${rows}.) + floor(windowPixel / vec2(25., 42.));
+      float room = paneNoise(vec2(floor(windowCell.x / 3.), windowCell.y) + vRim.z * 37.);
+      totalEmissiveRadiance = emissive * vec3(.62, .57, .48) * pane * aGlass
+        * step(.60, room) * (.60 + .28 * shade) * (1. - .72 * cover);
+    ` : `
+      totalEmissiveRadiance = emissive * vec3(1., .72, .42) * pane * step(.52, fract(tenant * 7.3)) * (.35 + .75 * fract(tenant * 29.)) * (.72 + .28 * paneAt.y);
+    `;
   const material = new THREE.MeshStandardMaterial({ name: 'Facade ' + kind.id, map: windowTile(geometry), roughness: 1, metalness: 1, emissive: '#fff1bf', emissiveIntensity: 0, side: THREE.DoubleSide });
   material.userData.extraTextures = [detail];
   material.userData.skinned = true;
@@ -183,7 +193,7 @@ export function facadeSkinMaterial(kind, library, detail) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fc.a * (1. - aGlass) * (1. - aFrame * .3);')
       .replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
-      totalEmissiveRadiance = emissive * vec3(1., .72, .42) * pane * step(.52, fract(tenant * 7.3)) * (.35 + .75 * fract(tenant * 29.)) * (.72 + .28 * paneAt.y);
+      ${night}
       // 창호지는 빛을 받아 안쪽에서 환하다: 그늘에서도 따뜻한 상아색이 남는다.
       totalEmissiveRadiance += paperWindow * aGlass * vec3(.30, .25, .15);
     `)

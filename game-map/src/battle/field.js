@@ -21,7 +21,7 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 const feet = [[2.75, 4.45], [-2.75, 4.45], [5.05, -2.05], [-5.05, -2.05]];
 
-export function wireField(renderer, world, start) {
+export function wireField(renderer, world, start, flight) {
   field.tiles = new Map();
   field.layer = layer;
   field.tick = 0;
@@ -30,7 +30,8 @@ export function wireField(renderer, world, start) {
   field.weave = object => {
     const target = renderer.getRenderTarget();
     renderer.setRenderTarget(world.film.picture);
-    try { return renderer.compileAsync(object, camera, world.scene); } finally { renderer.setRenderTarget(target); }
+    const trace = field.spawnTrace, at = trace && performance.now();
+    try { return renderer.compileAsync(object, camera, world.scene); } finally { renderer.setRenderTarget(target); trace?.cost('tileCompile', at); }
   };
   wireTally(world);
   wireGround(world);
@@ -64,10 +65,10 @@ export function wireField(renderer, world, start) {
     object.material = ways.get(way);
   };
   field.lightTwins = () => { for (let i = pairs.length - 1; i >= 0; i--) if (!pairs[i][0].deref() || !pairs[i][1].deref()) pairs.splice(i, 1); for (const [from, to] of pairs) { const a = from.deref(), b = to.deref(); if (a && b) b.emissiveIntensity = a.emissiveIntensity; } };
-  hooks.joined = (tile, group) => {
+  hooks.joined = (tile, group, warming = flight) => {
     group.traverse(split);
     // 달리는 동안 새로 선 조각은 셰이더를 따로 엮은 뒤에 보인다. 그동안은 먼 땅이 대신한다.
-    if (field.ready && !group.userData.moving) { group.visible = false; field.weave(group).catch(() => {}).finally(() => { group.visible = true; }); }
+    if (field.ready && !warming && !group.userData.moving) { group.visible = false; field.weave(group).catch(() => {}).finally(() => { group.visible = true; }); }
     if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
   // 전투 코드가 준비되기 전에 선 조각을 잇는다.
   for (const tile of hooks.tiles.values()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }

@@ -52,7 +52,9 @@ assert.ok(Math.abs(Number(pixels.replaceAll(',', '')) - firstRatio(4, 1920 * 108
 const [short, middle, long] = value(battle, /짧은 길은 (\d+)곳, 중간 길은 (\d+)곳, 긴 길은 (\d+)곳/u, '서울 정류장 수').map(Number);
 assert.deepEqual([short, middle, long], argosPlans({ point: (x, z) => [x, z] }).plans.map(plan => plan.stops.length), '서울 정류장 수');
 
-const [percent] = value(battle, /포성[^.\n]+평소의 (\d+)%/u, '포성 음량').map(Number);
+const blastPercent = source => value(source, /포성 버스에서 평소의 (\d+)%/u, '음악 중 포성 음량').map(Number)[0];
+const percent = blastPercent(battle);
+assert.equal(blastPercent(read('../game-mode/README.md')), percent, '게임 모드 안내의 포성 음량');
 const audio = read('../game-mode/src/audio/index.js');
 const [gain] = value(audio, /^const BLAST_UNDER_MUSIC = ([\d.]+);$/mu, '포성 코드 음량').map(Number);
 assert.equal(percent / 100, gain, '포성 음량');

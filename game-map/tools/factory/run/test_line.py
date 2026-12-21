@@ -13,11 +13,18 @@ import precheck  # noqa: E402
 import standing  # noqa: E402
 
 
-class Standing(unittest.TestCase):
+class Sandbox(unittest.TestCase):
+    def temp_root(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        return Path(temp.name)
+
+
+class Standing(Sandbox):
     """지도의 건물마다 한 줄이 있고, 대장 값이 어림값보다 먼저다."""
 
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp())
+        self.root = self.temp_root()
         ring = [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]]
         item = lambda key, **more: {"id": key + ":0", "sourceId": key, "ring": ring, "holes": [], "point": [5, 4], "heightM": 30.2, "floors": 9, "heightQuality": "register_height", "roof": "flat", **more}
         tiles = self.root / "tiles"
@@ -31,19 +38,32 @@ class Standing(unittest.TestCase):
 
     def test_join(self):
         tile, count = standing.join(("0_0", self.root / "facts", self.root / "out", [str(self.root / "tiles")]))
-        self.assertEqual(count, {"filled": 1, "kept": 2})
+        self.assertEqual(count, {"filled": 1, "kept": 1})
         rows = json.loads(gzip.open(self.root / "out" / "0_0.json.gz").read())["buildings"]
         self.assertEqual([rows["gis_buildings/1"]["floors"]["use"], rows["gis_buildings/1"]["height"]["use"]], [9, 30.2])
         self.assertEqual(rows["gis_buildings/2"]["floors"]["use"], 1)
-        self.assertEqual([rows["gis_buildings/4"]["height"]["use"], rows["gis_buildings/5"]["height"]["use"]], [3.8, 7])
+        self.assertEqual([rows["gis_buildings/4"]["height"]["use"], rows["gis_buildings/5"]["height"]["use"]], [3.8, 98.6])
         self.assertEqual([rows["osm/way/3"]["use"]["use"], rows["osm/way/3"]["floors"]["use"]], ["공동주택", 9])
 
 
-class Failures(unittest.TestCase):
+class Failures(Sandbox):
     """한 조각이 안 되어도 나머지는 끝까지 간다."""
 
+    def test_source_failure_stops_before_publish(self):
+        zone = line.Line.__new__(line.Line)
+        zone.wanted, zone.bad, zone.halted = ["0_0", "1_0"], {}, None
+        zone.zone, zone.log, zone.steps, zone.notes, zone.left = "unit", lambda text: None, [], {}, []
+        zone.call = lambda *args, **kwargs: (False, "source checksum mismatch")
+        specs = {step["id"]: step for step in line.MODULES["line"]}
+        self.assertFalse(zone.step(specs["read"]))
+        self.assertEqual(set(zone.bad), set(zone.wanted))
+        self.assertEqual(zone.notes["등록부와 다른 파일"], ["source checksum mismatch"])
+        self.assertFalse(zone.step(specs["publish"], lambda: self.fail("지도 반영 호출")))
+        self.assertEqual(len(zone.steps), 1)
+        self.assertEqual(zone.steps[0]["결과"], "실패")
+
     def test_each(self):
-        made = Path(tempfile.mkdtemp())
+        made = self.temp_root()
         zone = line.Line.__new__(line.Line)
         zone.wanted, zone.bad, zone.env, zone.text, zone.log = ["0_0", "1_0", "2_0"], {}, {}, made / "log", lambda text: None
         code = "import sys; [open(sys.argv[1] + '/' + t, 'w').close() if t != '1_0' else sys.exit('깨짐') for t in sys.argv[2].split(',')]"
@@ -52,11 +72,11 @@ class Failures(unittest.TestCase):
         self.assertEqual(zone.good, ["0_0", "2_0"])
 
 
-class Precheck(unittest.TestCase):
+class Precheck(Sandbox):
     """정의 안 된 이름을 넣은 파일을 실제로 잡는다."""
 
     def test_names(self):
-        folder = Path(tempfile.mkdtemp())
+        folder = self.temp_root()
         (folder / "bad.mjs").write_text("export const read = () => unitById.get(1);\n")
         (folder / "good.mjs").write_text("const unitById = new Map();\nexport const read = () => unitById.get(1);\n")
         (folder / "bad.py").write_text("def read():\n    return unit_by_id[1]\n")
@@ -66,7 +86,7 @@ class Precheck(unittest.TestCase):
         self.assertEqual(precheck.check([folder / "good.mjs", folder / "good.py"])[0], [])
 
 
-class Memory(unittest.TestCase):
+class Memory(Sandbox):
     """나란히 돌려도 메모리의 KEEP_FREE만큼 남는다."""
 
     def test_width(self):

@@ -20,7 +20,7 @@ test('시야에 걸린 건물은 모든 면이 옅어지고 잠깐 시야를 벗
   const camera = { position: new Vector3(0, 15, 0) }, tank = new Vector3(0, 0, 32);
   const house = (id, x) => ({ tile, id, state: 'intact', baseY: 0, h: 13, holes: [],
     ring: [[x - 2, 0], [x + 2, 0], [x + 2, 11], [x - 2, 11], [x - 2, 0]] });
-  const houses = [house('roof', 0), house('beside', 11)], cell = () => houses;
+  const houses = [{ isDeck: true }, house('roof', 0), house('beside', 11)], cell = () => houses;
   cover.frame(camera, tank, 1, tank, cell);
   assert(opacity[roof] > 240);
   assert.equal(opacity[other], 0);

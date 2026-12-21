@@ -74,6 +74,13 @@ class Resources:
         user = OUT / "user.json"
         self.user = json.loads(user.read_text()) if user.exists() else {}
 
+    def close(self):
+        for handle in (self.register, self.shops, self.closed, self.more):
+            if handle is not None:
+                handle.db.close()
+        for buf in (self.ix.sf.shp, self.ix.sf.shx, self.ix.sf.dbf):
+            buf.close()
+
 
 def valid_polygon(parts):
     """A shapely geometry from [(outer, [holes])], repaired if it crosses itself. Returns (geometry or None, repaired)."""
@@ -183,9 +190,24 @@ def build_tile(col, row, res, tile_rows=None):
                           "evidence": [["eyes", res.eyes.get(f"gis_buildings/{blds[i]['key']}"), "aerial-eyes"], *[["s", sig, None] for sig in ev["signals"]]],
                           "outline": [list(grid.to_local(*tile, x, y)) for x, y in shapes[i].exterior.coords]})
     # EDITOR-PLAN 21.7: the old shapes of replaced parcels are taken out of the tile; the new building stands in their place
-    parcels_here = replaced.applied(grid.tile_id(col, row))
-    shape_tree = STRtree(shapes)
     chosen_polys, picked, dispositions, skipped_q = [], [], [], []
+    parcels_here = []
+    # 필지가 맞지 않는 대체 후보 때문에 현재 건물이 충돌 검사에서 빠지면 안 된다.
+    for parcel in replaced.applied(grid.tile_id(col, row)):
+        selected, rejected = [], []
+        for candidate in parcel.get("candidates") or [parcel["outline"]]:
+            footprint = Polygon(candidate["ring"])
+            proof = parcels.check(parcel["pnu"], footprint if footprint.is_valid else make_valid(footprint))
+            if proof["ok"]:
+                selected.append({**candidate, "parcelMatch": proof})
+            else:
+                rejected.append({"ref": candidate["ref"], **proof})
+        if selected:
+            parcels_here.append({**parcel, "candidates": selected})
+        else:
+            dispositions.append({"pnu": parcel["pnu"], "serial": parcel["new"]["serial"], "result": "skipped",
+                                 "reason": "no_candidate_on_parcel", "candidates": rejected})
+    shape_tree = STRtree(shapes)
     all_old = {o["key"] for q in parcels_here for o in q["old"]}
     planned = {i for i, b in enumerate(blds) if f"gis_buildings/{b['key']}" in all_old} | set(demolished_idx)  # shapes that are going: not in the way
     for q in parcels_here:
@@ -234,13 +256,17 @@ def build_tile(col, row, res, tile_rows=None):
             if clash:
                 why.append({"ref": cand_outline["ref"], "reason": "overlaps_standing_building", "with": blocker})
             if not clash:
+                proof = parcels.check(q["pnu"], poly) if clipped else cand_outline["parcelMatch"]
+                if not proof["ok"]:
+                    why.append({"ref": cand_outline["ref"], **proof})
+                    continue
                 chosen_polys.append(poly)
                 picked.append({**q, "outline": cand_outline})
                 for i in old_idx | absorbed:
                     removed_idx[i] = picked[-1]
                     planned.add(i)
                 picked[-1] = {**picked[-1], "absorbed": [f"gis_buildings/{blds[i]['key']}" for i in sorted(absorbed)]}
-                dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "picked", "newKey": new_key_of(picked[-1]), "absorbed": len(absorbed)})
+                dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "picked", "parcelMatch": proof, "newKey": new_key_of(picked[-1]), "absorbed": len(absorbed)})
                 break
         else:
             dispositions.append({"pnu": q["pnu"], "serial": q["new"]["serial"], "result": "skipped", "reason": "every_candidate_overlaps", "candidates": why})
@@ -755,7 +781,6 @@ def detect_demolished(blds, shapes, res, tile):
     pois = shards.read(points.POIS, tile)
     places = [q for q in osm.load(osm.PLACES, tile) if not q.get("area")]
     extras_here = Extras(res, tile)
-    aerial_here = tile in res.presence_tiles  # the aerial picture of this tile was read: a wooden shape the closed register and the map call gone follows the others
     for i, b in enumerate(blds):
         p = b["props"]
         if not b["owned"] or shapes[i].is_empty or not p["pnu"]:
@@ -785,17 +810,17 @@ def detect_demolished(blds, shapes, res, tile):
             if not large_hold:
                 continue
         if not large_hold and parcels.gone(p["pnu"]) and res.eyes.get(key) != "있음":
-            # the parcel itself is gone from the cadastral map and the 2024 map shows no building of this outline: an old outline on new ground.
-            # A register row may outlive its parcel, so it does not keep the building; a roof seen in the aerial picture does.
+            # A missing lot number can mean renumbering. Check the precise outline against the aerial evidence.
             cover = [(shapes[i].intersection(n_geoms[int(j)]).area / shapes[i].area, n_geoms[int(j)].area) for j in (tree.query(shapes[i], predicate="intersects") if tree is not None else [])
                      if n_geoms[int(j)] is not None and n_geoms[int(j)].is_valid]
             shown = any(shapes[i].area * share / (shapes[i].area + area - shapes[i].area * share) >= .5 for share, area in cover)
             if not shown:
                 keep = protected_reasons(shapes[i], p, areas, pois, places)
-                log.append({"key": key, "pnu": p["pnu"], "decision": "protected" if keep else "confirmed", "signals": ["parcel_gone", "ngii_absent"], **({"protectedBy": keep} if keep else {}),
-                            "name": p.get("name") or None, "areaM2": round(shapes[i].area), "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
-                if not keep:
-                    found[i] = {"signals": ["parcel_gone", "ngii_absent"], "decision": "confirmed"}
+                review = demolish.settle({"signals": ["parcel_gone", "ngii_absent"], "decision": "confirmed"}, res.presence.get(key), keep)
+                log.append({"key": key, "pnu": p["pnu"], **review, "name": p.get("name") or None,
+                            "areaM2": round(shapes[i].area), "center": [round(shapes[i].centroid.x, 1), round(shapes[i].centroid.y, 1)]})
+                if review["decision"] == "confirmed":
+                    found[i] = review
                 continue
         if any(r["role"] != "부속건축물" for r in reg_rows):
             verdict = None if large_hold else res.eyes.get(f"gis_buildings/{b['key']}")
@@ -822,11 +847,7 @@ def detect_demolished(blds, shapes, res, tile):
             ev = {**ev, "decision": "eye_not_applied", "eye": verdict, "why": why}
         if ev["decision"] == "confirmed":
             keep = protected_reasons(shapes[i], p, areas, pois, places)
-            if keep:
-                ev = {**ev, "decision": "protected", "protectedBy": keep}
-            elif "목" in (p.get("structure") or "") and not res.presence.get(f"gis_buildings/{b['key']}") and not aerial_here:
-                # a wooden building that only the closed register and the map call gone, with no aerial picture of the area to look at: kept until the picture is read
-                ev = {**ev, "decision": "queued_for_aerial"}
+            ev = demolish.settle(ev, None if large_hold else res.presence.get(key), keep)
         if ev["decision"] != "none":
             log.append({"key": f"gis_buildings/{b['key']}", "pnu": p["pnu"], "decision": ev["decision"], "signals": ev["signals"],
                         **({"protectedBy": ev["protectedBy"]} if "protectedBy" in ev else {}), **({"eye": ev["eye"], "why": ev["why"]} if "eye" in ev else {}), "name": p.get("name") or None, "areaM2": round(shapes[i].area),
@@ -864,7 +885,7 @@ def gather(i, b, blds, shapes, res, tile, ngii_for, n_rows, ngii_geoms, osm_for,
         if sibling_count > 1 and method == "footprint":
             note = None
     elif method == "other_building_on_parcel":
-        note = "필지의 본동이 아닌 도형: 대장·브이월드의 층수와 높이를 받지 않음"
+        note = "다른 건물의 대장 값은 제외하고 이 도형의 브이월드 층수와 높이를 씀"
     elif reg_rows:
         note = f"대장 행을 못 정함({method}): " + ", ".join(f"{r['serial']}" for r in ambiguous)
     annexes = [{"footprint": r["footprint"], "floors": r["floors"], "height": r["height"], "use": r["use"], "structure": r["structure"], "roof": r["roof"],

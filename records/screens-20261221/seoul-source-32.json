@@ -1,0 +1,874 @@
+{
+  "v": 1,
+  "sources": {
+    "seoul/vworld/LSMD_CONT_LDREG_11_202612/LSMD_CONT_LDREG_11_202612.shp": "62e360d473fd4e7e57697970af4f10847a1acff532a5f5a2191c20d97ab2d3b1",
+    "seoul/vworld/LSMD_CONT_LDREG_11_202612/LSMD_CONT_LDREG_11_202612.shx": "8fe2ee32345c2e8b9413d2d1071945c5c832441e8d04c458bef56ccc4d9fe81d",
+    "seoul/vworld/LSMD_CONT_LDREG_11_202612/LSMD_CONT_LDREG_11_202612.dbf": "1c2105d21f3bfc03c69eb1944eee5056b0ef63be24398e722c42a03424031c48",
+    "seoul/vworld/LSMD_CONT_LDREG_11_202612/LSMD_CONT_LDREG_11_202612.prj": "f79c2df3a9d28d27a7720d1ec43e90253096f687368a5e1bc67e3d0c43e5a35c",
+    "seoul/vworld/AL_D010_11_20261209/AL_D010_11_20261209.shp": "1e1522427dee0afa3cd301db73d91ecc8c415ed0ea5ddad70325325ef7199350",
+    "seoul/vworld/AL_D010_11_20261209/AL_D010_11_20261209.shx": "a60e934a7dd2cc951381a7602ecc410f58e820db340f829b0b11da7ccf22d49c",
+    "seoul/vworld/AL_D010_11_20261209/AL_D010_11_20261209.dbf": "515aff65434f643100227e304b79489a551178ff67809c920a046aae6c817bac",
+    "seoul/seoul-open/OA-22424/서울시 건축물대장 표제부.csv": "14446439e53196e2301975480bd781a0825d4218c9fa2fb8fc1bf3ba94d98df2",
+    "seoul/seoul-open/OA-22422/서울시 건축물대장 기본개요.csv": "ac7a3c04d13adfd77f66d63ccf7e2f01129579efa074be72adeeb03877db5620",
+    "seoul/ngii/continuous-5000-2024/(B021)연속수치지도(서울특별시)_N3A_B0010000.zip": "365b8295b3e2b5c671c3b70985eb33122479cff1d01e168ff97c250182be412d",
+    "seoul/osm/seoul-261211.osm.pbf": "a3585c9dd8f5e951d12cd62265eeb1bdd7e35f2cce6561ecf8ae82a49daa2845",
+    "seoul/public-data/15083033.bin": "c83b30e7a1d1144864a91d0e1818abf360f565972878d6e3c88d75ceafe2286a",
+    "seoul/seoul-open/OA-21699/서울시 보행자 출입구 정보(공간파일).zip": "cfcce59f1d61f6fd2393130b86a97a6b785f27134f1059f38451ba84fb82d933",
+    "seoul/seoul-open/OA-21700/서울시 차량 출입구 정보(공간파일).zip": "4aec8ab5ceda2012d30b2ab9dc3910be7253e97d8ee25197c330e42e0ea34784",
+    "seoul/seoul-open/OA-21698/서울시 시설물 정보(공간파일).zip": "feb8e80acb5776caf4d3579f1a2c6b70a3579453b153cd5b2dfe00dc059dbf05",
+    "seoul/seoul-open/OA-15487/서울시 문화공간 정보.csv": "6a7d1d24a257a9d9b2f001b16fec4a6f3a3ce388b07f43444c45547028bbf6da",
+    "seoul/seoul-open/OA-22579/서울시 야경명소 정보.csv": "f0586e0ba141e97097e5b7f00e487a5e1b5144980e57b67bc1cb7d143afda43f",
+    "seoul/seoul-open/OA-21232/서울시 역사마스터 정보.csv": "bd20809626417942cf8c76c81818fdec221336067ad3a38c30f04c914cbc3afb",
+    "seoul/seoul-open/OA-20961/534_UQ155_도시계획시설(공공문화체육시설)_202609.zip": "c5d4e0667656f4e42f6e077227d2647ca50305d75913702187e09474f431e164",
+    "seoul/seoul-open/OA-21137/544_CUL211_문화재지정구역_202609.zip": "3c8a777bf06939736b87410536923b3b0401a16afdce4fa750d2472e4ca03651",
+    "seoul/standard/std-15013109.json": "0edd22e8b68112c6beae44f4e57dc08cb2099c5185653c79c10838e76c08a7b1",
+    "seoul/standard/std-15017323.json": "5e196c8f0113323984018f1c358ad9f15fc34eed5f92bbea6caf6d0d1927867d",
+    "seoul/standard/std-15021141.json": "2dfafbbfd498e6bf2684a22d014d7767811d4e6d04260cb5a88d177ff0732379"
+  },
+  "tiles": {
+    "-18_5": {
+      "facts": "b9d1a29c0ecdfb30657286a82a9cdee02b9c90bd0e3d9b67f1a4cfc376b11e6f",
+      "prior": "d97f9a3b0cd54e1beee9fd90fce8016f67af0b4c839770a45a2ed77040a1bd84",
+      "previous": "de47f408c2282df2c331d8c9370fa1cd8dcb96dbeaae6785e5563a714a31c313",
+      "structures": "f6a02db325bccd48ebeb7d519366fb0414ca22cea71d678532d65318b3c82d07",
+      "buildings": {
+        "gis_buildings/11560000157360": {
+          "mode": "restore",
+          "reference": [
+            193068,
+            545596.6
+          ],
+          "row": 517291,
+          "heightM": 7.7,
+          "floors": 2,
+          "heightSource": [
+            "v",
+            7.7
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ],
+          "parcel": {
+            "rows": [
+              371915
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 1,
+            "distanceM": 0
+          },
+          "previousTarget": "ngii/B0010000000RCU4S5"
+        },
+        "ngii/B0010000000RCU4S5": {
+          "mode": "unlink",
+          "reference": [
+            193103.2,
+            545613.2
+          ],
+          "parcel": {
+            "rows": [
+              371915
+            ],
+            "ok": false,
+            "reason": "outside_parcel",
+            "share": 0,
+            "distanceM": 22.12
+          },
+          "heightSource": [
+            "F",
+            15.45
+          ],
+          "floorsSource": [
+            "n",
+            5
+          ]
+        }
+      },
+      "previousSettings": "7f71316ba197",
+      "settings": "56a6f141d8e8",
+      "binary": "c1a443b01b79",
+      "shape": "cb8cc12f761c",
+      "verify": "843e58ad6c80"
+    },
+    "-18_6": {
+      "facts": "9f86b78f705ba42d71e53924176ed2df99ab30a061213919385f0488dec3db7f",
+      "prior": "429a0524539937cb640354a9129ff364d118f1214c859495f13371c90a2ff564",
+      "previous": "8af18fa99700da1c242aff9a026d3dbc1491340da09b0d1e7f018d1ee051e449",
+      "structures": "aed45c8eccfa3655cde5a2a14b285c7fa583ace818e11e52703c6b1c62a6106b",
+      "buildings": {
+        "gis_buildings/11590000034120": {
+          "mode": "restore",
+          "reference": [
+            193838.8,
+            544422.5
+          ],
+          "row": 535137,
+          "heightM": 12.5,
+          "floors": 4,
+          "heightSource": [
+            "v",
+            12.5
+          ],
+          "floorsSource": [
+            "v",
+            4
+          ],
+          "parcel": {
+            "rows": [
+              455897
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 0.986464,
+            "distanceM": 0
+          },
+          "previousTarget": "osm/way/1446673114"
+        },
+        "gis_buildings/11590000114420": {
+          "mode": "restore",
+          "reference": [
+            193423.2,
+            544828
+          ],
+          "row": 552199,
+          "floors": 2,
+          "heightSource": [
+            "R",
+            6.41
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ],
+          "parcel": {
+            "rows": [
+              459343
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 0.892396,
+            "distanceM": 0
+          },
+          "previousTarget": "ngii/B0010000000RD84H9"
+        },
+        "gis_buildings/11590000145350": {
+          "mode": "restore",
+          "reference": [
+            193120.5,
+            544418.2
+          ],
+          "row": 553253,
+          "floors": 3,
+          "heightSource": [
+            "R",
+            9.8
+          ],
+          "floorsSource": [
+            "v",
+            3
+          ],
+          "parcel": {
+            "rows": [
+              459847
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 0.829444,
+            "distanceM": 0
+          },
+          "previousTarget": "ngii/B0010000000RGTFD4"
+        },
+        "gis_buildings/11590000246090": {
+          "mode": "restore",
+          "reference": [
+            193768.4,
+            544595
+          ],
+          "row": 535335,
+          "floors": 2,
+          "heightSource": [
+            "R",
+            6.42
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ],
+          "parcel": {
+            "rows": [
+              455732
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 0.889639,
+            "distanceM": 0
+          },
+          "previousTarget": "ngii/B0010000000RD5QQ1"
+        },
+        "ngii/B0010000000RD5QQ1": {
+          "mode": "unlink",
+          "reference": [
+            193771.3,
+            544566.1
+          ],
+          "parcel": {
+            "rows": [
+              455732
+            ],
+            "ok": false,
+            "reason": "outside_parcel",
+            "share": 0,
+            "distanceM": 6.67
+          },
+          "heightSource": [
+            "F",
+            18.42
+          ],
+          "floorsSource": [
+            "n",
+            6
+          ]
+        },
+        "ngii/B0010000000RGTFD4": {
+          "mode": "unlink",
+          "reference": [
+            193085.8,
+            544445.3
+          ],
+          "parcel": {
+            "rows": [
+              459847
+            ],
+            "ok": false,
+            "reason": "outside_parcel",
+            "share": 0,
+            "distanceM": 23.16
+          },
+          "heightSource": [
+            "F",
+            21.39
+          ],
+          "floorsSource": [
+            "n",
+            7
+          ]
+        }
+      },
+      "previousSettings": "6cd73134a976",
+      "settings": "af29bb36fd24",
+      "binary": "159a824fd242",
+      "shape": "ed709003b3b2",
+      "verify": "55cc55de932b"
+    },
+    "-19_3": {
+      "facts": "bea5f24cef676a19d22d37de1fb5941bdab80b46f5e0daf7538f16fa82f38df5",
+      "prior": "75cc8ca8e338c4d5ba011a497697d7bb409c596912644d9a8d44c16793cb8d54",
+      "previous": "ce3956496bc357a6703a50f4d9f9a1d0036c8dfd52dd995ff336c9e11d8ca755",
+      "structures": "b85419fcdc6a6d8b408681fed837520a4d401d35b1d7fe1ba1a31998c79be311",
+      "buildings": {
+        "gis_buildings/11560000254110": {
+          "mode": "measured",
+          "reference": [
+            192442.7,
+            547626.8
+          ],
+          "row": 500975,
+          "heightM": 8,
+          "floors": 2,
+          "heightSource": [
+            "v",
+            8
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ]
+        }
+      },
+      "previousSettings": "da686ea799cd",
+      "settings": "bfc58cd50dc3",
+      "binary": "7189dd9e408d",
+      "shape": "5c709685af10",
+      "verify": "11769763f768"
+    },
+    "-19_5": {
+      "facts": "61c8945069ac85ee045e471d993c8318960082ae6b549a98be7cfec8e2eb2609",
+      "prior": "05b1262cd5125775d678be39cdf93d6c929183d25977ac2e1191a30f6bb6a4af",
+      "previous": "49081736f1ef40e57aa261fc2128e693fb1acd691d6b5b7e2a8f42a0fffbe60c",
+      "structures": "f8d0d44d42c0ed47ab5a555a8bd76934291a740b0c21f55303fb04306d829a12",
+      "buildings": {
+        "gis_buildings/11560000147450": {
+          "mode": "measured",
+          "reference": [
+            192859.2,
+            545976.2
+          ],
+          "row": 511949,
+          "heightM": 8,
+          "floors": 2,
+          "heightSource": [
+            "v",
+            8
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ]
+        },
+        "gis_buildings/11560000179260": {
+          "mode": "measured",
+          "reference": [
+            192098.6,
+            545882.9
+          ],
+          "row": 513669,
+          "heightM": 4,
+          "floors": 1,
+          "heightSource": [
+            "v",
+            4
+          ],
+          "floorsSource": [
+            "v",
+            1
+          ]
+        }
+      },
+      "previousSettings": "36c1a24486eb",
+      "settings": "01d15e4c2bf5",
+      "binary": "1bdce5dc025c",
+      "shape": "1d4f43f7087b",
+      "verify": "df3a885a0501"
+    },
+    "-20_3": {
+      "facts": "1909ba4a68d734afc4f86494143d0482d57a79665b271ccd0682a9af51086f4d",
+      "prior": "96bde23711a9f22ae2a38c2369355d7c0f19f85ef04948b00969dcfbe2450316",
+      "previous": "b35923db2b479573b777c09328bd841e2a498bbfc0544c3b18cd5e1b9702b8d1",
+      "structures": "ebb067369ba1bf07e233f291f134d46ce4e4877574ffcc461738d0f90dc6456e",
+      "buildings": {
+        "gis_buildings/11560000250400": {
+          "mode": "measured",
+          "reference": [
+            191352.2,
+            547525
+          ],
+          "row": 503436,
+          "heightM": 4,
+          "floors": 1,
+          "heightSource": [
+            "v",
+            4
+          ],
+          "floorsSource": [
+            "v",
+            1
+          ]
+        },
+        "gis_buildings/11560000263250": {
+          "mode": "measured",
+          "reference": [
+            191113.2,
+            548064.6
+          ],
+          "row": 503868,
+          "heightM": 14.75,
+          "floors": 4,
+          "heightSource": [
+            "v",
+            14.75
+          ],
+          "floorsSource": [
+            "v",
+            4
+          ]
+        }
+      },
+      "previousSettings": "f2117d25afc3",
+      "settings": "e374c3788637",
+      "binary": "07cd04e25b4f",
+      "shape": "836e106b50a8",
+      "verify": "8350f2c0968d"
+    },
+    "-20_4": {
+      "facts": "434daef4d9f80d047ff6cdf6f646ecf635117f7c0e24cd2d79a65470ea5bf286",
+      "prior": "f8d4b4cdc0791c343cddc7425d4bd22f8d7d834bf92ec6450d97f7b78cd02e25",
+      "previous": "f2cb1071dc08a475fabce1550be50a861c3183b8cf3c2da216335d36a8f69ab3",
+      "structures": "ac5ad89347cfb8bafc3f1cb3665c372876ff32a0fece96668d4b058fdd52ed97",
+      "buildings": {
+        "gis_buildings/11560000071290": {
+          "mode": "measured",
+          "reference": [
+            191165.7,
+            546583.2
+          ],
+          "row": 507356,
+          "heightM": 8,
+          "floors": 2,
+          "heightSource": [
+            "v",
+            8
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ]
+        },
+        "gis_buildings/11560000181890": {
+          "mode": "measured",
+          "reference": [
+            191190.4,
+            546826.5
+          ],
+          "row": 501896,
+          "floors": 1,
+          "heightSource": [
+            "F",
+            4.05
+          ],
+          "floorsSource": [
+            "v",
+            1
+          ]
+        },
+        "gis_buildings/11560000192820": {
+          "mode": "measured",
+          "reference": [
+            191188.2,
+            546630.1
+          ],
+          "row": 507358,
+          "heightM": 8,
+          "floors": 2,
+          "heightSource": [
+            "v",
+            8
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ]
+        },
+        "gis_buildings/11560000195910": {
+          "mode": "measured",
+          "reference": [
+            191994.7,
+            546702.3
+          ],
+          "row": 498817,
+          "floors": 3,
+          "heightSource": [
+            "F",
+            10.35
+          ],
+          "floorsSource": [
+            "v",
+            3
+          ]
+        },
+        "gis_buildings/11560000200480": {
+          "mode": "measured",
+          "reference": [
+            191790.1,
+            546839.5
+          ],
+          "row": 499791,
+          "floors": 2,
+          "heightSource": [
+            "F",
+            7.2
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ]
+        }
+      },
+      "previousSettings": "fb4c3a5dc7eb",
+      "settings": "24e1c4dff162",
+      "binary": "8b49f8a16f0b",
+      "shape": "b171ad59679e",
+      "verify": "c237690cb289"
+    },
+    "-20_6": {
+      "facts": "c25bb40af1b13cfa31b1863d8fc043218ce8f092f478724c8e76724c8388489b",
+      "prior": "dd97465f435505d3f90ed3304aa101c880bc1e30b6e41c6b3a8ffd0a28cd131c",
+      "previous": "d939f7306b6bf1fc9ff14a4f439ceea2a8f9c228caa5106d046d9faad88424dc",
+      "structures": "cd53a8ffc45645c1ae8d5e4f239780d0b2641f9236f3adb660209b8b7ab7852f",
+      "buildings": {
+        "gis_buildings/11560000330150": {
+          "mode": "measured",
+          "reference": [
+            191222.4,
+            544428.6
+          ],
+          "row": 520831,
+          "heightM": 14.75,
+          "floors": 4,
+          "heightSource": [
+            "v",
+            14.75
+          ],
+          "floorsSource": [
+            "v",
+            4
+          ]
+        }
+      },
+      "previousSettings": "18e5ada2bb6c",
+      "settings": "1c9ebae7348b",
+      "binary": "12971cf07b16",
+      "shape": "94ba22e48d2f",
+      "verify": "58bd6412f085"
+    },
+    "-20_7": {
+      "facts": "81bea4a52b6180c7051547fa4a40477c07bba480612f6c67cc4d7813da265e29",
+      "prior": "4d8f583d39c0bf7a7846805797e0683eccf8f99693e2ef9acc73345a2f3bd2b7",
+      "previous": "2200b0b8176b874e1fbc5c63cc450e8b9da9545392c048ba5a274a21ec3bdca5",
+      "structures": "03bff59c767e02ecddf9424a5667ba847f2fca03d03eaffaf69244035c98d29f",
+      "buildings": {
+        "gis_buildings/11560000280230": {
+          "mode": "measured",
+          "reference": [
+            191200,
+            543825.2
+          ],
+          "row": 520450,
+          "heightM": 4,
+          "floors": 1,
+          "heightSource": [
+            "v",
+            4
+          ],
+          "floorsSource": [
+            "v",
+            1
+          ]
+        },
+        "gis_buildings/11560000305250": {
+          "mode": "restore",
+          "reference": [
+            191684,
+            543954
+          ],
+          "row": 522445,
+          "floors": 2,
+          "heightSource": [
+            "R",
+            6.72
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ],
+          "parcel": {
+            "rows": [
+              393565
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 0.900265,
+            "distanceM": 0
+          },
+          "previousTarget": "ngii/B0010000000RGHAOY"
+        },
+        "gis_buildings/11560000314780": {
+          "mode": "restore",
+          "reference": [
+            191738.3,
+            544199.8
+          ],
+          "row": 522625,
+          "floors": 2,
+          "heightSource": [
+            "F",
+            7.1
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ],
+          "parcel": {
+            "rows": [
+              393135
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 0.981182,
+            "distanceM": 0
+          },
+          "previousTarget": "ngii/B0010000000RGGOAX"
+        },
+        "gis_buildings/11560000314790": {
+          "mode": "restore",
+          "reference": [
+            191747.4,
+            544199.6
+          ],
+          "row": 522624,
+          "heightSource": [
+            "x",
+            3.8
+          ],
+          "floorsSource": [
+            "x",
+            1
+          ],
+          "parcel": {
+            "rows": [
+              393135
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 0.921523,
+            "distanceM": 0
+          },
+          "previousTarget": "ngii/B0010000000RGGOAX"
+        },
+        "gis_buildings/11560000330360": {
+          "mode": "restore",
+          "reference": [
+            191325.7,
+            543851.1
+          ],
+          "row": 521847,
+          "floors": 2,
+          "heightSource": [
+            "R",
+            5.8
+          ],
+          "floorsSource": [
+            "v",
+            2
+          ],
+          "parcel": {
+            "rows": [
+              392447
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 1,
+            "distanceM": 0
+          },
+          "previousTarget": "ngii/B0010000000RGGSA1"
+        },
+        "ngii/B0010000000RGGOAX": {
+          "mode": "unlink",
+          "reference": [
+            191689.4,
+            544174
+          ],
+          "parcel": {
+            "rows": [
+              393135
+            ],
+            "ok": false,
+            "reason": "outside_parcel",
+            "share": 0,
+            "distanceM": 32.58
+          },
+          "heightSource": [
+            "F",
+            15.45
+          ],
+          "floorsSource": [
+            "n",
+            5
+          ]
+        },
+        "ngii/B0010000000RGGSA1": {
+          "mode": "unlink",
+          "reference": [
+            191348.2,
+            543811.9
+          ],
+          "parcel": {
+            "rows": [
+              392447
+            ],
+            "ok": false,
+            "reason": "outside_parcel",
+            "share": 0,
+            "distanceM": 25.24
+          },
+          "heightSource": [
+            "F",
+            15.45
+          ],
+          "floorsSource": [
+            "n",
+            5
+          ]
+        },
+        "ngii/B0010000000RGHAOY": {
+          "mode": "unlink",
+          "reference": [
+            191692.8,
+            544008.4
+          ],
+          "parcel": {
+            "rows": [
+              393565
+            ],
+            "ok": false,
+            "reason": "outside_parcel",
+            "share": 0,
+            "distanceM": 37.9
+          },
+          "heightSource": [
+            "F",
+            10.74
+          ],
+          "floorsSource": [
+            "n",
+            3
+          ]
+        }
+      },
+      "previousSettings": "a67cd9429338",
+      "settings": "cc54af10c006",
+      "binary": "266f8b61a70c",
+      "shape": "e43e65fe25b4",
+      "verify": "3b780bfee645"
+    },
+    "-21_2": {
+      "facts": "029b28e81bb35ce3eff05777359618e5a7563435f7173f9e61aea8b43eacc20c",
+      "prior": "2a87c9fa8c3db1f683507e8c50e4d574afc55c451c3a84d312def3d368c11770",
+      "previous": "8430b0394e4f160be8edc78fa3788a4c748190517f92bf8c46fbe2dd4c799b1b",
+      "structures": "0f7b03996f0523a6c3ade52dd3b7d2357da0eafcb4c25ac225283ca874b1c516",
+      "buildings": {
+        "gis_buildings/11560000051530": {
+          "mode": "restore",
+          "reference": [
+            190653.7,
+            548795.3
+          ],
+          "row": 510440,
+          "floors": 3,
+          "heightSource": [
+            "R",
+            12.75
+          ],
+          "floorsSource": [
+            "v",
+            3
+          ],
+          "parcel": {
+            "rows": [
+              295794
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 0.937716,
+            "distanceM": 0
+          },
+          "previousTarget": "osm/way/1452590284"
+        },
+        "gis_buildings/11560000052430": {
+          "mode": "measured",
+          "reference": [
+            190521.2,
+            549093.3
+          ],
+          "row": 510558,
+          "heightM": 4,
+          "floors": 1,
+          "heightSource": [
+            "v",
+            4
+          ],
+          "floorsSource": [
+            "v",
+            1
+          ]
+        },
+        "gis_buildings/11560000056490": {
+          "mode": "measured",
+          "reference": [
+            190771.5,
+            548352.8
+          ],
+          "row": 509753,
+          "heightM": 4,
+          "floors": 1,
+          "heightSource": [
+            "v",
+            4
+          ],
+          "floorsSource": [
+            "v",
+            1
+          ]
+        },
+        "gis_buildings/11560000064120": {
+          "mode": "restore",
+          "reference": [
+            190748.3,
+            548580.4
+          ],
+          "row": 509854,
+          "floors": 3,
+          "heightSource": [
+            "R",
+            10.68
+          ],
+          "floorsSource": [
+            "v",
+            3
+          ],
+          "parcel": {
+            "rows": [
+              295282
+            ],
+            "ok": true,
+            "reason": "on_parcel",
+            "share": 0.931975,
+            "distanceM": 0
+          },
+          "previousTarget": "ngii/B0010000000R90DK9",
+          "edges": [
+            {
+              "other": "gis_buildings/11560001212990",
+              "originalM2": 0.012312499319611304,
+              "mappedM2": 0.004312523684516512
+            }
+          ]
+        },
+        "ngii/B0010000000R90DK9": {
+          "mode": "unlink",
+          "reference": [
+            190736,
+            548590.9
+          ],
+          "parcel": {
+            "rows": [
+              295282
+            ],
+            "ok": false,
+            "reason": "outside_parcel",
+            "share": 0,
+            "distanceM": 0.2
+          },
+          "heightSource": [
+            "F",
+            21.39
+          ],
+          "floorsSource": [
+            "n",
+            7
+          ]
+        }
+      },
+      "previousSettings": "857e6344aded",
+      "settings": "b10cf47084ce",
+      "binary": "efa59540adde",
+      "shape": "754f5cbca451",
+      "verify": "39932befb888"
+    }
+  },
+  "mode": "selected",
+  "scope": "b351848bfd53fccd89b4be8aa94c2fe851bc549aa6c0620abc772133e403aa52",
+  "source": "b7e74d3f3819a0c5b0da06201cefa25e609b150ea1fc880161cc25b4c75e5210",
+  "revision": "7a726e3fae94804106587df8dfb246fa2fc82704da1bea360835f6c8258e856b",
+  "settings": 85
+}

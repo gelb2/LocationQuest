@@ -15,7 +15,7 @@ const read = path => { try { return readFileSync(path, 'utf8').trim(); } catch {
 const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
 /** Waits in line for a free slot and holds it until the process ends. */
-export async function takeSlot(say = console.log) {
+export async function takeSlot(say = console.log, { handleSignals = true } = {}) {
   // capslot.sh (a numbered slot, or the quick slot ~/.lq-capture.slotq with CAPSLOT_QUICK=1) already holds one for this run.
   // The quick slot is never taken here.
   const parents = readdirSync(homedir()).filter(name => name.startsWith('.lq-capture.slot') && name !== '.lq-capture.slots').map(name => join(homedir(), name));
@@ -26,7 +26,8 @@ export async function takeSlot(say = console.log) {
   let held;
   const free = () => { rmSync(ticket, { force: true }); if (held) rmSync(held, { recursive: true, force: true }); };
   process.on('exit', free);
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { free(); process.exit(130); });
+  // A browser owner with its own signal handlers closes Chrome first. The exit handler releases its slot.
+  if (handleSignals) for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { free(); process.exit(130); });
   let told = false;
   for (;;) {
     for (const name of readdirSync(queue)) if (!alive(Number(name.split('-').pop()))) rmSync(join(queue, name), { force: true });

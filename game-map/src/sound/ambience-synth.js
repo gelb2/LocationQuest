@@ -162,7 +162,7 @@ export function ambience(context, out, { time, region, seed = Date.now(), fade =
 }
 
 /** The short tick of a map button, the same as the one in the rest of the game. */
-export function tap(context) {
+export function tap(context, outlet) {
   const now = context.currentTime, tone = context.createOscillator(), loud = context.createGain(), soft = context.createBiquadFilter();
   const drift = 0.97 + Math.random() * 0.06;
   tone.type = 'triangle';
@@ -172,6 +172,6 @@ export function tap(context) {
   loud.gain.linearRampToValueAtTime(0.05, now + 0.004);
   loud.gain.exponentialRampToValueAtTime(0.00004, now + 0.035);
   soft.frequency.value = 5000;
-  tone.connect(loud).connect(soft).connect(context.destination);
+  tone.connect(loud).connect(soft).connect(outlet);
   tone.start(now); tone.stop(now + 0.055);
 }

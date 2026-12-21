@@ -1,9 +1,10 @@
 // 경로와 다른 담당의 코드 위치. 지도 코드(game-map/src)와 공통 약속은 저장소 안의 자리를 먼저 보고,
 // 병합 전에는 작업 폴더의 같은 파일을 쓴다. 환경 변수로 폴더를 가리킬 수도 있다.
+import { zoneTileIds } from '../zone-tiles.mjs';
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { fileHash, readJson } from './io.mjs';
+import { fileHash } from './io.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const HERE = here;
@@ -55,14 +56,7 @@ export function tileRoots() {
   return roots;
 }
 
-export function zoneTiles(zone) {
-  const file = join(PLACES, `${zone}-manifest.json`);
-  if (!existsSync(file)) throw new Error(`구역 목록이 없습니다: ${zone}`);
-  const { tiles_east: east, tiles_south: south } = readJson(file).zone;
-  const out = [];
-  for (let e = east[0]; e <= east[1]; e++) for (let s = south[0]; s <= south[1]; s++) out.push(`${e}_${s}`);
-  return out;
-}
+export const zoneTiles = zone => zoneTileIds(zone, PLACES);
 
 export const fileHashOf = fileHash;
 

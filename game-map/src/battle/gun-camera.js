@@ -12,6 +12,7 @@ import { gunSignal, signalSize } from './gun-signal.js';
 import { unitLayer } from './host.js';
 import { projectSubject, subjectBounds } from './subject.js';
 import { gunDetail } from './units.js';
+import { unitWarm } from './unit-warm.js';
 
 function panel(canvas) {
   let anchor = document.getElementById('battle-cam'), own = !anchor;
@@ -193,19 +194,44 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   let last, lastSource, lastRank, lastPhase, alternate = false;
   if (receipt) field.gun = receipt;
   return {
-    async warm(samples) {
+    unitWarm: () => unitWarm(renderer, scene, picture, camera),
+    async warm(flight) {
       let compiling;
+      const objects = [flame, sprite, ...bombParts];
+      for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) objects.push(projectileShape(kind));
       save();
       try {
         // 탄과 폭탄은 실제 모형과 지오메트리·재질을 나눠 쓴다.
-        const spare = borrow.children;
-        spare.push(...samples, flame, sprite, ...bombParts);
-        for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) spare.push(projectileShape(kind));
+        borrow.children.push(...objects);
         renderer.setRenderTarget(picture);
         renderer.initRenderTarget(picture);
         compiling = renderer.compileAsync(scene, camera);
       } finally { borrow.children.length = 0; restore(); }
       await compiling;
+      if (flight) {
+        const meshes = [];
+        for (const object of objects) placeSubject(object, undefined, meshes);
+        for (const mesh of meshes) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          const { geometry } = mesh, { start, count } = geometry.drawRange, instances = mesh.count;
+          const sort = renderer.sortObjects;
+          save();
+          try {
+            renderer.sortObjects = false;
+            geometry.setDrawRange(start, Math.min(3, count));
+            if (mesh.isInstancedMesh) mesh.count = Math.min(1, instances);
+            borrow.children.push(mesh);
+            renderer.setRenderTarget(picture);
+            renderer.render(scene, camera);
+          } finally {
+            renderer.sortObjects = sort;
+            borrow.children.length = 0;
+            geometry.setDrawRange(start, count);
+            if (mesh.isInstancedMesh) mesh.count = instances;
+            restore();
+          }
+        }
+      }
       save();
       try { crt.warm(renderer); } finally { restore(); }
     },

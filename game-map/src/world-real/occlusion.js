@@ -51,8 +51,9 @@ function blockers(eye, tank, cell, point, hit) {
     for (const side of sides) {
       point[0] = x + sideX * width * side; point[1] = z + sideZ * width * side;
       for (const house of cell(point[0], point[1])) {
-        const owner = house.tile.coverOwners?.get(house.id);
-        if (owner && !house.isDeck && house.state === 'intact' && y + 2 >= house.baseY &&
+        if (house.isDeck || house.state !== 'intact') continue;
+        const owner = house.tile?.coverOwners?.get(house.id);
+        if (owner && y + 2 >= house.baseY &&
             y - below <= house.baseY + house.h && containsPoint(house, point)) hit(owner);
       }
     }
@@ -85,6 +86,22 @@ export function cameraOcclusion(ground, shells = new Set()) {
     for (const [key, start, count] of spans ?? [[id, 0, owners.length]]) owners.fill(ownerOf(tile, key), start, start + count);
     geometry.setAttribute('coverOwner', new BufferAttribute(owners, 1));
   }
+  function patch(material) {
+    if (!material || material.isShaderMaterial || seen.has(material)) return;
+    seen.add(material);
+    (material.defaultAttributeValues ??= {}).coverOwner = [0];
+    patchMaterial(material, 'battle-cover', shader => {
+      Object.assign(shader.uniforms, { coverOn: enabled, coverNow: now, coverRadius2: radius, coverEye: eye, coverAim: aim, coverBuildings: images });
+      shader.vertexShader = 'attribute float coverOwner; uniform sampler2D coverBuildings; flat varying float coverWhole; varying vec3 coverWorld;\n'
+        + shader.vertexShader.replace('#include <worldpos_vertex>', position);
+      const dither = shader.fragmentShader.includes('float screenDither()') ? '' : screenDither;
+      shader.fragmentShader = `uniform bool coverOn; uniform float coverRadius2; uniform vec3 coverNow, coverEye[${samples}], coverAim[${samples}]; flat varying float coverWhole; varying vec3 coverWorld;\n${dither}\n`
+        + shader.fragmentShader.replace('#include <alphatest_fragment>', material === ground
+          ? '#include <alphatest_fragment>\nif (coverOn && coverWhole > screenDither() && distance(cameraPosition, coverNow) < 1.) discard;' : discard);
+    });
+  }
+  patch(ground);
+  for (const material of shells) patch(material);
   function add(root, force = false, tile, id) {
     root.traverse(object => {
       if (!object.isMesh) return;
@@ -95,18 +112,7 @@ export function cameraOcclusion(ground, shells = new Set()) {
         if (!material || material.isShaderMaterial || (material === ground ? !foundation && house === undefined
           : house === undefined && !force && !shells.has(material) && !seen.has(material) && !occluder.test(object.name + ' ' + material.name))) continue;
         covered = true;
-        if (seen.has(material)) continue;
-        seen.add(material);
-        (material.defaultAttributeValues ??= {}).coverOwner = [0];
-        patchMaterial(material, 'battle-cover', shader => {
-          Object.assign(shader.uniforms, { coverOn: enabled, coverNow: now, coverRadius2: radius, coverEye: eye, coverAim: aim, coverBuildings: images });
-          shader.vertexShader = 'attribute float coverOwner; uniform sampler2D coverBuildings; flat varying float coverWhole; varying vec3 coverWorld;\n'
-            + shader.vertexShader.replace('#include <worldpos_vertex>', position);
-          const dither = shader.fragmentShader.includes('float screenDither()') ? '' : screenDither;
-          shader.fragmentShader = `uniform bool coverOn; uniform float coverRadius2; uniform vec3 coverNow, coverEye[${samples}], coverAim[${samples}]; flat varying float coverWhole; varying vec3 coverWorld;\n${dither}\n`
-            + shader.fragmentShader.replace('#include <alphatest_fragment>', material === ground
-              ? '#include <alphatest_fragment>\nif (coverOn && coverWhole > screenDither() && distance(cameraPosition, coverNow) < 1.) discard;' : discard);
-        });
+        patch(material);
       }
       if (covered && tile) tag(object, tile, house);
     });

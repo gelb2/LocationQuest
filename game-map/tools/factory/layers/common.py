@@ -185,5 +185,7 @@ def layer_file(folder, identity, name):
 
 def read_layer(folder, identity, name):
     path = layer_file(folder, identity, name)
+    if path is None:
+        raise FileNotFoundError(f"입력 조각 {identity}에 {name} 층이 없다 ({folder})")
     with (gzip.open(path, "rt", encoding="utf-8") if path.name.endswith(".gz") else open(path, encoding="utf-8")) as stream:
         return json.load(stream)["data"]

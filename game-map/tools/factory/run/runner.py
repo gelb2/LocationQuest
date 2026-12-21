@@ -132,10 +132,14 @@ class Zone:
         block = self.adapter(name) if origin == "real" else None
         return (block or {}).get("level") or MODULES["modules"][name]["level"]
 
+    def local_only(self, name, op, origin):
+        # 오프라인 명소 모형 생성은 실행한다. Claude를 부르는 보충·검수는 명시한 경우만 실행한다.
+        return name == "agents" and origin == "real" and op != "run" and os.environ.get("LQ_FACTORY_ALLOW_CLAUDE") != "1"
+
     def can(self, name, op):
         """Whether the connected module (real or test file) has this command."""
         origin, cmd, _ = self.resolve(name)
-        if not cmd:
+        if not cmd or self.local_only(name, op, origin):
             return False
         if origin == "real":
             block = self.adapter(name)
@@ -176,10 +180,13 @@ class Zone:
                 parts.append(upstream + ":" + self.origin[upstream])
         return hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
 
-    def outputs_ok(self, name, tile):
+    def outputs_of(self, name, tile):
         spec = MODULES["modules"][name]
-        missing = [rel(p) for p in self.paths(spec["outputs"], tile) if not p.is_file()]
-        return missing
+        block = self.adapter(name) if self.origin.get(name) == "real" else None
+        return self.paths((block or {}).get("outputs", spec["outputs"]), tile)
+
+    def outputs_ok(self, name, tile):
+        return [rel(p) for p in self.outputs_of(name, tile) if not p.is_file()]
 
     OPS = {"--read": "read", "--assign": "assign", "--empty-tasks": "empty", "--recheck": "recheck", "--fix": "fix", "--apply": "apply"}
 
@@ -189,10 +196,11 @@ class Zone:
         if not template:
             return None
         work = tilemod.work_dir(self.zone)
+        folder = tilemod.layer_input(self.zone, self.tiles) if "{tilesFolder}" in template else work / "public" / "tiles"
         ts = sorted(self.tiles, key=lambda t: tuple(map(int, t.split("_"))))
         east, south = [int(t.split("_")[0]) for t in ts], [int(t.split("_")[1]) for t in ts]
         values = {"py": os.environ.get(block.get("pyEnv", "")) or python(), "node": "node", "zone": self.zone, "tiles": tiles_arg, "run": self.run_id, "out": str(F / (name or "layers")),
-                  "bbox": f"{min(east)}:{min(south)}:{max(east)}:{max(south)}", "tilesFolder": str(work / "public" / "tiles"), "raw": str(work / "raw"),
+                  "bbox": f"{min(east)}:{min(south)}:{max(east)}:{max(south)}", "tilesFolder": str(folder), "raw": str(work / "raw"),
                   "orders": next((e.split("=", 1)[1] for e in extra if e.startswith("--orders=")), ""),
                   "job": next((e.split("=", 1)[1] for e in extra if e.split("=")[0] in ("--recheck", "--fix", "--apply")), ""),
                   "assign": next((e.split("=", 1)[1] for e in extra if e.startswith("--assign=")), ""), "tasks": next((e.split("=", 1)[1] for e in extra if e.startswith("--empty-tasks=")), ""),
@@ -204,13 +212,18 @@ class Zone:
         level = self.level_of(name, origin)
         tiles_arg = tile if level == "tile" and not whole else ",".join(self.tiles)
         out = F / name
-        env = {**os.environ, "LQ_ORIGINS": json.dumps(self.where | self.origin), "LQ_CITY": "seoul", "LQ_ZONE": self.zone, "LQ_FACTORY_CACHE": str(CACHE), "LQ_THRESHOLDS": str(self.thresholds_path), "LQ_FACTORY_CONFIG": str(HERE / "config.json"), "FACTORY_RUN": self.run_id,
+        env = {**os.environ, "LQ_ORIGINS": json.dumps(self.where | self.origin), "LQ_CITY": "seoul", "LQ_ZONE": self.zone, "LQ_FACTORY_CACHE": str(CACHE), "FACTORY_CACHE": str(CACHE), "LQ_TERRAIN_CACHE": str(CACHE), "LQ_FACTORY": str(layout.REAL), "LQ_CACHE": str(CACHE), "LQ_THRESHOLDS": str(self.thresholds_path), "LQ_FACTORY_CONFIG": str(HERE / "config.json"), "FACTORY_RUN": self.run_id,
                "FACTORY_DIR": str(CACHE / "seoul" / "factory"), "LQ_TILES_DIRS": ":".join(tilemod.cache_roots()), "LQ_AGENT_CALLS_PER_RUN": str(limit("agentCallsPerRun")), "PYTHONWARNINGS": "ignore",
                "LQ_FACTS_HASH": hashlib.sha256(json.dumps(tilemod.facts_hashes(self.tiles), sort_keys=True).encode()).hexdigest()[:16]}
         if isinstance(cmd, dict):
             block = cmd["adapter"]
             op = next((self.OPS[e.split("=")[0]] for e in extra if e.split("=")[0] in self.OPS), "read" if "--read" in extra else "run")
-            command = self.argv_of(block, op, extra, tiles_arg, name)
+            if self.local_only(name, op, origin):
+                return False, "외부 호출을 사용하지 않는 실행"
+            try:
+                command = self.argv_of(block, op, extra, tiles_arg, name)
+            except FileNotFoundError as exc:
+                return False, str(exc)
             if not command:
                 return False, f"{name} 모듈에 {op} 명령이 없다"
             if name == "agents" and op == "run" and getattr(self, "skip_file", None):
@@ -281,7 +294,7 @@ class Zone:
                 previous = row["reason"] if row else None
                 count = (row["reason_count"] if row and previous == why else 0) + (0 if ok else 1)
                 state = "끝" if ok else ("뒤로 보냄" if count >= limit("failuresBeforeDefer") else "깨짐")
-                out_hash = hashlib.sha256("".join(str(jsonio.file_hash(p)) for p in self.paths(spec["outputs"], tile)).encode()).hexdigest()[:12] if ok else None
+                out_hash = hashlib.sha256("".join(str(jsonio.file_hash(p)) for p in self.outputs_of(name, tile)).encode()).hexdigest()[:12] if ok else None
                 self.store.do("INSERT OR REPLACE INTO units(zone,module,tile,input_hash,state,attempts,reason,reason_count,output_hash,origin,at,seconds) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                               self.zone, name, key, digest, state, (row["attempts"] if row else 0) + 1, why, count, out_hash, origin, now(), seconds)
                 self.units_done += 1
@@ -694,6 +707,8 @@ class Zone:
         if self.opts.get("build", True):
             try:
                 built = tilemod.ensure(self.zone, self.tiles, log=self.log, workers=max(1, min(self.workers, 3)))
+                if self.mode == "real":
+                    tilemod.layer_input(self.zone, self.tiles)
             except RuntimeError as error:
                 self.log(f"  조각 만들기 실패: {error}")
                 self.record(2, "C1", "실패", str(error)[:200], [HERE / "config.json"], origin_note=False)
@@ -875,12 +890,15 @@ class Zone:
         """L3: the layers module's new layers go into the zone's tile folder (tiles.merge_layers), then the tile check runs over the merged folder."""
         if "layers" not in self.origin or self.origin["layers"] != "real":
             return
+        if not self.module_ok("layers"):
+            self.record(2, "L3", "실패", "층 제작 실패로 지난 결과를 섞지 않음", [], origin_note=False)
+            return
         result = tilemod.merge_layers(self.zone, self.tiles)
         work = tilemod.work_dir(self.zone)
         index = work / "public" / "tiles" / "index.json"
         if result is None or result.get("stale"):
             why = "layers의 합친 조각 폴더(F/layers-set)가 지금 조각(건물 목록·표고)으로 만든 것이 아니다. run_set.sh를 지금 조각으로 다시 돌려야 한다" if result else "layers의 합친 조각 폴더(F/layers-set)가 없거나 구역의 조각이 모자라다"
-            self.record(2, "L3", "실패", why, [index], origin_note=False)
+            self.record(2, "L3", "실패", why, [index] if index.is_file() else [], origin_note=False)
             return
         ok, lines = tilemod.check(self.zone, self.tiles)
         self.record(2, "L3", "통과" if ok else "실패", f"새 층이 든 조각 {result['merged']}개, 층 {', '.join(result.get('layers', [])) or '변화 없음'} · " + " / ".join(lines), [index], origin_note=False)
@@ -965,9 +983,9 @@ class Zone:
 
     def registry(self):
         real = REPO / "game-map/tools/factory/sources/registry.json"
-        if real.is_file():
-            return real, "real"
-        return (HERE / "fixture" / "registry.json", "fixture") if self.mode != "real" else (None, None)
+        if self.mode == "fixture":
+            return HERE / "fixture" / "registry.json", "fixture"
+        return (real, "real") if real.is_file() else (None, None)
 
     def check_reads(self):
         if self.sources_dir():
