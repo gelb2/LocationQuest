@@ -25,8 +25,7 @@ from zone_lock import ZoneLock
 from paths import CACHE, F, HERE, MODULES, PUBLIC_TILES, REPO, RUN
 
 FACTORY = HERE.parent
-COLLECTED = ("buildings.ndjson.gz", "shops.ndjson", "contours.ndjson.gz", "street.ndjson.gz",
-             "streams.ndjson.gz", "trees.ndjson.gz", "bridges.ndjson.gz", "admin/HangJeongDong_ver20261001.geojson")
+COLLECTED = tilemod.COLLECTED
 # 외벽을 정한 줄(shape의 why.facade)을 사다리 단계로 묶는다. 앞이 가장 믿을 자료다.
 LADDER = (("1", "1 OSM 벽 재료·색"), ("2", "2 대장의 외벽 낱말"), ("2b", "2 대장의 벽돌 구조"), ("14a", "5 둘레 60m 건물의 투표"), ("14b", "6 상가 여부만 보고 정함"))
 
@@ -72,6 +71,7 @@ class Line:
         self.work = tilemod.work_dir(zone)
         self.text = RUN / "line" / f"{zone}.log"
         self.facts_dir = RUN / "line" / "facts" / zone
+        self.verified_inputs = None
         self.jobs, self.rows, self.joined, self.near, self.halted, self.began = 8, {}, {}, [], None, time.time()
         self.env = {"LQ_FACTORY_CACHE": str(CACHE), "FACTORY_CACHE": str(CACHE), "LQ_TERRAIN_CACHE": str(CACHE), "LQ_CITY": "seoul", "PYTHONWARNINGS": "ignore",
                            "LQ_FACTORY": str(F), "LQ_SOURCES": str(FACTORY / "sources"), "LQ_HEAVY": str(HERE / "heavy.sh"), "LQ_FACTORY_HEAVY": str(HERE / "heavy.sh"), "LQ_PYTHON": venv("layers"), "LQ_FACTORY_PY": venv("run"),
@@ -162,11 +162,11 @@ class Line:
         try:
             facts, tools = tilemod.facts_hashes(todo), tilemod.tool_hash()
             kept = tilemod.steps(self.zone).get("collect", {})
-            if not set(todo) <= set(kept.get("tiles", [])) or kept.get("tools") != tools or not all((raw / file).is_file() for file in COLLECTED):
+            if not tilemod.reusable(raw, kept, todo, tools):
                 tilemod.mark(self.zone, "collect", {})
                 box = tilemod.box_of(todo, tilemod.CONFIG["collectMarginM"])
                 tilemod.run([tilemod.python(), str(tilemod.GEOGRAPHY / "collect_city.py"), str(raw), "--bbox", *map(str, box), "--cache", str(CACHE)], self.work / "log.txt", {"LQ_CITY": "seoul", "PYTHONWARNINGS": "ignore"})
-                tilemod.mark(self.zone, "collect", {"tiles": sorted(todo), "bbox": box, "tools": tools})
+                tilemod.mark(self.zone, "collect", {"tiles": sorted(todo), "bbox": box, "tools": tools, "files": tilemod.collected_hashes(raw)})
             jsonio.write(raw / "removed-buildings.json", {"v": 1, "keys": tilemod.removed_keys(todo), "factsHash": facts})
         except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
             for tile in todo:
@@ -191,8 +191,11 @@ class Line:
             return
         base = self.work / "public" / "tiles"
         layers = lambda some, steps: self.call(["bash", "run_set.sh", self.zone, base, ",".join(some), "2", raw], cwd=FACTORY / "layers", heavy=False, env={"LQ_STEPS": steps})
-        ok, why = layers(todo, "collect,ingest,build,track,assemble")
-        if not ok and len(todo) > 1 and (F / "layers" / f"raw-{self.zone}").is_dir():
+        ok, why = layers(todo, "collect,ingest")
+        if not ok:
+            raise RuntimeError("층 원본 읽기 실패 " + why[-400:])
+        ok, why = layers(todo, "build")
+        if not ok and len(todo) > 1:
             # 조각 하나의 자료 때문에 구역이 다 멈추지 않게, 하나씩 해 보고 되는 조각만 모은다.
             self.log(f"    층 넣기가 멈춰 조각 하나씩 다시 한다 ({why.splitlines()[-1][:120] if why else ''})")
             for tile in todo:
@@ -202,6 +205,8 @@ class Line:
             todo = [t for t in todo if t not in self.bad]
             if not todo:
                 return
+            ok = True
+        if ok:
             ok, why = layers(todo, "track,assemble")
         merged = tilemod.merge_layers(self.zone, todo) if ok else None
         if not merged or merged.get("stale"):
@@ -220,7 +225,23 @@ class Line:
                     self.fail(tile, "조각 검사", why)
 
     def resolve(self, tiles):
-        lacking = [t for t in tiles if not (F / "facts" / f"{t}.json.gz").is_file()]
+        if not tiles:
+            return 0
+        if self.verified_inputs is None:
+            ok, said = self.call([venv("facts"), "-m", "facts.inputs"])
+            if not ok:
+                raise RuntimeError("대조표 원본 확인 실패 " + said[-400:])
+            self.verified_inputs = json.loads(said.splitlines()[-1])
+            if not self.verified_inputs:
+                raise ValueError("대조표 원본 해시 없음")
+        def current(tile):
+            try:
+                data = jsonio.read(F / "facts" / f"{tile}.json.gz")
+                return (isinstance(data, dict) and data.get("tile") == tile and data.get("inputs") == self.verified_inputs
+                        and isinstance(data.get("buildings"), dict))
+            except (OSError, ValueError, EOFError):
+                return False
+        lacking = [t for t in tiles if not current(t)]
         if lacking:
             make = lambda some: [venv("facts"), "-m", "facts", "tiles", "--only=" + ",".join(some), "--jobs", "4"]
             ok, _ = self.call(make(lacking))
@@ -228,15 +249,18 @@ class Line:
                 fine, why = self.call(make([tile]))
                 if not fine:
                     self.fail(tile, "대조표", why)
-        for tile in tiles:
-            if tile not in self.bad and not (F / "facts" / f"{tile}.json.gz").is_file():
-                self.fail(tile, "대조표", "나온 파일 없음")
+        for tile in lacking:
+            if tile not in self.bad and not current(tile):
+                self.fail(tile, "대조표", "새로 만든 파일 또는 원본 해시 불일치")
         return len(lacking)
 
     def facts(self):
         near = {f"{e + de}_{s + ds}" for e, s in map(tilemod.parse, self.good) for de in (-1, 0, 1) for ds in (-1, 0, 1)} - set(self.good)
         made = self.resolve(self.good)
         self.near = sorted(t for t in near if (F / "facts" / f"{t}.json.gz").is_file())
+        made += self.resolve(self.near)
+        if set(self.near) & self.bad.keys():
+            raise RuntimeError("이웃 조각의 원본 대조 실패")
         return f"대조표 {len(self.good)}조각과 이웃 {len(self.near)}조각, 이번에 만든 것 {made}"
 
     def correct(self):

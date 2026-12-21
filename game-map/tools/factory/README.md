@@ -19,7 +19,7 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 | --- | --- | --- |
 | 자료 읽기 | 자료 등록부와 다른 파일이 있거나 검사가 실패하면 결과표에 적고 해당 구역의 생성과 지도 반영을 중단한다 | `sources/sources.py scan` |
 | 조각 | 지도에 서 있는 조각은 그대로 쓴다. 없는 조각은 원자료에서 만들고 층을 합쳐 묶는다 | [line.py](run/line.py), [tiles.py](run/tiles.py), `layers/run_set.sh` |
-| 대조표 | 건물마다 자료를 맞댄 표. 없는 조각만 만든다 | `facts` |
+| 대조표 | 원본의 SHA-256을 등록부와 대조한다. 이웃을 포함해 조각 번호나 원본 판본이 다르거나 읽을 수 없는 표를 다시 만든다. 원본 판본이 달라지면 먼저 `python -m facts prepare`로 색인을 갱신한다 | `facts` |
 | 확인해 고친 값 | 다시 대조해 고친 건물을 걸고, 해체를 마친 정비구역의 건물·담·나무·골목과 길 밖까지 덮은 횡단보도 면을 빼고 터를 놓는다 | [corrections.mjs](run/corrections.mjs), [corrections.json](run/corrections.json) |
 | 지도에 맞추기 | 대조표에 없는 지도 건물의 줄을 만들고, 지도가 대장에서 읽은 층수·높이를 어림값이 덮지 않게 한다 | [standing.py](run/standing.py) |
 | 지붕색 | 브이월드 항공 사진에서 건물별 지붕색을 잰다. 그늘 때문에 잴 수 없으면 주변 측정값을 이용한다. 건물 위의 사진이 없거나 깨지면 실패한다 | [rooftone.py](sources/rooftone.py) |

@@ -86,6 +86,52 @@ class Recovery(Sandbox):
         self.zone.file.parent.mkdir()
         self.specs = {step["id"]: step for step in line.MODULES["line"]}
 
+    def test_collect_missing_or_changed_requires_cut(self):
+        raw = self.root / "raw"
+        for key in line.COLLECTED:
+            (raw / key).parent.mkdir(parents=True, exist_ok=True)
+            (raw / key).write_bytes(b"abc")
+        record = {"tiles": ["0_0", "0_1"], "tools": "v1", "files": line.tilemod.collected_hashes(raw)}
+        accepts = lambda: line.tilemod.reusable(raw, record, ["0_0"], "v1")
+        self.assertTrue(accepts())
+        self.assertFalse(line.tilemod.reusable(raw, record, ["1_0"], "v1"))
+        self.assertFalse(line.tilemod.reusable(raw, record, ["0_0"], "v2"))
+        target = raw / line.COLLECTED[-1]
+        target.write_bytes(b"xyz")
+        self.assertFalse(accepts())
+        target.unlink()
+        self.assertFalse(accepts())
+
+    def test_resolve_rebuilds_stale_and_rechecks_result(self):
+        facts = self.root / "facts"
+        facts.mkdir()
+        expected = {"vworld": {"x": "abc"}}
+        def put(key, receipt):
+            (facts / (key + ".json.gz")).write_bytes(gzip.compress(json.dumps({
+                "inputs": receipt, "tile": key, "buildings": {},
+            }).encode()))
+        put("0_0", expected)
+        put("1_0", {"vworld": {"x": "old"}})
+        with patch.object(line, "F", self.root), patch.object(self.zone, "call", side_effect=[
+                (True, json.dumps(expected)), (True, "ok")]) as run:
+            self.assertEqual(self.zone.resolve(["0_0", "1_0"]), 1)
+            self.assertEqual(run.call_count, 2)
+            self.assertIn("--only=1_0", run.call_args.args[0])
+            self.assertEqual(set(self.zone.bad), {"1_0"})
+
+    def test_source_failure_not_retried_with_previous_layers(self):
+        zone = self.zone
+        zone.work = self.root
+        zone.fresh = True
+        with patch.object(zone, "resolve"), patch.object(line.tilemod, "facts_hashes", return_value={"0_0": "x"}), \
+                patch.object(line.tilemod, "steps", return_value={}), patch.object(line.tilemod, "reusable", return_value=True), \
+                patch.object(line.tilemod, "removed_keys", return_value=[]), patch.object(line.tilemod, "build"), \
+                patch.object(zone, "call", return_value=(False, "ingest failed")) as run:
+            with self.assertRaisesRegex(RuntimeError, "층 원본 읽기 실패"):
+                zone.make(["0_0"])
+            run.assert_called_once()
+            self.assertEqual(run.call_args.kwargs["env"]["LQ_STEPS"], "collect,ingest")
+
     def test_retry_missing_left_and_interrupted(self):
         ids = ["0_0", "1_0", "2_0", "3_0", "4_0"]
         prev = {"tiles": dict.fromkeys(ids[:-1], {}), "failed": {"2_0": {}}, "left": [{"조각": "0_0"}], "pending": ["3_0"]}

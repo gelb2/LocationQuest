@@ -1,7 +1,6 @@
 """기존 지도에서 근거를 확인한 건물만 고친다. 실제 지도 밖에서 검증할 후보와 출처 기록을 만든다."""
 import argparse
 import gzip
-import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -13,7 +12,7 @@ from shapely import Polygon, make_valid, union_all
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from compose_structures import encoded, feature, read_layer
 from facts import grid, inputs, parcels, paths, vworld
-from facts.check_replacements import digest, footprint, structures, verified_parcels
+from facts.check_replacements import digest, footprint, structures
 
 
 def read(path):
@@ -21,22 +20,7 @@ def read(path):
 
 
 def source_hashes():
-    result = verified_parcels()
-    directory = Path(__file__).resolve().parents[1] / "sources"
-    pinned = {}
-    for group in read(directory / "registry.json")["groups"]:
-        pinned.update(group.get("sha256", {}))
-    for files in inputs.FILES.values():
-        for file in files:
-            name = file.relative_to(paths.CACHE).as_posix()
-            if name in result:
-                continue
-            with file.open("rb") as stream:
-                actual = hashlib.file_digest(stream, "sha256").hexdigest()
-            if pinned.get(name) != actual:
-                raise ValueError("원본 판본 불일치 " + name)
-            result[name] = actual
-    return result
+    return inputs.source_hashes()
 
 
 def check_inputs(doc, verified):

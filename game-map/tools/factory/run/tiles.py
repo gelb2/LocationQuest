@@ -176,11 +176,33 @@ def removed_keys(tiles):
     return sorted(keys)
 
 
+COLLECTED = ("buildings.ndjson.gz", "shops.ndjson", "contours.ndjson.gz", "street.ndjson.gz",
+             "streams.ndjson.gz", "trees.ndjson.gz", "bridges.ndjson.gz", "admin/HangJeongDong_ver20261001.geojson")
+
+
+def collected_hashes(raw):
+    hashes = {}
+    for name in COLLECTED:
+        with (raw / name).open("rb") as stream:
+            hashes[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    return hashes
+
+
+def reusable(raw, receipt, tiles, tools):
+    if not set(tiles) <= set(receipt.get("tiles", ())) or receipt.get("tools") != tools:
+        return False
+    try:
+        return collected_hashes(raw) == receipt.get("files")
+    except OSError:
+        return False
+
+
 def tool_hash():
     """Hash of the map tools that decide which buildings a tile holds. When it changes, the zone's tiles are made again."""
     digest = hashlib.sha256()
     for name in ("collect_city.py", "build_tiles.py", "official_buildings.py", "layers.py", "geometry.py"):
         digest.update((GEOGRAPHY / name).read_bytes())
+    digest.update((Path(__file__).resolve().parents[1] / "sources/registry.json").read_bytes())
     digest.update(json.dumps(json.loads((GAME_MAP / "geodata" / "cities.json").read_text())["cities"]["seoul"]["collect"], sort_keys=True).encode())
     return digest.hexdigest()[:12]
 
@@ -222,19 +244,21 @@ def ensure(zone, tiles, log=print, workers=2):
     (work / "raw").mkdir(parents=True, exist_ok=True)
     raw = work / "raw"
     tools = tool_hash()
-    if steps(zone).get("collect", {}).get("tiles") != sorted(tiles) or steps(zone).get("collect", {}).get("tools") != tools:
+    prior = steps(zone).get("collect", {})
+    collected = prior.get("tiles") == sorted(tiles) and reusable(raw, prior, tiles, tools)
+    if not collected:
         log(f"  원자료를 구역 상자로 자른다({len(tiles)}조각)")
         began = time.time()
         bbox = box_of(tiles, CONFIG["collectMarginM"])
         run([python(), str(GEOGRAPHY / "collect_city.py"), str(raw), "--bbox", *map(str, bbox), "--cache", str(CACHE)], work / "log.txt",
             {"LQ_CITY": "seoul", "PYTHONWARNINGS": "ignore"})
-        mark(zone, "collect", {"tiles": sorted(tiles), "bbox": bbox, "tools": tools})
+        mark(zone, "collect", {"tiles": sorted(tiles), "bbox": bbox, "tools": tools, "files": collected_hashes(raw)})
         mark(zone, "seconds", steps(zone).get("seconds", {}) | {"원자료 자르기": round(time.time() - began)})
     missing = [tile for tile in tiles if root_of(tile) is None]
     before = coverage(zone, tiles)
     thin = [tile for tile, item in before.items() if item["missing"]]
     built = steps(zone).get("built", {})
-    rebuild = steps(zone).get("toolsHash") not in (None, tools) and bool(built)
+    rebuild = (not collected or steps(zone).get("toolsHash") != tools) and bool(built)
     if rebuild:
         # The map tools changed after these tiles were made: make them again, into a staging folder that replaces the live one at the end.
         log("  조각 도구가 바뀌어 구역의 조각을 다시 만든다")
