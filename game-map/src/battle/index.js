@@ -159,6 +159,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => argos.dispose());
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
   lifetime.defer(() => navigation.dispose());
+  // 다음 모듈을 읽지 못해도 조작판을 닫을 때 일시정지 콜백이 실행된다.
+  let paused = false;
   const resetCommand = mountCommand(field, panel, field.restore, on => { paused = on; }, navigation, argos.archive);
   lifetime.defer(() => resetCommand.dispose());
   const closeTargetLock = wireTargetLock(field);
@@ -176,7 +178,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => shadowWarm?.dispose());
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
-  let last, held = false, paused = false, shade = false, shaded = 0;
+  let last, held = false, shade = false, shaded = 0;
   const battleOnly = [tankRoot, enemyGroup, fcsLinesGroup, dust.mesh, dust.grit, flames.mesh, shades.mesh, sprites.mesh, ford.mesh];
   const heading = new THREE.Vector3();
   function aimCamera() {

@@ -18,7 +18,7 @@ const effects = Object.values(lib.sounds).filter(({ name }) => name !== 'LoFiBGM
 const report = { engine, faults, errors: [], requests: [], captures: [], ready: [], passed: false };
 await mkdir(out, { recursive: true });
 await takeSlot(console.log, { handleSignals: false });
-let browser, page, injecting = false, failingRoads = false;
+let browser, page, injecting = false, failingStartup = false;
 const save = () => writeFile(join(out, engine + '-home.json'), JSON.stringify(report, null, 2));
 const quit = code => async () => {
   try { await browser?.close(); } finally { await save(); process.exit(code); }
@@ -135,7 +135,11 @@ try {
   });
   page.on('console', line => {
     const text = line.text().slice(0, 320);
-    if (failingRoads || (injecting && text.includes('LQ-test-draw'))) return;
+    if (failingStartup && line.type() === 'error') {
+      (report.startupErrors ??= []).push(text);
+      return;
+    }
+    if (injecting && text.includes('LQ-test-draw')) return;
     if (line.type() === 'error' || /GL_INVALID|INVALID_OPERATION|not big enough/i.test(text)) report.errors.push(text);
   });
   page.on('request', request => {
@@ -144,7 +148,36 @@ try {
       report.requests.push([path, report.ready.length]);
   });
   if (faults) {
-    failingRoads = true;
+    failingStartup = true;
+    await page.addInitScript(() => {
+      const error = console.error;
+      const describe = value => value instanceof AggregateError
+        ? value.errors.map(describe) : String(value?.stack ?? value).slice(0, 1024);
+      console.error = function (...args) {
+        for (const value of args) {
+          if (value instanceof AggregateError) (window.startupCauses ??= []).push(describe(value));
+        }
+        error.apply(this, args);
+      };
+    });
+    // 조작판이 이미 붙은 뒤에 읽는 모듈을 막아 초기화 중단을 재현한다.
+    const part = /\/assets\/gun-camera-[^/]+\.js(?:\?.*)?$/;
+    const controls = () => page.evaluate(() =>
+      ['battle-hud', 'battle-command'].map(id => document.querySelectorAll('#' + id).length));
+    await page.route(part, async route => {
+      report.partial = await controls();
+      await route.abort();
+    });
+    await home();
+    await page.locator('#boot[data-error] .boot-retry').waitFor({ timeout: 90000 });
+    assert.deepEqual(report.partial, [1, 1]);
+    report.cleaned = await controls();
+    assert.deepEqual(report.cleaned, [0, 0]);
+    assert.equal(await page.locator('[data-entry]:visible').count(), 0);
+    await page.unroute(part);
+    report.startupCauses = await page.evaluate(() => window.startupCauses ?? []);
+    assert.deepEqual(report.startupCauses, []);
+    assert.ok(report.startupErrors?.length && !report.startupErrors.some(line => /AggregateError|GL_INVALID/.test(line)));
     await page.route('**/navigation/roads.bin.gz', route => route.abort());
     await home();
     await page.locator('#boot[data-error] .boot-retry').waitFor({ timeout: 90000 });
@@ -153,7 +186,7 @@ try {
     await page.unroute('**/navigation/roads.bin.gz');
     await page.locator('.boot-retry').click();
     await page.waitForLoadState('domcontentloaded');
-    failingRoads = false;
+    failingStartup = false;
   } else {
     await home();
     await capture('로딩');
@@ -225,6 +258,36 @@ try {
     await page.locator('.frame-stalled button').first().click();
     await page.locator('.frame-stalled').waitFor({ state: 'detached' });
     injecting = false;
+  }
+  if (faults) {
+    report.stage = '2D 자료를 기다리던 중 첫 화면 복귀';
+    await save();
+    // 2D의 응답은 3D가 돌아온 뒤에 보낸다. 늦은 요청이 새 지도의 자료를 바꾸면 안 된다.
+    const manifest = /\/data\/[^/]+\/manifest\.json(?:\?.*)?$/;
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    await page.route(manifest, async route => {
+      await pending;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      const requested = page.waitForRequest(manifest, { timeout: 15000 });
+      await page.getByRole('button', { name: '2D 환경', exact: true }).click();
+      const request = await requested;
+      await page.goBack({ waitUntil: 'commit' });
+      await ready();
+      assert.ok(await page.evaluate(() => window.firstMap === document.querySelector('#scene canvas')));
+      release();
+      assert.ok((await request.response())?.ok());
+      await page.goForward({ waitUntil: 'commit' });
+      await page.locator('#boot').waitFor({ state: 'hidden' });
+      await page.locator('#scene[data-mode="3d"]').waitFor({ state: 'attached' });
+      assert.equal(await page.locator('#overlay:visible').count(), 0);
+      report.interrupted2D = true;
+    } finally {
+      release();
+      await page.unroute(manifest);
+    }
   }
   report.stage = '탐색에서 2D 열기';
   await save();
