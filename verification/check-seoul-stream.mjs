@@ -150,6 +150,7 @@ async function travel(ids) {
         const tile = b.field.tiles.get(key), { structures, street, mobility, vegetation } = tile.data;
         const facade = structures.buildings.filter(row => row.settings?.facade).length;
         const kept = structures.buildings.filter(row => tile.entries[row.sourceId]?.keep).length;
+        const uncovered = structures.buildings.filter(row => !row.settings?.facade && !tile.entries[row.sourceId]?.keep).length;
         const drawn = { wall: 0, detail: 0, roadMeshes: 0, tree: 0 };
         tile.group.traverseVisible(object => {
           if (!object.isMesh) return;
@@ -184,7 +185,7 @@ async function travel(ids) {
         for (const field of ['carriageway', 'pavement', 'cycleway']) plan[field] = Math.round(plan[field] / 255);
         const subject = focus ? structures.buildings.filter(item => item.sourceId === focus.id)
           .map(item => ({ id: item.id, height: item.heightM, floors: item.floors, facade: item.settings?.facade?.preset, outline: item.ring.length })) : undefined;
-        return { subject, camera: focus ? b.camera.position.toArray() : undefined, plan, buildings: structures.buildings.length, facade, kept, roads: mobility.roads.length,
+        return { subject, camera: focus ? b.camera.position.toArray() : undefined, plan, buildings: structures.buildings.length, facade, kept, uncovered, roads: mobility.roads.length,
           surfaces: street.roadSurfaces.filter(row => row.role === 'road_surface').length,
           trees: vegetation.trees.length, drawn, losses: window.mapLosses, failures: b.field.stats.errors.slice(0, 5) };
       }, { key: focus?.key ?? key, focus });
@@ -197,6 +198,7 @@ async function travel(ids) {
         ...(focus ? { clip: { x: 200, y: 20, width: 560, height: 560 } } : {}) });
       results.push({ key, ms: Date.now() - start, sha256: createHash('sha256').update(bytes).digest('hex'), ...sample });
       if (sample.losses || sample.failures.length) errors.push([key, '그래픽 컨텍스트 손실 또는 전투 예외']);
+      if (sample.uncovered) errors.push([key, '외벽 설정과 보존 기록이 모두 없는 건물 ' + sample.uncovered + '개']);
       if (sample.surfaces && !sample.plan.carriageway) errors.push([key, '차도 면이 있으나 길 그림에 차도가 없음']);
       if (sample.facade && !sample.drawn.wall) errors.push([key, '건물 설정이 있으나 외벽이 보이지 않음']);
       if (results.length % 10 === 0) {

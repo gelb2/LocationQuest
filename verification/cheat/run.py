@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 BROWSERS = ('chrome', 'webkit')
 CASES = ('explore', 'gwangju', 'argos', 'lab')
+SHOTS = {'explore': ['mix', '3d'], 'gwangju': ['view', 'drive'], 'argos': ['plan', 'view', 'drive'], 'lab': ['units']}
 TILES = ('-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5',
          '-20_4', '-20_3', '-20_2', '-20_1', '-21_1', '-21_2', '-19_3')
 
@@ -36,18 +37,27 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def invoke(args, *, cwd=ROOT, env=None, timeout=1800, log=None):
+def invoke(args, *, cwd=ROOT, env=None, timeout=1800, log=None, nested=False):
     """Stop just this command and its children; give Playwright and PG time to close."""
-    proc = subprocess.Popen(args, cwd=cwd, env=env, start_new_session=True, stdout=log, stderr=subprocess.STDOUT)
+    # The outer check-web process owns the process group. Keep its Node children in it on cancellation.
+    proc = subprocess.Popen(args, cwd=cwd, env=env, start_new_session=not nested, stdout=log, stderr=subprocess.STDOUT)
+    def stop(sig):
+        try:
+            if nested:
+                proc.send_signal(sig)
+            else:
+                os.killpg(proc.pid, sig)
+        except ProcessLookupError:
+            pass
     try:
         return proc.wait(timeout=timeout)
     finally:
         if proc.poll() is None:
-            os.killpg(proc.pid, signal.SIGTERM)
+            stop(signal.SIGTERM)
             try:
                 proc.wait(timeout=25)
             except subprocess.TimeoutExpired:
-                os.killpg(proc.pid, signal.SIGKILL)
+                stop(signal.SIGKILL)
                 proc.wait()
 
 
@@ -59,9 +69,10 @@ def browser_evidence(out, engine):
     for row in rows:
         name = row['id']
         require(row['status'] == 'passed' and not row['errors'] and row['evidence'] and row['captures'], name + ' 실패·미실행')
+        require([s['label'] for s in row['captures']] == SHOTS[name], name + ' 장면 누락·반복')
         for shot in row['captures']:
             path = out / shot['file']
-            require(path.parent == out and not path.is_symlink() and path.name.startswith(engine + '-' + name + '-')
+            require(path.parent == out and not path.is_symlink() and path.name == f"{engine}-{name}-{shot['label']}.jpg"
                     and digest(path) == shot['sha256'], name + ' 화면 불일치')
     return len(rows)
 
@@ -77,7 +88,7 @@ def streamed(out, expected):
         require(not row.get('failed') and not row['losses'] and not row['failures'], key + ' 그리기 실패')
         image = out / (key + '.jpg')
         require(not image.is_symlink() and image.stat().st_size > 0 and digest(image) == row['sha256'], key + ' 화면 누락·변경')
-        require(not row['buildings'] or row['facade'] or row['kept'], key + ' 건물 전부 미적용')
+        require(row['uncovered'] == 0 and row['facade'] + row['kept'] >= row['buildings'], key + ' 건물 외벽 누락')
         require(not row['facade'] or row['drawn']['wall'], key + ' 외벽 미표시')
         require(not row['surfaces'] or row['plan']['carriageway'], key + ' 차도 미표시')
     return len(ids)
@@ -97,7 +108,7 @@ def run_on_server(origin, out):
         checks[task] = {'status': 'running'}
         write(out / 'game.json', checks)
         try:
-            code = invoke(['node', *args], timeout=limit)
+            code = invoke(['node', *args], timeout=limit, nested=True)
             require(code == 0, task + ' 종료 코드 ' + str(code))
             if task == 'seoul':
                 tiles = json.loads((ROOT / 'game-map/public/cities/seoul/tiles/index.json').read_text())['tiles']
@@ -111,7 +122,25 @@ def run_on_server(origin, out):
     return checks
 
 
-def evaluate(out, web, expected):
+def frames(out, mode):
+    data = json.loads((out / ('frames-' + mode + '.json')).read_text())
+    baseline = json.loads((ROOT / 'verification/map-frames-baseline.json').read_text())
+    same = mode == 'baseline'
+    require(data['passed'] and data['compared'] and data['matchSize'] is same
+            and data['machine'] == baseline['machine'] and not data['failures'] and not data['busyNotes'], '프레임 미통과')
+    for engine in BROWSERS:
+        require(data['samples'][engine], engine + ' 측정 누락')
+        for run in [data['measured'][engine], *data['samples'][engine]]:
+            for view in ('descent', 'ground', 'above'):
+                item = run[view]
+                require(all(0 < item[field] < float('inf') for field in ('p50', 'p95', 'frame', 'frame95', 'ratio')),
+                        engine + ' ' + view + ' 측정값 오류')
+                require(not same or all(item[k] == baseline[engine][view][k] for k in ('size', 'ratio')),
+                        engine + ' ' + view + ' 해상도 불일치')
+    return {'status': 'passed', 'count': len(BROWSERS) * 3}
+
+
+def evaluate(out, web, expected, matched=None):
     result = {}
     try:
         states = json.loads((out / 'game.json').read_text())
@@ -127,6 +156,15 @@ def evaluate(out, web, expected):
                 state = {'status': 'failed' if task in states else 'pending', 'reason': str(error)[:300]}
         result[task] = state
     result['web'] = {'status': 'passed' if web == 0 else 'pending' if web is None else 'failed', 'exit': web}
+    for mode in ('current', 'baseline'):
+        try:
+            if mode == 'baseline':
+                require(matched == 0, '기준 해상도 검사 종료 코드 ' + str(matched))
+            result['frames-' + mode] = frames(out, mode)
+        except Exception as error:
+            missing = not (out / ('frames-' + mode + '.json')).exists()
+            result['frames-' + mode] = {'status': 'pending' if missing else 'failed',
+                                        'reason': '측정 결과 없음' if missing else str(error)[:250]}
     return result
 
 
@@ -159,6 +197,19 @@ def report(out, summary):
             parts.append('<pre class="failed">' + esc('\n'.join(row['errors'])) + '</pre>')
             parts.append('<details><summary>실제 관측값</summary><pre>' +
                          esc(json.dumps(row['evidence'], ensure_ascii=False, indent=2)) + '</pre></details>')
+    for key, title in [('frames-current', '현재 해상도'), ('frames-baseline', '기준 해상도')]:
+        if summary['checks'][key]['status'] != 'passed':
+            continue
+        parts.append('<h2>' + title + '에서 잰 프레임 간격</h2>')
+        for engine, rows in json.loads((out / (key + '.json')).read_text())['measured'].items():
+            parts.append('<p>' + esc(engine + ' ' + rows['descent']['size'] + ' · p95 ' + ' / '.join(
+                f"{name} {rows[field]['p95']}ms" for name, field in [('하강', 'descent'), ('지면', 'ground'), ('상공', 'above')])) + '</p>')
+    if summary['checks']['seoul']['status'] == 'passed':
+        parts.append('<h2>서울 지도</h2><p>외벽 설정 수와 길 그림의 차도 픽셀을 표시합니다. 도로면의 누락과 실물 일치는 별도 검사입니다.</p>')
+        for tile in json.loads((out / 'seoul/stream.json').read_text())['results']:
+            key = esc(tile['key'])
+            parts.append(f'<figure><a href="seoul/{key}.jpg"><img loading="lazy" width="320" alt="{key}" src="seoul/{key}.jpg"></a>'
+                         f'<figcaption>{key} · 외벽 {tile["facade"]}/{tile["buildings"]} · 차도 {tile["plan"]["carriageway"]}</figcaption></figure>')
     (out / 'index.html').write_text('\n'.join(parts) + '</html>\n')
 
 
@@ -177,6 +228,7 @@ def main():
     begin = time.monotonic()
     tiles = json.loads((ROOT / 'game-map/public/cities/seoul/tiles/index.json').read_text())['tiles']
     expected = list(tiles) if args.all_seoul else list(TILES)
+    matched = None
     scratch = Path(tempfile.mkdtemp(prefix='lq-validation-'))
     source = scratch / 'checkout'
     plan = {'revision': head, 'allSeoul': args.all_seoul, 'tiles': expected, 'cases': CASES, 'engines': BROWSERS,
@@ -201,6 +253,9 @@ def main():
             write(out / 'plan.json', plan)
             print('브라우저·퀘스트·프레임 실행', flush=True)
             web = invoke(['python3', 'verification/check-web.py'], cwd=source, env=env, log=log, timeout=18000)
+            print('기준 해상도 프레임 비교', flush=True)
+            matched = invoke(['node', 'verification/check-map-frames.mjs', '--baseline-size'],
+                             cwd=source, env=env, log=log, timeout=5400)
     except (Exception, KeyboardInterrupt) as error:
         issue = str(error) or '중단'
     finally:
@@ -208,7 +263,7 @@ def main():
             size = int(subprocess.check_output(['du', '-sk', scratch], text=True).split()[0]) * 1024
         finally:
             shutil.rmtree(scratch)
-        checks = evaluate(out, web, expected)
+        checks = evaluate(out, web, expected, matched)
         passed = issue is None and all(v['status'] == 'passed' for v in checks.values()) and not scratch.exists()
         summary = {'revision': head, 'passed': passed, 'checks': checks, 'failure': issue, 'temporaryBytes': size,
                    'removed': not scratch.exists(), 'seconds': round(time.monotonic() - begin, 1)}

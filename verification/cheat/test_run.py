@@ -1,8 +1,9 @@
 """치트 검증판이 일부 성공이나 화면 바꿔치기를 통과로 세지 않는지 확인한다."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
-from verification.cheat.run import BROWSERS, CASES, digest, evaluate, run_on_server, write
+from verification.cheat.run import BROWSERS, CASES, ROOT, SHOTS, digest, evaluate, run_on_server, write
 
 
 class Gate(unittest.TestCase):
@@ -14,26 +15,33 @@ class Gate(unittest.TestCase):
         self.seoul.mkdir()
         image = self.seoul / 'x.jpg'
         image.write_bytes(b'sample')
-        self.tile = dict(key='x', buildings=3, facade=3, plan={'carriageway': 1}, surfaces=1, drawn={'wall': 1},
+        self.tile = dict(key='x', buildings=3, facade=3, kept=0, uncovered=0, plan={'carriageway': 1}, surfaces=1, drawn={'wall': 1},
                          losses=0, failures=[], sha256=digest(image))
         self.rows = {}
         self.status = {}
         for engine in BROWSERS:
             rows = self.rows[engine] = []
             for name in CASES:
-                file = self.out / (engine + '-' + name + '-shot.jpg')
-                file.write_bytes(b'sample')
-                rows.append(dict(id=name, status='passed', errors=[], evidence=[1],
-                                 captures=[dict(file=file.name, sha256=digest(file))]))
+                captures = []
+                for label in SHOTS[name]:
+                    file = self.out / f'{engine}-{name}-{label}.jpg'
+                    file.write_bytes(b'sample')
+                    captures.append(dict(label=label, file=file.name, sha256=digest(file)))
+                rows.append(dict(id=name, status='passed', errors=[], evidence=[1], captures=captures))
             self.status[engine] = dict(status='passed', count=len(CASES))
         self.status['seoul'] = dict(status='passed', count=1)
+        base = json.loads((ROOT / 'verification/map-frames-baseline.json').read_text())
+        for mode in ('current', 'baseline'):
+            write(self.out / f'frames-{mode}.json', dict(machine=base['machine'], compared=True, passed=True,
+                  busyNotes=[], failures=[], matchSize=mode == 'baseline', measured={e: base[e] for e in BROWSERS},
+                  samples={e: [base[e]] for e in BROWSERS}))
 
-    def accepted(self, code=0):
+    def accepted(self, code=0, match=0):
         write(self.out / 'game.json', self.status)
         for engine, rows in self.rows.items():
             write(self.out / (engine + '.json'), {'engine': engine, 'results': rows})
         write(self.seoul / 'stream.json', {'results': [self.tile], 'expected': 1, 'errors': []})
-        return all(v['status'] == 'passed' for v in evaluate(self.out, code, ['x']).values())
+        return all(v['status'] == 'passed' for v in evaluate(self.out, code, ['x'], match).values())
 
     def test_clean(self):
         self.assertTrue(self.accepted())
@@ -59,7 +67,7 @@ class Gate(unittest.TestCase):
         self.assertFalse(self.accepted())
 
     def test_changed_photo(self):
-        (self.out / 'webkit-lab-shot.jpg').write_bytes(b'other')
+        (self.out / 'webkit-lab-units.jpg').write_bytes(b'other')
         self.assertFalse(self.accepted())
 
     def test_tile_photo(self):
@@ -73,6 +81,29 @@ class Gate(unittest.TestCase):
     def test_missing_walls(self):
         self.tile['drawn']['wall'] = 0
         self.assertFalse(self.accepted())
+
+    def test_partial_wall(self):
+        self.tile.update(uncovered=1, kept=1, facade=2)
+        self.assertFalse(self.accepted())
+
+    def test_missing_scene(self):
+        self.rows['chrome'][2]['captures'].pop()
+        self.assertFalse(self.accepted())
+
+    def test_missing_frame_run(self):
+        (self.out / 'frames-current.json').unlink()
+        self.assertFalse(self.accepted())
+
+    def test_window_size(self):
+        f = self.out / 'frames-baseline.json'
+        data = json.loads(f.read_text())
+        data['samples']['webkit'][0]['above']['size'] = '1×1'
+        write(f, data)
+        self.assertFalse(self.accepted())
+
+    def test_slow_and_cancelled(self):
+        for match in (None, 75, 1):
+            self.assertFalse(self.accepted(match=match))
 
     def test_url(self):
         with self.assertRaises(ValueError):
