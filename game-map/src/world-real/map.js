@@ -435,11 +435,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           nearbyFlightTile = world.approach(nearbyFlight);
           nextFlightPrep = now + 500;
         }
-        world.prepareFlight(began + 5, Boolean(lockedFlight));
-        const focus = operationPreview ?? nearbyFlight;
-        if (focus && !lockedFlight && !flightWarming && (!battleLoading || prepared)) {
+        if (!settlingFlight) world.prepareFlight(began + 5, Boolean(lockedFlight));
+        if (!lockedFlight && !flightWarming && (!battleLoading || prepared)) {
           const id = operationPreview ? operationPreviewTile : nearbyFlightTile;
-          warmFlightTile(id)?.catch(console.error);
+          (warmFlightTile(id) ?? (operationPreview ? undefined : warmFlightTile(world.nextFlightTile())))?.catch(console.error);
         }
         return;
       }
@@ -533,7 +532,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         return interpolate(Math.min(now - start, wall - wallStart));
       }, done }; });
     }
-    let flightOutput, operationPreviewTile, flightWarming;
+    let flightOutput, operationPreviewTile, flightWarming, settlingFlight;
     lifetime.defer(() => flightOutput?.dispose());
     function warmFlightTile(id) {
       const tile = world.flightReady(id);
@@ -552,10 +551,28 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       for (;;) {
         signal?.throwIfAborted();
         if (flightWarming) await flightWarming;
-        if (world.flightReady(id, true)?.flightWarmed) return;
+        if (world.flightReady(id, true)?.flightWarmed) break;
         const warm = warmFlightTile(id);
-        if (warm) return warm;
-        await new Promise(resolve => setTimeout(resolve, 32));
+        if (warm) await warm;
+        else await new Promise(resolve => setTimeout(resolve, 32));
+      }
+      // A prepared tile has only submitted its uploads. Let Metal finish that work while the map is still flying.
+      settlingFlight = true;
+      const gl = renderer.getContext();
+      let fence;
+      try {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        signal?.throwIfAborted();
+        fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (!fence) return;
+        gl.flush();
+        while (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          signal?.throwIfAborted();
+        }
+      } finally {
+        if (fence) gl.deleteSync(fence);
+        settlingFlight = false;
       }
     }
     function warmBattle(start) {

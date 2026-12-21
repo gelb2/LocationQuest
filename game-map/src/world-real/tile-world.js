@@ -1164,7 +1164,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
       const id = frame.at(corner[0] + (column + .5) * frame.size, corner[1] + (row + .5) * frame.size), bit = 1 << (row * 5 + column);
       const tile = tiles.get(id);
-      if (tile?.state === 'built' && (flight === 'landing' ? tile.flightWarmed : !flight || !tile.arriving)) { cells |= bit; filled |= bit; }
+      if (tile?.state === 'built' && (!flight || readyToFly(tile))) { cells |= bit; filled |= bit; }
       else if (!index.tiles[id]) filled |= bit;
       else if (Math.hypot(Math.max(0, Math.abs(corner[0] + (column + .5) * frame.size - target.x) - half), Math.max(0, Math.abs(corner[1] + (row + .5) * frame.size - target.z) - half)) < needed) missing = true;
     }
@@ -1175,6 +1175,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function each(fn) { for (const tile of tiles.values()) if (tile.data) fn(tile); }
   // Its building and water lookups come at the end of the tile's preparation.
   function tileAt(x, z) { const tile = tiles.get(frame.at(x, z)); return tile?.buildingAt ? tile : undefined; }
+
+  const readyToFly = tile => tile.flightWarmed && !tile.arriving;
+  const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
 
   function uploadFlight(camera) {
     const groups = new Map(), parts = new Map(), ranges = new Map();
@@ -1196,6 +1199,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       for (const tile of tiles.values()) if (tile.state === 'built' && !tile.arriving) tile.flightWarmed = true;
+      flightCellsDirty = true;
     } finally {
       renderer.setRenderTarget(before);
       target.dispose();
@@ -1309,7 +1313,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       sky.follow(camera);
       lighting.follow(camera);
       await renderer.compileAsync(scene, camera);
-      if (camera.userData.seoulFlight) uploadFlight(camera);
+      if (camera.userData.seoulFlight) {
+        uploadFlight(camera);
+        this.fly(camera, cameraTarget);
+      }
     },
     approach(target) {
       const id = target && frame.at(target.x, target.z);
@@ -1323,9 +1330,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (required) throw modelError ?? new Error('서울 하강 지점을 열 수 없습니다.');
         return;
       }
-      if (!tile?.planned || tile.state !== 'built') return;
-      for (const part of arriving) if (part.tile === tile) return;
-      return tile;
+      if (tile?.planned && tile.state === 'built' && !tile.arriving) return tile;
+    },
+    nextFlightTile() {
+      for (const tile of tiles.values()) {
+        if (!tile.flightWarmed && inFlightReach(tile, cameraTarget) && this.flightReady(tile.id)) return tile.id;
+      }
     },
     prepareFlight(until, waiting) {
       if (landingTile) openFlight(landingTile);
@@ -1333,19 +1343,20 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       grow(until, waiting);
     },
     async warmFlightTile(tile, camera, output) {
-      const before = renderer.getRenderTarget();
-      let compiling;
-      try {
-        renderer.setRenderTarget(film.picture);
-        compiling = renderer.compileAsync(tile.group, camera, scene);
-      } finally { renderer.setRenderTarget(before); }
-      await compiling;
       const parts = tile.group.children;
       for (const part of parts) {
         await new Promise(resolve => requestAnimationFrame(resolve));
         if (closed || tile.state === 'gone') return;
         if (!part.visible) continue;
-        // Upload one finished part without redrawing the rest of Seoul.
+        // Make only this part's programs and uploads ready before the first visible draw.
+        const before = renderer.getRenderTarget();
+        let compiling;
+        try {
+          renderer.setRenderTarget(film.picture);
+          compiling = renderer.compileAsync(part, camera, scene);
+        } finally { renderer.setRenderTarget(before); }
+        await compiling;
+        if (closed || tile.state === 'gone') return;
         const target = renderer.getRenderTarget(), all = world.children;
         const [city, land, river, features, shadows] = [world.visible, far.mesh.visible, han?.group.visible, landmarksFar?.group.visible, renderer.shadowMap.needsUpdate];
         try {
@@ -1369,6 +1380,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         }
       }
       tile.flightWarmed = true;
+      flightCellsDirty = true;
+      renderer.shadowMap.needsUpdate = true;
     },
     async prepareBattle([x, z], progress) {
       const id = preparing = frame.at(x, z);
@@ -1434,7 +1447,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         flightFocus = focus;
         flightLanding = landing;
         flightCellsDirty = false;
-        const { cells, corner } = builtCells(target, landing ? 'landing' : true);
+        const { cells, corner } = builtCells(target, true);
         flightView.cells = cells;
         flightView.corner = corner;
       }
@@ -1443,8 +1456,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       landmarksFar.group.visible = true;
       landmarksFar.update(target, flightView.inner, 6500, flightView.cells, flightView.corner, frame.size, true);
       for (const tile of tiles.values()) {
-        tile.group.visible = tile.state === 'built' && !tile.arriving && (!landing || tile.flightWarmed) &&
-          Math.abs(tile.offset[0] - target.x) < flightReach + half && Math.abs(tile.offset[1] - target.z) < flightReach + half;
+        tile.group.visible = tile.state === 'built' && readyToFly(tile) && inFlightReach(tile, target);
         if (tile.group.visible && !landing) tile.waterTick?.(seconds, 1, true);
       }
       sky.follow(camera);
