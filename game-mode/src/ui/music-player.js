@@ -71,10 +71,16 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   function prepare() {
     if (frame) return;
     frame = document.createElement('iframe');
-    frame.allow = 'autoplay; encrypted-media'; frame.tabIndex = -1; frame.title = 'YouTube'; frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.allow = 'autoplay; encrypted-media; fullscreen'; frame.tabIndex = -1; frame.title = 'YouTube'; frame.referrerPolicy = 'strict-origin-when-cross-origin';
     frame.src = `${HOST}/embed/${tracks[track].videoId}?` + new URLSearchParams({ enablejsapi: 1, playsinline: 1, rel: 0, controls: 0, origin: location.origin, ...(wants && { autoplay: 1 }) });
-    engine.replaceChildren(frame);
-    beat = setInterval(() => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), HOST), 250);
+    const incoming = frame;
+    incoming.addEventListener('load', () => {
+      if (frame !== incoming || ready) return;
+      const listen = () => incoming.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), HOST);
+      listen();
+      beat = setInterval(listen, 250);
+    }, { once: true });
+    engine.replaceChildren(incoming);
     limit = setTimeout(fail, 15000);
   }
   function start() {

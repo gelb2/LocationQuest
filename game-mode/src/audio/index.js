@@ -6,7 +6,8 @@ import { SoundLibrary } from './library.js';
 
 // 압축기 뒤에서 줄여야 곡을 틀었을 때도 정한 크기 비율이 나온다.
 const UNDER_MUSIC = 0.2;
-const BLAST_UNDER_MUSIC = 0.3;
+const BLAST_UNDER_MUSIC = 1;
+const BLAST_PEAK = .4;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -43,6 +44,15 @@ class GameAudio extends HeavyTankAudio {
   init() {
     super.init();
     if (this.ctx && !this.musicBus) {
+      // 포성 피크에 여유를 둬 음악과 동시에 울려도 출력이 넘치지 않게 한다.
+      this.blastLimiter = this.ctx.createWaveShaper();
+      const knee = .28, headroom = BLAST_PEAK - knee;
+      this.blastLimiter.curve = Float32Array.from({ length: 2049 }, (_, i) => {
+        const sample = i / 1024 - 1, excess = Math.abs(sample) - knee;
+        return excess > 0 ? Math.sign(sample) * (knee + headroom * Math.tanh(excess / headroom)) : sample;
+      });
+      this.blast.outlet.disconnect(this.ctx.destination);
+      this.blast.outlet.connect(this.blastLimiter).connect(this.ctx.destination);
       this.musicBus = this.ctx.createGain();
       this.musicBus.connect(this.ctx.destination);
       this._applyMix();
