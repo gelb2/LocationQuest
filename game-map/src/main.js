@@ -1,6 +1,7 @@
 // 정본: [그래픽 렌더링](../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../design/RENDERING-STRATEGY-CANON.md)
 import { mountBoot } from './boot.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
+import { saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';
 
 const configuration = new URLSearchParams(location.search);
 const boot = !hasMapEntry(configuration) && (location.pathname === '/' || location.pathname === '/game-map/home.html')
@@ -18,18 +19,48 @@ if (boot) {
 let opening;
 function open() {
   opening ??= import('./mapped/explorer.js').then(({ startMappedExplorer }) => {
+    // 첫 장면을 그리면 mapRecovery가 사라지므로 음악도 먼저 읽는다.
+    const withMusic = window.top === window && !['still', 'measure', 'board'].some(name => configuration.has(name));
+    const music = withMusic && takeMapMusic(history.state);
     startMappedExplorer(configuration, boot);
-    // 정지 그림, 측정, 다른 화면 안에 연 지도에는 음악 플레이어를 두지 않는다.
-    if (window.top === window && !['still', 'measure', 'board'].some(name => configuration.has(name))) {
-      (window.requestIdleCallback ?? setTimeout)(async () => {
+    if (withMusic) {
+      let player, leaving;
+      const snapshot = () => player ? player.snapshot() : music;
+      // 탭을 숨기면 플레이어가 멈춘다. pagehide보다 먼저 숨긴 경우에는 멈추기 전 값을 쓴다.
+      document.addEventListener('visibilitychange', () => {
+        leaving = document.hidden && history.state?.mapRecovery ? snapshot() : undefined;
+      }, true);
+      addEventListener('pagehide', () => saveMapMusic(history.state, leaving ?? snapshot()));
+      const mount = async () => {
         const { mountMusicPlayer } = await import('../../game-mode/src/ui/music-player.js');
-        mountMusicPlayer(document.querySelector('.stage'), { collapsed: true, bounded: configuration.has('battle') });
-      });
+        player = mountMusicPlayer(document.querySelector('.stage'), {
+          collapsed: true, bounded: configuration.has('battle'), recovery: music, recoverErrors: true
+        });
+        // 음악이 먼저 시작되면 나중에 열린 전투가 재생 알림을 놓친다.
+        const scene = document.getElementById('scene');
+        if (music && !scene.dataset.mode) {
+          const ready = new MutationObserver(() => {
+            if (!scene.dataset.mode) return;
+            ready.disconnect();
+            player.syncPlayback();
+          });
+          ready.observe(scene, { attributeFilter: ['data-mode'] });
+        }
+      };
+      if (music || boot) {
+        const mounted = mount();
+        if (boot) boot.audioReady = mounted;
+        return mounted;
+      }
+      (window.requestIdleCallback ?? setTimeout)(mount);
     }
   });
   return opening;
 }
 
 if (configuration.get('scene') === 'illustration') await import('./illustration-main.js');
-else if (boot && !boot.looking) boot.choose = open;
-else await open();
+else await open().catch(error => {
+  if (!boot) throw error;
+  console.error(error);
+  boot.failed();
+});
