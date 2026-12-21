@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { webkit } from 'playwright-core';
-import { launchBrowser } from '../browser.mjs';
+import { launchGameChrome } from './chrome.mjs';
 import { takeSlot } from '../../game-map/tools/capture-slot.mjs';
 import { nativeFrame } from './native-frame.mjs';
 import { plan } from './scenarios.mjs';
@@ -25,8 +25,9 @@ const results = cases.map(({ id, title, conditions }) => ({ id, title, condition
 assert.ok(results.length);
 mkdirSync(out, { recursive: true });
 const log = join(out, engine + '.json');
+const report = { engine, audible, results };
 function save() {
-  writeFileSync(log + '.tmp', JSON.stringify({ engine, audible, results }, null, 2));
+  writeFileSync(log + '.tmp', JSON.stringify(report, null, 2));
   renameSync(log + '.tmp', log);
 }
 save();
@@ -37,16 +38,7 @@ process.once('SIGTERM', () => stop(143));
 process.once('SIGINT', () => stop(130));
 try {
   browser = engine === 'webkit' ? await webkit.launch({ headless: true })
-    : await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--enable-automation', ...(audible ? [] : ['--mute-audio'])],
-      ignoreDefaultArgs: audible ? ['--mute-audio'] : [] });
-  if (engine === 'chrome') {
-    const cdp = await browser.newBrowserCDPSession();
-    const flags = (await cdp.send('Browser.getBrowserCommandLine')).arguments;
-    await cdp.detach();
-    const muted = flags.some(flag => flag.split('=')[0] === '--mute-audio');
-    console.log('Chrome --mute-audio', muted);
-    assert.equal(muted, !audible, 'Chrome 출력 설정 불일치');
-  }
+    : await launchGameChrome({ audible, report });
   for (const [i, { run }] of cases.entries()) {
     const row = results[i], began = Date.now();
     const { width, height } = row.conditions;

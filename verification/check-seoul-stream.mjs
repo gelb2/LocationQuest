@@ -1,13 +1,14 @@
 // 정본: [지도 그리기](../design/RENDERING-STRATEGY-CANON.md)
-// npm run check:seoul-stream -- <주소> <검사 폴더> [조각 번호 ... | --all | --sites <receipt.json> [--after] | --roads <roads.json> [--after]]
+// npm run check:seoul-stream -- <주소> <검사 폴더> [조각 번호 ... | --all | --sites <receipt.json> [--after] | --roads <roads.json> [--after]] [--audible]
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { launchBrowser } from './browser.mjs';
+import { launchGameChrome } from './cheat/chrome.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
-const [address, folder, ...args] = process.argv.slice(2);
+const [address, folder, ...options] = process.argv.slice(2);
+const args = options.filter(option => option !== '--audible');
 assert.ok(address && folder, '첫 화면 주소와 검사 결과를 남길 폴더를 지정하세요.');
 const origin = new URL(address).origin;
 const { tiles, grid } = JSON.parse(await readFile(new URL('../game-map/public/cities/seoul/tiles/index.json', import.meta.url)));
@@ -41,9 +42,10 @@ for (const id of keys) assert.ok(Object.hasOwn(tiles, closeups.get(id)?.key ?? i
 assert.equal(keys.length, new Set(keys).size, '같은 조각을 두 번 지정했습니다.');
 await mkdir(folder, { recursive: true });
 await takeSlot(console.log, { handleSignals: false });
-const browser = await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const results = [], errors = [];
-const save = () => writeFile(join(folder, 'stream.json'), JSON.stringify({ expected: keys.length, results, errors }, null, 1));
+const report = { expected: keys.length, results, errors };
+const browser = await launchGameChrome({ audible: options.includes('--audible'), report, args: ['--enable-gpu', '--ignore-gpu-blocklist'] });
+const save = () => writeFile(join(folder, 'stream.json'), JSON.stringify(report, null, 1));
 async function open(label) {
   const page = await browser.newPage({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 });
   const error = message => {

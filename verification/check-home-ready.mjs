@@ -1,16 +1,16 @@
 // 정본: [서비스 화면](../design/UI-CANON.md#서비스-화면)
-// node verification/check-home-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> [--faults]
+// node verification/check-home-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> [--faults] [--audible]
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { webkit } from 'playwright-core';
-import { launchBrowser } from './browser.mjs';
+import { launchGameChrome } from './cheat/chrome.mjs';
 import { nativeFrame } from './cheat/native-frame.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
-const [origin, out, engine, flag] = process.argv.slice(2);
-const faults = flag === '--faults';
+const [origin, out, engine, ...flags] = process.argv.slice(2);
+const faults = flags.includes('--faults');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
 assert.ok(out && ['chrome', 'webkit'].includes(engine));
 const lib = JSON.parse(await readFile(new URL('../game-mode/public/audio/sounds.json', import.meta.url)));
@@ -116,7 +116,7 @@ async function home() {
 }
 try {
   browser = engine === 'webkit' ? await webkit.launch({ headless: true })
-    : await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio'] });
+    : await launchGameChrome({ audible: flags.includes('--audible'), report });
   page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.addInitScript(() => {
     if (self !== top) return;

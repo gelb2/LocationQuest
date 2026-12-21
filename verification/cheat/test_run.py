@@ -85,7 +85,7 @@ class Gate(unittest.TestCase):
                           marks={'서울 진입 준비 완료': n+3, '서울 비행 화면 제출': n+2.75, '작전 화면 첫 그림': n+1,
                                  '서울 비행 첫 장면': n+4, '첫 화면 준비 완료': n+5}) for n in (0, 10)]
             write(home / (engine + '-home.json'), dict(
-                engine=engine, passed=True, faults=False, errors=[], ready=ready, after=[], afterTiming=[],
+                engine=engine, chromeMuted=True, passed=True, faults=False, errors=[], ready=ready, after=[], afterTiming=[],
                 loader=dict(ms=72, full=True, choicesHidden=True, pointer=[dict(covered=True)] * 2),
                 operation=dict(reused=True, painted=1), captures=captures))
             self.status['home-' + engine] = dict(status='passed', count=len(HOME_SHOTS))
@@ -121,13 +121,28 @@ class Gate(unittest.TestCase):
     def accepted(self, code=0, match=0):
         write(self.out / 'game.json', self.status)
         for engine, rows in self.rows.items():
-            write(self.out / (engine + '.json'), {'engine': engine, 'results': rows})
-        write(self.seoul / 'stream.json', {'results': [self.tile], 'expected': 1, 'errors': []})
+            write(self.out / (engine + '.json'), {'engine': engine, 'chromeMuted': True, 'results': rows})
+        write(self.seoul / 'stream.json', {'chromeMuted': True, 'results': [self.tile], 'expected': 1, 'errors': []})
         checks = evaluate(self.out, code, ['x'], match, all_routes=self.all_routes)
         return all(v['status'] == 'passed' for v in checks.values())
 
     def test_clean(self):
         self.assertTrue(self.accepted())
+
+    def test_chrome_sound_evidence(self):
+        self.assertTrue(self.accepted())
+        paths = {'chrome': self.out / 'chrome.json', 'home-chrome': self.out / 'home/chrome-home.json',
+                 'seoul': self.seoul / 'stream.json'}
+        for key, path in paths.items():
+            data = json.loads(path.read_text())
+            del data['chromeMuted']
+            write(path, data)
+            self.assertEqual(evaluate(self.out, 0, ['x'], 0)[key]['status'], 'failed')
+            data['chromeMuted'] = False
+            write(path, data)
+            self.assertEqual(evaluate(self.out, 0, ['x'], 0)[key]['status'], 'failed')
+        actual = evaluate(self.out, 0, ['x'], 0, audible=True)
+        self.assertTrue(all(result['status'] == 'passed' for result in actual.values()))
 
     def test_home_needs_its_own_readiness_and_pictures(self):
         path = self.out / 'home/chrome-home.json'
@@ -177,6 +192,8 @@ class Gate(unittest.TestCase):
             write(self.out / 'plan.json', dict(allRoutes=enabled, allSeoul=False, audible=enabled, cases=ALL_CASES if enabled else CASES))
             run_on_server('http://127.0.0.1:4321', self.out)
             self.assertEqual(invoke.call_count, 5)
+            for call in invoke.call_args_list:
+                self.assertEqual(call.args[0].count('--audible'), int(enabled), call.args[0])
             for engine, call in zip(BROWSERS, invoke.call_args_list[2:4]):
                 self.assertIn('verification/check-home-ready.mjs', call.args[0])
                 self.assertIn(engine, call.args[0])

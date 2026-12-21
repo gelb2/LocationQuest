@@ -203,9 +203,15 @@ def lap_evidence(row):
                 route + ' 2회차 이동 시간·거리 불일치')
 
 
-def browser_evidence(out, engine, all_routes=False):
+def check_sound_option(report, audible):
+    require(report.get('chromeMuted') is (not audible), 'Chrome 음소거 설정이 다르거나 기록이 없음')
+
+
+def browser_evidence(out, engine, all_routes=False, audible=False):
     report = json.loads((out / (engine + '.json')).read_text())
     require(report['engine'] == engine, '브라우저 불일치')
+    if engine == 'chrome':
+        check_sound_option(report, audible)
     rows = report['results']
     require([r['id'] for r in rows] == list(ALL_CASES if all_routes else CASES), '경로 누락·반복')
     for row in rows:
@@ -226,8 +232,10 @@ def browser_evidence(out, engine, all_routes=False):
     return len(rows)
 
 
-def home_evidence(out, engine):
+def home_evidence(out, engine, audible=False):
     data = json.loads((out / (engine + '-home.json')).read_text())
+    if engine == 'chrome':
+        check_sound_option(data, audible)
     require(data['engine'] == engine and data['passed'] is True and data['faults'] is False and not data['errors'],
             engine + ' 첫 화면 진입 실패')
     loader = data['loader']
@@ -256,8 +264,9 @@ def home_evidence(out, engine):
     return len(HOME_SHOTS)
 
 
-def streamed(out, expected):
+def streamed(out, expected, audible=False):
     report = json.loads((out / 'stream.json').read_text())
+    check_sound_option(report, audible)
     samples = report['results']
     ids = [r['key'] for r in samples]
     require(not report['errors'] and report['expected'] == len(expected) == len(ids)
@@ -280,16 +289,17 @@ def run_on_server(origin, out):
     plan = json.loads((out / 'plan.json').read_text())
     all_routes = plan['allRoutes']
     require(type(all_routes) is bool and plan['cases'] == list(ALL_CASES if all_routes else CASES), '검증판 실행 계획 불일치')
-    options = ['--all-routes'] if all_routes else []
-    if plan.get('audible'):
-        options.append('--audible')
+    audible = plan.get('audible', False)
+    require(type(audible) is bool, '검증판 소리 설정 불일치')
+    audio = ['--audible'] if audible else []
+    options = ['--all-routes', *audio] if all_routes else audio
     tasks = [(engine, ['verification/cheat/play.mjs', origin, str(out), engine, *options],
               4200 if all_routes else 900) for engine in BROWSERS]
-    tasks.extend((task, ['verification/check-home-ready.mjs', origin, str(out / 'home'), engine], 480)
+    tasks.extend((task, ['verification/check-home-ready.mjs', origin, str(out / 'home'), engine, *audio], 480)
                  for task, engine in HOMES.items())
     all_seoul = plan['allSeoul']
     tasks.append(('seoul', ['verification/check-seoul-stream.mjs', origin, str(out / 'seoul'),
-                            *(['--all'] if all_seoul else TILES)], 5400 if all_seoul else 600))
+                            *(['--all'] if all_seoul else TILES), *audio], 5400 if all_seoul else 600))
     checks = {}
     for task, args, limit in tasks:
         checks[task] = {'status': 'running'}
@@ -299,11 +309,11 @@ def run_on_server(origin, out):
             require(code == 0, task + ' 종료 코드 ' + str(code))
             if task == 'seoul':
                 tiles = json.loads((ROOT / 'game-map/public/cities/seoul/tiles/index.json').read_text())['tiles']
-                count = streamed(out / 'seoul', tiles if all_seoul else TILES)
+                count = streamed(out / 'seoul', tiles if all_seoul else TILES, audible)
             elif task in HOMES:
-                count = home_evidence(out / 'home', HOMES[task])
+                count = home_evidence(out / 'home', HOMES[task], audible)
             else:
-                count = browser_evidence(out, task, all_routes)
+                count = browser_evidence(out, task, all_routes, audible)
             checks[task] = {'status': 'passed', 'count': count}
         except Exception as error:
             checks[task] = {'status': 'failed', 'reason': str(error)[:400]}
@@ -329,7 +339,7 @@ def frames(out, mode):
     return {'status': 'passed', 'count': len(BROWSERS) * 3}
 
 
-def evaluate(out, web, expected, matched=None, *, all_routes=False):
+def evaluate(out, web, expected, matched=None, *, all_routes=False, audible=False):
     result = {}
     try:
         states = json.loads((out / 'game.json').read_text())
@@ -339,11 +349,11 @@ def evaluate(out, web, expected, matched=None, *, all_routes=False):
         state = states.get(task, {'status': 'pending'})
         try:
             if task == 'seoul':
-                count = streamed(out / 'seoul', expected)
+                count = streamed(out / 'seoul', expected, audible)
             elif task in HOMES:
-                count = home_evidence(out / 'home', HOMES[task])
+                count = home_evidence(out / 'home', HOMES[task], audible)
             else:
-                count = browser_evidence(out, task, all_routes)
+                count = browser_evidence(out, task, all_routes, audible)
             require(state == {'status': 'passed', 'count': count}, task + ' 실행 근거 불일치')
         except Exception as error:
             if state.get('status') != 'failed':
@@ -373,6 +383,7 @@ def report(out, summary):
              'b{color:#9be8ce}.failed,.pending{color:#ffa58d}figure{display:inline-block;vertical-align:top;margin:8px 16px 8px 0;max-width:100%}</style>',
              '<h1>LocationQuest 검증판 · ' + ('통과' if summary['passed'] else '미통과') + '</h1>',
              '<p>' + esc(summary['revision']) + '</p>',
+             '<p>요청한 Chrome 소리 설정 · ' + ('음소거 끔' if summary['audible'] else '음소거 켬') + '</p>',
              '<p>브라우저에서 조건을 정해 실행한 결과입니다. 배속 주행의 시간은 성능 판정에 쓰지 않습니다.</p>']
     for key, result in summary['checks'].items():
         parts.append('<p class="' + result['status'] + '">' + esc(key) + ' · ' + labels[result['status']] +
@@ -467,9 +478,9 @@ def main():
             size = int(subprocess.check_output(['du', '-sk', scratch], text=True).split()[0]) * 1024
         finally:
             shutil.rmtree(scratch)
-        checks = evaluate(out, web, expected, matched, all_routes=args.all_routes)
+        checks = evaluate(out, web, expected, matched, all_routes=args.all_routes, audible=args.audible)
         passed = issue is None and all(v['status'] == 'passed' for v in checks.values()) and not scratch.exists()
-        summary = {'revision': head, 'allRoutes': args.all_routes, 'passed': passed, 'checks': checks, 'failure': issue, 'temporaryBytes': size,
+        summary = {'revision': head, 'allRoutes': args.all_routes, 'audible': args.audible, 'passed': passed, 'checks': checks, 'failure': issue, 'temporaryBytes': size,
                    'removed': not scratch.exists(), 'seconds': round(time.monotonic() - begin, 1)}
         report(out, summary)
         print(json.dumps(summary, ensure_ascii=False))
