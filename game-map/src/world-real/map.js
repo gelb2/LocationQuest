@@ -19,6 +19,7 @@ import { buildScene } from './scene.js';
 import { buildTileWorld } from './tile-world.js';
 import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
+import { tileFrame } from '../mapped/tile-index.js';
 import { sceneLifetime } from '../webgl-resources.js';
 import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
@@ -98,15 +99,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     renderer.shadowMap.autoUpdate = false;
     renderer.domElement.setAttribute('aria-label', '3D 지형');
     const opening = data.manifest.focus ?? data.manifest.bounds, middle = [(opening[0] + opening[2]) / 2, (opening[1] + opening[3]) / 2];
+    let flyover = tiles?.flyover ? makeFlyover(tileFrame(tiles.index, tiles.region)) : undefined;
+    flyover?.resize(Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight));
     const world = tiles
-      ? await buildTileWorld(renderer, { ...tiles, start: [middle[0], 0, middle[1]] }, { reflection, lifetime, signal, time: named(time) })
+      ? await buildTileWorld(renderer, { ...tiles, flyover, start: [middle[0], 0, middle[1]] }, { reflection, lifetime, signal, time: named(time) })
       : await buildScene(renderer, data, { reflection, ground, lifetime, signal, time: named(time) });
     signal?.throwIfAborted();
     const shots = shotsIn(data.manifest);
     // The registry pin and the model may lie on opposite sides of a tile edge.
     // Open and query the tile owning the named model, keeping the pin in place.
     const modelAt = place => tiles && modelPoint(world.frame, place);
-    let flyover = tiles?.flyover ? makeFlyover(world.frame) : undefined;
     let flightTime, suspended = false;
     if (tiles) {
       ground = world.ground;
@@ -216,7 +218,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (flyover) {
       cameras.release();
       relight();
-      await world.warmFlight(flyover.camera, flyover.target);
+      await world.warmFlight(flyover);
     } else if (battle) {
       relight();
       world.update(performance.now() / 1000, battle.camera, reduced, battle.target, false, battle.view);
@@ -391,11 +393,19 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (suspended) return;
       if (flyover) {
         if (dirty || flightTime !== undefined) {
-          if (!flightStill && flightTime !== undefined) {
-            if (flightTime < 0) flightTime = now;
-            flyover.at((now - flightTime) / 1000);
+          const began = performance.now();
+          if (flightTime !== undefined) {
+            if (flightTime < 0) {
+              flightTime = now;
+              performance.mark('서울 비행 시작');
+            }
+            if (!flightStill) {
+              const seconds = (now - flightTime) / 1000;
+              flyover.at(seconds);
+              world.streamFlight(seconds, began + 3);
+            }
           }
-          world.fly(flyover.camera, flyover.target);
+          world.fly(flyover.camera, flyover.target, now / 1000);
           world.film.render(world.scene, flyover.camera, 0, flyover.target);
           dirty = false;
         }
@@ -493,14 +503,21 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         cameras.adopt(camera, target, true);
         relight();
       },
-      enterFlight() {
+      async enterFlight() {
         if (!tiles?.flyover || flyover || battle) return;
-        flyover = makeFlyover(world.frame);
-        flightTime = undefined;
-        cameras.release();
-        resize();
-        relight();
-        dirty = true;
+        const next = makeFlyover(world.frame);
+        next.resize(stage.clientWidth, stage.clientHeight);
+        suspended = true;
+        try {
+          await world.warmFlight(next);
+          flyover = next;
+          flightTime = undefined;
+          cameras.release();
+          resize();
+          relight();
+          await firstFrame(renderer, world, next.camera);
+          dirty = true;
+        } finally { suspended = false; }
       },
       async stageBattle(center, progress, operation) {
         const start = operation ? operationStart(operation, tiles.index, tiles.region) : battleSite(center);

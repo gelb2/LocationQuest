@@ -35,18 +35,24 @@ export async function fetchChecked(url, fetcher, signal, max) {
 
 /** A layer as the build packed it, else as it is. The check after unpacking is the same. */
 export async function fetchLayer(url, fetcher, signal, max, packedLayers) {
+  const kept = packedLayers?.get(url);
   if (typeof DecompressionStream === 'function') {
-    const packed = packedLayers?.get(url) ?? await fetchChecked(url + '.gz', fetcher, signal, max).catch(error => { if (signal?.aborted) throw error; });
+    const packed = kept ?? await fetchChecked(url + '.gz', fetcher, signal, max).catch(error => { if (signal?.aborted) throw error; });
     // A server that unpacks on its way leaves the plain bytes.
     if (packed?.[0] === 0x1f && packed[1] === 0x8b) {
       const bytes = new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-      // Only compressed originals survive transfer of the decoded buffers to the worker.
+      // Keep the fetched bytes when the worker takes ownership of the decoded buffer.
       packedLayers?.set(url, packed);
       return bytes;
     }
-    if (packed) return packed;
+    if (packed) {
+      packedLayers?.set(url, packed);
+      return packedLayers ? packed.slice() : packed;
+    }
   }
-  return fetchChecked(url, fetcher, signal, max);
+  const plain = kept ?? await fetchChecked(url, fetcher, signal, max);
+  packedLayers?.set(url, plain);
+  return packedLayers ? plain.slice() : plain;
 }
 
 /** The layers of a scene or of its surroundings as they arrived, for a worker that draws from them. Dropped once used. */

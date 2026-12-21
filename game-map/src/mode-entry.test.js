@@ -5,7 +5,7 @@ import { Vector3 } from 'three';
 import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { flightPeriod, flightPose } from './world-real/flyover.js';
+import { flightPeriod, flightPose, flightTiles, makeFlyover } from './world-real/flyover.js';
 
 const local = name => new URL(name, import.meta.url);
 const seoul = JSON.parse(readFileSync(local('../public/cities/seoul/tiles/index.json')));
@@ -54,4 +54,25 @@ test('8자 비행은 90초마다 같은 경로 위를 돌고 높이는 350~900m�
     if (seconds === 0 || seconds === flightPeriod) at.push(eye.clone());
   }
   assert.ok(Math.hypot(at[0].x - at[1].x, at[0].z - at[1].z) < 280);
+});
+
+test('첫 비행은 가까운 조각을 먼저 받고 뒤 구간 조각은 등장 순서에 맞춘다', () => {
+  const frame = tileFrame(seoul, 'yongsan');
+  for (const [width, height] of [[1920, 1080], [390, 844], [844, 390]]) {
+    const flight = makeFlyover(frame);
+    flight.resize(width, height);
+    const { ordered: plan, first: count } = flightTiles(flight, frame);
+    const first = plan.slice(0, count);
+    assert.ok(first.every(([, seconds]) => seconds === 0));
+    assert.equal(count, width < height ? 4 : 6);
+    assert.ok(first.some(([id]) => id === frame.at(flight.target.x, flight.target.z)));
+    assert.ok(plan.some(([, seconds]) => seconds > 60));
+    assert.equal(new Set(plan.map(([id]) => id)).size, plan.length);
+    assert.deepEqual(plan.map(([, seconds]) => seconds), plan.map(([, seconds]) => seconds).sort((a, b) => a - b));
+    const distances = first.map(([id]) => {
+      const [x, z] = frame.middle(id);
+      return Math.hypot(x - flight.camera.position.x, z - flight.camera.position.z);
+    });
+    assert.deepEqual(distances, [...distances].sort((a, b) => a - b));
+  }
 });

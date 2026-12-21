@@ -135,8 +135,20 @@ export function groundOf(shared, near, far, waterY, shift) {
 
 /** The materials of the tiled map. Each tile's ground comes from `groundOf` with its own plan. */
 export async function tileMaterials(renderer, { finishes = false } = {}) {
-  const library = finishes ? await loadFinishLibrary(undefined, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) }) : undefined;
-  const shared = madeOf(renderer, await surfaces(renderer), { texture: null, area: new THREE.Vector4(0, 0, 1e-6, 1e-6) }, true, library);
+  const [ground, finish] = await Promise.allSettled([
+    surfaces(renderer),
+    Promise.resolve(finishes).then(has => has ? loadFinishLibrary(undefined, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) }) : undefined),
+  ]);
+  if (ground.status === 'rejected') {
+    finish.value?.dispose();
+    throw ground.reason;
+  }
+  if (finish.status === 'rejected') {
+    for (const set of ground.value) for (const texture of Object.values(set)) texture.dispose();
+    throw finish.reason;
+  }
+  const library = finish.value;
+  const shared = madeOf(renderer, ground.value, { texture: null, area: new THREE.Vector4(0, 0, 1e-6, 1e-6) }, true, library);
   return { ...shared, finishes: library, ready: Promise.resolve() };
 }
 

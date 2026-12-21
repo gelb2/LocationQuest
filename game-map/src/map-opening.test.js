@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { areaIndex } from './mapped/area-index.js';
 import { cityFor } from './mapped/city.js';
@@ -244,10 +245,14 @@ test('Palgakjeong visitors remain on the paved surface outside the steps', async
   people.dispose();
 });
 
-test('남산골 확대는 처음 받은 압축 자료 일곱 개를 재사용하고 해시를 다시 대조한다', async () => {
+for (const decoded of [false, true]) test(`조각을 그린 뒤에도 받은 자료를 재사용한다 (${decoded ? '서버가 푼 자료' : '압축 자료'})`, async () => {
   const base = cityBase(cityAt('seoul')), index = await loadTileIndex(base, options);
   const id = '-12_-1', packedLayers = new Map(), requests = [];
-  const fetcher = async url => { requests.push(url); return options.fetcher(url); };
+  const fetcher = async url => {
+    requests.push(url);
+    const response = await options.fetcher(url);
+    return decoded && url.endsWith('.gz') ? new Response(gunzipSync(await response.bytes())) : response;
+  };
   const load = () => loadTile(base, index, id, { fetcher, packedLayers });
   const first = await load();
   assert.equal(packedLayers.size, 7);
