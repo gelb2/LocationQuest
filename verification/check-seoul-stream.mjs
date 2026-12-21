@@ -1,5 +1,5 @@
 // 정본: [지도 그리기](../design/RENDERING-STRATEGY-CANON.md)
-// npm run check:seoul-stream -- <주소> <검사 폴더> [조각 번호 ... | --all]
+// npm run check:seoul-stream -- <주소> <검사 폴더> [조각 번호 ... | --all | --sites <receipt.json> [--after]]
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -9,15 +9,26 @@ import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 const [address, folder, ...args] = process.argv.slice(2);
 assert.ok(address && folder, '첫 화면 주소와 검사 결과를 남길 폴더를 지정하세요.');
 const origin = new URL(address).origin;
-const { tiles } = JSON.parse(await readFile(new URL('../game-map/public/cities/seoul/tiles/index.json', import.meta.url)));
+const { tiles, grid } = JSON.parse(await readFile(new URL('../game-map/public/cities/seoul/tiles/index.json', import.meta.url)));
 const singil = ['-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5'];
 const neighbours = ['-20_4', '-20_3', '-20_2', '-20_1', '-21_1', '-21_2', '-19_3'];
 const byRow = (a, b) => {
   const [x, z] = a.split('_').map(Number), [xx, zz] = b.split('_').map(Number);
   return z - zz || (z % 2 ? xx - x : x - xx);
 };
-const keys = args[0] === '--all' ? Object.keys(tiles).sort(byRow) : args.length ? args : [...singil, ...neighbours];
-for (const id of keys) assert.ok(Object.hasOwn(tiles, id), '지도에 없는 조각 ' + id);
+const receipt = args[0] === '--sites' ? JSON.parse(await readFile(args[1])) : null;
+const closeups = new Map();
+for (const [key, tile] of Object.entries(receipt?.tiles ?? {})) {
+  const [column, row] = key.split('_').map(Number);
+  for (const [id, evidence] of Object.entries(tile.buildings)) {
+    const [east, north] = evidence.reference;
+    const dx = east - (grid.west + grid.size * (column + .5)), dz = grid.north - grid.size * (row + .5) - north;
+    const distance = Math.max(25, Math.min(100, 18 + 1.5 * evidence.heightSource[1]));
+    closeups.set(key + '-' + id.replace(/[^a-zA-Z0-9_-]/g, '_'), { key, id, dx, dz, distance, evidence });
+  }
+}
+const keys = receipt ? [...closeups.keys()] : args[0] === '--all' ? Object.keys(tiles).sort(byRow) : args.length ? args : [...singil, ...neighbours];
+for (const id of keys) assert.ok(Object.hasOwn(tiles, closeups.get(id)?.key ?? id), '지도에 없는 조각 ' + id);
 assert.equal(keys.length, new Set(keys).size, '같은 조각을 두 번 지정했습니다.');
 await mkdir(folder, { recursive: true });
 await takeSlot(console.log, { handleSignals: false });
@@ -84,22 +95,40 @@ async function entry() {
 async function travel(ids) {
   const page = await open(ids[0]);
   try {
-    const [lon, lat] = tiles[ids[0]].center;
+    const [lon, lat] = tiles[closeups.get(ids[0])?.key ?? ids[0]].center;
     await page.goto(origin + '/game-map/index.html?city=seoul&view=3d&region=yeongdeungpo&at=' + lat + ',' + lon +
       '&debug&seed=1221&light=day&battle=1', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__battle?.field.ready && document.querySelector('#overlay').hidden, null, { timeout: 90000 });
+    if (receipt) {
+      // 현장 대조 사진에서 조작 화면과 플레이어가 건물 중심을 가리지 않도록 한다.
+      await page.evaluate(() => {
+        const { tankRoot, renderer } = window.__battle;
+        tankRoot.visible = false;
+        renderer.domElement.dataset.survey = 'true';
+      });
+      await page.addStyleTag({ content: 'body * { visibility:hidden !important } canvas[data-survey] { visibility:visible !important }' });
+    }
     for (const key of ids) {
       const start = Date.now();
-      const sample = await page.evaluate(async key => {
-        const b = window.__battle, [x, z] = b.world.frame.middle(key);
+      const focus = closeups.get(key);
+      const sample = await page.evaluate(async ({ key, focus }) => {
+        const b = window.__battle, [mx, mz] = b.world.frame.middle(key);
+        const x = mx + (focus?.dx ?? 0), z = mz + (focus?.dz ?? 0);
         function aim() {
           const y = b.world.ground(x, z) || 0;
-          b.target.set(x, y, z);
-          b.camera.position.set(x + 93, y + 145, z + 155);
+          b.target.set(x, y + (focus ? focus.evidence.heightSource[1] * .4 : 0), z);
+          if (focus) b.camera.position.set(x + focus.distance * .4, y + focus.distance * 1.4, z + focus.distance * .7);
+          else b.camera.position.set(x + 93, y + 145, z + 155);
           b.camera.lookAt(b.target);
           b.camera.updateMatrixWorld();
           b.view.steady.copy(b.camera, false);
           b.view.tank.set(x, y, z);
+          if (focus) {
+            // 카메라는 현장을 향한다. 전투용 시야 확보 효과가 건물을 지우지 않도록 플레이어 기준점을 카메라 뒤로 보낸다.
+            b.tankRoot.visible = false;
+            b.view.tank.copy(b.camera.position).addScalar(2);
+            b.target.copy(b.view.tank);
+          }
         }
         b.hold(true);
         aim();
@@ -110,7 +139,7 @@ async function travel(ids) {
         } finally { clearTimeout(timer); }
         aim();
         const began = performance.now();
-        for (let frames = 0; frames < 5;) {
+        for (let frames = 0; frames < (focus ? 12 : 5);) {
           await new Promise(resolve => requestAnimationFrame(resolve));
           const tile = b.field.tiles.get(key);
           if (tile?.state === 'built' && tile.planned && !tile.arriving && tile.group.visible) frames++;
@@ -152,11 +181,19 @@ async function travel(ids) {
           plan.cycleway += rgba[i + 2];
         }
         for (const field of ['carriageway', 'pavement', 'cycleway']) plan[field] = Math.round(plan[field] / 255);
-        return { plan, buildings: structures.buildings.length, facade, kept, roads: mobility.roads.length,
+        const subject = focus ? structures.buildings.filter(item => item.sourceId === focus.id)
+          .map(item => ({ id: item.id, height: item.heightM, floors: item.floors, facade: item.settings?.facade?.preset, outline: item.ring.length })) : undefined;
+        return { subject, camera: focus ? b.camera.position.toArray() : undefined, plan, buildings: structures.buildings.length, facade, kept, roads: mobility.roads.length,
           surfaces: street.roadSurfaces.filter(row => row.role === 'road_surface').length,
           trees: vegetation.trees.length, drawn, losses: window.mapLosses, failures: b.field.stats.errors.slice(0, 5) };
-      }, key);
-      await page.screenshot({ path: join(folder, key + '.jpg'), quality: 87, timeout: 15000 });
+      }, { key: focus?.key ?? key, focus });
+      if (focus && args.includes('--after')) {
+        if (!sample.subject.length || !sample.subject.every(item => item.facade && item.outline >= 3 &&
+            item.height === Number(focus.evidence.heightSource[1].toFixed(2)) && item.floors === focus.evidence.floorsSource[1]))
+          errors.push([key, '건물 원본과 게임에 표시한 값이 다름']);
+      }
+      await page.screenshot({ path: join(folder, key + '.jpg'), quality: focus ? 96 : 87, timeout: 15000,
+        ...(focus ? { clip: { x: 200, y: 20, width: 560, height: 560 } } : {}) });
       results.push({ key, ms: Date.now() - start, ...sample });
       if (sample.losses || sample.failures.length) errors.push([key, '그래픽 컨텍스트 손실 또는 전투 예외']);
       if (sample.surfaces && !sample.plan.carriageway) errors.push([key, '차도 면이 있으나 길 그림에 차도가 없음']);
@@ -169,7 +206,7 @@ async function travel(ids) {
   } finally { await page.close(); }
 }
 try {
-  await entry();
+  if (!receipt) await entry();
   for (let start = 0; start < keys.length; start += 24) {
     const batch = keys.slice(start, start + 24);
     try { await travel(batch); }
@@ -185,7 +222,7 @@ try {
   }
   assert.deepEqual(results.map(row => row.key), keys);
   assert.deepEqual(errors, []);
-  console.log('서울 조각', results.length, '개와 첫 화면 전환 검사를 통과했습니다.');
+  console.log(receipt ? '서울 건물 ' + results.length + '곳을 촬영하고 검사했습니다.' : '서울 조각 ' + results.length + '개와 첫 화면 전환 검사를 통과했습니다.');
 } finally {
   await browser.close();
   await save();
