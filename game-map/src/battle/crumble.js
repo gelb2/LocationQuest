@@ -65,6 +65,7 @@ export function wireCrumble() {
   /** 탱크가 건물에 닿은 걸음(원본 resolveTankBuildingCollisions 자리). 작은 건물은 닿자마자 무너지고, 나머지는 밀고 있는 시간만 쌓인다. */
   field.ram = (b, dt, dx, dz, dist, reach, drive, dir, at) => {
     const policy = late.steeringPolicy, way = Math.sign(drive.linearVel || 1);
+    if (!b.pushed) field.argos?.obstruction();
     b.hold ??= holdOfBuilding(b.item);
     b.push = [dir.x, dir.z];
     if (!b.hold) {

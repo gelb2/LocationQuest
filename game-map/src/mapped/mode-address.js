@@ -25,6 +25,7 @@ export function mapModeAddress(current, city, region, battle, center) {
   query.set('city', city);
   query.set('view', '3d');
   query.set('region', region);
+  query.delete('operation');
   if (battle) query.set('battle', '1');
   else query.delete('battle');
   if (center) {

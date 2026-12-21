@@ -1,0 +1,98 @@
+import { argosDistrict, startCoordinates } from './districts.js';
+import { argosHud, mountArchive } from './hud.js';
+import { operationLog } from '../operation-plan.js';
+import { createArgos, places, sillimCenter } from './state.js';
+
+const prefix = 'lq:argos-';
+const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
+const obstruction = '> PATH_OBSTRUCTION: STRUCTURE -> DEMOLISH';
+
+export function openArgos({ field, frame, city, query, position, gunPitch, random }) {
+  const scope = new AbortController(), { signal } = scope;
+  const view = argosHud();
+  let storage, last, elapsed = 0, travelled = field.stats.driven, raised = false;
+  try { storage = window.localStorage; } catch {}
+  const argos = createArgos({
+    storage, reset: query.get('argos') === 'reset', view, random,
+    reboot: count => emit('reboot', { count }),
+    euljiroReady: () => emit('euljiro-ready', {}),
+    routePrinted: token => emit('route-printed', { token }),
+  });
+  const archive = mountArchive(argos, signal, on => { field.readingArchive = on; });
+  view.unlock = archive.unlock;
+  const districtAt = city.id === 'seoul' ? argosDistrict(frame) : undefined;
+  const sillim = city.id === 'seoul' ? frame.point(sillimCenter.lng, sillimCenter.lat) : undefined;
+  const checkApproach = () => {
+    if (sillim) argos.approachSillim(Math.hypot(position.x - sillim[0], position.z - sillim[1]));
+  };
+  let started = false, initialized = false;
+  const handlers = {
+    place: detail => { checkApproach(); argos.place(detail); },
+    loop: ({ count }) => argos.loop(count),
+    'route-selected': detail => argos.routeSelected(detail),
+    water: detail => argos.water(detail),
+    route: ({ deviationM }) => {
+      if (Number.isFinite(deviationM) && deviationM >= 0) argos.fieldLog(`> ROUTE_DEVIATION: ${deviationM.toFixed(1)}m -> RECALCULATING`, true);
+    },
+  };
+  for (const [name, handle] of Object.entries(handlers)) {
+    window.addEventListener(prefix + name, ({ detail }) => { if (started && detail && typeof detail === 'object') handle(detail); }, { signal });
+  }
+  const engagement = () => { if (started) argos.combat('FIRST_ENGAGEMENT'); };
+  field.argos = {
+    engagement,
+    obstruction: () => { if (started) argos.fieldLog(obstruction, true); },
+    collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },
+    kill(enemy, crushed) {
+      if (!started) return;
+      engagement();
+      argos.hostileUnit(enemy.country, enemy.name);
+      if (crushed && enemy.kind === 'heavy') argos.combat('TANK_CRUSH');
+    },
+  };
+  return {
+    archive: archive.open,
+    canFinish: argos.canFinish,
+    deploy(operation) { argos.deploy(operationLog(operation), operation.fresh); },
+    start() {
+      started = true;
+      if (initialized) return;
+      initialized = true;
+      const [lat, lng] = startCoordinates(frame, position.x, position.z);
+      argos.start([
+        `> GIS: WGS84 / ${lat} ${lng}`, `> SEED: ${field.seed}`,
+        '> SUBJECT: NON-HUMAN / UNCLASSIFIED', '> AFFILIATION: NONE / UNCLASSIFIED',
+      ]);
+      travelled = field.stats.driven;
+    },
+    pause() { last = undefined; },
+    stop() { started = false; last = undefined; archive.close(); },
+    step(now, rate = 1) {
+      if (!started) return;
+      if (last !== undefined) elapsed += (now - last) * rate;
+      last = now;
+      argos.travel(field.stats.driven - travelled);
+      travelled = field.stats.driven;
+      const pitch = -gunPitch.rotation.x;
+      if (pitch > .32 && !raised) { raised = true; argos.combat('MAIN_GUN_ELEVATE'); }
+      else if (pitch < .26) raised = false;
+      checkApproach();
+      if (districtAt && field.tick % 15 === 0) {
+        argos.district(districtAt(position.x, position.z));
+      }
+      argos.step(elapsed);
+    },
+    dispose() { scope.abort(); field.argos = undefined; field.readingArchive = false; },
+    test: {
+      place(id, phase) { emit('place', { id, tier: places.get(id)?.tier, phase }); },
+      approachSillim: argos.approachSillim,
+      loop(count) { emit('loop', { count }); },
+      routeSelected(stops, km) { emit('route-selected', { stops, km }); },
+      water(kind, name) { emit('water', { kind, name }); },
+      route(deviationM) { emit('route', { deviationM }); },
+      district: argos.district,
+      combat: argos.combat,
+      hostileUnit: argos.hostileUnit,
+    },
+  };
+}

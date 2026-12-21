@@ -19,14 +19,15 @@ export function wireTally(world) {
     if (e.country) add(s.byCountry.spawned, e.country);
   };
   field.add = key => add(s.street, key);
-  field.onShot = kind => add(s.shots, kind);
+  field.onShot = (kind, enemy) => { add(s.shots, kind); if (enemy) field.argos?.engagement(); };
   field.onHit = (shot, { hitPlayer, directHitEnemy, directHitBuilding, hitGround }) => {
     const on = hitPlayer ? '탱크' : directHitEnemy ? '적' : directHitBuilding ? (directHitBuilding.isDeck ? '다리' : '건물') : hitGround ? '땅' : '소멸';
     add(s.hits[shot.kind] ??= {}, on);
+    if (hitPlayer || directHitEnemy) field.argos?.engagement();
     if (on !== '소멸') field.strike(directHitBuilding && !directHitBuilding.isDeck ? '건물' : directHitEnemy || hitPlayer ? '차량' : '땅', directHitBuilding && !directHitBuilding.isDeck ? field.outward(directHitBuilding, shot.grp.position) : undefined, directHitBuilding);
     if (shot.kind === 'main' && on !== '소멸') field.knock(shot.grp.position.x, shot.grp.position.z, 7);
   };
-  field.onCollapse = b => { if (b.isDeck) s.decks++; else s.buildings++; field.note(b.isDeck ? `${b.name} ${b.part}번 칸 절단` : `건물 붕괴 ${b.h}m`, b); };
+  field.onCollapse = b => { if (b.isDeck) s.decks++; else { s.buildings++; field.argos?.collapse(); } field.note(b.isDeck ? `${b.name} ${b.part}번 칸 절단` : `건물 붕괴 ${b.h}m`, b); };
   field.onFall = who => add(s.falls, who);
   field.note = (text, p) => { if (s.notes.length < 400) s.notes.push(`${field.clock.toFixed(1)}s ${text} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`); };
   field.report = () => ({ seed: field.seed, seconds: +field.clock.toFixed(1), ...structuredClone(s), alive: enemies.filter(e => e.alive).length });
@@ -37,7 +38,8 @@ export function wireTally(world) {
     if (mode === shown) return;
     helm.textContent = shown = mode;
   };
-  field.onKill = e => {
+  field.onKill = (e, crushed) => {
+    field.argos?.kill(e, crushed);
     add(s.kills, e.isJet ? 'jet' : e.kind);
     if (e.country) add(s.byCountry.kills, e.country);
   };
@@ -87,7 +89,7 @@ export function makePilot(random) {
   field.helm = (_dt, throttle, steer, hand) => {
     const { clock } = field;
     const was = manual;
-    manual = manualSteer.active(clock, hand) || document.body.hasAttribute('data-battle-lab');
+    manual = !field.readingArchive && (manualSteer.active(clock, hand) || document.body.hasAttribute('data-battle-lab'));
     const { vL, vR } = late.steeringPolicy;
     field.navigation.step(!manual, !hand && Math.max(Math.abs(vL), Math.abs(vR)) < .35);
     if (manual && !was) navigation.reset();

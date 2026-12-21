@@ -31,13 +31,16 @@ export function wireNavigation({ index, region, base }) {
     if (nav.map || mapPending) return;
     mapPending = true; worker.postMessage({ url, map: true });
   };
-  nav.preview = (stops, draw) => {
+  nav.preview = (stops, draw, fromFirst = false) => {
     const from = [position.x, position.z];
     ask(stops, paths => {
       const lines = paths.map(toScene);
       let metres = 0, last = from;
-      for (const line of lines) for (const point of line) {
-        metres += Math.hypot(point[0] - last[0], point[1] - last[1]); last = point;
+      for (const line of lines) {
+        for (const point of line) {
+          metres += Math.hypot(point[0] - last[0], point[1] - last[1]); last = point;
+        }
+        if (fromFirst && line === lines[0]) metres = 0;
       }
       draw(lines, lines.length === stops.length ? metres : undefined);
     }, nav.bans);
@@ -69,11 +72,11 @@ export function wireNavigation({ index, region, base }) {
     if (route?.some(([x, z], i) => i >= nav.cursor && Math.hypot(x - b.x, z - b.z) < 65)) nav.replan();
   };
   nav.restore = () => { breaks.clear(); nav.replan(); };
-  nav.set = stops => {
+  nav.set = (stops, announce = true) => {
     nav.stops = stops.slice(); nav.paths = []; nav.arrived = null; nav.bans.length = 0;
     nav.remaining = 0; nav.cursor = 0; nav.planning = false; nav.holding = false; nav.glide = 0; pending.delete(routeId);
     nav.replan(false);
-    nav.onSelected?.(nav.stops);
+    if (announce) nav.onSelected?.(nav.stops);
   };
   let lastPath, lastCursor, upcoming;
   nav.ahead = () => {
@@ -115,13 +118,13 @@ export function wireNavigation({ index, region, base }) {
     }
     nav.onStep?.(goal, reached, stopped);
     if (!goal || !reached || (goal.tier ? !nav.hasScanned?.(goal.id) : !active)) return;
+    if (nav.canDepart && !nav.canDepart(goal)) return;
     nav.arrived = nav.stops.shift();
     nav.paths = []; nav.cursor = 0; nav.remaining = 0; nav.bans.length = 0;
     nav.holding = false; nav.glide = radial && nav.stops.length ? field.clock + 1 : 0;
     const next = nav.onArrival?.(nav.arrived);
     if (Array.isArray(next)) nav.stops = next.slice();
     nav.replan(false);
-    if (next) nav.onSelected?.(nav.stops);
   };
   return () => worker.terminate();
 }

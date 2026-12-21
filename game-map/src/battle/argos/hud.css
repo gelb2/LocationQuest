@@ -1,0 +1,119 @@
+#battle-log {
+  color: #dfead9;
+  font: 500 12px/21px ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  text-shadow: 1px 1px 1px #080c0a;
+  isolation: isolate;
+}
+#battle-log:has(> div > div)::before {
+  content: '';
+  position: absolute;
+  inset: -10px -8px -10px calc(-1 * var(--battle-left));
+  z-index: -1;
+  background: linear-gradient(90deg, #060b09e3, #060b09ba 62%, #060b095c 90%, transparent);
+  mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
+}
+#battle-log > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  max-height: inherit;
+  overflow: hidden;
+  transition: opacity 160ms;
+}
+#battle-log > div.fading { opacity: .78; transition: opacity 7s linear 3s; }
+#battle-log > div > div { flex: none; min-height: 1lh; }
+#battle-log > div > div:nth-last-child(n+6) { opacity: .93; }
+#battle-log > div > div:nth-last-child(n+12) { opacity: .88; }
+#battle-log > div > div:nth-last-child(n+16) { opacity: .82; }
+#battle-log .argos-cursor { animation: argos-cursor 1s step-end infinite; }
+@keyframes argos-cursor { 50% { opacity: 0; } }
+
+#battle-ticker {
+  color: #fff;
+  font: 650 14px/1.35 system-ui, sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+#battle-ticker > :first-child { color: var(--battle-orange); font-size: 11px; margin-bottom: 3px; }
+#battle-ticker[data-effect=glitch] > :last-child {
+  text-shadow: 2px 0 #d24f40, -2px 0 #97d3bd, 0 1px 4px #000;
+  animation: argos-glitch 90ms steps(2, jump-none) infinite alternate;
+}
+@keyframes argos-glitch { from { translate: -1px 0; } to { translate: 1px 1px; } }
+#battle-ticker[data-effect=noise]::after {
+  content: '';
+  display: block;
+  height: 3px;
+  width: min(100%, 180px);
+  margin: 3px auto 0;
+  background: repeating-linear-gradient(97deg, #dfead9 0 2px, #6d897b 3px, transparent 5px 8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  #battle-ticker[data-effect=glitch] > :last-child, #battle-log .argos-cursor { animation: none; }
+}
+body[data-battle][data-device=phone] #battle-log { font-size: 10px; }
+body[data-battle][data-device=phone] #battle-ticker { font-size: 11px; }
+body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 9px; }
+
+#argos-archive[hidden] { display: none; }
+#argos-archive {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 43;
+  width: 66.6667%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: var(--battle-top) 0 var(--battle-bottom) var(--battle-left);
+  background: #090f0ded;
+  color: #dfead9;
+  font: 500 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+#argos-archive header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: start;
+  padding-right: 12px;
+  margin-bottom: 12px;
+}
+#argos-archive h2 { margin: 0; color: var(--battle-orange); font: inherit; font-weight: 700; }
+#argos-archive select { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
+#argos-archive :is(button, select) {
+  padding: 5px 9px;
+  background: #0c1411;
+  border: 1px solid #819787;
+  color: #dfead9;
+  font: inherit;
+  cursor: pointer;
+}
+.argos-page {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-right: 12px;
+}
+.argos-page:focus-visible { outline: 1px solid #819787; outline-offset: -1px; }
+
+@media (orientation: portrait) {
+  body[data-battle][data-device=phone] #battle-ticker {
+    right: calc(var(--battle-tools-end) + 120px);
+  }
+}
+@media (orientation: portrait) and (width <= 360px) {
+  body[data-battle][data-device=phone] #battle-ticker {
+    top: calc(var(--battle-top) + var(--battle-log-height) + 8px);
+    left: var(--battle-left);
+  }
+}
+@media (orientation: landscape) and (width < 720px) {
+  body[data-battle][data-device=phone] #battle-ticker {
+    right: calc(var(--battle-tools-end) + 124px);
+  }
+}

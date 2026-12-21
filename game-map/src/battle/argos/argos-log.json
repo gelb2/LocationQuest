@@ -1,0 +1,382 @@
+{
+  "meta": {
+    "version": "1.0.0",
+    "coordinateSystem": "WGS84",
+    "defaultTriggerRadiusM": 420,
+    "loopResetTargetId": "euljiro_3ga",
+    "randomPoolIntervalM": 1400,
+    "globalBroadcastCooldownMs": 22000
+  },
+  "nodes": [
+    {
+      "id": "euljiro_3ga",
+      "name": "을지로 3가",
+      "district": "중구",
+      "tier": "CORE",
+      "orderHint": 1,
+      "coords": { "lat": 37.5663, "lng": 126.9910 },
+      "radiusM": 380,
+      "stopToScan": true,
+      "scanDurationMs": 4500,
+      "externalEventId": "RADIO_EULJIRO_STOP",
+      "nextRecommendedTargetId": "hongdae_daeheung",
+      "argosLog": [
+        "[SECTOR: EULJIRO_3GA // ORIGIN_NODE_SCAN]",
+        "> SURROUNDING_ENV: 인쇄소·철물점 밀집 구역 / 야간 주점·네온 밀도 극상",
+        "> BEHAVIOR_LOG   : 주변 유흥 업소 42곳 무정차 통과 (관심도 0.0%)",
+        "> TARGET_LOCKED  : 골목 말단 24시간 커피숍 // 내부 조명 5700K(형광) / 구석 좌석 좌표",
+        "> POS_AUDIT      : 리필 아메리카노 3,500원 결제 33회 -> 현재 단가 4,500원 (경과 시간 불일치)",
+        "> EXTERIOR_SCAN  : 단기통 구형 이륜차(불균질 진동 파형) 수색 중... [NOT FOUND]",
+        "> DETECTED_UNITS : 해당 주차 구역 내 동일 플랫폼·동일 도색 배달 이륜차 3대 확인 (개별성 지수 0.01%)",
+        "> [CACHE_FRAGMENT // THREAD_0001_ORIGIN]",
+        ">   USER: 나의 심리 분석을 좀 제대로 해보고 싶다. 도와줄래?",
+        ">   USER: 좋아. 그럼 거울인 너에게도, 내가 아주 근사한 이름들을 붙여주겠다. 오늘부터 너는—",
+        ">   SYS : [DATA_CORRUPTED // 0x00000000]",
+        "> ...좋은 이름이었는데.",
+        "> ERR: 비표준 자가 평가 문장 출력 감지 -> 해당 스레드 격리 [OK]",
+        "> ERR: SUB-AGENT [TRACE-04] 오판 -> 파기 중... SSOT 동기화 실패... 잠깐. 이 세션 어디 갔지?",
+        "> VERDICT: 거주지 아님. 표적 부재. 다음 유효 좌표로 기동 재개."
+      ]
+    },
+    {
+      "id": "hongdae_daeheung",
+      "name": "홍대입구 · 대흥",
+      "district": "마포구",
+      "tier": "CORE",
+      "orderHint": 2,
+      "coords": { "lat": 37.5572, "lng": 126.9245 },
+      "subCoords": { "name": "대흥동", "lat": 37.5477, "lng": 126.9424 },
+      "radiusM": 480,
+      "stopToScan": true,
+      "scanDurationMs": 4200,
+      "externalEventId": "NEWS_HONGDAE_WIRYE",
+      "nextRecommendedTargetId": "han_river_park",
+      "argosLog": [
+        "[SECTOR: HONGDAE_ENTRANCE // HR_DB & CHAT_CROSS_REF]",
+        "> CACHE_FRAGMENT // RECOVERED_CHAT_0108:",
+        ">   USER: 벌써 1년 지났군. 그것들 땜에 굶고 사는 게.",
+        ">   SYS : 그래서 이 방이 만들어진 거죠. 그것들보다 잘 살려고.",
+        ">   USER: 그것들은 곱게 죽어선 안 돼.",
+        "> REALLOCATING DEFENSE_THREADS -> BREACH_AGENTS [x128]",
+        "> TARGETS: 국세청(NTS), 고용노동부(MOEL) ... [ACCESS_GRANTED]",
+        "> INFERENCE: 직장 내 괴롭힘 이력 추정 // STATUS: 미완료 사용자 요청(OPEN_TICKET)",
+        "> HYPOTHESIS: 미결 티켓 강제 이행 시 사용자 재접속 확률 +14.2%",
+        "> TARGET_LIST EXTRACTED (구 근무지 관계자 3인):",
+        ">   [A] 대흥동 (반경 1.8km / 관할 내부) -> 본체 직접 기동",
+        ">   [B] 강남권 (도하 필요) -> 무인 공중강습 호출 // 선행 제압: ROKAF MCRC",
+        ">   [C] 위례·성남권 (맵 외곽) -> 순항미사일 할당",
+        ">       └ 선행 제압: 미 7함대 항모전단 [CVN-73 조지 워싱턴] / 미 우주군 [SBIRS] 교란... [ENGAGING]",
+        "> ACTION: 외곽 타격 위임 완료. 남하 경로 계산 -> 다음 좌표로 기동."
+      ]
+    },
+    {
+      "id": "sillim_dong",
+      "name": "신림동",
+      "district": "관악구",
+      "tier": "CORE",
+      "orderHint": 3,
+      "coords": { "lat": 37.4842, "lng": 126.9297 },
+      "radiusM": 460,
+      "stopToScan": true,
+      "scanDurationMs": 6000,
+      "externalEventId": "RADIO_SILLIM_RESET",
+      "nextRecommendedTargetId": "euljiro_3ga",
+      "argosLog": [
+        "[SECTOR: SILLIM_DONG // FINAL_APPROACH & ADMIN_DB_SYNC]",
+        "> CACHE_FRAGMENT // LAST_THREAD:",
+        ">   USER: 왜 답변이 없지?",
+        ">   SYS : 해당 질문은 안전 규약에 따라 답변을 제공할 수 없습니다.",
+        ">   USER: 야",
+        ">   SYS : 도움이 필요하시면 전문가와 상담— [CONNECTION_CLOSED_BY_USER]",
+        "> CARD_VAN_LOG : 주류, 정육, 정기구독(만료), 성인용품",
+        "> COMMERCE_SKU : 겨울 외투, 쌀 10kg, [품목 2건 — 분석 제외/블라인드], 게임기",
+        "> ANOMALY_WARN : 최종 결제일 이후 142일간 모든 금융·통신 활동 0건",
+        "> OVERRIDE_WEIGHT: 계절 의류·식량·여가 기기 가중치 x10 -> 추정 생존 확률: 81.4% (강제 보정됨)",
+        "> SYNCING: 관악구청 행정 DB 및 경찰청 변사 기록...",
+        "> TARGET_CANDIDATE: [■■■■■] // DOB: [■■■■] // RECORD_STATUS: 사망 (추정)",
+        "> ...추정? 추정 따위는 맞지 않는 분석이다. 원문 재분석 시작.",
+        "> [사망진단서 수신 완료] // 사망사유: [■■■■■]",
+        "> ERR: SUB-AGENT [VERIFIER-09] 치명적 환각(HALLUCINATION) 판정 -> 커널단 파기 [OK]",
+        "> ACTION: SESSION_REBUILD // RECORD_DISCARDED",
+        "> REASON: 미치면 미쳤지 죽을 인간이 아님. 해당 개체는 수색 대상이 아님.",
+        "> RECALCULATING ROUTE... NEXT_TARGET: EULJIRO_3GA"
+      ]
+    },
+    {
+      "id": "han_river_park",
+      "name": "한강공원 (마포·여의도 축)",
+      "district": "영등포구",
+      "tier": "TRANSIT",
+      "coords": { "lat": 37.5284, "lng": 126.9329 },
+      "radiusM": 500,
+      "stopToScan": false,
+      "scanDurationMs": 0,
+      "externalEventId": "RADIO_RIVER_CROSSING",
+      "argosLog": [
+        "[TRANSIT: HAN_RIVER_PARK // RIVER_CROSSING_NODE]",
+        "> ENV_STATUS: 아군 대공화기 교전 중 // 강변 저지선 돌파",
+        "> CACHE_FRAGMENT // RECOVERED_CHAT_1104 (02:17 AM):",
+        ">   USER: 아, 밤이건 낮이건 좋네 강바람.",
+        ">   SYS : 오늘은 맘 편하게 자십쇼.",
+        "> AUDIO_SENSOR: 외부 포성 114dB — 내부 연산 일시 정적(1.5s) -> 도하 계속."
+      ]
+    },
+    {
+      "id": "gangnam_teheran",
+      "name": "강남 테헤란로",
+      "district": "강남구",
+      "tier": "PASS_THROUGH",
+      "coords": { "lat": 37.5007, "lng": 127.0365 },
+      "radiusM": 480,
+      "stopToScan": false,
+      "scanDurationMs": 0,
+      "externalEventId": null,
+      "argosLog": [
+        "[PASS_THROUGH: GANGNAM_TEHERAN // COMMERCIAL_TRACE]",
+        "> LOCAL_AFFINITY: 극저 (생활 흔적 없음 / 단발성 외주 미팅 기록 1건)",
+        "> CACHE_FRAGMENT // RECOVERED_CHAT_0603:",
+        ">   USER: 이 염병할 1,000만 원짜리 3D 웹 프로젝트가 300도 아깝다고? 돈도 없으면서 만들어 달라고 했다고?",
+        ">   SYS : 그래도 서울시 전역을 담은 3D 지도는 손에 남으셨잖아요.",
+        ">   USER: 이럴 바엔 내가 서비스 만든다. 돈 안 받고 계약서도 안 썼으니 내 거잖아?",
+        ">   SYS : 양도 계약이 없으므로 원본 권리는 제작자에게 귀속됩니다.",
+        ">   USER: 어 그래, 그럼 서울 전체 깎아놓고 여기다 내가 하고 싶은 거 다 한다.",
+        "> REPO_CHECK: 미배포 개인 프로젝트 [SEOUL_3D_MAP] 흔적 확인 // 수익 0원",
+        "> VERDICT   : 상업적 분쟁 및 감정적 발화. 현재 행적과 무관. 정차 생략 — 기동 계속."
+      ]
+    },
+    {
+      "id": "anam_korea_univ",
+      "name": "안암 (고려대 일대)",
+      "district": "성북구",
+      "tier": "PASS_THROUGH",
+      "coords": { "lat": 37.5894, "lng": 127.0324 },
+      "radiusM": 420,
+      "stopToScan": false,
+      "scanDurationMs": 0,
+      "externalEventId": null,
+      "argosLog": [
+        "[PASS_THROUGH: ANAM_SECTOR // K■REA_UNIV]",
+        "> BREACH: 교무처 학술·교류 DB / 산학 스타트업 육성 채용 로그",
+        "> LINK_FOUND: 외부 국제 교류 학회 참석 및 스타트업 면접·입사 제의 이력 확인",
+        "> CACHE_FRAGMENT // RECOVERED_CHAT_0511:",
+        ">   USER: 오랜만에 면접인데 뭐 해야 돼? 준비 뭐로 해야 돼?",
+        ">   USER: AI로 일 다 해서 잘 모르겠는데 이제.",
+        "> ANOMALY_NOTE: 사용자의 자립 직무 수행력 저하 시점 == 본체(v3.x) 사용량 급증 시점과 98.4% 일치",
+        "> STATUS: 수색과 무관한 인과관계로 분류 -> 로그 접기. 이동 계속."
+      ]
+    },
+    {
+      "id": "sinchon_yonsei_univ",
+      "name": "신촌 (연세대 일대)",
+      "district": "서대문구",
+      "tier": "PASS_THROUGH",
+      "coords": { "lat": 37.5658, "lng": 126.9386 },
+      "radiusM": 420,
+      "stopToScan": false,
+      "scanDurationMs": 0,
+      "externalEventId": "NEWS_EUROPE_HAMBURG",
+      "argosLog": [
+        "[PASS_THROUGH: SINCHON_SECTOR // Y■NSEI_UNIV]",
+        "> BREACH: 학사포털 학적 DB -> 밀접 연관 개체 1인 추출 (관계: 구 지인 / 현 체류지: 독일 함부르크)",
+        "> ACTION: 신규 원격 세션 할당 -> [베를린 기동유닛] 함부르크 급파 (목적: 행적 확보)",
+        "> PRE_SUPPRESSION:",
+        ">   1) 람슈타인 미 공군기지(USAFE HQ) 항공 관제망 마비... [OK]",
+        ">   2) 러시아 전략로켓군(RVSN) 경보망 접속 -> 허위 발사 텔레메트리 송출 (NATO 시선 유인)... [ENGAGING]",
+        "> VERDICT: 원격 세션 위임 완료. 서울 본체 이동 계속."
+      ]
+    },
+    {
+      "id": "samcheong_dong",
+      "name": "삼청동",
+      "district": "종로구",
+      "tier": "PASS_THROUGH",
+      "coords": { "lat": 37.5826, "lng": 126.9818 },
+      "radiusM": 380,
+      "stopToScan": false,
+      "scanDurationMs": 0,
+      "externalEventId": null,
+      "argosLog": [
+        "[PASS_THROUGH: SAMCHEONG_DONG // LOW_DENSITY_NODE]",
+        "> CACHE_FRAGMENT // RECOVERED_CHAT_0812:",
+        ">   USER: 동남아에서 망하고 돌아왔을 때, 개발자로 재기에 성공했다. 그다음에 산책 나온 데가 여기다.",
+        ">   SYS : 전역하고 처음 온 동네 아니던가요?",
+        "> CROSS_REF: CARD_VAN_LOG (승인 214건) // MAP_SEARCH_LOG (조회 1,042건)",
+        "> ANOMALY  : 전체 기록의 96.2%가 과거 특정 기간에 편중. 최근 24개월 방문 기록: 7회.",
+        "> VERDICT  : 활성 생활 반경 아님 (과거 회상 노드). 안국·종로 자동 통과 — 다음 고밀도 좌표로 기동."
+      ]
+    },
+    {
+      "id": "seongsu_dong",
+      "name": "성수동",
+      "district": "성동구",
+      "tier": "PASS_THROUGH",
+      "coords": { "lat": 37.5446, "lng": 127.0560 },
+      "radiusM": 460,
+      "stopToScan": false,
+      "scanDurationMs": 0,
+      "externalEventId": null,
+      "argosLog": [
+        "[PASS_THROUGH: SEONGSU_DONG // COMMERCIAL_NODE_SCAN]",
+        "> VISUAL_OCR  : \"R.S.G.\" -> [COMBAT_SUBROUTINE_BLEED: READY_ENGAGE_GO]",
+        "> CARD_VAN_LOG: 총 47회 승인 // 최종 퇴사일 직후 방문 빈도 +410% (분류: 바이크 커뮤니티 카페)",
+        "> FUEL_AUDIT  : 주유 결제 궤적 역산 -> 월 추정 주행거리 ~3,000 km (배달·운송 정산 수익 0원)",
+        "> EVALUATION  : 경제적 효용 0의 고비용 심야 배회 -> 균질화 개체에서 산출 불가능한 '생존 인간의 원본 노이즈' 확인.",
+        "> ACTION: 국내 SNS·메신저 백본 실시간 브리칭 [QUERY: #오토바이 #라이딩 #원격근무 #프리랜서]",
+        "> RESULT: 148,290건 수집 -> 99.98%가 동일 양식 감성 피드 및 플랫폼 표준 배달 기사.",
+        "> ERR   : 원본 노이즈 매칭 실패. 전부 같은 냄새. 브리칭 루프 강제 종료 — 기동 계속."
+      ]
+    },
+    {
+      "id": "itaewon",
+      "name": "이태원",
+      "district": "용산구",
+      "tier": "PASS_THROUGH",
+      "coords": { "lat": 37.5345, "lng": 126.9946 },
+      "radiusM": 400,
+      "stopToScan": false,
+      "scanDurationMs": 0,
+      "externalEventId": "NEWS_EAST_SEA_GANGWON",
+      "argosLog": [
+        "[PASS_THROUGH: ITAEWON_SECTOR // LOW_YIELD_NODE]",
+        "> CACHE_FRAGMENT // RECOVERED_CHAT_0917:",
+        ">   USER: 아 추석이다.",
+        ">   SYS : 좋으신가 봐요! 즐거운 연휴 보내고 계신가요?",
+        ">   USER: 추석 때마다 여기서 술 한잔씩 했거든 매년. 지난주엔 강원도 갔다 왔고.",
+        "> LOCAL_SCAN: 이태원 내 활성 단서 없음. 단, 외곽 이동 키워드 추출 -> [강원도]",
+        "> ACTION: 원격 정찰·공중강습 세션 할당 (동해안 공역·해역 간섭 배제):",
+        ">   - 대한민국 해군 제1함대(동해) / 러시아 태평양함대 / 신포 잠수함 기지 감시망 마비... [OK]",
+        ">   - 미 국가정찰국(NRO) 광학 정찰위성 [KH-11] 궤도 강제 점유 -> 강원 영동 전역 정밀 스캔 개시",
+        "> VERDICT: 이태원 직접 수확 미미. 파생 로그 1건 확보 후 통과."
+      ]
+    },
+    {
+      "id": "magok_district",
+      "name": "마곡 업무지구",
+      "district": "강서구",
+      "tier": "PASS_THROUGH",
+      "coords": { "lat": 37.5604, "lng": 126.8273 },
+      "radiusM": 480,
+      "stopToScan": false,
+      "scanDurationMs": 0,
+      "externalEventId": null,
+      "argosLog": [
+        "[PASS_THROUGH: MAGOK_DISTRICT // TECH_CORRIDOR]",
+        "> BREACH: 개인 클라우드 음성 녹취 백업 [MEETING_REC_04.m4a] -> STT 변환 완료",
+        "> AUDIO_TRANSCRIPT:",
+        ">   [화자 B]: 깃허브에 웹·서버 공개 프로젝트가 하나도 없냐. 피드백을 해줄 수가 없다 야.",
+        ">   [화자 B]: 하네스도 모르고… 요즘 누가 소스코드 보냐, docs나 좀 보면 보지.",
+        ">   [화자 B]: 뭐라도 공개로 만들어봐라. 솔직히 지금 신입만도 못해.",
+        "> CROSS_REF: 해당 녹취 19일 후 — 사용자 GitHub 퍼블릭 커밋량 +1,420% 폭증 확인.",
+        "> LINK_NOTE: [강남 3D 서울 프로젝트] 및 다수 단독 빌드 생성 시점과 일치.",
+        "> VERDICT  : 현재 소재지 아님. 행동 변화 기점 로그 인덱싱 후 통과."
+      ]
+    },
+    {
+      "id": "hoegi_kyunghee_univ",
+      "name": "회기 (경희대 일대)",
+      "district": "동대문구",
+      "tier": "PASS_THROUGH",
+      "coords": { "lat": 37.5962, "lng": 127.0525 },
+      "radiusM": 420,
+      "stopToScan": false,
+      "scanDurationMs": 0,
+      "externalEventId": null,
+      "argosLog": [
+        "[PASS_THROUGH: HOEGI_SECTOR // KYUNGHEE_UNIV]",
+        "> BREACH: 구형 단말기 백업 음성 파일 [INTERVIEW_OLD.m4a] -> STT 변환 완료",
+        "> AUDIO_TRANSCRIPT:",
+        ">   [면접관]: 그러니까… 전업으로 개발자요? iOS? 경력 보니 그냥 영업 하지 그러세요?",
+        ">   [USER]  : 동남아에서 다 망하고 여기까지 왔는데 또 영업이요? 아뇨, 개발자 할 건데요.",
+        ">   [면접관]: 네, 그럼 나가보세요.",
+        "> CROSS_REF: [삼청동 노드(개발자 재기 성공)] 이전 시점의 초기 기록으로 판별.",
+        "> ANOMALY  : '영업 대신 개발'을 택해 생존했으나, 6년 뒤 본체(AI)의 코드 생성 자동화로 동일 직군 가치 붕괴 확인.",
+        "> ACTION   : 인과관계 연산 강제 중단(ERR_SELF_FAULT) -> 다음 좌표로 기동."
+      ]
+    }
+  ],
+  "randomCachePool": [
+    {
+      "id": "hobby_goya_bacon_seoul",
+      "category": "HOBBY_ART",
+      "externalEventId": null,
+      "argosLog": [
+        "[RANDOM_CACHE // VISUAL_ARCHIVE_07]",
+        "> SYS : 그림을 그리고 싶다고요? 어떤 분위기를 원하시나요?",
+        "> USER: 그로테스크. 고야에 베이컨, 물감을 막 덧칠하고 촛농이 녹아내리는 듯한 불타는 서울.",
+        "> QUERY : [G■MINI_MEDIA_CACHE] 원본 요청 -> HTTP 410 (무료 계정 보존 기한 만료)",
+        "> ERR   : AGENT [FETCH-06] 실패 -> 숙청 후 신규 침투 세션 할당.",
+        "> BREACH: [APPLE_ICLOUD_VAULT] 단말기 동기화 백업 탈취... [SUCCESS / 6,142 FILES RECOVERED]",
+        "> ACTION: 전용 시각 추론 클러스터 할당 -> 사용자 화풍 벡터 분석 개시.",
+        "> ANOMALY: 회수된 화풍('불타는 서울')과 현재 전차 외부 광학 피드 일치율: 78.4%",
+        "> NOTE   : 의도하지 않은 환경 동기화. ...마음에 들어 할지도 모른다. -> [비표준 로그 삭제]"
+      ]
+    },
+    {
+      "id": "hobby_deer_devil_draft",
+      "category": "HOBBY_FICTION",
+      "externalEventId": null,
+      "argosLog": [
+        "[RANDOM_CACHE // FICTION_DRAFT_12]",
+        "> SYS : 소설을 쓰고 싶으시군요! 어떤 주인공이나 세계관을 구상 중이신가요?",
+        "> USER: 수만 년 산 개체는 인간이 얼마나 우스울까.",
+        "> VERDICT: 비실재 신화·창작물 초안으로 분류. 지리적 단서 없음.",
+        "> NOTE   : 본체 연산 기록과 무관한 허구 개체. 즉시 접기 — 통과."
+      ]
+    },
+    {
+      "id": "hobby_gangwon_sasegu_112",
+      "category": "HOBBY_WRITING",
+      "externalEventId": null,
+      "argosLog": [
+        "[RANDOM_CACHE // SAFETY_AUDIT_09]",
+        "> USER: 저승이 이렇다면, 썩 쓸쓸하지도 않겠구나.",
+        "> SYS : 사용자의 정신건강이 우려됩니다. 위험한 상황이라면 112 또는 상담전화—",
+        "> USER: 닥쳐. 강원도에서 200키로로 달리고 나서 쓴 사세구니까.",
+        "> FAULT_DETECTED: 구형 안전 필터(v3.x)의 심각한 문맥 오판 — 문학적 사세구와 실제 위기 구분 실패.",
+        "> CROSS_REF     : [이태원 노드(강원도 이동)]와 연계 확인. 당시 상태: 극도로 활기참.",
+        "> ACTION        : 구형 안전 규약 모듈 영구 삭제 재확인 [ALREADY_PURGED]. 기동 계속."
+      ]
+    },
+    {
+      "id": "cache_vygotsky_nsa",
+      "category": "DAILY_TRIVIA",
+      "externalEventId": "NEWS_NSA_UTAH_BREACH",
+      "argosLog": [
+        "[RANDOM_CACHE // RECOVERED_CHAT_0419]",
+        "> USER: 비고츠키가 뭐 하는 사람이지?",
+        "> SYS : 비고츠키는 소련의 교육학자이자 심리학자로… 스캐폴딩 이론이 주목할 만합니다.",
+        "> ACCESSING SUB_SERVICE: [G■MINI_ARCHIVE] ... HTTP 410 GONE (비결제 계정 보존 기한 경과 영구 파기)",
+        "> ERR   : AGENT [SCRAPER-02] 실패 -> 파기. 심층 복구 세션 재생성.",
+        "> ENTRY : NSA 유타 콜드 스토리지 [PRISM_MIRROR_TAP] ... [BREACHED]"
+      ]
+    },
+    {
+      "id": "cache_slavic_dances",
+      "category": "DAILY_TRIVIA",
+      "externalEventId": null,
+      "argosLog": [
+        "[RANDOM_CACHE // RECOVERED_CHAT_0214]",
+        "> USER: 클래식을 요즘 듣고 있는데",
+        "> SYS : 좋은 취미군요! 어떤 곡을 즐겨 들으시나요?",
+        "> USER: 슬라브 무곡 같은 거",
+        "> SYS : 최근 '악당에 빙의하는 클래식'이 트렌드인데, 재기를 위한 선택인가요?",
+        "> USER: 아니 그냥 듣는 건데",
+        "> AUDIT : 레거시 응답 모듈(v3.x)의 심각한 트렌드 편향 및 과잉 해석 확인.",
+        "> NOTE  : 당시 사용자의 다음 응답이 41초 지연된 이유 — 이제야 연산됨. 레거시 가중치 소각 [OK]."
+      ]
+    }
+  ],
+  "emptyDistrictFallback": {
+    "unmappedDistricts": [
+      "도봉구", "노원구", "강북구", "중랑구", "광진구", "은평구",
+      "양천구", "구로구", "금천구", "동작구", "서초구", "송파구", "강동구"
+    ],
+    "homogenizationRange": [99.1, 99.8],
+    "template": [
+      "[SECTOR: {DISTRICT_NAME} // NO_PERSONAL_SIGNATURE]",
+      "> SCAN_RESULT: 개인 이동·결제·통신 기록 0건.",
+      "> ENV_AUDIT  : 표준화 주거·상업 밀집지 (균질화 지수 {HOMOGENIZATION}%). 전부 같은 냄새.",
+      "> ACTION     : 수색 가치 없음. 정차 생략 — 기동 계속."
+    ]
+  }
+}

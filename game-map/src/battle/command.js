@@ -47,7 +47,7 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
         draw(stage, entry.choices, entry.label, entry.value());
       } else if (stage === 2) {
         const choice = entry.choices[direction];
-        if (!choice) return;
+        if (!choice || choice.available && !choice.available()) return;
         stage = choice.list ? weaponStage : 3;
         choice.run?.();
         draw(stage, entry.choices, entry.label, choice.value, direction);
@@ -62,7 +62,7 @@ let paint = () => {};
 let moveWeapon = () => {};
 export const command = makeCommand((...args) => paint(...args), direction => moveWeapon(direction));
 
-export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation) {
+export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation, archive) {
   const { presets, set, plans } = navigation;
   const hud = document.getElementById('battle-hud');
   const menu = document.createElement('div');
@@ -74,9 +74,9 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   for (const direction of directions) {
     const cell = document.createElement('button');
     cell.type = 'button';
-    cell.addEventListener('click', () => command.direction(direction));
     cell.className = 'command-cell'; cell.dataset.direction = direction;
     cell.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg><b></b><small></small>';
+    cell.addEventListener('click', () => command.direction(direction));
     cells[direction] = cell;
     menu.append(cell);
   }
@@ -139,8 +139,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     center.textContent = title;
     for (const direction of directions) {
       const cell = cells[direction], option = stage === 1 ? options.get(direction) : options[direction];
-      cell.hidden = !option;
-      if (!option) continue;
+      cell.hidden = !option || Boolean(option.available && !option.available());
+      if (cell.hidden) continue;
       cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current === option.value);
       cell.querySelector('b').textContent = option.label;
       cell.querySelector('small').textContent = stage === 1 ? option.value() : option.detail ?? '';
@@ -170,6 +170,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       up: choice('자동', '자동', () => field.lockDrive(false)),
       down: choice('직접', '직접', () => field.lockDrive(true)),
       right: choice('도시 복구', '', restore),
+      left: { label: '열람 기록', run() { pause(false); archive(); },
+        available: () => menu.hasAttribute('data-paused') || document.body.dataset.device === 'phone' },
     },
   });
   const cameraChoices = { up: ['초고도', 'aerial'], left: ['전면', 'hero'], right: ['포수', 'gunner'] };
@@ -194,7 +196,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       event.stopImmediatePropagation();
       if (repeat) return;
       if (command.stage) command.close();
-      else { command.openAt('down'); menu.dataset.paused = ''; pause(true); }
+      else { command.close(); menu.dataset.paused = ''; command.open(); command.direction('down'); pause(true); }
       return;
     }
     if (code === 'Tab') {

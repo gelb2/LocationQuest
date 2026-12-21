@@ -117,7 +117,7 @@ export function spawnWreckDebris(pos, isHeavy) {
 export function finalizeCrushEnemy(enemy, localPos) {
   if (!enemy || !enemy.alive) return;
   enemy.alive = false;
-  field.onKill?.(enemy);
+  field.onKill?.(enemy, true);
   enemy.hp = 0;
   enemy.hpGroup.visible = false;
   late.crushKillCount++;
