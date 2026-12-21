@@ -43,6 +43,7 @@ export function unitShadows(renderer, sun, units) {
   }
   shadowMap.render = (lights, from, camera) => {
     if (busy || !lights.length) return;
+    if (camera.userData.seoulFlight || camera.userData.flightPreparation) return draw.call(shadowMap, lights, from, camera);
     let redrawn = shadowMap.needsUpdate;
     draw.call(shadowMap, lights, from, camera);
     // 시간이 흐르는 동안에는 지도가 그림자 맵을 나눠 그려 다 되었을 때 갈아 끼운다(world-real/shadow-steps.js).

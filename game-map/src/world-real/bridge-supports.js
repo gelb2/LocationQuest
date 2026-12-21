@@ -99,8 +99,9 @@ export const assembleBridgeSupports = (...args) => drain(supportSteps(...args));
 export function* supportSteps(group, data, ground, paths, { bridge: material }) {
   const street = areaIndex(data.street.roadSurfaces);
   const { water } = data.surface, walls = new GeometryBatch(), columns = [], caps = [], sites = bridgeSites(data);
-  const onPath = point => paths.some(path => containsPoint(path, point));
-  const inWater = point => water.some(body => containsPoint(body, point));
+  const pathAt = areaIndex(paths), waterAt = areaIndex(water);
+  const onPath = point => Boolean(pathAt(...point));
+  const inWater = point => Boolean(waterAt(...point));
   // The rail bridge of Jamsil is only a street and a cycle way in the records: a long deck over water stands on piers whatever its source.
   const long = ({ ring, crossesWater, widthM }) => crossesWater && widthM >= 5 && Math.hypot(Math.max(...ring.map(([x]) => x)) - Math.min(...ring.map(([x]) => x)), Math.max(...ring.map(([, z]) => z)) - Math.min(...ring.map(([, z]) => z))) > 260;
   for (const deck of data.mobility.bridges.filter(item => item.role === 'official_deck_outline' || long(item))) {

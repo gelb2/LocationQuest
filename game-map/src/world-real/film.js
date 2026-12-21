@@ -382,8 +382,16 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
     /** `false` shows the picture without air, mirrors, glow and grade. */
     post(on) { raw = !on; },
+    warmTarget() { return new THREE.WebGLRenderTarget(1, 1, { type, samples: picture.samples }); },
     /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
     far(end, ridges = 0) { filmPass.uniforms.farEnd.value = end; filmPass.uniforms.ridgeEnd.value = ridges; },
+    prepareExplore() {
+      // The opening canvas is still detached. Prime the ground view's actual targets and screen program here.
+      airPass.uniforms.shadowMap.value = sun.shadow.map.depthTexture;
+      draw(airPass, air);
+      draw(mirrorPass, mirror);
+      draw(filmPass, null);
+    },
     render(scene, camera, seconds, target, output = null) {
       filmPass.uniforms.aim.value.copy(target);
       camera.getWorldDirection(filmPass.uniforms.forward.value);

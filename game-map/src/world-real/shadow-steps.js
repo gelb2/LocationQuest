@@ -20,6 +20,7 @@ export function shadowSteps(renderer, scene, sun, side, make) {
     square.shadow.mapSize.setScalar(texels / side);
     square.shadow.map = make(texels / side);
     renderer.initRenderTarget(whole);
+    renderer.initRenderTarget(shadow.map);
   }
 
   function step(camera) {

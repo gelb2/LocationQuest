@@ -16,7 +16,7 @@ import starts from './starts.json' with { type: 'json' };
 import { lit, reflectSky } from './three.js';
 export { battleStart } from './entry.js';
 
-export async function openBattle({ renderer, world, sun, tiles, start, models }) {
+export async function openBattle({ renderer, world, sun, tiles, start, models, flight }) {
   host.canvas = renderer.domElement;
   const hud = openHud(renderer.domElement, tiles.city);
   const { update } = await import('../../../game-mode/src/frame.js');
@@ -39,7 +39,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   const { fordEffects } = await import('./ford-effects.js');
   const ford = fordEffects();
   scene.draw(ford.mesh);
-  const { tracks, stopRoads } = wireField(renderer, world, start);
+  const { tracks, stopRoads } = wireField(renderer, world, start, flight);
   field.reservePieces();
   for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
   for (const each of bombParts) batches.reserve(each.geometry, each.material, 8);
@@ -188,7 +188,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   await units.initial;
   aimCamera();
   rehearse();
-  await gunCamera.warm(units.samples());
+  await gunCamera.warm(units.samples(), flight);
   function position(spot, pose) {
     if (spot) {
       field.placeTank(spot);
@@ -232,6 +232,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       unitScale = height * camera.projectionMatrix.elements[5] * .5;
     },
     position,
+    previewLights(on) { tankRoot.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     activate() {
       if (!continued) { continued = true; units.next?.(); }
