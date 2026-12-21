@@ -102,9 +102,11 @@ class Line:
     def read(self):
         """자료 등록부를 훑는다. 등록부와 다른 파일은 장부에 적고, 만드는 데 꼭 필요한 파일이 없으면 그 단계에서 조각이 실패한다."""
         ok, said = self.call(["python3", FACTORY / "sources" / "sources.py", "scan"], cwd=REPO, env={"FACTORY_DIR": str(F), "LQ_REPO_ROOT": str(CACHE.parents[1])}, heavy=False)
-        lines = said.splitlines()
-        self.notes["등록부와 다른 파일"] = [] if ok else lines[:200]
-        return "등록부와 같다" if ok else f"등록부와 다른 파일 {len(lines)}개(장부에 적음)"
+        self.notes["등록부와 다른 파일"] = [] if ok else said.splitlines()[:200]
+        if ok:
+            return "등록부와 같다"
+        self.left.append({"조각": "구역 자료", "무엇": "자료 등록 검사 실패", "값": said[-400:]})
+        return said or "자료 등록 검사 실패"
 
     def tiles(self):
         """서 있는 조각은 지도에서 가져오고, 없는 조각은 원자료에서 만든다."""
