@@ -62,7 +62,7 @@
       "run_set.sh",
       "{zone}",
       "{tilesFolder}",
-      "{bbox}",
+      "{tiles}",
       "2",
       "{raw}"
      ],
@@ -344,7 +344,7 @@
    "cmd": null,
    "present": null,
    "outputs": [
-    "landmarks/models/{zone}/shared.txt"
+    "agents/judgements.jsonl"
    ],
    "real": {
     "dirEnv": "LQ_FACTORY_AGENTS_DIR",

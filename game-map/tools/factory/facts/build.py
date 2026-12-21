@@ -22,20 +22,16 @@ from . import grid, stats
 from .paths import OUT
 
 SOURCES = ("vworld", "register", "shops", "ngii", "osm", "points", "closed", "more", "solar", "gba", "redevelopment")
-ZONES = {"jongno": (126.9815, 37.5735)}  # centre of the 25 tiles (5 x 5) of a zone: the tile that holds this point and two on each side
 
 
-RANGES = {"cheongnyangni": ((-7, -3), (-7, -3))}  # columns and rows of the 25 tiles
+def map_zones():
+    # 경계의 직사각형은 다른 구역까지 포함한다. 실행기가 쓰는 서울 분할표를 그대로 읽는다.
+    from .paths import GAME_MAP
+    return json.loads((GAME_MAP / "geodata/cities/seoul/zone-tiles.json").read_text())
 
 
 def zone_tiles(name):
-    if name in RANGES:
-        (c0, c1), (r0, r1) = RANGES[name]
-        return [(c, r) for r in range(r0, r1 + 1) for c in range(c0, c1 + 1)]
-    from pyproj import Transformer
-    east, north = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform(*ZONES[name])
-    col, row = grid.tile_of(east, north)
-    return [(c, r) for r in range(row - 2, row + 3) for c in range(col - 2, col + 3)]
+    return [grid.parse(t) for t in map_zones()[name]]
 
 
 def prepare_one(name):
@@ -417,7 +413,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="facts", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("prepare", "storey", "tiles", "summary", "compare", "check", "report", "replaced", "reads", "run"))
     parser.add_argument("--only", help="prepare: source names; tiles: tile ids, comma separated")
-    parser.add_argument("--zone", choices=sorted({*ZONES, *RANGES}), help="tiles: the 25 tiles of a zone")
+    parser.add_argument("--zone", choices=sorted(map_zones()), help="서울 제작 구역 이름")
     parser.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 4))
     parser.add_argument("--force", action="store_true", help="tiles: rebuild tiles that exist")
     parser.add_argument("--no-stage", action="store_true", help="tiles: write straight into F/facts/ (default: stage, check, then move in together)")

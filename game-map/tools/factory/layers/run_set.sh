@@ -1,6 +1,6 @@
 #!/bin/bash
 # The same commands for any block of tiles: cut the sources to it, fill its layers, assemble a tile folder to open.
-#   run_set.sh <name> <base tiles folder> <c0:r0:c1:r1> [jobs] [raw folder of the tile build: lot numbers for the steep-slope lists]
+#   run_set.sh <name> <base tiles folder> <tile,tile,... | c0:r0:c1:r1> [jobs] [raw folder of the tile build: lot numbers for the steep-slope lists]
 # e.g. run_set.sh jongno game-map/public/cities/seoul/tiles -15:-4:-11:0
 # Each step goes through the machine's queue (heavy.sh compute). Output: F/layers/<tile>/<layer>.json.gz, F/layers/report.json, F/layers-set/<name>/tiles.
 set -e

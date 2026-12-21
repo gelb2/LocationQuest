@@ -60,7 +60,9 @@ class OneTile(unittest.TestCase):
             self.assertIsNotNone(row, key)
             rec = self.res.ix.sf.record(row, ("A16", "A26"))
             for field, raw in (("floors", "A26"), ("height", "A16")):
-                value = float(rec[raw] or 0)
+                # dBASE 숫자 칸의 별표만 있는 값은 결측이다. 다른 비숫자는 그대로 오류를 낸다.
+                field_text = rec[raw].strip()
+                value = float(field_text) if field_text.strip("*") else 0
                 seen = [r[:3] for r in entry[field]["seen"] if r[0] == "v"]
                 self.assertEqual(seen, [["v", value, f"row{row}"]], key)
                 if value > 0:

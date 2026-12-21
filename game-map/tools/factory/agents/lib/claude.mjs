@@ -53,6 +53,8 @@ const LIMIT = /usage limit|limit reached|rate.?limit|too many requests|overloade
  * 반환: {id, output(구조화 출력), meta}. 오류: CallError(kind: budget | window | timeout | usage-limit | failed | format).
  */
 export async function callClaude({ role, model, schema, tools, prompt, cwd, limits, budget, label, docs = [], files = [], context = {} }) {
+  if (process.env.LQ_FACTORY_ALLOW_CLAUDE !== '1')
+    throw new CallError('disabled', '자동 Claude 호출을 사용하지 않습니다.');
   const release = await takeSlot(limits.agents);
   const id = randomUUID(), began = Date.now();
   const record = { call: id, role, model, label, at: new Date().toISOString(), budget: budget?.tag ?? null, promptSha256: sha256(prompt), promptBytes: Buffer.byteLength(prompt), docs, files, ...context };
