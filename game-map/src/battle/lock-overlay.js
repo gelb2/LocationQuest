@@ -1,5 +1,5 @@
 // 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
-import { lockMark, lockScale, lockStatus, switchKeyScale } from './lock-mark.js';
+import { clearBehindHud, lockMark, lockScale, lockStatus, switchKeyScale } from './lock-mark.js';
 import { projectSubject } from './subject.js';
 import { stencilWidth, traceStencil } from './stencil.js';
 
@@ -14,22 +14,26 @@ export function openLockOverlay(field, late, camera) {
   const project = projectSubject(), mark = {};
   const targetButton = document.querySelector('[data-touch=target]');
   const body = document.body;
-  const windows = ['battle-map', 'battle-cam'].map(id => document.getElementById(id));
-  let feeds;
+  const windows = document.querySelectorAll('#battle-map, #battle-cam, #battle-log, #battle-ticker, #battle-hints');
+  const feeds = [];
+  let dirty = false, selectable = false, x0, y0, x1, y1;
   function sizeFeeds() {
     const scale = lockScale(innerWidth, innerHeight);
-    feeds = [];
+    feeds.length = 0;
     for (const element of windows) {
       const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
-      if (width && height) feeds.push({ left: left / scale, right: right / scale, top: top / scale, bottom: bottom / scale });
+      if (width && height) feeds.push({
+        left: left / scale, right: right / scale, top: top / scale, bottom: bottom / scale,
+        feed: element.id === 'battle-map' || element.id === 'battle-cam',
+      });
     }
+    if (dirty) clearBehindHud(ctx, feeds, x0, y0, x1, y1);
   }
   const observer = new ResizeObserver(sizeFeeds);
   for (const element of windows) observer.observe(element);
   addEventListener('resize', sizeFeeds);
   sizeFeeds();
   let width, height, logicalWidth, logicalHeight, ratio, target, acquired, name = '';
-  let dirty = false, selectable = false, x0, y0, x1, y1;
   function clear() {
     if (dirty) ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
     dirty = false;
@@ -98,9 +102,10 @@ export function openLockOverlay(field, late, camera) {
         if (mark.switchX !== null) traceStencil(ctx, 'R', mark.switchX, y, switchKeyScale);
         ctx.stroke();
       }
+      clearBehindHud(ctx, feeds, x0, y0, x1, y1);
       dirty = true;
     },
-    show(on) { canvas.hidden = !on; },
+    show(on) { canvas.hidden = !on; if (on) sizeFeeds(); },
     dispose() { observer.disconnect(); removeEventListener('resize', sizeFeeds); canvas.remove(); },
   };
 }

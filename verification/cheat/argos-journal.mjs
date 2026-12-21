@@ -1,5 +1,71 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
+import radio from '../../game-map/src/battle/argos/argos-radio.json' with { type: 'json' };
+
+const intro = radio.timedGlobalNews[0].ticker;
+const phones = [[360, 780, 'portrait'], [844, 390, 'landscape']];
+
+export function checkBroadcast(view) {
+  assert.equal(view.text, intro);
+  assert.ok(view.log.chars && view.radio.chars && view.log.height && view.radio.height);
+  assert.ok(!view.clipped, '뉴스 본문 잘림');
+  assert.deepEqual(view.ink, [], '표적 표시가 글자 위를 지나감');
+  const sections = ['log', 'radio', 'records', 'map', 'cam', 'music', 'time', 'status'];
+  if (view.phone) sections.push('target');
+  for (const [i, name] of sections.entries()) {
+    const a = view[name];
+    assert.ok(a.width && a.height, name);
+    if (i >= 5) continue;
+    assert.ok(a.x >= 0 && a.right <= view.width && a.top >= 0 && a.bottom <= view.height, name);
+    for (const other of sections.slice(i + 1)) {
+      const b = view[other];
+      assert.ok(a.right <= b.x || a.x >= b.right || a.bottom <= b.top || a.top >= b.bottom, name + ' / ' + other);
+    }
+  }
+}
+
+async function liveBroadcast({ page, record, capture }, label) {
+  await page.waitForFunction(expected => {
+    const bar = document.querySelector('#battle-ticker');
+    return bar?.offsetHeight && bar.lastElementChild?.textContent === expected &&
+      document.querySelector('#battle-log')?.innerText.includes('>');
+  }, intro, { timeout: 45000 });
+  // 회전과 마지막 줄바꿈을 반영한 다음 화면에서 잰다.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const view = await page.evaluate(() => {
+    const info = selector => {
+      const node = document.querySelector(selector), box = node.getBoundingClientRect();
+      return { x: box.x, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height, chars: node.innerText.length };
+    };
+    const ticker = document.querySelector('#battle-ticker');
+    const result = {
+      width: innerWidth, height: innerHeight, text: ticker.lastElementChild.textContent, phone: document.body.dataset.device === 'phone',
+      clipped: ticker.scrollWidth > ticker.clientWidth || ticker.scrollHeight > ticker.clientHeight,
+      log: info('#battle-log'), radio: info('#battle-ticker'), records: info('#battle-records'),
+      map: info('#battle-map'), cam: info('#battle-cam'), music: info('.stage > .music-key'),
+      time: info('#timeline .time-now'), status: info('#battle-display .field-status'), ink: [],
+    };
+    if (result.phone) result.target = info('#fire-pad [data-touch=target]');
+    // 표적은 화면 전체 크기의 투명 캔버스라 글 위에 실제로 칠한 픽셀만 본다.
+    for (const id of ['battle-lock', 'battle-contacts']) {
+      const canvas = document.getElementById(id);
+      if (getComputedStyle(canvas).visibility === 'hidden') continue;
+      const ctx = canvas.getContext('2d'), sx = canvas.width / innerWidth, sy = canvas.height / innerHeight;
+      for (const name of ['log', 'radio', 'records']) {
+        const box = result[name], x = Math.ceil(box.x * sx), y = Math.ceil(box.top * sy);
+        const w = Math.floor(box.right * sx) - x, h = Math.floor(box.bottom * sy) - y;
+        if (w <= 0 || h <= 0) continue;
+        const pixels = ctx.getImageData(x, y, w, h).data;
+        for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) { result.ink.push(id + ' / ' + name); break; }
+      }
+    }
+    return result;
+  });
+  record(label, view);
+  checkBroadcast(view);
+  await capture(label);
+  return view;
+}
 
 async function openBattle({ page, start }, touch = false) {
   const activate = locator => touch ? locator.tap() : locator.click();
@@ -33,21 +99,8 @@ async function run({ page, start, record, capture }) {
     await panel.waitFor({ state: 'hidden' });
   };
   await enter();
-  await page.waitForFunction(() => {
-    const bar = document.querySelector('#battle-ticker');
-    return bar?.offsetHeight && bar.innerText.includes('워싱턴') && document.querySelector('#battle-log')?.innerText.includes('>');
-  }, null, { timeout: 45000 });
-  const view = await page.evaluate(() => {
-    const info = id => {
-      const node = document.getElementById(id), box = node.getBoundingClientRect();
-      return { x: box.x, right: box.right, width: box.width, height: box.height, chars: node.innerText.length };
-    };
-    return { log: info('battle-log'), radio: info('battle-ticker'), map: info('battle-map') };
-  });
-  record('첫 뉴스와 작전 로그', view);
-  assert.ok(view.log.chars && view.radio.chars && view.log.height && view.radio.height);
+  const view = await liveBroadcast({ page, record, capture }, 'live');
   assert.ok(view.log.right <= view.radio.x && view.radio.right <= view.map.x);
-  await capture('live');
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('lq:argos-journal'))?.radio.some(s => s.includes('워싱턴')));
   await page.keyboard.press('h');
   await panel.waitFor();
@@ -94,10 +147,14 @@ export const journal = { id: 'journal', title: '일반 접속에서 뉴스·무�
 
 async function tapJournal({ page, start, record, capture }) {
   await openBattle({ page, start }, true);
+  for (const [width, height, shot] of phones) {
+    await page.setViewportSize({ width, height });
+    await liveBroadcast({ page, record, capture }, shot + '-live');
+  }
   await page.waitForFunction(() => document.body.hasAttribute('data-battle-idle') &&
     JSON.parse(localStorage.getItem('lq:argos-journal'))?.radio.some(s => s.includes('워싱턴')), null, { timeout: 60000 });
   const panel = page.locator('#argos-archive');
-  for (const [width, height, shot] of [[360, 780, 'portrait'], [844, 390, 'landscape']]) {
+  for (const [width, height, shot] of phones) {
     await page.setViewportSize({ width, height });
     const button = page.locator('#battle-records');
     await button.waitFor();

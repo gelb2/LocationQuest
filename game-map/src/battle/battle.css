@@ -15,6 +15,7 @@ body[data-battle] {
   --battle-top: max(24px, env(safe-area-inset-top));
   --battle-bottom: max(28px, env(safe-area-inset-bottom));
   --battle-feed: 168px;
+  --battle-feed-top: calc(var(--battle-top) + 48px);
   --battle-log-width: min(440px, 42vw);
   --battle-log-height: 378px;
   --battle-ticker-end: calc(var(--battle-right) + var(--battle-feed) + 12px);
@@ -33,7 +34,7 @@ body[data-battle][data-device=phone] {
   --battle-feed: 84px;
   --battle-log-width: 31vw;
   --battle-log-height: 85px;
-  --battle-tools-top: calc(var(--battle-top) + 2 * var(--battle-feed) + 20px);
+  --battle-tools-top: calc(var(--battle-feed-top) + 2 * var(--battle-feed) + 20px);
   --battle-tools-bottom: auto;
   --battle-tools-end: var(--battle-right);
   --battle-dock-top: calc(var(--battle-tools-top) + 54px);
@@ -59,7 +60,7 @@ body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
   top: var(--battle-top); left: max(calc(50% - 240px), calc(var(--battle-left) + var(--battle-log-width) + 12px));
   right: max(calc(50% - 240px), var(--battle-ticker-end)); text-align: center;
 }
-#battle-feeds { top: var(--battle-top); right: var(--battle-right); display: grid; gap: 12px; }
+#battle-feeds { top: var(--battle-feed-top); right: var(--battle-right); display: grid; gap: 12px; }
 #battle-feeds > div { width: var(--battle-feed); aspect-ratio: 1; }
 #battle-feeds > div:empty { visibility: hidden; }
 #battle-hud .field-status {
@@ -261,7 +262,8 @@ body[data-battle] #fire-pad .tbtn-main {
 }
 body[data-battle] #fire-pad :is(.tbtn.down, .tbtn-command.active, .tbtn.target-ready) { background: var(--battle-orange); color: #171005; }
 body[data-battle] #fire-pad [data-touch=target] { top: 0; right: 12%; }
-@media (orientation: landscape) and (height < 360px) {
+/* 건카메라 아래에 조작 단추 두 줄이 들어가지 않으면 표적 단추만 왼쪽에 둔다. */
+@media (orientation: landscape) and (height < 426px) {
   body[data-battle][data-device=phone] #fire-pad [data-touch=target] { right: calc(var(--battle-fire-width) + 6px); }
 }
 body[data-battle] #fire-pad [data-touch=pod] { bottom: 0; right: calc(var(--battle-pad-main) + var(--battle-pad-gap)); }
@@ -357,5 +359,4 @@ body[data-battle][data-battle-idle] :is(#battle-ammo, .music-key, .music-player,
   #battle-navigation footer > button { padding-inline: 10px; }
   #battle-navigation output { font-size: 12px; }
 }
-body[data-battle] #battle-feeds { top:calc(var(--battle-top) + 48px) }
 @media (width < 600px), (height < 600px) { body[data-battle] { --battle-feed:84px } }
