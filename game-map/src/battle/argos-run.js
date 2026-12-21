@@ -22,7 +22,7 @@ export function readNavigationProgress(storage, places) {
   return progress;
 }
 
-export function argosRun(places, storage, send, reset) {
+export function argosRun(places, storage, send, reset, canFinish) {
   if (reset) try { storage?.removeItem(key); } catch {}
   const progress = readNavigationProgress(storage, new Map(places.map(place => [place.id, place]))), { visits } = progress;
   const states = new Map(places.map(place => [place.id, { inside: false, scanned: false, passed: false, since: Infinity }]));
@@ -61,8 +61,12 @@ export function argosRun(places, storage, send, reset) {
           if (now - state.since < (place.scanDurationMs ?? scanDurationMs)) continue;
         }
         state.scanned = true;
-        visits[place.id] = (visits[place.id] ?? 0) + 1;
-        save(); event(place, 'scanned');
+        // 조기 진입도 정차와 보류 기록을 마쳐야 출발한다. 방문으로는 세지 않는다.
+        if (!place.final || canFinish?.()) {
+          visits[place.id] = (visits[place.id] ?? 0) + 1;
+          save();
+        }
+        event(place, 'scanned');
       }
       return passed;
     },

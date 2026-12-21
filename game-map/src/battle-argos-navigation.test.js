@@ -37,6 +37,25 @@ test('직접 몰며 핵심 경유지 반경을 지나면 정지 없이 한 번 �
   assert.deepEqual(events.filter(({ phase }) => phase === 'scanned').map(({ id }) => id), [euljiro]);
 });
 
+test('필수 스캔을 마치기 전 신림동에서는 보류를 알리고 방문을 저장하지 않는다', () => {
+  const end = { id: sillim, at: [0, 0], radiusM: 80, tier: 'CORE', final: true, scanDurationMs: 6000 };
+  const store = new Map(), phases = [];
+  const storage = { getItem: k => store.get(k), setItem: (k, v) => store.set(k, v) };
+  let eligible = false;
+  const run = argosRun([end], storage, (_, e) => phases.push(e.phase), false, () => eligible);
+  const step = (x, ms) => run.update(x, 0, ms, end, x === 0, true, false, false);
+  step(0, 0); step(0, 6000); step(0, 6800);
+  assert.ok(run.scanned(sillim));
+  assert.deepEqual(phases, ['enter', 'scanned']);
+  assert.equal(run.progress.visits[sillim], undefined);
+  assert.equal(run.progress.count, 0);
+  step(100, 7000);
+  eligible = true;
+  step(0, 8000); step(0, 14000); step(0, 16000);
+  assert.equal(run.progress.visits[sillim], 1);
+  assert.equal(argosRun([end], storage, () => {}).progress.visits[sillim], 1);
+});
+
 test('장소에는 허용한 여섯 칸만 있고 서울의 세 길은 신림동에서 끝난다', () => {
   assert.equal(source.length, 12);
   for (const row of source) assert.deepEqual(Object.keys(row), ['id', 'name', 'district', 'tier', 'coords', 'radiusM']);
