@@ -1,4 +1,4 @@
-// 정본: [카메라와 화면](../../game-mode/README.md#카메라와-화면)
+// 정본: [카메라와 화면](../../design/BATTLE-CANON.md#카메라와-화면)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from 'three';

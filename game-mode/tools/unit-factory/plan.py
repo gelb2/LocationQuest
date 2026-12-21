@@ -1,3 +1,4 @@
+# 정본: [적 기종과 3면도](../../../design/BATTLE-CANON.md#적-기종과-3면도)
 """세 방향에서 도면과 게임 모형의 차이를 잰다."""
 import math
 from pathlib import Path

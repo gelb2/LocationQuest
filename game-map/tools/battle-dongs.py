@@ -1,3 +1,4 @@
+# 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 """Build both battle maps' 50 m legal-dong grids from the project's existing terrain cache."""
 import argparse
 from array import array

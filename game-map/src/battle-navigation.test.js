@@ -1,3 +1,4 @@
+// 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

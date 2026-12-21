@@ -1,4 +1,4 @@
-// 정본: [탱크와 적을 그리는 방법](../../../game-mode/README.md#탱크와-적을-그리는-방법)
+// 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임)
 // 원본이 만든 탱크와 적을 로딩 때 합치고, 적은 종류마다 몇 기씩 만들어 두었다가 꺼내 쓴다.
 import * as T from 'three';
 import { late } from '../../../game-mode/src/late.js';

@@ -1,3 +1,4 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { mapDongLabels } from './navigation-map-labels.js';
 import { visitOrder } from './navigation-stops.js';
 import { editStops, finalColor, routeDistance, withFinal } from './argos-plans.js';

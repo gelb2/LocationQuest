@@ -1,3 +1,4 @@
+// 정본: [탐색과 전투 전환](../../../design/UI-CANON.md#화면-배치)
 export function mountModeFade() {
   const veil = document.createElement('div');
   veil.id = 'mode-fade';

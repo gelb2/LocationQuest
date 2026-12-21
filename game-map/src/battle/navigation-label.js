@@ -1,3 +1,4 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 export function locationLabel(row) {
   const here = row.querySelector('.battle-here'), prior = row.querySelector('.battle-prior');
   const next = row.querySelector('.battle-next'), goal = row.querySelector('.battle-goal');

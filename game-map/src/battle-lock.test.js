@@ -1,3 +1,4 @@
+// 정본: [표적과 건카메라](../../design/BATTLE-CANON.md#표적과-건카메라)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera } from 'three';
