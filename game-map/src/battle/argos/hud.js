@@ -8,7 +8,7 @@ const node = (tag, content) => {
   return element;
 };
 
-export function argosHud() {
+export function argosHud(onRadio) {
   const log = byId('battle-log'), ticker = byId('battle-ticker');
   const channel = node('div'), words = node('div');
   ticker.append(channel, words);
@@ -40,12 +40,12 @@ export function argosHud() {
         row.append(cursor);
       } else inside.classList.add('fading');
     },
-    radioOpen(text) { channel.textContent = text; words.textContent = ''; ticker.hidden = false; },
+    radioOpen(text) { channel.textContent = text; words.textContent = ''; ticker.hidden = false; onRadio(true); },
     radioText(text, effect) {
       if (words.textContent !== text) words.textContent = text;
       if (ticker.dataset.effect !== effect) ticker.dataset.effect = effect;
     },
-    radioClose() { ticker.hidden = true; },
+    radioClose() { ticker.hidden = true; onRadio(false); },
   };
 }
 

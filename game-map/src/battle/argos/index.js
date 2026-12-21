@@ -1,4 +1,5 @@
 import { argosDistrict, startCoordinates } from './districts.js';
+import { transitAudio } from '../transit-audio.js';
 import { argosHud, mountArchive } from './hud.js';
 import { operationLog } from '../operation-plan.js';
 import { createArgos, places, sillimCenter } from './state.js';
@@ -7,9 +8,10 @@ const prefix = 'lq:argos-';
 const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
 const obstruction = '> PATH_OBSTRUCTION: STRUCTURE -> DEMOLISH';
 
-export function openArgos({ field, frame, city, query, position, gunPitch, random }) {
+export function openArgos({ field, library, frame, city, query, position, gunPitch, random }) {
   const scope = new AbortController(), { signal } = scope;
-  const view = argosHud();
+  const sound = transitAudio(library);
+  const view = argosHud(sound.radio);
   let storage, last, elapsed = 0, travelled = field.stats.driven, raised = false;
   try { storage = window.localStorage; } catch {}
   const argos = createArgos({
@@ -65,8 +67,8 @@ export function openArgos({ field, frame, city, query, position, gunPitch, rando
       ]);
       travelled = field.stats.driven;
     },
-    pause() { last = undefined; },
-    stop() { started = false; last = undefined; archive.close(); },
+    pause() { last = undefined; sound.pause(); },
+    stop() { started = false; last = undefined; sound.stop(); archive.close(); },
     step(now, rate = 1) {
       if (!started) return;
       if (last !== undefined) elapsed += (now - last) * rate;
@@ -80,9 +82,11 @@ export function openArgos({ field, frame, city, query, position, gunPitch, rando
       if (districtAt && field.tick % 15 === 0) {
         argos.district(districtAt(position.x, position.z));
       }
+      const wet = field.ford.wet && !field.deckAt(position.x, position.z, position.y + .3);
+      sound.step(wet);
       argos.step(elapsed);
     },
-    dispose() { scope.abort(); field.argos = undefined; field.readingArchive = false; },
+    dispose() { sound.stop(); scope.abort(); field.argos = undefined; field.readingArchive = false; },
     test: {
       place(id, phase) { emit('place', { id, tier: places.get(id)?.tier, phase }); },
       approachSillim: argos.approachSillim,

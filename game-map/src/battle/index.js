@@ -104,7 +104,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, f
   const idle = mountIdle({ open: () => Boolean(document.getElementById('battle-navigation')?.open) });
   const { mountNavigation } = await import('./navigation-hud.js');
   const contacts = openContacts(field, late, camera, tankRoot, enemies, effects.projectiles);
-  const argos = openArgos({ field, frame: world.frame, city: tiles.city, query, position: tankRoot.position, gunPitch, random: native });
+  const argos = openArgos({ field, library: audio.lib, frame: world.frame, city: tiles.city, query, position: tankRoot.position, gunPitch, random: native });
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
   const resetCommand = mountCommand(field, panel, field.restore, on => { paused = on; }, navigation, argos.archive);
   const closeTargetLock = wireTargetLock(field);
