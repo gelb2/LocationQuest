@@ -14,6 +14,15 @@ export function flightSpare(tiles, target, landing, preparing, pinned) {
   return spare;
 }
 
+// 마지막 하강은 현재 시점부터 착지점까지 직선으로 움직인다. 두 끝의 가시 범위를
+// 감싼 직사각형 밖에 있으면 도중에 다시 보일 일이 없다.
+export function canRetireFlight(tile, start, end, extent) {
+  if (tile.state !== 'built' || !tile.flightWarmed || tile.group.visible || tile.arriving || tile.warming) return false;
+  const [x, z] = tile.offset;
+  return x < Math.min(start.x, end.x) - extent || x > Math.max(start.x, end.x) + extent ||
+    z < Math.min(start.z, end.z) - extent || z > Math.max(start.z, end.z) + extent;
+}
+
 const ownsSlot = tile => tile.slot.tile === tile && !tile.controller.signal.aborted && tile.state !== 'gone';
 
 /** A short retry keeps its place in the fetch limit, including during the opening view.

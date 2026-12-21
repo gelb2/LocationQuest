@@ -441,7 +441,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         if (landing) {
           const { camera, target } = flyover;
           const finished = descent?.step(now, began);
-          world.fly(camera, target, now / 1000, true);
+          world.fly(camera, target, now / 1000, true, descent ? descent.destination : target);
           // The shadow map is filled again at the handoff, after the descent.
           const shadows = renderer.shadowMap.needsUpdate;
           renderer.shadowMap.needsUpdate = false;
@@ -579,7 +579,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       camera.userData.mapAerial = true;
       const interpolate = flightDescent(camera, target, end, focus, duration);
       let start, wallStart;
-      return new Promise(done => { descent = { step(now, wall) {
+      return new Promise(done => { descent = { destination: first ? undefined : focus, step(now, wall) {
         if (start === undefined) {
           start = now;
           wallStart = wall;

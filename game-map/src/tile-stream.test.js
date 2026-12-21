@@ -1,7 +1,7 @@
 // 정본: [이어진 지도](../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fetchTileInputs, flightSpare, roadDeadline, routeTiles, streamOrder, streamRequests } from './world-real/tile-stream.js';
+import { canRetireFlight, fetchTileInputs, flightSpare, roadDeadline, routeTiles, streamOrder, streamRequests } from './world-real/tile-stream.js';
 import { loadBuildingSettings } from './mapped/building-settings.js';
 import { tileFrame } from './mapped/tile-index.js';
 import { hooks } from './battle/hooks.js';
@@ -179,6 +179,24 @@ test('비행 중에 하강·진입·사용 중인 조각을 빼고 화면 밖의
   assert.equal(pick(used), undefined);
   const next = tile('unseen', 2700);
   assert.equal(pick([...used, tile('near', 1100), tile('visible', 3100, true), next]), next);
+});
+
+test('마지막 하강 도중과 착지 뒤까지 계속 시야 밖인 비행 조각만 반납한다', () => {
+  const range = 2500 + frame.size / 2;
+  const start = { x: -4200, z: 300 }, end = { x: 4100, z: 500 };
+  const item = { ...tile('flight', 0), state: 'built' };
+  const allowed = (offset, patch) => canRetireFlight({ ...item, offset, ...patch }, start, end, range);
+  assert.equal(allowed([0, 300]), false); // 양 끝에서 안 보여도 지나가는 길에 있다.
+  assert.equal(allowed([-4200, 0]), false);
+  assert.equal(allowed([4100, 0]), false);
+  assert.equal(allowed([0, end.z + range - 1]), false);
+  for (const offset of [[0, start.z - range - 1], [0, end.z + range + 1], [start.x - range - 1, 0], [end.x + range + 1, 0]]) {
+    assert.equal(allowed(offset), true);
+    assert.equal(canRetireFlight({ ...item, offset }, end, start, range), true);
+    for (const busy of [{ state: 'building' }, { arriving: true }, { warming: true }, { flightWarmed: false }, { group: { visible: true } }]) {
+      assert.equal(allowed(offset, busy), false);
+    }
+  }
 });
 
 test('이동 경로에서 직선의 중간 조각과 굽은 길 양쪽을 읽고 갔던 칸은 넘긴다', () => {

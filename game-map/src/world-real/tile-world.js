@@ -42,7 +42,7 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { coversFar, fetchTileInputs, flightSpare, manualAhead, orderUploads, revealSurface, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
+import { canRetireFlight, coversFar, fetchTileInputs, flightSpare, manualAhead, orderUploads, revealSurface, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, retainTilePlanWorker, slotTextures } from './plan-textures.js';
@@ -1659,7 +1659,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (pending < fetching && openFlight(ordered[flightNext][0])) flightNext++;
       }
     },
-    fly(camera, target, seconds = 0, landing = false) {
+    fly(camera, target, seconds = 0, landing = false, destination) {
       retire.advance();
       cameraTarget.copy(target);
       reach.aim(target, flightReach);
@@ -1679,6 +1679,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       for (const tile of tiles.values()) {
         tile.group.visible = tile.state === 'built' && readyToFly(tile) && inFlightReach(tile, target);
         if (tile.group.visible && !landing) tile.waterTick?.(seconds, 1, true);
+      }
+      if (landing && destination && !retire.busy) {
+        const spare = flightSpare(tiles.values(), destination, landingTile, preparing,
+          tile => !canRetireFlight(tile, target, destination, flightReach + half) || entryTiles.has(tile.id) || battle?.keepTile?.(tile));
+        if (spare) close(spare, true);
       }
       sky.follow(camera);
       if (!landing) lighting.follow(camera, true, true);
