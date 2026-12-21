@@ -1,9 +1,10 @@
 // 정본: [클라우드플레어 워커](../INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커)
 // The worker's entrance. Files of the build answer before this code runs (wrangler.jsonc `assets`). Here: another city's map files
-// from the R2 bucket, the two folder pages, and everything else handed to the one AppServer, which runs the Next.js app.
+// from the R2 bucket, the map entrances, and everything else handed to the one AppServer, which runs the Next.js app.
 import { DurableObject } from 'cloudflare:workers'
 import app from '../.open-next/worker.js'
 import site from '../.open-next/site.json'
+import { mapEntry } from '../src/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '../src/shared/server/map-store/request.ts'
 
 /**
@@ -62,6 +63,13 @@ function trusted(request, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), { pathname } = url
+    if (pathname === '/') {
+      const entry = mapEntry(url.searchParams, env.LOCATIONQUEST_FULL_GAME === 'on')
+      if (entry) {
+        url.pathname = entry
+        return env.ASSETS.fetch(new Request(url, request))
+      }
+    }
     if (storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, env, pathname)
     if (pathname === '/game-map' || pathname === '/game-mode') return env.ASSETS.fetch(new Request(new URL(pathname + '/index.html', url), request))
     // Next.js image conversion is off (next.config.mjs); OpenNext's own would spend the month's image allowance on anyone's request.

@@ -1,3 +1,4 @@
+// 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 import { CatmullRomCurve3, PerspectiveCamera, Vector3 } from 'three';
 import { epsg5186 } from '../mapped/tile-index.js';
 import { detailLayer, skywardLayer } from './detail-range.js';

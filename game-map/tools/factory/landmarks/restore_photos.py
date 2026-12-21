@@ -1,3 +1,4 @@
+# 정본: [사진과 이미지 보관](../../../../design/TERRAIN-DATA-CANON.md#사진과-이미지-보관)
 """명소 사진 출처 목록에서 원래 파일을 다시 받는다."""
 import argparse
 import hashlib

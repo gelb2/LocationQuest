@@ -1,3 +1,4 @@
+// 정본: [표적과 건카메라](../../design/BATTLE-CANON.md#표적과-건카메라)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera } from 'three';
@@ -247,7 +248,7 @@ test('중계는 2초 동안 같은 순위를 버리고 높은 순위부터 받�
   const gun = gunDirector(), a = enemy(1, 0, 0), b = enemy(2, 0, 0), air = enemy(3, 0, 0, 'air');
   gun.begin(0); gun.offer('hmg', a, 3);
   assert.equal(gun.finish().phase, 'live');
-  gun.begin(.15); gun.offer('agl', b, 3);
+  gun.begin(.15); gun.offer('hmg', a, 3); gun.offer('agl', b, 3);
   assert.equal(gun.finish().target, a);
   assert.equal(gun.view.phase, 'live');
   gun.begin(.2); gun.offer('cram', air, 2);
@@ -255,7 +256,7 @@ test('중계는 2초 동안 같은 순위를 버리고 높은 순위부터 받�
   assert.equal(gun.view.rank, 2);
   gun.begin(1); gun.offer('main', b, 1); gun.offer('cram', air, 2);
   assert.equal(gun.finish().target, b);
-  gun.begin(2.9); gun.offer('pod', a, 1);
+  gun.begin(2.9); gun.offer('main', b, 1); gun.offer('pod', a, 1);
   assert.equal(gun.finish().target, b);
   gun.begin(3);
   assert.equal(gun.finish().phase, 'lost');
@@ -272,14 +273,14 @@ test('2초가 지나면 이어지던 추적을 새 요청처럼 다시 넣지 �
   assert.equal(gun.finish().target, main);
   gun.begin(2.1); gun.offer('main', main, 1, false); gun.offer('agl', side, 3);
   assert.equal(gun.finish().target, side);
-  gun.begin(2.2); gun.offer('main', main, 1, false);
+  gun.begin(2.2); gun.offer('agl', side, 3, false); gun.offer('main', main, 1, false);
   assert.equal(gun.finish().target, side);
 });
 
 test('놓은 표적을 중계하고 있으면 2초가 되기 전에도 새 표적으로 바꾼다', () => {
   const gun = gunDirector(), a = enemy(1, 0, 20), b = enemy(2, 0, 40);
   gun.begin(0); gun.offer('pod', a, 1); gun.finish();
-  gun.begin(.1); gun.drop(); gun.offer('main', b, 4);
+  gun.begin(.1); gun.offer('main', b, 4);
   assert.equal(gun.finish().target, b);
 });
 
@@ -316,6 +317,8 @@ test('조준이 사라지면 2초가 지나기 전에도 0.3초 뒤 가리고 �
   assert.equal(gun.view.aimed, false);
   gun.begin(.399); assert.equal(gun.finish().phase, 'lost');
   gun.begin(.401); assert.equal(gun.finish().phase, 'hidden');
+  assert.equal(gun.view.target, null);
+  assert.equal(gun.view.rank, 0);
   gun.begin(.5); gun.offer('main', target, 4, false);
   assert.equal(gun.finish().phase, 'live');
   assert.equal(gun.view.aimed, true);
@@ -336,6 +339,8 @@ test('격파 후 폭발 0.8초와 OFFLINE 2초를 이어서 내보낸다', () =>
   assert.equal(gun.finish().target, a);
   gun.begin(2.91);
   assert.equal(gun.finish().phase, 'hidden');
+  assert.equal(gun.view.target, null);
+  assert.equal(gun.view.source, '');
 });
 
 test('이미 비추고 있는 적이 있어도 락온한 적을 같은 시각에 바로 비춘다', () => {

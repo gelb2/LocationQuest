@@ -908,18 +908,19 @@ function spawnBuildingFracture(b, pushDir, hitPt) {
 }
 
 // 4-Mode Structural Collapse Engine:
-//   1) 'cake'    : 제자리 케이크 붕괴 (층간 먼지 링 분출 + 수직 압축 침강)
+//   1) 'cake'    : 제자리 케이크 붕괴 (층 사이 먼지 분출 + 수직 압축 침강)
 //   2) 'shatter' : 콘크리트 폭산 (피격점 중심 고밀도 콘크리트/철근 비산 + 석회 분진 폭발)
 //   3) 'scatter' : 메쉬 파편 비산 + 연기·먼지 확산 (전차 충돌/고충격 시 메쉬 덩어리·연기·먼지 광범위 산개)
 //   4) 'topple'  : 랜드마크/고층 전도 절단 (상부 통째로 꺾이며 공중 분리 + 2차 지면 강타)
-export function spawnFloorDustRing(cx, cy, cz, radius, count) {
+export function spawnFloorDust(cx, cy, cz, radius, count) {
   if (field.ready) { field.floorDust(cx, cy, cz, radius, count); return; }
   for (let i = 0; i < count; i++) {
-    const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-    const spd = 4.5 + Math.random() * 6.5;
+    const x = (Math.random() - 0.5) * radius * 1.3, z = (Math.random() - 0.5) * radius * 1.3;
+    const direction = Math.random() * Math.PI * 2;
+    const speed = .6 + Math.random() ** 2 * 6;
     late.spawnSprite({
-      pos: new THREE.Vector3(cx + Math.cos(ang) * radius * 0.65, cy, cz + Math.sin(ang) * radius * 0.65),
-      vel: new THREE.Vector3(Math.cos(ang) * spd, 0.4 + Math.random() * 1.4, Math.sin(ang) * spd),
+      pos: new THREE.Vector3(cx + x, cy + Math.random() * .8, cz + z),
+      vel: new THREE.Vector3(Math.cos(direction) * speed, 0.4 + Math.random() * 1.4, Math.sin(direction) * speed),
       color: i % 2 === 0 ? 0xa5a096 : 0x7e7972,
       size0: 2.2, size1: 11.5,
       life: 2.1 + Math.random() * 1.1,
@@ -1004,7 +1005,7 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
   const toppleAxis = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
 
   if (mode === 'cake') {
-    // MODE 1: 제자리 케이크 붕괴 — 각 층이 수직으로 차례대로 주저앉으며 층간 먼지 링 분출
+    // MODE 1: 제자리 케이크 붕괴 — 각 층이 수직으로 차례대로 주저앉으며 층 사이 먼지 분출
     b.tiers.forEach((tier, idx) => {
       const worldPos = new THREE.Vector3();
       tier.grp.getWorldPosition(worldPos);
@@ -1024,14 +1025,14 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
         yawSpin: (Math.random() - 0.5) * 0.05,
         delay: idx * 0.16,
         age: 0,
-        ringBurstDone: false,
+        dustBurstDone: false,
         hitGround: false, settled: false, sinkTimer: 0,
         isTopTier: idx === b.tiers.length - 1,
         targetRestY: b.baseY + 0.35 + idx * 0.42
       });
     });
-    // Immediate base dust ring + light vertical debris
-    spawnFloorDustRing(b.x, b.baseY + 1.2, b.z, Math.max(b.w, b.d) * 0.55, 16);
+    // 바닥 먼지와 가벼운 파편
+    spawnFloorDust(b.x, b.baseY + 1.2, b.z, Math.max(b.w, b.d) * 0.55, 16);
     spawnBuildingDebris(b.x, b.baseY + 1.5, b.z, b.w, b.h * 0.6, b.d, 14, new THREE.Vector3(0, 0, 0));
   } else if (mode === 'shatter') {
     // MODE 2: 콘크리트 폭산 — 외벽이 산산조각 비산 + 고밀도 콘크리트 파편·철근·석회 분진 폭발

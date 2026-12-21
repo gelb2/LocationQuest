@@ -1,3 +1,4 @@
+// 정본: [웨이브](../../design/BATTLE-CANON.md#웨이브)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -59,6 +60,20 @@ test('24기 상한과 배치 실패 뒤 재시도', () => {
   // 첫 무리가 일부만 나온 동안 둘째 무리를 시작하지 않는다.
   queue.step(30, alive, spawn);
   assert.equal(alive, 7);
+});
+
+test('좁은 도로에서 중전차를 기다리는 동안 헬기부터 등장한다', () => {
+  const queue = waveQueue(), seen = [];
+  const spawn = kind => kind === 'heavy' ? false : seen.push(kind);
+  queue.step(0, 0, spawn);
+  assert.equal(queue.number, 1);
+  assert.deepEqual(seen, ['light', 'air']);
+  queue.step(5, 2, spawn);
+  assert.equal(queue.group, 0);
+  queue.step(6, 2, spawn);
+  assert.equal(queue.group, 1);
+  queue.step(7, 2, spawn);
+  assert.ok(seen.includes('jet'));
 });
 
 test('진행 번호는 6을 지나도 계속 오르고 난이도는 6으로 고정한다', () => {

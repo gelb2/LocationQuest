@@ -1,3 +1,4 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { fetchLayer, readJson } from '../mapped/load-scene.js';
 
 function bordersByDong(data) {

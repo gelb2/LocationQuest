@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [전투 해상도와 거리 단계](../../design/BATTLE-CANON.md#60프레임) · [깜박임 검사 실행](../../game-mode/README.md#깜박임과-카메라-거리-측정)
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';

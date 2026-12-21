@@ -1,3 +1,4 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
@@ -67,7 +68,7 @@ export function navigationPilot() {
       if (path !== nav.paths[0]) { reset(); path = nav.paths[0]; }
       if (nav.holding) { movedAt = clock; return out(0); }
       const point = towards();
-      if (!point) return out(clock < nav.glide ? .6 : 0);
+      if (!point) return clock < nav.glide ? out(.6) : null;
       const [x, z] = point, distance = Math.hypot(x - p.x, z - p.z);
       const yaw = Math.atan2(x - p.x, z - p.z), turn = wrap(yaw - tankRoot.rotation.y);
       const ready = field.ready2(p.x + 18 * Math.sin(yaw), p.z + 18 * Math.cos(yaw));

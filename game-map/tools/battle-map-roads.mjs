@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { tileOf } from '../src/mapped/tile-index.js';

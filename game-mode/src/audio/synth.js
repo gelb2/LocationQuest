@@ -376,7 +376,7 @@ export class HeavyTankAudio {
       this.bgmGain = this.ctx.createGain();
       this.bgmGain.gain.value = 0.22;
       const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 920;
-      this.bgmGain.connect(lp); lp.connect(this.master);
+      this.bgmGain.connect(lp); lp.connect(this.musicBus ?? this.master);
     } else {
       this.bgmGain.gain.setTargetAtTime(0.22, this.ctx.currentTime, 0.2);
     }

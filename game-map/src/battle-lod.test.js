@@ -1,4 +1,4 @@
-// 정본: [60프레임](../../game-mode/README.md#60프레임)
+// 정본: [60프레임](../../design/BATTLE-CANON.md#60프레임)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { nearLevel, stepLod, unitLevel } from './world-real/lod.js';

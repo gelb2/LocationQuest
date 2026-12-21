@@ -1,5 +1,5 @@
 // 자동기계가 만든 기종 목록. 기종마다 값 파일(JSON) 하나이고, 자동기계가 검사를 통과한 것만 이 폴더에 넣는다.
-// 정본: [유닛 자동기계](../../../README.md#유닛-자동기계)
+// 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도)
 const files = import.meta.glob('./*.json', { eager: true, import: 'default' });
 export const units = new Map(Object.values(files).map(spec => [spec.id, spec]));
 /** 나라 코드와 기종 이름: `GER / Leopard 2A7`. */

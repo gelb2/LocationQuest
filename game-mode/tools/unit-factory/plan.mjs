@@ -1,3 +1,4 @@
+// 정본: [적 기종과 3면도](../../../design/BATTLE-CANON.md#적-기종과-3면도)
 // 게임과 같은 근거리 메시를 원근 없이 투영한다.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Euler, Vector3 } from 'three';

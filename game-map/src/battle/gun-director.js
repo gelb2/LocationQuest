@@ -1,3 +1,4 @@
+// 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 export const gunTags = {
   main: '', pod: 'POD // MISSILE', kashtan: 'AUX // KASHTAN CIWS',
   cram: 'AUX // C-RAM', hmg: 'AUX // HMG', agl: 'AUX // AGL',
@@ -30,6 +31,11 @@ export function gunDirector() {
     view.target = target; view.source = source; view.rank = rank;
   }
 
+  function hide() {
+    view.target = null; view.source = ''; view.rank = 0;
+    phase('hidden');
+  }
+
   return {
     view,
     begin(now) {
@@ -37,7 +43,6 @@ export function gunDirector() {
       best.rank = next.rank = continuing = 0;
       best.target = next.target = null;
     },
-    drop() { view.target = null; view.source = ''; view.rank = 0; phase('hidden'); },
     offer(source, target, rank, request = true) {
       if (!rank) return;
       if (prefer(best, source, rank)) {
@@ -56,15 +61,12 @@ export function gunDirector() {
         }
         return view;
       }
-      if (best.rank && (!view.target?.alive || view.phase === 'blast' || view.phase === 'offline')) {
+      if (best.rank && (view.phase !== 'live' || !continuing)) {
         tune(best);
         return view;
       }
       if (view.phase === 'blast' && clock - view.since >= .8) phase('offline', view.since + .8);
-      if (view.phase === 'offline' && clock - view.since >= 2) {
-        view.target = null;
-        phase('hidden');
-      }
+      if (view.phase === 'offline' && clock - view.since >= 2) hide();
       if (view.phase === 'blast' || view.phase === 'offline') return view;
       if (view.target && !view.target.alive && view.phase !== 'lost') {
         phase('blast');
@@ -73,18 +75,15 @@ export function gunDirector() {
 
       if (!best.rank) {
         if (view.target && view.phase !== 'lost') phase('lost');
-        if (view.phase === 'lost' && clock - view.since >= .3) {
-          view.target = null;
-          phase('hidden');
-        }
+        if (view.phase === 'lost' && clock - view.since >= .3) hide();
         return view;
       }
-      if (continuing) view.rank = continuing;
+      view.rank = continuing;
       const held = clock - view.opened < 2;
       const nextAfterHold = next.rank < 4 || (view.rank === 4 && next.source !== 'main');
-      if (!view.target || view.target.root?.visible === false || view.phase === 'lost' || (view.rank === 4 && best.rank < 4)) tune(best);
+      if (view.rank === 4 && best.rank < 4) tune(best);
       else if (next.rank && (next.rank < view.rank || (!held && nextAfterHold))) tune(next);
-      else if (!held && (!continuing || view.rank === 4)) tune(best);
+      else if (!held && view.rank === 4) tune(best);
       return view;
     },
   };
