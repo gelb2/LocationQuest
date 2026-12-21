@@ -25,6 +25,8 @@ class GameAudio extends HeavyTankAudio {
     try { Object.assign(this.mix, JSON.parse(localStorage.getItem('lq-game-mode-sound') ?? '{}')); } catch { /* 저장값이 없거나 깨짐: 기본값 */ }
   }
 
+  get underMusic() { return Boolean(this.playerPlaying || this.fileBgm || this.bgmOn); }
+
   fadeMode(on, seconds) {
     this.modeGain = on ? 1 : 0;
     if (!this.outlet) return;
@@ -59,7 +61,6 @@ class GameAudio extends HeavyTankAudio {
     }
     this.blastToEffects.gain.setTargetAtTime(this.underMusic ? 0 : 1, now, 0.15);
     this.musicBus.gain.value = musicMute ? 0 : music;
-    if (this.bgmOn && this.bgmGain) this.bgmGain.gain.setTargetAtTime(0.22 * (musicMute ? 0 : music), this.ctx.currentTime, 0.05);
   }
   /** kind: 'music' | 'sfx'. 0~1. */
   setVolume(kind, v) { this.mix[kind] = clamp(v, 0, 1); this._saveMix(); this._applyMix(); }
@@ -222,19 +223,35 @@ class GameAudio extends HeavyTankAudio {
   toggleLoFiBGM(kind) {
     this.init();
     if (!this.ctx) return false;
-    if (this.fileBgm) { this.fileBgm.stop(); this.fileBgm = null; if (!kind || kind === 'new') return false; }
-    if (this.bgmOn && (!kind || kind === 'orig')) { super.toggleLoFiBGM(); return false; }
-    if (this._bgmPending) { this._bgmPending = false; return false; }               // 곡을 푸는 중에 다시 누르면 취소
-    if (kind !== 'orig' && this.lib.defs.has('LoFiBGM')) {
-      if (this.bgmOn) super.toggleLoFiBGM();
-      const start = () => { if (this._bgmPending) { this._bgmPending = false; this.fileBgm = this.lib.loop('LoFiBGM', { gain: 1, bus: this.musicBus }); } };
-      this._bgmPending = true;
-      if (this.lib.has('LoFiBGM')) start(); else this.lib.ensure('LoFiBGM').then(start);   // 새 곡(약 4MB)은 켤 때 받는다
+    if (this.fileBgm) {
+      this.fileBgm.stop(); this.fileBgm = null;
+      this._applyMix();
+      if (!kind || kind === 'new') return false;
+    }
+    if (this._bgmPending) {
+      this._bgmPending = null;
+      if (kind !== 'orig') return false;
+    }
+    const file = kind === 'new' || (!kind && !this.bgmOn);
+    if (file && this.lib.defs.has('LoFiBGM')) {
+      if (this.bgmOn) { super.toggleLoFiBGM(); this._applyMix(); }
+      const start = () => {
+        if (this._bgmPending !== start) return;
+        this._bgmPending = null;
+        this.fileBgm = this.lib.loop('LoFiBGM', { gain: 1, bus: this.musicBus });
+        this._applyMix();
+      };
+      this._bgmPending = start;
+      if (this.lib.has('LoFiBGM')) start();
+      else {
+        this._bgmLoading ??= this.lib.ensure('LoFiBGM').finally(() => { this._bgmLoading = null; });
+        this._bgmLoading.then(start);
+      }
       return true;
     }
     if (kind === 'new') return false;
     const on = super.toggleLoFiBGM();
-    if (on) this._applyMix();
+    this._applyMix();
     return on;
   }
 }
@@ -257,7 +274,7 @@ export const AUDITION = {
 };
 
 export const audio = new GameAudio();
-window.addEventListener('lq:music-playing', ({ detail }) => { audio.underMusic = detail; audio._applyMix(); });
+window.addEventListener('lq:music-playing', ({ detail }) => { audio.playerPlaying = detail; audio._applyMix(); });
 audio.lib.loadManifest();
 
 // 소리 켜기: 첫 사용자 동작에서 오디오 컨텍스트를 만들고 풀어 둔다. 탭이 숨었다 돌아오면(iOS 포함) 다시 켠다.
