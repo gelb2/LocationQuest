@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import source from './battle/argos-places.json' with { type: 'json' };
-import { argosPlans, autoPlan, editStops, withFinal } from './battle/argos-plans.js';
+import { argosPlans, autoPlan, continueRoute, editStops, sameStops, withFinal } from './battle/argos-plans.js';
 import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, routeDeviation, scanDurationMs } from './battle/argos-run.js';
 import { euljiro, orderByRoad, sillim } from './battle/argos-order.js';
 import { decodeRoads } from './battle/navigation-data.js';
@@ -13,6 +13,29 @@ import { epsg5186 } from './mapped/tile-index.js';
 
 const ids = stops => stops.map(stop => stop.id);
 const fixture = argosPlans({ point: (x, z) => [x, z] });
+
+test('셋째 정류장 뒤에 바꾼 길은 방문 장소와 앞쪽 첫 경유지 전의 구간을 건너뛴다', () => {
+  const frame = { point(lon, lat) { const [x, y] = epsg5186(lon, lat); return [x, -y]; } };
+  const { plans, final } = argosPlans(frame), middle = plans[1].stops;
+  const visited = new Set(ids(middle.slice(0, 3)));
+  const [x, z] = middle[2].at;
+  const long = continueRoute(plans[2].stops, stop => visited.has(stop.id), { x, z }, 0);
+  assert.deepEqual(ids(long), ['han_river_park', sillim]);
+  assert.deepEqual(continueRoute([middle[0], final], () => true, { x, z }, 0), [final]);
+  assert.ok(sameStops(long, long.map(stop => ({ ...stop }))));
+  assert.ok(!sameStops(long, plans[2].stops));
+});
+
+test('직접 몰며 핵심 경유지 반경을 지나면 정지 없이 한 번 기록한다', () => {
+  const stop = { id: euljiro, tier: 'CORE', at: [300, 0], radiusM: 70 };
+  const final = { id: sillim, tier: 'CORE', at: [400, 0], radiusM: 80, final: true };
+  const events = [], run = argosRun([stop, final], undefined, (_, event) => events.push(event));
+  assert.equal(run.update(200, 0, 0, stop, false, false, true), undefined);
+  assert.deepEqual(run.update(300, 0, 500, stop, false, false, true), [stop.id]);
+  assert.equal(run.update(325, 0, 750, final, false, false, true), undefined);
+  assert.equal(run.update(420, 0, 1000, final, false, false, false), undefined);
+  assert.deepEqual(events.filter(({ phase }) => phase === 'scanned').map(({ id }) => id), [euljiro]);
+});
 
 test('장소에는 허용한 여섯 칸만 있고 서울의 세 길은 신림동에서 끝난다', () => {
   assert.equal(source.length, 12);

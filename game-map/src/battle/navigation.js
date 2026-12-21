@@ -10,7 +10,7 @@ export function wireNavigation({ index, region, base }) {
   const worker = new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' });
   const url = new URL(base + 'navigation/roads.bin.gz', location.href).href;
   const { position } = tankRoot, origin = () => [position.x - grid[0], position.z - grid[1]];
-  const nav = field.navigation = { stops: [], paths: [], cursor: 0, remaining: 0, arrived: null, grid, bans: [] };
+  const nav = field.navigation = { stops: [], paths: [], cursor: 0, remaining: 0, followingMetres: 0, arrived: null, grid, bans: [] };
   const pending = new Map(), breaks = new Map();
   let id = 0, tail, mapPending = false, retryAt = -Infinity;
   const destination = () => nav.stops[0];
@@ -49,9 +49,10 @@ export function wireNavigation({ index, region, base }) {
     return path.map(([x, z]) => [x + grid[0], z + grid[1]]);
   }
   let routeId;
-  nav.replan = (changed = true) => {
+  nav.replan = (changed = true, fresh = false) => {
     if (!destination()) return;
     if (changed) nav.onReplan?.(routeDeviation(nav.paths[0], nav.cursor, position.x, position.z));
+    if (fresh) clearPath();
     nav.planning = true;
     pending.delete(routeId);
     retryAt = field.clock + 3;
@@ -59,6 +60,11 @@ export function wireNavigation({ index, region, base }) {
       nav.planning = false;
       nav.paths = paths.map(toScene);
       nav.cursor = 0;
+      nav.followingMetres = 0;
+      for (let i = 1; i < nav.paths.length; i++) {
+        const leg = nav.paths[i];
+        for (let j = 1; j < leg.length; j++) nav.followingMetres += metres(leg[j - 1], leg[j]);
+      }
       const path = nav.paths[0];
       if (!path) return;
       tail = new Float64Array(path.length);
@@ -72,9 +78,16 @@ export function wireNavigation({ index, region, base }) {
     if (route?.some(([x, z], i) => i >= nav.cursor && Math.hypot(x - b.x, z - b.z) < 65)) nav.replan();
   };
   nav.restore = () => { breaks.clear(); nav.replan(); };
+  function clearPath() {
+    nav.paths = []; nav.cursor = 0; nav.followingMetres = 0;
+    const next = destination();
+    nav.remaining = next ? Math.hypot(position.x - next.at[0], position.z - next.at[1]) : 0;
+    nav.holding = false; nav.planning = false; pending.delete(routeId);
+  }
+  nav.resume = () => nav.replan(true, true);
   nav.set = (stops, announce = true) => {
-    nav.stops = stops.slice(); nav.paths = []; nav.arrived = null; nav.bans.length = 0;
-    nav.remaining = 0; nav.cursor = 0; nav.planning = false; nav.holding = false; nav.glide = 0; pending.delete(routeId);
+    nav.stops = stops.slice(); nav.arrived = null; nav.bans.length = 0; nav.glide = 0;
+    clearPath();
     nav.replan(false);
     if (announce) nav.onSelected?.(nav.stops);
   };
@@ -90,7 +103,7 @@ export function wireNavigation({ index, region, base }) {
     }
     return upcoming;
   };
-  nav.step = (active, stopped) => {
+  nav.step = (active, stopped, manualTrail) => {
     const goal = destination(), path = nav.paths[0], { x, z } = position;
     let reached = false, radial = false;
     nav.holding = false;
@@ -116,15 +129,30 @@ export function wireNavigation({ index, region, base }) {
         nav.holding = goal.tier === 'CORE' && reached;
       }
     }
-    nav.onStep?.(goal, reached, stopped);
-    if (!goal || !reached || (goal.tier ? !nav.hasScanned?.(goal.id) : !active)) return;
+    const passed = nav.onStep?.(goal, reached, stopped, manualTrail);
+    if (passed?.length) {
+      const remaining = nav.stops.filter(stop => !passed.includes(stop.id));
+      if (remaining.length !== nav.stops.length) {
+        nav.stops = remaining;
+        if (goal !== destination()) {
+          nav.bans.length = 0; nav.glide = 0;
+          clearPath(); nav.replan(false);
+          return;
+        }
+        nav.paths = nav.paths.slice(0, 1);
+        nav.followingMetres = 0;
+        nav.replan(false);
+        return;
+      }
+    }
+    if (!goal || !reached || (goal.tier ? !nav.hasScanned?.(goal.id) : !active && !(manualTrail && nav.onStep))) return;
     if (nav.canDepart && !nav.canDepart(goal)) return;
-    nav.arrived = nav.stops.shift();
-    nav.paths = []; nav.cursor = 0; nav.remaining = 0; nav.bans.length = 0;
-    nav.holding = false; nav.glide = radial && nav.stops.length ? field.clock + 1 : 0;
+    nav.arrived = goal;
+    nav.stops = nav.stops.slice(1);
+    nav.bans.length = 0; nav.glide = radial && nav.stops.length ? field.clock + 1 : 0;
     const next = nav.onArrival?.(nav.arrived);
     if (Array.isArray(next)) nav.stops = next.slice();
-    nav.replan(false);
+    clearPath(); nav.replan(false);
   };
   return () => worker.terminate();
 }

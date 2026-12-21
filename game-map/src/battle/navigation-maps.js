@@ -37,7 +37,7 @@ export function smallMap(field, frame, contacts, final) {
   document.getElementById('battle-map').append(button); button.append(canvas);
   canvas.width = canvas.height = miniSize;
   const ctx = canvas.getContext('2d'), cached = new WeakMap(), scale = miniSize / (2 * span), p = tankRoot.position;
-  let drawn = -Infinity, idle = 0;
+  let drawn = -Infinity, idle = 0, drawnPaths;
   const waiting = new Set();
   const schedule = fn => window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 500 }) : setTimeout(fn, 30);
   const cancel = token => window.cancelIdleCallback ? window.cancelIdleCallback(token) : clearTimeout(token);
@@ -84,10 +84,12 @@ export function smallMap(field, frame, contacts, final) {
     return image;
   }
   function draw(now) {
-    if (now - drawn < 100) return;
+    const nav = field.navigation;
+    if (now - drawn < 100 && drawnPaths === nav.paths) return;
+    drawnPaths = nav.paths;
     drawn = now;
     ctx.fillStyle = ground; ctx.fillRect(0, 0, miniSize, miniSize);
-    const x = p.x - span, z = p.z - span, nav = field.navigation;
+    const x = p.x - span, z = p.z - span;
     cityBackground(ctx, nav.map, nav.grid, x, z, scale);
     for (const tile of field.tiles.values()) {
       const [a, b] = tile.offset, west = a - frame.half, north = b - frame.half;
@@ -120,7 +122,7 @@ export function smallMap(field, frame, contacts, final) {
   } };
 }
 
-export function largeMap(nav, button, name, contains, set, contacts, places, presets, argos, visited) {
+export function largeMap(nav, button, name, contains, { set, remaining, chosen: activePlan }, contacts, places, presets, argos, visited) {
   const dialog = document.createElement('dialog');
   dialog.id = 'battle-navigation'; dialog.setAttribute('aria-label', '목적지');
   dialog.innerHTML = '<div><canvas aria-label="도시 지도"></canvas><footer><output></output><button type="button">지우기</button><button type="button" autofocus>출발</button></footer></div>';
@@ -139,7 +141,7 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
       select.type = 'button'; title.textContent = plan.label; stats.textContent = plan.stops.length + '곳';
       select.append(title, stats); panel.append(select); planButtons.push({ plan, select, stats });
       select.addEventListener('click', () => {
-        stops = plan.stops.slice(); chosen = plan.id; editing = true;
+        stops = remaining(plan.stops, plan.id); chosen = plan.id; editing = true;
         if (raster) centre(); redraw();
       });
     }
@@ -147,15 +149,20 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
   const pointers = new Map(), p = tankRoot.position, dongs = mapDongLabels(ctx, places, presets, visited);
   let raster = nav.map, roads, here, total, hover = false, pointerX = 0, pointerY = 0;
   let backgroundX, backgroundZ, backgroundScale;
-  let stops = [], paths = [], scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1, moved, editing, request = 0, drawn = -Infinity;
+  let stops = [], previewStops = [], paths = [], scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1, moved, editing, request = 0, drawn = -Infinity;
   const order = () => argos ? stops : visitOrder(stops);
+  const live = () => argos && !editing;
   let dragged = -1, dragPointer, hold, removed = false;
   function measurePlans() {
     const wanted = ++planRequest;
-    for (const { plan, stats } of planButtons) nav.preview(plan.stops, (_, length) => {
-      if (wanted !== planRequest || !dialog.open) return;
-      stats.textContent = (Number.isFinite(length) ? routeDistance(length) + ' · ' : '') + plan.stops.length + '곳';
-    });
+    for (const { plan, stats } of planButtons) {
+      const pending = remaining(plan.stops, plan.id);
+      stats.textContent = pending.length + '곳';
+      nav.preview(pending, (_, length) => {
+        if (wanted !== planRequest || !dialog.open) return;
+        stats.textContent = (Number.isFinite(length) ? routeDistance(length) + ' · ' : '') + pending.length + '곳';
+      });
+    }
   }
   const measure = new ResizeObserver(() => {
     if (!dialog.open) return;
@@ -191,7 +198,8 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
     dongs.draw(x, z, scale, width, height, tankX, tankY, zoom);
     ctx.beginPath(); ctx.strokeStyle = route; ctx.lineWidth = 2.5;
     ctx.moveTo(tankX, tankY);
-    for (const points of paths) track(ctx, points, 0, x, z, scale, true);
+    const lines = live() ? nav.paths : paths;
+    for (let i = 0; i < lines.length; i++) track(ctx, lines[i], !i && live() ? nav.cursor : 0, x, z, scale, true);
     ctx.stroke();
     contacts.map(ctx, x, z, scale, width, height, 5, now);
     dongs.markers();
@@ -226,20 +234,23 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
     }
   }
   function showRoute() {
-    const text = stops.length ? mapItinerary(here, stops, name, total, Boolean(argos)) : here ?? '';
+    const length = live() ? nav.paths.length ? nav.remaining + nav.followingMetres : undefined : total;
+    const pins = argos && !live() ? previewStops : stops;
+    const text = pins.length ? mapItinerary(here, pins, name, length, Boolean(argos)) : here ?? '';
     if (distance.textContent !== text) distance.textContent = text;
   }
   function redraw() {
     const wanted = ++request;
     paths = [];
+    previewStops = argos && !live() ? remaining(order(), chosen) : order();
     if (argos) dongs.selected(stops);
     for (const { plan, select } of planButtons) select.setAttribute('aria-pressed', String(chosen === plan.id));
     go.disabled = !stops.length;
     clear.disabled = stops.length <= (argos ? 1 : 0);
     total = undefined; showRoute();
     paint();
-    if (!stops.length) return;
-    nav.preview(order(), (lines, length) => {
+    if (!stops.length || live()) return;
+    nav.preview(previewStops, (lines, length) => {
       if (wanted !== request || !dialog.open) return;
       paths = lines; total = length;
       showRoute(); paint();
@@ -252,9 +263,9 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
   nav.onMap = map => { raster = map; backgroundScale = undefined; if (dialog.open) centre(); };
   button.addEventListener('click', () => {
     if (dialog.open) return;
-    stops = argos ? withFinal(nav.stops, argos.final) : nav.stops.length ? [nav.stops.at(-1), ...nav.stops.slice(0, -1)] : [];
-    chosen = argos?.plans.find(plan => plan.stops.length === stops.length && plan.stops.every((stop, i) => stop.id === stops[i].id))?.id;
-    editing = Boolean(argos); hover = false; dialog.showModal(); redraw(); nav.showMap(); measurePlans();
+    stops = argos ? nav.stops : nav.stops.length ? [nav.stops.at(-1), ...nav.stops.slice(0, -1)] : [];
+    chosen = activePlan();
+    editing = false; hover = false; dialog.showModal(); redraw(); nav.showMap(); measurePlans();
   });
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   dialog.addEventListener('close', () => { pointers.clear(); clearTimeout(hold); dragged = -1; hover = false; });
@@ -263,7 +274,10 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
     if (!argos) set(stops);
     redraw();
   });
-  go.addEventListener('click', () => { set(order(), chosen); dialog.close(); });
+  go.addEventListener('click', () => {
+    const preset = editing && argos?.plans.find(plan => plan.id === chosen);
+    set(preset ? preset.stops : order(), chosen); dialog.close();
+  });
   canvas.addEventListener('wheel', event => {
     event.preventDefault();
     zoom(Math.exp(-event.deltaY * .002), event.offsetX, event.offsetY); paint();
@@ -294,7 +308,7 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
       dragPointer = event.pointerId;
       hold = setTimeout(() => {
         stops = editStops(stops, dragged, -1);
-        dragged = -1; removed = true; chosen = undefined; redraw();
+        dragged = -1; removed = true; chosen = undefined; editing = true; redraw();
       }, 550);
     }
     pointers.set(event.pointerId, [event.clientX, event.clientY, event.clientX, event.clientY]);
@@ -329,7 +343,7 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
     const at = [x + pointerX / scale, z + pointerY / scale];
     if (argos && from >= 0 && moved && dragPointer === event.pointerId && !stops[from].final) {
       const target = pinAt(pointerX, pointerY, from), move = !stops[from].id && contains(...at) ? at : undefined;
-      if (target >= 0 || move) { stops = editStops(stops, from, target, move); chosen = undefined; }
+      if (target >= 0 || move) { stops = editStops(stops, from, target, move); chosen = undefined; editing = true; }
       redraw(); return;
     }
     if (moved || argos && from >= 0) return;
@@ -339,7 +353,7 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
       if (reach < radius) { radius = reach; preset = stop; }
     }
     if (!preset && !contains(...at)) return;
-    if (!editing) { stops = []; editing = true; }
+    if (!editing) { if (!argos) stops = []; editing = true; }
     const stop = preset ?? { at, name: name(...at) };
     if (argos) { stops = withFinal([...stops, stop], argos.final); chosen = undefined; }
     else stops.push(stop);
@@ -350,7 +364,12 @@ export function largeMap(nav, button, name, contains, set, contacts, places, pre
     dongs(value) { dongs.dongs(value); if (dialog.open) showRoute(); },
     current(id, label) { here = label; dongs.current(id, label); if (dialog.open) showRoute(); },
     roads(data) { roads = data.paths; backgroundScale = undefined; dongs.bridges(data.bridges); },
-    draw(now) { if (dialog.open && now - drawn >= 100) paint(now); },
+    draw(now) {
+      if (!dialog.open) return;
+      if (live() && stops !== nav.stops) {
+        stops = nav.stops; chosen = activePlan(); redraw();
+      } else if (now - drawn >= 100) { if (live()) showRoute(); paint(now); }
+    },
     close() { if (dialog.open) dialog.close(); },
     dispose() { clearTimeout(hold); measure.disconnect(); raster?.image.close(); raster?.large.close(); dialog.remove(); },
   };
