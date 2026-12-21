@@ -48,8 +48,15 @@ try {
     await page.locator('#scene canvas').tap();
     await page.waitForFunction(() => document.querySelector('.bar .sound') && !document.querySelector('style'), null, { timeout: 15_000 });
     // The button's style is read in 2D, before the 3D scene holds the page's thread; style.css is the same file in both modes.
-    const soundButton = await page.locator('.bar .sound').evaluate(button => getComputedStyle(button).width);
-    assert.equal(soundButton, '48px', name + ' the sound button takes its style');
+    for (const [width, expected] of [[390, 44], [400, 44], [401, 48], [390, 44]]) {
+      await page.setViewportSize({ width, height: 844 });
+      const soundButton = await page.locator('.bar .sound').evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        return { style: getComputedStyle(button).width, width: rect.width, height: rect.height };
+      });
+      assert.equal(soundButton.style, expected + 'px', name + ' sound button CSS at ' + width);
+      assert.ok(soundButton.width >= expected && soundButton.height >= 52, name + ' sound button target at ' + width);
+    }
     assert.deepEqual(refused(tab), [], name + ' map in 2D');
     await page.getByRole('button', { name: '3D 환경', exact: true }).first().click();
     await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '3d', null, { timeout: 90_000 });
