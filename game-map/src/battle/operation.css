@@ -4,7 +4,8 @@
   color: #e1e9df; border: 1px solid #566258; background: #141c19;
   font: 500 13px/1.35 system-ui, sans-serif;
 }
-.argos-operation[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.argos-operation[data-preparing] { visibility: hidden; pointer-events: none; }
+.argos-operation:is([open], [data-preparing]) { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .argos-operation::backdrop { background: #080d0cdb; }
 .argos-operation header, .operation-edit, .argos-operation footer, .operation-session {
   display: flex; align-items: center; gap: 8px;
@@ -14,7 +15,7 @@
 .argos-operation [hidden] { display: none !important; }
 .argos-operation button {
   color: inherit; font: inherit; background: #232e28; border: 1px solid #58665c;
-  padding: 5px 9px; cursor: pointer; touch-action: manipulation;
+  padding: 5px 9px; cursor: pointer; touch-action: manipulation; transition: none;
 }
 .argos-operation button:focus-visible { outline: 2px solid #ffc187; outline-offset: 2px; }
 .argos-operation button[aria-pressed=true] { color: #ffd5a4; border-color: #faa65b; }
@@ -25,6 +26,7 @@
 .operation-pins { position: absolute; inset: 0; pointer-events: none; }
 .operation-pins button {
   position: absolute; translate: -50% -50%; border-radius: 50%; padding: 0; width: 18px; height: 18px;
+  box-shadow: 0 0 0 2px var(--final-pin, transparent);
   border: 2px solid #192622; background: #ffad66; color: transparent; font-size: 0; pointer-events: auto;
 }
 .operation-pins button.visited { background: #a0aaa3; }

@@ -153,6 +153,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::a
 }
 #argos-archive .argos-sections button {
   padding: 6px 0; color: #afc5ba; background: transparent; border: 0; border-bottom: 2px solid transparent;
+  transition: none;
 }
 #argos-archive .argos-sections [aria-pressed=true] { color: #ffa24a; border-bottom-color: currentColor; }
 #argos-archive .argos-page:not([data-section=book]) > div > div {

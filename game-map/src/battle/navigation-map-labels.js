@@ -113,7 +113,10 @@ export function mapDongLabels(ctx, places = [], presets = [], visited, readable 
         if (tier === 'CORE') {
           ctx.moveTo(x - 7, y); ctx.lineTo(x, y - 6); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 6); ctx.closePath();
         } else ctx.arc(x, y, tier ? 3.2 : 4, 0, Math.PI * 2);
-        ctx.fill(); ctx.strokeStyle = '#131b1a'; ctx.lineWidth = 1.25; ctx.stroke();
+        ctx.fill();
+        ctx.strokeStyle = final && visited ? finalColor : '#131b1a';
+        ctx.lineWidth = final && visited ? 2.5 : 1.25;
+        ctx.stroke();
       }
     },
     tank() { if (own) text(name, hereX, hereY, bold, '#fff'); },

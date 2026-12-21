@@ -86,7 +86,17 @@ async function selectSection(page, id, touch = false) {
     return active.length === 1 && active[0].dataset.section === kind &&
       document.querySelector('#argos-archive .argos-page').dataset.section === kind;
   }, id);
+  // 글은 이미 바뀌었는데 밑줄이 앞 장에 남아 있는 프레임도 잡는다.
+  const selected = await panelSelection(page);
+  assert.deepEqual(selected, [id], '화면의 밑줄과 기록 본문이 다릅니다.');
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+
+function panelSelection(page) {
+  return page.locator('#argos-archive button[data-section]').evaluateAll(buttons => buttons.filter(button => {
+    const style = getComputedStyle(button);
+    return style.borderBottomColor === style.color && parseFloat(style.borderBottomWidth) > 0;
+  }).map(button => button.dataset.section));
 }
 
 async function run({ page, start, record, capture }) {
