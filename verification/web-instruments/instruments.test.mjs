@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { options } from '../check-web-instruments.mjs';
 import { destination, driver, inputSequence, production, steer } from './route.mjs';
 import { assess, assessMusic, assessPictures, musicStep } from './assess.mjs';
-import { processes, gpuTimes } from './system.mjs';
+import { processes, gpuTimes, footprints, sampleFootprints } from './system.mjs';
 import { distribution, errorType, graphicsCounter, graphicsError, isMusicFrame, pixelChange } from './observe.mjs';
 import { instrumentPage } from './preload.mjs';
 import { eventsOf, musicRetries, summarize, timing } from './summary.mjs';
@@ -315,6 +315,27 @@ test('process matching excludes pre-existing WebKit, unrelated Safari and other 
   const result = gpuTimes('+-o AGXDeviceUserClient "IOUserClientCreator" = "pid 12, x" "accumulatedGPUTime"=3000000000', rows);
   assert.equal(result[0].gpuSeconds, null);
   assert.equal(result[1].gpuSeconds, 3);
+});
+
+test('a GPU can cost much more than RSS, an exited helper is not a zero measurement', () => {
+  const ps = [{ pid: 111, role: 'gpu', rssKiB: 1000 }, { pid: 112, role: 'web', rssKiB: 300 }];
+  const high = 16 * 1024 ** 3;
+  const capture = value => footprints(ps, JSON.stringify({ 111: value, 999: 7 }));
+  const rows = [capture(100), capture(high), capture(200), footprints(ps, '')];
+  assert.deepEqual(rows[1], [{ ...ps[0], footprintBytes: high }, { ...ps[1], footprintBytes: null }]);
+  assert.equal(footprints(ps, 'bad data')[0].footprintBytes, null);
+  assert.equal(footprints(ps, '{"111":-1}')[0].footprintBytes, null);
+  const summary = summarize([{ kind: 'start', ms: 0 },
+    ...rows.map((pids, i) => ({ kind: 'system', ms: i + 1, pids }))]);
+  assert.equal(summary.processes[0].peak, 1000);
+  assert.deepEqual(summary.processes[0].footprintBytes, { initial: 100, peak: high, last: 200, samples: 3 });
+  assert.equal(summary.processes[1].footprintBytes, null);
+});
+
+test('reads the current process physical footprint on macOS', { skip: process.platform !== 'darwin' }, async () => {
+  const [self, gone] = await sampleFootprints([{ pid: process.pid }, { pid: 2147483647 }]);
+  assert.ok(self.footprintBytes > 0);
+  assert.equal(gone.footprintBytes, null);
 });
 
 test('frame p95 is a nearest rank over frames, no samples is not a zero-time success', () => {

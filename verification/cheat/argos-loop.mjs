@@ -143,6 +143,8 @@ async function snapshot(page, recorded) {
     return {
       clock: f.clock, tick: f.tick, x: b.view.tank.x, z: b.view.tank.z, driven: f.stats.driven,
       plan: b.navigation.activePlan, frame: b.renderer.info.render.frame,
+      memory: { ...b.renderer.info.memory, programs: b.renderer.info.programs?.length,
+        tiles: f.tiles?.size, built: f.tiles && [...f.tiles.values()].filter(t => t.state === 'built').length },
       stops: f.navigation.stops.map(stop => stop.id), scans: story?.scanned, chapters: story?.chapters,
       loops: story?.loops, count: run?.count, visits: run?.visits, early: story?.early,
       round: document.getElementById('battle-round').innerText,
@@ -241,7 +243,7 @@ function nextDrive(last, expected, departed) {
   }
 }
 
-async function run({ page, start, record, capture }, route) {
+async function run({ page, start, record, capture, position }, route) {
   const initial = routes[route], next = route === 'long' ? 'short' : 'long';
   await page.addInitScript(observe);
   await start('/?debug&seed=2');
@@ -253,6 +255,7 @@ async function run({ page, start, record, capture }, route) {
   await plan.locator('[data-go]').click();
   await page.waitForFunction(() => window.__battle?.field.clock > 0, null, { timeout: 75000 });
   const recorded = [], first = await snapshot(page, recorded);
+  position?.(first);
   record('첫 출발', first);
   live(first);
   launched(first, route, initial);
@@ -270,6 +273,7 @@ async function run({ page, start, record, capture }, route) {
     await page.evaluate(watchFrames, rate);
     while (Date.now() < deadline) {
       now = await snapshot(page, recorded);
+      position?.(now);
       live(now);
       if (now.loops || now.count) {
         assert.equal(now.loops, 1);

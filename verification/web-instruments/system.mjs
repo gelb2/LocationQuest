@@ -3,6 +3,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { webkit } from 'playwright-core';
 import { traceGc } from './gc.mjs';
 const run = promisify(execFile);
@@ -42,21 +43,40 @@ export function gpuTimes(text, rows) {
   return rows.map(r => ({ ...r, gpuSeconds: totals.get(r.pid) ?? null }));
 }
 
+export function footprints(rows, text) {
+  let values;
+  try { values = JSON.parse(text); } catch { /* Helper unavailable or stopped. */ }
+  return rows.map(r => {
+    const value = values?.[r.pid];
+    return { ...r, footprintBytes: Number.isSafeInteger(value) && value >= 0 ? value : null };
+  });
+}
+
+export async function sampleFootprints(rows) {
+  if (!rows.length) return [];
+  const script = fileURLToPath(new URL('./footprint.py', import.meta.url));
+  const text = await command('python3', ['-B', script, ...rows.map(r => String(r.pid))]).catch(() => '');
+  return footprints(rows, text);
+}
+
 export async function macMonitor(engine) {
   if (process.platform !== 'darwin') return null;
   const table = () => command('ps', ['-axww', '-o', 'pid=,ppid=,rss=,time=,comm=']);
   const previous = new Set((await table()).trim().split('\n').map(s => parseInt(s, 10)));
   const own = new Set();
   return {
-    async sample() {
+    async sample({ memoryOnly = false } = {}) {
       const text = await table();
       const rows = processes(text, process.pid, previous, engine);
       for (const r of rows) own.add(r.pid);
-      const [gpu, pressure] = await Promise.all([
+      const measured = sampleFootprints(rows);
+      if (memoryOnly) return { pids: await measured };
+      const [gpu, pressure, memory] = await Promise.all([
         command('ioreg', ['-c', 'AGXDeviceUserClient', '-r', '-d', '1']).catch(() => ''),
-        command('sysctl', ['-n', 'kern.memorystatus_vm_pressure_level']).catch(() => null)
+        command('sysctl', ['-n', 'kern.memorystatus_vm_pressure_level']).catch(() => null),
+        measured
       ]);
-      return { pids: gpuTimes(gpu, rows), pressure: pressure === null ? null : Number(pressure), observerCpu: process.cpuUsage() };
+      return { pids: gpuTimes(gpu, memory), pressure: pressure === null ? null : Number(pressure), observerCpu: process.cpuUsage() };
     },
     async remaining() {
       const live = new Set((await table()).trim().split('\n').map(s => parseInt(s, 10)));

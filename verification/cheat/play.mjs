@@ -1,7 +1,7 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync, renameSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { webkit } from 'playwright-core';
 import { launchGameChrome } from './chrome.mjs';
@@ -9,6 +9,8 @@ import { takeSlot } from '../../game-map/tools/capture-slot.mjs';
 import { nativeFrame } from './native-frame.mjs';
 import { plan } from './scenarios.mjs';
 import { extraLoops } from './argos-loop.mjs';
+import { routeMemory } from './route-memory.mjs';
+import { macMonitor } from '../web-instruments/system.mjs';
 
 const [address, out, engine, ...selection] = process.argv.slice(2);
 const { origin, hostname, protocol, port } = new URL(address);
@@ -33,10 +35,18 @@ function save() {
 save();
 await takeSlot(console.log, { handleSignals: false });
 let browser;
-const stop = async code => { try { await browser?.close(); } finally { save(); process.exit(code); } };
+const stop = async code => {
+  const active = results.find(r => r.status === 'running');
+  if (active) {
+    active.status = 'failed';
+    active.errors.push('검사 중단 ' + code);
+  }
+  try { await browser?.close(); } finally { save(); process.exit(code); }
+};
 process.once('SIGTERM', () => stop(143));
 process.once('SIGINT', () => stop(130));
 try {
+  const monitor = cases.some(c => c.conditions.route) ? await macMonitor(engine).catch(() => null) : null;
   browser = engine === 'webkit' ? await webkit.launch({ headless: true })
     : await launchGameChrome({ audible, report });
   for (const [i, { run }] of cases.entries()) {
@@ -45,7 +55,7 @@ try {
     row.status = 'running';
     save();
     console.log(engine, row.id, row.title);
-    let context, page;
+    let context, page, memory;
     const error = e => {
       if (row.status === 'passed') row.status = 'failed';
       if (row.errors.length < 25) { row.errors.push(String(e).slice(0, 700)); save(); }
@@ -89,12 +99,21 @@ try {
         assert.ok(response?.ok(), path);
         assert.equal(new URL(page.url()).origin, origin);
       };
-      await run({ start, page, record, capture });
+      if (monitor && row.conditions.route) {
+        row.memoryFile = engine + '-' + row.id + '-memory.ndjson';
+        const path = join(out, row.memoryFile);
+        writeFileSync(path, '', { flag: 'wx' });
+        memory = routeMemory(monitor, sample => appendFileSync(path, JSON.stringify(sample) + '\n'));
+        memory.start();
+        save();
+      }
+      await run({ start, page, record, capture, position: memory?.position });
       assert.ok(row.evidence.length && row.captures.length);
     } catch (e) {
       error(e.stack ?? e);
       if (page && !page.isClosed()) await capture('failure').catch(error);
     } finally {
+      await memory?.stop().catch(error);
       await context?.close().catch(error);
       row.wallMs = Date.now() - began;
       row.status = row.errors.length ? 'failed' : 'passed';

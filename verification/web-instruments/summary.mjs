@@ -124,11 +124,18 @@ export function summarize(events) {
       const existing = processes.get(p.pid);
       const count = existing?.count ?? 0;
       const data = existing ?? { pid: p.pid, role: p.role, count, first: row.ms, initial: p.rssKiB, peak: p.rssKiB,
-        initialCPU: p.cpuSeconds, initialGPU: p.gpuSeconds };
+        initialCPU: p.cpuSeconds, initialGPU: p.gpuSeconds, footprintBytes: null };
       data.count++;
       data.last = row.ms;
       data.peak = Math.max(data.peak, p.rssKiB);
       data.final = p.rssKiB;
+      if (Number.isSafeInteger(p.footprintBytes) && p.footprintBytes >= 0) {
+        const value = p.footprintBytes;
+        const memory = data.footprintBytes ??= { initial: value, peak: value, last: value, samples: 0 };
+        memory.samples++;
+        memory.peak = Math.max(memory.peak, value);
+        memory.last = value;
+      }
       data.cpuSeconds = p.cpuSeconds - data.initialCPU;
       data.gpuSeconds = data.initialGPU == null || p.gpuSeconds == null ? null : p.gpuSeconds - data.initialGPU;
       processes.set(p.pid, data);
