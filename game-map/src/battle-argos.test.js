@@ -116,6 +116,7 @@ test('신림동 두 갈래, 첫 을지로 복귀에서 모든 장 열기, 둘째
   assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6]);
   for (const { id } of passes.slice(4)) f.place(id, 'enter');
   assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7]);
+  argos.approachSillim(1500);
   argos.district('도봉구');
   argos.district('도봉구');
   f.place(sillim);
@@ -144,6 +145,77 @@ test('신림동 두 갈래, 첫 을지로 복귀에서 모든 장 열기, 둘째
   assert.equal(f.lines.filter(line => line === extra.stages[1].log).length, 1);
   assert.equal(f.lines.filter(line => line.includes('균질화 지수 99.1%')).length, 1);
   assert.equal(f.lines.filter(line => line.includes('PREMATURE_ACCESS_HOLD')).length, 1);
+  assert.ok(!f.lines.includes('[SUB-AGENT // RECON_RELAY]'));
+});
+
+test('신림동 반경 경계에서 짧은 길의 결손 세 장을 회수한 뒤 8장을 연다', () => {
+  const unlocked = [], f = fixture(), { argos } = f;
+  f.view.unlock = number => unlocked.push(number);
+  f.place(euljiro);
+  argos.approachSillim(1499);
+  f.until(6000);
+  assert.deepEqual(chapters(argos), [1, 2]);
+  assert.ok(!f.lines.includes('[SUB-AGENT // RECON_RELAY]'));
+  f.place(hongdae);
+  argos.approachSillim(1501);
+  f.until(12000);
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4]);
+  argos.approachSillim(1500);
+  argos.approachSillim(1499);
+  argos.approachSillim(1501);
+  argos.approachSillim(1499);
+  f.place(sillim);
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4]);
+  f.until(30000);
+  assert.deepEqual(unlocked, [2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual([...readArgos(f.storage).chapters], [1, 2, 3, 4, 5, 6, 7, 8]);
+  const start = f.lines.indexOf('[SUB-AGENT // RECON_RELAY]');
+  const names = [park, 'hoegi_kyunghee_univ', 'anam_korea_univ'].map(id => places.get(id).name);
+  assert.deepEqual(f.lines.slice(start, start + 10), [
+    '[SUB-AGENT // RECON_RELAY]',
+    '> ARCHIVE_GAP   : ZERO-DAY 열람 결손 3건 — 본체 경로 밖 미수집 노드',
+    '> ACTION        : 감청 드론 3기 분산 투입 (본체 기동 유지)',
+    ...names.flatMap((name, i) => [
+      `> RECON-0${i + 1}  : ${name} 상공 감청 완료 -> 원고 조각 회수`,
+      `> ARCHIVE_RECOVERED: ZERO-DAY // 0${i + 5}`,
+    ]),
+    '> VERDICT       : 열람 결손 0 — 최종 좌표 진입 허가',
+  ]);
+  assert.equal(f.lines.filter(line => line === '[SUB-AGENT // RECON_RELAY]').length, 1);
+  assert.equal(f.lines.filter(line => /^> ARCHIVE_UNLOCKED: ZERO-DAY \/\/ 0[567]$/.test(line)).length, 0);
+  assert.ok(start < f.lines.indexOf(places.get(sillim).argosLog[0]));
+  assert.deepEqual([...argos.state.visited].sort(), [euljiro, hongdae, sillim].sort());
+});
+
+test('부분 회수는 이미 간 통과 장소와 열린 장을 건너뛴다', () => {
+  const f = fixture(), { argos } = f;
+  f.place(euljiro);
+  f.place(hongdae);
+  f.place(park, 'enter');
+  f.place('hoegi_kyunghee_univ', 'enter');
+  argos.approachSillim(1300);
+  f.until(30000);
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(f.lines.filter(line => line.startsWith('> ARCHIVE_RECOVERED:')), [
+    '> ARCHIVE_RECOVERED: ZERO-DAY // 06', '> ARCHIVE_RECOVERED: ZERO-DAY // 07',
+  ]);
+  assert.ok(!f.lines.some(line => line.startsWith('> RECON-') && line.includes(places.get('hoegi_kyunghee_univ').name)));
+});
+
+test('회수 중 전투를 다시 열어도 5~7장을 8장보다 먼저 연다', () => {
+  const before = fixture();
+  before.place(euljiro);
+  before.place(hongdae);
+  before.argos.approachSillim(1100);
+  before.place(sillim);
+  const after = fixture({ storage: before.storage }), unlocked = [];
+  after.view.unlock = number => unlocked.push(number);
+  after.argos.start([]);
+  assert.deepEqual(chapters(after.argos), [1, 2, 3, 4]);
+  after.argos.approachSillim(1100);
+  after.until(8000);
+  assert.deepEqual(unlocked, [5, 6, 7, 8]);
+  assert.equal(readArgos(after.storage).reconPending, false);
 });
 
 test('재기동 뒤 전투를 다시 열어도 을지로 진입에서 열람을 이어 간다', () => {

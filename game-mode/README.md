@@ -226,6 +226,8 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 새로 열린 장마다 왼쪽에 `> ARCHIVE_UNLOCKED: ZERO-DAY // 09` 형식으로 한 줄을 표시한다. 에필로그 번호는 `11`이다.
 
+을지로3가와 홍대·대흥을 스캔하고 신림동 중심에서 1.5km 안으로 들어서면, 정찰 기록으로 빠진 5~7장을 순서대로 연다. 5장은 한강공원에서, 6·7장은 들르지 않은 통과 장소 중 신림동에서 먼 순으로 한 곳씩 회수한다. 회수한 장은 열람 기록에 저장한다. 5~7장을 모두 모은 채 들어서면 정찰 기록을 띄우지 않는다.
+
 | `window` 이벤트 | `detail`과 처리 |
 | --- | --- |
 | `lq:argos-place` | `{ id, tier, phase }`. 장소 반경에 들면 `enter`, 스캔을 마치면 `scanned`, 떠나면 `leave`를 보낸다. `id`는 [장소 원문](../game-map/src/battle/argos/argos-log.json)의 값이다. 신림동은 `scanned`에서 조기·최종 결말을 판정한다. |
@@ -236,7 +238,7 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 빈 구의 경계는 국가공간정보포털(V-World)의 2023년 7월 법정동 자료에서 해당 구의 동 경계를 골라 지도 좌표로 옮겼다. 원본을 가공한 [법정동 GeoJSON](https://github.com/KnellBalm/kr-admin-geojson/blob/3a859f2a45be8acf8237d9eefd9565f99cc603da/emd.geojson)의 SHA-256은 `ca8d03b0df83e5d90f78b83090ef0ef03143c1be339cce9c448260005ac1e004`다.
 
-내비게이션 없이 확인할 때는 `debug`를 주소에 넣고 콘솔에서 `__battle.argosTest.place('euljiro_3ga', 'enter')`를 부른다. 함수는 장소 자료의 등급을 담아 실제 이벤트와 같은 경로로 보낸다. `loop(count)`, `water(kind, name)`, `route(deviationM)`, `district(name)`, `combat(trigger)`도 같은 대역에 있다.
+내비게이션 없이 확인할 때는 `debug`를 주소에 넣고 콘솔에서 `__battle.argosTest.place('euljiro_3ga', 'enter')`를 부른다. 함수는 장소 자료의 등급을 담아 실제 이벤트와 같은 경로로 보낸다. `loop(count)`, `water(kind, name)`, `route(deviationM)`, `district(name)`, `combat(trigger)`도 같은 대역에 있다. `approachSillim(metres)`에는 신림동 중심까지의 거리를 m로 넣는다.
 
 ### 스스로 싸우는 탱크
 

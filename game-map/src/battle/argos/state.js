@@ -1,9 +1,18 @@
 import log from './argos-log.json' with { type: 'json' };
 import radio from './argos-radio.json' with { type: 'json' };
 import extra from './argos-extra.json' with { type: 'json' };
+import { epsg5186 } from '../../mapped/tile-index.js';
+import { reconCopy } from './recon-copy.js';
 
 export const places = new Map(log.nodes.map(node => [node.id, node]));
 const sillim = 'sillim_dong', park = 'han_river_park', [euljiro, hongdae] = log.nodes.map(node => node.id);
+export const sillimCenter = places.get(sillim).coords;
+const projected = ({ lng, lat }) => epsg5186(lng, lat);
+const [sillimEast, sillimNorth] = projected(sillimCenter);
+const reconTargets = log.nodes.filter(node => node.tier === 'PASS_THROUGH').map(node => {
+  const [east, north] = projected(node.coords);
+  return { node, distance: (east - sillimEast) ** 2 + (north - sillimNorth) ** 2 };
+}).sort((a, b) => b.distance - a.distance).map(({ node }) => node);
 const empty = log.emptyDistrictFallback, districts = new Set(empty.unmappedDistricts);
 const news = radio.timedGlobalNews.map(item => ({ ...item, text: item.ticker }));
 const linked = new Map([...radio.nodeLinkedCrises, extra.earlyRadio].map(item => [item.id, item]));
@@ -16,6 +25,8 @@ const valid = (values, allowed) => new Set(Array.isArray(values) ? values.filter
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
 const chapterNumbers = new Set(Array.from({ length: 11 }, (_, i) => i + 1));
 const returnChapters = [9, 10, 11];
+const reconChapters = [5, 6, 7];
+const twoDigits = number => String(number).padStart(2, '0');
 
 export function readArgos(storage, reset) {
   let saved;
@@ -34,6 +45,7 @@ export function readArgos(storage, reset) {
     chapters, heard: valid(data.heard, broadcasts), loops,
     early: data.early === true,
     awaitingEuljiro: awaitingEuljiro === true && returnChapters.some(number => !chapters.has(number)),
+    reconPending: data.reconPending === true && reconChapters.some(number => !chapters.has(number)),
     reading: chapters.has(reading?.chapter) && nonnegative(reading.offset) ? { chapter: reading.chapter, offset: reading.offset } : { chapter: 1, offset: 0 },
   };
 }
@@ -52,11 +64,13 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   let now = 0, nextNews = 0, lastGlobal = -Infinity, lastCombat = -Infinity, engaged = false;
   let activeLog, activeRadio, interrupt, pendingReboot = false, lastSillim = -1, distance = 0, lastMemory = -1;
   let boot, bootAt = Infinity, silenced = false;
+  let insideRecon = false, reconQueued = false;
+  const canFinish = () => state.scanned.has(euljiro) && state.scanned.has(hongdae);
 
-  function addChapter(number) {
+  function addChapter(number, recovered = false) {
     if (state.chapters.has(number)) return;
     state.chapters.add(number);
-    fieldLog('> ARCHIVE_UNLOCKED: ZERO-DAY // ' + String(number).padStart(2, '0'));
+    if (!recovered) fieldLog('> ARCHIVE_UNLOCKED: ZERO-DAY // ' + twoDigits(number));
     view.unlock?.(number);
   }
   function fieldLog(line) {
@@ -77,10 +91,36 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     for (const id of state.visited) if (places.get(id).tier === 'PASS_THROUGH') passes++;
     if (passes >= 4) addChapter(6);
     if (passes >= 8) addChapter(7);
-    if (state.scanned.has(sillim)) addChapter(8);
+    if (state.reconPending && !reconQueued && reconChapters.every(number => state.chapters.has(number))) state.reconPending = false;
+    if (!state.reconPending && state.scanned.has(sillim)) addChapter(8);
     if (state.empty.size >= 1) queueRadio(stages[0]);
     if (state.scanned.size >= 3) queueRadio(stages[1]);
     if (state.loops >= 2) queueRadio(stages[2]);
+  }
+  function approachSillim(metres) {
+    if (!Number.isFinite(metres) || metres < 0) return;
+    const inside = metres <= 1500;
+    if (inside === insideRecon) return;
+    insideRecon = inside;
+    if (!inside || reconQueued || !canFinish()) return;
+    const missing = reconChapters.filter(number => !state.chapters.has(number));
+    if (!missing.length) return;
+    const targets = reconTargets.filter(node => !state.visited.has(node.id));
+    const lines = [reconCopy.header, reconCopy.gap.replace('{N}', missing.length), reconCopy.action.replace('{N}', missing.length)];
+    for (const [i, number] of missing.entries()) {
+      const node = number === 5 ? places.get(park) : targets.shift();
+      lines.push(reconCopy.report.replace('{번호}', twoDigits(i + 1)).replace('{장소 이름}', node.name));
+      lines.push(reconCopy.recovered.replace('{장 번호}', twoDigits(number)));
+    }
+    lines.push(reconCopy.verdict);
+    reconQueued = state.reconPending = true;
+    persist();
+    block({ argosLog: lines }, () => {
+      for (const number of missing) addChapter(number, true);
+      reconQueued = state.reconPending = false;
+      review();
+      persist();
+    });
   }
   function place({ id, phase }) {
     const node = places.get(id);
@@ -90,7 +130,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const returning = id === euljiro && phase === 'enter' && state.awaitingEuljiro;
     if (id === sillim) {
       if (phase !== 'scanned') return;
-      if (!state.scanned.has(euljiro) || !state.scanned.has(hongdae)) {
+      if (!canFinish()) {
         if (!state.early) { state.early = true; block(extra.early); persist(); }
         else queueRadio(extra.earlyRadio);
         return;
@@ -252,7 +292,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
 
   return {
-    state, place, loop, district, water, travel, combat: combatEvent, fieldLog,
+    state, place, approachSillim, loop, district, water, travel, combat: combatEvent, fieldLog,
     start(lines) { boot = lines; bootAt = 1000; review(); persist(); },
     read(chapter, offset) {
       if (state.chapters.has(chapter) && nonnegative(offset) && (chapter !== state.reading.chapter || offset !== state.reading.offset)) {

@@ -1,6 +1,6 @@
 import { argosDistrict, startCoordinates } from './districts.js';
 import { argosHud, mountArchive } from './hud.js';
-import { createArgos, places } from './state.js';
+import { createArgos, places, sillimCenter } from './state.js';
 
 const prefix = 'lq:argos-';
 const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
@@ -14,9 +14,14 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
   const argos = createArgos({ storage, reset: query.get('argos') === 'reset', view, random, reboot: count => emit('reboot', { count }) });
   const archive = mountArchive(argos, command, signal, on => { field.readingArchive = on; });
   view.unlock = archive.unlock;
+  const districtAt = city.id === 'seoul' ? argosDistrict(frame) : undefined;
+  const sillim = city.id === 'seoul' ? frame.point(sillimCenter.lng, sillimCenter.lat) : undefined;
+  const checkApproach = () => {
+    if (sillim) argos.approachSillim(Math.hypot(position.x - sillim[0], position.z - sillim[1]));
+  };
   let started = false;
   const handlers = {
-    place: detail => argos.place(detail),
+    place: detail => { checkApproach(); argos.place(detail); },
     loop: ({ count }) => argos.loop(count),
     water: detail => argos.water(detail),
     route: ({ deviationM }) => {
@@ -26,7 +31,6 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
   for (const [name, handle] of Object.entries(handlers)) {
     window.addEventListener(prefix + name, ({ detail }) => { if (started && detail && typeof detail === 'object') handle(detail); }, { signal });
   }
-  const districtAt = city.id === 'seoul' ? argosDistrict(frame) : undefined;
   const engagement = () => { if (started) argos.combat('FIRST_ENGAGEMENT'); };
   field.argos = {
     engagement,
@@ -58,6 +62,7 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
       const pitch = -gunPitch.rotation.x;
       if (pitch > .32 && !raised) { raised = true; argos.combat('MAIN_GUN_ELEVATE'); }
       else if (pitch < .26) raised = false;
+      checkApproach();
       if (districtAt && field.tick % 15 === 0) {
         const { x, y, z } = position;
         argos.district(districtAt(x, z));
@@ -73,6 +78,7 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
     dispose() { scope.abort(); field.argos = undefined; field.readingArchive = false; },
     test: {
       place(id, phase) { emit('place', { id, tier: places.get(id)?.tier, phase }); },
+      approachSillim: argos.approachSillim,
       loop(count) { emit('loop', { count }); },
       water(kind, name) { emit('water', { kind, name }); },
       route(deviationM) { emit('route', { deviationM }); },
