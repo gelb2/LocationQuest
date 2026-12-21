@@ -16,6 +16,8 @@
 #battle-log > div > div:nth-last-child(n+6) { opacity: .8; }
 #battle-log > div > div:nth-last-child(n+12) { opacity: .58; }
 #battle-log > div > div:nth-last-child(n+16) { opacity: .38; }
+#battle-log .argos-cursor { animation: argos-cursor 1s step-end infinite; }
+@keyframes argos-cursor { 50% { opacity: 0; } }
 
 #battle-ticker {
   color: #fff;
@@ -39,7 +41,7 @@
   background: repeating-linear-gradient(97deg, #dfead9 0 2px, #6d897b 3px, transparent 5px 8px);
 }
 @media (prefers-reduced-motion: reduce) {
-  #battle-ticker[data-effect=glitch] > :last-child { animation: none; }
+  #battle-ticker[data-effect=glitch] > :last-child, #battle-log .argos-cursor { animation: none; }
 }
 body[data-battle][data-device=phone] #battle-log { font-size: 10px; }
 body[data-battle][data-device=phone] #battle-ticker { font-size: 11px; }

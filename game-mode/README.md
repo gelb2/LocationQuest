@@ -222,9 +222,11 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 | 한강공원 진입 | 5장 |
 | 통과 장소 네 곳·여덟 곳 진입 | 각각 6장·7장 |
 | 신림동 최종 기록 | 8장 |
-| 재기동 뒤 을지로3가 반경 진입 | 9장·10장·에필로그 |
+| 재기동 뒤 첫 을지로3가 재진입 기록 종료 | 9장·10장·에필로그 |
 
-새로 열린 장마다 왼쪽에 `> ARCHIVE_UNLOCKED: ZERO-DAY // 09` 형식으로 한 줄을 표시한다. 에필로그 번호는 `11`이다.
+새로 열린 장마다 왼쪽에 `> ARCHIVE_UNLOCKED: ZERO-DAY // 09` 형식으로 한 줄을 표시한다. 에필로그의 줄 끝은 `에필로그`로 쓴다.
+
+을지로3가는 처음에 장소 원문을 출력한다. 신림동 뒤 첫 복귀에서는 긴 `#02` 기록을, 둘째 복귀에서는 `#03` 기록을 출력한다. `#03`은 30~180ms 간격으로 글자를 찍고 일부 글자를 지웠다가 다시 찍는다. 4회차부터는 번호를 바꿔 쓰고 다음 블록이 시작될 때까지 마지막 밑줄을 깜박인다. 을지로 스캔 시간은 4.5초다. `#03` 출력은 스캔 뒤에도 이어질 수 있다.
 
 을지로3가와 홍대·대흥을 스캔하고 신림동 중심에서 1.5km 안으로 들어서면, 정찰 기록으로 빠진 5~7장을 순서대로 연다. 5장은 한강공원에서, 6·7장은 들르지 않은 통과 장소 중 신림동에서 먼 순으로 한 곳씩 회수한다. 회수한 장은 열람 기록에 저장한다. 5~7장을 모두 모은 채 들어서면 정찰 기록을 띄우지 않는다.
 
@@ -235,10 +237,11 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 | `lq:argos-reboot` | `{ count }`. 최종 신림동 로그를 마치면 다음 고리 번호를 내비게이션에 보낸다. 내비게이션이 이동 후 `lq:argos-loop`로 수를 확정한다. |
 | `lq:argos-water` | `{ kind: 'river' \| 'bridge', name }`. 한강 본류와 한강 다리 진입을 알린다. |
 | `lq:argos-route` | `{ deviationM }`. 길을 다시 찾을 때 이탈 거리를 m 단위로 보낸다. |
+| `lq:argos-route-selected` | `{ stops, km }`. `stops`에 출발지부터 목적지까지 이름 문자열 배열을 보낸다. 을지로 기록을 마친 뒤 이름은 받은 그대로, 전체 거리는 소수 한 자리로 표시한다. |
 
 빈 구의 경계는 국가공간정보포털(V-World)의 2023년 7월 법정동 자료에서 해당 구의 동 경계를 골라 지도 좌표로 옮겼다. 원본을 가공한 [법정동 GeoJSON](https://github.com/KnellBalm/kr-admin-geojson/blob/3a859f2a45be8acf8237d9eefd9565f99cc603da/emd.geojson)의 SHA-256은 `ca8d03b0df83e5d90f78b83090ef0ef03143c1be339cce9c448260005ac1e004`다.
 
-내비게이션 없이 확인할 때는 `debug`를 주소에 넣고 콘솔에서 `__battle.argosTest.place('euljiro_3ga', 'enter')`를 부른다. 함수는 장소 자료의 등급을 담아 실제 이벤트와 같은 경로로 보낸다. `loop(count)`, `water(kind, name)`, `route(deviationM)`, `district(name)`, `combat(trigger)`도 같은 대역에 있다. `approachSillim(metres)`에는 신림동 중심까지의 거리를 m로 넣는다.
+내비게이션 없이 확인할 때는 `debug`를 주소에 넣고 콘솔에서 `__battle.argosTest.place('euljiro_3ga', 'enter')`를 부른다. 함수는 장소 자료의 등급을 담아 실제 이벤트와 같은 경로로 보낸다. `loop(count)`, `water(kind, name)`, `route(deviationM)`, `routeSelected(stops, km)`, `district(name)`, `combat(trigger)`도 같은 대역에 있다. `approachSillim(metres)`에는 신림동 중심까지의 거리를 m로 넣는다.
 
 ### 스스로 싸우는 탱크
 

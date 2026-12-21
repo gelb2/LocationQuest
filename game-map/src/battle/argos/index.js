@@ -23,6 +23,7 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
   const handlers = {
     place: detail => { checkApproach(); argos.place(detail); },
     loop: ({ count }) => argos.loop(count),
+    'route-selected': detail => argos.routeSelected(detail),
     water: detail => argos.water(detail),
     route: ({ deviationM }) => {
       if (Number.isFinite(deviationM) && deviationM >= 0) argos.fieldLog(`> ROUTE_DEVIATION: ${deviationM.toFixed(1)}m -> RECALCULATING`);
@@ -80,6 +81,7 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
       place(id, phase) { emit('place', { id, tier: places.get(id)?.tier, phase }); },
       approachSillim: argos.approachSillim,
       loop(count) { emit('loop', { count }); },
+      routeSelected(stops, km) { emit('route-selected', { stops, km }); },
       water(kind, name) { emit('water', { kind, name }); },
       route(deviationM) { emit('route', { deviationM }); },
       district: argos.district,

@@ -14,17 +14,27 @@ export function argosHud() {
   ticker.append(channel, words);
   ticker.hidden = true;
 
-  const inside = node('div'), rows = Array.from({ length: 18 }, () => node('div'));
+  const inside = node('div'), rows = Array.from({ length: 18 }, () => node('div')), cursor = node('span', '_');
+  cursor.className = 'argos-cursor';
   let row = -1;
   log.append(inside);
   return {
-    logOpen() { inside.classList.remove('fading'); },
+    logOpen() {
+      if (cursor.isConnected) cursor.replaceWith('_');
+      inside.classList.remove('fading');
+    },
     logLine() {
       row = (row + 1) % rows.length;
       inside.append(rows[row]);
     },
     logText(text) { rows[row].textContent = text; },
-    logClose() { inside.classList.add('fading'); },
+    logClose(blink) {
+      if (blink) {
+        const text = rows[row].lastChild;
+        text.deleteData(text.length - 1, 1);
+        rows[row].append(cursor);
+      } else inside.classList.add('fading');
+    },
     radioOpen(text) { channel.textContent = text; words.textContent = ''; ticker.hidden = false; },
     radioText(text, effect) {
       if (words.textContent !== text) words.textContent = text;
