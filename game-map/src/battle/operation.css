@@ -55,6 +55,13 @@
   background: linear-gradient(90deg, #101916e0, transparent);
 }
 .argos-operation [data-go] { background: #ffa75f; border-color: #ffa75f; color: #1a1510; min-width: 66px; min-height: 38px; font-weight: 750; }
+@media (min-width: 970px) and (min-height: 600px) and (pointer: fine) {
+  .argos-operation { height: calc(100% - 12px); font-size: 15px; }
+  .argos-operation header { min-height: 44px; }
+  .operation-layout { grid-template-columns: minmax(0, 1fr) minmax(345px, 31%); }
+  .operation-plans small { font-size: 14px; }
+  .operation-pins button:hover, .operation-pins button:focus-visible { font-size: 13px; }
+}
 @media (width <= 690px) and (orientation: portrait) {
   .argos-operation { width: calc(100% - 8px); height: calc(100% - 8px); }
   .operation-layout { grid-template-columns: 1fr; grid-template-rows: minmax(165px, 1.1fr) minmax(110px, 1fr); }

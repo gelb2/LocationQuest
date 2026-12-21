@@ -20,14 +20,15 @@ const icons = {
   bridge: 'M-5 2H5M-4 2Q0-5 4 2M-5 4H5',
 };
 
-export function mapDongLabels(ctx, places = [], presets = [], visited) {
+export function mapDongLabels(ctx, places = [], presets = [], visited, readable = false) {
   const glyphs = new Map(places.length ? Object.entries(icons).map(([kind, shape]) => [kind, new Path2D(shape)]) : []);
   let labels = [], bridges = [], current = 0, name = '', nameWidth = 0;
   const chosen = [], dots = [], symbols = [];
   let own, hereX, hereY;
   let lastX, lastZ, lastScale, lastWidth, lastHeight;
   const set = (value, kind) => value.map(item => {
-    const [font, color] = styles[kind ?? (Object.hasOwn(styles, item.kind) ? item.kind : 'site')];
+    const [base, color] = styles[kind ?? (Object.hasOwn(styles, item.kind) ? item.kind : 'site')];
+    const font = readable ? base.replace(/\d+px/, size => Math.max(13, parseInt(size) + 1) + 'px') : base;
     ctx.font = font;
     const icon = glyphs.get(item.kind), size = ctx.measureText(item.name).width;
     return { ...item, kind: kind ?? item.kind, font, color, icon, size };

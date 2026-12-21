@@ -208,7 +208,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   let operation;
   const battle = {
     deploy(plan) { operation = plan; },
-    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
+    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
     picture: gunCamera.draw,
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {

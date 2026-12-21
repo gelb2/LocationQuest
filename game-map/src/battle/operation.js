@@ -46,7 +46,10 @@ export function openOperation({ index, city, base, center }) {
   const canvas = find('canvas'), ctx = canvas.getContext('2d');
   const map = find('.operation-map'), marker = find('.operation-origin'), log = find('.operation-log'), go = find('[data-go]');
   const originButton = find('[data-origin]'), clear = find('[data-clear]');
-  const labels = mapDongLabels(ctx, mapPlaces(city, frame, [0, 0]), argos.candidates, id => !fresh && Boolean(progress.visits[id]));
+  const places = mapPlaces(city, frame, [0, 0]), visited = id => !fresh && Boolean(progress.visits[id]);
+  const desktop = matchMedia('(min-width: 970px) and (min-height: 600px) and (pointer: fine)');
+  const labels = mapDongLabels(ctx, places, argos.candidates, visited);
+  let desktopLabels;
   const clock = operationClock(performance.now());
   let origin = initial, fresh = true, selected = 'middle', custom = [], resumed, rows, snapped, result, dongs, customMode = false;
   let currentId = 0, defaultRoute, expired = false, timer, raster, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
@@ -81,7 +84,8 @@ export function openOperation({ index, city, base, center }) {
     ctx.fillStyle = '#141d1b'; ctx.fillRect(0, 0, width, height);
     const [a, b, c, d] = raster.bounds, [left, top] = onMap([a, b]);
     ctx.drawImage(raster.large, left, top, (c - a) * scale, (d - b) * scale);
-    labels.draw(x, z, scale, width, height, -1, -1, Math.max(1.2, scale / fit));
+    const names = desktop.matches ? desktopLabels ??= mapDongLabels(ctx, places, argos.candidates, visited, true) : labels;
+    names.draw(x, z, scale, width, height, -1, -1, Math.max(1.2, scale / fit));
     const paths = rows?.[routeIds.indexOf(selected)]?.paths;
     if (paths?.length) {
       ctx.beginPath(); ctx.strokeStyle = '#ffae67'; ctx.lineWidth = 2.5;
