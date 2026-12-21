@@ -177,8 +177,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       up: choice('자동', '자동', () => field.lockDrive(false)),
       down: choice('직접', '직접', () => field.lockDrive(true)),
       right: choice('도시 복구', '', restore),
-      left: { label: '열람 기록', run() { pause(false); archive(); },
-        available: () => menu.hasAttribute('data-paused') || document.body.dataset.device === 'phone' },
+      left: { label: '열람 기록', run() { pause(false); archive(); } },
     },
   });
   const cameraChoices = { up: ['초고도', 'aerial'], left: ['전면', 'hero'], right: ['포수', 'gunner'] };
@@ -198,6 +197,12 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     if (document.getElementById('battle-navigation')?.open || document.getElementById('map-sound')?.open) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
+    if (code === 'KeyH' && !command.stage && !nativeTab() && !event.target.closest?.('input,textarea,select,[contenteditable]')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!repeat) archive();
+      return;
+    }
     if (code === 'Escape' && (command.stage || !nativeTab())) {
       event.preventDefault();
       event.stopImmediatePropagation();

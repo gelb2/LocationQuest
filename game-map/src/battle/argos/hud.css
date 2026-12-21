@@ -109,11 +109,55 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
 @media (orientation: portrait) and (width <= 360px) {
   body[data-battle][data-device=phone] #battle-ticker {
     top: calc(var(--battle-top) + var(--battle-log-height) + 8px);
-    left: var(--battle-left);
+    left: calc(var(--battle-left) + 70px);
   }
 }
 @media (orientation: landscape) and (width < 720px) {
   body[data-battle][data-device=phone] #battle-ticker {
     right: calc(var(--battle-tools-end) + 124px);
   }
+}
+
+#battle-records {
+  display: inline-flex; align-items: center; cursor: pointer; pointer-events: auto; padding: 0;
+  border: 0; color: inherit; font: inherit; background: none; text-shadow: inherit;
+}
+#battle-records:is(:hover, :focus-visible) { color: var(--battle-orange); }
+#battle-records kbd { align-self: stretch; }
+body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints:has(#battle-records) {
+  display: flex;
+  top: calc(var(--battle-top) + min(var(--battle-log-height), 100dvh - var(--battle-top) - var(--battle-bottom) - 112px) + 6px);
+  bottom: auto;
+}
+body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints :is(span, kbd) { display: none; }
+body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
+  min-width: 60px; min-height: 44px; justify-content: center; gap: 5px;
+  background: #090f0dca; color: #f7f1e9; font-size: 12px; touch-action: manipulation;
+}
+body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::after {
+  content: '›'; color: var(--battle-orange); font-size: 16px;
+}
+#argos-archive header { grid-template-columns: minmax(0, 1fr) auto; }
+#argos-archive .argos-sections {
+  grid-column: 1 / -1; display: flex; gap: 16px; border-bottom: 1px solid #486158;
+}
+#argos-archive .argos-sections button {
+  padding: 6px 0; color: #afc5ba; background: transparent; border: 0; border-bottom: 2px solid transparent;
+}
+#argos-archive .argos-sections [aria-pressed=true] { color: #ffa24a; border-bottom-color: currentColor; }
+#argos-archive .argos-page:not([data-section=book]) > div > div {
+  padding-block: 12px; border-bottom: 1px solid #263c34;
+}
+#argos-archive .argos-page strong { display: block; color: #81dccf; margin-bottom: 4px; }
+@media (width <= 520px) {
+  #argos-archive { width: 100%; padding-right: var(--battle-right); }
+  #argos-archive .argos-sections { gap: 14px; }
+  #argos-archive .argos-sections button { min-height: 42px; }
+}
+@media (height <= 460px) {
+  #argos-archive h2 { align-self: center; font-size: 11px; }
+  #argos-archive header { gap: 3px; margin-bottom: 4px; }
+}
+@media (width <= 920px) {
+  #battle-hints { flex-direction: column; gap: 4px; }
 }

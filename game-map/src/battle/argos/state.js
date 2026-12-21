@@ -321,6 +321,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       item.track = undefined;
     }
     view.logClose(item.cursor);
+    view.record?.('log', item.lines.join('\n'));
     activeLog = undefined;
     item.done?.();
     if (item.place && hostileBatch && !logs.some(next => next.place)) flushHostiles();
@@ -369,6 +370,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       if (replyToName(item) || saveBroadcast) persist();
       if (item.argosInterruptLog) interrupt = { at: now + item.argosInterruptDelayMs, lines: item.argosInterruptLog };
       activeRadio = undefined;
+      view.record?.('radio', item.channel + '\n' + item.text);
       view.radioClose();
       return;
     }

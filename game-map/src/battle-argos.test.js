@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createArgos, places, readArgos } from './battle/argos/state.js';
+import { journal } from './battle/argos/journal.js';
 import { argosDistrict, startCoordinates } from './battle/argos/districts.js';
 import { tileFrame } from './mapped/tile-index.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' };
@@ -27,6 +28,48 @@ function fixture(options = {}) {
     place(id, phase = 'scanned') { argos.place({ id, tier: places.get(id).tier, phase }); },
   };
 }
+
+test('기록에는 표시를 끝낸 묶음만 남고 방송과 작전 기록은 섞이지 않는다', () => {
+  const f = fixture(), book = journal(f.storage);
+  f.view.record = book.append;
+  const opening = ['> GIS', '> SEED', '> SUBJECT', '> AFFILIATION'];
+  f.argos.start(opening);
+  f.until(980);
+  assert.deepEqual(book.latest('log'), []);
+  f.until(1600);
+  assert.deepEqual(book.latest('log'), [opening.join('\n')]);
+  assert.deepEqual(book.latest('radio'), []);
+  f.until(32000);
+  book.flush();
+  const stored = journal(f.storage);
+  assert.equal(stored.latest('log').at(-1), opening.join('\n'));
+  assert.match(stored.latest('radio').at(-1), /워싱턴/);
+  assert.deepEqual(journal(f.storage, true).latest('radio'), []);
+  assert.deepEqual(journal(f.storage).latest('log'), []);
+});
+
+test('뉴스와 무전은 최근 80건, 작전 기록은 최근 120건까지 최신순으로 열람한다', () => {
+  const { storage } = fixture(), book = journal(storage);
+  for (let i = 1; i <= 125; i++) {
+    book.append('log', String(i));
+    book.append('radio', String(i));
+  }
+  book.flush();
+  const stored = journal(storage);
+  for (const [kind, limit] of [['log', 120], ['radio', 80]]) {
+    assert.deepEqual(stored.latest(kind), Array.from({ length: limit }, (_, i) => String(125 - i)));
+  }
+});
+
+test('저장한 값이 깨졌거나 브라우저가 저장을 거부해도 플레이 중에는 다시 읽는다', () => {
+  const blocked = () => { throw new Error('storage blocked'); };
+  for (const getItem of [blocked, () => '{', () => '{"version":1,"log":[true,null,42,{}]}']) {
+    const book = journal({ getItem, setItem: blocked });
+    book.append('log', 'first');
+    book.flush();
+    assert.deepEqual(book.latest('log'), ['first']);
+  }
+});
 
 test('시작 기록, 정차 시간에 맞춘 장소 기록, 보류한 전투 기록, 이동 기억 순서', () => {
   const f = fixture(), { argos, lines } = f, opening = ['> GIS', '> SEED', '> SUBJECT', '> AFFILIATION'];

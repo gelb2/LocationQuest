@@ -1,5 +1,6 @@
 import { argosDistrict, startCoordinates } from './districts.js';
 import { transitAudio } from '../transit-audio.js';
+import { journal } from './journal.js';
 import { argosHud, mountArchive } from './hud.js';
 import { operationLog } from '../operation-plan.js';
 import { createArgos, places, sillimCenter } from './state.js';
@@ -14,13 +15,18 @@ export function openArgos({ field, library, frame, city, query, position, gunPit
   const view = argosHud(sound.radio);
   let storage, last, elapsed = 0, travelled = field.stats.driven, raised = false;
   try { storage = window.localStorage; } catch {}
+  const reset = query.get('argos') === 'reset';
+  const history = journal(storage, reset);
+  view.record = history.append;
+  window.addEventListener('pagehide', history.flush, { signal });
+  document.addEventListener('visibilitychange', history.flush, { signal });
   const argos = createArgos({
-    storage, reset: query.get('argos') === 'reset', view, random,
+    storage, reset, view, random,
     reboot: count => emit('reboot', { count }),
     euljiroReady: () => emit('euljiro-ready', {}),
     routePrinted: token => emit('route-printed', { token }),
   });
-  const archive = mountArchive(argos, signal, on => { field.readingArchive = on; });
+  const archive = mountArchive(argos, history, signal, on => { field.readingArchive = on; });
   view.unlock = archive.unlock;
   const districtAt = city.id === 'seoul' ? argosDistrict(frame) : undefined;
   const sillim = city.id === 'seoul' ? frame.point(sillimCenter.lng, sillimCenter.lat) : undefined;
@@ -68,7 +74,7 @@ export function openArgos({ field, library, frame, city, query, position, gunPit
       travelled = field.stats.driven;
     },
     pause() { last = undefined; sound.pause(); },
-    stop() { started = false; last = undefined; sound.stop(); archive.close(); },
+    stop() { started = false; last = undefined; sound.stop(); history.flush(); archive.close(); },
     step(now, rate = 1) {
       if (!started) return;
       if (last !== undefined) elapsed += (now - last) * rate;
@@ -86,7 +92,7 @@ export function openArgos({ field, library, frame, city, query, position, gunPit
       sound.step(wet);
       argos.step(elapsed);
     },
-    dispose() { sound.stop(); scope.abort(); field.argos = undefined; field.readingArchive = false; },
+    dispose() { sound.stop(); history.flush(); scope.abort(); field.argos = undefined; field.readingArchive = false; },
     test: {
       place(id, phase) { emit('place', { id, tier: places.get(id)?.tier, phase }); },
       approachSillim: argos.approachSillim,
