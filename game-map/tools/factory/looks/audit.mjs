@@ -36,15 +36,16 @@ export function audit(zone, options = {}) {
   const stateFile = join(LOOKS, zone + '.state.json');
   const state = readJson(stateFile, { zone, records: {} });
   if (state.zone !== zone || !state.records) throw Error('다른 구역의 사진 기록');
-  const { units, lost, total, guided } = buildUnits(zone);
+  const { units, lost, total, guided, tiles } = buildUnits(zone);
   const selected = selectUnits(units, options);
   const files = {};
   const pin = path => { files[path] ??= fileStamp(path); };
-  for (const path of ['landmarks/list.json', 'landmarks/roofs.json', 'landmarks/eye.json', 'run/tiles/' + zone + '/public/tiles/index.json']) {
+  for (const path of ['landmarks/list.json', 'landmarks/roofs.json', 'landmarks/eye.json']) {
     const source = join(F, path);
     if (existsSync(source)) pin(source);
   }
   if (existsSync(stateFile)) pin(stateFile);
+  for (const tile of Object.keys(tiles)) for (const dir of ['shape', 'facts']) pin(join(F, dir, tile + '.json.gz'));
   const ledger = loadLedger(zone, units);
   const peers = units.map(unit => {
     const cached = state.records[unit.id], fits = cached?.key === unit.key && cached.id === unit.id;
@@ -64,12 +65,12 @@ export function audit(zone, options = {}) {
   const work = peers.filter(({ unit }) => selectedKeys.has(unit.key));
   const looks = Object.fromEntries(work.map(({ unit, record }) =>
     [unit.key, lookFromItems(record.items, { mapFloors: unit.floors })]));
-  const { made } = instances(zone, { looks });
+  const { made, index } = instances(zone, { looks });
+  if (stamp(index.tiles) !== stamp(tiles)) throw Error('검사 중 건물 조각이 바뀜');
   const rows = [], owners = new Map();
   for (const { unit, record, cached } of work) {
     const { key, id, ids, tile, name } = unit, m = made.get(key);
     const reasons = [];
-    for (const dir of ['shape', 'facts']) pin(join(F, dir, tile + '.json.gz'));
     if (!cached) reasons.push('기존 대조 기록 없음');
     else if (cached.key !== key || cached.id !== id) reasons.push('건물 연결 변경');
     if (record.suspect || record.wrong) reasons.push('연결 의심');
@@ -120,7 +121,7 @@ export function audit(zone, options = {}) {
   const accounted = units.reduce((n, u) => n + u.ids.length, 0) + guided.length + lost.length;
   const unique = new Set([...units.flatMap(u => u.ids), ...guided.map(g => g.id), ...lost.map(l => l.id)]);
   const ok = unique.size === total && !failed && !lost.length && accounted === total && (!partial || rows.length > 0);
-  const body = { v: 1, zone, partial, total, expected: units.length, guided, lost, files, rows, statuses,
+  const body = { v: 1, zone, partial, tiles, total, expected: units.length, guided, lost, files, rows, statuses,
     status: ok ? 'passed' : 'failed' };
   return { ...body, digest: stamp(body) };
 }

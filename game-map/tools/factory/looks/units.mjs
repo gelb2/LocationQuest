@@ -21,8 +21,8 @@ export function nameVariants(item, by) {
 }
 
 export function buildUnits(zone, opts = {}) {
-  const { made, lost, total, list } = instances(zone, opts), items = new Map(list.map(i => [i.id, i]));
-  const index = JSON.parse(readFileSync(join(F, 'run/tiles', zone, 'public/tiles/index.json'), 'utf8')), rosterOf = id => items.get(id), tiles = new Map(), units = [];
+  const { made, lost, total, list, index } = instances(zone, opts), items = new Map(list.map(i => [i.id, i]));
+  const rosterOf = id => items.get(id), tiles = new Map(), units = [];
   const factsOf = (tile, key) => { if (!tiles.has(tile)) { const f = join(F, 'facts', tile + '.json.gz'); tiles.set(tile, existsSync(f) ? gz(f).buildings : {}); } return tiles.get(tile)[key] ?? null; };
   for (const [key, m] of made) {
     const first = rosterOf(m.landmarks[0]), names = m.landmarks.map(id => rosterOf(id)?.name).filter(Boolean), facts = factsOf(m.tile, key), b = m.building, args = m.model.ops[0].args;
@@ -33,5 +33,5 @@ export function buildUnits(zone, opts = {}) {
   }
   // 손으로 이끈 전용 모형(models/json)이 맡은 명소는 사다리를 타지 않는다.
   const inUnits = new Set(units.flatMap(u => u.ids)), lostIds = new Set(lost.map(l => l.id)), guided = [...items.values()].filter(i => !inUnits.has(i.id) && !lostIds.has(i.id)).map(i => ({ id: i.id, name: i.name }));
-  return { units, lost, total, items, guided };
+  return { units, lost, total, items, guided, tiles: index.tiles };
 }

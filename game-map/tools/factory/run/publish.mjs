@@ -24,6 +24,9 @@ const write = (file, body) => { writeFileSync(file + '.tmp', body); renameSync(f
 
 // 0. 관문: 전용 모형이 없는 명소가 하나라도 있으면 아무것도 싣지 않는다. 일반 건물 규칙으로 채우고 넘어가지 않는다.
 const gate = landmarkModels(args.zone);
+process.env.LQ_LOOKS_TILES = from;
+if (args.tiles) process.env.LQ_LOOKS_SELECTION = args.tiles;
+else delete process.env.LQ_LOOKS_SELECTION;
 const reviewed = readApproved(args.zone);
 checkModels(reviewed, gate.models.filter(m => m.by === 'class').map(m => JSON.parse(m.text)));
 if (gate.missing.length) { console.error(`전용 모형이 없는 명소 ${gate.missing.length}곳, 발행하지 않는다: ` + gate.missing.map(each => `${each.name}(${each.why})`).join(', ')); process.exit(1); }

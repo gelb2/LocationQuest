@@ -8,6 +8,7 @@ import { faces } from '../../../src/world-real/jongno/facade-kit.js';
 import { judge, namesOf } from './linking.mjs';
 import { checkModels } from '../looks/proof.mjs';
 import { readApproved } from '../looks/audit.mjs';
+import { zoneStructures, candidateTiles } from './zone-structures.mjs';
 import { inZone } from './zone-items.mjs';
 
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(' '); return [key, rest.join(' ') || true]; })), here = new URL('.', import.meta.url).pathname;
@@ -64,11 +65,11 @@ const shown = name => name.replace(/\s*\(.*\)\s*/u, '').replace(/^무명.*|^(기
 
 export function instances(zone, opts = {}) {
   const looks = looksFor(zone, opts.looks);
-  const mine = inZone(zone), raw = read(join(F, 'landmarks/list.json')), list = (Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw)).filter(i => mine(i) && ['building', 'gate'].includes(i.kind)), index = read(join(F, 'run/tiles', zone, 'public/tiles/index.json')), book = new Map();
-  for (const tile of Object.keys(index.tiles)) { const shape = read(join(F, 'shape', tile + '.json.gz')).buildings; for (const [key, facts] of Object.entries(read(join(F, 'facts', tile + '.json.gz')).buildings)) book.set(key, { key, tile, facts, shape: shape[key] }); }
+  const mine = inZone(zone), raw = read(join(F, 'landmarks/list.json')), list = (Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw)).filter(i => mine(i) && ['building', 'gate'].includes(i.kind)), index = zoneStructures(zone, candidateTiles()), book = new Map();
+  for (const tile of Object.keys(index.tiles)) { const shape = read(join(F, 'shape', tile + '.json.gz')).buildings; for (const [key, facts] of Object.entries(read(join(F, 'facts', tile + '.json.gz')).buildings)) book.set(tile + ':' + key, { key, tile, facts, shape: shape[key] }); }
   const guided = readdirSync(join(here, '../models/json')).filter(n => n.endsWith('.json')).map(n => read(join(here, '../models/json', n))), taken = new Set(guided.map(g => g.building)), named = new Set(guided.flatMap(g => g.landmarks ?? [g.landmark])), made = new Map(), lost = [], shared = [], links = [], eye = existsSync(join(F, 'landmarks/eye.json')) ? read(join(F, 'landmarks/eye.json')) : {}, roofs = existsSync(join(F, 'landmarks/roofs.json')) ? read(join(F, 'landmarks/roofs.json')) : {};
   const all = [], owner = new Set(taken);
-  for (const tile of Object.keys(index.tiles)) { const [lon, lat] = index.tiles[tile].center, seen = new Set(); for (const b of read(join(F, 'run/tiles', zone, 'public/tiles', tile, `structures-${index.tiles[tile].layers.structures[0].slice(0, 12)}.json.gz`)).data.buildings) { const key = b.sourceId ?? b.id, known = book.get(key); if (!known || seen.has(key)) continue; seen.add(key); all.push({ ...known, building: b, lon: lon + b.point[0] / 88400, lat: lat - b.point[1] / 111000, area: Math.abs(b.ring.reduce((s, [x, z], i) => { const [p, q] = b.ring[(i + 1) % b.ring.length]; return s + x * q - p * z; }, 0)) / 2 }); } }
+  for (const tile of Object.keys(index.tiles)) { const [lon, lat] = index.tiles[tile].center, seen = new Set(); for (const b of index.buildings(tile)) { const key = b.sourceId ?? b.id, known = book.get(tile + ':' + key); if (!known || seen.has(key)) continue; seen.add(key); all.push({ ...known, building: b, lon: lon + b.point[0] / 88400, lat: lat - b.point[1] / 111000, area: Math.abs(b.ring.reduce((s, [x, z], i) => { const [p, q] = b.ring[(i + 1) % b.ring.length]; return s + x * q - p * z; }, 0)) / 2 }); } }
   // 이름까지 같은 건물이 있는 명소가 먼저 고른다.
   const sure = item => { const best = candidates(item, all, new Set())[0]; return best ? best.score + best.like + (best.at === 0 && best.d < 15 && item.keys.some(key => key.startsWith('way/')) ? 60 : 0) : -99; }, order = list.filter(item => !named.has(item.id)).map(item => [sure(item), item]).sort((a, b) => b[0] - a[0]).map(([, item]) => item);
   for (const item of order) {
@@ -85,7 +86,7 @@ export function instances(zone, opts = {}) {
     const kind = round ? 'round' : type === 'apartment' && found.area > 2350 && (building.floors ?? 1) >= 24 || type === 'retail' && (building.floors ?? 1) >= 24 ? 'complex' : type;
     made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use, why: found.link.why, off: found.link.off }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: looks[found.key]?.roof ?? roofs[found.key], name: under ? '' : shown(item.name), facing, skin: wallOf(looks, found.key, skinOf(found.shape, item.name)), look: lookOf(looks, found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), ...(looks[found.key]?.extra ? { extra: looks[found.key].extra } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
   }
-  return { made, lost, shared, links, total: list.length, all, list };
+  return { made, lost, shared, links, total: list.length, all, list, index };
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {

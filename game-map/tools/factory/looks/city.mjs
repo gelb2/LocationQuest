@@ -38,6 +38,8 @@ export function countRoster(roster, reports, names = Object.keys(mapZones)) {
       errors.push(zone + ' 전체 검사 기록 누락·변경');
       continue;
     }
+    if (mapZones[zone] && stamp(Object.keys(body.tiles ?? {}).sort()) !== stamp([...mapZones[zone]].sort()))
+      errors.push(zone + ' 지도 조각 누락');
     const { total, guided, lost, rows, status } = body;
     const ids = [...guided.map(x => x.id), ...lost.map(x => x.id), ...rows.flatMap(x => x.ids)];
     const required = expected.get(zone);
@@ -59,7 +61,7 @@ export function countRoster(roster, reports, names = Object.keys(mapZones)) {
       inside: lost.filter(r => r.host).length, models: rows.length,
       passed: rows.filter(r => r.status === 'passed' && r.photo && !r.reasons.length).length };
     for (const [key, value] of Object.entries(entry)) counts[key] += value;
-    zones[zone] = { status, total, ...entry, digest };
+    zones[zone] = { status, total, tiles: Object.keys(body.tiles ?? {}).length, ...entry, digest };
   }
   const complete = seen.size === placeIds.size && !errors.length && !unassigned.length &&
     Object.values(zones).every(z => z.status === 'passed') && !counts.lost && counts.models === counts.passed;
@@ -74,7 +76,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeJson(file, { v: 1, status: 'running', before });
   for (const zone of Object.keys(mapZones).sort()) {
     const child = spawnSync(process.execPath, [fileURLToPath(new URL('./run.mjs', import.meta.url)), '--zone', zone],
-      { encoding: 'utf8', env: { ...process.env, LQ_FACTORY_ALLOW_CLAUDE: '0' } });
+      { encoding: 'utf8', env: { ...process.env, LQ_FACTORY_ALLOW_CLAUDE: '0', LQ_LOOKS_TILES: '', LQ_LOOKS_SELECTION: '' } });
     try {
       if (child.error || ![0, 1].includes(child.status)) throw child.error ?? Error('중단 ' + child.signal);
       const out = JSON.parse(child.stdout.trim()), report = JSON.parse(readFileSync(reportPath(zone)));
