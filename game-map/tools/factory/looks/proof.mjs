@@ -41,8 +41,8 @@ export function verifyPhoto(unit, record, model, root = LOOKS) {
   const { proof, verdicts, ref } = record.compare ?? {};
   if (!verdicts?.length) return '미대조';
   if (verdicts.some(v => v.ok !== true)) return '다름';
-  if (!proof || ref !== '그 건물 사진') return '사진·모형 해시 근거 없음';
-  const matching = record.photos?.find(p => p.same === 'yes' && p.exterior === true &&
+  if (!proof?.photo?.path || !proof.render?.path || !proof.pair?.path || ref !== '그 건물 사진') return '사진·모형 해시 근거 없음';
+  const matching = record.photos?.find(p => p.same === 'yes' && p.exterior === true && p.role !== 'rendering' &&
     proof.photo.path === join(safe(unit.id), p.file));
   if (!matching) return '그 건물 외관 사진 미확인';
   const judged = new Set(verdicts.map(x => x.item));
@@ -62,14 +62,15 @@ export function reportPath(zone, root = LOOKS) {
 }
 
 // The whole-zone certificate is checked again at model writing and at the final map writer.
-export function readApproved(zone, root = LOOKS) {
+export function approvedRows(zone, replay, root = LOOKS) {
   const { digest, ...body } = JSON.parse(readFileSync(reportPath(zone, root)));
-  if (digest !== stamp(body) || body.zone !== zone || body.v !== 1 || body.partial || body.status !== 'passed' ||
-      body.lost.length || body.rows.some(r => r.status !== 'passed') || body.rows.length !== body.expected)
+  if (digest !== stamp(body) || body.zone !== zone || body.v !== 1 || body.partial !== false || body.status !== 'passed' ||
+      !Object.keys(body.files).length || body.lost.length || body.rows.some(r => r.status !== 'passed' || r.reasons.length) ||
+      body.rows.length !== body.expected || body.rows.reduce((n, r) => n + r.ids.length, body.guided.length) !== body.total)
     throw Error(zone + ' 명소 사진 검증 미통과');
-  for (const [file, expected] of Object.entries(body.files)) {
-    if (fileStamp(file) !== expected) throw Error(zone + ' 검증 뒤 입력 변경 ' + file);
-  }
+  // Re-read from the known zone folders. Never use paths supplied by a report as inputs.
+  const { digest: current, ...fresh } = replay();
+  if (current !== digest || stamp(fresh) !== digest) throw Error(zone + ' 검증 뒤 입력·판정 변경');
   const rows = new Map(body.rows.map(r => [r.key, r]));
   if (rows.size !== body.expected) throw Error('명소 모형 키 중복');
   return rows;

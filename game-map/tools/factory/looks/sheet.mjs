@@ -6,7 +6,7 @@ const esc = s => String(s ?? '').replace(/[&<>]/gu, c => ({ '&': '&amp;', '<': '
 const uri = file => file ? 'data:image/jpeg;base64,' + readFileSync(file).toString('base64') : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 async function render(html, out, width, height) {
   const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
-  try { const page = await browser.newPage({ viewport: { width, height } }); await page.setContent(html); await page.locator('body > div').screenshot({ path: out, type: 'jpeg', quality: 86 }); } finally { await Promise.race([browser.close(), new Promise(done => setTimeout(done, 5000))]); }
+  try { const page = await browser.newPage({ viewport: { width, height } }); await page.setContent(html); await page.locator('body > div').screenshot({ path: out, type: 'jpeg', quality: 86 }); } finally { await browser.close(); }
 }
 /** 한 쌍: 왼쪽 사진, 오른쪽 모형. 둘 다 높이 420px. */
 export async function pairImage(photo, model, out, label) {

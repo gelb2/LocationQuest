@@ -22,14 +22,20 @@ export async function shootModels(jobs, outDir) {
   mkdirSync(outDir, { recursive: true });
   const server = createServer((req, res) => { const path = decodeURIComponent(req.url.split('?')[0]); if (path === '/given.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ model: first, outlines: [[[0, 0], [9, 0], [9, 9], [0, 9], [0, 0]]] })); return; } const file = /^\/view\.(html|js)$/.test(path) ? join(here, '../models', path) : join(REPO, normalize(path)); try { statSync(file); res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream' }); createReadStream(file).pipe(res); } catch { res.writeHead(404).end(); } });
   await new Promise(done => server.listen(0, '127.0.0.1', done));
-  const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--ignore-gpu-blocklist'] }), page = await browser.newPage({ viewport: { width: 640, height: 480 } }), out = new Map(), bad = [];
+  let browser;
+  const out = new Map(), bad = [];
   try {
+    browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--ignore-gpu-blocklist'] });
+    const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
     await page.goto(`http://127.0.0.1:${server.address().port}/view.html?json=1`); await page.waitForFunction(() => window.__ready, null, { timeout: 90000 });
     for (const job of jobs) {
       const { model, building: b } = job, file = join(outDir, safe(job.id) + '.jpg');
       try { await page.evaluate(given => window.load(given), { model, outlines: [b.ring], holes: b.holes, year: b.year, use: b.use, heightM: b.heightM, floors: b.floors }); await page.evaluate(s => window.shoot(s), camera(job)); await page.locator('canvas').screenshot({ path: file, type: 'jpeg', quality: 86 }); out.set(job.id, file); }
       catch (error) { bad.push(`${job.id}: ${error.message.slice(0, 120)}`); }
     }
-  } finally { await Promise.race([browser.close(), new Promise(done => setTimeout(done, 5000))]); server.close(); server.closeAllConnections(); }
+  } finally {
+    try { await browser?.close(); }
+    finally { server.close(); server.closeAllConnections(); }
+  }
   return { files: out, bad };
 }

@@ -6,7 +6,8 @@ import { gunzipSync } from 'node:zlib';
 import { dedupeRing } from '../../../src/mapped/building-settings.js';
 import { faces } from '../../../src/world-real/jongno/facade-kit.js';
 import { judge, namesOf } from './linking.mjs';
-import { readApproved, checkModels } from '../looks/proof.mjs';
+import { checkModels } from '../looks/proof.mjs';
+import { readApproved } from '../looks/audit.mjs';
 import { inZone } from './zone-items.mjs';
 
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(' '); return [key, rest.join(' ') || true]; })), here = new URL('.', import.meta.url).pathname;

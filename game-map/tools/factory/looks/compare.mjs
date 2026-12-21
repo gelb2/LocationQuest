@@ -15,7 +15,7 @@ const JUDGED = ['wallFinish', 'wallColor', 'window', 'floors', 'ground', 'roof',
 
 /** 건물 하나의 기준 그림: 자기 사진(가장 정면에 가까운 것) → 같은 단지·기관 건물의 사진 → 항공 사진. */
 export function referenceFor(unit, record, peers, meta) {
-  const own = (record.photos ?? []).filter(p => p.same === 'yes').sort((a, b) => (a.role === 'front' ? 0 : 1) - (b.role === 'front' ? 0 : 1) || Math.abs(a.angleDeg ?? 0) - Math.abs(b.angleDeg ?? 0))[0];
+  const own = (record.photos ?? []).filter(p => p.same === 'yes' && p.exterior === true && p.role !== 'rendering').sort((a, b) => (a.role === 'front' ? 0 : 1) - (b.role === 'front' ? 0 : 1) || Math.abs(a.angleDeg ?? 0) - Math.abs(b.angleDeg ?? 0))[0];
   if (own) return { kind: '그 건물 사진', file: join(LOOKS, safe(unit.id), own.file), angleDeg: own.angleDeg ?? 0, far: own.role === 'far' };
   const peer = peers.find(p => p.unit.id !== unit.id && p.unit.group && p.unit.group === unit.group && p.record.photos?.some(x => x.same === 'yes'));
   if (peer) { const p = peer.record.photos.find(x => x.same === 'yes'); return { kind: '같은 단지·기관 건물 사진', file: join(LOOKS, safe(peer.unit.id), p.file), angleDeg: p.angleDeg ?? 0, far: p.role === 'far', only: ['wallFinish', 'wallColor', 'window', 'ground'] }; }

@@ -10,7 +10,8 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
 import { handMade, keepStanding } from './standing.mjs';
 import { correctSettings } from './corrections.mjs';
-import { checkModels, readApproved } from '../looks/proof.mjs';
+import { checkModels } from '../looks/proof.mjs';
+import { readApproved } from '../looks/audit.mjs';
 import { landmarkModels } from './landmark-models.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(/[ =]/u); return [key, rest.join(' ')]; }));

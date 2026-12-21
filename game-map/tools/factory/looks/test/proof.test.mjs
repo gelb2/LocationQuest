@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkModels, comparisonProof, fileStamp, readApproved, reportPath, stamp, verifyPhoto } from '../proof.mjs';
+import { checkModels, comparisonProof, fileStamp, approvedRows, reportPath, stamp, verifyPhoto } from '../proof.mjs';
 import { writeJson } from '../lib.mjs';
 
 const fixture = t => {
@@ -48,11 +48,16 @@ for (const [label, change] of [
 
 test('부분 판정·변경 후 재발행·중복 모형 거부', t => {
   const { root, file, model } = fixture(t);
-  const certificate = { v: 1, zone: 'test', status: 'passed', partial: false, expected: 1, lost: [],
-    files: { [file]: fileStamp(file) }, rows: [{ status: 'passed', key: model.building, model: stamp(model) }] };
+  const certificate = { v: 1, zone: 'test', status: 'passed', partial: false, expected: 1, lost: [], total: 1, guided: [],
+    files: { [file]: fileStamp(file) }, rows: [{ status: 'passed', ids: ['place'], reasons: [], key: model.building, model: stamp(model) }] };
   const store = () => writeJson(reportPath('test', root), { ...certificate, digest: stamp(certificate) });
   store();
-  const load = () => readApproved('test', root);
+  const accepted = structuredClone(certificate);
+  const replay = () => {
+    const body = { ...accepted, files: { [file]: fileStamp(file) } };
+    return { ...body, digest: stamp(body) };
+  };
+  const load = () => approvedRows('test', replay, root);
   checkModels(load(), [model]);
   assert.throws(() => checkModels(load(), [model, model]));
   assert.throws(() => checkModels(load(), []));
@@ -61,7 +66,16 @@ test('부분 판정·변경 후 재발행·중복 모형 거부', t => {
   store();
   assert.throws(load);
   certificate.partial = false;
+  certificate.files = {};
   store();
+  assert.throws(load);
+  certificate.files = accepted.files;
+  certificate.rows[0].model = stamp({ altered: true });
+  store();
+  assert.throws(load);
+  certificate.rows[0].model = stamp(model);
+  store();
+  checkModels(load(), [model]);
   writeFileSync(file, 'x');
   assert.throws(load);
 });
