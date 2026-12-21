@@ -145,6 +145,7 @@ try {
     }
     await page.evaluate(() => window.testCanvas = document.querySelector('#scene canvas'));
     await page.getByRole('link', { name: '서울 탐색' }).click(wait);
+    await page.locator('#boot').waitFor({ state: 'hidden', ...wait });
     await ready(page);
     assert.ok(await page.evaluate(() => window.testCanvas === document.querySelector('#scene canvas')));
     assert.match(page.url(), /city=seoul.*view=3d/);

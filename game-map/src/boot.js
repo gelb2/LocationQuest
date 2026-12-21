@@ -1,7 +1,9 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 export function mountBoot() {
-  const screen = document.getElementById('boot');
+  const template = document.getElementById('boot-template');
+  const screen = document.getElementById('boot') ?? template?.content.firstElementChild.cloneNode(true);
   if (!screen) return;
+  if (!screen.isConnected) template.after(screen);
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (posterOnly) screen.dataset.still = '';
   const boot = {
@@ -9,7 +11,7 @@ export function mountBoot() {
     get onScreen() { return !screen.hidden; },
     async ready(scene) {
       await screen.querySelector('img').decode().catch(() => {});
-      if (screen.hidden || boot.choice === 'explore' || !boot.looking) return;
+      if (screen.hidden || !boot.looking) return;
       performance.mark('서울 비행 첫 장면');
       screen.dataset.live = '';
       scene.startFlight();
@@ -21,7 +23,9 @@ export function mountBoot() {
       boot.looking = Boolean(!posterOnly && scene);
     },
     failed() { boot.looking = false; boot.failedWebgl = true; },
+    descending(on) { screen.toggleAttribute('data-descending', on); },
     leave() {
+      boot.descending(false);
       boot.looking = false;
       boot.choice = undefined;
       screen.hidden = true;
@@ -34,5 +38,7 @@ export function mountBoot() {
     boot.choice = link.dataset.entry;
     boot.choose?.(boot.choice);
   });
+  document.body.dataset.boot = '';
+  document.title = 'LocationQuest · 서울 탐색과 ARGOS';
   return boot;
 }

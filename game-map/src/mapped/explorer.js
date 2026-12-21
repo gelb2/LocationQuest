@@ -71,7 +71,7 @@ export function startMappedExplorer(configuration, boot) {
     ? mountExploreChrome(stage,trail) : undefined;
   const switcher=element('mode-switch');
   const fade=chrome&&mountModeFade();
-  let switching=false, planning=false, previousView, parked, prefetched=false, bootOpening;
+  let switching=false, planning=false, bootOpening, previousView, parked, prefetched=false;
   const exploreName=()=>city.id==='seoul'?'서울 탐색':'광주 탐색';
   if(chrome){
     trail.querySelector('.place-close').hidden=false;
@@ -540,11 +540,16 @@ export function startMappedExplorer(configuration, boot) {
     if(planning||switching)return;
     planning=true;
     if(fromBoot)boot.choice=undefined;
+    prefetch();
     try {
       const index=await indexed;
       if(!index)throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
       const {openOperation}=await import('../battle/operation.js');
-      const operation=await openOperation({index,city,base,center:fromBoot||entry?undefined:coords(renderer?.looking?.())});
+      const operation=await openOperation({index,city,base,center:fromBoot||entry?undefined:coords(renderer?.looking?.()),
+        preview:async at=>{
+          if(fromBoot)await bootOpening;
+          if(planning)renderer?.previewOperation?.(at);
+        }});
       if(operation){
         if(fromBoot)await bootOpening;
         await changeMode(true,false,fromBoot,operation);
@@ -553,7 +558,10 @@ export function startMappedExplorer(configuration, boot) {
       status.textContent='작전 지도를 열 수 없습니다.';
       chrome?.open(true);
       console.error(error);
-    } finally { planning=false; }
+    } finally {
+      renderer?.clearOperationPreview?.();
+      planning=false;
+    }
   }
 
   async function changeMode(next, fromHistory=false, fromBoot=false, operation) {
@@ -561,6 +569,7 @@ export function startMappedExplorer(configuration, boot) {
     switching=true;
     const control=fromBoot?document.querySelector('[data-entry=battle]'):switcher;
     control.setAttribute('aria-busy','true');
+    if(fromBoot)boot.descending(true);
     performance.mark('모드 전환 누름');
     const progress=value=>{
       const ready=String(value);
@@ -584,7 +593,7 @@ export function startMappedExplorer(configuration, boot) {
       const dest=center&&tileFrame(tileIndex,opened).point(center[1],center[0]);
       if(next)await renderer.stageBattle(dest,progress,operation);
       const nextAddress=mapModeAddress(location.search,city.id,region.id,next,center);
-      await fade(()=>source?.snapshot()??(fromBoot?element('boot-poster').querySelector('img'):undefined),dayTimeOf(clock)==='night',seconds=>{
+      await fade(()=>source?.snapshot()??(fromBoot?element('boot-poster').querySelector('img'):undefined),!fromBoot&&dayTimeOf(clock)==='night',seconds=>{
         renderer.mix(next,seconds);
         dispatchEvent(new CustomEvent('lq:mode-sound',{detail:{next,seconds}}));
       },()=>{
@@ -600,8 +609,8 @@ export function startMappedExplorer(configuration, boot) {
         switcher.textContent=next?exploreName():'ARGOS 투입';
         host.dataset.mode='3d';
         modeForControls('3d');
-        if(!fromHistory)history.pushState(operation?{argosOperation:{...operation,fresh:false}}:null,'',import.meta.env.BASE_URL+'index.html'+nextAddress);
-      });
+        if(!fromHistory)history.pushState(operation?{argosOperation:{...operation,fresh:false}}:null,'',location.pathname+nextAddress);
+      },fromBoot);
     }catch(error){
       if(previousView){
         dispose(renderer);
@@ -610,7 +619,7 @@ export function startMappedExplorer(configuration, boot) {
         previousView=undefined;
         modeForControls(mode);
       }
-      if(fromBoot)boot.choice=undefined;
+      if(fromBoot){boot.choice=undefined;boot.descending(false);renderer?.resumeFlight?.();}
       if(!fromBoot){status.textContent='전투 화면을 열 수 없습니다.';chrome.open(true);}
       console.error(error);
     }finally{
@@ -663,22 +672,33 @@ export function startMappedExplorer(configuration, boot) {
     bar?.set(clock);
     renderer?.light(sun(mode));
   });
-  function acceptBoot(next, historyChange = false) {
-    if(switching)return;
+  async function acceptBoot(next, historyChange = false) {
+    if(switching||planning)return;
     if(next==='battle'&&!historyChange){planBattle(true);return;}
     if(loading)return;
-    if(next==='battle'&&!boot.failedWebgl){changeMode(true,true,true);return;}
-    if(next==='battle'){location.assign(document.querySelector('[data-entry=battle]').href);return;}
-    if(!historyChange)history.pushState(null,'',import.meta.env.BASE_URL+'index.html'+mapModeAddress(location.search,city.id,region.id,false));
-    const liveFlight=renderer?.flyingOver;
-    boot.leave();
-    if(liveFlight){
-      renderer.leaveFlight();
-      watchArea(renderer,controller.signal);
-      prefetch();
-      return;
+    if(next==='battle'&&boot.failedWebgl){location.assign(document.querySelector('[data-entry=battle]').href);return;}
+    if(next==='battle'){changeMode(true,true,true);return;}
+    switching=true;
+    boot.descending(true);
+    try {
+      if(renderer?.flyingOver){
+        await renderer.leaveFlight();
+        watchArea(renderer,controller.signal);
+        prefetch();
+      } else {
+        await choose(boot.failedWebgl?'2d':'3d');
+      }
+      const address=mapModeAddress(location.search,city.id,region.id,false,coords(renderer?.looking?.()));
+      if(!historyChange)history.pushState(null,'',location.pathname+address);
+      boot.leave();
+    } catch (error) {
+      boot.descending(false);
+      renderer?.resumeFlight?.();
+      console.error(error);
+    } finally {
+      boot.choice=undefined;
+      switching=false;
     }
-    choose(boot.failedWebgl?'2d':'3d');
   }
   addEventListener('popstate',()=>{
     if(!chrome)return;

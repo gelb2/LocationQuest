@@ -19,29 +19,36 @@ export function readNavigationProgress(storage, places) {
 export function argosRun(places, storage, send, reset) {
   if (reset) try { storage?.removeItem(key); } catch {}
   const progress = readNavigationProgress(storage, new Map(places.map(place => [place.id, place]))), { visits } = progress;
-  const states = new Map(places.map(place => [place.id, { inside: false, scanned: false, since: Infinity }]));
+  const states = new Map(places.map(place => [place.id, { inside: false, scanned: false, passed: false, since: Infinity }]));
   const save = () => { try { storage?.setItem(key, JSON.stringify(progress)); } catch {} };
   const event = (place, phase) => send('place', { id: place.id, tier: place.tier, phase });
   let water, bridge;
   return {
     progress,
     deploy(fresh) {
-      for (const state of states.values()) { state.inside = state.scanned = false; state.since = Infinity; }
+      for (const state of states.values()) { state.inside = state.scanned = state.passed = false; state.since = Infinity; }
       water = bridge = undefined;
       if (fresh) {
         for (const id of Object.keys(visits)) delete visits[id];
         save();
       }
     },
-    update(x, z, now, goal, reached, stopped) {
+    update(x, z, now, goal, reached, stopped, manual, returning) {
+      let passed;
       for (const place of places) {
         const state = states.get(place.id), inside = insidePlace(place, x, z);
         if (inside !== state.inside) {
-          state.inside = inside; state.scanned = false; state.since = Infinity;
+          state.inside = inside; state.scanned = state.passed = false; state.since = Infinity;
           event(place, inside ? 'enter' : 'leave');
         }
-        if (!inside || state.scanned) continue;
-        if (place.tier === 'CORE') {
+        if (!inside) continue;
+        const pass = manual && !place.final && !(returning && place.id === goal?.id);
+        if (pass && !state.passed) {
+          state.passed = true;
+          (passed ??= []).push(place.id);
+        }
+        if (state.scanned) continue;
+        if (place.tier === 'CORE' && !pass) {
           const atStop = place.id === goal?.id ? reached : !place.final && Math.hypot(x - place.at[0], z - place.at[1]) < 9;
           if (!atStop || !stopped) { state.since = Infinity; continue; }
           state.since = Math.min(state.since, now);
@@ -51,6 +58,7 @@ export function argosRun(places, storage, send, reset) {
         visits[place.id] = (visits[place.id] ?? 0) + 1;
         save(); event(place, 'scanned');
       }
+      return passed;
     },
     scanned(id) { return states.get(id)?.scanned === true; },
     lap(plan, count) {
@@ -119,6 +127,7 @@ export function argosSelection(preview, names, send, departure = () => undefined
 export function argosDeparture(first, choose, select) {
   let pending, token = 0;
   return {
+    get returning() { return Boolean(pending); },
     begin() { select([]); pending = { logged: false, retryAt: 0 }; return [first]; },
     cancel() { pending = undefined; select([]); },
     logged() { if (pending) pending.logged = true; },

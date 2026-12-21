@@ -6,6 +6,8 @@ const home = body => body.includes('id="boot-title"')
 const map = body => body.includes('id="scene"') && !home(body)
 const entries = [
   ['/', home],
+  ['/game-map/home.html', home],
+  ['/?operation=1', map],
   ['/?region=seoul', map],
   ['/?city=seoul', map],
   ['/?city=seoul&view=3d&battle=1', map],

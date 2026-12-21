@@ -193,7 +193,8 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   let last, lastSource, lastRank, lastPhase, alternate = false;
   if (receipt) field.gun = receipt;
   return {
-    warm(samples) {
+    async warm(samples) {
+      let compiling;
       save();
       try {
         // 탄과 폭탄은 실제 모형과 지오메트리·재질을 나눠 쓴다.
@@ -202,10 +203,11 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
         for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) spare.push(projectileShape(kind));
         renderer.setRenderTarget(picture);
         renderer.initRenderTarget(picture);
-        renderer.compile(scene, camera);
-        spare.length = 0;
-        crt.warm(renderer);
+        compiling = renderer.compileAsync(scene, camera);
       } finally { borrow.children.length = 0; restore(); }
+      await compiling;
+      save();
+      try { crt.warm(renderer); } finally { restore(); }
     },
     draw() {
       const now = field.clock;

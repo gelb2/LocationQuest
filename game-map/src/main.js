@@ -1,12 +1,18 @@
 // 정본: [그래픽 렌더링](../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../design/RENDERING-STRATEGY-CANON.md)
 import { mountBoot } from './boot.js';
+import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 
-const boot = mountBoot();
 const configuration = new URLSearchParams(location.search);
+const boot = !hasMapEntry(configuration) && (location.pathname === '/' || location.pathname === '/game-map/home.html')
+  ? mountBoot() : undefined;
+document.body.dataset.entryReady = '';
 if (boot) {
   configuration.set('city', 'seoul');
   configuration.set('region', 'yongsan');
   configuration.set('view', '3d');
+} else if (document.body.hasAttribute('data-boot')) {
+  document.getElementById('boot')?.remove();
+  delete document.body.dataset.boot;
 }
 
 let opening;

@@ -1,5 +1,6 @@
 /* 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면) */
 body[data-boot] { overflow:hidden; background:#10191f }
+body:has(> #boot-template):not([data-entry-ready]) > :is(header,main,footer) { visibility:hidden }
 body[data-boot] main { display:block; width:100%; max-width:none; height:100dvh }
 body[data-boot] .stage { width:100%; height:100%; min-height:0 }
 body[data-boot] :is(.bar,.trail-panel,.stage-title,.overlay,.tools,.modes,.stage-note,.map-markers,#timeline,.music-key,.music-player,.render-measure) { display:none }
@@ -11,6 +12,7 @@ body[data-boot] :is(.bar,.trail-panel,.stage-title,.overlay,.tools,.modes,.stage
 #boot[data-live] img { animation-play-state:paused }
 @keyframes boot-glide { to { transform:scale(1.018) } }
 #boot[data-live] #boot-poster { opacity:0 }
+#boot[data-descending] :is(h1,nav), #boot[data-descending]::before { visibility:hidden }
 #boot::before { content:''; z-index:-1; background:linear-gradient(to bottom,transparent 58%,#090d12d9 96%) }
 #boot-title { position:absolute; top:max(18px,env(safe-area-inset-top)); left:max(20px,env(safe-area-inset-left)); font-size:1.02rem; font-weight:700; text-shadow:0 1px 4px #080c10,0 2px 16px #080c10 }
 .boot-description { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }

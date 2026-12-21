@@ -188,7 +188,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   await units.initial;
   aimCamera();
   rehearse();
-  gunCamera.warm(units.samples());
+  await gunCamera.warm(units.samples());
   function position(spot, pose) {
     if (spot) {
       field.placeTank(spot);
@@ -205,7 +205,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     aimCamera();
   }
 
-  let operation;
+  let operation, continued;
   const battle = {
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
@@ -216,7 +216,6 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       samples.removeFromParent();
       ford.warm(field.weave).catch(() => {});
       for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
-      units.next?.();
       dust.update(field.clock); flames.update(field.clock);
       opened = true;
       if (active) this.activate();
@@ -235,6 +234,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     position,
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     activate() {
+      if (!continued) { continued = true; units.next?.(); }
       for (const object of [tankRoot, enemyGroup, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
       paused = false;
       last = undefined;

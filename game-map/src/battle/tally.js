@@ -91,9 +91,9 @@ export function makePilot(random) {
     const was = manual;
     manual = !field.readingArchive && (manualSteer.active(clock, hand) || document.body.hasAttribute('data-battle-lab'));
     const { vL, vR } = late.steeringPolicy;
-    field.navigation.step(!manual, !hand && Math.max(Math.abs(vL), Math.abs(vR)) < .35);
+    field.navigation.step(!manual, !hand && Math.max(Math.abs(vL), Math.abs(vR)) < .35, was || manual);
     if (manual && !was) navigation.reset();
-    if (was && !manual && field.navigation.stops.length) field.navigation.replan();
+    if (was && !manual && field.navigation.stops.length) field.navigation.resume();
     if (!field.navigation.stops.length && field.obstacle) navigation.reset();
     fight(clock);
     if (manual) { path = null; handInput.throttle = throttle; handInput.steer = steer; return handInput; }

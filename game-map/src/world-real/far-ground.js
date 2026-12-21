@@ -439,10 +439,11 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       if (aerial) camera.getWorldDirection(bearing);
       const moved = aerial && (Math.hypot(camera.position.x - seenFrom.x, camera.position.z - seenFrom.y) > boxStep ||
         bearing.dot(seenAlong) < .9988);
-      // The shader hides distant boxes when a tile joins. A new flight tile need not
-      // refill the instance buffers before the next move or turn of the camera.
-      const near = battle ? -1 : inner, reach = battle ? 1850 : outer, mask = battle ? 0 : cells;
-      const shifted = !battle && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
+      // A changing tile mask already takes effect in the shader. Keep a wider set of distant boxes
+      // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
+      const shaderMask = battle || flight;
+      const near = shaderMask ? -1 : inner, reach = battle ? 1850 : outer, mask = shaderMask ? 0 : cells;
+      const shifted = !shaderMask && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
       if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || shifted ||
           pickedFor.inner !== near || pickedFor.outer !== reach || (!flight && pickedFor.cells !== mask) ||
           pickedFor.size !== size || pickedFor.aerial !== aerial || pickedFor.flying !== flight) {

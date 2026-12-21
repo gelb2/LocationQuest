@@ -4,7 +4,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import app from '../.open-next/worker.js'
 import site from '../.open-next/site.json'
-import { mapEntry } from '../src/shared/server/map-entry.mjs'
+import { mapEntry, mapPage } from '../src/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '../src/shared/server/map-store/request.ts'
 
 /**
