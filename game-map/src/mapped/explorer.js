@@ -91,7 +91,8 @@ export function startMappedExplorer(configuration, boot) {
   let live, watch, network, goal, walked;
   const locate=element('locate');
   const { clock: firstClock, named }=openingLight(configuration), still=configuration.get('still')==='1';
-  let clock=firstClock;
+  const recovery=history.state?.mapRecovery;
+  let clock=recovery?.clock??firstClock;
   let time=named??dayTimeOf(clock);
   const sun=view=>view==='2d'||(still&&named)?time:clock;
   // The 3D map carries the bar of the day, and the bar takes the place of the light button. A place still and a map inside another page have none.
@@ -121,7 +122,7 @@ export function startMappedExplorer(configuration, boot) {
 
   // The address names the region or a place in it. Without either, the current mission picks one.
   // `at` opens the map of tiles from above over a point, as a course page does for a course past the regions; `spot` comes down to a place.
-  const asked=readCenter(configuration.get('spot')), over=readCenter(configuration.get('at'));
+  const asked=readCenter(configuration.get('spot')), over=recovery?.there??readCenter(configuration.get('at'));
   const near=asked??over;
   let region=regionFor(configuration.get('region'),near&&{latitude:near[0],longitude:near[1]},regions);
   // Seoul lists its well-known places and its districts apart; the list opens on the one that holds the region.
@@ -352,6 +353,7 @@ export function startMappedExplorer(configuration, boot) {
   async function choose(next, keep = false, there) {
     if(!['2d','3d'].includes(next)||loading===next||(!keep&&mode===next&&renderer))return;
     const ticket=++generation;
+    const resumed=ticket===1&&recovery;
     if(next==='3d'&&parked){
       if(keep){
         previousView={renderer,data,live,mode,controller,mount:host.firstElementChild};
@@ -398,15 +400,6 @@ export function startMappedExplorer(configuration, boot) {
     if(keep){mount.classList.add('mode-staged');host.append(mount);}
     else host.replaceChildren(mount);
     let candidate, restoring=false;
-    const interrupted = () => {
-      if(ticket!==generation || signal.aborted || !candidate)return;
-      controller.abort();
-      renderer=null;mode=null;controls.hidden=true;
-      dispose(candidate);stopButtons.forEach(button=>button.disabled=true);
-      buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
-      delete host.dataset.mode;
-      newOverlay('3D 지도가 중단됐습니다.',next);
-    };
     // The renderer arrives while the map data is still on its way.
     const opening=next==='2d'?import('../pixel-real/map.js'):import('../world-real/map.js');
     opening.catch(()=>{});
@@ -447,7 +440,7 @@ export function startMappedExplorer(configuration, boot) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),index=>select(index),{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),flyover:boot?.looking,onModelError:interrupted,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(sun(next));
@@ -459,7 +452,7 @@ export function startMappedExplorer(configuration, boot) {
       const address=new URLSearchParams(location.search);
       const shown=board&&next==='3d'?'board':next;
       const firstRootView=ticket===1&&location.pathname==='/';
-      if(!firstRootView&&!keep&&!boot?.looking&&address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
+      if(!firstRootView&&!keep&&!boot?.looking&&address.get('view')!==shown){address.set('view',shown);history.replaceState(history.state,'','?'+address);}
       if(selected>=0)highlightSelected();
       else if(!keep&&!boot?.looking&&!board&&!battle&&live.mission&&!restoring&&!over){
         select(data.places.landmarks.indexOf(live.mission),false);
@@ -481,10 +474,41 @@ export function startMappedExplorer(configuration, boot) {
       overlay.hidden=true;
       if(boot?.choice)queueMicrotask(()=>acceptBoot(boot.choice));
       if(candidate.flyingOver)boot.ready(candidate);
-      mount.addEventListener('webglcontextlost',event=>{
-        event.preventDefault();
-        interrupted();
-      },{capture:true,once:true});
+      if(resumed&&history.state?.mapRecovery){
+        const {mapRecovery,...state}=history.state;
+        history.replaceState(state,'');
+      }
+      if(next==='3d') {
+        const origin=data.manifest.originWgs84, frameRegion=opened;
+        let retry;
+        const reopen = () => {
+          clearTimeout(retry);
+          retry=undefined;
+          if(signal.aborted)return;
+          if(parked?.renderer===candidate){
+            parked.controller.abort();
+            parked=null;
+            mount.remove();
+            dispose(candidate);
+            return;
+          }
+          if(renderer!==candidate)return;
+          const start=candidate.recoveryStart;
+          // GPU에만 남긴 지도 자료와 모듈의 전투 상태를 함께 다시 만든다.
+          const point=start?.at??candidate.looking?.(), there=origin&&point&&centerOf(origin,point);
+          history.replaceState({...history.state,mapRecovery:{clock,there,start,region:frameRegion}},'');
+          location.reload();
+        };
+        mount.addEventListener('webglcontextlost',event=>{
+          event.preventDefault();
+          candidate.suspend(true);
+          retry??=setTimeout(reopen,3000);
+        },{capture:true,signal});
+        mount.addEventListener('webglcontextrestored',()=>{
+          if(retry!==undefined)reopen();
+        },{capture:true,signal});
+        signal.addEventListener('abort',()=>clearTimeout(retry),{once:true});
+      }
       return candidate;
     }catch(error){
       if(signal.aborted)return;

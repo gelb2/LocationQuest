@@ -16,6 +16,21 @@ try {
   const at = path => new URL(path, origin).href;
   await page.goto(at('/game-map/index.html?city=gwangju&view=3d&battle=1&light=day&debug&seed=2'));
   await page.waitForFunction(() => window.__battle?.field.clock > .1, {}, { timeout: 90000 });
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  const sound = page.getByRole('dialog', { name: '소리' });
+  await sound.getByRole('slider', { name: '음악' }).press('ArrowLeft');
+  await sound.getByRole('slider', { name: '효과음' }).press('ArrowLeft');
+  await sound.getByRole('button', { name: '음악 끄기' }).click();
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lq-game-mode-sound'))),
+    { music: .79, sfx: .99, musicMute: true, sfxMute: false });
+  await sound.getByRole('button', { name: '음악 켜기' }).click();
+  await sound.getByRole('slider', { name: '음악' }).press('ArrowRight');
+  await sound.getByRole('slider', { name: '효과음' }).press('ArrowRight');
+  await capture('sound-settings');
+  await page.keyboard.press('Escape');
+  assert.equal(await sound.isVisible(), false);
+  await page.keyboard.press('Escape');
   await page.evaluate(() => {
     const { game, field, late, tankRoot } = window.__battle;
     field.tour.fight = false;
@@ -83,7 +98,7 @@ try {
     console.log(name, JSON.stringify(levels));
   };
   await synth.click();
-  await mix('합성 BGM', true, .3, .2);
+  await mix('합성 BGM', true, 1, .2);
   await synth.click();
   await mix('합성 BGM 정지', false, 0, 1);
   await page.waitForFunction(() => window.__lq.audio.lib.defs.has('LoFiBGM'));
@@ -97,15 +112,15 @@ try {
   await file.click();
   resume();
   await page.waitForFunction(() => window.__lq.audio.fileBgm);
-  await mix('파일 BGM', true, .3, .2);
+  await mix('파일 BGM', true, 1, .2);
   await file.click();
   await mix('파일 BGM 정지', false, 0, 1);
   const player = on => page.evaluate(playing => window.dispatchEvent(new CustomEvent('lq:music-playing', { detail: playing })), on);
   await player(true);
-  await mix('유튜브 재생 신호', true, .3, .2);
+  await mix('유튜브 재생 신호', true, 1, .2);
   await synth.click();
   await player(false);
-  await mix('유튜브 정지 중 합성 재생', true, .3, .2);
+  await mix('유튜브 정지 중 합성 재생', true, 1, .2);
   await synth.click();
   await mix('음악 정지', false, 0, 1);
 

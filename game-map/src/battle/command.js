@@ -1,5 +1,6 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 import { useHint } from './hints.js';
+import { openSoundSettings } from '../mapped/sound-settings.js';
 
 const directions = ['up', 'right', 'down', 'left'];
 const arrows = {
@@ -69,7 +70,11 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   menu.id = 'battle-command'; menu.hidden = true;
   const center = document.createElement('span');
   center.className = 'command-title';
-  menu.append(center);
+  const sound = document.createElement('button');
+  sound.type = 'button'; sound.className = 'command-sound'; sound.textContent = '소리'; sound.hidden = true;
+  sound.setAttribute('aria-haspopup', 'dialog');
+  sound.addEventListener('click', openSoundSettings);
+  menu.append(center, sound);
   const cells = {};
   for (const direction of directions) {
     const cell = document.createElement('button');
@@ -122,6 +127,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     hud.toggleAttribute('data-command', stage !== 0);
     button.setAttribute('aria-expanded', String(stage !== 0));
     menu.hidden = stage === 0;
+    sound.hidden = stage !== 1;
+    center.hidden = stage === 1;
     menu.classList.toggle('weapon-mode', stage === weaponStage);
     list.hidden = stage !== weaponStage;
     button.classList.toggle('active', stage !== 0);
@@ -189,7 +196,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     const { code, repeat } = event;
     if (hud.hidden) return;
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
-    if (document.getElementById('battle-navigation')?.open) return;
+    if (document.getElementById('battle-navigation')?.open || document.getElementById('map-sound')?.open) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     if (code === 'Escape' && (command.stage || !nativeTab())) {
       event.preventDefault();
@@ -203,7 +210,11 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       if (!command.stage && (nativeTab() || event.shiftKey || event.target.id === 'mode-switch')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (!repeat && finger === null) { tab = true; command.press(); }
+      if (!repeat && finger === null) {
+        tab = true;
+        command.press();
+        if (command.stage === 1) sound.focus({ preventScroll: true });
+      }
     } else if (command.stage && arrows[code]) {
       event.preventDefault(); event.stopImmediatePropagation();
       if (!repeat) captured.add(code);
@@ -211,7 +222,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     }
   }, true);
   addEventListener('pointerdown', event => {
-    if (command.stage && !menu.contains(event.target) && !button.contains(event.target)) command.close();
+    if (command.stage && !menu.contains(event.target) && !button.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
   }, true);
   addEventListener('keyup', event => {
     if (captured.delete(event.code)) event.stopImmediatePropagation();

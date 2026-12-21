@@ -26,6 +26,21 @@ body[data-explore] .trail-panel {
 .area-picker .cities a[aria-current=page], .area-picker button[aria-pressed=true] { color:#0e1416; background:#fac84d }
 .area-picker select { width:100%; min-height:44px; margin-top:8px; background:#10191d; color:#eef2ee; border:1px solid #ffffff44; padding:0 8px; font:inherit }
 .place-close { position:absolute; right:6px; top:6px; display:grid; place-items:center }
+.place-sound { margin:0 16px; min-width:56px; min-height:44px }
+#map-sound {
+  box-sizing:border-box; inset:0; margin:auto; width:min(360px,calc(100% - 32px)); max-height:calc(100% - 32px); padding:14px 16px;
+  color:#f5f3ed; background:#101719; border:1px solid #ffffff45; font:500 15px/1.3 system-ui,sans-serif;
+}
+#map-sound::backdrop { background:#0008 }
+#map-sound header, #map-sound .sound-row { display:grid; gap:0 10px; align-items:center }
+#map-sound header { grid-template-columns:1fr auto }
+#map-sound h2 { margin:0; font-size:1.05rem }
+#map-sound .sound-row { grid-template-columns:1fr auto auto; margin-top:10px }
+#map-sound output { text-align:right; font-variant-numeric:tabular-nums }
+#map-sound input { grid-column:1 / 3; width:100%; height:44px; margin:0; accent-color:#fac84d; touch-action:pan-y }
+#map-sound .sound-row button { grid-column:3; grid-row:1 / 3 }
+#map-sound button { min-width:54px; min-height:44px; touch-action:manipulation }
+#map-sound :focus-visible { outline:2px solid #fac84d; outline-offset:2px }
 #course-now { position:absolute; z-index:3; top:calc(max(12px,env(safe-area-inset-top)) + 46px); left:max(14px,env(safe-area-inset-left)); max-width:calc(100% - 28px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#fac84d; padding:10px 6px; min-height:44px; text-shadow:0 1px 5px #010101 }
 body[data-battle] #course-now, body[data-boot] :is(#course-now,.place-close) { display:none }
 body[data-explore]:not([data-battle]) #timeline { left:max(62px,calc(env(safe-area-inset-left) + 58px)); right:340px; margin:0; bottom:max(10px,env(safe-area-inset-bottom)); }
