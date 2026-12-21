@@ -1,3 +1,12 @@
+export async function readRoads(response) {
+  if (!response.ok) throw new Error('도로망을 읽지 못했습니다.');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  // 운영 응답은 fetch가 gzip을 풀고, 정적 서버는 파일 그대로 보낸다.
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return decodeRoads(bytes);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return decodeRoads(new Uint8Array(await new Response(stream).arrayBuffer()));
+}
+
 /** Coordinates and link indices use signed deltas. Water rings restart at their first point. */
 export function encodeRoads({ grid, nodes, links, water }) {
   const bytes = [];

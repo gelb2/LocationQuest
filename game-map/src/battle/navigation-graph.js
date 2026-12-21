@@ -12,10 +12,12 @@ function projection([x, z], a, b) {
 export function cityGraph({ nodes: coordinates, links }) {
   const nodes = [], grid = new Map();
   for (let i = 0; i < coordinates.length; i += 2) nodes.push([coordinates[i], coordinates[i + 1]]);
-  const edges = nodes.map(() => []);
+  const edges = nodes.map(() => []), all = [];
   for (let i = 0; i < links.length; i += 3) {
     const a = links[i], b = links[i + 1], kind = links[i + 2], from = nodes[a], to = nodes[b], length = gap(from, to);
+    if (!length) continue;
     const edge = { a, b, kind, length };
+    all.push(edge);
     edges[a].push(edge); edges[b].push(edge);
     const [x, z] = from, steps = Math.ceil(length / (cell / 2)), cells = new Set();
     for (let j = 0; j <= steps; j++) cells.add(key(x + (to[0] - x) * j / steps, z + (to[1] - z) * j / steps));
@@ -24,16 +26,21 @@ export function cityGraph({ nodes: coordinates, links }) {
       grid.get(address).push(edge);
     }
   }
-  function entry(point, usable) {
+  function entry(point, usable, beyond = false) {
     const [x, z] = point;
     let best, least = 600;
-    for (let r = 0; r < 10 && (r - 1) * cell < least; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+    function check(edge) {
+      if (!usable(edge)) return;
+      const on = projection(point, nodes[edge.a], nodes[edge.b]), away = gap(on, point);
+      if (away < least) { best = { edge, on }; least = away; }
+    }
+    for (let r = 0; r <= 10 && (r - 1) * cell < least; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
       if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-      for (const edge of grid.get(key(x + dx * cell, z + dz * cell)) ?? []) {
-        if (!usable(edge)) continue;
-        const on = projection(point, nodes[edge.a], nodes[edge.b]), away = gap(on, point);
-        if (away < least) { best = { edge, on }; least = away; }
-      }
+      for (const edge of grid.get(key(x + dx * cell, z + dz * cell)) ?? []) check(edge);
+    }
+    if (!best && beyond) {
+      least = Infinity;
+      for (const edge of all) check(edge);
     }
     return best;
   }
@@ -90,7 +97,7 @@ export function cityRoute(graph, from, to, bans = [], breaks = []) {
   const wet = ({ a, b, kind }) => kind === 2 || kind === 1 && crosses(a, b, breaks);
   const usable = ({ a, b }) => !crosses(a, b, bans);
   const dry = edge => usable(edge) && !wet(edge);
-  let start = entry(from, dry), finish = entry(to, dry);
+  let start = entry(from, dry, true), finish = entry(to, dry);
   if (!start || !finish) return null;
   const component = ({ a }) => components[a];
   if (component(start.edge) !== component(finish.edge)) {

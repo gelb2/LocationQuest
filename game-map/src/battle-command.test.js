@@ -40,14 +40,16 @@ test('등록한 명령의 두 번째 방향에서 확정한다', () => {
   assert.equal(command.stage, 0);
 });
 
-test('반복 입력을 건너뛰고 손을 떼거나 초점을 잃으면 선택을 취소한다', () => {
+test('탭을 떼도 메뉴가 남고 방향을 누른 채 떼면 미완료 명령을 취소한다', () => {
   const { command, value } = fixture();
-  command.open();
+  command.press();
   command.direction('right', true);
+  command.release();
   assert.equal(command.stage, 1);
+  command.press();
   command.release();
   assert.equal(command.stage, 0);
-  command.open();
+  command.press();
   command.direction('right');
   command.direction('left', true);
   assert.equal(command.stage, 2);

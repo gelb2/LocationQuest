@@ -5,7 +5,7 @@ import { audio } from '../audio/index.js';
 import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
-import { buildingGap, buildingsNear, collapseBuilding, concreteDebris, damageBuilding, destructibleBuildings, fallingTiers, fracturedChunks, overBuilding, refBuildings, spawnBuildingDebris, spawnFloorDustRing } from '../world/buildings.js';
+import { buildingGap, buildingsNear, collapseBuilding, concreteDebris, damageBuilding, destructibleBuildings, fallingTiers, fracturedChunks, overBuilding, refBuildings, spawnBuildingDebris, spawnFloorDust } from '../world/buildings.js';
 import { MAX_GROUND_FIRES, flameStreams, groundFires, projectiles, shellCasings, spawnImpactExplosion, spawnSprite, vfxParticles } from './spawn.js';
 import { fireSalvo, matchesTargetMode } from '../weapons/guns.js';
 import { crushedWrecks, enemies, enemyGroup } from '../enemies/assets.js';
@@ -427,9 +427,9 @@ export function updateVFX(dt) {
       ft.grp.position.z += (Math.random() - 0.5) * 0.08;
       continue;
     }
-    if (ft.mode === 'cake' && !ft.ringBurstDone) {
-      ft.ringBurstDone = true;
-      spawnFloorDustRing(ft.grp.position.x, ft.grp.position.y + 0.4, ft.grp.position.z, Math.max(ft.building.w, ft.building.d) * 0.52, 12);
+    if (ft.mode === 'cake' && !ft.dustBurstDone) {
+      ft.dustBurstDone = true;
+      spawnFloorDust(ft.grp.position.x, ft.grp.position.y + 0.4, ft.grp.position.z, Math.max(ft.building.w, ft.building.d) * 0.52, 12);
     }
     if (!ft.settled) {
       ft.vel.y -= (ft.mode === 'cake' ? 28.0 : 24.5) * dt;
@@ -450,7 +450,7 @@ export function updateVFX(dt) {
           const impactStr = ft.isTopTier ? 1.0 : 0.6;
           late.camShake = Math.min(0.58, late.camShake + 0.16 * impactStr);
           if (ft.mode === 'cake') {
-            spawnFloorDustRing(ft.grp.position.x, gY + 0.5, ft.grp.position.z, Math.max(ft.building.w, ft.building.d) * 0.68, 16);
+            spawnFloorDust(ft.grp.position.x, gY + 0.5, ft.grp.position.z, Math.max(ft.building.w, ft.building.d) * 0.68, 16);
             spawnBuildingDebris(ft.grp.position.x, gY + 0.8, ft.grp.position.z, ft.building.w * 0.9, 2.5, ft.building.d * 0.9, 8, new THREE.Vector3(0, 0, 0));
           } else {
             spawnBuildingDebris(ft.grp.position.x, gY + 1.2, ft.grp.position.z, 8, 4, 8, ft.isTopTier ? 16 : 8, ft.vel.clone().normalize());

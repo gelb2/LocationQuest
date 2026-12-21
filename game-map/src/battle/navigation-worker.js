@@ -1,7 +1,7 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { cityGraph, cityRoute, routeToRadius } from './navigation-graph.js';
 
-import { decodeRoads } from './navigation-data.js';
+import { readRoads } from './navigation-data.js';
 
 let graph, raw;
 function raster({ nodes, links, water }) {
@@ -33,10 +33,7 @@ function raster({ nodes, links, water }) {
 }
 self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map } }) => {
   try {
-    if (!graph) graph = fetch(url).then(response => {
-      if (!response.ok) throw new Error('도로망을 읽지 못했습니다.');
-      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    }).then(bytes => { raw = decodeRoads(new Uint8Array(bytes)); return cityGraph(raw); });
+    if (!graph) graph = fetch(url).then(readRoads).then(roads => { raw = roads; return cityGraph(raw); });
     const net = await graph;
     if (map) { const picture = raster(raw); self.postMessage({ map: picture }, [picture.image, picture.large]); return; }
     const paths = [];

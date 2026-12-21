@@ -892,7 +892,7 @@ export function update(ts, dt) {
   }
 
   if (!panel) return;
-  const camAltM = Math.round(cy);
+  const camAltM = Math.round(camera.position.y);
   if (late.freeLook) {
     say(aimModeBadgeEl, `자유시점 (우클릭 · 포탑 고정) · 고도 ${camAltM}m · 거리 ${Math.round(late.camDist)}m`);
     tint(aimModeBadgeEl, '#ffbd66');
