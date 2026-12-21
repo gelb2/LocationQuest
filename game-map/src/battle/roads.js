@@ -343,6 +343,27 @@ export function wireRoads(world, worker, resumeWave) {
     trace?.spawn(spec, wave, group);
     return true;
   }
+  function retire(i) {
+    const e = enemies[i];
+    if (e.alive) {
+      e.shadowMesh?.removeFromParent();
+      field.stats.retired++;
+    }
+    if (!crushedWrecks.some(w => w.root === e.root)) enemyGroup.remove(e.root);
+    enemies.splice(i, 1);
+  }
+  field.redeployRoads = () => {
+    field.closeRoads();
+    // 재투입 때만 새 출발점의 도로망 밖에 남은 무리를 풀에 돌려준다.
+    // 주행이나 조각 교체 중에는 아래의 방향·시야 조건을 유지한다.
+    const { x, z } = tankRoot.position;
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i], p = e.root.position;
+      if (!e.alive || Math.hypot(p.x - x, p.z - z) <= cover) continue;
+      attackers.delete(e);
+      retire(i);
+    }
+  };
   field.advanceWave = auto => {
     if (field.clock < retryAt || !field.roadsReady() || !auto && !requested) return;
     const at = trace && performance.now();
@@ -350,13 +371,8 @@ export function wireRoads(world, worker, resumeWave) {
     const { x, z } = tankRoot.position, yaw = field.travelYaw(), sin = Math.sin(yaw), cos = Math.cos(yaw);
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i], p = e.root.position;
-      if (e.alive) {
-        if ((p.x - x) * sin + (p.z - z) * cos >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4)) continue;
-        e.shadowMesh?.removeFromParent();
-        field.stats.retired++;
-      }
-      if (!crushedWrecks.some(w => w.root === e.root)) enemyGroup.remove(e.root);
-      enemies.splice(i, 1);
+      if (e.alive && ((p.x - x) * sin + (p.z - z) * cos >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4))) continue;
+      retire(i);
     }
     const spawning = trace && performance.now();
     const roster = waves.upcoming();
