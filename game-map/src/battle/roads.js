@@ -186,8 +186,13 @@ export function wireRoads(world, worker) {
   function soil(spot) {
     const { x, z, roadY } = spot;
     if (!field.ready2(x, z)) return 'tile';
-    if (roadY === undefined && field.water(x, z) && !field.deckAt(x, z)) return 'candidate';
-    spot.y = roadY ?? field.height(x, z, field.land(x, z) + 2);
+    if (roadY === undefined) {
+      if (field.water(x, z) && !field.deckAt(x, z)) return 'candidate';
+      spot.y = field.height(x, z, field.land(x, z) + 2);
+    } else {
+      if (!field.deckAt(x, z, roadY + .5) || Math.abs(roadY - field.deckTop) > 2) return 'candidate';
+      spot.y = field.deckTop;
+    }
     if (field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
     if (!outside(x, spot.y + 2, z, 5, true)) return 'outside';
   }
