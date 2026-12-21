@@ -23,7 +23,8 @@ CALLBACK = "http://127.0.0.1:49091/callback"
 AREA = json.loads((ROOT / "db/places/walk-songjeong.json").read_text())
 
 
-def check_service_screens(query, guarded_node, app_env):
+def check_service_screens(query, guarded_node, app_env, validation=None):
+    game_checks = None
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -106,7 +107,12 @@ def check_service_screens(query, guarded_node, app_env):
         status, body, _ = call("POST", "/api/oauth/consent", {"query": asked, "allow": True}, **{"X-Forwarded-For": "203.0.113.77"})
         assert status == 429 and json.loads(body)["code"] == "TOO_MANY_REQUESTS", (status, body)
         assert query("SELECT count(*) FROM accounts") == accounts
+        if validation:
+            # The public "/" is the map here. The other server has LOCATIONQUEST_FULL_GAME and serves quests.
+            from cheat.run import run_on_server
+            game_checks = run_on_server(f"http://127.0.0.1:{port}", Path(validation))
     finally:
         app.terminate()
         app.wait(timeout=10)
     print("게임을 멈춘 화면이 두 도시 지도와 내 코스를 보이고, 회원가입·로그인·멈춘 화면을 닫으며, AI 앱 연결에서 기록을 만들고 읽기·개인 코스만 허락했습니다.")
+    return game_checks

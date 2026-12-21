@@ -17,6 +17,25 @@ const cases = plan.filter(test => !selection.length || selection.includes(test.i
 const results = cases.map(({ id, title, conditions }) => ({ id, title, conditions, status: 'pending', evidence: [], captures: [], errors: [] }));
 assert.ok(results.length);
 mkdirSync(out, { recursive: true });
+// WebKit page.screenshot injects a <style> tag to sync animations. Keep the site's CSP and
+// capture a native JPEG frame instead. A missing frame or a blocked style remains a failure.
+async function nativeFrame(page) {
+  const { promise, resolve } = Promise.withResolvers();
+  await page.screencast.start({ size: page.viewportSize(), onFrame: ({ data }) => resolve(data) });
+  let timer;
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('WebKit 화면 미수신')), 15000);
+    });
+    const bytes = await Promise.race([promise, timeout]);
+    assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff');
+    return bytes;
+  } finally {
+    clearTimeout(timer);
+    await page.screencast.stop();
+  }
+}
+
 const log = join(out, engine + '.json');
 function save() {
   writeFileSync(log + '.tmp', JSON.stringify({ engine, results }, null, 2));
@@ -42,7 +61,9 @@ try {
     const record = (step, actual) => { row.evidence.push({ step, actual }); save(); };
     const capture = async label => {
       const file = engine + '-' + row.id + '-' + label + '.jpg';
-      const bytes = await page.screenshot({ type: 'jpeg', quality: 86, timeout: 15000, path: join(out, file) });
+      const bytes = engine === 'webkit' ? await nativeFrame(page)
+        : await page.screenshot({ type: 'jpeg', quality: 86, timeout: 15000 });
+      writeFileSync(join(out, file), bytes);
       row.captures.push({ label, file, sha256: createHash('sha256').update(bytes).digest('hex') });
       save();
     };
