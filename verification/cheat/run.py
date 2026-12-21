@@ -15,8 +15,9 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 BROWSERS = ('chrome', 'webkit')
-CASES = ('explore', 'gwangju', 'argos', 'lab')
-SHOTS = {'explore': ['mix', '3d'], 'gwangju': ['view', 'drive'], 'argos': ['plan', 'view', 'drive'], 'lab': ['units']}
+CASES = ('explore', 'gwangju', 'argos', 'shared', 'lab')
+SHOTS = {'explore': ['mix', '3d'], 'gwangju': ['view', 'drive'], 'argos': ['plan', 'view', 'drive'],
+         'shared': ['map', 'battle'], 'lab': ['units']}
 TILES = ('-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5',
          '-20_4', '-20_3', '-20_2', '-20_1', '-21_1', '-21_2', '-19_3')
 
@@ -249,7 +250,8 @@ def main():
                 print(name, flush=True)
                 require(invoke(cmd, cwd=cwd, env=env, log=log) == 0, name + ' 실패')
             plan['build'] = {file: digest(source / 'public' / file) for file in
-                             ('game-map/home.html', 'game-map/index.html', 'game-mode/index.html')}
+                             ('game-map/home.html', 'game-map/index.html', 'game-mode/index.html',
+                              'game-map/cities/seoul/tiles/index.json', 'game-map/cities/seoul/buildings/current.json')}
             write(out / 'plan.json', plan)
             print('브라우저·퀘스트·프레임 실행', flush=True)
             web = invoke(['python3', 'verification/check-web.py'], cwd=source, env=env, log=log, timeout=18000)
