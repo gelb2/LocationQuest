@@ -30,7 +30,8 @@ export function wireField(renderer, world, start, flight) {
   field.weave = object => {
     const target = renderer.getRenderTarget();
     renderer.setRenderTarget(world.film.picture);
-    try { return renderer.compileAsync(object, camera, world.scene); } finally { renderer.setRenderTarget(target); }
+    const trace = field.spawnTrace, at = trace && performance.now();
+    try { return renderer.compileAsync(object, camera, world.scene); } finally { renderer.setRenderTarget(target); trace?.cost('tileCompile', at); }
   };
   wireTally(world);
   wireGround(world);

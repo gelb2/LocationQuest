@@ -42,6 +42,7 @@ const flightWork = 4;
 
 async function firstFrame(renderer, world, camera, output) {
   let shaderError;
+  const previousShaderError = renderer.debug.onShaderError;
   renderer.debug.onShaderError = (gl, program, vert, frag) => {
     shaderError = new Error('지도 3D 재질을 컴파일할 수 없습니다.', {
       cause: [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vert), gl.getShaderInfoLog(frag)]
@@ -59,7 +60,7 @@ async function firstFrame(renderer, world, camera, output) {
     world.film.render(world.scene, camera, 0, camera.position, output);
     if (shaderError) throw shaderError;
   } finally {
-    renderer.debug.onShaderError = null;
+    renderer.debug.onShaderError = previousShaderError;
   }
 }
 
@@ -244,6 +245,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.update(performance.now() / 1000, battle.camera, reduced, battle.target, false, battle.view);
     }
     await firstFrame(renderer, world, flyover?.camera ?? battle?.camera ?? cameras.camera);
+    await battle?.prepareGpu();
     battle?.opened();
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
@@ -454,6 +456,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         }
         return;
       }
+      battle?.trace?.frame(now);
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
       previous = now;
       // The light of a running clock and a square of its shadow map take turns. After a frame that was late or left little to spare both wait, seven frames at most.
@@ -492,8 +495,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       measure?.before();
       world.beforePicture(camera);
       ads?.update(now, camera, world.film.picture.depthTexture, reduced);
-      world.film.render(world.scene, camera, now * .001, target);
+      const trace = battle?.trace, filmAt = trace && performance.now();
+      trace?.beginGpu();
+      try { world.film.render(world.scene, camera, now * .001, target); }
+      finally { trace?.endGpu(); trace?.cost('film', filmAt); }
+      const gunAt = trace && performance.now();
       battle?.picture();
+      trace?.cost('gunCamera', gunAt);
       ads?.measure(now, camera, world.film.picture.depthTexture);
       if (!battle) markers.draw(camera, active, near);
       measure?.after(now);
@@ -612,6 +620,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
             try { await world.warmBattleScene(session.camera, output, flightWork, true); }
             finally { primingBattle = false; }
           } else await firstFrame(renderer, world, session.camera, output);
+          await session.prepareGpu();
           session.opened(false);
           lifetime.defer(() => session.destroy());
           prepared = session;

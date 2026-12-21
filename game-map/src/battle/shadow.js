@@ -1,5 +1,6 @@
 // 정본: [그림자](../../../design/RENDERING-STRATEGY-CANON.md#그림자)
 import * as THREE from 'three';
+import { unitWarm } from './unit-warm.js';
 import { castLayer, castManyLayer } from './host.js';
 
 /** 지도의 해 그림자 맵은 서 있는 것만 담고 카메라가 옮겨 갈 때만 다시 그린다. 움직이는 전투 물체는 그 깊이의 사본 위에 프레임마다 덧그린다.
@@ -54,6 +55,12 @@ export function unitShadows(renderer, sun, units) {
     try { compose(redrawn); } finally { busy = false; }
   };
   return {
+    warm(picture) {
+      const camera = new THREE.Camera();
+      camera.layers.enable(castLayer); camera.layers.enable(castManyLayer);
+      const pass = unitWarm(renderer, new THREE.Scene(), sun.shadow.map ?? picture, camera);
+      return { ...pass, material: mesh => passes[mesh.isInstancedMesh ? 1 : 0].material };
+    },
     /** 전투 물체가 움직였다. 다음 그림에서 그림자를 다시 얹는다. */
     moved() { stale = true; },
     dispose() { shadowMap.render = draw; still?.dispose(); for (const { material } of passes) material.dispose(); },

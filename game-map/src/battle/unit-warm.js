@@ -1,0 +1,75 @@
+// 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
+import * as T from 'three';
+
+const skipShadows = () => {};
+
+/** 본 장면과 같은 빛과 렌더 타깃으로 첫 트리스만 제출한다. */
+export function unitWarm(renderer, source, picture, sourceCamera) {
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(44, 1, .1, 100);
+  const target = picture.clone();
+  target.setSize(8, 8);
+  scene.matrixWorldAutoUpdate = false;
+  camera.position.set(0, 4, 28);
+  camera.lookAt(0, 0, 0);
+  camera.layers.mask = sourceCamera.layers.mask;
+  const lights = [];
+  source.traverseVisible(object => { if (object.isLight) lights.push(object); });
+
+  function submit(entries, compile = false) {
+    const previous = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
+    const shadow = renderer.shadowMap.render, info = renderer.info, calls = info.render.calls;
+    const triangles = info.render.triangles, points = info.render.points, lines = info.render.lines;
+    scene.fog = source.fog;
+    scene.environment = source.environment;
+    scene.environmentIntensity = source.environmentIntensity;
+    scene.environmentRotation.copy(source.environmentRotation);
+    const compiling = [];
+    scene.children.push(...lights);
+    try {
+      const ranges = new Map(), objects = new Set(), undo = [];
+      function flush() {
+        if (!undo.length) return;
+        try {
+          if (compile) compiling.push(renderer.compileAsync(scene, camera));
+          else renderer.render(scene, camera);
+        }
+        finally {
+          scene.children.length = lights.length;
+          for (const reset of undo) reset();
+          undo.length = 0; ranges.clear(); objects.clear();
+        }
+      }
+      renderer.shadowMap.render = skipShadows;
+      renderer.setRenderTarget(target);
+      for (const { object, geometry, material, start } of entries) {
+        if (objects.has(object) || ranges.has(geometry) && ranges.get(geometry) !== start) flush();
+        const { geometry: shape, material: paint, visible, frustumCulled, count, children } = object;
+        const { start: first, count: length } = geometry.drawRange;
+        if (!ranges.has(geometry)) {
+          ranges.set(geometry, start);
+          geometry.setDrawRange(start, 3);
+          undo.push(() => geometry.setDrawRange(first, length));
+        }
+        objects.add(object);
+        object.geometry = geometry; object.material = material;
+        object.visible = true; object.frustumCulled = false; object.children = [];
+        if (object.isInstancedMesh) object.count = 1;
+        scene.children.push(object);
+        undo.push(() => {
+          object.geometry = shape; object.material = paint;
+          object.visible = visible; object.frustumCulled = frustumCulled; object.children = children;
+          if (object.isInstancedMesh) object.count = count;
+        });
+      }
+      flush();
+      if (compile) return Promise.all(compiling);
+    } finally {
+      scene.children.length = 0;
+      renderer.shadowMap.render = shadow;
+      renderer.setRenderTarget(previous, face, mip);
+      info.render.calls = calls; info.render.triangles = triangles; info.render.points = points; info.render.lines = lines;
+    }
+  }
+
+  return { draw: submit, dispose: () => target.dispose() };
+}

@@ -12,6 +12,7 @@ import { gunSignal, signalSize } from './gun-signal.js';
 import { unitLayer } from './host.js';
 import { projectSubject, subjectBounds } from './subject.js';
 import { gunDetail } from './units.js';
+import { unitWarm } from './unit-warm.js';
 
 function panel(canvas) {
   let anchor = document.getElementById('battle-cam'), own = !anchor;
@@ -193,9 +194,10 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   let last, lastSource, lastRank, lastPhase, alternate = false;
   if (receipt) field.gun = receipt;
   return {
-    async warm(samples, flight) {
+    unitWarm: () => unitWarm(renderer, scene, picture, camera),
+    async warm(flight) {
       let compiling;
-      const objects = [...samples, flame, sprite, ...bombParts];
+      const objects = [flame, sprite, ...bombParts];
       for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) objects.push(projectileShape(kind));
       save();
       try {

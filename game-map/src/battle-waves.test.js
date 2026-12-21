@@ -113,3 +113,23 @@ test('같은 씨앗은 같은 편성을 만들고 첫 전차 셋의 나라가 �
   }
   assert.notDeepEqual(waveRoster(fleet, 2, 1), waveRoster(fleet, 3, 1));
 });
+
+test('다음 편성을 먼저 정하고 준비가 끝난 무리를 한 틱에 보낸다', () => {
+  const planned = [], seen = [];
+  const queue = waveQueue(number => { planned.push(number); return waveLevel(number).groups; });
+  const spawn = (kind, _, __, ___, wave, group) => seen.push({ kind, wave, group });
+  assert.deepEqual(queue.upcoming(), waveLevel(1).groups[0]);
+  assert.equal(queue.step(0, 0, spawn, false), false);
+  assert.deepEqual(seen, []);
+  queue.step(.1, 0, spawn, true);
+  assert.equal(seen.length, 5);
+  assert.ok(seen.every(({ wave, group }) => wave === 1 && group === 1));
+  assert.deepEqual(queue.upcoming(), waveLevel(1).groups[1]);
+  queue.step(20, 5, spawn);
+  assert.equal(seen.length, 5);
+  queue.step(20.1, 5, spawn);
+  assert.equal(seen.length, 10);
+  assert.ok(seen.slice(5).every(({ wave, group }) => wave === 1 && group === 2));
+  assert.deepEqual(queue.upcoming(), waveLevel(2).groups[0]);
+  assert.deepEqual(planned, [1, 2]);
+});
