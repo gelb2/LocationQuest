@@ -331,7 +331,7 @@ export function stockUnits(renderer, models) {
     await submit(spec, 'shadowDraw', shadowWarm, free[0].meshes(0, true, '', shadowWarm.material));
     if (stopped) return;
     const wreck = free.at(-1), { root, hpGroup } = wreck.made;
-    applyScorchedWreckMaterials({ root, kind, hpGroup });
+    applyScorchedWreckMaterials({ root, kind: kind === 'jet' ? 'air' : kind, hpGroup });
     await submit(spec, 'wreckDraw', mainWarm, wreck.meshes(0, true));
     if (stopped) return;
     await submit(spec, 'gunWreckDraw', gunWarm, wreck.meshes(0, true));
