@@ -33,6 +33,25 @@ export function validateManifest(manifest) {
   return manifest;
 }
 
+// records.py stores the measured minimum rotated rectangle for hump_area.
+// Only the two-dimensional paint path needs corners. Keep surveyed rings intact.
+function humpBoundary(item) {
+  if ('ring' in item || 'holes' in item || item.role !== 'hump' || item.source !== 'street_objects' ||
+      !item.id?.startsWith?.('street_objects/hump/hump_area/')) return item;
+  const { center, axis, lengthM, widthM } = item;
+  if (!pointIsFinite(center) || !pointIsFinite(axis) || !pointIsFinite(item.point) ||
+      ![lengthM, widthM].every(n => Number.isFinite(n) && n > 0) ||
+      center[0] !== item.point[0] || center[1] !== item.point[1]) throw new Error('과속방지턱 위치와 크기를 확인할 수 없습니다.');
+  const magnitude = Math.hypot(...axis);
+  // The source rounds the two components of this unit vector to four decimals.
+  if (Math.abs(magnitude - 1) > .0001) throw new Error('과속방지턱 방향이 잘못됐습니다.');
+  const x = axis[0] / magnitude, z = axis[1] / magnitude;
+  const corner = (i, j) => [center[0] + (i * x * lengthM - j * z * widthM) / 2,
+    center[1] + (i * z * lengthM + j * x * widthM) / 2];
+  const ring = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+  return { ...item, ring: [...ring, ring[0]], holes: [] };
+}
+
 export function validateScene(manifest, layers) {
   validateManifest(manifest);
   const height = layers.elevation;
@@ -43,6 +62,8 @@ export function validateScene(manifest, layers) {
       !Array.isArray(height.heights) || height.heights.length !== height.rows * height.cols ||
       !height.heights.every(Number.isFinite)) throw new Error('표고 격자가 장면 규격과 다릅니다.');
 
+  if (Array.isArray(layers.street?.humps))
+    layers = { ...layers, street: { ...layers.street, humps: layers.street.humps.map(humpBoundary) } };
   const seen = new Set();
   for (const [layer, lists] of Object.entries(categories)) {
     for (const category of lists) {
