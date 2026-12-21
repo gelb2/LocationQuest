@@ -4,13 +4,14 @@ import { insidePlace, routeDeviation } from './argos-run.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { routeTiles } from '../world-real/tile-stream.js';
 import { sampleLeg } from './bridge-route.js';
+import { roadSession } from './road-session.js';
 
 const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export function wireNavigation({ index, region, base, city }) {
   const [east, north] = index.regions[region], grid = [index.grid.west - east, north - index.grid.north];
-  const worker = new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' });
-  const url = new URL(base + 'navigation/roads.bin.gz', location.href).href;
+  const roads = roadSession(base);
+  let disposed = false;
   const { position } = tankRoot, origin = () => [position.x - grid[0], position.z - grid[1]];
   const nav = field.navigation = { stops: [], paths: [], cursor: 0, remaining: 0, followingMetres: 0, arrived: null, grid, bans: [] };
   const pending = new Map(), breaks = new Map();
@@ -19,19 +20,24 @@ export function wireNavigation({ index, region, base, city }) {
   function ask(stops, callback, bans) {
     const request = ++id;
     pending.set(request, callback);
-    worker.postMessage({ url, id: request, from: origin(), stops: stops.map(({ at, tier, radiusM }) => [at[0] - grid[0], at[1] - grid[1], tier && tier !== 'CORE' ? radiusM : 0]), bans, breaks: [...breaks.values()] });
+    roads.request({ from: origin(), stops: stops.map(({ at, tier, radiusM }) => [at[0] - grid[0], at[1] - grid[1], tier && tier !== 'CORE' ? radiusM : 0]), bans, breaks: [...breaks.values()] })
+      .then(data => answer(request, data.paths), () => answer(request, []));
     return request;
   }
-  worker.onmessage = ({ data }) => {
-    if (data.map) { mapPending = false; nav.map = data.map; nav.onMap?.(data.map); return; }
-    if (data.id === undefined) mapPending = false;
-    const done = pending.get(data.id);
-    pending.delete(data.id);
-    done?.(data.paths ?? []);
-  };
+  function answer(request, paths) {
+    const done = pending.get(request);
+    pending.delete(request);
+    done?.(paths ?? []);
+  }
+  nav.dongs = () => roads.dongs(grid);
   nav.showMap = () => {
     if (nav.map || mapPending) return;
-    mapPending = true; worker.postMessage({ url, map: true });
+    mapPending = true;
+    roads.picture().then(map => {
+      if (disposed) return;
+      mapPending = false;
+      nav.map = map; nav.onMap?.(map);
+    }, () => { mapPending = false; });
   };
   nav.preview = (stops, draw, fromFirst = false) => {
     const from = [position.x, position.z];
@@ -103,10 +109,27 @@ export function wireNavigation({ index, region, base, city }) {
     return upcoming;
   };
   nav.step = (active, stopped, manualTrail) => {
-    const goal = destination(), path = nav.paths[0], { x, z } = position;
-    let reached = false, radial = false;
+    const path = nav.paths[0], { x, z } = position, last = nav.stops.at(-1);
+    let goal = destination(), reached = false, radial = false;
     nav.holding = false;
-    if (goal) {
+    // 직접 몰면 안내한 길과 다른 길로 신림동이나 복귀지에 닿을 수 있다.
+    // 손을 놓고 자동으로 돌아갈 때 길을 다시 계산해도 같은 종점에 멈춘 시간은 이어진다.
+    const scanning = last && last === nav.scanningStop;
+    if (stopped && (manualTrail || scanning) && last?.tier === 'CORE' && (last.final || last === goal) && insidePlace(last, x, z)) {
+      const end = scanning ? nav.scanningEnd : nav.paths[nav.stops.length - 1]?.at(-1);
+      const distance = Math.min(Math.hypot(x - last.at[0], z - last.at[1]), end ? Math.hypot(x - end[0], z - end[1]) : Infinity);
+      if (distance < 9) {
+        if (last === goal) {
+          nav.remaining = distance;
+          if (path) nav.cursor = path.length - 1;
+        }
+        goal = nav.scanningStop = last;
+        nav.scanningEnd = end;
+        nav.holding = reached = true;
+      }
+    }
+    if (!reached) nav.scanningStop = nav.scanningEnd = undefined;
+    if (goal && !reached) {
       radial = Boolean(goal.tier && goal.tier !== 'CORE');
       if (path) {
         let i = nav.cursor, away = Math.hypot(path[i][0] - x, path[i][1] - z);
@@ -145,7 +168,10 @@ export function wireNavigation({ index, region, base, city }) {
       }
     }
     if (!goal || !reached || (goal.tier ? !nav.hasScanned?.(goal.id) : !active && !(manualTrail && nav.onStep))) return;
+    // 앞에 남은 경유지는 직접 정차해 마지막 스캔까지 마쳤을 때만 경로에서 뺀다.
+    if (goal !== destination()) { nav.set([goal], false); nav.holding = true; }
     if (nav.canDepart && !nav.canDepart(goal)) return;
+    nav.scanningStop = nav.scanningEnd = undefined;
     nav.arrived = goal;
     nav.stops = nav.stops.slice(1);
     nav.bans.length = 0; nav.glide = radial && nav.stops.length ? field.clock + 1 : 0;
@@ -153,5 +179,5 @@ export function wireNavigation({ index, region, base, city }) {
     if (Array.isArray(next)) nav.stops = next.slice();
     clearPath(); nav.replan(false);
   };
-  return () => worker.terminate();
+  return () => { disposed = true; pending.clear(); roads.close(); };
 }
