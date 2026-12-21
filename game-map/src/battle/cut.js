@@ -85,7 +85,15 @@ function blank(kind, room) {
 }
 /** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. */
 export const stock = [['wall', 900, 64], ['painted', 4200, 52], ['painted', 300, 48], ['plain', 600, 40], ['plain', 3000, 24], ['plain', 9000, 8]];
-export function stockPieces() { for (const [kind, room, count] of stock) for (let i = 0; i < count; i++) free[kind].push(blank(kind, room)); for (const list of Object.values(free)) list.sort((a, b) => a.userData.room - b.userData.room); }
+let stocked = false;
+export function stockPieces() {
+  // 전투를 다시 열 때 기존 조각이 모두 사용 중이면 free는 비어 있어도 준비는 끝난 상태다.
+  if (stocked) return;
+  const initial = stock.flatMap(([kind, room, count]) => Array.from({ length: count }, () => blank(kind, room)));
+  for (const geometry of initial) free[geometry.userData.kind].push(geometry);
+  for (const list of Object.values(free)) list.sort((a, b) => a.userData.room - b.userData.room);
+  stocked = true;
+}
 export const spare = () => Object.values(free).flat();
 
 /** 조각 하나의 메쉬. `origin` 이 조각의 원점이 된다. */
