@@ -3,6 +3,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readJson } from './io.mjs';
+import { mapRoots } from '../map-roots.mjs';
+import { checkedLayer } from '../run/publication.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const GAME_MAP = resolve(here, '../../..');
@@ -14,7 +16,6 @@ export const OUT = process.env.FACTORY_SHAPE_OUT ?? join(F, 'shape');
 export const LANDMARKS = join(F, 'landmarks', 'list.json');
 export const PLACES = join(SEOUL, 'places');
 export const MAP_TILES = join(GAME_MAP, 'public', 'cities', 'seoul', 'tiles');
-export const LAYERS = join(F, 'layers');
 
 const grid = readJson(join(GAME_MAP, 'geodata', 'cities.json')).cities.seoul.grid;
 export const TILE = { west: grid.west, north: grid.north, size: grid.size };
@@ -32,12 +33,8 @@ export const factsFile = (tile) => join(FACTS, `${tile}.json.gz`);
 export const hasFacts = (tile) => existsSync(factsFile(tile));
 export const allFactsTiles = () => readdirSync(FACTS).filter((n) => /^-?\d+_-?\d+\.json\.gz$/.test(n)).map((n) => n.slice(0, -8));
 
-/** 지도 조각 폴더들: 실행기가 만든 것(LQ_TILES_DIRS 또는 F/run/tiles 아래 구역 폴더의 public/tiles)을 먼저, 저장소의 것을 나중에. */
 export function tileRoots() {
-  const fromEnv = (process.env.LQ_TILES_DIRS ?? '').split(':').filter(Boolean);
-  const built = join(F, 'run', 'tiles');
-  const found = existsSync(built) ? readdirSync(built).sort().map((n) => join(built, n, 'public', 'tiles')) : [];
-  return [...new Set([...fromEnv, ...found, MAP_TILES])].filter((root) => existsSync(join(root, 'index.json')));
+  return mapRoots(join(F, 'run', 'tiles'), MAP_TILES);
 }
 
 const indexCache = new Map();
@@ -46,15 +43,16 @@ function indexOf(root) {
   return indexCache.get(root);
 }
 
-/** 지도 조각 층 파일: 제작기가 새로 만든 것(F/layers)을 먼저, 없으면 조각 폴더의 색인이 가리키는 파일. 없으면 null. */
-export function layerFile(tile, layer) {
-  const fresh = join(LAYERS, tile, `${layer}.json.gz`);
-  if (existsSync(fresh)) return fresh;
-  for (const root of tileRoots()) {
-    const entry = indexOf(root)[tile]?.layers?.[layer];
-    if (!entry) continue;
-    const file = join(root, tile, `${layer}-${entry[0].slice(0, 12)}.json.gz`);
-    if (existsSync(file)) return file;
+/** 다른 작업이 쓰는 F/layers 대신 이 실행에서 선택한 조각 목록의 해시와 주소를 확인한다. */
+export function mapLayer(tile, layer, inputs, roots = tileRoots()) {
+  for (const root of roots) {
+    const record = indexOf(root)[tile];
+    if (!record) continue;
+    const entry = record.layers[layer];
+    if (!entry) throw Error('지도 층 누락 ' + tile + '/' + layer);
+    const { value } = checkedLayer(root, tile, layer, entry);
+    inputs['map/' + tile + '/' + layer] = entry[0].slice(0, 12);
+    return value.data;
   }
   return null;
 }

@@ -1,0 +1,45 @@
+// 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fetchLayer } from './mapped/load-scene.js';
+import { loadBuildingSettings } from './mapped/building-settings.js';
+
+for (const [type, url, load] of [
+  ['조각', '/layer.gz', (fetcher, signal) => fetchLayer('/layer', fetcher, signal, 32)],
+  ['건물 설정', '/buildings/current.json', (fetcher, signal) => loadBuildingSettings({ fetcher, signal })],
+]) {
+  test(type + ' 요청이 취소된 직후 페이지가 닫히면 이전 문서에서 다시 받지 않는다', async () => {
+    const controller = new AbortController();
+    const calls = [];
+    const fetcher = async path => {
+      calls.push(path);
+      setTimeout(() => controller.abort(), 0);
+      throw new TypeError('Load failed');
+    };
+    await assert.rejects(load(fetcher, controller.signal), /Load failed/);
+    assert.deepEqual(calls, [url]);
+  });
+}
+
+test('압축본만 없으면 원래 조각을 읽는다', async () => {
+  const calls = [];
+  const bytes = await fetchLayer('/layer', async path => {
+    calls.push(path);
+    return path.endsWith('.gz') ? new Response(null, { status: 404 }) : new Response('raw');
+  }, new AbortController().signal, 32);
+  assert.equal(new TextDecoder().decode(bytes), 'raw');
+  assert.deepEqual(calls, ['/layer.gz', '/layer']);
+});
+
+test('화면이 남아 있으면 전송 오류가 난 건물 설정을 다시 받는다', async () => {
+  let n = 0;
+  const settings = await loadBuildingSettings({
+    signal: new AbortController().signal,
+    fetcher: async () => {
+      if (!n++) throw new TypeError('Load failed');
+      return Response.json({ v: 1, revision: 42, tiles: {} });
+    },
+  });
+  assert.equal(n, 2);
+  assert.equal(settings.revision, 42);
+});

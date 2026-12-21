@@ -71,7 +71,7 @@ export function wireField(renderer, world, start, flight) {
     if (field.ready && !warming && !group.userData.moving) { group.visible = false; field.weave(group).catch(() => {}).finally(() => { group.visible = true; }); }
     if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
   // 전투 코드가 준비되기 전에 선 조각을 잇는다.
-  for (const tile of hooks.tiles.values()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }
+  for (const tile of hooks.takeTiles()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }
 
   const eye = new THREE.Vector3(), aim = new THREE.Vector3();
   field.sees = e => {

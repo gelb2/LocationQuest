@@ -2,6 +2,7 @@
 // 병합 전에는 작업 폴더의 같은 파일을 쓴다. 환경 변수로 폴더를 가리킬 수도 있다.
 import { zoneTileIds } from '../zone-tiles.mjs';
 import { existsSync, readdirSync } from 'node:fs';
+import { mapRoots } from '../map-roots.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fileHash } from './io.mjs';
@@ -45,15 +46,7 @@ export const load = (dir, file) => import(pathToFileURL(join(dir, file)).href);
 
 /** 조각 폴더: 제작기가 만든 것을 먼저, 없으면 저장소의 지도 자료. */
 export function tileRoots() {
-  // LQ_TILES_DIRS가 먼저다(shape/paths.mjs와 같은 순서).
-  const roots = (process.env.LQ_TILES_DIRS ?? '').split(':').filter(dir => dir && existsSync(join(dir, 'index.json')));
-  if (existsSync(RUN_TILES)) for (const zone of readdirSync(RUN_TILES).sort()) {
-    const dir = join(RUN_TILES, zone, 'public', 'tiles');
-    if (existsSync(join(dir, 'index.json'))) roots.push(dir);
-  }
-  const pub = join(GAME_MAP, 'public/cities/seoul/tiles');
-  if (existsSync(join(pub, 'index.json'))) roots.push(pub);
-  return roots;
+  return mapRoots(RUN_TILES, join(GAME_MAP, 'public/cities/seoul/tiles'));
 }
 
 export const zoneTiles = zone => zoneTileIds(zone, PLACES);

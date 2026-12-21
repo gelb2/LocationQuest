@@ -79,6 +79,13 @@ export function startMappedExplorer(configuration, boot) {
     switcher.onclick=()=>!battle&&city.id==='seoul'?planBattle():changeMode(!battle);
   }
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
+  window.addEventListener('pagehide',event=>{
+    if(event.persisted)return;
+    generation++;
+    controller?.abort();
+    parked?.controller?.abort();
+    previousView?.controller?.abort();
+  });
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
   let lite, tileIndex, opened, areas, kept;
   // The city the address names (geodata/cities.json): its files lie under its own path, and it has its own regions.

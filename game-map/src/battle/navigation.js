@@ -2,6 +2,7 @@
 import { field } from '../../../game-mode/src/field/hook.js';
 import { insidePlace, routeDeviation } from './argos-run.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { routeTiles } from '../world-real/tile-stream.js';
 
 const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -92,15 +93,11 @@ export function wireNavigation({ index, region, base }) {
     if (announce) nav.onSelected?.(nav.stops);
   };
   let lastPath, lastCursor, upcoming;
-  nav.ahead = () => {
+  nav.ahead = frame => {
     const path = nav.paths[0];
     if (lastPath === path && lastCursor === nav.cursor) return upcoming;
-    lastPath = path; lastCursor = nav.cursor; upcoming = undefined;
-    if (!path) return undefined;
-    for (let i = nav.cursor; i < path.length; i++) {
-      upcoming = path[i];
-      if (tail[nav.cursor] - tail[i] >= 300) break;
-    }
+    lastPath = path; lastCursor = nav.cursor;
+    upcoming = routeTiles(frame, path, nav.cursor);
     return upcoming;
   };
   nav.step = (active, stopped, manualTrail) => {

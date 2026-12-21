@@ -34,3 +34,20 @@ test('없는 파일은 한 번만 묻는다', async () => {
   assert.deepEqual(await settings.tileSettings('1_1'), {});
   assert.equal(asked.filter(url => url.includes('tiles/')).length, 1);
 });
+
+test('한번 내린 조각의 늦은 실패가 다시 연 조각의 설정을 지우지 않는다', async () => {
+  const pending = Promise.withResolvers();
+  let requested = 0;
+  const settings = await loadBuildingSettings({ fetcher: async url => {
+    if (url.endsWith('current.json')) return answer(list);
+    return ++requested === 1 ? pending.promise : answer(tile);
+  } });
+  const old = settings.tileSettings('1_1');
+  settings.release('1_1');
+  const next = settings.tileSettings('1_1');
+  assert.deepEqual(await next, tile.buildings);
+  pending.resolve(new Response('', { status: 404 }));
+  assert.deepEqual(await old, {});
+  assert.equal(settings.tileSettings('1_1'), next);
+  assert.equal(requested, 2);
+});

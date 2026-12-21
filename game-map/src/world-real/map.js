@@ -14,6 +14,7 @@ import { balanceMapDusk, regionLight, sunLight } from '../lighting.js';
 import { dayTimeOf } from '../sun-path.js';
 import { arrivalSubjects, frameShot, lightShot, nearShot, sunReach } from './director.js';
 import { frameBudget } from './frame-budget.js';
+import { roadDeadline } from './tile-stream.js';
 import { makeRouteLine } from './route-line.js';
 import { buildScene } from './scene.js';
 import { buildTileWorld } from './tile-world.js';
@@ -472,15 +473,17 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if ((growing || tiles) && !cameras.flying && !flightWarming) {
         if (gap > growMargin.late) [margin, onTime] = [Math.min(growMargin.most, margin + growMargin.wider), 0];
         else if (++onTime >= growMargin.run) [margin, onTime] = [Math.max(growMargin.least, margin - growMargin.narrower), 0];
-        // A device that never has time to spare still builds a step every half second.
-        const until = began + 16.7 - margin, spare = performance.now() < until;
+        // Under sustained load, keep the next road moving forward one short step at a time.
+        const now = performance.now(), until = began + 16.7 - margin, spare = now < until;
+        const maxWait = battle ? 3 : growMargin.run / 2;
         waited = spare ? 0 : waited + 1;
-        growing = world.grow(until, waited >= growMargin.run / 2);
-        if (waited >= growMargin.run / 2) waited = 0;
+        const deadline = roadDeadline(now, until, waited, battle && world.roadPending);
+        growing = world.grow(deadline, waited >= maxWait);
+        if (waited >= maxWait || deadline > until) waited = 0;
         dirty = true;
       }
       // 바쁜 프레임이 이어져도 조각과 거리 세부가 숨은 상태로 남지 않게 한다.
-      if (tiles?.flyover && !flightWarming && (performance.now() - began < roomy || ++warmWait >= growMargin.run / 2)) {
+      if (tiles?.flyover && !flightWarming && (performance.now() - began < roomy || ++warmWait >= (battle ? 4 : growMargin.run / 2))) {
         warmWait = 0;
         const camera = battle?.camera ?? cameras.camera;
         (warmFlightTile(world.nextFlightTile(), camera) ?? warmFlightPart(camera))?.catch(console.error);

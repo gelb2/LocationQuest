@@ -15,14 +15,15 @@ export function triangulate(item) {
 export const ownership = { on: false, id: undefined };
 
 /** A typed array that grows as values are added. `view` is what has been added. */
+const unused = new Map([Float32Array, Int8Array, Uint8Array].map(Type => [Type, new Type(0)]));
 class Growing {
-  constructor(Type) { this.Type = Type; this.array = new Type(1536); this.length = 0; }
+  constructor(Type) { this.Type = Type; this.array = unused.get(Type); this.length = 0; }
   /** Room for `count` more values. Returns where they go. */
   take(count) {
     const at = this.length;
     if (at + count > this.array.length) {
-      const larger = new this.Type(Math.max(this.array.length * 2, at + count));
-      larger.set(this.array);
+      const larger = new this.Type(Math.max(this.array.length * 2 || 1536, at + count));
+      if (at) larger.set(this.array);
       this.array = larger;
     }
     this.length += count;
@@ -53,7 +54,10 @@ export class GeometryBatch {
 
   triangle(a,b,c,uv) {
     const at = this.positions.take(9), p = this.positions.array, { low, high } = this;
-    if (ownership.on && (!this.owners || this.owners.at(-1)[0] !== ownership.id)) this.owners = [...this.owners ?? [], [ownership.id, at / 3]];
+    // A city block can have thousands of ranges. Only append the start of the new one.
+    if (ownership.on && (!this.owners || this.owners.at(-1)[0] !== ownership.id)) {
+      (this.owners ??= []).push([ownership.id, at / 3]);
+    }
     p[at]=a[0];p[at+1]=a[1];p[at+2]=a[2];p[at+3]=b[0];p[at+4]=b[1];p[at+5]=b[2];p[at+6]=c[0];p[at+7]=c[1];p[at+8]=c[2];
     for (let axis = 0; axis < 3; axis++) {
       const least = Math.min(a[axis], b[axis], c[axis]), most = Math.max(a[axis], b[axis], c[axis]);

@@ -15,9 +15,9 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 BROWSERS = ('chrome', 'webkit')
-CASES = ('explore', 'gwangju', 'argos', 'shared', 'lab')
+CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'lab')
 SHOTS = {'explore': ['mix', '3d'], 'gwangju': ['view', 'drive'], 'argos': ['plan', 'view', 'drive'],
-         'shared': ['map', 'battle'], 'lab': ['units']}
+         'shared': ['map', 'battle'], 'streets': ['night'], 'lab': ['units']}
 TILES = ('-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5',
          '-20_4', '-20_3', '-20_2', '-20_1', '-21_1', '-21_2', '-19_3')
 

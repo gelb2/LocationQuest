@@ -50,7 +50,7 @@ const ready = read(join(stage, 'verify/summary-tiles.json'));
 assert.equal(ready.partial, true);
 assert.deepEqual(failures(ready, tiles, keys), []);
 assert.deepEqual(ready.keys, [...keys].sort());
-process.env.LQ_TILES_DIRS = join(stage, 'tiles');
+process.env.LQ_TILES_DIRS = [join(stage, 'tiles'), join(site, 'tiles')].join(':');
 process.env.FACTORY_SHAPE_OUT = join(stage, 'shape');
 const { verifyTile } = await import('../verify/tile.mjs');
 const { factsFile } = await import('../verify/source.mjs');

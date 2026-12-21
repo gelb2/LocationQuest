@@ -26,7 +26,14 @@ function planWorker() {
   try {
     if (typeof OffscreenCanvas !== 'function' || !new OffscreenCanvas(1, 1).getContext('2d')) return worker = null;
     worker = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => { const job = waiting.get(data.id); waiting.delete(data.id); settled(job.namsan); if (data.error) job.reject(new Error(data.error)); else job.resolve(data); };
+    worker.onmessage = ({ data }) => {
+      const job = waiting.get(data.id);
+      if (!job) { data.plan?.close?.(); return; }
+      waiting.delete(data.id);
+      settled(job.namsan);
+      if (data.error) job.reject(new Error(data.error));
+      else job.resolve(data);
+    };
     worker.onerror = event => { event.preventDefault(); for (const job of waiting.values()) job.reject(new Error('지면 평면도를 그리지 못했습니다.')); waiting.clear(); worker.terminate(); worker = null; };
   } catch {
     worker = null;
@@ -93,9 +100,11 @@ export function slotTextures(width, streets, anisotropy) {
 
 /** Draws a tile's plan into its slot's textures, in the worker where it can. Resolves with the tile's woodland.
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. */
-export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false) {
+export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true) {
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
   const done = ({ pixels, built, plan, woods, shapes }) => {
+    // A recycled slot may already show a different tile. Discard only the incoming bitmap.
+    if (!current()) { plan?.close?.(); return; }
     slot.texture.image = { data: pixels, width, height: width };
     slot.paved.image = { data: built, width, height: width };
     slot.plan.image = plan;
@@ -109,10 +118,11 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     const painted = { ...paintedTile(data), places: { landmarks } };
     return { ...drawPlan(painted, width, streets, bounds), woods: woodland(painted), shapes: replaced && tileShapes(data, replaced, owned) };
   };
-  if (!thread) return Promise.resolve().then(() => done(here()));
+  const fallback = () => current() ? done(here()) : undefined;
+  if (!thread) return Promise.resolve().then(fallback);
   const id = ++asked;
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject, namsan });
     thread.postMessage({ id, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, Object.values(bytes).map(part => part.buffer));
-  }).then(done, () => done(here()));
+  }).then(done, fallback);
 }

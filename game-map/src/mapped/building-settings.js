@@ -16,6 +16,7 @@ async function fetchJson(url, { fetcher, signal }) {
       if (response.ok) return await readBody(response);
       if (again || response.status < 500) return null;
     } catch (error) {
+      if (!again) await beforeMapRetry(signal);
       if (signal?.aborted) throw error;
       if (again) return null;
     }
@@ -26,7 +27,7 @@ async function fetchJson(url, { fetcher, signal }) {
 export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal } = {}) {
   const place = base + 'buildings/', list = await fetchJson(place + 'current.json', { fetcher, signal });
   if (!list || list.v !== 1 || !list.tiles || typeof list.tiles !== 'object') return emptySettings();
-  const cache = new Map();
+  const cache = new Map(), models = new Map();
   return {
     revision: list.revision ?? 0,
     // 발행 목록이 finishes: false를 달면(모형만 있는 설정) 새 마감 목록은 읽지 않는다.
@@ -34,14 +35,17 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
     from: place,
     /** 부품 모형 파일(설계 1.7). 없거나 형식이 다르면 던진다. */
     model(hash) {
-      if (!cache.has('model ' + hash)) {
-        cache.set('model ' + hash, fetchJson(`${place}models/${hash}.json.gz`, { fetcher, signal })
+      if (!models.has(hash)) {
+        if (models.size >= 64) models.delete(models.keys().next().value);
+        const request = fetchJson(`${place}models/${hash}.json.gz`, { fetcher, signal })
           .then(file => { if (file?.v !== 1 || !Array.isArray(file.ops)) throw new Error('부품 모형 ' + hash + '를 읽지 못했습니다.'); return file; })
           // 받지 못한 파일은 기억하지 않는다: 조각을 다시 지을 때 다시 받는다.
-          .catch(error => { cache.delete('model ' + hash); throw error; }));
+          .catch(error => { if (models.get(hash) === request) models.delete(hash); throw error; });
+        models.set(hash, request);
       }
-      return cache.get('model ' + hash);
+      return models.get(hash);
     },
+    release(id) { cache.delete(id); },
     /** 빌드가 미리 세운 조각의 모형 묶음(tools/bake-landmarks.mjs)의 바이트. 없으면 null이고 지도가 그 자리에서 세운다. */
     async meshes(id, kept) {
       if (kept?.has(id)) return kept.get(id);
@@ -63,8 +67,10 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
       const hash = list.tiles[id];
       if (!hash) return Promise.resolve({});
       if (!cache.has(id)) {
-        cache.set(id, fetchJson(`${place}tiles/${id}-${hash}.json.gz`, { fetcher, signal })
-          .then(file => { if (file?.v === 1 && file.tile === id) return file.buildings ?? {}; cache.delete(id); return {}; }, () => { cache.delete(id); return {}; }));
+        const drop = () => { if (cache.get(id) === request) cache.delete(id); return {}; };
+        const request = fetchJson(`${place}tiles/${id}-${hash}.json.gz`, { fetcher, signal })
+          .then(file => file?.v === 1 && file.tile === id ? file.buildings ?? {} : drop(), drop);
+        cache.set(id, request);
       }
       return cache.get(id);
     },
@@ -72,9 +78,10 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
 }
 
 export function emptySettings() {
-  return { revision: 0, has: false, from: null, meshes: () => Promise.resolve(null), tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
+  return { revision: 0, has: false, from: null, release() {}, meshes: () => Promise.resolve(null), tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
 }
 
+import { beforeMapRetry } from './load-scene.js';
 import { gable } from '../world-real/residential-roofs.js';
 import { tiledRoof } from '../world-real/buildings.js';
 

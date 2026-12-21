@@ -3,6 +3,38 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker } from './world-real/plan-textures.js';
 
+test('칸을 돌려쓴 뒤에 도착한 옛 조각은 새 그림과 지면 버퍼를 바꾸지 않는다', async t => {
+  const saved = [globalThis.Worker, globalThis.OffscreenCanvas];
+  const replies = [];
+  globalThis.OffscreenCanvas = class { getContext() { return {}; } };
+  globalThis.Worker = class {
+    postMessage({ id }) { replies.push(data => this.onmessage({ data: { id, ...data } })); }
+    terminate() {}
+  };
+  t.after(() => {
+    closePlanWorker();
+    for (const [i, key] of ['Worker', 'OffscreenCanvas'].entries()) {
+      if (saved[i] === undefined) delete globalThis[key];
+      else globalThis[key] = saved[i];
+    }
+  });
+  const slot = { width: 512, texture: {}, paved: {}, plan: {} };
+  let owner = 'old', closed = 0;
+  const draw = key => drawTilePlan(slot, { manifest: {} }, {}, [], [], false, {}, false, () => owner === key);
+  const old = draw(owner);
+  owner = 'new';
+  const current = draw(owner);
+  const plan = { close: () => assert.fail('새 그림 해제') };
+  replies[1]({ plan, pixels: 'new surface', built: 'new road' });
+  await current;
+  replies[0]({ plan: { close: () => closed++ }, pixels: 'old surface', built: 'old road' });
+  assert.equal(await old, undefined);
+  assert.equal(closed, 1);
+  assert.equal(slot.plan.image, plan);
+  assert.equal(slot.texture.image.data, 'new surface');
+  assert.equal(slot.paved.image.data, 'new road');
+});
+
 test('남산 근접 건물을 그리는 동안 평면도 작업자를 재사용하고 유휴 상태가 되면 종료한다', async t => {
   const saved = [globalThis.Worker, globalThis.OffscreenCanvas];
   const threads = [];
