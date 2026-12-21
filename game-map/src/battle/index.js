@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { host } from './host.js';
 import { arrivalAssets } from './arrival-assets.js';
 import { whileLoading } from './loading.js';
+import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { openArgos } from './argos/index.js';
-import { command, mountCommand } from './command.js';
+import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
 import { behind, shortestTurn } from './camera-motion.js';
 import { battlePace, savedRatio } from './pace.js';
@@ -20,12 +21,24 @@ import { spawnTrace } from './spawn-trace.js';
 import { lit, reflectSky } from './three.js';
 export { battleStart } from './entry.js';
 
-export async function openBattle({ renderer, world, sun, tiles, start, models, prepare, flight, signal, initialLight }) {
-  const assets = arrivalAssets(signal);
+export function openBattle(options) {
+  return prepareBattleSession(lifetime => createBattle(options, lifetime), options.signal);
+}
+
+async function createBattle({ renderer, world, sun, tiles, start, models, prepare, flight, signal, initialLight }, lifetime) {
+  const arrival = new AbortController();
+  const stopArrival = () => arrival.abort();
+  signal?.addEventListener('abort', stopArrival, { once: true });
+  lifetime.defer(stopArrival);
+  lifetime.defer(() => signal?.removeEventListener('abort', stopArrival));
+  const assets = arrivalAssets(arrival.signal);
   host.canvas = renderer.domElement;
+  lifetime.defer(() => { if (host.canvas === renderer.domElement) host.canvas = null; });
   const hud = openHud(renderer.domElement, tiles.city);
+  lifetime.defer(() => hud.destroy());
   // 첫 무리 모듈이 HUD보다 먼저 열리면 주소에 battle= 없는 진입에서 id가 비어 있다.
   const { field } = await import('../../../game-mode/src/field/hook.js');
+  signal?.throwIfAborted();
   field.id = 'map';
   const { update } = await import('../../../game-mode/src/frame.js');
   const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { late }, { barrels, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
@@ -33,11 +46,15 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, p
     import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('./flames.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
+  signal?.throwIfAborted();
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
   let recovery = start?.navigation;
   if (start?.seed) field.seed = start.seed;
   const trace = field.spawnTrace = debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined;
+  lifetime.defer(() => { if (field.spawnTrace === trace) field.spawnTrace = undefined; });
+  lifetime.defer(() => trace?.dispose());
   const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart ? { roll() {}, collect() {} } : stockUnits(renderer, models, prepare);
+  lifetime.defer(() => units.dispose?.());
   layer(scene);
   if (!apart) adopt(buildings.rubbleGroup);
   scene.batching = !apart;
@@ -46,13 +63,21 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, p
   stockPieces();
   const prepared = await assets;
   signal?.throwIfAborted();
-  const dust = makeDust(prepared?.dust), noise = noiseMap(), flames = makeFlames(dust.shared, noise);
+  const dust = makeDust(prepared?.dust);
+  ownEffects(lifetime, [dust.mesh, dust.grit, ...dust.cracks], [dust.shared.cloud.value]);
+  const noise = noiseMap();
+  lifetime.defer(() => noise.dispose());
+  const flames = makeFlames(dust.shared, noise);
+  ownEffects(lifetime, [flames.mesh]);
   sprites.share(dust.shared, noise);
   scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh);
   const { fordEffects } = await import('./ford-effects.js');
+  signal?.throwIfAborted();
   const ford = fordEffects();
+  lifetime.defer(() => ford.dispose());
+  lifetime.defer(() => ford.mesh.removeFromParent());
   scene.draw(ford.mesh);
-  const { tracks, stopRoads } = wireField(renderer, world, start, flight, prepared?.cars);
+  const { tracks } = wireField(renderer, world, start, flight, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;
   field.reservePieces();
@@ -60,11 +85,14 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, p
   for (const each of bombParts) batches.reserve(each.geometry, each.material, 8);
   for (const material of charredMaterials) batches.reserve(charredMaterials.scrap, material, 64);
   const shades = contactShades();
+  ownEffects(lifetime, [shades.mesh]);
   scene.draw(shades.mesh);
 
   field.ready = true;
   field.placeTank();
   const closeNavigation = (await import('./navigation.js')).wireNavigation(tiles);
+  lifetime.defer(closeNavigation);
+  signal?.throwIfAborted();
   late.enemyFireEnabled = true;
   late.camTarget.copy(late.tgtLook).add(tankRoot.position);
   // 달릴 앞길이 보이도록 뒤에서 연다.
@@ -73,9 +101,12 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, p
   audio.attach(camera);
   // 소리의 잡음 버퍼는 로딩 때 만든다. 첫 입력에서는 켜기만 한다.
   audio.init();
+  lifetime.defer(() => audio.fadeMode(false, 0));
   audio.fadeMode(Boolean(tiles.battle), 0);
   world.scene.add(scene);
+  lifetime.defer(() => scene.removeFromParent());
   const shadows = unitShadows(renderer, sun, scene);
+  lifetime.defer(() => shadows.dispose());
   // 탱크는 원본의 환경 맵을 비춘다. 주광 띠가 지도의 해를 향하게 돌리고, 해가 약해지면 함께 어두워진다. 1.6 은 같은 구도에서 원본과 나란히 찍어 맞춘 값이다.
   const studio = studioSky(renderer), sunSide = { x: 22, z: 18 }, tuning = { sky: 1.6 };
   // 환경 맵을 첫 그리기 뒤에 걸면 보조 카메라가 첫 등장 순간에 다른 셰이더를 엮는다.
@@ -86,6 +117,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, p
   // 새로 생긴 묶음은 그리기 전에 셰이더를 엮는다.
   let opened = false, inspector;
   batches.drawn = mesh => { if (opened) field.weave(mesh).catch(() => {}); };
+  lifetime.defer(() => { opened = false; });
 
   // 무장 패드: 부포를 내려놓았을 때만 탱크 옆 땅에 편다.
   stagingPad.visible = false;
@@ -115,19 +147,33 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, p
     late.tgtYaw = late.camYaw + shortestTurn(tankRoot.rotation.y + angle - late.camYaw);
   };
   const panel = await import('../../../game-mode/src/ui/panel.js');
+  signal?.throwIfAborted();
   const { keys } = panel;
   const idle = mountIdle({ open: () => Boolean(document.getElementById('battle-navigation')?.open) });
+  lifetime.defer(() => idle.dispose());
   const { mountNavigation } = await import('./navigation-hud.js');
+  signal?.throwIfAborted();
   const contacts = openContacts(field, late, camera, tankRoot, enemies, effects.projectiles);
+  lifetime.defer(() => contacts.dispose());
   const argos = openArgos({ field, library: audio.lib, frame: world.frame, city: tiles.city, query, position: tankRoot.position, gunPitch, random: native });
+  lifetime.defer(() => argos.dispose());
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
+  lifetime.defer(() => navigation.dispose());
   const resetCommand = mountCommand(field, panel, field.restore, on => { paused = on; }, navigation, argos.archive);
+  lifetime.defer(() => resetCommand.dispose());
   const closeTargetLock = wireTargetLock(field);
+  lifetime.defer(closeTargetLock);
   const lockOverlay = openLockOverlay(field, late, camera);
+  lifetime.defer(() => lockOverlay.dispose());
   lockOverlay.show(false);
   const { openGunCamera } = await import('./gun-camera.js');
+  signal?.throwIfAborted();
   const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug);
+  lifetime.defer(() => gunCamera.dispose());
   let mainWarm, gunWarm, shadowWarm;
+  lifetime.defer(() => mainWarm?.dispose());
+  lifetime.defer(() => gunWarm?.dispose());
+  lifetime.defer(() => shadowWarm?.dispose());
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   let last, held = false, paused = false, shade = false, shaded = 0;
@@ -207,6 +253,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, p
   // 로딩 화면에서 유닛·파편·조각을 한 번씩 그려 셰이더와 버퍼를 GPU 에 올려 둔다.
   const samples = new THREE.Group(), facade = world.mats.facades[0];
   scene.draw(samples);
+  lifetime.defer(() => samples.removeFromParent());
   function rehearse() {
     const front = new THREE.Vector3(), at = camera.getWorldDirection(front).multiplyScalar(40).add(camera.position);
     for (const geometry of spare()) { geometry.setDrawRange(0, 3); geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 1); const mesh = new THREE.Mesh(geometry, geometry.userData.kind === 'wall' ? facade : geometry.userData.kind === 'painted' ? field.trims() : world.mats.bridge); mesh.position.copy(at); mesh.castShadow = true; samples.add(mesh); }
@@ -218,6 +265,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, p
   // 직접 진입과 그래픽 재연결도 같은 효과음 변주를 모두 받은 뒤 연다.
   // 비행 진입은 준비 화면에서 모형과 효과음의 완료 수를 함께 표시한다.
   await Promise.all([units.assembled, !flight && whileLoading(progress => audio.lib.prepareEffects(progress), signal)]);
+  signal?.throwIfAborted();
   aimCamera();
   rehearse();
   await gunCamera.warm(prepare);
@@ -318,26 +366,13 @@ export async function openBattle({ renderer, world, sun, tiles, start, models, p
       hud.hide();
       lockOverlay.show(false);
     },
-    destroy() {
-      this.dispose();
-      audio.fadeMode(false, 0);
-      if (inspector && window.__battle === inspector) delete window.__battle;
-      inspector = undefined;
-      stopRoads();
-      argos.dispose();
-      navigation.dispose(); contacts.dispose(); ford.dispose(); closeNavigation();
-      units.dispose?.();
-      mainWarm?.dispose(); gunWarm?.dispose(); shadowWarm?.dispose();
-      gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose();
-      hud.destroy(); scene.removeFromParent();
-      trace?.dispose();
-      field.spawnTrace = undefined;
-      field.ready = false;
-      for (const tile of [...field.tiles.values()]) hooks.closed(tile);
-      hooks.fallen.clear();
-    },
-
+    destroy: lifetime.close,
   };
+  lifetime.defer(() => {
+    if (inspector && window.__battle === inspector) delete window.__battle;
+    inspector = undefined;
+  });
+  lifetime.defer(() => battle.dispose());
   if (debug) window.__battle = inspector = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }

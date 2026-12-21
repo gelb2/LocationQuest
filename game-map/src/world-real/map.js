@@ -630,8 +630,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     function warmBattle(start) {
       return battleLoading ??= (async () => {
         const session = await makeBattle(start);
-        const output = world.film.warmTarget();
+        let output;
         try {
+          output = world.film.warmTarget();
           session.resize(stage.clientWidth, stage.clientHeight);
           if (flyover) {
             if (flightWarming) await flightWarming;
@@ -656,7 +657,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         } catch (error) {
           session.destroy();
           throw error;
-        } finally { output.dispose(); }
+        } finally { output?.dispose(); }
       })().catch(error => { battleLoading = undefined; throw error; });
     }
     let entryLoading, entryAssets;

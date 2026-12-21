@@ -71,11 +71,12 @@ export function prepareOperationScreen(assets, city) {
   assets.signal?.addEventListener('abort', assets.releasePanel, { once: true });
 }
 
-export async function openOperation({ index, city, base, center, preview, prepared }) {
+export async function openOperation({ index, city, base, center, preview, prepared, cancelled }) {
   const own = !prepared || prepared.signal?.aborted;
   const assets = own ? await prepareOperation({ index, base }) : prepared;
   let screen;
   try {
+    if (cancelled?.()) return;
     if (!center && assets.panel) {
       screen = assets.panel;
       assets.panel = undefined;

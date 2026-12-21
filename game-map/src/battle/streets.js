@@ -20,7 +20,7 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 const standing = new Set(['Utility poles', 'Street posts', 'Street lamps', 'Signal light', 'Street boxes']), thin = new Set(['Guard fences', 'Street signs', 'Street walls']);
 const up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), tip = new THREE.Vector3();
 
-export function wireStreets(renderer, world, cars) {
+export function wireStreets(renderer, world, cars, lifetime) {
   const models = new Map(), fallen = new Map(), tipping = [];
   const redraw = () => field.shade();
   // 조각이 닫히면 그 조각이 만든 모형도 사라진다. 쓰러진 것은 같은 이름의 모형 한 벌을 따로 들고 그린다.
@@ -67,6 +67,8 @@ export function wireStreets(renderer, world, cars) {
       mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
       mesh.layers.set(unitLayer); mesh.layers.enable(castManyLayer);
       scene.draw(mesh);
+      // 나무의 도형과 재질은 지도 소유다. 전투가 만든 인스턴스 버퍼만 닫는다.
+      lifetime.defer(() => { mesh.removeFromParent(); mesh.dispose(); });
       return mesh;
     }));
   }

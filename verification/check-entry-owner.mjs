@@ -43,6 +43,15 @@ try {
     await page.locator('#boot [data-entry=battle]').click();
     await page.locator('.argos-operation [data-plan=short]').click();
     await page.locator('.argos-operation [data-go]').click();
+    if (!debug) {
+      await page.waitForURL(url => url.searchParams.get('battle') === '1', { timeout: 60000 });
+      const busy = await page.evaluate(() => !!document.querySelector('[data-entry=battle][aria-busy=true]'));
+      assert.ok(busy, '하강 화면이 아직 바뀌는 동안에 뒤로 가기를 눌러야 합니다.');
+      await page.goBack({ waitUntil: 'commit' });
+      await menu();
+      assert.equal(await page.locator('#boot[data-error]').count(), 0);
+      await page.goForward({ waitUntil: 'commit' });
+    }
     await page.waitForFunction(() => document.querySelector('#boot').hidden &&
       !document.querySelector('[data-entry][aria-busy=true]'), null, { timeout: 60000 });
     await page.waitForTimeout(700);
@@ -50,12 +59,19 @@ try {
     await menu();
     const result = await page.evaluate(debug => {
       const clock = window.originalBattle?.field.clock;
-      if (debug) window.originalBattle.destroy();
-      return { debug, clock, preserved: window.__battle === window.guest, reads: window.reads };
+      const controls = () => ['battle-hud', 'battle-command'].map(id => document.querySelectorAll('#' + id).length);
+      const active = controls();
+      if (debug) {
+        window.originalBattle.destroy();
+        window.originalBattle.destroy();
+      }
+      return { debug, clock, preserved: window.__battle === window.guest, reads: window.reads, active, remaining: controls() };
     }, debug);
     states.push(result);
     await page.close();
     assert.ok(result.preserved);
+    assert.deepEqual(result.active, [1, 1]);
+    assert.deepEqual(result.remaining, debug ? [0, 0] : [1, 1]);
     if (debug) assert.ok(result.clock > 0);
     assert.deepEqual(result.reads, []);
   }

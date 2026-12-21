@@ -5,6 +5,7 @@ import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, m
 import { orbit } from './camera-motion.js';
 import { supportedHeight } from './bridge-route.js';
 import { hooks } from './hooks.js';
+import { ownTileHooks } from './lifetime.js';
 import { wireDecks } from './decks.js';
 import { wireDrivers } from './drivers.js';
 import { wireGround } from './ground.js';
@@ -22,8 +23,9 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 const feet = [[2.75, 4.45], [-2.75, 4.45], [5.05, -2.05], [-5.05, -2.05]];
 
-export function wireField(renderer, world, start, flight, cars) {
+export function wireField(renderer, world, start, flight, cars, lifetime) {
   field.tiles = new Map();
+  ownTileHooks(lifetime, hooks, field);
   field.layer = layer;
   field.tick = 0;
   field.shade = () => {};
@@ -39,9 +41,10 @@ export function wireField(renderer, world, start, flight, cars) {
   wireRecoil();
   wireRuins(renderer, world);
   wireDecks(renderer, world);
-  const streets = wireStreets(renderer, world, cars);
+  const streets = wireStreets(renderer, world, cars, lifetime);
   wireDrivers();
   const worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' });
+  lifetime.defer(() => worker.terminate());
   wireRoads(world, worker, start?.wave);
 
   hooks.keepTile = tile => field.keepRuins(tile);
@@ -170,5 +173,5 @@ export function wireField(renderer, world, start, flight, cars) {
     if (Math.abs(shakeSide) + Math.abs(shakeUp) > .001) orbit(view.position, camTarget, camYaw + shakeSide / camDist, camPitch + shakeUp / camDist, camDist, field.land);
     else view.position.copy(steady.position);
   };
-  return { ...streets, stopRoads: () => worker.terminate() };
+  return streets;
 }
