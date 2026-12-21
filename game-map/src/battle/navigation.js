@@ -3,10 +3,11 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { insidePlace, routeDeviation } from './argos-run.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { routeTiles } from '../world-real/tile-stream.js';
+import { sampleLeg } from './bridge-route.js';
 
 const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-export function wireNavigation({ index, region, base }) {
+export function wireNavigation({ index, region, base, city }) {
   const [east, north] = index.regions[region], grid = [index.grid.west - east, north - index.grid.north];
   const worker = new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' });
   const url = new URL(base + 'navigation/roads.bin.gz', location.href).href;
@@ -60,6 +61,7 @@ export function wireNavigation({ index, region, base }) {
     routeId = ask(nav.stops, paths => {
       nav.planning = false;
       nav.paths = paths.map(toScene);
+      if (city?.id === 'seoul' && nav.paths.length) nav.paths[0] = sampleLeg(nav.paths[0]);
       nav.cursor = 0;
       nav.followingMetres = 0;
       for (let i = 1; i < nav.paths.length; i++) {

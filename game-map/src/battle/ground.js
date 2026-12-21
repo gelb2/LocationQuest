@@ -110,6 +110,14 @@ export function wireGround(world) {
       const tile = tileAt(x, z);
       return tile && gridOf(tile).hanAt(x - tile.offset[0], z - tile.offset[1]);
     },
+    // 이동 경계와 차체 높이는 같은 물 외곽을 쓴다. 1.5m 격자의 가장 가까운 칸은
+    // 강 가장자리에서 실제 수면과 다를 수 있다.
+    waterBody(x, z) {
+      const tile = tileAt(x, z);
+      if (!tile) return 0;
+      const grid = gridOf(tile), a = x - tile.offset[0], b = z - tile.offset[1];
+      return grid.wetAt(a, b) === 1 ? grid.hanAt(a, b) ? 2 : 1 : 0;
+    },
     waterY(x, z) {
       const tile = tileAt(x, z);
       if (!tile) return undefined;

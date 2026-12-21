@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, trackSeats } from './ford.js';
 import { orbit } from './camera-motion.js';
+import { supportedHeight } from './bridge-route.js';
 import { hooks } from './hooks.js';
 import { wireDecks } from './decks.js';
 import { wireDrivers } from './drivers.js';
@@ -91,7 +92,11 @@ export function wireField(renderer, world, start, flight) {
   const before = new THREE.Vector3();
   const ford = field.ford = { surface: 0, phase: 0, wet: false };
   let wetAhead = 0, floor = 0;
-  const waterAt = (x, z, y) => field.water(x, z) === 1 && !field.deckAt(x, z, y) ? field.hanAt(x, z) ? 2 : 1 : 0;
+  field.supportedHeight = supportedHeight;
+  const waterAt = (x, z, y) => {
+    const body = field.waterBody(x, z);
+    return body && !field.deckAt(x, z, y) ? body : 0;
+  };
   function waterUnder(x, z, y) {
     if (field.deckAt(x, z, y)) return 0;
     let wet = waterAt(x, z, y);

@@ -6,7 +6,32 @@ import { gunzipSync } from 'node:zlib';
 import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
 import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute } from './battle/navigation-graph.js';
-import { avoidBlock, bridgePoint } from './battle/bridge-route.js';
+import { avoidBlock, bridgePoint, sampleLeg, supportedHeight } from './battle/bridge-route.js';
+
+test('상판 모서리의 한 접점 때문에 낮은 차로 쪽으로 차체가 기울지 않는다', () => {
+  const slope = { lasting: true, topAt: (_x, z) => 26 + .05 * z };
+  assert.equal(supportedHeight(slope, 0, 4, 23, 26), 26.2);
+  assert.equal(supportedHeight(slope, 0, 4, 26.4, 26), 26.4);
+  assert.equal(supportedHeight({ lasting: true, deckY: 20 }, 0, 0, 0, 20), 20);
+  assert.equal(supportedHeight(undefined, 0, 0, 0, 20), 0);
+  assert.equal(supportedHeight({ lasting: false }, 0, 0, 0, 20), 0);
+});
+
+test('도로망의 긴 직선 중간에서 실제 상판 폭을 따라가고 원래 경유지는 유지한다', () => {
+  const source = [[0, 0], [0, -960], [24, -1024]];
+  const path = sampleLeg(source);
+  assert.equal(path[0], source[0]);
+  assert.equal(path.at(-1), source.at(-1));
+  assert.equal(source.length, 3);
+  assert.ok(path.every(([x, z], i) => !i || Math.hypot(x - path[i - 1][0], z - path[i - 1][1]) <= 32.01));
+  const span = { state: 'intact', isDeck: true, lasting: true, deck: {}, deckY: 20, dir: [0, -1],
+    ring: [[-22, -128], [4, -128], [4, -512], [-22, -512], [-22, -128]] };
+  const field = { hanAt: () => true, cellOf: () => [span] };
+  assert.deepEqual(bridgePoint(path, 8, { x: 0, y: 20, z: -224 }, field), [-9, -256]);
+  assert.equal(bridgePoint(path, 8, { x: 0, y: 4, z: -224 }, field), undefined);
+  span.state = 'gone';
+  assert.equal(bridgePoint(path, 8, { x: 0, y: 20, z: -224 }, field), undefined);
+});
 
 test('같은 자리에서 다리 위는 주행하고 다리 아래 물에서는 도하한다', () => {
   const field = { waterDepth: () => 3.5, deckAt: (x, z, y) => y > 24 && Math.abs(x - 3851) < 8 && z < -1540 };
