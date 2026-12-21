@@ -6,6 +6,8 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
 
+[What the Seoul map completion report measured](research/SEOUL-AI-REPORTS-20261222.md) · Korean report with original research links and [data for 32 areas](research/SEOUL-AI-REPORTS-20261222.csv)
+
 ## I leave the verdict to Reddit
 
 I honestly don't know how good my project is. We live in a time when people say you can crank out GTA6 and all of New York City in 10 minutes, as a web game or diorama page that holds 60 fps. So I won't judge it myself. I made this repository public and posted it on Reddit. Take a look at [the Reddit thread](<https://www.reddit.com/r/threejs/s/b5tFcuCAKw>) and judge for yourself.
