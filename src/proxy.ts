@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { deploymentName, onCloudflare } from '@/shared/server/host.mjs'
+import { mapEntry } from '@/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '@/shared/server/map-store/request'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { fullGame } from '@/shared/service'
@@ -12,7 +13,6 @@ const visitorMark = 'x-lq-visitor-home'
 const edition = process.env.VERCEL_DEPLOYMENT_ID?.replace(/[^\w-]/gu, '').slice(0, 64) || (onCloudflare && deploymentName()) || randomBytes(6).toString('hex')
 const sessionCookies = ['__Host-lq-session', 'lq_session']
 const homeQuery = ['signin', 'next', 'region']
-const mapQuery = ['city', 'battle', 'view', 'region', 'at', 'spot', 'run', 'light', 'clock', 'date', 'scene']
 
 function policyFor(scripts: string, operator: boolean) {
   const dev = process.env.NODE_ENV === 'development'
@@ -75,9 +75,10 @@ export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
   const covered = !publicEndpoints.has(pathname) && !publicFiles.test(pathname)
   if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
-  if (pathname === '/' && (!fullGame() || mapQuery.some(key => key !== 'region' && searchParams.has(key)))) {
+  const entry = !onCloudflare && pathname === '/' && mapEntry(searchParams, fullGame())
+  if (entry) {
     const url = request.nextUrl.clone()
-    url.pathname = mapQuery.some(key => searchParams.has(key)) ? '/game-map/index.html' : '/game-map/home.html'
+    url.pathname = entry
     const response = NextResponse.rewrite(url)
     for (const [key, value] of Object.entries(mapHeaders)) response.headers.set(key, value)
     return noStore(response)
