@@ -74,6 +74,7 @@ function observe({ width, height }) {
         log.counts = Object.fromEntries([...document.querySelectorAll('#boot [data-work] progress')].map(bar =>
           [bar.closest('[data-work]').dataset.work, [bar.value, bar.max]]));
         log.tiles = performance.getEntriesByName('서울 진입 준비 완료').at(-1)?.detail?.tiles;
+        log.previews = performance.getEntriesByName('서울 비행 화면 제출').at(-1)?.detail?.frames;
         log.paints = performance.getEntriesByType('paint').map(e => [e.name, e.startTime]);
       }
     }
@@ -224,6 +225,10 @@ async function run(scenario, number) {
     const { marks, entry } = data;
     const submitted = data.fences.filter(([at]) => at <= marks['서울 진입 준비 완료']);
     assert.ok(submitted.length && submitted.every(([, state]) => state === 0x911a || state === 0x911c));
+    assert.equal(data.previews?.length, 3);
+    assert.ok(data.previews.every((time, i) => time > (data.previews[i - 1] ?? 0) &&
+      data.frames.some(([at]) => at === time) && time <= submitted.at(-1)[0]));
+    assert.ok(submitted.at(-1)[0] <= marks['서울 비행 화면 제출'] && marks['서울 비행 화면 제출'] <= marks['서울 진입 준비 완료']);
     assert.ok(data.menu >= marks['서울 진입 준비 완료'] && data.menu <= data.inputs[0][1]);
     assert.deepEqual(data.counts.models, [32, 32]);
     assert.deepEqual(data.counts.effects, [entry.sounds, entry.sounds]);

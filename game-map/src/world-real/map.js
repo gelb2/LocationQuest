@@ -1,6 +1,7 @@
 // 정본: [렌더 객체와 장면의 책임](../../../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임) · [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 import * as THREE from 'three';
 import { makeBeacon } from './beacon.js';
+import { prepareFlightDisplay } from './flight-display.js';
 import { mappedCamera } from './camera.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimes } from '../mapped/day-time.js';
@@ -104,7 +105,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // The registry pin and the model may lie on opposite sides of a tile edge.
     // Open and query the tile owning the named model, keeping the pin in place.
     const modelAt = place => tiles && modelPoint(world.frame, place);
-    let flightTime, descent, landing, suspended = false;
+    let flightTime, descent, landing, suspended = false, primingDisplay = false;
     function flightFocus() {
       const { camera, target } = flyover;
       const focus = camera.position.clone().lerp(target, .72);
@@ -428,8 +429,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     budget ??= exploreBudget;
     let margin = growMargin.start, onTime = 0, previous, waited = 0, warmWait = 0;
     let operationPreview, lockedFlight, nearbyFlight, nearbyFlightTile, nextFlightPrep = 0, battleLoading;
+    function drawFlight(now) {
+      world.fly(flyover.camera, flyover.target, now / 1000);
+      world.film.render(world.scene, flyover.camera, 0, flyover.target);
+      dirty = false;
+    }
     lifetime.defer(runFrames(now => {
-      if (suspended) return;
+      if (suspended || primingDisplay) return;
       if (flyover) {
         const began = performance.now();
         if (landing) {
@@ -456,9 +462,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               if (!lockedFlight && !operationPreview) world.streamFlight(seconds, began + 3);
             }
           }
-          world.fly(flyover.camera, flyover.target, now / 1000);
-          world.film.render(world.scene, flyover.camera, 0, flyover.target);
-          dirty = false;
+          drawFlight(now);
         }
         if (!lockedFlight && !operationPreview && now >= nextFlightPrep) {
           nearbyFlight = flightFocus();
@@ -713,7 +717,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           phase('gpu');
           world.film.prepareBattle();
           await firstFrame(renderer, world, flyover.camera);
-          await finishFlightUploads();
+          primingDisplay = true;
+          try {
+            const frames = await prepareFlightDisplay(drawFlight, finishFlightUploads, signal);
+            performance.mark('서울 비행 화면 제출', { detail: { frames } });
+          } finally {
+            primingDisplay = false;
+          }
           performance.mark('서울 진입 준비 완료', { detail: { tiles: ids } });
         } finally {
           world.reserveFlightView();

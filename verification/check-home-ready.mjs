@@ -44,6 +44,7 @@ async function ready() {
     const marks = Object.fromEntries(performance.getEntriesByType('mark').map(item => [item.name, item.startTime]));
     return {
       marks, error: node.hasAttribute('data-error'), text: node.innerText,
+      previews: performance.getEntriesByName('서울 비행 화면 제출').at(-1)?.detail?.frames,
       loaded: [...node.querySelectorAll('progress')].map(p => [p.value, p.max]),
       inert: node.querySelectorAll('nav[inert]').length,
       poster: getComputedStyle(node.querySelector('#boot-poster')).visibility,
@@ -61,6 +62,11 @@ async function ready() {
   assert.match(info.text, /서울 탐색/);
   assert.match(info.text, /ARGOS 투입/);
   const end = info.marks['첫 화면 준비 완료'];
+  const before = report.ready.at(-2)?.marks['첫 화면 준비 완료'] ?? 0;
+  assert.equal(info.previews?.length, 3);
+  assert.ok(info.previews.every((at, i) => at > (info.previews[i - 1] ?? before) &&
+    at <= info.marks['서울 비행 화면 제출']));
+  assert.ok(info.marks['서울 비행 화면 제출'] <= info.marks['서울 진입 준비 완료']);
   for (const key of ['서울 진입 준비 완료', '작전 지도 준비 완료', '작전 화면 첫 그림', '서울 비행 첫 장면'])
     assert.ok(info.marks[key] > 0 && info.marks[key] <= end, JSON.stringify(info.marks));
   if (report.ready.length === 1) assert.equal(info.marks['작전 화면 열기'], undefined);

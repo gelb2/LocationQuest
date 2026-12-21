@@ -239,6 +239,10 @@ def home_evidence(out, engine):
     previous = 0
     for ready in data['ready']:
         end = ready['marks']['첫 화면 준비 완료']
+        previews = ready.get('previews') or []
+        require(len(previews) == 3 and previous < previews[0] < previews[1] < previews[2]
+                <= ready['marks']['서울 비행 화면 제출'] <= ready['marks']['서울 진입 준비 완료'],
+                engine + ' 로딩 중 첫 장면 제출이 빠졌거나 이전 화면의 기록을 재사용함')
         require(not ready['error'] and not ready['inert'] and ready['canvas'] and ready['loaded'] == [[32, 32], [163, 163]]
                 and all(previous < ready['marks'][mark] <= end for mark in
                         ('서울 진입 준비 완료', '작전 화면 첫 그림', '서울 비행 첫 장면')),

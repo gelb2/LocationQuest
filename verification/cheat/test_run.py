@@ -81,7 +81,8 @@ class Gate(unittest.TestCase):
                 image.write_bytes((engine + label).encode())
                 captures.append(dict(file=image.name, sha256=digest(image)))
             ready = [dict(error=False, inert=0, canvas=1, loaded=[[32, 32], [163, 163]],
-                          marks={'서울 진입 준비 완료': n+3, '작전 화면 첫 그림': n+1,
+                          previews=[n+.75, n+1.5, n+2.5],
+                          marks={'서울 진입 준비 완료': n+3, '서울 비행 화면 제출': n+2.75, '작전 화면 첫 그림': n+1,
                                  '서울 비행 첫 장면': n+4, '첫 화면 준비 완료': n+5}) for n in (0, 10)]
             write(home / (engine + '-home.json'), dict(
                 engine=engine, passed=True, faults=False, errors=[], ready=ready, after=[], afterTiming=[],
@@ -130,7 +131,7 @@ class Gate(unittest.TestCase):
 
     def test_home_needs_its_own_readiness_and_pictures(self):
         path = self.out / 'home/chrome-home.json'
-        for fail in ('late', 'opened', 'reused', 'model', 'effect', 'shot'):
+        for fail in ('late', 'opened', 'reused', 'model', 'effect', 'shot', 'missing', 'duplicate', 'stale', 'early'):
             raw = path.read_text()
             data = json.loads(raw)
             if fail == 'late':
@@ -139,6 +140,14 @@ class Gate(unittest.TestCase):
                 data['loader']['pointer'][0]['covered'] = False
             if fail == 'reused':
                 data['ready'][1]['marks']['서울 비행 첫 장면'] = 4
+            if fail == 'missing':
+                del data['ready'][1]['previews']
+            if fail == 'duplicate':
+                data['ready'][0]['previews'][1] = data['ready'][0]['previews'][0]
+            if fail == 'stale':
+                data['ready'][1]['previews'] = data['ready'][0]['previews']
+            if fail == 'early':
+                data['ready'][1]['marks']['서울 비행 화면 제출'] = 12
             if fail in ('model', 'effect'):
                 data['ready'][0]['loaded'][int(fail == 'effect')][0] -= 1
             if fail == 'shot':
