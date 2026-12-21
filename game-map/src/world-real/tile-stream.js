@@ -1,4 +1,6 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { OrthographicCamera, Mesh, MeshBasicMaterial, Scene } from 'three';
+
 /** Retain the landing site and the nearby view. Reuse a hidden, distant slot first. */
 export function flightSpare(tiles, target, landing, preparing, pinned) {
   let spare, best = -Infinity;
@@ -99,6 +101,18 @@ export function routeTiles(frame, path, cursor) {
   return [...result];
 }
 
+/** Manual steering can take over with a navigation path still active. Keep that
+ * path's order and include any other squares crossed within the load radius. */
+export function manualAhead(frame, { x, z }, velocity, radius, route = []) {
+  const speed = Math.hypot(velocity.x, velocity.y);
+  if (!Number.isFinite(speed) || speed < Number.EPSILON) return route;
+  const scale = radius / speed;
+  const ahead = routeTiles(frame, [[x, z], [x + velocity.x * scale, z + velocity.y * scale]], 0);
+  // The current tile already leads. Navigation reuses its list until the cursor changes.
+  const extra = ahead.filter((id, i) => i && !route.includes(id));
+  return extra.length ? route.concat(extra) : route;
+}
+
 // Lower values go first. Finish the shared map under the viewer and on the next road before distant work.
 export function streamOrder(tile, klass, target, priority, current, route) {
   const distance = Math.hypot(tile.offset[0] - target.x, tile.offset[1] - target.z);
@@ -112,6 +126,100 @@ export function streamOrder(tile, klass, target, priority, current, route) {
     }
   }
   return value;
+}
+
+// The worker puts road paint in the shell group. The main-thread fallback draws it
+// separately. Include the buildings omitted from the shells, bridges, viaducts and banks.
+const surfaceParts = new Set(['far 0', 'far 1', 'far 2', 'far 5', 'far 6', 'far 7', 'far 8']);
+
+/** A finished task can produce an empty group. A nonempty group still has to join
+ * the scene and may stay hidden while its shaders compile. Hold the parent until then. */
+export function stageSurface(tile, group, label) {
+  if (label === 'prepare') {
+    tile.group.visible = false;
+    tile.pendingSurface = new Map();
+  } else if (tile.pendingSurface && surfaceParts.has(label)) {
+    tile.pendingSurface.set(label, group);
+  }
+}
+
+/** Called before the frame's far-ground mask is computed, even on frames without uploads. */
+export function revealSurface(tile) {
+  const parts = tile.pendingSurface;
+  if (!parts || parts.size !== surfaceParts.size || !tile.planned || !tile.planUploaded || !ownsSlot(tile)) return false;
+  if (!parts.get('far 0').children.length) return false;
+  for (const group of parts.values()) {
+    if (group.children.length && (group.parent !== tile.group || !group.visible)) return false;
+  }
+  tile.pendingSurface = undefined;
+  tile.surfaceShown = true;
+  tile.group.visible = true;
+  return true;
+}
+
+export function coversFar(tile) {
+  return tile?.surfaceShown === true && tile.group.visible && ownsSlot(tile);
+}
+
+/** Three defers vertex and index buffers until a mesh reaches a camera.
+ * Send one triangle of each static mesh into a scratch target to upload the
+ * real buffers. The shared map's camera, materials and visibility stay put. */
+export function surfaceUploader(renderer, makeTarget) {
+  const view = new Scene(), camera = new OrthographicCamera();
+  const material = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
+  const pool = [], seen = new Set();
+  let output;
+
+  function upload(group) {
+    const previous = renderer.getRenderTarget();
+    const face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
+    const shadows = renderer.shadowMap.needsUpdate;
+    try {
+      group.traverse(object => {
+        const g = object.geometry;
+        if (!object.isMesh || object.isInstancedMesh || object.isBatchedMesh || object.isSkinnedMesh ||
+            !g?.attributes.position?.array || seen.has(g)) return;
+        seen.add(g);
+        const i = view.children.length;
+        const mesh = pool[i] ??= new Mesh(g, material);
+        mesh.frustumCulled = false;
+        mesh.geometry = g;
+        mesh.userData.count = g.drawRange.count;
+        view.add(mesh);
+        g.setDrawRange(g.drawRange.start, Math.min(3, g.drawRange.count));
+      });
+      if (!seen.size) return;
+      output ??= makeTarget();
+      renderer.shadowMap.needsUpdate = false;
+      renderer.setRenderTarget(output);
+      renderer.render(view, camera);
+    } finally {
+      for (const mesh of view.children) {
+        const g = mesh.geometry;
+        g.setDrawRange(g.drawRange.start, mesh.userData.count);
+        mesh.geometry = null;
+      }
+      view.clear();
+      if (seen.size) renderer.setRenderTarget(previous, face, level);
+      renderer.shadowMap.needsUpdate = shadows;
+      seen.clear();
+    }
+  }
+
+  return { upload, dispose() { output?.dispose(); material.dispose(); } };
+}
+
+/** Keep each tile's textures before its geometry. The same tile order as preparation
+ * keeps the next street from waiting behind the uploads of distant blocks. */
+export function orderUploads(queue, target, priority, current, route) {
+  if (queue.length < 2 || queue.every(item => item.tile === queue[0].tile)) return;
+  const ranks = new Map();
+  for (const { tile } of queue) {
+    if (ranks.has(tile)) continue;
+    const klass = coversFar(tile) || tile.flightWarmed ? 2 : 0;
+    ranks.set(tile, ownsSlot(tile) ? streamOrder(tile, klass, target, priority, current, route) : -Infinity);
+  }
+  queue.sort((a, b) => ranks.get(a.tile) - ranks.get(b.tile));
 }
 
 /** When drawing takes most of a frame, reserve short, bounded slices for the next street.

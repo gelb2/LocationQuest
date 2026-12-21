@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
 import { detailLayer } from './detail-range.js';
 import { hanMask } from './far-han.js';
+import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
 
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
@@ -170,13 +171,28 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniform float farSpan;
       uniform bool farFlight;
       varying vec2 farWorld;
-      varying float farOutside;
+      varying float farRegion; // -1 at the exposed edge, 0 on the terrain, 1 outside the height grid
+      // At a clipped edge the height is on one triangle of the ground mesh.
+      float edgeHeight(vec2 grid) {
+        ivec2 node = ivec2(floor(grid));
+        vec2 part = fract(grid);
+        int stepTo = 1;
+        if (part.x + part.y > 1.) {
+          node += ivec2(1);
+          part = 1. - part;
+          stepTo = -1;
+        }
+        return (1. - part.x - part.y) * farHeight(node)
+          + part.x * farHeight(node + ivec2(stepTo, 0)) + part.y * farHeight(node + ivec2(0, stepTo));
+      }
     ` + shader.vertexShader.replace('#include <beginnormal_vertex>', `
       farWorld = (modelMatrix * vec4(position, 1.)).xz;
       vec2 farGrid = (farWorld - farFirst) / farPitch;
       ivec2 farNode = ivec2(round(farGrid));
-      farOutside = any(lessThan(farGrid, vec2(0.))) || any(greaterThan(farGrid, vec2(farSize - 1.))) ? 1. : 0.;
-      float farHere = farHeight(farNode);
+      // Only the vertical edges have horizontal normals. Shade them like the ground at the top.
+      bool skirt = normal.y == 0.;
+      farRegion = any(lessThan(farGrid, vec2(0.))) || any(greaterThan(farGrid, vec2(farSize - 1.))) ? 1. : (skirt ? -1. : 0.);
+      float farHere = skirt ? edgeHeight(farGrid) + position.y : farHeight(farNode);
       vec2 edge = min(farGrid, farSize - 1. - farGrid);
       if (farFlight) farHere *= smoothstep(0., 20., min(edge.x, edge.y));
       vec3 objectNormal = normalize(vec3(farHeight(farNode - ivec2(1, 0)) - farHeight(farNode + ivec2(1, 0)), 2. * farPitch,
@@ -191,11 +207,13 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniform bool farFlight;
       uniform sampler2D farDetail;
       varying vec2 farWorld;
-      varying float farOutside;
+      varying float farRegion;
     ` + shader.fragmentShader.replace('void main() {', `void main() {
       // A built tile draws its own ground as far as the tiles are drawn; the far ground fills the rest, and the tiles not built yet.
       float farAway = distance(farWorld, farAim);
-      if (farOutside > .5 || farAway > farOuter || (farAway < farInner && farBuilt(farWorld))) discard;
+      if (farRegion > .5 || farAway > farOuter) discard;
+      // A skirt is exactly on the shared line. Its geometry already follows the tile mask.
+      if (farRegion < -.5 ? farAway >= farInner : farAway < farInner && farBuilt(farWorld)) discard;
       ${han ? 'if (hanDepth(hanUv(farWorld)) >= .5) discard;' : ''}`).replace('#include <map_fragment>', `#include <map_fragment>
       // The picture's pixels are 18.75 m; the ground's own grain breaks them up.
       // The picture is drawn as the tiles' ground reads from above; their own shading of plots and joints takes this much off it.
@@ -220,6 +238,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   Object.assign(mesh, { frustumCulled: false, name: 'Far ground' });
   // The river's mirror leaves out this layer.
   mesh.layers.set(detailLayer);
+  const edge = farGroundEdge(first, pitch, material);
+  edge.mesh.layers.set(detailLayer);
 
   // A box for each building past the tiles: top and four sides, one draw for all of them.
   const shape = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), kept = [0, 1, 2, 4, 5];
@@ -404,7 +424,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   buildings.layers.set(detailLayer);
   // The boxes stand in scene metres; the grid moves under them.
   const group = new THREE.Group();
-  group.add(mesh, buildings, ridge);
+  group.add(mesh, buildings, ridge, edge.mesh);
   if (aerialGround) group.add(aerialGround);
   group.visible = false;
 
@@ -423,6 +443,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniforms.farFlight.value = flight;
       group.visible = shown || ridges > 0;
       mesh.visible = shown && !(flight && aerialGround);
+      if (shown && !flight) edge.update(cells, corner, size);
+      edge.mesh.visible = shown && !flight && edge.mesh.geometry.drawRange.count > 0;
       buildings.visible = shown;
       if (aerialGround) aerialGround.visible = shown && flight;
       ridge.visible = ridges > 0;
@@ -459,7 +481,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     },
     light(profile) { uniforms.farGlow.value = profile.glow * 3.6; },
     dispose() {
-      for (const item of [geometry, material, box, boxMaterial, ridgeGeometry, ridgeMaterial, field, map]) item.dispose();
+      for (const item of [geometry, edge.mesh.geometry, material, box, boxMaterial, ridgeGeometry, ridgeMaterial, field, map]) item.dispose();
       aerialGround?.geometry.dispose();
       picture.close?.();
     },
