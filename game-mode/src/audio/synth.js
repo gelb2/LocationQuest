@@ -57,7 +57,7 @@ export class HeavyTankAudio {
     this.master = effects.input;
     this.outlet = effects.outlet;
     this.reverbSend = effects.reverb;
-    this.blast = this._effectsBus(ir, true);
+    this.blast = this._effectsBus(ir);
     // 곡이 없을 때는 기존처럼 모든 효과음을 합친 뒤 한꺼번에 압축한다.
     this.blast.outlet.gain.value = 0;
     this.blastToEffects = this.ctx.createGain();
@@ -113,7 +113,7 @@ export class HeavyTankAudio {
       nd[i] = Math.tanh(attack * (fried * 1.35 + disp + turb * Math.exp(-sec * 7.5) * 1.6));
     }
   }
-  _effectsBus(ir, blast = false) {
+  _effectsBus(ir) {
     // Master bus: sub-bass low-shelf -> asymmetric field-mic overload -> glue compressor
     const input = this.ctx.createGain();
     input.gain.value = 0.94;
@@ -135,15 +135,7 @@ export class HeavyTankAudio {
     comp.threshold.value = -11; comp.knee.value = 12;
     comp.ratio.value = 5.5; comp.attack.value = 0.002; comp.release.value = 0.24;
     input.connect(subShelf); subShelf.connect(sat); sat.connect(comp);
-    const outlet = this.ctx.createGain();
-    if (blast) {
-      const presence = this.ctx.createBiquadFilter();
-      presence.type = 'highshelf';
-      presence.frequency.value = 1200;
-      presence.gain.value = 4;
-      comp.connect(presence).connect(outlet);
-    } else comp.connect(outlet);
-    outlet.connect(this.ctx.destination);
+    const outlet = this.ctx.createGain(); comp.connect(outlet); outlet.connect(this.ctx.destination);
 
     const conv = this.ctx.createConvolver();
     conv.buffer = ir;

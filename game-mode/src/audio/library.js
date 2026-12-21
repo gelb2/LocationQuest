@@ -127,7 +127,7 @@ export class SoundLibrary {
   }
 
   /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. */
-  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, onStart } = {}) {
+  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master } = {}) {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx;
     if (!def || !ctx || !bus || !this.has(name) || ctx.state !== 'running') return false;
@@ -154,7 +154,6 @@ export class SoundLibrary {
     list.push(voice);
     src.onended = () => { const i = list.indexOf(voice); if (i >= 0) list.splice(i, 1); try { tail.disconnect(); } catch { /* 이미 끊김 */ } };
     src.start(ctx.currentTime + delay);
-    onStart?.(level);
     return true;
   }
 

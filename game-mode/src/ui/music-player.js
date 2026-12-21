@@ -3,7 +3,6 @@
 // 유튜브 스크립트를 받지 않는다: 액자(iframe)에 정해진 메시지를 보내 재생하고, 액자가 보내는 시각과 상태를 받는다. 액자는 플레이어를 열거나 손을 댔을 때 만든다.
 import tracks from './music-tracks.json' with { type: 'json' };
 import './music-player.css';
-import { MUSIC_DUCK_GAIN, MUSIC_DUCK_HOLD_MS, MUSIC_DUCK_RELEASE_MS } from '../audio/music-duck.js';
 
 const HOST = 'https://www.youtube.com', PLACE = 'lq-music-position', TRACK = 'lq-music-track', OPEN = 'lq-music-open', MODE = 'lq-music-mode';
 /** 곡이 끝난 뒤: 목록을 되풀이, 한 곡을 되풀이, 목록 끝에서 멈춤. */
@@ -46,44 +45,17 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   const at = selector => dock.querySelector(selector), title = at('.music-title'), list = at('.music-list'), modeKey = at('[data-do=mode]'), play = at('[data-do=play]'), range = at('input'), [now, full] = at('.music-times').children, note = at('.music-status'), engine = at('.music-engine');
   let track = Math.max(0, tracks.findIndex(item => item.videoId === keep.get(TRACK))), frame, ready = false, wants = false, seeking = false, pending, failed = false, live = false, duration = 0, beat, limit, stall, flash, mode = modes.some(([id]) => id === keep.get(MODE)) ? keep.get(MODE) : 'all';
 
-  let duckUntil = 0, duckTimer, volume = 100;
   const say = status => {
     const on = String(status === 'playing'), changed = dock.dataset.playing !== on;
     dock.dataset.playing = on;
     // 게임과 지도의 소리가 음악 아래로 물러난다(audio/index.js, game-map sound/ambience.js).
-    if (changed) {
-      if (status !== 'playing') {
-        clearTimeout(duckTimer);
-        duckUntil = 0;
-        setVolume(100);
-      }
-      window.dispatchEvent(new CustomEvent('lq:music-playing', { detail: status === 'playing' }));
-    }
+    if (changed) window.dispatchEvent(new CustomEvent('lq:music-playing', { detail: status === 'playing' }));
     note.hidden = !words[status]; note.textContent = words[status] ?? '';
     play.querySelector('svg').innerHTML = wants ? icon.pause : icon.play;
     play.setAttribute('aria-label', wants ? '일시정지' : '재생'); play.title = wants ? '일시정지' : '재생';
     key.dataset.playing = String(status === 'playing');
   };
   const send = (func, ...args) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), HOST);
-  function setVolume(next) {
-    if (volume === next) return;
-    volume = next;
-    send('setVolume', next);
-  }
-  function liftDuck() {
-    const elapsed = performance.now() - duckUntil;
-    if (elapsed < 0) { duckTimer = setTimeout(liftDuck, -elapsed); return; }
-    const part = Math.min(1, elapsed / MUSIC_DUCK_RELEASE_MS);
-    setVolume(Math.round(100 * (MUSIC_DUCK_GAIN + (1 - MUSIC_DUCK_GAIN) * part)));
-    if (part < 1) duckTimer = setTimeout(liftDuck, 20);
-  }
-  addEventListener('lq:music-duck', () => {
-    if (!ready || dock.dataset.playing !== 'true') return;
-    duckUntil = performance.now() + MUSIC_DUCK_HOLD_MS;
-    setVolume(Math.round(100 * MUSIC_DUCK_GAIN));
-    clearTimeout(duckTimer);
-    duckTimer = setTimeout(liftDuck, MUSIC_DUCK_HOLD_MS);
-  });
   const show = seconds => {
     now.textContent = live ? 'LIVE' : musicTime(seconds); full.textContent = live ? '' : duration ? musicTime(duration) : '—:—';
     range.max = duration || 1; range.disabled = live || !duration; if (!seeking) range.value = live ? 0 : Math.min(seconds, duration || 1);
@@ -99,16 +71,10 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   function prepare() {
     if (frame) return;
     frame = document.createElement('iframe');
-    frame.allow = 'autoplay; encrypted-media; fullscreen'; frame.tabIndex = -1; frame.title = 'YouTube'; frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.allow = 'autoplay; encrypted-media'; frame.tabIndex = -1; frame.title = 'YouTube'; frame.referrerPolicy = 'strict-origin-when-cross-origin';
     frame.src = `${HOST}/embed/${tracks[track].videoId}?` + new URLSearchParams({ enablejsapi: 1, playsinline: 1, rel: 0, controls: 0, origin: location.origin, ...(wants && { autoplay: 1 }) });
-    const incoming = frame;
-    incoming.addEventListener('load', () => {
-      if (frame !== incoming || ready) return;
-      const listen = () => incoming.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), HOST);
-      listen();
-      beat = setInterval(listen, 250);
-    }, { once: true });
-    engine.replaceChildren(incoming);
+    engine.replaceChildren(frame);
+    beat = setInterval(() => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), HOST), 250);
     limit = setTimeout(fail, 15000);
   }
   function start() {
@@ -139,7 +105,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (!ready && (told.event === 'onReady' || told.event === 'initialDelivery')) {
       ready = true; clearInterval(beat); clearTimeout(limit);
       for (const event of ['onStateChange', 'onError']) frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: [event], id: 1, channel: 'widget' }), HOST);
-      send('unMute'); send('setVolume', volume);
+      send('unMute'); send('setVolume', 100);
       if (wants) send('playVideo'); else say('idle');
     }
     if (told.event === 'onError') return fail();
