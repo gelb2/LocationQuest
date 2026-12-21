@@ -2,7 +2,7 @@
 // 원본 유닛은 부품 메쉬 수백 개로 되어 있다. 함께 움직이는 덩어리마다 한 메쉬로 합치고, 부품마다 다른 재질 값은 표(팔레트 텍스처)에서 읽어
 // 한 재질로 그린다. 형상·법선·UV·재질 값은 원본 그대로다.
 import * as T from 'three';
-import { MeshStandardMaterial, lit } from './three.js';
+import { MeshStandardMaterial, registerLit } from './three.js';
 import { castLayer } from './host.js';
 
 const rowTexels = 4, rows = 512;
@@ -107,7 +107,7 @@ export function twin(material) {
 /** 그림을 따로 쓰는 바퀴(장갑차 타이어)의 재질. */
 export function rollingMaterial(material) {
   const own = material.clone();
-  lit.add(own);
+  registerLit(own);
   own.onBeforeCompile = rolling;
   own.customProgramCacheKey = () => 'battle-rolling';
   return own;
