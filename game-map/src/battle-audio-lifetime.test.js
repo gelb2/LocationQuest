@@ -46,10 +46,11 @@ async function setup(t) {
   const { audio } = await import('../../game-mode/src/audio/index.js?run=' + ++serial).finally(() => hook.deregister());
   const timers = new Map(), loops = [], played = [];
   let ms = 0, nextId = 0, releases = 0;
-  const ctx = {
+  const ctx = Object.assign(new EventTarget(), {
     currentTime: 0, state: 'running', createBufferSource: node, createGain: node, createBiquadFilter: node,
+    createWaveShaper: node, destination: node(),
     suspend() { this.state = 'suspended'; }, resume() { this.state = 'running'; },
-  };
+  });
   Object.assign(audio, {
     ctx, master: node(), outlet: node(), blast: { outlet: node(), input: node() },
     blastToEffects: node(), musicBus: node(),
@@ -92,8 +93,151 @@ async function setup(t) {
     document.dispatchEvent(new Event('visibilitychange'));
   }
   const active = () => loops.filter(loop => !loop.stops.length);
-  return { audio, window, ctx, tick, timers, loops, played, hidden, active, releases: () => releases };
+  return { audio, window, ctx, tick, timers, loops, played, hidden, active, releases: () => releases, scheduled: () => nextId };
 }
+
+test('복귀 뒤 늦게 준비된 주행음만 채우고 이미 재생 중인 층은 유지한다', async t => {
+  const { audio, loops, active, hidden } = await setup(t);
+  audio.ensureDriveAudio();
+  hidden(true);
+  const ready = new Set(['Drive_slow']);
+  const loop = audio.lib.loop;
+  audio.lib.has = name => ready.has(name);
+  audio.lib.loop = name => ready.has(name) ? loop(name) : null;
+  hidden(false);
+  audio.updateDriveAudio(2, 2, false);
+  const slow = audio.fileDrive.slow;
+  assert.deepEqual(active().map(handle => handle.name), ['Drive_slow']);
+  ready.add('Drive_fast');
+  audio.updateDriveAudio(7, 7, false);
+  assert.equal(audio.fileDrive.fast?.level, 1);
+  ready.add('Drive_pivot');
+  audio.ensureDriveAudio();
+  audio.updateDriveAudio(4, -4, true);
+  assert.equal(audio.fileDrive.slow, slow);
+  assert.equal(audio.fileDrive.pivot?.level, 1);
+  assert.equal(loops.length, 6);
+});
+
+test('장치 중단 시 연사와 이동 예약을 버리고 다음 입력에서 음악을 유지한 채 주행을 잇는다', async t => {
+  const { audio, ctx, window, timers, tick, active, played } = await setup(t);
+  audio.musicBus = null;
+  window.dispatchEvent(new Event('pointerdown'));
+  const music = audio.fileBgm = node();
+  audio.ensureDriveAudio();
+  audio.playBurst('CramFire');
+  tick(139);
+  ctx.state = 'interrupted';
+  ctx.dispatchEvent(new Event('statechange'));
+  assert.equal(timers.size, 0);
+  assert.deepEqual(active(), []);
+  tick(500);
+  assert.deepEqual(played, ['CramFire_start']);
+  window.dispatchEvent(new Event('keydown'));
+  assert.equal(ctx.state, 'running');
+  audio.updateDriveAudio(5, 5, false);
+  assert.equal(active().length, 3);
+  assert.equal(audio.fileBgm, music);
+  assert.equal(music.stopped, 0);
+});
+
+test('첫 재개 요청 뒤에도 중단 상태면 다음 입력에서 재시도하고 늦은 상태 알림은 새 소리를 끊지 않는다', async t => {
+  const { audio, ctx, window, active, releases } = await setup(t);
+  audio.musicBus = null;
+  window.dispatchEvent(new Event('pointerdown'));
+  let attempts = 0;
+  ctx.resume = () => { if (++attempts === 2) ctx.state = 'running'; };
+  ctx.state = 'interrupted';
+  ctx.dispatchEvent(new Event('statechange'));
+  window.dispatchEvent(new Event('keydown'));
+  assert.equal(ctx.state, 'interrupted');
+  window.dispatchEvent(new Event('pointerdown'));
+  assert.equal(ctx.state, 'running');
+  audio.ensureDriveAudio();
+  ctx.dispatchEvent(new Event('statechange'));
+  assert.equal(attempts, 2);
+  assert.equal(releases(), 1);
+  assert.equal(active().length, 3);
+});
+
+test('멈춘 장치에서 합성·반복·충돌음을 예약하지 않고 첫 정상 재생을 막지 않는다', async t => {
+  const { audio, ctx, active, timers, played } = await setup(t);
+  const synth = t.mock.method(Object.getPrototypeOf(Object.getPrototypeOf(audio)), 'playGatlingShot', () => {});
+  const play = audio.lib.play;
+  audio.lib.play = name => name !== 'GatlingShot' && play(name);
+  const pass = {};
+  for (const state of ['suspended', 'interrupted']) {
+    ctx.state = state;
+    audio.playGatlingShot();
+    audio.playBurst('CramFire');
+    audio.playJetPass(pass, 1.3);
+    audio.playBulletHit('metal');
+    audio.playCasingDrop(false);
+  }
+  assert.equal(synth.mock.callCount(), 0);
+  assert.equal(pass.over, undefined);
+  assert.deepEqual(active(), []);
+  assert.equal(timers.size, 0);
+  assert.deepEqual(played, []);
+  ctx.state = 'running';
+  audio.playGatlingShot();
+  audio.playJetPass(pass, 1.3);
+  audio.playBulletHit('metal');
+  audio.playCasingDrop(false);
+  assert.equal(synth.mock.callCount(), 1);
+  assert.deepEqual(played, ['JetFlyby', 'BulletHit_metal', 'CasingDrop_small']);
+});
+
+test('같은 접근음과 연사음은 매번 예약하지 않고 마지막 요청부터 250ms와 350ms 뒤에 끝낸다', async t => {
+  const { audio, tick, active, timers, scheduled, played } = await setup(t);
+  const pass = {};
+  for (let i = 0; i < 6; i++) {
+    if (i) tick(20);
+    audio.playJetPass(pass, 3);
+    audio.playBurst('CramFire');
+  }
+  assert.equal(scheduled(), 3);
+  tick(249);
+  assert.equal(active().length, 2);
+  tick(1);
+  assert.equal(pass.loop, null);
+  tick(99);
+  assert.equal(active().length, 1);
+  tick(1);
+  assert.deepEqual(active(), []);
+  assert.equal(timers.size, 0);
+  assert.deepEqual(played, ['CramFire_start', 'CramFire_end']);
+});
+
+test('숨기기 전 예약의 늦은 알림이 복귀 후 새 연사와 접근음을 끊지 않는다', async t => {
+  const { audio, tick, timers, hidden, active, played } = await setup(t);
+  const pass = {};
+  audio.playJetPass(pass, 3);
+  audio.playBurst('CramFire');
+  const late = [...timers.values()];
+  hidden(true);
+  tick(500);
+  hidden(false);
+  audio.playJetPass(pass, 3);
+  audio.playBurst('CramFire');
+  for (const { fn } of late) fn();
+  tick(140);
+  assert.deepEqual(played, ['CramFire_start', 'CramFire_start']);
+  assert.deepEqual(active().map(handle => handle.name), ['JetApproach_loop', 'CramFire_loop']);
+});
+
+test('탄피 시각을 재사용해도 400ms에 네 번째부터만 무더기 소리를 내고 900ms 뒤에 다시 허용한다', async t => {
+  const { audio, tick, played } = await setup(t);
+  const history = audio._casings;
+  audio.playCasingDrop(false);
+  for (let i = 0; i < 5; i++) { tick(100); audio.playCasingDrop(false); }
+  assert.equal(audio._casings, history);
+  assert.equal(history.length, 4);
+  assert.deepEqual(played, ['CasingDrop_small', 'CasingDrop_small', 'CasingPile']);
+  tick(300);
+  for (let i = 0; i < 4; i++) { tick(100); audio.playCasingDrop(false); }
+  assert.deepEqual(played, ['CasingDrop_small', 'CasingDrop_small', 'CasingPile', 'CasingPile']);
+});
 
 test('전투를 나가면 시작 전인 반복음과 끝소리를 취소하고 다시 들어와도 이전 예약이 울리지 않는다', async t => {
   const { audio, tick, timers, played, active, releases } = await setup(t);

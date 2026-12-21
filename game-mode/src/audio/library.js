@@ -2,6 +2,7 @@
 // 파일이 없거나 아직 풀리지 않았으면 false 를 돌려주고, 부르는 쪽이 원본 합성음(HeavyTankAudio)을 낸다.
 // 파일 목록은 audio/sounds.json 에 있다(형식은 audio/README.md).
 const MAX_VOICES_ALL = 28;
+const MAX_IDLE_CONTROLS = 8;
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -175,8 +176,12 @@ export class SoundLibrary {
     const src = ctx.createBufferSource();
     src.buffer = this._variant(name);
     src.playbackRate.value = rate;
-    const g = ctx.createGain(); g.gain.value = level;
-    const p = pan !== 0 ? ctx.createStereoPanner?.() : undefined;
+    if (this._controlContext !== ctx) {
+      this._idleGains.length = this._idlePans.length = 0;
+      this._controlContext = ctx;
+    }
+    const g = this._idleGains.pop() ?? ctx.createGain(); g.gain.value = level;
+    const p = pan !== 0 ? this._idlePans.pop() ?? ctx.createStereoPanner?.() : undefined;
     if (p) p.pan.value = pan;
     const voice = { src, gain: g, name, priority: def.priority };
     this._start(src, g, p, bus, def.lowpass, ctx.currentTime + delay, undefined, voice);
@@ -190,6 +195,20 @@ export class SoundLibrary {
 
   // voices에는 교체할 수 있는 소리만, 여기에는 시작 예약과 종료 대기 중인 효과음까지 둔다.
   _effects = new Set();
+  _fading = new Set();
+  _idleGains = [];
+  _idlePans = [];
+
+  // 종료를 확인하고 모든 연결을 끊은 짧은 소리만 받는다. 재생원과 필터는 다시 쓰지 않는다.
+  _recycle(node, param, pool) {
+    if (pool.length >= MAX_IDLE_CONTROLS || node.context !== this._controlContext || node.context !== this.owner.ctx) return;
+    try {
+      // 교체 때 시작한 감쇠도 지운다. 다음 재생에서 새 음량과 방향을 연결 전에 지정한다.
+      param.cancelScheduledValues(0);
+      param.value = 0;
+      pool.push(node);
+    } catch { /* 예약을 지우지 못한 노드는 버린다. */ }
+  }
 
   _removeVoice(voice) {
     const list = this.voices.get(voice.name);
@@ -202,15 +221,23 @@ export class SoundLibrary {
   _start(src, gain, pan, bus, hz, when, offset, voice) {
     const nodes = [src, gain];
     if (pan) nodes.push(pan);
-    const end = src.onended = () => {
+    const end = src.onended = event => {
       if (!nodes.length) return;
       src.onended = null;
-      if (voice) this._removeVoice(voice);
+      if (voice) {
+        this._removeVoice(voice);
+        this._fading.delete(src);
+      }
       this._effects.delete(src);
+      let reusable = voice && event !== false;
       for (const node of nodes) {
-        try { node.disconnect(); } catch { /* 이미 끊김 */ }
+        try { node.disconnect(); } catch { reusable = false; }
       }
       nodes.length = 0;
+      if (reusable) {
+        this._recycle(gain, gain.gain, this._idleGains);
+        if (pan) this._recycle(pan, pan.pan, this._idlePans);
+      }
     };
     try {
       let head = src;
@@ -227,16 +254,18 @@ export class SoundLibrary {
       if (offset === undefined) src.start(when);
       else src.start(when, offset);
     } catch (error) {
-      end();
+      end(false);
       throw error;
     }
   }
 
   _stopNow(src) {
-    if (!src.onended) return;
-    try { src.stop(this.owner.ctx.currentTime); } catch { /* 이미 끝남 */ }
+    const end = src.onended;
+    if (!end) return;
+    src.onended = null;
+    try { src.stop((src.context ?? this.owner.ctx).currentTime); } catch { /* 이미 끝남 */ }
     // 화면이 숨겨져 오디오 시계가 멈춰도 종료 알림을 기다리지 않는다.
-    src.onended?.();
+    end(false);
   }
 
   stopEffects() {
@@ -252,6 +281,9 @@ export class SoundLibrary {
   _release(voice) {
     const ctx = this.owner.ctx;
     this._removeVoice(voice);
+    // 종료 알림이 늦어지면 교체한 짧은 소리 중 가장 오래된 것부터 끊는다.
+    if (this._fading.size >= MAX_VOICES_ALL) this._stopNow(this._fading.values().next().value);
+    this._fading.add(voice.src);
     try { voice.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.02); voice.src.stop(ctx.currentTime + 0.12); }
     catch { this._stopNow(voice.src); }
   }
