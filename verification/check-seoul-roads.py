@@ -1,4 +1,4 @@
-"""정본 design/TERRAIN-DATA-CANON.md 서울 조각 검사. 원천 도로면에서 58조각을 다시 만들어 화면과 대조한다."""
+"""정본 design/TERRAIN-DATA-CANON.md 서울 조각 검사. 원천 도로면에서 각 회차 조각을 다시 만들어 화면과 대조한다."""
 import gzip
 from hashlib import sha256
 import json
@@ -14,7 +14,7 @@ LAYER = ROOT / 'game-map/tools/factory/layers'
 sys.path.insert(0, str(LAYER))
 import road_gaps
 
-EVIDENCE = ROOT / 'records/roads-20261221'
+RUNS = [('roads-20261221', 58), ('roads-20261222', 89)]
 
 
 def require(ok, message):
@@ -38,8 +38,8 @@ def images(folder, keys):
     return result['results']
 
 
-def compare(keys, ledger):
-    before, after = [images(EVIDENCE / name, keys) for name in ('before', 'after')]
+def compare(folder, keys, ledger):
+    before, after = [images(folder / name, keys) for name in ('before', 'after')]
     for a, b in zip(before, after):
         key, stat = a['key'], ledger['tiles'][a['key']]
         for field in ('camera', 'buildings', 'facade', 'kept', 'roads', 'trees'):
@@ -54,14 +54,16 @@ def compare(keys, ledger):
           sum(r['plan']['carriageway'] for r in before), '→', sum(r['plan']['carriageway'] for r in after))
 
 
-def replay():
-    base = (EVIDENCE / 'base.txt').read_text().strip()
+def replay(folder, count, seen):
+    base = (folder / 'base.txt').read_text().strip()
     require(re.fullmatch('[a-f0-9]{40}', base), '기준 커밋')
     def committed(filename):
         return subprocess.check_output(['git', 'show', base + ':' + str(AREA / filename)], cwd=ROOT)
-    keys = read(EVIDENCE / 'keys.json')
-    ledger = read(EVIDENCE / 'roads.json')
-    require(len(keys) == len(set(keys)) == len(ledger['tiles']) == 58 and set(keys) == set(ledger['tiles']), '58조각 불일치')
+    keys = read(folder / 'keys.json')
+    ledger = read(folder / 'roads.json')
+    require(len(keys) == len(set(keys)) == len(ledger['tiles']) == count and set(keys) == set(ledger['tiles']), '조각 불일치 ' + folder.name)
+    require(not seen.intersection(keys), '두 번 센 조각 ' + folder.name)
+    seen.update(keys)
     with TemporaryDirectory(prefix='lq-street-source-') as work:
         prior = Path(work) / 'before'
         prior.mkdir()
@@ -72,7 +74,7 @@ def replay():
         for key in keys:
             require(key in index['tiles'] and re.fullmatch(r'-?\d+_-?\d+', key), '조각 키')
             (prior / key).mkdir()
-            # Only street files changed. Other layers are hash-checked before use.
+            # Use the precise input layers at the time of this run, even after later building repairs.
             for layer in road_gaps.LAYERS:
                 code, _, *packed = index['tiles'][key]['layers'][layer]
                 rel = Path(key) / (layer + '-' + code[:12] + '.json')
@@ -85,7 +87,10 @@ def replay():
                 else:
                     if not (ROOT / AREA / rel).is_file():
                         rel = rel.with_suffix('.json.gz')
-                    (prior / rel).symlink_to(ROOT / AREA / rel)
+                    if (ROOT / AREA / rel).is_file():
+                        (prior / rel).symlink_to(ROOT / AREA / rel)
+                    else:
+                        (prior / rel).write_bytes(committed(rel))
         trial = Path(work) / 'rebuild'
         road_gaps.stage(prior, keys, trial)
         require(read(trial / 'roads.json') == ledger, '원자료에서 만든 지도와 기록 불일치')
@@ -95,8 +100,11 @@ def replay():
             for p in (trial / 'tiles' / key).glob('street-*.gz'):
                 require(gzip.decompress(p.read_bytes()) == gzip.decompress((ROOT / AREA / key / p.name).read_bytes()),
                         '게임 거리 파일 변경 ' + p.name)
-    compare(keys, ledger)
+    compare(folder, keys, ledger)
 
 
 if __name__ == '__main__':
-    replay()
+    seen = set()
+    for name, count in RUNS:
+        replay(ROOT / 'records' / name, count, seen)
+    print('차도와 게임 화면을 다시 확인한 조각', len(seen))
