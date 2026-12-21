@@ -10,6 +10,7 @@ import { gunDirector, gunPriority, gunTags } from './gun-director.js';
 import { gunSignal, signalSize } from './gun-signal.js';
 import { unitLayer } from './host.js';
 import { projectSubject, subjectBounds } from './subject.js';
+import { gunDetail } from './units.js';
 
 function panel(canvas) {
   let anchor = document.getElementById('battle-cam'), own = !anchor;
@@ -46,7 +47,7 @@ function panel(canvas) {
   };
 }
 
-export function openGunCamera(renderer, mainCamera, flame, sprite, debug, showLevel) {
+export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   const display = panel(renderer.domElement), director = gunDirector(), project = projectSubject();
   const groundFire = { agl: { target: null, until: 0, fresh: false }, hmg: { target: null, until: 0, fresh: false } };
   field.gunShot = (source, target) => {
@@ -97,7 +98,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, showLe
   }
 
   const viewport = new T.Vector4(), scissor = new T.Vector4();
-  let targetBefore, faceBefore, levelBefore, scissorBefore, clearBefore, redrawBefore;
+  let targetBefore, faceBefore, levelBefore, scissorBefore, clearBefore, redrawBefore, shadowAutoBefore;
   let calls, triangles, points, lines;
   function save() {
     targetBefore = renderer.getRenderTarget();
@@ -106,6 +107,8 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, showLe
     scissorBefore = renderer.getScissorTest();
     clearBefore = renderer.autoClear;
     redrawBefore = renderer.shadowMap.needsUpdate;
+    shadowAutoBefore = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
     const info = renderer.info.render;
     calls = info.calls; triangles = info.triangles; points = info.points; lines = info.lines;
   }
@@ -117,30 +120,57 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, showLe
     renderer.setRenderTarget(targetBefore, faceBefore, levelBefore);
     renderer.autoClear = clearBefore;
     renderer.shadowMap.needsUpdate = redrawBefore;
+    renderer.shadowMap.autoUpdate = shadowAutoBefore;
     const info = renderer.info.render;
     info.calls = calls; info.triangles = triangles; info.points = points; info.lines = lines;
   }
 
+  const subjectsOf = new WeakMap();
+  function placeSubject(object, hp, subjects) {
+    if (object === hp || object.userData.lodOutgoing) return;
+    const detail = gunDetail(object);
+    if (!object.visible && !detail) return;
+    if (object.isMesh && camera.layers.test(object.layers)) {
+      let picture = subjectsOf.get(object);
+      if (!picture) {
+        picture = object.isInstancedMesh ? new T.InstancedMesh(object.geometry, object.material, 0) : new T.Mesh(object.geometry, object.material);
+        picture.matrixAutoUpdate = picture.matrixWorldAutoUpdate = picture.frustumCulled = false;
+        picture.renderOrder = object.renderOrder;
+        subjectsOf.set(object, picture);
+      }
+      picture.geometry = detail?.levels[0] ?? object.geometry;
+      picture.material = detail && object.material === detail.incoming ? detail.material : object.material;
+      picture.matrixWorld.copy(object.matrixWorld);
+      if (object.isInstancedMesh) {
+        picture.count = object.count;
+        picture.instanceMatrix = object.instanceMatrix;
+        picture.instanceColor = object.instanceColor;
+      }
+      subjects.push(picture);
+    }
+    for (const child of object.children) placeSubject(child, hp, subjects);
+  }
+
   function renderTarget(view) {
-    const target = view.target, root = target.root, hp = target.hpGroup;
-    const wasVisible = hp?.visible, previous = target.kind === 'air' ? showLevel?.(root, 0) : undefined;
-    if (hp) hp.visible = false;
-    // 부모와 재질은 본 화면에서 쓰는 것을 유지한다. 이 장면은 그릴 물체만 잠깐 참조한다.
+    const target = view.target, root = target.root;
     const subjects = borrow.children;
-    subjects.push(root, flame, sprite);
-    if (view.phase === 'blast' && target.turretGrp?.parent && target.turretGrp.parent !== target.bodyPivot) subjects.push(target.turretGrp);
-    for (const shot of projectiles) if (shot.owner === target || shot.homingTarget === target) subjects.push(shot.grp);
-    for (const bomb of freeFallBombs) if (bomb.owner === target) subjects.push(bomb.grp);
     try {
       root.updateWorldMatrix(true, true);
+      placeSubject(root, target.hpGroup, subjects);
+      const turret = target.turretGrp;
+      if (view.phase === 'blast' && turret?.parent && turret.parent !== target.bodyPivot) {
+        turret.updateWorldMatrix(true, true);
+        placeSubject(turret, target.hpGroup, subjects);
+      }
+      subjects.push(flame, sprite);
+      for (const shot of projectiles) if (shot.owner === target || shot.homingTarget === target) subjects.push(shot.grp);
+      for (const bomb of freeFallBombs) if (bomb.owner === target) subjects.push(bomb.grp);
       const distance = frame(target);
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);
       return distance;
     } finally {
       subjects.length = 0;
-      if (previous > 0) showLevel(root, previous);
-      if (hp) hp.visible = wasVisible;
     }
   }
 
@@ -159,7 +189,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, showLe
   const history = debug ? [] : null;
   const groundRequests = debug ? { inside: 0, outside: 0 } : null;
   const receipt = debug ? { view: director.view, history, groundRequests, shown: false } : null;
-  let last, lastSource, lastRank, alternate = false;
+  let last, lastSource, lastRank, lastPhase, alternate = false;
   if (receipt) field.gun = receipt;
   return {
     warm(samples) {
@@ -189,7 +219,9 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, showLe
         if (podRank === 1) break;
       }
       offer('pod', pod, podRank);
-      offer('main', late.mainTarget, rankFor('main', late.mainTarget, field.mainAligned && field.mainInRange));
+      const main = late.mainTarget, aligned = field.mainAligned && field.mainInRange;
+      const mainRank = rankFor('main', main, aligned);
+      offer('main', main, mainRank);
       for (const { userData: mod } of weaponModules) {
         if (mod.id === 'kashtan' || mod.id === 'cram') offer(mod.id, mod.target, rankFor(mod.id, mod.target, true));
         const shot = groundFire[mod.id];
@@ -200,16 +232,17 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, showLe
         if (groundRequests && engaging && shot.fresh) groundRequests[rank === 3 ? 'outside' : 'inside']++;
         shot.fresh = false;
       }
-      const view = director.finish();
+      const view = director.finish(aligned && mainRank ? main : null);
+      const signalChanged = last !== view.target || lastPhase !== view.phase;
       const changed = last !== view.target || lastSource !== view.source || lastRank !== view.rank;
       if (changed && history) {
         if (history.length) history.at(-1).end ??= now;
         if (view.target) history.push({ id: view.target.id, source: view.source, rank: view.rank, start: now });
       }
-      last = view.target; lastSource = view.source; lastRank = view.rank;
+      last = view.target; lastSource = view.source; lastRank = view.rank; lastPhase = view.phase;
       if (receipt) receipt.shown = false;
       if (!view.target || !display.viewport.z) { alternate = false; return; }
-      alternate = !alternate;
+      alternate = signalChanged || !alternate;
       save();
       try {
         renderer.autoClear = true;

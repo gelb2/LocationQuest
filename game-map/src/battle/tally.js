@@ -1,5 +1,7 @@
 // 정본: [스스로 싸우는 탱크](../../../game-mode/README.md#스스로-싸우는-탱크)
 // 전투의 집계와 자동 조종. 조종은 원본의 키 입력과 같은 값(전진·후진·좌우)만 낸다.
+import { manualSteering } from './navigation-stops.js';
+import { navigationPilot } from './navigation-pilot.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
@@ -64,55 +66,47 @@ export function wireTally(world) {
       idleAt ??= field.clock;
       s.longestIdle = Math.max(s.longestIdle, field.clock - idleAt);
     } else idleAt = undefined;
-    if (field.tick % 15 === 0 && !s.tankBuried && p.y < field.land(p.x, p.z) - 1.2) { s.tankBuried = true; s.buried++; field.note('탱크 땅속', p); }
+    if (field.tick % 15 === 0 && !s.tankBuried && !field.ford?.phase && p.y < field.land(p.x, p.z) - 1.2) { s.tankBuried = true; s.buried++; field.note('탱크 땅속', p); }
   };
 }
 
-const handsOff = 3, keepKey = 'lq-battle-drive-lock'; // 손을 뗀 뒤 이만큼 지나면 탱크가 다시 스스로 몬다(초, 사용자 지시)
+const keepKey = 'lq-battle-drive-lock';
 
-export function makePilot(random, canvas) {
+export function makePilot(random) {
   // ── 누가 모는가 ──
   // 이동 키와 화면 조종 원판만 조종을 가져온다. 발사·조준·시점은 조종을 바꾸지 않는다.
-  let locked = false, touched = -Infinity, resumed = -Infinity, manual = false, viewed = -Infinity, yawWas, looking = false, aside = .5;
+  let locked = false, resumed = -Infinity, manual = false;
   try { locked = localStorage.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
-  field.driveLocked = () => locked;
+  const manualSteer = manualSteering(locked);
+  field.driveLocked = () => manualSteer.locked;
   field.lockDrive = on => {
-    if (on === locked) return;
-    locked = on;
-    if (!locked) touched = field.clock;
-    try { localStorage.setItem(keepKey, locked ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
+    if (on === manualSteer.locked) return;
+    manualSteer.lock(on, field.clock);
+    try { localStorage.setItem(keepKey, on ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
   };
-  canvas.addEventListener('pointerdown', () => { looking = true; });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { looking = false; });
+  const navigation = navigationPilot(), handInput = { throttle: 0, steer: 0 };
   field.driven = () => manual;
   field.helm = (dt, throttle, steer, hand) => {
     const { clock } = field;
-    if (hand) touched = clock;
     const was = manual;
-    manual = !field.readingArchive && (locked || clock - touched < handsOff || document.body.hasAttribute('data-battle-lab'));
+    manual = !field.readingArchive && (manualSteer.active(clock, hand) || document.body.hasAttribute('data-battle-lab'));
+    const { vL, vR } = late.steeringPolicy;
+    field.navigation.step(!manual, !hand && Math.max(Math.abs(vL), Math.abs(vR)) < .35);
+    if (manual && !was) navigation.reset();
+    if (was && !manual && field.navigation.stops.length) field.navigation.replan();
+    if (!field.navigation.stops.length && field.obstacle) navigation.reset();
     fight(clock);
-    look(dt, clock, was);
-    if (manual) { path = null; return { throttle, steer }; }
+    if (manual) { path = null; handInput.throttle = throttle; handInput.steer = steer; return handInput; }
     if (was) { resumed = clock; escape = 0; haltFrom = clock - 13; haltUntil = -1; mark = { clock, x: tankRoot.position.x, z: tankRoot.position.z }; }
-    return field.pilot(dt);
+    return field.navigation.stops.length ? navigation.drive() : field.pilot(dt);
   };
-  /** 스스로 몰 때 시점은 탱크 뒤를 따라간다. 사용자가 돌린 시점은 3초 동안 두었다가 천천히 되돌린다. */
-  function look(dt, clock, was) {
-    if (yawWas !== undefined && Math.abs(late.tgtYaw - yawWas) > 1e-6 || looking && viewed > clock - handsOff) viewed = clock;
-    if (manual) viewed = -Infinity;
-    const since = Math.min(clock - viewed - handsOff, manual || was ? 0 : clock - resumed);
-    // 비스듬한 뒤가 건물에 막히면 덜 비스듬한 쪽이나 반대쪽에서 본다. 좁은 길에서는 길을 따라 바로 뒤에서 보게 된다.
-    if (since > 0 && field.tick % 20 === 0) { const open = [aside, .5, .25, 0, -.25, -.5].map(value => [value, field.camOpen(tankRoot.rotation.y + Math.PI + value)]), most = Math.max(...open.map(([, share]) => share)); if (open[0][1] < Math.min(.8, most - .12)) [aside] = open.slice(1).find(([, share]) => share > most - .06); else if (aside !== .5 && open[1][1] > .9) aside = .5; }
-    if (since > 0) late.tgtYaw = late.camYaw + wrap(tankRoot.rotation.y + Math.PI + aside - late.camYaw) * Math.min(1, dt * 2 * Math.min(1, since / 3));
-    yawWas = late.tgtYaw;
-  }
   /** 적이 줄면 다음 웨이브를 부르고, 겨눈 적에게 미사일을 쏜다. 누가 몰든 이어진다. */
   function fight(clock) {
     if (!document.body.hasAttribute('data-battle-lab')) {
       field.advanceWave(tour.fight);
       field.assignAttackers();
     }
-    if (late.mainTarget && clock >= podAt && late.podMissileGauge >= 1) { fireTurretMissilePod(); podAt = clock + 2.8; }
+    if (late.mainTarget && !field.obstacle && clock >= podAt && late.podMissileGauge >= 1) { fireTurretMissilePod(); podAt = clock + 2.8; }
   }
   late.mainAutoAim = late.gradedSteer = true;
   // 원본이 여는 순간 난수로 정한 부포의 첫 발사 시각도 씨앗에서 다시 뽑는다.
@@ -121,6 +115,7 @@ export function makePilot(random, canvas) {
   // 검사용: 자동 조종이 갈 곳을 정해 준다. 길 종류(heavy·light)와 여러 곳을 차례로 받는다.
   const tour = field.tour = { kind: 'heavy', stops: null, fight: true };
   field.travelYaw = () => {
+    if (!manual && field.navigation.stops.length) return navigation.heading();
     const p = tankRoot.position, waypoint = path?.[at];
     return !manual && waypoint ? Math.atan2(waypoint[0] - p.x, waypoint[1] - p.z) : tankRoot.rotation.y;
   };

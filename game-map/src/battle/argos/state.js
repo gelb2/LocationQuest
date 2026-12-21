@@ -393,7 +393,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
 
   return {
-    state, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, fieldLog, hostileUnit,
+    state, canFinish, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, fieldLog, hostileUnit,
     start(lines) { boot = lines; bootAt = 1000; review(); persist(); },
     read(chapter, offset) {
       if (state.chapters.has(chapter) && nonnegative(offset) && (chapter !== state.reading.chapter || offset !== state.reading.offset)) {

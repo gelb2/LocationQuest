@@ -71,6 +71,18 @@ function spawnJetFlare(pos, vel) {
   jetFlares.push({ pos: pos.clone(), vel: vel.clone(), age: 0, life: 1.55, emitCd: 0 });
 }
 
+function placeJetShadow(e, yaw) {
+  e.shadowMesh.visible = e.root.visible && e.jetProgress > -185 && e.jetProgress < 175;
+  if (!e.shadowMesh.visible) return;
+  const { x, y, z } = e.root.position;
+  const sx = x + e.jetDir.x * 10, sz = z + e.jetDir.z * 10;
+  const ground = sampleTerrainHeight(sx, sz);
+  const scale = THREE.MathUtils.clamp(1.65 - (y - ground) / 170, .75, 1.55);
+  e.shadowMesh.position.set(sx, ground + .26, sz);
+  e.shadowMesh.rotation.y = yaw ?? Math.atan2(e.jetDir.x, e.jetDir.z);
+  e.shadowMesh.scale.set(scale, 1, scale);
+}
+
 function setupJetSortiePass(e, initialDelay = 0, arrival) {
   const tgt = tankRoot.position;
   const sinT = Math.sin(tankRoot.rotation.y), cosT = Math.cos(tankRoot.rotation.y);
@@ -108,7 +120,7 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
 
   e.root.position.set(aimX - dirX * start, pullout + 104 * ((start - 12) / 233) ** 1.35, aimZ - dirZ * start);
   e.root.visible = initialDelay <= 0;
-  e.shadowMesh.visible = initialDelay <= 0;
+  placeJetShadow(e);
   return true;
 }
 
@@ -190,15 +202,7 @@ export function updateJetEnemy(e, dt) {
     ab.scale.set(0.9 + Math.random() * 0.2, abScale, 0.9 + Math.random() * 0.2);
   });
 
-  // Ground-sweeping shadow silhouette (leads slightly ahead for cinematic readability)
-  const shX = wx + e.jetDir.x * 10;
-  const shZ = wz + e.jetDir.z * 10;
-  const shY = sampleTerrainHeight(shX, shZ);
-  e.shadowMesh.visible = p > -185 && p < 175;
-  e.shadowMesh.position.set(shX, shY + 0.26, shZ);
-  e.shadowMesh.rotation.y = yaw;
-  const shScale = THREE.MathUtils.clamp(1.65 - (wy - shY) / 170, 0.75, 1.55);
-  e.shadowMesh.scale.set(shScale, 1, shScale);
+  placeJetShadow(e, yaw);
 
   // 접근음 → 머리 위 통과음 → 이탈음. 파일이 없으면 원본처럼 통과음 하나만 낸다.
   audio.playJetPass(e.jetPass, -p / e.jetSpeed, e.root.position);

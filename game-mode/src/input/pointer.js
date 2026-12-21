@@ -40,6 +40,7 @@ document.querySelectorAll('[data-cam]').forEach(btn => {
     const p = camPresets[btn.dataset.cam];
     tgtYaw = p.yaw; tgtPitch = p.pitch; tgtDist = p.dist;
     tgtLook.set(...p.look);
+    late.cameraPresetChanged?.(p.yaw);
   };
 });
 
@@ -52,7 +53,8 @@ let demoCruise = false, stabilizerOn = true, hullRock = 0;
 Object.defineProperty(late, 'demoCruise', { get: () => demoCruise, set: v => { demoCruise = v; }, enumerable: true });
 Object.defineProperty(late, 'stabilizerOn', { get: () => stabilizerOn, set: v => { stabilizerOn = v; }, enumerable: true });
 Object.defineProperty(late, 'hullRock', { get: () => hullRock, set: v => { hullRock = v; }, enumerable: true });
-const battle = document.body.hasAttribute('data-battle');
+const battle = document.body.matches('[data-battle], [data-battle-setup]');
+const activeBattle = () => !battle || document.body.hasAttribute('data-battle');
 let showSlots = true;
 
 // --- ALTITUDE-ADAPTIVE HYBRID AIMING SYSTEM ---
@@ -138,7 +140,7 @@ function findModuleOwner(obj) {
   return null;
 }
 
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('contextmenu', e => { if (activeBattle()) e.preventDefault(); });
 
 // 손가락마다 따로 읽는다. 캔버스 위의 손가락은 touches 에 들어가고, 한 손가락은 시점·조준, 두 손가락은 확대와 자유시점,
 // 부포를 집은 손가락은 드래그가 끝날 때까지 그 손가락만 따른다. 마우스·펜은 원본 그대로 하나의 포인터로 읽는다.
@@ -151,6 +153,7 @@ const pinchState = () => {
   return { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
 };
 canvas.addEventListener('pointerdown', e => {
+  if (!activeBattle()) return;
   if (e.pointerType === 'touch') {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (touches.size >= 2 && !draggedMod) {
@@ -194,6 +197,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 
 window.addEventListener('pointermove', e => {
+  if (!activeBattle()) return;
   if (e.pointerType === 'touch') {
     const t = touches.get(e.pointerId);
     if (!t) return;                       // 화면 조작 패드 등 캔버스 밖 손가락
@@ -322,6 +326,7 @@ document.getElementById('btn-reset-mods').onclick = () => {
   updateSlotVisuals();
 };
 canvas.addEventListener('wheel', e => {
+  if (!activeBattle()) return;
   e.preventDefault();
   tgtDist = THREE.MathUtils.clamp(tgtDist * Math.exp(e.deltaY * 0.0012), 9.0, 185.0);
 }, { passive: false });

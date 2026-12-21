@@ -40,8 +40,10 @@ export function findHan() {
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const line = value => JSON.stringify(value);
-  const starts = findStarts(), han = findHan();
-  writeFileSync(new URL('../src/battle/starts.json', import.meta.url), '{\n' + Object.entries(starts).map(([id, spot]) => `  ${line(id)}: ${line(spot)}`).join(',\n') + '\n}\n');
+  const startsUrl = new URL('../src/battle/starts.json', import.meta.url);
+  const presets = JSON.parse(readFileSync(startsUrl)), han = findHan();
+  const starts = { ...findStarts(), ...Object.fromEntries(['songjeong', 'taejeon', 'chowol', 'gonjiam'].map(id => [id, presets[id]])) };
+  writeFileSync(startsUrl, '{\n' + Object.entries(starts).map(([id, spot]) => `  ${line(id)}: ${line(spot)}`).join(',\n') + '\n}\n');
   writeFileSync(new URL('../src/battle/han.json', import.meta.url), line(han) + '\n');
   console.log(starts, han.length, readdirSync(strips).length);
 }

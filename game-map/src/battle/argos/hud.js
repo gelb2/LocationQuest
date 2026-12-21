@@ -49,11 +49,10 @@ export function argosHud() {
   };
 }
 
-export function mountArchive(argos, command, signal, autoDrive) {
-  const menu = node('div'), openButton = node('button', '열람 기록'), archive = node('section');
+export function mountArchive(argos, signal, autoDrive) {
+  const archive = node('section');
   const top = node('header'), title = node('h2', 'ARGOS OVERRUN — ZERO-DAY ACCESS LOG');
   const closeButton = node('button', '×'), select = node('select'), scroll = node('div'), page = node('div');
-  menu.id = 'argos-escape';
   archive.id = 'argos-archive';
   archive.setAttribute('aria-labelledby', 'argos-archive-title');
   title.id = 'argos-archive-title';
@@ -61,13 +60,12 @@ export function mountArchive(argos, command, signal, autoDrive) {
   select.setAttribute('aria-label', '장');
   scroll.className = 'argos-page';
   scroll.tabIndex = 0;
-  menu.hidden = archive.hidden = true;
-  menu.append(openButton);
+  archive.hidden = true;
   top.append(title, closeButton, select);
   scroll.append(page);
   archive.append(top, scroll);
-  byId('battle-hud').append(menu, archive);
-  signal.addEventListener('abort', () => { menu.remove(); archive.remove(); }, { once: true });
+  byId('battle-hud').append(archive);
+  signal.addEventListener('abort', () => archive.remove(), { once: true });
 
   let current, lastFocus;
   function fill() {
@@ -90,36 +88,30 @@ export function mountArchive(argos, command, signal, autoDrive) {
   const remember = () => { if (!archive.hidden) argos.read(current, Math.round(scroll.scrollTop)); };
   function open() {
     if (!archive.hidden) return;
-    lastFocus = menu.contains(document.activeElement) ? null : document.activeElement;
+    lastFocus = document.activeElement;
     fill();
-    menu.hidden = true;
     archive.hidden = false;
     autoDrive(true);
     show(argos.state.reading.chapter, argos.state.reading.offset);
     scroll.focus({ preventScroll: true });
   }
   function close() {
+    if (archive.hidden) return;
     remember();
     archive.hidden = true;
     autoDrive(false);
     lastFocus?.focus({ preventScroll: true });
   }
-  openButton.addEventListener('click', open);
   closeButton.addEventListener('click', close);
   select.addEventListener('change', () => show(Number(select.value), 0));
   scroll.addEventListener('scroll', remember, { passive: true });
   addEventListener('keydown', event => {
-    if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
+    if (archive.hidden || event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
+    event.stopImmediatePropagation();
     if (event.code === 'Escape') {
-      if (archive.hidden && command.stage) return;
-      event.preventDefault(); event.stopImmediatePropagation();
-      if (event.repeat) return;
-      if (!archive.hidden) close();
-      else {
-        menu.hidden = !menu.hidden;
-        if (!menu.hidden) openButton.focus();
-      }
-    } else if (!archive.hidden || !menu.hidden) event.stopImmediatePropagation();
+      event.preventDefault();
+      if (!event.repeat) close();
+    }
   }, { capture: true, signal });
-  return { open, unlock() { if (!archive.hidden) fill(); } };
+  return { open, close, unlock() { if (!archive.hidden) fill(); } };
 }

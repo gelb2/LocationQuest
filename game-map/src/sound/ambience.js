@@ -12,7 +12,18 @@ const soundOn = () => {
 const told = detail => window.dispatchEvent(new CustomEvent('lq:cue', { detail }));
 
 // 전투를 켠 지도는 전투의 소리만 낸다(battle/index.js).
-const battle = new URLSearchParams(location.search).has('battle');
+let battle = new URLSearchParams(location.search).has('battle');
+addEventListener('lq:mode-sound', ({ detail: { next, seconds } }) => {
+  battle = next;
+  if (outlet) {
+    const now = context.currentTime, gain = outlet.gain;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(battle ? 0 : underMusic ? .2 : 1, now + seconds);
+  }
+  if (!battle) wake();
+  else setTimeout(update, seconds * 1000);
+});
 
 function wake() {
   if (battle || !soundOn()) return;
@@ -38,10 +49,10 @@ function shown() {
 }
 
 // 음악 플레이어가 곡을 트는 동안 배경 소리를 14dB 낮춘다(게임 효과음도 같다, game-mode/src/audio/index.js).
-addEventListener('lq:music-playing', ({ detail }) => { underMusic = detail; outlet?.gain.setTargetAtTime(detail ? .2 : 1, context.currentTime, .15); });
+addEventListener('lq:music-playing', ({ detail }) => { underMusic = detail; outlet?.gain.setTargetAtTime(battle ? 0 : detail ? .2 : 1, context.currentTime, .15); });
 
 async function update() {
-  const now = shown(), wanted = soundOn() && woken && !calm.matches && !document.hidden && now.open && now.time;
+  const now = shown(), wanted = !battle && !document.body.hasAttribute('data-boot') && soundOn() && woken && !calm.matches && !document.hidden && now.open && now.time;
   const id = wanted ? now.time + ' ' + now.region : '';
   if ((playing?.id ?? '') === id) return;
   playing?.scene.stop();

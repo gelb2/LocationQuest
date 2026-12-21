@@ -28,6 +28,7 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
       draw(stage, entries, '명령');
     },
     close,
+    openAt(direction) { close(); this.open(); this.direction(direction); },
     release() { if (stage === 1 || stage === 2) close(); },
     direction(direction, repeat = false) {
       if (repeat) return;
@@ -38,7 +39,7 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
         draw(stage, entry.choices, entry.label, entry.value());
       } else if (stage === 2) {
         const choice = entry.choices[direction];
-        if (!choice || choice.available && !choice.available()) return;
+        if (!choice) return;
         stage = choice.list ? weaponStage : 3;
         choice.run?.();
         draw(stage, entry.choices, entry.label, choice.value, direction);
@@ -53,7 +54,8 @@ let paint = () => {};
 let moveWeapon = () => {};
 export const command = makeCommand((...args) => paint(...args), direction => moveWeapon(direction));
 
-export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, archive) {
+export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation, archive) {
+  const { presets, set, plans } = navigation;
   const hud = document.getElementById('battle-hud');
   const menu = document.createElement('div');
   menu.id = 'battle-command'; menu.hidden = true;
@@ -62,9 +64,11 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   menu.append(center);
   const cells = {};
   for (const direction of directions) {
-    const cell = document.createElement('div');
+    const cell = document.createElement('button');
+    cell.type = 'button';
     cell.className = 'command-cell'; cell.dataset.direction = direction;
     cell.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg><b></b><small></small>';
+    cell.addEventListener('click', () => command.direction(direction));
     cells[direction] = cell;
     menu.append(cell);
   }
@@ -112,7 +116,11 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     menu.classList.toggle('weapon-mode', stage === weaponStage);
     list.hidden = stage !== weaponStage;
     button.classList.toggle('active', stage !== 0);
-    if (!stage) return;
+    if (!stage) {
+      menu.removeAttribute('data-paused');
+      pause(false);
+      return;
+    }
     if (stage === 3 || stage === weaponStage) useHint('battle-hint-command');
     if (stage === weaponStage) {
       selectWeapon(0);
@@ -122,9 +130,9 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     center.textContent = title;
     for (const direction of directions) {
       const cell = cells[direction], option = stage === 1 ? options.get(direction) : options[direction];
-      cell.hidden = !option || Boolean(option.available && !option.available());
-      if (cell.hidden) continue;
-      cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current !== undefined && current === option.value);
+      cell.hidden = !option;
+      if (!option) continue;
+      cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current === option.value);
       cell.querySelector('b').textContent = option.label;
       cell.querySelector('small').textContent = stage === 1 ? option.value() : option.detail ?? '';
     }
@@ -133,6 +141,13 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   const choice = (label, value, run) => ({ label, value, run });
   const fires = { up: 'both', right: 'ground', left: 'air' };
   const fireLabels = { both: '전부', ground: '지상', air: '공중', mixed: '무기별' };
+  command.add('up', {
+    label: '목적지', value: () => plans ? plans.find(plan => plan.id === navigation.activePlan)?.label ?? '신림동' : field.navigation.stops.at(-1)?.name ?? '',
+    choices: plans ? {
+      ...Object.fromEntries(plans.map((plan, i) => [directions[i], choice(plan.label, plan.label, () => navigation.follow(plan))])),
+      left: choice('큰 지도', '큰 지도', navigation.open),
+    } : Object.fromEntries(directions.map((direction, i) => [direction, choice(presets[i].name, presets[i].name, () => set([presets[i]]))])),
+  });
   command.add('right', {
     label: '사격', value: () => fireLabels[targetMode()],
     choices: {
@@ -145,7 +160,9 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     choices: {
       up: choice('자동', '자동', () => field.lockDrive(false)),
       down: choice('직접', '직접', () => field.lockDrive(true)),
-      right: { label: '열람 기록', run: archive, available: () => Boolean(archive) && document.body.dataset.device === 'phone' },
+      right: choice('도시 복구', '', restore),
+      left: { label: '열람 기록', run() { pause(false); archive(); },
+        available: () => menu.hasAttribute('data-paused') || document.body.dataset.device === 'phone' },
     },
   });
   const cameraChoices = { up: ['초고도', 'aerial'], left: ['전면', 'hero'], right: ['포수', 'gunner'] };
@@ -158,21 +175,31 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
 
   let tab = false, finger = null, x, y;
   const captured = new Set();
-  const nativeTab = () => document.body.hasAttribute('data-battle-lab') || document.querySelector('.music-player:not([hidden]) .music-list:not([hidden])');
+  const nativeTab = () => document.body.hasAttribute('data-battle-lab') || document.querySelector('#battle-navigation[open], .music-player:not([hidden]) .music-list:not([hidden])');
   addEventListener('keydown', event => {
     const { code, repeat } = event;
+    if (hud.hidden) return;
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+    if (document.getElementById('battle-navigation')?.open) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     if (command.stage === weaponStage && (code === 'Tab' || code === 'Escape')) {
       event.preventDefault(); event.stopImmediatePropagation();
       if (!repeat) command.close();
       return;
     }
+    if (code === 'Escape' && !nativeTab()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (repeat) return;
+      if (menu.hasAttribute('data-paused')) command.close();
+      else { command.close(); menu.dataset.paused = ''; command.open(); command.direction('down'); pause(true); }
+      return;
+    }
     if (code === 'Tab') {
-      if (nativeTab()) return;
+      if (nativeTab() || event.shiftKey || event.target.id === 'mode-switch') return;
       event.preventDefault();
       if (!repeat && finger === null) { tab = true; command.open(); }
-    } else if ((tab || command.stage === weaponStage) && arrows[code]) {
+    } else if ((tab || menu.hasAttribute('data-paused') || command.stage === weaponStage) && arrows[code]) {
       event.preventDefault(); event.stopImmediatePropagation();
       if (!repeat) captured.add(code);
       command.direction(arrows[code], repeat);
@@ -185,7 +212,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     if (captured.delete(event.code)) event.stopImmediatePropagation();
     if (event.code === 'Tab' && tab) { tab = false; command.release(); }
   }, true);
-  addEventListener('blur', () => { tab = false; finger = null; captured.clear(); command.close(); });
+  function reset() { tab = false; finger = null; captured.clear(); command.close(); }
+  addEventListener('blur', reset);
   button.addEventListener('pointerdown', event => {
     if (finger !== null || tab || event.button !== 0) return;
     event.preventDefault();
@@ -203,4 +231,5 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, event => {
     if (finger === event.pointerId) { finger = null; command.release(); }
   });
+  return reset;
 }

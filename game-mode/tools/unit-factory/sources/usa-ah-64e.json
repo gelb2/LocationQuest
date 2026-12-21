@@ -55,5 +55,22 @@
       "author": "Tomás Del Coro from Las Vegas, Nevada, USA",
       "sha256": "681fde8142539a25ae5dd158e68b57041725c47c64d8e21ff59c60774180f97a"
     }
-  ]
+  ],
+  "sideSurvey": {
+    "photo": {
+      "title": "File:FRBR 240726 AH-64E Apache Guardian ZM713 03.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File%3AFRBR_240726_AH-64E_Apache_Guardian_ZM713_03.jpg",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "author": "Oren Rozen",
+      "sha256": "35f21d5b1aca4a7e3e0d380a9be6f6d6d1729518e4dd7f08ba936150d0e6c352"
+    },
+    "notes": "도면에서 착륙면과 축척을 잡고 회전하는 로터를 외곽에서 뺐다.",
+    "drawing": {
+      "page": "https://assets.publishing.service.gov.uk/media/699dbf47c497bac082bc75a3/701_AH-64E__Army_.pdf#page=2",
+      "author": "영국 군용항공청",
+      "licence": "영국 정부 공개 문서, 보잉 3면도.",
+      "sha256": "6ae59379b62f0be39524b275805468388806f17c3064ef97cd9d9007d1bebb7e"
+    }
+  }
 }

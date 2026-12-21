@@ -1,3 +1,4 @@
+import { instanceDither, stepLod } from './lod.js';
 import * as THREE from 'three';
 import { hashId, treeForm } from '../mapped/spatial.js';
 import { treeSpecies } from '../mapped/woodland.js';
@@ -153,8 +154,8 @@ const facing = shadow => `
   treeGrainOut = spot;`}
   gl_Position = projectionMatrix * mvPosition;
   // The modelled trees around the eye take the place of these: over the last ${band} m of their reach the two are dithered on the screen.
-  ${shadow ? `if (distance(own.xz, nearTrees.xy) < nearTrees.z - ${(band / 2).toFixed(2)}) gl_Position = vec4(2., 2., 2., 1.);`
-    : `treeFadeOut = nearTrees.z > 0. ? smoothstep(nearTrees.z - ${band.toFixed(2)}, nearTrees.z, distance(foot.xz, cameraPosition.xz)) : 1.;
+  ${shadow ? `if (!treeTankLOD && distance(own.xz, nearTrees.xy) < nearTrees.z - ${(band / 2).toFixed(2)}) gl_Position = vec4(2., 2., 2., 1.);`
+    : `treeFadeOut = nearTrees.z > 0. && !treeTankLOD ? smoothstep(nearTrees.z - ${band.toFixed(2)}, nearTrees.z, distance(foot.xz, cameraPosition.xz)) : 1.;
   if (treeFadeOut <= 0.) gl_Position = vec4(2., 2., 2., 1.);`}`;
 const farPixel = `
   // The two nearest sides and the two nearest heights are blended.
@@ -167,11 +168,11 @@ const farPixel = `
     crownPicture += seen * (high == 0 ? 1. - fract(treeUv.z) : fract(treeUv.z));
   }`;
 
-function farMaterial(target, nearTrees, shadow, sharp) {
+function farMaterial(target, nearTrees, tankLOD, shadow, sharp) {
   const material = shadow ? new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ roughness: .95, alphaTest: .36, alphaToCoverage: sharp, side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { treePictures: { value: target }, nearTrees: { value: nearTrees }, ...palette });
-    shader.vertexShader = `attribute float treeKind; varying vec4 treeUv; varying float treeKindOut; uniform vec3 nearTrees;
+    Object.assign(shader.uniforms, { treePictures: { value: target }, nearTrees: { value: nearTrees }, treeTankLOD: tankLOD, ...palette });
+    shader.vertexShader = `attribute float treeKind; varying vec4 treeUv; varying float treeKindOut; uniform vec3 nearTrees; uniform bool treeTankLOD;
       ${shadow ? '' : `uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${placeHash}`}
       ` + shader.vertexShader.replace('#include <project_vertex>', facing(shadow));
     shader.fragmentShader = `varying vec4 treeUv; varying float treeKindOut; uniform sampler2D treePictures; ${handOver}
@@ -236,10 +237,10 @@ export function treeKit(renderer) {
 function leafMaterial(kind, textures) {
   const material = new THREE.MeshStandardMaterial({ ...textures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide, roughness: .78, alphaToCoverage: true });
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { sway, treeKind: { value: kind }, ...palette });
+    Object.assign(shader.uniforms, { sway, treeKind: { value: kind }, treeTankLOD: treeMode, ...palette });
     shader.vertexShader = `uniform float sway, treeKind; uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut;
       ${placeHash}
-      ${fadeIn}
+      ${fadeVertex}
       ` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float breeze = sway * 1.3 + instanceMatrix[3].x * .21 + position.y * 4.;
       transformed.xz += vec2(sin(breeze), cos(breeze * .8)) * .022 * position.y;
@@ -271,7 +272,8 @@ function barkMaterial(kind) {
   const material = new THREE.MeshStandardMaterial({ color: barkTones[kind], roughness: .95 });
   material.onBeforeCompile = shader => {
     shader.uniforms.season = seasonUniform;
-    shader.vertexShader = fadeIn + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + fadeInAt);
+    shader.uniforms.treeTankLOD = treeMode;
+    shader.vertexShader = fadeVertex + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + fadeInAt);
     shader.fragmentShader = `uniform float season; ${fadeIn} ${handOver}\n` + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + fadeOut).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       float treeGrain = 0.;
       ${snowOn}`);
@@ -280,10 +282,11 @@ function barkMaterial(kind) {
   return material;
 }
 
-const sway = { value: 0 };
+const sway = { value: 0 }, treeMode = { value: false };
 // A modelled tree fades out by the dither over the last metres of its reach, where its picture fades in.
 const fadeIn = 'varying float treeFadeIn;\n';
-const fadeInAt = `treeFadeIn = smoothstep(${reach - band}., ${reach}., distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz, cameraPosition.xz));`;
+const fadeVertex = 'uniform bool treeTankLOD;\n' + fadeIn;
+const fadeInAt = `treeFadeIn = treeTankLOD ? 0. : smoothstep(${reach - band}., ${reach}., distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz, cameraPosition.xz));`;
 const fadeOut = 'if (treeFadeIn > 0. && treeFadeIn > handDither()) discard;';
 
 /** Every tree of the map. Trees near the eye are modelled, the rest are one picture each. `rowsOfTrees` holds x, y, z, spread, height, turn, variant (the kind) and tint. */
@@ -292,8 +295,11 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   kit ??= treeKit(renderer);
   const { models, target } = kit;
   const nearTrees = new THREE.Vector3(0, 0, -1), ahead = new THREE.Vector3(), around = new THREE.Vector2(), eyeAt = new THREE.Vector3();
-  const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, false, true), rowsOfTrees.length);
-  far.customDepthMaterial = farMaterial(target, nearTrees, true);
+  const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, treeMode, false, true), rowsOfTrees.length);
+  far.customDepthMaterial = farMaterial(target, nearTrees, treeMode, true);
+  const distantDither = new THREE.InstancedBufferAttribute(new Float32Array(rowsOfTrees.length), 1);
+  far.geometry.setAttribute('lodDither', distantDither);
+  instanceDither(far.material);
   far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
   const model = new THREE.Object3D(), tint = new THREE.Color(), bounds = new THREE.Box2();
   const lit = [];
@@ -333,7 +339,13 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   let roomy = false;
   const pools = models.map(({ wood, leaves }, kind) => {
     return [[wood, kit.barks[kind]], [leaves, kit.leaves[kind]]].map(([geometry, material]) => {
-      const mesh = new THREE.InstancedMesh(geometry, material, 1);
+      const body = new THREE.BufferGeometry();
+      body.setIndex(geometry.index);
+      for (const [name, attribute] of Object.entries(geometry.attributes)) body.setAttribute(name, attribute);
+      body.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(1), 1));
+      const mesh = new THREE.InstancedMesh(body, material, 1);
+      mesh.name = geometry === wood ? 'Near tree trunks' : 'Near trees';
+      instanceDither(material);
       mesh.count = 0;
       mesh.frustumCulled = false;
       mesh.castShadow = mesh.receiveShadow = true;
@@ -344,7 +356,8 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
     });
   });
 
-  let depth = 36, clearCrowns = false;
+  let depth = 36, clearCrowns = false, fighting = false, fading = false, states;
+  const counts = new Int32Array(kinds), slots = new Int32Array(kinds), center = new THREE.Vector2();
   return {
     /** 전투에서 한 점 둘레의 나무를 쓰러뜨릴 때 그 자리를 비우고 나무의 줄을 준다. */
     fell(test, [nx, nz, near] = [0, 0, Infinity]) {
@@ -368,9 +381,11 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
     },
     kit,
     dispose() { if (stopLight) stopLight(); if (own) kit.dispose(); far.material.dispose(); far.customDepthMaterial.dispose(); },
-    update(camera, seconds) {
+    update(camera, seconds, tank, time = seconds) {
       sway.value = seconds;
-      const { x, z } = camera.position, close = camera.isPerspectiveCamera;
+      const battle = Boolean(tank);
+      treeMode.value = battle;
+      const { x, z } = tank ?? camera.position, close = camera.isPerspectiveCamera;
       // The air of the season moves with the eye, once a frame for every planting of the kit.
       const air = kit.weather.points;
       if (!air.parent && group.parent) group.parent.add(air);
@@ -379,23 +394,32 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         air.parent.worldToLocal(group.localToWorld(eyeAt.copy(camera.position)));
         kit.weather.update(eyeAt, seconds);
       }
-      const still = close === nearTrees.z > 0 && (!close || Math.hypot(x - around.x, z - around.y) < 7);
+      const still = battle === fighting && !fading && close === nearTrees.z > 0 && (!close || Math.hypot(x - around.x, z - around.y) < (battle ? 2 : 7));
+      if (battle !== fighting) {
+        distantDither.array.fill(0); distantDither.needsUpdate = true;
+        slots.fill(0);
+        if (states) for (const state of states) state.time = undefined;
+      }
+      fighting = battle;
       // The hand-over follows the eye every frame; the modelled trees are chosen again after it moves 7 m.
       nearTrees.set(x, z, close ? reach : -1);
       if (still) return;
       around.set(x, z);
       if (!roomy) {
-        if (!close || bounds.distanceToPoint(new THREE.Vector2(x, z)) >= reach) return;
+        if (!close || bounds.distanceToPoint(center.set(x, z)) >= reach * (battle ? 1.075 : 1)) return;
         roomy = true;
         pools.forEach((pool, kind) => {
           const capacity = Math.max(1, rowsOfTrees.filter(row => row.variant === kind).length);
           for (const mesh of pool) {
             mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
             mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
+            mesh.geometry.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1));
           }
         });
       }
-      const counts = new Array(kinds).fill(0);
+      counts.fill(0);
+      fading = false;
+      if (battle) states ??= rowsOfTrees.map(() => ({ near: false, fade: 0 }));
       camera.getWorldDirection(ahead);
       // A tree right before the eye would hide the place it looks at.
       const inSight = row => {
@@ -403,15 +427,30 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         return away > -5 && away < depth + (clearCrowns ? row.spread : 0) && Math.abs(dx * ahead.z - dz * ahead.x) < 4 + row.spread && row.y + row.height > camera.position.y + ahead.y * away - 3;
       };
       if (close) rowsOfTrees.forEach((row, index) => {
-        if (row.felled || Math.hypot(row.x - x, row.z - z) >= reach + 8 || inSight(row)) return;
+        if (row.felled) return;
+        const distance = Math.hypot(row.x - x, row.z - z), state = battle && states[index];
+        const blend = battle ? stepLod(state, distance, reach, time) : 0;
+        if (battle) {
+          distantDither.array[index] = -1 - blend;
+          fading ||= blend !== Number(state.near);
+          if (blend <= 0) return;
+        } else if (distance >= reach + 8 || inSight(row)) return;
         const [wood, leaves] = pools[row.variant];
-        for (const mesh of pools[row.variant]) mesh.instanceMatrix.array.set(placing.subarray(index * 16, index * 16 + 16), counts[row.variant] * 16);
+        for (const mesh of pools[row.variant]) {
+          mesh.instanceMatrix.array.set(placing.subarray(index * 16, index * 16 + 16), counts[row.variant] * 16);
+          mesh.geometry.attributes.lodDither.array[counts[row.variant]] = battle ? 1 + blend : 0;
+        }
         wood.setColorAt(counts[row.variant], tint.set('#fff'));
         leaves.setColorAt(counts[row.variant], crown(row));
         counts[row.variant]++;
       });
+      if (battle) distantDither.needsUpdate = true;
       pools.forEach((pool, kind) => pool.forEach(mesh => {
-        mesh.count = counts[kind];
+        mesh.geometry.attributes.lodDither.needsUpdate = true;
+        const count = counts[kind], capacity = mesh.instanceMatrix.count;
+        slots[kind] = battle ? Math.max(slots[kind], Math.min(capacity, Math.ceil(count / 8) * 8)) : count;
+        mesh.count = slots[kind];
+        for (let i = count; i < mesh.count; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
         mesh.visible = mesh.count > 0;
         mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
       }));

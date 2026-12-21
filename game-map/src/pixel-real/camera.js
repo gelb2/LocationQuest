@@ -41,6 +41,7 @@ export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds, fe
     return 0;
   }
   return {
+    looking: () => focus ?? center,
     snapshot() {
       const metres = steps[at()], target = focus ?? center, project = pixelProjection(metres), [x, y] = project(...target, ground(...target));
       const left = x - canvas.width / 2, top = y - canvas.height / 2;

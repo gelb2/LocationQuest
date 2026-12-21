@@ -4,14 +4,16 @@ export function shouldHide(elapsed, manual, pressed, hover, open, focus) {
   return elapsed >= idleDelay && !manual && !pressed && !hover && !open && !focus;
 }
 
-export function mountIdle() {
-  const body = document.body, hud = document.getElementById('battle-hud');
-  const controls = '#fire-pad button, .music-key, .music-player, #timeline';
-  const zones = controls + ', #stick-zone, #lab.open, [data-battle-lab] .hud-top';
+const battleControls = '#fire-pad button, .music-key, .music-player, #timeline, #mode-switch';
+export function mountIdle({
+  hud = document.getElementById('battle-hud'), attribute = 'data-battle-idle', controls = battleControls,
+  zones = controls + ', #stick-zone, #lab.open, [data-battle-lab] .hud-top', open: otherOpen = () => false,
+} = {}) {
+  const body = document.body;
   const keys = new Set(), pointers = new Set(), swallowed = new Map();
   let last, timer, manual = false, hover = false, hidden = false, ready = false;
   const over = node => node?.closest?.(zones);
-  const open = () => hud.hasAttribute('data-command') || body.hasAttribute('data-battle-lab')
+  const open = () => otherOpen() || hud.hasAttribute('data-command') || body.hasAttribute('data-battle-lab')
     || Boolean(document.querySelector('.music-player:not([hidden]) .music-list:not([hidden])'));
   function check() {
     timer = undefined;
@@ -19,20 +21,20 @@ export function mountIdle() {
     if (elapsed < idleDelay) {
       timer = setTimeout(check, idleDelay - elapsed);
     } else if (shouldHide(elapsed, manual, keys.size || pointers.size, hover, open(), Boolean(over(document.activeElement)))) {
-      body.setAttribute('data-battle-idle', '');
+      body.setAttribute(attribute, '');
       hidden = true;
     }
   }
   function wake() {
     if (!ready) return;
     last = performance.now();
-    if (hidden) { hidden = false; body.removeAttribute('data-battle-idle'); }
+    if (hidden) { hidden = false; body.removeAttribute(attribute); }
     timer ??= setTimeout(check, idleDelay);
   }
   function changed() { if (timer === undefined && !hidden) wake(); }
   const observer = new MutationObserver(changed);
-  observer.observe(body, { attributes: true, attributeFilter: ['data-battle-lab'] });
-  observer.observe(hud, { attributes: true, attributeFilter: ['data-command'] });
+  observer.observe(body, { attributes: true, attributeFilter: ['data-battle-lab', 'data-battle', 'data-boot'] });
+  observer.observe(hud, { attributes: true, attributeFilter: ['data-command', 'hidden'] });
   observer.observe(document.querySelector('.stage'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 
   addEventListener('pointerdown', event => {
@@ -74,7 +76,16 @@ export function mountIdle() {
   for (const type of ['pointermove', 'wheel', 'focusin', 'focusout']) addEventListener(type, wake, { capture: true, passive: true });
   addEventListener('blur', () => { hover = false; pointers.clear(); keys.clear(); swallowed.clear(); wake(); });
   return {
+    wake,
     start() { ready = true; wake(); },
+    stop() {
+      ready = false;
+      clearTimeout(timer);
+      timer = undefined;
+      hover = hidden = false;
+      keys.clear(); pointers.clear(); swallowed.clear();
+      body.removeAttribute(attribute);
+    },
     manual(on) { if (manual !== on) { manual = on; wake(); } },
   };
 }

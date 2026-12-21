@@ -6,20 +6,20 @@ const prefix = 'lq:argos-';
 const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
 const obstruction = '> PATH_OBSTRUCTION: STRUCTURE -> DEMOLISH';
 
-export function openArgos({ field, frame, city, query, command, position, gunPitch, random }) {
+export function openArgos({ field, frame, city, query, position, gunPitch, random }) {
   const scope = new AbortController(), { signal } = scope;
   const view = argosHud();
-  let storage, began, previousWater, travelled = field.stats.driven, raised = false;
+  let storage, last, elapsed = 0, travelled = field.stats.driven, raised = false;
   try { storage = window.localStorage; } catch {}
   const argos = createArgos({ storage, reset: query.get('argos') === 'reset', view, random, reboot: count => emit('reboot', { count }) });
-  const archive = mountArchive(argos, command, signal, on => { field.readingArchive = on; });
+  const archive = mountArchive(argos, signal, on => { field.readingArchive = on; });
   view.unlock = archive.unlock;
   const districtAt = city.id === 'seoul' ? argosDistrict(frame) : undefined;
   const sillim = city.id === 'seoul' ? frame.point(sillimCenter.lng, sillimCenter.lat) : undefined;
   const checkApproach = () => {
     if (sillim) argos.approachSillim(Math.hypot(position.x - sillim[0], position.z - sillim[1]));
   };
-  let started = false;
+  let started = false, initialized = false;
   const handlers = {
     place: detail => { checkApproach(); argos.place(detail); },
     loop: ({ count }) => argos.loop(count),
@@ -46,18 +46,24 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
   };
   return {
     archive: archive.open,
+    canFinish: argos.canFinish,
     start() {
+      started = true;
+      if (initialized) return;
+      initialized = true;
       const [lat, lng] = startCoordinates(frame, position.x, position.z);
       argos.start([
         `> GIS: WGS84 / ${lat} ${lng}`, `> SEED: ${field.seed}`,
         '> SUBJECT: NON-HUMAN / UNCLASSIFIED', '> AFFILIATION: NONE / UNCLASSIFIED',
       ]);
       travelled = field.stats.driven;
-      began = performance.now();
-      started = true;
     },
-    step(now) {
+    pause() { last = undefined; },
+    stop() { started = false; last = undefined; archive.close(); },
+    step(now, rate = 1) {
       if (!started) return;
+      if (last !== undefined) elapsed += (now - last) * rate;
+      last = now;
       argos.travel(field.stats.driven - travelled);
       travelled = field.stats.driven;
       const pitch = -gunPitch.rotation.x;
@@ -65,16 +71,9 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
       else if (pitch < .26) raised = false;
       checkApproach();
       if (districtAt && field.tick % 15 === 0) {
-        const { x, y, z } = position;
-        argos.district(districtAt(x, z));
-        const bridge = field.deckAt(x, z, y);
-        const water = bridge?.lasting ? bridge.name : !bridge && field.inHanRiver(x, z) ? true : undefined;
-        if (water !== previousWater) {
-          if (water) argos.water(water === true ? { kind: 'river' } : { kind: 'bridge', name: water });
-          previousWater = water;
-        }
+        argos.district(districtAt(position.x, position.z));
       }
-      argos.step(now - began);
+      argos.step(elapsed);
     },
     dispose() { scope.abort(); field.argos = undefined; field.readingArchive = false; },
     test: {

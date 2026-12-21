@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 전투가 밟는 땅. 지도 조각의 고도·다리 진입 경사·물을 1.5m 격자로 물을 때마다 적어 두고, 그 위에 다리 상판과 잔해를 더한다.
-import { areaIndex } from '../mapped/area-index.js';
+import { shoreline } from '../mapped/shoreline.js';
+import { areaIndex, boxIndex } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { waterLevel } from '../mapped/water-level.js';
@@ -57,10 +58,22 @@ export function wireGround(world) {
     let grid = grids.get(tile);
     if (!grid) {
       const { water } = tile.data.surface, areas = new Map(water.map(item => [item, areaOf(item.ring)])), at = areaIndex(water);
-      let level;
+      let level, shore;
       grids.set(tile, grid = {
         heights: new Float32Array(count * count).fill(NaN), wet: new Uint8Array(count * count).fill(255),
-        waterAt: at,
+        at,
+        bank(x, z) {
+          shore ??= boxIndex(shoreline(water, tile.data.manifest.bounds).map(({ a, b }) =>
+            [Math.min(a[0], b[0]) - 6, Math.min(a[1], b[1]) - 6, Math.max(a[0], b[0]) + 6, Math.max(a[1], b[1]) + 6, a, b]));
+          let nearest = 36;
+          for (const [, , , , a, b] of shore(x, z)) {
+            const dx = b[0] - a[0], dz = b[1] - a[1], length = dx * dx + dz * dz;
+            const along = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (length || 1)));
+            nearest = Math.min(nearest, (x - a[0] - dx * along) ** 2 + (z - a[1] - dz * along) ** 2);
+          }
+          return Math.sqrt(nearest);
+        },
+        hanAt(x, z) { return at(x, z)?.sourceId === river; },
         wetAt(x, z) { const item = at(x, z); return !item ? 0 : item.role === 'surface' || item.sourceId === river || areas.get(item) > wideBrook ? 1 : 2; },
         level(x, z) { level ??= waterLevel(tile.data); return level(x, z); },
       });
@@ -73,7 +86,7 @@ export function wireGround(world) {
     if (h === h) return h;
     const x = col * pitch - half, z = row * pitch - half, wet = grid.wet[at] = grid.wetAt(x, z);
     h = tile.roadAt(x, z);
-    if (wet) h = Math.min(h, grid.level(x, z) - (wet === 1 ? riverDepth : brookDepth));
+    if (wet) h = Math.min(h, (grid.hanAt(x, z) ? tile.water(x, z) : grid.level(x, z)) - (wet === 1 ? riverDepth : brookDepth));
     return grid.heights[at] = h;
   }
   /** 지금 서 있는 조각, 없으면 지도가 아는 가장 가까운 땅. */
@@ -93,11 +106,26 @@ export function wireGround(world) {
     land, gap, touch, cellOf, slabs: [], ruins: [],
     /** 조각이 다 서기 전의 땅에는 들어가지 않는다. */
     ready2(x, z) { return Boolean(tileAt(x, z)?.buildingAt); },
-    inHanRiver(x, z) {
+    hanAt(x, z) {
       const tile = tileAt(x, z);
-      return tile && gridOf(tile).waterAt(x - tile.offset[0], z - tile.offset[1])?.sourceId === river;
+      return tile && gridOf(tile).hanAt(x - tile.offset[0], z - tile.offset[1]);
     },
-    /** 0 마른 땅, 1 건널 수 없는 물, 2 좁은 도랑. */
+    waterY(x, z) {
+      const tile = tileAt(x, z);
+      if (!tile) return undefined;
+      const a = x - tile.offset[0], b = z - tile.offset[1], grid = gridOf(tile);
+      return grid.hanAt(a, b) ? tile.water?.(a, b) ?? grid.level(a, b) : grid.level(a, b);
+    },
+    waterDepth(x, z) {
+      const tile = tileAt(x, z);
+      if (!tile) return -1;
+      const grid = gridOf(tile), a = x - tile.offset[0], b = z - tile.offset[1], body = grid.at(a, b);
+      if (!body) return -1;
+      const level = body.sourceId === river ? tile.water?.(a, b) ?? grid.level(a, b) : grid.level(a, b);
+      if (field.deckAt(x, z, level + .15)) return -1;
+      return Math.max(0, Math.min(level - land(x, z), grid.bank(a, b) * .38));
+    },
+    /** 0 마른 땅, 1 강, 2 좁은 도랑. */
     water(x, z) {
       const tile = tileAt(x, z);
       if (!tile) return 0;

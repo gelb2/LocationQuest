@@ -78,7 +78,7 @@ export function tileFrame(index, region) {
     const [east, northing] = epsg5186(longitude, latitude);
     return [east - east0, north0 - northing];
   };
-  return { size, half, middle, at, level, around, shift, point };
+  return { size, half, middle, at, level, around, shift, point, easting: x => x + east0 };
 }
 
 /** The name of the neighbourhood under a scene point: a course region inside its frame, else the administrative dong, else ''. */

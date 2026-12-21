@@ -10,7 +10,7 @@ export function regionLight(time, { along: [x, z] = [-.67, -.74], shift = 0, rai
   const sun = { ...profile.sun, ...own.sun }, height = (sun.height + raise) * Math.PI / 180;
   sun.turn = Math.atan2(z, x) - (sun.side + shift) * Math.PI / 180;
   sun.position = [Math.cos(sun.turn) * Math.cos(height), Math.sin(height), Math.sin(sun.turn) * Math.cos(height)];
-  return { ...profile, ...namedLamps(time), full: Number(time === 'day'), ...(own.exposure && { exposure: own.exposure }), sun, sky: { ...profile.sky, ...own.sky } };
+  return { ...profile, waterDusk: Number(time === 'dusk'), ...namedLamps(time), full: Number(time === 'day'), ...(own.exposure && { exposure: own.exposure }), sun, sky: { ...profile.sky, ...own.sky } };
 }
 
 export function projectShadow(x,z,height,[sunX,sunY,sunZ]){
@@ -75,5 +75,14 @@ export function sunLight(clock, { above = false } = {}) {
   // Polished surfaces mirror a sky drawn again for each half degree of the sun's height and 2° of its bearing (world-real/lighting.js).
   // Shade under trees and buildings keeps the sky's light: by day the shadow takes 62% of the sun; a low sun throws long shadows over nearly everything, so near the horizon and under the moon 50%.
   const shadow = altitude < mark ? .5 : .5 + .12 * smooth(mark, 22, altitude);
-  return { ...profile, sun, sky, shadow, lamps: name === 'dusk' || name === 'night', ...lampLight(altitude, morning), full: morning ? smooth(16, 20, altitude) : smooth(6, 10, altitude), name, clock, key: `${above ? 'above' : 'eye'}:${altitude < -6 ? 'moon' : Math.round(altitude * 2) + ':' + Math.round(azimuth / 2)}` };
+  const waterDusk = name === 'dusk' ? smooth(-6, 0, altitude) * (1 - smooth(7, 16, altitude)) : 0;
+  const duskBalance = !morning ? smooth(-3, 0, altitude) * (1 - smooth(5, 8, altitude)) : 0;
+  return { ...profile, sun, sky, shadow, waterDusk, duskBalance, lamps: name === 'dusk' || name === 'night', ...lampLight(altitude, morning), full: morning ? smooth(16, 20, altitude) : smooth(6, 10, altitude), name, clock, key: `${above ? 'above' : 'eye'}:${altitude < -6 ? 'moon' : Math.round(altitude * 2) + ':' + Math.round(azimuth / 2)}` };
+}
+
+export function balanceMapDusk(profile) {
+  const weight = profile.duskBalance;
+  if (!weight) return;
+  profile.sun.color = mix(profile.sun.color, '#ffe7cd', .38 * weight);
+  profile.sky.intensity += .18 * weight;
 }
