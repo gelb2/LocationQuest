@@ -6,6 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { dedupeRing } from '../../../src/mapped/building-settings.js';
 import { faces } from '../../../src/world-real/jongno/facade-kit.js';
 import { judge, namesOf } from './linking.mjs';
+import { readApproved, checkModels } from '../looks/proof.mjs';
 import { inZone } from './zone-items.mjs';
 
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(' '); return [key, rest.join(' ') || true]; })), here = new URL('.', import.meta.url).pathname;
@@ -51,7 +52,7 @@ export function candidates(item, all, taken, seen = {}) {
 const presets = new Map(read(join(here, '../../../src/world-real/factory/presets.json')).presets?.map(p => [p.id, p]) ?? read(join(here, '../../../src/world-real/factory/presets.json')).map(p => [p.id, p]));
 // 생김새(looks): 손으로 사진을 보고 적은 landmarks/looks.json 위에, 사진 단계가 구역마다 적은 F/looks/<구역>.looks.json이 덮고, 호출한 쪽이 넘긴 값(opts.looks)이 다시 덮는다. 벽은 skin으로, 나머지는 look으로 넘긴다.
 const looks0 = existsSync(join(here, 'looks.json')) ? read(join(here, 'looks.json')) : {};
-const looksFor = (zone, extra) => { const file = join(F, 'looks', zone + '.looks.json'); return { ...looks0, ...(existsSync(file) ? read(file) : {}), ...(extra ?? {}) }; };
+const looksFor = (_zone, extra) => ({ ...looks0, ...extra });
 const lookOf = (looks, key) => { const l = looks[key]; return l && { glass: l.glass, window: l.window, base: l.base, bands: l.bands, sign: l.sign, feature: l.feature }; };
 const wallOf = (looks, key, skin) => { const l = looks[key]; return l ? { ...skin, finish: l.finish ?? skin?.finish ?? 'stucco', wall: l.wall ?? skin?.wall ?? '#d3d0c6', trim: l.trim ?? skin?.trim, frame: l.frame ?? skin?.frame, window: l.window?.kind ?? skin?.window } : skin; };
 // 실제 사진에서 본 외벽. 자동 설정보다 먼저다.
@@ -87,28 +88,24 @@ export function instances(zone, opts = {}) {
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  const { made, lost, shared, total, links } = instances(o.zone), out = join(F, 'landmarks/models', o.zone), count = {}, bad = [], heavy = [];
-  rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+  const approved = readApproved(o.zone);
+  const looks = Object.fromEntries([...approved].map(([key, row]) => [key, row.look]));
+  const { made, lost, shared, total, links } = instances(o.zone, { looks }), out = join(F, 'landmarks/models', o.zone), count = {}, bad = [], heavy = [];
+  checkModels(approved, Array.from(made.values(), m => ({ ...m.model, landmarks: m.landmarks })));
+  if (lost.length) throw Error('명소 미연결 ' + lost.length);
+  mkdirSync(out, { recursive: true });
   const { partsModel } = o.check ? await import('../../../src/world-real/factory/index.js') : {};
   // 고른 연결을 다시 하나씩 견준다. 이름, 용도, 층수, 거리 가운데 하나라도 안 맞는 연결이 남으면 이 단계는 실패다.
   const wrong = links.map(({ item, x }) => ({ id: item.id, name: item.name, key: x.key, ...judge(item, x, nameType(item.name), nameType) })).filter(link => !link.ok);
   // 함께 쓰는 모형은 모형 파일에 두 번호가 모두 있어야 한다. 미연결은 별도로 기록하고 실패한다.
   writeFileSync(join(out, 'shared.txt'), shared.map(([, , id]) => id).join('\n'));
   writeFileSync(join(out, '../links-' + o.zone + '.json'), JSON.stringify({ v: 1, zone: o.zone, made: [...made].map(([key, { landmarks, name, type, building, by }]) => ({ key, landmarks, name, type, building: by.name ?? null, use: by.use ?? null, floors: building.floors, d: by.d, off: by.off, why: by.why })), lost, wrong }, null, 1));
-  // 창이 아주 많은 큰 건물은 삼각형 한도를 넘는다: 같은 모형을 띠창으로, 그래도 넘으면 실패한다. 명소는 빼지 않는다.
+  // 대조 뒤 모형을 단순화하면 다시 찍어야 한다. 대조한 모형 그대로 두 거리에서 확인한다.
   const lighter = [];
-  const within = (model, context) => {
-    const args = model.ops[0].args, tries = [{}, { look: { ...args.look, window: { kind: 'ribbon' } } }];
-    for (const [index, change] of tries.entries()) {
-      const held = { ...args }; Object.assign(args, change);
-      try { const built = partsModel(model, context); if (index) lighter.push(`${model.name}: ${JSON.stringify(change)}`); return built; }
-      catch (error) { if (index === tries.length - 1 || !/한도 \d+개를 넘는/.test(error.message)) throw error; for (const key of Object.keys(args)) delete args[key]; Object.assign(args, held); }
-    }
-  };
   for (const [key, { model, landmarks, type, building, name }] of made) {
     count[type] = (count[type] ?? 0) + 1;
     if (partsModel) try {
-      const context = { outlines: [dedupeRing(building.ring)], holes: building.holes, heightM: building.heightM, floors: building.floors, year: building.year, use: building.use }, near = within(model, context); partsModel(model, { ...context, fine: false });
+      const context = { outlines: [dedupeRing(building.ring)], holes: building.holes, heightM: building.heightM, floors: building.floors, year: building.year, use: building.use }, near = partsModel(model, context); partsModel(model, { ...context, fine: false });
       for (const g of [near.wall, near.parts]) if (g && !g.attributes.position.array.every(Number.isFinite)) throw new Error('좌표가 숫자가 아니다');
       heavy.push([near.triangles, name, type]);
     } catch (error) { bad.push(`${name}(${type}): ${error.message}`); continue; }

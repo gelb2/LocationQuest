@@ -2,14 +2,15 @@
 
 [안내](../../../../CANONICAL.md#문서-등급) · [PRD](../../../../PRD.md) · [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
 
-명령 하나로 구역의 명소마다 사진을 찾고 보고 모형의 생김새를 채운 뒤 사진과 대조한다. 사람 손이 필요 없고 중간에 멈춰도 이어서 한다.
+기본 명령은 보관한 사진·출처와 지금 건물의 연결, 대장, 외곽, 모형을 다시 대조한다. 다른 모델이나 웹을 자동으로 부르지 않는다. 외부 수집은 별도 실행으로 분리한다.
 
-```
-node tools/factory/looks/run.mjs --zone cheongnyangni [--limit N] [--only 명소id,건물키] [--rounds 3] [--fresh]
-node --test tools/factory/looks/test/looks.test.mjs
+```sh
+node tools/factory/looks/run.mjs --zone cheongnyangni
+node tools/factory/looks/run.mjs --zone cheongnyangni --limit 5
+node --test tools/factory/looks/test/*.test.mjs
 ```
 
-실행기에서는 `run/modules.json`의 `looks` 단계가 `landmarks` 뒤, 명소 모형(`agents`) 앞에서 부른다. 사진이 없는 명소는 막지 않고 이름을 출력하며, 빈 항목이나 모형 없는 명소가 있을 때만 종료 코드가 0이 아니다.
+실행기는 건물 번호를 이은 뒤 사진 단계를 거쳐 명소 모형을 만든다. 미연결, 연결 의심, 불일치, 항목별 대조 누락, 원본·모형·촬영 그림의 해시 불일치가 남으면 실패한다. 같은 단지나 비슷한 건물의 값으로 원본 대조를 대신하지 않는다. `--only`와 `--limit`은 일부만 따로 검사한다. 수집기는 `--collect`와 `LQ_FACTORY_ALLOW_CLAUDE=1`을 함께 지정해야 외부 모델을 호출한다. 수집을 마쳐도 같은 대조 절차를 통과해야 한다.
 
 ## 폴백 사다리
 명소마다, 항목마다(벽 재료, 벽 색, 창 모양·수, 층수·높이, 1층, 지붕, 출입구, 간판, 특징 부위) 위에서부터 내려가고, 한 단계에서 나온 항목은 채우고 빈 항목만 다음 단계로 간다.
@@ -24,17 +25,18 @@ node --test tools/factory/looks/test/looks.test.mjs
 | 6 | 1~4단계에서 확인된 가까운 비슷한 명소의 값 | `ladder.mjs` `fromNeighbors` |
 | 7 | 종류 클래스의 값 | `ladder.mjs` `fromClass` |
 
-1~4단계는 실제로 본 것이고 5~7단계는 기록이다. 다시 돌리면 5~7단계로 채운 항목부터 이름을 바꿔(옛 이름·건물 대장 이름·영문·기관 이름) 1단계를 새로 시도한다.
+다른 건물이나 종류에서 빌린 값은 추정으로 구분한다. 건물 고유 번호와 외관이 맞는 사진, 그때 렌더링한 모형, 나란히 찍은 대조 그림, 항목별 판정이 모여야 실물과 맞았다고 판정한다. 전용 수작업 모형은 별도로 집계한다.
 
 ## 사진 출처 차례(`find.mjs`)
 기존 캐시 → 위키데이터 P18(구역 좌표 상자 SPARQL 한 번) → 위키미디어 공용(좌표·이름·분류) → 한국어 위키백과 대표 사진 → KartaView(api.kartaview.org)·Panoramax(건물 앞 8~90m에서 건물 쪽을 보는 사진) → 기관 공식 누리집(`official-links.json`, 위키데이터 공식 누리집의 전경·시설 쪽 큰 사진) → `webfind.mjs`(WebSearch·WebFetch만 받은 호출, 5곳씩). 같은 호스트는 1초에 한 번, 429면 Retry-After만큼 쉬고, 응답은 캐시한다. robots.txt가 막은 곳, 로그인·캡차가 있는 곳은 넘어간다. 카카오·네이버·구글 거리뷰, 브이월드 3D, 에스맵 3D, 서울시 미디어허브 검색(robots.txt가 막음)은 쓰지 않는다. 사진은 캐시(`F/looks/<명소id>/`)에만 두고 저장소에 넣지 않는다.
 
 ## 산출물(`F/looks/`)
-- `<구역>.looks.json`: 건물키마다 생김새. `landmarks/instances.mjs`가 `landmarks/looks.json` 위에 덮어 읽는다.
+- `reviews/<구역>.json`에는 구역의 전체 판정과 입력 파일 해시, 건물마다 자료 단계와 실패 이유를 적는다. 부분 결과는 `.sample.json`으로 구분한다.
+- 기존 `<구역>.looks.json`에는 반려된 값이 섞여 있어 적용하지 않는다.
 - `<구역>.record.json`: 명소마다 항목별 값과 단계, 자료 주소, 사진 이용허락(서버 기록용).
 - `<구역>.json`: 결과 표(상태, 항목 × 단계 표, 출처별 사진 수, 호출 수, 사진 없는 건물).
 - `<구역>-sheet.jpg`: 사진 | 모형 대조 그림 한 장.
-- `<구역>.links.json`: 사진의 층수로 걸러 바로잡은 건물 연결(`instances.mjs`가 읽는다).
+- `<구역>.suspect.json`은 다시 살펴볼 건물 연결이다.
 - `<구역>.state.json`: 이어 하기 상태.
 
 ## 특징 부위

@@ -21,7 +21,7 @@ export function nameVariants(item, by) {
 }
 
 export function buildUnits(zone, opts = {}) {
-  const { made, lost, shared, total } = instances(zone, opts), list = JSON.parse(readFileSync(join(F, 'landmarks/list.json'), 'utf8')), items = new Map((Array.isArray(list) ? list : list.items).map(i => [i.id, i]));
+  const { made, lost, total, list } = instances(zone, opts), items = new Map(list.map(i => [i.id, i]));
   const index = JSON.parse(readFileSync(join(F, 'run/tiles', zone, 'public/tiles/index.json'), 'utf8')), rosterOf = id => items.get(id), tiles = new Map(), units = [];
   const factsOf = (tile, key) => { if (!tiles.has(tile)) { const f = join(F, 'facts', tile + '.json.gz'); tiles.set(tile, existsSync(f) ? gz(f).buildings : {}); } return tiles.get(tile)[key] ?? null; };
   for (const [key, m] of made) {
@@ -32,6 +32,6 @@ export function buildUnits(zone, opts = {}) {
     units.push({ id: m.landmarks[0], ids: m.landmarks, key, tile: m.tile, name: m.name, names: variants, generic: isGeneric(m.name), lat: Number.isFinite(first?.lat) ? first.lat : at.lat, lon: Number.isFinite(first?.lon) ? first.lon : at.lon, kind: m.kind, type: m.type, group, by: m.by, floors: b.floors ?? facts?.floors?.use ?? null, heightM: b.heightM ?? null, year: b.year ?? facts?.approved?.use ?? null, use: b.use ?? null, structure: facts?.structure?.use ?? null, structureText: facts?.structure?.text ?? null, entranceWall: null, facing: args.facing, tileCenter: index.tiles[m.tile]?.center, rank: first?.rank ?? 2, cls: first?.class ?? null, areaM2: Math.round(m.building.ring ? Math.abs(m.building.ring.reduce((s, [x, z], i) => { const [p, q] = m.building.ring[(i + 1) % m.building.ring.length]; return s + x * q - p * z; }, 0)) / 2 : 0), made: m });
   }
   // 손으로 이끈 전용 모형(models/json)이 맡은 명소는 사다리를 타지 않는다.
-  const inUnits = new Set(units.flatMap(u => u.ids)), lostIds = new Set(lost.map(l => l.id)), guided = [...items.values()].filter(i => i.zone === zone && ['building', 'gate'].includes(i.kind) && !inUnits.has(i.id) && !lostIds.has(i.id)).map(i => ({ id: i.id, name: i.name }));
+  const inUnits = new Set(units.flatMap(u => u.ids)), lostIds = new Set(lost.map(l => l.id)), guided = [...items.values()].filter(i => !inUnits.has(i.id) && !lostIds.has(i.id)).map(i => ({ id: i.id, name: i.name }));
   return { units, lost, total, items, guided };
 }

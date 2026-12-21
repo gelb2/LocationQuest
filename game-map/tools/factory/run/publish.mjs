@@ -10,6 +10,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
 import { handMade, keepStanding } from './standing.mjs';
 import { correctSettings } from './corrections.mjs';
+import { checkModels, readApproved } from '../looks/proof.mjs';
 import { landmarkModels } from './landmark-models.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(/[ =]/u); return [key, rest.join(' ')]; }));
@@ -22,6 +23,8 @@ const write = (file, body) => { writeFileSync(file + '.tmp', body); renameSync(f
 
 // 0. 관문: 전용 모형이 없는 명소가 하나라도 있으면 아무것도 싣지 않는다. 일반 건물 규칙으로 채우고 넘어가지 않는다.
 const gate = landmarkModels(args.zone);
+const reviewed = readApproved(args.zone);
+checkModels(reviewed, gate.models.filter(m => m.by === 'class').map(m => JSON.parse(m.text)));
 if (gate.missing.length) { console.error(`전용 모형이 없는 명소 ${gate.missing.length}곳, 발행하지 않는다: ` + gate.missing.map(each => `${each.name}(${each.why})`).join(', ')); process.exit(1); }
 
 // 1. 조각: 해시 이름의 층 파일을 복사하고 목록에 더한다. 구역 밖 조각은 그대로 둔다.
