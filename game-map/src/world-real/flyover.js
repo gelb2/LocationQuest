@@ -1,7 +1,7 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 import { Box3, CatmullRomCurve3, Frustum, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { epsg5186 } from '../mapped/tile-index.js';
-import { detailLayer, skywardLayer } from './detail-range.js';
+import { detailLayer, detailReach, skywardLayer } from './detail-range.js';
 
 export const flightPeriod = 90;
 export const flightLead = 7;
@@ -87,6 +87,11 @@ export function flightTiles(flight, frame) {
   // The narrow view still opens on the actual landmark.
   if (atSubject >= first) ordered.splice(first - 1, 0, ...ordered.splice(atSubject, 1));
   return { ordered, first };
+}
+
+// 960m 조각의 경계에서 출발하면 거리층이 최대 네 조각에 걸친다.
+export function landingArea(frame, { x, z }) {
+  return [...new Set([frame.at(x, z), ...frame.around(x, z, detailReach).map(tile => tile.id)])];
 }
 
 // 첫 요청 묶음은 가까운 순서로 유지하고 하강 지점과 작전 출발지를 확보한다.

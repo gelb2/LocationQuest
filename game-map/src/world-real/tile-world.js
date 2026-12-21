@@ -41,7 +41,7 @@ import { fieldMesh, namsanFields } from './namsan-fields.js';
 import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
-import { flightLead, flightPeriod, flightTiles, landingTiles, openingTiles } from './flyover.js';
+import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
 import { coversFar, fetchTileInputs, flightSpare, manualAhead, orderUploads, revealSurface, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
@@ -1453,24 +1453,33 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     async compile(camera) {
       sky.follow(camera);
       lighting.follow(camera);
-      if (!camera.userData.seoulFlight) return renderer.compileAsync(scene, camera);
+      if (!camera.userData.seoulFlight) return compileTileScene(renderer, scene, camera);
       const children = world.children;
       let compiling;
       try {
         world.children = [];
-        compiling = renderer.compileAsync(scene, camera);
+        compiling = compileTileScene(renderer, scene, camera);
       } finally { world.children = children; }
       await compiling;
       this.fly(camera, cameraTarget);
     },
     // 비행 경로 전체가 아니라 첫 시야와 출발 지점만 기존 슬롯에 붙인다.
-    reserveFlightView(points) {
+    reserveFlightView(points, origin) {
       entryTiles.clear();
       if (!points) return;
       const destinations = points.map(point => frame.at(point.x, point.z));
+      if (origin) destinations.push(...landingArea(frame, origin));
       for (const id of openingTiles(flightPlan, destinations, slots.length)) entryTiles.add(id);
       for (const id of entryTiles) openFlight(id);
       return [...entryTiles];
+    },
+    reserveLandingView(origin) {
+      entryTiles.clear();
+      if (!origin) return;
+      const ids = landingArea(frame, origin);
+      for (const id of ids) entryTiles.add(id);
+      for (const id of ids) openFlight(id);
+      return ids;
     },
     approach(target) {
       const id = target && frame.at(target.x, target.z);
@@ -1829,4 +1838,18 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** Milliseconds spent on each kind of step, in all and the longest single step. */
     timings: () => Object.fromEntries(Object.entries(timings).map(([key, [all, most]]) => [key, [Math.round(all), Math.round(most)]])),
   };
+}
+
+// Three는 재질을 준비할 때 카메라가 그리지 않는 층도 순회한다.
+// 비행과 착지 준비에서만 전투 전용 물체를 건너뛴다.
+export function compileTileScene(renderer, scene, camera) {
+  if ((!camera.userData.seoulFlight && !camera.userData.mapAerial) || camera.layers.isEnabled(unitLayer)) {
+    return renderer.compileAsync(scene, camera);
+  }
+  // 조명과 환경은 원래 장면에서 한 번만 모은다. 물체를 새 부모로 옮기지 않는다.
+  const subject = new THREE.Group();
+  subject.traverse = visit => scene.traverse(object => {
+    if (!object.layers.isEnabled(unitLayer) || camera.layers.test(object.layers)) visit(object);
+  });
+  return renderer.compileAsync(subject, camera, scene);
 }

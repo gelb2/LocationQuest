@@ -471,7 +471,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         }
         if (!settlingFlight && !flightWarming && !primingBattle) world.prepareFlight(Math.min(began + 13, performance.now() + flightWork));
         if (!lockedFlight && !flightWarming && (!battleLoading || prepared)) {
-          const id = operationPreview ? operationPreviewTile : nearbyFlightTile;
+          const id = operationPreview
+            ? operationPreviewTiles.find(id => {
+              const tile = world.flightReady(id);
+              return tile && !tile.flightWarmed;
+            })
+            : nearbyFlightTile;
           (warmFlightTile(id) ?? (operationPreview ? undefined : warmFlightTile(world.nextFlightTile())))?.catch(console.error);
         }
         return;
@@ -583,7 +588,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         return interpolate(Math.min(now - start, wall - wallStart));
       }, done }; });
     }
-    let flightOutput, operationPreviewTile, flightWarming, settlingFlight, primingBattle;
+    let flightOutput, operationPreviewTiles = [], flightWarming, settlingFlight, primingBattle;
     lifetime.defer(() => flightOutput?.dispose());
     function warmFlightTile(id, source = flyover.camera) {
       const tile = world.flightReady(id);
@@ -618,9 +623,23 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         else await new Promise(resolve => setTimeout(resolve, 32));
       }
     }
-    async function beforeDescent(focus) {
-      await prepareFlightTile(focus);
-      await finishFlightUploads();
+    async function beforeDescent(focus, enteringBattle = false) {
+      if (!enteringBattle) {
+        await prepareFlightTile(focus);
+        return finishFlightUploads();
+      }
+      const ids = world.reserveLandingView(focus);
+      try {
+        for (const id of ids) {
+          const [x, z] = world.frame.middle(id);
+          await prepareFlightTile({ x, z });
+        }
+        world.approach(focus);
+        await finishFlightUploads();
+        const ready = ids.filter(id => world.flightReady(id, true)?.flightWarmed);
+        if (ready.length !== ids.length) throw new Error('출발지 주변 지도를 준비하지 못했습니다.');
+        performance.mark('서울 출발지 준비 완료', { detail: { tiles: ready } });
+      } finally { world.reserveLandingView(); }
     }
     // Let Metal finish the submitted uploads while the map is still flying.
     async function finishFlightUploads() {
@@ -678,8 +697,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           signal?.throwIfAborted();
           entryAssets ??= prepared.prepareEntry(phase);
           // 조각은 다른 곳을 살펴보는 동안 닫힐 수 있어 비행을 다시 시작할 때도 확인한다.
-          if (operation?.origin) points.push(previewPoint(operation.origin));
-          const ids = world.reserveFlightView(points);
+          const ids = world.reserveFlightView(points, operation?.origin && previewPoint(operation.origin));
           const geometry = async () => {
             for (const id of ids) {
               const [x, z] = world.frame.middle(id);
@@ -739,7 +757,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (!tiles || landing || closed) return;
       operationPreview = previewPoint(at);
       const { x, z } = operationPreview;
-      operationPreviewTile = world.approach(operationPreview);
+      world.approach(operationPreview);
+      if (flyover) operationPreviewTiles = world.reserveLandingView(operationPreview);
       if (!prepared) warmBattle({ at: [x, z], yaw: Math.PI }).catch(() => {});
     }
     return {
@@ -757,6 +776,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       previewOperation: startPreview,
       clearOperationPreview() {
         operationPreview = undefined;
+        if (operationPreviewTiles.length) world.reserveLandingView();
+        operationPreviewTiles = [];
         nextFlightPrep = 0;
         world.approach?.();
       },
@@ -813,7 +834,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           const [x, z] = start.at;
           focus = lockedFlight = new THREE.Vector3(x, 0, z);
           if (!prepared) await warmBattle(start);
-          await beforeDescent(focus);
+          await beforeDescent(focus, true);
           focus.y = ground(x, z);
           end = { position: focus.clone().add(new THREE.Vector3(-160 * Math.sin(start.yaw), 150, -160 * Math.cos(start.yaw))), fov: 48 };
         } else {

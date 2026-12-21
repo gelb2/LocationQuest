@@ -33,7 +33,8 @@ test('정차 중 화면을 복구하면 다음 출발에 필요한 기록을 열
   run.update(100, 10, 11000, first, false, false, false, false);
   assert.equal(run.scanned(first.id), false);
 });
-import { epsg5186 } from './mapped/tile-index.js';
+import { epsg5186, tileFrame } from './mapped/tile-index.js';
+import { landingArea } from './world-real/flyover.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type:'json' };
 
 const fixture = argosPlans({ point(lon, lat) {
@@ -46,9 +47,30 @@ function storage() {
   return { getItem: key => values.get(key), setItem: (key,value) => values.set(key,value), removeItem: key => values.delete(key) };
 }
 
-test('을지로와 홍대에서 시작하는 세 길의 경유지와 실제 도로 거리가 다르다', () => {
+let network;
+function cityRoads() {
   const file = new URL('../public/cities/seoul/navigation/roads.bin.gz', import.meta.url);
-  const net = cityGraph(decodeRoads(gunzipSync(readFileSync(file))));
+  return network ??= cityGraph(decodeRoads(gunzipSync(readFileSync(file))));
+}
+
+test('열두 출발점을 도로에 맞춘 뒤 320m 이내 지도를 빠짐없이 예약한다', () => {
+  const frame = tileFrame(index, 'yongsan');
+  assert.equal(fixture.candidates.length, 12);
+  for (const origin of fixture.candidates) {
+    const at = roadOrigin(cityRoads(), origin.at);
+    const { at: [x, z] } = operationStart({ origin: { at } }, index, 'yongsan');
+    const expected = Object.keys(index.tiles).filter(id => {
+      const [cx, cz] = frame.middle(id);
+      return Math.hypot(Math.max(0, Math.abs(cx - x) - 480), Math.max(0, Math.abs(cz - z) - 480)) <= 320;
+    });
+    const ids = landingArea(frame, { x, z });
+    assert.equal(ids[0], frame.at(x, z), origin.id);
+    assert.deepEqual(ids.toSorted(), expected.toSorted(), origin.id);
+  }
+});
+
+test('을지로와 홍대에서 시작하는 세 길의 경유지와 실제 도로 거리가 다르다', () => {
+  const net = cityRoads();
   const trip = origin => presetsFromStart(fixture, origin).map(plan => {
     assert.equal(plan.stops.at(-1), fixture.final);
     assert(!plan.stops.includes(origin));

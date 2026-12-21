@@ -5,7 +5,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { descentMs, flightDescent, flightPeriod, flightPose, flightTiles, makeFlyover, openingTiles } from './world-real/flyover.js';
+import { descentMs, flightDescent, flightPeriod, flightPose, flightTiles, makeFlyover, openingTiles, landingArea } from './world-real/flyover.js';
 import { hasMapEntry, mapEntry } from '../../src/shared/server/map-entry.mjs';
 
 const local = name => new URL(name, import.meta.url);
@@ -122,4 +122,27 @@ test('비행 계획이 바뀌어도 미리 읽는 칸 때문에 출발지를 밀
   const plan = { first: 2, ordered: [['a', 0], ['b', 0], ['c', 4], ['d', 6], ['e', 7], ['f', 7.1]] };
   assert.deepEqual(openingTiles(plan, ['b', 'start'], 4), ['a', 'b', 'start', 'c']);
   assert.deepEqual(openingTiles(plan, ['b', 'start'], 8), ['a', 'b', 'start', 'c', 'd', 'e']);
+});
+
+test('하강 전에 출발점에서 보이는 거리층이 걸친 이웃 조각도 준비한다', () => {
+  const frame = tileFrame(seoul, 'yongsan');
+  const site = (lon, lat) => {
+    const [x, z] = frame.point(lon, lat);
+    return landingArea(frame, { x, z });
+  };
+  assert.deepEqual(site(126.991, 37.5663), ['-12_-1', '-12_-2']);
+  const [x, z] = frame.middle('-18_0');
+  assert.deepEqual(landingArea(frame, { x, z }), ['-18_0']);
+  assert.deepEqual(landingArea(frame, { x, z: z - 310 }), ['-18_0', '-18_-1']);
+  const corner = landingArea(frame, { x: x - 480, z: z - 480 });
+  assert.equal(corner[0], '-18_0');
+  assert.deepEqual(new Set(corner), new Set(['-18_0', '-19_0', '-18_-1', '-19_-1']));
+  for (const [w, h] of [[1920, 1080], [390, 844], [844, 390]]) {
+    const flight = makeFlyover(frame);
+    flight.resize(w, h);
+    const plan = flightTiles(flight, frame);
+    const tiles = openingTiles(plan, ['-12_4', '-16_4', ...corner], 16);
+    assert.ok(tiles.length <= 16 && corner.every(id => tiles.includes(id)));
+    assert.ok(plan.ordered.filter(([, at]) => at <= 7).every(([id]) => tiles.includes(id)));
+  }
 });

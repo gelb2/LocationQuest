@@ -3,6 +3,7 @@ import { instanceDither, nearLevel, stepLod } from './lod.js';
 import { drain } from './steps.js';
 
 const cell = 120;
+export const detailReach = 320;
 export const detailLayer = 1;
 // Surfaces that face only the sky: roofs, paint on the road, bridge decks. A camera below the water, which draws the river's mirror, sees only their backs.
 export const skywardLayer = 2;
@@ -66,7 +67,7 @@ export const cutIntoSquares = mesh => drain(squareSteps(mesh));
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
 /** 전투를 켠 지도는 `kept` 로 한 자리에 선 것(가로등·전신주·신호등·세운 차)의 모형을 받아 둔다: 쓰러뜨릴 때 같은 모형을 쓴다. */
 export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
-  const reach = 320, step = 14, squares = [], crowds = [], pairs = new Map();
+  const reach = detailReach, step = 14, squares = [], crowds = [], pairs = new Map();
   /** Takes in the small parts under `root`, a step at a time. Parts built after the first frame join the same way. */
   function* addSteps(root) {
     const found = [], joined = [];

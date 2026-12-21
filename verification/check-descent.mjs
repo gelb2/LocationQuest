@@ -153,7 +153,12 @@ async function inspectEntry() {
     const { top, left, right, bottom, width, height } = element.getBoundingClientRect();
     return width > 0 && height > 0 && top < innerHeight && left < innerWidth && right > 0 && bottom > 0;
   };
-  return { field: field?.id, ready: field?.ready, draft, scene: scene?.name,
+  const landing = performance.getEntriesByName('서울 출발지 준비 완료').at(-1)?.detail?.tiles ?? [];
+  const landingTiles = landing.map(id => {
+    const tile = field?.tiles?.get(id);
+    return { id, built: tile?.state === 'built', warmed: tile?.flightWarmed === true, shown: tile?.group.visible === true };
+  });
+  return { field: field?.id, ready: field?.ready, draft, scene: scene?.name, landingTiles,
     locked: field?.driveLocked?.(), manual: field?.driven?.(), storedLock: localStorage.getItem('lq-battle-drive-lock'),
     readingArchive: Boolean(field?.readingArchive), scannedDriven: window.landingLog.scannedDriven,
     scanned: field?.navigation?.hasScanned?.('euljiro_3ga'), scannedAt: window.landingLog.scannedAt,
@@ -237,7 +242,7 @@ async function run(scenario, number) {
     assert.ok(data.menu >= marks['서울 진입 준비 완료'] && data.menu <= data.inputs[0][1]);
     assert.deepEqual(data.counts.models, [32, 32]);
     assert.deepEqual(data.counts.effects, [entry.sounds, entry.sounds]);
-    assert.ok(data.tiles.length <= 16 && ['-12_4', '-16_4', '-12_-1', '-17_3', '-18_3'].every(id => data.tiles.includes(id)));
+    assert.ok(data.tiles.length <= 16 && ['-12_4', '-16_4', '-12_-1', '-12_-2', '-17_3', '-18_3'].every(id => data.tiles.includes(id)));
     assert.deepEqual(data.openingRequests.filter(({ id }) => data.tiles.includes(id)), [],
       '메뉴를 연 뒤 첫 시야나 출발지의 지도 자료를 다시 받았습니다.');
     assert.ok(marks['서울 진입 준비 완료'] <= marks['서울 비행 첫 장면'] &&
@@ -257,6 +262,12 @@ async function run(scenario, number) {
     assert.ok(entry.lastEffect > 0 && entry.lastEffect <= data.menu);
     if (scenario === 'auto') assert.ok(data.confirmed - data.opened >= 10000);
     if (scenario !== 'explore') {
+      const expected = scenario === 'auto' ? ['-12_-1', '-12_-2'] : ['-18_0', '-18_-1'];
+      assert.ok(marks['서울 출발지 준비 완료'] <= marks['서울 하강 시작']);
+      assert.ok(expected.every(id => entry.landingTiles.some(tile => tile.id === id)),
+        '출발지 주변 조각이 빠졌습니다. ' + JSON.stringify(entry.landingTiles));
+      assert.ok(entry.landingTiles.every(tile => tile.built && tile.warmed && tile.shown),
+        '출발지 주변 조각을 표시하지 못했습니다. ' + JSON.stringify(entry.landingTiles));
       assert.ok(data.opened >= data.inputs[0][1] && marks['작전 화면 열기'] >= data.opened && marks['작전 화면 열기'] <= data.confirmed);
       assert.ok(data.dialog >= data.inputs[0][1] && data.dialog <= data.confirmed && data.confirmed <= marks['모드 전환 누름']);
       assert.ok(data.mix.at >= marks['서울 하강 완료'] && data.mix.at <= data.arrived);
