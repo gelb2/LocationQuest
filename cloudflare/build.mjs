@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { packWorkerMap } from '../scripts/pack-deploy.mjs'
 
 const root = new URL('..', import.meta.url).pathname, at = (...path) => join(root, ...path)
 const env = { ...process.env, LQ_HOST: 'cloudflare' }
@@ -12,20 +13,15 @@ for (const name of Object.keys(env)) if (/^(?:VERCEL|LOCATIONQUEST_|LQ_NEON_|DAT
 const run = (command, args, options) => execFileSync(command, args, { cwd: root, env, stdio: 'inherit', ...options })
 
 const store = JSON.parse(readFileSync(at('map-store.json'), 'utf8')), storedCities = store.enabled ? store.cities : []
-let plain = ''
-try {
-  plain = run('node', ['scripts/pack-deploy.mjs'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
-  run('npm', ['run', '-s', 'build:map'])
-} finally {
-  run('node', ['scripts/pack-deploy.mjs', '--clean'])
-}
+run('npm', ['run', '-s', 'build:map'])
 run('npm', ['run', '-s', 'build:game-mode'])
 run('npx', ['opennextjs-cloudflare', 'build'])
 
 const assets = at('.open-next/assets')
-// The store's cities are read from the bucket, and the plain copies of packed map layers stay out as on Vercel.
+// The store's cities are read from the bucket. Vite built both forms of the local map.
 for (const city of storedCities) rmSync(join(assets, 'game-map/cities', city), { recursive: true, force: true })
-for (const path of plain.split('\n').filter(Boolean)) rmSync(join(assets, path.replace('/game-map/public/', 'game-map/')))
+const { files, plain, packed } = packWorkerMap(root)
+console.log(`광주 지도 자료 ${files}개 ${(plain / 1e6).toFixed(1)}MB를 ${(packed / 1e6).toFixed(1)}MB로 줄여 올린다`)
 
 // `cdn-cgi` is Cloudflare's own path: a request from outside never reaches these files, the worker's ASSETS binding does.
 const inner = join(assets, 'cdn-cgi/_lq')

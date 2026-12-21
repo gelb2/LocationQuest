@@ -1,12 +1,16 @@
 // 정본: [클라우드플레어 워커](../INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커)
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 
 const origin = process.argv[2] ?? 'http://127.0.0.1:8787'
+const store = JSON.parse(await readFile(new URL('../map-store.json', import.meta.url), 'utf8'))
 const home = body => body.includes('id="boot-title"')
 const map = body => body.includes('id="scene"') && !home(body)
 const entries = [
   ['/', home],
   ['/game-map/home.html', home],
+  ['/game-map', map],
+  ['/game-mode', body => body.includes('id="gl"')],
   ['/?operation=1', map],
   ['/?region=seoul', map],
   ['/?city=seoul', map],
@@ -14,7 +18,6 @@ const entries = [
 ]
 const routes = [
   ...entries,
-  ['/game-map', map],
   ['/account'],
   ['/connect'],
   ['/licenses'],
@@ -42,4 +45,27 @@ for (const [method, cases] of [['GET', routes], ['HEAD', entries]]) for (const [
     console.error(error.message)
     process.exitCode = 1
   }
+}
+
+if (store.enabled) for (const city of store.cities) {
+  const path = `/game-map/cities/${city}/tiles/index.json`
+  const url = new URL(path, origin)
+  const plain = await fetch(url, { method: 'HEAD' })
+  assert.equal(plain.status, 200, path)
+  const etag = plain.headers.get('etag'), modified = plain.headers.get('last-modified')
+  assert.ok(etag && modified, `${path} 판별 값 누락`)
+  for (const [name, value] of [['If-None-Match', etag], ['If-Modified-Since', modified]]) {
+    for (const method of ['GET', 'HEAD']) {
+      const result = await fetch(url, { method, headers: { [name]: value } })
+      try {
+        assert.equal(result.status, 304, `${method} ${path} ${name} ${result.status}`)
+        assert.equal(await result.text(), '')
+        console.log(`| ${method} (${name}) | \`${path}\` | 304 | 통과 |`)
+      } finally { if (!result.bodyUsed) await result.body?.cancel() }
+    }
+  }
+  const changed = await fetch(url, { method: 'HEAD', headers: { 'If-None-Match': '"other-edition"' } })
+  assert.equal(changed.status, 200, path)
+  assert.equal(changed.headers.get('etag'), etag)
+  assert.equal(await changed.text(), '')
 }
