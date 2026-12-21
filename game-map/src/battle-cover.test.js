@@ -5,11 +5,11 @@ import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Vec
 import { cameraOcclusion } from './world-real/occlusion.js';
 
 test('시야에 걸린 건물은 모든 면이 옅어지고 잠깐 시야를 벗어나도 깜박이지 않는다', () => {
-  const cover = cameraOcclusion(), tile = {};
+  const roofMaterial = new MeshStandardMaterial(), tile = {};
+  const cover = cameraOcclusion(undefined, new Set([roofMaterial]));
   const geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array(18), 3));
   geometry.userData.owners = [['roof', 0, 3], ['beside', 3, 3]];
-  const mesh = new Mesh(geometry, new MeshStandardMaterial());
-  mesh.name = 'Building roofs';
+  const mesh = new Mesh(geometry, roofMaterial);
   cover.add(mesh, false, tile);
   const roof = tile.coverOwners.get('roof'), other = tile.coverOwners.get('beside');
   assert.deepEqual([...geometry.attributes.coverOwner.array], [roof, roof, roof, other, other, other]);

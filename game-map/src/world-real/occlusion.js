@@ -59,7 +59,7 @@ function blockers(eye, tank, cell, point, hit) {
   }
 }
 
-export function cameraOcclusion(ground) {
+export function cameraOcclusion(ground, shells = new Set()) {
   const vector = () => new Vector3(), vectors = () => Array.from({ length: samples }, vector);
   const enabled = { value: false }, eye = { value: vectors() }, aim = { value: vectors() };
   const now = { value: vector() }, radius = { value: 0 }, far = vector(), seen = new WeakSet();
@@ -93,7 +93,7 @@ export function cameraOcclusion(ground) {
       let covered = false;
       for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
         if (!material || material.isShaderMaterial || (material === ground ? !foundation && house === undefined
-          : house === undefined && !force && !seen.has(material) && !occluder.test(object.name + ' ' + material.name))) continue;
+          : house === undefined && !force && !shells.has(material) && !seen.has(material) && !occluder.test(object.name + ' ' + material.name))) continue;
         covered = true;
         if (seen.has(material)) continue;
         seen.add(material);

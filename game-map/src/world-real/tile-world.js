@@ -130,7 +130,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => resources.release());
   // The finishes of the building factory load only where building settings exist; a city without them is drawn as before.
   const mats = await tileMaterials(renderer, { finishes: settings.has });
-  const cover = battle && cameraOcclusion(mats.bridge);
+  const cover = battle && cameraOcclusion(mats.bridge, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
   if (cover) lifetime.defer(cover.dispose);
   // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
   if (mats.finishes) useFinishes(mats.finishes);
