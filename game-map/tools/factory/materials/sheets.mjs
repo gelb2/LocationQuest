@@ -4,6 +4,7 @@
 // T7: 6 m에서 창 없는 벽 밝기 표준편차가 광주 기준(같은 재료의 지금 팔레트로 같은 장면을 찍은 값)의 0.7배 이상이면 통과(street-render.mjs T7).
 // T8과 W1은 통과를 정하지 않는다(ok = null): 사진·광주·우리 화면을 같은 구도로 놓은 그림(images)과 T6·T7 숫자까지만 낸다.
 // 종료 코드 0 = 끝남(실패 항목이 있어도), 1 = 프로그램이 깨짐.
+import { zoneTileIds } from '../zone-tiles.mjs';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,9 +19,7 @@ const CACHE = process.env.FACTORY_CACHE ?? join(here, '../../../.terrain-cache')
 mkdirSync(out, { recursive: true });
 
 // 구역의 조각과 그 조각의 설정이 쓴 외벽 이름.
-const manifest = JSON.parse(readFileSync(join(CACHE, 'seoul/places', `${zone}-manifest.json`), 'utf8')).zone;
-const east = manifest.tiles_east, south = manifest.tiles_south, tiles = [];
-for (let x = east[0]; x <= east[1]; x++) for (let z = south[0]; z <= south[1]; z++) tiles.push(`${x}_${z}`);
+const tiles = zoneTileIds(zone, join(CACHE, 'seoul/places'));
 const used = new Map();
 for (const tile of tiles) {
   const file = join(F, 'shape', `${tile}.json.gz`);

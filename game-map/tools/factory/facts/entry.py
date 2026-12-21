@@ -166,10 +166,9 @@ def build_entry(g, table, user=None):
     # --- candidates per fact
     fl, ht, us, st, ap, nm, ad = [], [], [], [], [], [], []
     shops_top = g["topShopFloor"]
-    other = "other_building_on_parcel" if g.get("other_building") else ("replaced_by_newer_register" if g.get("replaced_reuse") else None)
     if p:
-        fl.append(cand("v", p["floors"], g["vref"], other if p["floors"] else None))
-        ht.append(cand("v", p["heightM"], g["vref"], other if p["heightM"] else None))
+        fl.append(cand("v", p["floors"], g["vref"]))
+        ht.append(cand("v", p["heightM"], g["vref"]))
         newer = "replaced_by_newer_register" if g.get("replaced_reuse") else None
         us.append(cand("v", p["use"], g["vref"], newer))
         st.append(cand("v", p["structure"], g["vref"], newer))
@@ -288,7 +287,7 @@ def build_entry(g, table, user=None):
     if f:
         floors.update(use=int(f["v"]), **{"from": f["l"]}, down=down_of("floors", f["l"]))
     if h:
-        height.update(use=round(h["v"], 2), **{"from": h["l"]}, down=down_of("height", h["l"]))
+        height.update(use=h["v"] if h["l"] == "v" else round(h["v"], 2), **{"from": h["l"]}, down=down_of("height", h["l"]))
     per, per_key = storey.floor_height(table, use_text, approved_text, floors["use"])
     if h is None and f is not None and f["l"] == "v" and reg and reg["height"] > 0 and reg["floors"] > 0 and reg["floors"] != floors["use"]:
         value = round(reg["height"] / reg["floors"] * floors["use"], 2)

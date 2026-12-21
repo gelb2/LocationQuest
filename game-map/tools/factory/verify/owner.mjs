@@ -13,7 +13,7 @@ const OWNER = {
   M1: ['materials', '설정의 마감과 다른 마감으로 벽이 그려진다'],
   T1: ['materials', '꼭 있어야 하는 부위가 그려지지 않는다'], T2: ['materials', '마감이 세 가지 미만이다'], T3: ['materials', '무늬의 밀도가 어긋난다'],
   T4: ['materials', '무늬가 늘어난다'], T5: ['materials', '이음매가 어긋난다'], T7: ['materials', '창도 설비도 없는 벽이 있다'],
-  F213: ['facts', '브이월드 값이 있는데 채택 출처가 브이월드가 아니다'], V9: ['agents', '모형의 모양이 상자이거나 다른 건물과 같다'],
+  F213: ['facts', '브이월드와 채택값 또는 출처가 다르다'], V9: ['agents', '모형의 모양이 상자이거나 다른 건물과 같다'],
 };
 
 /** 끝까지 안 고쳐진 확인마다 { check, owner, why, attempts, skipped }. attempts는 실제로 값을 바꿔 다시 잰 횟수, skipped는 바꿀 값이 없던 방법. */

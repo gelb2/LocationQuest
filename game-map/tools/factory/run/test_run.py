@@ -255,8 +255,20 @@ class WithoutModules(RunCase):
         self.assertEqual(result["result"], "실패")
         self.assertIn("시험 고가", result["value"])
 
-    def test_modules_that_are_not_connected_leave_their_checks_unrun(self):
+    def test_rejects_incomplete_real_source_cache(self):
         code, text = self.factory("run", "--zone", "testzone", "--modules", "real", "--no-build", "--no-check-map", "--no-wait")
+        self.assertNotEqual(code, 0)
+        self.assertIn("자료 등록부 시작 검사", text)
+        self.assertNotIn("2단계 조각", text)
+
+    def test_modules_that_are_not_connected_leave_their_checks_unrun(self):
+        # 실제 저장소에는 모듈이 있다. 실행기만 복사한 빈 프로젝트에서 미연결 상태를 재현한다.
+        isolated = Path(self.temp) / "isolated" / "game-map" / "tools" / "factory" / "run"
+        shutil.copytree(HERE, isolated, ignore=shutil.ignore_patterns("__pycache__"))
+        cmd = [sys.executable, str(isolated / "cli.py"), "run", "--zone", "testzone", "--modules", "real",
+               "--no-build", "--no-check-map", "--no-wait"]
+        run = subprocess.run(cmd, env=self.env, capture_output=True, text=True)
+        code, text = run.returncode, run.stdout + run.stderr
         results = self.results(self.status())
         self.assertIn("연결되지 않았고", text)
         for check in ("F1", "H1", "V1", "A1", "M3", "B1", "N1"):

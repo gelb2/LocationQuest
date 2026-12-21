@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { flightPeriod, flightPose } from './world-real/flyover.js';
+import { descentMs, flightDescent, flightPeriod, flightPose, flightTiles, makeFlyover } from './world-real/flyover.js';
+import { hasMapEntry, mapEntry } from '../../src/shared/server/map-entry.mjs';
 
 const local = name => new URL(name, import.meta.url);
 const seoul = JSON.parse(readFileSync(local('../public/cities/seoul/tiles/index.json')));
@@ -15,7 +16,7 @@ test('시작 그림은 두 크기 예산 안에 있고 시작 선택은 직접 �
   const html = readFileSync(local('./boot.inc'), 'utf8');
   assert.match(html, /<h1[^>]*>LocationQuest<\/h1>/);
   assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d" data-entry="explore"/);
-  assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d&amp;battle=1" data-entry="battle"/);
+  assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d&amp;operation=1" data-entry="battle"/);
   assert.ok(readFileSync(local('../public/entry/seoul.webp')).byteLength <= 400_000);
   assert.ok(readFileSync(local('../public/entry/seoul-mobile.webp')).byteLength <= 180_000);
 });
@@ -54,4 +55,48 @@ test('8자 비행은 90초마다 같은 경로 위를 돌고 높이는 350~900m�
     if (seconds === 0 || seconds === flightPeriod) at.push(eye.clone());
   }
   assert.ok(Math.hypot(at[0].x - at[1].x, at[0].z - at[1].z) < 280);
+});
+
+test('첫 화면과 직접 연 지도는 같은 문서를 쓰고 주소가 시작 모드를 정한다', () => {
+  const home = new URLSearchParams('debug'), battle = new URLSearchParams('operation=1');
+  assert.equal(hasMapEntry(home), false);
+  assert.equal(hasMapEntry(battle), true);
+  assert.equal(mapEntry(home, false), '/game-map/home.html');
+  assert.equal(mapEntry(battle, true), '/game-map/index.html');
+  assert.equal(mapEntry(home, true), null);
+});
+
+test('하강은 현재 비행 시점에서 시작해 같은 카메라로 도착한다', () => {
+  const camera = new PerspectiveCamera(53), target = new Vector3(1, 0, 1);
+  camera.position.set(300, 750, 0);
+  const end = { position: new Vector3(25, 185, -20), fov: 47 }, focus = new Vector3(20, 12, 2);
+  const from = camera.position.clone(), step = flightDescent(camera, target, end, focus);
+  assert.equal(step(0), false);
+  assert.ok(camera.position.equals(from));
+  assert.equal(step(descentMs / 2), false);
+  assert.equal(camera.position.y, (from.y + end.position.y) / 2);
+  assert.equal(step(descentMs), true);
+  assert.ok(camera.position.equals(end.position) && target.equals(focus));
+  assert.equal(camera.fov, end.fov);
+});
+
+test('첫 비행은 가까운 조각을 먼저 받고 뒤 구간 조각은 등장 순서에 맞춘다', () => {
+  const frame = tileFrame(seoul, 'yongsan');
+  for (const [width, height] of [[1920, 1080], [390, 844], [844, 390]]) {
+    const flight = makeFlyover(frame);
+    flight.resize(width, height);
+    const { ordered: plan, first: count } = flightTiles(flight, frame);
+    const first = plan.slice(0, count);
+    assert.ok(first.every(([, seconds]) => seconds === 0));
+    assert.equal(count, width < height ? 4 : 6);
+    assert.ok(first.some(([id]) => id === frame.at(flight.target.x, flight.target.z)));
+    assert.ok(plan.some(([, seconds]) => seconds > 60));
+    assert.equal(new Set(plan.map(([id]) => id)).size, plan.length);
+    assert.deepEqual(plan.map(([, seconds]) => seconds), plan.map(([, seconds]) => seconds).sort((a, b) => a - b));
+    const distances = first.map(([id]) => {
+      const [x, z] = frame.middle(id);
+      return Math.hypot(x - flight.camera.position.x, z - flight.camera.position.z);
+    });
+    assert.deepEqual(distances, [...distances].sort((a, b) => a - b));
+  }
 });

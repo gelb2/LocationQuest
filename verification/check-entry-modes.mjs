@@ -66,7 +66,12 @@ async function timing(page, on, source = '#mode-switch', shots = false) {
       return animation;
     };
   });
+  const operation = on && await page.evaluate(() => {
+    const address = new URLSearchParams(location.search);
+    return address.get('city') === 'seoul' || Boolean(document.querySelector('#boot:not([hidden])'));
+  });
   await page.locator(source).click(wait);
+  if (operation) await page.locator('.argos-operation [data-go]').click(wait);
   if (shots) {
     await page.waitForFunction(() => window.fadePart?.effect.getTiming().duration === 350, null, wait);
     await capture(page, '전환-누른뒤');
@@ -140,6 +145,7 @@ try {
     }
     await page.evaluate(() => window.testCanvas = document.querySelector('#scene canvas'));
     await page.getByRole('link', { name: '서울 탐색' }).click(wait);
+    await page.locator('#boot').waitFor({ state: 'hidden', ...wait });
     await ready(page);
     assert.ok(await page.evaluate(() => window.testCanvas === document.querySelector('#scene canvas')));
     assert.match(page.url(), /city=seoul.*view=3d/);

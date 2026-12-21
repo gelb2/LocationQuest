@@ -5,11 +5,11 @@ Signals for a V-World shape:
   ngii_absent       the 2024 digital map has no building over the shape (under 30% of the shape covered)
   ngii_larger       the digital map has a building over it that is at least twice as large, or three floors higher
   closed_register   the closed register (OA-22432) has a pulled-down (말소·폐쇄) main building row on the parcel
-  parcel_gone       the parcel number is not on the current cadastral map (2026-12); with no building of this outline on the digital map it is taken out
-A shape is a candidate when the register has no row and the digital map says there is no building or a much bigger one. It is
-taken out when the closed register also says the building is gone. The redevelopment-project stage and aerial pictures are not read yet,
-so a candidate with one source stays in the tile as `찾는 중`."""
-from . import rules
+  parcel_gone       the old lot number is absent in the current cadastral map
+
+evaluate records what the secondary sources suggest. Before dropping a V-World outline,
+settle also requires evidence about this building itself, not a nearby parcel.
+"""
 
 
 STAGE_WORDS = ("이주", "철거", "착공", "준공", "관리처분")  # a project in one of these stages: its old buildings are going or gone
@@ -57,3 +57,17 @@ def aerial_tile_covers(col, row):
     y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
     root = SEOUL / "factory" / "sources" / "downloads" / "vworld-tiles"
     return any((zone / "19" / str(x) / f"{y}.jpeg").exists() for zone in root.glob("*") if zone.is_dir())
+
+
+def settle(review, aerial, protected=()):
+    """Keep the V-World outline when a change of lot or older map is the only evidence."""
+    if protected:
+        return {**review, "decision": "protected", "protectedBy": protected}
+    if aerial == "roof":
+        return {**review, "decision": "kept_roof"}
+    if review["decision"] != "confirmed":
+        return review
+    if aerial != "gone":
+        return {**review, "decision": "kept_vworld"}
+    signals = list(dict.fromkeys([*review["signals"], "aerial_gone"]))
+    return {**review, "signals": signals}

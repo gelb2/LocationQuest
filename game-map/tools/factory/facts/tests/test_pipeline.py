@@ -23,7 +23,19 @@ class OneTile(unittest.TestCase):
     def test_every_vworld_row_of_the_tile_once(self):
         owned = [int(r) for r in __import__("numpy").flatnonzero(self.res.ix.keep & (self.res.ix.tiles[:, 0] == TILE[0]) & (self.res.ix.tiles[:, 1] == TILE[1]))]
         keys = {f"gis_buildings/{self.res.ix.keys[r]}" for r in owned}
-        self.assertEqual(keys, {k for k in self.entries if k.startswith("gis_buildings/")})
+        standing = {k for k in self.entries if k.startswith("gis_buildings/")}
+        removed = self.entries.removed
+        self.assertTrue(standing.isdisjoint(removed))
+        self.assertEqual(keys, standing | set(removed))
+        for key, decision in removed.items():
+            if decision.get("reason") == "demolished":
+                self.assertTrue(decision.get("signals"), key)
+            else:
+                self.assertTrue(decision.get("newKey") and decision.get("newSerial"), key)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.res.close()
 
     def test_same_bytes_when_run_again(self):
         again = tile.build_tile(*TILE, self.res)
@@ -40,13 +52,21 @@ class OneTile(unittest.TestCase):
             self.assertIsInstance(e[field]["seen"], list)
             self.assertTrue(all(len(row) in (3, 4) for row in e[field]["seen"]))
 
-    def test_no_main_building_values_on_tiny_shapes(self):
-        small = [e for e in self.entries.values() if e["x"]["kind"] == "gis_buildings" and e["id"]["areaM2"] < 40 and e["floors"]["from"] == "v" and e["floors"]["use"] >= 5]
-        shared = [e for e in small if e["id"]["pnu"] and any(k != "x" for k in e)]
-        # a 5+ floor value on a shape under 40 m2 is allowed only when the shape is alone on its parcel
-        for e in shared:
-            same = [o for o in self.entries.values() if o["id"]["pnu"] == e["id"]["pnu"]]
-            self.assertEqual(len(same), 1, e["id"])
+    def test_source_numbers_come_from_own_vworld_row(self):
+        for key, entry in self.entries.items():
+            if not key.startswith("gis_buildings/"):
+                continue
+            row = self.res.ix.find(key.split("/")[-1])
+            self.assertIsNotNone(row, key)
+            rec = self.res.ix.sf.record(row, ("A16", "A26"))
+            for field, raw in (("floors", "A26"), ("height", "A16")):
+                # dBASE 숫자 칸의 별표만 있는 값은 결측이다. 다른 비숫자는 그대로 오류를 낸다.
+                field_text = rec[raw].strip()
+                value = float(field_text) if field_text.strip("*") else 0
+                seen = [r[:3] for r in entry[field]["seen"] if r[0] == "v"]
+                self.assertEqual(seen, [["v", value, f"row{row}"]], key)
+                if value > 0:
+                    self.assertEqual((entry[field]["from"], entry[field]["use"]), ("v", value), key)
 
     def test_vworld_numbers_are_the_maps(self):
         # every building key of the map's tile file appears as an entry
@@ -61,7 +81,9 @@ class OneTile(unittest.TestCase):
 
 class VerifyModel(unittest.TestCase):
     def make_store(self):
-        root = Path(tempfile.mkdtemp())
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
         key = "gis_buildings/11140000070710"
         entry = {"floors": {"use": 4, "from": "v", "differs": False}, "height": {"use": 16.0, "from": "v", "differs": False},
                  "outline": {"use": "v"}, "roof": {"use": "flat", "from": "r"}, "use": {"use": "업무시설", "from": "v"}, "structure": {"use": None, "from": None},

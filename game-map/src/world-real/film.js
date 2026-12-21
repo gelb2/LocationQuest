@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { drawReach, hazeFrom } from './draw-reach.js';
+import { skyGradient } from './sky.js';
 import { makeStaticCache } from './static-cache.js';
 
 // Sixteen shades in a square of four by four. The last pass averages just such a square, so no grain is left.
@@ -252,15 +253,19 @@ const flightShader = `
   varying vec2 at;
   uniform sampler2D picture, depthMap, glow;
   uniform mat4 toWorld;
-  uniform vec3 eye, hazeColor, horizon;
+  uniform vec3 eye, hazeColor, horizon, zenith, sun, sunColor;
+  ${skyGradient}
   void main() {
     vec3 color = texture2D(picture, at).rgb;
     float depth = texture2D(depthMap, at).r;
     if (depth < 1.) {
       vec4 p = toWorld * vec4(vec3(at, depth) * 2. - 1., 1.);
-      float away = length(p.xyz / p.w - eye);
-      color = mix(color, hazeColor, .52 * smoothstep(1300., 14200., away));
-      color = mix(color, horizon, smoothstep(12000., 20000., away));
+      vec3 ray = p.xyz / p.w - eye;
+      float away = length(ray);
+      vec3 sky = openSky(ray / away, horizon, zenith, sun, sunColor, true);
+      float haze = 1. - exp(-max(0., away - 1300.) / 7600.);
+      color = mix(color, mix(hazeColor, sky, smoothstep(4500., 19000., away)), haze);
+      color = mix(color, sky, smoothstep(16000., 23500., away));
     }
     color += textureLod(glow, at, 1.5).rgb * .12;
     gl_FragColor = vec4(color, 1.);
@@ -311,7 +316,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     filmPass.uniforms.boardBase = value(board.base);
   }
   const flightPass = pass(flightShader, {
-    ...shared, picture: value(picture.texture), glow: value(glow.texture), horizon: value(new THREE.Color()),
+    ...shared, picture: value(picture.texture), glow: value(glow.texture), horizon: value(new THREE.Color()), zenith: value(new THREE.Color()), sunColor: value(new THREE.Color()),
   }, { toneMapped: true });
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
@@ -365,6 +370,9 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       f.mistColor.value.set(own.color);
       shared.hazeColor.value.set(profile.fog);
       flightPass.uniforms.horizon.value.set(profile.sky.horizon ?? profile.fog);
+      flightPass.uniforms.zenith.value.set(profile.sky.gradient[0]);
+      flightPass.uniforms.sunColor.value.set(profile.sun.color);
+      shared.sun.value.copy(f.sun.value);
       mirrorPass.uniforms.skyTop.value.set(profile.sky.gradient[0]);
       wet = own.wet > .05;
       f.hazeFar.value = own.far;
@@ -374,8 +382,16 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
     /** `false` shows the picture without air, mirrors, glow and grade. */
     post(on) { raw = !on; },
+    warmTarget() { return new THREE.WebGLRenderTarget(1, 1, { type, samples: picture.samples }); },
     /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
     far(end, ridges = 0) { filmPass.uniforms.farEnd.value = end; filmPass.uniforms.ridgeEnd.value = ridges; },
+    prepareExplore() {
+      // The opening canvas is still detached. Prime the ground view's actual targets and screen program here.
+      airPass.uniforms.shadowMap.value = sun.shadow.map.depthTexture;
+      draw(airPass, air);
+      draw(mirrorPass, mirror);
+      draw(filmPass, null);
+    },
     render(scene, camera, seconds, target, output = null) {
       filmPass.uniforms.aim.value.copy(target);
       camera.getWorldDirection(filmPass.uniforms.forward.value);

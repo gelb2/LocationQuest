@@ -75,7 +75,8 @@ export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
   const covered = !publicEndpoints.has(pathname) && !publicFiles.test(pathname)
   if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
-  const entry = !onCloudflare && pathname === '/' && mapEntry(searchParams, fullGame())
+  const mapRequest = request.method === 'GET' || request.method === 'HEAD'
+  const entry = !onCloudflare && mapRequest && pathname === '/' && mapEntry(searchParams, fullGame())
   if (entry) {
     const url = request.nextUrl.clone()
     url.pathname = entry

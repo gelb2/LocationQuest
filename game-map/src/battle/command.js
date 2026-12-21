@@ -1,5 +1,6 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 import { useHint } from './hints.js';
+import { openSoundSettings } from '../mapped/sound-settings.js';
 
 const directions = ['up', 'right', 'down', 'left'];
 const arrows = {
@@ -47,7 +48,7 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
         draw(stage, entry.choices, entry.label, entry.value());
       } else if (stage === 2) {
         const choice = entry.choices[direction];
-        if (!choice) return;
+        if (!choice || choice.available && !choice.available()) return;
         stage = choice.list ? weaponStage : 3;
         choice.run?.();
         draw(stage, entry.choices, entry.label, choice.value, direction);
@@ -62,21 +63,25 @@ let paint = () => {};
 let moveWeapon = () => {};
 export const command = makeCommand((...args) => paint(...args), direction => moveWeapon(direction));
 
-export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation) {
+export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation, archive) {
   const { presets, set, plans } = navigation;
   const hud = document.getElementById('battle-hud');
   const menu = document.createElement('div');
   menu.id = 'battle-command'; menu.hidden = true;
   const center = document.createElement('span');
   center.className = 'command-title';
-  menu.append(center);
+  const sound = document.createElement('button');
+  sound.type = 'button'; sound.className = 'command-sound'; sound.textContent = '소리'; sound.hidden = true;
+  sound.setAttribute('aria-haspopup', 'dialog');
+  sound.addEventListener('click', openSoundSettings);
+  menu.append(center, sound);
   const cells = {};
   for (const direction of directions) {
     const cell = document.createElement('button');
     cell.type = 'button';
-    cell.addEventListener('click', () => command.direction(direction));
     cell.className = 'command-cell'; cell.dataset.direction = direction;
     cell.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg><b></b><small></small>';
+    cell.addEventListener('click', () => command.direction(direction));
     cells[direction] = cell;
     menu.append(cell);
   }
@@ -122,6 +127,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     hud.toggleAttribute('data-command', stage !== 0);
     button.setAttribute('aria-expanded', String(stage !== 0));
     menu.hidden = stage === 0;
+    sound.hidden = stage !== 1;
+    center.hidden = stage === 1;
     menu.classList.toggle('weapon-mode', stage === weaponStage);
     list.hidden = stage !== weaponStage;
     button.classList.toggle('active', stage !== 0);
@@ -139,8 +146,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     center.textContent = title;
     for (const direction of directions) {
       const cell = cells[direction], option = stage === 1 ? options.get(direction) : options[direction];
-      cell.hidden = !option;
-      if (!option) continue;
+      cell.hidden = !option || Boolean(option.available && !option.available());
+      if (cell.hidden) continue;
       cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current === option.value);
       cell.querySelector('b').textContent = option.label;
       cell.querySelector('small').textContent = stage === 1 ? option.value() : option.detail ?? '';
@@ -170,6 +177,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       up: choice('자동', '자동', () => field.lockDrive(false)),
       down: choice('직접', '직접', () => field.lockDrive(true)),
       right: choice('도시 복구', '', restore),
+      left: { label: '열람 기록', run() { pause(false); archive(); },
+        available: () => menu.hasAttribute('data-paused') || document.body.dataset.device === 'phone' },
     },
   });
   const cameraChoices = { up: ['초고도', 'aerial'], left: ['전면', 'hero'], right: ['포수', 'gunner'] };
@@ -187,21 +196,25 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     const { code, repeat } = event;
     if (hud.hidden) return;
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
-    if (document.getElementById('battle-navigation')?.open) return;
+    if (document.getElementById('battle-navigation')?.open || document.getElementById('map-sound')?.open) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     if (code === 'Escape' && (command.stage || !nativeTab())) {
       event.preventDefault();
       event.stopImmediatePropagation();
       if (repeat) return;
       if (command.stage) command.close();
-      else { command.openAt('down'); menu.dataset.paused = ''; pause(true); }
+      else { command.close(); menu.dataset.paused = ''; command.open(); command.direction('down'); pause(true); }
       return;
     }
     if (code === 'Tab') {
       if (!command.stage && (nativeTab() || event.shiftKey || event.target.id === 'mode-switch')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (!repeat && finger === null) { tab = true; command.press(); }
+      if (!repeat && finger === null) {
+        tab = true;
+        command.press();
+        if (command.stage === 1) sound.focus({ preventScroll: true });
+      }
     } else if (command.stage && arrows[code]) {
       event.preventDefault(); event.stopImmediatePropagation();
       if (!repeat) captured.add(code);
@@ -209,7 +222,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     }
   }, true);
   addEventListener('pointerdown', event => {
-    if (command.stage && !menu.contains(event.target) && !button.contains(event.target)) command.close();
+    if (command.stage && !menu.contains(event.target) && !button.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
   }, true);
   addEventListener('keyup', event => {
     if (captured.delete(event.code)) event.stopImmediatePropagation();

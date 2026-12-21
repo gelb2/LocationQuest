@@ -54,3 +54,19 @@ class Aerial(unittest.TestCase):
 
     def test_the_picture_alone_is_not_enough(self):
         self.assertEqual(demolished.evaluate(100.0, 2, [main_row()], [], [(0.9, 100.0, 2)], aerial="gone")["decision"], "none")
+
+
+class FinalOutline(unittest.TestCase):
+    def test_missing_parcel_has_no_independent_proof(self):
+        parcel = {"decision": "confirmed", "signals": ["parcel_gone", "ngii_absent"]}
+        for label in (None, "unknown"):
+            self.assertEqual(demolished.settle(parcel, label)["decision"], "kept_vworld")
+        self.assertEqual(demolished.settle(parcel, "roof")["decision"], "kept_roof")
+        self.assertEqual(demolished.settle(parcel, "gone", ["문화재"])["decision"], "protected")
+        self.assertEqual(demolished.settle(parcel, "gone")["signals"], ["parcel_gone", "ngii_absent", "aerial_gone"])
+
+    def test_lot_closure_and_construction_stage_need_building_evidence(self):
+        for review in [demolished.evaluate(100, 2, [], [closed_row()], []),
+                       demolished.evaluate(100, 2, [], [], [], redevelopment=[{"stage": "착공"}])]:
+            self.assertEqual(demolished.settle(review, None)["decision"], "kept_vworld")
+            self.assertEqual(demolished.settle(review, "gone")["decision"], "confirmed")

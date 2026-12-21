@@ -255,9 +255,9 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
     shops(glow);
     traffic.light(glow);
     // The pictures of the street in the glass are taken again for another sky, not for every minute of the clock.
-    const sky = profile.key ?? profile;
-    if (sky !== probed) for (const probe of reflections) probe.light(profile, profile.lamps);
-    probed = sky;
+    const skyKey = profile.key ?? profile;
+    if (skyKey !== probed) for (const probe of reflections) probe.light(profile, profile.lamps);
+    probed = skyKey;
     shines.light(profile);
     shore.light(glow);
   }

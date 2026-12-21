@@ -1,11 +1,11 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
-import { CatmullRomCurve3, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, CatmullRomCurve3, Frustum, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { epsg5186 } from '../mapped/tile-index.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
 
 export const flightPeriod = 90;
-const center = [126.986, 37.525];
-const [east, north] = epsg5186(...center);
+const flightCenter = [126.986, 37.525];
+const [east, north] = epsg5186(...flightCenter);
 const tau = 2 * Math.PI;
 const stops = [
   // 63빌딩, 여의도, 북한산, N서울타워, 성수대교, 롯데월드타워, 잠실대교, 반포대교.
@@ -52,8 +52,44 @@ export function flightPose(seconds, x, z, eye, target) {
   target.set(eye.x + reach * eastward, eye.y + reach * Math.tan(pitch), eye.z + reach * southward);
 }
 
+/** The tiles in the order they first appear. The far layer covers the rest. */
+export function flightTiles(flight, frame) {
+  const arrivals = new Map(), box = new Box3(), matrix = new Matrix4(), view = new Frustum();
+  const { camera, target, at } = flight;
+  for (let seconds = 0; seconds < flightPeriod; seconds += 1.5) {
+    at(seconds);
+    view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const part of [.45, 1]) {
+      const x = camera.position.x + (target.x - camera.position.x) * part;
+      const z = camera.position.z + (target.z - camera.position.z) * part;
+      // The opening skyline and the summit span several visible squares.
+      let count = seconds === 0 || seconds === 34.5 ? 4 : 1;
+      for (const { id } of frame.around(x, z, 680)) {
+        const [mx, mz] = frame.middle(id), { half } = frame;
+        box.min.set(mx - half, -10, mz - half);
+        box.max.set(mx + half, 550, mz + half);
+        if (!view.intersectsBox(box)) continue;
+        if (!arrivals.has(id)) arrivals.set(id, seconds);
+        if (--count === 0) break;
+      }
+    }
+  }
+  at(0);
+  const distance = ([id]) => {
+    const [x, z] = frame.middle(id);
+    return (x - camera.position.x) ** 2 + (z - camera.position.z) ** 2;
+  };
+  const ordered = [...arrivals].sort((a, b) => a[1] - b[1] || (a[1] === 0 ? distance(a) - distance(b) : 0));
+  const first = Math.min(camera.aspect < 1 ? 4 : 6, ordered.length);
+  const subject = frame.at(target.x, target.z);
+  const atSubject = ordered.findIndex(([id, seconds]) => id === subject && seconds === 0);
+  // The narrow view still opens on the actual landmark.
+  if (atSubject >= first) ordered.splice(first - 1, 0, ...ordered.splice(atSubject, 1));
+  return { ordered, first };
+}
+
 export function makeFlyover(frame) {
-  const [x, z] = frame.point(...center);
+  const [x, z] = frame.point(...flightCenter);
   const camera = new PerspectiveCamera(53, 1, 2, 24000), target = new Vector3();
   camera.userData.seoulFlight = true;
   for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
@@ -71,5 +107,21 @@ export function makeFlyover(frame) {
       camera.fov = 360 / Math.PI * Math.atan(Math.tan(53 * Math.PI / 360) * Math.min(1, poster / aspect));
       camera.updateProjectionMatrix();
     },
+  };
+}
+
+export const descentMs = 2200;
+
+export function flightDescent(camera, target, end, focus, duration = descentMs) {
+  const from = camera.position.clone(), look = target.clone(), fov = camera.fov;
+  return elapsed => {
+    const part = Math.min(1, elapsed / duration), eased = part * part * (3 - 2 * part);
+    camera.position.lerpVectors(from, end.position, eased);
+    target.lerpVectors(look, focus, eased);
+    camera.fov = fov + (end.fov - fov) * eased;
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    return part === 1;
   };
 }

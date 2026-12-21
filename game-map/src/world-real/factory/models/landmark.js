@@ -1,7 +1,7 @@
 // 정본: [3D 에셋 생성·적층·조립](../../../../../design/ASSET-BUILD-CANON.md#모델-적층-순서)
 // 명소 건물의 클래스. 학교, 병원, 역 같은 종류마다 하나이고, 명소마다 자기 윤곽·높이·층수·이름·정면을 넣어 인스턴스를 만든다.
 // building = { ring, height, floors, year }는 지도 자료에서 오고, args = { type, name, facing 정면 방위(북 0, 동 90), skin { finish, wall, trim, frame, window } 외벽 자료, look 실제 사진에서 본 생김새(glass, window { kind, perFloor }, base, bands, sign), seed }는 인스턴스에 적는다. y 0은 건물 바닥이다.
-import { seeded } from '../../mesh-utils.js';
+import { lofted, seeded, turnedProfile } from '../../mesh-utils.js';
 import * as THREE from 'three';
 import { faces, frontOf, middle } from '../../jongno/facade-kit.js';
 import { Mason, face } from './mason.js';
@@ -106,7 +106,23 @@ class Landmark {
     if (this.m.fine) letters(this.m, e, text, u, y0, (back ? .2 : .1) + out, size, color, { finish: glow });
   }
   feature() {}
-  put() { this.finishes(); this.walls(); this.roof(); this.rooftop(); this.feature(); this.stripes(); this.sign(); }
+  /**
+   * 사진에서 눈에 띈 부위: 종류 공통 모양으로 안 되는 것을 부품으로 덧붙인다(args.extra, 60개까지).
+   * 좌표는 정면 기준이다: u는 정면 왼쪽 끝에서 오른쪽으로(m), y는 바닥에서 위로(m), w는 벽에서 바깥으로(m).
+   * op: bevel {at,size,color,soft,turn} · rod {from,to,radius,color} · ball {at,size,color} · turn {at,profile,sides,color} · loft {path,radius,color} · wall {u0,u1,y0,y1,w0,w1,finish,color}
+   */
+  extras() {
+    const list = this.a.extra; if (!Array.isArray(list)) return; const { m } = this, e = this.front, at = ([u, y, w]) => m.place(m.on(e, u, y, w)), yaw = Math.atan2(e.nx * m.cos + e.nz * m.sin, -e.nx * m.sin + e.nz * m.cos);
+    for (const op of list.slice(0, 60)) {
+      if (op.op === 'bevel') m.parts.box(op.size, at(op.at), op.color ?? this.trim, { turn: [0, yaw + (op.turn ?? 0), 0], soft: Math.max(.01, op.soft ?? .02), ...matt });
+      else if (op.op === 'rod') m.parts.bar(at(op.from), at(op.to), op.radius ?? .1, op.color ?? this.trim, { sides: 8, ...metal });
+      else if (op.op === 'ball') m.parts.ball(op.size, at(op.at), op.color ?? this.trim, matt);
+      else if (op.op === 'turn') m.parts.add(turnedProfile(op.profile, Math.min(32, op.sides ?? 16)), at(op.at), op.color ?? this.trim, matt);
+      else if (op.op === 'loft') m.parts.add(lofted(new THREE.CatmullRomCurve3(op.path.slice(0, 16).map(p => new THREE.Vector3(...at(p)))), () => Math.min(2, Math.max(.02, op.radius ?? .1))), undefined, op.color ?? this.trim, matt);
+      else if (op.op === 'wall') m.slab(e, op.u0, op.u1, op.y0, op.y1, op.w0 ?? 0, op.w1 ?? .3, m.finish(op.finish ?? 'concrete', op.color ?? this.trim, .2, .3), 'flrtu');
+    }
+  }
+  put() { this.finishes(); this.walls(); this.roof(); this.rooftop(); this.feature(); this.extras(); this.stripes(); this.sign(); }
   make() { this.put(); return this.m.build(this.a.name || this.a.type); }
 }
 

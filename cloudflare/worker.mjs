@@ -4,7 +4,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import app from '../.open-next/worker.js'
 import site from '../.open-next/site.json'
-import { mapEntry } from '../src/shared/server/map-entry.mjs'
+import { mapEntry, mapPage } from '../src/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '../src/shared/server/map-store/request.ts'
 
 /**
@@ -63,7 +63,7 @@ function trusted(request, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), { pathname } = url
-    if (pathname === '/') {
+    if (pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
       const entry = mapEntry(url.searchParams, env.LOCATIONQUEST_FULL_GAME === 'on')
       if (entry) {
         url.pathname = entry

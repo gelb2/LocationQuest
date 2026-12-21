@@ -21,10 +21,13 @@ def slim_columns(cols):
     return [[c["name"], c["filled"]] if "filled" in c else [c["name"]] for c in (cols or [])]
 
 
-def slim(p):
+def slim(p, metadata_only=False):
     out = {k: p[k] for k in ("kind", "rows", "encoding", "bbox", "width", "height", "pages", "member_count", "decode_errors", "error", "sniffed", "shape_type", "note", "first_line") if p.get(k) is not None}
     if p.get("crs"):
         out["crs"] = {k: v for k, v in p["crs"].items() if k in ("epsg", "name", "how")}
+    # 내려받은 표는 첫 줄이 열 이름이 없는 자료 행일 수도 있다.
+    if metadata_only and p.get("kind") == "csv" and str(p.get("member", "")).lower().endswith(".txt"):
+        return out
     if p.get("columns"):
         out["columns"] = slim_columns(p["columns"])
     if p.get("coord_ranges"):
@@ -35,7 +38,7 @@ def slim(p):
         out["sheets"] = [{k: v for k, v in (dict(s, columns=slim_columns(s.get("columns"))) if s.get("columns") else s).items() if k in ("name", "rows", "header_row", "columns", "crs")} for s in p["sheets"]]
     if p.get("members"):
         out["members"] = [slim(dict(m, kind=m.get("kind", "other")) ) | {"member": m.get("member")} for m in p["members"]]
-    if p.get("sample") and p.get("kind") in ("csv", "shapefile"):
+    if not metadata_only and p.get("sample") and p.get("kind") in ("csv", "shapefile"):
         out["sample"] = p["sample"]
     return out
 
@@ -63,6 +66,10 @@ def main():
         if (r, p) not in probe:
             problems.append(f"{r}:{p} has no probe line")
             continue
+        meta = probe[(r, p)]
+        if meta["bytes"] != size or not meta.get("sha256"):
+            problems.append(f"{r}:{p}: 파일 크기가 다르거나 해시가 없다")
+            continue
         members[found[0]["id"]].append((r, p, size))
     for gid, want in groups.EXPECTED.items():
         if want is not None and len(members[gid]) != want:
@@ -86,7 +93,8 @@ def main():
     for gid, items in members.items():
         for r, p, size in items:
             pr = probe[(r, p)]
-            inventory["files"][f"{r}:{p}"] = {"group": gid, "bytes": size, "sha256": pr["sha256"], **slim(pr)}
+            bulk = p.startswith(("seoul/vworld-all/", "seoul/vworld-new/", "seoul/vworld/LSMD_CONT_", "seoul/public-data/school-walls-"))
+            inventory["files"][f"{r}:{p}"] = {"group": gid, "bytes": size, "sha256": pr["sha256"], **slim(pr, bulk)}
     (HERE / "inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{len(files)} files, {len(out_groups)} groups -> registry.json, inventory.json")
 

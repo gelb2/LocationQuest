@@ -234,7 +234,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 사용자 결정(2026-12-20): 웹도 Cloudflare 무료 요금제로 옮긴다. 워커는 하나만 쓰고 화면과 동작은 그대로 둔다. 같은 날 운영을 이 워커로 바꿨다. 같은 코드는 Vercel에서도 돌아, 앞 Vercel 배포로 되돌릴 수 있다. `npm run build:cloudflare`([빌드](cloudflare/build.mjs))가 `.open-next`를 만들고 [워커 설정](wrangler.jsonc)이 그것을 올린다. 빌드에 넣은 `LQ_HOST=cloudflare`로 코드가 갈리고([호스트 구분](src/shared/server/host.mjs)), 다른 호스트의 코드는 프로그램에 들어가지 않는다.
 
-워커는 `/`에서 서울 상공 첫 화면을, 지도 질의가 있으면 지도 화면을 정적 파일 바인딩(`ASSETS`)으로 읽어 보낸다. 브라우저 주소와 질의는 그대로 유지한다. 전체 코스를 켠 환경에서는 지도 질의가 없는 `/`를 참가자 앱에 넘긴다. [워커 진입점](cloudflare/worker.mjs)
+워커는 `GET`·`HEAD`로 `/`를 요청하면 서울 상공 첫 화면을, 지도 질의가 있으면 지도 화면을 정적 파일 바인딩(`ASSETS`)으로 읽어 보낸다. 브라우저 주소와 질의는 그대로 유지한다. 전체 코스를 켠 환경에서는 지도 질의가 없거나 `region`만 있으면 `/`를 참가자 앱에 넘긴다. [워커 진입점](cloudflare/worker.mjs)
 
 | 할 일 | Vercel | 워커 |
 | --- | --- | --- |
@@ -257,7 +257,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 - **되돌리기.** 워커의 앞 판으로는 `wrangler rollback`, Vercel로는 `vercel rollback https://locationquest-fomo6w9lj-gelb2s-projects.vercel.app -y`(v1.0.25)다. DB는 함께 쓰므로 그대로다.
 - **잰 값(2026-12-20, 운영 워커).** 주소 23개의 응답 코드가 Vercel과 같았다. `/api/health` 1.1~1.5초, 첫 화면 0.6초. 비밀번호 계산 10번(CPU 약 1초)을 한 요청에 넣은 시험 워커와 연속 80건이 모두 200이었다.
 - **로컬 확인.** `npm run build:cloudflare` 뒤 `LQ_ROOT=$PWD LQ_PORT=43910 LQ_HOST=cloudflare python3 .agents/team/tools/server.py`가 일회용 DB에 이어 wrangler로 띄운다. 사진 처리는 `npm run check:photos`, 화면 저장은 [시험](cloudflare/cache.test.mjs)으로 본다.
-- **화면 경로 검사.** 워커를 일회용 DB에 연결하고 `npm run check:worker-routes -- http://127.0.0.1:43910`을 실행한다. 전체 코스를 끈 상태에서 첫 화면, 서울 전투 주소, 지도, 내 코스, AI 연결, 라이선스, 상태 점검을 확인한다. 첫 화면과 지도는 응답 본문도 확인한다. [검사 코드](verification/check-worker-routes.mjs)
+- **화면 경로 검사.** 워커를 일회용 DB에 연결하고 `npm run check:worker-routes -- http://127.0.0.1:43910`을 실행한다. 전체 코스를 끈 상태에서 `/`와 지도 질의를 붙인 `/`의 `GET`·`HEAD` 상태와 헤더를 확인한다. 지도, 내 코스, AI 연결, 라이선스, 상태 점검도 확인한다. [검사 코드](verification/check-worker-routes.mjs)
 
 ## 개발·운영 배포 마감
 

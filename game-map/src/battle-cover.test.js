@@ -1,0 +1,40 @@
+// 정본: [카메라와 화면](../../design/BATTLE-CANON.md#카메라와-화면)
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { cameraOcclusion } from './world-real/occlusion.js';
+
+test('시야에 걸린 건물은 모든 면이 옅어지고 잠깐 시야를 벗어나도 깜박이지 않는다', () => {
+  const roofMaterial = new MeshStandardMaterial(), tile = {};
+  const cover = cameraOcclusion(undefined, new Set([roofMaterial]));
+  const geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array(18), 3));
+  geometry.userData.owners = [['roof', 0, 3], ['beside', 3, 3]];
+  const mesh = new Mesh(geometry, roofMaterial);
+  cover.add(mesh, false, tile);
+  const roof = tile.coverOwners.get('roof'), other = tile.coverOwners.get('beside');
+  assert.deepEqual([...geometry.attributes.coverOwner.array], [roof, roof, roof, other, other, other]);
+
+  const shader = { uniforms: {}, vertexShader: '#include <worldpos_vertex>', fragmentShader: '#include <alphatest_fragment>' };
+  mesh.material.onBeforeCompile(shader);
+  const opacity = shader.uniforms.coverBuildings.value.image.data;
+  const camera = { position: new Vector3(0, 15, 0) }, tank = new Vector3(0, 0, 32);
+  const house = (id, x) => ({ tile, id, state: 'intact', baseY: 0, h: 13, holes: [],
+    ring: [[x - 2, 0], [x + 2, 0], [x + 2, 11], [x - 2, 11], [x - 2, 0]] });
+  const houses = [{ isDeck: true }, house('roof', 0), house('beside', 11)], cell = () => houses;
+  cover.frame(camera, tank, 1, tank, cell);
+  assert(opacity[roof] > 240);
+  assert.equal(opacity[other], 0);
+  const level = opacity[roof];
+  houses.length = 0;
+  cover.frame(camera, tank, 1.08, tank, cell);
+  assert.equal(opacity[roof], level);
+  cover.frame(camera, tank, 1.18, tank, cell);
+  assert(opacity[roof] > 0 && opacity[roof] < level);
+  cover.frame(camera, tank, 1.42, tank, cell);
+  assert.equal(opacity[roof], 0);
+
+  cover.release(tile);
+  cover.dispose();
+  geometry.dispose();
+  mesh.material.dispose();
+});

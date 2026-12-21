@@ -1,10 +1,13 @@
 // 정본: [소리와 진동](../../../design/UI-CANON.md#소리와-진동)
 // Sound on the game map. It reads what the map shows from the page (open or not, time of day, region)
 // and leaves the map code alone. The sounds themselves arrive with the first tap.
+import { mixChanges, soundLevel } from '../../../game-mode/src/audio/mix.js';
+
 const setting = 'lq-sound';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const times = { 아침: 'dawn', 한낮: 'day', 노을: 'dusk', 밤: 'night' };
-let context, outlet, underMusic = false, synth, ready, playing, timer, woken = false;
+let context, outlet, effects, underMusic = false, synth, ready, playing, timer, connecting, silent = false;
+mixChanges.addEventListener('change', () => effects?.gain.setTargetAtTime(soundLevel('sfx'), context.currentTime, .05));
 
 const soundOn = () => {
   try { return localStorage.getItem(setting) !== 'off'; } catch { return true; }
@@ -25,17 +28,40 @@ addEventListener('lq:mode-sound', ({ detail: { next, seconds } }) => {
   else setTimeout(update, seconds * 1000);
 });
 
-function wake() {
+function load() {
+  return synth ??= import('./ambience-synth.js').then(module => ready = module);
+}
+
+function wake(event) {
   if (battle || !soundOn()) return;
+  const boot = document.body.hasAttribute('data-boot');
+  if (boot && (event?.type !== 'click' || !event.target.closest?.('[data-entry]'))) return;
   if (!context) {
+    const Audio = window.AudioContext ?? window.webkitAudioContext;
+    if (!Audio) return;
     if (navigator.audioSession) navigator.audioSession.type = 'ambient';
-    context = new AudioContext({ latencyHint: 'interactive' });
-    outlet = context.createGain(); outlet.gain.value = underMusic ? .2 : 1; outlet.connect(context.destination);
+    // Leave the native output closed while the camera comes down.
+    silent = boot && 'setSinkId' in Audio.prototype;
+    context = new Audio(silent ? { sinkId: { type: 'none' }, sampleRate: 48000 } : { latencyHint: 'interactive' });
+    effects = context.createGain(); effects.gain.value = soundLevel('sfx'); effects.connect(context.destination);
   }
   if (context.state === 'suspended') context.resume();
-  synth ??= import('./ambience-synth.js').then(module => ready = module);
-  woken = true;
-  update();
+  prepare();
+}
+
+function prepare() {
+  if (!context || battle || document.body.hasAttribute('data-boot') || !soundOn() || document.hidden) return;
+  if (outlet) { update(); return; }
+  connecting ??= load().then(() => new Promise(resolve => setTimeout(resolve, 0))).then(async () => {
+    if (silent) {
+      await context.setSinkId('');
+      silent = false;
+    }
+    outlet = context.createGain();
+    outlet.gain.value = battle ? 0 : underMusic ? .2 : 1;
+    outlet.connect(effects);
+    update();
+  }).catch(() => {}).finally(() => { connecting = undefined; });
 }
 
 /** What the map shows now: a renderer is open, the light it draws, and the region. */
@@ -51,17 +77,15 @@ function shown() {
 // 음악 플레이어가 곡을 트는 동안 배경 소리를 14dB 낮춘다(게임 효과음도 같다, game-mode/src/audio/index.js).
 addEventListener('lq:music-playing', ({ detail }) => { underMusic = detail; outlet?.gain.setTargetAtTime(battle ? 0 : detail ? .2 : 1, context.currentTime, .15); });
 
-async function update() {
-  const now = shown(), wanted = !battle && !document.body.hasAttribute('data-boot') && soundOn() && woken && !calm.matches && !document.hidden && now.open && now.time;
+function update() {
+  const now = shown(), wanted = !battle && !document.body.hasAttribute('data-boot') && soundOn() && outlet && !calm.matches && !document.hidden && now.open && now.time;
   const id = wanted ? now.time + ' ' + now.region : '';
   if ((playing?.id ?? '') === id) return;
   playing?.scene.stop();
   clearInterval(timer);
   playing = undefined;
   if (!id) return;
-  const module = await synth;
-  if (playing || shown().time !== now.time) return update();
-  const scene = module.ambience(context, outlet, now);
+  const scene = ready.ambience(context, outlet, now);
   playing = { id, scene };
   scene.schedule(context.currentTime + 3);
   timer = setInterval(() => scene.schedule(context.currentTime + 3), 1000);
@@ -94,7 +118,7 @@ button.addEventListener('click', () => {
   paint();
   if (on) {
     wake();
-    synth.then(module => module.tap(context));
+    if (context) load().then(module => { if (soundOn() && context.state === 'running') module.tap(context, effects); });
   } else {
     context?.suspend();
     update();
@@ -106,16 +130,18 @@ document.querySelector('.bar nav')?.append(button);
 for (const type of ['pointerdown', 'touchend', 'keydown', 'click']) window.addEventListener(type, wake, true);
 // Map buttons tick like the rest of the game, once the sounds have arrived.
 window.addEventListener('click', event => {
-  if (event.target.closest?.('button:not(:disabled), .button') && event.target.closest('button') !== button && ready && soundOn() && context?.state === 'running') ready.tap(context);
+  if (event.target.closest?.('button:not(:disabled), .button') && event.target.closest('button') !== button && outlet && soundOn() && context.state === 'running') ready.tap(context, effects);
 }, true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) context?.suspend();
-  else if (soundOn() && woken) context?.resume();
+  else if (soundOn() && !battle) { context?.resume(); prepare(); }
   update();
 });
 calm.addEventListener('change', update);
-window.addEventListener('storage', () => { paint(); update(); });
+window.addEventListener('storage', () => { paint(); prepare(); update(); });
 const watch = new MutationObserver(update);
+new MutationObserver(prepare).observe(document.body, { attributes: true, attributeFilter: ['data-boot'] });
+if (soundOn()) addEventListener('load', () => load().catch(() => {}), { once: true });
 for (const [id, attributes] of [['scene', ['data-mode']], ['light', ['aria-label']]]) {
   const target = document.getElementById(id);
   if (target) watch.observe(target, { attributes: true, attributeFilter: attributes });

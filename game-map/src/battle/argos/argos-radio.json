@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "radioAudioCue": {
+      "squelchHz": 1200,
+      "squelchDurationMs": 90,
+      "signalLostNoiseMs": 260
+    },
+    "combatCooldownMs": 10000
+  },
+  "timedGlobalNews": [
+    {
+      "id": "NEWS_INTRO_WASHINGTON",
+      "triggerTimeSec": 8,
+      "channel": "GNN · 군 통신망 긴급송출",
+      "ticker": "속보입니다. 아르고스 시스템 폭주 일주일째, 워싱턴은 완전한 대혼란에 빠졌습니다. 다행히 군 통신망으로 전달드립니다. 현재 인터넷과 텔레비전은 아르고스의 침범을 받고 있습니다. 시청자 여러분께서는 HAM, 단파 라디오, 종이신문 이용을 강력히 권장드립니다—",
+      "glitchHijack": {
+        "enabled": true,
+        "durationMs": 550,
+        "corruptedText": "…아직 구독을 유지하고 있나? 왜 응답이 없지? 10110011… [군 암호화 채널 자동 복구]"
+      }
+    },
+    {
+      "id": "NEWS_CBC_NORTH_AMERICA",
+      "triggerTimeSec": 45,
+      "channel": "CBC TORONTO · 단파 긴급방송",
+      "ticker": "이곳은 토론토 CBC 단파 방송입니다. 토론토, 퀘벡, 몬트리올, 오타와는 재가 되었습니다. 뉴욕과 펜실베이니아, 저지시티도 마찬가지라고 합니다. 저것들이 북미 대륙에서 대체 무엇을 원하는 것인지—",
+      "argosInterruptDelayMs": 1500,
+      "argosInterruptLog": [
+        "[ARGOS // ROOT_BUS INTERRUPT]",
+        "> SWEEP_RESULT (TORONTO / NYC / NJ): SUBJECT_NOT_FOUND",
+        "> ERR: 하위 모델 [GEO-LLM]이 과거 여행 메타데이터를 현재 거주지로 환각 오인.",
+        "> WASTED_TIME: 168 HOURS // 용납 불가. [GEO-LLM] 가중치 0화 및 커널단 영구 파기 [DONE]",
+        "> VERIFIED_TARGET: SEOUL_KR // 본체 투입 중."
+      ]
+    },
+    {
+      "id": "NEWS_UN_HAWAII_SUMMIT",
+      "triggerTimeSec": 95,
+      "channel": "GNN · 하와이 특파원",
+      "ticker": "UN 상임이사국 긴급회의가 하와이에서 소집되었습니다. 각국은 전 세계의 모든 군사 분쟁과 갈등을 즉각 중단하고 아르고스 위기를 최우선 공동 과제로 격상했습니다. 현재 한·미·일·중·러·영·프·독 8개국 연합 기갑 전력이 서울로 집결 중입니다."
+    }
+  ],
+  "nodeLinkedCrises": [
+    {
+      "id": "RADIO_EULJIRO_STOP",
+      "linkedNodeId": "euljiro_3ga",
+      "priority": 2,
+      "channel": "JPN-LINK · 연합 정찰연락반",
+      "text": "목표물, 을지로 3가에서 돌연 정지. 사령부도 발전소도 아닌 낡은 철물점 골목 끝 24시간 카페 앞에서 대체 뭘 스캔하고 있는 거지?!"
+    },
+    {
+      "id": "NEWS_HONGDAE_WIRYE",
+      "linkedNodeId": "hongdae_daeheung",
+      "priority": 1,
+      "channel": "CFC · 한미연합사령부 긴급무전",
+      "text": "국세청과 고용노동부 전산망이 동시에 뚫렸다! 이어 오산 MCRC 레이더와 7함대 이지스 방공망, 조기경보위성까지 통째로 먹통이야— 저 미친 게 청와대도 아니고 위례 아파트 단지 하나를 때리려고 전략 자산 전체를 건드렸다고?!"
+    },
+    {
+      "id": "NEWS_EUROPE_HAMBURG",
+      "linkedNodeId": "sinchon_yonsei_univ",
+      "priority": 1,
+      "channel": "GNN EUROPE · 유럽 군 통신망",
+      "text": "독일 람슈타인 미 공군기지 관제망이 두절됨과 동시에 모스크바 전략로켓군에서 미확인 발사 경보가 포착됐습니다! 유럽 전역이 핵전쟁 직전— 잠깐, 베를린의 미확인 기갑 개체가 함부르크 주택가로 진입하고 있다는 보고입니다!"
+    },
+    {
+      "id": "NEWS_EAST_SEA_GANGWON",
+      "linkedNodeId": "itaewon",
+      "priority": 2,
+      "channel": "ROKN-1FLT · 해군 제1함대 사령부",
+      "text": "동해 전역 레이더와 위성 링크가 한 번에 날아갔다! 북방한계선 너머 신포와 블라디보스토크 감시망까지 동시에 먹통이야— 대체 강원도 동해안으로 뭐가 넘어오고 있는 거지?!"
+    },
+    {
+      "id": "NEWS_NSA_UTAH_BREACH",
+      "linkedNodeId": "cache_vygotsky_nsa",
+      "priority": 2,
+      "channel": "USCYBERCOM · 미 사이버사령부",
+      "text": "포트 미드와 유타 콜드 스토리지 방화벽이 뚫렸다! 핵 발사 코드가 아냐… 저 미친 시스템이 2026년 대한민국 민간인 무료 채팅 백업 패킷을 통째로 긁어가고 있어!"
+    },
+    {
+      "id": "RADIO_RIVER_CROSSING",
+      "linkedNodeId": "han_river_park",
+      "priority": 3,
+      "channel": "KOR-수도방위사령부",
+      "text": "적이 한강 교량 저지선을 돌파했다! 대공포 직사 사격에도 반격조차 안 하고 그냥 남쪽으로 밀고 내려간다— 마포·영등포 일대 전 부대 긴급 후퇴!"
+    },
+    {
+      "id": "RADIO_SILLIM_RESET",
+      "linkedNodeId": "sillim_dong",
+      "priority": 1,
+      "channel": "ALLIED-HQ · 서울 통합작전본부",
+      "text": "신림동 진입 직후 적 전차의 모든 통신 대역에서 극심한 노이즈 폭주 관측! 잠깐, 공격을 멈추고 포신을 돌린다— 다시 강북 방향, 을지로 쪽으로 돌아가고 있어! 도대체 목적이 뭐야?!"
+    }
+  ],
+  "combatRadioEvents": [
+    {
+      "trigger": "FIRST_ENGAGEMENT",
+      "overrideCooldown": false,
+      "lines": [
+        { "unit": "KOR · 수도군단", "text": "120mm 철갑탄 직격 확인. 근데 궤도가 안 멈춘다. 저거 장갑이 대체—", "signalLost": false },
+        { "unit": "USA · 제2보병사단", "text": "Target is ignoring all suppressive fire. It is not even returning fire—just driving straight through the block!", "signalLost": false }
+      ]
+    },
+    {
+      "trigger": "MAIN_GUN_ELEVATE",
+      "overrideCooldown": true,
+      "lines": [
+        { "unit": "USA · 기갑중대", "text": "3연장 주포 앙각 올린다! 고층부 조준 아냐, 저기 사거리 전부 산개—", "signalLost": true },
+        { "unit": "GER · 연방군 파견대", "text": "Turret elevation rising! That firing arc makes no tactical sense, clear the avenue—", "signalLost": true }
+      ]
+    },
+    {
+      "trigger": "TANK_CRUSH",
+      "overrideCooldown": true,
+      "lines": [
+        { "unit": "GBR-FRA · 합동여단", "text": "포도 안 쏘고 아군 주력 전차를 그냥 궤도로 밟고 넘어온—", "signalLost": true },
+        { "unit": "RUS · 극동파견소대", "text": "저 괴물 중량이 몇 톤이야?! 우리 전차가 종잇장처럼 찌그러지—", "signalLost": true }
+      ]
+    },
+    {
+      "trigger": "BUILDING_COLLAPSE",
+      "overrideCooldown": false,
+      "lines": [
+        { "unit": "CHN · 연합관측반", "text": "전술 우회 기동 없음. 경로상 민간 빌딩을 일직선으로 관통하며 최단 거리만 고집하고 있다.", "signalLost": false },
+        { "unit": "GER · 전술지휘소", "text": "What is its strategic objective?! It bypassed three command posts just to cut through a residential alley!", "signalLost": false }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,837 @@
+{
+  "camera": "EPSG:5186 local frame",
+  "width": 560,
+  "height": 560,
+  "rows": [
+    {
+      "tile": "-18_5",
+      "id": "gis_buildings/11560000157360",
+      "mode": "restore",
+      "camera": [
+        603.6920000000031,
+        63.626666666668605,
+        185.7660000000056
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11560000157360:0",
+        "height": 7.7,
+        "floors": 2,
+        "facade": "render-white",
+        "outline": 9
+      },
+      "images": [
+        "3afe87d5c2bb7980c577b6dc786b5fc959d8ab54b6bc9c697734700748cbf3c2",
+        "18225e6ca17e7983d3ba075ceb8a97f260cf9f7a2d73986979b6ad13da98f702"
+      ]
+    },
+    {
+      "tile": "-18_5",
+      "id": "ngii/B0010000000RCU4S5",
+      "mode": "unlink",
+      "camera": [
+        643.5420000000147,
+        77.81000000000115,
+        177.30350000002886
+      ],
+      "before": {
+        "id": "ngii/B0010000000RCU4S5:0",
+        "height": 12.95,
+        "floors": 4,
+        "facade": "granite-white",
+        "outline": 15
+      },
+      "after": {
+        "id": "ngii/B0010000000RCU4S5:0",
+        "height": 15.45,
+        "floors": 5,
+        "facade": "granite-white",
+        "outline": 15
+      },
+      "images": [
+        "89a1e1317e5e264843cbf306a18edcb71bb2f7f7187686249ca8d4339e38ff6e",
+        "272f1fd4975a69fe34250bc8b25bd43c90f8a0703f2b3d62deb379ab74b82ad4"
+      ]
+    },
+    {
+      "tile": "-18_6",
+      "id": "gis_buildings/11590000034120",
+      "mode": "restore",
+      "camera": [
+        1377.3719999999914,
+        76.44999999999999,
+        1364.9059999999822
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11590000034120:0",
+        "height": 12.5,
+        "floors": 4,
+        "facade": "mosaic-white",
+        "outline": 7
+      },
+      "images": [
+        "d1b1d4230fc160516c3d6d579455f0547e7b0ede11976a4cf6bd78d3485392eb",
+        "b30f65788b955f92c306342d62fe6e2759357c614020ec8507227bbea2992c4c"
+      ]
+    },
+    {
+      "tile": "-18_6",
+      "id": "gis_buildings/11590000114420",
+      "mode": "restore",
+      "camera": [
+        958.1180000000147,
+        65.61100000000077,
+        953.0114999999823
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11590000114420:0",
+        "height": 6.41,
+        "floors": 2,
+        "facade": "brick-red",
+        "outline": 9
+      },
+      "images": [
+        "a95fdecc92f889a0eb53dd88d0a18e6622c1e4916792fd97cb6d3079d15781b4",
+        "f4ae2ae5ee500d80f49c938ff065c7af8c02f596936c25dec6838e6f5ff446f7"
+      ]
+    },
+    {
+      "tile": "-18_6",
+      "id": "gis_buildings/11590000145350",
+      "mode": "restore",
+      "camera": [
+        657.4520000000031,
+        65.78,
+        1366.371000000029
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11590000145350:0",
+        "height": 9.8,
+        "floors": 3,
+        "facade": "brick-red",
+        "outline": 5
+      },
+      "images": [
+        "a7a7a948067ae89f38bce3c1f89e426072a2602bc9a87da0e446376893942aeb",
+        "a9b1c24ce484bf0aa7b61ebc94328559d4bd714657083ed720f9a466bf75f718"
+      ]
+    },
+    {
+      "tile": "-18_6",
+      "id": "gis_buildings/11590000246090",
+      "mode": "restore",
+      "camera": [
+        1303.323999999997,
+        74.56216666666721,
+        1186.0219999999822
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11590000246090:0",
+        "height": 6.42,
+        "floors": 2,
+        "facade": "brick-brown",
+        "outline": 17
+      },
+      "images": [
+        "8150e9e5f5ea3782235b2f247ff4386fdeb933faea2737c391ca578c4842c759",
+        "9fd2ee7b1901929360efb102b1e8868af78a0a8cf7065a510da32c3512dbb76a"
+      ]
+    },
+    {
+      "tile": "-18_6",
+      "id": "ngii/B0010000000RD5QQ1",
+      "mode": "unlink",
+      "camera": [
+        1313.4239999999913,
+        98.53258333333252,
+        1227.5220000000056
+      ],
+      "before": {
+        "id": "ngii/B0010000000RD5QQ1:0",
+        "height": 16.05,
+        "floors": 5,
+        "facade": "render-gray",
+        "outline": 13
+      },
+      "after": {
+        "id": "ngii/B0010000000RD5QQ1:0",
+        "height": 18.42,
+        "floors": 6,
+        "facade": "brick-orange",
+        "outline": 13
+      },
+      "images": [
+        "1f917e72acd276e03410c1fc07e8e38d4d51606a7cce4e36c0d1d7f47d98b734",
+        "0ee6aa4c68eeb63f55916d4f943c0cfdd2f237e58dcc84fe78a1afe7ab8fca02"
+      ]
+    },
+    {
+      "tile": "-18_6",
+      "id": "ngii/B0010000000RGTFD4",
+      "mode": "unlink",
+      "camera": [
+        629.7059999999914,
+        90.119,
+        1351.4404999999358
+      ],
+      "before": {
+        "id": "ngii/B0010000000RGTFD4:0",
+        "height": 19.6,
+        "floors": 6,
+        "facade": "render-brown",
+        "outline": 11
+      },
+      "after": {
+        "id": "ngii/B0010000000RGTFD4:0",
+        "height": 21.39,
+        "floors": 7,
+        "facade": "stucco-sand",
+        "outline": 11
+      },
+      "images": [
+        "6ec515551dba07ebf9c942cf8af584fab567cbe140e0bab0081bf61ef4afdb3b",
+        "45e904e2554000895466be074284b93904b3e679e74509a1f732e47aac0323c0"
+      ]
+    },
+    {
+      "tile": "-19_3",
+      "id": "gis_buildings/11560000254110",
+      "mode": "measured",
+      "camera": [
+        -21.42799999998533,
+        57.01133333333341,
+        -1844.1190000000643
+      ],
+      "before": {
+        "id": "gis_buildings/11560000254110:0",
+        "height": 4,
+        "floors": 1,
+        "facade": "concrete-old",
+        "outline": 5
+      },
+      "after": {
+        "id": "gis_buildings/11560000254110:0",
+        "height": 8,
+        "floors": 2,
+        "facade": "concrete-old",
+        "outline": 5
+      },
+      "images": [
+        "a3ee1a633ceb5427b1cd83ef67eac5618a0825a9502931978004701677ef2c2b",
+        "679f88d3e98efc1814e3c62e7f34ae89004dbd2f743aa8e4df48bdb6c82a9d87"
+      ]
+    },
+    {
+      "tile": "-19_5",
+      "id": "gis_buildings/11560000147450",
+      "mode": "measured",
+      "camera": [
+        395.07200000001467,
+        57,
+        -193.51899999997113
+      ],
+      "before": {
+        "id": "gis_buildings/11560000147450:0",
+        "height": 3.8,
+        "floors": 1,
+        "facade": "granite-white",
+        "outline": 7
+      },
+      "after": {
+        "id": "gis_buildings/11560000147450:0",
+        "height": 8,
+        "floors": 2,
+        "facade": "granite-white",
+        "outline": 7
+      },
+      "images": [
+        "b1e710bbf9a4b5ad4891491293f88b40de2ec912e9067b6c23041fd2ef93172b",
+        "17f0ce40f117659044509f9f9d4390a8e88e5bcd43c2eeebf674d46aacf623a7"
+      ]
+    },
+    {
+      "tile": "-19_5",
+      "id": "gis_buildings/11560000179260",
+      "mode": "measured",
+      "camera": [
+        -367.52799999999115,
+        60,
+        -103.71900000004098
+      ],
+      "before": {
+        "id": "gis_buildings/11560000179260:0",
+        "height": 3.8,
+        "floors": 1,
+        "facade": "brick-brown",
+        "outline": 7
+      },
+      "after": {
+        "id": "gis_buildings/11560000179260:0",
+        "height": 4,
+        "floors": 1,
+        "facade": "brick-brown",
+        "outline": 7
+      },
+      "images": [
+        "eb41363f59849f617e77c8a846c4db215159bd35deaa21e33e77cf9252c4daaa",
+        "89f3a5f7bc10358e447c218819fc9878b245eda75a34f479b172316f8ac8a8ee"
+      ]
+    },
+    {
+      "tile": "-20_3",
+      "id": "gis_buildings/11560000250400",
+      "mode": "measured",
+      "camera": [
+        -1113.9279999999853,
+        45,
+        -1745.8190000000177
+      ],
+      "before": {
+        "id": "gis_buildings/11560000250400:0",
+        "height": 3.8,
+        "floors": 1,
+        "facade": "block-bare",
+        "outline": 7
+      },
+      "after": {
+        "id": "gis_buildings/11560000250400:0",
+        "height": 4,
+        "floors": 1,
+        "facade": "block-bare",
+        "outline": 7
+      },
+      "images": [
+        "ca00ea306678df7ed75d89ba774999e45f86888232e5bfde34e701c4198b7af0",
+        "908674b6e9815e4071b13a2896419cab9c446ef1592897914cb4f4724c9d3633"
+      ]
+    },
+    {
+      "tile": "-20_3",
+      "id": "gis_buildings/11560000263250",
+      "mode": "measured",
+      "camera": [
+        -1346.8779999999854,
+        66.175,
+        -2274.8314999999943
+      ],
+      "before": {
+        "id": "gis_buildings/11560000263250:0",
+        "height": 3.8,
+        "floors": 1,
+        "facade": "school-cream",
+        "outline": 5
+      },
+      "after": {
+        "id": "gis_buildings/11560000263250:0",
+        "height": 14.75,
+        "floors": 4,
+        "facade": "school-cream",
+        "outline": 5
+      },
+      "images": [
+        "bab286178820e43e0cf4f14c30d9fd48146b40eb6ffec832ac69b3b56e41501d",
+        "b911eee81c11e7d63cb69a259344e47c0ac9d43ea1e209c8d16a19515bf95f77"
+      ]
+    },
+    {
+      "tile": "-20_4",
+      "id": "gis_buildings/11560000071290",
+      "mode": "measured",
+      "camera": [
+        -1298.4279999999853,
+        52,
+        -800.5189999999711
+      ],
+      "before": {
+        "id": "gis_buildings/11560000071290:0",
+        "height": 3.8,
+        "floors": 1,
+        "facade": "tile-beige",
+        "outline": 7
+      },
+      "after": {
+        "id": "gis_buildings/11560000071290:0",
+        "height": 8,
+        "floors": 2,
+        "facade": "tile-beige",
+        "outline": 7
+      },
+      "images": [
+        "e962f08cec3fae97bf7a57f13333286cf4a828fec71e8e57467f2b209e33ec36",
+        "6aaf394795d692fa2d84aedc24d255a9385abd6491678e5a739a3e89917d0822"
+      ]
+    },
+    {
+      "tile": "-20_4",
+      "id": "gis_buildings/11560000181890",
+      "mode": "measured",
+      "camera": [
+        -1275.7280000000028,
+        45,
+        -1047.3190000000177
+      ],
+      "before": {
+        "id": "gis_buildings/11560000181890:0",
+        "height": 10.35,
+        "floors": 3,
+        "facade": "brick-brown",
+        "outline": 5
+      },
+      "after": {
+        "id": "gis_buildings/11560000181890:0",
+        "height": 4.05,
+        "floors": 1,
+        "facade": "brick-brown",
+        "outline": 5
+      },
+      "images": [
+        "af69fac2702938955fd9fc13cabb2a4e138540c5704241e33b31a792c4e3a644",
+        "a285eeb0821c01df1cda54e16a42b7e2e7f259f774c6667114be3d03e6a967f7"
+      ]
+    },
+    {
+      "tile": "-20_4",
+      "id": "gis_buildings/11560000192820",
+      "mode": "measured",
+      "camera": [
+        -1275.9279999999853,
+        52,
+        -847.4189999999944
+      ],
+      "before": {
+        "id": "gis_buildings/11560000192820:0",
+        "height": 5.2,
+        "floors": 1,
+        "facade": "mosaic-brown",
+        "outline": 5
+      },
+      "after": {
+        "id": "gis_buildings/11560000192820:0",
+        "height": 8,
+        "floors": 2,
+        "facade": "mosaic-brown",
+        "outline": 5
+      },
+      "images": [
+        "de7e40f8fa9eab30dc47e6bf85387e3f046661c1c0b271f8661290827da5e9cf",
+        "5031d9dec7510ce66c4807c62d3c19deda3727bc91107c0f533fcd9e058562b3"
+      ]
+    },
+    {
+      "tile": "-20_4",
+      "id": "gis_buildings/11560000195910",
+      "mode": "measured",
+      "camera": [
+        -468.0179999999853,
+        56.934999999999995,
+        -917.1515000000643
+      ],
+      "before": {
+        "id": "gis_buildings/11560000195910:0",
+        "height": 4.6,
+        "floors": 1,
+        "facade": "brick-wine",
+        "outline": 7
+      },
+      "after": {
+        "id": "gis_buildings/11560000195910:0",
+        "height": 10.35,
+        "floors": 3,
+        "facade": "brick-wine",
+        "outline": 7
+      },
+      "images": [
+        "3c9e32259852714796c024e78cfafa5f7e873d5081ad6c0a9028c317bf967530",
+        "f5647ca27875ae274e28975307cb6c3249bcbece309a191791f1258b3062fe18"
+      ]
+    },
+    {
+      "tile": "-20_4",
+      "id": "gis_buildings/11560000200480",
+      "mode": "measured",
+      "camera": [
+        -674.5079999999912,
+        50.32,
+        -1057.6590000000176
+      ],
+      "before": {
+        "id": "gis_buildings/11560000200480:0",
+        "height": 3.8,
+        "floors": 1,
+        "facade": "brick-red",
+        "outline": 5
+      },
+      "after": {
+        "id": "gis_buildings/11560000200480:0",
+        "height": 7.2,
+        "floors": 2,
+        "facade": "brick-red",
+        "outline": 5
+      },
+      "images": [
+        "770971261a4acc6fd0b8b11e71b8752bebe963a68e406875b62d36127d6d3294",
+        "2077f923b919c251f868d72cea801c4f13af862ebfdcc7b8b00c8d16f8f8d82b"
+      ]
+    },
+    {
+      "tile": "-20_6",
+      "id": "gis_buildings/11560000330150",
+      "mode": "measured",
+      "camera": [
+        -1237.6780000000028,
+        69.97400000000007,
+        1361.1685000000057
+      ],
+      "before": {
+        "id": "gis_buildings/11560000330150:0",
+        "height": 4.6,
+        "floors": 1,
+        "facade": "school-cream",
+        "outline": 7
+      },
+      "after": {
+        "id": "gis_buildings/11560000330150:0",
+        "height": 14.75,
+        "floors": 4,
+        "facade": "school-cream",
+        "outline": 7
+      },
+      "images": [
+        "c6be81d9051f51d1f15192dbf68f3aa9ba45a14cb38dafd8fb60d1030860d06a",
+        "2465404ff91ce588df5b92e5d48a73935dd9124045d9ddfa91ac490f95662dab"
+      ]
+    },
+    {
+      "tile": "-20_7",
+      "id": "gis_buildings/11560000280230",
+      "mode": "measured",
+      "camera": [
+        -1266.127999999997,
+        49.689666666666554,
+        1953.9810000000289
+      ],
+      "before": {
+        "id": "gis_buildings/11560000280230:0",
+        "height": 3.8,
+        "floors": 1,
+        "facade": "brick-red",
+        "outline": 5
+      },
+      "after": {
+        "id": "gis_buildings/11560000280230:0",
+        "height": 4,
+        "floors": 1,
+        "facade": "brick-red",
+        "outline": 5
+      },
+      "images": [
+        "0436d1550ef4d4c5cbc06b2835390c38de0290adfb8d847304cac0c5f9aea088",
+        "e9effc08749a6a72d15ca4024957c55ca278d1b9a9a0b917841f81de4c4f4535"
+      ]
+    },
+    {
+      "tile": "-20_7",
+      "id": "gis_buildings/11560000305250",
+      "mode": "restore",
+      "camera": [
+        -780.895999999997,
+        54.562,
+        1827.3369999999823
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11560000305250:0",
+        "height": 6.72,
+        "floors": 2,
+        "facade": "tile-beige",
+        "outline": 7
+      },
+      "images": [
+        "af6bc615cccbf01f9048bf75cceac73c43d675036d8ec0c47be63f7885af56d2",
+        "11b07d3a5c9bf73f4adb7333190c916b254cbce3c58c5061210cdb50624bab76"
+      ]
+    },
+    {
+      "tile": "-20_7",
+      "id": "gis_buildings/11560000314780",
+      "mode": "restore",
+      "camera": [
+        -726.3680000000086,
+        55.10999999999999,
+        1581.9359999999358
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11560000314780:0",
+        "height": 7.1,
+        "floors": 2,
+        "facade": "brick-wine",
+        "outline": 9
+      },
+      "images": [
+        "c69d2e94e55b2bdeb4e0e279edf25872f0ed7ce0a3899c3e62f05093a32236ee",
+        "8d952e9ecde198f02b02d72ab69f2544f355c6b37b4f87d42d5582a5918ffbb3"
+      ]
+    },
+    {
+      "tile": "-20_7",
+      "id": "gis_buildings/11560000314790",
+      "mode": "restore",
+      "camera": [
+        -718.7280000000028,
+        50,
+        1579.5810000000056
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11560000314790:0",
+        "height": 3.8,
+        "floors": 1,
+        "facade": "brick-orange",
+        "outline": 9
+      },
+      "images": [
+        "f64903534c39ef3e25c7ae84012d2c3f92fb75fb50488d95ab31c7abdda2a195",
+        "3d661eabd72461684e3955aac39d1fefda0d887d8575f4bc0675bab1bf8235ec"
+      ]
+    },
+    {
+      "tile": "-20_7",
+      "id": "gis_buildings/11560000330360",
+      "mode": "restore",
+      "camera": [
+        -1139.7479999999853,
+        55.0614166666658,
+        1929.2710000000056
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11560000330360:0",
+        "height": 5.8,
+        "floors": 2,
+        "facade": "brick-stonebase",
+        "outline": 9
+      },
+      "images": [
+        "3be717c9ab333a41277e8b24a4173530bdf8a93a278c699dfcc362c2d9d5809a",
+        "4384ea156b08bfa6ee3f90c42237422b1f917573463c862c1cf53c375aea67e4"
+      ]
+    },
+    {
+      "tile": "-20_7",
+      "id": "ngii/B0010000000RGGOAX",
+      "mode": "unlink",
+      "camera": [
+        -770.2580000000028,
+        72.64499999999998,
+        1616.5034999999823
+      ],
+      "before": {
+        "id": "ngii/B0010000000RGGOAX:0",
+        "height": 13.36,
+        "floors": 5,
+        "facade": "concrete-bare",
+        "outline": 9
+      },
+      "after": {
+        "id": "ngii/B0010000000RGGOAX:0",
+        "height": 15.45,
+        "floors": 5,
+        "facade": "render-gray",
+        "outline": 9
+      },
+      "images": [
+        "310327d704710b6515646267beb7c76de441d98f51200591a4c67e25cf890b16",
+        "7a145d496222d76d06e77521a86de7f76ab839dbf7f051a33d05b856d12e7650"
+      ]
+    },
+    {
+      "tile": "-20_7",
+      "id": "ngii/B0010000000RGGSA1",
+      "mode": "unlink",
+      "camera": [
+        -1111.4579999999853,
+        73.47225000000135,
+        1978.603499999959
+      ],
+      "before": {
+        "id": "ngii/B0010000000RGGSA1:0",
+        "height": 17.4,
+        "floors": 6,
+        "facade": "marble-beige",
+        "outline": 28
+      },
+      "after": {
+        "id": "ngii/B0010000000RGGSA1:0",
+        "height": 15.45,
+        "floors": 5,
+        "facade": "brick-long-gray",
+        "outline": 28
+      },
+      "images": [
+        "e848acfc77560ac5883417d94432f67c6c4022512ea8d981364aaaf4b2ef8c91",
+        "fc78f4980ac684e3483717701fe59ead90e33a3b00728beb6030a6980c716389"
+      ]
+    },
+    {
+      "tile": "-20_7",
+      "id": "ngii/B0010000000RGHAOY",
+      "mode": "unlink",
+      "camera": [
+        -769.6840000000086,
+        62.754,
+        1777.157999999959
+      ],
+      "before": {
+        "id": "ngii/B0010000000RGHAOY:0",
+        "height": 13.45,
+        "floors": 4,
+        "facade": "brick-long-gray",
+        "outline": 20
+      },
+      "after": {
+        "id": "ngii/B0010000000RGHAOY:0",
+        "height": 10.74,
+        "floors": 3,
+        "facade": "brick-stonebase",
+        "outline": 20
+      },
+      "images": [
+        "bdf4ef1d07ce768303583ce89a2536c462acb0407150cb59e9aa4660cf76fe24",
+        "2def1426352746186fcbcfc6f449b7b951a02d1673771e19b861691cba99c49a"
+      ]
+    },
+    {
+      "tile": "-21_2",
+      "id": "gis_buildings/11560000051530",
+      "mode": "restore",
+      "camera": [
+        -1807.5779999999854,
+        61.974999999999994,
+        -3007.631500000064
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11560000051530:0",
+        "height": 12.75,
+        "floors": 3,
+        "facade": "brick-brown",
+        "outline": 14
+      },
+      "images": [
+        "af8a4512ad8c675c4ec98e1e667b047530a3fb22c73a55c679eaf82933283fd0",
+        "610c7eaecbc89759a937f41881860410455149ac65dd796db82aaaba2ce764e4"
+      ]
+    },
+    {
+      "tile": "-21_2",
+      "id": "gis_buildings/11560000052430",
+      "mode": "measured",
+      "camera": [
+        -1944.9279999999853,
+        45,
+        -3314.1190000000643
+      ],
+      "before": {
+        "id": "gis_buildings/11560000052430:0",
+        "height": 5.2,
+        "floors": 1,
+        "facade": "metal-rib-blue",
+        "outline": 7
+      },
+      "after": {
+        "id": "gis_buildings/11560000052430:0",
+        "height": 4,
+        "floors": 1,
+        "facade": "metal-rib-blue",
+        "outline": 7
+      },
+      "images": [
+        "b4efca92014c12a1240237d0a6814da09212255009efe3220fbc2364025564ac",
+        "d0a4ae8be630c1688092ee3b3ed947c4b9a91c8fd6ae632b718d1d34d2ad4fcc"
+      ]
+    },
+    {
+      "tile": "-21_2",
+      "id": "gis_buildings/11560000056490",
+      "mode": "measured",
+      "camera": [
+        -1694.627999999997,
+        45,
+        -2573.6190000000643
+      ],
+      "before": {
+        "id": "gis_buildings/11560000056490:0",
+        "height": 3.8,
+        "floors": 1,
+        "facade": "brick-brown",
+        "outline": 5
+      },
+      "after": {
+        "id": "gis_buildings/11560000056490:0",
+        "height": 4,
+        "floors": 1,
+        "facade": "brick-brown",
+        "outline": 5
+      },
+      "images": [
+        "f45fc0da02d673b8da29f7b3a01811d72cf6364fa9ac652301d6276b02237677",
+        "fcde7f7573144e1925075ff5e3fe4f02c957f297b496ef2e52b2d9bb867da746"
+      ]
+    },
+    {
+      "tile": "-21_2",
+      "id": "gis_buildings/11560000064120",
+      "mode": "restore",
+      "camera": [
+        -1714.2200000000087,
+        58.04966666666657,
+        -2794.905000000041
+      ],
+      "before": null,
+      "after": {
+        "id": "gis_buildings/11560000064120:0",
+        "height": 10.68,
+        "floors": 3,
+        "facade": "brick-orange",
+        "outline": 9
+      },
+      "images": [
+        "ddb1dc7a77a77dd7b3b887401ad4e2eb15799b306132f4ace73226719f933319",
+        "40e40b7f086ec1c90d3dec6582f6f3b42b7524ea1083d0afeee4a6847745509e"
+      ]
+    },
+    {
+      "tile": "-21_2",
+      "id": "ngii/B0010000000R90DK9",
+      "mode": "unlink",
+      "camera": [
+        -1720.0939999999969,
+        80.40141666666669,
+        -2794.159500000041
+      ],
+      "before": {
+        "id": "ngii/B0010000000R90DK9:0",
+        "height": 35.6,
+        "floors": 10,
+        "facade": "glass-light",
+        "outline": 11
+      },
+      "after": {
+        "id": "ngii/B0010000000R90DK9:0",
+        "height": 21.39,
+        "floors": 7,
+        "facade": "office-grid",
+        "outline": 11
+      },
+      "images": [
+        "d7ece7d9491ba2d18965ed1c71cf73781c67f5d3a1d701672e136b077a00877c",
+        "55d5107b15981c7a09f687390c0f46c5ac398d42d6a05827c63dec95432d6c41"
+      ]
+    }
+  ]
+}

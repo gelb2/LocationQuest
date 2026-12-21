@@ -1,25 +1,44 @@
 // 대조표(facts)의 채택값에서 기준값을 만든다. 검증은 이 값을 바꾸지 못한다(설계 20절 1번).
-// 21.3: 브이월드에 값이 있는데(0이 아님) 채택 출처가 브이월드가 아니고 같은 필지의 다른 도형 예외도 아니면, 그 건물은 검증 전에 facts로 돌려보낸다.
+// 브이월드에 값이 있으면 같은 필지에서도 도형마다 실제 값과 출처를 함께 대조한다.
+
+import { MAX_FLOORS, MAX_HEIGHT_M, MIN_HEIGHT_M } from '../../../../src/shared/buildings/contract.mjs';
 
 const ROOF = { flat: 'flat', gabled: 'gable', hipped: 'hip', dome: 'dome', gable: 'gable', hip: 'hip', shed: 'shed', mansard: 'mansard', pyramid: 'pyramid', hanok: 'hanok' };
 
-/** 21.3의 예외: 같은 필지의 본동이 아닌 도형이라 본동 값을 받지 않은 경우. facts가 거절 이유로 적는다. */
-const parcelException = reason => typeof reason === 'string' && ((reason.startsWith('other_building_on_parcel') && reason.includes('본동이 아니라')) || reason.startsWith('replaced_by_newer_register'));   // 21.3 예외와 21.7(헐린 건물을 더 늦은 대장으로 채움)
-
 export function vworldGate(entry) {
   const problems = [];
+  let sourceRow;
   for (const field of ['floors', 'height', 'outline']) {
     const e = entry[field];
-    if (!e?.seen) continue;
-    const v = e.seen.find(s => s[0] === 'v' && s[1] !== null && s[1] !== undefined && s[1] !== 0 && s[1] !== '');
-    if (!v) continue;
-    if (field === 'outline') {
-      // 윤곽은 넓이 4㎡ 미만이거나 스스로 교차할 때만 브이월드를 버릴 수 있다(4.3).
-      if (e.use !== 'v' && !/^under_4m2|intersect/.test(v[3] ?? '')) problems.push({ field, from: e.use, seen: v, reason: v[3] ?? null });
+    const rows = Array.isArray(e?.seen) ? e.seen.filter(r => Array.isArray(r) && r[0] === 'v') : [];
+    if (entry.x?.kind === 'gis_buildings' && (rows.length !== 1 || !/^row\d+$/u.test(rows[0][2]) ||
+        !Number.isFinite(rows[0][1]) || (field === 'floors' && !Number.isInteger(rows[0][1])))) {
+      problems.push({ field, from: e?.from, reason: 'missing_or_invalid_vworld_row' });
       continue;
     }
-    if (e.from === 'v') continue;
-    if (parcelException(v[3])) continue;
+    if (!rows.length) continue;
+    if (entry.x?.kind === 'gis_buildings') {
+      sourceRow ??= rows[0][2];
+      if (rows[0][2] !== sourceRow) {
+        problems.push({ field, from: e.from, reason: 'different_vworld_row' });
+        continue;
+      }
+    }
+    const v = rows.find(s => s[1] > 0);
+    if (!v) {
+      if (e.from === 'v') problems.push({ field, from: e.from, reason: 'empty_vworld_value' });
+      continue;
+    }
+    if (field === 'outline') {
+      // 윤곽은 넓이 4㎡ 미만이거나 스스로 교차할 때만 브이월드를 버릴 수 있다(4.3).
+      if (e.use !== 'v' && !/^(?:under_4m2|intersect)/u.test(v[3] ?? '')) problems.push({ field, from: e.use, seen: v, reason: v[3] ?? null });
+      continue;
+    }
+    if (e.from === 'v' && e.use === v[1]) {
+      if (field === 'height' && (e.use < MIN_HEIGHT_M || e.use > MAX_HEIGHT_M) || field === 'floors' && e.use > MAX_FLOORS)
+        problems.push({ field, from: e.from, seen: v, reason: 'vworld_outside_settings_range' });
+      continue;
+    }
     problems.push({ field, from: e.from, seen: v, reason: v[3] ?? null });
   }
   return problems;

@@ -9,6 +9,7 @@ import {
 export const SETTINGS_VERSION = 1;
 export const MAX_SETTINGS_BYTES = 16384;
 export const MAX_FLOORS = 130;
+export const MIN_HEIGHT_M = 2.2;
 export const MAX_HEIGHT_M = 560;
 
 const COLOR = /^#[0-9a-f]{6}$/;
@@ -58,7 +59,7 @@ function leaf(report, path, value, test, code = 'range') {
 function checkFacts(report, facts) {
   if (!keysOf(report, 'facts', facts, ['floors', 'heightM', 'outline', 'roofRiseM'])) return;
   leaf(report, 'facts.floors', facts.floors, (v) => isInt(v, 1, MAX_FLOORS));
-  leaf(report, 'facts.heightM', facts.heightM, (v) => isNum(v, 2.2, MAX_HEIGHT_M) && isDecimals2(v));
+  leaf(report, 'facts.heightM', facts.heightM, (v) => isNum(v, MIN_HEIGHT_M, MAX_HEIGHT_M) && isDecimals2(v));
   leaf(report, 'facts.roofRiseM', facts.roofRiseM, (v) => isNum(v, 0, 30));
   const outline = facts.outline;
   if (outline === undefined || outline === null) return;

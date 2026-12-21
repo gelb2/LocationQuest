@@ -13,6 +13,7 @@
   {"id": "look", "name": "겉모습 검사와 고침"},
   {"id": "verify", "name": "검증", "level": "tile", "present": "verify/cli.mjs", "cmd": ["node", "verify/cli.mjs", "--tiles", "{tiles}", "--jobs", "{jobs}", "--run", "{zone}"], "outputs": ["verify/{tile}.json.gz"]},
   {"id": "join-landmarks", "name": "명소 번호 잇기", "level": "zone", "present": "landmarks/join_keys.py", "py": "landmarks", "cmd": ["{py}", "landmarks/join_keys.py", "--zone", "{zone}", "--write"]},
+  {"id": "looks", "name": "명소 사진 단계(사진 찾기·읽기·폴백 7단계·대조)", "level": "zone", "present": "looks/run.mjs", "cmd": ["node", "looks/run.mjs", "--zone", "{zone}"], "heavy": false},
   {"id": "landmarks", "name": "명소 잇기와 모형", "level": "zone", "present": "landmarks/instances.mjs", "cmd": ["node", "landmarks/instances.mjs", "--zone", "{zone}", "--check"]},
   {"id": "publish", "phase": "map", "name": "지도에 넣기", "level": "zone", "present": "run/publish.mjs", "cmd": ["node", "run/publish.mjs", "--zone", "{zone}", "--tiles", "{tiles}"]},
   {"id": "names", "phase": "map", "name": "구역 목록과 동 이름", "level": "zone", "present": "run/names.py", "cmd": ["{py}", "run/names.py", "{zone}", "{work}", "{changed}"]},
@@ -62,7 +63,7 @@
       "run_set.sh",
       "{zone}",
       "{tilesFolder}",
-      "{bbox}",
+      "{tiles}",
       "2",
       "{raw}"
      ],
@@ -329,7 +330,7 @@
     "run/spots/{zone}.json"
    ]
   },
-  "agents": {
+  "looks": {
    "stage": 4,
    "level": "zone",
    "after": [
@@ -344,7 +345,46 @@
    "cmd": null,
    "present": null,
    "outputs": [
-    "landmarks/models/{zone}/shared.txt"
+    "looks/{zone}.json"
+   ],
+   "note": "명소 사진 단계(looks/run.mjs): 명소마다 사진 찾기 → 읽기 → 폴백 사다리 7단계 → 사진과 대조. 사진이 없는 명소는 막지 않고 이름을 출력하며, 빈 항목이나 모형 없는 명소가 있을 때만 실패한다.",
+   "real": {
+    "dirEnv": "LQ_FACTORY_LOOKS_DIR",
+    "dir": "game-map/tools/factory/looks",
+    "present": "run.mjs",
+    "level": "zone",
+    "cwd": "dir",
+    "heavy": null,
+    "outputs": [
+     "looks/{zone}.json"
+    ],
+    "ops": {
+     "run": [
+      "{node}",
+      "run.mjs",
+      "--zone",
+      "{zone}"
+     ]
+    }
+   }
+  },
+  "agents": {
+   "stage": 4,
+   "level": "zone",
+   "after": [
+    "landmarks",
+    "verify",
+    "looks"
+   ],
+   "inputs": [
+    "landmarks/list.json",
+    "verify/{tiles}.json.gz",
+    "shape/{tiles}.json.gz"
+   ],
+   "cmd": null,
+   "present": null,
+   "outputs": [
+    "agents/judgements.jsonl"
    ],
    "real": {
     "dirEnv": "LQ_FACTORY_AGENTS_DIR",

@@ -6,6 +6,7 @@ import { nearWideRoad, groundDrop } from './ground.mjs';
 import { decideProps, decideRoof } from './roof.mjs';
 import { entranceSteps, entranceType, placeEntrance } from './entrance.mjs';
 import { wallsOf } from './geometry.mjs';
+import { MIN_HEIGHT_M, MAX_HEIGHT_M } from '../../../../src/shared/buildings/contract.mjs';
 import { FACADE_PRESETS, checkSettings, normalizeSettings } from './shared.mjs';
 
 const PRESET = (index) => FACADE_PRESETS[index];
@@ -176,9 +177,14 @@ export function decideBuilding(entry, env) {
   if (c.floorsKnown) settings.facts.floors = clamp(c.floors, 1, 130);
   const heightRaw = entry.height?.use;
   if (typeof heightRaw === 'number') {
-    const h = clamp(heightRaw, 2.2, 560);
-    if (h !== heightRaw) flags.push('height-clamped');
-    settings.facts.heightM = Number(h.toFixed(2));
+    const h = clamp(heightRaw, MIN_HEIGHT_M, MAX_HEIGHT_M);
+    if (h !== heightRaw && entry.height.from === 'v') {
+      // 조각에 든 원본을 임의로 바꾸지 않는다. verify에서 원본과 설정의 충돌로 돌려보낸다.
+      flags.push('vworld-height-out-of-range');
+    } else {
+      if (h !== heightRaw) flags.push('height-clamped');
+      settings.facts.heightM = Number(h.toFixed(2));
+    }
   }
   if (Array.isArray(entry.outline?.ring)) settings.facts.outline = entry.outline.ring;
 

@@ -33,18 +33,23 @@ export function mappedLighting(scene, renderer, bounds, ground) {
   let mirrored, turned = 0, kept = 0;
   // A map of tiles has no edge: its shadows follow where the camera looks.
   const around = bounds.around, middle = around ? around() : { x: (bounds[0] + bounds[2]) / 2, z: (bounds[1] + bounds[3]) / 2 };
-  let drawn;
+  let drawn, queued = false;
 
   /** Keeps the whole shadow map on the ground the camera sees. A small move reuses the last one. `step` lets this frame draw a square of the next one. */
-  function follow(camera, step = true) {
+  function follow(camera, step = true, staged = false) {
     // Seen from above, the middle of the map stands for the ground. Up close it is what lies under the camera.
     const { x, z } = camera.isPerspectiveCamera ? camera.position : middle;
     const shown = around ? [middle.x - 1600, middle.z - 1600, middle.x + 1600, middle.z + 1600] : bounds;
     const floor = Math.max(6, ground(x, z)), area = shadowArea(camera, shown, floor);
     if (drawn && drawn.reach === area.reach && Math.hypot(drawn.x - area.x, drawn.z - area.z) < area.reach * .12) {
       // Something new stands in the map: it is drawn whole, under the sun as it is now.
+      if (staged && renderer.shadowMap.needsUpdate) { queued = true; renderer.shadowMap.needsUpdate = false; }
       if (renderer.shadowMap.needsUpdate) { steps.stop(); cast.copy(direction); }
-      else if (!steps.busy && direction.angleTo(cast) > sunStep) { cast.copy(direction); steps.start(sun.position); }
+      else if (!steps.busy && (queued || direction.angleTo(cast) > sunStep)) {
+        queued = false;
+        cast.copy(direction);
+        steps.start(sun.position);
+      }
       if (step) steps.next();
       return;
     }
@@ -59,9 +64,16 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     frame.updateProjectionMatrix();
     sun.shadow.bias = -texel * 1.1 / (frame.far - frame.near);
     sun.shadow.normalBias = .02 + texel * .7;
-    steps.stop();
     cast.copy(direction);
-    renderer.shadowMap.needsUpdate = true;
+    if (staged) {
+      queued = false;
+      renderer.shadowMap.needsUpdate = false;
+      steps.start(sun.position);
+      if (step) steps.next();
+    } else {
+      steps.stop();
+      renderer.shadowMap.needsUpdate = true;
+    }
   }
 
   const next = new THREE.Vector3();

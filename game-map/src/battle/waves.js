@@ -23,15 +23,22 @@ export function attackDelay(low, high, level, roll) {
 }
 
 export function waveQueue(plan = number => waveLevel(number).groups) {
-  let number = 0, group = 0, groups, pending, began, firstAt, started, finishedAt = -Infinity;
+  let number = 0, group = 0, groups, upcoming, pending, began, firstAt, started, attempted, finishedAt = -Infinity;
+  let upcomingNumber;
+  function next(wanted = number + 1) {
+    if (wanted !== upcomingNumber || !upcoming) { upcomingNumber = wanted; upcoming = plan(wanted); }
+    return upcoming;
+  }
   return {
     get number() { return number; },
     get level() { return waveLevel(number || 1); },
     get group() { return group; },
-    step(now, alive, spawn) {
+    upcoming: () => groups ? groups[group] : next()[0],
+    later: () => groups && group === 1 ? next(number + (started ? 1 : 2))[0] : (groups ?? next())[1],
+    step(now, alive, spawn, prepared = true) {
       if (!groups) {
         if (alive > 3 || now < finishedAt + 4) return false;
-        groups = plan(number + 1);
+        groups = next(); upcoming = undefined;
         group = 0; pending = undefined; started = false;
       }
       const units = groups[group];
@@ -39,13 +46,14 @@ export function waveQueue(plan = number => waveLevel(number).groups) {
         if (group === 1 && alive >= groups[0].length / 2 && now < firstAt + 20) return false;
         if (alive + units.length > liveLimit) return false;
         pending = units.map((_, i) => i);
-        began = now;
+        began = now; attempted = false;
       }
-      if (alive + pending.length > liveLimit) return false;
+      if (alive + pending.length > liveLimit || !attempted && !prepared && now < began + 6) return false;
+      attempted = true;
       const level = waveLevel(started ? number : number + 1);
       let waiting = 0;
       for (const i of pending) {
-        if (spawn(units[i], level, i, units.length)) {
+        if (spawn(units[i], level, i, units.length, started ? number : number + 1, group + 1)) {
           if (!started) { number++; started = true; }
         } else pending[waiting++] = i;
       }

@@ -44,9 +44,9 @@ const packedLayers = () => {
       if (files) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
       const page = readFileSync(index, 'utf8');
       writeFileSync(join(out, 'home.html'), page
+        .replace('<meta name="theme-color"', '<link rel="preload" as="image" href="/game-map/entry/seoul-mobile.webp" media="(max-width: 720px) and (orientation: portrait)">\n<link rel="preload" as="image" href="/game-map/entry/seoul.webp" media="(width > 720px), (orientation: landscape)">\n<meta name="theme-color"')
         .replace('<body>', '<body data-boot>')
-        .replace('<!-- boot -->', readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8'))
-        .replace('<title>경안천 수변 게임 지도 · LocationQuest</title>', '<title>LocationQuest · 서울 탐색과 ARGOS</title>\n<meta name="description" content="공공 자료로 그린 서울과 경기도 광주시를 탐색하거나 ARGOS 전투에 들어갑니다.">'));
+        .replace('<!-- boot -->', readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8')));
       const seoul = join(out, 'cities/seoul');
       if (existsSync(join(seoul, 'far/ground.json'))) await packSeoulDistance(seoul);
       // The photographed surfaces in a GPU's own format compress as well; the map asks for the packed copy first.
@@ -101,4 +101,11 @@ const battlePrefetch = () => ({
   },
 });
 
-export default { plugins: [battleModules(), battlePrefetch(), oneAtATime(), packedLayers()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
+const bootTemplate = {
+  name: 'boot-template',
+  apply: 'serve',
+  transformIndexHtml: { order: 'pre', handler: html => html.replace('<!-- boot -->',
+    `<template id="boot-template">${readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8')}</template>`) },
+};
+
+export default { plugins: [bootTemplate, battleModules(), battlePrefetch(), oneAtATime(), packedLayers()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };

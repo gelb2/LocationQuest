@@ -22,20 +22,16 @@ from . import grid, stats
 from .paths import OUT
 
 SOURCES = ("vworld", "register", "shops", "ngii", "osm", "points", "closed", "more", "solar", "gba", "redevelopment")
-ZONES = {"jongno": (126.9815, 37.5735)}  # centre of the 25 tiles (5 x 5) of a zone: the tile that holds this point and two on each side
 
 
-RANGES = {"cheongnyangni": ((-7, -3), (-7, -3))}  # columns and rows of the 25 tiles
+def map_zones():
+    # 경계의 직사각형은 다른 구역까지 포함한다. 실행기가 쓰는 서울 분할표를 그대로 읽는다.
+    from .paths import GAME_MAP
+    return json.loads((GAME_MAP / "geodata/cities/seoul/zone-tiles.json").read_text())
 
 
 def zone_tiles(name):
-    if name in RANGES:
-        (c0, c1), (r0, r1) = RANGES[name]
-        return [(c, r) for r in range(r0, r1 + 1) for c in range(c0, c1 + 1)]
-    from pyproj import Transformer
-    east, north = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True).transform(*ZONES[name])
-    col, row = grid.tile_of(east, north)
-    return [(c, r) for r in range(row - 2, row + 3) for c in range(col - 2, col + 3)]
+    return [grid.parse(t) for t in map_zones()[name]]
 
 
 def prepare_one(name):
@@ -117,18 +113,25 @@ def tile_job(args):
     return grid.tile_id(col, row), len(entries), round(time.time() - started, 1)
 
 
+def requested_tiles(only, zone):
+    # A tile without V-World rows may still contain NGII or OSM buildings. It also needs a source record.
+    if only:
+        selected = {grid.parse(t) for t in only}
+        if zone and not selected.issubset(zone_tiles(zone)):
+            raise ValueError("요청한 조각이 구역 밖에 있다")
+        return sorted(selected)
+    if zone:
+        return sorted(set(zone_tiles(zone)))
+    from .vworld import Index
+    return sorted(set(Index().tile_ids()) | {grid.parse(t) for ids in map_zones().values() for t in ids})
+
+
 def tiles(only=None, zone=None, jobs=8, force=False, stage=True):
     """Resolves tiles. With `stage` (the default) the tiles are written to F/facts/stage/<zone or all>/, checked as a set, and moved into
     F/facts/ together, so a reader never sees a mix of two builds; `version.json` names the build."""
-    from .vworld import Index
-    found = sorted(Index().tile_ids())
-    if zone:
-        wanted = set(zone_tiles(zone))
-        found = [t for t in found if t in wanted]
-    if only:
-        wanted = {grid.parse(t) for t in only}
-        # A tile asked for by name is made even when no building of V-World stands on it (mountains, the city's edge): its file lists none.
-        found = sorted(wanted)
+    from . import inputs
+    inputs.load()  # 작업자들이 같은 자료 목록을 다시 만드는 것을 막는다.
+    found = requested_tiles(only, zone)
     # Zones are made side by side, so each call by name has a staging folder of its own.
     root = OUT / "stage" / (zone or "all" if not only else f"some-{os.getpid()}") if stage else OUT
     root.mkdir(parents=True, exist_ok=True)
@@ -297,8 +300,7 @@ def write_uses(result, examples):
 
 
 def vworld_priority(store, allowed=None):
-    """EDITOR-PLAN 21.3 over every building: a V-World floor count or height that is not 0 is the adopted value, unless the narrow
-    exception (the same values on a small shape beside a larger one on the parcel) took it. Returns the keys that break it."""
+    """Every positive V-World measurement has to match both the adopted value and the source."""
     bad = []
     for tile in store.tiles():
         if allowed is not None and grid.parse(tile) not in allowed:
@@ -308,10 +310,7 @@ def vworld_priority(store, allowed=None):
                 continue
             for field in ("floors", "height"):
                 row = next((r for r in e[field]["seen"] if r[0] == "v" and r[1] and r[1] > 0), None)
-                if row is None or e[field]["from"] == "v":
-                    continue
-                code = row[3].split(":")[0] if len(row) > 3 else ""
-                if code not in ("other_building_on_parcel", "replaced_by_newer_register", "too_many", "too_high", "not_whole"):
+                if row and (e[field]["from"] != "v" or e[field]["use"] != row[1]):
                     bad.append(f"{key}:{field}")
     return {"count": len(bad), "examples": bad[:10]}
 
@@ -421,7 +420,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="facts", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("prepare", "storey", "tiles", "summary", "compare", "check", "report", "replaced", "reads", "run"))
     parser.add_argument("--only", help="prepare: source names; tiles: tile ids, comma separated")
-    parser.add_argument("--zone", choices=sorted({*ZONES, *RANGES}), help="tiles: the 25 tiles of a zone")
+    parser.add_argument("--zone", choices=sorted(map_zones()), help="서울 제작 구역 이름")
     parser.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 4))
     parser.add_argument("--force", action="store_true", help="tiles: rebuild tiles that exist")
     parser.add_argument("--no-stage", action="store_true", help="tiles: write straight into F/facts/ (default: stage, check, then move in together)")

@@ -20,14 +20,15 @@ const icons = {
   bridge: 'M-5 2H5M-4 2Q0-5 4 2M-5 4H5',
 };
 
-export function mapDongLabels(ctx, places = [], presets = []) {
+export function mapDongLabels(ctx, places = [], presets = [], visited, readable = false) {
   const glyphs = new Map(places.length ? Object.entries(icons).map(([kind, shape]) => [kind, new Path2D(shape)]) : []);
   let labels = [], bridges = [], current = 0, name = '', nameWidth = 0;
   const chosen = [], dots = [], symbols = [];
   let own, hereX, hereY;
   let lastX, lastZ, lastScale, lastWidth, lastHeight;
   const set = (value, kind) => value.map(item => {
-    const [font, color] = styles[kind ?? (Object.hasOwn(styles, item.kind) ? item.kind : 'site')];
+    const [base, color] = styles[kind ?? (Object.hasOwn(styles, item.kind) ? item.kind : 'site')];
+    const font = readable ? base.replace(/\d+px/, size => Math.max(13, parseInt(size) + 1) + 'px') : base;
     ctx.font = font;
     const icon = glyphs.get(item.kind), size = ctx.measureText(item.name).width;
     return { ...item, kind: kind ?? item.kind, font, color, icon, size };
@@ -35,6 +36,7 @@ export function mapDongLabels(ctx, places = [], presets = []) {
   const points = set(places, undefined).sort((a, b) => (b.span ?? 0) - (a.span ?? 0));
   const fixed = set(presets.map(({ id, name, at: [x, z], tier, final }) => ({ id, name, x, z, tier, final })), 'preset');
   const selected = new Set();
+  const pinColor = (id, final, color) => visited ? (visited(id) ? '#a0aaa3' : '#ffb267') : final ? finalColor : color;
   const layout = (x, z, scale, width, height, zoom) => {
     lastX = x; lastZ = z; lastScale = scale; lastWidth = width; lastHeight = height;
     chosen.length = 0; dots.length = 0; symbols.length = 0;
@@ -89,7 +91,7 @@ export function mapDongLabels(ctx, places = [], presets = []) {
       for (const item of chosen) {
         const { a, b, size, name: value, font, color } = item;
         if (own && overlap(a, b, size, hereX, hereY, nameWidth)) continue;
-        text(value, a, b, font, color);
+        text(value, a, b, font, item.kind === 'preset' ? pinColor(item.id, item.final, color) : color);
       }
       for (const item of symbols) {
         ctx.save(); ctx.translate(item.dotX, item.dotY);
@@ -98,14 +100,14 @@ export function mapDongLabels(ctx, places = [], presets = []) {
       }
     },
     markers() {
-      for (const { dotX: x, dotY: y, tier, final } of dots) {
+      for (const { dotX: x, dotY: y, id, tier, final } of dots) {
         ctx.beginPath();
-        ctx.fillStyle = ctx.strokeStyle = final ? finalColor : '#ffb267';
+        ctx.fillStyle = ctx.strokeStyle = pinColor(id, final, '#ffb267');
         if (tier === 'TRANSIT') {
           ctx.moveTo(x - 7, y + 1); ctx.quadraticCurveTo(x - 4, y - 4, x, y);
           ctx.quadraticCurveTo(x + 4, y + 4, x + 7, y - 1);
           ctx.lineWidth = 4; ctx.strokeStyle = '#131b1a'; ctx.stroke();
-          ctx.lineWidth = 2; ctx.strokeStyle = '#ffb267'; ctx.stroke();
+          ctx.lineWidth = 2; ctx.strokeStyle = pinColor(id, final, '#ffb267'); ctx.stroke();
           continue;
         }
         if (tier === 'CORE') {
@@ -115,10 +117,10 @@ export function mapDongLabels(ctx, places = [], presets = []) {
       }
     },
     tank() { if (own) text(name, hereX, hereY, bold, '#fff'); },
-    pin(value, x, y, width, final) {
+    pin(value, x, y, width, final, id) {
       ctx.font = bold;
       const edge = ctx.measureText(value).width / 2 + 4;
-      text(value, Math.max(edge, Math.min(width - edge, x)), y, bold, final ? finalColor : '#ffe0b9');
+      text(value, Math.max(edge, Math.min(width - edge, x)), y, bold, pinColor(id, final, '#ffe0b9'));
     },
     point(value, x, y) { text(value, x, y, bold, '#fff'); },
   };

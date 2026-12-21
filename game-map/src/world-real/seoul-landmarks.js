@@ -331,12 +331,17 @@ export function civicLandmarks(plans) {
 export const assembleSeoulBuildings = (...args) => drain(seoulBuildingSteps(...args));
 
 export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
-  const gangnam = plans.filter(({ kind }) => kind === civicKind || kind === hongdaeGateKind);
-  if (gangnam.length) assembleGangnamBuildings(group, gangnam, ground, localPoint(manifest), material);
-  for (const plan of plans) if (plan.kind === '디디피') assembleDdp(group, plan, ground, material);
-  for (const plan of plans) if (plan.kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);
-  for (const plan of plans) if (plan.kind === lotteKind) assembleLotte(group, plan, ground, material);
-  for (const plan of plans) if (plan.kind === jamsilKind) assembleJamsil(group, plan, material);
+  const local = localPoint(manifest);
+  for (const plan of plans) {
+    const { kind } = plan;
+    if (kind === civicKind || kind === hongdaeGateKind) assembleGangnamBuildings(group, [plan], ground, local, material);
+    else if (kind === '디디피') assembleDdp(group, plan, ground, material);
+    else if (kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);
+    else if (kind === lotteKind) assembleLotte(group, plan, ground, material);
+    else if (kind === jamsilKind) assembleJamsil(group, plan, material);
+    else continue;
+    yield;
+  }
   const jongno = plans.filter(({ kind }) => kind === jongnoBuildingKind);
   if (jongno.length) yield* jongnoBuildingSteps(group, jongno, ground, material);
 }

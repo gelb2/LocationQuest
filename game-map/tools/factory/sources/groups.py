@@ -39,6 +39,28 @@ PORTAL = "공공데이터포털"
 NGII = "국토지리정보원 연속수치지도 1:5,000"
 NG = S + r"ngii/continuous-5000-2024/.*_"
 
+# 보유 자료와 제품에 넣은 값을 분리한다. audit는 표와 도형 대조에 쓰며 채택으로 세지 않는다.
+g("vworld-parcels", S + r"vworld/LSMD_CONT_LDREG_11_202612/", [u("facts", 2, "건물", "PNU", "JIBUN")],
+  "국토교통부 연속지적도형정보 · 브이월드", "서울 2026-12")
+g("vworld-parcels-archive", S + r"vworld-new/LSMD_CONT_LDREG_서울\.zip$", [u("audit", 2, "건물", "PNU")],
+  "국토교통부 연속지적도형정보 · 브이월드", "서울 합본 2026-12")
+g("vworld-traffic", S + r"vworld-new/C_UQ164_RO\.zip$", [u("audit", 2, "도로", "RESTRICT_N", "PRESENT_SN", "SIGNGU_SE")],
+  "브이월드 C_UQ164_RO", note="교통시설 대조용. 지도에 넣은 도로 면과 구분한다.")
+g("vworld-master", S + r"vworld-all/건물통합정보_(마스터|구축관리)/", [u("audit", 2, "건물", "UFID", "PNU", "HEIGHT", "GRND_FLR")],
+  "국토교통부 건물통합정보 · 브이월드", "서울 25개 구와 구축관리")
+g("vworld-address", S + r"vworld-all/\(도로명주소\)[^/]+/", [u("audit", 2, "도로")],
+  "브이월드 도로명주소 건물군·기초구역·도로구간·출입구")
+g("vworld-planning", S + r"vworld-all/\(연속주제\)_", [u("audit", 2, "지면")],
+  "브이월드 연속주제도", "서울")
+g("vworld-basic-map", S + r"vworld-all/국가기본도_", [u("audit", 2, "지면")],
+  "브이월드 국가기본도", "서울")
+g("vworld-1000", S + r"vworld-all/수치지형도v[12]\.0\(1_1000\)/", [u("audit", 2, "지면")],
+  "브이월드 수치지형도 1:1,000", "서울 1.0·2.0")
+g("vworld-reference", S + r"vworld-all/(고유번호변동연혁|집합건물관리|별도관리지역)/", [u("audit", 2, "건물")],
+  "브이월드 고유번호 변동·집합건물 관리·별도 관리지역")
+g("school-walls", S + r"public-data/school-walls-15039123/school-walls\.csv$", [u("landmarks", 4, "건물", "학교명", "건축면적", "층수")],
+  "교육부 학교 건물 외벽 현황 · 공공데이터포털 15039123")
+
 # ---- buildings
 g("vworld", S + r"vworld/AL_D010_11_20261209/", [u("facts", 2, "건물", "A0", "A2", "A9", "A11", "A13", "A14", "A16", "A24", "A25", "A26")],
   "국토교통부 GIS건물통합정보 · 브이월드", "AL_D010_11 2026-12-09")
@@ -100,9 +122,9 @@ g("redevelopment", r"^seoul-open/(OA-20281|OA-22253|OA-22712|OA-23112|OA-23113)/
   note="정비구역·사업장 목록(주소 문자열)과 도시계획사업 구역 면(UQ120, EPSG:5174, 2026-09-10). 날짜 열: 고시일, 추진단계, 결정고시관리코드")
 g("cadastral-mapo", r"^public-data/15162460\.bin$", [u("layers", 2, "지면", "PNU", "JIBUN"), u("facts", 2, "건물", "PNU", "JIBUN")],
   "서울특별시 마포구 원클릭도시정보 지적도 및 규제정보 · 공공데이터포털 15162460", "2026-08-28", root="download",
-  note="마포구만이다. LP_PA_CBND(연속지적도 필지 41,168개, 열 PNU·JIBUN, EPSG:5174)와 지구단위계획 선·면. 서울 전체 연속지적도는 로그인이 필요해 login_required에 있다")
-g("aerial-vworld", r"^vworld-tiles/", [u("facts", 2, "건물", "지붕 색", "지붕 질감")], "브이월드 항공영상 · 국토교통부", "타일 최종 수정 2026-04-12", root="download",
-  note="레벨 19(0.237m/픽셀) XYZ 타일, 키 없이 받는다. 구역마다 aerial_tiles.py가 받는다")
+  note="마포구만이다. LP_PA_CBND(연속지적도 필지 41,168개, 열 PNU·JIBUN, EPSG:5174)와 지구단위계획 선·면. 서울 전체 연속지적도는 vworld-parcels에 있다")
+g("aerial-vworld", r"^(vworld-tiles/|vworld-18/[0-9]+/[0-9]+\.jpeg$)", [u("facts", 2, "건물", "지붕 색", "지붕 질감")], "브이월드 항공영상 · 국토교통부", "타일 최종 수정 2026-04-12", root="download",
+  note="레벨 19는 aerial_tiles.py, 레벨 18은 rooftone.py가 받는다")
 # ---- landmarks
 g("landmark-lists", S + r"(seoul-open/(OA-15487|OA-22579|OA-20961|OA-21137|OA-21138|OA-21232)/|standard/std-(15013109|15017323|15021141)\.json$)",
   [u("landmarks", 4, "명소", "문화시설명", "장소명", "DGM_NM", "도서관명", "시설명", "관광지명"), u("facts", 2, "건물", "DGM_NM")], OPEN + " · " + PORTAL, "2026")
@@ -134,8 +156,6 @@ for _id, _m in (("gwangju-root", r"^(bridges|paths|river|trees)\.zip$"), ("gwang
 
 # Sources found for the height fallback that need a login (EDITOR-PLAN.md): the name and the address to fetch them from; nothing is downloaded and no account is made.
 LOGIN_REQUIRED = [
-    {"name": "브이월드 연속지적도형정보 서울(LSMD_CONT_LDREG_서울_<구>.zip 25개, 합본 LSMD_CONT_LDREG_서울.zip 116MB, 갱신일 2026-12-17)", "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?dsId=30563",
-     "what": "필지 경계(PNU·JIBUN). 구별 크기 KB: 강남 3,545 강동 3,515 강북 4,393 강서 4,807 관악 4,582 광진 3,184 구로 4,043 금천 2,301 노원 2,502 도봉 2,412 동대문 4,894 동작 4,121 마포 4,545 서대문 5,352 서초 4,589 성동 4,345 성북 6,199 송파 3,304 양천 2,238 영등포 4,641 용산 5,386 은평 4,797 종로 6,617 중 4,336 중랑 5,595. 이용허락범위 제4유형(공공데이터포털 15125044). 같은 자료의 일별판은 dsId=23(제한 없음, 공공데이터포털 15045882)"},
     {"name": "건축HUB 건축인허가 철거멸실관리대장(공공데이터포털 15044683)", "url": "https://www.hub.go.kr/portal/opn/tyb/idx-acpmslg-demol.do", "what": "철거·멸실 건물의 철거시작일·철거종료일·철거멸실일(전국, 지번 단위)"},
     {"name": "국토지리정보원 정사영상 12~25cm(공공데이터포털 15059919)", "url": "http://map.ngii.go.kr/ms/map/NlipMap.do?tabGb=total", "what": "2010년 이후 항공 정사영상 GeoTIFF"},
     {"name": "국토지리정보원 항공사진(공공데이터포털 15015483)", "url": "https://map.ngii.go.kr/ms/map/NlipMap.do?tabGb=total", "what": "항공사진 원본(신청과 승인 필요)"},
@@ -159,11 +179,14 @@ ABSENT = [
 
 # files in the plan's table: group -> count (SOURCES-ALL.tsv's 852, plus team-captures which the plan added)
 EXPECTED = {
+    "vworld-parcels": 7, "vworld-parcels-archive": 1, "vworld-traffic": 1, "vworld-master": 26,
+    "vworld-address": 4, "vworld-planning": 32, "vworld-basic-map": 41, "vworld-1000": 27,
+    "vworld-reference": 3, "school-walls": 1, "team-captures": 1679,
     "vworld": 4, "register-title": 1, "register-basic": 1, "ngii-building": 1, "ngii-sums": 1, "ngii-wall": 4, "ngii-road": 13, "ngii-rail": 5, "ngii-water": 13,
     "ngii-facility": 16, "ngii-land": 6, "ngii-name": 6, "osm": 3, "shops": 1, "entrances": 4, "stops": 3, "lamps": 19, "street-things": 5, "trees": 6, "humps": 5,
     "slopes": 3, "road-marks": 9, "signals": 6, "crossings": 7, "road-face": 4, "bridges": 6, "parking": 1, "paths": 7, "parks": 5, "water": 5, "contour": 2, "dem": 3,
-    "closed-register": 2, "cadastral-mapo": 1, "redevelopment": 5, "aerial-vworld": None, "solar-2018": 1, "permits": 4, "apartments": 2, "gba": 1, "admin-dong": 1, "landmark-lists": 9, "landmark-evidence": 40, "place-candidates": 120, "photos": 4, "team-photos": 215, "notes": 1, "forest": 13,
-    "floor-reference": 24, "user": 1, "stopped-work": 24, "landmark-canon": 6, "map-lists": 8, "closeups": 8,
+    "closed-register": 2, "cadastral-mapo": 1, "redevelopment": 5, "aerial-vworld": 62715, "solar-2018": 1, "permits": 4, "apartments": 2, "gba": 1, "admin-dong": 1, "landmark-lists": 9, "landmark-evidence": 40, "place-candidates": 123, "photos": 4, "team-photos": 215, "notes": 1, "forest": 13,
+    "floor-reference": 24, "user": 1, "stopped-work": 24, "landmark-canon": 7, "map-lists": 8, "closeups": 8,
     "gwangju-root": 4, "gwangju-public": 184, "gwangju-vworld": 16,
 }
 

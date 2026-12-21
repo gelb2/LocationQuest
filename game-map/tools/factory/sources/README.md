@@ -4,7 +4,7 @@
 
 정본: 건물 자동 제작기 설계서 1.1(등록부), 1.2(읽기 기록), 4.1(시작 검사와 끝 검사), 4.2(묶음), 20절 5·19번.
 
-원천 파일 2,532개(`SOURCES-ALL.tsv`의 852개와 팀 사진 폴더 다섯 개의 1,680개)가 묶음 49개 가운데 정확히 하나에 든다. 서울 묶음은 모두 `use: true`이고 읽는 모듈·단계·층이 적혀 있다. `use: false`는 이유 `광주 자료` 하나뿐이다.
+2026-12-21 기준 보관 파일 65,410개가 68개 묶음에 속한다. 이 중 서울 관련 65,206개는 개별 해시를 검사한다. 광주 자료 204개는 두 도시의 자료를 구분하기 위해 목록에 남긴다. 보관 파일 하나는 등록부의 한 묶음에만 속한다. 브이월드 항공영상은 두 해상도 모두 파일별로 기록한다. 배포 입력으로 쓰는 자료와 대조용으로 연 자료는 읽은 단계와 채택 값으로 구분한다. 서울 묶음은 모두 `use: true`이고 읽는 모듈·단계·층이 적혀 있다. `use: false`는 이유 `광주 자료` 하나뿐이다.
 
 | 파일 | 내용 |
 | --- | --- |
@@ -24,7 +24,7 @@ python3 game-map/tools/factory/sources/sources.py report [--run 실행번호] [-
 python3 -m unittest game-map/tools/factory/sources/test_sources.py
 ```
 
-`scan`은 뿌리 폴더를 훑어 어느 묶음에도 안 들거나 두 묶음에 드는 파일, 쓴다고 적혔는데 없거나 해시가 다른 파일, 서울 자료의 `use: false`, 읽는 모듈이나 층이 빈 묶음의 이름을 모두 출력한다. 처음 한 번은 파일 11GB를 읽어 해시를 확인하고, 크기와 수정 시각이 같으면 `F/sources/hash-cache.json`을 믿는다.
+`scan`은 뿌리 폴더를 훑어 어느 묶음에도 안 들거나 두 묶음에 드는 파일, 쓴다고 적혔는데 없거나 해시가 다른 파일, 서울 자료의 `use: false`, 읽는 모듈이나 층이 빈 묶음의 이름을 모두 출력한다. 이름 규칙에 맞아도 서울 파일의 SHA-256이 등록돼 있지 않으면 실패한다. 파일 크기, 수정 시각, 상태 변경 시각, 장치와 파일 번호가 모두 같을 때만 이전 해시 계산을 재사용한다. 읽은 자료와 채택 값은 별도로 검사한다.
 
 `report`는 `F/*/reads.jsonl`을 합쳐 자료·읽는 모듈·층마다 읽은 행, 구역 안 행, 채택 값을 낸다. 아래가 하나라도 있으면 종료 코드 1이다.
 
@@ -55,7 +55,7 @@ r.row(); r.inZone(); r.adopt("높이"); r.end();
 ## 다시 만들기
 
 ```text
-probe.py                     # 파일 2,532개를 끝까지 열어 F/sources/probe.jsonl
+probe.py                     # 등록부 범위의 파일을 끝까지 열어 F/sources/probe.jsonl
 build_registry.py            # registry.json, inventory.json
 code_search.py               # code-status.json
 ```
@@ -65,7 +65,7 @@ code_search.py               # code-status.json
 서울 파일마다 한 구역의 내용을 끝까지 읽고 판정 하나를 남긴다.
 
 ```text
-zonecut.py --zone 청량리 --jobs 2       # 파일 2,336개를 읽어 F/sources/zone/<구역>/results, data
+zonecut.py --zone 청량리 --jobs 2       # 검사 구역의 자료를 읽어 F/sources/zone/<구역>/results, data
 sources.py ledger --zone cheongnyangni   # 장부 F/sources/ledger/<구역>.json과 .txt, 종료 코드 1이면 빈칸이나 반려가 있다
 sources.py ledger --building <건물키>    # 그 건물에 걸리는 모든 자료의 행
 height_eval.py --zone cheongnyangni      # 받은 공개 자료의 높이·층수 오차

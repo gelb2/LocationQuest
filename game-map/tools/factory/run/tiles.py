@@ -39,6 +39,56 @@ def root_of(tile):
     return None
 
 
+def tile_revision(entries):
+    data = json.dumps(entries, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def layer_input(zone, tiles):
+    """Stage the exact set read by the layer builder. Its output replaces this staging area, never public."""
+    base = work_dir(zone) / "public" / "tiles"
+    candidates = [base, *(Path(name) for name in cache_roots() if Path(name) != base)]
+    entries, metadata, keep = {}, {}, {}
+    for folder in candidates:
+        listing = folder / "index.json"
+        if not listing.is_file():
+            continue
+        index = json.loads(listing.read_text())
+        if folder == base:
+            keep = index["tiles"]
+        for key in tiles:
+            if key not in entries and key in index["tiles"] and (folder / key).is_dir():
+                entries[key] = (folder, index["tiles"][key])
+                if not metadata:
+                    metadata = index
+    missing = sorted(set(tiles) - entries.keys())
+    if missing:
+        raise FileNotFoundError("층 제작에 쓸 지도 조각이 없다: " + ", ".join(missing))
+    roots = {src for src, _ in entries.values()}
+    if roots == {base}:
+        return base
+    target = base
+    target.mkdir(parents=True, exist_ok=True)
+    for key, (folder, entry) in entries.items():
+        if folder == base:
+            continue
+        for layer, (digest, *_) in entry["layers"].items():
+            name = f"{layer}-{digest[:12]}.json"
+            file = folder / key / name
+            if not file.is_file():
+                file = file.with_name(name + ".gz")
+            (target / key).mkdir(exist_ok=True)
+            shutil.copyfile(file, target / key / file.name)
+    merged = json.loads(jsonio.dumps({**keep, **{key: row for key, (_, row) in entries.items()}}))
+    jsonio.write(target / "index.json", {**metadata, "tiles": merged, "revision": tile_revision(merged)})
+    for root in sorted(roots):
+        if (root / "areas.json").is_file():
+            if root != target:
+                shutil.copyfile(root / "areas.json", target / "areas.json")
+            break
+    return target
+
+
 def parse(tile):
     east, south = tile.split("_")
     return int(east), int(south)
@@ -439,7 +489,7 @@ def merge(out, aside):
     first["tiles"].update(second["tiles"])
     first["tiles"] = {key: first["tiles"][key] for key in sorted(first["tiles"], key=parse)}
     encoded = lambda value: (json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode()
-    first["revision"] = hashlib.sha256(encoded(first["tiles"])).hexdigest()
+    first["revision"] = tile_revision(first["tiles"])
     (out / "index.json").write_bytes(encoded(first))
     shutil.rmtree(aside)
     shutil.rmtree(str(aside) + "-inputs", ignore_errors=True)

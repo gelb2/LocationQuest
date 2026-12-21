@@ -1,167 +1,456 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { gunzipSync } from 'node:zlib';
-import source from './battle/argos-places.json' with { type: 'json' };
-import { argosPlans, autoPlan, editStops, withFinal } from './battle/argos-plans.js';
-import { argosLaps, argosRun, argosSelection, insidePlace, routeDeviation, scanDurationMs } from './battle/argos-run.js';
-import { euljiro, orderByRoad, sillim } from './battle/argos-order.js';
-import { decodeRoads } from './battle/navigation-data.js';
-import { cityGraph, cityRoute, routeToRadius } from './battle/navigation-graph.js';
-import { mapItinerary } from './battle/navigation-map-places.js';
-import { epsg5186 } from './mapped/tile-index.js';
+import { createArgos, places, readArgos } from './battle/argos/state.js';
+import { argosDistrict, startCoordinates } from './battle/argos/districts.js';
+import { tileFrame } from './mapped/tile-index.js';
+import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' };
+import radio from './battle/argos/argos-radio.json' with { type: 'json' };
+import extra from './battle/argos/argos-extra.json' with { type: 'json' };
+import { numberedVisits, secondVisit } from './battle/argos/euljiro-copy.js';
+import { nameReplies } from './battle/argos/name-copy.js';
 
-const ids = stops => stops.map(stop => stop.id);
-const fixture = argosPlans({ point: (x, z) => [x, z] });
+const euljiro = 'euljiro_3ga', hongdae = 'hongdae_daeheung', sillim = 'sillim_dong', park = 'han_river_park';
+const chapters = argos => [...argos.state.chapters].sort((a, b) => a - b);
+function fixture(options = {}) {
+  const lines = [], transmissions = [], effects = [], reboots = [];
+  const data = new Map();
+  const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
+  let time = -20;
+  const view = {
+    logOpen() {}, logLine() { lines.push(''); }, logText(text) { lines[lines.length - 1] = text; }, logClose() {},
+    radioOpen(channel) { transmissions.push([time, channel]); }, radioText(text, effect) { if (effect) effects.push([time, text, effect]); }, radioClose() {},
+  };
+  const argos = createArgos({ storage, random: () => 0, view, reboot: count => reboots.push(count), ...options });
+  return {
+    argos, view, storage, lines, transmissions, effects, reboots,
+    until(end) { for (time += 20; time <= end; time += 20) argos.step(time); time -= 20; },
+    place(id, phase = 'scanned') { argos.place({ id, tier: places.get(id).tier, phase }); },
+  };
+}
 
-test('장소에는 허용한 여섯 칸만 있고 서울의 세 길은 신림동에서 끝난다', () => {
-  assert.equal(source.length, 12);
-  for (const row of source) assert.deepEqual(Object.keys(row), ['id', 'name', 'district', 'tier', 'coords', 'radiusM']);
-  const [short, middle, long] = fixture.plans.map(plan => ids(plan.stops));
-  assert.deepEqual(short, [euljiro, 'hongdae_daeheung', sillim]);
-  assert.deepEqual(middle, [euljiro, 'sinchon_yonsei_univ', 'hongdae_daeheung', 'han_river_park', sillim]);
-  assert.equal(long[0], euljiro);
-  assert.equal(long.at(-1), sillim);
-  assert.deepEqual(new Set(long), new Set(ids(fixture.candidates)));
-  assert.equal(mapItinerary('동교동', fixture.plans[1].stops.slice(1), () => '다른 동', 14200, true),
-    '동교동 → 신촌 → 홍대·대흥 → 한강공원 → 신림동 14.2km');
+test('시작 기록, 정차 시간에 맞춘 장소 기록, 보류한 전투 기록, 이동 기억 순서', () => {
+  const f = fixture(), { argos, lines } = f, opening = ['> GIS', '> SEED', '> SUBJECT', '> AFFILIATION'];
+  argos.start(opening);
+  f.until(980);
+  assert.deepEqual(lines, []);
+  f.until(1400);
+  assert.deepEqual(lines, opening);
+  f.place(euljiro, 'enter');
+  f.until(1420);
+  argos.fieldLog('> COMBAT');
+  argos.fieldLog('> COMBAT');
+  argos.travel(1399);
+  f.until(5920);
+  const original = places.get(euljiro).argosLog;
+  assert.deepEqual(lines.slice(4, 4 + original.length), original);
+  assert.equal(lines.at(-1), original.at(-1));
+  argos.travel(1);
+  f.until(15000);
+  assert.match(lines[4 + original.length], /^\[RANDOM_CACHE/);
+  assert.equal(lines.filter(line => line === '> COMBAT').length, 1);
+  f.place(euljiro, 'leave');
+  f.place(euljiro, 'enter');
+  f.until(20000);
+  assert.equal(lines.filter(line => line === original[0]).length, 2);
 });
 
-test('저장소의 서울 도로망에서 세 길이 이어지고 긴 길의 최적화 순서를 재현한다', () => {
-  const zipped = readFileSync(new URL('../public/cities/seoul/navigation/roads.bin.gz', import.meta.url));
-  assert.ok(zipped.length <= 1_000_000);
-  const raw = decodeRoads(gunzipSync(zipped)), net = cityGraph(raw), [west, north] = raw.grid;
-  const { candidates, plans } = argosPlans({ point(lon, lat) {
-    const [x, y] = epsg5186(lon, lat);
-    return [x - west, north - y];
-  } });
-  const metres = new Map();
-  const key = (a, b) => a < b ? a + '/' + b : b + '/' + a;
-  for (let i = 0; i < candidates.length; i++) for (let j = i + 1; j < candidates.length; j++) {
-    const a = candidates[i], b = candidates[j], path = cityRoute(net, a.at, b.at);
-    assert.ok(path?.length > 1, a.name + ' → ' + b.name);
-    assert.ok(Math.hypot(path.at(-1)[0] - b.at[0], path.at(-1)[1] - b.at[1]) < b.radiusM);
-    metres.set(key(a.id, b.id), path.reduce((sum, p, k) => k ? sum + Math.hypot(p[0] - path[k - 1][0], p[1] - path[k - 1][1]) : sum, 0));
-  }
-  const distance = (a, b) => metres.get(key(a, b));
-  assert.deepEqual(orderByRoad(ids(candidates), distance), ids(plans[2].stops));
-  const lengths = plans.map(({ stops }) => stops.reduce((sum, stop, i) => i ? sum + distance(stops[i - 1].id, stop.id) : sum, 0));
-  assert.ok(lengths[0] < lengths[1] && lengths[1] < lengths[2]);
+test('격파를 4초 단위로 묶고 네 기까지 이름을 표시한다', () => {
+  const f = fixture(), { argos } = f;
+  const units = [['KOR', 'K21'], ['USA', 'Stryker'], ['GER', 'Boxer'], ['JPN', 'Type 10']];
+  for (const unit of units) argos.hostileUnit(...unit);
+  f.until(3980);
+  assert.deepEqual(f.lines, []);
+  f.until(4700);
+  assert.deepEqual(f.lines, ['> HOSTILE_UNIT x4 [KOR / K21, USA / Stryker, GER / Boxer, JPN / Type 10] -> ELIMINATED']);
+  argos.hostileUnit('FRA', 'VBCI');
+  f.until(9500);
+  assert.equal(f.lines.at(-1), '> HOSTILE_UNIT [FRA / VBCI] -> ELIMINATED');
 });
 
-test('지나가는 곳은 도로에서 반경에 처음 닿는 곳까지 잇는다', () => {
-  assert.deepEqual(routeToRadius([[0, 0], [100, 0], [200, 0]], [0, 0], [94, 0], 30), [[0, 0], [65, 0]]);
-  assert.deepEqual(routeToRadius([[0, 0], [100, 0]], [30, 0], [40, 0], 30), [[30, 0]]);
-  assert.deepEqual(routeToRadius([[0, 0], [100, 0]], [0, 0], [50, 10], 40).at(-1).map(Math.round), [12, 0]);
-  assert.equal(routeDeviation([[0, 0], [50, 0], [50, 60]], 1, 17, 15), 15);
+test('장소 기록의 앞과 끝에 발생한 격파를 장소 기록 뒤 한 줄로 묶는다', () => {
+  const f = fixture(), { argos } = f, kinds = [], line = f.view.logLine;
+  f.view.logLine = combat => { kinds.push(Boolean(combat)); line(); };
+  f.place(euljiro, 'enter');
+  argos.hostileUnit('KOR', 'K21');
+  argos.hostileUnit('USA', 'Stryker');
+  argos.hostileUnit('GER', 'Boxer');
+  f.until(4120);
+  assert.ok(!f.lines.some(text => text.includes('HOSTILE_UNIT')));
+  argos.hostileUnit('JPN', 'Type 10');
+  argos.hostileUnit('FRA', 'VBCI');
+  f.until(5200);
+  const original = places.get(euljiro).argosLog;
+  assert.deepEqual(f.lines, [...original, '> HOSTILE_UNIT x5 [KOR / K21, USA / Stryker, GER / Boxer, +2] -> ELIMINATED']);
+  assert.deepEqual(kinds, [...original.map(() => false), true]);
 });
 
-test('경유지 추가·삭제·순서 변경을 해도 신림동을 맨 뒤에 둔다', () => {
-  const { final, plans } = fixture, [a, b] = plans[0].stops;
-  const c = { at: [3, 4], name: '직접 찍은 곳' };
-  const stops = withFinal([a, final, b, a, c], final);
-  assert.deepEqual(stops, [a, b, c, final]);
-  assert.deepEqual(editStops(stops, 0, 1), [b, a, c, final]);
-  assert.deepEqual(editStops(stops, 0, 3), [b, c, a, final]);
-  assert.deepEqual(editStops(stops, 1, -1), [a, c, final]);
-  assert.deepEqual(editStops(stops, 2, -1, [5, 6]), [a, b, { at: [5, 6], name: '' }, final]);
-  assert.equal(editStops(stops, 3, -1), stops);
-  assert.deepEqual(withFinal([], final), [final]);
+test('뉴스 발생 시각, 550ms 깨짐, CBC 뒤 끼어들기', () => {
+  const f = fixture();
+  f.until(100000);
+  assert.deepEqual(f.transmissions.map(([at]) => at), [8000, 45000, 95000]);
+  assert.deepEqual(f.effects.map(([, text, effect]) => [text, effect]), [[radio.timedGlobalNews[0].glitchHijack.corruptedText, 'glitch']]);
+  const cbc = radio.timedGlobalNews[1];
+  assert.ok(f.lines.includes(cbc.argosInterruptLog.at(-1)));
+  assert.equal(f.argos.state.heard.size, 2);
+  f.until(110000);
+  assert.equal(f.argos.state.heard.size, 3);
 });
 
-test('첫 바퀴는 중간, 미방문이 남으면 가장 많은 길, 전부 다녀오면 바퀴마다 다른 길을 고른다', () => {
-  const { plans, candidates } = fixture;
-  const first = { count: 0, visits: {} };
-  assert.equal(autoPlan(plans, first).id, 'middle');
-  const visited = Object.fromEntries(plans[1].stops.map(stop => [stop.id, 1]));
-  assert.equal(autoPlan(plans, { count: 1, visits: visited, lastPlan: 'middle' }).id, 'long');
-  const visits = Object.fromEntries(candidates.map(stop => [stop.id, 1]));
-  const original = plans.map(plan => ids(plan.stops));
-  let lastPlan = 'long';
-  for (let count = 2; count < 62; count++) {
-    const plan = autoPlan(plans, { count, visits, lastPlan });
-    assert.notEqual(plan.id, lastPlan);
-    assert.equal(plan.stops[0].id, euljiro);
-    assert.equal(plan.stops.at(-1).id, sillim);
-    lastPlan = plan.id;
-  }
-  assert.deepEqual(plans.map(plan => ids(plan.stops)), original);
+test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 차례대로 답한다', () => {
+  const f = fixture(), { argos } = f, intro = radio.timedGlobalNews[0];
+  const recovery = 8000 + Math.floor(intro.ticker.length * 19 * .55) + intro.glitchHijack.durationMs;
+  f.until(recovery - 20);
+  assert.equal(argos.state.nameCalls, 0);
+  f.until(recovery + 20);
+  assert.equal(argos.state.nameCalls, 1);
+  assert.ok(readArgos(f.storage).heard.has(intro.id));
+  f.until(22000);
+  assert.equal(argos.state.nameCalls, 1);
+  argos.district('도봉구');
+  f.place(euljiro);
+  f.place(hongdae);
+  f.place(park);
+  argos.loop(2);
+  f.until(300000);
+  assert.equal(argos.state.nameCalls, 5);
+  assert.deepEqual(f.lines.filter(line => nameReplies.includes(line)), nameReplies.slice(0, 5));
+  const intercept = f.lines.indexOf(extra.stages[1].log);
+  assert.ok(intercept >= 0 && nameReplies.includes(f.lines[intercept + 1]));
 });
 
-test('반경과 정지 시간을 지키며 장소별 방문과 바퀴 수를 복원한다', () => {
-  const stop = { id: euljiro, tier: 'CORE', at: [0, 0], radiusM: 35 };
-  const pass = { id: 'pass', tier: 'PASS_THROUGH', at: [100, 0], radiusM: 20 };
-  const transit = { id: 'transit', tier: 'TRANSIT', at: [200, 0], radiusM: 10 };
-  const events = [], disk = new Map(), storage = { getItem: k => disk.get(k) ?? null, setItem: (k, v) => disk.set(k, v) };
-  const run = argosRun([stop, pass, transit], storage, (type, detail) => events.push({ type, ...detail }));
-  const step = (x, time, arrived, still) => run.update(x, 0, time, stop, arrived, still);
-  assert.equal(insidePlace(pass, 120, 0), true);
-  step(79.99, 0, false, false);
-  assert.equal(events.length, 0);
-  step(80, 1, false, false);
-  step(97, 2, false, false);
-  step(121, 3, false, false);
-  step(190, 4, false, false);
-  step(30, 5, false, true);
-  step(3, 100, true, true);
-  step(3, 100 + scanDurationMs - 1, true, true);
-  assert.equal(run.scanned(stop.id), false);
-  step(3, 3300, true, false);
-  step(3, 3400, true, true);
-  step(3, 3400 + scanDurationMs, true, true);
-  assert.deepEqual(events.map(({ id, phase }) => [id, phase]), [
-    ['pass', 'enter'], ['pass', 'scanned'], ['pass', 'leave'],
-    ['transit', 'enter'], ['transit', 'scanned'], [euljiro, 'enter'], ['transit', 'leave'], [euljiro, 'scanned'],
+test('다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한다', () => {
+  const prior = fixture();
+  prior.storage.setItem('lq:argos', JSON.stringify({ version: 1, nameCalls: 5 }));
+  const f = fixture({ storage: prior.storage });
+  f.until(24000);
+  assert.equal(readArgos(prior.storage).nameCalls, 6);
+  assert.equal(f.lines.filter(line => line === nameReplies[5]).length, 1);
+  const next = fixture({ storage: prior.storage });
+  next.argos.district('도봉구');
+  next.until(45000);
+  assert.equal(readArgos(prior.storage).nameCalls, 7);
+  assert.equal(next.lines.filter(line => line === nameReplies[5]).length, 1);
+  assert.equal(readArgos(prior.storage, true).nameCalls, 0);
+});
+
+test('장소 무전은 우선순위를 적용하고 22초 간격으로 대기 후 표시한다', () => {
+  const f = fixture(), [first, second] = radio.nodeLinkedCrises;
+  f.place(euljiro, 'enter');
+  f.place(hongdae, 'enter');
+  f.until(0);
+  assert.deepEqual(f.transmissions, [[0, second.channel]]);
+  f.until(29980);
+  assert.equal(f.transmissions.filter(([, channel]) => channel === first.channel).length, 0);
+  f.until(30000);
+  assert.deepEqual(f.transmissions.at(-1), [30000, first.channel]);
+});
+
+test('전투 무전 간격, 예외, 끊기는 원문과 잡음', () => {
+  const f = fixture(), { argos } = f;
+  argos.combat('FIRST_ENGAGEMENT');
+  f.until(0);
+  argos.combat('BUILDING_COLLAPSE');
+  argos.combat('MAIN_GUN_ELEVATE');
+  f.until(6000);
+  assert.equal(f.transmissions.length, 2);
+  assert.deepEqual(f.effects.map(([, text, effect]) => [text, effect]), [[radio.combatRadioEvents[1].lines[0].text, 'noise']]);
+  argos.combat('FIRST_ENGAGEMENT');
+  f.until(18000);
+  argos.combat('BUILDING_COLLAPSE');
+  f.until(20000);
+  assert.equal(f.transmissions.filter(([, channel]) => channel === radio.combatRadioEvents[0].lines[0].unit).length, 1);
+  assert.deepEqual(f.transmissions.at(-1)?.[1], radio.combatRadioEvents[3].lines[0].unit);
+});
+
+test('신림동 두 갈래, 첫 을지로 복귀에서 모든 장 열기, 둘째 고리에서 3단계 무전', () => {
+  const f = fixture(), { argos } = f;
+  assert.deepEqual(chapters(argos), [1]);
+  f.place(sillim, 'enter');
+  assert.equal(argos.state.early, false);
+  f.place(sillim);
+  f.place(sillim);
+  f.until(6000);
+  assert.ok(argos.state.early);
+  assert.ok(!argos.state.visited.has(sillim));
+  assert.deepEqual(f.reboots, []);
+  assert.equal(f.lines.filter(line => line === extra.early.argosLog[0]).length, 1);
+  f.place(euljiro, 'enter');
+  assert.deepEqual(chapters(argos), [1]);
+  f.place(euljiro);
+  f.place(hongdae);
+  f.place(park, 'enter');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5]);
+  const passes = [...places.values()].filter(node => node.tier === 'PASS_THROUGH');
+  for (const { id } of passes.slice(0, 4)) f.place(id, 'enter');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6]);
+  for (const { id } of passes.slice(4)) f.place(id, 'enter');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7]);
+  argos.approachSillim(1500);
+  argos.district('도봉구');
+  argos.district('도봉구');
+  f.place(sillim);
+  f.place(sillim);
+  f.place(euljiro, 'enter');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8]);
+  f.until(85000);
+  assert.deepEqual(f.reboots, [1]);
+  f.place(euljiro, 'scanned');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8]);
+  f.place(euljiro, 'enter');
+  f.place(euljiro, 'enter');
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8]);
+  f.until(93000);
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  argos.loop(1);
+  f.place(sillim);
+  f.until(110000);
+  assert.deepEqual(f.reboots, [1, 2]);
+  argos.loop(2);
+  argos.loop(1);
+  f.until(300000);
+  assert.equal(argos.state.loops, 2);
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.deepEqual(f.lines.filter(line => line.startsWith('> ARCHIVE_UNLOCKED: ZERO-DAY // ')),
+    ['02', '03', '04', '05', '06', '07', '08', '09', '10', '에필로그'].map(number => '> ARCHIVE_UNLOCKED: ZERO-DAY // ' + number));
+  for (const stage of extra.stages) assert.equal(f.transmissions.filter(([, channel]) => channel === stage.channel).length, 1);
+  assert.equal(f.lines.filter(line => line === extra.stages[1].log).length, 1);
+  assert.equal(f.lines.filter(line => line.includes('균질화 지수 99.1%')).length, 1);
+  assert.equal(f.lines.filter(line => line.includes('PREMATURE_ACCESS_HOLD')).length, 1);
+  assert.ok(!f.lines.includes('[SUB-AGENT // RECON_RELAY]'));
+});
+
+test('신림동 반경 경계에서 짧은 길의 결손 세 장을 회수한 뒤 8장을 연다', () => {
+  const unlocked = [], f = fixture(), { argos } = f;
+  f.view.unlock = number => unlocked.push(number);
+  f.place(euljiro);
+  argos.approachSillim(1499);
+  f.until(6000);
+  assert.deepEqual(chapters(argos), [1, 2]);
+  assert.ok(!f.lines.includes('[SUB-AGENT // RECON_RELAY]'));
+  f.place(hongdae);
+  argos.approachSillim(1501);
+  f.until(12000);
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4]);
+  argos.approachSillim(1500);
+  argos.approachSillim(1499);
+  argos.approachSillim(1501);
+  argos.approachSillim(1499);
+  f.place(sillim);
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4]);
+  f.until(30000);
+  assert.deepEqual(unlocked, [2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual([...readArgos(f.storage).chapters], [1, 2, 3, 4, 5, 6, 7, 8]);
+  const start = f.lines.indexOf('[SUB-AGENT // RECON_RELAY]');
+  const names = [park, 'hoegi_kyunghee_univ', 'anam_korea_univ'].map(id => places.get(id).name);
+  assert.deepEqual(f.lines.slice(start, start + 10), [
+    '[SUB-AGENT // RECON_RELAY]',
+    '> ARCHIVE_GAP   : ZERO-DAY 열람 결손 3건 — 본체 경로 밖 미수집 노드',
+    '> ACTION        : 감청 드론 3기 분산 투입 (본체 기동 유지)',
+    ...names.flatMap((name, i) => [
+      `> RECON-0${i + 1}  : ${name} 상공 감청 완료 -> 원고 조각 회수`,
+      `> ARCHIVE_RECOVERED: ZERO-DAY // 0${i + 5}`,
+    ]),
+    '> VERDICT       : 열람 결손 0 — 최종 좌표 진입 허가',
   ]);
-  run.water(true); run.water(true); run.water(false, '성산대교'); run.water(false, '성산대교'); run.water(false); run.water(false, '성산대교');
-  assert.deepEqual(events.slice(-3), [
-    { type: 'water', kind: 'river' }, { type: 'water', kind: 'bridge', name: '성산대교' }, { type: 'water', kind: 'bridge', name: '성산대교' },
+  assert.equal(f.lines.filter(line => line === '[SUB-AGENT // RECON_RELAY]').length, 1);
+  assert.equal(f.lines.filter(line => /^> ARCHIVE_UNLOCKED: ZERO-DAY \/\/ 0[567]$/.test(line)).length, 0);
+  assert.ok(start < f.lines.indexOf(places.get(sillim).argosLog[0]));
+  assert.deepEqual([...argos.state.visited].sort(), [euljiro, hongdae, sillim].sort());
+});
+
+test('부분 회수는 이미 간 통과 장소와 열린 장을 건너뛴다', () => {
+  const f = fixture(), { argos } = f;
+  f.place(euljiro);
+  f.place(hongdae);
+  f.place(park, 'enter');
+  f.place('hoegi_kyunghee_univ', 'enter');
+  argos.approachSillim(1300);
+  f.until(30000);
+  assert.deepEqual(chapters(argos), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(f.lines.filter(line => line.startsWith('> ARCHIVE_RECOVERED:')), [
+    '> ARCHIVE_RECOVERED: ZERO-DAY // 06', '> ARCHIVE_RECOVERED: ZERO-DAY // 07',
   ]);
-  run.lap('middle');
-  const loaded = argosRun([stop, pass, transit], storage, () => {});
-  assert.equal(loaded.progress.count, 1);
-  assert.equal(loaded.progress.lastPlan, 'middle');
-  assert.deepEqual({ ...loaded.progress.visits }, { pass: 1, transit: 1, [euljiro]: 1 });
+  assert.ok(!f.lines.some(line => line.startsWith('> RECON-') && line.includes(places.get('hoegi_kyunghee_univ').name)));
 });
 
-test('재시작 신호가 늦거나 두 번 와도 한 바퀴에 한 번만 길을 고른다', () => {
-  const events = [], completedPlans = [], end = { id: sillim }, next = [{ id: euljiro }];
-  let count = 0, scanned = false, selections = 0, activePlan = 'middle';
-  const run = { lap(plan) { completedPlans.push(plan); return ++count; }, scanned: () => scanned };
-  const laps = argosLaps(run, end, () => { selections++; return next; }, (type, detail) => events.push([type, detail.count]), () => activePlan);
-  laps.reboot(end);
-  assert.deepEqual(laps.arrived(end), next);
-  assert.deepEqual(events, []);
-  activePlan = 'long'; scanned = true;
-  laps.reboot(end);
-  assert.deepEqual(laps.arrived(end), next);
-  assert.deepEqual(events, [['loop', 2]]);
-  laps.reboot(next[0]);
-  activePlan = 'short';
-  laps.arrived(end);
-  activePlan = 'middle';
-  laps.reboot(next[0]);
-  laps.reboot(next[0]);
-  assert.deepEqual(events, [['loop', 2], ['loop', 3]]);
-  assert.deepEqual(completedPlans, ['middle', 'long', 'short']);
-  assert.equal(selections, 3);
+test('회수 중 전투를 다시 열어도 5~7장을 8장보다 먼저 연다', () => {
+  const before = fixture();
+  before.place(euljiro);
+  before.place(hongdae);
+  before.argos.approachSillim(1100);
+  before.place(sillim);
+  const after = fixture({ storage: before.storage }), unlocked = [];
+  after.view.unlock = number => unlocked.push(number);
+  after.argos.start([]);
+  assert.deepEqual(chapters(after.argos), [1, 2, 3, 4]);
+  after.argos.approachSillim(1100);
+  after.until(8000);
+  assert.deepEqual(unlocked, [5, 6, 7, 8]);
+  assert.equal(readArgos(after.storage).reconPending, false);
 });
 
-test('경로를 다시 고르면 이전 계산은 무시하고 선택한 순서와 km를 보낸다', async () => {
-  const requests = [], events = [];
-  const select = argosSelection((order, reply) => requests.push({ order, reply }),
-    async order => order.map(stop => stop.name || '경유지'), (type, detail) => events.push({ type, detail }));
-  select(fixture.plans[1].stops);
-  const discarded = requests[0].reply([], 30000);
-  const chosen = [fixture.plans[0].stops[1], { at: [0, 1], name: '' }, fixture.final];
-  select(chosen);
-  chosen.shift();
-  await discarded;
-  assert.deepEqual(events, []);
-  assert.equal(requests[1].order.length, 3);
-  await requests[1].reply([], 10271);
-  assert.deepEqual(events, [{ type: 'route-selected', detail: { stops: ['홍대·대흥', '경유지', '신림동'], km: 10.3 } }]);
-  select(fixture.plans[2].stops);
-  await requests[2].reply([], undefined);
-  assert.equal(events.length, 1);
+test('재기동 뒤 전투를 다시 열어도 을지로 진입에서 열람을 이어 간다', () => {
+  const original = fixture();
+  original.place(euljiro);
+  original.place(hongdae);
+  original.place(sillim);
+  original.until(20000);
+  assert.deepEqual(original.reboots, [1]);
+  const f = fixture({ storage: original.storage });
+  f.argos.start([]);
+  f.argos.loop(1);
+  assert.deepEqual(chapters(f.argos), [1, 2, 3, 4, 8]);
+  f.place(euljiro, 'enter');
+  assert.deepEqual(chapters(f.argos), [1, 2, 3, 4, 8]);
+  f.until(8000);
+  assert.deepEqual(chapters(f.argos), [1, 2, 3, 4, 8, 9, 10, 11]);
+  assert.equal(readArgos(original.storage).awaitingEuljiro, false);
+});
+
+test('이전 기록에서 이미 열린 장과 읽던 위치를 보존한다', () => {
+  const f = fixture(), key = 'lq:argos';
+  f.storage.setItem(key, JSON.stringify({
+    version: 1, loops: 1, scanned: [euljiro, hongdae, sillim], chapters: [1, 2, 3, 4, 8, 9], reading: { chapter: 9, offset: 16 },
+  }));
+  const resumed = fixture({ storage: f.storage });
+  resumed.argos.start([]);
+  assert.deepEqual(chapters(resumed.argos), [1, 2, 3, 4, 8, 9]);
+  resumed.place(euljiro, 'enter');
+  resumed.until(8000);
+  assert.deepEqual(chapters(resumed.argos), [1, 2, 3, 4, 8, 9, 10, 11]);
+  assert.deepEqual(resumed.argos.state.reading, { chapter: 9, offset: 16 });
+});
+
+test('을지로 첫 스캔과 두 복귀의 원문, 장 해제와 경로의 출력 순서를 재생한다', () => {
+  let roll = 0;
+  const f = fixture({ random: () => (++roll % 10) / 10 }), { argos } = f;
+  const snapshots = [], logText = f.view.logText;
+  f.view.logText = text => { snapshots.push(text); logText(text); };
+  const stops = ['을지로3가', '삼청동', '신림동'];
+  const route = '> ROUTE_SELECTED: 을지로3가 → 삼청동 → 신림동 (21.4km)';
+  argos.routeSelected({ stops, km: 21.43 });
+  f.place(euljiro, 'enter');
+  f.place(euljiro, 'scanned');
+  f.place(euljiro, 'leave');
+  f.until(6500);
+  assert.deepEqual(f.lines.slice(0, places.get(euljiro).argosLog.length + 1), [...places.get(euljiro).argosLog, route]);
+  f.place(hongdae);
+  f.place(sillim);
+  f.until(23000);
+  assert.deepEqual(f.reboots, [1]);
+  argos.routeSelected({ stops, km: 21.43 });
+  f.place(euljiro, 'enter');
+  assert.ok(!argos.state.chapters.has(9));
+  argos.loop(1);
+  f.place(euljiro, 'enter');
+  f.until(34000);
+  const second = f.lines.indexOf(secondVisit.split('\n')[0]);
+  const unlocked = ['09', '10', '에필로그'].map(number => '> ARCHIVE_UNLOCKED: ZERO-DAY // ' + number);
+  assert.deepEqual(f.lines.slice(second, second + 13), [...secondVisit.split('\n'), ...unlocked, route]);
+  assert.deepEqual(chapters(argos).slice(-3), [9, 10, 11]);
+  assert.equal(f.lines.filter(line => line === secondVisit.split('\n')[0]).length, 1);
+  f.place(euljiro, 'leave');
+  f.place(sillim);
+  f.until(43000);
+  assert.deepEqual(f.reboots, [1, 2]);
+  f.place(euljiro, 'enter');
+  argos.routeSelected({ stops, km: 21.43 });
+  const typingStart = snapshots.length;
+  f.until(76000);
+  const thirdLines = numberedVisits[3].split('\n').slice(1);
+  const third = f.lines.indexOf(thirdLines[0]);
+  assert.deepEqual(f.lines.slice(third, third + 6), [...thirdLines, route]);
+  const typed = snapshots.slice(typingStart);
+  assert.ok(typed.some((text, i) => text.length > 3 && typed[i + 1] === text.slice(0, -1) && typed[i + 2] === text));
+  assert.ok(!f.lines.some(line => line.startsWith('[3회차')));
+});
+
+test('을지로 기록과 자동 경로 줄의 마지막 글자를 쓴 뒤 각각 신호를 보낸다', () => {
+  const seen = [];
+  const f = fixture({
+    euljiroReady: () => {
+      assert.equal(f.lines.at(-1), '> ACTION: [RE-INDEXING SEOUL] -> 기동 계속.');
+      seen.push('을지로');
+      f.argos.routeSelected({ stops: ['을지로3가', '신림동'], km: 11, token: 7 });
+    },
+    routePrinted: token => {
+      assert.equal(f.lines.at(-1), '> ROUTE_SELECTED: 을지로3가 → 신림동 (11.0km)');
+      seen.push(token);
+    },
+  });
+  f.argos.loop(1);
+  f.argos.place({ id: euljiro, phase: 'enter' });
+  assert.deepEqual(seen, []);
+  for (let time = 0; time < 9000; time += 35) f.argos.step(time);
+  assert.deepEqual(seen, ['을지로', 7]);
+});
+
+test('4회차부터 회차 번호와 커서를 표시하고 다음 경로 블록에서 커서를 끝낸다', () => {
+  const storage = { getItem: () => JSON.stringify({ version: 1, heard: ['NEWS_INTRO_WASHINGTON', 'STAGE_3'] }) };
+  const f = fixture({ storage }), states = [];
+  f.view.logOpen = () => states.push('open');
+  f.view.logClose = blink => states.push(Boolean(blink));
+  f.argos.loop(3);
+  f.place(euljiro, 'enter');
+  f.until(5800);
+  assert.deepEqual(f.lines.slice(0, 3), numberedVisits[4].split('\n').slice(1));
+  assert.equal(states.at(-1), true);
+  f.argos.routeSelected({ stops: ['을지로3가', '신림동'], km: 10 });
+  f.until(6700);
+  assert.deepEqual(states.slice(-3), [true, 'open', false]);
+  f.place(euljiro, 'leave');
+  f.argos.loop(4);
+  f.place(euljiro, 'enter');
+  f.until(13000);
+  assert.ok(f.lines.includes('> [RE-ENTRY #05]'));
+  assert.equal(states.at(-1), true);
+});
+
+test('한강과 다리별 기록은 전투 중 한 번씩 표시한다', () => {
+  const f = fixture();
+  for (let i = 0; i < 2; i++) {
+    f.argos.water({ kind: 'river' });
+    f.argos.water({ kind: 'bridge', name: '성산대교' });
+    f.argos.water({ kind: 'bridge', name: '양화대교' });
+  }
+  f.until(160000);
+  assert.equal(f.lines.filter(line => line === extra.water.river.argosLog[0]).length, 1);
+  for (const name of ['성산대교', '양화대교']) {
+    assert.equal(f.lines.filter(line => line === extra.water.bridge.argosLog[0].replace('{BRIDGE_NAME}', name)).length, 1);
+  }
+  assert.equal(f.transmissions.filter(([, channel]) => channel === extra.water.bridge.channel).length, 2);
+});
+
+test('저장한 방문·스캔·고리·열람 위치와 무전을 복구하고 모르는 값을 거른다', () => {
+  const f = fixture();
+  f.place(euljiro);
+  f.argos.loop(2);
+  f.argos.district('노원구');
+  f.argos.read(2, 77);
+  f.until(100000);
+  const encoded = JSON.parse(f.storage.getItem('lq:argos'));
+  encoded.chapters.push(528);
+  encoded.visited.push('unknown');
+  encoded.heard.push('unknown');
+  f.storage.setItem('lq:argos', JSON.stringify(encoded));
+  const read = readArgos(f.storage);
+  assert.deepEqual(read.reading, { chapter: 2, offset: 77 });
+  assert.deepEqual([...read.visited], [euljiro]);
+  assert.deepEqual([...read.scanned], [euljiro]);
+  assert.deepEqual([...read.empty], ['노원구']);
+  assert.equal(read.loops, 2);
+  assert.ok(read.heard.has('NEWS_CBC_NORTH_AMERICA'));
+  assert.ok(!read.heard.has('unknown'));
+  assert.ok(!read.chapters.has(528));
+  assert.deepEqual(chapters(f.argos), [1, 2]);
+  assert.deepEqual([...readArgos(f.storage, true).chapters], [1]);
+  f.storage.setItem('lq:argos', '{');
+  assert.equal(readArgos(f.storage).loops, 0);
+});
+
+test('법정동에 속한 구와 시작 좌표를 현재 지도 틀에서 찾는다', () => {
+  const frame = tileFrame(index, 'jongno'), district = argosDistrict(frame);
+  assert.equal(district(...frame.point(127.04710, 37.65319)), '도봉구');
+  assert.equal(district(...frame.point(126.991, 37.5663)), undefined);
+  assert.deepEqual(startCoordinates(frame, ...frame.point(126.991, 37.5663)), ['37.56630', '126.99100']);
 });

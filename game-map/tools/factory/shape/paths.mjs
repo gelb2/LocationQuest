@@ -1,3 +1,4 @@
+import { zoneTileIds } from '../zone-tiles.mjs';
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,14 +26,7 @@ export const tileBounds = (col, row) => ({
   north: TILE.north - TILE.size * row, south: TILE.north - TILE.size * (row + 1),
 });
 
-export function zoneTiles(zone) {
-  const manifest = join(PLACES, `${zone}-manifest.json`);
-  if (!existsSync(manifest)) throw new Error(`구역 목록이 없습니다: ${zone}`);
-  const { tiles_east: east, tiles_south: south } = readJson(manifest).zone;
-  const out = [];
-  for (let e = east[0]; e <= east[1]; e += 1) for (let s = south[0]; s <= south[1]; s += 1) out.push(tileId(e, s));
-  return out;
-}
+export const zoneTiles = zone => zoneTileIds(zone, PLACES);
 
 export const factsFile = (tile) => join(FACTS, `${tile}.json.gz`);
 export const hasFacts = (tile) => existsSync(factsFile(tile));
