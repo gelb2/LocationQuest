@@ -1,5 +1,13 @@
 // 정본: 설계서 6.1 (건물 설정이 지도에 들어가는 자리). 설정 형식은 src/shared/buildings/contract.mjs의 1.6.
 // 순수 함수와 파일 읽기만 있다. DOM과 three.js를 부르지 않는다.
+import seoulZones from '../../geodata/cities/seoul/zone-tiles.json' with { type: 'json' };
+
+// 제작기와 같은 구역 분할표로 서울 전체 지도를 구분한다. 편집기와 일부 구역만 실은 지도는 설정도 일부만 실을 수 있다.
+const seoulIds = Object.values(seoulZones).flat();
+export function publishedBuildingTiles(city, index, editor) {
+  if (city?.id !== 'seoul' || editor || !seoulIds.every(id => Object.hasOwn(index.tiles, id))) return;
+  return index.tiles;
+}
 
 async function unpacked(response) {
   const bytes = new Uint8Array(await response.arrayBuffer());
@@ -8,30 +16,103 @@ async function unpacked(response) {
 }
 const readBody = async response => JSON.parse(new TextDecoder().decode(await unpacked(response)));
 
-/** 파일 하나. 없으면 null. 통신이 끊기거나 서버가 5xx로 답하면 한 번 더 받는다. */
-async function fetchJson(url, { fetcher, signal }) {
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const hasFile = (list, id) => typeof list?.tiles[id] === 'string' && list.tiles[id].length > 0;
+
+/** 발행 목록 자체가 없는 도시만 빈 설정이다. 전송 오류와 5xx는 한 번 더 받는다. */
+async function fetchJson(url, { fetcher, signal, optional = false, published = false }) {
   for (let again = false; ; again = true) {
+    signal.throwIfAborted();
+    let response;
     try {
-      const response = await fetcher(url, { signal });
-      if (response.ok) return await readBody(response);
-      if (again || response.status < 500) return null;
+      response = await fetcher(url, published ? { signal, cache: 'no-store' } : { signal });
+      signal.throwIfAborted();
+      if (response.ok) {
+        const body = await readBody(response);
+        signal.throwIfAborted();
+        return body;
+      }
+      if (optional && response.ok === false && (response.status === 404 || response.status === undefined)) return;
+      throw new Error(`건물 설정을 받지 못했습니다. ${response.status} ${url}`);
     } catch (error) {
-      if (!again) await beforeMapRetry(signal);
-      if (signal?.aborted) throw error;
-      if (again) return null;
+      const retryable = !response || response.ok || response.status >= 500 || (published && response.status === 404);
+      if (again || signal.aborted || !retryable) throw error;
+      await beforeMapRetry(signal);
+      if (signal.aborted) throw error;
     }
   }
 }
 
-/** 도시의 발행 목록을 한 번 받는다. 받지 못하면 빈 설정을 돌려주고 지도는 지금처럼 그린다. */
-export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal } = {}) {
-  const place = base + 'buildings/', list = await fetchJson(place + 'current.json', { fetcher, signal });
-  if (!list || list.v !== 1 || !list.tiles || typeof list.tiles !== 'object') return emptySettings();
+// 목록의 전송과 본문 읽기를 함께 제한한다. 취소를 무시한 늦은 응답도 다음 목록을 바꾸지 못한다.
+async function publishedList(url, fetcher, signal) {
+  signal.throwIfAborted();
+  const controller = new AbortController(), cancel = () => controller.abort(signal.reason);
+  signal.addEventListener('abort', cancel, { once: true });
+  const timer = setTimeout(() => controller.abort(new DOMException('건물 설정 목록 응답 시간 초과', 'TimeoutError')), 2500);
+  try {
+    const stopped = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true }));
+    return await Promise.race([fetchJson(url, { fetcher, signal: controller.signal, published: true }), stopped]);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', cancel);
+  }
+}
+
+/** 서울 전체 지도는 목록을 못 받아도 재질을 준비하고, 필요한 조각이 목록을 다시 요청한다. */
+export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal = new AbortController().signal, requiredTiles } = {}) {
+  const place = base + 'buildings/', url = place + 'current.json';
+  let list, refreshing, failure, retryAt = 0;
+  async function readList() {
+    const next = requiredTiles ? await publishedList(url, fetcher, signal) : await fetchJson(url, { fetcher, signal, optional: true });
+    if (!requiredTiles && next === undefined) return;
+    if (next?.v !== 1 || !record(next.tiles) || (requiredTiles && next.city !== 'seoul')) throw new Error('건물 설정 목록의 형식이 다릅니다.');
+    if (list && next.revision < list.revision) throw new Error('이전 건물 설정 목록입니다.');
+    // 갱신 도중 더 짧은 목록을 받아도 이미 쓸 수 있던 조각의 파일명을 잃지 않는다.
+    if (list && Object.keys(list.tiles).some(id => hasFile(list, id) && !hasFile(next, id))) {
+      throw new Error('갱신한 건물 설정 목록에 기존 조각이 없습니다.');
+    }
+    list = next;
+    failure = undefined;
+  }
+  try { await readList(); } catch (error) {
+    if (!requiredTiles || signal.aborted) throw error;
+    failure = error;
+  }
+  if (!list && !requiredTiles) return emptySettings();
+
+  // 한 조각의 누락으로 정상 조각을 막지 않는다. 같은 시점에 빠진 조각들은 목록 요청 하나를 공유한다.
+  function refresh() {
+    if (refreshing) return refreshing;
+    if (performance.now() < retryAt) return;
+    refreshing = beforeMapRetry(signal).then(readList).catch(error => { failure = error; })
+      .finally(() => { refreshing = undefined; retryAt = performance.now() + 500; });
+    return refreshing;
+  }
+  async function readTile(id, local) {
+    // publish-model.mjs의 모형 전용 목록은 명소 밖 조각에 설정이 없다.
+    const required = requiredTiles && Object.hasOwn(requiredTiles, id);
+    if (required && list?.finishes !== false && !hasFile(list, id)) {
+      await refresh();
+      local.throwIfAborted();
+      if (list?.finishes !== false && !hasFile(list, id)) throw failure ?? new Error('건물 설정 목록에서 조각이 빠졌습니다. ' + id);
+    }
+    if (!list || !Object.hasOwn(list.tiles, id)) return {};
+    const hash = list.tiles[id];
+    if (!hasFile(list, id)) throw new Error('건물 설정 파일명이 없습니다. ' + id);
+    const file = await fetchJson(`${place}tiles/${id}-${hash}.json.gz`, { fetcher, signal: local });
+    local.throwIfAborted();
+    if (file?.v !== 1 || file.tile !== id || !record(file.buildings)) throw new Error('건물 설정 조각의 형식이 다릅니다. ' + id);
+    return file.buildings;
+  }
   const cache = new Map(), models = new Map();
+  signal.addEventListener('abort', () => {
+    for (const entry of cache.values()) entry.controller.abort();
+    cache.clear();
+  }, { once: true });
   return {
-    revision: list.revision ?? 0,
+    get revision() { return list ? list.revision ?? 0 : null; },
     // 발행 목록이 finishes: false를 달면(모형만 있는 설정) 새 마감 목록은 읽지 않는다.
-    has: list.finishes !== false && Object.keys(list.tiles).length > 0,
+    get has() { return list?.finishes !== false && (Boolean(requiredTiles) || Object.keys(list.tiles).length > 0); },
     from: place,
     /** 부품 모형 파일(설계 1.7). 없거나 형식이 다르면 던진다. */
     model(hash) {
@@ -45,11 +126,15 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
       }
       return models.get(hash);
     },
-    release(id) { cache.delete(id); },
+    release(id) {
+      const entry = cache.get(id);
+      cache.delete(id);
+      entry?.controller.abort();
+    },
     /** 빌드가 미리 세운 조각의 모형 묶음(tools/bake-landmarks.mjs)의 바이트. 없으면 null이고 지도가 그 자리에서 세운다. */
     async meshes(id, kept) {
       if (kept?.has(id)) return kept.get(id);
-      const hash = list.meshes?.[id];
+      const hash = list?.meshes?.[id];
       if (!hash) return null;
       try {
         const response = await fetcher(`${place}meshes/${id}-${hash}.bin.gz`, { signal });
@@ -62,17 +147,16 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
         return null;
       }
     },
-    /** 조각의 설정 `{건물키: 설정}`. 목록에 없거나 받지 못하면 빈 객체. */
+    /** 조각의 설정 `{건물키: 설정}`. 목록에 있는 조각은 정상 응답만 기억한다. */
     tileSettings(id) {
-      const hash = list.tiles[id];
-      if (!hash) return Promise.resolve({});
+      if (signal.aborted) return Promise.reject(signal.reason);
       if (!cache.has(id)) {
-        const drop = () => { if (cache.get(id) === request) cache.delete(id); return {}; };
-        const request = fetchJson(`${place}tiles/${id}-${hash}.json.gz`, { fetcher, signal })
-          .then(file => file?.v === 1 && file.tile === id ? file.buildings ?? {} : drop(), drop);
-        cache.set(id, request);
+        const controller = new AbortController();
+        const request = readTile(id, controller.signal)
+          .catch(error => { if (cache.get(id)?.request === request) cache.delete(id); throw error; });
+        cache.set(id, { request, controller });
       }
-      return cache.get(id);
+      return cache.get(id).request;
     },
   };
 }

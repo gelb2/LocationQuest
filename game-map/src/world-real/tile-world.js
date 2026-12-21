@@ -28,7 +28,7 @@ import { buildingSteps, foundationSteps } from './buildings.js';
 import { shellGeometry } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { prepareNamsanBuildings } from './buildings.js';
-import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges, partsHash } from '../mapped/building-settings.js';
+import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles } from '../mapped/building-settings.js';
 import { openModels, signOf } from './factory/baked.js';
 import { facadeLibrary, partsModel, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
@@ -43,7 +43,7 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { flightPeriod, flightTiles } from './flyover.js';
-import { flightSpare, streamOrder } from './tile-stream.js';
+import { fetchTileInputs, flightSpare, streamOrder, streamRequests } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, slotTextures } from './plan-textures.js';
@@ -128,15 +128,35 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const [frameEast, frameNorth] = index.regions[region];
   const opensOnTower = seoulCity && Math.hypot(towerSite[0] - frameEast, towerSite[1] - frameNorth) < 500;
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
-  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal }).catch(() => emptySettings()) : Promise.resolve(emptySettings());
+  const editor = new URLSearchParams(globalThis.location?.search).get('editor') === '1';
+  const requiredTiles = publishedBuildingTiles(city, index, editor);
+  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, requiredTiles }) : Promise.resolve(emptySettings());
   const firstLoads = new Map();
+  // loadTile rejects on the first failed layer. Stop the other transfers before retrying.
+  async function requestLayers({ id, controller, packedLayers }) {
+    signal?.throwIfAborted();
+    controller.signal.throwIfAborted();
+    const attempt = new AbortController(), cancel = () => attempt.abort();
+    controller.signal.addEventListener('abort', cancel);
+    signal?.addEventListener('abort', cancel);
+    try {
+      return await loadTile(base, index, id, { signal: attempt.signal, packedLayers });
+    } catch (error) {
+      cancel();
+      throw error;
+    } finally {
+      controller.signal.removeEventListener('abort', cancel);
+      signal?.removeEventListener('abort', cancel);
+    }
+  }
   let flightPlan = openingFlight && flightTiles(openingFlight, frame);
   for (const [id] of flightPlan?.ordered.slice(0, flightPlan.first) ?? []) {
-    const packedLayers = new Map();
-    const request = loadTile(base, index, id, { signal, packedLayers });
+    const packedLayers = new Map(), controller = new AbortController();
+    const request = requestLayers({ id, controller, packedLayers });
     request.catch(() => {});
-    firstLoads.set(id, { request, packedLayers });
-    settingLoad.then(settings => settings.tileSettings(id));
+    firstLoads.set(id, { request, controller, packedLayers });
+    // Only warm the cache. open() awaits the required settings and handles failures.
+    settingLoad.then(settings => settings.tileSettings(id)).catch(() => {});
   }
   let profile = regionLight(time, { above: true }), cameraTarget = new THREE.Vector3(...(start ?? [0, 0, 0])), sight = [];
   const scene = new THREE.Scene();
@@ -173,7 +193,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(props.dispose);
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tiles = new Map(), slots = [];
-  const stopRequests = () => { for (const tile of tiles.values()) tile.controller.abort(); };
+  const stopRequests = () => {
+    for (const tile of tiles.values()) {
+      tile.controller.abort();
+      settings.release(tile.id);
+    }
+  };
   signal?.addEventListener('abort', stopRequests, { once: true });
   lifetime.defer(() => { signal?.removeEventListener('abort', stopRequests); stopRequests(); });
   function addSlot() {
@@ -240,7 +265,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // The ground past the built tiles, in place of the tiles still to come, and the ridges past the end on the ground; fetched with the first picture.
   let far, han, hanLoading, landmarksFar, landmarkLoading, closed = false;
   function dropPrefetch() {
-    for (const id of firstLoads.keys()) settings.release(id);
+    for (const [id, first] of firstLoads) {
+      first.controller.abort();
+      settings.release(id);
+    }
     firstLoads.clear();
   }
   lifetime.defer(() => { closed = true; far?.dispose(); dropPrefetch(); han?.dispose(); landmarksFar?.dispose(); });
@@ -371,7 +399,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (closed || signal?.aborted) return false;
     const slot = slots.find(each => !each.tile);
     if (!slot) return false;
-    const controller = new AbortController(), offset = frame.middle(id);
+    const first = firstLoads.get(id);
+    const controller = first?.controller ?? new AbortController(), offset = frame.middle(id);
     const tile = { id, slot, offset, controller, state: 'fetching', tasks: [], resumed: [], light: [], tick: [], clear: [], lifetime: [], subjects: [], posts: [], walls: [] };
     slot.tile = tile;
     tiles.set(id, tile);
@@ -380,29 +409,33 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.group.position.set(offset[0], 0, offset[1]);
     tile.camera = localCameras(offset);
     // A board has no fine pass. Other views can reuse this tile's gzip layers until it leaves.
-    const first = firstLoads.get(id);
     if (!board && seoulCity) tile.packedLayers = first?.packedLayers ?? new Map();
-    const request = first?.request ?? loadTile(base, index, id, { signal: controller.signal, packedLayers: tile.packedLayers });
     firstLoads.delete(id);
-    request.then(({ bytes }) => {
-      if (tile.state === 'gone' || controller.signal.aborted) return;
+    requestTile(tile, first?.request);
+    return true;
+  }
+
+  function requestTile(tile, first) {
+    const { id, controller, slot } = tile;
+    fetchTileInputs(tile, { layers: requestLayers, settings, first, wait: beforeMapRetry }).then(inputs => {
+      if (!inputs || slot.tile !== tile || controller.signal.aborted) return;
+      const { bytes, entries } = inputs;
       tile.bytes = bytes;
+      if (seoulCity) tile.entries = entries;
       tile.state = 'reading';
       // Reading a layer is one step; the largest takes a few milliseconds on a slow phone.
       const layers = {};
       tile.tasks.push(...tileLayers.map(name => ({ klass: 0, label: 'read ' + name, run() { layers[name] = readJson(bytes[name]); } })), { klass: 0, label: 'prepare', *run() { tile.data = tileScene(index, id, layers); yield; yield* prepare(tile); } });
       growing = true;
-    }, error => {
-      if (tile.state === 'gone' || controller.signal.aborted) return;
-      tile.packedLayers?.clear();
-      console.error(error);
-      tile.state = 'failed';
-    });
-    return true;
+    }, error => { if (slot.tile === tile && !controller.signal.aborted) console.error(error); });
   }
 
   function openFlight(id) {
-    if (!index.tiles[id] || tiles.has(id)) return true;
+    if (!index.tiles[id]) return true;
+    if (tiles.has(id)) {
+      if (tiles.get(id).state === 'failed') streamRequests(tiles, [id], fetching, open, requestTile);
+      return true;
+    }
     if (!slots.some(slot => !slot.tile)) {
       const spare = flightSpare(tiles.values(), cameraTarget, landingTile, preparing,
         tile => battle?.keepTile?.(tile) || tile.warming);
@@ -469,10 +502,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         data.manifest.namsanTower = [towerSite[0] - index.grid.west - east, index.grid.north - towerSite[1] - south];
         prepareNamsanBuildings(data);
       }
-      // The settings of the tile come with its layers; without them the map is drawn as it is.
-      let entries;
-      yield settings.tileSettings(tile.id).then(found => { entries = found; });
-      tile.entries = { ...entries, ...drafts.get(tile.id) };
+      tile.entries = { ...tile.entries, ...drafts.get(tile.id) };
       applyBuildingSettings(data, tile.entries);
       if (Object.keys(tile.entries).length) markRidges(data);
     }
@@ -905,7 +935,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** The tiles nearest a close camera, or nearest where an enlarged view from above looks, get the fine plan, one at a time. */
   function refine(camera, target) {
     // The fine plans wait until what stands near the eye is made, so the two do not take memory at the same time.
-    if (refining || [...tiles.values()].some(tile => tile.state !== 'built' || tile.tasks.some(task => task.klass === 2) && closeEnough(tile) && inView(tile))) return;
+    if (refining || [...tiles.values()].some(tile => tile.state !== 'failed' &&
+      (tile.state !== 'built' || tile.tasks.some(task => task.klass === 2) && closeEnough(tile) && inView(tile)))) return;
     // They also wait until nothing has been built for a while, so the memory the last steps threw away is taken back first.
     if (performance.now() - lastStep < fineQuiet) return;
     const close = camera.isPerspectiveCamera || camera.zoom > 2;
@@ -1148,18 +1179,17 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
       if (away > kept && !want.includes(tile.id) && !battle?.keepTile?.(tile)) close(tile);
     }
-    let flying = [...tiles.values()].filter(tile => tile.state === 'fetching').length;
-    for (const id of opened ? want : want.slice(0, 1)) {
-      if (!index.tiles[id] || tiles.has(id) || flying >= fetching) continue;
+    streamRequests(tiles, opened ? want : want.slice(0, 1), fetching, id => {
+      if (!index.tiles[id]) return false;
       if (!slots.some(slot => !slot.tile)) {
         // The farthest tile no one needs gives up its slot.
         const spare = [...tiles.values()].filter(tile => !want.includes(tile.id) && !battle?.keepTile?.(tile))
           .sort((a, b) => Math.hypot(b.offset[0] - target.x, b.offset[1] - target.z) - Math.hypot(a.offset[0] - target.x, a.offset[1] - target.z))[0];
-        if (!spare) break;
+        if (!spare) return false;
         close(spare);
       }
-      if (open(id)) flying++;
-    }
+      return open(id);
+    }, requestTile);
   }
 
   /** As far as built tiles reach on every side of the aim, at least 800 m and at most 1,600 m.

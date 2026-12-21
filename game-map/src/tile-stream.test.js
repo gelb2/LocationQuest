@@ -1,11 +1,158 @@
 // 정본: [이어진 지도](../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { flightSpare, roadDeadline, routeTiles, streamOrder } from './world-real/tile-stream.js';
+import { fetchTileInputs, flightSpare, roadDeadline, routeTiles, streamOrder, streamRequests } from './world-real/tile-stream.js';
+import { loadBuildingSettings } from './mapped/building-settings.js';
+import { tileFrame } from './mapped/tile-index.js';
 import { hooks } from './battle/hooks.js';
 
 const frame = { size: 960, at: (x, z) => Math.floor(x / 960) + '_' + Math.floor(z / 960) };
 const tile = (id, x, visible = false) => ({ id, offset: [x, 0], group: { visible }, flightWarmed: true });
+
+function loading(id = '-19_4', slot = {}) {
+  const item = { id, slot, controller: new AbortController(), packedLayers: new Map(), state: 'fetching' };
+  slot.tile = item;
+  return item;
+}
+const settings = { tileSettings: async () => ({}) };
+
+test('차도 전송 실패 후 대기하고 같은 슬롯에서 다시 받는다. 이전 압축 자료는 섞이지 않는다', async () => {
+  const item = loading(), old = item.packedLayers, pause = Promise.withResolvers();
+  const bytes = { street: new Uint8Array([1]) };
+  let calls = 0;
+  const request = fetchTileInputs(item, {
+    layers: async current => {
+      calls++;
+      if (calls === 1) throw new TypeError('street');
+      assert.equal(current, item);
+      assert.equal(current.packedLayers.size, 0);
+      return { bytes };
+    },
+    settings, wait: () => pause.promise,
+  });
+  await Promise.resolve();
+  old.set('street', 'late');
+  assert.equal(calls, 1);
+  assert.equal(item.state, 'fetching');
+  pause.resolve();
+  assert.deepEqual(await request, { bytes, entries: {} });
+  assert.equal(calls, 2);
+});
+
+test('미리 받은 조각에서 설정 요청이 두 번 실패해도 빈 설정으로 짓거나 차도를 다시 받지 않는다', async () => {
+  const item = loading(), bytes = { street: [3] }, entries = { house: { v: 1 } };
+  let calls = 0, waits = 0;
+  const published = await loadBuildingSettings({ fetcher: async url => {
+    if (url.endsWith('current.json')) return Response.json({ v: 1, tiles: { [item.id]: 'abc' } });
+    if (++calls <= 2) return new Response(null, { status: 503 });
+    return Response.json({ v: 1, tile: item.id, buildings: entries });
+  } });
+  const inputs = await fetchTileInputs(item, { first: Promise.resolve({ bytes }), layers: assert.fail, settings: published, wait: async () => { waits++; } });
+  assert.deepEqual(inputs, { bytes, entries });
+  assert.equal(calls, 3);
+  assert.equal(waits, 1);
+});
+
+test('서울 목록 전송 실패와 키 누락은 완성으로 세지 않고 같은 슬롯에서 목록이 복구될 때 다시 읽는다', async t => {
+  let now = 0, lists = 0, files = 0;
+  t.mock.method(performance, 'now', () => now);
+  const item = loading(), tiles = new Map([[item.id, item]]), entries = { house: { v: 1 } };
+  const published = await loadBuildingSettings({ requiredTiles: { [item.id]: {} }, fetcher: async url => {
+    if (url.endsWith('current.json')) {
+      if (++lists <= 4) return new Response(null, { status: 404 });
+      return Response.json({ v: 1, city: 'seoul', revision: lists, tiles: lists === 5 ? {} : { [item.id]: 'abc' } });
+    }
+    files++;
+    return Response.json({ v: 1, tile: item.id, buildings: entries });
+  } });
+  let request;
+  const load = current => {
+    request = fetchTileInputs(current, { layers: async () => ({ bytes: { street: [1] } }), settings: published, wait: async () => {} });
+  };
+  load(item);
+  await assert.rejects(request, /404/);
+  assert.equal(item.state, 'failed');
+  assert.equal(files, 0);
+  now = item.retryAt;
+  streamRequests(tiles, [item.id], 3, assert.fail, load, now);
+  await assert.rejects(request, /-19_4/);
+  assert.equal(item.state, 'failed');
+  assert.equal(files, 0);
+  now = item.retryAt;
+  streamRequests(tiles, [item.id], 3, assert.fail, load, now);
+  assert.deepEqual((await request).entries, entries);
+  assert.equal(item.slot.tile, item);
+  assert.equal(lists, 6);
+  assert.equal(files, 1);
+});
+
+test('슬롯을 반납하거나 대기 중 취소하면 재요청과 늦은 설정 적용을 막는다', async () => {
+  for (const drop of [item => item.controller.abort(), item => loading(item.id, item.slot)]) {
+    const item = loading();
+    let calls = 0;
+    const inputs = await fetchTileInputs(item, {
+      layers: async () => { calls++; throw new TypeError('street'); },
+      settings, wait: async () => drop(item),
+    });
+    assert.equal(inputs, undefined);
+    assert.equal(calls, 1);
+    const stale = loading();
+    const late = await fetchTileInputs(stale, {
+      layers: async () => ({ bytes: {} }),
+      settings: { tileSettings: async () => { drop(stale); return { old: {} }; } },
+      wait: assert.fail,
+    });
+    assert.equal(late, undefined);
+  }
+});
+
+test('연속 실패한 경유 조각은 다시 필요할 때만 대기 후 새 요청과 합쳐 최대 세 조각까지 받는다', async () => {
+  const item = loading(), tiles = new Map([[item.id, item]]);
+  const options = { layers: async () => { throw new TypeError('street'); }, settings, wait: async () => {} };
+  await assert.rejects(fetchTileInputs(item, options), /street/);
+  assert.equal(item.state, 'failed');
+  assert.equal(item.retryDelay, 500);
+  const opened = [], retried = [];
+  const open = id => { opened.push(id); tiles.set(id, loading(id)); return true; };
+  const retry = current => { retried.push(current); current.state = 'fetching'; };
+  const stream = (wanted, now = item.retryAt) => streamRequests(tiles, wanted, 3, open, retry, now);
+  stream([item.id], item.retryAt - 1);
+  stream(['a', 'b', 'c', 'd']);
+  stream([item.id]);
+  assert.deepEqual(retried, []);
+  assert.deepEqual(opened, ['a', 'b', 'c']);
+  tiles.get('a').state = 'built';
+  stream([item.id, 'd']);
+  stream([item.id, 'd']);
+  assert.deepEqual(retried, [item]);
+  assert.deepEqual(opened, ['a', 'b', 'c']);
+  await assert.rejects(fetchTileInputs(item, options), /street/);
+  assert.equal(item.retryDelay, 1000);
+  item.controller.abort();
+  stream([item.id, 'd']);
+  assert.deepEqual(retried, [item]);
+  assert.deepEqual(opened, ['a', 'b', 'c', 'd']);
+});
+
+test('미리 읽기부터 계속 끊겨도 대기 상한은 8초이고 전송 복구 후 한 번만 이어 받는다', async () => {
+  const item = loading(), tiles = new Map([[item.id, item]]), bytes = { street: [1] };
+  const failed = async () => { throw new TypeError('street'); };
+  const options = { layers: failed, settings, wait: async () => {} };
+  await assert.rejects(fetchTileInputs(item, { ...options, first: failed() }), /street/);
+  let pending, retries = 0;
+  const retry = current => { retries++; pending = fetchTileInputs(current, options); };
+  for (const delay of [1000, 2000, 4000, 8000, 8000]) {
+    streamRequests(tiles, [item.id], 3, assert.fail, retry, item.retryAt);
+    await assert.rejects(pending, /street/);
+    assert.equal(item.retryDelay, delay);
+  }
+  options.layers = async () => ({ bytes });
+  streamRequests(tiles, [item.id], 3, assert.fail, retry, item.retryAt);
+  streamRequests(tiles, [item.id], 3, assert.fail, retry, item.retryAt + 1);
+  assert.deepEqual(await pending, { bytes, entries: {} });
+  assert.equal(retries, 6);
+  assert.equal(item.slot.tile, item);
+});
 
 test('두 프레임 연속 여유가 없고 다음 길이 아직 준비 중이면 짧게 이어서 그린다', () => {
   assert.equal(roadDeadline(30, 25, 1, true), 25);
@@ -40,6 +187,19 @@ test('이동 경로에서 직선의 중간 조각과 굽은 길 양쪽을 읽고
   assert.deepEqual(routeTiles(frame, path, 3), ['0_1', '1_1']);
   assert.deepEqual(routeTiles(frame, [[850, 0], [4100, 0]], 0), ['0_0', '1_0', '2_0']);
   assert.deepEqual(routeTiles(frame, undefined, 0), []);
+});
+
+test('서울 도로망 61471번의 98m 경유 조각 1_7을 양방향에서 읽는다', () => {
+  const shifted = tileFrame({ grid: { size: 960, west: 100, north: 1000 }, tiles: {}, regions: { here: [329, 556] } }, 'here');
+  const path = [[1889, 7680], [1920, 7587]].map(([x, z]) => [x - 229, z - 444]);
+  assert.deepEqual(routeTiles(shifted, path, 0), ['1_8', '1_7', '2_7']);
+  assert.deepEqual(routeTiles(shifted, path.reverse(), 0), ['2_7', '1_7', '1_8']);
+});
+
+test('격자 꼭짓점을 스치기만 하는 칸은 빼고 짧게 통과한 칸은 포함하며 네 칸에서 멈춘다', () => {
+  assert.deepEqual(routeTiles(frame, [[900, 1020], [1020, 900]], 0), ['0_1', '1_0']);
+  assert.deepEqual(routeTiles(frame, [[900, 1020], [1020, 901]], 0), ['0_1', '1_1', '1_0']);
+  assert.deepEqual(routeTiles(frame, [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1000, 1]], 0), ['-1_-1', '0_-1', '0_0', '-1_0']);
 });
 
 test('다음 길의 지면과 건물이 먼 곳의 자료 처리 및 세부보다 먼저 선다', () => {
