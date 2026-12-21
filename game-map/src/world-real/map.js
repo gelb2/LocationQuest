@@ -41,6 +41,7 @@ const roomy = 9;
 
 async function firstFrame(renderer, world, camera, output) {
   let shaderError;
+  const previousShaderError = renderer.debug.onShaderError;
   renderer.debug.onShaderError = (gl, program, vert, frag) => {
     shaderError = new Error('지도 3D 재질을 컴파일할 수 없습니다.', {
       cause: [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vert), gl.getShaderInfoLog(frag)]
@@ -57,7 +58,7 @@ async function firstFrame(renderer, world, camera, output) {
     world.film.render(world.scene, camera, 0, camera.position, output);
     if (shaderError) throw shaderError;
   } finally {
-    renderer.debug.onShaderError = null;
+    renderer.debug.onShaderError = previousShaderError;
   }
 }
 
@@ -232,6 +233,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.update(performance.now() / 1000, battle.camera, reduced, battle.target, false, battle.view);
     }
     await firstFrame(renderer, world, flyover?.camera ?? battle?.camera ?? cameras.camera);
+    await battle?.prepareGpu();
     battle?.opened();
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
@@ -571,6 +573,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         try {
           session.resize(stage.clientWidth, stage.clientHeight);
           await firstFrame(renderer, world, session.camera, output);
+          await session.prepareGpu();
           session.opened(false);
           lifetime.defer(() => session.destroy());
           prepared = session;

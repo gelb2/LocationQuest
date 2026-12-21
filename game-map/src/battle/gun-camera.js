@@ -12,6 +12,7 @@ import { gunSignal, signalSize } from './gun-signal.js';
 import { unitLayer } from './host.js';
 import { projectSubject, subjectBounds } from './subject.js';
 import { gunDetail } from './units.js';
+import { unitWarm } from './unit-warm.js';
 
 function panel(canvas) {
   let anchor = document.getElementById('battle-cam'), own = !anchor;
@@ -193,13 +194,14 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   let last, lastSource, lastRank, lastPhase, alternate = false;
   if (receipt) field.gun = receipt;
   return {
-    async warm(samples) {
+    unitWarm: () => unitWarm(renderer, scene, picture, camera),
+    async warm() {
       let compiling;
       save();
       try {
         // 탄과 폭탄은 실제 모형과 지오메트리·재질을 나눠 쓴다.
         const spare = borrow.children;
-        spare.push(...samples, flame, sprite, ...bombParts);
+        spare.push(flame, sprite, ...bombParts);
         for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) spare.push(projectileShape(kind));
         renderer.setRenderTarget(picture);
         renderer.initRenderTarget(picture);

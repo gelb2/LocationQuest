@@ -13,6 +13,7 @@ import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
 import { openContacts } from './contacts.js';
 import starts from './starts.json' with { type: 'json' };
+import { unitWarm } from './unit-warm.js';
 import { spawnTrace } from './spawn-trace.js';
 import { lit, reflectSky } from './three.js';
 export { battleStart } from './entry.js';
@@ -28,7 +29,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
   const trace = field.spawnTrace = debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined;
-  const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart ? { roll() {}, collect() {}, samples: () => [] } : stockUnits(renderer, models);
+  const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart ? { roll() {}, collect() {} } : stockUnits(renderer, models);
   layer(scene);
   if (!apart) adopt(buildings.rubbleGroup);
   scene.batching = !apart;
@@ -109,6 +110,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   lockOverlay.show(false);
   const { openGunCamera } = await import('./gun-camera.js');
   const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug);
+  let mainWarm, gunWarm, shadowWarm;
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   let last, held = false, paused = false, shade = false, shaded = 0;
@@ -184,17 +186,16 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
   scene.draw(samples);
   function rehearse() {
     const front = new THREE.Vector3(), at = camera.getWorldDirection(front).multiplyScalar(40).add(camera.position);
-    for (const root of units.samples()) { samples.add(root); root.position.copy(at); }
     for (const geometry of spare()) { geometry.setDrawRange(0, 3); geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 1); const mesh = new THREE.Mesh(geometry, geometry.userData.kind === 'wall' ? facade : geometry.userData.kind === 'painted' ? field.trims() : world.mats.bridge); mesh.position.copy(at); mesh.castShadow = true; samples.add(mesh); }
     layer(samples);
     for (const mesh of batches.meshes()) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); }
     sprites.mesh.visible = flames.mesh.visible = dust.mesh.visible = dust.grit.visible = true;
     samples.add(dust.cracks[0]); dust.cracks[0].position.copy(at);
   }
-  await units.initial;
+  await units.assembled;
   aimCamera();
   rehearse();
-  await gunCamera.warm(units.samples());
+  await gunCamera.warm();
   function position(spot, pose) {
     if (spot) {
       field.placeTank(spot);
@@ -216,6 +217,13 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
     trace, picture: gunCamera.draw,
+    async prepareGpu() {
+      if (apart) return;
+      mainWarm = unitWarm(renderer, world.scene, world.film.picture, camera);
+      gunWarm = gunCamera.unitWarm();
+      shadowWarm = shadows.warm(world.film.picture);
+      await units.initial(mainWarm, gunWarm, shadowWarm);
+    },
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {
       for (const root of [...samples.children]) root.removeFromParent();
@@ -274,6 +282,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
       argos.dispose();
       navigation.dispose(); contacts.dispose(); ford.dispose(); closeNavigation();
       units.dispose?.();
+      mainWarm?.dispose(); gunWarm?.dispose(); shadowWarm?.dispose();
       gunCamera.dispose(); closeTargetLock(); lockOverlay.dispose(); shadows.dispose();
       hud.destroy(); scene.removeFromParent();
       trace?.dispose();

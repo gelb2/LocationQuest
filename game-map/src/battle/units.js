@@ -65,7 +65,7 @@ function* template(kind, spec, fused) {
       const { y, z } = local(wheel, root);
       wheel.traverse(object => { if (object.isMesh) wheels.set(object, { y, z, k: wheel.userData.k ?? 1 }); });
     }
-    yield;
+    yield 'mesh:' + tier;
     yield* fuseSteps(root, {
       moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? [], ...unit.leadingEdges ?? []].filter(Boolean)),
       leave: new Set([...leaves.map(key => unit[key]), ...unit.abCones ?? []].filter(Boolean)),
@@ -73,7 +73,7 @@ function* template(kind, spec, fused) {
     });
     if (unit.shadowMesh && tier === 0) fuse(unit.shadowMesh, { fused });
     tiers.push(unit);
-    yield;
+    yield 'tier:' + tier;
   }
   const [near, ...far] = tiers;
   subjectBounds(near, spec.id);
@@ -160,8 +160,27 @@ function copyOf(unit) {
     if (shoes) shoes.visible = level === 0;
     since = undefined;
   }
+  function* meshes(tier, full, fading = '', depth) {
+    for (const { object } of clones) {
+      if (!object.isMesh || object.userData.isHitProxy || !full && !object.isInstancedMesh) continue;
+      if (depth ? !object.userData.shadowOnly && !object.castShadow : object.userData.shadowOnly) continue;
+      const detail = detailOf.get(object);
+      if (tier && !detail) continue;
+      if (fading && !detail) continue;
+      const geometry = detail ? detail.levels[tier] : object.geometry;
+      if (!geometry) continue;
+      const outgoing = fading === 'out', mesh = outgoing ? detail.other : object;
+      const material = depth ? depth(object) : fading ? fadePaint(object.material, outgoing) : object.material;
+      if (outgoing && mesh.isInstancedMesh) mesh.instanceColor = object.instanceColor;
+      if (Array.isArray(material)) {
+        for (const group of geometry.groups) if (group.count >= 3) yield { object: mesh, geometry, material: material[group.materialIndex], start: group.start };
+      } else if (material.visible && geometry.drawRange.count >= 3) {
+        yield { object: mesh, geometry, material, start: geometry.drawRange.start };
+      }
+    }
+  }
   return {
-    made,
+    made, meshes,
     dispose() { for (const pair of paints.values()) for (const material of pair) material.dispose(); },
     see(pixels, time) {
       if (since !== undefined) {
@@ -216,57 +235,127 @@ function copyOf(unit) {
 }
 
 const onIdle = run => typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 80 }) : setTimeout(run, 0);
+const nextFrame = () => new Promise(requestAnimationFrame);
 
 export function stockUnits(renderer, models) {
   const { first, sizes } = models;
   const bytes = Object.values(fleet).flat().length * (sizes[0] ** 2 + 2 * sizes[1] ** 2) * 16 / 3;
   const kinds = new Map(), owner = new Map(), pending = new Map();
   const trace = field.spawnTrace;
-  let stopped = false, longestStep = 0;
-  function runSteps(steps, initial, spec) {
-    return new Promise((resolve, reject) => {
-      const run = () => {
-        try {
-          do {
-            if (stopped) { resolve(); return; }
-            const began = performance.now(), result = steps.next();
-            trace?.step(spec, 'assemble', began);
-            if (!initial) longestStep = Math.max(longestStep, performance.now() - began);
-            if (result.done) { resolve(result.value); return; }
-          } while (initial);
-          onIdle(run);
-        } catch (error) { reject(error); }
-      };
-      if (initial) run();
-      else onIdle(run);
-    });
+  let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm;
+  function measure(spec, stage, began) {
+    longestStep = Math.max(longestStep, performance.now() - began);
+    trace?.step(spec, stage, began);
+  }
+  async function runSteps(steps, initial, spec) {
+    while (!stopped) {
+      if (!initial) await new Promise(onIdle);
+      if (stopped) return;
+      const began = performance.now(), result = steps.next();
+      measure(spec, result.done ? 'lodLinks' : result.value ?? 'fuse', began);
+      if (result.done) return result.value;
+    }
   }
   const capacity = { heavy: 7, light: 7, air: 8, jet: 7 };
-  let queue = Promise.resolve();
   async function assemble({ kind, spec }, initial) {
-    if (stopped) return;
+    const requested = trace && performance.now();
     const data = await models.model(spec);
-    const at = trace && performance.now();
-    const { paint } = acceptModel(spec, data), fused = fusedMaterial(spec.id, paint, pbr.normalMap);
-    trace?.step(spec, 'acceptModel', at);
-    await runSteps((function* () {
-      const unit = yield* template(kind, spec, fused);
-      const free = [];
-      for (let i = 0; i < capacity[kind]; i++) { free.push(copyOf(unit)); yield; }
-      if (!initial) {
-        for (const map of [paint.map, paint.normalMap, paint.roughnessMap]) { renderer.initTexture(map); yield; }
-      }
-      kinds.set(spec.id, { unit, free });
+    trace?.step(spec, 'workerWait', requested);
+    if (stopped) return;
+    if (!initial) await new Promise(onIdle);
+    if (stopped) return;
+    let at = performance.now();
+    const { paint } = acceptModel(spec, data);
+    measure(spec, 'acceptModel', at);
+    at = performance.now();
+    const fused = fusedMaterial(spec.id, paint, pbr.normalMap);
+    measure(spec, 'fusedMaterial', at);
+    const unit = await runSteps(template(kind, spec, fused), initial, spec);
+    if (!unit || stopped) return;
+    const free = await runSteps((function* () {
+      const copies = [];
+      for (let i = 0; i < capacity[kind]; i++) { copies.push(copyOf(unit)); yield 'copy'; }
+      for (const map of [paint.map, paint.normalMap, paint.roughnessMap]) { renderer.initTexture(map); yield 'texture'; }
+      return copies;
     })(), initial, spec);
+    return free && { kind, spec, free };
   }
-  function prepare(entry, initial = false) {
-    const { id } = entry.spec;
-    if (pending.has(id)) return pending.get(id);
-    const next = initial ? assemble(entry, true) : queue = queue.then(() => assemble(entry, false));
-    pending.set(id, next);
-    return next;
+  async function submit(spec, stage, pass, entries) {
+    const compiled = new Set();
+    async function render(batch) {
+      const first = batch.filter(({ material, object }) => {
+        const key = material.id + ':' + Boolean(object.isInstancedMesh) + ':' + Boolean(object.instanceColor);
+        if (compiled.has(key)) return false;
+        compiled.add(key);
+        return true;
+      });
+      await nextFrame();
+      if (stopped) return;
+      if (first.length) {
+        const at = performance.now(), wait = pass.draw(first, true);
+        measure(spec, stage + 'Compile', at);
+        await wait;
+        await nextFrame();
+        if (stopped) return;
+      }
+      const at = performance.now();
+      pass.draw(batch);
+      measure(spec, stage, at);
+    }
+    let batch = [];
+    for (const entry of entries) {
+      batch.push(entry);
+      if (batch.length < 12) continue;
+      await render(batch);
+      if (stopped) return;
+      batch = [];
+    }
+    if (batch.length) await render(batch);
   }
-  const ready = first[0].map(entry => prepare(entry, true));
+  async function warm({ kind, spec, free }) {
+    function* main() {
+      for (let tier = 0; tier < 3; tier++) {
+        yield* free[0].meshes(tier, true);
+        for (const way of ['in', 'out']) yield* free[0].meshes(tier, true, way);
+      }
+      for (const [i, copy] of free.entries()) {
+        if (!i) continue;
+        yield* copy.meshes(0, false);
+        for (const way of ['in', 'out']) yield* copy.meshes(0, false, way);
+      }
+    }
+    await submit(spec, 'mainDraw', mainWarm, main());
+    if (stopped) return;
+    await submit(spec, 'gunDraw', gunWarm, free[0].meshes(0, true));
+    if (stopped) return;
+    await submit(spec, 'shadowDraw', shadowWarm, free[0].meshes(0, true, '', shadowWarm.material));
+    if (stopped) return;
+    const wreck = free.at(-1), { root, hpGroup } = wreck.made;
+    applyScorchedWreckMaterials({ root, kind, hpGroup });
+    await submit(spec, 'wreckDraw', mainWarm, wreck.meshes(0, true));
+    if (stopped) return;
+    await submit(spec, 'gunWreckDraw', gunWarm, wreck.meshes(0, true));
+    if (stopped) return;
+    wreck.renew();
+    kinds.set(spec.id, { free });
+    field.unitPrepared?.(spec.id);
+  }
+  const initials = [...new Map(first[0].map(entry => [entry.spec.id, entry])).values()];
+  const assembled = Promise.all(initials.map(entry => assemble(entry, true))).finally(models.settle);
+  assembled.catch(() => {});
+  async function preload() {
+    while (!stopped && pending.size) {
+      const entry = pending.values().next().value;
+      pending.delete(entry.spec.id);
+      try {
+        const unit = await assemble(entry, false);
+        if (unit && !stopped) await warm(unit);
+      } catch (error) {
+        if (!stopped) field.stats.errors.push(String(error));
+      }
+    }
+    models.dispose();
+  }
   late.takeUnit = (kind, spec = specOf(kind)) => {
     const copy = kinds.get(spec.id)?.free.pop();
     if (!copy) return;
@@ -276,13 +365,26 @@ export function stockUnits(renderer, models) {
     owner.set(copy.made.root, copy);
     return copy.made;
   };
-  let warm;
   return {
-    initial: Promise.all(ready).finally(models.settle),
+    assembled,
+    async initial(main, gun, shadow) {
+      mainWarm = main; gunWarm = gun; shadowWarm = shadow;
+      for (const unit of await assembled) if (unit && !stopped) await warm(unit);
+    },
     next() {
-      for (const entry of [...first[1], ...waveRoster(fleet, field.seed, 2).flat()]) prepare(entry);
-      for (const [kind, specs] of Object.entries(fleet)) for (const spec of specs) prepare({ kind, spec });
-      queue.catch(error => { if (!stopped) field.stats.errors.push(String(error)); }).finally(models.dispose);
+      for (const entry of [...first[1], ...waveRoster(fleet, field.seed, 2).flat()]) if (!kinds.has(entry.spec.id)) pending.set(entry.spec.id, entry);
+      for (const [kind, specs] of Object.entries(fleet)) for (const spec of specs) if (!kinds.has(spec.id)) pending.set(spec.id, { kind, spec });
+      void preload();
+    },
+    prioritize(entries) {
+      const first = entries.filter(entry => pending.has(entry.spec.id));
+      const rest = [...pending.values()];
+      pending.clear();
+      for (const entry of [...first, ...rest]) pending.set(entry.spec.id, entry);
+    },
+    availability(spec) {
+      const kind = kinds.get(spec.id);
+      return !kind ? 'model' : kind.free.length ? undefined : 'pool';
     },
     dispose() { stopped = true; for (const { free } of kinds.values()) for (const copy of free) copy.dispose(); for (const copy of owner.values()) copy.dispose(); },
     get longestStep() { return longestStep; },
@@ -303,13 +405,6 @@ export function stockUnits(renderer, models) {
         owner.delete(root);
         kinds.get(copy.made.spec.id).free.push(copy);
       }
-    },
-    samples() {
-      return warm ??= [...kinds.values()].flatMap(({ unit, free }) => {
-        const [sound, burnt] = free;
-        applyScorchedWreckMaterials({ root: burnt.made.root, kind: unit.spec.kind === 'tank' ? 'heavy' : unit.spec.kind === 'carrier' ? 'light' : 'air', hpGroup: burnt.made.hpGroup });
-        return [sound.made.root, burnt.made.root];
-      });
     },
     owner,
   };
