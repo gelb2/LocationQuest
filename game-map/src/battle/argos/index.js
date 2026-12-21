@@ -11,7 +11,12 @@ export function openArgos({ field, frame, city, query, position, gunPitch, rando
   const view = argosHud();
   let storage, last, elapsed = 0, travelled = field.stats.driven, raised = false;
   try { storage = window.localStorage; } catch {}
-  const argos = createArgos({ storage, reset: query.get('argos') === 'reset', view, random, reboot: count => emit('reboot', { count }) });
+  const argos = createArgos({
+    storage, reset: query.get('argos') === 'reset', view, random,
+    reboot: count => emit('reboot', { count }),
+    euljiroReady: () => emit('euljiro-ready', {}),
+    routePrinted: token => emit('route-printed', { token }),
+  });
   const archive = mountArchive(argos, signal, on => { field.readingArchive = on; });
   view.unlock = archive.unlock;
   const districtAt = city.id === 'seoul' ? argosDistrict(frame) : undefined;

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import source from './battle/argos-places.json' with { type: 'json' };
 import { argosPlans, autoPlan, editStops, withFinal } from './battle/argos-plans.js';
-import { argosLaps, argosRun, argosSelection, insidePlace, routeDeviation, scanDurationMs } from './battle/argos-run.js';
+import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, routeDeviation, scanDurationMs } from './battle/argos-run.js';
 import { euljiro, orderByRoad, sillim } from './battle/argos-order.js';
 import { decodeRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute, routeToRadius } from './battle/navigation-graph.js';
@@ -151,6 +151,34 @@ test('신림동 조기 진입은 고리를 늘리지 않고 최종 기록은 재
   assert.deepEqual(events, [['loop', 1], ['loop', 2]]);
   assert.deepEqual(completedPlans, [['long', 1], ['short', 2]]);
   assert.equal(selections, 3);
+});
+
+test('복귀는 을지로만 지정하고 로그와 경로 줄을 모두 마치면 다음 길로 출발한다', () => {
+  const [first, ...outbound] = fixture.plans[1].stops;
+  const selected = [], plan = { id: 'middle', stops: [first, ...outbound] };
+  const departure = argosDeparture(first, () => plan, (stops, token, failed) => {
+    if (stops.length) selected.push({ stops, token, failed });
+  });
+  assert.deepEqual(departure.begin(), [first]);
+  assert.equal(departure.canDepart(first, 0), false);
+  assert.equal(selected.length, 0);
+  departure.logged();
+  assert.equal(departure.canDepart(first, 1), false);
+  assert.deepEqual(selected[0].stops, outbound);
+  selected[0].failed();
+  assert.equal(departure.canDepart(first, 3), false);
+  assert.equal(selected.length, 1);
+  assert.equal(departure.canDepart(first, 4), false);
+  assert.equal(selected.length, 2);
+  departure.printed(selected[0].token);
+  assert.equal(departure.canDepart(first, 5), false);
+  departure.printed(selected[1].token);
+  assert.equal(departure.canDepart(first, 5), true);
+  assert.equal(departure.take(first), plan);
+  assert.equal(departure.take(first), undefined);
+  departure.begin();
+  departure.cancel();
+  assert.equal(departure.canDepart(first, 6), true);
 });
 
 test('경로를 다시 고르면 이전 계산은 무시하고 선택한 순서와 km를 보낸다', async () => {

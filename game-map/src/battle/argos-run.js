@@ -68,7 +68,7 @@ export function routeDeviation(path, cursor, x, z) {
   return nearest;
 }
 
-export function argosLaps(run, final, choose, send, activePlan, canFinish) {
+export function argosLaps(run, final, returnToEuljiro, send, activePlan, canFinish) {
   let confirmed = 0, rebooted = 0;
   return {
     canDepart(stop) { return stop.id !== final.id || !canFinish() || confirmed > rebooted; },
@@ -78,7 +78,7 @@ export function argosLaps(run, final, choose, send, activePlan, canFinish) {
         rebooted = run.lap(activePlan(), confirmed);
         send('loop', { count: rebooted });
       }
-      return choose();
+      return returnToEuljiro();
     },
     reboot(goal, count) {
       if (goal?.id === final.id && run.scanned(final.id) && Number.isSafeInteger(count) && count > rebooted) confirmed = count;
@@ -88,14 +88,45 @@ export function argosLaps(run, final, choose, send, activePlan, canFinish) {
 
 export function argosSelection(preview, names, send, departure = () => undefined) {
   let ticket = 0;
-  return stops => {
+  return (stops, token, failed) => {
     const request = ++ticket;
     if (!stops.length) return;
     const order = stops.slice(), from = departure(order[0]);
     preview(order, async (_, distance) => {
-      if (request !== ticket || !Number.isFinite(distance)) return;
+      if (request !== ticket) return;
+      if (!Number.isFinite(distance)) { failed?.(); return; }
       const labels = await names(order);
-      if (request === ticket) send('route-selected', { stops: from ? [from, ...labels] : labels, km: Math.round(distance / 100) / 10 });
+      if (request !== ticket) return;
+      const detail = { stops: from ? [from, ...labels] : labels, km: Math.round(distance / 100) / 10 };
+      if (token !== undefined) detail.token = token;
+      send('route-selected', detail);
     });
+  };
+}
+
+export function argosDeparture(first, choose, select) {
+  let pending, token = 0;
+  return {
+    begin() { select([]); pending = { logged: false, retryAt: 0 }; return [first]; },
+    cancel() { pending = undefined; select([]); },
+    logged() { if (pending) pending.logged = true; },
+    printed(number) { if (number !== undefined && pending?.token === number) pending.printed = true; },
+    canDepart(stop, now) {
+      if (!pending || stop.id !== first.id) return true;
+      if (pending.printed) return true;
+      if (!pending.logged || pending.plan || now < pending.retryAt) return false;
+      const entry = pending;
+      entry.plan = choose();
+      entry.token = ++token;
+      entry.retryAt = now + 3;
+      select(entry.plan.stops.slice(1), entry.token, () => { entry.plan = undefined; entry.token = undefined; });
+      return false;
+    },
+    take(stop) {
+      if (stop.id !== first.id || !pending?.printed) return;
+      const { plan } = pending;
+      pending = undefined;
+      return plan;
+    },
   };
 }

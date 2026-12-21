@@ -252,7 +252,8 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 | `lq:argos-reboot` | `{ count }`. 최종 신림동 로그를 마치면 다음 고리 번호를 내비게이션에 보낸다. 내비게이션은 최종 신림동에서 이 신호를 기다린다. 신호를 받으면 `lq:argos-loop`로 바퀴 수를 확정하고 출발한다. |
 | `lq:argos-water` | `{ kind: 'river' \| 'bridge', name }`. 내비게이션이 실제 도하와 다리 진입을 구별해 보낸다. 본류는 한 전투에 한 번, 다리는 이름마다 한 번 기록한다. |
 | `lq:argos-route` | `{ deviationM }`. 길을 다시 찾을 때 이탈 거리를 m 단위로 보낸다. 왼쪽에 `ROUTE_DEVIATION`을 표시한다. |
-| `lq:argos-route-selected` | `{ stops, km }`. `stops`에 출발지부터 목적지까지 이름 문자열 배열을 보낸다. 을지로3가에서 경로를 새로 고르면 출발지 이름을 맨 앞에 붙인다. 신림동에서 을지로3가로 돌아오는 구간은 새 경로의 거리에서 뺀다. 을지로 기록을 마친 뒤 이름은 받은 그대로, 전체 거리는 소수 한 자리로 표시한다. |
+| `lq:argos-euljiro-ready`, `lq:argos-route-printed` | 을지로 로그가 끝나면 첫 신호를 보낸다. 자동 경로의 줄을 다 찍으면 둘째 신호에 경로 요청 번호를 돌려준다. |
+| `lq:argos-route-selected` | `{ stops, km }`. `stops`에 출발지부터 목적지까지 이름 문자열 배열을 보낸다. 을지로3가에서 경로를 새로 고르면 출발지 이름을 맨 앞에 붙인다. 자동 복귀 중에는 을지로3가까지의 경로만 쓴다. 을지로3가에서 스캔과 회차 기록을 마치면 다음 길을 자동으로 고른다. `ROUTE_SELECTED`에 이름과 전체 거리(소수 한 자리)를 끝까지 표시한 뒤 출발한다. |
 
 빈 구의 경계는 국가공간정보포털(V-World)의 2023년 7월 법정동 자료에서 해당 구의 동 경계를 골라 지도 좌표로 옮겼다. 원본을 가공한 [법정동 GeoJSON](https://github.com/KnellBalm/kr-admin-geojson/blob/3a859f2a45be8acf8237d9eefd9565f99cc603da/emd.geojson)의 SHA-256은 `ca8d03b0df83e5d90f78b83090ef0ef03143c1be339cce9c448260005ac1e004`다.
 

@@ -80,7 +80,7 @@ function save(storage, state) {
   } catch {}
 }
 
-export function createArgos({ storage, reset, random = Math.random, view, reboot = () => {} }) {
+export function createArgos({ storage, reset, random = Math.random, view, reboot = () => {}, euljiroReady = () => {}, routePrinted = () => {} }) {
   const state = readArgos(storage, reset);
   const persist = () => save(storage, { version, ...state });
   const logs = [], memories = [], fieldLines = new Map(), fieldTimes = new Map(), hostileLogs = [];
@@ -183,14 +183,16 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         if (count) persist();
         lines.push(...entry.routes);
         if (lines.length) logs.unshift({ lines });
+        if (entry === euljiroLog && here.has(euljiro)) euljiroReady();
       },
     });
     if (!count) queueRadio(linked.get(node.externalEventId));
   }
-  function routeSelected({ stops, km }) {
+  function routeSelected({ stops, km, token }) {
     if (!Array.isArray(stops) || !stops.length || !stops.every(name => typeof name === 'string' && name.trim()) || !Number.isFinite(km) || km < 0) return;
     const line = `> ROUTE_SELECTED: ${stops.join(' → ')} (${km.toFixed(1)}km)`;
-    if (euljiroLog?.finished) logs.push({ lines: [line] });
+    if (Number.isSafeInteger(token)) logs.push({ lines: [line], done: () => routePrinted(token) });
+    else if (euljiroLog?.finished) logs.push({ lines: [line] });
     else (euljiroLog?.routes ?? waitingRoutes).push(line);
   }
   function place({ id, phase }) {

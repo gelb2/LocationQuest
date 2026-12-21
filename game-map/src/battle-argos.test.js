@@ -365,6 +365,26 @@ test('을지로 첫 스캔과 두 복귀의 원문, 장 해제와 경로의 출�
   assert.ok(!f.lines.some(line => line.startsWith('[3회차')));
 });
 
+test('을지로 기록과 자동 경로 줄의 마지막 글자를 쓴 뒤 각각 신호를 보낸다', () => {
+  const seen = [];
+  const f = fixture({
+    euljiroReady: () => {
+      assert.equal(f.lines.at(-1), '> ACTION: [RE-INDEXING SEOUL] -> 기동 계속.');
+      seen.push('을지로');
+      f.argos.routeSelected({ stops: ['을지로3가', '신림동'], km: 11, token: 7 });
+    },
+    routePrinted: token => {
+      assert.equal(f.lines.at(-1), '> ROUTE_SELECTED: 을지로3가 → 신림동 (11.0km)');
+      seen.push(token);
+    },
+  });
+  f.argos.loop(1);
+  f.argos.place({ id: euljiro, phase: 'enter' });
+  assert.deepEqual(seen, []);
+  for (let time = 0; time < 9000; time += 35) f.argos.step(time);
+  assert.deepEqual(seen, ['을지로', 7]);
+});
+
 test('4회차부터 회차 번호와 커서를 표시하고 다음 경로 블록에서 커서를 끝낸다', () => {
   const storage = { getItem: () => JSON.stringify({ version: 1, heard: ['NEWS_INTRO_WASHINGTON', 'STAGE_3'] }) };
   const f = fixture({ storage }), states = [];

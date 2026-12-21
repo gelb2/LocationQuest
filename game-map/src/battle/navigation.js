@@ -72,11 +72,11 @@ export function wireNavigation({ index, region, base }) {
     if (route?.some(([x, z], i) => i >= nav.cursor && Math.hypot(x - b.x, z - b.z) < 65)) nav.replan();
   };
   nav.restore = () => { breaks.clear(); nav.replan(); };
-  nav.set = stops => {
+  nav.set = (stops, announce = true) => {
     nav.stops = stops.slice(); nav.paths = []; nav.arrived = null; nav.bans.length = 0;
     nav.remaining = 0; nav.cursor = 0; nav.planning = false; nav.holding = false; nav.glide = 0; pending.delete(routeId);
     nav.replan(false);
-    nav.onSelected?.(nav.stops);
+    if (announce) nav.onSelected?.(nav.stops);
   };
   let lastPath, lastCursor, upcoming;
   nav.ahead = () => {
@@ -125,7 +125,6 @@ export function wireNavigation({ index, region, base }) {
     const next = nav.onArrival?.(nav.arrived);
     if (Array.isArray(next)) nav.stops = next.slice();
     nav.replan(false);
-    if (next) nav.onSelected?.(nav.stops);
   };
   return () => worker.terminate();
 }

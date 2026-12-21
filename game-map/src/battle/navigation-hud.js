@@ -1,6 +1,6 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { argosPlans, autoPlan, withFinal } from './argos-plans.js';
-import { argosLaps, argosRun, argosSelection, insidePlace } from './argos-run.js';
+import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace } from './argos-run.js';
 import { euljiro } from './argos-order.js';
 import { dongTracker, loadDongs, nextDong } from './navigation-dongs.js';
 import { locationLabel } from './navigation-label.js';
@@ -17,7 +17,9 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   let areas, track, here = 0, goal, there = 0, activePlan;
   const name = (x, z) => areas?.name(areas.at(x, z)) ?? '';
   const nameStops = stops => { if (areas) for (const stop of stops) stop.name ||= name(...stop.at); };
+  let departure;
   function set(stops, plan) {
+    departure?.cancel();
     const order = argos ? withFinal(stops, argos.final) : stops;
     activePlan = plan ?? argos?.plans.find(candidate =>
       candidate.stops.length === order.length && candidate.stops.every((stop, i) => stop.id === order[i].id))?.id;
@@ -39,13 +41,19 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       const atlas = await dongs;
       return order.map(stop => stop.name || atlas?.name(atlas.at(...stop.at)) || '경유지');
     }, emit, first => first.id !== euljiro && insidePlace(startPlace, position.x, position.z) ? startPlace.name : undefined);
-    const laps = argosLaps(run, argos.final, () => {
-      const plan = autoPlan(argos.plans, run.progress);
+    departure = argosDeparture(startPlace, () => autoPlan(argos.plans, run.progress), nav.onSelected);
+    function returnToEuljiro() {
+      activePlan = undefined;
+      return departure.begin();
+    }
+    const laps = argosLaps(run, argos.final, returnToEuljiro, emit, () => activePlan, canFinish);
+    nav.onArrival = stop => {
+      const plan = departure.take(stop);
+      if (!plan) return laps.arrived(stop);
       activePlan = plan.id;
-      return plan.stops;
-    }, emit, () => activePlan, canFinish);
-    nav.onArrival = laps.arrived;
-    nav.canDepart = laps.canDepart;
+      return plan.stops.slice(1);
+    };
+    nav.canDepart = stop => laps.canDepart(stop) && departure.canDepart(stop, field.clock);
     nav.hasScanned = run.scanned;
     nav.onReplan = deviationM => { if (active) emit('route', { deviationM }); };
     let waterAt = -Infinity;
@@ -59,10 +67,15 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       run.water(!deck && field.ford.wet && field.hanAt(position.x, position.z), bridge);
     };
     window.addEventListener('lq:argos-reboot', ({ detail }) => laps.reboot(nav.stops[0], detail?.count), { signal: controller.signal });
+    window.addEventListener('lq:argos-euljiro-ready', departure.logged, { signal: controller.signal });
+    window.addEventListener('lq:argos-route-printed', ({ detail }) => departure.printed(detail?.token), { signal: controller.signal });
     start = () => {
       if (address.length) set(address.map(stop => presets.find(place =>
         Math.hypot(place.at[0] - stop.at[0], place.at[1] - stop.at[1]) < 15) ?? stop));
-      else if (!document.body.hasAttribute('data-battle-lab')) follow(autoPlan(argos.plans, run.progress));
+      else if (!document.body.hasAttribute('data-battle-lab')) {
+        if (run.progress.count) nav.set(returnToEuljiro(), false);
+        else follow(autoPlan(argos.plans, run.progress));
+      }
     };
   } else if (address.length) start = () => set(address);
 
