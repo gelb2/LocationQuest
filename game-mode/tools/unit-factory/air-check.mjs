@@ -1,4 +1,4 @@
-// 정본: [외곽선 자료](../../README.md#외곽선-자료)
+// 정본: [적 기종과 3면도](../../../design/BATTLE-CANON.md#적-기종과-3면도)
 import { Box3, Vector3 } from 'three';
 import { raise } from '../../src/enemies/factory/skeletons.js';
 

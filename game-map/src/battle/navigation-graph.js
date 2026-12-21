@@ -1,3 +1,4 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 const cell = 64;
 const key = (x, z) => Math.floor(x / cell) * 65536 + Math.floor(z / cell);
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

@@ -32,7 +32,7 @@
     "check:web": "python3 verification/check-web.py",
     "evidence:inspect": "node scripts/process-evidence-jobs.mjs",
     "check:photos": "node verification/check-evidence-image.mjs && node verification/worker-bindings.mjs verification/check-evidence-image.mjs && node verification/worker-bindings.mjs verification/check-worker-store.mjs",
-    "check:docs": "node verification/document-authority.mjs && python3 verification/check_writing.py && node verification/check-doc-links.mjs",
+    "check:docs": "node verification/document-authority.mjs && python3 verification/check_writing.py && node verification/check-doc-links.mjs && node verification/check-map-doc-values.mjs",
     "check:audit": "node verification/check-audit-goal.mjs",
     "test:namsan": "node --test game-map/src/namsan*.test.js",
     "check:map": "node verification/check-map-data.mjs",

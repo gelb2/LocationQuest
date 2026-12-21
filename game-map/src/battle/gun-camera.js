@@ -1,3 +1,4 @@
+// 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';

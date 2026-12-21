@@ -1,4 +1,4 @@
-// 정본: [목적지와 경유지](../../../game-mode/README.md#목적지와-경유지)
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import places from './argos-places.json' with { type: 'json' };
 import log from './argos/argos-log.json' with { type: 'json' };
 import long from './argos-long.json' with { type: 'json' };

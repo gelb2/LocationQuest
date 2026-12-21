@@ -1,4 +1,4 @@
-// 정본: [목적지와 경유지](../../../game-mode/README.md#목적지와-경유지)
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 export const scanDurationMs = 3000;
 const planIds = ['short', 'middle', 'long'];
 const key = 'lq-battle-argos';

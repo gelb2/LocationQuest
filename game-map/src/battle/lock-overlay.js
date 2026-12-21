@@ -1,3 +1,4 @@
+// 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 import { lockMark, lockScale, lockStatus, switchKeyScale } from './lock-mark.js';
 import { projectSubject } from './subject.js';
 import { stencilWidth, traceStencil } from './stencil.js';

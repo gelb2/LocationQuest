@@ -28,7 +28,7 @@ Show the participant interface on one phone and the operations CMS on one laptop
 | 5:30 | Laptop | Photo Review | Select `심사할 사진` (Photos to Review) → `자세히 보기` (View Details) for the photo just submitted → enter the reason and select `판정 저장` (Save Decision). | Check the distance to the photo spot, location accuracy, and EXIF status, then approve the photo, request a retake, or mark the mission as failed. |
 | 6:30 | Phone | Result | Tap `심사 결과 다시 확인` (Check Review Result Again) on the mission screen. | `미션 성공` (Mission Complete), a one-line verified fact about the location and its source, `+10점` (+10 points), and the new rank |
 | 7:30 | Phone | Rankings | Tap `순위` (Rankings) at the top. | The rankings are ordered by the number of places found. A presenter who signed up appears by nickname. If the presenter started without signing up, the app masks their identity as `참가자 XXXX` (Participant XXXX). |
-| 8:00 | Phone | 3D Map | Tap `3D 지도에서 보기` (View on 3D Map) on the course screen. | Buildings and photo spots around Gyeongancheon Stream appear with lighting based on the current time in Gwangju. If it's night, switch to `아침` (Morning). |
+| 8:00 | Phone | 3D Map | Tap `3D 지도에서 보기` (View on 3D Map) on the course screen. | Buildings and photo spots around Gyeongancheon Stream appear at the [map clock’s opening time](../design/LIGHTING-EFFECTS-CANON.md#타임랩스). |
 | 9:00 | Laptop | Operations Report | From the menu, select `보고서` (Reports) → the `경안천 한 바퀴` (Gyeongancheon Stream Loop) program → `보고서 보기` (View Report). | Participant count, photos received, automatic and operator approvals, and issuance and approval counts by course and location. `CSV 내려받기` (Download CSV) |
 
 | Step | Phone 390px | Desktop 1280px |

@@ -1,4 +1,4 @@
-// 정본: [목적지와 경유지](../../game-mode/README.md#목적지와-경유지)
+// 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import places from '../src/battle/argos-places.json' with { type: 'json' };

@@ -1,3 +1,4 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { argosPlans, autoPlan, withFinal } from './argos-plans.js';
 import { argosLaps, argosRun, argosSelection, insidePlace } from './argos-run.js';
 import { euljiro } from './argos-order.js';

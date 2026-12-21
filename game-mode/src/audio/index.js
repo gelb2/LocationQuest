@@ -1,3 +1,4 @@
+// 정본: [전투 효과음과 불길](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 소리 진입점. 원본 합성음(HeavyTankAudio)을 그대로 두고, 같은 이름의 소리 파일이 있으면 파일을 쓴다.
 // 소리 이름은 원본 함수 이름에서 play 를 뺀 것이다(CannonBlast, ShellWhoosh, ImpactExplosion …). 파일 형식은 audio/README.md.
 import { HeavyTankAudio } from './synth.js';

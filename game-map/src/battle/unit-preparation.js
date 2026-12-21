@@ -1,3 +1,4 @@
+// 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임)
 import { field } from '../../../game-mode/src/field/hook.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import { waveRoster } from './waves.js';
