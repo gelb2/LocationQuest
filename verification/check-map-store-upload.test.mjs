@@ -25,6 +25,7 @@ let server, origin, one
 writeFileSync(wrangler, `#!/bin/sh
 key=\${4#${bucket}/}; mark=$(echo "$key" | tr '/' '_'); n=$(cat "$TRIES/$mark" 2>/dev/null || echo 0); echo $((n + 1)) > "$TRIES/$mark"
 if [ -n "$FAIL_KEY" ] && echo "$key" | grep -qE "$FAIL_KEY"; then echo "✘ [ERROR] 403 Forbidden" >&2; exit 1; fi
+if [ -n "$LOGIN_ERROR" ] && [ "$n" -lt "$LOGIN_COUNT" ]; then echo "$LOGIN_ERROR" >&2; exit 1; fi
 if [ -n "$FLAKY" ] && [ "$n" = 0 ]; then echo "502 Bad Gateway" >&2; exit 1; fi
 if [ -n "$DROP_KEY" ] && echo "$key" | grep -qE "$DROP_KEY"; then exit 0; fi
 mkdir -p "$(dirname "$STORE/$key")" && cp "$6" "$STORE/$key"
@@ -36,10 +37,10 @@ function put(path, text) {
   writeFileSync(join(city, path), text)
 }
 
-function upload(extra = {}) {
+function upload(extra = {}, parallel = '2', input = built) {
   rmSync(tries, { recursive: true, force: true })
   mkdirSync(tries)
-  return promisify(execFile)('node', [script, '--origin', origin, '--built', built, '--parallel', '2'], {
+  return promisify(execFile)('node', [script, '--origin', origin, '--built', input, '--parallel', parallel], {
     encoding: 'utf8', env: { ...process.env, LQ_WRANGLER: wrangler, LQ_UPLOAD_RETRY_MS: '5', STORE: store, TRIES: tries, ...extra },
   }).then(out => ({ code: 0, ...out }), out => ({ code: out.code, stdout: out.stdout, stderr: out.stderr }))
 }
@@ -126,4 +127,52 @@ test('C03 · 앱은 배포 때 받은 판본의 목록과 공용 해시 파일�
   assert.equal(mapStorePath('/game-map/cities/seoul/tiles/index.json', '0123456789ab'), '/editions/0123456789ab/game-map/cities/seoul/tiles/index.json')
   assert.equal(mapStorePath('/game-map/cities/seoul/tiles/a-0123456789ab.bin', '0123456789ab'), '/game-map/cities/seoul/tiles/a-0123456789ab.bin')
   assert.equal(mapStorePath('/game-map/cities/seoul/tiles/index.json', ''), '/game-map/cities/seoul/tiles/index.json')
+})
+
+const nonInteractive = 'Not logged in. Could not authenticate because no credentials were found and the environment is non-interactive.\nLogs were written to wrangler-424.log'
+
+test('로그인 정보를 읽지 못한 파일은 같은 설정으로 한 번 더 올리고 공개 주소를 확인한다', async () => {
+  const out = await upload({ LOGIN_ERROR: nonInteractive, LOGIN_COUNT: '1' })
+  assert.equal(out.code, 0, out.stderr)
+  assert.deepEqual(triesOf(), [2, 2])
+  assert.equal(listed(edition(out), 'tiles/index.json'), '{"tiles":["a","c"]}')
+})
+
+test('두 번째 로그인 실패, 권한 거부, 응답 오류를 구분하고 실패 시 판본을 넘기지 않는다', async () => {
+  for (const [message, count] of [
+    [nonInteractive, 2], ['Not logged in', 1], ['no credentials were found', 1],
+    [nonInteractive + '\nHTTP 401', 1], ['403 Forbidden\n' + nonInteractive, 1],
+    ['502 Bad Gateway\n403 Forbidden', 1], ['HTTP 429\nnetwork request', 1]
+  ]) {
+    const out = await upload({ LOGIN_ERROR: message, LOGIN_COUNT: '5' })
+    assert.notEqual(out.code, 0)
+    assert.equal(edition(out), undefined)
+    assert.deepEqual(triesOf(), [count, count], message)
+    if (count === 2) {
+      assert.match(out.stderr, /2번 시도/u)
+      assert.doesNotMatch(out.stderr, /wrangler-424/u)
+    }
+  }
+})
+
+test('동시 작업 수가 잘못돼 한 건도 올리지 못한 실행은 판본을 넘기지 않는다', async () => {
+  for (const parallel of ['abc', '0', '1.5', '9', '']) {
+    const out = await upload({}, parallel)
+    assert.notEqual(out.code, 0, parallel)
+    assert.equal(edition(out), undefined)
+    assert.deepEqual(triesOf(), [])
+  }
+})
+
+test('비어 있는 도시와 조각 목록 또는 실제 조각이 빠진 도시는 업로드 전에 멈춘다', async () => {
+  for (const [name, file] of [['empty', null], ['no-list', 'tiles/a-0123456789ab.bin'], ['no-map', 'tiles/index.json']]) {
+    const input = join(folder, name)
+    const tiles = join(input, 'game-map/cities/seoul')
+    mkdirSync(join(tiles, 'tiles'), { recursive: true })
+    if (file) writeFileSync(join(tiles, file), '{}')
+    const out = await upload({}, '2', input)
+    assert.notEqual(out.code, 0, name)
+    assert.equal(edition(out), undefined)
+    assert.deepEqual(triesOf(), [])
+  }
 })
