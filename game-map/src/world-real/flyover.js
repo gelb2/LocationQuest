@@ -73,3 +73,19 @@ export function makeFlyover(frame) {
     },
   };
 }
+
+export const descentMs = 2200;
+
+export function flightDescent(camera, target, end, focus, duration = descentMs) {
+  const from = camera.position.clone(), look = target.clone(), fov = camera.fov;
+  return elapsed => {
+    const part = Math.min(1, elapsed / duration), eased = part * part * (3 - 2 * part);
+    camera.position.lerpVectors(from, end.position, eased);
+    target.lerpVectors(look, focus, eased);
+    camera.fov = fov + (end.fov - fov) * eased;
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    return part === 1;
+  };
+}

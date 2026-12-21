@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { deploymentName, onCloudflare } from '@/shared/server/host.mjs'
-import { mapEntry } from '@/shared/server/map-entry.mjs'
+import { mapEntry, mapPage } from '@/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '@/shared/server/map-store/request'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { fullGame } from '@/shared/service'
@@ -75,7 +75,7 @@ export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
   const covered = !publicEndpoints.has(pathname) && !publicFiles.test(pathname)
   if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
-  const entry = !onCloudflare && pathname === '/' && mapEntry(searchParams, fullGame())
+  const entry = !onCloudflare && (pathname === '/game-map/home.html' ? mapPage : pathname === '/' && mapEntry(searchParams, fullGame()))
   if (entry) {
     const url = request.nextUrl.clone()
     url.pathname = entry

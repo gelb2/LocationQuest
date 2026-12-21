@@ -939,7 +939,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     for (const tile of tiles.values()) {
       const task = tile.resumed[0] ?? tile.tasks[0];
       if (!task || (task.klass === 2 && !tile.resumed.length && !(closeEnough(tile) && inView(tile)))) continue;
-      const value = order(task) + Math.hypot(tile.offset[0] - cameraTarget.x, tile.offset[1] - cameraTarget.z) - (tile.id === routeTile ? 550 : 0);
+      const value = order(task) + Math.hypot(tile.offset[0] - cameraTarget.x, tile.offset[1] - cameraTarget.z)
+        - (tile.id === landingTile ? 2500 : tile.id === routeTile ? 550 : 0);
       if (value < score) [best, score] = [tile, value];
     }
     if (!best) return undefined;
@@ -954,7 +955,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     })() };
   }
 
-  const busy = tile => tile.tasks.some(task => task.klass < 2 || closeEnough(tile)) || tile.resumed.length || tile.parked || building?.tile === tile;
+  const busy = (tile, nearby = true) => tile.tasks.some(task => task.klass < 2 || nearby && closeEnough(tile)) ||
+    tile.resumed.some(task => task.klass < 2 || nearby) || tile.parked || building?.tile === tile && (building.klass < 2 || nearby);
 
   // A finished part joins the picture when the bytes it sends to the GPU fit in what is left of this frame's share.
   // A part larger than the share goes up alone in a frame of its own.
@@ -1070,7 +1072,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   /** Fetches and lets go of tiles for where the camera looks and where it is heading. */
   let last = new THREE.Vector3(Infinity, 0, 0), velocity = new THREE.Vector2(), lastTime = 0;
-  let preparing;
+  let preparing, landingTile;
   function stream(target, seconds) {
     if (lastTime && seconds > lastTime) {
       const gap = seconds - lastTime;
@@ -1081,7 +1083,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const route = battle?.ahead?.(), here = frame.at(target.x, target.z);
     routeTile = route && frame.at(route[0], route[1]);
     const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, needed);
-    const want = [...new Set([...(preparing ? [preparing] : []), here, ...(routeTile ? [routeTile] : []), ...frame.around(target.x, target.z, needed).map(({ id }) => id), ...ahead.map(({ id }) => id)])];
+    const priority = landingTile ?? preparing;
+    const want = [...new Set([...(priority ? [priority] : []), here, ...(routeTile ? [routeTile] : []), ...frame.around(target.x, target.z, needed).map(({ id }) => id), ...ahead.map(({ id }) => id)])];
     for (const tile of [...tiles.values()]) {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
       if (away > kept && !want.includes(tile.id) && !battle?.keepTile?.(tile)) close(tile);
@@ -1236,10 +1239,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       lighting.follow(camera);
       await renderer.compileAsync(scene, camera);
     },
-    async prepareBattle([x, z], progress) {
+    approach(target) {
+      landingTile = target ? frame.at(target.x, target.z) : undefined;
+      if (landingTile) open(landingTile);
+    },
+    async prepareBattle([x, z], progress, landing = false) {
       const id = preparing = frame.at(x, z);
       try {
-        while (!tiles.get(id)?.terrainAt || busy(tiles.get(id))) {
+        while (!tiles.get(id)?.buildingAt || busy(tiles.get(id), !landing)) {
           if (modelError) throw modelError;
           signal?.throwIfAborted();
           if (!tiles.has(id) && !open(id)) {

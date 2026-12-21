@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict'
 
 const origin = process.argv[2] ?? 'http://127.0.0.1:8787'
-const home = body => body.includes('id="boot-title"')
-const map = body => body.includes('id="scene"') && !home(body)
+const map = body => body.includes('id="scene"') && body.includes('id="boot-template"')
 const routes = [
-  ['/', home],
+  ['/', map],
   ['/?city=seoul&view=3d&battle=1', map],
+  ['/?operation=1', map],
+  ['/game-map/home.html', map],
   ['/game-map', map],
   ['/account'],
   ['/connect'],

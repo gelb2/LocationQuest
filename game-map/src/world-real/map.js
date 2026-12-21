@@ -24,7 +24,7 @@ import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
 import { operationStart } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
-import { makeFlyover } from './flyover.js';
+import { flightDescent, makeFlyover } from './flyover.js';
 import { flightLight } from './flight-light.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
 
@@ -107,7 +107,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // Open and query the tile owning the named model, keeping the pin in place.
     const modelAt = place => tiles && modelPoint(world.frame, place);
     let flyover = tiles?.flyover ? makeFlyover(world.frame) : undefined;
-    let flightTime, suspended = false;
+    let flightTime, descent, circling, landing, suspended = false;
+    function flightFocus() {
+      const { camera, target } = flyover;
+      const focus = camera.position.clone().lerp(target, .72);
+      if (!tiles.index.tiles[world.frame.at(focus.x, focus.z)]) focus.copy(target);
+      focus.y = ground(focus.x, focus.z);
+      return focus;
+    }
     if (tiles) {
       ground = world.ground;
       world.places(data.places.landmarks);
@@ -217,6 +224,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       cameras.release();
       relight();
       await world.warmFlight(flyover.camera, flyover.target);
+      world.approach(flightFocus());
     } else if (battle) {
       relight();
       world.update(performance.now() / 1000, battle.camera, reduced, battle.target, false, battle.view);
@@ -390,6 +398,17 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     lifetime.defer(runFrames(now => {
       if (suspended) return;
       if (flyover) {
+        const began = performance.now();
+        if (landing) {
+          const { camera, target } = flyover;
+          if (!descent) circling?.(now);
+          const finished = descent?.step(now);
+          world.update(now * .001, camera, reduced, target, false);
+          world.film.render(world.scene, camera, now * .001, target);
+          if (finished) { descent.done(); descent = undefined; }
+          else world.grow(began + 9);
+          return;
+        }
         if (dirty || flightTime !== undefined) {
           if (!flightStill && flightTime !== undefined) {
             if (flightTime < 0) flightTime = now;
@@ -399,6 +418,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           world.film.render(world.scene, flyover.camera, 0, flyover.target);
           dirty = false;
         }
+        world.grow(began + 5);
         return;
       }
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
@@ -476,9 +496,29 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       ads?.light(profile.glow);
       battle?.light(profile);
     }
+    function descend(end, focus, duration) {
+      const { camera, target } = flyover;
+      landing = true;
+      camera.userData.mapAerial = true;
+      const interpolate = flightDescent(camera, target, end, focus, duration);
+      let start;
+      return new Promise(done => { descent = { step: now => interpolate(now - (start ??= now)), done }; });
+    }
+    function circleLanding() {
+      const { camera, target } = flyover;
+      const { x, y, z } = camera.position, dx = x - target.x, dz = z - target.z;
+      let start;
+      circling = now => {
+        const seconds = (now - (start ??= now)) * .001, angle = .12 * (seconds - 1 + Math.exp(-seconds));
+        camera.position.set(target.x + dx * Math.cos(angle) - dz * Math.sin(angle), y,
+          target.z + dz * Math.cos(angle) + dx * Math.sin(angle));
+        camera.lookAt(target);
+        camera.updateMatrixWorld();
+      };
+    }
     return {
       snapshot() {
-        if (flyover) world.film.render(world.scene, flyover.camera, 0, flyover.target);
+        if (flyover) world.film.render(world.scene, flyover.camera, landing ? performance.now() * .001 : 0, flyover.target);
         else draw(last || 0);
         return renderer.domElement;
       },
@@ -486,12 +526,32 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       suspend(on) { suspended = on; dirty = true; },
       get flyingOver() { return Boolean(flyover); },
       startFlight() { if (flyover) flightTime = -1; },
-      leaveFlight() {
+      async leaveFlight() {
         if (!flyover) return;
         const { camera, target } = flyover;
+        const focus = flightFocus();
+        const back = camera.position.clone().sub(target).setY(0).normalize();
+        const end = { position: focus.clone().addScaledVector(back, 270), fov: camera.aspect < 1 ? 57 : 47 };
+        end.position.y += 300;
+        world.approach(focus);
+        performance.mark('서울 하강 시작');
+        await descend(end, focus);
+        performance.mark('서울 하강 완료');
+        world.approach();
         flyover = undefined;
+        landing = false;
         cameras.adopt(camera, target, true);
         relight();
+      },
+      resumeFlight() {
+        if (!flyover) return;
+        descent = undefined;
+        circling = undefined;
+        world.approach();
+        landing = false;
+        flyover.camera.userData.seoulFlight = true;
+        delete flyover.camera.userData.mapAerial;
+        dirty = true;
       },
       enterFlight() {
         if (!tiles?.flyover || flyover || battle) return;
@@ -501,14 +561,21 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         resize();
         relight();
         dirty = true;
+        world.approach(flightFocus());
       },
       async stageBattle(center, progress, operation) {
         const start = operation ? operationStart(operation, tiles.index, tiles.region) : battleSite(center);
-        const pose = flyover ? {
-          offset: flyover.camera.position.clone().sub(flyover.target).toArray(),
-        } : cameras.state;
+        const pose = flyover ? undefined : cameras.state;
+        let approach;
+        if (flyover) {
+          const [x, z] = start.at, focus = new THREE.Vector3(x, ground(x, z), z);
+          const position = focus.clone().add(new THREE.Vector3(-160 * Math.sin(start.yaw), 150, -160 * Math.cos(start.yaw)));
+          world.approach(focus);
+          performance.mark('서울 하강 시작');
+          approach = descend({ position, fov: 48 }, focus).then(() => { if (landing) circleLanding(); });
+        }
         if (!prepared) prepareBattleModels()?.catch(() => {});
-        await world.prepareBattle(start.at, progress);
+        await world.prepareBattle(start.at, progress, Boolean(approach));
         progress(.66);
         if (!prepared) {
           prepared = await makeBattle(start);
@@ -521,6 +588,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           } finally { target.dispose(); }
         } else prepared.position(start, pose);
         if (operation) prepared.deploy(operation);
+        if (approach) {
+          await approach;
+          circling = undefined;
+          await descend(prepared.camera, prepared.target, 550);
+          performance.mark('서울 하강 완료');
+        }
         progress(1);
       },
       get tankPoint() { return battle?.point; },
@@ -528,6 +601,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         modeSize = true;
         if (on) {
           flyover = undefined;
+          landing = false;
+          world.approach();
           cameras.release();
           battle = prepared;
           close = undefined;

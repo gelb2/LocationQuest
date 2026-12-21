@@ -1,7 +1,8 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 export function mountBoot() {
-  const screen = document.getElementById('boot');
-  if (!screen) return;
+  const template = document.getElementById('boot-template');
+  if (!template) return;
+  const screen = template.content.firstElementChild.cloneNode(true);
   let start;
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const boot = {
@@ -24,7 +25,9 @@ export function mountBoot() {
       boot.looking = Boolean(!posterOnly && scene);
     },
     failed() { boot.looking = false; boot.failedWebgl = true; },
+    descending(on) { screen.toggleAttribute('data-descending', on); },
     leave() {
+      boot.descending(false);
       clearTimeout(start);
       boot.looking = false;
       boot.choice = undefined;
@@ -38,5 +41,8 @@ export function mountBoot() {
     boot.choice = link.dataset.entry;
     boot.choose?.(boot.choice);
   });
+  document.body.dataset.boot = '';
+  document.title = 'LocationQuest · 서울 탐색과 ARGOS';
+  template.after(screen);
   return boot;
 }

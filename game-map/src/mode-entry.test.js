@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { flightPeriod, flightPose } from './world-real/flyover.js';
+import { descentMs, flightDescent, flightPeriod, flightPose } from './world-real/flyover.js';
+import { hasMapEntry, mapEntry } from '../../src/shared/server/map-entry.mjs';
 
 const local = name => new URL(name, import.meta.url);
 const seoul = JSON.parse(readFileSync(local('../public/cities/seoul/tiles/index.json')));
@@ -54,4 +55,26 @@ test('8자 비행은 90초마다 같은 경로 위를 돌고 높이는 350~900m�
     if (seconds === 0 || seconds === flightPeriod) at.push(eye.clone());
   }
   assert.ok(Math.hypot(at[0].x - at[1].x, at[0].z - at[1].z) < 280);
+});
+
+test('첫 화면과 직접 연 지도는 같은 문서를 쓰고 주소가 시작 모드를 정한다', () => {
+  const home = new URLSearchParams('debug'), battle = new URLSearchParams('operation=1');
+  assert.equal(hasMapEntry(home), false);
+  assert.equal(hasMapEntry(battle), true);
+  assert.equal(mapEntry(home, false), mapEntry(battle, true));
+  assert.equal(mapEntry(home, true), null);
+});
+
+test('하강은 현재 비행 시점에서 시작해 같은 카메라로 도착한다', () => {
+  const camera = new PerspectiveCamera(53), target = new Vector3(1, 0, 1);
+  camera.position.set(300, 750, 0);
+  const end = { position: new Vector3(25, 185, -20), fov: 47 }, focus = new Vector3(20, 12, 2);
+  const from = camera.position.clone(), step = flightDescent(camera, target, end, focus);
+  assert.equal(step(0), false);
+  assert.ok(camera.position.equals(from));
+  assert.equal(step(descentMs / 2), false);
+  assert.equal(camera.position.y, (from.y + end.position.y) / 2);
+  assert.equal(step(descentMs), true);
+  assert.ok(camera.position.equals(end.position) && target.equals(focus));
+  assert.equal(camera.fov, end.fov);
 });
