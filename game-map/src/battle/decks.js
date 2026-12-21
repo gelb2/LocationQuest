@@ -18,7 +18,7 @@ import { audio } from '../../../game-mode/src/audio/index.js';
 import { crushedWrecks } from '../../../game-mode/src/enemies/assets.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
-import { rubbleGroup, rubbleMat, spawnBuildingDebris, spawnFloorDustRing } from '../../../game-mode/src/world/buildings.js';
+import { rubbleGroup, rubbleMat, spawnBuildingDebris, spawnFloorDust } from '../../../game-mode/src/world/buildings.js';
 
 /** 다각형에서 축(dir) 방향 거리가 low..high 인 부분. */
 function slice(ring, dir, low, high) {
@@ -173,7 +173,7 @@ export function wireDecks(renderer, world) {
     b.craters.length = 0;
     audio.playBuildingCollapse(true);
     late.camShake = Math.min(.65, late.camShake + .36);
-    spawnFloorDustRing(b.x, b.deckY, b.z, Math.max(b.w, b.d) * .5, 16);
+    spawnFloorDust(b.x, b.deckY, b.z, Math.max(b.w, b.d) * .5, 16);
     spawnBuildingDebris(b.x, b.deckY - 1, b.z, b.w, 1.5, b.d, 24, new THREE.Vector3());
     clearOver(b);
     const inside = (x, z) => gap(b, x, z) < .3;
@@ -198,7 +198,7 @@ export function wireDecks(renderer, world) {
       falling.splice(i, 1);
       f.b.state = 'ruined';
       late.camShake = Math.min(.58, late.camShake + .2);
-      spawnFloorDustRing(center[0], f.rest + .4, center[1], f.half.half + f.b.d * .3, 14);
+      spawnFloorDust(center[0], f.rest + .4, center[1], f.half.half + f.b.d * .3, 14);
       lay(f.b, f.half, f);
     }
   };
