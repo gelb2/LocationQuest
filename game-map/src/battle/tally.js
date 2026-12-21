@@ -84,9 +84,9 @@ export function makePilot(random) {
     manualSteer.lock(on, field.clock);
     try { localStorage.setItem(keepKey, on ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
   };
-  const navigation = navigationPilot(), handInput = { throttle: 0, steer: 0 };
+  const navigation = navigationPilot(), handInput = { throttle: 0, steer: 0 }, pilotInput = { ...handInput };
   field.driven = () => manual;
-  field.helm = (dt, throttle, steer, hand) => {
+  field.helm = (_dt, throttle, steer, hand) => {
     const { clock } = field;
     const was = manual;
     manual = !field.readingArchive && (manualSteer.active(clock, hand) || document.body.hasAttribute('data-battle-lab'));
@@ -98,7 +98,11 @@ export function makePilot(random) {
     fight(clock);
     if (manual) { path = null; handInput.throttle = throttle; handInput.steer = steer; return handInput; }
     if (was) { resumed = clock; escape = 0; haltFrom = clock - 13; haltUntil = -1; mark = { clock, x: tankRoot.position.x, z: tankRoot.position.z }; }
-    return field.navigation.stops.length ? navigation.drive() : field.pilot(dt);
+    if (field.navigation.stops.length) {
+      const route = navigation.drive();
+      if (route) { path = null; return route; }
+    }
+    return field.pilot();
   };
   /** 적이 줄면 다음 웨이브를 부르고, 겨눈 적에게 미사일을 쏜다. 누가 몰든 이어진다. */
   function fight(clock) {
@@ -115,15 +119,29 @@ export function makePilot(random) {
   // 검사용: 자동 조종이 갈 곳을 정해 준다. 길 종류(heavy·light)와 여러 곳을 차례로 받는다.
   const tour = field.tour = { kind: 'heavy', stops: null, fight: true };
   field.travelYaw = () => {
-    if (!manual && field.navigation.stops.length) return navigation.heading();
+    if (!manual && field.navigation.paths[0]) return navigation.heading();
     const p = tankRoot.position, waypoint = path?.[at];
     return !manual && waypoint ? Math.atan2(waypoint[0] - p.x, waypoint[1] - p.z) : tankRoot.rotation.y;
   };
+  let chooseAt = -Infinity;
+  function openGround(x, z) {
+    for (let i = 0; i < 8; i++) {
+      const yaw = tankRoot.rotation.y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4;
+      const px = x + 24 * Math.sin(yaw), pz = z + 24 * Math.cos(yaw);
+      if (!field.ready2(px, pz) || field.water(px, pz)) continue;
+      if (field.cellOf(px, pz).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, px, pz) < 5)) continue;
+      path = [[px, pz]]; at = 0; return;
+    }
+  }
   const choose = () => {
-    const found = field.reached?.(tour.kind);
-    if (!found) return;
-    const { x, z } = tankRoot.position, { nodes, cost } = found;
     path = null;
+    if (!field.roadsReady()) return;
+    const { x, z } = tankRoot.position, near = field.roadEntry('civil');
+    if (near?.gap > 12) { path = [near.on]; at = 0; return; }
+    const wide = field.reached(tour.kind), kind = wide ? tour.kind : 'civil';
+    const found = wide ?? field.reached(kind);
+    if (!found) { openGround(x, z); return; }
+    const { nodes, cost } = found;
     if (tour.stops?.length) {
       const [gx, gz] = tour.stops[0];
       if (Math.hypot(gx - x, gz - z) < 30) { tour.stops.shift(); return; }
@@ -131,7 +149,7 @@ export function makePilot(random) {
       for (let i = 0; i < nodes.length; i++) if (cost[i] < 1e9) { const d = Math.hypot(nodes[i][0] - gx, nodes[i][1] - gz); if (d < least) { least = d; best = i; } }
       // 닿을 수 있는 가장 가까운 길목까지 왔으면 다음 곳으로 간다.
       if (best < 0 || Math.hypot(nodes[best][0] - x, nodes[best][1] - z) < 14) { tour.stops.shift(); return; }
-      path = field.routeTo(tour.kind, best)?.points ?? null;
+      path = field.routeTo(kind, best)?.points ?? null;
       at = 1;
       return;
     }
@@ -141,30 +159,44 @@ export function makePilot(random) {
     // 지금 가던 쪽으로 이어지는 길을 고른다. 조종을 넘겨받은 자리와 길을 다시 이은 때에는 더 많이 견준다. 돌아서거나 멈칫하지 않는다.
     let least = Infinity;
     for (let i = far.length ? onward || field.clock - resumed < 1 ? 24 : 5 : 0; i > 0; i--) {
-      const points = field.routeTo(tour.kind, far[Math.floor(random() * far.length)])?.points, ahead = points?.find(([a, b]) => Math.hypot(a - x, b - z) > 14);
+      const points = field.routeTo(kind, far[Math.floor(random() * far.length)])?.points, ahead = points?.find(([a, b]) => Math.hypot(a - x, b - z) > 14);
       if (!ahead) continue;
       const bend = Math.abs(wrap(Math.atan2(ahead[0] - x, ahead[1] - z) - tankRoot.rotation.y));
       if (bend < least) { least = bend; path = points; at = 1; }
     }
+    if (!path) {
+      let farthest = 14, end = -1;
+      for (let i = 0; i < cost.length; i++) if (cost[i] < 900) {
+        const d = Math.hypot(nodes[i][0] - x, nodes[i][1] - z);
+        if (d > farthest) { end = i; farthest = d; }
+      }
+      if (end >= 0) { path = field.routeTo(kind, end)?.points; at = 1; }
+    }
+    if (!path) openGround(x, z);
     onward = false;
   };
-  field.pilot = dt => {
+  const drive = (throttle, steer = 0) => {
+    pilotInput.throttle = throttle; pilotInput.steer = steer;
+    return pilotInput;
+  };
+  field.pilot = () => {
     const p = tankRoot.position, clock = field.clock;
     const target = late.mainTarget;
-    if (escape > clock) return { throttle: -1, steer: turn };
+    if (escape > clock) return drive(-1, turn);
     // 겨눈 적이 보이면 멈춰 쏜다. 한 번에 12초까지, 그 뒤 8초는 달린다.
-    if (target && field.mainInRange && !field.mainPitchBlocked && !target.isJet && clock > haltUntil) { if (clock - haltFrom > 20) haltFrom = clock; if (clock - haltFrom < 12) { mark = { clock, x: p.x, z: p.z }; return { throttle: 0, steer: 0 }; } }
-    if (turned !== field.roadsTurn) { turned = field.roadsTurn; path = null; onward = true; } // 길이 바뀌면 새로 고른다
-    if (!path || at >= path.length) { choose(); if (!path) { mark = { clock, x: p.x, z: p.z }; return { throttle: 0, steer: 0 }; } }
+    if (!field.navigation.stops.length && target && field.mainInRange && !field.mainPitchBlocked && !target.isJet && clock > haltUntil) { if (clock - haltFrom > 20) haltFrom = clock; if (clock - haltFrom < 12) { mark = { clock, x: p.x, z: p.z }; return drive(0); } }
+    if (turned !== field.roadsTurn) { turned = field.roadsTurn; path = null; onward = true; chooseAt = -Infinity; } // 길이 바뀌면 새로 고른다
+    if ((!path || at >= path.length) && clock >= chooseAt) { choose(); chooseAt = clock + .5; }
+    if (!path) return drive(0);
     while (at < path.length && Math.hypot(path[at][0] - p.x, path[at][1] - p.z) < 9) at++;
-    if (at >= path.length) return { throttle: 0, steer: 0 };
+    if (at >= path.length) return drive(0);
     const err = wrap(Math.atan2(path[at][0] - p.x, path[at][1] - p.z) - tankRoot.rotation.y);
     if (clock - mark.clock > 5) {
-      if (Math.hypot(p.x - mark.x, p.z - mark.z) < 1.5 && Math.abs(err) < .6) { field.stats.tankStuck++; field.note('탱크 5초 동안 1.5m 못 감', p); escape = clock + 2.2; turn = random() < .5 ? 1 : -1; path = null; mark = { clock: clock + 2.2, x: p.x, z: p.z }; return { throttle: -1, steer: turn }; }
+      if (Math.hypot(p.x - mark.x, p.z - mark.z) < 1.5 && Math.abs(err) < .6) { field.stats.tankStuck++; field.note('탱크 5초 동안 1.5m 못 감', p); escape = clock + 2.2; turn = random() < .5 ? 1 : -1; path = null; mark = { clock: clock + 2.2, x: p.x, z: p.z }; return drive(-1, turn); }
       mark = { clock, x: p.x, z: p.z };
     }
-    if (Math.abs(err) > .6 && Math.abs(err) < 1.4 && clock - resumed < 3 && late.steeringPolicy.linearVel > 1.5) return { throttle: .6, steer: Math.sign(err) };
-    if (Math.abs(err) > .6) return { throttle: 0, steer: Math.sign(err) };
-    return { throttle: 1, steer: Math.abs(err) > .02 ? Math.max(-1, Math.min(1, err * 1.8)) : 0 };
+    if (Math.abs(err) > .6 && Math.abs(err) < 1.4 && clock - resumed < 3 && late.steeringPolicy.linearVel > 1.5) return drive(.6, Math.sign(err));
+    if (Math.abs(err) > .6) return drive(0, Math.sign(err));
+    return drive(1, Math.abs(err) > .02 ? Math.max(-1, Math.min(1, err * 1.8)) : 0);
   };
 }

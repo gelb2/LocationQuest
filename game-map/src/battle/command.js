@@ -14,9 +14,9 @@ const weaponStage = 4;
 
 export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
   const entries = new Map();
-  let stage = 0, entry;
+  let stage = 0, entry, pressed = false, gestured = false;
   function close() {
-    stage = 0; entry = undefined;
+    stage = 0; entry = undefined; pressed = gestured = false;
     draw(stage);
   }
   return {
@@ -29,9 +29,17 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
     },
     close,
     openAt(direction) { close(); this.open(); this.direction(direction); },
-    release() { if (stage === 1 || stage === 2) close(); },
+    press() {
+      if (stage) close();
+      else { this.open(); pressed = true; }
+    },
+    release() {
+      if (pressed && gestured && stage < 3) close();
+      pressed = gestured = false;
+    },
     direction(direction, repeat = false) {
       if (repeat) return;
+      if (pressed) gestured = true;
       if (stage === 1) {
         entry = entries.get(direction);
         if (!entry) return;
@@ -39,7 +47,7 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
         draw(stage, entry.choices, entry.label, entry.value());
       } else if (stage === 2) {
         const choice = entry.choices[direction];
-        if (!choice) return;
+        if (!choice || choice.available && !choice.available()) return;
         stage = choice.list ? weaponStage : 3;
         choice.run?.();
         draw(stage, entry.choices, entry.label, choice.value, direction);
@@ -112,6 +120,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   paint = (stage, options, title, current, selected) => {
     clearTimeout(flash);
     hud.toggleAttribute('data-command', stage !== 0);
+    button.setAttribute('aria-expanded', String(stage !== 0));
     menu.hidden = stage === 0;
     menu.classList.toggle('weapon-mode', stage === weaponStage);
     list.hidden = stage !== weaponStage;
@@ -130,8 +139,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     center.textContent = title;
     for (const direction of directions) {
       const cell = cells[direction], option = stage === 1 ? options.get(direction) : options[direction];
-      cell.hidden = !option;
-      if (!option) continue;
+      cell.hidden = !option || Boolean(option.available && !option.available());
+      if (cell.hidden) continue;
       cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current === option.value);
       cell.querySelector('b').textContent = option.label;
       cell.querySelector('small').textContent = stage === 1 ? option.value() : option.detail ?? '';
@@ -182,31 +191,27 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     if (document.getElementById('battle-navigation')?.open) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
-    if (command.stage === weaponStage && (code === 'Tab' || code === 'Escape')) {
-      event.preventDefault(); event.stopImmediatePropagation();
-      if (!repeat) command.close();
-      return;
-    }
-    if (code === 'Escape' && !nativeTab()) {
+    if (code === 'Escape' && (command.stage || !nativeTab())) {
       event.preventDefault();
       event.stopImmediatePropagation();
       if (repeat) return;
-      if (menu.hasAttribute('data-paused')) command.close();
+      if (command.stage) command.close();
       else { command.close(); menu.dataset.paused = ''; command.open(); command.direction('down'); pause(true); }
       return;
     }
     if (code === 'Tab') {
-      if (nativeTab() || event.shiftKey || event.target.id === 'mode-switch') return;
+      if (!command.stage && (nativeTab() || event.shiftKey || event.target.id === 'mode-switch')) return;
       event.preventDefault();
-      if (!repeat && finger === null) { tab = true; command.open(); }
-    } else if ((tab || menu.hasAttribute('data-paused') || command.stage === weaponStage) && arrows[code]) {
+      event.stopImmediatePropagation();
+      if (!repeat && finger === null) { tab = true; command.press(); }
+    } else if (command.stage && arrows[code]) {
       event.preventDefault(); event.stopImmediatePropagation();
       if (!repeat) captured.add(code);
       command.direction(arrows[code], repeat);
     }
   }, true);
   addEventListener('pointerdown', event => {
-    if (command.stage === weaponStage && !list.contains(event.target)) command.close();
+    if (command.stage && !menu.contains(event.target) && !button.contains(event.target)) command.close();
   }, true);
   addEventListener('keyup', event => {
     if (captured.delete(event.code)) event.stopImmediatePropagation();
@@ -219,7 +224,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     event.preventDefault();
     finger = event.pointerId; x = event.clientX; y = event.clientY;
     button.setPointerCapture(finger);
-    command.open();
+    command.press();
   });
   button.addEventListener('pointermove', event => {
     if (event.pointerId !== finger || command.stage > 2) return;
@@ -229,7 +234,10 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     command.direction(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, event => {
-    if (finger === event.pointerId) { finger = null; command.release(); }
+    if (finger !== event.pointerId) return;
+    finger = null;
+    if (type === 'pointerup') command.release();
+    else command.close();
   });
   return reset;
 }

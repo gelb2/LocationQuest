@@ -116,7 +116,7 @@ export function wireCrumble() {
     if (b.group) for (let i = 0; i < 3; i++) split(b, hit.x, hit.z, hit.y, 4);
   };
 
-  /** 원본이 둥글게 뿌리던 바닥 먼지 자리. */
+  /** 시안과 공유하는 바닥 먼지 요청. */
   field.floorDust = (x, y, z, radius, count) => {
     for (let i = Math.ceil(count * .7); i > 0; i--) { const a = r() * 6.3, d = Math.sqrt(r()) * radius, v = .6 + r() * r() * 6, way = a + spread(3.4); field.puff(x + Math.cos(a) * d, y + r() * .8, z + Math.sin(a) * d, Math.cos(way) * v, .3 + r() * 1.3, Math.sin(way) * v, 1.8 + r() * 1.6, 5 + r() * 5, 2 + r() * 1.6, .36, .5, false, r() * .5); }
   };
