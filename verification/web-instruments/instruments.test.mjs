@@ -82,6 +82,30 @@ test('WebGL diagnostics retain only recognized methods, reasons and explicit bou
   assert.equal(graphicsError('drawElements: unrelated status'), null);
 });
 
+test('Chromium texture errors retain fixed reasons with or without a GL code and exclude raw labels', () => {
+  const invalid = 'GL_INVALID_OPERATION: ';
+  assert.deepEqual(graphicsError(invalid + 'Invalid mailbox name.'),
+    {code:'GL_INVALID_OPERATION',reason:'invalid-mailbox-name'});
+  assert.deepEqual(graphicsError(invalid + 'Texture is not a shared image.'),
+    {code:'GL_INVALID_OPERATION',reason:'texture-not-shared-image'});
+  const mailbox = 'glCreateAndTexStorage2DSharedImageCHROMIUM';
+  assert.deepEqual(graphicsError('[driver] ' + invalid + mailbox + ': Invalid mailbox name. [unrelated]'),
+    {code:'GL_INVALID_OPERATION',method:mailbox,reason:'invalid-mailbox-name'});
+  for (const method of ['glBeginSharedImageAccessDirectCHROMIUM','glEndSharedImageAccessDirectCHROMIUM']) {
+    assert.deepEqual(graphicsError(invalid + method + ': Texture is not a shared image.'),
+      {code:'GL_INVALID_OPERATION',method,reason:'texture-not-shared-image'});
+  }
+  const message = 'glCopySubTextureCHROMIUM: Source texture is not a valid texture object.';
+  assert.deepEqual(graphicsError('GL_INVALID_VALUE: ' + message),
+    {code:'GL_INVALID_VALUE',method:'glCopySubTextureCHROMIUM',reason:'invalid-source-texture'});
+  assert.deepEqual(graphicsError(message.replace(':','')),
+    {code:'texture-error',method:'glCopySubTextureCHROMIUM',reason:'invalid-source-texture'});
+  assert.deepEqual(graphicsError('Invalid mailbox name: private-data'),{code:'texture-error',reason:'invalid-mailbox-name'});
+  assert.deepEqual(graphicsError('glUnknownCHROMIUM: Texture is not a shared image. https://example.invalid'),
+    {code:'texture-error',reason:'texture-not-shared-image'});
+  assert.equal(graphicsError('Texture is a shared image.'),null);
+});
+
 test('repeated console messages preserve time ranges and later methods without an unbounded log', () => {
   const events = [];
   let ms = 200;

@@ -25,21 +25,34 @@ const glMethods = new Map([
   'drawArraysInstancedANGLE', 'drawElementsInstancedANGLE', 'bindBuffer', 'bufferData', 'bufferSubData',
   'copyBufferSubData', 'getBufferSubData', 'vertexAttribPointer', 'vertexAttribIPointer', 'vertexAttribDivisor',
   'bindVertexArray', 'bindTexture', 'texImage2D', 'texImage3D', 'texSubImage2D', 'texSubImage3D',
-  'framebufferTexture2D', 'blitFramebuffer', 'readPixels', 'useProgram', 'linkProgram', 'compileShader'
-].map(name => [name.toLowerCase(), name]));
+  'framebufferTexture2D', 'blitFramebuffer', 'readPixels', 'useProgram', 'linkProgram', 'compileShader',
+  'glCreateAndTexStorage2DSharedImageCHROMIUM', 'glBeginSharedImageAccessDirectCHROMIUM',
+  'glEndSharedImageAccessDirectCHROMIUM', 'glCopyTextureCHROMIUM', 'glCopySubTextureCHROMIUM'
+].map(name => [name.replace(/^gl/u, '').toLowerCase(), name]));
 
 export function graphicsError(text) {
   const code = /\b(?:GL_|WebGL:\s*)(INVALID_(?:OPERATION|VALUE|ENUM|FRAMEBUFFER_OPERATION))\b/iu.exec(text);
+  // Chromium can emit a shared-image message without a GL error prefix.
+  // Never record the mailbox, texture handle, driver identifier or URL.
+  const texture = /\binvalid mailbox name\b/iu.test(text) ? 'invalid-mailbox-name'
+    : /\btexture is not a shared image\b/iu.test(text) ? 'texture-not-shared-image'
+    : /\bsource texture is not a valid texture object\b/iu.test(text) ? 'invalid-source-texture' : null;
   const failure = code ? 'GL_' + code[1].toUpperCase()
     : /\b(?:CONTEXT_LOST_WEBGL|context lost|lost context)\b/iu.test(text) ? 'CONTEXT_LOST_WEBGL'
     : /\b(?:GL_OUT_OF_MEMORY|out of memory)\b/iu.test(text) ? 'out-of-memory'
     : /\bbuffer is not big\b/iu.test(text) ? 'buffer-too-small'
-    : /\b(?:GL_|WebGL:\s*)INVALID_/iu.test(text) ? 'GL_INVALID' : null;
+    : /\b(?:GL_|WebGL:\s*)INVALID_/iu.test(text) ? 'GL_INVALID' : texture ? 'texture-error' : null;
   if (!failure) return null;
   const result = { code: failure };
+  if (texture) result.reason = texture;
   // Match the method following the error, not a substring of a URL or user text.
   const detail = code ? text.slice(code.index + code[0].length, code.index + code[0].length + 512) : '';
-  const api = /^\s*:\s*(?:gl)?([a-z0-9]{1,40})\s*(?:\(\))?\s*:/iu.exec(detail);
+  const api = /^\s*:\s*(?:gl)?([a-z0-9]{1,64})\s*(?:\(\))?\s*:/iu.exec(detail);
+  if (!api && texture) {
+    const extension = /(?:^|[\s:])gl([a-z0-9]{1,48}CHROMIUM)\b/iu.exec(text);
+    const name = extension && glMethods.get(extension[1].toLowerCase());
+    if (name) result.method = name;
+  }
   const method = api && glMethods.get(api[1].toLowerCase());
   if (!method) return result;
   result.method = method;
