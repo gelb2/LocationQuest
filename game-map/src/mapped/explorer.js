@@ -455,10 +455,11 @@ export function startMappedExplorer(configuration, boot) {
       if (restoring&&!keep) candidate.restore(kept.view);
       printStops();
       renderer=candidate;loading=null;mode=next;
-      // The address names the view now shown, so the page opens it again.
+      // Keep the incoming root query on the first view. Later view changes go in the address.
       const address=new URLSearchParams(location.search);
       const shown=board&&next==='3d'?'board':next;
-      if(!keep&&!boot?.looking&&address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
+      const firstRootView=ticket===1&&location.pathname==='/';
+      if(!firstRootView&&!keep&&!boot?.looking&&address.get('view')!==shown){address.set('view',shown);history.replaceState(null,'','?'+address);}
       if(selected>=0)highlightSelected();
       else if(!keep&&!boot?.looking&&!board&&!battle&&live.mission&&!restoring&&!over){
         select(data.places.landmarks.indexOf(live.mission),false);
