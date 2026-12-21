@@ -30,6 +30,15 @@
 | 13~15 지도 반영 | [설정 반영](../game-map/tools/factory/run/publish.mjs) · [동 이름](../game-map/tools/factory/run/names.py) · [고가도로와 다리](../game-map/tools/geography/viaducts.py) | 검사를 거친 조각과 명소 모형 | 캐시의 `run/published/<구역>.json`, 작업 사본의 `game-map/public/cities/seoul/tiles/index.json`과 `buildings/current.json`을 대조한다. 여기서 공개란 작업 사본의 목록에 넣었다는 뜻이다. 실제 배포 결과는 [배포 마감 절차](../INFRASTRUCTURE-MIGRATION-CANON.md#개발운영-배포-마감)에서 확인한다. |
 | 16~17 건물과 화면 검사 | [건물 세우기](../game-map/tools/factory/run/stand_check.mjs) · [화면 검사](../game-map/tools/factory/run/screen.mjs) | 반영한 지도와 구역별 촬영 위치 | `node game-map/tools/factory/run/stand_check.mjs game-map/public/cities/seoul <조각>`으로 조립을 검사한다. 화면 판정은 `run/line/<구역>.screen.json`과 `run/line/screens/<구역>/`에서 확인한다. |
 
+### 단계별 설명과 확인 화면
+
+| 확인할 일 | 안내와 도구 |
+| --- | --- |
+| 자료 출처와 건물별 판정 확인 | [자료 대조](../game-map/tools/factory/facts/README.md) · [누락 검사](../game-map/tools/factory/audit/README.md) · [기준 기록](../game-map/tools/factory/baseline/README.md) |
+| 거리와 건물 확인 | [지도 층](../game-map/tools/factory/layers/README.md) · [건물 설정](../game-map/tools/factory/shape/README.md) · [사진 근거](../game-map/tools/factory/shape/PHOTO-EVIDENCE.md) · [형상 검증](../game-map/tools/factory/verify/README.md) |
+| 화면에서 재질과 모형 확인 | [재질 안내](../game-map/tools/factory/materials/README.md) · [재질 시연](../game-map/tools/factory/materials/demo.html) · [거리 시연](../game-map/tools/factory/materials/street.html) · [모형 보기](../game-map/tools/factory/models/view.html) |
+| 보완할 건물과 작업 절차 확인 | [보완 대상](../game-map/tools/factory/revive/README.md) · [연결](../game-map/tools/factory/revive/wiring/README.md) · [작업자](../game-map/tools/factory/agents/README.md) · [기록 양식](../game-map/tools/factory/agents/FORMS.md) |
+
 ## 서울 실행 기록 읽기
 
 | 구분 | 확인한 범위 | 근거 |
@@ -65,6 +74,8 @@
 | 원본 다시 받기 | `python3 game-map/tools/factory/landmarks/restore_photos.py --output <새폴더>` · [복구 도구](../game-map/tools/factory/landmarks/restore_photos.py) | [복구 목록](../game-map/tools/factory/landmarks/photo-sources.jsonl)의 파일 주소, 크기와 SHA-256. `--folder`, `--landmark`, `--site`로 범위를 고른다. | 새로 받은 파일은 크기와 해시가 같을 때만 저장한다. 기존 파일은 건너뛴다. [복구 시험](../records/LANDMARK-PHOTO-SOURCES-20261221.md#복구-시험-40장)과 [주소가 없는 원본 4장](../records/LANDMARK-PHOTO-SOURCES-20261221.md#주소를-찾지-못한-사진-4장)을 구분한다. |
 
 ## 유닛 제작기
+
+[유닛 촬영대](../game-mode/tools/unit-factory/bench/index.html)는 [촬영 함수](../game-mode/tools/unit-factory/bench/bench.js)가 받은 기종과 거리 단계를 그린다.
 
 [게임 유닛 목록](../game-mode/tools/unit-factory/units.json)에서 기종 번호를 찾는다. 2026년 12월 22일 작업 사본에서 [외곽선 자료](../game-mode/README.md#외곽선-자료), 출처, 게임 등록 파일은 각각 32개다. [저장 경로](../game-mode/tools/unit-factory/common.py)의 기본 작업 폴더는 `~/Library/Caches/locationquest-unit-factory/units/<기종번호>/`다. `LQ_UNIT_CACHE`를 지정하면 그 아래의 `units/<기종번호>/`를 쓴다.
 

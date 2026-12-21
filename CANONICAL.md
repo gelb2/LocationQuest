@@ -134,6 +134,7 @@ flowchart TD
 | 기록 | [개발 가능성 검토](records/FEASIBILITY-PLAN-20261202.md) · [PRD 전 기술 진단](records/PRE-PRD-TECHNICAL-REVIEW-20261202.md) · [구현 방식 비교](records/IMPLEMENTATION-OPTIONS-20261202.md) · [평가 기준](records/ASSESSMENT-GUIDE-20261202.md) | 기획을 만든 근거와 당시 검토한 대안 |
 | 기록 | [게임 프로젝트 조사](records/PROJECT-REVIEW-20261202.md) · [자료 색인](SOURCE-INDEX.md) · [연구](research/) | 게임·거지맵·공공데이터·화면과 그래픽의 출처 |
 | 기록 | [실행 과제](AUDIT-BACKLOG.md) · [추가 과제](AUDIT-EXPANSION.md) | 1,100개 과제의 실행 순서와 통과 조건 |
+| 기록 | [2026년 12월 21일 인계 진단](records/LQ-FULL-AUDIT-20261221.md) · [지도 전투 기록](records/BATTLE-DOC-AUDIT-20261221.md) | 코드·문서 대조와 항목별 조치, 검증 범위 |
 | 기록 | [전수진단 2026-12-03](records/REPOSITORY-AUDIT-20261203.md) · [후속 기록](AUDIT-FOLLOWUP.md) · [그래픽 검사 기록](evidence/verification.md) · [서버 작업 기록](evidence/server-record.md) · [CMS 작업 기록](evidence/cms-record.md) · [CMS 납품 기능 기록](evidence/cms-delivery-record.md) | 판본별 차이, 실제 관측, 남은 검증 |
 | 기록 | [SaaS 진척](sass/PROGRESS.md) · [원문·출처](sass/SOURCES.md) | 대외 보고와 제안서에 인용할 실행 근거 |
 | 기록 | [2026-12-04 인계](records/HANDOVER-CLAUDE-20261204.md) | 그때의 판본·남은 검증. 작업 위치, Safari 직접 확인, main 판본은 현행이 아니다. 현행 작업은 [작업 진입](AGENTS.md)과 [병렬 작업 지침](.agents/team/BRIEF.md)을 따른다. |
@@ -145,7 +146,8 @@ flowchart TD
 
 `npm run check:docs`가 네 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지, 모든 `.md` 문서의 [위계 줄](#위계-줄)이 `[등급](CANONICAL.md#문서-등급)`로 시작하고 PRD를 링크하는지, 파일 이름·위치로 정해진 등급과 맞는지, 정본 등급 문서가 이 관계도에 링크돼 있는지 본다. [글쓰기 검사](verification/check_writing.py)는 정본·안내 문서와 화면 문구에서 [금지 표현](.agents/skills/write-locationquest-text/references/banned-phrases.md)을 찾고, 그 목록의 바꿔 쓰기 표로 검사 자신을 시험한다. 꼭 둘 문장은 [예외 목록](verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유로 둔다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다. 루트의 `references/`는 보존 사본이라 아래 링크 검사에서 건너뛰고, 스킬 안의 `references/` 문서는 검사한다.
 
-- 문서의 상대 링크가 있는 파일·폴더를 가리키고, `#절`이 그 문서의 제목에 있다. `#L12`는 그 줄이 있으면 통과한다.
+- 문서의 상대 링크가 있는 파일·폴더를 가리키고, `#절`이 그 문서의 제목에 있다. `#L12`와 `#L12-L18`은 지정한 모든 줄이 순서대로 있을 때 통과한다. 마크다운 안의 HTML과 참조식 링크도 확인한다.
+- PRD와 이 관계도, 한국어·영어 README에서 문서 링크를 따라가며 어느 경로로도 닿지 않는 문서를 찾는다. 폴더 링크는 그 안의 README로 이어진다. 자동으로 읽는 지침과 별도로 여는 실행 화면은 기록과 구분한다.
 - 관계도, 정본, `design/`, 스킬·에이전트 안내, README에 백틱으로 적은 저장소 경로가 있다. 저장소에 없는 첫 폴더로 시작하는 경로와 `<이름>`처럼 자리 표시가 든 경로는 건너뛴다.
 - 모듈마다 진입 파일 하나 또는 폴더 README의 첫 12줄에 `정본: [이름](경로.md#절)` 링크가 있다. 모듈은 `src/features/*`, `src/entities/*`, `src/shared/*`, `src/app`, `game-map/src/*`, `game-map/tools/*`, `db/migrations`, `scripts`, `verification`이다.
 - 이 관계도가 모든 `*-CANON.md`, `design/` 정본, 스킬, 에이전트, 병렬 작업 문서와 모듈을 링크한다.

@@ -64,6 +64,7 @@ export function inspectDocumentLinks(root) {
   };
   const errors = [];
   const docs = files.filter(isProjectDocument);
+  const linksTo = new Map(docs.map(doc => [doc, new Set()]));
 
   // 1. 모든 문서의 상대 링크와 앵커
   function checkTarget(doc, href, label) {
@@ -84,6 +85,10 @@ export function inspectDocumentLinks(root) {
     }
     if (untrackedRoots.some(prefix => (path + '/').startsWith(prefix))) return null;
     if (!exists(path)) return `${doc}: ${label} ${href} 경로가 없습니다.`;
+    if (linksTo.has(doc)) {
+      const target = dirSet.has(path) ? path + '/README.md' : path;
+      if (target !== doc && linksTo.has(target)) linksTo.get(doc).add(target);
+    }
     const line = fragment?.match(/^L(\d+)(?:-L?(\d+))?$/u);
     if (line) {
       if (!fileSet.has(path)) return `${doc}: ${label} ${href} 폴더에 줄 번호가 있습니다.`;
@@ -102,10 +107,13 @@ export function inspectDocumentLinks(root) {
     return null;
   }
   for (const doc of docs) {
-    const text = read(doc);
-    const links = doc.endsWith('.html')
-      ? [...text.matchAll(/\b(?:href|src)=["']([^"']+)["']/giu)].map(match => match[1])
-      : [...stripFences(text).replace(/`[^`\n]*`/gu, '').matchAll(/\]\(<?([^\s)>]+)>?(?:\s+["'][^"']*["'])?\)/gu)].map(match => match[1]);
+    const html = doc.endsWith('.html');
+    const text = html ? read(doc) : stripFences(read(doc)).replace(/`[^`\n]*`/gu, '');
+    const links = [...text.matchAll(/\b(?:href|src)\s*=\s*["']([^"']+)["']/giu)].map(match => match[1]);
+    if (!html) {
+      for (const [, path] of text.matchAll(/\]\(<?([^\s)>]+)>?(?:\s+["'][^"']*["'])?\)/gu)) links.push(path);
+      for (const [, path] of text.matchAll(/^ {0,3}\[[^\]^\n]+\]:[ \t]+<?([^\s>]+)>?/gmu)) links.push(path);
+    }
     for (const href of links) {
       const error = checkTarget(doc, href, '링크');
       if (error) errors.push(error);
@@ -168,7 +176,11 @@ export function inspectDocumentLinks(root) {
   for (const path of [...docs, ...files.filter(path => /^game-map\/geodata\/[^/]+\.json$/u.test(path))]) {
     if (/\/\.claude\/jobs\/|\/private\/var\/folders\//u.test(read(path))) errors.push(`${path}: 임시 작업 폴더 경로를 기준 폴더의 보관 위치로 바꾸세요.`);
   }
-  return { docs: docs.length, modules: modules.length, errors };
+  const roots = ['PRD.md', 'CANONICAL.md', 'README.md', 'README.en.md'];
+  const reached = new Set(roots.filter(path => linksTo.has(path)));
+  for (const source of reached) for (const path of linksTo.get(source)) reached.add(path);
+  const unreachable = docs.filter(doc => !reached.has(doc));
+  return { docs: docs.length, modules: modules.length, errors, unreachable };
 }
 
 // 기능·계층마다 담당 정본을 하나씩 가리키는 폴더
@@ -184,7 +196,8 @@ export function moduleDirectories(root, files = listFiles(root)) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { docs, modules, errors } = inspectDocumentLinks(resolve(process.argv[2] ?? dirname(dirname(fileURLToPath(import.meta.url)))));
+  const { docs, modules, errors, unreachable } = inspectDocumentLinks(resolve(process.argv[2] ?? dirname(dirname(fileURLToPath(import.meta.url)))));
+  if (unreachable.length) console.log(`시작 문서에서 연결되지 않은 문서 ${unreachable.length}편\n` + unreachable.join('\n'));
   if (errors.length) {
     console.error(errors.join('\n'));
     console.error(`문서·코드 연결 오류 ${errors.length}건`);

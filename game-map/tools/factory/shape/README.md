@@ -1,8 +1,8 @@
 # shape: 건물 모양 자동 결정
 
-[안내](../../../../CANONICAL.md#문서-등급) · [PRD](../../../../PRD.md) · [병렬 작업 지침](../../../../.agents/team/BRIEF.md)
+[안내](../../../../CANONICAL.md#문서-등급) · [PRD](../../../../PRD.md) · [병렬 작업 지침](../../../../.agents/team/BRIEF.md) · [제작 도구 정본](../../../../design/FACTORY-TOOLS-CANON.md#서울-건물-제작기)
 
-대조표(`F/facts/<조각>.json.gz`) 한 건에서 건물 설정(설계서 1.6)을 규칙으로 정한다. 같은 입력이면 같은 파일이 나온다. 설계는 `EDITOR-PLAN.md`의 5절, 1.6, 7.3, 20절이다. 설정의 정의와 검사는 `src/shared/buildings/`(공통 약속)를 불러 쓰고 여기에 복사해 두지 않는다. 병합 전에는 `SHARED_BUILDINGS=<폴더>`로 가리킨다.
+대조표(`F/facts/<조각>.json.gz`) 한 건에서 건물 설정을 정한다. 같은 입력이면 같은 파일이 나온다. 설정의 정의와 검사는 [공통 모듈](../../../../src/shared/buildings/)을 불러 쓴다.
 
 ```
 cd game-map/tools/factory/shape

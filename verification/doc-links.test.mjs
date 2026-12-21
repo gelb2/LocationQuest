@@ -6,6 +6,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inspectDocumentLinks } from './check-doc-links.mjs';
 
+test('첫 문서에서 폴더 안내와 참조식·HTML 링크를 따라가고 고립된 순환을 구분한다', t => {
+  const root = mkdtempSync(join(tmpdir(), 'lq-doc-graph-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'notes'));
+  writeFileSync(join(root, 'CANONICAL.md'), '[기록](notes/)\n');
+  writeFileSync(join(root, 'notes', 'README.md'), '<a href="first.md">처음</a>\n<a href="bad.md">실패</a>\n');
+  writeFileSync(join(root, 'notes', 'first.md'), '[근거][id]\n[id]: second.md\n[틀림]: no.md\n');
+  writeFileSync(join(root, 'notes', 'second.md'), '<!-- [제외](missing.md) -->\n');
+  writeFileSync(join(root, 'notes', 'a.md'), '[다음](b.md)\n');
+  writeFileSync(join(root, 'notes', 'b.md'), '[이전](a.md)\n');
+  const { errors, unreachable } = inspectDocumentLinks(root);
+  assert.deepEqual(unreachable.sort(), ['notes/a.md', 'notes/b.md']);
+  assert.deepEqual(errors.filter(msg => msg.startsWith('notes/')).map(msg => msg.split(' ')[2]).sort(), ['bad.md', 'no.md']);
+});
+
 function check(t, links) {
   const root = mkdtempSync(join(tmpdir(), 'lq-doc-links-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
