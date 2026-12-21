@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { musicErrorRecovery, saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';
 import { musicClockStep, musicRequestFailure } from '../../verification/check-music-recovery.mjs';
 
@@ -141,6 +142,101 @@ test('지도 재로드는 진행을 기다리던 상태를 보존하고 이전 �
   assert.equal(recovery.begin(5), true);
   saveMapMusic(state, song);
   assert.equal(musicErrorRecovery(takeMapMusic(state).recovering).begin(5), true);
+});
+
+// 실제 플레이어의 타이머와 메시지 처리를 실행한다. 화면 요소와 유튜브 응답만 대신한다.
+async function manualPlayer(t) {
+  const hook = registerHooks({ resolve(id, context, next) {
+    if (id === './music-player.css') return { shortCircuit: true, url: 'data:text/javascript,export {}' };
+    return next(id, context);
+  } });
+  const { mountMusicPlayer } = await import('../../game-mode/src/ui/music-player.js').finally(() => hook.deregister());
+  const window = new EventTarget(), frames = [];
+  class Element extends EventTarget {
+    children = [];
+    dataset = {};
+    style = { setProperty() {} };
+    nodes = new Map();
+    get firstElementChild() { return this.children[0]; }
+    append(...items) { this.children.push(...items); }
+    replaceChildren(...items) { this.children = items; }
+    remove() { this.removed = true; }
+    setAttribute(name, value) { this[name] = value; }
+    querySelector(selector) {
+      if (!this.nodes.has(selector)) {
+        const node = new Element();
+        if (selector === '.music-times') node.append(new Element(), new Element());
+        this.nodes.set(selector, node);
+      }
+      return this.nodes.get(selector);
+    }
+  }
+  const document = Object.assign(new EventTarget(), { hidden: false, createElement(name) {
+    const node = new Element();
+    if (name === 'iframe') {
+      node.commands = [];
+      node.contentWindow = { postMessage: data => node.commands.push(JSON.parse(data)) };
+      frames.push(node);
+    }
+    return node;
+  } });
+  const globals = { window, document, addEventListener: window.addEventListener.bind(window),
+    location: { origin: 'https://example.invalid' }, localStorage: { getItem: () => null, setItem() {} } };
+  for (const [name, value] of Object.entries(globals)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => original ? Object.defineProperty(globalThis, name, original) : delete globalThis[name]);
+  }
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const saved = { ...song, seconds: 59.9945, playing: false };
+  const { key, dock, snapshot } = mountMusicPlayer(new Element(), { collapsed: true, recoverErrors: true, recovery: saved });
+  const message = (event, info) => window.dispatchEvent(Object.assign(new Event('message'), {
+    source: frames.at(-1).contentWindow, origin: 'https://www.youtube.com', data: JSON.stringify({ event, info })
+  }));
+  key.dispatchEvent(new Event('click'));
+  message('onReady');
+  dock.closest = () => ({ dataset: { do: 'play' } });
+  const press = () => dock.dispatchEvent(new Event('click'));
+  press();
+  return { saved, snapshot, frames, document, message, press, note: dock.querySelector('.music-status') };
+}
+
+test('수동 재생 19초 뒤에 온 오류 5는 재시도 안내와 위치를 남기고 다음 재생 단추를 기다린다', async t => {
+  const { saved, snapshot, frames, message, press, note } = await manualPlayer(t);
+  t.mock.timers.tick(6000);
+  assert.equal(note.textContent, '재생을 다시 눌러 주세요');
+  t.mock.timers.tick(13286);
+  message('onError', 5);
+  assert.equal(note.hidden, false);
+  assert.equal(note.textContent, '재생을 다시 눌러 주세요');
+  assert.deepEqual(snapshot(), saved);
+  assert.equal(frames.length, 1);
+  assert.ok(frames[0].removed);
+  press();
+  message('onReady');
+  assert.equal(frames.length, 2);
+  assert.deepEqual(frames[1].commands.filter(c => c.func === 'seekTo').map(c => c.args), [[saved.seconds, true]]);
+  assert.equal(frames[1].commands.filter(c => c.func === 'playVideo').length, 1);
+});
+
+test('일시정지와 탭 숨김은 뒤늦은 오류 5의 재생 요청과 안내를 취소한다', async t => {
+  const { saved, snapshot, frames, document, message, press, note } = await manualPlayer(t);
+  press();
+  t.mock.timers.tick(19286);
+  message('onError', 5);
+  assert.equal(note.hidden, true);
+  assert.deepEqual(snapshot(), saved);
+  press();
+  message('onReady');
+  t.mock.timers.tick(6000);
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  document.hidden = false;
+  t.mock.timers.tick(13286);
+  message('onError', 5);
+  assert.equal(note.hidden, true);
+  assert.deepEqual(snapshot(), saved);
+  assert.equal(frames.length, 2);
 });
 
 function sample(ms, seconds, mediaTime = seconds) {

@@ -119,9 +119,11 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
       send('loadVideoById', { videoId: tracks[track].videoId, ...(!live && { startSeconds: resumeAt }) });
       return watchStart();
     }
+    // 6초가 지나면 wants가 꺼져도 입력을 기다린다. 액자를 치우기 전에 그 요청을 읽는다.
+    const requested = wants || Boolean(retry);
     dropFrame();
     if (recover) return start();
-    failed = wants && !document.hidden;
+    failed = requested && !document.hidden;
     wants = false;
     if (!failed) say('paused');
     else say(code === 5 || code === '5' ? 'retry' : 'error');
