@@ -5,7 +5,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { descentMs, flightDescent, flightPeriod, flightPose, flightTiles, makeFlyover } from './world-real/flyover.js';
+import { descentMs, flightDescent, flightPeriod, flightPose, flightTiles, makeFlyover, openingTiles } from './world-real/flyover.js';
 import { hasMapEntry, mapEntry } from '../../src/shared/server/map-entry.mjs';
 
 const local = name => new URL(name, import.meta.url);
@@ -99,4 +99,27 @@ test('첫 비행은 가까운 조각을 먼저 받고 뒤 구간 조각은 등�
     });
     assert.deepEqual(distances, [...distances].sort((a, b) => a - b));
   }
+});
+
+test('로딩 완료 직후부터 7초 앞까지 보이는 조각을 출발지와 함께 한 번만 준비한다', () => {
+  const frame = tileFrame(seoul, 'yongsan');
+  for (const [w, h] of [[1920, 1080], [390, 844], [844, 390]]) {
+    const flight = makeFlyover(frame);
+    flight.resize(w, h);
+    const plan = flightTiles(flight, frame);
+    const starts = ['-12_4', '-16_4', '-12_-1', '-12_4'];
+    const ready = openingTiles(plan, starts, 16);
+    const atStart = plan.ordered.filter(([, at]) => at <= 7).map(([id]) => id);
+    assert.ok(atStart.includes('-17_3') && atStart.includes('-18_3'));
+    assert.deepEqual(new Set(ready), new Set([...starts, ...atStart]));
+    assert.equal(ready.length, new Set(ready).size);
+    assert.ok(ready.length <= 16);
+    assert.deepEqual(ready.slice(0, plan.first), atStart.slice(0, plan.first));
+  }
+});
+
+test('비행 계획이 바뀌어도 미리 읽는 칸 때문에 출발지를 밀어내지 않는다', () => {
+  const plan = { first: 2, ordered: [['a', 0], ['b', 0], ['c', 4], ['d', 6], ['e', 7], ['f', 7.1]] };
+  assert.deepEqual(openingTiles(plan, ['b', 'start'], 4), ['a', 'b', 'start', 'c']);
+  assert.deepEqual(openingTiles(plan, ['b', 'start'], 8), ['a', 'b', 'start', 'c', 'd', 'e']);
 });

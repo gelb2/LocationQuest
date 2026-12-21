@@ -4,6 +4,7 @@ import { epsg5186 } from '../mapped/tile-index.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
 
 export const flightPeriod = 90;
+export const flightLead = 7;
 const flightCenter = [126.986, 37.525];
 const [east, north] = epsg5186(...flightCenter);
 const tau = 2 * Math.PI;
@@ -86,6 +87,19 @@ export function flightTiles(flight, frame) {
   // The narrow view still opens on the actual landmark.
   if (atSubject >= first) ordered.splice(first - 1, 0, ...ordered.splice(atSubject, 1));
   return { ordered, first };
+}
+
+// 첫 요청 묶음은 가까운 순서로 유지하고 하강 지점과 작전 출발지를 확보한다.
+export function openingTiles({ ordered, first }, destinations, slots) {
+  const ids = new Set(ordered.slice(0, first).map(([id]) => id));
+  for (const id of destinations) ids.add(id);
+  // 비행 첫 프레임의 streamFlight가 즉시 요청할 칸까지 로딩 중에 만든다.
+  for (let i = first; i < ordered.length && ids.size < slots; i++) {
+    const [id, at] = ordered[i];
+    if (at > flightLead) break;
+    ids.add(id);
+  }
+  return [...ids];
 }
 
 export function makeFlyover(frame) {

@@ -95,6 +95,11 @@ function observe({ width, height }) {
         log.plan = history.state?.argosOperation?.plan;
         log.auto = history.state?.argosOperation?.automatic;
         log.marks = Object.fromEntries(performance.getEntriesByType('mark').map(e => [e.name, e.startTime]));
+        log.openingRequests = performance.getEntriesByType('resource').flatMap(request => {
+          const id = new URL(request.name).pathname.match(/\/tiles\/(-?\d+_-?\d+)[/-]/)?.[1];
+          return id && request.startTime >= log.marks['첫 화면 준비 완료'] && request.startTime < inputs[0][1]
+            ? [{ id, at: request.startTime, end: request.responseEnd }] : [];
+        });
         const gl = canvas.getContext('webgl2');
         log.gpu = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL);
         log.done = true;
@@ -232,7 +237,9 @@ async function run(scenario, number) {
     assert.ok(data.menu >= marks['서울 진입 준비 완료'] && data.menu <= data.inputs[0][1]);
     assert.deepEqual(data.counts.models, [32, 32]);
     assert.deepEqual(data.counts.effects, [entry.sounds, entry.sounds]);
-    assert.ok(data.tiles.length <= 16 && ['-12_4', '-16_4', '-12_-1'].every(id => data.tiles.includes(id)));
+    assert.ok(data.tiles.length <= 16 && ['-12_4', '-16_4', '-12_-1', '-17_3', '-18_3'].every(id => data.tiles.includes(id)));
+    assert.deepEqual(data.openingRequests.filter(({ id }) => data.tiles.includes(id)), [],
+      '메뉴를 연 뒤 첫 시야나 출발지의 지도 자료를 다시 받았습니다.');
     assert.ok(marks['서울 진입 준비 완료'] <= marks['서울 비행 첫 장면'] &&
       marks['첫 화면 준비 완료'] <= data.inputs[0][1] && marks['서울 비행 시작'] <= data.inputs[0][1]);
     assert.ok(marks['서울 하강 시작'] >= data.inputs[0][1] && data.arrived >= marks['서울 하강 완료']);
