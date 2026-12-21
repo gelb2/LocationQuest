@@ -222,7 +222,7 @@ npm run dev
 - 광주시 지도: `http://127.0.0.1:3000/game-map/index.html?city=gwangju&view=3d`
 - 서울시 지도: `http://127.0.0.1:3000/game-map/index.html?city=seoul&view=3d`
 
-개발용 [치트 검증판](design/BATTLE-CANON.md#치트-검증판)은 `npm run check:cheat`로 실행한다. 별도 사본과 임시 DB에서 탐색, 광주 전투, 서울 아르고스, 유닛 32종, 지도, 퀘스트와 사진 접수를 검사한다. 실행 기록과 화면은 `.local-data/validation/`에 남는다.
+개발용 [치트 검증판](design/BATTLE-CANON.md#치트-검증판)은 `npm run check:cheat`로 실행한다. 별도 사본과 임시 DB에서 탐색, 광주 전투, 서울 아르고스, 유닛 32종, 지도, 퀘스트와 사진 접수를 검사한다. 실행 기록과 화면은 `.local-data/validation/`에 남는다. [광주와 서울을 실행한 결과](records/CHEAT-20261221.md)
 
 코스, 로그인과 운영 화면에는 PostgreSQL이 필요하다. [환경 구성](INFRASTRUCTURE-MIGRATION-CANON.md#1-환경별-구성과-검증-범위) · [지도 제작 명령](game-map/README.md)
 
