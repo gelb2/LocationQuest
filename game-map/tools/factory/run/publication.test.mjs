@@ -1,12 +1,14 @@
 // 정본: [서울 건물 자동 제작기](../README.md)
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { checkedLayer, digest, mergePublication, selectedTiles, transaction } from './publication.mjs';
-import { encodeCoordinates } from '../../pack-tile-coordinates.mjs';
+import { encodeCoordinates, packTileCoordinates } from '../../pack-tile-coordinates.mjs';
 
 const temp = t => {
   const root = mkdtempSync(join(tmpdir(), 'lq-publication-test-'));
@@ -19,6 +21,55 @@ const prior = { v: 1, zone: 'nowon', tiles: { '1_0': 'earlier', '0_0': 'old' }, 
 const only = { zone: 'nowon', tiles: { '0_0': 'new' }, settings: { c: 'actual' }, ledger: { '0_0': entry },
   models: [{ tile: '0_0', building: 'c' }], modelsWithoutBuilding: [] };
 const tiles = { ...prior.tiles, ...only.tiles };
+
+test('개별 건물 포장은 목록에 없는 옛 도로를 제외하고 변조된 현재 도로를 거부한다', t => {
+  const root = temp(t), source = join(root, 'active'), id = '-10_-2', layers = {};
+  mkdirSync(join(source, id), { recursive: true });
+  const store = name => {
+    const raw = Buffer.from(JSON.stringify({ schemaVersion: 1, tile: id, layer: name, data: {} }));
+    const hash = digest(raw), file = name + '-' + hash.slice(0, 12) + '.json.gz';
+    layers[name] = [hash, raw.length];
+    writeFileSync(join(source, id, file), gzipSync(raw));
+    return file;
+  };
+  const building = store('structures'), street = store('street');
+  const index = JSON.stringify({ tiles: { [id]: { layers } } });
+  writeFileSync(join(source, 'index.json'), index);
+  writeFileSync(join(source, id, 'street-old.json.gz'), 'old');
+  const stage = label => {
+    const target = join(root, label), folder = join(target, 'tiles', id);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(target, 'tiles/index.json'), index);
+    writeFileSync(join(folder, building), readFileSync(join(source, id, building)));
+    return spawnSync(process.execPath, [fileURLToPath(new URL('./pack-repairs.mjs', import.meta.url)), source, target], { encoding: 'utf8' });
+  };
+  const result = stage('first');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readdirSync(join(root, 'first/tiles', id)).sort(), [building, street].sort());
+  writeFileSync(join(source, id, street), gzipSync('wrong'));
+  const next = stage('second');
+  assert.equal(next.status, 1);
+  assert.match(next.stderr, /원본 해시/);
+});
+
+test('건물만 고칠 때 포장할 수 있는 다른 층의 파일과 목록도 그대로 둔다', t => {
+  const root = temp(t), dir = join(root, 'tiles', '0_0'), index = join(root, 'tiles/index.json');
+  mkdirSync(dir, { recursive: true });
+  const coordinates = Array.from({ length: 5000 }, (_, i) => [i + .12, 2 * i + .34]);
+  const raw = Buffer.from(JSON.stringify(coordinates)), hash = digest(raw);
+  const layers = { structures: [hash, raw.length], street: [hash, raw.length] };
+  const file = name => join(dir, name + '-' + hash.slice(0, 12) + '.json.gz');
+  for (const name of Object.keys(layers)) writeFileSync(file(name), gzipSync(raw));
+  writeFileSync(index, JSON.stringify({ tiles: { '0_0': { layers } } }));
+  packTileCoordinates(root, 'structures');
+  const after = JSON.parse(readFileSync(index)).tiles['0_0'].layers;
+  assert.deepEqual(after.street, layers.street);
+  assert.equal(after.structures.length, 3);
+  assert.equal(readdirSync(dir).length, 3);
+  assert.throws(() => packTileCoordinates(root, 'unknown'), /층 누락/);
+  writeFileSync(file('street'), gzipSync(Buffer.from('bad')));
+  assert.throws(() => packTileCoordinates(root, 'street'), /원본 불일치/);
+});
 
 test('선택하지 않은 조각이 빠지거나 목록이 비면 실패', () => {
   const ids = Object.keys(tiles);

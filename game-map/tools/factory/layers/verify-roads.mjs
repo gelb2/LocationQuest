@@ -22,7 +22,7 @@ function layer(root, key, [sha, length, binary]) {
   }
   return JSON.parse(raw);
 }
-if (mode === '--pack') packTileCoordinates(target);
+if (mode === '--pack') packTileCoordinates(target, 'street');
 const before = JSON.parse(readFileSync(join(base, 'index.json'))), next = JSON.parse(readFileSync(index));
 assert.deepEqual(Object.keys(next.tiles), Object.keys(before.tiles));
 let changed = 0;

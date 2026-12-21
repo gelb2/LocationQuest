@@ -3,7 +3,7 @@ import argparse
 import gzip
 import json
 from pathlib import Path
-import shutil
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
@@ -207,15 +207,13 @@ def stage(source, target, scope, prior_facts):
         sha = digest(raw)
         folder = target / "tiles" / tile
         folder.mkdir(parents=True)
-        for f in (root / tile).iterdir():
-            if f.is_file() and not f.name.startswith("structures-"):
-                shutil.copyfile(f, folder / f.name)
         (folder / f"structures-{sha[:12]}.json.gz").write_bytes(gzip.compress(raw, 9, mtime=0))
         entry["layers"]["structures"] = [sha, len(raw)]
         ledger["tiles"][tile] = {"facts": digest(payload), "prior": digest(prior_raw), "previous": previous, "structures": sha, "buildings": proof}
         print(tile, len(proof), sha[:12], flush=True)
     index["revision"] = digest(encoded(index["tiles"]))
     (target / "tiles/index.json").write_bytes(encoded(index))
+    subprocess.run(["node", Path(__file__).with_name("pack-repairs.mjs"), root, target], check=True)
     (target / "sources.json").write_bytes(encoded(ledger))
 
 
