@@ -30,3 +30,18 @@ test('브이월드가 0인 속성에만 다른 자료를 쓸 수 있다', () => 
   assert.deepEqual(vworldGate(item), []);
   assert.deepEqual(vworldGate({ x: { kind: 'osm' }, height: { from: 'n' } }), []);
 });
+
+test('같은 건물의 세 값은 같은 브이월드 행이어야 한다', () => {
+  const item = sample();
+  item.height.seen[0][2] = 'row26';
+  assert.equal(vworldGate(item)[0].reason, 'different_vworld_row');
+});
+
+test('브이월드 높이가 설정 하한보다 작아도 올려 쓰지 않는다', () => {
+  const item = sample();
+  item.height = source(2.1);
+  assert.equal(vworldGate(item)[0].reason, 'vworld_outside_settings_range');
+  assert.equal(item.height.use, 2.1);
+  item.height = source(2.2);
+  assert.deepEqual(vworldGate(item), []);
+});

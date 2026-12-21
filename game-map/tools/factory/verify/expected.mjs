@@ -1,10 +1,13 @@
 // 대조표(facts)의 채택값에서 기준값을 만든다. 검증은 이 값을 바꾸지 못한다(설계 20절 1번).
 // 브이월드에 값이 있으면 같은 필지에서도 도형마다 실제 값과 출처를 함께 대조한다.
 
+import { MAX_FLOORS, MAX_HEIGHT_M, MIN_HEIGHT_M } from '../../../../src/shared/buildings/contract.mjs';
+
 const ROOF = { flat: 'flat', gabled: 'gable', hipped: 'hip', dome: 'dome', gable: 'gable', hip: 'hip', shed: 'shed', mansard: 'mansard', pyramid: 'pyramid', hanok: 'hanok' };
 
 export function vworldGate(entry) {
   const problems = [];
+  let sourceRow;
   for (const field of ['floors', 'height', 'outline']) {
     const e = entry[field];
     const rows = Array.isArray(e?.seen) ? e.seen.filter(r => Array.isArray(r) && r[0] === 'v') : [];
@@ -14,6 +17,13 @@ export function vworldGate(entry) {
       continue;
     }
     if (!rows.length) continue;
+    if (entry.x?.kind === 'gis_buildings') {
+      sourceRow ??= rows[0][2];
+      if (rows[0][2] !== sourceRow) {
+        problems.push({ field, from: e.from, reason: 'different_vworld_row' });
+        continue;
+      }
+    }
     const v = rows.find(s => s[1] > 0);
     if (!v) {
       if (e.from === 'v') problems.push({ field, from: e.from, reason: 'empty_vworld_value' });
@@ -24,7 +34,11 @@ export function vworldGate(entry) {
       if (e.use !== 'v' && !/^(?:under_4m2|intersect)/u.test(v[3] ?? '')) problems.push({ field, from: e.use, seen: v, reason: v[3] ?? null });
       continue;
     }
-    if (e.from === 'v' && e.use === v[1]) continue;
+    if (e.from === 'v' && e.use === v[1]) {
+      if (field === 'height' && (e.use < MIN_HEIGHT_M || e.use > MAX_HEIGHT_M) || field === 'floors' && e.use > MAX_FLOORS)
+        problems.push({ field, from: e.from, seen: v, reason: 'vworld_outside_settings_range' });
+      continue;
+    }
     problems.push({ field, from: e.from, seen: v, reason: v[3] ?? null });
   }
   return problems;

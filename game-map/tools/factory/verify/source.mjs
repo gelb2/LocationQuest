@@ -1,4 +1,6 @@
 // 입력을 읽는다: 지도 조각(건물 값), 대조표(facts), 모양 설정(shape), 덮어쓰기, 명단, 부품 모형.
+import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { landmarkOwners } from '../landmarks/ownership.mjs';
@@ -27,9 +29,11 @@ export function loadScene(tile) {
       const prefix = join(root, tile, `${name}-${entry.layers[name][0].slice(0, 12)}`);
       const file = existsSync(prefix + '.json') ? prefix + '.json' : prefix + '.json.gz';
       if (!existsSync(file)) return { error: `층 파일이 없습니다: ${file}` };
-      layers[name] = readJson(file);
+      const content = readFileSync(file), raw = file.endsWith('.gz') ? gunzipSync(content) : content;
+      if (createHash('sha256').update(raw).digest('hex') !== entry.layers[name][0]) return { error: '지도 층 해시 불일치 ' + file };
+      layers[name] = JSON.parse(raw);
     }
-    return { scene: tileScene(index, tile, layers), root };
+    return { scene: tileScene(index, tile, layers), root, layers: entry.layers };
   }
   return { error: '지도 조각이 없습니다' };
 }

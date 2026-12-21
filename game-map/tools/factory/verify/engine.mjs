@@ -152,7 +152,7 @@ export const failing = checks => Object.entries(checks).filter(([, c]) => c && c
 export async function verifyBuilding(job) {
   const gate = vworldGate(job.entry);
   if (gate.length) {
-    return { by: job.override ? 'settings' : 'auto', checks: { F213: { ok: false, value: gate.map(g => g.field).join(','), want: 'v', why: '브이월드와 채택값 또는 출처가 다르다(21.3)' } }, parts: [], triangles: 0, attempts: [], state: '뒤로 보냄', returned: 'facts', gate };
+    return { by: job.override ? 'settings' : 'auto', checks: { F213: { ok: false, value: gate.map(g => g.field).join(','), want: 'v', why: gate.some(g => g.reason === 'vworld_outside_settings_range') ? '브이월드 원본 값이 건물 설정의 표현 범위를 벗어났다' : '브이월드와 채택값 또는 출처가 다르다(21.3)' } }, parts: [], triangles: 0, attempts: [], state: '뒤로 보냄', returned: 'facts', gate };
   }
   let settings = { v: 1, ...clone(job.settings ?? {}) };   // 설정 파일이 없는 건물도 공통 약속의 검사를 통과하는 바탕에서 시작한다
   const effective = new Map(), cursor = new Map(), skipped = new Map(), attempts = [];
