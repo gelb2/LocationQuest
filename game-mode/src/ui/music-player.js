@@ -3,6 +3,7 @@
 // 유튜브 스크립트를 받지 않는다: 액자(iframe)에 정해진 메시지를 보내 재생하고, 액자가 보내는 시각과 상태를 받는다. 액자는 플레이어를 조작하거나 재생하던 곡을 복구할 때 만든다.
 import tracks from './music-tracks.json' with { type: 'json' };
 import { mix, mixChanges, soundLevel } from '../audio/mix.js';
+import { musicErrorRecovery } from './music-recovery.mjs';
 import './music-player.css';
 
 const HOST = 'https://www.youtube.com', PLACE = 'lq-music-position', TRACK = 'lq-music-track', OPEN = 'lq-music-open', MODE = 'lq-music-mode';
@@ -52,11 +53,14 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   let audible, volume, muted;
   let live = recovery?.live ?? false, duration = recovery?.duration ?? 0;
   let resumeAt = recovery?.seconds, position = resumeAt ?? 0;
-  let used = Boolean(recovery), replaced = false, retry;
+  let used = Boolean(recovery), retry, playerState;
+  const errors = musicErrorRecovery(recovery?.recovering === true && recovery.playing);
   const cancelRetry = () => { retry?.abort(); retry = undefined; };
   const snapshot = () => {
     if (!used) return;
-    return { videoId: tracks[track].videoId, seconds: live ? 0 : position, playing: wants || Boolean(retry), live, duration };
+    const playing = wants || Boolean(retry);
+    return { videoId: tracks[track].videoId, seconds: live ? 0 : position, playing, live, duration,
+      ...(playing && errors.pending && { recovering: true }) };
   };
 
   function announce(force = false) {
@@ -97,22 +101,30 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   }
   function dropFrame() {
     cancelRetry();
+    playerState = undefined;
+    errors.interrupt();
     clearInterval(beat); clearTimeout(limit); clearTimeout(stall);
     frame?.remove(); frame = undefined; ready = false; pending = undefined;
   }
   function fail(code) {
-    dropFrame();
     // 영상 오류는 곡을 바꾼 것이 아니다. 사용자가 듣던 곡의 위치와 길이를 남긴다.
     if (used) resumeAt = live ? 0 : position;
-    if (recoverErrors && code === 5 && wants && !document.hidden && !replaced) {
-      // 같은 지점에서 계속 실패해도 자동으로 교체하는 액자는 한 개뿐이다.
-      replaced = true;
-      return start();
+    const recover = recoverErrors && wants && !document.hidden && errors.begin(code);
+    if (recover && ready) {
+      // 새 액자는 첫 재생을 다시 차단할 수 있다. 사용자가 재생한 액자에서 같은 곡만 다시 불러온다.
+      playerState = undefined;
+      pending = live ? undefined : { to: resumeAt, until: Date.now() + 15000 };
+      allowRetry();
+      say('loading');
+      send('loadVideoById', { videoId: tracks[track].videoId, ...(!live && { startSeconds: resumeAt }) });
+      return watchStart();
     }
+    dropFrame();
+    if (recover) return start();
     failed = wants && !document.hidden;
     wants = false;
     if (!failed) say('paused');
-    else say(code === 5 ? 'retry' : 'error');
+    else say(code === 5 || code === '5' ? 'retry' : 'error');
   }
   /** 액자를 만든다. 액자가 답할 때까지 듣고 있다고 알린다. */
   function prepare() {
@@ -138,7 +150,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   }
   function playReady() {
     // 재생만 차단됐으면 이미 옮긴 위치를 다시 찾지 않는다.
-    if (resumeAt !== undefined && !live && pending?.to !== resumeAt) seek(resumeAt);
+    if (resumeAt !== undefined && !live && (pending?.to !== resumeAt || pending.offTarget)) seek(resumeAt);
     else send('playVideo');
   }
   function allowRetry() {
@@ -152,20 +164,25 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     for (const type of ['pointerup', 'keydown']) addEventListener(type, continuePlaying, { capture: true, signal: retry.signal });
   }
   function start() {
-    if (failed) replaced = false;
+    if (failed) errors.reset();
     used = true;
     if (resumeAt !== undefined) allowRetry();
     wants = true; failed = false; window.dispatchEvent(new CustomEvent('lq:music', { detail: 'player' })); say('loading'); prepare();
     if (ready) playReady();
+    watchStart();
+  }
+  function watchStart() {
     clearTimeout(stall); stall = setTimeout(() => { if (wants && ready && dock.dataset.playing !== 'true') { wants = false; say('retry'); } }, 6000);
   }
   function stop() {
     cancelRetry();
-    wants = failed = replaced = false;
+    wants = failed = false;
+    errors.reset();
     clearTimeout(stall); send('pauseVideo'); say('paused');
   }
   function seek(seconds) {
     if (live) return;
+    errors.interrupt();
     if (resumeAt !== undefined) {
       resumeAt = seconds;
       if (!wants || !ready) return show(seconds);
@@ -178,7 +195,8 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   }
   function choose(index) {
     wants ||= failed;
-    failed = replaced = false;
+    failed = false;
+    errors.reset();
     track = (index + tracks.length) % tracks.length;
     keep.set(TRACK, tracks[track].videoId);
     dropFrame();
@@ -188,8 +206,9 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   }
 
   function ended() {
+    if (!wants || document.hidden || seeking || resumeAt !== undefined) return;
     const next = musicNext(mode, track, tracks.length);
-    if (next < 0) { wants = false; choose(0); } else if (next === track && ready) { seek(0); send('playVideo'); } else choose(next);
+    if (next < 0) { wants = false; choose(0); } else if (next === track && ready) seek(0); else choose(next);
   }
   function setMode(id, tell) {
     mode = id; const label = modes.find(each => each[0] === id)[1];
@@ -210,25 +229,44 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
       applyMix();
       if (wants) playReady(); else say('idle');
     }
-    if (told.event === 'onAutoplayBlocked' && retry) { clearTimeout(stall); wants = false; say('retry'); return; }
+    if (told.event === 'onAutoplayBlocked' && retry) {
+      errors.interrupt();
+      clearTimeout(stall); wants = false; say('retry'); return;
+    }
     if (told.event === 'onError') return fail(told.info);
     const info = told.event === 'onStateChange' ? { playerState: told.info } : told.info;
     if (!info || typeof info !== 'object') return;
+    const previousState = playerState;
+    if (Number.isInteger(info.playerState)) {
+      playerState = info.playerState;
+      if (playerState !== 1) errors.interrupt();
+    }
     if (info.videoData) live = info.videoData.isLive === true;
     if (info.duration) duration = info.duration;
-    if (Number.isFinite(info.currentTime)) {
+    if (Number.isFinite(info.currentTime) && info.currentTime >= 0) {
       if (resumeAt !== undefined) {
-        // 액자가 차단과 함께 위치도 되돌리면 다음 입력 때 다시 옮긴다.
-        if (!wants && Math.abs(info.currentTime - resumeAt) > .5) pending = undefined;
+        // 차단 알림보다 먼저 0초를 받을 수도 있다. 마지막으로 확인한 위치가 다를 때만 다시 옮긴다.
+        if (pending) pending.offTarget = Math.abs(info.currentTime - pending.to) > .5;
       } else {
         // 옮긴 자리로 갈 때까지 액자는 옛 시각을 보낸다.
         if (pending && Math.abs(info.currentTime - pending.to) > 2 && Date.now() < pending.until) return;
-        pending = undefined; show(seeking ? +range.value : info.currentTime);
+        // 오류 직전의 0초 응답으로 마지막 정상 위치를 덮지 않는다.
+        // 직접 옮기거나 처음부터 반복할 때는 seek가 이미 위치를 바꿨다.
+        if (recoverErrors && !live && !seeking && info.currentTime < position) {
+          errors.interrupt();
+        } else {
+          pending = undefined;
+          show(seeking ? +range.value : info.currentTime);
+          if (errors.pending && !seeking && wants && !document.hidden && playerState === 1) {
+            errors.progress(info.currentTime, performance.now());
+          }
+        }
       }
     }
     if (Number.isInteger(info.playerState)) {
       const state = info.playerState;
-      if (state === 0) return ended();
+      // 종료 알림과 같은 상태를 담은 시각 보고가 연달아 와도 한 번만 반복한다.
+      if (state === 0 && previousState !== 0) return ended();
       if (state === 1) {
         if ((!wants && !retry) || document.hidden) return stop();
         wants = true;
