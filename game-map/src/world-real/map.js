@@ -214,7 +214,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (flyover) {
       cameras.release();
       relight();
-      await world.warmFlight(flyover.camera, flyover.target);
+      await world.warmFlight(flyover);
     } else if (battle) {
       relight();
       world.update(performance.now() / 1000, battle.camera, reduced, battle.target, false, battle.view);
@@ -393,7 +393,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
             if (flightTime < 0) flightTime = now;
             flyover.at((now - flightTime) / 1000);
           }
-          world.fly(flyover.camera, flyover.target);
+          world.fly(flyover.camera, flyover.target, now / 1000);
           world.film.render(world.scene, flyover.camera, 0, flyover.target);
           dirty = false;
         }
@@ -491,14 +491,21 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         cameras.adopt(camera, target, true);
         relight();
       },
-      enterFlight() {
+      async enterFlight() {
         if (!tiles?.flyover || flyover || battle) return;
-        flyover = makeFlyover(world.frame);
-        flightTime = undefined;
-        cameras.release();
-        resize();
-        relight();
-        dirty = true;
+        const next = makeFlyover(world.frame);
+        next.resize(stage.clientWidth, stage.clientHeight);
+        suspended = true;
+        try {
+          await world.warmFlight(next);
+          flyover = next;
+          flightTime = undefined;
+          cameras.release();
+          resize();
+          relight();
+          await firstFrame(renderer, world, next.camera);
+          dirty = true;
+        } finally { suspended = false; }
       },
       async stageBattle(center, progress) {
         const start = battleSite(center);

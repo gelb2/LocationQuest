@@ -15,7 +15,7 @@ export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom 
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
-export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, towerCamera, signal, anisotropy = 4, detail, windows, han, models, fetcher = fetch } = {}) {
+export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, towerCamera, signal, anisotropy = 4, detail, windows, han, models, flight, fetcher = fetch } = {}) {
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
   const { size, pitch } = meta.heights;
   if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
@@ -48,7 +48,7 @@ export async function loadFarGround(base, origin, { aim, overhead, overviewRadiu
   }
   const heights = Float32Array.from(raw, value => value / 10);
   const picture = await createImageBitmap(new Blob([image], { type: 'image/webp' }));
-  const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local, group.positionDelta), origin, { anisotropy, detail, windows, crop, han: river, models: landmarks?.models, terrain: opening?.terrain });
+  const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local, group.positionDelta), origin, { anisotropy, detail, windows, crop, han: river, models: landmarks?.models, terrain: opening?.terrain, flight });
   ground.opening = opening;
   ground.tower = tower;
   ground.local = local;
@@ -137,7 +137,7 @@ const heightAt = `
     return mix(mix(farHeight(node), farHeight(node + ivec2(1, 0)), part.x), mix(farHeight(node + ivec2(0, 1)), farHeight(node + ivec2(1, 1)), part.x), part.y);
   }`;
 
-export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, crop, han, models, terrain } = {}) {
+export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, crop, han, models, terrain, flight } = {}) {
   const { pitch } = meta.heights, size = terrain?.side ?? meta.heights.size;
   const field = new THREE.DataTexture(heights, size, size, THREE.RedFormat, THREE.FloatType);
   field.needsUpdate = true;
@@ -168,6 +168,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       ${heightAt}
       uniform vec2 farCorner;
       uniform float farSpan;
+      uniform bool farFlight;
       varying vec2 farWorld;
       varying float farOutside;
     ` + shader.vertexShader.replace('#include <beginnormal_vertex>', `
@@ -176,6 +177,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       ivec2 farNode = ivec2(round(farGrid));
       farOutside = any(lessThan(farGrid, vec2(0.))) || any(greaterThan(farGrid, vec2(farSize - 1.))) ? 1. : 0.;
       float farHere = farHeight(farNode);
+      vec2 edge = min(farGrid, farSize - 1. - farGrid);
+      if (farFlight) farHere *= smoothstep(0., 20., min(edge.x, edge.y));
       vec3 objectNormal = normalize(vec3(farHeight(farNode - ivec2(1, 0)) - farHeight(farNode + ivec2(1, 0)), 2. * farPitch,
         farHeight(farNode - ivec2(0, 1)) - farHeight(farNode + ivec2(0, 1))));
       vMapUv = (farWorld - farCorner) / farSpan;
@@ -185,6 +188,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       ${han ? hanMask : ''}
       uniform vec2 farAim;
       uniform float farInner, farOuter;
+      uniform bool farFlight;
       uniform sampler2D farDetail;
       varying vec2 farWorld;
       varying float farOutside;
@@ -198,8 +202,19 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       ${han ? `float green = smoothstep(.015, .11, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
       float gray = dot(diffuseColor.rgb, vec3(.28, .64, .08));
       diffuseColor.rgb = mix(diffuseColor.rgb, gray * vec3(.97, 1., .87), green * .33) * mix(.90, .76, green);` : ''}
-      diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);`);
+      diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);
+      if (farFlight) diffuseColor.rgb += vec3(.040, .047, .034);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (farFlight) totalEmissiveRadiance += diffuseColor.rgb * .33;');
   };
+  const extent = (size - 1) * pitch, aerialSegments = Math.ceil(size / 2), aerialPitch = extent / aerialSegments;
+  const aerialGround = flight ? new THREE.Mesh(
+    new THREE.PlaneGeometry(extent, extent, aerialSegments, aerialSegments).rotateX(-Math.PI / 2), material) : undefined;
+  if (aerialGround) {
+    aerialGround.name = 'Flight terrain';
+    aerialGround.position.set(first.x + extent / 2, 0, first.y + extent / 2);
+    aerialGround.layers.set(detailLayer);
+    aerialGround.frustumCulled = false;
+  }
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geometry, material);
   Object.assign(mesh, { frustumCulled: false, name: 'Far ground' });
@@ -301,7 +316,6 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       ${builtAt}
       uniform vec2 farAim;
       uniform float farInner, farOuter;
-      uniform bool farFlight;
       attribute vec4 farBox;
       attribute vec2 farSide;
       attribute vec3 farWall, farRoof;
@@ -323,9 +337,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       farPane = vec2((normal.x > .5 || normal.x < -.5 ? position.z * farSide.y : position.x * farSide.x) / 12.
         + fract(farBox.x), position.y * farBox.w / 9.6 + fract(farBox.y));` : ''}
     `).replace('#include <begin_vertex>', `
-      vec2 fromAim = abs(farBox.xy - farAim);
       float foot = farGround(farBox.xy) - 2.;
-      if (farFlight && max(fromAim.x, fromAim.y) > 3640.) foot -= 5.;
       vec3 transformed = vec3(farBox.x, foot, farBox.y) + position.x * farSide.x * farAlong + position.z * farSide.y * farAcross
         + vec3(0., position.y * (farBox.w + 2.), 0.);
     `);
@@ -393,10 +405,12 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   // The boxes stand in scene metres; the grid moves under them.
   const group = new THREE.Group();
   group.add(mesh, buildings, ridge);
+  if (aerialGround) group.add(aerialGround);
   group.visible = false;
 
   return {
     mesh: group,
+    flight: Boolean(aerialGround),
     /** Reach of the grid from where the camera looks. */
     reach: cells * pitch / 2,
     /** How far from the eye the farthest ridge is drawn, after it is drawn nearer along its sight line. */
@@ -408,7 +422,9 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       const aerial = flight || (han && !boxes.local && camera.userData.mapAerial === true);
       uniforms.farFlight.value = flight;
       group.visible = shown || ridges > 0;
-      mesh.visible = buildings.visible = shown;
+      mesh.visible = shown && !(flight && aerialGround);
+      buildings.visible = shown;
+      if (aerialGround) aerialGround.visible = shown && flight;
       ridge.visible = ridges > 0;
       if (!group.visible) return;
       const sx = first.x + Math.round((target.x - first.x) / pitch) * pitch;
@@ -429,8 +445,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       const shifted = !battle && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
       if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || shifted ||
           pickedFor.inner !== near || pickedFor.outer !== reach || pickedFor.cells !== mask ||
-          pickedFor.size !== size || pickedFor.aerial !== aerial) {
-        Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial });
+          pickedFor.size !== size || pickedFor.aerial !== aerial || pickedFor.flying !== flight) {
+        Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial, flying: flight });
         pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial);
       }
       uniforms.farAim.value.set(target.x, target.z);
@@ -443,6 +459,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     light(profile) { uniforms.farGlow.value = profile.glow * 3.6; },
     dispose() {
       for (const item of [geometry, material, box, boxMaterial, ridgeGeometry, ridgeMaterial, field, map]) item.dispose();
+      aerialGround?.geometry.dispose();
       picture.close?.();
     },
   };

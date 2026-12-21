@@ -655,10 +655,15 @@ export function startMappedExplorer(configuration, boot) {
     if(!chrome)return;
     const address=new URLSearchParams(location.search);
     if(boot&&!address.has('city')&&!address.has('battle')){
-      const show=()=>{
+      const show=async()=>{
         boot.returning(renderer);
-        renderer?.enterFlight?.();
-        if(renderer?.flyingOver)boot.ready(renderer);
+        try {
+          await renderer?.enterFlight?.();
+          if(renderer?.flyingOver)boot.ready(renderer);
+        } catch (error) {
+          boot.failed();
+          console.error(error);
+        }
       };
       if(battle)changeMode(false,true).then(show);
       else show();
