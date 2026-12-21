@@ -1,0 +1,199 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vite.config.js:3:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.3.6 building client environment for production...
+transforming...
+✓ 88 modules transformed.
+rendering chunks...
+computing gzip size...
+public/game-mode/index.html                     9.85 kB │ gzip:   2.82 kB
+public/game-mode/assets/index-DeOm23rQ.css     14.62 kB │ gzip:   3.83 kB
+public/game-mode/assets/index-CZMm4Kio.js   1,378.30 kB │ gzip: 380.67 kB
+
+✓ built in 455ms
+▲ Next.js 16.5.3 (Turbopack)
+✓ Running next.config.mjs took 22ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.5s
+  Running TypeScript ...
+  Finished TypeScript in 9.0s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/111) ...
+⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3000". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+  Generating static pages using 11 workers (27/111) 
+⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3000". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3000". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+  Generating static pages using 11 workers (55/111) 
+  Generating static pages using 11 workers (83/111) 
+✓ Generating static pages using 11 workers (111/111) in 679ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /.well-known/oauth-authorization-server
+├ ƒ /.well-known/oauth-protected-resource
+├ ƒ /.well-known/oauth-protected-resource/mcp
+├ ƒ /.well-known/oauth-protected-resource/mcp/operator
+├ ƒ /access
+├ ƒ /account
+├ ƒ /account/ai
+├ ƒ /account/connect
+├ ƒ /account/data
+├ ƒ /account/join
+├ ƒ /admin
+├ ƒ /admin/accounts
+├ ƒ /admin/ai-usage
+├ ƒ /admin/audit
+├ ƒ /admin/buildings
+├ ƒ /admin/buildings/item
+├ ƒ /admin/connect
+├ ƒ /admin/failures
+├ ƒ /admin/jobs
+├ ƒ /admin/login
+├ ƒ /admin/members
+├ ƒ /admin/members/[id]
+├ ƒ /admin/outcomes
+├ ƒ /admin/place-submissions
+├ ƒ /admin/place-submissions/[id]
+├ ƒ /admin/places
+├ ƒ /admin/places/[id]
+├ ƒ /admin/places/checks
+├ ƒ /admin/places/checks/[course]
+├ ƒ /admin/places/checks/differences
+├ ƒ /admin/programs
+├ ƒ /admin/quests
+├ ƒ /admin/quests/[id]
+├ ƒ /admin/quests/compose
+├ ƒ /admin/reports
+├ ƒ /admin/settings
+├ ƒ /admin/sources
+├ ƒ /admin/sources/[id]
+├ ƒ /admin/sources/candidates/[id]
+├ ƒ /admin/submissions
+├ ƒ /admin/submissions/[id]
+├ ƒ /admin/submissions/decided
+├ ƒ /admin/system
+├ ƒ /api/admin/accounts
+├ ƒ /api/admin/accounts/[id]/enrollment
+├ ƒ /api/admin/accounts/[id]/roles
+├ ƒ /api/admin/ai-connections
+├ ƒ /api/admin/audit
+├ ƒ /api/admin/buildings
+├ ƒ /api/admin/buildings/compare/[id]
+├ ƒ /api/admin/buildings/item
+├ ƒ /api/admin/buildings/photo/[id]
+├ ƒ /api/admin/buildings/publish
+├ ƒ /api/admin/buildings/reference
+├ ƒ /api/admin/buildings/restore
+├ ƒ /api/admin/buildings/rollback
+├ ƒ /api/admin/buildings/settings
+├ ƒ /api/admin/buildings/summary
+├ ƒ /api/admin/feature-checks/[id]/photo
+├ ƒ /api/admin/members/[id]/suspension
+├ ƒ /api/admin/place-outcomes
+├ ƒ /api/admin/place-submissions
+├ ƒ /api/admin/place-submissions/[submissionId]/review
+├ ƒ /api/admin/places/[id]/availability
+├ ƒ /api/admin/places/[id]/features
+├ ƒ /api/admin/places/[id]/features/[featureId]
+├ ƒ /api/admin/places/availability-batch
+├ ƒ /api/admin/programs
+├ ƒ /api/admin/programs/[id]/invites
+├ ƒ /api/admin/programs/[id]/invites/[inviteId]
+├ ƒ /api/admin/programs/[id]/participants
+├ ƒ /api/admin/quest-courses/[id]/availability
+├ ƒ /api/admin/quest-courses/[id]/edition
+├ ƒ /api/admin/quest-drafts
+├ ƒ /api/admin/quest-drafts/[id]
+├ ƒ /api/admin/quest-drafts/[id]/candidates
+├ ƒ /api/admin/quest-drafts/[id]/preview
+├ ƒ /api/admin/quest-drafts/[id]/publish
+├ ƒ /api/admin/quest-drafts/[id]/revisions
+├ ƒ /api/admin/reports/program
+├ ƒ /api/admin/session
+├ ƒ /api/admin/session/code
+├ ƒ /api/admin/session/end
+├ ƒ /api/admin/settings
+├ ƒ /api/admin/source-candidates/[id]
+├ ƒ /api/admin/source-candidates/draft
+├ ƒ /api/admin/sources
+├ ƒ /api/admin/sources/[id]/rechecks
+├ ƒ /api/admin/sources/compose
+├ ƒ /api/admin/sources/compose/draft
+├ ƒ /api/admin/submissions/[id]/inspection
+├ ƒ /api/admin/submissions/[id]/review
+├ ƒ /api/chat/answer
+├ ƒ /api/chat/tools
+├ ƒ /api/check
+├ ƒ /api/evidence/[fileId]/preview
+├ ƒ /api/failures
+├ ƒ /api/health
+├ ƒ /api/local-session
+├ ƒ /api/local-session/end
+├ ƒ /api/map/buildings/[city]/[...file]
+├ ƒ /api/me
+├ ƒ /api/me/ai-connections
+├ ƒ /api/me/ai-history
+├ ƒ /api/me/location
+├ ƒ /api/me/name
+├ ƒ /api/me/next
+├ ƒ /api/me/personal-courses
+├ ƒ /api/me/photos
+├ ƒ /api/me/places
+├ ƒ /api/me/record
+├ ƒ /api/oauth/authorize
+├ ƒ /api/oauth/consent
+├ ƒ /api/oauth/register
+├ ƒ /api/oauth/revoke
+├ ƒ /api/oauth/token
+├ ƒ /api/place-submissions
+├ ƒ /api/place-submissions/[submissionId]
+├ ƒ /api/places/[placeId]
+├ ƒ /api/programs/[id]/join
+├ ƒ /api/programs/join
+├ ƒ /api/quests/[issueId]
+├ ƒ /api/quests/[issueId]/capture-sessions
+├ ƒ /api/quests/[issueId]/capture-sessions/[sessionId]
+├ ƒ /api/quests/[issueId]/capture-sessions/[sessionId]/file
+├ ƒ /api/quests/[issueId]/expire
+├ ƒ /api/quests/[issueId]/skip
+├ ƒ /api/quests/[issueId]/submissions
+├ ƒ /api/rankings
+├ ƒ /api/rewards/[awardId]/claim
+├ ƒ /api/runs/[runId]/quests
+├ ƒ /api/runs/[runId]/race
+├ ƒ /api/session/callback
+├ ƒ /api/session/end
+├ ƒ /api/session/login
+├ ƒ /api/session/nickname
+├ ƒ /api/session/recover
+├ ƒ /api/session/signup
+├ ƒ /api/session/start
+├ ○ /apple-icon.png
+├ ƒ /chat
+├ ƒ /check
+├ ƒ /connect
+├ ○ /icon.svg
+├ ○ /licenses
+├ ƒ /location-terms
+├ ƒ /login
+├ ƒ /mcp
+├ ƒ /mcp/operator
+├ ƒ /places/report
+├ ƒ /privacy
+├ ƒ /quests/[issueId]
+├ ƒ /ranking
+├ ○ /robots.txt
+├ ƒ /runs/[runId]
+├ ƒ /signup
+├ ƒ /sitemap.xml
+└ ○ /visitor/[view]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

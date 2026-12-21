@@ -1,0 +1,11 @@
+TypeError: Cannot read properties of undefined (reading 'material')
+    at material (http://127.0.0.1:57831/game-map/assets/shadow-DHq1T9C9.js:1:1482)
+    at Object.v [as meshes] (http://127.0.0.1:57831/game-map/assets/units-DybC3cIu.js:4:587)
+    at v.next (<anonymous>)
+    at T (http://127.0.0.1:57831/game-map/assets/units-DybC3cIu.js:4:3701)
+    at E (http://127.0.0.1:57831/game-map/assets/units-DybC3cIu.js:4:4126)
+    at async Object.initial (http://127.0.0.1:57831/game-map/assets/units-DybC3cIu.js:4:4952)
+    at async Object.prepareGpu (http://127.0.0.1:57831/game-map/assets/battle-aX_mqg4N.js:204:42383)
+    at async Module.Vb (http://127.0.0.1:57831/game-map/assets/map-CXOVDd4X.js:1576:5297)
+    at async $ (http://127.0.0.1:57831/game-map/assets/explorer-CU7-yZfm.js:6:14926)
+{"clock":0,"ready":0,"wave":0,"faults":[]}

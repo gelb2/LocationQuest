@@ -1,0 +1,2474 @@
+TAP version 13
+# Subtest: 하늘 광고는 서울에서 ads=1이거나 도시 설정이 켜졌을 때만 켠다
+ok 1 - 하늘 광고는 서울에서 ads=1이거나 도시 설정이 켜졌을 때만 켠다
+  ---
+  duration_ms: 0.800917
+  type: 'test'
+  ...
+# Subtest: 업체별 비행선 판과 플래카드 크기, 시험 소재와 토큰
+ok 2 - 업체별 비행선 판과 플래카드 크기, 시험 소재와 토큰
+  ---
+  duration_ms: 1.858208
+  type: 'test'
+  ...
+# Subtest: 정한 거리에서 광고 면을 정면으로 보면 화면 1.5%를 넘는다(세로 390×574, 세로 시야각 57°)
+ok 3 - 정한 거리에서 광고 면을 정면으로 보면 화면 1.5%를 넘는다(세로 390×574, 세로 시야각 57°)
+  ---
+  duration_ms: 0.136125
+  type: 'test'
+  ...
+# Subtest: 경기장형 길: 가까운 다리는 카메라 앞을 곧게 가로지르고 일정 속도로 경유점을 돈다
+ok 4 - 경기장형 길: 가까운 다리는 카메라 앞을 곧게 가로지르고 일정 속도로 경유점을 돈다
+  ---
+  duration_ms: 3.350292
+  type: 'test'
+  ...
+# Subtest: 원 선회: 가장 가까운 호가 기준점을 지나고 일정 속도로 화면 오른쪽으로 돈다
+ok 5 - 원 선회: 가장 가까운 호가 기준점을 지나고 일정 속도로 화면 오른쪽으로 돈다
+  ---
+  duration_ms: 0.646833
+  type: 'test'
+  ...
+# Subtest: 노출: 기준을 2초 연속 채우면 한 건, 놓치면 처음부터, 토큰 하나에 한 건
+ok 6 - 노출: 기준을 2초 연속 채우면 한 건, 놓치면 처음부터, 토큰 하나에 한 건
+  ---
+  duration_ms: 0.55675
+  type: 'test'
+  ...
+# Subtest: DuskSortie 모형 파일: L 30과 C-130J의 근거리·원거리, m 단위 크기
+ok 7 - DuskSortie 모형 파일: L 30과 C-130J의 근거리·원거리, m 단위 크기
+  ---
+  duration_ms: 3.456167
+  type: 'test'
+  ...
+# Subtest: 지상 광고판 자리: 남산·종로에 실제 광고물·쉘터 광고 상자·교차로 전광판이 있고 모두 지도 조각 위에 선다
+ok 8 - 지상 광고판 자리: 남산·종로에 실제 광고물·쉘터 광고 상자·교차로 전광판이 있고 모두 지도 조각 위에 선다
+  ---
+  duration_ms: 145.297125
+  type: 'test'
+  ...
+# Subtest: 지상 전광판 간격 규칙: 외벽 전광판 80m, 옥상 전광판 150m 안에 둘이 서지 않고 전광판은 16:9
+ok 9 - 지상 전광판 간격 규칙: 외벽 전광판 80m, 옥상 전광판 150m 안에 둘이 서지 않고 전광판은 16:9
+  ---
+  duration_ms: 33.506708
+  type: 'test'
+  ...
+# Subtest: 지상 광고판 조각: 테두리·함체·기둥/브래킷/트러스·판, 전광판은 픽셀 격자, 쉘터는 판만
+ok 10 - 지상 광고판 조각: 테두리·함체·기둥/브래킷/트러스·판, 전광판은 픽셀 격자, 쉘터는 판만
+  ---
+  duration_ms: 9.987709
+  type: 'test'
+  ...
+# Subtest: 지상 광고판 소재·빛·판정 거리: 칸마다 시험 소재, 밤에 더 밝고, 정면 1.5%를 채우는 거리
+ok 11 - 지상 광고판 소재·빛·판정 거리: 칸마다 시험 소재, 밤에 더 밝고, 정면 1.5%를 채우는 거리
+  ---
+  duration_ms: 0.50375
+  type: 'test'
+  ...
+# Subtest: 강남대로 미디어폴: 세 면 기둥의 인도 쪽 두 면에 9:16 광고, 자리 파일에 강남역 구역이 있으면 18기·36면이 120° 벌어져 선다
+ok 12 - 강남대로 미디어폴: 세 면 기둥의 인도 쪽 두 면에 9:16 광고, 자리 파일에 강남역 구역이 있으면 18기·36면이 120° 벌어져 선다
+  ---
+  duration_ms: 89.12
+  type: 'test'
+  ...
+# Subtest: 미리 세운 명소 모형은 브라우저가 세우는 모형과 바이트까지 같다
+ok 13 - 미리 세운 명소 모형은 브라우저가 세우는 모형과 바이트까지 같다
+  ---
+  duration_ms: 18781.798
+  type: 'test'
+  ...
+# Subtest: 건물 값이 다르면 미리 세운 모형을 쓰지 않는다
+ok 14 - 건물 값이 다르면 미리 세운 모형을 쓰지 않는다
+  ---
+  duration_ms: 80.140709
+  type: 'test'
+  ...
+# Subtest: 서울의 모든 조각에 건물 설정이 있고, 지도에 있는 조각은 구역 하나에만 든다
+ok 15 - 서울의 모든 조각에 건물 설정이 있고, 지도에 있는 조각은 구역 하나에만 든다
+  ---
+  duration_ms: 17678.006625
+  type: 'test'
+  ...
+# Subtest: 셋째 정류장 뒤에 바꾼 길은 방문 장소와 앞쪽 첫 경유지 전의 구간을 건너뛴다
+ok 16 - 셋째 정류장 뒤에 바꾼 길은 방문 장소와 앞쪽 첫 경유지 전의 구간을 건너뛴다
+  ---
+  duration_ms: 4.264958
+  type: 'test'
+  ...
+# Subtest: 직접 몰며 핵심 경유지 반경을 지나면 정지 없이 한 번 기록한다
+ok 17 - 직접 몰며 핵심 경유지 반경을 지나면 정지 없이 한 번 기록한다
+  ---
+  duration_ms: 15.451542
+  type: 'test'
+  ...
+# Subtest: 장소에는 허용한 여섯 칸만 있고 서울의 세 길은 신림동에서 끝난다
+ok 18 - 장소에는 허용한 여섯 칸만 있고 서울의 세 길은 신림동에서 끝난다
+  ---
+  duration_ms: 1.795791
+  type: 'test'
+  ...
+# Subtest: 저장소의 서울 도로망에서 세 길이 이어지고 긴 길의 최적화 순서를 재현한다
+ok 19 - 저장소의 서울 도로망에서 세 길이 이어지고 긴 길의 최적화 순서를 재현한다
+  ---
+  duration_ms: 2698.239708
+  type: 'test'
+  ...
+# Subtest: 지나가는 곳은 도로에서 반경에 처음 닿는 곳까지 잇는다
+ok 20 - 지나가는 곳은 도로에서 반경에 처음 닿는 곳까지 잇는다
+  ---
+  duration_ms: 0.262291
+  type: 'test'
+  ...
+# Subtest: 경유지 추가·삭제·순서 변경을 해도 신림동을 맨 뒤에 둔다
+ok 21 - 경유지 추가·삭제·순서 변경을 해도 신림동을 맨 뒤에 둔다
+  ---
+  duration_ms: 0.119792
+  type: 'test'
+  ...
+# Subtest: 첫 바퀴는 중간, 미방문이 남으면 가장 많은 길, 전부 다녀오면 바퀴마다 다른 길을 고른다
+ok 22 - 첫 바퀴는 중간, 미방문이 남으면 가장 많은 길, 전부 다녀오면 바퀴마다 다른 길을 고른다
+  ---
+  duration_ms: 0.317167
+  type: 'test'
+  ...
+# Subtest: 반경과 정지 시간을 지키며 장소별 방문과 바퀴 수를 복원한다
+ok 23 - 반경과 정지 시간을 지키며 장소별 방문과 바퀴 수를 복원한다
+  ---
+  duration_ms: 0.376208
+  type: 'test'
+  ...
+# Subtest: 신림동 조기 진입은 고리를 늘리지 않고 최종 기록은 재기동을 기다린다
+ok 24 - 신림동 조기 진입은 고리를 늘리지 않고 최종 기록은 재기동을 기다린다
+  ---
+  duration_ms: 0.284083
+  type: 'test'
+  ...
+# Subtest: 복귀는 을지로만 지정하고 로그와 경로 줄을 모두 마치면 다음 길로 출발한다
+ok 25 - 복귀는 을지로만 지정하고 로그와 경로 줄을 모두 마치면 다음 길로 출발한다
+  ---
+  duration_ms: 0.334041
+  type: 'test'
+  ...
+# Subtest: 경로를 다시 고르면 이전 계산은 무시하고 선택한 순서와 km를 보낸다
+ok 26 - 경로를 다시 고르면 이전 계산은 무시하고 선택한 순서와 km를 보낸다
+  ---
+  duration_ms: 0.195459
+  type: 'test'
+  ...
+# Subtest: 시작 기록, 정차 시간에 맞춘 장소 기록, 보류한 전투 기록, 이동 기억 순서
+ok 27 - 시작 기록, 정차 시간에 맞춘 장소 기록, 보류한 전투 기록, 이동 기억 순서
+  ---
+  duration_ms: 6.685208
+  type: 'test'
+  ...
+# Subtest: 격파를 4초 단위로 묶고 네 기까지 이름을 표시한다
+ok 28 - 격파를 4초 단위로 묶고 네 기까지 이름을 표시한다
+  ---
+  duration_ms: 0.83175
+  type: 'test'
+  ...
+# Subtest: 장소 기록의 앞과 끝에 발생한 격파를 장소 기록 뒤 한 줄로 묶는다
+ok 29 - 장소 기록의 앞과 끝에 발생한 격파를 장소 기록 뒤 한 줄로 묶는다
+  ---
+  duration_ms: 0.892042
+  type: 'test'
+  ...
+# Subtest: 뉴스 발생 시각, 550ms 깨짐, CBC 뒤 끼어들기
+ok 30 - 뉴스 발생 시각, 550ms 깨짐, CBC 뒤 끼어들기
+  ---
+  duration_ms: 1.658542
+  type: 'test'
+  ...
+# Subtest: 워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 차례대로 답한다
+ok 31 - 워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 차례대로 답한다
+  ---
+  duration_ms: 58.95
+  type: 'test'
+  ...
+# Subtest: 다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한다
+ok 32 - 다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한다
+  ---
+  duration_ms: 119.221959
+  type: 'test'
+  ...
+# Subtest: 장소 무전은 우선순위를 적용하고 22초 간격으로 대기 후 표시한다
+ok 33 - 장소 무전은 우선순위를 적용하고 22초 간격으로 대기 후 표시한다
+  ---
+  duration_ms: 6.777125
+  type: 'test'
+  ...
+# Subtest: 전투 무전 간격, 예외, 끊기는 원문과 잡음
+ok 34 - 전투 무전 간격, 예외, 끊기는 원문과 잡음
+  ---
+  duration_ms: 0.634458
+  type: 'test'
+  ...
+# Subtest: 신림동 두 갈래, 첫 을지로 복귀에서 모든 장 열기, 둘째 고리에서 3단계 무전
+ok 35 - 신림동 두 갈래, 첫 을지로 복귀에서 모든 장 열기, 둘째 고리에서 3단계 무전
+  ---
+  duration_ms: 3.174916
+  type: 'test'
+  ...
+# Subtest: 신림동 반경 경계에서 짧은 길의 결손 세 장을 회수한 뒤 8장을 연다
+ok 36 - 신림동 반경 경계에서 짧은 길의 결손 세 장을 회수한 뒤 8장을 연다
+  ---
+  duration_ms: 4.782167
+  type: 'test'
+  ...
+# Subtest: 부분 회수는 이미 간 통과 장소와 열린 장을 건너뛴다
+ok 37 - 부분 회수는 이미 간 통과 장소와 열린 장을 건너뛴다
+  ---
+  duration_ms: 0.532459
+  type: 'test'
+  ...
+# Subtest: 회수 중 전투를 다시 열어도 5~7장을 8장보다 먼저 연다
+ok 38 - 회수 중 전투를 다시 열어도 5~7장을 8장보다 먼저 연다
+  ---
+  duration_ms: 0.334791
+  type: 'test'
+  ...
+# Subtest: 재기동 뒤 전투를 다시 열어도 을지로 진입에서 열람을 이어 간다
+ok 39 - 재기동 뒤 전투를 다시 열어도 을지로 진입에서 열람을 이어 간다
+  ---
+  duration_ms: 0.64925
+  type: 'test'
+  ...
+# Subtest: 이전 기록에서 이미 열린 장과 읽던 위치를 보존한다
+ok 40 - 이전 기록에서 이미 열린 장과 읽던 위치를 보존한다
+  ---
+  duration_ms: 0.169584
+  type: 'test'
+  ...
+# Subtest: 을지로 첫 스캔과 두 복귀의 원문, 장 해제와 경로의 출력 순서를 재생한다
+ok 41 - 을지로 첫 스캔과 두 복귀의 원문, 장 해제와 경로의 출력 순서를 재생한다
+  ---
+  duration_ms: 0.965167
+  type: 'test'
+  ...
+# Subtest: 을지로 기록과 자동 경로 줄의 마지막 글자를 쓴 뒤 각각 신호를 보낸다
+ok 42 - 을지로 기록과 자동 경로 줄의 마지막 글자를 쓴 뒤 각각 신호를 보낸다
+  ---
+  duration_ms: 0.154958
+  type: 'test'
+  ...
+# Subtest: 4회차부터 회차 번호와 커서를 표시하고 다음 경로 블록에서 커서를 끝낸다
+ok 43 - 4회차부터 회차 번호와 커서를 표시하고 다음 경로 블록에서 커서를 끝낸다
+  ---
+  duration_ms: 0.251291
+  type: 'test'
+  ...
+# Subtest: 한강과 다리별 기록은 전투 중 한 번씩 표시한다
+ok 44 - 한강과 다리별 기록은 전투 중 한 번씩 표시한다
+  ---
+  duration_ms: 0.914292
+  type: 'test'
+  ...
+# Subtest: 저장한 방문·스캔·고리·열람 위치와 무전을 복구하고 모르는 값을 거른다
+ok 45 - 저장한 방문·스캔·고리·열람 위치와 무전을 복구하고 모르는 값을 거른다
+  ---
+  duration_ms: 0.642334
+  type: 'test'
+  ...
+# Subtest: 법정동에 속한 구와 시작 좌표를 현재 지도 틀에서 찾는다
+ok 46 - 법정동에 속한 구와 시작 좌표를 현재 지도 틀에서 찾는다
+  ---
+  duration_ms: 2089.253917
+  type: 'test'
+  ...
+# Subtest: 광주의 건물은 모두 부술 수 있다
+ok 47 - 광주의 건물은 모두 부술 수 있다
+  ---
+  duration_ms: 12703.730125
+  type: 'test'
+  ...
+# Subtest: 첫 시점과 명령은 뒤쪽 각도를 쓰고 자동 조종은 시점을 돌리지 않는다
+ok 48 - 첫 시점과 명령은 뒤쪽 각도를 쓰고 자동 조종은 시점을 돌리지 않는다
+  ---
+  duration_ms: 1.925125
+  type: 'test'
+  ...
+# Subtest: 흔들림과 지면을 피하는 각도는 시점 거리를 바꾸지 않는다
+ok 49 - 흔들림과 지면을 피하는 각도는 시점 거리를 바꾸지 않는다
+  ---
+  duration_ms: 0.533542
+  type: 'test'
+  ...
+# Subtest: 등록한 명령의 두 번째 방향에서 확정한다
+ok 50 - 등록한 명령의 두 번째 방향에서 확정한다
+  ---
+  duration_ms: 2.74775
+  type: 'test'
+  ...
+# Subtest: 탭을 떼도 메뉴가 남고 방향을 누른 채 떼면 미완료 명령을 취소한다
+ok 51 - 탭을 떼도 메뉴가 남고 방향을 누른 채 떼면 미완료 명령을 취소한다
+  ---
+  duration_ms: 0.307208
+  type: 'test'
+  ...
+# Subtest: 무기별 목록은 손을 떼도 방향 입력을 받다가 닫힌다
+ok 52 - 무기별 목록은 손을 떼도 방향 입력을 받다가 닫힌다
+  ---
+  duration_ms: 0.5635
+  type: 'test'
+  ...
+# Subtest: 3초가 지나고 조작 중인 사람이 없을 때만 조작을 숨긴다
+ok 53 - 3초가 지나고 조작 중인 사람이 없을 때만 조작을 숨긴다
+  ---
+  duration_ms: 0.335833
+  type: 'test'
+  ...
+# Subtest: 화면과 지도 밖의 점을 같은 방위의 테두리에 붙인다
+ok 54 - 화면과 지도 밖의 점을 같은 방위의 테두리에 붙인다
+  ---
+  duration_ms: 2.259542
+  type: 'test'
+  ...
+# Subtest: 가까운 순서로 한 변에 여섯까지 놓고 12px 간격과 HUD 자리를 지킨다
+ok 55 - 가까운 순서로 한 변에 여섯까지 놓고 12px 간격과 HUD 자리를 지킨다
+  ---
+  duration_ms: 2.729792
+  type: 'test'
+  ...
+# Subtest: 공중과 지상 색을 구별하고 네 모양을 적의 방향에 맞춰 돌린다
+ok 56 - 공중과 지상 색을 구별하고 네 모양을 적의 방향에 맞춰 돌린다
+  ---
+  duration_ms: 1.303
+  type: 'test'
+  ...
+# Subtest: 화살촉은 28px 안쪽에서 화면별 크기로 닫힌 세모를 그리며 조준 중에 깜박인다
+ok 57 - 화살촉은 28px 안쪽에서 화면별 크기로 닫힌 세모를 그리며 조준 중에 깜박인다
+  ---
+  duration_ms: 0.544709
+  type: 'test'
+  ...
+# Subtest: 락온 화살촉은 먼저 자리를 차지하고 마지막에 그린다
+ok 58 - 락온 화살촉은 먼저 자리를 차지하고 마지막에 그린다
+  ---
+  duration_ms: 0.247667
+  type: 'test'
+  ...
+# Subtest: 시야에 걸린 건물은 모든 면이 옅어지고 잠깐 시야를 벗어나도 깜박이지 않는다
+ok 59 - 시야에 걸린 건물은 모든 면이 옅어지고 잠깐 시야를 벗어나도 깜박이지 않는다
+  ---
+  duration_ms: 2.713583
+  type: 'test'
+  ...
+# Subtest: 서울 법정동과 광주 건물 지번의 여섯 위치를 같은 격자에서 읽는다
+ok 60 - 서울 법정동과 광주 건물 지번의 여섯 위치를 같은 격자에서 읽는다
+  ---
+  duration_ms: 317.624709
+  type: 'test'
+  ...
+# Subtest: 동 경계에서 40m를 넘기기 전에는 이름을 유지하고 반 초마다 확인한다
+ok 61 - 동 경계에서 40m를 넘기기 전에는 이름을 유지하고 반 초마다 확인한다
+  ---
+  duration_ms: 0.666875
+  type: 'test'
+  ...
+# Subtest: 다른 법정동으로 계산된 경로가 있을 때만 다음 동 이름을 보인다
+ok 62 - 다른 법정동으로 계산된 경로가 있을 때만 다음 동 이름을 보인다
+  ---
+  duration_ms: 0.146625
+  type: 'test'
+  ...
+# Subtest: 큰 지도의 이름이 겹치면 넓은 동과 탱크 옆의 이름을 남긴다
+ok 63 - 큰 지도의 이름이 겹치면 넓은 동과 탱크 옆의 이름을 남긴다
+  ---
+  duration_ms: 0.751958
+  type: 'test'
+  ...
+# Subtest: 큰 지도는 세로 화면에도 탱크와 목적지를 담고 경유 순서로 거리를 적는다
+ok 64 - 큰 지도는 세로 화면에도 탱크와 목적지를 담고 경유 순서로 거리를 적는다
+  ---
+  duration_ms: 0.233541
+  type: 'test'
+  ...
+# Subtest: 하단 줄은 정류장 스캔 중에 현재 장소만 표시하고 같은 이름을 화살표로 잇지 않는다
+ok 65 - 하단 줄은 정류장 스캔 중에 현재 장소만 표시하고 같은 이름을 화살표로 잇지 않는다
+  ---
+  duration_ms: 1.021916
+  type: 'test'
+  ...
+# Subtest: 차체 앞 좌우 100도에서 가까운 표적을 잡고 직접 조종할 때는 뒤도 본다
+ok 66 - 차체 앞 좌우 100도에서 가까운 표적을 잡고 직접 조종할 때는 뒤도 본다
+  ---
+  duration_ms: 0.681916
+  type: 'test'
+  ...
+# Subtest: 가림과 더 가까운 적에 관계없이 표적을 유지하고 유효 조건을 잃으면 다시 고른다
+ok 67 - 가림과 더 가까운 적에 관계없이 표적을 유지하고 유효 조건을 잃으면 다시 고른다
+  ---
+  duration_ms: 0.180167
+  type: 'test'
+  ...
+# Subtest: 거리가 같으면 ID 순서로 넘기고 마지막에서 처음으로 돌아온다
+ok 68 - 거리가 같으면 ID 순서로 넘기고 마지막에서 처음으로 돌아온다
+  ---
+  duration_ms: 0.069709
+  type: 'test'
+  ...
+# Subtest: 다른 후보가 없으면 놓고 새 후보가 들어오거나 버튼을 다시 눌렀을 때 고른다
+ok 69 - 다른 후보가 없으면 놓고 새 후보가 들어오거나 버튼을 다시 눌렀을 때 고른다
+  ---
+  duration_ms: 0.060125
+  type: 'test'
+  ...
+# Subtest: 바꿀 적은 사격 방침과 조종 범위를 따르고 실제 전환만 기록한다
+ok 70 - 바꿀 적은 사격 방침과 조종 범위를 따르고 실제 전환만 기록한다
+  ---
+  duration_ms: 0.07775
+  type: 'test'
+  ...
+# Subtest: 주포 사거리와 양끝을 적용하고 R은 사거리 안에서만 돈다
+ok 71 - 주포 사거리와 양끝을 적용하고 R은 사거리 안에서만 돈다
+  ---
+  duration_ms: 0.071875
+  type: 'test'
+  ...
+# Subtest: 해제 거리 밖에 1.5초가 이어져야 놓고 다시 사거리에 들어오면 잡는다
+ok 72 - 해제 거리 밖에 1.5초가 이어져야 놓고 다시 사거리에 들어오면 잡는다
+  ---
+  duration_ms: 0.141959
+  type: 'test'
+  ...
+# Subtest: 바깥 표적은 사거리 안의 적으로 바로 갈아탄다
+ok 73 - 바깥 표적은 사거리 안의 적으로 바로 갈아탄다
+  ---
+  duration_ms: 0.045959
+  type: 'test'
+  ...
+# Subtest: 포 각도 한계가 4초 이어지면 다른 적을 잡고 놓은 적을 3초 뺀다
+ok 74 - 포 각도 한계가 4초 이어지면 다른 적을 잡고 놓은 적을 3초 뺀다
+  ---
+  duration_ms: 0.199834
+  type: 'test'
+  ...
+# Subtest: 표식의 상태와 간격, 선의 끝, 흰 글자 구간을 계산한다
+ok 75 - 표식의 상태와 간격, 선의 끝, 흰 글자 구간을 계산한다
+  ---
+  duration_ms: 0.73975
+  type: 'test'
+  ...
+# Subtest: 표식은 화면의 짧은 변을 따라 커지고 배율에 상한과 하한이 있다
+ok 76 - 표식은 화면의 짧은 변을 따라 커지고 배율에 상한과 하한이 있다
+  ---
+  duration_ms: 0.091417
+  type: 'test'
+  ...
+# Subtest: 작은 R까지 창 왼쪽에 놓고 화살표에는 붙이지 않는다
+ok 77 - 작은 R까지 창 왼쪽에 놓고 화살표에는 붙이지 않는다
+  ---
+  duration_ms: 0.096625
+  type: 'test'
+  ...
+# Subtest: 긴 표적 이름까지 창의 왼쪽으로 옮기고 자리가 좁으면 두 창 아래에 둔다
+ok 78 - 긴 표적 이름까지 창의 왼쪽으로 옮기고 자리가 좁으면 두 창 아래에 둔다
+  ---
+  duration_ms: 0.108084
+  type: 'test'
+  ...
+# Subtest: 화면 밖 화살표는 두 창의 가장자리를 지나 표적을 가리킨다
+ok 79 - 화면 밖 화살표는 두 창의 가장자리를 지나 표적을 가리킨다
+  ---
+  duration_ms: 0.0765
+  type: 'test'
+  ...
+# Subtest: 화면 높이의 12%부터 4순위로 내리고 화염방사기는 뺀다
+ok 80 - 화면 높이의 12%부터 4순위로 내리고 화염방사기는 뺀다
+  ---
+  duration_ms: 0.082
+  type: 'test'
+  ...
+# Subtest: 적 모형의 투영 높이를 화면에서 재고 카메라 뒤의 적을 구분한다
+ok 81 - 적 모형의 투영 높이를 화면에서 재고 카메라 뒤의 적을 구분한다
+  ---
+  duration_ms: 1.096666
+  type: 'test'
+  ...
+# Subtest: 중계는 2초 동안 같은 순위를 버리고 높은 순위부터 받는다
+ok 82 - 중계는 2초 동안 같은 순위를 버리고 높은 순위부터 받는다
+  ---
+  duration_ms: 0.149875
+  type: 'test'
+  ...
+# Subtest: 2초가 지나면 이어지던 추적을 새 요청처럼 다시 넣지 않는다
+ok 83 - 2초가 지나면 이어지던 추적을 새 요청처럼 다시 넣지 않는다
+  ---
+  duration_ms: 0.089875
+  type: 'test'
+  ...
+# Subtest: 놓은 표적을 중계하고 있으면 2초가 되기 전에도 새 표적으로 바꾼다
+ok 84 - 놓은 표적을 중계하고 있으면 2초가 되기 전에도 새 표적으로 바꾼다
+  ---
+  duration_ms: 0.031083
+  type: 'test'
+  ...
+# Subtest: 4순위는 부포 표적부터 비추고 주포 표적만 남아도 창을 연다
+ok 85 - 4순위는 부포 표적부터 비추고 주포 표적만 남아도 창을 연다
+  ---
+  duration_ms: 0.0375
+  type: 'test'
+  ...
+# Subtest: 4순위를 비추면 새 발사 없이 이어지던 1~3순위도 바로 받는다
+ok 86 - 4순위를 비추면 새 발사 없이 이어지던 1~3순위도 바로 받는다
+  ---
+  duration_ms: 0.053625
+  type: 'test'
+  ...
+# Subtest: 조준이 사라지면 2초가 지나기 전에도 0.3초 뒤 가리고 조준하면 다시 연다
+ok 87 - 조준이 사라지면 2초가 지나기 전에도 0.3초 뒤 가리고 조준하면 다시 연다
+  ---
+  duration_ms: 0.03675
+  type: 'test'
+  ...
+# Subtest: 격파 후 폭발 0.8초와 OFFLINE 2초를 이어서 내보낸다
+ok 88 - 격파 후 폭발 0.8초와 OFFLINE 2초를 이어서 내보낸다
+  ---
+  duration_ms: 0.034958
+  type: 'test'
+  ...
+# Subtest: 이미 비추고 있는 적이 있어도 락온한 적을 같은 시각에 바로 비춘다
+ok 89 - 이미 비추고 있는 적이 있어도 락온한 적을 같은 시각에 바로 비춘다
+  ---
+  duration_ms: 0.033416
+  type: 'test'
+  ...
+# Subtest: 유닛은 두 화소 문턱 각각의 겹친 구간에서 단계를 유지한다
+ok 90 - 유닛은 두 화소 문턱 각각의 겹친 구간에서 단계를 유지한다
+  ---
+  duration_ms: 16.620917
+  type: 'test'
+  ...
+# Subtest: 거리 문턱 사이를 오가도 가까운 단계와 먼 단계가 유지된다
+ok 91 - 거리 문턱 사이를 오가도 가까운 단계와 먼 단계가 유지된다
+  ---
+  duration_ms: 0.115333
+  type: 'test'
+  ...
+# Subtest: 거리 단계를 바꿀 때 0.25초 동안 두 모형이 화면 점을 나눠 쓴다
+ok 92 - 거리 단계를 바꿀 때 0.25초 동안 두 모형이 화면 점을 나눠 쓴다
+  ---
+  duration_ms: 0.085417
+  type: 'test'
+  ...
+# Subtest: 도로망 압축은 음수 좌표, 물 윤곽과 링크 종류를 보존한다
+ok 93 - 도로망 압축은 음수 좌표, 물 윤곽과 링크 종류를 보존한다
+  ---
+  duration_ms: 0.843584
+  type: 'test'
+  ...
+# Subtest: 운영에서 압축이 풀린 서울 도로망과 정적 서버의 gzip 파일이 같은 남산 경로를 낸다
+ok 94 - 운영에서 압축이 풀린 서울 도로망과 정적 서버의 gzip 파일이 같은 남산 경로를 낸다
+  ---
+  duration_ms: 1443.148042
+  type: 'test'
+  ...
+# Subtest: 시작점이 도로에서 600m 밖이면 가장 가까운 마른 도로부터 탄다
+ok 95 - 시작점이 도로에서 600m 밖이면 가장 가까운 마른 도로부터 탄다
+  ---
+  duration_ms: 0.331
+  type: 'test'
+  ...
+# Subtest: 한남대로 남쪽 차로는 상판으로 오르고 옆의 낮은 길은 높이를 유지한다
+ok 96 - 한남대로 남쪽 차로는 상판으로 오르고 옆의 낮은 길은 높이를 유지한다
+  ---
+  duration_ms: 72.546417
+  type: 'test'
+  ...
+# Subtest: 광주의 네 목적지까지 경안천 시작 자리에서 도로망이 이어진다
+ok 97 - 광주의 네 목적지까지 경안천 시작 자리에서 도로망이 이어진다
+  ---
+  duration_ms: 115.764333
+  type: 'test'
+  ...
+# Subtest: 지도와 주소는 방문 순서를 지키고 도시 밖 좌표를 거른다
+ok 98 - 지도와 주소는 방문 순서를 지키고 도시 밖 좌표를 거른다
+  ---
+  duration_ms: 0.245375
+  type: 'test'
+  ...
+# Subtest: 이동 마지막 입력 뒤 3초에 자동 조종을 잇고 직접 모드를 유지한다
+ok 99 - 이동 마지막 입력 뒤 3초에 자동 조종을 잇고 직접 모드를 유지한다
+  ---
+  duration_ms: 0.0805
+  type: 'test'
+  ...
+# Subtest: A*는 다리, 1.5km 우회 차이, 끊긴 다리와 한강 다리를 구별한다
+ok 100 - A*는 다리, 1.5km 우회 차이, 끊긴 다리와 한강 다리를 구별한다
+  ---
+  duration_ms: 0.323792
+  type: 'test'
+  ...
+# Subtest: 물속에서 절반 속도로 1.5초 동안 3.5m 잠긴다
+ok 101 - 물속에서 절반 속도로 1.5초 동안 3.5m 잠긴다
+  ---
+  duration_ms: 0.224334
+  type: 'test'
+  ...
+# Subtest: 물가의 마른 궤도가 차체를 받치고 흙탕물과 자국이 정해진 시간에 가라앉는다
+ok 102 - 물가의 마른 궤도가 차체를 받치고 흙탕물과 자국이 정해진 시간에 가라앉는다
+  ---
+  duration_ms: 0.327834
+  type: 'test'
+  ...
+# Subtest: 을지로와 홍대에서 시작하는 세 길의 경유지와 실제 도로 거리가 다르다
+ok 103 - 을지로와 홍대에서 시작하는 세 길의 경유지와 실제 도로 거리가 다르다
+  ---
+  duration_ms: 1275.93075
+  type: 'test'
+  ...
+# Subtest: 10초 전의 남은 초를 표시하고 조작 뒤 자동 출발을 멈춘다
+ok 104 - 10초 전의 남은 초를 표시하고 조작 뒤 자동 출발을 멈춘다
+  ---
+  duration_ms: 0.190209
+  type: 'test'
+  ...
+# Subtest: 이전 출발점과 경로를 읽고 처음부터를 고르면 방문만 비운다
+ok 105 - 이전 출발점과 경로를 읽고 처음부터를 고르면 방문만 비운다
+  ---
+  duration_ms: 0.797125
+  type: 'test'
+  ...
+# Subtest: 전투 한 번에 8초 이상 간격으로 세 번만 0.9배까지 줄인다
+ok 106 - 전투 한 번에 8초 이상 간격으로 세 번만 0.9배까지 줄인다
+  ---
+  duration_ms: 0.89125
+  type: 'test'
+  ...
+# Subtest: 줄여도 늦은 장이 그대로면 멈추고 마지막 값을 다음 전투에서 쓴다
+ok 107 - 줄여도 늦은 장이 그대로면 멈추고 마지막 값을 다음 전투에서 쓴다
+  ---
+  duration_ms: 36.722084
+  type: 'test'
+  ...
+# Subtest: 큰 화면은 화소를 줄여 열고, 휴대전화는 그대로 연다
+ok 108 - 큰 화면은 화소를 줄여 열고, 휴대전화는 그대로 연다
+  ---
+  duration_ms: 0.129875
+  type: 'test'
+  ...
+# Subtest: 전투를 다시 열 때 정상 속도의 배율을 한 단계씩 되찾는다
+ok 109 - 전투를 다시 열 때 정상 속도의 배율을 한 단계씩 되찾는다
+  ---
+  duration_ms: 0.253667
+  type: 'test'
+  ...
+# Subtest: 도로 등장 후보는 구역과 높이를 보존하고 다른 구역의 길은 조회하지 않는다
+ok 110 - 도로 등장 후보는 구역과 높이를 보존하고 다른 구역의 길은 조회하지 않는다
+  ---
+  duration_ms: 1.514583
+  type: 'test'
+  ...
+# Subtest: 서울의 구역마다 시작 자리가 있고, 적힌 자리는 자료에서 고른 그 자리다
+ok 111 - 서울의 구역마다 시작 자리가 있고, 적힌 자리는 자료에서 고른 그 자리다
+  ---
+  duration_ms: 20475.694291
+  type: 'test'
+  ...
+# Subtest: 시작 자리는 넓은 길 위이고, 물·건물·다리·고가 아래가 아니다
+ok 112 - 시작 자리는 넓은 길 위이고, 물·건물·다리·고가 아래가 아니다
+  ---
+  duration_ms: 2610.085459
+  type: 'test'
+  ...
+# Subtest: 한강을 건너는 다리는 모두 부서지지 않는 목록에 있다
+ok 113 - 한강을 건너는 다리는 모두 부서지지 않는 목록에 있다
+  ---
+  duration_ms: 64930.08225
+  type: 'test'
+  ...
+# Subtest: 다른 다리와 고가는 지금 규칙대로 부서진다
+ok 114 - 다른 다리와 고가는 지금 규칙대로 부서진다
+  ---
+  duration_ms: 76.483042
+  type: 'test'
+  ...
+# Subtest: 고가는 빈틈없이 칸으로 나뉘고 상판의 높이를 따라간다
+ok 115 - 고가는 빈틈없이 칸으로 나뉘고 상판의 높이를 따라간다
+  ---
+  duration_ms: 35.455708
+  type: 'test'
+  ...
+# Subtest: 길 위를 덮은 땅속 상가는 전투에서 세우지 않는다
+ok 116 - 길 위를 덮은 땅속 상가는 전투에서 세우지 않는다
+  ---
+  duration_ms: 41.03825
+  type: 'test'
+  ...
+# Subtest: 사전 그리기는 실제 인스턴스와 첫 트리스를 제출하고 실패한 뒤에도 상태를 되돌린다
+ok 117 - 사전 그리기는 실제 인스턴스와 첫 트리스를 제출하고 실패한 뒤에도 상태를 되돌린다
+  ---
+  duration_ms: 3.399542
+  type: 'test'
+  ...
+# Subtest: 그림자 사전 그리기는 일반 메쉬와 인스턴스에 맞는 깊이 재질을 쓴다
+ok 118 - 그림자 사전 그리기는 일반 메쉬와 인스턴스에 맞는 깊이 재질을 쓴다
+  ---
+  duration_ms: 1.2035
+  type: 'test'
+  ...
+# Subtest: 웨이브 편성, 두 무리의 크기, 6단계 상한
+ok 119 - 웨이브 편성, 두 무리의 크기, 6단계 상한
+  ---
+  duration_ms: 4.941917
+  type: 'test'
+  ...
+# Subtest: 둘째 무리는 첫 무리의 절반 미만 또는 20초 뒤에 나온다
+ok 120 - 둘째 무리는 첫 무리의 절반 미만 또는 20초 뒤에 나온다
+  ---
+  duration_ms: 0.563167
+  type: 'test'
+  ...
+# Subtest: 24기 상한과 배치 실패 뒤 재시도
+ok 121 - 24기 상한과 배치 실패 뒤 재시도
+  ---
+  duration_ms: 0.087417
+  type: 'test'
+  ...
+# Subtest: 좁은 도로에서 중전차를 기다리는 동안 헬기부터 등장한다
+ok 122 - 좁은 도로에서 중전차를 기다리는 동안 헬기부터 등장한다
+  ---
+  duration_ms: 0.109334
+  type: 'test'
+  ...
+# Subtest: 진행 번호는 6을 지나도 계속 오르고 난이도는 6으로 고정한다
+ok 123 - 진행 번호는 6을 지나도 계속 오르고 난이도는 6으로 고정한다
+  ---
+  duration_ms: 0.198709
+  type: 'test'
+  ...
+# Subtest: 같은 씨앗은 같은 편성을 만들고 첫 전차 셋의 나라가 다르다
+ok 124 - 같은 씨앗은 같은 편성을 만들고 첫 전차 셋의 나라가 다르다
+  ---
+  duration_ms: 202.507125
+  type: 'test'
+  ...
+# Subtest: 다음 편성을 먼저 정하고 준비가 끝난 무리를 한 틱에 보낸다
+ok 125 - 다음 편성을 먼저 정하고 준비가 끝난 무리를 한 틱에 보낸다
+  ---
+  duration_ms: 0.551125
+  type: 'test'
+  ...
+# Subtest: 전투를 켠 지도만 건물마다 버텍스 구간을 남긴다
+ok 126 - 전투를 켠 지도만 건물마다 버텍스 구간을 남긴다
+  ---
+  duration_ms: 111.620041
+  type: 'test'
+  ...
+# Subtest: 주인이 없는 것은 구간을 남기지 않는다
+ok 127 - 주인이 없는 것은 구간을 남기지 않는다
+  ---
+  duration_ms: 70.574416
+  type: 'test'
+  ...
+# Subtest: 층에서 자른 벽은 넓이와 창의 높이가 그대로다
+ok 128 - 층에서 자른 벽은 넓이와 창의 높이가 그대로다
+  ---
+  duration_ms: 2.69125
+  type: 'test'
+  ...
+# Subtest: 조각은 자기 원점을 기준으로 선다
+ok 129 - 조각은 자기 원점을 기준으로 선다
+  ---
+  duration_ms: 0.947125
+  type: 'test'
+  ...
+# Subtest: 작은 건물은 닿자마자 깨지고, 클수록 오래 밀어야 한다
+ok 130 - 작은 건물은 닿자마자 깨지고, 클수록 오래 밀어야 한다
+  ---
+  duration_ms: 0.307583
+  type: 'test'
+  ...
+# Subtest: 앞차가 서 있으면 부딪히지 않고 그 뒤에 선다
+ok 131 - 앞차가 서 있으면 부딪히지 않고 그 뒤에 선다
+  ---
+  duration_ms: 8.578542
+  type: 'test'
+  ...
+# Subtest: 우회로는 막힌 곳을 지나지 않고, 길이 없으면 없다고 한다
+ok 132 - 우회로는 막힌 곳을 지나지 않고, 길이 없으면 없다고 한다
+  ---
+  duration_ms: 0.635167
+  type: 'test'
+  ...
+# Subtest: 차의 난수는 차 이름과 씨앗에서만 나온다
+ok 133 - 차의 난수는 차 이름과 씨앗에서만 나온다
+  ---
+  duration_ms: 0.354583
+  type: 'test'
+  ...
+# Subtest: 밟힌 차는 납작하고 판이 이어져 있으며, 밟은 방향에 맞는 모양을 고른다
+ok 134 - 밟힌 차는 납작하고 판이 이어져 있으며, 밟은 방향에 맞는 모양을 고른다
+  ---
+  duration_ms: 1362.874333
+  type: 'test'
+  ...
+# Subtest: 건물 설정은 통신이 한 번 끊겨도 다시 받는다
+ok 135 - 건물 설정은 통신이 한 번 끊겨도 다시 받는다
+  ---
+  duration_ms: 105.778417
+  type: 'test'
+  ...
+# Subtest: 받지 못한 조각과 모형은 기억하지 않고 다음에 다시 받는다
+ok 136 - 받지 못한 조각과 모형은 기억하지 않고 다음에 다시 받는다
+  ---
+  duration_ms: 1.043125
+  type: 'test'
+  ...
+# Subtest: 없는 파일은 한 번만 묻는다
+ok 137 - 없는 파일은 한 번만 묻는다
+  ---
+  duration_ms: 2.009292
+  type: 'test'
+  ...
+# Subtest: 설정의 층수·높이·윤곽·지붕이 건물 값에 걸리고 나머지는 item.settings에 둔다
+ok 138 - 설정의 층수·높이·윤곽·지붕이 건물 값에 걸리고 나머지는 item.settings에 둔다
+  ---
+  duration_ms: 0.959
+  type: 'test'
+  ...
+# Subtest: 설정이 없으면 건물을 그대로 둔다
+ok 139 - 설정이 없으면 건물을 그대로 둔다
+  ---
+  duration_ms: 0.176208
+  type: 'test'
+  ...
+# Subtest: 지붕 모양은 건물 값의 flat, pitched, hanok으로 옮긴다
+ok 140 - 지붕 모양은 건물 값의 flat, pitched, hanok으로 옮긴다
+  ---
+  duration_ms: 0.077375
+  type: 'test'
+  ...
+# Subtest: 지도 자료와 함께 실린 설정을 읽고, 없으면 빈 설정이다
+ok 141 - 지도 자료와 함께 실린 설정을 읽고, 없으면 빈 설정이다
+  ---
+  duration_ms: 134.95375
+  type: 'test'
+  ...
+# Subtest: 설정은 지도 자료 옆의 파일을 바로 읽는다: 없는 주소를 부르지 않는다
+ok 142 - 설정은 지도 자료 옆의 파일을 바로 읽는다: 없는 주소를 부르지 않는다
+  ---
+  duration_ms: 15.690542
+  type: 'test'
+  ...
+# Subtest: keep가 붙은 건물은 윤곽도 값도 그대로다
+ok 143 - keep가 붙은 건물은 윤곽도 값도 그대로다
+  ---
+  duration_ms: 1.411792
+  type: 'test'
+  ...
+# Subtest: 실제 사용 기록: 모듈을 못 불러오면 모든 건물이 일반 건물이고 fallback이 module이다
+ok 144 - 실제 사용 기록: 모듈을 못 불러오면 모든 건물이 일반 건물이고 fallback이 module이다
+  ---
+  duration_ms: 0.424583
+  type: 'test'
+  ...
+# Subtest: 지도 자료 옆에 싣는 설정 파일이 있으면 형식 1.6의 범위 안에 든다
+ok 145 - 지도 자료 옆에 싣는 설정 파일이 있으면 형식 1.6의 범위 안에 든다
+  ---
+  duration_ms: 11071.986917
+  type: 'test'
+  ...
+# Subtest: 입구 벽 번호 k는 지도의 k+1이고 차양은 entrance.canopy가 켠다
+ok 146 - 입구 벽 번호 k는 지도의 k+1이고 차양은 entrance.canopy가 켠다
+  ---
+  duration_ms: 0.367459
+  type: 'test'
+  ...
+# Subtest: 10cm 안의 이웃한 점은 하나로 하고 닫힌 윤곽을 유지한다
+ok 147 - 10cm 안의 이웃한 점은 하나로 하고 닫힌 윤곽을 유지한다
+  ---
+  duration_ms: 1.165458
+  type: 'test'
+  ...
+# Subtest: 작업자가 낸 벽의 배열은 되살린 geometry의 속성과 하나도 빠짐없이 같다
+ok 148 - 작업자가 낸 벽의 배열은 되살린 geometry의 속성과 하나도 빠짐없이 같다
+  ---
+  duration_ms: 1103.792958
+  type: 'test'
+  ...
+# Subtest: 부품 모형 id는 parts:<해시 12자>일 때만 해시를 낸다
+ok 149 - 부품 모형 id는 parts:<해시 12자>일 때만 해시를 낸다
+  ---
+  duration_ms: 0.330833
+  type: 'test'
+  ...
+# Subtest: 부품 모형이 건물 윤곽 위에 지오메트리를 만든다
+ok 150 - 부품 모형이 건물 윤곽 위에 지오메트리를 만든다
+  ---
+  duration_ms: 14121.745625
+  type: 'test'
+  ...
+# Subtest: 모형만 있는 발행 목록은 새 마감 목록을 읽지 않는다
+ok 151 - 모형만 있는 발행 목록은 새 마감 목록을 읽지 않는다
+  ---
+  duration_ms: 0.174917
+  type: 'test'
+  ...
+# Subtest: 평화의전당 설정 파일의 모형이 건물 윤곽 위에 그려진다
+ok 152 - 평화의전당 설정 파일의 모형이 건물 윤곽 위에 그려진다
+  ---
+  duration_ms: 851.241875
+  type: 'test'
+  ...
+# Subtest: every region records its raw files, commands and the scene they made
+ok 153 - every region records its raw files, commands and the scene they made
+  ---
+  duration_ms: 223.771958
+  type: 'test'
+  ...
+# Subtest: each raw file says where it comes from and where it is kept
+ok 154 - each raw file says where it comes from and where it is kept
+  ---
+  duration_ms: 0.191375
+  type: 'test'
+  ...
+# Subtest: the place pictures taken in midday light exist
+ok 155 - the place pictures taken in midday light exist
+  ---
+  duration_ms: 0.2225
+  type: 'test'
+  ...
+# Subtest: the address picks the city: unknown or missing is Gwangju, a Seoul region without a city is Seoul
+ok 156 - the address picks the city: unknown or missing is Gwangju, a Seoul region without a city is Seoul
+  ---
+  duration_ms: 1.706417
+  type: 'test'
+  ...
+# Subtest: each key opens its city in 3D at the address the map reads
+ok 157 - each key opens its city in 3D at the address the map reads
+  ---
+  duration_ms: 0.532709
+  type: 'test'
+  ...
+# Subtest: on the paused site the header names the two cities and 내 코스, and keeps the sound key
+ok 158 - on the paused site the header names the two cities and 내 코스, and keeps the sound key
+  ---
+  duration_ms: 0.290417
+  type: 'test'
+  ...
+# Subtest: the address opens the city it names, the city of its region, or Gwangju
+ok 159 - the address opens the city it names, the city of its region, or Gwangju
+  ---
+  duration_ms: 0.611083
+  type: 'test'
+  ...
+# Subtest: the tiles of Seoul have negative numbers, and their names take two characters a square
+ok 160 - the tiles of Seoul have negative numbers, and their names take two characters a square
+  ---
+  duration_ms: 10.483917
+  type: 'test'
+  ...
+# Subtest: 좌표의 음수와 0, 소수 자릿수, 한글, 긴 이동을 바이트 단위로 복원한다
+ok 161 - 좌표의 음수와 0, 소수 자릿수, 한글, 긴 이동을 바이트 단위로 복원한다
+  ---
+  duration_ms: 0.763167
+  type: 'test'
+  ...
+# Subtest: 종로 조각은 서버 압축 해제와 직접 해제, 확대 재사용 때 원본 해시를 확인한다
+ok 162 - 종로 조각은 서버 압축 해제와 직접 해제, 확대 재사용 때 원본 해시를 확인한다
+  ---
+  duration_ms: 584.626917
+  type: 'test'
+  ...
+# Subtest: every 동대문 building model builds on its outline without throwing
+ok 163 - every 동대문 building model builds on its outline without throwing
+  ---
+  duration_ms: 553.121292
+  type: 'test'
+  ...
+# Subtest: cars cross the map on streets and never through a building
+ok 164 - cars cross the map on streets and never through a building
+  ---
+  duration_ms: 1749.731
+  type: 'test'
+  ...
+# Subtest: every tile of the city gets its drives, none on a tile without wide streets
+ok 165 - every tile of the city gets its drives, none on a tile without wide streets
+  ---
+  duration_ms: 9399.760958
+  type: 'test'
+  ...
+# Subtest: wall props hang outside their walls, never inside a building that stands higher
+ok 166 - wall props hang outside their walls, never inside a building that stands higher
+  ---
+  duration_ms: 8445.283125
+  type: 'test'
+  ...
+# Subtest: the ground floor of a shop front carries no window props
+ok 167 - the ground floor of a shop front carries no window props
+  ---
+  duration_ms: 1104.76625
+  type: 'test'
+  ...
+# Subtest: a cut window gets parts no wider than what shows, and a ribbon of glass gets a sill, a head and mullions
+ok 168 - a cut window gets parts no wider than what shows, and a ribbon of glass gets a sill, a head and mullions
+  ---
+  duration_ms: 509.294333
+  type: 'test'
+  ...
+# Subtest: the props shown around a close camera stay within their reach and leave out what is behind it
+ok 169 - the props shown around a close camera stay within their reach and leave out what is behind it
+  ---
+  duration_ms: 25.210542
+  type: 'test'
+  ...
+# Subtest: 확인해 고친 건물이 실려 있는 조각과 설정에 그대로 있다
+ok 170 - 확인해 고친 건물이 실려 있는 조각과 설정에 그대로 있다
+  ---
+  duration_ms: 652.259333
+  type: 'test'
+  ...
+# Subtest: 이름이 같은 건물에는 잇고 다른 건물과 안에 든 시설은 잇지 않는다
+ok 171 - 이름이 같은 건물에는 잇고 다른 건물과 안에 든 시설은 잇지 않는다
+  ---
+  duration_ms: 3.805791
+  type: 'test'
+  ...
+# Subtest: 해체를 마친 구역의 블록은 조각 안으로 잘리고 안팎이 갈린다
+ok 172 - 해체를 마친 구역의 블록은 조각 안으로 잘리고 안팎이 갈린다
+  ---
+  duration_ms: 2.057916
+  type: 'test'
+  ...
+# Subtest: 전용 모형 cheongnyangni-station.json은 한도 안의 올바른 메시를 낸다
+ok 173 - 전용 모형 cheongnyangni-station.json은 한도 안의 올바른 메시를 낸다
+  ---
+  duration_ms: 781.124
+  type: 'test'
+  ...
+# Subtest: 전용 모형 jungnang-library.json은 한도 안의 올바른 메시를 낸다
+ok 174 - 전용 모형 jungnang-library.json은 한도 안의 올바른 메시를 낸다
+  ---
+  duration_ms: 211.595083
+  type: 'test'
+  ...
+# Subtest: 전용 모형 kyunghee-medical.json은 한도 안의 올바른 메시를 낸다
+ok 175 - 전용 모형 kyunghee-medical.json은 한도 안의 올바른 메시를 낸다
+  ---
+  duration_ms: 492.676917
+  type: 'test'
+  ...
+# Subtest: 전용 모형 peace-hall.json은 한도 안의 올바른 메시를 낸다
+ok 176 - 전용 모형 peace-hall.json은 한도 안의 올바른 메시를 낸다
+  ---
+  duration_ms: 1014.552125
+  type: 'test'
+  ...
+# Subtest: 전용 모형 seongbuk-library.json은 한도 안의 올바른 메시를 낸다
+ok 177 - 전용 모형 seongbuk-library.json은 한도 안의 올바른 메시를 낸다
+  ---
+  duration_ms: 28.527583
+  type: 'test'
+  ...
+# Subtest: 전용 모형 sky-l65-a.json은 한도 안의 올바른 메시를 낸다
+ok 178 - 전용 모형 sky-l65-a.json은 한도 안의 올바른 메시를 낸다
+  ---
+  duration_ms: 315.934666
+  type: 'test'
+  ...
+# Subtest: 전용 모형 sky-l65-b.json은 한도 안의 올바른 메시를 낸다
+ok 179 - 전용 모형 sky-l65-b.json은 한도 안의 올바른 메시를 낸다
+  ---
+  duration_ms: 128.505708
+  type: 'test'
+  ...
+# Subtest: 전용 모형 sky-l65-c.json은 한도 안의 올바른 메시를 낸다
+ok 180 - 전용 모형 sky-l65-c.json은 한도 안의 올바른 메시를 낸다
+  ---
+  duration_ms: 48.406167
+  type: 'test'
+  ...
+# Subtest: 전용 모형 sky-l65-d.json은 한도 안의 올바른 메시를 낸다
+ok 181 - 전용 모형 sky-l65-d.json은 한도 안의 올바른 메시를 낸다
+  ---
+  duration_ms: 202.682833
+  type: 'test'
+  ...
+# Subtest: 전용 모형 sky-l65-mall.json은 한도 안의 올바른 메시를 낸다
+ok 182 - 전용 모형 sky-l65-mall.json은 한도 안의 올바른 메시를 낸다
+  ---
+  duration_ms: 262.12425
+  type: 'test'
+  ...
+# Subtest: the far ground holds the three files it names, each named by its hash and of its size
+ok 183 - the far ground holds the three files it names, each named by its hash and of its size
+  ---
+  duration_ms: 6.431125
+  type: 'test'
+  ...
+# Subtest: the far ground covers every tile and its heights match the tiles where they lie
+ok 184 - the far ground covers every tile and its heights match the tiles where they lie
+  ---
+  duration_ms: 5.808333
+  type: 'test'
+  ...
+# Subtest: every building of a tile has a box of its size at its place
+ok 185 - every building of a tile has a box of its size at its place
+  ---
+  duration_ms: 1591.880167
+  type: 'test'
+  ...
+# Subtest: Seoul district packs preserve every height and the visible buildings including their colours
+ok 186 - Seoul district packs preserve every height and the visible buildings including their colours
+  ---
+  duration_ms: 1237.817208
+  type: 'test'
+  ...
+# Subtest: 서울 두 구역의 모든 촬영 지점에서 먼 건물 조각을 고르고 민씨 가옥 주변의 원본을 대조한다
+ok 187 - 서울 두 구역의 모든 촬영 지점에서 먼 건물 조각을 고르고 민씨 가옥 주변의 원본을 대조한다
+  ---
+  duration_ms: 595.578625
+  type: 'test'
+  ...
+# Subtest: 잠실·신천·방이와 남산 남쪽 조각의 건물은 서울 전체 원거리 자료에도 들어 있다
+ok 188 - 잠실·신천·방이와 남산 남쪽 조각의 건물은 서울 전체 원거리 자료에도 들어 있다
+  ---
+  duration_ms: 197.295375
+  type: 'test'
+  ...
+# Subtest: footbridge stairs fit the ground at the end of the run
+ok 189 - footbridge stairs fit the ground at the end of the run
+  ---
+  duration_ms: 0.384958
+  type: 'test'
+  ...
+# Subtest: footbridges add one mesh with stairs beyond both ends and skip older tiles
+ok 190 - footbridges add one mesh with stairs beyond both ends and skip older tiles
+  ---
+  duration_ms: 113.16875
+  type: 'test'
+  ...
+# Subtest: distant tree and shadow programs emit valid decimal literals at the near transition
+ok 191 - distant tree and shadow programs emit valid decimal literals at the near transition
+  ---
+  duration_ms: 1.070875
+  type: 'test'
+  ...
+# Subtest: each named tower stands on its GIS outline, reaches its register height and leaves no broken vertex
+ok 192 - each named tower stands on its GIS outline, reaches its register height and leaves no broken vertex
+  ---
+  duration_ms: 575.64025
+  type: 'test'
+  ...
+# Subtest: every GIS building number a Seoul model asks for is on a Seoul tile
+ok 193 - every GIS building number a Seoul model asks for is on a Seoul tile
+  ---
+  duration_ms: 9809.988125
+  type: 'test'
+  ...
+# Subtest: the landmarks of Jamsil stand on their tiles, in place of the plain buildings recorded there
+ok 194 - the landmarks of Jamsil stand on their tiles, in place of the plain buildings recorded there
+  ---
+  duration_ms: 935.902458
+  type: 'test'
+  ...
+# Subtest: the tile west of Jamsil gives its outline of the stadium away
+ok 195 - the tile west of Jamsil gives its outline of the stadium away
+  ---
+  duration_ms: 13.030333
+  type: 'test'
+  ...
+# Subtest: every named building of 종로·광화문 stands once, in place of the records on its outline
+ok 196 - every named building of 종로·광화문 stands once, in place of the records on its outline
+  ---
+  duration_ms: 1327.669875
+  type: 'test'
+  ...
+# Subtest: 광화문광장 has its terrace, both 해치, the white palace wall, the fountain floor, the instruments and the turtle ship
+ok 197 - 광화문광장 has its terrace, both 해치, the white palace wall, the fountain floor, the instruments and the turtle ship
+  ---
+  duration_ms: 0.880625
+  type: 'test'
+  ...
+# Subtest: the statues and the spring are built of shaped parts with no broken vertex
+ok 198 - the statues and the spring are built of shaped parts with no broken vertex
+  ---
+  duration_ms: 254.400833
+  type: 'test'
+  ...
+# Subtest: 세종문화회관과 광화문광장은 주변 건물의 간판 대신 해당 건물과 광장을 촬영한다
+ok 199 - 세종문화회관과 광화문광장은 주변 건물의 간판 대신 해당 건물과 광장을 촬영한다
+  ---
+  duration_ms: 371.355083
+  type: 'test'
+  ...
+# Subtest: 광화문 월대의 중앙 계단은 양옆 서수상 사이로 열린다
+ok 200 - 광화문 월대의 중앙 계단은 양옆 서수상 사이로 열린다
+  ---
+  duration_ms: 347.215833
+  type: 'test'
+  ...
+# Subtest: 포장 광장 두 곳과 분수, 월대에서 잔디를 제외한다
+ok 201 - 포장 광장 두 곳과 분수, 월대에서 잔디를 제외한다
+  ---
+  duration_ms: 0.490083
+  type: 'test'
+  ...
+# Subtest: 서울도서관 미션은 시청 모형의 옛 청사 시계탑 앞에서 찍는다
+ok 202 - 서울도서관 미션은 시청 모형의 옛 청사 시계탑 앞에서 찍는다
+  ---
+  duration_ms: 163.933917
+  type: 'test'
+  ...
+# Subtest: 종로 건물의 정점·마감·삼각형은 한 조각씩 모아 그려도 일반 부품과 일치한다
+ok 203 - 종로 건물의 정점·마감·삼각형은 한 조각씩 모아 그려도 일반 부품과 일치한다
+  ---
+  duration_ms: 1689.592375
+  type: 'test'
+  ...
+# Subtest: 대학로예술극장 도착 시 별도 간판을 만들지 않고 공연장 모형을 촬영한다
+ok 204 - 대학로예술극장 도착 시 별도 간판을 만들지 않고 공연장 모형을 촬영한다
+  ---
+  duration_ms: 186.98075
+  type: 'test'
+  ...
+# Subtest: route stops remain ordered and reachable in both maps
+ok 205 - route stops remain ordered and reachable in both maps
+  ---
+  duration_ms: 0.950958
+  type: 'test'
+  ...
+# Subtest: the walking route crosses the river on the bridge deck
+ok 206 - the walking route crosses the river on the bridge deck
+  ---
+  duration_ms: 0.265458
+  type: 'test'
+  ...
+# Subtest: the two terrain banks meet the published river points without reversed faces
+ok 207 - the two terrain banks meet the published river points without reversed faces
+  ---
+  duration_ms: 186.258333
+  type: 'test'
+  ...
+# Subtest: the shipped GLB contains deck materials, valid pennant weights and its motion clip
+ok 208 - the shipped GLB contains deck materials, valid pennant weights and its motion clip
+  ---
+  duration_ms: 3.321583
+  type: 'test'
+  ...
+# Subtest: the projected route changes height at each ramp edge and deck crest
+ok 209 - the projected route changes height at each ramp edge and deck crest
+  ---
+  duration_ms: 0.208417
+  type: 'test'
+  ...
+# Subtest: projected ground depth resolves the park tree pair that world Z reverses
+ok 210 - projected ground depth resolves the park tree pair that world Z reverses
+  ---
+  duration_ms: 0.076042
+  type: 'test'
+  ...
+# Subtest: the 3D route follows the exported deck rather than the design equation
+ok 211 - the 3D route follows the exported deck rather than the design equation
+  ---
+  duration_ms: 959.510042
+  type: 'test'
+  ...
+# Subtest: shipped KTX2 textures match their reproducible inputs receipt
+ok 212 - shipped KTX2 textures match their reproducible inputs receipt
+  ---
+  duration_ms: 93.059583
+  type: 'test'
+  ...
+# Subtest: river wave mesh subdivides the channel without shifting its banks
+ok 213 - river wave mesh subdivides the channel without shifting its banks
+  ---
+  duration_ms: 8.670584
+  type: 'test'
+  ...
+# Subtest: day and dusk project their ground shadow away from the sun
+ok 214 - day and dusk project their ground shadow away from the sun
+  ---
+  duration_ms: 0.441
+  type: 'test'
+  ...
+# Subtest: pixel wall material lights the sun-facing plane and clamps highlights
+ok 215 - pixel wall material lights the sun-facing plane and clamps highlights
+  ---
+  duration_ms: 0.155667
+  type: 'test'
+  ...
+# Subtest: bounded shore foam stays in the river and away from the bridge
+ok 216 - bounded shore foam stays in the river and away from the bridge
+  ---
+  duration_ms: 16.885375
+  type: 'test'
+  ...
+# Subtest: locating on the tiled Gwangju map draws a walk with the tile road and bridge heights
+ok 217 - locating on the tiled Gwangju map draws a walk with the tile road and bridge heights
+  ---
+  duration_ms: 1236.082
+  type: 'test'
+  ...
+# Subtest: N Seoul Tower keeps the four recessed glass rows and the full mast in one mesh
+ok 218 - N Seoul Tower keeps the four recessed glass rows and the full mast in one mesh
+  ---
+  duration_ms: 239.492167
+  type: 'test'
+  ...
+# Subtest: Namsan board clips the city at the tower and fits the cut faces on either screen
+ok 219 - Namsan board clips the city at the tower and fits the cut faces on either screen
+  ---
+  duration_ms: 264.09625
+  type: 'test'
+  ...
+# Subtest: N Seoul Tower close view clears terrain and fits the mast and the whole plaza
+ok 220 - N Seoul Tower close view clears terrain and fits the mast and the whole plaza
+  ---
+  duration_ms: 321.309708
+  type: 'test'
+  ...
+# Subtest: the opening 2D view keeps all of the Gwanghwamun label on screen
+ok 221 - the opening 2D view keeps all of the Gwanghwamun label on screen
+  ---
+  duration_ms: 176.781208
+  type: 'test'
+  ...
+# Subtest: Gwangju starts at the existing 2D center and zoom even where it has featured places
+ok 222 - Gwangju starts at the existing 2D center and zoom even where it has featured places
+  ---
+  duration_ms: 234.44975
+  type: 'test'
+  ...
+# Subtest: Namsan summit furniture and station stay within the 110k triangle limit
+ok 223 - Namsan summit furniture and station stay within the 110k triangle limit
+  ---
+  duration_ms: 942.2255
+  type: 'test'
+  ...
+# Subtest: Palgakjeong visitors remain on the paved surface outside the steps
+ok 224 - Palgakjeong visitors remain on the paved surface outside the steps
+  ---
+  duration_ms: 153.488042
+  type: 'test'
+  ...
+# Subtest: 조각을 그린 뒤에도 받은 자료를 재사용한다 (압축 자료)
+ok 225 - 조각을 그린 뒤에도 받은 자료를 재사용한다 (압축 자료)
+  ---
+  duration_ms: 161.883584
+  type: 'test'
+  ...
+# Subtest: 조각을 그린 뒤에도 받은 자료를 재사용한다 (서버가 푼 자료)
+ok 226 - 조각을 그린 뒤에도 받은 자료를 재사용한다 (서버가 푼 자료)
+  ---
+  duration_ms: 50.828042
+  type: 'test'
+  ...
+# Subtest: 남산과 종로는 지도 목록 없이 열 때 빈 둘레를 건물 자료로 넘기지 않는다
+ok 227 - 남산과 종로는 지도 목록 없이 열 때 빈 둘레를 건물 자료로 넘기지 않는다
+  ---
+  duration_ms: 41.017542
+  type: 'test'
+  ...
+# Subtest: the scene loader checks the bytes and keeps the display point bound to its sourced bridge
+ok 228 - the scene loader checks the bytes and keeps the display point bound to its sourced bridge
+  ---
+  duration_ms: 144.750666
+  type: 'test'
+  ...
+# Subtest: the loader rejects a layer changed in transit, even when the length is unchanged
+ok 229 - the loader rejects a layer changed in transit, even when the length is unchanged
+  ---
+  duration_ms: 85.413541
+  type: 'test'
+  ...
+# Subtest: the loader also rejects a layer that is one byte too large
+ok 230 - the loader also rejects a layer that is one byte too large
+  ---
+  duration_ms: 129.88525
+  type: 'test'
+  ...
+# Subtest: elevation is sampled on the same two planes as the Three.js ground grid
+ok 231 - elevation is sampled on the same two planes as the Three.js ground grid
+  ---
+  duration_ms: 0.123125
+  type: 'test'
+  ...
+# Subtest: both water and land meshes exclude holes and face upward
+ok 232 - both water and land meshes exclude holes and face upward
+  ---
+  duration_ms: 52.736166
+  type: 'test'
+  ...
+# Subtest: 이웃 물 조각은 분할 수가 달라도 같은 높이로 맞물린다
+ok 233 - 이웃 물 조각은 분할 수가 달라도 같은 높이로 맞물린다
+  ---
+  duration_ms: 2.412208
+  type: 'test'
+  ...
+# Subtest: water shore effects omit shared water boundaries and the crop line
+ok 234 - water shore effects omit shared water boundaries and the crop line
+  ---
+  duration_ms: 288.872875
+  type: 'test'
+  ...
+# Subtest: changing place after a close view preserves the overview angle and clears terrain
+ok 235 - changing place after a close view preserves the overview angle and clears terrain
+  ---
+  duration_ms: 149.817167
+  type: 'test'
+  ...
+# Subtest: terrain materials keep separate repeatable fields for soil, stones, grass and current
+ok 236 - terrain materials keep separate repeatable fields for soil, stones, grass and current
+  ---
+  duration_ms: 129.213334
+  type: 'test'
+  ...
+# Subtest: object contacts preserve courtyards, tree bases and dry bridge approaches
+ok 237 - object contacts preserve courtyards, tree bases and dry bridge approaches
+  ---
+  duration_ms: 98.638875
+  type: 'test'
+  ...
+# Subtest: Songjeong Bridge rails follow its crossing even though the official deck is wide
+ok 238 - Songjeong Bridge rails follow its crossing even though the official deck is wide
+  ---
+  duration_ms: 144.310791
+  type: 'test'
+  ...
+# Subtest: Songjeong rail contact shadows cover each post and stay on the rendered deck
+ok 239 - Songjeong rail contact shadows cover each post and stay on the rendered deck
+  ---
+  duration_ms: 151.392791
+  type: 'test'
+  ...
+# Subtest: the bank material spans the actual edge from submerged to terrain height
+ok 240 - the bank material spans the actual edge from submerged to terrain height
+  ---
+  duration_ms: 14.022042
+  type: 'test'
+  ...
+# Subtest: sparse specular points stay on window glass or the exposed top of bridge rails
+ok 241 - sparse specular points stay on window glass or the exposed top of bridge rails
+  ---
+  duration_ms: 224.249833
+  type: 'test'
+  ...
+# Subtest: sunlight projects from upper left in the default 3D cameras
+ok 242 - sunlight projects from upper left in the default 3D cameras
+  ---
+  duration_ms: 3.836375
+  type: 'test'
+  ...
+# Subtest: 3D tree branches stay attached to each sourced position and vary their crowns
+ok 243 - 3D tree branches stay attached to each sourced position and vary their crowns
+  ---
+  duration_ms: 152.585375
+  type: 'test'
+  ...
+# Subtest: renderer lifetime releases every owner in reverse order after partial construction
+ok 244 - renderer lifetime releases every owner in reverse order after partial construction
+  ---
+  duration_ms: 0.394625
+  type: 'test'
+  ...
+# Subtest: render scheduling suspends while hidden and preserves active animation time
+ok 245 - render scheduling suspends while hidden and preserves active animation time
+  ---
+  duration_ms: 0.494917
+  type: 'test'
+  ...
+# Subtest: 2D input distinguishes picking from panning and detaches on close
+ok 246 - 2D input distinguishes picking from panning and detaches on close
+  ---
+  duration_ms: 0.426334
+  type: 'test'
+  ...
+# Subtest: the bank falls away under the Songjeong deck and leaves the river bed alone
+ok 247 - the bank falls away under the Songjeong deck and leaves the river bed alone
+  ---
+  duration_ms: 128.978458
+  type: 'test'
+  ...
+# Subtest: terminal meshes keep the mapped footprint and present the raised sign on the street side
+ok 248 - terminal meshes keep the mapped footprint and present the raised sign on the street side
+  ---
+  duration_ms: 356.367459
+  type: 'test'
+  ...
+# Subtest: street camera and trees use the terminal frontage without changing the regional data
+ok 249 - street camera and trees use the terminal frontage without changing the regional data
+  ---
+  duration_ms: 33.212709
+  type: 'test'
+  ...
+# Subtest: hospital frontage keeps its source boundary and the glazed upper block steps back
+ok 250 - hospital frontage keeps its source boundary and the glazed upper block steps back
+  ---
+  duration_ms: 119.918875
+  type: 'test'
+  ...
+# Subtest: GA Tower uses the confirmed footprint, thirteen floor levels, and a layered storefront
+ok 251 - GA Tower uses the confirmed footprint, thirteen floor levels, and a layered storefront
+  ---
+  duration_ms: 225.575625
+  type: 'test'
+  ...
+# Subtest: street glass captures facing buildings once per frame and reuses the result until the light changes
+ok 252 - street glass captures facing buildings once per frame and reuses the result until the light changes
+  ---
+  duration_ms: 6.463167
+  type: 'test'
+  ...
+# Subtest: Gwangjudaero uses the city curb positions, continuous sidewalks and six lanes in the street scene
+ok 253 - Gwangjudaero uses the city curb positions, continuous sidewalks and six lanes in the street scene
+  ---
+  duration_ms: 575.749416
+  type: 'test'
+  ...
+# Subtest: lane lines follow the kerbs the city records
+ok 254 - lane lines follow the kerbs the city records
+  ---
+  duration_ms: 216.597
+  type: 'test'
+  ...
+# Subtest: the current runs from the weirs towards the east edge of the map
+ok 255 - the current runs from the weirs towards the east edge of the map
+  ---
+  duration_ms: 83.316583
+  type: 'test'
+  ...
+# Subtest: a WGS84 position lands on the sourced scene point and a mission is placed on the map
+ok 256 - a WGS84 position lands on the sourced scene point and a mission is placed on the map
+  ---
+  duration_ms: 47.596625
+  type: 'test'
+  ...
+# Subtest: road bridges stand on piers clear of the paths and every street climbs to its deck
+ok 257 - road bridges stand on piers clear of the paths and every street climbs to its deck
+  ---
+  duration_ms: 147.158167
+  type: 'test'
+  ...
+# Subtest: woodland leaves buildings, streets, the river and marked places clear
+ok 258 - woodland leaves buildings, streets, the river and marked places clear
+  ---
+  duration_ms: 52060.534084
+  type: 'test'
+  ...
+# Subtest: every official building has registered floors or is marked as an estimate, and draws its whole outline
+ok 259 - every official building has registered floors or is marked as an estimate, and draws its whole outline
+  ---
+  duration_ms: 281.525084
+  type: 'test'
+  ...
+# Subtest: street fixtures keep the recorded positions and carry no staff or phone data
+ok 260 - street fixtures keep the recorded positions and carry no staff or phone data
+  ---
+  duration_ms: 77.912708
+  type: 'test'
+  ...
+# Subtest: cutting a merged mesh into squares keeps every triangle and gives each piece its own bounds
+ok 261 - cutting a merged mesh into squares keeps every triangle and gives each piece its own bounds
+  ---
+  duration_ms: 20.970542
+  type: 'test'
+  ...
+# Subtest: a batch keeps each direction in four signed bytes within a degree of the face it belongs to
+ok 262 - a batch keeps each direction in four signed bytes within a degree of the face it belongs to
+  ---
+  duration_ms: 0.199084
+  type: 'test'
+  ...
+# Subtest: a print sheet lays its pictures in rows from the tallest down, none on another, and no taller than in the order they came
+ok 263 - a print sheet lays its pictures in rows from the tallest down, none on another, and no taller than in the order they came
+  ---
+  duration_ms: 20.898583
+  type: 'test'
+  ...
+# Subtest: the drawing resolution drops for a device that keeps missing frames and comes back when that does not help
+ok 264 - the drawing resolution drops for a device that keeps missing frames and comes back when that does not help
+  ---
+  duration_ms: 2.225375
+  type: 'test'
+  ...
+# Subtest: a fixed drawing buffer never loses pixels when frames are late
+ok 265 - a fixed drawing buffer never loses pixels when frames are late
+  ---
+  duration_ms: 0.607125
+  type: 'test'
+  ...
+# Subtest: a walk exists between every pair of bus stops and does not stray far from the straight line
+ok 266 - a walk exists between every pair of bus stops and does not stray far from the straight line
+  ---
+  duration_ms: 6458.129167
+  type: 'test'
+  ...
+# Subtest: finished places join the map and a missing server leaves it unchanged
+ok 267 - finished places join the map and a missing server leaves it unchanged
+  ---
+  duration_ms: 175.517875
+  type: 'test'
+  ...
+# Subtest: mesh-utils: a seed gives the same numbers, the foot is shaded and Parts keeps the shade
+ok 268 - mesh-utils: a seed gives the same numbers, the foot is shaded and Parts keeps the shade
+  ---
+  duration_ms: 2.234834
+  type: 'test'
+  ...
+# Subtest: mesh-utils: a lofted tube is closed around and still parts merge into one draw
+ok 269 - mesh-utils: a lofted tube is closed around and still parts merge into one draw
+  ---
+  duration_ms: 2.185
+  type: 'test'
+  ...
+# Subtest: 시작 그림은 두 크기 예산 안에 있고 시작 선택은 직접 열리는 주소를 갖는다
+ok 270 - 시작 그림은 두 크기 예산 안에 있고 시작 선택은 직접 열리는 주소를 갖는다
+  ---
+  duration_ms: 1.969791
+  type: 'test'
+  ...
+# Subtest: 지도 중심과 전차 위치는 주소를 오가고 코스와 시각을 유지한다
+ok 271 - 지도 중심과 전차 위치는 주소를 오가고 코스와 시각을 유지한다
+  ---
+  duration_ms: 0.639791
+  type: 'test'
+  ...
+# Subtest: 서울의 기존 도로 시작 자리 중 지도 중심과 가장 가까운 곳에서 연다
+ok 272 - 서울의 기존 도로 시작 자리 중 지도 중심과 가장 가까운 곳에서 연다
+  ---
+  duration_ms: 1.429583
+  type: 'test'
+  ...
+# Subtest: 8자 비행은 90초마다 같은 경로 위를 돌고 높이는 350~900m를 유지한다
+ok 273 - 8자 비행은 90초마다 같은 경로 위를 돌고 높이는 350~900m를 유지한다
+  ---
+  duration_ms: 2.344583
+  type: 'test'
+  ...
+# Subtest: 첫 화면과 직접 연 지도는 같은 문서를 쓰고 주소가 시작 모드를 정한다
+ok 274 - 첫 화면과 직접 연 지도는 같은 문서를 쓰고 주소가 시작 모드를 정한다
+  ---
+  duration_ms: 0.128667
+  type: 'test'
+  ...
+# Subtest: 하강은 현재 비행 시점에서 시작해 같은 카메라로 도착한다
+ok 275 - 하강은 현재 비행 시점에서 시작해 같은 카메라로 도착한다
+  ---
+  duration_ms: 0.709208
+  type: 'test'
+  ...
+# Subtest: 첫 비행은 가까운 조각을 먼저 받고 뒤 구간 조각은 등장 순서에 맞춘다
+ok 276 - 첫 비행은 가까운 조각을 먼저 받고 뒤 구간 조각은 등장 순서에 맞춘다
+  ---
+  duration_ms: 44.974208
+  type: 'test'
+  ...
+# Subtest: 음악 플레이어의 곡은 제목과 유튜브 영상 ID를 갖는다
+ok 277 - 음악 플레이어의 곡은 제목과 유튜브 영상 ID를 갖는다
+  ---
+  duration_ms: 1.390792
+  type: 'test'
+  ...
+# Subtest: 유튜브는 액자로만 연다: 지도와 게임 모드의 보안 정책이 스크립트를 열지 않는다
+ok 278 - 유튜브는 액자로만 연다: 지도와 게임 모드의 보안 정책이 스크립트를 열지 않는다
+  ---
+  duration_ms: 1.505542
+  type: 'test'
+  ...
+# Subtest: 곡이 끝나면 고른 방식대로 이어 듣는다
+ok 279 - 곡이 끝나면 고른 방식대로 이어 듣는다
+  ---
+  duration_ms: 0.763958
+  type: 'test'
+  ...
+# Subtest: 남산 디오라마를 네 모서리 밖으로 끌어도 중심이 판 위에 남고 확대하면 가장자리에 접근한다
+ok 280 - 남산 디오라마를 네 모서리 밖으로 끌어도 중심이 판 위에 남고 확대하면 가장자리에 접근한다
+  ---
+  duration_ms: 3.391917
+  type: 'test'
+  ...
+# Subtest: 남산 연속 지도는 디오라마 동쪽 경계를 넘어서도 촬영 위치를 유지한다
+ok 281 - 남산 연속 지도는 디오라마 동쪽 경계를 넘어서도 촬영 위치를 유지한다
+  ---
+  duration_ms: 0.86525
+  type: 'test'
+  ...
+# 하부 승차동 삼각형 7460
+# 선로와 지면 최소 간격 7.455616028666839 정상 삼각형 104440
+# Subtest: 남산 하부 승차동은 원본 5층 상가 하나만 대체하고 지붕 높이를 유지한다
+ok 282 - 남산 하부 승차동은 원본 5층 상가 하나만 대체하고 지붕 높이를 유지한다
+  ---
+  duration_ms: 106.605167
+  type: 'test'
+  ...
+# Subtest: 중간 지주 높이를 보존하고 두 선로가 하부 승차동 도르래에 닿는다
+ok 283 - 중간 지주 높이를 보존하고 두 선로가 하부 승차동 도르래에 닿는다
+  ---
+  duration_ms: 644.419333
+  type: 'test'
+  ...
+# Subtest: 남산 전시·공연 시설 다섯 곳은 촬영 좌표를 유지하고 공용 현관 없이 한 동씩 대체한다
+ok 284 - 남산 전시·공연 시설 다섯 곳은 촬영 좌표를 유지하고 공용 현관 없이 한 동씩 대체한다
+  ---
+  duration_ms: 270.49525
+  type: 'test'
+  ...
+# Subtest: 유적전시관 인근 필지에서 층수가 기록된 한 동만 19층을 유지한다
+ok 285 - 유적전시관 인근 필지에서 층수가 기록된 한 동만 19층을 유지한다
+  ---
+  duration_ms: 0.637625
+  type: 'test'
+  ...
+# Subtest: 기념관은 가로 네 칸 세로 세 칸 모두 지붕이 있다
+ok 286 - 기념관은 가로 네 칸 세로 세 칸 모두 지붕이 있다
+  ---
+  duration_ms: 93.909125
+  type: 'test'
+  ...
+# Subtest: 성벽 보호각은 관람로 위를 덮고 앞면은 열려 있다
+ok 287 - 성벽 보호각은 관람로 위를 덮고 앞면은 열려 있다
+  ---
+  duration_ms: 80.617542
+  type: 'test'
+  ...
+# Subtest: 퀼트박물관 아치가 출입문보다 1m 이상 돌출된다
+ok 288 - 퀼트박물관 아치가 출입문보다 1m 이상 돌출된다
+  ---
+  duration_ms: 33.238125
+  type: 'test'
+  ...
+# Subtest: 소슬금 갤러리 전시실은 유리문 안쪽까지 열린다
+ok 289 - 소슬금 갤러리 전시실은 유리문 안쪽까지 열린다
+  ---
+  duration_ms: 35.731333
+  type: 'test'
+  ...
+# Subtest: 한국의집은 중정을 비우고 극장 처마와 4층 취선관을 서로 다른 높이로 짓는다
+ok 290 - 한국의집은 중정을 비우고 극장 처마와 4층 취선관을 서로 다른 높이로 짓는다
+  ---
+  duration_ms: 771.250584
+  type: 'test'
+  ...
+# Subtest: 한국의집 전정의 자동 주차선만 제거하고 인접 주차장은 유지한다
+ok 291 - 한국의집 전정의 자동 주차선만 제거하고 인접 주차장은 유지한다
+  ---
+  duration_ms: 18.082541
+  type: 'test'
+  ...
+# Subtest: 후암교회는 국토지리정보원 본체와 진입부를 따라 필지 도형 세 개를 한 번만 대체한다
+ok 292 - 후암교회는 국토지리정보원 본체와 진입부를 따라 필지 도형 세 개를 한 번만 대체한다
+  ---
+  duration_ms: 188.831084
+  type: 'test'
+  ...
+# Subtest: 회현체육센터 21274는 브이월드 1층·7.7m를 따르고 북쪽 창은 간판 앞을 가리지 않는다
+ok 293 - 회현체육센터 21274는 브이월드 1층·7.7m를 따르고 북쪽 창은 간판 앞을 가리지 않는다
+  ---
+  duration_ms: 86.168167
+  type: 'test'
+  ...
+# Subtest: 해오름극장의 기둥 사이에서 유리벽과 일곱 쌍의 문이 보인다
+ok 294 - 해오름극장의 기둥 사이에서 유리벽과 일곱 쌍의 문이 보인다
+  ---
+  duration_ms: 531.346125
+  type: 'test'
+  ...
+# Subtest: 해오름극장 광장의 동심원은 지면 위에 있고 진입로와 겹치지 않는다
+ok 295 - 해오름극장 광장의 동심원은 지면 위에 있고 진입로와 겹치지 않는다
+  ---
+  duration_ms: 845.013416
+  type: 'test'
+  ...
+# Subtest: 드라마센터 곡면의 유리문, 상부 유리와 안내판이 정면에서 드러난다
+ok 296 - 드라마센터 곡면의 유리문, 상부 유리와 안내판이 정면에서 드러난다
+  ---
+  duration_ms: 124.670792
+  type: 'test'
+  ...
+# Subtest: 남산 남서쪽 운동장 다섯 곳만 원본 경계를 쓴다
+ok 297 - 남산 남서쪽 운동장 다섯 곳만 원본 경계를 쓴다
+  ---
+  duration_ms: 1.911958
+  type: 'test'
+  ...
+# Subtest: 운동장은 경사면 높이를 보존하고 버퍼의 이전 타일은 제외한다
+ok 298 - 운동장은 경사면 높이를 보존하고 버퍼의 이전 타일은 제외한다
+  ---
+  duration_ms: 5.166708
+  type: 'test'
+  ...
+# Subtest: 같은 필지의 24층 본관과 33㎡ 도형에 서로 다른 높이를 적용한다
+ok 299 - 같은 필지의 24층 본관과 33㎡ 도형에 서로 다른 높이를 적용한다
+  ---
+  duration_ms: 57.203333
+  type: 'test'
+  ...
+# Subtest: 층수 원본이 있으면 그 층수에서 높이를 정하고, 이웃 조각의 복사본도 일치시킨다
+ok 300 - 층수 원본이 있으면 그 층수에서 높이를 정하고, 이웃 조각의 복사본도 일치시킨다
+  ---
+  duration_ms: 148.952042
+  type: 'test'
+  ...
+# Subtest: 서쪽 철탑은 8층 외벽을 대신하고 꼭대기는 기단에서 60m다
+ok 301 - 서쪽 철탑은 8층 외벽을 대신하고 꼭대기는 기단에서 60m다
+  ---
+  duration_ms: 37.463292
+  type: 'test'
+  ...
+# Subtest: 남산의 높은 층고를 창문 여러 층으로 나누지 않는다
+ok 302 - 남산의 높은 층고를 창문 여러 층으로 나누지 않는다
+  ---
+  duration_ms: 266.06175
+  type: 'test'
+  ...
+# Subtest: 남산 수치지도에서 확인한 31개 도형만 층수를 바꾸고 동별 대장과 공사 중 도형을 보존한다
+ok 303 - 남산 수치지도에서 확인한 31개 도형만 층수를 바꾸고 동별 대장과 공사 중 도형을 보존한다
+  ---
+  duration_ms: 634.585667
+  type: 'test'
+  ...
+# Subtest: 삼원빌라와 같은 번호의 중구 도형에는 용산구 공동주택 정보를 적용하지 않는다
+ok 304 - 삼원빌라와 같은 번호의 중구 도형에는 용산구 공동주택 정보를 적용하지 않는다
+  ---
+  duration_ms: 99.626042
+  type: 'test'
+  ...
+# Subtest: 남산 첫 화면의 지면 화소, 고도, 건물과 색이 원본과 같다
+ok 305 - 남산 첫 화면의 지면 화소, 고도, 건물과 색이 원본과 같다
+  ---
+  duration_ms: 10011.529625
+  type: 'test'
+  ...
+# Subtest: 남산 직교 화면을 축소하거나 이동하거나 원근 화면으로 바꾸면 넓은 지도가 필요하다
+ok 306 - 남산 직교 화면을 축소하거나 이동하거나 원근 화면으로 바꾸면 넓은 지도가 필요하다
+  ---
+  duration_ms: 0.563208
+  type: 'test'
+  ...
+# Subtest: 타워에서 내려다보는 지면과 반경 20km 능선의 고도 및 법선 표본을 보존한다
+ok 307 - 타워에서 내려다보는 지면과 반경 20km 능선의 고도 및 법선 표본을 보존한다
+  ---
+  duration_ms: 1960.055
+  type: 'test'
+  ...
+# Subtest: 타워 촬영 구도에서 벗어나거나 넓은 화면으로 바뀌면 전체 자료를 쓴다
+ok 308 - 타워 촬영 구도에서 벗어나거나 넓은 화면으로 바뀌면 전체 자료를 쓴다
+  ---
+  duration_ms: 0.265958
+  type: 'test'
+  ...
+# Subtest: 두 공원 안내도가 지도 조각과 일치하고 없는 강을 넣지 않는다
+ok 309 - 두 공원 안내도가 지도 조각과 일치하고 없는 강을 넣지 않는다
+  ---
+  duration_ms: 434.824083
+  type: 'test'
+  ...
+# Subtest: 소월길 놀이시설은 공원 경계 안에서 건물과 차도를 피한다
+ok 310 - 소월길 놀이시설은 공원 경계 안에서 건물과 차도를 피한다
+  ---
+  duration_ms: 402.18275
+  type: 'test'
+  ...
+# Subtest: 백범공원 내부 경계 12곳은 각 용도에 한 번만 쓰고 광장과 돌길은 비운다
+ok 311 - 백범공원 내부 경계 12곳은 각 용도에 한 번만 쓰고 광장과 돌길은 비운다
+  ---
+  duration_ms: 245.076709
+  type: 'test'
+  ...
+# Subtest: 공원 경계는 남산골공원의 양쪽 타일과 예장자락을 포함하고 남산 숲은 제외한다
+ok 312 - 공원 경계는 남산골공원의 양쪽 타일과 예장자락을 포함하고 남산 숲은 제외한다
+  ---
+  duration_ms: 43.27875
+  type: 'test'
+  ...
+# Subtest: 이웃 조각의 가로수를 합쳐도 남산 활엽수림의 수종 격자를 그대로 쓴다
+ok 313 - 이웃 조각의 가로수를 합쳐도 남산 활엽수림의 수종 격자를 그대로 쓴다
+  ---
+  duration_ms: 276.9845
+  type: 'test'
+  ...
+# Subtest: 남산공원 성벽과 숲 사이 6m를 남기고 대각선 양쪽의 나무를 복원한다
+ok 314 - 남산공원 성벽과 숲 사이 6m를 남기고 대각선 양쪽의 나무를 복원한다
+  ---
+  duration_ms: 448.364459
+  type: 'test'
+  ...
+# Subtest: 팔도소나무단지와 은행나무뜰 안의 나무만 구획 이름으로 분류한다
+ok 315 - 팔도소나무단지와 은행나무뜰 안의 나무만 구획 이름으로 분류한다
+  ---
+  duration_ms: 598.711209
+  type: 'test'
+  ...
+# Subtest: 철쭉과 무궁화는 화단 안에 서고 계절이 바뀌어도 위치를 유지한다
+ok 316 - 철쭉과 무궁화는 화단 안에 서고 계절이 바뀌어도 위치를 유지한다
+  ---
+  duration_ms: 494.197542
+  type: 'test'
+  ...
+# Subtest: 남산 디오라마에서 경사지붕이 빠진 건물은 실제 외곽을 따라 용마루를 나눈다
+ok 317 - 남산 디오라마에서 경사지붕이 빠진 건물은 실제 외곽을 따라 용마루를 나눈다
+  ---
+  duration_ms: 516.054125
+  type: 'test'
+  ...
+# Subtest: 남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경과 원경에서 같다
+ok 318 - 남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경과 원경에서 같다
+  ---
+  duration_ms: 8.671625
+  type: 'test'
+  ...
+# Subtest: 남산 목조건물은 별도 모형을 제외하고 외곽과 원자료 층수를 따른다
+ok 319 - 남산 목조건물은 별도 모형을 제외하고 외곽과 원자료 층수를 따른다
+  ---
+  duration_ms: 1138.31225
+  type: 'test'
+  ...
+# (node:83124) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 남산 근접 건물을 그리는 동안 평면도 작업자를 재사용하고 유휴 상태가 되면 종료한다
+ok 320 - 남산 근접 건물을 그리는 동안 평면도 작업자를 재사용하고 유휴 상태가 되면 종료한다
+  ---
+  duration_ms: 2.39075
+  type: 'test'
+  ...
+# Subtest: 남산 정류장마다 표지판 하나에 서울시 번호를 쓰고 두 학교 이름을 보존한다
+ok 321 - 남산 정류장마다 표지판 하나에 서울시 번호를 쓰고 두 학교 이름을 보존한다
+  ---
+  duration_ms: 436.639667
+  type: 'test'
+  ...
+# Subtest: 남산골한옥마을은 원래 촬영 지점에서 관훈동 민씨 가옥을 겨냥하고 현대식 현관을 붙이지 않는다
+ok 322 - 남산골한옥마을은 원래 촬영 지점에서 관훈동 민씨 가옥을 겨냥하고 현대식 현관을 붙이지 않는다
+  ---
+  duration_ms: 198.833792
+  type: 'test'
+  ...
+# Subtest: 안마당은 하늘이 열려 있고 세 채의 지붕은 건물 경계 안쪽을 덮는다
+ok 323 - 안마당은 하늘이 열려 있고 세 채의 지붕은 건물 경계 안쪽을 덮는다
+  ---
+  duration_ms: 262.576084
+  type: 'test'
+  ...
+# Subtest: 윤택영 재실의 두 마당에 지붕이 없고 세 날개에는 기와가 있다
+ok 324 - 윤택영 재실의 두 마당에 지붕이 없고 세 날개에는 기와가 있다
+  ---
+  duration_ms: 11.119875
+  type: 'test'
+  ...
+# Subtest: the map links to the next mission on a line of its own and keeps its link without the game server
+ok 325 - the map links to the next mission on a line of its own and keeps its link without the game server
+  ---
+  duration_ms: 16.987959
+  type: 'test'
+  ...
+# Subtest: photo points outside the map are left out
+ok 326 - photo points outside the map are left out
+  ---
+  duration_ms: 0.261834
+  type: 'test'
+  ...
+# Subtest: 탐색과 전투는 도시와 현재 시각에 관계없이 첫 비행과 같은 노을에 연다
+ok 327 - 탐색과 전투는 도시와 현재 시각에 관계없이 첫 비행과 같은 노을에 연다
+  ---
+  duration_ms: 1.202292
+  type: 'test'
+  ...
+# Subtest: 주소가 시각과 날을 지정하면 그 값을 쓰고 잘못된 시각은 기본값으로 연다
+ok 328 - 주소가 시각과 날을 지정하면 그 값을 쓰고 잘못된 시각은 기본값으로 연다
+  ---
+  duration_ms: 1.975708
+  type: 'test'
+  ...
+# Subtest: 타임랩스와 사용자가 옮긴 시각은 다음 열기의 기본값을 바꾸지 않는다
+ok 329 - 타임랩스와 사용자가 옮긴 시각은 다음 열기의 기본값을 바꾸지 않는다
+  ---
+  duration_ms: 0.254625
+  type: 'test'
+  ...
+# Subtest: 지도 노을의 하늘빛과 햇빛 색을 보정하고 낮과 밤의 빛을 유지한다
+ok 330 - 지도 노을의 하늘빛과 햇빛 색을 보정하고 낮과 밤의 빛을 유지한다
+  ---
+  duration_ms: 1.026958
+  type: 'test'
+  ...
+# Subtest: a 2D tile meets its neighbours without a seam
+ok 331 - a 2D tile meets its neighbours without a seam
+  ---
+  duration_ms: 724.425083
+  type: 'test'
+  ...
+# Subtest: the 2D map keeps water under a bridge and a street at both ends
+ok 332 - the 2D map keeps water under a bridge and a street at both ends
+  ---
+  duration_ms: 1.251042
+  type: 'test'
+  ...
+# Subtest: shadows of the 2D map fall to the lower right and end with the height of the wall
+ok 333 - shadows of the 2D map fall to the lower right and end with the height of the wall
+  ---
+  duration_ms: 0.086916
+  type: 'test'
+  ...
+# Subtest: the 2D camera zooms by whole steps and stays inside the region
+ok 334 - the 2D camera zooms by whole steps and stays inside the region
+  ---
+  duration_ms: 0.518791
+  type: 'test'
+  ...
+# Subtest: cars cross a bridge on its deck and buildings hide them
+ok 335 - cars cross a bridge on its deck and buildings hide them
+  ---
+  duration_ms: 1158.611708
+  type: 'test'
+  ...
+# Subtest: two fingers and the wheel zoom the 2D map, and one finger still drags
+ok 336 - two fingers and the wheel zoom the 2D map, and one finger still drags
+  ---
+  duration_ms: 27.332791
+  type: 'test'
+  ...
+# Subtest: 서울 구역은 주요 관광지와 25개 구로 나뉘고 빠지거나 겹치는 구역이 없다
+ok 337 - 서울 구역은 주요 관광지와 25개 구로 나뉘고 빠지거나 겹치는 구역이 없다
+  ---
+  duration_ms: 8.254625
+  type: 'test'
+  ...
+# Subtest: 광주는 목록이 하나다
+ok 338 - 광주는 목록이 하나다
+  ---
+  duration_ms: 0.152208
+  type: 'test'
+  ...
+# Subtest: every photo point of every course lies on a map
+ok 339 - every photo point of every course lies on a map
+  ---
+  duration_ms: 22.263833
+  type: 'test'
+  ...
+# Subtest: the address picks a region by name, by place and otherwise the riverside
+ok 340 - the address picks a region by name, by place and otherwise the riverside
+  ---
+  duration_ms: 0.227417
+  type: 'test'
+  ...
+# Subtest: every region and its surroundings arrive packed within the download budget, and water stays below its banks
+ok 341 - every region and its surroundings arrive packed within the download budget, and water stays below its banks
+  ---
+  duration_ms: 16803.933459
+  type: 'test'
+  ...
+# Subtest: names that could belong to a person are not shown on signs
+ok 342 - names that could belong to a person are not shown on signs
+  ---
+  duration_ms: 2182.527292
+  type: 'test'
+  ...
+# Subtest: the foot of a valley and of a wall keep less sky than a ridge; openness stays in its range; lamps light the ground
+ok 343 - the foot of a valley and of a wall keep less sky than a ridge; openness stays in its range; lamps light the ground
+  ---
+  duration_ms: 61.693958
+  type: 'test'
+  ...
+# Subtest: a crown on the slope turned to the map sun is lit more than one on the slope turned away
+ok 344 - a crown on the slope turned to the map sun is lit more than one on the slope turned away
+  ---
+  duration_ms: 31.294
+  type: 'test'
+  ...
+# Subtest: the worker transfers the relief raster and crown lighting without copying or changing samples
+ok 345 - the worker transfers the relief raster and crown lighting without copying or changing samples
+  ---
+  duration_ms: 40.913667
+  type: 'test'
+  ...
+# Subtest: only low Seoul homes get a display gable, preserving courtyards and hanok
+ok 346 - only low Seoul homes get a display gable, preserving courtyards and hanok
+  ---
+  duration_ms: 3.256208
+  type: 'test'
+  ...
+# Subtest: the projected roof covers just the notched footprint with upward slopes and closed ends
+ok 347 - the projected roof covers just the notched footprint with upward slopes and closed ends
+  ---
+  duration_ms: 1.099458
+  type: 'test'
+  ...
+# Subtest: four roof batches span multiple tiles and release distant and unloaded instances
+ok 348 - four roof batches span multiple tiles and release distant and unloaded instances
+  ---
+  duration_ms: 4.578667
+  type: 'test'
+  ...
+# Subtest: wide roofs share the positions of stair enclosures and tanks on a rotated home
+ok 349 - wide roofs share the positions of stair enclosures and tanks on a rotated home
+  ---
+  duration_ms: 0.905542
+  type: 'test'
+  ...
+# Subtest: Bongeunsa draws eleven halls, Jinyeomun, and the Mireuk Buddha
+ok 350 - Bongeunsa draws eleven halls, Jinyeomun, and the Mireuk Buddha
+  ---
+  duration_ms: 693.780792
+  type: 'test'
+  ...
+# Subtest: the GBC site replaces the four old KEPCO buildings and every shed left inside its hoarding
+ok 351 - the GBC site replaces the four old KEPCO buildings and every shed left inside its hoarding
+  ---
+  duration_ms: 52.667417
+  type: 'test'
+  ...
+# Subtest: the shadow map stays on the ground in view and covers the whole map from above
+ok 352 - the shadow map stays on the ground in view and covers the whole map from above
+  ---
+  duration_ms: 0.993709
+  type: 'test'
+  ...
+# Subtest: the map follows the sun over Gwangju in winter and summer
+ok 353 - the map follows the sun over Gwangju in winter and summer
+  ---
+  duration_ms: 0.651875
+  type: 'test'
+  ...
+# Subtest: a shot stands in the open, sees its place and has the sun to the upper left
+ok 354 - a shot stands in the open, sees its place and has the sun to the upper left
+  ---
+  duration_ms: 12.485791
+  type: 'test'
+  ...
+# Subtest: looking over a river at dusk the sun stands 10° left of the look, and elsewhere at least 20°
+ok 355 - looking over a river at dusk the sun stands 10° left of the look, and elsewhere at least 20°
+  ---
+  duration_ms: 0.728292
+  type: 'test'
+  ...
+# Subtest: the flight to a place starts above the neighbourhood and any touch ends it at the shot
+ok 356 - the flight to a place starts above the neighbourhood and any touch ends it at the shot
+  ---
+  duration_ms: 14.28325
+  type: 'test'
+  ...
+# Subtest: every wall of a tile is one mesh of shared lengths that stand where the merged boxes stood
+ok 357 - every wall of a tile is one mesh of shared lengths that stand where the merged boxes stood
+  ---
+  duration_ms: 29.263291
+  type: 'test'
+  ...
+# Subtest: on a slope the sloped walls run on without a step
+ok 358 - on a slope the sloped walls run on without a step
+  ---
+  duration_ms: 0.612708
+  type: 'test'
+  ...
+# Subtest: walls keep their place in the parts that show only around a close camera
+ok 359 - walls keep their place in the parts that show only around a close camera
+  ---
+  duration_ms: 1.792792
+  type: 'test'
+  ...
+# Subtest: Gwangju: a tile of walls is one draw call under 0.5 MB
+ok 360 - Gwangju: a tile of walls is one draw call under 0.5 MB
+  ---
+  duration_ms: 435.49875
+  type: 'test'
+  ...
+# Subtest: 29 km of walls, as much as a tile of Cheongnyangni holds, stay under the vertex memory of a Gwangju tile
+ok 361 - 29 km of walls, as much as a tile of Cheongnyangni holds, stay under the vertex memory of a Gwangju tile
+  ---
+  duration_ms: 85.03225
+  type: 'test'
+  ...
+# Subtest: a stair keeps its outline, climbs the way the ground does and never lies under it
+ok 362 - a stair keeps its outline, climbs the way the ground does and never lies under it
+  ---
+  duration_ms: 14.520917
+  type: 'test'
+  ...
+# Subtest: on level ground a stair beside a building climbs to its wall
+ok 363 - on level ground a stair beside a building climbs to its wall
+  ---
+  duration_ms: 0.245666
+  type: 'test'
+  ...
+# Subtest: the two lines of a slope are one face, from the lower line to the higher, and a steep one is held by beams
+ok 364 - the two lines of a slope are one face, from the lower line to the higher, and a steep one is held by beams
+  ---
+  duration_ms: 10.26875
+  type: 'test'
+  ...
+# Subtest: a covered road and a tunnel mouth are drawn from their outlines
+ok 365 - a covered road and a tunnel mouth are drawn from their outlines
+  ---
+  duration_ms: 91.704875
+  type: 'test'
+  ...
+# Subtest: a railway is drawn from its rails: ballast over the whole bed, sleepers between each pair, one bar a straight run
+ok 366 - a railway is drawn from its rails: ballast over the whole bed, sleepers between each pair, one bar a straight run
+  ---
+  duration_ms: 185.554625
+  type: 'test'
+  ...
+# Subtest: a street bridge over a railway leaves the rails on the ground, and a railway bridge carries them
+ok 367 - a street bridge over a railway leaves the rails on the ground, and a railway bridge carries them
+  ---
+  duration_ms: 73.704167
+  type: 'test'
+  ...
+# Subtest: a building site has its fence, gate, earth, stacks and, when large, a tower crane; an empty lot has bare earth and weeds
+ok 368 - a building site has its fence, gate, earth, stacks and, when large, a tower crane; an empty lot has bare earth and weeds
+  ---
+  duration_ms: 188.521875
+  type: 'test'
+  ...
+# Subtest: a biotope stand is planted in its own kinds, with young trees under a wood of three storeys
+ok 369 - a biotope stand is planted in its own kinds, with young trees under a wood of three storeys
+  ---
+  duration_ms: 0.453625
+  type: 'test'
+  ...
+# Subtest: a bent stair follows its bend and a bent stand rises row behind row
+ok 370 - a bent stair follows its bend and a bent stand rises row behind row
+  ---
+  duration_ms: 13.047417
+  type: 'test'
+  ...
+# Subtest: the map knows the name and the sign number of every place a course photographs
+ok 371 - the map knows the name and the sign number of every place a course photographs
+  ---
+  duration_ms: 52.78925
+  type: 'test'
+  ...
+# Subtest: every photographed bus stop stands off the road and outside the buildings, with its own sign
+ok 372 - every photographed bus stop stands off the road and outside the buildings, with its own sign
+  ---
+  duration_ms: 4143.096041
+  type: 'test'
+  ...
+# Subtest: every photographed place has its own subject, and nothing recorded stands in it
+ok 373 - every photographed place has its own subject, and nothing recorded stands in it
+  ---
+  duration_ms: 3184.546792
+  type: 'test'
+  ...
+# Subtest: a main door stands on the building that holds its place, and the terminal opens onto its yard
+ok 374 - a main door stands on the building that holds its place, and the terminal opens onto its yard
+  ---
+  duration_ms: 2498.72675
+  type: 'test'
+  ...
+# Subtest: a part is a closed solid whose faces look outwards
+ok 375 - a part is a closed solid whose faces look outwards
+  ---
+  duration_ms: 1.070708
+  type: 'test'
+  ...
+# Subtest: the shot of a stop stands close to it, on the road side and clear of posts
+ok 376 - the shot of a stop stands close to it, on the road side and clear of posts
+  ---
+  duration_ms: 55.734833
+  type: 'test'
+  ...
+# Subtest: a park and a library sharing a pin keep their own entrances
+ok 377 - a park and a library sharing a pin keep their own entrances
+  ---
+  duration_ms: 0.368334
+  type: 'test'
+  ...
+# Subtest: a recessed entrance frames the entire sign on a short wall and a long wall
+ok 378 - a recessed entrance frames the entire sign on a short wall and a long wall
+  ---
+  duration_ms: 20.705709
+  type: 'test'
+  ...
+# Subtest: the stop number breaks a tie between two stops of the same name
+ok 379 - the stop number breaks a tie between two stops of the same name
+  ---
+  duration_ms: 0.496791
+  type: 'test'
+  ...
+# Subtest: both Seoul plate types keep their corners inside the middle 70% of the cropped still on a hill
+ok 380 - both Seoul plate types keep their corners inside the middle 70% of the cropped still on a hill
+  ---
+  duration_ms: 15.857333
+  type: 'test'
+  ...
+# Subtest: a second shelter in front of a pole leaves the other face readable
+ok 381 - a second shelter in front of a pole leaves the other face readable
+  ---
+  duration_ms: 6.353333
+  type: 'test'
+  ...
+# Subtest: a named Seoul model within 80 m uses the tile of the model and keeps the original pin
+ok 382 - a named Seoul model within 80 m uses the tile of the model and keeps the original pin
+  ---
+  duration_ms: 0.299334
+  type: 'test'
+  ...
+# Subtest: a nearby theatre cannot claim another venue or suppress its entrance
+ok 383 - a nearby theatre cannot claim another venue or suppress its entrance
+  ---
+  duration_ms: 134.495375
+  type: 'test'
+  ...
+# Subtest: established alternate names keep their own gate and tower
+ok 384 - established alternate names keep their own gate and tower
+  ---
+  duration_ms: 0.687125
+  type: 'test'
+  ...
+# Subtest: the sun over Seoul rises, stands and sets where the almanac puts it
+ok 385 - the sun over Seoul rises, stands and sets where the almanac puts it
+  ---
+  duration_ms: 0.488375
+  type: 'test'
+  ...
+# Subtest: one minute of the clock moves the sun about a quarter degree
+ok 386 - one minute of the clock moves the sun about a quarter degree
+  ---
+  duration_ms: 0.688666
+  type: 'test'
+  ...
+# Subtest: the scene direction puts east on +x, south on +z and up on +y
+ok 387 - the scene direction puts east on +x, south on +z and up on +y
+  ---
+  duration_ms: 0.069458
+  type: 'test'
+  ...
+# Subtest: each named light has a minute that shows it, in summer and in winter
+ok 388 - each named light has a minute that shows it, in summer and in winter
+  ---
+  duration_ms: 5.38075
+  type: 'test'
+  ...
+# Subtest: the clock light lights lamps after sunset, mixes the presets and keeps the sun out of the ground
+ok 389 - the clock light lights lamps after sunset, mixes the presets and keeps the sun out of the ground
+  ---
+  duration_ms: 5.709
+  type: 'test'
+  ...
+# Subtest: the clock reads Korean time and the address forms
+ok 390 - the clock reads Korean time and the address forms
+  ---
+  duration_ms: 0.208625
+  type: 'test'
+  ...
+# Subtest: the shadow filter finds three.js PCF taps to replace and leaves no Vogel taps in the sun shadow
+ok 391 - the shadow filter finds three.js PCF taps to replace and leaves no Vogel taps in the sun shadow
+  ---
+  duration_ms: 22.933375
+  type: 'test'
+  ...
+# Subtest: every tile layer is the file the list names, with its hash and size
+ok 392 - every tile layer is the file the list names, with its hash and size
+  ---
+  duration_ms: 275.181875
+  type: 'test'
+  ...
+# Subtest: neighbouring tiles meet at the same height along their whole edge
+ok 393 - neighbouring tiles meet at the same height along their whole edge
+  ---
+  duration_ms: 43.931542
+  type: 'test'
+  ...
+# Subtest: ground is cut at the tile edge and what stands on it belongs to one tile only
+ok 394 - ground is cut at the tile edge and what stands on it belongs to one tile only
+  ---
+  duration_ms: 206.504292
+  type: 'test'
+  ...
+# Subtest: the river level of the map is each tile's own level at its middle
+ok 395 - the river level of the map is each tile's own level at its middle
+  ---
+  duration_ms: 1.294917
+  type: 'test'
+  ...
+# Subtest: the tiles stay well inside the 300 MB a deployment may hold
+ok 396 - the tiles stay well inside the 300 MB a deployment may hold
+  ---
+  duration_ms: 1.025083
+  type: 'test'
+  ...
+# Subtest: a WGS84 position lands on its EPSG:5186 point anywhere on the tiles, and places stay on the map of tiles outside the region
+ok 397 - a WGS84 position lands on its EPSG:5186 point anywhere on the tiles, and places stay on the map of tiles outside the region
+  ---
+  duration_ms: 2.757292
+  type: 'test'
+  ...
+# Subtest: every part of every tile names its neighbourhood: a course region in its frame, a dong in the city, nothing outside
+ok 398 - every part of every tile names its neighbourhood: a course region in its frame, a dong in the city, nothing outside
+  ---
+  duration_ms: 10.7295
+  type: 'test'
+  ...
+# Subtest: wide water of the stream records lies level, meets its neighbours at the same height and never stands above its shore
+ok 399 - wide water of the stream records lies level, meets its neighbours at the same height and never stands above its shore
+  ---
+  duration_ms: 2192.670292
+  type: 'test'
+  ...
+# Subtest: the running clock passes midnight into the day after, and the last day of the year into the first
+ok 400 - the running clock passes midnight into the day after, and the last day of the year into the first
+  ---
+  duration_ms: 1.643833
+  type: 'test'
+  ...
+# Subtest: the bar writes the minute and the part of the day
+ok 401 - the bar writes the minute and the part of the day
+  ---
+  duration_ms: 0.663667
+  type: 'test'
+  ...
+# Subtest: through a whole day the light goes from minute to minute without a jump
+ok 402 - through a whole day the light goes from minute to minute without a jump
+  ---
+  duration_ms: 365.145666
+  type: 'test'
+  ...
+# Subtest: lamps and windows come up in the evening and go out in the morning, and the four named lights keep theirs
+ok 403 - lamps and windows come up in the evening and go out in the morning, and the four named lights keep theirs
+  ---
+  duration_ms: 7.7275
+  type: 'test'
+  ...
+# Subtest: the bar leaves the space bar to the main gun in the battle and carries its license
+ok 404 - the bar leaves the space bar to the main gun in the battle and carries its license
+  ---
+  duration_ms: 0.472209
+  type: 'test'
+  ...
+# Subtest: every deck keeps its height from section to section and climbs no steeper than 6%
+ok 405 - every deck keeps its height from section to section and climbs no steeper than 6%
+  ---
+  duration_ms: 82.541167
+  type: 'test'
+  ...
+# Subtest: the viaduct over the Jeongneungcheon stands on piers in the stream, not on the ground
+ok 406 - the viaduct over the Jeongneungcheon stands on piers in the stream, not on the ground
+  ---
+  duration_ms: 0.940667
+  type: 'test'
+  ...
+# Subtest: a tile with viaducts becomes one mesh a material, without a broken corner
+ok 407 - a tile with viaducts becomes one mesh a material, without a broken corner
+  ---
+  duration_ms: 87.972375
+  type: 'test'
+  ...
+# Subtest: what a viaduct carries leaves the ground, with the lamps and trees it would run through
+ok 408 - what a viaduct carries leaves the ground, with the lamps and trees it would run through
+  ---
+  duration_ms: 0.557459
+  type: 'test'
+  ...
+# Subtest: the squares of the river cover a wide river and only the squares it touches
+ok 409 - the squares of the river cover a wide river and only the squares it touches
+  ---
+  duration_ms: 0.723
+  type: 'test'
+  ...
+# Subtest: a channel narrower than the samples inside is found along its banks
+ok 410 - a channel narrower than the samples inside is found along its banks
+  ---
+  duration_ms: 0.919292
+  type: 'test'
+  ...
+1..410
+# tests 410
+# suites 0
+# pass 410
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 89363.649166

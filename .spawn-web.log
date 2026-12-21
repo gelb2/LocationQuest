@@ -1,0 +1,77 @@
+NOTICE:  장소 관리와 게시 권한을 함께 가진 계정이 없어 코스를 넣지 않았습니다.
+...
+..
+합성 이미지 9건에서 EXIF, 방향, 비공개 미리보기와 지원하지 않는 형식·픽셀 초과·손상 파일, 한 가지 색 사진을 확인했습니다.
+WARNING:  there is no transaction in progress
+연결: DATABASE_URL
+연결: DATABASE_URL
+NOTICE:  장소 관리와 게시 권한을 함께 가진 계정이 없어 코스를 넣지 않았습니다.
+기기 잠금: 동시에 요청한 세 프로세스가 한 번에 하나씩 잡았고, 잡은 채 강제로 끝난 프로세스의 잠금은 다음 프로세스가 가져갔으며, 기다림 상한을 넘긴 프로세스는 멈췄습니다. GPU 측정 잠금은 다른 프로젝트가 잡은 동안 기다렸다가 그 프로세스가 끝나면 가져갔고, 셸 도구는 상한이 지나면 75로 끝나고 자기 잠금만 놓았습니다.
+소유자 연결 변수: 서버가 시작할 때 LQ_NEON_*을 지우고 웹 연결은 남기며, 앱 코드는 읽지 않고 운영 명령은 한 모듈로만 읽습니다.
+....
+.........
+검사 DB 종료: SIGTERM·SIGINT·시간 초과로 끝난 검사는 자기 PostgreSQL을 끄고 폴더를 지웠고, SIGKILL로 남은 서버는 부모가 데이터 경로로 껐습니다. 강제 종료된 서버의 공유 메모리 조각은 다음 시작이 지웠고, 커밋 훅 시간 초과는 조각을 남기지 않았습니다 (SIGTERM 143, SIGINT 130, SIGKILL -9, time limit 143, server SIGKILL: segments 1 left, removed by the next start, hook 17s, again 5s from the kept result, hook time limit: no segment left).
+서울 구역과 장소 파일: 지도 구역 33개 모두 장소 파일이 있습니다(namsan 508, jongno 249, gangnam 490, dongdaemun 176, hongdae 387, samseong 212, cheongnyangni 483, jamsil 209, seodaemun 97, yongsan 145, dongdaemun-gu 90, seongdong 123, jungnang 147, mapo 116, gwangjin 148, jongno-gu 75, seongbuk 208, yeongdeungpo 355, dongjak 363, yangcheon 298, songpa 247, gangnam-gu 205, gwanak 431, seocho 321, gangbuk 183, dobong 300, nowon 397, geumcheon 328, eunpyeong 459, gangdong 336, gangseo 516, guro 396, jung 15, 합 9013곳). 파일 하나를 뺀 사본은 그 구역 이름으로 실패했습니다.
+분리한 PostgreSQL 두 연결에서 금지 동작 38건을 거절했습니다.
+첫 화면과 지도를 쿠키 없이 열고 운영자 로그인과 이전 주소 처리를 확인했습니다.
+게임 지도 스크립트·스타일 666개의 HTTP 형식과 빌드 바이트가 일치했습니다.
+운영·참가자 HTML의 요청별 nonce, 스크립트 일치, 미리 만든 방문자 첫 화면과 없는 주소 화면의 정책, 인라인 스크립트가 그 두 화면에만 허용되는지(경로 변형 16개), HSTS·Referrer 정책, API와 게임 지도의 정책 범위를 확인했습니다.
+로컬 시험 로그인 설정이 없는 서버에서 참가자 로그인으로 같은 미션 제안을 열었습니다.
+MCP 인가 서버: 발견 문서, 클라이언트 등록의 주소 검사, 참가자 승인·거절, PKCE와 코드 1회 사용(다시 쓰면 그 연결 종료), 갱신 토큰 회전과 재사용 시 연결 종료, 호스트의 철회와 게임에서 끊기, 만료·닫은 계정·추가 권한 거절, 헤더 밖 토큰과 게임 API 재사용 거절, 공식 SDK 조회, 계정별 분당 20회, 토큰·코드의 해시만 저장과 로그 미노출, 게임 DB 쓰기 0건을 확인했습니다.
+참가자 AI 코스 도구: 코스 찾기·읽기가 코스 카드와 같은 값과 게임 주소를 주고 참가 전에는 장소 이름을 주지 않으며, 없는 ID는 UNKNOWN_COURSE, 시간 계산은 미션 제한 시간 합으로 넘침을 알리고, 읽기 토큰의 참가는 403 insufficient_scope(필요한 범위 포함), 참가 토큰은 한 번만 참가하고 미션을 발급하지 않으며, 참가 뒤 지금 받을 미션의 장소를 쓰기 없이 읽는 것을 확인했습니다.
+MCP 검토 남은 항목: 도구마다 출력 스키마, 거절은 도구·코드만 기록(계정 없음), 던진 오류는 한 줄과 TOOL_FAILED로 바꿔 DB 문구를 숨김, ChatGPT 클라이언트는 도구 결과의 mcp/www_authenticate(insufficient_scope와 필요한 범위), check_plan의 plan은 다른 계정·바꾼 값·끝난 것·바뀐 코스를 거절하고 그대로일 때만 참가, 2026-07-28 형식 요청은 400(-32000)으로 내려가게 하고 initialize는 2025-11-25·06-18·03-26으로 답하는 것을 확인했습니다.
+클라이언트 메타데이터 문서: 사설·루프백·링크로컬·IPv4 대응 주소 거절, HTTPS 443과 경로만, 이 컴퓨터로 풀리는 이름은 요청 전에 거절, 리다이렉트 안 따름, 5KB와 3초 상한, JSON만, 문서의 client_id가 주소와 같고 공개 클라이언트일 때만, 10분 저장과 거절 1분 저장을 확인했습니다.
+연결 화면이 앱 이름·돌아갈 호스트·권한과 연결·거절을 보이고, 로그인 전·모르는 클라이언트·잘못된 요청을 가르며, 내 기록의 AI 연결에서 끊었습니다.
+AI 연결 안내가 연결 주소, Claude·ChatGPT 순서와 요금제 조건, 허락하는 일, 게임에서만 하는 일과 끊는 법을 보이고 내 기록에서 열립니다.
+검사 소진 표시·승인 차단·재촬영 요청을 합성 데이터로 확인했습니다.
+운영 심사에서 같은 프로그램의 이전 검사 완료 파일과 일치할 때 중복 표시를 확인했습니다.
+사진 8건을 한 번에 처리했습니다. 검사 결과는 파일당 한 행에 저장했고 실패 파일 3건과 정상 파일 5건을 구분했습니다.
+미리보기 저장 뒤 응답 중단과 두 검사기의 임대 교차를 재현했습니다. 미리보기 파일은 각 한 개였고 이전 토큰의 DB 쓰기는 0건이었습니다.
+팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 이 맥에서 vercel env run으로 DB에 먼저 적용(소유자 주소 없음은 보류, 실패는 main 전에 멈추고 주소는 출력하지 않음, 시험 실행 행 수와 admin 줄은 출력에 남음), 기준 폴더가 main의 트리가 아니면 배포 전에 멈춤, 잠금 없이 직접 부르면 아무것도 하지 않음, 지도 판본은 배포와 함께만 바뀜(올리기 실패·마이그레이션 실패 때 배포 없음), __pycache__는 무시, 워커 빌드 실패와 로그인 없음은 main 전에 멈춤, 상태 점검이 나쁘면 태그 없이 되돌리는 법을 알림, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.
+DB가 연결 4개를 끊는 동안 보낸 요청 200건이 모두 성공했습니다. 상태 점검이 빠진 DB 변경을 찾았고, 하루 지난 미접수 파일과 만료 세션만 지웠습니다.
+지도 지물과 발급 수량 분리, 참가 이력·다른 문구의 동일 미션과 기간 만료, 코스 등록과 수락을 확인했습니다.
+퀘스트 CMS 초안 작성·수정·폐기, 미리보기 검수·재전송, 게시·중지·재개와 참가자의 이전 발급 보존을 확인했습니다.
+프로그램 이름과 담당자 기록, 역할별 등록, 참가자 등록 전 발급 차단과 재등록의 단일 행을 확인했습니다.
+장소 HTTP 검사 통과. 제보·반려·보완·직접 공개·동시 수정·공개 조회·폐점·이전 발급 참조를 확인했습니다.
+가입 화면 없는 참가, 닉네임 등록과 로그인, 시도 제한, 복구코드, SNS ID 배열, 참가자 로그인으로 운영 사이트를 열 수 없음을 실행했습니다.
+경안천 공개 장소 232곳과 코스 30개를 한 번에 등록했고 다시 실행해도 늘지 않았습니다. 좌표 변경·일시 중지·재개·운영자 수정 보존, SQL 편집기 등록과 심사 중 다음 미션을 확인했습니다.
+코스 30개의 소개 거리·시간·난이도, 첫 화면 동네 단추 9개, 코스마다 두 사람의 겨루기, 동네 도장 9곳을 확인했습니다.
+시연 기록: 참가자 5명, 승인 미션 32건을 넣고 코스 순위에서 확인한 뒤 지워 모든 표가 넣기 전과 같음
+세션 없이 연 코스 주소에 로그인하고 이어 하기가 있고, 로그인이 그 코스로 돌아오며 다른 주소로는 돌아가지 않습니다.
+마이그레이션 도구: 빈 DB의 드리즐 적용, 이전 도구로 036까지 적용한 DB의 기준선 뒤 037~068만 실행, SQL 편집기 단계가 같은 스키마·함수·권한·드리즐 기록을 남겼습니다. 적용 전 시험 실행은 파일마다 바꾼 행 수(DO 블록은 표의 행 수)를 출력하고 되돌렸으며 데이터를 옮기는 파일은 한 번만 적용됐습니다. 연결로 쓴 드리즐 기준선은 SQL 기준선과 같았습니다. 실패한 파일은 같은 실행의 파일을 모두 되돌리고 실행 권한을 건너뛰었으며, 읽기만 하는 확인, 풀 연결 거절, 주소 숨김, vercel env run의 소유자 연결(없으면 웹 역할 연결로 실행하지 않음), 새 파일 규칙, 편집기 결과와 단계별 확인 조회의 판정, 지난 결과 무시, 응답 없는 Run 다시 누르기, 같은 창에 결과가 없을 때 새 창에서 다시 읽기를 확인했습니다.
+운영자 계정 분리 마이그레이션: 참가자 계정 2개의 역할 3개를 새 운영자 계정으로 옮기고(아이디 oldboss·op-…, 비밀번호 해시는 형식이 맞는 것만, 인증 앱은 옮기지 않음) 적용 명령의 ensure_admin_operator()가 admin을 비밀번호 없이 최고관리자로 넣었으며(두 번째는 exists), 옮기기 블록과 admin 함수를 다시 실행해도 계정·역할·기록이 그대로였습니다. 역할 가진 참가자의 닉네임이 다른 참가자의 op- 이름과 같으면 055가 멈추고, 정본의 충돌 확인이 그 계정을 찾으며, 그 계정의 역할을 지우면 055가 들어갔습니다. 뒤 마이그레이션을 적용하면 기록의 예전 참가자 계정 이름이 `참가자 OldBoss`, 옮긴 운영자 계정이 `oldboss`였고, 첫 로그인 비밀번호는 비밀번호 없는 admin에만 한 번 저장되고(옮긴 계정·비밀번호 있는 계정·형식 다른 해시 거절) 기록에 본인·첫 로그인으로 남았습니다.
+기준 폴더 따라가기: git pull은 브랜치 검사 중에 멈추면 파일만 앞섰고 다음 호출이 브랜치를 맞췄습니다. 새 순서는 검사가 멈추거나 거절해도 바뀐 것이 없고, 브랜치와 파일 사이에서 멈춘 일은 다음 실행이 마쳤으며, 겹치는 수정이 있으면 움직이지 않았습니다.
+팀 실행 폴더: 성공·실패·Ctrl-C·SIGTERM 뒤 로그는 역할의 마지막 성공·실패로 남고 실행 폴더는 지웠습니다. 실행이 띄운 프로세스가 남으면 폴더를 두고 알렸습니다. 보관 상한을 넘으면 다시 만들 수 있는 빌드와 오래된 캡처·로그만 지우고 지운 경로와 크기를 기록했으며, 최근 것·원천 자료나 표시가 든 폴더·열거나 인수로 쓰는 폴더·프로세스가 일하는 작업 폴더의 빌드, 그 역할의 팀 포트나 작업 폴더 안에서 대기하는 서버·작업 폴더를 인수로 받은 프로세스가 있는 빌드, 스크립트·소스·마지막 로그는 남겼고, 그사이 없어진 파일은 건너뛰었습니다.
+배포 순서: 잠금을 기다리던 요청 네 개가 요청한 순서대로 잠금을 받았고, 기다리다 죽은 요청은 건너뛰었으며, 마지막에 줄을 선 조정자는 잠금이 풀리자 맨 먼저 받았습니다. 두 배포가 요청 순간에 작업 폴더를 커밋한 뒤 순서대로 그 커밋만 develop에 넣었고, 그동안 작업 폴더에서 고친 파일은 그대로 남았습니다. 시험한 트리가 develop에 들어간 트리와 같았고 배포 폴더·브랜치·대기 표·잠금은 남지 않았습니다. 기다리다 강제로 죽은 배포가 남긴 폴더와 브랜치는 다음 배포가 지웠습니다. 프레임 측정을 미룬 배포(check:web 75)는 병합되고 시험한 커밋이 frames-pending에 남았으며, 다른 실패는 develop 전에 멈췄습니다. 줄 선 배포는 차례 전에 앞 배포가 시험한 커밋 위에서 시험하고 차례에 그 결과를 썼으며, 그사이 develop이 움직이면 잠금 안에서 다시 시험했습니다. 시험이 배포 폴더에 바뀐 파일을 남겨도 병합 전에 폴더를 비우고 develop을 합쳤습니다. 미리 시험은 맥 전체에서 한 번에 한 건만 돌았고, 부하 평균이 코어 수를 넘으면 차례가 올 때까지 시작하지 않았습니다.
+Traceback (most recent call last):
+  File "/Users/sokol/.claude/jobs/da970725/tmp/s-spawn/verification/check-web.py", line 730, in <module>
+    verify(port)
+    ~~~~~~^^^^^^
+  File "/Users/sokol/.claude/jobs/da970725/tmp/s-spawn/verification/check-web.py", line 615, in verify
+    from check_mcp_personal import check_mcp_personal; check_mcp_personal(request, query, origin)
+                                                       ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sokol/.claude/jobs/da970725/tmp/s-spawn/verification/check_mcp_personal.py", line 112, in check_mcp_personal
+    status, _, body = create(token, arguments)
+                      ~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/Users/sokol/.claude/jobs/da970725/tmp/s-spawn/verification/check_mcp_personal.py", line 99, in create
+    status, headers, body = request("POST", "/mcp", json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                                                 "params": {"name": "create_personal_course", "arguments": arguments}}),
+                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    Authorization="Bearer " + token, **RPC)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sokol/.claude/jobs/da970725/tmp/s-spawn/verification/check-web.py", line 352, in request
+    response = client.getresponse()
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 1459, in getresponse
+    response.begin()
+    ~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 336, in begin
+    version, status, reason = self._read_status()
+                              ~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 297, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+TimeoutError: timed out
