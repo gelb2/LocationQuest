@@ -1,0 +1,76 @@
+.argos-operation {
+  position: fixed; inset: 0; margin: auto; width: min(1480px, calc(100% - 24px));
+  height: calc(100% - 24px); max-width: none; max-height: none; padding: 0;
+  color: #e1e9df; border: 1px solid #566258; background: #141c19;
+  font: 500 13px/1.35 system-ui, sans-serif;
+}
+.argos-operation[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.argos-operation::backdrop { background: #080d0cdb; }
+.argos-operation header, .operation-edit, .argos-operation footer, .operation-session {
+  display: flex; align-items: center; gap: 8px;
+}
+.argos-operation header { min-height: 51px; padding: 5px 12px; border-bottom: 1px solid #4b574e; }
+.argos-operation h2 { margin: 0 auto 0 0; font: 700 17px ui-monospace, monospace; }
+.argos-operation [hidden] { display: none !important; }
+.argos-operation button {
+  color: inherit; font: inherit; background: #232e28; border: 1px solid #58665c;
+  padding: 5px 9px; cursor: pointer; touch-action: manipulation;
+}
+.argos-operation button:focus-visible { outline: 2px solid #ffc187; outline-offset: 2px; }
+.argos-operation button[aria-pressed=true] { color: #ffd5a4; border-color: #faa65b; }
+.argos-operation button:disabled { opacity: .5; cursor: default; }
+.operation-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 30%); min-height: 0; }
+.operation-map { position: relative; overflow: hidden; min-height: 0; }
+.operation-map canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.operation-pins { position: absolute; inset: 0; pointer-events: none; }
+.operation-pins button {
+  position: absolute; translate: -50% -50%; border-radius: 50%; padding: 0; width: 18px; height: 18px;
+  border: 2px solid #192622; background: #ffad66; color: transparent; font-size: 0; pointer-events: auto;
+}
+.operation-pins button.visited { background: #a0aaa3; }
+.operation-pins button[aria-pressed=true] { border-color: #fff4dc; }
+.operation-pins button:hover, .operation-pins button:focus-visible {
+  width: max-content; border-radius: 0; padding: 2px 7px; height: auto; z-index: 2;
+  font-size: 12px; color: #fff3df; background: #211a13; white-space: nowrap;
+}
+.operation-origin {
+  position: absolute; translate: -50% -50%; width: 28px; height: 28px;
+  border: 2px solid #82e4d1; border-radius: 2px; pointer-events: none;
+}
+.operation-zoom { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 3px; }
+.operation-zoom button { min-width: 36px; min-height: 36px; font-size: 17px; }
+.operation-controls {
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px;
+  min-height: 0; border-left: 1px solid #4b574e; padding: 10px;
+}
+.operation-edit strong { flex: 1; overflow-wrap: anywhere; }
+.operation-plans { display: grid; align-content: start; gap: 5px; overflow-y: auto; }
+.operation-plans button { display: grid; grid-template-columns: 1fr auto; gap: 3px 6px; padding: 8px 10px; text-align: left; }
+.operation-plans small { grid-column: 1 / -1; color: #c6d2c8; }
+.argos-operation footer { justify-content: end; padding-top: 5px; border-top: 1px solid #4b574e; }
+.operation-log {
+  position: absolute; top: 8px; left: 8px; width: min(440px, calc(100% - 16px)); padding: 3px 5px;
+  color: #d7e4d8; font: 600 11px/1.4 ui-monospace, monospace; white-space: pre-wrap;
+  overflow-wrap: anywhere; text-shadow: 1px 1px 2px #080d0a; pointer-events: none;
+  background: linear-gradient(90deg, #101916e0, transparent);
+}
+.argos-operation [data-go] { background: #ffa75f; border-color: #ffa75f; color: #1a1510; min-width: 66px; min-height: 38px; font-weight: 750; }
+@media (min-width: 970px) and (min-height: 600px) and (pointer: fine) {
+  .argos-operation { height: calc(100% - 12px); font-size: 15px; }
+  .argos-operation header { min-height: 44px; }
+  .operation-layout { grid-template-columns: minmax(0, 1fr) minmax(345px, 31%); }
+  .operation-plans small { font-size: 14px; }
+  .operation-pins button:hover, .operation-pins button:focus-visible { font-size: 13px; }
+}
+@media (width <= 690px) and (orientation: portrait) {
+  .argos-operation { width: calc(100% - 8px); height: calc(100% - 8px); }
+  .operation-layout { grid-template-columns: 1fr; grid-template-rows: minmax(165px, 1.1fr) minmax(110px, 1fr); }
+  .operation-controls { border-left: none; border-top: 1px solid #4b574e; padding: 7px; }
+  .operation-plans button { padding: 5px 8px; }
+}
+@media (orientation: landscape) and (height < 480px) {
+  .argos-operation header { min-height: 36px; }
+  .operation-layout { grid-template-columns: minmax(0, 1fr) minmax(235px, 37%); }
+  .operation-controls { gap: 4px; padding: 5px; }
+  .operation-zoom button { min-width: 34px; min-height: 29px; }
+}

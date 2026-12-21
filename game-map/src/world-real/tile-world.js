@@ -130,7 +130,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => resources.release());
   // The finishes of the building factory load only where building settings exist; a city without them is drawn as before.
   const mats = await tileMaterials(renderer, { finishes: settings.has });
-  const cover = battle && cameraOcclusion(mats.bridge);
+  const cover = battle && cameraOcclusion(mats.bridge, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
+  if (cover) lifetime.defer(cover.dispose);
   // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
   if (mats.finishes) useFinishes(mats.finishes);
   resources.useMaterials(Object.values(mats).filter(value => value?.isMaterial || Array.isArray(value)));
@@ -369,6 +370,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   function close(tile) {
     battle?.closed(tile);
+    cover?.release(tile);
     tile.state = 'gone';
     props.remove(tile);
     roofs?.remove(tile);
@@ -1017,7 +1019,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     faceSky(group);
     tile.group.add(group);
     reach.add(group);
-    cover?.add(group);
+    cover?.add(group, false, tile);
     keepOnGpuOnly(group);
     tile.group.updateMatrixWorld(true);
     battle?.joined(tile, group);
@@ -1277,7 +1279,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     cover,
     update(seconds, camera, reduced, target, casting, battleView) {
-      cover?.frame(battleView?.steady, target, seconds);
+      cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
       cameraTarget.copy(target);
       arrive();
       if (camera.isPerspectiveCamera) eye.copy(camera.position);

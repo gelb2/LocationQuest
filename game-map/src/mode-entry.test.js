@@ -15,7 +15,7 @@ test('시작 그림은 두 크기 예산 안에 있고 시작 선택은 직접 �
   const html = readFileSync(local('./boot.inc'), 'utf8');
   assert.match(html, /<h1[^>]*>LocationQuest<\/h1>/);
   assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d" data-entry="explore"/);
-  assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d&amp;battle=1" data-entry="battle"/);
+  assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d&amp;operation=1" data-entry="battle"/);
   assert.ok(readFileSync(local('../public/entry/seoul.webp')).byteLength <= 400_000);
   assert.ok(readFileSync(local('../public/entry/seoul-mobile.webp')).byteLength <= 180_000);
 });

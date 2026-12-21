@@ -71,12 +71,12 @@ export function startMappedExplorer(configuration, boot) {
     ? mountExploreChrome(stage,trail) : undefined;
   const switcher=element('mode-switch');
   const fade=chrome&&mountModeFade();
-  let switching=false, previousView, parked, prefetched=false;
+  let switching=false, planning=false, previousView, parked, prefetched=false;
   const exploreName=()=>city.id==='seoul'?'서울 탐색':'광주 탐색';
   if(chrome){
     trail.querySelector('.place-close').hidden=false;
     switcher.hidden=false;
-    switcher.onclick=()=>changeMode(!battle);
+    switcher.onclick=()=>!battle&&city.id==='seoul'?planBattle():changeMode(!battle);
   }
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
@@ -447,7 +447,7 @@ export function startMappedExplorer(configuration, boot) {
       if(signal.aborted)return;
       // The 2D map draws everything at once, so it waits for the surroundings. The 3D map adds them after it opens.
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,await ringData(data) ?? {}),index=>select(index),{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,battleReady:Boolean(chrome),flyover:boot?.looking,onModelError:interrupted,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),flyover:boot?.looking,onModelError:interrupted,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(signal.aborted){dispose(candidate);return;}
       candidate.light(sun(next));
@@ -535,7 +535,24 @@ export function startMappedExplorer(configuration, boot) {
     return point&&sceneData?.manifest.originWgs84&&centerOf(sceneData.manifest.originWgs84,point);
   }
 
-  async function changeMode(next, fromHistory=false, fromBoot=false) {
+  async function planBattle(fromBoot=false, entry=false) {
+    if(planning||switching)return;
+    planning=true;
+    if(fromBoot)boot.choice=undefined;
+    try {
+      const index=await indexed;
+      if(!index)throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
+      const {openOperation}=await import('../battle/operation.js');
+      const operation=await openOperation({index,city,base,center:fromBoot||entry?undefined:coords(renderer?.looking?.())});
+      if(operation)await changeMode(true,false,fromBoot,operation);
+    } catch(error) {
+      status.textContent='작전 지도를 열 수 없습니다.';
+      chrome?.open(true);
+      console.error(error);
+    } finally { planning=false; }
+  }
+
+  async function changeMode(next, fromHistory=false, fromBoot=false, operation) {
     if(switching||loading||!fade||next===battle)return;
     switching=true;
     const control=fromBoot?document.querySelector('[data-entry=battle]'):switcher;
@@ -548,14 +565,20 @@ export function startMappedExplorer(configuration, boot) {
     const source=renderer;
     try{
       progress(.12);
-      const center=coords(next?renderer?.looking?.():renderer?.tankPoint);
+      const saved=next&&fromHistory&&history.state?.argosOperation;
+      if(saved)operation={...saved,fresh:false};
+      let center=coords(next?renderer?.looking?.():renderer?.tankPoint);
+      if(operation) {
+        const {grid}=await indexed, [x,z]=operation.origin.at;
+        center=centerOf([127,38],[x+grid.west-200000,z+600000-grid.north]);
+      }
       if(next&&!renderer?.tiled){
         const first=renderer;
         await choose('3d',Boolean(first),center);
         if(!renderer?.tiled)throw new Error('3D 지도를 열지 못했습니다.');
       }
       const dest=center&&tileFrame(tileIndex,opened).point(center[1],center[0]);
-      if(next)await renderer.stageBattle(dest,progress);
+      if(next)await renderer.stageBattle(dest,progress,operation);
       const nextAddress=mapModeAddress(location.search,city.id,region.id,next,center);
       await fade(()=>source?.snapshot()??(fromBoot?element('boot-poster').querySelector('img'):undefined),dayTimeOf(clock)==='night',seconds=>{
         renderer.mix(next,seconds);
@@ -573,7 +596,7 @@ export function startMappedExplorer(configuration, boot) {
         switcher.textContent=next?exploreName():'ARGOS 투입';
         host.dataset.mode='3d';
         modeForControls('3d');
-        if(!fromHistory)history.pushState(null,'',import.meta.env.BASE_URL+'index.html'+nextAddress);
+        if(!fromHistory)history.pushState(operation?{argosOperation:{...operation,fresh:false}}:null,'',import.meta.env.BASE_URL+'index.html'+nextAddress);
       });
     }catch(error){
       if(previousView){
@@ -638,7 +661,8 @@ export function startMappedExplorer(configuration, boot) {
   });
   function acceptBoot(next, historyChange = false) {
     if(loading||switching)return;
-    if(next==='battle'&&!boot.failedWebgl){changeMode(true,historyChange,true);return;}
+    if(next==='battle'&&!historyChange){planBattle(true);return;}
+    if(next==='battle'&&!boot.failedWebgl){changeMode(true,true,true);return;}
     if(next==='battle'){location.assign(document.querySelector('[data-entry=battle]').href);return;}
     if(!historyChange)history.pushState(null,'',import.meta.env.BASE_URL+'index.html'+mapModeAddress(location.search,city.id,region.id,false));
     const liveFlight=renderer?.flyingOver;
@@ -676,6 +700,7 @@ export function startMappedExplorer(configuration, boot) {
     return;
   }
   const first=configuration.get('view')??(battle||['city','region','at','spot','run','light','clock','date'].some(key=>configuration.has(key))?'3d':null);
-  if(board)choose('3d');
+  if(!battle&&city.id==='seoul'&&configuration.has('operation'))choose('3d').then(()=>planBattle(false,true));
+  else if(board)choose('3d');
   else if(first==='2d'||first==='3d')choose(first);
 }

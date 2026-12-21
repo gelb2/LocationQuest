@@ -153,3 +153,22 @@ export function routeToRadius(path, from, to, radius) {
   }
   return path;
 }
+
+export const roadOrigin = (graph, from) => graph.entry(from, edge => edge.kind !== 2, true)?.on;
+
+export function routeLegs(net, from, stops, bans, breaks) {
+  const paths = [];
+  let metres = 0;
+  for (const [x, z, radius] of stops) {
+    const to = [x, z];
+    const path = radius && Math.hypot(x - from[0], z - from[1]) <= radius ? [from] : cityRoute(net, from, to, bans, breaks);
+    if (!path) break;
+    const leg = radius ? routeToRadius(path, from, to, radius) : path;
+    paths.push(leg);
+    for (const point of leg) {
+      metres += Math.hypot(point[0] - from[0], point[1] - from[1]);
+      from = point;
+    }
+  }
+  return { paths, metres: paths.length === stops.length ? metres : null };
+}

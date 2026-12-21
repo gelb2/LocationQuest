@@ -4,6 +4,7 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { dongGrid, dongTracker, nextDong } from './battle/navigation-dongs.js';
 import { fitMap, mapItinerary } from './battle/navigation-map-places.js';
+import { locationLabel } from './battle/navigation-label.js';
 import { mapDongLabels } from './battle/navigation-map-labels.js';
 import { tileFrame } from './mapped/tile-index.js';
 
@@ -78,4 +79,24 @@ test('큰 지도는 세로 화면에도 탱크와 목적지를 담고 경유 순
     assert.ok(Math.abs(b - z) * scale < height / 2);
   }
   assert.equal(mapItinerary('동교동', pins, () => '', 14230), '동교동 → 여의도동 → 신림동 14.2km');
+});
+
+test('하단 줄은 정류장 스캔 중에 현재 장소만 표시하고 같은 이름을 화살표로 잇지 않는다', t => {
+  const original = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches: true });
+  t.after(() => { if (original) globalThis.matchMedia = original; else delete globalThis.matchMedia; });
+  const parts = new Map(['here', 'prior', 'next', 'goal', 'scan', 'range', 'final']
+    .map(name => [name, { hidden: true, textContent: name === 'scan' ? '· 스캔 중' : '' }]));
+  const show = locationLabel({ querySelector: selector => parts.get(selector.replace('.battle-', '')), style: { setProperty() {} } });
+  const visible = ['here', 'scan', 'next', 'goal', 'range', 'final'].map(name => parts.get(name));
+  const snapshot = () => [visible[0].textContent, visible[1].hidden, visible[2].hidden, ...visible.slice(3).map(node => node.textContent)];
+
+  show('을지로3가', '을지로3가', 0, '신림동', true);
+  assert.deepEqual(snapshot(), ['을지로3가', false, true, '', '', '']);
+  show('을지로3가', '삼청동', 24, '신림동');
+  assert.deepEqual(snapshot(), ['을지로3가', true, false, '삼청동', '2.4km', '최종 신림동']);
+  show('대흥동', '홍대·대흥', 0, '신림동', true);
+  assert.deepEqual(snapshot(), ['홍대·대흥', false, true, '', '', '']);
+  show('신림동', '신림동', 1);
+  assert.deepEqual(snapshot(), ['신림동', true, true, '', '', '']);
 });
