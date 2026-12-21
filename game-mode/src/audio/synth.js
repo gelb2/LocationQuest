@@ -388,7 +388,8 @@ export class HeavyTankAudio {
       [98.00,  123.47, 146.83, 174.61, 207.65]
     ];
     const tick = () => {
-      if (!this.bgmOn || !this.ctx) return;
+      // 중단된 오디오 시계의 같은 시각에 여러 음을 겹쳐 예약하지 않는다.
+      if (!this.bgmOn || this.ctx?.state !== 'running') return;
       const t = this.ctx.currentTime;
       const step = this.bgmStep % 64;
       const beat = step % 16;
