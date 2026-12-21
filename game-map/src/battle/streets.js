@@ -2,6 +2,7 @@
 // 거리에 선 것과 다니는 것. 나무·가로등·전신주·신호등·표지판은 탱크에 닿거나 포탄이 옆에서 터지면 지도의 그 모형 그대로 쓰러진다.
 // 세워 둔 차와 달리던 차는 원본의 차량 압사 효과로 납작해지고, 사람은 탱크와 적 차량이 오면 물러난다.
 import * as THREE from 'three';
+import { carKinds, unpackCar } from './arrival-cars.js';
 import { carMaterial, carModel } from '../world-real/car-model.js';
 import { paints } from '../world-real/parked-cars.js';
 import { hooks } from './hooks.js';
@@ -19,7 +20,7 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 const standing = new Set(['Utility poles', 'Street posts', 'Street lamps', 'Signal light', 'Street boxes']), thin = new Set(['Guard fences', 'Street signs', 'Street walls']);
 const up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), tip = new THREE.Vector3();
 
-export function wireStreets(renderer, world) {
+export function wireStreets(renderer, world, cars) {
   const models = new Map(), fallen = new Map(), tipping = [];
   const redraw = () => field.shade();
   // 조각이 닫히면 그 조각이 만든 모형도 사라진다. 쓰러진 것은 같은 이름의 모형 한 벌을 따로 들고 그린다.
@@ -226,10 +227,14 @@ export function wireStreets(renderer, world) {
     if (gone.length) tile.planting.fell((x, z) => gone.some(each => Math.abs(each.x - x) < .05 && Math.abs(each.z - z) < .05));
   };
   // 사람 탄 차 한 벌: 달리던 차는 바퀴까지 있는 모형이다.
-  for (const kind of ['sedan', 'suv', 'truck', 'van']) { const geometry = carModel(kind), material = carMaterial('Crushed cars'); models.set('moving ' + kind, { geometry, material }); batches.reserve(geometry, material, 16, true, true); }
+  for (const kind of carKinds) { const geometry = carModel(kind), material = carMaterial('Crushed cars'); models.set('moving ' + kind, { geometry, material }); batches.reserve(geometry, material, 16, true, true); }
   {
     const worn = Object.assign(carMaterial('Crushed paint'), { roughness: .74, metalness: .18 });
-    for (const [n, kind] of ['sedan', 'suv', 'truck', 'van'].entries()) ways.forEach((way, i) => stockFlat(kind, i, crumple(carModel(kind), way, { seed: n * 5 + i + 1 }), worn, 24));
+    for (const [n, kind] of carKinds.entries()) ways.forEach((way, i) => {
+      const shape = cars?.[n]?.[i];
+      const geometry = shape ? unpackCar(shape) : crumple(models.get('moving ' + kind).geometry, way, { seed: n * 5 + i + 1 });
+      stockFlat(kind, i, geometry, worn, 24);
+    });
   }
 
   Object.assign(field, {

@@ -392,7 +392,16 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       nearTrees.z = 0;
     },
     kit,
-    dispose() { if (stopLight) stopLight(); if (own) kit.dispose(); far.material.dispose(); far.customDepthMaterial.dispose(); },
+    dispose() {
+      if (stopLight) stopLight();
+      if (own) kit.dispose();
+      // 원경 인스턴스는 이 묶음만 쓴다. 조각을 순회할 때 다시 해제하지 않는다.
+      far.removeFromParent();
+      far.dispose();
+      far.geometry.dispose();
+      far.material.dispose();
+      far.customDepthMaterial.dispose();
+    },
     update(camera, seconds, tank, time = seconds) {
       sway.value = seconds;
       const battle = Boolean(tank);

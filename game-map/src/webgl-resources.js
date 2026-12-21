@@ -25,16 +25,22 @@ export function sceneLifetime() {
 export function sceneResources(scene) {
   const ownedMaterials = new Set();
   const externalMaterials = new Set();
+  const textures = new Set();
   function useMaterials(materials) {
     for (const material of materials.flat()) ownedMaterials.add(material);
   }
+  // Material.clone()은 userData 속 텍스처를 JSON으로 복사한다. 설명만 남은 객체에는 GPU 자원이 없다.
+  function useTextures(values) {
+    for (const texture of values) if (texture?.isTexture) textures.add(texture);
+  }
   return {
     useMaterials,
+    useTextures,
     externalMaterial(material) {
       externalMaterials.add(material);
     },
     release() {
-      const geometries = new Set(), textures = new Set(), skeletons = new Set();
+      const geometries = new Set(), skeletons = new Set();
       scene.traverse(object => {
         if (object.skeleton) skeletons.add(object.skeleton);
         if (object.geometry) geometries.add(object.geometry);
@@ -43,8 +49,8 @@ export function sceneResources(scene) {
       });
       for (const material of ownedMaterials) {
         if (externalMaterials.has(material)) continue;
-        for (const texture of material.userData.extraTextures ?? []) textures.add(texture);
-        for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+        useTextures(material.userData.extraTextures ?? []);
+        useTextures(Object.values(material));
         material.dispose();
       }
       for (const texture of textures) texture.dispose();
@@ -52,6 +58,7 @@ export function sceneResources(scene) {
       for (const skeleton of skeletons) skeleton.dispose();
       ownedMaterials.clear();
       externalMaterials.clear();
+      textures.clear();
     },
   };
 }
