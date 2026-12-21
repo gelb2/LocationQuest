@@ -1,5 +1,6 @@
 // 대조: 모형을 사진과 비슷한 방향으로 찍어 사진과 나란히 놓고, 만든 호출과 다른 호출이 항목마다 맞음/다름을 판정한다.
 // 다르면 고칠 값을 적어 look을 고치고 다시 찍는다(최대 3번). 1~4단계로 채운 항목은 사진(또는 항공 사진)과, 5~7단계로 채운 항목은 기록과 맞춘다.
+import { comparisonProof } from './proof.mjs';
 import { join } from 'node:path';
 import { faces, frontOf } from '../../../src/world-real/jongno/facade-kit.js';
 import { LOOKS, safe } from './lib.mjs';
@@ -14,7 +15,7 @@ const JUDGED = ['wallFinish', 'wallColor', 'window', 'floors', 'ground', 'roof',
 
 /** 건물 하나의 기준 그림: 자기 사진(가장 정면에 가까운 것) → 같은 단지·기관 건물의 사진 → 항공 사진. */
 export function referenceFor(unit, record, peers, meta) {
-  const own = (record.photos ?? []).filter(p => p.same === 'yes').sort((a, b) => (a.role === 'front' ? 0 : 1) - (b.role === 'front' ? 0 : 1) || Math.abs(a.angleDeg ?? 0) - Math.abs(b.angleDeg ?? 0))[0];
+  const own = (record.photos ?? []).filter(p => p.same === 'yes' && p.exterior === true && p.role !== 'rendering').sort((a, b) => (a.role === 'front' ? 0 : 1) - (b.role === 'front' ? 0 : 1) || Math.abs(a.angleDeg ?? 0) - Math.abs(b.angleDeg ?? 0))[0];
   if (own) return { kind: '그 건물 사진', file: join(LOOKS, safe(unit.id), own.file), angleDeg: own.angleDeg ?? 0, far: own.role === 'far' };
   const peer = peers.find(p => p.unit.id !== unit.id && p.unit.group && p.unit.group === unit.group && p.record.photos?.some(x => x.same === 'yes'));
   if (peer) { const p = peer.record.photos.find(x => x.same === 'yes'); return { kind: '같은 단지·기관 건물 사진', file: join(LOOKS, safe(peer.unit.id), p.file), angleDeg: p.angleDeg ?? 0, far: p.role === 'far', only: ['wallFinish', 'wallColor', 'window', 'ground'] }; }
@@ -59,6 +60,9 @@ export async function compareRound({ targets, build, outDir, round, log = () => 
     for (const p of batch) {
       const raw = out.units?.find(u => u.key === p.unit.key), rec = p.record; if (!raw) { rec.compare = { round, error: '판정이 없다' }; continue; }
       rec.compare = { round, ref: p.ref.kind, pair: p.pair, verdicts: raw.verdicts.filter(v => p.only.includes(v.item)) };
+      if (p.ref.kind === '그 건물 사진' && rec.compare.verdicts.length) {
+        rec.compare.proof = comparisonProof(p.unit, p.ref, p.m.model, p.model, join(LOOKS, p.pair), rec.compare.verdicts, p.only);
+      }
       for (const v of rec.compare.verdicts) { const item = rec.items[v.item]; if (!item) continue; item.compare = { round, ok: v.ok, note: v.note };
         const fix = raw.fixes?.[v.item]; if (!v.ok && fix?.value != null) { const { value, drop } = cleanItem(v.item, fix.value); if (value != null) { item.value = value; item.evidence = `대조 ${round}회차: ${v.note}`; changed++; } else item.compare.fixRejected = drop.join('; '); } }
     }

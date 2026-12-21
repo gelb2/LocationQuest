@@ -1,0 +1,2192 @@
+{
+ "revision": "aa0e6d566df5346d206e8ecfcb5a8044e66b5e2e",
+ "passed": true,
+ "checks": {
+  "chrome": {
+   "status": "passed",
+   "count": 4
+  },
+  "webkit": {
+   "status": "passed",
+   "count": 4
+  },
+  "seoul": {
+   "status": "passed",
+   "count": 17
+  },
+  "web": {
+   "status": "passed",
+   "exit": 0
+  },
+  "frames-current": {
+   "status": "passed",
+   "count": 6
+  },
+  "frames-baseline": {
+   "status": "passed",
+   "count": 6
+  }
+ },
+ "failure": null,
+ "temporaryBytes": 3319316480,
+ "removed": true,
+ "seconds": 747.4,
+ "build": {
+  "game-map/home.html": "a39480a60f29cecd5da54074b393b4093e2a6ad1f8dd15973473707a20fc6d3b",
+  "game-map/index.html": "1a36c9f1937b68586da668f06579d3c0e80e058a5981d6bf8c80c760efc56368",
+  "game-mode/index.html": "3a30e6251187610407fdba5656482cc6b6bba20afc949b218c720d4d034fdecc"
+ },
+ "browsers": {
+  "chrome": [
+   {
+    "id": "explore",
+    "title": "광주 탐색 전환과 음량 저장",
+    "conditions": {
+     "width": 390,
+     "height": 844,
+     "rate": 1
+    },
+    "status": "passed",
+    "evidence": [
+     {
+      "step": "설정 변경",
+      "actual": {
+       "music": 0.01,
+       "sfx": 1,
+       "musicMute": false,
+       "sfxMute": true
+      }
+     },
+     {
+      "step": "다시 열기",
+      "actual": {
+       "music": "1",
+       "mode": "2D → 3D → 2D"
+      }
+     }
+    ],
+    "captures": [
+     {
+      "label": "mix",
+      "file": "chrome-explore-mix.jpg",
+      "sha256": "192e32915a686f7981457394711bd125523dc47db3b6058d8bf1a62b0d0f1cb7",
+      "included": false
+     },
+     {
+      "label": "3d",
+      "file": "chrome-explore-3d.jpg",
+      "sha256": "7c3aaa3b99b789fb530ea242dbb63eecd23b0258e9d058aba834620a8e90e1ef",
+      "included": false
+     }
+    ],
+    "errors": [],
+    "wallMs": 3019
+   },
+   {
+    "id": "gwangju",
+    "title": "광주에서 시점 전환과 주행",
+    "conditions": {
+     "width": 1280,
+     "height": 800,
+     "seed": 2,
+     "rate": 4
+    },
+    "status": "passed",
+    "evidence": [
+     {
+      "step": "전투 진입",
+      "actual": {
+       "seconds": 1,
+       "spawned": {
+        "heavy": 3,
+        "light": 1,
+        "air": 1,
+        "jet": 0
+       },
+       "shots": {
+        "main": 2
+       },
+       "hits": {},
+       "kills": {
+        "heavy": 0,
+        "light": 0,
+        "air": 0,
+        "jet": 0
+       },
+       "waves": 1,
+       "errors": [],
+       "seed": 2,
+       "tankStuck": 0,
+       "lost": 0,
+       "noSpawn": 0,
+       "x": -3,
+       "z": -120.07555940399999,
+       "clock": 1.0333000000000008,
+       "ready": true,
+       "group": 1,
+       "frame": 848,
+       "GL": false,
+       "direct": false
+      }
+     },
+     {
+      "step": "자동 주행과 웨이브",
+      "actual": {
+       "seconds": 21.5,
+       "spawned": {
+        "heavy": 4,
+        "light": 5,
+        "air": 2,
+        "jet": 0
+       },
+       "shots": {
+        "main": 18,
+        "tracer": 414,
+        "missile": 5,
+        "podMissile": 7
+       },
+       "hits": {
+        "tracer": {
+         "건물": 112,
+         "소멸": 74,
+         "적": 125,
+         "땅": 103
+        },
+        "main": {
+         "다리": 3,
+         "땅": 10,
+         "적": 3,
+         "건물": 2
+        },
+        "missile": {
+         "건물": 1,
+         "적": 3,
+         "소멸": 1
+        },
+        "podMissile": {
+         "건물": 1,
+         "적": 4,
+         "땅": 1
+        }
+       },
+       "kills": {
+        "heavy": 2,
+        "light": 3,
+        "air": 2,
+        "jet": 0
+       },
+       "waves": 2,
+       "errors": [],
+       "seed": 2,
+       "tankStuck": 0,
+       "lost": 0,
+       "noSpawn": 9,
+       "x": -7.462221871867572,
+       "z": -175.68071051246523,
+       "clock": 21.499399999999824,
+       "ready": true,
+       "group": 2,
+       "frame": 3848,
+       "GL": false,
+       "direct": false,
+       "travel": 55.78390676377038
+      }
+     }
+    ],
+    "captures": [
+     {
+      "label": "view",
+      "file": "chrome-gwangju-view.jpg",
+      "sha256": "011da2ebee52ea2472a79723d91ced49e5d83a34dd4889821c7af3f2660441c3",
+      "included": false
+     },
+     {
+      "label": "drive",
+      "file": "chrome-gwangju-drive.jpg",
+      "sha256": "583f778e4ffa6fe058f436f9bdc8d1d04fd663acbc92909dd5b09c0280dae908",
+      "included": true
+     }
+    ],
+    "errors": [],
+    "wallMs": 13842
+   },
+   {
+    "id": "argos",
+    "title": "서울 비행에서 작전·주행·재진입까지",
+    "conditions": {
+     "width": 1280,
+     "height": 800,
+     "seed": 2,
+     "rate": 4
+    },
+    "status": "passed",
+    "evidence": [
+     {
+      "step": "전투 진입",
+      "actual": {
+       "seconds": 1,
+       "spawned": {
+        "heavy": 3,
+        "light": 1,
+        "air": 1,
+        "jet": 0
+       },
+       "shots": {},
+       "hits": {},
+       "kills": {
+        "heavy": 0,
+        "light": 0,
+        "air": 0,
+        "jet": 0
+       },
+       "waves": 1,
+       "errors": [],
+       "seed": 2,
+       "tankStuck": 0,
+       "lost": 0,
+       "noSpawn": 0,
+       "x": 0.19297583706429577,
+       "z": -5143.674362171984,
+       "clock": 1.016700000000001,
+       "ready": true,
+       "group": 1,
+       "frame": 5198,
+       "GL": false,
+       "direct": false
+      }
+     },
+     {
+      "step": "자동 주행과 웨이브",
+      "actual": {
+       "seconds": 33.8,
+       "spawned": {
+        "heavy": 5,
+        "light": 4,
+        "air": 2,
+        "jet": 1
+       },
+       "shots": {
+        "tracer": 282,
+        "main": 21,
+        "missile": 4,
+        "podMissile": 10,
+        "enemyTracer": 15,
+        "enemyRocket": 1,
+        "grenade": 1
+       },
+       "hits": {
+        "tracer": {
+         "건물": 70,
+         "적": 138,
+         "소멸": 44,
+         "땅": 30
+        },
+        "main": {
+         "건물": 17,
+         "적": 2,
+         "땅": 2
+        },
+        "missile": {
+         "적": 3,
+         "소멸": 1
+        },
+        "podMissile": {
+         "적": 3,
+         "건물": 7
+        },
+        "enemyTracer": {
+         "탱크": 14,
+         "땅": 1
+        },
+        "enemyRocket": {
+         "탱크": 1
+        }
+       },
+       "kills": {
+        "heavy": 2,
+        "light": 2,
+        "air": 1,
+        "jet": 1
+       },
+       "waves": 2,
+       "errors": [],
+       "seed": 2,
+       "tankStuck": 0,
+       "lost": 0,
+       "noSpawn": 7,
+       "x": -229.79439836737902,
+       "z": -5131.90401153132,
+       "clock": 33.832599999999644,
+       "ready": true,
+       "group": 2,
+       "frame": 10571,
+       "GL": false,
+       "direct": false,
+       "travel": 230.28837019627986
+      }
+     },
+     {
+      "step": "아르고스 기록",
+      "actual": {
+       "version": 1,
+       "visited": [
+        "euljiro_3ga"
+       ],
+       "scanned": [
+        "euljiro_3ga"
+       ],
+       "empty": [],
+       "chapters": [
+        1,
+        2
+       ],
+       "heard": [
+        "RADIO_EULJIRO_STOP",
+        "NEWS_INTRO_WASHINGTON"
+       ],
+       "loops": 0,
+       "early": false,
+       "awaitingEuljiro": false,
+       "pendingReturn": 0,
+       "nameCalls": 1,
+       "reconPending": false,
+       "reading": {
+        "chapter": 1,
+        "offset": 0
+       }
+      }
+     },
+     {
+      "step": "재진입",
+      "actual": {
+       "version": 1,
+       "visited": [
+        "euljiro_3ga"
+       ],
+       "scanned": [
+        "euljiro_3ga"
+       ],
+       "empty": [],
+       "chapters": [
+        1,
+        2
+       ],
+       "heard": [
+        "RADIO_EULJIRO_STOP",
+        "NEWS_INTRO_WASHINGTON"
+       ],
+       "loops": 0,
+       "early": false,
+       "awaitingEuljiro": false,
+       "pendingReturn": 0,
+       "nameCalls": 1,
+       "reconPending": false,
+       "reading": {
+        "chapter": 1,
+        "offset": 0
+       }
+      }
+     }
+    ],
+    "captures": [
+     {
+      "label": "plan",
+      "file": "chrome-argos-plan.jpg",
+      "sha256": "b2620d63816573d5a5b7735052fd054419d65f6096fc53050ff1041ebd2a2e8e",
+      "included": false
+     },
+     {
+      "label": "view",
+      "file": "chrome-argos-view.jpg",
+      "sha256": "5e0c57681e06332620be3e37ef8f3b9244cc7377b22acfeb9541e7c88c2efa1d",
+      "included": false
+     },
+     {
+      "label": "drive",
+      "file": "chrome-argos-drive.jpg",
+      "sha256": "641ba8ff5e9d1bac041ee9fdc190f26c8ff05f103b3c8b726c8ca30ccd959230",
+      "included": false
+     }
+    ],
+    "errors": [],
+    "wallMs": 33757
+   },
+   {
+    "id": "lab",
+    "title": "게임 시험실의 전체 기종 전시",
+    "conditions": {
+     "width": 1400,
+     "height": 900,
+     "rate": 1
+    },
+    "status": "passed",
+    "evidence": [
+     {
+      "step": "등록된 기종",
+      "actual": {
+       "expected": [
+        "chn-j-20",
+        "chn-type-99a",
+        "chn-z-10",
+        "chn-zbl-08",
+        "fra-leclerc",
+        "fra-rafale",
+        "fra-tiger-had",
+        "fra-vbci",
+        "gbr-ah-64e",
+        "gbr-challenger-2",
+        "gbr-typhoon",
+        "gbr-warrior",
+        "ger-boxer",
+        "ger-leopard-2a7",
+        "ger-tiger-uht",
+        "ger-tornado-ids",
+        "jpn-ah-1s",
+        "jpn-f-2",
+        "jpn-type-10",
+        "jpn-type-96",
+        "kor-k2",
+        "kor-k21",
+        "kor-kf-21",
+        "kor-lah",
+        "rus-btr-82a",
+        "rus-ka-52",
+        "rus-su-57",
+        "rus-t-90m",
+        "usa-ah-64e",
+        "usa-f-22",
+        "usa-m1a2-sepv3",
+        "usa-stryker"
+       ],
+       "actual": [
+        "chn-j-20",
+        "chn-type-99a",
+        "chn-z-10",
+        "chn-zbl-08",
+        "fra-leclerc",
+        "fra-rafale",
+        "fra-tiger-had",
+        "fra-vbci",
+        "gbr-ah-64e",
+        "gbr-challenger-2",
+        "gbr-typhoon",
+        "gbr-warrior",
+        "ger-boxer",
+        "ger-leopard-2a7",
+        "ger-tiger-uht",
+        "ger-tornado-ids",
+        "jpn-ah-1s",
+        "jpn-f-2",
+        "jpn-type-10",
+        "jpn-type-96",
+        "kor-k2",
+        "kor-k21",
+        "kor-kf-21",
+        "kor-lah",
+        "rus-btr-82a",
+        "rus-ka-52",
+        "rus-su-57",
+        "rus-t-90m",
+        "usa-ah-64e",
+        "usa-f-22",
+        "usa-m1a2-sepv3",
+        "usa-stryker"
+       ]
+      }
+     },
+     {
+      "step": "전시 화면",
+      "actual": [
+       {
+        "id": "chn-j-20",
+        "calls": 750,
+        "triangles": 191348,
+        "newMeshes": 27,
+        "frame": 73
+       },
+       {
+        "id": "chn-type-99a",
+        "calls": 849,
+        "triangles": 227620,
+        "newMeshes": 76,
+        "frame": 79
+       },
+       {
+        "id": "chn-z-10",
+        "calls": 801,
+        "triangles": 207292,
+        "newMeshes": 45,
+        "frame": 83
+       },
+       {
+        "id": "chn-zbl-08",
+        "calls": 938,
+        "triangles": 199210,
+        "newMeshes": 66,
+        "frame": 94
+       },
+       {
+        "id": "fra-leclerc",
+        "calls": 1098,
+        "triangles": 231640,
+        "newMeshes": 122,
+        "frame": 113
+       },
+       {
+        "id": "fra-rafale",
+        "calls": 1124,
+        "triangles": 195290,
+        "newMeshes": 53,
+        "frame": 117
+       },
+       {
+        "id": "fra-tiger-had",
+        "calls": 1117,
+        "triangles": 214364,
+        "newMeshes": 59,
+        "frame": 122
+       },
+       {
+        "id": "fra-vbci",
+        "calls": 1167,
+        "triangles": 205302,
+        "newMeshes": 78,
+        "frame": 140
+       },
+       {
+        "id": "gbr-ah-64e",
+        "calls": 1148,
+        "triangles": 215282,
+        "newMeshes": 52,
+        "frame": 145
+       },
+       {
+        "id": "gbr-challenger-2",
+        "calls": 1214,
+        "triangles": 239340,
+        "newMeshes": 85,
+        "frame": 148
+       },
+       {
+        "id": "gbr-typhoon",
+        "calls": 1167,
+        "triangles": 201872,
+        "newMeshes": 56,
+        "frame": 153
+       },
+       {
+        "id": "gbr-warrior",
+        "calls": 1206,
+        "triangles": 228168,
+        "newMeshes": 85,
+        "frame": 158
+       },
+       {
+        "id": "ger-boxer",
+        "calls": 1193,
+        "triangles": 201776,
+        "newMeshes": 87,
+        "frame": 178
+       },
+       {
+        "id": "ger-leopard-2a7",
+        "calls": 1219,
+        "triangles": 246208,
+        "newMeshes": 90,
+        "frame": 182
+       },
+       {
+        "id": "ger-tiger-uht",
+        "calls": 1132,
+        "triangles": 218056,
+        "newMeshes": 46,
+        "frame": 186
+       },
+       {
+        "id": "ger-tornado-ids",
+        "calls": 1141,
+        "triangles": 200854,
+        "newMeshes": 48,
+        "frame": 191
+       },
+       {
+        "id": "jpn-ah-1s",
+        "calls": 1133,
+        "triangles": 208790,
+        "newMeshes": 52,
+        "frame": 196
+       },
+       {
+        "id": "jpn-f-2",
+        "calls": 1137,
+        "triangles": 197428,
+        "newMeshes": 51,
+        "frame": 201
+       },
+       {
+        "id": "jpn-type-10",
+        "calls": 1209,
+        "triangles": 226916,
+        "newMeshes": 95,
+        "frame": 221
+       },
+       {
+        "id": "jpn-type-96",
+        "calls": 1188,
+        "triangles": 204386,
+        "newMeshes": 60,
+        "frame": 225
+       },
+       {
+        "id": "kor-k2",
+        "calls": 1220,
+        "triangles": 234110,
+        "newMeshes": 94,
+        "frame": 231
+       },
+       {
+        "id": "kor-k21",
+        "calls": 1291,
+        "triangles": 231374,
+        "newMeshes": 102,
+        "frame": 237
+       },
+       {
+        "id": "kor-kf-21",
+        "calls": 1304,
+        "triangles": 207400,
+        "newMeshes": 90,
+        "frame": 242
+       },
+       {
+        "id": "kor-lah",
+        "calls": 1311,
+        "triangles": 223890,
+        "newMeshes": 51,
+        "frame": 247
+       },
+       {
+        "id": "rus-btr-82a",
+        "calls": 1365,
+        "triangles": 212004,
+        "newMeshes": 73,
+        "frame": 253
+       },
+       {
+        "id": "rus-ka-52",
+        "calls": 1333,
+        "triangles": 227422,
+        "newMeshes": 57,
+        "frame": 259
+       },
+       {
+        "id": "rus-su-57",
+        "calls": 1338,
+        "triangles": 210392,
+        "newMeshes": 44,
+        "frame": 266
+       },
+       {
+        "id": "rus-t-90m",
+        "calls": 1426,
+        "triangles": 256068,
+        "newMeshes": 93,
+        "frame": 277
+       },
+       {
+        "id": "usa-ah-64e",
+        "calls": 1375,
+        "triangles": 225506,
+        "newMeshes": 61,
+        "frame": 286
+       },
+       {
+        "id": "usa-f-22",
+        "calls": 1335,
+        "triangles": 208344,
+        "newMeshes": 38,
+        "frame": 296
+       },
+       {
+        "id": "usa-m1a2-sepv3",
+        "calls": 1416,
+        "triangles": 249906,
+        "newMeshes": 92,
+        "frame": 301
+       },
+       {
+        "id": "usa-stryker",
+        "calls": 1382,
+        "triangles": 212088,
+        "newMeshes": 71,
+        "frame": 306
+       }
+      ]
+     }
+    ],
+    "captures": [
+     {
+      "label": "units",
+      "file": "chrome-lab-units.jpg",
+      "sha256": "3e4640da08bafa9e47757731b1d79dce47c191a714cf1b781f5a62f8b22aa0e3",
+      "included": true
+     }
+    ],
+    "errors": [],
+    "wallMs": 14749
+   }
+  ],
+  "webkit": [
+   {
+    "id": "explore",
+    "title": "광주 탐색 전환과 음량 저장",
+    "conditions": {
+     "width": 390,
+     "height": 844,
+     "rate": 1
+    },
+    "status": "passed",
+    "evidence": [
+     {
+      "step": "설정 변경",
+      "actual": {
+       "music": 0.01,
+       "sfx": 1,
+       "musicMute": false,
+       "sfxMute": true
+      }
+     },
+     {
+      "step": "다시 열기",
+      "actual": {
+       "music": "1",
+       "mode": "2D → 3D → 2D"
+      }
+     }
+    ],
+    "captures": [
+     {
+      "label": "mix",
+      "file": "webkit-explore-mix.jpg",
+      "sha256": "a8a6a4034efefa54a6c59b62cc2e1f20588921a89335a7f80704a6d9076573fe",
+      "included": true
+     },
+     {
+      "label": "3d",
+      "file": "webkit-explore-3d.jpg",
+      "sha256": "efa9f283cf49890cf19d426d0f387e95085fab3d3a49a65df30b1316a993e86e",
+      "included": false
+     }
+    ],
+    "errors": [],
+    "wallMs": 3549
+   },
+   {
+    "id": "gwangju",
+    "title": "광주에서 시점 전환과 주행",
+    "conditions": {
+     "width": 1280,
+     "height": 800,
+     "seed": 2,
+     "rate": 4
+    },
+    "status": "passed",
+    "evidence": [
+     {
+      "step": "전투 진입",
+      "actual": {
+       "seconds": 1,
+       "spawned": {
+        "heavy": 3,
+        "light": 1,
+        "air": 1,
+        "jet": 0
+       },
+       "shots": {
+        "main": 2
+       },
+       "hits": {},
+       "kills": {
+        "heavy": 0,
+        "light": 0,
+        "air": 0,
+        "jet": 0
+       },
+       "waves": 1,
+       "errors": [],
+       "seed": 2,
+       "tankStuck": 0,
+       "lost": 0,
+       "noSpawn": 0,
+       "x": -3,
+       "z": -120.0975302,
+       "clock": 1.0320000000000005,
+       "ready": true,
+       "group": 1,
+       "frame": 853,
+       "GL": false,
+       "direct": false
+      }
+     },
+     {
+      "step": "자동 주행과 웨이브",
+      "actual": {
+       "seconds": 18.1,
+       "spawned": {
+        "heavy": 5,
+        "light": 6,
+        "air": 3,
+        "jet": 1
+       },
+       "shots": {
+        "main": 15,
+        "tracer": 398,
+        "missile": 6,
+        "podMissile": 6,
+        "enemyTracer": 3
+       },
+       "hits": {
+        "tracer": {
+         "건물": 83,
+         "적": 150,
+         "소멸": 74,
+         "땅": 79
+        },
+        "main": {
+         "다리": 3,
+         "땅": 5,
+         "적": 4,
+         "건물": 2
+        },
+        "missile": {
+         "건물": 2,
+         "적": 3,
+         "소멸": 1
+        },
+        "podMissile": {
+         "건물": 2,
+         "소멸": 2,
+         "적": 1
+        }
+       },
+       "kills": {
+        "heavy": 2,
+        "light": 2,
+        "air": 2,
+        "jet": 1
+       },
+       "waves": 2,
+       "errors": [],
+       "seed": 2,
+       "tankStuck": 0,
+       "lost": 0,
+       "noSpawn": 10,
+       "x": -7.434763385787542,
+       "z": -175.68726119147098,
+       "clock": 18.14999999999999,
+       "ready": true,
+       "group": 2,
+       "frame": 3682,
+       "GL": false,
+       "direct": false,
+       "travel": 55.76634574716216
+      }
+     }
+    ],
+    "captures": [
+     {
+      "label": "view",
+      "file": "webkit-gwangju-view.jpg",
+      "sha256": "ef19970f50113fa964f1bd6e3496db0ace3fcf163d71714ee1e5ccf6a702890b",
+      "included": false
+     },
+     {
+      "label": "drive",
+      "file": "webkit-gwangju-drive.jpg",
+      "sha256": "809d46847a04ec734ae0b60226e85f27e56232ba9dfb707991b22663fd1147ad",
+      "included": false
+     }
+    ],
+    "errors": [],
+    "wallMs": 11939
+   },
+   {
+    "id": "argos",
+    "title": "서울 비행에서 작전·주행·재진입까지",
+    "conditions": {
+     "width": 1280,
+     "height": 800,
+     "seed": 2,
+     "rate": 4
+    },
+    "status": "passed",
+    "evidence": [
+     {
+      "step": "전투 진입",
+      "actual": {
+       "seconds": 1,
+       "spawned": {
+        "heavy": 3,
+        "light": 1,
+        "air": 1,
+        "jet": 0
+       },
+       "shots": {},
+       "hits": {},
+       "kills": {
+        "heavy": 0,
+        "light": 0,
+        "air": 0,
+        "jet": 0
+       },
+       "waves": 1,
+       "errors": [],
+       "seed": 2,
+       "tankStuck": 0,
+       "lost": 0,
+       "noSpawn": 0,
+       "x": 0.19297583706429577,
+       "z": -5143.674362171984,
+       "clock": 1.0190000000000006,
+       "ready": true,
+       "group": 1,
+       "frame": 4611,
+       "GL": false,
+       "direct": false
+      }
+     },
+     {
+      "step": "자동 주행과 웨이브",
+      "actual": {
+       "seconds": 54.4,
+       "spawned": {
+        "heavy": 5,
+        "light": 6,
+        "air": 4,
+        "jet": 2
+       },
+       "shots": {
+        "tracer": 409,
+        "main": 19,
+        "missile": 6,
+        "podMissile": 12,
+        "enemyTracer": 15,
+        "enemyRocket": 1,
+        "grenade": 1
+       },
+       "hits": {
+        "tracer": {
+         "적": 252,
+         "소멸": 66,
+         "땅": 34,
+         "건물": 48
+        },
+        "main": {
+         "건물": 15,
+         "적": 1,
+         "땅": 2
+        },
+        "missile": {
+         "적": 1,
+         "건물": 3,
+         "땅": 1,
+         "소멸": 1
+        },
+        "podMissile": {
+         "땅": 1,
+         "건물": 8,
+         "적": 1,
+         "소멸": 1
+        },
+        "enemyTracer": {
+         "탱크": 9,
+         "땅": 1,
+         "소멸": 5
+        },
+        "enemyRocket": {
+         "탱크": 1
+        },
+        "grenade": {
+         "땅": 1
+        }
+       },
+       "kills": {
+        "heavy": 2,
+        "light": 2,
+        "air": 1,
+        "jet": 0
+       },
+       "waves": 2,
+       "errors": [],
+       "seed": 2,
+       "tankStuck": 0,
+       "lost": 0,
+       "noSpawn": 1,
+       "x": -396.22329311790253,
+       "z": -5125.269431731626,
+       "clock": 54.42000000000037,
+       "ready": true,
+       "group": 2,
+       "frame": 12218,
+       "GL": false,
+       "direct": false,
+       "travel": 396.8432937025533
+      }
+     },
+     {
+      "step": "아르고스 기록",
+      "actual": {
+       "version": 1,
+       "visited": [
+        "euljiro_3ga"
+       ],
+       "scanned": [
+        "euljiro_3ga"
+       ],
+       "empty": [],
+       "chapters": [
+        1,
+        2
+       ],
+       "heard": [
+        "RADIO_EULJIRO_STOP",
+        "NEWS_INTRO_WASHINGTON"
+       ],
+       "loops": 0,
+       "early": false,
+       "awaitingEuljiro": false,
+       "pendingReturn": 0,
+       "nameCalls": 1,
+       "reconPending": false,
+       "reading": {
+        "chapter": 1,
+        "offset": 0
+       }
+      }
+     },
+     {
+      "step": "재진입",
+      "actual": {
+       "version": 1,
+       "visited": [
+        "euljiro_3ga"
+       ],
+       "scanned": [
+        "euljiro_3ga"
+       ],
+       "empty": [],
+       "chapters": [
+        1,
+        2
+       ],
+       "heard": [
+        "RADIO_EULJIRO_STOP",
+        "NEWS_INTRO_WASHINGTON"
+       ],
+       "loops": 0,
+       "early": false,
+       "awaitingEuljiro": false,
+       "pendingReturn": 0,
+       "nameCalls": 1,
+       "reconPending": false,
+       "reading": {
+        "chapter": 1,
+        "offset": 0
+       }
+      }
+     }
+    ],
+    "captures": [
+     {
+      "label": "plan",
+      "file": "webkit-argos-plan.jpg",
+      "sha256": "f5140e7cf60aba2887ec02f83bc5daf36a792aca5edb09091d7afd58bc3b82cf",
+      "included": false
+     },
+     {
+      "label": "view",
+      "file": "webkit-argos-view.jpg",
+      "sha256": "3ba73767ec6a78a025ce70e63fe147655f6597aaddb97898a32c23089d8fdb6e",
+      "included": false
+     },
+     {
+      "label": "drive",
+      "file": "webkit-argos-drive.jpg",
+      "sha256": "61b27511bc2a75874200ade7dd71596357529a2fb5219e6db375b3734a9028f9",
+      "included": true
+     }
+    ],
+    "errors": [],
+    "wallMs": 38448
+   },
+   {
+    "id": "lab",
+    "title": "게임 시험실의 전체 기종 전시",
+    "conditions": {
+     "width": 1400,
+     "height": 900,
+     "rate": 1
+    },
+    "status": "passed",
+    "evidence": [
+     {
+      "step": "등록된 기종",
+      "actual": {
+       "expected": [
+        "chn-j-20",
+        "chn-type-99a",
+        "chn-z-10",
+        "chn-zbl-08",
+        "fra-leclerc",
+        "fra-rafale",
+        "fra-tiger-had",
+        "fra-vbci",
+        "gbr-ah-64e",
+        "gbr-challenger-2",
+        "gbr-typhoon",
+        "gbr-warrior",
+        "ger-boxer",
+        "ger-leopard-2a7",
+        "ger-tiger-uht",
+        "ger-tornado-ids",
+        "jpn-ah-1s",
+        "jpn-f-2",
+        "jpn-type-10",
+        "jpn-type-96",
+        "kor-k2",
+        "kor-k21",
+        "kor-kf-21",
+        "kor-lah",
+        "rus-btr-82a",
+        "rus-ka-52",
+        "rus-su-57",
+        "rus-t-90m",
+        "usa-ah-64e",
+        "usa-f-22",
+        "usa-m1a2-sepv3",
+        "usa-stryker"
+       ],
+       "actual": [
+        "chn-j-20",
+        "chn-type-99a",
+        "chn-z-10",
+        "chn-zbl-08",
+        "fra-leclerc",
+        "fra-rafale",
+        "fra-tiger-had",
+        "fra-vbci",
+        "gbr-ah-64e",
+        "gbr-challenger-2",
+        "gbr-typhoon",
+        "gbr-warrior",
+        "ger-boxer",
+        "ger-leopard-2a7",
+        "ger-tiger-uht",
+        "ger-tornado-ids",
+        "jpn-ah-1s",
+        "jpn-f-2",
+        "jpn-type-10",
+        "jpn-type-96",
+        "kor-k2",
+        "kor-k21",
+        "kor-kf-21",
+        "kor-lah",
+        "rus-btr-82a",
+        "rus-ka-52",
+        "rus-su-57",
+        "rus-t-90m",
+        "usa-ah-64e",
+        "usa-f-22",
+        "usa-m1a2-sepv3",
+        "usa-stryker"
+       ]
+      }
+     },
+     {
+      "step": "전시 화면",
+      "actual": [
+       {
+        "id": "chn-j-20",
+        "calls": 743,
+        "triangles": 191044,
+        "newMeshes": 27,
+        "frame": 75
+       },
+       {
+        "id": "chn-type-99a",
+        "calls": 851,
+        "triangles": 227644,
+        "newMeshes": 76,
+        "frame": 86
+       },
+       {
+        "id": "chn-z-10",
+        "calls": 803,
+        "triangles": 207270,
+        "newMeshes": 46,
+        "frame": 96
+       },
+       {
+        "id": "chn-zbl-08",
+        "calls": 1062,
+        "triangles": 200204,
+        "newMeshes": 96,
+        "frame": 114
+       },
+       {
+        "id": "fra-leclerc",
+        "calls": 1171,
+        "triangles": 227160,
+        "newMeshes": 104,
+        "frame": 122
+       },
+       {
+        "id": "fra-rafale",
+        "calls": 1117,
+        "triangles": 190872,
+        "newMeshes": 65,
+        "frame": 134
+       },
+       {
+        "id": "fra-tiger-had",
+        "calls": 1126,
+        "triangles": 209962,
+        "newMeshes": 59,
+        "frame": 144
+       },
+       {
+        "id": "fra-vbci",
+        "calls": 1147,
+        "triangles": 200742,
+        "newMeshes": 80,
+        "frame": 154
+       },
+       {
+        "id": "gbr-ah-64e",
+        "calls": 1103,
+        "triangles": 207886,
+        "newMeshes": 60,
+        "frame": 163
+       },
+       {
+        "id": "gbr-challenger-2",
+        "calls": 1157,
+        "triangles": 231996,
+        "newMeshes": 96,
+        "frame": 174
+       },
+       {
+        "id": "gbr-typhoon",
+        "calls": 1119,
+        "triangles": 194750,
+        "newMeshes": 62,
+        "frame": 187
+       },
+       {
+        "id": "gbr-warrior",
+        "calls": 1179,
+        "triangles": 221908,
+        "newMeshes": 95,
+        "frame": 198
+       },
+       {
+        "id": "ger-boxer",
+        "calls": 1169,
+        "triangles": 195068,
+        "newMeshes": 75,
+        "frame": 210
+       },
+       {
+        "id": "ger-leopard-2a7",
+        "calls": 1202,
+        "triangles": 239738,
+        "newMeshes": 93,
+        "frame": 219
+       },
+       {
+        "id": "ger-tiger-uht",
+        "calls": 1148,
+        "triangles": 211968,
+        "newMeshes": 57,
+        "frame": 229
+       },
+       {
+        "id": "ger-tornado-ids",
+        "calls": 1160,
+        "triangles": 194868,
+        "newMeshes": 60,
+        "frame": 245
+       },
+       {
+        "id": "jpn-ah-1s",
+        "calls": 1259,
+        "triangles": 203736,
+        "newMeshes": 103,
+        "frame": 254
+       },
+       {
+        "id": "jpn-f-2",
+        "calls": 1276,
+        "triangles": 192450,
+        "newMeshes": 57,
+        "frame": 266
+       },
+       {
+        "id": "jpn-type-10",
+        "calls": 1333,
+        "triangles": 221666,
+        "newMeshes": 85,
+        "frame": 274
+       },
+       {
+        "id": "jpn-type-96",
+        "calls": 1322,
+        "triangles": 199346,
+        "newMeshes": 74,
+        "frame": 282
+       },
+       {
+        "id": "kor-k2",
+        "calls": 1367,
+        "triangles": 229206,
+        "newMeshes": 96,
+        "frame": 296
+       },
+       {
+        "id": "kor-k21",
+        "calls": 1377,
+        "triangles": 226414,
+        "newMeshes": 108,
+        "frame": 303
+       },
+       {
+        "id": "kor-kf-21",
+        "calls": 1293,
+        "triangles": 197250,
+        "newMeshes": 42,
+        "frame": 311
+       },
+       {
+        "id": "kor-lah",
+        "calls": 1280,
+        "triangles": 213742,
+        "newMeshes": 62,
+        "frame": 321
+       },
+       {
+        "id": "rus-btr-82a",
+        "calls": 1323,
+        "triangles": 201434,
+        "newMeshes": 71,
+        "frame": 333
+       },
+       {
+        "id": "rus-ka-52",
+        "calls": 1289,
+        "triangles": 215084,
+        "newMeshes": 60,
+        "frame": 343
+       },
+       {
+        "id": "rus-su-57",
+        "calls": 1286,
+        "triangles": 197364,
+        "newMeshes": 44,
+        "frame": 356
+       },
+       {
+        "id": "rus-t-90m",
+        "calls": 1352,
+        "triangles": 242840,
+        "newMeshes": 89,
+        "frame": 369
+       },
+       {
+        "id": "usa-ah-64e",
+        "calls": 1274,
+        "triangles": 212202,
+        "newMeshes": 66,
+        "frame": 382
+       },
+       {
+        "id": "usa-f-22",
+        "calls": 1245,
+        "triangles": 196310,
+        "newMeshes": 36,
+        "frame": 392
+       },
+       {
+        "id": "usa-m1a2-sepv3",
+        "calls": 1301,
+        "triangles": 238106,
+        "newMeshes": 90,
+        "frame": 400
+       },
+       {
+        "id": "usa-stryker",
+        "calls": 1328,
+        "triangles": 200670,
+        "newMeshes": 83,
+        "frame": 411
+       }
+      ]
+     }
+    ],
+    "captures": [
+     {
+      "label": "units",
+      "file": "webkit-lab-units.jpg",
+      "sha256": "69959dac921116c58553d7c953f9967a35edda0b112df82ba94b697ae18b05b2",
+      "included": false
+     }
+    ],
+    "errors": [],
+    "wallMs": 21857
+   }
+  ]
+ },
+ "seoul": [
+  {
+   "key": "-19_5",
+   "ms": 387,
+   "sha256": "35455a6ac36d77f2784f1c88d4f6917856c57f82b02fd54fa93405351cd480c6",
+   "plan": {
+    "width": 1024,
+    "carriageway": 205768,
+    "pavement": 71332,
+    "cycleway": 0
+   },
+   "buildings": 3400,
+   "facade": 3400,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 256,
+   "surfaces": 1944,
+   "trees": 728,
+   "drawn": {
+    "wall": 13,
+    "detail": 216,
+    "roadMeshes": 41,
+    "tree": 3623
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-19_6",
+   "ms": 4882,
+   "sha256": "65a9b5a0b49e9ed574bf1f6a6dba1fcbb81a663b212edf57038f483f5262bdc5",
+   "plan": {
+    "width": 1024,
+    "carriageway": 187895,
+    "pavement": 68286,
+    "cycleway": 0
+   },
+   "buildings": 1506,
+   "facade": 1506,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 211,
+   "surfaces": 1002,
+   "trees": 792,
+   "drawn": {
+    "wall": 17,
+    "detail": 120,
+    "roadMeshes": 25,
+    "tree": 2793
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_6",
+   "ms": 240,
+   "sha256": "93ab406b57aabeeb0f5e30107a3f4b49a9c2b2860f0933ce10533cc0a0a1574a",
+   "plan": {
+    "width": 1024,
+    "carriageway": 213458,
+    "pavement": 107737,
+    "cycleway": 0
+   },
+   "buildings": 2232,
+   "facade": 2232,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 199,
+   "surfaces": 1550,
+   "trees": 758,
+   "drawn": {
+    "wall": 17,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 1172
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_7",
+   "ms": 6349,
+   "sha256": "2c5cb1a11a5955de7bc3e2a153b071ef86350bafc5fbe2cb09bda4b84e285ba6",
+   "plan": {
+    "width": 1024,
+    "carriageway": 202657,
+    "pavement": 87407,
+    "cycleway": 3216
+   },
+   "buildings": 2876,
+   "facade": 2876,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 225,
+   "surfaces": 1626,
+   "trees": 841,
+   "drawn": {
+    "wall": 22,
+    "detail": 137,
+    "roadMeshes": 29,
+    "tree": 3403
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-19_7",
+   "ms": 370,
+   "sha256": "f4d672b249769fcda0b01dbdef097c1010ad0e353392264f4f5c57588142edc5",
+   "plan": {
+    "width": 1024,
+    "carriageway": 132953,
+    "pavement": 52429,
+    "cycleway": 6549
+   },
+   "buildings": 804,
+   "facade": 804,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 181,
+   "surfaces": 401,
+   "trees": 490,
+   "drawn": {
+    "wall": 24,
+    "detail": 15,
+    "roadMeshes": 1,
+    "tree": 4455
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-18_6",
+   "ms": 4740,
+   "sha256": "11746d84da4cf128ae1c62c23e28b08eee541eb2bb768bb10c355c8f66c5e9fa",
+   "plan": {
+    "width": 1024,
+    "carriageway": 164174,
+    "pavement": 70550,
+    "cycleway": 1195
+   },
+   "buildings": 1859,
+   "facade": 1859,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 244,
+   "surfaces": 1084,
+   "trees": 455,
+   "drawn": {
+    "wall": 22,
+    "detail": 299,
+    "roadMeshes": 27,
+    "tree": 3971
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-18_5",
+   "ms": 237,
+   "sha256": "dafb8f979e4b7a717aa543f19f42829f8bc51d01543cd40d9b33e344638a6b52",
+   "plan": {
+    "width": 1024,
+    "carriageway": 196154,
+    "pavement": 82427,
+    "cycleway": 11086
+   },
+   "buildings": 1547,
+   "facade": 1547,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 222,
+   "surfaces": 947,
+   "trees": 852,
+   "drawn": {
+    "wall": 20,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 1440
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-18_4",
+   "ms": 259,
+   "sha256": "85aaacb7959f09042711c717a0885897d13bd35467f4d8239cf0ec5d97b8aab5",
+   "plan": {
+    "width": 1024,
+    "carriageway": 187156,
+    "pavement": 139150,
+    "cycleway": 16429
+   },
+   "buildings": 274,
+   "facade": 274,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 139,
+   "surfaces": 398,
+   "trees": 2331,
+   "drawn": {
+    "wall": 46,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 2840
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-19_4",
+   "ms": 5258,
+   "sha256": "1b7864771441fd9b1e1d79c52a1e5f4fae532cd1c095c2c39076727108fc9cef",
+   "plan": {
+    "width": 1024,
+    "carriageway": 270165,
+    "pavement": 108470,
+    "cycleway": 8466
+   },
+   "buildings": 980,
+   "facade": 980,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 297,
+   "surfaces": 632,
+   "trees": 827,
+   "drawn": {
+    "wall": 21,
+    "detail": 269,
+    "roadMeshes": 27,
+    "tree": 2977
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_5",
+   "ms": 484,
+   "sha256": "96461802584056495eba72fde394992c88bce0224c29089272ec78cb5ca5d985",
+   "plan": {
+    "width": 1024,
+    "carriageway": 206349,
+    "pavement": 72718,
+    "cycleway": 2414
+   },
+   "buildings": 2623,
+   "facade": 2623,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 270,
+   "surfaces": 1619,
+   "trees": 763,
+   "drawn": {
+    "wall": 15,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 1205
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_4",
+   "ms": 459,
+   "sha256": "14454ef8e3fe61b5fe0349b674475a7375386dca5a4b9b0e39f98b430d585d4c",
+   "plan": {
+    "width": 1024,
+    "carriageway": 216507,
+    "pavement": 124295,
+    "cycleway": 7509
+   },
+   "buildings": 2397,
+   "facade": 2397,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 300,
+   "surfaces": 1024,
+   "trees": 816,
+   "drawn": {
+    "wall": 28,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 985
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_3",
+   "ms": 202,
+   "sha256": "4f58b6b83eae133b2a42a017ff7ae1e4eaf1af9dc23f48d050982dc5bcfe623e",
+   "plan": {
+    "width": 1024,
+    "carriageway": 214171,
+    "pavement": 87647,
+    "cycleway": 280
+   },
+   "buildings": 1196,
+   "facade": 1196,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 234,
+   "surfaces": 634,
+   "trees": 1062,
+   "drawn": {
+    "wall": 25,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 1557
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_2",
+   "ms": 4430,
+   "sha256": "980304baa30d29f75af6ab575ef64f99a96bb4918f0cff4defea5b5ea32f3211",
+   "plan": {
+    "width": 1024,
+    "carriageway": 187921,
+    "pavement": 51073,
+    "cycleway": 3911
+   },
+   "buildings": 518,
+   "facade": 499,
+   "kept": 19,
+   "uncovered": 0,
+   "roads": 206,
+   "surfaces": 0,
+   "trees": 388,
+   "drawn": {
+    "wall": 11,
+    "detail": 119,
+    "roadMeshes": 2,
+    "tree": 1660
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_1",
+   "ms": 264,
+   "sha256": "3c4dc55c3475c4283aeeba9d39f073ac6db25accaf149da7b3c0a5b447c37be6",
+   "plan": {
+    "width": 1024,
+    "carriageway": 63134,
+    "pavement": 13479,
+    "cycleway": 1021
+   },
+   "buildings": 174,
+   "facade": 173,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 110,
+   "surfaces": 0,
+   "trees": 285,
+   "drawn": {
+    "wall": 11,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 720
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-21_1",
+   "ms": 247,
+   "sha256": "f8480e4fc41e55016f1a4517b41eab0f070b6a4b1a73ebb06444b09d7ade5c7e",
+   "plan": {
+    "width": 1024,
+    "carriageway": 139608,
+    "pavement": 38840,
+    "cycleway": 4620
+   },
+   "buildings": 218,
+   "facade": 218,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 147,
+   "surfaces": 297,
+   "trees": 326,
+   "drawn": {
+    "wall": 10,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 356
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-21_2",
+   "ms": 4277,
+   "sha256": "6333651a0a9d5c908cb8cb58d65f3917374188e57fd601ea654f65d368aff8be",
+   "plan": {
+    "width": 1024,
+    "carriageway": 235757,
+    "pavement": 86864,
+    "cycleway": 8907
+   },
+   "buildings": 1120,
+   "facade": 1120,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 265,
+   "surfaces": 713,
+   "trees": 696,
+   "drawn": {
+    "wall": 18,
+    "detail": 129,
+    "roadMeshes": 35,
+    "tree": 1747
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-19_3",
+   "ms": 4875,
+   "sha256": "9c70d81ef065c184979e0bc01cabad4ff5b2564cc9feecfbd688e5d435ee653b",
+   "plan": {
+    "width": 1024,
+    "carriageway": 245025,
+    "pavement": 84882,
+    "cycleway": 14098
+   },
+   "buildings": 229,
+   "facade": 229,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 257,
+   "surfaces": 246,
+   "trees": 1019,
+   "drawn": {
+    "wall": 20,
+    "detail": 96,
+    "roadMeshes": 16,
+    "tree": 2597
+   },
+   "losses": 0,
+   "failures": []
+  }
+ ],
+ "measurements": {
+  "current": {
+   "machine": "Apple M4 Pro",
+   "compared": true,
+   "matchSize": false,
+   "measured": {
+    "chrome": {
+     "ready": 4660,
+     "descent": {
+      "p50": 16.7,
+      "p95": 16.8,
+      "frame": 17.2,
+      "frame95": 23.6,
+      "size": "780×1688",
+      "ratio": 2
+     },
+     "ground": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "frame": 17.3,
+      "frame95": 21.1,
+      "size": "780×1688",
+      "ratio": 2
+     },
+     "above": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "frame": 17,
+      "frame95": 29.8,
+      "size": "780×1688",
+      "ratio": 2
+     },
+     "firstDescent": {
+      "p50": 16.7,
+      "p95": 16.8
+     }
+    },
+    "webkit": {
+     "ready": 2473,
+     "descent": {
+      "p50": 17,
+      "p95": 21,
+      "frame": 8.5,
+      "frame95": 9.3,
+      "size": "786×1318",
+      "ratio": 2
+     },
+     "ground": {
+      "p50": 17,
+      "p95": 20,
+      "frame": 8.3,
+      "frame95": 9,
+      "size": "786×1318",
+      "ratio": 2
+     },
+     "above": {
+      "p50": 17,
+      "p95": 20,
+      "frame": 9,
+      "frame95": 10,
+      "size": "786×1318",
+      "ratio": 2
+     },
+     "firstDescent": {
+      "p50": 17,
+      "p95": 24
+     }
+    }
+   },
+   "samples": {
+    "chrome": [
+     {
+      "ready": 4660,
+      "descent": {
+       "p50": 16.7,
+       "p95": 16.8,
+       "frame": 17.2,
+       "frame95": 23.6,
+       "size": "780×1688",
+       "ratio": 2
+      },
+      "ground": {
+       "p50": 16.7,
+       "p95": 16.7,
+       "frame": 17.3,
+       "frame95": 21.1,
+       "size": "780×1688",
+       "ratio": 2
+      },
+      "above": {
+       "p50": 16.7,
+       "p95": 16.7,
+       "frame": 17,
+       "frame95": 29.8,
+       "size": "780×1688",
+       "ratio": 2
+      },
+      "firstDescent": {
+       "p50": 16.7,
+       "p95": 16.8
+      },
+      "busy": {
+       "cores": 5.41,
+       "gpu": 0.4
+      }
+     }
+    ],
+    "webkit": [
+     {
+      "ready": 2473,
+      "descent": {
+       "p50": 17,
+       "p95": 21,
+       "frame": 8.5,
+       "frame95": 9.3,
+       "size": "786×1318",
+       "ratio": 2
+      },
+      "ground": {
+       "p50": 17,
+       "p95": 20,
+       "frame": 8.3,
+       "frame95": 9,
+       "size": "786×1318",
+       "ratio": 2
+      },
+      "above": {
+       "p50": 17,
+       "p95": 20,
+       "frame": 9,
+       "frame95": 10,
+       "size": "786×1318",
+       "ratio": 2
+      },
+      "firstDescent": {
+       "p50": 17,
+       "p95": 24
+      },
+      "busy": {
+       "cores": 5.38,
+       "gpu": 0.34
+      }
+     }
+    ]
+   },
+   "failures": [],
+   "busyNotes": [],
+   "seconds": 45,
+   "passed": true
+  },
+  "baseline": {
+   "machine": "Apple M4 Pro",
+   "compared": true,
+   "matchSize": true,
+   "measured": {
+    "chrome": {
+     "ready": 4187,
+     "descent": {
+      "p50": 16.7,
+      "p95": 16.8,
+      "frame": 19.7,
+      "frame95": 24.4,
+      "size": "780×1148",
+      "ratio": 2
+     },
+     "ground": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "frame": 18.3,
+      "frame95": 20.6,
+      "size": "780×1148",
+      "ratio": 2
+     },
+     "above": {
+      "p50": 16.7,
+      "p95": 16.7,
+      "frame": 17.1,
+      "frame95": 27.4,
+      "size": "780×1148",
+      "ratio": 2
+     },
+     "firstDescent": {
+      "p50": 16.7,
+      "p95": 16.8
+     }
+    },
+    "webkit": {
+     "ready": 2628,
+     "descent": {
+      "p50": 17,
+      "p95": 21,
+      "frame": 9,
+      "frame95": 30.5,
+      "size": "786×896",
+      "ratio": 2
+     },
+     "ground": {
+      "p50": 17,
+      "p95": 18,
+      "frame": 8.5,
+      "frame95": 10.3,
+      "size": "786×896",
+      "ratio": 2
+     },
+     "above": {
+      "p50": 17,
+      "p95": 20,
+      "frame": 8.8,
+      "frame95": 10,
+      "size": "786×896",
+      "ratio": 2
+     },
+     "firstDescent": {
+      "p50": 17,
+      "p95": 19
+     }
+    }
+   },
+   "samples": {
+    "chrome": [
+     {
+      "ready": 4187,
+      "descent": {
+       "p50": 16.7,
+       "p95": 16.8,
+       "frame": 19.7,
+       "frame95": 24.4,
+       "size": "780×1148",
+       "ratio": 2
+      },
+      "ground": {
+       "p50": 16.7,
+       "p95": 16.7,
+       "frame": 18.3,
+       "frame95": 20.6,
+       "size": "780×1148",
+       "ratio": 2
+      },
+      "above": {
+       "p50": 16.7,
+       "p95": 16.7,
+       "frame": 17.1,
+       "frame95": 27.4,
+       "size": "780×1148",
+       "ratio": 2
+      },
+      "firstDescent": {
+       "p50": 16.7,
+       "p95": 16.8
+      },
+      "busy": {
+       "cores": 6.68,
+       "gpu": 0.39
+      }
+     }
+    ],
+    "webkit": [
+     {
+      "ready": 2628,
+      "descent": {
+       "p50": 17,
+       "p95": 21,
+       "frame": 9,
+       "frame95": 30.5,
+       "size": "786×896",
+       "ratio": 2
+      },
+      "ground": {
+       "p50": 17,
+       "p95": 18,
+       "frame": 8.5,
+       "frame95": 10.3,
+       "size": "786×896",
+       "ratio": 2
+      },
+      "above": {
+       "p50": 17,
+       "p95": 20,
+       "frame": 8.8,
+       "frame95": 10,
+       "size": "786×896",
+       "ratio": 2
+      },
+      "firstDescent": {
+       "p50": 17,
+       "p95": 19
+      },
+      "busy": {
+       "cores": 6.6,
+       "gpu": 0.32
+      }
+     }
+    ]
+   },
+   "failures": [],
+   "busyNotes": [],
+   "seconds": 46,
+   "passed": true
+  }
+ }
+}

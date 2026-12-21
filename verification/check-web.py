@@ -645,7 +645,8 @@ def verify(port):
             check_access(request, query, photos[0])
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)
-            from check_service_screens import check_service_screens; check_service_screens(query, guarded_node, app_env)
+            from check_service_screens import check_service_screens
+            game_checks = check_service_screens(query, guarded_node, app_env, os.environ.get("LQ_VALIDATION_OUT"))
             check_visitor_reads(request, query, origin, cookie)
             check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), query, browser_env)
             check_failures(request, query, origin, cookie, db_log)
@@ -691,6 +692,9 @@ def verify(port):
             assert not egress_log.exists(), "An external connection was attempted"
             print("Next.js·사진 작업 실행기의 외부 연결 시도 0건.")
             print("Next.js 발급·재전송·동시 시작·키 충돌·인증과 Origin·퀘스트 GET·서버 렌더 통과.")
+            if game_checks and any(row["status"] != "passed" for row in game_checks.values()):
+                raise AssertionError("검증판 검사 중 실패가 있습니다.")
+
         finally:
             app.terminate()
             try:

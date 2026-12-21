@@ -1,5 +1,5 @@
 // 명소 사진 단계의 공용 함수: 경로, 인자, 파일 읽기·쓰기, 한 곳당 1초에 한 번 부르는 HTTP(429면 Retry-After만큼 쉼, 응답 캐시, robots.txt), 거리 계산.
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,7 +15,14 @@ export const args = (argv = process.argv.slice(2)) => { const out = {}; for (let
 export const sleep = ms => new Promise(done => setTimeout(done, ms));
 export const sha = text => createHash('sha1').update(text).digest('hex').slice(0, 16);
 export const readJson = (file, fallback) => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback;
-export function writeJson(file, value) { mkdirSync(dirname(file), { recursive: true }); const tmp = file + '.tmp'; writeFileSync(tmp, JSON.stringify(value, null, 1)); renameSync(tmp, file); }
+export function writeJson(file, value) {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = file + '.' + randomUUID() + '.tmp';
+  try {
+    writeFileSync(tmp, JSON.stringify(value, null, 1), { flag: 'wx' });
+    renameSync(tmp, file);
+  } finally { rmSync(tmp, { force: true }); }
+}
 export const safe = id => id.replace(/[^\w.-]+/gu, '_');
 
 /** 두 좌표 사이 미터(가까운 거리용 평면 근사). */
