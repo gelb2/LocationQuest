@@ -49,21 +49,22 @@ export function candidates(item, all, taken, seen = {}) {
   return out.sort((a, b) => b.score - a.score);
 }
 const presets = new Map(read(join(here, '../../../src/world-real/factory/presets.json')).presets?.map(p => [p.id, p]) ?? read(join(here, '../../../src/world-real/factory/presets.json')).map(p => [p.id, p]));
-// 사진을 보고 적은 생김새(looks.json, 건물키마다 하나). 벽은 skin으로, 나머지는 look으로 넘긴다.
-const looks = existsSync(join(here, 'looks.json')) ? read(join(here, 'looks.json')) : {};
-const lookOf = key => { const l = looks[key]; return l && { glass: l.glass, window: l.window, base: l.base, bands: l.bands, sign: l.sign }; };
-const wallOf = (key, skin) => { const l = looks[key]; return l ? { ...skin, finish: l.finish ?? skin?.finish ?? 'stucco', wall: l.wall ?? skin?.wall ?? '#d3d0c6', trim: l.trim ?? skin?.trim, frame: l.frame ?? skin?.frame, window: l.window?.kind ?? skin?.window } : skin; };
+// 생김새(looks): 손으로 사진을 보고 적은 landmarks/looks.json 위에, 사진 단계가 구역마다 적은 F/looks/<구역>.looks.json이 덮고, 호출한 쪽이 넘긴 값(opts.looks)이 다시 덮는다. 벽은 skin으로, 나머지는 look으로 넘긴다.
+const looks0 = existsSync(join(here, 'looks.json')) ? read(join(here, 'looks.json')) : {};
+const looksFor = (zone, extra) => { const file = join(F, 'looks', zone + '.looks.json'); return { ...looks0, ...(existsSync(file) ? read(file) : {}), ...(extra ?? {}) }; };
+const lookOf = (looks, key) => { const l = looks[key]; return l && { glass: l.glass, window: l.window, base: l.base, bands: l.bands, sign: l.sign, feature: l.feature }; };
+const wallOf = (looks, key, skin) => { const l = looks[key]; return l ? { ...skin, finish: l.finish ?? skin?.finish ?? 'stucco', wall: l.wall ?? skin?.wall ?? '#d3d0c6', trim: l.trim ?? skin?.trim, frame: l.frame ?? skin?.frame, window: l.window?.kind ?? skin?.window } : skin; };
 // 실제 사진에서 본 외벽. 자동 설정보다 먼저다.
 const seenWalls = read(join(here, 'seen.json'));
-const bricks = new Map([['brick', { finish: 'brick', wall: '#9c5f48', trim: '#cbb79a', frame: '#e6e3da' }], ['plain', { finish: 'stucco', wall: '#d3d0c6', trim: '#b3b0a6', frame: '#5a6468' }]]);
-const skinOf = (shape, name, school) => { if (seenWalls[name]) { const { from, ...skin } = seenWalls[name]; return skin; } const now = presetOf(shape), brick = now && /brick/u.test(now.finish); return school === 'brick' ? brick ? now : bricks.get('brick') : school === 'plain' && brick ? bricks.get('plain') : now; };
+const skinOf = (shape, name) => { if (seenWalls[name]) { const { from, ...skin } = seenWalls[name]; return skin; } return presetOf(shape); };
 const presetOf = shape => { const p = presets.get(shape?.facade?.preset); return p && { finish: p.finish, wall: p.wall, trim: p.trim, frame: p.frame, window: p.window }; };
 const shown = name => name.replace(/\s*\(.*\)\s*/u, '').replace(/^무명.*|^(기타 )?(청사|도서관|시설|공공청사|체육시설|연구시설|학교시설|주민센터|파출소|학교|문화시설|사회복지시설|공공청사시설|청소년수련시설)( 기타)?$/u, '').replace(/(운동장|어린이놀이터|재활용품집하장)$/u, '').replace(/^지방자치단체.*/u, '').slice(0, 16);
 
-export function instances(zone) {
+export function instances(zone, opts = {}) {
+  const looks = looksFor(zone, opts.looks);
   const mine = inZone(zone), raw = read(join(F, 'landmarks/list.json')), list = (Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw)).filter(i => mine(i) && ['building', 'gate'].includes(i.kind)), index = read(join(F, 'run/tiles', zone, 'public/tiles/index.json')), book = new Map();
   for (const tile of Object.keys(index.tiles)) { const shape = read(join(F, 'shape', tile + '.json.gz')).buildings; for (const [key, facts] of Object.entries(read(join(F, 'facts', tile + '.json.gz')).buildings)) book.set(key, { key, tile, facts, shape: shape[key] }); }
-  const guided = readdirSync(join(here, '../models/json')).filter(n => n.endsWith('.json')).map(n => read(join(here, '../models/json', n))), taken = new Set(guided.map(g => g.building)), named = new Set(guided.flatMap(g => g.landmarks ?? [g.landmark])), made = new Map(), lost = [], shared = [], links = [], schools = existsSync(join(F, 'landmarks/school-walls.json')) ? read(join(F, 'landmarks/school-walls.json')) : {}, eye = existsSync(join(F, 'landmarks/eye.json')) ? read(join(F, 'landmarks/eye.json')) : {}, roofs = existsSync(join(F, 'landmarks/roofs.json')) ? read(join(F, 'landmarks/roofs.json')) : {};
+  const guided = readdirSync(join(here, '../models/json')).filter(n => n.endsWith('.json')).map(n => read(join(here, '../models/json', n))), taken = new Set(guided.map(g => g.building)), named = new Set(guided.flatMap(g => g.landmarks ?? [g.landmark])), made = new Map(), lost = [], shared = [], links = [], eye = existsSync(join(F, 'landmarks/eye.json')) ? read(join(F, 'landmarks/eye.json')) : {}, roofs = existsSync(join(F, 'landmarks/roofs.json')) ? read(join(F, 'landmarks/roofs.json')) : {};
   const all = [], owner = new Set(taken);
   for (const tile of Object.keys(index.tiles)) { const [lon, lat] = index.tiles[tile].center, seen = new Set(); for (const b of read(join(F, 'run/tiles', zone, 'public/tiles', tile, `structures-${index.tiles[tile].layers.structures[0].slice(0, 12)}.json.gz`)).data.buildings) { const key = b.sourceId ?? b.id, known = book.get(key); if (!known || seen.has(key)) continue; seen.add(key); all.push({ ...known, building: b, lon: lon + b.point[0] / 88400, lat: lat - b.point[1] / 111000, area: Math.abs(b.ring.reduce((s, [x, z], i) => { const [p, q] = b.ring[(i + 1) % b.ring.length]; return s + x * q - p * z; }, 0)) / 2 }); } }
   // 이름까지 같은 건물이 있는 명소가 먼저 고른다.
@@ -80,9 +81,9 @@ export function instances(zone) {
     // 거의 같은 변이 여덟 개 넘게 둘러선 낮은 큰 방은 둥근 강당이다.
     const long = edges.filter(e => e.length > 3), around = long.reduce((n, e) => n + e.length, 0), round = (building.floors ?? 1) <= 3 && long.length >= 8 && 4 * Math.PI * found.area / around ** 2 > .9 && long.every(e => e.length < around * .2) && !building.holes?.length;
     const kind = round ? 'round' : type === 'apartment' && found.area > 2350 && (building.floors ?? 1) >= 24 || type === 'retail' && (building.floors ?? 1) >= 24 ? 'complex' : type;
-    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use, why: found.link.why, off: found.link.off }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: roofs[found.key], name: under ? '' : shown(item.name), facing, skin: wallOf(found.key, skinOf(found.shape, item.name, schools[found.key])), look: lookOf(found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
+    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use, why: found.link.why, off: found.link.off }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: looks[found.key]?.roof ?? roofs[found.key], name: under ? '' : shown(item.name), facing, skin: wallOf(looks, found.key, skinOf(found.shape, item.name)), look: lookOf(looks, found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), ...(looks[found.key]?.extra ? { extra: looks[found.key].extra } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
   }
-  return { made, lost, shared, links, total: list.length };
+  return { made, lost, shared, links, total: list.length, all, list };
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
