@@ -1,4 +1,4 @@
-// 정본: [해의 길](../../../design/LIGHTING-EFFECTS-CANON.md#해의-길)
+// 정본: [타임랩스 시작 시각](../../../design/LIGHTING-EFFECTS-CANON.md#타임랩스)
 import { clockFor, clockNow, readDay, readMinute } from '../sun-path.js';
 import { dayTimes } from './day-time.js';
 

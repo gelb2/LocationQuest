@@ -1,3 +1,4 @@
+// 정본: [도하](../../../design/BATTLE-CANON.md#도하)
 export const fordDepth = 3.5;
 export const fordTime = 1.5;
 export const fordSpeed = .5;

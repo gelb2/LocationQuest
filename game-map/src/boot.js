@@ -1,3 +1,4 @@
+// 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 export function mountBoot() {
   const screen = document.getElementById('boot');
   if (!screen) return;

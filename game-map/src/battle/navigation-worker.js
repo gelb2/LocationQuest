@@ -1,3 +1,4 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { cityGraph, cityRoute, routeToRadius } from './navigation-graph.js';
 
 import { decodeRoads } from './navigation-data.js';

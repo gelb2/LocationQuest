@@ -1,4 +1,4 @@
-// 정본: [스스로 싸우는 탱크](../../../game-mode/README.md#스스로-싸우는-탱크)
+// 정본: [스스로 싸우는 탱크](../../../design/BATTLE-CANON.md#스스로-싸우는-탱크)
 // 전투의 집계와 자동 조종. 조종은 원본의 키 입력과 같은 값(전진·후진·좌우)만 낸다.
 import { manualSteering } from './navigation-stops.js';
 import { navigationPilot } from './navigation-pilot.js';

@@ -100,8 +100,8 @@
 | 밉맵 | 없음 | 텍스처를 반씩 줄여 둔 사본 묶음. 멀리 있는 면은 작은 사본을 읽는다(mipmap) | [GPU에 올리는 것](design/RENDERING-STRATEGY-CANON.md#gpu에-올리는-것) | 예 |
 | 프러스텀 컬링 | 절두체 컬링, 시야 밖 제외 | 카메라 시야(앞이 잘린 피라미드) 밖의 물체를 그리지 않는 것(frustum culling) | [거리별로 그리는 것](design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) | 예 |
 | MSAA | 다중 표본 | 윤곽의 계단을 줄이려 픽셀마다 여러 점을 재는 안티에일리어싱(multisample anti-aliasing). 동적 해상도 5단계에서 끈다 | [화질 낮추기](design/RENDERING-STRATEGY-CANON.md#화질-낮추기) | 예 |
-| DPR | 픽셀 배율, 해상도 배율 | 화면 점 하나에 그리는 픽셀 수(device pixel ratio, `UIScreen.scale`과 같은 값). 기기 값과 2 가운데 작은 값으로 시작한다 | [화질 낮추기](design/RENDERING-STRATEGY-CANON.md#화질-낮추기) | 아니요 |
-| 동적 해상도 | 화질 낮추기 | 프레임 타임 중앙값이 36프레임 동안 18.4ms를 넘으면 렌더 해상도부터 정한 순서로 낮추는 규칙(dynamic resolution) | [화질 낮추기](design/RENDERING-STRATEGY-CANON.md#화질-낮추기) | 예 |
+| DPR | 픽셀 배율, 해상도 배율 | 화면 점 하나에 그리는 픽셀 수(device pixel ratio, `UIScreen.scale`과 같은 값) | [화질 낮추기](design/RENDERING-STRATEGY-CANON.md#화질-낮추기) | 아니요 |
+| 동적 해상도 | 화질 낮추기 | 프레임 간격에 따라 그리는 해상도를 낮추는 방식(dynamic resolution) | [탐색](design/RENDERING-STRATEGY-CANON.md#화질-낮추기) · [전투](design/BATTLE-CANON.md#60프레임) | 예 |
 | 지형 타일 | 땅 조각, 조각 | 광주시를 한 좌표계의 960m 정사각형으로 나눈 3D 지도 자료 단위(terrain tile). 광주시는 556개다 | [땅 조각](design/TERRAIN-DATA-CANON.md#땅-조각) | 예 |
 | 타일 슬롯 | 조각 슬롯, 칸(재사용 자리 뜻으로) | 다시 쓰려고 미리 만들어 둔 지형 타일 자리(오브젝트 풀의 pool slot). 지도를 열 때 16개를 만든다 | [이어진 지도](design/RENDERING-STRATEGY-CANON.md#이어진-지도) | 예 |
 | 타일 스트리밍 | 받기·내리기, 이어 받기 | 스트리밍 원점 둘레의 지형 타일만 받고 멀어진 타일은 내리는 방식(tile streaming) | [이어진 지도](design/RENDERING-STRATEGY-CANON.md#이어진-지도) | 예 |

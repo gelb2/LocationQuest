@@ -1,3 +1,4 @@
+// 정본: [적 기종과 3면도](../../../design/BATTLE-CANON.md#적-기종과-3면도)
 // 7. 검사와 8. 보고서 그림: 치수·부품·삼각형·움직이는 부분을 세고, 실물 사진과 같은 자리에서 모형을 찍는다.
 // node check.mjs <작업 JSON> <결과 JSON>
 import { readFileSync, writeFileSync } from 'node:fs';

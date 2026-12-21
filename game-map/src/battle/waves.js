@@ -1,4 +1,4 @@
-// 정본: [웨이브](../../../game-mode/README.md#웨이브)
+// 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
 export const liveLimit = 24;
 export const kinds = ['heavy', 'light', 'air', 'jet'];
 const counts = [[3, 4, 2, 1], [4, 5, 3, 2], [5, 6, 3, 2], [6, 7, 4, 3], [7, 7, 5, 3], [8, 7, 5, 4]];

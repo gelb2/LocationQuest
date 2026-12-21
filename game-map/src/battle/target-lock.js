@@ -1,3 +1,4 @@
+// 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 import { useHint } from './hints.js';
 
 const frontLimit = Math.cos(100 * Math.PI / 180);

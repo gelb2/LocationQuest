@@ -1,3 +1,4 @@
+// 정본: [도하](../../../design/BATTLE-CANON.md#도하)
 import * as T from 'three';
 import { dampLife } from './ford.js';
 

@@ -1,4 +1,4 @@
-// 정본: [60프레임](../../../game-mode/README.md#60프레임)
+// 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임) · [지도 거리 단계](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 export const lodSeconds = .25;
 export const nearLevel = (near, distance, edge) => distance < edge * (near ? 1.075 : .925);
 export function unitLevel(level, pixels) {

@@ -1,4 +1,4 @@
-// 정본: [카메라와 화면](../../../game-mode/README.md#카메라와-화면)
+// 정본: [카메라와 화면](../../../design/BATTLE-CANON.md#카메라와-화면)
 export const shortestTurn = delta => Math.abs(delta) <= Math.PI ? delta : Math.atan2(Math.sin(delta), Math.cos(delta));
 const defaultAside = .5;
 export const behind = heading => heading + Math.PI + defaultAside;

@@ -40,6 +40,10 @@ $P tools/geography/build_scene.py --fetch --catalog geodata/<구역>.json --outp
 
 지도 화면, 장소 그림, 휴대폰 조건의 계측은 `npm run -s build:map` 뒤 [capture.mjs](tools/capture.mjs)로 만든다. 헤드리스 Chrome이 저장소의 `public/`을 직접 읽는다.
 
+## 지도 전투
+
+[지도 전투 주소와 조작](../game-mode/README.md#지도-전투) · [전투 규칙](../design/BATTLE-CANON.md) · [탐색과 전투 전환](../design/UI-CANON.md#화면-배치)
+
 ## 경안천 자료
 
 경안천 수변의 건물은 국토교통부 GIS건물통합정보의 외곽·용도·구조·층수·높이를 쓴다. 대장에 없는 최근 건물은 OpenStreetMap에서 보충한다. 수면·길·녹지는 OpenStreetMap, 교량·자전거도로·가로수·하천구역·거리 시설·등고선은 광주시 공간정보, 광주대로 차도·보도는 광주시 도로경계선, 원경 건물과 강은 Overture에서 왔다. 출처와 판본은 [원천 자료](../design/TERRAIN-DATA-CANON.md#원천-자료), 자료값과 표현값의 구분은 [같은 정본](../design/TERRAIN-DATA-CANON.md#자료값과-표현값)에 있다.

@@ -69,10 +69,13 @@ flowchart TD
 | LQ-05 새 게임과 놀이의 기획 순서 | [기획 정론](design/GAME-PLANNING-CANON.md) | [게임 모드 담당](.claude/agents/lq-game.md) · [기능·기획 담당](.claude/agents/lq-product.md) | [문서 검사](verification/document-authority.mjs) |
 | LQ-05 소리와 진동 | [소리와 진동](design/UI-CANON.md#소리와-진동) | [게임 소리](src/shared/ui/sound.ts) · [지도 배경 소리](game-map/src/sound/) | [소리 렌더](verification/check-sound.mjs) · [순간별 소리](verification/check-sound-moments.mjs) |
 | LQ-05 지형 자료와 구역 | [지형 데이터와 렌더러 인계](design/TERRAIN-DATA-CANON.md) | [구역 목록](game-map/geodata/regions.json) · [수집과 장면 생성](game-map/tools/geography/) · [장면 인계](game-map/src/mapped/) · [구역별 인계본](game-map/public/data/) · [구역 열기](game-map/README.md#구역) · [서울 건물 자동 제작기](game-map/tools/factory/) · [건물 설정](src/shared/buildings/) | [인계 검사](verification/check-map-data.mjs) · [지물 점검](verification/audit-map-features.mjs) · [구역 크기](game-map/src/regions.test.js) · [지도 시험](game-map/src/mapped.test.js) |
+| LQ-05 명소 사진 출처와 복구 | [사진과 이미지 보관](design/TERRAIN-DATA-CANON.md#사진과-이미지-보관) | [사진 출처 목록](game-map/tools/factory/landmarks/photo-sources.jsonl) · [복구 도구](game-map/tools/factory/landmarks/restore_photos.py) | [주소와 해시 대조 기록](records/LANDMARK-PHOTO-SOURCES-20261221.md) |
 | LQ-05 종로·광화문 랜드마크 | [종로·광화문 랜드마크](design/JONGNO-LANDMARKS-CANON.md) | [종로 모형](game-map/src/world-real/jongno/) | [종로 모형 시험](game-map/src/jongno-landmarks.test.js) |
 | LQ-05 3D 지도 | [그래픽 렌더링](design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](design/RENDERING-STRATEGY-CANON.md) · [광원·효과](design/LIGHTING-EFFECTS-CANON.md) · [에셋](design/ASSET-BUILD-CANON.md) · [남산 정상 부위](design/landmarks/NAMSAN-SUMMIT-CANON.md) · [삼성 랜드마크 부위](design/landmarks/SAMSEONG-LANDMARKS-CANON.md) · [홍대 건물 외관](design/landmarks/HONGDAE-CANON.md) · [동대문 부위](design/landmarks/DONGDAEMUN-CANON.md) · [리깅](design/RIGGING-CANON.md) · [Three.js 제작·검수](THREEJS-ART-PRODUCTION-CANON.md) | [지도 진입](game-map/src/main.js) · [3D 장면](game-map/src/world-real/) · [제작 도구](game-map/tools/) · [제작 실험 장면](game-map/src/illustration/) · [그래픽 작업 스킬](.agents/skills/render-locationquest-environments/SKILL.md) | [지도 브라우저](verification/check-map-browser.mjs) · [지도 번들](verification/check_map_bundle.py) · [광원](game-map/src/lighting.test.js) · [원본과 계측](research/RENDERING-LIGHT-AND-FX-20261203.md) |
 | LQ-05 지도의 하늘 광고·지상 광고판 | [하늘 광고·지상 광고판](SKY-ADS-CANON.md) | [광고 모듈](game-map/src/ads/) · [모형 굽기·자리 정하기](game-map/tools/ads/) · [모형·자리·시험 소재](game-map/public/ads/) | [광고 시험](game-map/src/ads.test.js) · [광고판 시험](research/billboard-ad-poc/README.md) |
-| LQ-05 지도 전투 | [지도 전투](game-mode/README.md#지도-전투) | [전투 모듈](game-map/src/battle/) · [탱크·무기·적·조작](game-mode/src/) | [자르기와 구간 시험](game-map/src/battle.test.js) |
+| LQ-05 첫 비행과 모드 전환 | [서비스 화면](design/UI-CANON.md#서비스-화면) · [화면 배치](design/UI-CANON.md#화면-배치) · [시작 시각](design/LIGHTING-EFFECTS-CANON.md#타임랩스) | [첫 비행](game-map/src/world-real/flyover.js) · [모드 전환](game-map/src/mapped/mode-fade.js) · [지도 시계](game-map/src/mapped/flight-clock.js) | [첫 화면과 전환](verification/check-entry-modes.mjs) · [노을](game-map/src/opening-light.test.js) |
+| LQ-05 옛 운영 주소 | [현재 운영 후보](INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보) | [옛 주소 경로 설정](cloudflare/old-address/vercel.json) | — |
+| LQ-05 지도 전투 | [지도 전투 정본](design/BATTLE-CANON.md) · [지도 전투 사용법](game-mode/README.md#지도-전투) | [전투 모듈](game-map/src/battle/) · [탱크·무기·적·조작](game-mode/src/) | [웨이브](game-map/src/battle-waves.test.js) · [락온](game-map/src/battle-lock.test.js) · [내비게이션](game-map/src/battle-navigation.test.js) · [거리 단계](game-map/src/battle-lod.test.js) · [해상도](game-map/src/battle-pace.test.js) |
 | LQ-05 서울 고가도로와 다리 | [고가도로와 다리](design/TERRAIN-DATA-CANON.md#고가도로와-다리) | [만드는 도구](game-map/tools/geography/viaducts.py) · [자료 읽기](game-map/src/mapped/viaducts.js) · [상판과 교각](game-map/src/world-real/viaducts.js) | [고가도로 시험](game-map/src/viaducts.test.js) |
 | LQ-05 강남역·신논현 고층 | [강남 고층 부위 표](design/landmarks/GANGNAM-TOWERS-CANON.md) | [고층 모형](game-map/src/world-real/gangnam/towers.js) | [고층 검사](game-map/src/gangnam-towers.test.js) |
 | LQ-05 청량리 건물 | [청량리 구역 건물](design/landmarks/CHEONGNYANGNI-CANON.md) | [경희의료원 모형](game-map/src/world-real/factory/models/kyunghee-medical.js) · [고친 값 목록](game-map/tools/factory/run/corrections.json) · [명소 잇기 규칙](game-map/tools/factory/landmarks/linking.mjs) | [고친 건물 시험](game-map/src/factory-corrections.test.js) · [명소 잇기 시험](game-map/src/factory-linking.test.js) |
@@ -139,7 +142,7 @@ flowchart TD
 
 ## 문서와 코드의 연결 검사
 
-`npm run check:docs`가 세 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지, 모든 `.md` 문서의 [위계 줄](#위계-줄)이 `[등급](CANONICAL.md#문서-등급)`로 시작하고 PRD를 링크하는지, 파일 이름·위치로 정해진 등급과 맞는지, 정본 등급 문서가 이 관계도에 링크돼 있는지 본다. [글쓰기 검사](verification/check_writing.py)는 정본·안내 문서와 화면 문구에서 [금지 표현](.agents/skills/write-locationquest-text/references/banned-phrases.md)을 찾고, 그 목록의 바꿔 쓰기 표로 검사 자신을 시험한다. 꼭 둘 문장은 [예외 목록](verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유로 둔다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다. 루트의 `references/`는 보존 사본이라 세 검사 모두 건너뛰고, 스킬 안의 `references/` 문서는 검사한다.
+`npm run check:docs`가 네 검사를 실행한다. [문서 권한](verification/document-authority.mjs)은 모든 문서가 PRD를 직접 가리키는지, 모든 `.md` 문서의 [위계 줄](#위계-줄)이 `[등급](CANONICAL.md#문서-등급)`로 시작하고 PRD를 링크하는지, 파일 이름·위치로 정해진 등급과 맞는지, 정본 등급 문서가 이 관계도에 링크돼 있는지 본다. [글쓰기 검사](verification/check_writing.py)는 정본·안내 문서와 화면 문구에서 [금지 표현](.agents/skills/write-locationquest-text/references/banned-phrases.md)을 찾고, 그 목록의 바꿔 쓰기 표로 검사 자신을 시험한다. 꼭 둘 문장은 [예외 목록](verification/writing-exceptions.tsv)에 파일·문장·쓰임·이유로 둔다. [문서·코드 연결](verification/check-doc-links.mjs)은 다음을 본다. 루트의 `references/`는 보존 사본이라 아래 링크 검사에서 건너뛰고, 스킬 안의 `references/` 문서는 검사한다.
 
 - 문서의 상대 링크가 있는 파일·폴더를 가리키고, `#절`이 그 문서의 제목에 있다. `#L12`는 그 줄이 있으면 통과한다.
 - 관계도, 정본, `design/`, 스킬·에이전트 안내, README에 백틱으로 적은 저장소 경로가 있다. 저장소에 없는 첫 폴더로 시작하는 경로와 `<이름>`처럼 자리 표시가 든 경로는 건너뛴다.
@@ -147,6 +150,8 @@ flowchart TD
 - 이 관계도가 모든 `*-CANON.md`, `design/` 정본, 스킬, 에이전트, 병렬 작업 문서와 모듈을 링크한다.
 - [스킬·에이전트 표](#스킬에이전트병렬-작업)의 쓰는 때 칸이 각 파일 머리말의 `description`과 같다.
 - 문서와 `game-map/geodata/*.json`에 지워질 임시 작업 폴더 경로가 없다.
+
+[지도 문서 값 검사](verification/check-map-doc-values.mjs)는 정본에 적힌 시작 시각, 첫 비행 주기, 웨이브 편성, 전투 첫 배율, 서울 경로별 정류장 수와 포성 음량을 실제 코드 값과 대조한다.
 
 새 모듈을 만들면 진입 파일에 담당 정본 링크를 넣고 이 표의 해당 요구 행에 더한다.
 
