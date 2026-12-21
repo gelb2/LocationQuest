@@ -23,6 +23,8 @@ import zones
 from paths import CACHE, F, GAME_MAP, HERE, MODULES, PUBLIC_TILES, REPO, RUN
 
 FACTORY = HERE.parent
+COLLECTED = ("buildings.ndjson.gz", "shops.ndjson", "contours.ndjson.gz", "street.ndjson.gz",
+             "streams.ndjson.gz", "trees.ndjson.gz", "bridges.ndjson.gz", "admin/HangJeongDong_ver20261001.geojson")
 # 외벽을 정한 줄(shape의 why.facade)을 사다리 단계로 묶는다. 앞이 가장 믿을 자료다.
 LADDER = (("1", "1 OSM 벽 재료·색"), ("2", "2 대장의 외벽 낱말"), ("2b", "2 대장의 벽돌 구조"), ("14a", "5 둘레 60m 건물의 투표"), ("14b", "6 상가 여부만 보고 정함"))
 
@@ -136,7 +138,8 @@ class Line:
         try:
             facts, tools = tilemod.facts_hashes(todo), tilemod.tool_hash()
             kept = tilemod.steps(self.zone).get("collect", {})
-            if not set(todo) <= set(kept.get("tiles", [])) or kept.get("tools") != tools:
+            if not set(todo) <= set(kept.get("tiles", [])) or kept.get("tools") != tools or not all((raw / file).is_file() for file in COLLECTED):
+                tilemod.mark(self.zone, "collect", {})
                 box = tilemod.box_of(todo, tilemod.CONFIG["collectMarginM"])
                 tilemod.run([tilemod.python(), str(tilemod.GEOGRAPHY / "collect_city.py"), str(raw), "--bbox", *map(str, box), "--cache", str(CACHE)], self.work / "log.txt", {"LQ_CITY": "seoul", "PYTHONWARNINGS": "ignore"})
                 tilemod.mark(self.zone, "collect", {"tiles": sorted(todo), "bbox": box, "tools": tools})
@@ -478,8 +481,8 @@ def screens(lines, spec, log):
                 return line.shown + f", 고친 횟수 {attempt}"
             line.step(spec, action)
 
-        with ThreadPoolExecutor(2) as pool:
-            list(pool.map(look, todo))
+        for line in todo:
+            look(line)
         todo = [line for line in todo if wrong.get(line.zone)]
         faults = {name for names in wrong.values() for name in names} - {"임시 무늬"}
         if attempt == 3 or not faults:
