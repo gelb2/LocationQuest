@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { sharedSeoul } from './shared-seoul.mjs';
+import { loop } from './argos-loop.mjs';
 import { nightStreets } from './road-stream.mjs';
 
 const specFolder = new URL('../../game-mode/src/enemies/units/', import.meta.url);
@@ -172,5 +173,6 @@ export const plan = [
   { id: 'argos', title: '서울 비행에서 작전·주행·재진입까지', conditions: { width: 1280, height: 800, seed: 2, rate: 4 }, run: argos },
   { id: 'shared', title: '신길동 탐색과 게임의 공용 지도 대조', conditions: { width: 1240, height: 784, seed: 1221, rate: 1 }, run: sharedSeoul },
   { id: 'streets', title: '서울 야간 주행 중 조각 교체와 건물 표시', conditions: { width: 1280, height: 800, seed: 1221, rate: 4 }, run: nightStreets },
+  loop,
   { id: 'lab', title: '게임 시험실의 전체 기종 전시', conditions: { width: 1400, height: 900, rate: 1 }, run: lab },
 ];

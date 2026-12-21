@@ -15,9 +15,9 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 BROWSERS = ('chrome', 'webkit')
-CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'lab')
+CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'loop', 'lab')
 SHOTS = {'explore': ['mix', '3d'], 'gwangju': ['view', 'drive'], 'argos': ['plan', 'view', 'drive'],
-         'shared': ['map', 'battle'], 'streets': ['night'], 'lab': ['units']}
+         'shared': ['map', 'battle'], 'streets': ['night'], 'loop': ['clear', 'return', 'next'], 'lab': ['units']}
 TILES = ('-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5',
          '-20_4', '-20_3', '-20_2', '-20_1', '-21_1', '-21_2', '-19_3')
 
@@ -180,7 +180,7 @@ def report(out, summary):
              'b{color:#9be8ce}.failed,.pending{color:#ffa58d}figure{display:inline-block;vertical-align:top;margin:8px 16px 8px 0;max-width:100%}</style>',
              '<h1>LocationQuest 검증판 · ' + ('통과' if summary['passed'] else '미통과') + '</h1>',
              '<p>' + esc(summary['revision']) + '</p>',
-             '<p>브라우저에서 조건을 정해 실행한 결과입니다. 4배속 주행의 시간은 성능 판정에 쓰지 않습니다.</p>']
+             '<p>브라우저에서 조건을 정해 실행한 결과입니다. 배속 주행의 시간은 성능 판정에 쓰지 않습니다.</p>']
     for key, result in summary['checks'].items():
         parts.append('<p class="' + result['status'] + '">' + esc(key) + ' · ' + labels[result['status']] +
                      ' ' + esc(str(result.get('count', ''))) + ' ' + esc(result.get('reason', '')) + '</p>')
