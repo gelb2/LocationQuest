@@ -186,7 +186,8 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
 .command-title { color: #ffc084; text-shadow: 0 1px 3px #000; }
 .command-cell {
   display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px;
-  border: 1px solid #ffffff45; background: #080c0be0;
+  border: 1px solid #ffffff45; background: #080c0be0; color: inherit; font: inherit;
+  pointer-events: auto; touch-action: manipulation; cursor: pointer;
 }
 .command-cell.active { color: #171005; background: var(--battle-orange); border-color: var(--battle-orange); }
 .command-cell svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
@@ -217,7 +218,7 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
   color: inherit; font: inherit; text-shadow: 0 1px 3px #000;
   pointer-events: auto; touch-action: manipulation; cursor: pointer;
 }
-.command-weapons button.active { box-shadow: inset 2px 0 var(--battle-orange); background: #080c0bcc; }
+#battle-command .command-weapons button.active { box-shadow: inset 2px 0 var(--battle-orange); background: #080c0bcc; }
 
 body[data-battle] {
   --battle-pad-small: clamp(48px, 14.4vmin, 84px);
