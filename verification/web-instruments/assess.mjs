@@ -1,0 +1,139 @@
+// The thresholds come from the probe cadence, not from a product specification.
+// Heartbeats run every second, images every ten seconds. A missing observation
+// cannot establish that an image or a song was stationary.
+export const monitorLimits = Object.freeze({ sample: 2500, heartbeat: 4000, pixel: 15000, still: 35000 });
+
+export function musicStep(a, b) {
+  if (!a || !b || a.hidden || b.hidden || !(b.ms > a.ms) || b.ms - a.ms > monitorLimits.sample) return 'unmeasured';
+  for (const value of [a, b]) {
+    const m = value.music;
+    if (!m || typeof m.playing !== 'boolean' || typeof m.iframe !== 'boolean') return 'unmeasured';
+    if (!m.iframe || !m.playing) return 'stopped';
+    if (m.machinery !== true) return 'other-track';
+    const p = m.player;
+    if (!p || ![p.seconds, p.measuredAt, p.state, value.t].every(Number.isFinite)
+        || value.t < p.measuredAt || value.t - p.measuredAt > monitorLimits.sample) return 'unmeasured';
+    if (p.state !== 1 || p.muted === true) return 'stopped';
+  }
+  const before = a.music.player, after = b.music.player;
+  if (a.music.generation !== b.music.generation || a.music.seek !== b.music.seek) return 'transition';
+  const dt = (after.measuredAt - before.measuredAt) / 1000;
+  const delta = after.seconds - before.seconds;
+  if (!(dt > 0) || dt > monitorLimits.sample / 1000) return 'unmeasured';
+  if (delta < 0) return 'rewind';
+  if (delta === 0) return 'still';
+  // The app asks for normal 1x playback. A seek can jump more than one
+  // observed interval, even though the UI still says "playing".
+  if (delta > dt * 1.2 + .15) return 'jump';
+  return 'advanced';
+}
+
+export function assessMusic(samples) {
+  const intervals = {};
+  let advancedSeconds = 0, firstMs, lastMs, stalledAt, longestStoppedMs = 0, missingAfterStart = false;
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1], b = samples[i], state = musicStep(a, b);
+    intervals[state] = (intervals[state] ?? 0) + 1;
+    if (state === 'advanced') {
+      firstMs ??= a.ms;
+      lastMs = b.ms;
+      advancedSeconds += b.music.player.seconds - a.music.player.seconds;
+      stalledAt = undefined;
+    } else if (firstMs != null) {
+      if (state === 'unmeasured') missingAfterStart = true;
+      if (state === 'stopped' || state === 'still' || state === 'other-track') {
+        stalledAt ??= a.ms;
+        longestStoppedMs = Math.max(longestStoppedMs, b.ms - stalledAt);
+      } else stalledAt = undefined;
+    }
+  }
+  return { intervals, advancedSeconds, firstMs, lastMs, longestStoppedMs, missingAfterStart };
+}
+
+export function assessPictures(rows, start, finish) {
+  let previous, reference, changedAt, changes = 0, comparisons = 0, longestStillMs = 0, misses = 0;
+  for (const r of rows) {
+    if (r.kind === 'unavailable' && r.name === 'pixels') {
+      previous = r.ms;
+      reference = undefined;
+      misses++;
+      continue;
+    }
+    if (r.kind !== 'pixels') continue;
+    if (r.ms - (previous ?? start) > monitorLimits.pixel) {
+      reference = undefined;
+      misses++;
+    }
+    if (reference == null) {
+      reference = r.ms;
+    } else if (!Number.isFinite(r.change?.fraction)) {
+      misses++;
+      reference = r.ms;
+    } else {
+      comparisons++;
+      if (r.change.fraction > .02) {
+        reference = changedAt = r.ms;
+        changes++;
+      } else longestStillMs = Math.max(longestStillMs, r.ms - reference);
+    }
+    previous = r.ms;
+  }
+  if (previous == null || finish - previous > monitorLimits.pixel) misses++;
+  return { comparisons, changes, changedAt, longestStillMs, misses };
+}
+
+export function assess(events) {
+  const first = name => events.find(e => e.kind === name);
+  const has = name => events.some(e => e.kind === name);
+  const config = first('ready'), start = first('start')?.ms, finish = first('finish')?.ms;
+  const last = finish ?? events.at(-1)?.ms;
+  const rows = events.filter(e => e.ms >= start && e.ms <= last);
+  const samples = rows.filter(e => e.kind === 'sample');
+  const interrupted = ['interrupted', 'crash', 'fatal'].some(has);
+  const wallMs = start == null || last == null ? 0 : last - start;
+  const requested = config?.seconds * 1000;
+  const completed = !interrupted && finish != null && start != null && wallMs >= requested;
+  const failures = [], unmeasured = [];
+  if (!completed) failures.push(interrupted ? 'interrupted' : 'incomplete-duration');
+  if (!Array.isArray(first('cleanup')?.remaining)) unmeasured.push('browser-cleanup');
+  else if (first('cleanup').remaining?.length) failures.push('browser-process-left');
+  if (has('graphics-error') || has('context') || samples.some(e => e.lost || e.renderer?.lost)) failures.push('graphics');
+  if (has('exception') || has('page-error')) failures.push('page-exception');
+  if (has('input-error')) failures.push('input-dispatch');
+  if (samples.some(e => e.rate !== 1)) failures.push('altered-clock');
+  if (has('sample-error') || samples.length < 2) unmeasured.push('page-samples');
+  if (rows.some(e => e.hidden)) unmeasured.push('foreground');
+  if (rows.some(e => e.kind === 'freeze' && ['no-heartbeat','no-raf','no-render'].includes(e.reason)) ||
+      samples.some(e => e.gaps?.some(ms => ms > monitorLimits.heartbeat))) failures.push('frame-stall');
+  const unique = field => new Set(samples.map(e => e[field]).filter(Number.isFinite)).size;
+  if (unique('rendererFrame') < 2 || unique('clock') < 2) unmeasured.push('render-clock');
+  if (config?.route === 'manual') {
+    if (!samples.some(e => e.manual)) unmeasured.push('manual-input');
+    if (requested >= 1200000 && !rows.some(e => e.kind === 'waypoint' && e.index === 0) &&
+        !samples.some(e => e.motion && Math.hypot(e.motion.x + 6317, e.motion.z - 2623) <= 48))
+      unmeasured.push('reported-area');
+  }
+  const pictures = config?.full ? assessPictures(rows, start, last) : null;
+  if (pictures) {
+    if (pictures.misses || !pictures.comparisons) unmeasured.push('visual-change');
+    if (pictures.longestStillMs >= monitorLimits.still) failures.push('unchanged-images');
+    if (!samples.some(e => e.resources?.glBuffer && e.renderer)) unmeasured.push('gl-resources');
+    if (config.engine === 'chrome' && !rows.some(e => e.kind === 'cdp')) unmeasured.push('cdp');
+    if (config.gc && !has('post-gc')) unmeasured.push('post-gc');
+    if (config.gc && !rows.some(e => e.kind === 'gc-window' && e.measured)) unmeasured.push('sampled-gc');
+    if (!rows.some(e => e.kind === 'system' && e.pids?.length)) unmeasured.push('process-rss');
+  }
+  const music = config?.music ? assessMusic(samples) : null;
+  if (music) {
+    if (has('player-error')) failures.push('player-error');
+    if (!music.advancedSeconds && (music.intervals.stopped || music.intervals.still || music.intervals['other-track']))
+      failures.push('track-no-progress');
+    if ((!music.advancedSeconds && !failures.includes('track-no-progress')) || music.intervals.unmeasured)
+      unmeasured.push('track-progress');
+    if (music.longestStoppedMs > monitorLimits.heartbeat ||
+        (music.lastMs != null && last - music.lastMs > monitorLimits.heartbeat)) failures.push('track-stopped');
+  }
+  const status = failures.length ? 'failed' : unmeasured.length ? 'unmeasured' : 'passed';
+  return { execution: { completed, interrupted, wallMs, requestedMs: requested },
+    verification: { status, failures, unmeasured, pictures, music }, exitCode: status === 'passed' ? 0 : status === 'failed' ? 1 : 2 };
+}

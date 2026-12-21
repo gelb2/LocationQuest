@@ -1,0 +1,202 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
+import { options } from '../check-web-instruments.mjs';
+import { destination, inputSequence, production, steer } from './route.mjs';
+import { assess, assessMusic, assessPictures, musicStep } from './assess.mjs';
+import { processes, gpuTimes } from './system.mjs';
+import { distribution, errorType, isMusicFrame, pixelChange } from './observe.mjs';
+import { instrumentPage } from './preload.mjs';
+import { eventsOf, summarize, timing } from './summary.mjs';
+import { mergeGc } from './gc.mjs';
+import tracks from '../../game-mode/src/ui/music-tracks.json' with { type: 'json' };
+
+test('a separate media clock is limited to the selected public player', () => {
+  const id = tracks.find(t => t.title.startsWith('Machinery Force')).videoId;
+  assert.equal(isMusicFrame('https://www.youtube.com/embed/' + id + '?controls=0'), true);
+  assert.equal(isMusicFrame('https://www.youtube.com/embed/different'), false);
+  assert.equal(isMusicFrame('https://www.youtube.com.example.org/embed/' + id), false);
+  assert.equal(isMusicFrame('about:blank'), false);
+  assert.equal(errorType({name:'Error',message:"Permission policy 'Fullscreen' check failed"}), 'fullscreen-policy');
+});
+
+test('a lost browser retains evidence, a partial log never proves completion', () => {
+  const rows = [{ ms: 50, kind: 'start' }, { ms: 1050, kind: 'sample', gaps: [250] },
+    { ms: 2050, kind: 'sample', gaps: [12, 18] }, { ms: 3000, kind: 'watch' },
+    { ms: 8000, kind: 'freeze', reason: 'no-heartbeat' }];
+  const recovered = eventsOf(rows.map(x => JSON.stringify(x)).join('\n') + '\n{"ms":90');
+  const result = summarize(recovered);
+  assert.equal(result.finish, undefined);
+  assert.equal(result.freezes, 1);
+  assert.equal(result.frameGaps.max, 18);
+  assert.equal(result.duration, 7.95);
+});
+
+test('manual and home are separate, no speed overrides, accounts or arbitrary remote origins', () => {
+  const opts = options(['--out=run']);
+  assert.equal(opts.seconds, 1200);
+  assert.equal(opts.engine, 'webkit');
+  const url = new URL(destination(production, 'manual'));
+  assert.equal(url.pathname, '/game-map/index.html');
+  assert.equal(url.searchParams.get('clock'), '16:27');
+  assert.equal(url.searchParams.has('rate'), false);
+  assert.equal(new URL(destination(production, 'home')).pathname, '/');
+  assert.equal(new URL(destination(production, 'argos')).searchParams.get('operation'), '1');
+  assert.throws(() => options(['--origin=https://example.org','--out=run']));
+  assert.throws(() => options(['--origin=http://localhost:8080/path','--out=run']));
+  assert.throws(() => options(['--gc','--out=run']));
+});
+
+test('replay accepts only ordered movement keys recorded after start', () => {
+  const start = {kind:'start', ms:600};
+  const moving = {kind:'keys', ms:700, keys:['KeyA','KeyW']};
+  const finish = {kind:'finish', ms:4000};
+  assert.deepEqual(inputSequence([start,moving,finish], 3000), [{at:100,keys:['KeyA','KeyW']}]);
+  assert.throws(() => inputSequence([start,{...moving, keys:['Enter']},finish], 3000));
+  assert.throws(() => inputSequence([start,moving,{...moving, ms:650},finish], 3000));
+  assert.throws(() => inputSequence([start,moving], 3000));
+});
+
+function heartbeat(ms, seconds, overrides = {}) {
+  return { kind:'sample', ms, t:ms, clock:ms / 1000, rendererFrame:ms, manual:true, hidden:false,
+    rate:1, gaps:[17], renderer:{}, resources:{glBuffer:{}},
+    music:{playing:true, machinery:true, iframe:true, generation:1, seek:0,
+      player:{state:1, muted:false, seconds, measuredAt:ms}, ...overrides} };
+}
+
+test('time progress must be fresh, on the same track and in normal playback', () => {
+  const a = heartbeat(10000, 12);
+  assert.equal(musicStep(a, heartbeat(11000, 13)), 'advanced');
+  assert.equal(musicStep(a, heartbeat(11000, 0)), 'rewind');
+  assert.equal(musicStep(a, heartbeat(11000, 12)), 'still');
+  assert.equal(musicStep(a, heartbeat(11000, 120)), 'jump');
+  assert.equal(musicStep(a, heartbeat(11000, 13, {seek:1})), 'transition');
+  assert.equal(musicStep(a, heartbeat(11000, 13, {generation:2})), 'transition');
+  assert.equal(musicStep(a, heartbeat(11000, 13, {machinery:false})), 'other-track');
+  assert.equal(musicStep(a, heartbeat(11000, 13, {playing:false})), 'stopped');
+  assert.equal(musicStep(a, heartbeat(11000, 13, {iframe:false})), 'stopped');
+  assert.equal(musicStep(a, heartbeat(11000, 13, {player:undefined})), 'unmeasured');
+  assert.equal(musicStep(a, heartbeat(11000, 13, {player:{...a.music.player, seconds:13}})), 'unmeasured');
+  assert.equal(musicStep(a, heartbeat(17000, 19)), 'unmeasured');
+  assert.equal(assessMusic([a, heartbeat(11000,13), heartbeat(15000,17)]).missingAfterStart, true);
+});
+
+test('a static first picture is measurable. A failed picture breaks the comparison chain', () => {
+  const still = [0,10000,20000,30000,40000].map(ms => ({kind:'pixels',ms,change:ms ? {fraction:0} : null}));
+  const result = assessPictures(still, 0, 41000);
+  assert.equal(result.longestStillMs, 40000);
+  assert.equal(result.changes, 0);
+  still[2] = {kind:'unavailable',name:'pixels',ms:20000};
+  const missing = assessPictures(still, 0, 41000);
+  assert.equal(missing.misses, 1);
+  assert.equal(missing.longestStillMs, 10000);
+  assert.ok(assessPictures([], 0, 41000).misses > 0);
+});
+
+test('execution duration, coverage, graphics, interruption and track verdicts are independent', () => {
+  const good = [{kind:'ready',seconds:12,music:true,route:'manual',full:true}, {kind:'start',ms:0},
+    {kind:'pixels',ms:20,change:null}, {kind:'system',ms:50,pids:[{pid:1}]},
+    ...Array.from({length:11},(_,i)=> heartbeat((i+1)*1000, i+1)),
+    {kind:'pixels',ms:11100,change:{fraction:.3}}, {kind:'finish',ms:12000}, {kind:'cleanup',remaining:[]}];
+  assert.equal(assess(good).exitCode, 0);
+  for (const kind of ['graphics-error','context','crash','interrupted','player-error','fatal']) {
+    const bad = assess([...good,{kind,ms:5000}]);
+    assert.equal(bad.exitCode, 1);
+    assert.equal(bad.execution.completed, !['crash','interrupted','fatal'].includes(kind));
+  }
+  const noPicture = assess(good.filter(x => x.kind !== 'pixels'));
+  assert.equal(noPicture.verification.status, 'unmeasured');
+  assert.equal(noPicture.exitCode, 2);
+  const noTrack = assess(good.map(x => x.music ? {...x,music:{...x.music,player:undefined}} : x));
+  assert.notEqual(noTrack.exitCode, 0);
+  const early = assess(good.map(x => x.kind === 'finish' ? {...x,ms:11999} : x));
+  assert.equal(early.execution.completed, false);
+  assert.equal(early.exitCode, 1);
+});
+
+test('capture windows do not erase a visible stall away from the screenshot', () => {
+  const samples = [heartbeat(1100,0),
+    {...heartbeat(2300,1), lastFrame:2300, gaps:[400,100,700]}];
+  const r = timing(samples,[{ms:1250,cost:80}],0);
+  assert.equal(r.nearCapture.max,400);
+  assert.equal(r.awayFromCapture.max,700);
+  assert.equal(r.slowest[0].captureMs,null);
+});
+
+test('CDP GC times exclude other renderers, do not count nested spans twice and require a thread marker', () => {
+  const thread = {pid:5, tid:7};
+  const spans = [{...thread,ts:10,dur:4000}, {...thread,ts:60,dur:500},
+    {...thread,ts:3000,dur:1010}, {...thread,ts:8000,dur:1000},
+    {pid:9,tid:7,ts:100,dur:99500}, {pid:5,tid:50,ts:140,dur:117000}];
+  assert.deepEqual(mergeGc(spans,thread),{measured:true,count:2,totalMs:5,longestMs:4,pid:5});
+  assert.equal(mergeGc(spans).measured, false);
+  assert.equal(mergeGc([],thread).measured,false);
+});
+
+test('turns follow the shortest signed angle and only normal keys are used', () => {
+  assert.deepEqual(steer({x:0,z:0,yaw:0}, [0, 3]), ['KeyW']);
+  assert.deepEqual(steer({x:0,z:0,yaw:-Math.PI}, [0, -3]), ['KeyW']);
+  assert.deepEqual(steer({x:0,z:0,yaw:0}, [3, 0]), ['KeyA']);
+  assert.deepEqual(steer({x:0,z:0,yaw:0}, [-3, 0]), ['KeyD']);
+  assert.deepEqual(steer({x:0,z:0,yaw:0}, [-3, 0], 20), ['KeyS', 'KeyA']);
+});
+
+test('process matching excludes pre-existing WebKit, unrelated Safari and other Chrome profiles', () => {
+  const table = [
+    '10 4 1000 0:00.20 /cache/wk/Playwright',
+    '11 1 4096 1:00.25 /cache/wk/WebContent.Development',
+    '12 1 2048 1:00.25 /cache/wk/GPU.Development',
+    '13 1 5000 0:03.21 /System/WebKit/WebContent',
+    '14 1 1234 0:01.11 /Applications/Google Chrome'
+  ].join('\n');
+  const rows = processes(table, 4, new Set([11]), 'webkit', '/cache/wk/');
+  assert.deepEqual(rows.map(r => r.pid), [10,12]);
+  assert.equal(rows[1].cpuSeconds, 60.25);
+  assert.equal(rows[1].rssKiB, 2048);
+  const result = gpuTimes('+-o AGXDeviceUserClient "IOUserClientCreator" = "pid 12, x" "accumulatedGPUTime"=3000000000', rows);
+  assert.equal(result[0].gpuSeconds, null);
+  assert.equal(result[1].gpuSeconds, 3);
+});
+
+test('frame p95 is a nearest rank over frames, no samples is not a zero-time success', () => {
+  assert.equal(distribution([]).p95, null);
+  assert.deepEqual(distribution([...Array(19).fill(15), 2020]), {count:20,p95:15,max:2020,over250:1,over1000:1});
+  assert.equal(pixelChange(null, [1]), null);
+  assert.equal(pixelChange([1,2], [1,7]).fraction, .5);
+  assert.equal(pixelChange([1,2], [1,2]).mean, 0);
+});
+
+test('isolated preload preserves GL return values, counts deletes once and resets hidden gaps', () => {
+  const reports = [], events = {};
+  let frame, heartbeat, t = 0;
+  class GL {
+    createBuffer() { return { gl: this }; }
+    deleteBuffer() { return 42; }
+  }
+  class Document {}
+  const context = {
+    location: { origin: production }, document: { hidden: false, querySelector: () => null, querySelectorAll: () => [],
+      addEventListener: (k, cb) => { events[k] = cb; } },
+    performance: { now: () => t }, Document, WebGLRenderingContext: GL,
+    addEventListener: (k, cb) => { events[k] = cb; },
+    requestAnimationFrame: cb => { frame = cb; }, setInterval: cb => { heartbeat = cb; },
+    __lqObserve: async event => { reports.push(structuredClone(event)); }
+  };
+  context.top = context.window = context;
+  runInNewContext('(' + instrumentPage.toString() + ')({full:true,origin:location.origin})', context);
+  const gl = new GL();
+  const a = gl.createBuffer();
+  assert.equal(a.gl, gl);
+  assert.equal(gl.deleteBuffer(a), 42);
+  gl.deleteBuffer(a);
+  frame(); t = 16; frame();
+  context.document.hidden = true;
+  events.visibilitychange({});
+  t = 9000;
+  context.document.hidden = false;
+  events.visibilitychange({});
+  frame(); t += 20; frame(); heartbeat();
+  assert.deepEqual(reports.at(-1).gaps, [16,20]);
+  assert.equal(reports.at(-1).resources.glBuffer.created, 1);
+  assert.equal(reports.at(-1).resources.glBuffer.released, 1);
+});
