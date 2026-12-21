@@ -209,7 +209,6 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     draw() {
       const now = field.clock;
       director.begin(now);
-      if (director.view.target?.alive && field.targetLock.suppressed(director.view.target)) director.drop();
       let pod = null, podRank = 0;
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const shot = projectiles[i];
@@ -241,12 +240,12 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
       }
       last = view.target; lastSource = view.source; lastRank = view.rank; lastPhase = view.phase;
       if (receipt) receipt.shown = false;
-      if (!view.target || !display.viewport.z) { alternate = false; return; }
+      if (view.phase === 'hidden' || !display.viewport.z) { alternate = false; return; }
       alternate = signalChanged || !alternate;
       save();
       try {
         renderer.autoClear = true;
-        if (alternate) {
+        if (alternate && view.phase !== 'lost') {
           const live = view.phase === 'live' || view.phase === 'blast';
           const distance = live ? renderTarget(view) : 1;
           crt.bake(renderer, now, live, view.target.kind === 'air', distance);
