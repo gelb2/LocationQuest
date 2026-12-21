@@ -425,8 +425,9 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
         bearing.dot(seenAlong) < .9988);
       // A changing tile mask already takes effect in the shader. Keep a wider set of distant boxes
       // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
-      const near = battle ? -1 : inner, reach = battle ? 1850 : outer, mask = battle ? 0 : cells;
-      const shifted = !battle && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
+      const shaderMask = battle || flight;
+      const near = shaderMask ? -1 : inner, reach = battle ? 1850 : outer, mask = shaderMask ? 0 : cells;
+      const shifted = !shaderMask && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
       if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || shifted ||
           pickedFor.inner !== near || pickedFor.outer !== reach || pickedFor.cells !== mask ||
           pickedFor.size !== size || pickedFor.aerial !== aerial) {

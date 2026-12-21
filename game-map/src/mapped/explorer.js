@@ -544,7 +544,11 @@ export function startMappedExplorer(configuration, boot) {
       const index=await indexed;
       if(!index)throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
       const {openOperation}=await import('../battle/operation.js');
-      const operation=await openOperation({index,city,base,center:fromBoot||entry?undefined:coords(renderer?.looking?.())});
+      const operation=await openOperation({index,city,base,center:fromBoot||entry?undefined:coords(renderer?.looking?.()),
+        preview:async at=>{
+          if(fromBoot)await bootOpening;
+          if(planning)renderer?.previewOperation?.(at);
+        }});
       if(operation){
         if(fromBoot)await bootOpening;
         await changeMode(true,false,fromBoot,operation);
@@ -553,7 +557,10 @@ export function startMappedExplorer(configuration, boot) {
       status.textContent='작전 지도를 열 수 없습니다.';
       chrome?.open(true);
       console.error(error);
-    } finally { planning=false; }
+    } finally {
+      renderer?.clearOperationPreview?.();
+      planning=false;
+    }
   }
 
   async function changeMode(next, fromHistory=false, fromBoot=false, operation) {

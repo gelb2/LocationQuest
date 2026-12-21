@@ -10,7 +10,7 @@ import './operation.css';
 
 const routeIds = ['short', 'middle', 'long', 'custom'];
 
-export function openOperation({ index, city, base, center }) {
+export function openOperation({ index, city, base, center, preview }) {
   const { west, north } = index.grid;
   const frame = { point(lon, lat) {
     const [east, y] = epsg5186(lon, lat);
@@ -162,10 +162,17 @@ export function openOperation({ index, city, base, center }) {
     worker.postMessage({ url, id, from: from.at, plans: plans.map(plan => plan.stops.map(stopToRoad)) });
   }
   let plans;
+  let previewed;
+  function prepareOrigin(at = origin.at) {
+    if (previewed === at) return;
+    previewed = at;
+    preview?.(at);
+  }
   function compute() {
     const stops = resumed?.plan === 'custom' ? resumed.stops : operationStops(custom, origin, argos.final);
     plans = [...presetsFromStart(argos, origin, resumed), { id: 'custom', stops }];
     rows = snapped = undefined;
+    prepareOrigin();
     send(++currentId, origin, plans);
     drawChoices(); paint();
   }
@@ -195,7 +202,7 @@ export function openOperation({ index, city, base, center }) {
     }
     if (data.id !== currentId) return;
     if (!data.routes) { log.textContent = '도로망을 열 수 없습니다.'; return; }
-    snapped = data.snapped; rows = data.routes; drawChoices(); paint();
+    snapped = data.snapped; rows = data.routes; prepareOrigin(snapped); drawChoices(); paint();
   };
   function showSelection() {
     if (expired || clock.read(performance.now()) !== undefined) return;

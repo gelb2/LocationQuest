@@ -222,6 +222,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => { closed = true; far?.dispose(); han?.dispose(); landmarksFar?.dispose(); });
   let expanding = false, startsClose = false;
   const flightView = { inner: 0, outer: 1e9, cells: 0, corner: [0, 0], size: frame.size, shown: true, ridges: 0 };
+  let flightLanding = false;
   async function fetchFar(aim, overhead = false, overviewRadius, towerCamera) {
     if (!far) far = null;
     expanding = true;
@@ -1073,6 +1074,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** Fetches and lets go of tiles for where the camera looks and where it is heading. */
   let last = new THREE.Vector3(Infinity, 0, 0), velocity = new THREE.Vector2(), lastTime = 0;
   let preparing, landingTile;
+  function openFlight(id) {
+    if (!index.tiles[id] || tiles.has(id)) return;
+    if (!slots.some(slot => !slot.tile)) {
+      const spare = [...tiles.values()].find(tile => tile.id !== landingTile && !busy(tile));
+      if (!spare) return;
+      close(spare);
+    }
+    open(id);
+  }
   function stream(target, seconds) {
     if (lastTime && seconds > lastTime) {
       const gap = seconds - lastTime;
@@ -1113,16 +1123,20 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   /** Which of the 5 × 5 tiles around the tile under the aim are built, as bits row by row from the north-west, and that square's north-west corner.
    * `filled` also counts the squares where the city has no tile, so on the ground the far ground stands in only for tiles still being built. */
-  function builtCells(target) {
-    const [mx, mz] = frame.middle(frame.at(target.x, target.z)), corner = [mx - half - 2 * frame.size, mz - half - 2 * frame.size];
+  const cellView = { cells: 0, filled: 0, corner: [0, 0], missing: false };
+  function builtCells(target, flight = false) {
+    const [mx, mz] = frame.middle(frame.at(target.x, target.z)), { corner } = cellView;
+    corner[0] = mx - half - 2 * frame.size; corner[1] = mz - half - 2 * frame.size;
     let cells = 0, filled = 0, missing = false;
     for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
       const id = frame.at(corner[0] + (column + .5) * frame.size, corner[1] + (row + .5) * frame.size), bit = 1 << (row * 5 + column);
-      if (tiles.get(id)?.state === 'built') { cells |= bit; filled |= bit; }
+      const tile = tiles.get(id);
+      if (tile?.state === 'built' && (!flight || tile.flightWarmed)) { cells |= bit; filled |= bit; }
       else if (!index.tiles[id]) filled |= bit;
       else if (Math.hypot(Math.max(0, Math.abs(corner[0] + (column + .5) * frame.size - target.x) - half), Math.max(0, Math.abs(corner[1] + (row + .5) * frame.size - target.z) - half)) < needed) missing = true;
     }
-    return { cells, filled, corner, missing };
+    cellView.cells = cells; cellView.filled = filled; cellView.missing = missing;
+    return cellView;
   }
 
   function each(fn) { for (const tile of tiles.values()) if (tile.data) fn(tile); }
@@ -1240,13 +1254,68 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       await renderer.compileAsync(scene, camera);
     },
     approach(target) {
-      landingTile = target ? frame.at(target.x, target.z) : undefined;
-      if (landingTile) open(landingTile);
+      const id = target && frame.at(target.x, target.z);
+      landingTile = id;
+      if (id) openFlight(id);
+      return id;
     },
-    async prepareBattle([x, z], progress, landing = false) {
+    flightReady(id, required = false) {
+      const tile = tiles.get(id);
+      if (modelError || !index.tiles[id] || tile?.state === 'failed') {
+        if (required) throw modelError ?? new Error('서울 하강 지점을 열 수 없습니다.');
+        return;
+      }
+      if (!tile?.planned || tile.state !== 'built') return;
+      for (const part of arriving) if (part.tile === tile) return;
+      return tile;
+    },
+    prepareFlight(until, waiting) {
+      if (landingTile) openFlight(landingTile);
+      arrive();
+      grow(until, waiting);
+    },
+    async warmFlightTile(tile, camera, output) {
+      const before = renderer.getRenderTarget();
+      let compiling;
+      try {
+        renderer.setRenderTarget(film.picture);
+        compiling = renderer.compileAsync(tile.group, camera, scene);
+      } finally { renderer.setRenderTarget(before); }
+      await compiling;
+      const parts = tile.group.children;
+      for (const part of parts) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        if (closed || tile.state === 'gone') return;
+        if (!part.visible) continue;
+        // Upload one finished part without redrawing the rest of Seoul.
+        const target = renderer.getRenderTarget(), all = world.children;
+        const [city, land, river, features, shadows] = [world.visible, far.mesh.visible, han?.group.visible, landmarksFar?.group.visible, renderer.shadowMap.needsUpdate];
+        try {
+          world.visible = true;
+          world.children = [tile.group];
+          tile.group.children = [part];
+          far.mesh.visible = renderer.shadowMap.needsUpdate = false;
+          if (han) han.group.visible = false;
+          if (landmarksFar) landmarksFar.group.visible = false;
+          renderer.setRenderTarget(output);
+          renderer.render(scene, camera);
+        } finally {
+          renderer.setRenderTarget(target);
+          renderer.shadowMap.needsUpdate = shadows;
+          if (landmarksFar) landmarksFar.group.visible = features;
+          if (han) han.group.visible = river;
+          far.mesh.visible = land;
+          tile.group.children = parts;
+          world.children = all;
+          world.visible = city;
+        }
+      }
+      tile.flightWarmed = true;
+    },
+    async prepareBattle([x, z], progress) {
       const id = preparing = frame.at(x, z);
       try {
-        while (!tiles.get(id)?.buildingAt || busy(tiles.get(id), !landing)) {
+        while (!tiles.get(id)?.buildingAt || busy(tiles.get(id))) {
           if (modelError) throw modelError;
           signal?.throwIfAborted();
           if (!tiles.has(id) && !open(id)) {
@@ -1270,14 +1339,22 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!far) throw new Error('서울 상공 자료를 열 수 없습니다.');
       this.fly(camera, target);
     },
-    fly(camera, target) {
+    fly(camera, target, landing = false) {
       cameraTarget.copy(target);
+      world.visible = landing;
+      if (landing && !flightLanding) for (const tile of tiles.values()) tile.group.visible = Boolean(tile.flightWarmed);
+      flightLanding = landing;
+      const { cells, corner } = landing ? builtCells(target, true) : flightView;
+      flightView.inner = landing ? longest + 80 : 0;
+      flightView.cells = landing ? cells : 0;
+      if (landing) flightView.corner = corner;
+      if (landing) reach.aim(target, longest + 80);
       flightView.ridges = far.reach;
       far.update(camera, target, flightView);
-      han?.update(target, 0, 20000, true);
+      han?.update(target, landing ? 0 : flightView.inner, 20000, true);
       if (landmarksFar) {
         landmarksFar.group.visible = true;
-        landmarksFar.update(target, 0, 6500, 0, flightView.corner, frame.size, true);
+        landmarksFar.update(target, flightView.inner, 6500, flightView.cells, flightView.corner, frame.size, true);
       }
       film.reach(far.reach);
       film.far(far.reach, 0);
@@ -1286,6 +1363,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     cover,
     update(seconds, camera, reduced, target, casting, battleView) {
+      world.visible = true;
+      if (flightLanding) {
+        for (const tile of tiles.values()) tile.group.visible = true;
+        flightLanding = false;
+      }
       cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
       cameraTarget.copy(target);
       arrive();
