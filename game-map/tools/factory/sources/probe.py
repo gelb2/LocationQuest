@@ -637,7 +637,7 @@ def probe(args):
         full = full_flag
         if low.endswith(".shp"):
             out.update(shapefile_probe(shape_group(path), full))
-        elif low.endswith((".shx", ".dbf", ".prj", ".cpg", ".sbn", ".sbx")):
+        elif low.endswith((".shx", ".dbf", ".prj", ".cpg", ".sbn", ".sbx", ".fix", ".cst")):
             out["kind"] = "shapefile-part"
             if low.endswith(".dbf"):
                 import shapefile

@@ -6,6 +6,8 @@
 
 ## 원천 자료
 
+서울의 [원천 자료 등록부](../game-map/tools/factory/sources/README.md)는 보관 파일과 그 내용을 확인한다. 파일명 규칙에 맞아도 등록한 해시가 없거나 다르면 실패한다. 등록, 실제 읽기, 건물에 채택한 값과 화면 검사는 각각 기록한다. 보조 자료를 열어 확인한 것만으로 건물이나 도로에 적용했다고 기록할 수 없다.
+
 보관 위치는 맥미니 기준 checkout(`ProjectGameDev-Hub/LocationQuest`)의 `game-map/.terrain-cache/` 아래 경로다. 저장소에는 구역별 추출본이 [geodata/source](../game-map/geodata/source/)에 들어 있다. SHA-256은 앞 12자리를 적었다. 전체 값은 [제작 기록](../game-map/geodata/builds.json)의 `files`와 구역의 [수집 목록](../game-map/geodata/gonjiam.json)에 있다.
 
 | 자료 | 제공처 · 내려받는 곳 | 이용 조건 | 판본 | SHA-256 | 보관 위치 | 로그인 | 읽는 코드 |

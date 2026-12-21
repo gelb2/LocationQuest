@@ -84,6 +84,24 @@ class StartCheck(World):
         self.assertEqual(code, 2)
         self.assertIn("두 묶음", out)
 
+    def test_matching_but_unpinned_file(self):
+        (self.cache / "seoul/seoul-open/OA-1/added.csv").write_text("x,y\n0,1\n")
+        code, out = self.run_cli("scan")
+        self.assertEqual(code, 2)
+        self.assertIn("added.csv: 파일별 SHA-256이 없다", out)
+
+    def test_same_size_and_timestamp_replacement(self):
+        src = self.cache / "seoul/seoul-open/OA-1/a.csv"
+        self.assertEqual(self.run_cli("scan")[0], 0)
+        st = src.stat()
+        scratch = src.with_suffix(".new")
+        scratch.write_bytes(b"x" * st.st_size)
+        os.utime(scratch, ns=(st.st_atime_ns, st.st_mtime_ns))
+        scratch.replace(src)
+        code, out = self.run_cli("scan")
+        self.assertEqual(code, 2)
+        self.assertIn("해시가 다른 파일", out)
+
     def test_changed_file_hash(self):
         (self.cache / "seoul/seoul-open/OA-1/a.csv").write_text("x,y\n9,9\n", encoding="utf-8")
         code, out = self.run_cli("scan")
@@ -271,8 +289,11 @@ class RealRegistry(unittest.TestCase):
         for gid, want in groups.EXPECTED.items():
             if want is not None:
                 self.assertEqual(count.get(gid), want, gid)
-        # 852 files of SOURCES-ALL.tsv, design/JONGNO-LANDMARKS-CANON.md (in the plan's registry) and the 8 downloaded files of the height fallback
-        self.assertEqual(sum(count[g] for g in groups.EXPECTED if groups.EXPECTED[g] is not None), 869)
+        self.assertEqual(set(count), set(groups.EXPECTED))
+        self.assertEqual(sum(count.values()), 65_410)
+        for g in self.reg["groups"]:
+            if g["use"]:
+                self.assertEqual(len(g["sha256"]), count[g["id"]], g["id"])
 
     def test_seoul_groups_are_used_and_only_gwangju_is_not(self):
         for g in self.reg["groups"]:

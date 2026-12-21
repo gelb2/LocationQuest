@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -162,6 +163,7 @@ def check(reg=None, repo=None, verify_hash=True, jobs=2):
             out["unmatched"].append(f"{r}:{p}")
         elif len(found) > 1:
             out["multiple"].append(f"{r}:{p} -> {', '.join(g['id'] for g in found)}")
+    todo = []
     ids = [g["id"] for g in reg["groups"]]
     for dup in {i for i in ids if ids.count(i) > 1}:
         out["rejected"].append(f"{dup}: 묶음 이름이 두 번 나온다")
@@ -175,16 +177,23 @@ def check(reg=None, repo=None, verify_hash=True, jobs=2):
                     out["rejected"].append(f"{g['id']}: uses 항목이 틀렸다 {u}")
             if not members and not g.get("sha256"):
                 out["rejected"].append(f"{g['id']}: 든 파일이 없다")
-            for rel in g.get("sha256", {}):
-                if (g["root"], rel) not in on_disk:
+            hashes = g.get("sha256", {})
+            for root, rel in members:
+                if rel not in hashes:
+                    out["rejected"].append(f"{root}:{rel}: 파일별 SHA-256이 없다")
+            for rel, want in hashes.items():
+                if not g["_re"].search(rel) or not isinstance(want, str) or not re.fullmatch(r"[0-9a-f]{64}", want):
+                    out["rejected"].append(f"{g['id']}: 경로나 SHA-256이 잘못됐다 {rel}")
+                elif (g["root"], rel) not in on_disk:
                     out["missing"].append(f"{g['root']}:{rel}")
+                else:
+                    todo.append((g, rel, want))
         else:
             if g.get("reason") != GWANGJU_REASON:
                 out["rejected"].append(f"{g['id']}: use:false의 이유는 '{GWANGJU_REASON}' 하나뿐이다(적힌 값: {g.get('reason')!r})")
             elif g["root"] != "cache" or any(p.startswith("seoul/") for _, p in members):
                 out["rejected"].append(f"{g['id']}: 서울 자료에 use:false를 적을 수 없다")
     if verify_hash:
-        todo = [(g, rel, want) for g in reg["groups"] if g.get("use") for rel, want in g.get("sha256", {}).items() if (g["root"], rel) in on_disk]
         cache_file = factory_dir(reg, repo) / "sources" / "hash-cache.json"
         try:
             cache = json.loads(cache_file.read_text())
@@ -196,9 +205,9 @@ def check(reg=None, repo=None, verify_hash=True, jobs=2):
             path = rts[g["root"]] / rel
             st = path.stat()
             key = f"{g['root']}:{rel}"
-            sig = [st.st_size, st.st_mtime_ns]
+            sig = [st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_dev, st.st_ino]
             c = cache.get(key)
-            got = c["sha256"] if c and c["sig"] == sig else sha256_file(path)
+            got = c["sha256"] if isinstance(c, dict) and c.get("sig") == sig and c.get("sha256") == want else sha256_file(path)
             cache[key] = {"sig": sig, "sha256": got}
             return key, want, got
 
@@ -206,11 +215,15 @@ def check(reg=None, repo=None, verify_hash=True, jobs=2):
             for key, want, got in pool.map(one, todo):
                 if want != got:
                     out["hash"].append(f"{key}: 등록부 {want[:12]} · 파일 {got[:12]}")
+        tmp = None
         try:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
-            cache_file.write_text(json.dumps(cache, ensure_ascii=False))
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=cache_file.parent, delete=False) as tmp:
+                json.dump(cache, tmp, ensure_ascii=False)
+            os.replace(tmp.name, cache_file)
         except OSError:
-            pass
+            if tmp is not None:
+                Path(tmp.name).unlink(missing_ok=True)
     return out
 
 
