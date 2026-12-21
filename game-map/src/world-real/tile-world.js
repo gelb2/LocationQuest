@@ -27,7 +27,7 @@ import { buildingSteps, foundationSteps } from './buildings.js';
 import { shellGeometry } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { prepareNamsanBuildings } from './buildings.js';
-import { applyBuildingSettings, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles } from '../mapped/building-settings.js';
+import { buildingSettingsSteps, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles } from '../mapped/building-settings.js';
 import { openModels, signOf } from './factory/baked.js';
 import { facadeLibrary, partsModel, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
@@ -511,7 +511,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         prepareNamsanBuildings(data);
       }
       tile.entries = { ...tile.entries, ...drafts.get(tile.id) };
-      applyBuildingSettings(data, tile.entries);
+      yield* buildingSettingsSteps(data, tile.entries);
       if (Object.keys(tile.entries).length) markRidges(data);
     }
     if (battle && seoulCity) { const away = new Set(battle.overRoad(data)); tile.unbuilt = [...away]; data.structures.buildings = data.structures.buildings.filter(({ id }) => !away.has(id)); }
