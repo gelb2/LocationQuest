@@ -14,25 +14,30 @@ export function argosHud() {
   ticker.append(channel, words);
   ticker.hidden = true;
 
-  const inside = node('div'), rows = Array.from({ length: 18 }, () => node('div')), cursor = node('span', '_');
+  const inside = node('div'), spare = Array.from({ length: 18 }, () => node('div')), cursor = node('span', '_');
+  const combatRows = [];
   cursor.className = 'argos-cursor';
-  let row = -1;
+  let row;
   log.append(inside);
   return {
     logOpen() {
       if (cursor.isConnected) cursor.replaceWith('_');
       inside.classList.remove('fading');
     },
-    logLine() {
-      row = (row + 1) % rows.length;
-      inside.append(rows[row]);
+    logLine(combat) {
+      row = combat && combatRows.length === 3 ? combatRows.shift() : spare.pop() ?? inside.firstChild;
+      const previous = combatRows.indexOf(row);
+      if (previous >= 0) combatRows.splice(previous, 1);
+      if (combat) combatRows.push(row);
+      row.toggleAttribute('data-combat', Boolean(combat));
+      inside.append(row);
     },
-    logText(text) { rows[row].textContent = text; },
+    logText(text) { row.textContent = text; },
     logClose(blink) {
       if (blink) {
-        const text = rows[row].lastChild;
+        const text = row.lastChild;
         text.deleteData(text.length - 1, 1);
-        rows[row].append(cursor);
+        row.append(cursor);
       } else inside.classList.add('fading');
     },
     radioOpen(text) { channel.textContent = text; words.textContent = ''; ticker.hidden = false; },

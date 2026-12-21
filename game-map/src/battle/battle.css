@@ -49,7 +49,7 @@ body[data-battle][data-device=phone] {
 #battle-log, #battle-ticker, #battle-feeds, #battle-hints, #battle-ammo { position: absolute; }
 #battle-log {
   top: var(--battle-top); left: var(--battle-left); width: var(--battle-log-width);
-  max-height: var(--battle-log-height); overflow: hidden; line-height: calc(var(--battle-log-height) / 18);
+  max-height: var(--battle-log-height); line-height: calc(var(--battle-log-height) / 18);
 }
 body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
 #battle-ticker {
@@ -131,6 +131,7 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
     bottom: calc(var(--battle-dock-bottom) + 54px);
   }
   body[data-battle][data-device=phone] {
+    --battle-log-height: 56px;
     --battle-tools-top: var(--battle-top);
     --battle-tools-left: calc(var(--battle-left) + var(--battle-stick-zone) + 12px);
     --battle-tools-end: calc(var(--battle-right) + var(--battle-feed) + 12px);
@@ -142,6 +143,7 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
     --battle-time-open-left: var(--battle-tools-left);
     --battle-time-open-right: var(--battle-dock-end);
   }
+  body[data-battle][data-device=phone] #battle-log { line-height: 14px; }
 }
 @media (orientation: landscape) and (width < 720px) {
   body[data-battle][data-device=phone] {

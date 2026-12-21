@@ -26,7 +26,7 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
     'route-selected': detail => argos.routeSelected(detail),
     water: detail => argos.water(detail),
     route: ({ deviationM }) => {
-      if (Number.isFinite(deviationM) && deviationM >= 0) argos.fieldLog(`> ROUTE_DEVIATION: ${deviationM.toFixed(1)}m -> RECALCULATING`);
+      if (Number.isFinite(deviationM) && deviationM >= 0) argos.fieldLog(`> ROUTE_DEVIATION: ${deviationM.toFixed(1)}m -> RECALCULATING`, true);
     },
   };
   for (const [name, handle] of Object.entries(handlers)) {
@@ -35,12 +35,12 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
   const engagement = () => { if (started) argos.combat('FIRST_ENGAGEMENT'); };
   field.argos = {
     engagement,
-    obstruction: () => { if (started) argos.fieldLog(obstruction); },
+    obstruction: () => { if (started) argos.fieldLog(obstruction, true); },
     collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },
     kill(enemy, crushed) {
       if (!started) return;
       engagement();
-      if (enemy.country && enemy.name) argos.fieldLog(`> HOSTILE_UNIT [${enemy.country} / ${enemy.name}] -> ELIMINATED`);
+      argos.hostileUnit(enemy.country, enemy.name);
       if (crushed && enemy.kind === 'heavy') argos.combat('TANK_CRUSH');
     },
   };
@@ -86,6 +86,7 @@ export function openArgos({ field, frame, city, query, command, position, gunPit
       route(deviationM) { emit('route', { deviationM }); },
       district: argos.district,
       combat: argos.combat,
+      hostileUnit: argos.hostileUnit,
     },
   };
 }

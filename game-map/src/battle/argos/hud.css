@@ -3,19 +3,30 @@
   font: 500 12px/21px ui-monospace, SFMono-Regular, Consolas, monospace;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  text-shadow: 1px 1px 1px #080c0a;
+  isolation: isolate;
+}
+#battle-log:has(> div > div)::before {
+  content: '';
+  position: absolute;
+  inset: -10px -8px -10px calc(-1 * var(--battle-left));
+  z-index: -1;
+  background: linear-gradient(90deg, #060b09e3, #060b09ba 62%, #060b095c 90%, transparent);
+  mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
 }
 #battle-log > div {
   display: flex;
   flex-direction: column;
   justify-content: end;
   max-height: inherit;
+  overflow: hidden;
   transition: opacity 160ms;
 }
-#battle-log > div.fading { opacity: .16; transition: opacity 7s linear 3s; }
+#battle-log > div.fading { opacity: .78; transition: opacity 7s linear 3s; }
 #battle-log > div > div { flex: none; min-height: 1lh; }
-#battle-log > div > div:nth-last-child(n+6) { opacity: .8; }
-#battle-log > div > div:nth-last-child(n+12) { opacity: .58; }
-#battle-log > div > div:nth-last-child(n+16) { opacity: .38; }
+#battle-log > div > div:nth-last-child(n+6) { opacity: .93; }
+#battle-log > div > div:nth-last-child(n+12) { opacity: .88; }
+#battle-log > div > div:nth-last-child(n+16) { opacity: .82; }
 #battle-log .argos-cursor { animation: argos-cursor 1s step-end infinite; }
 @keyframes argos-cursor { 50% { opacity: 0; } }
 

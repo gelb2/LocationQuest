@@ -79,13 +79,14 @@ function save(storage, state) {
 export function createArgos({ storage, reset, random = Math.random, view, reboot = () => {} }) {
   const state = readArgos(storage, reset);
   const persist = () => save(storage, { version, ...state });
-  const logs = [], memories = [], fieldLines = new Map(), fieldTimes = new Map();
+  const logs = [], memories = [], fieldLines = new Map(), fieldTimes = new Map(), hostileLogs = [];
   const global = [], combatQueue = [], waterSeen = new Set(), here = new Set();
   let now = 0, nextNews = 0, lastGlobal = -Infinity, lastCombat = -Infinity, engaged = false;
   let activeLog, activeRadio, interrupt, pendingReboot = false, lastSillim = -1, distance = 0, lastMemory = -1;
   let boot, bootAt = Infinity, silenced = false;
   let insideRecon = false, reconQueued = false;
   let euljiroLog, euljiroRound = -1, waitingRoutes = [];
+  let hostileBatch;
   const canFinish = () => state.scanned.has(euljiro) && state.scanned.has(hongdae);
 
   function addChapter(number, announce = true) {
@@ -95,14 +96,29 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     view.unlock?.(number);
     return true;
   }
-  function fieldLog(line) {
-    if (!fieldLines.has(line) && now - (fieldTimes.get(line) ?? -Infinity) >= 5000) fieldLines.set(line, [line]);
+  function fieldLog(line, combat = false) {
+    if (!fieldLines.has(line) && now - (fieldTimes.get(line) ?? -Infinity) >= 5000) fieldLines.set(line, { lines: [line], combat });
+  }
+  function flushHostiles() {
+    if (!hostileBatch) return;
+    const { count, names } = hostileBatch;
+    if (count > 4) names[3] = '+' + (count - 3);
+    const total = count > 1 ? ' x' + count : '';
+    hostileLogs.push({ lines: [`> HOSTILE_UNIT${total} [${names.join(', ')}] -> ELIMINATED`], combat: true });
+    hostileBatch = undefined;
+  }
+  function hostileUnit(country, name) {
+    if (!country || !name) return;
+    if (hostileBatch && now >= hostileBatch.until && !activeLog?.place && !logs.some(item => item.place)) flushHostiles();
+    hostileBatch ??= { count: 0, names: [], until: now + 4000 };
+    hostileBatch.count++;
+    if (hostileBatch.names.length < 4) hostileBatch.names.push(`${country} / ${name}`);
   }
   function queueRadio(item) {
     if (item && activeRadio?.id !== item.id && !state.heard.has(item.id) && !global.some(queued => queued.id === item.id)) global.push(item);
   }
   function block(node, done) {
-    logs.push({ lines: node.argosLog, duration: node.stopToScan ? node.scanDurationMs : 0, done });
+    logs.push({ lines: node.argosLog, duration: node.stopToScan ? node.scanDurationMs : 0, place: true, done });
     queueRadio(linked.get(node.externalEventId));
   }
   function review() {
@@ -152,7 +168,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     waitingRoutes = [];
     logs.push({
       lines: count ? reentryLines(count) : node.argosLog,
-      duration: node.scanDurationMs, irregular: count === 2, cursor: count >= 3,
+      duration: node.scanDurationMs, place: true, irregular: count === 2, cursor: count >= 3,
       done() {
         entry.finished = true;
         const lines = [];
@@ -236,7 +252,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const entry = extra.water[kind];
     block({ argosLog: entry.argosLog.map(line => line.replace('{BRIDGE_NAME}', () => name)) });
     queueRadio({ ...entry, id, priority: 2 });
-    if (kind === 'bridge') fieldLog('> BRIDGE_TRANSIT: ' + name);
+    if (kind === 'bridge') fieldLog('> BRIDGE_TRANSIT: ' + name, true);
   }
   function travel(metres) {
     if (!(metres > 0 && Number.isFinite(metres))) return;
@@ -260,10 +276,13 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (boot && now >= bootAt) { logs.unshift({ lines: boot, duration: 380 }); boot = undefined; }
     if (logs.length) return logs.shift();
     if (memories.length) { block(memories.shift()); return logs.shift(); }
-    for (const [line, lines] of fieldLines) {
+    if (hostileBatch && now >= hostileBatch.until) flushHostiles();
+    if (hostileLogs.length) return hostileLogs.shift();
+    if (!fieldLines.size) return;
+    for (const [line, item] of fieldLines) {
       fieldLines.delete(line);
       fieldTimes.set(line, now);
-      return { lines };
+      return item;
     }
   }
   function stepLog() {
@@ -279,7 +298,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const item = activeLog;
     while (item.index < item.lines.length) {
       const line = item.lines[item.index];
-      if (item.shown === -1) view.logLine();
+      if (item.shown === -1) view.logLine(item.combat);
       const elapsed = now - item.at;
       let duration = line.startsWith('[') ? 0 : item.each, chars;
       if (item.irregular) {
@@ -298,6 +317,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     view.logClose(item.cursor);
     activeLog = undefined;
     item.done?.();
+    if (item.place && hostileBatch && !logs.some(next => next.place)) flushHostiles();
   }
   function takeRadio() {
     while (nextNews < news.length && state.heard.has(news[nextNews].id)) nextNews++;
@@ -355,7 +375,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
 
   return {
-    state, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, fieldLog,
+    state, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, fieldLog, hostileUnit,
     start(lines) { boot = lines; bootAt = 1000; review(); persist(); },
     read(chapter, offset) {
       if (state.chapters.has(chapter) && nonnegative(offset) && (chapter !== state.reading.chapter || offset !== state.reading.offset)) {

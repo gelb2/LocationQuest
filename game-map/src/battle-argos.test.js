@@ -53,6 +53,36 @@ test('시작 기록, 정차 시간에 맞춘 장소 기록, 보류한 전투 기
   assert.equal(lines.filter(line => line === original[0]).length, 2);
 });
 
+test('격파를 4초 단위로 묶고 네 기까지 이름을 표시한다', () => {
+  const f = fixture(), { argos } = f;
+  const units = [['KOR', 'K21'], ['USA', 'Stryker'], ['GER', 'Boxer'], ['JPN', 'Type 10']];
+  for (const unit of units) argos.hostileUnit(...unit);
+  f.until(3980);
+  assert.deepEqual(f.lines, []);
+  f.until(4700);
+  assert.deepEqual(f.lines, ['> HOSTILE_UNIT x4 [KOR / K21, USA / Stryker, GER / Boxer, JPN / Type 10] -> ELIMINATED']);
+  argos.hostileUnit('FRA', 'VBCI');
+  f.until(9500);
+  assert.equal(f.lines.at(-1), '> HOSTILE_UNIT [FRA / VBCI] -> ELIMINATED');
+});
+
+test('장소 기록의 앞과 끝에 발생한 격파를 장소 기록 뒤 한 줄로 묶는다', () => {
+  const f = fixture(), { argos } = f, kinds = [], line = f.view.logLine;
+  f.view.logLine = combat => { kinds.push(Boolean(combat)); line(); };
+  f.place(euljiro, 'enter');
+  argos.hostileUnit('KOR', 'K21');
+  argos.hostileUnit('USA', 'Stryker');
+  argos.hostileUnit('GER', 'Boxer');
+  f.until(4120);
+  assert.ok(!f.lines.some(text => text.includes('HOSTILE_UNIT')));
+  argos.hostileUnit('JPN', 'Type 10');
+  argos.hostileUnit('FRA', 'VBCI');
+  f.until(5200);
+  const original = places.get(euljiro).argosLog;
+  assert.deepEqual(f.lines, [...original, '> HOSTILE_UNIT x5 [KOR / K21, USA / Stryker, GER / Boxer, +2] -> ELIMINATED']);
+  assert.deepEqual(kinds, [...original.map(() => false), true]);
+});
+
 test('뉴스 발생 시각, 550ms 깨짐, CBC 뒤 끼어들기', () => {
   const f = fixture();
   f.until(100000);
