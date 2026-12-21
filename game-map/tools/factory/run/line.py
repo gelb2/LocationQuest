@@ -5,7 +5,7 @@
 - 조각마다 돌리는 단계는 한꺼번에 부르고, 실패하면 조각 하나씩 다시 부른다. 그래도 안 되는 조각만 빼고 나머지는 끝까지 간다.
 - --failed는 앞 실행에서 안 된 조각만 다시 만든다.
 - 사람이나 AI를 기다리는 단계는 없다. 빈 값은 대조표의 사다리와 이웃 투표, 지도 조각의 값으로 채우고 무엇으로 채웠는지 장부(F/run/line/<구역>.json)에 적는다.
-- 흐린 벽, 쏠린 외벽, 옆집과 같은 외벽, 항공 사진과 다른 지붕은 look과 screen이 찾아 최대 세 번 고친다.
+- look은 구역 안의 설정을 최대 세 번 고친다. screen은 지도 전체의 공용 벽 설정을 바꾸지 않는다.
 - 안 된 조각과 겉모습에서 남은 것이 하나도 없을 때만 0으로 끝난다."""
 import gzip
 import json
@@ -14,13 +14,15 @@ import shutil
 import subprocess
 import time
 from collections import Counter
+from contextlib import ExitStack
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import jsonio
 import tiles as tilemod
 import zones
-from paths import CACHE, F, GAME_MAP, HERE, MODULES, PUBLIC_TILES, REPO, RUN
+from zone_lock import ZoneLock
+from paths import CACHE, F, HERE, MODULES, PUBLIC_TILES, REPO, RUN
 
 FACTORY = HERE.parent
 COLLECTED = ("buildings.ndjson.gz", "shops.ndjson", "contours.ndjson.gz", "street.ndjson.gz",
@@ -46,13 +48,26 @@ def map_index():
     return json.loads((PUBLIC_TILES / "index.json").read_text())
 
 
+def retry_tiles(tiles, before):
+    """중단 뒤에는 미기록 조각을 포함한다. 범위를 알 수 없으면 구역 전체를 검사한다."""
+    if not before:
+        return list(tiles)
+    done = set(before.get("tiles", {}))
+    pending = set(before.get("failed", {})) | set(before.get("pending", []))
+    pending.update(row.get("조각") for row in before.get("left", []))
+    pending.update(set(tiles) - done)
+    if not pending <= set(tiles) or (not pending and before.get("complete") is not True):
+        return list(tiles)
+    return [tile for tile in tiles if tile in pending]
+
+
 class Line:
     def __init__(self, zone, log=print, failed=False, fresh=False):
         self.zone, self.log, self.fresh = zone, log, fresh
         self.file = RUN / "line" / f"{zone}.json"
-        self.before = json.loads(self.file.read_text()) if self.file.is_file() else {}
+        self.retry = failed
         self.all = zones.tiles_of(zone)
-        self.wanted = [t for t in self.all if t in self.before.get("failed", {})] if failed else list(self.all)
+        self.lock = ZoneLock(RUN / f"lock-{zone}.pid")
         self.bad, self.steps, self.notes, self.left = {}, [], {}, []
         self.work = tilemod.work_dir(zone)
         self.text = RUN / "line" / f"{zone}.log"
@@ -92,6 +107,11 @@ class Line:
                 fine, why = self.call(make([tile]), **options)
                 if not fine:
                     self.fail(tile, name, why)
+            # 조각을 하나씩 검사하면 서로 다른 조각에 같은 모형이 있어도 놓친다.
+            if tiles == self.good and len(tiles) > 1:
+                fine, said = self.call(make(tiles), **options)
+                if not fine:
+                    raise RuntimeError(f"{name} 묶음 검사 실패 " + said[-400:])
         for tile in self.good:
             missing = [str(path) for path in outputs(tile) if not path.is_file()]
             if missing:
@@ -134,6 +154,8 @@ class Line:
         """원자료 → 조각 → 층 → 합치기 → 묶기. 대조표가 먼저 있어야 한다(건물 목록이 대조표에서 온다)."""
         self.resolve(todo)
         todo = [t for t in todo if t not in self.bad]
+        if not todo:
+            return
         raw = self.work / "raw"
         raw.mkdir(parents=True, exist_ok=True)
         say = lambda text: self.log("  " + text)
@@ -234,7 +256,10 @@ class Line:
         """대조표를 서 있는 조각에 맞춘다(standing.py). shape와 verify는 이 대조표를 읽는다."""
         self.facts_dir.mkdir(parents=True, exist_ok=True)
         make = lambda some: [tilemod.python(), HERE / "standing.py", F / "facts", self.facts_dir, self.env["LQ_TILES_DIRS"], ",".join(some)]
-        self.call(make(self.near)) if self.near else None
+        if self.near:
+            ok, said = self.call(make(self.near))
+            if not ok:
+                raise RuntimeError("이웃 대조표 맞추기 실패 " + said)
         said = self.each("대조표 맞추기", make, lambda t: [self.facts_dir / f"{t}.json.gz"])
         try:
             self.joined = json.loads(said.splitlines()[-1])["tiles"]
@@ -250,12 +275,7 @@ class Line:
         make = lambda some: [word.format(**words, tiles=",".join(some)) for word in spec["cmd"]]
         outputs = lambda tile: [F / path.format(tile=tile, zone=self.zone) for path in spec.get("outputs", [])]
         if spec["level"] == "tile":
-            before = dict(self.bad)
             said = self.each(spec["name"], make, outputs, heavy=spec.get("heavy", True))
-            if spec.get("optional") and self.bad != before:
-                # 없어도 다음 단계의 폴백이 채우는 자료다: 조각을 실패로 두지 않고 장부에 적는다.
-                self.notes[spec["name"] + " 못 한 조각"] = {t: why for t, why in self.bad.items() if t not in before}
-                self.bad = before
         else:
             env = {}
             if spec["id"] in ("looks", "landmarks", "publish"):
@@ -286,8 +306,9 @@ class Line:
         # 나무나 이웃에 가려 벽이 거의 안 보이는 자리는 뺀다. 운영판에서 잰 같은 자리끼리 견주고, 같은 자리가 세 곳이 안 되는 구역은 운영판 전체 평균과 견준다.
         views = [view for view in found["views"] if view["벽화소"] >= 20000]
         if not views:
-            # 산이 대부분인 구역은 길가 벽이 없을 수 있다.
-            self.shown = "길가 벽이 보이는 자리가 없어 재지 않음"
+            if len(self.rows) != len(self.good) or any(row["건물"] for row in self.rows.values()) or found["draft"]:
+                raise RuntimeError("화면 미측정. 보이는 벽이 2만 화소 이상인 자리가 없다")
+            self.shown = "건물 0채. 검사할 벽이 없다"
             return []
         same = [view for view in views if view["name"] in baseline["views"]]
         views = same if len(same) >= 3 else views
@@ -295,9 +316,7 @@ class Line:
         known = [baseline["views"].get(view["name"], baseline["all"]) for view in views]
         want = {name: round(sum(row[name] for row in known) / len(known), 4) for name in ("sharp", "grain", "pale")}
         wrong = [name for name, bad in (("흐림", found["sharp"] < want["sharp"] or found["grain"] < want["grain"]), ("하얗게 뜸", found["pale"] > want["pale"]), ("임시 무늬", found["draft"] > 0)) if bad]
-        # 벽 무늬의 대비(wall-look.json)는 도시 전체가 함께 쓴다. 운영판에서 같은 자리를 잰 구역만 그 값을 고치게 하고, 새 구역은 잰 값을 장부에 적는다.
-        seen, wrong = wrong, wrong if same else [name for name in wrong if name == "임시 무늬"]
-        self.notes.setdefault("화면", []).append({"선명도": found["sharp"], "맨벽의 결": found["grain"], "하얀 벽": found["pale"], "임시 무늬": found["draft"], "운영판": want, "문제": seen, "기준": "같은 자리" if same else "전체 평균(고치지 않음)"})
+        self.notes.setdefault("화면", []).append({"선명도": found["sharp"], "맨벽의 결": found["grain"], "하얀 벽": found["pale"], "임시 무늬": found["draft"], "운영판": want, "문제": wrong, "같은 자리": len(same), "전체 평균 사용": len(views) - len(same)})
         self.shown = f"선명도 {found['sharp']}(운영판 {want['sharp']}), 맨벽의 결 {found['grain']}(운영판 {want['grain']}), 하얀 벽 {found['pale']}(운영판 {want['pale']}), 임시 무늬 {found['draft']}"
         return wrong
 
@@ -319,6 +338,11 @@ class Line:
             facts = json.loads(gzip.open(self.facts_dir / f"{tile}.json.gz").read())["buildings"]
             facts = {key: each for key, each in facts.items() if key in shown}
             verified = {key: each for key, each in jsonio.read(F / "verify" / f"{tile}.json.gz")["buildings"].items() if key in shown}
+            if len(verified) != item["건물"] or any(each.get("state") != "통과" or not each.get("checks")
+                                                or any(test and test.get("ok") is False for test in each["checks"].values())
+                                                for each in verified.values()):
+                self.fail(tile, "지도에 넣기", "지도 건물과 검증을 통과한 건물이 다르다")
+                continue
             rows[tile] = {"건물": item["건물"], "설정": item["설정"], "손으로 만든 모형": item["손모형"], "측량 교정을 지킨 건물": item["측량교정"], "한옥": item["한옥"],
                           "외벽을 정한 단계": dict(sorted(Counter(rung(each["facade"]) for each in why.values() if each.get("facade")).items())),
                           "층수의 출처": dict(Counter((each.get("floors") or {}).get("from") or "없음" for each in facts.values())), "높이의 출처": dict(Counter((each.get("height") or {}).get("from") or "없음" for each in facts.values())),
@@ -345,43 +369,61 @@ class Line:
         """단계 하나. 구역 단위 단계가 멈추면 남은 조각을 모두 실패로 적고 이 구역은 더 가지 않는다."""
         if self.halted or not self.good:
             return False
-        start = time.time()
+        start, prior = time.time(), (len(self.bad), len(self.left))
         try:
-            said, result = action() if action else self.command(spec) if spec.get("cmd") else getattr(self, spec["id"])(), "끝"
+            if spec["id"] == "publish" and (self.bad or self.left):
+                raise RuntimeError("선행 단계에 실패 또는 미확인 항목이 남아 구역을 반영하지 않음")
+            said = action() if action else self.command(spec) if spec.get("cmd") else getattr(self, spec["id"])()
             if spec["id"] == "publish":
                 self.changed = json.loads(said)["바뀐조각파일"]
+            result = "끝" if prior == (len(self.bad), len(self.left)) else "실패"
         except Exception as error:
             said, result = str(error)[-600:], "실패"
-            if not spec.get("optional"):
-                self.halted = {"단계": spec["name"], "이유": said}
-                for tile in self.good:
-                    self.bad[tile] = self.halted
+            self.halted = {"단계": spec["name"], "이유": said}
+            for tile in self.good:
+                self.bad[tile] = self.halted
         seconds = round(time.time() - start)
-        self.steps.append({"단계": spec["name"], "결과": result, "초": seconds, "내용": said[:600]})
+        self.steps.append({"id": spec["id"], "단계": spec["name"], "결과": result, "초": seconds, "내용": said[:600]})
         self.log(f"  [{self.zone}] {spec['name']}: {result}, {seconds}초 · {said[:300]}")
         return result == "끝"
 
+    def reserve(self):
+        self.lock.acquire()
+        try:
+            self.before = jsonio.read(self.file) if self.file.is_file() else {}
+            self.wanted = retry_tiles(self.all, self.before) if self.retry else list(self.all)
+        except BaseException:
+            self.lock.release()
+            raise
+
     def open(self):
         self.file.parent.mkdir(parents=True, exist_ok=True)
+        history = self.file.parent / "before" / f"{self.zone}-{time.time_ns()}"
+        for path in (self.file, self.text, self.file.with_suffix(".look.json"), self.file.with_suffix(".screen.json")):
+            if path.is_file():
+                history.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(path, history / path.name)
+        self.kept = {t: row for t, row in self.before.get("tiles", {}).items() if t in self.all and t not in self.wanted}
+        jsonio.write(self.file, {"v": 2, "zone": self.zone, "complete": False, "pending": self.wanted, "tiles": self.kept})
         self.text.write_text("")
-        self.lock = RUN / f"lock-{self.zone}.pid"
-        if self.lock.is_file():
-            try:
-                os.kill(int(self.lock.read_text()), 0)
-                raise SystemExit(f"구역 {self.zone}은 다른 실행(프로세스 {self.lock.read_text()})이 돌고 있다")
-            except (ProcessLookupError, ValueError):
-                pass
-        self.lock.write_text(str(os.getpid()))
         self.log(f"구역 {self.zone} · 조각 {len(self.wanted)}개")
 
-    def close(self):
-        self.lock.unlink(missing_ok=True)
-        tiles = {t: row for t, row in self.before.get("tiles", {}).items() if t in self.all and t not in self.wanted} | self.rows
+    def close(self, codes):
+        tiles = self.kept | self.rows
         seconds = sum(step["초"] for step in self.steps)
-        jsonio.write(self.file, {"v": 1, "zone": self.zone, "command": f"npm run factory -- run --zone {self.zone}", "seconds": seconds, "steps": self.steps, "notes": self.notes, "failed": self.bad, "left": self.left, "tiles": tiles})
-        code = 0 if not self.bad and not self.left and set(tiles) == set(self.all) else 1
-        self.log(f"구역 {self.zone}: 된 조각 {len([t for t in tiles if t not in self.bad])}/{len(self.all)}, 안 된 조각 {len(self.bad)}, 겉모습에서 남은 것 {len(self.left)}, {seconds}초, 종료 코드 {code} · 장부 {self.file}" + (f"\n  안 된 조각만 다시: npm run factory -- run --zone {self.zone} --failed" if self.bad else ""))
-        return code
+        finished = any(step.get("id") == "screen" and step["결과"] == "끝" for step in self.steps)
+        if not finished and not self.left:
+            for tile in self.good:
+                self.fail(tile, "마감", "화면 검사까지 끝내지 못했다")
+        for tile in self.good:
+            if tile not in tiles:
+                self.fail(tile, "마감", "지도에 실린 건물의 확인 기록이 없다")
+        complete = finished and not self.bad and not self.left and set(tiles) == set(self.all)
+        command = f"npm run factory -- run --zone {self.zone}" + (" --failed" if self.retry else "") + (" --fresh" if self.fresh else "")
+        jsonio.write(self.file, {"v": 2, "zone": self.zone, "complete": complete, "command": command, "seconds": seconds, "steps": self.steps, "notes": self.notes, "failed": self.bad, "left": self.left, "tiles": tiles})
+        code = 0 if complete else 1
+        codes.append(code)
+        self.log(f"구역 {self.zone}: 지도 확인 {len([t for t in tiles if t not in self.bad])}/{len(self.all)}, 안 된 조각 {len(self.bad)}, 남은 항목 {len(self.left)}, {seconds}초, 종료 코드 {code} · 장부 {self.file}" + (f"\n  다시 실행: npm run factory -- run --zone {self.zone} --failed" if code else ""))
 
 
 # 메모리(GB). 2026-12-20에 잰 값: 외벽 설정은 24조각에 1.2, 검증은 작업 하나에 0.54. 구역의 최댓값은 둘 가운데 큰 쪽이다.
@@ -418,14 +460,19 @@ def alongside(count):
 def run_zones(names, log=print, failed=False, fresh=False):
     """구역 여럿을 한 번에: 조각부터 명소까지는 나란히, 저장소 파일을 함께 고치는 지도에 넣기·구역 목록·고가도로와 지도 빌드는 모아서 한 번, 화면은 그 한 판에서 찍는다."""
     began, lines = time.time(), [Line(name, log, failed, fresh) for name in names]
-    specs, lines = {spec["id"]: spec for spec in MODULES["line"]}, [line for line in lines if line.wanted]
-    if not lines:
-        log("안 된 조각이 없다")
-        return 0
+    specs, codes = {spec["id"]: spec for spec in MODULES["line"]}, []
     alone = [spec for spec in MODULES["line"] if spec.get("phase", "zone") == "zone"]
-    try:
+    with ExitStack() as stack:
+        for line in lines:
+            line.reserve()
+            stack.callback(line.lock.release)
+        lines = [line for line in lines if line.wanted]
+        if not lines:
+            log("안 된 조각이 없다")
+            return 0
         for line in lines:
             line.open()
+            stack.callback(line.close, codes)
         width, jobs = alongside(len(lines))
         log(f"구역 {len(lines)}개를 {width}개씩 나란히 돌린다(검증 작업 {jobs}개씩, 남은 메모리 {free_share():.0%})")
 
@@ -461,42 +508,26 @@ def run_zones(names, log=print, failed=False, fresh=False):
         for line in lines:
             line.step(specs["check"])
         screens(lines, specs["screen"], log)
-    finally:
-        codes = [line.close() for line in lines]
     log(f"구역 {len(lines)}개, 모두 {round(time.time() - began)}초, 종료 코드 {max(codes)}")
     return max(codes)
 
 
 def screens(lines, spec, log):
-    """지도를 한 번 빌드해 구역을 나눠 찍는다. 흐리거나 하얗게 뜬 구역이 있으면 벽 무늬의 대비(wall-look.json)를 고쳐 다시 빌드하고 그 구역만 다시 찍는다."""
-    knobs, todo = GAME_MAP / "src" / "world-real" / "factory" / "wall-look.json", [line for line in lines if not line.halted and line.good]
-    for attempt in range(4):
-        if not todo:
-            return
-        start = time.time()
-        ok, said = todo[0].call(["npm", "run", "-s", "build:map"], cwd=REPO, heavy=False)
-        log(f"  지도 빌드: {'끝' if ok else '실패'}, {round(time.time() - start)}초")
-        wrong = {}
+    """공용 벽 설정은 그대로 둔다. 한 구역의 결함을 다른 구역에 전파하지 않는다."""
+    todo = [line for line in lines if not line.halted and line.good]
+    if not todo:
+        return
+    start = time.time()
+    ok, said = todo[0].call(["npm", "run", "-s", "build:map"], cwd=REPO, heavy=False)
+    log(f"  지도 빌드: {'끝' if ok else '실패'}, {round(time.time() - start)}초")
 
-        def look(line):
-            def action():
-                if not ok:
-                    raise RuntimeError(said)
-                wrong[line.zone] = line.shoot()
-                return line.shown + f", 고친 횟수 {attempt}"
-            line.step(spec, action)
+    def measure(line):
+        if not ok:
+            raise RuntimeError(said)
+        wrong = line.shoot()
+        if wrong:
+            line.left.append({"조각": "구역 화면", "무엇": "화면 " + ", ".join(wrong), "값": line.notes["화면"][-1]})
+        return line.shown
 
-        for line in todo:
-            look(line)
-        todo = [line for line in todo if wrong.get(line.zone)]
-        faults = {name for names in wrong.values() for name in names} - {"임시 무늬"}
-        if attempt == 3 or not faults:
-            for line in todo:
-                line.left.append({"조각": "구역 화면", "무엇": "화면 " + ", ".join(wrong[line.zone]), "값": line.notes["화면"][-1]})
-            return
-        now = json.loads(knobs.read_text())
-        if "흐림" in faults:
-            now["detail"], now["window"] = round(now["detail"] + .25, 2), round(min(.95, now["window"] + .08), 2)
-        if "하얗게 뜸" in faults:
-            now["limit"] = round(now["limit"] * .88, 3)
-        knobs.write_text(json.dumps(now, indent=1) + "\n")
+    for line in todo:
+        line.step(spec, lambda: measure(line))

@@ -21,6 +21,7 @@ import workqueue
 import jsonio
 import tiles as tilemod
 import zones
+from zone_lock import ZoneLock
 from paths import CACHE, CHECKS, CONFIG, GAME_MAP, HERE, MODULES, REPO, RUN, python
 import layout
 from layout import F
@@ -1439,15 +1440,7 @@ class Zone:
 
     def run(self):
         make = lambda: f"{datetime.now():%Y%m%d-%H%M%S}-{self.zone}"
-        lock = RUN / f"lock-{self.zone}.pid"
-        lock.parent.mkdir(parents=True, exist_ok=True)
-        if lock.is_file():
-            try:
-                os.kill(int(lock.read_text()), 0)
-                raise SystemExit(f"구역 {self.zone}은 다른 실행(프로세스 {lock.read_text()})이 돌고 있다")
-            except (ProcessLookupError, ValueError):
-                pass
-        lock.write_text(str(os.getpid()))
+        lock = ZoneLock(RUN / f"lock-{self.zone}.pid").acquire()
         try:
             options = {k: v for k, v in self.opts.items() if k != "tiles"}
             self.run_id, self.resumed = self.store.open_run(self.zone, options | {"thresholds": THRESHOLDS_HASH, "stages": "1-7"}, code_hash(), make)
@@ -1470,7 +1463,7 @@ class Zone:
             self.store.close_run(self.run_id, str(code))
             return code
         finally:
-            lock.unlink(missing_ok=True)
+            lock.release()
 
     def table(self):
         return self.store.table(self.zone, self.run_id)

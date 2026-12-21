@@ -22,23 +22,28 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 | 대조표 | 건물마다 자료를 맞댄 표. 없는 조각만 만든다 | `facts` |
 | 확인해 고친 값 | 다시 대조해 고친 건물을 걸고, 해체를 마친 정비구역의 건물·담·나무·골목과 길 밖까지 덮은 횡단보도 면을 빼고 터를 놓는다 | [corrections.mjs](run/corrections.mjs), [corrections.json](run/corrections.json) |
 | 지도에 맞추기 | 대조표에 없는 지도 건물의 줄을 만들고, 지도가 대장에서 읽은 층수·높이를 어림값이 덮지 않게 한다 | [standing.py](run/standing.py) |
-| 지붕색 | 건물마다 브이월드 항공 사진에서 지붕색을 잰다. 그늘이라 못 잰 건물은 둘레의 잰 색을 나눠 받는다 | `sources/rooftone.py` |
+| 지붕색 | 브이월드 항공 사진에서 건물별 지붕색을 잰다. 그늘 때문에 잴 수 없으면 주변 측정값을 이용한다. 건물 위의 사진이 없거나 깨지면 실패한다 | [rooftone.py](sources/rooftone.py) |
 | 외벽 설정 | 외벽·창·1층·지붕·입구를 정한다 | `shape` |
 | 겉모습 검사와 고침 | 벽돌 구조인데 벽돌 벽이 모자란 조각, 흰 벽에 쏠린 조각, 옆집과 같은 외벽, 항공 사진과 다른 지붕을 세고 고친다 | `shape/look.mjs`, [기준](shape/look-reference.json) |
 | 검증 | 건물을 세워 보고 틀린 설정을 고친다 | `verify` |
 | 명소 번호 잇기 | 명단에서 구역의 명소를 읽어 건물번호를 바로잡는다 | `landmarks/join_keys.py` |
-| 명소 잇기와 모형 | 이름·용도·층수·거리가 맞는 건물에만 종류별 모형과 간판을 단다. 맞는 건물이 없는 명소의 자리는 외벽 설정으로 선다. 안 맞는 연결이 하나라도 남으면 실패한다 | [linking.mjs](landmarks/linking.mjs), `landmarks/instances.mjs` |
+| 명소 사진 대조 | 저장한 사진과 실물 대조 기록이 이번 모형과 일치해야 한다. 기본 실행에서는 새 사진을 수집하지 않는다 | [audit.mjs](looks/audit.mjs), [proof.mjs](looks/proof.mjs) |
+| 명소 잇기와 모형 | 이름·용도·층수·거리가 맞는 건물에만 모형과 간판을 단다. 맞는 건물이나 모형이 없는 명소가 남으면 구역 반영을 중단한다 | [linking.mjs](landmarks/linking.mjs), [instances.mjs](landmarks/instances.mjs) |
 | 지도에 넣기 | 조각·설정·모형을 `game-map/public/cities/seoul`에 쓴다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
 | 구역 목록과 동 이름 | 새 구역을 목록에 넣고 동 이름을 다시 적는다 | [names.py](run/names.py) |
 | 고가도로와 다리 | [viaducts.py](../geography/viaducts.py)([정본](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)) | |
 | 지도에 실린 것 확인 | 조각마다 설정 없는 건물이 0인지, 파일 해시가 목록과 같은지, 지도와 같은 함수로 세웠을 때 건물이 다 서는지 본다 | [line.py](run/line.py), [stand_check.mjs](run/stand_check.mjs) |
-| 화면 검사와 고침 | 지도를 빌드해 길가 벽 다섯 곳을 찍고 선명도와 하얗게 뜬 화소를 [운영판에서 잰 값](run/look-baseline.json)과 견준다. 나쁘면 [벽 무늬의 대비](../../src/world-real/factory/wall-look.json)를 올려 다시 본다. 이 값은 도시 전체가 함께 쓰므로 운영판에서 같은 자리를 잰 구역만 고친다 | [screen.mjs](run/screen.mjs) |
+| 화면 검사 | 지도를 빌드해 길가 벽의 선명도·결·밝은 화소 비율을 [운영판의 기준](run/look-baseline.json)과 견준다. 건물이 있어도 벽을 재지 못하거나 기준에 미달하면 실패한다 | [screen.mjs](run/screen.mjs) |
 
-여러 구역을 주면 조각부터 명소까지는 구역끼리 나란히 돌고, 저장소 파일을 함께 고치는 지도에 넣기·구역 목록·고가도로와 지도 빌드는 모아서 한 번만 한다. 화면은 그 한 판에서 구역을 나눠 찍고, 나쁜 구역이 있을 때만 고쳐 다시 빌드한다. 나란히 돌릴 구역 수는 남은 메모리로 정하며 12%는 비워 둔다. 같은 폴더로 나가는 `build:map`은 잠금이 있어 뒤의 것이 기다린다.
+여러 구역을 주면 조각부터 명소까지는 구역끼리 나란히 돌고, 저장소 파일을 함께 고치는 지도에 넣기·구역 목록·고가도로와 지도 빌드는 모아서 한 번만 한다. 같은 빌드에서 구역별로 화면을 찍는다. 구역 검사 중에는 서울 전체가 사용하는 [공용 벽 설정](../../src/world-real/factory/wall-look.json)을 바꾸지 않는다. 나란히 돌릴 구역 수는 남은 메모리로 정하며 12%는 비워 둔다. 같은 폴더로 나가는 `build:map`은 잠금이 있어 뒤의 것이 기다린다.
 
 시작할 때 [precheck.py](run/precheck.py)가 `game-map/tools`와 `game-map/src`의 자바스크립트와 파이썬에서 정의 안 된 이름을 찾는다. 하나라도 있으면 종료 코드 2로 끝나고 구역을 시작하지 않는다.
 
-차례는 [modules.json](run/modules.json)의 `line`이다. 조각 단계가 멈추면 조각 하나씩 다시 부르고, 그래도 안 되는 조각만 빼고 끝까지 간다. 두 검사는 세 번까지 고치고, 남은 것은 조각과 내용을 장부의 `left`에 적는다. 안 된 조각과 남은 것이 0일 때만 종료 코드가 0이다. 사람이나 AI를 기다리는 단계는 없다.
+차례는 [modules.json](run/modules.json)의 `line`에 있다. 묶음으로 실행한 단계가 실패하면 조각별로 재시도한다. 하나씩 통과해도 전체 묶음이 실패하면 지도에 넣지 않는다. 모양 설정은 세 번까지 고치고 남은 항목을 장부의 `left`에 적는다. 지도 반영 전 실패가 한 건이라도 남으면 그 구역의 반영을 멈춘다. 반영 뒤에는 지도와 화면이 모두 통과해야 종료 코드가 0이다.
+
+구역 잠금을 얻은 뒤에만 기존 장부와 로그를 `F/run/line/before`에 보존하고 실행을 시작한다. `--failed`는 실패한 조각, 검사에서 남은 조각, 누락되거나 중단된 조각을 다시 만든다. 화면 실패처럼 범위가 구역 전체이거나 성공 기록을 확인할 수 없으면 구역 전체를 검사한다.
+
+지붕색 측정은 기본으로 `F/sources/downloads/vworld-18`의 원본을 읽는다. `LQ_FACTORY_FETCH_AERIAL=1`로 실행하면 없는 사진을 브이월드에서 받는다. 대조표, 사용한 사진, 계산 코드의 SHA-256과 기존 결과를 대조하고 바뀐 값이 있으면 다시 측정한다.
 
 장부는 `F/run/line/<구역>.json`이다. 조각마다 외벽을 정한 단계(OSM 재료·색, 대장 낱말, 용도·구조·연도·층수, 용도 어림, 둘레 60m 투표, 상가 여부), 층수와 높이의 출처, 지도 값으로 채운 건물 수, 검사에서 남은 문제가 있다. 구역의 조각은 [zone-tiles.json](../../geodata/cities/seoul/zone-tiles.json)이 정하고, 거기 없는 구역은 자료 목록의 5×5칸이다.
 
