@@ -2,6 +2,8 @@
 // node verification/check-web-instruments.mjs --engine=webkit --route=manual --seconds=1200 --music --out=<new-directory>
 // After a drive, repeat with --replay=<directory> and with/without --baseline
 // for matched movement. The baseline omits wrappers, CDP and pixel snapshots.
+// --seconds=122 --replay-seconds=120 selects just the first 120 seconds of
+// keys and leaves two more seconds to observe late input and frame changes.
 // --route=home waits for the development entry gate. --route=argos opens the direct plan selector.
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
@@ -19,7 +21,7 @@ export function options(args) {
   const string = { type: 'string' }, flag = { type: 'boolean' };
   const { values } = parseArgs({ args, options: {
     engine: string, origin: string, seconds: string, out: string, route: string, plan: string,
-    music: flag, baseline: flag, gc: flag, replay: string
+    music: flag, baseline: flag, gc: flag, replay: string, 'replay-seconds': string
   } });
   const engine = values.engine ?? 'webkit', route = values.route ?? 'manual';
   const seconds = Number(values.seconds ?? 1200), url = new URL(values.origin ?? production);
@@ -30,14 +32,18 @@ export function options(args) {
     throw Error('Use the public production or a local map origin');
   if (values.plan && (route === 'manual' || !['short', 'middle', 'long'].includes(values.plan))) throw Error('Invalid plan');
   if (values.replay && route !== 'manual') throw Error('Only manual trips accept recorded movement');
+  const replaySeconds = Number(values['replay-seconds'] ?? seconds);
+  if (values['replay-seconds'] != null && (!values.replay || !Number.isInteger(replaySeconds) ||
+      replaySeconds < 1 || replaySeconds > seconds)) throw Error('Replay duration requires --replay and must fit within --seconds');
   if (values.gc && (engine !== 'chrome' || values.baseline)) throw Error('Post-run GC requires instrumented Chrome');
   return { engine, origin: url.origin, seconds, route, plan: values.plan, music: !!values.music,
-    gc: !!values.gc, full: !values.baseline, output: resolve(values.out), replay: values.replay };
+    gc: !!values.gc, full: !values.baseline, output: resolve(values.out), replay: values.replay,
+    replaySeconds: values.replay ? replaySeconds : undefined };
 }
 
 export async function run(config) {
   const sequence = config.replay ? inputSequence(eventsOf(readFileSync(join(config.replay, 'events.ndjson'), 'utf8')),
-    config.seconds * 1000) : undefined;
+    (config.replaySeconds ?? config.seconds) * 1000) : undefined;
   await takeSlot(console.log, { handleSignals: false });
   const store = recorder(config.output);
   const { log, elapsed } = store;
@@ -81,16 +87,18 @@ export async function run(config) {
       try { await play(page, log); }
       catch (error) { log('warning', { action: 'music-selection', error: error.name }); }
     }
-    if (config.route === 'manual') control = driver(page, log, sequence);
     const begin = elapsed(), until = begin + config.seconds * 1000;
+    if (config.route === 'manual') control = driver(page, log, sequence, {
+      now: () => elapsed() - begin, clipMs: (config.replaySeconds ?? config.seconds) * 1000, durationMs: until - begin
+    });
     observer.start();
-    log('start', { until, duration: config.seconds });
+    log('start', { ms: begin, until, duration: config.seconds });
     timeout = setTimeout(() => { timedOut = true; abort('driver-unresponsive'); }, config.seconds * 1000 + 10000);
     let moving, retry = 0, nextRetry = begin + 16000, progress = begin;
     while (!aborted && elapsed() < until) {
       const t = elapsed();
       if (control && !moving) {
-        moving = control.move(t - begin).catch(e => {
+        moving = control.move().catch(e => {
           if (!closed) log('input-error', { error: e.name });
         }).finally(() => { moving = undefined; });
       }
@@ -108,7 +116,8 @@ export async function run(config) {
         log('route', { ...control?.state(), wallMs: t - begin });
         progress = t;
       }
-      await wait(Math.max(1, Math.min(sequence ? 20 : control ? 250 : 1000, until - elapsed())));
+      const cadence = sequence ? Math.min(20, control.nextDelay()) : control ? 250 : 1000;
+      await wait(Math.max(1, Math.min(cadence, until - elapsed())));
     }
     await moving;
     if (aborted) return;

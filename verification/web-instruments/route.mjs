@@ -111,10 +111,12 @@ export function inputSequence(events, durationMs) {
   return requests;
 }
 
-export function driver(page, log, sequence) {
+export function driver(page, log, sequence, timeline) {
   const points = [[-6317, 2623], [-6800, 945]];
   let index = 0, held = [], last, stuckAt = 0, escapeUntil = 0, nearest = Infinity, laps = 0;
   let nextKey = 0, maxDelay = 0;
+  const phase = ms => ms < timeline.clipMs ? 'clip' : ms < timeline.durationMs ? 'grace' : 'after';
+  const requested = { clip: 0, grace: 0, after: 0 }, confirmed = { ...requested };
   async function keys(next) {
     if (next.join() === held.join()) return;
     for (const key of held) if (!next.includes(key)) await page.keyboard.up(key);
@@ -123,12 +125,24 @@ export function driver(page, log, sequence) {
     log('keys', { keys: next });
   }
   return {
-    async move(elapsedMs) {
+    nextDelay: () => {
+      const pending = sequence?.[nextKey];
+      const delay = pending ? pending.at - timeline.now() : Infinity;
+      return delay > 0 ? delay : Infinity;
+    },
+    async move() {
       if (sequence) {
-        while (nextKey < sequence.length && sequence[nextKey].at <= elapsedMs) {
-          const event = sequence[nextKey++];
-          maxDelay = Math.max(maxDelay, elapsedMs - event.at);
+        while (nextKey < sequence.length) {
+          const event = sequence[nextKey], requestedMs = timeline.now();
+          if (requestedMs < event.at || requestedMs >= timeline.durationMs) break;
+          requested[phase(requestedMs)]++;
           await keys(event.keys);
+          // A Playwright acknowledgement is not proof of a rendered frame.
+          const confirmedMs = timeline.now();
+          confirmed[phase(confirmedMs)]++;
+          maxDelay = Math.max(maxDelay, requestedMs - event.at);
+          nextKey++;
+          log('replay-input', { index: nextKey, scheduledMs: event.at, requestedMs, confirmedMs });
         }
         return;
       }
@@ -158,7 +172,8 @@ export function driver(page, log, sequence) {
       }
       await keys(steer(current, points[index], escapeUntil - current.t));
     },
-    state: () => sequence ? { sent: nextKey, expected: sequence.length, maxDelay } : { index, nearest, laps },
+    state: () => sequence ? { sent: nextKey, expected: sequence.length, maxDelay,
+      requested: { ...requested }, confirmed: { ...confirmed } } : { index, nearest, laps },
     stop: () => keys([])
   };
 }

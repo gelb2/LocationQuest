@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { options } from '../check-web-instruments.mjs';
-import { destination, inputSequence, production, steer } from './route.mjs';
+import { destination, driver, inputSequence, production, steer } from './route.mjs';
 import { assess, assessMusic, assessPictures, musicStep } from './assess.mjs';
 import { processes, gpuTimes } from './system.mjs';
 import { distribution, errorType, graphicsCounter, graphicsError, isMusicFrame, pixelChange } from './observe.mjs';
@@ -63,6 +63,56 @@ function heartbeat(ms, seconds, overrides = {}) {
     music:{playing:true, machinery:true, iframe:true, generation:1, seek:0,
       player:{state:1, muted:false, seconds, measuredAt:ms}, ...overrides} };
 }
+
+test('a replay clip can end before the observation without adding later keys', () => {
+  const args = ['--out=x','--seconds=122','--replay=recorded'];
+  assert.equal(options(args).replaySeconds,122);
+  const config = options([...args,'--replay-seconds=120']);
+  assert.equal(config.replaySeconds,120);
+  assert.throws(() => options(['--out=x','--replay-seconds=120']));
+  for (const value of ['0','-2','120.1','123']) assert.throws(() => options([...args,'--replay-seconds='+value]));
+  const events = [{kind:'start',ms:1000},{kind:'keys',ms:120999,keys:['KeyW']},
+    {kind:'keys',ms:121000,keys:['KeyD']},{kind:'finish',ms:123000}];
+  assert.deepEqual(inputSequence(events,config.replaySeconds*1000),[{at:119999,keys:['KeyW']}]);
+});
+
+test('replay distinguishes the input request, acknowledgement, grace time and missed keys', async () => {
+  async function run(now, durationMs) {
+    const records = [];
+    const keyboard = { down: async () => { now += 5; }, up: async () => {} };
+    const control = driver({keyboard}, (kind, row) => records.push({kind,...row}), [{at:119999,keys:['KeyW']}],
+      {now:()=>now,clipMs:120000,durationMs});
+    await control.move();
+    await control.stop();
+    const result = control.state();
+    const report = assess([{kind:'ready',seconds:durationMs/1000,replay:true},{kind:'start',ms:0},
+      heartbeat(1000,1),heartbeat(2000,2),{kind:'finish',ms:Math.max(now,durationMs),...result},{kind:'cleanup',remaining:[]}]);
+    return { result, report, event:records.find(e=>e.kind==='replay-input') };
+  }
+  const grace = await run(119999,122000);
+  assert.equal(grace.result.requested.clip,1);
+  assert.equal(grace.result.confirmed.grace,1);
+  assert.equal(grace.event.requestedMs,119999);
+  assert.equal(grace.event.confirmedMs,120004);
+  assert.equal(grace.report.exitCode,0);
+  assert.equal((await run(120010,122000)).result.requested.grace,1);
+  const late = await run(119999,120000);
+  assert.equal(late.result.confirmed.after,1);
+  assert.deepEqual(late.report.verification.failures,['late-replay']);
+  const missing = await run(120000,120000);
+  assert.equal(missing.result.sent,0);
+  assert.equal(missing.event,undefined);
+  assert.deepEqual(missing.report.verification.failures,['incomplete-replay']);
+  assert.equal(missing.report.exitCode,1);
+});
+
+test('a rejected keyboard command is not counted as sent', async () => {
+  const keyboard = {down:async()=>{throw Error('key rejected');}};
+  const control = driver({keyboard},()=>{},[{at:119999,keys:['KeyW']}],{now:()=>120000,clipMs:120000,durationMs:122000});
+  await assert.rejects(control.move(),/key rejected/u);
+  assert.equal(control.state().requested.grace,1);
+  assert.equal(control.state().sent,0);
+});
 
 test('WebGL diagnostics retain only recognized methods, reasons and explicit bounded fields', () => {
   const head = 'GL_INVALID_OPERATION: glDrawElementsInstanced: Vertex buffer is not big enough for the draw call';

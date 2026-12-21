@@ -100,6 +100,13 @@ export function assess(events) {
   if (has('graphics-error') || has('context') || samples.some(e => e.lost || e.renderer?.lost)) failures.push('graphics');
   if (has('exception') || has('page-error')) failures.push('page-exception');
   if (has('input-error')) failures.push('input-dispatch');
+  if (config?.replay) {
+    const result = first('finish');
+    if (!Number.isInteger(result?.expected) || result.expected < 1 || !Number.isInteger(result?.sent))
+      unmeasured.push('replay-coverage');
+    else if (result.sent !== result.expected) failures.push('incomplete-replay');
+    if (result?.confirmed?.after > 0) failures.push('late-replay');
+  }
   if (samples.some(e => e.rate !== 1)) failures.push('altered-clock');
   if (has('sample-error') || samples.length < 2) unmeasured.push('page-samples');
   if (rows.some(e => e.hidden)) unmeasured.push('foreground');
