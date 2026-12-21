@@ -1,5 +1,5 @@
 // 정본: [지도 그리기](../design/RENDERING-STRATEGY-CANON.md)
-// npm run check:seoul-stream -- <주소> <검사 폴더> [조각 번호 ... | --all | --sites <receipt.json> [--after]]
+// npm run check:seoul-stream -- <주소> <검사 폴더> [조각 번호 ... | --all | --sites <receipt.json> [--after] | --roads <roads.json> [--after]]
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -17,9 +17,17 @@ const byRow = (a, b) => {
   const [x, z] = a.split('_').map(Number), [xx, zz] = b.split('_').map(Number);
   return z - zz || (z % 2 ? xx - x : x - xx);
 };
-const receipt = args[0] === '--sites' ? JSON.parse(await readFile(args[1])) : null;
+const roadCheck = args[0] === '--roads';
+const receipt = (roadCheck || args[0] === '--sites') ? JSON.parse(await readFile(args[1])) : null;
 const closeups = new Map();
 for (const [key, tile] of Object.entries(receipt?.tiles ?? {})) {
+  if (roadCheck) {
+    if (tile.added) {
+      const [dx, dz] = tile.focus;
+      closeups.set(key, { key, dx, dz, distance: 95, road: true, added: tile.added });
+    }
+    continue;
+  }
   const [column, row] = key.split('_').map(Number);
   for (const [id, evidence] of Object.entries(tile.buildings)) {
     const [east, north] = evidence.reference;
@@ -117,7 +125,7 @@ async function travel(ids) {
         const x = mx + (focus?.dx ?? 0), z = mz + (focus?.dz ?? 0);
         function aim() {
           const y = b.world.ground(x, z) || 0;
-          b.target.set(x, y + (focus ? focus.evidence.heightSource[1] * .4 : 0), z);
+          b.target.set(x, y + (focus?.evidence ? focus.evidence.heightSource[1] * .4 : 0), z);
           if (focus) b.camera.position.set(x + focus.distance * .4, y + focus.distance * 1.4, z + focus.distance * .7);
           else b.camera.position.set(x + 93, y + 145, z + 155);
           b.camera.lookAt(b.target);
@@ -183,13 +191,19 @@ async function travel(ids) {
           plan.cycleway += rgba[i + 2];
         }
         for (const field of ['carriageway', 'pavement', 'cycleway']) plan[field] = Math.round(plan[field] / 255);
-        const subject = focus ? structures.buildings.filter(item => item.sourceId === focus.id)
+        if (focus?.road) {
+          plan.added = street.roadSurfaces.filter(r => r.id.startsWith('street_objects/ngii-fill/' + key + '/')).length;
+          plan.anchor = [focus.dx, focus.dz];
+        }
+        const subject = focus?.id ? structures.buildings.filter(item => item.sourceId === focus.id)
           .map(item => ({ id: item.id, height: item.heightM, floors: item.floors, facade: item.settings?.facade?.preset, outline: item.ring.length })) : undefined;
         return { subject, camera: focus ? b.camera.position.toArray() : undefined, plan, buildings: structures.buildings.length, facade, kept, uncovered, roads: mobility.roads.length,
           surfaces: street.roadSurfaces.filter(row => row.role === 'road_surface').length,
           trees: vegetation.trees.length, drawn, losses: window.mapLosses, failures: b.field.stats.errors.slice(0, 5) };
       }, { key: focus?.key ?? key, focus });
-      if (focus && args.includes('--after')) {
+      if (focus?.road) {
+        assert.equal(sample.plan.added, args.includes('--after') ? focus.added : 0, key + ' 원본 추가 면 수 불일치');
+      } else if (focus && args.includes('--after')) {
         if (!sample.subject.length || !sample.subject.every(item => item.facade && item.outline >= 3 &&
             item.height === Number(focus.evidence.heightSource[1].toFixed(2)) && item.floors === focus.evidence.floorsSource[1]))
           errors.push([key, '건물 원본과 게임에 표시한 값이 다름']);
@@ -225,7 +239,7 @@ try {
   }
   assert.deepEqual(results.map(row => row.key), keys);
   assert.deepEqual(errors, []);
-  console.log(receipt ? '서울 건물 ' + results.length + '곳을 촬영하고 검사했습니다.' : '서울 조각 ' + results.length + '개와 첫 화면 전환 검사를 통과했습니다.');
+  console.log(roadCheck ? '도로면 대조 화면 ' + results.length + '장' : receipt ? '서울 건물 ' + results.length + '곳을 촬영하고 검사했습니다.' : '서울 조각 ' + results.length + '개와 첫 화면 전환 검사를 통과했습니다.');
 } finally {
   await browser.close();
   await save();
