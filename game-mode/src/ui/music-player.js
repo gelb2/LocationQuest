@@ -2,6 +2,7 @@
 // 유튜브 곡을 트는 작은 플레이어. 모양과 동작은 sass.studio 매거진의 플레이어와 같고 색만 다르다. 지도와 게임 모드가 이 파일 하나를 쓴다.
 // 유튜브 스크립트를 받지 않는다: 액자(iframe)에 정해진 메시지를 보내 재생하고, 액자가 보내는 시각과 상태를 받는다. 액자는 플레이어를 열거나 손을 댔을 때 만든다.
 import tracks from './music-tracks.json' with { type: 'json' };
+import { mix, mixChanges, soundLevel } from '../audio/mix.js';
 import './music-player.css';
 
 const HOST = 'https://www.youtube.com', PLACE = 'lq-music-position', TRACK = 'lq-music-track', OPEN = 'lq-music-open', MODE = 'lq-music-mode';
@@ -44,18 +45,34 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     <div class="music-engine" aria-hidden="true"></div>`;
   const at = selector => dock.querySelector(selector), title = at('.music-title'), list = at('.music-list'), modeKey = at('[data-do=mode]'), play = at('[data-do=play]'), range = at('input'), [now, full] = at('.music-times').children, note = at('.music-status'), engine = at('.music-engine');
   let track = Math.max(0, tracks.findIndex(item => item.videoId === keep.get(TRACK))), frame, ready = false, wants = false, seeking = false, pending, failed = false, live = false, duration = 0, beat, limit, stall, flash, mode = modes.some(([id]) => id === keep.get(MODE)) ? keep.get(MODE) : 'all';
+  let audible, volume, muted;
 
+  function announce() {
+    const on = dock.dataset.playing === 'true' && soundLevel('music') > 0;
+    if (audible === on) return;
+    audible = on;
+    window.dispatchEvent(new CustomEvent('lq:music-playing', { detail: on }));
+  }
   const say = status => {
-    const on = String(status === 'playing'), changed = dock.dataset.playing !== on;
-    dock.dataset.playing = on;
-    // 게임과 지도의 소리가 음악 아래로 물러난다(audio/index.js, game-map sound/ambience.js).
-    if (changed) window.dispatchEvent(new CustomEvent('lq:music-playing', { detail: status === 'playing' }));
+    dock.dataset.playing = String(status === 'playing');
+    announce();
     note.hidden = !words[status]; note.textContent = words[status] ?? '';
     play.querySelector('svg').innerHTML = wants ? icon.pause : icon.play;
     play.setAttribute('aria-label', wants ? '일시정지' : '재생'); play.title = wants ? '일시정지' : '재생';
     key.dataset.playing = String(status === 'playing');
   };
   const send = (func, ...args) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), HOST);
+  function applyMix() {
+    if (ready) {
+      const nextVolume = Math.round(mix.music * 100), nextMuted = mix.musicMute || nextVolume === 0;
+      if (nextMuted && !muted) send('mute');
+      if (volume !== nextVolume) send('setVolume', nextVolume);
+      if (!nextMuted && muted !== false) send('unMute');
+      volume = nextVolume; muted = nextMuted;
+    }
+    announce();
+  }
+  mixChanges.addEventListener('change', applyMix);
   const show = seconds => {
     now.textContent = live ? 'LIVE' : musicTime(seconds); full.textContent = live ? '' : duration ? musicTime(duration) : '—:—';
     range.max = duration || 1; range.disabled = live || !duration; if (!seeking) range.value = live ? 0 : Math.min(seconds, duration || 1);
@@ -72,7 +89,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (frame) return;
     frame = document.createElement('iframe');
     frame.allow = 'autoplay; encrypted-media; fullscreen'; frame.tabIndex = -1; frame.title = 'YouTube'; frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    frame.src = `${HOST}/embed/${tracks[track].videoId}?` + new URLSearchParams({ enablejsapi: 1, playsinline: 1, rel: 0, controls: 0, origin: location.origin, ...(wants && { autoplay: 1 }) });
+    frame.src = `${HOST}/embed/${tracks[track].videoId}?` + new URLSearchParams({ enablejsapi: 1, playsinline: 1, rel: 0, controls: 0, origin: location.origin, ...(wants && { autoplay: 1 }), ...(soundLevel('music') === 0 && { mute: 1 }) });
     const incoming = frame;
     incoming.addEventListener('load', () => {
       if (frame !== incoming || ready) return;
@@ -111,7 +128,8 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (!ready && (told.event === 'onReady' || told.event === 'initialDelivery')) {
       ready = true; clearInterval(beat); clearTimeout(limit);
       for (const event of ['onStateChange', 'onError']) frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: [event], id: 1, channel: 'widget' }), HOST);
-      send('unMute'); send('setVolume', 100);
+      volume = muted = undefined;
+      applyMix();
       if (wants) send('playVideo'); else say('idle');
     }
     if (told.event === 'onError') return fail();

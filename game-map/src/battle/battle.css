@@ -181,8 +181,9 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
   position: fixed; inset: 0; z-index: 5; pointer-events: none;
   background: #0005; color: #f5f3ed; font: 700 14px/1.2 system-ui, sans-serif;
 }
-#battle-command[hidden], .command-cell[hidden] { display: none; }
-.command-title, .command-cell {
+#battle-command[hidden], #battle-command [hidden] { display: none; }
+body:has(#map-sound[open]) #battle-command { opacity: 0; }
+.command-title, .command-cell, .command-sound {
   position: absolute; top: 60%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap;
 }
 .command-title { color: #ffc084; text-shadow: 0 1px 3px #000; }
@@ -192,6 +193,11 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
   pointer-events: auto; touch-action: manipulation; cursor: pointer;
 }
 .command-cell.active { color: #171005; background: var(--battle-orange); border-color: var(--battle-orange); }
+.command-sound {
+  min-width: 64px; min-height: 44px; padding: 0 10px; border: 1px solid #ffffff45; border-radius: 0;
+  background: #080c0be0; color: #ffc084; font: inherit; pointer-events: auto; touch-action: manipulation; cursor: pointer;
+}
+.command-sound:focus-visible { outline: 2px solid #ffc084; outline-offset: 2px; }
 .command-cell svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
 .command-cell small { opacity: .82; font-weight: 500; }
 .command-cell small:empty { display: none; }
@@ -281,7 +287,7 @@ body[data-battle][data-input=touch] #battle-command {
   --command-y: clamp(53px, 15.8vh, 124px);
   font-size: clamp(13px, 3.3vmin, 28px);
 }
-body[data-battle][data-input=touch] :is(.command-title, .command-cell) { top: 51%; }
+body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound) { top: 51%; }
 body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5vmin, 82px); }
 @media (orientation: portrait) {
   body[data-battle][data-device=phone] {
@@ -304,7 +310,7 @@ body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5
   .command-cell { padding: 0 8px; gap: 4px; }
   .command-cell svg { width: 13px; height: 13px; }
   body[data-battle][data-input=touch] #battle-command { --command-y: 52px; }
-  body[data-battle][data-input=touch] :is(.command-title, .command-cell) { top: 46%; }
+  body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound) { top: 46%; }
   body[data-battle][data-battle-lab] .hud-top .title-card { display: none; }
   body[data-battle][data-battle-lab] .hud-top > .panel,
   body[data-battle] #lab.open { width: min(46vw, 340px); }

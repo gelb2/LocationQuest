@@ -3,6 +3,7 @@
 // 소리 이름은 원본 함수 이름에서 play 를 뺀 것이다(CannonBlast, ShellWhoosh, ImpactExplosion …). 파일 형식은 audio/README.md.
 import { HeavyTankAudio } from './synth.js';
 import { SoundLibrary } from './library.js';
+import { mix, mixChanges, setMute, setVolume, soundLevel } from './mix.js';
 
 // 압축기 뒤에서 줄여야 곡을 틀었을 때도 정한 크기 비율이 나온다.
 const UNDER_MUSIC = 0.2;
@@ -23,11 +24,10 @@ class GameAudio extends HeavyTankAudio {
     this._casings = [];
     this.musicBus = null;
     this._forceSynth = false;
-    this.mix = { music: 0.8, sfx: 1, musicMute: false, sfxMute: false };
-    try { Object.assign(this.mix, JSON.parse(localStorage.getItem('lq-game-mode-sound') ?? '{}')); } catch { /* 저장값이 없거나 깨짐: 기본값 */ }
+    this.mix = mix;
   }
 
-  get underMusic() { return Boolean(this.playerPlaying || this.fileBgm || this.bgmOn); }
+  get underMusic() { return soundLevel('music') > 0 && Boolean(this.playerPlaying || this.fileBgm || this.bgmOn); }
 
   fadeMode(on, seconds) {
     this.modeGain = on ? 1 : 0;
@@ -62,8 +62,7 @@ class GameAudio extends HeavyTankAudio {
   }
   _applyMix() {
     if (!this.ctx) return;
-    const { music, sfx, musicMute, sfxMute } = this.mix;
-    const level = 0.94 * (sfxMute ? 0 : sfx), now = this.ctx.currentTime;
+    const level = 0.94 * soundLevel('sfx'), now = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(level, now, 0.05);
     this.blast.input.gain.setTargetAtTime(level, now, 0.05);
     if (this.modeGain !== 0) {
@@ -71,12 +70,11 @@ class GameAudio extends HeavyTankAudio {
       this.blast.outlet.gain.setTargetAtTime(this.underMusic ? BLAST_UNDER_MUSIC : 0, now, 0.15);
     }
     this.blastToEffects.gain.setTargetAtTime(this.underMusic ? 0 : 1, now, 0.15);
-    this.musicBus.gain.value = musicMute ? 0 : music;
+    this.musicBus.gain.value = soundLevel('music');
   }
   /** kind: 'music' | 'sfx'. 0~1. */
-  setVolume(kind, v) { this.mix[kind] = clamp(v, 0, 1); this._saveMix(); this._applyMix(); }
-  setMute(kind, on) { this.mix[kind + 'Mute'] = !!on; this._saveMix(); this._applyMix(); }
-  _saveMix() { try { localStorage.setItem('lq-game-mode-sound', JSON.stringify(this.mix)); } catch { /* 저장 못 해도 재생에는 영향 없음 */ } }
+  setVolume = setVolume;
+  setMute = setMute;
   /** 듣는 카메라. 위치와 좌우를 소리 파일의 거리·방향 계산에 쓴다. */
   attach(camera) { this.lib.listener = camera; }
 
@@ -285,6 +283,7 @@ export const AUDITION = {
 };
 
 export const audio = new GameAudio();
+mixChanges.addEventListener('change', () => audio._applyMix());
 window.addEventListener('lq:music-playing', ({ detail }) => { audio.playerPlaying = detail; audio._applyMix(); });
 audio.lib.loadManifest();
 

@@ -1,10 +1,13 @@
 // 정본: [소리와 진동](../../../design/UI-CANON.md#소리와-진동)
 // Sound on the game map. It reads what the map shows from the page (open or not, time of day, region)
 // and leaves the map code alone. The sounds themselves arrive with the first tap.
+import { mixChanges, soundLevel } from '../../../game-mode/src/audio/mix.js';
+
 const setting = 'lq-sound';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const times = { 아침: 'dawn', 한낮: 'day', 노을: 'dusk', 밤: 'night' };
-let context, outlet, underMusic = false, synth, ready, playing, timer, woken = false;
+let context, outlet, effects, underMusic = false, synth, ready, playing, timer, woken = false;
+mixChanges.addEventListener('change', () => effects?.gain.setTargetAtTime(soundLevel('sfx'), context.currentTime, .05));
 
 const soundOn = () => {
   try { return localStorage.getItem(setting) !== 'off'; } catch { return true; }
@@ -30,7 +33,8 @@ function wake() {
   if (!context) {
     if (navigator.audioSession) navigator.audioSession.type = 'ambient';
     context = new AudioContext({ latencyHint: 'interactive' });
-    outlet = context.createGain(); outlet.gain.value = underMusic ? .2 : 1; outlet.connect(context.destination);
+    effects = context.createGain(); effects.gain.value = soundLevel('sfx'); effects.connect(context.destination);
+    outlet = context.createGain(); outlet.gain.value = underMusic ? .2 : 1; outlet.connect(effects);
   }
   if (context.state === 'suspended') context.resume();
   synth ??= import('./ambience-synth.js').then(module => ready = module);
@@ -94,7 +98,7 @@ button.addEventListener('click', () => {
   paint();
   if (on) {
     wake();
-    synth.then(module => module.tap(context));
+    synth?.then(module => module.tap(context, effects));
   } else {
     context?.suspend();
     update();
@@ -106,7 +110,7 @@ document.querySelector('.bar nav')?.append(button);
 for (const type of ['pointerdown', 'touchend', 'keydown', 'click']) window.addEventListener(type, wake, true);
 // Map buttons tick like the rest of the game, once the sounds have arrived.
 window.addEventListener('click', event => {
-  if (event.target.closest?.('button:not(:disabled), .button') && event.target.closest('button') !== button && ready && soundOn() && context?.state === 'running') ready.tap(context);
+  if (event.target.closest?.('button:not(:disabled), .button') && event.target.closest('button') !== button && ready && soundOn() && context?.state === 'running') ready.tap(context, effects);
 }, true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) context?.suspend();

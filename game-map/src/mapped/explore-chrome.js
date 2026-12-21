@@ -1,4 +1,5 @@
 import { mountIdle } from '../battle/idle.js';
+import { openSoundSettings } from './sound-settings.js';
 
 const icons = {
   'zoom-in': 'M12 5v14M5 12h14',
@@ -21,6 +22,13 @@ export function mountExploreChrome(stage, panel) {
   const picker = panel.querySelector('.area-picker');
   const cities = stage.querySelector('.cities');
   if (cities) picker.append(cities);
+  const sound = document.createElement('button');
+  sound.type = 'button';
+  sound.className = 'place-sound';
+  sound.textContent = '소리';
+  sound.setAttribute('aria-haspopup', 'dialog');
+  sound.addEventListener('click', openSoundSettings);
+  picker.after(sound);
   const tools = stage.querySelector('.tools');
   tools.append(...stage.querySelectorAll('.modes button'));
   for (const button of tools.querySelectorAll('button:not(#light)')) {
