@@ -15,6 +15,7 @@ const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join
 
 /** 이름으로 먼저 정하고, 이름이 말하지 않으면 용도와 크기로 정한다. [종류, 이름 규칙, 그 종류가 들어설 수 있는 용도] */
 const byName = [
+  ['office', /의원\s*회관|국회\s*의사당|(?:시|구|도)의회(?:청사|본관)?$/u],
   ['station', /역$/u, /운수|공장|철도/u], ['parking', /주차/u], ['fire', /소방|119/u], ['police', /경찰|파출소|지구대|치안센터/u], ['hospital', /병원|의료원|의원|보건소|요양|조리원|한의/u], ['hanok', /가옥|한옥|사당|재실|영휘원|향교|서원|사찰|[^병]원각/u],
   ['church', /교회|성당|예배/u], ['apartment', /^\d{2,4}동|^[A-Z가-하]동(?=$|[ (])|아파트|캐슬|자이|래미안|힐스|푸르지오|주상복합/u], ['hall', /테니스|온실|집하장|체육관|강당|실습장|공방|놀이터$/u], ['culture', /도서관|박물관|미술관|문화|극장|아트|예술|전시|갤러리|콘서트|기념관|시네마|공연/u], ['kids', /유치원|어린이|복지|경로|노인|청소년|유아|아동/u],
   ['university', /대학|캠퍼스|학관|강의|연구|본관|법학|공학|과학관|학부|대학원/u], ['school', /학교|초교|[가-힣]{2}(초|중|고)$/u], ['civic', /주민센터|동사무소|구청|청사|세무서|우체국|법원|등기소|공단|센터$|공공/u], ['retail', /마트|백화점|아울렛|시장|쇼핑|코스트코|몰$/u], ['hall', /체육|실내|수영|스포츠|창고|차고/u],
@@ -62,7 +63,7 @@ const shown = name => name.replace(/\s*\(.*\)\s*/u, '').replace(/^무명.*|^(기
 export function instances(zone) {
   const mine = inZone(zone), raw = read(join(F, 'landmarks/list.json')), list = (Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw)).filter(i => mine(i) && ['building', 'gate'].includes(i.kind)), index = read(join(F, 'run/tiles', zone, 'public/tiles/index.json')), book = new Map();
   for (const tile of Object.keys(index.tiles)) { const shape = read(join(F, 'shape', tile + '.json.gz')).buildings; for (const [key, facts] of Object.entries(read(join(F, 'facts', tile + '.json.gz')).buildings)) book.set(key, { key, tile, facts, shape: shape[key] }); }
-  const guided = readdirSync(join(here, '../models/json')).filter(n => n.endsWith('.json')).map(n => read(join(here, '../models/json', n))), taken = new Set(guided.map(g => g.building)), named = new Set(guided.map(g => g.landmark)), made = new Map(), lost = [], shared = [], links = [], schools = existsSync(join(F, 'landmarks/school-walls.json')) ? read(join(F, 'landmarks/school-walls.json')) : {}, eye = existsSync(join(F, 'landmarks/eye.json')) ? read(join(F, 'landmarks/eye.json')) : {}, roofs = existsSync(join(F, 'landmarks/roofs.json')) ? read(join(F, 'landmarks/roofs.json')) : {};
+  const guided = readdirSync(join(here, '../models/json')).filter(n => n.endsWith('.json')).map(n => read(join(here, '../models/json', n))), taken = new Set(guided.map(g => g.building)), named = new Set(guided.flatMap(g => g.landmarks ?? [g.landmark])), made = new Map(), lost = [], shared = [], links = [], schools = existsSync(join(F, 'landmarks/school-walls.json')) ? read(join(F, 'landmarks/school-walls.json')) : {}, eye = existsSync(join(F, 'landmarks/eye.json')) ? read(join(F, 'landmarks/eye.json')) : {}, roofs = existsSync(join(F, 'landmarks/roofs.json')) ? read(join(F, 'landmarks/roofs.json')) : {};
   const all = [], owner = new Set(taken);
   for (const tile of Object.keys(index.tiles)) { const [lon, lat] = index.tiles[tile].center, seen = new Set(); for (const b of read(join(F, 'run/tiles', zone, 'public/tiles', tile, `structures-${index.tiles[tile].layers.structures[0].slice(0, 12)}.json.gz`)).data.buildings) { const key = b.sourceId ?? b.id, known = book.get(key); if (!known || seen.has(key)) continue; seen.add(key); all.push({ ...known, building: b, lon: lon + b.point[0] / 88400, lat: lat - b.point[1] / 111000, area: Math.abs(b.ring.reduce((s, [x, z], i) => { const [p, q] = b.ring[(i + 1) % b.ring.length]; return s + x * q - p * z; }, 0)) / 2 }); } }
   // 이름까지 같은 건물이 있는 명소가 먼저 고른다.
@@ -71,8 +72,8 @@ export function instances(zone) {
     const found = candidates(item, all, owner, eye)[0];
     if (!found) { lost.push({ id: item.id, name: item.name, why: item.host?.why ?? '이름과 용도가 맞는 건물이 자리에 없다', host: item.host?.key }); continue; }
     links.push({ item, x: found });
-    if (taken.has(found.key)) { shared.push([item.name, found.key, item.id]); continue; }
-    if (made.has(found.key)) { made.get(found.key).landmarks.push(item.id); shared.push([item.name, made.get(found.key).name]); continue; }
+    if (taken.has(found.key)) { lost.push({ id: item.id, name: item.name, why: '다른 명소의 수작업 모형에 이 명소 번호가 없다', host: found.key }); continue; }
+    if (made.has(found.key)) { made.get(found.key).landmarks.push(item.id); shared.push([item.name, made.get(found.key).name, item.id]); continue; }
     owner.add(found.key); const { building } = found;
     const exit = nameType(item.name) === 'station' && (/출입구/u.test(building.name ?? '') || (building.floors ?? 1) === 1 && found.area < 130), type = exit ? 'exit' : nameType(item.name) === 'station' && found.score > 30 ? 'station' : typeOf(item.name, found.facts), edges = faces(building.ring), door = edges[found.shape?.entrance?.wall], front = door && door.length >= 4 ? door : edges.reduce((best, e) => e.length > best.length ? e : best);
     const facing = Math.round((Math.atan2(front.nx, -front.nz) * 180 / Math.PI + 360) % 360), under = nameType(item.name) === 'station' && !['station', 'exit'].includes(type);
@@ -90,13 +91,13 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const { partsModel } = o.check ? await import('../../../src/world-real/factory/index.js') : {};
   // 고른 연결을 다시 하나씩 견준다. 이름, 용도, 층수, 거리 가운데 하나라도 안 맞는 연결이 남으면 이 단계는 실패다.
   const wrong = links.map(({ item, x }) => ({ id: item.id, name: item.name, key: x.key, ...judge(item, x, nameType(item.name), nameType) })).filter(link => !link.ok);
-  // 이을 건물이 없는 명소도 발행을 막지 않는다: 그 자리의 건물은 자료대로의 외벽으로 선다. 무엇을 왜 이었고 잇지 않았는지는 links-<구역>.json에 남는다.
-  writeFileSync(join(out, 'shared.txt'), [...shared.map(([, , id]) => id), ...lost.map(({ id }) => id)].filter(Boolean).join('\n'));
+  // 함께 쓰는 모형은 모형 파일에 두 번호가 모두 있어야 한다. 미연결은 별도로 기록하고 실패한다.
+  writeFileSync(join(out, 'shared.txt'), shared.map(([, , id]) => id).join('\n'));
   writeFileSync(join(out, '../links-' + o.zone + '.json'), JSON.stringify({ v: 1, zone: o.zone, made: [...made].map(([key, { landmarks, name, type, building, by }]) => ({ key, landmarks, name, type, building: by.name ?? null, use: by.use ?? null, floors: building.floors, d: by.d, off: by.off, why: by.why })), lost, wrong }, null, 1));
-  // 창이 아주 많은 큰 건물은 삼각형 한도를 넘는다: 같은 모형을 띠창으로, 그래도 넘으면 사무 건물 모형(통유리 벽)으로 세운다. 명소는 빼지 않는다.
+  // 창이 아주 많은 큰 건물은 삼각형 한도를 넘는다: 같은 모형을 띠창으로, 그래도 넘으면 실패한다. 명소는 빼지 않는다.
   const lighter = [];
   const within = (model, context) => {
-    const args = model.ops[0].args, tries = [{}, { look: { ...args.look, window: { kind: 'ribbon' } } }, { type: 'office' }];
+    const args = model.ops[0].args, tries = [{}, { look: { ...args.look, window: { kind: 'ribbon' } } }];
     for (const [index, change] of tries.entries()) {
       const held = { ...args }; Object.assign(args, change);
       try { const built = partsModel(model, context); if (index) lighter.push(`${model.name}: ${JSON.stringify(change)}`); return built; }
@@ -114,5 +115,5 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   }
   heavy.sort((a, b) => b[0] - a[0]);
   console.log(JSON.stringify({ 명소: total, 건물: made.size, 종류: count, 못세움: bad, 창을줄인모형: lighter, 못이음: lost, 안맞음: wrong, 함께쓰는건물: shared, 약한연결: [...made.values()].filter(x => x.by.score < 30).map(x => [x.name, x.by.name, x.by.use, x.by.d + 'm', x.by.score]), 지하역: [...made.values()].filter(x => x.under).map(x => x.name), 삼각형: { 합: heavy.reduce((n, x) => n + x[0], 0), 큰것: heavy.slice(0, 5) } }, null, 1));
-  if (wrong.length || bad.length) { console.error(`안 맞는 명소 연결 ${wrong.length}곳, 서지 않는 모형 ${bad.length}개: ` + [...wrong.map(link => `${link.name}→${link.key}(${link.why})`), ...bad].slice(0, 20).join(', ')); process.exitCode = 1; }
+  if (lost.length || wrong.length || bad.length) { console.error(`미연결 ${lost.length}곳, 안 맞는 명소 연결 ${wrong.length}곳, 서지 않는 모형 ${bad.length}개: ` + [...wrong.map(link => `${link.name}→${link.key}(${link.why})`), ...bad].slice(0, 20).join(', ')); process.exitCode = 1; }
 }

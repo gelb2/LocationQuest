@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { typeOf, typeOfName } from './instances.mjs';
+import { landmarkOwners } from './ownership.mjs';
+import { landmarkModels } from '../run/landmark-models.mjs';
+
+test('의원회관과 의사당은 병원이나 사당이 아니다', () => {
+  assert.equal(typeOf('국회의원회관', { use: { use: '업무시설' } }), 'office');
+  assert.equal(typeOfName('국회의사당'), 'office');
+  assert.equal(typeOfName('신길내과의원'), 'hospital');
+  assert.equal(typeOfName('종가 사당'), 'hanok');
+});
+
+test('연결, 모형, 명소 번호 대조와 같은 단지의 여러 동', t => {
+  const root = mkdtempSync(join(tmpdir(), 'lq-links-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const zone = 'test', guidedDir = join(root, 'guided'), dir = join(root, 'landmarks'), folder = join(dir, 'models', zone);
+  mkdirSync(guidedDir); mkdirSync(folder, { recursive: true });
+  const a = 'gis_buildings/11560000254110', b = 'gis_buildings/11560000254030', c = 'ngii/B0010000000RCU4S5';
+  const list = join(dir, 'list.json'), model = join(folder, b.replaceAll('/', '_') + '.json');
+  const write = (path, value) => writeFileSync(path, JSON.stringify(value));
+  const landmark = (id, keys) => ({ id, name: id, kind: 'building', zone, keys });
+  write(list, { items: [landmark('office', [a]), landmark('hall', []), landmark('park', [])] });
+  writeFileSync(join(folder, 'shared.txt'), 'office\nhall\npark\n');
+  const status = () => landmarkModels(zone, { root, guidedDir }).missing.map(item => item.id);
+  assert.deepEqual(status(), ['office', 'hall', 'park']);
+  const parts = (building, id) => ({ building, landmark: id, ops: [{ op: 'module' }] });
+  for (const [i, key] of [a, c].entries()) write(join(guidedDir, i + '.json'), parts(key, 'park'));
+  const links = join(dir, 'models/links-test.json');
+  const row = { key: b, landmarks: ['office', 'hall'] };
+  write(links, { zone, made: [row], lost: [{ id: 'hall' }], wrong: [] });
+  const before = landmarkOwners(list, guidedDir);
+  assert.equal(before.byKey.has(a), true);
+  assert.equal(before.owners.has('office'), false);
+  assert.deepEqual([...before.owners.get('park')], [a, c]);
+  write(model, { ...parts(b, 'office'), landmarks: ['office', 'hall'] });
+  const after = landmarkOwners(list, guidedDir);
+  assert.notEqual(before.hash, after.hash);
+  assert.deepEqual([...after.owners.get('office')], [b]);
+  assert.equal(after.byKey.get(a).id, 'park');
+  assert.deepEqual(status(), ['hall']);
+  write(links, { zone, made: [row], wrong: [], lost: [] });
+  assert.deepEqual(status(), []);
+  write(model, parts(a, 'office'));
+  assert.deepEqual(status(), ['office', 'hall']);
+  write(model, { ...parts(b, 'office'), ops: [] });
+  assert.deepEqual(status(), ['office', 'hall']);
+});

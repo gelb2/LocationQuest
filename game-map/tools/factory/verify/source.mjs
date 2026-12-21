@@ -1,6 +1,7 @@
 // 입력을 읽는다: 지도 조각(건물 값), 대조표(facts), 모양 설정(shape), 덮어쓰기, 명단, 부품 모형.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { landmarkOwners } from '../landmarks/ownership.mjs';
 import { F, FACTS, LANDMARKS, MODELS, SHAPE, SHARED_DIR, fileHashOf, load, tileRoots } from './paths.mjs';
 import { readIfExists, readJson } from './io.mjs';
 import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
@@ -42,20 +43,12 @@ export function loadTileInputs(tile, { overrides } = {}) {
   const shapeFile = join(SHAPE, `${tile}.json.gz`);
   const shape = existsSync(shapeFile) ? readJson(shapeFile) : null;
   const over = overrides ? readIfExists(join(overrides, `${tile}.json.gz`)) : null;
-  return { facts, shape, over, inputs: { [`facts/${tile}`]: fileHashOf(factsFile(tile)), ...(shape ? { [`shape/${tile}`]: fileHashOf(shapeFile) } : {}) } };
+  return { facts, shape, over, inputs: { landmarks: landmarkIndex().hash, overrides: over ? fileHashOf(join(overrides, `${tile}.json.gz`)) : null, [`facts/${tile}`]: fileHashOf(factsFile(tile)), ...(shape ? { [`shape/${tile}`]: fileHashOf(shapeFile) } : {}) } };
 }
 
-let landmarkMap;
-/** 명단: 건물키 → { id, name, class, kind, today }. 건물 종류(building, gate)만 모형이 필요하다. */
-export function loadLandmarks() {
-  if (landmarkMap) return landmarkMap;
-  landmarkMap = new Map();
-  if (!existsSync(LANDMARKS)) return landmarkMap;
-  for (const item of readJson(LANDMARKS).items ?? []) {
-    for (const key of item.keys ?? []) if (/^(gis_buildings\/\d{14}|osm\/(way|relation)\/\d+)$/.test(key) && !landmarkMap.has(key)) landmarkMap.set(key, { id: item.id, name: item.name, class: item.class, kind: item.kind, zone: item.zone });
-  }
-  return landmarkMap;
-}
+let ownership;
+const landmarkIndex = () => (ownership ??= landmarkOwners(LANDMARKS));
+export const loadLandmarks = () => landmarkIndex().byKey;
 
 /** 부품 모형 파일: `parts:<해시>` → JSON. 에이전트의 모형 폴더와 검증이 고쳐 쓴 폴더(extra)를 본다. */
 export function loadPartsModel(id, extra) {
