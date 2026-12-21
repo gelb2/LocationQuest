@@ -234,6 +234,7 @@ export async function openBattle({ renderer, world, sun, tiles, start, models })
     },
     position,
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
+    get recoveryStart() { return { at: this.point, yaw: tankRoot.rotation.y }; },
     activate() {
       for (const object of [tankRoot, enemyGroup, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
       paused = false;

@@ -55,12 +55,10 @@ export function seat({ point: [x, z], toRoad: [dx, dz] }, ground, { lift = .03, 
   return new THREE.Matrix4().set(dz, 0, dx, x, rise(dz, -dx, 2.5), 1, rise(dx, dz, across), ground(x, z) + lift, -dx, 0, dz, z, 0, 0, 0, 1);
 }
 
-const empty = new THREE.BufferGeometry();
-
 /** Copies of one thing. `make` builds it when the first of them comes into range. */
 export function crowd(group, make, material, matrices, { range, cast = true } = {}) {
   if (!matrices.length) return;
-  const mesh = new THREE.InstancedMesh(empty, material, matrices.length);
+  const mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), material, matrices.length);
   matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
   mesh.name = material.name;
   Object.assign(mesh.userData, { make }, range && { range });

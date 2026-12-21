@@ -224,6 +224,7 @@ export function treeKit(renderer) {
       kits.delete(kit);
       kit.weather.points.removeFromParent();
       kit.weather.dispose();
+      for (const { wood, leaves } of models) { wood.dispose(); leaves.dispose(); }
       target.dispose();
     },
   };
@@ -340,8 +341,18 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   const pools = models.map(({ wood, leaves }, kind) => {
     return [[wood, kit.barks[kind]], [leaves, kit.leaves[kind]]].map(([geometry, material]) => {
       const body = new THREE.BufferGeometry();
+      geometry.boundingBox ?? geometry.computeBoundingBox();
+      geometry.boundingSphere ?? geometry.computeBoundingSphere();
+      body.boundingBox = geometry.boundingBox;
+      body.boundingSphere = geometry.boundingSphere;
+      body.userData.whole = true;
       body.setIndex(geometry.index);
       for (const [name, attribute] of Object.entries(geometry.attributes)) body.setAttribute(name, attribute);
+      // 조각이 닫힐 때는 이 조각의 인스턴스 버퍼만 해제한다.
+      body.addEventListener('dispose', () => {
+        body.setIndex(null);
+        for (const name of Object.keys(geometry.attributes)) body.deleteAttribute(name);
+      });
       body.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(1), 1));
       const mesh = new THREE.InstancedMesh(body, material, 1);
       mesh.name = geometry === wood ? 'Near tree trunks' : 'Near trees';

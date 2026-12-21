@@ -110,14 +110,22 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // Open and query the tile owning the named model, keeping the pin in place.
     const modelAt = place => tiles && modelPoint(world.frame, place);
     let flightTime, suspended = false;
+    let start = tiles?.battle && (tiles.recovery?.start ?? (tiles.operation
+      ? operationStart(tiles.operation, tiles.index, tiles.region)
+      : battleStart(world.frame, { ...tiles, center: tiles.at })));
+    if (start && tiles.recovery?.start && tiles.recovery.region !== tiles.region) {
+      const [dx, dz] = world.frame.shift(tiles.recovery.region), [x, z] = start.at;
+      start = { at: [x + dx, z + dz], yaw: start.yaw };
+    }
     if (tiles) {
       ground = world.ground;
       world.places(data.places.landmarks);
       // A map opened again where it was left builds the tiles there first.
       const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
       const at = modelAt(spot) ?? spot?.point;
-      const begin = tiles.battle ? (({ at: [x, z] }) => [x, 0, z])((tiles.operation ? operationStart(tiles.operation, tiles.index, tiles.region) : battleStart(world.frame, { ...tiles, center: tiles.at }))) : kept ? [kept.target[0], 0, kept.target[2]] : at ? [at[0], 0, at[1]] : tiles.at ? [tiles.at[0], 0, tiles.at[1]] : [middle[0], 0, middle[1]];
-      if (!flyover) await world.opening(new THREE.Vector3(...begin), tiles.battle || (kept ? kept.close : Boolean(spot)));
+      const center = tiles.recovery ? tiles.at : at;
+      const [x, z] = start?.at ?? (kept && [kept.target[0], kept.target[2]]) ?? center ?? tiles.at ?? middle;
+      if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)));
       // The places' heights come from the tiles now that the ground under them has arrived.
       for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
     }
@@ -195,7 +203,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       return session;
     }
     if (tiles?.battle) {
-      battle = prepared = await makeBattle(tiles.operation ? operationStart(tiles.operation, tiles.index, tiles.region) : battleSite(tiles.at));
+      battle = prepared = await makeBattle(start);
       if (tiles.operation) prepared.deploy(tiles.operation);
       cameras.release();
       budget = battle.pace(sharp, battleResize);
@@ -482,12 +490,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         profile.sky.reflect = toward(profile.sky.reflect, .42);
         profile.sun.intensity = toward(profile.sun.intensity, 5.4);
       }
+      if (suspended && renderer.getContext().isContextLost()) return;
       world.light(named(time), profile, ground(target.x, target.z));
       ads?.light(profile.glow);
       battle?.light(profile);
     }
     return {
       snapshot() {
+        if (suspended) return renderer.domElement;
         if (flyover) world.film.render(world.scene, flyover.camera, 0, flyover.target);
         else draw(last || 0);
         return renderer.domElement;
@@ -540,6 +550,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         if (operation) prepared.deploy(operation);
         progress(1);
       },
+      get recoveryStart() { return battle?.recoveryStart; },
       get tankPoint() { return battle?.point; },
       setBattle(on) {
         modeSize = true;
