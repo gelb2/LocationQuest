@@ -862,7 +862,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await descend(end, focus, undefined, true);
           await descend(prepared.camera, prepared.target, 550);
           performance.mark('서울 하강 완료');
-        } else if (!tiles.flyover) {
+        } else {
           await checkedPreparation(renderer, () => whileLoading(async next => {
             const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank);
             if (tile) await prepared.prepareMiniMap(tile);
