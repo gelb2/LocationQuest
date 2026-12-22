@@ -18,6 +18,13 @@ export function instrumentPage({ full, origin }) {
         if (frame !== rendererFrame) {
           rendererFrame = frame;
           renderedAt = at;
+          if (window.lapSurface) {
+            try { window.lapSurface(at); }
+            catch (e) {
+              report('sample-error', { name: e.name });
+              window.lapSurface = undefined;
+            }
+          }
         }
       }
     }
@@ -237,6 +244,7 @@ export function instrumentPage({ full, origin }) {
         displayed: entry?.group?.visible, targetBuilt: b.field.tiles.get('-19_7')?.state === 'built',
         heading: b.tankRoot?.rotation?.y };
       if (full) {
+        if (window.lapTrail?.surface) m.surface = window.lapTrail.surface;
         if (entry?.group) {
           let visible = 0;
           for (const child of entry.group.children) if (child.visible) visible++;

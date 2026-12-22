@@ -5,12 +5,15 @@
 // --seconds=122 --replay-seconds=120 selects just the first 120 seconds of
 // keys and leaves two more seconds to observe late input and frame changes.
 // --route=home waits for the development entry gate. --route=argos opens the direct plan selector.
+// --route=singil follows the tank from the public battle link, without steering.
+// Repeat with --timelapse to run the map clock at 10 minutes/s. The battle stays at 1x.
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { webkit } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { watchSurface } from './cheat/route-surface.mjs';
 import { instrumentPage } from './web-instruments/preload.mjs';
 import { devTools, macMonitor } from './web-instruments/system.mjs';
 import { recorder, watch } from './web-instruments/observe.mjs';
@@ -21,23 +24,23 @@ export function options(args) {
   const string = { type: 'string' }, flag = { type: 'boolean' };
   const { values } = parseArgs({ args, options: {
     engine: string, origin: string, seconds: string, out: string, route: string, plan: string,
-    music: flag, baseline: flag, gc: flag, replay: string, 'replay-seconds': string
+    music: flag, baseline: flag, gc: flag, replay: string, 'replay-seconds': string, timelapse: flag
   } });
   const engine = values.engine ?? 'webkit', route = values.route ?? 'manual';
   const seconds = Number(values.seconds ?? 1200), url = new URL(values.origin ?? production);
-  if (!['chrome','webkit'].includes(engine) || !['manual','argos','home'].includes(route)) throw Error('Invalid engine or route');
+  if (!['chrome','webkit'].includes(engine) || !['manual','argos','home','singil'].includes(route)) throw Error('Invalid engine or route');
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > 14400 || !values.out) throw Error('Specify --out and a positive duration up to 14400 seconds');
   if ((url.origin !== production && !['127.0.0.1','localhost','[::1]'].includes(url.hostname)) ||
       url.username || url.password || url.pathname !== '/' || url.search || url.hash || !/^https?:$/u.test(url.protocol))
     throw Error('Use the public production or a local map origin');
-  if (values.plan && (route === 'manual' || !['short', 'middle', 'long'].includes(values.plan))) throw Error('Invalid plan');
+  if (values.plan && (!['argos', 'home'].includes(route) || !['short', 'middle', 'long'].includes(values.plan))) throw Error('Invalid plan');
   if (values.replay && route !== 'manual') throw Error('Only manual trips accept recorded movement');
   const replaySeconds = Number(values['replay-seconds'] ?? seconds);
   if (values['replay-seconds'] != null && (!values.replay || !Number.isInteger(replaySeconds) ||
       replaySeconds < 1 || replaySeconds > seconds)) throw Error('Replay duration requires --replay and must fit within --seconds');
   if (values.gc && (engine !== 'chrome' || values.baseline)) throw Error('Post-run GC requires instrumented Chrome');
   return { engine, origin: url.origin, seconds, route, plan: values.plan, music: !!values.music,
-    gc: !!values.gc, full: !values.baseline, output: resolve(values.out), replay: values.replay,
+    gc: !!values.gc, full: !values.baseline, timelapse: !!values.timelapse, output: resolve(values.out), replay: values.replay,
     replaySeconds: values.replay ? replaySeconds : undefined };
 }
 
@@ -87,6 +90,11 @@ export async function run(config) {
       try { await play(page, log); }
       catch (error) { log('warning', { action: 'music-selection', error: error.name }); }
     }
+    const surface = config.full && config.route === 'singil';
+    if (surface) {
+      await page.evaluate(() => { window.lapTrail = {}; });
+      await page.evaluate(watchSurface);
+    }
     const begin = elapsed(), until = begin + config.seconds * 1000;
     if (config.route === 'manual') control = driver(page, log, sequence, {
       now: () => elapsed() - begin, clipMs: (config.replaySeconds ?? config.seconds) * 1000, durationMs: until - begin
@@ -122,6 +130,7 @@ export async function run(config) {
     await moving;
     if (aborted) return;
     await control?.stop();
+    if (surface) log('surface', await page.evaluate(() => window.lapTrail?.surface ?? {}));
     log('finish', { wallMs: elapsed() - begin, ...control?.state() });
     await observer.stop();
     if (config.gc) log('post-gc', await cdp.collect());

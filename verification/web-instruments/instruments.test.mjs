@@ -252,6 +252,44 @@ test('automatic trips require selection, moving samples in automatic mode and HU
   assert.ok(assess(manual).verification.unmeasured.includes('automatic-travel'));
 });
 
+test('신길동 자동 주행은 같은 출발점과 게임 배속에서 지도 시계만 바꾼다', () => {
+  const args = ['--out=trip', '--route=singil'];
+  const fixed = options(args), moving = options([...args, '--timelapse']);
+  assert.equal(moving.timelapse, true);
+  assert.equal(fixed.timelapse, false);
+  assert.throws(() => options([...args, '--plan=short']));
+  assert.throws(() => options([...args, '--replay=old']));
+  const url = new URL(destination(production, moving.route));
+  assert.equal(url.searchParams.get('at'), '37.527772,126.925827');
+  assert.equal(url.searchParams.get('clock'), '16:27');
+  assert.equal(url.searchParams.has('light'), false);
+  assert.equal(url.searchParams.has('rate'), false);
+  const sample = (n, overrides) => ({
+    ...heartbeat(n * 1000, n), manual:false, motion:{ x: n * 5, z: 0, tile:'-19_5' },
+    sunTime:'16:27', sunMoving:'false', sunSpeed:'10분/초',
+    destination:'신길동', nextStop:'을지로3가', remainingKm:17.5, ...overrides
+  });
+  const clear = { checked: 600, unknown: 0, missing: 0 };
+  const testTrip = (options, a, b, under = clear, near = clear) => assess([
+    { ...options, seconds:12, kind:'ready' }, { kind:'start', ms:0 },
+    { kind:'pixels', ms:20, change:null }, { kind:'system', ms:60, pids:[{pid:1}] },
+    sample(1,a), sample(2,b), { kind:'pixels', ms:11100, change:{fraction:.3} },
+    { kind:'surface', ms:11999, under, near }, { kind:'finish', ms:12000 }, { kind:'cleanup', remaining:[] }
+  ]);
+  const first = {sunMoving:'true',sunTime:'23:56'}, next = {sunMoving:'true',sunTime:'00:06'};
+  assert.equal(testTrip(fixed).exitCode, 0);
+  assert.equal(testTrip(moving,first,next).exitCode, 0);
+  assert.deepEqual(testTrip(moving,first,first).verification.failures, ['timeline']);
+  assert.deepEqual(testTrip(fixed,first,next).verification.failures, ['timeline']);
+  assert.deepEqual(testTrip(moving,first,{...next,rate:32}).verification.failures, ['altered-clock']);
+  assert.deepEqual(testTrip(moving,first,{...next,sunSpeed:'1시간/초'}).verification.failures, ['timeline']);
+  assert.deepEqual(testTrip(fixed,{}, {}, {...clear,missing:3}).verification.failures, ['surface-under']);
+  assert.deepEqual(testTrip(fixed,{}, {}, clear, {...clear,missing:1}).verification.failures, ['surface-near']);
+  assert.deepEqual(testTrip(fixed,{}, {}, null, {...clear,unknown:4}).verification.unmeasured, ['surface-under','surface-near']);
+  assert.ok(testTrip(fixed,{}, {manual:true}).verification.failures.includes('manual-intervention'));
+  assert.ok(testTrip(fixed,{motion:{tile:'other'}}).verification.unmeasured.includes('singil-origin'));
+});
+
 test('automatic HUD samples keep the current label separate from the prior label and next stop', () => {
   let heartbeat, sample;
   const next = { querySelector: selector => ({

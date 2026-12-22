@@ -1,5 +1,6 @@
 // The production game ignores 'at' on some releases. Record actual cells via
-// the debug view, never set pose, navigation, clock, speed or simulation state.
+// the debug view. Use the public timeline button to change the sun's clock.
+// Never set pose, navigation, simulation speed or battle state.
 export const production = 'https://locationquest.rainmaker8492.workers.dev';
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 export function destination(origin, route) {
@@ -9,6 +10,10 @@ export function destination(origin, route) {
     url.search = route === 'argos' ? 'city=seoul&view=3d&operation=1&debug&seed=1221'
       : 'city=seoul&view=3d&region=yongsan&battle=1&clock=16:27&light=day&debug&seed=1221';
     if (route === 'manual') url.searchParams.set('at', '37.5132,126.9149');
+    if (route === 'singil') {
+      url.searchParams.delete('light');
+      url.searchParams.set('at', '37.527772,126.925827');
+    }
   } else url.search = 'debug&seed=1221';
   return url.href;
 }
@@ -32,7 +37,7 @@ export async function enter(page, config, log) {
     })));
     await choice.click();
   }
-  if (config.route !== 'manual') {
+  if (config.route === 'argos' || config.route === 'home') {
     const box = page.locator('.argos-operation');
     const plan = config.plan ?? 'short';
     await box.locator('[data-plan="' + plan + '"]').click({ timeout: 90000 });
@@ -40,6 +45,10 @@ export async function enter(page, config, log) {
     log('plan', { plan });
   }
   await page.waitForFunction(() => window.__battle?.field?.clock > 0, null, { timeout: 90000 });
+  if (config.timelapse) {
+    await page.locator('#timeline[data-playing=false] .time-play').click();
+    await page.locator('#timeline[data-playing=true]').waitFor();
+  }
   log('entry', await page.evaluate(() => ({
     size: [innerWidth, innerHeight, devicePixelRatio],
     version: document.body.innerText.match(/\bv\d+\.\d+\.\d+\b/u)?.[0],
