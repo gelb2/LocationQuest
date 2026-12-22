@@ -21,7 +21,7 @@ const stubs = new Map([
     export function buildInternalCore(w, h, d, core = new T.Group()) { if (!core.children.length) for (let i = 0; i < 2; i++) core.add(new T.Mesh(new T.BoxGeometry(), exposedCoreMat)); return core; }
     export function collapseBuilding() {}`],
   ['./scene.js', `export const camera = { projectionMatrix: null }; export const batches = { reserve() {}, rubblePool() {
-    return { put(owner, geometry, material, transform, hue) { const p = transform.position, s = transform.scale; owner.points.push(p.x, p.y, p.z, Math.max(s.x, s.z), hue); owner.scraps.push(true); },
+    return { put(owner, geometry, material, transform, hue) { const p = transform.position, s = transform.scale, q = transform.rotation; globalThis.scrapPut?.(geometry.type, material.name, p.x, p.y, p.z, q.x, q.y, q.z, s.x, s.y, s.z, hue); owner.points.push(p.x, p.y, p.z, Math.max(s.x, s.z), hue); owner.scraps.push(true); },
       erase(owner, i) { owner.scraps[i] = false; }, clear(owner) { owner.scraps.length = owner.points.length = 0; }, dispose() {} }; } };`],
 ]);
 
@@ -66,6 +66,8 @@ export async function battle() {
   let sinking = true, puffs = 0, grains = 0;
   const feed = (...values) => { if (!sinking) return; effects.update(values.map(v => Array.isArray(v) ? v.join(',') : String(v)).join(' ') + '\n'); };
   wireGround({ frame: { half: 480, size: 960, at: () => '' }, ground: () => 0 });
+  // 바닥에 놓는 파편의 자리·기울기·크기·색.
+  globalThis.scrapPut = (...values) => feed('s', ...values);
   Object.assign(field, {
     land: () => 0, gap, shade() {}, layer() {}, onCollapse() {}, shock() {},
     puff: (...a) => { puffs++; feed('p', ...a); }, grain: (...a) => { grains++; feed('g', ...a); },
