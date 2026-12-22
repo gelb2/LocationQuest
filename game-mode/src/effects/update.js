@@ -588,13 +588,15 @@ export function updateVFX(dt) {
         });
       }
       let crashBld = null;
-      if (w.isJet && refBuildings.visible) {
+      if (refBuildings.visible) {
         const wp = w.root.position;
-        const nearby = buildingsNear(wp.x, wp.z, 4);
+        // 헬기 잔해는 격추 전의 피격 반지름으로, 전투기 잔해는 2.5m로 건물에 닿았는지 본다.
+        const pad = w.isJet ? 2.5 : w.radius;
+        const nearby = buildingsNear(wp.x, wp.z, pad + 1.5);
         for (let bi = 0; bi < nearby.length; bi++) {
           const b = nearby[bi];
           if (b.state !== 'intact') continue;
-          if (overBuilding(b, wp.x, wp.z, 2.5) && wp.y >= b.baseY && wp.y <= b.baseY + b.h + 1.5) {
+          if (overBuilding(b, wp.x, wp.z, pad) && wp.y >= b.baseY && wp.y <= b.baseY + b.h + 1.5) {
             crashBld = b; break;
           }
         }
