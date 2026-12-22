@@ -1776,7 +1776,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     cover,
     collection: collection.counts,
     /** 로딩이 남긴 쓰레기를 장면을 열기 전에 비운다. */
-    settleMemory: () => collection.whole(),
+    settleMemory: () => touch ? collection.whole() : undefined,
     update(seconds, camera, reduced, target, casting, battleView) {
       retire.advance();
       collection.advance(battleView ? performance.now() : undefined);
