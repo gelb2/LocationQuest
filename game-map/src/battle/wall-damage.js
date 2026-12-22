@@ -27,24 +27,49 @@ export function wallDamage() {
 // 사이에 다른 건물이 쓰지 않은 금만 원래 층의 같은 자리에 다시 붙인다.
 export function wallCracks(pool) {
   const owners = new Map();
+  const hidden = new Map();
+  function hasMark(key) {
+    for (const owner of owners.values()) if (owner.key === key) return true;
+    return false;
+  }
   let next = 0;
   return {
     take(b, layer) {
       const mark = pool[next];
       next = (next + 1) % pool.length;
+      const old = owners.get(mark);
       owners.set(mark, { key: b.key, layer });
+      if (old && hidden.has(old.key) && !hasMark(old.key)) hidden.delete(old.key);
       b.tiers[layer].grp.add(mark);
       return mark;
+    },
+    // 층 묶음을 치워도 금이 남아 있는 건물만 다시 그린다. 닫힌 조각은 잡아 두지 않는다.
+    watch(b) {
+      if (b.state === 'intact' && hasMark(b.key)) hidden.set(b.key, b);
+    },
+    forget(b) {
+      if (hidden.size && hidden.get(b.key) === b) hidden.delete(b.key);
+    },
+    nextVisible(visible) {
+      for (const [key, b] of hidden) {
+        if (b.state !== 'intact' || b.group || b.tile?.state === 'gone') hidden.delete(key);
+        else if (b.tile?.group?.visible !== false && visible(b)) {
+          hidden.delete(key);
+          return b;
+        }
+      }
     },
     leave(b) {
       for (const [mark, owner] of owners) if (owner.key === b.key) mark.removeFromParent();
     },
     open(b) {
+      hidden.delete(b.key);
       for (const [mark, owner] of owners) if (owner.key === b.key) b.tiers[owner.layer]?.grp.add(mark);
     },
     clear() {
       for (const mark of owners.keys()) mark.removeFromParent();
       owners.clear();
+      hidden.clear();
       next = 0;
     },
   };

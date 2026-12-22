@@ -333,7 +333,18 @@ export function wireRuins(renderer, world) {
     /** 밀기 시작한 건물을 층 묶음으로 떼어 낸다. 따로 서야 떨린다. */
     part: b => { if (!b.group) separate(b); },
     /** 한꺼번에 여러 채가 맞으면 한 프레임에 한 채씩 떼어 낸다. 무너지는 건물은 그 자리에서 떼어 낸다. */
-    updateRuins(dt) { field.updateCrumble(dt); for (const b of field.separate) if (b.tears?.length && cutAt !== field.clock) { b.tears.shift()(); break; } warm(); if (cutAt === field.clock) return; for (const b of waiting) { waiting.delete(b); if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); break; } } },
+    updateRuins(dt) {
+      field.updateCrumble(dt);
+      for (const b of field.separate) if (b.tears?.length && cutAt !== field.clock) { b.tears.shift()(); break; }
+      warm();
+      if (cutAt === field.clock) return;
+      for (const b of waiting) {
+        waiting.delete(b);
+        if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); return; }
+      }
+      const returning = field.wallCracks.nextVisible(protectedBuilding);
+      if (returning) separate(returning);
+    },
     beforeCollapse: (b, dir, hit) => {
       if (b.lasting) return true;
       if (b.isDeck) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
@@ -345,7 +356,12 @@ export function wireRuins(renderer, world) {
       field.onCollapse(b);
       return true;
     },
-    finishRuins() { for (const b of swapped) drop(b); },
+    finishRuins() {
+      for (const b of swapped) {
+        drop(b);
+        field.wallCracks.watch(b);
+      }
+    },
     keepRuins: view.keepTile,
     trim() {
       if (!view.aimed) field.ruinView(camera);
@@ -403,7 +419,10 @@ export function wireRuins(renderer, world) {
         const old = book.get(tile.id + '|' + item.id);
         if (old) { old.tile = tile; place(old); regrow(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
         const b = record(tile, item);
-        if (walls.open(b) && (b.pushed || b.targetLean || b.damageStage)) waiting.add(b);
+        if (walls.open(b)) {
+          if (b.pushed || b.targetLean || b.damageStage) waiting.add(b);
+          else field.wallCracks.watch(b);
+        }
         place(b);
         return b;
       });
@@ -412,6 +431,7 @@ export function wireRuins(renderer, world) {
       for (const b of tile.houses ?? []) {
         unplace(b);
         waiting.delete(b);
+        field.wallCracks.forget(b);
         if (b.state === 'ruined') shelve(b);
         else if (b.state === 'intact') {
           walls.leave(b);

@@ -67,3 +67,71 @@ test('벽에 붙인 금은 조각을 떠났다가 돌아와도 자리를 지키�
   assert.equal(slot.parent, null);
   assert.equal(other.parent, null);
 });
+
+test('가벼운 손상으로 생긴 금을 카메라가 돌아오거나 조각을 다시 열 때 복원한다', () => {
+  const mark = new Group(), cracks = wallCracks([mark]), walls = wallDamage();
+  const first = house('-12_-1|17');
+  first.hp = 125;
+  cracks.take(first, 1).position.set(3, 2, -5);
+  cracks.leave(first);
+  cracks.watch(first);
+  assert.equal(cracks.nextVisible(() => false), undefined);
+  assert.equal(mark.parent, null);
+  assert.equal(cracks.nextVisible(() => true), first);
+  cracks.open(first);
+  assert.equal(cracks.nextVisible(() => true), undefined);
+  assert.equal(mark.parent, first.tiers[1].grp);
+
+  cracks.leave(first);
+  cracks.watch(first);
+  walls.leave(first);
+  cracks.forget(first);
+  assert.equal(cracks.nextVisible(() => true), undefined);
+  const again = house(first.key);
+  assert.ok(walls.open(again));
+  assert.equal(again.damageStage, 0);
+  assert.equal(again.hp, 125);
+  cracks.watch(again);
+  assert.equal(cracks.nextVisible(() => true), again);
+  cracks.open(again);
+  assert.equal(mark.parent, again.tiers[1].grp);
+  assert.deepEqual(mark.position.toArray(), [3, 2, -5]);
+});
+
+test('새 건물이 금을 빌리면 이전 주인의 마지막 금까지 넘어간 뒤에만 복원을 취소한다', () => {
+  const cracks = wallCracks([new Group(), new Group()]);
+  const a = house('1|a'), b = house('2|a');
+  cracks.take(a, 0);
+  cracks.take(a, 1);
+  cracks.leave(a);
+  cracks.watch(a);
+  cracks.take(b, 0);
+  assert.equal(cracks.nextVisible(() => true), a);
+  cracks.watch(a);
+  cracks.take(b, 0);
+  assert.equal(cracks.nextVisible(() => true), undefined);
+  cracks.watch(a);
+  assert.equal(cracks.nextVisible(() => true), undefined);
+  cracks.leave(b);
+  cracks.watch(b);
+  cracks.clear();
+  assert.equal(cracks.nextVisible(() => true), undefined);
+});
+
+test('지면이 아직 없는 조각의 금은 보류하고, 보이는 벽 한 채씩만 다시 나눈다', () => {
+  const cracks = wallCracks([new Group(), new Group(), new Group()]);
+  const [a, b, c] = ['a', 'b', 'c'].map(house);
+  for (const h of [a, b, c]) {
+    h.tile = { state: 'building', group: new Group() };
+    cracks.take(h, 0);
+    cracks.leave(h);
+    cracks.watch(h);
+  }
+  a.tile.group.visible = false;
+  b.tile.state = 'gone';
+  assert.equal(cracks.nextVisible(() => true), c);
+  assert.equal(cracks.nextVisible(() => true), undefined);
+  a.tile.group.visible = true;
+  assert.equal(cracks.nextVisible(() => true), a);
+  assert.equal(cracks.nextVisible(() => true), undefined);
+});
