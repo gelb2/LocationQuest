@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { font } from './print-sheet.js';
+import { paper } from './picture-size.js';
 import { paintLift } from './roads.js';
 
 // Words painted in the lanes (Seoul's 노면 문자, A054): a word is one line across its lane, read left to right by the drivers coming up
@@ -14,7 +15,7 @@ export function* roadTexts(group, { mobility }, ground) {
   const letters = [...new Set(marks.flatMap(mark => [...mark.text]))], side = Math.ceil(Math.sqrt(letters.length));
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = side * cell;
-  const ctx = canvas.getContext('2d');
+  const ctx = paper(canvas);
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

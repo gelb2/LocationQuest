@@ -120,7 +120,12 @@ export function wireRuins(renderer, world) {
   }
   /** 명소 모형이 들어오면 그 건물의 높이를 모형에 맞춘다. 자료의 높이는 롯데월드타워가 5m 다. 이미 읽은 건물은 모형을 다시 읽는다. */
   function raise(tile, group) {
-    const special = (tile.houses ?? []).filter(b => b.state === 'intact' && !b.group && modelled(b));
+    // 조각 하나가 수십 부분으로 나뉘어 들어온다. 건물 수천 채는 처음 한 번만 훑는다.
+    const { houses = [], replaced } = tile;
+    if (tile.special?.houses !== houses || tile.special.count !== houses.length || tile.special.size !== replaced.size) {
+      tile.special = { houses, count: houses.length, size: replaced.size, list: houses.filter(modelled) };
+    }
+    const special = tile.special.list.filter(b => b.state === 'intact' && !b.group);
     if (!special.length) return;
     for (const b of special) if (b.model === null) b.model = undefined;
     group.traverse(({ geometry, position, isInstancedMesh }) => {
@@ -334,6 +339,7 @@ export function wireRuins(renderer, world) {
     if (!b.bare) strip(b);
     if (b.special) tile.planting?.fell((px, pz) => field.gap(b, px + tile.offset[0], pz + tile.offset[1]) < .2); // 옥상 정원의 나무
     tile.replaced.add(item.id);
+    tile.special = undefined;
     if (!hooks.fallen.has(tile.id)) hooks.fallen.set(tile.id, new Set());
     hooks.fallen.get(tile.id).add(item.id);
     book.set(b.key, b);
@@ -535,6 +541,7 @@ export function wireRuins(renderer, world) {
         drop(b);
         hooks.fallen.get(b.tile.id)?.delete(b.item.id);
         b.tile.replaced.delete(b.item.id);
+        b.tile.special = undefined;
         // 합친 메쉬가 그대로 서 있으면 지운 좌표를 되돌리고, 조각이 다시 지어졌으면 한 번 더 짓는다. 벽에 달린 것은 다시 지어야 돌아온다.
         if (standing && (book.has(b.key) || b.special) || !standing && field.tiles.has(b.tile.id)) again.add(b.tile.id);
         for (const { at, start, was } of b.saved ?? []) if (standing && at.array) { at.array.set(was, start * 3); at.addUpdateRange(start * 3, was.length); at.needsUpdate = true; }

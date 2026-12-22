@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as T from 'three';
 import { BoxGeometry, BufferAttribute, Group, Mesh, MeshBasicMaterial } from 'three';
 import { cameraOcclusion } from './world-real/occlusion.js';
-import { bindPiece, cutCounts, giveBack, mountPieces, piece, spare, stockPieces } from './battle/cut.js';
+import { battleWork } from './battle/work.js';
+import { bindPiece, clipEach, cutCounts, eachPiece, giveBack, mountPieces, piece, soup, spare, stockPieces } from './battle/cut.js';
 
 function triangle(count = 3) {
   const position = new Float32Array(count * 3);
@@ -235,4 +237,17 @@ test('같은 골조에 가림 번호와 기울기 벡터를 다시 빌려도 먼
   assert.deepEqual(restored.leanAxis.toArray(), [3 * .2, 0, 4 * .2]);
   cover.release(tile);
   cover.dispose();
+});
+
+test('제작기 벽을 자른 조각은 마감 번호와 색의 성분 수를 원래 벽에서 이어받는다', () => {
+  stockPieces();
+  const geometry = new T.BufferGeometry(), set = (name, size, value) => geometry.setAttribute(name, new T.Float32BufferAttribute(Array.from({ length: 3 * size }, (_, i) => value(i)), size));
+  set('position', 3, i => [0, 0, 0, 4, 0, 0, 0, 4, 0][i]); set('normal', 3, i => i % 3 === 2 ? 1 : 0); set('uv', 2, () => 0); set('color', 3, () => .5); set('slot', 4, i => [7, .25, .5, 3][i % 4]);
+  const material = new T.MeshStandardMaterial(), work = battleWork(), mark = work.mark(), made = [];
+  clipEach(soup({ geometry, material }, undefined, undefined, work), [[1, 0, 0, 1]], work, part => eachPiece(part, material, [0, 0, 0], mesh => made.push(mesh)));
+  work.rewind(mark);
+  assert.equal(made.length, 1);
+  const { attributes, drawRange } = made[0].geometry;
+  assert.equal(attributes.color.itemSize, 3);
+  for (let i = 0; i < drawRange.count; i++) assert.deepEqual([0, 1, 2, 3].map(c => attributes.slot.getComponent(i, c)), [7, .25, .5, 3]);
 });

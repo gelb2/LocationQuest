@@ -140,7 +140,7 @@ test('로그인 정보를 읽지 못한 파일은 같은 설정으로 한 번 �
 
 test('두 번째 로그인 실패, 권한 거부, 응답 오류를 구분하고 실패 시 판본을 넘기지 않는다', async () => {
   for (const [message, count] of [
-    [nonInteractive, 2], ['Not logged in', 1], ['no credentials were found', 1],
+    [nonInteractive, 2], ['✘ [ERROR] No API token found.', 2], ['Not logged in', 1], ['no credentials were found', 1],
     [nonInteractive + '\nHTTP 401', 1], ['403 Forbidden\n' + nonInteractive, 1],
     ['502 Bad Gateway\n403 Forbidden', 1], ['HTTP 429\nnetwork request', 1]
   ]) {

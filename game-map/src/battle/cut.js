@@ -16,8 +16,10 @@ const typed = name => name === 'normal' ? Int8Array : Float32Array;
 
 /** 삼각형 목록의 속성마다 성분 수. 전용 모형의 속성(finish, skin 따위)은 그 모형의 것을 그대로 잇는다. */
 const widths = { position: 3, normal: 3, uv: 2, rim: 3, color: 3 };
+/** 제작기 벽의 마감 번호 `slot` 은 부품 모형의 `skin` 과 폭이 같고 한 메쉬에 함께 있지 않다. 같은 자리에 담는다. */
+const seat = name => name === 'slot' ? 'skin' : name;
 const namesOf = from => Object.keys(from).filter(name => from[name]?.length !== undefined), widthOf = (from, name) => widths[name] ?? from[name].length / from.count;
-const blankSoup = (attributes, count) => Object.fromEntries([['count', count], ...Object.entries(attributes).map(([name, { itemSize }]) => [name, new Float32Array(count * (widths[name] ?? itemSize))])]);
+const blankSoup = (attributes, count) => Object.fromEntries([['count', count], ...Object.entries(attributes).map(([name, { itemSize }]) => [seat(name), new Float32Array(count * (widths[name] ?? itemSize))])]);
 
 const p = new T.Vector3(), n = new T.Vector3(), m = new T.Matrix4(), turn = new T.Matrix3();
 
@@ -117,7 +119,7 @@ const origin = [0, 0, 0];
 const painted = new WeakMap();
 /** 작업 자리에 담을 수 있는 속성만 있는지. */
 function known(attributes) {
-  for (const name in attributes) if (!Object.hasOwn(fields, name)) return false;
+  for (const name in attributes) if (!Object.hasOwn(fields, seat(name))) return false;
   return true;
 }
 /** 색인은 풀고, 인스턴스는 펼친다. `shift` 만큼 옮긴다. `work` 를 주면 새 배열 대신 작업 자리에 담는다. */
@@ -138,7 +140,7 @@ export function soup(mesh, shift = origin, only, work) {
     out.normal = work.buffers.normal;
     out.uv = work.buffers.uv;
     if (!attributes.uv) out.uv.fill(0, base * 2, (base + count) * 2);
-    for (const name in attributes) if (name !== 'position' && name !== 'normal') out[name] = work.buffers[name];
+    for (const name in attributes) if (name !== 'position' && name !== 'normal') out[seat(name)] = work.buffers[seat(name)];
   } else {
     work = undefined;
     out = blankSoup({ ...attributes, uv: attributes.uv ?? { itemSize: 2 } }, count);
@@ -153,8 +155,8 @@ export function soup(mesh, shift = origin, only, work) {
       n.toArray(out.normal, to * 3);
       for (const name in attributes) {
         if (name === 'position' || name === 'normal') continue;
-        const attribute = attributes[name], size = widths[name] ?? attribute.itemSize;
-        for (let c = 0; c < size; c++) out[name][to * size + c] = attribute.getComponent(at, c);
+        const attribute = attributes[name], size = widths[name] ?? attribute.itemSize, into = out[seat(name)];
+        for (let c = 0; c < size; c++) into[to * size + c] = attribute.getComponent(at, c);
       }
     }
   }
@@ -297,6 +299,7 @@ function makeCutSlot(bin) {
   if (kind === 'detail') {
     for (const [name, size] of Object.entries({ position: 3, normal: 3, uv: 2, color: 3, finish: 3, skin: 4, tint: 4, trim: 4, rim: 3 }))
       geometry.setAttribute(name, new T.BufferAttribute(new Float32Array(room * size), size));
+    geometry.setAttribute('slot', geometry.attributes.skin);
     // 전용 모형의 색은 성분이 셋이거나 넷이다. 조각을 내줄 때 원래 재질에 맞는 쪽을 붙인다.
     geometry.colors = { 3: geometry.attributes.color, 4: blank('painted', room).attributes.color };
   }
@@ -510,7 +513,7 @@ export function piece(part, material, at = origin, first = true, kind = partKind
   if (detail) geometry.attributes.color = geometry.colors[painted.get(material) ?? 3];
   const box = geometry.boundingBox.makeEmpty();
   for (const name in geometry.attributes) {
-    if (name === 'coverOwner') continue;
+    if (name === 'coverOwner' || name === 'slot') continue;
     const attribute = geometry.attributes[name], size = attribute.itemSize, { array } = attribute, from = part[name];
     if (name === 'color' && size === 4) for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = T.DataUtils.toHalfFloat(from ? from[(base + i) * 3 + c] : 1);
     else if (!from) array.fill(name === 'color' ? 1 : 0, 0, count * size);

@@ -56,6 +56,8 @@ export function makeGroundCover(data, ground, paved = [], few) {
   const capacity = Math.ceil(Math.PI * ((radius / spacing) ** 2 + (closeRadius / closeSpacing) ** 2) * 1.03);
   const mesh = new THREE.InstancedMesh(tuft(), new THREE.MeshLambertMaterial({ vertexColors: true }), capacity);
   mesh.name = 'Close grass';
+  // 색 버퍼가 나중에 생기면 셰이더를 전투 도중에 다시 만든다.
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   mesh.frustumCulled = false;
   mesh.receiveShadow = true;
   mesh.count = 0;
@@ -101,11 +103,11 @@ export function makeGroundCover(data, ground, paved = [], few) {
       const spots = [], { x: ex, z: ez } = camera.position;
       for (const [step, middleX, middleZ, reach, close] of [[closeSpacing, ex, ez, closeRadius, true], [spacing, cx, cz, radius, false]]) {
         const cells = Math.ceil(reach / step), column = Math.round(middleX / step), row = Math.round(middleZ / step);
-        for (let i = -cells; i <= cells; i++) for (let j = -cells; j <= cells; j++) {
+        for (let i = -cells; i <= cells; i++) { if (few && i % 4 === 0) yield; for (let j = -cells; j <= cells; j++) {
           const a = scatter(column + i + step, row + j), b = scatter(row + j, column + i + step);
           const x = (column + i + a - .5) * step, z = (row + j + b - .5) * step;
           if (Math.hypot(x - middleX, z - middleZ) < reach && (Math.hypot(x - ex, z - ez) < closeRadius) === close) spots.push([x, z, a, b]);
-        }
+        } }
       }
       let looked = 0;
       for (const [x, z, a, b] of spots) {
@@ -128,6 +130,6 @@ export function makeGroundCover(data, ground, paved = [], few) {
       }
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
   }
 }

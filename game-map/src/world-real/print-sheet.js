@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { pictureRatio } from './picture-size.js';
+import { paper, pictureRatio } from './picture-size.js';
 import { drain } from './steps.js';
 
 const wide = 2048, space = 4;
@@ -61,7 +61,7 @@ export class PrintSheet {
     const canvas = document.createElement('canvas'), ratio = pictureRatio;
     canvas.width = wide * ratio;
     canvas.height = Math.ceil(this.height * ratio);
-    const ctx = canvas.getContext('2d');
+    const ctx = paper(canvas);
     ctx.textBaseline = 'middle';
     let painted = 0;
     for (const [[x, y, width, height], draw] of this.items) {

@@ -29,7 +29,7 @@ export async function waitForFlight(page) {
 
 // 32배속에서는 두 번의 폴링 사이에 정차가 끝날 수 있다. 실제 스캔과 경로 출력 순간을 따로 기록한다.
 function observe() {
-  const trail = window.lapTrail = { events: [], stops: [], frames: 0, longestMs: 0, fault: null };
+  const trail = window.lapTrail = { events: [], stops: [], replans: [], frames: 0, longestMs: 0, fault: null };
   const fail = reason => { trail.fault ??= { reason, clock: window.__battle?.field.clock }; };
   addEventListener('webglcontextlost', () => fail('WebGL 연결 끊김'), true);
   addEventListener('error', e => fail(e.message || '스크립트 오류'));
@@ -49,6 +49,13 @@ function watchStops(nextStops) {
   if (!Number.isSafeInteger(field.tick) || field.tick < 0 || field.clock !== 0 || typeof original !== 'function')
     throw Error('출발 전 관측 시작 실패');
   const warm = field.tick;
+  // 길을 다시 짠 자리. 다리 앞에서 돌아서 먼 다리로 가는 일은 도착만 봐서는 드러나지 않는다.
+  const replan = nav.replan;
+  nav.replan = (...args) => {
+    if (trail.replans.length < 200) trail.replans.push({ clock: +field.clock.toFixed(1), x: Math.round(view.tank.x), z: Math.round(view.tank.z), y: +view.tank.y.toFixed(1),
+      stop: nav.stops[0]?.id, remaining: Math.round(nav.remaining), bans: nav.bans.map(ban => ban.map(v => Math.round(v))) });
+    return replan(...args);
+  };
   let hold, insideStep = false, last = warm, clock = 0, px, pz, restarted = false;
   function point() {
     return { tick: field.tick, clock: field.clock, x: view.tank.x, z: view.tank.z, driven: field.stats.driven,
@@ -118,6 +125,7 @@ function watchStops(nextStops) {
   addEventListener('lq:argos-route-printed', printed);
   window.closeLapStops = () => {
     if (nav.onStep === measured) nav.onStep = original;
+    nav.replan = replan;
     removeEventListener('lq:argos-place', scanned);
     removeEventListener('lq:argos-route-printed', printed);
   };
@@ -160,7 +168,7 @@ async function snapshot(page, recorded) {
       round: document.getElementById('battle-round').innerText,
       destination: document.getElementById('battle-destination').innerText,
       trail: { ...window.lapTrail, stops: window.lapTrail.stops.slice(seen) },
-      errors: f.stats.errors.slice(0, 2), lost: b.renderer.getContext().isContextLost(),
+      notes: f.stats.notes.slice(), errors: f.stats.errors.slice(0, 2), lost: b.renderer.getContext().isContextLost(),
     };
   }, recorded.length);
   // 끝난 정차의 틱 목록은 한 번만 전송한다. 이전 표본은 바꾸지 않는다.

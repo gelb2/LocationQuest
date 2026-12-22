@@ -5,6 +5,7 @@ import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
 import { calm } from './print-sheet.js';
+import { paper } from './picture-size.js';
 import { interiorMaterial, roomKinds } from './shop-interior.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
@@ -20,7 +21,7 @@ function signMaterial(names) {
   const rows = Math.max(1, Math.ceil(names.size / signCell.columns)), canvas = document.createElement('canvas');
   canvas.width = 4096;
   canvas.height = rows * signCell.height;
-  const ctx = canvas.getContext('2d');
+  const ctx = paper(canvas);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '700 23px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
@@ -55,7 +56,7 @@ function bladeMaterial(names) {
   const ratio = 1, canvas = document.createElement('canvas');
   canvas.width = 1024 * ratio;
   canvas.height = Math.max(1, Math.ceil(names.length / blade.columns)) * blade.height * ratio;
-  const ctx = canvas.getContext('2d');
+  const ctx = paper(canvas);
   ctx.scale(ratio, ratio);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
