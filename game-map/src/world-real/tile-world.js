@@ -28,7 +28,8 @@ import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { prepareNamsanBuildings } from './buildings.js';
 import { buildingSettingsSteps, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles } from '../mapped/building-settings.js';
-import { openModels, signOf } from './factory/baked.js';
+import { signOf } from './factory/baked.js';
+import { openTileModels } from './tile-models.js';
 import { facadeLibrary, partsModel, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
 import { tileGrounds } from './tile-grounds.js';
@@ -501,8 +502,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // The build has made most of them already (tools/bake-landmarks.mjs): those are read as they are. One whose values differ here (an editor's draft, the summit survey) is made on the spot.
       const contextOf = item => ({ outlines: [item.ring], holes: item.holes, year: item.year, use: item.use, heightM: item.heightM, floors: item.floors });
       yield (async () => {
-        const bytes = await settings.meshes(tile.id), ready = bytes && openModels(bytes);
-        if (tile.state === 'gone') return;
+        const ready = openTileModels(tile, await settings.meshes(tile.id));
+        if (tile.controller.signal.aborted) return;
         const files = wanted.map(item => {
           const hash = partsHash(item.settings), open = ready?.(item.id, signOf(hash, contextOf(item)));
           return open ? { open } : settings.model(hash).then(json => ({ json }), error => ({ error }));
