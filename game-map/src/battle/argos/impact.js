@@ -11,7 +11,8 @@ export function impactFeedback(write, interfere, reduced) {
       if (shells) items.push(`포탄 ${shells}회`);
       if (rockets) items.push(`로켓 ${rockets}회`);
       if (guided) items.push(`대전차 미사일 ${guided}회`);
-      write(`> HULL_IMPACT: ${items.join(' · ')} 직격 // 기동 계속.`, true);
+      // 문장은 사용자가 확정한 꼴이다. 탱크에는 내구 값이 없어 외장 손실은 늘 0.0%다.
+      write(`> HULL_IMPACT: ${items.join(' · ')} 직격 // 외장 손실 0.0% -> 무시. 기동 계속.`, true);
       lastLine = now;
     }
     started = -Infinity;
