@@ -158,6 +158,29 @@ function paletteOf(material) {
   return shader.uniforms.parts.value;
 }
 
+test('서로 다른 부품을 합쳐도 삼각형의 세 정점이 같은 재질과 그림자 값을 갖는다', t => {
+  const lifetime = sceneLifetime();
+  const shape = new T.BoxGeometry(), a = new MeshStandardMaterial(), b = new MeshStandardMaterial({ color: 0x234567 });
+  t.after(() => { lifetime.close(); shape.dispose(); a.dispose(); b.dispose(); });
+  const root = new T.Group(), first = new T.Mesh(shape, a), second = new T.Mesh(shape, b);
+  second.scale.x = -1;
+  second.receiveShadow = true;
+  root.add(first, second);
+  const [unit] = fuse(root, { fused: fusedMaterial('parts', a, null, lifetime) });
+  const { index, attributes: { part, receives } } = unit.geometry;
+  const lines = new Set(), shadow = new Set();
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [i, i + 1, i + 2].map(n => index.getX(n));
+    for (const attribute of [part, receives]) {
+      const values = corners.map(n => attribute.getX(n));
+      assert.equal(new Set(values).size, 1);
+      (attribute === part ? lines : shadow).add(values[0]);
+    }
+  }
+  assert.equal(lines.size, 2);
+  assert.deepEqual(shadow, new Set([0, 1]));
+});
+
 function lineOf(fused, paint, geometry) {
   const shell = new T.Group();
   shell.add(new T.Mesh(geometry, paint));

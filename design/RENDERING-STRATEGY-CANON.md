@@ -162,6 +162,7 @@
 
 **목표: 아이폰 설정 WebKit에서 지도를 연 탭 프로세스(WebContent)의 최고 메모리 750MB 이하, Chrome 휴대폰 조건의 자바스크립트 메모리 300MB 이하. 둘레를 만드는 동안에도 프레임 간격 p95가 16.7ms를 넘지 않는다.** 아이폰 Safari는 탭 프로세스가 메모리를 넘게 쓰면 종료하고 페이지를 다시 읽는다. 공개된 고정 상한은 없다. WebKit 버그 보고의 답변은 임베디드 기기에서 1.5GB를 넘게 쓸 수 없다고 했다. 그 절반을 목표로 둔다. [WebKit 버그 227625](https://bugs.webkit.org/show_bug.cgi?id=227625)
 
+- **한 면에서 같은 값은 첫 정점에서 읽는다.** 건물 가림과 전차 부품의 재질·그림자 값은 삼각형의 세 정점에서 같다. 지원하는 브라우저에서 첫 정점을 고르면 Metal이 마지막 정점에 맞춰 임시 인덱스를 만드는 일을 줄일 수 있다. 지원하지 않으면 기본 설정을 유지한다. [지도 설정](../game-map/src/webgl-resources.js) · [WebGL 확장](https://registry.khronos.org/webgl/extensions/WEBGL_provoking_vertex/) · [ANGLE의 인덱스 변환 조건](https://raw.githubusercontent.com/google/angle/main/src/libANGLE/renderer/metal/ContextMtl.mm)
 - **GPU에 올린 뒤 사본을 버린다.** 바뀌지 않는 메시의 정점 배열과 평면도·간판·나무 그림은 GPU에 올라간 직후 페이지의 사본을 지운다. 시야 밖을 거르는 데 쓰는 경계는 먼저 계산해 둔다. 움직이는 자동차·사람·나무의 인스턴스 행렬은 남긴다. [사본 버리기](../game-map/src/webgl-resources.js) · [three.js onUpload](https://threejs.org/docs/pages/BufferAttribute.html)
 - **WebGL 연결을 잃으면 장면을 다시 만든다.** GPU에만 남긴 배열과 그림은 원본 지도 자료에서 다시 읽는다. 브라우저가 복구를 알리거나 3초가 지나면 지도 페이지를 다시 연다. 같은 시각과 마지막 위치로 돌아간다. 전투의 저장 기록은 이어 쓰고 웨이브와 장면을 다시 만든다. [3D 지도 열기](../game-map/src/mapped/explorer.js)
 - **모양을 처음부터 32비트 배열에 쌓는다.** 건물과 세부의 꼭짓점, 면 방향, 경계를 한 번에 쌓아 메시를 만들 때 큰 복사를 하지 않는다. 꼭짓점 번호표는 두지 않는다. 다 쌓은 배열은 쓴 길이만큼 잘라 남긴다. 작은 세부를 120m 칸으로 자를 때는 칸마다 삼각형 수를 먼저 세고 그 크기의 번호 배열에 바로 쓴다. 그림을 읽지 않는 건물 장식과 1층 상가 테두리는 텍스처 좌표를 두지 않는다(경안시장 지상의 꼭짓점 자료 155 → 143MB). [모양 묶음](../game-map/src/world-real/geometry.js)
