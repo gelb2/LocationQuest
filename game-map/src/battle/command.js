@@ -196,6 +196,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   addEventListener('keydown', event => {
     const { code, repeat } = event;
     if (hud.hidden) return;
+    // 새로 누른 신호가 왔으면 앞서 떼는 신호를 놓친 것이다. 계속 가로채면 그 키로 전차를 몰 수 없다.
+    if (!repeat) captured.delete(code);
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     if (document.getElementById('battle-navigation')?.open || document.getElementById('map-sound')?.open) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
