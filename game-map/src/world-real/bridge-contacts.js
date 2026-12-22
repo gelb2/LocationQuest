@@ -2,49 +2,67 @@ import * as THREE from 'three';
 import { GeometryBatch, addBatch, triangulate } from './geometry.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 
-function sideOf([ax, az], [bx, bz], [x, z]) {
+// 난간 기둥 하나마다 부채꼴 열여섯 개를 상판의 모든 삼각형과 맞춰 자른다. 자른 점은 아래 자리를 번갈아 쓰고 새 배열을 만들지 않는다.
+// 점 하나는 x, z, 진하기 세 값이다. 삼각형 셋으로 자르면 많아야 여섯 점이다.
+const spare = [new Float64Array(24), new Float64Array(24)];
+const corners = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+
+function side(ax, az, bx, bz, x, z) {
   return (bx - ax) * (z - az) - (bz - az) * (x - ax);
 }
 
-function clipToTriangle(polygon, triangle) {
-  const winding = Math.sign(sideOf(...triangle));
-  if (!winding) return [];
-  for (let edge = 0; edge < 3 && polygon.length; edge++) {
-    const a = triangle[edge];
-    const b = triangle[(edge + 1) % 3];
-    const clipped = [];
-    let previous = polygon[polygon.length - 1];
-    let previousSide = winding * sideOf(a, b, previous);
-    for (const current of polygon) {
-      const currentSide = winding * sideOf(a, b, current);
-      if ((previousSide < 0) !== (currentSide < 0)) {
-        const t = previousSide / (previousSide - currentSide);
-        clipped.push(previous.map((value, axis) => value + t * (current[axis] - value)));
+/** `spare[0]` 의 앞 `count` 점을 삼각형으로 자른다. 결과가 담긴 자리와 점 수를 `cut` 에 적는다. */
+const cut = { points: spare[0], count: 0 };
+function clipToTriangle(count, triangle) {
+  let from = spare[0], to = spare[1];
+  cut.count = 0;
+  const winding = Math.sign(side(triangle[0][0], triangle[0][1], triangle[1][0], triangle[1][1], triangle[2][0], triangle[2][1]));
+  if (!winding) return;
+  for (let edge = 0; edge < 3 && count; edge++) {
+    const ax = triangle[edge][0], az = triangle[edge][1], bx = triangle[(edge + 1) % 3][0], bz = triangle[(edge + 1) % 3][1];
+    let kept = 0, last = (count - 1) * 3, lastSide = winding * side(ax, az, bx, bz, from[last], from[last + 1]);
+    for (let at = 0; at < count * 3; at += 3) {
+      const here = winding * side(ax, az, bx, bz, from[at], from[at + 1]);
+      if ((lastSide < 0) !== (here < 0)) {
+        const t = lastSide / (lastSide - here);
+        for (let axis = 0; axis < 3; axis++) to[kept++] = from[last + axis] + t * (from[at + axis] - from[last + axis]);
       }
-      if (currentSide >= 0) clipped.push(current);
-      previous = current;
-      previousSide = currentSide;
+      if (here >= 0) for (let axis = 0; axis < 3; axis++) to[kept++] = from[at + axis];
+      last = at;
+      lastSide = here;
     }
-    polygon = clipped;
+    count = kept / 3;
+    const swap = from;
+    from = to;
+    to = swap;
   }
-  return polygon;
+  cut.points = from;
+  cut.count = count;
 }
 
-function deckEdgeFade([x, z], outline) {
-  let distance = .10;
-  for (const ring of [outline.ring, ...outline.holes]) {
-    for (let i = 1; i < ring.length; i++) {
-      const [ax, az] = ring[i - 1];
-      const dx = ring[i][0] - ax;
-      const dz = ring[i][1] - az;
-      const lengthSquared = dx * dx + dz * dz;
-      if (!lengthSquared) continue;
-      const t = THREE.MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / lengthSquared, 0, 1);
-      distance = Math.min(distance, Math.hypot(x - ax - t * dx, z - az - t * dz));
-    }
+function fadeAlong(ring, x, z, distance) {
+  for (let i = 1; i < ring.length; i++) {
+    const ax = ring[i - 1][0], az = ring[i - 1][1], dx = ring[i][0] - ax, dz = ring[i][1] - az;
+    const lengthSquared = dx * dx + dz * dz;
+    if (!lengthSquared) continue;
+    const t = THREE.MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / lengthSquared, 0, 1);
+    distance = Math.min(distance, Math.hypot(x - ax - t * dx, z - az - t * dz));
   }
+  return distance;
+}
+
+function deckEdgeFade(x, z, outline) {
+  let distance = fadeAlong(outline.ring, x, z, .10);
+  for (let i = 0; i < outline.holes.length; i++) distance = fadeAlong(outline.holes[i], x, z, distance);
   const fade = distance / .10;
   return fade * fade * (3 - 2 * fade);
+}
+
+/** 자른 점 하나를 꼭짓점 자리에 옮긴다. */
+function corner(place, points, at, height) {
+  const spot = corners[place];
+  spot[0] = points[at]; spot[1] = height; spot[2] = points[at + 1];
+  return spot;
 }
 
 export function addRailContacts(group, outline, railRuns) {
@@ -66,20 +84,21 @@ export function addRailContacts(group, outline, railRuns) {
         return [center[0] + nx * across - nz * along, center[1] + nz * across + nx * along, 0];
       });
       for (let i = 0; i < rim.length; i++) {
-        const wedge = [center, rim[i], rim[(i + 1) % rim.length]];
-        for (const deckTriangle of deckTriangles) {
-          const clipped = clipToTriangle(wedge, deckTriangle);
-          for (let j = 2; j < clipped.length; j++) {
-            const a = clipped[0];
-            const b = clipped[j - 1];
-            const c = clipped[j];
-            const area = sideOf(a, b, c);
+        const next = rim[(i + 1) % rim.length];
+        for (const triangle of deckTriangles) {
+          const wedge = spare[0];
+          for (let axis = 0; axis < 3; axis++) { wedge[axis] = center[axis]; wedge[3 + axis] = rim[i][axis]; wedge[6 + axis] = next[axis]; }
+          clipToTriangle(3, triangle);
+          const { points: clipped, count } = cut;
+          for (let j = 2; j < count; j++) {
+            const b = (j - 1) * 3, c = j * 3;
+            const area = side(clipped[0], clipped[1], clipped[b], clipped[b + 1], clipped[c], clipped[c + 1]);
             if (Math.abs(area) < 1e-10) continue;
-            const face = area > 0 ? [a, c, b] : [a, b, c];
-            contacts.triangle(...face.map(([px, pz]) => [px, height, pz]));
-            for (const vertex of face) {
-              const alpha = vertex[2] * deckEdgeFade(vertex, outline);
-              colors.push(1, 1, 1, alpha);
+            const second = area > 0 ? c : b, third = area > 0 ? b : c;
+            contacts.triangle(corner(0, clipped, 0, height), corner(1, clipped, second, height), corner(2, clipped, third, height));
+            for (let n = 0; n < 3; n++) {
+              const at = n === 0 ? 0 : n === 1 ? second : third;
+              colors.push(1, 1, 1, clipped[at + 2] * deckEdgeFade(clipped[at], clipped[at + 1], outline));
             }
           }
         }
