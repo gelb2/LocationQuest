@@ -1,4 +1,5 @@
 // 정본: [수집부터 장면까지](../../../design/TERRAIN-DATA-CANON.md#수집부터-장면까지)
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { layerNames, validateManifest, validateScene } from './contract.js';
 import { mapBuffers } from './buffer-pool.js';
 import { withHalls } from './halls.js';
@@ -57,30 +58,27 @@ export async function beforeMapRetry(signal) {
   await new Promise(resolve => setTimeout(resolve, 80));
 }
 
-/** A layer as the build packed it, else as it is. The check after unpacking is the same. */
-export async function fetchLayer(url, fetcher, signal, max, packedLayers) {
+/** The layer's bytes as they arrived: the build's gzip, or the plain layer. `packedLayers` keeps them for the next request. */
+export async function fetchPacked(url, fetcher, signal, max, packedLayers) {
   const kept = packedLayers?.get(url);
-  if (typeof DecompressionStream === 'function') {
-    const packed = kept ?? await fetchChecked(url + '.gz', fetcher, signal, max).catch(async error => {
-      if (error instanceof TypeError || error.name === 'AbortError') await beforeMapRetry(signal);
-      if (signal?.aborted) throw error;
-    });
-    // A server that unpacks on its way leaves the plain bytes.
-    if (packed?.[0] === 0x1f && packed[1] === 0x8b) {
-      const bytes = await inflate(packed);
-      // Keep the fetched bytes when the worker takes ownership of the decoded buffer.
-      if (packedLayers) packedLayers.set(url, packed);
-      else mapBuffers.recycle(packed);
-      return bytes;
-    }
-    if (packed) {
-      packedLayers?.set(url, packed);
-      return packedLayers ? packed.slice() : packed;
-    }
-  }
-  const plain = kept ?? await fetchChecked(url, fetcher, signal, max);
-  packedLayers?.set(url, plain);
-  return packedLayers ? plain.slice() : plain;
+  if (kept) return kept;
+  const packed = typeof DecompressionStream === 'function' ? await fetchChecked(url + '.gz', fetcher, signal, max).catch(async error => {
+    if (error instanceof TypeError || error.name === 'AbortError') await beforeMapRetry(signal);
+    if (signal?.aborted) throw error;
+  }) : undefined;
+  const bytes = packed ?? await fetchChecked(url, fetcher, signal, max);
+  packedLayers?.set(url, bytes);
+  return bytes;
+}
+
+/** What `fetchPacked` brought, unpacked. A server that unpacks on its way leaves the plain bytes, which come back as they are. */
+export const unpacked = async bytes => bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream === 'function' ? inflate(bytes) : bytes;
+
+/** A layer as the build packed it, else as it is. The check after unpacking is the same. */
+export async function fetchLayer(url, fetcher, signal, max) {
+  const packed = await fetchPacked(url, fetcher, signal, max), bytes = await unpacked(packed);
+  if (bytes !== packed) mapBuffers.recycle(packed);
+  return bytes;
 }
 
 /** The layers of a scene or of its surroundings as they arrived, for a worker that draws from them. Dropped once used. */
@@ -95,7 +93,7 @@ export async function sha256(bytes) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function loadMappedScene(base, { fetcher = fetch, signal, hash = sha256 } = {}) {
+export async function loadMappedScene(base, { fetcher = fetchAgain, signal, hash = sha256 } = {}) {
   const manifest = validateManifest(readJson(await fetchChecked(base + 'manifest.json', fetcher, signal, 80_000)));
   if (!base.endsWith('/' + manifest.id + '/')) throw new Error('다른 구역의 장면입니다.');
   const raw = await Promise.all(layerNames.map(async name => {
@@ -114,7 +112,7 @@ export async function loadMappedScene(base, { fetcher = fetch, signal, hash = sh
 }
 
 /** The features past a region's fixtures, fetched after the region opens. Checked the same way as the region. */
-export async function loadMappedRing(base, scene, { fetcher = fetch, signal, hash = sha256 } = {}) {
+export async function loadMappedRing(base, scene, { fetcher = fetchAgain, signal, hash = sha256 } = {}) {
   const ringBase = base.replace(/\/data\/([a-z-]+)\/$/, '/rings/$1/');
   const manifest = readJson(await fetchChecked(ringBase + 'manifest.json', fetcher, signal, 20_000));
   if (manifest.schemaVersion !== 1 || manifest.id !== scene.manifest.id || manifest.scene !== scene.manifest.revision) throw new Error('다른 구역의 둘레입니다.');
@@ -149,7 +147,7 @@ export function withRing(scene, ring) {
 }
 
 /** What the tiled map needs of a region: its frame, its ground for the heights of places, and its places. Heights are above sea level as on the tiles. */
-export async function loadRegionPlaces(base, { fetcher = fetch, signal, hash = sha256 } = {}) {
+export async function loadRegionPlaces(base, { fetcher = fetchAgain, signal, hash = sha256 } = {}) {
   const manifest = validateManifest(readJson(await fetchChecked(base + 'manifest.json', fetcher, signal, 80_000)));
   if (!base.endsWith('/' + manifest.id + '/')) throw new Error('다른 구역의 장면입니다.');
   const [elevation, places] = await Promise.all(['elevation', 'places'].map(async name => {

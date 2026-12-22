@@ -1,4 +1,5 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { fetchLayer, readJson } from '../mapped/load-scene.js';
 
 function bordersByDong(data) {
@@ -71,7 +72,7 @@ export function dongGrid(data, grid) {
 
 export async function loadDongs(base, grid, signal) {
   try {
-    return dongGrid(readJson(await fetchLayer(base + 'navigation/dongs.json', fetch, signal, 3_000_000)), grid);
+    return dongGrid(readJson(await fetchLayer(base + 'navigation/dongs.json', fetchAgain, signal, 3_000_000)), grid);
   } catch {
     return null;
   }

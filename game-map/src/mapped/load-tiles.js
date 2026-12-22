@@ -1,8 +1,9 @@
 // 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { mapBuffers } from './buffer-pool.js';
 import { restoreCoordinates } from './coordinate-stream.js';
 import { withParkPlots } from './namsan-parks.js';
-import { fetchChecked, fetchLayer, readJson, sha256 } from './load-scene.js';
+import { fetchChecked, fetchPacked, readJson, sha256, unpacked } from './load-scene.js';
 import { checkIndex, tileOf } from './tile-index.js';
 import { withHalls } from './halls.js';
 import { settleWideWater } from './water-level.js';
@@ -10,12 +11,12 @@ import { settleWideWater } from './water-level.js';
 export const tileLayers = ['elevation', 'surface', 'mobility', 'structures', 'vegetation', 'street', 'edge'];
 
 /** The list of every tile, its layers' hashes and the frames of the regions. Asked for again whenever the map opens. */
-export async function loadTileIndex(base, { fetcher = fetch, signal } = {}) {
+export async function loadTileIndex(base, { fetcher = fetchAgain, signal } = {}) {
   return checkIndex(readJson(await fetchChecked(base + 'tiles/index.json', fetcher, signal, 4_000_000)));
 }
 
 /** The names of the neighbourhoods under the tiles (tools/geography/tile_areas.py), or null if they cannot be read. */
-export async function loadTileAreas(base, { fetcher = fetch, signal } = {}) {
+export async function loadTileAreas(base, { fetcher = fetchAgain, signal } = {}) {
   try {
     const areas = readJson(await fetchChecked(base + 'tiles/areas.json', fetcher, signal, 1_000_000));
     return areas?.schemaVersion === 1 && Number.isInteger(areas.cells) && Array.isArray(areas.names) && areas.tiles ? areas : null;
@@ -24,21 +25,34 @@ export async function loadTileAreas(base, { fetcher = fetch, signal } = {}) {
   }
 }
 
-/** One tile's layers, checked against the list. `bytes` keeps what arrived for the worker that draws its ground. */
-export async function loadTile(base, index, id, { fetcher = fetch, signal, hash = sha256, packedLayers } = {}) {
+/** 받은 층 하나를 풀고 목록의 크기·해시와 맞춘다. 페이지와 평면도 작업자가 함께 쓴다. 받은 `packed`는 그대로 남는다. */
+export async function unpackLayer({ packed, compact, size, digest }, hash = sha256) {
+  const layer = await unpacked(packed), bytes = compact ? restoreCoordinates(layer, size) : layer;
+  if (bytes !== layer && layer !== packed) mapBuffers.give(layer.buffer);
+  if (bytes.byteLength !== size || await hash(bytes) !== digest) throw new Error('지도 조각의 해시가 목록과 다릅니다.');
+  return bytes;
+}
+
+/** One tile's layers, checked against the list. `bytes` keeps what arrived for the worker that draws its ground.
+ * `unpack` does the unpacking elsewhere; the map hands it to the plan worker so that no frame waits for it. */
+export async function loadTile(base, index, id, { fetcher = fetch, signal, hash = sha256, packedLayers, unpack = layer => unpackLayer(layer, hash) } = {}) {
   const entry = index.tiles[id];
   const raw = await Promise.all(tileLayers.map(async name => {
     const [digest, size, packedKey] = entry.layers[name];
     const prefix = base + 'tiles/' + id + '/' + name + '-';
-    const compact = packedKey && typeof DecompressionStream === 'function';
+    const compact = Boolean(packedKey && typeof DecompressionStream === 'function');
     const file = compact ? packedKey + '.bin' : digest.slice(0, 12) + '.json';
-    const layer = await fetchLayer(prefix + file, fetcher, signal, size, packedLayers);
-    const bytes = compact ? restoreCoordinates(layer, size) : layer;
-    // 좌표를 푼 뒤 원본 압축본은 칸에 남고, 임시 바이트만 놓는다.
-    if (compact) mapBuffers.give(layer.buffer);
-    if (bytes.byteLength !== size || await hash(bytes) !== digest) throw new Error('지도 조각의 해시가 목록과 다릅니다.');
+    const packed = await fetchPacked(prefix + file, fetcher, signal, size, packedLayers);
+    const bytes = await unpack({ packed, compact, size, digest });
+    // 칸이 압축본을 붙들고 있으면 평면도 작업자에게는 다른 배열을 넘긴다.
+    if (bytes === packed) return [name, packedLayers ? packed.slice() : packed];
+    if (!packedLayers) mapBuffers.recycle(packed);
     return [name, bytes];
   }));
+  if (signal?.aborted) {
+    for (const [, bytes] of raw) mapBuffers.give(bytes.buffer);
+    signal.throwIfAborted();
+  }
   return { id, bytes: Object.fromEntries(raw) };
 }
 

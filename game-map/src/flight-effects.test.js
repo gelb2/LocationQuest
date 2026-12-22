@@ -22,9 +22,12 @@ function setup(t, request, ctx) {
   return new SoundLibrary({ ctx });
 }
 
-const manifest = { ok: true, json: async () => ({ sounds: {
+const manifest = () => Response.json({ sounds: {
   WaterEnter: { files: ['a.ogg', 'b.ogg'] }, LoFiBGM: { files: ['bgm.ogg'] },
-} }) };
+} });
+// 해독기에는 파일 이름을 그대로 넘긴다.
+const sound = name => new Response(name);
+const named = data => new TextDecoder().decode(data);
 
 test('효과음은 진행 중인 목록과 변주 해독을 기다리고 한 번만 요청한다', async t => {
   const requests = [], decoded = [];
@@ -33,9 +36,10 @@ test('효과음은 진행 중인 목록과 변주 해독을 기다리고 한 번
     const name = url.split('/').at(-1);
     requests.push(name);
     if (name === 'sounds.json') return pending.promise;
-    return { ok: true, arrayBuffer: async () => name };
+    return sound(name);
   }, {
-    async decodeAudioData(name) {
+    async decodeAudioData(data) {
+      const name = named(data);
       decoded.push(name);
       return name === 'a.ogg' ? first.promise : second.promise;
     },
@@ -45,7 +49,7 @@ test('효과음은 진행 중인 목록과 변주 해독을 기다리고 한 번
   const progress = [];
   const ready = lib.prepareEffects(count => progress.push(count)).then(() => { done = true; });
   assert.deepEqual(requests, ['sounds.json']);
-  pending.resolve(manifest);
+  pending.resolve(manifest());
   await listing;
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(done, false);
@@ -64,9 +68,10 @@ test('효과음은 진행 중인 목록과 변주 해독을 기다리고 한 번
 });
 
 test('일부 변주가 풀리지 않으면 첫 화면 준비를 완료하지 않는다', async t => {
-  const lib = setup(t, async url => url.endsWith('.json') ? manifest :
-    { ok: true, arrayBuffer: async () => url }, {
-    async decodeAudioData(url) {
+  const lib = setup(t, async url => url.endsWith('.json') ? manifest() :
+    sound(url), {
+    async decodeAudioData(data) {
+      const url = named(data);
       if (url.endsWith('b.ogg')) throw new Error('깨진 파일');
       return url;
     },
@@ -77,7 +82,7 @@ test('일부 변주가 풀리지 않으면 첫 화면 준비를 완료하지 않
 });
 
 test('목록 요청이 실패하면 준비 완료로 알리지 않는다', async t => {
-  const lib = setup(t, async () => ({ ok: false }), {});
+  const lib = setup(t, async () => new Response('', { status: 404 }), {});
   await assert.rejects(lib.prepareEffects(), /목록/);
 });
 
@@ -86,9 +91,9 @@ test('첫 변주 뒤에 이미 받기 시작한 나머지 파일도 기다리고
   const lib = setup(t, async url => {
     const name = url.split('/').at(-1);
     requests.push(name);
-    if (name === 'sounds.json') return manifest;
-    return { ok: true, arrayBuffer: async () => name };
-  }, { decodeAudioData: name => name === 'b.ogg' ? last.promise : name });
+    if (name === 'sounds.json') return manifest();
+    return sound(name);
+  }, { decodeAudioData: data => named(data) === 'b.ogg' ? last.promise : named(data) });
   await lib.loadManifest();
   await new Promise(resolve => setImmediate(resolve));
   const started = lib.ensureAll();

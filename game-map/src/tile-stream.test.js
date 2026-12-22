@@ -1,7 +1,7 @@
 // 정본: [이어진 지도](../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canRetireFlight, farTasks, fetchTileInputs, flightSpare, openingRoads, roadDeadline, routeTiles, streamOrder, streamRequests } from './world-real/tile-stream.js';
+import { canRetireFlight, farTasks, fetchTileInputs, flightSpare, openingRoads, roadDeadline, routeTiles, streamOrder, streamRequests, outOfReach } from './world-real/tile-stream.js';
 import { loadBuildingSettings } from './mapped/building-settings.js';
 import { tileFrame } from './mapped/tile-index.js';
 import { hooks } from './battle/hooks.js';
@@ -145,6 +145,7 @@ test('미리 읽기부터 계속 끊겨도 대기 상한은 8초이고 전송 �
     streamRequests(tiles, [item.id], 3, assert.fail, retry, item.retryAt);
     await assert.rejects(pending, /street/);
     assert.equal(item.retryDelay, delay);
+    assert.equal(outOfReach(item), delay === 8000, '다섯 번 못 받기 전에는 꼭 필요한 조각도 기다린다');
   }
   options.layers = async () => ({ bytes });
   streamRequests(tiles, [item.id], 3, assert.fail, retry, item.retryAt);

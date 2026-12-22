@@ -44,10 +44,10 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
+import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, outOfReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
-import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures } from './plan-textures.js';
+import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { collectionWatch } from '../collection-watch.js';
@@ -144,7 +144,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     controller.signal.addEventListener('abort', cancel);
     signal?.addEventListener('abort', cancel);
     try {
-      return await loadTile(base, index, id, { signal: attempt.signal, packedLayers });
+      return await loadTile(base, index, id, { signal: attempt.signal, packedLayers, unpack: unpackInWorker });
     } catch (error) {
       cancel();
       throw error;
@@ -981,7 +981,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     fine.tile = tile;
     const landmarksHere = landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live }));
     // Re-inflate the original layers and check their digests again for the fine plan.
-    const job = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers })
+    const job = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers, unpack: unpackInWorker })
       .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere, undefined, opensOnTower,
         undefined, false, () => fine.tile === tile && tile.state !== 'gone'))
       .then(drawn => {
@@ -1564,7 +1564,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     flightReady(id, required = false) {
       const tile = tiles.get(id);
-      if (modelError || !index.tiles[id] || tile?.state === 'failed') {
+      if (modelError || !index.tiles[id] || outOfReach(tile)) {
         if (required) throw modelError ?? new Error('서울 하강 지점을 열 수 없습니다.');
         return;
       }
@@ -1654,7 +1654,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
               let ready = 0;
               for (const id of ids) {
                 const tile = tiles.get(id);
-                if (tile?.state === 'failed') throw new Error('전투 지도를 열 수 없습니다. ' + id);
+                if (outOfReach(tile)) throw new Error('전투 지도를 열 수 없습니다. ' + id);
                 if (tile?.planned && tile.state === 'built' && !tile.arriving && !busy(tile, inView(tile))) ready++;
               }
               return ready;
@@ -1691,7 +1691,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
             if (farthest) { close(farthest); open(id); }
           }
           const tile = tiles.get(id);
-          if (tile?.state === 'failed' || !index.tiles[id]) throw new Error('전투 시작 자리를 열 수 없습니다.');
+          if (outOfReach(tile) || !index.tiles[id]) throw new Error('전투 시작 자리를 열 수 없습니다.');
+          if (tile?.state === 'failed') streamRequests(tiles, [id], fetching, open, requestTile);
           progress(tile?.terrainAt ? .55 : .3);
           grow(performance.now() + 5, true);
           await new Promise(resolve => setTimeout(resolve, 45));
