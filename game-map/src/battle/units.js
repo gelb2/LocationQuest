@@ -290,6 +290,7 @@ export function stockUnits(renderer, models, prepare) {
       }
     },
     collect: recycle.collect,
+    inventory: recycle.inventory,
     owner,
   };
 }

@@ -180,6 +180,24 @@ test('잔해·그림자·분리된 부품이 남은 사본은 마지막 소유�
   assert.equal(turretGrp.parent, root);
 });
 
+test('전투 사본은 반납을 마친 뒤 같은 사본을 다시 꺼내야 재사용으로 센다', () => {
+  const { pool, wrecks } = stock({ first: 2, second: 1 });
+  const initial = { kinds: 2, free: 3, active: 0, resetting: 0, wrecks: 0, taken: 0, returned: 0, reused: 0, peak: 0 };
+  assert.deepEqual(pool.inventory(), initial);
+  const spec = { id: 'first' }, a = pool.take(spec), b = pool.take(spec);
+  assert.equal(pool.take(spec), undefined);
+  wrecks.push(a);
+  pool.collect();
+  const held = { ...initial, free: 2, active: 1, resetting: 1, wrecks: 1, taken: 2, returned: 1, peak: 2 };
+  assert.deepEqual(pool.inventory(), held);
+  assert.equal(pool.take(spec), b);
+  assert.deepEqual(pool.inventory(), { ...held, free: 1, active: 2, resetting: 0, taken: 3, reused: 1 });
+  wrecks.length = 0;
+  pool.collect();
+  pool.collect();
+  assert.deepEqual(pool.inventory(), { ...initial, resetting: 2, taken: 3, returned: 3, reused: 1, peak: 2 });
+});
+
 test('첫 출격과 반납 순서를 보존하고 한 번에 한 사본만 준비한다. 즉시 재요청하면 그 자리에서 준비한다', () => {
   const { pool, owner, kinds, calls } = stock({ first: 7, second: 8 });
   const a = { id: 'first' }, b = { id: 'second' };

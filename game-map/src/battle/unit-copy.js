@@ -196,6 +196,8 @@ export function copyOf(unit, layer) {
 /** 반납 순서와 가용 수는 그대로 두고, 사본 하나씩 다음 출격에 대비한다. */
 export function recycleCopies(kinds, owner, enemies, wrecks, debris) {
   const waiting = new Set();
+  const issued = new WeakSet();
+  let taken = 0, returned = 0, reused = 0, peak = 0;
   function prepare(copy) {
     copy.renew();
     waiting.delete(copy);
@@ -210,12 +212,20 @@ export function recycleCopies(kinds, owner, enemies, wrecks, debris) {
     return debris.some(piece => piece.mesh === root || turretGrp && piece.mesh === turretGrp || shadowMesh && piece.mesh === shadowMesh);
   }
   return {
+    // 숫자만 내보낸다. 검사가 끝난 뒤에도 사본이나 분리된 부품을 붙잡지 않는다.
+    inventory() {
+      let free = 0, held = 0;
+      for (const kind of kinds.values()) free += kind.free.length;
+      for (const wreck of wrecks) if (owner.has(wreck.root)) held++;
+      return { kinds: kinds.size, free, active: owner.size, resetting: waiting.size, wrecks: held, taken, returned, reused, peak };
+    },
     collect() {
       for (const [root, copy] of owner) {
         if (retained(copy.made)) continue;
         owner.delete(root);
         kinds.get(copy.made.spec.id).free.push(copy);
         waiting.add(copy);
+        returned++;
       }
     },
     prepareOne() {
@@ -229,6 +239,10 @@ export function recycleCopies(kinds, owner, enemies, wrecks, debris) {
       if (waiting.has(copy)) prepare(copy);
       free.pop();
       owner.set(copy.made.root, copy);
+      taken++;
+      if (issued.has(copy)) reused++;
+      else issued.add(copy);
+      peak = Math.max(peak, owner.size);
       return copy.made;
     },
     // 잠시 화면을 바꿀 때는 소유자를 유지한다. 지도를 닫을 때만 이 전투가 남긴 물체를 걷는다.

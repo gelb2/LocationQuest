@@ -4,6 +4,7 @@ import long from '../../game-map/src/battle/argos-long.json' with { type: 'json'
 import { inspectRoad, watchRoad } from './route-memory.mjs';
 import { watchLap } from './route-session.mjs';
 import { watchSurface } from './route-surface.mjs';
+import { checkPools, watchPools } from './route-pools.mjs';
 
 const origin = 'euljiro_3ga', hongdae = 'hongdae_daeheung', final = 'sillim_dong';
 const routes = {
@@ -147,7 +148,7 @@ async function snapshot(page, recorded) {
     return {
       clock: f.clock, tick: f.tick, x: b.view.tank.x, z: b.view.tank.z, driven: f.stats.driven,
       plan: b.navigation.activePlan, frame: b.renderer.info.render.frame,
-      memory: { ...b.renderer.info.memory, programs: b.renderer.info.programs?.length,
+      memory: { ...b.renderer.info.memory, ...window.lapPools(), programs: b.renderer.info.programs?.length,
         tiles: f.tiles?.size, built: f.tiles && [...f.tiles.values()].filter(t => t.state === 'built').length },
       stops: f.navigation.stops.map(stop => stop.id), scans: story?.scanned, chapters: story?.chapters,
       loops: story?.loops, count: run?.count, visits: run?.visits, early: story?.early,
@@ -164,6 +165,7 @@ async function snapshot(page, recorded) {
 }
 
 function live(row) {
+  checkPools(row.memory);
   assert.deepEqual(row.errors, []);
   assert.equal(row.lost, false);
   assert.equal(row.trail.fault, null, JSON.stringify(row.trail.fault));
@@ -252,6 +254,7 @@ async function run({ page, start, record, capture, position }, route) {
   await page.addInitScript(observe);
   await start('/?debug&seed=2');
   await waitForFlight(page);
+  await page.evaluate(watchPools);
   await page.evaluate(watchStops, routes[next].slice(1));
   await page.locator('[data-entry=battle]').click();
   const plan = page.locator('.argos-operation');
@@ -342,6 +345,7 @@ async function run({ page, start, record, capture, position }, route) {
           assert.deepEqual(last.chapters, departed.chapters);
           assert.deepEqual(last.trail.events.slice(0, departed.trail.events.length), departed.trail.events, '이전 회차 기록 변경');
           nextDrive(last, routes[next].slice(1), departed);
+          checkPools(last.memory, true);
           record('다음 회차 300m 주행', last);
           return;
         }
