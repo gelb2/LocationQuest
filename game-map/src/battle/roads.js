@@ -119,7 +119,7 @@ export function wireRoads(world, worker, resumeWave) {
   const entry = { near: 120, far: 190, route: 520 };
   // 무리가 한꺼번에 나오면 그 프레임에 모형과 그림자를 처음 그리는 일이 몰린다. 한 기씩 이 간격(초)으로 내보낸다.
   const between = .05;
-  const turnRate = { heavy: .9, light: 1.5 }, lane = { heavy: 2.2, light: 1.4 }, spacing = 9;
+  const turnRate = { heavy: .9, light: 1.5 }, lane = { heavy: 2.2, light: 1.4 }, spacing = 9, airSpeed = 4;
   const trace = field.spawnTrace;
   const waves = waveQueue(number => {
     const at = trace && performance.now(), groups = waveRoster(fleet, field.seed, number);
@@ -423,9 +423,11 @@ export function wireRoads(world, worker, resumeWave) {
     for (let i = 0; i < 8; i++) spawnSprite({ pos: e.root.position, vel: _tmpSpray.set((Math.random() - .5) * 9, 1.5 + Math.random() * 2, (Math.random() - .5) * 9), color: 0x8a857e, size0: 1.6, size1: 6, life: 1.5, drag: .92, grav: .5, opacity: .5, useCloud: true });
   }
 
-  // 뒤로 처지거나 멀어진 적은 주포가 닿는 자리에 들 때까지 평소의 세 배 속도로, 멈추지 않고 쫓아온다.
-  const chaseSpeed = 3, frontLimit = Math.cos(front);
-  function pace(p) {
+  // 뒤로 처지거나 멀어진 적은 주포가 닿는 자리에 들 때까지 우리 전차 최고 속도의 1.5배로, 멈추지 않고 쫓아온다.
+  // 배율은 유닛의 평소 속도마다 다르고 세 배보다 작아지지 않는다.
+  const frontLimit = Math.cos(front);
+  function pace(p, own) {
+    const chaseSpeed = Math.max(3, 1.5 * late.steeringPolicy.maxFwd / own);
     const dx = p.x - tankRoot.position.x, dz = p.z - tankRoot.position.z, away = Math.hypot(dx, dz);
     if (away > FCS_SPECS.main.maxRange) return chaseSpeed;
     if (field.driven()) return 1;
@@ -433,11 +435,11 @@ export function wireRoads(world, worker, resumeWave) {
     return dx * Math.sin(yaw) + dz * Math.cos(yaw) < frontLimit * away ? chaseSpeed : 1;
   }
   field.moveEnemy = (e, dt, ts) => {
-    const p = e.root.position, tank = tankRoot.position, fast = e.pace = pace(p);
+    const p = e.root.position, tank = tankRoot.position, own = e.kind === 'air' ? airSpeed : e.speed ?? 2, fast = e.pace = pace(p, own);
     if (e.kind === 'air') {
       if (e.stationary) return 0;
       // 원본처럼 원을 돌되, 원을 원본 거리까지 좁히고 중심이 탱크를 따라간다. 지붕보다 8m 위를 지킨다.
-      const dx = tank.x - e.anchorX, dz = tank.z - e.anchorZ, away = Math.hypot(dx, dz), shift = Math.min(away, 4 * fast * dt);
+      const dx = tank.x - e.anchorX, dz = tank.z - e.anchorZ, away = Math.hypot(dx, dz), shift = Math.min(away, own * fast * dt);
       if (away > 12) { e.anchorX += dx / away * shift; e.anchorZ += dz / away * shift; }
       if (e.orbitGoal) e.orbitDist += Math.max(-6 * dt, Math.min(0, e.orbitGoal - e.orbitDist));
       e.orbitAng += e.orbitSpd * fast * dt;
@@ -481,7 +483,7 @@ export function wireRoads(world, worker, resumeWave) {
     if (front) { nav.wait += dt; if (nav.wait > 6) { nav.wait = 0; nav.pass = field.clock + 5; } return stop(); }
     nav.wait = 0;
     e.root.rotation.y += THREE.MathUtils.clamp(err, -rate, rate);
-    const speed = (e.speed ?? 2) * fast * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
+    const speed = own * fast * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
     if (field.water(nx, nz) === 1 && !field.deckAt(nx, nz, p.y + .5)) return stop();
     for (const b of field.cellOf(nx, nz)) if (!b.isDeck && b.state === 'intact' && field.gap(b, nx, nz) === 0) { nav.path = null; nav.at = field.clock - 2; return 0; }
     p.x = nx; p.z = nz;
