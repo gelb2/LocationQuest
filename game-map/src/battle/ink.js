@@ -3,7 +3,7 @@
 // 좌표와 굵기는 화면(CSS) 단위다. 자리는 읽을 때 한 번 잡고 전투마다 다시 쓴다.
 import * as T from 'three';
 
-const most = 900, stride = 12, line = 0, clipped = 1, filled = 2, boxMost = 6;
+const most = 900, stride = 12, line = 0, clipped = 1, filled = 2, shade = 3, boxMost = 6;
 const data = new Float32Array(most * stride);
 const buffer = new T.InstancedInterleavedBuffer(data, stride).setUsage(T.DynamicDrawUsage);
 const range = { start: 0, count: 0 }, size = new T.Vector2(), camera = new T.Camera();
@@ -33,6 +33,12 @@ float side(vec2 a, vec2 b) { return (b.x - a.x) * (at.y - a.y) - (b.y - a.y) * (
 void main() {
   float d = min(from(vab.xy, vab.zw), from(vab.zw, vcd.xy));
   vec3 color = vtint.rgb;
+  if (vcd.w > 2.5) {
+    // 글자가 놓이는 위아래의 그늘. 표시는 그늘 위에 그린다.
+    float y = at.y / vab.w;
+    gl_FragColor = vec4(color, y < .09 ? mix(.878, .4, y / .09) : y < .28 ? mix(.4, 0., (y - .09) / .19) : max(0., (y - .76) / .24) * .761);
+    return;
+  }
   if (vcd.w > 1.5) {
     d = min(d, from(vcd.xy, vab.xy));
     float a = side(vab.xy, vab.zw), b = side(vab.zw, vcd.xy), c = side(vcd.xy, vab.xy);
@@ -59,7 +65,11 @@ function put(ax, ay, bx, by, cx, cy, kind) {
 }
 export const ink = {
   mesh, data, get count() { return n; },
-  begin(width, height) { n = 0; material.uniforms.view.value.set(width, height); },
+  begin(width, height) {
+    n = 0; material.uniforms.view.value.set(width, height);
+    this.pen('#0a0d0c', 0);
+    put(0, 0, width, height, 0, 0, shade);
+  },
   /** 글자 창 뒤로 지나가는 선은 그 부분을 비운다. */
   clip(rects) {
     let i = 0;

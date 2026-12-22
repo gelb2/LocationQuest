@@ -48,11 +48,12 @@ test('표적 테두리와 화살표를 화면 단위로 적고 로그·뉴스 �
   assert.deepEqual(uniforms.boxes.value.slice(0, 2).map(box => box.toArray()), [[24, 24, 464, 402], [476, 24, 905, 127]]);
   ink.pen('#ffa633', 2, .6, 1.5);
   ink.bend(10, 20, 10, 12, 18, 12);
-  assert.deepEqual(row(0), [15, 30, 15, 18, 27, 18, 1.5, 1, 1, .65, .2, .6]);
+  assert.deepEqual(row(0).slice(0, 8), [0, 0, 1330, 780, 0, 0, 0, 3]);
+  assert.deepEqual(row(1), [15, 30, 15, 18, 27, 18, 1.5, 1, 1, .65, .2, .6]);
   ink.pen('#33ff33', 2);
   traceArrow(wedge, 100, 100, 0, 10);
-  assert.deepEqual(row(1), [100, 100, 90.9, 95.86, 90.9, 104.14, 1, 2, .2, 1, .2, 1]);
-  assert.equal(ink.count, 2);
+  assert.deepEqual(row(2), [100, 100, 90.9, 95.86, 90.9, 104.14, 1, 2, .2, 1, .2, 1]);
+  assert.equal(ink.count, 3);
   for (let i = 0; i < 2000; i++) ink.bend(0, 0, 1, 1, 2, 2);
   assert.equal(ink.count, 900);
   ink.hide();
