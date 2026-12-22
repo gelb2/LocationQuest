@@ -172,3 +172,57 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::a
 @media (width <= 920px) {
   #battle-hints { flex-direction: column; gap: 4px; }
 }
+
+/* 전차 위 말풍선: 지도의 전차 스티커와 같은 종이·먹색을 쓴다. */
+#argos-talk {
+  --paper: #fff6e6; --ink: #3a2a4d; --name: #d8447c;
+  position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform;
+  width: max-content; max-width: min(410px, 100vw - 24px); padding: 0 0 15px 20px; box-sizing: border-box;
+  color: var(--ink); text-shadow: none;
+}
+#argos-talk[hidden] { display: none; }
+#battle-hud:has(#argos-archive:not([hidden])) #argos-talk { visibility: hidden; }
+#argos-talk[data-who=sys] { --paper: #dcf8ec; --name: #167a5f; }
+#argos-talk[data-who=other] { --paper: #ece4fb; --name: #6a4bb0; }
+#argos-talk[data-who=self] { --paper: #ffe3ee; }
+#argos-talk canvas {
+  position: absolute; left: -8px; top: -20px; z-index: 1; width: 52px; height: 52px; rotate: -10deg;
+}
+.talk-paper {
+  position: relative; padding: 8px 16px 12px 32px; background: var(--paper);
+  border: 2.5px solid var(--ink); border-radius: 20px 22px 21px 18px; box-shadow: 0 5px 0 #0004;
+  font: 700 17px/1.45 ui-rounded, 'SF Pro Rounded', 'Apple SD Gothic Neo', system-ui, sans-serif;
+}
+.talk-paper::after {
+  content: ''; position: absolute; left: calc(var(--talk-tail, 50%) - 29px); bottom: -10.5px; width: 16px; height: 16px;
+  background: var(--paper); border: solid var(--ink); border-width: 0 2.5px 2.5px 0; border-bottom-right-radius: 5px; transform: rotate(45deg) skew(8deg, 8deg);
+}
+.talk-title span { white-space: nowrap; }
+.talk-title { display: flex; align-items: center; gap: 10px; font: 600 10.5px/1.5 ui-monospace, SFMono-Regular, monospace; opacity: .72; }
+.talk-title i { display: flex; gap: 4px; margin-left: auto; }
+.talk-title u { width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--ink); box-sizing: border-box; }
+.talk-title u[data-read] { background: var(--ink); }
+#argos-talk p { margin: 2px 0 0; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+#argos-talk b { margin-right: 8px; font-size: .74em; font-weight: 800; letter-spacing: .03em; color: var(--name); }
+#argos-talk b:empty { display: none; }
+.talk-rest { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  #argos-talk[data-beat='0'] .talk-paper { animation: talk-pop-a 220ms cubic-bezier(.3, 1.7, .5, 1); }
+  #argos-talk[data-beat='1'] .talk-paper { animation: talk-pop-b 220ms cubic-bezier(.3, 1.7, .5, 1); }
+  #argos-talk[data-beat='0'] canvas { animation: talk-nod-a 420ms ease-out; }
+  #argos-talk[data-beat='1'] canvas { animation: talk-nod-b 420ms ease-out; }
+}
+@keyframes talk-pop-a { from { scale: .92; } }
+@keyframes talk-pop-b { from { scale: .92; } }
+@keyframes talk-nod-a { 35% { rotate: 7deg; translate: 0 -4px; } }
+@keyframes talk-nod-b { 35% { rotate: -20deg; translate: 0 -4px; } }
+body[data-battle][data-device=phone] #argos-talk { max-width: min(330px, 100vw - 24px); }
+body[data-battle][data-device=phone] #argos-talk canvas { width: 44px; height: 44px; }
+body[data-battle][data-device=phone] .talk-paper { padding: 6px 13px 9px 27px; font-size: 14.5px; }
+body[data-battle][data-device=phone] .talk-title { font-size: 8.5px; gap: 6px; }
+body[data-battle][data-device=phone] .talk-title u { width: 5px; height: 5px; }
+#battle-hud:has(#battle-command[data-paused]) #argos-talk { visibility: hidden; }
+#argos-archive .argos-preface { grid-column: 1 / -1; margin: 0; max-width: 62ch; color: #f3d9b8; word-break: keep-all; }
+#argos-archive .argos-preface[hidden] { display: none; }
+@media (width <= 520px) { #argos-archive .argos-sections { justify-content: space-between; gap: 8px; } }
+@media (height <= 460px) { #argos-archive .argos-preface { font-size: 11px; line-height: 1.4; } }

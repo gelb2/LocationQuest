@@ -88,7 +88,7 @@ async function waitForBroadcastEnd(page, touch = false) {
 export function checkJournal(saved) {
   const first = radio.timedGlobalNews[0];
   assert.equal(saved?.version, 1, '열람 기록 저장 누락');
-  assert.ok(saved.radio.includes(first.channel + '\n' + first.ticker), '워싱턴 방송 저장 누락');
+  assert.ok(saved.news.includes(first.channel + '\n' + first.ticker), '워싱턴 방송 저장 누락');
   assert.ok(saved.log.some(line => line.includes('ROUTE_SELECTED')), '작전 로그 저장 누락');
 }
 
@@ -140,7 +140,7 @@ async function run({ page, start, record, capture }) {
   const scroll = panel.locator('.argos-page');
   const offset = await scroll.evaluate(n => { n.scrollTop = 132; return n.scrollTop; });
   assert.ok(offset > 0);
-  await selectSection(page, 'radio');
+  await selectSection(page, 'news');
   assert.match(await read(), /워싱턴/);
   await capture('radio');
   await selectSection(page, 'log');
@@ -164,7 +164,7 @@ async function run({ page, start, record, capture }) {
   assert.equal(await chapters.inputValue(), '2');
   const after = await scroll.evaluate(n => n.scrollTop);
   assert.ok(Math.abs(offset - after) <= 1);
-  await selectSection(page, 'radio');
+  await selectSection(page, 'news');
   assert.match(await read(), /워싱턴/);
   await selectSection(page, 'log');
   assert.match(await read(), /ROUTE_SELECTED/);
@@ -176,7 +176,7 @@ async function run({ page, start, record, capture }) {
   await panel.getByRole('button', { name: '닫기' }).click();
   await panel.waitFor({ state: 'hidden' });
 }
-export const journal = { id: 'journal', title: '일반 접속에서 뉴스·무전과 작전 로그, 읽던 장 다시 열기',
+export const journal = { id: 'journal', title: '일반 접속에서 뉴스와 작전 로그, 읽던 장 다시 열기',
   conditions: { width: 1330, height: 780, rate: 1 }, run };
 
 async function tapJournal({ page, start, record, capture }) {
@@ -203,7 +203,7 @@ async function tapJournal({ page, start, record, capture }) {
     assert.ok(rect.width >= 44 && rect.height >= 44 && !rect.overlap.length);
     await button.tap();
     await savedJournal(page);
-    await selectSection(page, 'radio', true);
+    await selectSection(page, 'news', true);
     assert.match(await panel.locator('.argos-page').innerText(), /워싱턴/);
     assert.ok(await panel.evaluate(n => n.scrollWidth <= n.clientWidth));
     await capture(shot);

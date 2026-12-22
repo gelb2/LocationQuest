@@ -10,7 +10,7 @@ const prefix = 'lq:argos-';
 const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
 const obstruction = '> PATH_OBSTRUCTION: STRUCTURE -> DEMOLISH';
 
-export function openArgos({ field, library, frame, city, query, position, gunPitch, random }) {
+export function openArgos({ covered = () => false, field, library, frame, city, query, position, gunPitch, random }) {
   const scope = new AbortController(), { signal } = scope;
   const sound = transitAudio(library);
   const view = argosHud(sound.radio);
@@ -92,7 +92,7 @@ export function openArgos({ field, library, frame, city, query, position, gunPit
     },
     checkpoint,
     pause() { last = undefined; sound.pause(); },
-    stop() { started = false; last = undefined; sound.stop(); archive.close(); checkpoint(); impact.reset(); clearImpact(); },
+    stop() { started = false; last = undefined; sound.stop(); archive.close(); checkpoint(); argos.hush(); impact.reset(); clearImpact(); },
     step(now, rate = 1) {
       if (!started) return;
       if (last !== undefined) elapsed += (now - last) * rate;
@@ -109,9 +109,11 @@ export function openArgos({ field, library, frame, city, query, position, gunPit
       const wet = field.ford.wet && !field.deckAt(position.x, position.z, position.y + .3);
       sound.step(wet);
       impact.finish(field.clock);
-      argos.step(elapsed);
+      argos.step(elapsed, field.readingArchive || covered());
     },
-    dispose() { sound.stop(); clearImpact(); checkpoint(); scope.abort(); field.argos = undefined; field.readingArchive = false; },
+    /** 카메라가 정해진 뒤 말풍선을 전차 위로 옮긴다. */
+    follow(camera) { if (started) view.follow(camera, position); },
+    dispose() { sound.stop(); clearImpact(); checkpoint(); scope.abort(); view.dispose(); field.argos = undefined; field.readingArchive = false; },
     test: {
       place(id, phase) { emit('place', { id, tier: places.get(id)?.tier, phase }); },
       approachSillim: argos.approachSillim,

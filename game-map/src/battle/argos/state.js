@@ -5,6 +5,7 @@ import { epsg5186 } from '../../mapped/tile-index.js';
 import { reconCopy } from './recon-copy.js';
 import { numberedVisits, secondVisit } from './euljiro-copy.js';
 import { nameReplies } from './name-copy.js';
+import { splitTalk, talkRecord, talkTrack } from './talk.js';
 
 export const places = new Map(log.nodes.map(node => [node.id, node]));
 const sillim = 'sillim_dong', park = 'han_river_park', [euljiro, hongdae] = log.nodes.map(node => node.id);
@@ -92,7 +93,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   let boot, bootAt = Infinity, silenced = false;
   let insideRecon = false, reconQueued = false;
   let euljiroLog, euljiroRound = -1, waitingRoutes = [];
-  let hostileBatch;
+  let hostileBatch, talkedAt;
+  const talk = talkTrack(view);
   const canFinish = () => state.scanned.has(euljiro) && state.scanned.has(hongdae);
 
   function addChapter(number, announce = true) {
@@ -295,17 +297,27 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       return item;
     }
   }
+  /** 왼쪽 로그가 조각이 있던 줄까지 오면 말풍선 차례에 넣는다. 기다리는 동안 창을 닫아도 기록에는 남는다. */
+  function openTalks(item) {
+    while (item.talks[0]?.at <= item.index) {
+      const found = item.talks.shift();
+      talk.push(found);
+      view.record?.('talk', talkRecord(found));
+    }
+  }
   function stepLog() {
     if (!activeLog) {
       if (boot && now < bootAt) return;
       const item = takeLog();
       if (!item) return;
-      const count = item.lines.reduce((sum, line) => sum + (line.startsWith('[') ? 0 : 1), 0);
+      const { log: lines, talks } = splitTalk(item.lines);
+      const count = lines.reduce((sum, line) => sum + (line.startsWith('[') ? 0 : 1), 0);
       const each = item.duration ? item.duration / Math.max(1, count) : 575;
-      activeLog = { ...item, index: 0, each, at: now, shown: -1 };
+      activeLog = { ...item, lines, talks, index: 0, each, at: now, shown: -1 };
       view.logOpen();
     }
     const item = activeLog;
+    openTalks(item);
     while (item.index < item.lines.length) {
       const line = item.lines[item.index];
       if (item.shown === -1) view.logLine(item.combat);
@@ -323,9 +335,10 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       item.at += duration;
       item.shown = -1;
       item.track = undefined;
+      openTalks(item);
     }
     view.logClose(item.cursor);
-    view.record?.('log', item.lines.join('\n'));
+    if (item.lines.length) view.record?.('log', item.lines.join('\n'));
     activeLog = undefined;
     item.done?.();
     if (item.place && hostileBatch && !logs.some(next => next.place)) flushHostiles();
@@ -420,6 +433,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       here.clear();
       activeLog = euljiroLog = undefined; waitingRoutes = [];
       logs.length = memories.length = 0;
+      talk.clear();
       pendingReboot = reconQueued = insideRecon = false; lastSillim = -1;
       waterSeen.clear();
       if (fresh) {
@@ -445,6 +459,12 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         persist();
       }
     },
-    step(time) { now = time; stepRadio(); stepLog(); },
+    /** reading 이면 화면을 덮은 글을 읽는 중이라 말풍선은 그 줄에서 기다린다. */
+    step(time, reading = false) {
+      now = time; stepRadio(); stepLog();
+      talk.step(reading || talkedAt === undefined ? 0 : time - talkedAt);
+      talkedAt = time;
+    },
+    hush: talk.clear,
   };
 }

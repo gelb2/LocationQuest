@@ -72,6 +72,6 @@ test('정식 저장 후 방송 원문·채널·작전 로그를 모두 확인한
   records.flush();
   const saved = JSON.parse(disk.get('lq:argos-journal'));
   checkJournal(saved);
-  assert.throws(() => checkJournal({ ...saved, radio: ['워싱턴'] }), /방송 저장 누락/);
+  assert.throws(() => checkJournal({ ...saved, news: ['워싱턴'] }), /방송 저장 누락/);
   assert.throws(() => checkJournal({ ...saved, log: [] }), /작전 로그 저장 누락/);
 });
