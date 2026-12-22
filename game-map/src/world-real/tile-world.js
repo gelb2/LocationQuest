@@ -99,10 +99,12 @@ import { jongnoInTile } from './jongno/here.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
-export const tileSlots = 16;
+// 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 안개가 짙어지기 시작하는 440m까지만 조각을 올리고 그 너머는 도시 전체의 먼 모습이 메운다.
+const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
+export const tileSlots = touch ? 9 : 16;
 
 // Tiles whose square comes this near where the camera looks are built; those this near where it is heading are fetched first.
-const needed = 820, heading = 1.6, kept = 1500, fetching = 3;
+const needed = touch ? 440 : 820, heading = 1.6, kept = touch ? 700 : 1500, fetching = 3;
 const maskTexels = 512, planTexels = 1024;
 // The four tiles nearest a close camera get a plan twice as fine, as fine as a region's near its photo points.
 const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200, fineRest = 500, fineQuiet = 1500;
@@ -1776,6 +1778,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     cover,
     collection: collection.counts,
+    /** 로딩이 남긴 쓰레기를 장면을 열기 전에 비운다. */
+    settleMemory: () => touch ? collection.whole() : undefined,
     update(seconds, camera, reduced, target, casting, battleView) {
       retire.advance();
       collection.advance(battleView ? performance.now() : undefined);

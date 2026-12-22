@@ -39,6 +39,14 @@ export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 
       if (old.left >= whole) call(old);
       if (++young.left >= short) call(young);
     },
+    /** 로딩 화면에서 힙 전체 수거를 한 번 불러내고 끝날 때까지 기다린다. 로딩이 쓰고 버린 배열을 장면을 열기 전에 비운다. */
+    async whole(frame = () => new Promise(resolve => requestAnimationFrame(resolve)), tries = most) {
+      if (!registry) return;
+      const before = counts.whole;
+      old.held = undefined;
+      call(old);
+      while (tries-- && old.calling && counts.whole === before) { this.advance(); await frame(); }
+    },
     /** 프레임마다 한 번 부른다. 전투에서는 지금 시각 `now` 를 준다. 조각이 바뀌지 않아도 적과 탄이 자료를 만든다. */
     advance(now) {
       if (!registry) return;
