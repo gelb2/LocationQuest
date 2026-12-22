@@ -1,5 +1,5 @@
 // 정본: [선로](../../../design/GRAPHICS-RENDERING-CANON.md#선로)
-import { recordsOf } from './street-records-of.js';
+import { coversRoad, recordsOf } from './street-records-of.js';
 import { areaIndex } from './area-index.js';
 import { containsPoint } from './polygon-coverage.js';
 
@@ -11,7 +11,7 @@ const known = new WeakMap();
  */
 export function recordedWorks(data) {
   if (known.has(data)) return known.get(data);
-  const works = (recordsOf(data)).filter(row => row.ring?.length > 3 && (row.role === 'station_area' || row.role === 'tunnel_area' && Number(row.attrs?.HEIG) > 0)), ids = new Set();
+  const works = (recordsOf(data)).filter(row => row.ring?.length > 3 && (row.role === 'station_area' || coversRoad(row))), ids = new Set();
   known.set(data, ids);
   if (!works.length) return ids;
   const at = areaIndex(works.map(row => ({ ring: row.ring, holes: row.holes ?? [] })));

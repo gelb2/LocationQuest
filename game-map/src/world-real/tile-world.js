@@ -18,6 +18,7 @@ import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
+import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
@@ -478,6 +479,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // What the viaducts carry is taken off the ground before anything reads the streets (tools/geography/viaducts.py).
       const viaducts = bridgeFiles.loadViaducts(tile.id);
       if (viaducts) withViaducts(data, viaducts);
+      data.tunnels = true;
+      data.tunnelPaving = bridgeFiles.loadTunnelPaving(tile.id);
+      withTunnels(data, data.tunnelPaving);
       // A view that opens on the summit tower keeps the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
       if (opensOnTower) {
         const [east, south] = data.manifest.anchor;
@@ -489,7 +493,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (Object.keys(tile.entries).length) markRidges(data);
     }
     if (battle && seoulCity) { const away = new Set(battle.overRoad(data)); tile.unbuilt = [...away]; data.structures.buildings = data.structures.buildings.filter(({ id }) => !away.has(id)); }
-    const { plain, terminal, frontage, roadAt, terrainAt, approach } = tileGrounds(data);
+    const { plain, terminal, frontage, roadAt, terrainAt, uncut, approach } = tileGrounds(data);
     // The ground inside the water mask gives way above this. A lake or river of the stream records lies at its own shore, which may lie below the tile's river level.
     const levels = wideLevels(data);
     slot.waterY.value = Math.min(data.elevation.waterY, ...data.surface.water.filter(isWide).flatMap(item => [item.point, ...item.ring].map(([x, z]) => levels(item)(x, z) - .6)));
@@ -758,6 +762,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
         // The roof gardens and plaza trees of a parts model (partsModel's `trees`, in model coordinates: the building's base is added).
         for (const { item, made } of tile.partModels) for (const tree of made.trees ?? []) rows.push({ ...tree, y: tree.y + item.baseY });
+        // The trees of the hill do not stand in the cutting under the earth of a tunnel mouth.
+        if (approach.cut) for (let at = rows.length; at--;) if (approach.cut(rows[at].x, rows[at].z)) rows.splice(at, 1);
         // No crown grows through a viaduct.
         for (let at = rows.length; at--;) { const row = rows[at], under = deckOver(row.x, row.z); if (under !== undefined && under < row.y + row.height + .4) rows.splice(at, 1); }
         shadeRows(rows, relief);
@@ -811,7 +817,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // A long line belongs to the tile that holds its middle and may run on over the next one, whose ground it then stands on.
       group => wallSteps(group, data.street.fences, (x, z) => inside(x, z) ? roadAt(x, z) : roadAcross(x + tile.offset[0], z + tile.offset[1]), data.street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge, sloped: city?.id === 'seoul' }, taken),
       group => railSteps(group, tile.rails),
-      function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
+      function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, bare: uncut, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
       group => roadTexts(group, data, roadAt),
       function* (group) {
         const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt, battle && ((routes, cars, kindOf) => battle.drive?.(tile, routes, cars, kindOf)));
