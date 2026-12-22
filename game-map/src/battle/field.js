@@ -99,11 +99,11 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
     const body = field.waterBody(x, z);
     return body && !field.deckAt(x, z, y) ? body : 0;
   };
-  function waterUnder(x, z, y) {
+  function waterUnder(x, z, y, yaw = tankRoot.rotation.y) {
     if (field.deckAt(x, z, y)) return 0;
     let wet = waterAt(x, z, y);
     if (wet === 2) return wet;
-    const sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y);
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
     for (const [lx, lz] of feet) {
       const a = x + lx * cos + lz * sin, b = z - lx * sin + lz * cos;
       wet = Math.max(wet, waterAt(a, b, y));
@@ -111,6 +111,19 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
     }
     return wet;
   }
+  /** 차체를 `yaw` 로 돌려 곧장 갈 때 한강에 빠지지 않는 거리. */
+  field.clearRun = (yaw, most) => {
+    const p = tankRoot.position, sin = Math.sin(yaw), cos = Math.cos(yaw);
+    let y = p.y, run = 0;
+    // 상판이 갈라지는 틈은 발밑에서 바로 시작한다. 첫 걸음을 짧게 본다.
+    for (let d = .1; d <= most; d += d < 1 ? .9 : 1) {
+      const x = p.x + d * sin, z = p.z + d * cos;
+      if (!field.ready2(x, z) || waterUnder(x, z, y, yaw) === 2) break;
+      y = field.height(x, z, y + 1);
+      run = d;
+    }
+    return run;
+  };
   field.tankSpeed = () => wetAhead || ford.phase > 0 ? fordSpeed : 1;
   field.fordHeight = (land, dt) => {
     const p = tankRoot.position, wet = fordDepthAt(field, p.x, p.z, p.y) > 0;

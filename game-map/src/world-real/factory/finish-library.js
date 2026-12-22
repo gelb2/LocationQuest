@@ -3,20 +3,22 @@
 import { fetchAgain } from '../../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { dropOnUpload } from '../../webgl-resources.js';
+import { pictureRatio } from '../picture-size.js';
 
 async function pixels(url) {
   const response = await fetchAgain(url);
   if (!response.ok) throw new Error('마감 텍스처를 열 수 없습니다: ' + url);
   const bitmap = await createImageBitmap(await response.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(bitmap, 0, 0);
+  const canvas = new OffscreenCanvas(bitmap.width * pictureRatio, bitmap.height * pictureRatio), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
 /** { colorArray, dataArray, grime, tileSize, mean, ids, layerOf }. base는 'assets/facades/'가 있는 주소. */
 export async function loadFinishLibrary(base = import.meta.env.BASE_URL + 'assets/facades/', { anisotropy = 8 } = {}) {
-  const manifest = await (await fetchAgain(base + 'finishes.json')).json(), size = manifest.size, layer = size * size * 4, count = manifest.finishes.length;
+  const manifest = await (await fetchAgain(base + 'finishes.json')).json(), size = manifest.size * pictureRatio, layer = size * size * 4, count = manifest.finishes.length;
   let color = new Uint8Array(layer * count), data = new Uint8Array(layer * count);
   await Promise.all(manifest.finishes.map(async ({ layer: index, color: c, data: d, extra: e }) => {
     const [pc, pd, pe] = await Promise.all([pixels(base + c.file), pixels(base + d.file), pixels(base + e.file)]);

@@ -76,3 +76,15 @@ test('미리 준비하는 재질에는 가림 처리가 한 번만 붙고, 외�
   }
   cover.dispose();
 });
+
+test('한 묶음을 나눈 조각들은 건물 번호표를 한 벌만 쓴다', () => {
+  const material = new MeshStandardMaterial(), tile = {}, cover = cameraOcclusion(undefined, new Set([material]));
+  const position = new Float32BufferAttribute(new Float32Array(18), 3), owners = [['a', 0, 3], ['b', 3, 3]];
+  const piece = at => { const geometry = new BufferGeometry().setAttribute('position', at); geometry.userData.owners = owners; return new Mesh(geometry, material); };
+  const one = piece(position), two = piece(position), other = piece(position.clone());
+  for (const mesh of [one, two, other]) cover.add(mesh, false, tile);
+  assert.equal(one.geometry.attributes.coverOwner, two.geometry.attributes.coverOwner);
+  assert.notEqual(one.geometry.attributes.coverOwner, other.geometry.attributes.coverOwner, '버텍스가 다르면 번호표도 따로다');
+  assert.deepEqual([...two.geometry.attributes.coverOwner.array], [...'aaabbb'].map(id => tile.coverOwners.get(id)));
+  cover.dispose();
+});

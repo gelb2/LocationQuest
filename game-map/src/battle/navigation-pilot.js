@@ -3,14 +3,14 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { wrap } from './driving.js';
-import { avoidBlock, bridgePoint, drivenTrail, nearerNode } from './bridge-route.js';
+import { avoidBlock, bridgePoint, clearWay, drivenTrail, nearerNode } from './bridge-route.js';
 
 export function navigationPilot() {
   const nav = field.navigation, p = tankRoot.position, control = { throttle: 0, steer: 0 };
   const out = (throttle, steer = 0) => { control.throttle = throttle; control.steer = steer; return control; };
   let checked = -Infinity, movedAt = 0, mx = p.x, mz = p.z, pauseUntil = 0, canPause = true;
-  const trail = drivenTrail();
-  let returning = false;
+  const trail = drivenTrail(), aside = [[0, 0]], run = yaw => field.clearRun(yaw, 24);
+  let returning = false, asideX = Infinity, asideZ = Infinity;
   let path, local, cursor, retry = -Infinity, blocker, blocked, fitted = -1;
   function reset() {
     checked = retry = -Infinity; movedAt = field.clock; mx = p.x; mz = p.z;
@@ -84,14 +84,26 @@ export function navigationPilot() {
         field.stats.tankStuck++;
         field.note(shore ? '한강 가장자리에서 다리 진입로 재탐색' : '탱크 20초 동안 3m 못 감', p);
         const back = !returning && trail.retreat(p.x, p.z);
-        if (back) { local = back; cursor = 0; returning = true; movedAt = clock; return out(0); }
+        if (back?.length) { local = back; cursor = 0; returning = true; movedAt = clock; return out(0); }
+        const way = back && shore ? clearWay(run, yaw) : null;
+        if (way !== null) {
+          const metres = run(way) + 5;
+          aside[0][0] = p.x + metres * Math.sin(way); aside[0][1] = p.z + metres * Math.cos(way);
+          local = aside; cursor = 0; returning = true; movedAt = clock;
+          // 막힌 자리를 금지하면 길이 그 바깥에서 시작해 상판 틈을 가로지른다. 처음에는 금지를 풀고 원래 길을 다시 탄다.
+          const first = Math.hypot(p.x - asideX, p.z - asideZ) > 40;
+          asideX = p.x; asideZ = p.z;
+          if (first) { nav.bans.length = 0; return out(0); }
+        }
         avoidBlock(nav.bans, p.x + Math.sin(yaw) * 13 - nav.grid[0], p.z + Math.cos(yaw) * 13 - nav.grid[1], shore);
-        nav.replan(); movedAt = clock;
+        if (way === null) nav.replan();
+        movedAt = clock;
       } else if (!local && ready && !blocked && distance < 125 && distance > 20 && clock > retry && (clock - movedAt > 5 || field.water(p.x + 10 * Math.sin(yaw), p.z + 10 * Math.cos(yaw)) === 1 && !field.deckAt(p.x + 10 * Math.sin(yaw), p.z + 10 * Math.cos(yaw)))) {
         connect(point); retry = clock + 4;
       }
       if (clock < pauseUntil) return out(0);
-      if (Math.abs(turn) > .65) return out(0, Math.sign(turn));
+      // 물가에서 되돌려지면 두 궤도가 함께 느려져 나아가면서는 돌지 못한다. 제자리에서 다 돌고 나간다.
+      if (Math.abs(turn) > (clock - field.shore < .3 ? .06 : .65)) return out(0, Math.sign(turn));
       return out(ready ? 1 : .25, Math.max(-1, Math.min(1, turn * 2.4)));
     },
     heading() {
