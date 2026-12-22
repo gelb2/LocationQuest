@@ -24,7 +24,7 @@ import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
-import { meshFromShell } from './shell-geometry.js';
+import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { prepareNamsanBuildings } from './buildings.js';
 import { buildingSettingsSteps, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles } from '../mapped/building-settings.js';
@@ -45,7 +45,7 @@ import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openi
 import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
-import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, retainTilePlanWorker, slotTextures } from './plan-textures.js';
+import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { tileResources } from './tile-resources.js';
@@ -222,6 +222,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   for (let index = 0; index < (board?.ids.length ?? tileSlots); index++) addSlot();
   const fines = Array.from({ length: fineSlots }, () => ({ textures: slotTextures(fineMask, finePlan, anisotropy), tile: null }));
+  lifetime.defer(() => {
+    for (const slot of [...slots, ...fines]) releasePlanBuffers(slot.textures);
+  });
   lifetime.defer(seoulCity && (openingFlight || battleReady || roams) ? retainTilePlanWorker() : closePlanWorker);
   // What every tile uses stays when a tile goes.
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
@@ -338,42 +341,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
 
   const landmarks = [];
-
-  /** The page lets go of a pooled array once the GPU has the written part. */
-  function dropArray() { this.array = null; }
-  /** Puts a tile's ground, made by the worker, into its slot's own mesh. The slot keeps the GPU buffers, so a new tile reuses them unless it needs more.
-   * The page's copy goes once it is sent and comes back, as large as the buffer, for the next tile. */
-  function groundIn(slot, arrays) {
-    const vertices = arrays.position.length / 3, indices = arrays.index.length;
-    let pooled = slot.groundMesh;
-    if (!pooled || pooled.userData.vertices < vertices || pooled.userData.indices < indices) {
-      pooled?.geometry.dispose();
-      const room = Math.ceil(vertices * 1.25 / 1024) * 1024, indexRoom = Math.ceil(indices * 1.25 / 1024) * 1024, geometry = new THREE.BufferGeometry();
-      for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(room * size), size));
-      geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(indexRoom), 1));
-      geometry.userData.pooled = true;
-      pooled = slot.groundMesh = new THREE.Mesh(geometry, slot.ground.terrain);
-      pooled.receiveShadow = true;
-      pooled.userData = { vertices: room, indices: indexRoom };
-    }
-    const { geometry } = pooled;
-    for (const [name, attribute] of [...Object.entries(geometry.attributes), ['index', geometry.index]]) {
-      attribute.array ??= new (name === 'index' ? Uint32Array : Float32Array)(attribute.count * attribute.itemSize);
-      attribute.array.set(arrays[name]);
-      attribute.clearUpdateRanges();
-      attribute.addUpdateRange(0, arrays[name].length);
-      attribute.onUpload(dropArray);
-      attribute.needsUpdate = true;
-    }
-    geometry.setDrawRange(0, indices);
-    geometry.boundingBox = null;
-    geometry.boundingSphere = null;
-    const box = new THREE.Box3(), at = arrays.position;
-    for (let i = 0; i < at.length; i += 3) box.expandByPoint(new THREE.Vector3(at[i], at[i + 1], at[i + 2]));
-    geometry.boundingBox = box;
-    geometry.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    return pooled;
-  }
 
   /** A building mesh from the worker's arrays, with the material its key names. */
   function shellMesh(shell) {
@@ -935,6 +902,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     slot.groundMesh?.removeFromParent();
     slot.groundMesh?.geometry.dispose();
     slot.groundMesh = undefined;
+    releasePlanBuffers(slot.textures);
   }
 
   /** Gives a tile back its own plan and frees its fine one, whose pictures leave the GPU until another tile is drawn into them. */
@@ -943,6 +911,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (!fine) return;
     fine.tile = null;
     planPictures(fine.textures).forEach(letGo);
+    releasePlanBuffers(fine.textures);
     const { near, textures } = tile.slot;
     Object.assign(near.texture, { value: textures.texture });
     near.paved.value = textures.paved;
@@ -1854,7 +1823,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** What the tiles hold now, for measuring. */
     count: () => ({ tiles: tiles.size, built: [...tiles.values()].filter(tile => tile.state === 'built').length, slots: slots.length, props: props.counts(), propBytes: props.bytes(),
       held: Object.fromEntries([...tiles.values()].map(tile => [tile.id, heldBytes(tile)])),
-      made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(Math.hypot(Math.max(0, Math.abs(tile.offset[0] - eye.x) - half), Math.max(0, Math.abs(tile.offset[1] - eye.z) - half))), state: tile.state, ...tile.made, ground: tile.slot.groundMesh ? (tile.slot.groundMesh.userData.vertices * 11 + tile.slot.groundMesh.userData.indices) * 4 : 0 }])) }),
+      made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(Math.hypot(Math.max(0, Math.abs(tile.offset[0] - eye.x) - half), Math.max(0, Math.abs(tile.offset[1] - eye.z) - half))), state: tile.state, ...tile.made, ground: tile.slot.groundMesh?.userData.bytes ?? 0 }])) }),
     /** Milliseconds spent on each kind of step, in all and the longest single step. */
     timings: () => Object.fromEntries(Object.entries(timings).map(([key, [all, most]]) => [key, [Math.round(all), Math.round(most)]])),
   };

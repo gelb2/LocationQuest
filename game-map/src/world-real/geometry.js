@@ -18,20 +18,35 @@ export const ownership = { on: false, id: undefined };
 const unused = new Map([Float32Array, Int8Array, Uint8Array].map(Type => [Type, new Type(0)]));
 class Growing {
   constructor(Type) { this.Type = Type; this.array = unused.get(Type); this.length = 0; }
+  // 아직 메시나 호출자에게 넘기지 않은 배열만 옮긴다. 한 번 건넨 정점은 다음 묶음을 키워도 유효하다.
+  resize(size) {
+    const { Type, array } = this;
+    if (!this.shared && array.byteLength >= 16384 && typeof array.buffer.transfer === 'function') {
+      this.array = new Type(array.buffer.transfer(size * Type.BYTES_PER_ELEMENT));
+    } else {
+      this.array = new Type(size);
+      if (this.length) this.array.set(array.subarray(0, this.length));
+    }
+    this.shared = false;
+  }
   /** Room for `count` more values. Returns where they go. */
   take(count) {
     const at = this.length;
     if (at + count > this.array.length) {
-      const larger = new this.Type(Math.max(this.array.length * 2 || 1536, at + count));
-      if (at) larger.set(this.array);
-      this.array = larger;
+      this.resize(Math.max(this.array.length * 2 || 1536, at + count));
     }
     this.length += count;
     return at;
   }
-  get view() { return this.array.subarray(0, this.length); }
+  get view() {
+    this.shared = true;
+    return this.array.subarray(0, this.length);
+  }
   /** What has been added, without the room left over. A part that is not drawn yet keeps no more than it needs. */
-  get fitted() { return this.array.length > this.length * 1.15 ? this.array.slice(0, this.length) : this.view; }
+  get fitted() {
+    if (this.array.length > this.length * 1.15) this.resize(this.length);
+    return this.view;
+  }
 }
 
 // Corners are added straight to typed arrays, as the GPU takes them, and each triangle's direction with them,

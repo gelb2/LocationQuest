@@ -8,6 +8,22 @@ import { tileShapes } from './tile-shapes.js';
 
 let worker, asked = 0, idle;
 const waiting = new Map();
+// 작업자가 이 조각에 양도한 배열만 다룬다. 건물 파괴에 쓰는 좌표는 조각이 떠날 때까지 필요하다.
+// 약한 참조를 써서 GPU에 이미 올린 자료를 칸이 붙들지 않는다.
+function release(buffer) {
+  if (buffer?.byteLength) buffer.transfer?.(0);
+}
+
+function discard({ plan, buffers }) {
+  plan?.close?.();
+  buffers?.forEach(release);
+}
+
+export function releasePlanBuffers(slot) {
+  if (!slot.buffers) return;
+  for (const ref of slot.buffers) release(ref.deref());
+  slot.buffers = undefined;
+}
 // A flight can spend many seconds on the menu while the rest of the scene is
 // prepared. Keep the same worker for the streaming map through that interval.
 const liveMaps = new Set();
@@ -40,7 +56,7 @@ function planWorker() {
     worker = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       const job = waiting.get(data.id);
-      if (!job) { data.plan?.close?.(); return; }
+      if (!job) { discard(data); return; }
       waiting.delete(data.id);
       settled(job.namsan);
       if (data.error) job.reject(new Error(data.error));
@@ -115,9 +131,13 @@ export function slotTextures(width, streets, anisotropy) {
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. */
 export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
-  const done = ({ pixels, built, plan, woods, shapes }) => {
-    // A recycled slot may already show a different tile. Discard only the incoming bitmap.
-    if (!current()) { plan?.close?.(); return; }
+  const done = result => {
+    // A recycled slot may already show a different tile. Discard only the incoming reply.
+    if (!current()) { discard(result); return; }
+    const { pixels, built, plan, woods, shapes, buffers } = result;
+    if (buffers && typeof WeakRef === 'function' && typeof ArrayBuffer.prototype.transfer === 'function') {
+      slot.buffers = buffers.filter(buffer => buffer.byteLength >= 16384).map(buffer => new WeakRef(buffer));
+    }
     slot.texture.image = { data: pixels, width, height: width };
     slot.paved.image = { data: built, width, height: width };
     slot.plan.image = plan;

@@ -33,6 +33,8 @@ export async function loadTile(base, index, id, { fetcher = fetch, signal, hash 
     const file = compact ? packedKey + '.bin' : digest.slice(0, 12) + '.json';
     const layer = await fetchLayer(prefix + file, fetcher, signal, size, packedLayers);
     const bytes = compact ? restoreCoordinates(layer, size) : layer;
+    // 좌표를 푼 뒤 원본 압축본은 칸에 남고, 임시 바이트만 놓는다.
+    if (compact) layer.buffer.transfer?.(0);
     if (bytes.byteLength !== size || await hash(bytes) !== digest) throw new Error('지도 조각의 해시가 목록과 다릅니다.');
     return [name, bytes];
   }));
