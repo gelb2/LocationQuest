@@ -2,18 +2,46 @@
 import * as THREE from 'three';
 import { drawPlan, planLayout } from './terrain-mask.js';
 import { dropOnUpload } from '../webgl-resources.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
 import { paintedTile } from '../mapped/load-tiles.js';
 import { tileShapes } from './tile-shapes.js';
 
 let worker, asked = 0, idle;
 const waiting = new Map();
-// A worker that has read tiles keeps their memory until it is collected; an idle one is ended and made again when needed.
+// 작업자가 이 조각에 양도한 배열만 다룬다. 건물 파괴에 쓰는 좌표는 조각이 떠날 때까지 필요하다.
+// GPU에 올린 자료는 그때 풀로 돌아가 길이가 0이므로 칸이 참조해도 메모리를 붙들지 않는다.
+/** 작업자 풀이 마지막 조각을 만든 뒤의 집계. 측정에 쓴다. */
+export let workerPool;
+
+function discard({ plan, buffers }) {
+  plan?.close?.();
+  buffers?.forEach(buffer => mapBuffers.give(buffer));
+}
+
+export function releasePlanBuffers(slot) {
+  if (!slot.buffers) return;
+  for (const buffer of slot.buffers) mapBuffers.give(buffer);
+  slot.buffers = undefined;
+}
+// A flight can spend many seconds on the menu while the rest of the scene is
+// prepared. Keep the same worker for the streaming map through that interval.
+const liveMaps = new Set();
+export function retainTilePlanWorker() {
+  const owner = {};
+  liveMaps.add(owner);
+  clearTimeout(idle);
+  return () => {
+    if (liveMaps.delete(owner) && !liveMaps.size) closePlanWorker();
+  };
+}
+
 const idleEnd = 1500;
 function settled(namsan) {
   clearTimeout(idle);
   // A region's worker keeps the region's bytes for the coarse plan that comes after its surroundings.
-  if (!waiting.size && worker && !worker.keepsScene) idle = setTimeout(() => { if (!waiting.size) closePlanWorker(); }, namsan ? 10000 : idleEnd);
+  if (!liveMaps.size && !waiting.size && worker && !worker.keepsScene)
+    idle = setTimeout(() => { if (!waiting.size && !liveMaps.size) closePlanWorker(); }, namsan ? 10000 : idleEnd);
 }
 // The fine plan cannot start until the close-up meshes finish. A completed mesh
 // counts as activity during that gap, without creating a worker or retaining a scene.
@@ -26,7 +54,14 @@ function planWorker() {
   try {
     if (typeof OffscreenCanvas !== 'function' || !new OffscreenCanvas(1, 1).getContext('2d')) return worker = null;
     worker = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => { const job = waiting.get(data.id); waiting.delete(data.id); settled(job.namsan); if (data.error) job.reject(new Error(data.error)); else job.resolve(data); };
+    worker.onmessage = ({ data }) => {
+      const job = waiting.get(data.id);
+      if (!job) { discard(data); return; }
+      waiting.delete(data.id);
+      settled(job.namsan);
+      if (data.error) job.reject(new Error(data.error));
+      else job.resolve(data);
+    };
     worker.onerror = event => { event.preventDefault(); for (const job of waiting.values()) job.reject(new Error('지면 평면도를 그리지 못했습니다.')); waiting.clear(); worker.terminate(); worker = null; };
   } catch {
     worker = null;
@@ -36,6 +71,7 @@ function planWorker() {
 
 /** Lets the worker go once no plan is left to draw. */
 export function closePlanWorker() {
+  if (liveMaps.size) return;
   clearTimeout(idle);
   if (worker) worker.terminate();
   worker = undefined;
@@ -93,9 +129,18 @@ export function slotTextures(width, streets, anisotropy) {
 
 /** Draws a tile's plan into its slot's textures, in the worker where it can. Resolves with the tile's woodland.
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. */
-export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false) {
+export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
-  const done = ({ pixels, built, plan, woods, shapes }) => {
+  const done = result => {
+    // A recycled slot may already show a different tile. Discard only the incoming reply.
+    if (!current()) { discard(result); return; }
+    const { pixels, built, plan, woods, shapes, buffers } = result;
+    workerPool = result.pool ?? workerPool;
+    if (buffers) {
+      releasePlanBuffers(slot);
+      buffers.forEach(buffer => mapBuffers.adopt(buffer));
+      slot.buffers = buffers;
+    }
     slot.texture.image = { data: pixels, width, height: width };
     slot.paved.image = { data: built, width, height: width };
     slot.plan.image = plan;
@@ -109,10 +154,12 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     const painted = { ...paintedTile(data), places: { landmarks } };
     return { ...drawPlan(painted, width, streets, bounds), woods: woodland(painted), shapes: replaced && tileShapes(data, replaced, owned) };
   };
-  if (!thread) return Promise.resolve().then(() => done(here()));
+  const fallback = () => current() ? done(here()) : undefined;
+  if (!thread) return Promise.resolve().then(fallback);
   const id = ++asked;
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject, namsan });
-    thread.postMessage({ id, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, Object.values(bytes).map(part => part.buffer));
-  }).then(done, () => done(here()));
+    const spare = mapBuffers.spare();
+    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
+  }).then(done, fallback);
 }

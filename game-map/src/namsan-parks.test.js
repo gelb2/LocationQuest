@@ -90,6 +90,26 @@ test('남산공원 성벽과 숲 사이 6m를 남기고 대각선 양쪽의 나�
   assert.ok(wider > 1000);
 });
 
+test('새 차도는 남산 야외식물원 열 구획의 기존 나무와 꽃 무리를 그대로 남긴다', async () => {
+  const { shrubBeds } = await import('./world-real/namsan-gardens.js');
+  const seen = new Set();
+  for (const id of ['-12_1', '-11_1']) {
+    const scene = tileScene(index, id, read(id));
+    const plots = scene.surface.green.filter(gardenPlot);
+    const roadSurfaces = scene.street.roadSurfaces.filter(r => !r.id.startsWith('street_objects/ngii-fill/'));
+    assert.ok(roadSurfaces.length < scene.street.roadSurfaces.length);
+    const original = { ...scene, street: { ...scene.street, roadSurfaces } };
+    const before = woodland(paintedTile(original)), after = woodland(paintedTile(scene));
+    for (const plot of plots) {
+      seen.add(plot.sourceId);
+      const inside = ({ x, z }) => containsPoint(plot, [x, z]);
+      assert.deepEqual(after.filter(inside), before.filter(inside), id + ' ' + gardenPlot(plot));
+    }
+    assert.deepEqual(shrubBeds(scene), shrubBeds(original));
+  }
+  assert.equal(seen.size, 10);
+});
+
 test('팔도소나무단지와 은행나무뜰 안의 나무만 구획 이름으로 분류한다', () => {
   const counts = [0, 0];
   for (const id of ['-12_1', '-11_1']) {

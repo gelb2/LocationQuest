@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { soup, soupOf } from './cut.js';
 
-const turn = new T.Matrix4();
+const turn = new T.Matrix4(), hidden = new WeakMap();
 /** `b` 의 윤곽에서 `reach` 안인지 조각 좌표로 묻는다. */
 const near = (b, gap, reach) => { const [ox, oz] = b.tile.offset; return (x, z) => gap(b, x + ox, z + oz) < reach; };
 
@@ -25,7 +25,7 @@ const standing = (b, group = b.tile.group) => { const found = []; group.traverse
 /** 명소 모형에서 이 건물의 윤곽 안에 든 삼각형. 바닥에 깔린 것은 뺀다. */
 function* within(b, gap, group = b.tile.group) {
   const inside = near(b, gap, eaves), meshes = [];
-  group.traverse(mesh => { const { geometry } = mesh; if (geometry?.userData.whole && !geometry.userData.owners && !mesh.isInstancedMesh && geometry.attributes.normal?.array && !mesh.material.transparent) meshes.push(mesh); });
+  group.traverse(mesh => { const { geometry } = mesh; if (!hidden.has(mesh) && mesh.userData.house === undefined && geometry?.userData.whole && !geometry.userData.owners && !mesh.isInstancedMesh && geometry.attributes.normal?.array && !mesh.material.transparent) meshes.push(mesh); });
   for (const mesh of meshes) {
     const { geometry } = mesh, { array } = geometry.attributes.position, index = geometry.index?.array, total = index?.length ?? array.length / 3, box = geometry.boundingBox, faces = [], { px, py, pz, ox, oz } = seat(mesh, b);
     if (box && (box.max.x + ox < b.box[0] - eaves || box.min.x + ox > b.box[2] + eaves || box.max.z + oz < b.box[1] - eaves || box.min.z + oz > b.box[3] + eaves)) continue;
@@ -46,9 +46,10 @@ const seat = ({ position }, b) => ({ px: position.x, py: position.y, pz: positio
 export function modelParts(b, gap) {
   const { tile, item } = b, [ox, oz] = tile.offset, shift = [ox - b.x, -b.baseY, oz - b.z], parts = [];
   for (const { mesh, start, count } of tile.owned?.get(item.id) ?? []) if (mesh.geometry.userData.whole && mesh.geometry.attributes.normal.array) parts.push({ from: soupOf(mesh, start, count, shift), material: mesh.material });
-  // 건물 제작기의 모형은 다시 풀어 쓰고, 명소 모형은 여러 건물이 한 메쉬에 들어 있어 윤곽 안의 삼각형만 고른다.
-  const made = tile.remake?.get(item.id)?.();
-  if (made) for (const mesh of standing(b)) { const geometry = mesh.name.startsWith('Parts wall') ? made.wall : made.parts; if (geometry) parts.push({ from: soup({ geometry }, [shift[0], item.baseY - b.baseY, shift[2]]), material: mesh.material }); }
+  // 건물별 원본은 조각이 살아 있는 동안 쓴다. 여러 채가 합쳐진 명소만 윤곽 안에서 고른다.
+  if (tile.partIds?.has(item.id)) for (const mesh of standing(b)) {
+    parts.push({ from: soup(mesh, [shift[0], item.baseY - b.baseY, shift[2]]), material: mesh.material });
+  }
   if (!parts.length) for (const { mesh, faces } of within(b, gap)) parts.push({ from: soup(mesh, [shift[0] + mesh.position.x, shift[1] + mesh.position.y, shift[2] + mesh.position.z], faces), material: mesh.material });
   for (const { mesh, matrix } of houses(b, gap)) if (mesh.geometry.attributes.position.array) parts.push({ from: soup({ isInstancedMesh: true, count: 1, geometry: mesh.geometry, getMatrixAt: (_, m) => m.fromArray(matrix) }, shift), material: mesh.material });
   return parts;
@@ -58,18 +59,41 @@ export function modelParts(b, gap) {
 export function clearModel(b, gap, group) {
   for (const { mesh, i } of houses(b, gap, group)) { mesh.setMatrixAt(i, turn.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; }
   const stood = standing(b, group);
-  // 떼어 냈다가 멀쩡한 채 지나친 건물은 되돌린다. 무너지면 버린다(ruins.js).
-  if (stood.length) { (b.stood ??= []).push(...stood.map(mesh => ({ mesh, parent: mesh.parent }))); for (const mesh of stood) mesh.removeFromParent(); return; }
+  // 원래 자리에 둔다. Raycaster는 visible을 무시하므로 선택 레이어도 함께 닫는다.
+  if (stood.length) {
+    for (const mesh of stood) {
+      if (hidden.has(mesh)) continue;
+      const state = { mesh, parent: mesh.parent, visible: mesh.visible, mask: mesh.layers.mask };
+      hidden.set(mesh, state);
+      (b.stood ??= []).push(state);
+      mesh.visible = false;
+      mesh.layers.mask = 0;
+    }
+    return;
+  }
   b.tile.details?.take(near(b, gap, .8), [b.x - b.tile.offset[0], b.z - b.tile.offset[1], Math.max(b.w, b.d)]);
   loose(b, gap, group ?? b.tile.group);
 }
 
+/** 멀쩡한 채 지나친 모형에만 원래 표시와 표적 레이어를 돌려준다. */
+export function restoreModel(b) {
+  for (const state of b.stood ?? []) {
+    const { mesh, parent, visible, mask } = state;
+    if (hidden.get(mesh) !== state) continue;
+    hidden.delete(mesh);
+    if (mesh.parent !== parent) continue;
+    mesh.visible = visible;
+    mesh.layers.mask = mask;
+  }
+  b.stood = null;
+}
+
 /** 주인이 적히지 않은 삼각형(역 승강장, 지붕 있는 길, 벽에 붙은 정문·글자)을 윤곽 안에서 지운다. 바닥에 깔린 것은 둔다. */
 function loose(b, gap, group) {
-  const reach = b.tile.remake?.has(b.item.id) ? .6 : eaves, inside = near(b, gap, reach), seen = new Set(), put = [0, 0, 0];
+  const reach = b.tile.partIds?.has(b.item.id) ? .6 : eaves, inside = near(b, gap, reach), seen = new Set(), put = [0, 0, 0];
   group.traverse(mesh => {
     const { geometry } = mesh, at = geometry?.attributes.position, index = geometry?.index?.array;
-    if (!geometry?.userData.kept || !at?.array || mesh.isInstancedMesh || geometry.index && !index) return;
+    if (hidden.has(mesh) || !geometry?.userData.kept || !at?.array || mesh.isInstancedMesh || geometry.index && !index) return;
     const box = geometry.boundingBox, { px, py, pz, ox, oz } = seat(mesh, b);
     if (box && (box.max.x + ox < b.box[0] || box.min.x + ox > b.box[2] || box.max.z + oz < b.box[1] || box.min.z + oz > b.box[3])) return;
     const key = geometry.index ?? at;

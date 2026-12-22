@@ -8,7 +8,7 @@ const node = (tag, content) => {
   return element;
 };
 
-export function argosHud() {
+export function argosHud(onRadio) {
   const log = byId('battle-log'), ticker = byId('battle-ticker');
   const channel = node('div'), words = node('div');
   ticker.append(channel, words);
@@ -40,16 +40,16 @@ export function argosHud() {
         row.append(cursor);
       } else inside.classList.add('fading');
     },
-    radioOpen(text) { channel.textContent = text; words.textContent = ''; ticker.hidden = false; },
+    radioOpen(text) { channel.textContent = text; words.textContent = ''; ticker.hidden = false; onRadio(true); },
     radioText(text, effect) {
       if (words.textContent !== text) words.textContent = text;
       if (ticker.dataset.effect !== effect) ticker.dataset.effect = effect;
     },
-    radioClose() { ticker.hidden = true; },
+    radioClose() { ticker.hidden = true; onRadio(false); },
   };
 }
 
-export function mountArchive(argos, signal, autoDrive) {
+export function mountArchive(argos, history, signal, autoDrive) {
   const archive = node('section');
   const top = node('header'), title = node('h2', 'ARGOS OVERRUN — ZERO-DAY ACCESS LOG');
   const closeButton = node('button', '×'), select = node('select'), scroll = node('div'), page = node('div');
@@ -61,13 +61,30 @@ export function mountArchive(argos, signal, autoDrive) {
   scroll.className = 'argos-page';
   scroll.tabIndex = 0;
   archive.hidden = true;
-  top.append(title, closeButton, select);
+  const menu = node('div'), tabs = new Map();
+  menu.className = 'argos-sections';
+  const labels = { book: '제로데이', radio: '뉴스·무전', log: '작전 로그' };
+  for (const [kind, label] of Object.entries(labels)) {
+    const button = node('button', label);
+    button.dataset.section = kind;
+    button.addEventListener('click', () => section(kind));
+    tabs.set(kind, button);
+    menu.append(button);
+  }
+  top.append(title, closeButton, menu, select);
   scroll.append(page);
   archive.append(top, scroll);
   byId('battle-hud').append(archive);
-  signal.addEventListener('abort', () => archive.remove(), { once: true });
+  const shortcut = node('button');
+  shortcut.id = 'battle-records';
+  shortcut.setAttribute('aria-label', '열람 기록');
+  shortcut.setAttribute('aria-keyshortcuts', 'H');
+  shortcut.append(node('kbd', 'H'), '기록');
+  shortcut.addEventListener('click', open);
+  byId('battle-hints').append(shortcut);
+  signal.addEventListener('abort', () => { archive.remove(); shortcut.remove(); }, { once: true });
 
-  let current, lastFocus;
+  let current, lastFocus, active;
   function fill() {
     for (let i = 0; i < chapters.length; i++) {
       if (!argos.state.chapters.has(i + 1) || select.querySelector(`[value="${i + 1}"]`)) continue;
@@ -85,19 +102,44 @@ export function mountArchive(argos, signal, autoDrive) {
     scroll.scrollTop = offset;
     argos.read(chapter, offset);
   }
-  const remember = () => { if (!archive.hidden) argos.read(current, Math.round(scroll.scrollTop)); };
+  const remember = () => {
+    if (!archive.hidden && active === 'book') argos.read(current, Math.round(scroll.scrollTop));
+  };
+  function section(kind) {
+    remember();
+    active = kind;
+    for (const [id, button] of tabs) button.setAttribute('aria-pressed', String(id === kind));
+    select.hidden = kind !== 'book';
+    scroll.dataset.section = kind;
+    if (!select.hidden) {
+      show(argos.state.reading.chapter, argos.state.reading.offset);
+      return;
+    }
+    const rows = history.latest(kind);
+    const items = rows.map(text => {
+      const block = node('div');
+      const [first, ...rest] = text.split('\n');
+      if (kind === 'radio' || first.startsWith('[')) block.append(node('strong', first), rest.join('\n'));
+      else block.textContent = text;
+      return block;
+    });
+    page.replaceChildren(...items);
+    if (!items.length) page.textContent = kind === 'radio' ? '아직 수신한 방송이 없습니다.' : '아직 작전 기록이 없습니다.';
+    scroll.scrollTop = 0;
+  }
   function open() {
     if (!archive.hidden) return;
     lastFocus = document.activeElement;
     fill();
     archive.hidden = false;
     autoDrive(true);
-    show(argos.state.reading.chapter, argos.state.reading.offset);
+    section('book');
     scroll.focus({ preventScroll: true });
   }
   function close() {
     if (archive.hidden) return;
     remember();
+    active = undefined;
     archive.hidden = true;
     autoDrive(false);
     lastFocus?.focus({ preventScroll: true });
@@ -108,7 +150,7 @@ export function mountArchive(argos, signal, autoDrive) {
   addEventListener('keydown', event => {
     if (archive.hidden || event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     event.stopImmediatePropagation();
-    if (event.code === 'Escape') {
+    if (event.code === 'Escape' || event.code === 'KeyH') {
       event.preventDefault();
       if (!event.repeat) close();
     }

@@ -1,63 +1,65 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync, renameSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { webkit } from 'playwright-core';
-import { launchBrowser } from '../browser.mjs';
+import { launchGameChrome } from './chrome.mjs';
 import { takeSlot } from '../../game-map/tools/capture-slot.mjs';
+import { nativeFrame } from './native-frame.mjs';
 import { plan } from './scenarios.mjs';
+import { extraLoops } from './argos-loop.mjs';
+import { judgeMemory, routeMemory } from './route-memory.mjs';
+import { macMonitor } from '../web-instruments/system.mjs';
 
 const [address, out, engine, ...selection] = process.argv.slice(2);
 const { origin, hostname, protocol, port } = new URL(address);
 assert.ok(hostname === '127.0.0.1' && protocol === 'http:' && port && out);
 assert.ok(['chrome', 'webkit'].includes(engine));
-assert.ok(selection.every(id => plan.some(test => test.id === id)));
-const cases = plan.filter(test => !selection.length || selection.includes(test.id));
+const audible = selection.includes('--audible');
+const ids = selection.filter(id => id !== '--all-routes' && id !== '--audible');
+const allRoutes = selection.includes('--all-routes');
+const available = plan.flatMap(test => test.id === 'loop' ? [test, ...extraLoops] : [test]);
+assert.ok(ids.every(id => available.some(test => test.id === id)), '알 수 없는 검사 경로');
+const cases = available.filter(test => (ids.length ? ids.includes(test.id) : plan.includes(test))
+  || allRoutes && test.conditions.route);
 const results = cases.map(({ id, title, conditions }) => ({ id, title, conditions, status: 'pending', evidence: [], captures: [], errors: [] }));
 assert.ok(results.length);
 mkdirSync(out, { recursive: true });
-// WebKit page.screenshot injects a <style> tag to sync animations. Keep the site's CSP and
-// capture a native JPEG frame instead. A missing frame or a blocked style remains a failure.
-async function nativeFrame(page) {
-  const { promise, resolve } = Promise.withResolvers();
-  await page.screencast.start({ size: page.viewportSize(), onFrame: ({ data }) => resolve(data) });
-  let timer;
-  try {
-    const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error('WebKit 화면 미수신')), 15000);
-    });
-    const bytes = await Promise.race([promise, timeout]);
-    assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff');
-    return bytes;
-  } finally {
-    clearTimeout(timer);
-    await page.screencast.stop();
-  }
-}
-
 const log = join(out, engine + '.json');
+const report = { engine, audible, results };
 function save() {
-  writeFileSync(log + '.tmp', JSON.stringify({ engine, results }, null, 2));
+  writeFileSync(log + '.tmp', JSON.stringify(report, null, 2));
   renameSync(log + '.tmp', log);
 }
 save();
 await takeSlot(console.log, { handleSignals: false });
 let browser;
-const stop = async code => { try { await browser?.close(); } finally { save(); process.exit(code); } };
+const stop = async code => {
+  const active = results.find(r => r.status === 'running');
+  if (active) {
+    active.status = 'failed';
+    active.errors.push('검사 중단 ' + code);
+  }
+  try { await browser?.close(); } finally { save(); process.exit(code); }
+};
 process.once('SIGTERM', () => stop(143));
 process.once('SIGINT', () => stop(130));
 try {
+  const monitor = cases.some(c => c.conditions.route) ? await macMonitor(engine).catch(() => null) : null;
   browser = engine === 'webkit' ? await webkit.launch({ headless: true })
-    : await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio'] });
+    : await launchGameChrome({ audible, report });
   for (const [i, { run }] of cases.entries()) {
     const row = results[i], began = Date.now();
     const { width, height } = row.conditions;
     row.status = 'running';
     save();
     console.log(engine, row.id, row.title);
-    let context, page;
-    const error = e => { if (row.errors.length < 25) { row.errors.push(String(e).slice(0, 700)); save(); } };
+    let context, page, memory, memorySamples;
+    const error = e => {
+      if (row.status === 'passed') row.status = 'failed';
+      if (row.errors.length < 25) { row.errors.push(String(e).slice(0, 700)); save(); }
+    };
     const record = (step, actual) => { row.evidence.push({ step, actual }); save(); };
     const capture = async label => {
       const file = engine + '-' + row.id + '-' + label + '.jpg';
@@ -78,6 +80,8 @@ try {
         return route.abort();
       });
       page = await context.newPage();
+      if (row.id === 'argos' || row.id === 'gwangju')
+        await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
       page.setDefaultTimeout(30000);
       page.on('pageerror', e => error(e.stack ?? e));
       page.on('crash', () => error('브라우저 중단'));
@@ -95,12 +99,29 @@ try {
         assert.ok(response?.ok(), path);
         assert.equal(new URL(page.url()).origin, origin);
       };
-      await run({ start, page, record, capture });
+      if (monitor && row.conditions.route) {
+        row.memoryFile = engine + '-' + row.id + '-memory.ndjson';
+        const path = join(out, row.memoryFile);
+        writeFileSync(path, '', { flag: 'wx' });
+        memorySamples = [];
+        memory = routeMemory(monitor, sample => {
+          memorySamples.push({ game: sample.game && { driven: sample.game.driven }, pids: sample.pids });
+          appendFileSync(path, JSON.stringify(sample) + '\n');
+        });
+        memory.start();
+        save();
+      }
+      await run({ start, page, record, capture, position: memory?.position });
       assert.ok(row.evidence.length && row.captures.length);
     } catch (e) {
       error(e.stack ?? e);
       if (page && !page.isClosed()) await capture('failure').catch(error);
     } finally {
+      await memory?.stop().catch(error);
+      if (memorySamples && !row.errors.length) {
+        row.memory = judgeMemory(memorySamples);
+        row.memory.problems.forEach(problem => error(problem));
+      }
       await context?.close().catch(error);
       row.wallMs = Date.now() - began;
       row.status = row.errors.length ? 'failed' : 'passed';
@@ -109,4 +130,4 @@ try {
     }
   }
 } finally { await browser?.close(); save(); }
-if (results.some(r => r.status !== 'passed')) process.exitCode = 1;
+if (results.some(r => r.status !== 'passed' || r.errors.length)) process.exitCode = 1;

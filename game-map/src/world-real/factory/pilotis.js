@@ -20,11 +20,12 @@ export const pilotisItems = buildings => buildings.map(item => isPilotis(item)
 // 지도의 지붕·타일 재질은 사진 속 콘크리트(노랗다)에 곱하는 색을 쓴다.
 const concreteAverage = new Color('#8b826e');
 const onConcrete = hex => { const c = new Color(hex); return c.setRGB(c.r / concreteAverage.r, c.g / concreteAverage.g, c.b / concreteAverage.b); };
+const [slabColor, darkColor, paleColor, doorColor, frameColor, wallColor] = ['#aaa79e', '#4d4f50', '#bfbcb2', '#36505a', '#2f3436', '#8d8a82'].map(onConcrete);
 const carColors = ['#c9ccd0', '#2b2f36', '#8b1e1e', '#e9e9e5', '#3c5a7a', '#6a6f73'].map(onConcrete);
 
 /** 비워진 1층의 기둥·안쪽 벽·천장·차·현관. material은 꼭짓점 색을 읽는 재질(지도의 roofTile). */
 export function* pilotisSteps(group, buildings, material, { ground = () => 0 } = {}) {
-  const batch = new PaintedBatch({ textured: false }), concrete = batch.in(onConcrete('#aaa79e')), dark = batch.in(onConcrete('#4d4f50')), pale = batch.in(onConcrete('#bfbcb2')), door = batch.in(onConcrete('#36505a')), frame = batch.in(onConcrete('#2f3436'));
+  const batch = new PaintedBatch({ textured: false }), concrete = batch.in(slabColor), dark = batch.in(darkColor), pale = batch.in(paleColor), door = batch.in(doorColor), frame = batch.in(frameColor);
   const cars = [];
   for (const item of buildings) {
     if (!item.pilotis) continue;
@@ -46,7 +47,7 @@ export function* pilotisSteps(group, buildings, material, { ground = () => 0 } =
     // 안쪽 벽: 둘레에서 안으로 들어간 곳(가장 좁은 폭의 3분의 1, 최대 5 m)에 바깥을 향한 벽을 친다. 이 사이가 주차칸이다.
     const widths = edges.map(w => w.length), depth = Math.min(5, Math.max(2.4, Math.min(...widths.filter(v => v > 3), 9) * .34));
     const inner = insetRing(ring, depth), innerOpen = { ring: inner, holes: [] };
-    batch.in(onConcrete('#8d8a82')).walls(innerOpen, floor - .2, top - .5);
+    batch.in(wallColor).walls(innerOpen, floor - .2, top - .5);
     // 공동 현관: 안쪽 벽의 가장 긴 변 가운데에 유리문 두 쪽과 틀, 작은 차양.
     const innerEdges = [];
     for (let i = 1; i < inner.length; i++) { const wall = wallFrame(inner[i - 1], inner[i]); if (wall.length > 2) innerEdges.push(wall); }

@@ -3,6 +3,7 @@
 // 값은 partsModel이 낸 바이트 그대로다(잃는 것 없음). 꼭짓점의 같은 자리 바이트끼리 모아 두어 gzip이 잘 줄인다.
 //   [u32 머리 길이][머리 JSON][블록…]   머리: { v: 1, models: [{ key, sign, triangles, trees, parts?, wall? }] }, 지오메트리: { attributes: { 이름: [자리, 개수, 폭] }, index: [자리, 개수, 바이트 폭], userData }
 import * as THREE from 'three';
+import { mapBuffers } from '../../mapped/buffer-pool.js';
 
 /** 모형을 세울 때 들어간 값의 지문. 편집 초안이나 남산 교정으로 값이 달라진 건물은 지문이 달라 그 자리에서 다시 세운다. */
 export function signOf(hash, { outlines, holes, year, use, heightM, floors }) {
@@ -18,7 +19,7 @@ const apart = (array, stride) => {
   return count ? out : from;
 };
 const together = (from, stride) => {
-  const out = new Uint8Array(from.length);
+  const out = mapBuffers.array(Uint8Array, from.length);
   for (let byte = 0, at = 0; byte < stride; byte++) for (let i = byte; i < out.length; i += stride) out[i] = from[at++];
   return out.buffer;
 };
@@ -50,9 +51,9 @@ export function openModels(bytes) {
   const geometry = row => {
     if (!row) return undefined;
     const out = new THREE.BufferGeometry(), block = (at, count, stride, unit) => together(bytes.subarray(from + at, from + at + count * unit), stride);
-    for (const [name, [at, count, width]] of Object.entries(row.attributes)) out.setAttribute(name, new THREE.BufferAttribute(new Float32Array(block(at, count, 4 * width, 4)), width));
+    for (const [name, [at, count, width]] of Object.entries(row.attributes)) out.setAttribute(name, new THREE.BufferAttribute(new Float32Array(block(at, count, 4 * width, 4), 0, count), width));
     const [at, count, unit] = row.index;
-    out.setIndex(new THREE.BufferAttribute(new (unit === 2 ? Uint16Array : Uint32Array)(block(at, count, unit, unit)), 1));
+    out.setIndex(new THREE.BufferAttribute(new (unit === 2 ? Uint16Array : Uint32Array)(block(at, count, unit, unit), 0, count), 1));
     out.userData = row.userData ?? {};
     return out;
   };

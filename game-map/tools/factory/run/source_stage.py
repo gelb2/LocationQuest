@@ -1,10 +1,9 @@
 """기존 지도에서 근거를 확인한 건물만 고친다. 실제 지도 밖에서 검증할 후보와 출처 기록을 만든다."""
 import argparse
 import gzip
-import hashlib
 import json
 from pathlib import Path
-import shutil
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
@@ -13,7 +12,7 @@ from shapely import Polygon, make_valid, union_all
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from compose_structures import encoded, feature, read_layer
 from facts import grid, inputs, parcels, paths, vworld
-from facts.check_replacements import digest, footprint, structures, verified_parcels
+from facts.check_replacements import digest, footprint, structures
 
 
 def read(path):
@@ -21,22 +20,7 @@ def read(path):
 
 
 def source_hashes():
-    result = verified_parcels()
-    directory = Path(__file__).resolve().parents[1] / "sources"
-    pinned = {}
-    for group in read(directory / "registry.json")["groups"]:
-        pinned.update(group.get("sha256", {}))
-    for files in inputs.FILES.values():
-        for file in files:
-            name = file.relative_to(paths.CACHE).as_posix()
-            if name in result:
-                continue
-            with file.open("rb") as stream:
-                actual = hashlib.file_digest(stream, "sha256").hexdigest()
-            if pinned.get(name) != actual:
-                raise ValueError("원본 판본 불일치 " + name)
-            result[name] = actual
-    return result
+    return inputs.source_hashes()
 
 
 def check_inputs(doc, verified):
@@ -223,15 +207,13 @@ def stage(source, target, scope, prior_facts):
         sha = digest(raw)
         folder = target / "tiles" / tile
         folder.mkdir(parents=True)
-        for f in (root / tile).iterdir():
-            if f.is_file() and not f.name.startswith("structures-"):
-                shutil.copyfile(f, folder / f.name)
         (folder / f"structures-{sha[:12]}.json.gz").write_bytes(gzip.compress(raw, 9, mtime=0))
         entry["layers"]["structures"] = [sha, len(raw)]
         ledger["tiles"][tile] = {"facts": digest(payload), "prior": digest(prior_raw), "previous": previous, "structures": sha, "buildings": proof}
         print(tile, len(proof), sha[:12], flush=True)
     index["revision"] = digest(encoded(index["tiles"]))
     (target / "tiles/index.json").write_bytes(encoded(index))
+    subprocess.run(["node", Path(__file__).with_name("pack-repairs.mjs"), root, target], check=True)
     (target / "sources.json").write_bytes(encoded(ledger))
 
 

@@ -4,6 +4,12 @@ const planIds = ['short', 'middle', 'long'];
 const key = 'lq-battle-argos';
 export const insidePlace = (place, x, z) => Math.hypot(x - place.at[0], z - place.at[1]) <= place.radiusM;
 
+export function roundLabel(count, returning, completed) {
+  if (!returning) return count ? (count + 1) + '회차 진행 중' : '';
+  if (!completed || !count) return '을지로3가와 홍대·대흥 스캔 필요';
+  return count + '회차 클리어 · 을지로3가 복귀 중';
+}
+
 export function readNavigationProgress(storage, places) {
   const visits = Object.create(null);
   const progress = { count: 0, visits };
@@ -16,11 +22,15 @@ export function readNavigationProgress(storage, places) {
   return progress;
 }
 
-export function argosRun(places, storage, send, reset) {
+export function argosRun(places, storage, send, reset, canFinish) {
   if (reset) try { storage?.removeItem(key); } catch {}
   const progress = readNavigationProgress(storage, new Map(places.map(place => [place.id, place]))), { visits } = progress;
   const states = new Map(places.map(place => [place.id, { inside: false, scanned: false, passed: false, since: Infinity }]));
-  const save = () => { try { storage?.setItem(key, JSON.stringify(progress)); } catch {} };
+  const serialize = () => JSON.stringify(progress);
+  const save = () => {
+    if (storage?.mark) storage.mark(key, serialize);
+    else try { storage?.setItem(key, serialize()); } catch {}
+  };
   const event = (place, phase) => send('place', { id: place.id, tier: place.tier, phase });
   let water, bridge;
   return {
@@ -28,10 +38,9 @@ export function argosRun(places, storage, send, reset) {
     deploy(fresh) {
       for (const state of states.values()) { state.inside = state.scanned = state.passed = false; state.since = Infinity; }
       water = bridge = undefined;
-      if (fresh) {
-        for (const id of Object.keys(visits)) delete visits[id];
-        save();
-      }
+      if (fresh) for (const id of Object.keys(visits)) delete visits[id];
+      // 작전을 확정할 때 방문 전 상태도 남긴다. 작전창만 열어 둔 동안에는 쓰지 않는다.
+      save();
     },
     update(x, z, now, goal, reached, stopped, manual, returning) {
       let passed;
@@ -42,6 +51,10 @@ export function argosRun(places, storage, send, reset) {
           event(place, inside ? 'enter' : 'leave');
         }
         if (!inside) continue;
+        if (returning && place.final) {
+          state.scanned = false; state.since = Infinity;
+          continue;
+        }
         const pass = manual && !place.final && !(returning && place.id === goal?.id);
         if (pass && !state.passed) {
           state.passed = true;
@@ -55,12 +68,28 @@ export function argosRun(places, storage, send, reset) {
           if (now - state.since < (place.scanDurationMs ?? scanDurationMs)) continue;
         }
         state.scanned = true;
-        visits[place.id] = (visits[place.id] ?? 0) + 1;
-        save(); event(place, 'scanned');
+        // 조기 진입도 정차와 보류 기록을 마쳐야 출발한다. 방문으로는 세지 않는다.
+        if (!place.final || canFinish?.()) {
+          visits[place.id] = (visits[place.id] ?? 0) + 1;
+          save();
+        }
+        event(place, 'scanned');
       }
       return passed;
     },
     scanned(id) { return states.get(id)?.scanned === true; },
+    resume(scanned, goal, returning) {
+      for (const place of places) {
+        if (!scanned.includes(place.id) || (returning && place.final)) continue;
+        const state = states.get(place.id);
+        state.inside = state.scanned = true;
+        // 화면과 함께 사라진 도착 로그가 끝나야 다음 경로를 받을 수 있다.
+        if (place.id === goal?.id && (returning || place.final)) {
+          event(place, 'enter');
+          event(place, 'scanned');
+        }
+      }
+    },
     lap(plan, count) {
       progress.count = Math.max(progress.count + 1, count ?? 0);
       progress.lastPlan = plan;
@@ -89,19 +118,27 @@ export function routeDeviation(path, cursor, x, z) {
 }
 
 export function argosLaps(run, final, returnToEuljiro, send, activePlan, canFinish) {
-  let confirmed = 0, rebooted = 0;
+  let confirmed = 0, rebooted = 0, awaitingLog = false;
   return {
-    canDepart(stop) { return stop.id !== final.id || !canFinish() || confirmed > rebooted; },
+    canDepart(stop) {
+      if (stop.id !== final.id || !canFinish() || confirmed > rebooted) return true;
+      // 마지막 기록은 정차 스캔 뒤에 끝난다. 그사이 직접 몰거나 길을 바꿔도 기록은 한 번만 온다.
+      awaitingLog ||= run.scanned(final.id);
+      return false;
+    },
     arrived(stop) {
       if (stop.id !== final.id) return;
-      if (confirmed > rebooted) {
+      awaitingLog = false;
+      const completed = confirmed > rebooted;
+      if (completed) {
         rebooted = run.lap(activePlan(), confirmed);
         send('loop', { count: rebooted });
       }
-      return returnToEuljiro();
+      return returnToEuljiro(completed);
     },
     reboot(goal, count) {
-      if (goal?.id === final.id && run.scanned(final.id) && Number.isSafeInteger(count) && count > rebooted) confirmed = count;
+      if (!awaitingLog && !(goal?.id === final.id && run.scanned(final.id))) return;
+      if (Number.isSafeInteger(count) && count > rebooted) confirmed = count;
     },
   };
 }
@@ -129,6 +166,11 @@ export function argosDeparture(first, choose, select) {
   return {
     get returning() { return Boolean(pending); },
     begin() { select([]); pending = { logged: false, retryAt: 0 }; return [first]; },
+    reselect() {
+      if (!pending) return;
+      select([]);
+      pending = { logged: pending.logged, retryAt: 0 };
+    },
     cancel() { pending = undefined; select([]); },
     logged() { if (pending) pending.logged = true; },
     printed(number) { if (number !== undefined && pending?.token === number) pending.printed = true; },

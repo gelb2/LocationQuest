@@ -27,22 +27,23 @@ export function randomOf(text, seed) {
   return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 /** 길 그래프에서 막힌 원 `bans` 를 지나지 않는 가장 짧은 길(A*). */
-export function findPath({ nodes, edges, entry }, from, to, bans, most = 2500) {
+export function findPath({ at, first, next: beside, metres, point, entry }, from, to, bans, most = 2500) {
   const a = entry(...from), b = entry(...to);
   if (!a || !b || a.gap > 30 || b.gap > 30) return undefined;
-  const shut = ([ax, az], [bx, bz]) => bans.some(([x, z, r]) => { const dx = bx - ax, dz = bz - az, t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return hypot(x - ax - dx * t, z - az - dz * t) < r; });
-  const cost = new Map(), back = new Map(), done = new Set(), heap = [], ahead = n => hypot(nodes[n][0] - b.on[0], nodes[n][1] - b.on[1]);
+  const X = n => at[n * 3], Z = n => at[n * 3 + 1];
+  const shut = (ax, az, bx, bz) => bans.some(([x, z, r]) => { const dx = bx - ax, dz = bz - az, t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return hypot(x - ax - dx * t, z - az - dz * t) < r; });
+  const cost = new Map(), back = new Map(), done = new Set(), heap = [], ahead = n => hypot(X(n) - b.on[0], Z(n) - b.on[1]);
   const push = (value, n) => { let i = heap.push([value, n]) - 1; while (i) { const up = i - 1 >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up; } };
   const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; for (let i = 0; ;) { let low = i; for (const k of [i * 2 + 1, i * 2 + 2]) if (k < heap.length && heap[k][0] < heap[low][0]) low = k; if (low === i) break; [heap[low], heap[i]] = [heap[i], heap[low]]; i = low; } } return top; };
-  for (const n of [a.a, a.b]) if (!shut(a.on, nodes[n])) { const d = hypot(nodes[n][0] - a.on[0], nodes[n][1] - a.on[1]); if (d < (cost.get(n) ?? Infinity)) { cost.set(n, d); push(d + ahead(n), n); } }
+  for (const n of [a.a, a.b]) if (!shut(...a.on, X(n), Z(n))) { const d = hypot(X(n) - a.on[0], Z(n) - a.on[1]); if (d < (cost.get(n) ?? Infinity)) { cost.set(n, d); push(d + ahead(n), n); } }
   while (heap.length && done.size < most) {
     const [, n] = pop();
     if (done.has(n)) continue;
     done.add(n);
-    if ((n === b.a || n === b.b) && !shut(nodes[n], b.on)) { const points = [b.on]; for (let at = n; at !== undefined; at = back.get(at)) points.unshift(nodes[at]); return [a.on, ...points]; }
-    for (const [next, length] of edges[n]) {
-      const all = cost.get(n) + length;
-      if (done.has(next) || all >= (cost.get(next) ?? Infinity) || shut(nodes[n], nodes[next])) continue;
+    if ((n === b.a || n === b.b) && !shut(X(n), Z(n), ...b.on)) { const points = [b.on]; for (let node = n; node !== undefined; node = back.get(node)) points.unshift(point(node)); return [a.on, ...points]; }
+    for (let i = first[n]; i < first[n + 1]; i++) {
+      const next = beside[i], all = cost.get(n) + metres[i];
+      if (done.has(next) || all >= (cost.get(next) ?? Infinity) || shut(X(n), Z(n), X(next), Z(next))) continue;
       cost.set(next, all); back.set(next, n); push(all + ahead(next), next);
     }
   }

@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { spawnWindows } from './spawn-windows.mjs';
 
 const [origin, folder, engine, city] = process.argv.slice(2);
 assert.ok(folder && ['chrome', 'webkit'].includes(engine) && ['argos', 'gwangju'].includes(city));
@@ -49,32 +50,60 @@ try {
       if (field.waves.number < 7) requestAnimationFrame(next);
     }
     next();
-    return { x: view.tank.x, z: view.tank.z, pixels: [renderer.domElement.width, renderer.domElement.height], seed: field.seed };
+    return { x: view.tank.x, z: view.tank.z, pixels: [renderer.domElement.width, renderer.domElement.height],
+      seed: field.seed, ready: units.ready, entry: field.id };
   });
   console.log(engine, city, start);
   await page.waitForFunction(() => window.__battle.field.waves.number >= 7, null, { polling: 500, timeout: 200000 });
   const result = await page.evaluate(() => {
     const b = window.__battle, { spawnTrace, spawned, waves, errors, seed } = b.field.report();
     return { spawned, waves, errors, seed, groups: window.spawnGroups, failures: b.field.stats.spawnFailures,
+      reservations: b.field.stats.spawnReservationFailures, rechecks: b.field.stats.spawnRecheckFailures, slots: b.field.stats.spawnSlots,
       ready: b.units.ready, pixels: [b.renderer.domElement.width, b.renderer.domElement.height], spawnTrace };
   });
   const { fields, faults, p95, windows } = result.spawnTrace;
   const events = windows.filter(e => e.wave < 7).map(e => {
-    const actual = Object.fromEntries(fields.map((k, index) => [k, e.frames[e.frame - e.from]?.[index]]));
+    const read = i => Object.fromEntries(fields.map((k, index) => [k, e.frames[i]?.[index]]));
+    const actual = read(e.frame - e.from);
+    const slowest = e.frames.reduce((best, row, i) => row[1] > e.frames[best][1] ? i : best, 0);
+    const peak = { offset: slowest + e.from - e.frame, ...read(slowest) };
     return { wave: e.wave, group: e.group, frame: e.frame, units: e.units, complete: e.complete, ms: actual.ms, actual,
-      over25: e.over25, over33: e.over33, consecutive: e.consecutive, max: e.max, failed: e.failed, uploads: e.uploads };
+      peak, over25: e.over25, over33: e.over33, consecutive: e.consecutive, max: e.max, failed: e.failed, uploads: e.uploads };
   });
-  const slow = events.filter(e => !(e.ms <= 25));
-  await writeFile(stem + '.json', JSON.stringify({ engine, city, start, ...result, events, issues }));
-  console.log(JSON.stringify({ p95, faults, issues, ready: result.ready, failures: result.failures,
-    events: events.map(e => [e.wave, e.group, e.ms, e.max, e.over25, e.over33, e.failed, e.actual.bufferData, e.actual.linkProgram]) }));
+  const timing = spawnWindows(result.spawnTrace);
+  await writeFile(stem + '.json', JSON.stringify({ engine, city, start, ...result, events, timing, issues }));
+  console.log(JSON.stringify({ p95, faults, issues, ready: result.ready, failures: result.failures, slots: result.slots,
+    measured: timing.measured, missing: timing.missing.length, late: timing.late.map(e => [e.wave, e.group, e.offset, e.ms]),
+    events: events.map(e => [e.wave, e.group, e.ms, e.max, e.over25, e.over33, e.failed, e.actual.bufferData, e.actual.linkProgram, e.peak.offset]) }));
   await page.screenshot({ path: stem + '.jpg', type: 'jpeg', quality: 86, timeout: 30000 });
   for (const wave of [1, 2, 6]) for (const group of [1, 2])
     assert.ok(events.some(e => e.wave === wave && e.group === group), '무리 기록 없음 ' + wave + ':' + group);
   assert.deepEqual([...issues, ...result.errors, ...faults], []);
+  assert.equal(start.entry, 'map');
+  assert.equal(start.ready, 32, '첫 무리 등장 전에 적 기종 전부 준비');
+  assert.equal(result.ready, 32);
+  const models = Object.entries(result.spawnTrace.modelSteps);
+  assert.equal(models.length, 32);
+  assert.equal(models.reduce((n, [, steps]) => n + steps.copy?.count, 0), 232, '기종별 사본 수 합계');
+  for (const [id, steps] of models) {
+    assert.deepEqual([0, 1, 2].map(level => steps['tier:' + level]?.count), [1, 1, 1], id);
+    assert.ok([7, 8].includes(steps.copy?.count), id);
+    assert.equal(steps.copyDraw?.count, steps.copy.count, id + ' 사본의 GPU 제출');
+    assert.equal(steps.texture?.count, 3, id);
+  }
+  const { planned, spawned, pending, excluded } = result.slots;
+  assert.ok(planned > 0 && spawned > 0);
+  assert.equal(planned, spawned + pending + excluded.tile + excluded.outside + excluded.candidate, '편성에서 사라진 적');
+  assert.equal(windows.reduce((n, entry) => n + entry.units.length, 0), spawned, '등장 시각이 빠진 유닛');
+  for (const counts of [result.reservations, result.rechecks, result.failures]) {
+    assert.equal(counts.model, 0, '미준비 모형');
+    assert.equal(counts.pool, 0, '재사용할 사본 부족');
+  }
+  assert.ok(events.every(e => e.peak.ms === e.max && e.ms > 0), '등장 전후 소요 시간 누락');
   assert.deepEqual(result.pixels, start.pixels);
   assert.ok(events.filter(e => e.wave > 1).every(e => e.complete), '프레임 기록 부족');
-  assert.ok(p95 > 0 && p95 <= 16.8 && !slow.length, 'p95 또는 등장 순간 지연 ' + JSON.stringify([p95, slow.map(e => [e.wave, e.group, e.ms])]));
+  assert.deepEqual(timing.missing, [], '등장 전후에 빠진 프레임');
+  assert.ok(p95 > 0 && p95 <= 16.8 && !timing.late.length, 'p95 또는 등장 전후 지연 ' + JSON.stringify([p95, timing.late]));
 } finally {
   await browser.close();
 }

@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { facadeGrid } from '../mapped/facade-grid.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 
 export function triangulate(item) {
-  const ring = values => values.slice(0,-1).map(([x,z]) => new THREE.Vector2(x,z));
+  const ring = values => values.slice(0,-1).map(([x,z]) =>
+    ownership.cutPoints ? ownership.cutPoints.dequeue().set(x,z) : new THREE.Vector2(x,z));
   const outer = ring(item.ring);
   const holes = item.holes.map(ring);
   const points = [...outer,...holes.flat()];
@@ -12,25 +14,106 @@ export function triangulate(item) {
 
 /** 전투를 켠 지도만 쓴다. `on` 이면 묶음이 건물·다리마다 자기 버텍스 구간을 `userData.owners` 에 남긴다: [주인, 시작, 개수].
  * 맞은 건물 한 채를 합친 메쉬에서 지우는 데 쓴다(battle/ruins.js). 꺼져 있으면 아무것도 남기지 않는다. */
-export const ownership = { on: false, id: undefined };
+export const ownership = { on: false, id: undefined, cutPoints: null };
 
 /** A typed array that grows as values are added. `view` is what has been added. */
+const unused = new Map([Float32Array, Int8Array, Uint8Array].map(Type => [Type, new Type(0)]));
 class Growing {
-  constructor(Type) { this.Type = Type; this.array = new Type(1536); this.length = 0; }
+  constructor(Type) { this.Type = Type; this.array = unused.get(Type); this.length = 0; }
+  // 아직 메시나 호출자에게 넘기지 않은 배열만 옮긴다. 한 번 건넨 정점은 다음 묶음을 키워도 유효하다.
+  resize(size) {
+    const { Type, array } = this, buffer = mapBuffers.take(size * Type.BYTES_PER_ELEMENT);
+    this.array = new Type(buffer, 0, Math.floor(buffer.byteLength / Type.BYTES_PER_ELEMENT));
+    if (this.length) this.array.set(array.subarray(0, this.length));
+    if (!this.shared) mapBuffers.recycle(array);
+    this.shared = false;
+  }
   /** Room for `count` more values. Returns where they go. */
   take(count) {
     const at = this.length;
     if (at + count > this.array.length) {
-      const larger = new this.Type(Math.max(this.array.length * 2, at + count));
-      larger.set(this.array);
-      this.array = larger;
+      this.resize(Math.max(this.array.length * 2 || 1536, at + count));
     }
     this.length += count;
     return at;
   }
-  get view() { return this.array.subarray(0, this.length); }
+  get view() {
+    this.shared = true;
+    return this.array.subarray(0, this.length);
+  }
   /** What has been added, without the room left over. A part that is not drawn yet keeps no more than it needs. */
-  get fitted() { return this.array.length > this.length * 1.15 ? this.array.slice(0, this.length) : this.view; }
+  get fitted() {
+    if (this.array.length > this.length * 1.25) this.resize(this.length);
+    return this.view;
+  }
+}
+
+// `triangle` 에 넘기는 점과 그림 좌표의 자리. `triangle` 은 받은 자리에서 값만 읽는다.
+const spots = Array.from({ length: 4 }, () => [0, 0, 0]), sheets = Array.from({ length: 3 }, () => [0, 0]), flat = Array.from({ length: 3 }, () => [0, 0]);
+function spot(i, x, y, z) {
+  const at = spots[i];
+  at[0] = x; at[1] = y; at[2] = z;
+  return at;
+}
+function sheet(u0, v0, u1, v1, u2, v2) {
+  sheets[0][0] = u0; sheets[0][1] = v0; sheets[1][0] = u1; sheets[1][1] = v1; sheets[2][0] = u2; sheets[2][1] = v2;
+  return sheets;
+}
+/** 벽 한 칸의 꼭짓점 여섯에 같은 네 바이트를 적는다. */
+function spread(growing, values) {
+  let next = growing.take(24);
+  const { array } = growing;
+  for (let corner = 0; corner < 6; corner++) for (let i = 0; i < 4; i++) array[next++] = values[i];
+}
+
+// 넓은 바닥은 삼각형을 수만 번 나눈다. 좌표를 숫자로 넘겨 나눌 때마다 배열을 만들지 않는다.
+function drape(batch, ax, ay, bx, by, cx, cy, sample, spacing, depth) {
+  const ab = Math.hypot(ax - bx, ay - by), bc = Math.hypot(bx - cx, by - cy), ca = Math.hypot(cx - ax, cy - ay);
+  // 가장 긴 변 p-q 와 맞은편 r. 길이가 같으면 앞의 변이다.
+  let px = ax, py = ay, qx = bx, qy = by, rx = cx, ry = cy, longest = ab;
+  if (bc > longest) { px = bx; py = by; qx = cx; qy = cy; rx = ax; ry = ay; longest = bc; }
+  if (ca > longest) { px = cx; py = cy; qx = ax; qy = ay; rx = bx; ry = by; longest = ca; }
+  let limit = spacing;
+  if (typeof spacing === 'function') {
+    flat[0][0] = ax; flat[0][1] = ay; flat[1][0] = bx; flat[1][1] = by; flat[2][0] = cx; flat[2][1] = cy;
+    limit = spacing(flat);
+  }
+  if (longest > limit && depth < 9) {
+    const mx = (px + qx) / 2, my = (py + qy) / 2;
+    drape(batch, px, py, mx, my, rx, ry, sample, spacing, depth + 1);
+    drape(batch, mx, my, qx, qy, rx, ry, sample, spacing, depth + 1);
+    return;
+  }
+  if ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0) { const x = bx, y = by; bx = cx; by = cy; cx = x; cy = y; }
+  const first = sample(ax, ay), second = sample(bx, by), third = sample(cx, cy);
+  batch.triangle(spot(0, ax, first, ay), spot(1, bx, second, by), spot(2, cx, third, cy));
+}
+function wallRing(batch, item, ring, lower, upper, storey) {
+  for (let i = 1; i < ring.length; i++) {
+    const x = ring[i - 1][0], z = ring[i - 1][1], u = ring[i][0], v = ring[i][1];
+    const span = Math.hypot(x - u, z - v);
+    if (span < (item.vworldOutline ? .001 : .08)) continue;
+    const across = storey ? span / facadeGrid.width : span / 5;
+    const foot = storey ? (lower - storey.base) / storey.height / facadeGrid.rows : 0;
+    const top = storey ? (upper - storey.base) / storey.height / facadeGrid.rows : (upper - lower) / 5;
+    const a = spot(0, x, lower, z), b = spot(1, u, lower, v), c = spot(2, u, upper, v), d = spot(3, x, upper, z);
+    // The outer ring and hole rings already carry opposite winding.
+    batch.triangle(a, d, c, sheet(0, foot, 0, top, across, top));
+    batch.triangle(a, c, b, sheet(0, foot, across, top, across, foot));
+    if (!storey) continue;
+    // How far a point is from the end and the top of its wall, and the shade of the whole building.
+    const tone = storey.tone ?? .5, height = upper - lower;
+    let next = batch.rimValues.take(18);
+    const rims = batch.rimValues.array;
+    // 삼각형 둘의 모서리 a d c, a c b. a 와 d 는 벽 끝까지 span, a 와 b 는 벽 위까지 height 만큼 떨어져 있다.
+    for (let corner = 0; corner < 6; corner++) {
+      rims[next++] = corner === 0 || corner === 1 || corner === 3 ? span : 0;
+      rims[next++] = corner === 0 || corner === 3 || corner === 5 ? height : 0;
+      rims[next++] = tone;
+    }
+    if (!storey.skin) continue;
+    spread(batch.skins, storey.skin); spread(batch.tints, storey.tint); spread(batch.trims, storey.trim);
+  }
 }
 
 // Corners are added straight to typed arrays, as the GPU takes them, and each triangle's direction with them,
@@ -53,7 +136,10 @@ export class GeometryBatch {
 
   triangle(a,b,c,uv) {
     const at = this.positions.take(9), p = this.positions.array, { low, high } = this;
-    if (ownership.on && (!this.owners || this.owners.at(-1)[0] !== ownership.id)) this.owners = [...this.owners ?? [], [ownership.id, at / 3]];
+    // A city block can have thousands of ranges. Only append the start of the new one.
+    if (ownership.on && (!this.owners || this.owners.at(-1)[0] !== ownership.id)) {
+      (this.owners ??= []).push([ownership.id, at / 3]);
+    }
     p[at]=a[0];p[at+1]=a[1];p[at+2]=a[2];p[at+3]=b[0];p[at+4]=b[1];p[at+5]=b[2];p[at+6]=c[0];p[at+7]=c[1];p[at+8]=c[2];
     for (let axis = 0; axis < 3; axis++) {
       const least = Math.min(a[axis], b[axis], c[axis]), most = Math.max(a[axis], b[axis], c[axis]);
@@ -64,7 +150,7 @@ export class GeometryBatch {
     const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];
     const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,scale=127/(Math.sqrt(x*x+y*y+z*z)||1);
     const n = this.normals.take(12), normals = this.normals.array, nx = Math.round(x*scale), ny = Math.round(y*scale), nz = Math.round(z*scale);
-    for (let corner = n; corner < n + 12; corner += 4) { normals[corner]=nx; normals[corner+1]=ny; normals[corner+2]=nz; }
+    for (let corner = n; corner < n + 12; corner += 4) { normals[corner]=nx; normals[corner+1]=ny; normals[corner+2]=nz; normals[corner+3]=0; }
     if (!this.uvs) return;
     const t = this.uvs.take(6), uvs = this.uvs.array;
     if(uv){uvs[t]=uv[0][0];uvs[t+1]=uv[0][1];uvs[t+2]=uv[1][0];uvs[t+3]=uv[1][1];uvs[t+4]=uv[2][0];uvs[t+5]=uv[2][1];}
@@ -72,55 +158,17 @@ export class GeometryBatch {
   }
 
   floor(item, sample, spacing = Infinity) {
-    const { points, faces }=triangulate(item);
-    for (const face of faces) {
-      const triangle = face.map(i => [points[i].x,points[i].y]);
-      this.drape(triangle,sample,spacing);
+    const { points, faces } = triangulate(item);
+    for (let i = 0; i < faces.length; i++) {
+      const face = faces[i], a = points[face[0]], b = points[face[1]], c = points[face[2]];
+      drape(this, a.x, a.y, b.x, b.y, c.x, c.y, sample, spacing, 0);
     }
-  }
-
-  drape([a,b,c],sample,spacing,depth=0) {
-    const lengths=[[a,b,c],[b,c,a],[c,a,b]].map(([p,q,r])=>({p,q,r,d:Math.hypot(p[0]-q[0],p[1]-q[1])}));
-    const {p,q,r,d}=lengths.reduce((max,next)=>next.d>max.d?next:max);
-    const limit = typeof spacing === 'function' ? spacing([a, b, c]) : spacing;
-    if(d>limit && depth<9){
-      const middle=[(p[0]+q[0])/2,(p[1]+q[1])/2];
-      this.drape([p,middle,r],sample,spacing,depth+1);
-      this.drape([middle,q,r],sample,spacing,depth+1);
-      return;
-    }
-    const sign=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
-    const oriented=sign>0?[a,c,b]:[a,b,c];
-    this.triangle(...oriented.map(([x,z])=>[x,sample(x,z),z]));
   }
 
   /** `storey` is the height of one floor and the level of the lowest one. It lines the window texture up with them. */
-  walls(item,lower,upper, storey) {
-    for(const ring of [item.ring,...item.holes]){
-      for(let i=1;i<ring.length;i++){
-        const [x,z]=ring[i-1], [u,v]=ring[i];
-        const span=Math.hypot(x-u,z-v);
-        if(span<(item.vworldOutline ? .001 : .08))continue;
-        const a=[x,lower,z],b=[u,lower,v],c=[u,upper,v],d=[x,upper,z];
-        const horiz=storey ? span/facadeGrid.width : span/5;
-        const [foot,vert]=storey ? [lower,upper].map(y => (y-storey.base)/storey.height/facadeGrid.rows) : [0,(upper-lower)/5];
-        const faceUV=[[0,foot],[horiz,foot],[horiz,vert],[0,vert]];
-        // The outer ring and hole rings already carry opposite winding.
-        this.triangle(a,d,c,[faceUV[0],faceUV[3],faceUV[2]]);
-        this.triangle(a,c,b,[faceUV[0],faceUV[2],faceUV[1]]);
-        // How far a point is from the end and the top of its wall, and the shade of the whole building.
-        if(storey){
-          const rim={a:[span,upper-lower],b:[0,upper-lower],c:[0,0],d:[span,0]};
-          const at = this.rimValues.take(18), rims = this.rimValues.array;
-          let next = at;
-          for(const corner of 'adcacb'){rims[next++]=rim[corner][0];rims[next++]=rim[corner][1];rims[next++]=storey.tone??.5;}
-          if(storey.skin)for(const [growing,values] of [[this.skins,storey.skin],[this.tints,storey.tint],[this.trims,storey.trim]]){
-            const at=growing.take(24);
-            for(let corner=0;corner<6;corner++)growing.array.set(values,at+corner*4);
-          }
-        }
-      }
-    }
+  walls(item, lower, upper, storey) {
+    wallRing(this, item, item.ring, lower, upper, storey);
+    for (let i = 0; i < item.holes.length; i++) wallRing(this, item, item.holes[i], lower, upper, storey);
   }
 
   mesh(material, { cast=false, receive=true }={}) {
@@ -140,12 +188,14 @@ export class GeometryBatch {
   }
 }
 
+const _tmpPaint = new THREE.Color();
+
 /** One mesh for many plain parts. `in(colour)` adds to it in that colour. */
 export class PaintedBatch extends GeometryBatch {
   colors = new Growing(Float32Array);
 
   in(hex) {
-    const { r, g, b } = hex.isColor ? hex : new THREE.Color(hex), part = Object.create(this), { colors } = this;
+    const { r, g, b } = hex.isColor ? hex : _tmpPaint.set(0xffffff).set(hex), part = Object.create(this), { colors } = this;
     part.triangle = (a1, b1, c1, uv) => {
       super.triangle(a1, b1, c1, uv);
       const at = colors.take(9), array = colors.array;
@@ -162,6 +212,8 @@ export class PaintedBatch extends GeometryBatch {
 }
 
 export function addBatch(group,batch,material,options){
+  // 파괴 계산은 장면에 붙일 메시 대신 절단할 좌표만 받는다.
+  if(group.addCutBatch)return group.addCutBatch(batch,material,options);
   const mesh=batch.mesh(material,options);
   if(mesh)group.add(mesh);
   return mesh;

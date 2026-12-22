@@ -293,7 +293,8 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
   const type = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => renderer.extensions.has(name)) ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const picture = new THREE.WebGLRenderTarget(1, 1, { type, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const small = () => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
-  const air = small(), mirror = small(), glow = small();
+  const explore = [small(), small()], combat = [small(), small()], glow = small();
+  let [air, mirror] = explore, combatReady = false;
   glow.texture.generateMipmaps = true;
   glow.texture.minFilter = THREE.LinearMipmapNearestFilter;
   const value = item => ({ value: item });
@@ -331,6 +332,12 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     renderer.setRenderTarget(target);
     quad.render(renderer);
   }
+  function fitCombat() {
+    const divisor = Math.max(4, part);
+    const width = Math.ceil(size.x / divisor), height = Math.ceil(size.y / divisor);
+    if (combat[0].width !== width || combat[0].height !== height) combatReady = false;
+    for (const target of combat) target.setSize(width, height);
+  }
   return {
     picture,
     /** Steps of the frame budget: no wet mirrors, then half the air at a third of the size, then no multisampling. */
@@ -350,12 +357,14 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       }
     },
     resize(battle) {
-      const divisor = battle ? Math.max(4, part) : part;
       renderer.getDrawingBufferSize(size);
       picture.setSize(size.x, size.y);
       cache.resize();
-      air.setSize(Math.ceil(size.x / divisor), Math.ceil(size.y / divisor));
-      mirror.setSize(air.width, air.height);
+      for (const target of explore) target.setSize(Math.ceil(size.x / part), Math.ceil(size.y / part));
+      fitCombat();
+      [air, mirror] = battle ? combat : explore;
+      filmPass.uniforms.air.value = air.texture;
+      filmPass.uniforms.mirror.value = mirror.texture;
       glow.setSize(Math.max(16, size.x >> 2), Math.max(16, size.y >> 2));
       airPass.uniforms.texel.value.set(1 / air.width, 1 / air.height);
       shrink.uniforms.texel.value.set(1 / size.x, 1 / size.y);
@@ -392,6 +401,23 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       draw(mirrorPass, mirror);
       draw(filmPass, null);
     },
+    // 착지할 때 탐색용 버퍼를 반납하고 다시 만들지 않도록 전투 크기로 미리 그린다.
+    prepareBattle() {
+      renderer.getDrawingBufferSize(size);
+      fitCombat();
+      if (combatReady) return;
+      const before = renderer.getRenderTarget(), texel = airPass.uniforms.texel.value;
+      try {
+        texel.set(1 / combat[0].width, 1 / combat[0].height);
+        airPass.uniforms.shadowMap.value = sun.shadow.map.depthTexture;
+        draw(airPass, combat[0]);
+        draw(mirrorPass, combat[1]);
+        combatReady = true;
+      } finally {
+        texel.set(1 / air.width, 1 / air.height);
+        renderer.setRenderTarget(before);
+      }
+    },
     render(scene, camera, seconds, target, output = null) {
       filmPass.uniforms.aim.value.copy(target);
       camera.getWorldDirection(filmPass.uniforms.forward.value);
@@ -419,7 +445,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       draw(filmPass, output);
     },
     dispose() {
-      for (const target of [picture, air, mirror, glow]) target.dispose();
+      for (const target of [picture, ...explore, ...combat, glow]) target.dispose();
       picture.depthTexture.dispose();
       for (const material of [airPass, mirrorPass, filmPass, flightPass, shrink, rawPass]) material.dispose();
       cache.dispose();

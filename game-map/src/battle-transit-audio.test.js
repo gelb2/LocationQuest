@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { transitAudio } from './battle/transit-audio.js';
+
+test('도하·무전 다섯 항목의 각 세 변형이 두 브라우저용 형식을 갖춘다', () => {
+  const root = new URL('../../game-mode/public/audio/', import.meta.url);
+  const { sounds } = JSON.parse(readFileSync(new URL('sounds.json', root)));
+  for (const name of ['WaterEnter', 'WaterWade', 'WaterExit', 'RadioSquelch_open', 'RadioSquelch_close']) {
+    const sound = sounds[name];
+    assert.equal(sound.name, name);
+    assert.equal(sound.files.length, 3);
+    assert.deepEqual(sound.loop, name === 'WaterWade' ? { start: 0, end: 4 } : null);
+    for (const [i, files] of sound.files.entries()) {
+      for (const ext of ['ogg', 'm4a']) {
+        assert.equal(files[ext], 'sfx/' + name + '_v' + (i + 1) + '.' + ext);
+        const data = readFileSync(new URL(files[ext], root));
+        assert.equal(ext === 'ogg' ? data.toString('ascii', 0, 4) : data.toString('ascii', 4, 8), ext === 'ogg' ? 'OggS' : 'ftyp');
+      }
+    }
+  }
+});
+
+test('도하는 한 번에 한 소리만 반복하고 일시 정지·이탈·종료 때 멎는다', () => {
+  const events = [];
+  const sound = transitAudio({
+    play(name) { events.push(name); return true; },
+    loop(name) { events.push(name); return { stop: () => events.push('stop') }; },
+  });
+  sound.step(false); sound.step(true); sound.step(true); sound.step(true);
+  sound.pause(); sound.pause(); sound.step(true); sound.step(false); sound.step(false);
+  sound.step(true); sound.stop(); sound.stop(); sound.step(false);
+  assert.deepEqual(events, ['WaterEnter', 'WaterWade', 'stop', 'WaterWade', 'stop', 'WaterExit', 'WaterEnter', 'WaterWade', 'stop']);
+});
+
+test('무전 시작음을 아직 못 읽었으면 같은 방송에서만 재시도한다', () => {
+  let ready = false;
+  const played = [];
+  const sound = transitAudio({ play(name) { if (ready) played.push(name); return ready; } });
+  sound.radio(true); sound.step(false); ready = true; sound.step(false); sound.step(false); sound.radio(false);
+  ready = false; sound.radio(true); sound.radio(false); ready = true; sound.step(false);
+  assert.deepEqual(played, ['RadioSquelch_open', 'RadioSquelch_close']);
+});

@@ -22,20 +22,36 @@ export function attackDelay(low, high, level, roll) {
   return low * a * (1 - roll) + high * b * roll;
 }
 
-export function waveQueue(plan = number => waveLevel(number).groups) {
-  let number = 0, group = 0, groups, upcoming, pending, began, firstAt, started, attempted, finishedAt = -Infinity;
-  let upcomingNumber;
+// 자리가 자주 무효화돼도 매번 첫 기종만 확인하지 않는다. 실제 편성 순서는 바꾸지 않는다.
+export function nextSpawnSlot(pack, availability) {
+  const { slots } = pack;
+  for (let n = 0; n < slots.length; n++) {
+    const slot = slots[pack.cursor];
+    pack.cursor = (pack.cursor + 1) % slots.length;
+    if (slot.done) continue;
+    if (!slot.checked || slot.reason === 'pool' && !availability?.(slot.spec)) return slot;
+  }
+}
+
+export function waveQueue(plan = number => waveLevel(number).groups, resume = 1) {
+  let number = Math.max(0, resume - 1), group = 0, groups, upcoming, pending, began, firstAt, started, attempted, finishedAt = -Infinity;
+  let upcomingNumber, more = false;
+  const stats = { planned: 0, spawned: 0, pending: 0, excluded: { candidate: 0, tile: 0, outside: 0 } };
   function next(wanted = number + 1) {
     if (wanted !== upcomingNumber || !upcoming) { upcomingNumber = wanted; upcoming = plan(wanted); }
     return upcoming;
   }
   return {
+    stats,
     get number() { return number; },
     get level() { return waveLevel(number || 1); },
     get group() { return group; },
     upcoming: () => groups ? groups[group] : next()[0],
     later: () => groups && group === 1 ? next(number + (started ? 1 : 2))[0] : (groups ?? next())[1],
-    step(now, alive, spawn, prepared = true) {
+    /** 이번 틱에 `most` 기를 내보내서 멈췄다. 남은 적은 다음 틱에 이어 보낸다. */
+    get more() { return more; },
+    step(now, alive, spawn, prepared = true, most = Infinity) {
+      more = false;
       if (!groups) {
         if (alive > 3 || now < finishedAt + 4) return false;
         groups = next(); upcoming = undefined;
@@ -45,20 +61,45 @@ export function waveQueue(plan = number => waveLevel(number).groups) {
       if (!pending) {
         if (group === 1 && alive >= groups[0].length / 2 && now < firstAt + 20) return false;
         if (alive + units.length > liveLimit) return false;
-        pending = units.map((_, i) => i);
+        pending = units.map((_, i) => ({ i, searched: 0, since: undefined }));
+        stats.planned += units.length;
+        stats.pending = units.length;
         began = now; attempted = false;
       }
-      if (alive + pending.length > liveLimit || !attempted && !prepared && now < began + 6) return false;
+      const slots = Array.isArray(prepared) ? prepared : undefined;
+      if (alive + pending.length > liveLimit) return false;
+      if (!attempted && now < began + 6 && (!prepared || slots?.some(slot => !slot.checked))) return false;
       attempted = true;
       const level = waveLevel(started ? number : number + 1);
-      let waiting = 0;
-      for (const i of pending) {
+      let waiting = 0, sent = 0;
+      for (const entry of pending) {
+        const { i } = entry, slot = slots?.[i];
+        if (sent >= most) { pending[waiting++] = entry; more = true; continue; }
+        // 한 프레임에 한 자리씩만 살핀다. 아직 차례가 오지 않은 적은 남겨 둔다.
+        if (slot && !slot.checked) { pending[waiting++] = entry; continue; }
         if (spawn(units[i], level, i, units.length, started ? number : number + 1, group + 1)) {
           if (!started) { number++; started = true; }
-        } else pending[waiting++] = i;
+          stats.spawned++;
+          sent++;
+          continue;
+        }
+        const reason = slot?.reason ?? 'candidate';
+        if (reason === 'model' || reason === 'pool') {
+          // 모형이나 사본이 돌아오기 전에는 위치 탐색에 쓸 6초를 소비하지 않는다.
+          if (entry.since !== undefined) entry.searched += now - entry.since;
+          entry.since = undefined;
+        } else {
+          entry.since ??= now;
+          if (entry.searched + (now - entry.since) >= 6) {
+            stats.excluded[reason]++;
+            if (slot) slot.done = true;
+            continue;
+          }
+        }
+        pending[waiting++] = entry;
       }
-      pending.length = waiting;
-      if (waiting && now < began + 6) return true;
+      stats.pending = pending.length = waiting;
+      if (waiting) return true;
       if (group === 0) { group = 1; pending = undefined; firstAt = now; }
       else { groups = undefined; finishedAt = now; }
       return true;

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { drain } from './steps.js';
 import { driveRoutes } from '../mapped/drives.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { imageTexture } from '../surfaces.js';
@@ -7,9 +6,6 @@ import { carMaterial, carModel } from './car-model.js';
 import { paints } from './parked-cars.js';
 
 const gap = 95;
-
-/** Cars on the wider streets. They are dressing and do not show real traffic. */
-export const makeTraffic = (...args) => drain(trafficSteps(...args));
 
 /** `drive` 는 전투를 켠 지도가 준다: 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다(battle/drivers.js). */
 export function* trafficSteps(group, data, height, drive) {

@@ -1,11 +1,15 @@
+import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { Box3, Matrix4, Vector3 } from 'three';
 
 const box = new Box3(), local = new Matrix4(), inverse = new Matrix4();
 const bounds = new Map();
+// 적 32종과 전투기·연습 모형의 외곽. 새 종류가 들어오면 가장 오래된 항목만 비운다.
+const models = new ReusePool(64, () => ({ box: new Box3(), key: null }), slot => bounds.delete(slot.key));
 
 function measure(unit, kind) {
   const skip = new Set([unit.hpGroup, unit.muzzleFlash, unit.coaxFlash, unit.mgFlash, unit.navStrobe, ...unit.abCones ?? []]);
-  const model = new Box3();
+  const slot = models.dequeue(), model = slot.box.makeEmpty();
+  slot.key = kind;
   unit.root.updateWorldMatrix(true, true);
   inverse.copy(unit.root.matrixWorld).invert();
   function visit(mesh) {

@@ -46,7 +46,18 @@ function mirror(material) {
   material.userData.reflects ??= material.envMapIntensity;
   material.envMapIntensity = material.userData.reflects * reflect.strength;
 }
-export const MeshStandardMaterial = raw(T.MeshStandardMaterial, ['color', 'emissive'], material => { lit.add(material); if (reflect.texture) mirror(material); });
+// 사본을 반납할 때는 계속 비춘다. 소유자가 재질을 폐기할 때만 조명 목록에서 뺀다.
+function forgetLit({ target }) {
+  lit.delete(target);
+  target.removeEventListener('dispose', forgetLit);
+}
+export function registerLit(material) {
+  if (lit.has(material)) return;
+  lit.add(material);
+  material.addEventListener('dispose', forgetLit);
+  if (reflect.texture) mirror(material);
+}
+export const MeshStandardMaterial = raw(T.MeshStandardMaterial, ['color', 'emissive'], registerLit);
 export const MeshBasicMaterial = raw(T.MeshBasicMaterial, ['color']);
 export const SpriteMaterial = raw(T.SpriteMaterial, ['color']);
 export const LineBasicMaterial = raw(T.LineBasicMaterial, ['color']);

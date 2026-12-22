@@ -4,6 +4,7 @@ import { audio } from '../audio/index.js';
 import { field } from '../field/hook.js';
 import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
+import { ReusePool } from '../reuse-pool.js';
 
 // 앞쪽 모듈이 부르는 함수는 다리(late)에 올려 둔다.
 Object.assign(late, { spawnSprite });
@@ -64,43 +65,199 @@ Object.defineProperty(late, 'camShake', { get: () => camShake, set: v => { camSh
 // TODO(MediaRoom): 무기 이펙트(포구 화염, 착탄 폭발, 화염방사기, 연기 등)는 추후 미디어룸 프로젝트 파이프라인을 통해
 // 플립북(Flipbook) 스프라이트 시트 및 전용 GLSL 셰이더 기반으로 고도화할 것. 현재는 프리뷰용 임시 파티클 구현.
 const MAX_VFX_PARTICLES = 260;
-// 지도는 late.takeSprite 로 쓰고 난 것을 다시 쓴다.
-const newSprite = (map, color, opacity, additive) => new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
-export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, grav = 0, additive = false, opacity = 0.78, useCloud = false, rotVel = 0, peakSize = null, peakT = 0.28, delay = 0, wind = null, colorEnd = null }) {
-  if (vfxParticles.length >= MAX_VFX_PARTICLES) {
-    const old = vfxParticles.shift();
-    scene.remove(old.sp);
-    old.sp.material.dispose();
+const CASINGS_PER_BATCH = 256; // 지도에서 재질과 그림자별로 예약한 수
+const MAX_FLAME_STREAMS = 64; // 자동사격 수명 0.76초 / 간격 0.052초와 시험실 일제사격 22발
+const owner = Symbol('effects');
+let session;
+
+// 수명이 짧은 효과를 뺄 때마다 splice의 반환 배열을 만들지 않고, 발사 순서는 지킨다.
+function removeAt(list, index) {
+  if (index === 0) { list.shift(); return; }
+  for (let i = index + 1; i < list.length; i++) list[i - 1] = list[i];
+  list.pop();
+}
+
+function register(run, object) {
+  object.visible = false;
+  run.stock.push(object); // add 도중 취소되어도 이번 준비분만 정리한다
+  scene.add(object);
+  return object;
+}
+
+function prepareSprite(run) {
+  // 시험실과 parts=1은 개별 Sprite의 외형을 유지한다.
+  const sp = run.layer ? run.layer.create() : register(run,
+    new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, transparent: true, depthWrite: false })));
+  if (run.layer) {
+    run.sprites.push(sp);
+    run.layer.add(sp, false);
   }
-  const sp = (late.takeSprite ?? newSprite)(useCloud ? cloudTex : softTex, color, delay > 0 ? 0 : opacity, additive);
+  return { [owner]: run, sp, vel: new THREE.Vector3(), drift: new THREE.Vector3(),
+    from: new THREE.Color(), to: new THREE.Color(), wind: null, colorStart: null, colorEnd: null,
+    age: 0, life: 0, size0: 0, size1: 0, drag: 0, grav: 0, opacity: 0, rotVel: 0, peakSize: null, peakT: 0, delay: 0 };
+}
+
+function prepareCasings(run, mat, isHeavy) {
+  return new ReusePool(CASINGS_PER_BATCH, () => {
+    // 묶음은 처음 등록한 재질과 그림자를 기억한다. 발사할 때 둘을 바꾸지 않는다.
+    const mesh = new THREE.Mesh(casingGeo, mat);
+    mesh.castShadow = isHeavy;
+    register(run, mesh);
+    return { [owner]: run, mesh, isHeavy, vel: new THREE.Vector3(), angVel: new THREE.Vector3(), radius: 0, age: 0, life: 0, bounced: false };
+  }, oldest => releaseCasingAt(shellCasings.indexOf(oldest)));
+}
+
+function finishEffects(run) {
+  if (session === run) session = undefined;
+  for (let i = vfxParticles.length - 1; i >= 0; i--) if (vfxParticles[i][owner] === run) releaseSpriteAt(i);
+  for (let i = shellCasings.length - 1; i >= 0; i--) if (shellCasings[i][owner] === run) releaseCasingAt(i);
+  for (let i = flameStreams.length - 1; i >= 0; i--) if (flameStreams[i][owner] === run) releaseFlameAt(i);
+  for (let i = groundFires.length - 1; i >= 0; i--) if (groundFires[i][owner] === run) releaseFireAt(i);
+  for (const sprite of run.sprites) run.layer.remove(sprite);
+  run.sprites.length = 0;
+  for (const object of run.stock) {
+    scene.remove(object);
+    if (object.isSprite) {
+      object.material.map = null;
+      object.material.dispose();
+    }
+  }
+  run.stock.length = 0;
+  run.bins.clear();
+  run.layer = run.particles = run.streams = run.fires = run.impact = null;
+}
+
+// 임시 전투 중단과 복귀는 등록한 자리를 그대로 쓴다. 지도를 닫거나 준비에 실패할 때만 해제한다.
+export function prepareBattleEffects(sprites, apart = false) {
+  const run = { layer: apart ? null : sprites, sprites: [], stock: [], bins: new Map(), casings: 0, peakCasings: 0 };
+  try {
+    run.particles = new ReusePool(MAX_VFX_PARTICLES, () => prepareSprite(run), oldest => releaseSpriteAt(vfxParticles.indexOf(oldest)));
+    for (const mat of [brassCasingMat, steelCasingMat]) {
+      run.bins.set(mat, [prepareCasings(run, mat, false), prepareCasings(run, mat, true)]);
+    }
+    run.streams = new ReusePool(MAX_FLAME_STREAMS, () => ({
+      [owner]: run, pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0, life: 0, emitAcc: 0,
+      emitPos: new THREE.Vector3(), emitVel: new THREE.Vector3(), offset: new THREE.Vector3(),
+    }), oldest => releaseFlameAt(flameStreams.indexOf(oldest)));
+    run.fires = new ReusePool(MAX_GROUND_FIRES, () => ({
+      [owner]: run, x: 0, y: 0, z: 0, life: 0, acc: 0, dmgAcc: 0, emitPos: new THREE.Vector3(), emitVel: new THREE.Vector3(),
+    }), oldest => releaseFireAt(groundFires.indexOf(oldest)));
+    run.impact = new ReusePool(1, () => ({ pos: new THREE.Vector3(), vel: new THREE.Vector3() }));
+  } catch (error) {
+    finishEffects(run);
+    throw error;
+  }
+  session = run;
+  return () => finishEffects(run);
+}
+
+function counts(pool) {
+  const stats = pool.counts();
+  return { ...stats, capacity: stats.size, free: stats.size - stats.active };
+}
+
+export function effectPoolCounts() {
+  if (!session) return;
+  const casings = { size: 0, active: 0, peak: session.peakCasings, acquire: 0, release: 0, overflow: 0, capacity: 0, free: 0 };
+  for (const groups of session.bins.values()) for (const pool of groups) {
+    const stats = counts(pool);
+    for (const key of ['size', 'active', 'acquire', 'release', 'overflow', 'capacity', 'free']) casings[key] += stats[key];
+  }
+  return { sprites: counts(session.particles), casings, flameStreams: counts(session.streams),
+    groundFires: counts(session.fires), impact: counts(session.impact) };
+}
+
+export function releaseSpriteAt(index) {
+  const p = vfxParticles[index], run = p[owner];
+  p.sp.visible = false;
+  if (run.layer) {
+    run.layer.stop(p.sp);
+    p.sp.vel = undefined;
+    p.sp.material.map = null;
+  }
+  p.wind = p.colorStart = p.colorEnd = null;
+  removeAt(vfxParticles, index);
+  run.particles.release(p);
+}
+
+export function releaseCasingAt(index) {
+  const c = shellCasings[index], run = c[owner];
+  c.mesh.visible = false;
+  removeAt(shellCasings, index);
+  run.bins.get(c.mesh.material)[Number(c.isHeavy)].release(c);
+  run.casings--;
+}
+
+export function takeFlame() {
+  const fs = session.streams.dequeue();
+  fs.age = fs.emitAcc = 0;
+  return fs;
+}
+
+export function releaseFlameAt(index) {
+  const fs = flameStreams[index];
+  removeAt(flameStreams, index);
+  fs[owner].streams.release(fs);
+}
+
+export function igniteGround(x, y, z) {
+  const fire = session.fires.dequeue();
+  fire.x = x; fire.y = y; fire.z = z;
+  fire.life = 2.6 + Math.random() * 1.1;
+  fire.acc = fire.dmgAcc = 0;
+  groundFires.push(fire);
+}
+
+export function releaseFireAt(index) {
+  const fire = groundFires[index];
+  removeAt(groundFires, index);
+  fire[owner].fires.release(fire);
+}
+
+export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, grav = 0, additive = false, opacity = 0.78, useCloud = false, rotVel = 0, peakSize = null, peakT = 0.28, delay = 0, wind = null, colorEnd = null }) {
+  const map = useCloud ? cloudTex : softTex, alpha = delay > 0 ? 0 : opacity;
+  const p = session.particles.dequeue(), sp = p.sp;
+  if (session.layer) {
+    session.layer.start(sp, map, color, alpha, additive);
+    sp.vel = p.vel; // 지도는 불꽃을 날아가는 쪽으로 뾰족하게 그린다
+  } else {
+    // 기존 개별 Sprite와 SpriteMaterial의 UUID가 각각 소비하던 난수 네 번을 지킨다.
+    if (field.seeded) for (let i = 0; i < 8; i++) Math.random();
+    sp.material.map = map;
+    sp.material.color.set(color);
+    sp.material.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
+    sp.material.opacity = alpha;
+    sp.material.rotation = 0;
+  }
+  p.vel.copy(vel);
+  p.wind = wind ? p.drift.copy(wind) : null;
+  p.colorStart = colorEnd !== null ? p.from.set(color) : null;
+  p.colorEnd = colorEnd !== null ? p.to.set(colorEnd) : null;
   if (useCloud) sp.material.rotation = Math.random() * Math.PI * 2;
   sp.position.copy(pos);
   sp.scale.setScalar(size0);
-  if (delay > 0) sp.visible = false;
-  scene.add(sp);
-  const way = vel.clone();
-  if (sp.light) sp.vel = way; // 지도는 불꽃을 날아가는 쪽으로 뾰족하게 그린다
-  vfxParticles.push({
-    sp, vel: way, age: 0, life, size0, size1, drag, grav, opacity, rotVel,
-    peakSize, peakT, delay,
-    wind: wind ? wind.clone() : null,
-    colorStart: colorEnd !== null ? new THREE.Color(color) : null,
-    colorEnd: colorEnd !== null ? new THREE.Color(colorEnd) : null
-  });
+  sp.visible = delay <= 0;
+  p.age = 0; p.life = life; p.size0 = size0; p.size1 = size1;
+  p.drag = drag; p.grav = grav; p.opacity = opacity; p.rotVel = rotVel;
+  p.peakSize = peakSize; p.peakT = peakT; p.delay = delay;
+  vfxParticles.push(p);
 }
 
 export function spawnShellCasing({ pos, vel, radius, length, mat = brassCasingMat, isHeavy = false }) {
-  const m = new THREE.Mesh(casingGeo, mat);
+  const pool = session.bins.get(mat)?.[Number(isHeavy)];
+  if (!pool) throw new Error('준비하지 않은 탄피 재질입니다.');
+  const c = pool.dequeue(), m = c.mesh;
+  session.peakCasings = Math.max(session.peakCasings, ++session.casings);
+  // three r187의 Mesh가 UUID에 쓰던 네 번을 보전해 같은 씨앗으로 같은 궤적을 만든다.
+  if (field.seeded) for (let i = 0; i < 4; i++) Math.random();
   m.scale.set(radius, length, radius);
   m.position.copy(pos);
   m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-  m.castShadow = isHeavy;
-  scene.add(m);
-  shellCasings.push({
-    mesh: m, vel: vel.clone(),
-    angVel: new THREE.Vector3((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 18),
-    radius, age: 0, life: isHeavy ? 6.0 : 4.2, bounced: false, isHeavy
-  });
+  m.visible = true;
+  c.vel.copy(vel);
+  c.angVel.set((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 18);
+  c.radius = radius; c.age = 0; c.life = isHeavy ? 6.0 : 4.2; c.bounced = false;
+  shellCasings.push(c);
 }
 
 export function spawnImpactExplosion(pos, scale = 1.0) {
@@ -109,14 +266,20 @@ export function spawnImpactExplosion(pos, scale = 1.0) {
   camShake = Math.min(0.45, camShake + 0.14 * scale);
   if (field.ready) { field.blast(pos, scale); return; } // 지도 전투: 맞은 면에서 뻗는 불길(battle/flames.js)
   const gy = sampleTerrainHeight(pos.x, pos.z);
+  const pool = session.impact, work = pool.dequeue();
+  try { makeImpact(pos, scale, work); }
+  finally { pool.release(work); }
+}
+
+function makeImpact(pos, scale, { pos: impactOrigin, vel: impactVelocity }) {
   // 불꽃은 작은 덩이 여럿이 저마다 다른 쪽과 빠르기로 튀어 오르고, 연기는 불꽃이 줄어든 뒤 그 위에서 피어오른다.
   // 큰 불꽃 한 덩이의 가운데를 검은 연기가 덮으면 가장자리만 남아 둥근 고리로 보인다.
   const jets = Math.max(6, Math.round(13 * scale)), turn = Math.random() * 6.28;
   for (let i = 0; i < jets; i++) {
     const a = turn + i * 2.4, up = Math.random(), out = (1 - up * 0.75) * (2 + Math.random() * 9) * scale, big = (0.45 + Math.random() * 0.75) * scale;
     spawnSprite({
-      pos: pos.clone().add(new THREE.Vector3(Math.cos(a) * 0.5 * scale, 0.5 + up * 1.4 * scale, Math.sin(a) * 0.5 * scale)),
-      vel: new THREE.Vector3(Math.cos(a) * out, (3 + up * 15) * scale, Math.sin(a) * out),
+      pos: impactOrigin.set(Math.cos(a) * 0.5 * scale, 0.5 + up * 1.4 * scale, Math.sin(a) * 0.5 * scale).add(pos),
+      vel: impactVelocity.set(Math.cos(a) * out, (3 + up * 15) * scale, Math.sin(a) * out),
       color: i % 3 === 0 ? 0xffd08a : i % 3 === 1 ? 0xff8a2a : 0xff4b14,
       size0: 1.1 * big, size1: 1.2 * big, peakSize: 3.3 * big, peakT: 0.35, life: 0.20 + Math.random() * 0.24,
       drag: 0.90, grav: -4, additive: true, opacity: 0.95, useCloud: true, rotVel: (Math.random() - 0.5) * 5
@@ -125,8 +288,8 @@ export function spawnImpactExplosion(pos, scale = 1.0) {
   for (let i = 0; i < Math.max(5, Math.round(10 * scale)); i++) {
     const a = turn + i * 2.4, big = (0.6 + Math.random() * 0.7) * scale, r = Math.random() * 1.8 * scale;
     spawnSprite({
-      pos: pos.clone().add(new THREE.Vector3(Math.cos(a) * r, 1.0 + Math.random() * 3.2 * scale, Math.sin(a) * r)),
-      vel: new THREE.Vector3(Math.cos(a) * (0.6 + Math.random() * 2.6) * scale, (2.2 + Math.random() * 5.2) * scale, Math.sin(a) * (0.6 + Math.random() * 2.6) * scale),
+      pos: impactOrigin.set(Math.cos(a) * r, 1.0 + Math.random() * 3.2 * scale, Math.sin(a) * r).add(pos),
+      vel: impactVelocity.set(Math.cos(a) * (0.6 + Math.random() * 2.6) * scale, (2.2 + Math.random() * 5.2) * scale, Math.sin(a) * (0.6 + Math.random() * 2.6) * scale),
       color: i % 3 === 0 ? 0x22201e : 0x484440,
       size0: 1.5 * big, size1: 7.5 * big, life: 1.5 + Math.random() * 1.3, delay: 0.16 + Math.random() * 0.22,
       drag: 0.95, grav: 0.8, additive: false, opacity: 0.62, useCloud: true, rotVel: (Math.random() - 0.5) * 1.1
@@ -134,8 +297,8 @@ export function spawnImpactExplosion(pos, scale = 1.0) {
   }
   for (let i = 0; i < Math.max(5, Math.round(8 * scale)); i++) {
     spawnSprite({
-      pos: pos.clone().add(new THREE.Vector3(0, 0.6, 0)),
-      vel: new THREE.Vector3((Math.random() - 0.5) * 18 * scale, 7 + Math.random() * 14 * scale, (Math.random() - 0.5) * 18 * scale),
+      pos: impactOrigin.set(0, 0.6, 0).add(pos),
+      vel: impactVelocity.set((Math.random() - 0.5) * 18 * scale, 7 + Math.random() * 14 * scale, (Math.random() - 0.5) * 18 * scale),
       color: 0xffd27a, size0: 0.38 * scale, size1: 0.08, life: 0.55 + Math.random() * 0.45,
       drag: 0.98, grav: -20, additive: true, opacity: 1.0
     });

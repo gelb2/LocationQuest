@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drain } from './steps.js';
 
 const wide = 2048, space = 4;
 export const font = (weight, size) => `${weight} ${size}px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
@@ -51,14 +52,19 @@ export class PrintSheet {
   }
 
   /** Paints all of it once. */
-  material() {
+  material() { return drain(this.materialSteps()); }
+
+  /** 이름판이 수백 장인 조각은 몇 장씩 나눠 그린다. */
+  *materialSteps() {
     this.place();
     const canvas = document.createElement('canvas'), ratio = 1;
     canvas.width = wide * ratio;
     canvas.height = this.height * ratio;
     const ctx = canvas.getContext('2d');
     ctx.textBaseline = 'middle';
+    let painted = 0;
     for (const [[x, y, width, height], draw] of this.items) {
+      if (++painted % 12 === 0) yield;
       ctx.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio);
       draw(ctx, width, height);
     }

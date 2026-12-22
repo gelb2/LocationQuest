@@ -1,0 +1,115 @@
+// 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { mountBoot } from './boot.js';
+import { prepareAmbience } from './sound/ambience-synth.js';
+
+function fixture(t, still = false) {
+  const tags = new Set(), menus = [{}, {}], steps = {};
+  const retry = new EventTarget(), entry = new EventTarget(), counts = {};
+  retry.hidden = counts.hidden = true;
+  const names = ['models', 'effects'];
+  counts.querySelectorAll = () => names.map(work => {
+    const elements = steps[work] = { span: {}, progress: {} };
+    return { dataset: { work }, querySelector: name => elements[name] };
+  });
+  const nodes = {
+    '.boot-counts': counts, '.boot-retry': retry, '.boot-phase': {}, '.boot-loading strong': {},
+    img: { decode: () => Promise.resolve() },
+  };
+  entry.dataset = { entry: 'battle' };
+  const screen = {
+    dataset: {}, isConnected: true, hidden: false, querySelector: name => nodes[name],
+    querySelectorAll: name => name === 'nav' ? menus : [entry],
+    hasAttribute: name => tags.has(name), toggleAttribute: (name, on) => on ? tags.add(name) : tags.delete(name),
+  };
+  globalThis.document = { body: { dataset: {} }, getElementById: id => id === 'boot' ? screen : null };
+  globalThis.matchMedia = () => ({ matches: still });
+  t.after(() => { delete globalThis.document; delete globalThis.matchMedia; delete globalThis.location; });
+  let flights = 0, opens = 0;
+  const boot = mountBoot(), scene = { flyingOver: true, battleReady: true, startFlight() { flights++; } };
+  boot.choose = key => { assert.equal(key, 'battle'); opens++; };
+  return { screen, nodes, boot, entry, menus, retry, scene, steps,
+    click() { entry.dispatchEvent(new Event('click', { cancelable: true })); return opens; },
+    flights() { return flights; },
+    fill() {
+      boot.phase('models', { done: 32, total: 32 });
+      boot.phase('effects', { done: 163, total: 163 });
+    },
+  };
+}
+
+test('첫 HTML부터 로딩을 표시하고 메뉴 두 곳을 잠근다', () => {
+  const source = readFileSync(new URL('./boot.inc', import.meta.url), 'utf8');
+  assert.match(source, /<section id="boot"[^>]* data-loading>/);
+  assert.match(source, /NOW LOADING/);
+  assert.equal(source.match(/<nav [^>]* inert>/g)?.length, 2);
+  for (const key of ['models', 'effects']) assert.match(source, new RegExp('data-work="' + key + '"'));
+});
+
+test('모형·효과음·음악·화면이 모두 준비되면 첫 장면과 두 선택지를 함께 연다', async t => {
+  const f = fixture(t), { boot, menus, scene } = f;
+  assert.ok(boot.loading && menus.every(menu => menu.inert));
+  assert.equal(f.click(), 0);
+  boot.phase('models', { done: 32, total: 32 });
+  boot.phase('effects', { done: 44, total: 163 });
+  assert.equal(f.steps.effects.span.textContent, '44 / 163');
+  await assert.rejects(boot.ready(scene), /효과음/);
+  f.fill();
+  await assert.rejects(boot.ready({ ...scene, battleReady: false }), /장면/);
+  const audio = Promise.withResolvers();
+  boot.audioReady = audio.promise;
+  const open = boot.ready(scene);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(boot.loading && menus.every(menu => menu.inert));
+  assert.equal(f.flights(), 0);
+  audio.resolve();
+  await open;
+  assert.equal(f.flights(), 1);
+  assert.ok(!boot.loading && menus.every(menu => !menu.inert));
+  assert.equal(f.click(), 1);
+  boot.leave();
+  assert.equal(boot.onScreen, false);
+  boot.returning();
+  assert.ok(boot.loading && boot.looking && boot.onScreen);
+  await boot.ready(scene);
+  assert.equal(f.flights(), 2);
+});
+
+test('동작 줄이기는 준비 후에도 비행을 재생하지 않는다', async t => {
+  const f = fixture(t, true);
+  f.fill();
+  await f.boot.ready(f.scene);
+  assert.equal(f.flights(), 0);
+  assert.equal(f.click(), 1);
+});
+
+test('준비 실패는 뒤늦게 온 완료 알림으로 사라지지 않고 다시 시도만 허용한다', async t => {
+  const f = fixture(t);
+  f.boot.failed();
+  const before = f.nodes['.boot-phase'].textContent;
+  f.fill();
+  await f.boot.ready(f.scene);
+  assert.equal(f.nodes['.boot-phase'].textContent, before);
+  assert.equal(f.click(), 0);
+  assert.ok(f.boot.loading && !f.retry.hidden);
+  let retries = 0;
+  globalThis.location = { reload: () => retries++ };
+  f.retry.dispatchEvent(new Event('click'));
+  assert.equal(retries, 1);
+});
+
+test('첫 입력으로 소리를 내기 전에 바람의 표본을 만들고 다음 시간대도 재사용한다', t => {
+  let created = 0;
+  globalThis.AudioBuffer = class {
+    constructor({ length }) { this.data = new Float32Array(length); created++; }
+    getChannelData() { return this.data; }
+  };
+  t.after(() => { delete globalThis.AudioBuffer; });
+  const first = prepareAmbience();
+  assert.equal(first.data.length, 48000 * 5.3);
+  assert.ok(first.data.some(sample => sample !== 0));
+  assert.equal(prepareAmbience(), first);
+  assert.equal(created, 1);
+});

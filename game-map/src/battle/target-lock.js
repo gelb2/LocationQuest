@@ -2,13 +2,16 @@
 import { useHint } from './hints.js';
 
 const frontLimit = Math.cos(100 * Math.PI / 180);
+// 자동 조종 중 앞에 쏠 적이 없으면 이 거리까지 따라붙은 뒤쪽 적을 쏜다.
+export const rearReach = 60;
+let rear = false;
 const unlimited = { min: 0, max: Infinity, time: 0 };
 
 function distanceTo(enemy, origin, sin, cos, driven, matches, mode) {
   if (!enemy.alive || !enemy.root.visible || !matches(mode, enemy)) return Infinity;
   const p = enemy.root.position, dx = p.x - origin.x, dz = p.z - origin.z;
   const flat = dx * dx + dz * dz;
-  if (!driven && dx * sin + dz * cos < frontLimit * Math.sqrt(flat)) return Infinity;
+  if (!driven && !(rear && flat <= rearReach ** 2) && dx * sin + dz * cos < frontLimit * Math.sqrt(flat)) return Infinity;
   const dy = p.y + enemy.aimY - origin.y;
   return flat + dy * dy;
 }
@@ -38,6 +41,8 @@ export function targetLock(onSwitch = () => {}) {
   }
   function select(enemies, origin, yaw, driven, matches, mode, current) {
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    rear = false;
+    if (!driven) rear = !enemies.some(enemy => distanceTo(enemy, origin, sin, cos, driven, matches, mode) < Infinity && inRange(shotDistance(enemy)) && !suppressed(enemy));
     const oldDistance = current && enemies.includes(current) ? distanceTo(current, origin, sin, cos, driven, matches, mode) : Infinity;
     const valid = oldDistance < Infinity && !suppressed(current);
     const distance = valid ? shotDistance(current) : Infinity;
@@ -114,7 +119,7 @@ export function targetLock(onSwitch = () => {}) {
 }
 
 export function wireTargetLock(field) {
-  const lock = field.targetLock = targetLock(() => useHint('battle-hint-target'));
+  const lock = field.targetLock = targetLock(() => useHint('battle-hint-target', field.records));
   window.addEventListener('lq:next-target', lock.next);
   return () => window.removeEventListener('lq:next-target', lock.next);
 }

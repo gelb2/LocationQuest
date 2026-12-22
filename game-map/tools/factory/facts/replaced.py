@@ -201,32 +201,44 @@ def applied(tile_id, path=PATH):
 def violations(entries):
     """EDITOR-PLAN 21.7 tests over the entries of tiles: a new building that overlaps another standing building, and an old building that
     carries the name of a new building of its parcel. Returns {"overlap": [...], "oldWithNewName": [...]}."""
+    replacements = {key: e for key, e in entries.items() if (e.get("x") or {}).get("replaced")}
+    return check_against(replacements, entries.items())
+
+
+def _outline(e):
+    ring = (e.get("x") or {}).get("ring")
+    if not ring or not e["id"].get("center") or not e.get("point"):
+        return None
+    # Project both sides to EPSG:5186 before checking across tile boundaries.
+    east0, north0 = e["id"]["center"][0] - e["point"][0], e["id"]["center"][1] + e["point"][1]
+    absolute = lambda r: [(east0 + x, north0 - z) for x, z in r]
+    poly = Polygon(absolute(ring[0]), [absolute(h) for h in (e["x"].get("holes") or [[]])[0]])
+    return poly if poly.is_valid else poly.buffer(0)
+
+
+def check_against(replacements, rows):
+    """Index the replacements alone. Stream every standing building, including other replacements."""
     shapes, news, bad = [], {}, {"overlap": [], "oldWithNewName": []}
-    for key, e in entries.items():
-        ring = (e.get("x") or {}).get("ring")
-        if not ring or not e["id"].get("center") or not e.get("point"):
-            continue
-        # tile coordinates differ between tiles: put the outline in EPSG:5186 through the entry's centre and its local point
-        east0, north0 = e["id"]["center"][0] - e["point"][0], e["id"]["center"][1] + e["point"][1]
-        absolute = lambda r: [(east0 + x, north0 - z) for x, z in r]
-        poly = Polygon(absolute(ring[0]), [absolute(h) for h in (e["x"].get("holes") or [[]])[0]])
-        shapes.append((key, poly if poly.is_valid else poly.buffer(0), bool((e["x"]).get("replaced"))))
-        if e["x"].get("replaced"):
+    for key, e in replacements.items():
+        geom = _outline(e)
+        if geom is not None:
+            shapes.append((key, geom))
             news[e["id"]["pnu"] or e["x"]["replaced"]["parcel"]] = e["name"]["use"]
-    tree = STRtree([g for _, g, _ in shapes]) if shapes else None
-    for i, (key, g, is_new) in enumerate(shapes):
-        if not is_new:
+    if not shapes:
+        return bad
+    tree = STRtree([g for _, g in shapes])
+    for key, e in rows:
+        if not (e.get("x") or {}).get("replaced"):
+            name = e["name"]["use"]
+            if name and news.get(e["id"]["pnu"]) == name:
+                bad["oldWithNewName"].append(key)
+        geom = _outline(e)
+        if geom is None:
             continue
-        for j in tree.query(g, predicate="intersects"):
-            j = int(j)
-            if j != i and g.intersection(shapes[j][1]).area > .3 * min(g.area, shapes[j][1].area):
-                bad["overlap"].append([key, shapes[j][0]])
-    for key, e in entries.items():
-        if (e.get("x") or {}).get("replaced"):
-            continue
-        name = e["name"]["use"]
-        if name and e["id"]["pnu"] in news and news[e["id"]["pnu"]] == name:
-            bad["oldWithNewName"].append(key)
+        for i in tree.query(geom, predicate="intersects"):
+            other, new = shapes[int(i)]
+            if key != other and new.intersection(geom).area > .3 * min(new.area, geom.area):
+                bad["overlap"].append([other, key])
     return bad
 
 

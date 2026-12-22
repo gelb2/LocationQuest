@@ -19,7 +19,7 @@
 | Item | Value | Basis |
 | --- | --- | --- |
 | Source files Vercel receives (CLI upload) | **267.0MB across 6,304 files**. This includes 114.9MB across 3,894 files in `game-map/public/tiles`, 65.4MB in `data`, 28.7MB in `rings`, and 20.2MB in data collection extracts | Counted from the base directory using the same method as the release script (the list in `.agents/team/release.sh:17-19`) |
-| Map data in the Vercel build output | 9,454 files, 228.99MiB of original files, 278.32MiB including `.gz` copies | [Gwangju Map Data Measurements](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/records/GWANGJU-DATA-TRAFFIC-20261207.md), Part 1 |
+| Map data in the Vercel build output | 9,454 files, 228.99MiB of original files, 278.32MiB including `.gz` copies | [Gwangju Map Data Measurements](../../records/GWANGJU-DATA-TRAFFIC-20261207.md), Part 1 |
 | Where the map is built | On every deployment, the Vercel build runs `check:map` → `build:map` (recompresses every layer at gzip level 9) → `next build` | `package.json:26`, `game-map/vite.config.js:13-18`, `.vercelignore` (excludes the `public/game-map` build output) |
 | Git repository | 201.77MiB compressed, 6 commits that changed the tile directory | `git count-objects -vH` |
 
@@ -29,9 +29,9 @@
 | Vercel CLI source file count | **15,000 files**. Vercel skips deployment creation above this limit. Use `--archive=tgz` to upload more files | Same document |
 | Vercel build output file count | No limit. Builds fail if they run longer than 45 minutes | Same document |
 | Vercel build disk and cache | 64GB disk, 5GB build cache | Same document |
-| Release script limits | **300MB** (`LQ_DEPLOY_LIMIT_MB`), 15,000 files. The script stops before merging into main if either limit is exceeded | `.agents/team/release.sh:17`, [Map Tile Delivery in the Infrastructure Canonical Spec](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달) |
+| Release script limits | **300MB** (`LQ_DEPLOY_LIMIT_MB`), 15,000 files. The script stops before merging into main if either limit is exceeded | `.agents/team/release.sh:17`, [Map Tile Delivery in the Infrastructure Canonical Spec](../../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달) |
 | Fallback order in the canonical spec | ① Keep only `.json.gz` tiles ② Use a public Vercel Blob store if the upload still exceeds the limits | Same canonical spec |
-| Cloudflare static assets (Pages and Workers) | 20,000 files on the free plan, 100,000 on the paid plan, 25MiB per file | [Hosting Cost Review](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/records/HOSTING-COST-REVIEW-20261207.md), Section 5 |
+| Cloudflare static assets (Pages and Workers) | 20,000 files on the free plan, 100,000 on the paid plan, 25MiB per file | [Hosting Cost Review](../../records/HOSTING-COST-REVIEW-20261207.md), Section 5 |
 | Single tile layer | The map rejects the index if a layer exceeds 3,000,000 bytes | `game-map/src/mapped/tile-index.js:25` |
 | GitHub repository | Under 1GB recommended, under 5GB strongly recommended, files over 100MiB blocked | [Large Files on GitHub](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) |
 
@@ -125,7 +125,7 @@ The Gwangju calculation in the hosting cost review uses measured data and assume
 
 ### Monthly cost
 
-Prices are in US dollars, excluding tax. Photo, function, and database costs depend on participant count across cities, so the calculation uses the figures from Section 3 of the [hosting cost review](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/records/HOSTING-COST-REVIEW-20261207.md) (functions for 3,000 participants $2.82, 30,000 $28.02, and 300,000 $280.09, transfer through functions $3.59·$35.88·$358.83, photo storage $2.58·$25.75·$257.52, Neon $9.08·$27.92·$132.98, and a $20 Pro base fee with a $20 usage credit).
+Prices are in US dollars, excluding tax. Photo, function, and database costs depend on participant count across cities, so the calculation uses the figures from Section 3 of the [hosting cost review](../../records/HOSTING-COST-REVIEW-20261207.md) (functions for 3,000 participants $2.82, 30,000 $28.02, and 300,000 $280.09, transfer through functions $3.59·$35.88·$358.83, photo storage $2.58·$25.75·$257.52, Neon $9.08·$27.92·$132.98, and a $20 Pro base fee with a $20 usage credit).
 
 | Monthly participants | ① Stay on Vercel with flat-rate CDN | ② Stay on Vercel if deemed ineligible for flat-rate CDN, minimum / expected (quoted price) / maximum | ③ Move map data to R2, expected (quoted price) / maximum |
 | ---: | ---: | ---: | ---: |
@@ -202,7 +202,7 @@ Prices are in US dollars, excluding tax. Photo, function, and database costs dep
 
 ### Running on the Mac mini
 
-The Mac mini has an M4 Pro, 24GB of memory, 12 cores, and 154GiB of free disk space. Swap usage was 3.6GB when measured on 2026-12-07. The full Gwangju build processed 556 tiles with 2 workers in 1,333 seconds (366 seconds for elevation lookup and 8 seconds for splitting buildings). Peak memory per worker was 1,196MB ([Tile build memory usage](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/evidence/verification.md#조각-빌드의-메모리--2026-12-06)).
+The Mac mini has an M4 Pro, 24GB of memory, 12 cores, and 154GiB of free disk space. Swap usage was 3.6GB when measured on 2026-12-07. The full Gwangju build processed 556 tiles with 2 workers in 1,333 seconds (366 seconds for elevation lookup and 8 seconds for splitting buildings). Peak memory per worker was 1,196MB ([Tile build memory usage](../../evidence/verification.md#조각-빌드의-메모리--2026-12-06)).
 
 | Seoul | Calculation (780 × 1.72 seconds per tile × density multiplier + 513 seconds for elevation lookup) | Time | Peak memory per worker (assuming it scales with tile size) |
 | --- | --- | ---: | ---: |
@@ -280,7 +280,7 @@ While production is paused, work only in the test bucket and locally. Switch pro
 
 All sources were accessed on 2026-12-07. Dates in parentheses are the dates the documents were updated.
 
-- Repository: [Measured Gwangju map data, database, and traffic](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/records/GWANGJU-DATA-TRAFFIC-20261207.md), [Hosting cost review](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/records/HOSTING-COST-REVIEW-20261207.md), [Infrastructure canonical spec](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/INFRASTRUCTURE-MIGRATION-CANON.md), [Terrain data canonical spec](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/design/TERRAIN-DATA-CANON.md), [ADR-001](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/ADR-001-MACOS-NATIVE.md), [Verification record](../../../../../../Git/ProjectGameDev-Hub/LocationQuest/evidence/verification.md)
+- Repository: [Measured Gwangju map data, database, and traffic](../../records/GWANGJU-DATA-TRAFFIC-20261207.md), [Hosting cost review](../../records/HOSTING-COST-REVIEW-20261207.md), [Infrastructure canonical spec](../../INFRASTRUCTURE-MIGRATION-CANON.md), [Terrain data canonical spec](../../design/TERRAIN-DATA-CANON.md), [ADR-001](../../ADR-001-MACOS-NATIVE.md), [Verification record](../../evidence/verification.md)
 - Vercel: [Limits](https://vercel.com/docs/limits) (2026-09-16), [Flat-rate CDN](https://vercel.com/docs/pricing/flat-rate-cdn) (2026-09-14)
 - Cloudflare: [R2 public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/) (2026-12-06), [R2 caching](https://developers.cloudflare.com/cache/interaction-cloudflare-products/r2/) (2026-05-07), [Compression](https://developers.cloudflare.com/speed/optimization/content/compression/) (2026-11-25), [Partial setup](https://developers.cloudflare.com/dns/zone-setups/partial-setup/) (2026-10-15), [R2 release notes](https://developers.cloudflare.com/r2/platform/release-notes/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/)
 - AWS: [EC2 Mac](https://aws.amazon.com/ec2/instance-types/mac/), [Dedicated Host pricing](https://aws.amazon.com/ec2/dedicated-hosts/pricing)(24-hour minimum for Mac), hourly rates from [Vantage](https://instances.vantage.sh/aws/ec2/mac-m4pro.metal) and [RunsOn](https://go.runs-on.com/instances/ec2/mac-m4pro)

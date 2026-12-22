@@ -12,6 +12,7 @@ import { gunSignal, signalSize } from './gun-signal.js';
 import { unitLayer } from './host.js';
 import { projectSubject, subjectBounds } from './subject.js';
 import { gunDetail } from './units.js';
+import { sightPool } from './sight-pool.js';
 import { unitWarm } from './unit-warm.js';
 
 function panel(canvas) {
@@ -49,7 +50,7 @@ function panel(canvas) {
   };
 }
 
-export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
+export function openGunCamera(renderer, mainCamera, flame, sprite, debug, apart = false) {
   const display = panel(renderer.domElement), director = gunDirector(), project = projectSubject();
   const groundFire = { agl: { target: null, until: 0, fresh: false }, hmg: { target: null, until: 0, fresh: false } };
   field.gunShot = (source, target) => {
@@ -127,52 +128,42 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
     info.calls = calls; info.triangles = triangles; info.points = points; info.lines = lines;
   }
 
-  const subjectsOf = new WeakMap();
+  const subjectsGroup = new T.Group();
+  const pool = sightPool(subjectsGroup, ground, apart ? 8192 : 1024);
   function placeSubject(object, hp, subjects) {
     if (object === hp || object.userData.lodOutgoing) return;
     const detail = gunDetail(object);
     if (!object.visible && !detail) return;
     if (object.isMesh && camera.layers.test(object.layers)) {
-      let picture = subjectsOf.get(object);
-      if (!picture) {
-        picture = object.isInstancedMesh ? new T.InstancedMesh(object.geometry, object.material, 0) : new T.Mesh(object.geometry, object.material);
-        picture.matrixAutoUpdate = picture.matrixWorldAutoUpdate = picture.frustumCulled = false;
-        picture.renderOrder = object.renderOrder;
-        subjectsOf.set(object, picture);
+      const picture = pool.select(object, detail);
+      if (subjects) {
+        subjects.push(picture);
+        picture.visible = false;
       }
-      picture.geometry = detail?.levels[0] ?? object.geometry;
-      picture.material = detail && object.material === detail.incoming ? detail.material : object.material;
-      picture.matrixWorld.copy(object.matrixWorld);
-      if (object.isInstancedMesh) {
-        picture.count = object.count;
-        picture.instanceMatrix = object.instanceMatrix;
-        picture.instanceColor = object.instanceColor;
-      }
-      subjects.push(picture);
     }
     for (const child of object.children) placeSubject(child, hp, subjects);
   }
 
   function renderTarget(view) {
     const target = view.target, root = target.root;
-    const subjects = borrow.children;
     try {
       root.updateWorldMatrix(true, true);
-      placeSubject(root, target.hpGroup, subjects);
+      placeSubject(root, target.hpGroup);
       const turret = target.turretGrp;
       if (view.phase === 'blast' && turret?.parent && turret.parent !== target.bodyPivot) {
         turret.updateWorldMatrix(true, true);
-        placeSubject(turret, target.hpGroup, subjects);
+        placeSubject(turret, target.hpGroup);
       }
-      subjects.push(flame, sprite);
-      for (const shot of projectiles) if (shot.owner === target || shot.homingTarget === target) subjects.push(shot.grp);
-      for (const bomb of freeFallBombs) if (bomb.owner === target) subjects.push(bomb.grp);
+      placeSubject(flame);
+      placeSubject(sprite);
+      for (const shot of projectiles) if (shot.owner === target || shot.homingTarget === target) placeSubject(shot.grp);
+      for (const bomb of freeFallBombs) if (bomb.owner === target) placeSubject(bomb.grp);
       const distance = frame(target);
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);
       return distance;
     } finally {
-      subjects.length = 0;
+      pool.hide();
     }
   }
 
@@ -194,8 +185,9 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
   let last, lastSource, lastRank, lastPhase, alternate = false;
   if (receipt) field.gun = receipt;
   return {
+    counts: pool.counts,
     unitWarm: () => unitWarm(renderer, scene, picture, camera),
-    async warm(flight) {
+    async warm(prepare) {
       let compiling;
       const objects = [flame, sprite, ...bombParts];
       for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) objects.push(projectileShape(kind));
@@ -208,32 +200,45 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
         compiling = renderer.compileAsync(scene, camera);
       } finally { borrow.children.length = 0; restore(); }
       await compiling;
-      if (flight) {
-        const meshes = [];
-        for (const object of objects) placeSubject(object, undefined, meshes);
-        for (const mesh of meshes) {
-          await new Promise(resolve => requestAnimationFrame(resolve));
-          const { geometry } = mesh, { start, count } = geometry.drawRange, instances = mesh.count;
-          const sort = renderer.sortObjects;
-          save();
-          try {
-            renderer.sortObjects = false;
-            geometry.setDrawRange(start, Math.min(3, count));
-            if (mesh.isInstancedMesh) mesh.count = Math.min(1, instances);
-            borrow.children.push(mesh);
-            renderer.setRenderTarget(picture);
-            renderer.render(scene, camera);
-          } finally {
-            renderer.sortObjects = sort;
-            borrow.children.length = 0;
-            geometry.setDrawRange(start, count);
-            if (mesh.isInstancedMesh) mesh.count = instances;
-            restore();
-          }
+      const meshes = [];
+      for (const object of objects) placeSubject(object, undefined, meshes);
+      for (const mesh of meshes) await prepare(() => {
+        const { geometry } = mesh, { start, count } = geometry.drawRange, instances = mesh.count;
+        const sort = renderer.sortObjects;
+        save();
+        try {
+          renderer.sortObjects = false;
+          geometry.setDrawRange(start, Math.min(3, count));
+          if (mesh.isInstancedMesh) mesh.count = Math.min(1, instances);
+          mesh.visible = true;
+          borrow.children.push(mesh);
+          renderer.setRenderTarget(picture);
+          renderer.render(scene, camera);
+        } finally {
+          renderer.sortObjects = sort;
+          mesh.visible = false;
+          borrow.children.length = 0;
+          geometry.setDrawRange(start, count);
+          if (mesh.isInstancedMesh) mesh.count = instances;
+          restore();
         }
-      }
+      });
+      pool.hide();
+      scene.add(subjectsGroup);
       save();
-      try { crt.warm(renderer); } finally { restore(); }
+      try {
+        // compile만 호출하면 첫 등장 때 화면 변환과 글자 텍스처를 처음 그린다.
+        crt.warm(renderer);
+        renderer.setRenderTarget(picture);
+        renderer.render(scene, camera);
+        crt.bake(renderer, 0, false, false, 1);
+        renderer.setRenderTarget(null);
+        renderer.autoClear = false;
+        renderer.setViewport(0, 0, 1, 1);
+        renderer.setScissor(0, 0, 1, 1);
+        renderer.setScissorTest(true);
+        crt.draw(renderer, 'OFFLINE');
+      } finally { restore(); }
     },
     draw() {
       const now = field.clock;
@@ -275,7 +280,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug) {
       try {
         renderer.autoClear = true;
         if (alternate && view.phase !== 'lost') {
-          const live = view.phase === 'live' || view.phase === 'blast';
+          const live = view.phase === 'blast' || view.phase === 'live' && !director.switching();
           const distance = live ? renderTarget(view) : 1;
           crt.bake(renderer, now, live, view.target.kind === 'air', distance);
         }

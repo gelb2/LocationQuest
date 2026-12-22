@@ -35,7 +35,7 @@ self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map, plans
   try {
     if (!graph) graph = fetch(url).then(readRoads).then(roads => { raw = roads; return cityGraph(raw); });
     const net = await graph;
-    if (map) { const picture = raster(raw); self.postMessage({ map: picture }, [picture.image, picture.large]); return; }
+    if (map) { const picture = raster(raw); self.postMessage({ id, map: picture }, [picture.image, picture.large]); return; }
     if (plans) {
       const snapped = roadOrigin(net, from);
       if (!snapped) throw new Error('출발할 도로를 찾지 못했습니다.');

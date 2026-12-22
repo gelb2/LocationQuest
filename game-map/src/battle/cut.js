@@ -1,6 +1,9 @@
 // 합친 메쉬에서 건물 한 채, 다리 한 칸을 잘라 낸 조각. 지도가 만든 지오메트리를 평면으로 자르고 UV 같은 값은 자른 자리에서 이어 준다.
-// 조각의 버퍼는 로딩 때 만들어 두고 돌려 쓴다.
+// 조각의 버퍼와 자르는 동안의 작업 자리(work.js)는 로딩 때 만들어 두고 돌려 쓴다.
 import * as T from 'three';
+import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
+import { castLayer } from './host.js';
+import { battleWork, fieldNames, fields } from './work.js';
 
 // 지도 메쉬가 쓰는 속성과 성분 수. 방향은 부호 있는 네 바이트다.
 const shapes = {
@@ -15,12 +18,122 @@ const widths = { position: 3, normal: 3, uv: 2, rim: 3, color: 3 };
 const namesOf = from => Object.keys(from).filter(name => from[name]?.length !== undefined), widthOf = (from, name) => widths[name] ?? from[name].length / from.count;
 const blankSoup = (attributes, count) => Object.fromEntries([['count', count], ...Object.entries(attributes).map(([name, { itemSize }]) => [name, new Float32Array(count * (widths[name] ?? itemSize))])]);
 
-/** 색인은 풀고, 인스턴스는 펼친다. `shift` 만큼 옮긴다. */
-export function soup(mesh, [dx, dy, dz] = [0, 0, 0], only) {
-  const { geometry } = mesh, { attributes } = geometry, { position, normal, ...rest } = attributes, index = geometry.index, per = only?.length ?? index?.count ?? position.count;
-  const copies = mesh.isInstancedMesh ? mesh.count : 1, count = per * copies, out = blankSoup({ ...attributes, uv: attributes.uv ?? { itemSize: 2 } }, count), more = Object.entries(rest);
-  const p = new T.Vector3(), n = new T.Vector3(), m = new T.Matrix4(), turn = new T.Matrix3();
-  for (let copy = 0, to = 0; copy < copies; copy++) {
+const p = new T.Vector3(), n = new T.Vector3(), m = new T.Matrix4(), turn = new T.Matrix3();
+
+/** 도형과 메시를 바로 버리던 파괴 계산에서만 쓴다. 원본 삼각형의 네 번째 노멀 성분은 패딩이다. */
+export function cutSource(batch, material, { cast = false, receive = true } = {}) {
+  if (!batch.positions.length) return undefined;
+  for (let i = 0; i < 8; i++) Math.random(); // 도형과 메시의 UUID
+  return { cutBatch: batch, material, castShadow: cast, receiveShadow: receive, isMesh: true, userData: {} };
+}
+const railBox = new T.BoxGeometry(), east = new T.Vector3(1, 0, 0), bearing = new T.Quaternion();
+const railAt = new T.Vector3(), railScale = new T.Vector3(), railDir = new T.Vector3();
+function railMatrix(i, matrix) {
+  const [a, b, width, height] = this.positions[i];
+  railDir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  railAt.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  railScale.set(railDir.length(), height, width);
+  bearing.setFromUnitVectors(east, railDir.normalize());
+  matrix.compose(railAt, bearing, railScale);
+  // 기본 InstancedMesh의 행렬도 Float32로 저장된다.
+  for (let k = 0; k < 16; k++) matrix.elements[k] = Math.fround(matrix.elements[k]);
+}
+const collector = {
+  children: [], cars: [],
+  add(mesh) { this.children.push(mesh); },
+  addCutBoxes(positions, material) {
+    for (let i = 0; i < 12; i++) Math.random(); // 상자·인스턴스·배치용 물체 UUID
+    this.children.push({ geometry: railBox, material, positions, isInstancedMesh: true, count: positions.length, getMatrixAt: railMatrix });
+  },
+  addCutBatch(batch, material, options) {
+    const source = cutSource(batch, material, options);
+    if (source) this.children.push(source);
+    return source;
+  },
+};
+/** 한 동 또는 교량 한 칸씩 동기식으로 삼각형까지 읽고 반환한다. */
+export function cutCollector(cutTrims) {
+  collector.children.length = collector.cars.length = 0;
+  collector.cutTrims = cutTrims;
+  return collector;
+}
+
+/** 작업 기록의 값을 따로 잡은 배열로 옮긴다. 작업 자리를 주지 않고 부른 곳만 쓴다. */
+export function copied(record) {
+  const out = { count: record.count };
+  for (const name of fieldNames) if (record[name]) out[name] = record[name].slice(record.first * fields[name], (record.first + record.count) * fields[name]);
+  return out;
+}
+/** 묶음의 값 `length` 개를 작업 자리에 옮긴다. 담지 않은 꼬리는 0 이다. */
+function carry(work, out, name, source, length) {
+  const array = out[name] = work.buffers[name], from = out.first * fields[name], total = out.count * fields[name];
+  for (let i = 0; i < total; i++) array[from + i] = i < length ? source[i] : 0;
+}
+function batchSoup(batch, x, y, z, work) {
+  const count = batch.positions.length / 3, original = batch.positions.array, packed = batch.normals.array;
+  let out, position, normal, base = 0;
+  if (work) {
+    out = work.open();
+    work.need(count);
+    out.count = count;
+    base = out.first * 3;
+    position = out.position = work.buffers.position;
+    normal = out.normal = work.buffers.normal;
+  } else {
+    position = new Float32Array(count * 3);
+    normal = new Float32Array(count * 3);
+  }
+  for (let i = 0; i < count; i++) {
+    const k = i * 3, to = base + k;
+    position[to] = original[k] + x;
+    position[to + 1] = original[k + 1] + y;
+    position[to + 2] = original[k + 2] + z;
+    for (let c = 0; c < 3; c++) normal[to + c] = Math.max(-1, packed[i * 4 + c] / 127);
+  }
+  const { uvs, rimValues, skins, tints, trims, colors } = batch;
+  if (work) {
+    carry(work, out, 'uv', uvs?.array, uvs?.length ?? 0);
+    if (rimValues.length) carry(work, out, 'rim', rimValues.array, rimValues.length);
+    if (skins.length) { carry(work, out, 'skin', skins.array, skins.length); carry(work, out, 'tint', tints.array, tints.length); carry(work, out, 'trim', trims.array, trims.length); }
+    if (colors) carry(work, out, 'color', colors.array, colors.length);
+    work.seal(out, count);
+    return out;
+  }
+  out = { count, position, normal, uv: uvs?.view ?? new Float32Array(count * 2) };
+  if (rimValues.length) out.rim = rimValues.view;
+  if (skins.length) { out.skin = skins.view; out.tint = tints.view; out.trim = trims.view; }
+  if (colors) out.color = colors.view;
+  return out;
+}
+
+const origin = [0, 0, 0];
+/** 작업 자리에 담을 수 있는 속성만 있는지. */
+function known(attributes) {
+  for (const name in attributes) if (!Object.hasOwn(fields, name)) return false;
+  return true;
+}
+/** 색인은 풀고, 인스턴스는 펼친다. `shift` 만큼 옮긴다. `work` 를 주면 새 배열 대신 작업 자리에 담는다. */
+export function soup(mesh, shift = origin, only, work) {
+  const dx = shift[0], dy = shift[1], dz = shift[2];
+  if (mesh.cutBatch) return batchSoup(mesh.cutBatch, dx, dy, dz, work);
+  const { geometry } = mesh, { attributes } = geometry, { position, normal } = attributes, index = geometry.index, per = only?.length ?? index?.count ?? position.count;
+  const copies = mesh.isInstancedMesh ? mesh.count : 1, count = per * copies;
+  let out, base = 0;
+  if (work && known(attributes)) {
+    out = work.open();
+    work.need(count);
+    out.count = count;
+    base = out.first;
+    out.position = work.buffers.position;
+    out.normal = work.buffers.normal;
+    out.uv = work.buffers.uv;
+    if (!attributes.uv) out.uv.fill(0, base * 2, (base + count) * 2);
+    for (const name in attributes) if (name !== 'position' && name !== 'normal') out[name] = work.buffers[name];
+  } else {
+    work = undefined;
+    out = blankSoup({ ...attributes, uv: attributes.uv ?? { itemSize: 2 } }, count);
+  }
+  for (let copy = 0, to = base; copy < copies; copy++) {
     if (mesh.isInstancedMesh) { mesh.getMatrixAt(copy, m); turn.getNormalMatrix(m); }
     for (let i = 0; i < per; i++, to++) {
       const k = only ? only[i] : i, at = index ? index.getX(k) : k;
@@ -28,54 +141,111 @@ export function soup(mesh, [dx, dy, dz] = [0, 0, 0], only) {
       if (mesh.isInstancedMesh) { p.applyMatrix4(m); n.applyMatrix3(turn).normalize(); }
       out.position[to * 3] = p.x + dx; out.position[to * 3 + 1] = p.y + dy; out.position[to * 3 + 2] = p.z + dz;
       n.toArray(out.normal, to * 3);
-      for (const [name, attribute] of more) { const size = widths[name] ?? attribute.itemSize; for (let c = 0; c < size; c++) out[name][to * size + c] = attribute.getComponent(at, c); }
+      for (const name in attributes) {
+        if (name === 'position' || name === 'normal') continue;
+        const attribute = attributes[name], size = widths[name] ?? attribute.itemSize;
+        for (let c = 0; c < size; c++) out[name][to * size + c] = attribute.getComponent(at, c);
+      }
     }
   }
+  work?.seal(out, count);
   return out;
 }
 /** 합친 메쉬의 한 구간만. */
 export const soupOf = (mesh, start, count, shift) => soup({ geometry: { attributes: mesh.geometry.attributes } }, shift, Array.from({ length: count }, (_, i) => start + i));
 
-/** 평면들의 안쪽(nx·x + ny·y + nz·z >= d)만 남긴다. 통째로 안에 든 삼각형은 배열째 옮기고, 걸친 것만 자른다. */
-export function clip(from, planes) {
-  const names = namesOf(from), sizes = names.map(name => widthOf(from, name)), size = sizes.reduce((sum, each) => sum + each, 0), at = from.position, whole = [], kept = [];
-  const read = i => { const v = new Array(size); let k = 0; names.forEach((name, n) => { for (let c = 0; c < sizes[n]; c++) v[k++] = from[name][i * sizes[n] + c]; }); return v; }, first = names.indexOf('position'), shift = sizes.slice(0, first).reduce((sum, each) => sum + each, 0);
-  for (let i = 0; i < from.count; i += 3) {
+// 자르는 동안의 작업 자리: 통째로 남는 삼각형의 번호, 걸친 것을 자른 꼭짓점(배정밀도), 자르는 다각형 두 벌.
+const stride = fieldNames.reduce((sum, name) => sum + fields[name], 0), keptRoom = 8192;
+let whole, kept, polygon, next, clipShort = 0;
+function clipRoom() {
+  if (whole) return;
+  whole = new Int32Array(16384);
+  kept = new Float64Array(keptRoom * stride);
+  polygon = new Float64Array(16 * stride);
+  next = new Float64Array(16 * stride);
+}
+const present = new Array(fieldNames.length);
+/** 평면들의 안쪽(nx·x + ny·y + nz·z >= d)만 남긴다. 통째로 안에 든 삼각형은 배열째 옮기고, 걸친 것만 자른다.
+ * `work` 를 주면 작업 자리의 기록을 돌려주고, `start`~`end` 구간이 한 번에 담기지 않으면 null 이다. */
+export function clip(from, planes, work, start = 0, end = from.count) {
+  if (!work) {
+    const shared = battleWork(), mark = shared.mark();
+    try {
+      const out = clip(from, planes, shared, start, end);
+      if (!out) throw new RangeError(`절단 작업 자리 부족 ${from.count}`);
+      return copied(out);
+    } finally { shared.rewind(mark); }
+  }
+  clipRoom();
+  let names = 0, size = 0;
+  for (const name of fieldNames) if (from[name]?.length !== undefined) { present[names++] = name; size += fields[name]; }
+  const at = from.position, base = from.first ?? 0;
+  let wholes = 0, keeps = 0;
+  for (let i = base + start; i < base + end; i += 3) {
     let cut = false, out = false;
-    for (const [a, b, c, d] of planes) {
+    for (let j = 0; j < planes.length; j++) {
+      const plane = planes[j], a = plane[0], b = plane[1], c = plane[2], d = plane[3];
       let inside = 0;
       for (let k = i * 3; k < i * 3 + 9; k += 3) if (at[k] * a + at[k + 1] * b + at[k + 2] * c - d >= 0) inside++;
       if (!inside) { out = true; break; }
       if (inside < 3) cut = true;
     }
     if (out) continue;
-    if (!cut) { whole.push(i); continue; }
-    let poly = [read(i), read(i + 1), read(i + 2)];
-    for (const [a, b, c, d] of planes) {
-      const side = v => v[shift] * a + v[shift + 1] * b + v[shift + 2] * c - d, next = [];
-      for (let k = 0; k < poly.length; k++) {
-        const p = poly[k], q = poly[(k + 1) % poly.length], sp = side(p), sq = side(q);
-        if (sp >= 0) next.push(p);
-        if (sp * sq < 0) { const t = sp / (sp - sq); next.push(p.map((value, at) => value + (q[at] - value) * t)); }
-      }
-      poly = next;
-      if (poly.length < 3) break;
+    if (!cut) { if (wholes === whole.length) return null; whole[wholes++] = i; continue; }
+    for (let v = 0, to = 0; v < 3; v++) for (let f = 0; f < names; f++) {
+      const source = from[present[f]], width = fields[present[f]];
+      for (let c = 0; c < width; c++) polygon[to++] = source[(i + v) * width + c];
     }
-    for (let k = 2; k < poly.length; k++) kept.push(poly[0], poly[k - 1], poly[k]);
+    let poly = polygon, other = next, length = 3;
+    for (let j = 0; j < planes.length; j++) {
+      const plane = planes[j], a = plane[0], b = plane[1], c = plane[2], d = plane[3];
+      let made = 0;
+      for (let k = 0; k < length; k++) {
+        const here = k * size, there = (k + 1) % length * size;
+        const sp = poly[here] * a + poly[here + 1] * b + poly[here + 2] * c - d, sq = poly[there] * a + poly[there + 1] * b + poly[there + 2] * c - d;
+        if (sp >= 0) { for (let e = 0; e < size; e++) other[made * size + e] = poly[here + e]; made++; }
+        if (sp * sq < 0) { const t = sp / (sp - sq); for (let e = 0; e < size; e++) other[made * size + e] = poly[here + e] + (poly[there + e] - poly[here + e]) * t; made++; }
+      }
+      const spent = poly; poly = other; other = spent;
+      length = made;
+      if (length < 3) break;
+    }
+    if (length < 3) continue;
+    if (keeps + (length - 2) * 3 > keptRoom) return null;
+    for (let k = 2; k < length; k++) for (let v = 0; v < 3; v++, keeps++) {
+      const corner = v === 0 ? 0 : (k - 2 + v) * size;
+      for (let e = 0; e < size; e++) kept[keeps * size + e] = poly[corner + e];
+    }
   }
-  const out = { count: whole.length * 3 + kept.length };
-  let start = 0;
-  names.forEach((name, n) => {
-    const width = sizes[n], array = out[name] = new Float32Array(out.count * width), source = from[name];
-    let to = 0;
-    for (const i of whole) for (let k = i * width, end = k + width * 3; k < end; k++) array[to++] = source[k];
-    for (const v of kept) for (let c = 0; c < width; c++) array[to++] = v[start + c];
-    start += width;
-  });
+  const count = wholes * 3 + keeps;
+  if (count > work.free) return null;
+  const out = work.open();
+  out.count = count;
+  let offset = 0;
+  for (let f = 0; f < names; f++) {
+    const name = present[f], width = fields[name], array = out[name] = work.buffers[name], source = from[name];
+    let to = out.first * width;
+    for (let w = 0; w < wholes; w++) for (let k = whole[w] * width, stop = k + width * 3; k < stop; k++) array[to++] = source[k];
+    for (let v = 0; v < keeps; v++) for (let c = 0; c < width; c++) array[to++] = kept[v * size + offset + c];
+    offset += width;
+  }
+  work.seal(out, count);
   return out;
 }
+/** 잘라서 `draw` 에 넘기고 자리를 되감는다. 한 번에 담기지 않으면 구간을 반씩 나눠 자르고 그 횟수를 센다. 새 배열은 잡지 않는다. */
+export function clipEach(from, planes, work, draw, start = 0, end = from.count) {
+  const mark = work.mark(), out = clip(from, planes, work, start, end);
+  if (out) draw(out);
+  else {
+    clipShort++;
+    if (end - start <= 3) throw new RangeError(`절단 작업 자리 부족 ${from.count}`);
+    const middle = start + Math.ceil((end - start) / 6) * 3;
+    clipEach(from, planes, work, draw, start, middle);
+    clipEach(from, planes, work, draw, middle, end);
+  }
+  work.rewind(mark);
+}
 
-const free = { wall: [], painted: [], plain: [] };
 function blank(kind, room) {
   const geometry = new T.BufferGeometry();
   for (const [name, size] of Object.entries(shapes[kind])) geometry.setAttribute(name, new T.BufferAttribute(new (typed(name))(room * size), size, name === 'normal'));
@@ -85,50 +255,268 @@ function blank(kind, room) {
 }
 /** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. */
 export const stock = [['wall', 900, 64], ['painted', 4200, 52], ['painted', 300, 48], ['plain', 600, 40], ['plain', 3000, 24], ['plain', 9000, 8]];
-export function stockPieces() { for (const [kind, room, count] of stock) for (let i = 0; i < count; i++) free[kind].push(blank(kind, room)); for (const list of Object.values(free)) list.sort((a, b) => a.userData.room - b.userData.room); }
-export const spare = () => Object.values(free).flat();
-
-/** 조각 하나의 메쉬. `origin` 이 조각의 원점이 된다. */
-export function piece(part, material, [ox, oy, oz] = [0, 0, 0]) {
-  // 전용 모형은 속성이 저마다 달라 돌려 쓰는 버퍼에 담지 않는다.
-  if (part.count && namesOf(part).some(name => !Object.hasOwn(widths, name))) return apart(part, material, [ox, oy, oz]);
-  const kind = part.rim ? 'wall' : part.color ? 'painted' : 'plain', { count } = part;
-  if (!count) return undefined;
-  const at = free[kind].findIndex(geometry => geometry.userData.room >= count), geometry = at < 0 ? blank(kind, Math.ceil(count * 1.2)) : free[kind].splice(at, 1)[0];
-  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
-  for (const [name, size] of Object.entries(shapes[kind])) {
-    const attribute = geometry.attributes[name], { array } = attribute, from = part[name];
-    if (name === 'normal') for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = Math.round(from[i * 3 + c] * 127);
-    else if (name === 'position') for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) { const value = array[i * 3 + c] = from[i * 3 + c] - (c === 0 ? ox : c === 1 ? oy : oz); if (value < low[c]) low[c] = value; if (value > high[c]) high[c] = value; }
-    else array.set(from.length > count * size ? from.subarray(0, count * size) : from);
-    attribute.clearUpdateRanges();
-    attribute.addUpdateRange(0, count * size);
-    attribute.needsUpdate = true;
+// 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
+const slots = new WeakMap();
+let fixed;
+function unlink(slot) {
+  if (!slot.busy) return;
+  const list = slot.owner?.cuts;
+  if (list) {
+    const at = list.indexOf(slot.mesh);
+    if (at >= 0) { list.copyWithin(at, at + 1); list.pop(); }
   }
-  geometry.setDrawRange(0, count);
-  geometry.boundingBox = new T.Box3(new T.Vector3(...low), new T.Vector3(...high));
-  geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new T.Sphere());
-  const mesh = new T.Mesh(geometry, material);
+  slot.busy = false;
+  slot.owner = slot.carrier = null;
+  slot.shell.visible = false;
+  slot.mesh.material = slot.fallback;
+  slot.mesh.geometry.setDrawRange(0, 0);
+}
+/** 바뀐 구간 하나만 올린다. 구간 객체는 속성마다 하나를 계속 쓴다. */
+function upload(attribute, length) {
+  const range = attribute.range ??= { start: 0, count: 0 };
+  range.start = 0;
+  range.count = length;
+  attribute.updateRanges.length = 0;
+  attribute.updateRanges.push(range);
+  attribute.needsUpdate = true;
+}
+function makeCutSlot(bin) {
+  const { kind, room } = bin;
+  const geometry = kind === 'detail' ? new T.BufferGeometry() : blank(kind, room);
+  if (kind === 'detail') {
+    for (const [name, size] of Object.entries({ position: 3, normal: 3, uv: 2, color: 3, finish: 3, skin: 4, tint: 4, trim: 4, rim: 3 }))
+      geometry.setAttribute(name, new T.BufferAttribute(new Float32Array(room * size), size));
+  }
+  geometry.userData = { kind, room, cutSlot: true };
+  geometry.setAttribute('coverOwner', new T.BufferAttribute(new Uint16Array(room), 1));
+  geometry.setDrawRange(0, 0);
+  geometry.boundingBox = new T.Box3();
+  geometry.boundingSphere = new T.Sphere();
+  const mesh = new T.Mesh(geometry, null), shell = new T.Group();
   mesh.castShadow = mesh.receiveShadow = true;
+  shell.userData.unit = true;
+  shell.visible = false;
+  shell.matrixAutoUpdate = false;
+  shell.add(mesh);
+  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0 };
+  // 장면에서는 같은 자리에 둔다. 층이나 교량의 변환과 가시성만 가져온다.
+  shell.updateMatrixWorld = function () {
+    if (!slot.busy) return;
+    for (let at = slot.carrier; at; at = at.parent) if (!at.visible) { this.visible = false; return; }
+    this.visible = true;
+    if (slot.carrier) {
+      slot.carrier.updateWorldMatrix(true, false);
+      this.matrix.copy(slot.carrier.matrixWorld);
+    } else this.matrix.identity();
+    T.Group.prototype.updateMatrixWorld.call(this, true);
+  };
+  slots.set(mesh, slot);
+  return slot;
+}
+function fixedStock() {
+  const bins = [];
+  for (const [kind, room, count] of [...stock, ['wall', 4200, 20], ['wall', 24000, 2],
+    ['plain', 30000, 4], ['painted', 24000, 4], ['detail', 1200, 12], ['detail', 18000, 4]]) {
+    const bin = { kind, room };
+    bin.pool = new ReusePool(count, () => makeCutSlot(bin), unlink);
+    bins.push(bin);
+  }
+  return bins.sort((a, b) => a.room - b.room);
+}
+let sequence = 0, spilled = 0, inSight = null;
+/** 거둔 칸의 순위. 작을수록 먼저 내준다. */
+export const evictionNames = ['hidden', 'offscreen', 'unshown', 'rubble', 'falling', 'standing'];
+const evicted = new Array(evictionNames.length).fill(0);
+const bounds = new T.Sphere();
+/** 화면에 드는지 묻는 함수. 카메라를 모르면 모두 보이는 것으로 친다. */
+export function watchCuts(view) { inSight = view; }
+export const cutEvictions = () => ({ ...Object.fromEntries(evictionNames.map((name, i) => [name, evicted[i]])), spilled, clipShort });
+function rank(slot) {
+  // 무너지기 전의 건물에 붙은 조각이 빠지면 벽에 구멍이 난다.
+  if (slot.owner?.house?.state === 'intact') return 5;
+  const { mesh, carrier } = slot;
+  for (let at = carrier; at; at = at.parent) if (!at.visible) return 0;
+  if (inSight) {
+    bounds.copy(mesh.geometry.boundingSphere);
+    if (carrier) { carrier.updateWorldMatrix(true, false); bounds.applyMatrix4(carrier.matrixWorld); }
+    else bounds.center.addVectors(bounds.center, mesh.position);
+    if (!inSight(bounds)) return 1;
+  }
+  if (!mesh.visible) return 2;
+  // 운반하는 층이 없는 조각은 땅에 멈춘 잔해 벽이다.
+  return carrier ? 4 : 3;
+}
+// `victim` 이 고른 칸의 순위.
+let least = 0;
+/** `count` 개가 들어가는 찬 칸 가운데 먼저 내줄 것. 숨긴 것, 화면 밖, 아직 켜지 않은 것, 땅에 멈춘 것, 무너지는 것, 서 있는 것 차례이고 같으면 오래된 것이다. */
+function victim(kind, count) {
+  let best;
+  least = evictionNames.length;
+  for (let b = 0; b < fixed.length; b++) {
+    const bin = fixed[b];
+    if (bin.kind !== kind || bin.room < count) continue;
+    const { items } = bin.pool;
+    for (let i = 0; i < items.length; i++) {
+      const slot = items[i];
+      if (!slot.busy) continue;
+      const score = rank(slot);
+      if (score < least || score === least && slot.order < best.order) { best = slot; least = score; }
+    }
+  }
+  return best;
+}
+/** 맞는 칸이 모두 찼을 때 하나를 거둔다. */
+function evict(kind, count) {
+  const best = victim(kind, count);
+  if (!best) throw new RangeError(`절단 조각 준비량 초과 ${kind} ${count}`);
+  const { pool } = best.bin;
+  evicted[least]++;
+  pool.overflow++;
+  pool.retire(best);
+  pool.release(best);
+  return pool;
+}
+function takeCut(kind, count, first) {
+  let open;
+  for (let b = 0; b < fixed.length; b++) {
+    const bin = fixed[b];
+    if (bin.kind === kind && bin.room >= count && bin.pool.active < bin.pool.items.length) { open = bin.pool; break; }
+  }
+  open ??= evict(kind, count);
+  const slot = open.dequeue(), { mesh } = slot;
+  slot.order = ++sequence;
+  slot.busy = true;
+  slot.shell.visible = true;
+  mesh.visible = true;
+  mesh.userData.torn = false;
+  mesh.name = '';
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.layers.enable(castLayer);
+  mesh.position.set(0, 0, 0);
+  mesh.rotation.set(0, 0, 0);
+  mesh.scale.set(1, 1, 1);
+  mesh.geometry.attributes.coverOwner.array.fill(0, 0, count);
+  mesh.geometry.attributes.coverOwner.updateRanges.length = 0;
+  mesh.geometry.attributes.coverOwner.needsUpdate = true;
+  if (first) for (let i = 0; i < 4; i++) Math.random();
   return mesh;
 }
-function apart(part, material, [ox, oy, oz]) {
-  const geometry = new T.BufferGeometry(), { position } = part;
-  for (let i = 0; i < position.length; i += 3) { position[i] -= ox; position[i + 1] -= oy; position[i + 2] -= oz; }
-  for (const name of namesOf(part)) geometry.setAttribute(name, new T.BufferAttribute(part[name], widthOf(part, name)));
-  geometry.computeBoundingBox(); geometry.computeBoundingSphere();
-  geometry.userData.once = true;
-  const mesh = new T.Mesh(geometry, material);
-  mesh.castShadow = mesh.receiveShadow = true;
+
+/** 준비와 종료에만 장면에 걸고 뗀다. */
+export function mountPieces(parent, lifetime, fallback) {
+  const bins = fixed;
+  if (!bins) return;
+  lifetime.defer(() => {
+    for (const bin of bins) {
+      for (const slot of bin.pool.items) {
+        if (slot.session !== lifetime) continue;
+        unlink(slot);
+        bin.pool.release(slot);
+        slot.shell.removeFromParent();
+        slot.session = slot.fallback = slot.mesh.material = null;
+      }
+    }
+  });
+  for (const bin of bins) for (const slot of bin.pool.items) {
+    if (slot.session && slot.session !== lifetime) { unlink(slot); bin.pool.release(slot); }
+    slot.session = lifetime;
+    slot.fallback = fallback;
+    if (!slot.busy) slot.mesh.material = fallback;
+    parent.add(slot.shell);
+  }
+}
+export function bindPiece(mesh, carrier, owner = carrier.userData) {
+  const slot = slots.get(mesh);
+  slot.carrier = carrier;
+  slot.owner = owner;
+  (owner.cuts ??= []).push(mesh);
+}
+export function releaseCuts(owner) {
+  while (owner?.cuts?.length) {
+    const slot = slots.get(owner.cuts.at(-1));
+    unlink(slot);
+    slot.bin.pool.release(slot);
+  }
+}
+export const cutCounts = () => fixed?.map(({ kind, room, pool }) => ({ kind, room, ...pool.counts() })) ?? [];
+
+export function stockPieces() { fixed ??= fixedStock(); clipRoom(); battleWork(); }
+export const spare = () => fixed.flatMap(bin => bin.pool.items.filter(slot => !slot.busy).map(slot => slot.mesh.geometry));
+
+function partKind(part) {
+  for (const name in part) if (name !== 'count' && name !== 'first' && name !== 'coverOwner' && !Object.hasOwn(widths, name) && part[name]?.length !== undefined) return 'detail';
+  return part.rim ? 'wall' : part.color ? 'painted' : 'plain';
+}
+
+// 긴 메쉬를 나눌 때 가리키기만 하는 기록. 배열은 원래 것을 함께 쓴다.
+const block = Object.fromEntries([['count', 0], ['first', 0], ...fieldNames.map(name => [name, undefined])]);
+// 작은 칸에 이어 담을 때의 가장 작은 토막. 이보다 작은 칸까지 쓰면 한 벽이 수십 칸을 차지한다.
+const shortest = 1200;
+/** 남은 `left` 개를 이번에 담을 크기. 맞는 빈 칸이 없으면 같은 종류의 작은 빈 칸에 이어 담는다.
+ * 그것도 없으면 칸을 거두는데, 작은 칸 쪽에 덜 보이는 것이 있으면 그 크기로 나눈다. */
+function room(kind, left) {
+  let largest = 0, spare = 0;
+  for (let b = 0; b < fixed.length; b++) {
+    const bin = fixed[b];
+    if (bin.kind !== kind) continue;
+    if (bin.room > largest) largest = bin.room;
+    if (bin.room > spare && bin.pool.active < bin.pool.items.length) spare = bin.room;
+  }
+  const size = Math.min(left, largest), small = Math.min(size, shortest);
+  if (spare >= size) return size;
+  if (spare >= small) { spilled++; return spare; }
+  if (small === size) return size;
+  victim(kind, size);
+  const whole = least, other = victim(kind, small);
+  if (!other || least >= whole || other.bin.room >= size) return size;
+  spilled++;
+  return other.bin.room;
+}
+
+/** 긴 난간·외벽은 고정 버퍼 한 칸보다 커도 삼각형 경계에서 이어 그린다. */
+export function eachPiece(part, material, at, draw) {
+  if (!part.count) return;
+  const kind = partKind(part), base = part.first ?? 0;
+  for (let start = 0; start < part.count;) {
+    const size = room(kind, part.count - start);
+    if (!start && size === part.count) { draw(piece(part, material, at, true, kind)); return; }
+    block.count = size;
+    block.first = base + start;
+    for (const name of fieldNames) block[name] = part[name];
+    draw(piece(block, material, at, !start, kind));
+    start += size;
+  }
+}
+
+/** 조각 하나의 메쉬. `origin` 이 조각의 원점이 된다. */
+export function piece(part, material, at = origin, first = true, kind = partKind(part)) {
+  const { count } = part, detail = kind === 'detail', base = part.first ?? 0, ox = at[0], oy = at[1], oz = at[2];
+  if (!count) return undefined;
+  const mesh = takeCut(kind, count, first), { geometry } = mesh;
+  mesh.material = material;
+  const box = geometry.boundingBox.makeEmpty();
+  for (const name in geometry.attributes) {
+    if (name === 'coverOwner') continue;
+    const attribute = geometry.attributes[name], size = attribute.itemSize, { array } = attribute, from = part[name];
+    if (!from) array.fill(name === 'color' ? 1 : 0, 0, count * size);
+    else if (name === 'normal' && !detail) for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = Math.round(from[(base + i) * 3 + c] * 127);
+    else if (name === 'position') {
+      for (let i = 0, k = base * 3; i < count * 3; i += 3, k += 3) {
+        array[i] = from[k] - ox; array[i + 1] = from[k + 1] - oy; array[i + 2] = from[k + 2] - oz;
+        box.expandByPoint(p.fromArray(array, i));
+      }
+    }
+    else if (!base && from.length === count * size) array.set(from);
+    else for (let i = 0, k = base * size, stop = Math.min(count * size, from.length - k); i < stop; i++) array[i] = from[k + i];
+    upload(attribute, count * size);
+  }
+  geometry.setDrawRange(0, count);
+  box.getBoundingSphere(geometry.boundingSphere);
   return mesh;
 }
 /** 다 쓴 조각의 버퍼를 돌려준다. */
 export function giveBack(root) {
-  root.traverse(({ geometry }) => {
-    if (geometry?.userData.once) return geometry.dispose();
-    const kind = geometry?.userData.kind;
-    if (!kind || free[kind].includes(geometry)) return;
-    const at = free[kind].findIndex(other => other.userData.room >= geometry.userData.room);
-    if (at < 0) free[kind].push(geometry); else free[kind].splice(at, 0, geometry);
-  });
+  const slot = slots.get(root);
+  if (slot) { unlink(slot); slot.bin.pool.release(slot); return; }
+  releaseCuts(root.userData);
 }

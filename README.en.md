@@ -2,7 +2,7 @@
 
 <p><b>Contact</b> <a href="https://sass.studio">sass.studio</a> · <a href="mailto:contact@sass.studio">contact@sass.studio</a> · <a href="tel:+82-10-6211-3163">+82-10-6211-3163</a></p>
 
-# Development Ended (Archive)
+# New Mode and Optimization in Progress
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
 
@@ -37,9 +37,9 @@ The day after the Reddit post, fifteenmania (Magpie Labs) built the [LQM viewer]
 
 Thank you to the owner of that GitLab project. If I am still alive next year, I will definitely take this further.
 
-**Reason**
+**Status**
 
-> With limited resources as a solo developer, I ended development at the 3D map rendering and proof-of-concept (PoC) stage and made the code public.
+> As a solo developer, I built the 3D map rendering and proof of concept (PoC) and made the code public. I am now working on a new mode and optimization.
 
 <div align="center">
 
@@ -69,9 +69,9 @@ Thank you to the owner of that GitLab project. If I am still alive next year, I 
 
 </div>
 
-Development began on December 2, 2026 and ended on December 15. You can now view both city maps without signing in. Public courses and photo missions were suspended, and Seoul has no courses.
+Development began on December 2, 2026. A new mode and optimization are in progress. You can view both city maps without signing in. Public courses and photo missions were suspended, and Seoul has no courses.
 
-[Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Where Development Stopped](#status-when-development-stopped) · [Docs](#documentation) · [License](#license)
+[Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [License](#license)
 
 ## Game Screens
 
@@ -208,11 +208,11 @@ npm run dev
 
 Courses, login, and the operator interface require PostgreSQL. [Environment setup](en/INFRASTRUCTURE-MIGRATION-CANON.en.md#1-setup-and-validation-by-environment) · [Map build commands](en/game-map/README.en.md)
 
-## Status when development stopped
+## Namsan validation results
 
-When development stopped, 5 of the 5,103 buildings in Namsan passed the full validation checks and 5,098 failed. On December 16, the project lead decided to deploy the map to production in that state.
+As of December 16, 2026, 5 of the 5,103 buildings in Namsan passed the full validation checks and 5,098 failed. That day, the project lead decided to deploy the map to production in that state.
 
-The map data includes 523 candidate places in Namsan, but checking each building's shape, height, and real-world photos was never finished. [Validation results by building and remaining work](en/records/PROJECT-20261216.en.md#limitations-found-in-namsan)
+The map data includes 523 candidate places in Namsan, but checking each building's shape, height, and real-world photos is still unfinished. [Validation results by building and remaining work](en/records/PROJECT-20261216.en.md#limitations-found-in-namsan)
 
 ## Documentation
 
@@ -237,7 +237,7 @@ When research began on 2026-12-02, the repository contained 0 working files and 
 
 ## License
 
-The project's original code and documentation are licensed under the [MIT License](LICENSE). You may use, modify, and sell them. The items below follow their original terms.
+The project's original code and documentation are licensed under the [Apache License 2.0](LICENSE). You may use, modify, and sell them. When you redistribute them, include the license text and the attribution in [NOTICE](NOTICE) (gelb2 and this repository's address), and state that you changed any files you modified. The license changed from MIT on December 22, 2026; versions published before then remain available under MIT. The items below follow their original terms.
 
 | Item | Terms |
 | --- | --- |

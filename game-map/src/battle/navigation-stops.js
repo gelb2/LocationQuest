@@ -30,6 +30,10 @@ export function manualSteering(locked) {
   let touched = -Infinity;
   return {
     get locked() { return locked; },
+    startAutomatic() {
+      locked = false;
+      touched = -Infinity;
+    },
     lock(on, clock) {
       if (locked === on) return;
       locked = on;

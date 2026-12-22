@@ -17,7 +17,7 @@ function prefer(choice, source, rank) {
 }
 
 export function gunDirector() {
-  const view = { target: null, source: '', rank: 0, opened: 0, since: 0, phase: 'hidden', aimed: false };
+  const view = { target: null, source: '', rank: 0, opened: 0, since: 0, switched: -Infinity, phase: 'hidden', aimed: false };
   const best = { target: null, source: '', rank: 0 }, next = { ...best }, primary = { target: null, source: 'main', rank: 1 };
   let clock, continuing;
   function phase(next, since = clock) {
@@ -26,6 +26,7 @@ export function gunDirector() {
   }
   function tune({ target, source, rank }) {
     const retune = target !== view.target || view.phase !== 'live';
+    if (view.target && target !== view.target) view.switched = clock;
     if (retune) phase('live');
     if (retune || source !== view.source) view.opened = clock;
     view.target = target; view.source = source; view.rank = rank;
@@ -38,6 +39,8 @@ export function gunDirector() {
 
   return {
     view,
+    /** 다른 적으로 막 바꿔 잡음을 내보내는 0.15초인지. */
+    switching: () => view.phase === 'live' && clock >= view.switched && clock - view.switched < .15,
     begin(now) {
       clock = now;
       best.rank = next.rank = continuing = 0;

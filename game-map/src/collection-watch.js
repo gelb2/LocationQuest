@@ -1,0 +1,60 @@
+// 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+// 떠난 조각의 자료는 브라우저가 수거해야 빠진다. Safari는 새 자료만 보는 짧은 수거와 힙 전체를 보는 수거를 시간으로 예약하는데,
+// 예약이 끊기면 둘 다 몇십 초에서 몇 분 동안 하지 않는다. 그때만 수거를 불러낸다.
+
+/**
+ * 조각이 떠나는 동안 수거가 없었으면, 빈 배열을 프레임마다 하나 잡았다 놓아 수거할 때를 앞당긴다. 쓰지 않는 배열이라 실제 메모리를 차지하지 않는다.
+ * 짧은 수거는 조각 `short` 개나 `wait` 밀리초, 전체 수거는 조각 `whole` 개까지 기다린다.
+ */
+export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 6, bytes = 256 * 2 ** 20, most = 64, Registry = globalThis.FinalizationRegistry, allocate = size => new ArrayBuffer(size).transfer(0) } = {}) {
+  const counts = { short: 0, whole: 0, shortCalls: 0, wholeCalls: 0, allocated: 0 };
+  const young = { turn: 0, left: 0, since: undefined, calling: false }, old = { turn: 0, left: 0, held: undefined, calling: false };
+  let calls = 0;
+  const registry = Registry && typeof ArrayBuffer.prototype.transfer === 'function' ? new Registry(({ kind, turn }) => {
+    if (kind.turn !== turn) return;
+    counts[kind === young ? 'short' : 'whole']++;
+    begin(kind);
+  }) : undefined;
+  /** 새 표식을 둔다. 전체 수거의 표식은 붙잡아 두었다가 놓아야 짧은 수거에 사라지지 않는다. */
+  function begin(kind) {
+    kind.left = calls = 0;
+    kind.calling = false;
+    const mark = {};
+    registry.register(mark, { kind, turn: ++kind.turn });
+    if (kind === old) old.held = mark; else young.since = undefined;
+  }
+  function call(kind) {
+    if (kind.calling) return;
+    kind.calling = true;
+    calls = 0;
+    counts[kind === young ? 'shortCalls' : 'wholeCalls']++;
+  }
+  if (registry) { begin(young); begin(old); }
+  return {
+    counts,
+    /** 조각 하나가 떠났다. */
+    left() {
+      if (!registry) return;
+      if (++old.left >= settle) old.held = undefined;
+      if (old.left >= whole) call(old);
+      if (++young.left >= short) call(young);
+    },
+    /** 프레임마다 한 번 부른다. 전투에서는 지금 시각 `now` 를 준다. 조각이 바뀌지 않아도 적과 탄이 자료를 만든다. */
+    advance(now) {
+      if (!registry) return;
+      if (now === undefined) young.since = undefined;
+      else if (now - (young.since ??= now) >= wait) call(young);
+      if (!young.calling && !old.calling) return;
+      if (calls === most) { for (const kind of [young, old]) if (kind.calling) begin(kind); return; }
+      calls++;
+      counts.allocated++;
+      try { allocate(bytes); } catch { begin(young); begin(old); }
+    },
+    dispose() {
+      young.calling = old.calling = false;
+      young.turn = old.turn = -1;
+      old.held = undefined;
+      this.left = this.advance = () => {};
+    },
+  };
+}

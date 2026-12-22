@@ -1,51 +1,147 @@
 // 정본: 설계서 6.1 (건물 설정이 지도에 들어가는 자리). 설정 형식은 src/shared/buildings/contract.mjs의 1.6.
 // 순수 함수와 파일 읽기만 있다. DOM과 three.js를 부르지 않는다.
+import seoulZones from '../../geodata/cities/seoul/zone-tiles.json' with { type: 'json' };
+import { drain } from '../world-real/steps.js';
+
+// 제작기와 같은 구역 분할표로 서울 전체 지도를 구분한다. 편집기와 일부 구역만 실은 지도는 설정도 일부만 실을 수 있다.
+const seoulIds = Object.values(seoulZones).flat();
+export function publishedBuildingTiles(city, index, editor) {
+  if (city?.id !== 'seoul' || editor || !seoulIds.every(id => Object.hasOwn(index.tiles, id))) return;
+  return index.tiles;
+}
 
 async function unpacked(response) {
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;
-  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const plain = await inflate(bytes);
+  mapBuffers.give(bytes.buffer);
+  return plain;
 }
-const readBody = async response => JSON.parse(new TextDecoder().decode(await unpacked(response)));
+async function readBody(response) {
+  const bytes = await unpacked(response), body = JSON.parse(new TextDecoder().decode(bytes));
+  mapBuffers.give(bytes.buffer);
+  return body;
+}
 
-/** 파일 하나. 없으면 null. 통신이 끊기거나 서버가 5xx로 답하면 한 번 더 받는다. */
-async function fetchJson(url, { fetcher, signal }) {
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const hasFile = (list, id) => typeof list?.tiles[id] === 'string' && list.tiles[id].length > 0;
+
+/** 발행 목록 자체가 없는 도시만 빈 설정이다. 전송 오류와 5xx는 한 번 더 받는다. */
+async function fetchJson(url, { fetcher, signal, optional = false, published = false }) {
   for (let again = false; ; again = true) {
+    signal.throwIfAborted();
+    let response;
     try {
-      const response = await fetcher(url, { signal });
-      if (response.ok) return await readBody(response);
-      if (again || response.status < 500) return null;
+      response = await fetcher(url, published ? { signal, cache: 'no-store' } : { signal });
+      signal.throwIfAborted();
+      if (response.ok) {
+        const body = await readBody(response);
+        signal.throwIfAborted();
+        return body;
+      }
+      if (optional && response.ok === false && (response.status === 404 || response.status === undefined)) return;
+      throw new Error(`건물 설정을 받지 못했습니다. ${response.status} ${url}`);
     } catch (error) {
-      if (signal?.aborted) throw error;
-      if (again) return null;
+      const retryable = !response || response.ok || response.status >= 500 || (published && response.status === 404);
+      if (again || signal.aborted || !retryable) throw error;
+      await beforeMapRetry(signal);
+      if (signal.aborted) throw error;
     }
   }
 }
 
-/** 도시의 발행 목록을 한 번 받는다. 받지 못하면 빈 설정을 돌려주고 지도는 지금처럼 그린다. */
-export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal } = {}) {
-  const place = base + 'buildings/', list = await fetchJson(place + 'current.json', { fetcher, signal });
-  if (!list || list.v !== 1 || !list.tiles || typeof list.tiles !== 'object') return emptySettings();
-  const cache = new Map();
+// 목록의 전송과 본문 읽기를 함께 제한한다. 취소를 무시한 늦은 응답도 다음 목록을 바꾸지 못한다.
+async function publishedList(url, fetcher, signal) {
+  signal.throwIfAborted();
+  const controller = new AbortController(), cancel = () => controller.abort(signal.reason);
+  signal.addEventListener('abort', cancel, { once: true });
+  const timer = setTimeout(() => controller.abort(new DOMException('건물 설정 목록 응답 시간 초과', 'TimeoutError')), 2500);
+  try {
+    const stopped = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true }));
+    return await Promise.race([fetchJson(url, { fetcher, signal: controller.signal, published: true }), stopped]);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', cancel);
+  }
+}
+
+/** 서울 전체 지도는 목록을 못 받아도 재질을 준비하고, 필요한 조각이 목록을 다시 요청한다. */
+export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal = new AbortController().signal, requiredTiles } = {}) {
+  const place = base + 'buildings/', url = place + 'current.json';
+  let list, refreshing, failure, retryAt = 0;
+  async function readList() {
+    const next = requiredTiles ? await publishedList(url, fetcher, signal) : await fetchJson(url, { fetcher, signal, optional: true });
+    if (!requiredTiles && next === undefined) return;
+    if (next?.v !== 1 || !record(next.tiles) || (requiredTiles && next.city !== 'seoul')) throw new Error('건물 설정 목록의 형식이 다릅니다.');
+    if (list && next.revision < list.revision) throw new Error('이전 건물 설정 목록입니다.');
+    // 갱신 도중 더 짧은 목록을 받아도 이미 쓸 수 있던 조각의 파일명을 잃지 않는다.
+    if (list && Object.keys(list.tiles).some(id => hasFile(list, id) && !hasFile(next, id))) {
+      throw new Error('갱신한 건물 설정 목록에 기존 조각이 없습니다.');
+    }
+    list = next;
+    failure = undefined;
+  }
+  try { await readList(); } catch (error) {
+    if (!requiredTiles || signal.aborted) throw error;
+    failure = error;
+  }
+  if (!list && !requiredTiles) return emptySettings();
+
+  // 한 조각의 누락으로 정상 조각을 막지 않는다. 같은 시점에 빠진 조각들은 목록 요청 하나를 공유한다.
+  function refresh() {
+    if (refreshing) return refreshing;
+    if (performance.now() < retryAt) return;
+    refreshing = beforeMapRetry(signal).then(readList).catch(error => { failure = error; })
+      .finally(() => { refreshing = undefined; retryAt = performance.now() + 500; });
+    return refreshing;
+  }
+  async function readTile(id, local) {
+    // publish-model.mjs의 모형 전용 목록은 명소 밖 조각에 설정이 없다.
+    const required = requiredTiles && Object.hasOwn(requiredTiles, id);
+    if (required && list?.finishes !== false && !hasFile(list, id)) {
+      await refresh();
+      local.throwIfAborted();
+      if (list?.finishes !== false && !hasFile(list, id)) throw failure ?? new Error('건물 설정 목록에서 조각이 빠졌습니다. ' + id);
+    }
+    if (!list || !Object.hasOwn(list.tiles, id)) return {};
+    const hash = list.tiles[id];
+    if (!hasFile(list, id)) throw new Error('건물 설정 파일명이 없습니다. ' + id);
+    const file = await fetchJson(`${place}tiles/${id}-${hash}.json.gz`, { fetcher, signal: local });
+    local.throwIfAborted();
+    if (file?.v !== 1 || file.tile !== id || !record(file.buildings)) throw new Error('건물 설정 조각의 형식이 다릅니다. ' + id);
+    return file.buildings;
+  }
+  const cache = new Map(), models = new Map();
+  signal.addEventListener('abort', () => {
+    for (const entry of cache.values()) entry.controller.abort();
+    cache.clear();
+  }, { once: true });
   return {
-    revision: list.revision ?? 0,
+    get revision() { return list ? list.revision ?? 0 : null; },
     // 발행 목록이 finishes: false를 달면(모형만 있는 설정) 새 마감 목록은 읽지 않는다.
-    has: list.finishes !== false && Object.keys(list.tiles).length > 0,
+    get has() { return list?.finishes !== false && (Boolean(requiredTiles) || Object.keys(list.tiles).length > 0); },
     from: place,
     /** 부품 모형 파일(설계 1.7). 없거나 형식이 다르면 던진다. */
     model(hash) {
-      if (!cache.has('model ' + hash)) {
-        cache.set('model ' + hash, fetchJson(`${place}models/${hash}.json.gz`, { fetcher, signal })
+      if (!models.has(hash)) {
+        if (models.size >= 64) models.delete(models.keys().next().value);
+        const request = fetchJson(`${place}models/${hash}.json.gz`, { fetcher, signal })
           .then(file => { if (file?.v !== 1 || !Array.isArray(file.ops)) throw new Error('부품 모형 ' + hash + '를 읽지 못했습니다.'); return file; })
           // 받지 못한 파일은 기억하지 않는다: 조각을 다시 지을 때 다시 받는다.
-          .catch(error => { cache.delete('model ' + hash); throw error; }));
+          .catch(error => { if (models.get(hash) === request) models.delete(hash); throw error; });
+        models.set(hash, request);
       }
-      return cache.get('model ' + hash);
+      return models.get(hash);
+    },
+    release(id) {
+      const entry = cache.get(id);
+      cache.delete(id);
+      entry?.controller.abort();
     },
     /** 빌드가 미리 세운 조각의 모형 묶음(tools/bake-landmarks.mjs)의 바이트. 없으면 null이고 지도가 그 자리에서 세운다. */
     async meshes(id, kept) {
       if (kept?.has(id)) return kept.get(id);
-      const hash = list.meshes?.[id];
+      const hash = list?.meshes?.[id];
       if (!hash) return null;
       try {
         const response = await fetcher(`${place}meshes/${id}-${hash}.bin.gz`, { signal });
@@ -58,23 +154,26 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
         return null;
       }
     },
-    /** 조각의 설정 `{건물키: 설정}`. 목록에 없거나 받지 못하면 빈 객체. */
+    /** 조각의 설정 `{건물키: 설정}`. 목록에 있는 조각은 정상 응답만 기억한다. */
     tileSettings(id) {
-      const hash = list.tiles[id];
-      if (!hash) return Promise.resolve({});
+      if (signal.aborted) return Promise.reject(signal.reason);
       if (!cache.has(id)) {
-        cache.set(id, fetchJson(`${place}tiles/${id}-${hash}.json.gz`, { fetcher, signal })
-          .then(file => { if (file?.v === 1 && file.tile === id) return file.buildings ?? {}; cache.delete(id); return {}; }, () => { cache.delete(id); return {}; }));
+        const controller = new AbortController();
+        const request = readTile(id, controller.signal)
+          .catch(error => { if (cache.get(id)?.request === request) cache.delete(id); throw error; });
+        cache.set(id, { request, controller });
       }
-      return cache.get(id);
+      return cache.get(id).request;
     },
   };
 }
 
 export function emptySettings() {
-  return { revision: 0, has: false, from: null, meshes: () => Promise.resolve(null), tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
+  return { revision: 0, has: false, from: null, release() {}, meshes: () => Promise.resolve(null), tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
 }
 
+import { mapBuffers } from './buffer-pool.js';
+import { beforeMapRetry, inflate } from './load-scene.js';
 import { gable } from '../world-real/residential-roofs.js';
 import { tiledRoof } from '../world-real/buildings.js';
 
@@ -103,19 +202,33 @@ export function outlineRing(item, outline) {
   return outline.map(([east, south]) => [+(x + east / 100).toFixed(2), +(z + south / 100).toFixed(2)]);
 }
 
+function near(a, b) {
+  const dx = a[0] - b[0], dz = a[1] - b[1];
+  return Math.abs(dx) <= .1 && Math.abs(dz) <= .1 && Math.hypot(dx, dz) <= .1;
+}
+
 /** 이웃한 점이 10cm 안이면 하나로 한 닫힌 윤곽. 짧은 변이 있으면 jongno/facade-kit.js의 faces가 그 변을 버려 창·지붕 부품이 변마다 짝을 맞추지 못하고, 건물 하나가 조각 전체의 벽 만들기를 멈춘다. */
 export function dedupeRing(ring) {
-  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= .1, out = [];
-  for (const point of ring.slice(0, -1)) if (!out.length || !near(point, out.at(-1))) out.push(point);
+  const out = [];
+  for (let i = 0; i < ring.length - 1; i++) {
+    if (!out.length || !near(ring[i], out[out.length - 1])) out.push(ring[i]);
+  }
   while (out.length > 1 && near(out[0], out.at(-1))) out.pop();
-  return out.length >= 3 ? [...out, out[0]] : ring;
+  if (out.length < 3) return ring;
+  out.push(out[0]);
+  return out;
 }
 
 /** 점 셋 아래이거나 두 방향 모두 50cm가 안 되는 윤곽: 도형이 아니라 점이다(자료의 12cm짜리 5층 건물 등). */
 export function pointLike(ring) {
   if (!ring || ring.length < 4) return true;
-  const xs = ring.map(point => point[0]), zs = ring.map(point => point[1]);
-  return Math.max(...xs) - Math.min(...xs) < .5 && Math.max(...zs) - Math.min(...zs) < .5;
+  let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity;
+  for (const [x, z] of ring) {
+    west = Math.min(west, x); east = Math.max(east, x);
+    north = Math.min(north, z); south = Math.max(south, z);
+    if (east - west >= .5 || south - north >= .5) return false;
+  }
+  return east - west < .5 && south - north < .5;
 }
 
 /**
@@ -123,15 +236,24 @@ export function pointLike(ring) {
  * `entries`는 `{건물키: 설정}`이고 설정에 `o: 1`이 있으면 덮어쓰기다. 건 건물 수를 돌려준다.
  */
 export function applyBuildingSettings(data, entries) {
-  if (!entries) return 0;
-  let count = 0;
-  for (const list of [data.structures.buildings, data.edge?.buildings ?? []]) {
+  return drain(buildingSettingsSteps(data, entries));
+}
+
+/** 주행 중에는 조각 조립기가 128개마다 남은 프레임 시간을 확인한다. */
+export function* buildingSettingsSteps(data, entries) {
+  // 이웃 건물 수백 채가 이 조각의 설정에 없다. 건물마다 전체 키를 다시 세지 않는다.
+  if (!entries || !Object.keys(entries).length) return 0;
+  const lists = [data.structures.buildings, data.edge?.buildings ?? []];
+  let count = 0, batch = 0;
+  for (const list of lists) {
     for (const item of list) {
+      if (batch === 128) { batch = 0; yield; }
+      batch++;
       const entry = entries[item.sourceId];
       // 손으로 만든 모형이 서거나 한옥으로 서 있는 건물은 윤곽 한 점도 바꾸지 않는다(제작기 run/standing.mjs).
       if (entry?.keep) { count++; continue; }
       // 설정이 있는 조각에서는 설정이 없는 건물도 짧은 변을 정리한다: 새 마감의 부품이 변마다 짝을 맞춘다.
-      if (!entry) { if (item.ring && Object.keys(entries).length) item.ring = dedupeRing(item.ring); continue; }
+      if (!entry) { if (item.ring) item.ring = dedupeRing(item.ring); continue; }
       count++;
       const { o, ...settings } = entry, { facts, roof } = settings;
       if (facts) {
@@ -147,8 +269,12 @@ export function applyBuildingSettings(data, entries) {
     }
   }
   // 점만 남은 건물은 그리지 않는다: 새 마감의 부품이 변을 찾지 못해 조각 전체의 벽 만들기를 멈춘다.
-  if (Object.keys(entries).length) for (const list of [data.structures.buildings, data.edge?.buildings ?? []]) {
-    for (let i = list.length - 1; i >= 0; i--) if (pointLike(list[i].ring)) list.splice(i, 1);
+  for (const list of lists) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (batch === 128) { batch = 0; yield; }
+      batch++;
+      if (pointLike(list[i].ring)) list.splice(i, 1);
+    }
   }
   return count;
 }

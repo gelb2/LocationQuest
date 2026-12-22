@@ -1,11 +1,34 @@
 // 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 import * as THREE from '../compat/three.js';
+import { createProjectilePool, projectileCapacity } from './projectile-pool.js';
+export { projectileCapacity };
 import { late } from '../late.js';
 import { after, field } from '../field/hook.js';
+import { createTargetCounts } from '../field/shot-queue.js';
 import { audio } from '../audio/index.js';
 import { scene } from '../scene.js';
 import { barrels, muzzleFlashes, podTubeCells, rightMissilePod, turretYaw } from '../tank/hull.js';
 import { brassCasingMat, projectiles, spawnShellCasing, spawnSprite } from '../effects/spawn.js';
+// 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
+const _tmpMuzzlePos = new THREE.Vector3(), _tmpMuzzleDir = new THREE.Vector3();
+const _tmpRightDir = new THREE.Vector3(), _tmpUpDir = new THREE.Vector3();
+const _tmpBlastWind = new THREE.Vector3(), _tmpPPos = new THREE.Vector3();
+const _tmpPVel = new THREE.Vector3(), _tmpPPos2 = new THREE.Vector3();
+const _tmpPVel2 = new THREE.Vector3(), _tmpV = new THREE.Vector3(), _tmpParticlePos = new THREE.Vector3();
+const _tmpGroundPos = new THREE.Vector3(), _tmpParticlePos2 = new THREE.Vector3();
+const _tmpOffset = new THREE.Vector3(), _tmpParticleVel = new THREE.Vector3();
+const _tmpEVel = new THREE.Vector3(), _tmpParticlePos3 = new THREE.Vector3();
+const _tmpParticlePos4 = new THREE.Vector3(), _tmpParticleVel2 = new THREE.Vector3();
+const _tmpChuteWorld = new THREE.Vector3(), _tmpBackDir = new THREE.Vector3();
+const _tmpSideDir = new THREE.Vector3(), _tmpOffset2 = new THREE.Vector3();
+const _tmpParticlePos5 = new THREE.Vector3(), _tmpParticleVel3 = new THREE.Vector3();
+const _tmpOffset3 = new THREE.Vector3(), _tmpFwdXZ = new THREE.Vector2();
+const _tmpLaunchPos = new THREE.Vector3(), _tmpPoint = new THREE.Vector3();
+const _tmpPoint2 = new THREE.Vector3(), _tmpTurretPos = new THREE.Vector3();
+const _tmpTurretFwd = new THREE.Vector3(), _tmpInitDir = new THREE.Vector3();
+const _tmpParticlePos6 = new THREE.Vector3(), _tmpParticleVel4 = new THREE.Vector3();
+const _tmpParticlePos7 = new THREE.Vector3(), _tmpParticleVel5 = new THREE.Vector3();
+const _tmpOffset4 = new THREE.Vector3();
 
 
 // Per-weapon Rules of Engagement (ROE): 'ground' | 'air' | 'both'
@@ -83,10 +106,23 @@ export function projectileShape(kind) {
   return grp;
 }
 
+let activeShots;
+export function prepareProjectiles() {
+  const pool = createProjectilePool(scene, projectiles, projectileShape);
+  activeShots = pool;
+  return {
+    inventory: pool.inventory,
+    dispose() {
+      if (activeShots === pool) {
+        activeShots = undefined;
+        field.queue.clear();
+      }
+      pool.dispose();
+    },
+  };
+}
+
 export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, owner = null, homingTarget = null, targetMode = 'both' }) {
-  const grp = projectileShape(kind).clone();
-  grp.position.copy(pos);
-  scene.add(grp);
   const grav = kind === 'podMissile' ? 0
     : (kind === 'grenade' ? -18
     : (kind === 'main' ? -11.5
@@ -98,7 +134,7 @@ export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, ow
     : (kind === 'grenade' ? 2.4
     : ((kind === 'missile' || kind === 'enemyRocket') ? 2.1 : 1.1)));
   if (field.ready) field.onShot(kind, fromEnemy);
-  projectiles.push({ grp, vel: vel.clone(), kind, fromEnemy, owner, age: 0, grav, maxLife, homingTarget, targetMode, prevTargetDist: null, speed: vel.length() });
+  activeShots.fire(kind, pos, vel, fromEnemy, owner, grav, maxLife, homingTarget, targetMode, field.seeded);
 }
 
 // WWII Battleship Main-Battery Style Multi-Stage Muzzle Blast Animation
@@ -115,15 +151,15 @@ export function fireMainBarrel(i) {
   audio.playCannonBlast(i);
   audio.playShellWhoosh(0.08);
 
-  const muzzlePos = new THREE.Vector3(0, 0, 7.98).applyMatrix4(barrels[i].grp.matrixWorld);
-  const muzzleDir = new THREE.Vector3(0, 0, 1).transformDirection(barrels[i].grp.matrixWorld).normalize();
-  const rightDir = new THREE.Vector3(1, 0, 0).transformDirection(barrels[i].grp.matrixWorld).normalize();
-  const upDir = new THREE.Vector3(0, 1, 0).transformDirection(barrels[i].grp.matrixWorld).normalize();
+  const muzzlePos = _tmpMuzzlePos.set(0, 0, 7.98).applyMatrix4(barrels[i].grp.matrixWorld);
+  const muzzleDir = _tmpMuzzleDir.set(0, 0, 1).transformDirection(barrels[i].grp.matrixWorld).normalize();
+  const rightDir = _tmpRightDir.set(1, 0, 0).transformDirection(barrels[i].grp.matrixWorld).normalize();
+  const upDir = _tmpUpDir.set(0, 1, 0).transformDirection(barrels[i].grp.matrixWorld).normalize();
 
   if (field.ready) field.muzzle(muzzlePos, muzzleDir, rightDir, upDir); // 지도 전투: 포신 방향으로 뻗는 불길(battle/flames.js)
   else {
   // 2. 3-stage muzzle flame (50% compact scale): small ignition -> overpressure bloom -> pressure & wind collapse
-  const blastWind = muzzleDir.clone().multiplyScalar(-4.5)
+  const blastWind = _tmpBlastWind.copy(muzzleDir).multiplyScalar(-4.5)
     .addScaledVector(rightDir, 3.2)
     .addScaledVector(upDir, 2.2);
   for (let f = 0; f < 18; f++) {
@@ -131,11 +167,11 @@ export function fireMainBarrel(i) {
     const fwdDist = 0.15 + tFrac * 1.2 + Math.random() * 0.22;
     const latSpread = (0.10 + tFrac * 0.42) * (Math.random() - 0.5);
     const vSpread = (0.08 + tFrac * 0.35) * (Math.random() - 0.45);
-    const pPos = muzzlePos.clone()
+    const pPos = _tmpPPos.copy(muzzlePos)
       .addScaledVector(muzzleDir, fwdDist)
       .addScaledVector(rightDir, latSpread)
       .addScaledVector(upDir, vSpread);
-    const pVel = muzzleDir.clone().multiplyScalar(8 + (1 - tFrac) * 9 + Math.random() * 3)
+    const pVel = _tmpPVel.copy(muzzleDir).multiplyScalar(8 + (1 - tFrac) * 9 + Math.random() * 3)
       .addScaledVector(rightDir, latSpread * 3.2 + (Math.random() - 0.5) * 1.4)
       .addScaledVector(upDir, vSpread * 2.6 + 0.5);
     const isCore = f < 5;
@@ -163,11 +199,11 @@ export function fireMainBarrel(i) {
     const fwdOff = 0.8 + tFrac * 11.5 + (Math.random() - 0.5) * 2.2;
     const rad = 1.0 + tFrac * 3.6;
     const ang = Math.random() * Math.PI * 2;
-    const pPos = muzzlePos.clone()
+    const pPos = _tmpPPos2.copy(muzzlePos)
       .addScaledVector(muzzleDir, fwdOff)
       .addScaledVector(rightDir, Math.cos(ang) * rad * 0.75)
       .addScaledVector(upDir, Math.sin(ang) * rad * 0.65);
-    const pVel = muzzleDir.clone().multiplyScalar(4.5 + Math.random() * 14)
+    const pVel = _tmpPVel2.copy(muzzleDir).multiplyScalar(4.5 + Math.random() * 14)
       .addScaledVector(rightDir, Math.cos(ang) * (2.5 + Math.random() * 6.5))
       .addScaledVector(upDir, Math.sin(ang) * (2.0 + Math.random() * 4.5) + 1.4);
     const col = corditePalette[Math.min(corditePalette.length - 1, Math.floor((tFrac * 0.6 + Math.random() * 0.4) * corditePalette.length))];
@@ -185,11 +221,11 @@ export function fireMainBarrel(i) {
   // 4. Air-push blast backwash curling backward over barrels & turret front
   for (let b = 0; b < 11; b++) {
     const sideSign = (b % 2 === 0 ? 1 : -1) * (2.6 + Math.random() * 5.2);
-    const v = muzzleDir.clone().multiplyScalar(-(8 + Math.random() * 11))
+    const v = _tmpV.copy(muzzleDir).multiplyScalar(-(8 + Math.random() * 11))
       .addScaledVector(rightDir, sideSign)
       .addScaledVector(upDir, (Math.random() - 0.15) * 4.2);
     spawnSprite({
-      pos: muzzlePos.clone().addScaledVector(muzzleDir, -0.4),
+      pos: _tmpParticlePos.copy(muzzlePos).addScaledVector(muzzleDir, -0.4),
       vel: v, color: b < 4 ? 0xa6a8aa : 0x6c6e70,
       size0: 1.4, size1: 5.8, life: 1.15 + Math.random() * 0.8,
       drag: 0.89, grav: 0.65, additive: false, opacity: 0.46,
@@ -198,14 +234,14 @@ export function fireMainBarrel(i) {
   }
 
   // 5. Ground blast-pressure depression fan + 18-puff radial asphalt dust blowout
-  const groundPos = new THREE.Vector3(muzzlePos.x, 0.12, muzzlePos.z).addScaledVector(muzzleDir, 3.2);
+  const groundPos = _tmpGroundPos.set(muzzlePos.x, 0.12, muzzlePos.z).addScaledVector(muzzleDir, 3.2);
   groundPos.y = field.ready ? field.height(groundPos.x, groundPos.z, muzzlePos.y) + 0.12 : 0.12;
   for (let d = 0; d < 18; d++) {
     const ang = (d / 18) * Math.PI * 2 + Math.random() * 0.25;
     const spd = 8 + Math.random() * 11;
     spawnSprite({
-      pos: groundPos.clone().add(new THREE.Vector3(Math.cos(ang) * 1.6, 0.3, Math.sin(ang) * 1.6)),
-      vel: new THREE.Vector3(Math.cos(ang) * spd, 1.4 + Math.random() * 2.8, Math.sin(ang) * spd),
+      pos: _tmpParticlePos2.copy(groundPos).add(_tmpOffset.set(Math.cos(ang) * 1.6, 0.3, Math.sin(ang) * 1.6)),
+      vel: _tmpParticleVel.set(Math.cos(ang) * spd, 1.4 + Math.random() * 2.8, Math.sin(ang) * spd),
       color: 0x6e665a, size0: 1.8, size1: 7.2, life: 1.4 + Math.random() * 0.9,
       drag: 0.92, grav: 0.55, additive: false, opacity: 0.48,
       useCloud: true, rotVel: (Math.random() - 0.5) * 1.6
@@ -214,11 +250,11 @@ export function fireMainBarrel(i) {
 
   // 6. 24 burning unburnt-propellant cordite embers streaming downrange
   for (let e = 0; e < 24; e++) {
-    const eVel = muzzleDir.clone().multiplyScalar(18 + Math.random() * 34)
+    const eVel = _tmpEVel.copy(muzzleDir).multiplyScalar(18 + Math.random() * 34)
       .addScaledVector(rightDir, (Math.random() - 0.5) * 14)
       .addScaledVector(upDir, (Math.random() - 0.35) * 11);
     spawnSprite({
-      pos: muzzlePos.clone().addScaledVector(muzzleDir, 0.8 + Math.random() * 2.5),
+      pos: _tmpParticlePos3.copy(muzzlePos).addScaledVector(muzzleDir, 0.8 + Math.random() * 2.5),
       vel: eVel, color: e % 3 === 0 ? 0xfff0b8 : 0xff9a36,
       size0: 0.34 + Math.random() * 0.22, size1: 0.06,
       life: 0.45 + Math.random() * 0.55, drag: 0.97, grav: -16, additive: true, opacity: 1.0
@@ -227,34 +263,38 @@ export function fireMainBarrel(i) {
   }
 
   // 7. Launch flying fiery-tail heavy artillery shell
-  spawnProjectile({ pos: muzzlePos.clone().addScaledVector(muzzleDir, 1.0), vel: muzzleDir.clone().multiplyScalar(78), kind: 'main' });
+  spawnProjectile({ pos: _tmpParticlePos4.copy(muzzlePos).addScaledVector(muzzleDir, 1.0), vel: _tmpParticleVel2.copy(muzzleDir).multiplyScalar(78), kind: 'main' });
 
   // 8. Open rear turret ejection hatch & eject huge hot brass artillery shell casing BACKWARD & UPWARD
   if (late.hatchOpenTimer <= 0.02) audio.playHatchSound(true);
   late.hatchOpenTimer = Math.max(late.hatchOpenTimer, 0.92);
-  after(210, () => {
-    const chuteWorld = new THREE.Vector3((i - 1) * 0.56, 2.08, -6.18).applyMatrix4(turretYaw.matrixWorld);
-    const backDir = new THREE.Vector3(0, 0, -1).transformDirection(turretYaw.matrixWorld).normalize();
-    const sideDir = new THREE.Vector3(1, 0, 0).transformDirection(turretYaw.matrixWorld).normalize();
-    const ejVel = backDir.multiplyScalar(6.2 + Math.random() * 2.0)
-      .addScaledVector(sideDir, (i - 1) * 1.1 + (Math.random() - 0.5) * 0.7)
-      .add(new THREE.Vector3(0, 4.4 + Math.random() * 1.4, 0));
-    spawnShellCasing({ pos: chuteWorld, vel: ejVel, radius: 0.14, length: 0.86, mat: brassCasingMat, isHeavy: true });
-    for (let k = 0; k < 4; k++) {
-      spawnSprite({
-        pos: chuteWorld.clone(),
-        vel: ejVel.clone().multiplyScalar(0.35).add(new THREE.Vector3(0, 1.5, 0)),
-        color: 0x7c7a76, size0: 0.65, size1: 2.6, life: 1.05, drag: 0.92, grav: 1.0, opacity: 0.44,
-        useCloud: true, rotVel: (Math.random() - 0.5) * 1.4
-      });
-    }
-  });
+  after(210, ejectMainCasing, i);
 }
 
+function ejectMainCasing(i) {
+  const chuteWorld = _tmpChuteWorld.set((i - 1) * 0.56, 2.08, -6.18).applyMatrix4(turretYaw.matrixWorld);
+  const backDir = _tmpBackDir.set(0, 0, -1).transformDirection(turretYaw.matrixWorld).normalize();
+  const sideDir = _tmpSideDir.set(1, 0, 0).transformDirection(turretYaw.matrixWorld).normalize();
+  const ejVel = backDir.multiplyScalar(6.2 + Math.random() * 2.0)
+    .addScaledVector(sideDir, (i - 1) * 1.1 + (Math.random() - 0.5) * 0.7)
+    .add(_tmpOffset2.set(0, 4.4 + Math.random() * 1.4, 0));
+  spawnShellCasing({ pos: chuteWorld, vel: ejVel, radius: 0.14, length: 0.86, mat: brassCasingMat, isHeavy: true });
+  for (let k = 0; k < 4; k++) {
+    spawnSprite({
+      pos: _tmpParticlePos5.copy(chuteWorld),
+      vel: _tmpParticleVel3.copy(ejVel).multiplyScalar(0.35).add(_tmpOffset3.set(0, 1.5, 0)),
+      color: 0x7c7a76, size0: 0.65, size1: 2.6, life: 1.05, drag: 0.92, grav: 1.0, opacity: 0.44,
+      useCloud: true, rotVel: (Math.random() - 0.5) * 1.4
+    });
+  }
+}
+
+/** 재장전 그래프가 다 찬 포신인지. 일제사격이 끝날 때까지는 세 문 모두 기다린다. */
+export const mainLoaded = i => !(barrels[i].recoil > 0) && !field.queue.waits(fireMainBarrel);
+
 export function fireSalvo() {
-  [0, 1, 2].forEach((i) => {
-    after(i * 220, () => fireMainBarrel(i));
-  });
+  for (let i = 0; i < 3; i++) if (!mainLoaded(i)) return;
+  for (let i = 0; i < 3; i++) after(i * 220, fireMainBarrel, i);
 }
 
 // Turret-integrated 4-cell Side Missile Pod (independent Q trigger, 4-charge continuous gauge, forward 70% arc homing)
@@ -295,10 +335,11 @@ export function updatePodGaugeUI(panel = !field.ready || document.body.hasAttrib
 }
 updatePodGaugeUI();
 
+const targetCounts = createTargetCounts(projectileCapacity.podMissile);
 function pickPodMissileTarget(turretPos, turretFwd) {
   // Forward 70% of the 180-degree front hemisphere => +/-63 deg cone (cos(63 deg) ~= 0.454)
-  const fwdXZ = new THREE.Vector2(turretFwd.x, turretFwd.z).normalize();
-  const targetCounts = new Map();
+  const fwdXZ = _tmpFwdXZ.set(turretFwd.x, turretFwd.z).normalize();
+  targetCounts.clear();
   for (let pi = 0; pi < projectiles.length; pi++) {
     const pr = projectiles[pi];
     if (pr.kind === 'podMissile' && pr.homingTarget && pr.homingTarget.alive) {
@@ -338,14 +379,14 @@ export function fireTurretMissilePod() {
   const cell = podTubeCells[podTubeCursor % 4];
   podTubeCursor = (podTubeCursor + 1) % 4;
 
-  const launchPos = new THREE.Vector3(cell.ox, cell.oy, 1.82).applyMatrix4(rightMissilePod.matrixWorld);
-  const backPos   = new THREE.Vector3(cell.ox, cell.oy, -1.72).applyMatrix4(rightMissilePod.matrixWorld);
-  const podFwd    = new THREE.Vector3(0, 0, 1).transformDirection(rightMissilePod.matrixWorld).normalize();
-  const turretPos = new THREE.Vector3().setFromMatrixPosition(turretYaw.matrixWorld);
-  const turretFwd = new THREE.Vector3(0, 0, 1).transformDirection(turretYaw.matrixWorld).normalize();
+  const launchPos = _tmpLaunchPos.set(cell.ox, cell.oy, 1.82).applyMatrix4(rightMissilePod.matrixWorld);
+  const backPos   = _tmpPoint.set(cell.ox, cell.oy, -1.72).applyMatrix4(rightMissilePod.matrixWorld);
+  const podFwd    = _tmpPoint2.set(0, 0, 1).transformDirection(rightMissilePod.matrixWorld).normalize();
+  const turretPos = _tmpTurretPos.setFromMatrixPosition(turretYaw.matrixWorld);
+  const turretFwd = _tmpTurretFwd.set(0, 0, 1).transformDirection(turretYaw.matrixWorld).normalize();
 
   const target = pickPodMissileTarget(turretPos, turretFwd);
-  const initDir = podFwd.clone();
+  const initDir = _tmpInitDir.copy(podFwd);
   if (target) {
     const dyLaunch = (target.root.position.y + target.aimY) - launchPos.y;
     // Downhill target: minimal loft so missile dives immediately; uphill/air: upward clearance loft
@@ -364,16 +405,16 @@ export function fireTurretMissilePod() {
 
   // Front launch ignition + rear tube backblast smoke
   spawnSprite({
-    pos: launchPos.clone(),
-    vel: podFwd.clone().multiplyScalar(6),
+    pos: _tmpParticlePos6.copy(launchPos),
+    vel: _tmpParticleVel4.copy(podFwd).multiplyScalar(6),
     color: 0xffdf7a, colorEnd: 0xff6214,
     size0: 0.45, peakSize: 1.45, size1: 0.25, peakT: 0.28,
     life: 0.24, drag: 0.88, grav: 0.8, additive: true, opacity: 0.92, useCloud: true
   });
   for (let k = 0; k < 5; k++) {
     spawnSprite({
-      pos: backPos.clone(),
-      vel: podFwd.clone().multiplyScalar(-(8 + Math.random() * 7)).add(new THREE.Vector3((Math.random() - 0.5) * 2.5, 0.8 + Math.random() * 1.4, (Math.random() - 0.5) * 2.5)),
+      pos: _tmpParticlePos7.copy(backPos),
+      vel: _tmpParticleVel5.copy(podFwd).multiplyScalar(-(8 + Math.random() * 7)).add(_tmpOffset4.set((Math.random() - 0.5) * 2.5, 0.8 + Math.random() * 1.4, (Math.random() - 0.5) * 2.5)),
       color: k < 2 ? 0xd0d2d4 : 0x8a8d90,
       size0: 0.42, size1: 2.3, life: 0.85 + Math.random() * 0.45,
       drag: 0.90, grav: 0.65, additive: false, opacity: 0.48, useCloud: true, rotVel: (Math.random() - 0.5) * 1.6

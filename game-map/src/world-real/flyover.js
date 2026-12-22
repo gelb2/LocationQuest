@@ -1,9 +1,10 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 import { Box3, CatmullRomCurve3, Frustum, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { epsg5186 } from '../mapped/tile-index.js';
-import { detailLayer, skywardLayer } from './detail-range.js';
+import { detailLayer, detailReach, skywardLayer } from './detail-range.js';
 
 export const flightPeriod = 90;
+export const flightLead = 7;
 const flightCenter = [126.986, 37.525];
 const [east, north] = epsg5186(...flightCenter);
 const tau = 2 * Math.PI;
@@ -88,6 +89,24 @@ export function flightTiles(flight, frame) {
   return { ordered, first };
 }
 
+// 960m 조각의 경계에서 출발하면 거리층이 최대 네 조각에 걸친다.
+export function landingArea(frame, { x, z }) {
+  return [...new Set([frame.at(x, z), ...frame.around(x, z, detailReach).map(tile => tile.id)])];
+}
+
+// 첫 요청 묶음은 가까운 순서로 유지하고 하강 지점과 작전 출발지를 확보한다.
+export function openingTiles({ ordered, first }, destinations, slots) {
+  const ids = new Set(ordered.slice(0, first).map(([id]) => id));
+  for (const id of destinations) ids.add(id);
+  // 비행 첫 프레임의 streamFlight가 즉시 요청할 칸까지 로딩 중에 만든다.
+  for (let i = first; i < ordered.length && ids.size < slots; i++) {
+    const [id, at] = ordered[i];
+    if (at > flightLead) break;
+    ids.add(id);
+  }
+  return [...ids];
+}
+
 export function makeFlyover(frame) {
   const [x, z] = frame.point(...flightCenter);
   const camera = new PerspectiveCamera(53, 1, 2, 24000), target = new Vector3();
@@ -112,6 +131,26 @@ export function makeFlyover(frame) {
 
 export const descentMs = 2200;
 
+/** 탐색 화면에서 출발을 준비하면 두 카메라가 기존 슬롯을 나눠 쓴다. */
+export function landingTiles(index, visible, destination, slots) {
+  const keep = new Set(visible.filter(id => index.tiles[id]));
+  const ids = new Set();
+  for (const id of destination) {
+    if (!index.tiles[id] || (keep.size >= slots && !keep.has(id))) continue;
+    keep.add(id);
+    ids.add(id);
+  }
+  return [...ids];
+}
+
+/** 준비 화면과 실제 하강에서 같은 높이와 시야각을 쓴다. */
+export function exploreLanding(camera, target, focus) {
+  const back = camera.position.clone().sub(target).setY(0).normalize();
+  const position = focus.clone().addScaledVector(back, 270);
+  position.y += 300;
+  return { position, fov: camera.aspect < 1 ? 57 : 47 };
+}
+
 export function flightDescent(camera, target, end, focus, duration = descentMs) {
   const from = camera.position.clone(), look = target.clone(), fov = camera.fov;
   return elapsed => {
@@ -124,4 +163,64 @@ export function flightDescent(camera, target, end, focus, duration = descentMs) 
     camera.updateMatrixWorld();
     return part === 1;
   };
+}
+
+/** 같은 프레임에 여러 조각과 모형이 준비돼도 시간은 한 번만 배정한다. */
+export function preparationQueue(budget = 4, frame = requestAnimationFrame, now = () => performance.now()) {
+  const waiting = [];
+  let until = 0, scheduled = false;
+  function resume() {
+    until = now() + budget;
+    do { waiting.shift()(); } while (waiting.length && now() < until);
+    if (waiting.length) frame(resume);
+    else scheduled = false;
+  }
+  return work => new Promise((resolve, reject) => {
+    if (!waiting.length && now() < until) return resolve(work());
+    waiting.push(() => {
+      try { resolve(work()); } catch (error) { reject(error); }
+    });
+    if (!scheduled) { scheduled = true; frame(resume); }
+  });
+}
+
+/** 마지막 제출까지 끝나야 다음 화면을 연다. GPU를 기다리는 동안에도 로딩은 그린다. */
+export async function waitForUploads(gl, signal, frame = requestAnimationFrame, now = () => performance.now()) {
+  signal?.throwIfAborted();
+  const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!fence) throw new Error('GPU 준비 확인을 시작할 수 없습니다.');
+  try {
+    gl.flush();
+    const deadline = now() + 10000;
+    for (;;) {
+      signal?.throwIfAborted();
+      if (gl.isContextLost()) throw new Error('GPU 준비 중 그래픽 연결이 끊겼습니다.');
+      const state = gl.clientWaitSync(fence, 0, 0);
+      if (state === gl.CONDITION_SATISFIED || state === gl.ALREADY_SIGNALED) return;
+      if (state !== gl.TIMEOUT_EXPIRED) throw new Error('GPU 준비를 확인하지 못했습니다.');
+      if (now() >= deadline) throw new Error('GPU 준비 확인 시간이 지났습니다.');
+      await new Promise(frame);
+    }
+  } finally { gl.deleteSync(fence); }
+}
+
+/** three가 로그에만 남기는 셰이더 오류도 첫 화면의 실패로 전달한다. */
+export async function checkedPreparation(renderer, prepare) {
+  const { debug } = renderer, previous = debug.onShaderError;
+  let shaderError;
+  const failed = (gl, program, vert, frag) => {
+    shaderError ??= new Error('지도 3D 재질을 컴파일할 수 없습니다.', {
+      cause: [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vert), gl.getShaderInfoLog(frag)]
+        .filter(Boolean).join('\n'),
+    });
+    previous?.(gl, program, vert, frag);
+  };
+  debug.onShaderError = failed;
+  try {
+    const result = await prepare();
+    if (shaderError) throw shaderError;
+    return result;
+  } finally {
+    if (debug.onShaderError === failed) debug.onShaderError = previous;
+  }
 }

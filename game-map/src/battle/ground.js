@@ -1,11 +1,13 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 전투가 밟는 땅. 지도 조각의 고도·다리 진입 경사·물을 1.5m 격자로 물을 때마다 적어 두고, 그 위에 다리 상판과 잔해를 더한다.
+import { Vector3 } from 'three';
 import { shoreline } from '../mapped/shoreline.js';
 import { areaIndex, boxIndex } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { waterLevel } from '../mapped/water-level.js';
 import { river } from './han.js';
+import { groundGrid } from './ground-grid.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
@@ -18,16 +20,8 @@ const wideBrook = 5000;
 const underDeck = 2;
 const areaOf = ring => Math.abs(ring.slice(1).reduce((sum, p, i) => sum + ring[i][0] * p[1] - p[0] * ring[i][1], 0)) / 2;
 
-/** 24m 칸마다 그 위에 걸친 건물과 다리 칸. 조각이 닫히면 그 조각의 것을 뺀다. */
-const cells = new Map(), side = 24, none = [];
-const keyOf = (col, row) => col * 65536 + row;
-export function place(b) {
-  const [w, n, e, s] = b.box.map(value => Math.floor(value / side));
-  b.cells = [];
-  for (let col = w; col <= e; col++) for (let row = n; row <= s; row++) { const key = keyOf(col, row); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(b); b.cells.push(key); }
-}
-export function unplace(b) { for (const key of b.cells ?? []) { const list = cells.get(key), at = list?.indexOf(b) ?? -1; if (at >= 0) list.splice(at, 1); } b.cells = []; }
-const cellOf = (x, z) => cells.get(keyOf(Math.floor(x / side), Math.floor(z / side))) ?? none;
+const { place, unplace, cellOf, near } = groundGrid();
+export { place, unplace };
 
 /** 잔해를 밀어 가루로 만든 2m 칸. 건물 기록(`b.cleared`)에 남아 조각을 다시 지어도 그대로다. */
 export const clearedKey = (x, z) => Math.floor(x / 2) * 65536 + Math.floor(z / 2);
@@ -110,6 +104,14 @@ export function wireGround(world) {
       const tile = tileAt(x, z);
       return tile && gridOf(tile).hanAt(x - tile.offset[0], z - tile.offset[1]);
     },
+    // 이동 경계와 차체 높이는 같은 물 외곽을 쓴다. 1.5m 격자의 가장 가까운 칸은
+    // 강 가장자리에서 실제 수면과 다를 수 있다.
+    waterBody(x, z) {
+      const tile = tileAt(x, z);
+      if (!tile) return 0;
+      const grid = gridOf(tile), a = x - tile.offset[0], b = z - tile.offset[1];
+      return grid.wetAt(a, b) === 1 ? grid.hanAt(a, b) ? 2 : 1 : 0;
+    },
     waterY(x, z) {
       const tile = tileAt(x, z);
       if (!tile) return undefined;
@@ -133,15 +135,7 @@ export function wireGround(world) {
       if (grid.wet[row * count + col] === 255) corner(tile, grid, col, row);
       return grid.wet[row * count + col];
     },
-    near(x, z, reach = 2) {
-      if (reach <= 3) return cellOf(x, z);
-      const found = new Set(), c0 = Math.floor((x - reach) / side), c1 = Math.floor((x + reach) / side), r0 = Math.floor((z - reach) / side), r1 = Math.floor((z + reach) / side);
-      for (let col = c0; col <= c1; col++) for (let row = r0; row <= r1; row++) for (const b of cells.get(keyOf(col, row)) ?? none) {
-        const [w, n, e, s] = b.box;
-        if (Math.max(0, w - x, x - e) <= reach && Math.max(0, n - z, z - s) <= reach) found.add(b);
-      }
-      return [...found];
-    },
+    near,
     /** (x, z) 위의 다리 칸. `y` 를 주면 그 높이에서 밟을 수 있는 것 가운데 가장 높은 칸이다: 다리 밑에 있는 물체는 그 다리를 밟지 않는다. */
     deckAt(x, z, y) {
       let best, top = -Infinity;
@@ -191,9 +185,13 @@ export function wireGround(world) {
     }
     return Infinity;
   };
+  const contact = { point: new Vector3(), distance: 0 }, found = [contact], missed = [];
   field.hits = ray => {
     const t = field.march(ray.origin, ray.direction, 320, 2);
-    return t < Infinity ? [{ point: ray.origin.clone().addScaledVector(ray.direction, t), distance: t }] : [];
+    if (!(t < Infinity)) return missed;
+    contact.point.copy(ray.origin).addScaledVector(ray.direction, t);
+    contact.distance = t;
+    return found;
   };
   /** 급강하 길 위에서 가장 높은 지붕. */
   field.skyline = (x, z, dx, dz) => {

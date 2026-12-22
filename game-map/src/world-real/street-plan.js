@@ -1,4 +1,5 @@
 import { makeCanvas } from '../mapped/canvas.js';
+import { areaIndex } from '../mapped/area-index.js';
 import { hashId } from '../mapped/spatial.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
 
@@ -17,6 +18,14 @@ function fill(ctx, shapes, color) {
   }
 }
 
+// The survey includes the full width of the road. Preserve the city's recorded trunks within
+// the additional asphalt. The opening is a display estimate, not a surveyed tree-pit size.
+export function treePits(trees, additions) {
+  if (!trees?.length || !additions.length) return [];
+  const inside = areaIndex(additions);
+  return trees.filter(({ source, point }) => source === 'street_trees' && inside(...point));
+}
+
 /** One picture of every paved way: carriageways in red, footways in green, bicycle paths in blue. The ground is coloured from it. */
 export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
   const { street, mobility } = data;
@@ -27,7 +36,28 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
   // Neighbouring records share an edge. Adding their cover leaves no seam between them.
   ctx.globalCompositeOperation = 'lighter';
   const open = mobility.roads.filter(road => !road.recorded && road.source === 'osm');
-  fill(ctx, [...street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...street.crosswalks, ...open.filter(road => !roadIsFootpath(road))], '#f00');
+  const additions = [], carriageway = [];
+  for (const shape of street.roadSurfaces) {
+    if (shape.role === 'sidewalk') continue;
+    if (shape.id?.startsWith('street_objects/ngii-fill/')) additions.push(shape);
+    else carriageway.push(shape);
+  }
+  if (additions.length) {
+    fill(ctx, additions, '#f00');
+    const pits = treePits(data.vegetation?.trees, additions);
+    if (pits.length) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      for (const { point: [x, z] } of pits) {
+        ctx.moveTo(x + .85, z);
+        ctx.arc(x, z, .85, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+    }
+  }
+  fill(ctx, [...carriageway, ...street.crosswalks, ...open.filter(road => !roadIsFootpath(road))], '#f00');
   fill(ctx, [...street.roadSurfaces.filter(shape => shape.role === 'sidewalk'), ...open.filter(road => roadIsFootpath(road) && road.role !== 'cycleway')], '#0f0');
   fill(ctx, [...mobility.bikePaths, ...open.filter(road => road.role === 'cycleway')], '#00f');
   // The mean of four shifted copies. It widens each edge to two and a half texels, so edges stay straight when enlarged.

@@ -1,6 +1,6 @@
 // 정본: [명소 잇기](../../../../design/landmarks/CHEONGNYANGNI-CANON.md#명소-잇기)
-// This dispatches the read-only audit. It does not start the collector or write any game files.
-import { spawnSync } from 'node:child_process';
+// Load one immutable set of audit functions. Never re-open an entry script midway through a branch switch.
+import { audit } from './audit.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,27 +70,32 @@ export function countRoster(roster, reports, names = Object.keys(mapZones)) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.length !== 2) throw Error('서울 전수 검사는 일부 명소나 외부 수집 옵션을 받지 않습니다.');
+  delete process.env.LQ_LOOKS_TILES;
+  delete process.env.LQ_LOOKS_SELECTION;
+  process.env.LQ_FACTORY_ALLOW_CLAUDE = '0';
   const input = join(F, 'landmarks/list.json'), before = fileStamp(input);
+  const map = fileURLToPath(new URL('../../../public/cities/seoul/tiles/index.json', import.meta.url));
+  const fingerprints = () => stamp(Object.fromEntries(Object.entries(JSON.parse(readFileSync(map)).tiles)
+    .map(([key, tile]) => [key, [tile.center, tile.layers.structures]])));
+  const structures = fingerprints();
   const raw = JSON.parse(readFileSync(input)), reports = new Map(), errors = [];
   const file = reportPath('city');
   writeJson(file, { v: 1, status: 'running', before });
   for (const zone of Object.keys(mapZones).sort()) {
-    const child = spawnSync(process.execPath, [fileURLToPath(new URL('./run.mjs', import.meta.url)), '--zone', zone],
-      { encoding: 'utf8', env: { ...process.env, LQ_FACTORY_ALLOW_CLAUDE: '0', LQ_LOOKS_TILES: '', LQ_LOOKS_SELECTION: '' } });
     try {
-      if (child.error || ![0, 1].includes(child.status)) throw child.error ?? Error('중단 ' + child.signal);
-      const out = JSON.parse(child.stdout.trim()), report = JSON.parse(readFileSync(reportPath(zone)));
-      if (out.zone !== zone || out.digest !== report.digest || (child.status === 0) !== (report.status === 'passed'))
-        throw Error('실행 결과와 기록 불일치');
+      const report = audit(zone);
       reports.set(zone, report);
-      console.log(zone, out.status, out.examined, out.failed);
+      writeJson(reportPath(zone + '-city'), report);
+      console.log(zone, report.status, report.rows.length, report.rows.filter(r => r.status !== 'passed').length);
     } catch (error) {
       errors.push({ zone, error: String(error.message).slice(0, 160) });
-      console.error(zone, child.stderr?.slice(-300) || error.message);
+      console.error(zone, error.message);
     }
   }
   const summary = countRoster(Array.isArray(raw) ? raw : raw.items ?? raw.landmarks ?? Object.values(raw), reports);
   if (before !== fileStamp(input)) errors.push('실행 중 명단 변경');
+  if (structures !== fingerprints()) errors.push('실행 중 건물 층 변경');
+  summary.structures = structures;
   summary.source = before;
   summary.errors.push(...errors);
   if (summary.errors.length) summary.status = 'failed';

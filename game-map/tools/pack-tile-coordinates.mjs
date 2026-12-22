@@ -29,15 +29,18 @@ export function encodeCoordinates(raw) {
   return Buffer.concat([header, Buffer.from(text), Buffer.from(low), Buffer.from(mid), Buffer.from(high)]);
 }
 
-export function packTileCoordinates(root) {
+export function packTileCoordinates(root, onlyLayer) {
   const path = join(root, 'tiles/index.json'), index = JSON.parse(readFileSync(path));
   for (const [id, tile] of Object.entries(index.tiles)) {
+    if (onlyLayer !== undefined && !Object.hasOwn(tile.layers, onlyLayer)) throw new Error('지도 층 누락 ' + id + '/' + onlyLayer);
     for (const [name, layer] of Object.entries(tile.layers)) {
+      if (onlyLayer !== undefined && name !== onlyLayer) continue;
       const [hash, size] = layer;
       if (name === 'elevation' || size < 8000) continue;
       const file = join(root, 'tiles', id, name + '-' + hash.slice(0, 12));
       if (!existsSync(file + '.json.gz')) continue;
       const gzip = readFileSync(file + '.json.gz'), raw = gunzipSync(gzip);
+      if (raw.length !== size || createHash('sha256').update(raw).digest('hex') !== hash) throw new Error('지도 원본 불일치 ' + file);
       const packed = encodeCoordinates(raw);
       if (packed.length >= size) continue;
       const compressed = gzipSync(packed, { level: 9 });

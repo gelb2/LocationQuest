@@ -1,5 +1,7 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { ReusePool } from '../reuse-pool.js';
+import { flyingDebris } from '../effects/debris.js';
 import { field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
 import { scene } from '../scene.js';
@@ -178,48 +180,96 @@ export function isWorldVisible(o) { while (o) { if (!o.visible) return false; o 
 /** 외벽 재질을 쓰는 조각의 모양. 지도의 건물은 조각 크기에 맞춰 창과 층 높이가 실물 크기로 남는 상자를 준다. */
 const pieceGeo = (b, mat, width) => b.pieceGeo && mat === b.facadeMat ? b.pieceGeo(width) : debrisGeo;
 
-export function spawnBuildingDebris(x, yBase, z, w, h, d, count, outDir, customMat) {
-  for (let i = 0; i < count; i++) {
-    const isRebar = i % 5 === 4;
-    const s = 0.45 + Math.random() * 1.15;
-    const m = new THREE.Mesh(isRebar ? rebarGeo : debrisGeo, isRebar ? rebarMat : (customMat || rubbleMat));
-    if (isRebar) {
-      m.scale.set(1.2, 2.2 + Math.random() * 2.4, 1.2);
-    } else {
-      m.scale.set(s * (0.7 + Math.random() * 0.9), s * (0.35 + Math.random() * 0.55), s * (0.7 + Math.random() * 0.9));
-    }
-    m.position.set(
-      x + (Math.random() - 0.5) * w * 0.85,
-      yBase + Math.random() * Math.min(h, 14),
-      z + (Math.random() - 0.5) * d * 0.85
-    );
-    m.castShadow = i < 8;
-    scene.add(m);
-    const dirX = outDir ? outDir.x : (Math.random() - 0.5);
-    const dirZ = outDir ? outDir.z : (Math.random() - 0.5);
-    concreteDebris.push({
-      mesh: m,
-      vel: new THREE.Vector3(dirX * (4 + Math.random() * 10) + (Math.random() - 0.5) * 6, 3.8 + Math.random() * 10.5, dirZ * (4 + Math.random() * 10) + (Math.random() - 0.5) * 6),
-      angVel: new THREE.Vector3((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7),
-      age: 0, life: 4.5 + Math.random() * 2.5, sizeY: isRebar ? 0.35 : m.scale.y * 0.5
+export const debris = flyingDebris(scene, concreteDebris, { debrisGeo, rebarGeo, rebarMat, rubbleMat });
+export const spawnBuildingDebris = debris.building;
+
+// 독립 전투장 18채는 처음 세울 때만 부품을 등록한다. 한 채는 초기화 전 한 번만 무너진다.
+function stockBuilding(b) {
+  const prepared = new THREE.Group();
+  rubbleGroup.add(prepared);
+  function mount(mesh) {
+    mesh.visible = false;
+    prepared.add(mesh);
+    return mesh;
+  }
+  b.mounds = new ReusePool(1, () => {
+    const grp = new THREE.Group();
+    const stumpH = b.isLandmark ? 3.2 : (b.isTall ? 2.4 : 1.1);
+    grp.add(new THREE.Mesh(new THREE.BoxGeometry(b.w * .62, stumpH, b.d * .62), exposedCoreMat));
+    for (let i = 0; i < (b.isTall ? 11 : 7); i++) grp.add(new THREE.Mesh(debrisGeo, i % 3 === 0 ? exposedCoreMat : rubbleMat));
+    for (let i = 0; i < (b.isTall ? 10 : 5); i++) grp.add(new THREE.Mesh(rebarGeo, rebarMat));
+    return mount(grp);
+  });
+  b.scars = new ReusePool(14, () => {
+    const grp = new THREE.Group();
+    grp.add(new THREE.Mesh(debrisGeo, exposedCoreMat), new THREE.Mesh(rebarGeo, rebarMat), new THREE.Mesh(rebarGeo, rebarMat));
+    return mount(grp);
+  });
+  // 외벽 격자 한 칸에서 최대 한 조각만 나간다.
+  const nx = b.w >= 16 ? 3 : 2, nz = b.d >= 16 ? 3 : 2;
+  const ny = Math.max(2, Math.min(5, Math.round(b.h / 5.5)));
+  b.chunks = new ReusePool(nx * ny * nz, () => ({
+    mesh: mount(new THREE.Mesh(debrisGeo, b.facadeMat)), building: b,
+    vel: new THREE.Vector3(), angVel: new THREE.Vector3(),
+    recycle() { this.mesh.visible = false; this.building.chunks.release(this); },
+  }));
+  for (const tier of b.tiers) {
+    // 형상과 재질을 공유한다. 원본이 기울면 출발 자세만 복사하고 표적 인덱스를 넘긴다.
+    tier.flight = new ReusePool(1, () => {
+      const grp = mount(tier.grp.clone(true)), original = [], pieces = [];
+      tier.grp.traverse(mesh => { if (mesh.isMesh) original.push(mesh); });
+      grp.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        const source = original[pieces.length];
+        pieces.push({ source, mesh, at: aimableObjects.indexOf(source) });
+      });
+      return {
+        building: b, tier, grp, pieces, vel: new THREE.Vector3(), toppleAxis: new THREE.Vector3(),
+        recycle() {
+          grp.visible = false;
+          for (const piece of pieces) if (piece.at >= 0) aimableObjects[piece.at] = piece.source;
+          tier.flight.release(this);
+        },
+      };
     });
   }
 }
+function looseTier(tier) {
+  const ft = tier.flight.dequeue();
+  tier.grp.getWorldPosition(ft.grp.position);
+  tier.grp.getWorldQuaternion(ft.grp.quaternion);
+  ft.grp.scale.set(1, 1, 1);
+  ft.grp.visible = true;
+  for (const { mesh, source, at } of ft.pieces) {
+    mesh.material = source.material;
+    if (at >= 0) aimableObjects[at] = mesh;
+  }
+  return ft;
+}
+function clearScars(b) {
+  for (const crater of b.craters) { crater.visible = false; b.scars.release(crater); }
+  b.craters.length = 0;
+}
+// 원래 도형·메쉬의 UUID에서 소비한 난수 순서를 유지한다.
+function skipId() { for (let i = 0; i < 4; i++) Math.random(); }
+const fractureDir = new THREE.Vector3(), side = new THREE.Vector3(), impactAt = new THREE.Vector3(), delta = new THREE.Vector3();
+const spriteAt = new THREE.Vector3(), spriteVelocity = new THREE.Vector3(), burstAt = new THREE.Vector3(), outward = new THREE.Vector3();
+const collapseDir = new THREE.Vector3(), topple = new THREE.Vector3(), noPush = new THREE.Vector3();
+const travel = new THREE.Vector3(), contact = new THREE.Vector3();
 
 function createRubbleMound(b) {
   if (b.ring) return field.rubble(b);
-  const grp = new THREE.Group();
+  const grp = b.mounds.dequeue();
+  grp.visible = true;
+  skipId();
   grp.position.set(b.x, b.baseY, b.z);
   // Broken lower concrete stump / sheared core
   const stumpH = b.isLandmark ? 3.2 : (b.isTall ? 2.4 : 1.1);
-  const stump = new THREE.Mesh(
-    new THREE.BoxGeometry(b.w * 0.62, stumpH, b.d * 0.62),
-    exposedCoreMat
-  );
+  const stump = grp.children[0];
+  skipId(); skipId();
   stump.position.y = stumpH * 0.35;
   stump.rotation.set((Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.08);
   stump.receiveShadow = true; stump.castShadow = true;
-  grp.add(stump);
 
   // Tilted pancake concrete floor slabs + rubble blocks
   const count = b.isTall ? 11 : 7;
@@ -228,7 +278,8 @@ function createRubbleMound(b) {
     const cw = isSlab ? b.w * (0.45 + Math.random() * 0.32) : b.w * (0.24 + Math.random() * 0.28);
     const ch = isSlab ? (0.45 + Math.random() * 0.4) : ((b.isTall ? 0.9 : 0.55) + Math.random() * 1.1);
     const cd = isSlab ? b.d * (0.45 + Math.random() * 0.32) : b.d * (0.24 + Math.random() * 0.28);
-    const chunk = new THREE.Mesh(debrisGeo, i % 3 === 0 ? exposedCoreMat : rubbleMat);
+    const chunk = grp.children[1 + i];
+    skipId();
     chunk.scale.set(cw, ch, cd);
     chunk.position.set(
       (Math.random() - 0.5) * b.w * 0.72,
@@ -237,12 +288,12 @@ function createRubbleMound(b) {
     );
     chunk.rotation.set((Math.random() - 0.5) * 0.42, Math.random() * Math.PI, (Math.random() - 0.5) * 0.42);
     chunk.receiveShadow = true; chunk.castShadow = i < 5;
-    grp.add(chunk);
   }
   // Protruding jagged steel rebar rods
   const rebarCount = b.isTall ? 10 : 5;
   for (let i = 0; i < rebarCount; i++) {
-    const rod = new THREE.Mesh(rebarGeo, rebarMat);
+    const rod = grp.children[1 + count + i];
+    skipId();
     const len = 1.6 + Math.random() * (b.isTall ? 2.6 : 1.4);
     rod.scale.set(1.1, len, 1.1);
     rod.position.set(
@@ -251,9 +302,7 @@ function createRubbleMound(b) {
       (Math.random() - 0.5) * b.d * 0.55
     );
     rod.rotation.set((Math.random() - 0.5) * 0.7, Math.random() * Math.PI, (Math.random() - 0.5) * 0.7);
-    grp.add(rod);
   }
-  rubbleGroup.add(grp);
   return grp;
 }
 
@@ -267,19 +316,22 @@ function addFoundationPlinth(parent, w, d, depth = 4.2) {
 }
 
 // Helper: build internal exposed reinforced-concrete core + floor slabs (shown when damaged)
-export function buildInternalCore(w, h, d) {
-  const coreGrp = new THREE.Group();
-  const cw = Math.max(2.4, w * 0.62), cd = Math.max(2.4, d * 0.62);
-  const shaft = new THREE.Mesh(debrisGeo, exposedCoreMat);
-  shaft.scale.set(cw, h * 0.88, cd);
-  shaft.position.y = h * 0.44;
-  coreGrp.add(shaft);
+export function buildInternalCore(w, h, d, coreGrp) {
   const slabs = Math.max(2, Math.min(7, Math.floor(h / 4.8)));
-  for (let s = 1; s <= slabs; s++) {
-    const slab = new THREE.Mesh(debrisGeo, rubbleMat);
+  if (!coreGrp) {
+    coreGrp = new THREE.Group();
+    coreGrp.add(new THREE.Mesh(debrisGeo, exposedCoreMat));
+    for (let s = 1; s <= slabs; s++) coreGrp.add(new THREE.Mesh(debrisGeo, rubbleMat));
+  }
+  const [shaft] = coreGrp.children;
+  shaft.scale.set(Math.max(2.4, w * 0.62), h * 0.88, Math.max(2.4, d * 0.62));
+  shaft.position.y = h * 0.44;
+  for (let s = 1; s < coreGrp.children.length; s++) {
+    const slab = coreGrp.children[s];
+    slab.visible = s <= slabs;
+    if (!slab.visible) continue;
     slab.scale.set(w * 0.86, 0.34, d * 0.86);
     slab.position.y = (s / (slabs + 1)) * h * 0.9;
-    coreGrp.add(slab);
   }
   coreGrp.visible = false;
   return coreGrp;
@@ -312,6 +364,7 @@ function registerDestructibleBuilding(cfg) {
     rubbleMesh: null,
     craters: []
   };
+  stockBuilding(rec);
   destructibleBuildings.push(rec);
   return rec;
 }
@@ -836,10 +889,10 @@ export function addSamsungTower(x, z) {
 // --- 4-STAGE STRUCTURAL DESTRUCTION ENGINE ---
 function spawnBuildingFracture(b, pushDir, hitPt) {
   const dir = (pushDir && pushDir.lengthSq() > 1e-4)
-    ? pushDir.clone().setY(0).normalize()
-    : new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize();
-  const sideDir = new THREE.Vector3(-dir.z, 0, dir.x);
-  const impact = hitPt ? hitPt.clone() : new THREE.Vector3(b.x - dir.x * b.w * 0.4, b.baseY + Math.min(4.0, b.h * 0.35), b.z - dir.z * b.d * 0.4);
+    ? fractureDir.copy(pushDir).setY(0).normalize()
+    : fractureDir.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize();
+  const sideDir = side.set(-dir.z, 0, dir.x);
+  const impact = hitPt ? impactAt.copy(hitPt) : impactAt.set(b.x - dir.x * b.w * 0.4, b.baseY + Math.min(4.0, b.h * 0.35), b.z - dir.z * b.d * 0.4);
 
   // 실제 건물은 시안보다 훨씬 넓은 것이 있어 조각 크기가 7m 안팎이 되게 나누고 아래에서 솎는다.
   // 지도의 건물은 속이 찬 덩어리 대신 벽 판으로 깨진다: 창 두 칸 폭, 한 층 높이.
@@ -865,7 +918,12 @@ function spawnBuildingFracture(b, pushDir, hitPt) {
         }
 
         const matPick = b.ring ? (Math.random() < 0.82 ? b.facadeMat : bldDmgMat) : (iy % 2 === 1 && Math.random() < 0.35) ? winMat : (Math.random() < 0.55 ? bldDmgMat : b.facadeMat);
-        const m = new THREE.Mesh(pieceGeo(b, matPick, (ix === 0 || ix === nx - 1) && b.ring ? cd : cw), matPick);
+        const piece = b.chunks.dequeue(), m = piece.mesh;
+        skipId();
+        m.geometry = pieceGeo(b, matPick, (ix === 0 || ix === nx - 1) && b.ring ? cd : cw);
+        m.material = matPick;
+        m.rotation.set(0, 0, 0);
+        m.visible = true;
         m.scale.set(cw * (0.72 + Math.random() * 0.24), ch * (0.68 + Math.random() * 0.24), cd * (0.72 + Math.random() * 0.24));
         m.position.set(px, py, pz);
         if (b.ring) {
@@ -874,9 +932,8 @@ function spawnBuildingFracture(b, pushDir, hitPt) {
         }
         m.castShadow = iy < 2;
         m.receiveShadow = true;
-        rubbleGroup.add(m);
 
-        const toChunk = new THREE.Vector3(px - impact.x, py - impact.y, pz - impact.z);
+        const toChunk = delta.set(px - impact.x, py - impact.y, pz - impact.z);
         const dist = toChunk.length();
         const prox = Math.max(0.18, 1.0 - dist / maxSpan);
         const heightFrac = (py - b.baseY) / Math.max(1, b.h);
@@ -886,22 +943,23 @@ function spawnBuildingFracture(b, pushDir, hitPt) {
         const fwdSpeed = (4.0 + prox * 11.0 + heightFrac * 4.0) * (0.78 + Math.random() * 0.44);
         const upSpeed = prox * (3.2 + Math.random() * 4.5) - heightFrac * 1.2;
 
-        const vel = new THREE.Vector3(
+        piece.vel.set(
           dir.x * fwdSpeed + sideDir.x * latPush + (Math.random() - 0.5) * 2.2,
           upSpeed,
           dir.z * fwdSpeed + sideDir.z * latPush + (Math.random() - 0.5) * 2.2
         );
         const tumble = (1.3 + prox * 3.0) * (0.7 + Math.random() * 0.6);
-        const angVel = new THREE.Vector3(
+        piece.angVel.set(
           dir.z * tumble + (Math.random() - 0.5) * 2.0,
           (Math.random() - 0.5) * 2.4,
           -dir.x * tumble + (Math.random() - 0.5) * 2.0
         );
 
-        fracturedChunks.push({
-          mesh: m, building: b, vel, angVel, delay, age: 0,
-          halfH: Math.min(cw, ch, cd) * 0.42, settled: false, bounced: false
-        });
+        piece.delay = delay;
+        piece.age = 0;
+        piece.halfH = Math.min(cw, ch, cd) * 0.42;
+        piece.settled = piece.bounced = false;
+        fracturedChunks.push(piece);
       }
     }
   }
@@ -919,8 +977,8 @@ export function spawnFloorDust(cx, cy, cz, radius, count) {
     const direction = Math.random() * Math.PI * 2;
     const speed = .6 + Math.random() ** 2 * 6;
     late.spawnSprite({
-      pos: new THREE.Vector3(cx + x, cy + Math.random() * .8, cz + z),
-      vel: new THREE.Vector3(Math.cos(direction) * speed, 0.4 + Math.random() * 1.4, Math.sin(direction) * speed),
+      pos: spriteAt.set(cx + x, cy + Math.random() * .8, cz + z),
+      vel: spriteVelocity.set(Math.cos(direction) * speed, 0.4 + Math.random() * 1.4, Math.sin(direction) * speed),
       color: i % 2 === 0 ? 0xa5a096 : 0x7e7972,
       size0: 2.2, size1: 11.5,
       life: 2.1 + Math.random() * 1.1,
@@ -931,15 +989,15 @@ export function spawnFloorDust(cx, cy, cz, radius, count) {
 
 function spawnConcreteShatter(b, hitPt, dir) {
   const origin = hitPt
-    ? hitPt.clone()
-    : new THREE.Vector3(b.x, b.baseY + b.h * 0.38, b.z);
+    ? burstAt.copy(hitPt)
+    : burstAt.set(b.x, b.baseY + b.h * 0.38, b.z);
   // High-density concrete chunks & rebar blasting radially outward
   const burstCount = b.isTall ? 44 : 30;
   for (let i = 0; i < burstCount; i++) {
     const isRebar = i % 6 === 5;
     const s = 0.32 + Math.random() * 1.05;
     const matPick = isRebar ? rebarMat : (i % 3 === 0 ? bldDmgMat : (i % 3 === 1 ? rubbleMat : b.facadeMat));
-    const m = new THREE.Mesh(isRebar ? rebarGeo : pieceGeo(b, matPick, 1), matPick);
+    const piece = debris.take(isRebar ? rebarGeo : pieceGeo(b, matPick, 1), matPick, i < 10), m = piece.mesh;
     if (isRebar) m.scale.set(1.15, 2.0 + Math.random() * 2.5, 1.15);
     else m.scale.set(s * (0.65 + Math.random() * 1.1), s * (0.35 + Math.random() * 0.7), s * (0.65 + Math.random() * 1.1));
     m.position.set(
@@ -947,22 +1005,19 @@ function spawnConcreteShatter(b, hitPt, dir) {
       b.baseY + 1.0 + Math.random() * Math.min(b.h * 0.88, 22),
       b.z + (Math.random() - 0.5) * b.d * 0.85
     );
-    m.castShadow = i < 10;
-    scene.add(m);
-    const out = m.position.clone().sub(origin);
+    const out = outward.copy(m.position).sub(origin);
     if (out.lengthSq() < 0.1) out.set(Math.random() - 0.5, 0.5, Math.random() - 0.5);
     out.normalize();
     const spd = 8.5 + Math.random() * 17.5;
-    concreteDebris.push({
-      mesh: m,
-      vel: new THREE.Vector3(
-        out.x * spd + dir.x * (3.5 + Math.random() * 5.0),
-        4.5 + Math.random() * 12.5,
-        out.z * spd + dir.z * (3.5 + Math.random() * 5.0)
-      ),
-      angVel: new THREE.Vector3((Math.random() - 0.5) * 11, (Math.random() - 0.5) * 11, (Math.random() - 0.5) * 11),
-      age: 0, life: 4.8 + Math.random() * 2.4, sizeY: isRebar ? 0.35 : m.scale.y * 0.5
-    });
+    piece.vel.set(
+      out.x * spd + dir.x * (3.5 + Math.random() * 5.0),
+      4.5 + Math.random() * 12.5,
+      out.z * spd + dir.z * (3.5 + Math.random() * 5.0)
+    );
+    piece.angVel.set((Math.random() - 0.5) * 11, (Math.random() - 0.5) * 11, (Math.random() - 0.5) * 11);
+    piece.life = 4.8 + Math.random() * 2.4;
+    piece.sizeY = isRebar ? 0.35 : m.scale.y * 0.5;
+    concreteDebris.push(piece);
   }
   // Dense pulverized pale-gray concrete powder cloud + dark interior blast smoke
   const cloudN = b.isTall ? 34 : 22;
@@ -971,8 +1026,8 @@ function spawnConcreteShatter(b, hitPt, dir) {
     const spd = 4.0 + Math.random() * 12.0;
     const isDark = i % 4 === 0;
     late.spawnSprite({
-      pos: new THREE.Vector3(b.x + (Math.random() - 0.5) * b.w * 0.7, b.baseY + 1.5 + Math.random() * Math.min(b.h * 0.7, 16), b.z + (Math.random() - 0.5) * b.d * 0.7),
-      vel: new THREE.Vector3(Math.cos(ang) * spd + dir.x * 3.0, 2.5 + Math.random() * 7.5, Math.sin(ang) * spd + dir.z * 3.0),
+      pos: spriteAt.set(b.x + (Math.random() - 0.5) * b.w * 0.7, b.baseY + 1.5 + Math.random() * Math.min(b.h * 0.7, 16), b.z + (Math.random() - 0.5) * b.d * 0.7),
+      vel: spriteVelocity.set(Math.cos(ang) * spd + dir.x * 3.0, 2.5 + Math.random() * 7.5, Math.sin(ang) * spd + dir.z * 3.0),
       color: isDark ? 0x484642 : (i % 2 === 0 ? 0xb5b0a6 : 0x8d8880),
       size0: 2.8, size1: 15.5,
       life: 2.5 + Math.random() * 1.4,
@@ -986,13 +1041,10 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
   if (b.ring && field.beforeCollapse(b, pushDir, hitPt)) return;
   b.state = 'collapsing';
   b.hp = 0;
-  if (b.craters) {
-    b.craters.forEach(c => rubbleGroup.remove(c));
-    b.craters.length = 0;
-  }
+  clearScars(b);
   const dir = (pushDir && pushDir.lengthSq() > 1e-4)
-    ? pushDir.clone().setY(0).normalize()
-    : new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize();
+    ? collapseDir.copy(pushDir).setY(0).normalize()
+    : collapseDir.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize();
 
   const mode = forcedMode || b.collapseMode || 'scatter';
 
@@ -1002,25 +1054,18 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
   // Persistent ground ruin mound underneath
   b.rubbleMesh = createRubbleMound(b);
   if (b.coreMesh) b.coreMesh.visible = false;
-  const toppleAxis = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
+  const toppleAxis = topple.set(-dir.z, 0, dir.x).normalize();
 
   if (mode === 'cake') {
     // MODE 1: 제자리 케이크 붕괴 — 각 층이 수직으로 차례대로 주저앉으며 층 사이 먼지 분출
     b.tiers.forEach((tier, idx) => {
-      const worldPos = new THREE.Vector3();
-      tier.grp.getWorldPosition(worldPos);
-      const worldQuat = new THREE.Quaternion();
-      tier.grp.getWorldQuaternion(worldQuat);
-      rubbleGroup.add(tier.grp);
-      tier.grp.position.copy(worldPos);
-      tier.grp.quaternion.copy(worldQuat);
       if (idx <= 1) tier.origMats.forEach(om => { om.mesh.material = bldDmgMat; });
 
-      fallingTiers.push({
+      const ft = looseTier(tier);
+      Object.assign(ft, {
         mode: 'cake',
-        building: b, tier, grp: tier.grp,
-        vel: new THREE.Vector3((Math.random() - 0.5) * 0.4, -1.8, (Math.random() - 0.5) * 0.4),
-        toppleAxis: new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize(),
+        vel: ft.vel.set((Math.random() - 0.5) * 0.4, -1.8, (Math.random() - 0.5) * 0.4),
+        toppleAxis: ft.toppleAxis.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize(),
         rotSpeed: 0.04 + Math.random() * 0.06,
         yawSpin: (Math.random() - 0.5) * 0.05,
         delay: idx * 0.16,
@@ -1030,10 +1075,11 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
         isTopTier: idx === b.tiers.length - 1,
         targetRestY: b.baseY + 0.35 + idx * 0.42
       });
+      fallingTiers.push(ft);
     });
     // 바닥 먼지와 가벼운 파편
     spawnFloorDust(b.x, b.baseY + 1.2, b.z, Math.max(b.w, b.d) * 0.55, 16);
-    spawnBuildingDebris(b.x, b.baseY + 1.5, b.z, b.w, b.h * 0.6, b.d, 14, new THREE.Vector3(0, 0, 0));
+    spawnBuildingDebris(b.x, b.baseY + 1.5, b.z, b.w, b.h * 0.6, b.d, 14, noPush);
   } else if (mode === 'shatter') {
     // MODE 2: 콘크리트 폭산 — 외벽이 산산조각 비산 + 고밀도 콘크리트 파편·철근·석회 분진 폭발
     b.tiers.forEach(tier => { tier.grp.visible = false; });
@@ -1043,25 +1089,18 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
   } else if (mode === 'scatter') {
     // MODE 3: 메쉬 파편 비산 + 짙은 연기·콘크리트 파편·먼지 광범위 확산
     b.tiers.forEach((tier, idx) => {
-      const worldPos = new THREE.Vector3();
-      tier.grp.getWorldPosition(worldPos);
-      const worldQuat = new THREE.Quaternion();
-      tier.grp.getWorldQuaternion(worldQuat);
-      rubbleGroup.add(tier.grp);
-      tier.grp.position.copy(worldPos);
-      tier.grp.quaternion.copy(worldQuat);
       if (idx === 0) tier.origMats.forEach(om => { om.mesh.material = bldDmgMat; });
 
       const frac = (idx + 1) / Math.max(1, b.tiers.length);
-      fallingTiers.push({
+      const ft = looseTier(tier);
+      Object.assign(ft, {
         mode: 'scatter',
-        building: b, tier, grp: tier.grp,
-        vel: new THREE.Vector3(
+        vel: ft.vel.set(
           dir.x * (5.0 + frac * 8.5) + (Math.random() - 0.5) * 4.2,
           2.5 + Math.random() * 4.2,
           dir.z * (5.0 + frac * 8.5) + (Math.random() - 0.5) * 4.2
         ),
-        toppleAxis: toppleAxis.clone(),
+        toppleAxis: ft.toppleAxis.copy(toppleAxis),
         rotSpeed: 0.75 + Math.random() * 0.85,
         yawSpin: (Math.random() - 0.5) * 1.1,
         delay: idx * 0.06,
@@ -1069,6 +1108,7 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
         hitGround: false, settled: false, sinkTimer: 0,
         isTopTier: idx >= b.tiers.length - 1
       });
+      fallingTiers.push(ft);
     });
     spawnBuildingFracture(b, dir, hitPt);
     spawnBuildingDebris(b.x, b.baseY + 2.0, b.z, b.w, b.h, b.d, b.isTall ? 32 : 22, dir);
@@ -1082,8 +1122,8 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
       const spd = 4.5 + Math.random() * 11.5;
       const isSmoke = i % 3 === 0;
       late.spawnSprite({
-        pos: new THREE.Vector3(b.x + (Math.random() - 0.5) * b.w * 0.8, b.baseY + 1.0 + Math.random() * Math.min(b.h * 0.65, 14), b.z + (Math.random() - 0.5) * b.d * 0.8),
-        vel: new THREE.Vector3(vx * spd, 1.8 + Math.random() * 5.8, vz * spd),
+        pos: spriteAt.set(b.x + (Math.random() - 0.5) * b.w * 0.8, b.baseY + 1.0 + Math.random() * Math.min(b.h * 0.65, 14), b.z + (Math.random() - 0.5) * b.d * 0.8),
+        vel: spriteVelocity.set(vx * spd, 1.8 + Math.random() * 5.8, vz * spd),
         color: isSmoke ? 0x3b3936 : (i % 2 === 0 ? 0x9c978e : 0x76726b),
         size0: isSmoke ? 3.0 : 3.8, size1: isSmoke ? 14.5 : 16.5,
         life: 2.6 + Math.random() * 1.5,
@@ -1093,21 +1133,14 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
   } else {
     // MODE 4: 고층/랜드마크 전도·절단 붕괴 ('topple')
     b.tiers.forEach((tier, idx) => {
-      const worldPos = new THREE.Vector3();
-      tier.grp.getWorldPosition(worldPos);
-      const worldQuat = new THREE.Quaternion();
-      tier.grp.getWorldQuaternion(worldQuat);
-      rubbleGroup.add(tier.grp);
-      tier.grp.position.copy(worldPos);
-      tier.grp.quaternion.copy(worldQuat);
       if (idx === 0) tier.origMats.forEach(om => { om.mesh.material = bldDmgMat; });
 
       const frac = (idx + 1) / Math.max(1, b.tiers.length);
-      fallingTiers.push({
+      const ft = looseTier(tier);
+      Object.assign(ft, {
         mode: 'topple',
-        building: b, tier, grp: tier.grp,
-        vel: new THREE.Vector3(dir.x * (2.2 + frac * 12.0) + (Math.random() - 0.5) * 1.4, 1.2 + frac * 2.8, dir.z * (2.2 + frac * 12.0) + (Math.random() - 0.5) * 1.4),
-        toppleAxis: toppleAxis.clone(),
+        vel: ft.vel.set(dir.x * (2.2 + frac * 12.0) + (Math.random() - 0.5) * 1.4, 1.2 + frac * 2.8, dir.z * (2.2 + frac * 12.0) + (Math.random() - 0.5) * 1.4),
+        toppleAxis: ft.toppleAxis.copy(toppleAxis),
         rotSpeed: 0.52 + frac * 0.82,
         yawSpin: (Math.random() - 0.5) * 0.35,
         delay: idx * 0.08,
@@ -1115,6 +1148,7 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
         hitGround: false, settled: false, sinkTimer: 0,
         isTopTier: idx >= b.tiers.length - 2
       });
+      fallingTiers.push(ft);
     });
     spawnBuildingFracture(b, dir, hitPt);
     spawnBuildingDebris(b.x, b.baseY + 2.0, b.z, b.w, b.h, b.d, 28, dir);
@@ -1126,8 +1160,8 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
       const vz = dir.x * sinS + dir.z * cosS;
       const spd = 3.5 + Math.random() * 10.5;
       late.spawnSprite({
-        pos: new THREE.Vector3(b.x + (Math.random() - 0.5) * b.w * 0.75, b.baseY + 1.2 + Math.random() * Math.min(b.h * 0.55, 16), b.z + (Math.random() - 0.5) * b.d * 0.75),
-        vel: new THREE.Vector3(vx * spd, 1.8 + Math.random() * 6.5, vz * spd),
+        pos: spriteAt.set(b.x + (Math.random() - 0.5) * b.w * 0.75, b.baseY + 1.2 + Math.random() * Math.min(b.h * 0.55, 16), b.z + (Math.random() - 0.5) * b.d * 0.75),
+        vel: spriteVelocity.set(vx * spd, 1.8 + Math.random() * 6.5, vz * spd),
         color: i % 3 === 0 ? 0x5c5853 : 0x918c84,
         size0: 4.4, size1: 18.0,
         life: 3.4 + Math.random() * 1.5,
@@ -1139,13 +1173,14 @@ export function collapseBuilding(b, pushDir, hitPt, forcedMode) {
   b.group.visible = false;
 }
 
+const hitDirection = new THREE.Vector3();
 export function damageBuilding(b, dmg, hitPt, pushDir) {
   if (!b || b.state !== 'intact') return;
   if (b.ring) field.beforeDamage(b, dmg);
   b.hp = Math.max(0, b.hp - dmg);
   b.shake = Math.min(1.0, b.shake + (b.isTall ? 0.45 : 0.75));
   const hpRatio = b.hp / b.maxHp;
-  const dir = (pushDir && pushDir.lengthSq() > 1e-4) ? pushDir.clone().setY(0).normalize() : null;
+  const dir = (pushDir && pushDir.lengthSq() > 1e-4) ? hitDirection.copy(pushDir).setY(0).normalize() : null;
 
   // Stage 1: Localized Facade Breach (<= 65% HP)
   if (hpRatio <= 0.65 && b.damageStage < 1) {
@@ -1160,7 +1195,8 @@ export function damageBuilding(b, dmg, hitPt, pushDir) {
     if (b.tiers.length > 1) {
       b.tiers[1].origMats.forEach((om, k) => { if (k === 0) om.mesh.material = bldDmgMat; });
     }
-    if (dir) b.leanAxis.set(-dir.z, 0, dir.x).normalize();
+    if (dir && b.ring) field.setLean(b, -dir.z, 0, dir.x);
+    else if (dir) b.leanAxis.set(-dir.z, 0, dir.x).normalize();
     b.targetLean = b.isLandmark ? 0.085 : 0.11; // visible structural tilt before final collapse
     audio.playBuildingChip();
   }
@@ -1169,19 +1205,20 @@ export function damageBuilding(b, dmg, hitPt, pushDir) {
     // Leave scorched structural breach + protruding rebar on facade before collapse
     if (b.ring) field.chip(b, hitPt, dir, dmg); // 지도 전투: 벽에 금을 내고 조각을 떨어뜨린다
     else if (b.hp > 0 && b.craters.length < 14) {
-      const gougeGrp = new THREE.Group();
+      const gougeGrp = b.scars.dequeue();
+      gougeGrp.visible = true;
+      skipId();
       gougeGrp.position.copy(hitPt);
-      const scar = new THREE.Mesh(debrisGeo, exposedCoreMat);
+      const scar = gougeGrp.children[0];
+      skipId();
       scar.scale.set(2.2 + Math.random() * 1.4, 1.9 + Math.random() * 1.2, 2.2 + Math.random() * 1.4);
       scar.rotation.set(Math.random() * 0.4, Math.random() * 3, Math.random() * 0.4);
-      gougeGrp.add(scar);
       for (let r = 0; r < 2; r++) {
-        const rod = new THREE.Mesh(rebarGeo, rebarMat);
+        const rod = gougeGrp.children[1 + r];
+        skipId();
         rod.scale.set(1.0, 1.5 + Math.random() * 1.2, 1.0);
         rod.rotation.set(Math.random() * 1.4, Math.random() * 3.1, Math.random() * 1.4);
-        gougeGrp.add(rod);
       }
-      rubbleGroup.add(gougeGrp);
       b.craters.push(gougeGrp);
     }
     if (!b.ring) spawnBuildingDebris(hitPt.x, Math.max(b.baseY + 0.8, hitPt.y), hitPt.z, 3.0, 3.0, 3.0, 8, dir);
@@ -1189,8 +1226,8 @@ export function damageBuilding(b, dmg, hitPt, pushDir) {
       const dx = dir ? dir.x * (3 + Math.random() * 7) : (Math.random() - 0.5) * 6;
       const dz = dir ? dir.z * (3 + Math.random() * 7) : (Math.random() - 0.5) * 6;
       late.spawnSprite({
-        pos: hitPt.clone(),
-        vel: new THREE.Vector3(dx + (Math.random() - 0.5) * 3.5, 1.8 + Math.random() * 3.8, dz + (Math.random() - 0.5) * 3.5),
+        pos: spriteAt.copy(hitPt),
+        vel: spriteVelocity.set(dx + (Math.random() - 0.5) * 3.5, 1.8 + Math.random() * 3.8, dz + (Math.random() - 0.5) * 3.5),
         color: 0x7c7770, size0: 1.8, size1: 6.4, life: 1.5 + Math.random() * 0.7,
         drag: 0.93, grav: 0.5, opacity: 0.58, useCloud: true, rotVel: (Math.random() - 0.5) * 1.2
       });
@@ -1202,9 +1239,8 @@ export function damageBuilding(b, dmg, hitPt, pushDir) {
 
 export function resetBuildings() {
   if (field.ready) { field.restore(); return; }
-  for (let i = fracturedChunks.length - 1; i >= 0; i--) {
-    rubbleGroup.remove(fracturedChunks[i].mesh);
-  }
+  for (const chunk of fracturedChunks) chunk.recycle();
+  for (const ft of fallingTiers) ft.recycle();
   fracturedChunks.length = 0;
   fallingTiers.length = 0;
 
@@ -1223,9 +1259,8 @@ export function resetBuildings() {
     b.pivot.position.set(0, 0, 0);
     if (b.coreMesh) b.coreMesh.visible = false;
 
-    // Re-attach all structural tiers back to building pivot & restore original materials
+    // 원래 층은 기둥에 붙어 있다. 자세와 재질만 돌린다.
     b.tiers.forEach(tier => {
-      b.pivot.add(tier.grp);
       tier.grp.visible = true;
       tier.grp.position.set(0, tier.localY, 0);
       tier.grp.rotation.set(0, 0, 0);
@@ -1233,11 +1268,8 @@ export function resetBuildings() {
       tier.origMats.forEach(om => { om.mesh.material = om.mat; });
     });
 
-    if (b.rubbleMesh) { rubbleGroup.remove(b.rubbleMesh); b.rubbleMesh = null; }
-    if (b.craters) {
-      b.craters.forEach(c => rubbleGroup.remove(c));
-      b.craters.length = 0;
-    }
+    if (b.rubbleMesh) { b.rubbleMesh.visible = false; b.mounds.release(b.rubbleMesh); b.rubbleMesh = null; }
+    clearScars(b);
   });
 }
 
@@ -1258,8 +1290,8 @@ export function resolveTankBuildingCollisions(dt, sinY, cosY, drive) {
     const dist = Math.hypot(dx, dz);
     if (dist >= tankR) continue;
 
-    const travelDir = new THREE.Vector3(sinY * Math.sign(drive.linearVel || 1), 0, cosY * Math.sign(drive.linearVel || 1));
-    const contactPt = new THREE.Vector3(cx, b.baseY + 3.0, cz);
+    const travelDir = travel.set(sinY * Math.sign(drive.linearVel || 1), 0, cosY * Math.sign(drive.linearVel || 1));
+    const contactPt = contact.set(cx, b.baseY + 3.0, cz);
     if (b.ring) { field.ram(b, dt, dx, dz, dist, tankR, drive, travelDir, contactPt); continue; }
     if (!b.isTall) {
       late.steeringPolicy.vL *= 0.42;

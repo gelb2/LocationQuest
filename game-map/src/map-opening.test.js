@@ -278,3 +278,15 @@ test('남산과 종로는 지도 목록 없이 열 때 빈 둘레를 건물 자�
     assert.equal(withRing(scene, ring).structures, scene.structures);
   }
 });
+
+test('탑 몸통은 한 번만 만들고, 세운 자리가 달라도 서로의 좌표를 바꾸지 않는다', () => {
+  const [first, second, again] = [[0, 0, 0], [30, -20, 254], [0, 0, 0]].map(([x, z, base]) => {
+    const group = new THREE.Group();
+    namsanTowerMeshes(group, { x, z, base }, () => 0, null);
+    return group.children[0].geometry;
+  });
+  assert.deepEqual(first.attributes.position.array, again.attributes.position.array);
+  assert.notEqual(first.attributes.position.array.buffer, again.attributes.position.array.buffer);
+  assert.ok(Math.abs(second.attributes.position.getY(0) - first.attributes.position.getY(0) - 254) < .001);
+  assert.deepEqual(first.index.array, second.index.array);
+});

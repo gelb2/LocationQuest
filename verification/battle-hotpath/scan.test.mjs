@@ -1,0 +1,64 @@
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { inspectSource, probeSource } from './scan.mjs';
+import { classify } from './policy.mjs';
+
+const probe = (code, file = 'game-map/src/battle/new-weapon.js') =>
+  inspectSource(file, code).filter(row => classify(row) === '위반').map(row => row.op);
+
+test('직접 생성과 별칭·복제·그래프 연결 변경은 함수 이름에 상관없이 막는다', () => {
+  const code = `
+    import { Vector3 as Position } from 'three';
+    import * as Model from 'three';
+    const { Euler: Angle } = Model;
+    const add = scene.add.bind(scene);
+    export function fire() {
+      new THREE.Mesh();
+      new Position(); new Model['Group'](); new Angle();
+      shot?.clone(); world.scene.add(shot); scene['remove'](shot);
+      other.add(shot); other.remove(shot); add(shot); shot.removeFromParent();
+    }
+  `;
+  assert.deepEqual(probe(code), ['new','new','new','new','clone','add','remove','add','remove','add','removeFromParent']);
+  assert.deepEqual(probe('function init(){return () => new THREE.Group()}'), ['new']);
+});
+
+test('커밋 검사는 초기화 안의 후속 프레임과 예약 콜백도 막는다', () => {
+  const code = `function createBattle() {
+    const mesh = new THREE.Mesh();
+    function update() { updateScene.add(mesh); }
+    requestAnimationFrame(() => new THREE.Matrix4());
+    setTimeout(() => mesh.clone(), 100);
+    return { tick() { mesh.removeFromParent(); } };
+  }`;
+  assert.deepEqual(probe(code, 'game-map/src/battle/index.js'), ['add','new','clone','removeFromParent']);
+});
+
+test('저장소에 쓰는 별칭·인덱스와 오디오 장치 생성·종료를 막는다', () => {
+  const code = `function onHit() {
+    const store = window.localStorage, AC = window.AudioContext || window.webkitAudioContext;
+    localStorage.setItem('a', '1'); store.removeItem('b');
+    sessionStorage.clear(); store['c'] = '2'; delete store.key;
+    new AC(); ctx.close(); new webkitAudioContext(); indexedDB.open('shot');
+  }`;
+  assert.deepEqual(probe(code), ['setItem','removeItem','clear','store','store','context','close','context','reference']);
+});
+
+test('같은 파일의 등록과 전투 중 추가를 구별한다', () => {
+  const code = `
+    function createProjectilePool() {
+      scene.add(new THREE.Group());
+      return { fire() { scene.add(new THREE.Group()); }, dispose() { scene.remove(bullet); } };
+    }
+  `;
+  assert.deepEqual(probe(code, 'game-mode/src/weapons/projectile-pool.js'), ['add','new']);
+});
+
+test('계측 코드는 중첩된 연산을 한 번씩 기록하고 원래 반환값을 보존한다', () => {
+  const code = "return new THREE.Vector3().clone()";
+  const hits = [];
+  const run = new Function('THREE', 'globalThis', probeSource('shot.js', code));
+  assert.equal(run({Vector3: class { clone() { return 7; } }}, {__lqAllocation(location, op) { hits.push(op); }}), 7);
+  assert.deepEqual(hits.sort(), ['clone','new']);
+});

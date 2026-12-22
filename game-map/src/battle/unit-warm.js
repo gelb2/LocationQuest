@@ -3,6 +3,28 @@ import * as T from 'three';
 
 const skipShadows = () => {};
 
+/** 본 화면에 없는 플레이어 그림자는 실제 그림자 패스의 깊이 재질로 따로 제출한다. */
+export async function warmTankShadows(roots, pass, prepare) {
+  const casters = new Set();
+  for (const root of roots) root.traverse(object => {
+    if (object.isMesh && object.userData.shadowOnly) casters.add(object);
+  });
+  const entries = Array.from(casters, object => ({
+    object, geometry: object.geometry, material: pass.material(object), start: object.geometry.drawRange.start,
+  }));
+  const compiled = new Set();
+  for (let i = 0; i < entries.length; i += 12) {
+    const batch = entries.slice(i, i + 12);
+    const first = batch.filter(({ material }) => {
+      if (compiled.has(material)) return false;
+      compiled.add(material);
+      return true;
+    });
+    if (first.length) await prepare(() => pass.draw(first, true));
+    await prepare(() => pass.draw(batch));
+  }
+}
+
 /** 본 장면과 같은 빛과 렌더 타깃으로 첫 트리스만 제출한다. */
 export function unitWarm(renderer, source, picture, sourceCamera) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(44, 1, .1, 100);

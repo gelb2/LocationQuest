@@ -7,6 +7,7 @@ import { isTower } from '../mapped/spatial.js';
 import { coverCanvas } from '../mapped/land-cover.js';
 import { drawStreetPlan, lanes, paintPlots } from './street-plan.js';
 import { makeCanvas } from '../mapped/canvas.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 
 function drawPolygon(ctx, feature) {
   ctx.beginPath();
@@ -28,7 +29,7 @@ export function drawPlan(data, width, streets, bounds = data.manifest.bounds) {
   const [west, north] = bounds, { area: [, , areaZ, areaW], height } = planLayout(width, streets, bounds), area = { z: areaZ, w: areaW };
   const canvas = makeCanvas(width, height);
   const ctx = canvas.getContext('2d', { willReadFrequently: true, alpha: false });
-  const pixels = new Uint8Array(width * height * 4), built = new Uint8Array(width * height * 4);
+  const pixels = mapBuffers.array(Uint8Array, width * height * 4).fill(0), built = mapBuffers.array(Uint8Array, width * height * 4).fill(0);
   const water = data.surface.water, towers = data.structures.buildings.filter(isTower), halls = data.structures.buildings.filter(item => item.roof === 'hanok');
   const banks = shoreline(water, data.manifest.bounds);
   const intensity = amount => 'rgb(' + Array(3).fill(Math.round(amount * 255)).join(',') + ')';
@@ -41,6 +42,7 @@ export function drawPlan(data, width, streets, bounds = data.manifest.bounds) {
     paint();
     const source = ctx.getImageData(0, 0, width, height).data;
     for (let i = 0; i < target.length; i += 4) target[i + channel] = source[i];
+    mapBuffers.give(source.buffer);
   }
 
   function outline(shapes, width, color) {

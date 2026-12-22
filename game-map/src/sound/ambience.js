@@ -1,12 +1,13 @@
 // 정본: [소리와 진동](../../../design/UI-CANON.md#소리와-진동)
 // Sound on the game map. It reads what the map shows from the page (open or not, time of day, region)
-// and leaves the map code alone. The sounds themselves arrive with the first tap.
+// and leaves the map code alone. The first tap unlocks playback.
+import { gameAudioContext } from '../../../game-mode/src/audio/context.js';
 import { mixChanges, soundLevel } from '../../../game-mode/src/audio/mix.js';
 
 const setting = 'lq-sound';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const times = { 아침: 'dawn', 한낮: 'day', 노을: 'dusk', 밤: 'night' };
-let context, outlet, effects, underMusic = false, synth, ready, playing, timer, connecting, silent = false;
+let context, outlet, effects, underMusic = false, synth, ready, playing, timer, connecting;
 mixChanges.addEventListener('change', () => effects?.gain.setTargetAtTime(soundLevel('sfx'), context.currentTime, .05));
 
 const soundOn = () => {
@@ -37,12 +38,9 @@ function wake(event) {
   const boot = document.body.hasAttribute('data-boot');
   if (boot && (event?.type !== 'click' || !event.target.closest?.('[data-entry]'))) return;
   if (!context) {
-    const Audio = window.AudioContext ?? window.webkitAudioContext;
-    if (!Audio) return;
-    if (navigator.audioSession) navigator.audioSession.type = 'ambient';
-    // Leave the native output closed while the camera comes down.
-    silent = boot && 'setSinkId' in Audio.prototype;
-    context = new Audio(silent ? { sinkId: { type: 'none' }, sampleRate: 48000 } : { latencyHint: 'interactive' });
+    context = gameAudioContext();
+    if (!context) return;
+    // 하강 중에는 장치만 공유하고 지도 음향은 prepare에서 하강이 끝난 뒤 연결한다.
     effects = context.createGain(); effects.gain.value = soundLevel('sfx'); effects.connect(context.destination);
   }
   if (context.state === 'suspended') context.resume();
@@ -52,11 +50,7 @@ function wake(event) {
 function prepare() {
   if (!context || battle || document.body.hasAttribute('data-boot') || !soundOn() || document.hidden) return;
   if (outlet) { update(); return; }
-  connecting ??= load().then(() => new Promise(resolve => setTimeout(resolve, 0))).then(async () => {
-    if (silent) {
-      await context.setSinkId('');
-      silent = false;
-    }
+  connecting ??= load().then(() => new Promise(resolve => setTimeout(resolve, 0))).then(() => {
     outlet = context.createGain();
     outlet.gain.value = battle ? 0 : underMusic ? .2 : 1;
     outlet.connect(effects);
@@ -120,7 +114,7 @@ button.addEventListener('click', () => {
     wake();
     if (context) load().then(module => { if (soundOn() && context.state === 'running') module.tap(context, effects); });
   } else {
-    context?.suspend();
+    // 탐색 소리만 끈다. 공유 장치를 멈추면 전투의 소리까지 끊긴다.
     update();
   }
 });
@@ -130,7 +124,7 @@ document.querySelector('.bar nav')?.append(button);
 for (const type of ['pointerdown', 'touchend', 'keydown', 'click']) window.addEventListener(type, wake, true);
 // Map buttons tick like the rest of the game, once the sounds have arrived.
 window.addEventListener('click', event => {
-  if (event.target.closest?.('button:not(:disabled), .button') && event.target.closest('button') !== button && outlet && soundOn() && context.state === 'running') ready.tap(context, effects);
+  if (!battle && event.target.closest?.('button:not(:disabled), .button') && event.target.closest('button') !== button && outlet && soundOn() && context.state === 'running') ready.tap(context, effects);
 }, true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) context?.suspend();

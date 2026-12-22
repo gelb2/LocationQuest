@@ -386,9 +386,12 @@ def verify(port):
             path = "/api/runs/" + fixture_id("morning") + "/quests"
             anonymous = request("POST", path, Origin=origin)
             assert anonymous[0] == 401, (anonymous[0], anonymous[2])
-            status, headers, _ = request("POST", "/api/local-session", Origin=origin, Authorization="Bearer " + secret)
-            assert status == 200
-            cookie = next(value.split(";", 1)[0] for name, value in headers.items() if name.lower() == "set-cookie")
+            def operator_session():
+                status, headers, _ = request("POST", "/api/local-session", Origin=origin, Authorization="Bearer " + secret)
+                assert status == 200, status
+                return next(value.split(";", 1)[0] for name, value in headers.items() if name.lower() == "set-cookie")
+
+            cookie = operator_session()
 
             assert request("GET", path)[0] == 401
             before_writes = writes()
@@ -646,7 +649,11 @@ def verify(port):
             check_changed_records(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), origin, cookie)
             check_own_data(request, query, inspect_oidc_photo, test_photo, Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), guarded_node, app_env, cookie)
             from check_service_screens import check_service_screens
-            game_checks = check_service_screens(query, guarded_node, app_env, os.environ.get("LQ_VALIDATION_OUT"))
+            validation = os.environ.get("LQ_VALIDATION_OUT")
+            game_checks = check_service_screens(query, guarded_node, app_env, validation)
+            if validation:
+                # 세 경로 주행과 서울 762조각 검사가 시험 운영자의 로그인 시간(1시간)을 넘을 수 있다.
+                cookie = operator_session()
             check_visitor_reads(request, query, origin, cookie)
             check_phone(request, writes, origin, photos[0], test_photo(None), Path(app_env["LOCATIONQUEST_LOCAL_FILES"]), query, browser_env)
             check_failures(request, query, origin, cookie, db_log)

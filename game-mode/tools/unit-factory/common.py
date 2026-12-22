@@ -1,5 +1,6 @@
 """유닛 자동기계가 함께 쓰는 자리·목록·장부. 받은 사진과 도구는 저장소 밖 캐시에만 둔다."""
-import hashlib, json, os, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import fcntl, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -44,12 +45,64 @@ def read(path, default=None):
 
 
 def write(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(path.suffix + f'.{os.getpid()}.part')
-    temp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n')
-    temp.replace(path)
+    write_many([(path, data)])
     return data
+
+
+def check_cancelled(cancelled):
+    if cancelled is not None and cancelled.is_set():
+        raise InterruptedError('작업이 취소됐다')
+
+
+@contextmanager
+def exclusive(directory):
+    """잠금 파일을 남기지 않고 같은 폴더를 쓰는 다른 실행과 순서를 맞춘다."""
+    handle = os.open(directory, os.O_RDONLY)
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(handle)
+
+
+def _restore(path, new, old):
+    # replace 직후 취소되어도 새 파일이 이동했는지 판별할 수 있다.
+    if new.exists():
+        return
+    if old.exists():
+        old.replace(path)
+    else:
+        path.unlink(missing_ok=True)
+
+
+def write_many(files, cancelled=None):
+    """각 파일 옆에서 교체를 준비한다. 중단되면 교체한 경로만 원래대로 돌린다."""
+    with ExitStack() as cleanup:
+        pending = []
+        for path, data in files:
+            check_cancelled(cancelled)
+            path = Path(path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            stage = Path(cleanup.enter_context(tempfile.TemporaryDirectory(prefix='.unit-', dir=path.parent)))
+            new = stage / 'new'
+            new.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+            pending.append((path, new, stage / 'old'))
+
+        if len(pending) == 1 and cancelled is None:
+            path, new, _ = pending[0]
+            new.replace(path)
+            return
+        for path, new, old in pending:
+            if path.exists():
+                os.link(path, old)
+                shutil.copymode(path, new)
+        with ExitStack() as undo:
+            for path, new, old in pending:
+                check_cancelled(cancelled)
+                undo.callback(_restore, path, new, old)
+                new.replace(path)
+            check_cancelled(cancelled)
+            undo.pop_all()
 
 
 def digest(*things):

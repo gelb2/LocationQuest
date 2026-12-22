@@ -26,7 +26,8 @@ export function openSoundSettings() {
         mute.textContent = mix[muteKey] ? '켜기' : '끄기';
         mute.setAttribute('aria-label', label + ' ' + mute.textContent);
       };
-      range.addEventListener('input', () => setVolume(kind, range.valueAsNumber / 100));
+      range.addEventListener('input', () => setVolume(kind, range.valueAsNumber / 100, false));
+      range.addEventListener('change', () => setVolume(kind, range.valueAsNumber / 100));
       mute.addEventListener('click', () => setMute(kind, !mix[muteKey]));
       mixChanges.addEventListener('change', sync);
       sync();

@@ -3,9 +3,9 @@ import { field } from '../field/hook.js';
 import { late } from '../late.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
-import { enemies, enemyGroup, hpBgMat } from './assets.js';
+import { enemies, hpBgMat } from './assets.js';
 import { buildUnit } from './factory/unit.js';
-import { specOf } from './units/index.js';
+import { flyingSize, specOf } from './units/index.js';
 
 /** 체력 막대. 규칙의 하나라 기종이 달라도 같다. */
 function healthBar(root, hpY, barW) {
@@ -23,35 +23,82 @@ function healthBar(root, hpY, barW) {
 
 /** 적 유닛 하나. `kind` 는 게임의 종류(heavy·light·air), `tier` 는 거리 단계(0 가까이, 1 중간, 2 멀리), `spec` 은 기종 값이다. */
 export function createEnemyMesh(kind, tier = 0, spec = specOf(kind)) {
-  const unit = buildUnit(kind, spec, tier);
-  return Object.assign(unit, healthBar(unit.root, unit.hpY, unit.barW), { spec });
+  const unit = buildUnit(kind, spec, tier), size = flyingSize[kind] ?? 1;
+  Object.assign(unit, healthBar(unit.root, unit.hpY, unit.barW), { spec });
+  if (size === 1) return unit;
+  unit.root.scale.setScalar(size);
+  unit.hpGroup.scale.setScalar(1 / size); // 체력 막대의 크기는 그대로 둔다.
+  unit.radius *= size;
+  unit.aimY *= size;
+  return unit;
 }
 
-export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, orbitAng = 0, orbitDist = 50, orbitSpd = 0, anchorX = 0, anchorZ = 0, spec, exhibit = false }) {
+export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, orbitAng = 0, orbitDist = 50, orbitSpd = 0, anchorX = 0, anchorZ = 0, spec }) {
   if (field.hasRoom && !field.hasRoom()) return;
-  const m = late.takeUnit && !exhibit ? late.takeUnit(kind, spec) : createEnemyMesh(kind, 0, spec); // 지도는 로딩 때 만들어 둔 유닛을 꺼내 쓴다
+  const m = late.takeUnit(kind, spec);
   if (!m) return;
   const groundY = kind === 'air' ? y : sampleTerrainHeight(x, z);
   m.root.position.set(x, groundY, z);
   m.root.rotation.y = rotY;
-  enemyGroup.add(m.root);
+  m.root.visible = true;
   const crushLevel = kind === 'light' ? 1 : (kind === 'heavy' ? 2 : 99);
-  const enemy = {
-    id: late.enemySeq++, kind, country: m.spec.country, name: m.spec.name, alive: true, crushLevel, stationary,
-    hp: m.maxHp, maxHp: m.maxHp, radius: m.radius, aimY: m.aimY, barW: m.barW,
-    root: m.root, bodyPivot: m.bodyPivot, hpGroup: m.hpGroup, fill: m.fill, fillMat: m.fillMat,
-    turretGrp: m.turretGrp, wheels: m.wheels, mainRotor: m.mainRotor, upperRotor: m.upperRotor, tailRotor: m.tailRotor,
-    barrelRecoilGrp: m.barrelRecoilGrp, muzzleFlash: m.muzzleFlash,
-    mgGrp: m.mgGrp, mgFlash: m.mgFlash, coaxFlash: m.coaxFlash,
-    chinGunGrp: m.chinGunGrp, trackShoeMesh: m.trackShoeMesh, navStrobe: m.navStrobe, ports: m.ports, track: m.track, roll: m.roll, spec: m.spec,
-    trackDist: 0, barrelRecoil: 0, hullRock: 0, muzzleFlashLife: 0, mgFlashLife: 0, smokeTimer: 0,
-    crushing: false, crushProgress: 0, crushSoundCd: 0,
-    crushTwistSign: Math.random() < 0.5 ? -1 : 1,
-    mainFireCd: 1.4 + Math.random() * 2.2,
-    mgBurstLeft: 0, mgShotCd: 0, mgBurstCd: 1.8 + Math.random() * 2.0,
-    rocketCd: 3.4 + Math.random() * 2.6, rocketParity: 0,
-    orbitAng, orbitDist, orbitAlt: y, orbitSpd, anchorX, anchorZ
-  };
+  const enemy = m.state;
+  enemy.id = late.enemySeq++;
+  enemy.kind = kind;
+  enemy.country = m.spec.country;
+  enemy.name = m.spec.name;
+  enemy.alive = true;
+  enemy.crushLevel = crushLevel;
+  enemy.stationary = stationary;
+  enemy.hp = m.maxHp;
+  enemy.maxHp = m.maxHp;
+  enemy.radius = m.radius;
+  enemy.aimY = m.aimY;
+  enemy.barW = m.barW;
+  enemy.root = m.root;
+  enemy.bodyPivot = m.bodyPivot;
+  enemy.hpGroup = m.hpGroup;
+  enemy.fill = m.fill;
+  enemy.fillMat = m.fillMat;
+  enemy.turretGrp = m.turretGrp;
+  enemy.wheels = m.wheels;
+  enemy.mainRotor = m.mainRotor;
+  enemy.upperRotor = m.upperRotor;
+  enemy.tailRotor = m.tailRotor;
+  enemy.barrelRecoilGrp = m.barrelRecoilGrp;
+  enemy.muzzleFlash = m.muzzleFlash;
+  enemy.mgGrp = m.mgGrp;
+  enemy.mgFlash = m.mgFlash;
+  enemy.coaxFlash = m.coaxFlash;
+  enemy.chinGunGrp = m.chinGunGrp;
+  enemy.trackShoeMesh = m.trackShoeMesh;
+  enemy.navStrobe = m.navStrobe;
+  enemy.ports = m.ports;
+  enemy.track = m.track;
+  enemy.roll = m.roll;
+  enemy.spec = m.spec;
+  enemy.trackDist = 0;
+  enemy.barrelRecoil = 0;
+  enemy.hullRock = 0;
+  enemy.muzzleFlashLife = 0;
+  enemy.mgFlashLife = 0;
+  enemy.smokeTimer = 0;
+  enemy.crushing = false;
+  enemy.crushProgress = 0;
+  enemy.crushSoundCd = 0;
+  enemy.crushTwistSign = Math.random() < 0.5 ? -1 : 1;
+  enemy.mainFireCd = 1.4 + Math.random() * 2.2;
+  enemy.mgBurstLeft = 0;
+  enemy.mgShotCd = 0;
+  enemy.mgBurstCd = 1.8 + Math.random() * 2.0;
+  enemy.rocketCd = 3.4 + Math.random() * 2.6;
+  enemy.rocketParity = 0;
+  enemy.orbitAng = orbitAng;
+  enemy.orbitDist = orbitDist;
+  enemy.orbitAlt = y;
+  enemy.orbitSpd = orbitSpd;
+  enemy.anchorX = anchorX;
+  enemy.anchorZ = anchorZ;
   enemies.push(enemy);
   return enemy;
 }

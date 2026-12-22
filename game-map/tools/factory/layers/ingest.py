@@ -310,6 +310,9 @@ def run():
         state["stats"] = old["stats"]
     meta = {"stats": state["stats"], "groups": {rel: gid for gid, _, rel, _, _ in todo}, "layer": {rel: layer for _, _, rel, layer, _ in todo}, "failed": state.get("failed", [])}
     (RAW / "ingest-stats.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
+    missing = set(meta["groups"]) - set(meta["stats"])
+    if meta["failed"] or missing:
+        raise RuntimeError(f"층 자료 읽기 실패 {len(meta['failed'])}개, 기록 누락 {len(missing)}개")
 
 
 LAMP_PROPS = lambda r: {k: v for k, v in {"name": r.get("보안등위치명") or r.get("관리번호") or r.get("등번호") or "", "kind": r.get("설치형태") or ""}.items() if v}

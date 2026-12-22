@@ -5,6 +5,7 @@ import { pbr } from '../../tank/materials.js';
 import { makeEnemyMuzzleFlash } from '../assets.js';
 import { alongTrack } from './kit.js';
 import { modelParts, paintModel } from './model.js';
+import { preparedModels } from './prepared.js';
 
 const bumps = { normalMap: pbr.normalMap }, plain = (color, roughness, metalness, k = .6, more = {}) => new THREE.MeshStandardMaterial({ color, ...bumps, normalScale: new THREE.Vector2(k, k), roughness, metalness, envMapIntensity: 1, ...more });
 const shared = {
@@ -47,7 +48,7 @@ export const factoryTireMat = generateTireTreadMat();
 factoryTireMat.userData.dark = true;
 
 const texture = (canvas, srgb) => { const t = new THREE.CanvasTexture(canvas); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-const skins = new Map(), prepared = new Map();
+const skins = new Map(), prepared = preparedModels(paintedSkin);
 export const skinSize = () => globalThis.matchMedia?.('(pointer: coarse)').matches ? 1024 : 2048;
 function paintedSkin(spec, art) {
   const surface = texture(art.surface), paint = new THREE.MeshStandardMaterial({ map: texture(art.color, true), normalMap: texture(art.normal), normalScale: new THREE.Vector2(1, 1), roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1, envMapIntensity: .9 });
@@ -55,7 +56,8 @@ function paintedSkin(spec, art) {
   return { paint, art, materials: { ...shared, paint } };
 }
 export function skinOf(spec, size) {
-  if (size === undefined && prepared.has(spec.id)) return prepared.get(spec.id);
+  const current = size === undefined && prepared.get(spec);
+  if (current) return current;
   size ??= skinSize();
   const key = spec.id + size;
   if (!skins.has(key)) {
@@ -70,11 +72,7 @@ function unpack({ attributes, index }) {
   if (index) geometry.setIndex(new THREE.BufferAttribute(index, 1));
   return geometry;
 }
-export function acceptModel(spec, { art, tiers }) {
-  const skin = { ...paintedSkin(spec, art), tiers };
-  prepared.set(spec.id, skin);
-  return skin;
-}
+export const acceptModel = prepared.accept;
 
 const names = { body: 'bodyPivot', turret: 'turretGrp', gun: 'barrelRecoilGrp', mg: 'mgGrp', chin: 'chinGunGrp', rotor: 'mainRotor', rotorUpper: 'upperRotor', tail: 'tailRotor' };
 const rules = { // 체력·반지름·겨누는 높이·체력 막대는 게임 규칙이라 종류마다 정해진 값 그대로다(meshes.js 원본 값).

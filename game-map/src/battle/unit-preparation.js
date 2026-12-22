@@ -2,31 +2,57 @@
 import { field } from '../../../game-mode/src/field/hook.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import { waveRoster } from './waves.js';
+import { modelDelivery, modelQueue, whileLoading } from './loading.js';
 
 /** 지도 조각을 읽는 동안 첫 무리의 그림과 지오메트리를 만든다. */
-export function prepareUnits() {
+export function prepareUnits(start) {
   const sizes = matchMedia('(pointer: coarse)').matches ? [608, 192] : [1120, 320];
-  const crew = Array.from({ length: 3 }, () => new Worker(new URL('./unit-worker.js', import.meta.url), { type: 'module' }));
-  const first = waveRoster(fleet, field.seed, 1), queues = crew.map(() => Promise.resolve());
-  function build(lane, spec) {
-    const worker = crew[lane];
-    return queues[lane] = queues[lane].then(() => new Promise((resolve, reject) => {
-      worker.onerror = error => reject(new Error(error.message));
-      worker.onmessage = ({ data }) => data.error ? reject(new Error(data.error)) : resolve(data);
-      worker.postMessage({ spec, sizes });
-    }));
-  }
+  const crew = [], stop = new AbortController();
+  const wave = start?.wave || 1, first = waveRoster(fleet, start?.seed ?? field.seed, wave);
   const models = new Map();
-  for (const [i, { spec }] of first[0].entries()) {
-    const pending = build(i % crew.length, spec);
+  function dispose() {
+    stop.abort();
+    for (const worker of crew.splice(0)) worker.terminate();
+    models.clear();
+  }
+  try {
+    for (let i = 0; i < 3; i++) crew.push(new Worker(new URL('./unit-worker.js', import.meta.url), { type: 'module' }));
+  } catch (error) { dispose(); throw error; }
+
+  const build = modelQueue(crew, stop.signal, async (worker, spec) => {
+    try {
+      return await whileLoading(() => new Promise((resolve, reject) => {
+        worker.onerror = error => reject(new Error(error.message));
+        worker.onmessageerror = () => reject(new Error('모형을 읽을 수 없습니다. ' + spec.id));
+        worker.onmessage = ({ data }) => data.error ? reject(new Error(data.error)) : resolve(modelDelivery(data, stop.signal));
+        worker.postMessage({ spec, sizes });
+      }), stop.signal);
+    } finally {
+      worker.onmessage = worker.onmessageerror = worker.onerror = null;
+    }
+  });
+  function reserve(spec) {
+    if (models.has(spec.id)) return;
+    const pending = build(spec);
     pending.catch(() => {});
     models.set(spec.id, pending);
   }
+  for (const { spec } of first[0]) reserve(spec);
   return {
-    first,
-    sizes,
-    model(spec) { return models.get(spec.id) ?? build(0, spec); },
-    settle() { for (const worker of crew.slice(1)) worker.terminate(); },
-    dispose() { for (const worker of crew) worker.terminate(); },
+    first, wave,
+    sizes, lanes: crew.length,
+    ahead(entries) {
+      for (const { spec } of entries) {
+        if (models.size >= crew.length) break;
+        reserve(spec);
+      }
+    },
+    model(spec) {
+      stop.signal.throwIfAborted();
+      const pending = models.get(spec.id);
+      models.delete(spec.id);
+      return pending ?? build(spec);
+    },
+    dispose,
   };
 }

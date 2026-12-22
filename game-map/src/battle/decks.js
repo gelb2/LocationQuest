@@ -8,17 +8,19 @@ import { bridgeSites } from '../mapped/bridge-sites.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { assembleBridges } from '../world-real/bridges.js';
 import { ownRail } from '../world-real/crossings.js';
-import { ownership } from '../world-real/geometry.js';
+import { withCutPoints } from './cut-points.js';
 import { assembleRoadPaint } from '../world-real/roads.js';
-import { clip, giveBack, piece, soup } from './cut.js';
+import { bindPiece, clipEach, cutCollector, eachPiece, soup } from './cut.js';
+import { battleWork } from './work.js';
 import { gap, place, unplace } from './ground.js';
 import { isLasting, stripSpans } from './strip-shape.js';
 import { wireStrips } from './strips.js';
+import { upright } from './wall-damage.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { crushedWrecks } from '../../../game-mode/src/enemies/assets.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
-import { rubbleGroup, rubbleMat, spawnBuildingDebris, spawnFloorDust } from '../../../game-mode/src/world/buildings.js';
+import { rubbleMat, spawnBuildingDebris, spawnFloorDust } from '../../../game-mode/src/world/buildings.js';
 
 /** 다각형에서 축(dir) 방향 거리가 low..high 인 부분. */
 function slice(ring, dir, low, high) {
@@ -39,13 +41,13 @@ const lengthOf = ({ start, end }) => Math.hypot(end[0] - start[0], end[1] - star
 const falling = [];
 
 export function wireDecks(renderer, world) {
-  const axis = new THREE.Vector3(), { mats } = world, kept = new Map();   // 다리 열쇠 → 칸들. 조각을 떠났다 돌아와도 끊긴 채로 있다
+  const axis = new THREE.Vector3(), zero = new THREE.Vector3(), railMatrix = new THREE.Matrix4(), { mats } = world, kept = new Map();   // 다리 열쇠 → 칸들. 조각을 떠났다 돌아와도 끊긴 채로 있다
   const redraw = () => field.shade(), strips = wireStrips(world), shut = new Map(); // 고가 열쇠 → 끊긴 칸의 번호
   /** 칸 하나가 갖는 값. 한강을 건너는 다리는 체력이 줄지 않는다(사용자 지시). */
   const spanOf = (bridge, item, part, own) => {
     const b = {
       isDeck: true, bridge, lasting: isLasting(item), part, isTall: true, isLandmark: false, facadeMat: rubbleMat, group: null, coreMesh: null, tiers: [], craters: [], rubbleMesh: null, hitMeshes: [], ruinH: 0, under: 0,
-      damageStage: 0, state: 'intact', shake: 0, hitCooldown: 0, smokeAcc: 0, leanAxis: new THREE.Vector3(1, 0, 0), leanAngle: 0, targetLean: 0, halves: [],
+      damageStage: 0, state: 'intact', shake: 0, hitCooldown: 0, smokeAcc: 0, leanAxis: upright, leanAngle: 0, targetLean: 0, halves: [],
       fall: () => breakSpan(b), ...own,
     };
     // 교량 체력은 시안에 없어 높은 건물의 식(280 + 높이×3.5)에 상판 높이를 넣었다. 땅의 높이는 처음 물을 때 잰다.
@@ -89,36 +91,35 @@ export function wireDecks(renderer, world) {
   function split(bridge) {
     if (bridge.split) return;
     bridge.split = true;
-    const { deck, tile, spans } = bridge, [ox, oz] = tile.offset, { data } = tile, made = { children: [], add(mesh) { this.children.push(mesh); } };
-    const { on } = ownership;
-    ownership.on = false;
-    assembleBridges(made, [deck], data.surface.water, mats, data.elevation.waterY, ownRail(data));
-    assembleRoadPaint(made, { mobility: { roads: [], bridges: [deck] } }, () => deck.deckY, mats);
-    ownership.on = on;
-    const parts = made.children.filter(mesh => !mesh.material.transparent).map(mesh => ({ from: soup(mesh, [ox, 0, oz]), material: mesh.material }));
+    const { deck, tile, spans } = bridge, [ox, oz] = tile.offset, { data } = tile, made = cutCollector();
+    withCutPoints(() => {
+      assembleBridges(made, [deck], data.surface.water, mats, data.elevation.waterY, ownRail(data));
+      assembleRoadPaint(made, { mobility: { roads: [], bridges: [deck] } }, () => deck.deckY, mats);
+    });
+    const work = battleWork(), mark = work.mark(), shift = [ox, 0, oz];
+    const parts = made.children.filter(mesh => !mesh.material.transparent).map(mesh => ({ from: soup(mesh, shift, undefined, work), material: mesh.material }));
     for (const b of spans) {
       const middle = (b.low + b.high) / 2, { dir } = b;
       b.halves = [[b.low, middle, 1], [middle, b.high, -1]].map(([from, to, inner]) => {
         const ring = slice(b.ring, dir, from, to);
         if (!ring) return undefined;
-        const ps = ring.slice(0, -1), center = [0, 1].map(axis => ps.reduce((s, p) => s + p[axis], 0) / ps.length), grp = new THREE.Group();
+        const ps = ring.slice(0, -1), center = [0, 1].map(axis => ps.reduce((s, p) => s + p[axis], 0) / ps.length), half = { center, ring, holes: [], box: boxOf({ ring }), inner, half: (to - from) / 2 };
+        const grp = strips.take(half);
         for (const part of parts) {
-          const mesh = piece(clip(part.from, [[dir[0], 0, dir[1], from - (from === spans[0].low ? 1 : 0)], [-dir[0], 0, -dir[1], -to - (to === spans.at(-1).high ? 1 : 0)]]), part.material, [center[0], deck.deckY, center[1]]);
-          if (mesh) grp.add(mesh);
+          clipEach(part.from, [[dir[0], 0, dir[1], from - (from === spans[0].low ? 1 : 0)], [-dir[0], 0, -dir[1], -to - (to === spans.at(-1).high ? 1 : 0)]], work, cut => eachPiece(cut, part.material, [center[0], deck.deckY, center[1]], mesh => bindPiece(mesh, grp)));
         }
         grp.position.set(center[0], deck.deckY, center[1]);
-        grp.userData.unit = true;
-        rubbleGroup.add(grp);
-        return { grp, center, ring, holes: [], box: boxOf({ ring }), inner, half: (to - from) / 2 };
+        return half;
       }).filter(Boolean);
     }
+    work.rewind(mark);
     hide(bridge);
   }
 
   function hide({ deck, strip, tile, twins = [] }, group = tile.group) {
     for (const { at, start, count } of (deck ? [deck.id, ...twins] : ['strip/' + strip.id]).flatMap(id => tile.owned?.get(id) ?? [])) if (at.array) { at.array.fill(0, start * 3, (start + count) * 3); at.addUpdateRange(start * 3, count * 3); at.needsUpdate = true; }
     if (!deck) return redraw();
-    const [ox, oz] = tile.offset, whole = { ring: deck.ring.map(([x, z]) => [x + ox, z + oz]), holes: [], box: boxOf({ ring: deck.ring }).map((v, i) => v + (i % 2 ? oz : ox)) }, m = new THREE.Matrix4();
+    const [ox, oz] = tile.offset, whole = { ring: deck.ring.map(([x, z]) => [x + ox, z + oz]), holes: [], box: boxOf({ ring: deck.ring }).map((v, i) => v + (i % 2 ? oz : ox)) }, m = railMatrix;
     group.traverse(mesh => {
       // 난간과 연석은 상자 인스턴스다.
       if (!mesh.userData.rails) return;
@@ -151,8 +152,7 @@ export function wireDecks(renderer, world) {
   /** 떨어진 조각을 멈춘 자리에 놓고 밟을 수 있는 면으로 만든다. */
   function lay(b, half, { tilt, rest } = restOf(b, half)) {
     const { grp, center, ring, box } = half, { dir } = b, slope = Math.tan(tilt);
-    grp.position.y = rest;
-    grp.quaternion.setFromAxisAngle(axis.set(dir[1], 0, -dir[0]), tilt);
+    if (grp) { grp.position.y = rest; grp.quaternion.setFromAxisAngle(axis.set(dir[1], 0, -dir[0]), tilt); }
     half.slab = { b, top: (x, z) => x < box[0] || x > box[2] || z < box[1] || z > box[3] || !containsPoint({ ring, holes: [] }, [x, z]) ? -Infinity : rest - ((x - center[0]) * dir[0] + (z - center[1]) * dir[1]) * slope };
     field.slabs.push(half.slab);
   }
@@ -169,15 +169,14 @@ export function wireDecks(renderer, world) {
       strips.rest(b.bridge);
       if (!b.bridge.split) { b.bridge.split = true; hide(b.bridge); }
     } else { split(b.bridge); kept.set(tile.id + '|' + b.deck.id, b.bridge); }
-    for (const crater of b.craters) rubbleGroup.remove(crater);
     b.craters.length = 0;
     audio.playBuildingCollapse(true);
     late.camShake = Math.min(.65, late.camShake + .36);
     spawnFloorDust(b.x, b.deckY, b.z, Math.max(b.w, b.d) * .5, 16);
-    spawnBuildingDebris(b.x, b.deckY - 1, b.z, b.w, 1.5, b.d, 24, new THREE.Vector3());
+    spawnBuildingDebris(b.x, b.deckY - 1, b.z, b.w, 1.5, b.d, 24, zero);
     clearOver(b);
     const inside = (x, z) => gap(b, x, z) < .3;
-    for (const half of b.halves) falling.push({ b, half, v: 0, angle: 0, ...restOf(b, half) });
+    for (const half of b.halves) falling.push({ b, half, y: half.grp?.position.y ?? b.deckY, v: 0, angle: 0, ...restOf(b, half) });
     field.onCollapse(b);
     field.navigation?.cut(b);
     field.closeRoads(b);
@@ -186,15 +185,17 @@ export function wireDecks(renderer, world) {
     redraw();
   }
 
+  field.bridgeCounts = strips.counts;
   field.updateDecks = dt => {
     for (let i = falling.length - 1; i >= 0; i--) {
       const f = falling[i], { grp, center } = f.half, { dir } = f.b;
       f.v += 9.8 * dt;
-      grp.position.y = Math.max(f.rest, grp.position.y - f.v * dt);
+      f.y = Math.max(f.rest, f.y - f.v * dt);
+      if (grp) grp.position.y = f.y;
       f.angle += (f.tilt - f.angle) * Math.min(1, dt * 3.2);
       // dir 쪽이 내려가는 기울기: 축은 dir 를 왼쪽으로 돌린 수평선이다.
-      grp.quaternion.setFromAxisAngle(axis.set(dir[1], 0, -dir[0]), f.angle);
-      if (grp.position.y > f.rest || Math.abs(f.angle - f.tilt) > .01) continue;
+      if (grp) grp.quaternion.setFromAxisAngle(axis.set(dir[1], 0, -dir[0]), f.angle);
+      if (f.y > f.rest || Math.abs(f.angle - f.tilt) > .01) continue;
       falling.splice(i, 1);
       f.b.state = 'ruined';
       late.camShake = Math.min(.58, late.camShake + .2);
@@ -237,9 +238,8 @@ export function wireDecks(renderer, world) {
   };
   /** 끊긴 칸의 두 조각과 그 위를 밟던 면을 치운다. */
   function drop(b) {
-    for (const half of b.halves) { strips.discard(half.grp); const at = field.slabs.indexOf(half.slab); if (at >= 0) field.slabs.splice(at, 1); }
+    for (const half of b.halves) { strips.discard(half); const at = field.slabs.indexOf(half.slab); if (at >= 0) field.slabs.splice(at, 1); }
     for (let i = falling.length - 1; i >= 0; i--) if (falling[i].b === b) falling.splice(i, 1);
-    for (const crater of b.craters) rubbleGroup.remove(crater);
     b.halves = [];
   }
   field.restoreDecks = () => {
@@ -247,8 +247,7 @@ export function wireDecks(renderer, world) {
     falling.length = 0;
     for (const bridge of kept.values()) {
       for (const b of bridge.spans) {
-        for (const crater of b.craters) rubbleGroup.remove(crater);
-        for (const { grp } of b.halves) { grp.removeFromParent(); giveBack(grp); }
+        for (const half of b.halves) strips.discard(half);
         Object.assign(b, { craters: [], halves: [], hp: b.maxHp, state: 'intact', damageStage: 0, shake: 0 });
       }
       bridge.split = false;

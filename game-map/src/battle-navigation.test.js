@@ -3,10 +3,74 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { fordBlend, fordDepth, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
+import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
 import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute } from './battle/navigation-graph.js';
+import { avoidBlock, bridgePoint, nearerNode, sampleLeg, supportedHeight } from './battle/bridge-route.js';
+
+test('상판 모서리의 한 접점 때문에 낮은 차로 쪽으로 차체가 기울지 않는다', () => {
+  const slope = { lasting: true, topAt: (_x, z) => 26 + .05 * z };
+  assert.equal(supportedHeight(slope, 0, 4, 23, 26), 26.2);
+  assert.equal(supportedHeight(slope, 0, 4, 26.4, 26), 26.4);
+  assert.equal(supportedHeight({ lasting: true, deckY: 20 }, 0, 0, 0, 20), 20);
+  assert.equal(supportedHeight(undefined, 0, 0, 0, 20), 0);
+  assert.equal(supportedHeight({ lasting: false }, 0, 0, 0, 20), 0);
+});
+
+test('도로망의 긴 직선 중간에서 실제 상판 폭을 따라가고 원래 경유지는 유지한다', () => {
+  const source = [[0, 0], [0, -960], [24, -1024]];
+  const path = sampleLeg(source);
+  assert.equal(path[0], source[0]);
+  assert.equal(path.at(-1), source.at(-1));
+  assert.equal(source.length, 3);
+  assert.ok(path.every(([x, z], i) => !i || Math.hypot(x - path[i - 1][0], z - path[i - 1][1]) <= 32.01));
+  const span = { state: 'intact', isDeck: true, lasting: true, deck: {}, deckY: 20, dir: [0, -1],
+    ring: [[-22, -128], [4, -128], [4, -512], [-22, -512], [-22, -128]] };
+  const field = { hanAt: () => true, cellOf: () => [span] };
+  assert.deepEqual(bridgePoint(path, 8, { x: 0, y: 20, z: -224 }, field), [-9, -256]);
+  assert.equal(bridgePoint(path, 8, { x: 0, y: 4, z: -224 }, field), undefined);
+  span.state = 'gone';
+  assert.equal(bridgePoint(path, 8, { x: 0, y: 20, z: -224 }, field), undefined);
+});
+
+test('같은 자리에서 다리 위는 주행하고 다리 아래 물에서는 도하한다', () => {
+  const field = { waterDepth: () => 3.5, deckAt: (x, z, y) => y > 24 && Math.abs(x - 3851) < 8 && z < -1540 };
+  assert.equal(fordDepthAt(field, 3851, -1558, 26.1), -1);
+  assert.equal(fordDepthAt(field, 3851, -1558, 0.5), 3.5);
+  assert.equal(fordDepthAt(field, 3821, -1558, 26.1), 3.5);
+});
 import { gwangjuPresets, destinationQuery, manualSteering, visitOrder } from './battle/navigation-stops.js';
+
+test('긴 길 복귀 때 길 점 옆의 낮은 경사로를 타고 위를 지나는 고가는 고르지 않는다', () => {
+  const deck = points => ({
+    isDeck: true, lasting: true, state: 'intact',
+    rows: points.map(([x, z, y]) => ({ l: [x - 8.5, z], r: [x + 8.5, z], y })),
+  });
+  const ramp = deck([[3824.97, -1348.02, 20.07], [3829.78, -1387, 22.23], [3830.99, -1396.75, 22.77]]);
+  const high = deck([[3818.51, -1430.06, 28.84], [3818.93, -1397.98, 28.97]]);
+  const cross = deck([[3790, -1398, 20], [3840, -1398, 20]]);
+  const path = [[3813.6, -1349.1], [3818.6, -1398.1], [3824.6, -1436.1], [3949.6, -2396.1]];
+  const field = { hanAt: (_, z) => z < -1540, cellOf: () => [high, cross, ramp] };
+  const entry = bridgePoint(path, 0, { x: 3805, y: 20, z: -1280 }, field);
+  assert.ok(Math.hypot(entry[0] - 3825, entry[1] + 1348) < 1);
+  const next = bridgePoint(path, 1, { x: 3825, y: 20, z: -1348 }, field);
+  assert.ok(Math.hypot(next[0] - 3831, next[1] + 1397) < 1);
+  assert.equal(bridgePoint(path, 0, { x: 3813, y: 6, z: -1347 }, field), undefined);
+  assert.equal(bridgePoint(path, 0, { x: 3813, y: 20, z: -1347 }, { ...field, hanAt: () => false }), undefined);
+  ramp.state = 'gone';
+  assert.equal(bridgePoint(path, 1, { x: 3825, y: 20, z: -1348 }, field), undefined);
+});
+
+test('같은 물가에서 다시 막히면 한 자리의 우회 범위만 넓힌다', () => {
+  const bans = [];
+  avoidBlock(bans, 3, 3, true);
+  assert.deepEqual(bans, [[3, 3, 24]]);
+  for (let i = 0; i < 5; i++) avoidBlock(bans, 4, 4, true);
+  assert.deepEqual(bans, [[4, 4, 42]]);
+  for (let i = 1; i < 6; i++) avoidBlock(bans, 100 * i, 4, false);
+  assert.equal(bans.length, 4);
+  assert.deepEqual(bans[0], [200, 4, 6]);
+});
 import { bridgeGrade } from './mapped/bridge-grade.js';
 import { groundSampler } from './mapped/spatial.js';
 import { tileFrame } from './mapped/tile-index.js';
@@ -105,13 +169,32 @@ test('A*는 다리, 1.5km 우회 차이, 끊긴 다리와 한강 다리를 구�
   const route = (nodes, links, bans, breaks) => coords(cityRoute(graph(nodes, links), [-20, 0], [120, 0], bans, breaks));
   assert.ok(route(nodes, [...edges, [1, 4, 0], [4, 5, 1], [5, 2, 0]]).some(p => p[1] === 700));
   assert.ok(route(nodes, [...edges, [1, 6, 0], [6, 7, 1], [7, 2, 0]]).every(p => p[1] === 0));
+  const broken = (x, half) => [[x - half, -6], [x + half, -6], [x + half, 6], [x - half, 6]];
   const bridge = [[0, 1, 0], [2, 3, 0], [1, 2, 1], [1, 4, 0], [4, 5, 1], [5, 2, 0]];
-  assert.ok(route(nodes, bridge, [], [[50, 0, 12]]).some(p => p[1] === 700));
+  assert.ok(route(nodes, bridge, [], [broken(50, 12)]).some(p => p[1] === 700));
   bridge[2][2] = 3;
-  assert.ok(route(nodes, bridge, [], [[50, 0, 12]]).every(p => p[1] === 0));
+  assert.ok(route(nodes, bridge, [], [broken(50, 12)]).every(p => p[1] === 0));
   assert.ok(route(nodes, bridge, [[50, 0, 12]]).some(p => p[1] === 700));
   const spur = graph([[0, 0], [200, 0], [100, 35], [150, 35]], [[0, 1, 0], [2, 3, 0]]);
   assert.deepEqual(coords(cityRoute(spur, [0, 0], [110, 35])).at(-1), [110, 0]);
+});
+
+test('넓은 다리가 끊기면 가운데에서 떨어진 차로로도 건너지 않는다', () => {
+  // 청계천 삼일교: 물을 건너는 길이 24m, 폭 44m 인 한 칸이다.
+  const ring = [[-275, -5330], [-319, -5332], [-320, -5343], [-318, -5354], [-274, -5353], [-273, -5343]];
+  const nodes = [-287, -5326, -287, -5332, -286, -5351, -285, -5361, 400, -5326, 400, -5361];
+  const net = cityGraph({ nodes, links: [0, 1, 0, 1, 2, 1, 2, 3, 0, 0, 4, 0, 4, 5, 1, 5, 3, 0] });
+  const over = breaks => cityRoute(net, [-287, -5320], [-285, -5365], [], breaks).some(([x]) => x === 400);
+  assert.equal(over([]), false);
+  assert.equal(over([ring]), true);
+  assert.equal(over([ring.map(([x, z]) => [x - 60, z])]), false, '옆 다리는 그대로 쓴다');
+});
+
+test('물 앞에서 고른 길목은 차체보다 목적지에 가깝다', () => {
+  const at = [-268, -5325, 0, -290, -5340, 0, -286, -5352, 0], point = [-285, -5351], tank = { x: -285.6, z: -5326.4 };
+  assert.equal(nearerNode({ at, cost: [17, Infinity, Infinity] }, point, tank), -1);
+  assert.equal(nearerNode({ at, cost: [17, 20, Infinity] }, point, tank), 1);
+  assert.equal(nearerNode({ at, cost: [17, 20, 200] }, point, tank), 1);
 });
 
 test('물속에서 절반 속도로 1.5초 동안 3.5m 잠긴다', () => {

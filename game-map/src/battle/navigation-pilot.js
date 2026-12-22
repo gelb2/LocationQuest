@@ -3,15 +3,16 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { wrap } from './driving.js';
+import { avoidBlock, bridgePoint, nearerNode } from './bridge-route.js';
 
 export function navigationPilot() {
   const nav = field.navigation, p = tankRoot.position, control = { throttle: 0, steer: 0 };
   const out = (throttle, steer = 0) => { control.throttle = throttle; control.steer = steer; return control; };
   let checked = -Infinity, movedAt = 0, mx = p.x, mz = p.z, pauseUntil = 0, canPause = true;
-  let path, local, cursor, retry = -Infinity, blocker, blocked;
+  let path, local, cursor, retry = -Infinity, blocker, blocked, fitted = -1;
   function reset() {
     checked = retry = -Infinity; movedAt = field.clock; mx = p.x; mz = p.z;
-    path = null; local = null; blocker = blocked = null; canPause = true; pauseUntil = 0;
+    path = null; local = null; blocker = blocked = null; canPause = true; pauseUntil = 0; fitted = -1;
     field.obstacle = null;
   }
   function towards() {
@@ -21,18 +22,18 @@ export function navigationPilot() {
       if (cursor < local.length) return local[cursor];
       local = null;
     }
+    const point = path[nav.cursor];
+    if (fitted !== nav.cursor && Math.hypot(point[0] - p.x, point[1] - p.z) < 145 && field.ready2(...point)) {
+      fitted = nav.cursor;
+      const entry = bridgePoint(path, fitted, p, field);
+      if (entry) path[fitted] = entry;
+    }
     return path[nav.cursor];
   }
   function connect(point) {
     const nearby = field.reached('heavy');
     if (!nearby) return;
-    let closest = 32, best = -1;
-    for (let i = 0; i < nearby.nodes.length; i++) {
-      const node = nearby.nodes[i];
-      if (nearby.cost[i] > 180 || nearby.cost[i] < 12) continue;
-      const d = Math.hypot(node[0] - point[0], node[1] - point[1]);
-      if (d < closest) { best = i; closest = d; }
-    }
+    const best = nearerNode(nearby, point, p);
     if (best < 0) return;
     const found = field.routeTo('heavy', best);
     if (found?.points.length > 1) { local = found.points; cursor = 0; }
@@ -74,12 +75,11 @@ export function navigationPilot() {
       const ready = field.ready2(p.x + 18 * Math.sin(yaw), p.z + 18 * Math.cos(yaw));
       if (clock >= checked) { checked = clock + .24; ahead(yaw); }
       if (Math.hypot(p.x - mx, p.z - mz) >= 3 || clock < pauseUntil || !ready) { movedAt = clock; mx = p.x; mz = p.z; }
-      if (clock - movedAt >= 20 && !nav.planning) {
+      const shore = clock - field.shore < .15 && field.hanAt(p.x + 14 * Math.sin(yaw), p.z + 14 * Math.cos(yaw));
+      if (clock - movedAt >= (shore ? 3 : 20) && !nav.planning) {
         field.stats.tankStuck++;
-        field.note('탱크 20초 동안 3m 못 감', p);
-        const ban = [p.x + Math.sin(yaw) * 13 - nav.grid[0], p.z + Math.cos(yaw) * 13 - nav.grid[1], 6];
-        nav.bans.push(ban);
-        if (nav.bans.length > 4) nav.bans.shift();
+        field.note(shore ? '한강 가장자리에서 다리 진입로 재탐색' : '탱크 20초 동안 3m 못 감', p);
+        avoidBlock(nav.bans, p.x + Math.sin(yaw) * 13 - nav.grid[0], p.z + Math.cos(yaw) * 13 - nav.grid[1], shore);
         nav.replan(); movedAt = clock;
       } else if (!local && ready && !blocked && distance < 125 && distance > 20 && clock > retry && (clock - movedAt > 5 || field.water(p.x + 10 * Math.sin(yaw), p.z + 10 * Math.cos(yaw)) === 1 && !field.deckAt(p.x + 10 * Math.sin(yaw), p.z + 10 * Math.cos(yaw)))) {
         connect(point); retry = clock + 4;

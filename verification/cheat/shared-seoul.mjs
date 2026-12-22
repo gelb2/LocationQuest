@@ -1,0 +1,119 @@
+// 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { tileLayers } from '../../game-map/src/mapped/load-tiles.js';
+import { checkedLayer } from '../../game-map/tools/factory/run/publication.mjs';
+
+const root = new URL('../../game-map/public/cities/seoul/', import.meta.url);
+const prefix = '/game-map/cities/seoul/';
+const web = 'public/game-map/cities/seoul';
+const tile = '-19_5'; // 신길동
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const bytes = path => readFileSync(new URL(path, root));
+
+// packTileCoordinates may append a binary key. Verify those files against the original
+// digest, length and restored JSON even for tiles outside the two camera views.
+export function verifyTileIndex(original, built, directory) {
+  const index = JSON.parse(original), published = JSON.parse(built);
+  const added = new Set();
+  for (const [id, { layers }] of Object.entries(index.tiles)) {
+    for (const [name, layer] of Object.entries(layers)) {
+      const next = published.tiles?.[id]?.layers?.[name];
+      if (layer.length !== 2 || !Array.isArray(next) || next.length !== 3) continue;
+      assert.deepEqual(next.slice(0, 2), layer, id + '/' + name + ' 원본 변경');
+      checkedLayer(directory, id, name, next);
+      layer.push(next[2]);
+      added.add(id + '/' + name);
+    }
+  }
+  assert.ok(isDeepStrictEqual(index, published), '공용 지도 조각 목록 변경');
+  return { index, added };
+}
+
+export function sharedSeoulSource() {
+  const published = readFileSync(join(web, 'tiles/index.json'));
+  const { index, added } = verifyTileIndex(bytes('tiles/index.json'), published, join(web, 'tiles'));
+  const { center: [lon, lat], layers } = index.tiles[tile];
+  const current = JSON.parse(bytes('buildings/current.json'));
+  const settings = current.tiles[tile];
+  assert.ok(settings);
+  const envelope = 'buildings/tiles/' + tile + '-' + settings + '.json.gz';
+  const expected = { [prefix + 'tiles/index.json']: hash(published), [prefix + envelope]: hash(bytes(envelope)) };
+  for (const name of tileLayers) {
+    const [digest, , packed] = layers[name];
+    const file = packed ? packed + '.bin.gz' : digest.slice(0, 12) + '.json.gz';
+    const path = 'tiles/' + tile + '/' + name + '-' + file;
+    expected[prefix + path] = hash(added.has(tile + '/' + name) ? readFileSync(join(web, path)) : bytes(path));
+  }
+  // bake-landmarks adds the prebuilt mesh table to the shared manifest during the web build.
+  const manifest = readFileSync(join(web, 'buildings/current.json'));
+  const { meshes, ...built } = JSON.parse(manifest);
+  assert.deepEqual(built, current, '빌드가 공용 외벽 설정을 바꿨습니다.');
+  assert.ok(meshes && Object.keys(meshes).length, '모형 명세 누락');
+  expected[prefix + 'buildings/current.json'] = hash(manifest);
+  assert.equal(Object.keys(expected).length, 10);
+  return { at: lat + ',' + lon, expected };
+}
+
+// Read actual responses for each navigation. Loading a second copy in the test could hide a bad URL in the game.
+async function visit({ page, start, capture, record }, path, expected, battle) {
+  const label = battle ? 'battle' : 'map', reads = [];
+  const receive = response => {
+    const url = new URL(response.url());
+    if (!Object.hasOwn(expected, url.pathname)) return;
+    reads.push(response.body().then(data => ({
+      path: url.pathname + url.search, status: response.status(), sha256: hash(data),
+    }), e => ({ path: url.pathname, error: e.message })));
+  };
+  page.on('response', receive);
+  try {
+    await start(path + (battle ? '&battle=1' : ''));
+    await page.waitForFunction(({ tile, battle }) => {
+      const b = window.__battle;
+      if (!document.querySelector('#overlay')?.hidden || !window.__scene || !!b !== battle) return false;
+      if (battle && !(b.field.ready && b.field.clock > 1 && b.field.tiles.get(tile)?.group.visible)) return false;
+      return window.__buildings?.().some(row => row.tile === tile);
+    }, { tile, battle }, { timeout: 90000 });
+    // The overview streams its neighbours after the first frame. Don't close it on that frame.
+    if (!battle) {
+      await page.waitForFunction(id => window.__buildings().some(row => row.tile !== id), tile, { timeout: 30000 });
+      await page.waitForLoadState('networkidle', { timeout: 30000 });
+    }
+    const { buildings, meshes, active } = await page.evaluate(tile => {
+      const b = window.__battle, scene = window.__scene;
+      let meshes = 0;
+      scene.traverseVisible(obj => { if (obj.isMesh && obj.geometry?.attributes.position?.count) meshes++; });
+      const buildings = window.__buildings().filter(row => row.tile === tile)
+        .map(({ key, kind, model, settings, fallback }) => JSON.stringify([key, kind, model, settings, fallback])).sort();
+      const active = !b || (scene === b.world.scene && b.world.frame.at(b.view.tank.x, b.view.tank.z) === tile
+        && b.field.tiles.get(tile)?.state === 'built' && b.field.tiles.get(tile).group.children.some(obj => obj.visible));
+      return { buildings, meshes, active };
+    }, tile);
+    await capture(label);
+    const requests = await Promise.all(reads);
+    const drawn = { count: buildings.length, sha256: hash(JSON.stringify(buildings)) };
+    record(battle ? '신길동 게임' : '신길동 탐색', { tile, requests, meshes, active, drawn });
+    assert.ok(active && meshes > 0 && drawn.count > 0, '공용 지도 표시 실패');
+    const received = {};
+    for (const request of requests) {
+      assert.equal(request.status, 200, request.error ?? request.path);
+      assert.equal(request.sha256, expected[request.path], request.path);
+      received[request.path] = request.sha256;
+    }
+    assert.deepEqual(received, expected, label + ' 공용 지도 파일 누락 또는 변경');
+    return drawn;
+  } finally {
+    page.off('response', receive);
+  }
+}
+
+export async function sharedSeoul(ctx) {
+  const { at, expected } = sharedSeoulSource();
+  const path = '/game-map/index.html?city=seoul&view=3d&region=yeongdeungpo&at=' + at + '&measure=1&debug&seed=1221&light=day';
+  const map = await visit(ctx, path, expected, false);
+  const battle = await visit(ctx, path, expected, true);
+  assert.deepEqual(battle, map, '같은 조각의 건물 식별자·모형·설정 불일치');
+}

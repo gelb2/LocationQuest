@@ -4,83 +4,44 @@ import * as THREE from 'three';
 import { roadIsFootpath } from '../mapped/road-roles.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
-import { crushedWrecks, enemies, enemyGroup } from '../../../game-mode/src/enemies/assets.js';
+import { FCS_SPECS, crushedWrecks, enemies, enemyGroup } from '../../../game-mode/src/enemies/assets.js';
 import { addEnemyInstance } from '../../../game-mode/src/enemies/meshes.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import { planFighterJetSortie, spawnFighterJetSortie } from '../../../game-mode/src/enemies/jets.js';
 import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';
 import { nearbyRoadSpawns } from './road-spawn.js';
+import { reachFrom, roadNetwork } from './road-net.js';
 import { camera } from './scene.js';
-import { attackDelay, liveLimit, waveQueue, waveRoster } from './waves.js';
+import { attackDelay, liveLimit, nextSpawnSlot, waveQueue, waveRoster } from './waves.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 // 중전차는 폭 9m, 장갑차는 6m, 민간 차량의 우회로는 5m 이상 도로로 다닌다.
 const widths = { heavy: 9, light: 6, civil: 5 };
 const cover = 720;   // 탱크 둘레 이만큼의 조각을 잇는다
-const cell = 40;
-
-/** 이웃 목록과 칸 색인을 갖춘 길. */
-function graph({ nodes, links, spawnCells }) {
-  const edges = nodes.map(() => []), grid = new Map(), near = (x, z) => Math.floor(x / cell) * 65536 + Math.floor(z / cell);
-  for (let i = 0; i < links.length; i += 3) {
-    const [a, b, length] = [links[i], links[i + 1], links[i + 2]];
-    edges[a].push([b, length]); edges[b].push([a, length]);
-    const [ax, az] = nodes[a], [bx, bz] = nodes[b], n = Math.max(1, Math.ceil(length / cell * 2)), seen = new Set();
-    for (let k = 0; k <= n; k++) seen.add(near(ax + (bx - ax) * k / n, az + (bz - az) * k / n));
-    // 높이가 적힌 길목 둘을 잇는 길은 고가 위의 길이다.
-    const high = nodes[a].length > 2 && nodes[b].length > 2;
-    for (const key of seen) { if (!grid.has(key)) grid.set(key, []); grid.get(key).push([a, b, length, high]); }
-  }
-  /** 점에서 가장 가까운 길 위의 자리. `up` 이면 고가 위의 길에서, 아니면 땅의 길에서 찾는다. */
-  function entry(x, z, up = false, beyond = false) {
-    let best;
-    function check([a, b, length, high]) {
-      if (high !== up) return;
-      const [ax, az] = nodes[a], dx = nodes[b][0] - ax, dz = nodes[b][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (length * length || 1))), gap = Math.hypot(x - ax - dx * t, z - az - dz * t);
-      if (!best || gap < best.gap) best = { a, b, gap, on: [ax + dx * t, az + dz * t] };
-    }
-    for (let ring = 0; ring < 4 && (!best || best.gap > (ring - 1) * cell); ring++) for (let u = -ring; u <= ring; u++) for (let v = -ring; v <= ring; v++) {
-      if (Math.max(Math.abs(u), Math.abs(v)) !== ring) continue;
-      for (const edge of grid.get(near(x + u * cell, z + v * cell)) ?? []) check(edge);
-    }
-    if (!best && beyond) for (const edges of grid.values()) for (const edge of edges) check(edge);
-    return best;
-  }
-  return { nodes, edges, entry, spawnCells };
-}
-/** 한 점에서 모든 길목까지의 거리와 돌아갈 길목(이진 힙 다익스트라). */
-function reachFrom(net, x, z, up) {
-  const start = net.entry(x, z, up), cost = new Float64Array(net.nodes.length).fill(Infinity), back = new Int32Array(net.nodes.length).fill(-1), heap = [];
-  if (!start) return undefined;
-  const push = (node, value) => { let i = heap.push([value, node]) - 1; while (i) { const up = i - 1 >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up; } };
-  const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; for (let i = 0; ;) { let low = i; for (const k of [i * 2 + 1, i * 2 + 2]) if (k < heap.length && heap[k][0] < heap[low][0]) low = k; if (low === i) break; [heap[low], heap[i]] = [heap[i], heap[low]]; i = low; } } return top; };
-  for (const node of [start.a, start.b]) { const d = Math.hypot(net.nodes[node][0] - start.on[0], net.nodes[node][1] - start.on[1]); if (d < cost[node]) { cost[node] = d; push(node, d); } }
-  while (heap.length) {
-    const [value, node] = pop();
-    if (value > cost[node]) continue;
-    for (const [next, length] of net.edges[node]) if (value + length < cost[next]) { cost[next] = value + length; back[next] = node; push(next, value + length); }
-  }
-  return { start, cost, back };
-}
 
 /** 고가 위에 서 있는지. */
 const raised = ({ x, y, z }) => Boolean(field.deckAt(x, z, y + .5)?.topAt);
 
-export function wireRoads(world, worker) {
+export function wireRoads(world, worker, resumeWave) {
   const nets = {}, trees = {};
   let asked = 0, done = 0, waiting = false, centre, signature = '', stale = true;
   worker.onmessage = ({ data: { id, out } }) => {
     waiting = false;
     if (id !== asked) return;
-    for (const name in out) { nets[name] = graph(out[name]); trees[name] = undefined; }
+    for (const name in out) { nets[name] = roadNetwork(out[name]); if (trees[name]) trees[name].old = true; }
     field.networks = nets;
     field.roadsTurn = (field.roadsTurn ?? 0) + 1;
     done = id;
     for (const e of enemies) if (e.nav) e.nav.at = -99;
   };
-  /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. */
-  function refresh() {
+  let gathering;
+  /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. `most` 는 이번에 할 단계 수다. 한 번에 다 모으면 프레임 하나가 30ms 넘게 밀린다. */
+  function refresh(most = Infinity) {
+    gathering ??= gather();
+    for (; most > 0; most--) if (gathering.next().done) { gathering = undefined; return; }
+  }
+  function* gather() {
     const { x, z } = tankRoot.position, half = world.frame.half, around = [...field.tiles.values()].filter(tile => tile.houses && Math.hypot(Math.max(0, Math.abs(tile.offset[0] - x) - half), Math.max(0, Math.abs(tile.offset[1] - z) - half)) < cover);
     const now = around.map(tile => tile.id).sort().join();
     if (waiting || !around.length || !stale && now === signature && centre && Math.hypot(centre[0] - x, centre[1] - z) < 260) return;
@@ -92,6 +53,7 @@ export function wireRoads(world, worker) {
         const lines = road.centerlines.map(move).flatMap(line => { const out = [[]]; for (const p of line) if (near(p)) out.at(-1).push(p); else if (out.at(-1).length) out.push([]); return out.filter(part => part.length > 1); });
         if (lines.length) roads.push({ role: road.role, widthM: road.widthM, centerlines: lines, ...road.role === 'carriageway' && { ring: move(road.ring), holes: [] } });
       }
+      yield;
       for (const deck of data.mobility.bridges) if (!deck.stones && near(move([deck.point ?? deck.ring[0]])[0])) bridges.push({ ring: move(deck.ring), holes: [], widthM: deck.widthM, ...deck.endpoints && { endpoints: move(deck.endpoints) } });
       for (const { deck, strip, spans } of decks ?? []) {
         if (deck) { for (const b of spans) if (b.state !== 'intact') broken.push(b.ring); continue; }
@@ -102,28 +64,30 @@ export function wireRoads(world, worker) {
         for (const b of spans) { if (b.state !== 'intact') { end(); continue; } for (const { l, r, y } of line.length ? b.rows.slice(1) : b.rows) line.push([(l[0] + r[0]) / 2, (l[1] + r[1]) / 2, y]); }
         end();
       }
+      yield;
       for (const b of houses) if (b.state === 'intact' && near([b.x, b.z])) buildings.push(b.ring);
       for (const item of data.surface.water) if (item.role === 'surface' || item.wide) water.push(move(item.ring));
+      yield;
     }
     worker.postMessage({ id: ++asked, roads, bridges, strips, broken, buildings, water, widths });
   }
   function treeOf(kind) {
     const net = nets[kind], { x, z } = tankRoot.position, tree = trees[kind], up = raised(tankRoot.position);
     if (!net) return undefined;
-    if (tree && tree.up === up && Math.hypot(tree.x - x, tree.z - z) < 20) return tree;
+    if (tree && !tree.old && tree.up === up && Math.hypot(tree.x - x, tree.z - z) < 20) return tree;
     const at = trace && performance.now();
-    const found = reachFrom(net, x, z, up);
+    const found = reachFrom(net, x, z, up, tree?.found ?? tree?.spare);
     trace?.cost('tree', at);
-    return trees[kind] = { x, z, up, found };
+    return trees[kind] = { x, z, up, found, spare: found ? undefined : tree?.found ?? tree?.spare };
   }
   /** 적의 자리에서 탱크까지의 길. */
   function route(kind, at) {
     const { x, z } = at, net = nets[kind], tree = treeOf(kind)?.found, from = net?.entry(x, z, raised(at));
     if (!tree || !from || from.gap > 40) return undefined;
-    const ends = [from.a, from.b].map(node => ({ node, all: tree.cost[node] + Math.hypot(net.nodes[node][0] - from.on[0], net.nodes[node][1] - from.on[1]) })).sort((p, q) => p.all - q.all);
+    const ends = [from.a, from.b].map(node => ({ node, all: tree.cost[node] + Math.hypot(net.at[node * 3] - from.on[0], net.at[node * 3 + 1] - from.on[1]) })).sort((p, q) => p.all - q.all);
     if (!Number.isFinite(ends[0].all)) return undefined;
     const points = [[x, z], from.on];
-    for (let node = ends[0].node; node >= 0; node = tree.back[node]) points.push(net.nodes[node]);
+    for (let node = ends[0].node; node >= 0; node = tree.back[node]) points.push(net.point(node));
     points.push(tree.start.on);
     return { points, metres: ends[0].all };
   }
@@ -132,17 +96,19 @@ export function wireRoads(world, worker) {
     const net = nets[kind], tree = treeOf(kind)?.found;
     if (!net || !tree || !Number.isFinite(tree.cost[to])) return undefined;
     const points = [];
-    for (let node = to; node >= 0; node = tree.back[node]) points.unshift(net.nodes[node]);
-    points.unshift(tree.start.on);
+    for (let node = to; node >= 0; node = tree.back[node]) points.push(net.point(node));
+    points.push(tree.start.on);
+    points.reverse();
     return { points, metres: tree.cost[to] };
   };
   field.roadEntry = kind => {
     const p = tankRoot.position;
     return nets[kind]?.entry(p.x, p.z, raised(p), true);
   };
-  field.reached = kind => { const tree = treeOf(kind)?.found; return tree && { nodes: nets[kind].nodes, cost: tree.cost }; };
+  field.reached = kind => { const tree = treeOf(kind)?.found; return tree && { at: nets[kind].at, cost: tree.cost }; };
   field.closeRoads = () => { stale = true; };
   field.refreshRoads = refresh;
+  field.gatheringRoads = () => Boolean(gathering);
   field.roadsReady = () => done > 0;
 
   const variants = {
@@ -151,14 +117,17 @@ export function wireRoads(world, worker) {
     air: [[54, 9.5, 17, 1], [62, 10.5, 22, -1]],
   };
   const entry = { near: 120, far: 190, route: 520 };
-  const turnRate = { heavy: .9, light: 1.5 }, lane = { heavy: 2.2, light: 1.4 }, spacing = 9;
+  // 무리가 한꺼번에 나오면 그 프레임에 모형과 그림자를 처음 그리는 일이 몰린다. 한 기씩 이 간격(초)으로 내보낸다.
+  const between = .05;
+  const turnRate = { heavy: .9, light: 1.5 }, lane = { heavy: 2.2, light: 1.4 }, spacing = 9, airSpeed = 4;
   const trace = field.spawnTrace;
   const waves = waveQueue(number => {
     const at = trace && performance.now(), groups = waveRoster(fleet, field.seed, number);
     trace?.cost('roster', at);
     return groups;
-  }), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
+  }, resumeWave), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
   const ball = new THREE.Sphere(), sight = new THREE.Vector3(), attackers = new Set();
+  const _tmpSpray = new THREE.Vector3();
   const front = 100 * Math.PI / 180;
   let retryAt = 0, requested = false;
   field.waves = waves;
@@ -176,7 +145,12 @@ export function wireRoads(world, worker) {
     const reach = sight.length();
     return field.march(camera.position, sight.multiplyScalar(1 / reach), reach - radius, 3, 1) < Infinity;
   }
-  const failures = field.stats.spawnFailures = { candidate: 0, tile: 0, model: 0, pool: 0, outside: 0 };
+  const reasons = () => ({ candidate: 0, tile: 0, model: 0, pool: 0, outside: 0 });
+  const failures = field.stats.spawnFailures = reasons();
+  // 기존 등장 시도 횟수와 별도로 예약 단계, 직전 재검사, 실제 제외 수를 센다.
+  const reserveMisses = field.stats.spawnReservationFailures = reasons();
+  const recheckMisses = field.stats.spawnRecheckFailures = reasons();
+  field.stats.spawnSlots = waves.stats;
   let pack;
   const groundKind = kind => kind === 'heavy' || kind === 'light';
   function occupied(x, z, gap, kind) {
@@ -203,21 +177,23 @@ export function wireRoads(world, worker) {
     }
     return false;
   }
+  const nearbySpots = { heavy: [], light: [] };
   const probe = { x: 0, y: 0, z: 0, roadY: undefined, rotY: 0 };
   function groundSpot(slot, angle) {
     const { x, z, heading, auto } = pack, { kind } = slot;
     const tree = pack.trees[kind] ??= treeOf(kind)?.found;
     if (!tree) return 'candidate';
-    const nearby = pack.nearby[kind] ??= nearbyRoadSpawns(nets[kind]?.spawnCells, x, z, entry.far);
+    const spawns = nets[kind]?.spawns, spots = spawns?.spots, nearby = pack.nearby[kind] ??= nearbyRoadSpawns(spawns, x, z, entry.far, nearbySpots[kind]);
     let best = Infinity, found, failure = 'candidate';
-    for (const { x: px, z: pz, y: roadY, a, along } of nearby) {
-      if (tree.cost[a] > entry.route) continue;
+    for (const spot of nearby) {
+      const s = spot * 5, px = spots[s], pz = spots[s + 1], along = spots[s + 4];
+      if (tree.cost[spots[s + 3]] > entry.route) continue;
       const away = Math.hypot(px - x, pz - z);
       if (away < entry.near || away > entry.far) continue;
       const bearing = Math.atan2(px - x, pz - z), behind = auto && Math.abs(wrap(bearing - heading)) > front;
       const rank = (behind ? 10 : 0) + Math.abs(wrap(bearing - angle)) + (away - entry.near) * .004;
       if (rank >= best || reserved(slot, px, pz, 16, false)) continue;
-      probe.x = px; probe.z = pz; probe.roadY = roadY;
+      probe.x = px; probe.z = pz; probe.roadY = Number.isNaN(spots[s + 2]) ? undefined : spots[s + 2];
       const reason = soil(probe);
       if (reason) {
         if (reason === 'outside' || reason === 'tile' && failure === 'candidate') failure = reason;
@@ -277,20 +253,19 @@ export function wireRoads(world, worker) {
         const [dist, speed, alt, dir] = variants[kind]?.[i % variants[kind].length] ?? [];
         return { kind, spec, dist, speed, alt, dir, offset: ((i + .5) / roster.length * 2 - 1) * front };
       });
-      pack = { roster, slots };
+      pack = { roster, slots, cursor: 0 };
       field.prioritizeUnits?.([...roster, ...waves.later()]);
     }
     if (pack.turn !== field.roadsTurn || auto !== pack.auto || Math.hypot(pack.x - x, pack.z - z) > 16 || Math.abs(wrap(pack.heading - heading)) > .45) {
       Object.assign(pack, { x, z, heading, auto, turn: field.roadsTurn, nearby: {}, trees: {} });
       for (const slot of pack.slots) if (!slot.done && slot.reason !== 'model') { slot.checked = false; slot.spot = undefined; }
     }
-    let slot;
-    for (const each of pack.slots) if (!each.done && (!each.checked || each.reason === 'pool' && !field.unitAvailability?.(each.spec))) { slot = each; break; }
+    const slot = nextSpawnSlot(pack, field.unitAvailability);
     if (!slot) return;
     slot.checked = true;
     slot.spot = undefined;
     slot.reason = field.unitAvailability?.(slot.spec);
-    if (slot.reason) return;
+    if (slot.reason) { reserveMisses[slot.reason]++; return; }
     updateView();
     const angle = pack.heading + slot.offset;
     if (slot.kind === 'jet') {
@@ -305,6 +280,7 @@ export function wireRoads(world, worker) {
       slot.reason = groundSpot(slot, angle);
       trace?.cost('ground', at);
     }
+    if (slot.reason) reserveMisses[slot.reason]++;
   };
   function send({ kind, spec }, level, index, _count, wave, group) {
     const slot = pack?.slots[index];
@@ -326,6 +302,7 @@ export function wireRoads(world, worker) {
     }
     if (!enemy) {
       reason ??= 'candidate';
+      if (slot.spot) recheckMisses[reason]++;
       if (reason !== 'model' || !slot.modelCounted) {
         failures[reason]++; field.stats.noSpawn++; trace?.fail();
       }
@@ -343,6 +320,27 @@ export function wireRoads(world, worker) {
     trace?.spawn(spec, wave, group);
     return true;
   }
+  function retire(i) {
+    const e = enemies[i];
+    if (e.alive) {
+      if (e.shadowMesh) e.shadowMesh.visible = false;
+      field.stats.retired++;
+    }
+    if (!crushedWrecks.some(w => w.root === e.root)) e.root.visible = false;
+    enemies.splice(i, 1);
+  }
+  field.redeployRoads = () => {
+    field.closeRoads();
+    // 재투입 때만 새 출발점의 도로망 밖에 남은 무리를 풀에 돌려준다.
+    // 주행이나 조각 교체 중에는 아래의 방향·시야 조건을 유지한다.
+    const { x, z } = tankRoot.position;
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i], p = e.root.position;
+      if (!e.alive || Math.hypot(p.x - x, p.z - z) <= cover) continue;
+      attackers.delete(e);
+      retire(i);
+    }
+  };
   field.advanceWave = auto => {
     if (field.clock < retryAt || !field.roadsReady() || !auto && !requested) return;
     const at = trace && performance.now();
@@ -350,20 +348,15 @@ export function wireRoads(world, worker) {
     const { x, z } = tankRoot.position, yaw = field.travelYaw(), sin = Math.sin(yaw), cos = Math.cos(yaw);
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i], p = e.root.position;
-      if (e.alive) {
-        if ((p.x - x) * sin + (p.z - z) * cos >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4)) continue;
-        e.shadowMesh?.removeFromParent();
-        field.stats.retired++;
-      }
-      if (!crushedWrecks.some(w => w.root === e.root)) enemyGroup.remove(e.root);
-      enemies.splice(i, 1);
+      if (e.alive && ((p.x - x) * sin + (p.z - z) * cos >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4))) continue;
+      retire(i);
     }
     const spawning = trace && performance.now();
     const roster = waves.upcoming();
     if (pack?.roster !== roster) { trace?.cost('wave', at); return; }
-    if (waves.step(field.clock, liveCount(), send, pack.slots.every(slot => slot.checked))) {
-      requested = false;
-      retryAt = field.clock + .35;
+    if (waves.step(field.clock, liveCount(), send, pack.slots, 1)) {
+      requested &&= waves.more;
+      retryAt = field.clock + (waves.more ? between : .35);
       field.stats.waves = waves.number;
     }
     trace?.cost('spawn', spawning);
@@ -427,18 +420,29 @@ export function wireRoads(world, worker) {
   }
   function land(e) {
     e.fall = 0; e.hullRock = Math.min(.14, e.hullRock + .12); late.camShake = Math.min(.4, late.camShake + .08);
-    for (let i = 0; i < 8; i++) spawnSprite({ pos: e.root.position.clone(), vel: new THREE.Vector3((Math.random() - .5) * 9, 1.5 + Math.random() * 2, (Math.random() - .5) * 9), color: 0x8a857e, size0: 1.6, size1: 6, life: 1.5, drag: .92, grav: .5, opacity: .5, useCloud: true });
+    for (let i = 0; i < 8; i++) spawnSprite({ pos: e.root.position, vel: _tmpSpray.set((Math.random() - .5) * 9, 1.5 + Math.random() * 2, (Math.random() - .5) * 9), color: 0x8a857e, size0: 1.6, size1: 6, life: 1.5, drag: .92, grav: .5, opacity: .5, useCloud: true });
   }
 
+  // 뒤로 처지거나 멀어진 적은 우리 전차 최고 속도의 1.5배로 쫓아와, 주포가 돌아보는 60m 안에 든다.
+  // 배율은 유닛의 평소 속도마다 다르고 세 배보다 작아지지 않는다.
+  const frontLimit = Math.cos(front);
+  function pace(p, own) {
+    const chaseSpeed = Math.max(3, 1.5 * late.steeringPolicy.maxFwd / own);
+    const dx = p.x - tankRoot.position.x, dz = p.z - tankRoot.position.z, away = Math.hypot(dx, dz);
+    if (away > FCS_SPECS.main.maxRange) return chaseSpeed;
+    if (field.driven()) return 1;
+    const yaw = field.travelYaw();
+    return dx * Math.sin(yaw) + dz * Math.cos(yaw) < frontLimit * away ? chaseSpeed : 1;
+  }
   field.moveEnemy = (e, dt, ts) => {
-    const p = e.root.position, tank = tankRoot.position;
+    const p = e.root.position, tank = tankRoot.position, own = e.kind === 'air' ? airSpeed : e.speed ?? 2, fast = e.pace = pace(p, own);
     if (e.kind === 'air') {
       if (e.stationary) return 0;
       // 원본처럼 원을 돌되, 원을 원본 거리까지 좁히고 중심이 탱크를 따라간다. 지붕보다 8m 위를 지킨다.
-      const dx = tank.x - e.anchorX, dz = tank.z - e.anchorZ, away = Math.hypot(dx, dz), shift = Math.min(away, 4 * dt);
+      const dx = tank.x - e.anchorX, dz = tank.z - e.anchorZ, away = Math.hypot(dx, dz), shift = Math.min(away, own * fast * dt);
       if (away > 12) { e.anchorX += dx / away * shift; e.anchorZ += dz / away * shift; }
       if (e.orbitGoal) e.orbitDist += Math.max(-6 * dt, Math.min(0, e.orbitGoal - e.orbitDist));
-      e.orbitAng += e.orbitSpd * dt;
+      e.orbitAng += e.orbitSpd * fast * dt;
       const nx = e.anchorX + Math.sin(e.orbitAng) * e.orbitDist, nz = e.anchorZ + Math.cos(e.orbitAng) * e.orbitDist, mx = nx - p.x, mz = nz - p.z, moved = Math.hypot(mx, mz);
       if (e.roofAt === undefined || field.tick - e.roofAt >= 6) {
         e.roofAt = field.tick + e.id % 3; e.roof = 0;
@@ -455,7 +459,7 @@ export function wireRoads(world, worker) {
     seat(e, dt);
     if (e.stationary || e.fall) { go(e, 0, 0); return 0; }
     const nav = e.nav ??= { path: null, i: 0, at: -99, goal: [0, 0], wait: 0, pass: 0, from: [p.x, p.z], mark: field.clock };
-    const away = Math.hypot(tank.x - p.x, tank.z - p.z), hold = away <= (e.standoff ?? 60) && field.sees(e);
+    const away = Math.hypot(tank.x - p.x, tank.z - p.z), hold = away <= (fast > 1 ? Math.min(45, e.standoff ?? 60) : e.standoff ?? 60) && field.sees(e);
     const stop = () => { go(e, 0, 0); nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z; return 0; };
     if (hold) return stop();
     // 탱크가 20m 넘게 움직였거나 길이 바뀌면 4초 간격으로 다시 찾는다.
@@ -479,7 +483,7 @@ export function wireRoads(world, worker) {
     if (front) { nav.wait += dt; if (nav.wait > 6) { nav.wait = 0; nav.pass = field.clock + 5; } return stop(); }
     nav.wait = 0;
     e.root.rotation.y += THREE.MathUtils.clamp(err, -rate, rate);
-    const speed = (e.speed ?? 2) * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
+    const speed = own * fast * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
     if (field.water(nx, nz) === 1 && !field.deckAt(nx, nz, p.y + .5)) return stop();
     for (const b of field.cellOf(nx, nz)) if (!b.isDeck && b.state === 'intact' && field.gap(b, nx, nz) === 0) { nav.path = null; nav.at = field.clock - 2; return 0; }
     p.x = nx; p.z = nz;

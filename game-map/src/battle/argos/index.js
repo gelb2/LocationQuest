@@ -1,4 +1,7 @@
 import { argosDistrict, startCoordinates } from './districts.js';
+import { transitAudio } from '../transit-audio.js';
+import { journal } from './journal.js';
+import { impactFeedback } from './impact.js';
 import { argosHud, mountArchive } from './hud.js';
 import { operationLog } from '../operation-plan.js';
 import { createArgos, places, sillimCenter } from './state.js';
@@ -7,18 +10,38 @@ const prefix = 'lq:argos-';
 const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
 const obstruction = '> PATH_OBSTRUCTION: STRUCTURE -> DEMOLISH';
 
-export function openArgos({ field, frame, city, query, position, gunPitch, random }) {
+export function openArgos({ field, library, frame, city, query, position, gunPitch, random }) {
   const scope = new AbortController(), { signal } = scope;
-  const view = argosHud();
-  let storage, last, elapsed = 0, travelled = field.stats.driven, raised = false;
-  try { storage = window.localStorage; } catch {}
+  const sound = transitAudio(library);
+  const view = argosHud(sound.radio);
+  let storage = field.records, last, elapsed = 0, travelled = field.stats.driven, raised = false;
+  try { storage ??= window.localStorage; } catch {}
+  const reset = query.get('argos') === 'reset' && !window.history.state?.mapRecovery;
+  const history = journal(storage, reset);
+  view.record = history.append;
+  function checkpoint() {
+    history.flush();
+    storage?.flush?.();
+  }
+  window.addEventListener('pagehide', checkpoint, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) checkpoint(); }, { signal });
   const argos = createArgos({
-    storage, reset: query.get('argos') === 'reset', view, random,
+    storage, reset, view, random,
     reboot: count => emit('reboot', { count }),
     euljiroReady: () => emit('euljiro-ready', {}),
     routePrinted: token => emit('route-printed', { token }),
   });
-  const archive = mountArchive(argos, signal, on => { field.readingArchive = on; });
+  const archive = mountArchive(argos, history, signal, on => { field.readingArchive = on; if (on) checkpoint(); });
+  const display = document.getElementById('battle-display');
+  const clearImpact = () => display.removeAttribute('data-impact');
+  display.addEventListener('animationend', event => {
+    if (event.animationName === 'argos-impact') clearImpact();
+  }, { signal });
+  display.addEventListener('animationcancel', event => {
+    if (event.animationName === 'argos-impact') clearImpact();
+  }, { signal });
+  const impact = impactFeedback(argos.fieldLog, () => display.setAttribute('data-impact', ''),
+    matchMedia('(prefers-reduced-motion: reduce)'));
   view.unlock = archive.unlock;
   const districtAt = city.id === 'seoul' ? argosDistrict(frame) : undefined;
   const sillim = city.id === 'seoul' ? frame.point(sillimCenter.lng, sillimCenter.lat) : undefined;
@@ -28,7 +51,7 @@ export function openArgos({ field, frame, city, query, position, gunPitch, rando
   let started = false, initialized = false;
   const handlers = {
     place: detail => { checkApproach(); argos.place(detail); },
-    loop: ({ count }) => argos.loop(count),
+    loop: ({ count }) => { argos.loop(count); checkpoint(); },
     'route-selected': detail => argos.routeSelected(detail),
     water: detail => argos.water(detail),
     route: ({ deviationM }) => {
@@ -41,6 +64,8 @@ export function openArgos({ field, frame, city, query, position, gunPitch, rando
   const engagement = () => { if (started) argos.combat('FIRST_ENGAGEMENT'); };
   field.argos = {
     engagement,
+    hit(kind, source) { if (started) impact.hit(field.clock, kind, source); },
+    offset(out) { if (started) impact.offset(field.clock, out); },
     obstruction: () => { if (started) argos.fieldLog(obstruction, true); },
     collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },
     kill(enemy, crushed) {
@@ -65,8 +90,9 @@ export function openArgos({ field, frame, city, query, position, gunPitch, rando
       ]);
       travelled = field.stats.driven;
     },
-    pause() { last = undefined; },
-    stop() { started = false; last = undefined; archive.close(); },
+    checkpoint,
+    pause() { last = undefined; sound.pause(); },
+    stop() { started = false; last = undefined; sound.stop(); archive.close(); checkpoint(); impact.reset(); clearImpact(); },
     step(now, rate = 1) {
       if (!started) return;
       if (last !== undefined) elapsed += (now - last) * rate;
@@ -80,9 +106,12 @@ export function openArgos({ field, frame, city, query, position, gunPitch, rando
       if (districtAt && field.tick % 15 === 0) {
         argos.district(districtAt(position.x, position.z));
       }
+      const wet = field.ford.wet && !field.deckAt(position.x, position.z, position.y + .3);
+      sound.step(wet);
+      impact.finish(field.clock);
       argos.step(elapsed);
     },
-    dispose() { scope.abort(); field.argos = undefined; field.readingArchive = false; },
+    dispose() { sound.stop(); clearImpact(); checkpoint(); scope.abort(); field.argos = undefined; field.readingArchive = false; },
     test: {
       place(id, phase) { emit('place', { id, tier: places.get(id)?.tier, phase }); },
       approachSillim: argos.approachSillim,

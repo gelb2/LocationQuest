@@ -27,6 +27,15 @@ test('차체 앞 좌우 100도에서 가까운 표적을 잡고 직접 조종할
   assert.equal(choose(targetLock(), list, null, false, 'both', Math.PI), behind);
 });
 
+test('앞에 쏠 적이 없을 때만 60m 안까지 따라붙은 뒤쪽 적을 쏘고 앞에 적이 서면 돌아온다', () => {
+  const lock = targetLock(), close = enemy(1, 0, -50), far = enemy(2, 0, -70), ahead = enemy(3, 0, 120);
+  assert.equal(choose(lock, [far]), null);
+  assert.equal(choose(lock, [far, close]), close);
+  assert.equal(choose(lock, [far, close], close), close);
+  assert.equal(choose(lock, [far, close, ahead], close), ahead);
+  assert.equal(choose(lock, [far, close, ahead], ahead), ahead);
+});
+
 test('가림과 더 가까운 적에 관계없이 표적을 유지하고 유효 조건을 잃으면 다시 고른다', () => {
   const lock = targetLock(), ground = enemy(1, 0, 200), air = enemy(2, 0, 20, 'air');
   ground.screenVisible = false; ground.occluded = true;
@@ -282,6 +291,20 @@ test('놓은 표적을 중계하고 있으면 2초가 되기 전에도 새 표�
   gun.begin(0); gun.offer('pod', a, 1); gun.finish();
   gun.begin(.1); gun.offer('main', b, 4);
   assert.equal(gun.finish().target, b);
+});
+
+test('비추는 적이 바뀌면 0.15초 동안 잡음을 내보내고, 창을 처음 열 때는 바로 비춘다', () => {
+  const gun = gunDirector(), a = enemy(1, 0, 0), b = enemy(2, 0, 0);
+  const at = (now, target) => { gun.begin(now); if (target) gun.offer('main', target, 1); gun.finish(target); return gun.switching(); };
+  assert.equal(at(10, a), false);
+  assert.equal(at(11, b), true);
+  assert.equal(at(11.14, b), true);
+  assert.equal(at(11.16, b), false);
+  // 격파 장면을 보여 주다가 다른 적으로 넘어갈 때
+  b.alive = false;
+  assert.equal(at(12), false);
+  assert.equal(gun.view.phase, 'blast');
+  assert.equal(at(12.2, a), true);
 });
 
 test('4순위는 부포 표적부터 비추고 주포 표적만 남아도 창을 연다', () => {

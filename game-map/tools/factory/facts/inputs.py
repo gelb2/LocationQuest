@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+from pathlib import Path
 
 from . import paths
 
@@ -17,18 +18,36 @@ FILES = {
 PATH = paths.OUT / "inputs.json"
 
 
-def digest(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as stream:
-        for block in iter(lambda: stream.read(1 << 24), b""):
-            h.update(block)
-    return h.hexdigest()[:12]
+REGISTRY = Path(__file__).resolve().parents[1] / "sources" / "registry.json"
 
 
-def build():
-    out = {}
-    for name, files in FILES.items():
-        out[name] = {f.name: digest(f) for f in files}
+def source_hashes():
+    """Check the complete digest, including for files with unchanged names, sizes and timestamps."""
+    pinned = {}
+    for group in json.loads(REGISTRY.read_text())["groups"]:
+        pinned.update(group.get("sha256", {}))
+    hashes = {}
+    for files in FILES.values():
+        for file in files:
+            name = file.relative_to(paths.CACHE).as_posix()
+            with file.open("rb") as stream:
+                actual = hashlib.file_digest(stream, "sha256").hexdigest()
+            if pinned.get(name) != actual:
+                raise ValueError("원본 판본 불일치 " + name)
+            hashes[name] = actual
+    return hashes
+
+
+def snapshot():
+    hashes = source_hashes()
+    return {group: {f.name: hashes[f.relative_to(paths.CACHE).as_posix()][:12] for f in files}
+            for group, files in FILES.items()}
+
+
+def build(before=None):
+    out = snapshot()
+    if before is not None and out != before:
+        raise ValueError("건물 대조표 자료를 준비하는 동안 원본이 바뀌었습니다.")
     paths.OUT.mkdir(parents=True, exist_ok=True)
     temporary = PATH.with_name(f"{PATH.name}.{os.getpid()}.part")
     try:
@@ -40,8 +59,12 @@ def build():
 
 
 def load():
-    if PATH.exists():
-        recorded = json.loads(PATH.read_text())
-        if all(set(recorded.get(key, {})) == {path.name for path in files} for key, files in FILES.items()):
-            return recorded
-    return build()
+    # Replacing the receipt here would label old lookup tables as products of a new source edition.
+    expected = snapshot()
+    if not PATH.is_file() or json.loads(PATH.read_text()) != expected:
+        raise ValueError("대조표의 원본 판본이 바뀌었거나 준비 기록이 없습니다. python -m facts prepare를 실행하세요.")
+    return expected
+
+
+if __name__ == "__main__":
+    print(json.dumps(load(), ensure_ascii=False))

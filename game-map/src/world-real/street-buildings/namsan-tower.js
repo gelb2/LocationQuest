@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { Parts, partsMaterial } from '../parts.js';
 import { lofted, seeded, turnedProfile } from '../mesh-utils.js';
-import { plaza, plazaRoof } from './namsan-tower-plaza.js';
+import { drain } from '../steps.js';
+import { plazaRoof, plazaSteps } from './namsan-tower-plaza.js';
 
 // OSM relation 16474080, EPSG:5186. Model coordinates are metres relative to the shaft.
 export const towerSite = [198958.1, 550191.7];
@@ -259,17 +260,49 @@ export function drawRelay(parts, { point, baseY }, x, y, z) {
   beam(parts, at(0, 54, 0), at(0, 60, 0), .36, red);
 }
 
-export function namsanTowerMeshes(group, plan, ground, detail) {
-  const { x, z } = plan, y = plan.base ?? ground(x, z), parts = new Parts();
-  if (plan.item) plaza(parts, plan.item.ring.map(([px, pz]) => [px - x, pz - z]), (u, v) => ground(x + u, z + v) - y);
-  const { start, flood } = shaft(parts);
+let body;
+/** 탑 몸통은 어디에 세워도 같다. 로딩 때 먼 배경이 만든 것을 가까운 모형이 다시 쓴다. */
+function towerBody() {
+  if (body) return body;
+  const parts = new Parts(), { flood } = shaft(parts);
   observatory(parts);
   mast(parts);
-  if (plan.relay) drawRelay(parts, plan.relay, x, y, z);
-  const mesh = new THREE.Mesh(parts.build().translate(x, y, z), partsMaterial('N Seoul Tower', detail, [1, -500, 0]));
+  body = { index: Uint32Array.from(parts.index), flood };
+  for (const name of streams) body[name] = Float32Array.from(parts[name]);
+  return body;
+}
+const streams = ['position', 'normal', 'color', 'finish'];
+
+/** 광장, 몸통, 중계소를 이 순서로 한 도형에 잇는다. */
+function joined(before, after) {
+  const tower = towerBody(), geometry = new THREE.BufferGeometry();
+  for (const name of streams) {
+    const all = new Float32Array(before[name].length + tower[name].length + after[name].length);
+    all.set(before[name]);
+    all.set(tower[name], before[name].length);
+    all.set(after[name], before[name].length + tower[name].length);
+    geometry.setAttribute(name, new THREE.BufferAttribute(all, 3));
+  }
+  const count = geometry.attributes.position.count, index = new (count > 65535 ? Uint32Array : Uint16Array)(before.index.length + tower.index.length + after.index.length);
+  let at = 0, base = 0;
+  for (const part of [before, tower, after]) {
+    for (let i = 0; i < part.index.length; i++) index[at++] = part.index[i] + base;
+    base += part.position.length / 3;
+  }
+  return geometry.setIndex(new THREE.BufferAttribute(index, 1));
+}
+
+export const namsanTowerMeshes = (...args) => drain(namsanTowerSteps(...args));
+
+export function* namsanTowerSteps(group, plan, ground, detail) {
+  const { x, z } = plan, y = plan.base ?? ground(x, z), parts = new Parts(), relay = new Parts();
+  if (plan.item) yield* plazaSteps(parts, plan.item.ring.map(([px, pz]) => [px - x, pz - z]), (u, v) => ground(x + u, z + v) - y);
+  if (plan.relay) drawRelay(relay, plan.relay, x, y, z);
+  yield;
+  const mesh = new THREE.Mesh(joined(parts, relay).translate(x, y, z), partsMaterial('N Seoul Tower', detail, [1, -500, 0]));
   // Dusk and night share the window switch. Only the night profile has a blue key light.
   const light = new Float32Array(mesh.geometry.attributes.position.count);
-  light.set(flood, start / 3);
+  light.set(towerBody().flood, parts.position.length / 3);
   mesh.geometry.setAttribute('shaftLight', new THREE.BufferAttribute(light, 1));
   const night = { value: 0 }, compile = mesh.material.onBeforeCompile;
   mesh.material.onBeforeCompile = (shader, renderer) => {

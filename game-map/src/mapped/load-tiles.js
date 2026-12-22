@@ -1,4 +1,5 @@
 // 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
+import { mapBuffers } from './buffer-pool.js';
 import { restoreCoordinates } from './coordinate-stream.js';
 import { withParkPlots } from './namsan-parks.js';
 import { fetchChecked, fetchLayer, readJson, sha256 } from './load-scene.js';
@@ -33,6 +34,8 @@ export async function loadTile(base, index, id, { fetcher = fetch, signal, hash 
     const file = compact ? packedKey + '.bin' : digest.slice(0, 12) + '.json';
     const layer = await fetchLayer(prefix + file, fetcher, signal, size, packedLayers);
     const bytes = compact ? restoreCoordinates(layer, size) : layer;
+    // 좌표를 푼 뒤 원본 압축본은 칸에 남고, 임시 바이트만 놓는다.
+    if (compact) mapBuffers.give(layer.buffer);
     if (bytes.byteLength !== size || await hash(bytes) !== digest) throw new Error('지도 조각의 해시가 목록과 다릅니다.');
     return [name, bytes];
   }));

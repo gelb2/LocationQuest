@@ -1,3 +1,13 @@
+// 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { mapBuffers } from './mapped/buffer-pool.js';
+
+// 건물 가림과 합친 전차의 재질·그림자 값은 한 면의 세 정점에서 같다.
+// Metal에서 마지막 정점의 값을 읽기 위해 매번 임시 인덱스를 만드는 일을 피한다.
+export function useFirstVertex(gl) {
+  const vertex = gl.getExtension('WEBGL_provoking_vertex');
+  vertex?.provokingVertexWEBGL(vertex.FIRST_VERTEX_CONVENTION_WEBGL);
+}
+
 export function sceneLifetime() {
   const disposers = [];
   let closed = false;
@@ -25,16 +35,22 @@ export function sceneLifetime() {
 export function sceneResources(scene) {
   const ownedMaterials = new Set();
   const externalMaterials = new Set();
+  const textures = new Set();
   function useMaterials(materials) {
     for (const material of materials.flat()) ownedMaterials.add(material);
   }
+  // Material.clone()은 userData 속 텍스처를 JSON으로 복사한다. 설명만 남은 객체에는 GPU 자원이 없다.
+  function useTextures(values) {
+    for (const texture of values) if (texture?.isTexture) textures.add(texture);
+  }
   return {
     useMaterials,
+    useTextures,
     externalMaterial(material) {
       externalMaterials.add(material);
     },
     release() {
-      const geometries = new Set(), textures = new Set(), skeletons = new Set();
+      const geometries = new Set(), skeletons = new Set();
       scene.traverse(object => {
         if (object.skeleton) skeletons.add(object.skeleton);
         if (object.geometry) geometries.add(object.geometry);
@@ -43,8 +59,8 @@ export function sceneResources(scene) {
       });
       for (const material of ownedMaterials) {
         if (externalMaterials.has(material)) continue;
-        for (const texture of material.userData.extraTextures ?? []) textures.add(texture);
-        for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+        useTextures(material.userData.extraTextures ?? []);
+        useTextures(Object.values(material));
         material.dispose();
       }
       for (const texture of textures) texture.dispose();
@@ -52,18 +68,25 @@ export function sceneResources(scene) {
       for (const skeleton of skeletons) skeleton.dispose();
       ownedMaterials.clear();
       externalMaterials.clear();
+      textures.clear();
     },
   };
 }
 
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-function dropArray() { this.array = null; }
+function dropArray() {
+  mapBuffers.recycle(this.array);
+  this.array = null;
+}
 
 function dropPicture(texture) {
   const { image } = texture;
   if (!image) return;
   // A texture still waiting for its picture keeps asking.
-  if (image.data) image.data = null;
+  if (image.data) {
+    mapBuffers.recycle(image.data);
+    image.data = null;
+  }
   // A compressed texture's bytes are in its mipmaps.
   else if (texture.isCompressedTexture && texture.mipmaps?.length) texture.mipmaps = [];
   else if (typeof image.close === 'function') image.close();

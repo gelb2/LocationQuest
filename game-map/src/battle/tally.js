@@ -23,6 +23,7 @@ export function wireTally(world) {
   field.onHit = (shot, { hitPlayer, directHitEnemy, directHitBuilding, hitGround }) => {
     const on = hitPlayer ? '탱크' : directHitEnemy ? '적' : directHitBuilding ? (directHitBuilding.isDeck ? '다리' : '건물') : hitGround ? '땅' : '소멸';
     add(s.hits[shot.kind] ??= {}, on);
+    if (hitPlayer) field.argos?.hit(shot.kind, shot.owner?.kind);
     if (hitPlayer || directHitEnemy) field.argos?.engagement();
     if (on !== '소멸') field.strike(directHitBuilding && !directHitBuilding.isDeck ? '건물' : directHitEnemy || hitPlayer ? '차량' : '땅', directHitBuilding && !directHitBuilding.isDeck ? field.outward(directHitBuilding, shot.grp.position) : undefined, directHitBuilding);
     if (shot.kind === 'main' && on !== '소멸') field.knock(shot.grp.position.x, shot.grp.position.z, 7);
@@ -76,13 +77,21 @@ export function makePilot(random) {
   // ── 누가 모는가 ──
   // 이동 키와 화면 조종 원판만 조종을 가져온다. 발사·조준·시점은 조종을 바꾸지 않는다.
   let locked = false, resumed = -Infinity, manual = false;
-  try { locked = localStorage.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
+  try { locked = field.records.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
   const manualSteer = manualSteering(locked);
   field.driveLocked = () => manualSteer.locked;
+  const saveLock = on => {
+    try { field.records.confirm(keepKey, on ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
+  };
+  field.startAutomaticDrive = () => {
+    if (manualSteer.locked) saveLock(false);
+    manualSteer.startAutomatic();
+    manual = false;
+  };
   field.lockDrive = on => {
     if (on === manualSteer.locked) return;
     manualSteer.lock(on, field.clock);
-    try { localStorage.setItem(keepKey, on ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
+    saveLock(on);
   };
   const navigation = navigationPilot(), handInput = { throttle: 0, steer: 0 }, pilotInput = { ...handInput };
   field.driven = () => manual;
@@ -141,21 +150,21 @@ export function makePilot(random) {
     const wide = field.reached(tour.kind), kind = wide ? tour.kind : 'civil';
     const found = wide ?? field.reached(kind);
     if (!found) { openGround(x, z); return; }
-    const { nodes, cost } = found;
+    const { at: spots, cost } = found;
     if (tour.stops?.length) {
       const [gx, gz] = tour.stops[0];
       if (Math.hypot(gx - x, gz - z) < 30) { tour.stops.shift(); return; }
       let best = -1, least = Infinity;
-      for (let i = 0; i < nodes.length; i++) if (cost[i] < 1e9) { const d = Math.hypot(nodes[i][0] - gx, nodes[i][1] - gz); if (d < least) { least = d; best = i; } }
+      for (let i = 0; i < cost.length; i++) if (cost[i] < 1e9) { const d = Math.hypot(spots[i * 3] - gx, spots[i * 3 + 1] - gz); if (d < least) { least = d; best = i; } }
       // 닿을 수 있는 가장 가까운 길목까지 왔으면 다음 곳으로 간다.
-      if (best < 0 || Math.hypot(nodes[best][0] - x, nodes[best][1] - z) < 14) { tour.stops.shift(); return; }
+      if (best < 0 || Math.hypot(spots[best * 3] - x, spots[best * 3 + 1] - z) < 14) { tour.stops.shift(); return; }
       path = field.routeTo(kind, best)?.points ?? null;
       at = 1;
       return;
     }
     // 폭 9m 이상 도로망에서 150~480m 떨어진 교차점을 씨앗으로 고른다.
     const far = [];
-    for (let i = 0; i < nodes.length; i++) { const d = Math.hypot(nodes[i][0] - x, nodes[i][1] - z); if (d > 150 && d < 480 && cost[i] < 900) far.push(i); }
+    for (let i = 0; i < cost.length; i++) { const d = Math.hypot(spots[i * 3] - x, spots[i * 3 + 1] - z); if (d > 150 && d < 480 && cost[i] < 900) far.push(i); }
     // 지금 가던 쪽으로 이어지는 길을 고른다. 조종을 넘겨받은 자리와 길을 다시 이은 때에는 더 많이 견준다. 돌아서거나 멈칫하지 않는다.
     let least = Infinity;
     for (let i = far.length ? onward || field.clock - resumed < 1 ? 24 : 5 : 0; i > 0; i--) {
@@ -167,7 +176,7 @@ export function makePilot(random) {
     if (!path) {
       let farthest = 14, end = -1;
       for (let i = 0; i < cost.length; i++) if (cost[i] < 900) {
-        const d = Math.hypot(nodes[i][0] - x, nodes[i][1] - z);
+        const d = Math.hypot(spots[i * 3] - x, spots[i * 3 + 1] - z);
         if (d > farthest) { end = i; farthest = d; }
       }
       if (end >= 0) { path = field.routeTo(kind, end)?.points; at = 1; }

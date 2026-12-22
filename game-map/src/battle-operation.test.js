@@ -6,10 +6,35 @@ import { gunzipSync } from 'node:zlib';
 import { argosPlans } from './battle/argos-plans.js';
 import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { decodeRoads } from './battle/navigation-data.js';
-import { defaultOrigin, operationClock, operationLog, operationStart, operationStops, presetsFromStart, readOperation, restoreStops, saveOperation, stopToRoad } from './battle/operation-plan.js';
+import { defaultOrigin, operationClock, operationLog, operationStart, operationStops, packStops, presetsFromStart, readOperation, restoreStops, saveOperation, stopToRoad, unpackStops } from './battle/operation-plan.js';
 import { argosRun } from './battle/argos-run.js';
 import { createArgos } from './battle/argos/state.js';
-import { epsg5186 } from './mapped/tile-index.js';
+
+test('화면 복구 때 지난 출발점을 다시 넣지 않고 지도 원점에 맞춰 남은 핀을 옮긴다', () => {
+  const stop = { id: 'sillim_dong', at: [80, 100] };
+  const pins = [{ name: '경유지', at: [110, 170] }, stop];
+  const saved = JSON.parse(JSON.stringify(packStops(pins, [90, 180])));
+  const final = { id: stop.id, at: [-10, -80] };
+  const presets = new Map([[final.id, final]]);
+  assert.deepEqual(unpackStops(saved, presets, [0, 0]), [{ name: '경유지', at: [20, -10] }, final]);
+  assert.deepEqual(packStops([stop], [90, 180]), ['sillim_dong']);
+});
+
+test('정차 중 화면을 복구하면 다음 출발에 필요한 기록을 열되 같은 방문을 두 번 세지 않는다', () => {
+  const first = { id: 'euljiro_3ga', at: [10, 10], tier: 'CORE', radiusM: 10 };
+  const events = [];
+  const run = argosRun([first], null, (_, e) => events.push(e.phase));
+  run.progress.visits[first.id] = 2;
+  run.resume([first.id], first, true);
+  run.update(10, 10, 5000, first, true, true, false, true);
+  run.update(10, 10, 9000, first, true, true, false, true);
+  assert.equal(run.progress.visits[first.id], 2);
+  assert.deepEqual(events, ['enter', 'scanned']);
+  run.update(100, 10, 11000, first, false, false, false, false);
+  assert.equal(run.scanned(first.id), false);
+});
+import { epsg5186, tileFrame } from './mapped/tile-index.js';
+import { landingArea } from './world-real/flyover.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type:'json' };
 
 const fixture = argosPlans({ point(lon, lat) {
@@ -22,9 +47,30 @@ function storage() {
   return { getItem: key => values.get(key), setItem: (key,value) => values.set(key,value), removeItem: key => values.delete(key) };
 }
 
-test('을지로와 홍대에서 시작하는 세 길의 경유지와 실제 도로 거리가 다르다', () => {
+let network;
+function cityRoads() {
   const file = new URL('../public/cities/seoul/navigation/roads.bin.gz', import.meta.url);
-  const net = cityGraph(decodeRoads(gunzipSync(readFileSync(file))));
+  return network ??= cityGraph(decodeRoads(gunzipSync(readFileSync(file))));
+}
+
+test('열두 출발점을 도로에 맞춘 뒤 320m 이내 지도를 빠짐없이 예약한다', () => {
+  const frame = tileFrame(index, 'yongsan');
+  assert.equal(fixture.candidates.length, 12);
+  for (const origin of fixture.candidates) {
+    const at = roadOrigin(cityRoads(), origin.at);
+    const { at: [x, z] } = operationStart({ origin: { at } }, index, 'yongsan');
+    const expected = Object.keys(index.tiles).filter(id => {
+      const [cx, cz] = frame.middle(id);
+      return Math.hypot(Math.max(0, Math.abs(cx - x) - 480), Math.max(0, Math.abs(cz - z) - 480)) <= 320;
+    });
+    const ids = landingArea(frame, { x, z });
+    assert.equal(ids[0], frame.at(x, z), origin.id);
+    assert.deepEqual(ids.toSorted(), expected.toSorted(), origin.id);
+  }
+});
+
+test('을지로와 홍대에서 시작하는 세 길의 경유지와 실제 도로 거리가 다르다', () => {
+  const net = cityRoads();
   const trip = origin => presetsFromStart(fixture, origin).map(plan => {
     assert.equal(plan.stops.at(-1), fixture.final);
     assert(!plan.stops.includes(origin));
@@ -81,4 +127,17 @@ test('이전 출발점과 경로를 읽고 처음부터를 고르면 방문만 �
   assert.equal(argos.state.visited.size,0);
   assert.equal(argos.state.loops,2);
   assert(argos.state.chapters.has(4));
+});
+
+test('입력이 없어 을지로 중간 길로 시작해도 직접 정한 출발점과 경로는 덮지 않는다', () => {
+  const store = storage();
+  const auto = { origin: defaultOrigin(fixture), plan: 'middle', stops: ['sillim_dong'], automatic: true };
+  saveOperation(store, auto);
+  assert.equal(readOperation(store).plan, 'middle');
+  const chosen = { origin: hongdae, plan: 'long', stops: ['euljiro_3ga', 'sillim_dong'] };
+  saveOperation(store, chosen);
+  saveOperation(store, auto);
+  assert.deepEqual(readOperation(store).stops, chosen.stops);
+  assert.equal(readOperation(store).origin.id, hongdae.id);
+  assert.doesNotMatch(operationLog({ origin: hongdae, names: ['신림동'] }).join(''), /NaN|undefined/);
 });

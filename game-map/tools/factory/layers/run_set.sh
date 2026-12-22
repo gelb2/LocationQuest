@@ -13,8 +13,8 @@ F=${LQ_FACTORY:-$HOME/Git/ProjectGameDev-Hub/LocationQuest/game-map/.terrain-cac
 export LQ_BASE_TILES=$base LQ_TILES=$block LQ_RAW=$F/layers/raw-$name LQ_PARCELS=$parcels
 cd "$here"
 step() { [[ ",${LQ_STEPS:-collect,ingest,build,track,assemble}," == *",$1,"* ]]; }
-step collect && bash "$HEAVY" compute "$PY" collect_raw.py
-step ingest && bash "$HEAVY" compute "$PY" ingest.py
-step build && bash "$HEAVY" compute "$PY" build_layers.py --all --jobs "$jobs"
-step track && bash "$HEAVY" compute "$PY" track_reads.py "${FACTORY_RUN:-$(date +%Y%m%d-%H%M)-layers-$name}"
-step assemble && bash "$HEAVY" compute "$PY" assemble_tiles.py "$F/layers-set/$name/tiles"
+if step collect; then bash "$HEAVY" compute "$PY" collect_raw.py; fi
+if step ingest; then bash "$HEAVY" compute "$PY" ingest.py; fi
+if step build; then bash "$HEAVY" compute "$PY" build_layers.py --all --jobs "$jobs"; fi
+if step track; then bash "$HEAVY" compute "$PY" track_reads.py "${FACTORY_RUN:-$(date +%Y%m%d-%H%M)-layers-$name}"; fi
+if step assemble; then bash "$HEAVY" compute "$PY" assemble_tiles.py "$F/layers-set/$name/tiles"; fi

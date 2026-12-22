@@ -12,21 +12,27 @@ export function unitShadows(renderer, sun, units) {
   scene.matrixWorldAutoUpdate = false;
   // 부모를 바꾸지 않고 같은 물체를 그리는 장면이다.
   scene.children = [units];
-  let still, stale = true, busy = false;
-
-  const copyOf = map => {
-    const { width, height } = map, depth = map.depthTexture;
-    const made = new THREE.WebGLRenderTarget(width, height, { format: THREE.RedFormat });
-    made.depthTexture = Object.assign(new THREE.DepthTexture(width, height, depth.type), { format: depth.format });
-    renderer.initRenderTarget(made);
-    return made;
-  };
+  // 조명 해상도 변경 때도 같은 전투용 깊이 사본과 카메라를 쓴다.
+  const still = new THREE.WebGLRenderTarget(1, 1, { format: THREE.RedFormat });
+  still.depthTexture = new THREE.DepthTexture(1, 1);
+  const warmCamera = new THREE.Camera(), warmScene = new THREE.Scene();
+  warmCamera.layers.enable(castLayer);
+  warmCamera.layers.enable(castManyLayer);
+  let ready = false, stale = true, busy = false;
   const frame = new THREE.OrthographicCamera();
   function compose(redrawn) {
     const { map, camera } = sun.shadow;
     if (!map) return;
-    if (still?.width !== map.width) { still?.dispose(); still = undefined; }
-    if (!still) { if (!redrawn) return; still = copyOf(map); }
+    if (!ready || still.width !== map.width || still.height !== map.height ||
+        still.depthTexture.type !== map.depthTexture.type || still.depthTexture.format !== map.depthTexture.format) {
+      if (!redrawn) { ready = false; return; }
+      if (ready && still.width === map.width && still.height === map.height) still.dispose();
+      still.setSize(map.width, map.height);
+      still.depthTexture.type = map.depthTexture.type;
+      still.depthTexture.format = map.depthTexture.format;
+      renderer.initRenderTarget(still);
+      ready = true;
+    }
     const target = renderer.getRenderTarget(), { autoClear } = renderer;
     if (redrawn) renderer.copyTextureToTexture(map.depthTexture, still.depthTexture);
     else renderer.copyTextureToTexture(still.depthTexture, map.depthTexture);
@@ -56,13 +62,11 @@ export function unitShadows(renderer, sun, units) {
   };
   return {
     warm(picture) {
-      const camera = new THREE.Camera();
-      camera.layers.enable(castLayer); camera.layers.enable(castManyLayer);
-      const pass = unitWarm(renderer, new THREE.Scene(), sun.shadow.map ?? picture, camera);
+      const pass = unitWarm(renderer, warmScene, sun.shadow.map ?? picture, warmCamera);
       return { ...pass, material: mesh => passes[mesh.isInstancedMesh ? 1 : 0].material };
     },
     /** 전투 물체가 움직였다. 다음 그림에서 그림자를 다시 얹는다. */
     moved() { stale = true; },
-    dispose() { shadowMap.render = draw; still?.dispose(); for (const { material } of passes) material.dispose(); },
+    dispose() { shadowMap.render = draw; still.dispose(); for (const { material } of passes) material.dispose(); },
   };
 }

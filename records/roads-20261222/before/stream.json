@@ -1,0 +1,3210 @@
+{
+ "expected": 89,
+ "results": [
+  {
+   "key": "-20_-2",
+   "ms": 6001,
+   "sha256": "58d89657b66b11a260e446e24b9bfc42dcd9d3fca51419e0055c8962ac28dabb",
+   "camera": [
+    -1065.337999999997,
+    145.49438333333333,
+    -6562.199000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 149053,
+    "pavement": 65071,
+    "cycleway": 6052,
+    "added": 0,
+    "anchor": [
+     -147.21,
+     89.62
+    ]
+   },
+   "buildings": 817,
+   "facade": 816,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 193,
+   "surfaces": 0,
+   "trees": 845,
+   "drawn": {
+    "wall": 20,
+    "detail": 96,
+    "roadMeshes": 2,
+    "tree": 1944
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-19_-2",
+   "ms": 492,
+   "sha256": "21f9fa6e63c2a8386bfcf98082211acaa6e14f8181fa8370287a7a5efff23abc",
+   "camera": [
+    -138.00799999999697,
+    152.09448333333333,
+    -6358.289000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 145418,
+    "pavement": 91974,
+    "cycleway": 3205,
+    "added": 0,
+    "anchor": [
+     -179.88,
+     293.53
+    ]
+   },
+   "buildings": 758,
+   "facade": 758,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 203,
+   "surfaces": 0,
+   "trees": 789,
+   "drawn": {
+    "wall": 18,
+    "detail": 16,
+    "roadMeshes": 1,
+    "tree": 2017
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-18_-2",
+   "ms": 479,
+   "sha256": "3c13bd3b84e282ce56fa01b61f90f7f3b0333bf802473f501d44a39162dacdbb",
+   "camera": [
+    1167.842000000003,
+    155.09120000000001,
+    -7074.819000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 162433,
+    "pavement": 61859,
+    "cycleway": 4945,
+    "added": 0,
+    "anchor": [
+     165.97,
+     -423
+    ]
+   },
+   "buildings": 1976,
+   "facade": 1975,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 351,
+   "surfaces": 0,
+   "trees": 472,
+   "drawn": {
+    "wall": 18,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 2487
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-17_-2",
+   "ms": 3159,
+   "sha256": "fd177a5a5dfea59b9607d443aed5245a5b94f71304fc6b363497d047ffe0e68c",
+   "camera": [
+    1819.902000000003,
+    176.06916666666666,
+    -6479.279000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 125985,
+    "pavement": 42315,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -141.97,
+     172.54
+    ]
+   },
+   "buildings": 1096,
+   "facade": 1095,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 454,
+   "surfaces": 0,
+   "trees": 484,
+   "drawn": {
+    "wall": 22,
+    "detail": 140,
+    "roadMeshes": 1,
+    "tree": 3568
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-16_-2",
+   "ms": 545,
+   "sha256": "b8c16b9082323d1aca32a6e9c76aa3b75a159a53cf398d6afca58b8ffaafd4e4",
+   "camera": [
+    3189.712000000003,
+    267.67079166666684,
+    -6401.669000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 36701,
+    "pavement": 49336,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     267.84,
+     250.15
+    ]
+   },
+   "buildings": 568,
+   "facade": 559,
+   "kept": 9,
+   "uncovered": 0,
+   "roads": 520,
+   "surfaces": 0,
+   "trees": 36,
+   "drawn": {
+    "wall": 9,
+    "detail": 3,
+    "roadMeshes": 1,
+    "tree": 10263
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-12_-1",
+   "ms": 4025,
+   "sha256": "2a2c903173df480e896c3d16c12b6ce93c23e07469a954aba79cab1a820d6e74",
+   "camera": [
+    6590.262000000003,
+    186.21654999999998,
+    -5280.889000000017
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 246360,
+    "pavement": 124958,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -171.61,
+     410.93
+    ]
+   },
+   "buildings": 2397,
+   "facade": 1743,
+   "kept": 654,
+   "uncovered": 0,
+   "roads": 541,
+   "surfaces": 0,
+   "trees": 1274,
+   "drawn": {
+    "wall": 44,
+    "detail": 89,
+    "roadMeshes": 2,
+    "tree": 1825
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-16_-1",
+   "ms": 3094,
+   "sha256": "9de8c06d73c34e8c19a843a49e1fe5cba767f7be5d357bab5cc50837d790d636",
+   "camera": [
+    3121.802000000003,
+    251.362525,
+    -6019.359000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 106908,
+    "pavement": 54757,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     199.93,
+     -327.54
+    ]
+   },
+   "buildings": 1388,
+   "facade": 1367,
+   "kept": 21,
+   "uncovered": 0,
+   "roads": 387,
+   "surfaces": 0,
+   "trees": 305,
+   "drawn": {
+    "wall": 53,
+    "detail": 93,
+    "roadMeshes": 2,
+    "tree": 2175
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-17_-1",
+   "ms": 388,
+   "sha256": "2135c8fee0b46695a03abfc89931de82960d5942575adcbd8ebb1cd384b302a4",
+   "camera": [
+    2409.5920000000033,
+    163.0224,
+    -5410.889000000017
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 149876,
+    "pavement": 88315,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     447.72,
+     280.93
+    ]
+   },
+   "buildings": 994,
+   "facade": 989,
+   "kept": 5,
+   "uncovered": 0,
+   "roads": 1291,
+   "surfaces": 0,
+   "trees": 2174,
+   "drawn": {
+    "wall": 52,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 3634
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-18_-1",
+   "ms": 3075,
+   "sha256": "17fd10ec4fc551159e56c230d18cc743425f9e319d9b6a9698a643f968f34d67",
+   "camera": [
+    1227.322000000003,
+    151.979725,
+    -5559.099000000017
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 247066,
+    "pavement": 76561,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     225.45,
+     132.72
+    ]
+   },
+   "buildings": 2618,
+   "facade": 2612,
+   "kept": 6,
+   "uncovered": 0,
+   "roads": 634,
+   "surfaces": 0,
+   "trees": 946,
+   "drawn": {
+    "wall": 51,
+    "detail": 179,
+    "roadMeshes": 1,
+    "tree": 1329
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-19_-1",
+   "ms": 440,
+   "sha256": "ece6721264b2e778e6130033ef01fe3a2e1734c5257f41e4a7c29886c5ba63d1",
+   "camera": [
+    32.37200000000303,
+    148.13493333333332,
+    -6104.749000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 188744,
+    "pavement": 76323,
+    "cycleway": 3622,
+    "added": 0,
+    "anchor": [
+     -9.5,
+     -412.93
+    ]
+   },
+   "buildings": 1958,
+   "facade": 1955,
+   "kept": 3,
+   "uncovered": 0,
+   "roads": 352,
+   "surfaces": 0,
+   "trees": 777,
+   "drawn": {
+    "wall": 28,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 1584
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_-1",
+   "ms": 3819,
+   "sha256": "f50bf39fddbc4b57fa87f58a3a5261b9d6989041f495d499bbc7ced9efb4d73e",
+   "camera": [
+    -1055.737999999997,
+    145.85725,
+    -6000.669000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 197856,
+    "pavement": 63119,
+    "cycleway": 11121,
+    "added": 0,
+    "anchor": [
+     -137.61,
+     -308.85
+    ]
+   },
+   "buildings": 1572,
+   "facade": 1570,
+   "kept": 2,
+   "uncovered": 0,
+   "roads": 340,
+   "surfaces": 0,
+   "trees": 662,
+   "drawn": {
+    "wall": 16,
+    "detail": 110,
+    "roadMeshes": 2,
+    "tree": 1350
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_0",
+   "ms": 490,
+   "sha256": "a3562579710efc03982f350b2c3177bee05c81e4f279e7fbb0c96014fa9c5a4f",
+   "camera": [
+    -1226.957999999997,
+    146.4623666666667,
+    -4483.459000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 202686,
+    "pavement": 74861,
+    "cycleway": 3570,
+    "added": 0,
+    "anchor": [
+     -308.83,
+     248.36
+    ]
+   },
+   "buildings": 2686,
+   "facade": 2685,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 368,
+   "surfaces": 0,
+   "trees": 668,
+   "drawn": {
+    "wall": 13,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 888
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-19_0",
+   "ms": 3125,
+   "sha256": "04e8d9d8cfe4645c8426ec9f656e73d633b18373f756047b362a2360cf7cad08",
+   "camera": [
+    157.53200000000302,
+    153,
+    -4364.699000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 203950,
+    "pavement": 95454,
+    "cycleway": 724,
+    "added": 0,
+    "anchor": [
+     115.66,
+     367.12
+    ]
+   },
+   "buildings": 2209,
+   "facade": 2205,
+   "kept": 4,
+   "uncovered": 0,
+   "roads": 354,
+   "surfaces": 0,
+   "trees": 1037,
+   "drawn": {
+    "wall": 22,
+    "detail": 97,
+    "roadMeshes": 1,
+    "tree": 1145
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-18_0",
+   "ms": 1552,
+   "sha256": "c7eaa8b88a658cf6ee90fe35a6a1cab2cc7fd178256245827c4ae2f963613963",
+   "camera": [
+    1359.762000000003,
+    200.4345416666667,
+    -4368.849000000017
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 202644,
+    "pavement": 96141,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     357.89,
+     362.97
+    ]
+   },
+   "buildings": 1979,
+   "facade": 1950,
+   "kept": 29,
+   "uncovered": 0,
+   "roads": 475,
+   "surfaces": 0,
+   "trees": 771,
+   "drawn": {
+    "wall": 32,
+    "detail": 21,
+    "roadMeshes": 1,
+    "tree": 1239
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-17_0",
+   "ms": 1901,
+   "sha256": "fa0d8d320e0b7557e386add53b23a152c60e7db7f9576e313c88e01aacbb5ff1",
+   "camera": [
+    1493.392000000003,
+    190.61233333333337,
+    -4471.259000000017
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 224709,
+    "pavement": 95644,
+    "cycleway": 78,
+    "added": 0,
+    "anchor": [
+     -468.48,
+     260.56
+    ]
+   },
+   "buildings": 2564,
+   "facade": 2460,
+   "kept": 104,
+   "uncovered": 0,
+   "roads": 828,
+   "surfaces": 0,
+   "trees": 1186,
+   "drawn": {
+    "wall": 36,
+    "detail": 61,
+    "roadMeshes": 1,
+    "tree": 2216
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-16_0",
+   "ms": 601,
+   "sha256": "30806ff3d63269009b18a482a2f84238661c04b15e84de7a656b75b25b600142",
+   "camera": [
+    3091.732000000003,
+    193.22035000000002,
+    -4534.449000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 155134,
+    "pavement": 105745,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     169.86,
+     197.37
+    ]
+   },
+   "buildings": 2689,
+   "facade": 2581,
+   "kept": 108,
+   "uncovered": 0,
+   "roads": 422,
+   "surfaces": 0,
+   "trees": 736,
+   "drawn": {
+    "wall": 25,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 1639
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-15_0",
+   "ms": 3392,
+   "sha256": "0c91299b5c7074e1cda6be14f929b76d30c414324297ecba5a189472e58c8a73",
+   "camera": [
+    4090.302000000003,
+    177.86219166666666,
+    -4416.869000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 199498,
+    "pavement": 104664,
+    "cycleway": 46,
+    "added": 0,
+    "anchor": [
+     208.43,
+     314.95
+    ]
+   },
+   "buildings": 3409,
+   "facade": 3226,
+   "kept": 183,
+   "uncovered": 0,
+   "roads": 510,
+   "surfaces": 0,
+   "trees": 846,
+   "drawn": {
+    "wall": 19,
+    "detail": 77,
+    "roadMeshes": 1,
+    "tree": 1336
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-14_0",
+   "ms": 2439,
+   "sha256": "d85342f417443bad98620c42a96ea844e2905565f94abfbd69342f0a3d1a7c87",
+   "camera": [
+    5155.742000000003,
+    162.3234,
+    -4825.979000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 204063,
+    "pavement": 100706,
+    "cycleway": 92,
+    "added": 0,
+    "anchor": [
+     313.87,
+     -94.16
+    ]
+   },
+   "buildings": 2378,
+   "facade": 2046,
+   "kept": 332,
+   "uncovered": 0,
+   "roads": 391,
+   "surfaces": 0,
+   "trees": 719,
+   "drawn": {
+    "wall": 32,
+    "detail": 67,
+    "roadMeshes": 2,
+    "tree": 1040
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-13_0",
+   "ms": 2482,
+   "sha256": "1e4c3eb39c1ade58c46cdfc25f408369e25d2a1b67e666cd852539446715f171",
+   "camera": [
+    6098.722000000003,
+    225.55841666666674,
+    -4798.099000000017
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 168964,
+    "pavement": 92856,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     296.85,
+     -66.28
+    ]
+   },
+   "buildings": 1851,
+   "facade": 1499,
+   "kept": 352,
+   "uncovered": 0,
+   "roads": 358,
+   "surfaces": 0,
+   "trees": 710,
+   "drawn": {
+    "wall": 31,
+    "detail": 57,
+    "roadMeshes": 2,
+    "tree": 4247
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-12_0",
+   "ms": 1614,
+   "sha256": "774182203c86f35c23525bce52c1cb597ca0a7c1e92cdca08b1aba55aba9aa89",
+   "camera": [
+    7076.882000000003,
+    244.38980833333324,
+    -4487.499000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 61451,
+    "pavement": 38272,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     315.01,
+     244.32
+    ]
+   },
+   "buildings": 482,
+   "facade": 424,
+   "kept": 58,
+   "uncovered": 0,
+   "roads": 212,
+   "surfaces": 0,
+   "trees": 274,
+   "drawn": {
+    "wall": 16,
+    "detail": 15,
+    "roadMeshes": 1,
+    "tree": 12108
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-11_0",
+   "ms": 1206,
+   "sha256": "8c6390e2368995fe868d61bae668171cfba80dfac4dbff5e4a09d53cf97b5dae",
+   "camera": [
+    7340.692000000003,
+    225.04289999999986,
+    -4618.419000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 94512,
+    "pavement": 39832,
+    "cycleway": 937,
+    "added": 0,
+    "anchor": [
+     -381.18,
+     113.4
+    ]
+   },
+   "buildings": 942,
+   "facade": 916,
+   "kept": 26,
+   "uncovered": 0,
+   "roads": 338,
+   "surfaces": 0,
+   "trees": 158,
+   "drawn": {
+    "wall": 22,
+    "detail": 40,
+    "roadMeshes": 1,
+    "tree": 5621
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-10_1",
+   "ms": 439,
+   "sha256": "40e4d799be8af67e826cc0a1b07a9ea207c358765675c6b078a64d72d0adfd6c",
+   "camera": [
+    8647.012000000002,
+    205.66277500000012,
+    -3707.1090000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 123957,
+    "pavement": 63954,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -34.86,
+     64.71
+    ]
+   },
+   "buildings": 900,
+   "facade": 898,
+   "kept": 2,
+   "uncovered": 0,
+   "roads": 370,
+   "surfaces": 0,
+   "trees": 379,
+   "drawn": {
+    "wall": 18,
+    "detail": 12,
+    "roadMeshes": 1,
+    "tree": 3709
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-11_1",
+   "ms": 446,
+   "sha256": "e3cfccb36313310f8e18c0e9bc6df07901ca4288d0f891372392574b93a73b6c",
+   "camera": [
+    7387.352000000003,
+    312.5816666666668,
+    -3902.219000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 94568,
+    "pavement": 53576,
+    "cycleway": 1428,
+    "added": 0,
+    "anchor": [
+     -334.52,
+     -130.4
+    ]
+   },
+   "buildings": 458,
+   "facade": 455,
+   "kept": 3,
+   "uncovered": 0,
+   "roads": 375,
+   "surfaces": 0,
+   "trees": 304,
+   "drawn": {
+    "wall": 11,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 9960
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-12_1",
+   "ms": 2758,
+   "sha256": "58719932801cd04493262ac45a1492ab9a15e129e6947b4cc49f29c404976431",
+   "camera": [
+    6790.182000000003,
+    252.43852500000003,
+    -3743.3090000000175
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 94706,
+    "pavement": 44184,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     28.31,
+     28.51
+    ]
+   },
+   "buildings": 875,
+   "facade": 872,
+   "kept": 3,
+   "uncovered": 0,
+   "roads": 226,
+   "surfaces": 0,
+   "trees": 464,
+   "drawn": {
+    "wall": 10,
+    "detail": 36,
+    "roadMeshes": 1,
+    "tree": 10868
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-13_1",
+   "ms": 331,
+   "sha256": "98fdac88f10bfe2e4491c541051d1df68bc9a2538e1b76cdaf86a7e22e6cb94d",
+   "camera": [
+    6249.882000000003,
+    268.9589083333335,
+    -4152.589000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 172837,
+    "pavement": 26932,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     448.01,
+     -380.77
+    ]
+   },
+   "buildings": 2600,
+   "facade": 2345,
+   "kept": 255,
+   "uncovered": 0,
+   "roads": 303,
+   "surfaces": 0,
+   "trees": 590,
+   "drawn": {
+    "wall": 17,
+    "detail": 44,
+    "roadMeshes": 2,
+    "tree": 2128
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-14_1",
+   "ms": 3707,
+   "sha256": "f210ee0600ab997683dd9b6d00fa22ea35749620b55c3bc01f48b495a4f5712d",
+   "camera": [
+    4978.062000000003,
+    157.74044166666667,
+    -4070.3090000000175
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 203826,
+    "pavement": 50635,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     136.19,
+     -298.49
+    ]
+   },
+   "buildings": 2844,
+   "facade": 2305,
+   "kept": 539,
+   "uncovered": 0,
+   "roads": 344,
+   "surfaces": 0,
+   "trees": 407,
+   "drawn": {
+    "wall": 26,
+    "detail": 120,
+    "roadMeshes": 1,
+    "tree": 638
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-15_1",
+   "ms": 437,
+   "sha256": "134270d7dba9d27a958a1f3cf436a4e8940c8b0c888da70a71453b70a235ee00",
+   "camera": [
+    3985.862000000003,
+    173.92929166666664,
+    -3968.1090000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 197004,
+    "pavement": 67428,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     103.99,
+     -196.29
+    ]
+   },
+   "buildings": 2322,
+   "facade": 2101,
+   "kept": 221,
+   "uncovered": 0,
+   "roads": 452,
+   "surfaces": 0,
+   "trees": 866,
+   "drawn": {
+    "wall": 13,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 1721
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-16_1",
+   "ms": 2271,
+   "sha256": "dece2459099330a91759779e7b0bf5d91b98ddac04e84acf868118e91be2b079",
+   "camera": [
+    3203.792000000003,
+    146.22066666666666,
+    -3450.659000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 203081,
+    "pavement": 83404,
+    "cycleway": 1546,
+    "added": 0,
+    "anchor": [
+     281.92,
+     321.16
+    ]
+   },
+   "buildings": 1414,
+   "facade": 1277,
+   "kept": 137,
+   "uncovered": 0,
+   "roads": 570,
+   "surfaces": 0,
+   "trees": 903,
+   "drawn": {
+    "wall": 27,
+    "detail": 90,
+    "roadMeshes": 1,
+    "tree": 1342
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-17_1",
+   "ms": 608,
+   "sha256": "b2a1a2b0c0ad9be0c43f2e6d929f9b97c9333dcf9aef87dc48a9773fa61cfb5c",
+   "camera": [
+    1733.2520000000031,
+    145.7864333333333,
+    -3300.5190000000175
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 223995,
+    "pavement": 106210,
+    "cycleway": 1900,
+    "added": 0,
+    "anchor": [
+     -228.62,
+     471.3
+    ]
+   },
+   "buildings": 1754,
+   "facade": 1742,
+   "kept": 12,
+   "uncovered": 0,
+   "roads": 516,
+   "surfaces": 0,
+   "trees": 1199,
+   "drawn": {
+    "wall": 22,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 1525
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-18_1",
+   "ms": 2775,
+   "sha256": "11ba3a1e12bb5636d3b2ad36fae042bc5ee6deab1036d732762bf5036fa06e8c",
+   "camera": [
+    1268.792000000003,
+    156.52434999999994,
+    -4054.4690000000173
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 152080,
+    "pavement": 76772,
+    "cycleway": 3423,
+    "added": 0,
+    "anchor": [
+     266.92,
+     -282.65
+    ]
+   },
+   "buildings": 1185,
+   "facade": 1168,
+   "kept": 17,
+   "uncovered": 0,
+   "roads": 353,
+   "surfaces": 0,
+   "trees": 604,
+   "drawn": {
+    "wall": 19,
+    "detail": 71,
+    "roadMeshes": 2,
+    "tree": 1227
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-19_1",
+   "ms": 527,
+   "sha256": "5c32d10497ada676bdf70edf940cffd21a7e589fe7b70074231d74a172acb640",
+   "camera": [
+    -220.40799999999695,
+    148,
+    -4037.709000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 149295,
+    "pavement": 68830,
+    "cycleway": 4050,
+    "added": 0,
+    "anchor": [
+     -262.28,
+     -265.89
+    ]
+   },
+   "buildings": 1478,
+   "facade": 1472,
+   "kept": 6,
+   "uncovered": 0,
+   "roads": 308,
+   "surfaces": 0,
+   "trees": 604,
+   "drawn": {
+    "wall": 17,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 1109
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_1",
+   "ms": 3033,
+   "sha256": "cb91074a34194104f80a7a563884520e6488899b960e9148053d480a777f5614",
+   "camera": [
+    -887.847999999997,
+    147.8207,
+    -4161.399000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 63134,
+    "pavement": 13479,
+    "cycleway": 1021,
+    "added": 0,
+    "anchor": [
+     30.28,
+     -389.58
+    ]
+   },
+   "buildings": 174,
+   "facade": 173,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 110,
+   "surfaces": 0,
+   "trees": 285,
+   "drawn": {
+    "wall": 11,
+    "detail": 66,
+    "roadMeshes": 2,
+    "tree": 989
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-20_2",
+   "ms": 554,
+   "sha256": "211e6c9907f1c98bfb9adbeed1f21dbae0c13ec9ef833e36f5332c080108bb4f",
+   "camera": [
+    -694.1879999999969,
+    146.92329999999998,
+    -2617.7790000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 187921,
+    "pavement": 51073,
+    "cycleway": 3911,
+    "added": 0,
+    "anchor": [
+     223.94,
+     194.04
+    ]
+   },
+   "buildings": 518,
+   "facade": 499,
+   "kept": 19,
+   "uncovered": 0,
+   "roads": 206,
+   "surfaces": 0,
+   "trees": 388,
+   "drawn": {
+    "wall": 11,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 1694
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-19_2",
+   "ms": 3723,
+   "sha256": "878f8fe9c59e215c2219a01c9d6f5b7a00277d05b2c13e8ad505e54121a259df",
+   "camera": [
+    56.54200000000303,
+    146.67258333333334,
+    -2421.1490000000176
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 30049,
+    "pavement": 18407,
+    "cycleway": 5501,
+    "added": 0,
+    "anchor": [
+     14.67,
+     390.67
+    ]
+   },
+   "buildings": 50,
+   "facade": 50,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 76,
+   "surfaces": 0,
+   "trees": 158,
+   "drawn": {
+    "wall": 5,
+    "detail": 29,
+    "roadMeshes": 2,
+    "tree": 834
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-17_2",
+   "ms": 747,
+   "sha256": "7a1a3d10241e5c8faed4846e53e01401fb5454b0d7610b633f2a58146ee192c7",
+   "camera": [
+    2279.392000000003,
+    143.0054,
+    -3225.3390000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 29992,
+    "pavement": 6646,
+    "cycleway": 3605,
+    "added": 0,
+    "anchor": [
+     317.52,
+     -413.52
+    ]
+   },
+   "buildings": 93,
+   "facade": 89,
+   "kept": 4,
+   "uncovered": 0,
+   "roads": 46,
+   "surfaces": 0,
+   "trees": 142,
+   "drawn": {
+    "wall": 9,
+    "detail": 8,
+    "roadMeshes": 2,
+    "tree": 425
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-16_2",
+   "ms": 2240,
+   "sha256": "975445af0fade5467bbb305068520399a344dc03c0cbd721894e387706d93066",
+   "camera": [
+    2693.842000000003,
+    143,
+    -3165.8190000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 188290,
+    "pavement": 59483,
+    "cycleway": 4318,
+    "added": 0,
+    "anchor": [
+     -228.03,
+     -354
+    ]
+   },
+   "buildings": 1278,
+   "facade": 1200,
+   "kept": 78,
+   "uncovered": 0,
+   "roads": 330,
+   "surfaces": 0,
+   "trees": 688,
+   "drawn": {
+    "wall": 24,
+    "detail": 138,
+    "roadMeshes": 2,
+    "tree": 1342
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-15_2",
+   "ms": 578,
+   "sha256": "393265c3de93d2863c9b5b3f6c740a9d3f1869923fe55249031c28dc732b5dbf",
+   "camera": [
+    4183.162000000003,
+    149.00513333333333,
+    -3171.1490000000176
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 211015,
+    "pavement": 69058,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     301.29,
+     -359.33
+    ]
+   },
+   "buildings": 2581,
+   "facade": 2332,
+   "kept": 249,
+   "uncovered": 0,
+   "roads": 359,
+   "surfaces": 0,
+   "trees": 684,
+   "drawn": {
+    "wall": 11,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 999
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-14_2",
+   "ms": 2465,
+   "sha256": "2bc1610f11e9ab5782fb9dbf00506960980fe6a4d99a8446ca80790486f2892e",
+   "camera": [
+    4999.812000000003,
+    148,
+    -3035.4190000000176
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 177636,
+    "pavement": 88713,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     157.94,
+     -223.6
+    ]
+   },
+   "buildings": 1873,
+   "facade": 1478,
+   "kept": 395,
+   "uncovered": 0,
+   "roads": 246,
+   "surfaces": 0,
+   "trees": 661,
+   "drawn": {
+    "wall": 37,
+    "detail": 118,
+    "roadMeshes": 2,
+    "tree": 1139
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-13_2",
+   "ms": 433,
+   "sha256": "7a3ebcd1044fbf5dfc47fa3766047f93aceb1ebd088db6e8ec215046576b6ae0",
+   "camera": [
+    5598.982000000003,
+    153.12426666666667,
+    -2532.8590000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 120899,
+    "pavement": 27624,
+    "cycleway": 3409,
+    "added": 0,
+    "anchor": [
+     -202.89,
+     278.96
+    ]
+   },
+   "buildings": 650,
+   "facade": 601,
+   "kept": 49,
+   "uncovered": 0,
+   "roads": 339,
+   "surfaces": 0,
+   "trees": 161,
+   "drawn": {
+    "wall": 13,
+    "detail": 7,
+    "roadMeshes": 2,
+    "tree": 768
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-12_2",
+   "ms": 438,
+   "sha256": "6a41331ba5e03c8718b11da5a7c92a508a9274823ac60129adcadb1695a73c18",
+   "camera": [
+    6650.222000000003,
+    177.01392499999994,
+    -3146.9990000000175
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 197086,
+    "pavement": 68330,
+    "cycleway": 829,
+    "added": 0,
+    "anchor": [
+     -111.65,
+     -335.18
+    ]
+   },
+   "buildings": 2680,
+   "facade": 2612,
+   "kept": 68,
+   "uncovered": 0,
+   "roads": 403,
+   "surfaces": 0,
+   "trees": 409,
+   "drawn": {
+    "wall": 15,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 775
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-11_2",
+   "ms": 2853,
+   "sha256": "6059c95f74dc2e76db084488e64531769ff7ce7c4dffe6f8a5eb5d6ca60df2b2",
+   "camera": [
+    7558.882000000003,
+    179.42947499999997,
+    -2434.3990000000176
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 163815,
+    "pavement": 70623,
+    "cycleway": 1619,
+    "added": 0,
+    "anchor": [
+     -162.99,
+     377.42
+    ]
+   },
+   "buildings": 1332,
+   "facade": 1323,
+   "kept": 9,
+   "uncovered": 0,
+   "roads": 318,
+   "surfaces": 0,
+   "trees": 522,
+   "drawn": {
+    "wall": 31,
+    "detail": 101,
+    "roadMeshes": 2,
+    "tree": 1627
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-10_2",
+   "ms": 388,
+   "sha256": "bd0a1a848908b477a690df3e4cbb49864060d90876ae055792562107235ac309",
+   "camera": [
+    8474.872000000003,
+    179.4844,
+    -2778.3390000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 116023,
+    "pavement": 45845,
+    "cycleway": 2809,
+    "added": 0,
+    "anchor": [
+     -207,
+     33.48
+    ]
+   },
+   "buildings": 669,
+   "facade": 669,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 167,
+   "surfaces": 0,
+   "trees": 210,
+   "drawn": {
+    "wall": 14,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 2325
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-9_2",
+   "ms": 2652,
+   "sha256": "96753398bb1f64ac929ca6a92b7cd702811410880e7d43d42f72b77e4accd9ce",
+   "camera": [
+    9842.982000000004,
+    145.60395833333345,
+    -2425.6890000000176
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 32173,
+    "pavement": 9357,
+    "cycleway": 2480,
+    "added": 0,
+    "anchor": [
+     201.11,
+     386.13
+    ]
+   },
+   "buildings": 12,
+   "facade": 12,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 36,
+   "surfaces": 0,
+   "trees": 113,
+   "drawn": {
+    "wall": 5,
+    "detail": 42,
+    "roadMeshes": 2,
+    "tree": 345
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-8_2",
+   "ms": 2744,
+   "sha256": "fb224c636511b8df40954e20337991a10bb3704b3e1f1afa7acad65f50d82242",
+   "camera": [
+    10797.002000000002,
+    148.3537333333333,
+    -3163.579000000018
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 76626,
+    "pavement": 12448,
+    "cycleway": 5479,
+    "added": 0,
+    "anchor": [
+     195.13,
+     -351.76
+    ]
+   },
+   "buildings": 19,
+   "facade": 19,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 57,
+   "surfaces": 0,
+   "trees": 152,
+   "drawn": {
+    "wall": 4,
+    "detail": 139,
+    "roadMeshes": 2,
+    "tree": 954
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-5_3",
+   "ms": 3727,
+   "sha256": "244dc5a2699786420dbc010bcbe5af666b509585aacb9836a5460a2ad9fb4d24",
+   "camera": [
+    13840.322000000004,
+    148,
+    -2200.9390000000176
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 80202,
+    "pavement": 44366,
+    "cycleway": 6950,
+    "added": 0,
+    "anchor": [
+     358.45,
+     -349.12
+    ]
+   },
+   "buildings": 277,
+   "facade": 276,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 151,
+   "surfaces": 0,
+   "trees": 69,
+   "drawn": {
+    "wall": 9,
+    "detail": 100,
+    "roadMeshes": 2,
+    "tree": 314
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-6_3",
+   "ms": 2399,
+   "sha256": "ab33a7418a67412321f3fd6779b1b7baa35fc80c9b1a282dc4e72a6d7205036f",
+   "camera": [
+    12298.322000000004,
+    140.94363333333325,
+    -1813.7090000000178
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 81823,
+    "pavement": 38227,
+    "cycleway": 5577,
+    "added": 0,
+    "anchor": [
+     -223.55,
+     38.11
+    ]
+   },
+   "buildings": 177,
+   "facade": 177,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 102,
+   "surfaces": 0,
+   "trees": 207,
+   "drawn": {
+    "wall": 11,
+    "detail": 155,
+    "roadMeshes": 2,
+    "tree": 556
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-7_3",
+   "ms": 2004,
+   "sha256": "dda3ddc244bb9bd0bbe2e3aa214ea23f1852938870f9ee83e33988a73d46f73f",
+   "camera": [
+    11633.982000000004,
+    143.5234499999999,
+    -2028.9090000000178
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 151940,
+    "pavement": 78199,
+    "cycleway": 3531,
+    "added": 0,
+    "anchor": [
+     72.11,
+     -177.09
+    ]
+   },
+   "buildings": 654,
+   "facade": 654,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 132,
+   "surfaces": 0,
+   "trees": 780,
+   "drawn": {
+    "wall": 19,
+    "detail": 122,
+    "roadMeshes": 1,
+    "tree": 1391
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-8_3",
+   "ms": 387,
+   "sha256": "611df9eb8d851fe75c3dca9add19b2bfadb429a33a83be5778d3108dd7b4a9b1",
+   "camera": [
+    10299.232000000004,
+    153,
+    -2270.9890000000178
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 206359,
+    "pavement": 97198,
+    "cycleway": 1160,
+    "added": 0,
+    "anchor": [
+     -302.64,
+     -419.17
+    ]
+   },
+   "buildings": 808,
+   "facade": 808,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 244,
+   "surfaces": 0,
+   "trees": 525,
+   "drawn": {
+    "wall": 18,
+    "detail": 11,
+    "roadMeshes": 1,
+    "tree": 849
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-9_3",
+   "ms": 3925,
+   "sha256": "a120b5a1e5784e41716632b5bfc7d4bb47a8f0a88e0f2fe4b96e3a066cb20439",
+   "camera": [
+    9743.482000000004,
+    150.20511666666667,
+    -1615.9390000000176
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 172300,
+    "pavement": 93624,
+    "cycleway": 4356,
+    "added": 0,
+    "anchor": [
+     101.61,
+     235.88
+    ]
+   },
+   "buildings": 282,
+   "facade": 282,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 315,
+   "surfaces": 0,
+   "trees": 572,
+   "drawn": {
+    "wall": 14,
+    "detail": 95,
+    "roadMeshes": 2,
+    "tree": 1097
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-10_3",
+   "ms": 418,
+   "sha256": "d508869bfb9fa1334cfcd4191d82fa4baf3e549003620674adc29720c20d479d",
+   "camera": [
+    8602.102000000003,
+    170.07417500000005,
+    -2229.2690000000175
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 81488,
+    "pavement": 19770,
+    "cycleway": 5690,
+    "added": 0,
+    "anchor": [
+     -79.77,
+     -377.45
+    ]
+   },
+   "buildings": 304,
+   "facade": 297,
+   "kept": 7,
+   "uncovered": 0,
+   "roads": 90,
+   "surfaces": 0,
+   "trees": 200,
+   "drawn": {
+    "wall": 10,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 252
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-11_3",
+   "ms": 287,
+   "sha256": "e555248da12b5ce6bde941598ab52a8841efd80d5b51c2c929b1dfed01239a9b",
+   "camera": [
+    7917.342000000003,
+    194.2429916666666,
+    -1970.8290000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 99443,
+    "pavement": 43818,
+    "cycleway": 1929,
+    "added": 0,
+    "anchor": [
+     195.47,
+     -119.01
+    ]
+   },
+   "buildings": 4176,
+   "facade": 4116,
+   "kept": 60,
+   "uncovered": 0,
+   "roads": 126,
+   "surfaces": 0,
+   "trees": 227,
+   "drawn": {
+    "wall": 15,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 425
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-12_3",
+   "ms": 2702,
+   "sha256": "07030a5978e60092f91b6433dc60a2464ab0544549871bdd3fec58267ef413e6",
+   "camera": [
+    7141.3920000000035,
+    169.87558333333337,
+    -1557.6390000000176
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 126375,
+    "pavement": 37942,
+    "cycleway": 380,
+    "added": 0,
+    "anchor": [
+     379.52,
+     294.18
+    ]
+   },
+   "buildings": 953,
+   "facade": 940,
+   "kept": 13,
+   "uncovered": 0,
+   "roads": 229,
+   "surfaces": 0,
+   "trees": 349,
+   "drawn": {
+    "wall": 16,
+    "detail": 37,
+    "roadMeshes": 1,
+    "tree": 1800
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-13_3",
+   "ms": 756,
+   "sha256": "9d62c1190084f6ac63c73a540972d1fde02a1a436eed514ce40fb3230d1d3dcb",
+   "camera": [
+    5893.252000000003,
+    148.16895,
+    -1447.4790000000178
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 83186,
+    "pavement": 2779,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     91.38,
+     404.34
+    ]
+   },
+   "buildings": 369,
+   "facade": 364,
+   "kept": 5,
+   "uncovered": 0,
+   "roads": 184,
+   "surfaces": 0,
+   "trees": 0,
+   "drawn": {
+    "wall": 11,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 1085
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-14_3",
+   "ms": 461,
+   "sha256": "4e6f8d6a54be25835f51b822a8445684a65653730e0b621cd80921420f086316",
+   "camera": [
+    4654.352000000003,
+    145.96659166666666,
+    -1494.5890000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 142215,
+    "pavement": 87737,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -187.52,
+     357.23
+    ]
+   },
+   "buildings": 1082,
+   "facade": 1000,
+   "kept": 82,
+   "uncovered": 0,
+   "roads": 244,
+   "surfaces": 0,
+   "trees": 468,
+   "drawn": {
+    "wall": 40,
+    "detail": 0,
+    "roadMeshes": 1,
+    "tree": 977
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-15_3",
+   "ms": 3305,
+   "sha256": "a75c145d768a998732fd323bce9fc740e905d2deaa894f63e52d5f5af896a805",
+   "camera": [
+    3829.332000000003,
+    148,
+    -1897.3490000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 123773,
+    "pavement": 73339,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -52.54,
+     -45.53
+    ]
+   },
+   "buildings": 908,
+   "facade": 791,
+   "kept": 117,
+   "uncovered": 0,
+   "roads": 184,
+   "surfaces": 0,
+   "trees": 304,
+   "drawn": {
+    "wall": 20,
+    "detail": 19,
+    "roadMeshes": 2,
+    "tree": 975
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-16_3",
+   "ms": 415,
+   "sha256": "96d37ca9cdb37b4d06d9a296528488f5fbfcaab72980f659436c52a5e8fbad3d",
+   "camera": [
+    3303.422000000003,
+    148,
+    -2176.5490000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 21334,
+    "pavement": 15332,
+    "cycleway": 2683,
+    "added": 0,
+    "anchor": [
+     381.55,
+     -324.73
+    ]
+   },
+   "buildings": 49,
+   "facade": 45,
+   "kept": 4,
+   "uncovered": 0,
+   "roads": 42,
+   "surfaces": 0,
+   "trees": 59,
+   "drawn": {
+    "wall": 9,
+    "detail": 7,
+    "roadMeshes": 1,
+    "tree": 248
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-11_4",
+   "ms": 480,
+   "sha256": "6fe46f7739c2c1a27a7267647c7b917bcd4cbf71ac5c7bd6448509188fa83f10",
+   "camera": [
+    7337.082000000003,
+    152.65514166666668,
+    -995.0490000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 41968,
+    "pavement": 15045,
+    "cycleway": 4146,
+    "added": 0,
+    "anchor": [
+     -384.79,
+     -103.23
+    ]
+   },
+   "buildings": 376,
+   "facade": 365,
+   "kept": 11,
+   "uncovered": 0,
+   "roads": 59,
+   "surfaces": 0,
+   "trees": 21,
+   "drawn": {
+    "wall": 9,
+    "detail": 5,
+    "roadMeshes": 1,
+    "tree": 132
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-10_4",
+   "ms": 2620,
+   "sha256": "d2a2acca21330ab007e7ba9db50a0c2adfa118d34dbc865f154257546fa81d47",
+   "camera": [
+    9058.172000000002,
+    148.01789166666666,
+    -950.9490000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 185835,
+    "pavement": 130538,
+    "cycleway": 5371,
+    "added": 0,
+    "anchor": [
+     376.3,
+     -59.13
+    ]
+   },
+   "buildings": 320,
+   "facade": 320,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 213,
+   "surfaces": 0,
+   "trees": 670,
+   "drawn": {
+    "wall": 12,
+    "detail": 134,
+    "roadMeshes": 2,
+    "tree": 1444
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-9_4",
+   "ms": 1453,
+   "sha256": "1ce4c48e4acc54a9e9ea4d62b575fb2f0cc7fc89b9cd37f303cce70177fc15bb",
+   "camera": [
+    9198.042000000003,
+    153,
+    -750.9790000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 233311,
+    "pavement": 94237,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -443.83,
+     140.84
+    ]
+   },
+   "buildings": 1638,
+   "facade": 1638,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 385,
+   "surfaces": 0,
+   "trees": 578,
+   "drawn": {
+    "wall": 27,
+    "detail": 110,
+    "roadMeshes": 2,
+    "tree": 812
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-8_4",
+   "ms": 539,
+   "sha256": "cad297c01fa5afeda421582cae2d7e410e5ac86feb381b262289a6e04af4d1a9",
+   "camera": [
+    10437.882000000003,
+    160.1303,
+    -1046.4490000000178
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 217405,
+    "pavement": 87039,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -163.99,
+     -154.63
+    ]
+   },
+   "buildings": 1540,
+   "facade": 1539,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 249,
+   "surfaces": 0,
+   "trees": 582,
+   "drawn": {
+    "wall": 19,
+    "detail": 18,
+    "roadMeshes": 0,
+    "tree": 752
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-7_4",
+   "ms": 2627,
+   "sha256": "0dd2045b31be5082f0584a741020d5f367e192144f5e707cbd30a94fee6e1f24",
+   "camera": [
+    12000.302000000003,
+    170.5087166666667,
+    -644.9490000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 187942,
+    "pavement": 91901,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     438.43,
+     246.87
+    ]
+   },
+   "buildings": 1211,
+   "facade": 1211,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 239,
+   "surfaces": 0,
+   "trees": 686,
+   "drawn": {
+    "wall": 26,
+    "detail": 55,
+    "roadMeshes": 1,
+    "tree": 1057
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-6_4",
+   "ms": 2322,
+   "sha256": "f469b103089e3abb9299aacd249e2c9972db92c82c1e767fec972cb39351723a",
+   "camera": [
+    12735.832000000002,
+    173.65260833333332,
+    -687.5690000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 168940,
+    "pavement": 81451,
+    "cycleway": 819,
+    "added": 0,
+    "anchor": [
+     213.96,
+     204.25
+    ]
+   },
+   "buildings": 746,
+   "facade": 739,
+   "kept": 7,
+   "uncovered": 0,
+   "roads": 172,
+   "surfaces": 0,
+   "trees": 629,
+   "drawn": {
+    "wall": 17,
+    "detail": 68,
+    "roadMeshes": 1,
+    "tree": 2180
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-5_4",
+   "ms": 2015,
+   "sha256": "3c5144f66f512c199b9da9338bd2b81f0b07d4a2d3423ea0d1d8033b7e05e9f4",
+   "camera": [
+    13720.282000000003,
+    152.20114999999998,
+    -541.7790000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 90871,
+    "pavement": 40343,
+    "cycleway": 7858,
+    "added": 0,
+    "anchor": [
+     238.41,
+     350.04
+    ]
+   },
+   "buildings": 231,
+   "facade": 230,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 104,
+   "surfaces": 0,
+   "trees": 180,
+   "drawn": {
+    "wall": 9,
+    "detail": 62,
+    "roadMeshes": 2,
+    "tree": 1709
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-5_5",
+   "ms": 1543,
+   "sha256": "0de68b7fce7261e482d6e7af76e612c9a7d9238b2ddf6afe3f1dfc08d36be836",
+   "camera": [
+    13765.912000000004,
+    151.7234250000001,
+    -173.4490000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 140035,
+    "pavement": 89434,
+    "cycleway": 7592,
+    "added": 0,
+    "anchor": [
+     284.04,
+     -241.63
+    ]
+   },
+   "buildings": 370,
+   "facade": 352,
+   "kept": 18,
+   "uncovered": 0,
+   "roads": 212,
+   "surfaces": 0,
+   "trees": 570,
+   "drawn": {
+    "wall": 21,
+    "detail": 59,
+    "roadMeshes": 2,
+    "tree": 1389
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-6_5",
+   "ms": 380,
+   "sha256": "47aa0f0e43ee54bacf5b99089a27cd96a98dca7e0fc78e2b4b01f9d46de491d4",
+   "camera": [
+    12122.482000000004,
+    171.88187499999998,
+    -182.3790000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 162160,
+    "pavement": 106443,
+    "cycleway": 360,
+    "added": 0,
+    "anchor": [
+     -399.39,
+     -250.56
+    ]
+   },
+   "buildings": 983,
+   "facade": 958,
+   "kept": 25,
+   "uncovered": 0,
+   "roads": 222,
+   "surfaces": 0,
+   "trees": 685,
+   "drawn": {
+    "wall": 16,
+    "detail": 14,
+    "roadMeshes": 2,
+    "tree": 1920
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-7_5",
+   "ms": 2049,
+   "sha256": "f6ed11ced79e15f297762f23fc64e9df7f9f7c10e2d3250d3e7993e26ef95c80",
+   "camera": [
+    11603.572000000004,
+    184.30957500000005,
+    -324.4490000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 142463,
+    "pavement": 78261,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     41.7,
+     -392.63
+    ]
+   },
+   "buildings": 1419,
+   "facade": 1415,
+   "kept": 4,
+   "uncovered": 0,
+   "roads": 196,
+   "surfaces": 0,
+   "trees": 401,
+   "drawn": {
+    "wall": 12,
+    "detail": 105,
+    "roadMeshes": 1,
+    "tree": 2980
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-8_5",
+   "ms": 298,
+   "sha256": "b6d2d9d18f89d45a5d5161324c2a0316701fa3f91b049b9cdc115a58b3885c9c",
+   "camera": [
+    10869.902000000004,
+    196.4831583333334,
+    -315.1990000000177
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 214463,
+    "pavement": 86582,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     268.03,
+     -383.38
+    ]
+   },
+   "buildings": 1554,
+   "facade": 1554,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 271,
+   "surfaces": 0,
+   "trees": 605,
+   "drawn": {
+    "wall": 17,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 793
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-9_5",
+   "ms": 2109,
+   "sha256": "f06fffa0a0a15a17193a5ddf6011e8d72e21bbf3e73a5cd488d2c6633e9625c1",
+   "camera": [
+    9857.452000000003,
+    172.6165,
+    -244.47900000001772
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 213536,
+    "pavement": 70901,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     215.58,
+     -312.66
+    ]
+   },
+   "buildings": 1909,
+   "facade": 1909,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 317,
+   "surfaces": 0,
+   "trees": 295,
+   "drawn": {
+    "wall": 18,
+    "detail": 107,
+    "roadMeshes": 1,
+    "tree": 438
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-10_5",
+   "ms": 434,
+   "sha256": "f49b7347d260164b2f1df1dcb29e4fc4d55ab51333e6540408cfbb1af7778388",
+   "camera": [
+    8559.682000000003,
+    147.82819166666667,
+    376.8309999999823
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 178295,
+    "pavement": 105547,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -122.19,
+     308.65
+    ]
+   },
+   "buildings": 674,
+   "facade": 674,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 221,
+   "surfaces": 0,
+   "trees": 800,
+   "drawn": {
+    "wall": 15,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 1758
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-11_5",
+   "ms": 4094,
+   "sha256": "4730dd4ec5684c5800be1f95d8df37a873eeff902123c6b24ff4f18ec6c2461b",
+   "camera": [
+    7435.122000000003,
+    147.89706666666666,
+    265.60099999998226
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 133611,
+    "pavement": 92450,
+    "cycleway": 6464,
+    "added": 0,
+    "anchor": [
+     -286.75,
+     197.42
+    ]
+   },
+   "buildings": 156,
+   "facade": 156,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 176,
+   "surfaces": 0,
+   "trees": 518,
+   "drawn": {
+    "wall": 16,
+    "detail": 114,
+    "roadMeshes": 1,
+    "tree": 1447
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-11_6",
+   "ms": 2044,
+   "sha256": "b3d5c3017cc4dc3ca4baddd4dd75852180df0745d82f3e827fdc2c05261265f7",
+   "camera": [
+    7920.472000000003,
+    153.242,
+    1217.8809999999824
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 162292,
+    "pavement": 89163,
+    "cycleway": 4103,
+    "added": 0,
+    "anchor": [
+     198.6,
+     189.7
+    ]
+   },
+   "buildings": 367,
+   "facade": 367,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 321,
+   "surfaces": 0,
+   "trees": 431,
+   "drawn": {
+    "wall": 28,
+    "detail": 95,
+    "roadMeshes": 2,
+    "tree": 1437
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-10_6",
+   "ms": 1755,
+   "sha256": "fb8fcfa4a134539c98e6b62be8ab58b2f8da3059163ac36cec25631bac3d11cb",
+   "camera": [
+    8491.492000000004,
+    147.99295833333332,
+    658.1109999999824
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 143615,
+    "pavement": 88138,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -190.38,
+     -370.07
+    ]
+   },
+   "buildings": 399,
+   "facade": 399,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 220,
+   "surfaces": 0,
+   "trees": 516,
+   "drawn": {
+    "wall": 21,
+    "detail": 79,
+    "roadMeshes": 2,
+    "tree": 1876
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-9_6",
+   "ms": 301,
+   "sha256": "6229cef64eec085e5d4504fe3451a6beb9322d880a4f52da5875fa8404bba527",
+   "camera": [
+    9284.542000000003,
+    148.468625,
+    1168.4009999999823
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 205393,
+    "pavement": 109330,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -357.33,
+     140.22
+    ]
+   },
+   "buildings": 1282,
+   "facade": 1279,
+   "kept": 3,
+   "uncovered": 0,
+   "roads": 345,
+   "surfaces": 0,
+   "trees": 399,
+   "drawn": {
+    "wall": 24,
+    "detail": 67,
+    "roadMeshes": 1,
+    "tree": 823
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-8_6",
+   "ms": 2393,
+   "sha256": "e8f9162174efa5a9218421c15f62763bf9c07ccf92516910857a45b93d481de2",
+   "camera": [
+    10849.822000000004,
+    178.64225000000002,
+    1341.5309999999822
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 209177,
+    "pavement": 79720,
+    "cycleway": 987,
+    "added": 0,
+    "anchor": [
+     247.95,
+     313.35
+    ]
+   },
+   "buildings": 1418,
+   "facade": 1418,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 304,
+   "surfaces": 0,
+   "trees": 659,
+   "drawn": {
+    "wall": 19,
+    "detail": 84,
+    "roadMeshes": 1,
+    "tree": 912
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-7_6",
+   "ms": 2491,
+   "sha256": "0ba8da97f45846225246e8d7e1c9314852c7233191357bc392c9931864a37be4",
+   "camera": [
+    11640.092000000002,
+    168.40531666666666,
+    1068.5809999999824
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 192192,
+    "pavement": 85746,
+    "cycleway": 810,
+    "added": 0,
+    "anchor": [
+     78.22,
+     40.4
+    ]
+   },
+   "buildings": 1111,
+   "facade": 1110,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 209,
+   "surfaces": 0,
+   "trees": 751,
+   "drawn": {
+    "wall": 24,
+    "detail": 111,
+    "roadMeshes": 1,
+    "tree": 1133
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-6_6",
+   "ms": 448,
+   "sha256": "bd31302c7eaa5e3ba81dbf1e8f8dcd31a9e8d657984fd72170b161e2b1f40468",
+   "camera": [
+    12826.982000000004,
+    152.8358,
+    1474.3509999999824
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 190550,
+    "pavement": 94458,
+    "cycleway": 4430,
+    "added": 0,
+    "anchor": [
+     305.11,
+     446.17
+    ]
+   },
+   "buildings": 1722,
+   "facade": 1721,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 270,
+   "surfaces": 0,
+   "trees": 810,
+   "drawn": {
+    "wall": 18,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 939
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-5_6",
+   "ms": 2593,
+   "sha256": "939b789c57dc2621eb71bec6013763134f62b9a5d6b9602536db986f677cba0e",
+   "camera": [
+    13607.082000000002,
+    151.18500833333334,
+    775.9609999999823
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 128975,
+    "pavement": 81284,
+    "cycleway": 3435,
+    "added": 0,
+    "anchor": [
+     125.21,
+     -252.22
+    ]
+   },
+   "buildings": 523,
+   "facade": 523,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 140,
+   "surfaces": 0,
+   "trees": 596,
+   "drawn": {
+    "wall": 14,
+    "detail": 79,
+    "roadMeshes": 2,
+    "tree": 1744
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-5_7",
+   "ms": 389,
+   "sha256": "32018cf329eeaaf7841031f5975db0cddb30f2e69508491607005fe3a844d575",
+   "camera": [
+    13703.402000000004,
+    147.03760833333328,
+    2188.1009999999824
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 162480,
+    "pavement": 45543,
+    "cycleway": 9673,
+    "added": 0,
+    "anchor": [
+     221.53,
+     199.92
+    ]
+   },
+   "buildings": 242,
+   "facade": 241,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 210,
+   "surfaces": 0,
+   "trees": 1051,
+   "drawn": {
+    "wall": 12,
+    "detail": 12,
+    "roadMeshes": 0,
+    "tree": 2045
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-6_7",
+   "ms": 2481,
+   "sha256": "7e2971240205334e3405a0df784964b00d796e1a2b2a37da7814f0414b655fa0",
+   "camera": [
+    12661.662000000004,
+    148,
+    2329.110999999982
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 129573,
+    "pavement": 56097,
+    "cycleway": 9752,
+    "added": 0,
+    "anchor": [
+     139.79,
+     340.93
+    ]
+   },
+   "buildings": 534,
+   "facade": 534,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 175,
+   "surfaces": 0,
+   "trees": 695,
+   "drawn": {
+    "wall": 17,
+    "detail": 60,
+    "roadMeshes": 1,
+    "tree": 1777
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-7_7",
+   "ms": 456,
+   "sha256": "88e56a7e307c526123e6ca56d027c32cb68b9340e7616d5d585267621c1d7798",
+   "camera": [
+    11872.962000000003,
+    186.35003333333336,
+    2348.420999999982
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 136432,
+    "pavement": 72653,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     311.09,
+     360.24
+    ]
+   },
+   "buildings": 958,
+   "facade": 958,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 163,
+   "surfaces": 0,
+   "trees": 552,
+   "drawn": {
+    "wall": 14,
+    "detail": 1,
+    "roadMeshes": 0,
+    "tree": 3701
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-8_7",
+   "ms": 2440,
+   "sha256": "798213097b018bc4e3103fe647839e4a4d603c29d8b4acd2c2c2afd0c61dd0cf",
+   "camera": [
+    10696.682000000003,
+    154.49909166666666,
+    2197.0609999999824
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 173945,
+    "pavement": 88409,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     94.81,
+     208.88
+    ]
+   },
+   "buildings": 1548,
+   "facade": 1548,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 218,
+   "surfaces": 0,
+   "trees": 707,
+   "drawn": {
+    "wall": 26,
+    "detail": 128,
+    "roadMeshes": 1,
+    "tree": 937
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-9_7",
+   "ms": 402,
+   "sha256": "dfa02a6d63c0ca6bacd16a6be37295c60733bc3ed2e46d193de86b68320c45fd",
+   "camera": [
+    9900.482000000004,
+    148.10508333333334,
+    1703.8309999999824
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 206353,
+    "pavement": 111323,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     258.61,
+     -284.35
+    ]
+   },
+   "buildings": 604,
+   "facade": 599,
+   "kept": 5,
+   "uncovered": 0,
+   "roads": 472,
+   "surfaces": 0,
+   "trees": 596,
+   "drawn": {
+    "wall": 33,
+    "detail": 0,
+    "roadMeshes": 0,
+    "tree": 1076
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-10_7",
+   "ms": 2515,
+   "sha256": "d1eaf104773c4ceb2e288439b5449774de0837acb36c2575b4486a415ea567e8",
+   "camera": [
+    8275.462000000003,
+    157.66990833333332,
+    2377.2309999999825
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 161922,
+    "pavement": 76832,
+    "cycleway": 785,
+    "added": 0,
+    "anchor": [
+     -406.41,
+     389.05
+    ]
+   },
+   "buildings": 901,
+   "facade": 901,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 195,
+   "surfaces": 0,
+   "trees": 442,
+   "drawn": {
+    "wall": 25,
+    "detail": 83,
+    "roadMeshes": 1,
+    "tree": 1859
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-11_7",
+   "ms": 2144,
+   "sha256": "4ef0100d002903e8c5504d7a5b629331b96d23eda404677654bf4093109f310c",
+   "camera": [
+    7680.622000000003,
+    207.57370833333331,
+    2446.6909999999825
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 112336,
+    "pavement": 63151,
+    "cycleway": 2335,
+    "added": 0,
+    "anchor": [
+     -41.25,
+     458.51
+    ]
+   },
+   "buildings": 567,
+   "facade": 565,
+   "kept": 2,
+   "uncovered": 0,
+   "roads": 180,
+   "surfaces": 0,
+   "trees": 314,
+   "drawn": {
+    "wall": 14,
+    "detail": 13,
+    "roadMeshes": 1,
+    "tree": 5452
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-11_8",
+   "ms": 442,
+   "sha256": "0e28784a1c6028890a5cf552b13c3b0b6fea2605145c88bcdf4853c5ee949420",
+   "camera": [
+    7611.862000000003,
+    173.707575,
+    3317.6609999999823
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 117694,
+    "pavement": 68471,
+    "cycleway": 0,
+    "added": 0,
+    "anchor": [
+     -110.01,
+     369.48
+    ]
+   },
+   "buildings": 1052,
+   "facade": 1051,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 142,
+   "surfaces": 0,
+   "trees": 425,
+   "drawn": {
+    "wall": 16,
+    "detail": 12,
+    "roadMeshes": 2,
+    "tree": 4931
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-10_8",
+   "ms": 312,
+   "sha256": "570b786a19d54e25674ae0d4051331436197ef82a59aabed8f02d3a0f7ad6a59",
+   "camera": [
+    8872.872000000003,
+    167.8214,
+    3103.4409999999825
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 208358,
+    "pavement": 92935,
+    "cycleway": 3271,
+    "added": 0,
+    "anchor": [
+     191,
+     155.26
+    ]
+   },
+   "buildings": 1139,
+   "facade": 1138,
+   "kept": 1,
+   "uncovered": 0,
+   "roads": 202,
+   "surfaces": 0,
+   "trees": 746,
+   "drawn": {
+    "wall": 32,
+    "detail": 18,
+    "roadMeshes": 1,
+    "tree": 1201
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-9_8",
+   "ms": 2383,
+   "sha256": "3e49d05c4123fdf7a027ad42750be3ee4b7bf68976135f6a1678aafff43aae39",
+   "camera": [
+    9244.132000000003,
+    172.96859999999998,
+    3109.340999999982
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 198840,
+    "pavement": 104206,
+    "cycleway": 397,
+    "added": 0,
+    "anchor": [
+     -397.74,
+     161.16
+    ]
+   },
+   "buildings": 861,
+   "facade": 857,
+   "kept": 4,
+   "uncovered": 0,
+   "roads": 262,
+   "surfaces": 0,
+   "trees": 421,
+   "drawn": {
+    "wall": 14,
+    "detail": 98,
+    "roadMeshes": 1,
+    "tree": 2759
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-8_8",
+   "ms": 524,
+   "sha256": "d51b4f96b0444779163403a237ac130cea1ee836a956a87e6eeee6a4d8c357fc",
+   "camera": [
+    10913.902000000004,
+    164.76127499999998,
+    2540.3909999999823
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 184950,
+    "pavement": 70343,
+    "cycleway": 327,
+    "added": 0,
+    "anchor": [
+     312.03,
+     -407.79
+    ]
+   },
+   "buildings": 1144,
+   "facade": 1142,
+   "kept": 2,
+   "uncovered": 0,
+   "roads": 303,
+   "surfaces": 0,
+   "trees": 550,
+   "drawn": {
+    "wall": 24,
+    "detail": 9,
+    "roadMeshes": 0,
+    "tree": 1960
+   },
+   "losses": 0,
+   "failures": []
+  },
+  {
+   "key": "-7_8",
+   "ms": 2907,
+   "sha256": "342e8d229900eb673ff37c0cde33d8643a6db0f927c781dec8df786c9108fde0",
+   "camera": [
+    11617.202000000003,
+    147.81360833333332,
+    3321.8109999999824
+   ],
+   "plan": {
+    "width": 1024,
+    "carriageway": 170293,
+    "pavement": 68364,
+    "cycleway": 5777,
+    "added": 0,
+    "anchor": [
+     55.33,
+     373.63
+    ]
+   },
+   "buildings": 838,
+   "facade": 838,
+   "kept": 0,
+   "uncovered": 0,
+   "roads": 202,
+   "surfaces": 0,
+   "trees": 844,
+   "drawn": {
+    "wall": 17,
+    "detail": 76,
+    "roadMeshes": 1,
+    "tree": 3006
+   },
+   "losses": 0,
+   "failures": []
+  }
+ ],
+ "errors": []
+}

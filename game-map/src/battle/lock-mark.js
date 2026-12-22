@@ -7,11 +7,20 @@ const noFeeds = [];
 export const lockStatus = (inRange, aligned) => !inRange ? 'OUT OF RANGE' : aligned ? 'LOCKED' : 'TRACK';
 export const lockScale = (width, height) => clamp(Math.min(width, height) / 450, 1.25, 2.2);
 
-function covered(feeds, left, top, right, bottom) {
+export function covered(feeds, left, top, right, bottom) {
   for (const box of feeds) {
     if (left < box.right && right > box.left && top < box.bottom && bottom > box.top) return true;
   }
   return false;
+}
+
+// 표적과 연결선은 실제 위치에 두고 글자를 지나가는 부분만 지운다.
+export function clearBehindHud(ctx, boxes, left, top, right, bottom) {
+  for (const box of boxes) {
+    const x = Math.max(left, box.left), y = Math.max(top, box.top);
+    const w = Math.min(right, box.right) - x, h = Math.min(bottom, box.bottom) - y;
+    if (w > 0 && h > 0) ctx.clearRect(x, y, w, h);
+  }
 }
 
 function placeArrow(out, subject, width, height, feeds) {
@@ -53,16 +62,24 @@ export function lockMark(out, subject, width, height, elapsed, label, name = '',
   let start = clamp(onRight ? anchor + 12 : anchor - 12 - space, 6, width - space - 6);
   let y = clamp(anchorY - 15, 12, height - 76);
   if (covered(feeds, start - 2, y - 8, start + space + 2, y + 14)) {
-    let beside = -Infinity, below = Infinity;
-    for (const box of feeds) {
-      const x = box.left - space - 6, down = box.bottom + 12;
-      if (x >= 6 && x < start && x > beside && !covered(feeds, x - 2, y - 8, x + space + 2, y + 14)) beside = x;
-      if (down > y && down < below && down + 14 <= height - 6 && !covered(feeds, start - 2, down - 8, start + space + 2, down + 14)) below = down;
+    // 로그와 방송이 구석을 함께 막으면 한쪽의 옆이자 다른 쪽의 아래인 자리까지 찾는다.
+    let best = Infinity, bestX = start, bestY = y;
+    for (let row = -1; row < feeds.length; row++) {
+      const down = row < 0 ? y : feeds[row].bottom + 12;
+      if (down < y || down + 14 > height - 6) continue;
+      for (let edge = -1; edge < feeds.length * 2; edge++) {
+        const box = feeds[edge >> 1];
+        const x = edge < 0 ? start : edge % 2 ? box.right + 6 : box.left - space - 6;
+        if (x < 6 || x + space > width - 6) continue;
+        const besideFeed = row < 0 && edge >= 0 && edge % 2 === 0 && box.feed &&
+          start + space + 2 > box.left && start - 2 < box.right && y + 14 > box.top && y - 8 < box.bottom;
+        const distance = besideFeed ? 0 : (x - start) ** 2 + (down - y) ** 2;
+        if (distance >= best || covered(feeds, x - 2, down - 8, x + space + 2, down + 14)) continue;
+        best = distance; bestX = x; bestY = down;
+      }
     }
-    if (beside >= 6) {
-      start = beside;
-      onRight = start >= right;
-    } else if (below < Infinity) y = below;
+    if (bestX !== start) onRight = bestX >= right;
+    start = bestX; y = bestY;
   }
   const anchorX = out.anchorX = clamp(onRight ? right : left, 4, width - 4);
   out.x = onRight ? start : start + space - length;

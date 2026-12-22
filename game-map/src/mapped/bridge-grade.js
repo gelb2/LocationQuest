@@ -9,13 +9,19 @@ const smooth = value => {
   return t * t * (3 - 2 * t);
 };
 
-export function edgeDistance(shape, x, z) {
-  let nearest = Infinity;
-  for (const ring of [shape.ring, ...shape.holes]) for (let index = 1; index < ring.length; index++) {
-    const [ax, az] = ring[index - 1], dx = ring[index][0] - ax, dz = ring[index][1] - az, length = dx * dx + dz * dz;
+function ringDistance(ring, x, z, nearest) {
+  for (let index = 1; index < ring.length; index++) {
+    const from = ring[index - 1], ax = from[0], az = from[1], dx = ring[index][0] - ax, dz = ring[index][1] - az, length = dx * dx + dz * dz;
     const part = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length)) : 0;
     nearest = Math.min(nearest, Math.hypot(x - ax - part * dx, z - az - part * dz));
   }
+  return nearest;
+}
+
+// 전투 중 매 프레임 수백 번 부른다. 부를 때마다 외곽선 목록을 만들지 않는다.
+export function edgeDistance(shape, x, z) {
+  let nearest = ringDistance(shape.ring, x, z, Infinity);
+  for (let i = 0; i < shape.holes.length; i++) nearest = ringDistance(shape.holes[i], x, z, nearest);
   return nearest;
 }
 

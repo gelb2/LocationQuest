@@ -1,8 +1,8 @@
 # 부품 메쉬 조립과 텍스처 적층 (`materials`)
 
-[안내](../../../../CANONICAL.md#문서-등급) · [최상위 기획 정본](../../../../PRD.md) · [3D 에셋 정본](../../../../design/ASSET-BUILD-CANON.md)
+[안내](../../../../CANONICAL.md#문서-등급) · [최상위 기획 정본](../../../../PRD.md) · [3D 에셋 정본](../../../../design/ASSET-BUILD-CANON.md) · [제작 도구 정본](../../../../design/FACTORY-TOOLS-CANON.md#서울-건물-제작기)
 
-코드는 `game-map/src/world-real/factory/`, 시연과 검사는 이 폴더다. 설계는 `EDITOR-PLAN.md` 1.7·1.8·6.2·7절.
+[건물 재질 코드](../../../src/world-real/factory/)를 이 폴더에서 시연하고 검사한다.
 
 ## 명령
 

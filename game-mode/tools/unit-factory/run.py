@@ -8,11 +8,11 @@
   pair <기종>                                     본 사진마다 실물과 모형을 같은 방향으로 크게 놓은 pair.jpg
   status                                          기종마다 어느 단계까지 갔고 겹침과 치수 오차가 얼마인지
 단계: 찾기 고르기 재기 짓기 맞추기 칠하기 검사 등록. --fresh 는 처음부터, --from 맞추기 는 그 단계부터 다시 한다."""
-import argparse, concurrent.futures, hashlib, shutil, sys, time, traceback
+import argparse, concurrent.futures, hashlib, shutil, signal, sys, threading, time, traceback
 from datetime import datetime
 from pathlib import Path
 import find, measure, paint, pick, report, traits
-from common import BOOK, CACHE, HERE, SOURCES, SPECS, digest, folder, node, read, say, unit_of, write
+from common import BOOK, CACHE, HERE, SOURCES, SPECS, check_cancelled, digest, exclusive, folder, node, read, say, unit_of, write, write_many
 
 STEPS = ['찾기', '고르기', '재기', '짓기', '맞추기', '칠하기', '검사', '등록']
 # 통과 기준. 고치면 README 의 글도 함께 고친다. 겹침은 자세와 크기를 맞추는 데 쓰고 표에 숫자로만 남긴다.
@@ -165,11 +165,26 @@ def s_check(unit, o, led):
     return f"몸통 겹침 {overlap:.3f}, 전체 {whole:.3f}, 치수 오차 {gaps}, 부품 {c['parts'][0]}개, 삼각형 {c['triangles']}" + (f"; 못 미친 것 {wrong}" if wrong else '; 통과')
 
 
+def checked(home, led):
+    """캐시의 검사 결과가 지금 등록할 값과 같은지 확인한다."""
+    record = led['steps'].get('검사', {})
+    if not record.get('ok') or (led.get('result') or {}).get('wrong') != []:
+        return False
+    try:
+        return record.get('checked') == digest(home / '6-spec.json', home / '7-check.json', led['result'])
+    except FileNotFoundError:
+        return False
+
+
 def s_register(unit, o, led):
-    home, spec, c = folder(unit), read(folder(unit) / '6-spec.json'), read(folder(unit) / '7-check.json'); r = led['result']; found, m = read(home / '1-find.json'), read(home / '3-measure.json')
-    if c.get('air') and r['wrong']:
-        raise RuntimeError('공중 기종 검사 기준 미달')
-    write(SPECS / f"{unit['id']}.json", spec)
+    """출처와 보고서를 완성한다. 파일 교체는 성공 장부와 함께 한다."""
+    home = folder(unit)
+    if not checked(home, led):
+        raise RuntimeError('검사에 통과한 입력이 없다')
+    spec, c = read(home / '6-spec.json'), read(home / '7-check.json')
+    if spec.get('id') != unit['id']:
+        raise RuntimeError('검사한 입력의 기종이 다르다')
+    r = led['result']; found, m = read(home / '1-find.json'), read(home / '3-measure.json')
     in_use = {v['photo'] for v in read(home / '5-fit.json')['views'] if v['fit'] >= .7}
     seen = (form_of(unit) or {}).get('seen', {}) if c.get('air') else {}
     photos = [
@@ -179,9 +194,25 @@ def s_register(unit, o, led):
     ]
     sizes = {k: {'value': v['value'], 'from': v['from']} for k, v in found['sizes'].items()}
     source = SOURCES / f"{unit['id']}.json"
-    write(source, {**(read(source) or {}), 'unit': unit['id'], 'article': found['article'], 'revision': found['revision'], 'wikidata': found['wikidata'], 'sizes': {**sizes, **air_dimensions(unit)}, 'traits': m['why'], 'wheels': m.get('wheels'), 'check': r, 'photos': photos})
+    details = {**(read(source) or {}), 'unit': unit['id'], 'article': found['article'], 'revision': found['revision'], 'wikidata': found['wikidata'], 'sizes': {**sizes, **air_dimensions(unit)}, 'traits': m['why'], 'wheels': m.get('wheels'), 'check': r, 'photos': photos}
     path = report.run(unit, c, spec, f"몸통 겹침 {r['overlap'] * 100:.1f}%, 전체 {r['whole'] * 100:.1f}% (사진 {r['photos']}장), 치수 오차 {', '.join(f'{k} {v * 100:.1f}%' for k, v in r['gaps'].items()) or '없음'}" + (f"  못 미친 것: {'; '.join(r['wrong'])}" if r['wrong'] else '  기준 통과'))
-    return f'게임 목록과 시험실에 넣음, 보고서 {path}'
+    if not path or not checked(home, led):
+        raise RuntimeError('보고서를 만들지 못했거나 검사한 입력이 바뀌었다')
+    files = [(SPECS / f"{unit['id']}.json", spec), (source, details)]
+    return f'게임 목록과 시험실에 넣음, 보고서 {path}', files
+
+
+def publish(unit, options, files):
+    # 다른 실행이 추가한 기종까지 읽고, 게임 입력과 출처 및 장부를 쓴 뒤 목록을 공개한다.
+    with exclusive(HERE):
+        if options.get('new'):
+            catalog = HERE / 'units.json'
+            book = read(catalog)
+            if any(entry['id'] == unit['id'] for entry in book['units']):
+                raise RuntimeError('이미 등록된 기종이다')
+            book['units'].append(unit)
+            files.append((catalog, book))
+        write_many(files, options.get('cancelled'))
 
 
 DO = dict(zip(STEPS, (s_find, s_pick, s_measure, s_build, s_fit, s_paint, s_check, s_register)))
@@ -190,22 +221,58 @@ CODE = {'찾기': ['find.py'], '고르기': ['pick.py', 'mask.swift'], '재기':
 
 def one(unit, o):
     """기종 하나를 끝까지. 단계마다 장부에 시각과 결과를 적고, 바뀐 것이 없으면 건너뛴다."""
-    home = folder(unit); path = home / 'ledger.json'
+    home = folder(unit)
+    with exclusive(home):
+        check_cancelled(o.get('cancelled'))
+        return run_steps(unit, o, home)
+
+
+def run_steps(unit, o, home):
+    path = home / 'ledger.json'
     if o.get('wipe'): [p.unlink() if p.is_file() else shutil.rmtree(p) for p in home.iterdir() if p.name not in ('photos',)]
-    if o.get('wipe'): [p.unlink(missing_ok=True) for p in (SPECS / f"{unit['id']}.json", SOURCES / f"{unit['id']}.json")]
     led = read(path, {'unit': unit['id'], 'steps': {}}); tag = f"[{unit['id']}]"; stale, began = False, time.time(); led['again'] = 0; start = STEPS.index(o['from']) if o.get('from') else None
     skeleton = digest(*[p for p in sorted((HERE / '../../src/enemies/factory').resolve().glob('*.js')) if p.name in (f"{unit['kind']}.js", 'kit.js', 'skeletons.js', 'form.js', 'air-shapes.js', 'air-detail.js', *(['tank.js'] if unit['kind'] == 'carrier' else []))])
     i = 0
     while i < len(STEPS):
         step = STEPS[i]; key = digest(unit, form_of(unit) if step not in ('찾기', '고르기') else '', [digest(HERE / f) for f in CODE[step]], skeleton if step in ('재기', '맞추기', '검사') else ''); old = led['steps'].get(step)
-        if old and old.get('ok') and old['key'] == key and not stale and not (start is not None and i >= start): i += 1; continue
+        cached = old and old.get('ok') and old['key'] == key and not stale and not (start is not None and i >= start)
+        if cached and step == '검사':
+            cached = checked(home, led)
+        if cached and step == '등록':
+            cached = not o.get('new') and all((root / f"{unit['id']}.json").is_file() for root in (SPECS, SOURCES))
+        if cached:
+            i += 1
+            continue
         stale, t = True, time.time()
-        try: line = DO[step](unit, o, led); led['steps'][step] = {'ok': True, 'key': key, 'at': datetime.now().isoformat(timespec='seconds'), 'seconds': round(time.time() - t, 1), 'line': line}; say(f'{tag} {step} {time.time() - t:.0f}초: {line}')
+        for later in STEPS[i + 1:]:
+            led['steps'].pop(later, None)
+        try:
+            check_cancelled(o.get('cancelled'))
+            if step == '검사':
+                led.pop('result', None)
+                candidate = digest(home / '6-spec.json')
+            result = DO[step](unit, o, led)
+            line, files = result if step == '등록' else (result, None)
+            record = led['steps'][step] = {'ok': True, 'key': key, 'at': datetime.now().isoformat(timespec='seconds'), 'seconds': round(time.time() - t, 1), 'line': line}
+            if step == '검사':
+                wrong = led['result']['wrong']
+                if not isinstance(wrong, list) or candidate != digest(home / '6-spec.json'):
+                    raise RuntimeError('검사 결과가 없거나 검사 중 입력이 바뀌었다')
+                record['ok'] = not wrong
+                if not wrong:
+                    record['checked'] = digest(home / '6-spec.json', home / '7-check.json', led['result'])
+            if step == '등록':
+                led['seconds'] = round(time.time() - began, 1)
+                publish(unit, o, [*files, (path, led)])
+            else:
+                write(path, led)
         except Exception as error:
             led['steps'][step] = {'ok': False, 'key': key, 'at': datetime.now().isoformat(timespec='seconds'), 'line': f'{type(error).__name__}: {error}'}; write(path, led); say(f'{tag} {step} 실패: {error}')
             if o.get('trace'): traceback.print_exc()
             return False
-        write(path, led)
+        say(f'{tag} {step} {time.time() - t:.0f}초: {line}')
+        if step == '등록':
+            return True
         if step == '검사' and not form_of(unit) and led['again'] == 0 and any(w.startswith(('겹침', '사진', '방향')) for w in led['result']['wrong']):
             # 못 미치면 찾은 값에서 한 번 더 맞춘다.
             led['again'], led['first'] = 1, led['result']['overlap']
@@ -215,6 +282,8 @@ def one(unit, o):
             # 두 번째가 나아지지 않았으면 처음 것으로 돌아간다.
             led['again'] = 2; spec = read(home / '5-spec.first.json')['spec']; old = read(home / '5-fit.first.json')
             fitting(unit, spec, '5-fit', mode='pose', draw=True, poses={v['board']: v['pose'] for v in old['views']}); write(home / '5-fit.json', {**read(home / '5-fit.json'), 'signs': old['signs']}); shutil.copy(home / '5-spec.first.json', home / '5-spec.json'); i = STEPS.index('칠하기'); continue
+        if step == '검사' and not record['ok']:
+            return False
         i += 1
     led['seconds'] = round(time.time() - began, 1); write(path, led); return not led['result']['wrong']
 
@@ -234,7 +303,11 @@ def main():
     ask.add_argument('--output', type=Path); ask.add_argument('--before', type=Path); ask.add_argument('--jobs', type=int, default=3); ask.add_argument('--photos', type=int, default=72); a = ask.parse_args()
     if a.command == 'status': return status()
     if a.new:
-        unit = {'id': f"{a.country.lower()}-{find.slug(a.new)}", 'country': a.country, 'kind': a.kind, 'name': a.new, 'ko': a.new}; BOOK['units'].append(unit); write(HERE / 'units.json', BOOK); chosen = [unit]
+        unit = {'id': f"{a.country.lower()}-{find.slug(a.new)}", 'country': a.country, 'kind': a.kind, 'name': a.new, 'ko': a.new}
+        if any(entry['id'] == unit['id'] for entry in BOOK['units']):
+            say('이미 등록된 기종이다')
+            return 2
+        chosen = [unit]
     elif a.all or a.list: chosen = [u for u in BOOK['units'] if a.all or u['country'] == a.list.upper()]
     else:
         chosen = [unit_of(n) for n in a.names]
@@ -249,8 +322,18 @@ def main():
         return 0 if plan.run(unit, output, a.before) else 1
     if a.command == 'pair': [say(str(report.pair(u))) for u in chosen]; return 0
     options = {'photos': a.photos, 'trace': a.trace, 'from': a.__dict__['from'] or ('찾기' if a.fresh else None), 'fresh': a.fresh, 'wipe': a.fresh}
-    with concurrent.futures.ThreadPoolExecutor(max(1, min(a.jobs, len(chosen)))) as pool: results = list(pool.map(lambda u: one(u, dict(options)), chosen))
+    options.update(new=bool(a.new), cancelled=threading.Event())
+    # 같은 별칭을 여러 번 받아도 한 작업 폴더는 한 번만 연다.
+    chosen = list({unit['id']: unit for unit in chosen}.values())
+    with concurrent.futures.ThreadPoolExecutor(max(1, min(a.jobs, len(chosen)))) as pool:
+        try:
+            results = list(pool.map(lambda u: one(u, dict(options)), chosen))
+        except BaseException:
+            options['cancelled'].set()
+            raise
     say(f"끝: {sum(results)}/{len(results)} 기종이 기준을 통과했다"); return 0 if all(results) else 1
 
 
-if __name__ == '__main__': sys.exit(main())
+if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
+    sys.exit(main())

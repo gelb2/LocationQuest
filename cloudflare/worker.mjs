@@ -27,7 +27,12 @@ async function fromMapStore(request, env, pathname) {
   const sent = mapStoreHeaders(request.method, request.headers)
   if (!sent) return Response.json({ code: 'METHOD_NOT_ALLOWED' }, { status: 405, headers: { ...site.everyPage, ...noStore, Allow: 'GET, HEAD' } })
   const key = mapStorePath(pathname, env.LQ_MAP_EDITION ?? '').slice(1)
-  const found = request.method === 'HEAD' ? await env.MAPS.head(key) : await env.MAPS.get(key, { onlyIf: sent, range: sent })
+  const head = request.method === 'HEAD'
+  // R2.head has no onlyIf. Ask R2 to apply exactly the same validators as a GET,
+  // and never read or send the object when a conditional HEAD matches a new file.
+  const metadataOnly = head && !sent.has('if-none-match') && !sent.has('if-modified-since')
+  const found = metadataOnly ? await env.MAPS.head(key)
+    : await env.MAPS.get(key, head ? { onlyIf: sent } : { onlyIf: sent, range: sent })
   const headers = new Headers({ ...site.mapPage, ...noStore })
   if (!found) return new Response(null, { status: 404, headers })
   found.writeHttpMetadata(headers)
@@ -37,11 +42,12 @@ async function fromMapStore(request, env, pathname) {
   headers.set('Accept-Ranges', 'bytes')
   // A file stored gzip-encoded goes out as it is stored.
   const encodeBody = headers.has('Content-Encoding') ? 'manual' : 'automatic'
-  if (request.method === 'HEAD') {
+  if (!metadataOnly && !('body' in found)) return new Response(null, { status: 304, headers })
+  if (head) {
+    await found.body?.cancel()
     headers.set('Content-Length', String(found.size))
     return new Response(null, { headers, encodeBody })
   }
-  if (!('body' in found)) return new Response(null, { status: request.headers.has('if-none-match') || request.headers.has('if-modified-since') ? 304 : 412, headers })
   if (request.headers.has('range') && found.range && 'length' in found.range && found.range.length < found.size) {
     const { offset = 0, length } = found.range
     headers.set('Content-Range', `bytes ${offset}-${offset + length - 1}/${found.size}`)

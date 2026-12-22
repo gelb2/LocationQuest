@@ -2,11 +2,26 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { decideBuilding, fallbackFacade, primaryFacade, readFacts } from '../decide.mjs';
 import { FAMILY_VARIANTS, facadeCandidates, neighbourVote } from '../facade.mjs';
-import { touchesRect } from '../tile.mjs';
+import { shapeCache, touchesRect } from '../tile.mjs';
 import { checkSettings, FACADE_PRESETS } from '../shared.mjs';
 import { roofColorOf } from '../roofcolor.mjs';
 
 const RING = [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]];
+test('외벽 제작기는 가장 오래 쓰지 않은 판정부터 비우고 다음 실행에는 넘기지 않는다', () => {
+  const results = shapeCache();
+  for (let i = 0; i < 16; i++) results.set(i, { id: i });
+  assert.equal(results.get(0).id, 0);
+  results.set(16, { id: 16 });
+  assert.equal(results.get(1), undefined);
+  assert.equal(results.get(0).id, 0);
+  results.set(2, { id: 99 });
+  assert.equal(results.get(2).id, 99);
+  assert.equal(results.get(3).id, 3);
+  assert.equal(shapeCache().get(2), undefined);
+  for (let i = 17; i < 762; i++) results.set(i, { id: i });
+  assert.equal(results.get(745), undefined);
+  assert.equal(results.get(746).id, 746);
+});
 function entry(over = {}) {
   return {
     id: { pnu: '1', areaM2: 80, center: [100, 100] },
