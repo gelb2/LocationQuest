@@ -79,6 +79,7 @@ export function mountBoot() {
       counts.hidden = true;
       label.textContent = '다시 시도하면 첫 화면을 새로 불러옵니다.';
       retry.hidden = false;
+      fetch('/api/failures', { method: 'POST', keepalive: true, body: '{"failures":["map_failed game-map"]}' }).catch(() => {});
     },
     descending(on) { screen.toggleAttribute('data-descending', on); },
     leave() {

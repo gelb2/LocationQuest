@@ -1,6 +1,7 @@
 // 소리 파일 모음. 소리마다 이름(원본 함수 이름에서 play 를 뺀 것)을 붙이고, 같은 이름의 파일이 있으면 그 파일을 재생한다.
 // 파일이 없거나 아직 풀리지 않았으면 false 를 돌려주고, 부르는 쪽이 원본 합성음(HeavyTankAudio)을 낸다.
 // 파일 목록은 audio/sounds.json 에 있다(형식은 audio/README.md).
+import { fetchAgain } from '../fetch-again.js';
 import { MAX_EFFECT_SOURCES as MAX_VOICES_ALL } from './polyphony.js';
 const MAX_IDLE_CONTROLS = 8;
 
@@ -30,7 +31,7 @@ export class SoundLibrary {
     this.state = 'none';
     let json;
     try {
-      const res = await fetch(this.manifestUrl, { cache: 'no-cache' });
+      const res = await fetchAgain(this.manifestUrl, { cache: 'no-cache' });
       if (!res.ok) return;
       json = await res.json();
     } catch { return; }
@@ -102,7 +103,7 @@ export class SoundLibrary {
     const ctx = this.owner.ctx;
     const decode = async (name, url) => {
       try {
-        const res = await fetch(url);
+        const res = await fetchAgain(url);
         if (!res.ok) return;
         const buf = await ctx.decodeAudioData(await res.arrayBuffer());
         if (!this.buffers.has(name)) this.buffers.set(name, []);

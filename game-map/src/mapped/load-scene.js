@@ -1,4 +1,5 @@
 // 정본: [수집부터 장면까지](../../../design/TERRAIN-DATA-CANON.md#수집부터-장면까지)
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { layerNames, validateManifest, validateScene } from './contract.js';
 import { mapBuffers } from './buffer-pool.js';
 import { withHalls } from './halls.js';
@@ -92,7 +93,7 @@ export async function sha256(bytes) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function loadMappedScene(base, { fetcher = fetch, signal, hash = sha256 } = {}) {
+export async function loadMappedScene(base, { fetcher = fetchAgain, signal, hash = sha256 } = {}) {
   const manifest = validateManifest(readJson(await fetchChecked(base + 'manifest.json', fetcher, signal, 80_000)));
   if (!base.endsWith('/' + manifest.id + '/')) throw new Error('다른 구역의 장면입니다.');
   const raw = await Promise.all(layerNames.map(async name => {
@@ -111,7 +112,7 @@ export async function loadMappedScene(base, { fetcher = fetch, signal, hash = sh
 }
 
 /** The features past a region's fixtures, fetched after the region opens. Checked the same way as the region. */
-export async function loadMappedRing(base, scene, { fetcher = fetch, signal, hash = sha256 } = {}) {
+export async function loadMappedRing(base, scene, { fetcher = fetchAgain, signal, hash = sha256 } = {}) {
   const ringBase = base.replace(/\/data\/([a-z-]+)\/$/, '/rings/$1/');
   const manifest = readJson(await fetchChecked(ringBase + 'manifest.json', fetcher, signal, 20_000));
   if (manifest.schemaVersion !== 1 || manifest.id !== scene.manifest.id || manifest.scene !== scene.manifest.revision) throw new Error('다른 구역의 둘레입니다.');
@@ -146,7 +147,7 @@ export function withRing(scene, ring) {
 }
 
 /** What the tiled map needs of a region: its frame, its ground for the heights of places, and its places. Heights are above sea level as on the tiles. */
-export async function loadRegionPlaces(base, { fetcher = fetch, signal, hash = sha256 } = {}) {
+export async function loadRegionPlaces(base, { fetcher = fetchAgain, signal, hash = sha256 } = {}) {
   const manifest = validateManifest(readJson(await fetchChecked(base + 'manifest.json', fetcher, signal, 80_000)));
   if (!base.endsWith('/' + manifest.id + '/')) throw new Error('다른 구역의 장면입니다.');
   const [elevation, places] = await Promise.all(['elevation', 'places'].map(async name => {

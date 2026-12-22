@@ -1,6 +1,7 @@
 // 정본: [하늘 광고 매체](../../../SKY-ADS-CANON.md#하늘-광고-매체)
 // DuskSortie 비행선(L 30)과 수송기(C-130J)를 지도 하늘에 띄우고, 비행선 옆면 광고판과 수송기 견인 플래카드에 광고 소재를 올린다.
 // 모형·그림·셰이더는 지도 로딩 중에 준비한다(prepareSkyAds). 매체는 한 번에 하나, 띄우기 전에 시야를 검사한다.
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { airshipPanel, bannerPanel, testCreative } from './catalog.js';
 import { exposureGate, exposureLog, limits } from './exposure.js';
@@ -29,7 +30,7 @@ function adPanel([width, height], map) {
 /** `id`·`log`를 넘기면 지상 광고판과 판정 그리기·노출 기록을 함께 쓴다. 넘기지 않으면 자기 것을 만들고 dispose 때 지운다. */
 export async function prepareSkyAds({ renderer, scene, base, provider = 'metamoa', signal, id: sharedId, log = exposureLog() }) {
   const id = sharedId ?? idPass(renderer);
-  const response = await fetch(base + 'ads/sky-models.bin', { signal });
+  const response = await fetchAgain(base + 'ads/sky-models.bin', { signal });
   if (!response.ok) throw new Error('하늘 광고 모형을 받지 못했습니다');
   const { header, models } = readSkyModels(await response.arrayBuffer());
   const airshipCreative = testCreative(base, 'airship', provider), bannerCreative = testCreative(base, 'banner', provider);
