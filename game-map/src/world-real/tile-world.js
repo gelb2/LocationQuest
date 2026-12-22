@@ -48,7 +48,7 @@ import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openi
 import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
-import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures } from './plan-textures.js';
+import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { collectionWatch } from '../collection-watch.js';
@@ -145,7 +145,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     controller.signal.addEventListener('abort', cancel);
     signal?.addEventListener('abort', cancel);
     try {
-      return await loadTile(base, index, id, { signal: attempt.signal, packedLayers });
+      return await loadTile(base, index, id, { signal: attempt.signal, packedLayers, unpack: unpackInWorker });
     } catch (error) {
       cancel();
       throw error;
@@ -987,7 +987,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     fine.tile = tile;
     const landmarksHere = landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live }));
     // Re-inflate the original layers and check their digests again for the fine plan.
-    const job = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers })
+    const job = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers, unpack: unpackInWorker })
       .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere, undefined, opensOnTower,
         undefined, false, () => fine.tile === tile && tile.state !== 'gone'))
       .then(drawn => {

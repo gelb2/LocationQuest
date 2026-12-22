@@ -2,7 +2,7 @@
 // Draws the ground plan off the page's thread. The scene's own bytes come in, the pixels and the street picture go back.
 import { withParkPlots } from '../mapped/namsan-parks.js';
 import { readJson, sceneFromBytes } from '../mapped/load-scene.js';
-import { paintedTile } from '../mapped/load-tiles.js';
+import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { withHalls } from '../mapped/halls.js';
@@ -14,10 +14,22 @@ import { applyBuildingSettings, markRidges } from '../mapped/building-settings.j
 import { prepareNamsanBuildings } from './buildings.js';
 import { shapeBuffers, tileShapes } from './tile-shapes.js';
 
+/** 받은 층을 풀어 페이지에 넘긴다. 페이지가 읽은 뒤 평면도 요청에 실어 보내므로 배열이 이 풀로 돌아온다. */
+async function unpack(id, layer) {
+  try {
+    const bytes = await unpackLayer(layer);
+    if (bytes !== layer.packed) mapBuffers.give(layer.packed.buffer);
+    postMessage({ id, bytes }, [bytes.buffer]);
+  } catch (error) {
+    postMessage({ id, error: String(error?.message ?? error) });
+  }
+}
+
 let region;
-onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, spare } }) => {
+onmessage = ({ data: { id, layer, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, spare } }) => {
   // 페이지에서 다 쓴 배열이 다음 조각의 요청과 함께 돌아온다.
   spare?.forEach(buffer => mapBuffers.give(buffer));
+  if (layer) { unpack(id, layer); return; }
   try {
     if (scene) region = scene;
     let data, shapes;
