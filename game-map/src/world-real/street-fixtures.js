@@ -15,6 +15,12 @@ const bar = (width, height, depth, x, y, z, hex) => part(new THREE.BoxGeometry(w
 const post = (top, low, height, hex, sides = 8) => part(new THREE.CylinderGeometry(top, low, height, sides).translate(0, height / 2, 0), hex);
 const can = (radius, height, x, y, z, hex) => part(new THREE.CylinderGeometry(radius, radius, height, 9).translate(x, y, z), hex);
 
+/** 모형은 처음 한 번만 빚는다. 지도 조각마다 정점 배열만 베껴 준다: 전봇대 하나를 빚는 데 70ms까지 걸려, 달리는 동안 조각이 들어올 때마다 화면이 멈췄다. */
+const shaped = make => {
+  let model;
+  return () => (model ??= make()).clone();
+};
+
 // 벤치와 배전함은 꼭짓점 수가 같다. 전투에 들어가기 전에 GPU로 넘긴 정점 배열은 다시 읽을 수 없다.
 const boxKinds = new WeakMap();
 function markBox(kind, geometry) {
@@ -25,27 +31,30 @@ export const boxKind = geometry => boxKinds.get(geometry);
 
 const poleHeight = 10.6, arms = [[poleHeight - .5, .95], [poleHeight - 1.5, .75]];
 /** A concrete pole with cross-arms. Every third one carries transformers, every pole a bundle of telephone boxes. */
-const pole = loaded => mergeGeometries([post(.11, .18, poleHeight, '#a6a297'), ...arms.map(([y, half]) => bar(.09, .09, half * 2, 0, y, 0, '#6f7573')),
+const poleModels = [false, true].map(loaded => shaped(() => mergeGeometries([post(.11, .18, poleHeight, '#a6a297'), ...arms.map(([y, half]) => bar(.09, .09, half * 2, 0, y, 0, '#6f7573')),
   ...arms.flatMap(([y, half]) => [-half + .08, 0, half - .08].map(z => can(.05, .18, 0, y + .13, z, '#d9d6cc'))),
   bar(.34, .42, .22, .22, 4.9, 0, '#8d9191'), bar(.16, 1.3, .20, .17, 2.0, 0, '#3a3d3b'), part(new THREE.CylinderGeometry(.185, .19, 1.1, 8, 1, true).translate(0, 1.1, 0), '#c7a03a'),
-  ...(loaded ? [can(.27, .78, .12, 7.9, .48, '#99a09f'), can(.27, .78, .12, 7.9, -.48, '#99a09f'), bar(.12, .1, 1.5, .05, 7.45, 0, '#6f7573')] : [])]);
-const hydrant = () => mergeGeometries([post(.10, .13, .62, '#b3261c', 9), can(.14, .10, 0, .64, 0, '#b3261c'), can(.05, .42, 0, .42, 0, '#d8c24a'), bar(.36, .12, .12, 0, .44, 0, '#b3261c')]);
-const cabinet = () => markBox('cabinet', mergeGeometries([bar(.95, 1.25, .42, 0, .75, 0, '#7f8a83'), bar(1.02, .07, .48, 0, 1.41, 0, '#6b756f'), bar(1.0, .14, .46, 0, .07, 0, '#8f8c84'), bar(.02, 1.0, .02, 0, .78, .215, '#4f5853')]));
+  ...(loaded ? [can(.27, .78, .12, 7.9, .48, '#99a09f'), can(.27, .78, .12, 7.9, -.48, '#99a09f'), bar(.12, .1, 1.5, .05, 7.45, 0, '#6f7573')] : [])])));
+const pole = loaded => poleModels[Number(loaded)]();
+const hydrant = shaped(() => mergeGeometries([post(.10, .13, .62, '#b3261c', 9), can(.14, .10, 0, .64, 0, '#b3261c'), can(.05, .42, 0, .42, 0, '#d8c24a'), bar(.36, .12, .12, 0, .44, 0, '#b3261c')]));
+const cabinetModel = shaped(() => mergeGeometries([bar(.95, 1.25, .42, 0, .75, 0, '#7f8a83'), bar(1.02, .07, .48, 0, 1.41, 0, '#6b756f'), bar(1.0, .14, .46, 0, .07, 0, '#8f8c84'), bar(.02, 1.0, .02, 0, .78, .215, '#4f5853')]));
+const cabinet = () => markBox('cabinet', cabinetModel());
 
 /** A Seoul subway entrance: a steel frame over the stair with a glass roof and sides, and the line's sign post at its open end.
  * Its long side lies along the street; the stair opens along the footway. Sizes are display values from street photographs. */
-const subwayEntrance = () => mergeGeometries([
+const subwayEntrance = shaped(() => mergeGeometries([
   ...[-1.55, 1.55].flatMap(x => [-2.9, 2.9].map(z => post(.07, .07, 2.75, '#5b6266', 8).translate(x, 0, z))),
   bar(3.4, .14, 6.2, 0, 2.82, 0, '#5b6266'), bar(3.3, .05, 6.1, 0, 2.93, 0, '#8fb3bd'),
   bar(.04, 2.1, 5.7, -1.55, 1.6, 0, '#9cc0c8'), bar(.04, 2.1, 5.7, 1.55, 1.6, 0, '#9cc0c8'), bar(3.1, 2.1, .04, 0, 1.6, -2.9, '#9cc0c8'),
   bar(3.2, .9, .16, 0, .45, -2.9, '#b9b5aa'), bar(.16, .9, 5.8, -1.62, .45, 0, '#b9b5aa'), bar(.16, .9, 5.8, 1.62, .45, 0, '#b9b5aa'),
   post(.06, .06, 2.6, '#4a4f52', 8).translate(1.95, 0, 3.2), bar(.55, .7, .1, 1.95, 2.55, 3.2, '#2a64ad'), bar(.56, .16, .11, 1.95, 2.12, 3.2, '#f2f2ee'),
-]);
+]));
 /** A park bench of slats on two cast legs. */
-const bench = () => markBox('bench', mergeGeometries([bar(1.7, .05, .42, 0, .44, 0, '#9a6a3c'), bar(1.7, .4, .05, 0, .66, -.2, '#8a5f3c'),
+const benchModel = shaped(() => mergeGeometries([bar(1.7, .05, .42, 0, .44, 0, '#9a6a3c'), bar(1.7, .4, .05, 0, .66, -.2, '#8a5f3c'),
   ...[-.72, .72].map(x => bar(.06, .44, .46, x, .22, 0, '#3a4044'))]));
+const bench = () => markBox('bench', benchModel());
 
-const farPole = () => mergeGeometries([post(.11, .18, poleHeight, '#a6a297', 5), bar(.09, .09, 1.9, 0, poleHeight - .5, 0, '#6f7573'), bar(.36, 1.1, .36, 0, 1.1, 0, '#c7a03a')]);
+const farPole = shaped(() => mergeGeometries([post(.11, .18, poleHeight, '#a6a297', 5), bar(.09, .09, 1.9, 0, poleHeight - .5, 0, '#6f7573'), bar(.36, 1.1, .36, 0, 1.1, 0, '#c7a03a')]));
 
 function stand(group, geometry, rows, ground, material, turn = () => 0, range) {
   if (!rows.length) return;
@@ -64,14 +73,16 @@ function stand(group, geometry, rows, ground, material, turn = () => 0, range) {
 }
 
 /** Power lines between the cross-arms and a thicker telephone bundle below them. They fade out with distance. */
-function wires(group, poles, spans, ground, turns) {
+function* wires(group, poles, spans, ground, turns) {
   const positions = [], steps = 7, runs = [];
   const line = (a, b, sag) => {
     for (let step = 0; step < steps; step++) for (const at of [step / steps, (step + 1) / steps]) {
       positions.push(...[0, 1, 2].map(axis => a[axis] + (b[axis] - a[axis]) * at - (axis === 1 ? sag * 4 * at * (1 - at) : 0)));
     }
   };
+  let strung = 0;
   for (const [from, to] of spans) {
+    if (++strung % 24 === 0) yield;
     const ends = [from, to].map(index => ({ at: poles[index].point, y: ground(...poles[index].point), turn: turns[index] }));
     const start = positions.length / 3;
     const sag = Math.hypot(ends[0].at[0] - ends[1].at[0], ends[0].at[1] - ends[1].at[1]) * .018;
@@ -164,7 +175,15 @@ function signs(group, rows, ground) {
 export const assembleFixtures = (...args) => drain(fixtureSteps(...args));
 
 export function* fixtureSteps(group, data, ground, taken) {
-  const rows = Map.groupBy(data.street.signals.filter(row => row.role && (row.role === 'utility_pole' || !taken(row.point))), row => row.role), poles = rows.get('utility_pole') ?? [];
+  const rows = new Map();
+  let looked = 0;
+  for (const row of data.street.signals) {
+    if (++looked % 64 === 0) yield;
+    if (!row.role || row.role !== 'utility_pole' && taken(row.point)) continue;
+    if (rows.has(row.role)) rows.get(row.role).push(row);
+    else rows.set(row.role, [row]);
+  }
+  const poles = rows.get('utility_pole') ?? [];
   const plain = name => new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .8 });
   yield;
   const spans = wireSpans(poles.map(row => row.point), data.structures.buildings), along = poles.map(() => [0, 0]);
@@ -181,11 +200,10 @@ export function* fixtureSteps(group, data, ground, taken) {
   const turns = along.map(([dx, dz]) => Math.atan2(-dz, dx) + (dx || dz ? 0 : .4)), turnOf = new Map(poles.map((row, index) => [row, turns[index]]));
   yield;
   const material = plain('Utility poles');
-  for (const loaded of [false, true]) stand(group, pole(loaded), poles.filter((row, index) => (index % 3 === 0) === loaded), ground, material, row => turnOf.get(row), [6, 120]);
-  yield;
+  for (const loaded of [false, true]) { stand(group, pole(loaded), poles.filter((row, index) => (index % 3 === 0) === loaded), ground, material, row => turnOf.get(row), [6, 120]); yield; }
   stand(group, farPole(), poles, ground, material, row => turnOf.get(row), [120, 400]);
   yield;
-  wires(group, poles, spans, ground, turns);
+  yield* wires(group, poles, spans, ground, turns);
   yield;
   const boxes = plain('Street boxes');
   stand(group, hydrant(), rows.get('hydrant') ?? [], ground, boxes);
@@ -193,6 +211,7 @@ export function* fixtureSteps(group, data, ground, taken) {
   // Seoul's subway entrances and benches face the street.
   const facing = ({ toRoad: [dx, dz] = [0, 1] }) => Math.atan2(dx, dz);
   stand(group, subwayEntrance(), rows.get('subway_entrance') ?? [], ground, boxes, row => facing(row) + Math.PI / 2);
+  yield;
   stand(group, bench(), rows.get('bench') ?? [], ground, boxes, facing);
   yield;
   signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground);

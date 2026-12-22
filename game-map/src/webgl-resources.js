@@ -113,6 +113,19 @@ export function dropOnUpload(texture) {
   return texture;
 }
 
+/** 외곽을 미리 계산한다. 조각을 장면에 붙이는 프레임에 한꺼번에 하지 않게, 정점 4만 개마다 쉰다. */
+export function* boundSteps(root) {
+  const geometries = new Set();
+  root.traverse(({ geometry, isBatchedMesh }) => { if (geometry && !isBatchedMesh && !geometry.userData.pooled && geometry.attributes.position?.array) geometries.add(geometry); });
+  let done = 0;
+  for (const geometry of geometries) {
+    geometry.boundingBox ?? geometry.computeBoundingBox();
+    geometry.boundingSphere ?? geometry.computeBoundingSphere();
+    done += geometry.attributes.position.count;
+    if (done >= 4e4) { done = 0; yield; }
+  }
+}
+
 /** Once the GPU holds the bytes of a part that never changes, the page drops its own copy.
  * Bounds are worked out first, because the camera's culling reads them later. Instances, which move, keep theirs. */
 export function keepOnGpuOnly(root) {

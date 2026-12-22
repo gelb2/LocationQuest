@@ -1,5 +1,6 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
+import { weaveQueue } from './weave-queue.js';
 import * as THREE from 'three';
 import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, trackSeats } from './ford.js';
 import { orbit } from './camera-motion.js';
@@ -68,10 +69,13 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
     object.material = ways.get(way);
   };
   field.lightTwins = () => { for (let i = pairs.length - 1; i >= 0; i--) if (!pairs[i][0].deref() || !pairs[i][1].deref()) pairs.splice(i, 1); for (const [from, to] of pairs) { const a = from.deref(), b = to.deref(); if (a && b) b.emissiveIntensity = a.emissiveIntensity; } };
+  const weaving = weaveQueue(field.weave);
+  field.weaveNext = weaving.advance;
+  lifetime.defer(weaving.close);
   hooks.joined = (tile, group, warming = flight) => {
     group.traverse(split);
     // 달리는 동안 새로 선 조각은 셰이더를 따로 엮은 뒤에 보인다. 그동안은 먼 땅이 대신한다.
-    if (field.ready && !warming && !group.userData.moving) { group.visible = false; field.weave(group).catch(() => {}).finally(() => { group.visible = true; }); }
+    if (field.ready && !warming && !group.userData.moving) weaving.hold(tile, group);
     if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
   // 전투 코드가 준비되기 전에 선 조각을 잇는다.
   for (const tile of hooks.takeTiles()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }

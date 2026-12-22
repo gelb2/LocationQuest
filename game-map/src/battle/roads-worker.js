@@ -33,7 +33,16 @@ function raise(nodes, links, strips) {
   });
 }
 
-onmessage = ({ data: { id, roads, bridges, strips, broken, buildings, water, widths } }) => {
+const empty = () => ({ roads: [], bridges: [], strips: [], broken: [], buildings: [], water: [] });
+let gathered = empty();
+
+onmessage = ({ data: { id, part, widths } }) => {
+  if (part) {
+    for (const name in part) for (const row of part[name]) gathered[name].push(row);
+    return;
+  }
+  const { roads, bridges, strips, broken, buildings, water } = gathered;
+  gathered = empty();
   const built = boxIndex(buildings.map(ring => [...boxOf({ ring }, 1), { ring, holes: [] }])), wet = areaIndex(water.map(ring => ({ ring, holes: [] }))), decks = areaIndex(bridges), gone = areaIndex(broken.map(ring => ({ ring, holes: [] })));
   const blocked = (x, z) => gone(x, z) || wet(x, z) && !decks(x, z) || built(x, z).some(([, , , , shape]) => containsPoint(shape, [x, z]) || edgeDistance(shape, x, z) < .4);
   const out = {};
