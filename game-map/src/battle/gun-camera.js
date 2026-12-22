@@ -280,7 +280,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, apart 
       try {
         renderer.autoClear = true;
         if (alternate && view.phase !== 'lost') {
-          const live = view.phase === 'live' || view.phase === 'blast';
+          const live = view.phase === 'blast' || view.phase === 'live' && !director.switching();
           const distance = live ? renderTarget(view) : 1;
           crt.bake(renderer, now, live, view.target.kind === 'air', distance);
         }

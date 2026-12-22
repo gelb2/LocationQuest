@@ -284,6 +284,20 @@ test('놓은 표적을 중계하고 있으면 2초가 되기 전에도 새 표�
   assert.equal(gun.finish().target, b);
 });
 
+test('비추는 적이 바뀌면 0.15초 동안 잡음을 내보내고, 창을 처음 열 때는 바로 비춘다', () => {
+  const gun = gunDirector(), a = enemy(1, 0, 0), b = enemy(2, 0, 0);
+  const at = (now, target) => { gun.begin(now); if (target) gun.offer('main', target, 1); gun.finish(target); return gun.switching(); };
+  assert.equal(at(10, a), false);
+  assert.equal(at(11, b), true);
+  assert.equal(at(11.14, b), true);
+  assert.equal(at(11.16, b), false);
+  // 격파 장면을 보여 주다가 다른 적으로 넘어갈 때
+  b.alive = false;
+  assert.equal(at(12), false);
+  assert.equal(gun.view.phase, 'blast');
+  assert.equal(at(12.2, a), true);
+});
+
 test('4순위는 부포 표적부터 비추고 주포 표적만 남아도 창을 연다', () => {
   const gun = gunDirector(), main = enemy(1, 0, 0), aux = enemy(2, 0, 0, 'air');
   gun.begin(0); gun.offer('main', main, 4, false);
