@@ -5,13 +5,13 @@ import { cityGraph, roadOrigin, routeLegs } from './navigation-graph.js';
 import { readRoads } from './navigation-data.js';
 
 let graph, raw;
-function raster({ nodes, links, water }) {
+function raster({ nodes, links, water }, ratio) {
   let x = Infinity, z = Infinity, east = -Infinity, south = -Infinity;
   for (let i = 0; i < nodes.length; i += 2) {
     x = Math.min(x, nodes[i]); z = Math.min(z, nodes[i + 1]);
     east = Math.max(east, nodes[i]); south = Math.max(south, nodes[i + 1]);
   }
-  const scale = 2560 / Math.max(east - x, south - z);
+  const full = 2560 / Math.max(east - x, south - z);
   const wet = new Path2D(), streets = new Path2D();
   for (const ring of water) {
     wet.moveTo(ring[0], ring[1]);
@@ -23,20 +23,20 @@ function raster({ nodes, links, water }) {
     const a = links[i] * 2, b = links[i + 1] * 2;
     streets.moveTo(nodes[a], nodes[a + 1]); streets.lineTo(nodes[b], nodes[b + 1]);
   }
-  function draw(river, roads, width) {
+  function draw(river, roads, width, scale) {
     const canvas = new OffscreenCanvas(Math.ceil((east - x) * scale), Math.ceil((south - z) * scale)), ctx = canvas.getContext('2d');
     ctx.setTransform(scale, 0, 0, scale, -x * scale, -z * scale);
     ctx.fillStyle = river; ctx.fill(wet);
     ctx.lineWidth = width; ctx.strokeStyle = roads; ctx.stroke(streets);
     return canvas.transferToImageBitmap();
   }
-  return { bounds: [x, z, east, south], image: draw('#304e56', '#62736a', 20), large: draw('#285873', '#526662', 15) };
+  return { bounds: [x, z, east, south], image: draw('#304e56', '#62736a', 20, full * ratio), large: draw('#285873', '#526662', 15, full) };
 }
 self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map, plans } }) => {
   try {
     if (!graph) graph = fetchAgain(url).then(readRoads).then(roads => { raw = roads; return cityGraph(raw); }).catch(error => { graph = undefined; throw error; });
     const net = await graph;
-    if (map) { const picture = raster(raw); self.postMessage({ id, map: picture }, [picture.image, picture.large]); return; }
+    if (map) { const picture = raster(raw, map); self.postMessage({ id, map: picture }, [picture.image, picture.large]); return; }
     if (plans) {
       const snapped = roadOrigin(net, from);
       if (!snapped) throw new Error('출발할 도로를 찾지 못했습니다.');
