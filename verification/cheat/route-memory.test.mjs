@@ -1,6 +1,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routeMemory } from './route-memory.mjs';
+import { inspectRoad, routeMemory, watchRoad } from './route-memory.mjs';
+
+test('게임 시각만 흐를 때 현재 조각·18m 앞 조각·잔해를 보존한 자리와 실제 관찰 시각을 남긴다', async t => {
+  const held = { id: '-16_8' }, current = { id: '-8_2', state: 'built' };
+  const tiles = new Map([held, current].map(tile => [tile.id, tile]));
+  const tank = { x: 3782.244, z: -1436.095 };
+  const at = (_x, z) => z > -1436.094 ? '-8_3' : '-8_2';
+  const battle = { view: { tank }, world: { frame: { at } }, field: {
+    travelYaw: () => 0, navigation: { planning: false, holding: false, remaining: 7603 }, driven: () => false,
+    ready2: (x, z) => tiles.has(at(x, z)), keepRuins: t => t === held, tiles,
+  } };
+  const road = watchRoad();
+  const inspect = t.mock.fn(() => inspectRoad(battle));
+  const rows = [];
+  for (const clock of [1, 20, 21, 35, 141, 145]) {
+    const row = { ...tank, clock };
+    if (clock === 145) row.x += 3;
+    await road(row, inspect);
+    rows.push(row);
+  }
+  assert.equal(inspect.mock.callCount(), 2);
+  assert.deepEqual(rows.map(r => r.road?.clock), [undefined, undefined, 21, 21, 141, undefined]);
+  assert.deepEqual(rows[2].road.kept, ['-16_8']);
+  assert.deepEqual(rows[2].road.here, { id: '-8_2', ready: true, state: 'built' });
+  assert.deepEqual(rows[2].road.ahead, { id: '-8_3', ready: false, state: null });
+  assert.equal(rows[4].road.since, 1);
+});
 
 test('멈춘 화면의 시각과 새 메모리 표본의 시각을 구분하고 표본 수집을 겹치지 않는다', async () => {
   let ms = 1000;

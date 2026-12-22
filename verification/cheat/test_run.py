@@ -73,6 +73,21 @@ class Gate(unittest.TestCase):
         self.assertIn('0.9초에 최대 3,072MiB', text)
         self.assertNotIn('other.ndjson', text)
 
+    def test_road_observation_is_independent_of_memory_and_checks_tile_names(self):
+        path = self.out / 'chrome-loop-long-memory.ndjson'
+        def point(at, ahead):
+            road = dict(clock=at, since=1010, here=dict(id='-8_2'), ahead=dict(id=ahead, ready=False),
+                        tiles=['-16_8', '-8_2'], kept=['-16_8'])
+            return json.dumps(dict(ms=at*1000, game=dict(road=road), pids=None)) + '\n'
+        path.write_text(point(1030, '-8_3') + point(1150, '-8_3') + point(1270, '<script>'))
+        txt = memory_section(path)
+        self.assertIn('측정하지 못했습니다', txt)
+        self.assertIn('1010.0초부터 1150.0초', txt)
+        self.assertIn('조각 -8_3', txt)
+        self.assertIn('2칸 중 1칸', txt)
+        self.assertNotIn('1030.0초', txt)
+        self.assertNotIn('<script>', txt)
+
     def test_route_memory_preserves_gaps_and_last_known_game_time(self):
         path = self.out / 'chrome-loop-memory.ndjson'
         self.assertIn('측정하지 못했습니다', memory_section(path))

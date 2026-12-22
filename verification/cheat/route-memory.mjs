@@ -1,11 +1,42 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // 표본은 브라우저 밖에서 쓴다. 프레임이 멎어도 마지막으로 받은 게임 시각과 위치를 구분할 수 있다.
+// 자동 조종이 길을 다시 찾는 거리와 시간을 쓴다. 조작이나 합격 기준에는 관여하지 않는다.
+export function watchRoad() {
+  let from, blocked;
+  return async (row, inspect) => {
+    if (!from || row.clock < from.clock || Math.hypot(row.x - from.x, row.z - from.z) >= 3) {
+      from = { clock: row.clock, x: row.x, z: row.z };
+      blocked = undefined;
+    } else if (row.clock - from.clock >= 20) {
+      if (!blocked || row.clock - blocked.clock >= 120) {
+        blocked = { clock: row.clock, ...await inspect() };
+      }
+      row.road = { ...blocked, since: from.clock };
+    }
+  };
+}
+
+export function inspectRoad(battle = window.__battle) {
+  const { field, view, world } = battle;
+  const { x, z } = view.tank, yaw = field.travelYaw();
+  const at = d => {
+    const a = x + d * Math.sin(yaw), b = z + d * Math.cos(yaw);
+    const id = world.frame.at(a, b);
+    return { id, state: field.tiles.get(id)?.state ?? null, ready: field.ready2(a, b) };
+  };
+  const kept = [];
+  for (const tile of field.tiles.values()) if (field.keepRuins(tile)) kept.push(tile.id);
+  return { x, z, here: at(0), ahead: at(18), kept, tiles: [...field.tiles.keys()],
+    holding: field.navigation.holding, planning: field.navigation.planning,
+    remaining: field.navigation.remaining, manual: field.driven() };
+}
+
 export function routeMemory(monitor, write, now = Date.now) {
   const began = now();
   let last = null, pending, timer;
   function position(row) {
-    const { tick, clock, frame, x, z, driven, plan, loops, memory } = row;
-    last = { ms: now() - began, tick, clock, frame, x, z, driven, plan, loops, memory };
+    const { tick, clock, frame, x, z, driven, plan, loops, memory, road } = row;
+    last = { ms: now() - began, tick, clock, frame, x, z, driven, plan, loops, memory, road };
   }
   function sample() {
     if (pending) return pending;

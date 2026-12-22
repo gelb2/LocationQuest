@@ -1,6 +1,7 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
 import long from '../../game-map/src/battle/argos-long.json' with { type: 'json' };
+import { inspectRoad, watchRoad } from './route-memory.mjs';
 
 const origin = 'euljiro_3ga', hongdae = 'hongdae_daeheung', final = 'sillim_dong';
 const routes = {
@@ -255,6 +256,8 @@ async function run({ page, start, record, capture, position }, route) {
   await plan.locator('[data-go]').click();
   await page.waitForFunction(() => window.__battle?.field.clock > 0, null, { timeout: 75000 });
   const recorded = [], first = await snapshot(page, recorded);
+  const road = watchRoad(), inspect = () => page.evaluate(inspectRoad);
+  await road(first, inspect);
   position?.(first);
   record('첫 출발', first);
   live(first);
@@ -273,6 +276,7 @@ async function run({ page, start, record, capture, position }, route) {
     await page.evaluate(watchFrames, rate);
     while (Date.now() < deadline) {
       now = await snapshot(page, recorded);
+      await road(now, inspect);
       position?.(now);
       live(now);
       if (now.loops || now.count) {
