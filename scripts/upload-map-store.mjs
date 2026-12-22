@@ -55,7 +55,9 @@ async function present(key, bytes) {
 }
 
 const refused = message => /\b4\d\d\b|unauthori[sz]ed|forbidden|not found|access denied/iu.test(message)
+// 나란히 도는 Wrangler 하나가 로그인 정보를 새로 고치는 순간 다른 하나가 빈 값을 읽으면 두 가지 문구 중 하나가 나온다.
 const loginUnavailable = message => /not logged in/iu.test(message) && /no credentials were found/iu.test(message) && /non-interactive/iu.test(message)
+  || /\[ERROR\]\s*No API token found/iu.test(message)
 /** A server error or a lost connection is tried again; a refusal (4xx) is not. */
 export const retryable = message => /\b5\d\d\b|bad gateway|service unavailable|gateway timeout|internal server error|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|fetch failed|network/iu.test(message)
   && !refused(message)
