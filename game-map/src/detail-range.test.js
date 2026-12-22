@@ -32,6 +32,22 @@ test('착지할 때 쓸 정류장만 준비하고 표시 수와 거리별 버퍼
   assert.equal(builds, 1);
 });
 
+test('탐색으로 돌아가기 전에 그 시점 둘레에서 보일 소품만 만든다', () => {
+  const group = new THREE.Group(), material = new THREE.MeshStandardMaterial({ name: 'Bus stops' });
+  const point = x => new THREE.Matrix4().makeTranslation(x, 0, 0), build = () => new THREE.BoxGeometry();
+  crowd(group, build, material, [point(300)]);
+  crowd(group, build, material, [point(900)]);
+  const details = makeDetailRange(group, { kept() {} }), [near, far] = group.children;
+  const camera = new THREE.PerspectiveCamera(), tank = new THREE.Vector3(-300, 0, 0);
+  details.update(camera, camera.position, tank, 0);
+  assert.deepEqual([...details.prepareExplore(0, 0)], [near]);
+  assert.equal(near.count, 0, '전투 화면에는 아직 나오지 않는다');
+  assert.equal(far.userData.make, build);
+  details.update(camera, camera.position);
+  assert.equal(near.count, 1);
+  assert.deepEqual([near.visible, far.visible], [true, false]);
+});
+
 test('사전 준비가 실패하면 빈 형상을 유지하고 다음 시도에서 같은 거리 단계를 만든다', () => {
   const group = new THREE.Group(), material = new THREE.MeshStandardMaterial({ name: 'Bus stops' });
   let attempts = 0;

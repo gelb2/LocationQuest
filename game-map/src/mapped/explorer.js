@@ -702,7 +702,7 @@ export function startMappedExplorer(configuration, boot) {
         if(!renderer?.tiled)throw new Error('3D 지도를 열지 못했습니다.');
       }
       const dest=center&&tileFrame(tileIndex,opened).point(center[1],center[0]);
-      if(next)await renderer.stageBattle(dest,progress,operation);
+      await (next?renderer.stageBattle(dest,progress,operation):renderer.stageExplore(progress));
       const nextAddress=mapModeAddress(location.search,city.id,region.id,next,center);
       await fade(()=>source?.snapshot()??(fromBoot?element('boot-poster').querySelector('img'):undefined),!fromBoot&&dayTimeOf(clock)==='night',seconds=>{
         renderer.mix(next,seconds);
@@ -732,7 +732,7 @@ export function startMappedExplorer(configuration, boot) {
         modeForControls(mode);
       }
       if(fromBoot){boot.choice=undefined;boot.descending(false);renderer?.resumeFlight?.();}
-      if(!fromBoot){status.textContent='전투 화면을 열 수 없습니다.';chrome.open(true);}
+      if(!fromBoot){status.textContent=next?'전투 화면을 열 수 없습니다.':'탐색 지도를 열지 못했습니다. 다시 누르세요.';chrome.open(true);}
       console.error(error);
     }finally{
       progress(0);

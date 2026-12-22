@@ -27,6 +27,7 @@ import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
 import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
+import { detailLayer, skywardLayer } from './detail-range.js';
 import { whileLoading } from '../battle/loading.js';
 import { checkedPreparation, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
 import { flightLight } from './flight-light.js';
@@ -195,7 +196,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.film.resize(Boolean(battle));
     }
     const sharp = renderer.getPixelRatio();
-    let battle, prepared, budget, nextRatio, modeSize;
+    let battle, prepared, budget, nextRatio, modeSize, explored = false;
     const battleResize = ratio => { nextRatio = ratio; };
     function applyRatio() {
       if (nextRatio === undefined && !modeSize) return;
@@ -523,6 +524,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }));
     function draw(now) {
       applyRatio();
+      explored ||= !battle;
       const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
       const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, battle?.view);
       route.follow(camera);
@@ -655,6 +657,24 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       } finally {
         settlingFlight = false;
       }
+    }
+    /** 전투에서 탐색으로 돌아갈 때의 시점. 달리던 방향을 지키고 앞줄 지붕 위로 올린다. */
+    function returnView() {
+      const point = battle.point;
+      const offset = battle.camera.position.clone().sub(battle.target);
+      const yaw = Math.atan2(offset.x, offset.z);
+      const target = new THREE.Vector3(point[0], ground(...point), point[1]);
+      const eye = new THREE.PerspectiveCamera(53, battle.camera.aspect, .8, 9500);
+      const x = Math.sin(yaw), z = Math.cos(yaw);
+      let reach = 160, above = 240;
+      for (let metres = 12; metres <= reach; metres += 4) {
+        const dx = target.x + x * metres, dz = target.z + z * metres;
+        const slope = (Math.max(ground(dx, dz), space.topAt(dx, dz)) + 6 - target.y) / metres;
+        if (slope * reach > 360) reach = Math.max(12, Math.min(reach, 360 / slope));
+        above = Math.max(above, Math.min(360, slope * reach));
+      }
+      eye.position.copy(target).add(new THREE.Vector3(reach * x, above, reach * z));
+      return { eye, target };
     }
     function warmBattle(start) {
       return battleLoading ??= (async () => {
@@ -890,6 +910,26 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       get recoveryStart() { return battle?.recoveryStart; },
       get tankPoint() { return battle?.point; },
+      /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
+      async stageExplore(progress) {
+        const { eye, target } = returnView(), output = world.film.warmTarget();
+        for (const layer of [detailLayer, skywardLayer, unitLayer]) eye.layers.enable(layer);
+        eye.lookAt(target);
+        eye.updateMatrixWorld();
+        const withoutBattle = work => {
+          battle.previewLights(false);
+          try { return work(); }
+          finally { battle.previewLights(true); }
+        };
+        try {
+          const made = await world.prepareExploreDetails(eye.position, prepare);
+          await withoutBattle(() => world.warmExplore(eye, output, prepare, explored ? made : undefined));
+          progress(.66);
+          await prepare(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
+          await waitForUploads(renderer.getContext(), signal);
+        } finally { output.dispose(); }
+        progress(1);
+      },
       setBattle(on) {
         modeSize = true;
         if (on) {
@@ -904,25 +944,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           gatherLights(renderer, world, battle.camera);
           budget = battle.pace(sharp, battleResize);
         } else {
-          const point = battle.point;
-          const offset = battle.camera.position.clone().sub(battle.target);
-          const yaw = Math.atan2(offset.x, offset.z);
+          const { eye, target } = returnView();
           battle.dispose();
           battle = undefined;
-          const target = new THREE.Vector3(point[0], ground(...point), point[1]);
-          const eye = new THREE.PerspectiveCamera(53);
-          const x = Math.sin(yaw), z = Math.cos(yaw);
-          let reach = 160, above = 240;
-          // Keep the battle heading while clearing the first row of roofs on return.
-          for (let metres = 12; metres <= reach; metres += 4) {
-            const dx = target.x + x * metres, dz = target.z + z * metres;
-            const slope = (Math.max(ground(dx, dz), space.topAt(dx, dz)) + 6 - target.y) / metres;
-            if (slope * reach > 360) reach = Math.max(12, Math.min(reach, 360 / slope));
-            above = Math.max(above, Math.min(360, slope * reach));
-          }
-          eye.position.copy(target).add(new THREE.Vector3(reach * x, above, reach * z));
           cameras.adopt(eye, target);
           cameras.camera.layers.enable(unitLayer);
+          gatherLights(renderer, world, cameras.camera);
           budget = exploreBudget;
           nextRatio = exploreRatio;
         }

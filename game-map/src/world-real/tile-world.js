@@ -1318,6 +1318,22 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => flightLamp.shadow.dispose());
 
   const preparedDetails = new WeakSet();
+  async function prepareDetails(kind, at, schedule) {
+    const made = [];
+    for (const tile of [...tiles.values()]) {
+      if (!tile.details || tile.state !== 'built' || openingFlight && !readyToFly(tile)) continue;
+      const [x, z] = tile.offset;
+      const work = tile.details[kind](at.x - x, at.z - z);
+      const advance = () => {
+        if (closed || tile.state === 'gone') return true;
+        const { value, done } = work.next();
+        if (value) { preparedDetails.add(value); made.push(value); }
+        return done;
+      };
+      while (!await schedule(advance)) signal?.throwIfAborted();
+    }
+    return made;
+  }
   async function warmMeshes(roots, source, output, schedule, stopped, onlyVisible = false, layer) {
     const camera = source.clone();
     camera.userData.flightPreparation = true;
@@ -1585,19 +1601,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       flightCellsDirty = true;
       renderer.shadowMap.needsUpdate = true;
     },
-    async prepareBattleDetails(tank, schedule) {
-      for (const tile of [...tiles.values()]) {
-        if (!tile.details || tile.state !== 'built' || openingFlight && !readyToFly(tile)) continue;
-        const [x, z] = tile.offset;
-        const work = tile.details.prepareBattle(tank.x - x, tank.z - z);
-        const advance = () => {
-          if (closed || tile.state === 'gone') return true;
-          const { value, done } = work.next();
-          if (value) preparedDetails.add(value);
-          return done;
-        };
-        while (!await schedule(advance)) signal?.throwIfAborted();
-      }
+    prepareBattleDetails: (tank, schedule) => prepareDetails('prepareBattle', tank, schedule),
+    prepareExploreDetails: (eye, schedule) => prepareDetails('prepareExplore', eye, schedule),
+    /** 탐색으로 돌아간 첫 그림의 재질을 준비한다. `made`를 주면 그 소품만 준비한다. */
+    warmExplore(camera, output, schedule, made) {
+      const roots = made ?? scene.children.filter(object => object !== world);
+      if (!made) for (const tile of tiles.values()) if (tile.state === 'built') roots.push(tile.group);
+      return warmMeshes(roots, camera, output, schedule, () => closed);
     },
     warmBattleScene(camera, output, schedule, unitsOnly) {
       if (unitsOnly) return warmMeshes([scene], camera, output, schedule, () => closed, true, unitLayer);

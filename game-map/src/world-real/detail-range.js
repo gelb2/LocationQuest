@@ -157,6 +157,22 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     }
   }
 
+  // 탐색으로 돌아간 첫 그림에서 fill이 고를 묶음을 미리 만든다. 빈 형상은 셰이더가 달라 준비해도 쓰지 못한다.
+  function* prepareExplore(x, z) {
+    for (const { mesh, matrices, total } of crowds) {
+      if (!mesh.userData.make) continue;
+      const [from, to] = mesh.userData.range ?? [0, reach], end = to > 1000 ? to : Math.min(to, reach);
+      for (let i = 0; i < total; i++) {
+        if (!matrices[i * 16 + 15]) continue;
+        const away = Math.hypot(matrices[i * 16 + 12] - x, matrices[i * 16 + 14] - z);
+        if (away < from || away >= end) continue;
+        build(mesh);
+        yield mesh;
+        break;
+      }
+    }
+  }
+
   /** Whether a post stands between the eye and what it looks at. */
   function blocks(x, z, radius = 0) {
     const [ex, ez, ax, az, length] = sight, ahead = (x - ex) * ax + (z - ez) * az;
@@ -233,6 +249,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     add,
     addSteps,
     prepareBattle,
+    prepareExplore,
     /** 한 점 둘레에 선 것을 빼고 그 목록을 준다(전투). 모은 자리는 다시 채울 때 나오지 않는다. */
     take(test, [nx, nz, far] = [0, 0, Infinity], buffer) {
       const taken = buffer ? undefined : [];
@@ -286,7 +303,8 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
           part.visible = fighting ? where < reach * (activeSquares.has(part) ? 1.075 : .925) : where < reach;
           if (fighting) { if (part.visible) activeSquares.add(part); else activeSquares.delete(part); }
         }
-        for (const { mesh } of crowds) mesh.visible = true;
+        // 하나도 그리지 않는 빈 묶음을 켜 두면 쓰지 않을 셰이더를 엮는다.
+        for (const { mesh, drawn } of crowds) mesh.visible = drawn > 0;
         if (fighting) inSight(steady, time);
       }
     },
