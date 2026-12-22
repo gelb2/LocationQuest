@@ -4,6 +4,7 @@ import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { atlas, billowPixels } from './billows.js';
 import { unitLayer } from './host.js';
+import { wallCracks } from './wall-damage.js';
 
 export const caps = { dust: 560, grit: 1400, cracks: 64 };
 const pull = 14; // 조각이 떨어지는 가속도(m/s²). 원본 파편(24)보다 느려 쏟아지는 것이 눈에 남는다.
@@ -145,7 +146,7 @@ export function makeDust(pixels) {
 
   const cracked = new T.MeshBasicMaterial({ name: 'Battle cracks', map: crackPicture(), transparent: true, depthWrite: false, forceSinglePass: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const plane = new T.PlaneGeometry(1, 1), cracks = Array.from({ length: caps.cracks }, () => { const each = new T.Mesh(plane, cracked); each.name = 'Battle crack'; each.layers.set(unitLayer); each.renderOrder = 1; return each; });
-  let next = 0;
+  field.wallCracks = wallCracks(cracks);
 
   const r = Math.random;
   /** 먼지 한 덩이. `tone` 은 밝기(0~1)나 색이고, `fire` 는 불티, `flow` 는 바닥으로 멀리 흐르는 정도(0~1.3)다. */
@@ -161,12 +162,11 @@ export function makeDust(pixels) {
   /** 벽에 금 하나를 붙인다. 떼어 낸 건물에 매달려 함께 떨리고 기운다. */
   field.crack = (b, x, y, z, nx, nz, size) => {
     if (!b.pivot) return;
-    const each = cracks[next];
-    next = (next + 1) % cracks.length;
     // 금이 난 층에 매단다. 층이 무너지면 함께 사라진다.
-    const high = y - b.baseY, tier = b.tiers.find(each => high >= each.localY && high < each.localY + each.h) ?? b.tiers[0];
+    const high = y - b.baseY, layer = Math.max(0, b.tiers.findIndex(each => high >= each.localY && high < each.localY + each.h));
+    const tier = b.tiers[layer];
     if (!tier) return;
-    tier.grp.add(each);
+    const each = field.wallCracks.take(b, layer);
     each.position.set(x - b.x + nx * .07, high - tier.localY, z - b.z + nz * .07);
     each.rotation.set(0, Math.atan2(nx, nz), r() * 6.3, 'YXZ');
     each.scale.setScalar(size);

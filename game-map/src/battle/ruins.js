@@ -3,6 +3,7 @@
 // 층 묶음은 지도가 그 건물을 지을 때 쓴 함수·재질로 만든 벽과 지붕을 층 높이에서 자른 것이다. 붕괴 네 방식과 체력 식은 원본 코드(game-mode/src/world/buildings.js)가 맡는다.
 import { Color } from 'three';
 import { ruinView } from './ruin-view.js';
+import { wallDamage } from './wall-damage.js';
 import * as THREE from './three.js';
 import { boxOf } from '../mapped/area-index.js';
 import { facadeGrid, facadeSkirt, storeys } from '../mapped/facade-grid.js';
@@ -68,6 +69,7 @@ export function wireRuins(renderer, world) {
   const { mats } = world, book = new Map();   // 건물 열쇠 → 무너진 기록. 조각이 닫혀도 남는다
   const redraw = () => field.shade();
   const view = ruinView(tankRoot.position, world.inDrawReach);
+  const walls = wallDamage();
   const { protectedBuilding, protectedAt } = view;
   field.ruinView = view.aim;
   // 지도의 콘크리트는 실제 동네 색에 맞춰 원본 시안보다 어둡다. 잔해도 같은 만큼 낮춘다.
@@ -169,6 +171,9 @@ export function wireRuins(renderer, world) {
       // 원본은 부서진 층의 재질을 회갈색 하나로 바꾼다. 지도의 건물은 그 건물의 벽을 그대로 둔다.
       b.tiers.push({ grp, far: half === halves[1], localY: foot, h: Math.min(h, high) - foot, origMats: [] });
     }
+    field.wallCracks.open(b);
+    if (b.damageStage >= 2) b.coreMesh.visible = true;
+    if (b.leanAngle) b.pivot.quaternion.setFromAxisAngle(b.leanAxis, b.leanAngle);
     b.saved = [];
     if (b.special) { erase(tile, item.id, () => true, b.saved); clearModel(b, field.gap); } else erase(tile, item.id, isShell, b.saved);
     b.group.userData.unit = true;
@@ -311,6 +316,7 @@ export function wireRuins(renderer, world) {
   let cutAt = -1;
   const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본은 건물 18채라 제한이 없다.
   function drop(b) {
+    if (b.tiers.length) field.wallCracks.leave(b);
     for (const tier of b.tiers) { tier.grp.removeFromParent(); giveBack(tier.grp); }
     b.group?.removeFromParent();
     for (const { mesh } of b.stood ?? []) mesh.geometry.dispose();
@@ -352,11 +358,16 @@ export function wireRuins(renderer, world) {
       for (const b of [...field.separate]) if (b.state === 'ruined' && b.rubbleMesh) { if (b.ruinDrawn) drop(b); else b.ruinDrawn = true; } else if (b.state === 'intact' && !swapped.has(b) && !b.pushed && !b.bare && !b.targetLean && (!b.special || b.stood) && !protectedBuilding(b)) unpart(b);
     },
     restoreBuildings() {
+      walls.clear();
+      field.wallCracks.clear();
+      waiting.clear();
       for (const chunk of fracturedChunks) rubbleGroup.remove(chunk.mesh);
       for (const each of concreteDebris) scene.remove(each.mesh);
       fracturedChunks.length = fallingTiers.length = concreteDebris.length = 0;
       const again = new Set();
-      for (const b of new Set([...field.separate, ...book.values()])) {
+      const changed = new Set([...field.separate, ...book.values()]);
+      for (const tile of field.tiles.values()) for (const b of tile.houses ?? []) if (b.hp < b.maxHp) changed.add(b);
+      for (const b of changed) {
         const standing = field.tiles.get(b.tile.id) === b.tile && b.tile.state !== 'gone';
         if (b.rubbleMesh) { rubbleGroup.remove(b.rubbleMesh); if (b.rubbleMesh.userData.stand) { b.rubbleMesh.userData.stand.removeFromParent(); giveBack(b.rubbleMesh.userData.stand); } }
         for (const crater of b.craters) rubbleGroup.remove(crater);
@@ -392,12 +403,24 @@ export function wireRuins(renderer, world) {
         const old = book.get(tile.id + '|' + item.id);
         if (old) { old.tile = tile; place(old); regrow(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
         const b = record(tile, item);
+        if (walls.open(b) && (b.pushed || b.targetLean || b.damageStage)) waiting.add(b);
         place(b);
         return b;
       });
     },
     closeBuildings(tile) {
-      for (const b of tile.houses ?? []) { unplace(b); if (b.state === 'ruined') shelve(b); else if (b.state === 'intact' && b.group) { for (const crater of b.craters) rubbleGroup.remove(crater); drop(b); } }
+      for (const b of tile.houses ?? []) {
+        unplace(b);
+        waiting.delete(b);
+        if (b.state === 'ruined') shelve(b);
+        else if (b.state === 'intact') {
+          walls.leave(b);
+          if (b.group) {
+            for (const crater of b.craters) rubbleGroup.remove(crater);
+            drop(b);
+          }
+        }
+      }
       tile.houses = undefined;
     },
     /** 로딩 때 파편의 자리를 잡는다. */
