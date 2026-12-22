@@ -1,4 +1,5 @@
 import chapters from './zero-day.json' with { type: 'json' };
+import { talkBubble } from './talk-bubble.js';
 import './hud.css';
 
 const byId = id => document.getElementById(id);
@@ -19,7 +20,9 @@ export function argosHud(onRadio) {
   cursor.className = 'argos-cursor';
   let row;
   log.append(inside);
+  const bubble = talkBubble();
   return {
+    talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, follow: bubble.follow, dispose: bubble.dispose,
     logOpen() {
       if (cursor.isConnected) cursor.replaceWith('_');
       inside.classList.remove('fading');
@@ -61,9 +64,13 @@ export function mountArchive(argos, history, signal, autoDrive) {
   scroll.className = 'argos-page';
   scroll.tabIndex = 0;
   archive.hidden = true;
+  // 사용자 원문이다.
+  const preface = node('p', '아르고스 시스템 폭주 제로데이 당일 접근이 기록된 내역: 누군가가 쓴 단편소설로 보이나 작성자는 미상이다.');
+  preface.className = 'argos-preface';
   const menu = node('div'), tabs = new Map();
   menu.className = 'argos-sections';
-  const labels = { book: '제로데이', radio: '뉴스·무전', log: '작전 로그' };
+  const empty = { news: '아직 수신한 뉴스가 없습니다.', radio: '아직 수신한 무전이 없습니다.', log: '아직 작전 기록이 없습니다.', talk: '아직 읽은 대화가 없습니다.' };
+  const labels = { book: '제로데이', news: '뉴스', radio: '전투 무전', log: '작전 로그', talk: 'USER-SYS' };
   for (const [kind, label] of Object.entries(labels)) {
     const button = node('button', label);
     button.dataset.section = kind;
@@ -71,7 +78,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
     tabs.set(kind, button);
     menu.append(button);
   }
-  top.append(title, closeButton, menu, select);
+  top.append(title, closeButton, menu, preface, select);
   scroll.append(page);
   archive.append(top, scroll);
   byId('battle-hud').append(archive);
@@ -109,7 +116,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
     remember();
     active = kind;
     for (const [id, button] of tabs) button.setAttribute('aria-pressed', String(id === kind));
-    select.hidden = kind !== 'book';
+    select.hidden = preface.hidden = kind !== 'book';
     scroll.dataset.section = kind;
     if (!select.hidden) {
       show(argos.state.reading.chapter, argos.state.reading.offset);
@@ -119,12 +126,12 @@ export function mountArchive(argos, history, signal, autoDrive) {
     const items = rows.map(text => {
       const block = node('div');
       const [first, ...rest] = text.split('\n');
-      if (kind === 'radio' || first.startsWith('[')) block.append(node('strong', first), rest.join('\n'));
+      if (kind !== 'log' || first.startsWith('[')) block.append(node('strong', first), rest.join('\n'));
       else block.textContent = text;
       return block;
     });
     page.replaceChildren(...items);
-    if (!items.length) page.textContent = kind === 'radio' ? '아직 수신한 방송이 없습니다.' : '아직 작전 기록이 없습니다.';
+    if (!items.length) page.textContent = empty[kind];
     scroll.scrollTop = 0;
   }
   function open() {
