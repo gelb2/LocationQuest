@@ -2,8 +2,7 @@
 import { useHint } from './hints.js';
 
 const frontLimit = Math.cos(100 * Math.PI / 180);
-// 자동 조종 중 앞에 쏠 적이 없으면 이 거리까지 따라붙은 뒤쪽 적을 쏜다.
-export const rearReach = 60;
+// 자동 조종 중 앞에 쏠 적이 없으면 뒤쪽 적도 후보에 넣는다.
 let rear = false;
 const unlimited = { min: 0, max: Infinity, time: 0 };
 
@@ -11,7 +10,7 @@ function distanceTo(enemy, origin, sin, cos, driven, matches, mode) {
   if (!enemy.alive || !enemy.root.visible || !matches(mode, enemy)) return Infinity;
   const p = enemy.root.position, dx = p.x - origin.x, dz = p.z - origin.z;
   const flat = dx * dx + dz * dz;
-  if (!driven && !(rear && flat <= rearReach ** 2) && dx * sin + dz * cos < frontLimit * Math.sqrt(flat)) return Infinity;
+  if (!driven && !rear && dx * sin + dz * cos < frontLimit * Math.sqrt(flat)) return Infinity;
   const dy = p.y + enemy.aimY - origin.y;
   return flat + dy * dy;
 }

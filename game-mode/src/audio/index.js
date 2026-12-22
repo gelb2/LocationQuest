@@ -97,6 +97,12 @@ class GameAudio extends HeavyTankAudio {
     this.polyphony.resetCooldown();
   }
 
+  /** 전투를 멈출 때 주행음·연사음·효과음을 걷는다. 음악은 이어지고, 다음 걸음이 필요한 소리를 다시 건다. */
+  holdEffects() {
+    this._cancelTimers();
+    this._stopEffects();
+  }
+
   visibility(hidden) {
     if (this._hidden === hidden) return;
     this._hidden = hidden;

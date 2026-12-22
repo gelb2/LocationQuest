@@ -194,10 +194,6 @@ let enemyFireEnabled = true;
 Object.defineProperty(late, 'enemyFireEnabled', { get: () => enemyFireEnabled, set: v => { enemyFireEnabled = v; }, enumerable: true });
 let mainTarget = null;
 Object.defineProperty(late, 'mainTarget', { get: () => mainTarget, set: v => { mainTarget = v; }, enumerable: true });
-let mainAutoFireCd = 0.6;
-Object.defineProperty(late, 'mainAutoFireCd', { get: () => mainAutoFireCd, set: v => { mainAutoFireCd = v; }, enumerable: true });
-let mainBarrelSeq = 0;
-Object.defineProperty(late, 'mainBarrelSeq', { get: () => mainBarrelSeq, set: v => { mainBarrelSeq = v; }, enumerable: true });
 
 export const FCS_SPECS = {
   main:    { minRange: 14, maxRange: 148, prefer: { heavy: 2.4, light: 1.1, air: 0.45 }, color: 0xff7b2e },
