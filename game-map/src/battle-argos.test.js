@@ -733,7 +733,7 @@ test('말풍선은 전차 위에 앉고 화면 끝, 왼쪽 로그, 무전, 작�
   const none = { left: 0, right: 0, top: 0, bottom: 0 };
   const blocks = { ticker: { left: 476, right: 830, top: 24, bottom: 90 }, log: { left: 24, right: 464, top: 24, bottom: 402 }, feeds: { left: 998, right: 1166, top: 72, bottom: 420 } };
   assert.deepEqual(seatBubble({}, 595, 330, 340, 90, 1190, 710, blocks), { left: 474, top: 240, tail: 121 });
-  assert.equal(seatBubble({}, 595, 120, 340, 90, 1190, 710, blocks).top, 100);
+  assert.equal(seatBubble({}, 595, 120, 340, 90, 1190, 710, blocks).top, 114);
   assert.deepEqual(seatBubble({}, 180, 400, 290, 90, 360, 780, { ticker: none, log: none, feeds: none }), { left: 35, top: 310, tail: 145 });
   const tight = { ticker: none, log: { left: 12, right: 123, top: 10, bottom: 95 }, feeds: { left: 264, right: 348, top: 58, bottom: 240 } };
   assert.equal(seatBubble({}, 180, 200, 290, 90, 360, 780, tight).top, 250);

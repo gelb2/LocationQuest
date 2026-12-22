@@ -1,14 +1,15 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
 import { tankMark } from '../tank-mark.js';
 
-const margin = 12, air = 10, tailRoom = 26;
+// 스티커가 말풍선 위로 20px 나온다.
+const margin = 12, crown = 24, air = 10, tailRoom = 26;
 
 /** 전차 위에 앉히되 화면 밖과 왼쪽 로그·무전·작은 지도를 피한다. tail 은 말풍선 왼쪽 끝에서 꼬리까지다. */
 export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, blocks) {
   let top = Math.min(y - height, screenHeight - height - margin), left = margin, right = screenWidth - margin;
-  top = Math.max(margin, top);
+  top = Math.max(crown, top);
   const { ticker, log, feeds } = blocks;
-  if (ticker.bottom && x + width / 2 > ticker.left && x - width / 2 < ticker.right) top = Math.max(top, ticker.bottom + air);
+  if (ticker.bottom && x + width / 2 > ticker.left && x - width / 2 < ticker.right) top = Math.max(top, ticker.bottom + crown);
   if (top < log.bottom) left = Math.max(left, log.right + air);
   if (top < feeds.bottom) right = Math.min(right, feeds.left - air);
   // 양옆이 좁으면 로그와 지도 아래로 내려간다.
@@ -65,7 +66,7 @@ export function talkBubble() {
       name.textContent = heading;
       if (pips.childElementCount !== total) pips.replaceChildren(...Array.from({ length: total }, () => node('u')));
       for (let i = 0; i < total; i++) pips.children[i].toggleAttribute('data-read', i <= index);
-      who.textContent = speaker;
+      who.textContent = speaker; said.textContent = ''; rest.textContent = words;
       root.dataset.who = speaker === 'USER' ? 'user' : speaker === 'SYS' ? 'sys' : speaker ? 'other' : 'self';
       root.hidden = false;
       root.dataset.beat = index % 2;
