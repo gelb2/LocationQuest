@@ -79,6 +79,12 @@ function dropArray() {
   this.array = null;
 }
 
+/** 다시 고치지 않는 도형은 그래픽 메모리에 올린 뒤 페이지 사본을 버린다. 외곽은 먼저 계산해 둔다. */
+export function dropVertices(geometry) {
+  for (const attribute of [...Object.values(geometry.attributes), geometry.index]) attribute?.onUpload(dropArray);
+  return geometry;
+}
+
 function dropPicture(texture) {
   const { image } = texture;
   if (!image) return;

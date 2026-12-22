@@ -4,12 +4,13 @@
 
 /**
  * 조각이 떠나는 동안 수거가 없었으면, 빈 배열을 프레임마다 하나 잡았다 놓아 수거할 때를 앞당긴다. 쓰지 않는 배열이라 실제 메모리를 차지하지 않는다.
+ * 배열은 `every` 프레임에 하나만 잡는다. 프레임마다 잡으면 수거가 끝날 때 다섯 개가 살아 있어, 브라우저가 힙을 1.3GB 크게 알고 다음 수거를 미룬다.
  * 짧은 수거는 조각 `short` 개나 `wait` 밀리초, 전체 수거는 조각 `whole` 개까지 기다린다.
  */
-export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 6, bytes = 256 * 2 ** 20, most = 64, Registry = globalThis.FinalizationRegistry, allocate = size => new ArrayBuffer(size).transfer(0) } = {}) {
+export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 6, bytes = 256 * 2 ** 20, most = 64, every = 4, Registry = globalThis.FinalizationRegistry, allocate = size => new ArrayBuffer(size).transfer(0) } = {}) {
   const counts = { short: 0, whole: 0, shortCalls: 0, wholeCalls: 0, allocated: 0 };
   const young = { turn: 0, left: 0, since: undefined, calling: false }, old = { turn: 0, left: 0, held: undefined, calling: false };
-  let calls = 0;
+  let calls = 0, rest = 0;
   const registry = Registry && typeof ArrayBuffer.prototype.transfer === 'function' ? new Registry(({ kind, turn }) => {
     if (kind.turn !== turn) return;
     counts[kind === young ? 'short' : 'whole']++;
@@ -26,7 +27,7 @@ export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 
   function call(kind) {
     if (kind.calling) return;
     kind.calling = true;
-    calls = 0;
+    calls = rest = 0;
     counts[kind === young ? 'shortCalls' : 'wholeCalls']++;
   }
   if (registry) { begin(young); begin(old); }
@@ -40,7 +41,7 @@ export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 
       if (++young.left >= short) call(young);
     },
     /** 로딩 화면에서 힙 전체 수거를 한 번 불러내고 끝날 때까지 기다린다. 로딩이 쓰고 버린 배열을 장면을 열기 전에 비운다. */
-    async whole(frame = () => new Promise(resolve => requestAnimationFrame(resolve)), tries = most) {
+    async whole(frame = () => new Promise(resolve => requestAnimationFrame(resolve)), tries = most * every) {
       if (!registry) return;
       const before = counts.whole;
       old.held = undefined;
@@ -54,6 +55,8 @@ export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 
       else if (now - (young.since ??= now) >= wait) call(young);
       if (!young.calling && !old.calling) return;
       if (calls === most) { for (const kind of [young, old]) if (kind.calling) begin(kind); return; }
+      if (rest > 0) { rest--; return; }
+      rest = every - 1;
       calls++;
       counts.allocated++;
       try { allocate(bytes); } catch { begin(young); begin(old); }
