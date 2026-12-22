@@ -1,4 +1,5 @@
 import { finalColor } from './argos-plans.js';
+import { tankMarkSize } from './tank-mark.js';
 
 const overlap = (ax, ay, aw, bx, by, bw) => Math.abs(ax - bx) < (aw + bw) / 2 + 6 && Math.abs(ay - by) < 18;
 const dongFont = '600 12px system-ui', bold = '750 13px system-ui';
@@ -86,7 +87,9 @@ export function mapDongLabels(ctx, places = [], presets = [], visited, readable 
     draw(x, z, scale, width, height, tankX, tankY, zoom = 2) {
       if (x !== lastX || z !== lastZ || scale !== lastScale || width !== lastWidth || height !== lastHeight) layout(x, z, scale, width, height, zoom);
       own = name && tankX >= 0 && tankX <= width && tankY >= 0 && tankY <= height;
-      hereX = tankX + (tankX + nameWidth + 13 < width ? 1 : -1) * (9 + nameWidth / 2);
+      // 현재 동 이름은 전차 표식 바깥에 적는다.
+      const beside = tankMarkSize / 2 + 4;
+      hereX = tankX + (tankX + nameWidth + beside + 4 < width ? 1 : -1) * (beside + nameWidth / 2);
       hereY = Math.max(9, Math.min(height - 9, tankY));
       for (const item of chosen) {
         const { a, b, size, name: value, font, color } = item;

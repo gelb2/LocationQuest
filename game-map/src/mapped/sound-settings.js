@@ -27,7 +27,8 @@ export function openSoundSettings() {
         mute.setAttribute('aria-label', label + ' ' + mute.textContent);
       };
       range.addEventListener('input', () => setVolume(kind, range.valueAsNumber / 100, false));
-      range.addEventListener('change', () => setVolume(kind, range.valueAsNumber / 100));
+      // 터치 화면에서 change 가 오지 않아도 손을 떼는 때에 저장한다.
+      for (const type of ['change', 'pointerup', 'blur']) range.addEventListener(type, () => setVolume(kind, range.valueAsNumber / 100));
       mute.addEventListener('click', () => setMute(kind, !mix[muteKey]));
       mixChanges.addEventListener('change', sync);
       sync();

@@ -134,8 +134,17 @@ export function updateVFX(dt) {
             // High-authority 3D steering so downhill/uphill shots pitch sharply without overshooting
             const yawRate = (isAirTarget ? 12.0 : (distT < 42 ? 10.5 : 7.2)) * dt;
             const pitchBoost = (absDy > 3.5 || distT < 45) ? 1.55 : 1.15;
-            curDir.x = THREE.MathUtils.lerp(curDir.x, desiredDir.x, Math.min(1, yawRate));
-            curDir.z = THREE.MathUtils.lerp(curDir.z, desiredDir.z, Math.min(1, yawRate));
+            if (curDir.x * desiredDir.x + curDir.z * desiredDir.z < 0) {
+              // 표적이 뒤쪽이면 방향 성분을 섞을 때 수평 속도가 지워져 땅으로 꽂힌다. 같은 각속도로 기수만 돌린다.
+              const level = Math.hypot(curDir.x, curDir.z) || 1, heading = Math.atan2(curDir.x, curDir.z);
+              const off = Math.atan2(desiredDir.x, desiredDir.z) - heading;
+              const turned = heading + THREE.MathUtils.clamp(Math.atan2(Math.sin(off), Math.cos(off)), -yawRate, yawRate);
+              curDir.x = Math.sin(turned) * level;
+              curDir.z = Math.cos(turned) * level;
+            } else {
+              curDir.x = THREE.MathUtils.lerp(curDir.x, desiredDir.x, Math.min(1, yawRate));
+              curDir.z = THREE.MathUtils.lerp(curDir.z, desiredDir.z, Math.min(1, yawRate));
+            }
             curDir.y = THREE.MathUtils.lerp(curDir.y, desiredDir.y, Math.min(1, yawRate * pitchBoost));
             curDir.normalize();
             pr.vel.copy(curDir.multiplyScalar(spd));
@@ -588,13 +597,15 @@ export function updateVFX(dt) {
         });
       }
       let crashBld = null;
-      if (w.isJet && refBuildings.visible) {
+      if (refBuildings.visible) {
         const wp = w.root.position;
-        const nearby = buildingsNear(wp.x, wp.z, 4);
+        // 헬기 잔해는 격추 전의 피격 반지름으로, 전투기 잔해는 2.5m로 건물에 닿았는지 본다.
+        const pad = w.isJet ? 2.5 : w.radius;
+        const nearby = buildingsNear(wp.x, wp.z, pad + 1.5);
         for (let bi = 0; bi < nearby.length; bi++) {
           const b = nearby[bi];
           if (b.state !== 'intact') continue;
-          if (overBuilding(b, wp.x, wp.z, 2.5) && wp.y >= b.baseY && wp.y <= b.baseY + b.h + 1.5) {
+          if (overBuilding(b, wp.x, wp.z, pad) && wp.y >= b.baseY && wp.y <= b.baseY + b.h + 1.5) {
             crashBld = b; break;
           }
         }

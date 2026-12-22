@@ -121,6 +121,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   };
   menu.append(list);
   hud.append(menu);
+  // 늘 보이는 멈춤 단추는 전투 화면 틀(hud.js)에 있다.
+  const halt = document.getElementById('battle-pause'), haltName = halt.querySelector('b');
   const button = document.querySelector('[data-touch=command]');
   let flash;
   const paint = (stage, options, title, current, selected) => {
@@ -128,11 +130,13 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     hud.toggleAttribute('data-command', stage !== 0);
     button.setAttribute('aria-expanded', String(stage !== 0));
     menu.hidden = stage === 0;
-    sound.hidden = stage !== 1;
+    const held = menu.hasAttribute('data-paused') && stage === 2;
+    sound.hidden = stage !== 1 && !held;
     center.hidden = stage === 1;
     menu.classList.toggle('weapon-mode', stage === weaponStage);
     list.hidden = stage !== weaponStage;
     button.classList.toggle('active', stage !== 0);
+    haltName.textContent = menu.hasAttribute('data-paused') && stage ? '계속' : '멈춤';
     if (!stage) {
       menu.removeAttribute('data-paused');
       pause(false);
@@ -144,7 +148,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       weapons.forEach(showWeapon);
       return;
     }
-    center.textContent = title;
+    center.textContent = held ? '멈춤' : title;
     for (const direction of directions) {
       const cell = cells[direction], option = stage === 1 ? options.get(direction) : options[direction];
       cell.hidden = !option || Boolean(option.available && !option.available());
@@ -190,6 +194,18 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     ])),
   });
 
+  function hold() {
+    command.close();
+    menu.setAttribute('data-paused', '');
+    command.open(); command.direction('down');
+    pause(true);
+    sound.focus({ preventScroll: true });
+  }
+  halt.addEventListener('click', () => {
+    if (menu.hasAttribute('data-paused')) command.close();
+    else hold();
+  }, { signal });
+
   let tab = false, finger = null, x, y;
   const captured = new Set();
   const nativeTab = () => document.body.hasAttribute('data-battle-lab') || document.querySelector('#battle-navigation[open], .music-player:not([hidden]) .music-list:not([hidden])');
@@ -212,7 +228,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       event.stopImmediatePropagation();
       if (repeat) return;
       if (command.stage) command.close();
-      else { command.close(); menu.dataset.paused = ''; command.open(); command.direction('down'); pause(true); }
+      else hold();
       return;
     }
     if (code === 'Tab') {
@@ -231,7 +247,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     }
   }, { capture: true, signal });
   addEventListener('pointerdown', event => {
-    if (command.stage && !menu.contains(event.target) && !button.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
+    if (command.stage && !menu.contains(event.target) && !button.contains(event.target) && !halt.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
   }, { capture: true, signal });
   addEventListener('keyup', event => {
     if (captured.delete(event.code)) event.stopImmediatePropagation();
@@ -244,7 +260,11 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     command.close();
     if (id !== null && button.hasPointerCapture(id)) button.releasePointerCapture(id);
   }
-  addEventListener('blur', reset, { signal });
+  // 다른 앱이나 음악 액자로 초점이 옮겨 가도 멈춘 전투는 멈춘 채 둔다.
+  addEventListener('blur', () => {
+    if (!menu.hasAttribute('data-paused')) reset();
+    else { tab = false; captured.clear(); }
+  }, { signal });
   button.addEventListener('pointerdown', event => {
     if (finger !== null || tab || event.button !== 0) return;
     event.preventDefault();
