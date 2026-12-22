@@ -4,6 +4,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { clip, piece, soup, stockPieces } from './battle/cut.js';
 import { findPath, idm, randomOf, rightSide, rules } from './battle/driving.js';
+import { packNetwork, roadNetwork } from './battle/road-net.js';
 import { crumple, wayOf, ways } from './battle/flat-car.js';
 import { holdOf, holdOfBuilding, smallVolume } from './battle/hold.js';
 import { assembleBuildings } from './world-real/buildings.js';
@@ -72,9 +73,9 @@ test('앞차가 서 있으면 부딪히지 않고 그 뒤에 선다', () => {
 
 test('우회로는 막힌 곳을 지나지 않고, 길이 없으면 없다고 한다', () => {
   // 네모난 길 하나: 0-1-2-3-0. 1-2 사이를 막으면 반대로 돈다.
-  const nodes = [[0, 0], [100, 0], [100, 100], [0, 100]], edges = [[[1, 100], [3, 100]], [[0, 100], [2, 100]], [[1, 100], [3, 100]], [[2, 100], [0, 100]]];
+  const nodes = [[0, 0], [100, 0], [100, 100], [0, 100]], links = [0, 1, 100, 1, 2, 100, 2, 3, 100, 3, 0, 100];
   const entry = (x, z) => ({ a: x < 50 ? 0 : 1, b: x < 50 ? 3 : 2, gap: 0, on: [x < 50 ? 0 : 100, z] });
-  const net = { nodes, edges, entry };
+  const net = { ...roadNetwork(packNetwork({ nodes, links })), entry };
   const open = findPath(net, [100, 20], [100, 90], []), round = findPath(net, [100, 20], [100, 90], [[100, 55, 10]]);
   const metres = path => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
   assert.ok(metres(open) < 130);

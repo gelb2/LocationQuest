@@ -83,7 +83,7 @@ export function wireNavigation({ index, region, base, city }) {
   };
   nav.cut = b => {
     if (b.lasting) return;
-    breaks.set([b.bridge.tile.id, b.deck?.id ?? b.bridge.strip?.id, b.part].join('/'), [b.x - grid[0], b.z - grid[1], Math.max(6, Math.min(b.w, b.d) * .65)]);
+    breaks.set([b.bridge.tile.id, b.deck?.id ?? b.bridge.strip?.id, b.part].join('/'), b.ring.map(([x, z]) => [x - grid[0], z - grid[1]]));
     const route = nav.paths[0];
     if (route?.some(([x, z], i) => i >= nav.cursor && Math.hypot(x - b.x, z - b.z) < 65)) nav.replan();
   };

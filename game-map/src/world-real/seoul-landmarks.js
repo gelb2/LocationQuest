@@ -12,7 +12,7 @@ import { assembleBongeunsa, bongeunsaKind, bongeunsaPlan, bongeunsaShells, jinye
 import { hanokFrame, hanokRoof } from './hanok.js';
 import { assembleDongdaemunPlaza, ddpPaved } from './dongdaemun-plaza.js';
 import { assembleDdp, ddpPlan } from './ddp.js';
-import { assembleGangnamBuildings, civicKind, civicPlan, dosanGrave, dosanStatue } from './gangnam-landmarks.js';
+import { gangnamBuildingSteps, civicKind, civicPlan, dosanGrave, dosanStatue } from './gangnam-landmarks.js';
 import { dosanPlaza } from './gangnam/dosan.js';
 import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeFraming, hongdaeGateKind } from './hongdae-landmarks.js';
 import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-landmarks.js';
@@ -334,7 +334,7 @@ export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
   const local = localPoint(manifest);
   for (const plan of plans) {
     const { kind } = plan;
-    if (kind === civicKind || kind === hongdaeGateKind) assembleGangnamBuildings(group, [plan], ground, local, material);
+    if (kind === civicKind || kind === hongdaeGateKind) yield* gangnamBuildingSteps(group, [plan], ground, local, material);
     else if (kind === '디디피') assembleDdp(group, plan, ground, material);
     else if (kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);
     else if (kind === lotteKind) assembleLotte(group, plan, ground, material);

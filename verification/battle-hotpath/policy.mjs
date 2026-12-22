@@ -77,7 +77,7 @@ const collections = {
   'battle/driving': 'done', 'battle/field': 'again', 'battle/ford-effects': 'wake damp',
   'battle/ground-grid': 'found', 'battle/idle': 'keys pointers', 'battle/lifetime': 'held',
   'battle/models': 'seen', 'battle/navigation-graph': 'cells', 'battle/navigation-map-labels': 'selected',
-  'battle/operation-plan': 'ids', 'battle/roads': 'seen attackers',
+  'battle/operation-plan': 'ids', 'battle/road-net': 'seen', 'battle/roads': 'attackers',
   'battle/ruins': 'waiting seen hooks.fallen.get(tile.id) tile.replaced again changed world.cover swapped',
   'battle/scene': 'adopted sprites batches', 'battle/spawn-trace': 'seen', 'battle/sprites': 'live',
   'battle/streets': 'seen laid again materials geometries field', 'battle/target-lock': 'rangeReleased',

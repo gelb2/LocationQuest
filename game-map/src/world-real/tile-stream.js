@@ -1,5 +1,5 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-import { OrthographicCamera, Mesh, MeshBasicMaterial, Scene } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera, Scene } from 'three';
 
 /** Retain the landing site and the nearby view. Reuse a hidden, distant slot first. */
 export function flightSpare(tiles, target, landing, preparing, pinned) {
@@ -246,7 +246,8 @@ export function surfaceUploader(renderer, makeTarget) {
   const pool = [], seen = new Set();
   let output;
 
-  function upload(group) {
+  /** `sent` 는 좌표를 이미 올려 페이지에서 지운 조각이다. 남은 색인을 올린다. */
+  function upload(group, sent = false) {
     const previous = renderer.getRenderTarget();
     const face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
     const shadows = renderer.shadowMap.needsUpdate;
@@ -254,7 +255,7 @@ export function surfaceUploader(renderer, makeTarget) {
       group.traverse(object => {
         const g = object.geometry;
         if (!object.isMesh || object.isInstancedMesh || object.isBatchedMesh || object.isSkinnedMesh ||
-            !g?.attributes.position?.array || seen.has(g)) return;
+            !g?.attributes.position || !sent && !g.attributes.position.array || seen.has(g)) return;
         seen.add(g);
         const i = view.children.length;
         const mesh = pool[i] ??= new Mesh(g, material);
@@ -282,7 +283,59 @@ export function surfaceUploader(renderer, makeTarget) {
     }
   }
 
-  return { upload, dispose() { output?.dispose(); material.dispose(); } };
+  // 버퍼 하나만 붙여 그리면 그 버퍼만 올라간다. 정점 세 개짜리 이 도형 하나를 계속 돌려 쓴다.
+  const carrier = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)), cart = new Group();
+  cart.add(new Mesh(carrier, material));
+  const carry = attributes => {
+    attributes.forEach((attribute, i) => carrier.setAttribute('part' + i, attribute));
+    try { upload(cart); } finally { attributes.forEach((_, i) => carrier.deleteAttribute('part' + i)); }
+  };
+
+  let warmed = false;
+  return {
+    upload,
+    /** `group` 의 버퍼를 `share` 바이트씩 묶어 올리는 일을 `add` 에 준다. 마지막 일은 색인을 올리고 `done` 을 부른다.
+     * 다 올리기 전에 조각이 닫히면 `drop` 이 이미 올린 버퍼를 지운다. */
+    each(group, share, add, done) {
+      const seen = new Set(), sent = [];
+      let batch = [], bytes = 0, indices = 0;
+      const drop = () => {
+        if (!sent.length) return;
+        sent.forEach((attribute, i) => carrier.setAttribute('part' + i, attribute));
+        carrier.dispose();
+        sent.forEach((_, i) => carrier.deleteAttribute('part' + i));
+        sent.length = 0;
+      };
+      const flush = () => {
+        if (!batch.length) return;
+        const attributes = batch;
+        add({ bytes, drop, run: () => { carry(attributes); sent.push(...attributes); } });
+        batch = [];
+        bytes = 0;
+      };
+      group.traverse(object => {
+        if (!object.isMesh || object.isBatchedMesh || object.isSkinnedMesh || !object.geometry) return;
+        if (!seen.has(object.geometry)) { seen.add(object.geometry); indices += object.geometry.index?.array?.byteLength ?? 0; }
+        for (const attribute of [...Object.values(object.geometry.attributes), object.instanceMatrix, object.instanceColor]) {
+          if (!attribute?.array || attribute.isInterleavedBufferAttribute || seen.has(attribute)) continue;
+          seen.add(attribute);
+          const size = attribute.array.byteLength;
+          if (batch.length === 12 || bytes && bytes + size > share) flush();
+          batch.push(attribute);
+          bytes += size;
+        }
+      });
+      flush();
+      add({ bytes: indices || 1, drop, run() { upload(group, true); done(); } });
+    },
+    /** 로딩 화면에서 한 번 부른다. 첫 도로를 올리는 프레임이 이 재질의 셰이더를 기다리지 않는다. */
+    warm() {
+      if (warmed) return;
+      warmed = true;
+      upload(cart);
+    },
+    dispose() { output?.dispose(); material.dispose(); carrier.dispose(); },
+  };
 }
 
 /** Keep each tile's textures before its geometry. The same tile order as preparation

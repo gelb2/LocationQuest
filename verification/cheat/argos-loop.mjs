@@ -153,7 +153,7 @@ async function snapshot(page, recorded) {
     return {
       clock: f.clock, tick: f.tick, x: b.view.tank.x, z: b.view.tank.z, driven: f.stats.driven,
       plan: b.navigation.activePlan, frame: b.renderer.info.render.frame,
-      memory: { ...b.renderer.info.memory, ...window.lapPools(), programs: b.renderer.info.programs?.length,
+      memory: { ...b.renderer.info.memory, ...window.lapPools(), collection: { ...b.world.collection }, programs: b.renderer.info.programs?.length,
         tiles: f.tiles?.size, built: f.tiles && [...f.tiles.values()].filter(t => t.state === 'built').length },
       stops: f.navigation.stops.map(stop => stop.id), scans: story?.scanned, chapters: story?.chapters,
       loops: story?.loops, count: run?.count, visits: run?.visits, early: story?.early,

@@ -4,6 +4,9 @@ import test from 'node:test';
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { cameraOcclusion } from './world-real/occlusion.js';
 import { useFirstVertex } from './webgl-resources.js';
+import { twin } from './battle/merge.js';
+import { limitReach } from './world-real/draw-reach.js';
+import { snowOn } from './world-real/season.js';
 
 test('면 전체에 같은 값을 보내는 지도는 지원할 때 첫 정점에서 그 값을 읽는다', () => {
   const modes = [];
@@ -53,4 +56,23 @@ test('시야에 걸린 건물은 모든 면이 옅어지고 잠깐 시야를 벗
   cover.dispose();
   geometry.dispose();
   mesh.material.dispose();
+});
+
+test('미리 준비하는 재질에는 가림 처리가 한 번만 붙고, 외벽 재질의 사본에도 겹치지 않는다', () => {
+  const facade = new MeshStandardMaterial(), trims = new MeshStandardMaterial();
+  const cover = cameraOcclusion(undefined, new Set([facade])), shard = twin(facade);
+  // 가림 처리 뒤에 거리·눈 처리가 덧붙은 원본에서 뜬 사본. 이름이 가림 처리로 끝나지 않는다.
+  limitReach(new Mesh(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array(9), 3)), facade));
+  const reached = twin(facade), snowy = twin(snowOn(twin(facade)));
+  cover.prepare([trims, shard, reached, snowy, trims]);
+  const key = trims.customProgramCacheKey();
+  cover.add(new Mesh(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array(9), 3)), trims), true, {}, 'house');
+  assert.equal(trims.customProgramCacheKey(), key);
+  for (const material of [facade, trims, shard, reached, snowy]) {
+    const shader = { uniforms: {}, vertexShader: '#include <worldpos_vertex>', fragmentShader: '#include <alphatest_fragment>' };
+    material.onBeforeCompile(shader);
+    assert.equal(shader.vertexShader.split('attribute float coverOwner').length, 2);
+    assert.equal(shader.fragmentShader.split('uniform bool coverOn').length, 2);
+  }
+  cover.dispose();
 });

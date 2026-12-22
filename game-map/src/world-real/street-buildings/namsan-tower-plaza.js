@@ -237,7 +237,8 @@ function sign(parts, point, angle, text, center, baseline, depth, scale) {
   }
 }
 
-export function plaza(parts, outline, terrain) {
+/** 광장을 부분마다 쉬어 가며 만든다. */
+export function* plazaSteps(parts, outline, terrain) {
   const ring = outline.filter(([x, z], i) => x !== outline[(i + 1) % outline.length][0] || z !== outline[(i + 1) % outline.length][1]);
   const scale = factor => ring.map(([x, z]) => [x * factor, z * factor]);
   const second = scale(.9), third = scale(.76), ground = walls(ring);
@@ -248,10 +249,12 @@ export function plaza(parts, outline, terrain) {
       const block = chiseled(length / blocks - .05, 1.18, .24, i + 1, { rough: .32 }).rotateY(angle);
       parts.add(block, at((i + .5) * length / blocks, .59), '#8f8b84', { rough: .9 });
     }
+    yield;
   }
   // Column faces are .26 m outside the outline. Set the glass .40 m behind them.
   const shop = walls(inset(ground, .14));
   glazing(parts, shop, 1.2, 4.2);
+  yield;
   for (const { length, at, angle } of ground) {
     for (let x = 0; x < length; x += 6) {
       parts.box([.46, 4.2, .52], at(x, 3.3), black, { soft: .09, turn: [0, angle, 0] });
@@ -259,10 +262,15 @@ export function plaza(parts, outline, terrain) {
   }
   layer(parts, ring, 5.2, 5.4, panel, {});
   const front = ground.reduce((a, b) => a.length > b.length ? a : b);
+  yield;
   retainingWall(parts, ring, terrain);
+  yield;
   ticketOffice(parts, front, terrain);
+  yield;
   upperFloor(parts, second, 5.4, 8.95);
+  yield;
   terrace(parts, upperFloor(parts, third, 9.6, 13.35));
+  yield;
 
   const top = plazaRoof + 4.2, seams = Math.round(9 * tau / .9);
   const drum = turnedProfile([[8.9, top - 12.6], [9, top - 12.5], [9, top - .1], [8.9, top], [6, top]], seams * 2);

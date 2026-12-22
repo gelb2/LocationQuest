@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as THREE from 'three';
-import { roadSpawnCells } from './battle/road-spawn.js';
+import { roadSpawns } from './battle/road-spawn.js';
+import { packNetwork } from './battle/road-net.js';
 
 // 모형과 렌더러만 대신한다. 도로, 출현 준비, 생존 수, 웨이브는 지도 코드를 그대로 쓴다.
 const stub = 'data:text/javascript,' + encodeURIComponent(`
@@ -42,7 +43,7 @@ function scenario(t, oldX, oldZ, redeploy = true) {
   });
   const nodes = [[0, 0], [0, 200], [0, -200], [200, 0], [-200, 0]];
   const links = [0, 1, 200, 0, 2, 200, 0, 3, 200, 0, 4, 200];
-  const road = { nodes, links, spawnCells: roadSpawnCells(nodes, links) };
+  const road = packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
   const worker = { postMessage({ id }) { this.onmessage({ data: { id, out: { heavy: road, light: road } } }); } };
   wireRoads({ frame: { half: 480 } }, worker);
   const waves = field.waves;
@@ -70,7 +71,7 @@ function scenario(t, oldX, oldZ, redeploy = true) {
     field.clock = 24 + i;
     for (const _ of waves.upcoming()) field.prepareSpawns();
     field.advanceWave(true);
-    if (waves.number > 1) break;
+    if (waves.number > 1 && !waves.more) break;
   }
   return { old, scene, shadows, waves };
 }

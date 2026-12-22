@@ -6,6 +6,67 @@ import { triangulate } from './geometry.js';
 
 const farthest = 40, curtain = 8;
 
+// 물 면의 꼭짓점과 모서리 표. 조각마다 다시 쓴다. 꼭짓점마다 배열과 글자 열쇠를 만들면 버린 메모리가 1초에 4MB씩 쌓인다.
+const spares = [], bits = new Float64Array(2), words = new Uint32Array(bits.buffer);
+const wider = (array, length) => { const more = new array.constructor(length); more.set(array); return more; };
+class Sheet {
+  positions = new Float32Array(98304);
+  bank = new Float32Array(32768);
+  current = new Float32Array(65536);
+  at = new Float64Array(32768);
+  values = new Float32Array(65536);
+  table = new Uint32Array(32768);
+
+  reset() { this.count = this.corners = 0; this.table.fill(0); }
+
+  /** 이웃한 삼각형이 함께 쓰는 모서리의 번호. 처음 보는 자리면 새 번호를 주고 `fresh` 를 켠다. */
+  corner(x, z) {
+    if (this.corners * 2 >= this.table.length) this.#grow();
+    const mask = this.table.length - 1;
+    let slot = this.#slot(x, z, mask);
+    for (; this.table[slot]; slot = slot + 1 & mask) {
+      const i = this.table[slot] - 1;
+      if (this.at[i * 2] === x && this.at[i * 2 + 1] === z) { this.fresh = false; return i; }
+    }
+    this.at[this.corners * 2] = x;
+    this.at[this.corners * 2 + 1] = z;
+    this.table[slot] = ++this.corners;
+    this.fresh = true;
+    return this.corners - 1;
+  }
+
+  #slot(x, z, mask) {
+    bits[0] = x + 0;
+    bits[1] = z + 0;
+    const mixed = Math.imul(words[0] ^ Math.imul(words[1], 0x9e3779b1), 0x85ebca6b) ^ Math.imul(words[2] ^ Math.imul(words[3], 0xc2b2ae35), 0x27d4eb2f);
+    return (mixed ^ mixed >>> 15) & mask;
+  }
+
+  #grow() {
+    this.at = wider(this.at, this.at.length * 2);
+    this.values = wider(this.values, this.values.length * 2);
+    this.table = new Uint32Array(this.table.length * 2);
+    const mask = this.table.length - 1;
+    for (let i = 0; i < this.corners; i++) {
+      let slot = this.#slot(this.at[i * 2], this.at[i * 2 + 1], mask);
+      while (this.table[slot]) slot = slot + 1 & mask;
+      this.table[slot] = i + 1;
+    }
+  }
+
+  push(x, y, z, bank, east, south) {
+    const i = this.count++;
+    if (i === this.bank.length) {
+      this.positions = wider(this.positions, i * 6);
+      this.bank = wider(this.bank, i * 2);
+      this.current = wider(this.current, i * 4);
+    }
+    this.positions[i * 3] = x; this.positions[i * 3 + 1] = y; this.positions[i * 3 + 2] = z;
+    this.bank[i] = bank;
+    this.current[i * 2] = east; this.current[i * 2 + 1] = south;
+  }
+}
+
 function distanceToSegment(x,z,a,b) {
   const dx=b[0]-a[0],dz=b[1]-a[1];
   const den=dx*dx+dz*dz;
@@ -38,11 +99,12 @@ export const waterGeometry = (...args) => drain(waterGeometrySteps(...args));
 
 /** The surface of `polygons` divided to `pitch`, one face of the outline a step. */
 export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false) {
-  const positions=[], bank=[], current=[], corners=new Map();
+  const sheet = spares.pop() ?? new Sheet();
+  sheet.reset();
   const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []));
   const edges = boxIndex(shoreline(polygons, bounds).map(({ a, b }) =>
     [Math.min(a[0], b[0]) - farthest, Math.min(a[1], b[1]) - farthest, Math.max(a[0], b[0]) + farthest, Math.max(a[1], b[1]) + farthest, a, b]));
-  const shoreDistance = ([x, z]) => {
+  const shoreDistance = (x, z) => {
     let nearest = farthest;
     for (const [, , , , a, b] of edges(x, z)) nearest = Math.min(nearest, distanceToSegment(x,z,a,b));
     return nearest;
@@ -57,24 +119,43 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
       }
       return level(x, z, polygon);
     };
-    function subdivide(a,b,c,depth){
-      const options=[[a,b,c],[b,c,a],[c,a,b]].map(([p,q,r])=>({p,q,r,d:Math.hypot(p[0]-q[0],p[1]-q[1])}));
-      const {p,q,r,d}=options.reduce((max,next)=>next.d>max.d?next:max);
-      if(d>pitch&&depth<13){
-        const center=[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2];
-        subdivide(p,center,r,depth+1);subdivide(center,q,r,depth+1);
+    function add(x, z, height) {
+      // Neighbouring triangles share their corners, so each corner is measured once.
+      const i = sheet.corner(x, z), { values } = sheet;
+      if (sheet.fresh) {
+        const flow = flowAt(x, z);
+        values[i * 4] = seamless ? height : level(x, z, polygon);
+        values[i * 4 + 1] = shoreDistance(x, z);
+        values[i * 4 + 2] = flow[0];
+        values[i * 4 + 3] = flow[1];
+      }
+      sheet.push(x, -z, values[i * 4], values[i * 4 + 1], values[i * 4 + 2], values[i * 4 + 3]);
+    }
+    function subdivide(ax, az, ah, bx, bz, bh, cx, cz, ch, depth) {
+      const ab = Math.hypot(ax - bx, az - bz), bc = Math.hypot(bx - cx, bz - cz), ca = Math.hypot(cx - ax, cz - az);
+      const longest = bc > ab ? ca > bc ? 2 : 1 : ca > ab ? 2 : 0;
+      if ((longest === 2 ? ca : longest === 1 ? bc : ab) > pitch && depth < 13) {
+        if (longest === 0) split(ax, az, ah, bx, bz, bh, cx, cz, ch, depth + 1);
+        else if (longest === 1) split(bx, bz, bh, cx, cz, ch, ax, az, ah, depth + 1);
+        else split(cx, cz, ch, ax, az, ah, bx, bz, bh, depth + 1);
         return;
       }
-      const clockwise=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0;
-      for(const point of (clockwise?[a,c,b]:[a,b,c])){
-        // Neighbouring triangles share their corners, so each corner is measured once.
-        const key = point[0] + ',' + point[1];
-        if (!corners.has(key)) corners.set(key, [seamless ? point[2] : level(point[0], point[1], polygon), shoreDistance(point), ...flowAt(...point)]);
-        const [y, shore, east, south] = corners.get(key);
-        positions.push(point[0],-point[1],y);bank.push(shore);current.push(east, south);
-      }
+      const clockwise = (bx - ax) * (cz - az) - (bz - az) * (cx - ax) > 0;
+      add(ax, az, ah);
+      if (clockwise) { add(cx, cz, ch); add(bx, bz, bh); }
+      else { add(bx, bz, bh); add(cx, cz, ch); }
     }
-    for(const face of faces){yield;subdivide(...face.map(i=>[points[i].x,points[i].y,top(points[i].x,points[i].y)]),0);}
+    /** 가장 긴 변 p-q 의 가운데에서 둘로 나눈다. */
+    function split(px, pz, ph, qx, qz, qh, rx, rz, rh, depth) {
+      const x = (px + qx) / 2, z = (pz + qz) / 2, h = (ph + qh) / 2;
+      subdivide(px, pz, ph, x, z, h, rx, rz, rh, depth);
+      subdivide(x, z, h, qx, qz, qh, rx, rz, rh, depth);
+    }
+    for (const [i, j, k] of faces) {
+      yield;
+      const a = points[i], b = points[j], c = points[k];
+      subdivide(a.x, a.y, top(a.x, a.y), b.x, b.y, top(b.x, b.y), c.x, c.y, top(c.x, c.y), 0);
+    }
     // Where the tile's edge cuts the water, a curtain of it hangs down, so the far ground past an edge not built yet
     // shows no gap under the water's edge.
     if (bounds && !seamless) for (const ring of [polygon.ring, ...polygon.holes]) for (let i = 1; i < ring.length; i++) {
@@ -83,16 +164,17 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
       const [ya, yb] = [a, b].map(point => level(point[0], point[1], polygon)), flow = flowAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
       const top = [[a, ya], [b, yb]], foot = [[a, ya - curtain], [b, yb - curtain]];
       for (const [[p, py], [q, qy], [r, ry]] of [[top[0], foot[0], top[1]], [top[1], foot[0], foot[1]], [top[0], top[1], foot[0]], [top[1], foot[1], foot[0]]]) {
-        positions.push(p[0], -p[1], py, q[0], -q[1], qy, r[0], -r[1], ry);
-        bank.push(farthest, farthest, farthest);
-        current.push(...flow, ...flow, ...flow);
+        sheet.push(p[0], -p[1], py, farthest, flow[0], flow[1]);
+        sheet.push(q[0], -q[1], qy, farthest, flow[0], flow[1]);
+        sheet.push(r[0], -r[1], ry, farthest, flow[0], flow[1]);
       }
     }
   }
   const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geo.setAttribute('bankDistance',new THREE.Float32BufferAttribute(bank,1));
-  geo.setAttribute('current',new THREE.Float32BufferAttribute(current,2));
+  geo.setAttribute('position',new THREE.BufferAttribute(sheet.positions.slice(0, sheet.count * 3),3));
+  geo.setAttribute('bankDistance',new THREE.BufferAttribute(sheet.bank.slice(0, sheet.count),1));
+  geo.setAttribute('current',new THREE.BufferAttribute(sheet.current.slice(0, sheet.count * 2),2));
   geo.computeBoundingSphere();
+  spares.push(sheet);
   return geo;
 }

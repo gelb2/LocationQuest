@@ -96,6 +96,7 @@ export function wireRuins(renderer, world) {
   field.lightShards = () => { for (const [mat, shard] of shards) shard.emissiveIntensity = mat.emissiveIntensity; };
   trims = new THREE.MeshStandardMaterial({ name: 'Battle trims', vertexColors: true, roughness: .86 });
   trims.color.setScalar(1);
+  world.cover?.prepare([trims, rubbleMat, exposedCoreMat, bldDmgMat, ...shards.values()]);
 
   /** 조각의 합친 메쉬에서 주인이 `id` 인 구간을 지운다. 지운 좌표는 되돌릴 때 쓴다. */
   function erase(tile, id, wanted, saved) {
