@@ -590,7 +590,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         applyRelief(shapes?.relief);
         if (shapes) shapes.relief = undefined;
         // The plan's three pictures go up before the ground that reads them joins the picture.
-        for (const texture of planPictures(slot.textures)) enqueue(tile, { texture, bytes: textureBytes(texture) });
+        sendPlan(tile, slot.textures, () => { tile.planUploaded = true; });
       }, error => { console.error(error); woods = []; applyRelief(); });
     tile.bytes = undefined;
     if (village) tile.subjects.push(village.subject);
@@ -989,7 +989,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (required) throw new Error('전투 출발지의 근거리 지면을 준비하지 못했습니다. ' + tile.id);
           return;
         }
-        for (const texture of planPictures(fine.textures)) enqueue(tile, { texture, bytes: textureBytes(texture) });
+        sendPlan(tile, fine.textures);
         // The ground reads the fine plan once its pictures are on the GPU.
         enqueue(tile, { bytes: 1, run() {
           if (fine.tile !== tile) return;
@@ -1086,6 +1086,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.arriving = (tile.arriving ?? 0) + 1;
     arriving.push({ tile, ...part });
   }
+  /** 두 가림 그림은 한 장씩, 큰 평면도는 띠로 나눠 올린다. 평면도가 마지막이다. */
+  function sendPlan(tile, { texture, paved, plan }, sent) {
+    for (const mask of [texture, paved]) enqueue(tile, { texture: mask, bytes: textureBytes(mask) });
+    sheets.picture(plan, part => enqueue(tile, part), sent);
+  }
   const surfaceBuffers = !board && surfaceUploader(renderer, () => film.warmTarget());
   if (surfaceBuffers) lifetime.defer(surfaceBuffers.dispose);
   const sheets = sheetUploader(renderer);
@@ -1150,11 +1155,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (--tile.arriving === 0 && tile.state === 'built') flightCellsDirty = true;
       const apart = send && bytes > uploadShare;
       uploaded += apart ? 1 : bytes || 1;
-      if (texture) {
-        renderer.initTexture(texture);
-        // The slot's plan is the last of its three pictures. Fine plans have their own textures.
-        if (texture === tile.slot.textures.plan) tile.planUploaded = true;
-      } else if (run) run();
+      if (texture) renderer.initTexture(texture);
+      else if (run) run();
       else join(tile, group, send, apart);
     }
     if (streaming) {
