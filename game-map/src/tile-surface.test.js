@@ -1,7 +1,8 @@
 // 정본: [이어진 지도](../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector2 } from 'three';
+import * as THREE from 'three';
+const { Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector2 } = THREE;
 import { tileFrame } from './mapped/tile-index.js';
 import { makeFarGround, readBoxes } from './world-real/far-ground.js';
 import { farGroundEdge } from './world-real/far-ground-edge.js';
@@ -295,6 +296,53 @@ test('시야 밖 정적 지면과 도로는 중복된 버퍼를 한 번씩 전�
   assert.equal(renderer.shadowMap.needsUpdate, true);
   assert.deepEqual(geometry.drawRange, { start, count });
   assert.equal(mesh.parent, group);
+});
+
+test('버퍼를 올리는 셰이더는 로딩 때 한 번만 미리 그린다', () => {
+  let sent = 0;
+  const renderer = { getRenderTarget: () => null, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget() {}, shadowMap: { needsUpdate: true },
+    render(view) { sent++; assert.equal(view.children.length, 1); assert.equal(view.children[0].geometry.drawRange.count, 3); } };
+  const uploader = surfaceUploader(renderer, () => ({ dispose() {} }));
+  uploader.warm();
+  uploader.warm();
+  assert.equal(sent, 1);
+  assert.equal(renderer.shadowMap.needsUpdate, true);
+  uploader.dispose();
+});
+
+test('큰 조각의 버퍼는 정한 크기로 나눠 한 번씩 올리고, 도중에 닫히면 올린 것만 지운다', () => {
+  const calls = [];
+  const renderer = { getRenderTarget: () => null, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget() {}, shadowMap: { needsUpdate: false },
+    render(view) { calls.push(view.children.flatMap(({ geometry }) => Object.values(geometry.attributes))); } };
+  const uploader = surfaceUploader(renderer, () => ({ dispose() {} }));
+  const make = (...sizes) => sizes.reduce((geometry, size, i) => geometry.setAttribute(i ? 'extra' + i : 'position', new THREE.BufferAttribute(new Float32Array(size), 1)), new THREE.BufferGeometry());
+  const shared = make(200, 200, 100), other = make(300, 50), group = new THREE.Group();
+  const crowd = new THREE.InstancedMesh(shared, new THREE.MeshBasicMaterial(), 4);
+  group.add(new THREE.Mesh(shared), new THREE.Mesh(other), crowd);
+  const wanted = [...Object.values(shared.attributes), ...Object.values(other.attributes), crowd.instanceMatrix];
+  const parts = [];
+  let done = 0;
+  uploader.each(group, 1600, part => parts.push(part), () => done++);
+  assert.ok(parts.every(({ bytes }) => bytes <= 1600));
+  for (const [i, { run }] of parts.entries()) {
+    assert.equal(done, 0);
+    run();
+    if (i < parts.length - 1) assert.equal(calls.at(-1).reduce((sum, { array }) => sum + array.byteLength, 0), parts[i].bytes + 36);
+  }
+  assert.equal(done, 1);
+  const sent = calls.slice(0, -1).flat().filter(attribute => wanted.includes(attribute));
+  assert.deepEqual(new Set(sent), new Set(wanted));
+  assert.equal(sent.length, wanted.length);
+  // 도중에 닫힌 조각
+  const again = [];
+  uploader.each(group, 1600, part => again.push(part), () => assert.fail('닫힌 조각을 보여 준다'));
+  again[0].run();
+  const first = calls.at(-1).filter(attribute => wanted.includes(attribute)), freed = [];
+  const { dispose } = THREE.BufferGeometry.prototype;
+  THREE.BufferGeometry.prototype.dispose = function () { freed.push(...Object.values(this.attributes)); dispose.call(this); };
+  try { again[1].drop(); again[2]?.drop(); } finally { THREE.BufferGeometry.prototype.dispose = dispose; }
+  assert.deepEqual(freed.filter(attribute => wanted.includes(attribute)), first);
+  uploader.dispose();
 });
 
 test('하강 후 조립하는 수표동은 지면·도로·교량이 준비되면 나무를 기다리지 않고 표시한다', () => {

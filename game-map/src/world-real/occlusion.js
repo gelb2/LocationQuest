@@ -72,8 +72,17 @@ export function cameraOcclusion(ground, shells = new Set()) {
   const enabled = { value: false }, eye = { value: vectors() }, aim = { value: vectors() };
   const now = { value: vector() }, radius = { value: 0 }, far = vector(), seen = new WeakSet();
   const opacity = new Uint8Array(size * size), until = new Float64Array(opacity.length), levels = new Float32Array(opacity.length);
-  const texture = new DataTexture(opacity, size, size, RedFormat), images = { value: texture };
-  texture.needsUpdate = true;
+  // GPU 가 읽고 있는 그림을 고치면 Safari 는 앞 프레임이 모두 끝날 때까지 멈춘다. 같은 값을 읽는 그림 네 장을 돌려 쓴다.
+  const pictures = Array.from({ length: 4 }, () => new DataTexture(opacity, size, size, RedFormat)), images = { value: pictures[0] };
+  pictures[0].needsUpdate = true;
+  let turn = 0, stale = false;
+  function send() {
+    if (!stale) return;
+    stale = false;
+    turn = (turn + 1) % pictures.length;
+    images.value = pictures[turn];
+    images.value.needsUpdate = true;
+  }
   const active = new Set(), free = [], point = [0, 0];
   let at = 0, last = -Infinity, updated = -Infinity, seenUntil = 0, next = 1;
   const hit = owner => { until[owner] = seenUntil; active.add(owner); };
@@ -107,6 +116,8 @@ export function cameraOcclusion(ground, shells = new Set()) {
     if (!material || material.isShaderMaterial || seen.has(material)) return;
     seen.add(material);
     (material.defaultAttributeValues ??= {}).coverOwner = [0];
+    // 외벽 재질의 사본은 원본에 붙은 처리를 그대로 갖고 온다. 두 번 붙이면 셰이더 선언이 겹쳐 컴파일되지 않는다.
+    if (material.customProgramCacheKey().endsWith('|battle-cover')) return;
     patchMaterial(material, 'battle-cover', shader => {
       Object.assign(shader.uniforms, { coverOn: enabled, coverNow: now, coverRadius2: radius, coverEye: eye, coverAim: aim, coverBuildings: images });
       shader.vertexShader = 'attribute float coverOwner; uniform sampler2D coverBuildings; flat varying float coverWhole; varying vec3 coverWorld;\n'
@@ -136,15 +147,18 @@ export function cameraOcclusion(ground, shells = new Set()) {
   }
   return {
     add,
+    /** 전투 중에 가리개가 될 재질을 로딩 때 미리 고친다. 처음 무너진 건물에서 셰이더를 다시 엮지 않는다. */
+    prepare(materials) { for (const material of materials) patch(material); },
     release(tile) {
       if (!tile.coverOwners) return;
       for (const owner of tile.coverOwners.values()) {
-        if (opacity[owner]) { opacity[owner] = 0; texture.needsUpdate = true; }
+        if (opacity[owner]) { opacity[owner] = 0; stale = true; }
         levels[owner] = 0; active.delete(owner); free.push(owner);
       }
       tile.coverOwners.clear();
+      send();
     },
-    dispose() { texture.dispose(); },
+    dispose() { for (const picture of pictures) picture.dispose(); },
     frame(camera, target, time, tank, cell) {
       enabled.value = Boolean(camera);
       if (!camera) { last = updated = -Infinity; return; }
@@ -161,9 +175,10 @@ export function cameraOcclusion(ground, shells = new Set()) {
         for (const owner of active) {
           const level = levels[owner] = time <= until[owner] ? Math.min(faint, levels[owner] + change) : Math.max(0, levels[owner] - change);
           const byte = Math.round(level);
-          if (opacity[owner] !== byte) { opacity[owner] = byte; texture.needsUpdate = true; }
+          if (opacity[owner] !== byte) { opacity[owner] = byte; stale = true; }
           if (!level) active.delete(owner);
         }
+        send();
       }
       if (time - last < interval) return;
       // Keep each recent sightline for 0.2 seconds while the new sightline comes into view.

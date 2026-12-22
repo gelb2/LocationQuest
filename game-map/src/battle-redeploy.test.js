@@ -70,7 +70,7 @@ function scenario(t, oldX, oldZ, redeploy = true) {
     field.clock = 24 + i;
     for (const _ of waves.upcoming()) field.prepareSpawns();
     field.advanceWave(true);
-    if (waves.number > 1) break;
+    if (waves.number > 1 && !waves.more) break;
   }
   return { old, scene, shadows, waves };
 }

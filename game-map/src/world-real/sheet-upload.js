@@ -1,0 +1,66 @@
+// 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { CanvasTexture, Vector2 } from 'three';
+
+const stripBytes = 2e6, smallest = 1e6;
+
+/** 조각마다 따로 그리는 큰 글씨 그림(정류장 이름판, 도로 글씨)을 가로 띠로 나눠 GPU 에 올린다.
+ * 한 장을 통째로 올리면 그 프레임이 수십 ms 멈춘다. 띠를 옮길 캔버스 하나를 모든 그림이 돌려 쓴다. */
+export function sheetUploader(renderer) {
+  let canvas, context, strip;
+  const at = new Vector2(), begun = new WeakSet();
+
+  /** 이미 올린 그림과 작은 그림은 뺀다. */
+  function sheetsOf(root) {
+    const found = new Set();
+    root.traverse(({ material }) => {
+      if (!material) return;
+      for (const each of Array.isArray(material) ? material : [material]) for (const map of [each.map, each.emissiveMap, each.alphaMap]) {
+        const image = map?.isCanvasTexture && map.image;
+        if (image && !begun.has(map) && !renderer.properties.has(map) && image.width * image.height * 4 >= smallest) found.add(map);
+      }
+    });
+    return found;
+  }
+
+  function send(map, y, rows) {
+    const { image } = map, { width, height } = image, { generateMipmaps } = map;
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      context = canvas.getContext('2d');
+      strip = new CanvasTexture(canvas);
+    }
+    if (y === 0) {
+      // 자리만 먼저 잡는다. 줄인 그림의 단계 수도 이때 정해진다.
+      map.source.dataReady = false;
+      try { renderer.initTexture(map); } finally { map.source.dataReady = true; }
+    }
+    if (canvas.width !== width || canvas.height !== rows) { canvas.width = width; canvas.height = rows; }
+    else context.clearRect(0, 0, width, rows);
+    context.drawImage(image, 0, -y);
+    const last = y + rows >= height;
+    // 줄인 그림은 마지막 띠를 올린 뒤 한 번만 만든다.
+    map.generateMipmaps = generateMipmaps && last;
+    try { renderer.copyTextureToTexture(strip, map, null, at.set(0, map.flipY ? height - y - rows : y)); }
+    finally { map.generateMipmaps = generateMipmaps; }
+    // 원본 캔버스는 GPU 가 다 받은 뒤 놓는다.
+    if (last) image.width = image.height = 0;
+  }
+
+  return {
+    /** `root` 의 그림을 올리는 일을 띠마다 하나씩 `add` 에 준다. 올리다 만 조각이 닫히면 `drop` 으로 자리를 돌려준다. */
+    each(root, add) {
+      for (const map of sheetsOf(root)) {
+        begun.add(map);
+        const { width, height } = map.image, rows = Math.max(1, Math.floor(stripBytes / (width * 4)));
+        for (let y = 0; y < height; y += rows) {
+          const count = Math.min(rows, height - y);
+          add({ bytes: width * count * 4, run: () => send(map, y, count), drop: () => map.dispose() });
+        }
+      }
+    },
+    dispose() {
+      strip?.dispose();
+      if (canvas) canvas.width = canvas.height = 0;
+    },
+  };
+}

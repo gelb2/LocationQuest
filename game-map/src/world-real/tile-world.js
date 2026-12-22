@@ -64,6 +64,7 @@ import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints,
 import { partsMaterial } from './parts.js';
 import { clearGlass } from './scenery.js';
 import { PrintSheet, calm } from './print-sheet.js';
+import { sheetUploader } from './sheet-upload.js';
 import { stopPrints, tactilePrints } from './stop-prints.js';
 import { fixtureSteps } from './street-fixtures.js';
 import { streetObjectSteps } from './street-objects.js';
@@ -1080,6 +1081,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   const surfaceBuffers = !board && surfaceUploader(renderer, () => film.warmTarget());
   if (surfaceBuffers) lifetime.defer(surfaceBuffers.dispose);
+  const sheets = sheetUploader(renderer);
+  lifetime.defer(sheets.dispose);
   function bytesOf(group, includeGround) {
     let bytes = 0;
     const seen = new Set();
@@ -1097,6 +1100,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // The first view and flight warm their own meshes. During travel a turn can
     // leave the next road outside the camera until the driver is already close.
     const send = tile.streamSurface && flightFocus === undefined && !preparingView && lastTime > 0 && (label === 'far 0' || label === 'far 1' || label === 'far 2');
+    sheets.each(group, part => enqueue(tile, part));
     enqueue(tile, { group, send, bytes: bytesOf(group, send) });
     tally(tile, group, label);
   }
@@ -1134,22 +1138,23 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       orderUploads(arriving, cameraTarget, landingTile ?? preparing, frame.at(cameraTarget.x, cameraTarget.z), route);
     }
     while (arriving.length && performance.now() < until && (uploaded === 0 || uploaded + arriving[0].bytes <= uploadShare)) {
-      const { tile, group, texture, run, bytes, send } = arriving.shift();
-      if (tile.state === 'gone' || tile.slot.tile !== tile || tile.controller.signal.aborted) continue;
+      const { tile, group, texture, run, bytes, send, drop } = arriving.shift();
+      if (tile.state === 'gone' || tile.slot.tile !== tile || tile.controller.signal.aborted) { drop?.(); continue; }
       if (--tile.arriving === 0 && tile.state === 'built') flightCellsDirty = true;
-      uploaded += bytes || 1;
+      const apart = send && bytes > uploadShare;
+      uploaded += apart ? 1 : bytes || 1;
       if (texture) {
         renderer.initTexture(texture);
         // The slot's plan is the last of its three pictures. Fine plans have their own textures.
         if (texture === tile.slot.textures.plan) tile.planUploaded = true;
       } else if (run) run();
-      else join(tile, group, send);
+      else join(tile, group, send, apart);
     }
     if (streaming) {
       for (const tile of tiles.values()) if (revealSurface(tile)) renderer.shadowMap.needsUpdate = true;
     }
   }
-  function join(tile, group, send) {
+  function join(tile, group, send, apart) {
     faceSky(group);
     tile.group.add(group);
     reach.add(group);
@@ -1158,6 +1163,18 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.group.updateMatrixWorld(true);
     battle?.joined(tile, group, preparingView || !tile.streamSurface || tile.flightWarmed === true || flightFocus !== undefined);
     tile.light.forEach(light => light());
+    if (apart) {
+      // 조각 하나의 버퍼가 40MB 까지 간다. 숨긴 채 몇 프레임에 나눠 올리고 다 올라가면 보인다.
+      const parts = [];
+      group.visible = false;
+      surfaceBuffers.each(group, uploadShare, part => parts.push({ tile, ...part }), () => {
+        group.visible = true;
+        if (tile.group.visible) renderer.shadowMap.needsUpdate = true;
+      });
+      tile.arriving = (tile.arriving ?? 0) + parts.length;
+      arriving.unshift(...parts);
+      return;
+    }
     if (send) surfaceBuffers.upload(group);
     if (tile.flightWarmed && group.visible) {
       group.visible = false;
@@ -1472,6 +1489,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       each(tile => tile.clear.forEach(clear => clear()));
     },
     async compile(camera) {
+      if (surfaceBuffers) surfaceBuffers.warm();
       sky.follow(camera);
       lighting.follow(camera);
       if (!camera.userData.seoulFlight) return compileTileScene(renderer, scene, camera);

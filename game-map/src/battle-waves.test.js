@@ -146,3 +146,30 @@ test('다음 편성을 먼저 정하고 준비가 끝난 무리를 한 틱에 �
   assert.deepEqual(queue.upcoming(), waveLevel(2).groups[0]);
   assert.deepEqual(planned, [1, 2]);
 });
+
+test('한 틱에 내보낼 수를 정하면 같은 순서로 나눠 보내고 무리 규칙은 그대로다', () => {
+  const queue = waveQueue(), seen = [];
+  const spawn = kind => seen.push(kind);
+  let now = 0;
+  for (let i = 1; i <= 5; i++, now += .05) {
+    assert.equal(queue.step(now, i - 1, spawn, true, 1), true);
+    assert.equal(seen.length, i);
+    assert.equal(queue.more, i < 5);
+    assert.equal(queue.group, i < 5 ? 0 : 1);
+  }
+  assert.deepEqual(seen, waveLevel(1).groups[0]);
+  assert.equal(queue.step(1, 5, spawn, true, 1), false);
+  assert.equal(queue.more, false);
+});
+
+test('자리를 못 찾은 적 뒤의 적도 나눠 보낸다', () => {
+  const queue = waveQueue(), seen = [];
+  const spawn = kind => kind === 'heavy' ? false : seen.push(kind);
+  queue.step(0, 0, spawn, true, 1);
+  assert.deepEqual(seen, ['light']);
+  assert.equal(queue.more, true);
+  queue.step(.05, 1, spawn, true, 1);
+  assert.deepEqual(seen, ['light', 'air']);
+  assert.equal(queue.more, false);
+  assert.equal(queue.stats.pending, 3);
+});

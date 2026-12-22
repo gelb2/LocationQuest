@@ -151,6 +151,8 @@ export function wireRoads(world, worker, resumeWave) {
     air: [[54, 9.5, 17, 1], [62, 10.5, 22, -1]],
   };
   const entry = { near: 120, far: 190, route: 520 };
+  // 무리가 한꺼번에 나오면 그 프레임에 모형과 그림자를 처음 그리는 일이 몰린다. 한 기씩 이 간격(초)으로 내보낸다.
+  const between = .05;
   const turnRate = { heavy: .9, light: 1.5 }, lane = { heavy: 2.2, light: 1.4 }, spacing = 9;
   const trace = field.spawnTrace;
   const waves = waveQueue(number => {
@@ -384,9 +386,9 @@ export function wireRoads(world, worker, resumeWave) {
     const spawning = trace && performance.now();
     const roster = waves.upcoming();
     if (pack?.roster !== roster) { trace?.cost('wave', at); return; }
-    if (waves.step(field.clock, liveCount(), send, pack.slots)) {
-      requested = false;
-      retryAt = field.clock + .35;
+    if (waves.step(field.clock, liveCount(), send, pack.slots, 1)) {
+      requested &&= waves.more;
+      retryAt = field.clock + (waves.more ? between : .35);
       field.stats.waves = waves.number;
     }
     trace?.cost('spawn', spawning);

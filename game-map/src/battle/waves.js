@@ -35,7 +35,7 @@ export function nextSpawnSlot(pack, availability) {
 
 export function waveQueue(plan = number => waveLevel(number).groups, resume = 1) {
   let number = Math.max(0, resume - 1), group = 0, groups, upcoming, pending, began, firstAt, started, attempted, finishedAt = -Infinity;
-  let upcomingNumber;
+  let upcomingNumber, more = false;
   const stats = { planned: 0, spawned: 0, pending: 0, excluded: { candidate: 0, tile: 0, outside: 0 } };
   function next(wanted = number + 1) {
     if (wanted !== upcomingNumber || !upcoming) { upcomingNumber = wanted; upcoming = plan(wanted); }
@@ -48,7 +48,10 @@ export function waveQueue(plan = number => waveLevel(number).groups, resume = 1)
     get group() { return group; },
     upcoming: () => groups ? groups[group] : next()[0],
     later: () => groups && group === 1 ? next(number + (started ? 1 : 2))[0] : (groups ?? next())[1],
-    step(now, alive, spawn, prepared = true) {
+    /** 이번 틱에 `most` 기를 내보내서 멈췄다. 남은 적은 다음 틱에 이어 보낸다. */
+    get more() { return more; },
+    step(now, alive, spawn, prepared = true, most = Infinity) {
+      more = false;
       if (!groups) {
         if (alive > 3 || now < finishedAt + 4) return false;
         groups = next(); upcoming = undefined;
@@ -68,14 +71,16 @@ export function waveQueue(plan = number => waveLevel(number).groups, resume = 1)
       if (!attempted && now < began + 6 && (!prepared || slots?.some(slot => !slot.checked))) return false;
       attempted = true;
       const level = waveLevel(started ? number : number + 1);
-      let waiting = 0;
+      let waiting = 0, sent = 0;
       for (const entry of pending) {
         const { i } = entry, slot = slots?.[i];
+        if (sent >= most) { pending[waiting++] = entry; more = true; continue; }
         // 한 프레임에 한 자리씩만 살핀다. 아직 차례가 오지 않은 적은 남겨 둔다.
         if (slot && !slot.checked) { pending[waiting++] = entry; continue; }
         if (spawn(units[i], level, i, units.length, started ? number : number + 1, group + 1)) {
           if (!started) { number++; started = true; }
           stats.spawned++;
+          sent++;
           continue;
         }
         const reason = slot?.reason ?? 'candidate';
