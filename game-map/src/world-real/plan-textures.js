@@ -113,7 +113,7 @@ export function slotTextures(width, streets, anisotropy) {
 
 /** Draws a tile's plan into its slot's textures, in the worker where it can. Resolves with the tile's woodland.
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. */
-export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true) {
+export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
   const done = ({ pixels, built, plan, woods, shapes }) => {
     // A recycled slot may already show a different tile. Discard only the incoming bitmap.
@@ -136,6 +136,6 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   const id = ++asked;
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject, namsan });
-    thread.postMessage({ id, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, Object.values(bytes).map(part => part.buffer));
+    thread.postMessage({ id, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, Object.values(bytes).map(part => part.buffer));
   }).then(done, fallback);
 }

@@ -17,3 +17,13 @@ export function shellGeometry(arrays, box) {
   geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
   return geometry;
 }
+
+export function meshFromShell({ name, cast, receive, owners, arrays, box }, material) {
+  const geometry = shellGeometry(arrays, box);
+  if (owners) geometry.userData.owners = owners;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  mesh.castShadow = cast;
+  mesh.receiveShadow = receive;
+  return mesh;
+}

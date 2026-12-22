@@ -1,11 +1,25 @@
 import * as THREE from 'three';
 import { courtyardRoof, courtyardWalls, namsanHouse } from './namsan-hanok.js';
 import { frameOf } from '../mapped/frame.js';
+import { within } from '../mapped/stop-sites.js';
 import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
 const stone = '#b3aa99', plaster = '#e8e1cf', timber = '#7d4330', door = '#a8875c';
 const eave = 1.35, wallPiece = 5;
+
+/** The city wall ends where a gate stands in it. */
+export const inGate = plans => (x, z) => plans.some(plan => {
+  if (plan.kind !== '성문') return false;
+  const [along, out] = within(plan, [x, z]);
+  return Math.abs(along) < plan.long + 1.2 && Math.abs(out) < plan.wide + 4;
+});
+
+export const timberMaterial = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide });
+
+export function townSteps(group, data, ground, mats, { own, gates }) {
+  return oldTownSteps(group, data, ground, mats, own, inGate(gates));
+}
 
 const corner = ({ x, z, u }, along, across) => [x + u[0] * along - u[1] * across, z + u[1] * along + u[0] * across];
 const sides = (frame, long, wide) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([s, t]) => corner(frame, long * s, wide * t))
@@ -84,7 +98,7 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
       relief(ridges, wall, .06, wall.length - .06, top + 1, top + 1.2, -.62, .62);
     }
   }
-  const tile = mats.hallRoof, painted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide });
+  const tile = mats.hallRoof, painted = mats.hallTimber ?? timberMaterial();
   for (const [batch, material, name] of [[roof, tile, 'Tiled roofs'], [ridges, tile, 'Tiled roofs'], [paint, painted, 'Timber halls'], [masonry, mats.fortress, 'Fortress wall']]) {
     yield;
     const mesh = addBatch(group, batch, material, { cast: true });

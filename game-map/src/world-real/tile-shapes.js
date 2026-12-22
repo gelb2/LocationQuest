@@ -9,6 +9,7 @@ import { ownership } from './geometry.js';
 import { reliefArrays } from './relief.js';
 import { drain } from './steps.js';
 import { tileGrounds } from './tile-grounds.js';
+import { townSteps } from './old-town.js';
 
 // Metres of wall under a tile's edge, where the far ground beyond lies lower than it.
 export const tileSkirt = 30;
@@ -21,15 +22,31 @@ function arrays(mesh) {
   return out;
 }
 
-/** The ground and the walls and roofs of a tile's buildings, worked out in the worker. `replaced` are the buildings the page models itself.
- * Materials are named by key: roof, tile, facade with its number, foundation, and the names of the street materials. */
-export function tileShapes(data, replaced, owned = false) {
-  const before = ownership.on;
-  ownership.on = owned;
-  try { return shapesOf(data, replaced); } finally { ownership.on = before; ownership.id = undefined; }
+function packShell(mesh) {
+  // Pillars and cars under a building on pilotis may come without a box.
+  const geometry = mesh.geometry;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox;
+  return { key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow,
+    owners: geometry.userData.owners, arrays: arrays(mesh), box: [...min.toArray(), ...max.toArray()] };
 }
 
-function shapesOf(data, replaced) {
+export function townShells(data, terrainAt, town) {
+  const shells = [];
+  const mats = { hallRoof: { key: 'hallRoof' }, hallTimber: { key: 'hallTimber' }, fortress: { key: 'fortress' } };
+  drain(townSteps({ add: mesh => shells.push(mesh) }, data, terrainAt, mats, town));
+  return shells.map(packShell);
+}
+
+/** The ground and the walls and roofs of a tile's buildings, worked out in the worker. `replaced` are the buildings the page models itself.
+ * Materials are named by key: roof, tile, facade with its number, foundation, and the names of the street materials. */
+export function tileShapes(data, replaced, owned = false, town) {
+  const before = ownership.on;
+  ownership.on = owned;
+  try { return shapesOf(data, replaced, town); } finally { ownership.on = before; ownership.id = undefined; }
+}
+
+function shapesOf(data, replaced, town) {
   const { approach, terrainAt, roadAt } = tileGrounds(data), [west, north, east, south] = data.manifest.bounds;
   const inside = (x, z) => x >= west && x < east && z >= north && z < south;
   const ground = drain(terrainSteps(data.elevation, { key: 'ground' }, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt }));
@@ -45,13 +62,13 @@ function shapesOf(data, replaced) {
   ownership.id = undefined;
   // Road paint. Kerbs and the railings between lanes come with the near parts of the page, square by square.
   assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name }])));
-  // 필로티의 기둥과 차처럼 상자를 스스로 적지 않은 메쉬가 하나라도 있으면 조각 전체의 벽이 빠진다.
-  for (const { geometry } of meshes) if (!geometry.boundingBox) geometry.computeBoundingBox();
-  const shells = meshes.map(mesh => ({ key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow, owners: mesh.geometry.userData.owners, arrays: arrays(mesh),
-    box: [...mesh.geometry.boundingBox.min.toArray(), ...mesh.geometry.boundingBox.max.toArray()] }));
+  const shells = meshes.map(packShell);
   const relief = drain(reliefArrays(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps }));
-  return { ground: arrays(ground), shells, relief, cars };
+  return { ground: arrays(ground), shells, relief, cars, town: town && townShells(data, terrainAt, town) };
 }
 
 /** Every array of the shapes, to hand over without copying. */
-export const shapeBuffers = shapes => [...Object.values(shapes.relief), ...Object.values(shapes.ground), ...shapes.shells.flatMap(shell => Object.values(shell.arrays))].map(array => array.buffer);
+export function shapeBuffers({ relief, ground, shells, town = [] }) {
+  return [...Object.values(relief), ...Object.values(ground),
+    ...shells.concat(town).flatMap(shell => Object.values(shell.arrays))].map(array => array.buffer);
+}

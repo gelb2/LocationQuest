@@ -24,7 +24,7 @@ import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
-import { shellGeometry } from './shell-geometry.js';
+import { meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { prepareNamsanBuildings } from './buildings.js';
 import { buildingSettingsSteps, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles } from '../mapped/building-settings.js';
@@ -376,15 +376,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   /** A building mesh from the worker's arrays, with the material its key names. */
-  function shellMesh({ key, name, cast, receive, owners, arrays, box }) {
+  function shellMesh(shell) {
+    const { key } = shell;
     const [kind, number] = key.split(' '), material = kind === 'facade' ? mats.facades[number] : { roof: mats.roof, tile: mats.roofTile, foundation: mats.bridge }[kind] ?? mats[kind];
-    const geometry = shellGeometry(arrays, box);
-    if (owners) geometry.userData.owners = owners;
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = name;
+    const mesh = meshFromShell(shell, material);
     mesh.userData.part = kind;
-    mesh.castShadow = cast;
-    mesh.receiveShadow = receive;
     return mesh;
   }
 
@@ -599,6 +595,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
     if (oldTown) halls = oldTown.hanokPlans(data, terrainAt);
     for (const { id } of halls) if (id) replaced.add(id);
+    const village = oldTown?.villagePlan(data);
+    const town = oldTown?.townRequest(data, terrainAt, halls, village, tile.unbuilt);
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
     let shapes;
     const applyRelief = arrays => {
@@ -608,7 +606,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       useRelief(slot.near, relief);
       tile.lifetime.push(() => dropRelief(slot.near, relief));
     };
-    const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced, opensOnTower, tile.entries, Boolean(battle), () => slot.tile === tile)
+    const plan = drawTilePlan(slot.textures, data, tile.bytes, landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live })), replaced, opensOnTower, tile.entries, Boolean(battle), () => slot.tile === tile, town)
       .then(found => {
         if (!found || slot.tile !== tile) return;
         woods = found.woods;
@@ -619,7 +617,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         for (const texture of planPictures(slot.textures)) enqueue(tile, { texture, bytes: textureBytes(texture) });
       }, error => { console.error(error); woods = []; applyRelief(); });
     tile.bytes = undefined;
-    const village = oldTown?.villagePlan(data);
     if (village) tile.subjects.push(village.subject);
     const pavilion = landmarksHere.find(plan => plan.kind === '팔각정');
     yield;
@@ -694,14 +691,23 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) { tile.sites = yield* siteSteps(group, data, { ground: terrainAt, land: earth, detail: mats.detail }); },
       function* (group) {
         if (oldTown) {
-          const own = new Set(halls.map(item => item.id));
           if (village) {
-            own.add(village.id);
             const material = oldTown.drawVillage(group, village, mats.detail);
             tile.light.push(() => { material.userData.dusk.value = indoors(profile); });
             yield;
           }
-          yield* oldTown.oldTownSteps(group, data, terrainAt, mats, own, oldTown.inGate(halls));
+          if (!woods) yield plan;
+          if (shapes?.town) {
+            for (const shell of shapes.town) {
+              const material = shell.key === 'hallTimber' ? oldTown.timberMaterial() : mats[shell.key];
+              group.add(meshFromShell(shell, material));
+              yield;
+            }
+            shapes.town = undefined;
+          } else {
+            // Without a worker keep yielding between roofs, as on a single-threaded device.
+            yield* oldTown.townSteps(group, data, terrainAt, mats, town);
+          }
         }
         if (gonjiam) rocks = gonjiam.rockPlans(data, terrainAt);
         yield;

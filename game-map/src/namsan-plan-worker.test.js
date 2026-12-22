@@ -38,10 +38,13 @@ test('메뉴와 전투에서 같은 지면 작업자를 쓰고 마지막 지도�
 
 test('칸을 돌려쓴 뒤에 도착한 옛 조각은 새 그림과 지면 버퍼를 바꾸지 않는다', async t => {
   const saved = [globalThis.Worker, globalThis.OffscreenCanvas];
-  const replies = [];
+  const replies = [], requests = [];
   globalThis.OffscreenCanvas = class { getContext() { return {}; } };
   globalThis.Worker = class {
-    postMessage({ id }) { replies.push(data => this.onmessage({ data: { id, ...data } })); }
+    postMessage({ id, tile }) {
+      requests.push(structuredClone(tile.town));
+      replies.push(data => this.onmessage({ data: { id, ...data } }));
+    }
     terminate() {}
   };
   t.after(() => {
@@ -53,14 +56,16 @@ test('칸을 돌려쓴 뒤에 도착한 옛 조각은 새 그림과 지면 버�
   });
   const slot = { width: 512, texture: {}, paved: {}, plan: {} };
   let owner = 'old', closed = 0;
-  const draw = key => drawTilePlan(slot, { manifest: {} }, {}, [], [], false, {}, false, () => owner === key);
+  const town = { own: new Set(['hall']), gates: [] };
+  const draw = key => drawTilePlan(slot, { manifest: {} }, {}, [], [], false, {}, false, () => owner === key, key === 'new' ? town : undefined);
   const old = draw(owner);
   owner = 'new';
   const current = draw(owner);
   const plan = { close: () => assert.fail('새 그림 해제') };
-  replies[1]({ plan, pixels: 'new surface', built: 'new road' });
-  await current;
-  replies[0]({ plan: { close: () => closed++ }, pixels: 'old surface', built: 'old road' });
+  assert.deepEqual(requests, [undefined, town]);
+  replies[1]({ plan, pixels: 'new surface', built: 'new road', shapes: { town: ['new hall'] } });
+  assert.deepEqual((await current).shapes.town, ['new hall']);
+  replies[0]({ plan: { close: () => closed++ }, pixels: 'old surface', built: 'old road', shapes: { town: ['old hall'] } });
   assert.equal(await old, undefined);
   assert.equal(closed, 1);
   assert.equal(slot.plan.image, plan);
