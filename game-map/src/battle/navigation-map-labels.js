@@ -1,5 +1,6 @@
 import { finalColor } from './argos-plans.js';
 import { tankMarkSize } from './tank-mark.js';
+import { language, placeName } from './copy/index.js';
 
 const overlap = (ax, ay, aw, bx, by, bw) => Math.abs(ax - bx) < (aw + bw) / 2 + 6 && Math.abs(ay - by) < 18;
 const dongFont = '600 12px system-ui', bold = '750 13px system-ui';
@@ -24,6 +25,7 @@ const icons = {
 export function mapDongLabels(ctx, places = [], presets = [], visited, readable = false) {
   const glyphs = new Map(places.length ? Object.entries(icons).map(([kind, shape]) => [kind, new Path2D(shape)]) : []);
   let labels = [], bridges = [], current = 0, name = '', nameWidth = 0;
+  let spoken = language(), rawLabels = [], rawBridges = [], rawName = '';
   const chosen = [], dots = [], symbols = [];
   let own, hereX, hereY;
   let lastX, lastZ, lastScale, lastWidth, lastHeight;
@@ -31,11 +33,12 @@ export function mapDongLabels(ctx, places = [], presets = [], visited, readable 
     const [base, color] = styles[kind ?? (Object.hasOwn(styles, item.kind) ? item.kind : 'site')];
     const font = readable ? base.replace(/\d+px/, size => Math.max(13, parseInt(size) + 1) + 'px') : base;
     ctx.font = font;
-    const icon = glyphs.get(item.kind), size = ctx.measureText(item.name).width;
-    return { ...item, kind: kind ?? item.kind, font, color, icon, size };
+    const icon = glyphs.get(item.kind), name = placeName(item.name), size = ctx.measureText(name).width;
+    return { ...item, name, kind: kind ?? item.kind, font, color, icon, size };
   });
-  const points = set(places, undefined).sort((a, b) => (b.span ?? 0) - (a.span ?? 0));
-  const fixed = set(presets.map(({ id, name, at: [x, z], tier, final }) => ({ id, name, x, z, tier, final })), 'preset');
+  const placed = () => set(places, undefined).sort((a, b) => (b.span ?? 0) - (a.span ?? 0));
+  const pinned = () => set(presets.map(({ id, name, at: [x, z], tier, final }) => ({ id, name, x, z, tier, final })), 'preset');
+  let points = placed(), fixed = pinned();
   const selected = new Set();
   const pinColor = (id, final, color) => visited ? (visited(id) ? '#a0aaa3' : '#ffb267') : final ? finalColor : color;
   const layout = (x, z, scale, width, height, zoom) => {
@@ -65,6 +68,14 @@ export function mapDongLabels(ctx, places = [], presets = [], visited, readable 
     ctx.lineJoin = 'round'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.strokeText(value, a, b); ctx.fillText(value, a, b);
   }
+  const setDongs = () => { labels = set(rawLabels, 'dong').sort((a, b) => b.span - a.span); lastScale = undefined; };
+  const setBridges = () => { bridges = set(rawBridges, 'bridge'); lastScale = undefined; };
+  const setName = () => { name = placeName(rawName); ctx.font = bold; nameWidth = ctx.measureText(name).width; lastScale = undefined; };
+  function translate() {
+    spoken = language();
+    points = placed(); fixed = pinned();
+    setDongs(); setBridges(); setName();
+  }
   return {
     selected(stops) {
       selected.clear();
@@ -72,19 +83,16 @@ export function mapDongLabels(ctx, places = [], presets = [], visited, readable 
       lastScale = undefined;
     },
     dongs(value) {
-      labels = set(value, 'dong').sort((a, b) => b.span - a.span);
-      lastScale = undefined;
+      rawLabels = value; setDongs();
     },
     bridges(value) {
-      bridges = set(value, 'bridge');
-      lastScale = undefined;
+      rawBridges = value; setBridges();
     },
     current(id, value) {
-      current = id; name = value;
-      ctx.font = bold; nameWidth = ctx.measureText(name).width;
-      lastScale = undefined;
+      current = id; rawName = value; setName();
     },
     draw(x, z, scale, width, height, tankX, tankY, zoom = 2) {
+      if (spoken !== language()) translate();
       if (x !== lastX || z !== lastZ || scale !== lastScale || width !== lastWidth || height !== lastHeight) layout(x, z, scale, width, height, zoom);
       own = name && tankX >= 0 && tankX <= width && tankY >= 0 && tankY <= height;
       // 현재 동 이름은 전차 표식 바깥에 적는다.

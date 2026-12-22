@@ -1,28 +1,23 @@
-import log from './argos-log.json' with { type: 'json' };
-import radio from './argos-radio.json' with { type: 'json' };
-import extra from './argos-extra.json' with { type: 'json' };
+import rules from './rules.json' with { type: 'json' };
 import { epsg5186 } from '../../mapped/tile-index.js';
-import { reconCopy } from './recon-copy.js';
-import { numberedVisits, secondVisit } from './euljiro-copy.js';
-import { nameReplies } from './name-copy.js';
-import { splitTalk, talkRecord, talkTrack } from './talk.js';
+import { argosCopy, argosLine } from '../copy/argos.js';
+import { fill, letterPace, placeName } from '../copy/index.js';
+import { layTalk, talkRecord, talkTrack } from './talk.js';
 
-export const places = new Map(log.nodes.map(node => [node.id, node]));
-const sillim = 'sillim_dong', park = 'han_river_park', [euljiro, hongdae] = log.nodes.map(node => node.id);
+export const places = new Map(rules.places.map(node => [node.id, node]));
+const sillim = 'sillim_dong', park = 'han_river_park', [euljiro, hongdae] = rules.places.map(node => node.id);
 export const sillimCenter = places.get(sillim).coords;
 const projected = ({ lng, lat }) => epsg5186(lng, lat);
 const [sillimEast, sillimNorth] = projected(sillimCenter);
-const reconTargets = log.nodes.filter(node => node.tier === 'PASS_THROUGH').map(node => {
+const reconTargets = rules.places.filter(node => node.tier === 'PASS_THROUGH').map(node => {
   const [east, north] = projected(node.coords);
   return { node, distance: (east - sillimEast) ** 2 + (north - sillimNorth) ** 2 };
 }).sort((a, b) => b.distance - a.distance).map(({ node }) => node);
-const empty = log.emptyDistrictFallback, districts = new Set(empty.unmappedDistricts);
-const news = radio.timedGlobalNews.map(item => ({ ...item, text: item.ticker }));
-const linked = new Map([...radio.nodeLinkedCrises, extra.earlyRadio].map(item => [item.id, item]));
-// 두 번째 감청은 원문을 유지하면서 아르고스 호칭으로 센다.
-const stages = extra.stages.map((item, i) => ({ ...item, id: 'STAGE_' + (i + 1), callsArgos: i === 1 }));
+const districts = new Set(rules.empty.districts);
+const { news, stages } = rules;
+const linked = new Map(rules.linked.map(item => [item.id, item]));
 const washington = 'NEWS_INTRO_WASHINGTON';
-const combat = new Map(radio.combatRadioEvents.map(item => [item.trigger, item]));
+const combat = new Map(rules.combat.map(item => [item.trigger, item]));
 const broadcasts = new Set([...linked.keys(), ...news.map(item => item.id), ...stages.map(item => item.id)]);
 const key = 'lq:argos', version = 1;
 
@@ -30,14 +25,12 @@ const valid = (values, allowed) => new Set(Array.isArray(values) ? values.filter
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
 const chapterNumbers = new Set(Array.from({ length: 11 }, (_, i) => i + 1));
 const returnChapters = [9, 10, 11];
-const reconChapters = [5, 6, 7];
+const reconChapters = [5, 6, 7], earlyRadio = 'RADIO_SILLIM_EARLY';
 const twoDigits = number => String(number).padStart(2, '0');
-const unlockLine = number => '> ARCHIVE_UNLOCKED: ZERO-DAY // ' + (number === 11 ? '에필로그' : twoDigits(number));
+const unlockLine = number => argosLine('unlocked', { NO: number === 11 ? argosCopy().lines.epilogue : twoDigits(number) });
 function reentryLines(count) {
-  if (count === 1) return secondVisit.split('\n');
-  const lines = numberedVisits[Math.min(4, count + 1)].split('\n').slice(1);
-  if (count >= 3) lines[0] = lines[0].replace('#04', '#' + twoDigits(count + 1));
-  return lines;
+  const lines = argosCopy().visits[Math.min(3, count) - 1];
+  return count < 3 ? lines : lines.map(line => fill(line, { ROUND: twoDigits(count + 1) }));
 }
 
 function typingTrack(length, random) {
@@ -113,8 +106,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (!hostileBatch) return;
     const { count, names } = hostileBatch;
     if (count > 4) names[3] = '+' + (count - 3);
-    const total = count > 1 ? ' x' + count : '';
-    hostileLogs.push({ lines: [`> HOSTILE_UNIT${total} [${names.join(', ')}] -> ELIMINATED`], combat: true });
+    hostileLogs.push({ lines: [argosLine('hostile', { COUNT: count > 1 ? ' x' + count : '', NAMES: names.join(', ') })], combat: true });
     hostileBatch = undefined;
   }
   function hostileUnit(country, name) {
@@ -122,14 +114,15 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (hostileBatch && now >= hostileBatch.until && !activeLog?.place && !logs.some(item => item.place)) flushHostiles();
     hostileBatch ??= { count: 0, names: [], until: now + 4000 };
     hostileBatch.count++;
-    if (hostileBatch.names.length < 4) hostileBatch.names.push(`${country} / ${name}`);
+    const { countries, units } = argosCopy();
+    if (hostileBatch.names.length < 4) hostileBatch.names.push(`${countries[country] ?? country} / ${units[name] ?? name}`);
   }
   function queueRadio(item) {
     if (item && activeRadio?.id !== item.id && !state.heard.has(item.id) && !global.some(queued => queued.id === item.id)) global.push(item);
   }
-  function block(node, done) {
-    logs.push({ lines: node.argosLog, duration: node.stopToScan ? node.scanDurationMs : 0, place: true, done });
-    queueRadio(linked.get(node.externalEventId));
+  function block(lines, node, done) {
+    logs.push({ lines, duration: node?.scanDurationMs ?? 0, place: true, done });
+    queueRadio(linked.get(node?.radio));
   }
   function review() {
     if (state.scanned.has(euljiro)) addChapter(2);
@@ -154,16 +147,17 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const missing = reconChapters.filter(number => !state.chapters.has(number));
     if (!missing.length) return;
     const targets = reconTargets.filter(node => !state.visited.has(node.id));
-    const lines = [reconCopy.header, reconCopy.gap.replace('{N}', missing.length), reconCopy.action.replace('{N}', missing.length)];
+    const { recon } = argosCopy(), N = missing.length;
+    const lines = [recon.header, fill(recon.gap, { N }), fill(recon.action, { N })];
     for (const [i, number] of missing.entries()) {
       const node = number === 5 ? places.get(park) : targets.shift();
-      lines.push(reconCopy.report.replace('{번호}', twoDigits(i + 1)).replace('{장소 이름}', node.name));
-      lines.push(reconCopy.recovered.replace('{장 번호}', twoDigits(number)));
+      lines.push(fill(recon.report, { NO: twoDigits(i + 1), PLACE: placeName(node.name) }));
+      lines.push(fill(recon.recovered, { NO: twoDigits(number) }));
     }
-    lines.push(reconCopy.verdict);
+    lines.push(recon.verdict);
     reconQueued = state.reconPending = true;
     persist();
-    block({ argosLog: lines }, () => {
+    block(lines, undefined, () => {
       for (const number of missing) addChapter(number, false);
       reconQueued = state.reconPending = false;
       review();
@@ -177,7 +171,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     euljiroLog = entry;
     waitingRoutes = [];
     logs.push({
-      lines: count ? reentryLines(count) : node.argosLog,
+      lines: count ? reentryLines(count) : argosCopy().places[euljiro],
       duration: node.scanDurationMs, place: true, irregular: count === 2, cursor: count >= 3,
       done() {
         entry.finished = true;
@@ -192,11 +186,11 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         if (entry === euljiroLog && here.has(euljiro)) euljiroReady();
       },
     });
-    if (!count) queueRadio(linked.get(node.externalEventId));
+    if (!count) queueRadio(linked.get(node.radio));
   }
   function routeSelected({ stops, km, token }) {
     if (!Array.isArray(stops) || !stops.length || !stops.every(name => typeof name === 'string' && name.trim()) || !Number.isFinite(km) || km < 0) return;
-    const line = `> ROUTE_SELECTED: ${stops.join(' → ')} (${km.toFixed(1)}km)`;
+    const line = argosLine('route', { STOPS: stops.map(placeName).join(' → '), KM: km.toFixed(1) });
     if (Number.isSafeInteger(token)) logs.push({ lines: [line], done: () => routePrinted(token) });
     else if (euljiroLog?.finished) logs.push({ lines: [line] });
     else (euljiroLog?.routes ?? waitingRoutes).push(line);
@@ -209,14 +203,14 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (id === sillim) {
       if (phase !== 'scanned') return;
       if (!canFinish()) {
-        if (!state.early) { state.early = true; block(extra.early); persist(); }
-        else queueRadio(extra.earlyRadio);
+        if (!state.early) { state.early = true; block(argosCopy().early, { radio: earlyRadio }); persist(); }
+        else queueRadio(linked.get(earlyRadio));
         return;
       }
       if (pendingReboot || lastSillim === state.loops) return;
       lastSillim = state.loops;
       pendingReboot = true;
-      block(node, () => {
+      block(argosCopy().places[id], node, () => {
         pendingReboot = false;
         euljiroLog = undefined;
         state.pendingReturn = lastSillim + 1;
@@ -230,7 +224,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       else if (phase === 'enter' || state.scanned.has(id)) return;
     } else if (!here.has(id)) {
       here.add(id);
-      block(node);
+      block(argosCopy().places[id], node);
     } else if (phase === 'enter' || state.scanned.has(id)) return;
     state.visited.add(id);
     if (phase === 'scanned') state.scanned.add(id);
@@ -250,9 +244,9 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   function district(name) {
     if (!districts.has(name) || state.empty.has(name)) return;
     state.empty.add(name);
-    const [low, high] = empty.homogenizationRange;
+    const [low, high] = rules.empty.range;
     const rate = (low + Math.floor(random() * (Math.round((high - low) * 10) + 1)) / 10).toFixed(1);
-    block({ argosLog: empty.template.map(line => line.replace('{DISTRICT_NAME}', name).replace('{HOMOGENIZATION}', rate)) });
+    block(argosCopy().empty.map(line => fill(line, { DISTRICT: placeName(name), RATE: rate })));
     review();
     persist();
   }
@@ -261,17 +255,17 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const id = kind === 'river' ? 'river' : 'bridge:' + name;
     if (waterSeen.has(id)) return;
     waterSeen.add(id);
-    const entry = extra.water[kind];
-    block({ argosLog: entry.argosLog.map(line => line.replace('{BRIDGE_NAME}', () => name)) });
-    queueRadio({ ...entry, id, priority: 2 });
-    if (kind === 'bridge') fieldLog('> BRIDGE_TRANSIT: ' + name, true);
+    const values = { BRIDGE: placeName(name) };
+    block(argosCopy().water[kind].map(line => typeof line === 'string' ? fill(line, values) : line));
+    queueRadio({ id, words: kind, priority: 2 });
+    if (kind === 'bridge') fieldLog(argosLine('bridge', { NAME: values.BRIDGE }), true);
   }
   function travel(metres) {
     if (!(metres > 0 && Number.isFinite(metres))) return;
     distance += metres;
-    if (distance < log.meta.randomPoolIntervalM) return;
-    distance %= log.meta.randomPoolIntervalM;
-    const pool = log.randomCachePool, count = pool.length;
+    if (distance < rules.randomPoolIntervalM) return;
+    distance %= rules.randomPoolIntervalM;
+    const pool = rules.memories, count = pool.length;
     lastMemory = (lastMemory + 1 + Math.floor(random() * (lastMemory < 0 ? count : count - 1))) % count;
     memories.push(pool[lastMemory]);
   }
@@ -279,15 +273,15 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const event = combat.get(trigger);
     if (!event || (trigger === 'FIRST_ENGAGEMENT' && engaged)) return;
     if (combatQueue.some(item => item.trigger === trigger)) return;
-    if (!event.overrideCooldown && now - lastCombat < radio.meta.combatCooldownMs && trigger !== 'FIRST_ENGAGEMENT') return;
+    if (!event.override && now - lastCombat < rules.combatCooldownMs && trigger !== 'FIRST_ENGAGEMENT') return;
     if (trigger === 'FIRST_ENGAGEMENT') engaged = true;
-    const line = event.lines[Math.floor(random() * event.lines.length)];
-    combatQueue.push({ ...line, trigger, channel: line.unit, override: event.overrideCooldown });
+    const pick = Math.floor(random() * event.signalLost.length);
+    combatQueue.push({ trigger, pick, signalLost: event.signalLost[pick], override: event.override });
   }
   function takeLog() {
     if (boot && now >= bootAt) { logs.unshift({ lines: boot, duration: 380 }); boot = undefined; }
     if (logs.length) return logs.shift();
-    if (memories.length) { block(memories.shift()); return logs.shift(); }
+    if (memories.length) { const memory = memories.shift(); block(argosCopy().memories[memory.id], memory); return logs.shift(); }
     if (hostileBatch && now >= hostileBatch.until) flushHostiles();
     if (hostileLogs.length) return hostileLogs.shift();
     if (!fieldLines.size) return;
@@ -310,7 +304,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       if (boot && now < bootAt) return;
       const item = takeLog();
       if (!item) return;
-      const { log: lines, talks } = splitTalk(item.lines);
+      const { log: lines, talks } = layTalk(item.lines, argosCopy().who);
       const count = lines.reduce((sum, line) => sum + (line.startsWith('[') ? 0 : 1), 0);
       const each = item.duration ? item.duration / Math.max(1, count) : 575;
       activeLog = { ...item, lines, talks, index: 0, each, at: now, shown: -1 };
@@ -348,8 +342,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       if (news[nextNews].id === washington && state.washingtonPending) break;
       nextNews++;
     }
-    if (nextNews < news.length && now - newsStart >= news[nextNews].triggerTimeSec * 1000) return news[nextNews++];
-    if (global.length && now - lastGlobal >= log.meta.globalBroadcastCooldownMs) {
+    if (nextNews < news.length && now - newsStart >= news[nextNews].atSec * 1000) return news[nextNews++];
+    if (global.length && now - lastGlobal >= rules.globalBroadcastCooldownMs) {
       let first = -1, priority = Infinity;
       for (let i = 0; i < global.length; i++) {
         const item = global[i], rank = item.priority ?? 4;
@@ -358,18 +352,18 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       }
       if (first >= 0) return global.splice(first, 1)[0];
     }
-    const ready = now - lastCombat >= radio.meta.combatCooldownMs;
+    const ready = now - lastCombat >= rules.combatCooldownMs;
     for (let i = 0; i < combatQueue.length; i++) if (ready || combatQueue[i].override) return combatQueue.splice(i, 1)[0];
   }
   function queueReply(call) {
-    const index = Math.min(call, nameReplies.length - 1);
-    logs.push({ lines: [nameReplies[index]], irregular: index >= 2, done() { state.repliesDue--; persist(); } });
+    const { replies } = argosCopy(), index = Math.min(call, replies.length - 1);
+    logs.push({ lines: [replies[index]], irregular: index >= 2, done() { state.repliesDue--; persist(); } });
   }
   function resumeReplies() {
     for (let call = state.nameCalls - state.repliesDue; call < state.nameCalls; call++) queueReply(call);
   }
   function replyToName(item) {
-    if (item.nameReplied || !(item.callsArgos || /아르고스|\bARGOS\b/i.test(item.text))) return false;
+    if (item.nameReplied || !item.callsArgos) return false;
     item.nameReplied = true;
     queueReply(state.nameCalls);
     state.repliesDue++;
@@ -383,14 +377,16 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       if (!item) return;
       if (item.trigger) lastCombat = now;
       else lastGlobal = now;
-      const typing = item.text.length * 19, holding = Math.max(1600, item.text.length * 22);
-      const glitch = item.glitchHijack?.enabled ? item.glitchHijack : undefined;
-      const noise = item.signalLost ? radio.meta.radioAudioCue.signalLostNoiseMs : 0;
-      activeRadio = { ...item, typing, glitch, noise, end: typing + (glitch?.durationMs ?? 0) + (noise || holding), at: now, shown: -1 };
+      const copy = argosCopy(), words = item.trigger ? undefined : copy.radio[item.words ?? item.id];
+      const [channel, text] = words ? [words.channel, words.text] : copy.combat[item.trigger][item.pick];
+      const letter = 19 * letterPace(), typing = text.length * letter, holding = Math.max(1600, text.length * 22 * letterPace());
+      const noise = item.signalLost ? rules.signalLostNoiseMs : 0, glitch = item.glitchMs ?? 0;
+      activeRadio = { ...item, channel, text, letter, typing, glitch, corrupted: words?.glitch, interrupt: words?.interrupt, noise,
+        end: typing + glitch + (noise || holding), at: now, shown: -1 };
       // 워싱턴은 화면이 돌아온 순간에 이미 답한다. 방송을 끝내기 전 닫았다면 방송만 다시 들려준다.
       if (item.id === washington && state.washingtonPending) activeRadio.nameReplied = true;
-      if (item.log) logs.push({ lines: [item.log] });
-      view.radioOpen(item.channel);
+      if (item.log) logs.push({ lines: [words.log] });
+      view.radioOpen(channel);
     }
     const item = activeRadio, elapsed = now - item.at;
     if (elapsed >= item.end) {
@@ -398,7 +394,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       if (saveBroadcast) state.heard.add(item.id);
       if (item.id === washington) state.washingtonPending = false;
       if (replyToName(item) || saveBroadcast) persist();
-      if (item.argosInterruptLog) interrupt = { at: now + item.argosInterruptDelayMs, lines: item.argosInterruptLog };
+      if (item.interruptMs) interrupt = { at: now + item.interruptMs, lines: item.interrupt };
       activeRadio = undefined;
       view.record?.('radio', item.channel + '\n' + item.text);
       view.radioClose();
@@ -407,11 +403,11 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const glitchAt = Math.floor(item.typing * .55);
     let typed = elapsed;
     if (item.glitch && elapsed >= glitchAt) {
-      if (elapsed < glitchAt + item.glitch.durationMs) {
-        if (item.shown !== -2) { item.shown = -2; view.radioText(item.glitch.corruptedText, 'glitch'); }
+      if (elapsed < glitchAt + item.glitch) {
+        if (item.shown !== -2) { item.shown = -2; view.radioText(item.corrupted, 'glitch'); }
         return;
       }
-      typed -= item.glitch.durationMs;
+      typed -= item.glitch;
       if (item.id === washington && !item.nameReplied && replyToName(item)) {
         state.heard.add(item.id);
         state.washingtonPending = true;
@@ -423,7 +419,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       return;
     }
     silenced = false;
-    const chars = Math.min(item.text.length, 1 + Math.floor(typed / 19));
+    const chars = Math.min(item.text.length, 1 + Math.floor(typed / item.letter));
     if (chars !== item.shown) { item.shown = chars; view.radioText(item.text.slice(0, chars), ''); }
   }
 

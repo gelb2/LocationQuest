@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 import { useHint } from './hints.js';
 import { openSoundSettings } from '../mapped/sound-settings.js';
+import { languagePicker, placeName, say } from './copy/index.js';
 
 const directions = ['up', 'right', 'down', 'left'];
 const arrows = {
@@ -72,10 +73,12 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   const center = document.createElement('span');
   center.className = 'command-title';
   const sound = document.createElement('button');
-  sound.type = 'button'; sound.className = 'command-sound'; sound.textContent = '소리'; sound.hidden = true;
+  sound.type = 'button'; sound.className = 'command-sound'; sound.dataset.say = '소리'; sound.textContent = say('소리'); sound.hidden = true;
   sound.setAttribute('aria-haspopup', 'dialog');
   sound.addEventListener('click', openSoundSettings, { signal });
-  menu.append(center, sound);
+  const tongue = languagePicker('command-language', signal, field.records);
+  tongue.hidden = true;
+  menu.append(center, sound, tongue);
   const cells = {};
   for (const direction of directions) {
     const cell = document.createElement('button');
@@ -92,7 +95,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   const weapons = Object.entries(weaponNames).map(([key, name], index) => {
     const element = document.createElement('button'), label = document.createElement('span'), value = document.createElement('b');
     element.type = 'button';
-    label.textContent = name;
+    label.dataset.say = name; label.textContent = say(name);
     element.append(label, value);
     element.addEventListener('click', () => {
       selectWeapon(index);
@@ -103,7 +106,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   });
   function showWeapon({ key, value }) {
     const { label, color } = ROE_META[weaponTargetModes[key]];
-    value.textContent = label;
+    value.textContent = say(label);
     value.style.color = color;
   }
   function selectWeapon(index) {
@@ -124,19 +127,21 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   // 늘 보이는 멈춤 단추는 전투 화면 틀(hud.js)에 있다.
   const halt = document.getElementById('battle-pause'), haltName = halt.querySelector('b');
   const button = document.querySelector('[data-touch=command]');
-  let flash;
+  let flash, redraw;
   const paint = (stage, options, title, current, selected) => {
+    redraw = () => paint(stage, options, title, current, selected);
     clearTimeout(flash);
     hud.toggleAttribute('data-command', stage !== 0);
     button.setAttribute('aria-expanded', String(stage !== 0));
     menu.hidden = stage === 0;
     const held = menu.hasAttribute('data-paused') && stage === 2;
     sound.hidden = stage !== 1 && !held;
+    tongue.hidden = !held;
     center.hidden = stage === 1;
     menu.classList.toggle('weapon-mode', stage === weaponStage);
     list.hidden = stage !== weaponStage;
     button.classList.toggle('active', stage !== 0);
-    haltName.textContent = menu.hasAttribute('data-paused') && stage ? '계속' : '멈춤';
+    haltName.textContent = say(haltName.dataset.say = menu.hasAttribute('data-paused') && stage ? '계속' : '멈춤');
     if (!stage) {
       menu.removeAttribute('data-paused');
       pause(false);
@@ -148,14 +153,14 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       weapons.forEach(showWeapon);
       return;
     }
-    center.textContent = held ? '멈춤' : title;
+    center.textContent = say(held ? '멈춤' : title);
     for (const direction of directions) {
       const cell = cells[direction], option = stage === 1 ? options.get(direction) : options[direction];
       cell.hidden = !option || Boolean(option.available && !option.available());
       if (cell.hidden) continue;
       cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current === option.value);
-      cell.querySelector('b').textContent = option.label;
-      cell.querySelector('small').textContent = stage === 1 ? option.value() : option.detail ?? '';
+      cell.querySelector('b').textContent = placeName(option.label);
+      cell.querySelector('small').textContent = placeName(stage === 1 ? option.value() : option.detail ?? '');
     }
     if (stage === 3) flash = setTimeout(command.close, 250);
   };
@@ -194,6 +199,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     ])),
   });
 
+  // 멈춘 채 언어를 바꾸면 그 자리에서 다시 적는다.
+  addEventListener('lq:language', () => { if (command.stage) redraw?.(); }, { signal });
   function hold() {
     command.close();
     menu.setAttribute('data-paused', '');

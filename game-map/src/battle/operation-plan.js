@@ -1,5 +1,7 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { euljiro, sillim } from './argos-order.js';
+import { argosLine } from './copy/argos.js';
+import { placeName } from './copy/index.js';
 
 const key = 'lq:argos-operation';
 const planIds = new Set(['short', 'middle', 'long', 'custom']);
@@ -78,8 +80,10 @@ export function operationClock(now, duration = 10000) {
 }
 
 export function operationLog({ automatic, origin, names, metres }) {
-  return automatic ? ['> NO INPUT. AUTONOMOUS ROUTE ENGAGED.'] : [
-    '> ORIGIN_SET: ' + origin.name,
-    '> ROUTE_SELECTED: ' + [origin.name, ...names].join(' → ') + (Number.isFinite(metres) ? ' (' + (metres / 1000).toFixed(1) + 'km)' : ''),
+  if (automatic) return [argosLine('automatic')];
+  const STOPS = [origin.name, ...names].map(placeName).join(' → ');
+  return [
+    argosLine('origin', { NAME: placeName(origin.name) }),
+    Number.isFinite(metres) ? argosLine('route', { STOPS, KM: (metres / 1000).toFixed(1) }) : argosLine('routeOnly', { STOPS }),
   ];
 }

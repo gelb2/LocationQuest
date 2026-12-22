@@ -6,6 +6,9 @@ import { roadSession } from './road-session.js';
 import { mapDongLabels } from './navigation-map-labels.js';
 import { fitMap, mapPlaces } from './navigation-map-places.js';
 import { defaultOrigin, encodeStop, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
+import { battleStorage } from './storage.js';
+import { argosLine } from './copy/argos.js';
+import { languagePicker, openLanguage, placeName, relabel, say } from './copy/index.js';
 import './operation.css';
 
 const routeIds = ['short', 'middle', 'long', 'custom'];
@@ -31,7 +34,7 @@ export async function prepareOperation({ index, base, signal, city }) {
   signal?.addEventListener('abort', roads.close, { once: true });
   try {
     const [raster, dongs, defaults] = await Promise.all([
-      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans),
+      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans), openLanguage(),
     ]);
     signal?.throwIfAborted();
     if (!dongs || !raster?.image || !raster.large || defaults.snapped?.length !== 2 ||
@@ -98,23 +101,25 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const initial = center ? { at: frame.point(center[1], center[0]), name: '지금 자리' } : first;
   const controller = new AbortController();
   const dialog = document.createElement('dialog');
-  dialog.className = 'argos-operation'; dialog.setAttribute('aria-labelledby', 'argos-operation-title');
+  dialog.className = 'argos-operation'; dialog.dataset.tongue = ''; dialog.setAttribute('aria-labelledby', 'argos-operation-title');
   dialog.innerHTML = `
-    <header><h2 id="argos-operation-title">ARGOS 투입</h2><div class="operation-session" hidden>
-      <button type="button" data-resume>이어서</button><button type="button" data-fresh>처음부터</button>
-    </div><button type="button" data-close aria-label="닫기">×</button></header>
+    <header><h2 id="argos-operation-title" data-say="ARGOS 투입"></h2><div class="operation-session" hidden>
+      <button type="button" data-resume data-say="이어서"></button><button type="button" data-fresh data-say="처음부터"></button>
+    </div><button type="button" data-close data-say-label="닫기">×</button></header>
     <div class="operation-layout">
-      <div class="operation-map"><canvas aria-label="서울 작전 지도"></canvas><div class="operation-pins"></div>
+      <div class="operation-map"><canvas data-say-label="서울 작전 지도"></canvas><div class="operation-pins"></div>
         <span class="operation-origin" aria-hidden="true"></span><div class="operation-log" role="status"></div>
-        <div class="operation-zoom"><button type="button" aria-label="지도 확대">+</button><button type="button" aria-label="지도 축소">−</button></div>
+        <div class="operation-zoom"><button type="button" data-say-label="지도 확대">+</button><button type="button" data-say-label="지도 축소">−</button></div>
       </div>
-      <section class="operation-controls" aria-label="작전 경로">
-        <div class="operation-edit"><button type="button" data-origin>출발점</button><strong></strong><button type="button" data-clear hidden>지우기</button></div>
-        <div class="operation-plans" role="group" aria-label="경로"></div>
-        <footer><button type="button" data-go disabled>출발</button></footer>
+      <section class="operation-controls" data-say-label="작전 경로">
+        <div class="operation-edit"><button type="button" data-origin data-say="출발점"></button><strong></strong><button type="button" data-clear data-say="지우기" hidden></button></div>
+        <div class="operation-plans" role="group" data-say-label="경로"></div>
+        <footer><button type="button" data-go data-say="출발" disabled></button></footer>
       </section>
     </div>`;
   const find = selector => dialog.querySelector(selector);
+  relabel(dialog);
+  find('[data-close]').before(languagePicker('operation-language', controller.signal, battleStorage()));
   const canvas = find('canvas'), ctx = canvas.getContext('2d');
   const map = find('.operation-map'), marker = find('.operation-origin'), log = find('.operation-log'), go = find('[data-go]');
   const originButton = find('[data-origin]'), clear = find('[data-clear]');
@@ -129,7 +134,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     const button = document.createElement('button');
     button.type = 'button'; button.dataset.plan = routeIds[i];
     const name = document.createElement('b'), detail = document.createElement('span'), list = document.createElement('small');
-    name.textContent = title; button.append(name, detail, list); find('.operation-plans').append(button);
+    name.dataset.say = title; name.textContent = say(title); button.append(name, detail, list); find('.operation-plans').append(button);
     button.addEventListener('click', () => {
       selected = routeIds[i]; customMode = selected === 'custom';
       drawChoices(); paint();
@@ -139,15 +144,19 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const pins = argos.candidates.map(stop => {
     const button = document.createElement('button');
     button.type = 'button'; button.dataset.place = stop.id;
-    button.textContent = stop.name;
-    if (stop.final) {
-      button.setAttribute('aria-label', stop.name + ' · 최종 목적지');
-      button.style.setProperty('--final-pin', finalColor);
-    }
+    if (stop.final) button.style.setProperty('--final-pin', finalColor);
     button.addEventListener('click', () => pick(stop));
     find('.operation-pins').append(button);
     return { button, stop };
   });
+  function namePins() {
+    for (const { button, stop } of pins) {
+      button.textContent = placeName(stop.name);
+      if (stop.final) button.setAttribute('aria-label', say('{NAME} · 최종 목적지', { NAME: placeName(stop.name) }));
+    }
+  }
+  namePins();
+  addEventListener('lq:language', () => { namePins(); if (plans) { drawChoices(); paint(); } }, { signal: controller.signal });
   const onMap = ([a, b]) => [(a - x) * scale, (b - z) * scale];
   function placeElement(element, at) {
     const [a, b] = onMap(at);
@@ -263,7 +272,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
         if (id !== currentId || controller.signal.aborted) return;
         failed = true;
         clock.stop(); clearInterval(timer);
-        log.textContent = '경로를 찾지 못했습니다. 출발점을 다시 선택하세요.';
+        log.textContent = say('경로를 찾지 못했습니다. 출발점을 다시 선택하세요.');
         drawChoices();
       });
     }
@@ -276,12 +285,12 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       find('[data-resume]').setAttribute('aria-pressed', String(Boolean(resumed)));
       find('[data-fresh]').setAttribute('aria-pressed', String(fresh));
     }
-    find('.operation-edit strong').textContent = origin.name;
+    find('.operation-edit strong').textContent = placeName(origin.name);
     for (const [i, { button, detail, list }] of choices.entries()) {
       const stops = plans[i].stops, metres = rows?.[i]?.metres;
       button.setAttribute('aria-pressed', String(routeIds[i] === selected));
-      detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stops.length + '곳' : rows || failed ? '경로 없음' : '계산 중';
-      list.textContent = stops.map(stop => stop.name).join(' → ');
+      detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + say('{N}곳', { N: stops.length }) : say(rows || failed ? '경로 없음' : '계산 중');
+      list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
     }
     go.disabled = !Number.isFinite(rows?.[routeIds.indexOf(selected)]?.metres);
     showSelection();
@@ -290,7 +299,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     if (!clock || failed || expired || clock.read(performance.now()) !== undefined) return;
     const i = routeIds.indexOf(selected), metres = rows?.[i]?.metres;
     const text = Number.isFinite(metres) ? operationLog({ origin, names: plans[i].stops.map(stop => stop.name), metres }).join('\n')
-      : '> ORIGIN_SET: ' + origin.name;
+      : argosLine('origin', { NAME: placeName(origin.name) });
     if (log.textContent !== text) log.textContent = text;
   }
   function updateClock() {
@@ -300,12 +309,12 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       return;
     }
     if (left > 0) {
-      const text = '> AWAITING OPERATOR INPUT… ' + left;
+      const text = argosLine('awaiting', { N: left });
       if (log.textContent !== text) log.textContent = text;
       return;
     }
     expired = true; clock.stop(); clearInterval(timer);
-    log.textContent = '> NO INPUT. AUTONOMOUS ROUTE ENGAGED.';
+    log.textContent = argosLine('automatic');
     deploy(first, presetsFromStart(argos, first)[1], defaults.snapped, defaults.routes[1], true);
   }
   function deploy(start, plan, at, route, auto = false) {

@@ -1,5 +1,6 @@
 // 정본: [스스로 싸우는 탱크](../../../design/BATTLE-CANON.md#스스로-싸우는-탱크)
 // 전투의 집계와 자동 조종. 조종은 원본의 키 입력과 같은 값(전진·후진·좌우)만 낸다.
+import { say } from './copy/index.js';
 import { manualSteering } from './navigation-stops.js';
 import { navigationPilot } from './navigation-pilot.js';
 import { late } from '../../../game-mode/src/late.js';
@@ -35,7 +36,7 @@ export function wireTally(world) {
   const helm = document.getElementById('battle-helm');
   let shown;
   field.status = () => {
-    const mode = field.driven() ? 'EXTERNAL OVERRIDE DETECTED' : 'AUTONOMOUS EXECUTION';
+    const mode = say(field.driven() ? '외부 조종 감지' : '자율 기동');
     if (mode === shown) return;
     helm.textContent = shown = mode;
   };

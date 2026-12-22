@@ -92,7 +92,7 @@ test('10초 전의 남은 초를 표시하고 조작 뒤 자동 출발을 멈춘
   assert.equal(time.read(10300), 0);
   time.stop();
   assert.equal(time.read(23000), undefined);
-  assert.deepEqual(operationLog({ automatic:true }), ['> NO INPUT. AUTONOMOUS ROUTE ENGAGED.']);
+  assert.deepEqual(operationLog({ automatic:true }), ['> 입력 없음. 자율 경로로 출발.']);
 });
 
 test('이전 출발점과 경로를 읽고 처음부터를 고르면 방문만 비운다', () => {

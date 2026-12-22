@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
+import { argosCopy, argosLine } from './battle/copy/argos.js';
+import { argos as ko } from './battle/copy/ko.js';
+import * as en from './battle/copy/en.js';
+import * as ja from './battle/copy/ja.js';
+import * as de from './battle/copy/de.js';
+import { browserTongue, fill, placeName, say, speak } from './battle/copy/index.js';
+import { romanize, spellName, toKana } from './battle/copy/names.js';
+import { layTalk } from './battle/argos/talk.js';
+import rules from './battle/argos/rules.json' with { type: 'json' };
+import log from './battle/argos/original/argos-log.json' with { type: 'json' };
+import radio from './battle/argos/original/argos-radio.json' with { type: 'json' };
+import extra from './battle/argos/original/argos-extra.json' with { type: 'json' };
+
+const others = { en, ja, de };
+globalThis.document ??= { querySelectorAll: () => [] };
+globalThis.dispatchEvent ??= () => true;
+const hangul = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
+const read = path => JSON.parse(gunzipSync(readFileSync(new URL('../public/' + path, import.meta.url))));
+
+/** 뜻이 아니라 짜임을 견준다: 줄 수, 머리줄, 화자 차례, 자리표시. */
+function shape(value) {
+  if (typeof value === 'string') return [value[0] === '[' ? '[' : value[0] === '>' ? '>' : '', value.split('\n').length, ...(value.match(/\{[A-Z]+\}/g) ?? []).sort()].join(' ');
+  if (!Array.isArray(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shape(item)]));
+  return value.length === 2 && ['user', 'sys', 'self'].includes(value[0]) ? value[0] : value.map(shape);
+}
+
+test('네 언어 판은 줄 수·머리줄·화자 차례·자리표시가 같다', () => {
+  const plain = ({ countries, units, ...rest }) => shape(rest);
+  for (const [name, pack] of Object.entries(others)) {
+    assert.deepEqual(plain(pack.argos), plain(ko), name);
+    assert.deepEqual(Object.keys(pack.ui).sort(), Object.keys(en.ui).sort(), name);
+  }
+});
+
+test('외국어 판에는 한글이 없고 한국어 판에는 옛 영문 열쇠말이 없다', () => {
+  for (const [name, { ui, names, argos }] of Object.entries(others)) {
+    assert.ok(![...Object.values(ui), ...Object.values(names)].some(text => hangul.test(text)), name);
+    assert.ok(!hangul.test(JSON.stringify(argos)), name);
+  }
+  const words = [];
+  const walk = value => { if (typeof value === 'string') words.push(value); else for (const item of Object.values(value)) walk(item); };
+  walk(ko);
+  assert.deepEqual(words.filter(text => /[A-Z]{2,}_[A-Z]|\b(?:USER|SYS|ERR|SECTOR|ACTION|VERDICT|HULL|ROUTE|ARCHIVE|TARGET|CACHE|ARGOS)\b/.test(text)), []);
+});
+
+test('화면 코드가 부르는 문구는 세 언어에 모두 있다', () => {
+  const folder = new URL('./battle/', import.meta.url), missing = [];
+  const files = [...readdirSync(folder).filter(name => name.endsWith('.js')).map(name => 'battle/' + name), 'battle/argos/hud.js', 'mapped/sound-settings.js', '../../game-mode/src/input/touch.js'];
+  for (const file of files) {
+    const source = readFileSync(new URL('./' + file, import.meta.url), 'utf8');
+    for (const [, text] of source.matchAll(/(?:\bsay\(|\bdescribe\(\w+, |\blabel\('\w+', |data-say(?:-label)?=|\.say(?:Label)? = )['"]([^'"$]+)['"]/g)) {
+      if (hangul.test(text) && !Object.hasOwn(en.ui, text)) missing.push(file + ': ' + text);
+    }
+  }
+  for (const text of ['짧은 길', '중간 길', '긴 길', '직접 짜기', '경유지', '출발점', '지금 자리', '목적지', '사격', '조종', '시점', '전부', '지상', '공중', '양용', '무기별', '직접', '자동', '초고도', '전면', '포수', ...rules.places.map(place => place.name)]) {
+    if (!Object.hasOwn(en.ui, text)) missing.push(text);
+  }
+  assert.deepEqual(missing, []);
+});
+
+test('규칙 자료는 사용자 원문의 장소·시간·차례와 같다', () => {
+  assert.deepEqual(rules.places.map(({ id, tier, coords }) => ({ id, tier, coords })), log.nodes.map(({ id, tier, coords }) => ({ id, tier, coords })));
+  assert.deepEqual(Object.keys(ko.places), log.nodes.map(node => node.id));
+  assert.deepEqual(Object.keys(ko.memories), log.randomCachePool.map(node => node.id));
+  assert.deepEqual(rules.empty.districts, log.emptyDistrictFallback.unmappedDistricts);
+  for (const item of rules.news) {
+    const source = radio.timedGlobalNews.find(({ id }) => id === item.id);
+    assert.equal(item.atSec, source.triggerTimeSec);
+    assert.equal(Boolean(item.callsArgos), source.ticker.includes('아르고스'));
+  }
+  for (const item of rules.linked) assert.equal(item.priority, [...radio.nodeLinkedCrises, extra.earlyRadio].find(({ id }) => id === item.id).priority);
+  for (const { id } of [...rules.news, ...rules.linked, ...rules.stages]) assert.ok(ko.radio[id].text, id);
+  for (const { trigger, signalLost } of rules.combat) assert.equal(ko.combat[trigger].length, signalLost.length);
+  // 사용자·시스템이 주고받은 말의 수도 원문과 같다.
+  const spoken = /^>\s*(?:(?:USER|SYS)|\[(?:USER|면접관|화자 [A-Z])\])\s*:/;
+  for (const node of [...log.nodes, ...log.randomCachePool]) {
+    const lines = layTalk((ko.places[node.id] ?? ko.memories[node.id]), ko.who).talks.flatMap(talk => talk.lines).filter(line => line.who);
+    assert.equal(lines.length, node.argosLog.filter(line => spoken.test(line)).length, node.id);
+  }
+});
+
+test('저장한 언어를 먼저 쓰고, 없으면 브라우저 언어 가운데 처음 맞는 것, 그것도 없으면 영어로 연다', () => {
+  assert.equal(browserTongue('ja', ['ko-KR']), 'ja');
+  assert.equal(browserTongue('fr', ['ko-KR']), 'ko');
+  assert.equal(browserTongue(null, ['fr-FR', 'de-AT', 'ko']), 'de');
+  assert.equal(browserTongue(null, ['fr-FR']), 'en');
+});
+
+test('동과 다리 이름은 소리대로 옮기고 받침이 이어지는 소리를 지킨다', () => {
+  const roman = { '신림': 'Sillim', '종로': 'Jongno', '왕십리': 'Wangsimni', '청량리': 'Cheongnyangni', '압구정': 'Apgujeong', '북아현': 'Bugahyeon', '정릉': 'Jeongneung', '독립': 'Dongnip' };
+  for (const [name, text] of Object.entries(roman)) assert.equal(romanize(name), text);
+  assert.equal(toKana('삼청'), 'サムチョン');
+  const rows = [['신문로1가', 'Sinmunno 1-ga', 'シンムン路1街'], ['용산동2가', 'Yongsan-dong 2-ga', 'ヨンサン洞2街'], ['상도1동', 'Sangdo 1-dong', 'サンド1洞'], ['제2마장교', 'Majang 2 Bridge', 'マジャン2橋'], ['홍제교', 'Hongje Bridge', 'ホンジェ橋'], ['광교', 'Gwanggyo Bridge', 'クァン橋'], ['마포대교', 'Mapo Bridge', 'マポ大橋']];
+  for (const [name, latin, kana] of rows) { assert.equal(spellName(name, 'en'), latin); assert.equal(spellName(name, 'ja'), kana); }
+  assert.equal(spellName('영동3교', 'de'), 'Yeongdong-Brücke 3');
+});
+
+test('지도의 모든 동·다리 이름이 세 언어에서 한글 없이 나온다', async () => {
+  const names = ['cities/seoul/', ''].flatMap(city => [...Object.values(read(city + 'navigation/dongs.json.gz').names), ...read(city + 'navigation/map-roads.json.gz').bridges.map(([name]) => name)]);
+  assert.ok(names.length > 800);
+  try {
+    for (const tongue of ['en', 'ja', 'de']) {
+      await speak(tongue);
+      assert.deepEqual(names.filter(name => hangul.test(placeName(name))), [], tongue);
+      assert.notEqual(say('멈춤'), '멈춤');
+    }
+    assert.equal(argosLine('impact', { HITS: argosLine('shells', { N: 2 }) }), fill(de.argos.lines.impact, { HITS: '2x Granate' }));
+    assert.equal(argosCopy(), de.argos);
+  } finally { await speak('ko'); }
+  assert.equal(placeName('신림동'), '신림동');
+  assert.equal(say('{N}회차 진행 중', { N: 2 }), '2회차 진행 중');
+});
