@@ -1,4 +1,6 @@
 import * as THREE from '../compat/three.js';
+import { ordnance, bombCapacity } from './ordnance.js';
+export { bombCapacity };
 import { late } from '../late.js';
 import { field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
@@ -7,9 +9,19 @@ import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
 import { spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
-import { enemies, enemyGroup, hpBgMat } from './assets.js';
+import { enemies, hpBgMat } from './assets.js';
 import { buildUnit } from './factory/unit.js';
 import { specOf } from './units/index.js';
+// 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
+const _tmpDropPos = new THREE.Vector3(), _tmpOffset = new THREE.Vector3();
+const _tmpDropVel = new THREE.Vector3(), _tmpPosition = new THREE.Vector3();
+const _tmpOffset2 = new THREE.Vector3(), _tmpPoint = new THREE.Vector3();
+const _tmpParticlePos = new THREE.Vector3(), _tmpParticleVel = new THREE.Vector3();
+const _tmpParticlePos2 = new THREE.Vector3(), _tmpParticleVel2 = new THREE.Vector3();
+const _tmpParticlePos3 = new THREE.Vector3(), _tmpParticleVel3 = new THREE.Vector3();
+const _tmpLookPt = new THREE.Vector3(), _tmpParticlePos4 = new THREE.Vector3();
+const _tmpParticleVel4 = new THREE.Vector3(), _tmpHitPos = new THREE.Vector3();
+const _tmpBDir = new THREE.Vector3();
 
 
 // --- HIGH-ALTITUDE DIVE-BOMBING FIGHTER JET (KF-15K / KF-21 STYLE) & FREE-FALL BOMBS ---
@@ -60,16 +72,16 @@ const bombShape = (() => {
 })();
 export const bombParts = bombShape.children;
 
-function spawnFreeFallBomb(pos, vel, owner) {
-  const grp = bombShape.clone();
-  grp.position.copy(pos);
-  scene.add(grp);
-  freeFallBombs.push({ grp, vel: vel.clone(), owner, age: 0, smokeCd: 0 });
+let stock;
+export function prepareOrdnance() {
+  const pool = ordnance(scene, bombShape, freeFallBombs, jetFlares);
+  stock = pool;
+  return { inventory: pool.inventory, dispose() {
+    if (stock === pool) stock = undefined;
+    pool.dispose();
+  } };
 }
-
-function spawnJetFlare(pos, vel) {
-  jetFlares.push({ pos: pos.clone(), vel: vel.clone(), age: 0, life: 1.55, emitCd: 0 });
-}
+export function clearOrdnance() { stock?.clear(); }
 
 function placeJetShadow(e, yaw) {
   e.shadowMesh.visible = e.root.visible && e.jetProgress > -185 && e.jetProgress < 175;
@@ -110,8 +122,8 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
   const site = arrival?.site ?? planFighterJetSortie(arrival);
   if (!site) return false;
   const { x, y, z, aimX, aimY, aimZ, dirX, dirZ, pullout, start } = site;
-  (e.jetDir ??= new THREE.Vector3()).set(dirX, 0, dirZ);
-  (e.jetAim ??= new THREE.Vector3()).set(aimX, aimY, aimZ);
+  e.jetDir.set(dirX, 0, dirZ);
+  e.jetAim.set(aimX, aimY, aimZ);
   e.jetProgress = -start;
   e.jetPhase = initialDelay > 0 ? 'delay' : 'approach';
   e.jetTimer = initialDelay;
@@ -122,7 +134,9 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
   e.jetFlaresLeft = 3;
   e.jetFlareCd = 0;
   e.jetBankDir = Math.random() < 0.5 ? -1 : 1;
-  e.jetPass = {};
+  e.jetPass.loop?.stop();
+  e.jetPass.loop = null;
+  e.jetPass.over = e.jetPass.away = false;
   e.jetVaporCd = 0;
   e.pylonBombs.forEach(b => { b.visible = true; });
 
@@ -136,24 +150,73 @@ export function spawnFighterJetSortie(initialDelay = 0, arrival) {
   if (field.hasRoom && !field.hasRoom()) return;
   const site = arrival && (arrival.site ?? planFighterJetSortie(arrival));
   if (arrival && !site) return;
-  const jm = late.takeUnit ? late.takeUnit('jet', arrival?.spec) : buildFighterJetMesh();
+  const jm = late.takeUnit('jet', arrival?.spec);
   if (!jm) return;
-  const e = {
-    id: late.enemySeq++, kind: 'air', isJet: true, country: jm.spec.country, name: jm.spec.name, alive: true, crushLevel: 99, stationary: true,
-    hp: 75, maxHp: 75, radius: 6.4, aimY: 0.4, barW: jm.barW, spec: jm.spec,
-    root: jm.root, bodyPivot: jm.bodyPivot, hpGroup: jm.hpGroup, fill: jm.fill, fillMat: jm.fillMat,
-    abCones: jm.abCones, pylonBombs: jm.pylonBombs, leadingEdges: jm.leadingEdges, shadowMesh: jm.shadowMesh,
-    turretGrp: null, wheels: [], mainRotor: null, tailRotor: null,
-    barrelRecoilGrp: null, muzzleFlash: null, mgGrp: null, mgFlash: null, coaxFlash: null,
-    chinGunGrp: null, trackShoeMesh: null, navStrobe: null,
-    trackDist: 0, barrelRecoil: 0, hullRock: 0, muzzleFlashLife: 0, mgFlashLife: 0, smokeTimer: 0,
-    crushing: false, crushProgress: 0, crushSoundCd: 0, crushTwistSign: 1,
-    mainFireCd: 99, mgBurstLeft: 0, mgShotCd: 0, mgBurstCd: 99, rocketCd: 99, rocketParity: 0,
-    orbitAng: 0, orbitDist: 0, orbitAlt: 120, orbitSpd: 0, anchorX: 0, anchorZ: 0
-  };
+  const e = jm.state;
+  e.id = late.enemySeq++;
+  e.kind = 'air';
+  e.isJet = true;
+  e.country = jm.spec.country;
+  e.name = jm.spec.name;
+  e.alive = true;
+  e.crushLevel = 99;
+  e.stationary = true;
+  e.hp = 75;
+  e.maxHp = 75;
+  e.radius = 6.4;
+  e.aimY = 0.4;
+  e.barW = jm.barW;
+  e.spec = jm.spec;
+  e.root = jm.root;
+  e.bodyPivot = jm.bodyPivot;
+  e.hpGroup = jm.hpGroup;
+  e.fill = jm.fill;
+  e.fillMat = jm.fillMat;
+  e.abCones = jm.abCones;
+  e.pylonBombs = jm.pylonBombs;
+  e.leadingEdges = jm.leadingEdges;
+  e.shadowMesh = jm.shadowMesh;
+  e.turretGrp = null;
+  e.wheels = jm.wheels;
+  e.mainRotor = null;
+  e.tailRotor = null;
+  e.barrelRecoilGrp = null;
+  e.muzzleFlash = null;
+  e.mgGrp = null;
+  e.mgFlash = null;
+  e.coaxFlash = null;
+  e.chinGunGrp = null;
+  e.trackShoeMesh = null;
+  e.navStrobe = null;
+  e.trackDist = 0;
+  e.barrelRecoil = 0;
+  e.hullRock = 0;
+  e.muzzleFlashLife = 0;
+  e.mgFlashLife = 0;
+  e.smokeTimer = 0;
+  e.crushing = false;
+  e.crushProgress = 0;
+  e.crushSoundCd = 0;
+  e.crushTwistSign = 1;
+  e.mainFireCd = 99;
+  e.mgBurstLeft = 0;
+  e.mgShotCd = 0;
+  e.mgBurstCd = 99;
+  e.rocketCd = 99;
+  e.rocketParity = 0;
+  e.orbitAng = 0;
+  e.orbitDist = 0;
+  e.orbitAlt = 120;
+  e.orbitSpd = 0;
+  e.anchorX = 0;
+  e.anchorZ = 0;
+  const motion = jm.flight;
+  e.jetPass = motion.pass;
+  e.jetDir = motion.jetDir;
+  e.jetAim = motion.jetAim;
+  e.jetVel = motion.jetVel.set(0, 0, 0);
   if (!setupJetSortiePass(e, initialDelay, site && { site })) return;
-  scene.add(jm.shadowMesh);
-  enemyGroup.add(jm.root);
+
   enemies.push(e);
   return e;
 }
@@ -195,7 +258,7 @@ export function updateJetEnemy(e, dt) {
     abScale = 1.45 + Math.random() * 0.35;
   }
 
-  const velVec = e.jetVel ??= new THREE.Vector3();
+  const velVec = e.jetVel;
   velVec.set(wx, wy, wz).sub(e.root.position).divideScalar(Math.max(1e-4, dt));
   e.root.position.set(wx, wy, wz);
 
@@ -224,10 +287,10 @@ export function updateJetEnemy(e, dt) {
       const idx = 4 - e.jetBombsLeft;
       e.jetBombsLeft--;
       if (e.pylonBombs[idx]) e.pylonBombs[idx].visible = false;
-      const dropPos = e.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.2 * (e.waveLevel?.spread ?? 1), -1.2, (Math.random() - 0.5) * 2.2 * (e.waveLevel?.spread ?? 1)));
-      const dropVel = velVec.clone().multiplyScalar(0.56);
+      const dropPos = _tmpDropPos.copy(e.root.position).add(_tmpOffset.set((Math.random() - 0.5) * 2.2 * (e.waveLevel?.spread ?? 1), -1.2, (Math.random() - 0.5) * 2.2 * (e.waveLevel?.spread ?? 1)));
+      const dropVel = _tmpDropVel.copy(velVec).multiplyScalar(0.56);
       dropVel.y = Math.min(-14, dropVel.y * 0.7);
-      spawnFreeFallBomb(dropPos, dropVel, e);
+      stock.drop(dropPos, dropVel, e, field.seeded);
       if (idx === 0 || idx === 2) audio.playBombWhistle();
     }
   }
@@ -240,9 +303,9 @@ export function updateJetEnemy(e, dt) {
       e.jetFlaresLeft--;
       const sideX = -e.jetDir.z, sideZ = e.jetDir.x;
       const sgn = e.jetFlaresLeft % 2 === 0 ? 1 : -1;
-      spawnJetFlare(
-        e.root.position.clone().add(new THREE.Vector3(0, -0.6, 0)),
-        new THREE.Vector3(e.jetDir.x * 16 + sideX * sgn * 14, -4 - Math.random() * 5, e.jetDir.z * 16 + sideZ * sgn * 14)
+      stock.flare(
+        _tmpPosition.copy(e.root.position).add(_tmpOffset2.set(0, -0.6, 0)),
+        _tmpPoint.set(e.jetDir.x * 16 + sideX * sgn * 14, -4 - Math.random() * 5, e.jetDir.z * 16 + sideZ * sgn * 14)
       );
     }
   }
@@ -253,8 +316,8 @@ export function updateJetEnemy(e, dt) {
     const rightX = -e.jetDir.z, rightZ = e.jetDir.x;
     [-6.4, 6.4].forEach(span => {
       spawnSprite({
-        pos: new THREE.Vector3(wx + rightX * span, wy, wz + rightZ * span),
-        vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.3, (Math.random() - 0.5) * 0.8),
+        pos: _tmpParticlePos.set(wx + rightX * span, wy, wz + rightZ * span),
+        vel: _tmpParticleVel.set((Math.random() - 0.5) * 0.8, 0.3, (Math.random() - 0.5) * 0.8),
         color: 0xe2e8ee, size0: 0.45, size1: 2.4,
         life: e.jetPhase === 'pullup' ? 0.85 : 0.48,
         drag: 0.96, grav: 0.05, opacity: e.jetPhase === 'pullup' ? 0.42 : 0.22, useCloud: true
@@ -276,7 +339,7 @@ export function updateFreeFallBombsAndMarkers(dt) {
   for (let i = jetFlares.length - 1; i >= 0; i--) {
     const fl = jetFlares[i];
     fl.age += dt;
-    if (fl.age >= fl.life) { jetFlares.splice(i, 1); continue; }
+    if (fl.age >= fl.life) { stock.releaseFlare(fl); continue; }
     fl.vel.y -= 11.5 * dt;
     fl.vel.multiplyScalar(Math.pow(0.55, dt));
     fl.pos.addScaledVector(fl.vel, dt);
@@ -284,11 +347,11 @@ export function updateFreeFallBombsAndMarkers(dt) {
     if (fl.emitCd <= 0) {
       fl.emitCd = 0.03;
       spawnSprite({
-        pos: fl.pos.clone(), vel: new THREE.Vector3((Math.random() - 0.5) * 1.2, 0.5, (Math.random() - 0.5) * 1.2),
+        pos: _tmpParticlePos2.copy(fl.pos), vel: _tmpParticleVel2.set((Math.random() - 0.5) * 1.2, 0.5, (Math.random() - 0.5) * 1.2),
         color: 0xfff0b0, colorEnd: 0xff8a24, size0: 1.05, size1: 0.25, life: 0.16, additive: true, opacity: 0.95
       });
       spawnSprite({
-        pos: fl.pos.clone(), vel: new THREE.Vector3((Math.random() - 0.5) * 0.9, 1.0, (Math.random() - 0.5) * 0.9),
+        pos: _tmpParticlePos3.copy(fl.pos), vel: _tmpParticleVel3.set((Math.random() - 0.5) * 0.9, 1.0, (Math.random() - 0.5) * 0.9),
         color: 0xd8dce0, size0: 0.5, size1: 2.8, life: 0.95, drag: 0.95, grav: 0.2, opacity: 0.36, useCloud: true
       });
     }
@@ -301,14 +364,14 @@ export function updateFreeFallBombsAndMarkers(dt) {
     fb.vel.y -= 28.0 * dt;
     fb.grp.position.addScaledVector(fb.vel, dt);
     // Orient bomb nose along velocity vector
-    const lookPt = fb.grp.position.clone().add(fb.vel);
+    const lookPt = _tmpLookPt.copy(fb.grp.position).add(fb.vel);
     fb.grp.lookAt(lookPt);
 
     fb.smokeCd -= dt;
     if (fb.smokeCd <= 0) {
       fb.smokeCd = 0.035;
       spawnSprite({
-        pos: fb.grp.position.clone(), vel: new THREE.Vector3(0, 0.2, 0),
+        pos: _tmpParticlePos4.copy(fb.grp.position), vel: _tmpParticleVel4.set(0, 0.2, 0),
         color: 0xc2c6ca, size0: 0.35, size1: 1.5, life: 0.38, drag: 0.94, grav: 0, opacity: 0.25, useCloud: true
       });
     }
@@ -327,9 +390,8 @@ export function updateFreeFallBombsAndMarkers(dt) {
     }
     const gy = sampleTerrainHeight(pp.x, pp.z);
     if (hitBld || pp.y <= gy + 0.35 || fb.age > 8.0) {
-      const hitPos = new THREE.Vector3(pp.x, Math.max(gy + 0.3, pp.y), pp.z);
-      scene.remove(fb.grp);
-      freeFallBombs.splice(i, 1);
+      const hitPos = _tmpHitPos.set(pp.x, Math.max(gy + 0.3, pp.y), pp.z);
+      stock.releaseBomb(fb);
 
       // Heavy 500lb free-fall bomb detonation!
       spawnImpactExplosion(hitPos, 1.42);
@@ -337,7 +399,7 @@ export function updateFreeFallBombsAndMarkers(dt) {
 
       // Collateral destruction on Seoul buildings!
       if (refBuildings.visible) {
-        const bDir = fb.vel.clone().setY(0);
+        const bDir = _tmpBDir.copy(fb.vel).setY(0);
         if (hitBld) damageBuilding(hitBld, 320, hitPos, bDir);
         buildingsNear(hitPos.x, hitPos.z, 16).forEach(b => {
           if (b.state !== 'intact' || b === hitBld) return;

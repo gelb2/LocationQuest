@@ -76,6 +76,27 @@ async function openBattle({ page, start }, touch = false) {
   assert.equal(await page.evaluate(() => Boolean(window.__battle)), false);
 }
 
+async function waitForBroadcastEnd(page, touch = false) {
+  // liveBroadcast에서 완성된 첫 방송을 본 뒤 닫힘 또는 다음 방송을 기다린다.
+  await page.waitForFunction(({ text, touch }) => {
+    const bar = document.querySelector('#battle-ticker');
+    return bar && (bar.hidden || bar.lastElementChild?.textContent !== text) &&
+      (!touch || document.body.hasAttribute('data-battle-idle'));
+  }, { text: intro, touch }, { timeout: touch ? 60000 : 30000 });
+}
+
+export function checkJournal(saved) {
+  const first = radio.timedGlobalNews[0];
+  assert.equal(saved?.version, 1, '열람 기록 저장 누락');
+  assert.ok(saved.radio.includes(first.channel + '\n' + first.ticker), '워싱턴 방송 저장 누락');
+  assert.ok(saved.log.some(line => line.includes('ROUTE_SELECTED')), '작전 로그 저장 누락');
+}
+
+async function savedJournal(page) {
+  await page.locator('#argos-archive').waitFor({ state: 'visible' });
+  checkJournal(await page.evaluate(() => JSON.parse(localStorage.getItem('lq:argos-journal'))));
+}
+
 async function selectSection(page, id, touch = false) {
   const button = page.locator('#argos-archive button[data-section=' + id + ']');
   if (touch) await button.tap();
@@ -111,9 +132,9 @@ async function run({ page, start, record, capture }) {
   await enter();
   const view = await liveBroadcast({ page, record, capture }, 'live');
   assert.ok(view.log.right <= view.radio.x && view.radio.right <= view.map.x);
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('lq:argos-journal'))?.radio.some(s => s.includes('워싱턴')));
+  await waitForBroadcastEnd(page);
   await page.keyboard.press('h');
-  await panel.waitFor();
+  await savedJournal(page);
   const chapters = panel.locator('select');
   await chapters.selectOption('2');
   const scroll = panel.locator('.argos-page');
@@ -129,7 +150,10 @@ async function run({ page, start, record, capture }) {
   await page.keyboard.press('Tab');
   await page.locator('#battle-command [data-direction=down]').click();
   await page.locator('#battle-command [data-direction=left]').click();
-  await panel.waitFor();
+  await savedJournal(page);
+  const reading = await page.evaluate(() => JSON.parse(localStorage.getItem('lq:argos'))?.reading);
+  assert.equal(reading?.chapter, 2);
+  assert.ok(Math.abs(reading.offset - offset) <= 1);
   assert.equal(await chapters.inputValue(), '2');
   assert.ok(Math.abs(await scroll.evaluate(n => n.scrollTop) - offset) <= 1);
   await capture('book');
@@ -161,8 +185,7 @@ async function tapJournal({ page, start, record, capture }) {
     await page.setViewportSize({ width, height });
     await liveBroadcast({ page, record, capture }, shot + '-live');
   }
-  await page.waitForFunction(() => document.body.hasAttribute('data-battle-idle') &&
-    JSON.parse(localStorage.getItem('lq:argos-journal'))?.radio.some(s => s.includes('워싱턴')), null, { timeout: 60000 });
+  await waitForBroadcastEnd(page, true);
   const panel = page.locator('#argos-archive');
   for (const [width, height, shot] of phones) {
     await page.setViewportSize({ width, height });
@@ -179,6 +202,7 @@ async function tapJournal({ page, start, record, capture }) {
     record(shot, rect);
     assert.ok(rect.width >= 44 && rect.height >= 44 && !rect.overlap.length);
     await button.tap();
+    await savedJournal(page);
     await selectSection(page, 'radio', true);
     assert.match(await panel.locator('.argos-page').innerText(), /워싱턴/);
     assert.ok(await panel.evaluate(n => n.scrollWidth <= n.clientWidth));

@@ -724,3 +724,4 @@ export const civicSubjects = fronts => fronts.filter(({ look }) => look.style).m
   // A door among close walls keeps them out of the sides of the picture.
   return { kind: plan.kind, name, point, toRoad, reach: 45, sun: 34, up: small ? [1.7, 2.2, 3.2] : [1.8, 2.5, 3.6], narrow: 1.4, ...tight && { small: true }, ...view };
 });
+export { coach, coachesOf, kinds as civicKinds };

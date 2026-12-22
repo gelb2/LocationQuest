@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { facadeGrid } from '../mapped/facade-grid.js';
 
 export function triangulate(item) {
-  const ring = values => values.slice(0,-1).map(([x,z]) => new THREE.Vector2(x,z));
+  const ring = values => values.slice(0,-1).map(([x,z]) =>
+    ownership.cutPoints ? ownership.cutPoints.dequeue().set(x,z) : new THREE.Vector2(x,z));
   const outer = ring(item.ring);
   const holes = item.holes.map(ring);
   const points = [...outer,...holes.flat()];
@@ -12,7 +13,7 @@ export function triangulate(item) {
 
 /** 전투를 켠 지도만 쓴다. `on` 이면 묶음이 건물·다리마다 자기 버텍스 구간을 `userData.owners` 에 남긴다: [주인, 시작, 개수].
  * 맞은 건물 한 채를 합친 메쉬에서 지우는 데 쓴다(battle/ruins.js). 꺼져 있으면 아무것도 남기지 않는다. */
-export const ownership = { on: false, id: undefined };
+export const ownership = { on: false, id: undefined, cutPoints: null };
 
 /** A typed array that grows as values are added. `view` is what has been added. */
 const unused = new Map([Float32Array, Int8Array, Uint8Array].map(Type => [Type, new Type(0)]));
@@ -159,12 +160,14 @@ export class GeometryBatch {
   }
 }
 
+const _tmpPaint = new THREE.Color();
+
 /** One mesh for many plain parts. `in(colour)` adds to it in that colour. */
 export class PaintedBatch extends GeometryBatch {
   colors = new Growing(Float32Array);
 
   in(hex) {
-    const { r, g, b } = hex.isColor ? hex : new THREE.Color(hex), part = Object.create(this), { colors } = this;
+    const { r, g, b } = hex.isColor ? hex : _tmpPaint.set(0xffffff).set(hex), part = Object.create(this), { colors } = this;
     part.triangle = (a1, b1, c1, uv) => {
       super.triangle(a1, b1, c1, uv);
       const at = colors.take(9), array = colors.array;
@@ -181,6 +184,8 @@ export class PaintedBatch extends GeometryBatch {
 }
 
 export function addBatch(group,batch,material,options){
+  // 파괴 계산은 장면에 붙일 메시 대신 절단할 좌표만 받는다.
+  if(group.addCutBatch)return group.addCutBatch(batch,material,options);
   const mesh=batch.mesh(material,options);
   if(mesh)group.add(mesh);
   return mesh;

@@ -80,8 +80,8 @@ for (const [direction, x, z] of [['뒤', 0, -2000], ['옆', 2000, 0], ['앞', 0,
     const { old, scene, shadows, waves } = scenario(t, x, z);
     assert.equal(waves.number, 2);
     assert.equal(field.stats.retired, 4);
-    assert.ok(old.every(e => !enemies.includes(e) && !e.root.parent && !e.shadowMesh.parent));
-    assert.equal(scene.children.length + shadows.children.length, 0);
+    assert.ok(old.every(e => !enemies.includes(e) && e.root.parent === scene && e.shadowMesh.parent === shadows && !e.root.visible && !e.shadowMesh.visible));
+    assert.equal(scene.children.length + shadows.children.length, old.length * 2);
     assert.equal(enemies.length, 7);
   });
 }
@@ -114,12 +114,13 @@ test('재투입을 반복해도 이전 무리와 그림자를 중복 제거하�
     assert.equal(field.waves, waves);
     assert.equal(waves.number, 1);
     assert.deepEqual(enemies, [near]);
-    assert.deepEqual(scene.children, [wreck, near.root]);
-    assert.equal(shadows.children.length, 0);
+    assert.deepEqual(scene.children, [...old.map(e => e.root), wreck, near.root]);
+    assert.deepEqual(scene.children.filter(mesh => mesh.visible), [wreck, near.root]);
+    assert.equal(shadows.children.length, old.length);
+    assert.ok(shadows.children.every(mesh => !mesh.visible));
     assert.equal(field.stats.retired, i * old.length);
     if (i < 100) for (const e of old) {
-      scene.add(e.root);
-      shadows.add(e.shadowMesh);
+      e.root.visible = e.shadowMesh.visible = true;
       enemies.push(e);
     }
   }

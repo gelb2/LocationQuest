@@ -69,7 +69,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     const emit = (type, detail) => {
       if (!controller.signal.aborted) window.dispatchEvent(new CustomEvent('lq:argos-' + type, { detail }));
     };
-    try { storage = localStorage; } catch {}
+    try { storage = field.records ?? localStorage; } catch {}
     const run = argosRun(presets, storage, emit, query.get('argos') === 'reset' && !history.state?.mapRecovery, canFinish);
     progress = run.progress;
     const byId = new Map(presets.map(place => [place.id, place]));

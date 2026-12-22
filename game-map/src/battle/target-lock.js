@@ -114,7 +114,7 @@ export function targetLock(onSwitch = () => {}) {
 }
 
 export function wireTargetLock(field) {
-  const lock = field.targetLock = targetLock(() => useHint('battle-hint-target'));
+  const lock = field.targetLock = targetLock(() => useHint('battle-hint-target', field.records));
   window.addEventListener('lq:next-target', lock.next);
   return () => window.removeEventListener('lq:next-target', lock.next);
 }

@@ -1,12 +1,14 @@
 // 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임)
 // 원본이 만든 탱크와 적을 로딩 때 합치고, 적은 종류마다 몇 기씩 만들어 두었다가 꺼내 쓴다.
 import * as T from 'three';
+import { stationUnit } from '../../../game-mode/src/enemies/station.js';
+import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { late } from '../../../game-mode/src/late.js';
 import { armorMat, pbr, trackBandMatL, trackBandMatR } from '../../../game-mode/src/tank/materials.js';
 import { barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, podTubeCells, radarRig, rightMissilePod, shtoraHalo, tankRoot, trackShoeMesh, turretYaw, wheelMeshes } from '../../../game-mode/src/tank/hull.js';
 import { hardpoints, weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { steeringPolicy } from '../../../game-mode/src/tank/steering.js';
-import { applyScorchedWreckMaterials, charsDark, crushedWrecks, enemies } from '../../../game-mode/src/enemies/assets.js';
+import { applyScorchedWreckMaterials, charsDark, crushedWrecks, enemies, enemyGroup, releaseWrecks } from '../../../game-mode/src/enemies/assets.js';
 import { concreteDebris } from '../../../game-mode/src/world/buildings.js';
 import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
 import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
@@ -216,11 +218,14 @@ export function stockUnits(renderer, models, prepare) {
         const at = performance.now();
         copy.prepareWreck(sources);
         copy.renew();
+        stock.defer(stationUnit(copy.made, enemyGroup));
         measure(spec, 'renew', at);
       });
       if (stopped) return;
     }
-    kinds.set(spec.id, { free });
+    // 대기 중인 사본은 꺼낸 역순으로 돌려준다. 출격 자체는 기존 웨이브의 가용 수 검사를 거친다.
+    const pool = new ReusePool(free.length, i => free[free.length - i - 1]);
+    kinds.set(spec.id, { free, pool });
     field.unitPrepared?.(spec.id);
   }
   const initials = [...new Map(first[0].map(entry => [entry.spec.id, entry])).values()];
@@ -274,6 +279,10 @@ export function stockUnits(renderer, models, prepare) {
       models.dispose();
       if (late.takeUnit === takeUnit) late.takeUnit = undefined;
       wreckFades.clear();
+      releaseWrecks(object => {
+        for (const copy of owner.values()) if (object === copy.made.root || object === copy.made.turretGrp) return true;
+        return false;
+      });
       kinds.clear();
       pending.clear();
       try { recycle.clear(); } finally { stock.close(); }

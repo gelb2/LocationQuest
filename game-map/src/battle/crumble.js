@@ -9,7 +9,6 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { collapseBuilding } from '../../../game-mode/src/world/buildings.js';
 import { clearedKey } from './ground.js';
 import { holdOfBuilding } from './hold.js';
-import { batches } from './scene.js';
 
 const concrete = [.23, .215, .195], steel = [.07, .075, .08], soot = [.05, .048, .045], r = Math.random, spread = n => (r() - .5) * n, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const settleFor = 2;    // 무너진 뒤 이만큼은 잔해가 그대로 남는다(초)
@@ -57,7 +56,7 @@ export function wireCrumble() {
   }
   function lean(b, share) {
     if (!b.push) return;
-    b.leanAxis.set(-b.push[1], 0, b.push[0]).normalize();
+    field.setLean(b, -b.push[1], 0, b.push[0]);
     b.targetLean = Math.max(b.targetLean, .035 + .05 * share);
   }
 
@@ -157,12 +156,12 @@ export function wireCrumble() {
     audio.playBuildingCollapse(b.isTall);
     field.shock?.(b.x, b.z, .8);
     late.camShake = Math.min(.65, late.camShake + .2);
-    for (const { grp } of b.tiers) for (const mesh of grp.children) if (mesh.userData.torn) mesh.visible = true;
+    for (const { grp } of b.tiers) for (const mesh of grp.userData.cuts ?? grp.children) if (mesh.userData.torn) mesh.visible = true;
     const parts = b.tiers.map(tier => ({ ...tier, y: tier.localY, crushed: 0, dx: 0, dz: 0, lean: 0, yaw: 0, spin: spread(.09), slip: .5 + r() * .8, wait: tier.far ? .42 + r() * .12 : 0, done: false })).sort((p, q) => p.localY - q.localY);
     // 40m 이상도 한 덩이면 바닥부터 무너진다. 떼어 낼 층이 없으면 곧바로 잔해가 드러난다.
     const first = tall && parts.length > 1 ? Math.max(1, parts.findIndex(part => part.localY >= b.h * .3)) : 0;
     const pile = parts[first]?.localY ?? 0;
-    falls.push({ b, parts, first, low, tall, v: low ? 1.2 : .6, age: 0, floor: first, pile, side: [-px, -pz], lean: 0, dust: 0, smoke: 0, ruin: false, ended: 0 });
+    falls.push({ b, frame: b.frame, parts, first, low, tall, v: low ? 1.2 : .6, age: 0, floor: first, pile, side: [-px, -pz], lean: 0, dust: 0, smoke: 0, ruin: false, ended: 0 });
     if (hit) for (let i = 0; i < 14; i++) field.puff(hit.x + spread(2), hit.y + spread(2), hit.z + spread(2), spread(16), 3 + r() * 8, spread(16), .34, .08, .5 + r() * .6, 1, 1, true);
     shed(b, 14, 60, .8);
     crunch(falls.at(-1), b.baseY + pile + .6, .55);
@@ -170,13 +169,15 @@ export function wireCrumble() {
   /** 한 덩이를 제자리에 놓는다. 눌린 만큼 낮아지고, 맞은 쪽으로 기울며 밀려난다. */
   function pose(f, part, bottom) {
     const { grp, h } = part, left = Math.max(.06, 1 - part.crushed);
+    part.y = bottom;
+    part.top = bottom + h * left;
+    if (f.frame && f.frame.owner !== f.b) return;
     axis.set(f.side[1], 0, -f.side[0]);
     grp.quaternion.copy(tip.setFromAxisAngle(axis, part.lean)).multiply(twist.setFromAxisAngle(up, part.yaw));
     grp.scale.set(1 + part.crushed * .05, left, 1 + part.crushed * .05);
     grp.position.set(part.dx, bottom, part.dz);
-    part.top = bottom + h * left;
   }
-  const finish = (f, part) => { part.done = true; part.grp.visible = false; };
+  const finish = (f, part) => { part.done = true; if (!f.frame || f.frame.owner === f.b) part.grp.visible = false; };
   /** 낮은 건물: 맞은 쪽 절반이 먼저 꺾여 주저앉고, 나머지 절반이 따라 넘어온다. */
   function lowFall(f, dt) {
     let all = true;
@@ -238,7 +239,7 @@ export function wireCrumble() {
     f.seep = (f.seep ?? 0) + dt * rate * 5.5;
     for (; f.seep >= 1; f.seep--) { const [x, z, nx, nz] = edge(b), v = 2 + r() * 6; field.puff(x + at.dx + nx, b.baseY + f.pile + r() * at.h * (1 - at.crushed), z + at.dz + nz, nx * v + spread(3), r() * 1.6, nz * v + spread(3), grown * .3, grown * (.6 + r() * .6), 2 + r() * 2, .62 + r() * .3, dustOf(b)); }
     f.open = (f.open ?? 0) + dt * rate * 3.4;
-    for (; f.open >= 1; f.open--) { const part = parts[f.floor + 1 + Math.floor(r() * (parts.length - f.floor - 1))]; if (!part) continue; const [x, z, nx, nz] = edge(b), v = 1 + r() * 4; field.puff(x + part.dx + nx * .5, b.baseY + part.grp.position.y + (r() < .45 ? spread(2) : r() * part.h), z + part.dz + nz * .5, nx * v, -.4 + r() * 1.2, nz * v, grown * .2, grown * (.45 + r() * .5), 1.8 + r() * 1.8, .5 + r() * .3, dustOf(b)); }
+    for (; f.open >= 1; f.open--) { const part = parts[f.floor + 1 + Math.floor(r() * (parts.length - f.floor - 1))]; if (!part) continue; const [x, z, nx, nz] = edge(b), v = 1 + r() * 4; field.puff(x + part.dx + nx * .5, b.baseY + part.y + (r() < .45 ? spread(2) : r() * part.h), z + part.dz + nz * .5, nx * v, -.4 + r() * 1.2, nz * v, grown * .2, grown * (.45 + r() * .5), 1.8 + r() * 1.8, .5 + r() * .3, dustOf(b)); }
   }
   function settle(dt) {
     for (let i = falls.length - 1; i >= 0; i--) {
@@ -283,15 +284,16 @@ export function wireCrumble() {
     let left = 3;
     for (const b of field.near(tx, tz, 11)) {
       if (b.isDeck || b.state !== 'ruined' || !b.rubbleMesh || field.clock - b.fellAt < settleFor) continue;
-      const { scraps, stand } = b.rubbleMesh.userData;
+      const data = b.rubbleMesh.userData, { scraps, points, cuts } = data;
       for (let i = scraps.length - 1; i >= 0 && left > 0; i--) {
-        const mesh = scraps[i], { x, y, z } = mesh.position, size = Math.max(mesh.scale.x, mesh.scale.z);
+        if (scraps[i] === false) continue;
+        const at = i * 5, x = points[at], y = points[at + 1], z = points[at + 2], size = points[at + 3];
         if (!under(x, z, Math.min(1.6, size * .4))) continue;
-        batches.peel(b.rubbleMesh, mesh); scraps.splice(i, 1);
-        powder(x, Math.max(y, field.land(x, z)), z, size, mesh.userData.hue ?? concrete);
+        field.groundParts.erase(data, i);
+        powder(x, Math.max(y, field.land(x, z)), z, size, points[at + 4] ?? concrete);
         left--;
       }
-      if (stand && left > 0 && bite(b, stand.children[0])) left--;
+      if (left > 0) for (const wall of cuts) if (bite(b, wall)) { left--; break; }
       for (let u = -3; u <= 3; u++) for (let v = -4; v <= 4; v++) { const x = tx + u * 2, z = tz + v * 2; if (under(x, z, -.4) && field.gap(b, x, z) < 2) (b.cleared ??= new Set()).add(clearedKey(x, z)); }
     }
   }

@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { sharedSeoul } from './shared-seoul.mjs';
 import { journal, touchJournal } from './argos-journal.mjs';
 import { loop, waitForFlight } from './argos-loop.mjs';
+import { checkStory, pauseAndCheck, readProgress } from './argos-checkpoint.mjs';
 import { nightStreets } from './road-stream.mjs';
 import { measureEffects } from './sound.mjs';
 
@@ -124,15 +125,17 @@ async function argos(ctx) {
   await capture('plan');
   await page.locator('.argos-operation [data-go]').click();
   await drive(ctx, 4);
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('lq:argos')));
-  const before = await saved();
+  const { story: live } = await page.evaluate(readProgress);
+  assert.ok(live?.chapters.includes(1));
+  assert.ok(live.heard.length + live.visited.length + live.scanned.length > 0, '기본 1장 밖에 실제 기록 없음');
+  const { story: before } = await pauseAndCheck(page);
+  checkStory(live, before);
   record('아르고스 기록', before);
-  assert.ok(before?.chapters.includes(1));
-  assert.ok(before.heard.length + before.visited.length + before.scanned.length > 0, '기본 1장 밖에 실제 기록 없음');
   await start(map + 'city=seoul&view=3d&battle=1&light=day&seed=2&debug');
   await moving(page);
-  const again = await saved();
-  for (const k of ['chapters', 'heard', 'visited', 'scanned']) assert.ok(before[k].every(id => again[k].includes(id)), '재진입 기록 소실 ' + k);
+  const { story: again } = await page.evaluate(readProgress);
+  checkStory(before, again);
+  checkStory(before, (await page.evaluate(readProgress, true)).story);
   record('재진입', again);
 }
 

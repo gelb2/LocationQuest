@@ -234,15 +234,21 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     addSteps,
     prepareBattle,
     /** 한 점 둘레에 선 것을 빼고 그 목록을 준다(전투). 모은 자리는 다시 채울 때 나오지 않는다. */
-    take(test, [nx, nz, far] = [0, 0, Infinity]) {
-      const taken = [];
+    take(test, [nx, nz, far] = [0, 0, Infinity], buffer) {
+      const taken = buffer ? undefined : [];
+      let changed = false;
       for (const { mesh, matrices, colors, total } of crowds) for (let i = 0; i < total; i++) {
         if (Math.abs(matrices[i * 16 + 12] - nx) > far || Math.abs(matrices[i * 16 + 14] - nz) > far || matrices[i * 16 + 15] === 0 || !test(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh, matrices, i * 16)) continue;
-        taken.push({ mesh, matrix: matrices.slice(i * 16, i * 16 + 16), color: colors?.slice(i * 3, i * 3 + 3) });
+        changed = true;
+        if (buffer) {
+          for (let j = 0; j < 16; j++) buffer.matrix[j] = matrices[i * 16 + j];
+          if (colors) for (let j = 0; j < 3; j++) buffer.color[j] = colors[i * 3 + j];
+        } else taken.push({ mesh, matrix: matrices.slice(i * 16, i * 16 + 16), color: colors?.slice(i * 3, i * 3 + 3) });
         matrices.fill(0, i * 16, i * 16 + 16);
         matrices[i * 16 + 12] = 1e7;
+        if (buffer) buffer.receive(mesh, buffer.matrix, colors ? buffer.color : undefined);
       }
-      if (taken.length) anchor.set(Infinity, 0, 0);
+      if (changed) anchor.set(Infinity, 0, 0);
       return taken;
     },
     keepClear(from, to) {

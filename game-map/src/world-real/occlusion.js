@@ -60,6 +60,13 @@ function blockers(eye, tank, cell, point, hit) {
   }
 }
 
+/** 한 골조가 기둥과 바닥에 공용으로 쓰는 가림 번호를 전투 준비 중 확보한다. */
+export function reserveCover(geometry) {
+  geometry.userData.cutSlot = true;
+  geometry.setAttribute('coverOwner', new BufferAttribute(new Uint16Array(geometry.attributes.position.count), 1));
+  return geometry;
+}
+
 export function cameraOcclusion(ground, shells = new Set()) {
   const vector = () => new Vector3(), vectors = () => Array.from({ length: samples }, vector);
   const enabled = { value: false }, eye = { value: vectors() }, aim = { value: vectors() };
@@ -81,6 +88,16 @@ export function cameraOcclusion(ground, shells = new Set()) {
   }
   function tag(mesh, tile, id) {
     const { geometry } = mesh, spans = geometry.userData.owners;
+    // 절단 조각은 같은 버퍼를 다른 건물에 돌려 주므로 이번에 그릴 구간만 다시 표시한다.
+    if (geometry.userData.cutSlot && id !== undefined) {
+      const attr = geometry.attributes.coverOwner, { start } = geometry.drawRange;
+      const count = Math.min(geometry.drawRange.count, attr.count - start);
+      attr.array.fill(ownerOf(tile, id), start, start + count);
+      attr.clearUpdateRanges();
+      attr.addUpdateRange(start, count);
+      attr.needsUpdate = true;
+      return;
+    }
     if ((!spans && id === undefined) || geometry.attributes.coverOwner) return;
     const owners = new Uint16Array(geometry.attributes.position.count);
     for (const [key, start, count] of spans ?? [[id, 0, owners.length]]) owners.fill(ownerOf(tile, key), start, start + count);

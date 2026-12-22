@@ -59,11 +59,18 @@ const snowOn = `
   float snowUp = inverseTransformDirection(normal, viewMatrix).y;
   if (season > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, ${snowColor} * max(.55, snowUp), smoothstep(.18, .72, snowUp + treeGrain * .3) * .86);`;
 
+const crownWidths = [.92, 1.05, 1.0, 1.2, .78, .96];
+// 조각을 여는 동안에는 수종과 크기만 필요하다. 가지의 좌표는 정밀 모형을 요청할 때 계산한다.
+function streetMetrics(tree) {
+  const form = treeForm(tree), seed = hashId(tree.id), variant = streetKind(tree);
+  return { form, seed, variant, turn: seed % 628 / 100, spread: form.radius * crownWidths[variant] };
+}
+
 /** Trunk, limbs and crown of one recorded street tree. Species and size are display estimates. */
 export function treeAssembly(tree) {
-  const form = treeForm(tree), seed = hashId(tree.id), [x, z] = tree.point, turn = seed % 628 / 100, variant = streetKind(tree);
+  const { form, seed, turn, variant, spread } = streetMetrics(tree), [x, z] = tree.point;
   const base = new THREE.Vector3(x, tree.baseY, z), up = part => base.clone().add(new THREE.Vector3(0, form.height * part, 0));
-  const spread = form.radius * [.92, 1.05, 1.0, 1.2, .78, .96][variant], c = Math.cos(turn), s = Math.sin(turn);
+  const c = Math.cos(turn), s = Math.sin(turn);
   const branches = skeletons[variant].limbs.map(({ root, tip: [tx, ty, tz] }) => ({
     root: up(root), tip: up(ty).add(new THREE.Vector3((tx * c + tz * s) * spread, 0, (tz * c - tx * s) * spread)),
   }));
@@ -372,17 +379,20 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   const counts = new Int32Array(kinds), slots = new Int32Array(kinds), center = new THREE.Vector2();
   return {
     /** 전투에서 한 점 둘레의 나무를 쓰러뜨릴 때 그 자리를 비우고 나무의 줄을 준다. */
-    fell(test, [nx, nz, near] = [0, 0, Infinity]) {
-      const felled = [];
+    fell(test, [nx, nz, near] = [0, 0, Infinity], buffer) {
+      const felled = buffer ? undefined : [];
+      let changed = false;
       rowsOfTrees.forEach((row, index) => {
         if (Math.abs(row.x - nx) > near || Math.abs(row.z - nz) > near || row.felled || !test(row.x, row.z)) return;
         row.felled = true;
         // The far picture and the modelled tree both copy this matrix. The rows stay in order.
         placing.fill(0, index * 16, index * 16 + 16);
         placing[index * 16 + 13] = -1e5;
-        felled.push({ ...row, color: crown(row).clone() });
+        changed = true;
+        if (buffer) buffer.receive(row, buffer.tint.copy(crown(row)));
+        else felled.push({ ...row, color: crown(row).clone() });
       });
-      if (felled.length) { far.instanceMatrix.needsUpdate = true; nearTrees.z = 0; renderer.shadowMap.needsUpdate = true; }
+      if (changed) { far.instanceMatrix.needsUpdate = true; nearTrees.z = 0; renderer.shadowMap.needsUpdate = true; }
       return felled;
     },
     /** How far the eye is from what it looks at. Trees well behind that place stay. */
@@ -483,7 +493,8 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
 export function treeRows(streetTrees, woods, ground, namsanGround) {
   return [
     ...streetTrees.map(tree => {
-      const { base: { x, y, z }, spread, height, turn, variant, seed } = treeAssembly(tree);
+      const { form: { height }, spread, turn, variant, seed } = streetMetrics(tree);
+      const { point: [x = 0, z = 0], baseY: y = 0 } = tree;
       return { x, y, z, spread, height, turn, variant, tint: tints[seed % tints.length] };
     }),
     ...woods.map(({ x, z, seed, species, canopy, low = 1 }) => {

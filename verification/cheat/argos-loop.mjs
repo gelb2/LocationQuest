@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import long from '../../game-map/src/battle/argos-long.json' with { type: 'json' };
 import { inspectRoad, watchRoad } from './route-memory.mjs';
 import { watchLap } from './route-session.mjs';
+import { checkLap, pauseAndCheck, readProgress } from './argos-checkpoint.mjs';
 import { watchSurface } from './route-surface.mjs';
 import { checkPools, watchPools } from './route-pools.mjs';
 
@@ -65,7 +66,11 @@ function watchStops(nextStops) {
     last = field.tick; clock = field.clock;
     const { x, z } = view.tank;
     if (!trail.launch) {
-      const saved = JSON.parse(localStorage.getItem('lq:argos-operation'));
+      const operation = battle.records.getItem('lq:argos-operation');
+      if (!operation || operation !== localStorage.getItem('lq:argos-operation')) {
+        trail.fault ??= { reason: '작전 확정 시 출발점·경로 저장 누락' };
+      }
+      const saved = JSON.parse(operation);
       trail.launch = { ...point(), warm, origin: saved?.origin, plan: saved?.plan, stops: saved?.stops,
         grid: nav.grid, target: goal?.at, maxFwd: late.steeringPolicy.maxFwd };
     }
@@ -143,8 +148,8 @@ function watchFrames(n) {
 async function snapshot(page, recorded) {
   const row = await page.evaluate(seen => {
     const b = window.__battle, f = b.field;
-    const story = JSON.parse(localStorage.getItem('lq:argos'));
-    const run = JSON.parse(localStorage.getItem('lq-battle-argos'));
+    const story = JSON.parse(b.records.getItem('lq:argos'));
+    const run = JSON.parse(b.records.getItem('lq-battle-argos'));
     return {
       clock: f.clock, tick: f.tick, x: b.view.tank.x, z: b.view.tank.z, driven: f.stats.driven,
       plan: b.navigation.activePlan, frame: b.renderer.info.render.frame,
@@ -291,6 +296,8 @@ async function run({ page, start, record, capture, position }, route) {
         assert.equal(now.count, 1);
         if (!cleared) {
           cleared = now;
+          now.saved = await page.evaluate(readProgress, true);
+          checkLap(now, now.saved);
           record('신림동 클리어', now);
           progressed(first, now);
           arrivals(now, initial);
@@ -346,6 +353,10 @@ async function run({ page, start, record, capture, position }, route) {
           assert.deepEqual(last.trail.events.slice(0, departed.trail.events.length), departed.trail.events, '이전 회차 기록 변경');
           nextDrive(last, routes[next].slice(1), departed);
           checkPools(last.memory, true);
+          last.saved = await pauseAndCheck(page);
+          checkLap(last, last.saved);
+          assert.equal(last.saved.operation.plan, next);
+          assert.deepEqual(last.saved.operation.stops, routes[next].slice(1));
           record('다음 회차 300m 주행', last);
           return;
         }

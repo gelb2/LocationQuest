@@ -1,7 +1,7 @@
 // 소리 파일 모음. 소리마다 이름(원본 함수 이름에서 play 를 뺀 것)을 붙이고, 같은 이름의 파일이 있으면 그 파일을 재생한다.
 // 파일이 없거나 아직 풀리지 않았으면 false 를 돌려주고, 부르는 쪽이 원본 합성음(HeavyTankAudio)을 낸다.
 // 파일 목록은 audio/sounds.json 에 있다(형식은 audio/README.md).
-const MAX_VOICES_ALL = 28;
+import { MAX_EFFECT_SOURCES as MAX_VOICES_ALL } from './polyphony.js';
 const MAX_IDLE_CONTROLS = 8;
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -19,7 +19,7 @@ export class SoundLibrary {
     this.state = 'idle';        // idle | none | listed | decoding | ready
     this._turn = new Map();
     this._done = new Map();
-    this._tmp = { px: 0, py: 0, pz: 0 };
+    this._tmp = { vol: 1, pan: 0 };
   }
 
   /** sounds.json 을 읽는다. 없으면 합성음만 쓴다. */
@@ -44,7 +44,7 @@ export class SoundLibrary {
       }).filter(Boolean).map(f => new URL(f, this.manifestUrl).href);
       if (!urls.length) continue;
       this.defs.set(name, {
-        urls,
+        urls, voices: [],
         gain: e.gain ?? e.volume ?? 1,
         loop: e.loop ?? null,                  // { start, end } 초. 없으면 한 번 재생
         maxVoices: e.maxVoices ?? e.max ?? 6,
@@ -147,14 +147,15 @@ export class SoundLibrary {
 
   /** 소리 위치와 듣는 카메라로 음량 배율(0~1)과 좌우(-1~1)를 구한다. at 이 없으면 정면 중앙. */
   _spatial(def, at) {
-    if (!at || !this.listener) return { vol: 1, pan: 0 };
+    const result = this._tmp;
+    if (!at || !this.listener) { result.vol = 1; result.pan = 0; return result; }
     const m = this.listener.matrixWorld.elements;
     const dx = at.x - m[12], dy = at.y - m[13], dz = at.z - m[14];
     const d = Math.hypot(dx, dy, dz);
     const ref = def.refDistance;
-    const vol = d <= ref ? 1 : ref / (ref + def.rolloff * (d - ref));
-    const pan = d > 0.001 ? Math.max(-1, Math.min(1, (dx * m[0] + dy * m[1] + dz * m[2]) / d)) * 0.85 : 0;
-    return { vol, pan };
+    result.vol = d <= ref ? 1 : ref / (ref + def.rolloff * (d - ref));
+    result.pan = d > 0.001 ? Math.max(-1, Math.min(1, (dx * m[0] + dy * m[1] + dz * m[2]) / d)) * 0.85 : 0;
+    return result;
   }
 
   /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. */
@@ -165,14 +166,21 @@ export class SoundLibrary {
     const { vol, pan } = this._spatial(def, at);
     const level = def.gain * gain * vol;
     if (level < 0.004) return true;                     // 너무 멀어 안 들리면 재생하지 않는다(합성음도 내지 않는다)
-    const list = this.voices.get(name) ?? [];
+    const list = this.voices.get(name) ?? def.voices ?? [];
+    const polyphony = this.owner.polyphony;
     let victim;
-    let total = 0; for (const v of this.voices.values()) total += v.length;
-    if (list.length >= def.maxVoices || total >= MAX_VOICES_ALL) {
-      // 가장 오래된, 같은 이름의 소리를 빠르게 줄여 끝낸다. 전체 한도에서는 낮은 우선순위가 먼저 밀려난다.
-      victim = list.length >= def.maxVoices ? list[0] : this._weakest(def.priority);
-      if (!victim) return true;
+    if (!polyphony) {
+      // 독립 사용자는 합성음·반복음이 없는 파일 전용 교체 규칙을 쓴다.
+      let total = 0; for (const v of this.voices.values()) total += v.length;
+      if (list.length >= def.maxVoices || total >= MAX_VOICES_ALL) {
+        victim = list.length >= def.maxVoices ? list[0] : this._weakest(def.priority);
+        if (!victim) return true;
+      }
     }
+    const sound = polyphony?.permit(name, ctx.currentTime + delay, 1, def.maxVoices);
+    if (polyphony && !sound) return true; // 상한에 닿으면 합성음으로도 우회하지 않는다.
+    polyphony?.prepare(ctx);
+    const slot = polyphony?.channel();
     const src = ctx.createBufferSource();
     src.buffer = this._variant(name);
     src.playbackRate.value = rate;
@@ -180,11 +188,12 @@ export class SoundLibrary {
       this._idleGains.length = this._idlePans.length = 0;
       this._controlContext = ctx;
     }
-    const g = this._idleGains.pop() ?? ctx.createGain(); g.gain.value = level;
-    const p = pan !== 0 ? this._idlePans.pop() ?? ctx.createStereoPanner?.() : undefined;
+    const g = slot ? slot.gain : this._idleGains.pop() ?? ctx.createGain(); g.gain.value = level;
+    const p = pan === 0 ? undefined : (slot ? slot.pan : this._idlePans.pop() ?? ctx.createStereoPanner?.());
     if (p) p.pan.value = pan;
-    const voice = { src, gain: g, name, priority: def.priority };
-    this._start(src, g, p, bus, def.lowpass, ctx.currentTime + delay, undefined, voice);
+    const voice = slot?.voice ?? {};
+    voice.src = src; voice.gain = g; voice.name = name; voice.priority = def.priority;
+    this._start(src, g, p, bus, def.lowpass, ctx.currentTime + delay, undefined, voice, slot, sound);
     // 새 소리가 시작된 뒤에만 이전 소리를 교체한다.
     if (victim) this._release(victim);
     list.push(voice);
@@ -214,15 +223,17 @@ export class SoundLibrary {
     const list = this.voices.get(voice.name);
     const i = list?.indexOf(voice) ?? -1;
     if (i < 0) return;
-    list.splice(i, 1);
+    for (let j = i + 1; j < list.length; j++) list[j - 1] = list[j];
+    list.pop();
     if (!list.length) this.voices.delete(voice.name);
   }
 
-  _start(src, gain, pan, bus, hz, when, offset, voice) {
-    const nodes = [src, gain];
+  _start(src, gain, pan, bus, hz, when, offset, voice, slot, sound) {
+    const nodes = slot?.nodes ?? [];
+    nodes.push(src, gain);
     if (pan) nodes.push(pan);
     const end = src.onended = event => {
-      if (!nodes.length) return;
+      if (!nodes.length || nodes[0] !== src) return;
       src.onended = null;
       if (voice) {
         this._removeVoice(voice);
@@ -234,7 +245,10 @@ export class SoundLibrary {
         try { node.disconnect(); } catch { reusable = false; }
       }
       nodes.length = 0;
-      if (reusable) {
+      if (slot) {
+        this.owner.polyphony.release(slot, src);
+        slot.voice.src = null;
+      } else if (reusable) {
         this._recycle(gain, gain.gain, this._idleGains);
         if (pan) this._recycle(pan, pan.pan, this._idlePans);
       }
@@ -253,6 +267,7 @@ export class SoundLibrary {
       (pan ?? gain).connect(bus);
       if (offset === undefined) src.start(when);
       else src.start(when, offset);
+      if (slot) this.owner.polyphony.started(slot, sound, src);
     } catch (error) {
       end(false);
       throw error;
@@ -294,6 +309,11 @@ export class SoundLibrary {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx, out = bus ?? this.owner.master;
     if (!def || !ctx || !out || !this.has(name)) return null;
+    const polyphony = name === 'LoFiBGM' ? undefined : this.owner.polyphony;
+    const sound = polyphony?.permit(name, ctx.currentTime, 1, def.maxVoices);
+    if (polyphony && !sound) return null;
+    polyphony?.prepare(ctx);
+    const slot = polyphony?.channel();
     const src = ctx.createBufferSource();
     const buf = this._variant(name);
     src.buffer = buf;
@@ -302,9 +322,9 @@ export class SoundLibrary {
     const end = Math.min(def.loop?.end ?? buf.duration, buf.duration);
     if (end > start) { src.loopStart = start; src.loopEnd = end; }
     src.playbackRate.value = rate;
-    const g = ctx.createGain(); g.gain.value = 0.0001;
-    const pan = ctx.createStereoPanner?.();
-    this._start(src, g, pan, out, def.lowpass, 0, start);
+    const g = slot ? slot.gain : ctx.createGain(); g.gain.value = 0.0001;
+    const pan = slot ? slot.pan : ctx.createStereoPanner?.();
+    this._start(src, g, pan, out, def.lowpass, 0, start, undefined, slot, sound);
     let stopping = false;
     const set = (v, r) => {
       if (stopping || !src.onended) return;

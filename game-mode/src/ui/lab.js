@@ -5,10 +5,8 @@ import { late } from '../late.js';
 import { field } from '../field/hook.js';
 import { audio, AUDITION } from '../audio/index.js';
 import { mixChanges } from '../audio/mix.js';
-import { enemyGroup } from '../enemies/assets.js';
 import { addEnemyInstance } from '../enemies/meshes.js';
 import { tankRoot } from '../tank/hull.js';
-import { buildFighterJetMesh } from '../enemies/jets.js';
 import { labelOf, units as made } from '../enemies/units/index.js';
 import { mountAllSecondaryModules, setAimMode, updateSlotVisuals } from '../input/pointer.js';
 import { refBuildings } from '../world/buildings.js';
@@ -21,8 +19,8 @@ let turn = true;     // 돌려 보기
 function shown(spec) {
   const kind = { tank: 'heavy', carrier: 'light', heli: 'air' }[spec.kind], flying = spec.kind === 'heli';
   const x = field.ready ? tankRoot.position.x : 0, z = 26 + (field.ready ? tankRoot.position.z : 0), y = field.ready ? field.height(x, z) : 0;
-  if (!kind) { const jm = buildFighterJetMesh(0, spec); jm.root.position.set(x, y + 7, z); enemyGroup.add(jm.root); return jm.root; }
-  addEnemyInstance({ kind, spec, x, y: y + (flying ? 7 : 0), z, rotY: Math.PI, stationary: true, exhibit: true });
+  if (!kind) { const jm = late.takeUnit('jet', spec); if (!jm) return; jm.root.position.set(x, y + 7, z); jm.root.visible = true; return jm.root; }
+  addEnemyInstance({ kind, spec, x, y: y + (flying ? 7 : 0), z, rotY: Math.PI, stationary: true });
 }
 const units = [
   ...[...made.values()].map(spec => ({ id: spec.id, label: `${labelOf(spec)} (${spec.ko})`, show: () => shown(spec) })),
@@ -30,8 +28,9 @@ const units = [
 
 function clearStage() {
   // 전시 유닛은 터뜨리지 않고 조용히 치운다(전멸 K 는 파괴 연출을 낸다).
-  for (const e of late.enemies.splice(0)) { enemyGroup.remove(e.root); e.shadowMesh?.removeFromParent(); }
-  if (staged?.jet) { enemyGroup.remove(staged.jet); staged = null; }
+  for (const e of late.enemies) { e.alive = e.root.visible = false; if (e.shadowMesh) e.shadowMesh.visible = false; }
+  late.enemies.length = 0;
+  if (staged?.jet) { staged.jet.visible = false; staged = null; }
 }
 function showUnit(unit) {
   clearStage();
@@ -87,7 +86,8 @@ const mixUI = kind => {
     range.value = Math.round(audio.mix[kind] * 100); label.textContent = range.value + '%';
     mute.classList.toggle('active', audio.mix[kind + 'Mute']); mute.textContent = audio.mix[kind + 'Mute'] ? '켜기' : '끄기';
   };
-  range.oninput = () => audio.setVolume(kind, range.value / 100);
+  range.oninput = () => audio.setVolume(kind, range.value / 100, false);
+  range.onchange = () => audio.setVolume(kind, range.value / 100);
   mute.onclick = () => audio.setMute(kind, !audio.mix[kind + 'Mute']);
   mixChanges.addEventListener('change', sync);
   sync();

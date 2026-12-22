@@ -38,9 +38,9 @@ export function copyOf(unit, layer) {
   }), shoes = made.trackShoeMesh;
   const blend = { value: 0 }, paints = new Map(), lists = new Map();
   let level = 0, prior = 0, since, settled = -Infinity, closed = false;
-  function fadePaint(source, outgoing) {
+  function preparePaint(source, outgoing) {
     if (Array.isArray(source)) {
-      if (!lists.has(source)) lists.set(source, [false, true].map(out => source.map(material => fadePaint(material, out))));
+      if (!lists.has(source)) lists.set(source, [false, true].map(out => source.map(material => preparePaint(material, out))));
       return lists.get(source)[Number(outgoing)];
     }
     let pair = paints.get(source);
@@ -59,6 +59,10 @@ export function copyOf(unit, layer) {
       paints.set(source, pair);
     }
     return pair[Number(outgoing)];
+  }
+  for (const { material } of stepped) preparePaint(material, false);
+  function fadePaint(source, outgoing) {
+    return (Array.isArray(source) ? lists : paints).get(source)[Number(outgoing)];
   }
   function finish() {
     for (const part of stepped) {
@@ -81,7 +85,7 @@ export function copyOf(unit, layer) {
       const geometry = detail ? detail.levels[tier] : object.geometry;
       if (!geometry) continue;
       const outgoing = fading === 'out', mesh = outgoing ? detail.other : object;
-      const material = depth ? depth(object) : fading ? fadePaint(object.material, outgoing) : object.material;
+      const material = depth ? depth(object) : fading ? preparePaint(object.material, outgoing) : object.material;
       if (outgoing && mesh.isInstancedMesh) mesh.instanceColor = object.instanceColor;
       if (Array.isArray(material)) {
         for (const group of geometry.groups) if (group.count >= 3) yield { object: mesh, geometry, material: material[group.materialIndex], start: group.start };
@@ -103,11 +107,11 @@ export function copyOf(unit, layer) {
         if (submitted.has(key)) continue;
         submitted.add(key);
         if (object.isInstancedMesh) detail.other.instanceColor = object.instanceColor;
-        yield { ...entry, material: fadePaint(material, false) };
-        yield { ...entry, object: detail.other, material: fadePaint(material, true) };
+        yield { ...entry, material: preparePaint(material, false) };
+        yield { ...entry, object: detail.other, material: preparePaint(material, true) };
       }
     },
-    prepareWreck(sources) { for (const source of sources) fadePaint(source, false); },
+    prepareWreck(sources) { for (const source of sources) preparePaint(source, false); },
     dispose() {
       if (closed) return;
       closed = true;
@@ -139,7 +143,6 @@ export function copyOf(unit, layer) {
       for (const part of stepped) {
         const { object, other, levels } = part;
         const source = part.material = object.material;
-        if (other.parent !== object.parent) object.parent?.add(other);
         other.visible = Boolean(levels[prior]);
         if (other.visible) {
           other.geometry = levels[prior];
@@ -161,9 +164,8 @@ export function copyOf(unit, layer) {
         object.quaternion.copy(like.quaternion);
         object.scale.copy(like.scale);
         object.visible = like.visible;
+        object.matrixWorldAutoUpdate = like.matrixWorldAutoUpdate;
         if (like.isMesh) object.material = like === unit.fill ? made.fillMat : like.material;
-        const parent = like.parent && twin.get(like.parent);
-        if (parent && object.parent !== parent) { object.removeFromParent(); parent.add(object); }
       }
       for (const { object, levels } of stepped) object.geometry = levels[0];
       level = prior = 0;
@@ -200,10 +202,15 @@ export function recycleCopies(kinds, owner, enemies, wrecks, debris) {
   let taken = 0, returned = 0, reused = 0, peak = 0;
   function prepare(copy) {
     copy.renew();
+    if (copy.made.stationed) copy.made.state.waveLevel = undefined;
+    if (copy.made.stationed) {
+      copy.made.root.visible = false;
+      if (copy.made.shadowMesh) copy.made.shadowMesh.visible = false;
+    }
     waiting.delete(copy);
   }
-  function retained({ root, turretGrp, shadowMesh }) {
-    if (root.parent || shadowMesh?.parent || enemies.some(e => e.root === root) || wrecks.some(w => w.root === root)) return true;
+  function retained({ root, turretGrp, shadowMesh, stationed }) {
+    if ((!stationed && (root.parent || shadowMesh?.parent)) || enemies.some(e => e.root === root) || wrecks.some(w => w.root === root)) return true;
     if (turretGrp?.parent) {
       let parent = turretGrp.parent;
       while (parent && parent !== root) parent = parent.parent;
@@ -222,8 +229,12 @@ export function recycleCopies(kinds, owner, enemies, wrecks, debris) {
     collect() {
       for (const [root, copy] of owner) {
         if (retained(copy.made)) continue;
+        root.visible = false;
+        if (copy.made.shadowMesh) copy.made.shadowMesh.visible = false;
         owner.delete(root);
-        kinds.get(copy.made.spec.id).free.push(copy);
+        const kind = kinds.get(copy.made.spec.id);
+        kind.pool?.release(copy);
+        kind.free.push(copy);
         waiting.add(copy);
         returned++;
       }
@@ -232,11 +243,13 @@ export function recycleCopies(kinds, owner, enemies, wrecks, debris) {
       if (waiting.size) prepare(waiting.values().next().value);
     },
     take(spec) {
-      const free = kinds.get(spec.id)?.free;
+      const kind = kinds.get(spec.id);
+      const free = kind?.free;
       const copy = free?.at(-1);
       if (!copy) return;
       // 같은 프레임에 다시 꺼낼 수 있다. 초기화 실패 때는 반납 목록에 남겨 둔다.
       if (waiting.has(copy)) prepare(copy);
+      if (kind.pool && kind.pool.dequeue() !== copy) throw new Error('적 반환 순서가 일치하지 않습니다.');
       free.pop();
       owner.set(copy.made.root, copy);
       taken++;

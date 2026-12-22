@@ -38,13 +38,15 @@ function wallServices(batches, item, seed, roofY, faced) {
   }
 }
 
+const _tmpCoping = new THREE.Color(), copingTint = new THREE.Color('#b9b5aa');
+
 /** Parapets, pipes and what stands on the roofs. */
 export const assembleBuildingDetails = (...args) => drain(buildingDetailSteps(...args));
 
 /** Roof furniture and wall services, one building a step. */
 export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
   const trims = new PaintedBatch({ textured: false });
-  const copings = new Map(), copingFor = ({ facade }) => copings.get(facade) ?? (copings.set(facade, trims.in('#' + new THREE.Color(facade).lerp(new THREE.Color('#b9b5aa'), .45).getHexString())), copings.get(facade));
+  const copings = new Map(), copingFor = ({ facade }) => copings.get(facade) ?? (copings.set(facade, trims.in('#' + _tmpCoping.set(0xffffff).set(facade).lerp(copingTint, .45).getHexString())), copings.get(facade));
   const batches = { ledge: trims.in('#aaa69b'), door: trims.in('#6b6860'), hut: trims.in('#b9aa95'), tank: trims.in('#c9a53c'), unit: trims.in('#c4c7c4'), pot: trims.in('#8a5a41'), leaf: trims.in('#5d7c3d'), tarp: trims.in('#2c5f9e'), solar: trims.in('#1c2740'), pipe: trims.in('#c8a02c'), fan: trims.in('#4b5052') };
   for (const item of data.structures.buildings) {
     yield;
@@ -121,7 +123,9 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
       if (open(...spot)) box(batches.unit, ...at(...spot), .92, .38, turn, roofY + .12, roofY + .98);
     }
   }
-  const mesh = addBatch(group, trims, new THREE.MeshStandardMaterial({ name: 'Building trims', vertexColors: true, roughness: .86 }), { cast: true });
+  const prepared = group.addCutBatch && group.cutTrims;
+  if (prepared) for (let i = 0; i < 4; i++) Math.random(); // 원 재질 UUID와 같은 난수 순서
+  const mesh = addBatch(group, trims, prepared || new THREE.MeshStandardMaterial({ name: 'Building trims', vertexColors: true, roughness: .86 }), { cast: true });
   if (mesh) mesh.name = 'Building trims';
 }
 

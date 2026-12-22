@@ -78,15 +78,13 @@ export function readArgos(storage, reset) {
   };
 }
 
-function save(storage, state) {
-  try {
-    storage?.setItem(key, JSON.stringify(state, (_, value) => value instanceof Set ? [...value] : value));
-  } catch {}
-}
-
 export function createArgos({ storage, reset, random = Math.random, view, reboot = () => {}, euljiroReady = () => {}, routePrinted = () => {} }) {
   const state = readArgos(storage, reset);
-  const persist = () => save(storage, { version, ...state });
+  const serialize = () => JSON.stringify({ version, ...state }, (_, value) => value instanceof Set ? [...value] : value);
+  const persist = () => {
+    if (storage?.mark) storage.mark(key, serialize);
+    else try { storage?.setItem(key, serialize()); } catch {}
+  };
   const logs = [], memories = [], fieldLines = new Map(), fieldTimes = new Map(), hostileLogs = [];
   const global = [], combatQueue = [], waterSeen = new Set(), here = new Set();
   let now = 0, newsStart = 0, nextNews = 0, lastGlobal = -Infinity, lastCombat = -Infinity, engaged = false;

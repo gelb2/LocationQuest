@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { clip, piece, soup } from './battle/cut.js';
+import { clip, piece, soup, stockPieces } from './battle/cut.js';
 import { findPath, idm, randomOf, rightSide, rules } from './battle/driving.js';
 import { crumple, wayOf, ways } from './battle/flat-car.js';
 import { holdOf, holdOfBuilding, smallVolume } from './battle/hold.js';
@@ -45,6 +45,7 @@ test('층에서 자른 벽은 넓이와 창의 높이가 그대로다', () => {
 });
 
 test('조각은 자기 원점을 기준으로 선다', () => {
+  stockPieces();
   const wall = build([item('a', 100)]).find(mesh => typeof mesh.material.key === 'number'), mesh = piece(soup(wall), wall.material, [105, 30, 4]);
   assert.ok(mesh.geometry.boundingBox.min.x >= -5.01 && mesh.geometry.boundingBox.max.x <= 5.01);
 });

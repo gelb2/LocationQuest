@@ -195,12 +195,12 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     show(seconds);
     if (wants) send('playVideo');
   }
-  function choose(index) {
+  function choose(index, picked = true) {
     wants ||= failed;
     failed = false;
     errors.reset();
     track = (index + tracks.length) % tracks.length;
-    keep.set(TRACK, tracks[track].videoId);
+    if (picked) keep.set(TRACK, tracks[track].videoId);
     dropFrame();
     resumeAt = undefined; live = false; duration = 0;
     show(0); name();
@@ -210,7 +210,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   function ended() {
     if (!wants || document.hidden || seeking || resumeAt !== undefined) return;
     const next = musicNext(mode, track, tracks.length);
-    if (next < 0) { wants = false; choose(0); } else if (next === track && ready) seek(0); else choose(next);
+    if (next < 0) { wants = false; choose(0, false); } else if (next === track && ready) seek(0); else choose(next, false);
   }
   function setMode(id, tell) {
     mode = id; const label = modes.find(each => each[0] === id)[1];
@@ -317,7 +317,8 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
       to = musicPlace(x, y, box.width, box.height, innerWidth, innerHeight);
     }
     place(to);
-    keep.set(placeKey, JSON.stringify(to));
+    if (drag) drag.to = to;
+    else keep.set(placeKey, JSON.stringify(to));
   }
   const home0 = () => {
     Object.assign(dock.style, { position: '', left: '', top: '', right: '', bottom: '' });
@@ -327,7 +328,13 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   const handle = at('.music-handle'); let drag;
   handle.addEventListener('pointerdown', event => { if (event.button) return; const box = dock.getBoundingClientRect(); drag = { x: event.clientX - box.x, y: event.clientY - box.y, id: event.pointerId }; handle.setPointerCapture(event.pointerId); event.preventDefault(); });
   handle.addEventListener('pointermove', event => { if (drag?.id === event.pointerId) move(event.clientX - drag.x, event.clientY - drag.y); });
-  for (const type of ['pointerup', 'pointercancel']) handle.addEventListener(type, () => { drag = undefined; });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) handle.addEventListener(type, event => {
+    if (event.pointerId !== drag?.id) return;
+    const to = drag.to;
+    drag = undefined;
+    if (type === 'pointercancel') placed();
+    else if (to) keep.set(placeKey, JSON.stringify(to));
+  });
   handle.addEventListener('keydown', event => {
     if (event.key === 'Home') { event.preventDefault(); return home0(); }
     const step = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[event.key];

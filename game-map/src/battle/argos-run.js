@@ -26,7 +26,11 @@ export function argosRun(places, storage, send, reset, canFinish) {
   if (reset) try { storage?.removeItem(key); } catch {}
   const progress = readNavigationProgress(storage, new Map(places.map(place => [place.id, place]))), { visits } = progress;
   const states = new Map(places.map(place => [place.id, { inside: false, scanned: false, passed: false, since: Infinity }]));
-  const save = () => { try { storage?.setItem(key, JSON.stringify(progress)); } catch {} };
+  const serialize = () => JSON.stringify(progress);
+  const save = () => {
+    if (storage?.mark) storage.mark(key, serialize);
+    else try { storage?.setItem(key, serialize()); } catch {}
+  };
   const event = (place, phase) => send('place', { id: place.id, tier: place.tier, phase });
   let water, bridge;
   return {

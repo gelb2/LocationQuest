@@ -496,7 +496,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // A building whose settings name a parts model (parts:<hash>) is drawn from it; its ordinary walls, roof and ground floor are left out.
     // A model that cannot be read or fails its checks leaves the ordinary building and records fallback `parts`.
     tile.partModels = [];
-    const partIds = new Set(), wanted = data.structures.buildings.filter(item => partsHash(item.settings) && !battle?.fallen.get(tile.id)?.has(item.id));
+    const partIds = new Set();
+    if (battle) tile.partIds = partIds;
+    const wanted = data.structures.buildings.filter(item => partsHash(item.settings) && !battle?.fallen.get(tile.id)?.has(item.id));
     if (wanted.length) {
       // The files come together; the models are built one after another, giving the page a turn every few milliseconds.
       // The build has made most of them already (tools/bake-landmarks.mjs): those are read as they are. One whose values differ here (an editor's draft, the summit survey) is made on the spot.
@@ -514,10 +516,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (tile.state === 'gone') return;
           try {
             if (error) throw error;
-            const remake = open ?? (() => partsModel(json, contextOf(item))), made = remake();
+            const made = open ? open() : partsModel(json, contextOf(item));
             tile.partModels.push({ item, made });
-            // 전투가 이 건물을 무너뜨릴 때 같은 모형을 다시 풀어 자른다. 서 있는 동안 배열을 들고 있지 않는다.
-            if (battle) (tile.remake ??= new Map()).set(item.id, remake);
             replaced.add(item.id);
             partIds.add(item.id);
             tile.use.model(key, 'parts:' + partsHash(item.settings), { triangles: made.triangles });
@@ -637,7 +637,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         }
         const partsPaint = tile.partModels.length && partsMaterial('Building parts', mats.detail, [0, -1000, 0]);
         for (const { item, made } of tile.partModels) {
-          const put = (geometry, material, name) => { const mesh = new THREE.Mesh(geometry, material); mesh.name = name; mesh.position.y = item.baseY; mesh.castShadow = mesh.receiveShadow = true; if (battle) mesh.userData.house = item.id; group.add(mesh); };
+          const put = (geometry, material, name) => { const mesh = new THREE.Mesh(geometry, material); mesh.name = name; mesh.position.y = item.baseY; mesh.castShadow = mesh.receiveShadow = true; if (battle) {
+            // 파괴할 때 같은 모형을 다시 풀지 않고 이 조각의 원본을 잘라 쓴다.
+            mesh.userData.house = item.id;
+            geometry.userData.whole = true;
+          }
+          group.add(mesh); };
           if (made.parts) put(made.parts, partsPaint, 'Parts model ' + item.sourceId);
           if (made.wall) put(made.wall, facadeLibrary().material, 'Parts wall ' + item.sourceId);
           yield;
@@ -920,32 +925,59 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     near.planTexel.value = half * 2 / planTexels;
   }
 
-  let refining, lastStep = 0;
+  let refining, battlePlans = false, lastStep = 0;
   /** The tiles nearest a close camera, or nearest where an enlarged view from above looks, get the fine plan, one at a time. */
   function refine(camera, target) {
     // The fine plans wait until what stands near the eye is made, so the two do not take memory at the same time.
-    if (refining || [...tiles.values()].some(tile => tile.state !== 'failed' &&
+    if (battlePlans || refining || [...tiles.values()].some(tile => tile.state !== 'failed' &&
       (tile.state !== 'built' || tile.tasks.some(task => task.klass === 2) && closeEnough(tile) && inView(tile)))) return;
     // They also wait until nothing has been built for a while, so the memory the last steps threw away is taken back first.
     if (performance.now() - lastStep < fineQuiet) return;
+    refineNext(camera, target, false);
+  }
+
+  // 전투 시작 때 시야 안팎 200m에 필요한 근거리 텍스처를 기존 슬롯에 먼저 올린다.
+  async function prepareBattlePlans(camera, target, schedule, progress) {
+    battlePlans = true;
+    try {
+      if (refining) await refining;
+      for (let i = 0; i < fineSlots; i++) {
+        signal?.throwIfAborted();
+        if (closed) throw new DOMException('지도 준비 중단', 'AbortError');
+        const tile = refineNext(camera, target, true);
+        if (!tile) break;
+        await refining;
+        while (tile.arriving && tile.state !== 'gone' && !closed) {
+          signal?.throwIfAborted();
+          await schedule(() => arrive());
+        }
+        if (tile.state === 'gone' || closed) throw new DOMException('전투 출발지 변경', 'AbortError');
+        progress();
+      }
+    } finally { battlePlans = false; }
+  }
+
+  function refineNext(camera, target, required) {
     const close = camera.isPerspectiveCamera || camera.zoom > 2;
     const at = camera.isPerspectiveCamera ? camera.position : target;
     // The finer plan shows within about 150 m of a close camera; tiles within 200 m of it get one.
     const want = close ? frame.around(at.x, at.z, fineReach).slice(0, fineSlots).map(({ id }) => tiles.get(id)).filter(tile => tile?.planned) : [];
     for (const fine of fines) if (fine.tile && !want.includes(fine.tile)) coarse(fine.tile);
     // A tile out of sight keeps the plan it has and gets a fine one when the camera turns to it.
-    const tile = want.find(each => inView(each) && !fines.some(fine => fine.tile === each));
+    const tile = want.find(each => (required || inView(each)) && !fines.some(fine => fine.tile === each));
     const fine = fines.find(each => !each.tile);
     if (!tile || !fine) return;
     fine.tile = tile;
     const landmarksHere = landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live }));
     // Re-inflate the original layers and check their digests again for the fine plan.
-    refining = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers })
+    const job = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers })
       .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere, undefined, opensOnTower,
         undefined, false, () => fine.tile === tile && tile.state !== 'gone'))
       .then(drawn => {
-        if (!drawn) return;
-        if (fine.tile !== tile || tile.state === 'gone') return;
+        if (!drawn || fine.tile !== tile || tile.state === 'gone') {
+          if (required) throw new Error('전투 출발지의 근거리 지면을 준비하지 못했습니다. ' + tile.id);
+          return;
+        }
         for (const texture of planPictures(fine.textures)) enqueue(tile, { texture, bytes: textureBytes(texture) });
         // The ground reads the fine plan once its pictures are on the GPU.
         enqueue(tile, { bytes: 1, run() {
@@ -956,9 +988,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           near.plan.value = fine.textures.plan;
           near.planTexel.value = half * 2 / finePlan;
         } });
-      }, error => { if (fine.tile === tile) fine.tile = null; if (!tile.controller.signal.aborted) console.error(error); })
-      // A pause after each fine plan lets the memory of the last one go before the next is drawn.
-      .finally(() => setTimeout(() => { refining = undefined; }, fineRest));
+      }).catch(error => {
+        if (fine.tile === tile) fine.tile = null;
+        if (required) throw error;
+        if (!tile.controller.signal.aborted) console.error(error);
+      });
+    refining = job;
+    const done = () => { if (refining === job) refining = undefined; };
+    if (required) job.then(done, done);
+    else job.then(() => setTimeout(done, fineRest), done);
+    return tile;
   }
 
   let building, growing = true, opened = true, preparingView = false;
@@ -987,7 +1026,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // 전투에서는 탱크를 따라 카메라가 늘 움직이므로 멈추기를 기다리지 않는다.
     if (!immediate && !inBattle && performance.now() - movedAt < stillFor) return false;
     const [ox, oz] = tile.offset;
-    return sightFrustum.intersectsBox(sightBox.set(new THREE.Vector3(ox + x0 - 30, -100, oz + z0 - 30), new THREE.Vector3(ox + x1 + 30, 900, oz + z1 + 30)));
+    sightBox.min.set(ox + x0 - 30, -100, oz + z0 - 30);
+    sightBox.max.set(ox + x1 + 30, 900, oz + z1 + 30);
+    return sightFrustum.intersectsBox(sightBox);
   }
   /** Queues the squares of near tiles that the eye has come within reach of. */
   function queuePieces() {
@@ -1168,11 +1209,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   /** Fetches and lets go of tiles for where the camera looks and where it is heading. */
   let last = new THREE.Vector3(Infinity, 0, 0), velocity = new THREE.Vector2(), lastTime = 0;
+  const _tmpTravel = new THREE.Vector2();
   let preparing, landingTile, battleTiles = [];
   function stream(target, seconds) {
     if (lastTime && seconds > lastTime) {
       const gap = seconds - lastTime;
-      if (last.x !== Infinity) velocity.lerp(new THREE.Vector2((target.x - last.x) / gap, (target.z - last.z) / gap), Math.min(1, gap * 4));
+      if (last.x !== Infinity) velocity.lerp(_tmpTravel.set((target.x - last.x) / gap, (target.z - last.z) / gap), Math.min(1, gap * 4));
     }
     lastTime = seconds;
     last.copy(target);
@@ -1584,6 +1626,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (completed < ids.length) await new Promise(requestAnimationFrame);
         }
         await this.prepareBattleDetails(tank, schedule);
+        await prepareBattlePlans(camera, target, schedule, progress);
         return tiles.get(frame.at(target.x, target.z));
       } catch (error) {
         battleTiles = [];

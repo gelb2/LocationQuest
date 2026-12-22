@@ -159,6 +159,7 @@ export function wireRoads(world, worker, resumeWave) {
     return groups;
   }, resumeWave), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
   const ball = new THREE.Sphere(), sight = new THREE.Vector3(), attackers = new Set();
+  const _tmpSpray = new THREE.Vector3();
   const front = 100 * Math.PI / 180;
   let retryAt = 0, requested = false;
   field.waves = waves;
@@ -352,10 +353,10 @@ export function wireRoads(world, worker, resumeWave) {
   function retire(i) {
     const e = enemies[i];
     if (e.alive) {
-      e.shadowMesh?.removeFromParent();
+      if (e.shadowMesh) e.shadowMesh.visible = false;
       field.stats.retired++;
     }
-    if (!crushedWrecks.some(w => w.root === e.root)) enemyGroup.remove(e.root);
+    if (!crushedWrecks.some(w => w.root === e.root)) e.root.visible = false;
     enemies.splice(i, 1);
   }
   field.redeployRoads = () => {
@@ -449,7 +450,7 @@ export function wireRoads(world, worker, resumeWave) {
   }
   function land(e) {
     e.fall = 0; e.hullRock = Math.min(.14, e.hullRock + .12); late.camShake = Math.min(.4, late.camShake + .08);
-    for (let i = 0; i < 8; i++) spawnSprite({ pos: e.root.position.clone(), vel: new THREE.Vector3((Math.random() - .5) * 9, 1.5 + Math.random() * 2, (Math.random() - .5) * 9), color: 0x8a857e, size0: 1.6, size1: 6, life: 1.5, drag: .92, grav: .5, opacity: .5, useCloud: true });
+    for (let i = 0; i < 8; i++) spawnSprite({ pos: e.root.position, vel: _tmpSpray.set((Math.random() - .5) * 9, 1.5 + Math.random() * 2, (Math.random() - .5) * 9), color: 0x8a857e, size0: 1.6, size1: 6, life: 1.5, drag: .92, grav: .5, opacity: .5, useCloud: true });
   }
 
   field.moveEnemy = (e, dt, ts) => {

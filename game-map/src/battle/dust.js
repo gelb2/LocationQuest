@@ -11,13 +11,24 @@ const pull = 14; // 조각이 떨어지는 가속도(m/s²). 원본 파편(24)�
 
 /** 값 16개씩의 고리 버퍼. `put` 은 적고, `send` 는 새로 적은 구간만 올린다. */
 export function ringBuffer(geometry, names, most) {
-  const buffer = new T.InstancedInterleavedBuffer(new Float32Array(most * 16), 16).setUsage(T.DynamicDrawUsage);
+  const data = new Float32Array(most * 16);
+  const buffer = new T.InstancedInterleavedBuffer(data, 16).setUsage(T.DynamicDrawUsage);
   names.forEach((name, i) => geometry.setAttribute(name, new T.InterleavedBufferAttribute(buffer, 4, i * 4)));
   geometry.instanceCount = most;
   let at = 0, first = -1, count = 0, until = -1;
   return {
     buffer,
-    put(values, birth, life) { buffer.array.set(values, at * 16); if (first < 0) first = at; count++; at = (at + 1) % most; until = Math.max(until, birth + life); },
+    // from, go, look, tint 순서대로 쓴다. 수명은 버퍼에 넣기 전 정밀도를 유지한다.
+    put(x, y, z, birth, vx, vy, vz, life, a, b, c, d, red, green, blue, w) {
+      const i = at * 16;
+      data[i] = x; data[i + 1] = y; data[i + 2] = z; data[i + 3] = birth;
+      data[i + 4] = vx; data[i + 5] = vy; data[i + 6] = vz; data[i + 7] = life;
+      data[i + 8] = a; data[i + 9] = b; data[i + 10] = c; data[i + 11] = d;
+      data[i + 12] = red; data[i + 13] = green; data[i + 14] = blue; data[i + 15] = w;
+      if (first < 0) first = at;
+      count++; at = (at + 1) % most;
+      until = Math.max(until, birth + life);
+    },
     send() {
       if (!count) return;
       buffer.clearUpdateRanges();
@@ -151,13 +162,20 @@ export function makeDust(pixels) {
   const r = Math.random;
   /** 먼지 한 덩이. `tone` 은 밝기(0~1)나 색이고, `fire` 는 불티, `flow` 는 바닥으로 멀리 흐르는 정도(0~1.3)다. */
   field.puff = (x, y, z, vx, vy, vz, size, grown, life, opacity, tone = .5, fire = false, delay = 0, flow = 0) => {
-    const shade = .85 + r() * .3, birth = clock.value + delay, [red, green, blue] = tone.length ? tone : [tone * 1.04, tone, tone * .93];
-    puffs.put([x, y, z, birth, vx, vy, vz, life, size, grown, r() * 6.3, opacity, ...fire ? [2.6, 1.05, .22, 1] : [red * shade, green * shade, blue * shade, -flow]], birth, life);
+    const shade = .85 + r() * .3, birth = clock.value + delay, rotation = r() * 6.3;
+    if (fire) {
+      puffs.put(x, y, z, birth, vx, vy, vz, life, size, grown, rotation, opacity, 2.6, 1.05, .22, 1);
+      return;
+    }
+    const red = tone.length ? tone[0] : tone * 1.04, green = tone.length ? tone[1] : tone, blue = tone.length ? tone[2] : tone * .93;
+    puffs.put(x, y, z, birth, vx, vy, vz, life, size, grown, rotation, opacity, red * shade, green * shade, blue * shade, -flow);
   };
   /** 떨어지는 잔조각 하나. 바닥에 멈췄다가 줄어들어 사라진다. `hue` 는 선형 색이고, `flat` 은 벽판이다. */
   field.grain = (x, y, z, vx, vy, vz, size, life, hue, flat = false) => {
     const tone = .75 + r() * .5, birth = clock.value, floor = field.land(x, z), thick = flat ? .22 + r() * .2 : size * (.35 + r() * .6);
-    chips.put([x, y, z, birth, vx, vy, vz, life, size * (.6 + r() * .9), thick, size * (.6 + r() * .9), floor + thick * .5, hue[0] * tone, hue[1] * tone, hue[2] * tone, (r() - .5) * (size > 1 ? 5 : 16)], birth, life);
+    chips.put(x, y, z, birth, vx, vy, vz, life,
+      size * (.6 + r() * .9), thick, size * (.6 + r() * .9), floor + thick * .5,
+      hue[0] * tone, hue[1] * tone, hue[2] * tone, (r() - .5) * (size > 1 ? 5 : 16));
   };
   /** 벽에 금 하나를 붙인다. 떼어 낸 건물에 매달려 함께 떨리고 기운다. */
   field.crack = (b, x, y, z, nx, nz, size) => {

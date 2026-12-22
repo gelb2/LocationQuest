@@ -52,7 +52,8 @@ test('반납한 사본은 연결·자세·재질·거리 단계·바퀴와 인�
   wheel.material = new T.MeshBasicMaterial();
   root.position.set(99, 0, 0);
   root.visible = false;
-  turretGrp.removeFromParent();
+  turretGrp.matrixWorldAutoUpdate = false;
+  turretGrp.visible = false;
   turretGrp.position.y += 12;
   turretGrp.rotation.set(2, 3, 1, 'XYZ');
   turretGrp.scale.setScalar(2);
@@ -62,6 +63,8 @@ test('반납한 사본은 연결·자세·재질·거리 단계·바퀴와 인�
   trackShoeMesh.setMatrixAt(0, new T.Matrix4());
   copy.renew();
   assert.equal(turretGrp.parent, root);
+  assert.equal(turretGrp.matrixWorldAutoUpdate, true);
+  assert.equal(turretGrp.visible, true);
   assert.equal(turretGrp.rotation.order, model.turretGrp.rotation.order);
   assert.deepEqual(turretGrp.quaternion.toArray(), model.turretGrp.quaternion.toArray());
   assert.deepEqual(turretGrp.matrixWorld, pose);
@@ -159,12 +162,13 @@ test('잔해·그림자·분리된 부품이 남은 사본은 마지막 소유�
   const { pool, enemies, owner, kinds, wrecks, debris, calls } = stock({ first: 1 });
   const made = pool.take({ id: 'first' }), { root, turretGrp, shadowMesh } = made;
   const group = new T.Group();
-  group.add(root, turretGrp, shadowMesh);
+  group.add(root, shadowMesh);
+  turretGrp.matrixWorldAutoUpdate = false;
   enemies.push({ root });
   wrecks.push({ root });
   debris.push({ mesh: turretGrp });
   for (const release of [() => root.removeFromParent(), () => shadowMesh.removeFromParent(),
-    () => enemies.pop(), () => wrecks.pop(), () => turretGrp.removeFromParent(), () => debris.pop()]) {
+    () => enemies.pop(), () => wrecks.pop(), () => { turretGrp.visible = false; }, () => debris.pop()]) {
     pool.collect();
     pool.prepareOne();
     assert.equal(kinds.get('first').free.length, 0);
@@ -178,6 +182,8 @@ test('잔해·그림자·분리된 부품이 남은 사본은 마지막 소유�
   assert.equal(kinds.get('first').free.length, 1);
   assert.equal(calls[0], made);
   assert.equal(turretGrp.parent, root);
+  assert.equal(turretGrp.matrixWorldAutoUpdate, true);
+  assert.equal(turretGrp.visible, true);
 });
 
 test('전투 사본은 반납을 마친 뒤 같은 사본을 다시 꺼내야 재사용으로 센다', () => {

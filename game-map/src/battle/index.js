@@ -17,6 +17,7 @@ import { openLockOverlay } from './lock-overlay.js';
 import { openContacts } from './contacts.js';
 import starts from './starts.json' with { type: 'json' };
 import { unitWarm, warmTankShadows } from './unit-warm.js';
+import { battleStorage } from './storage.js';
 import { spawnTrace } from './spawn-trace.js';
 import { lit, reflectSky } from './three.js';
 export { battleStart } from './entry.js';
@@ -40,8 +41,10 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const { field } = await import('../../../game-mode/src/field/hook.js');
   signal?.throwIfAborted();
   field.id = 'map';
+  field.queue.clear();
+  lifetime.defer(() => field.queue.clear());
   const { update } = await import('../../../game-mode/src/frame.js');
-  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { late }, { barrels, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts }, { charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
+  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { late }, { barrels, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('./flames.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
@@ -53,13 +56,19 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const trace = field.spawnTrace = debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined;
   lifetime.defer(() => { if (field.spawnTrace === trace) field.spawnTrace = undefined; });
   lifetime.defer(() => trace?.dispose());
-  const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart ? { roll() {}, collect() {} } : stockUnits(renderer, models, prepare);
+  const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart
+    ? (await import('../../../game-mode/src/enemies/raw-stock.js')).rawStock(layer, (await import('./subject.js')).subjectBounds)
+    : stockUnits(renderer, models, prepare);
   lifetime.defer(() => units.dispose?.());
   layer(scene);
+  batches.beginPreparation();
   if (!apart) adopt(buildings.rubbleGroup);
   scene.batching = !apart;
-  if (!apart) late.takeSprite = sprites.take;
-  for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) guns.projectileShape(kind).traverse(mesh => { if (mesh.isMesh) { batches.share(mesh.material); batches.reserve(mesh.geometry, mesh.material, 128); } });
+  for (const [kind, capacity] of Object.entries(guns.projectileCapacity)) guns.projectileShape(kind).traverse(mesh => {
+    if (mesh.isMesh) { batches.share(mesh.material); batches.reserve(mesh.geometry, mesh.material, capacity); }
+  });
+  const shots = guns.prepareProjectiles();
+  lifetime.defer(shots.dispose);
   stockPieces();
   const prepared = await assets;
   signal?.throwIfAborted();
@@ -69,7 +78,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => noise.dispose());
   const flames = makeFlames(dust.shared, noise);
   ownEffects(lifetime, [flames.mesh]);
-  sprites.share(dust.shared, noise);
+  lifetime.defer(sprites.share(dust.shared, noise));
   scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh);
   const { fordEffects } = await import('./ford-effects.js');
   signal?.throwIfAborted();
@@ -80,10 +89,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const { tracks } = wireField(renderer, world, start, flight, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;
-  field.reservePieces();
   for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
-  for (const each of bombParts) batches.reserve(each.geometry, each.material, 8);
-  for (const material of charredMaterials) batches.reserve(charredMaterials.scrap, material, 64);
+  for (const each of bombParts) batches.reserve(each.geometry, each.material, bombCapacity);
+  const ordnance = prepareOrdnance();
+  lifetime.defer(ordnance.dispose);
+  for (const material of charredMaterials) batches.reserve(charredMaterials.scrap, material, 128);
+  field.reservePieces(charredMaterials, lifetime);
+  lifetime.defer(effects.prepareBattleEffects(sprites, apart));
   const shades = contactShades();
   ownEffects(lifetime, [shades.mesh]);
   scene.draw(shades.mesh);
@@ -114,9 +126,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     reflectSky(studio, Math.atan2(sunSide.z, sunSide.x) - profile.sun.turn, tuning.sky * Math.min(1, .25 + .75 * profile.sun.intensity / 9));
   }
   lightStudio(initialLight);
-  // 새로 생긴 묶음은 그리기 전에 셰이더를 엮는다.
   let opened = false, inspector;
-  batches.drawn = mesh => { if (opened) field.weave(mesh).catch(() => {}); };
   lifetime.defer(() => { opened = false; });
 
   // 무장 패드: 부포를 내려놓았을 때만 탱크 옆 땅에 편다.
@@ -142,6 +152,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       audio[name] = (...args) => { const now = Math.random; Math.random = native; try { return play.apply(audio, args); } finally { Math.random = now; } };
     }
   }
+  const records = field.records = battleStorage();
+  lifetime.defer(() => {
+    records.flush();
+    if (field.records === records) field.records = undefined;
+  });
   makePilot(field.seeded ? seeded : native);
   late.cameraPresetChanged = angle => {
     late.tgtYaw = late.camYaw + shortestTurn(tankRoot.rotation.y + angle - late.camYaw);
@@ -161,7 +176,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => navigation.dispose());
   // 다음 모듈을 읽지 못해도 조작판을 닫을 때 일시정지 콜백이 실행된다.
   let paused = false;
-  const resetCommand = mountCommand(field, panel, field.restore, on => { paused = on; }, navigation, argos.archive);
+  const resetCommand = mountCommand(field, panel, field.restore, on => { paused = on; if (on) argos.checkpoint(); }, navigation, argos.archive);
   lifetime.defer(() => resetCommand.dispose());
   const closeTargetLock = wireTargetLock(field);
   lifetime.defer(closeTargetLock);
@@ -170,7 +185,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lockOverlay.show(false);
   const { openGunCamera } = await import('./gun-camera.js');
   signal?.throwIfAborted();
-  const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug);
+  const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug, apart);
   lifetime.defer(() => gunCamera.dispose());
   let mainWarm, gunWarm, shadowWarm;
   lifetime.defer(() => mainWarm?.dispose());
@@ -180,7 +195,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   let last, held = false, shade = false, shaded = 0;
   const battleOnly = [tankRoot, enemyGroup, fcsLinesGroup, dust.mesh, dust.grit, flames.mesh, shades.mesh, sprites.mesh, ford.mesh];
-  const heading = new THREE.Vector3();
+  const heading = new THREE.Vector3(), _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
     camera.lookAt(late.camTarget);
@@ -218,7 +233,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     // 검수용: 한 프레임에 여러 걸음을 돌려 긴 주행을 줄인다.
     for (let more = debug && inspector?.rate || 1; more > 0; more--) try {
       field.tick++; field.clock += dt;
-      for (let i = 0; i < field.queue.length;) if (field.queue[i].at <= field.clock) field.queue.splice(i, 1)[0].run(); else i++;
+      field.queue.drain(field.clock);
       if (field.tick % 30 === 1) field.refreshRoads();
       update(now, dt);
       field.updateDecks(dt);
@@ -262,7 +277,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     layer(samples);
     for (const mesh of batches.meshes()) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); }
     sprites.mesh.visible = flames.mesh.visible = dust.mesh.visible = dust.grit.visible = true;
-    samples.add(dust.cracks[0]); dust.cracks[0].position.copy(at);
+    const mark = dust.cracks[0].clone();
+    samples.add(mark); mark.position.copy(at);
   }
   // 직접 진입과 그래픽 재연결도 같은 효과음 변주를 모두 받은 뒤 연다.
   // 비행 진입은 준비 화면에서 모형과 효과음의 완료 수를 함께 표시한다.
@@ -290,7 +306,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   let operation;
   const battle = {
     deploy(plan) { operation = plan; },
-    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight)),
+    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, innerWidth * innerHeight, records)),
     trace, picture: gunCamera.draw,
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);
@@ -313,6 +329,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     },
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {
+      batches.finishPreparation();
       for (const root of [...samples.children]) root.removeFromParent();
       samples.removeFromParent();
       for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
@@ -323,7 +340,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       show();
     },
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
-    light(profile) { ford.light(profile); dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), new THREE.Vector3(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); lightStudio(profile); },
+    light(profile) { ford.light(profile); dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), _tmpSun.set(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); lightStudio(profile); },
     mix(on, seconds) { if (on) audio.unlock(); audio.fadeMode(on, seconds); },
     resize(width, height) {
       camera.aspect = width / height;
@@ -347,6 +364,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       argos.start();
       if (operation && !recovery) argos.deploy(operation);
       navigation.start(operation, recovery);
+      argos.checkpoint();
       recovery = undefined;
       operation = undefined;
       contacts.show(true);
@@ -375,6 +393,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     inspector = undefined;
   });
   lifetime.defer(() => battle.dispose());
-  if (debug) window.__battle = inspector = { get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
+  if (debug) window.__battle = inspector = { records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
+    audioInventory: () => audio.polyphony.snapshot(), get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }

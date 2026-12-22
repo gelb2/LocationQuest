@@ -4,7 +4,9 @@ const clamp = value => Math.max(0, Math.min(1, value));
 export const mix = { ...defaults };
 export const mixChanges = new EventTarget();
 
+let pending = false;
 function read(raw) {
+  pending = false;
   let saved;
   try { saved = JSON.parse(raw); } catch { /* 저장값이 깨지면 기본값을 쓴다. */ }
   for (const kind of ['music', 'sfx']) {
@@ -20,12 +22,19 @@ globalThis.addEventListener?.('storage', event => {
   mixChanges.dispatchEvent(new Event('change'));
 });
 
-function set(keyName, value) {
-  if (mix[keyName] === value) return;
-  mix[keyName] = value;
-  try { localStorage.setItem(key, JSON.stringify(mix)); } catch { /* 현재 화면에는 적용한다. */ }
-  mixChanges.dispatchEvent(new Event('change'));
+function set(keyName, value, commit = true) {
+  const changed = mix[keyName] !== value;
+  if (changed) {
+    mix[keyName] = value;
+    pending = true;
+  }
+  if (commit && pending) {
+    pending = false;
+    try { localStorage.setItem(key, JSON.stringify(mix)); } catch { /* 현재 화면에는 적용한다. */ }
+  }
+  if (changed) mixChanges.dispatchEvent(new Event('change'));
 }
-export const setVolume = (kind, value) => set(kind, clamp(value));
+// 막대를 끄는 동안에는 소리만 바꾸고, 브라우저가 change를 보낼 때 한 번 저장한다.
+export const setVolume = (kind, value, commit = true) => set(kind, clamp(value), commit);
 export const setMute = (kind, on) => set(kind + 'Mute', Boolean(on));
 export const soundLevel = kind => mix[kind + 'Mute'] ? 0 : mix[kind];

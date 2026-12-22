@@ -2,6 +2,7 @@
 import * as THREE from './compat/three.js';
 import { late } from './late.js';
 import { field } from './field/hook.js';
+import { createTargetCounts } from './field/shot-queue.js';
 // 모듈은 원본 스크립트의 위에서 아래 순서대로 실행해야 한다.
 import './textures/armor-pbr.js';
 import './audio/index.js';
@@ -43,6 +44,30 @@ import { computeLeadAimPos, finalizeCrushEnemy, fireSingleSecondary, getEnemyAim
 import { updateVFX } from './effects/update.js';
 import { steeringPolicy } from './tank/steering.js';
 import { fcsTelemetryEl, keys, lblYawEl, slYawEl, sunOffset, telemetryEl } from './ui/panel.js';
+// 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
+const _tmpParticleVel = new THREE.Vector3(), _tmpDesiredLook = new THREE.Vector3();
+const _tmpTipW = new THREE.Vector3(), _tmpDirW = new THREE.Vector3(), _tmpOffset = new THREE.Vector3();
+const _tmpPlayerAimW = new THREE.Vector3(), _tmpLocalP = new THREE.Vector3();
+const _tmpMuzPos = new THREE.Vector3(), _tmpMuzDir = new THREE.Vector3();
+const _tmpAimVec = new THREE.Vector3(), _tmpParticlePos = new THREE.Vector3();
+const _tmpParticleVel2 = new THREE.Vector3(), _tmpOffset2 = new THREE.Vector3();
+const _tmpPoint = new THREE.Vector3(), _tmpPoint2 = new THREE.Vector3();
+const _tmpRightW = new THREE.Vector3(), _tmpVel = new THREE.Vector3();
+const _tmpParticleVel3 = new THREE.Vector3(), _tmpEjPos = new THREE.Vector3();
+const _tmpOffset3 = new THREE.Vector3(), _tmpMuzPos2 = new THREE.Vector3();
+const _tmpRightW2 = new THREE.Vector3(), _tmpVel2 = new THREE.Vector3();
+const _tmpParticleVel4 = new THREE.Vector3(), _tmpEjPos2 = new THREE.Vector3();
+const _tmpOffset4 = new THREE.Vector3(), _tmpLPos = new THREE.Vector3();
+const _tmpBPos = new THREE.Vector3(), _tmpDir = new THREE.Vector3(), _tmpParticleVel5 = new THREE.Vector3();
+const _tmpMuzPos3 = new THREE.Vector3(), _tmpVel3 = new THREE.Vector3();
+const _tmpParticleVel6 = new THREE.Vector3(), _tmpLPos2 = new THREE.Vector3();
+const _tmpDir2 = new THREE.Vector3(), _tmpParticleVel7 = new THREE.Vector3();
+const _tmpParticlePos2 = new THREE.Vector3(), _tmpOffset5 = new THREE.Vector3();
+const _tmpParticleVel8 = new THREE.Vector3(), _tmpRayNDC = new THREE.Vector2();
+const _tmpBTip = new THREE.Vector3(), _tmpSecAimTmp = new THREE.Vector3();
+const _tmpSecOriginTmp = new THREE.Vector3(), _tmpLocalTgt = new THREE.Vector3();
+const _tmpBOrigin = new THREE.Vector3(), _tmpBDir = new THREE.Vector3();
+const _tmpP = new THREE.Vector3();
 
 
 const trackDustAnchors = [
@@ -68,6 +93,7 @@ window.addEventListener('resize', () => { viewW = window.innerWidth; viewH = win
 
 // 한 번의 갱신. 원본 화면(main.js)과 도시 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
 const enemyAim = new THREE.Vector3(), crushLocalTmp = new THREE.Vector3();
+const claimedCounts = createTargetCounts(1 + weaponModules.length);
 const mainOriginWorld = new THREE.Vector3(), localMainAim = new THREE.Vector3();
 const mainPitchMin = -4, mainPitchMax = 26;
 function mainAimPitch(point) {
@@ -133,7 +159,7 @@ export function update(ts, dt) {
       tmpDustPos.z += (Math.random() - 0.5) * 1.6;
       spawnSprite({
         pos: tmpDustPos,
-        vel: new THREE.Vector3((Math.random() - 0.5) * 2.2 - sinY * sideVel * 0.25, 0.9 + Math.random() * 1.4, (Math.random() - 0.5) * 2.2 - cosY * sideVel * 0.25),
+        vel: _tmpParticleVel.set((Math.random() - 0.5) * 2.2 - sinY * sideVel * 0.25, 0.9 + Math.random() * 1.4, (Math.random() - 0.5) * 2.2 - cosY * sideVel * 0.25),
         color: drive.isPivot ? 0x6f6659 : 0x5c5852,
         size0: drive.isPivot ? 1.1 : 0.75,
         size1: drive.isPivot ? 4.4 : 2.8,
@@ -151,7 +177,7 @@ export function update(ts, dt) {
   late.camYaw += (late.tgtYaw - late.camYaw) * Math.min(1, dt * 8);
   late.camPitch += (late.tgtPitch - late.camPitch) * Math.min(1, dt * 8);
   late.camDist += (late.tgtDist - late.camDist) * Math.min(1, dt * 8);
-  const desiredLook = late.tgtLook.clone().add(tankRoot.position);
+  const desiredLook = _tmpDesiredLook.copy(late.tgtLook).add(tankRoot.position);
   late.camTarget.lerp(desiredLook, Math.min(1, dt * 8));
 
   // Update camera transform before raycasting so 3D aim & reticles have zero 1-frame lag
@@ -261,10 +287,10 @@ export function update(ts, dt) {
       e.smokeTimer = Math.max(0, e.smokeTimer - dt);
       if (Math.random() < dt * 12) {
         e.barrelRecoilGrp.updateWorldMatrix(true, false);
-        const tipW = new THREE.Vector3(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
-        const dirW = new THREE.Vector3(0, 0, 1).transformDirection(e.barrelRecoilGrp.matrixWorld).normalize();
+        const tipW = _tmpTipW.set(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
+        const dirW = _tmpDirW.set(0, 0, 1).transformDirection(e.barrelRecoilGrp.matrixWorld).normalize();
         spawnSprite({
-          pos: tipW, vel: dirW.multiplyScalar(1.4).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.1, (Math.random() - 0.5) * 0.6)),
+          pos: tipW, vel: dirW.multiplyScalar(1.4).add(_tmpOffset.set((Math.random() - 0.5) * 0.6, 1.1, (Math.random() - 0.5) * 0.6)),
           color: 0x8e8b86, size0: 0.35, size1: 1.65, life: 1.1, drag: 0.96, grav: 0.4, opacity: 0.24 * (e.smokeTimer / 2.6), useCloud: true
         });
       }
@@ -273,8 +299,8 @@ export function update(ts, dt) {
     // 기수 포는 표적을 따라 움직인다.
     if (e.kind === 'air' && e.chinGunGrp && attacking) {
       e.root.updateMatrixWorld(true);
-      const playerAimW = new THREE.Vector3(tankRoot.position.x, 3.8 + groundBase, tankRoot.position.z);
-      const localP = e.bodyPivot.worldToLocal(playerAimW.clone()).sub(e.chinGunGrp.position);
+      const playerAimW = _tmpPlayerAimW.set(tankRoot.position.x, 3.8 + groundBase, tankRoot.position.z);
+      const localP = e.bodyPivot.worldToLocal(_tmpLocalP.copy(playerAimW)).sub(e.chinGunGrp.position);
       const wantYaw = THREE.MathUtils.clamp(Math.atan2(localP.x, localP.z), -1.1, 1.1);
       const wantPitch = THREE.MathUtils.clamp(-Math.atan2(localP.y, Math.hypot(localP.x, localP.z)), -0.15, 0.85);
       e.chinGunGrp.rotation.y += (wantYaw - e.chinGunGrp.rotation.y) * Math.min(1, dt * 6);
@@ -300,11 +326,11 @@ export function update(ts, dt) {
           e.muzzleFlashLife = 1.0;
           e.smokeTimer = 2.6;
           e.barrelRecoilGrp.updateWorldMatrix(true, false);
-          const muzPos = new THREE.Vector3(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
-          const muzDir = new THREE.Vector3(0, 0, 1).transformDirection(e.barrelRecoilGrp.matrixWorld).normalize();
+          const muzPos = _tmpMuzPos.set(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
+          const muzDir = _tmpMuzDir.set(0, 0, 1).transformDirection(e.barrelRecoilGrp.matrixWorld).normalize();
           enemySharedMuzzleLight.position.copy(muzPos);
           late.enemySharedMuzzleLightLife = 1.0;
-          const aimVec = new THREE.Vector3().subVectors(playerTgt, muzPos);
+          const aimVec = _tmpAimVec.subVectors(playerTgt, muzPos);
           const d = Math.max(8, aimVec.length());
           const spd = 76;
           const vel = aimVec.normalize().multiplyScalar(spd);
@@ -312,8 +338,8 @@ export function update(ts, dt) {
           spawnProjectile({ pos: muzPos, vel, kind: 'enemyShell', fromEnemy: true, owner: e });
           for (let f = 0; f < 6; f++) {
             spawnSprite({
-              pos: muzPos.clone().addScaledVector(muzDir, 0.4 + f * 0.65),
-              vel: muzDir.clone().multiplyScalar(8 + (6 - f) * 1.8).add(new THREE.Vector3((Math.random() - 0.5) * 2.2, 0.6 + Math.random(), (Math.random() - 0.5) * 2.2)),
+              pos: _tmpParticlePos.copy(muzPos).addScaledVector(muzDir, 0.4 + f * 0.65),
+              vel: _tmpParticleVel2.copy(muzDir).multiplyScalar(8 + (6 - f) * 1.8).add(_tmpOffset2.set((Math.random() - 0.5) * 2.2, 0.6 + Math.random(), (Math.random() - 0.5) * 2.2)),
               color: f < 2 ? 0xfff0c4 : (f < 4 ? 0xff8c28 : 0x5c5750),
               size0: f < 4 ? 1.1 : 1.0, size1: f < 4 ? 2.4 : 4.2, life: f < 4 ? 0.22 : 1.05,
               drag: 0.90, grav: f < 4 ? 0.5 : 0.9, additive: f < 4, opacity: f < 4 ? 0.9 : 0.42, useCloud: f >= 4
@@ -331,16 +357,16 @@ export function update(ts, dt) {
             e.turretGrp.updateWorldMatrix(true, false);
             const useCupola = (e.mgBurstLeft % 2 === 0) && e.mgGrp;
             const muzPos = useCupola
-              ? new THREE.Vector3(...e.ports.mg).applyMatrix4(e.turretGrp.matrixWorld)
-              : new THREE.Vector3(...e.ports.coax).applyMatrix4(e.turretGrp.matrixWorld);
-            const rightW = new THREE.Vector3(1, 0, 0).transformDirection(e.turretGrp.matrixWorld).normalize();
-            const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(92);
+              ? _tmpPoint.set(...e.ports.mg).applyMatrix4(e.turretGrp.matrixWorld)
+              : _tmpPoint2.set(...e.ports.coax).applyMatrix4(e.turretGrp.matrixWorld);
+            const rightW = _tmpRightW.set(1, 0, 0).transformDirection(e.turretGrp.matrixWorld).normalize();
+            const vel = _tmpVel.subVectors(playerTgt, muzPos).normalize().multiplyScalar(92);
             vel.x += (Math.random() - 0.5) * 3.4; vel.y += (Math.random() - 0.5) * 2.2 + 0.012 * distToPlayer; vel.z += (Math.random() - 0.5) * 3.4;
             spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true, owner: e });
-            spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffc857, size0: 0.55, size1: 1.05, life: 0.09, additive: true, opacity: 0.88 });
+            spawnSprite({ pos: muzPos, vel: _tmpParticleVel3.copy(vel).multiplyScalar(0.05), color: 0xffc857, size0: 0.55, size1: 1.05, life: 0.09, additive: true, opacity: 0.88 });
             if (useCupola) {
-              const ejPos = new THREE.Vector3(...e.ports.eject).applyMatrix4(e.turretGrp.matrixWorld);
-              spawnShellCasing({ pos: ejPos, vel: rightW.multiplyScalar(2.4 + Math.random()).add(new THREE.Vector3(0, 3.6, 0)), radius: 0.025, length: 0.16, mat: brassCasingMat });
+              const ejPos = _tmpEjPos.set(...e.ports.eject).applyMatrix4(e.turretGrp.matrixWorld);
+              spawnShellCasing({ pos: ejPos, vel: rightW.multiplyScalar(2.4 + Math.random()).add(_tmpOffset3.set(0, 3.6, 0)), radius: 0.025, length: 0.16, mat: brassCasingMat });
             }
             audio.playEnemyMG(atten * 0.65);
           }
@@ -364,14 +390,14 @@ export function update(ts, dt) {
             e.muzzleFlashLife = 1.0;
             e.mgFlashLife = 0.8;
             e.barrelRecoilGrp.updateWorldMatrix(true, false);
-            const muzPos = new THREE.Vector3(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
-            const rightW = new THREE.Vector3(1, 0, 0).transformDirection(e.turretGrp.matrixWorld).normalize();
-            const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(96);
+            const muzPos = _tmpMuzPos2.set(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
+            const rightW = _tmpRightW2.set(1, 0, 0).transformDirection(e.turretGrp.matrixWorld).normalize();
+            const vel = _tmpVel2.subVectors(playerTgt, muzPos).normalize().multiplyScalar(96);
             vel.x += (Math.random() - 0.5) * 3.0 * spread; vel.y += (Math.random() - 0.5) * 2.0 * spread + 0.012 * distToPlayer; vel.z += (Math.random() - 0.5) * 3.0 * spread;
             spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true, owner: e });
-            spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffb84d, size0: 0.72, size1: 1.4, life: 0.12, additive: true, opacity: 0.9 });
-            const ejPos = new THREE.Vector3(...e.ports.eject).applyMatrix4(e.turretGrp.matrixWorld);
-            spawnShellCasing({ pos: ejPos, vel: rightW.multiplyScalar(-2.6 - Math.random()).add(new THREE.Vector3(0, 4.0, 0)), radius: 0.032, length: 0.21, mat: brassCasingMat });
+            spawnSprite({ pos: muzPos, vel: _tmpParticleVel4.copy(vel).multiplyScalar(0.05), color: 0xffb84d, size0: 0.72, size1: 1.4, life: 0.12, additive: true, opacity: 0.9 });
+            const ejPos = _tmpEjPos2.set(...e.ports.eject).applyMatrix4(e.turretGrp.matrixWorld);
+            spawnShellCasing({ pos: ejPos, vel: rightW.multiplyScalar(-2.6 - Math.random()).add(_tmpOffset4.set(0, 4.0, 0)), radius: 0.032, length: 0.21, mat: brassCasingMat });
             audio.playEnemyMG(atten * 0.95);
           }
         } else {
@@ -389,11 +415,11 @@ export function update(ts, dt) {
           e.rocketParity = (e.rocketParity + 1) % 2;
           e.turretGrp.updateWorldMatrix(true, false);
           const podY = e.rocketParity === 0 ? 0.62 : 0.34;
-          const lPos = new THREE.Vector3(...e.ports?.missile ?? [0.94, podY, 0.88]).applyMatrix4(e.turretGrp.matrixWorld);
-          const bPos = new THREE.Vector3(...e.ports?.missile ? [e.ports.missile[0], e.ports.missile[1], e.ports.missile[2] - 1.4] : [0.94, podY, -0.82]).applyMatrix4(e.turretGrp.matrixWorld);
-          const dir = new THREE.Vector3().subVectors(playerTgt, lPos).normalize();
+          const lPos = _tmpLPos.set(...e.ports?.missile ?? [0.94, podY, 0.88]).applyMatrix4(e.turretGrp.matrixWorld);
+          const bPos = _tmpBPos.set(...e.ports?.missile ? [e.ports.missile[0], e.ports.missile[1], e.ports.missile[2] - 1.4] : [0.94, podY, -0.82]).applyMatrix4(e.turretGrp.matrixWorld);
+          const dir = _tmpDir.subVectors(playerTgt, lPos).normalize();
           spawnProjectile({ pos: lPos, vel: dir.multiplyScalar(52), kind: 'enemyRocket', fromEnemy: true, owner: e });
-          spawnSprite({ pos: bPos, vel: dir.clone().multiplyScalar(-6), color: 0xc8c4bc, size0: 0.7, size1: 2.8, life: 0.95, drag: 0.90, opacity: 0.55, useCloud: true });
+          spawnSprite({ pos: bPos, vel: _tmpParticleVel5.copy(dir).multiplyScalar(-6), color: 0xc8c4bc, size0: 0.7, size1: 2.8, life: 0.95, drag: 0.90, opacity: 0.55, useCloud: true });
           audio.playEnemyCannon(atten * 0.55);
         }
       } else if (e.kind === 'air') {
@@ -405,11 +431,11 @@ export function update(ts, dt) {
             e.barrelRecoil = 1.0;
             e.muzzleFlashLife = 1.0;
             e.barrelRecoilGrp.updateWorldMatrix(true, false);
-            const muzPos = new THREE.Vector3(0, -0.14, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
-            const vel = new THREE.Vector3().subVectors(playerTgt, muzPos).normalize().multiplyScalar(102);
+            const muzPos = _tmpMuzPos3.set(0, -0.14, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
+            const vel = _tmpVel3.subVectors(playerTgt, muzPos).normalize().multiplyScalar(102);
             vel.x += (Math.random() - 0.5) * 4.2 * spread; vel.y += (Math.random() - 0.5) * 3.0 * spread; vel.z += (Math.random() - 0.5) * 4.2 * spread;
             spawnProjectile({ pos: muzPos, vel, kind: 'enemyTracer', fromEnemy: true, owner: e });
-            spawnSprite({ pos: muzPos, vel: vel.clone().multiplyScalar(0.05), color: 0xffc857, size0: 0.68, size1: 1.35, life: 0.10, additive: true, opacity: 0.9 });
+            spawnSprite({ pos: muzPos, vel: _tmpParticleVel6.copy(vel).multiplyScalar(0.05), color: 0xffc857, size0: 0.68, size1: 1.35, life: 0.10, additive: true, opacity: 0.9 });
             audio.playEnemyMG(atten * 0.85);
           }
         } else if (e.barrelRecoilGrp) {
@@ -427,10 +453,10 @@ export function update(ts, dt) {
           e.rocketParity = (e.rocketParity + 1) % 2;
           e.bodyPivot.updateMatrixWorld(true, false);
           const sideX = e.rocketParity === 0 ? -1.38 : 1.38;
-          const lPos = new THREE.Vector3(...e.ports?.pod ? [Math.sign(sideX) * e.ports.pod[0], e.ports.pod[1], e.ports.pod[2]] : [sideX, -0.50, 1.12]).applyMatrix4(e.bodyPivot.matrixWorld);
-          const dir = new THREE.Vector3().subVectors(playerTgt, lPos).normalize();
+          const lPos = _tmpLPos2.set(...e.ports?.pod ? [Math.sign(sideX) * e.ports.pod[0], e.ports.pod[1], e.ports.pod[2]] : [sideX, -0.50, 1.12]).applyMatrix4(e.bodyPivot.matrixWorld);
+          const dir = _tmpDir2.subVectors(playerTgt, lPos).normalize();
           spawnProjectile({ pos: lPos, vel: dir.multiplyScalar(58), kind: 'enemyRocket', fromEnemy: true, owner: e });
-          spawnSprite({ pos: lPos, vel: dir.clone().multiplyScalar(5), color: 0xffaa33, size0: 0.8, size1: 1.9, life: 0.18, additive: true, opacity: 0.92 });
+          spawnSprite({ pos: lPos, vel: _tmpParticleVel7.copy(dir).multiplyScalar(5), color: 0xffaa33, size0: 0.8, size1: 1.9, life: 0.18, additive: true, opacity: 0.92 });
           audio.playEnemyCannon(atten * 0.48);
         }
       }
@@ -479,8 +505,8 @@ export function update(ts, dt) {
         }
         if (Math.random() < dt * 28) {
           spawnSprite({
-            pos: e.root.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.4, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 2.4)),
-            vel: new THREE.Vector3((Math.random() - 0.5) * 11, 2.5 + Math.random() * 5.5, (Math.random() - 0.5) * 11),
+            pos: _tmpParticlePos2.copy(e.root.position).add(_tmpOffset5.set((Math.random() - 0.5) * 2.4, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 2.4)),
+            vel: _tmpParticleVel8.set((Math.random() - 0.5) * 11, 2.5 + Math.random() * 5.5, (Math.random() - 0.5) * 11),
             color: Math.random() < 0.5 ? 0xffe8a3 : 0xff7b24,
             size0: 0.34, size1: 0.06, life: 0.28 + Math.random() * 0.22,
             drag: 0.95, grav: -18, additive: true, opacity: 1.0
@@ -496,7 +522,7 @@ export function update(ts, dt) {
     e.hpGroup.lookAt(camera.position);
   });
 
-  const claimedCounts = new Map();
+  claimedCounts.clear();
   mainOriginWorld.set(0, 5.2, 0.55).applyMatrix4(chassisPivot.matrixWorld);
 
   const obstacle = field.ready && !field.driven() && field.obstacle?.state === 'intact' ? field.obstacle : null;
@@ -522,7 +548,7 @@ export function update(ts, dt) {
     : (late.aimMode === 'manual' ? 'manual' : (late.aimMode === 'cursor' ? 'cursor' : (isHighAlt ? 'cursor' : 'crosshair')));
 
   if (!late.mainAutoAim && activeAim !== 'manual' && !late.freeLook && !late.draggedMod) {
-    const rayNDC = (activeAim === 'cursor' && late.hasCursorMoved) ? cursorNDC : new THREE.Vector2(0, 0);
+    const rayNDC = (activeAim === 'cursor' && late.hasCursorMoved) ? cursorNDC : _tmpRayNDC.set(0, 0);
     aimRaycaster.setFromCamera(rayNDC, camera);
     const aimHits = field.ready ? field.hits(aimRaycaster.ray) : aimRaycaster.intersectObjects(aimableObjects, false).filter(h => isWorldVisible(h.object));
     if (aimHits.length > 0) {
@@ -578,7 +604,7 @@ export function update(ts, dt) {
       late.mainAutoFireCd = late.mainBarrelSeq === 0 ? 2.1 : 0.42;
     }
     if (!field.ready && late.showFcsLines) {
-      const bTip = new THREE.Vector3(0, 0, 7.98).applyMatrix4(barrels[1].grp.matrixWorld);
+      const bTip = _tmpBTip.set(0, 0, 7.98).applyMatrix4(barrels[1].grp.matrixWorld);
       const lp = mainFcsLine.geometry.attributes.position;
       lp.setXYZ(0, bTip.x, bTip.y, bTip.z);
       lp.setXYZ(1, aimTargetWorld.x, aimTargetWorld.y, aimTargetWorld.z);
@@ -610,8 +636,8 @@ export function update(ts, dt) {
 
   // --- SECONDARY TURRETS: ALWAYS-ON AUTONOMOUS MULTI-TARGET ENGAGEMENT ---
   let secEngagingCount = 0;
-  const secAimTmp = new THREE.Vector3();
-  const secOriginTmp = new THREE.Vector3();
+  const secAimTmp = _tmpSecAimTmp.set(0, 0, 0);
+  const secOriginTmp = _tmpSecOriginTmp.set(0, 0, 0);
   weaponModules.forEach(mod => {
     const spec = FCS_SPECS[mod.userData.id];
     const head = mod.userData.head;
@@ -652,7 +678,7 @@ export function update(ts, dt) {
       } else {
         getEnemyAimPos(tgt, secAimTmp);
       }
-      const localTgt = mod.worldToLocal(secAimTmp.clone());
+      const localTgt = mod.worldToLocal(_tmpLocalTgt.copy(secAimTmp));
       const desiredSecYaw = Math.atan2(localTgt.x, localTgt.z);
       let err = desiredSecYaw - head.rotation.y;
       while (err > Math.PI) err -= Math.PI * 2;
@@ -849,8 +875,8 @@ export function update(ts, dt) {
 
     // Raycast actual center barrel (barrels[1]) to find real-time barrel aim point
     barrels[1].grp.updateWorldMatrix(true, false);
-    const bOrigin = new THREE.Vector3(0, 0, 7.98).applyMatrix4(barrels[1].grp.matrixWorld);
-    const bDir = new THREE.Vector3(0, 0, 1).transformDirection(barrels[1].grp.matrixWorld).normalize();
+    const bOrigin = _tmpBOrigin.set(0, 0, 7.98).applyMatrix4(barrels[1].grp.matrixWorld);
+    const bDir = _tmpBDir.set(0, 0, 1).transformDirection(barrels[1].grp.matrixWorld).normalize();
     barrelRaycaster.set(bOrigin, bDir);
     const bHits = field.ready ? field.hits(barrelRaycaster.ray) : barrelRaycaster.intersectObjects(aimableObjects, false).filter(h => isWorldVisible(h.object));
     if (bHits.length > 0) {
@@ -867,7 +893,7 @@ export function update(ts, dt) {
     gunRingMat.color.setHex(isLocked ? 0x4ae898 : 0xffae42);
 
     const projectToScreen = (worldPt) => {
-      const p = worldPt.clone().project(camera);
+      const p = _tmpP.copy(worldPt).project(camera);
       return { x: (p.x * 0.5 + 0.5) * viewW, y: (-p.y * 0.5 + 0.5) * viewH, visible: p.z < 1.0 };
     };
     const camScr = projectToScreen(aimTargetWorld);

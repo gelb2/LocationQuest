@@ -138,7 +138,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       pause(false);
       return;
     }
-    if (stage === 3 || stage === weaponStage) useHint('battle-hint-command');
+    if (stage === 3 || stage === weaponStage) useHint('battle-hint-command', field.records);
     if (stage === weaponStage) {
       selectWeapon(0);
       weapons.forEach(showWeapon);

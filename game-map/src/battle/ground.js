@@ -1,5 +1,6 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 전투가 밟는 땅. 지도 조각의 고도·다리 진입 경사·물을 1.5m 격자로 물을 때마다 적어 두고, 그 위에 다리 상판과 잔해를 더한다.
+import { Vector3 } from 'three';
 import { shoreline } from '../mapped/shoreline.js';
 import { areaIndex, boxIndex } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';
@@ -184,9 +185,13 @@ export function wireGround(world) {
     }
     return Infinity;
   };
+  const contact = { point: new Vector3(), distance: 0 }, found = [contact], missed = [];
   field.hits = ray => {
     const t = field.march(ray.origin, ray.direction, 320, 2);
-    return t < Infinity ? [{ point: ray.origin.clone().addScaledVector(ray.direction, t), distance: t }] : [];
+    if (!(t < Infinity)) return missed;
+    contact.point.copy(ray.origin).addScaledVector(ray.direction, t);
+    contact.distance = t;
+    return found;
   };
   /** 급강하 길 위에서 가장 높은 지붕. */
   field.skyline = (x, z, dx, dz) => {

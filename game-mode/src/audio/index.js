@@ -67,7 +67,10 @@ class GameAudio extends HeavyTankAudio {
     if (!this.driveNodes) return;
     this.driveNodes.engSrc.stop();
     this.driveNodes.trkSrc.stop();
-    for (const node of Object.values(this.driveNodes)) node.disconnect();
+    this.polyphony.finishSynth(this.driveNodes.engSrc);
+    this.polyphony.finishSynth(this.driveNodes.trkSrc);
+    this.driveNodes.engLP.disconnect();
+    this.driveNodes.trkBP.disconnect();
     this.driveNodes = null;
   }
 
@@ -90,6 +93,8 @@ class GameAudio extends HeavyTankAudio {
     for (const pass of this._passes) { pass.loop?.stop(0); pass.loop = null; }
     this._passes.clear();
     this.lib.stopEffects();
+    this.polyphony.stopSynth();
+    this.polyphony.resetCooldown();
   }
 
   visibility(hidden) {

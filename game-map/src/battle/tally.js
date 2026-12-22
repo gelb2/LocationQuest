@@ -77,11 +77,11 @@ export function makePilot(random) {
   // ── 누가 모는가 ──
   // 이동 키와 화면 조종 원판만 조종을 가져온다. 발사·조준·시점은 조종을 바꾸지 않는다.
   let locked = false, resumed = -Infinity, manual = false;
-  try { locked = localStorage.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
+  try { locked = field.records.getItem(keepKey) === '1'; } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 고른다 */ }
   const manualSteer = manualSteering(locked);
   field.driveLocked = () => manualSteer.locked;
   const saveLock = on => {
-    try { localStorage.setItem(keepKey, on ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
+    try { field.records.confirm(keepKey, on ? '1' : '0'); } catch { /* 이번 전투에서만 고른다 */ }
   };
   field.startAutomaticDrive = () => {
     if (manualSteer.locked) saveLock(false);

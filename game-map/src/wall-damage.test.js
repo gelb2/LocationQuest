@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../game-mode/README.md#지도-전투)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Group, Vector3 } from 'three';
+import { Group, Matrix4, Vector3 } from 'three';
 import { wallCracks, wallDamage } from './battle/wall-damage.js';
 
 function house(key) {
@@ -49,38 +49,71 @@ test('잔해와 온전한 건물은 별개로 다루고 첫 피격도 기억한�
   assert.equal(marks.open(b), false);
 });
 
+function mounted(cracks) {
+  const parent = new Group();
+  let close;
+  cracks.mount(parent, { defer(fn) { close = fn; } });
+  return {
+    check(mark, carrier) {
+      parent.updateMatrixWorld();
+      assert.equal(mark.parent, parent);
+      assert.equal(mark.visible, Boolean(carrier));
+      if (carrier) {
+        carrier.updateWorldMatrix(true, false);
+        assert.deepEqual(mark.matrixWorld.elements, new Matrix4().multiplyMatrices(carrier.matrixWorld, mark.matrix).elements);
+      }
+    },
+    close,
+  };
+}
+
 test('벽에 붙인 금은 조각을 떠났다가 돌아와도 자리를 지키며 이미 재사용한 금은 가져오지 않는다', () => {
   const slot = new Group(), other = new Group(), cracks = wallCracks([slot, other]);
+  const { check, close } = mounted(cracks);
   const old = house('1|a'), next = house('2|a'), restored = house('1|a');
+  old.tiers[1].grp.position.set(5, 4, 1);
+  next.tiers[1].grp.position.set(12, 5, 2);
+  restored.tiers[1].grp.rotation.z = .63;
   cracks.take(old, 0);
   cracks.take(old, 1).position.set(-4, 2, 8);
+  check(slot, old.tiers[0].grp);
+  check(other, old.tiers[1].grp);
   cracks.leave(old);
-  assert.equal(slot.parent, null);
-  assert.equal(other.parent, null);
+  check(slot);
+  check(other);
   assert.equal(cracks.take(next, 1), slot);
   cracks.open(restored);
-  assert.equal(slot.parent, next.tiers[1].grp);
-  assert.equal(other.parent, restored.tiers[1].grp);
+  check(slot, next.tiers[1].grp);
+  check(other, restored.tiers[1].grp);
   assert.deepEqual(other.position.toArray(), [-4, 2, 8]);
   cracks.clear();
   cracks.open(restored);
+  check(slot);
+  check(other);
+  assert.equal(cracks.counts().active, 0);
+  assert.equal(cracks.take(next, 0), slot);
+  check(slot, next.tiers[0].grp);
+  close();
   assert.equal(slot.parent, null);
   assert.equal(other.parent, null);
 });
 
 test('가벼운 손상으로 생긴 금을 카메라가 돌아오거나 조각을 다시 열 때 복원한다', () => {
   const mark = new Group(), cracks = wallCracks([mark]), walls = wallDamage();
+  const { check, close } = mounted(cracks);
   const first = house('-12_-1|17');
   first.hp = 125;
+  first.tiers[1].grp.position.set(-11, 8, 9);
   cracks.take(first, 1).position.set(3, 2, -5);
+  check(mark, first.tiers[1].grp);
   cracks.leave(first);
   cracks.watch(first);
   assert.equal(cracks.nextVisible(() => false), undefined);
-  assert.equal(mark.parent, null);
+  check(mark);
   assert.equal(cracks.nextVisible(() => true), first);
   cracks.open(first);
   assert.equal(cracks.nextVisible(() => true), undefined);
-  assert.equal(mark.parent, first.tiers[1].grp);
+  check(mark, first.tiers[1].grp);
 
   cracks.leave(first);
   cracks.watch(first);
@@ -88,14 +121,22 @@ test('가벼운 손상으로 생긴 금을 카메라가 돌아오거나 조각�
   cracks.forget(first);
   assert.equal(cracks.nextVisible(() => true), undefined);
   const again = house(first.key);
+  again.tiers[1].grp.position.set(27, 1, -11);
+  again.tiers[1].grp.rotation.y = .3;
   assert.ok(walls.open(again));
   assert.equal(again.damageStage, 0);
   assert.equal(again.hp, 125);
   cracks.watch(again);
   assert.equal(cracks.nextVisible(() => true), again);
   cracks.open(again);
-  assert.equal(mark.parent, again.tiers[1].grp);
+  check(mark, again.tiers[1].grp);
   assert.deepEqual(mark.position.toArray(), [3, 2, -5]);
+  cracks.clear();
+  check(mark);
+  assert.equal(cracks.take(first, 0), mark);
+  check(mark, first.tiers[0].grp);
+  close();
+  assert.equal(mark.parent, null);
 });
 
 test('새 건물이 금을 빌리면 이전 주인의 마지막 금까지 넘어간 뒤에만 복원을 취소한다', () => {

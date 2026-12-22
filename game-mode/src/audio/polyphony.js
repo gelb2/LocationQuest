@@ -1,0 +1,151 @@
+// 정본: [전투 효과음과 불길](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
+// 시작을 예약한 때부터 종료 알림까지 한 자리를 쓴다. 반복음과 감쇠 중인 소리도 포함한다.
+export const MAX_EFFECT_SOURCES = 28;
+export const EFFECT_GAP_MS = 50;
+const families = {
+  blast: [10, 'CannonBlast EnemyCannon MissileLaunch ImpactExplosion_weak ImpactExplosion_strong'],
+  gun: [8, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end'],
+  hit: [8, 'ShellWhoosh BulletWhiz BulletHit_concrete BulletHit_ground BulletHit_metal CasingDrop_small CasingDrop_large CasingPile'],
+  debris: [8, 'VehicleCrush_small VehicleCrush_large BuildingChip BuildingCollapse_low BuildingCollapse_tall'],
+  jet: [4, 'JetApproach_loop JetFlyby JetAway BombWhistle'],
+  signal: [6, 'RadioSquelch_open RadioSquelch_close HatchSound_open HatchSound_close WaterEnter WaterExit WaterWade'],
+  drive: [5, 'Drive_slow Drive_fast Drive_pivot Drive_synth'],
+};
+
+export class Polyphony {
+  constructor() {
+    this.groups = {};
+    this.sounds = new Map();
+    for (const [key, [limit, names]] of Object.entries(families)) {
+      const group = this.groups[key] = { active: 0, peak: 0, limit };
+      for (const name of names.split(' ')) {
+        this.sounds.set(name, { group, active: 0, peak: 0, played: 0, last: -Infinity, request: 0 });
+      }
+    }
+    this.active = this.peak = this.played = this.skippedCooldown = this.skippedLimit = 0;
+    this.next = 0;
+    this.slots = Array.from({ length: MAX_EFFECT_SOURCES }, (_, index) => ({
+      index,
+      source: null, sound: null, gain: null, pan: null, synth: false,
+      nodes: [], voice: { src: null, gain: null, name: '', priority: 0 },
+    }));
+    this.ended = event => this.finishSynth(event.currentTarget);
+  }
+
+  prepare(ctx) {
+    if (this.ctx === ctx) return;
+    if (this.active) throw new Error('재생 중인 오디오 장치를 바꿀 수 없습니다.');
+    for (const slot of this.slots) {
+      slot.gain = ctx.createGain();
+      slot.pan = ctx.createStereoPanner?.();
+    }
+    this.ctx = ctx;
+  }
+
+  // 합성음은 한 효과에 쓰는 재생원 수를 모두 확보할 수 있을 때만 시작한다.
+  permit(name, at, layers = 1, limit = MAX_EFFECT_SOURCES) {
+    const sound = this.sounds.get(name);
+    if (!sound) throw new Error('효과음 분류가 없습니다. ' + name);
+    if (at - sound.last < EFFECT_GAP_MS / 1000 - 1e-9) {
+      this.skippedCooldown++;
+      return null;
+    }
+    const group = sound.group;
+    // 주포가 쉬는 동안에도 가장 높은 우선순위인 첫 포성을 위한 자리를 남긴다.
+    const main = this.sounds.get('CannonBlast');
+    const reserved = sound !== main && !main.active ? 1 : 0;
+    if (this.active + layers > MAX_EFFECT_SOURCES - reserved ||
+        group.active + layers > group.limit - (group === main.group ? reserved : 0) ||
+        sound.active + layers > limit) {
+      this.skippedLimit++;
+      return null;
+    }
+    sound.request = at;
+    return sound;
+  }
+
+  // permit부터 start까지 한 호출 안에서 실행한다. 장치의 일회용 재생원만 새로 연결한다.
+  channel() {
+    for (let i = 0; i < MAX_EFFECT_SOURCES; i++) {
+      const slot = this.slots[(this.next + i) % MAX_EFFECT_SOURCES];
+      if (!slot.source) return slot;
+    }
+    throw new Error('효과음 채널이 부족합니다.');
+  }
+
+  started(slot, sound, source, synth = false) {
+    this.next = (slot.index + 1) % MAX_EFFECT_SOURCES;
+    slot.sound = sound;
+    slot.source = source;
+    slot.synth = synth;
+    sound.last = sound.request;
+    sound.peak = Math.max(sound.peak, ++sound.active);
+    sound.played++;
+    this.peak = Math.max(this.peak, ++this.active);
+    this.played++;
+    const group = sound.group;
+    group.peak = Math.max(group.peak, ++group.active);
+  }
+
+  release(slot, source) {
+    if (slot.source !== source) return;
+    this.active--;
+    slot.sound.active--;
+    slot.sound.group.active--;
+    slot.sound = slot.source = slot.voice.src = null;
+    slot.synth = false;
+    slot.gain.gain.cancelScheduledValues(0);
+    slot.gain.gain.value = 0;
+    if (slot.pan) {
+      slot.pan.pan.cancelScheduledValues(0);
+      slot.pan.pan.value = 0;
+    }
+  }
+
+  startSynth(sound, source, when, offset, duration) {
+    const slot = this.channel();
+    try {
+      if (offset === undefined) source.start(when);
+      else source.start(when, offset, duration);
+    } catch (error) {
+      source.disconnect();
+      slot.gain.disconnect();
+      slot.gain.gain.cancelScheduledValues(0);
+      throw error;
+    }
+    this.started(slot, sound, source, true);
+    source.onended = this.ended;
+  }
+
+  finishSynth(source) {
+    for (const slot of this.slots) if (slot.synth && slot.source === source) {
+      source.onended = null;
+      source.disconnect();
+      slot.gain.disconnect();
+      this.release(slot, source);
+      return;
+    }
+  }
+
+  stopSynth() {
+    for (const slot of this.slots) if (slot.synth) {
+      slot.source.stop();
+      this.finishSynth(slot.source);
+    }
+  }
+
+  resetCooldown() {
+    for (const sound of this.sounds.values()) sound.last = -Infinity;
+  }
+
+  snapshot() {
+    const { active, peak, played, skippedCooldown, skippedLimit } = this;
+    const groups = {}, sounds = {};
+    for (const [name, group] of Object.entries(this.groups)) groups[name] = { ...group };
+    for (const [name, entry] of this.sounds) if (entry.played) {
+      sounds[name] = { peak: entry.peak, active: entry.active, played: entry.played };
+    }
+    return { limit: MAX_EFFECT_SOURCES, cooldownMs: EFFECT_GAP_MS,
+      active, peak, played, skippedCooldown, skippedLimit, groups, sounds };
+  }
+}

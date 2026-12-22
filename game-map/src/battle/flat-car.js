@@ -17,18 +17,31 @@ export function crumple(geometry, way, { edge = .34, wheel = .33, seed = 1, turn
   let state = seed * 7919 % 2147483646 + 1;
   const random = () => (state = state * 16807 % 2147483647) / 2147483647, spread = n => (random() - .5) * n;
   // 버스의 모형은 앞뒤가 z 다. 차처럼 x 로 돌려 셈하고 끝에 되돌린다.
-  const from = (geometry.index ? geometry.toNonIndexed() : geometry.clone()); if (turned) from.rotateY(Math.PI / 2);
+  const from = geometry, cosine = Math.cos(Math.PI / 2);
   const names = ['position', 'color', ...from.attributes.paint ? ['paint'] : [], ...from.attributes.finish ? ['finish'] : []], size = names.reduce((sum, name) => sum + from.attributes[name].itemSize, 0);
-  const read = i => names.flatMap(name => { const { array, itemSize } = from.attributes[name]; return Array.from(array.subarray(i * itemSize, (i + 1) * itemSize)); });
-  const tris = [], queue = [];
-  for (let i = 0; i < from.attributes.position.count; i += 3) queue.push([read(i), read(i + 1), read(i + 2)]);
+  let lowX = Infinity, lowZ = Infinity, highX = -Infinity, highZ = -Infinity, high = -Infinity;
+  // 원형을 복사하거나 회전하지 않고 삼각형의 꼭짓점을 읽을 때만 회전한다.
+  const read = corner => {
+    const i = from.index ? from.index.getX(corner) : corner;
+    const point = names.flatMap(name => { const { array, itemSize } = from.attributes[name]; return Array.from(array.subarray(i * itemSize, (i + 1) * itemSize)); });
+    if (turned) {
+      const x = point[0], z = point[2];
+      point[0] = Math.fround(cosine * x + z);
+      point[2] = Math.fround(-x + cosine * z);
+    }
+    lowX = Math.min(lowX, point[0]); highX = Math.max(highX, point[0]); high = Math.max(high, point[1]);
+    lowZ = Math.min(lowZ, point[2]); highZ = Math.max(highZ, point[2]);
+    return point;
+  };
+  const tris = [], queue = [], count = from.index?.count ?? from.attributes.position.count;
+  for (let i = 0; i < count; i += 3) queue.push([read(i), read(i + 1), read(i + 2)]);
   const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), middle = (a, b) => a.map((v, k) => (v + b[k]) / 2);
   while (queue.length) {
     const [a, b, c] = queue.pop(), l = [gap(a, b), gap(b, c), gap(c, a)], most = Math.max(...l);
     if (most < edge) { tris.push([a.slice(), b.slice(), c.slice()]); continue; }
     if (most === l[0]) { const m = middle(a, b); queue.push([a, m, c], [m, b, c]); } else if (most === l[1]) { const m = middle(b, c); queue.push([a, b, m], [a, m, c]); } else { const m = middle(c, a); queue.push([a, b, m], [m, b, c]); }
   }
-  const box = new T.Box3().setFromBufferAttribute(from.attributes.position), high = box.max.y, half = (box.max.z - box.min.z) / 2, reach = (box.max.x - box.min.x) / 2, mx = (box.max.x + box.min.x) / 2;
+  const half = (highZ - lowZ) / 2, reach = (highX - lowX) / 2, mx = (highX + lowX) / 2;
   const [ux, uz] = way, phase = random() * 9, offset = (random() < .5 ? -1 : 1) * (.18 + random() * .2) * Math.min(half, reach) * 2, noise = (x, z) => (Math.sin(x * 1.9 + phase) * Math.cos(z * 2.6 - phase) + Math.sin(x * 3.7 - z * 3.1 + phase * 2) * .5) / 1.5;
   // 같은 자리의 점은 같은 곳으로 옮겨 판이 벌어지지 않는다.
   const press = p => {
