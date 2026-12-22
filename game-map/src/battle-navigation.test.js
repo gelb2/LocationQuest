@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
 import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute } from './battle/navigation-graph.js';
-import { avoidBlock, bridgePoint, nearerNode, sampleLeg, supportedHeight } from './battle/bridge-route.js';
+import { avoidBlock, bridgePoint, drivenTrail, nearerNode, sampleLeg, supportedHeight } from './battle/bridge-route.js';
 
 test('상판 모서리의 한 접점 때문에 낮은 차로 쪽으로 차체가 기울지 않는다', () => {
   const slope = { lasting: true, topAt: (_x, z) => 26 + .05 * z };
@@ -218,4 +218,16 @@ test('물가의 마른 궤도가 차체를 받치고 흙탕물과 자국이 정�
   assert.equal(disturbedLife(0), 3);
   assert.equal(disturbedLife(4.2), 4.55);
   assert.equal(dampLife, 20);
+});
+
+test('같은 자리에서 두 번 막히면 지나온 길을 가까운 점부터 되돌아간다', () => {
+  const trail = drivenTrail(5, 6);
+  for (let x = 0; x <= 40; x++) trail.mark(x, 0);
+  assert.equal(trail.retreat(40, 0), undefined, '처음 막힌 자리에서는 길만 다시 찾는다');
+  const back = trail.retreat(43, 0);
+  assert.deepEqual(back.map(([x]) => x), [40, 35, 30, 25, 20, 15]);
+  assert.equal(trail.retreat(43, 0), undefined, '되돌아간 길은 다시 쓰지 않는다');
+  for (let x = 0; x <= 40; x++) trail.mark(500 + x, 0);
+  trail.retreat(540, 0);
+  assert.ok(trail.retreat(540, 0).every(([x]) => x >= 500), '옮겨 놓은 뒤에는 앞의 길을 섞지 않는다');
 });
