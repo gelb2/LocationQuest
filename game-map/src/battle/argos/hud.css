@@ -149,11 +149,11 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::a
 }
 #argos-archive header { grid-template-columns: minmax(0, 1fr) auto; }
 #argos-archive .argos-sections {
-  grid-column: 1 / -1; display: flex; gap: 16px; border-bottom: 1px solid #486158;
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 16px; border-bottom: 1px solid #486158;
 }
 #argos-archive .argos-sections button {
   padding: 6px 0; color: #afc5ba; background: transparent; border: 0; border-bottom: 2px solid transparent;
-  transition: none;
+  transition: none; white-space: nowrap;
 }
 #argos-archive .argos-sections [aria-pressed=true] { color: #ffa24a; border-bottom-color: currentColor; }
 #argos-archive .argos-page:not([data-section=book]) > div > div {
@@ -162,7 +162,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::a
 #argos-archive .argos-page strong { display: block; color: #81dccf; margin-bottom: 4px; }
 @media (width <= 520px) {
   #argos-archive { width: 100%; padding-right: var(--battle-right); }
-  #argos-archive .argos-sections { gap: 14px; }
+  #argos-archive .argos-sections { gap: 0 14px; }
   #argos-archive .argos-sections button { min-height: 42px; }
 }
 @media (height <= 460px) {
@@ -225,5 +225,5 @@ body[data-battle][data-device=phone] .talk-title u { width: 5px; height: 5px; }
 #argos-archive .argos-preface { grid-column: 1 / -1; margin: 0; max-width: 62ch; color: #f3d9b8; word-break: keep-all; }
 #argos-archive .argos-preface:lang(ja) { word-break: normal; }
 #argos-archive .argos-preface[hidden] { display: none; }
-@media (width <= 520px) { #argos-archive .argos-sections { justify-content: space-between; gap: 8px; } }
+@media (width <= 520px) { #argos-archive .argos-sections { justify-content: space-between; gap: 0 8px; } }
 @media (height <= 460px) { #argos-archive .argos-preface { font-size: 11px; line-height: 1.4; } }
