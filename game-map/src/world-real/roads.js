@@ -86,7 +86,7 @@ function medianRails(metal, caps, line, ground, inBox = () => true) {
 
 /** Stones along the edge of a footway where it meets the carriageway. They stop at crossings.
  * Only the stones whose middle lies in `inBox` are made; a footway whose bounds miss `box` is passed over. Yields every few footways. */
-function* kerbSteps(batch, sidewalks, carriageway, crossing, ground, box, inBox) {
+function* kerbSteps(batch, sidewalks, carriageway, crossing, door, ground, box, inBox) {
   let looked = 0;
   for (const { ring } of sidewalks) {
     if (++looked % 64 === 0) yield;
@@ -102,7 +102,7 @@ function* kerbSteps(batch, sidewalks, carriageway, crossing, ground, box, inBox)
       for (let step = 0; step < count; step++) {
         const [p, q] = [step / count, (step + 1) / count].map(part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]);
         const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2;
-        if (!inBox(x, z)) continue;
+        if (!inBox(x, z) || door(x, z)) continue;
         const side = [1, -1].find(sign => carriageway(x + nx * sign * .45, z + nz * sign * .45));
         if (!side || crossing(x + nx * side * .9, z + nz * side * .9)) continue;
         const profile = [[.10, -.06], [.08, .11], [-.10, .12], [-.42, -.02]].map(([out, lift]) => [p, q].map(([px, pz]) => [px + nx * side * out, ground(px, pz) + lift, pz + nz * side * out]));
@@ -154,19 +154,21 @@ export function assembleRoadPaint(group, { mobility }, ground, mats) {
 /** Kerbs and the railings between the lanes, which cannot be made out past the reach of small parts.
  * Returns steps that make those whose middle lies in a square `[x0, z0, x1, z1]` (all of them without one); a side at ±Infinity is open. */
 export function roadEdges({ mobility, street }, ground) {
-  let carriageway, crossing, sidewalks;
+  let carriageway, crossing, sidewalks, door;
   return function* (group, mats, box) {
     if (!sidewalks) {
       sidewalks = street.roadSurfaces.filter(shape => shape.role === 'sidewalk');
       carriageway = areaIndex(street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'));
       crossing = areaIndex(street.crosswalks);
+      // 터널 입구까지 이은 길을 가로질러 경계석을 놓지 않는다(mapped/tunnel-mouths.js).
+      door = areaIndex(street.roadSurfaces.filter(shape => shape.door));
     }
     const inBox = box ? (x, z) => x >= box[0] && x < box[2] && z >= box[1] && z < box[3] : () => true;
     const metal = new GeometryBatch(), caps = new GeometryBatch(), stones = new GeometryBatch();
     for (const road of mobility.roads) if (road.divider) medianRails(metal, caps, road.divider, ground, inBox);
     for (const { role, path } of street.fences) if (role === 'median') medianRails(metal, caps, path, ground, inBox);
     yield;
-    yield* kerbSteps(stones, sidewalks, carriageway, crossing, ground, box, inBox);
+    yield* kerbSteps(stones, sidewalks, carriageway, crossing, door, ground, box, inBox);
     const edge = addBatch(group, stones, mats.kerb);
     if (edge) edge.name = 'Road kerbs';
     for (const [batch, material] of [[metal, mats.darkMetal], [caps, mats.laneYellow]]) {

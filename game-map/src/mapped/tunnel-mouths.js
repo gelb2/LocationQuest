@@ -50,12 +50,23 @@ function facing(left, right) {
   return (b[0] - a[0]) * inward[1] - (b[1] - a[1]) * inward[0] < 0 ? [left, right] : [right, left];
 }
 
-/** 외곽의 끝이 뾰족하거나 옆굴로 벌어진 만큼 걷어 내, 보통 폭이 시작되는 자리를 입구로 삼는다. 30m 안에 그런 자리가 없으면 입구를 내지 않는다. */
+/** 외곽의 끝이 뾰족하거나 비스듬하거나 옆굴로 벌어진 만큼 걷어 내, 보통 폭의 두 벽이 직각으로 마주 보는 첫 자리를 입구로 삼는다. 30m 안에 그런 자리가 없으면 입구를 내지 않는다. */
 function squared(left, right) {
   const count = Math.max(2, Math.ceil(Math.max(along(left), along(right)) / 2)), [a, b] = [evenly(left, count), evenly(right, count)];
-  const widths = a.map((p, index) => Math.hypot(p[0] - b[index][0], p[1] - b[index][1])), usual = widths.toSorted((p, q) => p - q)[widths.length >> 1];
-  const from = widths.findIndex(wide => wide > usual * .7 && wide < usual * 1.4);
-  return usual < 4 || usual > 45 || from < 0 || from > 15 || a.length - from < 5 ? undefined : [a.slice(from), b.slice(from)];
+  const usual = a.map((p, index) => Math.hypot(p[0] - b[index][0], p[1] - b[index][1])).toSorted((p, q) => p - q)[count >> 1];
+  if (usual < 4 || usual > 45) return undefined;
+  let best;
+  for (let i = 0; i <= 15 && i + 4 < a.length; i++) for (let j = 0; j <= 15 && j + 4 < b.length; j++) {
+    if (best && i + j >= best.i + best.j) break;
+    const across = [b[j][0] - a[i][0], b[j][1] - a[i][1]], wide = Math.hypot(...across);
+    if (wide < 4 || wide < usual * .7 || wide > usual * 1.4) continue;
+    // 8m 안쪽까지의 두 벽 방향이 모두 앞벽과 직각에 가까워야 한다.
+    const lean = [[a, i], [b, j]].map(([path, at]) => { const to = path[at + 4], run = [to[0] - path[at][0], to[1] - path[at][1]]; return Math.abs(run[0] * across[0] + run[1] * across[1]) / (Math.hypot(...run) || 1) / wide; });
+    if (Math.max(...lean) < .3) best = { i, j };
+  }
+  if (!best) return undefined;
+  const long = Math.min(a.length - best.i, b.length - best.j);
+  return [a.slice(best.i, best.i + long), b.slice(best.j, best.j + long)];
 }
 
 /** 두 굴을 외곽 하나로 적은 기록은 굴을 둘로 나눈다. */
@@ -190,7 +201,7 @@ export function withTunnels(data, paving) {
     let far = 1;
     while (far < 30 && !onRoad(...at(.5, -far))) far++;
     const ring = closed([at(.03, -far - 1), at(.97, -far - 1), at(.97, deep + 1), at(.03, deep + 1)]);
-    return { id: 'tunnel/door/' + index, source: 'street_objects', role: 'road_surface', name: null, ring, holes: [], point: at(.5, 0) };
+    return { id: 'tunnel/door/' + index, source: 'street_objects', role: 'road_surface', door: true, name: null, ring, holes: [], point: at(.5, 0) };
   });
   if (paving) data.street.roadSurfaces = data.street.roadSurfaces.flatMap(item => paving[item.id] ? paving[item.id].map((part, index) => ({ ...item, ...part, id: item.id + '~' + index })) : [item]);
   if (joins.length) data.street.roadSurfaces = [...data.street.roadSurfaces, ...joins];
