@@ -4,6 +4,7 @@ import { visitOrder } from './navigation-stops.js';
 import { editStops, finalColor, routeDistance, withFinal } from './argos-plans.js';
 import { fitMap, mapItinerary } from './navigation-map-places.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { tankMark } from './tank-mark.js';
 
 const route = '#ffa24a', ground = '#171f1e', roads = '#75827a', river = '#304e56', blocks = '#343e39';
 const span = 600, miniSize = 336;
@@ -163,7 +164,7 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
       });
     }
   }
-  const pointers = new Map(), p = tankRoot.position, dongs = mapDongLabels(ctx, places, presets, visited);
+  const pointers = new Map(), p = tankRoot.position, dongs = mapDongLabels(ctx, places, presets, visited), mark = tankMark();
   let raster = nav.map, roads, here, total, hover = false, pointerX = 0, pointerY = 0;
   let backgroundX, backgroundZ, backgroundScale;
   let stops = [], previewStops = [], paths = [], scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1, moved, editing, request = 0, drawn = -Infinity;
@@ -220,7 +221,6 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
     ctx.stroke();
     contacts.map(ctx, x, z, scale, width, height, 5, now);
     dongs.markers();
-    ctx.fillStyle = '#f9f3e6'; ctx.beginPath(); ctx.arc(tankX, tankY, 3, 0, Math.PI * 2); ctx.fill();
     ctx.font = '700 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     stops.forEach((stop, i) => {
       const { at, name: fallback, id, final } = stop;
@@ -253,6 +253,8 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
         dongs.point(label, Math.max(half + 4, Math.min(width - half - 4, a)), pointerY < 26 ? pointerY + 18 : pointerY - 12);
       }
     }
+    // 목적지 표식과 글씨보다 위에 둔다.
+    mark.draw(ctx, tankX, tankY, tankRoot.rotation.y);
   }
   function showRoute() {
     const length = live() ? nav.paths.length ? nav.remaining + nav.followingMetres : undefined : total;
