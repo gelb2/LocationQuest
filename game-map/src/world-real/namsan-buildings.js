@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Parts } from './parts.js';
 import { bakeVerticalAO, chiseled, lofted, seeded, turnedProfile } from './mesh-utils.js';
 import { hanokRoof } from './hanok.js';
+import { drain } from './steps.js';
 
 // The entrance can be on a short return, or a curve with no single edge normal.
 function theatre(source, facing, build, [text, at, size, background, ink, vertical = false, run], target, span, away, up, ideal = 6, view = {}) {
@@ -12,12 +13,15 @@ function theatre(source, facing, build, [text, at, size, background, ink, vertic
     away, up, ideal, wide: ideal + 18, least: Math.max(0, ideal - 15), ...view };
   return { sources: Array.isArray(source) ? source : [source], combined: Array.isArray(source), facing, axis, camera,
     plaque: { text, at, size, background, ink, vertical, run: run ?? [1, 0] },
-    draw(parts, shells, ground) {
+    draw(...args) { drain(this.steps(...args)); },
+    /** 채가 여럿인 건물은 채마다 쉬어 가며 만든다. */
+    *steps(parts, shells, ground) {
       const p = new Parts(), { point: [cx, cz], baseY } = shells[0];
       const rings = shells.map(item => item.ring.slice(0, -1).map(([a, b]) =>
         [(a - cx) * axis[1] - (b - cz) * axis[0], (a - cx) * axis[0] + (b - cz) * axis[1]]));
       const low = Math.min(-.6, ...shells.flatMap(item => item.ring.map(([a, b]) => ground(a, b) - baseY - .35)));
-      build(p, rings, low);
+      const made = build(p, rings, low);
+      if (made?.next) yield* made;
       join(parts, p, angle, cx, baseY, cz);
     } };
 }
@@ -386,10 +390,10 @@ function myeongdong(p, [ring], low) {
   }
 }
 
-function gugak(p, rings, low) {
+function* gugak(p, rings, low) {
   const wood = '#69412d', paper = '#ddd0b8';
   for (const ring of rings) mass(p, ring, low, .6, ash, stone);
-  function hall(x, z, w, d, h, turn = 0, gate = false) {
+  function* hall(x, z, w, d, h, turn = 0, gate = false) {
     const section = new Parts();
     const bays = gate ? 9 : Math.round(w / 3.6);
     if (!gate) block(section, 0, 0, w, d, .6, h, paper);
@@ -406,14 +410,17 @@ function gugak(p, rings, low) {
       }
       for (const y of [h-.52, h-.12]) section.box([w+.5, .28, .38], [0, y, side*d/2], wood, cement);
     }
+    yield;
     hanokRoof(section, w/2+.75, d/2+.92, h+.13, true, { rise: gate ? 1.45 : 1.85, gable: true });
+    yield;
     join(p, section, turn, x, 0, z);
+    yield;
   }
-  hall(10.5, 5.5, 27, 9, 4.6, 0, true);
-  hall(0, -.9, 18, 7, 4, Math.PI/2);
-  hall(-9, 15.5, 11, 7, 4, Math.PI/2);
-  hall(23, -4, 25, 6, 4, Math.PI/2);
-  hall(10, -20, 34, 12, 4.3);
+  yield* hall(10.5, 5.5, 27, 9, 4.6, 0, true);
+  yield* hall(0, -.9, 18, 7, 4, Math.PI/2);
+  yield* hall(-9, 15.5, 11, 7, 4, Math.PI/2);
+  yield* hall(23, -4, 25, 6, 4, Math.PI/2);
+  yield* hall(10, -20, 34, 12, 4.3);
   p.box([4, .85, .42], [10.5, 4.1, 10.4], wood, stone);
   for (const side of [-1, 1]) for (const bay of range(3)) {
     const x = 10.5 + side * (6 + 3 * bay);
@@ -429,8 +436,10 @@ function gugak(p, rings, low) {
     for (const i of range(6)) p.box([.06, 1.04, .06], [x, 1.16-i*.28, 10+i*2], silver, metal);
     for (const y of [.88, .42]) p.box([.07, .07, 10.2], [x, y, 15], silver, { ...metal, turn: [.14, 0, 0] });
   }
+  yield;
   const cap = turnedProfile([[.11, 0], [.11, .08], [.08, .1], [0, .1]], 8).rotateX(Math.PI/2);
   for (const i of range(80)) {
+    if (i % 20 === 19) yield;
     const x = -3.32 + i * .35;
     const h = 4.73 + .62 * (Math.abs(x - 10.5) / 14.25) ** 3;
     p.box([.18, .21, 1.4], [x, h - .19, 10.23], wood, stone);
@@ -439,7 +448,9 @@ function gugak(p, rings, low) {
     p.skin([-.08, 0, .08].map(dx => roll.map(([u,y,z]) => [u+dx, y+(dx ? 0 : .07), z])).reverse(), '#737579', stone);
   }
   const upper = new Parts();
+  yield;
   hanokRoof(upper, 3.1, 3.2, 5.25, true, { rise: 1.25, gable: true });
+  yield;
   join(p, upper, 0, 10.5, 0, 8.5);
   // A split landing leads down into the recessed hall on the courtyard side.
   block(p, 11, -6, 9, 4, low, 2.4, ash);
@@ -781,10 +792,10 @@ function sosulgeum(p, [ring], low) {
 }
 
 // The cadastral outline wraps around a courtyard. Its four-storey height belongs to Chwiseongwan.
-function koreaHouse(p, [ring], low) {
+function* koreaHouse(p, [ring], low) {
   const wood = '#633826', dark = '#39261e', paper = '#eadac0';
   mass(p, ring, low, -.38, '#94897a', stone);
-  function hall(x, z, width, depth, eave, turn = 0, entrance = false) {
+  function* hall(x, z, width, depth, eave, turn = 0, entrance = false) {
     const row = new Parts(), half = depth / 2, bays = Math.round(width / 3.45), pitch = width / bays;
     block(row, 0, 0, width + .7, depth + 1, low, -.28, '#b2a592', stone);
     block(row, 0, 0, width, depth - 1.4, -.28, eave, paper);
@@ -813,17 +824,22 @@ function koreaHouse(p, [ring], low) {
       }
       for (const h of [.75,.14]) row.box([width+.36,.24,.37], [0,eave-h,face], wood);
     }
+    yield;
     hanokRoof(row, width/2 + .94, half + 1.15, eave, !entrance, { gable: true, figures: false, rise: 5.11 - eave, curl: .54, rafters: [wood, paper] });
+    yield;
     join(p, row, turn, x, 0, z);
+    yield;
   }
-  hall(-9.45, 14.15, 28, 17.4, 3.57, Math.PI/2);
-  hall(10.17, 24.9, 19.1, 14.35, 3.47, 0, true);
-  hall(14, -7.2, 17.4, 14.2, 3.31);
-  hall(-6.9, -2.1, 23, 4.1, 3.16);
+  yield* hall(-9.45, 14.15, 28, 17.4, 3.57, Math.PI/2);
+  yield* hall(10.17, 24.9, 19.1, 14.35, 3.47, 0, true);
+  yield* hall(14, -7.2, 17.4, 14.2, 3.31);
+  yield* hall(-6.9, -2.1, 23, 4.1, 3.16);
   // Tiled portico across the theatre's short end.
+  yield;
   const porch = new Parts();
   hanokRoof(porch, 10.11, 3.36, 3.42, false, { rise: 1.47, gable: true, figures: false, rafters: [wood, paper] });
   join(p, porch, 0, -9.7, 0, 29.74);
+  yield;
   block(p, -9.7, 29.1, 17.1, 2.4, -.35, 3.25, dark);
   p.box([18.3, .22, .62], [-9.7, 3.14, 30.76], wood);
   for (const a of [-16.15, -5.05]) {
@@ -846,6 +862,7 @@ function koreaHouse(p, [ring], low) {
   p.box([2.52, .29, .48], [-.3, 2.9, 30.1], wood);
   steps(p,-10.6,30.47,8.2,-.26,10,.16,.33);
   steps(p,10.17,32,8.6,-.26,7,.16,.32);
+  yield;
   // Recessed glass on the ground floor and timber screens above.
   block(p,29.3,21.9,11.9,32.2,low,17.4,'#68544a');
   const screen = new Parts();

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { gangnamTowers } from './gangnam/towers.js';
 import { triangulate } from './geometry.js';
 import { Parts } from './parts.js';
+import { drain } from './steps.js';
 import { hongdaeBuildings } from './hongdae/buildings.js';
 import { drawAdventure, drawArena, drawBaekje } from './jamsil-landmarks.js';
 import { drawJabeolle, drawParnas } from './samseong-landmarks.js';
@@ -431,12 +432,16 @@ function kepco(parts, shells, ground, local) {
 }
 
 /** Walls, glass, trim and roofs share one geometry and material per tile. */
-export function assembleGangnamBuildings(group, plans, ground, local, material) {
+export const assembleGangnamBuildings = (...args) => drain(gangnamBuildingSteps(...args));
+
+export function* gangnamBuildingSteps(group, plans, ground, local, material) {
   const parts = new Parts();
   const drawTools = { envelope, faces, foundation, frontOf, panel };
   for (const { name, shells } of plans) {
     const spec = buildings[name];
-    spec.draw(parts, shells, ground, local, spec, drawTools);
+    if (spec.steps) yield* spec.steps(parts, shells, ground);
+    else spec.draw(parts, shells, ground, local, spec, drawTools);
+    yield;
   }
   const mesh = new THREE.Mesh(parts.build(), material);
   mesh.castShadow = mesh.receiveShadow = true;
