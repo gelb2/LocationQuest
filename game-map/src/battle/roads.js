@@ -46,13 +46,16 @@ export function wireRoads(world, worker, resumeWave) {
     const now = around.map(tile => tile.id).sort().join();
     if (waiting || !around.length || !stale && now === signature && centre && Math.hypot(centre[0] - x, centre[1] - z) < 260) return;
     signature = now; centre = [x, z]; stale = false; waiting = true;
-    const near = ([px, pz]) => Math.hypot(px - x, pz - z) < cover + 150, roads = [], bridges = [], buildings = [], water = [], broken = [], strips = [];
+    const near = ([px, pz]) => Math.hypot(px - x, pz - z) < cover + 150, send = part => worker.postMessage({ part });
+    // 조각 몇 개의 길과 건물을 한 번에 넘기면 베끼는 데만 15ms 걸린다. 모은 만큼씩 넘기고, 마지막에 이으라고 한다.
     for (const { data, offset: [ox, oz], houses, decks } of around) {
+      const roads = [], bridges = [], water = [], broken = [], strips = [];
       const move = ring => ring.map(([a, b]) => [a + ox, b + oz]);
       for (const road of data.mobility.roads) if (!roadIsFootpath(road) && road.widthM >= widths.civil && road.centerlines?.length) {
         const lines = road.centerlines.map(move).flatMap(line => { const out = [[]]; for (const p of line) if (near(p)) out.at(-1).push(p); else if (out.at(-1).length) out.push([]); return out.filter(part => part.length > 1); });
         if (lines.length) roads.push({ role: road.role, widthM: road.widthM, centerlines: lines, ...road.role === 'carriageway' && { ring: move(road.ring), holes: [] } });
       }
+      send({ roads });
       yield;
       for (const deck of data.mobility.bridges) if (!deck.stones && near(move([deck.point ?? deck.ring[0]])[0])) bridges.push({ ring: move(deck.ring), holes: [], widthM: deck.widthM, ...deck.endpoints && { endpoints: move(deck.endpoints) } });
       for (const { deck, strip, spans } of decks ?? []) {
@@ -64,12 +67,19 @@ export function wireRoads(world, worker, resumeWave) {
         for (const b of spans) { if (b.state !== 'intact') { end(); continue; } for (const { l, r, y } of line.length ? b.rows.slice(1) : b.rows) line.push([(l[0] + r[0]) / 2, (l[1] + r[1]) / 2, y]); }
         end();
       }
+      send({ bridges, broken, strips });
       yield;
-      for (const b of houses) if (b.state === 'intact' && near([b.x, b.z])) buildings.push(b.ring);
+      for (let from = 0; from < houses.length; from += 800) {
+        const buildings = [];
+        for (let i = from; i < Math.min(houses.length, from + 800); i++) { const b = houses[i]; if (b.state === 'intact' && near([b.x, b.z])) buildings.push(b.ring); }
+        if (buildings.length) send({ buildings });
+        yield;
+      }
       for (const item of data.surface.water) if (item.role === 'surface' || item.wide) water.push(move(item.ring));
+      send({ water });
       yield;
     }
-    worker.postMessage({ id: ++asked, roads, bridges, strips, broken, buildings, water, widths });
+    worker.postMessage({ id: ++asked, widths });
   }
   function treeOf(kind) {
     const net = nets[kind], { x, z } = tankRoot.position, tree = trees[kind], up = raised(tankRoot.position);

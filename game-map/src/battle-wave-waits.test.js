@@ -133,7 +133,7 @@ function prepare(t, availability) {
   const links = [0, 1, 200, 0, 2, 200, 0, 3, 200, 0, 4, 200];
   const road = packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
   wireRoads({ frame: { half: 480 } }, {
-    postMessage({ id }) { this.onmessage({ data: { id, out: { heavy: road, light: road } } }); },
+    postMessage({ id }) { if (id) this.onmessage({ data: { id, out: { heavy: road, light: road } } }); },
   });
   field.refreshRoads();
   for (const _ of field.waves.upcoming()) field.prepareSpawns();
@@ -186,11 +186,17 @@ test('예약 뒤 조각이 사라졌을 때 재검사·재예약 실패와 6초 
 
 test('둘레의 길을 여러 틱에 나눠 모아도 한 번에 모은 것과 같은 자료를 보낸다', t => {
   const sent = [];
+  let parts = {};
   prepare(t);
   const ring = [[0, 0], [4, 0], [4, 4], [0, 0]], tile = (id, x) => ({ id, offset: [x, 0], houses: [{ x: x + 2, z: 2, state: 'intact', ring }], decks: [],
     data: { mobility: { roads: [{ role: 'carriageway', widthM: 12, ring, centerlines: [[[0, 0], [30, 0]]] }], bridges: [{ point: [1, 1], ring, widthM: 8 }] }, surface: { water: [{ role: 'surface', ring }] } } });
   field.tiles = new Map([['a', tile('a', 0)], ['b', tile('b', 40)]]);
-  wireRoads({ frame: { half: 480 } }, { postMessage(message) { sent.push(structuredClone({ ...message, id: 0 })); this.onmessage({ data: { id: message.id, out: {} } }); } });
+  wireRoads({ frame: { half: 480 } }, { postMessage({ id, part }) {
+    for (const name in part) (parts[name] ??= []).push(...structuredClone(part[name]));
+    if (!id) return;
+    sent.push(parts); parts = {};
+    this.onmessage({ data: { id, out: {} } });
+  } });
   field.refreshRoads();
   assert.equal(sent.length, 1);
   assert.equal(field.gatheringRoads(), false);

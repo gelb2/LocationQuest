@@ -53,7 +53,7 @@ import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
-import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
+import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { collectionWatch } from '../collection-watch.js';
 import { tileResources } from './tile-resources.js';
 import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
@@ -1085,6 +1085,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const steps = task.run(group);
       if (typeof steps?.next === 'function') yield* steps;
       if (tile.details) yield* tile.details.addSteps(group);
+      yield* boundSteps(group);
     })() };
   }
 
@@ -1190,8 +1191,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // 조각 하나의 버퍼가 40MB 까지 간다. 숨긴 채 몇 프레임에 나눠 올리고 다 올라가면 보인다.
       const parts = [];
       group.visible = false;
+      group.userData.sending = true;
       surfaceBuffers.each(group, uploadShare, part => parts.push({ tile, ...part }), () => {
-        group.visible = true;
+        delete group.userData.sending;
+        group.visible = !group.userData.weaving;
         if (tile.group.visible) renderer.shadowMap.needsUpdate = true;
       });
       tile.arriving = (tile.arriving ?? 0) + parts.length;
@@ -1800,7 +1803,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       }
       cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
       cameraTarget.copy(target);
-      arrive(arrivedFromFlight ? performance.now() + 4 : Infinity);
+      // 달리는 동안에는 다 만든 부분이 여럿 기다려도 한 프레임에 이만큼만 붙인다.
+      arrive(arrivedFromFlight ? performance.now() + 4 : inBattle ? performance.now() + 2 : Infinity);
       if (camera.isPerspectiveCamera) eye.copy(camera.position);
       else if (camera.zoom > 2) eye.copy(target);
       else eye.set(Infinity, 0, Infinity);

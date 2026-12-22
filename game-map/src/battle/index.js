@@ -227,6 +227,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const cost = { update: 0, show: 0, argos: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
   const showAmmo = ammoDisplay(barrels, late);
   function step(now) {
+    field.weaveNext(2);
     if (held || paused) { last = now; argos.pause(); return; }
     const real = last === undefined ? 0 : (now - last) / 1000, dt = Math.min(.05, real), began = performance.now();
     last = now;

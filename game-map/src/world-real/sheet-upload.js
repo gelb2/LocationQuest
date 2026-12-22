@@ -1,12 +1,15 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-import { CanvasTexture, Vector2 } from 'three';
+import { CanvasTexture, DataTexture, Vector2 } from 'three';
+import { paper } from './picture-size.js';
 
-const stripBytes = 2e6, smallest = 1e6;
+const stripBytes = 2e6, smallest = 1e6, nothing = { data: null, width: 1, height: 1 };
 
 /** 조각마다 따로 그리는 큰 그림(지면 평면도, 정류장 이름판, 도로 글씨)을 가로 띠로 나눠 GPU 에 올린다.
- * 한 장을 통째로 올리면 그 프레임이 수십 ms 멈춘다. 띠를 옮길 캔버스 하나를 모든 그림이 돌려 쓴다. */
+ * 한 장을 통째로 올리면 그 프레임이 수십 ms 멈춘다. 캔버스에 그린 글씨는 픽셀을 바로 꺼내 올린다.
+ * Safari 는 캔버스를 다른 캔버스로 거쳐 올리면 띠 하나에 40ms 까지 멈춘다. 작업 스레드가 보낸 그림만 캔버스 하나를 돌려 쓰며 옮긴다. */
 export function sheetUploader(renderer) {
   let canvas, context, strip;
+  const pixels = new DataTexture();
   const at = new Vector2(), begun = new WeakSet();
 
   /** 이미 올린 그림과 작은 그림은 뺀다. */
@@ -26,7 +29,7 @@ export function sheetUploader(renderer) {
     // 조각이 떠났거나 다른 조각의 그림으로 바뀌었다.
     if (map.image !== image || !image.width) return;
     const { width } = image, { generateMipmaps, onUpdate } = map;
-    if (!canvas) {
+    if (!image.getContext && !canvas) {
       canvas = document.createElement('canvas');
       context = canvas.getContext('2d');
       strip = new CanvasTexture(canvas);
@@ -37,14 +40,17 @@ export function sheetUploader(renderer) {
       map.onUpdate = null;
       try { renderer.initTexture(map); } finally { map.source.dataReady = true; map.onUpdate = onUpdate; }
     }
-    if (canvas.width !== width || canvas.height !== rows) { canvas.width = width; canvas.height = rows; }
-    else context.clearRect(0, 0, width, rows);
-    context.drawImage(image, 0, -y);
+    if (image.getContext) pixels.image = paper(image).getImageData(0, y, width, rows);
+    else {
+      if (canvas.width !== width || canvas.height !== rows) { canvas.width = width; canvas.height = rows; }
+      else context.clearRect(0, 0, width, rows);
+      context.drawImage(image, 0, -y);
+    }
     const last = y + rows >= height;
     // 줄인 그림은 마지막 띠를 올린 뒤 한 번만 만든다.
     map.generateMipmaps = generateMipmaps && last;
-    try { renderer.copyTextureToTexture(strip, map, null, at.set(0, map.flipY ? height - y - rows : y)); }
-    finally { map.generateMipmaps = generateMipmaps; }
+    try { renderer.copyTextureToTexture(image.getContext ? pixels : strip, map, null, at.set(0, map.flipY ? height - y - rows : y)); }
+    finally { map.generateMipmaps = generateMipmaps; pixels.image = nothing; }
     // 원본은 GPU 가 다 받은 뒤 놓는다.
     if (!last) return;
     if (image.close) image.close();
@@ -68,6 +74,7 @@ export function sheetUploader(renderer) {
     },
     dispose() {
       strip?.dispose();
+      pixels.dispose();
       if (canvas) canvas.width = canvas.height = 0;
     },
   };

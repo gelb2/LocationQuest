@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { CanvasTexture, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { sheetUploader } from './world-real/sheet-upload.js';
 
-const canvas = (width, height) => ({ width, height, getContext: () => ({ clearRect() {}, drawImage(...args) { drawn.push(args); } }) });
-let drawn = [];
+const canvas = (width, height) => ({ width, height, getContext: () => ({ clearRect() {}, drawImage(...args) { drawn.push(args); }, getImageData: (x, y, width, height) => (read.push([x, y, width, height]), { width, height, data: new Uint8ClampedArray(4) }) }) });
+let drawn = [], read = [];
 
 test('큰 글씨 그림은 띠로 나눠 빠짐없이 올리고 마지막에만 줄인 그림을 만든다', t => {
   globalThis.document = { createElement: () => canvas(0, 0) };
   t.after(() => { delete globalThis.document; });
-  drawn = [];
+  drawn = [], read = [];
   const known = new Set(), copies = [];
   const renderer = {
     properties: { has: map => known.has(map) },
@@ -36,7 +36,9 @@ test('큰 글씨 그림은 띠로 나눠 빠짐없이 올리고 마지막에만 
   assert.equal(map.generateMipmaps, true);
   assert.equal(map.source.dataReady, true);
   assert.equal(image.width, 0);
-  assert.equal(drawn.length, copies.length);
+  // 페이지에 그린 글씨는 다른 캔버스를 거치지 않고 픽셀을 바로 꺼낸다.
+  assert.equal(drawn.length, 0);
+  assert.deepEqual(read.map(([x, y, width]) => [x, y, width]), [0, 244, 488, 732, 976].map(y => [0, y, 2048]));
   let disposed = 0;
   map.addEventListener('dispose', () => disposed++);
   parts[0].drop();
@@ -59,6 +61,7 @@ test('지면 평면도도 띠로 올리고, 올리는 동안 조각이 떠나면
   assert.ok(first.every(({ drop }) => !drop), '다음 조각이 이어 쓰는 그림을 버린다');
   for (const { run } of first) { assert.equal(sent, 0); run(); }
   assert.deepEqual([copies, sent, closed, dropped], [9, 1, 1, 0]);
+  assert.equal(drawn.length, 9);
   const second = parts();
   second[0].run();
   plan.image.close();

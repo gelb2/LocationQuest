@@ -45,7 +45,7 @@ function scenario(t, oldX, oldZ, redeploy = true) {
   const nodes = [[0, 0], [0, 200], [0, -200], [200, 0], [-200, 0]];
   const links = [0, 1, 200, 0, 2, 200, 0, 3, 200, 0, 4, 200];
   const road = packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
-  const worker = { postMessage({ id }) { this.onmessage({ data: { id, out: { heavy: road, light: road } } }); } };
+  const worker = { postMessage({ id }) { if (id) this.onmessage({ data: { id, out: { heavy: road, light: road } } }); } };
   wireRoads({ frame: { half: 480 } }, worker);
   const waves = field.waves;
   waves.step(0, 0, () => true);
