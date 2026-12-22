@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import long from '../../game-map/src/battle/argos-long.json' with { type: 'json' };
 import { inspectRoad, watchRoad } from './route-memory.mjs';
+import { watchLap } from './route-session.mjs';
 import { watchSurface } from './route-surface.mjs';
 
 const origin = 'euljiro_3ga', hongdae = 'hongdae_daeheung', final = 'sillim_dong';
@@ -363,7 +364,7 @@ async function run({ page, start, record, capture, position }, route) {
 
 function scenario(id, route, label) {
   return { id, title: label + ' · 신림동 클리어와 을지로 복귀 뒤 다음 회차 주행',
-    conditions: { width: 1190, height: 710, seed: 2, rate, route }, run: ctx => run(ctx, route) };
+    conditions: { width: 1190, height: 710, seed: 2, rate, route }, run: ctx => watchLap(ctx, session => run(session, route)) };
 }
 export const loop = scenario('loop', 'short', '짧은 길');
 export const extraLoops = [scenario('loop-middle', 'middle', '중간 길'), scenario('loop-long', 'long', '긴 길')];
