@@ -113,18 +113,33 @@ export function drivenTrail(apart = 5, most = 16) {
       end = (end + 1) % most;
       count = Math.min(most, count + 1);
     },
-    /** 앞서 막힌 자리에서 12m 안이면 되돌아갈 점을 가까운 것부터 준다. 처음 막힌 자리면 없다. */
+    /** 앞서 막힌 자리에서 12m 안이면 되돌아갈 점을 가까운 것부터 준다. 처음 막힌 자리면 없고, 다시 막혔는데 자취가 짧으면 빈 목록이다. */
     retreat(x, z) {
       const again = Math.hypot(x - stuckX, z - stuckZ) < 12;
       stuckX = x; stuckZ = z;
-      if (!again || count < 4) return undefined;
+      if (!again) return undefined;
       back.length = 0;
+      if (count < 4) return back;
       for (let i = 1; i <= count; i++) back.push(spots[(end - i + most * 2) % most]);
       count = 0;
       stuckX = stuckZ = Infinity;
       return back;
     },
   };
+}
+
+const ways = new Float64Array(24);
+/** 되돌아갈 자취가 없을 때 물러날 쪽. `run(yaw)` 는 그쪽으로 물에 빠지지 않고 가는 거리다. 양옆 15도까지 멀리 트인 쪽을 고르고, 비슷하면 가려던 쪽에 가까운 것을 고른다. */
+export function clearWay(run, yaw, least = 8) {
+  let best = 0, way = null;
+  for (let i = 0; i < 24; i++) ways[i] = run(yaw + i * Math.PI / 12);
+  for (let i = 0; i < 24; i++) {
+    const turn = i * Math.PI / 12, metres = Math.min(ways[i], ways[(i + 23) % 24], ways[(i + 1) % 24]);
+    if (metres < least) continue;
+    const score = metres + 6 * Math.cos(turn);
+    if (way === null || score > best) { best = score; way = yaw + turn; }
+  }
+  return way;
 }
 
 export function avoidBlock(bans, x, z, shore) {

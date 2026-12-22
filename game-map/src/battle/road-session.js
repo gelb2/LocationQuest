@@ -1,4 +1,5 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { pictureRatio } from '../world-real/picture-size.js';
 import { loadDongs } from './navigation-dongs.js';
 
 // The operation screen, large map and driver follow the same road network.
@@ -50,7 +51,7 @@ function open(base, url) {
     users: 0,
     request,
     picture() {
-      return raster ??= request({ map: true }).then(({ map }) => {
+      return raster ??= request({ map: pictureRatio }).then(({ map }) => {
         if (controller.signal.aborted) {
           map.image.close(); map.large.close();
           controller.signal.throwIfAborted();

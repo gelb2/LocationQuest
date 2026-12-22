@@ -95,6 +95,8 @@ export function cameraOcclusion(ground, shells = new Set()) {
     }
     return owner;
   }
+  // 큰 묶음을 구역으로 나눈 조각들은 버텍스와 건물 구간을 함께 쓴다. 번호표도 한 벌만 만든다.
+  const tagged = new WeakMap();
   function tag(mesh, tile, id) {
     const { geometry } = mesh, spans = geometry.userData.owners;
     // 절단 조각은 같은 버퍼를 다른 건물에 돌려 주므로 이번에 그릴 구간만 다시 표시한다.
@@ -108,9 +110,12 @@ export function cameraOcclusion(ground, shells = new Set()) {
       return;
     }
     if ((!spans && id === undefined) || geometry.attributes.coverOwner) return;
+    const same = spans && tagged.get(spans);
+    if (same?.at === geometry.attributes.position) { geometry.setAttribute('coverOwner', same.owners); return; }
     const owners = new Uint16Array(geometry.attributes.position.count);
     for (const [key, start, count] of spans ?? [[id, 0, owners.length]]) owners.fill(ownerOf(tile, key), start, start + count);
     geometry.setAttribute('coverOwner', new BufferAttribute(owners, 1));
+    if (spans) tagged.set(spans, { at: geometry.attributes.position, owners: geometry.attributes.coverOwner });
   }
   function patch(material) {
     if (!material || material.isShaderMaterial || seen.has(material)) return;
