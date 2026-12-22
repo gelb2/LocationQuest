@@ -122,8 +122,37 @@ class Gate(unittest.TestCase):
         self.assertIn('4.0초에 최대 7,168MiB', graph)
         self.assertIn('1.0초에 주행 거리 12.35km', graph)
         self.assertIn('표본 4/6개', graph)
+        self.assertIn('웹 페이지 프로세스의 물리 메모리 · 4.0초에 최대 12,288MiB', graph)
         self.assertEqual(graph.count('<circle'), 4)
+        self.assertEqual(graph.count('<rect'), 1)
         self.assertEqual(graph.count('stroke-width="2"'), 1)
+
+    def test_page_and_gpu_memory_have_the_same_scale_and_separate_processes(self):
+        path = self.out / 'webkit-loop-long-memory.ndjson'
+        def row(ms, pid, mib):
+            return json.dumps(dict(ms=ms, pids=[
+                dict(role='web', pid=pid, footprintBytes=mib * 2**20), dict(role='web', pid=10, footprintBytes=12),
+                dict(role='gpu', pid=9, footprintBytes=3 * 2**30),
+                dict(role='browser', pid=2, footprintBytes=20 * 2**30)])) + '\n'
+        path.write_text(row(1000, 3, 5000) + row(5000, 3, 16000) + row(9000, 4, 3072))
+        graph = memory_section(path)
+        self.assertIn('5.0초에 최대 16,000MiB', graph)
+        self.assertIn('1.0초에 최대 3,072MiB', graph)
+        self.assertIn('프로세스 3', graph)
+        self.assertIn('프로세스 4', graph)
+        self.assertEqual(graph.count('stroke-width="2"'), 3)
+        self.assertNotIn('20,480MiB', graph)
+        self.assertIn('cy="98.9"', graph)
+        self.assertIn('y="95.9"', graph)
+
+    def test_display_page_memory_even_without_gpu_and_do_not_display_untrusted_identifiers(self):
+        path = self.out / 'webkit-loop-memory.ndjson'
+        path.write_text(json.dumps(dict(ms=2500, pids=[dict(role='web', pid='<img>', footprintBytes=512 * 2**20)])))
+        graph = memory_section(path)
+        self.assertNotIn('<img>', graph)
+        self.assertIn('웹 페이지 프로세스의 물리 메모리 · 2.5초에 최대 512MiB', graph)
+        self.assertIn('GPU 프로세스의 메모리를 측정하지 못했습니다', graph)
+        self.assertNotIn('최대 0MiB', graph)
 
     def test_route_memory_does_not_follow_links_or_take_rss_for_footprint(self):
         path = self.out / 'webkit-loop-memory.ndjson'
