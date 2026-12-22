@@ -1,6 +1,7 @@
 // 정본: [적 표시](../../../design/BATTLE-CANON.md#적-표시)
 import { Vector3 } from 'three';
 import { clearBehindHud, covered, lockScale, lockStatus } from './lock-mark.js';
+import { fitOverlay } from './overlay-size.js';
 import { projectSubject } from './subject.js';
 
 const ground = '#ff9c42', air = '#ff4d6d';
@@ -103,7 +104,7 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
   canvas.id = 'battle-contacts';
   canvas.hidden = true;
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5';
+  canvas.style.cssText = 'position:fixed;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:5';
   document.body.append(canvas);
   const nodes = document.querySelectorAll('#battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status, #battle-log, #battle-ticker');
   const textBoxes = [];
@@ -113,7 +114,7 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
   function measure() {
     if (width !== innerWidth || height !== innerHeight || ratio !== Math.min(2, devicePixelRatio)) {
       width = innerWidth; height = innerHeight; ratio = Math.min(2, devicePixelRatio); scale = lockScale(width, height);
-      canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+      fitOverlay(canvas, width, height, ratio);
       ctx.scale(ratio, ratio);
       ctx.lineCap = 'round';
     }

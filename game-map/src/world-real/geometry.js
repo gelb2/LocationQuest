@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { facadeGrid } from '../mapped/facade-grid.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
+import { paintedColors } from './small-attributes.js';
 
 export function triangulate(item) {
   const ring = values => values.slice(0,-1).map(([x,z]) =>
@@ -17,7 +18,7 @@ export function triangulate(item) {
 export const ownership = { on: false, id: undefined, cutPoints: null };
 
 /** A typed array that grows as values are added. `view` is what has been added. */
-const unused = new Map([Float32Array, Int8Array, Uint8Array].map(Type => [Type, new Type(0)]));
+const unused = new Map([Float32Array, Int8Array, Uint8Array, Uint16Array].map(Type => [Type, new Type(0)]));
 class Growing {
   constructor(Type) { this.Type = Type; this.array = unused.get(Type); this.length = 0; }
   // 아직 메시나 호출자에게 넘기지 않은 배열만 옮긴다. 한 번 건넨 정점은 다음 묶음을 키워도 유효하다.
@@ -192,21 +193,30 @@ const _tmpPaint = new THREE.Color();
 
 /** One mesh for many plain parts. `in(colour)` adds to it in that colour. */
 export class PaintedBatch extends GeometryBatch {
-  colors = new Growing(Float32Array);
+  // 꼭짓점마다 4바이트다. 방향처럼 네 번째 값은 자리를 맞추는 데만 쓴다.
+  // 무늬의 평균색으로 나눈 지붕 색은 1을 넘는다. 그런 색이 들어온 묶음만 반정밀도 실수(8바이트)로 담는다.
+  colors = new Growing(Uint8Array);
 
   in(hex) {
-    const { r, g, b } = hex.isColor ? hex : _tmpPaint.set(0xffffff).set(hex), part = Object.create(this), { colors } = this;
+    const { r, g, b } = hex.isColor ? hex : _tmpPaint.set(0xffffff).set(hex), part = Object.create(this), root = this.root ?? this;
+    part.root = root;
+    if (root.colors.Type === Uint8Array && Math.max(r, g, b) > 1) {
+      const small = root.colors, large = root.colors = new Growing(Uint16Array);
+      large.take(small.length);
+      for (let i = 0; i < small.length; i++) large.array[i] = THREE.DataUtils.toHalfFloat(small.array[i] / 255);
+    }
+    const byte = [r, g, b, 1].map(value => Math.round(Math.min(1, value) * 255)), half = [r, g, b, 1].map(THREE.DataUtils.toHalfFloat);
     part.triangle = (a1, b1, c1, uv) => {
       super.triangle(a1, b1, c1, uv);
-      const at = colors.take(9), array = colors.array;
-      for (let corner = at; corner < at + 9; corner += 3) { array[corner] = r; array[corner + 1] = g; array[corner + 2] = b; }
+      const { colors } = root, at = colors.take(12), array = colors.array, tone = colors.Type === Uint8Array ? byte : half;
+      for (let corner = at; corner < at + 12; corner += 4) for (let c = 0; c < 4; c++) array[corner + c] = tone[c];
     };
     return part;
   }
 
   mesh(material, options) {
     const mesh = super.mesh(material, options);
-    mesh?.geometry.setAttribute('color', new THREE.BufferAttribute(this.colors.fitted, 3));
+    mesh?.geometry.setAttribute('color', paintedColors(this.colors.fitted));
     return mesh;
   }
 }

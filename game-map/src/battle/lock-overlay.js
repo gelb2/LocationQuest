@@ -1,5 +1,6 @@
 // 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 import { clearBehindHud, lockMark, lockScale, lockStatus, switchKeyScale } from './lock-mark.js';
+import { fitOverlay } from './overlay-size.js';
 import { projectSubject } from './subject.js';
 import { stencilWidth, traceStencil } from './stencil.js';
 
@@ -9,7 +10,7 @@ export function openLockOverlay(field, late, camera) {
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
   canvas.id = 'battle-lock';
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
+  canvas.style.cssText = 'position:fixed;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:3';
   document.body.append(canvas);
   const project = projectSubject(), mark = {};
   const targetButton = document.querySelector('[data-touch=target]');
@@ -57,7 +58,7 @@ export function openLockOverlay(field, late, camera) {
       const dpr = Math.min(2, devicePixelRatio);
       if (width !== innerWidth || height !== innerHeight || ratio !== dpr) {
         width = innerWidth; height = innerHeight; ratio = dpr;
-        canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+        fitOverlay(canvas, width, height, ratio);
         const scale = lockScale(width, height);
         logicalWidth = width / scale; logicalHeight = height / scale;
         ctx.setTransform(ratio * scale, 0, 0, ratio * scale, 0, 0);

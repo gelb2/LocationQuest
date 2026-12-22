@@ -15,9 +15,12 @@ function toned(like) {
   return material;
 }
 
+// 멈춘 잔해의 큰 묶음은 이만큼만 제 자리를 갖고, 넘치는 몫은 공용 여분 묶음을 빌려 그린다.
+const pageSize = 256;
+
 /** `userData.still` 인 물체(잔해, 다 쓰러진 전신주)는 한 번만 적고, 더하거나 뺄 때만 다시 적는다. `userData.color` 는 인스턴스 색이다. */
 export function makeBatches(parent) {
-  let sealed = false;
+  let sealed = false, spares;
   const known = new WeakMap(), sets = new Map(), roots = new Map(), shared = new Set();
   function build({ geometry, material, cast, tones, tint }, size) {
     const shape = tones ? Object.assign(new T.BufferGeometry(), { index: geometry.index, attributes: { ...geometry.attributes }, boundingSphere: geometry.boundingSphere }) : geometry;
@@ -44,7 +47,7 @@ export function makeBatches(parent) {
     if (quick) return quick;
     const key = geometry.uuid + (tones ? '|t' + material.side + material.blending : '|' + material.uuid) + '|' + way;
     if (!sets.has(key) && sealed) throw new Error('로딩에 빠진 전투 묶음 ' + material.name);
-    if (!sets.has(key)) { const set = { geometry, material, cast, tones, still, tint, n: 0, peak: 0, dirty: true, ground: still ? new Set() : null }; set.mesh = build(set, size); sets.set(key, set); }
+    if (!sets.has(key)) { const set = { geometry, material, cast, tones, still, tint, n: 0, peak: 0, dirty: true, ground: still ? new Set() : null, limit: size, lent: null, lends: 0 }; const paged = still && !tones && !tint && size > 2 * pageSize; if (paged) set.lent = new Array(Math.ceil(size / pageSize) - 1).fill(null); set.mesh = build(set, paged ? pageSize : size); sets.set(key, set); }
     // 탄피 하나마다 열쇠 글자를 만들지 않게 모양과 재질로 바로 찾는다.
     if (!known.has(geometry)) known.set(geometry, new WeakMap());
     const ways = known.get(geometry);
@@ -66,8 +69,31 @@ export function makeBatches(parent) {
     return roots.delete(root);
   }
   // 준비한 크기를 넘으면 가장 먼저 적은 그림을 덮는다. 판정 데이터는 원본에 남는다.
+  /** 큰 묶음의 `index` 번째 자리를 가진 메쉬. 여분이 모두 나갔으면 제 묶음의 앞자리를 덮는다. */
+  function pageOf(set, index) {
+    const page = Math.floor(index / pageSize) - 1;
+    if (page < 0) return set.mesh;
+    if (set.lent[page]) return set.lent[page];
+    if (!spares || spares.active === spares.items.length) return set.mesh;
+    const mesh = spares.dequeue(), { geometry, material, cast } = set;
+    mesh.geometry = geometry; mesh.material = material;
+    mesh.receiveShadow = !material.transparent;
+    if (cast) mesh.layers.enable(castManyLayer); else mesh.layers.disable(castManyLayer);
+    set.lends++;
+    return set.lent[page] = mesh;
+  }
+  function giveBack(set, from) {
+    for (let page = from; set.lends && page < set.lent.length; page++) {
+      const mesh = set.lent[page];
+      if (!mesh) continue;
+      mesh.visible = false; mesh.count = 0;
+      spares.release(mesh);
+      set.lent[page] = null;
+      set.lends--;
+    }
+  }
   function write(set, mesh) {
-    const { mesh: to, tones, tint } = set, index = set.n++ % to.instanceMatrix.count;
+    const { tones, tint } = set, at = set.n++ % set.limit, to = set.lent ? pageOf(set, at) : set.mesh, index = set.lent ? at % pageSize : at;
     mesh.matrixWorld.toArray(to.instanceMatrix.array, index * 16);
     if (tones) { const { color, opacity } = mesh.material, { array } = to.geometry.attributes.tone, at = index * 4; array[at] = color.r; array[at + 1] = color.g; array[at + 2] = color.b; array[at + 3] = opacity; }
     if (tint) to.instanceColor.array.set(mesh.userData.color, index * 3);
@@ -78,10 +104,23 @@ export function makeBatches(parent) {
     attribute.needsUpdate = true;
   }
   function send(set) {
-    const { mesh, tones, tint, ground } = set, capacity = mesh.instanceMatrix.count;
-    if (ground?.size) for (const slot of ground) mesh.instanceMatrix.array.set(slot.matrix, (set.n++ % capacity) * 16);
+    const { mesh, tones, tint, ground, lent, limit } = set;
+    if (ground?.size) for (const slot of ground) {
+      const at = set.n++ % limit;
+      if (lent) pageOf(set, at).instanceMatrix.array.set(slot.matrix, at % pageSize * 16);
+      else mesh.instanceMatrix.array.set(slot.matrix, at * 16);
+    }
     set.peak = Math.max(set.peak, set.n);
-    const n = Math.min(set.n, capacity);
+    const total = Math.min(set.n, limit), n = Math.min(total, mesh.instanceMatrix.count);
+    if (lent) {
+      const pages = Math.ceil(total / pageSize) - 1;
+      giveBack(set, Math.max(0, pages));
+      for (let page = 0; page < pages; page++) if (lent[page]) {
+        lent[page].count = Math.min(pageSize, total - (page + 1) * pageSize);
+        lent[page].visible = true;
+        upload(lent[page].instanceMatrix, lent[page].count);
+      }
+    }
     mesh.count = n;
     mesh.visible = n > 0;
     if (!n) return;
@@ -143,9 +182,16 @@ export function makeBatches(parent) {
       setFor(geometry, material, cast, false, tint, size);
       if (!material.transparent) setFor(geometry, material, cast, true, tint, stillSize);
     },
+    /** 큰 묶음들이 함께 쓸 여분 묶음을 로딩 때 만든다. */
+    preparePages(size) {
+      const first = [...sets.values()].find(set => set.lent);
+      if (!first || spares) return;
+      spares = new ReusePool(size, () => build(first, pageSize));
+    },
+    pageCounts: () => spares?.counts(),
     rubblePool,
-    overflows: () => [...sets.values()].filter(s => s.peak > s.mesh.instanceMatrix.count)
-      .map(s => ({ material: s.material.name, size: s.mesh.instanceMatrix.count, peak: s.peak, still: s.still })),
+    overflows: () => [...sets.values()].filter(s => s.peak > s.limit)
+      .map(s => ({ material: s.material.name, size: s.limit, peak: s.peak, still: s.still })),
     /** 원형의 소유자가 자기 루트를 모두 반납한 뒤 부른다. 원래 도형과 재질은 호출자가 정리한다. */
     releaseGeometry(geometry) {
       for (const { parts } of roots.values()) for (const part of parts) if (part.set.geometry === geometry) return false;
@@ -154,6 +200,7 @@ export function makeBatches(parent) {
       for (const [key, set] of sets) {
         if (set.geometry !== geometry) continue;
         sets.delete(key);
+        if (set.lent) giveBack(set, 0);
         set.mesh.removeFromParent();
         set.mesh.dispose();
         if (set.tones) { set.mesh.geometry.dispose(); set.mesh.material.dispose(); }
@@ -177,7 +224,7 @@ export function makeBatches(parent) {
       }
       for (const set of sets.values()) if (!set.still) send(set); else if (set.dirty) { send(set); set.dirty = false; }
     },
-    meshes: () => [...sets.values()].map(set => set.mesh),
+    meshes: () => [...sets.values()].map(set => set.mesh).concat(spares?.items ?? []),
     count: () => [...sets.values()].filter(set => set.n).length,
   };
   return made;
