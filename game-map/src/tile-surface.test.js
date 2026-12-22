@@ -6,7 +6,7 @@ import { tileFrame } from './mapped/tile-index.js';
 import { makeFarGround, readBoxes } from './world-real/far-ground.js';
 import { farGroundEdge } from './world-real/far-ground-edge.js';
 import { tileSkirt } from './world-real/tile-shapes.js';
-import { coversFar, landTile, manualAhead, orderUploads, revealSurface, stageSurface, streamOrder, surfaceUploader } from './world-real/tile-stream.js';
+import { coversFar, landTile, manualAhead, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, surfaceUploader } from './world-real/tile-stream.js';
 
 const frame = tileFrame({
   grid: { size: 960, west: 210240, north: 551040 }, regions: { yongsan: [199204.383, 546723.906] }, tiles: {},
@@ -26,6 +26,37 @@ function part(tile, index, populated = true) {
   stageSurface(tile, group, 'far ' + index);
   return group;
 }
+
+test('신림동에서 돌아올 때 경계에서 62m 떨어진 길 건너편은 먼 회전 지점보다 먼저 받으며 조립과 전송 순서도 같다', () => {
+  const path = Object.freeze(['-16_8', '-15_8', '-15_9', '-14_9']);
+  const side = '-16_9', rear = '-17_9', turn = path.at(-1);
+  const grid = tileFrame({
+    grid: { size: 960, west: 210240, north: 551040 }, regions: { yongsan: [199204.383, 546723.906] },
+    tiles: Object.fromEntries([...path, side, rear].map(id => [id, {}])),
+  }, 'yongsan');
+  const target = { x: -3613, z: 4262 };
+  const here = grid.at(target.x, target.z), around = grid.around(target.x, target.z, 820);
+  assert.equal(here, path[0]);
+  assert.equal(Math.round(around.find(t => t.id === side).away), 62);
+  const queue = roadQueue(here, path, around, 320);
+  assert.deepEqual(queue, [side, '-15_8', '-15_9', turn]);
+  const wanted = ids => new Set([here, ...ids, ...around.map(t => t.id)]);
+  assert.deepEqual(wanted(queue), wanted(path));
+  const ranked = id => streamOrder({ ...building(id), streamSurface: true }, 1, target, null, here, queue, 'far 6');
+  assert.ok(ranked(here) < ranked(side) && ranked(side) < ranked(turn) && ranked(turn) < ranked(rear));
+  const uploads = [rear, turn, side, here].map(id => ({ tile: building(id) }));
+  orderUploads(uploads, target, null, here, queue);
+  assert.deepEqual(uploads.map(item => item.tile.id), [here, side, turn, rear]);
+});
+
+test('조각 경계에 닿는 320m는 포함하고 바깥의 곁길은 추가하지 않는다', () => {
+  const path = Object.freeze(['A', 'C', 'D']);
+  const here = { id: 'A', away: 0 }, side = { id: 'B', away: 320 };
+  const outside = { id: 'Z', away: 320.01 };
+  assert.equal(roadQueue('A', path, [here, outside], 320), path);
+  assert.deepEqual(roadQueue('A', path, [here, side, outside], 320), ['B', 'C', 'D']);
+  assert.deepEqual(roadQueue('A', [], [here, side], 320), ['B']);
+});
 
 test('신대방동에서 도로와 외벽을 먼저 붙여도 지면과 함께 보일 때까지 원경을 유지한다', () => {
   const tile = building();

@@ -42,14 +42,14 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, openingRoads, orderUploads, revealSurface, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
+import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, retainTilePlanWorker, slotTextures } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { tileResources } from './tile-resources.js';
-import { makeDetailRange, skywardLayer } from './detail-range.js';
+import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
@@ -1201,10 +1201,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     lastTime = seconds;
     last.copy(target);
     here = frame.at(target.x, target.z);
-    route = manualAhead(frame, target, velocity, needed, battle?.ahead?.(frame) ?? []);
+    const nearby = frame.around(target.x, target.z, needed);
+    const path = manualAhead(frame, target, velocity, needed, battle?.ahead?.(frame) ?? []);
+    route = inBattle ? roadQueue(here, path, nearby, detailReach) : path;
     const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, needed);
     const priority = landingTile ?? preparing;
-    const want = [...new Set([...(priority ? [priority] : []), here, ...route, ...frame.around(target.x, target.z, needed).map(({ id }) => id), ...ahead.map(({ id }) => id), ...battleTiles])];
+    const want = [...new Set([...(priority ? [priority] : []), here, ...route, ...nearby.map(({ id }) => id), ...ahead.map(({ id }) => id), ...battleTiles])];
     // 착지 직후 시야 밖의 비행 조각은 이전 조각의 자원까지 다 비운 뒤 다음 조각을 닫는다.
     for (const tile of [...tiles.values()]) {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));

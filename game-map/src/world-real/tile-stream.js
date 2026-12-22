@@ -153,6 +153,21 @@ export function manualAhead(frame, { x, z }, velocity, radius, route = []) {
   return extra.length ? route.concat(extra) : route;
 }
 
+/** The road can run along a boundary without ever crossing it. Include the
+ * adjoining side of the street ahead of distant turns, reusing the squares
+ * already requested for this view. The current tile has its own priority. */
+export function roadQueue(here, route, nearby, reach) {
+  let adjacent;
+  for (const { id, away } of nearby) {
+    if (away > reach) break;
+    if (id === here) continue;
+    (adjacent ??= []).push(id);
+  }
+  if (!adjacent) return route;
+  for (const id of route) if (id !== here && !adjacent.includes(id)) adjacent.push(id);
+  return adjacent;
+}
+
 // Lower values go first. Finish the shared map under the viewer and on the next road before distant work.
 export function streamOrder(tile, klass, target, priority, current, route, label) {
   const distance = Math.hypot(tile.offset[0] - target.x, tile.offset[1] - target.z);
