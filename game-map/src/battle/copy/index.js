@@ -22,6 +22,8 @@ export function say(text, values) {
   const said = pack.ui[text] ?? text;
   return values ? fill(said, values) : said;
 }
+/** 영어와 독일어는 하나일 때 말이 다르다. */
+export const stopCount = count => count === 1 ? say('1곳') : say('{N}곳', { N: count });
 /** 장소·동·다리 이름. 정해 둔 이름이 없으면 소리대로 옮겨 적는다. */
 export function placeName(name) {
   if (tongue === 'ko' || !name) return name;

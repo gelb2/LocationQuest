@@ -8,6 +8,7 @@ import { openingLight } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { dayTimes } from './day-time.js';
 import { clockFor, dayTimeOf } from '../sun-path.js';
+import { say } from '../battle/copy/index.js';
 import { mountTimeline } from './timeline.js';
 import { loadMappedRing, loadMappedScene, loadRegionPlaces, withRing } from './load-scene.js';
 import { loadTileAreas, loadTileIndex } from './load-tiles.js';
@@ -91,6 +92,8 @@ export function startMappedExplorer(configuration, boot) {
     prefetched=true;
   }
   const exploreName=()=>city.id==='seoul'?'서울 탐색':'광주 탐색';
+  const nameSwitcher=()=>{switcher.textContent=battle?say(exploreName()):'ARGOS 투입';};
+  addEventListener('lq:language',nameSwitcher);
   if(chrome){
     trail.querySelector('.place-close').hidden=false;
     switcher.hidden=false;
@@ -524,7 +527,7 @@ export function startMappedExplorer(configuration, boot) {
       host.dataset.revision=data.manifest.revision;
       if(!keep)host.dataset.mode=next;
       if(keep)previousView=old;
-      switcher.textContent=battle?exploreName():'ARGOS 투입';
+      nameSwitcher();
       if(!battle&&!boot?.looking)prefetch();
       overlay.hidden=true;
       if(boot?.choice)queueMicrotask(()=>acceptBoot(boot.choice));
@@ -722,7 +725,7 @@ export function startMappedExplorer(configuration, boot) {
         if(fromBoot)boot.leave();
         chrome.open(false);
         renderer.setBattle(next);
-        switcher.textContent=next?exploreName():'ARGOS 투입';
+        nameSwitcher();
         host.dataset.mode='3d';
         modeForControls('3d');
         if(!fromHistory&&!visits.pending)history.pushState(operation?{argosOperation:{...operation,fresh:false}}:null,'',location.pathname+nextAddress);

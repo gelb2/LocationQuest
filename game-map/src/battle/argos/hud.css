@@ -223,6 +223,7 @@ body[data-battle][data-device=phone] .talk-title { font-size: 8.5px; gap: 6px; }
 body[data-battle][data-device=phone] .talk-title u { width: 5px; height: 5px; }
 #battle-hud:has(#battle-command[data-paused]) #argos-talk { visibility: hidden; }
 #argos-archive .argos-preface { grid-column: 1 / -1; margin: 0; max-width: 62ch; color: #f3d9b8; word-break: keep-all; }
+#argos-archive .argos-preface:lang(ja) { word-break: normal; }
 #argos-archive .argos-preface[hidden] { display: none; }
 @media (width <= 520px) { #argos-archive .argos-sections { justify-content: space-between; gap: 8px; } }
 @media (height <= 460px) { #argos-archive .argos-preface { font-size: 11px; line-height: 1.4; } }

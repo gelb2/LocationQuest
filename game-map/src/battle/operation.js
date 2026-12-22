@@ -8,7 +8,7 @@ import { fitMap, mapPlaces } from './navigation-map-places.js';
 import { defaultOrigin, encodeStop, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
 import { battleStorage } from './storage.js';
 import { argosLine } from './copy/argos.js';
-import { languagePicker, openLanguage, placeName, relabel, say } from './copy/index.js';
+import { languagePicker, openLanguage, placeName, relabel, say, stopCount } from './copy/index.js';
 import './operation.css';
 
 const routeIds = ['short', 'middle', 'long', 'custom'];
@@ -289,7 +289,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     for (const [i, { button, detail, list }] of choices.entries()) {
       const stops = plans[i].stops, metres = rows?.[i]?.metres;
       button.setAttribute('aria-pressed', String(routeIds[i] === selected));
-      detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + say('{N}곳', { N: stops.length }) : say(rows || failed ? '경로 없음' : '계산 중');
+      detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중');
       list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
     }
     go.disabled = !Number.isFinite(rows?.[routeIds.indexOf(selected)]?.metres);

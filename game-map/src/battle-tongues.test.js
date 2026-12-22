@@ -49,14 +49,14 @@ test('외국어 판에는 한글이 없고 한국어 판에는 옛 영문 열쇠
 
 test('화면 코드가 부르는 문구는 세 언어에 모두 있다', () => {
   const folder = new URL('./battle/', import.meta.url), missing = [];
-  const files = [...readdirSync(folder).filter(name => name.endsWith('.js')).map(name => 'battle/' + name), 'battle/argos/hud.js', 'mapped/sound-settings.js', '../../game-mode/src/input/touch.js'];
+  const files = [...readdirSync(folder).filter(name => name.endsWith('.js')).map(name => 'battle/' + name), 'battle/argos/hud.js', 'mapped/sound-settings.js', 'mapped/timeline.js', '../../game-mode/src/input/touch.js'];
   for (const file of files) {
     const source = readFileSync(new URL('./' + file, import.meta.url), 'utf8');
-    for (const [, text] of source.matchAll(/(?:\bsay\(|\bdescribe\(\w+, |\blabel\('\w+', |data-say(?:-label)?=|\.say(?:Label)? = )['"]([^'"$]+)['"]/g)) {
+    for (const [, text] of source.matchAll(/(?:\bsay\(|\bword\(|\bdescribe\(\w+, |\blabel\('\w+', |data-say(?:-label)?=|\.say(?:Label)? = )['"]([^'"$]+)['"]/g)) {
       if (hangul.test(text) && !Object.hasOwn(en.ui, text)) missing.push(file + ': ' + text);
     }
   }
-  for (const text of ['짧은 길', '중간 길', '긴 길', '직접 짜기', '경유지', '출발점', '지금 자리', '목적지', '사격', '조종', '시점', '전부', '지상', '공중', '양용', '무기별', '직접', '자동', '초고도', '전면', '포수', ...rules.places.map(place => place.name)]) {
+  for (const text of ['짧은 길', '중간 길', '긴 길', '직접 짜기', '경유지', '출발점', '지금 자리', '목적지', '사격', '조종', '시점', '전부', '지상', '공중', '양용', '무기별', '직접', '자동', '초고도', '전면', '포수', '서울 탐색', '광주 탐색', '새벽', '아침', '낮', '오후', '저녁', '밤', '1분/초', '10분/초', '1시간/초', '4시간/초', ...rules.places.map(place => place.name)]) {
     if (!Object.hasOwn(en.ui, text)) missing.push(text);
   }
   assert.deepEqual(missing, []);

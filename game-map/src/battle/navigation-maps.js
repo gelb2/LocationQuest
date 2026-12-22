@@ -5,7 +5,7 @@ import { editStops, finalColor, routeDistance, withFinal } from './argos-plans.j
 import { fitMap, mapItinerary } from './navigation-map-places.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { tankMark } from './tank-mark.js';
-import { placeName, relabel, say } from './copy/index.js';
+import { placeName, relabel, say, stopCount } from './copy/index.js';
 
 const route = '#ffa24a', ground = '#171f1e', roads = '#75827a', river = '#304e56', blocks = '#343e39';
 const span = 600, miniSize = 336;
@@ -159,7 +159,7 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
     distance.before(panel);
     for (const plan of argos.plans) {
       const select = document.createElement('button'), title = document.createElement('span'), stats = document.createElement('small');
-      select.type = 'button'; title.dataset.say = plan.label; title.textContent = say(plan.label); stats.textContent = say('{N}곳', { N: plan.stops.length });
+      select.type = 'button'; title.dataset.say = plan.label; title.textContent = say(plan.label); stats.textContent = stopCount(plan.stops.length);
       select.append(title, stats); panel.append(select); planButtons.push({ plan, select, stats });
       select.addEventListener('click', () => {
         stops = remaining(plan.stops, plan.id); chosen = plan.id; editing = true;
@@ -178,10 +178,10 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
     const wanted = ++planRequest;
     for (const { plan, stats } of planButtons) {
       const pending = remaining(plan.stops, plan.id);
-      stats.textContent = say('{N}곳', { N: pending.length });
+      stats.textContent = stopCount(pending.length);
       nav.preview(pending, (_, length) => {
         if (wanted !== planRequest || !dialog.open) return;
-        stats.textContent = (Number.isFinite(length) ? routeDistance(length) + ' · ' : '') + say('{N}곳', { N: pending.length });
+        stats.textContent = (Number.isFinite(length) ? routeDistance(length) + ' · ' : '') + stopCount(pending.length);
       });
     }
   }
