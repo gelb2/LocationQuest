@@ -93,6 +93,7 @@ export function startMappedExplorer(configuration, boot) {
     switcher.hidden=false;
     switcher.onclick=()=>!battle&&city.id==='seoul'?planBattle():changeMode(!battle);
   }
+  let battleBroken=false;
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   const visits=modeHistory(()=>switching||planning||loading==='3d',restoreAddress,error=>console.error(error));
   window.addEventListener('pagehide',event=>{
@@ -525,6 +526,9 @@ export function startMappedExplorer(configuration, boot) {
       if(boot?.choice)queueMicrotask(()=>acceptBoot(boot.choice));
       if(candidate.flyingOver)await boot.ready(candidate);
       if(stale())return;
+      // '처음부터'는 방문 기록을 지우므로 한 번만 따른다. 나중에 새로 고치면 이어서 연다.
+      if(battle&&history.state?.argosOperation?.fresh)
+        history.replaceState({...history.state,argosOperation:{...history.state.argosOperation,fresh:false}},'');
       if(resumed&&(history.state?.mapRecovery||history.state?.argosCheckpoint)){
         const {mapRecovery,argosCheckpoint,...state}=history.state;
         history.replaceState(state,'');
@@ -686,6 +690,12 @@ export function startMappedExplorer(configuration, boot) {
         const {grid}=await indexed, [x,z]=operation.origin.at;
         center=centerOf([127,38],[x+grid.west-200000,z+600000-grid.north]);
       }
+      if(next&&battleBroken){
+        // 전차 부품은 한 번만 합칠 수 있고, 받지 못한 모듈도 이 페이지에서는 다시 받지 않는다. 고른 작전을 들고 새로 연다.
+        history.pushState(operation?{argosOperation:operation}:null,'',location.pathname+mapModeAddress(location.search,city.id,region.id,true,center));
+        location.reload();
+        return;
+      }
       if(next&&!renderer?.tiled){
         const first=renderer;
         await choose('3d',Boolean(first),center);
@@ -713,6 +723,7 @@ export function startMappedExplorer(configuration, boot) {
         if(!fromHistory&&!visits.pending)history.pushState(operation?{argosOperation:{...operation,fresh:false}}:null,'',location.pathname+nextAddress);
       },fromBoot);
     }catch(error){
+      battleBroken||=next;
       if(previousView){
         dispose(renderer);
         host.querySelector('.mode-staged')?.remove();
