@@ -423,8 +423,8 @@ export function wireRoads(world, worker, resumeWave) {
     for (let i = 0; i < 8; i++) spawnSprite({ pos: e.root.position, vel: _tmpSpray.set((Math.random() - .5) * 9, 1.5 + Math.random() * 2, (Math.random() - .5) * 9), color: 0x8a857e, size0: 1.6, size1: 6, life: 1.5, drag: .92, grav: .5, opacity: .5, useCloud: true });
   }
 
-  // 뒤로 처지거나 멀어진 적은 주포가 닿는 자리에 들 때까지 평소보다 35% 빠르게, 멈추지 않고 쫓아온다.
-  const chaseSpeed = 1.35, frontLimit = Math.cos(front);
+  // 뒤로 처지거나 멀어진 적은 주포가 닿는 자리에 들 때까지 평소의 세 배 속도로, 멈추지 않고 쫓아온다.
+  const chaseSpeed = 3, frontLimit = Math.cos(front);
   function pace(p) {
     const dx = p.x - tankRoot.position.x, dz = p.z - tankRoot.position.z, away = Math.hypot(dx, dz);
     if (away > FCS_SPECS.main.maxRange) return chaseSpeed;
@@ -433,7 +433,7 @@ export function wireRoads(world, worker, resumeWave) {
     return dx * Math.sin(yaw) + dz * Math.cos(yaw) < frontLimit * away ? chaseSpeed : 1;
   }
   field.moveEnemy = (e, dt, ts) => {
-    const p = e.root.position, tank = tankRoot.position, fast = pace(p);
+    const p = e.root.position, tank = tankRoot.position, fast = e.pace = pace(p);
     if (e.kind === 'air') {
       if (e.stationary) return 0;
       // 원본처럼 원을 돌되, 원을 원본 거리까지 좁히고 중심이 탱크를 따라간다. 지붕보다 8m 위를 지킨다.

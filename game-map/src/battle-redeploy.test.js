@@ -128,7 +128,7 @@ test('재투입을 반복해도 이전 무리와 그림자를 중복 제거하�
   }
 });
 
-test('주포가 닿지 않는 적만 35% 빠르게 쫓아온다', t => {
+test('주포가 닿지 않는 적만 세 배 속도로 쫓아온다', t => {
   scenario(t, 0, 0);
   Object.assign(field, { tick: 0, height: () => 0, near: () => [] });
   const shift = (x, z) => {
@@ -138,8 +138,8 @@ test('주포가 닿지 않는 적만 35% 빠르게 쫓아온다', t => {
     return [Math.hypot(e.anchorX - x, e.anchorZ - z), e.orbitAng].map(v => +v.toFixed(6));
   };
   assert.deepEqual(shift(0, 100), [4, .2], '앞에 있고 사거리 안');
-  assert.deepEqual(shift(0, -100), [5.4, .27], '뒤로 처짐');
-  assert.deepEqual(shift(0, 200), [5.4, .27], '사거리 밖');
+  assert.deepEqual(shift(0, -100), [12, .6], '뒤로 처짐');
+  assert.deepEqual(shift(0, 200), [12, .6], '사거리 밖');
   field.driven = () => true;
   assert.deepEqual(shift(0, -100), [4, .2], '직접 몰 때는 둘레 전체를 쏜다');
 });
