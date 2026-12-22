@@ -8,6 +8,7 @@ import { viaductSteps } from '../world-real/viaducts.js';
 import { drain } from '../world-real/steps.js';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { bindPiece, cutCollector, eachPiece, releaseCuts, soup } from './cut.js';
+import { battleWork } from './work.js';
 import { castLayer } from './host.js';
 import { cutRows, middle } from './strip-shape.js';
 
@@ -16,13 +17,18 @@ function build(group, strip, rows, from, mats, [x, y, z]) {
   const collector = cutCollector(), made = { ...strip, from, p: rows.map(({ l, r, y: top, left, right }) => [(l[0] - x) * 100, (l[1] - z) * 100, (r[0] - x) * 100, (r[1] - z) * 100, (top - y) * 100, left << 2 | right]) };
   withCutPoints(() => drain(viaductSteps(collector, { viaducts: { strips: [made], piers: [] }, surface: { water: [] }, elevation: { waterY: 0 } }, () => 1e4, mats)));
   group.position.set(x, y, z);
-  for (const source of collector.children) eachPiece(soup(source), source.material, undefined, mesh => {
-    mesh.name = source.name;
-    mesh.castShadow = source.castShadow;
-    mesh.receiveShadow = source.receiveShadow;
-    if (!mesh.castShadow) mesh.layers.disable(castLayer);
-    bindPiece(mesh, group);
-  });
+  const work = battleWork();
+  for (const source of collector.children) {
+    const mark = work.mark();
+    eachPiece(soup(source, undefined, undefined, work), source.material, undefined, mesh => {
+      mesh.name = source.name;
+      mesh.castShadow = source.castShadow;
+      mesh.receiveShadow = source.receiveShadow;
+      if (!mesh.castShadow) mesh.layers.disable(castLayer);
+      bindPiece(mesh, group);
+    });
+    work.rewind(mark);
+  }
   return group;
 }
 
