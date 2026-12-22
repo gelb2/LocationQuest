@@ -7,6 +7,7 @@ import { firstRatio } from '../game-map/src/battle/pace.js';
 import { kinds, liveLimit, waveLevel } from '../game-map/src/battle/waves.js';
 import { flightClock } from '../game-map/src/mapped/flight-clock.js';
 import { flightPeriod } from '../game-map/src/world-real/flyover.js';
+import { MAX_EFFECT_SOURCES } from '../game-mode/src/audio/polyphony.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 function value(source, pattern, name) {
@@ -68,10 +69,9 @@ const effects = sounds.filter(item => item.name !== 'LoFiBGM');
 const [types, variants] = value(battle, /효과음 (\d+)종과 변주 (\d+)개/u, '효과음 준비 수').map(Number);
 assert.equal(types, effects.length, '효과음 종류');
 assert.equal(variants, new Set(effects.flatMap(item => item.files)).size, '효과음 변주 파일');
-const [limitVoices] = value(library, /const MAX_VOICES_ALL = (\d+);/u, '동시 재생 수').map(Number);
 const [idle] = value(library, /const MAX_IDLE_CONTROLS = (\d+);/u, '대기 노드 수').map(Number);
-assert.equal(Number(value(battle, /짧은 효과음은 동시에 (\d+)개/u, '효과음 상한')[0]), limitVoices);
-assert.equal(Number(value(battle, /교체된 소리는 최대 (\d+)개/u, '감쇠 상한')[0]), limitVoices);
+assert.equal(Number(value(battle, /짧은 효과음은 동시에 (\d+)개/u, '효과음 상한')[0]), MAX_EFFECT_SOURCES);
+assert.equal(Number(value(battle, /교체된 소리는 최대 (\d+)개/u, '감쇠 상한')[0]), MAX_EFFECT_SOURCES);
 assert.equal(Number(value(battle, /조절 노드를 각각 (\d+)개/u, '재사용 노드 상한')[0]), idle);
 
 const blastPercent = source => value(source, /포성 버스에서 평소의 (\d+)%/u, '음악 중 포성 음량').map(Number)[0];
