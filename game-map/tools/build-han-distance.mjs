@@ -5,12 +5,15 @@ import sharp from 'sharp';
 import { tileOf } from '../src/mapped/tile-index.js';
 import { tileManifest } from '../src/mapped/load-tiles.js';
 import { containsPoint } from '../src/mapped/polygon-coverage.js';
+import { deckKey } from '../src/mapped/bridge-grade.js';
 import { settleWideWater, wideLevels } from '../src/mapped/water-level.js';
 
 const root = new URL('../public/cities/seoul/', import.meta.url);
 const index = JSON.parse(readFileSync(new URL('tiles/index.json', root)));
 const { size } = index.grid, half = size / 2, segments = 12, pixel = 6;
 const han = 'streams/water/434';
+// 가까운 조각과 같은 상판을 같은 높이로 그린다(tools/geography/bridge-decks.mjs).
+const settled = JSON.parse(readFileSync(new URL('../src/world-real/bridges.json', import.meta.url)));
 const water = [], bridges = new Map(), paths = [];
 const bank = [Infinity, Infinity, -Infinity, -Infinity];
 function layer(id, name) {
@@ -42,10 +45,12 @@ for (const id of Object.keys(index.tiles)) {
     }
     paths.push(rings.map(ring => 'M' + ring.map(([x, z]) => `${(mx + x).toFixed(1)},${(mz + z).toFixed(1)}`).join('L') + 'Z').join(' '));
   }
+  const { drop = [], level: levels = {} } = settled[id] ?? {};
   for (const bridge of layer(id, 'mobility').bridges) {
+    if (drop.includes(deckKey(bridge))) continue;
     if (!bridge.crossesWater || bridge.stones || bridge.widthM < 5 || !bridge.ring || !Number.isFinite(bridge.deckY)) continue;
     if (!bridge.ring.some(([x, z]) => Math.abs(x) <= half && Math.abs(z) <= half)) continue;
-    const piece = [col, row, bridge.deckY, [bridge.ring, ...bridge.holes]];
+    const piece = [col, row, levels[deckKey(bridge)] ?? bridge.deckY, [bridge.ring, ...bridge.holes]];
     bridges.set(JSON.stringify(piece), piece);
   }
 }

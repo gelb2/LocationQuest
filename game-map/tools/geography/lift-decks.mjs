@@ -1,0 +1,179 @@
+// 정본: design/TERRAIN-DATA-CANON.md#고가도로와-다리
+// 부술 수 없는 큰 다리를, 밑을 지나는 간선도로로 전차가 다닐 수 있는 높이까지 올린다.
+import { containsPoint } from '../../src/mapped/polygon-coverage.js';
+import { edgeDistance } from '../../src/mapped/bridge-grade.js';
+import { sections } from '../../src/mapped/viaducts.js';
+
+/** 차도에서 상판 윗면까지: 전차 8.9m, 상판 두께 0.82m와 여유. */
+export const passing = 10;
+const most = 7.5, arterial = 4.5, spread = 150;
+// 서울교는 짧아서 올리면 옆의 노들로와 여의대로가 비탈에 묻힌다. 밑의 올림픽대로를 낮춘다.
+const kept = new Set(['bridges/603']);
+const smooth = t => t * t * (3 - 2 * t), gapOf = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** 상판 밑을 끝에서 끝까지 가로지르는 간선도로마다 가장 좁은 간격. 상판과 나란한 길은 그 다리의 진입로다. */
+function clearances(deck, roads, height) {
+  const out = [];
+  for (const { line, half } of roads) {
+    if (half < arterial) continue;
+    let run, outside = false;
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]], length = gapOf(a, b), pieces = Math.ceil(length / 2);
+      if (!pieces || Math.abs((b[0] - a[0]) * deck.axis[0] + (b[1] - a[1]) * deck.axis[1]) / length > .85) { run = undefined; outside = false; continue; }
+      for (let j = 0; j < pieces; j++) {
+        const p = [a[0] + (b[0] - a[0]) * j / pieces, a[1] + (b[1] - a[1]) * j / pieces];
+        if (containsPoint(deck, p)) { if (outside || run !== undefined) run = Math.min(run ?? Infinity, deck.y - height(p)); }
+        else { if (run !== undefined) out.push(run); run = undefined; outside = true; }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * `tiles`의 상판(`decks`)과 고가(`data.viaducts`)를 고친다. 닿아 있는 공식 상판은 함께 올리고, 이어진 고가는 150m에 걸쳐 원래 높이로 내린다.
+ * 조각마다 `own.level`(상판 높이)과 `own.rise`(고가 번호 → 단면마다 올린 값, cm)를 적는다.
+ */
+export function liftDecks(tiles, { height, lasting, whole, links, roofs }) {
+  const official = new Map(), lifted = new Map();
+  // 길 위를 가로지르는 고가 밑으로도 전차가 지나가야 한다.
+  const allowed = (id, rise) => Math.min(most, rise, Math.max(0, (roofs.get(id) ?? Infinity) - passing + .8));
+  for (const tile of tiles) for (const deck of tile.decks) if (deck.official) (official.get(deck.id) ?? official.set(deck.id, []).get(deck.id)).push({ tile, deck });
+  for (const [id, pieces] of official) {
+    if (kept.has(id) || !pieces.some(({ deck }) => lasting(deck) && !/철교|철도/.test(deck.name ?? ''))) continue;
+    const lows = pieces.flatMap(({ tile, deck }) => clearances(deck, tile.roads, height)).filter(gap => gap > 2.2);
+    const rise = allowed(id, passing - Math.min(...lows, passing));
+    if (rise > .5) lifted.set(id, rise);
+  }
+  const near = (a, b) => a.box[0] <= b.box[2] && a.box[2] >= b.box[0] && a.box[1] <= b.box[3] && a.box[3] >= b.box[1]
+    && (a.ring.some(([x, z]) => containsPoint(b, [x, z]) || edgeDistance(b, x, z) < 2) || b.ring.some(([x, z]) => containsPoint(a, [x, z])));
+  const queue = [...lifted.keys()];
+  while (queue.length) {
+    const id = queue.pop(), rise = lifted.get(id);
+    for (const [other, pieces] of official) {
+      if (other === id || kept.has(other) || (lifted.get(other) ?? 0) >= rise) continue;
+      const linked = links.some(({ deck, next }) => !next.strip && (deck.id === id && next.id === other || deck.id === other && next.id === id));
+      const touches = linked || pieces.some(({ deck }) => !/철교|철도/.test(deck.name ?? '') && official.get(id).some(mine => Math.abs(mine.deck.y - deck.y) < 2 && near(mine.deck, deck)));
+      const share = touches ? allowed(other, rise) : 0;
+      if (share > .5 && share > (lifted.get(other) ?? 0)) { lifted.set(other, share); queue.push(other); }
+    }
+  }
+
+  const strips = tiles.flatMap(tile => (tile.data.viaducts?.strips ?? []).map((strip, index) => {
+    const rows = sections(strip).map(({ l, r, y }) => { const a = tile.out(l), b = tile.out(r); return { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], y }; });
+    return { tile, index, rows, name: strip.name ?? strip.kind };
+  })), joins = [], reached = new Set(), work = [];
+  const decks = [...lifted].flatMap(([id, rise]) => official.get(id).map(({ deck }) => ({ deck, rise })));
+  for (const strip of strips) for (const { p, y } of strip.rows) for (const { deck, rise } of decks) {
+    if (p[0] < deck.box[0] || p[0] > deck.box[2] || p[1] < deck.box[1] || p[1] > deck.box[3] || Math.abs(y - deck.y) > 1.7) continue;
+    if (!containsPoint(deck, p) && edgeDistance(deck, ...p) > 4) continue;
+    joins.push({ p, rise });
+    if (!reached.has(strip)) { reached.add(strip); work.push(strip); }
+  }
+  for (const { deck, next, p } of links) if (next.strip && lifted.has(deck.id)) for (const strip of strips) if (strip.rows.some(row => gapOf(row.p, p) < 30 && Math.abs(row.y - next.y) < 1.5)) {
+    joins.push({ p, rise: lifted.get(deck.id) });
+    if (!reached.has(strip)) { reached.add(strip); work.push(strip); }
+  }
+  const ends = strip => [strip.rows[0], strip.rows.at(-1)];
+  while (work.length) {
+    const strip = work.pop();
+    for (const other of strips) if (!reached.has(other) && ends(strip).some(a => other.rows.some(b => gapOf(a.p, b.p) < 4 && Math.abs(a.y - b.y) < 1.5)) ) { reached.add(other); work.push(other); }
+  }
+  const landings = [...reached].flatMap(ends).filter(({ p, y }) => { const ground = height(p); return ground !== undefined && y - ground < 1.2; }).map(({ p }) => p);
+  let raised = 0;
+  for (const { tile, index, rows } of reached) {
+    const own = rows.map(({ p }) => {
+      let best = 0;
+      const land = Math.min(...landings.map(end => gapOf(end, p)), Infinity);
+      for (const { p: at, rise } of joins) {
+        const away = gapOf(at, p), share = Math.min(1 - away / spread, land / (land + away || 1));
+        if (share > 0) best = Math.max(best, rise * smooth(Number.isNaN(share) ? 1 : share));
+      }
+      return Math.round(best * 100);
+    });
+    if (own.some(Boolean)) { (tile.own.rise ??= {})[index] = own; raised++; }
+  }
+  const report = [];
+  for (const [id, rise] of lifted) {
+    const row = whole.get(id), before = row.y;
+    row.y = Math.round((row.y + rise) * 100) / 100;
+    report.push([official.get(id)[0].deck.name ?? '이름 없음', id, +before.toFixed(1), +row.y.toFixed(1)]);
+    for (const { tile, deck } of official.get(id)) deck.y = tile.own.level[id] = row.y;
+  }
+  return { report, raised };
+}
+
+/**
+ * 올릴 수 없는 큰 다리(철교, 위로 고가가 지나는 다리) 밑의 간선도로를 완만하게 낮춘다. 길은 끝이 맞닿은 다음 차도로 이어 가며 10% 아래의 경사로 내렸다 올린다.
+ * 진입로와 같은 꼴의 줄(`{ half, points }`)로 돌려준다.
+ */
+export function dipRoads(tiles, { height, lasting }) {
+  const lines = tiles.flatMap(tile => tile.roads.filter(({ half }) => half >= arterial)), at = new Map(), key = (x, z) => x + ',' + z;
+  for (const road of lines) for (const p of [road.line[0], road.line.at(-1)]) {
+    const k = key(Math.floor(p[0] / 4), Math.floor(p[1] / 4));
+    (at.get(k) ?? at.set(k, []).get(k)).push(road);
+  }
+  /** `line`을 따라 `i`번째 토막에서 앞으로 `reach`m 까지 1m 간격의 점. */
+  function follow(road, from, i, way, reach) {
+    const points = [];
+    let last = from, next = i, line = road.line, own = road, dir = way, seen = new Set([road]);
+    while (points.length < reach) {
+      const to = line[next];
+      if (!to) {
+        const x = Math.floor(last[0] / 4), z = Math.floor(last[1] / 4), back = points.at(-9) ?? from, heading = Math.atan2(last[1] - back[1], last[0] - back[0]);
+        let best, least = .6;
+        for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const other of at.get(key(x + u, z + v)) ?? []) if (!seen.has(other)) for (const step of [1, -1]) {
+          const path = other.line, start = step === 1 ? 0 : path.length - 1;
+          if (gapOf(path[start], last) > 3) continue;
+          const turn = Math.abs(Math.atan2(Math.sin(Math.atan2(path[start + step][1] - path[start][1], path[start + step][0] - path[start][0]) - heading), Math.cos(Math.atan2(path[start + step][1] - path[start][1], path[start + step][0] - path[start][0]) - heading)));
+          if (turn < least) { least = turn; best = { other, step, start }; }
+        }
+        if (!best) break;
+        own = best.other; seen.add(own); line = own.line; dir = best.step; next = best.start + dir;
+        continue;
+      }
+      const length = gapOf(last, to), pieces = Math.max(1, Math.round(length));
+      for (let j = 1; j <= pieces && points.length < reach; j++) points.push([last[0] + (to[0] - last[0]) * j / pieces, last[1] + (to[1] - last[1]) * j / pieces]);
+      last = to; next += dir;
+    }
+    return points;
+  }
+  const out = [], seen = new Set();
+  for (const tile of tiles) for (const deck of tile.decks) if (deck.official && lasting(deck)) for (const road of tile.roads) {
+    if (road.half < arterial) continue;
+    // 상판 밑에 이어서 놓인 점들이 한 구간이다. 꺾인 점이 다리 밑에 있어도 한 번만 낮춘다.
+    const runs = [];
+    let run;
+    for (let i = 1; i < road.line.length; i++) {
+      const [a, b] = [road.line[i - 1], road.line[i]], length = gapOf(a, b), pieces = Math.ceil(length);
+      if (!pieces) continue;
+      const along = Math.abs((b[0] - a[0]) * deck.axis[0] + (b[1] - a[1]) * deck.axis[1]) / length > .85;
+      for (let j = i === 1 ? 0 : 1; j <= pieces; j++) {
+        const p = [a[0] + (b[0] - a[0]) * j / pieces, a[1] + (b[1] - a[1]) * j / pieces];
+        if (along || !containsPoint(deck, p)) { run = undefined; continue; }
+        if (!run) runs.push(run = { spots: [], deep: 0 });
+        run.spots.push({ p, i });
+        const gap = deck.y - height(p);
+        if (gap > 2.2 && passing - gap > .8) run.deep = Math.max(run.deep, passing - gap);
+      }
+    }
+    for (const { spots, deep } of runs) {
+      if (!deep) continue;
+      const { p: middle, i } = spots[spots.length >> 1], first = spots[0].p, final = spots.at(-1).p;
+      const id = key(Math.round(middle[0] / 6), Math.round(middle[1] / 6));
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const flat = Math.ceil(gapOf(first, final) / 2) + 6, reach = flat + Math.ceil(deep * 1.5 / .1);
+      const ahead = follow(road, middle, i, 1, reach), behind = follow(road, middle, i - 1, -1, reach), floor = Math.max(deck.y - passing, (tile.data.elevation.waterY ?? -Infinity) - 2);
+      const side = path => path.filter((_, j) => (j + 1) % 4 === 0 || j === path.length - 1).map(p => {
+        const away = gapOf(p, middle), ground = height(p);
+        // 길이 먼저 끊기면 그 자리에서 원래 높이가 되게 줄인다.
+        const t = Math.max(0, Math.min(1, (away - flat) / Math.max(1, Math.min(reach, gapOf(path.at(-1), middle)) - flat)));
+        return ground === undefined ? undefined : [...p, Math.min(ground, floor) * (1 - smooth(t)) + ground * smooth(t)];
+      }).filter(Boolean);
+      const points = [...side(behind).reverse(), [...middle, floor], ...side(ahead)];
+      if (points.length > 6) out.push({ half: road.half + .8, points, deep, name: deck.name });
+    }
+  }
+  return out;
+}

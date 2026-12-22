@@ -4,7 +4,8 @@ import { railAt, railPieces, sleepers } from '../mapped/rail-lines.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { recordedWorks } from '../mapped/record-cover.js';
 import { recordsOf } from '../mapped/street-records-of.js';
-import { areaIndex } from '../mapped/area-index.js';
+import { areaIndex, boxOf } from '../mapped/area-index.js';
+import { edgeDistance } from '../mapped/bridge-grade.js';
 import { Parts, partsMaterial } from './parts.js';
 import { GeometryBatch } from './geometry.js';
 import { bytes, colorBytes, halves } from './small-attributes.js';
@@ -42,20 +43,22 @@ function riverCrossing(data, rails) {
   return { y, over: (x, z) => Boolean(wet(x, z)), crossing, high };
 }
 
-/** The level the ballast lies at: the ground evened out over 16 m, never under it. On a bridge that carries the rails it is the deck. */
-function bedLevel(data, rails, ground, river) {
-  const deckAt = areaIndex(data.mobility.bridges), known = new Map();
-  const carries = deck => {
-    if (known.has(deck)) return known.get(deck);
-    // A deck carries the rails when they run the way it does. One that crosses them is a street over the railway.
+/** 선로를 받치는 상판을 찾는 함수. 자갈은 좁은 상판 밖으로도 나가므로 4.5m 밖까지 그 상판의 것으로 본다. */
+function railDecks(data, rails) {
+  // A deck carries the rails when they run the way it does. One that crosses them is a street over the railway.
+  const decks = data.mobility.bridges.filter(deck => {
+    if (deck.deckY === undefined) return false;
     const box = boxAround(deck.ring), [long] = box.size[0] >= box.size[1] ? box.axes : box.axes.toReversed(), dir = railAt(rails, ...deck.point).dir ?? railAt(rails, ...box.middle).dir;
-    const yes = Boolean(dir) && Math.abs(dir[0] * long[0] + dir[1] * long[1]) > .85;
-    known.set(deck, yes);
-    return yes;
-  };
+    return Boolean(dir) && Math.abs(dir[0] * long[0] + dir[1] * long[1]) > .85;
+  }).map(deck => ({ deck, box: boxOf(deck, 4.5) }));
+  return (x, z) => decks.find(({ deck, box: [west, north, east, south] }) => x >= west && x <= east && z >= north && z <= south && (containsPoint(deck, [x, z]) || edgeDistance(deck, x, z) < 4.5))?.deck;
+}
+
+/** The level the ballast lies at: the ground evened out over 16 m, never under it. On a bridge that carries the rails it is the deck. */
+function bedLevel(carrier, ground, river) {
   return (x, z) => {
-    const deck = deckAt(x, z), here = ground(x, z);
-    if (deck?.deckY !== undefined && carries(deck)) return Math.max(deck.deckY, here) + lift;
+    const deck = carrier(x, z), here = ground(x, z);
+    if (deck) return Math.max(deck.deckY, here) + lift;
     const above = river?.y(x, z);
     if (above) return Math.max(here, here + (above[0] - here) * (1 - above[1] / 165)) + lift;
     let sum = 0;
@@ -97,13 +100,16 @@ function bedMaterial(detail) {
 export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
   const records = recordsOf(data), rails = railPieces(records), tally = { records: records.filter(row => row.role === 'rail_line').length, rails, bed: undefined };
   if (!rails.pieces.length) return tally;
-  const river = riverCrossing(data, rails), level = bedLevel(data, rails, ground, river), pitch = 3, side = Math.ceil((half * 2) / pitch) + 1, away = new Map();
+  const river = riverCrossing(data, rails), carrier = railDecks(data, rails), level = bedLevel(carrier, ground, river), pitch = 3, side = Math.ceil((half * 2) / pitch) + 1, away = new Map();
   yield;
   // Every face turns up to the sky, whichever way its corners came.
   const face = (a, b, c) => {
     const [ax, az, bx, bz, cx, cz] = [a, b, c].flatMap(at => [position[at * 3], position[at * 3 + 2]]), up = (bz - az) * (cx - ax) - (bx - ax) * (cz - az) > 0;
     index.push(a, up ? b : c, up ? c : b);
   };
+  // 상판이나 차도 위, 큰 강을 건너 내려오는 구간에서 높이 뜬 선로는 둑이 아니라 다리다. 밑의 길을 막지 않는다.
+  const streetAt = areaIndex(data.street.roadSurfaces ?? []);
+  const spans = (x, z, fx, fz) => level(x, z) - ground(fx, fz) > 4 && Boolean(river?.y(x, z) || carrier(x, z) || streetAt(fx, fz));
   const touched = new Set();
   for (const { x, z } of rails.pieces) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
   const position = [], track = [], index = [], points = new Map();
@@ -132,6 +138,9 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
         edge.push([name, x, z, here < 0]);
       }
     });
+    // 다리 위 선로와 땅 위 옆 선로의 자갈은 한 장으로 잇지 않는다.
+    const levels = ring.map(at => position[at * 3 + 1]);
+    if (Math.max(...levels) - Math.min(...levels) > 4) continue;
     for (let at = 2; at < ring.length; at++) face(ring[0], ring[at], ring[at - 1]);
     // The shoulder of the ballast slopes down to the ground, a metre out.
     if (edge.length === 4 && !edge[0][3]) edge.push(edge.shift());
@@ -141,7 +150,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
         const dz = value(Math.round((x + half) / pitch), Math.min(side - 1, Math.round((z + half) / pitch) + 1)) - value(Math.round((x + half) / pitch), Math.max(0, Math.round((z + half) / pitch) - 1)), size = Math.hypot(dx, dz) || 1;
         // Over the river the side is the bridge's girder, not a bank.
         const [fx, fz] = [x + dx / size, z + dz / size];
-        return corner(name + 'foot', fx, fz, river?.over(fx, fz) ? level(fx, fz) - 2.6 : ground(fx, fz) - .15);
+        return corner(name + 'foot', fx, fz, river?.over(fx, fz) ? level(fx, fz) - 2.6 : spans(x, z, fx, fz) ? level(x, z) - 2.6 : ground(fx, fz) - .15);
       };
       const [p, q] = [edge[at], edge[at + 1]], [a, b] = [corner(p[0]), corner(q[0])], [c, d] = [foot(q), foot(p)];
       face(a, b, c); face(a, c, d);
@@ -191,6 +200,24 @@ export function* railBedSteps(group, data, { ground, detail, half = 480 }) {
       if (!here.length) continue;
       const x = here.reduce((sum, piece) => sum + piece.x, 0) / here.length, z = here.reduce((sum, piece) => sum + piece.z, 0) / here.length, turn = [0, Math.atan2(ux, uz), 0];
       piers.box([13, 1.6, 3.2], [x, high - 3, z], '#b3b0a6', { turn, rough: .9 }).box([9.5, high - 3.6 - low, 2.2], [x, (high - 3.6 + low) / 2, z], '#a6a39a', { turn, rough: .9 });
+    }
+    // 강가에서 땅 위로 이어지는 구간은 나란한 선로 묶음마다 30m 간격으로, 차도를 피해 세운다.
+    const rows = new Map();
+    for (const piece of rails.pieces) {
+      const { x, z } = piece, row = Math.round(along(piece) / 30);
+      if (Math.abs(along(piece) - row * 30) > 1.5 || river.over(x, z) || !river.y(x, z) || level(x, z) - ground(x, z) < 5) continue;
+      (rows.get(row) ?? rows.set(row, []).get(row)).push([z * ux - x * uz, x, z]);
+    }
+    for (const row of rows.values()) {
+      row.sort((a, b) => a[0] - b[0]);
+      for (let first = 0, at = 1; at <= row.length; at++) {
+        if (at < row.length && row[at][0] - row[at - 1][0] < 7) continue;
+        const group = row.slice(first, at), wide = group.at(-1)[0] - group[0][0] + 3, x = group.reduce((sum, item) => sum + item[1], 0) / group.length, z = group.reduce((sum, item) => sum + item[2], 0) / group.length;
+        first = at;
+        if ([-.5, -.25, 0, .25, .5].some(part => streetAt(x - uz * wide * part, z + ux * wide * part))) continue;
+        const top = level(x, z) - 2.4, foot = ground(x, z) - 1;
+        piers.box([wide, top - foot, 1.8], [x, (top + foot) / 2, z], '#a6a39a', { turn: [0, Math.atan2(ux, uz), 0], rough: .9 });
+      }
     }
     const mesh = new THREE.Mesh(piers.build(), partsMaterial('Rail bridge piers', detail, [0, -1000, 0]));
     mesh.name = 'Rail bridge piers';

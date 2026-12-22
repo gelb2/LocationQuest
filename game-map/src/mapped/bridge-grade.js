@@ -59,29 +59,31 @@ function hannamApproaches({ mobility }) {
 /** 상판의 자료 번호. 국토지리정보원 교량 면은 `id`에만 있다. */
 export const deckKey = deck => deck.sourceId ?? deck.id;
 
-/** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 조각마다 다른 높이를 맞추고, 진입로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
-export function withBridges(data, { drop = [], level = {}, ramps = [] } = {}) {
+/** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 높이를 맞추고, 올린 다리에 이어진 고가를 함께 올리고, 진입로와 올리지 못한 다리 밑으로 낮춘 도로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
+export function withBridges(data, { drop = [], level = {}, rise, ramps = [], dips = [] } = {}) {
   const settle = decks => decks.filter(deck => !drop.includes(deckKey(deck))).map(deck => level[deckKey(deck)] === undefined ? deck : { ...deck, deckY: level[deckKey(deck)] });
   data.mobility.bridges = settle(data.mobility.bridges);
   if (data.edge?.bridges) data.edge.bridges = settle(data.edge.bridges);
+  if (rise) data.viaducts = { ...data.viaducts, strips: data.viaducts.strips.map((strip, index) => rise[index] ? { ...strip, p: strip.p.map((row, at) => row.with(4, row[4] + rise[index][at])) } : strip) };
   data.ramps = ramps;
+  data.dips = dips;
   return data;
 }
 
 /** 미리 구운 진입로(tools/geography/bridge-decks.mjs): `[반폭, x, z, 높이, …]`(cm). 거리 자료가 없는 도로와 좁은 다리도 상판 높이로 잇는다. */
-function bakedRamps(rows = []) {
+function bakedRamps(rows = [], most = shoulder, slant = 1.3) {
   return rows.map(([wide, ...rest]) => {
     const path = [];
     for (let i = 0; i < rest.length; i += 3) path.push(rest[i] / 100, rest[i + 1] / 100, rest[i + 2] / 100);
-    const xs = path.filter((_, i) => i % 3 === 0), zs = path.filter((_, i) => i % 3 === 1), half = wide / 100, far = half + shoulder;
-    return { half, path, box: [Math.min(...xs) - far, Math.min(...zs) - far, Math.max(...xs) + far, Math.max(...zs) + far] };
+    const xs = path.filter((_, i) => i % 3 === 0), zs = path.filter((_, i) => i % 3 === 1), half = wide / 100, far = half + most;
+    return { half, path, most, slant, box: [Math.min(...xs) - far, Math.min(...zs) - far, Math.max(...xs) + far, Math.max(...zs) + far] };
   });
 }
 
-/** 진입로가 겹치는 자리는 가까운 정도로 섞는다. 전투 중 매 프레임 부르므로 배열을 만들지 않는다. */
-function overRamps(ramps, x, z, height) {
+/** 진입로가 겹치는 자리는 가까운 정도로 섞는다. `sink`이면 땅을 낮추기만 한다. 전투 중 매 프레임 부르므로 배열을 만들지 않는다. */
+function overRamps(ramps, x, z, height, sink = false) {
   let sum = 0, total = 0, most = 0;
-  for (const { half, path, box } of ramps) {
+  for (const { half, path, box, most: reach, slant } of ramps) {
     if (x < box[0] || x > box[2] || z < box[1] || z > box[3]) continue;
     let nearest = Infinity, level = 0;
     for (let i = 3; i < path.length; i += 3) {
@@ -92,7 +94,8 @@ function overRamps(ramps, x, z, height) {
       const away = Math.hypot(x - ax - t * dx, z - az - t * dz);
       if (away < nearest) { nearest = away; level = path[i - 1] + (path[i + 2] - path[i - 1]) * t; }
     }
-    const slope = Math.min(shoulder, 1.5 + Math.abs(level - height) * 1.3), weight = 1 - smooth((nearest - half) / slope);
+    if (sink && level > height) level = height;
+    const slope = Math.min(reach, 1.5 + Math.abs(level - height) * slant), weight = 1 - smooth((nearest - half) / slope);
     if (!(weight > 0)) continue;
     sum += level * weight; total += weight; most = Math.max(most, weight);
   }
@@ -101,7 +104,7 @@ function overRamps(ramps, x, z, height) {
 
 /** Every recorded street climbs to the level of the bridge it leads onto. The contours alone let it sink towards the water. */
 export function bridgeGrade(data) {
-  const { mobility, street, surface } = data, approaches = hannamApproaches(data), ramps = bakedRamps(data.ramps);
+  const { mobility, street, surface } = data, approaches = hannamApproaches(data), ramps = bakedRamps(data.ramps), dips = bakedRamps(data.dips, 30, 3.5);
   const decks = mobility.bridges.filter(deck => deck.role === 'official_deck_outline' && deck.widthM >= 8).map(deck => {
     // The edges without a rail meet a street.
     const rails = bridgeRails(deck, surface.water), middle = (a, b) => [a[0] + b[0], a[1] + b[1]].map(value => value.toFixed(1)).join();
@@ -112,7 +115,7 @@ export function bridgeGrade(data) {
   });
   const onStreet = areaIndex(street.roadSurfaces), around = [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]];
   return {
-    boxes: [...decks, ...approaches, ...ramps].map(({ box }) => box),
+    boxes: [...decks, ...approaches, ...ramps, ...dips].map(({ box }) => box),
     over: ground => (x, z) => {
       let height = ground(x, z);
       for (const { deck, ends, under: below, box: [west, north, east, south] } of decks) {
@@ -137,6 +140,7 @@ export function bridgeGrade(data) {
         const blend = smooth((along + rise) / rise) * smooth((past - along) / 6) * smooth((width - across) / 2.8);
         height = Math.max(height, height + (approach.height - height) * blend);
       }
+      if (dips.length) height = overRamps(dips, x, z, height, true);
       return ramps.length ? overRamps(ramps, x, z, height) : height;
     },
   };

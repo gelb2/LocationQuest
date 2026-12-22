@@ -10,8 +10,9 @@ import { GeometryBatch, addBatch } from './geometry.js';
 
 const wallStep = 1.2, pierSpacing = 8.5;
 
-/** A wall under each land end of a road bridge, set back from the edge, with a return at both sides. It holds the bank the street stands on. */
-function appendAbutments(batch, deck, ground, street, open) {
+/** A wall under each land end of a road bridge, set back from the edge, with a return at both sides. It holds the bank the street stands on.
+ * `meets`: 길이 상판과 같은 높이로 만나는 자리인지. 밑으로 지나는 길에는 벽을 세우지 않는다. */
+function appendAbutments(batch, deck, ground, street, open, meets) {
   const top = deck.deckY - deckThickness + .04, depth = 3.9;
   const panel = (p, q) => {
     const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -30,7 +31,7 @@ function appendAbutments(batch, deck, ground, street, open) {
     let standing = false;
     for (let step = 0; step <= count; step++) {
       const [p, q] = [step / count, (step + 1) / count].map(t => [ax + (bx - ax) * t, az + (bz - az) * t]);
-      const holds = step < count && street(...move(p, -.8)) && street(...move(q, -.8)) && !open(move(p, depth)) && !open(move(q, depth));
+      const holds = step < count && street(...move(p, -.8)) && street(...move(q, -.8)) && meets(move(p, -.8)) && meets(move(q, -.8)) && !open(move(p, depth)) && !open(move(q, depth));
       if (holds) panel(move(p, depth), move(q, depth));
       if (holds !== standing) panel(p, move(p, depth));
       standing = holds;
@@ -152,7 +153,7 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
     yield;
     const site = sites.find(item => item.deck === deck), open = point => onPath(point) || inWater(point);
     if (site) appendEnds(walls, site, ground, onPath, inWater);
-    else appendAbutments(walls, deck, ground, street, open);
+    else appendAbutments(walls, deck, ground, street, open, ([x, z]) => !data.ramps || deck.deckY - ground(x, z) < 2.5);
     const rows = deck.crossesWater ? pierRows(deck, water, onPath, site?.spans) : [];
     if (rows.length || !data.ramps) stand(deck, rows);
     else stand(deck, plainPiers(deck, airUnder(deck), blocked));

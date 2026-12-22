@@ -8,36 +8,13 @@ import { sections } from '../src/mapped/viaducts.js';
 import { walkingNetwork } from '../src/mapped/walking-route.js';
 import { roadIsFootpath } from '../src/mapped/road-roles.js';
 import { encodeRoads } from '../src/battle/navigation-data.js';
+import { deckLine } from './deck-line.mjs';
 import { river } from '../src/battle/han.js';
 import { isLasting } from '../src/battle/strip-shape.js';
 import argos from '../src/battle/argos-places.json' with { type: 'json' };
 
 const root = new URL('../public/', import.meta.url);
 const read = url => JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(url.href + '.gz'))));
-
-// Official bridge outlines have no centreline. Sample the midpoint of their cross-sections.
-function deckLine({ ring }) {
-  let dx = 0, dz = 0, best = 0;
-  for (let i = 1; i < ring.length; i++) {
-    const x = ring[i][0] - ring[i - 1][0], z = ring[i][1] - ring[i - 1][1], length = Math.hypot(x, z);
-    if (length > best) { dx = x / length; dz = z / length; best = length; }
-  }
-  if (!best) return [];
-  const sides = ring.map(([x, z]) => [x * dx + z * dz, -x * dz + z * dx]);
-  const low = Math.min(...sides.map(p => p[0])), high = Math.max(...sides.map(p => p[0]));
-  const line = [], count = Math.max(1, Math.ceil((high - low) / 22));
-  for (let i = 0; i <= count; i++) {
-    const x = low + .1 + (high - low - .2) * i / count, cuts = [];
-    for (let j = 1; j < sides.length; j++) {
-      const [a, u] = sides[j - 1], [b, v] = sides[j];
-      if ((a < x) !== (b < x)) cuts.push(u + (v - u) * (x - a) / (b - a));
-    }
-    if (cuts.length < 2) continue;
-    const z = (Math.min(...cuts) + Math.max(...cuts)) / 2;
-    line.push([x * dx - z * dz, x * dz + z * dx]);
-  }
-  return line;
-}
 
 for (const city of ['gwangju', 'seoul']) {
   const base = city === 'seoul' ? new URL('cities/seoul/', root) : root;
