@@ -23,6 +23,7 @@ export function ruinView(tank, intersects) {
   return {
     aim, protectedAt, protectedBuilding,
     get aimed() { return aimed; },
+    inSight: ball => !aimed || sight.intersectsSphere(ball),
     visibleChunk(mesh) {
       sphere.center.copy(mesh.position);
       sphere.radius = Math.max(mesh.scale.x, mesh.scale.y, mesh.scale.z) * 2;

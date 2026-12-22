@@ -20,7 +20,8 @@ import { drain } from '../world-real/steps.js';
 import { hooks } from './hooks.js';
 import { twin } from './merge.js';
 import { batches } from './scene.js';
-import { bindPiece, clip, cutCollector, cutSource, cutCounts, giveBack, mountPieces, eachPiece, releaseCuts, soup } from './cut.js';
+import { bindPiece, clip, clipEach, cutCollector, cutSource, cutCounts, cutEvictions, giveBack, mountPieces, eachPiece, releaseCuts, soup, watchCuts } from './cut.js';
+import { battleWork } from './work.js';
 import { wireCrumble } from './crumble.js';
 import { brokenFloor, tornEdge, underside } from './torn.js';
 import { clearedKey, place, unplace } from './ground.js';
@@ -65,6 +66,20 @@ const pieceGeos = [1, 2, 3].map(bays => {
   return geometry;
 });
 const pieceGeo = width => pieceGeos[Math.min(2, Math.max(0, Math.round(width / 2.4) - 1))];
+
+// 건물 하나를 떼어 내는 동안 다시 쓰는 것. 지도의 함수가 만든 부품, 자르는 평면, 바닥판을 적는 묶음이다.
+const partStock = Array.from({ length: 64 }, () => ({ from: undefined, material: undefined })), partList = [];
+const levels = [], planes = [], under = [0, 1, 0, 0], over = [0, -1, 0, 0], halfOnly = [undefined], still = [0, 0, 0], shift = [0, 0, 0];
+const floorBatch = new GeometryBatch();
+const batchValues = [floorBatch.positions, floorBatch.normals, floorBatch.rimValues, floorBatch.skins, floorBatch.tints, floorBatch.trims, floorBatch.uvs];
+function emptyBatch() {
+  for (let i = 0; i < batchValues.length; i++) batchValues[i].length = 0;
+  floorBatch.low.fill(Infinity);
+  floorBatch.high.fill(-Infinity);
+  return floorBatch;
+}
+// 잔해 벽 한 칸의 꺾은 점 셋(거리, 높이)과 삼각형 둘의 모서리.
+const bend = new Float64Array(6), turnedAt = [0, 0];
 
 let trims;
 export function wireRuins(renderer, world) {
@@ -166,7 +181,8 @@ export function wireRuins(renderer, world) {
   function separate(b) {
     if (b.group) return;
     cutAt = field.clock;
-    const own = modelOf(b), { x, z, baseY, h, item, tile } = b, [ox, oz] = tile.offset, shift = [ox - x, -baseY, oz - z], style = buildingStyle(item);
+    const own = modelOf(b), { x, z, baseY, h, item, tile } = b, ox = tile.offset[0], oz = tile.offset[1], style = buildingStyle(item);
+    shift[0] = ox - x; shift[1] = -baseY; shift[2] = oz - z;
     b.facadeMat = shards.get(mats.facades[style]);
     b.pieceGeo = pieceGeo;
     borrowFrame(b);
@@ -178,8 +194,23 @@ export function wireRuins(renderer, world) {
       assembleFoundations(made, [item], tile.terrainAt, mats.bridge);
       assembleBuildingDetails(made, { structures: { buildings: raised } }, new Set(), () => false);
     });
-    const parts = own ?? made.children.filter(mesh => mesh.isMesh).map(mesh => ({ from: soup(mesh, shift), material: mesh.name === 'Building trims' ? trims : mesh.material }));
-    const floor = storeys(item).height, count = h >= 60 ? 7 : h >= 40 ? 6 : h >= 26 ? 5 : h > 16 ? 4 : 2, levels = [-Infinity];
+    const work = battleWork(), mark = work.mark();
+    let parts = own;
+    if (!parts) {
+      parts = partList;
+      partList.length = 0;
+      for (let i = 0; i < made.children.length; i++) {
+        const mesh = made.children[i];
+        if (!mesh.isMesh) continue;
+        const part = partStock[partList.length];
+        part.from = soup(mesh, shift, undefined, work);
+        part.material = mesh.name === 'Building trims' ? trims : mesh.material;
+        partList.push(part);
+      }
+    }
+    const floor = storeys(item).height, count = h >= 60 ? 7 : h >= 40 ? 6 : h >= 26 ? 5 : h > 16 ? 4 : 2;
+    levels.length = 0;
+    levels.push(-Infinity);
     for (let t = 1; t < count; t++) { const level = t === 1 ? Math.max(1, Math.round(Math.min(4.2, h * .28) / floor)) * floor : Math.round((h / count * t) / floor) * floor; if (level > (levels.at(-1) === -Infinity ? 0 : levels.at(-1)) + .5 && level < h - .5) levels.push(level); }
     levels.push(Infinity);
     const local = { ring: b.ring.map(([px, pz]) => [px - x, pz - z]), holes: b.holes.map(hole => hole.map(([px, pz]) => [px - x, pz - z])) };
@@ -189,12 +220,16 @@ export function wireRuins(renderer, world) {
     const random = () => (state = state * 16807 % 2147483647) / 2147483647;
     // 깨진 단면은 무너지기 시작할 때 보인다(crumble.js). 떼어 내는 프레임이 길어지지 않게 한 프레임에 하나씩 만든다.
     // 윤곽보다 가는 탑(N서울타워)은 자료에 적힌 높이 위에서 슬래브를 만들지 않는다.
-    const tear = (grp, make, foot, level) => b.special && level > item.heightM + 1 || b.tears.push(() => eachPiece(make(), trims, [0, foot, 0], mesh => {
-      mesh.visible = b.state !== 'intact';
-      mesh.userData.torn = true;
-      bindPiece(mesh, grp);
-      field.layer(mesh);
-    }));
+    const tear = (grp, make, foot, level) => b.special && level > item.heightM + 1 || b.tears.push(() => {
+      const work = battleWork(), mark = work.mark();
+      eachPiece(make(work), trims, [0, foot, 0], mesh => {
+        mesh.visible = b.state !== 'intact';
+        mesh.userData.torn = true;
+        bindPiece(mesh, grp);
+        field.layer(mesh);
+      });
+      work.rewind(mark);
+    });
     b.tears = [];
     for (let t = 0; t + 1 < levels.length; t++) for (const half of halves) {
       const side = half ? (u, v) => u * half[0] + v * half[2] >= 0 : undefined;
@@ -204,24 +239,32 @@ export function wireRuins(renderer, world) {
       grp.position.set(0, foot, 0);
       grp.quaternion.identity();
       grp.scale.set(1, 1, 1);
-      for (const { from, material } of parts) {
-        eachPiece(clip(from, [...low > -Infinity ? [[0, 1, 0, low]] : [], ...high < Infinity ? [[0, -1, 0, -high]] : [], ...half ? [half] : []]), material, [0, foot, 0], mesh => {
+      grp.userData.house = b;
+      planes.length = 0;
+      if (low > -Infinity) { under[3] = low; planes.push(under); }
+      if (high < Infinity) { over[3] = -high; planes.push(over); }
+      if (half) planes.push(half);
+      still[1] = foot;
+      for (let i = 0; i < parts.length; i++) {
+        const { from, material } = parts[i];
+        clipEach(from, planes, work, part => eachPiece(part, material, still, mesh => {
           bindPiece(mesh, grp);
           world.cover?.add(mesh, true, b.tile, b.id);
-        });
+        }));
       }
       if (high < Infinity) {
         // 층이 갈라지면 보이는 슬래브 윗면.
-        tear(grp, () => { const slab = quiet(() => { const batch = new GeometryBatch(); batch.floor(local, (u, v) => high - .04 - .55 * Math.abs(Math.sin(u * 1.7 + v * .6) * Math.sin(v * 1.3 - u * .4 + b.yaw)), b.isTall ? 3 : 6); return cutSource(batch, mats.bridge); }); return brokenFloor(half ? clip(soup(slab), [half]) : soup(slab), random); }, foot, high);
-        tear(grp, () => tornEdge(local, high, 1, b.hue, random, floor, side), foot, high);
+        tear(grp, work => brokenFloor(slab(work, local, (u, v) => high - .04 - .55 * Math.abs(Math.sin(u * 1.7 + v * .6) * Math.sin(v * 1.3 - u * .4 + b.yaw)), b.isTall ? 3 : 6, half), random, work), foot, high);
+        tear(grp, work => tornEdge(local, high, 1, b.hue, random, floor, side, undefined, work), foot, high);
       }
       if (low > -Infinity) {
-        tear(grp, () => { const ceiling = quiet(() => { const batch = new GeometryBatch(); batch.floor(local, () => low + .06); return cutSource(batch, mats.bridge); }); return underside(half ? clip(soup(ceiling), [half]) : soup(ceiling)); }, foot, low);
-        tear(grp, () => tornEdge(local, low, -1, b.hue, random, floor, side), foot, low);
+        tear(grp, work => underside(slab(work, local, () => low + .06, undefined, half), work), foot, low);
+        tear(grp, work => tornEdge(local, low, -1, b.hue, random, floor, side, undefined, work), foot, low);
       }
       // 원본은 부서진 층의 재질을 회갈색 하나로 바꾼다. 지도의 건물은 그 건물의 벽을 그대로 둔다.
       b.tiers.push({ grp, far: half === halves[1], localY: foot, h: Math.min(h, high) - foot, origMats: [] });
     }
+    work.rewind(mark);
     field.wallCracks.open(b);
     if (b.damageStage >= 2) b.coreMesh.visible = true;
     if (b.leanAngle) b.pivot.quaternion.setFromAxisAngle(b.leanAxis, b.leanAngle);
@@ -230,6 +273,17 @@ export function wireRuins(renderer, world) {
     world.cover?.add(b.group, true, b.tile, b.id);
     field.separate.push(b);
     redraw();
+  }
+
+  /** 윤곽을 채운 바닥판을 작업 자리에 만든다. `half` 가 있으면 그쪽만 남긴다. */
+  function slab(work, local, height, spacing, half) {
+    const source = quiet(() => { const batch = emptyBatch(); batch.floor(local, height, spacing); return cutSource(batch, mats.bridge); });
+    const made = soup(source, undefined, undefined, work);
+    if (!half) return made;
+    halfOnly[0] = half;
+    const cut = clip(made, halfOnly, work);
+    if (!cut) throw new RangeError(`절단 작업 자리 부족 ${made.count}`);
+    return cut;
   }
 
   /** 지도가 따로 만든 모형이 선 건물이면 그 모형의 부품. 보통 건물이면 아무것도 주지 않는다. */
@@ -258,12 +312,13 @@ export function wireRuins(renderer, world) {
     const paint = districtPalette[buildingStyle(item)].facade;
     return hues.get(paint);
   }
+  const ahead = [], around = [];
   /** 45m 안에 든 모형은 부품을 미리 읽고, 달려가는 앞 14m 안의 건물 한 채는 미리 떼어 낸다. 닿거나 무너지는 순간에 하지 않는다. */
   function warm() {
     if (field.tick % 12) return;
     const { x, z } = tankRoot.position, way = Math.sign(late.steeringPolicy.linearVel), sin = Math.sin(tankRoot.rotation.y) * way, cos = Math.cos(tankRoot.rotation.y) * way;
-    if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5)) if (!b.isDeck && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; separate(b); return; }
-    for (const b of field.near(x, z, 45)) if (!b.isDeck && b.state === 'intact' && b.tile.state === 'built' && b.model === undefined && modelled(b)) { modelOf(b); return; }
+    if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; separate(b); return; }
+    for (const b of field.near(x, z, 45, around)) if (!b.isDeck && b.state === 'intact' && b.tile.state === 'built' && b.model === undefined && modelled(b)) { modelOf(b); return; }
   }
 
   /** 무너지는 순간: 가게 앞면·간판과 벽에 달린 것까지 지우고 기록에 남긴다. */
@@ -289,6 +344,7 @@ export function wireRuins(renderer, world) {
   // 제거한 Group과 Mesh의 UUID가 쓰던 난수 차례를 유지한다.
   function skipId() { for (let i = 0; i < 4; i++) Math.random(); }
   let groundParts;
+  const wallNames = ['position', 'normal', 'uv', 'rim'], at = [0, 0, 0];
   function clearRubble(b) {
     if (!b.rubbleMesh) return;
     const data = b.rubbleMesh.userData;
@@ -300,31 +356,50 @@ export function wireRuins(renderer, world) {
     const random = () => (state = state * 16807 % 2147483647) / 2147483647;
     skipId();
     const grp = b.floorState ??= { userData: { scraps: [], points: [], cuts: [] } };
-    const { item } = b, floor = storeys(item).height, area = Math.abs(b.ring.slice(1).reduce((sum, p, i) => sum + b.ring[i][0] * p[1] - p[0] * b.ring[i][1], 0)) / 2;
-    const at = [b.x, b.baseY, b.z], wall = { position: [], normal: [], uv: [], rim: [] };
-    const corner = (p, n, uv, rim) => { wall.position.push(...p); wall.normal.push(...n); wall.uv.push(...uv); wall.rim.push(...rim); };
-    for (let i = 1; i < b.ring.length; i++) {
-      const [ax, az] = b.ring[i - 1], [bx, bz] = b.ring[i], span = Math.hypot(bx - ax, bz - az);
+    const { item, ring } = b, floor = storeys(item).height;
+    let doubled = 0;
+    for (let i = 0; i + 1 < ring.length; i++) doubled = doubled + ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+    const area = Math.abs(doubled) / 2;
+    // 벽의 꼭짓점은 작업 자리에 바로 적는다.
+    const work = battleWork(), mark = work.mark(), wall = work.open();
+    for (const name of wallNames) wall[name] = work.buffers[name];
+    let next = wall.first;
+    for (let i = 1; i < ring.length; i++) {
+      const [ax, az] = ring[i - 1], [bx, bz] = ring[i], span = Math.hypot(bx - ax, bz - az);
       if (span < 1.2) continue;
-      const dx = (bx - ax) / span, dz = (bz - az) / span, normal = [dz, 0, -dx], bays = Math.max(1, Math.round(span / 2.4)), width = span / bays;
+      const dx = (bx - ax) / span, dz = (bz - az) / span, bays = Math.max(1, Math.round(span / 2.4)), width = span / bays;
       // 모서리는 높게, 가운데는 낮게 남는다.
       let height = floor * (.5 + random() * .9);
       for (let k = 0; k < bays; k++) {
-        const ends = Math.min(k, bays - 1 - k) === 0, next = random() < .26 && !ends ? .25 : floor * (ends ? .6 + random() * (b.isTall ? 1.5 : .7) : .25 + random() * (b.isTall ? 1.1 : .75));
-        const points = [[k * width, height], [(k + .34 + random() * .3) * width, next * (.6 + random() * .6)], [(k + 1) * width, next]];
-        for (let q = 1; q < points.length; q++) {
-          const [[u0, h0], [u1, h1]] = [points[q - 1], points[q]], spot = (u, y) => [ax + dx * u, b.baseY + y, az + dz * u], uv = (u, y) => [u / facadeGrid.width, y / floor / facadeGrid.rows], rim = (u, y) => [span - u, 3, .5];
-          const [p, r, s, t] = [[u0, -facadeSkirt], [u1, -facadeSkirt], [u1, h1], [u0, h0]];
-          for (const [u, y] of [p, t, s, p, s, r]) corner(spot(u, y), normal, uv(u, y), rim(u, y));
+        const ends = Math.min(k, bays - 1 - k) === 0, top = random() < .26 && !ends ? .25 : floor * (ends ? .6 + random() * (b.isTall ? 1.5 : .7) : .25 + random() * (b.isTall ? 1.1 : .75));
+        bend[0] = k * width; bend[1] = height;
+        bend[2] = (k + .34 + random() * .3) * width; bend[3] = top * (.6 + random() * .6);
+        bend[4] = (k + 1) * width; bend[5] = top;
+        for (let q = 2; q < 6; q += 2) {
+          const u0 = bend[q - 2], h0 = bend[q - 1], u1 = bend[q], h1 = bend[q + 1];
+          work.need(next - wall.first + 6);
+          const { position, normal, uv, rim } = work.buffers;
+          // 삼각형 둘: 왼쪽 아래, 왼쪽 위, 오른쪽 위 / 왼쪽 아래, 오른쪽 위, 오른쪽 아래.
+          for (let corner = 0; corner < 6; corner++, next++) {
+            const u = corner === 0 || corner === 1 || corner === 3 ? u0 : u1, y = corner === 0 || corner === 3 || corner === 5 ? -facadeSkirt : corner === 1 ? h0 : h1, to = next * 3;
+            position[to] = ax + dx * u; position[to + 1] = b.baseY + y; position[to + 2] = az + dz * u;
+            normal[to] = dz; normal[to + 1] = 0; normal[to + 2] = -dx;
+            uv[next * 2] = u / facadeGrid.width; uv[next * 2 + 1] = y / floor / facadeGrid.rows;
+            rim[to] = span - u; rim[to + 1] = 3; rim[to + 2] = .5;
+          }
         }
-        height = next;
+        height = top;
       }
     }
-    eachPiece({ count: wall.position.length / 3, position: new Float32Array(wall.position), normal: new Float32Array(wall.normal), uv: new Float32Array(wall.uv), rim: new Float32Array(wall.rim) }, mats.facades[buildingStyle(item)], at, walls => {
-      walls.position.set(...at);
+    const corners = next - wall.first;
+    work.seal(wall, corners);
+    at[0] = b.x; at[1] = b.baseY; at[2] = b.z;
+    eachPiece(wall, mats.facades[buildingStyle(item)], at, walls => {
+      walls.position.set(at[0], at[1], at[2]);
       bindPiece(walls, null, grp.userData);
     });
-    if (wall.position.length) skipId();
+    work.rewind(mark);
+    if (corners) skipId();
     const put = (geometry, mat, y, width, height, depth, tilt) => {
       for (let tries = 0; tries < 8; tries++) {
         const [x, z] = field.turned(b, (random() - .5) * b.w * .92, (random() - .5) * b.d * .92);
@@ -375,7 +450,7 @@ export function wireRuins(renderer, world) {
   const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본은 건물 18채라 제한이 없다.
   function drop(b) {
     if (b.tiers.length) field.wallCracks.leave(b);
-    for (const tier of b.tiers) { tier.grp.visible = false; giveBack(tier.grp); }
+    for (const tier of b.tiers) { tier.grp.visible = false; tier.grp.userData.house = null; giveBack(tier.grp); }
     if (b.frame?.owner === b) {
       returnLean(b);
       b.frame.group.visible = false;
@@ -390,7 +465,8 @@ export function wireRuins(renderer, world) {
   }
   Object.assign(field, {
     separate: [], rubble, setLean,
-    turned: (b, u, v) => { const cos = Math.cos(b.yaw), sin = Math.sin(b.yaw); return [b.x + u * cos + v * sin, b.z - u * sin + v * cos]; },
+    /** 건물 축의 점. 배열 하나를 계속 쓰므로 받은 곳에서 바로 읽는다. */
+    turned: (b, u, v) => { const cos = Math.cos(b.yaw), sin = Math.sin(b.yaw); turnedAt[0] = b.x + u * cos + v * sin; turnedAt[1] = b.z - u * sin + v * cos; return turnedAt; },
     // 기관포 몇 발로는 떼어 내지 않는다. 체력의 8% 가 깎일 때 층 묶음으로 바꾼다.
     beforeDamage: (b, dmg) => { if (!b.isDeck && !b.group && b.maxHp - b.hp + dmg > b.maxHp * .08) waiting.add(b); },
     /** 밀기 시작한 건물을 층 묶음으로 떼어 낸다. 따로 서야 떨린다. */
@@ -434,7 +510,12 @@ export function wireRuins(renderer, world) {
         if (!settled || protectedAt(x, z)) continue;
         if (!view.visibleChunk(mesh)) { fracturedChunks[i].recycle(); fracturedChunks.splice(i--, 1); }
       }
-      for (const b of [...field.separate]) if (b.state === 'ruined' && b.rubbleMesh) { if (b.ruinDrawn) drop(b); else b.ruinDrawn = true; } else if (b.state === 'intact' && !swapped.has(b) && !b.pushed && !b.bare && !b.targetLean && (!b.special || b.stood) && !protectedBuilding(b)) unpart(b);
+      // drop 은 지금 보는 건물만 목록에서 뺀다. 빠지면 같은 자리를 다시 본다.
+      for (let i = 0; i < field.separate.length; i++) {
+        const b = field.separate[i];
+        if (b.state === 'ruined' && b.rubbleMesh) { if (b.ruinDrawn) drop(b); else b.ruinDrawn = true; } else if (b.state === 'intact' && !swapped.has(b) && !b.pushed && !b.bare && !b.targetLean && (!b.special || b.stood) && !protectedBuilding(b)) unpart(b);
+        if (field.separate[i] !== b) i--;
+      }
     },
     restoreBuildings() {
       walls.clear();
@@ -522,6 +603,10 @@ export function wireRuins(renderer, world) {
       mountPieces(rubbleGroup, lifetime, mats.bridge);
       field.wallCracks.mount(rubbleGroup, lifetime);
       field.cutCounts = cutCounts;
+      field.cutEvictions = cutEvictions;
+      field.cutWorkCounts = () => battleWork().counts();
+      watchCuts(view.inSight);
+      lifetime.defer(() => watchCuts(null));
       field.cutPointCounts = cutPointCounts;
       const sites = 128;
       groundParts = field.groundParts = batches.rubblePool(sites * 150);

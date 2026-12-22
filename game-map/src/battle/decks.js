@@ -10,7 +10,8 @@ import { assembleBridges } from '../world-real/bridges.js';
 import { ownRail } from '../world-real/crossings.js';
 import { withCutPoints } from './cut-points.js';
 import { assembleRoadPaint } from '../world-real/roads.js';
-import { bindPiece, clip, cutCollector, eachPiece, soup } from './cut.js';
+import { bindPiece, clipEach, cutCollector, eachPiece, soup } from './cut.js';
+import { battleWork } from './work.js';
 import { gap, place, unplace } from './ground.js';
 import { isLasting, stripSpans } from './strip-shape.js';
 import { wireStrips } from './strips.js';
@@ -95,7 +96,8 @@ export function wireDecks(renderer, world) {
       assembleBridges(made, [deck], data.surface.water, mats, data.elevation.waterY, ownRail(data));
       assembleRoadPaint(made, { mobility: { roads: [], bridges: [deck] } }, () => deck.deckY, mats);
     });
-    const parts = made.children.filter(mesh => !mesh.material.transparent).map(mesh => ({ from: soup(mesh, [ox, 0, oz]), material: mesh.material }));
+    const work = battleWork(), mark = work.mark(), shift = [ox, 0, oz];
+    const parts = made.children.filter(mesh => !mesh.material.transparent).map(mesh => ({ from: soup(mesh, shift, undefined, work), material: mesh.material }));
     for (const b of spans) {
       const middle = (b.low + b.high) / 2, { dir } = b;
       b.halves = [[b.low, middle, 1], [middle, b.high, -1]].map(([from, to, inner]) => {
@@ -104,12 +106,13 @@ export function wireDecks(renderer, world) {
         const ps = ring.slice(0, -1), center = [0, 1].map(axis => ps.reduce((s, p) => s + p[axis], 0) / ps.length), half = { center, ring, holes: [], box: boxOf({ ring }), inner, half: (to - from) / 2 };
         const grp = strips.take(half);
         for (const part of parts) {
-          eachPiece(clip(part.from, [[dir[0], 0, dir[1], from - (from === spans[0].low ? 1 : 0)], [-dir[0], 0, -dir[1], -to - (to === spans.at(-1).high ? 1 : 0)]]), part.material, [center[0], deck.deckY, center[1]], mesh => bindPiece(mesh, grp));
+          clipEach(part.from, [[dir[0], 0, dir[1], from - (from === spans[0].low ? 1 : 0)], [-dir[0], 0, -dir[1], -to - (to === spans.at(-1).high ? 1 : 0)]], work, cut => eachPiece(cut, part.material, [center[0], deck.deckY, center[1]], mesh => bindPiece(mesh, grp)));
         }
         grp.position.set(center[0], deck.deckY, center[1]);
         return half;
       }).filter(Boolean);
     }
+    work.rewind(mark);
     hide(bridge);
   }
 

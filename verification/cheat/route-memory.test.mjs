@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inspectRoad, routeMemory, watchRoad } from './route-memory.mjs';
+import { inspectRoad, judgeMemory, routeMemory, watchRoad } from './route-memory.mjs';
 
 test('게임 시각만 흐를 때 현재 조각·18m 앞 조각·잔해를 보존한 자리와 실제 관찰 시각을 남긴다', async t => {
   const held = { id: '-16_8' }, current = { id: '-8_2', state: 'built' };
@@ -57,4 +57,21 @@ test('모니터 오류와 검사 전 상태는 미측정으로 남기고 기록 
   const failed = routeMemory(monitor, () => { throw Error('쓰기 실패'); });
   failed.start();
   await assert.rejects(failed.stop(), /쓰기 실패/);
+});
+
+const drive = web => web.map((mib, i) => ({ game: { driven: i * 900 }, pids: [{ role: 'web', footprintBytes: mib * 2 ** 20 }, { role: 'gpu', footprintBytes: 9e9 }] }));
+
+test('주행 중 계속 늘어나는 페이지 메모리를 실패로 적고 오르내리는 메모리는 통과시킨다', () => {
+  const steady = judgeMemory(drive(Array.from({ length: 40 }, (_, i) => 2600 + i % 5 * 200)));
+  assert.deepEqual(steady.problems, []);
+  // 2026-12-22 WebKit 짧은 길 기록과 같은 기울기
+  const grown = judgeMemory(drive(Array.from({ length: 44 }, (_, i) => 2921 + i * 140)));
+  assert.equal(grown.peakMiB, 8941);
+  assert.equal(grown.problems.length, 2);
+});
+
+test('출발 전 표본은 빼고, 측정하지 못한 주행을 통과로 적지 않는다', () => {
+  const loading = Array.from({ length: 30 }, () => ({ game: null, pids: [{ role: 'web', footprintBytes: 9e9 }] }));
+  assert.equal(judgeMemory([...loading, ...drive([2, 2, 2])]).problems.length, 1);
+  assert.deepEqual(judgeMemory([...loading, ...drive(Array(12).fill(2800))]).problems, []);
 });

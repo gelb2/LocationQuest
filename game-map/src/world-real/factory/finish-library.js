@@ -1,6 +1,7 @@
 // 마감 배열 불러오기(설계 6.2): bake-finishes.mjs가 구운 WebP를 읽어 색·데이터 배열 텍스처 둘과 때 마스크 하나로 묶는다.
 // 지도는 실행 중에 그리지 않고 미리 구운 파일을 읽는다. 알파 없는 세 장(color, data, extra)을 RGBA 두 배열로 합친다.
 import * as THREE from 'three';
+import { dropOnUpload } from '../../webgl-resources.js';
 
 async function pixels(url) {
   const response = await fetch(url);
@@ -28,14 +29,14 @@ export async function loadFinishLibrary(base = import.meta.env.BASE_URL + 'asset
     const texture = new THREE.DataArrayTexture(bytes, size, size, count);
     Object.assign(texture, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace });
     texture.needsUpdate = true;
-    return texture;
+    return dropOnUpload(texture);
   };
   const [g, ga] = await Promise.all([pixels(base + manifest.grime.rgb.file), pixels(base + manifest.grime.a.file)]);
   const grimeBytes = new Uint8Array(size * size * 4);
   for (let i = 0; i < size * size; i++) grimeBytes.set([g[i * 4], g[i * 4 + 1], g[i * 4 + 2], ga[i * 4]], i * 4);
   const grime = new THREE.DataTexture(grimeBytes, size, size, THREE.RGBAFormat);
   Object.assign(grime, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy });
-  grime.needsUpdate = true;
+  dropOnUpload(grime).needsUpdate = true;
   const ids = manifest.finishes.map(f => f.id);
   return {
     colorArray: array(color, true), dataArray: array(data, false), grime, ids, layerOf: Object.fromEntries(ids.map((id, i) => [id, i])),

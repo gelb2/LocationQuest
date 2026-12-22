@@ -1,13 +1,15 @@
 // 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
 // LQ version 1. A UTF-8 JSON template has a NUL in place of each decimal pair.
 // Three byte planes store the low, middle and high bytes of zigzag centimetre deltas.
+import { mapBuffers } from './buffer-pool.js';
+
 export function restoreCoordinates(bytes, size) {
   const invalid = () => { throw new Error('지도 좌표 자료의 형식이 다릅니다.'); };
   if (bytes.length < 8 || bytes[0] !== 76 || bytes[1] !== 81 || bytes[2] !== 1 || bytes[3]) invalid();
   const count = new DataView(bytes.buffer, bytes.byteOffset, 8).getUint32(4, true);
   const end = bytes.length - count * 3;
   if (end < 8 || count % 2 || size < end - 8 || size > 3_000_000) invalid();
-  const result = new Uint8Array(size);
+  const result = mapBuffers.array(Uint8Array, size);
   let pos = 0, at = end, x = 0, y = 0;
   function delta() {
     if (at >= end + count) invalid();

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { drawPlan, planLayout } from './terrain-mask.js';
 import { dropOnUpload } from '../webgl-resources.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
 import { paintedTile } from '../mapped/load-tiles.js';
 import { tileShapes } from './tile-shapes.js';
@@ -9,19 +10,18 @@ import { tileShapes } from './tile-shapes.js';
 let worker, asked = 0, idle;
 const waiting = new Map();
 // 작업자가 이 조각에 양도한 배열만 다룬다. 건물 파괴에 쓰는 좌표는 조각이 떠날 때까지 필요하다.
-// 약한 참조를 써서 GPU에 이미 올린 자료를 칸이 붙들지 않는다.
-function release(buffer) {
-  if (buffer?.byteLength) buffer.transfer?.(0);
-}
+// GPU에 올린 자료는 그때 풀로 돌아가 길이가 0이므로 칸이 참조해도 메모리를 붙들지 않는다.
+/** 작업자 풀이 마지막 조각을 만든 뒤의 집계. 측정에 쓴다. */
+export let workerPool;
 
 function discard({ plan, buffers }) {
   plan?.close?.();
-  buffers?.forEach(release);
+  buffers?.forEach(buffer => mapBuffers.give(buffer));
 }
 
 export function releasePlanBuffers(slot) {
   if (!slot.buffers) return;
-  for (const ref of slot.buffers) release(ref.deref());
+  for (const buffer of slot.buffers) mapBuffers.give(buffer);
   slot.buffers = undefined;
 }
 // A flight can spend many seconds on the menu while the rest of the scene is
@@ -135,8 +135,11 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     // A recycled slot may already show a different tile. Discard only the incoming reply.
     if (!current()) { discard(result); return; }
     const { pixels, built, plan, woods, shapes, buffers } = result;
-    if (buffers && typeof WeakRef === 'function' && typeof ArrayBuffer.prototype.transfer === 'function') {
-      slot.buffers = buffers.filter(buffer => buffer.byteLength >= 16384).map(buffer => new WeakRef(buffer));
+    workerPool = result.pool ?? workerPool;
+    if (buffers) {
+      releasePlanBuffers(slot);
+      buffers.forEach(buffer => mapBuffers.adopt(buffer));
+      slot.buffers = buffers;
     }
     slot.texture.image = { data: pixels, width, height: width };
     slot.paved.image = { data: built, width, height: width };
@@ -156,6 +159,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   const id = ++asked;
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject, namsan });
-    thread.postMessage({ id, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, Object.values(bytes).map(part => part.buffer));
+    const spare = mapBuffers.spare();
+    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
   }).then(done, fallback);
 }

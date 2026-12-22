@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { facadeGrid } from '../mapped/facade-grid.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 
 export function triangulate(item) {
   const ring = values => values.slice(0,-1).map(([x,z]) =>
@@ -21,13 +22,10 @@ class Growing {
   constructor(Type) { this.Type = Type; this.array = unused.get(Type); this.length = 0; }
   // 아직 메시나 호출자에게 넘기지 않은 배열만 옮긴다. 한 번 건넨 정점은 다음 묶음을 키워도 유효하다.
   resize(size) {
-    const { Type, array } = this;
-    if (!this.shared && array.byteLength >= 16384 && typeof array.buffer.transfer === 'function') {
-      this.array = new Type(array.buffer.transfer(size * Type.BYTES_PER_ELEMENT));
-    } else {
-      this.array = new Type(size);
-      if (this.length) this.array.set(array.subarray(0, this.length));
-    }
+    const { Type, array } = this, buffer = mapBuffers.take(size * Type.BYTES_PER_ELEMENT);
+    this.array = new Type(buffer, 0, Math.floor(buffer.byteLength / Type.BYTES_PER_ELEMENT));
+    if (this.length) this.array.set(array.subarray(0, this.length));
+    if (!this.shared) mapBuffers.recycle(array);
     this.shared = false;
   }
   /** Room for `count` more values. Returns where they go. */
@@ -45,7 +43,7 @@ class Growing {
   }
   /** What has been added, without the room left over. A part that is not drawn yet keeps no more than it needs. */
   get fitted() {
-    if (this.array.length > this.length * 1.15) this.resize(this.length);
+    if (this.array.length > this.length * 1.25) this.resize(this.length);
     return this.view;
   }
 }
@@ -84,7 +82,7 @@ export class GeometryBatch {
     const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];
     const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,scale=127/(Math.sqrt(x*x+y*y+z*z)||1);
     const n = this.normals.take(12), normals = this.normals.array, nx = Math.round(x*scale), ny = Math.round(y*scale), nz = Math.round(z*scale);
-    for (let corner = n; corner < n + 12; corner += 4) { normals[corner]=nx; normals[corner+1]=ny; normals[corner+2]=nz; }
+    for (let corner = n; corner < n + 12; corner += 4) { normals[corner]=nx; normals[corner+1]=ny; normals[corner+2]=nz; normals[corner+3]=0; }
     if (!this.uvs) return;
     const t = this.uvs.take(6), uvs = this.uvs.array;
     if(uv){uvs[t]=uv[0][0];uvs[t+1]=uv[0][1];uvs[t+2]=uv[1][0];uvs[t+3]=uv[1][1];uvs[t+4]=uv[2][0];uvs[t+5]=uv[2][1];}

@@ -44,3 +44,16 @@ test('취소한 조각으로 늦게 온 모형은 열지 않고 반환한다', (
   if (ArrayBuffer.prototype.transfer) assert.equal(bytes.byteLength, 0);
   assert.deepEqual(tile.lifetime, []);
 });
+
+test('쓸 모형을 다 꺼내면 묶음 원본을 바로 돌려주고 꺼낸 모형은 남긴다', () => {
+  const tile = owner(), bytes = original(), lookup = openTileModels(tile, bytes);
+  const { attributes: { position }, index } = lookup('school', 'A')().parts;
+  lookup.close();
+  assert.equal(bytes.byteLength, 0);
+  assert.equal(lookup('school', 'A'), undefined);
+  assert.equal(position.array[0], 23.75);
+  assert.equal(position.array.length, 27000);
+  assert.equal(index.array[8999], 8999);
+  tile.lifetime.forEach(f => f());
+  assert.equal(position.array.length, 0);
+});

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 
 /** Components of each array the worker sends for a building shell (geometry.js). The directions are four signed bytes, normalised;
  * `skin`, `tint` and `trim` are four unsigned bytes read as they are by the facade shader (finish, window, wall colour, trim colour). */
@@ -28,7 +29,10 @@ export function meshFromShell({ name, cast, receive, owners, arrays, box }, mate
   return mesh;
 }
 
-function dropArray() { this.array = null; }
+function dropArray() {
+  mapBuffers.recycle(this.array);
+  this.array = null;
+}
 // emptySlot에서 지면 메시를 내리므로 다음 조각을 위해 더 큰 배열을 미리 복사할 필요가 없다.
 export function groundIn(slot, arrays) {
   const geometry = new THREE.BufferGeometry();
