@@ -18,6 +18,7 @@ import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
+import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
@@ -478,6 +479,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // What the viaducts carry is taken off the ground before anything reads the streets (tools/geography/viaducts.py).
       const viaducts = bridgeFiles.loadViaducts(tile.id);
       if (viaducts) withViaducts(data, viaducts);
+      data.tunnels = true;
+      data.tunnelPaving = bridgeFiles.loadTunnelPaving(tile.id);
+      withTunnels(data, data.tunnelPaving);
       // A view that opens on the summit tower keeps the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
       if (opensOnTower) {
         const [east, south] = data.manifest.anchor;

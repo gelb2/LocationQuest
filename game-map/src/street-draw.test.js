@@ -1,5 +1,5 @@
 // 정본: [담장과 옹벽](../../design/RENDERING-STRATEGY-CANON.md#담장과-옹벽) · [계단·사면·터널 입구·공사장](../../design/GRAPHICS-RENDERING-CANON.md#계단사면터널-입구공사장)
-import { tunnelCut, tunnelMouths } from './mapped/tunnel-mouths.js';
+import { tunnelBodies, tunnelCut, tunnelMouths, withTunnels } from './mapped/tunnel-mouths.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -144,11 +144,17 @@ test('the two lines of a slope are one face, from the lower line to the higher, 
   assert.equal(group.children.length, 1);
 });
 
+// 터널의 두 끝에 닿는 길. 산 위에는 길이 없다.
+const reached = (rows, west, east) => {
+  const data = tile(rows), road = (from, to) => ({ id: 'r' + from, role: 'road_surface', ring: [[from, -10], [from, 40], [to, 40], [to, -10], [from, -10]], holes: [] });
+  return { ...data, street: { ...data.street, roadSurfaces: [road(west - 60, west), road(east, east + 60)] } };
+};
+
 test('a covered road and a tunnel mouth are drawn from their outlines', () => {
   const road = { id: 'n', role: 'tunnel_area', attrs: { NAME: '석계역방음터널', HEIG: 5, WIDT: 20 }, ring: [[0, 0], [20, 0], [26, 90], [6, 92], [0, 0]], point: [12, 40] };
   const hill = { id: 'h', role: 'tunnel_area', attrs: { HEIG: 0 }, ring: [[200, 0], [200, 9], [480, 12], [480, 2], [200, 0]], point: [300, 5] };
   const line = { id: 'p', role: 'tunnel_line', path: [[198, -2], [200, 0], [200, 9], [198, 11]], point: [200, 4] };
-  const group = new THREE.Group(), tally = drain(recordSteps(group, tile([road, hill, line]), { ground: x => 30 + Math.max(0, x - 200) * .05, concrete: mats.concrete, land, detail: null }));
+  const group = new THREE.Group(), tally = drain(recordSteps(group, reached([road, hill, line], 200, 480), { ground: x => 30 + Math.max(0, x - 200) * .05, concrete: mats.concrete, land, detail: null }));
   assert.deepEqual([tally.tunnel_area.drawn, tally.tunnel_line.drawn], [2, 1]);
   assert.deepEqual(group.children.map(mesh => mesh.name).sort(), ['Street records', 'Tunnel earth', 'Tunnel panels', 'Tunnel steel']);
   const panels = new THREE.Box3().setFromObject(group.children.find(mesh => mesh.name === 'Tunnel panels'));
@@ -160,7 +166,7 @@ test('높이가 적힌 산 터널은 양쪽 끝에 입구를 내고, 길을 가�
   const hill = { id: 'h', role: 'tunnel_area', attrs: { NAME: '구룡터널', HEIG: 6.8 }, ring: [[100, 0], [100, 9], [300, 9], [300, 0], [100, 0]], point: [200, 5] };
   const line = { id: 'p', role: 'tunnel_line', path: [[40, -20], [40, 30]], point: [40, 5] };
   const rise = x => 30 + Math.max(0, 60 - Math.abs(x - 200) * .6);
-  const group = new THREE.Group(), tally = drain(recordSteps(group, tile([hill, line]), { ground: rise, concrete: mats.concrete, land, detail: null }));
+  const group = new THREE.Group(), tally = drain(recordSteps(group, reached([hill, line], 100, 300), { ground: rise, concrete: mats.concrete, land, detail: null }));
   assert.equal(tally.tunnel_area.drawn, 1);
   assert.deepEqual(group.children.map(mesh => mesh.name).sort(), ['Street records', 'Tunnel earth', 'Tunnel steel']);
   const walls = new THREE.Box3().setFromObject(group.children.find(mesh => mesh.name === 'Street records'));
@@ -169,13 +175,31 @@ test('높이가 적힌 산 터널은 양쪽 끝에 입구를 내고, 길을 가�
 
 test('터널 입구 안쪽의 땅은 길 높이로 파고 그 밖의 산은 그대로 둔다', () => {
   const hill = { id: 'h', role: 'tunnel_area', attrs: { NAME: '봉천터널', HEIG: 4.5 }, ring: [[100, 0], [100, 9], [300, 9], [300, 0], [100, 0]], point: [200, 5] };
-  const rise = x => 30 + Math.max(0, 60 - Math.abs(x - 200) * .6), { surface, boxes } = tunnelCut(tile([hill]), rise);
+  const rise = x => 30 + Math.max(0, 60 - Math.abs(x - 200) * .6), { surface, boxes } = tunnelCut(reached([hill], 100, 300), rise);
   assert.equal(boxes.length, 2);
   for (const x of [101, 107, 113, 287, 299]) assert.ok(Math.abs(surface(x, 4) - 29.85) < .01, x + ' ' + surface(x, 4));
   for (const [x, z] of [[120, 4], [200, 4], [107, 12.5], [95, 4]]) assert.equal(surface(x, z), rise(x));
   // 두 굴을 외곽 하나로 적은 넓은 기록은 입구 둘로 나눈다.
   const pair = { ...hill, ring: [[100, 0], [100, 30], [300, 30], [300, 0], [100, 0]] };
-  assert.equal(tunnelMouths(tile([pair]))[0].ends.length, 4);
+  assert.equal(tunnelMouths(reached([pair], 100, 300))[0].ends.length, 4);
+});
+
+test('길이 닿지 않는 터널 끝에는 입구를 내지 않고, 산속 포장과 입구를 가로막는 담만 뺀다', () => {
+  const hill = { id: 'h', role: 'tunnel_area', attrs: { NAME: '구리터널' }, ring: [[100, 0], [100, 9], [300, 9], [300, 0], [100, 0]], point: [200, 5] };
+  const half = reached([hill], 100, 420);
+  assert.deepEqual(tunnelMouths(half)[0].ends.map(({ left }) => left[0][0]), [100]);
+  // 묻힌 구간은 입구를 낸 쪽에서만 내벽 깊이만큼 짧다.
+  const xs = tunnelBodies(half)[0].ring.map(([x]) => x);
+  assert.ok(Math.min(...xs) > 112 && Math.min(...xs) < 118 && Math.max(...xs) === 300, JSON.stringify(xs));
+
+  const data = reached([hill], 100, 300), wall = (id, role, path) => ({ id, role, path }), keep = [[40, 0], [90, 0]];
+  data.street.fences = [wall('across', 'retaining_wall', [[95, -20], [95, 30]]), wall('beside', 'median', [[60, 4.5], [99, 4.5]]), wall('city', 'city_wall', [[95, -20], [95, 30]]), wall('far', 'garden_wall', keep)];
+  data.street.roadSurfaces.push({ id: 'under', role: 'road_surface', ring: hill.ring, holes: [] });
+  const cut = withTunnels(data, { under: [{ ring: [[100, 0], [100, 9], [114, 9], [114, 0], [100, 0]], holes: [] }] });
+  const across = cut.street.fences.filter(row => row.id === 'across').map(row => row.path.map(([, z]) => Math.round(z)));
+  assert.deepEqual(across, [[-20, 0], [9, 30]]);
+  assert.deepEqual(['beside', 'city', 'far'].map(id => cut.street.fences.filter(row => row.id === id).length), [1, 1, 1]);
+  assert.deepEqual(cut.street.roadSurfaces.filter(row => row.id.startsWith('under')).map(row => [row.id, row.role, Math.max(...row.ring.map(([x]) => x))]), [['under~0', 'road_surface', 114]]);
 });
 
 test('a railway is drawn from its rails: ballast over the whole bed, sleepers between each pair, one bar a straight run', () => {
