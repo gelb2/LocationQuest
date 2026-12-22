@@ -56,6 +56,11 @@ export function createShotQueue(size = shotQueueSize, timers = globalThis) {
         } else i = pool.next[i];
       }
     },
+    /** 이 발사가 아직 예약에 남아 있는지. */
+    waits(run) {
+      for (let i = pool.first; i !== -1; i = pool.next[i]) if (pool.items[i].run === run) return true;
+      return false;
+    },
     clear() {
       while (pool.first !== -1) {
         const slot = pool.items[pool.first];
