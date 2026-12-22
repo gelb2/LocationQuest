@@ -6,6 +6,7 @@ import { bridgeGrade } from '../mapped/bridge-grade.js';
 import { assembleBankJoin, bankJoinSteps } from './bank-join.js';
 import { assembleBridgeSupports, supportSteps } from './bridge-supports.js';
 import { assembleBridges, bridgeSteps } from './bridges.js';
+import { drivingLines } from '../mapped/bridge-details.js';
 import { assembleBuildingDetails, buildingDetailSteps } from './building-details.js';
 import { assembleGroundFloors, groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
@@ -147,7 +148,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
     terminalMeshes(terminalBlock, terminal, exterior, apronSpan);
     world.add(terminalBlock);
   }
-  assembleBridges(world, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data));
+  assembleBridges(world, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
   assembleBridgeSupports(world, data, terrainAt, [
     ...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath),
   ], mats);
@@ -338,7 +339,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
           assembleGreenhouses(group, ring.structures.buildings);
         },
         function* (group) {
-          yield* bridgeSteps(group, ring.mobility.bridges, merged.surface.water, mats, data.elevation.waterY, ownRail(own));
+          yield* bridgeSteps(group, ring.mobility.bridges, merged.surface.water, mats, data.elevation.waterY, ownRail(own), drivingLines(ring.mobility.roads));
           yield* supportSteps(group, own, terrainAt, [...ring.mobility.bikePaths, ...ring.mobility.roads.filter(roadIsFootpath)], mats);
         },
         function* (group) {

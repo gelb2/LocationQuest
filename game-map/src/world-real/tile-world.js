@@ -16,6 +16,7 @@ import { beforeMapRetry, readJson } from '../mapped/load-scene.js';
 import { bankJoinSteps } from './bank-join.js';
 import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
+import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
@@ -723,7 +724,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.streetViews = { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views };
       },
       function* (group) {
-        yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data));
+        yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
         yield* supportSteps(group, data, terrainAt, [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)], mats);
       },
       group => viaductSteps(group, data, terrainAt, mats),

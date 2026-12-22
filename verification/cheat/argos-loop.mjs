@@ -250,7 +250,7 @@ function nextDrive(last, expected, departed) {
       moved > 0, '2회차 그림·위치 정지');
     const away = Math.hypot(b.x - departure.x, b.z - departure.z);
     assert.ok(away >= (i === 1 ? 300 : 350) && away <= launch.maxFwd * (b.clock - departure.clock) + 1e-7,
-      '2회차 이동 시간·거리 불일치');
+      '2회차 이동 시간·거리 불일치: ' + JSON.stringify({ i, away, ...Object.fromEntries(trail.map((p, k) => [k, [p.x, p.z, p.clock, p.driven].map(v => +v.toFixed(1))])) }));
   }
 }
 

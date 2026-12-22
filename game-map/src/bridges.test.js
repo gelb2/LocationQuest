@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { drivingLines, openRails } from './mapped/bridge-details.js';
 import { bridgeGrade, withBridges } from './mapped/bridge-grade.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { plainPiers } from './world-real/bridge-supports.js';
@@ -66,4 +67,20 @@ test('교각은 상판 안에 서고 차도와 보행로를 비킨다. 낮거나
   assert.deepEqual(plainPiers(deck('b', box(0, -2, 20, 2), { widthM: 4 }), () => 8, () => false), []);
   const slim = plainPiers(deck('c', box(0, -2, 80, 2), { widthM: 4 }), () => 8, () => false);
   assert.ok(slim.length && slim.every(row => row.length === 1 && row.slim));
+});
+
+test('다리로 이어지는 차도 앞의 난간만 열고, 밑을 지나는 길 위의 난간은 둔다', () => {
+  const deck = { ring: [[0, 0], [40, 0], [40, 10], [0, 10], [0, 0]], holes: [], widthM: 10 };
+  const run = (start, end) => ({ start, end, posts: [start, [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2], end], normal: [0, 1] });
+  const long = run([0, 0], [40, 0]), short = run([40, 0], [40, 10]);
+  const lines = drivingLines([
+    { role: 'primary', widthM: 6, centerlines: [[[-20, 5], [60, 5]]] },
+    { role: 'residential', widthM: 4, centerlines: [[[20, -30], [20, 40]]] },
+    { role: 'footway', widthM: 2, centerlines: [[[10, -5], [10, 5]]] },
+  ]);
+  const rails = openRails(deck, [long, short], lines);
+  assert.deepEqual(rails.map(({ start, end }) => [start, end]), [[[0, 0], [40, 0]], [[40, 0], [40, 1.5]], [[40, 8.5], [40, 10]]]);
+  const joined = openRails(deck, [long], drivingLines([{ role: 'service', widthM: 4, centerlines: [[[20, -30], [20, 5]]] }]));
+  assert.deepEqual(joined.map(({ start, end }) => [start[0], end[0]]), [[0, 17.5], [22.5, 40]]);
+  assert.ok(joined.every(({ posts }) => posts.length === 1), '빈 자리의 기둥은 세우지 않는다');
 });
