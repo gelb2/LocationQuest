@@ -117,7 +117,8 @@ export function cameraOcclusion(ground, shells = new Set()) {
     seen.add(material);
     (material.defaultAttributeValues ??= {}).coverOwner = [0];
     // 외벽 재질의 사본은 원본에 붙은 처리를 그대로 갖고 온다. 두 번 붙이면 셰이더 선언이 겹쳐 컴파일되지 않는다.
-    if (material.customProgramCacheKey().endsWith('|battle-cover')) return;
+    // 그 뒤에 거리·눈 처리가 덧붙은 사본도 있어 이름 전체에서 찾는다.
+    if (material.customProgramCacheKey().includes('|battle-cover')) return;
     patchMaterial(material, 'battle-cover', shader => {
       Object.assign(shader.uniforms, { coverOn: enabled, coverNow: now, coverRadius2: radius, coverEye: eye, coverAim: aim, coverBuildings: images });
       shader.vertexShader = 'attribute float coverOwner; uniform sampler2D coverBuildings; flat varying float coverWhole; varying vec3 coverWorld;\n'
