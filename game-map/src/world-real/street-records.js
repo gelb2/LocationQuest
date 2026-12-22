@@ -6,6 +6,7 @@ import { coversRoad, recordsOf } from '../mapped/street-records-of.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { recordedWorks } from '../mapped/record-cover.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
+import { along, besideCut, closed, evenly, mouthDeep, tunnelMouths, tubeSides } from '../mapped/tunnel-mouths.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
 import { colorBytes, halves } from './small-attributes.js';
@@ -14,8 +15,6 @@ import { clearGlass, panes } from './scenery.js';
 const riser = .15, leastTread = .28;
 
 export const areaOf = ring => Math.abs(ring.slice(1).reduce((sum, [x, z], index) => sum + ring[index][0] * z - x * ring[index][1], 0)) / 2;
-const along = path => path.slice(1).reduce((sum, [x, z], index) => sum + Math.hypot(x - path[index][0], z - path[index][1]), 0);
-const closed = ring => ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1] ? ring : [...ring, ring[0]];
 
 /** The smallest rectangle around a ring: its middle, the two directions of its sides and how far it reaches along each. */
 export function boxAround(ring) {
@@ -189,22 +188,6 @@ function drawBent(batch, { lines, levels, stand }, ground) {
   return levels.length;
 }
 
-/** A path cut into `count` equal parts. */
-export function evenly(path, count) {
-  const total = along(path), out = [path[0]];
-  let walked = 0, index = 1;
-  for (let part = 1; part < count; part++) {
-    const want = total * part / count;
-    for (;;) {
-      const [a, b] = [path[index - 1], path[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (walked + length >= want || index === path.length - 1) { const t = length ? Math.min(1, (want - walked) / length) : 0; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); break; }
-      walked += length;
-      index++;
-    }
-  }
-  return [...out, path.at(-1)];
-}
-
 /** The map records a slope as two lines, its crest and its foot, that meet at both ends or run out of the tile together. A line that is left alone is drawn as one. */
 export function slopePairs(rows, ground, half = 480) {
   const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), left = new Set(rows), pairs = [];
@@ -300,20 +283,6 @@ export function steepPlans(rows, pairs, fences, ground, open) {
   });
 }
 
-/** The two long sides of a strip's outline, from one end to the other. Its ends are the pair of sides between which the strip is nowhere wide: the widest of twelve lines across it is the shortest. */
-export function tubeSides(outline) {
-  const ring = closed(outline).slice(0, -1), count = ring.length, side = index => Math.hypot(ring[(index + 1) % count][0] - ring[index][0], ring[(index + 1) % count][1] - ring[index][1]);
-  const run = (from, to) => { const path = []; for (let index = from; ; index = (index + 1) % count) { path.push(ring[index]); if (index === to) return path; } };
-  let best;
-  for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) {
-    const left = run((i + 1) % count, j), right = run((j + 1) % count, i).toReversed();
-    if (left.length < 2 || right.length < 2) continue;
-    const [a, b] = [evenly(left, 12), evenly(right, 12)], score = Math.max(...a.map((point, at) => Math.hypot(point[0] - b[at][0], point[1] - b[at][1]))) + (side(i) + side(j)) * .05;
-    if (!best || score < best.score) best = { score, left, right };
-  }
-  return best;
-}
-
 // From the foot of one wall over the crown to the foot of the other: how far across and how high, of the width and the height.
 const archShape = Array.from({ length: 13 }, (_, index) => {
   if (index === 0) return [0, 0];
@@ -348,15 +317,20 @@ function coveredRoad(parts, glass, crownGlass, solid, { left, right }, height, t
   return ribs.length;
 }
 
-const mouthHeight = 6.4, mouthTop = 1.3, mouthDeep = 14, mouthBack = 34;
+const mouthHeight = 6.4, mouthTop = 1.3, mouthBack = 34;
 
 /** The mouth of a tunnel through a hill: its face, the arch into the dark, and the earth laid over the first metres until the hill takes it in. */
-function tunnelMouth(solid, earth, parts, { left, right, share = 1 }, travel, ground, beside) {
-  const floor = Math.min(travel(...left[0]), travel(...right[0])), reach = Math.min(mouthDeep + mouthBack, along(left) * .95 * share), deep = Math.min(mouthDeep, reach);
+function tunnelMouth(solid, earth, parts, { left, right, deep, share }, travel, ground, beside) {
+  const floor = Math.min(travel(...left[0]), travel(...right[0])), reach = Math.min(mouthDeep + mouthBack, along(left) * .95 * share);
   const upTo = (path, far) => evenly(path, Math.max(2, Math.ceil(along(path) / 2))).filter((_, index, all) => index * along(path) / (all.length - 1) <= far);
-  const [a, b] = [left[0], right[0]], wide = Math.hypot(b[0] - a[0], b[1] - a[1]), arch = archAt(a, b, floor, mouthHeight), top = floor + mouthHeight + mouthTop;
-  const out = side => { const [from, to] = side < 0 ? [b, a] : [a, b]; return [to[0] + (to[0] - from[0]) / wide * .7, to[1] + (to[1] - from[1]) / wide * .7]; };
-  const [left0, right0] = [out(-1), out(1)], rim = t => [left0[0] + (right0[0] - left0[0]) * t, top, left0[1] + (right0[1] - left0[1]) * t];
+  const [a, b] = [left[0], right[0]], wide = Math.hypot(b[0] - a[0], b[1] - a[1]), arch = archAt(a, b, floor, mouthHeight);
+  // Where a second tube lies beside this one the earth runs on over it, with no slope between.
+  const joined = [[left, right], [right, left]].map(([near, far]) => { const p = evenly(near, 8)[1], q = evenly(far, 8)[1], w = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return beside([p[0] + (p[0] - q[0]) / w * 2.5, p[1] + (p[1] - q[1]) / w * 2.5]); });
+  const out = (side, far) => { const [from, to] = side < 0 ? [b, a] : [a, b]; return [to[0] + (to[0] - from[0]) / wide * far, to[1] + (to[1] - from[1]) / wide * far]; };
+  // The hill beside the mouth is held by the face: where the ground stands over the road the face runs on over the cutting behind it.
+  const wing = side => joined[side < 0 ? 0 : 1] || ground(...out(side, 2.5)) < floor + .6 ? .7 : besideCut + 1.9;
+  const top = Math.max(floor + mouthHeight + mouthTop, ...[-1, 1].map(side => ground(...out(side, wing(side))) + .4));
+  const [left0, right0] = [out(-1, wing(-1)), out(1, wing(1))], rim = t => [left0[0] + (right0[0] - left0[0]) * t, top, left0[1] + (right0[1] - left0[1]) * t];
   const quad = (batch, p, q, r, s) => { batch.triangle(p, q, r); batch.triangle(p, r, s); };
   // The face around the arch, with a rim that stands out of it.
   quad(solid, [left0[0], floor - .6, left0[1]], [a[0], floor - .6, a[1]], arch[1], [left0[0], arch[1][1], left0[1]]);
@@ -377,13 +351,17 @@ function tunnelMouth(solid, earth, parts, { left, right, share = 1 }, travel, gr
   const last = lining.at(-1);
   for (let at = 2; at < last.length; at++) parts.flat([...last[0], ...last[at - 1], ...last[at]], '#0b0b0a', { rough: 1 });
   // Earth over the tunnel: level behind the face, then down to the hill.
-  // Where a second tube lies beside this one the earth runs on over it, with no slope between.
-  const joined = [[left, right], [right, left]].map(([near, far]) => { const p = evenly(near, 8)[1], q = evenly(far, 8)[1], w = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return beside([p[0] + (p[0] - q[0]) / w * 2.5, p[1] + (p[1] - q[1]) / w * 2.5]); });
   const up = { triangle: (a, b, c) => ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0 ? earth.triangle(a, b, c) : earth.triangle(a, c, b)) };
   const [overLeft, overRight] = [upTo(left, reach), upTo(right, reach)], rows = overLeft.slice(0, Math.min(overLeft.length, overRight.length)).map((p, index) => {
-    const q = overRight[index], far = index * 2, t = THREE.MathUtils.smoothstep(far, deep, reach);
-    const buried = ([x, z]) => ground(x, z) - .4, level = THREE.MathUtils.lerp(top - .25, Math.min(buried(p), buried(q)), t), w = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, across = [(q[0] - p[0]) / w, (q[1] - p[1]) / w];
-    const skirt = (point, side) => { if (joined[side < 0 ? 0 : 1]) return [point[0] + across[0] * 1.2 * side, level, point[1] + across[1] * 1.2 * side]; const run = Math.max(.1, (level - ground(...point)) * 1.4 + .7), at = [point[0] + across[0] * run * side, point[1] + across[1] * run * side]; return [at[0], ground(...at) - .3, at[1]]; };
+    const q = overRight[index], far = index * 2, open = deep + 4, t = THREE.MathUtils.smoothstep(far, open, Math.max(open + 4, reach)), mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    // Over the cutting the earth lies on the hill as it was; past it, it sinks into the ground.
+    const buried = Math.min(ground(...p), ground(...q)) - .4, over = Math.max(top - .25, ...[p, mid, q].map(point => ground(...point) + .1));
+    const level = THREE.MathUtils.lerp(over, buried, t), w = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, across = [(q[0] - p[0]) / w, (q[1] - p[1]) / w];
+    const skirt = (point, side) => {
+      if (joined[side < 0 ? 0 : 1]) return [point[0] + across[0] * 1.6 * side, level, point[1] + across[1] * 1.6 * side];
+      const run = Math.max(far <= open ? besideCut + 1.9 : .1, (level - ground(...point)) * 1.4 + .7), at = [point[0] + across[0] * run * side, point[1] + across[1] * run * side];
+      return [at[0], ground(...at) - .1, at[1]];
+    };
     const edge = (point, side) => [point[0] + across[0] * .7 * side, level, point[1] + across[1] * .7 * side];
     return [skirt(p, -1), edge(p, -1), [(p[0] + q[0]) / 2, level + .25 * (1 - t), (p[1] + q[1]) / 2], edge(q, 1), skirt(q, 1)];
   });
@@ -395,10 +373,10 @@ const wanted = new Set(['stairs', 'slope', 'steep_slope', 'tunnel_area', 'tunnel
 
 /**
  * Draws them: one mesh of concrete for the whole tile, and, only where there is a covered road or a tunnel mouth, one each of steel, panels and earth.
- * `ground` is the bare ground, `travel` the height of the road or the deck. `taken` tells the places another drawing holds (a stop, a forecourt, a park).
+ * `ground` is the bare ground, `bare` the same before the mouths of tunnels were cut into it, `travel` the height of the road or the deck. `taken` tells the places another drawing holds (a stop, a forecourt, a park).
  * Returns how many records of each kind there are, how many were drawn, and for the rest what stands for them.
  */
-export function* recordSteps(group, data, { ground, travel = ground, taken = () => false, concrete, land, detail, half = 480 }) {
+export function* recordSteps(group, data, { ground, bare = ground, travel = ground, taken = () => false, concrete, land, detail, half = 480 }) {
   const rows = (recordsOf(data)).filter(row => wanted.has(row.role)), by = role => rows.filter(row => row.role === role);
   const tally = Object.fromEntries([...wanted].map(role => [role, { records: by(role).length, drawn: 0, yielded: [], carried: 0 }]));
   if (!rows.length) return tally;
@@ -434,18 +412,18 @@ export function* recordSteps(group, data, { ground, travel = ground, taken = () 
   tally.steep_slope.yielded = steep.filter(plan => !plan.patch && !plan.slope && !plan.wall).map(plan => plan.row.id);
   yield;
   const mouths = [];
+  const hills = new Map(tunnelMouths(data, half).map(item => [item.row, item]));
   for (const row of by('tunnel_area')) {
-    const sides = tubeSides(row.ring), height = Number(row.attrs?.HEIG) || 0;
+    const hill = hills.get(row), sides = hill ? hill.sides : tubeSides(row.ring), height = Number(row.attrs?.HEIG) || 0;
     if (!sides) { tally.tunnel_area.yielded.push(row.id); continue; }
     if (coversRoad(row)) coveredRoad(parts, glass, crownGlass, solid, sides, height || 5, travel);
     else {
       // A tunnel through a hill shows a mouth at every end that is not cut by the tile.
-      const cut = ([x, z]) => Math.max(Math.abs(x), Math.abs(z)) > half - .5, ends = [[sides.left, sides.right], [sides.left.toReversed(), sides.right.toReversed()]]
-        .filter(([left, right]) => !cut(left[0]) || !cut(right[0]));
+      const { ends } = hill;
       // Both lines of the tunnel are already on the next tile: nothing of it shows here.
       if (!ends.length) { tally.tunnel_area.carried++; continue; }
-      for (const [left, right] of ends) {
-        tunnelMouth(solid, grass, parts, { left, right, share: 1 / ends.length }, travel, ground, point => by('tunnel_area').some(other => other !== row && containsPoint({ ring: other.ring, holes: other.holes ?? [] }, point)));
+      for (const { left, right, deep } of ends) {
+        tunnelMouth(solid, grass, parts, { left, right, deep, share: 1 / ends.length }, travel, bare, point => by('tunnel_area').some(other => containsPoint({ ring: other.ring, holes: other.holes ?? [] }, point)));
         mouths.push([left[0], right[0]]);
       }
     }
