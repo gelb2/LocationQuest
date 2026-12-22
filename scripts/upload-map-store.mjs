@@ -11,14 +11,15 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, relative, sep } from 'node:path'
-import { parseArgs } from 'node:util'
+import { parseArgs, stripVTControlCharacters } from 'node:util'
 
 const root = new URL('..', import.meta.url).pathname
 const store = JSON.parse(readFileSync(join(root, 'map-store.json'), 'utf8'))
 const { values: options } = parseArgs({ options: { 'dry-run': { type: 'boolean' }, origin: { type: 'string' }, parallel: { type: 'string' }, built: { type: 'string' } } })
 const origin = (options.origin ?? process.env.LQ_MAP_ORIGIN ?? store.origin).replace(/\/$/u, '')
 const wrangler = process.env.LQ_WRANGLER ?? join(homedir(), '.local/share/lq-wrangler/node_modules/.bin/wrangler')
-const parallel = Math.max(1, Math.min(8, Number(options.parallel ?? 4)))
+const parallel = Number(options.parallel ?? 4)
+if (!Number.isInteger(parallel) || parallel < 1 || parallel > 8) throw new Error('--parallel은 1부터 8까지의 정수여야 합니다.')
 const built = options.built ?? join(root, 'public')
 
 /** A name with its content hash (`layer-<hash>.json.gz`, `models/<hash>.json.gz`) never changes; lists and manifests keep their names and go under an edition. */
@@ -53,21 +54,31 @@ async function present(key, bytes) {
   }
 }
 
+const refused = message => /\b4\d\d\b|unauthori[sz]ed|forbidden|not found|access denied/iu.test(message)
+const loginUnavailable = message => /not logged in/iu.test(message) && /no credentials were found/iu.test(message) && /non-interactive/iu.test(message)
 /** A server error or a lost connection is tried again; a refusal (4xx) is not. */
 export const retryable = message => /\b5\d\d\b|bad gateway|service unavailable|gateway timeout|internal server error|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|fetch failed|network/iu.test(message)
-  && !/\b4\d\d\b|unauthori[sz]ed|forbidden|not found/iu.test(message.replace(/\b5\d\d\b.*$/su, ''))
+  && !refused(message)
 const pause = Number(process.env.LQ_UPLOAD_RETRY_MS ?? 1000)
 
 /** One file, up to four tries with waits of 1, 2 and 4 seconds after a 5xx or a network error (2026-12-13: one 502 stopped a release). */
 async function put(key, path) {
-  let error = ''
-  for (let attempt = 0; attempt < 4; attempt++) {
-    if (attempt) await new Promise(resolve => setTimeout(resolve, pause * 2 ** (attempt - 1)))
-    error = await putOnce(key, path)
-    if (!error || !retryable(error)) break
+  let error = '', attempts = 0, retriedLogin = false
+  while (attempts < 4) {
+    if (attempts) await new Promise(resolve => setTimeout(resolve, pause * 2 ** (attempts - 1)))
+    attempts++
+    const failure = await putOnce(key, path)
+    if (!failure) return ''
+    // The timestamp of a Wrangler log can include a 4xx or 5xx number.
+    error = stripVTControlCharacters(failure).split(/\r?\n/u).filter(line => !/logs were written to/iu.test(line)).join('\n').trim() || 'Wrangler 실패'
+    if (refused(error)) break
+    if (loginUnavailable(error)) {
+      if (retriedLogin) break
+      retriedLogin = true
+    } else if (/not logged in/iu.test(error) || !retryable(error)) break
   }
-  const line = error.split('\n').filter(Boolean).at(-1)?.slice(0, 200) ?? ''
-  return error && retryable(error) ? line + ' (4번 시도)' : line
+  const line = loginUnavailable(error) ? 'Wrangler가 로그인 정보를 읽지 못했습니다.' : error.split('\n')[0].slice(0, 200)
+  return attempts > 1 ? line + ' (' + attempts + '번 시도)' : line
 }
 
 function putOnce(key, path) {
@@ -93,10 +104,15 @@ async function each(items, work) {
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
+  if (!store.cities.length) throw new Error('올릴 도시가 없습니다.')
   const files = store.cities.flatMap(city => {
     const folder = join(built, 'game-map/cities', city)
     if (!existsSync(folder)) throw new Error(`${relative(root, folder)}가 없습니다. npm run build:map 뒤에 실행하세요.`)
-    return filesOf(folder)
+    const paths = filesOf(folder)
+    const index = join(folder, 'tiles/index.json')
+    if (!paths.includes(index) || !statSync(index).size || !paths.some(path => path.startsWith(join(folder, 'tiles') + sep) && hashed(path) && statSync(path).size))
+      throw new Error(`${city} 지도에 조각 목록 또는 조각 파일이 없습니다.`)
+    return paths
   }).map(path => ({ path, key: relative(built, path).split(sep).join('/'), bytes: statSync(path).size }))
   const named = files.filter(file => hashed(file.key)), lists = files.filter(file => !hashed(file.key))
   const edition = editionOf(lists), dry = options['dry-run']
@@ -115,7 +131,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     else if (!dry && !await present(file.key, file.bytes)) failed.push(file.key + ': 올린 뒤 공개 주소에서 같은 크기로 읽히지 않습니다')
     else sent++
   })
-  if (failed.length) stop('목록·매니페스트는 올리지 않았습니다. 지금 쓰는 지도 판본은 그대로입니다.')
+  if (failed.length || sent + kept !== named.length) stop('목록·매니페스트는 올리지 않았습니다. 지금 쓰는 지도 판본은 그대로입니다.')
   // 2. The lists and manifests, under their edition, each read back.
   await each(lists, async file => {
     const key = `editions/${edition}/${file.key}`
@@ -124,7 +140,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     else if (!dry && !await present(key, file.bytes)) failed.push(key + ': 올린 뒤 공개 주소에서 같은 크기로 읽히지 않습니다')
     else sent++
   })
-  if (failed.length) stop(`판본 ${edition}은 쓰지 않습니다. 지금 쓰는 지도 판본은 그대로입니다.`)
+  if (failed.length || sent + kept !== files.length) stop(`판본 ${edition}은 쓰지 않습니다. 지금 쓰는 지도 판본은 그대로입니다.`)
   console.log(`지도 저장소 ${store.bucket}: 파일 ${files.length}개 중 올림 ${sent}, 이미 있음 ${kept}, 실패 0, 판본 ${edition}(목록·매니페스트 ${lists.length}개)${dry ? ' (시험 실행, 올리지 않음)' : ''}`)
   console.log(`LQ_MAP_EDITION=${edition}`)
 }

@@ -17,3 +17,31 @@ export function shellGeometry(arrays, box) {
   geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
   return geometry;
 }
+
+export function meshFromShell({ name, cast, receive, owners, arrays, box }, material) {
+  const geometry = shellGeometry(arrays, box);
+  if (owners) geometry.userData.owners = owners;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  mesh.castShadow = cast;
+  mesh.receiveShadow = receive;
+  return mesh;
+}
+
+function dropArray() { this.array = null; }
+// emptySlot에서 지면 메시를 내리므로 다음 조각을 위해 더 큰 배열을 미리 복사할 필요가 없다.
+export function groundIn(slot, arrays) {
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) {
+    geometry.setAttribute(name, new THREE.BufferAttribute(arrays[name], size).onUpload(dropArray));
+  }
+  geometry.setIndex(new THREE.BufferAttribute(arrays.index, 1).onUpload(dropArray));
+  geometry.setDrawRange(0, arrays.index.length);
+  geometry.computeBoundingBox();
+  geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+  geometry.userData.pooled = true;
+  const mesh = slot.groundMesh = new THREE.Mesh(geometry, slot.ground.terrain);
+  mesh.userData.bytes = Object.values(arrays).reduce((total, array) => total + array.byteLength, 0);
+  mesh.receiveShadow = true;
+  return mesh;
+}

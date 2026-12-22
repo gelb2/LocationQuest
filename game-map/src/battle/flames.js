@@ -88,53 +88,68 @@ export function makeFlames(light, noise) {
   mesh.name = 'Battle flames'; mesh.renderOrder = 3; mesh.frustumCulled = false; mesh.visible = false; mesh.layers.set(unitLayer);
 
   const r = Math.random, spread = n => (r() - .5) * n, clock = light.clock;
-  const d = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3();
+  const d = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(), skyward = new T.Vector3(0, 1, 0);
+  const defaults = {}, smoke = [.075, .064, .056], settings = {}, tint = [0, 0, 0];
+  // 방향과 마찬가지로 색과 옵션도 flame 또는 puff가 바로 읽고 그 자리에서 버퍼에 쓴다.
+  function options(heat, soot = smoke, drop = 0, delay = 0) {
+    settings.heat = heat; settings.soot = soot; settings.drop = drop; settings.delay = delay;
+    return settings;
+  }
+  function color(red, green, blue) {
+    tint[0] = red; tint[1] = green; tint[2] = blue;
+    return tint;
+  }
   /** 불길 하나: 뿌리 (x, y, z) 에서 방향 `dir` 로 `long` 미터. `heat` 0 은 흙이나 연기 줄기다. */
-  field.flame = (x, y, z, dir, long, wide, life, { heat = 1, soot = [.075, .064, .056], drop = 0, delay = 0 } = {}) => {
+  field.flame = (x, y, z, dir, long, wide, life, { heat = 1, soot = smoke, drop = 0, delay = 0 } = defaults) => {
     const birth = clock.value + delay, length = Math.hypot(dir.x, dir.y, dir.z) || 1;
-    rows.put([x, y, z, birth, dir.x / length, dir.y / length, dir.z / length, life, long, wide, r(), heat, ...soot, drop], birth, life);
+    rows.put(x, y, z, birth, dir.x / length, dir.y / length, dir.z / length, life,
+      long, wide, r(), heat, soot[0], soot[1], soot[2], drop);
   };
-  /** `axis` 에서 `open` 라디안만큼 벌어진 아무 방향. */
+  /** 다음 cone 호출 전에 버퍼에 기록하는 임시 방향. */
   function cone(axis, open, around = r() * 6.283) {
     d.copy(axis).normalize();
     side.set(d.y, -d.x, 0); if (side.lengthSq() < .01) side.set(0, d.z, -d.y); side.normalize(); up.crossVectors(d, side);
-    return d.clone().multiplyScalar(Math.cos(open)).addScaledVector(side, Math.sin(open) * Math.cos(around)).addScaledVector(up, Math.sin(open) * Math.sin(around));
+    return d.multiplyScalar(Math.cos(open)).addScaledVector(side, Math.sin(open) * Math.cos(around)).addScaledVector(up, Math.sin(open) * Math.sin(around));
   }
-  const earthy = () => { const share = .62 + r() * .6; return earth.map(value => value * share); };
-  const earth = [.27, .205, .135], grime = [.11, .092, .078];
+  const earthy = () => { const share = .62 + r() * .6; return color(earth[0] * share, earth[1] * share, earth[2] * share); };
+  const wallTone = hue => color(.16 + hue[0] * .8, .16 + hue[1] * .8, .16 + hue[2] * .8);
+  const earth = [.27, .205, .135], grime = [.11, .092, .078], ash = [.06, .054, .05];
+  const wall = [.36, .34, .31], plaster = [.4, .375, .33], powder = [.2, .155, .125], soil = [.42, .37, .3];
 
   /** 주포: 앞으로 뻗는 불길과 앞질러 나가는 가는 줄기, 제퇴기 양옆으로 갈라지는 불길, 이어진 포연. */
   field.muzzle = (at, dir, right, above) => {
     const put = (way, long, wide, life, off, more) => field.flame(at.x + dir.x * off, at.y + dir.y * off, at.z + dir.z * off, way, long, wide, life, more);
-    put(cone(dir, .03), 8.5, 2.9, .22, .1, { heat: 2 });
-    for (let i = 0; i < 2; i++) put(cone(dir, .1 + r() * .1), 6 + r() * 2.4, 1.9 + r() * .6, .18 + r() * .05, .2, { heat: 2, delay: r() * .02 });
-    for (let i = 0; i < 5; i++) put(cone(dir, .14 + r() * .26), 5 + r() * 4, .55 + r() * .5, .14 + r() * .06, .4, { heat: 1.95 });
-    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const way = right.clone().multiplyScalar(s).addScaledVector(dir, i ? .55 : -.3).addScaledVector(above, spread(.5)); put(way, 3.6 + r() * 1.7, 1 + r() * .5, .18 + r() * .07, -.05, { heat: 1.95 }); }
-    put(above.clone().addScaledVector(dir, .35).addScaledVector(right, spread(.6)), 2.8 + r(), .9, .17, 0, { heat: 1.9 });
+    put(cone(dir, .03), 8.5, 2.9, .22, .1, options(2));
+    for (let i = 0; i < 2; i++) put(cone(dir, .1 + r() * .1), 6 + r() * 2.4, 1.9 + r() * .6, .18 + r() * .05, .2, options(2, smoke, 0, r() * .02));
+    for (let i = 0; i < 5; i++) put(cone(dir, .14 + r() * .26), 5 + r() * 4, .55 + r() * .5, .14 + r() * .06, .4, options(1.95));
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const way = d.copy(right).multiplyScalar(s).addScaledVector(dir, i ? .55 : -.3).addScaledVector(above, spread(.5)); put(way, 3.6 + r() * 1.7, 1 + r() * .5, .18 + r() * .07, -.05, options(1.95)); }
+    put(d.copy(above).addScaledVector(dir, .35).addScaledVector(right, spread(.6)), 2.8 + r(), .9, .17, 0, options(1.9));
     for (let i = 0; i < 16; i++) {
       const far = i / 16, v = 4 + (1 - far) * 10 + r() * 6, off = .8 + far * 12 + spread(1.6), a = r() * 6.283, w = .4 + far * 1.5;
       const x = at.x + dir.x * off + (right.x * Math.cos(a) + above.x * Math.sin(a)) * w, y = at.y + dir.y * off + Math.sin(a) * w, z = at.z + dir.z * off + (right.z * Math.cos(a) + above.z * Math.sin(a)) * w, out = 1.5 + r() * 2.5;
-      field.puff(x, y, z, dir.x * v + right.x * Math.cos(a) * out, dir.y * v + Math.sin(a) * out + .9, dir.z * v + right.z * Math.cos(a) * out, 1.7 + far * 1.3, 5.6 + r() * 3.4 + far * 2, 1.7 + r() * 1.6, .62 + r() * .25, r() < .35 ? [.2, .155, .125] : .26 + r() * .24, false, .05 + far * .05 + r() * .06, .5);
+      field.puff(x, y, z, dir.x * v + right.x * Math.cos(a) * out, dir.y * v + Math.sin(a) * out + .9, dir.z * v + right.z * Math.cos(a) * out, 1.7 + far * 1.3, 5.6 + r() * 3.4 + far * 2, 1.7 + r() * 1.6, .62 + r() * .25, r() < .35 ? powder : .26 + r() * .24, false, .05 + far * .05 + r() * .06, .5);
     }
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const v = 6 + r() * 11, on = -2.4 + i * 1.1 + spread(.8), back = -5 + i * 3.4 + spread(3); field.puff(at.x + dir.x * on, at.y + dir.y * on + spread(.6), at.z + dir.z * on, right.x * s * v + dir.x * back, spread(2.6) + .6, right.z * s * v + dir.z * back, .8, 2.2 + r() * 2.2, .5 + r() * .6, .42, .34 + r() * .16, false, .04 + r() * .06); }
     for (let i = 0; i < 14; i++) { const way = cone(dir, r() * .34), v = 24 + r() * 34; field.puff(at.x + dir.x, at.y + dir.y, at.z + dir.z, way.x * v, way.y * v, way.z * v, .16, .04, .35 + r() * .45, 1, 1, true, .02); }
     // 포구 앞바닥에서 양옆과 앞으로 밀려나는 흙먼지. 방향마다 세기가 다르다.
     const gx = at.x + dir.x * 3, gz = at.z + dir.z * 3, gy = field.height(gx, gz, at.y);
-    if (at.y - gy < 9) for (let i = 0; i < 9; i++) { const a = r() < .75 ? (r() < .5 ? -1 : 1) * (1.1 + r() * .7) : spread(1.2), c = Math.cos(a), s = Math.sin(a), v = (5 + r() * 12) * (.5 + .5 * Math.abs(Math.sin(a * 2.3 + at.x))); field.puff(gx + spread(3), gy + .5, gz + spread(3), (dir.x * c - dir.z * s) * v, .5 + r() * 1.2, (dir.x * s + dir.z * c) * v, 1.3, 4.2 + r() * 3.2, 1.3 + r() * 1.2, .44, [.42, .37, .3], false, r() * .08, .5); }
+    if (at.y - gy < 9) for (let i = 0; i < 9; i++) { const a = r() < .75 ? (r() < .5 ? -1 : 1) * (1.1 + r() * .7) : spread(1.2), c = Math.cos(a), s = Math.sin(a), v = (5 + r() * 12) * (.5 + .5 * Math.abs(Math.sin(a * 2.3 + at.x))); field.puff(gx + spread(3), gy + .5, gz + spread(3), (dir.x * c - dir.z * s) * v, .5 + r() * 1.2, (dir.x * s + dir.z * c) * v, 1.3, 4.2 + r() * 3.2, 1.3 + r() * 1.2, .44, soil, false, r() * .08, .5); }
   };
   /** 짧고 뾰족한 총구 불꽃: 앞으로 하나, 옆으로 갈라진 작은 것 둘. */
   field.spit = (at, dir, size) => {
-    field.flame(at.x, at.y, at.z, cone(dir, r() * .06), size * (2.2 + r()), size * .62, .07 + r() * .03, { heat: 2 });
-    for (let i = 0; i < 2; i++) field.flame(at.x, at.y, at.z, cone(dir, .45 + r() * .5), size * (.8 + r() * .6), size * .3, .05 + r() * .03, { heat: 1.9 });
+    field.flame(at.x, at.y, at.z, cone(dir, r() * .06), size * (2.2 + r()), size * .62, .07 + r() * .03, options(2));
+    for (let i = 0; i < 2; i++) field.flame(at.x, at.y, at.z, cone(dir, .45 + r() * .5), size * (.8 + r() * .6), size * .3, .05 + r() * .03, options(1.9));
   };
 
+  const wallNormal = new T.Vector3(), impactNormal = new T.Vector3();
   let struck;
   /** 포탄이 맞은 순간(원본 update.js 의 onHit 자리). 무엇에 어느 쪽으로 맞았는지 적어 둔다. */
-  field.strike = (what, normal, b) => { struck = { what, normal, b, at: field.clock }; };
+  field.strike = (what, normal, b) => { struck = { what, normal: normal ? impactNormal.copy(normal) : undefined, b, at: field.clock }; };
   /** 벽에서 가장 가까운 변의 바깥 방향. 지붕에 맞으면 위다. */
   function outward(b, p) {
-    if (p.y > b.baseY + b.h - .6) return new T.Vector3(0, 1, 0);
-    let least = Infinity; const out = new T.Vector3(0, 1, 0);
+    const out = wallNormal.set(0, 1, 0);
+    if (p.y > b.baseY + b.h - .6) return out;
+    let least = Infinity;
     for (let i = 1; i < b.ring.length; i++) { const [ax, az] = b.ring[i - 1], dx = b.ring[i][0] - ax, dz = b.ring[i][1] - az, l = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / l)), gap = Math.hypot(p.x - ax - dx * t, p.z - az - dz * t); if (gap < least) { least = gap; out.set(dz, 0, -dx).normalize(); } }
     return out;
   }
@@ -147,32 +162,32 @@ export function makeFlames(light, noise) {
   field.outward = outward;
   /** 폭발 하나(원본 spawnImpactExplosion 자리). 맞은 것에 따라 불길이 뻗는 쪽과 튀는 것이 다르다. */
   field.blast = (p, scale) => {
-    const { what, normal, b } = surface(p), s = Math.max(.45, scale), skyward = new T.Vector3(0, 1, 0), { x, y, z } = p;
+    const { what, normal, b } = surface(p), s = Math.max(.45, scale), { x, y, z } = p;
     const many = (n, run) => { for (let i = Math.max(1, Math.round(n * Math.min(1.25, .35 + s * .65))); i > 0; i--) run(i); };
     const spark = (axis, open, n, speed) => many(n, () => { const way = cone(axis, r() * open), v = speed * (.4 + r() * .8); field.puff(x + way.x * .4, y + way.y * .4, z + way.z * .4, way.x * v, way.y * v + 2, way.z * v, .15, .04, .35 + r() * .5, 1, 1, true); });
     if (what === '건물') {
-      const n = normal, hue = b?.hue ?? [.36, .34, .31];
+      const n = normal, hue = b?.hue ?? wall;
       many(3, () => field.flame(x, y, z, cone(n, r() * .3), (5 + r() * 3) * s, (1.7 + r() * .9) * s, .24 + r() * .1));
-      many(7, () => field.flame(x, y, z, cone(n, .6 + r() * .75), (2.8 + r() * 3) * s, (.6 + r() * .6) * s, .18 + r() * .1, { heat: .9 }));
-      many(9, () => field.flame(x, y, z, cone(n, .25 + r() * .95), (4 + r() * 5) * s, (.5 + r() * .7) * s, .5 + r() * .35, { heat: 0, soot: [.4, .375, .33], drop: 5 + r() * 4 }));
-      many(4, () => field.flame(x + n.x, y, z + n.z, cone(n, .3 + r() * .4), (4 + r() * 3) * s, (2 + r()) * s, .5 + r() * .2, { heat: .36, soot: grime, delay: .05 }));
-      many(13, i => { const way = cone(n, r() * 1.2), v = (3 + r() * 10) * s; field.puff(x + way.x, y + way.y, z + way.z, way.x * v, way.y * v + .4, way.z * v, 1.5 * s, (5 + r() * 4) * s, 1.9 + r() * 1.7, .68, i < 5 ? .13 : r() < .6 ? .48 : hue.map(value => .16 + value * .8), false, .03 + r() * .08); });
+      many(7, () => field.flame(x, y, z, cone(n, .6 + r() * .75), (2.8 + r() * 3) * s, (.6 + r() * .6) * s, .18 + r() * .1, options(.9)));
+      many(9, () => field.flame(x, y, z, cone(n, .25 + r() * .95), (4 + r() * 5) * s, (.5 + r() * .7) * s, .5 + r() * .35, options(0, plaster, 5 + r() * 4)));
+      many(4, () => field.flame(x + n.x, y, z + n.z, cone(n, .3 + r() * .4), (4 + r() * 3) * s, (2 + r()) * s, .5 + r() * .2, options(.36, grime, 0, .05)));
+      many(13, i => { const way = cone(n, r() * 1.2), v = (3 + r() * 10) * s; field.puff(x + way.x, y + way.y, z + way.z, way.x * v, way.y * v + .4, way.z * v, 1.5 * s, (5 + r() * 4) * s, 1.9 + r() * 1.7, .68, i < 5 ? .13 : r() < .6 ? .48 : wallTone(hue), false, .03 + r() * .08); });
       spark(n, 1, 14, 22);
       return;
     }
     if (what === '땅') {
       many(5, () => field.flame(x + spread(s), y, z + spread(s), cone(skyward, r() * .42), (5 + r() * 4) * s, (1.4 + r() * .9) * s, .26 + r() * .12));
-      many(3, () => field.flame(x, y + .2, z, cone(skyward, .7 + r() * .5), (2.6 + r() * 2) * s, (.6 + r() * .4) * s, .17 + r() * .08, { heat: .9 }));
+      many(3, () => field.flame(x, y + .2, z, cone(skyward, .7 + r() * .5), (2.6 + r() * 2) * s, (.6 + r() * .4) * s, .17 + r() * .08, options(.9)));
       // 흙 줄기는 불보다 높이, 오래 선다.
-      many(16, () => field.flame(x + spread(2 * s), y - .3, z + spread(2 * s), cone(skyward, .06 + r() * .8), (5 + r() * 7) * s, (1.3 + r() * 1.5) * s, .6 + r() * .5, { heat: 0, soot: earthy(), drop: 6 + r() * 5, delay: r() * .05 }));
-      many(12, i => { const a = r() * 6.283, v = (1 + r() * 5) * s; field.puff(x + Math.cos(a) * r() * 1.6 * s, y + .4 + r(), z + Math.sin(a) * r() * 1.6 * s, Math.cos(a) * v, (2 + r() * 7) * s, Math.sin(a) * v, 1.3 * s, (4 + r() * 3.6) * s, 1.7 + r() * 1.6, .6, i < 4 ? .1 : [.36 + r() * .08, .31 + r() * .06, .25], false, .04 + r() * .1); });
+      many(16, () => field.flame(x + spread(2 * s), y - .3, z + spread(2 * s), cone(skyward, .06 + r() * .8), (5 + r() * 7) * s, (1.3 + r() * 1.5) * s, .6 + r() * .5, options(0, earthy(), 6 + r() * 5, r() * .05)));
+      many(12, i => { const a = r() * 6.283, v = (1 + r() * 5) * s; field.puff(x + Math.cos(a) * r() * 1.6 * s, y + .4 + r(), z + Math.sin(a) * r() * 1.6 * s, Math.cos(a) * v, (2 + r() * 7) * s, Math.sin(a) * v, 1.3 * s, (4 + r() * 3.6) * s, 1.7 + r() * 1.6, .6, i < 4 ? .1 : color(.36 + r() * .08, .31 + r() * .06, .25), false, .04 + r() * .1); });
       many(26, () => { const way = cone(skyward, r() * .9), v = (6 + r() * 12) * s; field.grain(x, y + .3, z, way.x * v, way.y * v, way.z * v, .1 + r() * r() * .5, 2.4 + r() * 1.6, earth); });
       spark(skyward, .8, 10, 18);
       return;
     }
     many(4, () => field.flame(x + spread(s), y - .3, z + spread(s), cone(skyward, r() * .5), (4.6 + r() * 3.4) * s, (1.5 + r()) * s, .3 + r() * .14));
-    many(7, () => field.flame(x, y, z, cone(skyward, .8 + r() * .8), (3 + r() * 3.4) * s, (.7 + r() * .8) * s, .2 + r() * .12, { heat: .95 }));
-    many(6, () => field.flame(x + spread(s), y, z + spread(s), cone(skyward, r() * .6), (5 + r() * 4) * s, (2 + r() * 1.2) * s, .7 + r() * .4, { heat: .5, soot: [.06, .054, .05], delay: .05 + r() * .06 }));
+    many(7, () => field.flame(x, y, z, cone(skyward, .8 + r() * .8), (3 + r() * 3.4) * s, (.7 + r() * .8) * s, .2 + r() * .12, options(.95)));
+    many(6, () => field.flame(x + spread(s), y, z + spread(s), cone(skyward, r() * .6), (5 + r() * 4) * s, (2 + r() * 1.2) * s, .7 + r() * .4, options(.5, ash, 0, .05 + r() * .06)));
     many(10, () => { const a = r() * 6.283, v = (1 + r() * 3) * s; field.puff(x + Math.cos(a) * s, y + r(), z + Math.sin(a) * s, Math.cos(a) * v, (2.4 + r() * 5) * s, Math.sin(a) * v, 1.2 * s, (4.2 + r() * 3.6) * s, 2 + r() * 2, .66, r() < .7 ? .06 + r() * .05 : .16, false, .06 + r() * .16); });
     spark(skyward, 1.3, 20, 22);
   };

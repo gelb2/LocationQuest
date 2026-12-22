@@ -60,45 +60,113 @@ export function makeSprites() {
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
   mesh.layers.set(unitLayer);
-  const live = new Set(), free = [], drawn = [], eye = new T.Vector3(), ahead = new T.Vector3();
+  const entries = [], registered = new Map(), drawn = [], scratch = [];
+  const eye = new T.Vector3(), ahead = new T.Vector3();
+  const uploads = [place, tone, kind, go].map(attribute => ({ attribute, range: { start: 0, count: 0 } }));
+  let active = 0, order = 0;
+  function stop(sprite) {
+    const entry = registered.get(sprite);
+    if (!entry?.active) return;
+    entry.active = false;
+    if (--active === 0) { quad.instanceCount = 0; mesh.visible = false; }
+  }
+  // 가까운 것이 나중에 그려진다. 깊이가 같으면 물리 칸을 재사용해도 발사 순서를 지킨다.
+  function byDepth(count) {
+    let from = drawn, to = scratch;
+    for (let width = 1; width < count; width *= 2) {
+      for (let first = 0; first < count; first += width * 2) {
+        const mid = Math.min(first + width, count), end = Math.min(mid + width, count);
+        let i = first, j = mid;
+        for (let k = first; k < end; k++) {
+          const a = from[i], b = from[j];
+          if (j >= end || (i < mid && (a.depth > b.depth || (a.depth === b.depth && a.order < b.order)))) to[k] = from[i++];
+          else to[k] = from[j++];
+        }
+      }
+      const old = from; from = to; to = old;
+    }
+    return from;
+  }
+  const unbound = { ...material.uniforms };
   return {
     mesh,
-    add(sprite) { live.add(sprite); },
-    remove(sprite) { const had = live.delete(sprite); if (had && sprite.light) free.push(sprite); return had; },
-    /** 장면 나무에 들지 않는 가벼운 연기 하나. 쓰고 난 것을 다시 준다. */
-    take(map, color, opacity, additive) {
-      const sprite = free.pop() ?? { isSprite: true, light: true, position: new T.Vector3(), scale: new T.Vector3(1, 1, 1), material: { color: new Color(), dispose() {} }, userData: {},};
-      sprite.seed = Math.random(); sprite.vel = undefined;
+    add(sprite, ready = true) {
+      if (registered.has(sprite)) return;
+      const entry = { sprite, active: ready, order: ++order, depth: 0 };
+      if (entry.active) active++;
+      registered.set(sprite, entry);
+      entries.push(entry);
+      drawn.push(null); scratch.push(null);
+    },
+    stop,
+    remove(sprite) {
+      const entry = registered.get(sprite);
+      if (!entry) return false;
+      stop(sprite);
+      registered.delete(sprite);
+      entries.splice(entries.indexOf(entry), 1);
+      drawn.pop(); scratch.pop();
+      return true;
+    },
+    /** 외형은 로딩 때 한 번만 만들고, 불꽃의 씨앗은 발사 순간에 뽑는다. */
+    create() {
+      return { isSprite: true, light: true, position: new T.Vector3(), scale: new T.Vector3(1, 1, 1),
+        material: { color: new Color(), map: null, opacity: 0, rotation: 0, blending: T.NormalBlending },
+        userData: {}, visible: false, vel: undefined, seed: 0, depth: 0 };
+    },
+    start(sprite, map, color, opacity, additive) {
+      const entry = registered.get(sprite);
+      if (!entry.active) { entry.active = true; active++; }
+      entry.order = ++order;
+      sprite.seed = Math.random();
+      sprite.depth = 0;
       sprite.visible = true;
-      Object.assign(sprite.material, { map, opacity, rotation: 0, blending: additive ? T.AdditiveBlending : T.NormalBlending });
+      sprite.material.map = map;
+      sprite.material.opacity = opacity;
+      sprite.material.rotation = 0;
+      sprite.material.blending = additive ? T.AdditiveBlending : T.NormalBlending;
       sprite.material.color.setHex(color);
-      return sprite;
     },
     get count() { return quad.instanceCount; },
     sync(camera) {
       camera.getWorldDirection(ahead);
       eye.copy(camera.position);
-      drawn.length = 0;
-      for (const sprite of live) {
-        if (!sprite.visible || sprite.material.opacity <= .002) continue;
-        sprite.depth = (sprite.position.x - eye.x) * ahead.x + (sprite.position.y - eye.y) * ahead.y + (sprite.position.z - eye.z) * ahead.z;
-        if (sprite.depth > -sprite.scale.x) drawn.push(sprite);
+      let count = 0;
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i], sprite = entry.sprite;
+        if (!entry.active || !sprite.visible || sprite.material.opacity <= .002) continue;
+        entry.depth = (sprite.position.x - eye.x) * ahead.x + (sprite.position.y - eye.y) * ahead.y + (sprite.position.z - eye.z) * ahead.z;
+        sprite.depth = entry.depth;
+        if (entry.depth > -sprite.scale.x) drawn[count++] = entry;
       }
-      drawn.sort((a, b) => b.depth - a.depth);
-      const n = Math.min(most, drawn.length);
+      const sorted = byDepth(count), n = Math.min(most, count);
       for (let i = 0; i < n; i++) {
-        const { position: p, scale, material: m } = drawn[i];
+        const { position: p, scale, material: m, seed, vel: v } = sorted[i].sprite;
         place.setXYZW(i, p.x, p.y, p.z, scale.x);
         tone.setXYZW(i, m.color.r, m.color.g, m.color.b, m.opacity);
-        kind.setXYZ(i, m.rotation, m.blending === T.AdditiveBlending ? 1 : 0, drawn[i].seed ?? 0);
-        const v = drawn[i].vel; if (v) go.setXYZ(i, v.x, v.y, v.z); else go.setXYZ(i, 0, 0, 0);
+        kind.setXYZ(i, m.rotation, m.blending === T.AdditiveBlending ? 1 : 0, seed ?? 0);
+        if (v) go.setXYZ(i, v.x, v.y, v.z); else go.setXYZ(i, 0, 0, 0);
       }
+      drawn.fill(null, 0, count); scratch.fill(null, 0, count);
       quad.instanceCount = n;
       mesh.visible = n > 0;
       if (!n) return;
-      for (const each of [place, tone, kind, go]) { each.clearUpdateRanges(); each.addUpdateRange(0, n * each.itemSize); each.needsUpdate = true; }
+      for (let i = 0; i < uploads.length; i++) {
+        const { attribute, range } = uploads[i];
+        range.start = 0; range.count = n * attribute.itemSize;
+        attribute.clearUpdateRanges();
+        attribute.updateRanges.push(range);
+        attribute.needsUpdate = true;
+      }
     },
     /** 뭉게구름 그림·해 방향·잡음 그림을 먼지와 함께 쓴다. */
-    share({ cloud, sun, day }, noise) { Object.assign(material.uniforms, { cloud, sun, day, noise: { value: noise } }); },
+    share({ cloud, sun, day }, noise) {
+      const shared = { value: noise };
+      Object.assign(material.uniforms, { cloud, sun, day, noise: shared });
+      return () => {
+        if (material.uniforms.noise === shared) Object.assign(material.uniforms, unbound);
+        shared.value = null;
+      };
+    },
   };
 }

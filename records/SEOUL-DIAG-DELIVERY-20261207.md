@@ -17,7 +17,7 @@
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | Vercel이 받는 원본(CLI 업로드) | **267.0MB, 파일 6,304개**. 그중 `game-map/public/tiles` 114.9MB·3,894개, `data` 65.4MB, `rings` 28.7MB, 수집 추출본 20.2MB | 릴리스 스크립트와 같은 방식으로 기준 폴더에서 셌다(`.agents/team/release.sh:17-19`의 목록) |
-| Vercel 빌드 결과의 지도 자료 | 9,454개, 원본 228.99MiB, `.gz` 사본 포함 278.32MiB | [광주 지도 자료 실측](../../../../../Git/ProjectGameDev-Hub/LocationQuest/records/GWANGJU-DATA-TRAFFIC-20261207.md) 1부 |
+| Vercel 빌드 결과의 지도 자료 | 9,454개, 원본 228.99MiB, `.gz` 사본 포함 278.32MiB | [광주 지도 자료 실측](../records/GWANGJU-DATA-TRAFFIC-20261207.md) 1부 |
 | 지도 빌드 위치 | 배포마다 Vercel 빌드에서 `check:map` → `build:map`(모든 층을 gzip 9로 다시 압축) → `next build` | `package.json:26`, `game-map/vite.config.js:13-18`, `.vercelignore`(빌드 결과 `public/game-map` 제외) |
 | Git 저장소 | 압축본 201.77MiB, 조각 폴더를 바꾼 커밋 6개 | `git count-objects -vH` |
 
@@ -27,9 +27,9 @@
 | Vercel CLI 원본 파일 수 | **15,000개**. 넘으면 배포를 만들지 않는다. `--archive=tgz`로 넘길 수 있다 | 같은 문서 |
 | Vercel 빌드 결과 파일 수 | 상한 없음. 빌드 시간 45분을 넘으면 실패 | 같은 문서 |
 | Vercel 빌드 디스크·캐시 | 디스크 64GB, 빌드 캐시 5GB | 같은 문서 |
-| 릴리스 스크립트 상한 | **300MB**(`LQ_DEPLOY_LIMIT_MB`), 15,000개. 넘으면 main 병합 전에 멈춘다 | `.agents/team/release.sh:17`, [인프라 정본 지도 조각 전달](../../../../../Git/ProjectGameDev-Hub/LocationQuest/INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달) |
+| 릴리스 스크립트 상한 | **300MB**(`LQ_DEPLOY_LIMIT_MB`), 15,000개. 넘으면 main 병합 전에 멈춘다 | `.agents/team/release.sh:17`, [인프라 정본 지도 조각 전달](../INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달) |
 | 정본이 정한 넘칠 때 순서 | ① 조각을 `.json.gz`만 둔다 ② 그래도 넘으면 Vercel Blob 공개 저장소 | 같은 정본 |
-| Cloudflare 정적 자료(Pages·Workers) | 무료 20,000개, 유료 100,000개, 파일당 25MiB | [호스팅 비용 검토](../../../../../Git/ProjectGameDev-Hub/LocationQuest/records/HOSTING-COST-REVIEW-20261207.md) 5절 |
+| Cloudflare 정적 자료(Pages·Workers) | 무료 20,000개, 유료 100,000개, 파일당 25MiB | [호스팅 비용 검토](../records/HOSTING-COST-REVIEW-20261207.md) 5절 |
 | 조각 층 하나 | 3,000,000바이트 넘으면 지도가 목록을 거절 | `game-map/src/mapped/tile-index.js:25` |
 | GitHub 저장소 | 1GB 아래 권장, 5GB 아래 강력 권장, 파일 100MiB 차단 | [GitHub 큰 파일](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) |
 
@@ -123,7 +123,7 @@
 
 ### 월 비용
 
-미국 달러, 세금 별도. 사진·함수·DB 비용은 도시와 관계없이 참가자 수를 따르므로 [호스팅 비용 검토](../../../../../Git/ProjectGameDev-Hub/LocationQuest/records/HOSTING-COST-REVIEW-20261207.md) 3절의 값을 그대로 넣었다(함수 3,000명 $2.82·3만 $28.02·30만 $280.09, 함수 거치는 전송 $3.59·$35.88·$358.83, 사진 저장 $2.58·$25.75·$257.52, Neon $9.08·$27.92·$132.98, Pro 기본료 $20과 사용 크레딧 $20).
+미국 달러, 세금 별도. 사진·함수·DB 비용은 도시와 관계없이 참가자 수를 따르므로 [호스팅 비용 검토](../records/HOSTING-COST-REVIEW-20261207.md) 3절의 값을 그대로 넣었다(함수 3,000명 $2.82·3만 $28.02·30만 $280.09, 함수 거치는 전송 $3.59·$35.88·$358.83, 사진 저장 $2.58·$25.75·$257.52, Neon $9.08·$27.92·$132.98, Pro 기본료 $20과 사용 크레딧 $20).
 
 | 월 참가자 | ① Vercel 유지, 정액 CDN 적용 | ② Vercel 유지, 정액 CDN 대상 밖 판정 최소 / 예상(제안가) / 최대 | ③ R2 분리 예상(제안가) / 최대 |
 | ---: | ---: | ---: | ---: |
@@ -200,7 +200,7 @@
 
 ### 맥미니에서 돌릴 때
 
-맥미니 M4 Pro, 메모리 24GB, 코어 12개, 디스크 여유 154GiB, 조사 시점 스왑 사용 3.6GB(2026-12-07 측정). 광주 전체 빌드는 556조각, 작업자 2개, 1,333초(고도 조사 366초, 건물 나누기 8초), 작업자 최고 1,196MB였다([조각 빌드의 메모리](../../../../../Git/ProjectGameDev-Hub/LocationQuest/evidence/verification.md#조각-빌드의-메모리--2026-12-06)).
+맥미니 M4 Pro, 메모리 24GB, 코어 12개, 디스크 여유 154GiB, 조사 시점 스왑 사용 3.6GB(2026-12-07 측정). 광주 전체 빌드는 556조각, 작업자 2개, 1,333초(고도 조사 366초, 건물 나누기 8초), 작업자 최고 1,196MB였다([조각 빌드의 메모리](../evidence/verification.md#조각-빌드의-메모리--2026-12-06)).
 
 | 서울 | 계산 (780 × 조각당 1.72초 × 밀도 배수 + 고도 조사 513초) | 시간 | 작업자 최고 메모리(조각 크기에 비례한다고 볼 때) |
 | --- | --- | ---: | ---: |
@@ -278,7 +278,7 @@
 
 모두 2026-12-07에 읽었다. 괄호 안은 문서 갱신일이다.
 
-- 저장소: [광주 지도 자료·DB·트래픽 실측](../../../../../Git/ProjectGameDev-Hub/LocationQuest/records/GWANGJU-DATA-TRAFFIC-20261207.md), [호스팅 비용 검토](../../../../../Git/ProjectGameDev-Hub/LocationQuest/records/HOSTING-COST-REVIEW-20261207.md), [인프라 정본](../../../../../Git/ProjectGameDev-Hub/LocationQuest/INFRASTRUCTURE-MIGRATION-CANON.md), [지형 데이터 정본](../../../../../Git/ProjectGameDev-Hub/LocationQuest/design/TERRAIN-DATA-CANON.md), [ADR-001](../../../../../Git/ProjectGameDev-Hub/LocationQuest/ADR-001-MACOS-NATIVE.md), [검증 기록](../../../../../Git/ProjectGameDev-Hub/LocationQuest/evidence/verification.md)
+- 저장소: [광주 지도 자료·DB·트래픽 실측](../records/GWANGJU-DATA-TRAFFIC-20261207.md), [호스팅 비용 검토](../records/HOSTING-COST-REVIEW-20261207.md), [인프라 정본](../INFRASTRUCTURE-MIGRATION-CANON.md), [지형 데이터 정본](../design/TERRAIN-DATA-CANON.md), [ADR-001](../ADR-001-MACOS-NATIVE.md), [검증 기록](../evidence/verification.md)
 - Vercel: [한도](https://vercel.com/docs/limits) (2026-09-16), [정액 CDN](https://vercel.com/docs/pricing/flat-rate-cdn) (2026-09-14)
 - Cloudflare: [R2 공개 버킷](https://developers.cloudflare.com/r2/buckets/public-buckets/) (2026-12-06), [R2 캐시](https://developers.cloudflare.com/cache/interaction-cloudflare-products/r2/) (2026-05-07), [압축](https://developers.cloudflare.com/speed/optimization/content/compression/) (2026-11-25), [부분 설정](https://developers.cloudflare.com/dns/zone-setups/partial-setup/) (2026-10-15), [R2 변경 기록](https://developers.cloudflare.com/r2/platform/release-notes/), [R2 요금](https://developers.cloudflare.com/r2/pricing/)
 - AWS: [EC2 Mac](https://aws.amazon.com/ec2/instance-types/mac/), [전용 호스트 요금](https://aws.amazon.com/ec2/dedicated-hosts/pricing)(Mac 24시간 최소), 시간당 값은 [Vantage](https://instances.vantage.sh/aws/ec2/mac-m4pro.metal)·[RunsOn](https://go.runs-on.com/instances/ec2/mac-m4pro)

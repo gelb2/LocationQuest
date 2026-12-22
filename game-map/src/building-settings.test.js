@@ -3,11 +3,49 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { applyBuildingSettings, dedupeRing, partsHash, emptySettings, entranceIndex, hasCanopy, nameSigns, loadBuildingSettings, outlineRing, roofKind } from './mapped/building-settings.js';
+import { applyBuildingSettings, buildingSettingsSteps, dedupeRing, partsHash, emptySettings, entranceIndex, hasCanopy, nameSigns, loadBuildingSettings, outlineRing, pointLike, roofKind } from './mapped/building-settings.js';
 import { makeBuildingUse } from './world-real/building-use.js';
 import { storeys } from './mapped/facade-grid.js';
 
 const house = () => ({ sourceId: 'gis_buildings/11140000000001', id: 'gis_buildings/11140000000001:0', point: [10, 20], ring: [[0, 0], [20, 0], [20, 40], [0, 40], [0, 0]], holes: [], floors: 3, heightM: 9, roof: 'pitched' });
+
+test('경계 밖 건물에 설정이 없어도 조각 설정 목록은 한 번만 센다', () => {
+  const main = house();
+  let scans = 0;
+  const entries = new Proxy({ [main.sourceId]: { facts: { floors: 7 } } }, {
+    ownKeys(object) { scans++; return Reflect.ownKeys(object); },
+  });
+  const buildings = Array.from({ length: 512 }, (_, i) => {
+    const item = house();
+    item.sourceId = 'edge/' + i;
+    item.ring.splice(1, 0, [0.01, 0]);
+    return item;
+  });
+  const data = { structures: { buildings: [main] }, edge: { buildings } };
+  assert.equal(applyBuildingSettings(data, entries), 1);
+  assert.equal(main.floors, 7);
+  assert.equal(buildings.length, 512);
+  assert.ok(buildings.every(item => item.ring.length === 5 && !item.settings));
+  assert.equal(scans, 1);
+});
+
+test('주행 중에는 건물 설정을 나눠 적용하고 제작기와 같은 결과를 돌려준다', () => {
+  const data = { structures: { buildings: Array.from({ length: 400 }, house) }, edge: { buildings: [house()] } };
+  data.structures.buildings[50].ring = [[0, 0]];
+  data.structures.buildings[100].sourceId = 'keep';
+  data.edge.buildings[0].sourceId = 'edge';
+  const entries = { [house().sourceId]: { facts: { floors: 12 }, o: 1 }, keep: { keep: true } };
+  const sync = structuredClone(data), count = applyBuildingSettings(sync, entries);
+  const task = buildingSettingsSteps(data, entries);
+  assert.equal(task.next().done, false);
+  assert.equal(data.structures.buildings[0].floors, 12);
+  assert.equal(data.structures.buildings.at(-1).floors, 3);
+  let part;
+  do { part = task.next(); } while (!part.done);
+  assert.equal(part.value, count);
+  assert.equal(data.structures.buildings.length, 399);
+  assert.deepEqual(data, sync);
+});
 
 test('설정의 층수·높이·윤곽·지붕이 건물 값에 걸리고 나머지는 item.settings에 둔다', () => {
   const item = house(), edge = house();
@@ -121,7 +159,17 @@ test('10cm 안의 이웃한 점은 하나로 하고 닫힌 윤곽을 유지한�
   assert.deepEqual(dedupeRing([[0, 0], [10, 0], [10.05, 0.02], [10, 10], [0, 10], [0.03, 0.01], [0, 0]]), [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]);
   const same = [[0, 0], [5, 0], [5, 5], [0, 0]];
   assert.deepEqual(dedupeRing(same), same);
+  assert.deepEqual(dedupeRing([same[0], [.1, 0], ...same.slice(1)]), same);
+  const diagonal = [same[0], [.08, .08], ...same.slice(1)];
+  assert.deepEqual(dedupeRing(diagonal), diagonal);
   assert.deepEqual(dedupeRing([[0, 0], [0.01, 0], [0, 0]]), [[0, 0], [0.01, 0], [0, 0]]);
+});
+
+test('두 축 모두 50cm 미만일 때만 점처럼 작은 건물로 분류한다', () => {
+  const ring = (x, z) => [[0, 0], [x, 0], [0, z], [0, 0]];
+  assert.equal(pointLike(ring(-.49, .49)), true);
+  assert.equal(pointLike(ring(-.5, .49)), false);
+  assert.equal(pointLike(ring(-.49, .5)), false);
 });
 
 test('작업자가 낸 벽의 배열은 되살린 geometry의 속성과 하나도 빠짐없이 같다', async t => {

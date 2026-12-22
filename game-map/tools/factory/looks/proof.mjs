@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { ITEMS } from './schema.mjs';
 import { LOOKS, safe } from './lib.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -86,3 +87,10 @@ export function checkModels(rows, models) {
   }
   if (seen.size !== rows.size) throw Error('대조한 모형 누락');
 }
+
+export function ledgerCheck(unit, record) {
+  const bad = [], n = record.items.floors?.value, h = unit.heightM;
+  if (Number.isInteger(n) && h && (h / n < 2.2 || h / n > 7.5)) bad.push({ item: 'floors', note: `층수 ${n}과 높이 ${h}m가 엇갈린다(층당 ${(h / n).toFixed(1)}m)` });
+  return bad;
+}
+export const wrongItems = record => ITEMS.filter(n => record.items[n]?.compare && !record.items[n].compare.ok);

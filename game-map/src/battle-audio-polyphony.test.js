@@ -1,0 +1,236 @@
+// 정본: [전투 효과음과 불길](../../design/BATTLE-CANON.md#전투-효과음과-불길)
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { gameAudioContext } from '../../game-mode/src/audio/context.js';
+import { HeavyTankAudio } from '../../game-mode/src/audio/synth.js';
+import { SoundLibrary } from '../../game-mode/src/audio/library.js';
+
+const { sounds } = JSON.parse(readFileSync(new URL('../../game-mode/public/audio/sounds.json', import.meta.url)));
+
+// 연결 시점과 실제 종료 알림 사이의 재생원을 제품 카운터와 독립적으로 센다.
+function device() {
+  const param = () => ({
+    value: 1, cancelScheduledValues() {}, setTargetAtTime() {}, setValueAtTime() {},
+    exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {},
+  });
+  const node = () => ({
+    connect(next) { return next; }, disconnect() { this.disconnected = true; },
+    gain: param(), frequency: param(), Q: param(), playbackRate: param(), pan: param(),
+    threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(),
+  });
+  const playing = new Set();
+  const source = () => {
+    const s = Object.assign(node(), {
+      stops: [], stop(t) { this.stops.push(t); },
+      start(t) {
+        if (ctx.fail) throw new Error('재생 실패');
+        this.at = t;
+        playing.add(this);
+        ctx.peak = Math.max(ctx.peak, playing.size);
+      },
+      finish() { playing.delete(this); this.onended?.({ currentTarget: this }); },
+    });
+    ctx.sources.push(s);
+    return s;
+  };
+  const ctx = {
+    sampleRate: 2000, currentTime: 0, state: 'running', destination: node(),
+    gains: 0, pans: 0, peak: 0, playing, sources: [],
+    createBuffer: (_, n) => ({ getChannelData: () => new Float32Array(n) }),
+    createConvolver: node, createBiquadFilter: node, createDynamicsCompressor: node,
+    createWaveShaper: node, createBufferSource: source, createOscillator: source,
+    createStereoPanner() { this.pans++; return node(); },
+    createGain() { this.gains++; return node(); },
+    finish() { for (const s of playing) s.finish(); },
+  };
+  return ctx;
+}
+
+function fixture(t) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  globalThis.location = { origin: 'https://example.invalid' };
+  t.after(() => original ? Object.defineProperty(globalThis, 'location', original) : delete globalThis.location);
+  const audio = new HeavyTankAudio(), ctx = device();
+  Object.assign(audio, { ctx, master: ctx.destination, reverbSend: ctx.destination,
+    blast: { input: ctx.destination, reverb: ctx.destination } });
+  audio.polyphony.prepare(ctx);
+  const lib = new SoundLibrary(audio);
+  for (const [name, def] of Object.entries(sounds)) {
+    lib.defs.set(name, def);
+    lib.buffers.set(name, [{ duration: 4 }]);
+  }
+  return { audio, ctx, lib, read: () => audio.polyphony.snapshot() };
+}
+
+test('한 문서에서 탐색과 전투가 같은 재생 장치를 계속 쓴다', t => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  let created = 0;
+  globalThis.window = { webkitAudioContext: class { constructor() { created++; return device(); } } };
+  t.after(() => before ? Object.defineProperty(globalThis, 'window', before) : delete globalThis.window);
+  const ambient = gameAudioContext(), battle = new HeavyTankAudio();
+  for (let i = 0; i < 100; i++) {
+    battle.init();
+    assert.equal(battle.ctx, ambient);
+    assert.equal(gameAudioContext(), ambient);
+  }
+  assert.equal(created, 1);
+});
+
+test('44종은 실제로 재생하고 반복음을 포함해 같은 소리의 간격을 50ms 이상으로 유지한다', t => {
+  const { lib, ctx, read } = fixture(t);
+  for (const [name, def] of Object.entries(sounds)) {
+    if (name === 'LoFiBGM') continue;
+    const play = () => def.loop ? lib.loop(name) : lib.play(name);
+    const before = ctx.sources.length;
+    play();
+    ctx.finish();
+    ctx.currentTime += .049;
+    play();
+    assert.equal(ctx.sources.length, before + 1, name);
+    ctx.currentTime += .001;
+    play();
+    assert.equal(ctx.sources.length, before + 2, name);
+    ctx.finish();
+  }
+  assert.equal(read().skippedCooldown, 44);
+  assert.equal(read().played, 88);
+  assert.equal(read().active, 0);
+  assert.equal(ctx.gains, 28);
+  assert.equal(ctx.pans, 28);
+});
+
+test('감쇠·예약·합성·반복을 모두 포함한다. 28개가 차면 재생원도 추가하지 않는다', t => {
+  const { lib, ctx, audio, read } = fixture(t);
+  const motor = lib.loop('Drive_slow');
+  motor.stop(.25);
+  lib.loop('Drive_fast');
+  lib.loop('Drive_pivot');
+  lib.loop('WaterWade');
+  lib.play('ShellWhoosh', { delay: .4 });
+  audio.playCannonBlast(0);
+  assert.equal(read().active, 10);
+  lib.play('ImpactExplosion_strong');
+  for (let i = 0; i < 30; i++) {
+    ctx.currentTime += .05;
+    for (const [name, def] of Object.entries(sounds)) if (!def.loop) lib.play(name);
+  }
+  const report = read();
+  assert.equal(report.active, 28);
+  assert.equal(ctx.playing.size, 28);
+  assert.equal(ctx.sources.length, 28);
+  assert.equal(ctx.peak, report.peak);
+  assert.ok(report.skippedLimit > 0);
+  assert.equal(report.groups.drive.active, 3);
+  assert.equal(report.groups.blast.peak, 10);
+  for (const g of Object.values(report.groups)) assert.ok(g.peak <= g.limit);
+  ctx.finish();
+  assert.equal(read().active, 0);
+  assert.ok(ctx.sources.every(src => src.disconnected));
+});
+
+test('합성 효과의 층을 중간에 자르지 않으며 층별로 끝나고 음량 채널을 반환한다', t => {
+  const { audio, ctx, read, lib } = fixture(t);
+  audio.playVehicleCrush(true);
+  assert.equal(read().groups.debris.peak, 8);
+  audio.playBuildingCollapse(true);
+  assert.equal(ctx.playing.size, 8);
+  ctx.finish();
+  audio.playBuildingCollapse(true);
+  assert.equal(ctx.playing.size, 6);
+  ctx.finish();
+  for (let i = 0; i < 40; i++) {
+    ctx.currentTime += .051;
+    if (i % 2) audio.playImpactExplosion(1);
+    else lib.play('ImpactExplosion_strong');
+    assert.equal(ctx.playing.size, i % 2 ? 3 : 1);
+    audio.playImpactExplosion(1);
+    assert.equal(ctx.playing.size, i % 2 ? 3 : 1);
+    ctx.finish();
+  }
+  assert.equal(read().skippedCooldown, 40);
+  assert.equal(read().active, 0);
+  assert.equal(ctx.gains, 28);
+  assert.equal(ctx.pans, 28);
+});
+
+test('이름별 상한 및 시작 실패와 늦은 종료 뒤에도 같은 채널의 새 소리를 유지한다', t => {
+  const { lib, ctx, read } = fixture(t);
+  ctx.fail = true;
+  assert.throws(() => lib.play('EnemyCannon'), /재생 실패/);
+  ctx.fail = false;
+  assert.equal(read().active, 0);
+  for (let i = 0; i < 5; i++) { lib.play('EnemyCannon'); ctx.currentTime += .05; }
+  assert.equal(read().active, sounds.EnemyCannon.maxVoices);
+  const delayed = ctx.sources[1].onended;
+  ctx.finish();
+  for (let i = 0; i < 24; i++) { lib.play('EnemyCannon'); ctx.currentTime += .05; ctx.finish(); }
+  lib.play('EnemyCannon');
+  delayed();
+  assert.equal(ctx.playing.size, 1);
+  assert.equal(read().active, 1);
+  lib.stopEffects();
+  assert.equal(read().active, 0);
+  assert.equal(ctx.sources.at(-1).disconnected, true);
+});
+
+test('음량 이동 중에는 즉시 적용하고 조작 확정 시에만 한 번 저장한다', async t => {
+  const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), writes = [];
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem() { return null; }, setItem(k, v) { writes.push(JSON.parse(v)); },
+  } });
+  t.after(() => storage ? Object.defineProperty(globalThis, 'localStorage', storage) : delete globalThis.localStorage);
+  const sound = await import('../../game-mode/src/audio/mix.js?drag');
+  for (let n = 1; n < 97; n++) sound.setVolume('music', n / 100, false);
+  assert.equal(sound.soundLevel('music'), .96);
+  assert.equal(writes.length, 0);
+  sound.setVolume('music', .96);
+  sound.setVolume('music', .96);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].music, .96);
+});
+
+test('모든 전투 합성음은 실제 층 수를 예약하고 같은 시각에 다시 만들지 않는다', t => {
+  const { audio, ctx, read } = fixture(t);
+  const effects = [
+    ['playCannonBlast', 5, 0], ['playShellWhoosh', 1], ['playImpactExplosion', 3],
+    ['playCasingPing', 3, true], ['playAGLShot', 2], ['playFlameBurst', 2], ['playAutocannonShot', 2],
+    ['playGatlingShot', 2], ['playMissileLaunch', 1], ['playHatchSound', 2],
+    ['playVehicleCrush', 8], ['playBuildingChip', 1], ['playBuildingCollapse', 4],
+    ['playBuildingCollapse', 6, true], ['playEnemyCannon', 2], ['playEnemyMG', 1],
+    ['playArmorRicochet', 1], ['playJetFlyby', 2], ['playBombWhistle', 1], ['ensureDriveAudio', 2],
+  ];
+  for (const [name, count, arg] of effects) {
+    ctx.currentTime += .1;
+    audio[name](arg);
+    audio[name](arg);
+    assert.equal(read().active, count, name);
+    assert.equal(ctx.playing.size, count, name);
+    ctx.finish();
+    assert.equal(read().active, 0);
+  }
+  assert.equal(ctx.gains, 28);
+  assert.equal(ctx.pans, 28);
+});
+
+test('난전에서도 주포 첫 발을 위한 자리를 남기며 중단 시에는 예약을 정리한다', t => {
+  const { lib, ctx, audio, read } = fixture(t);
+  for (let i = 0; i < 4; i++) {
+    ctx.currentTime += .06;
+    for (const [name, def] of Object.entries(sounds)) {
+      if (name !== 'CannonBlast' && !def.loop) lib.play(name);
+    }
+  }
+  assert.equal(ctx.playing.size, 27);
+  lib.play('CannonBlast');
+  assert.equal(ctx.playing.size, 28);
+  assert.equal(read().sounds.CannonBlast.active, 1);
+  lib.stopEffects();
+  ctx.finish();
+  assert.equal(read().active, 0);
+  audio.playJetFlyby();
+  audio.polyphony.stopSynth();
+  audio.polyphony.stopSynth();
+  assert.equal(read().active, 0);
+  assert.ok(ctx.sources.every(s => s.disconnected));
+});

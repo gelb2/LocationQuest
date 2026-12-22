@@ -22,6 +22,18 @@ function random(seed) {
   };
 }
 
+// 지도에서 시간대가 바뀌어도 바람과 물의 재료는 공유한다. 재생 장치는 첫 입력 때만 연다.
+let preparedNoise;
+function fillNoise(noise, rand) {
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = rand() * 2 - 1;
+  return noise;
+}
+export function prepareAmbience() {
+  if (typeof AudioBuffer === 'undefined') return;
+  return preparedNoise ??= fillNoise(new AudioBuffer({ numberOfChannels: 1, length: 254400, sampleRate: 48000 }), random(Date.now()));
+}
+
 /**
  * Starts the sounds of one place at one time of day. `schedule(until)` lays out the birds, crickets and cars up to that time
  * on the context's clock, and `stop()` fades everything out. `region` is the map region: the riverside has water, the fortress has no street.
@@ -36,8 +48,7 @@ export function ambience(context, out, { time, region, seed = Date.now(), fade =
   master.connect(out);
 
   // Five seconds and a bit, so the loop of the wind does not line up with its slow swells.
-  const noise = context.createBuffer(1, Math.round(context.sampleRate * 5.3), context.sampleRate), data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = rand() * 2 - 1;
+  const noise = preparedNoise ?? fillNoise(context.createBuffer(1, Math.round(context.sampleRate * 5.3), context.sampleRate), rand);
   const node = (make, settings) => Object.assign(make.call(context), settings);
   function filter(type, frequency, q = 0.7) {
     const made = context.createBiquadFilter();

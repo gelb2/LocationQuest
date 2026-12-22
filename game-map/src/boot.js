@@ -1,4 +1,12 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
+const phases = {
+  map: '서울 지도를 불러오는 중',
+  battle: '전투와 효과음을 준비하는 중',
+  models: '모형과 효과음을 준비하는 중',
+  scene: '첫 장면을 그리는 중',
+  gpu: '그래픽 준비를 마치는 중',
+};
+
 export function mountBoot() {
   const template = document.getElementById('boot-template');
   const screen = document.getElementById('boot') ?? template?.content.firstElementChild.cloneNode(true);
@@ -6,23 +14,72 @@ export function mountBoot() {
   if (!screen.isConnected) template.after(screen);
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (posterOnly) screen.dataset.still = '';
+  const menus = screen.querySelectorAll('nav');
+  const label = screen.querySelector('.boot-phase');
+  const retry = screen.querySelector('.boot-retry');
+  const counts = screen.querySelector('.boot-counts');
+  const meters = new Map([...counts.querySelectorAll('label')].map(row => [
+    row.dataset.work, { meter: row.querySelector('progress'), value: row.querySelector('span') },
+  ]));
+  const complete = new Set();
+  retry.addEventListener('click', () => location.reload());
+  const gate = on => {
+    screen.toggleAttribute('data-loading', on);
+    for (const menu of menus) menu.inert = on;
+  };
+  gate(true);
+  performance.mark('첫 화면 준비 시작');
   const boot = {
-    looking: !posterOnly,
+    looking: true,
+    audioReady: undefined,
+    get loading() { return screen.hasAttribute('data-loading'); },
     get onScreen() { return !screen.hidden; },
-    async ready(scene) {
-      await screen.querySelector('img').decode().catch(() => {});
-      if (screen.hidden || !boot.looking) return;
-      performance.mark('서울 비행 첫 장면');
-      screen.dataset.live = '';
-      scene.startFlight();
+    phase(key, count) {
+      if (boot.error || !boot.loading) return;
+      if (phases[key] && label.textContent !== phases[key]) label.textContent = phases[key];
+      if (!count || !meters.has(key)) return;
+      const { meter, value } = meters.get(key);
+      if (Number.isSafeInteger(count.total) && count.total > 0 && count.done === count.total) complete.add(key);
+      else complete.delete(key);
+      meter.max = count.total;
+      meter.value = count.done;
+      value.textContent = count.done + ' / ' + count.total;
+      counts.hidden = false;
     },
-    returning(scene) {
+    async ready(scene) {
+      const image = screen.querySelector('img');
+      await Promise.all([image.decode(), boot.audioReady, document.fonts?.ready]);
+      if (screen.hidden || !boot.looking || boot.error) return;
+      if (!scene.flyingOver || !scene.battleReady) throw new Error('첫 화면의 지도와 전투 장면이 준비되지 않았습니다.');
+      if (!complete.has('models') || !complete.has('effects')) throw new Error('모형과 효과음 준비가 끝나지 않았습니다.');
+      performance.mark('서울 비행 첫 장면');
+      if (!posterOnly) {
+        screen.dataset.live = '';
+        scene.startFlight();
+      }
+      gate(false);
+      performance.mark('첫 화면 준비 완료');
+    },
+    returning() {
       screen.hidden = false;
       delete screen.dataset.live;
       document.body.dataset.boot = '';
-      boot.looking = Boolean(!posterOnly && scene);
+      boot.looking = true;
+      counts.hidden = true;
+      gate(true);
+      boot.phase('map');
     },
-    failed() { boot.looking = false; boot.failedWebgl = true; },
+    failed() {
+      if (boot.error) return;
+      gate(true);
+      boot.looking = false;
+      boot.error = true;
+      screen.dataset.error = '';
+      screen.querySelector('.boot-loading strong').textContent = '준비를 마치지 못했습니다';
+      counts.hidden = true;
+      label.textContent = '다시 시도하면 첫 화면을 새로 불러옵니다.';
+      retry.hidden = false;
+    },
     descending(on) { screen.toggleAttribute('data-descending', on); },
     leave() {
       boot.descending(false);
@@ -35,6 +92,7 @@ export function mountBoot() {
   for (const link of screen.querySelectorAll('[data-entry]')) link.addEventListener('click', event => {
     if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    if (boot.loading) return;
     boot.choice = link.dataset.entry;
     boot.choose?.(boot.choice);
   });

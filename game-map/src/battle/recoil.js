@@ -28,6 +28,7 @@ export function wireRecoil() {
       const { gun } = kick, wave = Math.cos(kick.age * gun.hz * 2 * Math.PI) * Math.exp(-kick.age / gun.lasts) * Math.min(1, kick.age * 40);
       out.side += gun.side * wave; out.up += gun.up * wave;
     }
+    field.argos?.offset(out);
     return out;
   };
 }

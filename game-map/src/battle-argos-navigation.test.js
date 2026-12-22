@@ -4,12 +4,13 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import source from './battle/argos-places.json' with { type: 'json' };
 import { argosPlans, autoPlan, continueRoute, editStops, sameStops, withFinal } from './battle/argos-plans.js';
-import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, routeDeviation, scanDurationMs } from './battle/argos-run.js';
+import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, roundLabel, routeDeviation, scanDurationMs } from './battle/argos-run.js';
 import { euljiro, orderByRoad, sillim } from './battle/argos-order.js';
 import { decodeRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute, routeToRadius } from './battle/navigation-graph.js';
 import { mapItinerary } from './battle/navigation-map-places.js';
 import { epsg5186 } from './mapped/tile-index.js';
+import { manualSteering } from './battle/navigation-stops.js';
 
 const ids = stops => stops.map(stop => stop.id);
 const fixture = argosPlans({ point: (x, z) => [x, z] });
@@ -26,6 +27,43 @@ test('셋째 정류장 뒤에 바꾼 길은 방문 장소와 앞쪽 첫 경유�
   assert.ok(!sameStops(long, plans[2].stops));
 });
 
+test('작전을 확정한 시점부터 아직 방문하지 않은 진행 상황과 기존 회차를 구분한다', () => {
+  const disk = new Map(), key = 'lq-battle-argos';
+  const storage = { getItem: k => disk.get(k) ?? null, setItem: (k, v) => disk.set(k, v) };
+  const open = () => argosRun([{ id: euljiro }], storage, () => {});
+  const first = open();
+  assert.equal(disk.has(key), false);
+  first.deploy(false);
+  assert.deepEqual(JSON.parse(disk.get(key)), { count: 0, visits: {} });
+  const saved = { count: 2, visits: { [euljiro]: 3 }, lastPlan: 'short' };
+  disk.set(key, JSON.stringify(saved));
+  open().deploy(false);
+  assert.deepEqual(JSON.parse(disk.get(key)), saved);
+  open().deploy(true);
+  assert.deepEqual(JSON.parse(disk.get(key)), { ...saved, visits: {} });
+});
+
+test('자동 투입은 이전 직접 조종 잠금과 잔여 시간을 지우고 을지로에서 4.5초 멈춘다', () => {
+  for (const previous of ['locked', 'steering', 'unlocked', 'none']) {
+    const drive = manualSteering(previous === 'locked' || previous === 'unlocked');
+    if (previous === 'steering') drive.active(12, true);
+    if (previous === 'unlocked') drive.lock(false, 12);
+    drive.startAutomatic();
+    assert.equal(drive.locked, false, previous);
+    const stop = { id: euljiro, tier: 'CORE', at: [0, 0], radiusM: 70, scanDurationMs: 4500 };
+    const run = argosRun([stop], undefined, () => {});
+    for (const ms of [0, 1, 2999, 4499, 4500]) {
+      const manual = drive.active(ms / 1000, false);
+      assert.equal(manual, false, previous);
+      run.update(0, 0, ms, stop, true, true, manual);
+      assert.equal(Boolean(run.scanned(stop.id)), ms === 4500, previous);
+    }
+    assert.ok(drive.active(5, true));
+    assert.ok(drive.active(7.999, false));
+    assert.equal(drive.active(8, false), false);
+  }
+});
+
 test('직접 몰며 핵심 경유지 반경을 지나면 정지 없이 한 번 기록한다', () => {
   const stop = { id: euljiro, tier: 'CORE', at: [300, 0], radiusM: 70 };
   const final = { id: sillim, tier: 'CORE', at: [400, 0], radiusM: 80, final: true };
@@ -35,6 +73,25 @@ test('직접 몰며 핵심 경유지 반경을 지나면 정지 없이 한 번 �
   assert.equal(run.update(325, 0, 750, final, false, false, true), undefined);
   assert.equal(run.update(420, 0, 1000, final, false, false, false), undefined);
   assert.deepEqual(events.filter(({ phase }) => phase === 'scanned').map(({ id }) => id), [euljiro]);
+});
+
+test('필수 스캔을 마치기 전 신림동에서는 보류를 알리고 방문을 저장하지 않는다', () => {
+  const end = { id: sillim, at: [0, 0], radiusM: 80, tier: 'CORE', final: true, scanDurationMs: 6000 };
+  const store = new Map(), phases = [];
+  const storage = { getItem: k => store.get(k), setItem: (k, v) => store.set(k, v) };
+  let eligible = false;
+  const run = argosRun([end], storage, (_, e) => phases.push(e.phase), false, () => eligible);
+  const step = (x, ms) => run.update(x, 0, ms, end, x === 0, true, false, false);
+  step(0, 0); step(0, 6000); step(0, 6800);
+  assert.ok(run.scanned(sillim));
+  assert.deepEqual(phases, ['enter', 'scanned']);
+  assert.equal(run.progress.visits[sillim], undefined);
+  assert.equal(run.progress.count, 0);
+  step(100, 7000);
+  eligible = true;
+  step(0, 8000); step(0, 14000); step(0, 16000);
+  assert.equal(run.progress.visits[sillim], 1);
+  assert.equal(argosRun([end], storage, () => {}).progress.visits[sillim], 1);
 });
 
 test('장소에는 허용한 여섯 칸만 있고 서울의 세 길은 신림동에서 끝난다', () => {
@@ -152,7 +209,8 @@ test('신림동 조기 진입은 고리를 늘리지 않고 최종 기록은 재
   const events = [], completedPlans = [], end = { id: sillim }, next = [{ id: euljiro }];
   let scanned = false, ready = false, selections = 0, activePlan = 'middle';
   const run = { lap(plan, count) { completedPlans.push([plan, count]); return count; }, scanned: () => scanned };
-  const laps = argosLaps(run, end, () => { selections++; return next; }, (type, detail) => events.push([type, detail.count]), () => activePlan, () => ready);
+  const returns = [];
+  const laps = argosLaps(run, end, completed => { selections++; returns.push(completed); return next; }, (type, detail) => events.push([type, detail.count]), () => activePlan, () => ready);
   laps.reboot(end, 1);
   assert.equal(laps.canDepart(end), true);
   assert.deepEqual(laps.arrived(end), next);
@@ -174,6 +232,14 @@ test('신림동 조기 진입은 고리를 늘리지 않고 최종 기록은 재
   assert.deepEqual(events, [['loop', 1], ['loop', 2]]);
   assert.deepEqual(completedPlans, [['long', 1], ['short', 2]]);
   assert.equal(selections, 3);
+  assert.deepEqual(returns, [false, true, true]);
+});
+
+test('신림동 조기 진입과 완료 뒤의 복귀를 구별하고 출발하면 다음 회차를 표시한다', () => {
+  assert.equal(roundLabel(0, false, false), '');
+  assert.equal(roundLabel(1, true, false), '을지로3가와 홍대·대흥 스캔 필요');
+  assert.equal(roundLabel(1, true, true), '1회차 클리어 · 을지로3가 복귀 중');
+  assert.equal(roundLabel(1, false, true), '2회차 진행 중');
 });
 
 test('복귀는 을지로만 지정하고 로그와 경로 줄을 모두 마치면 다음 길로 출발한다', () => {

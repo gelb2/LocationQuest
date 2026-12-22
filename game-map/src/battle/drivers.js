@@ -346,7 +346,7 @@ export function wireDrivers() {
     active = all.filter(c => c.away < rules.far || c.state !== 'drive');
     chart(active);
     blocks = [{ x: tx, z: tz, r: 9, stand: rules.tankStand }];
-    for (const e of enemies) if (e.kind !== 'air' && e.root.parent) blocks.push({ x: e.root.position.x, z: e.root.position.z, r: 5, stand: rules.enemyStand, body: 5.5, enemy: e.alive });
+    for (const e of enemies) if (e.kind !== 'air' && e.root.parent && e.root.visible) blocks.push({ x: e.root.position.x, z: e.root.position.z, r: 5, stand: rules.enemyStand, body: 5.5, enemy: e.alive });
     for (const w of wrecks) if (hypot(w.x - tx, w.z - tz) < 320) blocks.push({ x: w.x, z: w.z, r: 2.6, stand: 5, body: 2.8 });
     const loud = shocks; shocks = [];
     for (const c of all) {

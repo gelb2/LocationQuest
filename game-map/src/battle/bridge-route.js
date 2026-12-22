@@ -1,0 +1,106 @@
+// 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+// 도로망은 평면이고 한강 진입로의 상판은 공용 지도가 가진 연속 단면이다.
+// 평행한 차선 사이에 놓인 길 점을 그대로 따라가면 다리 아래로 지나간다.
+// 긴 직선 위에도 주행점을 둔다. 차도 양쪽 끝이 맞아도 중간에서 다리를 벗어날 수 있다.
+export function sampleLeg(path) {
+  if (path.length < 2) return path;
+  const points = [path[0]];
+  for (let i = 1; i < path.length; i++) {
+    const [x, z] = path[i - 1], [u, v] = path[i];
+    const n = Math.ceil(Math.hypot(u - x, v - z) / 32);
+    for (let j = 1; j < n; j++) points.push([x + (u - x) * j / n, z + (v - z) * j / n]);
+    points.push(path[i]);
+  }
+  return points;
+}
+
+// 다리 가장자리에 걸친 한 접점이 물 밑이나 아래 차로의 높이를 읽어도
+// 나머지 접점이 받치는 상판을 기준으로 기울기를 잰다.
+export function supportedHeight(span, x, z, sample, seat) {
+  if (!span?.lasting || sample >= seat - 1.2) return sample;
+  return span.topAt ? span.topAt(x, z) : span.deckY;
+}
+
+// 진행 방향의 수직선을 공용 지도의 교량 외곽과 교차시켜 실제 폭 안에서 중심을 찾는다.
+function acrossDeck(span, x, z, dx, dz) {
+  if (!span.deck || Math.abs(dx * span.dir[0] + dz * span.dir[1]) < .9) return;
+  let low = Infinity, high = -Infinity;
+  for (let i = 1; i < span.ring.length; i++) {
+    const [ax, az] = span.ring[i - 1], [bx, bz] = span.ring[i];
+    const a = (ax - x) * dx + (az - z) * dz, b = (bx - x) * dx + (bz - z) * dz;
+    if ((a < 0) === (b < 0)) continue;
+    const t = a / (a - b);
+    const side = (ax + (bx - ax) * t - x) * dz - (az + (bz - az) * t - z) * dx;
+    low = Math.min(low, side);
+    high = Math.max(high, side);
+  }
+  if (high - low < 5 || high - low > 65) return;
+  const side = (low + high) / 2;
+  return [x + dz * side, z - dx * side];
+}
+
+function overRiver(path, cursor, field) {
+  let [x, z] = path[cursor], distance = 0, sample = 0;
+  for (let i = cursor + 1; i < path.length && distance < 300; i++) {
+    const [a, b] = path[i], length = Math.hypot(a - x, b - z);
+    if (!length) continue;
+    for (; sample <= distance + length && sample <= 300; sample += 24) {
+      const fraction = (sample - distance) / length;
+      const u = x + (a - x) * fraction, v = z + (b - z) * fraction;
+      if (field.hanAt(u, v)) return true;
+    }
+    distance += length;
+    x = a; z = b;
+  }
+  return false;
+}
+
+export function bridgePoint(path, cursor, vehicle, field) {
+  if (cursor + 1 >= path.length) return;
+  const [x, z] = path[cursor], [u, v] = path[cursor + 1];
+  const length = Math.hypot(u - x, v - z);
+  if (length < .5 || !(field.hanAt(vehicle.x, vehicle.z) || overRiver(path, cursor, field))) return;
+  const dx = (u - x) / length, dz = (v - z) / length;
+  const on = field.deckAt?.(vehicle.x, vehicle.z, vehicle.y);
+  const inspected = new Set();
+  let best, score = Infinity;
+  function consider(span, px, pz, height, cosine) {
+    const shift = Math.hypot(px - x, pz - z);
+    if (shift > 18 || Math.abs(dx * (px - x) + dz * (pz - z)) > 4) return;
+    const rise = Math.abs(height - vehicle.y);
+    if (rise > 2 + Math.hypot(px - vehicle.x, pz - vehicle.z) * .09) return;
+    const stays = on && (on.bridge === span.bridge || (on.bridge?.strip && on.bridge.strip.id === span.bridge?.strip?.id));
+    const cost = shift + rise + (1 - cosine) * 100 - (stays ? 9 : 0);
+    if (cost < score) { score = cost; best = [px, pz]; }
+  }
+  for (const side of [0, -14, 14]) {
+    for (const span of field.cellOf(x + dz * side, z - dx * side)) {
+      if (!span.isDeck || !span.lasting || span.state !== 'intact' || inspected.has(span)) continue;
+      inspected.add(span);
+      if (!span.rows) {
+        const p = acrossDeck(span, x, z, dx, dz);
+        if (p) consider(span, p[0], p[1], span.deckY, 1);
+        continue;
+      }
+      for (let i = 1; i < span.rows.length; i++) {
+        const a = span.rows[i - 1], b = span.rows[i];
+        const ax = (a.l[0] + a.r[0]) / 2, az = (a.l[1] + a.r[1]) / 2;
+        const vx = (b.l[0] + b.r[0]) / 2 - ax, vz = (b.l[1] + b.r[1]) / 2 - az;
+        const size = Math.hypot(vx, vz);
+        if (size < .1) continue;
+        const cosine = Math.abs(dx * vx + dz * vz) / size;
+        if (cosine < .96) continue; // 가로지르는 고가와 나들목의 다른 갈래
+        const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (size * size)));
+        consider(span, ax + vx * t, az + vz * t, a.y + (b.y - a.y) * t, cosine);
+      }
+    }
+  }
+  return best;
+}
+
+export function avoidBlock(bans, x, z, shore) {
+  const near = bans.findIndex(([a, b]) => Math.hypot(x - a, z - b) < 12);
+  const radius = near === -1 ? 6 : Math.min(42, bans.splice(near, 1)[0][2] * 2);
+  bans.push([x, z, shore ? Math.max(24, radius) : radius]);
+  if (bans.length > 4) bans.shift();
+}

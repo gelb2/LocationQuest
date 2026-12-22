@@ -7,6 +7,7 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 
 function boxesBetween(group, positions, material) {
   if (!positions.length)return;
+  if (group.addCutBoxes) return group.addCutBoxes(positions, material);
   const geometry = new THREE.BoxGeometry(1,1,1);
   const mesh=new THREE.InstancedMesh(geometry,material,positions.length);
   const unit=new THREE.Vector3(1,0,0);
@@ -58,7 +59,11 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
     const at = ([x, z], height) => [x, y + height, z];
     const railRuns = bridgeRails(item, water);
     (road ? roads : paths).floor(item, () => y);
-    if (road && item.crossesWater) addRailContacts(group, item, railRuns);
+    if (road && item.crossesWater) {
+      // 투명한 접지 그림자는 절단할 때 쓰지 않는다. 원래 재질·도형·메시의 난수 순서만 유지한다.
+      if (!group.addCutBatch) addRailContacts(group, item, railRuns);
+      else if (railRuns.length) for (let i = 0; i < 12; i++) Math.random();
+    }
     for (const run of railRuns) {
       const { start, end, posts } = run;
       if (road) footway(footways, item, run, y);

@@ -7,6 +7,7 @@ import { frameOf } from '../mapped/frame.js';
 import { scenePoint } from '../mapped/live-places.js';
 import { drain } from './steps.js';
 import { oldTownSteps as drawOldTown } from './old-town.js';
+export { inGate, timberMaterial, townSteps } from './old-town.js';
 import { bongeunsaKind, bongeunsaPlan, bongeunsaShells } from './bongeunsa.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
@@ -623,12 +624,6 @@ export function assembleHanok(group, plans, ground, { sheet, prints, solid, boar
   });
 }
 
-/** The city wall ends where a gate stands in it. */
-export const inGate = plans => (x, z) => plans.some(plan => {
-  const [along, out] = within(plan, [x, z]);
-  return plan.kind === '성문' && Math.abs(along) < plan.long + 1.2 && Math.abs(out) < plan.wide + 4;
-});
-
 export const hanokSubjects = plans => plans.flatMap(({ name, kind, point, toRoad, long }) => [1, ...(kind === '성문' ? [-1] : [])].map(turn => ({
   name, kind, point, toRoad: toRoad.map(value => value * turn), reach: 25, better: turn > 0 ? 2.4 : 0, sun: 30, ideal: 24, wide: 52, target: [0, 1.5, { 사당: 3, 누각: 2.6 }[kind] ?? 5.4], shown: [[0, 7, 6], [0, 2.5, 8], [-long, 5, 6], [long, 5, 6]],
   away: [0, 3, 8].map(more => long + more + ({ 사당: 9, 누문: 9, 누각: 8 }[kind] ?? 16 + (long > 6 ? 2 : 0))), up: [1.8, 3, 5], narrow: 1.3,
@@ -640,14 +635,29 @@ export function assembleOldTown(...args) {
   drain(oldTownSteps(...args));
 }
 
-export function* oldTownSteps(group, data, ground, mats, own, inGate) {
+function omitTemple(data, ground, own) {
   const project = (lon, lat) => scenePoint(data.manifest, lon, lat);
   const buildings = data.structures.buildings.filter(({ roof }) => roof === 'hanok');
   for (const shot of shotsIn(data.manifest).filter(({ kind }) => kind === bongeunsaKind)) {
     const plan = bongeunsaPlan(shot, project, ground);
     if (plan) for (const { id } of bongeunsaShells(plan, buildings)) own.add(id);
   }
-  yield* drawOldTown(group, data, ground, mats, own, inGate);
+}
+
+export function* oldTownSteps(group, data, ground, mats, own, atGate) {
+  omitTemple(data, ground, own);
+  yield* drawOldTown(group, data, ground, mats, own, atGate);
+}
+
+// The worker reads the original tile. Tell it which halls have their own model,
+// which buildings were removed over a road, and where to leave gaps for gates.
+export function townRequest(data, ground, halls, village, unbuilt = []) {
+  const own = new Set([...halls.map(item => item.id), ...unbuilt]);
+  if (village) own.add(village.id);
+  omitTemple(data, ground, own);
+  const gates = halls.filter(plan => plan.kind === '성문')
+    .map(({ kind, point, toRoad, long, wide }) => ({ kind, point, toRoad, long, wide }));
+  return { own, gates };
 }
 
 export function drawVillage(group, plan, detail) {

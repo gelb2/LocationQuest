@@ -1,8 +1,8 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { epsg5186 } from '../mapped/tile-index.js';
-import { argosPlans, routeDistance } from './argos-plans.js';
+import { argosPlans, finalColor, routeDistance } from './argos-plans.js';
 import { readNavigationProgress } from './argos-run.js';
-import { loadDongs } from './navigation-dongs.js';
+import { roadSession } from './road-session.js';
 import { mapDongLabels } from './navigation-map-labels.js';
 import { fitMap, mapPlaces } from './navigation-map-places.js';
 import { defaultOrigin, encodeStop, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
@@ -10,20 +10,93 @@ import './operation.css';
 
 const routeIds = ['short', 'middle', 'long', 'custom'];
 
-export function openOperation({ index, city, base, center, preview }) {
+function operationFrame(index) {
   const { west, north } = index.grid;
-  const frame = { point(lon, lat) {
+  return { point(lon, lat) {
     const [east, y] = epsg5186(lon, lat);
     return [east - west, north - y];
   } };
-  const argos = argosPlans(frame), first = defaultOrigin(argos), presets = new Map(argos.candidates.map(stop => [stop.id, stop]));
+}
+
+const requestPlans = (roads, from, plans) => roads.request({
+  from: from.at, plans: plans.map(plan => plan.stops.map(stopToRoad)),
+});
+
+export async function prepareOperation({ index, base, signal, city }) {
+  signal?.throwIfAborted();
+  const frame = operationFrame(index);
+  const argos = argosPlans(frame), first = defaultOrigin(argos);
+  const plans = [...presetsFromStart(argos, first), { id: 'custom', stops: [argos.final] }];
+  const roads = roadSession(base);
+  signal?.addEventListener('abort', roads.close, { once: true });
+  try {
+    const [raster, dongs, defaults] = await Promise.all([
+      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans),
+    ]);
+    signal?.throwIfAborted();
+    if (!dongs || !raster?.image || !raster.large || defaults.snapped?.length !== 2 ||
+        !defaults.snapped.every(Number.isFinite) || defaults.routes?.length !== plans.length ||
+        !defaults.routes.every((route, i) => Number.isFinite(route.metres) && route.paths?.length === plans[i].stops.length)) {
+      throw new Error('서울 작전 지도와 경로를 준비하지 못했습니다.');
+    }
+    const assets = { frame, argos, first, roads, raster, dongs, defaults, origin: defaults.snapped, signal, openOperation };
+    if (city) prepareOperationScreen(assets, city);
+    performance.mark('작전 지도 준비 완료');
+    return assets;
+  } catch (error) {
+    signal?.removeEventListener('abort', roads.close);
+    roads.close();
+    throw error;
+  }
+}
+
+// 메뉴 전에 실제 화면 크기로 작전 지도를 그린다. 카운트다운과 출발지 미리보기는 열 때 시작한다.
+export function prepareOperationScreen(assets, city) {
+  assets.signal?.throwIfAborted();
+  if (assets.panel) return;
+  const panel = makeOperation(assets, city);
+  try {
+    panel.prepare();
+  } catch (error) {
+    panel.dispose();
+    throw error;
+  }
+  assets.panel = panel;
+  assets.releasePanel = () => {
+    assets.signal?.removeEventListener('abort', assets.releasePanel);
+    assets.panel?.dispose();
+    assets.panel = undefined;
+    assets.releasePanel = undefined;
+  };
+  assets.signal?.addEventListener('abort', assets.releasePanel, { once: true });
+}
+
+export async function openOperation({ index, city, base, center, preview, prepared, cancelled }) {
+  const own = !prepared || prepared.signal?.aborted;
+  const assets = own ? await prepareOperation({ index, base }) : prepared;
+  let screen;
+  try {
+    if (cancelled?.()) return;
+    if (!center && assets.panel) {
+      screen = assets.panel;
+      assets.panel = undefined;
+    }
+    assets.releasePanel?.();
+    screen ??= makeOperation(assets, city, center);
+    return await screen.open(preview);
+  } finally {
+    try { screen?.dispose(); }
+    finally { if (own) assets.roads.close(); }
+  }
+}
+
+function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, city, center) {
+  const presets = new Map(argos.candidates.map(stop => [stop.id, stop]));
   let storage;
   try { storage = localStorage; } catch {}
-  const saved = readOperation(storage), progress = readNavigationProgress(storage, presets);
+  let saved = readOperation(storage), progress = readNavigationProgress(storage, presets);
   const initial = center ? { at: frame.point(center[1], center[0]), name: '지금 자리' } : first;
   const controller = new AbortController();
-  const worker = new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' });
-  const url = new URL(base + 'navigation/roads.bin.gz', location.href).href;
   const dialog = document.createElement('dialog');
   dialog.className = 'argos-operation'; dialog.setAttribute('aria-labelledby', 'argos-operation-title');
   dialog.innerHTML = `
@@ -41,7 +114,6 @@ export function openOperation({ index, city, base, center, preview }) {
         <footer><button type="button" data-go disabled>출발</button></footer>
       </section>
     </div>`;
-  document.body.append(dialog);
   const find = selector => dialog.querySelector(selector);
   const canvas = find('canvas'), ctx = canvas.getContext('2d');
   const map = find('.operation-map'), marker = find('.operation-origin'), log = find('.operation-log'), go = find('[data-go]');
@@ -50,9 +122,9 @@ export function openOperation({ index, city, base, center, preview }) {
   const desktop = matchMedia('(min-width: 970px) and (min-height: 600px) and (pointer: fine)');
   const labels = mapDongLabels(ctx, places, argos.candidates, visited);
   let desktopLabels;
-  const clock = operationClock(performance.now());
-  let origin = initial, fresh = true, selected = 'middle', custom = [], resumed, rows, snapped, result, dongs, customMode = false;
-  let currentId = 0, defaultRoute, expired = false, timer, raster, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
+  let clock, preview;
+  let origin = initial, fresh = false, selected = 'middle', custom = [], resumed, rows, snapped, result, customMode = false;
+  let currentId = 0, expired = false, timer, failed = false, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
   const choices = ['짧은 길', '중간 길', '긴 길', '직접 짜기'].map((title, i) => {
     const button = document.createElement('button');
     button.type = 'button'; button.dataset.plan = routeIds[i];
@@ -68,6 +140,10 @@ export function openOperation({ index, city, base, center, preview }) {
     const button = document.createElement('button');
     button.type = 'button'; button.dataset.place = stop.id;
     button.textContent = stop.name;
+    if (stop.final) {
+      button.setAttribute('aria-label', stop.name + ' · 최종 목적지');
+      button.style.setProperty('--final-pin', finalColor);
+    }
     button.addEventListener('click', () => pick(stop));
     find('.operation-pins').append(button);
     return { button, stop };
@@ -100,16 +176,19 @@ export function openOperation({ index, city, base, center, preview }) {
       button.setAttribute('aria-pressed', String(customMode ? custom.some(item => item.id === stop.id) : origin.id === stop.id));
     }
   }
-  const measure = new ResizeObserver(() => {
-    if (!raster) return;
-    width = canvas.clientWidth; height = canvas.clientHeight;
-    if (!width || !height) return;
-    canvas.width = Math.round(width * devicePixelRatio); canvas.height = Math.round(height * devicePixelRatio);
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    const pixels = Math.round(w * devicePixelRatio), lines = Math.round(h * devicePixelRatio);
+    if (width === w && height === h && canvas.width === pixels && canvas.height === lines) return;
+    width = w; height = h;
+    canvas.width = pixels; canvas.height = lines;
     let a, b;
     [fit, scale, a, b] = fitMap(raster.bounds, [0, 0], width, height, {}, undefined);
     x = a - width / (2 * scale); z = b - height / (2 * scale);
     paint();
-  });
+  }
+  const measure = new ResizeObserver(resize);
   const pointer = new Map();
   let panned = false;
   function zoom(amount, a = width / 2, b = height / 2) {
@@ -158,54 +237,57 @@ export function openOperation({ index, city, base, center, preview }) {
     if (customMode && resumed?.plan === 'custom') resumed = undefined;
     compute();
   }
-  function send(id, from, plans) {
-    worker.postMessage({ url, id, from: from.at, plans: plans.map(plan => plan.stops.map(stopToRoad)) });
-  }
   let plans;
   let previewed;
   function prepareOrigin(at = origin.at) {
-    if (previewed === at) return;
+    if (!preview || previewed === at) return;
     previewed = at;
-    preview?.(at);
+    preview(at);
   }
   function compute() {
     const stops = resumed?.plan === 'custom' ? resumed.stops : operationStops(custom, origin, argos.final);
     plans = [...presetsFromStart(argos, origin, resumed), { id: 'custom', stops }];
     rows = snapped = undefined;
-    prepareOrigin();
-    send(++currentId, origin, plans);
+    failed = false;
+    const id = ++currentId;
+    if (origin === first && !resumed && custom.length === 0) {
+      snapped = defaults.snapped;
+      rows = defaults.routes;
+      prepareOrigin(snapped);
+    } else {
+      prepareOrigin();
+      requestPlans(roads, origin, plans).then(data => {
+        if (id !== currentId || controller.signal.aborted) return;
+        snapped = data.snapped; rows = data.routes; prepareOrigin(snapped); drawChoices(); paint();
+      }, () => {
+        if (id !== currentId || controller.signal.aborted) return;
+        failed = true;
+        clock.stop(); clearInterval(timer);
+        log.textContent = '경로를 찾지 못했습니다. 출발점을 다시 선택하세요.';
+        drawChoices();
+      });
+    }
     drawChoices(); paint();
   }
   function drawChoices() {
     clear.hidden = !customMode;
     originButton.setAttribute('aria-pressed', String(!customMode));
     if (saved) {
-      find('[data-resume]').setAttribute('aria-pressed', String(!fresh));
+      find('[data-resume]').setAttribute('aria-pressed', String(Boolean(resumed)));
       find('[data-fresh]').setAttribute('aria-pressed', String(fresh));
     }
     find('.operation-edit strong').textContent = origin.name;
     for (const [i, { button, detail, list }] of choices.entries()) {
       const stops = plans[i].stops, metres = rows?.[i]?.metres;
       button.setAttribute('aria-pressed', String(routeIds[i] === selected));
-      detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stops.length + '곳' : rows ? '경로 없음' : '계산 중';
+      detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stops.length + '곳' : rows || failed ? '경로 없음' : '계산 중';
       list.textContent = stops.map(stop => stop.name).join(' → ');
     }
     go.disabled = !Number.isFinite(rows?.[routeIds.indexOf(selected)]?.metres);
     showSelection();
   }
-  worker.onmessage = ({ data }) => {
-    if (data.map) { raster = data.map; measure.observe(map); return; }
-    if (data.id === 0) {
-      if (Number.isFinite(data.routes?.[0].metres)) defaultRoute = [data.snapped, data.routes[0]];
-      if (expired && defaultRoute) deploy(first, presetsFromStart(argos, first)[1], defaultRoute[0], defaultRoute[1], true);
-      return;
-    }
-    if (data.id !== currentId) return;
-    if (!data.routes) { log.textContent = '도로망을 열 수 없습니다.'; return; }
-    snapped = data.snapped; rows = data.routes; prepareOrigin(snapped); drawChoices(); paint();
-  };
   function showSelection() {
-    if (expired || clock.read(performance.now()) !== undefined) return;
+    if (!clock || failed || expired || clock.read(performance.now()) !== undefined) return;
     const i = routeIds.indexOf(selected), metres = rows?.[i]?.metres;
     const text = Number.isFinite(metres) ? operationLog({ origin, names: plans[i].stops.map(stop => stop.name), metres }).join('\n')
       : '> ORIGIN_SET: ' + origin.name;
@@ -224,11 +306,11 @@ export function openOperation({ index, city, base, center, preview }) {
     }
     expired = true; clock.stop(); clearInterval(timer);
     log.textContent = '> NO INPUT. AUTONOMOUS ROUTE ENGAGED.';
-    if (defaultRoute) deploy(first, presetsFromStart(argos, first)[1], defaultRoute[0], defaultRoute[1], true);
+    deploy(first, presetsFromStart(argos, first)[1], defaults.snapped, defaults.routes[1], true);
   }
   function deploy(start, plan, at, route, auto = false) {
     const next = route.paths.flat().find(point => Math.hypot(point[0] - at[0], point[1] - at[1]) >= 1);
-    result = { fresh: auto || fresh, automatic: auto, origin: { id: start.id, at, name: start.name },
+    result = { fresh, automatic: auto, origin: { id: start.id, at, name: start.name },
       plan: plan.id, stops: plan.stops.map(encodeStop), names: plan.stops.map(stop => stop.name),
       metres: route.metres, yaw: next ? Math.atan2(next[0] - at[0], next[1] - at[1]) : Math.PI };
     dialog.close();
@@ -245,23 +327,57 @@ export function openOperation({ index, city, base, center, preview }) {
       deploy(origin, plans[i], snapped, rows[i]);
     }
   };
-  if (saved) {
-    find('.operation-session').hidden = false;
-    find('[data-resume]').onclick = () => {
-      fresh = false; origin = saved.origin;
-      resumed = { plan: saved.plan, stops: restoreStops(saved.stops, origin, presets) };
-      custom = saved.plan === 'custom' ? resumed.stops.slice(0, -1) : [];
-      selected = saved.plan; customMode = selected === 'custom'; compute();
-    };
-    find('[data-fresh]').onclick = () => { fresh = true; origin = initial; selected = 'middle'; customMode = false; custom = []; resumed = undefined; compute(); };
-  }
-  loadDongs(base, [0, 0], controller.signal).then(atlas => { dongs = atlas; });
-  worker.postMessage({ url, map: true });
-  send(0, first, [presetsFromStart(argos, first)[1]]);
-  compute(); dialog.showModal(); updateClock();
-  timer = setInterval(updateClock, 100);
-  return new Promise(resolve => dialog.addEventListener('close', () => {
-    clearInterval(timer); controller.abort(); worker.terminate(); measure.disconnect();
-    raster?.image.close(); raster?.large.close(); dialog.remove(); resolve(result);
-  }, { once: true }));
+  find('[data-resume]').onclick = () => {
+    if (!saved) return;
+    fresh = false; origin = saved.origin;
+    resumed = { plan: saved.plan, stops: restoreStops(saved.stops, origin, presets) };
+    custom = saved.plan === 'custom' ? resumed.stops.slice(0, -1) : [];
+    selected = saved.plan; customMode = selected === 'custom'; compute();
+  };
+  find('[data-fresh]').onclick = () => { fresh = true; origin = initial; selected = 'middle'; customMode = false; custom = []; resumed = undefined; compute(); };
+  return {
+    prepare() {
+      dialog.dataset.preparing = '';
+      dialog.inert = true;
+      find('.operation-session').hidden = !saved;
+      document.body.append(dialog);
+      compute();
+      resize();
+      if (!width || !height) throw new Error('작전 지도의 크기를 구할 수 없습니다.');
+      // 숨은 캔버스의 도로·지명 그리기가 첫 클릭까지 밀리지 않도록 여기서 첫 화소를 읽는다.
+      if (!ctx.getImageData(0, 0, 1, 1).data[3]) throw new Error('작전 지도의 첫 그림을 그리지 못했습니다.');
+      performance.mark('작전 화면 첫 그림');
+    },
+    open(onPreview) {
+      preview = onPreview;
+      // 첫 화면을 보는 사이 다른 탭에서 출발점이나 방문 기록이 바뀔 수 있다.
+      const recent = readNavigationProgress(storage, presets);
+      const changed = pins.some(({ stop }) => Boolean(progress.visits[stop.id]) !== Boolean(recent.visits[stop.id]));
+      progress = recent;
+      saved = readOperation(storage);
+      find('.operation-session').hidden = !saved;
+      if (!dialog.isConnected) document.body.append(dialog);
+      if (!plans) compute();
+      else {
+        prepareOrigin(snapped);
+        if (changed) paint();
+      }
+      dialog.inert = false;
+      delete dialog.dataset.preparing;
+      dialog.showModal();
+      measure.observe(map);
+      clock = operationClock(performance.now());
+      updateClock();
+      timer = setInterval(updateClock, 100);
+      performance.mark('작전 화면 열기');
+      return new Promise(resolve => dialog.addEventListener('close', () => resolve(result), { once: true }));
+    },
+    dispose() {
+      clearInterval(timer);
+      controller.abort();
+      measure.disconnect();
+      dialog.remove();
+      canvas.width = canvas.height = 0;
+    },
+  };
 }

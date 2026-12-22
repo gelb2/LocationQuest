@@ -36,11 +36,7 @@ ${batch.map(({ unit, pair, ref, look, only }) => `### ${unit.key} · ${unit.name
 결과는 units 배열에 건물 key마다 하나씩.`;
 
 /** 기록으로 맞추는 검사(5~7단계 항목): 층수와 높이가 엇갈리면 다름. */
-export function ledgerCheck(unit, record) {
-  const bad = [], n = record.items.floors?.value, h = unit.heightM;
-  if (Number.isInteger(n) && h && (h / n < 2.2 || h / n > 7.5)) bad.push({ item: 'floors', note: `층수 ${n}과 높이 ${h}m가 엇갈린다(층당 ${(h / n).toFixed(1)}m)` });
-  return bad;
-}
+export { ledgerCheck, wrongItems } from './proof.mjs';
 
 /**
  * 한 바퀴. units: [{unit, record}] 중 기준 그림이 있는 건물을 찍고 판정해 record.items를 고친다. 반환: 고친 건물 수.
@@ -69,5 +65,3 @@ export async function compareRound({ targets, build, outDir, round, log = () => 
   }
   return { changed, judged: pairs.length };
 }
-
-export const wrongItems = record => ITEMS.filter(n => record.items[n]?.compare && !record.items[n].compare.ok);

@@ -1,88 +1,194 @@
-// 구역 하나를 지도에 싣는다: 실행기가 만든 조각(F/run/tiles/<구역>)을 지도 조각에 더하고, 건물 설정(F/shape)과 명소 전용 모형(models/json)을 설정 파일로 쓴다.
-// 지도에 서 있던 조각은 조각 파일을 바꾸지 않고 설정만 더하며, 손으로 만든 모형·측량 교정·한옥은 그대로 둔다(standing.mjs).
-// --tiles를 주면 그 조각만 싣는다. 싣지 않은 조각은 지도에 있던 그대로 남는다.
-// 쓰는 곳은 지도가 읽는 public/cities/seoul/{tiles,buildings}이고, 운영에서는 scripts/upload-map-store.mjs가 같은 폴더를 지도 저장소로 올린다.
-//   node tools/factory/run/publish.mjs --zone cheongnyangni [--site <public/cities/seoul 자리>]
-import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+// 정본: [서울 건물 자동 제작기](../README.md)
+// 지도 밖에서 원본과 완성된 설정을 대조한다. 모든 조각의 검사가 끝나야 공개 목록을 교체한다.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
+import { checkSettings } from '../../../../src/shared/buildings/contract.mjs';
+import { assertAccepted, failures } from '../verify/accept.mjs';
+import { canonical, hash12, readJson as read, readIfExists } from '../verify/io.mjs';
+import { zoneTileIds } from '../zone-tiles.mjs';
 import { handMade, keepStanding } from './standing.mjs';
 import { correctSettings } from './corrections.mjs';
 import { checkModels } from '../looks/proof.mjs';
 import { readApproved } from '../looks/audit.mjs';
-import { landmarkModels } from './landmark-models.mjs';
+import { factoryDir, landmarkModels } from './landmark-models.mjs';
+import { checkedLayer, digest, mergePublication, selectedTiles, transaction } from './publication.mjs';
 
-const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(/[ =]/u); return [key, rest.join(' ')]; }));
-if (!/^[a-z0-9-]+$/u.test(args.zone ?? '')) throw new Error('--zone <구역>이 필요합니다.');
-const here = new URL('.', import.meta.url).pathname, game = join(here, '../../..');
-const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join(game, '.terrain-cache'), 'seoul/factory');
-const site = args.site || join(game, 'public/cities/seoul'), from = join(F, 'run/tiles', args.zone, 'public/tiles');
-const read = file => JSON.parse(file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file)), sha = text => createHash('sha256').update(text).digest('hex').slice(0, 12);
-const write = (file, body) => { writeFileSync(file + '.tmp', body); renameSync(file + '.tmp', file); };
-
-// 0. 관문: 전용 모형이 없는 명소가 하나라도 있으면 아무것도 싣지 않는다. 일반 건물 규칙으로 채우고 넘어가지 않는다.
-const gate = landmarkModels(args.zone);
+const argv = process.argv.slice(2);
+function option(key) {
+  const i = argv.indexOf(key);
+  if (i < 0) return argv.find(t => t.startsWith(key + '='))?.slice(key.length + 1);
+  if (!argv[i + 1] || argv[i + 1].startsWith('--') || argv.lastIndexOf(key) !== i) throw Error('잘못된 옵션 ' + key);
+  return argv[i + 1];
+}
+const zone = option('--zone');
+if (!/^[a-z0-9-]+$/u.test(zone ?? '')) throw Error('--zone <구역>이 필요합니다.');
+const here = dirname(fileURLToPath(import.meta.url)), game = resolve(here, '../../..');
+const F = resolve(factoryDir()), cache = resolve(F, '../..'), run = join(F, 'run'), site = resolve(option('--site') ?? join(game, 'public/cities/seoul'));
+const from = join(run, 'tiles', zone, 'public/tiles'), out = join(site, 'buildings');
+const listFile = join(site, 'tiles/index.json'), currentFile = join(out, 'current.json'), record = join(run, 'published', zone + '.json');
+const tx = transaction(run, [listFile, currentFile, record]);
+const list = JSON.parse(tx.original(listFile)), current = JSON.parse(tx.original(currentFile) ?? 'null') ?? { v: 1, city: 'seoul', revision: 0, tiles: {} };
+const previous = JSON.parse(tx.original(record) ?? 'null'), added = read(join(from, 'index.json'));
+const ids = selectedTiles(option('--tiles'), zoneTileIds(zone, join(cache, 'seoul/places')), added.tiles);
+const facts = process.env.FACTORY_FACTS_DIR ?? join(F, 'facts'), env = { ...process.env, LQ_FACTORY_CACHE: cache,
+  FACTORY_CACHE: cache, FACTORY_FACTS_DIR: facts, LQ_TILES_DIRS: from, LQ_REPO_ROOT: resolve(cache, '../..'), FACTORY_DIR: F };
 process.env.LQ_LOOKS_TILES = from;
-if (args.tiles) process.env.LQ_LOOKS_SELECTION = args.tiles;
-else delete process.env.LQ_LOOKS_SELECTION;
-const reviewed = readApproved(args.zone);
+process.env.LQ_LOOKS_SELECTION = ids.join(',');
+const gate = landmarkModels(zone);
+if (gate.missing.length) throw Error('전용 모형이 없는 명소 ' + gate.missing.length + '곳. ' + gate.missing.slice(0, 5).map(m => m.name).join(', '));
+const reviewed = readApproved(zone);
 checkModels(reviewed, gate.models.filter(m => m.by === 'class').map(m => JSON.parse(m.text)));
-if (gate.missing.length) { console.error(`전용 모형이 없는 명소 ${gate.missing.length}곳, 발행하지 않는다: ` + gate.missing.map(each => `${each.name}(${each.why})`).join(', ')); process.exit(1); }
-
-// 1. 조각: 해시 이름의 층 파일을 복사하고 목록에 더한다. 구역 밖 조각은 그대로 둔다.
-const added = read(join(from, 'index.json')), listFile = join(site, 'tiles/index.json'), list = read(listFile), only = args.tiles ? new Set(args.tiles.split(',')) : null, ids = Object.keys(added.tiles).filter(id => !only || only.has(id));
-for (const id of Object.keys(added.tiles)) if (only && !only.has(id)) delete added.tiles[id];
-const stepsFile = join(F, 'run/tiles', args.zone, 'steps.json'), built = existsSync(stepsFile) ? read(stepsFile).built ?? {} : {}, standing = new Set(ids.filter(id => list.tiles[id] && built[id] !== 'whole'));
-const changed = ids.filter(id => JSON.stringify(list.tiles[id]?.layers) !== JSON.stringify(added.tiles[id].layers));
-for (const id of changed) { rmSync(join(site, 'tiles', id), { recursive: true, force: true }); mkdirSync(join(site, 'tiles', id), { recursive: true });
-  const named = new Set(Object.entries(added.tiles[id].layers).flatMap(([layer, values]) => values.filter(value => typeof value === 'string').map(value => `${layer}-${value.slice(0, 12)}`)));
-  for (const file of readdirSync(join(from, id))) if (named.has(file.split('.')[0])) cpSync(join(from, id, file), join(site, 'tiles', id, file)); }
-if (changed.length) write(listFile, JSON.stringify({ ...list, tiles: { ...list.tiles, ...added.tiles }, revision: createHash('sha256').update(JSON.stringify({ ...list.tiles, ...added.tiles })).digest('hex') }));
-
-// 2. 설정: 조각마다 자동 설정 하나. 명소는 전용 모형을 단다. 모형의 건물키가 어느 조각에도 없으면 적어 둔다.
-const out = join(site, 'buildings'); mkdirSync(join(out, 'tiles'), { recursive: true }); mkdirSync(join(out, 'models'), { recursive: true });
-const currentFile = join(out, 'current.json'), current = existsSync(currentFile) ? read(currentFile) : { v: 1, city: 'seoul', revision: 0, tiles: {} };
-const { models } = gate;
-const placed = [], tiles = {}, settings = [];
+const invoke = (program, args, options = {}) => execFileSync(program, args, { cwd: here, env, maxBuffer: 16 * 1024 * 1024, encoding: 'utf8', ...options });
+const python = process.env.LQ_PYTHON ?? process.env.LQ_FACTORY_PY ?? 'python3';
+invoke(python, ['../sources/sources.py', 'scan']);
+invoke(process.execPath, ['tile_check.mjs', from, ids.join(',')]);
+const proof = JSON.parse(invoke(python, ['../sources/publish_inputs.py', ids.join(',')]));
+const sourceHash = digest(canonical(proof.sources));
+const oldHashes = { ...current.tiles }, changed = [], placed = [], ledger = {}, tiles = {}, settings = {};
+const numbers = new Set(), active = new Map();
 let corrected = 0;
-// 작은 층은 압축하지 않은 채로 있다.
-const layersOf = id => Object.fromEntries(tileLayers.map(layer => { const file = join(from, id, `${layer}-${added.tiles[id].layers[layer][0].slice(0, 12)}.json`); return [layer, read(existsSync(file + '.gz') ? file + '.gz' : file)]; }));
-const ledger = {};
-for (const id of ids) {
-  const shaped = read(join(F, 'shape', id + '.json.gz')), layers = layersOf(id), scene = tileScene(added, id, structuredClone(layers)), inside = new Set(scene.structures.buildings.map(item => item.sourceId));
-  const hand = standing.has(id) ? handMade(added, id, layers) : null;
-  // 검사가 고친 설정(F/verify/<조각>.fixed.json.gz)이 자동 설정보다 먼저다.
-  const fixedFile = join(F, 'verify', id + '.fixed.json.gz'), fixed = existsSync(fixedFile) ? read(fixedFile).buildings : {};
-  for (const [key, value] of Object.entries(fixed)) if (shaped.buildings[key]) { shaped.buildings[key] = value; corrected++; }
-  for (const { name, text, building } of models) {
-    if (!inside.has(building) || hand?.own.has(building) || hand?.hanok.has(building)) continue;
-    const hash = sha(text);
-    write(join(out, 'models', hash + '.json.gz'), gzipSync(text, { level: 9 }));
-    shaped.buildings[building] = { ...(shaped.buildings[building] ?? { v: 1 }), model: { id: 'parts:' + hash } };
+
+function unpacked(path, hash) {
+  const raw = gunzipSync(readFileSync(path));
+  if (hash && hash12(raw) !== hash) throw Error('해시 불일치 ' + path);
+  return raw;
+}
+
+function retained(id, hash) {
+  if (!/^[a-f0-9]{12}$/u.test(hash)) throw Error('설정 이름 불일치 ' + id);
+  const item = JSON.parse(unpacked(join(out, 'tiles', id + '-' + hash + '.json.gz'), hash));
+  assert.equal(item.tile, id);
+  const { value } = checkedLayer(join(site, 'tiles'), id, 'structures', list.tiles[id].layers.structures);
+  const own = new Map();
+  for (const { sourceId: key } of value.data.buildings) {
+    if (!Object.hasOwn(item.buildings, key)) throw Error('보존할 설정 누락 ' + key);
+    own.set(key, hash12(canonical(item.buildings[key])));
+  }
+  return own;
+}
+
+function verifyInputs(id, inside) {
+  const entry = proof.tiles[id], reportBytes = unpacked(join(F, 'verify', id + '.json.gz')), report = JSON.parse(reportBytes);
+  const shapeBytes = unpacked(join(F, 'shape', id + '.json.gz')), shape = JSON.parse(shapeBytes);
+  assertAccepted(id, report, inside);
+  assert.equal(shape.tile, id);
+  assert.equal(shape.inputs['facts/' + id], entry.facts.slice(0, 12));
+  assert.equal(report.inputs['facts/' + id], entry.facts.slice(0, 12));
+  assert.equal(report.inputs['shape/' + id], hash12(shapeBytes));
+  assert.deepEqual(report.inputs.layers, added.tiles[id].layers);
+  if (shape.inputs['roofs/' + id]) assert.equal(shape.inputs['roofs/' + id], entry.roofs.slice(0, 12));
+  const fixed = readIfExists(join(F, 'verify', id + '.fixed.json.gz'));
+  if (fixed) {
+    assert.equal(fixed.tile, id);
+    assert.equal(fixed.inputs['verify/' + id], hash12(reportBytes));
+  }
+  for (const [key, row] of Object.entries(report.buildings)) {
+    const value = fixed?.buildings[key];
+    if (!value && !row.correction) continue;
+    assert.ok(value && shape.buildings[key] && hash12(canonical(value)) === row.correction, '검사 교정 불일치 ' + key);
+    shape.buildings[key] = value;
+    corrected++;
+  }
+  return { buildings: shape.buildings, inputs: { ...entry, sources: sourceHash, shape: digest(shapeBytes),
+    verify: digest(reportBytes), structures: added.tiles[id].layers.structures[0] } };
+}
+
+function prepare(id, sandbox) {
+  const layers = {}, candidate = added.tiles[id], prior = list.tiles[id];
+  const modified = canonical(prior) !== canonical(candidate);
+  if (modified) changed.push(id);
+  for (const layer of tileLayers) {
+    const { value, files } = checkedLayer(from, id, layer, candidate.layers[layer]);
+    layers[layer] = value;
+    for (const [file, bytes] of files) {
+      if (modified) tx.stage(join(site, 'tiles', id, file), bytes);
+      else assert.ok(existsSync(join(site, 'tiles', id, file)), '공개 층 누락 ' + file);
+      write(join(sandbox, 'tiles', id, file), bytes);
+    }
+    if (!modified) checkedLayer(join(site, 'tiles'), id, layer, prior.layers[layer]);
+  }
+  const scene = tileScene(added, id, structuredClone(layers)), inside = new Set(scene.structures.buildings.map(item => item.sourceId));
+  const { buildings, inputs } = verifyInputs(id, inside);
+  const hand = handMade(added, id, layers);
+  for (const { name, text, building } of gate.models) {
+    if (!inside.has(building) || hand.own.has(building) || hand.hanok.has(building)) continue;
+    assert.ok(!numbers.has(building) && buildings[building], '명소 건물 중복 또는 설정 누락 ' + building);
+    numbers.add(building);
+    const hash = hash12(text);
+    tx.stage(join(out, 'models', hash + '.json.gz'), gzipSync(text, { level: 9 }));
+    write(join(sandbox, 'models', hash + '.json'), text);
+    buildings[building] = { ...buildings[building], model: { id: 'parts:' + hash } };
     placed.push({ name, building, tile: id });
   }
-  if (hand) for (const key of Object.keys(shaped.buildings)) shaped.buildings[key] = keepStanding(key, shaped.buildings[key], hand);
-  correctSettings(id, shaped.buildings);
-  // 조각이 그리는 건물(이웃에서 걸친 것까지)의 설정만 싣는다.
   const drawn = new Set([...inside, ...(scene.edge?.buildings ?? []).map(item => item.sourceId)]);
-  for (const key of Object.keys(shaped.buildings)) if (!drawn.has(key)) delete shaped.buildings[key];
-  const bare = [...inside].filter(key => !shaped.buildings[key]);
-  ledger[id] = { 건물: inside.size, 설정: inside.size - bare.length, 설정없음: bare, 손모형: hand ? [...hand.own].filter(key => inside.has(key)).length : 0, 측량교정: hand ? [...hand.fixed].filter(key => inside.has(key)).length : 0, 한옥: hand ? [...hand.hanok].filter(key => inside.has(key)).length : 0 };
-  const body = JSON.stringify({ v: 1, tile: id, inputs: {}, buildings: shaped.buildings }), hash = sha(body);
-  for (const old of readdirSync(join(out, 'tiles'))) if (old.startsWith(id + '-') && old !== `${id}-${hash}.json.gz`) rmSync(join(out, 'tiles', old));
-  write(join(out, 'tiles', `${id}-${hash}.json.gz`), gzipSync(body, { level: 9 }));
+  for (const key of Object.keys(buildings)) {
+    if (!drawn.has(key)) delete buildings[key];
+    else buildings[key] = keepStanding(key, buildings[key], hand);
+  }
+  correctSettings(id, buildings);
+  for (const key of inside) {
+    const value = buildings[key];
+    if (!value || (!value.keep && !checkSettings(value).ok) || (value.keep && !hand.own.has(key) && !hand.hanok.has(key)))
+      throw Error('최종 설정 누락 또는 형식 오류 ' + key);
+    if (Object.hasOwn(settings, key)) throw Error('건물 소속 중복 ' + key);
+    settings[key] = hash12(canonical(value));
+  }
+  const count = keys => [...keys].filter(key => inside.has(key)).length;
+  ledger[id] = { 건물: inside.size, 설정: inside.size, 설정없음: [], 손모형: count(hand.own), 측량교정: count(hand.fixed), 한옥: count(hand.hanok), inputs };
+  const body = canonical({ v: 1, tile: id, inputs, buildings }), hash = hash12(body), bytes = gzipSync(body, { level: 9 });
+  write(join(sandbox, 'buildings/tiles', id + '-' + hash + '.json.gz'), bytes);
+  write(join(sandbox, 'shape', id + '.json.gz'), bytes);
+  tx.stage(join(out, 'tiles', id + '-' + hash + '.json.gz'), bytes);
   current.tiles[id] = tiles[id] = hash;
-  for (const key of inside) if (shaped.buildings[key]) settings.push(key);
+  list.tiles[id] = candidate;
+  active.set(id, inside);
 }
-delete current.finishes;
-const was = existsSync(currentFile) ? read(currentFile) : null, before = JSON.stringify(was?.tiles ?? '');
-if (before !== JSON.stringify(current.tiles)) { current.revision = (current.revision ?? 0) + 1; write(currentFile, JSON.stringify(current)); }
-// 어느 조각도 쓰지 않는 모형 파일은 지운다.
-const used = new Set(Object.entries(current.tiles).flatMap(([id, hash]) => Object.values(read(join(out, 'tiles', `${id}-${hash}.json.gz`)).buildings).map(each => each.model?.id?.replace('parts:', '')).filter(Boolean)));
-for (const name of readdirSync(join(out, 'models'))) if (!used.has(name.split('.')[0])) rmSync(join(out, 'models', name));
-const missing = models.map(({ name, building }) => ({ name, building })).filter(each => !placed.some(done => done.name === each.name));
-mkdirSync(join(F, 'run/published'), { recursive: true });
-write(join(F, 'run/published', args.zone + '.json'), JSON.stringify({ v: 1, zone: args.zone, revision: current.revision, tiles, settings: [...new Set(settings)], models: placed, modelsWithoutBuilding: missing, changedTiles: changed, ledger }));
-console.log(JSON.stringify({ 조각: ids.length, 바뀐조각파일: changed.length, 설정: new Set(settings).size, 설정없음: Object.values(ledger).reduce((sum, each) => sum + each.설정없음.length, 0), 검사가고친것: corrected, 모형: placed.map(each => each.name), 자리없는모형: missing }));
+
+function write(file, bytes) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, bytes);
+}
+
+const sandbox = mkdtempSync(join(tmpdir(), 'lq-publication-'));
+try {
+  for (const id of ids) prepare(id, sandbox);
+  if (changed.length) {
+    list.revision = digest(JSON.stringify(list.tiles));
+    tx.stage(listFile, JSON.stringify(list));
+  }
+  if (ids.some(id => oldHashes[id] !== tiles[id])) {
+    current.revision = (current.revision ?? 0) + 1;
+    tx.stage(currentFile, JSON.stringify(current));
+  }
+  write(join(sandbox, 'tiles/index.json'), JSON.stringify(list));
+  write(join(sandbox, 'buildings/current.json'), JSON.stringify(current));
+  invoke(process.execPath, ['stand_check.mjs', sandbox, ids.join(',')]);
+  const verified = join(sandbox, 'verify');
+  invoke(process.execPath, ['../verify/cli.mjs', '--tiles', ids.join(','), '--out', verified, '--jobs', '2', '--force'],
+    { env: { ...env, LQ_TILES_DIRS: join(sandbox, 'tiles'), FACTORY_SHAPE_OUT: join(sandbox, 'shape'), FACTORY_MODELS_DIR: join(sandbox, 'models') } });
+  const result = read(join(verified, 'summary-tiles.json'));
+  assert.deepEqual(failures(result, ids), []);
+  assert.equal(result.fixed, 0, '최종 검증에서 추가 교정이 필요하다');
+  for (const id of ids) {
+    const raw = unpacked(join(verified, id + '.json.gz'), result.hashes[id]);
+    const checked = JSON.parse(raw);
+    assertAccepted(id, checked, active.get(id));
+    assert.equal(checked.inputs['shape/' + id], tiles[id]);
+    assert.equal(checked.inputs['facts/' + id], proof.tiles[id].facts.slice(0, 12));
+    ledger[id].final = digest(raw);
+    tx.stage(join(run, 'published-checks', ledger[id].final + '.json.gz'), gzipSync(raw));
+  }
+  const published = mergePublication(previous, { zone, revision: current.revision, tiles, settings, models: placed,
+    modelsWithoutBuilding: [], changedTiles: changed, ledger }, current.tiles, retained);
+  tx.stage(join(run, 'published-checks', sourceHash + '.json.gz'), gzipSync(canonical(proof.sources)));
+  tx.stage(record, JSON.stringify(published));
+  tx.commit();
+  console.log(JSON.stringify({ 조각: ids.length, 바뀐조각파일: changed.length, 설정: Object.keys(settings).length, 설정없음: 0,
+    검사가고친것: corrected, 모형: placed.length, 전체조각: Object.keys(published.tiles).length }));
+} finally { rmSync(sandbox, { force: true, recursive: true }); }

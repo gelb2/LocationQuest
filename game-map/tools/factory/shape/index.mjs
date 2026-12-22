@@ -7,7 +7,7 @@
 // 결과: F/shape/<조각>.json.gz, <조각>.why.json.gz, summary.json
 import { allFactsTiles, hasFacts, zoneTiles, OUT } from './paths.mjs';
 import { loadLandmarkKeys } from './landmarks.mjs';
-import { shapeTile, writeTile } from './tile.mjs';
+import { shapeCache, shapeTile, writeTile } from './tile.mjs';
 import { fileHash, writeJson } from './io.mjs';
 import { factsFile } from './paths.mjs';
 import { join } from 'node:path';
@@ -33,9 +33,10 @@ const factsHash = process.env.LQ_FACTS_HASH || null;
 const factsBefore = Object.fromEntries(list.map((t) => [t, fileHash(factsFile(t))]));
 const summary = { v: 1, tiles: {}, rules: {}, searching: { buildings: 0, byItem: {} }, failures: [] };
 const started = Date.now();
+const env = { landmarkKeys: landmarks.keys, landmarkHash: landmarks.hash, factsHash, cache: shapeCache() };
 for (const tile of list) {
   const t0 = Date.now();
-  const result = shapeTile(tile, { landmarkKeys: landmarks.keys, landmarkHash: landmarks.hash, factsHash });
+  const result = shapeTile(tile, env);
   const hashes = writeTile(result, outDir);
   const bad = result.stats.filter((s) => !s.ok);
   for (const s of bad) summary.failures.push({ tile, key: s.key, errors: s.errors });

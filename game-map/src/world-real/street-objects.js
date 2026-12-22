@@ -126,3 +126,4 @@ export function* streetObjectSteps(group, data, ground, mats, stops, taken) {
     },
   };
 }
+export { lampPost, lampHead, signalPost, signalLight };

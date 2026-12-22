@@ -13,6 +13,7 @@ import { checkSettings } from '../../../../src/shared/buildings/contract.mjs';
 import { assertAccepted, failures } from '../verify/accept.mjs';
 import { canonical } from '../verify/io.mjs';
 import { handMade } from './standing.mjs';
+import { checkedLayer } from './publication.mjs';
 
 const { values } = parseArgs({ options: Object.fromEntries(['site', 'stage', 'scope', 'target'].map(name => [name, { type: 'string' }])) });
 const site = resolve(values.site), stage = resolve(values.stage), dest = resolve(values.target);
@@ -28,7 +29,6 @@ function layerPath(root, tile, name, hash) {
   const plain = join(root, 'tiles', tile, name + '-' + hash.slice(0, 12) + '.json');
   return existsSync(plain) ? plain : plain + '.gz';
 }
-const layer = (root, tile, name, hash) => JSON.parse(content(layerPath(root, tile, name, hash), hash));
 const original = read(join(site, 'tiles/index.json')), active = read(join(site, 'buildings/current.json'));
 const scope = read(values.scope), ledger = read(join(stage, 'sources.json')), proposed = read(join(stage, 'tiles/index.json'));
 const tiles = Object.keys(scope).sort(), keys = Object.values(scope).flatMap(records => Object.keys(records));
@@ -50,7 +50,7 @@ const ready = read(join(stage, 'verify/summary-tiles.json'));
 assert.equal(ready.partial, true);
 assert.deepEqual(failures(ready, tiles, keys), []);
 assert.deepEqual(ready.keys, [...keys].sort());
-process.env.LQ_TILES_DIRS = join(stage, 'tiles');
+process.env.LQ_TILES_DIRS = [join(stage, 'tiles'), join(site, 'tiles')].join(':');
 process.env.FACTORY_SHAPE_OUT = join(stage, 'shape');
 const { verifyTile } = await import('../verify/tile.mjs');
 const { factsFile } = await import('../verify/source.mjs');
@@ -86,8 +86,9 @@ try {
     assert.deepEqual(report.inputs.layers, changed.layers);
     const rerun = await verifyTile(tile, { out: audit, only: new Set(ids), force: true });
     assert.equal(rerun.hash, ready.hashes[tile], '검증 결과를 재현할 수 없다 ' + tile);
-    const layers = Object.fromEntries(tileLayers.map(name => [name, layer(stage, tile, name, changed.layers[name][0])]));
-    const prior = layer(site, tile, 'structures', item.previous);
+    const layers = Object.fromEntries(tileLayers.map(name =>
+      [name, checkedLayer(join(stage, 'tiles'), tile, name, changed.layers[name]).value]));
+    const prior = checkedLayer(join(site, 'tiles'), tile, 'structures', original.tiles[tile].layers.structures).value;
     const outside = file => ({ ...file, data: { ...file.data, buildings: file.data.buildings.filter(obj => !plan[obj.sourceId]) } });
     assert.deepEqual(outside(layers.structures), outside(prior), '범위 밖 건물이 바뀌었다 ' + tile);
     const hand = handMade(original, tile, layers);

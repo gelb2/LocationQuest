@@ -10,6 +10,12 @@ export const hooks = {
   /** 조각 번호 → 무너진 건물의 번호. 조각을 떠났다 돌아와도 무너진 채로 짓는다. */
   fallen: new Map(),
   tiles: new Map(),
+  /** 전투가 준비되기 전에 연 조각의 소유권을 넘긴다. 이후에는 전투 쪽에서만 보관한다. */
+  takeTiles() {
+    const ready = Array.from(this.tiles.values());
+    this.tiles.clear();
+    return ready;
+  },
   /** 세우지 않을 건물의 번호. 서울에서만 묻는다. */
   overRoad,
   /** 따로 만든 모형은 무너질 때 그 모양 그대로 갈라지도록 배열을 모두 들고 있는다. */

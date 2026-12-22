@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { instanceDither, stepLod } from './lod.js';
+import { instanceDither, nearLevel, stepLod } from './lod.js';
 import { drain } from './steps.js';
 
 const cell = 120;
+export const detailReach = 320;
 export const detailLayer = 1;
 // Surfaces that face only the sky: roofs, paint on the road, bridge decks. A camera below the water, which draws the river's mirror, sees only their backs.
 export const skywardLayer = 2;
@@ -66,7 +67,7 @@ export const cutIntoSquares = mesh => drain(squareSteps(mesh));
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
 /** 전투를 켠 지도는 `kept` 로 한 자리에 선 것(가로등·전신주·신호등·세운 차)의 모형을 받아 둔다: 쓰러뜨릴 때 같은 모형을 쓴다. */
 export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
-  const reach = 320, step = 14, squares = [], crowds = [], pairs = new Map();
+  const reach = detailReach, step = 14, squares = [], crowds = [], pairs = new Map();
   /** Takes in the small parts under `root`, a step at a time. Parts built after the first frame join the same way. */
   function* addSteps(root) {
     const found = [], joined = [];
@@ -124,10 +125,36 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
   function build(mesh) {
     const { make } = mesh.userData;
     if (!make) return;
+    const placeholder = mesh.geometry, geometry = make();
+    const coverage = placeholder.attributes.lodDither;
+    if (coverage) {
+      geometry.setAttribute('lodDither', coverage);
+      placeholder.deleteAttribute('lodDither');
+    }
+    mesh.geometry = geometry;
     mesh.userData.make = undefined;
-    const coverage = mesh.geometry.attributes.lodDither;
-    mesh.geometry = make();
-    if (coverage) mesh.geometry.setAttribute('lodDither', coverage);
+    placeholder.dispose();
+  }
+
+  // 첫 전투 그림에서 fill이 고를 묶음만 미리 만든다. 거리 단계의 시계는 갱신하지 않는다.
+  function* prepareBattle(x, z) {
+    for (const { mesh, matrices, lods, near, total } of crowds) {
+      if (!mesh.userData.make || !lods) continue;
+      let made;
+      for (let i = 0; i < total; i++) {
+        if (!matrices[i * 16 + 15]) continue;
+        const away = Math.hypot(matrices[i * 16 + 12] - x, matrices[i * 16 + 14] - z);
+        const lod = lods[i];
+        if (near !== nearLevel(lod.near, away, lod.edge) || !near && away >= reach * 1.075) continue;
+        build(mesh);
+        // 하강 중에는 빈 형상과 같이 보이지 않아야 한다. 첫 갱신에서 실제 수를 채운다.
+        mesh.count = 0;
+        anchor.set(Infinity, 0, 0);
+        made = mesh;
+        break;
+      }
+      yield made;
+    }
   }
 
   /** Whether a post stands between the eye and what it looks at. */
@@ -205,16 +232,23 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
   return {
     add,
     addSteps,
+    prepareBattle,
     /** 한 점 둘레에 선 것을 빼고 그 목록을 준다(전투). 모은 자리는 다시 채울 때 나오지 않는다. */
-    take(test, [nx, nz, far] = [0, 0, Infinity]) {
-      const taken = [];
+    take(test, [nx, nz, far] = [0, 0, Infinity], buffer) {
+      const taken = buffer ? undefined : [];
+      let changed = false;
       for (const { mesh, matrices, colors, total } of crowds) for (let i = 0; i < total; i++) {
         if (Math.abs(matrices[i * 16 + 12] - nx) > far || Math.abs(matrices[i * 16 + 14] - nz) > far || matrices[i * 16 + 15] === 0 || !test(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh, matrices, i * 16)) continue;
-        taken.push({ mesh, matrix: matrices.slice(i * 16, i * 16 + 16), color: colors?.slice(i * 3, i * 3 + 3) });
+        changed = true;
+        if (buffer) {
+          for (let j = 0; j < 16; j++) buffer.matrix[j] = matrices[i * 16 + j];
+          if (colors) for (let j = 0; j < 3; j++) buffer.color[j] = colors[i * 3 + j];
+        } else taken.push({ mesh, matrix: matrices.slice(i * 16, i * 16 + 16), color: colors?.slice(i * 3, i * 3 + 3) });
         matrices.fill(0, i * 16, i * 16 + 16);
         matrices[i * 16 + 12] = 1e7;
+        if (buffer) buffer.receive(mesh, buffer.matrix, colors ? buffer.color : undefined);
       }
-      if (taken.length) anchor.set(Infinity, 0, 0);
+      if (changed) anchor.set(Infinity, 0, 0);
       return taken;
     },
     keepClear(from, to) {

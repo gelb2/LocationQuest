@@ -59,11 +59,12 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
   };
 }
 
-let paint = () => {};
-let moveWeapon = () => {};
-export const command = makeCommand((...args) => paint(...args), direction => moveWeapon(direction));
+// 창을 다시 만들면 이전 명령의 경로·콜백을 새 조작판에 넘기지 않는다.
+let activeCommand = makeCommand();
+export { activeCommand as command };
 
 export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation, archive) {
+  const controller = new AbortController(), { signal } = controller;
   const { presets, set, plans } = navigation;
   const hud = document.getElementById('battle-hud');
   const menu = document.createElement('div');
@@ -73,7 +74,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   const sound = document.createElement('button');
   sound.type = 'button'; sound.className = 'command-sound'; sound.textContent = '소리'; sound.hidden = true;
   sound.setAttribute('aria-haspopup', 'dialog');
-  sound.addEventListener('click', openSoundSettings);
+  sound.addEventListener('click', openSoundSettings, { signal });
   menu.append(center, sound);
   const cells = {};
   for (const direction of directions) {
@@ -81,7 +82,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     cell.type = 'button';
     cell.className = 'command-cell'; cell.dataset.direction = direction;
     cell.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg><b></b><small></small>';
-    cell.addEventListener('click', () => command.direction(direction));
+    cell.addEventListener('click', () => command.direction(direction), { signal });
     cells[direction] = cell;
     menu.append(cell);
   }
@@ -96,7 +97,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     element.addEventListener('click', () => {
       selectWeapon(index);
       changeWeapon(1);
-    });
+    }, { signal });
     list.append(element);
     return { key, element, value };
   });
@@ -114,7 +115,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     cycleTargetMode(weapons[row].key, step);
     showWeapon(weapons[row]);
   }
-  moveWeapon = direction => {
+  const moveWeapon = direction => {
     if (direction === 'left' || direction === 'right') changeWeapon(direction === 'right' ? 1 : -1);
     else selectWeapon((row + weapons.length + (direction === 'down' ? 1 : -1)) % weapons.length);
   };
@@ -122,7 +123,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   hud.append(menu);
   const button = document.querySelector('[data-touch=command]');
   let flash;
-  paint = (stage, options, title, current, selected) => {
+  const paint = (stage, options, title, current, selected) => {
     clearTimeout(flash);
     hud.toggleAttribute('data-command', stage !== 0);
     button.setAttribute('aria-expanded', String(stage !== 0));
@@ -137,7 +138,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       pause(false);
       return;
     }
-    if (stage === 3 || stage === weaponStage) useHint('battle-hint-command');
+    if (stage === 3 || stage === weaponStage) useHint('battle-hint-command', field.records);
     if (stage === weaponStage) {
       selectWeapon(0);
       weapons.forEach(showWeapon);
@@ -154,6 +155,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     }
     if (stage === 3) flash = setTimeout(command.close, 250);
   };
+  const command = makeCommand(paint, moveWeapon);
   const choice = (label, value, run) => ({ label, value, run });
   const fires = { up: 'both', right: 'ground', left: 'air' };
   const fireLabels = { both: '전부', ground: '지상', air: '공중', mixed: '무기별' };
@@ -177,8 +179,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       up: choice('자동', '자동', () => field.lockDrive(false)),
       down: choice('직접', '직접', () => field.lockDrive(true)),
       right: choice('도시 복구', '', restore),
-      left: { label: '열람 기록', run() { pause(false); archive(); },
-        available: () => menu.hasAttribute('data-paused') || document.body.dataset.device === 'phone' },
+      left: { label: '열람 기록', run() { pause(false); archive(); } },
     },
   });
   const cameraChoices = { up: ['초고도', 'aerial'], left: ['전면', 'hero'], right: ['포수', 'gunner'] };
@@ -198,6 +199,12 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     if (document.getElementById('battle-navigation')?.open || document.getElementById('map-sound')?.open) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
+    if (code === 'KeyH' && !command.stage && !nativeTab() && !event.target.closest?.('input,textarea,select,[contenteditable]')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!repeat) archive();
+      return;
+    }
     if (code === 'Escape' && (command.stage || !nativeTab())) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -220,35 +227,51 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       if (!repeat) captured.add(code);
       command.direction(arrows[code], repeat);
     }
-  }, true);
+  }, { capture: true, signal });
   addEventListener('pointerdown', event => {
     if (command.stage && !menu.contains(event.target) && !button.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
-  }, true);
+  }, { capture: true, signal });
   addEventListener('keyup', event => {
     if (captured.delete(event.code)) event.stopImmediatePropagation();
     if (event.code === 'Tab' && tab) { tab = false; command.release(); }
-  }, true);
-  function reset() { tab = false; finger = null; captured.clear(); command.close(); }
-  addEventListener('blur', reset);
+  }, { capture: true, signal });
+  function reset() {
+    if (signal.aborted) return;
+    const id = finger;
+    tab = false; finger = null; captured.clear();
+    command.close();
+    if (id !== null && button.hasPointerCapture(id)) button.releasePointerCapture(id);
+  }
+  addEventListener('blur', reset, { signal });
   button.addEventListener('pointerdown', event => {
     if (finger !== null || tab || event.button !== 0) return;
     event.preventDefault();
     finger = event.pointerId; x = event.clientX; y = event.clientY;
     button.setPointerCapture(finger);
     command.press();
-  });
+  }, { signal });
   button.addEventListener('pointermove', event => {
     if (event.pointerId !== finger || command.stage > 2) return;
     const dx = event.clientX - x, dy = event.clientY - y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) <= 48) return;
     x = event.clientX; y = event.clientY;
     command.direction(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
-  });
+  }, { signal });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, event => {
     if (finger !== event.pointerId) return;
     finger = null;
     if (type === 'pointerup') command.release();
     else command.close();
-  });
+  }, { signal });
+  activeCommand = command;
+  reset.dispose = () => {
+    if (signal.aborted) return;
+    try { reset(); }
+    finally {
+      controller.abort();
+      menu.remove();
+      if (activeCommand === command) activeCommand = makeCommand();
+    }
+  };
   return reset;
 }

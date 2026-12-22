@@ -58,8 +58,13 @@ def main():
     shutil.rmtree(harness / "namsan", ignore_errors=True)
     for event in ("pre-commit", "pre-push"):
         original = next((path for path in (previous / event, git_dir / "hooks" / event) if path.exists() and path.parent != hooks), None)
+        steps = []
+        if event == "pre-commit":
+            steps.append("node verification/check-battle-hotpaths.mjs --staged || exit $?")
         if original:
-            write_hook(hooks / event, f'exec {shlex.quote(str(original))} "$@"')
+            steps.append(f'exec {shlex.quote(str(original))} "$@"')
+        if steps:
+            write_hook(hooks / event, "\n".join(steps))
         else:
             (hooks / event).unlink(missing_ok=True)
     argv = ["python3", str(harness / "reference-gate.py"), str(ROOT), str(branch_policy)]

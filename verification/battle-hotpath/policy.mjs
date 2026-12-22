@@ -1,0 +1,141 @@
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 기본은 차단이다. 로딩·조립·등록 함수는 파일과 전체 호출 위치로 지정한다.
+// 새 파일과 등록 함수 안에 새로 생긴 update·spawn 등의 콜백은 자동으로 허용하지 않는다.
+const assembly = {
+  'battle/arrival-cars': 'unpackCar',
+  'battle/batch': 'toned makeBatches/build',
+  'battle/contacts': 'openContacts',
+  'battle/crumble': 'wireCrumble',
+  'battle/cut': 'blank makeCutSlot mountPieces',
+  'battle/decks': 'wireDecks',
+  'battle/dust': 'billows chunkShape crackPicture makeDust ringBuffer',
+  'battle/field': 'wireField',
+  'battle/flames': 'makeFlames noiseMap',
+  'battle/flat-car': 'crumple',
+  'battle/ford-effects': 'fordEffects fordEffects/make',
+  'battle/ford-traces': 'traces',
+  'battle/ground': 'wireGround',
+  'battle/gun-camera': 'openGunCamera openGunCamera/warm panel',
+  'battle/gun-signal': 'gunSignal labelTexture screenMaterial',
+  'battle/index': 'createBattle createBattle/rehearse',
+  'battle/lifetime': 'ownEffects',
+  'battle/merge': 'fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial twin',
+  'battle/roads': 'wireRoads',
+  'battle/ruin-view': 'ruinView',
+  'battle/ruins': 'wireRuins wireRuins/prepareFrame wireRuins/reservePieces',
+  'battle/shadow': 'unitShadows',
+  'battle/sight-pool': 'sightPool/prepare',
+  'battle/sprites': 'makeSprites makeSprites/create',
+  'battle/streets': 'contactShades stockFixtures wireStreets wireStreets/stock',
+  'battle/strips': 'wireStrips',
+  'battle/subject': 'projectSubject',
+  'battle/unit-copy': 'copyOf copyOf/copy copyOf/preparePaint',
+  'battle/unit-warm': 'unitWarm',
+  'battle/units': 'local',
+  'battle/wall-damage': 'wallCracks/mount',
+  'effects/debris': 'flyingDebris/stock',
+  'effects/spawn': 'makeCloudPuffTex makeSoftParticleTex prepareBattleEffects prepareCasings prepareSprite register',
+  'enemies/assets': 'generateScorchedWreckMat makeEnemyMuzzleFlash makeFcsLine',
+  'enemies/factory/air-detail': 'panelSurface airFittings airRig/put',
+  'enemies/factory/carrier': 'carrier hatchPlate',
+  'enemies/factory/form': 'formed formedAir net place rotor skirt slats smokes',
+  'enemies/factory/heli': 'heli',
+  'enemies/factory/jet': 'jet jet/put',
+  'enemies/factory/kit': 'add antenna basket basket/line glassBlock grille grille/put hatch lamp machineGun roadWheel roadWheel/put shackle smoke sprocket sprocket/put tyre tyre/put weaponStation ball cable join lathe loft/cap rod solid trackBand tube',
+  'enemies/factory/model': 'indexModel indexModel/compact',
+  'enemies/factory/tank': 'runningGear tank tank/onGlacis',
+  'enemies/factory/unit': 'bandMaterial buildUnit buildUnit/put generateTireTreadMat paintedSkin plain shoeOf texture unpack',
+  'enemies/jets': 'buildFighterJetMesh',
+  'enemies/meshes': 'healthBar',
+  'enemies/ordnance': 'ordnance',
+  'enemies/raw-stock': 'copyParts copyParts/duplicate',
+  'enemies/station': 'register stationUnit',
+  'studio-sky': 'studioSky',
+  'tank/hull': 'buildAsymmetricTrackPod buildContinuousTrackBandGeo makeRedHaloTex makeShtoraLensTex makeTrackShoeGeo',
+  'tank/materials': 'generateTrackBandMaps/wrap makeBeveledBox makePlanExtruded makeSideExtruded makeStrut',
+  'tank/modules': 'buildAGLModule buildCRAMModule buildFlamerModule buildKashtanModule buildTwinHMGModule makeMountBase makePadLabel',
+  'textures/armor-pbr': 'generateArmorPBRMaps/makeTex',
+  'weapons/guns': 'projectileShape',
+  'weapons/projectile-pool': 'createProjectilePool',
+  'world/buildings': 'addFoundationPlinth addJongnoTower addKyoboTower addNamsanTower addRefBuilding addSamsungTower buildInternalCore makeSeoulFacadeTex registerDestructibleBuilding stockBuilding',
+  'world/terrain': 'buildTerrainGrid',
+};
+const cleanup = {
+  'battle/batch': 'makeBatches/releaseGeometry',
+  'battle/index': 'createBattle/opened',
+  'battle/unit-copy': 'recycleCopies/clear',
+  'effects/spawn': 'finishEffects',
+  'effects/debris': 'flyingDebris/prepare',
+  'enemies/ordnance': 'ordnance/dispose',
+  'weapons/projectile-pool': 'createProjectilePool/dispose',
+};
+// Set과 Map, 통계·좌표·화면 요소 등 Three 장면과 이름이 겹치는 연산.
+const collections = {
+  'battle/argos-plans': 'ids', 'battle/argos/state': 'state.chapters state.empty state.scanned state.visited state.heard here waterSeen chapters',
+  'battle/batch': 'set.ground shared', 'battle/bridge-route': 'inspected', 'battle/command': 'captured command',
+  'battle/contacts': 'edges', 'battle/decks': 'seen again shut.get(key)', 'battle/drivers': 'seen gone.get(c.tile.id)',
+  'battle/driving': 'done', 'battle/field': 'again', 'battle/ford-effects': 'wake damp',
+  'battle/ground-grid': 'found', 'battle/idle': 'keys pointers', 'battle/lifetime': 'held',
+  'battle/models': 'seen', 'battle/navigation-graph': 'cells', 'battle/navigation-map-labels': 'selected',
+  'battle/operation-plan': 'ids', 'battle/roads': 'seen attackers',
+  'battle/ruins': 'waiting seen hooks.fallen.get(tile.id) tile.replaced again changed world.cover swapped',
+  'battle/scene': 'adopted sprites batches', 'battle/spawn-trace': 'seen', 'battle/sprites': 'live',
+  'battle/streets': 'seen laid again materials geometries field', 'battle/target-lock': 'rangeReleased',
+  'battle/three': 'lit', 'battle/unit-copy': 'sources submitted waiting issued parts',
+  'battle/unit-warm': 'objects casters compiled', 'battle/units': 'compiled',
+  'audio/index': 'this._demoTimers this._passes', 'audio/library': 'this._effects this._fading',
+  'enemies/factory/prepared': 'group.users', 'enemies/factory/skin': 'once',
+  'input/mode': 'listeners', 'world/buildings': 'prepared',
+};
+const storage = {
+  'battle/argos-run': 'argosRun argosRun/save',
+  'battle/argos/journal': 'journal journal/flush',
+  'battle/argos/state': 'createArgos/persist readArgos',
+  'battle/pace': 'savedRatio/save',
+  'battle/hints': 'useHint',
+  'battle/operation-plan': 'saveOperation',
+};
+const confirm = {
+  'battle/storage': 'battleStorage/commit',
+  'mapped/timeline': 'mountTimeline/event.click',
+  'sound/ambience': 'event.click',
+  'audio/mix': 'set', 'ui/music-player': 'set', 'ui/panel': 'saveTargetModes',
+  'ui/music-recovery': 'saveMapMusic takeMapMusic',
+};
+const has = (list, key, name) => list[key]?.split(' ').includes(name);
+
+function nonGraph(file, { target, op, path, expression }) {
+  if (op === 'add' && /\.(?:copy|set|multiplyScalar)\([\s\S]*\)$/.test(target)) return true;
+  if (op === 'add' && has(collections, file, target)) return true;
+  if (op === 'add' && file === 'battle/crumble' && target === '(b.cleared ??= new Set())') return true;
+  if (op === 'attach' && target === 'audio' && file === 'battle/index') return true;
+  if (file === 'effects/spawn' && ['run.layer', 'session.layer'].includes(target)) return true;
+  if (file === 'battle/scene' && ['sprites','batches','super'].includes(target) &&
+      ['adopt/group.add','adopt/group.remove','add','remove','draw'].includes(path)) return true;
+  if (target.endsWith('.classList')) return true;
+  return op === 'remove' && /\.remove\(\)$/.test(expression) &&
+    /^(?:archive|shortcut|menu|canvas|anchor|hud|dialog|button|frame|command)$/.test(target);
+}
+
+// 각 행마다 감사 결과를 남긴다. 위반 목록을 따로 줄이거나 수치 한도를 두지 않는다.
+export function classify(row) {
+  const file = row.file.replace(/^game-(map|mode)\/src\//, '').replace(/\.[cm]?[jt]sx?$/, '');
+  const { op, path, target } = row;
+  const loading = !path || has(assembly, file, path);
+  if (op === 'context') return file === 'audio/context' && path === 'gameAudioContext' ? '단일 장치' : '위반';
+  if (op === 'reference') return target === 'indexedDB' && path ? '위반' : '참조';
+  if (op === 'close') {
+    if (/^(?:image|.*\.image|.*\.large|archive|command|navigation|closing|lifetime|roads|assets\.roads|large|dialog|stock)$/.test(target.replaceAll('?', ''))) return '화면·파일 종료';
+    return '위반';
+  }
+  if (['setItem','removeItem','deleteDatabase','store'].includes(op) || op === 'clear' && /Storage|indexedDB/.test(target)) {
+    if (has(storage, file, path) && ['records','storage'].includes(target)) return '메모리 기록';
+    return has(confirm, file, path) ? '저장 경계' : '위반';
+  }
+  if (op === 'clear' && !/(?:scene|group|root|parent|object3d|mesh)$/i.test(target)) return '목록 비우기';
+  if (['new','clone'].includes(op)) return loading ? '초기화' : '위반';
+  if (nonGraph(file, row)) return '장면 외 연산';
+  if (loading) return '초기화';
+  if (['removeFromParent','remove'].includes(op) && has(cleanup, file, path)) return '종료';
+  return '위반';
+}

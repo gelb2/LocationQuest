@@ -1,0 +1,26 @@
+// 정본: [전투 효과음과 불길](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
+export function transitAudio(library) {
+  let wet = false, loop, opening = false;
+  function pause() {
+    loop?.stop();
+    loop = undefined;
+  }
+  return {
+    radio(open) {
+      opening = open && !library.play('RadioSquelch_open');
+      if (!open) library.play('RadioSquelch_close');
+    },
+    step(inWater) {
+      // 첫 뉴스가 파일 해독보다 먼저 시작하면 같은 방송 안에서만 재시도한다.
+      if (opening && library.play('RadioSquelch_open')) opening = false;
+      if (wet !== inWater) {
+        wet = inWater;
+        if (!wet) pause();
+        library.play(wet ? 'WaterEnter' : 'WaterExit');
+      }
+      if (wet && !loop) loop = library.loop('WaterWade');
+    },
+    pause,
+    stop() { pause(); opening = wet = false; },
+  };
+}

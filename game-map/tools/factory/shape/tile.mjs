@@ -79,11 +79,27 @@ function pointInRing(p, ring) {
   return inside;
 }
 
-const cache = new Map();
+/** 한 번의 제작에서 가까운 이웃만 재사용한다. 서울 전체의 건물별 판정과 근거를 쌓아 두지 않는다. */
+export function shapeCache() {
+  const recent = new Map();
+  return {
+    get(tile) {
+      const found = recent.get(tile);
+      if (found) { recent.delete(tile); recent.set(tile, found); }
+      return found;
+    },
+    set(tile, result) {
+      recent.delete(tile);
+      if (recent.size >= 16) recent.delete(recent.keys().next().value);
+      recent.set(tile, result);
+    },
+  };
+}
 
-/** 조각에 속한 건물의 설정(이웃 복사본은 넣지 않는다). 같은 조각은 한 번만 계산한다. */
+/** 조각에 속한 건물의 설정(이웃 복사본은 넣지 않는다). */
 export function decideTile(tile, env) {
-  if (cache.has(tile)) return cache.get(tile);
+  const cached = env.cache?.get(tile);
+  if (cached) return cached;
   const inputs = {};
   const facts = readJson(factsFile(tile));
   inputs[`facts/${tile}`] = fileHash(factsFile(tile));
@@ -162,7 +178,7 @@ export function decideTile(tile, env) {
   if (env.landmarkHash) inputs['landmarks/list'] = env.landmarkHash;
   if (env.factsHash) inputs['LQ_FACTS_HASH'] = env.factsHash;
   const result = { tile, inputs, entries, stats, edge };
-  cache.set(tile, result);
+  env.cache?.set(tile, result);
   return result;
 }
 

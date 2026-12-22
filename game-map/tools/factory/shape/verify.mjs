@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // 5절 통과 기준과 건물 복사·차양·간판 약속을 결과 파일에서 직접 센다.
 //   node verify.mjs --zone cheongnyangni [--shape <폴더>] [--rerun]   (--rerun: 같은 입력으로 한 번 더 돌려 해시를 견준다)
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalJson, checkSettings, facadePreset } from './shared.mjs';
@@ -9,7 +11,7 @@ import { loadLandmarkKeys } from './landmarks.mjs';
 import { fileHash, readJson } from './io.mjs';
 import { OUT, factsFile, hasFacts, zoneTiles } from './paths.mjs';
 import { readFacts } from './decide.mjs';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 const take = (name) => args.flatMap((a, i) => (a === name ? [args[i + 1]] : []))[0];
@@ -25,7 +27,8 @@ for (const tile of tiles) {
   const facts = readJson(factsFile(tile)).buildings;
   const file = readJson(join(dir, `${tile}.json.gz`));
   const why = readJson(join(dir, `${tile}.why.json.gz`));
-  files.set(tile, { facts, file, why });
+  const whyHash = args.includes('--rerun') ? fileHash(join(dir, `${tile}.why.json.gz`)) : null;
+  files.set(tile, { facts, file, why, whyHash });
   report.hashes[tile] = fileHash(join(dir, `${tile}.json.gz`));
   for (const key of Object.keys(facts)) owner.set(key, tile);
 }
@@ -83,10 +86,29 @@ for (const [tile, { facts, file, why }] of files) {
   }
 }
 if (args.includes('--rerun')) {
-  const second = '/tmp/shape-rerun';
-  const run = spawnSync('node', [join(fileURLToPath(new URL('.', import.meta.url)), 'index.mjs'), '--zone', zone, '--out', second], { encoding: 'utf8' });
-  report.rerunExit = run.status;
-  report.rerunSame = tiles.every((t) => fileHash(join(second, `${t}.json.gz`)) === report.hashes[t] && fileHash(join(second, `${t}.why.json.gz`)) === fileHash(join(dir, `${t}.why.json.gz`)));
+  const second = mkdtempSync(join(tmpdir(), 'lq-shape-rerun-'));
+  const signals = ['SIGHUP', 'SIGINT', 'SIGTERM'];
+  let child;
+  const cancel = signal => { report.rerunSignal = signal; child.kill(signal); };
+  report.rerunSame = false;
+  try {
+    child = spawn(process.execPath, [fileURLToPath(new URL('./index.mjs', import.meta.url)), '--zone', zone, '--out', second], { stdio: ['ignore', 'ignore', 'inherit'] });
+    for (const signal of signals) process.on(signal, cancel);
+    const [status, signal] = await once(child, 'close');
+    report.rerunExit = status;
+    if (signal) report.rerunSignal = signal;
+    if (status === 0 && !report.rerunSignal && tiles.length) {
+      report.rerunSame = tiles.every(t => report.hashes[t] && files.get(t).whyHash
+        && fileHash(join(second, `${t}.json.gz`)) === report.hashes[t]
+        && fileHash(join(second, `${t}.why.json.gz`)) === files.get(t).whyHash);
+    }
+  } catch (error) {
+    report.rerunError = error.message;
+  } finally {
+    for (const signal of signals) process.off(signal, cancel);
+    rmSync(second, { recursive: true, force: true });
+  }
+  if (!report.rerunSame) console.error('외벽 재실행 실패:', report.rerunError ?? report.rerunSignal ?? (report.rerunExit ? `종료 코드 ${report.rerunExit}` : '산출물 누락 또는 불일치'));
 }
 report.hanok.share = report.hanok.candidates ? Number((report.hanok.hanokWalls / report.hanok.candidates).toFixed(4)) : null;
 
@@ -108,10 +130,14 @@ if (existsSync(baselinePath)) {
   if (before.hanokShare !== null && now.hanokShare !== null && Math.abs(now.hanokShare - before.hanokShare) > 0.02) warn(`한옥 후보의 한옥 벽 비율 ${before.hanokShare} → ${now.hanokShare}`);
   if (Math.abs(now.searching - before.searching) > 0.25 * Math.max(before.searching, 1)) warn(`찾는 중 ${before.searching} → ${now.searching}채`);
 }
-if (!existsSync(baselinePath) || args.includes('--accept')) { writeFileSync(baselinePath, JSON.stringify(now)); report.baseline = existsSync(baselinePath) ? '새 기준으로 둠' : '없음'; }
-for (const text of report.warnings) console.error(`경고(앞 실행과 크게 다름): ${text}`);
-console.log(JSON.stringify(report, null, 1));
 const hanokBad = report.hanok.share !== null && report.hanok.share < report.hanok.min;
 if (hanokBad) console.error(`실패: 한옥 후보(목구조 2층 이하, 기와이거나 지붕 재료 없음)의 한옥 벽 비율 ${report.hanok.share} < ${report.hanok.min}`);
-const bad = hanokBad || report.withSettings !== report.buildings || report.invalid || report.copiesDifferent || report.landmarkCivicWrong || report.voteWithoutState || report.signDuplicates || report.awning.glassOn || report.awning.tallOn || (args.includes('--rerun') && !report.rerunSame);
-process.exit(bad ? 1 : 0);
+const rerunBad = args.includes('--rerun') && (report.rerunExit !== 0 || !report.rerunSame);
+const bad = hanokBad || report.withSettings !== report.buildings || report.invalid || report.copiesDifferent || report.landmarkCivicWrong || report.voteWithoutState || report.signDuplicates || report.awning.glassOn || report.awning.tallOn || rerunBad;
+if (!bad && (!existsSync(baselinePath) || args.includes('--accept'))) {
+  writeFileSync(baselinePath, JSON.stringify(now));
+  report.baseline = '새 기준으로 둠';
+}
+for (const text of report.warnings) console.error(`경고(앞 실행과 크게 다름): ${text}`);
+console.log(JSON.stringify(report, null, 1));
+process.exitCode = bad ? 1 : 0;

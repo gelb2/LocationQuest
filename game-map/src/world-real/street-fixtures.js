@@ -15,6 +15,14 @@ const bar = (width, height, depth, x, y, z, hex) => part(new THREE.BoxGeometry(w
 const post = (top, low, height, hex, sides = 8) => part(new THREE.CylinderGeometry(top, low, height, sides).translate(0, height / 2, 0), hex);
 const can = (radius, height, x, y, z, hex) => part(new THREE.CylinderGeometry(radius, radius, height, 9).translate(x, y, z), hex);
 
+// 벤치와 배전함은 꼭짓점 수가 같다. 전투에 들어가기 전에 GPU로 넘긴 정점 배열은 다시 읽을 수 없다.
+const boxKinds = new WeakMap();
+function markBox(kind, geometry) {
+  boxKinds.set(geometry, kind);
+  return geometry;
+}
+export const boxKind = geometry => boxKinds.get(geometry);
+
 const poleHeight = 10.6, arms = [[poleHeight - .5, .95], [poleHeight - 1.5, .75]];
 /** A concrete pole with cross-arms. Every third one carries transformers, every pole a bundle of telephone boxes. */
 const pole = loaded => mergeGeometries([post(.11, .18, poleHeight, '#a6a297'), ...arms.map(([y, half]) => bar(.09, .09, half * 2, 0, y, 0, '#6f7573')),
@@ -22,7 +30,7 @@ const pole = loaded => mergeGeometries([post(.11, .18, poleHeight, '#a6a297'), .
   bar(.34, .42, .22, .22, 4.9, 0, '#8d9191'), bar(.16, 1.3, .20, .17, 2.0, 0, '#3a3d3b'), part(new THREE.CylinderGeometry(.185, .19, 1.1, 8, 1, true).translate(0, 1.1, 0), '#c7a03a'),
   ...(loaded ? [can(.27, .78, .12, 7.9, .48, '#99a09f'), can(.27, .78, .12, 7.9, -.48, '#99a09f'), bar(.12, .1, 1.5, .05, 7.45, 0, '#6f7573')] : [])]);
 const hydrant = () => mergeGeometries([post(.10, .13, .62, '#b3261c', 9), can(.14, .10, 0, .64, 0, '#b3261c'), can(.05, .42, 0, .42, 0, '#d8c24a'), bar(.36, .12, .12, 0, .44, 0, '#b3261c')]);
-const cabinet = () => mergeGeometries([bar(.95, 1.25, .42, 0, .75, 0, '#7f8a83'), bar(1.02, .07, .48, 0, 1.41, 0, '#6b756f'), bar(1.0, .14, .46, 0, .07, 0, '#8f8c84'), bar(.02, 1.0, .02, 0, .78, .215, '#4f5853')]);
+const cabinet = () => markBox('cabinet', mergeGeometries([bar(.95, 1.25, .42, 0, .75, 0, '#7f8a83'), bar(1.02, .07, .48, 0, 1.41, 0, '#6b756f'), bar(1.0, .14, .46, 0, .07, 0, '#8f8c84'), bar(.02, 1.0, .02, 0, .78, .215, '#4f5853')]));
 
 /** A Seoul subway entrance: a steel frame over the stair with a glass roof and sides, and the line's sign post at its open end.
  * Its long side lies along the street; the stair opens along the footway. Sizes are display values from street photographs. */
@@ -34,8 +42,8 @@ const subwayEntrance = () => mergeGeometries([
   post(.06, .06, 2.6, '#4a4f52', 8).translate(1.95, 0, 3.2), bar(.55, .7, .1, 1.95, 2.55, 3.2, '#2a64ad'), bar(.56, .16, .11, 1.95, 2.12, 3.2, '#f2f2ee'),
 ]);
 /** A park bench of slats on two cast legs. */
-const bench = () => mergeGeometries([bar(1.7, .05, .42, 0, .44, 0, '#9a6a3c'), bar(1.7, .4, .05, 0, .66, -.2, '#8a5f3c'),
-  ...[-.72, .72].map(x => bar(.06, .44, .46, x, .22, 0, '#3a4044'))]);
+const bench = () => markBox('bench', mergeGeometries([bar(1.7, .05, .42, 0, .44, 0, '#9a6a3c'), bar(1.7, .4, .05, 0, .66, -.2, '#8a5f3c'),
+  ...[-.72, .72].map(x => bar(.06, .44, .46, x, .22, 0, '#3a4044'))]));
 
 const farPole = () => mergeGeometries([post(.11, .18, poleHeight, '#a6a297', 5), bar(.09, .09, 1.9, 0, poleHeight - .5, 0, '#6f7573'), bar(.36, 1.1, .36, 0, 1.1, 0, '#c7a03a')]);
 
@@ -189,3 +197,4 @@ export function* fixtureSteps(group, data, ground, taken) {
   yield;
   signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground);
 }
+export { pole, hydrant, cabinet, subwayEntrance, bench };

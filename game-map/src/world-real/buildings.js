@@ -10,6 +10,7 @@ import { drawGable, gable, lowHome } from './residential-roofs.js';
 import { Color } from 'three';
 
 // The colours of tiled roofs on the photographed concrete, as onConcrete in materials.js makes them.
+const _tmpRoof = new Color();
 const concreteAverage = new Color('#8b826e');
 const flatColors = ['#668b72', '#d5d1c4', '#98948b', '#98948b'];
 const tileColors = ['#4a545c', '#7b4b3a', '#3f5d68', '#b15741', '#904937', '#616873'].map(hex => { const color = new Color(hex); return color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b); });
@@ -103,7 +104,7 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
     const settingsRoof = item.settings?.roof?.shape;
     if (settingsRoof && roofTile) {
       // 설정이 정한 지붕 열 종류(설계 1.6): flat이면 지금 평지붕, 나머지는 factory/roof-shapes.js가 그린다.
-      const color = new Color(item.settings.roof.color ?? '#8b8e88');
+      const color = _tmpRoof.set(0xffffff).set(item.settings.roof.color ?? '#8b8e88');
       color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b);
       drawRoof(settingsRoof, item, item.baseY + item.heightM, item.settings.roof.riseM ?? riseOf(settingsRoof, item), { tiles: tileBatch.in(color), ends: tileBatch.in(palette.facade), flatBatch: roofBatch.in(home && !skin ? flatColors[tone % 4] : palette.roof) });
     } else if (ridge) {

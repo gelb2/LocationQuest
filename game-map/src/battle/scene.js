@@ -45,8 +45,11 @@ scene.draw(sprites.mesh);
 scene.name = 'Battle';
 scene.background = new THREE.Color();
 scene.fog = { color: new THREE.Color() };
+const adopted = new WeakSet();
 /** 원본이 만든 무리(잔해 등)도 같은 묶음에 넘긴다. */
 export function adopt(group) {
+  if (adopted.has(group)) return;
+  adopted.add(group);
   const add = group.add;
   group.add = (...objects) => { for (const object of objects) if (object.userData.unit) { add.call(group, object); layer(object); } else batches.add(object); return group; };
   group.remove = (...objects) => { for (const object of objects) if (!batches.remove(object)) THREE.Group.prototype.remove.call(group, object); return group; };

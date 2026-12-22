@@ -1,6 +1,12 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { sharedSeoul } from './shared-seoul.mjs';
+import { journal, touchJournal } from './argos-journal.mjs';
+import { loop, waitForFlight } from './argos-loop.mjs';
+import { checkStory, pauseAndCheck, readProgress } from './argos-checkpoint.mjs';
+import { nightStreets } from './road-stream.mjs';
+import { measureEffects } from './sound.mjs';
 
 const specFolder = new URL('../../game-mode/src/enemies/units/', import.meta.url);
 const units = readdirSync(specFolder).filter(x => x.endsWith('.json')).map(file =>
@@ -80,6 +86,11 @@ async function drive({ page, record, capture }, rate) {
   await capture('view');
   await command(page, 'down', 'up');
   assert.equal((await report(page)).direct, false);
+  const sound = await page.evaluate(measureEffects);
+  record('전투 효과음 출력', sound);
+  console.log('전투 효과음 출력', JSON.stringify(sound));
+  assert.ok(sound.state === 'running' && sound.seconds >= 1 && sound.nonSilent >= 3 && sound.peak > 0.001,
+    '전투 효과음 출력 신호 미확인');
   // Advance only the game's existing tick loop. Never clear enemies, set HP, force a wave or write progress.
   await page.evaluate(n => { window.__battle.rate = n; }, rate);
   try {
@@ -108,21 +119,23 @@ async function gwangju(ctx) {
 async function argos(ctx) {
   const { page, start, record, capture } = ctx;
   await start('/?debug&seed=2');
-  await page.waitForFunction(() => performance.getEntriesByName('서울 비행 시작').length);
+  await waitForFlight(page);
   await page.locator('[data-entry=battle]').click();
   await visible(page, '.argos-operation [data-go]');
   await capture('plan');
   await page.locator('.argos-operation [data-go]').click();
   await drive(ctx, 4);
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('lq:argos')));
-  const before = await saved();
+  const { story: live } = await page.evaluate(readProgress);
+  assert.ok(live?.chapters.includes(1));
+  assert.ok(live.heard.length + live.visited.length + live.scanned.length > 0, '기본 1장 밖에 실제 기록 없음');
+  const { story: before } = await pauseAndCheck(page);
+  checkStory(live, before);
   record('아르고스 기록', before);
-  assert.ok(before?.chapters.includes(1));
-  assert.ok(before.heard.length + before.visited.length + before.scanned.length > 0, '기본 1장 밖에 실제 기록 없음');
   await start(map + 'city=seoul&view=3d&battle=1&light=day&seed=2&debug');
   await moving(page);
-  const again = await saved();
-  for (const k of ['chapters', 'heard', 'visited', 'scanned']) assert.ok(before[k].every(id => again[k].includes(id)), '재진입 기록 소실 ' + k);
+  const { story: again } = await page.evaluate(readProgress);
+  checkStory(before, again);
+  checkStory(before, (await page.evaluate(readProgress, true)).story);
   record('재진입', again);
 }
 
@@ -168,5 +181,10 @@ export const plan = [
   { id: 'explore', title: '광주 탐색 전환과 음량 저장', conditions: { width: 390, height: 844, rate: 1 }, run: explore },
   { id: 'gwangju', title: '광주에서 시점 전환과 주행', conditions: { width: 1280, height: 800, seed: 2, rate: 4 }, run: gwangju },
   { id: 'argos', title: '서울 비행에서 작전·주행·재진입까지', conditions: { width: 1280, height: 800, seed: 2, rate: 4 }, run: argos },
+  { id: 'shared', title: '신길동 탐색과 게임의 공용 지도 대조', conditions: { width: 1240, height: 784, seed: 1221, rate: 1 }, run: sharedSeoul },
+  { id: 'streets', title: '서울 야간 주행 중 조각 교체와 건물 표시', conditions: { width: 1280, height: 800, seed: 1221, rate: 4 }, run: nightStreets },
+  journal,
+  touchJournal,
+  loop,
   { id: 'lab', title: '게임 시험실의 전체 기종 전시', conditions: { width: 1400, height: 900, rate: 1 }, run: lab },
 ];

@@ -39,9 +39,19 @@ const finish = (geo, crease = .6) => {
   geo.deleteAttribute('uv'); const made = toCreasedNormals(geo.index ? geo.toNonIndexed() : geo, crease); geo.dispose(); return made; };
 const solid = (points, crease) => {
   // 고리를 어느 방향으로 주었든 겉이 밖을 보게 한다.
-  let volume = 0; for (let i = 0; i < points.length; i += 9) { const [a, b, c, d, e, f, g, h, k] = points.slice(i, i + 9); volume += a * (e * k - f * h) - b * (d * k - f * g) + c * (d * h - e * g); }
+  let volume = 0;
+  for (let i = 0; i < points.length; i += 9) {
+    const a = points[i], b = points[i + 1], c = points[i + 2];
+    const d = points[i + 3], e = points[i + 4], f = points[i + 5];
+    const g = points[i + 6], h = points[i + 7], k = points[i + 8];
+    volume += a * (e * k - f * h) - b * (d * k - f * g) + c * (d * h - e * g);
+  }
   if (volume < 0) for (let i = 0; i < points.length; i += 9) for (let k = 0; k < 3; k++) { const a = points[i + k]; points[i + k] = points[i + 6 + k]; points[i + 6 + k] = a; }
-  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(points, 3)); if (!shapeOnly) geo.computeVertexNormals(); return finish(geo, crease); };
+  // finish가 정점 위치에서 면의 기울기에 맞는 법선을 직접 계산한다.
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+  return finish(geo, crease);
+};
 
 /** 고리(같은 수의 꼭짓점)를 차례로 이어 붙인 덩어리. 고리는 위에서 볼 때 시계 반대 방향이고 아래에서 위로 쌓는다. */
 export function loft(rings, { crease = .6, caps = [true, true] } = {}) {
@@ -63,7 +73,7 @@ export function loft(rings, { crease = .6, caps = [true, true] } = {}) {
 /** 모서리를 깎은 상자. */
 export function box(w, h, d, bevel = .02) {
   const b = min(bevel, w * .3, h * .3, d * .3), x = w / 2, y = h / 2, z = d / 2;
-  const ring = (px, pz, py) => [[px, py, pz], [px, py, -pz], [-px, py, -pz], [-px, py, pz]].reverse().map(p => p).reverse();
+  const ring = (px, pz, py) => [[px, py, pz], [px, py, -pz], [-px, py, -pz], [-px, py, pz]];
   if (b < .004) return loft([ring(x, z, -y), ring(x, z, y)], { crease: .3 });
   return loft([ring(x - b, z - b, -y), ring(x, z, -y + b), ring(x, z, y - b), ring(x - b, z - b, y)], { crease: .3 });
 }
@@ -111,23 +121,33 @@ export const weld = geo => mergeVertices(geo, 1e-4);
 /** 전차 바퀴 한 쌍(두 겹)과 고무 테, 바퀴 볼트. */
 export function roadWheel(yard, { x, y, z, r, width, side: s, k = 1, steel = 'paint', hole = 0 }) {
   const wheel = { y, z, k: 1 / r * k, r }, scale = s < 0 ? [-1, 1, 1] : undefined, put = (geo, mat, dx, to) => yard.add(geo, mat, { at: [x + dx * s, y, z], wheel, to, zone: 'wheel', cast: to > 1, scale }); // 왼쪽 바퀴는 뒤집어 겉이 바깥을 보게 한다
-  const gap = width * .14, half = (width - gap) / 2, seg = yard.seg(22);
+  // Yard.add에서 원형을 복제해 배치하므로 같은 부품은 이 바퀴 안에서 한 번만 만든다.
+  const gap = width * .14, half = (width - gap) / 2, seg = yard.seg(22), w = yard.tier ? width : half;
+  const rubber = lathe([[-w / 2, r * .8], [-w / 2, r * .97], [-w / 2 + .02, r], [w / 2 - .02, r], [w / 2, r * .97], [w / 2, r * .8]], seg, 'x');
   for (const i of yard.tier ? [0] : [-1, 1]) {
-    const w = yard.tier ? width : half, dx = i * (half + gap) / 2;
-    put(lathe([[-w / 2, r * .8], [-w / 2, r * .97], [-w / 2 + .02, r], [w / 2 - .02, r], [w / 2, r * .97], [w / 2, r * .8]], seg, 'x'), 'rubber', dx, 2);
+    const dx = i * (half + gap) / 2;
+    put(rubber, 'rubber', dx, 2);
+    if (yard.tier > 1) return;
     if (i >= 0) put(lathe([[-w / 2, r * .82], [w * .44, r * .82], [w * .38, r * .62], [w * .12, r * .42], [w * .18, r * .18], [w * .2, 0]], seg, 'x', .35), steel, dx, 1);
   }
   put(lathe([[-.02, r * .3], [width * .55, r * .28], [width * .6, r * .2], [width * .62, 0]], yard.seg(12), 'x'), steel, 0, 1);
-  if (!yard.tier) for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; yard.add(tube(.016, .016, .03, 6, 'x'), 'steel', { at: [x + s * width * .5, y + sin(a) * r * .36, z + cos(a) * r * .36], wheel, zone: 'wheel' }); }
-  if (!yard.tier && hole) for (let i = 0; i < hole; i++) { const a = (i + .5) / hole * PI * 2; yard.add(tube(r * .085, r * .085, .012, 8, 'x'), 'bore', { at: [x + s * width * .475, y + sin(a) * r * .6, z + cos(a) * r * .6], wheel, zone: 'wheel' }); }
+  if (yard.tier) return;
+  const bolt = tube(.016, .016, .03, 6, 'x');
+  for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; yard.add(bolt, 'steel', { at: [x + s * width * .5, y + sin(a) * r * .36, z + cos(a) * r * .36], wheel, zone: 'wheel' }); }
+  if (!hole) return;
+  const bore = tube(r * .085, r * .085, .012, 8, 'x');
+  for (let i = 0; i < hole; i++) { const a = (i + .5) / hole * PI * 2; yard.add(bore, 'bore', { at: [x + s * width * .475, y + sin(a) * r * .6, z + cos(a) * r * .6], wheel, zone: 'wheel' }); }
 }
 /** 이가 달린 구동륜. */
 export function sprocket(yard, { x, y, z, r, width, side: s, teeth = 11 }) {
+  if (yard.tier > 1) return;
   const wheel = { y, z, k: 1 / r, r }, scale = s < 0 ? [-1, 1, 1] : undefined, put = (geo, mat, dx, to) => yard.add(geo, mat, { at: [x + dx * s, y, z], wheel, to, zone: 'wheel', scale });
   put(tube(r * .62, r * .62, width * .86, yard.seg(16), 'x'), 'steel', 0, 1);
+  const ring = tube(r * .88, r * .88, .035, yard.seg(22), 'x');
+  const tooth = !yard.tier && teeth > 0 && box(.035, r * .2, r * .16, .004);
   for (const i of [-1, 1]) {
-    put(tube(r * .88, r * .88, .035, yard.seg(22), 'x'), 'steel', i * width * .4, 1);
-    if (!yard.tier) for (let t = 0; t < teeth; t++) { const a = t / teeth * PI * 2; yard.add(box(.035, r * .2, r * .16, .004), 'steel', { at: [x + s * i * width * .4, y + cos(a) * r * .94, z + sin(a) * r * .94], rot: [a, 0, 0], wheel, zone: 'wheel' }); }
+    put(ring, 'steel', i * width * .4, 1);
+    if (tooth) for (let t = 0; t < teeth; t++) { const a = t / teeth * PI * 2; yard.add(tooth, 'steel', { at: [x + s * i * width * .4, y + cos(a) * r * .94, z + sin(a) * r * .94], rot: [a, 0, 0], wheel, zone: 'wheel' }); }
   }
   put(lathe([[0, r * .46], [width * .5, r * .42], [width * .56, r * .2], [width * .58, 0]], yard.seg(14), 'x'), 'paint', 0, 1);
 }
@@ -135,12 +155,13 @@ export function sprocket(yard, { x, y, z, r, width, side: s, teeth = 11 }) {
 export function tyre(yard, { x, y, z, r, width, side: s }) {
   const wheel = { y, z, k: 1 / r, r }, scale = s < 0 ? [-1, 1, 1] : undefined, put = (geo, mat, to, dx = 0) => yard.add(geo, mat, { at: [x + dx * s, y, z], wheel, to, zone: 'wheel', cast: to > 1, scale }), w = width / 2, seg = yard.seg(26);
   put(lathe([[-w * .7, r * .6], [-w, r * .72], [-w, r * .88], [-w * .82, r * .985], [-w * .4, r], [w * .4, r], [w * .82, r * .985], [w, r * .88], [w, r * .72], [w * .7, r * .6]], seg, 'x', .5), 'rubber', 2);
-  put(lathe([[-w * .6, r * .6], [w * .78, r * .61], [w * .8, r * .55], [w * .35, r * .5], [w * .3, r * .3], [w * .62, r * .26], [w * .66, r * .14], [w * .7, 0]], seg, 'x', .35), 'paint', 1);
+  if (yard.tier <= 1) put(lathe([[-w * .6, r * .6], [w * .78, r * .61], [w * .8, r * .55], [w * .35, r * .5], [w * .3, r * .3], [w * .62, r * .26], [w * .66, r * .14], [w * .7, 0]], seg, 'x', .35), 'paint', 1);
   put(tube(r * .74, r * .74, width * .4, seg, 'x'), 'steel', 2, -w * .3); // 속을 막아 안쪽이 비쳐 보이지 않게 한다
   if (yard.tier) return;
   const lugs = 26; // 홈이 깊은 고무 무늬
-  for (let i = 0; i < lugs; i++) for (const e of [-1, 1]) { const a = (i + (e > 0 ? .5 : 0)) / lugs * PI * 2; yard.add(box(w * .95, .035, r * .105, .004), 'rubber', { at: [x + e * w * .5, y + cos(a) * r * .995, z + sin(a) * r * .995], rot: [a, e * .35, 0], wheel, zone: 'wheel' }); }
-  for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; yard.add(tube(.018, .018, .035, 6, 'x'), 'steel', { at: [x + s * w * .4, y + sin(a) * r * .4, z + cos(a) * r * .4], wheel, zone: 'wheel' }); }
+  const lug = box(w * .95, .035, r * .105, .004), bolt = tube(.018, .018, .035, 6, 'x');
+  for (let i = 0; i < lugs; i++) for (const e of [-1, 1]) { const a = (i + (e > 0 ? .5 : 0)) / lugs * PI * 2; yard.add(lug, 'rubber', { at: [x + e * w * .5, y + cos(a) * r * .995, z + sin(a) * r * .995], rot: [a, e * .35, 0], wheel, zone: 'wheel' }); }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; yard.add(bolt, 'steel', { at: [x + s * w * .4, y + sin(a) * r * .4, z + cos(a) * r * .4], wheel, zone: 'wheel' }); }
 }
 
 /** 바퀴들을 감싸는 궤도의 닫힌 길 [z, y]. 원들의 바깥 접선과 지지륜 위의 처짐으로 만든다. */

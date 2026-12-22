@@ -1,4 +1,6 @@
 import * as THREE from '../compat/three.js';
+import { flyingTurret } from './wrecks.js';
+export { crushedWrecks, wreckInventory, releaseWrecks } from './wrecks.js';
 import { late } from '../late.js';
 import { scene } from '../scene.js';
 import { pbr } from '../tank/materials.js';
@@ -125,11 +127,12 @@ export const wreckScrapGeo = new THREE.BoxGeometry(1, 1, 1);
 /** 잔해의 재질 넷과 쇳조각의 모양. 지도는 로딩 때 셰이더를 엮어 둔다. */
 export const charredMaterials = Object.assign([wreckMatHeavy, wreckMatLight], { scrap: wreckScrapGeo });
 
-const charredSets = new Map();
-const twins = new Map();
-// 인스턴스로 그리는 메쉬는 같은 값의 재질을 따로 쓴다. 한 재질을 두 방식이 나눠 쓰면 three 가 셰이더를 매번 다시 고른다.
-const instanced = mat => { if (!twins.has(mat)) twins.set(mat, mat.clone()); return twins.get(mat); };
-const charred = (hull, many) => { const key = hull.uuid + many; if (!charredSets.has(key)) charredSets.set(key, many ? [instanced(wreckMatDark), instanced(hull)] : [wreckMatDark, hull]); return charredSets.get(key); };
+// 인스턴스와 일반 메시의 재질을 로딩 중 분리한다. 피격 때는 준비한 두 종류 중 하나를 고른다.
+const twins = new Map([wreckMatLight, wreckMatHeavy, wreckMatAir, wreckMatDark].map(m => [m, m.clone()]));
+const instanced = mat => twins.get(mat);
+const charredSets = new Map([wreckMatLight, wreckMatHeavy, wreckMatAir].map(m =>
+  [m, [[wreckMatDark, m], [instanced(wreckMatDark), instanced(m)]]]));
+const charred = (hull, many) => charredSets.get(hull)[many ? 1 : 0];
 /** 잔해가 될 때 어두운 강철이 되는 부품의 재질. */
 export const charsDark = m => Boolean(m.userData.dark);
 
@@ -153,27 +156,22 @@ export function applyScorchedWreckMaterials(enemy) {
   });
 }
 
+const _tmpTurret = new THREE.Vector3(), _tmpRotation = new THREE.Quaternion();
 export function detachAndFlingTurret(enemy, impulseDir, upwardBoost = 1.0) {
   if (!enemy.turretGrp || !enemy.turretGrp.parent) return;
-  const turWorldPos = new THREE.Vector3();
-  const turWorldQuat = new THREE.Quaternion();
-  enemy.turretGrp.getWorldPosition(turWorldPos);
-  enemy.turretGrp.getWorldQuaternion(turWorldQuat);
-  enemy.turretGrp.parent.remove(enemy.turretGrp);
-  enemy.turretGrp.position.copy(turWorldPos);
-  enemy.turretGrp.quaternion.copy(turWorldQuat);
-  scene.add(enemy.turretGrp);
+  const turret = enemy.turretGrp;
+  turret.getWorldPosition(_tmpTurret);
+  turret.getWorldQuaternion(_tmpRotation);
+  turret.position.copy(_tmpTurret);
+  turret.quaternion.copy(_tmpRotation);
+  const part = flyingTurret(turret, concreteDebris);
   const isHeavy = enemy.kind === 'heavy';
   const randAng = Math.random() * Math.PI * 2;
   const horizSpd = (isHeavy ? 5.2 : 6.4) + Math.random() * 4.2;
   const vx = (impulseDir ? impulseDir.x * 4.5 : 0) + Math.cos(randAng) * horizSpd;
   const vz = (impulseDir ? impulseDir.z * 4.5 : 0) + Math.sin(randAng) * horizSpd;
-  concreteDebris.push({
-    mesh: enemy.turretGrp,
-    vel: new THREE.Vector3(vx, ((isHeavy ? 8.4 : 7.0) + Math.random() * 3.8) * upwardBoost, vz),
-    angVel: new THREE.Vector3((Math.random() - 0.5) * 6.5, (Math.random() < 0.5 ? -1 : 1) * (4.2 + Math.random() * 3.2), (Math.random() - 0.5) * 6.5),
-    sizeY: 0.48, age: 0, life: 8.5
-  });
+  part.vel.set(vx, ((isHeavy ? 8.4 : 7.0) + Math.random() * 3.8) * upwardBoost, vz);
+  part.angVel.set((Math.random() - 0.5) * 6.5, (Math.random() < 0.5 ? -1 : 1) * (4.2 + Math.random() * 3.2), (Math.random() - 0.5) * 6.5);
 }
 export const enemySharedMuzzleLight = new THREE.PointLight(0xffaa44, 0, 18);
 scene.add(enemySharedMuzzleLight);
@@ -183,7 +181,7 @@ Object.defineProperty(late, 'enemySharedMuzzleLightLife', { get: () => enemyShar
 export const CRUSHER_LEVEL = 3;
 export const enemies = [];
 late.enemies = enemies;
-export const crushedWrecks = [];
+
 let crushKillCount = 0;
 Object.defineProperty(late, 'crushKillCount', { get: () => crushKillCount, set: v => { crushKillCount = v; }, enumerable: true });
 let enemySeq = 1;

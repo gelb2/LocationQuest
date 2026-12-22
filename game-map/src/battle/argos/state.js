@@ -61,31 +61,33 @@ export function readArgos(storage, reset) {
   chapters.add(1);
   const reading = data.reading, scanned = valid(data.scanned, places);
   const loops = nonnegative(data.loops) ? data.loops : 0;
+  const heard = valid(data.heard, broadcasts);
+  const nameCalls = nonnegative(data.nameCalls) ? data.nameCalls : 0;
   const awaitingEuljiro = data.awaitingEuljiro ?? (loops >= 1 && scanned.has(sillim));
   return {
     visited: valid(data.visited, places), scanned, empty: valid(data.empty, districts),
-    chapters, heard: valid(data.heard, broadcasts), loops,
+    chapters, heard, loops,
+    washingtonPending: heard.has(washington) && data.washingtonPending === true,
     early: data.early === true,
     awaitingEuljiro: awaitingEuljiro === true && returnChapters.some(number => !chapters.has(number)),
     pendingReturn: nonnegative(data.pendingReturn) ? data.pendingReturn : 0,
-    nameCalls: nonnegative(data.nameCalls) ? data.nameCalls : 0,
+    nameCalls,
+    repliesDue: nonnegative(data.repliesDue) && data.repliesDue <= Math.min(nameCalls, broadcasts.size) ? data.repliesDue : 0,
     reconPending: data.reconPending === true && reconChapters.some(number => !chapters.has(number)),
     reading: chapters.has(reading?.chapter) && nonnegative(reading.offset) ? { chapter: reading.chapter, offset: reading.offset } : { chapter: 1, offset: 0 },
   };
 }
 
-function save(storage, state) {
-  try {
-    storage?.setItem(key, JSON.stringify(state, (_, value) => value instanceof Set ? [...value] : value));
-  } catch {}
-}
-
 export function createArgos({ storage, reset, random = Math.random, view, reboot = () => {}, euljiroReady = () => {}, routePrinted = () => {} }) {
   const state = readArgos(storage, reset);
-  const persist = () => save(storage, { version, ...state });
+  const serialize = () => JSON.stringify({ version, ...state }, (_, value) => value instanceof Set ? [...value] : value);
+  const persist = () => {
+    if (storage?.mark) storage.mark(key, serialize);
+    else try { storage?.setItem(key, serialize()); } catch {}
+  };
   const logs = [], memories = [], fieldLines = new Map(), fieldTimes = new Map(), hostileLogs = [];
   const global = [], combatQueue = [], waterSeen = new Set(), here = new Set();
-  let now = 0, nextNews = 0, lastGlobal = -Infinity, lastCombat = -Infinity, engaged = false;
+  let now = 0, newsStart = 0, nextNews = 0, lastGlobal = -Infinity, lastCombat = -Infinity, engaged = false;
   let activeLog, activeRadio, interrupt, pendingReboot = false, lastSillim = -1, distance = 0, lastMemory = -1;
   let boot, bootAt = Infinity, silenced = false;
   let insideRecon = false, reconQueued = false;
@@ -101,6 +103,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     return true;
   }
   function fieldLog(line, combat = false) {
+    // 실제 거리와 피격 횟수가 다른 문구를 전투가 끝날 때까지 쌓아 두지 않는다.
+    for (const [text, at] of fieldTimes) if (now - at >= 5000) fieldTimes.delete(text);
     if (!fieldLines.has(line) && now - (fieldTimes.get(line) ?? -Infinity) >= 5000) fieldLines.set(line, { lines: [line], combat });
   }
   function flushHostiles() {
@@ -321,13 +325,17 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       item.track = undefined;
     }
     view.logClose(item.cursor);
+    view.record?.('log', item.lines.join('\n'));
     activeLog = undefined;
     item.done?.();
     if (item.place && hostileBatch && !logs.some(next => next.place)) flushHostiles();
   }
   function takeRadio() {
-    while (nextNews < news.length && state.heard.has(news[nextNews].id)) nextNews++;
-    if (nextNews < news.length && now >= news[nextNews].triggerTimeSec * 1000) return news[nextNews++];
+    while (nextNews < news.length && state.heard.has(news[nextNews].id)) {
+      if (news[nextNews].id === washington && state.washingtonPending) break;
+      nextNews++;
+    }
+    if (nextNews < news.length && now - newsStart >= news[nextNews].triggerTimeSec * 1000) return news[nextNews++];
     if (global.length && now - lastGlobal >= log.meta.globalBroadcastCooldownMs) {
       let first = -1, priority = Infinity;
       for (let i = 0; i < global.length; i++) {
@@ -340,12 +348,19 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const ready = now - lastCombat >= radio.meta.combatCooldownMs;
     for (let i = 0; i < combatQueue.length; i++) if (ready || combatQueue[i].override) return combatQueue.splice(i, 1)[0];
   }
+  function queueReply(call) {
+    const index = Math.min(call, nameReplies.length - 1);
+    logs.push({ lines: [nameReplies[index]], irregular: index >= 2, done() { state.repliesDue--; persist(); } });
+  }
+  function resumeReplies() {
+    for (let call = state.nameCalls - state.repliesDue; call < state.nameCalls; call++) queueReply(call);
+  }
   function replyToName(item) {
     if (item.nameReplied || !(item.callsArgos || /아르고스|\bARGOS\b/i.test(item.text))) return false;
     item.nameReplied = true;
-    const index = Math.min(state.nameCalls, nameReplies.length - 1);
+    queueReply(state.nameCalls);
+    state.repliesDue++;
     if (state.nameCalls < Number.MAX_SAFE_INTEGER) state.nameCalls++;
-    logs.push({ lines: [nameReplies[index]], irregular: index >= 2 });
     return true;
   }
   function stepRadio() {
@@ -359,6 +374,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       const glitch = item.glitchHijack?.enabled ? item.glitchHijack : undefined;
       const noise = item.signalLost ? radio.meta.radioAudioCue.signalLostNoiseMs : 0;
       activeRadio = { ...item, typing, glitch, noise, end: typing + (glitch?.durationMs ?? 0) + (noise || holding), at: now, shown: -1 };
+      // 워싱턴은 화면이 돌아온 순간에 이미 답한다. 방송을 끝내기 전 닫았다면 방송만 다시 들려준다.
+      if (item.id === washington && state.washingtonPending) activeRadio.nameReplied = true;
       if (item.log) logs.push({ lines: [item.log] });
       view.radioOpen(item.channel);
     }
@@ -366,9 +383,11 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (elapsed >= item.end) {
       const saveBroadcast = broadcasts.has(item.id);
       if (saveBroadcast) state.heard.add(item.id);
+      if (item.id === washington) state.washingtonPending = false;
       if (replyToName(item) || saveBroadcast) persist();
       if (item.argosInterruptLog) interrupt = { at: now + item.argosInterruptDelayMs, lines: item.argosInterruptLog };
       activeRadio = undefined;
+      view.record?.('radio', item.channel + '\n' + item.text);
       view.radioClose();
       return;
     }
@@ -382,6 +401,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       typed -= item.glitch.durationMs;
       if (item.id === washington && !item.nameReplied && replyToName(item)) {
         state.heard.add(item.id);
+        state.washingtonPending = true;
         persist();
       }
     }
@@ -403,14 +423,22 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       pendingReboot = reconQueued = insideRecon = false; lastSillim = -1;
       waterSeen.clear();
       if (fresh) {
-        state.visited.clear(); state.scanned.clear();
+        state.visited.clear(); state.scanned.clear(); state.empty.clear(); state.early = false;
+        state.heard.clear(); state.washingtonPending = false; state.repliesDue = 0;
+        if (activeRadio) view.radioClose();
+        activeRadio = interrupt = undefined;
+        global.length = combatQueue.length = 0;
+        silenced = engaged = false;
+        newsStart = now; nextNews = 0; lastGlobal = lastCombat = -Infinity;
         state.pendingReturn = 0; state.reconPending = false;
         hostileBatch = undefined; hostileLogs.length = 0; fieldLines.clear();
+        review();
       }
       logs.push({ lines });
+      resumeReplies();
       persist();
     },
-    start(lines) { boot = lines; bootAt = 1000; review(); persist(); },
+    start(lines) { boot = lines; bootAt = 1000; review(); resumeReplies(); persist(); },
     read(chapter, offset) {
       if (state.chapters.has(chapter) && nonnegative(offset) && (chapter !== state.reading.chapter || offset !== state.reading.offset)) {
         state.reading = { chapter, offset };

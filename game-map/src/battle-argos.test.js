@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { registerHooks } from 'node:module';
 import { createArgos, places, readArgos } from './battle/argos/state.js';
+import { journal } from './battle/argos/journal.js';
 import { argosDistrict, startCoordinates } from './battle/argos/districts.js';
 import { tileFrame } from './mapped/tile-index.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' };
@@ -27,6 +29,48 @@ function fixture(options = {}) {
     place(id, phase = 'scanned') { argos.place({ id, tier: places.get(id).tier, phase }); },
   };
 }
+
+test('기록에는 표시를 끝낸 묶음만 남고 방송과 작전 기록은 섞이지 않는다', () => {
+  const f = fixture(), book = journal(f.storage);
+  f.view.record = book.append;
+  const opening = ['> GIS', '> SEED', '> SUBJECT', '> AFFILIATION'];
+  f.argos.start(opening);
+  f.until(980);
+  assert.deepEqual(book.latest('log'), []);
+  f.until(1600);
+  assert.deepEqual(book.latest('log'), [opening.join('\n')]);
+  assert.deepEqual(book.latest('radio'), []);
+  f.until(32000);
+  book.flush();
+  const stored = journal(f.storage);
+  assert.equal(stored.latest('log').at(-1), opening.join('\n'));
+  assert.match(stored.latest('radio').at(-1), /워싱턴/);
+  assert.deepEqual(journal(f.storage, true).latest('radio'), []);
+  assert.deepEqual(journal(f.storage).latest('log'), []);
+});
+
+test('뉴스와 무전은 최근 80건, 작전 기록은 최근 120건까지 최신순으로 열람한다', () => {
+  const { storage } = fixture(), book = journal(storage);
+  for (let i = 1; i <= 125; i++) {
+    book.append('log', String(i));
+    book.append('radio', String(i));
+  }
+  book.flush();
+  const stored = journal(storage);
+  for (const [kind, limit] of [['log', 120], ['radio', 80]]) {
+    assert.deepEqual(stored.latest(kind), Array.from({ length: limit }, (_, i) => String(125 - i)));
+  }
+});
+
+test('저장한 값이 깨졌거나 브라우저가 저장을 거부해도 플레이 중에는 다시 읽는다', () => {
+  const blocked = () => { throw new Error('storage blocked'); };
+  for (const getItem of [blocked, () => '{', () => '{"version":1,"log":[true,null,42,{}]}']) {
+    const book = journal({ getItem, setItem: blocked });
+    book.append('log', 'first');
+    book.flush();
+    assert.deepEqual(book.latest('log'), ['first']);
+  }
+});
 
 test('시작 기록, 정차 시간에 맞춘 장소 기록, 보류한 전투 기록, 이동 기억 순서', () => {
   const f = fixture(), { argos, lines } = f, opening = ['> GIS', '> SEED', '> SUBJECT', '> AFFILIATION'];
@@ -131,6 +175,175 @@ test('다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한�
   assert.equal(readArgos(prior.storage).nameCalls, 7);
   assert.equal(next.lines.filter(line => line === nameReplies[5]).length, 1);
   assert.equal(readArgos(prior.storage, true).nameCalls, 0);
+});
+
+function operation(storage, fresh) {
+  const f = fixture({ storage }), book = journal(storage);
+  f.view.record = book.append;
+  f.argos.start(['> GIS']);
+  // WebGL 복구는 기존 전투를 열고, 작전 지도에서 출발할 때만 deploy를 부른다.
+  if (fresh !== undefined) f.argos.deploy(['> ROUTE_SELECTED'], fresh);
+  return { ...f, book };
+}
+
+test('다섯 번 모두 대답한 뒤 이어서와 복구는 조용하고 처음부터는 여섯째 답을 반복한다', () => {
+  const { storage } = fixture(), first = operation(storage, true);
+  first.argos.district('도봉구');
+  first.place(euljiro);
+  first.place(hongdae);
+  first.place(park);
+  for (const lap of [1, 2]) {
+    first.place(sillim);
+    first.until(lap * 50000);
+    assert.equal(first.reboots.at(-1), lap);
+    first.argos.loop(first.reboots.at(-1));
+    first.place(euljiro, 'enter');
+  }
+  first.argos.read(3, 127);
+  first.until(300000);
+  first.book.flush();
+  assert.deepEqual(first.lines.filter(line => nameReplies.includes(line)), nameReplies.slice(0, 5));
+  const previous = first.book.latest('radio');
+  for (const fresh of [false, undefined]) {
+    const resumed = operation(storage, fresh);
+    resumed.until(120000);
+    resumed.book.flush();
+    assert.deepEqual(resumed.transmissions, []);
+    assert.equal(resumed.argos.state.nameCalls, 5);
+  }
+  const restarted = operation(storage, true);
+  assert.equal(restarted.argos.state.visited.size, 0);
+  assert.deepEqual(chapters(restarted.argos), chapters(first.argos));
+  assert.equal(restarted.argos.state.loops, 2);
+  assert.deepEqual(restarted.argos.state.reading, { chapter: 3, offset: 127 });
+  assert.deepEqual(restarted.book.latest('radio'), previous);
+  restarted.until(120000);
+  restarted.book.flush();
+  const replies = restarted.lines.filter(line => nameReplies.includes(line));
+  assert.ok(replies.length >= 2);
+  assert.ok(replies.every(line => line === nameReplies[5]));
+  assert.equal(readArgos(storage).nameCalls, 5 + replies.length);
+  assert.equal(restarted.book.latest('radio').filter(line => line.includes('워싱턴')).length, 2);
+});
+
+test('워싱턴 방송을 중간에 닫아도 이어서와 복구에서 대답과 완성된 방송이 한 번씩만 남는다', () => {
+  for (const fresh of [false, undefined]) for (const cutoff of [9800, 10400, 12400, 15000]) {
+    const { storage } = fixture(), first = operation(storage, true);
+    first.until(cutoff);
+    first.book.flush();
+    assert.equal(first.book.latest('radio').length, cutoff === 15000 ? 1 : 0);
+    const replay = operation(storage, fresh);
+    replay.until(24000);
+    replay.book.flush();
+    const after = operation(storage, fresh);
+    after.until(24000);
+    after.book.flush();
+    const book = journal(storage);
+    assert.deepEqual(book.latest('radio'), [radio.timedGlobalNews[0].channel + '\n' + radio.timedGlobalNews[0].ticker], String(cutoff));
+    assert.deepEqual(book.latest('log').filter(line => nameReplies.includes(line)), [nameReplies[0]], String(cutoff));
+    assert.equal(readArgos(storage).nameCalls, 1);
+    assert.equal(after.transmissions.length, 0);
+  }
+});
+
+test('탐색을 거쳐 같은 전투 화면에서 처음부터를 눌러도 새 투입 8초 뒤 첫 뉴스를 연다', () => {
+  const { storage } = fixture(), f = operation(storage, true);
+  f.until(10400);
+  f.argos.deploy(['> ROUTE_SELECTED'], true);
+  f.until(18380);
+  assert.equal(f.transmissions.length, 1);
+  f.until(18400);
+  assert.deepEqual(f.transmissions.at(-1), [18400, radio.timedGlobalNews[0].channel]);
+  f.until(33000);
+  f.book.flush();
+  assert.equal(f.book.latest('radio').length, 1);
+  assert.equal(readArgos(storage).nameCalls, 2);
+});
+
+// CSS만 빼고 전투에서 쓰는 저장·열람·키 입력 처리기를 그대로 연결한다.
+async function mountBroadcast(t) {
+  const hooks = registerHooks({
+    resolve(id, context, next) {
+      if (id === './hud.css' && context.parentURL?.endsWith('/battle/argos/hud.js')) return { shortCircuit: true, url: 'data:text/javascript,' };
+      return next(id, context);
+    },
+  });
+  const { openArgos } = await import('./battle/argos/index.js').finally(() => hooks.deregister());
+  class Element extends EventTarget {
+    dataset = {};
+    options = [];
+    classList = { add() {}, remove() {} };
+    append() {}
+    remove() {}
+    focus() {}
+    toggleAttribute() {}
+    setAttribute() {}
+    removeAttribute() {}
+    querySelector() { return null; }
+    insertBefore(item) { this.options.push(item); }
+  }
+  const { storage } = fixture(), events = new EventTarget(), nodes = new Map();
+  globalThis.window = Object.assign(events, { localStorage: storage, history: {} });
+  globalThis.addEventListener = events.addEventListener.bind(events);
+  globalThis.matchMedia = () => ({ matches: false });
+  globalThis.document = Object.assign(new EventTarget(), {
+    createElement: () => new Element(),
+    getElementById(id) { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); },
+  });
+  let app;
+  t.after(() => {
+    app?.dispose();
+    delete globalThis.document; delete globalThis.window; delete globalThis.addEventListener; delete globalThis.matchMedia;
+  });
+  function mount(recovery) {
+    app?.dispose();
+    window.history.state = recovery ? { mapRecovery: {} } : {};
+    const field = { clock: 0, tick: 1, stats: { driven: 0 }, ford: { wet: false } };
+    app = openArgos({
+      field, library: { play: () => true }, frame: { point: () => [0, 0] }, city: { id: 'gwangju' },
+      query: new URLSearchParams('argos=reset'), position: { x: 0, z: 0 }, gunPitch: { rotation: { x: 0 } },
+    });
+    app.start();
+    if (!recovery) app.deploy({ fresh: true, automatic: true });
+    return { app, field };
+  }
+  return { storage, events, mount };
+}
+
+test('첫 뉴스가 끝나기 1ms 전에 닫으면 복구 때 다시 나오고 종료 순간에 닫아도 즉시 저장한다', async t => {
+  const { storage, events, mount } = await mountBroadcast(t);
+  const first = mount(false).app, intro = radio.timedGlobalNews[0];
+  const finish = intro.triggerTimeSec * 1000 + intro.ticker.length * 41 + intro.glitchHijack.durationMs;
+  for (let ms = 0; ms < finish; ms += 20) first.step(ms);
+  first.step(finish - 1);
+  events.dispatchEvent(new Event('pagehide'));
+  assert.deepEqual(journal(storage).latest('radio'), []);
+  assert.equal(readArgos(storage).nameCalls, 1);
+  const replay = mount(true).app;
+  for (let ms = 0; ms < finish; ms += 20) replay.step(ms);
+  replay.step(finish);
+  events.dispatchEvent(new Event('pagehide'));
+  assert.deepEqual(journal(storage).latest('radio'), [intro.channel + '\n' + intro.ticker]);
+  assert.equal(journal(storage).latest('log').filter(line => nameReplies.includes(line)).length, 1);
+  assert.equal(readArgos(storage).nameCalls, 1);
+});
+
+test('열람 창이 열린 동안 단축키가 뒤의 전투에 전달되지 않고 H와 Esc는 창만 닫는다', async t => {
+  const { events, mount } = await mountBroadcast(t), { app, field } = mount(false);
+  const received = [];
+  events.addEventListener('keydown', event => received.push(event.code), true);
+  const press = (code, repeat = false) => events.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code, repeat }));
+  for (const close of ['KeyH', 'Escape']) {
+    app.archive();
+    for (const code of ['Enter', 'Space', 'Tab', 'KeyB', 'ArrowLeft']) press(code);
+    press(close, true);
+    assert.equal(field.readingArchive, true);
+    assert.equal(press(close), false);
+    assert.equal(field.readingArchive, false);
+    assert.deepEqual(received, []);
+  }
+  press('Enter');
+  assert.deepEqual(received, ['Enter']);
 });
 
 test('장소 무전은 우선순위를 적용하고 22초 간격으로 대기 후 표시한다', () => {

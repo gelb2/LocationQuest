@@ -10,6 +10,7 @@ export function mountIdle({
   zones = controls + ', #stick-zone, #lab.open, [data-battle-lab] .hud-top', open: otherOpen = () => false,
 } = {}) {
   const body = document.body;
+  const controller = new AbortController(), { signal } = controller;
   const keys = new Set(), pointers = new Set(), swallowed = new Map();
   let last, timer, manual = false, hover = false, hidden = false, ready = false;
   const over = node => node?.closest?.(zones);
@@ -17,6 +18,7 @@ export function mountIdle({
     || Boolean(document.querySelector('.music-player:not([hidden]) .music-list:not([hidden])'));
   function check() {
     timer = undefined;
+    if (!ready) return;
     const elapsed = performance.now() - last;
     if (elapsed < idleDelay) {
       timer = setTimeout(check, idleDelay - elapsed);
@@ -37,7 +39,11 @@ export function mountIdle({
   observer.observe(hud, { attributes: true, attributeFilter: ['data-command', 'hidden'] });
   observer.observe(document.querySelector('.stage'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 
-  addEventListener('pointerdown', event => {
+  // 탐색과 전투가 같은 창을 쓴다. 숨긴 조작판에는 다른 화면의 키나 포인터를 남기지 않는다.
+  const listen = (type, handle, capture = true) => addEventListener(type, event => {
+    if (ready) handle(event);
+  }, { capture, signal });
+  listen('pointerdown', event => {
     swallowed.delete(event.pointerId);
     const control = event.target.closest?.(controls);
     if (hidden && event.pointerType === 'touch' && control && !control.classList.contains('target-ready')) {
@@ -47,8 +53,8 @@ export function mountIdle({
     }
     pointers.add(event.pointerId);
     wake();
-  }, true);
-  addEventListener('click', event => {
+  });
+  listen('click', event => {
     if (!event.detail) return;
     const control = swallowed.get(event.pointerId);
     if (control?.contains(event.target)) {
@@ -56,35 +62,42 @@ export function mountIdle({
       event.preventDefault();
       event.stopImmediatePropagation();
     }
-  }, true);
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, event => {
+  });
+  for (const type of ['pointerup', 'pointercancel']) listen(type, event => {
     pointers.delete(event.pointerId);
     if (type === 'pointercancel') swallowed.delete(event.pointerId);
     wake();
-  }, true);
-  addEventListener('pointerover', event => {
+  });
+  listen('pointerover', event => {
     if (event.pointerType === 'touch') return;
     hover = Boolean(over(event.target));
     if (hover) wake();
-  }, true);
-  addEventListener('pointerout', event => {
+  });
+  listen('pointerout', event => {
     if (event.pointerType === 'touch' || !hover || over(event.relatedTarget)) return;
     hover = false; wake();
-  }, true);
-  addEventListener('keydown', event => { keys.add(event.code); wake(); }, true);
-  addEventListener('keyup', event => { keys.delete(event.code); wake(); }, true);
-  for (const type of ['pointermove', 'wheel', 'focusin', 'focusout']) addEventListener(type, wake, { capture: true, passive: true });
-  addEventListener('blur', () => { hover = false; pointers.clear(); keys.clear(); swallowed.clear(); wake(); });
+  });
+  listen('keydown', event => { keys.add(event.code); wake(); });
+  listen('keyup', event => { keys.delete(event.code); wake(); });
+  for (const type of ['pointermove', 'wheel', 'focusin', 'focusout']) addEventListener(type, wake, { capture: true, passive: true, signal });
+  listen('blur', () => { hover = false; pointers.clear(); keys.clear(); swallowed.clear(); wake(); }, false);
+  function stop() {
+    ready = false;
+    clearTimeout(timer);
+    timer = undefined;
+    hover = hidden = false;
+    keys.clear(); pointers.clear(); swallowed.clear();
+    body.removeAttribute(attribute);
+  }
   return {
     wake,
-    start() { ready = true; wake(); },
-    stop() {
-      ready = false;
-      clearTimeout(timer);
-      timer = undefined;
-      hover = hidden = false;
-      keys.clear(); pointers.clear(); swallowed.clear();
-      body.removeAttribute(attribute);
+    start() { if (!signal.aborted) { ready = true; wake(); } },
+    stop,
+    dispose() {
+      if (signal.aborted) return;
+      controller.abort();
+      observer.disconnect();
+      stop();
     },
     manual(on) { if (manual !== on) { manual = on; wake(); } },
   };

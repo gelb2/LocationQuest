@@ -49,5 +49,13 @@ export function limitReach(root) {
     }
   });
   add(root);
-  return { aim(target, reach) { uniforms.drawAim.value.copy(target); uniforms.drawEnd.value = reach; }, add };
+  // Use the very same circle as the vertex shader. A wide wall can cross the
+  // edge even when the centre of its building is already outside the picture.
+  function intersects(bounds) {
+    const { x, z } = uniforms.drawAim.value;
+    const dx = Math.max(0, bounds[0] - x, x - bounds[2]);
+    const dz = Math.max(0, bounds[1] - z, z - bounds[3]);
+    return dx * dx + dz * dz <= uniforms.drawEnd.value ** 2;
+  }
+  return { aim(target, reach) { uniforms.drawAim.value.copy(target); uniforms.drawEnd.value = reach; }, add, intersects };
 }

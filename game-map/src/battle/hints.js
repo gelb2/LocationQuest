@@ -6,9 +6,9 @@ export function restoreHints(hud) {
   }
 }
 
-export function useHint(id) {
+export function useHint(id, records) {
   const hint = document.getElementById(id);
   if (!hint || hint.hidden) return;
   hint.hidden = true;
-  try { localStorage.setItem(key(hint), '1'); } catch { /* 이번 전투에서만 숨긴다 */ }
+  try { records?.setItem(key(hint), '1'); } catch { /* 이번 전투에서만 숨긴다 */ }
 }

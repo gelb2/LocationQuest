@@ -1,17 +1,14 @@
 // 지도 조각의 땅 높이와 길 폭(있을 때만). 없으면 null을 돌려주고 규칙은 그 항목을 0으로 둔다.
 import { distanceToPolygon } from './geometry.mjs';
-import { fileHash, readJson } from './io.mjs';
-import { layerFile } from './paths.mjs';
+import { mapLayer } from './paths.mjs';
 
 const ROAD_WIDE_M = 12;
 const ROAD_REACH_M = 10;
 
 export function loadGround(tile, inputs) {
   const out = { sample: null, roads: [] };
-  const elevation = layerFile(tile, 'elevation');
-  if (elevation) {
-    const grid = readJson(elevation).data;
-    inputs[`map/${tile}/elevation`] = fileHash(elevation);
+  const grid = mapLayer(tile, 'elevation', inputs);
+  if (grid) {
     out.sample = (x, z) => {
       const u = Math.max(0, Math.min(grid.cols - 1, (x - grid.origin[0]) / grid.pitch));
       const v = Math.max(0, Math.min(grid.rows - 1, (z - grid.origin[1]) / grid.pitch));
@@ -20,10 +17,9 @@ export function loadGround(tile, inputs) {
       return a + b <= 1 ? h[o] + a * (h[o + 1] - h[o]) + b * (h[o + grid.cols] - h[o]) : h[o + grid.cols + 1] + (1 - a) * (h[o + grid.cols] - h[o + grid.cols + 1]) + (1 - b) * (h[o + 1] - h[o + grid.cols + 1]);
     };
   }
-  const mobility = layerFile(tile, 'mobility');
+  const mobility = mapLayer(tile, 'mobility', inputs);
   if (mobility) {
-    inputs[`map/${tile}/mobility`] = fileHash(mobility);
-    for (const road of readJson(mobility).data.roads ?? []) {
+    for (const road of mobility.roads ?? []) {
       if ((road.widthM ?? 0) < ROAD_WIDE_M || !road.ring?.length) continue;
       const xs = road.ring.map((p) => p[0]), zs = road.ring.map((p) => p[1]);
       out.roads.push({ ring: road.ring, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] });

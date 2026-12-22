@@ -33,11 +33,21 @@ export async function fetchChecked(url, fetcher, signal, max) {
   return bytes;
 }
 
+// WebKit cancels fetches before dispatching pagehide. Give a navigation time to abort the
+// owning map before a transient network failure can start a second request in the old document.
+export async function beforeMapRetry(signal) {
+  if (!signal || signal.aborted) return;
+  await new Promise(resolve => setTimeout(resolve, 80));
+}
+
 /** A layer as the build packed it, else as it is. The check after unpacking is the same. */
 export async function fetchLayer(url, fetcher, signal, max, packedLayers) {
   const kept = packedLayers?.get(url);
   if (typeof DecompressionStream === 'function') {
-    const packed = kept ?? await fetchChecked(url + '.gz', fetcher, signal, max).catch(error => { if (signal?.aborted) throw error; });
+    const packed = kept ?? await fetchChecked(url + '.gz', fetcher, signal, max).catch(async error => {
+      if (error instanceof TypeError || error.name === 'AbortError') await beforeMapRetry(signal);
+      if (signal?.aborted) throw error;
+    });
     // A server that unpacks on its way leaves the plain bytes.
     if (packed?.[0] === 0x1f && packed[1] === 0x8b) {
       const bytes = new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());

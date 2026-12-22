@@ -2,20 +2,33 @@
 // 먼지와 조각의 움직임은 버텍스 셰이더가 시각으로 셈하고, 프로세서는 새로 생긴 것의 값만 적어 보낸다. 자리가 차면 가장 오래된 것부터 덮어쓴다.
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
+import { atlas, billowPixels } from './billows.js';
 import { unitLayer } from './host.js';
+import { wallCracks } from './wall-damage.js';
 
 export const caps = { dust: 560, grit: 1400, cracks: 64 };
 const pull = 14; // 조각이 떨어지는 가속도(m/s²). 원본 파편(24)보다 느려 쏟아지는 것이 눈에 남는다.
 
 /** 값 16개씩의 고리 버퍼. `put` 은 적고, `send` 는 새로 적은 구간만 올린다. */
 export function ringBuffer(geometry, names, most) {
-  const buffer = new T.InstancedInterleavedBuffer(new Float32Array(most * 16), 16).setUsage(T.DynamicDrawUsage);
+  const data = new Float32Array(most * 16);
+  const buffer = new T.InstancedInterleavedBuffer(data, 16).setUsage(T.DynamicDrawUsage);
   names.forEach((name, i) => geometry.setAttribute(name, new T.InterleavedBufferAttribute(buffer, 4, i * 4)));
   geometry.instanceCount = most;
   let at = 0, first = -1, count = 0, until = -1;
   return {
     buffer,
-    put(values, birth, life) { buffer.array.set(values, at * 16); if (first < 0) first = at; count++; at = (at + 1) % most; until = Math.max(until, birth + life); },
+    // from, go, look, tint 순서대로 쓴다. 수명은 버퍼에 넣기 전 정밀도를 유지한다.
+    put(x, y, z, birth, vx, vy, vz, life, a, b, c, d, red, green, blue, w) {
+      const i = at * 16;
+      data[i] = x; data[i + 1] = y; data[i + 2] = z; data[i + 3] = birth;
+      data[i + 4] = vx; data[i + 5] = vy; data[i + 6] = vz; data[i + 7] = life;
+      data[i + 8] = a; data[i + 9] = b; data[i + 10] = c; data[i + 11] = d;
+      data[i + 12] = red; data[i + 13] = green; data[i + 14] = blue; data[i + 15] = w;
+      if (first < 0) first = at;
+      count++; at = (at + 1) % most;
+      until = Math.max(until, birth + life);
+    },
     send() {
       if (!count) return;
       buffer.clearUpdateRanges();
@@ -48,47 +61,8 @@ function crackPicture() {
   return new T.CanvasTexture(canvas);
 }
 
-/** 뭉게구름 여덟 장. 큰 공에 작은 공을 거듭 붙여 만든 덩이를 앞에서 본 그림이다. 빨강·초록은 면의 방향, 파랑은 주름의 밝기, 투명도는 두께다. */
-const atlas = { side: 256, across: 4, down: 2 };
-function billows() {
-  const { side, across, down } = atlas, width = side * across, data = new Uint8Array(width * side * down * 4);
-  let state = 7321;
-  const random = () => (state = state * 16807 % 2147483647) / 2147483647;
-  const high = new Float32Array(side * side), nx = new Float32Array(side * side), ny = new Float32Array(side * side), soft = new Float32Array(side * side);
-  const blur = (from, reach) => {
-    const out = new Float32Array(side * side), line = new Float32Array(side * side);
-    for (let y = 0; y < side; y++) { let sum = 0; for (let x = -reach; x < side; x++) { if (x + reach < side) sum += from[y * side + x + reach]; if (x - reach > 0) sum -= from[y * side + x - reach - 1]; if (x >= 0) line[y * side + x] = sum / (reach * 2 + 1); } }
-    for (let x = 0; x < side; x++) { let sum = 0; for (let y = -reach; y < side; y++) { if (y + reach < side) sum += line[(y + reach) * side + x]; if (y - reach > 0) sum -= line[(y - reach - 1) * side + x]; if (y >= 0) out[y * side + x] = sum / (reach * 2 + 1); } }
-    return out;
-  };
-  for (let cell = 0; cell < across * down; cell++) {
-    for (const each of [high, nx, ny, soft]) each.fill(0);
-    const balls = [], long = .7 + random() * .6;
-    const add = (x, y, z, r, lean, level) => {
-      const out = Math.hypot(x, y) + r;
-      if (out > .485) { const pull = (.485 - r) / Math.hypot(x, y); x *= pull; y *= pull; }
-      balls.push([x, y, z, r, lean]);
-      if (level < 2) for (let i = level ? 5 : 8; i > 0; i--) { const a = random() * 6.28, up = random() * .9, flat = Math.sqrt(1 - up * up), size = r * (.34 + random() * .26); add(x + Math.cos(a) * flat * r * .9, y + Math.sin(a) * flat * r * .9, z + up * r * .8, size, [Math.cos(a) * flat, Math.sin(a) * flat], level + 1); }
-    };
-    for (let i = 0; i < 6; i++) { const a = random() * 6.28, d = Math.sqrt(random()) * .2; add(Math.cos(a) * d * long, Math.sin(a) * d / long, random() * .08, .11 + random() * .08, [Math.cos(a) * d * 3, Math.sin(a) * d * 3], 0); }
-    for (const [x, y, z, r, lean] of balls) {
-      const cx = (x + .5) * side, cy = (y + .5) * side, reach = r * side;
-      for (let v = Math.max(0, Math.ceil(cy - reach)); v <= Math.min(side - 1, cy + reach); v++) for (let u = Math.max(0, Math.ceil(cx - reach)); u <= Math.min(side - 1, cx + reach); u++) {
-        const dx = (u - cx) / reach, dy = (v - cy) / reach, rest = 1 - dx * dx - dy * dy;
-        if (rest <= 0) continue;
-        const at = v * side + u, top = z + r * Math.sqrt(rest);
-        if (top <= high[at]) continue;
-        high[at] = top; nx[at] = dx * .62 + lean[0] * .38; ny[at] = dy * .62 + lean[1] * .38;
-      }
-    }
-    for (let i = 0; i < soft.length; i++) soft[i] = Math.min(1, high[i] / .12);
-    const thick = blur(blur(soft, 5), 5), wide = blur(high, 11), sx = blur(nx, 2), sy = blur(ny, 2), ox = cell % across * side, oy = Math.floor(cell / across) * side;
-    for (let v = 0; v < side; v++) for (let u = 0; u < side; u++) {
-      const at = v * side + u, to = ((oy + v) * width + ox + u) * 4, edge = Math.min(1, Math.min(u, v, side - 1 - u, side - 1 - v) / 8);
-      data[to] = 127.5 + 127 * Math.max(-1, Math.min(1, sx[at])); data[to + 1] = 127.5 + 127 * Math.max(-1, Math.min(1, sy[at]));
-      data[to + 2] = 255 * Math.max(.3, Math.min(1, .86 + (high[at] - wide[at]) * 5)); data[to + 3] = 255 * Math.min(1, thick[at]) * edge;
-    }
-  }
+function billows(data = billowPixels()) {
+  const { side, across, down } = atlas, width = side * across;
   const texture = new T.DataTexture(data, width, side * down);
   texture.magFilter = T.LinearFilter; texture.minFilter = T.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true;
   return texture;
@@ -103,8 +77,8 @@ function chunkShape() {
   return box;
 }
 
-export function makeDust() {
-  const cloud = { value: billows() }, clock = { value: 0 }, day = { value: 1 }, sun = { value: new T.Vector3(0, 1, 0) }; // day: 햇빛의 세기. 밤의 먼지는 어둡다
+export function makeDust(pixels) {
+  const cloud = { value: billows(pixels) }, clock = { value: 0 }, day = { value: 1 }, sun = { value: new T.Vector3(0, 1, 0) }; // day: 햇빛의 세기. 밤의 먼지는 어둡다
   const quad = new T.InstancedBufferGeometry();
   quad.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3));
   quad.setIndex([0, 1, 2, 0, 2, 3]);
@@ -183,28 +157,34 @@ export function makeDust() {
 
   const cracked = new T.MeshBasicMaterial({ name: 'Battle cracks', map: crackPicture(), transparent: true, depthWrite: false, forceSinglePass: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const plane = new T.PlaneGeometry(1, 1), cracks = Array.from({ length: caps.cracks }, () => { const each = new T.Mesh(plane, cracked); each.name = 'Battle crack'; each.layers.set(unitLayer); each.renderOrder = 1; return each; });
-  let next = 0;
+  field.wallCracks = wallCracks(cracks);
 
   const r = Math.random;
   /** 먼지 한 덩이. `tone` 은 밝기(0~1)나 색이고, `fire` 는 불티, `flow` 는 바닥으로 멀리 흐르는 정도(0~1.3)다. */
   field.puff = (x, y, z, vx, vy, vz, size, grown, life, opacity, tone = .5, fire = false, delay = 0, flow = 0) => {
-    const shade = .85 + r() * .3, birth = clock.value + delay, [red, green, blue] = tone.length ? tone : [tone * 1.04, tone, tone * .93];
-    puffs.put([x, y, z, birth, vx, vy, vz, life, size, grown, r() * 6.3, opacity, ...fire ? [2.6, 1.05, .22, 1] : [red * shade, green * shade, blue * shade, -flow]], birth, life);
+    const shade = .85 + r() * .3, birth = clock.value + delay, rotation = r() * 6.3;
+    if (fire) {
+      puffs.put(x, y, z, birth, vx, vy, vz, life, size, grown, rotation, opacity, 2.6, 1.05, .22, 1);
+      return;
+    }
+    const red = tone.length ? tone[0] : tone * 1.04, green = tone.length ? tone[1] : tone, blue = tone.length ? tone[2] : tone * .93;
+    puffs.put(x, y, z, birth, vx, vy, vz, life, size, grown, rotation, opacity, red * shade, green * shade, blue * shade, -flow);
   };
   /** 떨어지는 잔조각 하나. 바닥에 멈췄다가 줄어들어 사라진다. `hue` 는 선형 색이고, `flat` 은 벽판이다. */
   field.grain = (x, y, z, vx, vy, vz, size, life, hue, flat = false) => {
     const tone = .75 + r() * .5, birth = clock.value, floor = field.land(x, z), thick = flat ? .22 + r() * .2 : size * (.35 + r() * .6);
-    chips.put([x, y, z, birth, vx, vy, vz, life, size * (.6 + r() * .9), thick, size * (.6 + r() * .9), floor + thick * .5, hue[0] * tone, hue[1] * tone, hue[2] * tone, (r() - .5) * (size > 1 ? 5 : 16)], birth, life);
+    chips.put(x, y, z, birth, vx, vy, vz, life,
+      size * (.6 + r() * .9), thick, size * (.6 + r() * .9), floor + thick * .5,
+      hue[0] * tone, hue[1] * tone, hue[2] * tone, (r() - .5) * (size > 1 ? 5 : 16));
   };
   /** 벽에 금 하나를 붙인다. 떼어 낸 건물에 매달려 함께 떨리고 기운다. */
   field.crack = (b, x, y, z, nx, nz, size) => {
     if (!b.pivot) return;
-    const each = cracks[next];
-    next = (next + 1) % cracks.length;
     // 금이 난 층에 매단다. 층이 무너지면 함께 사라진다.
-    const high = y - b.baseY, tier = b.tiers.find(each => high >= each.localY && high < each.localY + each.h) ?? b.tiers[0];
+    const high = y - b.baseY, layer = Math.max(0, b.tiers.findIndex(each => high >= each.localY && high < each.localY + each.h));
+    const tier = b.tiers[layer];
     if (!tier) return;
-    tier.grp.add(each);
+    const each = field.wallCracks.take(b, layer);
     each.position.set(x - b.x + nx * .07, high - tier.localY, z - b.z + nz * .07);
     each.rotation.set(0, Math.atan2(nx, nz), r() * 6.3, 'YXZ');
     each.scale.setScalar(size);

@@ -11,7 +11,7 @@ import { planFighterJetSortie, spawnFighterJetSortie } from '../../../game-mode/
 import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';
 import { nearbyRoadSpawns } from './road-spawn.js';
 import { camera } from './scene.js';
-import { attackDelay, liveLimit, waveQueue, waveRoster } from './waves.js';
+import { attackDelay, liveLimit, nextSpawnSlot, waveQueue, waveRoster } from './waves.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -67,7 +67,7 @@ function reachFrom(net, x, z, up) {
 /** 고가 위에 서 있는지. */
 const raised = ({ x, y, z }) => Boolean(field.deckAt(x, z, y + .5)?.topAt);
 
-export function wireRoads(world, worker) {
+export function wireRoads(world, worker, resumeWave) {
   const nets = {}, trees = {};
   let asked = 0, done = 0, waiting = false, centre, signature = '', stale = true;
   worker.onmessage = ({ data: { id, out } }) => {
@@ -157,8 +157,9 @@ export function wireRoads(world, worker) {
     const at = trace && performance.now(), groups = waveRoster(fleet, field.seed, number);
     trace?.cost('roster', at);
     return groups;
-  }), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
+  }, resumeWave), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
   const ball = new THREE.Sphere(), sight = new THREE.Vector3(), attackers = new Set();
+  const _tmpSpray = new THREE.Vector3();
   const front = 100 * Math.PI / 180;
   let retryAt = 0, requested = false;
   field.waves = waves;
@@ -176,7 +177,12 @@ export function wireRoads(world, worker) {
     const reach = sight.length();
     return field.march(camera.position, sight.multiplyScalar(1 / reach), reach - radius, 3, 1) < Infinity;
   }
-  const failures = field.stats.spawnFailures = { candidate: 0, tile: 0, model: 0, pool: 0, outside: 0 };
+  const reasons = () => ({ candidate: 0, tile: 0, model: 0, pool: 0, outside: 0 });
+  const failures = field.stats.spawnFailures = reasons();
+  // 기존 등장 시도 횟수와 별도로 예약 단계, 직전 재검사, 실제 제외 수를 센다.
+  const reserveMisses = field.stats.spawnReservationFailures = reasons();
+  const recheckMisses = field.stats.spawnRecheckFailures = reasons();
+  field.stats.spawnSlots = waves.stats;
   let pack;
   const groundKind = kind => kind === 'heavy' || kind === 'light';
   function occupied(x, z, gap, kind) {
@@ -277,20 +283,19 @@ export function wireRoads(world, worker) {
         const [dist, speed, alt, dir] = variants[kind]?.[i % variants[kind].length] ?? [];
         return { kind, spec, dist, speed, alt, dir, offset: ((i + .5) / roster.length * 2 - 1) * front };
       });
-      pack = { roster, slots };
+      pack = { roster, slots, cursor: 0 };
       field.prioritizeUnits?.([...roster, ...waves.later()]);
     }
     if (pack.turn !== field.roadsTurn || auto !== pack.auto || Math.hypot(pack.x - x, pack.z - z) > 16 || Math.abs(wrap(pack.heading - heading)) > .45) {
       Object.assign(pack, { x, z, heading, auto, turn: field.roadsTurn, nearby: {}, trees: {} });
       for (const slot of pack.slots) if (!slot.done && slot.reason !== 'model') { slot.checked = false; slot.spot = undefined; }
     }
-    let slot;
-    for (const each of pack.slots) if (!each.done && (!each.checked || each.reason === 'pool' && !field.unitAvailability?.(each.spec))) { slot = each; break; }
+    const slot = nextSpawnSlot(pack, field.unitAvailability);
     if (!slot) return;
     slot.checked = true;
     slot.spot = undefined;
     slot.reason = field.unitAvailability?.(slot.spec);
-    if (slot.reason) return;
+    if (slot.reason) { reserveMisses[slot.reason]++; return; }
     updateView();
     const angle = pack.heading + slot.offset;
     if (slot.kind === 'jet') {
@@ -305,6 +310,7 @@ export function wireRoads(world, worker) {
       slot.reason = groundSpot(slot, angle);
       trace?.cost('ground', at);
     }
+    if (slot.reason) reserveMisses[slot.reason]++;
   };
   function send({ kind, spec }, level, index, _count, wave, group) {
     const slot = pack?.slots[index];
@@ -326,6 +332,7 @@ export function wireRoads(world, worker) {
     }
     if (!enemy) {
       reason ??= 'candidate';
+      if (slot.spot) recheckMisses[reason]++;
       if (reason !== 'model' || !slot.modelCounted) {
         failures[reason]++; field.stats.noSpawn++; trace?.fail();
       }
@@ -343,6 +350,27 @@ export function wireRoads(world, worker) {
     trace?.spawn(spec, wave, group);
     return true;
   }
+  function retire(i) {
+    const e = enemies[i];
+    if (e.alive) {
+      if (e.shadowMesh) e.shadowMesh.visible = false;
+      field.stats.retired++;
+    }
+    if (!crushedWrecks.some(w => w.root === e.root)) e.root.visible = false;
+    enemies.splice(i, 1);
+  }
+  field.redeployRoads = () => {
+    field.closeRoads();
+    // 재투입 때만 새 출발점의 도로망 밖에 남은 무리를 풀에 돌려준다.
+    // 주행이나 조각 교체 중에는 아래의 방향·시야 조건을 유지한다.
+    const { x, z } = tankRoot.position;
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i], p = e.root.position;
+      if (!e.alive || Math.hypot(p.x - x, p.z - z) <= cover) continue;
+      attackers.delete(e);
+      retire(i);
+    }
+  };
   field.advanceWave = auto => {
     if (field.clock < retryAt || !field.roadsReady() || !auto && !requested) return;
     const at = trace && performance.now();
@@ -350,18 +378,13 @@ export function wireRoads(world, worker) {
     const { x, z } = tankRoot.position, yaw = field.travelYaw(), sin = Math.sin(yaw), cos = Math.cos(yaw);
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i], p = e.root.position;
-      if (e.alive) {
-        if ((p.x - x) * sin + (p.z - z) * cos >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4)) continue;
-        e.shadowMesh?.removeFromParent();
-        field.stats.retired++;
-      }
-      if (!crushedWrecks.some(w => w.root === e.root)) enemyGroup.remove(e.root);
-      enemies.splice(i, 1);
+      if (e.alive && ((p.x - x) * sin + (p.z - z) * cos >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4))) continue;
+      retire(i);
     }
     const spawning = trace && performance.now();
     const roster = waves.upcoming();
     if (pack?.roster !== roster) { trace?.cost('wave', at); return; }
-    if (waves.step(field.clock, liveCount(), send, pack.slots.every(slot => slot.checked))) {
+    if (waves.step(field.clock, liveCount(), send, pack.slots)) {
       requested = false;
       retryAt = field.clock + .35;
       field.stats.waves = waves.number;
@@ -427,7 +450,7 @@ export function wireRoads(world, worker) {
   }
   function land(e) {
     e.fall = 0; e.hullRock = Math.min(.14, e.hullRock + .12); late.camShake = Math.min(.4, late.camShake + .08);
-    for (let i = 0; i < 8; i++) spawnSprite({ pos: e.root.position.clone(), vel: new THREE.Vector3((Math.random() - .5) * 9, 1.5 + Math.random() * 2, (Math.random() - .5) * 9), color: 0x8a857e, size0: 1.6, size1: 6, life: 1.5, drag: .92, grav: .5, opacity: .5, useCloud: true });
+    for (let i = 0; i < 8; i++) spawnSprite({ pos: e.root.position, vel: _tmpSpray.set((Math.random() - .5) * 9, 1.5 + Math.random() * 2, (Math.random() - .5) * 9), color: 0x8a857e, size0: 1.6, size1: 6, life: 1.5, drag: .92, grav: .5, opacity: .5, useCloud: true });
   }
 
   field.moveEnemy = (e, dt, ts) => {

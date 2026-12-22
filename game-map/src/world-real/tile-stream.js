@@ -1,0 +1,306 @@
+// 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { OrthographicCamera, Mesh, MeshBasicMaterial, Scene } from 'three';
+
+/** Retain the landing site and the nearby view. Reuse a hidden, distant slot first. */
+export function flightSpare(tiles, target, landing, preparing, pinned) {
+  let spare, best = -Infinity;
+  for (const tile of tiles) {
+    if (tile.id === landing || tile.id === preparing || pinned(tile)) continue;
+    const distance = Math.hypot(tile.offset[0] - target.x, tile.offset[1] - target.z);
+    // A newly requested tile can be outside this frame. Prefer one that already had its turn.
+    const score = distance + (tile.state === 'failed' ? 1e6 : tile.flightWarmed && !tile.group.visible ? 1e5 : 0);
+    if (score > best) { best = score; spare = tile; }
+  }
+  return spare;
+}
+
+// 마지막 하강은 현재 시점부터 착지점까지 직선으로 움직인다. 두 끝의 가시 범위를
+// 감싼 직사각형 밖에 있으면 도중에 다시 보일 일이 없다.
+export function canRetireFlight(tile, start, end, extent) {
+  if (tile.state !== 'built' || !tile.flightWarmed || tile.group.visible || tile.arriving || tile.warming) return false;
+  const [x, z] = tile.offset;
+  return x < Math.min(start.x, end.x) - extent || x > Math.max(start.x, end.x) + extent ||
+    z < Math.min(start.z, end.z) - extent || z > Math.max(start.z, end.z) + extent;
+}
+
+const ownsSlot = tile => tile.slot.tile === tile && !tile.controller.signal.aborted && tile.state !== 'gone';
+
+/** A short retry keeps its place in the fetch limit, including during the opening view.
+ * After that, release the fetch capacity until the tile is both wanted and due again. */
+export async function fetchTileInputs(tile, { layers, settings, first, wait }) {
+  if (!ownsSlot(tile)) return;
+  tile.state = 'fetching';
+  let bytes;
+  for (let again = false; ownsSlot(tile); again = true) {
+    try {
+      if (!bytes) ({ bytes } = await (!again && first ? first : layers(tile)));
+      if (!ownsSlot(tile)) return;
+      const entries = await settings.tileSettings(tile.id);
+      if (ownsSlot(tile)) return { bytes, entries };
+      return;
+    } catch (error) {
+      if (!ownsSlot(tile)) return;
+      // A late sibling of a failed layer must not write into the new attempt's cache.
+      if (!bytes && tile.packedLayers) tile.packedLayers = new Map();
+      if (again) {
+        tile.retryDelay = Math.min(8000, (tile.retryDelay ?? 250) * 2);
+        tile.retryAt = performance.now() + tile.retryDelay;
+        tile.state = 'failed';
+        throw error;
+      }
+      await wait(tile.controller.signal);
+    }
+  }
+}
+
+/** New and retried tiles share one budget. A retry already owns a slot. */
+export function streamRequests(tiles, wanted, limit, open, retry, now = performance.now()) {
+  let flying = 0;
+  for (const tile of tiles.values()) if (tile.state === 'fetching') flying++;
+  for (const id of wanted) {
+    if (flying >= limit) break;
+    const tile = tiles.get(id);
+    if (tile) {
+      if (tile.state !== 'failed' || !(now >= tile.retryAt) || !ownsSlot(tile)) continue;
+      retry(tile);
+      flying++;
+    } else if (open(id)) flying++;
+  }
+}
+
+// Split at grid lines. A road can enter and leave a corner between two samples.
+function crossings(cuts, from, to, origin, size) {
+  const low = Math.min(from, to), high = Math.max(from, to);
+  const first = Math.floor((low - origin) / size) + 1;
+  for (let line = origin + first * size; line < high; line += size) {
+    cuts.push((line - from) / (to - from));
+  }
+}
+
+/** The next squares along the actual road, including bends and long segments between vertices. */
+export function routeTiles(frame, path, cursor, { following, stopReach = 0, distance = frame.size * 1.5 } = {}) {
+  if (!path?.[cursor]) return [];
+  let [x, z] = path[cursor], remaining = distance;
+  const points = path.length + (following?.length ?? 0);
+  let current = frame.at(x, z);
+  const result = new Set([current]);
+  const half = frame.size / 2, [mx, mz] = frame.middle?.(current) ?? [half, half];
+  for (let i = cursor + 1; i < points && remaining > 0 && result.size < 4; i++) {
+    const [u, v] = i < path.length ? path[i] : following[i - path.length];
+    const dx = u - x, dz = v - z, length = Math.hypot(dx, dz);
+    if (!length) continue;
+    const run = Math.min(remaining, length);
+    const endX = run === length ? u : x + dx * (run / length), endZ = run === length ? v : z + dz * (run / length);
+    const next = frame.at(endX, endZ);
+    if (current !== next) {
+      const cuts = [0, 1];
+      crossings(cuts, x, endX, mx - half, frame.size);
+      crossings(cuts, z, endZ, mz - half, frame.size);
+      cuts.sort((a, b) => a - b);
+      for (let j = 1; j < cuts.length && result.size < 4; j++) {
+        if (cuts[j] === cuts[j - 1]) continue;
+        const t = (cuts[j - 1] + cuts[j]) / 2;
+        result.add(frame.at(x + (endX - x) * t, z + (endZ - z) * t));
+      }
+      if (result.size < 4) result.add(next);
+      current = next;
+    }
+    remaining -= run;
+    x = u;
+    z = v;
+  }
+  if (stopReach && remaining > 0 && result.size < 4) {
+    // The next round is only picked after the scan. Prepare the visible blocks
+    // at this stop without choosing a destination or revealing the new route.
+    for (const { id } of frame.around(x, z, stopReach)) {
+      result.add(id);
+      if (result.size === 4) break;
+    }
+  }
+  return [...result];
+}
+
+/** The operation screen has already routed all presets. Read just their starts
+ * in the shared map's frame, including roads that clip the corner of a tile. */
+export function openingRoads(frame, origin, routes, [dx, dz], distance) {
+  const ids = new Set();
+  for (const { paths } of routes) {
+    const points = [[origin[0] + dx, origin[1] + dz]];
+    let remaining = distance;
+    legs: for (const leg of paths) {
+      for (const [u, v] of leg) {
+        const [x, z] = points.at(-1);
+        const next = [u + dx, v + dz];
+        points.push(next);
+        remaining -= Math.hypot(next[0] - x, next[1] - z);
+        if (remaining <= 0) break legs;
+      }
+    }
+    for (const id of routeTiles(frame, points, 0, { distance })) ids.add(id);
+  }
+  return [...ids];
+}
+
+/** Manual steering can take over with a navigation path still active. Keep that
+ * path's order and include any other squares crossed within the load radius. */
+export function manualAhead(frame, { x, z }, velocity, radius, route = []) {
+  const speed = Math.hypot(velocity.x, velocity.y);
+  if (!Number.isFinite(speed) || speed < Number.EPSILON) return route;
+  const scale = radius / speed;
+  const ahead = routeTiles(frame, [[x, z], [x + velocity.x * scale, z + velocity.y * scale]], 0);
+  // The current tile already leads. Navigation reuses its list until the cursor changes.
+  const extra = ahead.filter((id, i) => i && !route.includes(id));
+  return extra.length ? route.concat(extra) : route;
+}
+
+/** The road can run along a boundary without ever crossing it. Include the
+ * adjoining side of the street ahead of distant turns, reusing the squares
+ * already requested for this view. The current tile has its own priority. */
+export function roadQueue(here, route, nearby, reach) {
+  let adjacent;
+  for (const { id, away } of nearby) {
+    if (away > reach) break;
+    if (id === here) continue;
+    (adjacent ??= []).push(id);
+  }
+  if (!adjacent) return route;
+  for (const id of route) if (id !== here && !adjacent.includes(id)) adjacent.push(id);
+  return adjacent;
+}
+
+// Lower values go first. Finish the shared map under the viewer and on the next road before distant work.
+export function streamOrder(tile, klass, target, priority, current, route, label) {
+  const distance = Math.hypot(tile.offset[0] - target.x, tile.offset[1] - target.z);
+  let value = distance + klass * 4000;
+  if (klass < 2) {
+    if (tile.id === priority) value -= 24000;
+    else if (tile.streamSurface && klass === 1 && label && !surfaceParts.has(label)) {
+      // Finish the next road before starting a rail bed or a site beside this one.
+      // Keep those ahead of detail and of background tiles.
+      if (tile.id === current || route.includes(tile.id)) value -= 5200;
+    } else if (tile.id === current) value -= 18000;
+    else {
+      const index = route.indexOf(tile.id);
+      if (index >= 0) value -= 12000 - index * 1200;
+    }
+  }
+  return value;
+}
+
+// The worker puts road paint in the shell group. The main-thread fallback draws it
+// separately. Include the buildings omitted from the shells, bridges, viaducts and banks.
+const surfaceParts = new Set(['far 0', 'far 1', 'far 2', 'far 5', 'far 6', 'far 7', 'far 8']);
+
+/** Keep the original task labels and dependencies. The near rail pass still
+ * follows the rail bed, but that bed no longer delays roads and bridges. */
+export function farTasks(far, streamSurface) {
+  const tasks = far.map((run, i) => ({ klass: 1, label: 'far ' + i, run }));
+  if (streamSurface) tasks.sort((a, b) => Number(surfaceParts.has(b.label)) - Number(surfaceParts.has(a.label)));
+  return tasks;
+}
+
+/** A finished task can produce an empty group. A nonempty group still has to join
+ * the scene and may stay hidden while its shaders compile. Hold the parent until then. */
+export function stageSurface(tile, group, label) {
+  if (label === 'prepare') {
+    tile.group.visible = false;
+    tile.pendingSurface = new Map();
+  } else if (tile.pendingSurface && surfaceParts.has(label)) {
+    tile.pendingSurface.set(label, group);
+  }
+}
+
+/** Called before the frame's far-ground mask is computed, even on frames without uploads. */
+export function revealSurface(tile) {
+  const parts = tile.pendingSurface;
+  if (!parts || parts.size !== surfaceParts.size || !tile.planned || !tile.planUploaded || !ownsSlot(tile)) return false;
+  if (!parts.get('far 0').children.length) return false;
+  for (const group of parts.values()) {
+    if (group.children.length && (group.parent !== tile.group || !group.visible)) return false;
+  }
+  tile.pendingSurface = undefined;
+  tile.surfaceShown = true;
+  tile.group.visible = true;
+  return true;
+}
+
+// An overhead pass can hide a road that was already visible on the ground.
+// Restore its surface on landing without treating it as ready for flight.
+export function landTile(tile) {
+  tile.group.visible = Boolean(tile.flightWarmed || tile.surfaceShown);
+}
+
+export function coversFar(tile, flight = false) {
+  if (!tile || !ownsSlot(tile)) return false;
+  const ready = tile.state === 'built' && tile.flightWarmed === true;
+  // The flight sets group visibility after computing its mask.
+  return flight ? ready : tile.group.visible && (ready || tile.surfaceShown === true);
+}
+
+/** Three defers vertex and index buffers until a mesh reaches a camera.
+ * Send one triangle of each static mesh into a scratch target to upload the
+ * real buffers. The shared map's camera, materials and visibility stay put. */
+export function surfaceUploader(renderer, makeTarget) {
+  const view = new Scene(), camera = new OrthographicCamera();
+  const material = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
+  const pool = [], seen = new Set();
+  let output;
+
+  function upload(group) {
+    const previous = renderer.getRenderTarget();
+    const face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
+    const shadows = renderer.shadowMap.needsUpdate;
+    try {
+      group.traverse(object => {
+        const g = object.geometry;
+        if (!object.isMesh || object.isInstancedMesh || object.isBatchedMesh || object.isSkinnedMesh ||
+            !g?.attributes.position?.array || seen.has(g)) return;
+        seen.add(g);
+        const i = view.children.length;
+        const mesh = pool[i] ??= new Mesh(g, material);
+        mesh.frustumCulled = false;
+        mesh.geometry = g;
+        mesh.userData.count = g.drawRange.count;
+        view.add(mesh);
+        g.setDrawRange(g.drawRange.start, Math.min(3, g.drawRange.count));
+      });
+      if (!seen.size) return;
+      output ??= makeTarget();
+      renderer.shadowMap.needsUpdate = false;
+      renderer.setRenderTarget(output);
+      renderer.render(view, camera);
+    } finally {
+      for (const mesh of view.children) {
+        const g = mesh.geometry;
+        g.setDrawRange(g.drawRange.start, mesh.userData.count);
+        mesh.geometry = null;
+      }
+      view.clear();
+      if (seen.size) renderer.setRenderTarget(previous, face, level);
+      renderer.shadowMap.needsUpdate = shadows;
+      seen.clear();
+    }
+  }
+
+  return { upload, dispose() { output?.dispose(); material.dispose(); } };
+}
+
+/** Keep each tile's textures before its geometry. The same tile order as preparation
+ * keeps the next street from waiting behind the uploads of distant blocks. */
+export function orderUploads(queue, target, priority, current, route) {
+  if (queue.length < 2 || queue.every(item => item.tile === queue[0].tile)) return;
+  const ranks = new Map();
+  for (const { tile } of queue) {
+    if (ranks.has(tile)) continue;
+    const klass = coversFar(tile) || tile.flightWarmed ? 2 : 0;
+    ranks.set(tile, ownsSlot(tile) ? streamOrder(tile, klass, target, priority, current, route) : -Infinity);
+  }
+  queue.sort((a, b) => ranks.get(a.tile) - ranks.get(b.tile));
+}
+
+/** When drawing takes most of a frame, reserve short, bounded slices for the next street.
+ * A single generator step per slice can otherwise take half a minute to cross a dense block. */
+export function roadDeadline(now, until, waiting, approaching) {
+  if (!approaching || waiting < 2 || until > now) return until;
+  return now + 1.25;
+}

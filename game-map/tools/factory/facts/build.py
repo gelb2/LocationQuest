@@ -75,6 +75,9 @@ def prepare_one(name):
 
 
 def prepare(only=None, jobs=6):
+    from . import inputs, storey
+    # A partial refresh may not sign off on unprocessed files from a different edition.
+    before = inputs.load() if only else inputs.snapshot()
     names = [n for n in SOURCES if not only or n in only]
     log = {}
     with ProcessPoolExecutor(max_workers=jobs) as pool:
@@ -82,11 +85,10 @@ def prepare(only=None, jobs=6):
             name, result, seconds = future.result()
             log[name] = {"result": result, "seconds": seconds}
             print(f"prepared {name}: {result} in {seconds}s", flush=True)
-    from . import inputs, storey
     started = time.time()
     log["storey"] = {"result": storey.build(), "seconds": round(time.time() - started, 1)}
     print("prepared storey table:", log["storey"], flush=True)
-    inputs.build()
+    inputs.build(before)
     OUT.mkdir(parents=True, exist_ok=True)
     old = json.loads((OUT / "prepare.json").read_text()) if (OUT / "prepare.json").exists() else {}
     (OUT / "prepare.json").write_text(json.dumps({**old, **log}, ensure_ascii=False, indent=1))
@@ -97,19 +99,25 @@ _resources = None
 
 
 def tile_job(args):
-    from . import inputs, tile as tile_module
+    from . import tile as tile_module
     global _resources
-    col, row, force, root = args
+    col, row, force, root, verified = args
     from pathlib import Path
     root = Path(root)
     path = root / f"{grid.tile_id(col, row)}.json.gz"
     if path.exists() and not force:
-        return grid.tile_id(col, row), None, 0.0
+        try:
+            with gzip.open(path, "rt", encoding="utf-8") as stream:
+                held = json.load(stream)
+            if held.get("tile") == grid.tile_id(col, row) and held.get("inputs") == verified and isinstance(held.get("buildings"), dict):
+                return grid.tile_id(col, row), None, 0.0
+        except (OSError, ValueError, EOFError, AttributeError):
+            pass  # 다시 만든 뒤 묶음 검사를 통과해야 기존 파일을 바꾼다.
     started = time.time()
     if _resources is None:
         _resources = tile_module.Resources()
     entries = tile_module.build_tile(col, row, _resources)
-    tile_module.write_tile(root, col, row, entries, inputs.load())
+    tile_module.write_tile(root, col, row, entries, verified)
     return grid.tile_id(col, row), len(entries), round(time.time() - started, 1)
 
 
@@ -130,14 +138,14 @@ def tiles(only=None, zone=None, jobs=8, force=False, stage=True):
     """Resolves tiles. With `stage` (the default) the tiles are written to F/facts/stage/<zone or all>/, checked as a set, and moved into
     F/facts/ together, so a reader never sees a mix of two builds; `version.json` names the build."""
     from . import inputs
-    inputs.load()  # 작업자들이 같은 자료 목록을 다시 만드는 것을 막는다.
+    verified = inputs.load()
     found = requested_tiles(only, zone)
     # Zones are made side by side, so each call by name has a staging folder of its own.
     root = OUT / "stage" / (zone or "all" if not only else f"some-{os.getpid()}") if stage else OUT
     root.mkdir(parents=True, exist_ok=True)
     started, done, total = time.time(), 0, 0
     with ProcessPoolExecutor(max_workers=jobs) as pool:
-        for future in as_completed([pool.submit(tile_job, (c, r, force, str(root))) for c, r in found]):
+        for future in as_completed([pool.submit(tile_job, (c, r, force, str(root), verified)) for c, r in found]):
             tile, count, seconds = future.result()
             done += 1
             total += count or 0
@@ -149,6 +157,8 @@ def tiles(only=None, zone=None, jobs=8, force=False, stage=True):
         print(json.dumps(result, ensure_ascii=False), flush=True)
         if result["missing"] or result["duplicates"] or result["wrongTile"] or result["vworldPriorityViolations"]["count"] or result["replacedOverlaps"] or result["oldWithNewName"]:
             raise SystemExit(f"staged tiles failed the check; left in {root}")
+        if inputs.load() != verified:
+            raise ValueError("조각 제작 중 건물 대조표의 원본이 바뀌었습니다.")
         for t in found:
             os.replace(root / f"{grid.tile_id(*t)}.json.gz", OUT / f"{grid.tile_id(*t)}.json.gz")
         try:
@@ -345,30 +355,48 @@ def one_tile_per_building(root, found):
     from pathlib import Path
     from . import tile as tile_module
     root = Path(root)
-    holders = {}
-    payloads = {}
-    for t in found:
+    def read(t):
         path = root / f"{grid.tile_id(*t)}.json.gz"
         with gzip.open(path, "rt", encoding="utf-8") as stream:
-            payloads[t] = json.load(stream)
-        for key in payloads[t]["buildings"]:
-            holders.setdefault(key, []).append(t)
-    dropped, changed = [], set()
-    for key, tiles_of in holders.items():
-        if len(tiles_of) < 2:
+            return json.load(stream)
+
+    # Keep one tile id per key. The full records (observations, rings, votes) stay on disk.
+    found = sorted(set(found))
+    first, repeated = {}, {}
+    for t in found:
+        for key in read(t)["buildings"]:
+            if key in first:
+                repeated.setdefault(first[key], {}).setdefault(key, []).append(t)
+            else:
+                first[key] = t
+    del first
+    changed, examples, count = {}, [], 0
+    for original in found:
+        if original not in repeated:
             continue
-        cx, cy = payloads[tiles_of[0]]["buildings"][key]["id"]["center"]
-        home = grid.tile_of(cx, cy)
-        keep = home if home in tiles_of else sorted(tiles_of)[0]
-        for t in tiles_of:
-            if t != keep:
-                del payloads[t]["buildings"][key]
-                payloads[t].setdefault("replacedLog", []).append({"key": key, "decision": "dropped_second_copy", "keptIn": grid.tile_id(*keep)})
-                changed.add(t)
-                dropped.append([key, grid.tile_id(*t), grid.tile_id(*keep)])
-    for t in changed:
-        tile_module.dump_tile(root / f"{grid.tile_id(*t)}.json.gz", payloads[t])
-    return {"dropped": len(dropped), "examples": dropped[:10]}
+        records = read(original)["buildings"]
+        for key, record in records.items():
+            others = repeated[original].get(key)
+            if not others:
+                continue
+            tiles_of = [original, *others]
+            home = grid.tile_of(*record["id"]["center"])
+            keep = grid.tile_id(*(home if home in tiles_of else min(tiles_of)))
+            for t in tiles_of:
+                tile_id = grid.tile_id(*t)
+                if tile_id == keep:
+                    continue
+                changed.setdefault(t, []).append((key, keep))
+                count += 1
+                if len(examples) < 10:
+                    examples.append([key, tile_id, keep])
+    for t, duplicates in changed.items():
+        data = read(t)
+        for key, keep in duplicates:
+            del data["buildings"][key]
+            data.setdefault("replacedLog", []).append({"key": key, "decision": "dropped_second_copy", "keptIn": keep})
+        tile_module.dump_tile(root / f"{grid.tile_id(*t)}.json.gz", data)
+    return {"dropped": count, "examples": examples}
 
 
 def coverage(zone=None, root=None, only=None):
@@ -385,23 +413,26 @@ def coverage(zone=None, root=None, only=None):
         tile = (int(ix.tiles[r][0]), int(ix.tiles[r][1]))
         if allowed is None or tile in allowed:
             wanted[f"gis_buildings/{ix.keys[r]}"] = grid.tile_id(*tile)
-    seen, duplicate, wrong_tile = {}, 0, 0
+    seen, duplicate, wrong_tile = set(), 0, 0
     from .store import Facts
     store = Facts(root or OUT)
-    for tile in store.tiles():
-        for key in [*store.tile(tile)["buildings"], *(store.tile(tile).get("removed") or {})]:
+    selected = [t for t in store.tiles() if allowed is None or grid.parse(t) in allowed]
+    replacements = {}
+    for tile in selected:
+        data = store.tile(tile)
+        for key, entry in data["buildings"].items():
+            if (entry.get("x") or {}).get("replaced"):
+                replacements[key] = entry
+        for key in [*data["buildings"], *(data.get("removed") or {})]:
             if key in seen:
                 duplicate += 1
-            seen[key] = tile
+            seen.add(key)
             if key in wanted and wanted[key] != tile:
                 wrong_tile += 1
     violations = vworld_priority(store, allowed)
     from . import replaced as replaced_module
-    standing = {}
-    for tile in store.tiles():
-        if allowed is None or grid.parse(tile) in allowed:
-            standing.update(store.tile(tile)["buildings"])
-    replaced_bad = replaced_module.violations(standing)
+    standing = (row for tile in selected for row in store.tile(tile)["buildings"].items())
+    replaced_bad = replaced_module.check_against(replacements, standing)
     missing = sorted(k for k in wanted if k not in seen)
     (OUT / "coverage-missing.txt").write_text("\n".join(missing) + ("\n" if missing else ""))
     result = {"vworldRows": len(wanted), "entries": sum(1 for k in seen if k in wanted), "missing": len(missing), "duplicates": duplicate, "wrongTile": wrong_tile,

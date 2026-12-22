@@ -3,6 +3,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { cameraOcclusion } from './world-real/occlusion.js';
+import { useFirstVertex } from './webgl-resources.js';
+
+test('면 전체에 같은 값을 보내는 지도는 지원할 때 첫 정점에서 그 값을 읽는다', () => {
+  const modes = [];
+  const setting = {
+    FIRST_VERTEX_CONVENTION_WEBGL: 0x8e4d,
+    provokingVertexWEBGL(mode) { assert.equal(this, setting); modes.push(mode); },
+  };
+  const context = extension => ({
+    getExtension(key) { assert.equal(key, 'WEBGL_provoking_vertex'); return extension; },
+  });
+  useFirstVertex(context(null));
+  assert.deepEqual(modes, []);
+  useFirstVertex(context(setting));
+  assert.deepEqual(modes, [0x8e4d]);
+});
 
 test('시야에 걸린 건물은 모든 면이 옅어지고 잠깐 시야를 벗어나도 깜박이지 않는다', () => {
   const roofMaterial = new MeshStandardMaterial(), tile = {};

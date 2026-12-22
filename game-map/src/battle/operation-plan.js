@@ -17,6 +17,8 @@ export function readOperation(storage) {
 }
 
 export function saveOperation(storage, value) {
+  // 열 초 동안 입력이 없어서 출발해도 사용자가 저장한 길은 유지한다.
+  if (value.automatic && readOperation(storage)) return;
   const { origin, plan, stops } = value;
   try { storage?.setItem(key, JSON.stringify({ version: 1, origin, plan, stops })); } catch {}
 }
@@ -46,6 +48,16 @@ export const defaultOrigin = argos => argos.candidates.find(stop => stop.id === 
 export const stopToRoad = ({ at, tier, radiusM }) => [...at, tier && tier !== 'CORE' ? radiusM : 0];
 export const encodeStop = ({ id, name, at }) => id ?? { name: name || '경유지', at };
 
+// 화면이 다시 열릴 때 지도 원점이 바뀔 수 있다. 이름 없는 핀도 도로망의 좌표로 보관한다.
+export function packStops(stops, [x, z]) {
+  return stops.map(stop => encodeStop({ ...stop, at: [stop.at[0] - x, stop.at[1] - z] }));
+}
+
+export function unpackStops(stops, presets, [x, z]) {
+  return stops.map(stop => typeof stop === 'string' ? presets.get(stop)
+    : { ...stop, at: [stop.at[0] + x, stop.at[1] + z] }).filter(Boolean);
+}
+
 export function roadGrid(index, region) {
   const [east, north] = index.regions[region];
   return [index.grid.west - east, north - index.grid.north];
@@ -68,6 +80,6 @@ export function operationClock(now, duration = 10000) {
 export function operationLog({ automatic, origin, names, metres }) {
   return automatic ? ['> NO INPUT. AUTONOMOUS ROUTE ENGAGED.'] : [
     '> ORIGIN_SET: ' + origin.name,
-    '> ROUTE_SELECTED: ' + [origin.name, ...names].join(' → ') + ' (' + (metres / 1000).toFixed(1) + 'km)',
+    '> ROUTE_SELECTED: ' + [origin.name, ...names].join(' → ') + (Number.isFinite(metres) ? ' (' + (metres / 1000).toFixed(1) + 'km)' : ''),
   ];
 }

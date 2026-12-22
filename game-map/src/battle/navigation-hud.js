@@ -1,8 +1,8 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { argosPlans, autoPlan, continueRoute, sameStop, sameStops, withFinal } from './argos-plans.js';
-import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace } from './argos-run.js';
+import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, roundLabel } from './argos-run.js';
 import { euljiro } from './argos-order.js';
-import { encodeStop, saveOperation } from './operation-plan.js';
+import { packStops, saveOperation, unpackStops } from './operation-plan.js';
 import { dongTracker, loadDongs, nextDong } from './navigation-dongs.js';
 import { locationLabel } from './navigation-label.js';
 import { gwangjuPresets, destinationQuery } from './navigation-stops.js';
@@ -14,16 +14,19 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   const presets = argos?.candidates ?? gwangjuPresets(frame, starts);
   const contains = (x, z) => Object.hasOwn(index.tiles, frame.at(x, z));
   const controller = new AbortController(), { position } = tank;
-  const dongs = loadDongs(base, nav.grid, controller.signal);
+  const dongs = nav.dongs?.() ?? loadDongs(base, nav.grid, controller.signal);
   let areas, track, here = 0, goal, there = 0, activePlan;
   const name = (x, z) => areas?.name(areas.at(x, z)) ?? '';
   const nameStops = stops => { if (areas) for (const stop of stops) stop.name ||= name(...stop.at); };
-  let departure, deployment, deploy, visited, storage;
+  let departure, deployment, deploy, visited, storage, progress, nextRound, startPlace;
+  let completed = false;
   let selectedStops = [];
   const visitedPoints = [];
   const withDestination = stops => argos ? withFinal(stops, argos.final) : stops;
+  const afterReturn = order => [startPlace, ...order.filter(stop => stop.id !== euljiro)];
   function remaining(order, plan) {
     if (!argos) return order;
+    if (departure?.returning) return afterReturn(order);
     if ((plan && plan === activePlan) || sameStops(order, selectedStops) || sameStops(order, nav.stops)) return nav.stops;
     return continueRoute(order, stop => stop.id ? visited(stop.id) : visitedPoints.some(point => sameStop(point, stop)),
       position, tank.rotation.y);
@@ -31,6 +34,14 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   function set(stops, plan, opening = false) {
     const order = withDestination(stops);
     const selected = plan ?? argos?.plans.find(candidate => sameStops(candidate.stops, order))?.id;
+    if (!opening && departure?.returning) {
+      if (!plan && sameStops(stops, nav.stops)) return;
+      // 복귀를 마쳐야 다음 회차가 시작된다. 지금 선택한 길은 을지로에서 출발한다.
+      nextRound = { id: selected ?? 'custom', stops: afterReturn(order) };
+      nameStops(nextRound.stops);
+      departure.reselect();
+      return;
+    }
     const pending = opening ? order : remaining(order, selected);
     if (pending === nav.stops) return;
     departure?.cancel();
@@ -39,35 +50,42 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     nameStops(pending); nav.set(pending);
     remember(pending);
   }
-  function remember(stops) {
+  function remember(stops, start) {
     if (!deployment) return;
-    const [x, z] = nav.grid;
-    deployment = { ...deployment, plan: activePlan ?? 'custom',
-      stops: stops.map(stop => stop.id ? stop.id : encodeStop({ ...stop, at: [stop.at[0] - x, stop.at[1] - z] })) };
+    // 새 길은 지금 선 도로에서 출발한다. 이전 출발점과 남은 구간을 섞으면 이어서 할 때 되돌아간다.
+    const { x, z } = position;
+    const origin = { id: start?.id, name: start?.name || name(x, z) || '출발점', at: [x - nav.grid[0], z - nav.grid[1]] };
+    deployment = { origin, fresh: false, automatic: false, plan: activePlan ?? 'custom',
+      stops: packStops(stops, nav.grid), names: stops.map(stop => stop.name), yaw: tank.rotation.y };
     saveOperation(storage, deployment);
+    if (globalThis.history?.state?.argosOperation) {
+      history.replaceState({ ...history.state, argosOperation: deployment }, '');
+    }
   }
   const follow = plan => set(plan.stops, plan.id);
   const address = destinationQuery(query.get('to'), frame, contains, name);
-  let active = false, start = () => {};
+  let active = false, start = () => {}, checkpoint, resume;
   if (argos) {
     const emit = (type, detail) => {
       if (!controller.signal.aborted) window.dispatchEvent(new CustomEvent('lq:argos-' + type, { detail }));
     };
-    try { storage = localStorage; } catch {}
-    const run = argosRun(presets, storage, emit, query.get('argos') === 'reset');
+    try { storage = field.records ?? localStorage; } catch {}
+    const run = argosRun(presets, storage, emit, query.get('argos') === 'reset' && !history.state?.mapRecovery, canFinish);
+    progress = run.progress;
     const byId = new Map(presets.map(place => [place.id, place]));
-    const startPlace = byId.get(euljiro);
+    startPlace = byId.get(euljiro);
     visited = id => Boolean(run.progress.visits[id]);
     deploy = operation => {
       deployment = operation;
+      nextRound = undefined;
       departure.cancel();
       run.deploy(operation.fresh);
-      if (operation.automatic) field.lockDrive(false);
+      if (operation.automatic) field.startAutomaticDrive();
       activePlan = operation.plan;
       visitedPoints.length = 0;
       const [x, z] = nav.grid, start = byId.get(operation.origin.id);
       const scenePoint = ([a, b]) => [a + x, b + z];
-      const stops = operation.stops.map(stop => typeof stop === 'string' ? byId.get(stop) : { ...stop, at: scenePoint(stop.at) }).filter(Boolean);
+      const stops = unpackStops(operation.stops, byId, nav.grid);
       if (start && !start.final && !stops.some(stop => stop.id === start.id)) stops.unshift({ ...start, at: scenePoint(operation.origin.at) });
       selectedStops = withFinal(stops, argos.final);
       nav.set(selectedStops, false);
@@ -78,21 +96,40 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       const atlas = await dongs;
       return order.map(stop => stop.name || atlas?.name(atlas.at(...stop.at)) || '경유지');
     }, emit, first => first.id !== euljiro && insidePlace(startPlace, position.x, position.z) ? startPlace.name : undefined);
-    departure = argosDeparture(startPlace, () => autoPlan(argos.plans, run.progress), nav.onSelected);
-    function returnToEuljiro() {
+    departure = argosDeparture(startPlace, () => nextRound ?? autoPlan(argos.plans, run.progress), nav.onSelected);
+    function returnToEuljiro(cleared) {
+      completed = cleared;
       activePlan = undefined;
       selectedStops = [];
       return departure.begin();
     }
     const laps = argosLaps(run, argos.final, returnToEuljiro, emit, () => activePlan, canFinish);
+    checkpoint = () => ({
+      deployment, plan: activePlan, returning: departure.returning, completed,
+      nextRound: nextRound && { id: nextRound.id, stops: packStops(nextRound.stops, nav.grid) },
+      stops: packStops(nav.stops, nav.grid), selected: packStops(selectedStops, nav.grid),
+      visited: packStops(visitedPoints, nav.grid), scanned: presets.filter(place => run.scanned(place.id)).map(place => place.id),
+    });
+    resume = saved => {
+      deployment = saved.deployment;
+      activePlan = saved.plan;
+      if (saved.nextRound) nextRound = { id: saved.nextRound.id, stops: unpackStops(saved.nextRound.stops, byId, nav.grid) };
+      selectedStops = unpackStops(saved.selected, byId, nav.grid);
+      visitedPoints.push(...unpackStops(saved.visited, byId, nav.grid));
+      const stops = saved.returning ? returnToEuljiro(saved.completed) : unpackStops(saved.stops, byId, nav.grid);
+      nav.set(stops, false);
+      run.resume(saved.scanned, stops[0], saved.returning);
+    };
     nav.onArrival = stop => {
       if (!stop.id) visitedPoints.push(stop);
       const plan = departure.take(stop);
       if (!plan) return laps.arrived(stop);
+      nextRound = undefined;
       activePlan = plan.id;
       selectedStops = plan.stops;
-      remember(plan.stops);
-      return plan.stops.slice(1);
+      const next = plan.stops.slice(1);
+      remember(next, stop);
+      return next;
     };
     nav.canDepart = stop => laps.canDepart(stop) && departure.canDepart(stop, field.clock);
     nav.hasScanned = run.scanned;
@@ -116,7 +153,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       if (address.length) set(address.map(stop => presets.find(place =>
         Math.hypot(place.at[0] - stop.at[0], place.at[1] - stop.at[1]) < 15) ?? stop), undefined, true);
       else if (!document.body.hasAttribute('data-battle-lab')) {
-        if (run.progress.count) nav.set(returnToEuljiro(), false);
+        if (run.progress.count) nav.set(returnToEuljiro(canFinish()), false);
         else {
           const plan = autoPlan(argos.plans, run.progress);
           set(plan.stops, plan.id, true);
@@ -128,13 +165,18 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   const mini = smallMap(field, frame, contacts, argos?.final);
   const routes = { set, remaining: (stops, plan) => remaining(withDestination(stops), plan), chosen: () => activePlan };
   const large = largeMap(nav, mini.button, name, contains, routes, contacts, mapPlaces(city, frame, nav.grid), presets, argos, visited);
-  mini.button.addEventListener('click', () => {
-    mapRoads(base, nav.grid, controller.signal).then(data => {
-      if (!controller.signal.aborted) large.roads(data);
-    }).catch(() => {});
-  }, { once: true });
+  let overlay;
+  function prepare() {
+    return overlay ??= mapRoads(base, nav.grid, controller.signal).then(data => {
+      controller.signal.throwIfAborted();
+      large.roads(data);
+    }).catch(error => { overlay = undefined; throw error; });
+  }
+  mini.button.addEventListener('click', () => { prepare().catch(() => {}); });
   nav.showMap();
   const show = locationLabel(document.getElementById('battle-destination'));
+  const round = document.getElementById('battle-round');
+  let lastRound = '';
   dongs.then(value => {
     if (!value || controller.signal.aborted) return;
     areas = value;
@@ -143,21 +185,34 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     large.dongs(areas.labels);
   });
   return {
-    presets, set,
+    presets, set, prepare,
     get plans() { return argos?.plans; },
     get activePlan() { return activePlan; },
     follow, open: () => mini.button.click(),
     close() { active = false; large.close(); },
-    start(operation) { active = true; if (operation && deploy) deploy(operation); else start?.(); start = undefined; },
+    checkpoint,
+    start(operation, saved) {
+      active = true;
+      if (saved && resume) resume(saved);
+      else if (operation && deploy) deploy(operation);
+      else start?.();
+      start = undefined;
+    },
     draw(now) {
+      const returning = departure?.returning;
+      const label = progress ? roundLabel(progress.count, returning, completed) : '';
+      if (label !== lastRound) {
+        round.hidden = !label;
+        round.textContent = lastRound = label;
+      }
       if (track) {
         const current = track(position.x, position.z, now);
         if (current !== here) { here = current; large.current(here, areas.name(here)); }
-        const stop = nav.stops[0];
+        const stop = nav.scanningStop ?? nav.stops[0];
         if (stop !== goal) { goal = stop; there = goal ? areas.at(...goal.at) : 0; }
         const next = nextDong(here, there, nav.paths.length > 0);
         const target = argos ? stop?.name || areas.name(there) : areas.name(next);
-        show(areas.name(here), target ?? '', target ? Math.round(nav.remaining / 100) : -1, argos && !stop?.final ? argos.final.name : '', nav.holding && Boolean(target));
+        show(areas.name(here), target ?? '', target ? Math.round(nav.remaining / 100) : -1, argos && !returning && !stop?.final ? argos.final.name : '', nav.holding && Boolean(target));
       }
       mini.draw(now); large.draw(now);
     },

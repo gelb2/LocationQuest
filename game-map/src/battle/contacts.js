@@ -1,6 +1,6 @@
 // 정본: [적 표시](../../../design/BATTLE-CANON.md#적-표시)
 import { Vector3 } from 'three';
-import { lockScale, lockStatus } from './lock-mark.js';
+import { clearBehindHud, covered, lockScale, lockStatus } from './lock-mark.js';
 import { projectSubject } from './subject.js';
 
 const ground = '#ff9c42', air = '#ff4d6d';
@@ -105,7 +105,9 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5';
   document.body.append(canvas);
-  const nodes = Array.from(document.querySelectorAll('#battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status'));
+  const nodes = document.querySelectorAll('#battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status, #battle-log, #battle-ticker');
+  const textBoxes = [];
+  let overText = false;
   const zones = new Float64Array((nodes.length + 1) * 4);
   let nZones = 0, width, height, scale, ratio, phone;
   function measure() {
@@ -117,12 +119,17 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
     }
     phone = document.body.dataset.device === 'phone';
     nZones = 0;
+    textBoxes.length = 0;
     for (const node of nodes) {
       const box = node.getBoundingClientRect();
       if (!box.width || !box.height) continue;
-      zones[nZones++] = box.left - 14; zones[nZones++] = box.top - 14;
-      zones[nZones++] = box.right + 14; zones[nZones++] = box.bottom + 14;
+      const text = node.id === 'battle-log' || node.id === 'battle-ticker' || node.id === 'battle-hints';
+      const pad = text ? 24 : 14;
+      if (text) textBoxes.push(box);
+      zones[nZones++] = box.left - pad; zones[nZones++] = box.top - pad;
+      zones[nZones++] = box.right + pad; zones[nZones++] = box.bottom + pad;
     }
+    clearBehindHud(ctx, textBoxes, 0, 0, width, height);
   }
   const resize = new ResizeObserver(measure), mode = new MutationObserver(measure);
   for (const node of nodes) resize.observe(node);
@@ -162,6 +169,7 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
 
   function corners(row) {
     const { x, y, half } = row, left = x - half, right = x + half, top = y - half, bottom = y + half, size = 4 * scale;
+    if (!overText) overText = covered(textBoxes, left - scale, top - scale, right + scale, bottom + scale);
     ctx.moveTo(left, top + size); ctx.lineTo(left, top); ctx.lineTo(left + size, top);
     ctx.moveTo(right - size, top); ctx.lineTo(right, top); ctx.lineTo(right, top + size);
     ctx.moveTo(left, bottom - size); ctx.lineTo(left, bottom); ctx.lineTo(left + size, bottom);
@@ -207,6 +215,7 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
     for (let i = seen; i < rows.length && rows[i].unit; i++) { rows[i].unit = null; rows[i].visible = false; }
     painted = seen > 0;
     if (!painted) return;
+    overText = false;
     ctx.globalAlpha = .6; ctx.lineWidth = scale;
     ctx.strokeStyle = ground; ctx.beginPath();
     for (let i = 0; i < seen; i++) if (rows[i].edge === -1 && rows[i].visible && contactColor(rows[i].unit) === ground) corners(rows[i]);
@@ -215,6 +224,7 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
     for (let i = 0; i < seen; i++) if (rows[i].edge === -1 && rows[i].visible && contactColor(rows[i].unit) === air) corners(rows[i]);
     ctx.stroke();
     ctx.lineWidth = 2; ctx.strokeStyle = '#0e1214'; ctx.lineJoin = 'round';
+    if (overText) clearBehindHud(ctx, textBoxes, 0, 0, width, height);
     edges.place(width, height, inset, zones, nZones, drawArrow, priority);
     ctx.globalAlpha = 1;
   }

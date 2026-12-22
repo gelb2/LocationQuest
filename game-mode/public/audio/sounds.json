@@ -1136,6 +1136,114 @@
       "priority": 6,
       "maxVoices": 1,
       "loop": null
+    },
+    "WaterEnter": {
+      "name": "WaterEnter",
+      "files": [
+        {
+          "ogg": "sfx/WaterEnter_v1.ogg",
+          "m4a": "sfx/WaterEnter_v1.m4a"
+        },
+        {
+          "ogg": "sfx/WaterEnter_v2.ogg",
+          "m4a": "sfx/WaterEnter_v2.m4a"
+        },
+        {
+          "ogg": "sfx/WaterEnter_v3.ogg",
+          "m4a": "sfx/WaterEnter_v3.m4a"
+        }
+      ],
+      "gain": 0.76,
+      "priority": 3,
+      "maxVoices": 2,
+      "loop": null
+    },
+    "WaterWade": {
+      "name": "WaterWade",
+      "files": [
+        {
+          "ogg": "sfx/WaterWade_v1.ogg",
+          "m4a": "sfx/WaterWade_v1.m4a"
+        },
+        {
+          "ogg": "sfx/WaterWade_v2.ogg",
+          "m4a": "sfx/WaterWade_v2.m4a"
+        },
+        {
+          "ogg": "sfx/WaterWade_v3.ogg",
+          "m4a": "sfx/WaterWade_v3.m4a"
+        }
+      ],
+      "gain": 0.62,
+      "priority": 5,
+      "maxVoices": 1,
+      "loop": {
+        "start": 0,
+        "end": 4
+      }
+    },
+    "WaterExit": {
+      "name": "WaterExit",
+      "files": [
+        {
+          "ogg": "sfx/WaterExit_v1.ogg",
+          "m4a": "sfx/WaterExit_v1.m4a"
+        },
+        {
+          "ogg": "sfx/WaterExit_v2.ogg",
+          "m4a": "sfx/WaterExit_v2.m4a"
+        },
+        {
+          "ogg": "sfx/WaterExit_v3.ogg",
+          "m4a": "sfx/WaterExit_v3.m4a"
+        }
+      ],
+      "gain": 0.7,
+      "priority": 4,
+      "maxVoices": 2,
+      "loop": null
+    },
+    "RadioSquelch_open": {
+      "name": "RadioSquelch_open",
+      "files": [
+        {
+          "ogg": "sfx/RadioSquelch_open_v1.ogg",
+          "m4a": "sfx/RadioSquelch_open_v1.m4a"
+        },
+        {
+          "ogg": "sfx/RadioSquelch_open_v2.ogg",
+          "m4a": "sfx/RadioSquelch_open_v2.m4a"
+        },
+        {
+          "ogg": "sfx/RadioSquelch_open_v3.ogg",
+          "m4a": "sfx/RadioSquelch_open_v3.m4a"
+        }
+      ],
+      "gain": 0.57,
+      "priority": 3,
+      "maxVoices": 1,
+      "loop": null
+    },
+    "RadioSquelch_close": {
+      "name": "RadioSquelch_close",
+      "files": [
+        {
+          "ogg": "sfx/RadioSquelch_close_v1.ogg",
+          "m4a": "sfx/RadioSquelch_close_v1.m4a"
+        },
+        {
+          "ogg": "sfx/RadioSquelch_close_v2.ogg",
+          "m4a": "sfx/RadioSquelch_close_v2.m4a"
+        },
+        {
+          "ogg": "sfx/RadioSquelch_close_v3.ogg",
+          "m4a": "sfx/RadioSquelch_close_v3.m4a"
+        }
+      ],
+      "gain": 0.57,
+      "priority": 3,
+      "maxVoices": 1,
+      "loop": null
     }
   }
 }

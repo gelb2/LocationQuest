@@ -100,7 +100,7 @@ export const barrelRaycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const dragPlane = new THREE.Plane();
 const dragHit = new THREE.Vector3();
-const tmpWorld = new THREE.Vector3();
+const tmpWorld = new THREE.Vector3(), _tmpCamera = new THREE.Vector3();
 let draggedMod = null;
 Object.defineProperty(late, 'draggedMod', { get: () => draggedMod, set: v => { draggedMod = v; }, enumerable: true });
 let hoveredSlot = null;
@@ -177,16 +177,16 @@ canvas.addEventListener('pointerdown', e => {
     const hits = raycaster.intersectObjects(weaponModules, true);
     const mod = hits.length ? findModuleOwner(hits[0].object) : null;
     if (mod) {
+      mod.getWorldPosition(tmpWorld);
       draggedMod = mod;
       if (mod.userData.slot) {
         mod.userData.slot.occupiedBy = null;
         mod.userData.slot = null;
       }
-      scene.attach(mod);
+      mod.position.copy(tmpWorld);
       mod.rotation.set(0, 0, 0);
-      const camDir = new THREE.Vector3();
-      camera.getWorldDirection(camDir);
-      dragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), hits[0].point);
+      camera.getWorldDirection(_tmpCamera);
+      dragPlane.setFromNormalAndCoplanarPoint(_tmpCamera.negate(), hits[0].point);
       modStatusEl.textContent = `드래그 중: ${mod.userData.label} → 탱크 슬롯 위로 놓으세요`;
       canvas.style.cursor = 'grabbing';
       updateSlotVisuals();
@@ -257,14 +257,12 @@ const release = e => {
   activeId = null;
   if (draggedMod) {
     if (hoveredSlot) {
-      hoveredSlot.parent.add(draggedMod);
       draggedMod.position.copy(hoveredSlot.pos);
       draggedMod.rotation.set(0, 0, 0);
       hoveredSlot.occupiedBy = draggedMod;
       draggedMod.userData.slot = hoveredSlot;
       modStatusEl.textContent = `장착 완료: ${draggedMod.userData.label} → [${hoveredSlot.label}]`;
     } else {
-      scene.add(draggedMod);
       draggedMod.position.copy(draggedMod.userData.homePos);
       draggedMod.rotation.set(0, 0, 0);
       draggedMod.userData.slot = null;
@@ -295,7 +293,6 @@ export function mountAllSecondaryModules() {
     const slotId = defaultMountMap[mod.userData.id];
     const hp = hardpoints.find(h => h.id === slotId);
     if (hp) {
-      hp.parent.add(mod);
       mod.position.copy(hp.pos);
       mod.rotation.set(0, 0, 0);
       hp.occupiedBy = mod;
@@ -306,6 +303,19 @@ export function mountAllSecondaryModules() {
   updateSlotVisuals();
 }
 mountAllSecondaryModules();
+// 처음 장착한 부모에 계속 둔다. 슬롯을 옮길 때와 드래그할 때만 기준 좌표계를 환산한다.
+for (const mod of weaponModules) {
+  mod.userData.slot.parent.add(mod);
+  const parentInverse = new THREE.Matrix4(), update = mod.updateMatrix;
+  mod.updateMatrix = function() {
+    update.call(this);
+    const desired = this.userData.slot?.parent ?? scene;
+    if (desired === this.parent || !this.parent) return;
+    desired.updateWorldMatrix(true, false);
+    parentInverse.copy(this.parent.matrixWorld).invert();
+    this.matrix.premultiply(desired.matrixWorld).premultiply(parentInverse);
+  };
+}
 
 document.getElementById('btn-mount-all').onclick = () => mountAllSecondaryModules();
 document.getElementById('btn-slots').onclick = function () {
@@ -316,7 +326,6 @@ document.getElementById('btn-slots').onclick = function () {
 document.getElementById('btn-reset-mods').onclick = () => {
   hardpoints.forEach(hp => { hp.occupiedBy = null; });
   weaponModules.forEach(mod => {
-    scene.add(mod);
     mod.position.copy(mod.userData.homePos);
     mod.rotation.set(0, 0, 0);
     mod.userData.slot = null;

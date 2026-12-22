@@ -1,5 +1,4 @@
 // 정본: [종로·광화문 랜드마크](../../../../design/JONGNO-LANDMARKS-CANON.md#제작-방식)
-import * as THREE from 'three';
 import { triangulate } from '../geometry.js';
 import { turnedProfile } from '../mesh-utils.js';
 
@@ -7,7 +6,13 @@ import { turnedProfile } from '../mesh-utils.js';
 export const stone = { rough: .86 }, metal = { rough: .42, metal: .55 }, glass = { rough: .12, metal: .55, glow: .35 };
 export const flat = y => () => y;
 
-const ccw = ring => THREE.ShapeUtils.area(ring.slice(0, -1).map(([x, z]) => new THREE.Vector2(x, z))) > 0;
+function ccw(ring) {
+  let area = 0;
+  for (let i = 0, j = ring.length - 2; i < ring.length - 1; j = i++) {
+    area += ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1];
+  }
+  return area > 0;
+}
 const closed = ring => ring.length && (ring[0][0] !== ring.at(-1)[0] || ring[0][1] !== ring.at(-1)[1]) ? [...ring, ring[0]] : ring;
 
 /** The edges of a ring, each with its run (tx, tz) and its outward normal (nx, nz). */

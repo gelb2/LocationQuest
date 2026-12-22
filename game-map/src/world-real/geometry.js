@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { facadeGrid } from '../mapped/facade-grid.js';
 
 export function triangulate(item) {
-  const ring = values => values.slice(0,-1).map(([x,z]) => new THREE.Vector2(x,z));
+  const ring = values => values.slice(0,-1).map(([x,z]) =>
+    ownership.cutPoints ? ownership.cutPoints.dequeue().set(x,z) : new THREE.Vector2(x,z));
   const outer = ring(item.ring);
   const holes = item.holes.map(ring);
   const points = [...outer,...holes.flat()];
@@ -12,25 +13,41 @@ export function triangulate(item) {
 
 /** 전투를 켠 지도만 쓴다. `on` 이면 묶음이 건물·다리마다 자기 버텍스 구간을 `userData.owners` 에 남긴다: [주인, 시작, 개수].
  * 맞은 건물 한 채를 합친 메쉬에서 지우는 데 쓴다(battle/ruins.js). 꺼져 있으면 아무것도 남기지 않는다. */
-export const ownership = { on: false, id: undefined };
+export const ownership = { on: false, id: undefined, cutPoints: null };
 
 /** A typed array that grows as values are added. `view` is what has been added. */
+const unused = new Map([Float32Array, Int8Array, Uint8Array].map(Type => [Type, new Type(0)]));
 class Growing {
-  constructor(Type) { this.Type = Type; this.array = new Type(1536); this.length = 0; }
+  constructor(Type) { this.Type = Type; this.array = unused.get(Type); this.length = 0; }
+  // 아직 메시나 호출자에게 넘기지 않은 배열만 옮긴다. 한 번 건넨 정점은 다음 묶음을 키워도 유효하다.
+  resize(size) {
+    const { Type, array } = this;
+    if (!this.shared && array.byteLength >= 16384 && typeof array.buffer.transfer === 'function') {
+      this.array = new Type(array.buffer.transfer(size * Type.BYTES_PER_ELEMENT));
+    } else {
+      this.array = new Type(size);
+      if (this.length) this.array.set(array.subarray(0, this.length));
+    }
+    this.shared = false;
+  }
   /** Room for `count` more values. Returns where they go. */
   take(count) {
     const at = this.length;
     if (at + count > this.array.length) {
-      const larger = new this.Type(Math.max(this.array.length * 2, at + count));
-      larger.set(this.array);
-      this.array = larger;
+      this.resize(Math.max(this.array.length * 2 || 1536, at + count));
     }
     this.length += count;
     return at;
   }
-  get view() { return this.array.subarray(0, this.length); }
+  get view() {
+    this.shared = true;
+    return this.array.subarray(0, this.length);
+  }
   /** What has been added, without the room left over. A part that is not drawn yet keeps no more than it needs. */
-  get fitted() { return this.array.length > this.length * 1.15 ? this.array.slice(0, this.length) : this.view; }
+  get fitted() {
+    if (this.array.length > this.length * 1.15) this.resize(this.length);
+    return this.view;
+  }
 }
 
 // Corners are added straight to typed arrays, as the GPU takes them, and each triangle's direction with them,
@@ -53,7 +70,10 @@ export class GeometryBatch {
 
   triangle(a,b,c,uv) {
     const at = this.positions.take(9), p = this.positions.array, { low, high } = this;
-    if (ownership.on && (!this.owners || this.owners.at(-1)[0] !== ownership.id)) this.owners = [...this.owners ?? [], [ownership.id, at / 3]];
+    // A city block can have thousands of ranges. Only append the start of the new one.
+    if (ownership.on && (!this.owners || this.owners.at(-1)[0] !== ownership.id)) {
+      (this.owners ??= []).push([ownership.id, at / 3]);
+    }
     p[at]=a[0];p[at+1]=a[1];p[at+2]=a[2];p[at+3]=b[0];p[at+4]=b[1];p[at+5]=b[2];p[at+6]=c[0];p[at+7]=c[1];p[at+8]=c[2];
     for (let axis = 0; axis < 3; axis++) {
       const least = Math.min(a[axis], b[axis], c[axis]), most = Math.max(a[axis], b[axis], c[axis]);
@@ -140,12 +160,14 @@ export class GeometryBatch {
   }
 }
 
+const _tmpPaint = new THREE.Color();
+
 /** One mesh for many plain parts. `in(colour)` adds to it in that colour. */
 export class PaintedBatch extends GeometryBatch {
   colors = new Growing(Float32Array);
 
   in(hex) {
-    const { r, g, b } = hex.isColor ? hex : new THREE.Color(hex), part = Object.create(this), { colors } = this;
+    const { r, g, b } = hex.isColor ? hex : _tmpPaint.set(0xffffff).set(hex), part = Object.create(this), { colors } = this;
     part.triangle = (a1, b1, c1, uv) => {
       super.triangle(a1, b1, c1, uv);
       const at = colors.take(9), array = colors.array;
@@ -162,6 +184,8 @@ export class PaintedBatch extends GeometryBatch {
 }
 
 export function addBatch(group,batch,material,options){
+  // 파괴 계산은 장면에 붙일 메시 대신 절단할 좌표만 받는다.
+  if(group.addCutBatch)return group.addCutBatch(batch,material,options);
   const mesh=batch.mesh(material,options);
   if(mesh)group.add(mesh);
   return mesh;

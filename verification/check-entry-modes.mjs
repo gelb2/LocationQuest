@@ -1,7 +1,7 @@
 // 정본: [화면 배치](../design/UI-CANON.md#화면-배치)
 // 실행: node verification/check-entry-modes.mjs <로컬 Next 주소> <캡처 폴더>
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
@@ -35,6 +35,43 @@ async function attach(page) {
 }
 
 const ready = (page, view = '3d') => page.locator(`#scene[data-mode="${view}"]`).waitFor({ state: 'attached', ...wait });
+async function gate(page, posterOnly) {
+  await page.locator('#boot[data-loading] .boot-loading').waitFor(wait);
+  assert.equal(await page.locator('#boot nav[inert]').count(), 2);
+  assert.equal(await page.locator('#boot nav a:visible').count(), 0);
+  assert.equal(await page.locator('.boot-loading strong').textContent(), 'NOW LOADING');
+  await page.waitForFunction(() => {
+    const boot = document.getElementById('boot');
+    return !boot.hasAttribute('data-loading') || boot.hasAttribute('data-error');
+  }, null, wait);
+  const result = await page.evaluate(() => {
+    const boot = document.getElementById('boot');
+    const marks = Object.fromEntries(performance.getEntriesByType('mark').map(item => [item.name, item.startTime]));
+    const count = key => {
+      const node = boot.querySelector('[data-work="' + key + '"] progress');
+      return [node.value, node.max];
+    };
+    return {
+      loadingMs: window.loaderAt, menuMs: marks['첫 화면 준비 완료'], mapMs: marks['작전 지도 준비 완료'],
+      gpuMs: marks['서울 진입 준비 완료'], models: count('models'), effects: count('effects'),
+      live: boot.hasAttribute('data-live'), error: boot.hasAttribute('data-error'),
+      posterVisible: getComputedStyle(boot.querySelector('#boot-poster')).visibility === 'visible',
+    };
+  });
+  assert.equal(result.error, false, JSON.stringify([result, report.errors]));
+  assert.ok(result.loadingMs > 0 && result.loadingMs < 1000, JSON.stringify(result));
+  assert.ok(result.gpuMs > 0 && result.mapMs > 0 && Math.max(result.gpuMs, result.mapMs) <= result.menuMs);
+  assert.deepEqual(result.models, [32, 32]);
+  const library = JSON.parse(await readFile(new URL('../game-mode/public/audio/sounds.json', import.meta.url), 'utf8'));
+  const effects = Object.values(library.sounds).filter(row => row.name !== 'LoFiBGM').flatMap(row => row.files).length;
+  assert.ok(effects > 0);
+  assert.deepEqual(result.effects, [effects, effects]);
+  assert.equal(result.live, !posterOnly);
+  assert.equal(result.posterVisible, posterOnly);
+  assert.equal(await page.locator('#boot nav[inert]').count(), 0);
+  assert.ok(await page.locator('#scene canvas').count() > 0);
+  return result;
+}
 async function bounds(page, selector) {
   const result = await page.locator(selector).evaluateAll(nodes => nodes.filter(node => node.getClientRects().length).map(node => {
     const { x, y, right, bottom, width, height } = node.getBoundingClientRect();
@@ -99,7 +136,10 @@ try {
   await attach(page);
   await page.addInitScript(() => {
     new PerformanceObserver(list => {
-      for (const entry of list.getEntries()) if (entry.identifier === '서울 출발') window.posterAt = entry.renderTime || entry.startTime;
+      for (const entry of list.getEntries()) {
+        if (entry.identifier === '서울 출발') window.posterAt = entry.renderTime || entry.startTime;
+        if (entry.identifier === '서울 로딩') window.loaderAt ??= entry.renderTime || entry.startTime;
+      }
     }).observe({ type: 'element', buffered: true });
   });
   const cdp = await context.newCDPSession(page);
@@ -108,10 +148,10 @@ try {
     await page.setViewportSize(size(width, height));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await cdp.send('Network.clearBrowserCache');
-    await page.goto(origin + '/', { waitUntil: 'load' });
+    await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    const loading = await gate(page, true);
     await bounds(page, '#boot nav a, #boot-title');
     assert.equal(await page.locator('#boot nav a').count(), 8);
-    assert.equal(await page.locator('#scene canvas').count(), 0);
     const timing = await page.evaluate(async () => {
       const photo = document.querySelector('#boot-poster img');
       await photo.decode();
@@ -120,8 +160,7 @@ try {
       const src = photo.currentSrc;
       return { poster: new URL(src).pathname, posterReadyMs: window.posterAt || performance.now(), bytes: resources.reduce((sum, item) => sum + item.transferSize, 0) + performance.getEntriesByType('navigation')[0].transferSize };
     });
-    assert.ok(timing.posterReadyMs < 1000, JSON.stringify(timing));
-    report.entry.push({ width, height, ...timing });
+    report.entry.push({ width, height, ...loading, ...timing });
     if ([1920, 820, 390].includes(width)) await capture(page, `첫화면-${width}`);
   }
   if (phase !== 'battle') {
@@ -129,6 +168,7 @@ try {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await cdp.send('Network.clearBrowserCache');
     await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    report.firstFlight = await gate(page, false);
     await page.locator('#boot-title').waitFor(wait);
     await page.locator('#boot-poster img').evaluate(photo => photo.decode());
     await capture(page, '그림');
@@ -170,7 +210,7 @@ try {
     await page.locator('#zoom-in').focus();
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.tools')).opacity === '1');
     await page.locator('#zoom-in').blur();
-    await page.waitForFunction(() => performance.getEntriesByType('resource').some(resource => resource.name.endsWith('/battle-prefetch.json')), null, wait);
+    assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(resource => resource.name.endsWith('/battle-prefetch.json'))), false);
     await timing(page, true);
     assert.ok(await page.evaluate(() => window.testCanvas === document.querySelector('#scene canvas')));
     await page.keyboard.press('Escape');
@@ -330,8 +370,10 @@ try {
     await timing(page, true);
     assert.equal(await page.evaluate(() => window.modeDuration), 300);
     report.reducedMotionMs = 300;
-    await page.goto(origin + '/', { waitUntil: 'load' });
-    assert.equal(await page.locator('#scene canvas').count(), 0);
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    await gate(page, true);
     assert.equal(await page.locator('#boot[data-live]').count(), 0);
     report.dataSaver = true;
   }
