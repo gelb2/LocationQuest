@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../design/BATTLE-CANON.md)
 // 같은 입력의 파괴 결과를 값으로 남긴다. golden.json 은 버퍼를 고정하기 전(a1007195) 코드의 값이다.
 // 그 코드는 painted 24000 칸이 4개라 건물 한 채의 벽 일부를 자기끼리 덮었다. 값을 만들 때만 그 칸을 64개로 늘려 삼각형이 빠지지 않게 했다.
+// 2026-12-23에 지도 묶음의 색을 4바이트로 담으면서 조각의 해시만 새로 적었다. 색을 뺀 해시와 나머지 값은 그 전과 같았다.
 import { createHash } from 'node:crypto';
 import { battle, realBuildings, seedRandom } from './fixture.mjs';
 

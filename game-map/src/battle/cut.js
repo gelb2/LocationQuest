@@ -69,6 +69,11 @@ function carry(work, out, name, source, length) {
   const array = out[name] = work.buffers[name], from = out.first * fields[name], total = out.count * fields[name];
   for (let i = 0; i < total; i++) array[from + i] = i < length ? source[i] : 0;
 }
+/** 지도 묶음의 4바이트 색을 세 실수로 옮긴다. */
+function paint(array, from, { array: packed, length }) {
+  for (let i = 0; i < length / 4; i++) for (let c = 0; c < 3; c++) array[from + i * 3 + c] = packed[i * 4 + c] / 255;
+  return array;
+}
 function batchSoup(batch, x, y, z, work) {
   const count = batch.positions.length / 3, original = batch.positions.array, packed = batch.normals.array;
   let out, position, normal, base = 0;
@@ -95,14 +100,14 @@ function batchSoup(batch, x, y, z, work) {
     carry(work, out, 'uv', uvs?.array, uvs?.length ?? 0);
     if (rimValues.length) carry(work, out, 'rim', rimValues.array, rimValues.length);
     if (skins.length) { carry(work, out, 'skin', skins.array, skins.length); carry(work, out, 'tint', tints.array, tints.length); carry(work, out, 'trim', trims.array, trims.length); }
-    if (colors) carry(work, out, 'color', colors.array, colors.length);
+    if (colors) out.color = paint(work.buffers.color, base, colors);
     work.seal(out, count);
     return out;
   }
   out = { count, position, normal, uv: uvs?.view ?? new Float32Array(count * 2) };
   if (rimValues.length) out.rim = rimValues.view;
   if (skins.length) { out.skin = skins.view; out.tint = tints.view; out.trim = trims.view; }
-  if (colors) out.color = colors.view;
+  if (colors) out.color = paint(new Float32Array(count * 3), 0, colors);
   return out;
 }
 

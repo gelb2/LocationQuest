@@ -192,21 +192,23 @@ const _tmpPaint = new THREE.Color();
 
 /** One mesh for many plain parts. `in(colour)` adds to it in that colour. */
 export class PaintedBatch extends GeometryBatch {
-  colors = new Growing(Float32Array);
+  // 꼭짓점마다 4바이트다. 방향처럼 네 번째 값은 자리를 맞추는 데만 쓴다.
+  colors = new Growing(Uint8Array);
 
   in(hex) {
     const { r, g, b } = hex.isColor ? hex : _tmpPaint.set(0xffffff).set(hex), part = Object.create(this), { colors } = this;
+    const red = Math.round(Math.min(1, r) * 255), green = Math.round(Math.min(1, g) * 255), blue = Math.round(Math.min(1, b) * 255);
     part.triangle = (a1, b1, c1, uv) => {
       super.triangle(a1, b1, c1, uv);
-      const at = colors.take(9), array = colors.array;
-      for (let corner = at; corner < at + 9; corner += 3) { array[corner] = r; array[corner + 1] = g; array[corner + 2] = b; }
+      const at = colors.take(12), array = colors.array;
+      for (let corner = at; corner < at + 12; corner += 4) { array[corner] = red; array[corner + 1] = green; array[corner + 2] = blue; array[corner + 3] = 255; }
     };
     return part;
   }
 
   mesh(material, options) {
     const mesh = super.mesh(material, options);
-    mesh?.geometry.setAttribute('color', new THREE.BufferAttribute(this.colors.fitted, 3));
+    mesh?.geometry.setAttribute('color', new THREE.BufferAttribute(this.colors.fitted, 4, true));
     return mesh;
   }
 }
