@@ -57,6 +57,10 @@ async function firstFrame(renderer, world, camera, output) {
   });
 }
 
+const nothing = new THREE.Object3D();
+/** three.js는 그림자를 앞 그림의 조명 수로 그린다. 전투의 빛을 먼저 모아야 로딩에서 준비한 그림자 셰이더를 첫 그림부터 쓴다. */
+const gatherLights = (renderer, world, camera) => { renderer.compile(nothing, camera, world.scene); };
+
 /** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens. */
 /** `time` is a named light (`dawn`, `day`, `dusk`, `night`) whose sun turns to the camera, or a clock `{ day, minute }` whose sun stands where it stands over Seoul. */
 const named = time => typeof time === 'object' ? dayTimeOf(time) : time;
@@ -260,6 +264,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }, signal));
       startingBattle = false;
       battle.opened();
+      gatherLights(renderer, world, battle.camera);
     }
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
@@ -889,6 +894,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           battle = prepared;
           close = undefined;
           battle.activate();
+          gatherLights(renderer, world, battle.camera);
           budget = battle.pace(sharp, battleResize);
         } else {
           const point = battle.point;
