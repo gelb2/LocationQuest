@@ -2,5 +2,10 @@
 // 서울을 열 때 목록을 한 번 받는다. 상판과 교각은 해당 조각이 열릴 때 세운다.
 const files = import.meta.glob('./viaducts/*.json', { import: 'default', eager: true });
 
+import paving from './tunnel-paving.json';
+
+/** 산 터널이 지나는 조각에서 땅 위에 남는 포장. [tunnel_paving.py](../../tools/geography/tunnel_paving.py) */
+export const loadTunnelPaving = id => paving[id];
+
 /** The viaducts and bridges of a tile, or undefined where it has none. */
 export const loadViaducts = id => files[`./viaducts/${id}.json`];

@@ -6,7 +6,8 @@ import { modelDelivery, modelQueue, whileLoading } from './loading.js';
 
 /** 지도 조각을 읽는 동안 첫 무리의 그림과 지오메트리를 만든다. */
 export function prepareUnits(start) {
-  const sizes = matchMedia('(pointer: coarse)').matches ? [608, 192] : [1120, 320];
+  // 터치 기기는 한 번에 하나씩 만든다. 셋이 함께 만들면 로딩 중 탭 메모리가 1GB 넘게 치솟는다.
+  const touch = matchMedia('(pointer: coarse)').matches, sizes = touch ? [608, 192] : [1120, 320];
   const crew = [], stop = new AbortController();
   const wave = start?.wave || 1, first = waveRoster(fleet, start?.seed ?? field.seed, wave);
   const models = new Map();
@@ -16,7 +17,7 @@ export function prepareUnits(start) {
     models.clear();
   }
   try {
-    for (let i = 0; i < 3; i++) crew.push(new Worker(new URL('./unit-worker.js', import.meta.url), { type: 'module' }));
+    for (let i = 0; i < (touch ? 1 : 3); i++) crew.push(new Worker(new URL('./unit-worker.js', import.meta.url), { type: 'module' }));
   } catch (error) { dispose(); throw error; }
 
   const build = modelQueue(crew, stop.signal, async (worker, spec) => {

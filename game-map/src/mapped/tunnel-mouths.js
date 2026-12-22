@@ -1,0 +1,209 @@
+// 정본: [계단·사면·터널 입구](../../../design/GRAPHICS-RENDERING-CANON.md#계단사면터널-입구공사장)
+import { containsPoint } from './polygon-coverage.js';
+import { coversRoad, recordsOf } from './street-records-of.js';
+import { roadIsFootpath } from './road-roles.js';
+import { sections } from './viaducts.js';
+
+export const along = path => path.slice(1).reduce((sum, [x, z], index) => sum + Math.hypot(x - path[index][0], z - path[index][1]), 0);
+export const closed = ring => ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1] ? ring : [...ring, ring[0]];
+
+/** A path cut into `count` equal parts. */
+export function evenly(path, count) {
+  const total = along(path), out = [path[0]];
+  let walked = 0, index = 1;
+  for (let part = 1; part < count; part++) {
+    const want = total * part / count;
+    for (;;) {
+      const [a, b] = [path[index - 1], path[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (walked + length >= want || index === path.length - 1) { const t = length ? Math.min(1, (want - walked) / length) : 0; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); break; }
+      walked += length;
+      index++;
+    }
+  }
+  return [...out, path.at(-1)];
+}
+
+/** The two long sides of a strip's outline, from one end to the other. Its ends are the pair of sides between which the strip is nowhere wide: the widest of twelve lines across it is the shortest. */
+export function tubeSides(outline) {
+  const ring = closed(outline).slice(0, -1), count = ring.length, side = index => Math.hypot(ring[(index + 1) % count][0] - ring[index][0], ring[(index + 1) % count][1] - ring[index][1]);
+  const run = (from, to) => { const path = []; for (let index = from; ; index = (index + 1) % count) { path.push(ring[index]); if (index === to) return path; } };
+  let best;
+  for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) {
+    const left = run((i + 1) % count, j), right = run((j + 1) % count, i).toReversed();
+    if (left.length < 2 || right.length < 2) continue;
+    const [a, b] = [evenly(left, 12), evenly(right, 12)], score = Math.max(...a.map((point, at) => Math.hypot(point[0] - b[at][0], point[1] - b[at][1]))) + (side(i) + side(j)) * .05;
+    if (!best || score < best.score) best = { score, left, right };
+  }
+  return best;
+}
+
+/** 입구에서 안으로 이만큼은 내벽을 짓고 그 자리의 땅을 길 높이로 판다. */
+export const mouthDeep = 14;
+// 땅은 1.5m 격자로 그린다. 파낸 자리의 비탈이 내벽 안으로 들어오지 않게 한 칸을 더 판다.
+export const besideCut = 1.8;
+
+const known = new WeakMap();
+
+/** 밖에서 볼 때 앞벽의 앞면이 보이도록 두 벽의 순서를 맞춘다. */
+function facing(left, right) {
+  const [a, b] = [left[0], right[0]], [p, q] = [left, right].map(path => evenly(path, 8)[1]), inward = [(p[0] + q[0] - a[0] - b[0]) / 2, (p[1] + q[1] - a[1] - b[1]) / 2];
+  return (b[0] - a[0]) * inward[1] - (b[1] - a[1]) * inward[0] < 0 ? [left, right] : [right, left];
+}
+
+/** 외곽의 끝이 뾰족하거나 비스듬하거나 옆굴로 벌어진 만큼 걷어 내, 보통 폭의 두 벽이 직각으로 마주 보는 첫 자리를 입구로 삼는다. 30m 안에 그런 자리가 없으면 입구를 내지 않는다. */
+function squared(left, right) {
+  const count = Math.max(2, Math.ceil(Math.max(along(left), along(right)) / 2)), [a, b] = [evenly(left, count), evenly(right, count)];
+  const usual = a.map((p, index) => Math.hypot(p[0] - b[index][0], p[1] - b[index][1])).toSorted((p, q) => p - q)[count >> 1];
+  if (usual < 4 || usual > 45) return undefined;
+  let best;
+  for (let i = 0; i <= 15 && i + 4 < a.length; i++) for (let j = 0; j <= 15 && j + 4 < b.length; j++) {
+    if (best && i + j >= best.i + best.j) break;
+    const across = [b[j][0] - a[i][0], b[j][1] - a[i][1]], wide = Math.hypot(...across);
+    if (wide < 4 || wide < usual * .7 || wide > usual * 1.4) continue;
+    // 8m 안쪽까지의 두 벽 방향이 모두 앞벽과 직각에 가까워야 한다.
+    const lean = [[a, i], [b, j]].map(([path, at]) => { const to = path[at + 4], run = [to[0] - path[at][0], to[1] - path[at][1]]; return Math.abs(run[0] * across[0] + run[1] * across[1]) / (Math.hypot(...run) || 1) / wide; });
+    if (Math.max(...lean) < .3) best = { i, j };
+  }
+  if (!best) return undefined;
+  const long = Math.min(a.length - best.i, b.length - best.j);
+  return [a.slice(best.i, best.i + long), b.slice(best.j, best.j + long)];
+}
+
+/** 두 굴을 외곽 하나로 적은 기록은 굴을 둘로 나눈다. */
+function tubes(left, right) {
+  const wide = Math.hypot(left[0][0] - right[0][0], left[0][1] - right[0][1]);
+  if (wide <= 22) return [[left, right]];
+  const line = t => left.map((p, index) => [p[0] + (right[index][0] - p[0]) * t, p[1] + (right[index][1] - p[1]) * t]), gap = .8 / wide;
+  return [[left, line(.5 - gap)], [line(.5 + gap), right]];
+}
+
+/** 그 점에 차가 다니는 길이나 다리 상판이 있는지 묻는 함수. 보도와 산책로는 세지 않는다. */
+function carriageways(data) {
+  const shapes = [...(data.street?.roadSurfaces ?? []).filter(item => item.role !== 'sidewalk'), ...(data.mobility?.roads ?? []).filter(item => !roadIsFootpath(item)), ...data.mobility?.bridges ?? []].filter(item => item.ring);
+  for (const strip of data.viaducts?.strips ?? []) for (const [index, b] of sections(strip).entries()) if (index) { const a = sections(strip)[index - 1]; shapes.push({ ring: [a.l, b.l, b.r, a.r, a.l], holes: [] }); }
+  const boxed = shapes.map(({ ring, holes = [] }) => ({ ring, holes, west: Math.min(...ring.map(([x]) => x)), east: Math.max(...ring.map(([x]) => x)), north: Math.min(...ring.map(([, z]) => z)), south: Math.max(...ring.map(([, z]) => z)) }));
+  return (x, z) => boxed.some(item => x >= item.west && x <= item.east && z >= item.north && z <= item.south && containsPoint(item, [x, z]));
+}
+
+/** 입구 밖으로 난 길이 있는지 본다. 기록의 외곽은 굴 가운데에서 끝나기도 해서, 길이 닿지 않는 끝에는 입구를 내지 않는다. 조각 밖은 알 수 없으므로 낸다. */
+function roadOutside(data, half) {
+  const onRoad = carriageways(data);
+  return ([left, right]) => {
+    const [a, b] = [left[0], right[0]], [p, q] = [left, right].map(path => evenly(path, 8)[1]), out = [(a[0] + b[0] - p[0] - q[0]) / 2, (a[1] + b[1] - p[1] - q[1]) / 2], long = Math.hypot(...out) || 1;
+    return [4, 10, 18, 26].some(far => [.2, .5, .8].some(t => {
+      const x = a[0] + (b[0] - a[0]) * t + out[0] / long * far, z = a[1] + (b[1] - a[1]) * t + out[1] / long * far;
+      return Math.max(Math.abs(x), Math.abs(z)) > half || onRoad(x, z);
+    }));
+  };
+}
+
+/** 산 터널의 입구: 조각 경계에서 잘리지 않은 끝마다 하나. `left`와 `right`는 입구에서 안으로 들어가는 두 벽이다. */
+export function tunnelMouths(data, half = 480) {
+  if (known.has(data)) return known.get(data);
+  const cut = ([x, z]) => Math.max(Math.abs(x), Math.abs(z)) > half - .5, found = [];
+  let reached;
+  for (const row of recordsOf(data)) {
+    if (row.role !== 'tunnel_area' || coversRoad(row)) continue;
+    const sides = tubeSides(row.ring);
+    const ends = !sides ? [] : [[sides.left, sides.right], [sides.left.toReversed(), sides.right.toReversed()]].filter(([left, right]) => !cut(left[0]) || !cut(right[0]));
+    found.push({ row, sides, ends: ends.map(end => squared(...end)).filter(Boolean).filter(end => (reached ??= roadOutside(data, half))(end)).flatMap(end => tubes(...facing(...end))).map(([left, right]) => ({ left, right, deep: Math.min(mouthDeep, along(left) * .95 / ends.length) })) });
+  }
+  known.set(data, found);
+  return found;
+}
+
+/** 입구 안쪽의 땅을 입구 앞 길 높이로 판 땅. 낮은 땅은 그대로 둔다. `boxes`는 촘촘히 그릴 자리다. */
+export function tunnelCut(data, ground, road = ground) {
+  const cuts = [];
+  for (const { ends } of tunnelMouths(data)) for (const { left, right, deep } of ends) {
+    const [a, b] = [left[0], right[0]], floor = Math.min(road(...a), road(...b)) - .15;
+    const [inner, outer] = [left, right].map(path => evenly(path, Math.max(2, Math.ceil(along(path) / 2))).filter((_, index, all) => index * along(path) / (all.length - 1) <= deep + 2.2));
+    const rows = Math.min(inner.length, outer.length);
+    if (rows < 2) continue;
+    const wide = (p, q) => { const w = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, u = [(q[0] - p[0]) / w * besideCut, (q[1] - p[1]) / w * besideCut]; return [[p[0] - u[0], p[1] - u[1]], [q[0] + u[0], q[1] + u[1]]]; };
+    const pairs = Array.from({ length: rows }, (_, index) => wide(inner[index], outer[index]));
+    // 앞벽 아래로 비탈이 걸치지 않게 입구 앞 2m도 함께 판다.
+    pairs.unshift(pairs[0].map((p, side) => { const q = pairs[1][side], w = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [p[0] + (p[0] - q[0]) / w * 2, p[1] + (p[1] - q[1]) / w * 2]; }));
+    const ring = closed([...pairs.map(pair => pair[0]), ...pairs.map(pair => pair[1]).toReversed()]), xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z);
+    cuts.push({ floor, area: { ring, holes: [] }, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] });
+  }
+  if (!cuts.length) return { surface: ground, boxes: [] };
+  return {
+    boxes: cuts.map(({ box: [west, north, east, south] }) => [west - 3, north - 3, east + 3, south + 3]),
+    surface(x, z) {
+      let y = ground(x, z);
+      for (const { floor, area, box } of cuts) if (y > floor && x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && containsPoint(area, [x, z])) y = floor;
+      return y;
+    },
+  };
+}
+
+/** 산속에 묻힌 구간의 외곽. 입구를 낸 끝은 내벽 깊이만큼 짧다. 이 자리의 도로 포장은 땅 위에 그리지 않는다(tools/geography/tunnel_paving.py). */
+export function tunnelBodies(data) {
+  return tunnelMouths(data).filter(({ sides }) => sides).map(({ row, sides: { left, right }, ends }) => {
+    const count = Math.max(4, Math.ceil(Math.max(along(left), along(right)) / 2)), step = Math.max(along(left), along(right)) / count, [a, b] = [evenly(left, count), evenly(right, count)];
+    const middle = a.map((p, index) => [(p[0] + b[index][0]) / 2, (p[1] + b[index][1]) / 2]), doors = ends.map(end => [(end.left[0][0] + end.right[0][0]) / 2, (end.left[0][1] + end.right[0][1]) / 2]);
+    let from = 0, to = count;
+    for (const [index, door] of doors.entries()) {
+      const near = middle.reduce((best, p, at) => Math.hypot(p[0] - door[0], p[1] - door[1]) < Math.hypot(middle[best][0] - door[0], middle[best][1] - door[1]) ? at : best, 0), deep = Math.ceil(ends[index].deep / step);
+      if (near < count / 2) from = Math.max(from, near + deep); else to = Math.min(to, near - deep);
+    }
+    return to - from < 1 ? undefined : { id: row.id, ring: closed([...a.slice(from, to + 1), ...b.slice(from, to + 1).toReversed()]), doors };
+  }).filter(Boolean);
+}
+
+/** 선분에서 볼록한 네모 안에 든 부분의 처음과 끝(0~1). 닿지 않으면 undefined. */
+function within(a, b, box) {
+  let from = 0, to = 1;
+  const turn = Math.sign(box.reduce((sum, p, index) => { const q = box[(index + 1) % box.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0));
+  for (const [index, p] of box.entries()) {
+    const q = box[(index + 1) % box.length], side = v => turn * ((q[0] - p[0]) * (v[1] - p[1]) - (q[1] - p[1]) * (v[0] - p[0])), [m, n] = [side(a), side(b)];
+    if (m < 0 && n < 0) return undefined;
+    if (m < 0) from = Math.max(from, m / (m - n)); else if (n < 0) to = Math.min(to, m / (m - n));
+  }
+  return from < to ? [from, to] : undefined;
+}
+
+/**
+ * 산 터널이 지나는 조각을 고친다. 묻힌 구간의 포장을 빼고(`paving`: 포장 id마다 남는 외곽), 입구를 가로막는 담·옹벽·난간을 그 자리에서 자른다.
+ * 페이지와 작업 스레드가 고가도로를 넣은 다음 함께 부른다.
+ */
+export function withTunnels(data, paving) {
+  const doors = tunnelMouths(data).flatMap(({ ends }) => ends).map(({ left, right, deep }) => {
+    const [a, b] = [left[0], right[0]], [p, q] = [left, right].map(path => evenly(path, 8)[1]), inward = [(p[0] + q[0] - a[0] - b[0]) / 2, (p[1] + q[1] - a[1] - b[1]) / 2], long = Math.hypot(...inward) || 1;
+    const at = (t, far) => [a[0] + (b[0] - a[0]) * t + inward[0] / long * far, a[1] + (b[1] - a[1]) * t + inward[1] / long * far];
+    return { at, deep, axis: inward.map(v => v / long), box: [at(.04, -8), at(.96, -8), at(.96, deep), at(.04, deep)] };
+  });
+  if (doors.length) data.street.fences = data.street.fences.flatMap(row => {
+    if (!row.path || !/_wall$|^median$|^fence$/u.test(row.role) || row.role === 'city_wall') return [row];
+    const parts = [[]];
+    let cut = false;
+    for (let index = 1; index < row.path.length; index++) {
+      const [a, b] = [row.path[index - 1], row.path[index]], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, at = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      // 길을 따라 선 난간과 담은 그대로 두고, 입구 앞을 비스듬히라도 건너는 것만 자른다.
+      const hits = doors.filter(({ axis }) => Math.abs((b[0] - a[0]) * axis[0] + (b[1] - a[1]) * axis[1]) < long * .8).map(({ box }) => within(a, b, box)).filter(Boolean);
+      if (!parts.at(-1).length) parts.at(-1).push(a);
+      let done = 0;
+      for (const [from, to] of hits.sort((m, n) => m[0] - n[0])) {
+        if (to <= done) continue;
+        cut = true;
+        if (from > done) parts.at(-1).push(at(from));
+        if (from >= done) parts.push([]);
+        done = to;
+        parts[parts.length - 1] = to < 1 ? [at(to)] : [];
+      }
+      if (parts.at(-1).length) parts.at(-1).push(b);
+    }
+    return cut ? parts.filter(path => path.length > 1 && along(path) > .3).map(path => ({ ...row, path })) : [row];
+  });
+  // 기록의 포장은 입구 앞에서 보도나 풀밭으로 끊기기도 한다. 길이 시작되는 곳까지 굴의 폭으로 잇는다.
+  const onRoad = doors.length ? carriageways(data) : undefined, joins = doors.map(({ at, deep }, index) => {
+    let far = 1;
+    while (far < 30 && !onRoad(...at(.5, -far))) far++;
+    const ring = closed([at(.03, -far - 1), at(.97, -far - 1), at(.97, deep + 1), at(.03, deep + 1)]);
+    return { id: 'tunnel/door/' + index, source: 'street_objects', role: 'road_surface', door: true, name: null, ring, holes: [], point: at(.5, 0) };
+  });
+  if (paving) data.street.roadSurfaces = data.street.roadSurfaces.flatMap(item => paving[item.id] ? paving[item.id].map((part, index) => ({ ...item, ...part, id: item.id + '~' + index })) : [item]);
+  if (joins.length) data.street.roadSurfaces = [...data.street.roadSurfaces, ...joins];
+  return data;
+}

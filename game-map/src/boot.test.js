@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { mountBoot } from './boot.js';
+import { coverLoading, mountBoot } from './boot.js';
 import { prepareAmbience } from './sound/ambience-synth.js';
 
 function fixture(t, still = false) {
@@ -112,4 +112,23 @@ test('첫 입력으로 소리를 내기 전에 바람의 표본을 만들고 다
   assert.ok(first.data.some(sample => sample !== 0));
   assert.equal(prepareAmbience(), first);
   assert.equal(created, 1);
+});
+
+test('모드를 새로 여는 동안 같은 로딩 막으로 덮고 닫으면 걷는다', t => {
+  const phase = {}, tags = new Set(), calls = [];
+  const copy = {
+    querySelector: name => name === '.boot-phase' ? phase : { remove: () => calls.push(name) },
+    setAttribute: name => tags.add(name), remove: () => calls.push('screen'),
+  };
+  let template;
+  globalThis.document = { body: { dataset: {}, append: node => calls.push(node === copy) }, getElementById: id => id === 'boot-template' ? template : null };
+  t.after(() => { delete globalThis.document; });
+  assert.equal(coverLoading(true), undefined);
+  template = { content: { firstElementChild: { cloneNode: () => copy } } };
+  const cover = coverLoading(true);
+  assert.match(phase.textContent, /전투/);
+  assert.ok(tags.has('data-loading') && 'boot' in document.body.dataset);
+  cover.close();
+  assert.deepEqual(calls, ['#boot-poster', true, 'screen']);
+  assert.ok(!('boot' in document.body.dataset));
 });

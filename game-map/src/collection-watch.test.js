@@ -67,3 +67,12 @@ test('배열을 잡지 못하거나 지도를 닫으면 멈춘다', () => {
   assert.equal(closed.sizes.length, 0);
   assert.doesNotThrow(() => { const none = collectionWatch({ Registry: null }); none.left(); none.advance(0); });
 });
+
+test('로딩 끝에서는 전체 수거를 한 번 불러내고 끝날 때까지만 기다린다', async () => {
+  const { watch, sizes, whole } = world({ most: 9 });
+  let frames = 0;
+  await watch.whole(async () => { if (++frames === 2) whole(); });
+  assert.deepEqual([frames, sizes.length, watch.counts.whole], [2, 2, 1]);
+  await watch.whole(async () => { frames++; }, 4);
+  assert.equal(frames, 6, '수거가 오지 않으면 정한 프레임 뒤에 연다');
+});

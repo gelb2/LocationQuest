@@ -105,5 +105,7 @@ export class BufferPool {
 }
 
 const MB = 2 ** 20;
-/** 이 스레드의 지도 버퍼 풀. 명소 모형 묶음은 중간값 4MB, 열에 아홉이 13MB 안이다. 32MB를 넘는 것은 돌아오는 즉시 비운다. */
-export const mapBuffers = new BufferPool({ limit: 48 * MB, largest: 32 * MB, surplus: 32 * MB });
+/** 이 스레드의 지도 버퍼 풀. 명소 모형 묶음은 중간값 4MB, 열에 아홉이 13MB 안이다. 32MB를 넘는 것은 돌아오는 즉시 비운다.
+ * 터치 기기는 탭이 쓸 수 있는 메모리가 작아 4분의 1만 쌓아 둔다. */
+const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
+export const mapBuffers = new BufferPool({ limit: (touch ? 12 : 48) * MB, largest: 32 * MB, surplus: (touch ? 8 : 32) * MB });
