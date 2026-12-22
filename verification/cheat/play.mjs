@@ -9,7 +9,7 @@ import { takeSlot } from '../../game-map/tools/capture-slot.mjs';
 import { nativeFrame } from './native-frame.mjs';
 import { plan } from './scenarios.mjs';
 import { extraLoops } from './argos-loop.mjs';
-import { routeMemory } from './route-memory.mjs';
+import { judgeMemory, routeMemory } from './route-memory.mjs';
 import { macMonitor } from '../web-instruments/system.mjs';
 
 const [address, out, engine, ...selection] = process.argv.slice(2);
@@ -55,7 +55,7 @@ try {
     row.status = 'running';
     save();
     console.log(engine, row.id, row.title);
-    let context, page, memory;
+    let context, page, memory, memorySamples;
     const error = e => {
       if (row.status === 'passed') row.status = 'failed';
       if (row.errors.length < 25) { row.errors.push(String(e).slice(0, 700)); save(); }
@@ -103,7 +103,11 @@ try {
         row.memoryFile = engine + '-' + row.id + '-memory.ndjson';
         const path = join(out, row.memoryFile);
         writeFileSync(path, '', { flag: 'wx' });
-        memory = routeMemory(monitor, sample => appendFileSync(path, JSON.stringify(sample) + '\n'));
+        memorySamples = [];
+        memory = routeMemory(monitor, sample => {
+          memorySamples.push({ game: sample.game && { driven: sample.game.driven }, pids: sample.pids });
+          appendFileSync(path, JSON.stringify(sample) + '\n');
+        });
         memory.start();
         save();
       }
@@ -114,6 +118,10 @@ try {
       if (page && !page.isClosed()) await capture('failure').catch(error);
     } finally {
       await memory?.stop().catch(error);
+      if (memorySamples && !row.errors.length) {
+        row.memory = judgeMemory(memorySamples);
+        row.memory.problems.forEach(problem => error(problem));
+      }
       await context?.close().catch(error);
       row.wallMs = Date.now() - began;
       row.status = row.errors.length ? 'failed' : 'passed';

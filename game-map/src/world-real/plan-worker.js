@@ -7,13 +7,16 @@ import { withViaducts } from '../mapped/viaducts.js';
 import { withHalls } from '../mapped/halls.js';
 import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 import { woodland } from '../mapped/woodland.js';
 import { applyBuildingSettings, markRidges } from '../mapped/building-settings.js';
 import { prepareNamsanBuildings } from './buildings.js';
 import { shapeBuffers, tileShapes } from './tile-shapes.js';
 
 let region;
-onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned } }) => {
+onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, spare } }) => {
+  // 페이지에서 다 쓴 배열이 다음 조각의 요청과 함께 돌아온다.
+  spare?.forEach(buffer => mapBuffers.give(buffer));
   try {
     if (scene) region = scene;
     let data, shapes;
@@ -22,7 +25,7 @@ onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds,
       // 칸이 이 작업자에게 양도한 조각만 해당한다. 다시 쓰는 구역 원본(region)은 그대로 둔다.
       const layers = Object.fromEntries(Object.entries(tile.layers).map(([name, bytes]) => {
         const { data } = readJson(bytes);
-        bytes.buffer.transfer?.(0);
+        mapBuffers.give(bytes.buffer);
         return [name, data];
       }));
       // The wide water is settled as the page settles it, so the ground's water mask meets the water.
@@ -44,7 +47,7 @@ onmessage = ({ data: { id, scene, ring, tile, landmarks, width, streets, bounds,
     const picture = plan.transferToImageBitmap();
     // The plan works the woodland out anyway. The page plants its trees from the same list.
     const buffers = [...new Set([pixels.buffer, built.buffer, ...(shapes ? shapeBuffers(shapes) : [])])];
-    postMessage({ id, pixels, built, plan: picture, woods: woodland(data), shapes, buffers }, [...buffers, picture]);
+    postMessage({ id, pixels, built, plan: picture, woods: woodland(data), shapes, buffers, pool: mapBuffers.counts() }, [...buffers, picture]);
   } catch (error) {
     postMessage({ id, error: String(error?.message ?? error) });
   }

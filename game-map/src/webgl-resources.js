@@ -1,4 +1,6 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { mapBuffers } from './mapped/buffer-pool.js';
+
 // 건물 가림과 합친 전차의 재질·그림자 값은 한 면의 세 정점에서 같다.
 // Metal에서 마지막 정점의 값을 읽기 위해 매번 임시 인덱스를 만드는 일을 피한다.
 export function useFirstVertex(gl) {
@@ -72,13 +74,19 @@ export function sceneResources(scene) {
 }
 
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-function dropArray() { this.array = null; }
+function dropArray() {
+  mapBuffers.recycle(this.array);
+  this.array = null;
+}
 
 function dropPicture(texture) {
   const { image } = texture;
   if (!image) return;
   // A texture still waiting for its picture keeps asking.
-  if (image.data) image.data = null;
+  if (image.data) {
+    mapBuffers.recycle(image.data);
+    image.data = null;
+  }
   // A compressed texture's bytes are in its mipmaps.
   else if (texture.isCompressedTexture && texture.mipmaps?.length) texture.mipmaps = [];
   else if (typeof image.close === 'function') image.close();

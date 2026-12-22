@@ -1,44 +1,39 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { openModels } from './factory/baked.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 
-// settings.meshes(id)가 해당 조각에만 준 묶음이다. 모형 하나를 다시 풀어도
-// 다른 모형과 원본은 그대로여야 하므로, 반납 시점은 조각을 닫을 때다.
+// settings.meshes(id)가 해당 조각에만 준 묶음이다. 풀면 135MB에 이르는 조각도 있어, 쓸 모형을 다 꺼내면 close로 바로 돌려준다.
+// 꺼낸 모형의 배열은 파괴할 때 자를 원본이므로 조각을 닫을 때 돌아온다.
 export function openTileModels(tile, bytes) {
   if (!bytes) return;
   const source = bytes.buffer;
   if (tile.controller.signal.aborted) {
-    source.transfer?.(0);
+    mapBuffers.give(source);
     return;
   }
-  const buffers = typeof WeakRef === 'function' && source.transfer ? [] : null;
-  let find;
-  tile.lifetime.push(() => {
+  const buffers = [];
+  let find = openModels(bytes);
+  function close() {
     find = undefined;
-    if (source.byteLength) source.transfer?.(0);
-    if (!buffers) return;
-    for (const ref of buffers) {
-      const buffer = ref.deref();
-      if (buffer?.byteLength) buffer.transfer(0);
-    }
+    mapBuffers.give(source);
+  }
+  tile.lifetime.push(() => {
+    close();
+    for (const buffer of buffers) mapBuffers.give(buffer);
     buffers.length = 0;
   });
-  find = openModels(bytes);
-  return (key, sign) => {
+  const lookup = (key, sign) => {
     const open = find?.(key, sign);
     if (!open) return;
     return () => {
       if (!find) return;
       const model = open();
-      // openModels는 속성마다 독립 배열을 만든다. GPU 업로드로 먼저
-      // 놓은 배열을 붙잡거나, 다른 건물과 공유하는 재질을 여기서 닫지 않는다.
-      if (buffers) for (const shape of [model.parts, model.wall]) {
-        if (!shape) continue;
-        for (const attribute of [...Object.values(shape.attributes), shape.index]) {
-          const buffer = attribute?.array?.buffer;
-          if (buffer?.byteLength >= 16384) buffers.push(new WeakRef(buffer));
-        }
+      // openModels는 속성마다 독립 배열을 만든다. GPU에 올린 뒤 놓은 배열은 그때 이미 풀로 돌아간다.
+      for (const shape of [model.parts, model.wall]) {
+        if (shape) for (const attribute of [...Object.values(shape.attributes), shape.index]) if (attribute?.array) buffers.push(attribute.array.buffer);
       }
       return model;
     };
   };
+  return Object.assign(lookup, { close });
 }

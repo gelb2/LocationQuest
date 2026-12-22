@@ -30,6 +30,7 @@ import { prepareNamsanBuildings } from './buildings.js';
 import { buildingSettingsSteps, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles } from '../mapped/building-settings.js';
 import { signOf } from './factory/baked.js';
 import { openTileModels } from './tile-models.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 import { facadeLibrary, partsModel, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
 import { tileGrounds } from './tile-grounds.js';
@@ -437,6 +438,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     props.remove(tile);
     roofs?.remove(tile);
     tile.controller.abort();
+    for (const packed of tile.packedLayers?.values() ?? []) mapBuffers.recycle(packed);
     tile.packedLayers?.clear();
     settings.release(tile.id);
     flightCellsDirty = true;
@@ -527,6 +529,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           }
           if (performance.now() - since > 8) { await new Promise(resolve => setTimeout(resolve, 0)); since = performance.now(); }
         }
+        ready?.close();
       })();
       if (tile.state === 'gone') return;
     }

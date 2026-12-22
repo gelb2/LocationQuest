@@ -1,5 +1,6 @@
 // 정본: [수집부터 장면까지](../../../design/TERRAIN-DATA-CANON.md#수집부터-장면까지)
 import { layerNames, validateManifest, validateScene } from './contract.js';
+import { mapBuffers } from './buffer-pool.js';
 import { withHalls } from './halls.js';
 import { sha256 as portableHash } from '@noble/hashes/sha2.js';
 
@@ -24,12 +25,28 @@ export async function fetchChecked(url, fetcher, signal, max) {
   } finally {
     reader.releaseLock();
   }
-  const bytes = new Uint8Array(size);
+  const bytes = mapBuffers.array(Uint8Array, size);
   let offset = 0;
   for (const chunk of chunks) {
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
+  return bytes;
+}
+
+/** gzip을 풀어 지도 버퍼 풀의 배열에 바로 쓴다. 푼 크기는 gzip의 마지막 네 바이트에 있다. */
+export async function inflate(packed) {
+  const size = new DataView(packed.buffer, packed.byteOffset + packed.byteLength - 4, 4).getUint32(0, true);
+  const bytes = mapBuffers.array(Uint8Array, size), reader = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+  let offset = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (offset + value.byteLength > size) { await reader.cancel(); throw new Error('지도 자료의 압축 크기가 다릅니다.'); }
+    bytes.set(value, offset);
+    offset += value.byteLength;
+  }
+  if (offset !== size) throw new Error('지도 자료의 압축 크기가 다릅니다.');
   return bytes;
 }
 
@@ -50,9 +67,10 @@ export async function fetchLayer(url, fetcher, signal, max, packedLayers) {
     });
     // A server that unpacks on its way leaves the plain bytes.
     if (packed?.[0] === 0x1f && packed[1] === 0x8b) {
-      const bytes = new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const bytes = await inflate(packed);
       // Keep the fetched bytes when the worker takes ownership of the decoded buffer.
-      packedLayers?.set(url, packed);
+      if (packedLayers) packedLayers.set(url, packed);
+      else mapBuffers.recycle(packed);
       return bytes;
     }
     if (packed) {

@@ -65,3 +65,20 @@ export function routeMemory(monitor, write, now = Date.now) {
     },
   };
 }
+
+// 데스크톱 주행의 상한. 한 번 튀는 표본이 아니라 달리는 동안 계속 늘어나는 것을 잡는다.
+export const memoryLimits = { webPeakMiB: 4096, webGrowthMiB: 768 };
+
+/** 출발한 뒤의 표본만 본다. 앞 4분의 1과 뒤 4분의 1의 중앙값 차이가 증가량이다. */
+export function judgeMemory(samples, limits = memoryLimits) {
+  const web = samples.filter(row => row.game?.driven > 0 && row.pids)
+    .map(row => Math.max(0, ...row.pids.filter(pid => pid.role === 'web').map(pid => pid.footprintBytes ?? 0)) / 2 ** 20)
+    .filter(Boolean);
+  if (web.length < 8) return { samples: web.length, problems: ['주행 중 메모리 표본이 8개보다 적습니다.'] };
+  const middle = list => list.toSorted((a, b) => a - b)[list.length >> 1], part = web.length >> 2;
+  const peakMiB = Math.round(Math.max(...web)), growthMiB = Math.round(middle(web.slice(-part)) - middle(web.slice(0, part)));
+  const problems = [];
+  if (peakMiB > limits.webPeakMiB) problems.push(`페이지 메모리 최고 ${peakMiB}MiB · 상한 ${limits.webPeakMiB}MiB`);
+  if (growthMiB > limits.webGrowthMiB) problems.push(`주행 중 페이지 메모리 증가 ${growthMiB}MiB · 상한 ${limits.webGrowthMiB}MiB`);
+  return { samples: web.length, peakMiB, growthMiB, problems };
+}

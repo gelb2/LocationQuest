@@ -13,9 +13,15 @@ export function publishedBuildingTiles(city, index, editor) {
 async function unpacked(response) {
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;
-  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const plain = await inflate(bytes);
+  mapBuffers.give(bytes.buffer);
+  return plain;
 }
-const readBody = async response => JSON.parse(new TextDecoder().decode(await unpacked(response)));
+async function readBody(response) {
+  const bytes = await unpacked(response), body = JSON.parse(new TextDecoder().decode(bytes));
+  mapBuffers.give(bytes.buffer);
+  return body;
+}
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const hasFile = (list, id) => typeof list?.tiles[id] === 'string' && list.tiles[id].length > 0;
@@ -166,7 +172,8 @@ export function emptySettings() {
   return { revision: 0, has: false, from: null, release() {}, meshes: () => Promise.resolve(null), tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
 }
 
-import { beforeMapRetry } from './load-scene.js';
+import { mapBuffers } from './buffer-pool.js';
+import { beforeMapRetry, inflate } from './load-scene.js';
 import { gable } from '../world-real/residential-roofs.js';
 import { tiledRoof } from '../world-real/buildings.js';
 
