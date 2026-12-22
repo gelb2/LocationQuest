@@ -27,9 +27,10 @@ test('차체 앞 좌우 100도에서 가까운 표적을 잡고 직접 조종할
   assert.equal(choose(targetLock(), list, null, false, 'both', Math.PI), behind);
 });
 
-test('앞에 쏠 적이 없을 때만 60m 안까지 따라붙은 뒤쪽 적을 쏘고 앞에 적이 서면 돌아온다', () => {
+test('앞에 쏠 적이 없을 때 거리에 상관없이 뒤쪽 적을 쏘고 앞에 적이 서면 돌아온다', () => {
   const lock = targetLock(), close = enemy(1, 0, -50), far = enemy(2, 0, -70), ahead = enemy(3, 0, 120);
-  assert.equal(choose(lock, [far]), null);
+  assert.equal(choose(lock, [far]), far);
+  lock.reset();
   assert.equal(choose(lock, [far, close]), close);
   assert.equal(choose(lock, [far, close], close), close);
   assert.equal(choose(lock, [far, close, ahead], close), ahead);
@@ -45,9 +46,11 @@ test('가림과 더 가까운 적에 관계없이 표적을 유지하고 유효 
   ground.root.visible = false;
   assert.equal(choose(lock, [ground, air], ground), air);
   ground.root.visible = true; ground.root.position.z = -200;
-  assert.equal(choose(lock, [ground, air], ground), air);
+  assert.equal(choose(lock, [ground, air], air), air, '앞의 적을 두고 뒤로 넘어가지 않는다');
   air.alive = false;
-  assert.equal(choose(lock, [ground, air], air), null);
+  assert.equal(choose(lock, [ground, air], air), ground);
+  ground.alive = false;
+  assert.equal(choose(lock, [ground, air], ground), null);
 });
 
 test('거리가 같으면 ID 순서로 넘기고 마지막에서 처음으로 돌아온다', () => {
