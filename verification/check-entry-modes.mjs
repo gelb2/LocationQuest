@@ -261,7 +261,7 @@ try {
     await capture(page, '코스진행');
     mission = false;
 
-    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } }));
     await cdp.send('Network.clearBrowserCache');
     await page.goto(origin + map('city=gwangju&view=2d&light=day&debug=1'), { waitUntil: 'domcontentloaded' });
     await ready(page, '2d');
@@ -370,7 +370,7 @@ try {
     await timing(page, true);
     assert.equal(await page.evaluate(() => window.modeDuration), 300);
     report.reducedMotionMs = 300;
-    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } }));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
     await gate(page, true);

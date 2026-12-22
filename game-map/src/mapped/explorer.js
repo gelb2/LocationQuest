@@ -93,6 +93,7 @@ export function startMappedExplorer(configuration, boot) {
     switcher.hidden=false;
     switcher.onclick=()=>!battle&&city.id==='seoul'?planBattle():changeMode(!battle);
   }
+  let battleBroken=false;
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   const visits=modeHistory(()=>switching||planning||loading==='3d',restoreAddress,error=>console.error(error));
   window.addEventListener('pagehide',event=>{
@@ -525,6 +526,9 @@ export function startMappedExplorer(configuration, boot) {
       if(boot?.choice)queueMicrotask(()=>acceptBoot(boot.choice));
       if(candidate.flyingOver)await boot.ready(candidate);
       if(stale())return;
+      // '처음부터'는 방문 기록을 지우므로 한 번만 따른다. 나중에 새로 고치면 이어서 연다.
+      if(battle&&history.state?.argosOperation?.fresh)
+        history.replaceState({...history.state,argosOperation:{...history.state.argosOperation,fresh:false}},'');
       if(resumed&&(history.state?.mapRecovery||history.state?.argosCheckpoint)){
         const {mapRecovery,argosCheckpoint,...state}=history.state;
         history.replaceState(state,'');
@@ -686,13 +690,19 @@ export function startMappedExplorer(configuration, boot) {
         const {grid}=await indexed, [x,z]=operation.origin.at;
         center=centerOf([127,38],[x+grid.west-200000,z+600000-grid.north]);
       }
+      if(next&&battleBroken){
+        // 전차 부품은 한 번만 합칠 수 있고, 받지 못한 모듈도 이 페이지에서는 다시 받지 않는다. 고른 작전을 들고 새로 연다.
+        history.pushState(operation?{argosOperation:operation}:null,'',location.pathname+mapModeAddress(location.search,city.id,region.id,true,center));
+        location.reload();
+        return;
+      }
       if(next&&!renderer?.tiled){
         const first=renderer;
         await choose('3d',Boolean(first),center);
         if(!renderer?.tiled)throw new Error('3D 지도를 열지 못했습니다.');
       }
       const dest=center&&tileFrame(tileIndex,opened).point(center[1],center[0]);
-      if(next)await renderer.stageBattle(dest,progress,operation);
+      await (next?renderer.stageBattle(dest,progress,operation):renderer.stageExplore(progress));
       const nextAddress=mapModeAddress(location.search,city.id,region.id,next,center);
       await fade(()=>source?.snapshot()??(fromBoot?element('boot-poster').querySelector('img'):undefined),!fromBoot&&dayTimeOf(clock)==='night',seconds=>{
         renderer.mix(next,seconds);
@@ -713,6 +723,7 @@ export function startMappedExplorer(configuration, boot) {
         if(!fromHistory&&!visits.pending)history.pushState(operation?{argosOperation:{...operation,fresh:false}}:null,'',location.pathname+nextAddress);
       },fromBoot);
     }catch(error){
+      battleBroken||=next;
       if(previousView){
         dispose(renderer);
         host.querySelector('.mode-staged')?.remove();
@@ -721,7 +732,7 @@ export function startMappedExplorer(configuration, boot) {
         modeForControls(mode);
       }
       if(fromBoot){boot.choice=undefined;boot.descending(false);renderer?.resumeFlight?.();}
-      if(!fromBoot){status.textContent='전투 화면을 열 수 없습니다.';chrome.open(true);}
+      if(!fromBoot){status.textContent=next?'전투 화면을 열 수 없습니다.':'탐색 지도를 열지 못했습니다. 다시 누르세요.';chrome.open(true);}
       console.error(error);
     }finally{
       progress(0);

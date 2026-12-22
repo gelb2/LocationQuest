@@ -136,6 +136,8 @@ export function cameraOcclusion(ground, shells = new Set()) {
       if (!object.isMesh) return;
       const house = id ?? object.userData.house;
       const foundation = object.userData.part === 'foundation' || object.name === 'Building foundations';
+      // 명소와 한옥 모형은 무너질 때 같은 재질로 잘린다. 그때 셰이더를 새로 엮지 않도록 들어올 때 고친다.
+      if (object.geometry.userData.whole) for (const material of [object.material].flat()) if (material !== ground) patch(material);
       let covered = false;
       for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
         if (!material || material.isShaderMaterial || (material === ground ? !foundation && house === undefined

@@ -11,7 +11,7 @@ import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings 
 import { spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
 import { enemies, hpBgMat } from './assets.js';
 import { buildUnit } from './factory/unit.js';
-import { specOf } from './units/index.js';
+import { flyingSize, specOf } from './units/index.js';
 // 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
 const _tmpDropPos = new THREE.Vector3(), _tmpOffset = new THREE.Vector3();
 const _tmpDropVel = new THREE.Vector3(), _tmpPosition = new THREE.Vector3();
@@ -51,6 +51,8 @@ export function buildFighterJetMesh(tier = 0, spec = specOf('jet')) {
   fill.position.z = 0.02;
   hpGroup.add(fill);
   root.add(hpGroup);
+  root.scale.setScalar(flyingSize.jet);
+  hpGroup.scale.setScalar(1 / flyingSize.jet);
 
   return { root, bodyPivot, hpGroup, fill, fillMat, barW, abCones, pylonBombs, leadingEdges: unit.leadingEdges, shadowMesh: shGrp, spec };
 }
@@ -89,7 +91,7 @@ function placeJetShadow(e, yaw) {
   const { x, y, z } = e.root.position;
   const sx = x + e.jetDir.x * 10, sz = z + e.jetDir.z * 10;
   const ground = sampleTerrainHeight(sx, sz);
-  const scale = THREE.MathUtils.clamp(1.65 - (y - ground) / 170, .75, 1.55);
+  const scale = flyingSize.jet * THREE.MathUtils.clamp(1.65 - (y - ground) / 170, .75, 1.55);
   e.shadowMesh.position.set(sx, ground + .26, sz);
   e.shadowMesh.rotation.y = yaw ?? Math.atan2(e.jetDir.x, e.jetDir.z);
   e.shadowMesh.scale.set(scale, 1, scale);
@@ -163,8 +165,8 @@ export function spawnFighterJetSortie(initialDelay = 0, arrival) {
   e.stationary = true;
   e.hp = 75;
   e.maxHp = 75;
-  e.radius = 6.4;
-  e.aimY = 0.4;
+  e.radius = 6.4 * flyingSize.jet;
+  e.aimY = 0.4 * flyingSize.jet;
   e.barW = jm.barW;
   e.spec = jm.spec;
   e.root = jm.root;
@@ -314,7 +316,8 @@ export function updateJetEnemy(e, dt) {
   if (e.jetVaporCd <= 0 && p > -120 && p < 140) {
     e.jetVaporCd = e.jetPhase === 'pullup' ? 0.025 : 0.055;
     const rightX = -e.jetDir.z, rightZ = e.jetDir.x;
-    [-6.4, 6.4].forEach(span => {
+    for (const side of [-1, 1]) {
+      const span = side * 6.4 * flyingSize.jet;
       spawnSprite({
         pos: _tmpParticlePos.set(wx + rightX * span, wy, wz + rightZ * span),
         vel: _tmpParticleVel.set((Math.random() - 0.5) * 0.8, 0.3, (Math.random() - 0.5) * 0.8),
@@ -322,7 +325,7 @@ export function updateJetEnemy(e, dt) {
         life: e.jetPhase === 'pullup' ? 0.85 : 0.48,
         drag: 0.96, grav: 0.05, opacity: e.jetPhase === 'pullup' ? 0.42 : 0.22, useCloud: true
       });
-    });
+    }
   }
 
   // Exit offscreen -> enter loiter cooldown before next sortie

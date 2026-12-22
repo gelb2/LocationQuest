@@ -196,7 +196,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   let last, held = false, shade = false, shaded = 0;
-  const battleOnly = [tankRoot, enemyGroup, fcsLinesGroup, dust.mesh, dust.grit, flames.mesh, shades.mesh, sprites.mesh, ford.mesh];
+  // 켜 둔 조명이 하나라도 남으면 탐색 지도의 셰이더를 모두 새로 엮는다. 준비 그림은 모아 둔 조명을 그대로 쓰므로 조명이 아니라 묶음을 켜고 끈다.
+  const enemyLights = new THREE.Group();
+  scene.draw(enemyLights);
+  enemyLights.add(enemySharedMuzzleLight);
+  const battleOnly = [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, dust.mesh, dust.grit, flames.mesh, shades.mesh, sprites.mesh, ford.mesh];
   const heading = new THREE.Vector3(), _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
@@ -351,14 +355,14 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       unitScale = height * camera.projectionMatrix.elements[5] * .5;
     },
     position,
-    previewLights(on) { tankRoot.visible = on; },
+    previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
       return { at: this.point, yaw: tankRoot.rotation.y, wave: field.waves.number,
         seed: field.seed, navigation: navigation.checkpoint?.() };
     },
     activate() {
-      for (const object of [tankRoot, enemyGroup, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
+      for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
       paused = false;
       last = undefined;
       hud.show();
