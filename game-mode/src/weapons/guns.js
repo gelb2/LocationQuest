@@ -297,7 +297,7 @@ export function fireSalvo() {
   for (let i = 0; i < 3; i++) after(i * 220, fireMainBarrel, i);
 }
 
-// Turret-integrated 4-cell Side Missile Pod (independent Q trigger, 4-charge continuous gauge, forward 70% arc homing)
+// Turret-integrated 4-cell Side Missile Pod (independent Q trigger, 4-charge continuous gauge, forward 70% arc first, then all round)
 export const POD_MAX_GAUGE = 4.0;
 export const POD_RECHARGE_RATE = 0.36; // ~2.78s per 1 missile recharge
 let podMissileGauge = 4.0;
@@ -346,7 +346,7 @@ function pickPodMissileTarget(turretPos, turretFwd) {
       targetCounts.set(pr.homingTarget.id, (targetCounts.get(pr.homingTarget.id) || 0) + 1);
     }
   }
-  let best = null, bestScore = -1e9;
+  let best = null, bestAhead = false, bestScore = -1e9;
   for (let i = 0; i < late.enemies.length; i++) {
     const en = late.enemies[i];
     if (!en.alive || !en.root.visible) continue;
@@ -359,11 +359,12 @@ function pickPodMissileTarget(turretPos, turretFwd) {
     const maxR = en.isJet ? 225 : 165;
     if (dist < 8 || dist > maxR) continue;
     const dot = (dx * fwdXZ.x + dz * fwdXZ.y) / dist;
-    if (dot < 0.454) continue; // Outside forward 70% homing arc
+    const ahead = dot >= 0.454; // 정면 70% 안의 적을 먼저 고르고, 없을 때만 옆과 뒤를 고른다
+    if (bestAhead && !ahead) continue;
     const already = targetCounts.get(en.id) || 0;
     const kindBonus = en.isJet ? 1.85 : (en.kind === 'heavy' ? 1.25 : (en.kind === 'air' ? 1.2 : 1.0));
-    const score = (dot * 2.2 + (1 - dist / maxR) * 1.4) * kindBonus - already * 0.85;
-    if (score > bestScore) { bestScore = score; best = en; }
+    const score = (Math.max(0, dot) * 2.2 + (1 - dist / maxR) * 1.4) * kindBonus - already * 0.85;
+    if (ahead && !bestAhead || score > bestScore) { bestAhead = ahead; bestScore = score; best = en; }
   }
   return best;
 }

@@ -239,6 +239,36 @@ function inFront(enemy, sin, cos) {
   return dx * sin + dz * cos >= frontArc * Math.hypot(dx, dz);
 }
 
+/** 다른 부포가 겨누고 있는 적. */
+function heldByOther(enemy, turretKey) {
+  for (let i = 0; i < weaponModules.length; i++) {
+    const data = weaponModules[i].userData;
+    if (data.id !== turretKey && data.target === enemy) return true;
+  }
+  return false;
+}
+
+// 부포가 고르는 차례: 안 잡힌 앞 0, 안 잡힌 뒤 1, 잡힌 앞 2, 잡힌 뒤 3.
+function turretRank(enemy, turretKey, claims, sin, cos) {
+  return (claims > 0 || heldByOther(enemy, turretKey) ? 2 : 0) + (inFront(enemy, sin, cos) ? 0 : 1);
+}
+
+function engageable(enemy, roeMode, originWorld, spec) {
+  if (!enemy.alive || !enemy.root.visible || !matchesTargetMode(roeMode, enemy)) return false;
+  const d = originWorld.distanceTo(enemy.root.position);
+  return d >= spec.minRange && d <= spec.maxRange && (!field.ready || field.sees(enemy)); // 건물에 가린 적은 겨누지 않는다
+}
+
+/** 지금 겨누는 적보다 앞선 차례의 안 잡힌 적이 있는지. */
+function freeBefore(rank, turretKey, roeMode, originWorld, spec, claimedCounts, sin, cos) {
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    const other = turretRank(e, turretKey, claimedCounts.get(e.id) || 0, sin, cos);
+    if (other < 2 && other < rank && engageable(e, roeMode, originWorld, spec)) return true;
+  }
+  return false;
+}
+
 const fireControl = { origin: null, time: 0, min: 0, max: 0, pitchBlocked: false };
 export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts, pitchBlocked = false) {
   const spec = FCS_SPECS[turretKey];
@@ -257,25 +287,23 @@ export function pickTargetForTurret(turretKey, originWorld, currentTarget, claim
   }
   const forward = field.ready && !field.driven() && field.navigation?.stops.length;
   const yaw = forward ? field.travelYaw() : 0, sin = Math.sin(yaw), cos = Math.cos(yaw);
-  if (currentTarget && (!forward || inFront(currentTarget, sin, cos)) && currentTarget.alive && currentTarget.root.visible && (!field.ready || field.sees(currentTarget)) && matchesTargetMode(roeMode, currentTarget)) {
-    const d = originWorld.distanceTo(currentTarget.root.position);
-    if (d >= spec.minRange && d <= spec.maxRange) {
-      claimedCounts.set(currentTarget.id, (claimedCounts.get(currentTarget.id) || 0) + 1);
+  if (currentTarget && engageable(currentTarget, roeMode, originWorld, spec)) {
+    const claims = claimedCounts.get(currentTarget.id) || 0;
+    const rank = forward ? turretRank(currentTarget, turretKey, claims, sin, cos) : 0;
+    if (!rank || !freeBefore(rank, turretKey, roeMode, originWorld, spec, claimedCounts, sin, cos)) {
+      claimedCounts.set(currentTarget.id, claims + 1);
       return currentTarget;
     }
   }
-  let best = null, bestScore = -1e9;
+  let best = null, bestRank = 4, bestScore = -1e9;
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
-    if (!e.alive || !e.root.visible || forward && !inFront(e, sin, cos)) continue;
-    if (!matchesTargetMode(roeMode, e)) continue;
-    if (field.ready && !field.sees(e)) continue; // 건물에 가린 적은 겨누지 않는다
-    const d = originWorld.distanceTo(e.root.position);
-    if (d < spec.minRange || d > spec.maxRange) continue;
+    if (!engageable(e, roeMode, originWorld, spec)) continue;
     const claims = claimedCounts.get(e.id) || 0;
+    const rank = forward ? turretRank(e, turretKey, claims, sin, cos) : 0;
     const affinity = (spec.prefer[e.kind] || 1.0) * (e.isJet && (turretKey === 'kashtan' || turretKey === 'cram') ? 1.55 : 1.0);
-    const score = affinity * 100 - d * 0.32 - claims * 220;
-    if (score > bestScore) { bestScore = score; best = e; }
+    const score = affinity * 100 - originWorld.distanceTo(e.root.position) * 0.32 - claims * 220;
+    if (rank < bestRank || rank === bestRank && score > bestScore) { bestRank = rank; bestScore = score; best = e; }
   }
   if (best) claimedCounts.set(best.id, (claimedCounts.get(best.id) || 0) + 1);
   return best;

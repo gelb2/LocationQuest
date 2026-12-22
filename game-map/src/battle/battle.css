@@ -192,6 +192,22 @@ body:has(#map-sound[open]) #battle-command { opacity: 0; }
   position: absolute; top: 60%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap;
 }
 .command-title { color: #ffc084; text-shadow: 0 1px 3px #000; }
+/* 멈춤 화면은 바깥을 눌러도 이어지지 않는다. 멈춤 제목은 위 칸 위에, 소리 단추는 가운데에 둔다. */
+#battle-command[data-paused] { pointer-events: auto; background: #0009; }
+#battle-command[data-paused] .command-title { margin-top: calc(-1 * var(--command-y) - 48px); font-size: 1.3em; }
+#battle-hud:has(#battle-command[data-paused]) #battle-display { z-index: 6; }
+#battle-hud:has(#battle-command[data-paused]) :is(#battle-map > button, #battle-records) { pointer-events: none; }
+#battle-pause {
+  order: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
+  margin-block: -10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-shadow: inherit;
+  pointer-events: auto; touch-action: manipulation; cursor: pointer;
+}
+#battle-pause b { font-weight: inherit; }
+#battle-pause:is(:hover, :focus-visible) { color: var(--battle-orange); }
+body[data-battle][data-battle-lab] #battle-pause { display: none; }
+body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause {
+  min-width: 60px; margin: 0; background: #090f0dca; color: #f7f1e9; font-size: 12px;
+}
 .command-cell {
   display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px;
   border: 1px solid #ffffff45; background: #080c0be0; color: inherit; font: inherit;
