@@ -6,7 +6,7 @@ function world(options) {
   const marks = [], sizes = [];
   let collected;
   class Registry { constructor(done) { collected = done; } register(target, mark) { marks.push(mark); } }
-  const watch = collectionWatch({ short: 3, wait: 100, whole: 8, settle: 2, bytes: 100, most: 3, Registry, allocate: size => sizes.push(size), ...options });
+  const watch = collectionWatch({ short: 3, wait: 100, whole: 8, settle: 2, bytes: 100, most: 3, every: 1, Registry, allocate: size => sizes.push(size), ...options });
   const [young, old] = marks.map(mark => mark.kind), last = kind => marks.findLast(mark => mark.kind === kind);
   const leave = n => { for (let i = 0; i < n; i++) watch.left(); }, frames = (n, now) => { for (let i = 0; i < n; i++) watch.advance(now); };
   return { watch, marks, sizes, leave, frames, short: () => collected(last(young)), whole: () => collected(last(old)), late: mark => collected(mark) };
@@ -75,4 +75,13 @@ test('로딩 끝에서는 전체 수거를 한 번 불러내고 끝날 때까지
   assert.deepEqual([frames, sizes.length, watch.counts.whole], [2, 2, 1]);
   await watch.whole(async () => { frames++; }, 4);
   assert.equal(frames, 6, '수거가 오지 않으면 정한 프레임 뒤에 연다');
+});
+
+test('빈 배열은 정한 프레임마다 하나만 잡아, 수거가 끝날 때 살아 있는 배열을 늘리지 않는다', () => {
+  const { watch, sizes } = world({ every: 4 });
+  for (let i = 0; i < 3; i++) watch.left();
+  for (let i = 0; i < 4; i++) watch.advance();
+  assert.equal(sizes.length, 1);
+  watch.advance();
+  assert.equal(sizes.length, 2);
 });
