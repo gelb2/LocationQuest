@@ -31,14 +31,24 @@ export function groundGrid() {
     b[occupied] = undefined;
   }
   const cellOf = (x, z) => cells.get(keyOf(Math.floor(x / side), Math.floor(z / side)))?.items ?? none;
-  function near(x, z, reach = 2) {
+  const seen = Symbol('seenBySearch');
+  let search = 0;
+  /** `into` 를 주면 그 배열을 비워 담는다. 같은 배열을 다시 주는 호출은 받은 목록을 다 읽은 뒤에 한다. */
+  function near(x, z, reach = 2, into = []) {
     if (reach <= 3) return cellOf(x, z);
-    const found = new Set(), c0 = Math.floor((x - reach) / side), c1 = Math.floor((x + reach) / side), r0 = Math.floor((z - reach) / side), r1 = Math.floor((z + reach) / side);
-    for (let col = c0; col <= c1; col++) for (let row = r0; row <= r1; row++) for (const b of cells.get(keyOf(col, row))?.items ?? none) {
-      const [w, n, e, s] = b.box;
-      if (Math.max(0, w - x, x - e) <= reach && Math.max(0, n - z, z - s) <= reach) found.add(b);
+    into.length = 0;
+    search++;
+    const c0 = Math.floor((x - reach) / side), c1 = Math.floor((x + reach) / side), r0 = Math.floor((z - reach) / side), r1 = Math.floor((z + reach) / side);
+    for (let col = c0; col <= c1; col++) for (let row = r0; row <= r1; row++) {
+      const items = cells.get(keyOf(col, row))?.items ?? none;
+      for (let i = 0; i < items.length; i++) {
+        const b = items[i];
+        if (b[seen] === search) continue;
+        const [w, n, e, s] = b.box;
+        if (Math.max(0, w - x, x - e) <= reach && Math.max(0, n - z, z - s) <= reach) { b[seen] = search; into.push(b); }
+      }
     }
-    return [...found];
+    return into;
   }
   return { place, unplace, cellOf, near, get size() { return cells.size; } };
 }
