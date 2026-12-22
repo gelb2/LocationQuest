@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
 import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute } from './battle/navigation-graph.js';
-import { avoidBlock, bridgePoint, drivenTrail, nearerNode, sampleLeg, supportedHeight } from './battle/bridge-route.js';
+import { avoidBlock, bridgePoint, clearWay, drivenTrail, nearerNode, sampleLeg, supportedHeight } from './battle/bridge-route.js';
 
 test('상판 모서리의 한 접점 때문에 낮은 차로 쪽으로 차체가 기울지 않는다', () => {
   const slope = { lasting: true, topAt: (_x, z) => 26 + .05 * z };
@@ -230,4 +230,15 @@ test('같은 자리에서 두 번 막히면 지나온 길을 가까운 점부터
   for (let x = 0; x <= 40; x++) trail.mark(500 + x, 0);
   trail.retreat(540, 0);
   assert.ok(trail.retreat(540, 0).every(([x]) => x >= 500), '옮겨 놓은 뒤에는 앞의 길을 섞지 않는다');
+});
+
+test('자취 없이 다시 막히면 물에 빠지지 않고 가장 멀리 가는 쪽으로 비켜선다', () => {
+  const trail = drivenTrail();
+  trail.mark(0, 0);
+  assert.equal(trail.retreat(0, 0), undefined);
+  assert.deepEqual(trail.retreat(0, 0), []);
+  const back = clearWay(yaw => Math.cos(yaw) < -.9 ? 24 : 4, 0);
+  assert.ok(Math.cos(back) < -.99, '뒤쪽만 이어져 있으면 그 한가운데로 간다');
+  assert.ok(Math.abs(clearWay(() => 24, 1) - 1) < 1e-9, '모두 같으면 가려던 쪽이다');
+  assert.equal(clearWay(() => 4, 0), null, '어디로도 못 가면 없다');
 });
