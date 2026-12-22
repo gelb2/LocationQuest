@@ -144,7 +144,7 @@ test('the two lines of a slope are one face, from the lower line to the higher, 
 });
 
 test('a covered road and a tunnel mouth are drawn from their outlines', () => {
-  const road = { id: 'n', role: 'tunnel_area', attrs: { HEIG: 5, WIDT: 20 }, ring: [[0, 0], [20, 0], [26, 90], [6, 92], [0, 0]], point: [12, 40] };
+  const road = { id: 'n', role: 'tunnel_area', attrs: { NAME: '석계역방음터널', HEIG: 5, WIDT: 20 }, ring: [[0, 0], [20, 0], [26, 90], [6, 92], [0, 0]], point: [12, 40] };
   const hill = { id: 'h', role: 'tunnel_area', attrs: { HEIG: 0 }, ring: [[200, 0], [200, 9], [480, 12], [480, 2], [200, 0]], point: [300, 5] };
   const line = { id: 'p', role: 'tunnel_line', path: [[198, -2], [200, 0], [200, 9], [198, 11]], point: [200, 4] };
   const group = new THREE.Group(), tally = drain(recordSteps(group, tile([road, hill, line]), { ground: x => 30 + Math.max(0, x - 200) * .05, concrete: mats.concrete, land, detail: null }));
@@ -153,6 +153,17 @@ test('a covered road and a tunnel mouth are drawn from their outlines', () => {
   const panels = new THREE.Box3().setFromObject(group.children.find(mesh => mesh.name === 'Tunnel panels'));
   assert.ok(Math.abs(panels.max.y - 35) < .1 && panels.min.x > -1 && panels.max.z < 93, JSON.stringify(panels));
   assert.ok(group.children.every(mesh => [...mesh.geometry.attributes.position.array].every(Number.isFinite)));
+});
+
+test('높이가 적힌 산 터널은 양쪽 끝에 입구를 내고, 길을 가로지르는 입구 선은 벽으로 세우지 않는다', () => {
+  const hill = { id: 'h', role: 'tunnel_area', attrs: { NAME: '구룡터널', HEIG: 6.8 }, ring: [[100, 0], [100, 9], [300, 9], [300, 0], [100, 0]], point: [200, 5] };
+  const line = { id: 'p', role: 'tunnel_line', path: [[40, -20], [40, 30]], point: [40, 5] };
+  const rise = x => 30 + Math.max(0, 60 - Math.abs(x - 200) * .6);
+  const group = new THREE.Group(), tally = drain(recordSteps(group, tile([hill, line]), { ground: rise, concrete: mats.concrete, land, detail: null }));
+  assert.equal(tally.tunnel_area.drawn, 1);
+  assert.deepEqual(group.children.map(mesh => mesh.name).sort(), ['Street records', 'Tunnel earth', 'Tunnel steel']);
+  const walls = new THREE.Box3().setFromObject(group.children.find(mesh => mesh.name === 'Street records'));
+  assert.ok(walls.min.x > 99 && walls.max.x < 301 && walls.min.x < 101 && walls.max.x > 299, JSON.stringify(walls));
 });
 
 test('a railway is drawn from its rails: ballast over the whole bed, sleepers between each pair, one bar a straight run', () => {
