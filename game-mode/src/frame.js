@@ -36,7 +36,7 @@ import { weaponModules } from './tank/modules.js';
 import { aimableObjects, isWorldVisible, resolveTankBuildingCollisions } from './world/buildings.js';
 import { aimModeBadgeEl, aimRaycaster, aimTargetRing, aimTargetWorld, barrelRaycaster, cursorNDC, gunImpactRing, gunImpactWorld, gunRingMat, lblPitchEl, reticleCamEl, reticleGunEl, reticleGunLblEl, slPitchEl } from './input/pointer.js';
 import { brassCasingMat, projectiles, spawnShellCasing, spawnSprite } from './effects/spawn.js';
-import { POD_MAX_GAUGE, POD_RECHARGE_RATE, fireMainBarrel, mainLoaded, spawnProjectile, updatePodGaugeUI } from './weapons/guns.js';
+import { POD_MAX_GAUGE, POD_RECHARGE_RATE, fireSalvo, spawnProjectile, updatePodGaugeUI } from './weapons/guns.js';
 import { layShoes } from './enemies/factory/unit.js';
 import { CRUSHER_LEVEL, FCS_SPECS, enemies, enemySharedMuzzleLight, mainFcsLine } from './enemies/assets.js';
 import { updateFreeFallBombsAndMarkers, updateJetEnemy } from './enemies/jets.js';
@@ -596,13 +596,9 @@ export function update(ts, dt) {
   // Main turret autonomous firing when locked onto hostile target
   const mainAligned = (!field.ready || !field.mainPitchBlocked) && Math.hypot(yawErr, pitchErr) < THREE.MathUtils.degToRad(2.6);
   if (field.ready) field.mainAligned = mainAligned;
-  late.mainAutoFireCd = Math.max(0, late.mainAutoFireCd - dt);
   if (late.mainAutoAim && (obstacle || late.mainTarget?.alive)) {
-    if (mainAligned && (!field.ready || field.mainInRange || obstacle) && late.mainAutoFireCd <= 0 && mainLoaded(late.mainBarrelSeq)) {
-      fireMainBarrel(late.mainBarrelSeq);
-      late.mainBarrelSeq = (late.mainBarrelSeq + 1) % 3;
-      late.mainAutoFireCd = late.mainBarrelSeq === 0 ? 2.1 : 0.42;
-    }
+    // 간격은 스페이스와 같은 일제사격과 재장전(mainLoaded)이 정한다.
+    if (mainAligned && (!field.ready || field.mainInRange || obstacle)) fireSalvo();
     if (!field.ready && late.showFcsLines) {
       const bTip = _tmpBTip.set(0, 0, 7.98).applyMatrix4(barrels[1].grp.matrixWorld);
       const lp = mainFcsLine.geometry.attributes.position;
