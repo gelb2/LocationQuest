@@ -12,6 +12,7 @@ import { ammoDisplay, openHud } from './hud.js';
 import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
+import { frameClock } from './frame-clock.js';
 import { behind, shortestTurn } from './camera-motion.js';
 import { battlePace, savedRatio } from './pace.js';
 import { wireTargetLock } from './target-lock.js';
@@ -178,7 +179,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => navigation.dispose());
   // 다음 모듈을 읽지 못해도 조작판을 닫을 때 일시정지 콜백이 실행된다.
   let paused = false;
-  const resetCommand = mountCommand(field, panel, field.restore, on => { paused = on; if (on) argos.checkpoint(); }, navigation, argos.archive);
+  const resetCommand = mountCommand(field, panel, field.restore, on => {
+    paused = on;
+    // 주행음·연사음·효과음은 걷고 음악은 그대로 둔다. 이어지면 전투가 다시 건다.
+    if (on) { argos.checkpoint(); audio.holdEffects(); }
+  }, navigation, argos.archive);
   lifetime.defer(() => resetCommand.dispose());
   const closeTargetLock = wireTargetLock(field);
   lifetime.defer(closeTargetLock);
@@ -195,7 +200,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => shadowWarm?.dispose());
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
-  let last, held = false, shade = false, shaded = 0;
+  const clock = frameClock();
+  let held = false, shade = false, shaded = 0;
   // 켜 둔 조명이 하나라도 남으면 탐색 지도의 셰이더를 모두 새로 엮는다. 준비 그림은 모아 둔 조명을 그대로 쓰므로 조명이 아니라 묶음을 켜고 끈다.
   const enemyLights = new THREE.Group();
   scene.draw(enemyLights);
@@ -228,9 +234,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const showAmmo = ammoDisplay(barrels, late);
   function step(now) {
     field.weaveNext(2);
-    if (held || paused) { last = now; argos.pause(); return; }
-    const real = last === undefined ? 0 : (now - last) / 1000, dt = Math.min(.05, real), began = performance.now();
-    last = now;
+    const dt = clock.step(now, held || paused);
+    if (dt === undefined) { argos.pause(); return; }
+    const began = performance.now();
     field.finishRuins();
     field.ruinView(field.steadyCamera);
     const preparing = trace && performance.now();
@@ -374,7 +380,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     activate() {
       for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
       paused = false;
-      last = undefined;
+      clock.reset();
       hud.show();
       hooks.ahead = field.navigation.ahead;
       argos.start();
@@ -389,7 +395,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     },
     dispose() {
       trace?.pause();
-      last = undefined;
+      clock.reset();
       for (const object of battleOnly) object.visible = false;
       for (const code of Object.keys(keys)) keys[code] = false;
       for (const light of flashes) light.intensity = 0;
