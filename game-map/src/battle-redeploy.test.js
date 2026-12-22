@@ -9,6 +9,7 @@ import { packNetwork } from './battle/road-net.js';
 // 모형과 렌더러만 대신한다. 도로, 출현 준비, 생존 수, 웨이브는 지도 코드를 그대로 쓴다.
 const stub = 'data:text/javascript,' + encodeURIComponent(`
   export const field = {}, late = {}, tankRoot = { position: {} }, camera = {};
+  export const FCS_SPECS = { main: { minRange: 14, maxRange: 148 } };
   export const crushedWrecks = [], enemies = [], enemyGroup = {};
   export const fleet = Object.fromEntries(['heavy','light','air','jet'].map(id => [id,[{ id, country: id }]]));
   export function addEnemyInstance({ kind, spec, x, y, z }) {
@@ -125,4 +126,20 @@ test('재투입을 반복해도 이전 무리와 그림자를 중복 제거하�
       enemies.push(e);
     }
   }
+});
+
+test('주포가 닿지 않는 적만 35% 빠르게 쫓아온다', t => {
+  scenario(t, 0, 0);
+  Object.assign(field, { tick: 0, height: () => 0, near: () => [] });
+  const shift = (x, z) => {
+    const e = { id: 1, kind: 'air', alive: true, aimY: 1, anchorX: x, anchorZ: z, orbitAng: 0, orbitSpd: .2, orbitDist: 0, orbitAlt: 17,
+      root: { position: new THREE.Vector3(x, 17, z), rotation: new THREE.Euler() } };
+    field.moveEnemy(e, 1, 0);
+    return [Math.hypot(e.anchorX - x, e.anchorZ - z), e.orbitAng].map(v => +v.toFixed(6));
+  };
+  assert.deepEqual(shift(0, 100), [4, .2], '앞에 있고 사거리 안');
+  assert.deepEqual(shift(0, -100), [5.4, .27], '뒤로 처짐');
+  assert.deepEqual(shift(0, 200), [5.4, .27], '사거리 밖');
+  field.driven = () => true;
+  assert.deepEqual(shift(0, -100), [4, .2], '직접 몰 때는 둘레 전체를 쏜다');
 });
