@@ -2,8 +2,10 @@ import { drain } from './steps.js';
 import * as THREE from 'three';
 import { bridgeRails, deckThickness } from '../mapped/bridge-details.js';
 import { areaIndex } from '../mapped/area-index.js';
+import { edgeDistance } from '../mapped/bridge-grade.js';
 import { bridgeSites } from '../mapped/bridge-sites.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
+import { roadIsFootpath } from '../mapped/road-roles.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 
 const wallStep = 1.2, pierSpacing = 8.5;
@@ -94,6 +96,37 @@ export function pierRows(deck, water, open, spans) {
   }).filter(columns => columns.length > 1);
 }
 
+const under = 1.6, reachOfShift = [0, 3, -3, 6, -6, 9, -9];
+
+/** Piers for a long deck the rule above leaves in the air: a row about every 22 m along its longest direction, moved up to 9 m off a lane or a path.
+ * `air` is the height of the open space below the deck at a point. A deck under 6 m wide stands on one column at a time. */
+export function plainPiers(deck, air, blocked) {
+  let from, to, long = 0;
+  for (const a of deck.ring) for (const b of deck.ring) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > long) [from, to, long] = [a, b, d]; }
+  if (long < 30) return [];
+  // The longest diagonal leans across a wide deck. The longest edge does not.
+  if (deck.widthM > long * .12) {
+    let edge = 0;
+    deck.ring.slice(1).forEach((b, index) => { const a = deck.ring[index], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > edge) { edge = d; from = a; to = b; } });
+  }
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]), along = [(to[0] - from[0]) / length, (to[1] - from[1]) / length], across = [-along[1], along[0]];
+  const span = deck.ring.map(([x, z]) => (x - from[0]) * along[0] + (z - from[1]) * along[1]), start = Math.min(...span), run = Math.max(...span) - start, count = Math.round(run / 22), rows = [];
+  const side = deck.ring.map(([x, z]) => (x - from[0]) * across[0] + (z - from[1]) * across[1]), [low, high] = [Math.min(...side), Math.max(...side)];
+  const at = (u, v) => [from[0] + along[0] * u + across[0] * v, from[1] + along[1] * u + across[1] * v];
+  for (let index = 1; index < count; index++) for (const shift of reachOfShift) {
+    const u = start + run * index / count + shift, on = [];
+    for (let v = low; v <= high; v += .5) if (containsPoint(deck, at(u, v))) on.push(v);
+    if (!on.length) continue;
+    const [left, right] = [on[0], on.at(-1)], wide = right - left, gaps = wide < 6 ? 0 : Math.max(1, Math.round((wide - 3) / pierSpacing));
+    const places = gaps ? Array.from({ length: gaps + 1 }, (_, i) => left + 1.5 + (wide - 3) * i / gaps) : [(left + right) / 2];
+    const row = places.map(v => at(u, v)).filter(point => containsPoint(deck, point) && air(...point) > under);
+    if (!row.length || row.some(point => blocked(...point))) continue;
+    rows.push(Object.assign(row, { slim: deck.widthM < 4.5 }));
+    break;
+  }
+  return rows;
+}
+
 export const assembleBridgeSupports = (...args) => drain(supportSteps(...args));
 
 export function* supportSteps(group, data, ground, paths, { bridge: material }) {
@@ -104,17 +137,32 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
   const inWater = point => Boolean(waterAt(...point));
   // The rail bridge of Jamsil is only a street and a cycle way in the records: a long deck over water stands on piers whatever its source.
   const long = ({ ring, crossesWater, widthM }) => crossesWater && widthM >= 5 && Math.hypot(Math.max(...ring.map(([x]) => x)) - Math.min(...ring.map(([x]) => x)), Math.max(...ring.map(([, z]) => z)) - Math.min(...ring.map(([, z]) => z))) > 260;
+  // Only the tiles of Seoul carry the settled list of bridges (tools/geography/bridge-decks.mjs).
+  const lanes = data.ramps && areaIndex(data.mobility.roads.filter(road => !roadIsFootpath(road))), blocked = (x, z) => !waterAt(x, z) && Boolean(lanes(x, z) || pathAt(x, z));
+  const airUnder = deck => (x, z) => deck.deckY - deckThickness - (waterAt(x, z) ? data.elevation.waterY : ground(x, z));
+  const beside = (item, deck) => { const hits = deck.ring.filter(([x, z]) => containsPoint(item, [x, z]) || edgeDistance(item, x, z) < 4).length; return hits > deck.ring.length / 2; };
+  const stand = (deck, rows) => {
+    const top = deck.deckY - deckThickness;
+    for (const row of rows) {
+      for (const [x, z] of row) columns.push([x, Math.min(ground(x, z), waterAt(x, z) || deck.crossesWater && !row.slim ? data.elevation.waterY : Infinity) - 1.5, z, top, row.slim ? .55 : 1]);
+      caps.push([row[0], row.at(-1), top, row.slim ? .5 : 1]);
+    }
+  };
   for (const deck of data.mobility.bridges.filter(item => item.role === 'official_deck_outline' || long(item))) {
     yield;
     const site = sites.find(item => item.deck === deck), open = point => onPath(point) || inWater(point);
     if (site) appendEnds(walls, site, ground, onPath, inWater);
     else appendAbutments(walls, deck, ground, street, open);
-    if (!deck.crossesWater) continue;
-    const top = deck.deckY - deckThickness;
-    for (const row of pierRows(deck, water, onPath, site?.spans)) {
-      for (const [x, z] of row) columns.push([x, Math.min(ground(x, z), data.elevation.waterY) - 1.5, z, top]);
-      caps.push([row[0], row.at(-1), top]);
-    }
+    const rows = deck.crossesWater ? pierRows(deck, water, onPath, site?.spans) : [];
+    if (rows.length || !data.ramps) stand(deck, rows);
+    else stand(deck, plainPiers(deck, airUnder(deck), blocked));
+  }
+  // A long footbridge of the map stands on columns too, unless it is the walk of a road bridge.
+  const main = data.ramps ? data.mobility.bridges.filter(item => item.role === 'official_deck_outline') : [];
+  for (const deck of data.ramps ? data.mobility.bridges : []) {
+    if (deck.role === 'official_deck_outline' || deck.stones || long(deck) || main.some(item => beside(item, deck))) continue;
+    yield;
+    stand(deck, plainPiers(deck, airUnder(deck), blocked));
   }
   yield;
   const mesh = addBatch(group, walls, material, { cast: true });
@@ -132,13 +180,13 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
     group.add(batch);
   }
   if (!columns.length) return;
-  instances(new THREE.CylinderGeometry(.62, .62, 1, 14), columns, ([x, low, z, top]) => {
+  instances(new THREE.CylinderGeometry(.62, .62, 1, 14), columns, ([x, low, z, top, thick]) => {
     helper.position.set(x, (low + top) / 2, z);
-    helper.scale.set(1, top - low, 1);
+    helper.scale.set(thick, top - low, thick);
   });
-  instances(new THREE.BoxGeometry(1, 1, 1), caps, ([[ax, az], [bx, bz], top]) => {
-    helper.position.set((ax + bx) / 2, top - .4, (az + bz) / 2);
+  instances(new THREE.BoxGeometry(1, 1, 1), caps, ([[ax, az], [bx, bz], top, thick]) => {
+    helper.position.set((ax + bx) / 2, top - .4 * thick, (az + bz) / 2);
     helper.rotation.y = -Math.atan2(bz - az, bx - ax);
-    helper.scale.set(Math.hypot(bx - ax, bz - az) + 2, .8, 1.5);
+    helper.scale.set(Math.hypot(bx - ax, bz - az) + 2 * thick, .8 * thick, 1.5 * thick);
   });
 }

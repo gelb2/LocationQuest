@@ -1,7 +1,7 @@
 import { drain } from './steps.js';
 import * as THREE from 'three';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
-import { bridgeRails, deckThickness, railTop } from '../mapped/bridge-details.js';
+import { bridgeRails, deckThickness, openRails, railTop } from '../mapped/bridge-details.js';
 import { addRailContacts } from './bridge-contacts.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 
@@ -45,7 +45,7 @@ function footway(batch, deck, { start, end, normal }, y) {
 
 export const assembleBridges = (...args) => drain(bridgeSteps(...args));
 
-export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () => false) {
+export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () => false, lines = []) {
   const roads = new GeometryBatch(), paths = new GeometryBatch(), footways = new GeometryBatch(), sides = new GeometryBatch(), rails = [], curbs = [], stones = [];
   for (const item of bridges) {
     yield;
@@ -57,7 +57,7 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
     const y = item.deckY, road = item.widthM >= (item.source === 'bridges' ? 8 : 6);
     sides.walls(item, y - deckThickness, y);
     const at = ([x, z], height) => [x, y + height, z];
-    const railRuns = bridgeRails(item, water);
+    const railRuns = openRails(item, bridgeRails(item, water), lines);
     (road ? roads : paths).floor(item, () => y);
     if (road && item.crossesWater) {
       // 투명한 접지 그림자는 절단할 때 쓰지 않는다. 원래 재질·도형·메시의 난수 순서만 유지한다.

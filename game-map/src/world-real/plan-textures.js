@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { drawPlan, planLayout } from './terrain-mask.js';
 import { dropOnUpload } from '../webgl-resources.js';
-import { mapBuffers } from '../mapped/buffer-pool.js';
+import { mapBuffers, workerName } from '../mapped/buffer-pool.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
 import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { tileShapes } from './tile-shapes.js';
@@ -54,7 +54,7 @@ function planWorker() {
   if (worker !== undefined) return worker;
   try {
     if (typeof OffscreenCanvas !== 'function' || !new OffscreenCanvas(1, 1).getContext('2d')) return worker = null;
-    worker = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module', name: workerName() });
     worker.onmessage = ({ data }) => {
       const job = waiting.get(data.id);
       if (!job) { discard(data); return; }
@@ -176,6 +176,6 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject, namsan });
     const spare = mapBuffers.spare();
-    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
+    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving, bridges: data.settledBridges, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
   }).then(done, fallback);
 }

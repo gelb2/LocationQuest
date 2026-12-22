@@ -98,6 +98,35 @@ export function bridgePoint(path, cursor, vehicle, field) {
   return best;
 }
 
+/** 지나온 길. 같은 자리에서 두 번 막히면 이 길로 되돌아간다. 점은 로딩 때 만든 것을 돌려 쓴다. */
+export function drivenTrail(apart = 5, most = 16) {
+  const spots = Array.from({ length: most }, () => [0, 0]), back = [];
+  let count = 0, end = 0, stuckX = Infinity, stuckZ = Infinity;
+  return {
+    mark(x, z) {
+      const last = spots[(end + most - 1) % most], moved = count ? Math.hypot(x - last[0], z - last[1]) : Infinity;
+      if (moved < apart) return;
+      // 배치하거나 다시 출발하면 앞의 길과 이어지지 않는다.
+      if (moved > apart * 4) count = 0;
+      const spot = spots[end];
+      spot[0] = x; spot[1] = z;
+      end = (end + 1) % most;
+      count = Math.min(most, count + 1);
+    },
+    /** 앞서 막힌 자리에서 12m 안이면 되돌아갈 점을 가까운 것부터 준다. 처음 막힌 자리면 없다. */
+    retreat(x, z) {
+      const again = Math.hypot(x - stuckX, z - stuckZ) < 12;
+      stuckX = x; stuckZ = z;
+      if (!again || count < 4) return undefined;
+      back.length = 0;
+      for (let i = 1; i <= count; i++) back.push(spots[(end - i + most * 2) % most]);
+      count = 0;
+      stuckX = stuckZ = Infinity;
+      return back;
+    },
+  };
+}
+
 export function avoidBlock(bans, x, z, shore) {
   const near = bans.findIndex(([a, b]) => Math.hypot(x - a, z - b) < 12);
   const radius = near === -1 ? 6 : Math.min(42, bans.splice(near, 1)[0][2] * 2);
