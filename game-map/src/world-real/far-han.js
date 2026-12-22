@@ -25,7 +25,8 @@ export async function loadFarHan(base, origin, grid, mats, builtAt, signal) {
   ]);
   const image = await createImageBitmap(new Blob([bytes], { type: 'image/webp' }));
   const map = dropOnUpload(new THREE.Texture(image));
-  Object.assign(map, { flipY: false, generateMipmaps: false, minFilter: THREE.LinearFilter, needsUpdate: true });
+  // 강 깊이는 빨강 한 칸만 읽는다. 네 칸으로 올리면 42.6MB, 한 칸이면 10.7MB다.
+  Object.assign(map, { format: THREE.RedFormat, flipY: false, generateMipmaps: false, minFilter: THREE.LinearFilter, needsUpdate: true });
   return makeFarHan(readJson(raw), origin, grid, mats, map, builtAt);
 }
 

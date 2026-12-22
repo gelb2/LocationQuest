@@ -3,7 +3,7 @@
 // 처음 맞은 다리만 합친 메쉬에서 지우고, 지도가 그 다리를 지을 때 쓴 함수로 만든 상판·옆면·난간·차선을 칸마다 잘라 세운다.
 import * as THREE from './three.js';
 import { boxOf } from '../mapped/area-index.js';
-import { bridgeRails, deckThickness } from '../mapped/bridge-details.js';
+import { bridgeRails, deckThickness, drivingLines } from '../mapped/bridge-details.js';
 import { bridgeSites } from '../mapped/bridge-sites.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { assembleBridges } from '../world-real/bridges.js';
@@ -93,7 +93,7 @@ export function wireDecks(renderer, world) {
     bridge.split = true;
     const { deck, tile, spans } = bridge, [ox, oz] = tile.offset, { data } = tile, made = cutCollector();
     withCutPoints(() => {
-      assembleBridges(made, [deck], data.surface.water, mats, data.elevation.waterY, ownRail(data));
+      assembleBridges(made, [deck], data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
       assembleRoadPaint(made, { mobility: { roads: [], bridges: [deck] } }, () => deck.deckY, mats);
     });
     const work = battleWork(), mark = work.mark(), shift = [ox, 0, oz];

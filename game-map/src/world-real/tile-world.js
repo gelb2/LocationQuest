@@ -16,9 +16,11 @@ import { beforeMapRetry, readJson } from '../mapped/load-scene.js';
 import { bankJoinSteps } from './bank-join.js';
 import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
+import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
+import { withBridges } from '../mapped/bridge-grade.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
@@ -484,6 +486,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       data.tunnels = true;
       data.tunnelPaving = bridgeFiles.loadTunnelPaving(tile.id);
       withTunnels(data, data.tunnelPaving);
+      data.settledBridges = bridgeFiles.loadBridges(tile.id);
+      withBridges(data, data.settledBridges);
       // A view that opens on the summit tower keeps the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
       if (opensOnTower) {
         const [east, south] = data.manifest.anchor;
@@ -720,7 +724,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.streetViews = { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views };
       },
       function* (group) {
-        yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data));
+        yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
         yield* supportSteps(group, data, terrainAt, [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)], mats);
       },
       group => viaductSteps(group, data, terrainAt, mats),

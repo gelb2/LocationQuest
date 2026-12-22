@@ -104,8 +104,10 @@ export class BufferPool {
   }
 }
 
-const MB = 2 ** 20;
+const MB = 2 ** 20, touchWorker = 'touch';
+export const workerName = () => globalThis.matchMedia?.('(pointer: coarse)').matches ? touchWorker : '';
 /** 이 스레드의 지도 버퍼 풀. 명소 모형 묶음은 중간값 4MB, 열에 아홉이 13MB 안이다. 32MB를 넘는 것은 돌아오는 즉시 비운다.
  * 터치 기기는 탭이 쓸 수 있는 메모리가 작아 4분의 1만 쌓아 둔다. */
-const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
+// 작업 스레드에는 matchMedia가 없다. 페이지가 스레드 이름으로 알려 준다.
+const touch = globalThis.matchMedia ? matchMedia('(pointer: coarse)').matches : globalThis.name === touchWorker;
 export const mapBuffers = new BufferPool({ limit: (touch ? 12 : 48) * MB, largest: 32 * MB, surplus: (touch ? 8 : 32) * MB });

@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { MeshStandardMaterial, registerLit } from './three.js';
 import { castLayer } from './host.js';
+import { dropVertices } from '../webgl-resources.js';
 
 const rowTexels = 4, rows = 512;
 const table = new Float32Array(rowTexels * rows * 4);
@@ -164,7 +165,8 @@ function geometryOf(anchor, list, { rowOf, wheels, full = true, lifetime }) {
   made.setIndex(new T.BufferAttribute(order, 1));
   made.computeBoundingBox();
   made.computeBoundingSphere();
-  return made;
+  // 전차의 도형은 전투를 다시 열 때 또 올리므로 원본을 남긴다. 적의 도형은 전투마다 새로 만든다.
+  return lifetime ? dropVertices(made) : made;
 }
 
 const shadowOnly = new T.MeshBasicMaterial({ name: 'Battle shadow' });

@@ -5,6 +5,7 @@ import { readJson, sceneFromBytes } from '../mapped/load-scene.js';
 import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
+import { withBridges } from '../mapped/bridge-grade.js';
 import { withHalls } from '../mapped/halls.js';
 import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
@@ -44,7 +45,10 @@ onmessage = ({ data: { id, layer, scene, ring, tile, landmarks, width, streets, 
       // The wide water is settled as the page settles it, so the ground's water mask meets the water.
       const own = settleWideWater(withHalls(withParkPlots({ manifest: tile.manifest, ...layers, places: { landmarks: [] } })));
       withViaducts(own, tile.viaducts);
-      if (tile.seoul) withTunnels(own, tile.paving);
+      if (tile.seoul) {
+        withTunnels(own, tile.paving);
+        withBridges(own, tile.bridges);
+      }
       if (replaced) {
         // The survey corrections of a view that opens on the summit tower (the manifest carries its mark), then the settings.
         prepareNamsanBuildings(own);
