@@ -1367,7 +1367,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     board, scene, film, sun: lighting.sun, roadAt, travelAt, ground,
     tiled: true,
     frame,
-    mats, props, roofs, lighting, shareTwin,
+    mats, props, roofs, lighting, shareTwin, inDrawReach: reach.intersects,
     /** 조각을 다시 짓는다(전투의 복구: 빼고 지은 건물을 되돌린다). */
     again(id) { const tile = tiles.get(id); if (!tile) return; close(tile); open(id); },
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },

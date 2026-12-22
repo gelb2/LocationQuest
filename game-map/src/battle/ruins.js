@@ -1,7 +1,8 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 지도의 건물이 맞고 무너지는 자리. 조각이 설 때 건물마다 윤곽과 높이만 적어 두고, 처음 맞은 한 채를 합친 메쉬에서 지워 같은 모양의 층 묶음으로 바꾼다.
 // 층 묶음은 지도가 그 건물을 지을 때 쓴 함수·재질로 만든 벽과 지붕을 층 높이에서 자른 것이다. 붕괴 네 방식과 체력 식은 원본 코드(game-mode/src/world/buildings.js)가 맡는다.
-import { Box3, Color, Frustum, Matrix4, Sphere } from 'three';
+import { Color } from 'three';
+import { ruinView } from './ruin-view.js';
 import * as THREE from './three.js';
 import { boxOf } from '../mapped/area-index.js';
 import { facadeGrid, facadeSkirt, storeys } from '../mapped/facade-grid.js';
@@ -66,21 +67,9 @@ let trims;
 export function wireRuins(renderer, world) {
   const { mats } = world, book = new Map();   // 건물 열쇠 → 무너진 기록. 조각이 닫혀도 남는다
   const redraw = () => field.shade();
-  const sight = new Frustum(), projection = new Matrix4(), box = new Box3(), sphere = new Sphere();
-  let view;
-  function protectedAt(x, z) { return (x - tankRoot.position.x) ** 2 + (z - tankRoot.position.z) ** 2 < 400 ** 2; }
-  function protectedBuilding(b) {
-    if (protectedAt(b.x, b.z)) return true;
-    box.min.set(b.box[0], b.baseY - 1, b.box[1]);
-    box.max.set(b.box[2], b.baseY + b.h, b.box[3]);
-    return sight.intersectsBox(box);
-  }
-  field.ruinView = steady => {
-    view = steady;
-    projection.copy(steady.projectionMatrix);
-    projection.elements[0] *= .8; projection.elements[5] *= .8;
-    sight.setFromProjectionMatrix(projection.multiply(steady.matrixWorldInverse));
-  };
+  const view = ruinView(tankRoot.position, world.inDrawReach);
+  const { protectedBuilding, protectedAt } = view;
+  field.ruinView = view.aim;
   // 지도의 콘크리트는 실제 동네 색에 맞춰 원본 시안보다 어둡다. 잔해도 같은 만큼 낮춘다.
   for (const mat of [rubbleMat, exposedCoreMat, bldDmgMat]) mat.color.multiplyScalar(.5);
   // 파편은 인스턴스로 그린다. 외벽과 같은 값의 재질을 따로 두어 셰이더를 프레임마다 다시 고르지 않게 한다.
@@ -351,19 +340,14 @@ export function wireRuins(renderer, world) {
       return true;
     },
     finishRuins() { for (const b of swapped) drop(b); },
-    keepRuins(tile) {
-      for (const b of tile.houses ?? []) if ((b.group || b.rubbleMesh) && protectedBuilding(b)) return true;
-      return false;
-    },
+    keepRuins: view.keepTile,
     trim() {
-      if (!view) field.ruinView(camera);
+      if (!view.aimed) field.ruinView(camera);
       for (const b of field.separate) if (b.state === 'intact' && b.targetLean > 0 && !b.bare) strip(b);
       for (let i = 0; fracturedChunks.length > chunkLimit && i < fracturedChunks.length; i++) {
         const { mesh, settled } = fracturedChunks[i], { x, z } = mesh.position;
         if (!settled || protectedAt(x, z)) continue;
-        sphere.center.copy(mesh.position);
-        sphere.radius = Math.max(mesh.scale.x, mesh.scale.y, mesh.scale.z) * 2;
-        if (!sight.intersectsSphere(sphere)) { rubbleGroup.remove(mesh); fracturedChunks.splice(i--, 1); }
+        if (!view.visibleChunk(mesh)) { rubbleGroup.remove(mesh); fracturedChunks.splice(i--, 1); }
       }
       for (const b of [...field.separate]) if (b.state === 'ruined' && b.rubbleMesh) { if (b.ruinDrawn) drop(b); else b.ruinDrawn = true; } else if (b.state === 'intact' && !swapped.has(b) && !b.pushed && !b.bare && !b.targetLean && (!b.special || b.stood) && !protectedBuilding(b)) unpart(b);
     },
