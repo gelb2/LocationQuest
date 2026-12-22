@@ -281,6 +281,15 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   function rehearse() {
     const front = new THREE.Vector3(), at = camera.getWorldDirection(front).multiplyScalar(40).add(camera.position);
     for (const geometry of spare()) { geometry.setDrawRange(0, 3); geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 1); const mesh = new THREE.Mesh(geometry, geometry.userData.kind === 'wall' ? facade : geometry.userData.kind === 'painted' ? field.trims() : world.mats.bridge); mesh.position.copy(at); mesh.castShadow = true; samples.add(mesh); }
+    if (world.partsWall) {
+      const geometry = new THREE.BufferGeometry();
+      for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3], ['slot', 4]]) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));
+      geometry.setAttribute('coverOwner', new THREE.BufferAttribute(new Uint16Array(3), 1));
+      const mesh = new THREE.Mesh(geometry, world.partsWall);
+      mesh.position.copy(at); mesh.castShadow = mesh.receiveShadow = true;
+      samples.add(mesh);
+      lifetime.defer(() => geometry.dispose());
+    }
     layer(samples);
     for (const mesh of batches.meshes()) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); }
     sprites.mesh.visible = flames.mesh.visible = dust.mesh.visible = dust.grit.visible = true;

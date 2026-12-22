@@ -183,6 +183,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   if (cover) lifetime.defer(cover.dispose);
   // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
   if (mats.finishes) useFinishes(mats.finishes);
+  // 벽 모형이 있는 건물은 드물어 첫 화면에 없을 때가 많다. 전투는 이 재질을 로딩 때 그려 둔다(battle/index.js rehearse).
+  const partsWall = battle && mats.finishes ? facadeLibrary().material : undefined;
+  if (partsWall) cover.prepare([partsWall]);
   resources.useMaterials(Object.values(mats).filter(value => value?.isMaterial || Array.isArray(value)));
   // Bare earth of building sites, empty lots and the ground over a tunnel, shared by every tile.
   const earth = earthMaterial(mats.groundOptions);
@@ -1450,7 +1453,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     board, scene, film, sun: lighting.sun, roadAt, travelAt, ground,
     tiled: true,
     frame,
-    mats, props, roofs, lighting, shareTwin, inDrawReach: reach.intersects,
+    mats, partsWall, props, roofs, lighting, shareTwin, inDrawReach: reach.intersects,
     /** 조각을 다시 짓는다(전투의 복구: 빼고 지은 건물을 되돌린다). */
     again(id) { const tile = tiles.get(id); if (!tile) return; close(tile); open(id); },
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },
