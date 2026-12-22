@@ -234,7 +234,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   lifetime.defer(retire.finish);
   const collection = collectionWatch();
-  lifetime.defer(collection.dispose);
+  lifetime.defer(() => collection.dispose());
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
   own(earth);
   function shareSlot({ ground: { terrain, wetBank }, textures }) {
@@ -1753,7 +1753,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     collection: collection.counts,
     update(seconds, camera, reduced, target, casting, battleView) {
       retire.advance();
-      collection.advance();
+      collection.advance(battleView ? performance.now() : undefined);
       // 첫 화면, 탐색, 전투가 같은 지도를 쓴다. 시작 주소의 모드는 전환 뒤에도 바뀌지 않는다.
       inBattle = Boolean(battleView);
       if (inBattle && battleTiles.length) battleTiles = [];
