@@ -10,6 +10,7 @@ import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import { planFighterJetSortie, spawnFighterJetSortie } from '../../../game-mode/src/enemies/jets.js';
 import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';
 import { nearbyRoadSpawns } from './road-spawn.js';
+import { reachFrom, roadNetwork } from './road-net.js';
 import { camera } from './scene.js';
 import { attackDelay, liveLimit, nextSpawnSlot, waveQueue, waveRoster } from './waves.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
@@ -18,51 +19,6 @@ export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Mat
 // 중전차는 폭 9m, 장갑차는 6m, 민간 차량의 우회로는 5m 이상 도로로 다닌다.
 const widths = { heavy: 9, light: 6, civil: 5 };
 const cover = 720;   // 탱크 둘레 이만큼의 조각을 잇는다
-const cell = 40;
-
-/** 이웃 목록과 칸 색인을 갖춘 길. */
-function graph({ nodes, links, spawnCells }) {
-  const edges = nodes.map(() => []), grid = new Map(), near = (x, z) => Math.floor(x / cell) * 65536 + Math.floor(z / cell);
-  for (let i = 0; i < links.length; i += 3) {
-    const [a, b, length] = [links[i], links[i + 1], links[i + 2]];
-    edges[a].push([b, length]); edges[b].push([a, length]);
-    const [ax, az] = nodes[a], [bx, bz] = nodes[b], n = Math.max(1, Math.ceil(length / cell * 2)), seen = new Set();
-    for (let k = 0; k <= n; k++) seen.add(near(ax + (bx - ax) * k / n, az + (bz - az) * k / n));
-    // 높이가 적힌 길목 둘을 잇는 길은 고가 위의 길이다.
-    const high = nodes[a].length > 2 && nodes[b].length > 2;
-    for (const key of seen) { if (!grid.has(key)) grid.set(key, []); grid.get(key).push([a, b, length, high]); }
-  }
-  /** 점에서 가장 가까운 길 위의 자리. `up` 이면 고가 위의 길에서, 아니면 땅의 길에서 찾는다. */
-  function entry(x, z, up = false, beyond = false) {
-    let best;
-    function check([a, b, length, high]) {
-      if (high !== up) return;
-      const [ax, az] = nodes[a], dx = nodes[b][0] - ax, dz = nodes[b][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (length * length || 1))), gap = Math.hypot(x - ax - dx * t, z - az - dz * t);
-      if (!best || gap < best.gap) best = { a, b, gap, on: [ax + dx * t, az + dz * t] };
-    }
-    for (let ring = 0; ring < 4 && (!best || best.gap > (ring - 1) * cell); ring++) for (let u = -ring; u <= ring; u++) for (let v = -ring; v <= ring; v++) {
-      if (Math.max(Math.abs(u), Math.abs(v)) !== ring) continue;
-      for (const edge of grid.get(near(x + u * cell, z + v * cell)) ?? []) check(edge);
-    }
-    if (!best && beyond) for (const edges of grid.values()) for (const edge of edges) check(edge);
-    return best;
-  }
-  return { nodes, edges, entry, spawnCells };
-}
-/** 한 점에서 모든 길목까지의 거리와 돌아갈 길목(이진 힙 다익스트라). */
-function reachFrom(net, x, z, up) {
-  const start = net.entry(x, z, up), cost = new Float64Array(net.nodes.length).fill(Infinity), back = new Int32Array(net.nodes.length).fill(-1), heap = [];
-  if (!start) return undefined;
-  const push = (node, value) => { let i = heap.push([value, node]) - 1; while (i) { const up = i - 1 >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up; } };
-  const pop = () => { const top = heap[0], end = heap.pop(); if (heap.length) { heap[0] = end; for (let i = 0; ;) { let low = i; for (const k of [i * 2 + 1, i * 2 + 2]) if (k < heap.length && heap[k][0] < heap[low][0]) low = k; if (low === i) break; [heap[low], heap[i]] = [heap[i], heap[low]]; i = low; } } return top; };
-  for (const node of [start.a, start.b]) { const d = Math.hypot(net.nodes[node][0] - start.on[0], net.nodes[node][1] - start.on[1]); if (d < cost[node]) { cost[node] = d; push(node, d); } }
-  while (heap.length) {
-    const [value, node] = pop();
-    if (value > cost[node]) continue;
-    for (const [next, length] of net.edges[node]) if (value + length < cost[next]) { cost[next] = value + length; back[next] = node; push(next, value + length); }
-  }
-  return { start, cost, back };
-}
 
 /** 고가 위에 서 있는지. */
 const raised = ({ x, y, z }) => Boolean(field.deckAt(x, z, y + .5)?.topAt);
@@ -73,7 +29,7 @@ export function wireRoads(world, worker, resumeWave) {
   worker.onmessage = ({ data: { id, out } }) => {
     waiting = false;
     if (id !== asked) return;
-    for (const name in out) { nets[name] = graph(out[name]); trees[name] = undefined; }
+    for (const name in out) { nets[name] = roadNetwork(out[name]); if (trees[name]) trees[name].old = true; }
     field.networks = nets;
     field.roadsTurn = (field.roadsTurn ?? 0) + 1;
     done = id;
@@ -118,20 +74,20 @@ export function wireRoads(world, worker, resumeWave) {
   function treeOf(kind) {
     const net = nets[kind], { x, z } = tankRoot.position, tree = trees[kind], up = raised(tankRoot.position);
     if (!net) return undefined;
-    if (tree && tree.up === up && Math.hypot(tree.x - x, tree.z - z) < 20) return tree;
+    if (tree && !tree.old && tree.up === up && Math.hypot(tree.x - x, tree.z - z) < 20) return tree;
     const at = trace && performance.now();
-    const found = reachFrom(net, x, z, up);
+    const found = reachFrom(net, x, z, up, tree?.found ?? tree?.spare);
     trace?.cost('tree', at);
-    return trees[kind] = { x, z, up, found };
+    return trees[kind] = { x, z, up, found, spare: found ? undefined : tree?.found ?? tree?.spare };
   }
   /** 적의 자리에서 탱크까지의 길. */
   function route(kind, at) {
     const { x, z } = at, net = nets[kind], tree = treeOf(kind)?.found, from = net?.entry(x, z, raised(at));
     if (!tree || !from || from.gap > 40) return undefined;
-    const ends = [from.a, from.b].map(node => ({ node, all: tree.cost[node] + Math.hypot(net.nodes[node][0] - from.on[0], net.nodes[node][1] - from.on[1]) })).sort((p, q) => p.all - q.all);
+    const ends = [from.a, from.b].map(node => ({ node, all: tree.cost[node] + Math.hypot(net.at[node * 3] - from.on[0], net.at[node * 3 + 1] - from.on[1]) })).sort((p, q) => p.all - q.all);
     if (!Number.isFinite(ends[0].all)) return undefined;
     const points = [[x, z], from.on];
-    for (let node = ends[0].node; node >= 0; node = tree.back[node]) points.push(net.nodes[node]);
+    for (let node = ends[0].node; node >= 0; node = tree.back[node]) points.push(net.point(node));
     points.push(tree.start.on);
     return { points, metres: ends[0].all };
   }
@@ -140,15 +96,16 @@ export function wireRoads(world, worker, resumeWave) {
     const net = nets[kind], tree = treeOf(kind)?.found;
     if (!net || !tree || !Number.isFinite(tree.cost[to])) return undefined;
     const points = [];
-    for (let node = to; node >= 0; node = tree.back[node]) points.unshift(net.nodes[node]);
-    points.unshift(tree.start.on);
+    for (let node = to; node >= 0; node = tree.back[node]) points.push(net.point(node));
+    points.push(tree.start.on);
+    points.reverse();
     return { points, metres: tree.cost[to] };
   };
   field.roadEntry = kind => {
     const p = tankRoot.position;
     return nets[kind]?.entry(p.x, p.z, raised(p), true);
   };
-  field.reached = kind => { const tree = treeOf(kind)?.found; return tree && { nodes: nets[kind].nodes, cost: tree.cost }; };
+  field.reached = kind => { const tree = treeOf(kind)?.found; return tree && { at: nets[kind].at, cost: tree.cost }; };
   field.closeRoads = () => { stale = true; };
   field.refreshRoads = refresh;
   field.gatheringRoads = () => Boolean(gathering);
@@ -220,21 +177,23 @@ export function wireRoads(world, worker, resumeWave) {
     }
     return false;
   }
+  const nearbySpots = { heavy: [], light: [] };
   const probe = { x: 0, y: 0, z: 0, roadY: undefined, rotY: 0 };
   function groundSpot(slot, angle) {
     const { x, z, heading, auto } = pack, { kind } = slot;
     const tree = pack.trees[kind] ??= treeOf(kind)?.found;
     if (!tree) return 'candidate';
-    const nearby = pack.nearby[kind] ??= nearbyRoadSpawns(nets[kind]?.spawnCells, x, z, entry.far);
+    const spawns = nets[kind]?.spawns, spots = spawns?.spots, nearby = pack.nearby[kind] ??= nearbyRoadSpawns(spawns, x, z, entry.far, nearbySpots[kind]);
     let best = Infinity, found, failure = 'candidate';
-    for (const { x: px, z: pz, y: roadY, a, along } of nearby) {
-      if (tree.cost[a] > entry.route) continue;
+    for (const spot of nearby) {
+      const s = spot * 5, px = spots[s], pz = spots[s + 1], along = spots[s + 4];
+      if (tree.cost[spots[s + 3]] > entry.route) continue;
       const away = Math.hypot(px - x, pz - z);
       if (away < entry.near || away > entry.far) continue;
       const bearing = Math.atan2(px - x, pz - z), behind = auto && Math.abs(wrap(bearing - heading)) > front;
       const rank = (behind ? 10 : 0) + Math.abs(wrap(bearing - angle)) + (away - entry.near) * .004;
       if (rank >= best || reserved(slot, px, pz, 16, false)) continue;
-      probe.x = px; probe.z = pz; probe.roadY = roadY;
+      probe.x = px; probe.z = pz; probe.roadY = Number.isNaN(spots[s + 2]) ? undefined : spots[s + 2];
       const reason = soil(probe);
       if (reason) {
         if (reason === 'outside' || reason === 'tile' && failure === 'candidate') failure = reason;

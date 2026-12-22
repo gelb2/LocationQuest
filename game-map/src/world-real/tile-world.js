@@ -50,6 +50,7 @@ import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
+import { collectionWatch } from '../collection-watch.js';
 import { tileResources } from './tile-resources.js';
 import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
@@ -232,6 +233,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // What every tile uses stays when a tile goes.
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   lifetime.defer(retire.finish);
+  const collection = collectionWatch();
+  lifetime.defer(collection.dispose);
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
   own(earth);
   function shareSlot({ ground: { terrain, wetBank }, textures }) {
@@ -454,6 +457,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     renderer.shadowMap.needsUpdate = true;
     if (gradual) retire.start(tile.id, tile.group);
     else release(tile.group);
+    collection.left();
   }
 
   // The entrance and the camera can be across the tile boundary. A neighbour
@@ -1717,6 +1721,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     fly(camera, target, seconds = 0, landing = false, destination) {
       retire.advance();
+      collection.advance();
       cameraTarget.copy(target);
       reach.aim(target, flightReach);
       const focus = frame.at(target.x, target.z);
@@ -1745,8 +1750,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!landing) lighting.follow(camera, true, true);
     },
     cover,
+    collection: collection.counts,
     update(seconds, camera, reduced, target, casting, battleView) {
       retire.advance();
+      collection.advance();
       // 첫 화면, 탐색, 전투가 같은 지도를 쓴다. 시작 주소의 모드는 전환 뒤에도 바뀌지 않는다.
       inBattle = Boolean(battleView);
       if (inBattle && battleTiles.length) battleTiles = [];

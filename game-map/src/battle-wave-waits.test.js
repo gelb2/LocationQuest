@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import * as THREE from 'three';
 import { nextSpawnSlot, waveQueue } from './battle/waves.js';
-import { roadSpawnCells } from './battle/road-spawn.js';
+import { roadSpawns } from './battle/road-spawn.js';
+import { packNetwork } from './battle/road-net.js';
 
 const group = (...reasons) => reasons.map(reason => ({ checked: true, reason }));
 const queueOf = slots => waveQueue(() => [slots.map((_, i) => i), ['second']]);
@@ -130,7 +131,7 @@ function prepare(t, availability) {
   });
   const nodes = [[0, 0], [0, 200], [0, -200], [200, 0], [-200, 0]];
   const links = [0, 1, 200, 0, 2, 200, 0, 3, 200, 0, 4, 200];
-  const road = { nodes, links, spawnCells: roadSpawnCells(nodes, links) };
+  const road = packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
   wireRoads({ frame: { half: 480 } }, {
     postMessage({ id }) { this.onmessage({ data: { id, out: { heavy: road, light: road } } }); },
   });

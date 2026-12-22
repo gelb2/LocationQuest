@@ -16,7 +16,7 @@ async function pixels(url) {
 /** { colorArray, dataArray, grime, tileSize, mean, ids, layerOf }. base는 'assets/facades/'가 있는 주소. */
 export async function loadFinishLibrary(base = import.meta.env.BASE_URL + 'assets/facades/', { anisotropy = 8 } = {}) {
   const manifest = await (await fetch(base + 'finishes.json')).json(), size = manifest.size, layer = size * size * 4, count = manifest.finishes.length;
-  const color = new Uint8Array(layer * count), data = new Uint8Array(layer * count);
+  let color = new Uint8Array(layer * count), data = new Uint8Array(layer * count);
   await Promise.all(manifest.finishes.map(async ({ layer: index, color: c, data: d, extra: e }) => {
     const [pc, pd, pe] = await Promise.all([pixels(base + c.file), pixels(base + d.file), pixels(base + e.file)]);
     const at = index * layer;
@@ -37,9 +37,11 @@ export async function loadFinishLibrary(base = import.meta.env.BASE_URL + 'asset
   const grime = new THREE.DataTexture(grimeBytes, size, size, THREE.RGBAFormat);
   Object.assign(grime, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy });
   dropOnUpload(grime).needsUpdate = true;
-  const ids = manifest.finishes.map(f => f.id);
+  const ids = manifest.finishes.map(f => f.id), colorArray = array(color, true), dataArray = array(data, false);
+  // 돌려주는 dispose가 이 함수의 변수를 붙잡는다. 비우지 않으면 GPU에 올린 뒤에도 48MB가 남는다.
+  color = data = undefined;
   return {
-    colorArray: array(color, true), dataArray: array(data, false), grime, ids, layerOf: Object.fromEntries(ids.map((id, i) => [id, i])),
+    colorArray, dataArray, grime, ids, layerOf: Object.fromEntries(ids.map((id, i) => [id, i])),
     mean: manifest.finishes.map(f => new THREE.Vector3(...f.mean)),
     dispose() { this.colorArray.dispose(); this.dataArray.dispose(); this.grime.dispose(); },
   };

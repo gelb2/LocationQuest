@@ -18,7 +18,7 @@ import { layer } from './scene.js';
 import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/factory/unit.js';
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
 import { copyOf, levelsOf, recycleCopies } from './unit-copy.js';
-import { sceneLifetime } from '../webgl-resources.js';
+import { dropOnUpload, sceneLifetime } from '../webgl-resources.js';
 export { gunDetail } from './unit-copy.js';
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
@@ -150,7 +150,8 @@ export function stockUnits(renderer, models, prepare) {
         stock.defer(copy.dispose);
         yield 'copy';
       }
-      for (const map of [paint.map, paint.normalMap, paint.roughnessMap]) { renderer.initTexture(map); yield 'texture'; }
+      // 다시 올릴 일이 없는 그림이다. 32기종의 원본을 남기면 180MB를 전투 내내 붙잡는다.
+      for (const map of [paint.map, paint.normalMap, paint.roughnessMap]) { renderer.initTexture(dropOnUpload(map)); yield 'texture'; }
       return copies;
     })(), spec);
     return free && { kind, spec, free };

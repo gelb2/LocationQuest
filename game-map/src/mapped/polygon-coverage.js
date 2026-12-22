@@ -8,6 +8,11 @@ function insideRing(x, z, ring) {
   return inside;
 }
 
-export function containsPoint(shape, point) {
-  return insideRing(point[0], point[1], shape.ring) && !shape.holes.some(hole => insideRing(point[0], point[1], hole));
+export const containsPoint = (shape, point) => containsAt(shape, point[0], point[1]);
+
+/** `containsPoint` 와 같다. 점을 배열로 만들지 않고 묻는다. */
+export function containsAt({ ring, holes }, x, z) {
+  if (!insideRing(x, z, ring)) return false;
+  for (let i = 0; i < holes.length; i++) if (insideRing(x, z, holes[i])) return false;
+  return true;
 }

@@ -34,10 +34,9 @@ export function navigationPilot() {
     const nearby = field.reached('heavy');
     if (!nearby) return;
     let closest = 32, best = -1;
-    for (let i = 0; i < nearby.nodes.length; i++) {
-      const node = nearby.nodes[i];
+    for (let i = 0; i < nearby.cost.length; i++) {
       if (nearby.cost[i] > 180 || nearby.cost[i] < 12) continue;
-      const d = Math.hypot(node[0] - point[0], node[1] - point[1]);
+      const d = Math.hypot(nearby.at[i * 3] - point[0], nearby.at[i * 3 + 1] - point[1]);
       if (d < closest) { best = i; closest = d; }
     }
     if (best < 0) return;
