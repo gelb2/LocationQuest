@@ -154,12 +154,16 @@ export function manualAhead(frame, { x, z }, velocity, radius, route = []) {
 }
 
 // Lower values go first. Finish the shared map under the viewer and on the next road before distant work.
-export function streamOrder(tile, klass, target, priority, current, route) {
+export function streamOrder(tile, klass, target, priority, current, route, label) {
   const distance = Math.hypot(tile.offset[0] - target.x, tile.offset[1] - target.z);
   let value = distance + klass * 4000;
   if (klass < 2) {
     if (tile.id === priority) value -= 24000;
-    else if (tile.id === current) value -= 18000;
+    else if (tile.streamSurface && klass === 1 && label && !surfaceParts.has(label)) {
+      // Finish the next road before starting a rail bed or a site beside this one.
+      // Keep those ahead of detail and of background tiles.
+      if (tile.id === current || route.includes(tile.id)) value -= 5200;
+    } else if (tile.id === current) value -= 18000;
     else {
       const index = route.indexOf(tile.id);
       if (index >= 0) value -= 12000 - index * 1200;
@@ -171,6 +175,14 @@ export function streamOrder(tile, klass, target, priority, current, route) {
 // The worker puts road paint in the shell group. The main-thread fallback draws it
 // separately. Include the buildings omitted from the shells, bridges, viaducts and banks.
 const surfaceParts = new Set(['far 0', 'far 1', 'far 2', 'far 5', 'far 6', 'far 7', 'far 8']);
+
+/** Keep the original task labels and dependencies. The near rail pass still
+ * follows the rail bed, but that bed no longer delays roads and bridges. */
+export function farTasks(far, streamSurface) {
+  const tasks = far.map((run, i) => ({ klass: 1, label: 'far ' + i, run }));
+  if (streamSurface) tasks.sort((a, b) => Number(surfaceParts.has(b.label)) - Number(surfaceParts.has(a.label)));
+  return tasks;
+}
 
 /** A finished task can produce an empty group. A nonempty group still has to join
  * the scene and may stay hidden while its shaders compile. Hold the parent until then. */

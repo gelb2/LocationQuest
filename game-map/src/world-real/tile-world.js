@@ -42,7 +42,7 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { canRetireFlight, coversFar, fetchTileInputs, flightSpare, landTile, manualAhead, openingRoads, orderUploads, revealSurface, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
+import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, openingRoads, orderUploads, revealSurface, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, retainTilePlanWorker, slotTextures } from './plan-textures.js';
@@ -863,7 +863,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // The first near pass contains the summit pavilion and the plaza. They
     // must be present on arrival even when the eye is above the street range.
     if (tile.summitArrival) far.push(near.shift());
-    tile.tasks.push(...far.map((run, index) => ({ klass: 1, label: 'far ' + index, run })), ...near.map((run, index) => ({ klass: 2, label: 'near ' + index, run })));
+    tile.tasks.push(...farTasks(far, tile.streamSurface), ...near.map((run, index) => ({ klass: 2, label: 'near ' + index, run })));
     // Building trims, shop fronts and the objects of the street come by squares, each when the eye comes within reach of it.
     const pieces = [], edges = roadEdges(data, roadAt);
     for (let z = -half; z < half; z += pieceSize) for (let x = -half; x < half; x += pieceSize) pieces.push([x, z, x + pieceSize, z + pieceSize]);
@@ -1025,13 +1025,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const closeEnough = tile => Math.hypot(Math.max(0, Math.abs(tile.offset[0] - eye.x) - half), Math.max(0, Math.abs(tile.offset[1] - eye.z) - half)) < nearDetail;
   /** The step to take next: the nearest tile's earliest kind of work. */
   let here, route = [];
-  const priorityOf = (tile, klass) => streamOrder(tile, klass, cameraTarget, landingTile ?? preparing, here, route);
+  const priorityOf = (tile, klass, label) => streamOrder(tile, klass, cameraTarget, landingTile ?? preparing, here, route, label);
   function nextTask() {
     let best, score = Infinity;
     for (const tile of tiles.values()) {
       const task = tile.resumed[0] ?? tile.tasks[0];
       if (!task || (task.klass === 2 && !tile.resumed.length && !(closeEnough(tile) && inView(tile)))) continue;
-      const value = priorityOf(tile, task.klass);
+      const value = priorityOf(tile, task.klass, task.label);
       if (value < score) [best, score] = [tile, value];
     }
     if (!best) return undefined;

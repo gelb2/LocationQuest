@@ -107,6 +107,7 @@ export function wireNavigation({ index, region, base, city }) {
     lastPaths = nav.paths; lastCursor = nav.cursor;
     upcoming = routeTiles(frame, nav.paths[0], nav.cursor, {
       following: nav.paths[1], stopReach: nav.paths.length === 1 ? detailReach : 0,
+      distance: 2.5 * frame.size,
     });
     return upcoming;
   };

@@ -1,7 +1,7 @@
 // 정본: [이어진 지도](../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canRetireFlight, fetchTileInputs, flightSpare, openingRoads, roadDeadline, routeTiles, streamOrder, streamRequests } from './world-real/tile-stream.js';
+import { canRetireFlight, farTasks, fetchTileInputs, flightSpare, openingRoads, roadDeadline, routeTiles, streamOrder, streamRequests } from './world-real/tile-stream.js';
 import { loadBuildingSettings } from './mapped/building-settings.js';
 import { tileFrame } from './mapped/tile-index.js';
 import { hooks } from './battle/hooks.js';
@@ -257,4 +257,21 @@ test('작전 지도 경로를 장면 좌표로 바꿔 출발 직후 밟을 조�
   assert.deepEqual(openingRoads(frame, [100, 100], routes, [400, 400], 820), ['0_0', '-1_0', '1_0', '0_-1']);
   assert.deepEqual(openingRoads(frame, [100, 100], routes, [400, 400], 150), ['0_0']);
   assert.deepEqual(routes, before);
+});
+
+test('주행 중에는 도로를 열 일곱 묶음을 먼저 만들고 선로와 나머지 묶음을 원래 순서로 잇는다', () => {
+  const runs = Array.from({ length: 12 }, (_, n) => () => n);
+  const before = farTasks(runs, false);
+  const ordered = farTasks(runs, true);
+  assert.deepEqual(before.map(t => t.run), runs);
+  assert.deepEqual(ordered.map(t => t.run()), [0, 1, 2, 5, 6, 7, 8, 3, 4, 9, 10, 11]);
+  for (const { run, label, klass } of ordered) {
+    assert.equal(label, 'far ' + run());
+    assert.equal(klass, 1);
+  }
+  const rank = (id, d, label) => streamOrder({ id, offset: [d, 0], streamSurface: true },
+    1, { x: 0, z: 0 }, null, 'here', ['here', 'a', 'b', 'c'], label);
+  assert.ok(rank('here', 0, 'far 6') < rank('a', 960, 'far 6'));
+  assert.ok(rank('c', 3050, 'far 6') < rank('here', 0, 'far 3'));
+  assert.ok(rank('here', 0, 'far 3') < rank('side', 750, 'far 3'));
 });
