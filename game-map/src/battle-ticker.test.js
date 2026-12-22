@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { clearBehindHud, lockMark, lockScale } from './battle/lock-mark.js';
-import radio from './battle/argos/argos-radio.json' with { type: 'json' };
+import { argosCopy } from './battle/copy/argos.js';
 import { checkBroadcast } from '../../verification/cheat/argos-journal.mjs';
 import { stencilWidth } from './battle/stencil.js';
 
@@ -52,7 +52,7 @@ test('표적 테두리와 연결선은 로그·뉴스를 침범한 부분만 지
 test('휴대전화 방송 검사는 미완성 원문, 잘림, 조작부 겹침, 글 위에 그린 표적을 거부한다', () => {
   const rect = (x, top, width, height) => ({ x, top, width, height, right: x + width, bottom: top + height, chars: 1 });
   const view = {
-    width: 360, height: 780, text: radio.timedGlobalNews[0].ticker, clipped: false, ink: [], phone: true,
+    width: 360, height: 780, text: argosCopy().radio.NEWS_INTRO_WASHINGTON.text, clipped: false, ink: [], phone: true,
     log: rect(12, 10, 112, 85), radio: rect(82, 103, 146, 194), records: rect(12, 101, 60, 44),
     map: rect(264, 58, 84, 84), cam: rect(264, 154, 84, 84), music: rect(236, 246, 44, 44),
     time: rect(292, 246, 56, 44), status: rect(70, 550, 220, 42), target: rect(280, 630, 52, 52),

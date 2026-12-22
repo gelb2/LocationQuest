@@ -17,7 +17,8 @@
   color: inherit; font: inherit; background: #232e28; border: 1px solid #58665c;
   padding: 5px 9px; cursor: pointer; touch-action: manipulation; transition: none;
 }
-.argos-operation button:focus-visible { outline: 2px solid #ffc187; outline-offset: 2px; }
+.operation-language { min-height: 34px; padding: 4px 6px; color: inherit; font: inherit; background: #232e28; border: 1px solid #58665c; border-radius: 0; }
+.argos-operation :is(button, select):focus-visible { outline: 2px solid #ffc187; outline-offset: 2px; }
 .argos-operation button[aria-pressed=true] { color: #ffd5a4; border-color: #faa65b; }
 .argos-operation button:disabled { opacity: .5; cursor: default; }
 .operation-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 30%); min-height: 0; }

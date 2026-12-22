@@ -15,17 +15,17 @@ root.id = 'touch-ui';
 root.innerHTML = `
   <div id="stick-zone" aria-label="주행 조작"><div id="stick-base"><div id="stick-knob"></div></div></div>
   <div id="fire-pad">
-    <button type="button" class="tbtn tbtn-main" data-touch="main">주포</button>
-    <button type="button" class="tbtn" data-touch="pod">미사일${battle ? '<span id="battle-missiles"></span>' : ''}</button>
+    <button type="button" class="tbtn tbtn-main" data-touch="main" data-say="주포">주포</button>
+    <button type="button" class="tbtn" data-touch="pod"><span data-say="미사일">미사일</span>${battle ? '<span id="battle-missiles"></span>' : ''}</button>
     ${battle ? `
-      <button type="button" class="tbtn" data-touch="target">표적</button>
-      <button type="button" class="tbtn tbtn-command" data-touch="command">명령</button>` : `
+      <button type="button" class="tbtn" data-touch="target" data-say="표적">표적</button>
+      <button type="button" class="tbtn tbtn-command" data-touch="command" data-say="명령">명령</button>` : `
       <button type="button" class="tbtn" data-touch="sec">부포</button>
       <button type="button" class="tbtn tbtn-auto" data-touch="auto">자동조준</button>`}
   </div>
   ${battle ? '' : `<div id="zoom-pad">
-    <button type="button" class="tbtn tbtn-small" data-touch="zoom-in" aria-label="확대">＋</button>
-    <button type="button" class="tbtn tbtn-small" data-touch="zoom-out" aria-label="축소">－</button>
+    <button type="button" class="tbtn tbtn-small" data-touch="zoom-in" data-say-label="확대" aria-label="확대">＋</button>
+    <button type="button" class="tbtn tbtn-small" data-touch="zoom-out" data-say-label="축소" aria-label="축소">－</button>
   </div>
   <button type="button" id="panel-toggle" class="tbtn tbtn-small">패널</button>`}`;
 document.body.appendChild(root);

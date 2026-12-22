@@ -1,13 +1,15 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { say } from './copy/index.js';
+
 export const scanDurationMs = 3000;
 const planIds = ['short', 'middle', 'long'];
 const key = 'lq-battle-argos';
 export const insidePlace = (place, x, z) => Math.hypot(x - place.at[0], z - place.at[1]) <= place.radiusM;
 
 export function roundLabel(count, returning, completed) {
-  if (!returning) return count ? (count + 1) + '회차 진행 중' : '';
-  if (!completed || !count) return '을지로3가와 홍대·대흥 스캔 필요';
-  return count + '회차 클리어 · 을지로3가 복귀 중';
+  if (!returning) return count ? say('{N}회차 진행 중', { N: count + 1 }) : '';
+  if (!completed || !count) return say('을지로3가와 홍대·대흥 스캔 필요');
+  return say('{N}회차 클리어 · 을지로3가 복귀 중', { N: count });
 }
 
 export function readNavigationProgress(storage, places) {

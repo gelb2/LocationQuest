@@ -1,4 +1,6 @@
 import chapters from './zero-day.json' with { type: 'json' };
+import { talkBubble } from './talk-bubble.js';
+import { say } from '../copy/index.js';
 import './hud.css';
 
 const byId = id => document.getElementById(id);
@@ -7,6 +9,13 @@ const node = (tag, content) => {
   if (content) element.textContent = content;
   return element;
 };
+/** 언어를 바꾸면 다시 적는 요소. */
+const label = (tag, text) => {
+  const element = node(tag, say(text));
+  element.dataset.say = text;
+  return element;
+};
+const describe = (element, text) => { element.dataset.sayLabel = text; element.setAttribute('aria-label', say(text)); };
 
 export function argosHud(onRadio) {
   const log = byId('battle-log'), ticker = byId('battle-ticker');
@@ -19,7 +28,9 @@ export function argosHud(onRadio) {
   cursor.className = 'argos-cursor';
   let row;
   log.append(inside);
+  const bubble = talkBubble();
   return {
+    talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, follow: bubble.follow, dispose: bubble.dispose,
     logOpen() {
       if (cursor.isConnected) cursor.replaceWith('_');
       inside.classList.remove('fading');
@@ -51,35 +62,40 @@ export function argosHud(onRadio) {
 
 export function mountArchive(argos, history, signal, autoDrive) {
   const archive = node('section');
-  const top = node('header'), title = node('h2', 'ARGOS OVERRUN — ZERO-DAY ACCESS LOG');
+  const top = node('header'), title = label('h2', '아르고스 폭주 — 제로데이 접근 기록');
   const closeButton = node('button', '×'), select = node('select'), scroll = node('div'), page = node('div');
   archive.id = 'argos-archive';
+  archive.dataset.tongue = '';
   archive.setAttribute('aria-labelledby', 'argos-archive-title');
   title.id = 'argos-archive-title';
-  closeButton.setAttribute('aria-label', '닫기');
-  select.setAttribute('aria-label', '장');
+  describe(closeButton, '닫기');
+  describe(select, '장');
   scroll.className = 'argos-page';
   scroll.tabIndex = 0;
   archive.hidden = true;
+  // 사용자 원문이다.
+  const preface = label('p', '아르고스 시스템 폭주 제로데이 당일 접근이 기록된 내역: 누군가가 쓴 단편소설로 보이나 작성자는 미상이다.');
+  preface.className = 'argos-preface';
   const menu = node('div'), tabs = new Map();
   menu.className = 'argos-sections';
-  const labels = { book: '제로데이', radio: '뉴스·무전', log: '작전 로그' };
-  for (const [kind, label] of Object.entries(labels)) {
-    const button = node('button', label);
+  const empty = { news: '아직 수신한 뉴스가 없습니다.', radio: '아직 수신한 무전이 없습니다.', log: '아직 작전 기록이 없습니다.', talk: '아직 읽은 대화가 없습니다.' };
+  const labels = { book: '제로데이', news: '뉴스', radio: '전투 무전', log: '작전 로그', talk: '사용자·시스템' };
+  for (const [kind, text] of Object.entries(labels)) {
+    const button = label('button', text);
     button.dataset.section = kind;
     button.addEventListener('click', () => section(kind));
     tabs.set(kind, button);
     menu.append(button);
   }
-  top.append(title, closeButton, menu, select);
+  top.append(title, closeButton, menu, preface, select);
   scroll.append(page);
   archive.append(top, scroll);
   byId('battle-hud').append(archive);
   const shortcut = node('button');
   shortcut.id = 'battle-records';
-  shortcut.setAttribute('aria-label', '열람 기록');
+  describe(shortcut, '열람 기록');
   shortcut.setAttribute('aria-keyshortcuts', 'H');
-  shortcut.append(node('kbd', 'H'), '기록');
+  shortcut.append(node('kbd', 'H'), label('b', '기록'));
   shortcut.addEventListener('click', open);
   byId('battle-hints').append(shortcut);
   signal.addEventListener('abort', () => { archive.remove(); shortcut.remove(); }, { once: true });
@@ -109,7 +125,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
     remember();
     active = kind;
     for (const [id, button] of tabs) button.setAttribute('aria-pressed', String(id === kind));
-    select.hidden = kind !== 'book';
+    select.hidden = preface.hidden = kind !== 'book';
     scroll.dataset.section = kind;
     if (!select.hidden) {
       show(argos.state.reading.chapter, argos.state.reading.offset);
@@ -119,12 +135,12 @@ export function mountArchive(argos, history, signal, autoDrive) {
     const items = rows.map(text => {
       const block = node('div');
       const [first, ...rest] = text.split('\n');
-      if (kind === 'radio' || first.startsWith('[')) block.append(node('strong', first), rest.join('\n'));
+      if (kind !== 'log' || first.startsWith('[')) block.append(node('strong', first), rest.join('\n'));
       else block.textContent = text;
       return block;
     });
     page.replaceChildren(...items);
-    if (!items.length) page.textContent = kind === 'radio' ? '아직 수신한 방송이 없습니다.' : '아직 작전 기록이 없습니다.';
+    if (!items.length) page.textContent = say(empty[kind]);
     scroll.scrollTop = 0;
   }
   function open() {

@@ -94,6 +94,7 @@ body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
   border: 1px solid #ffffff80; background: #090c0bc7; color: inherit; font: 700 10px ui-monospace, monospace;
 }
 #battle-hints kbd { margin-right: 5px; }
+#battle-hints b { font-weight: inherit; }
 #battle-ammo { right: var(--battle-right); bottom: var(--battle-bottom); display: grid; gap: 8px; }
 #battle-ammo > div { display: flex; align-items: center; justify-content: end; gap: 4px; }
 #battle-ammo i { width: 26px; height: 6px; background: #ffffff4a; }
@@ -188,7 +189,7 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
 }
 #battle-command[hidden], #battle-command [hidden] { display: none; }
 body:has(#map-sound[open]) #battle-command { opacity: 0; }
-.command-title, .command-cell, .command-sound {
+.command-title, .command-cell, .command-sound, .command-language {
   position: absolute; top: 60%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap;
 }
 .command-title { color: #ffc084; text-shadow: 0 1px 3px #000; }
@@ -218,7 +219,12 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause {
   min-width: 64px; min-height: 44px; padding: 0 10px; border: 1px solid #ffffff45; border-radius: 0;
   background: #080c0be0; color: #ffc084; font: inherit; pointer-events: auto; touch-action: manipulation; cursor: pointer;
 }
-.command-sound:focus-visible { outline: 2px solid #ffc084; outline-offset: 2px; }
+/* 언어는 도시 복구·열람 기록 줄 아래에 둔다. */
+.command-language {
+  min-height: 40px; margin-top: calc(var(--command-y) + 54px); padding: 0 8px; border: 1px solid #ffffff45; border-radius: 0;
+  background: #080c0be0; color: #f7f1e9; font: inherit; pointer-events: auto; cursor: pointer;
+}
+:is(.command-sound, .command-language):focus-visible { outline: 2px solid #ffc084; outline-offset: 2px; }
 .command-cell svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
 .command-cell small { opacity: .82; font-weight: 500; }
 .command-cell small:empty { display: none; }
@@ -309,7 +315,7 @@ body[data-battle][data-input=touch] #battle-command {
   --command-y: clamp(53px, 15.8vh, 124px);
   font-size: clamp(13px, 3.3vmin, 28px);
 }
-body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound) { top: 51%; }
+body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound, .command-language) { top: 51%; }
 body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5vmin, 82px); }
 @media (orientation: portrait) {
   body[data-battle][data-device=phone] {
@@ -332,7 +338,7 @@ body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5
   .command-cell { padding: 0 8px; gap: 4px; }
   .command-cell svg { width: 13px; height: 13px; }
   body[data-battle][data-input=touch] #battle-command { --command-y: 52px; }
-  body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound) { top: 46%; }
+  body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound, .command-language) { top: 46%; }
   body[data-battle][data-battle-lab] .hud-top .title-card { display: none; }
   body[data-battle][data-battle-lab] .hud-top > .panel,
   body[data-battle] #lab.open { width: min(46vw, 340px); }
@@ -376,3 +382,12 @@ body[data-battle][data-battle-idle] :is(#battle-ammo, .music-key, .music-player,
   #battle-navigation output { font-size: 12px; }
 }
 @media (width < 600px), (height < 600px) { body[data-battle] { --battle-feed:84px } }
+
+/* 로마자 안내는 폭이 넓다. 현재 위치를 안내 오른쪽으로 비켜 놓고, 비킬 자리가 없으면 안내를 세로로 쌓는다. */
+body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:lang(en), :lang(de)) .field-status { left: max(50%, 700px); }
+@media (width <= 1100px) {
+  #battle-hud:is(:lang(en), :lang(de)) #battle-hints { flex-direction: column; gap: 4px; }
+  body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:lang(en), :lang(de)) .field-status { left: 50%; }
+}
+/* 일본어는 낱말 사이가 붙어 있어 글자 사이에서도 줄을 바꾼다. */
+[data-tongue]:lang(ja) :is(p, output, .field-status) { word-break: normal; }

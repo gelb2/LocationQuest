@@ -9,6 +9,7 @@ import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
+import { openLanguage } from './copy/index.js';
 import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
@@ -36,6 +37,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(stopArrival);
   lifetime.defer(() => signal?.removeEventListener('abort', stopArrival));
   const assets = arrivalAssets(arrival.signal);
+  await openLanguage();
   host.canvas = renderer.domElement;
   lifetime.defer(() => { if (host.canvas === renderer.domElement) host.canvas = null; });
   const hud = openHud(renderer.domElement, tiles.city);
@@ -173,7 +175,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   signal?.throwIfAborted();
   const contacts = openContacts(field, late, camera, tankRoot, enemies, effects.projectiles);
   lifetime.defer(() => contacts.dispose());
-  const argos = openArgos({ field, library: audio.lib, frame: world.frame, city: tiles.city, query, position: tankRoot.position, gunPitch, random: native });
+  const argos = openArgos({ covered: () => Boolean(document.getElementById('battle-navigation')?.open), field, library: audio.lib, frame: world.frame, city: tiles.city, query, position: tankRoot.position, gunPitch, random: native });
   lifetime.defer(() => argos.dispose());
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
   lifetime.defer(() => navigation.dispose());
@@ -275,7 +277,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
-    if (opened) { contacts.draw(); lockOverlay.draw(); }
+    if (opened) { contacts.draw(); lockOverlay.draw(); argos.follow(camera); }
     cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);

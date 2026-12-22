@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { battleStorage } from '../../game-map/src/battle/storage.js';
 import { journal } from '../../game-map/src/battle/argos/journal.js';
-import radio from '../../game-map/src/battle/argos/argos-radio.json' with { type: 'json' };
+import { argosCopy } from '../../game-map/src/battle/copy/argos.js';
 import { checkJournal } from './argos-journal.mjs';
 import { checkLap, checkStory, pauseAndCheck, readProgress } from './argos-checkpoint.mjs';
 
@@ -64,14 +64,14 @@ test('복귀 전에 저장한 불완전한 회차와 재출발 후 방문 누락
 test('정식 저장 후 방송 원문·채널·작전 로그를 모두 확인한다', () => {
   const { disk, records } = fixture();
   const history = journal(records);
-  const first = radio.timedGlobalNews[0];
-  history.append('radio', first.channel + '\n' + first.ticker);
-  history.append('log', '> ROUTE_SELECTED: 홍대');
+  const first = argosCopy().radio.NEWS_INTRO_WASHINGTON;
+  history.append('radio', first.channel + '\n' + first.text);
+  history.append('log', '> 경로 선택: 홍대');
   history.flush();
   assert.equal(disk.size, 0);
   records.flush();
   const saved = JSON.parse(disk.get('lq:argos-journal'));
   checkJournal(saved);
-  assert.throws(() => checkJournal({ ...saved, radio: ['워싱턴'] }), /방송 저장 누락/);
+  assert.throws(() => checkJournal({ ...saved, news: ['워싱턴'] }), /방송 저장 누락/);
   assert.throws(() => checkJournal({ ...saved, log: [] }), /작전 로그 저장 누락/);
 });

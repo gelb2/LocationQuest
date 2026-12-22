@@ -1,4 +1,13 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { placeName, say } from './copy/index.js';
+
+// 한글과 한자는 한 칸, 로마자와 숫자는 반 칸 남짓이다.
+function wide(text) {
+  let sum = 0;
+  for (let i = 0; i < text.length; i++) sum += text.charCodeAt(i) < 0x250 ? .58 : 1;
+  return sum;
+}
+
 export function locationLabel(row) {
   const here = row.querySelector('.battle-here'), prior = row.querySelector('.battle-prior');
   const next = row.querySelector('.battle-next'), goal = row.querySelector('.battle-goal'), scan = row.querySelector('.battle-scan');
@@ -6,6 +15,7 @@ export function locationLabel(row) {
   let current = '', destination = '', remaining = -1, chars = 0, enter, leave, last = '', scanning = false;
 
   return (name, target, tenth, end = '', held = false) => {
+    name = placeName(name); target = placeName(target); end = placeName(end);
     if (held) name = target;
     if (held || target === name) target = '';
     if (!target) { tenth = -1; end = ''; }
@@ -33,9 +43,9 @@ export function locationLabel(row) {
       distance.textContent = tenth < 0 ? '' : (tenth / 10).toFixed(1) + 'km';
     }
     if (last !== end) {
-      last = end; final.hidden = !end; final.textContent = end ? '최종 ' + end : '';
+      last = end; final.hidden = !end; final.textContent = end ? say('최종 {NAME}', { NAME: end }) : '';
     }
-    const letters = name.length + (target ? target.length + distance.textContent.length + 3 : 0) + (end ? end.length + 4 : 0) + (scanning ? scan.textContent.length + 1 : 0);
+    const letters = Math.ceil(wide(name) + (target ? wide(target) + distance.textContent.length + 3 : 0) + (end ? wide(final.textContent) + 1 : 0) + (scanning ? wide(scan.textContent) + 1 : 0));
     if (letters !== chars) row.style.setProperty('--battle-location-chars', chars = letters);
   };
 }

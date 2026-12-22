@@ -217,7 +217,7 @@ try {
   assert.ok(report.operation.opened >= menuAt);
   assert.equal(report.operation.painted, 1);
   assert.equal(report.operation.reused, true);
-  assert.match(report.operation.clock, /AWAITING OPERATOR INPUT/);
+  assert.match(report.operation.clock, /조작 입력 대기|AWAITING OPERATOR INPUT/);
   const final = page.getByRole('button', { name: '신림동 · 최종 목적지' });
   assert.match(await final.evaluate(button => getComputedStyle(button).boxShadow), /rgb\(117, 224, 210\)/);
   await page.locator('.argos-operation [data-plan=short]').click();

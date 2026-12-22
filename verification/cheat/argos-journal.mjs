@@ -1,8 +1,8 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
-import radio from '../../game-map/src/battle/argos/argos-radio.json' with { type: 'json' };
+import { argosCopy } from '../../game-map/src/battle/copy/argos.js';
 
-const intro = radio.timedGlobalNews[0].ticker;
+const washington = argosCopy().radio.NEWS_INTRO_WASHINGTON, intro = washington.text;
 const phones = [[360, 780, 'portrait'], [844, 390, 'landscape']];
 
 export function checkBroadcast(view) {
@@ -86,10 +86,10 @@ async function waitForBroadcastEnd(page, touch = false) {
 }
 
 export function checkJournal(saved) {
-  const first = radio.timedGlobalNews[0];
+  const first = washington;
   assert.equal(saved?.version, 1, '열람 기록 저장 누락');
-  assert.ok(saved.radio.includes(first.channel + '\n' + first.ticker), '워싱턴 방송 저장 누락');
-  assert.ok(saved.log.some(line => line.includes('ROUTE_SELECTED')), '작전 로그 저장 누락');
+  assert.ok(saved.news.includes(first.channel + '\n' + first.text), '워싱턴 방송 저장 누락');
+  assert.ok(saved.log.some(line => line.includes('경로 선택')), '작전 로그 저장 누락');
 }
 
 async function savedJournal(page) {
@@ -140,11 +140,11 @@ async function run({ page, start, record, capture }) {
   const scroll = panel.locator('.argos-page');
   const offset = await scroll.evaluate(n => { n.scrollTop = 132; return n.scrollTop; });
   assert.ok(offset > 0);
-  await selectSection(page, 'radio');
+  await selectSection(page, 'news');
   assert.match(await read(), /워싱턴/);
   await capture('radio');
   await selectSection(page, 'log');
-  assert.match(await read(), /ROUTE_SELECTED/);
+  assert.match(await read(), /경로 선택/);
   await capture('log');
   await close();
   await page.keyboard.press('Tab');
@@ -164,10 +164,10 @@ async function run({ page, start, record, capture }) {
   assert.equal(await chapters.inputValue(), '2');
   const after = await scroll.evaluate(n => n.scrollTop);
   assert.ok(Math.abs(offset - after) <= 1);
-  await selectSection(page, 'radio');
+  await selectSection(page, 'news');
   assert.match(await read(), /워싱턴/);
   await selectSection(page, 'log');
-  assert.match(await read(), /ROUTE_SELECTED/);
+  assert.match(await read(), /경로 선택/);
   record('재접속 뒤 뉴스·작전 로그와 제로데이 2장 복원', { offset, after });
   await close();
   await page.keyboard.press('Escape');
@@ -176,7 +176,7 @@ async function run({ page, start, record, capture }) {
   await panel.getByRole('button', { name: '닫기' }).click();
   await panel.waitFor({ state: 'hidden' });
 }
-export const journal = { id: 'journal', title: '일반 접속에서 뉴스·무전과 작전 로그, 읽던 장 다시 열기',
+export const journal = { id: 'journal', title: '일반 접속에서 뉴스와 작전 로그, 읽던 장 다시 열기',
   conditions: { width: 1330, height: 780, rate: 1 }, run };
 
 async function tapJournal({ page, start, record, capture }) {
@@ -203,12 +203,12 @@ async function tapJournal({ page, start, record, capture }) {
     assert.ok(rect.width >= 44 && rect.height >= 44 && !rect.overlap.length);
     await button.tap();
     await savedJournal(page);
-    await selectSection(page, 'radio', true);
+    await selectSection(page, 'news', true);
     assert.match(await panel.locator('.argos-page').innerText(), /워싱턴/);
     assert.ok(await panel.evaluate(n => n.scrollWidth <= n.clientWidth));
     await capture(shot);
     await selectSection(page, 'log', true);
-    assert.match(await panel.locator('.argos-page').innerText(), /ROUTE_SELECTED/);
+    assert.match(await panel.locator('.argos-page').innerText(), /경로 선택/);
     await panel.getByRole('button', { name: '닫기' }).tap();
     await panel.waitFor({ state: 'hidden' });
   }

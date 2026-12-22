@@ -26,6 +26,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 import { clockAfter, clockText, partOfDay, sunAt } from '../sun-path.js';
+import { say } from '../battle/copy/index.js';
 import './timeline.css';
 
 /** Minutes of the day in a second, and what the key says. */
@@ -40,6 +41,8 @@ const icons = { play: icon('M3 1.8v8.4L10 6z'), pause: icon('M3 2h2v8H3zM7 2h2v8
 export function mountTimeline(home, { battle, clock: first, change }) {
   let clock = first, playing = false, last, ticket, written = -1, dayDrawn, speed = 1;
   try { speed = Math.max(0, speeds.findIndex(([minutes]) => String(minutes) === (localStorage.getItem(kept) ?? '10'))); } catch { /* 저장소를 못 쓰면 10분/초로 시작한다 */ }
+  // 지도는 한국어로, 전투는 고른 언어로 적는다.
+  const word = (text, values) => battle ? say(text, values) : text.replace(/\{([A-Z]+)\}/g, (_, key) => values[key]);
   const bar = document.createElement('div');
   bar.id = 'timeline'; bar.hidden = true; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '지도의 시각');
   bar.innerHTML = `<button type="button" class="time-play"></button>
@@ -54,8 +57,8 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     battle = on;
     bar.toggleAttribute('data-battle', on);
     slider.tabIndex = on ? -1 : 0;
+    speech();
   }
-  setMode(battle);
   home.append(bar);
 
   function draw() {
@@ -64,13 +67,13 @@ export function mountTimeline(home, { battle, clock: first, change }) {
       dayDrawn = clock.day;
       const { rise, set } = sunAt(clock.day, 720);
       daylight.style.left = share(rise); daylight.style.width = share(set - rise);
-      line.title = `해 뜨는 시각 ${clockText(rise)} · 해 지는 시각 ${clockText(set)}`;
+      line.title = word('해 뜨는 시각 {RISE} · 해 지는 시각 {SET}', { RISE: clockText(rise), SET: clockText(set) });
     }
     const minute = Math.floor(clock.minute + 1e-6);
     if (minute === written) return;
     written = minute;
     digits.textContent = clockText(minute);
-    part.textContent = partOfDay(clock);
+    part.textContent = word(partOfDay(clock));
     slider.value = minute;
     slider.setAttribute('aria-valuetext', digits.textContent + ' ' + part.textContent);
   }
@@ -87,13 +90,22 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     if (ticket !== undefined) cancelAnimationFrame(ticket);
     ticket = on ? requestAnimationFrame(frame) : undefined;
     play.innerHTML = on ? icons.pause : icons.play;
-    play.title = on ? '멈춤' : '시간 흐르게 하기'; play.setAttribute('aria-label', play.title);
     bar.dataset.playing = String(on);
+    nameKeys();
   }
-  function name() { [, pace.textContent] = speeds[speed]; pace.title = '시간이 흐르는 속도'; pace.setAttribute('aria-label', `시간이 흐르는 속도 ${pace.textContent}`); }
+  function nameKeys() {
+    play.title = word(playing ? '멈춤' : '시간 흐르게 하기'); play.setAttribute('aria-label', play.title);
+    pace.textContent = word(speeds[speed][1]); pace.title = word('시간이 흐르는 속도');
+    pace.setAttribute('aria-label', pace.title + ' ' + pace.textContent);
+  }
+  function speech() {
+    bar.setAttribute('aria-label', word('지도의 시각')); slider.setAttribute('aria-label', word('시각'));
+    dayDrawn = undefined; written = -1;
+    nameKeys(); draw();
+  }
 
   play.addEventListener('click', () => run(!playing));
-  pace.addEventListener('click', () => { speed = (speed + 1) % speeds.length; name(); try { localStorage.setItem(kept, speeds[speed][0]); } catch { /* 기억하지 못해도 속도는 바뀐다 */ } });
+  pace.addEventListener('click', () => { speed = (speed + 1) % speeds.length; nameKeys(); try { localStorage.setItem(kept, speeds[speed][0]); } catch { /* 기억하지 못해도 속도는 바뀐다 */ } });
   // Only the folded key of a phone in the battle opens and closes; elsewhere it is the clock's face (timeline.css).
   now.addEventListener('click', () => { now.setAttribute('aria-expanded', String(bar.toggleAttribute('data-open'))); });
   slider.addEventListener('input', () => move({ ...clock, minute: Number(slider.value) }));
@@ -110,7 +122,8 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     event.preventDefault();
     if (!event.repeat) run(!playing);
   });
-  run(false); name(); draw();
+  addEventListener('lq:language', speech);
+  setMode(battle); run(false);
 
   return {
     /** The clock moved elsewhere: by the light button of the 2D map. */
