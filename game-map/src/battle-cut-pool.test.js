@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Group } from 'three';
-import { bindPiece, cutCounts, eachPiece, giveBack, piece, spare, stockPieces } from './battle/cut.js';
+import { bindPiece, clipEach, cutCounts, cutEvictions, eachPiece, giveBack, piece, releaseCuts, spare, stockPieces, watchCuts } from './battle/cut.js';
+import { soupWork } from './battle/work.js';
 
 function part(count, extra) {
   const data = { count, position: new Float32Array(count * 3), normal: new Float32Array(count * 3), uv: new Float32Array(count * 2) };
@@ -71,4 +72,61 @@ test('9003개 정점·전용 속성은 준비한 칸을 재사용하고 30003개
   assert.ok(cutCounts().every(bin => !bin.overflow));
   giveBack(root);
   assert.deepEqual(spare().map(g => g.id), initial.map(g => g.id));
+});
+
+test('맞는 칸이 모두 차면 작은 빈 칸에 이어 담아 삼각형을 잃지 않는다', () => {
+  stockPieces();
+  const root = new Group(), large = () => part(9000, 'color'), held = [];
+  const painted = () => cutCounts().filter(bin => bin.kind === 'painted');
+  const before = cutEvictions();
+  for (let i = 0; i < 4; i++) eachPiece(large(), null, undefined, mesh => { bindPiece(mesh, root); held.push(mesh); });
+  assert.ok(held.every(mesh => mesh.geometry.userData.room === 24000));
+  const split = [];
+  eachPiece(large(), null, undefined, mesh => { bindPiece(mesh, root); split.push(mesh); });
+  assert.deepEqual(split.map(mesh => mesh.geometry.drawRange.count), [4200, 4200, 600]);
+  assert.equal(cutEvictions().spilled, before.spilled + 2);
+  assert.equal(painted().reduce((n, bin) => n + bin.overflow, 0), 0);
+  giveBack(root);
+});
+
+test('칸이 모자라면 숨긴 것, 화면 밖, 땅에 멈춘 것, 무너지는 것, 서 있는 것 차례로 내주고 횟수를 남긴다', () => {
+  stockPieces();
+  const hidden = new Group(), away = new Group(), falling = new Group(), standing = new Group(), rubble = {}, house = { state: 'intact' };
+  hidden.visible = false;
+  away.position.set(1000, 0, 0);
+  standing.userData.house = house;
+  const borrow = (carrier, owner) => { const mesh = piece(part(3, 'finish'), null); bindPiece(mesh, carrier, owner); return mesh; };
+  // 전용 속성 칸 16개를 채운다. 서 있는 건물의 것이 가장 오래됐다.
+  const whole = borrow(standing), moving = borrow(falling), rest = borrow(null, rubble), far = borrow(away), gone = borrow(hidden);
+  const others = Array.from({ length: 11 }, () => borrow(falling));
+  watchCuts(ball => ball.center.x < 500);
+  const before = cutEvictions(), taken = () => borrow(falling);
+  try {
+    for (const [expected, name] of [[gone, 'hidden'], [far, 'offscreen'], [rest, 'rubble'], [moving, 'falling']]) {
+      assert.equal(taken(), expected, name);
+      assert.equal(cutEvictions()[name], before[name] + 1);
+    }
+    for (let i = 0; i < 40; i++) assert.notEqual(taken(), whole);
+    assert.equal(cutEvictions().standing, before.standing);
+    assert.equal(others.length, 11);
+  } finally {
+    watchCuts(null);
+    for (const owner of [hidden, away, falling, standing]) giveBack(owner);
+    releaseCuts(rubble);
+  }
+});
+
+test('작업 자리가 모자라면 새로 잡지 않고 구간을 나눠 자르며, 나눌 수 없으면 센 뒤 던진다', () => {
+  const source = part(30);
+  for (let i = 0; i < 30; i += 3) source.position.set([i, 0, 0, i + 1, 0, 0, i, 1, 0], i * 3);
+  const work = soupWork(9, 4), got = [];
+  const before = cutEvictions().clipShort;
+  clipEach(source, [[0, 1, 0, -1]], work, out => { for (let i = 0; i < out.count; i++) got.push(out.position[(out.first + i) * 3]); });
+  assert.deepEqual(got, Array.from({ length: 30 }, (_, i) => source.position[i * 3]));
+  assert.ok(cutEvictions().clipShort > before);
+  assert.equal(work.counts().used, 0);
+  assert.throws(() => clipEach(source, [[0, 1, 0, -1]], soupWork(2, 4), () => {}), /작업 자리 부족/);
+  const small = soupWork(2, 4);
+  assert.throws(() => small.seal(small.open(), 3), RangeError);
+  assert.equal(small.counts().short, 1);
 });
