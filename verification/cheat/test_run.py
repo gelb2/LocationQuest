@@ -88,6 +88,27 @@ class Gate(unittest.TestCase):
         self.assertNotIn('1030.0초', txt)
         self.assertNotIn('<script>', txt)
 
+    def test_last_surface_counts_include_unobserved_frames_without_gpu_samples(self):
+        path = self.out / 'chrome-loop-middle-memory.ndjson'
+
+        def row(ms, checked):
+            under = dict(checked=checked, missing=2, unknown=3,
+                         longest=dict(id='-12_-1', metres=99450, ms=17, frames=2))
+            near = dict(checked=0, missing=0, unknown=checked+3)
+            return json.dumps(dict(ms=ms, game=dict(surface=dict(under=under, near=near)), pids=None)) + '\n'
+
+        path.write_text(row(100, 10) + row(8000, 2000))
+        note = memory_section(path)
+        self.assertIn('전차 아래 · 측정 2,000장 중 표시 지연 2장 · 미측정 3장', note)
+        self.assertIn('99,450m 지점부터 조각 -12_-1에서 2장 (17ms)', note)
+        self.assertIn('시야 안 320m · 미측정 2,003장', note)
+        self.assertNotIn('표시 지연 0장', note)
+        self.assertIn('측정하지 못했습니다', note)
+        path.write_text(row(100, 10).replace('-12_-1', '<script>'))
+        self.assertNotIn('<script>', memory_section(path))
+        path.write_text(row(100, 1))
+        self.assertNotIn('전차 아래', memory_section(path))
+
     def test_route_memory_preserves_gaps_and_last_known_game_time(self):
         path = self.out / 'chrome-loop-memory.ndjson'
         self.assertIn('측정하지 못했습니다', memory_section(path))

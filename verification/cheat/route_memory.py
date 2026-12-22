@@ -26,10 +26,37 @@ def road_note(game):
             f"사용 중인 {len(tiles)}칸 중 {len(kept)}칸에 보존할 벽이나 잔해가 있었습니다.</p>")
 
 
+def surface_note(surface):
+    """최근에 관측한 누적값만 쓴다. 누락된 측정과 표시가 늦은 조각을 구분한다."""
+    if not isinstance(surface, dict):
+        return ''
+    result = []
+    for key, label in [('under', '전차 아래'), ('near', '시야 안 320m')]:
+        stats = surface.get(key)
+        if not isinstance(stats, dict):
+            continue
+        checked, missing, unknown = (stats.get(k) for k in ('checked', 'missing', 'unknown'))
+        if not all(type(x) is int and nonnegative(x) for x in (checked, missing, unknown)) or missing > checked:
+            continue
+        note = f'{label} · 측정 {checked:,}장 중 표시 지연 {missing:,}장 · 미측정 {unknown:,}장' if checked else f'{label} · 미측정 {unknown:,}장'
+        worst = stats.get('longest')
+        if missing and isinstance(worst, dict) and re.fullmatch(r'-?[0-9]{1,6}_-?[0-9]{1,6}', str(worst.get('id'))) and all(
+                type(worst.get(k)) is int and nonnegative(worst[k]) for k in ('frames', 'metres', 'ms')) and 0 < worst['frames'] <= missing:
+            note += (f" · 가장 긴 연속 구간은 주행 {worst['metres']:,}m 지점부터 "
+                     f"조각 {worst['id']}에서 {worst['frames']:,}장")
+            if worst['frames'] > 1:
+                note += f" ({worst['ms']:,}ms)"
+        result.append(f'<p>{note}</p>')
+    if not result:
+        return ''
+    return ('<p>32배속 주행 중 지도 조각의 표시와 원경 가림을 검사했습니다. 주변은 전차 높이에서 화면의 25개 방향을 확인했습니다. '
+            '화면에 보인 상자 수와 회차 클리어는 이 수치로 판정하지 않습니다.</p>' + ''.join(result))
+
+
 def memory_section(path):
     if path.is_symlink() or not path.is_file():
         return '<p>GPU 프로세스의 메모리를 측정하지 못했습니다.</p>'
-    samples, road = [], (0, '')
+    samples, road, surface = [], (0, ''), None
     with path.open(encoding='utf-8') as f:
         for line in f:
             try:
@@ -39,7 +66,10 @@ def memory_section(path):
             if not isinstance(row, dict) or not nonnegative(row.get('ms')):
                 samples.append(None)
                 continue
-            observation = road_note(row.get('game'))
+            game = row.get('game')
+            if isinstance(game, dict) and isinstance(game.get('surface'), dict):
+                surface = game['surface']
+            observation = road_note(game)
             if observation and observation[0] > road[0]:
                 road = observation
             processes = row.get('pids')
@@ -48,11 +78,11 @@ def memory_section(path):
             if not sizes:
                 samples.append(None)
                 continue
-            game = row.get('game')
             samples.append((row['ms'], max(sizes) / 2**20, game if isinstance(game, dict) else {}))
     measured = [s for s in samples if s]
+    notes = road[1] + surface_note(surface)
     if not measured:
-        return '<p>GPU 프로세스의 메모리를 측정하지 못했습니다.</p>' + road[1]
+        return '<p>GPU 프로세스의 메모리를 측정하지 못했습니다.</p>' + notes
 
     at, peak, game = max(measured, key=lambda s: s[1])
     end = max(s[0] for s in measured)
@@ -73,7 +103,7 @@ def memory_section(path):
         marks.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="#ecfcff">'
                      f'<title>{ms / 1000:.1f}초 · {value:,.0f}MiB</title></circle>')
         previous = ms, x, y
-    return (road[1] + f'<p>{note}</p><svg role="img" aria-label="{note}" viewBox="0 0 800 150" width="100%">'
+    return (notes + f'<p>{note}</p><svg role="img" aria-label="{note}" viewBox="0 0 800 150" width="100%">'
             '<path d="M8 120 H792" stroke="#7d949f"/>' + ''.join(marks) +
             '<g fill="#cbd8df" font-size="15"><text x="8" y="143">0초</text>'
             f'<text x="792" y="143" text-anchor="end">{end / 1000:.1f}초</text></g></svg>'

@@ -36,7 +36,7 @@ export function routeMemory(monitor, write, now = Date.now) {
   let last = null, pending, timer;
   function position(row) {
     const { tick, clock, frame, x, z, driven, plan, loops, memory, road } = row;
-    last = { ms: now() - began, tick, clock, frame, x, z, driven, plan, loops, memory, road };
+    last = { ms: now() - began, tick, clock, frame, x, z, driven, plan, loops, memory, road, surface: row.trail?.surface };
   }
   function sample() {
     if (pending) return pending;

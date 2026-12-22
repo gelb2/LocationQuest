@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import long from '../../game-map/src/battle/argos-long.json' with { type: 'json' };
 import { inspectRoad, watchRoad } from './route-memory.mjs';
+import { watchSurface } from './route-surface.mjs';
 
 const origin = 'euljiro_3ga', hongdae = 'hongdae_daeheung', final = 'sillim_dong';
 const routes = {
@@ -130,6 +131,7 @@ function watchFrames(n) {
       if (field.stats.errors.length) throw Error(field.stats.errors[0]);
       if (b.renderer.getContext().isContextLost()) throw Error('WebGL 연결 끊김');
       if (b.rate !== n || b.hudRate !== n) throw Error('주행·기록 배속 변경');
+      window.lapSurface(now);
       trail.raf = requestAnimationFrame(check);
     } catch (e) { trail.fault ??= { reason: String(e).slice(0, 400), clock: field.clock }; }
   }
@@ -273,6 +275,7 @@ async function run({ page, start, record, capture, position }, route) {
   let cleared, departed, afterCapture, now;
   const deadline = Date.now() + minutes[route] * 60000;
   try {
+    await page.evaluate(watchSurface);
     await page.evaluate(watchFrames, rate);
     while (Date.now() < deadline) {
       now = await snapshot(page, recorded);
