@@ -4,7 +4,7 @@ import { drawPlan, planLayout } from './terrain-mask.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
-import { paintedTile } from '../mapped/load-tiles.js';
+import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { tileShapes } from './tile-shapes.js';
 
 let worker, asked = 0, idle;
@@ -14,8 +14,9 @@ const waiting = new Map();
 /** 작업자 풀이 마지막 조각을 만든 뒤의 집계. 측정에 쓴다. */
 export let workerPool;
 
-function discard({ plan, buffers }) {
+function discard({ plan, buffers, bytes }) {
   plan?.close?.();
+  if (bytes) mapBuffers.give(bytes.buffer);
   buffers?.forEach(buffer => mapBuffers.give(buffer));
 }
 
@@ -90,6 +91,21 @@ function drawn(data, width, streets, bounds, bytes) {
     const landmarks = data.places.landmarks.map(({ point, live }) => ({ point, live }));
     thread.postMessage({ id, scene: bytes.scene, ring: bytes.ring, landmarks, width, streets, bounds }, buffers);
   }).catch(() => drawPlan(data, width, streets, bounds));
+}
+
+/** 조각의 층을 평면도 작업자에서 푼다. 작업자가 없거나 멈추면 이 스레드에서 푼다. */
+export function unpackInWorker(layer) {
+  const thread = planWorker();
+  if (!thread) return unpackLayer(layer);
+  const id = ++asked;
+  return new Promise((resolve, reject) => {
+    waiting.set(id, { resolve, reject });
+    // 압축본은 칸이 다시 쓰므로 복사해 보내고, 푼 배열은 양도받는다.
+    thread.postMessage({ id, layer });
+  }).then(({ bytes }) => {
+    mapBuffers.adopt(bytes.buffer);
+    return bytes;
+  }, () => unpackLayer(layer));
 }
 
 /** The textures of the ground plan over `bounds`, made at once and filled when the drawing arrives (`ready`).

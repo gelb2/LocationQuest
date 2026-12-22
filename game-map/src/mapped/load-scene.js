@@ -57,30 +57,27 @@ export async function beforeMapRetry(signal) {
   await new Promise(resolve => setTimeout(resolve, 80));
 }
 
-/** A layer as the build packed it, else as it is. The check after unpacking is the same. */
-export async function fetchLayer(url, fetcher, signal, max, packedLayers) {
+/** The layer's bytes as they arrived: the build's gzip, or the plain layer. `packedLayers` keeps them for the next request. */
+export async function fetchPacked(url, fetcher, signal, max, packedLayers) {
   const kept = packedLayers?.get(url);
-  if (typeof DecompressionStream === 'function') {
-    const packed = kept ?? await fetchChecked(url + '.gz', fetcher, signal, max).catch(async error => {
-      if (error instanceof TypeError || error.name === 'AbortError') await beforeMapRetry(signal);
-      if (signal?.aborted) throw error;
-    });
-    // A server that unpacks on its way leaves the plain bytes.
-    if (packed?.[0] === 0x1f && packed[1] === 0x8b) {
-      const bytes = await inflate(packed);
-      // Keep the fetched bytes when the worker takes ownership of the decoded buffer.
-      if (packedLayers) packedLayers.set(url, packed);
-      else mapBuffers.recycle(packed);
-      return bytes;
-    }
-    if (packed) {
-      packedLayers?.set(url, packed);
-      return packedLayers ? packed.slice() : packed;
-    }
-  }
-  const plain = kept ?? await fetchChecked(url, fetcher, signal, max);
-  packedLayers?.set(url, plain);
-  return packedLayers ? plain.slice() : plain;
+  if (kept) return kept;
+  const packed = typeof DecompressionStream === 'function' ? await fetchChecked(url + '.gz', fetcher, signal, max).catch(async error => {
+    if (error instanceof TypeError || error.name === 'AbortError') await beforeMapRetry(signal);
+    if (signal?.aborted) throw error;
+  }) : undefined;
+  const bytes = packed ?? await fetchChecked(url, fetcher, signal, max);
+  packedLayers?.set(url, bytes);
+  return bytes;
+}
+
+/** What `fetchPacked` brought, unpacked. A server that unpacks on its way leaves the plain bytes, which come back as they are. */
+export const unpacked = async bytes => bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream === 'function' ? inflate(bytes) : bytes;
+
+/** A layer as the build packed it, else as it is. The check after unpacking is the same. */
+export async function fetchLayer(url, fetcher, signal, max) {
+  const packed = await fetchPacked(url, fetcher, signal, max), bytes = await unpacked(packed);
+  if (bytes !== packed) mapBuffers.recycle(packed);
+  return bytes;
 }
 
 /** The layers of a scene or of its surroundings as they arrived, for a worker that draws from them. Dropped once used. */
