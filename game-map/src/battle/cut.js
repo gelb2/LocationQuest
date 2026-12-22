@@ -5,10 +5,11 @@ import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { castLayer } from './host.js';
 import { battleWork, fieldNames, fields } from './work.js';
 
-// 지도 메쉬가 쓰는 속성과 성분 수. 방향은 부호 있는 네 바이트다.
+// 지도 메쉬가 쓰는 속성과 성분 수. 방향은 부호 있는 네 바이트, 색은 반정밀도 실수 넷이다.
+// 색의 성분 수가 원래 물건과 다르면 같은 재질에 셰이더가 한 벌 더 생겨 무너지는 순간에 만들어진다.
 const shapes = {
   wall: { position: 3, normal: 4, uv: 2, rim: 3 },
-  painted: { position: 3, normal: 4, uv: 2, color: 3 },
+  painted: { position: 3, normal: 4, uv: 2, color: 4 },
   plain: { position: 3, normal: 4, uv: 2 },
 };
 const typed = name => name === 'normal' ? Int8Array : Float32Array;
@@ -112,6 +113,8 @@ function batchSoup(batch, x, y, z, work) {
 }
 
 const origin = [0, 0, 0];
+/** 재질마다 원래 물건의 색 성분 수. */
+const painted = new WeakMap();
 /** 작업 자리에 담을 수 있는 속성만 있는지. */
 function known(attributes) {
   for (const name in attributes) if (!Object.hasOwn(fields, name)) return false;
@@ -121,7 +124,9 @@ function known(attributes) {
 export function soup(mesh, shift = origin, only, work) {
   const dx = shift[0], dy = shift[1], dz = shift[2];
   if (mesh.cutBatch) return batchSoup(mesh.cutBatch, dx, dy, dz, work);
-  const { geometry } = mesh, { attributes } = geometry, { position, normal } = attributes, index = geometry.index, per = only?.length ?? index?.count ?? position.count;
+  const { geometry } = mesh, { attributes } = geometry;
+  if (attributes.color && mesh.material) painted.set(mesh.material, attributes.color.itemSize);
+  const { position, normal } = attributes, index = geometry.index, per = only?.length ?? index?.count ?? position.count;
   const copies = mesh.isInstancedMesh ? mesh.count : 1, count = per * copies;
   let out, base = 0;
   if (work && known(attributes)) {
@@ -253,7 +258,8 @@ export function clipEach(from, planes, work, draw, start = 0, end = from.count) 
 
 function blank(kind, room) {
   const geometry = new T.BufferGeometry();
-  for (const [name, size] of Object.entries(shapes[kind])) geometry.setAttribute(name, new T.BufferAttribute(new (typed(name))(room * size), size, name === 'normal'));
+  for (const [name, size] of Object.entries(shapes[kind])) geometry.setAttribute(name, name === 'color' ? new T.Float16BufferAttribute(room * size, size) : new T.BufferAttribute(new (typed(name))(room * size), size, name === 'normal'));
+  geometry.attributes.color?.array.fill(T.DataUtils.toHalfFloat(1));
   geometry.userData = { kind, room };
   geometry.setDrawRange(0, 0);
   return geometry;
@@ -291,6 +297,8 @@ function makeCutSlot(bin) {
   if (kind === 'detail') {
     for (const [name, size] of Object.entries({ position: 3, normal: 3, uv: 2, color: 3, finish: 3, skin: 4, tint: 4, trim: 4, rim: 3 }))
       geometry.setAttribute(name, new T.BufferAttribute(new Float32Array(room * size), size));
+    // 전용 모형의 색은 성분이 셋이거나 넷이다. 조각을 내줄 때 원래 재질에 맞는 쪽을 붙인다.
+    geometry.colors = { 3: geometry.attributes.color, 4: blank('painted', room).attributes.color };
   }
   geometry.userData = { kind, room, cutSlot: true };
   geometry.setAttribute('coverOwner', new T.BufferAttribute(new Uint16Array(room), 1));
@@ -499,11 +507,13 @@ export function piece(part, material, at = origin, first = true, kind = partKind
   if (!count) return undefined;
   const mesh = takeCut(kind, count, first), { geometry } = mesh;
   mesh.material = material;
+  if (detail) geometry.attributes.color = geometry.colors[painted.get(material) ?? 3];
   const box = geometry.boundingBox.makeEmpty();
   for (const name in geometry.attributes) {
     if (name === 'coverOwner') continue;
     const attribute = geometry.attributes[name], size = attribute.itemSize, { array } = attribute, from = part[name];
-    if (!from) array.fill(name === 'color' ? 1 : 0, 0, count * size);
+    if (name === 'color' && size === 4) for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = T.DataUtils.toHalfFloat(from ? from[(base + i) * 3 + c] : 1);
+    else if (!from) array.fill(name === 'color' ? 1 : 0, 0, count * size);
     else if (name === 'normal' && !detail) for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = Math.round(from[(base + i) * 3 + c] * 127);
     else if (name === 'position') {
       for (let i = 0, k = base * 3; i < count * 3; i += 3, k += 3) {
