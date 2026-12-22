@@ -320,7 +320,7 @@ function coveredRoad(parts, glass, crownGlass, solid, { left, right }, height, t
 const mouthHeight = 6.4, mouthTop = 1.3, mouthBack = 34;
 
 /** The mouth of a tunnel through a hill: its face, the arch into the dark, and the earth laid over the first metres until the hill takes it in. */
-function tunnelMouth(solid, earth, parts, { left, right, deep, share }, travel, ground, beside) {
+function tunnelMouth(solid, earth, parts, { left, right, deep, share }, travel, ground, beside, taken) {
   const floor = Math.min(travel(...left[0]), travel(...right[0])), reach = Math.min(mouthDeep + mouthBack, along(left) * .95 * share);
   const upTo = (path, far) => evenly(path, Math.max(2, Math.ceil(along(path) / 2))).filter((_, index, all) => index * along(path) / (all.length - 1) <= far);
   const [a, b] = [left[0], right[0]], wide = Math.hypot(b[0] - a[0], b[1] - a[1]), arch = archAt(a, b, floor, mouthHeight);
@@ -359,7 +359,10 @@ function tunnelMouth(solid, earth, parts, { left, right, deep, share }, travel, 
     const level = THREE.MathUtils.lerp(over, buried, t), w = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, across = [(q[0] - p[0]) / w, (q[1] - p[1]) / w];
     const skirt = (point, side) => {
       if (joined[side < 0 ? 0 : 1]) return [point[0] + across[0] * 1.6 * side, level, point[1] + across[1] * 1.6 * side];
-      const run = Math.max(far <= open ? besideCut + 1.9 : .1, (level - ground(...point)) * 1.4 + .7), at = [point[0] + across[0] * run * side, point[1] + across[1] * run * side];
+      let run = Math.max(far <= open ? besideCut + 1.9 : .1, (level - ground(...point)) * 1.4 + .7);
+      // The slope stops half way to the road of the next tunnel.
+      for (let step = 1; step < run * 2; step += .75) if (taken([point[0] + across[0] * step * side, point[1] + across[1] * step * side])) { run = Math.max(.75, step / 2); break; }
+      const at = [point[0] + across[0] * run * side, point[1] + across[1] * run * side];
       return [at[0], ground(...at) - .1, at[1]];
     };
     const edge = (point, side) => [point[0] + across[0] * .7 * side, level, point[1] + across[1] * .7 * side];
@@ -413,6 +416,11 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
   yield;
   const mouths = [];
   const hills = new Map(tunnelMouths(data, half).map(item => [item.row, item]));
+  // The way into each mouth: its tube and the road 14 m before it.
+  const ways = [...hills.values()].flatMap(({ ends }) => ends).map(end => {
+    const [l, r] = [end.left, end.right].map(path => { const [p, q] = [path[0], evenly(path, 8)[1]], long = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [[p[0] + (p[0] - q[0]) / long * 14, p[1] + (p[1] - q[1]) / long * 14], ...path]; });
+    return { end, ring: closed([...l, ...r.toReversed()]), holes: [] };
+  });
   for (const row of by('tunnel_area')) {
     const hill = hills.get(row), sides = hill ? hill.sides : tubeSides(row.ring), height = Number(row.attrs?.HEIG) || 0;
     if (!sides) { tally.tunnel_area.yielded.push(row.id); continue; }
@@ -422,8 +430,9 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
       const { ends } = hill;
       // Both lines of the tunnel are already on the next tile: nothing of it shows here.
       if (!ends.length) { tally.tunnel_area.carried++; continue; }
-      for (const { left, right, deep } of ends) {
-        tunnelMouth(solid, grass, parts, { left, right, deep, share: 1 / ends.length }, travel, bare, point => by('tunnel_area').some(other => containsPoint({ ring: other.ring, holes: other.holes ?? [] }, point)));
+      for (const end of ends) {
+        const { left, right, deep } = end;
+        tunnelMouth(solid, grass, parts, { left, right, deep, share: 1 / ends.length }, travel, bare, point => by('tunnel_area').some(other => containsPoint({ ring: other.ring, holes: other.holes ?? [] }, point)), point => ways.some(way => way.end !== end && containsPoint(way, point)));
         mouths.push([left[0], right[0]]);
       }
     }
