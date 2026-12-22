@@ -101,3 +101,16 @@ export function mountBoot() {
   document.title = 'LocationQuest · 서울 탐색과 ARGOS';
   return boot;
 }
+
+/** 모드를 새 페이지에서 여는 동안 첫 화면과 같은 로딩 막으로 덮는다. 터치 기기가 쓴다. */
+export function coverLoading(battle) {
+  const source = document.getElementById('boot-template')?.content.firstElementChild;
+  if (!source) return;
+  const screen = source.cloneNode(true);
+  screen.querySelector('#boot-poster').remove();
+  screen.querySelector('.boot-phase').textContent = phases[battle ? 'battle' : 'map'];
+  screen.setAttribute('data-loading', '');
+  document.body.dataset.boot = '';
+  document.body.append(screen);
+  return { close() { screen.remove(); delete document.body.dataset.boot; } };
+}

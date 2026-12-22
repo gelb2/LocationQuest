@@ -2,6 +2,7 @@ import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
 import { oneMode } from './one-mode.js';
+import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
@@ -74,7 +75,7 @@ export function startMappedExplorer(configuration, boot) {
   const switcher=element('mode-switch');
   const fade=chrome&&mountModeFade();
   const apart=Boolean(chrome)&&oneMode();
-  let switching=false, planning=false, bootOpening, previousView, parked, prefetched=false, preparedOperation;
+  let cover, switching=false, planning=false, bootOpening, previousView, parked, prefetched=false, preparedOperation;
 
   async function prepareEntry(scene, signal) {
     if(!scene.flyingOver)throw new Error('서울 첫 비행을 시작하지 못했습니다.');
@@ -430,7 +431,8 @@ export function startMappedExplorer(configuration, boot) {
       controls.hidden=true;
       stopButtons.forEach(button=>button.disabled=true);
       buttons.forEach(button=>button.setAttribute('aria-pressed','false'));
-      newOverlay((next==='2d'?'2D':'3D')+' 지도 여는 중');
+      if(apart&&!boot&&next==='3d')cover??=coverLoading(battle);
+      if(!cover)newOverlay((next==='2d'?'2D':'3D')+' 지도 여는 중');
     }
     const mount=document.createElement('div');mount.className='surface';
     if(keep){mount.classList.add('mode-staged');host.append(mount);}
@@ -608,6 +610,7 @@ export function startMappedExplorer(configuration, boot) {
       newOverlay('지도 자료를 열 수 없습니다.',next);
       console.error(error);
     }finally{
+      if(!loading){cover?.close();cover=undefined;}
       visits.resume();
     }
   }
