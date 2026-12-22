@@ -1,4 +1,5 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅)
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { fetchChecked, readJson } from '../mapped/load-scene.js';
 import { GeometryBatch, addBatch } from './geometry.js';
@@ -19,8 +20,8 @@ export const hanMask = `
 
 export async function loadFarHan(base, origin, grid, mats, builtAt, signal) {
   const [raw, bytes] = await Promise.all([
-    fetchChecked(base + 'far/han.json', fetch, signal, 250_000),
-    fetchChecked(base + 'far/han.webp', fetch, signal, 150_000),
+    fetchChecked(base + 'far/han.json', fetchAgain, signal, 250_000),
+    fetchChecked(base + 'far/han.webp', fetchAgain, signal, 150_000),
   ]);
   const image = await createImageBitmap(new Blob([bytes], { type: 'image/webp' }));
   const map = dropOnUpload(new THREE.Texture(image));

@@ -1,10 +1,11 @@
 // 마감 배열 불러오기(설계 6.2): bake-finishes.mjs가 구운 WebP를 읽어 색·데이터 배열 텍스처 둘과 때 마스크 하나로 묶는다.
 // 지도는 실행 중에 그리지 않고 미리 구운 파일을 읽는다. 알파 없는 세 장(color, data, extra)을 RGBA 두 배열로 합친다.
+import { fetchAgain } from '../../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { dropOnUpload } from '../../webgl-resources.js';
 
 async function pixels(url) {
-  const response = await fetch(url);
+  const response = await fetchAgain(url);
   if (!response.ok) throw new Error('마감 텍스처를 열 수 없습니다: ' + url);
   const bitmap = await createImageBitmap(await response.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -15,7 +16,7 @@ async function pixels(url) {
 
 /** { colorArray, dataArray, grime, tileSize, mean, ids, layerOf }. base는 'assets/facades/'가 있는 주소. */
 export async function loadFinishLibrary(base = import.meta.env.BASE_URL + 'assets/facades/', { anisotropy = 8 } = {}) {
-  const manifest = await (await fetch(base + 'finishes.json')).json(), size = manifest.size, layer = size * size * 4, count = manifest.finishes.length;
+  const manifest = await (await fetchAgain(base + 'finishes.json')).json(), size = manifest.size, layer = size * size * 4, count = manifest.finishes.length;
   let color = new Uint8Array(layer * count), data = new Uint8Array(layer * count);
   await Promise.all(manifest.finishes.map(async ({ layer: index, color: c, data: d, extra: e }) => {
     const [pc, pd, pe] = await Promise.all([pixels(base + c.file), pixels(base + d.file), pixels(base + e.file)]);

@@ -1,4 +1,5 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { cityGraph, roadOrigin, routeLegs } from './navigation-graph.js';
 
 import { readRoads } from './navigation-data.js';
@@ -33,7 +34,7 @@ function raster({ nodes, links, water }) {
 }
 self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map, plans } }) => {
   try {
-    if (!graph) graph = fetch(url).then(readRoads).then(roads => { raw = roads; return cityGraph(raw); });
+    if (!graph) graph = fetchAgain(url).then(readRoads).then(roads => { raw = roads; return cityGraph(raw); }).catch(error => { graph = undefined; throw error; });
     const net = await graph;
     if (map) { const picture = raster(raw); self.postMessage({ id, map: picture }, [picture.image, picture.large]); return; }
     if (plans) {

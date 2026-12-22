@@ -1,4 +1,5 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
 import { detailLayer } from './detail-range.js';
@@ -16,7 +17,7 @@ export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom 
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
-export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, towerCamera, signal, anisotropy = 4, detail, windows, han, models, flight, fetcher = fetch } = {}) {
+export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, towerCamera, signal, anisotropy = 4, detail, windows, han, models, flight, fetcher = fetchAgain } = {}) {
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
   const { size, pitch } = meta.heights;
   if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');

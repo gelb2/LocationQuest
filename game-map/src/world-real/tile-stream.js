@@ -53,6 +53,9 @@ export async function fetchTileInputs(tile, { layers, settings, first, wait }) {
   }
 }
 
+/** 꼭 있어야 하는 조각도 다시 받는 동안은 기다린다. 약 8초 동안 다섯 번 못 받으면 포기한다. */
+export const outOfReach = tile => tile?.state === 'failed' && !(tile.retryDelay < 8000);
+
 /** New and retried tiles share one budget. A retry already owns a slot. */
 export function streamRequests(tiles, wanted, limit, open, retry, now = performance.now()) {
   let flying = 0;
