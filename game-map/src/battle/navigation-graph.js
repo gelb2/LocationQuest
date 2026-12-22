@@ -87,15 +87,29 @@ function heap() {
   };
 }
 
+/** 길 토막이 끊긴 다리 칸의 외곽 안을 지나는지 본다. 넓은 다리는 가운데에서 떨어진 차로도 함께 끊긴다. */
+function overRing([ax, az], [bx, bz], ring) {
+  let from = false, to = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [px, pz] = ring[j], [qx, qz] = ring[i];
+    if (pz > az !== qz > az && ax < (qx - px) * (az - pz) / (qz - pz) + px) from = !from;
+    if (pz > bz !== qz > bz && bx < (qx - px) * (bz - pz) / (qz - pz) + px) to = !to;
+    const a = (bx - ax) * (pz - az) - (bz - az) * (px - ax), b = (bx - ax) * (qz - az) - (bz - az) * (qx - ax);
+    const c = (qx - px) * (az - pz) - (qz - pz) * (ax - px), d = (qx - px) * (bz - pz) - (qz - pz) * (bx - px);
+    if (a * b < 0 && c * d < 0) return true;
+  }
+  return from || to;
+}
+
 const crossing = 1500;
+/** `bans` 는 피할 원 [x, z, 반지름], `breaks` 는 끊긴 다리 칸의 외곽 목록이다. */
 export function cityRoute(graph, from, to, bans = [], breaks = []) {
   const { nodes, edges, entry, components } = graph;
-  const crosses = (a, b, list) => list.some(([x, z, r]) => {
+  const wet = ({ a, b, kind }) => kind === 2 || kind === 1 && breaks.some(ring => overRing(nodes[a], nodes[b], ring));
+  const usable = ({ a, b }) => !bans.some(([x, z, r]) => {
     const p = [x, z];
     return gap(p, projection(p, nodes[a], nodes[b])) < r;
   });
-  const wet = ({ a, b, kind }) => kind === 2 || kind === 1 && crosses(a, b, breaks);
-  const usable = ({ a, b }) => !crosses(a, b, bans);
   const dry = edge => usable(edge) && !wet(edge);
   let start = entry(from, dry, true), finish = entry(to, dry);
   if (!start || !finish) return null;

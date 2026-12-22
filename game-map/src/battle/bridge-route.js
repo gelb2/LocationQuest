@@ -104,3 +104,14 @@ export function avoidBlock(bans, x, z, shore) {
   bans.push([x, z, shore ? Math.max(24, radius) : radius]);
   if (bans.length > 4) bans.shift();
 }
+
+/** 물이나 장애물 앞에서 들를 길목. 차체보다 `point` 에 가까운 곳만 고른다. 더 먼 길목을 고르면 같은 자리를 오간다. */
+export function nearerNode({ at, cost }, point, vehicle) {
+  let closest = Math.min(32, Math.hypot(vehicle.x - point[0], vehicle.z - point[1])), best = -1;
+  for (let i = 0; i < cost.length; i++) {
+    if (cost[i] > 180 || cost[i] < 12) continue;
+    const d = Math.hypot(at[i * 3] - point[0], at[i * 3 + 1] - point[1]);
+    if (d < closest) { best = i; closest = d; }
+  }
+  return best;
+}

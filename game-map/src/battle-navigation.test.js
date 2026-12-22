@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
 import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute } from './battle/navigation-graph.js';
-import { avoidBlock, bridgePoint, sampleLeg, supportedHeight } from './battle/bridge-route.js';
+import { avoidBlock, bridgePoint, nearerNode, sampleLeg, supportedHeight } from './battle/bridge-route.js';
 
 test('상판 모서리의 한 접점 때문에 낮은 차로 쪽으로 차체가 기울지 않는다', () => {
   const slope = { lasting: true, topAt: (_x, z) => 26 + .05 * z };
@@ -169,13 +169,32 @@ test('A*는 다리, 1.5km 우회 차이, 끊긴 다리와 한강 다리를 구�
   const route = (nodes, links, bans, breaks) => coords(cityRoute(graph(nodes, links), [-20, 0], [120, 0], bans, breaks));
   assert.ok(route(nodes, [...edges, [1, 4, 0], [4, 5, 1], [5, 2, 0]]).some(p => p[1] === 700));
   assert.ok(route(nodes, [...edges, [1, 6, 0], [6, 7, 1], [7, 2, 0]]).every(p => p[1] === 0));
+  const broken = (x, half) => [[x - half, -6], [x + half, -6], [x + half, 6], [x - half, 6]];
   const bridge = [[0, 1, 0], [2, 3, 0], [1, 2, 1], [1, 4, 0], [4, 5, 1], [5, 2, 0]];
-  assert.ok(route(nodes, bridge, [], [[50, 0, 12]]).some(p => p[1] === 700));
+  assert.ok(route(nodes, bridge, [], [broken(50, 12)]).some(p => p[1] === 700));
   bridge[2][2] = 3;
-  assert.ok(route(nodes, bridge, [], [[50, 0, 12]]).every(p => p[1] === 0));
+  assert.ok(route(nodes, bridge, [], [broken(50, 12)]).every(p => p[1] === 0));
   assert.ok(route(nodes, bridge, [[50, 0, 12]]).some(p => p[1] === 700));
   const spur = graph([[0, 0], [200, 0], [100, 35], [150, 35]], [[0, 1, 0], [2, 3, 0]]);
   assert.deepEqual(coords(cityRoute(spur, [0, 0], [110, 35])).at(-1), [110, 0]);
+});
+
+test('넓은 다리가 끊기면 가운데에서 떨어진 차로로도 건너지 않는다', () => {
+  // 청계천 삼일교: 물을 건너는 길이 24m, 폭 44m 인 한 칸이다.
+  const ring = [[-275, -5330], [-319, -5332], [-320, -5343], [-318, -5354], [-274, -5353], [-273, -5343]];
+  const nodes = [-287, -5326, -287, -5332, -286, -5351, -285, -5361, 400, -5326, 400, -5361];
+  const net = cityGraph({ nodes, links: [0, 1, 0, 1, 2, 1, 2, 3, 0, 0, 4, 0, 4, 5, 1, 5, 3, 0] });
+  const over = breaks => cityRoute(net, [-287, -5320], [-285, -5365], [], breaks).some(([x]) => x === 400);
+  assert.equal(over([]), false);
+  assert.equal(over([ring]), true);
+  assert.equal(over([ring.map(([x, z]) => [x - 60, z])]), false, '옆 다리는 그대로 쓴다');
+});
+
+test('물 앞에서 고른 길목은 차체보다 목적지에 가깝다', () => {
+  const at = [-268, -5325, 0, -290, -5340, 0, -286, -5352, 0], point = [-285, -5351], tank = { x: -285.6, z: -5326.4 };
+  assert.equal(nearerNode({ at, cost: [17, Infinity, Infinity] }, point, tank), -1);
+  assert.equal(nearerNode({ at, cost: [17, 20, Infinity] }, point, tank), 1);
+  assert.equal(nearerNode({ at, cost: [17, 20, 200] }, point, tank), 1);
 });
 
 test('물속에서 절반 속도로 1.5초 동안 3.5m 잠긴다', () => {

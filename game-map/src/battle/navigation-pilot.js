@@ -3,7 +3,7 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { wrap } from './driving.js';
-import { avoidBlock, bridgePoint } from './bridge-route.js';
+import { avoidBlock, bridgePoint, nearerNode } from './bridge-route.js';
 
 export function navigationPilot() {
   const nav = field.navigation, p = tankRoot.position, control = { throttle: 0, steer: 0 };
@@ -33,12 +33,7 @@ export function navigationPilot() {
   function connect(point) {
     const nearby = field.reached('heavy');
     if (!nearby) return;
-    let closest = 32, best = -1;
-    for (let i = 0; i < nearby.cost.length; i++) {
-      if (nearby.cost[i] > 180 || nearby.cost[i] < 12) continue;
-      const d = Math.hypot(nearby.at[i * 3] - point[0], nearby.at[i * 3 + 1] - point[1]);
-      if (d < closest) { best = i; closest = d; }
-    }
+    const best = nearerNode(nearby, point, p);
     if (best < 0) return;
     const found = field.routeTo('heavy', best);
     if (found?.points.length > 1) { local = found.points; cursor = 0; }
