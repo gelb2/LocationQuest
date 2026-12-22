@@ -27,6 +27,7 @@ import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
 import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
+import { detailLayer, skywardLayer } from './detail-range.js';
 import { whileLoading } from '../battle/loading.js';
 import { checkedPreparation, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
 import { flightLight } from './flight-light.js';
@@ -56,6 +57,10 @@ async function firstFrame(renderer, world, camera, output) {
     world.film.render(world.scene, camera, 0, camera.position, output);
   });
 }
+
+const nothing = new THREE.Object3D();
+/** three.js는 그림자를 앞 그림의 조명 수로 그린다. 전투의 빛을 먼저 모아야 로딩에서 준비한 그림자 셰이더를 첫 그림부터 쓴다. */
+const gatherLights = (renderer, world, camera) => { renderer.compile(nothing, camera, world.scene); };
 
 /** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens. */
 /** `time` is a named light (`dawn`, `day`, `dusk`, `night`) whose sun turns to the camera, or a clock `{ day, minute }` whose sun stands where it stands over Seoul. */
@@ -191,7 +196,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.film.resize(Boolean(battle));
     }
     const sharp = renderer.getPixelRatio();
-    let battle, prepared, budget, nextRatio, modeSize;
+    let battle, prepared, budget, nextRatio, modeSize, explored = false;
     const battleResize = ratio => { nextRatio = ratio; };
     function applyRatio() {
       if (nextRatio === undefined && !modeSize) return;
@@ -260,6 +265,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }, signal));
       startingBattle = false;
       battle.opened();
+      gatherLights(renderer, world, battle.camera);
     }
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
@@ -518,6 +524,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }));
     function draw(now) {
       applyRatio();
+      explored ||= !battle;
       const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
       const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, battle?.view);
       route.follow(camera);
@@ -650,6 +657,24 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       } finally {
         settlingFlight = false;
       }
+    }
+    /** 전투에서 탐색으로 돌아갈 때의 시점. 달리던 방향을 지키고 앞줄 지붕 위로 올린다. */
+    function returnView() {
+      const point = battle.point;
+      const offset = battle.camera.position.clone().sub(battle.target);
+      const yaw = Math.atan2(offset.x, offset.z);
+      const target = new THREE.Vector3(point[0], ground(...point), point[1]);
+      const eye = new THREE.PerspectiveCamera(53, battle.camera.aspect, .8, 9500);
+      const x = Math.sin(yaw), z = Math.cos(yaw);
+      let reach = 160, above = 240;
+      for (let metres = 12; metres <= reach; metres += 4) {
+        const dx = target.x + x * metres, dz = target.z + z * metres;
+        const slope = (Math.max(ground(dx, dz), space.topAt(dx, dz)) + 6 - target.y) / metres;
+        if (slope * reach > 360) reach = Math.max(12, Math.min(reach, 360 / slope));
+        above = Math.max(above, Math.min(360, slope * reach));
+      }
+      eye.position.copy(target).add(new THREE.Vector3(reach * x, above, reach * z));
+      return { eye, target };
     }
     function warmBattle(start) {
       return battleLoading ??= (async () => {
@@ -857,7 +882,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await descend(end, focus, undefined, true);
           await descend(prepared.camera, prepared.target, 550);
           performance.mark('서울 하강 완료');
-        } else if (!tiles.flyover) {
+        } else {
           await checkedPreparation(renderer, () => whileLoading(async next => {
             const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank);
             if (tile) await prepared.prepareMiniMap(tile);
@@ -871,6 +896,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               await warming;
               world.film.prepareBattle();
               await waitForUploads(renderer.getContext(), signal);
+              // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.
+              await prepare(() => {
+                prepared.previewLights(true);
+                try { world.film.render(world.scene, prepared.camera, 0, prepared.target, output); }
+                finally { prepared.previewLights(false); }
+              });
+              await waitForUploads(renderer.getContext(), signal);
             } finally { output.dispose(); }
           }, signal));
         }
@@ -878,6 +910,26 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       get recoveryStart() { return battle?.recoveryStart; },
       get tankPoint() { return battle?.point; },
+      /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
+      async stageExplore(progress) {
+        const { eye, target } = returnView(), output = world.film.warmTarget();
+        for (const layer of [detailLayer, skywardLayer, unitLayer]) eye.layers.enable(layer);
+        eye.lookAt(target);
+        eye.updateMatrixWorld();
+        const withoutBattle = work => {
+          battle.previewLights(false);
+          try { return work(); }
+          finally { battle.previewLights(true); }
+        };
+        try {
+          const made = await world.prepareExploreDetails(eye.position, prepare);
+          await withoutBattle(() => world.warmExplore(eye, output, prepare, explored ? made : undefined));
+          progress(.66);
+          await prepare(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
+          await waitForUploads(renderer.getContext(), signal);
+        } finally { output.dispose(); }
+        progress(1);
+      },
       setBattle(on) {
         modeSize = true;
         if (on) {
@@ -889,27 +941,15 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           battle = prepared;
           close = undefined;
           battle.activate();
+          gatherLights(renderer, world, battle.camera);
           budget = battle.pace(sharp, battleResize);
         } else {
-          const point = battle.point;
-          const offset = battle.camera.position.clone().sub(battle.target);
-          const yaw = Math.atan2(offset.x, offset.z);
+          const { eye, target } = returnView();
           battle.dispose();
           battle = undefined;
-          const target = new THREE.Vector3(point[0], ground(...point), point[1]);
-          const eye = new THREE.PerspectiveCamera(53);
-          const x = Math.sin(yaw), z = Math.cos(yaw);
-          let reach = 160, above = 240;
-          // Keep the battle heading while clearing the first row of roofs on return.
-          for (let metres = 12; metres <= reach; metres += 4) {
-            const dx = target.x + x * metres, dz = target.z + z * metres;
-            const slope = (Math.max(ground(dx, dz), space.topAt(dx, dz)) + 6 - target.y) / metres;
-            if (slope * reach > 360) reach = Math.max(12, Math.min(reach, 360 / slope));
-            above = Math.max(above, Math.min(360, slope * reach));
-          }
-          eye.position.copy(target).add(new THREE.Vector3(reach * x, above, reach * z));
           cameras.adopt(eye, target);
           cameras.camera.layers.enable(unitLayer);
+          gatherLights(renderer, world, cameras.camera);
           budget = exploreBudget;
           nextRatio = exploreRatio;
         }

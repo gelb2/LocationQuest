@@ -59,7 +59,7 @@ export function tileResources(resources, kit, library) {
   function finish(steps) {
     while (!steps.next().done) { /* 새 조각에 자리가 필요하거나 지도를 닫을 때 */ }
   }
-  // 착지 때만 한 조각씩 나눠 비운다. 같은 주소를 다시 열 때는 먼저 이전 세대를 닫는다.
+  // 착지와 전투에서는 한 조각씩 나눠 비운다. 같은 주소를 다시 열 때는 먼저 이전 세대를 닫는다.
   let job;
   const retire = {
     get busy() { return Boolean(job); },

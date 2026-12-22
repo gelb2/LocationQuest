@@ -38,8 +38,10 @@ export function mountModeFade() {
       await up.finished;
       performance.mark('모드 전환 가장 밝음');
       commit();
+      // 새 화면의 첫 그림을 그린 다음에 걷는다. 한 번은 그리고, 한 번은 그 그림이 나온 것을 기다린다.
+      await round();
+      await round();
       down = veil.animate([{ opacity }, { opacity: 0 }], { duration: 700, easing: landing ? 'ease-out' : ease, fill: 'forwards' });
-      if (landing) down.startTime = up.startTime + 350;
       performance.mark('모드 전환 걷힘');
       up.cancel();
       await down.finished;

@@ -213,9 +213,8 @@ function getEnemyVelocity(e, out) {
   if (field.ready && e.kind !== 'air') return field.velocity(e, out);
   if (e.stationary || !e.orbitSpd || !e.orbitDist) return out.set(0, 0, 0);
   // Exact tangent velocity for orbiting helicopters, IFVs, and MBTs
-  const vx = Math.cos(e.orbitAng) * e.orbitDist * e.orbitSpd;
-  const vz = -Math.sin(e.orbitAng) * e.orbitDist * e.orbitSpd;
-  return out.set(vx, 0, vz);
+  const speed = e.orbitDist * e.orbitSpd * (e.pace ?? 1);
+  return out.set(Math.cos(e.orbitAng) * speed, 0, -Math.sin(e.orbitAng) * speed);
 }
 
 export function computeLeadAimPos(origin, target, projSpd, out) {

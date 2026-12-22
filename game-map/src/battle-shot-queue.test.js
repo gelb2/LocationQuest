@@ -81,7 +81,7 @@ test('주포·탄피는 각 0.22초 간격, 탄피는 각 주포의 0.21초 뒤�
     ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene();`)],
     ['../audio/index.js', data('export const audio = {playCannonBlast() {}, playShellWhoosh() {}, playHatchSound() {}, playMissileLaunch() {}}')],
     ['../tank/hull.js', data(`import { Group } from '${three}';
-      export const barrels = [0, 1, 2].map(() => ({grp:new Group()})), muzzleFlashes = [{},{},{}],
+      export const barrels = [0, 1, 2].map(() => ({grp:new Group(), recoil:0})), muzzleFlashes = [{},{},{}],
         podTubeCells = Array(4).fill({ox:0,oy:0}), rightMissilePod = new Group(), turretYaw = new Group();`)],
   ]);
   const hook = registerHooks({ resolve(id, context, next) {
@@ -91,22 +91,29 @@ test('주포·탄피는 각 0.22초 간격, 탄피는 각 주포의 0.21초 뒤�
   } });
   t.after(() => { hook.deregister(); delete globalThis.document; });
   globalThis.document = { getElementById: () => null, body: { hasAttribute: () => false } };
-  const { prepareProjectiles, fireSalvo, fireTurretMissilePod } = await import('../../game-mode/src/weapons/guns.js');
+  const { mainLoaded, prepareProjectiles, fireSalvo, fireTurretMissilePod } = await import('../../game-mode/src/weapons/guns.js');
   const { late } = await import('../../game-mode/src/late.js');
   const { casings, projectiles } = await import(fx);
   const stock = prepareProjectiles(), events = [];
   t.after(stock.dispose);
   Object.assign(field, { clock: 0, ready: true, fireShake: i => events.push(i), muzzle() {}, onShot() {},
     sees: () => true, targetLock: { suppressed: () => false } });
+  const { barrels } = await import(stubs.get('../tank/hull.js'));
   fireSalvo();
   for (const [time, count, ejected] of [[0,1,0], [.209,1,0], [.21,1,1], [.22,2,1], [.43,2,2], [.44,3,2], [.65,3,3]]) {
     field.clock = time;
+    fireSalvo(); // 누르고 있어도 세 발이 끝나기 전에는 더 예약하지 않는다
     field.queue.drain(time);
     assert.equal(projectiles.length, count);
     assert.equal(casings.length, ejected);
   }
   assert.deepEqual(events, [0, 1, 2]);
   assert.deepEqual(casings, [-.56, 0, .56]);
+  barrels[0].recoil = barrels[1].recoil = 0;
+  assert.deepEqual([0, 1, 2].map(mainLoaded), [true, true, false]);
+  fireSalvo();
+  assert.equal(field.queue.length, 0, '한 문이라도 재장전 중이면 쏘지 않는다');
+  barrels[2].recoil = 0;
   late.enemies = [1, 2].map(id => ({ id, alive:true, root:{ visible:true, position:{ x:0, y:0, z:35 } }, aimY:1 }));
   for (const target of late.enemies) {
     late.podFireLock = 0;
@@ -114,6 +121,7 @@ test('주포·탄피는 각 0.22초 간격, 탄피는 각 주포의 0.21초 뒤�
     assert.equal(projectiles.at(-1).homingTarget, target);
   }
   fireSalvo();
+  assert.equal(field.queue.length, 3, '세 문이 다 차면 다시 쏜다');
   stock.dispose();
   assert.equal(field.queue.length, 0);
   field.queue.drain(9);

@@ -12,4 +12,6 @@ const ids = {
   jet: ['kor-kf-21', 'usa-f-22', 'jpn-f-2', 'chn-j-20', 'rus-su-57', 'gbr-typhoon', 'fra-rafale', 'ger-tornado-ids'],
 };
 export const fleet = Object.fromEntries(Object.entries(ids).map(([kind, list]) => [kind, list.map(id => units.get(id))]));
+/** 게임에 세우는 크기. 모형은 실물 치수로 짓고, 세울 때 폭·길이·높이에 같은 값을 곱한다. */
+export const flyingSize = { air: 1.1, jet: .9 };
 export const specOf = kind => fleet[kind][0];

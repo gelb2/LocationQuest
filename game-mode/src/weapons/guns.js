@@ -289,7 +289,11 @@ function ejectMainCasing(i) {
   }
 }
 
+/** 재장전 그래프가 다 찬 포신인지. 일제사격이 끝날 때까지는 세 문 모두 기다린다. */
+export const mainLoaded = i => !(barrels[i].recoil > 0) && !field.queue.waits(fireMainBarrel);
+
 export function fireSalvo() {
+  for (let i = 0; i < 3; i++) if (!mainLoaded(i)) return;
   for (let i = 0; i < 3; i++) after(i * 220, fireMainBarrel, i);
 }
 

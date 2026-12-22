@@ -7,7 +7,7 @@ import { tileFrame } from './mapped/tile-index.js';
 import { makeFarGround, readBoxes } from './world-real/far-ground.js';
 import { farGroundEdge } from './world-real/far-ground-edge.js';
 import { tileSkirt } from './world-real/tile-shapes.js';
-import { coversFar, landTile, manualAhead, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, surfaceUploader } from './world-real/tile-stream.js';
+import { coversFar, landTile, manualAhead, travelSpeed, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, surfaceUploader } from './world-real/tile-stream.js';
 
 const frame = tileFrame({
   grid: { size: 960, west: 210240, north: 551040 }, regions: { yongsan: [199204.383, 546723.906] }, tiles: {},
@@ -379,4 +379,12 @@ test('비행에서 준비한 조각은 하강 직후에도 재사용하고 반�
   tile.slot.tile = building(tile.id);
   assert.equal(coversFar(tile, true), false);
   assert.equal(coversFar(tile), false);
+});
+
+test('화면이 다른 곳으로 건너뛰면 주행 속도로 치지 않는다', () => {
+  const velocity = { x: 0, y: 0 };
+  for (let i = 0; i < 120; i++) travelSpeed(velocity, .3, -.2, 1 / 60, 512);
+  assert.ok(Math.abs(velocity.x - 18) < .1 && Math.abs(velocity.y + 12) < .1);
+  travelSpeed(velocity, 223, -1703, 1 / 60, 512);
+  assert.deepEqual(velocity, { x: 0, y: 0 });
 });

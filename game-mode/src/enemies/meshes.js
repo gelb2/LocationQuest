@@ -5,7 +5,7 @@ import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { enemies, hpBgMat } from './assets.js';
 import { buildUnit } from './factory/unit.js';
-import { specOf } from './units/index.js';
+import { flyingSize, specOf } from './units/index.js';
 
 /** 체력 막대. 규칙의 하나라 기종이 달라도 같다. */
 function healthBar(root, hpY, barW) {
@@ -23,8 +23,14 @@ function healthBar(root, hpY, barW) {
 
 /** 적 유닛 하나. `kind` 는 게임의 종류(heavy·light·air), `tier` 는 거리 단계(0 가까이, 1 중간, 2 멀리), `spec` 은 기종 값이다. */
 export function createEnemyMesh(kind, tier = 0, spec = specOf(kind)) {
-  const unit = buildUnit(kind, spec, tier);
-  return Object.assign(unit, healthBar(unit.root, unit.hpY, unit.barW), { spec });
+  const unit = buildUnit(kind, spec, tier), size = flyingSize[kind] ?? 1;
+  Object.assign(unit, healthBar(unit.root, unit.hpY, unit.barW), { spec });
+  if (size === 1) return unit;
+  unit.root.scale.setScalar(size);
+  unit.hpGroup.scale.setScalar(1 / size); // 체력 막대의 크기는 그대로 둔다.
+  unit.radius *= size;
+  unit.aimY *= size;
+  return unit;
 }
 
 export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, orbitAng = 0, orbitDist = 50, orbitSpd = 0, anchorX = 0, anchorZ = 0, spec }) {
