@@ -147,6 +147,13 @@ class Gate(unittest.TestCase):
         if name in ('gwangju', 'argos'):
             row['evidence'] = [dict(step='전투 효과음 출력', actual=dict(state='running', seconds=2, rate=48000,
                                                                samples=50, nonSilent=48, peak=.4, rms=.07))]
+        if name == 'journal-touch':
+            row['evidence'] = [
+                dict(step=label + '-live', actual=dict(width=w, height=h, phone=True, clipped=False,
+                                                       ink=[], text='뉴스', radio={'chars': 2}, log={'chars': 4}))
+                for label, w, h in [('portrait', 360, 780), ('landscape', 844, 390)]]
+            row['evidence'].extend(dict(step=label, actual=dict(width=60, height=44, overlap=[]))
+                                   for label in ('portrait', 'landscape'))
         if name in ROUTES:
             row.update(lap(name))
         return row
@@ -167,6 +174,22 @@ class Gate(unittest.TestCase):
 
     def test_clean(self):
         self.assertTrue(self.accepted())
+
+    def test_phone_needs_live_and_reopened_views_in_both_orientations(self):
+        row = next(r for r in self.rows['webkit'] if r['id'] == 'journal-touch')
+        self.assertEqual([s['label'] for s in row['captures']],
+                         ['portrait-live', 'landscape-live', 'portrait', 'landscape'])
+        self.assertTrue(self.accepted())
+        for key in ('evidence', 'captures'):
+            for i in range(4):
+                removed = row[key].pop(i)
+                self.assertFalse(self.accepted())
+                row[key].insert(i, removed)
+        row['evidence'][0]['actual']['clipped'] = True
+        self.assertFalse(self.accepted())
+        row['evidence'][0]['actual']['clipped'] = False
+        row['evidence'][-1]['actual']['overlap'] = ['battle-log']
+        self.assertFalse(self.accepted())
 
     def test_chrome_sound_evidence(self):
         self.assertTrue(self.accepted())

@@ -36,7 +36,7 @@ ROUTES = {
 LAP_STEPS = ['첫 출발', '신림동 클리어', '을지로 재출발', '다음 회차 300m 주행']
 SHOTS = {'explore': ['mix', '3d'], 'gwangju': ['view', 'drive'], 'argos': ['plan', 'view', 'drive'],
          'shared': ['map', 'battle'], 'streets': ['night'], 'journal': ['live', 'radio', 'log', 'book'],
-         'journal-touch': ['portrait', 'landscape'], 'lab': ['units'],
+         'journal-touch': ['portrait-live', 'landscape-live', 'portrait', 'landscape'], 'lab': ['units'],
          **{name: ['clear', 'return', 'next'] for name in ROUTES}}
 TILES = ('-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5',
          '-20_4', '-20_3', '-20_2', '-20_1', '-21_1', '-21_2', '-19_3')
@@ -212,6 +212,20 @@ def check_sound_option(report, audible):
     require(report.get('chromeMuted') is (not audible), 'Chrome 음소거 설정이 다르거나 기록이 없음')
 
 
+def phone_journal(row):
+    evidence = row['evidence']
+    require([item['step'] for item in evidence] == SHOTS['journal-touch'], '터치 화면 실시간 방송·기록 검사 누락')
+    for item, size in zip(evidence[:2], [(360, 780), (844, 390)]):
+        view = item['actual']
+        require((view['width'], view['height']) == size and view['phone'] is True and view['clipped'] is False
+                and view['ink'] == [] and view['text'] and view['radio']['chars'] > 0 and view['log']['chars'] > 0,
+                item['step'] + ' 뉴스·작전 로그 누락 또는 가림')
+    for item in evidence[2:]:
+        button = item['actual']
+        require(button['width'] >= 44 and button['height'] >= 44 and button['overlap'] == [],
+                item['step'] + ' 기록 단추 크기 또는 겹침')
+
+
 def browser_evidence(out, engine, all_routes=False, audible=False):
     report = json.loads((out / (engine + '.json')).read_text())
     require(report['engine'] == engine, '브라우저 불일치')
@@ -229,6 +243,8 @@ def browser_evidence(out, engine, all_routes=False, audible=False):
                     and math.isfinite(sound['peak']) and sound['peak'] > .001, name + ' 효과음 미출력')
         if name in ROUTES:
             lap_evidence(row)
+        if name == 'journal-touch':
+            phone_journal(row)
         require([s['label'] for s in row['captures']] == SHOTS[name], name + ' 장면 누락·반복')
         for shot in row['captures']:
             path = out / shot['file']
