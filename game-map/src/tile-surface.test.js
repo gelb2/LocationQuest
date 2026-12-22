@@ -6,7 +6,7 @@ import { tileFrame } from './mapped/tile-index.js';
 import { makeFarGround, readBoxes } from './world-real/far-ground.js';
 import { farGroundEdge } from './world-real/far-ground-edge.js';
 import { tileSkirt } from './world-real/tile-shapes.js';
-import { coversFar, manualAhead, orderUploads, revealSurface, stageSurface, streamOrder, surfaceUploader } from './world-real/tile-stream.js';
+import { coversFar, landTile, manualAhead, orderUploads, revealSurface, stageSurface, streamOrder, surfaceUploader } from './world-real/tile-stream.js';
 
 const frame = tileFrame({
   grid: { size: 960, west: 210240, north: 551040 }, regions: { yongsan: [199204.383, 546723.906] }, tiles: {},
@@ -264,4 +264,40 @@ test('시야 밖 정적 지면과 도로는 중복된 버퍼를 한 번씩 전�
   assert.equal(renderer.shadowMap.needsUpdate, true);
   assert.deepEqual(geometry.drawRange, { start, count });
   assert.equal(mesh.parent, group);
+});
+
+test('하강 후 조립하는 수표동은 지면·도로·교량이 준비되면 나무를 기다리지 않고 표시한다', () => {
+  const tile = building('-12_-2');
+  const surface = [0, 1, 2, 5, 6, 7, 8].map(i => part(tile, i));
+  tile.group.add(...surface);
+  surface[4].visible = false;
+  assert.equal(revealSurface(tile), false);
+  assert.equal(coversFar(tile), false);
+  surface[4].visible = true;
+  assert.equal(revealSurface(tile), true);
+  assert.equal(tile.state, 'building');
+  assert.equal(coversFar(tile), true);
+  assert.equal(coversFar(tile, true), false);
+  tile.group.visible = false;
+  assert.equal(coversFar(tile), false);
+  landTile(tile);
+  assert.equal(tile.group.visible, true);
+  assert.equal(coversFar(tile), true);
+  assert.equal(coversFar(tile, true), false);
+});
+
+test('비행에서 준비한 조각은 하강 직후에도 재사용하고 반납한 칸은 가리지 않는다', () => {
+  const tile = building();
+  tile.state = 'built';
+  landTile(tile);
+  assert.equal(tile.group.visible, false);
+  assert.equal(coversFar(tile), false);
+  tile.flightWarmed = true;
+  assert.equal(coversFar(tile, true), true);
+  landTile(tile);
+  assert.equal(coversFar(tile), true);
+  assert.equal(tile.group.visible, true);
+  tile.slot.tile = building(tile.id);
+  assert.equal(coversFar(tile, true), false);
+  assert.equal(coversFar(tile), false);
 });

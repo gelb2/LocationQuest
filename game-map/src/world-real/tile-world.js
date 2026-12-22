@@ -42,7 +42,7 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { canRetireFlight, coversFar, fetchTileInputs, flightSpare, manualAhead, orderUploads, revealSurface, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
+import { canRetireFlight, coversFar, fetchTileInputs, flightSpare, landTile, manualAhead, orderUploads, revealSurface, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, retainTilePlanWorker, slotTextures } from './plan-textures.js';
@@ -422,7 +422,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     slot.tile = tile;
     tiles.set(id, tile);
     tile.group = new THREE.Group();
-    if (openingFlight || flightFocus !== undefined || arrivedFromFlight) tile.group.visible = false;
+    // Choose once for the whole tile. Returning to the sky must not change
+    // how a partially assembled road tracks the groups still in the queue.
+    tile.streamSurface = !board && flightFocus === undefined && (!openingFlight || arrivedFromFlight);
+    if (!board) tile.group.visible = false;
     tile.group.position.set(offset[0], 0, offset[1]);
     tile.camera = localCameras(offset);
     // A board has no fine pass. Other views can reuse this tile's gzip layers until it leaves.
@@ -1055,7 +1058,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.arriving = (tile.arriving ?? 0) + 1;
     arriving.push({ tile, ...part });
   }
-  const surfaceBuffers = !board && !openingFlight && surfaceUploader(renderer, () => film.warmTarget());
+  const surfaceBuffers = !board && surfaceUploader(renderer, () => film.warmTarget());
   if (surfaceBuffers) lifetime.defer(surfaceBuffers.dispose);
   function bytesOf(group, includeGround) {
     let bytes = 0;
@@ -1069,12 +1072,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     return bytes;
   }
   function attach(tile, group, label) {
-    const streaming = !board && !openingFlight && !arrivedFromFlight && flightFocus === undefined;
-    if (streaming) stageSurface(tile, group, label);
+    if (tile.streamSurface) stageSurface(tile, group, label);
     if (!group.children.length) return;
     // The first view and flight warm their own meshes. During travel a turn can
     // leave the next road outside the camera until the driver is already close.
-    const send = streaming && !preparingView && lastTime > 0 && (label === 'far 0' || label === 'far 1' || label === 'far 2');
+    const send = tile.streamSurface && flightFocus === undefined && !preparingView && lastTime > 0 && (label === 'far 0' || label === 'far 1' || label === 'far 2');
     enqueue(tile, { group, send, bytes: bytesOf(group, send) });
     tally(tile, group, label);
   }
@@ -1123,7 +1125,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       } else if (run) run();
       else join(tile, group, send);
     }
-    if (streaming && !arrivedFromFlight) {
+    if (streaming) {
       for (const tile of tiles.values()) if (revealSurface(tile)) renderer.shadowMap.needsUpdate = true;
     }
   }
@@ -1134,7 +1136,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     cover?.add(group, false, tile);
     keepOnGpuOnly(group);
     tile.group.updateMatrixWorld(true);
-    battle?.joined(tile, group, preparingView || openingFlight || arrivedFromFlight || flightFocus !== undefined);
+    battle?.joined(tile, group, preparingView || !tile.streamSurface || tile.flightWarmed === true || flightFocus !== undefined);
     tile.light.forEach(light => light());
     if (send) surfaceBuffers.upload(group);
     if (tile.flightWarmed && group.visible) {
@@ -1245,7 +1247,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
       const id = frame.at(corner[0] + (column + .5) * frame.size, corner[1] + (row + .5) * frame.size), bit = 1 << (row * 5 + column);
       const tile = tiles.get(id);
-      const visible = flight || arrivedFromFlight ? tile?.state === 'built' && readyToFly(tile) : coversFar(tile);
+      const visible = coversFar(tile, flight);
       if (visible) { cells |= bit; filled |= bit; }
       else if (!index.tiles[id]) filled |= bit;
       else if (Math.hypot(Math.max(0, Math.abs(corner[0] + (column + .5) * frame.size - target.x) - half), Math.max(0, Math.abs(corner[1] + (row + .5) * frame.size - target.z) - half)) < needed) missing = true;
@@ -1494,6 +1496,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     nextFlightTile() {
       let best, score = Infinity;
       for (const tile of tiles.values()) {
+        if (tile.streamSurface && flightFocus === undefined) continue;
         if (tile.flightWarmed || !inFlightReach(tile, cameraTarget) || !this.flightReady(tile.id)) continue;
         const value = priorityOf(tile, 0);
         if (value < score) { best = tile.id; score = value; }
@@ -1700,7 +1703,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         dropPrefetch();
         for (const tile of tiles.values()) {
           fromFlight.add(tile);
-          tile.group.visible = Boolean(tile.flightWarmed);
+          landTile(tile);
         }
       }
       cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);

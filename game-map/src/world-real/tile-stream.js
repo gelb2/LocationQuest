@@ -166,8 +166,17 @@ export function revealSurface(tile) {
   return true;
 }
 
-export function coversFar(tile) {
-  return tile?.surfaceShown === true && tile.group.visible && ownsSlot(tile);
+// An overhead pass can hide a road that was already visible on the ground.
+// Restore its surface on landing without treating it as ready for flight.
+export function landTile(tile) {
+  tile.group.visible = Boolean(tile.flightWarmed || tile.surfaceShown);
+}
+
+export function coversFar(tile, flight = false) {
+  if (!tile || !ownsSlot(tile)) return false;
+  const ready = tile.state === 'built' && tile.flightWarmed === true;
+  // The flight sets group visibility after computing its mask.
+  return flight ? ready : tile.group.visible && (ready || tile.surfaceShown === true);
 }
 
 /** Three defers vertex and index buffers until a mesh reaches a camera.
