@@ -182,3 +182,22 @@ test('예약 뒤 조각이 사라졌을 때 재검사·재예약 실패와 6초 
   assert.equal(field.waves.group, 1);
   assert.deepEqual(enemies.map(e => e.kind), ['air']);
 });
+
+test('둘레의 길을 여러 틱에 나눠 모아도 한 번에 모은 것과 같은 자료를 보낸다', t => {
+  const sent = [];
+  prepare(t);
+  const ring = [[0, 0], [4, 0], [4, 4], [0, 0]], tile = (id, x) => ({ id, offset: [x, 0], houses: [{ x: x + 2, z: 2, state: 'intact', ring }], decks: [],
+    data: { mobility: { roads: [{ role: 'carriageway', widthM: 12, ring, centerlines: [[[0, 0], [30, 0]]] }], bridges: [{ point: [1, 1], ring, widthM: 8 }] }, surface: { water: [{ role: 'surface', ring }] } } });
+  field.tiles = new Map([['a', tile('a', 0)], ['b', tile('b', 40)]]);
+  wireRoads({ frame: { half: 480 } }, { postMessage(message) { sent.push(structuredClone({ ...message, id: 0 })); this.onmessage({ data: { id: message.id, out: {} } }); } });
+  field.refreshRoads();
+  assert.equal(sent.length, 1);
+  assert.equal(field.gatheringRoads(), false);
+  field.closeRoads();
+  let ticks = 0;
+  do { field.refreshRoads(1); ticks++; } while (field.gatheringRoads());
+  assert.ok(ticks > 4);
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[1], sent[0]);
+  assert.equal(sent[0].roads.length, 2);
+});

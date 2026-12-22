@@ -91,7 +91,7 @@ import { isWide, wideLevels, hanRiver, hanWaterY } from '../mapped/water-level.j
 import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan } from './street-buildings/ga-tower.js';
 import { ownModels } from './street-buildings/own-models.js';
-import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
+import { namsanTowerSteps, namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
 import { jongnoInTile } from './jongno/here.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
@@ -634,7 +634,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (fill) tile.tick.push((_, camera, tank) => fill(camera, tank));
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
+        let noted = 0;
         for (const item of data.structures.buildings) {
+          if (++noted % 256 === 0) yield;
           if (partIds.has(item.id)) continue;
           if (replaced.has(item.id)) tile.use.model(item.sourceId ?? item.id, 'code:' + (item.name ?? item.sourceId));
           else tile.use.drawn(item);
@@ -694,7 +696,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           yield;
         }
         if (namsanTower) {
-          const { material } = namsanTowerMeshes(group, namsanTower, terrainAt, mats.detail);
+          const { material } = yield* namsanTowerSteps(group, namsanTower, terrainAt, mats.detail);
           // The drum's windows and the mast's lamp show from dusk; the tower is floodlit at night.
           tile.light.push(() => { material.userData.dusk.value = indoors(profile, .45); });
         }

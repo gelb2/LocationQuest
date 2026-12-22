@@ -79,8 +79,13 @@ export function wireRoads(world, worker, resumeWave) {
     done = id;
     for (const e of enemies) if (e.nav) e.nav.at = -99;
   };
-  /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. */
-  function refresh() {
+  let gathering;
+  /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. `most` 는 이번에 할 단계 수다. 한 번에 다 모으면 프레임 하나가 30ms 넘게 밀린다. */
+  function refresh(most = Infinity) {
+    gathering ??= gather();
+    for (; most > 0; most--) if (gathering.next().done) { gathering = undefined; return; }
+  }
+  function* gather() {
     const { x, z } = tankRoot.position, half = world.frame.half, around = [...field.tiles.values()].filter(tile => tile.houses && Math.hypot(Math.max(0, Math.abs(tile.offset[0] - x) - half), Math.max(0, Math.abs(tile.offset[1] - z) - half)) < cover);
     const now = around.map(tile => tile.id).sort().join();
     if (waiting || !around.length || !stale && now === signature && centre && Math.hypot(centre[0] - x, centre[1] - z) < 260) return;
@@ -92,6 +97,7 @@ export function wireRoads(world, worker, resumeWave) {
         const lines = road.centerlines.map(move).flatMap(line => { const out = [[]]; for (const p of line) if (near(p)) out.at(-1).push(p); else if (out.at(-1).length) out.push([]); return out.filter(part => part.length > 1); });
         if (lines.length) roads.push({ role: road.role, widthM: road.widthM, centerlines: lines, ...road.role === 'carriageway' && { ring: move(road.ring), holes: [] } });
       }
+      yield;
       for (const deck of data.mobility.bridges) if (!deck.stones && near(move([deck.point ?? deck.ring[0]])[0])) bridges.push({ ring: move(deck.ring), holes: [], widthM: deck.widthM, ...deck.endpoints && { endpoints: move(deck.endpoints) } });
       for (const { deck, strip, spans } of decks ?? []) {
         if (deck) { for (const b of spans) if (b.state !== 'intact') broken.push(b.ring); continue; }
@@ -102,8 +108,10 @@ export function wireRoads(world, worker, resumeWave) {
         for (const b of spans) { if (b.state !== 'intact') { end(); continue; } for (const { l, r, y } of line.length ? b.rows.slice(1) : b.rows) line.push([(l[0] + r[0]) / 2, (l[1] + r[1]) / 2, y]); }
         end();
       }
+      yield;
       for (const b of houses) if (b.state === 'intact' && near([b.x, b.z])) buildings.push(b.ring);
       for (const item of data.surface.water) if (item.role === 'surface' || item.wide) water.push(move(item.ring));
+      yield;
     }
     worker.postMessage({ id: ++asked, roads, bridges, strips, broken, buildings, water, widths });
   }
@@ -143,6 +151,7 @@ export function wireRoads(world, worker, resumeWave) {
   field.reached = kind => { const tree = treeOf(kind)?.found; return tree && { nodes: nets[kind].nodes, cost: tree.cost }; };
   field.closeRoads = () => { stale = true; };
   field.refreshRoads = refresh;
+  field.gatheringRoads = () => Boolean(gathering);
   field.roadsReady = () => done > 0;
 
   const variants = {

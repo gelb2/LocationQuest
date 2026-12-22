@@ -236,7 +236,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     for (let more = debug && inspector?.rate || 1; more > 0; more--) try {
       field.tick++; field.clock += dt;
       field.queue.drain(field.clock);
-      if (field.tick % 30 === 1) field.refreshRoads();
+      if (field.tick % 30 === 1 || field.gatheringRoads()) field.refreshRoads(1);
       update(now, dt);
       field.updateDecks(dt);
       field.updateStreets(dt);
