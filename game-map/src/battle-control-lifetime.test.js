@@ -28,9 +28,10 @@ class Element extends EventTarget {
 function surface(t) {
   const page = new EventTarget(), body = new Element(), hud = new Element(), button = new Element();
   const timers = new Map(), observers = new Set();
+  const halt = new Element();
   const document = {
     body, createElement: () => new Element(),
-    getElementById: id => id === 'battle-hud' ? hud : null,
+    getElementById: id => id === 'battle-hud' ? hud : id === 'battle-pause' ? halt : null,
     querySelector: selector => selector === '[data-touch=command]' ? button :
       selector.startsWith('[data-cam=') || selector === '.stage' ? new Element() : null,
   };
