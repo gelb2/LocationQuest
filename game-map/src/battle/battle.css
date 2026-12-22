@@ -47,8 +47,6 @@ body[data-battle][data-device=phone] {
   background: linear-gradient(#0a0d0ce0, #0a0d0c66 9%, transparent 28%, transparent 76%, #0a0d0cc2);
   text-shadow: 0 1px 3px #000; font: 600 12px/1.4 system-ui, sans-serif;
 }
-#battle-lock { z-index: 6 !important; }
-#battle-contacts[data-lock-edge] ~ #battle-lock { visibility: hidden; }
 #battle-log, #battle-ticker, #battle-feeds, #battle-hints, #battle-ammo { position: absolute; }
 #battle-log {
   top: var(--battle-top); left: var(--battle-left); width: var(--battle-log-width);

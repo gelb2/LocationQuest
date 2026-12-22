@@ -46,19 +46,8 @@ async function liveBroadcast({ page, record, capture }, label) {
       time: info('#timeline .time-now'), status: info('#battle-display .field-status'), ink: [],
     };
     if (result.phone) result.target = info('#fire-pad [data-touch=target]');
-    // 표적은 화면 전체 크기의 투명 캔버스라 글 위에 실제로 칠한 픽셀만 본다.
-    for (const id of ['battle-lock', 'battle-contacts']) {
-      const canvas = document.getElementById(id);
-      if (getComputedStyle(canvas).visibility === 'hidden') continue;
-      const ctx = canvas.getContext('2d'), sx = canvas.width / innerWidth, sy = canvas.height / innerHeight;
-      for (const name of ['log', 'radio', 'records']) {
-        const box = result[name], x = Math.ceil(box.x * sx), y = Math.ceil(box.top * sy);
-        const w = Math.floor(box.right * sx) - x, h = Math.floor(box.bottom * sy) - y;
-        if (w <= 0 || h <= 0) continue;
-        const pixels = ctx.getImageData(x, y, w, h).data;
-        for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) { result.ink.push(id + ' / ' + name); break; }
-      }
-    }
+    // 화면만 한 투명 캔버스를 겹치면 매 프레임 합치는 비용이 든다. 표적 표시는 게임 화면에 함께 그린다.
+    result.ink = [...document.querySelectorAll('canvas:not(#gl)')].filter(node => node.checkVisibility() && node.width * node.height > innerWidth * innerHeight * .5).map(node => node.id || node.className);
     return result;
   });
   record(label, view);
