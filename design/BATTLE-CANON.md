@@ -195,7 +195,7 @@ Chrome과 WebKit에서 [첫 화면 검사](../verification/check-home-ready.mjs)
 
 광주와 서울 전투에서는 브라우저가 효과음과 포성을 합쳐 내보내는 신호를 읽는다. 재생 시계가 움직여도 신호가 없으면 실패한다. Chrome은 기본 검사에서 음소거한다. `npm run check:cheat -- --audible`은 Chrome의 자동 음소거를 끈다. 두 경우 모두 시스템 음량을 유지한다. 외부 음악과 스피커의 실제 음압은 이 수치에 포함하지 않는다.
 
-`npm run check:cheat -- --all-routes`는 Chrome과 WebKit에서 짧은 길·중간 길·긴 길을 모두 검사한다. 각 길에서 출발한 뒤 필수 장소의 정차와 스캔, 신림동 재기동, 을지로 복귀, 11장 해제, 다음 길 출력과 2회차 300m 주행을 확인한다. 300m를 지난 뒤에도 같은 길에서 시계와 화면이 움직이며 350m를 넘는지 확인한다. 이 검사는 게임 시각을 32배로 돌린다. 실제 20분 주행과 구분한다. 서울 전체 검사도 함께 하려면 `npm run check:cheat -- --all-seoul --all-routes`를 실행한다.
+`npm run check:cheat -- --all-routes`는 Chrome과 WebKit에서 짧은 길·중간 길·긴 길을 모두 검사한다. 각 길에서 출발한 뒤 필수 장소의 정차와 스캔, 신림동 재기동, 을지로 복귀, 11장 해제, 다음 길 출력과 2회차 300m 주행을 확인한다. 300m를 지난 뒤에도 같은 길에서 시계와 화면이 움직이며 350m를 넘는지 확인한다. 이 검사는 게임 시각을 32배로 돌린다. 실제 20분 주행과 구분한다. 맥에서는 4초마다 브라우저의 물리 메모리를 잰다. 달리는 동안 웹 페이지가 4,096MiB를 넘거나, 앞 4분의 1과 뒤 4분의 1의 중앙값 차이가 768MiB를 넘으면 실패한다. [메모리 판정](../verification/cheat/route-memory.mjs) 서울 전체 검사도 함께 하려면 `npm run check:cheat -- --all-seoul --all-routes`를 실행한다.
 
 담당자가 작업을 커밋하고 저장소 맨 위에서 `npm run check:cheat`를 실행한다. 탐색과 전투는 Chrome과 WebKit에서 각각 돌린다. 서울 지도를 바꾸면 `npm run check:cheat -- --all-seoul`로 검사 범위를 신길과 주변 17조각에서 전체로 넓힌다. 서울 조각 검사는 Chrome에서 한다. [프레임 검사](../FIELD-CHECK-GUIDE.md#3d-지도-프레임)는 현재 화면과 기준을 잰 해상도에서 각각 돌린다.
 
