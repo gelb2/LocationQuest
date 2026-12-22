@@ -50,8 +50,8 @@ export function mountBoot() {
       const image = screen.querySelector('img');
       await Promise.all([image.decode(), boot.audioReady, document.fonts?.ready]);
       if (screen.hidden || !boot.looking || boot.error) return;
-      if (!scene.flyingOver || !scene.battleReady) throw new Error('첫 화면의 지도와 전투 장면이 준비되지 않았습니다.');
-      if (!complete.has('models') || !complete.has('effects')) throw new Error('모형과 효과음 준비가 끝나지 않았습니다.');
+      if (!scene.flyingOver || !scene.battleReady && !scene.battleApart) throw new Error('첫 화면의 지도와 전투 장면이 준비되지 않았습니다.');
+      if (!scene.battleApart && (!complete.has('models') || !complete.has('effects'))) throw new Error('모형과 효과음 준비가 끝나지 않았습니다.');
       performance.mark('서울 비행 첫 장면');
       if (!posterOnly) {
         screen.dataset.live = '';

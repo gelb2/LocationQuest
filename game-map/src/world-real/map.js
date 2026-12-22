@@ -711,19 +711,20 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     let entryLoading, entryAssets;
     function prepareFlightEntry(onPhase, operationPromise) {
-      if (!flyover || !tiles?.battleReady || closed) throw new Error('서울 비행을 준비할 수 없습니다.');
+      if (!flyover || closed) throw new Error('서울 비행을 준비할 수 없습니다.');
       return entryLoading ??= checkedPreparation(renderer, () => whileLoading(async progress => {
         const phase = (name, counts) => { progress(); onPhase?.(name, counts); };
-        phase('battle');
-        const focus = lockedFlight = flightFocus(), start = battleSite();
-        const points = [focus, { x: start.at[0], z: start.at[1] }];
+        const together = tiles.battleReady;
+        phase(together ? 'battle' : 'map');
+        const focus = lockedFlight = flightFocus(), start = together && battleSite();
+        const points = [focus, start && { x: start.at[0], z: start.at[1] }].filter(Boolean);
         try {
           world.reserveFlightView(points);
-          const [operation] = await Promise.all([operationPromise ?? import('../battle/operation.js'), prepared || warmBattle(start)]);
+          const [operation] = await Promise.all([operationPromise ?? import('../battle/operation.js'), prepared || together && warmBattle(start)]);
           signal?.throwIfAborted();
-          entryAssets ??= prepared.prepareEntry(phase);
+          entryAssets ??= prepared?.prepareEntry(phase);
           // 조각은 다른 곳을 살펴보는 동안 닫힐 수 있어 비행을 다시 시작할 때도 확인한다.
-          const ids = world.reserveFlightView(points, operation?.origin && previewPoint(operation.origin), operation?.defaults);
+          const ids = world.reserveFlightView(points, together && operation?.origin && previewPoint(operation.origin), operation?.defaults);
           const geometry = async () => {
             for (const id of ids) {
               const [x, z] = world.frame.middle(id);
@@ -735,11 +736,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           phase('scene');
           world.approach(focus);
           world.fly(flyover.camera, flyover.target, 0);
-          await world.prepareBattleDetails(prepared.view.tank, prepare);
-          if (operation?.origin) await world.prepareBattleDetails(previewPoint(operation.origin), prepare);
-          prepared.previewLights(true);
-          try { await world.warmBattleScene(prepared.camera, flightOutput, prepare); }
-          finally { prepared.previewLights(false); }
+          if (prepared) {
+            await world.prepareBattleDetails(prepared.view.tank, prepare);
+            if (operation?.origin) await world.prepareBattleDetails(previewPoint(operation.origin), prepare);
+            prepared.previewLights(true);
+            try { await world.warmBattleScene(prepared.camera, flightOutput, prepare); }
+            finally { prepared.previewLights(false); }
+          }
           // 지상에서만 쓰는 수면 반사와 그림자도 실제 착지 구도로 한 번 그린다.
           const preview = flyover.camera.clone();
           focus.y = ground(focus.x, focus.z);
@@ -759,7 +762,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
             settlingFlight = false;
           }
           phase('gpu');
-          world.film.prepareBattle();
+          if (prepared) world.film.prepareBattle();
           await firstFrame(renderer, world, flyover.camera);
           primingDisplay = true;
           try {
@@ -780,7 +783,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       return new THREE.Vector3(at[0] + dx, 0, at[1] + dz);
     }
     function startPreview(at) {
-      if (!tiles || landing || closed) return;
+      if (!tiles?.battleReady || landing || closed) return;
       operationPreview = previewPoint(at);
       const { x, z } = operationPreview;
       world.approach(operationPreview);
@@ -795,6 +798,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         return renderer.domElement;
       },
       get battleReady() { return Boolean(prepared); },
+      /** 전투를 고른 뒤에 새 페이지에서 준비하는 지도. */
+      get battleApart() { return Boolean(tiles) && !tiles.battleReady; },
       suspend(on) { suspended = on; dirty = true; },
       get flyingOver() { return Boolean(flyover); },
       prepareFlightEntry,

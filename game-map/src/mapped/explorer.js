@@ -1,6 +1,7 @@
 import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
+import { oneMode } from './one-mode.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
@@ -72,6 +73,7 @@ export function startMappedExplorer(configuration, boot) {
     ? mountExploreChrome(stage,trail) : undefined;
   const switcher=element('mode-switch');
   const fade=chrome&&mountModeFade();
+  const apart=Boolean(chrome)&&oneMode();
   let switching=false, planning=false, bootOpening, previousView, parked, prefetched=false, preparedOperation;
 
   async function prepareEntry(scene, signal) {
@@ -487,7 +489,7 @@ export function startMappedExplorer(configuration, boot) {
       const ring=next==='2d'?await ringData(data):undefined;
       if(stale())return;
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,ring ?? {}),index=>select(index),{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome)&&!apart,flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(stale()){dispose(candidate);return;}
       candidate.light(sun(next));
@@ -690,11 +692,11 @@ export function startMappedExplorer(configuration, boot) {
         const {grid}=await indexed, [x,z]=operation.origin.at;
         center=centerOf([127,38],[x+grid.west-200000,z+600000-grid.north]);
       }
-      if(next&&battleBroken){
-        // 전차 부품은 한 번만 합칠 수 있고, 받지 못한 모듈도 이 페이지에서는 다시 받지 않는다. 고른 작전을 들고 새로 연다.
-        history.pushState(operation?{argosOperation:operation}:null,'',location.pathname+mapModeAddress(location.search,city.id,region.id,true,center));
+      // 전차 부품은 한 번만 합칠 수 있고, 받지 못한 모듈도 이 페이지에서는 다시 받지 않는다. 고른 작전을 들고 새로 연다.
+      if(apart||next&&battleBroken){
+        if(!fromHistory||!apart)history.pushState(operation?{argosOperation:operation}:null,'',location.pathname+mapModeAddress(location.search,city.id,region.id,next,center));
         location.reload();
-        return;
+        await new Promise(()=>{});
       }
       if(next&&!renderer?.tiled){
         const first=renderer;
