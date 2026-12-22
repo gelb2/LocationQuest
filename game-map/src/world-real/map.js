@@ -263,6 +263,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         await firstFrame(renderer, world, battle.camera);
         await waitForUploads(renderer.getContext(), signal);
       }, signal));
+      await world.settleMemory();
       startingBattle = false;
       battle.opened();
       gatherLights(renderer, world, battle.camera);
@@ -771,6 +772,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           } finally {
             primingDisplay = false;
           }
+          await world.settleMemory();
           performance.mark('서울 진입 준비 완료', { detail: { tiles: ids } });
         } finally {
           world.reserveFlightView();
