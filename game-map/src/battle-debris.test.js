@@ -185,3 +185,30 @@ test('준비가 끝난 뒤 등록하지 않은 파편은 고정 행렬이나 활
   batches.reserve(geometry, other, 1, true);
   assert.equal(draws.length, 4);
 });
+
+test('큰 잔해 묶음은 넘치는 몫만 여분 묶음을 빌리고, 가장 많은 때에도 모든 잔해를 한 번씩 그린다', () => {
+  const draws = [], batches = makeBatches({ draw: mesh => draws.push(mesh) });
+  const geometry = new BoxGeometry(), most = 1000, looks = [0, 1, 2].map(() => new MeshBasicMaterial());
+  for (const material of looks) batches.reserve(geometry, material, 48, true, false, most);
+  const ground = batches.rubblePool(most);
+  batches.preparePages(4);
+  batches.finishPreparation();
+  const made = draws.length, places = draws.reduce((sum, mesh) => sum + mesh.instanceMatrix.count, 0);
+  assert.equal(places, 3 * (48 + 256) + 4 * 256);
+  const source = new Mesh(geometry), pile = { scraps: [], points: [] };
+  const shown = material => draws.filter(mesh => mesh.visible && mesh.material === material)
+    .flatMap(mesh => Array.from({ length: mesh.count }, (_, i) => mesh.instanceMatrix.array[i * 16 + 12])).sort((a, b) => a - b);
+  for (const material of looks) {
+    for (let i = 0; i < most; i++) { source.position.x = i; ground.put(pile, geometry, material, source); }
+    batches.sync();
+    assert.deepEqual(shown(material), Array.from({ length: most }, (_, i) => i));
+    assert.equal(batches.pageCounts().active, 3);
+    for (const other of looks) if (other !== material) assert.equal(shown(other).length, 0);
+    ground.clear(pile);
+  }
+  batches.sync();
+  assert.equal(batches.pageCounts().active, 0);
+  assert.equal(draws.some(mesh => mesh.visible), false);
+  assert.equal(draws.length, made);
+  assert.deepEqual(batches.overflows(), []);
+});
