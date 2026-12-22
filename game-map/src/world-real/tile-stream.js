@@ -141,6 +141,15 @@ export function openingRoads(frame, origin, routes, [dx, dz], distance) {
   return [...ids];
 }
 
+/** 시선이 움직이는 빠르기를 부드럽게 따라간다. 지도와 전투를 바꾸거나 출발지로 돌아갈 때처럼 `most` 보다 빠르게 건너뛴 거리는
+ * 주행이 아니다. 그대로 재면 몇 km 앞의 조각을 열었다가 닫는다. */
+export function travelSpeed(velocity, dx, dz, gap, most) {
+  if (Math.hypot(dx, dz) > most * gap) { velocity.x = velocity.y = 0; return; }
+  const share = Math.min(1, gap * 4);
+  velocity.x += (dx / gap - velocity.x) * share;
+  velocity.y += (dz / gap - velocity.y) * share;
+}
+
 /** Manual steering can take over with a navigation path still active. Keep that
  * path's order and include any other squares crossed within the load radius. */
 export function manualAhead(frame, { x, z }, velocity, radius, route = []) {

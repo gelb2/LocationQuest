@@ -876,6 +876,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               await warming;
               world.film.prepareBattle();
               await waitForUploads(renderer.getContext(), signal);
+              // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.
+              await prepare(() => {
+                prepared.previewLights(true);
+                try { world.film.render(world.scene, prepared.camera, 0, prepared.target, output); }
+                finally { prepared.previewLights(false); }
+              });
+              await waitForUploads(renderer.getContext(), signal);
             } finally { output.dispose(); }
           }, signal));
         }

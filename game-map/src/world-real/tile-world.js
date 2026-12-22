@@ -44,7 +44,7 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
+import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures } from './plan-textures.js';
@@ -1236,12 +1236,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   /** Fetches and lets go of tiles for where the camera looks and where it is heading. */
   let last = new THREE.Vector3(Infinity, 0, 0), velocity = new THREE.Vector2(), lastTime = 0;
-  const _tmpTravel = new THREE.Vector2();
   let preparing, landingTile, battleTiles = [];
   function stream(target, seconds) {
     if (lastTime && seconds > lastTime) {
-      const gap = seconds - lastTime;
-      if (last.x !== Infinity) velocity.lerp(_tmpTravel.set((target.x - last.x) / gap, (target.z - last.z) / gap), Math.min(1, gap * 4));
+      if (last.x !== Infinity) travelSpeed(velocity, target.x - last.x, target.z - last.z, seconds - lastTime, needed / heading);
     }
     lastTime = seconds;
     last.copy(target);
@@ -1252,14 +1250,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, needed);
     const priority = landingTile ?? preparing;
     const want = [...new Set([...(priority ? [priority] : []), here, ...route, ...nearby.map(({ id }) => id), ...ahead.map(({ id }) => id), ...battleTiles])];
-    // 착지 직후 시야 밖의 비행 조각은 이전 조각의 자원까지 다 비운 뒤 다음 조각을 닫는다.
+    // 전투와 착지 직후에는 이전 조각의 자원까지 다 비운 뒤 다음 조각을 닫는다. 여러 조각을 한 프레임에 닫으면 화면이 멈춘다.
     for (const tile of [...tiles.values()]) {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
       if (away <= kept || want.includes(tile.id) || battle?.keepTile?.(tile)) {
         fromFlight.delete(tile);
         continue;
       }
-      if (fromFlight.has(tile) && !inView(tile, undefined, true)) {
+      if (inBattle || fromFlight.has(tile) && !inView(tile, undefined, true)) {
         if (!retire.busy) close(tile, true);
       } else close(tile);
     }
