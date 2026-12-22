@@ -620,6 +620,8 @@ export function wireRuins(renderer, world) {
         batches.reserve(debrisGeo, winMat, 64, cast);
         batches.reserve(rebarGeo, rebarMat, 512, cast, false, cast ? 40 * sites : 512);
       }
+      // 바닥 잔해 전체가 한 묶음에 몰려도 모자라지 않는 수에, 멈춘 다른 파편의 몫을 더했다.
+      batches.preparePages(96);
       debris.prepare(charred, lifetime);
     },
     trims: () => trims,

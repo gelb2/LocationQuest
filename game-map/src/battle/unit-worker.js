@@ -21,6 +21,8 @@ self.onmessage = ({ data: { spec, sizes } }) => {
       ctx.setTransform(1, 0, 0, -1, 0, canvas.height);
       ctx.drawImage(canvas, 0, 0);
       images[name] = flipped.transferToImageBitmap();
+      // 다 그린 그림과, 넘긴 자리에 다시 생기는 같은 크기의 빈 그림을 바로 비운다.
+      flipped.width = flipped.height = canvas.width = canvas.height = 0;
       transfer.push(images[name]);
     }
     const tiers = [0, 1, 2].map(tier => {

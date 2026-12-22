@@ -28,7 +28,10 @@ function raster({ nodes, links, water }, ratio) {
     ctx.setTransform(scale, 0, 0, scale, -x * scale, -z * scale);
     ctx.fillStyle = river; ctx.fill(wet);
     ctx.lineWidth = width; ctx.strokeStyle = roads; ctx.stroke(streets);
-    return canvas.transferToImageBitmap();
+    const picture = canvas.transferToImageBitmap();
+    // 넘긴 자리에 같은 크기의 빈 그림이 다시 생긴다. 그 자리도 비운다.
+    canvas.width = canvas.height = 0;
+    return picture;
   }
   return { bounds: [x, z, east, south], image: draw('#304e56', '#62736a', 20, full * ratio), large: draw('#285873', '#526662', 15, full) };
 }

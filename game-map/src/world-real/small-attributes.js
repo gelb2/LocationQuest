@@ -11,6 +11,15 @@ export function bytes(values, Type = Int8Array, full = 127) {
 /** Colours in four bytes a corner. Linear light under 1 loses nothing that shows. */
 export const colorBytes = values => bytes(values, Uint8Array, 255);
 
+/** 칠한 묶음의 색 배열. 바이트는 0~1, 16비트는 1을 넘는 색까지 담은 반정밀도 실수다. 배열을 복사하지 않는다. */
+export function paintedColors(array) {
+  if (array instanceof Uint8Array) return new THREE.BufferAttribute(array, 4, true);
+  const attribute = new THREE.Float16BufferAttribute([], 4);
+  attribute.array = array;
+  attribute.count = array.length / 4;
+  return attribute;
+}
+
 /** 도형의 방향과 색을 꼭짓점마다 4바이트씩으로 바꾼다. 마감 값은 그대로 둔다: 건물을 자르는 코드가 성분을 하나씩 읽는다. */
 export function smallParts(geometry) {
   const { normal, color } = geometry?.attributes ?? {};

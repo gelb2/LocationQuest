@@ -19,12 +19,19 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
   const division = Math.round(grid.pitch / 1.5);
   const pitch = grid.pitch / division;
   const tint = new THREE.Color();
+  const bare = groundSampler(grid), across = (grid.cols - 1) * division + 1;
+  const heights = new Float64Array(across * ((grid.rows - 1) * division + 1)).fill(NaN);
+  const heightAt = (col, row) => {
+    const at = col + row * across;
+    if (Number.isNaN(heights[at])) heights[at] = ground(originX + col * pitch, originZ + row * pitch);
+    return heights[at];
+  };
 
   function vertex(col, row) {
-    const key = col + row * ((grid.cols - 1) * division + 1);
+    const key = col + row * across;
     if (vertexByGridPosition.has(key)) return vertexByGridPosition.get(key);
     const x = originX + col * pitch, z = originZ + row * pitch;
-    const y = ground(x, z);
+    const y = heightAt(col, row);
     const index = vertices.length / 3;
     vertexByGridPosition.set(key, index);
     vertices.push(x, y, z);
@@ -33,6 +40,17 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
     return index;
   }
 
+  /** 칸 안의 점이 모두 원래 땅에 있으면 큰 삼각형 둘과 모양이 같다. */
+  function reshaped(col, row, step) {
+    for (let v = 0; v <= division; v += step) for (let u = 0; u <= division; u += step) {
+      const c = col * division + u, r = row * division + v;
+      if (Math.abs(heightAt(c, r) - bare(originX + c * pitch, originZ + r * pitch)) > 1e-4) return true;
+    }
+    return false;
+  }
+
+  // 칸마다 나눌 간격. 0은 만들지 않는 칸이다.
+  const steps = new Uint8Array((grid.cols - 1) * (grid.rows - 1));
   for (let row = 0; row < grid.rows - 1; row++) {
     yield;
     for (let col = 0; col < grid.cols - 1; col++) {
@@ -41,6 +59,35 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
       const intersects = ([left, top, right, bottom]) =>
         x < right && x + grid.pitch > left && z < bottom && z + grid.pitch > top;
       const step = patches.some(intersects) ? 1 : streetPatches.some(intersects) ? 2 : division;
+      steps[col + row * (grid.cols - 1)] = step < division && reshaped(col, row, step) ? step : division;
+    }
+  }
+  const stepAt = (col, row) => col < 0 || row < 0 || col >= grid.cols - 1 || row >= grid.rows - 1 ? division : steps[col + row * (grid.cols - 1)] || division;
+
+  /** 꼭짓점에서 뻗은 두 변 사이의 삼각형. 변마다 이웃 칸이 쓰는 점을 모두 지나 틈이 없다. */
+  function corner(apex, first, second) {
+    const point = ([col, row, dc, dr, step], n) => vertex(col + dc * step * n, row + dr * step * n);
+    let i = 1, j = 1, p = point(first, 1), q = point(second, 1);
+    indexes.push(apex, p, q);
+    while (i * first[4] < division || j * second[4] < division) {
+      if (j * second[4] >= division || i * first[4] <= j * second[4] && i * first[4] < division) {
+        const next = point(first, ++i);
+        indexes.push(p, next, q);
+        p = next;
+      } else {
+        const next = point(second, ++j);
+        indexes.push(p, next, q);
+        q = next;
+      }
+    }
+  }
+
+  for (let row = 0; row < grid.rows - 1; row++) {
+    yield;
+    for (let col = 0; col < grid.cols - 1; col++) {
+      const step = steps[col + row * (grid.cols - 1)];
+      if (!step) continue;
+      const x = originX + col * grid.pitch, z = originZ + row * grid.pitch;
       if (skirt) for (const [dc, dr, from, to] of [[0, -1, [0, 0], [1, 0]], [1, 0, [1, 0], [1, 1]], [0, 1, [1, 1], [0, 1]], [-1, 0, [0, 1], [0, 0]]]) {
         const nx = x + dc * grid.pitch, nz = z + dr * grid.pitch;
         if (keep(nx + grid.pitch / 2, nz + grid.pitch / 2) && col + dc >= 0 && row + dr >= 0 && col + dc < grid.cols - 1 && row + dr < grid.rows - 1) continue;
@@ -48,6 +95,12 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
           const at = part => [col * division + (from[0] + (to[0] - from[0]) * part / division) * division, row * division + (from[1] + (to[1] - from[1]) * part / division) * division];
           edges.push([vertex(...at(u)), vertex(...at(u + step))]);
         }
+      }
+      if (step === division) {
+        const left = col * division, top = row * division, right = left + division, bottom = top + division;
+        corner(vertex(left, top), [left, top, 0, 1, stepAt(col - 1, row)], [left, top, 1, 0, stepAt(col, row - 1)]);
+        corner(vertex(right, bottom), [right, bottom, 0, -1, stepAt(col + 1, row)], [right, bottom, -1, 0, stepAt(col, row + 1)]);
+        continue;
       }
       for (let v = 0; v < division; v += step) {
         for (let u = 0; u < division; u += step) {

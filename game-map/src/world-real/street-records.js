@@ -9,7 +9,7 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { along, besideCut, closed, evenly, mouthDeep, tunnelMouths, tubeSides } from '../mapped/tunnel-mouths.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
-import { colorBytes, halves } from './small-attributes.js';
+import { halves } from './small-attributes.js';
 import { clearGlass, panes } from './scenery.js';
 
 const riser = .15, leastTread = .28;
@@ -459,9 +459,7 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
   const stone = addBatch(group, painted, weathered, { cast: true });
   if (stone) {
     stone.name = 'Street records';
-    const { uv, color } = stone.geometry.attributes;
-    stone.geometry.setAttribute('uv', halves(uv.array, 2));
-    stone.geometry.setAttribute('color', colorBytes(color.array));
+    stone.geometry.setAttribute('uv', halves(stone.geometry.attributes.uv.array, 2));
   }
   const soil = addBatch(group, earth, land, { cast: true });
   if (soil) soil.name = 'Tunnel earth';

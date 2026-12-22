@@ -63,6 +63,8 @@ onmessage = ({ data: { id, layer, scene, ring, tile, landmarks, width, streets, 
     }
     const { pixels, built, plan } = drawPlan(data, width, streets, bounds);
     const picture = plan.transferToImageBitmap();
+    // 넘긴 자리에 같은 크기의 빈 그림이 다시 생긴다. 그 자리도 비운다.
+    plan.width = plan.height = 0;
     // The plan works the woodland out anyway. The page plants its trees from the same list.
     const buffers = [...new Set([pixels.buffer, built.buffer, ...(shapes ? shapeBuffers(shapes) : [])])];
     postMessage({ id, pixels, built, plan: picture, woods: woodland(data), shapes, buffers, pool: mapBuffers.counts() }, [...buffers, picture]);
