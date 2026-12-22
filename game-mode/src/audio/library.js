@@ -5,6 +5,9 @@ import { fetchAgain } from '../fetch-again.js';
 import { MAX_EFFECT_SOURCES as MAX_VOICES_ALL } from './polyphony.js';
 const MAX_IDLE_CONTROLS = 8;
 
+// 터치 기기는 소리마다 변주 하나만 푼다. 163개를 모두 풀면 아이폰 설정 WebKit의 탭이 385MB를 더 쓴다.
+const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
+
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
 export class SoundLibrary {
@@ -39,7 +42,7 @@ export class SoundLibrary {
     const ogg = document.createElement('audio').canPlayType('audio/ogg; codecs="opus"') !== '';
     for (const [name, e] of entries) {
       const raw = e.files ?? e.variants ?? (e.file ? [e.file] : []);
-      const urls = raw.map(f => {
+      const urls = (touch ? raw.slice(0, 1) : raw).map(f => {
         if (typeof f === 'string') return f;
         return (ogg ? f.ogg : f.m4a) ?? f.m4a ?? f.ogg;
       }).filter(Boolean).map(f => new URL(f, this.manifestUrl).href);

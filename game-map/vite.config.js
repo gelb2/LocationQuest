@@ -28,6 +28,9 @@ const oneAtATime = () => {
   };
 };
 
+const bootMarkup = () => readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8');
+const bootInTemplate = () => `<template id="boot-template">${bootMarkup()}</template>`;
+
 const packedLayers = () => {
   let out, files;
   return {
@@ -46,7 +49,9 @@ const packedLayers = () => {
       writeFileSync(join(out, 'home.html'), page
         .replace('<meta name="theme-color"', '<link rel="preload" as="image" href="/game-map/entry/seoul-mobile.webp" media="(max-width: 720px) and (orientation: portrait)">\n<link rel="preload" as="image" href="/game-map/entry/seoul.webp" media="(width > 720px), (orientation: landscape)">\n<meta name="theme-color"')
         .replace('<body>', '<body data-boot>')
-        .replace('<!-- boot -->', readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8')));
+        .replace('<!-- boot -->', bootMarkup()));
+      // 지도 페이지는 터치 기기가 모드를 새로 열 때 같은 로딩 막을 꺼내 쓴다.
+      writeFileSync(index, page.replace('<!-- boot -->', bootInTemplate()));
       const seoul = join(out, 'cities/seoul');
       if (existsSync(join(seoul, 'far/ground.json'))) await packSeoulDistance(seoul);
       // The photographed surfaces in a GPU's own format compress as well; the map asks for the packed copy first.
@@ -104,8 +109,7 @@ const battlePrefetch = () => ({
 const bootTemplate = {
   name: 'boot-template',
   apply: 'serve',
-  transformIndexHtml: { order: 'pre', handler: html => html.replace('<!-- boot -->',
-    `<template id="boot-template">${readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8')}</template>`) },
+  transformIndexHtml: { order: 'pre', handler: html => html.replace('<!-- boot -->', bootInTemplate()) },
 };
 
 export default { plugins: [bootTemplate, battleModules(), battlePrefetch(), oneAtATime(), packedLayers()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
