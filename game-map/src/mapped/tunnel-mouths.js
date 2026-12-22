@@ -1,6 +1,7 @@
 // 정본: [계단·사면·터널 입구](../../../design/GRAPHICS-RENDERING-CANON.md#계단사면터널-입구공사장)
 import { containsPoint } from './polygon-coverage.js';
 import { coversRoad, recordsOf } from './street-records-of.js';
+import { roadIsFootpath } from './road-roles.js';
 import { sections } from './viaducts.js';
 
 export const along = path => path.slice(1).reduce((sum, [x, z], index) => sum + Math.hypot(x - path[index][0], z - path[index][1]), 0);
@@ -65,16 +66,22 @@ function tubes(left, right) {
   return [[left, line(.5 - gap)], [line(.5 + gap), right]];
 }
 
-/** 입구 밖으로 난 길이 있는지 본다. 기록의 외곽은 굴 가운데에서 끝나기도 해서, 길이 닿지 않는 끝에는 입구를 내지 않는다. 조각 밖은 알 수 없으므로 낸다. */
-function roadOutside(data, half) {
-  const shapes = [...data.street?.roadSurfaces ?? [], ...data.mobility?.roads ?? [], ...data.mobility?.bridges ?? []].filter(item => item.role !== 'sidewalk' && item.ring);
+/** 그 점에 차가 다니는 길이나 다리 상판이 있는지 묻는 함수. 보도와 산책로는 세지 않는다. */
+function carriageways(data) {
+  const shapes = [...(data.street?.roadSurfaces ?? []).filter(item => item.role !== 'sidewalk'), ...(data.mobility?.roads ?? []).filter(item => !roadIsFootpath(item)), ...data.mobility?.bridges ?? []].filter(item => item.ring);
   for (const strip of data.viaducts?.strips ?? []) for (const [index, b] of sections(strip).entries()) if (index) { const a = sections(strip)[index - 1]; shapes.push({ ring: [a.l, b.l, b.r, a.r, a.l], holes: [] }); }
   const boxed = shapes.map(({ ring, holes = [] }) => ({ ring, holes, west: Math.min(...ring.map(([x]) => x)), east: Math.max(...ring.map(([x]) => x)), north: Math.min(...ring.map(([, z]) => z)), south: Math.max(...ring.map(([, z]) => z)) }));
+  return (x, z) => boxed.some(item => x >= item.west && x <= item.east && z >= item.north && z <= item.south && containsPoint(item, [x, z]));
+}
+
+/** 입구 밖으로 난 길이 있는지 본다. 기록의 외곽은 굴 가운데에서 끝나기도 해서, 길이 닿지 않는 끝에는 입구를 내지 않는다. 조각 밖은 알 수 없으므로 낸다. */
+function roadOutside(data, half) {
+  const onRoad = carriageways(data);
   return ([left, right]) => {
     const [a, b] = [left[0], right[0]], [p, q] = [left, right].map(path => evenly(path, 8)[1]), out = [(a[0] + b[0] - p[0] - q[0]) / 2, (a[1] + b[1] - p[1] - q[1]) / 2], long = Math.hypot(...out) || 1;
     return [4, 10, 18, 26].some(far => [.2, .5, .8].some(t => {
       const x = a[0] + (b[0] - a[0]) * t + out[0] / long * far, z = a[1] + (b[1] - a[1]) * t + out[1] / long * far;
-      return Math.max(Math.abs(x), Math.abs(z)) > half || boxed.some(item => x >= item.west && x <= item.east && z >= item.north && z <= item.south && containsPoint(item, [x, z]));
+      return Math.max(Math.abs(x), Math.abs(z)) > half || onRoad(x, z);
     }));
   };
 }
@@ -154,7 +161,7 @@ export function withTunnels(data, paving) {
   const doors = tunnelMouths(data).flatMap(({ ends }) => ends).map(({ left, right, deep }) => {
     const [a, b] = [left[0], right[0]], [p, q] = [left, right].map(path => evenly(path, 8)[1]), inward = [(p[0] + q[0] - a[0] - b[0]) / 2, (p[1] + q[1] - a[1] - b[1]) / 2], long = Math.hypot(...inward) || 1;
     const at = (t, far) => [a[0] + (b[0] - a[0]) * t + inward[0] / long * far, a[1] + (b[1] - a[1]) * t + inward[1] / long * far];
-    return { axis: inward.map(v => v / long), box: [at(.04, -8), at(.96, -8), at(.96, deep), at(.04, deep)] };
+    return { at, deep, axis: inward.map(v => v / long), box: [at(.04, -8), at(.96, -8), at(.96, deep), at(.04, deep)] };
   });
   if (doors.length) data.street.fences = data.street.fences.flatMap(row => {
     if (!row.path || !/_wall$|^median$|^fence$/u.test(row.role) || row.role === 'city_wall') return [row];
@@ -178,6 +185,14 @@ export function withTunnels(data, paving) {
     }
     return cut ? parts.filter(path => path.length > 1 && along(path) > .3).map(path => ({ ...row, path })) : [row];
   });
+  // 기록의 포장은 입구 앞에서 보도나 풀밭으로 끊기기도 한다. 길이 시작되는 곳까지 굴의 폭으로 잇는다.
+  const onRoad = doors.length ? carriageways(data) : undefined, joins = doors.map(({ at, deep }, index) => {
+    let far = 1;
+    while (far < 30 && !onRoad(...at(.5, -far))) far++;
+    const ring = closed([at(.03, -far - 1), at(.97, -far - 1), at(.97, deep + 1), at(.03, deep + 1)]);
+    return { id: 'tunnel/door/' + index, source: 'street_objects', role: 'road_surface', name: null, ring, holes: [], point: at(.5, 0) };
+  });
   if (paving) data.street.roadSurfaces = data.street.roadSurfaces.flatMap(item => paving[item.id] ? paving[item.id].map((part, index) => ({ ...item, ...part, id: item.id + '~' + index })) : [item]);
+  if (joins.length) data.street.roadSurfaces = [...data.street.roadSurfaces, ...joins];
   return data;
 }

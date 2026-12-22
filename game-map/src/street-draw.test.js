@@ -199,6 +199,13 @@ test('길이 닿지 않는 터널 끝에는 입구를 내지 않고, 산속 포�
   const across = cut.street.fences.filter(row => row.id === 'across').map(row => row.path.map(([, z]) => Math.round(z)));
   assert.deepEqual(across, [[-20, 0], [9, 30]]);
   assert.deepEqual(['beside', 'city', 'far'].map(id => cut.street.fences.filter(row => row.id === id).length), [1, 1, 1]);
+  // 길과 입구 사이가 끊긴 자리는 굴의 폭으로 잇는다.
+  const gap = reached([hill], 88, 300), join = withTunnels(gap).street.roadSurfaces.find(row => row.id.startsWith('tunnel/door/'));
+  assert.ok(Math.min(...join.ring.map(([x]) => x)) < 88 && Math.max(...join.ring.map(([x]) => x)) >= 114, JSON.stringify(join.ring));
+  // 산책로는 차가 다니는 길이 아니다.
+  const path = tile([hill]);
+  path.mobility.roads = [{ id: 'p', role: 'path', ring: [[40, -10], [40, 40], [100, 40], [100, -10], [40, -10]], holes: [] }];
+  assert.equal(tunnelMouths(path)[0].ends.length, 0);
   assert.deepEqual(cut.street.roadSurfaces.filter(row => row.id.startsWith('under')).map(row => [row.id, row.role, Math.max(...row.ring.map(([x]) => x))]), [['under~0', 'road_surface', 114]]);
 });
 
