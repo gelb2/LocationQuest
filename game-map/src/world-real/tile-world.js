@@ -1318,6 +1318,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => flightLamp.shadow.dispose());
 
   const preparedDetails = new WeakSet();
+  // 첫 화면에서 전투 시점으로 한 번 그린 물체는 투입할 때 다시 그리지 않는다. 형상이나 재질이 바뀐 것만 다시 그린다.
+  const battleDrawn = new WeakMap();
   async function prepareDetails(kind, at, schedule) {
     const made = [];
     for (const tile of [...tiles.values()]) {
@@ -1334,7 +1336,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
     return made;
   }
-  async function warmMeshes(roots, source, output, schedule, stopped, onlyVisible = false, layer) {
+  async function warmMeshes(roots, source, output, schedule, stopped, onlyVisible = false, layer, drawn) {
     const camera = source.clone();
     camera.userData.flightPreparation = true;
     const view = new THREE.Scene(), lights = view.children;
@@ -1346,7 +1348,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     view.environmentRotation.copy(scene.environmentRotation);
     scene.updateMatrixWorld();
     scene.traverseVisible(object => { if (object.isLight) lights.push(object); });
-    const meshes = flightDrawables(roots, camera, onlyVisible, layer);
+    const meshes = flightDrawables(roots, camera, onlyVisible, layer).filter(mesh => {
+      const last = drawn?.get(mesh);
+      return !last || last[0] !== mesh.geometry || last[1] !== mesh.material;
+    });
     function compile(mesh) {
       if (stopped()) return;
       const before = renderer.getRenderTarget(), children = mesh.children;
@@ -1408,7 +1413,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (stopped()) return;
       const batch = meshes.slice(first, first + 8);
       await Promise.all(batch.map(mesh => schedule(() => compile(mesh))));
-      for (const mesh of batch) await schedule(() => draw(mesh));
+      for (const mesh of batch) await schedule(() => { draw(mesh); if (!stopped()) drawn?.set(mesh, [mesh.geometry, mesh.material]); });
     }
   }
 
@@ -1613,7 +1618,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (unitsOnly) return warmMeshes([scene], camera, output, schedule, () => closed, true, unitLayer);
       const roots = scene.children.filter(object => object !== world);
       for (const tile of tiles.values()) if (readyToFly(tile) || !openingFlight && tile.state === 'built') roots.push(tile.group);
-      return warmMeshes(roots, camera, output, schedule, () => closed);
+      return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn);
     },
     /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. */
     async prepareBattleView(camera, target, schedule, progress, tank = target) {
