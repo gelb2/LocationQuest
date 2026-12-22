@@ -33,6 +33,7 @@ import { prepareNamsanBuildings } from './buildings.js';
 import { buildingSettingsSteps, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles } from '../mapped/building-settings.js';
 import { signOf } from './factory/baked.js';
 import { openTileModels } from './tile-models.js';
+import { smallParts } from './small-attributes.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { facadeLibrary, partsModel, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
@@ -534,6 +535,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           try {
             if (error) throw error;
             const made = open ? open() : partsModel(json, contextOf(item));
+            smallParts(made.parts);
             tile.partModels.push({ item, made });
             replaced.add(item.id);
             partIds.add(item.id);

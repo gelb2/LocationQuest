@@ -11,5 +11,13 @@ export function bytes(values, Type = Int8Array, full = 127) {
 /** Colours in four bytes a corner. Linear light under 1 loses nothing that shows. */
 export const colorBytes = values => bytes(values, Uint8Array, 255);
 
+/** 도형의 방향과 색을 꼭짓점마다 4바이트씩으로 바꾼다. 마감 값은 그대로 둔다: 건물을 자르는 코드가 성분을 하나씩 읽는다. */
+export function smallParts(geometry) {
+  const { normal, color } = geometry?.attributes ?? {};
+  if (normal?.array instanceof Float32Array) geometry.setAttribute('normal', bytes(normal.array));
+  if (color?.array instanceof Float32Array) geometry.setAttribute('color', colorBytes(color.array));
+  return geometry;
+}
+
 /** Numbers of few digits (texture places, finishes) in two bytes each. */
 export const halves = (values, size) => new THREE.Float16BufferAttribute(Uint16Array.from(values, THREE.DataUtils.toHalfFloat), size);
