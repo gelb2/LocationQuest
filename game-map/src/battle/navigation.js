@@ -2,6 +2,7 @@
 import { field } from '../../../game-mode/src/field/hook.js';
 import { insidePlace, routeDeviation } from './argos-run.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { detailReach } from '../world-real/detail-range.js';
 import { routeTiles } from '../world-real/tile-stream.js';
 import { sampleLeg } from './bridge-route.js';
 import { roadSession } from './road-session.js';
@@ -100,12 +101,13 @@ export function wireNavigation({ index, region, base, city }) {
     nav.replan(false);
     if (announce) nav.onSelected?.(nav.stops);
   };
-  let lastPath, lastCursor, upcoming;
+  let lastPaths, lastCursor, upcoming;
   nav.ahead = frame => {
-    const path = nav.paths[0];
-    if (lastPath === path && lastCursor === nav.cursor) return upcoming;
-    lastPath = path; lastCursor = nav.cursor;
-    upcoming = routeTiles(frame, path, nav.cursor);
+    if (lastPaths === nav.paths && lastCursor === nav.cursor) return upcoming;
+    lastPaths = nav.paths; lastCursor = nav.cursor;
+    upcoming = routeTiles(frame, nav.paths[0], nav.cursor, {
+      following: nav.paths[1], stopReach: nav.paths.length === 1 ? detailReach : 0,
+    });
     return upcoming;
   };
   nav.step = (active, stopped, manualTrail) => {

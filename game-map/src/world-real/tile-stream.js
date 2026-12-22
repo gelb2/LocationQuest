@@ -78,14 +78,16 @@ function crossings(cuts, from, to, origin, size) {
 }
 
 /** The next squares along the actual road, including bends and long segments between vertices. */
-export function routeTiles(frame, path, cursor) {
+export function routeTiles(frame, path, cursor, { following, stopReach = 0, distance = frame.size * 1.5 } = {}) {
   if (!path?.[cursor]) return [];
-  let [x, z] = path[cursor], remaining = frame.size * 1.5;
+  let [x, z] = path[cursor], remaining = distance;
+  const points = path.length + (following?.length ?? 0);
   let current = frame.at(x, z);
   const result = new Set([current]);
   const half = frame.size / 2, [mx, mz] = frame.middle?.(current) ?? [half, half];
-  for (let i = cursor + 1; i < path.length && remaining > 0 && result.size < 4; i++) {
-    const [u, v] = path[i], dx = u - x, dz = v - z, length = Math.hypot(dx, dz);
+  for (let i = cursor + 1; i < points && remaining > 0 && result.size < 4; i++) {
+    const [u, v] = i < path.length ? path[i] : following[i - path.length];
+    const dx = u - x, dz = v - z, length = Math.hypot(dx, dz);
     if (!length) continue;
     const run = Math.min(remaining, length);
     const endX = run === length ? u : x + dx * (run / length), endZ = run === length ? v : z + dz * (run / length);
@@ -107,7 +109,36 @@ export function routeTiles(frame, path, cursor) {
     x = u;
     z = v;
   }
+  if (stopReach && remaining > 0 && result.size < 4) {
+    // The next round is only picked after the scan. Prepare the visible blocks
+    // at this stop without choosing a destination or revealing the new route.
+    for (const { id } of frame.around(x, z, stopReach)) {
+      result.add(id);
+      if (result.size === 4) break;
+    }
+  }
   return [...result];
+}
+
+/** The operation screen has already routed all presets. Read just their starts
+ * in the shared map's frame, including roads that clip the corner of a tile. */
+export function openingRoads(frame, origin, routes, [dx, dz], distance) {
+  const ids = new Set();
+  for (const { paths } of routes) {
+    const points = [[origin[0] + dx, origin[1] + dz]];
+    let remaining = distance;
+    legs: for (const leg of paths) {
+      for (const [u, v] of leg) {
+        const [x, z] = points.at(-1);
+        const next = [u + dx, v + dz];
+        points.push(next);
+        remaining -= Math.hypot(next[0] - x, next[1] - z);
+        if (remaining <= 0) break legs;
+      }
+    }
+    for (const id of routeTiles(frame, points, 0, { distance })) ids.add(id);
+  }
+  return [...ids];
 }
 
 /** Manual steering can take over with a navigation path still active. Keep that

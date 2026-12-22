@@ -42,7 +42,7 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { canRetireFlight, coversFar, fetchTileInputs, flightSpare, landTile, manualAhead, orderUploads, revealSurface, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
+import { canRetireFlight, coversFar, fetchTileInputs, flightSpare, landTile, manualAhead, openingRoads, orderUploads, revealSurface, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, retainTilePlanWorker, slotTextures } from './plan-textures.js';
@@ -1462,12 +1462,20 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       this.fly(camera, cameraTarget);
     },
     // 비행 경로 전체가 아니라 첫 시야와 출발 지점만 기존 슬롯에 붙인다.
-    reserveFlightView(points, origin) {
+    reserveFlightView(points, origin, plans) {
       entryTiles.clear();
       if (!points) return;
       const destinations = points.map(point => frame.at(point.x, point.z));
       if (origin) destinations.push(...landingArea(frame, origin));
       for (const id of openingTiles(flightPlan, destinations, slots.length)) entryTiles.add(id);
+      if (origin && plans) {
+        const [x, z] = plans.snapped;
+        const shift = [origin.x - x, origin.z - z];
+        for (const id of openingRoads(frame, plans.snapped, plans.routes, shift, needed)) {
+          if (entryTiles.size >= slots.length) break;
+          if (index.tiles[id]) entryTiles.add(id);
+        }
+      }
       for (const id of entryTiles) openFlight(id);
       return [...entryTiles];
     },

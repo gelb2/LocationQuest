@@ -1,7 +1,7 @@
 // 정본: [이어진 지도](../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canRetireFlight, fetchTileInputs, flightSpare, roadDeadline, routeTiles, streamOrder, streamRequests } from './world-real/tile-stream.js';
+import { canRetireFlight, fetchTileInputs, flightSpare, openingRoads, roadDeadline, routeTiles, streamOrder, streamRequests } from './world-real/tile-stream.js';
 import { loadBuildingSettings } from './mapped/building-settings.js';
 import { tileFrame } from './mapped/tile-index.js';
 import { hooks } from './battle/hooks.js';
@@ -225,4 +225,36 @@ test('다음 길의 지면과 건물이 먼 곳의 자료 처리 및 세부보�
   assert.ok(rank('0_0', 0, 1) < rank('1_0', 960, 0));
   assert.ok(rank('1_0', 960, 1) < rank('-1_0', -950, 0));
   assert.ok(rank('1_0', 960, 1) < rank('0_0', 0, 2));
+});
+
+test('경유지 전후 길을 건너 읽되 거리와 네 조각 한도를 한 번만 적용한다', () => {
+  const from = [[700, 100], [900, 100]];
+  const next = [[900, 100], [1200, 100], [3000, 100]];
+  assert.deepEqual(routeTiles(frame, from, 0, { following: next }), ['0_0', '1_0', '2_0']);
+  assert.deepEqual(routeTiles(frame, [[0, 100], [900, 100]], 0, { following: next }), ['0_0', '1_0']);
+  assert.deepEqual(routeTiles(frame, from, 0, { following: [[900, 100], [980, 100], [980, -20], [880, -20], [-1, -20]] }),
+    ['0_0', '1_0', '1_-1', '0_-1']);
+});
+
+test('마지막 정차 지점의 실제 주변 칸을 남은 거리 안에서만 요청한다', () => {
+  const stop = [500, 130];
+  const near = { ...frame, around(x, z, r) {
+    assert.deepEqual([x, z, r], [500, 130, 320]);
+    return ['0_0', '0_-1', '1_0', '1_-1'].map(id => ({ id }));
+  } };
+  assert.deepEqual(routeTiles(near, [[1300, 130], stop], 0, { stopReach: 320 }), ['1_0', '0_0', '0_-1', '1_-1']);
+  assert.deepEqual(routeTiles(near, [[2500, 130], stop], 0, { stopReach: 320 }), ['2_0', '1_0']);
+  assert.deepEqual(routeTiles(near, [[0, 130], stop], 0), ['0_0']);
+});
+
+test('작전 지도 경로를 장면 좌표로 바꿔 출발 직후 밟을 조각만 중복 없이 고른다', () => {
+  const routes = [
+    { paths: [[[100, 100]], [[100, 100], [-1100, 100]]] },
+    { paths: [[], [[100, 100], [1800, 100]]] },
+    { paths: [[[100, 100], [140, 100], [160, -1100]]] },
+  ];
+  const before = structuredClone(routes);
+  assert.deepEqual(openingRoads(frame, [100, 100], routes, [400, 400], 820), ['0_0', '-1_0', '1_0', '0_-1']);
+  assert.deepEqual(openingRoads(frame, [100, 100], routes, [400, 400], 150), ['0_0']);
+  assert.deepEqual(routes, before);
 });

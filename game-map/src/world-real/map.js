@@ -698,7 +698,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           signal?.throwIfAborted();
           entryAssets ??= prepared.prepareEntry(phase);
           // 조각은 다른 곳을 살펴보는 동안 닫힐 수 있어 비행을 다시 시작할 때도 확인한다.
-          const ids = world.reserveFlightView(points, operation?.origin && previewPoint(operation.origin));
+          const ids = world.reserveFlightView(points, operation?.origin && previewPoint(operation.origin), operation?.defaults);
           const geometry = async () => {
             for (const id of ids) {
               const [x, z] = world.frame.middle(id);
