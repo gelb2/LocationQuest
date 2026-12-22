@@ -5,6 +5,7 @@ import { editStops, finalColor, routeDistance, withFinal } from './argos-plans.j
 import { fitMap, mapItinerary } from './navigation-map-places.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { tankMark } from './tank-mark.js';
+import { placeName, relabel, say, stopCount } from './copy/index.js';
 
 const route = '#ffa24a', ground = '#171f1e', roads = '#75827a', river = '#304e56', blocks = '#343e39';
 const span = 600, miniSize = 336;
@@ -34,7 +35,7 @@ function blendTile(ctx, size, border) {
 
 export function smallMap(field, frame, contacts, final) {
   const button = document.createElement('button'), canvas = document.createElement('canvas');
-  button.type = 'button'; button.setAttribute('aria-label', '큰 지도');
+  button.type = 'button'; button.dataset.sayLabel = '큰 지도'; button.setAttribute('aria-label', say('큰 지도'));
   document.getElementById('battle-map').append(button); button.append(canvas);
   canvas.width = canvas.height = miniSize;
   const ctx = canvas.getContext('2d'), cached = new WeakMap(), scale = miniSize / (2 * span), p = tankRoot.position;
@@ -128,7 +129,8 @@ export function smallMap(field, frame, contacts, final) {
       ctx.beginPath(); ctx.moveTo(a, b - 9); ctx.lineTo(a + 9, b); ctx.lineTo(a, b + 9); ctx.lineTo(a - 9, b); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.font = '750 20px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const labelX = Math.max(40, Math.min(miniSize - 40, a)), labelY = b < 38 ? b + 20 : b - 20;
-      ctx.strokeText(final.name, labelX, labelY); ctx.fillText(final.name, labelX, labelY);
+      const goal = placeName(final.name);
+      ctx.strokeText(goal, labelX, labelY); ctx.fillText(goal, labelX, labelY);
     }
     contacts.map(ctx, x, z, scale, miniSize, miniSize, 8, now);
     ctx.save(); ctx.translate(miniSize / 2, miniSize / 2); ctx.rotate(Math.PI - tankRoot.rotation.y);
@@ -142,8 +144,9 @@ export function smallMap(field, frame, contacts, final) {
 
 export function largeMap(nav, button, name, contains, { set, remaining, chosen: activePlan }, contacts, places, presets, argos, visited) {
   const dialog = document.createElement('dialog');
-  dialog.id = 'battle-navigation'; dialog.setAttribute('aria-label', '목적지');
-  dialog.innerHTML = '<div><canvas aria-label="도시 지도"></canvas><footer><output></output><button type="button">지우기</button><button type="button" autofocus>출발</button></footer></div>';
+  dialog.id = 'battle-navigation'; dialog.dataset.sayLabel = '목적지'; dialog.dataset.tongue = ''; dialog.setAttribute('aria-label', say('목적지'));
+  dialog.innerHTML = '<div><canvas data-say-label="도시 지도"></canvas><footer><output></output><button type="button" data-say="지우기"></button><button type="button" data-say="출발" autofocus></button></footer></div>';
+  relabel(dialog);
   document.getElementById('battle-hud').append(dialog);
   const canvas = dialog.querySelector('canvas'), ctx = canvas.getContext('2d');
   const backdrop = new OffscreenCanvas(1, 1), under = backdrop.getContext('2d');
@@ -152,11 +155,11 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
   let chosen, planRequest = 0;
   if (argos) {
     const panel = document.createElement('div');
-    panel.className = 'battle-route-plans'; panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', '경로');
+    panel.className = 'battle-route-plans'; panel.setAttribute('role', 'group'); panel.dataset.sayLabel = '경로'; panel.setAttribute('aria-label', say('경로'));
     distance.before(panel);
     for (const plan of argos.plans) {
       const select = document.createElement('button'), title = document.createElement('span'), stats = document.createElement('small');
-      select.type = 'button'; title.textContent = plan.label; stats.textContent = plan.stops.length + '곳';
+      select.type = 'button'; title.dataset.say = plan.label; title.textContent = say(plan.label); stats.textContent = stopCount(plan.stops.length);
       select.append(title, stats); panel.append(select); planButtons.push({ plan, select, stats });
       select.addEventListener('click', () => {
         stops = remaining(plan.stops, plan.id); chosen = plan.id; editing = true;
@@ -175,10 +178,10 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
     const wanted = ++planRequest;
     for (const { plan, stats } of planButtons) {
       const pending = remaining(plan.stops, plan.id);
-      stats.textContent = pending.length + '곳';
+      stats.textContent = stopCount(pending.length);
       nav.preview(pending, (_, length) => {
         if (wanted !== planRequest || !dialog.open) return;
-        stats.textContent = (Number.isFinite(length) ? routeDistance(length) + ' · ' : '') + pending.length + '곳';
+        stats.textContent = (Number.isFinite(length) ? routeDistance(length) + ' · ' : '') + stopCount(pending.length);
       });
     }
   }
@@ -240,12 +243,12 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
       if (i || argos) {
         ctx.font = '700 11px system-ui'; ctx.fillStyle = ground; ctx.fillText(argos ? i + 1 : i, a, b - (id ? 17 : 18));
       }
-      const label = id ? fallback : name(...at) || fallback;
+      const label = placeName(id ? fallback : name(...at) || fallback);
       if (label && a >= 0 && a <= width && b >= 0 && b <= height) dongs.pin(label, a, b < 48 ? b + 12 : b - 35, width, final, id);
     });
     dongs.tank();
     if (hover) {
-      const label = name(x + pointerX / scale, z + pointerY / scale);
+      const label = placeName(name(x + pointerX / scale, z + pointerY / scale));
       if (label) {
         ctx.font = '750 13px system-ui';
         const half = ctx.measureText(label).width / 2;
@@ -259,7 +262,7 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
   function showRoute() {
     const length = live() ? nav.paths.length ? nav.remaining + nav.followingMetres : undefined : total;
     const pins = argos && !live() ? previewStops : stops;
-    const text = pins.length ? mapItinerary(here, pins, name, length, Boolean(argos)) : here ?? '';
+    const text = pins.length ? mapItinerary(here, pins, name, length, Boolean(argos)) : placeName(here ?? '');
     if (distance.textContent !== text) distance.textContent = text;
   }
   function redraw() {

@@ -1,8 +1,8 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
-import radio from '../../game-map/src/battle/argos/argos-radio.json' with { type: 'json' };
+import { argosCopy } from '../../game-map/src/battle/copy/argos.js';
 
-const intro = radio.timedGlobalNews[0].ticker;
+const washington = argosCopy().radio.NEWS_INTRO_WASHINGTON, intro = washington.text;
 const phones = [[360, 780, 'portrait'], [844, 390, 'landscape']];
 
 export function checkBroadcast(view) {
@@ -86,10 +86,10 @@ async function waitForBroadcastEnd(page, touch = false) {
 }
 
 export function checkJournal(saved) {
-  const first = radio.timedGlobalNews[0];
+  const first = washington;
   assert.equal(saved?.version, 1, '열람 기록 저장 누락');
-  assert.ok(saved.news.includes(first.channel + '\n' + first.ticker), '워싱턴 방송 저장 누락');
-  assert.ok(saved.log.some(line => line.includes('ROUTE_SELECTED')), '작전 로그 저장 누락');
+  assert.ok(saved.news.includes(first.channel + '\n' + first.text), '워싱턴 방송 저장 누락');
+  assert.ok(saved.log.some(line => line.includes('경로 선택')), '작전 로그 저장 누락');
 }
 
 async function savedJournal(page) {
@@ -144,7 +144,7 @@ async function run({ page, start, record, capture }) {
   assert.match(await read(), /워싱턴/);
   await capture('radio');
   await selectSection(page, 'log');
-  assert.match(await read(), /ROUTE_SELECTED/);
+  assert.match(await read(), /경로 선택/);
   await capture('log');
   await close();
   await page.keyboard.press('Tab');
@@ -167,7 +167,7 @@ async function run({ page, start, record, capture }) {
   await selectSection(page, 'news');
   assert.match(await read(), /워싱턴/);
   await selectSection(page, 'log');
-  assert.match(await read(), /ROUTE_SELECTED/);
+  assert.match(await read(), /경로 선택/);
   record('재접속 뒤 뉴스·작전 로그와 제로데이 2장 복원', { offset, after });
   await close();
   await page.keyboard.press('Escape');
@@ -208,7 +208,7 @@ async function tapJournal({ page, start, record, capture }) {
     assert.ok(await panel.evaluate(n => n.scrollWidth <= n.clientWidth));
     await capture(shot);
     await selectSection(page, 'log', true);
-    assert.match(await panel.locator('.argos-page').innerText(), /ROUTE_SELECTED/);
+    assert.match(await panel.locator('.argos-page').innerText(), /경로 선택/);
     await panel.getByRole('button', { name: '닫기' }).tap();
     await panel.waitFor({ state: 'hidden' });
   }

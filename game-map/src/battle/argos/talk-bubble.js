@@ -33,6 +33,7 @@ export function talkBubble() {
   const root = node('div'), paper = node('div', 'talk-paper'), title = node('div', 'talk-title'), name = node('span'), pips = node('i');
   const line = node('p'), who = node('b'), said = node('span'), rest = node('span', 'talk-rest'), face = node('canvas');
   root.id = 'argos-talk';
+  root.dataset.tongue = '';
   root.hidden = true;
   face.setAttribute('aria-hidden', 'true');
   tankMark(face);
@@ -61,13 +62,13 @@ export function talkBubble() {
     width = root.offsetWidth; height = root.offsetHeight;
   }
   return {
-    open(heading, speaker, words, index, total) {
+    open(heading, { who: speaker, tone, text: words }, index, total) {
       text = words;
       name.textContent = heading;
       if (pips.childElementCount !== total) pips.replaceChildren(...Array.from({ length: total }, () => node('u')));
       for (let i = 0; i < total; i++) pips.children[i].toggleAttribute('data-read', i <= index);
       who.textContent = speaker; said.textContent = ''; rest.textContent = words;
-      root.dataset.who = speaker === 'USER' ? 'user' : speaker === 'SYS' ? 'sys' : speaker ? 'other' : 'self';
+      root.dataset.who = tone;
       root.hidden = false;
       root.dataset.beat = index % 2;
       stale = true;

@@ -1,6 +1,7 @@
 // 지도 전투 표시와 시험실이 쓰는 원본 요소를 함께 둔다.
 import page from '../../../game-mode/index.html?raw';
 import { restoreHints } from './hints.js';
+import { relabel } from './copy/index.js';
 import '../../../game-mode/style.css';
 import './battle.css';
 
@@ -16,30 +17,32 @@ const display = `
     <div id="battle-feeds"><div id="battle-map"></div><div id="battle-cam"></div></div>
     <div class="field-status"><span id="battle-round" role="status" hidden></span><strong id="battle-helm"></strong><span id="battle-destination" hidden>
       <span class="battle-current"><strong class="battle-prior" aria-hidden="true"></strong><strong class="battle-here"></strong></span>
-      <span class="battle-scan" hidden>· 스캔 중</span>
+      <span class="battle-scan" data-say="· 스캔 중" hidden></span>
       <span class="battle-next" hidden><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="battle-goal"></span><span class="battle-range"></span></span><span class="battle-final" hidden></span>
     </span></div>
-    <div id="battle-hints"><button type="button" id="battle-pause"><kbd>ESC</kbd><b>멈춤</b></button><span id="battle-hint-command" data-hint="command"><kbd>TAB</kbd> 명령 열기</span><span id="battle-hint-target" data-hint="target"><kbd>R</kbd> 표적 전환</span></div>
+    <div id="battle-hints"><button type="button" id="battle-pause"><kbd>ESC</kbd><b data-say="멈춤"></b></button><span id="battle-hint-command" data-hint="command"><kbd>TAB</kbd> <b data-say="명령 열기"></b></span><span id="battle-hint-target" data-hint="target"><kbd>R</kbd> <b data-say="표적 전환"></b></span></div>
     <div id="battle-ammo">
-      <div id="battle-main" aria-label="주포 장전">${slots(3)}<kbd>SPACE</kbd></div>
-      <div id="battle-pod" aria-label="미사일 장전">${slots(4)}<kbd>Q</kbd></div>
+      <div id="battle-main" data-say-label="주포 장전">${slots(3)}<kbd>SPACE</kbd></div>
+      <div id="battle-pod" data-say-label="미사일 장전">${slots(4)}<kbd>Q</kbd></div>
     </div>
   </div>`;
 
 export function openHud(canvas, city) {
   const body = page.slice(page.indexOf('<body>') + 6, page.indexOf('<script')).replace(/<canvas[^>]*><\/canvas>/, '').replaceAll(' style="', ' data-style="');
   const hud = document.createElement('div');
-  hud.id = 'battle-hud';
+  hud.id = 'battle-hud'; hud.dataset.tongue = '';
   hud.innerHTML = body + display;
   ownStyles(hud);
   restoreHints(hud);
   document.body.append(hud);
+  relabel();
   document.body.dataset.battleSetup = '';
   canvas.id = 'gl';
   // 지도가 열릴 때까지 로딩 문구만 보인다.
   hud.hidden = true;
   return {
     show() {
+      relabel();
       hud.hidden = false;
       delete document.body.dataset.battleSetup;
       document.body.dataset.battle = city.id;

@@ -1,6 +1,7 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import districts from '../../geodata/cities/seoul/zone-names.json' with { type: 'json' };
 import { visitOrder } from './navigation-stops.js';
+import { placeName } from './copy/index.js';
 import { fetchLayer, readJson } from '../mapped/load-scene.js';
 
 // 지점은 지역 명소·답사 목록 또는 지도 조각의 같은 이름을 가진 시설에서 가져왔다.
@@ -73,5 +74,5 @@ export function fitMap(bounds, grid, width, height, tank, goal, stops = []) {
 export function mapItinerary(here, pins, name, total, chronological = false) {
   const places = (chronological ? pins : visitOrder(pins)).map(stop => stop.id ? stop.name : name(...stop.at) || stop.name).filter(Boolean);
   if (here) places.unshift(here);
-  return places.join(' → ') + (Number.isFinite(total) ? ' ' + (total / 1000).toFixed(1) + 'km' : '');
+  return places.map(placeName).join(' → ') + (Number.isFinite(total) ? ' ' + (total / 1000).toFixed(1) + 'km' : '');
 }

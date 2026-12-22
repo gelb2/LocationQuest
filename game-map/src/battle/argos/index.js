@@ -4,11 +4,12 @@ import { journal } from './journal.js';
 import { impactFeedback } from './impact.js';
 import { argosHud, mountArchive } from './hud.js';
 import { operationLog } from '../operation-plan.js';
+import { argosCopy, argosLine } from '../copy/argos.js';
+import { fill } from '../copy/index.js';
 import { createArgos, places, sillimCenter } from './state.js';
 
 const prefix = 'lq:argos-';
 const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
-const obstruction = '> PATH_OBSTRUCTION: STRUCTURE -> DEMOLISH';
 
 export function openArgos({ covered = () => false, field, library, frame, city, query, position, gunPitch, random }) {
   const scope = new AbortController(), { signal } = scope;
@@ -55,7 +56,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     'route-selected': detail => argos.routeSelected(detail),
     water: detail => argos.water(detail),
     route: ({ deviationM }) => {
-      if (Number.isFinite(deviationM) && deviationM >= 0) argos.fieldLog(`> ROUTE_DEVIATION: ${deviationM.toFixed(1)}m -> RECALCULATING`, true);
+      if (Number.isFinite(deviationM) && deviationM >= 0) argos.fieldLog(argosLine('deviation', { M: deviationM.toFixed(1) }), true);
     },
   };
   for (const [name, handle] of Object.entries(handlers)) {
@@ -66,7 +67,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     engagement,
     hit(kind, source) { if (started) impact.hit(field.clock, kind, source); },
     offset(out) { if (started) impact.offset(field.clock, out); },
-    obstruction: () => { if (started) argos.fieldLog(obstruction, true); },
+    obstruction: () => { if (started) argos.fieldLog(argosCopy().lines.obstruction, true); },
     collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },
     kill(enemy, crushed) {
       if (!started) return;
@@ -84,10 +85,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
       if (initialized) return;
       initialized = true;
       const [lat, lng] = startCoordinates(frame, position.x, position.z);
-      argos.start([
-        `> GIS: WGS84 / ${lat} ${lng}`, `> SEED: ${field.seed}`,
-        '> SUBJECT: NON-HUMAN / UNCLASSIFIED', '> AFFILIATION: NONE / UNCLASSIFIED',
-      ]);
+      argos.start(argosCopy().lines.start.map(line => fill(line, { LAT: lat, LNG: lng, SEED: field.seed })));
       travelled = field.stats.driven;
     },
     checkpoint,

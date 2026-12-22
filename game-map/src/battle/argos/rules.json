@@ -1,0 +1,54 @@
+{
+  "randomPoolIntervalM": 1400,
+  "globalBroadcastCooldownMs": 22000,
+  "combatCooldownMs": 10000,
+  "signalLostNoiseMs": 260,
+  "places": [
+    {"id":"euljiro_3ga","name":"을지로3가","tier":"CORE","coords":{"lat":37.5663,"lng":126.991},"scanDurationMs":4500,"radio":"RADIO_EULJIRO_STOP"},
+    {"id":"hongdae_daeheung","name":"홍대·대흥","tier":"CORE","coords":{"lat":37.5572,"lng":126.9245},"scanDurationMs":4200,"radio":"NEWS_HONGDAE_WIRYE"},
+    {"id":"sillim_dong","name":"신림동","tier":"CORE","coords":{"lat":37.4842,"lng":126.9297},"scanDurationMs":6000,"radio":"RADIO_SILLIM_RESET"},
+    {"id":"han_river_park","name":"한강공원","tier":"TRANSIT","coords":{"lat":37.5284,"lng":126.9329},"scanDurationMs":0,"radio":"RADIO_RIVER_CROSSING"},
+    {"id":"gangnam_teheran","name":"강남 테헤란로","tier":"PASS_THROUGH","coords":{"lat":37.5007,"lng":127.0365},"scanDurationMs":0},
+    {"id":"anam_korea_univ","name":"안암","tier":"PASS_THROUGH","coords":{"lat":37.5894,"lng":127.0324},"scanDurationMs":0},
+    {"id":"sinchon_yonsei_univ","name":"신촌","tier":"PASS_THROUGH","coords":{"lat":37.5658,"lng":126.9386},"scanDurationMs":0,"radio":"NEWS_EUROPE_HAMBURG"},
+    {"id":"samcheong_dong","name":"삼청동","tier":"PASS_THROUGH","coords":{"lat":37.5826,"lng":126.9818},"scanDurationMs":0},
+    {"id":"seongsu_dong","name":"성수동","tier":"PASS_THROUGH","coords":{"lat":37.5446,"lng":127.056},"scanDurationMs":0},
+    {"id":"itaewon","name":"이태원","tier":"PASS_THROUGH","coords":{"lat":37.5345,"lng":126.9946},"scanDurationMs":0,"radio":"NEWS_EAST_SEA_GANGWON"},
+    {"id":"magok_district","name":"마곡","tier":"PASS_THROUGH","coords":{"lat":37.5604,"lng":126.8273},"scanDurationMs":0},
+    {"id":"hoegi_kyunghee_univ","name":"회기","tier":"PASS_THROUGH","coords":{"lat":37.5962,"lng":127.0525},"scanDurationMs":0}
+  ],
+  "memories": [
+    {"id":"hobby_goya_bacon_seoul"},
+    {"id":"hobby_deer_devil_draft"},
+    {"id":"hobby_gangwon_sasegu_112"},
+    {"id":"cache_vygotsky_nsa","radio":"NEWS_NSA_UTAH_BREACH"},
+    {"id":"cache_slavic_dances"}
+  ],
+  "empty": {"districts":["도봉구","노원구","강북구","중랑구","광진구","은평구","양천구","구로구","금천구","동작구","서초구","송파구","강동구"],"range":[99.1,99.8]},
+  "news": [
+    {"id":"NEWS_INTRO_WASHINGTON","atSec":8,"callsArgos":true,"glitchMs":550},
+    {"id":"NEWS_CBC_NORTH_AMERICA","atSec":45,"interruptMs":1500},
+    {"id":"NEWS_UN_HAWAII_SUMMIT","atSec":95,"callsArgos":true}
+  ],
+  "linked": [
+    {"id":"RADIO_EULJIRO_STOP","priority":2},
+    {"id":"NEWS_HONGDAE_WIRYE","priority":1},
+    {"id":"NEWS_EUROPE_HAMBURG","priority":1},
+    {"id":"NEWS_EAST_SEA_GANGWON","priority":2},
+    {"id":"NEWS_NSA_UTAH_BREACH","priority":2},
+    {"id":"RADIO_RIVER_CROSSING","priority":3},
+    {"id":"RADIO_SILLIM_RESET","priority":1},
+    {"id":"RADIO_SILLIM_EARLY","priority":2}
+  ],
+  "stages": [
+    {"id":"STAGE_1","callsArgos":true},
+    {"id":"STAGE_2","callsArgos":true,"log":true},
+    {"id":"STAGE_3","callsArgos":true}
+  ],
+  "combat": [
+    {"trigger":"FIRST_ENGAGEMENT","override":false,"signalLost":[false,false]},
+    {"trigger":"MAIN_GUN_ELEVATE","override":true,"signalLost":[true,true]},
+    {"trigger":"TANK_CRUSH","override":true,"signalLost":[true,true]},
+    {"trigger":"BUILDING_COLLAPSE","override":false,"signalLost":[false,false]}
+  ]
+}

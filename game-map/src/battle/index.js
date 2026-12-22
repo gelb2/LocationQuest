@@ -9,6 +9,7 @@ import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
+import { openLanguage } from './copy/index.js';
 import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
@@ -36,6 +37,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(stopArrival);
   lifetime.defer(() => signal?.removeEventListener('abort', stopArrival));
   const assets = arrivalAssets(arrival.signal);
+  await openLanguage();
   host.canvas = renderer.domElement;
   lifetime.defer(() => { if (host.canvas === renderer.domElement) host.canvas = null; });
   const hud = openHud(renderer.domElement, tiles.city);
