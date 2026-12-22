@@ -423,7 +423,7 @@ export function wireRoads(world, worker, resumeWave) {
     for (let i = 0; i < 8; i++) spawnSprite({ pos: e.root.position, vel: _tmpSpray.set((Math.random() - .5) * 9, 1.5 + Math.random() * 2, (Math.random() - .5) * 9), color: 0x8a857e, size0: 1.6, size1: 6, life: 1.5, drag: .92, grav: .5, opacity: .5, useCloud: true });
   }
 
-  // 뒤로 처지거나 멀어진 적은 주포가 닿는 자리에 들 때까지 우리 전차 최고 속도의 1.5배로, 멈추지 않고 쫓아온다.
+  // 뒤로 처지거나 멀어진 적은 우리 전차 최고 속도의 1.5배로 쫓아와, 주포가 돌아보는 60m 안에 든다.
   // 배율은 유닛의 평소 속도마다 다르고 세 배보다 작아지지 않는다.
   const frontLimit = Math.cos(front);
   function pace(p, own) {
@@ -459,7 +459,7 @@ export function wireRoads(world, worker, resumeWave) {
     seat(e, dt);
     if (e.stationary || e.fall) { go(e, 0, 0); return 0; }
     const nav = e.nav ??= { path: null, i: 0, at: -99, goal: [0, 0], wait: 0, pass: 0, from: [p.x, p.z], mark: field.clock };
-    const away = Math.hypot(tank.x - p.x, tank.z - p.z), hold = away <= (fast > 1 ? FCS_SPECS.main.minRange : e.standoff ?? 60) && field.sees(e);
+    const away = Math.hypot(tank.x - p.x, tank.z - p.z), hold = away <= (fast > 1 ? Math.min(45, e.standoff ?? 60) : e.standoff ?? 60) && field.sees(e);
     const stop = () => { go(e, 0, 0); nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z; return 0; };
     if (hold) return stop();
     // 탱크가 20m 넘게 움직였거나 길이 바뀌면 4초 간격으로 다시 찾는다.
