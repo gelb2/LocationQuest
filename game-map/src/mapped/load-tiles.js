@@ -1,4 +1,5 @@
 // 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { mapBuffers } from './buffer-pool.js';
 import { restoreCoordinates } from './coordinate-stream.js';
 import { withParkPlots } from './namsan-parks.js';
@@ -10,12 +11,12 @@ import { settleWideWater } from './water-level.js';
 export const tileLayers = ['elevation', 'surface', 'mobility', 'structures', 'vegetation', 'street', 'edge'];
 
 /** The list of every tile, its layers' hashes and the frames of the regions. Asked for again whenever the map opens. */
-export async function loadTileIndex(base, { fetcher = fetch, signal } = {}) {
+export async function loadTileIndex(base, { fetcher = fetchAgain, signal } = {}) {
   return checkIndex(readJson(await fetchChecked(base + 'tiles/index.json', fetcher, signal, 4_000_000)));
 }
 
 /** The names of the neighbourhoods under the tiles (tools/geography/tile_areas.py), or null if they cannot be read. */
-export async function loadTileAreas(base, { fetcher = fetch, signal } = {}) {
+export async function loadTileAreas(base, { fetcher = fetchAgain, signal } = {}) {
   try {
     const areas = readJson(await fetchChecked(base + 'tiles/areas.json', fetcher, signal, 1_000_000));
     return areas?.schemaVersion === 1 && Number.isInteger(areas.cells) && Array.isArray(areas.names) && areas.tiles ? areas : null;

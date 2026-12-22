@@ -1,3 +1,4 @@
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import districts from '../../geodata/cities/seoul/zone-names.json' with { type: 'json' };
 import { visitOrder } from './navigation-stops.js';
 import { fetchLayer, readJson } from '../mapped/load-scene.js';
@@ -39,7 +40,7 @@ export function mapPlaces(city, frame, grid) {
 }
 
 export async function mapRoads(base, grid, signal) {
-  const { roads, bridges } = readJson(await fetchLayer(base + 'navigation/map-roads.json', fetch, signal, 3_000_000));
+  const { roads, bridges } = readJson(await fetchLayer(base + 'navigation/map-roads.json', fetchAgain, signal, 3_000_000));
   const paths = new Path2D();
   const [x, z] = grid;
   for (const line of roads) {

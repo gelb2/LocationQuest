@@ -1,6 +1,7 @@
 // 정본: [지상 광고판](../../../SKY-ADS-CANON.md#지상-광고판-자리)
 // 서울 지도의 지상 광고판과 전광판: 자리 파일(public/ads/seoul-ground-sites.json)을 읽어 조각 메쉬로 세우고, 소재는 catalog.js에서 받는다.
 // 지도 조각이 들어선 타일에서만 보이고, 밤(가로등이 켜질 때)에는 전광판과 쉘터 광고가 빛난다. 노출은 하늘 광고와 같은 판정·같은 기준으로 센다.
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundSlot, testCreative } from './catalog.js';
@@ -35,7 +36,7 @@ function gridTexture() {
 
 /** 지도 로딩 중에 자리·소재·셰이더를 준비한다. `world`: 이어진 지도(frame과 subjectsAt). */
 export async function prepareGroundAds({ renderer, scene, base, world, provider = 'metamoa', signal, id, log }) {
-  const response = await fetch(base + 'ads/seoul-ground-sites.json', { signal });
+  const response = await fetchAgain(base + 'ads/seoul-ground-sites.json', { signal });
   if (!response.ok) throw new Error('지상 광고판 자리를 받지 못했습니다');
   const file = await response.json();
   const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());

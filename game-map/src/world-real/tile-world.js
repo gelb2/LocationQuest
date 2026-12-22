@@ -45,7 +45,7 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader } from './tile-stream.js';
+import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, outOfReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
@@ -1570,7 +1570,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     flightReady(id, required = false) {
       const tile = tiles.get(id);
-      if (modelError || !index.tiles[id] || tile?.state === 'failed') {
+      if (modelError || !index.tiles[id] || outOfReach(tile)) {
         if (required) throw modelError ?? new Error('서울 하강 지점을 열 수 없습니다.');
         return;
       }
@@ -1660,7 +1660,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
               let ready = 0;
               for (const id of ids) {
                 const tile = tiles.get(id);
-                if (tile?.state === 'failed') throw new Error('전투 지도를 열 수 없습니다. ' + id);
+                if (outOfReach(tile)) throw new Error('전투 지도를 열 수 없습니다. ' + id);
                 if (tile?.planned && tile.state === 'built' && !tile.arriving && !busy(tile, inView(tile))) ready++;
               }
               return ready;
@@ -1697,7 +1697,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
             if (farthest) { close(farthest); open(id); }
           }
           const tile = tiles.get(id);
-          if (tile?.state === 'failed' || !index.tiles[id]) throw new Error('전투 시작 자리를 열 수 없습니다.');
+          if (outOfReach(tile) || !index.tiles[id]) throw new Error('전투 시작 자리를 열 수 없습니다.');
+          if (tile?.state === 'failed') streamRequests(tiles, [id], fetching, open, requestTile);
           progress(tile?.terrainAt ? .55 : .3);
           grow(performance.now() + 5, true);
           await new Promise(resolve => setTimeout(resolve, 45));
