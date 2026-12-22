@@ -8,11 +8,13 @@ import { gunzipSync } from 'node:zlib';
 import { checkedLayer, digest } from '../game-map/tools/factory/run/publication.mjs';
 import { tileScene, tileLayers } from '../game-map/src/mapped/load-tiles.js';
 import { applyBuildingSettings, partsHash } from '../game-map/src/mapped/building-settings.js';
+import { eachDongCell } from './cheat/tile-location.mjs';
 import { dongGrid } from '../game-map/src/battle/navigation-dongs.js';
 import { overRoad } from '../game-map/src/battle/over-road.js';
 import { handMade } from '../game-map/tools/factory/run/standing.mjs';
 import { recordedWorks } from '../game-map/src/mapped/record-cover.js';
 import { withViaducts } from '../game-map/src/mapped/viaducts.js';
+import { roadIsFootpath } from '../game-map/src/mapped/road-roles.js';
 
 const [proof, out] = process.argv.slice(2);
 assert.ok(proof && out, '치트 검사 결과와 저장할 폴더가 필요합니다.');
@@ -67,16 +69,9 @@ function district(key, id) {
   if (!map.has(id)) map.set(id, { id, name: grid.name(id) || '경계 밖', cells: 0, ...counts() });
   return map.get(id);
 }
-const [left, top, width, height] = dongs.box, cells = Buffer.from(dongs.cells, 'base64');
-assert.equal(cells.length, width * height * 2);
-const { size } = index.grid;
-for (let i = 0; i < cells.length / 2; i++) {
-  const id = cells.readUInt16LE(i * 2);
-  if (!id) continue;
-  const east = (left + i % width + .5) * dongs.pitch, south = (top + Math.floor(i / width) + .5) * dongs.pitch;
-  const key = Math.floor(east / size) + '_' + Math.floor(south / size);
+eachDongCell(dongs, index.grid.size, (key, id) => {
   if (perTile.has(key)) district(key, id).cells++;
-}
+});
 const unique = new Set(), samples = [], faults = [];
 const parts = new Map();
 function modelFor(building, settings) {
@@ -106,9 +101,13 @@ for (const key of keys) {
   applyBuildingSettings(data, settings.buildings);
   const remaining = new Set(data.structures.buildings), off = new Set(overRoad(data));
   const roads = data.street.roadSurfaces.filter(row => row.role === 'road_surface'), total = counts(), roles = {};
+  let motorLines = 0, walkLines = 0;
   for (const r of data.mobility.roads) {
     const name = [r.source, r.role, r.recorded ? 'record' : 'draw'].join('/');
     roles[name] = (roles[name] ?? 0) + 1;
+    if (r.source !== 'osm' || r.recorded) continue;
+    if (!roadIsFootpath(r)) motorLines++;
+    else if (r.role !== 'cycleway') walkLines++;
   }
   let collapsed = 0, over = 0;
   for (const item of original) {
@@ -144,13 +143,17 @@ for (const key of keys) {
     if (seen || own) samples.push({ key, building, dong: dong.id, name: dong.name, own, model: model?.name,
       byKey: Boolean(byKey), byName: Boolean(byName), matched, reference: seen?.from });
   }
-  for (const [field, actual] of Object.entries({ buildings: total.battle, facade: total.facade, kept: total.kept,
+  if ((motorLines || roads.length) && !shot.plan.carriageway) faults.push([key, '차도 미표시']);
+  if (walkLines && !shot.plan.pavement) faults.push([key, '보행로 미표시']);
+  // 촬영 위치를 남기기 전의 원본 검사에는 중심선 분류도 없다.
+  const lines = shot.aim ? { motorLines, walkLines } : {};
+  for (const [field, actual] of Object.entries({ ...lines, buildings: total.battle, facade: total.facade, kept: total.kept,
     uncovered: total.missing, roads: data.mobility.roads.length, surfaces: roads.length, trees: data.vegetation.trees.length, losses: 0 })) {
     if (shot[field] !== actual) faults.push([key, field, actual, shot[field]]);
   }
   const ledger = published.get(key);
   tiles.push({ key, zone, madeBy: madeBy.get(key) ?? [], ledger: ledger ? ledger.sha === sha ? 'same' : 'different' : 'missing',
-    settings: sha, ...total, collapsed, over, roadLines: data.mobility.roads.length, roles, surfaces: roads.length,
+    settings: sha, ...total, collapsed, over, roadLines: data.mobility.roads.length, roles, motorLines, walkLines, surfaces: roads.length,
     ngii: roads.filter(row => row.id.startsWith('street_objects/ngii-road/')).length,
     added: roads.filter(row => row.id.startsWith('street_objects/ngii-fill/')).length,
     trees: shot.trees, plan: shot.plan, shot: shot.sha256, dongs: [...perTile.get(key).values()].sort((a, b) => a.id - b.id) });

@@ -171,8 +171,10 @@ class Gate(unittest.TestCase):
         self.seoul.mkdir()
         image = self.seoul / 'x.jpg'
         image.write_bytes(b'sample')
-        self.tile = dict(key='x', buildings=3, facade=3, kept=0, uncovered=0, plan={'carriageway': 1}, surfaces=1, drawn={'wall': 1},
-                         losses=0, failures=[], sha256=digest(image))
+        self.tile = dict(key='x', buildings=3, facade=3, kept=0, uncovered=0, plan={'carriageway': 1, 'pavement': 3}, surfaces=1, drawn={'wall': 1},
+                         roads=2, motorLines=0, walkLines=1,
+                         losses=0, failures=[], sha256=digest(image),
+                         aim=dict(frameKey='x', distance=0, center='청파동', dongs=['청파동', '중림동']))
         self.rows = {}
         self.status = {}
         home = self.out / 'home'
@@ -471,6 +473,21 @@ class Gate(unittest.TestCase):
         self.tile['plan']['carriageway'] = 0
         self.assertFalse(self.accepted())
 
+    def test_no_surface_still_needs_road_lines(self):
+        self.tile.update(surfaces=0, motorLines=1)
+        self.tile['plan']['carriageway'] = 0
+        self.assertFalse(self.accepted())
+        self.tile.update(motorLines=0)
+        self.assertTrue(self.accepted())
+        self.tile['plan']['pavement'] = 0
+        self.assertFalse(self.accepted())
+        self.tile['plan']['carriageway'] = 1
+        self.assertFalse(self.accepted())
+
+    def test_missing_road_line_counts(self):
+        self.tile.pop('motorLines')
+        self.assertFalse(self.accepted())
+
     def test_missing_walls(self):
         self.tile['drawn']['wall'] = 0
         self.assertFalse(self.accepted())
@@ -478,6 +495,21 @@ class Gate(unittest.TestCase):
     def test_partial_wall(self):
         self.tile.update(uncovered=1, kept=1, facade=2)
         self.assertFalse(self.accepted())
+
+    def test_missing_camera_or_different_direction_rejects_tile(self):
+        for aim in [None, dict(self.tile['aim'], frameKey='wrong'), dict(self.tile['aim'], distance=3)]:
+            self.tile['aim'] = aim
+            self.assertFalse(self.accepted())
+
+    def test_caption_uses_center_and_neighbor_names_without_rewriting_screenshots(self):
+        from verification.cheat.tile_report import seoul_gallery
+        self.tile['aim']['dongs'].append('<bad>')
+        text = seoul_gallery([self.tile])
+        self.assertIn('중심 청파동', text)
+        self.assertIn('중림동', text)
+        self.assertNotIn('<bad>', text)
+        self.assertIn('멈춘 시점의 주행 안내', text)
+        self.assertIn('href="seoul/x.jpg"', text)
 
     def test_missing_scene(self):
         self.rows['chrome'][2]['captures'].pop()

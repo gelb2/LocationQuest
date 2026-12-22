@@ -16,8 +16,10 @@ from urllib.parse import urlsplit
 
 if __package__:
     from .route_memory import memory_section
+    from .tile_report import seoul_gallery
 else:
     from route_memory import memory_section
+    from tile_report import seoul_gallery
 
 ROOT = Path(__file__).resolve().parents[2]
 BROWSERS = ('chrome', 'webkit')
@@ -295,11 +297,18 @@ def streamed(out, expected, audible=False):
     for row in samples:
         key = row['key']
         require(not row.get('failed') and not row['losses'] and not row['failures'], key + ' 그리기 실패')
+        aim = row.get('aim') or {}
+        require(aim.get('frameKey') == key and type(aim.get('distance')) in (float, int) and 0 <= aim['distance'] < 1
+                and isinstance(aim.get('center'), str) and isinstance(aim.get('dongs'), list)
+                and all(isinstance(name, str) for name in aim['dongs']), key + ' 촬영 위치 불일치')
         image = out / (key + '.jpg')
         require(not image.is_symlink() and image.stat().st_size > 0 and digest(image) == row['sha256'], key + ' 화면 누락·변경')
         require(row['uncovered'] == 0 and row['facade'] + row['kept'] >= row['buildings'], key + ' 건물 외벽 누락')
         require(not row['facade'] or row['drawn']['wall'], key + ' 외벽 미표시')
-        require(not row['surfaces'] or row['plan']['carriageway'], key + ' 차도 미표시')
+        require(all(type(row.get(field)) is int and row[field] >= 0 for field in ('motorLines', 'walkLines', 'roads', 'surfaces'))
+                and row['motorLines'] + row['walkLines'] <= row['roads'], key + ' 도로 중심선 기록 불일치')
+        require(not (row['surfaces'] or row['motorLines']) or row['plan']['carriageway'] > 0, key + ' 차도 미표시')
+        require(not row['walkLines'] or row['plan']['pavement'] > 0, key + ' 보행로 미표시')
     return len(ids)
 
 
@@ -442,11 +451,7 @@ def report(out, summary):
             parts.append('<p>' + esc(engine + ' ' + rows['descent']['size'] + ' · p95 ' + ' / '.join(
                 f"{name} {rows[field]['p95']}ms" for name, field in [('하강', 'descent'), ('지면', 'ground'), ('상공', 'above')])) + '</p>')
     if summary['checks']['seoul']['status'] == 'passed':
-        parts.append('<h2>서울 지도</h2><p>외벽 설정 수와 길 그림의 차도 픽셀을 표시합니다. 도로면의 누락과 실물 일치는 별도 검사입니다.</p>')
-        for tile in json.loads((out / 'seoul/stream.json').read_text())['results']:
-            key = esc(tile['key'])
-            parts.append(f'<figure><a href="seoul/{key}.jpg"><img loading="lazy" width="320" alt="{key}" src="seoul/{key}.jpg"></a>'
-                         f'<figcaption>{key} · 외벽 {tile["facade"]}/{tile["buildings"]} · 차도 {tile["plan"]["carriageway"]}</figcaption></figure>')
+        parts.append(seoul_gallery(json.loads((out / 'seoul/stream.json').read_text())['results']))
     (out / 'index.html').write_text('\n'.join(parts) + '</html>\n')
 
 

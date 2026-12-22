@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { shotLocations, checkAim } from './cheat/tile-location.mjs';
+import { roadIsFootpath } from '../game-map/src/mapped/road-roles.js';
 import { launchGameChrome } from './cheat/chrome.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
@@ -20,6 +23,8 @@ const byRow = (a, b) => {
 };
 const roadCheck = args[0] === '--roads';
 const receipt = (roadCheck || args[0] === '--sites') ? JSON.parse(await readFile(args[1])) : null;
+const locate = receipt ? null : shotLocations(JSON.parse(gunzipSync(await readFile(
+  new URL('../game-map/public/cities/seoul/navigation/dongs.json.gz', import.meta.url)))), grid.size);
 const closeups = new Map();
 for (const [key, tile] of Object.entries(receipt?.tiles ?? {})) {
   if (roadCheck) {
@@ -199,10 +204,28 @@ async function travel(ids) {
         }
         const subject = focus?.id ? structures.buildings.filter(item => item.sourceId === focus.id)
           .map(item => ({ id: item.id, height: item.heightM, floors: item.floors, facade: item.settings?.facade?.preset, outline: item.ring.length })) : undefined;
-        return { subject, camera: focus ? b.camera.position.toArray() : undefined, plan, buildings: structures.buildings.length, facade, kept, uncovered, roads: mobility.roads.length,
+        // 행선지 안내는 정차한 곳에 그대로 남는다. 실제 카메라의 시선으로 조각을 확인한다.
+        let center;
+        if (!focus) {
+          const eye = b.camera.position, dir = b.camera.getWorldDirection(b.target.clone());
+          const length = (b.target.y - eye.y) / dir.y;
+          if (!(length > 0)) throw Error('카메라 앞에서 조각 중심 높이를 찾지 못함');
+          const px = eye.x + dir.x * length, pz = eye.z + dir.z * length;
+          center = { frameKey: b.world.frame.at(px, pz), distance: Math.hypot(px - mx, pz - mz) };
+        }
+        const openRoads = mobility.roads.filter(r => r.source === 'osm' && !r.recorded).map(r => r.role);
+        return { subject, aim: center, camera: focus ? b.camera.position.toArray() : undefined, plan, buildings: structures.buildings.length, facade, kept, uncovered, roads: mobility.roads.length, openRoads,
           surfaces: street.roadSurfaces.filter(row => row.role === 'road_surface').length,
           trees: vegetation.trees.length, drawn, losses: window.mapLosses, failures: b.field.stats.errors.slice(0, 5) };
       }, { key: focus?.key ?? key, focus });
+      const { openRoads } = sample;
+      delete sample.openRoads;
+      if (!focus) {
+        checkAim(key, sample.aim);
+        Object.assign(sample.aim, locate(key));
+        sample.motorLines = openRoads.filter(role => !roadIsFootpath({ role })).length;
+        sample.walkLines = openRoads.filter(role => roadIsFootpath({ role }) && role !== 'cycleway').length;
+      }
       if (focus?.road) {
         assert.equal(sample.plan.added, args.includes('--after') ? focus.added : 0, key + ' 원본 추가 면 수 불일치');
       } else if (focus && args.includes('--after')) {
@@ -215,7 +238,8 @@ async function travel(ids) {
       results.push({ key, ms: Date.now() - start, sha256: createHash('sha256').update(bytes).digest('hex'), ...sample });
       if (sample.losses || sample.failures.length) errors.push([key, '그래픽 컨텍스트 손실 또는 전투 예외']);
       if (sample.uncovered) errors.push([key, '외벽 설정과 보존 기록이 모두 없는 건물 ' + sample.uncovered + '개']);
-      if (sample.surfaces && !sample.plan.carriageway) errors.push([key, '차도 면이 있으나 길 그림에 차도가 없음']);
+      if ((sample.surfaces || sample.motorLines) && !sample.plan.carriageway) errors.push([key, '차도 면이나 중심선이 있으나 길 그림에 차도가 없음']);
+      if (sample.walkLines && !sample.plan.pavement) errors.push([key, '보행로가 있으나 길 그림에 보행로가 없음']);
       if (sample.facade && !sample.drawn.wall) errors.push([key, '건물 설정이 있으나 외벽이 보이지 않음']);
       if (results.length % 10 === 0) {
         console.log('조각', results.length, '/', keys.length, key, '오류', errors.length);
