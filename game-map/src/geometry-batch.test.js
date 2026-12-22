@@ -49,3 +49,23 @@ test('칠한 묶음은 색을 꼭짓점마다 4바이트로 담고 읽을 때는
   for (const [i, key] of ['r', 'g', 'b'].entries()) assert.ok(Math.abs(color.getComponent(2, i) - tone[key]) <= .5 / 255 + 1e-9);
   assert.equal(color.getW(2), 1);
 });
+
+test('1을 넘는 지붕 색이 섞이면 묶음 전체를 반정밀도로 담고 색을 자르지 않는다', async () => {
+  const { shellGeometry } = await import('./world-real/shell-geometry.js');
+  const batch = new PaintedBatch(), dull = new Color('#4a545c'), bright = new Color().setRGB(.4, .9, 2.3);
+  const first = batch.in(dull);
+  first.triangle([0, 0, 0], [0, 0, 1], [1, 0, 0]);
+  batch.in(bright).triangle([0, 0, 0], [0, 0, 1], [1, 0, 0]);
+  first.triangle([0, 0, 0], [0, 0, 1], [1, 0, 0]);
+  const { geometry } = batch.mesh(undefined), { color } = geometry.attributes;
+  const sent = shellGeometry({ position: geometry.attributes.position.array, color: color.array }, [0, 0, 0, 1, 1, 1]).attributes.color;
+  for (const attribute of [color, sent, color.clone()]) {
+    assert.equal(attribute.count, 9);
+    assert.equal(attribute.isFloat16BufferAttribute, true);
+    for (const [corner, tone] of [[0, dull], [3, bright], [8, dull]]) {
+      assert.ok(Math.abs(attribute.getX(corner) - tone.r) < 1 / 255);
+      assert.ok(Math.abs(attribute.getY(corner) - tone.g) < 1 / 255);
+      assert.ok(Math.abs(attribute.getZ(corner) - tone.b) < 1 / 255);
+    }
+  }
+});

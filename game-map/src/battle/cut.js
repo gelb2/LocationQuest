@@ -69,9 +69,9 @@ function carry(work, out, name, source, length) {
   const array = out[name] = work.buffers[name], from = out.first * fields[name], total = out.count * fields[name];
   for (let i = 0; i < total; i++) array[from + i] = i < length ? source[i] : 0;
 }
-/** 지도 묶음의 4바이트 색을 세 실수로 옮긴다. */
+/** 지도 묶음의 색(바이트 또는 반정밀도 실수 넷)을 세 실수로 옮긴다. */
 function paint(array, from, { array: packed, length }) {
-  for (let i = 0; i < length / 4; i++) for (let c = 0; c < 3; c++) array[from + i * 3 + c] = packed[i * 4 + c] / 255;
+  for (let i = 0; i < length / 4; i++) for (let c = 0; c < 3; c++) array[from + i * 3 + c] = packed instanceof Uint8Array ? packed[i * 4 + c] / 255 : T.DataUtils.fromHalfFloat(packed[i * 4 + c]);
   return array;
 }
 function batchSoup(batch, x, y, z, work) {
