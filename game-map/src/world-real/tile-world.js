@@ -771,8 +771,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.light.push(() => water.light(profile));
         tile.waterTick = water.tick;
         tile.tick.push((seconds, camera) => tile.waterTick(seconds, camera.zoom));
-        // water.dispose가 한 조각의 수면들이 쓰는 물결 그림을 한 번만 해제한다.
-        for (const mesh of water.meshes) sharedTextures.add(mesh.material.uniforms.detailNormals.value);
+        // 모든 조각이 함께 쓰는 물결 그림은 지도를 닫을 때 놓는다.
+        for (const mesh of water.meshes) {
+          const ripples = mesh.material.uniforms.detailNormals.value;
+          if (!sharedTextures.has(ripples)) { sharedTextures.add(ripples); resources.useTextures([ripples]); }
+        }
         tile.lifetime.push(() => water.dispose());
         yield;
         // The wet bank reads the slot's plan like the ground, so this group too joins after the plan's pictures have gone up.

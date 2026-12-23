@@ -1,10 +1,15 @@
 // 정본: [광원과 효과](../../design/LIGHTING-EFFECTS-CANON.md)
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { currentAt, waterGeometry } from './world-real/water-mesh.js';
 import { waterFragment } from './world-real/water-shader.js';
 import { makeShoreHighlights } from './world-real/shore.js';
 import { hanRiver } from './mapped/water-level.js';
+import { makeMappedWater } from './world-real/water.js';
+import { loadMappedScene } from './mapped/load-scene.js';
+import { keepOnGpuOnly } from './webgl-resources.js';
+import { Group } from 'three';
 
 const square = (size, holes = []) => ({ ring: [[0, 0], [size, 0], [size, size], [0, size], [0, 0]], holes });
 const island = [[180, 190], [180, 210], [200, 210], [200, 190], [180, 190]];
@@ -64,4 +69,23 @@ test('한강 물가 반짝임은 수면과 같은 높이에 선다', () => {
 test('수면 셰이더의 smoothstep 은 작은 경계를 앞에 둔다', () => {
   for (const source of [waterFragment(true), waterFragment(false)])
     for (const [, from, to] of source.matchAll(/smoothstep\((-?[\d.]+),\s*(-?[\d.]+),/g)) assert.ok(Number(from) < Number(to), `${from}, ${to}`);
+});
+
+test('물 조각 하나가 떠나도 함께 쓰는 물결 그림은 남는다', async () => {
+  const { document } = globalThis;
+  const context = { createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
+  try {
+    const data = await loadMappedScene(new URL('../public/data/gyeongan/', import.meta.url).href, { fetcher: async url => new Response(await readFile(new URL(url))) });
+    const open = () => makeMappedWater(data, { reflection: false, bedColor: null, materialLayers: null });
+    const near = open(), far = open(), picture = far.meshes[0].material.uniforms.detailNormals.value;
+    assert.equal(near.meshes[0].material.uniforms.detailNormals.value, picture);
+    let dropped = 0;
+    picture.addEventListener('dispose', () => dropped++);
+    keepOnGpuOnly(new Group().add(...far.meshes));
+    picture.onUpdate(picture);
+    near.dispose();
+    assert.equal(dropped, 0);
+    assert.equal(picture.image.width, 128);
+  } finally { globalThis.document = document; }
 });

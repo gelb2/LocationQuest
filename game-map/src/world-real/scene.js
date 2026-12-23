@@ -204,6 +204,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   lifetime.defer(() => water.dispose());
   for (const mesh of water.meshes) {
     if (mesh.isReflector) resources.externalMaterial(mesh.material);
+    resources.useTextures([mesh.material.uniforms.detailNormals.value]);
     scene.add(mesh);
   }
 

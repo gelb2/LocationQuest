@@ -4,8 +4,10 @@ import { imageTexture } from '../surfaces.js';
 /** A tiling field of wavelets. Red and green hold the slope across and along, blue twice its square.
  * The texture's smaller copies average both, so the water reads from them how much slope a pixel averaged away
  * and turns it into roughness. */
-// 물이 있는 조각마다 같은 그림이다. 한 번만 그려 함께 쓴다(조각이 떠나도 버리지 않는 그림이라, 조각마다 만들면 그림이 쌓였다).
+// 물이 있는 조각마다 같은 그림이다. 한 번만 그려 함께 쓰고, 지도를 닫을 때 지도가 놓는다.
+// 다음 지도도 다시 올려 쓰므로 GPU 에 올린 뒤에도 캔버스(64KB)를 비우지 않는다.
 let made;
+const keepPicture = () => {};
 export const detailNormal = () => made ??= draw();
 function draw() {
   const waves = [
@@ -37,5 +39,6 @@ function draw() {
   }, false);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.anisotropy = 8;
+  texture.onUpdate = keepPicture;
   return texture;
 }
