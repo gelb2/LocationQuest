@@ -23,8 +23,8 @@ export function supportedHeight(span, x, z, sample, seat) {
   return span.topAt ? span.topAt(x, z) : span.deckY;
 }
 
-// 이보다 낮게 꺼지는 자리와 물만 끊긴 길이다.
-const drop = 1.2;
+// 상판이 땅보다 이만큼 높아야 다리 위와 아래를 다른 층으로 본다. 끊긴 다리도 이보다 깊이 꺼지는 자리와 물만 막는다.
+export const underDeck = 2;
 /** 외곽선에서 길이 방향 `dir` 의 `sign` 쪽으로 `at` 까지만 남긴다. */
 function cropped(ring, [ux, uz], at, sign) {
   const kept = [], far = ([x, z]) => (x * ux + z * uz - at) * sign;
@@ -47,7 +47,7 @@ export function sunkRing(b, { land, water }) {
   const across = Math.max(2, Math.ceil((right - left) / 4));
   for (let along = low + .5; along < high; along++) for (let i = 0; i <= across; i++) {
     const off = left + (right - left) * i / across, x = along * ux - off * uz, z = along * uz + off * ux;
-    if (!containsAt(b, x, z) || !(water(x, z) === 1 || (b.topAt ? b.topAt(x, z) : b.deckY) - land(x, z) > drop)) continue;
+    if (!containsAt(b, x, z) || !(water(x, z) === 1 || (b.topAt ? b.topAt(x, z) : b.deckY) - land(x, z) > underDeck)) continue;
     from = Math.min(from, along); to = Math.max(to, along);
   }
   if (from > to) return null;

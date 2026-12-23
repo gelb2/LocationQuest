@@ -8,6 +8,7 @@ import { containsAt } from '../mapped/polygon-coverage.js';
 import { waterLevel } from '../mapped/water-level.js';
 import { river } from './han.js';
 import { groundGrid } from './ground-grid.js';
+import { underDeck } from './bridge-route.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
@@ -16,8 +17,6 @@ const pitch = 1.5;
 const riverDepth = 1.6, brookDepth = .5;
 // 이보다 넓은 개울(목현천 등)은 강처럼 건널 수 없는 물이다. 좁은 도랑은 넘어간다.
 const wideBrook = 5000;
-// 상판보다 이만큼 넘게 낮은 물체는 다리 밑에 있는 것으로 본다.
-const underDeck = 2;
 const areaOf = ring => Math.abs(ring.slice(1).reduce((sum, p, i) => sum + ring[i][0] * p[1] - p[0] * ring[i][1], 0)) / 2;
 
 const { place, unplace, cellOf, near } = groundGrid();

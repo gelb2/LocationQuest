@@ -198,7 +198,7 @@ test('무너진 다리는 물 위만 막고 물가의 길 위에 덮인 상판�
   assert.ok(Math.min(...z) > -2 && Math.min(...z) < 0 && Math.max(...z) > 20 && Math.max(...z) < 22, z.join());
   assert.equal(overRing([-60, -6], [60, -6], ring), false, '물가의 길은 그대로 달린다');
   assert.equal(overRing([-14, -10], [-14, 30], ring), true, '다리 폭 끝의 차로도 끊긴다');
-  assert.equal(sunkRing(deck, { water: () => 0, land: () => 20.2 }), null, '땅 위에 놓인 보행데크는 길을 막지 않는다');
+  assert.equal(sunkRing(deck, { water: () => 0, land: () => 18.9 }), null, '길보다 조금 높은 보행데크는 길을 막지 않는다');
   assert.ok(sunkRing(deck, { water: () => 0, land: () => 14 }), '물이 없어도 깊이 꺼지면 막는다');
 });
 
