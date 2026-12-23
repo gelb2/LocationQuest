@@ -70,7 +70,7 @@ export function streetWalls(item, street, built) {
     const wall = wallFrame(item.ring[index - 1], item.ring[index]);
     if (wall.length < 2.6) continue;
     for (const reach of [.8, 2, 3.5, 5.5, 8]) {
-      const [x, , z] = wall.at(wall.length / 2, 0, reach);
+      const x = wall.x(wall.length / 2, reach), z = wall.z(wall.length / 2, reach);
       if (built(x, z)) break;
       if (!street(x, z)) continue;
       walls.push({ wall, reach, index });

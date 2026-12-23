@@ -13,10 +13,22 @@ export function groundSampler(grid) {
   };
 }
 
-export function hashId(id) {
-  let hash = 2166136261;
-  for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+export const hashId = id => hashMore(2166136261, id);
+/** `hash` 뒤에 글을 이어 붙인 값. `hashId(a + b)` 는 `hashMore(hashId(a), b)` 와 같아, 앞이 같은 열쇠를 셀 때 글을 잇지 않는다.
+ * 글자 반복자는 글자마다 객체를 만들어 색인으로 돈다. */
+export function hashMore(hash, text) {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    hash = Math.imul(hash ^ code, 16777619);
+    // 두 칸짜리 글자는 앞 칸만 센다.
+    if (code >= 0xd800 && code < 0xdc00 && (text.charCodeAt(i + 1) & 0xfc00) === 0xdc00) i++;
+  }
   return hash >>> 0;
+}
+/** `hashMore(hash, String(value))` 와 같다. `value` 는 0 이상의 정수다. */
+export function hashNumber(hash, value) {
+  if (value >= 10) hash = hashNumber(hash, value / 10 | 0);
+  return Math.imul(hash ^ 48 + value % 10, 16777619) >>> 0;
 }
 
 export function treeForm(tree) {

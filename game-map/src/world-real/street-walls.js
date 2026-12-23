@@ -43,6 +43,58 @@ function wallMaterial(garden, concrete) {
   return material;
 }
 
+// 선 하나의 일은 생성 함수 밖의 보통 함수로 둔다. 마디마다의 바닥·꼭대기와 점은 같은 자리를 다시 쓴다.
+let joints = new Float64Array(128);
+const probe = [0, 0];
+const point = (a, b, part) => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
+function openPiece(a, b, piece, count, taken) {
+  const part = (piece + .5) / count;
+  probe[0] = a[0] + (b[0] - a[0]) * part; probe[1] = a[1] + (b[1] - a[1]) * part;
+  return !taken(probe);
+}
+/** `first` 와 `to` 사이의 마디가 3cm 안에서 곧게 이어지는지. */
+function straight(first, to) {
+  for (let joint = first + 1; joint < to; joint++) for (let side = 0; side < 2; side++) {
+    if (Math.abs(joints[first * 2 + side] + (joints[to * 2 + side] - joints[first * 2 + side]) * (joint - first) / (to - first) - joints[joint * 2 + side]) > .03) return false;
+  }
+  return true;
+}
+function slopedRuns(lengths, a, b, length, count, role, heightM, barrier, ground, taken) {
+  // Foot and top at every joint of the line, each from the ground under it, so a length goes on where the last one stopped.
+  // Lengths over ground that runs on within 3 cm are one, so no joint stands where nobody could see it.
+  const line = wallFrame(a, b);
+  if (joints.length < (count + 1) * 2) joints = new Float64Array((count + 1) * 4);
+  for (let joint = 0; joint <= count; joint++) {
+    const along = length * joint / count;
+    const left = ground(line.x(along, -1.6), line.z(along, -1.6)), middle = ground(line.x(along, 0), line.z(along, 0)), right = ground(line.x(along, 1.6), line.z(along, 1.6));
+    const least = Math.min(left, middle, right);
+    joints[joint * 2] = least - .4;
+    joints[joint * 2 + 1] = barrier ? least + .82 : role === 'garden_wall' ? least + 1.75 : Math.max(left, middle, right) + Math.min(1.1, heightM ?? .8);
+  }
+  for (let first = 0; first < count;) {
+    if (!openPiece(a, b, first, count, taken)) { first++; continue; }
+    let last = first + 1;
+    while (last < count && (last + 1 - first) * length / count < 30 && openPiece(a, b, last, count, taken) && straight(first, last + 1)) last++;
+    let high = -Infinity;
+    for (let joint = first; joint <= last; joint++) high = Math.max(high, joints[joint * 2 + 1] - joints[joint * 2]);
+    const from = joints[first * 2 + 1], to = joints[last * 2 + 1];
+    lengths.push([point(a, b, first / count), b, length * (last - first) / count, from - high, from, !barrier && role === 'garden_wall', to - from]);
+    first = last;
+  }
+}
+function levelPieces(lengths, a, b, count, role, heightM, barrier, ground, taken) {
+  for (let piece = 0; piece < count; piece++) {
+    const from = point(a, b, piece / count), wall = wallFrame(from, point(a, b, (piece + 1) / count));
+    const middle = wall.length / 2, x = wall.x(middle, 0), z = wall.z(middle, 0);
+    probe[0] = x; probe[1] = z;
+    if (taken(probe)) continue;
+    // A retaining wall stands against the higher side of the ground it holds.
+    const left = ground(wall.x(middle, -1.6), wall.z(middle, -1.6)), right = ground(wall.x(middle, 1.6), wall.z(middle, 1.6));
+    const low = Math.min(left, right, ground(x, z)), top = barrier ? low + .82 : role === 'garden_wall' ? low + 1.75 : Math.max(left, right) + Math.min(1.1, heightM ?? .8);
+    lengths.push([from, b, wall.length, low - .4, top, !barrier && role === 'garden_wall', 0]);
+  }
+}
+
 export const assembleWalls = (...args) => drain(wallSteps(...args));
 
 /** Garden and retaining walls, and the stones along the low bank, where the city records their lines. `roadSurfaces` are the tile's streets.
@@ -71,33 +123,8 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
       // Any line recorded in the middle of a street, a median or a fence too, is the barrier between its lanes.
       const barrier = carriageway((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), count = Math.ceil(length / step);
       if (!barrier && role !== 'garden_wall' && role !== 'retaining_wall') continue;
-      const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
-      if (sloped) {
-        // Foot and top at every joint of the line, each from the ground under it, so a length goes on where the last one stopped.
-        // Lengths over ground that runs on within 3 cm are one, so no joint stands where nobody could see it.
-        const line = wallFrame(a, b), joints = Array.from({ length: count + 1 }, (_, joint) => {
-          const under = [-1.6, 0, 1.6].map(reach => { const [px, , pz] = line.at(length * joint / count, 0, reach); return ground(px, pz); }), least = Math.min(...under);
-          return [least - .4, barrier ? least + .82 : role === 'garden_wall' ? least + 1.75 : Math.max(...under) + Math.min(1.1, heightM ?? .8)];
-        }), open = piece => !taken(at((piece + .5) / count));
-        for (let first = 0; first < count;) {
-          if (!open(first)) { first++; continue; }
-          let last = first + 1;
-          const straight = to => { for (let joint = first + 1; joint < to; joint++) for (const side of [0, 1]) if (Math.abs(joints[first][side] + (joints[to][side] - joints[first][side]) * (joint - first) / (to - first) - joints[joint][side]) > .03) return false; return true; };
-          while (last < count && (last + 1 - first) * length / count < 30 && open(last) && straight(last + 1)) last++;
-          const high = Math.max(...joints.slice(first, last + 1).map(([foot, head]) => head - foot)), [from, to] = [joints[first][1], joints[last][1]];
-          lengths.push([at(first / count), b, length * (last - first) / count, from - high, from, !barrier && role === 'garden_wall', to - from]);
-          first = last;
-        }
-        continue;
-      }
-      for (let piece = 0; piece < count; piece++) {
-        const from = at(piece / count), wall = wallFrame(from, at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0);
-        if (taken([x, z])) continue;
-        // A retaining wall stands against the higher side of the ground it holds.
-        const across = [-1.6, 1.6].map(reach => wall.at(wall.length / 2, 0, reach)).map(([px, , pz]) => ground(px, pz));
-        const low = Math.min(...across, ground(x, z)), top = barrier ? low + .82 : role === 'garden_wall' ? low + 1.75 : Math.max(...across) + Math.min(1.1, heightM ?? .8);
-        lengths.push([from, b, wall.length, low - .4, top, !barrier && role === 'garden_wall', 0]);
-      }
+      if (sloped) slopedRuns(lengths, a, b, length, count, role, heightM, barrier, ground, taken);
+      else levelPieces(lengths, a, b, count, role, heightM, barrier, ground, taken);
     }
   }
   if (lengths.length) {

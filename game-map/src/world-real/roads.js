@@ -90,29 +90,46 @@ function* kerbSteps(batch, sidewalks, carriageway, crossing, door, ground, box, 
   let looked = 0;
   for (const { ring } of sidewalks) {
     if (++looked % 64 === 0) yield;
-    if (box) {
-      let west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
-      for (const [x, z] of ring) { west = Math.min(west, x); east = Math.max(east, x); north = Math.min(north, z); south = Math.max(south, z); }
-      if (east < box[0] || west >= box[2] || south < box[1] || north >= box[3]) continue;
-    }
-    for (let index = 1; index < ring.length; index++) {
-      const [a, b] = [ring[index - 1], ring[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (length < .15) continue;
-      const [nx, nz] = [(b[1] - a[1]) / length, (a[0] - b[0]) / length], count = Math.ceil(length / 3);
-      for (let step = 0; step < count; step++) {
-        const [p, q] = [step / count, (step + 1) / count].map(part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]);
-        const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2;
-        if (!inBox(x, z) || door(x, z)) continue;
-        const side = [1, -1].find(sign => carriageway(x + nx * sign * .45, z + nz * sign * .45));
-        if (!side || crossing(x + nx * side * .9, z + nz * side * .9)) continue;
-        const profile = [[.10, -.06], [.08, .11], [-.10, .12], [-.42, -.02]].map(([out, lift]) => [p, q].map(([px, pz]) => [px + nx * side * out, ground(px, pz) + lift, pz + nz * side * out]));
-        // No kerb runs down the side of a bank.
-        if (Math.abs(profile[0][0][1] - profile[3][0][1]) + Math.abs(profile[0][1][1] - profile[3][1][1]) > 1.1) continue;
-        for (let face = 1; face < profile.length; face++) {
-          const [[c, d], [e, f]] = [profile[face - 1], profile[face]];
-          batch.triangle(...(side > 0 ? [c, d, e] : [c, e, d]));
-          batch.triangle(...(side > 0 ? [d, f, e] : [d, e, f]));
-        }
+    if (!box || nearBox(ring, box)) kerbRing(batch, ring, carriageway, crossing, door, ground, inBox);
+  }
+}
+
+function nearBox(ring, box) {
+  let west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const x = ring[i][0], z = ring[i][1];
+    west = Math.min(west, x); east = Math.max(east, x); north = Math.min(north, z); south = Math.max(south, z);
+  }
+  return !(east < box[0] || west >= box[2] || south < box[1] || north >= box[3]);
+}
+
+// 경계석의 단면: [차도 쪽으로 나간 거리, 올라온 높이]. 돌 하나의 두 끝에 놓는 꼭짓점 자리는 돌마다 다시 쓴다.
+const kerbProfile = [[.10, -.06], [.08, .11], [-.10, .12], [-.42, -.02]];
+const corners = kerbProfile.map(() => [[0, 0, 0], [0, 0, 0]]);
+function kerbRing(batch, ring, carriageway, crossing, door, ground, inBox) {
+  for (let index = 1; index < ring.length; index++) {
+    const a = ring[index - 1], b = ring[index], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (length < .15) continue;
+    const nx = (b[1] - a[1]) / length, nz = (a[0] - b[0]) / length, count = Math.ceil(length / 3);
+    for (let step = 0; step < count; step++) {
+      const from = step / count, to = (step + 1) / count;
+      const px = a[0] + (b[0] - a[0]) * from, pz = a[1] + (b[1] - a[1]) * from, qx = a[0] + (b[0] - a[0]) * to, qz = a[1] + (b[1] - a[1]) * to;
+      const x = (px + qx) / 2, z = (pz + qz) / 2;
+      if (!inBox(x, z) || door(x, z)) continue;
+      const side = carriageway(x + nx * .45, z + nz * .45) ? 1 : carriageway(x - nx * .45, z - nz * .45) ? -1 : 0;
+      if (!side || crossing(x + nx * side * .9, z + nz * side * .9)) continue;
+      const first = ground(px, pz), second = ground(qx, qz);
+      for (let k = 0; k < kerbProfile.length; k++) {
+        const out = kerbProfile[k][0], lift = kerbProfile[k][1], p = corners[k][0], q = corners[k][1];
+        p[0] = px + nx * side * out; p[1] = first + lift; p[2] = pz + nz * side * out;
+        q[0] = qx + nx * side * out; q[1] = second + lift; q[2] = qz + nz * side * out;
+      }
+      // No kerb runs down the side of a bank.
+      if (Math.abs(corners[0][0][1] - corners[3][0][1]) + Math.abs(corners[0][1][1] - corners[3][1][1]) > 1.1) continue;
+      for (let face = 1; face < corners.length; face++) {
+        const c = corners[face - 1][0], d = corners[face - 1][1], e = corners[face][0], f = corners[face][1];
+        if (side > 0) { batch.triangle(c, d, e); batch.triangle(d, f, e); }
+        else { batch.triangle(c, e, d); batch.triangle(d, e, f); }
       }
     }
   }
