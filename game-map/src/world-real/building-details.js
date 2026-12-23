@@ -5,9 +5,11 @@ import { hashId, isTower } from '../mapped/spatial.js';
 import { paletteOf } from './factory/exterior.js';
 import { drawHanokEaves, hanokEave } from './factory/hanok-eaves.js';
 import { gable, lowHome } from './residential-roofs.js';
-import { homeFixtures, placeRoof } from './roof-props.js';
+import { homeFixtures, placeRoof, roofLists, roofShapes } from './roof-props.js';
 import { tiledRoof } from './buildings.js';
 import { PaintedBatch, addBatch, ownership } from './geometry.js';
+import { detailLayer } from './detail-range.js';
+import { patchMaterial } from './lod.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
 function box(batch, x, z, width, depth, turn, low, high) {
@@ -29,6 +31,88 @@ function tank(batch, x, z, radius, low, high) {
   batch.floor(shape, () => high);
 }
 
+/** 옥상 물건 하나를 합친 도형으로 짓는다. 자리와 방향은 인스턴스와 같다: x 축은 (sin, -cos), z 축은 (cos, sin). */
+function fixtureBoxes(trims, kind, x, y, z, angle, sx = 1) {
+  const c = Math.sin(angle), s = -Math.cos(angle), turn = Math.atan2(s, c), { boxes, drums = [] } = roofShapes[kind];
+  for (const [w, h, d, u, middle, v, color] of boxes) box(trims.in(color), x + u * sx * c - v * s, z + u * sx * s + v * c, w * sx, d, turn, y + middle - h / 2, y + middle + h / 2);
+  for (const [radius, h, middle, color] of drums) tank(trims.in(color), x, z, radius, y + middle - h / 2, y + middle + h / 2);
+}
+
+/** 인스턴스 묶음이 없는 곳(전투에서 떼어 낸 건물)의 저층 주택 옥상. */
+function homeBoxes(trims, item, longest, seed) {
+  const y = item.baseY + item.heightM, wall = trims.in('#b3ab9e'), cap = trims.in('#dfdace');
+  for (let i = 1; i < item.ring.length; i++) {
+    const edge = wallFrame(item.ring[i - 1], item.ring[i]);
+    if (edge.length < .1) continue;
+    relief(wall, edge, 0, edge.length, y, y + .69, -.08, .08, false);
+    relief(cap, edge, 0, edge.length, y + .69, y + .78, -.11, .11);
+  }
+  homeFixtures(item, longest, seed, (kind, x, z, angle) => fixtureBoxes(trims, kind, x, y, z, angle));
+}
+
+/** 가장 긴 벽의 방향으로 놓은 지붕 위 자리. `u` 는 벽을 따라, `v` 는 그 직각이다. */
+function roofFrame(item, longest) {
+  const [x, z] = item.point, [ox, , oz] = longest.at(0, 0, 0), [tx, , tz] = longest.at(1, 0, 0);
+  const turn = Math.atan2(tz - oz, tx - ox), c = Math.cos(turn), s = Math.sin(turn);
+  const at = (u, v) => [x + u * c - v * s, z + u * s + v * c];
+  const open = (u, v) => [[1.1, 1.1], [-1.1, 1.1], [1.1, -1.1], [-1.1, -1.1]].every(([du, dv]) => containsPoint(item, at(u + du, v + dv)));
+  return { turn, c, s, at, open, angle: Math.atan2(c, -s) };
+}
+
+/** 저층 주택이 아닌 건물의 승강기탑·계단실·물탱크·실외기·흡출기. `add(kind, x, z, angle, sx)` 로 알린다. */
+export function flatFixtures(item, longest, seed, tiled, add, fill = true) {
+  if (!longest) return;
+  const { at, open, angle } = roofFrame(item, longest);
+  let placed = 0;
+  const put = (kind, u, v, sx = 1) => { placed++; add(kind, ...at(u, v), angle, sx); };
+  const fits = (u, v, w, d) => [-w, 0, w].every(i => [-d, 0, d].every(j => containsPoint(item, at(u + i, v + j))));
+  // Lift housings stand above the roofs of apartment towers.
+  if (isTower(item) && containsPoint(item, item.point)) put('tower', 0, 0);
+  if (tiled) return;
+  if (furnished(item, longest, tiled)) {
+    const wide = stairWidth(item, seed);
+    if (wide) put('stair', 0, 0, wide / 3);
+    if (seed % 3 && open(4.2, 0)) put('cistern', 4.2, 0);
+    // Condensers stand in a row behind the parapet, one for every few shops or floors.
+    const units = Math.min(6, 1 + (seed >>> 4) % 3 + Math.floor((item.shops?.length ?? 0) / 4));
+    for (let unit = 0; unit < units; unit++) {
+      const spot = [-4.2 - unit % 2 * 1.15, (unit >> 1) * 1.5 - 1.2];
+      if (open(...spot)) put('unit', ...spot);
+    }
+  }
+  // `fill` 이 false 인 곳(장소 둘레 장면)은 합친 도형만 그려 빈 지붕을 더 채우지 않는다.
+  if (!fill) return;
+  if (!furnished(item, longest, tiled) && !isTower(item) && item.heightM > 40 && fits(0, 0, 3.6, 2.7)) put('tower', 0, 0);
+  // 좁거나 굽은 지붕에도 실외기 한 대는 놓는다.
+  if (!placed && fits(0, 0, .55, .3)) put('unit', 0, 0);
+  for (let i = 0; i < (seed >>> 6) % 3; i++) if (fits(i * .9 - 1.2, -2.3, .25, .25)) put('fan', i * .9 - 1.2, -2.3);
+}
+
+const furnished = (item, longest, tiled) => !tiled && longest.length >= 8 && item.heightM <= 40 && containsPoint(item, item.point);
+const slopedRoof = item => Boolean(item.settings?.roof?.shape && item.settings.roof.shape !== 'flat');
+const tiledOver = item => Boolean(slopedRoof(item) || gable(item) || tiledRoof(item));
+
+/** 한 채가 인스턴스로 놓는 옥상 물건(조각 안 좌표). 놓는 것이 없으면 아무것도 주지 않는다. */
+export function rooftopLists(item) {
+  const longest = longestWall(item);
+  if (!longest) return;
+  const lists = roofLists(), seed = hashId(item.id), tiled = tiledOver(item);
+  if (!tiled && lowHome(item)) placeRoof(lists, item, longest, seed);
+  else flatFixtures(item, longest, seed, tiled, (kind, x, z, angle, sx) => lists[kind].push(x, item.baseY + item.heightM, z, angle, sx, 1, 0));
+  if (Object.values(lists).every(list => !list.length)) return;
+  for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
+  return lists;
+}
+
+function longestWall(item) {
+  let longest;
+  for (let index = 1; index < item.ring.length; index++) {
+    const wall = wallFrame(item.ring[index - 1], item.ring[index]);
+    if (wall.length >= .6 && (!longest || wall.length > longest.length)) longest = wall;
+  }
+  return longest;
+}
+
 /** Gas pipes up the walls. Condensers, hoods and guards hang on the windows as instanced props ([wall props](facade-props.js)). */
 function wallServices(batches, item, seed, roofY, faced) {
   for (let index = 1; index < item.ring.length; index++) {
@@ -44,25 +128,23 @@ const _tmpCoping = new THREE.Color(), copingTint = new THREE.Color('#b9b5aa');
 export const assembleBuildingDetails = (...args) => drain(buildingDetailSteps(...args));
 
 /** Roof furniture and wall services, one building a step. */
-export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
+export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover) {
   const trims = new PaintedBatch({ textured: false });
   const copings = new Map(), copingFor = ({ facade }) => copings.get(facade) ?? (copings.set(facade, trims.in('#' + _tmpCoping.set(0xffffff).set(facade).lerp(copingTint, .45).getHexString())), copings.get(facade));
-  const batches = { ledge: trims.in('#aaa69b'), door: trims.in('#6b6860'), hut: trims.in('#b9aa95'), tank: trims.in('#c9a53c'), unit: trims.in('#c4c7c4'), pot: trims.in('#8a5a41'), leaf: trims.in('#5d7c3d'), tarp: trims.in('#2c5f9e'), solar: trims.in('#1c2740'), pipe: trims.in('#c8a02c'), fan: trims.in('#4b5052') };
+  const batches = { ledge: trims.in('#aaa69b'), unit: trims.in('#c4c7c4'), pot: trims.in('#8a5a41'), leaf: trims.in('#5d7c3d'), tarp: trims.in('#2c5f9e'), solar: trims.in('#1c2740'), pipe: trims.in('#c8a02c'), fan: trims.in('#4b5052') };
   for (const item of data.structures.buildings) {
     yield;
     ownership.id = item.id;
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM;
     // 설정의 지붕이 평지붕이 아니면(맞배·모임·한옥·돔 …) 지붕 위에 계단실·물탱크를 얹지 않는다.
-    const sloped = Boolean(item.settings?.roof?.shape && item.settings.roof.shape !== 'flat'), tiled = Boolean(sloped || gable(item) || tiledRoof(item)), instanced = roofs && !tiled && lowHome(item);
+    const tiled = tiledOver(item), home = !tiled && lowHome(item);
     // 한옥(설정의 지붕이 hanok)은 처마를 0.9~1.2 m 빼고 서까래와 기와 골을 낸다.
     if (hanokEave(item)) drawHanokEaves(trims, item, roofY);
-    let longest;
-    for (let index = 1; index < item.ring.length; index++) {
+    const longest = longestWall(item);
+    for (let index = 1; !home && index < item.ring.length; index++) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);
       if (wall.length < .6) continue;
-      if (!longest || wall.length > longest.length) longest = wall;
-      if (instanced) continue;
       // 설정이 있는 건물의 난간벽은 벽 마감 그대로 buildings.js가 벽과 함께 올린다. 여기서는 갓돌만 얹는다.
       const parapet = item.settings?.facade ? Math.min(item.settings.roof?.parapetM ?? .9, Math.max(.45, item.heightM * .12)) : .84;
       if (!tiled && !item.settings?.facade) relief(copingFor(paletteOf(item)), wall, 0, wall.length, roofY - .18, roofY + .84, -.16, .06);
@@ -70,35 +152,20 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
       else relief(batches.ledge, wall, 0, wall.length, roofY - .12, roofY + .06, -.1, .38);
     }
     if (longest && item.heightM > 4.5) wallServices(batches, item, seed, roofY, faced);
-    if (instanced && longest) {
-      placeRoof(roofs, item, longest, seed);
-      continue;
+    // 가림 번호는 색 번호 위에 얹는다(facade-props.js).
+    const placed = roofs && cover && Object.values(roofs).map(list => list.length);
+    if (home && longest) {
+      if (roofs) placeRoof(roofs, item, longest, seed);
+      else homeBoxes(trims, item, longest, seed);
+    } else flatFixtures(item, longest, seed, tiled, roofs
+      ? (kind, x, z, angle, sx) => roofs[kind].push(x, roofY, z, angle, sx, 1, 0)
+      : (kind, x, z, angle, sx) => fixtureBoxes(trims, kind, x, roofY, z, angle, sx), roofs !== false);
+    if (placed) {
+      let owner, kind = 0;
+      for (const list of Object.values(roofs)) for (let at = placed[kind++]; at < list.length; at += 7) list[at + 6] += 64 * (owner ??= cover(item.id));
     }
-    const [x, z] = item.point;
-    // Lift housings stand above the roofs of apartment towers.
-    if (longest && isTower(item) && containsPoint(item, item.point)) {
-      const [ox, , oz] = longest.at(0, 0, 0), [tx, , tz] = longest.at(1, 0, 0), turn = Math.atan2(tz - oz, tx - ox);
-      box(batches.hut, x, z, 6.4, 4.6, turn, roofY - .1, roofY + 4.4);
-      box(batches.ledge, x, z, 7.2, 5.4, turn, roofY + 4.4, roofY + 4.75);
-    }
-    if (tiled || !longest || longest.length < 8 || item.heightM > 40 || !containsPoint(item, item.point)) continue;
-    const [ox, , oz] = longest.at(0, 0, 0), [tx, , tz] = longest.at(1, 0, 0);
-    const turn = Math.atan2(tz - oz, tx - ox);
-    const c = Math.cos(turn), si = Math.sin(turn), at = (u, v) => [x + u * c - v * si, z + u * si + v * c];
-    const open = (u, v) => [[1.1, 1.1], [-1.1, 1.1], [1.1, -1.1], [-1.1, -1.1]].every(([du, dv]) => containsPoint(item, at(u + du, v + dv)));
-    const wide = stairWidth(item, seed);
-    if (wide) {
-      box(batches.hut, x, z, wide, 2.8, turn, roofY - .1, roofY + 2.35);
-      // The stair head has a flat slab that sticks out and a steel door.
-      box(batches.ledge, x, z, wide + .5, 3.3, turn, roofY + 2.35, roofY + 2.55);
-      box(batches.door, ...at(wide * .22, 1.4), .95, .1, turn, roofY, roofY + 2);
-    }
-    const side = [4.2, 0];
-    if (seed % 3 && open(...side)) {
-      const [tx, tz] = at(...side);
-      box(batches.ledge, tx, tz, 1.9, 1.9, turn, roofY, roofY + .35);
-      tank(batches.tank, tx, tz, .95, roofY + .35, roofY + 1.95);
-    }
+    if (home || !longest || !furnished(item, longest, tiled)) continue;
+    const { turn, c, s: si, at, open } = roofFrame(item, longest);
     // What people keep on their roofs: planters, a tarpaulin, solar panels, an aerial and the pipes between them.
     const thing = (seed >>> 9) % 5, corner = [1.5, 4.6];
     if (thing === 0 && open(...corner)) for (let row = 0; row < 3; row++) {
@@ -116,12 +183,6 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
       for (const height of [1.9, 2.2, 2.5]) box(batches.unit, ...at(2.6, -3.2), 1.1, .03, turn, roofY + height, roofY + height + .03);
     }
     if (open(-2.4, 2.8)) box(batches.unit, ...at(-2.4, 2.8), .12, 4.2, turn, roofY + .06, roofY + .18);
-    // Condensers stand in a row behind the parapet, one for every few shops or floors.
-    const units = Math.min(6, 1 + (seed >>> 4) % 3 + Math.floor((item.shops?.length ?? 0) / 4));
-    for (let unit = 0; unit < units; unit++) {
-      const spot = [-4.2 - unit % 2 * 1.15, (unit >> 1) * 1.5 - 1.2];
-      if (open(...spot)) box(batches.unit, ...at(...spot), .92, .38, turn, roofY + .12, roofY + .98);
-    }
   }
   const prepared = group.addCutBatch && group.cutTrims;
   if (prepared) for (let i = 0; i < 4; i++) Math.random(); // 원 재질 UUID와 같은 난수 순서
@@ -137,8 +198,25 @@ function stairWidth(item, seed) {
 
 // The wide camera sees the silhouettes of lift and stair housings and water tanks.
 // One instanced box mesh per tile replaces the detailed props until the camera comes down.
+// 원근 카메라에서는 옥상 물건 묶음이 그리는 원 밖만 그린다.
+
+/** 옥상 물건 묶음의 가운데 x, z 와 반지름. 반지름 0은 모든 상자를 그린다. */
+export const skylineNear = { value: new THREE.Vector3() };
+
+/** 무너진 건물의 상자를 감추거나 되돌린다. 쓰지 않는 행렬 칸 하나를 표시로 쓴다. */
+export function veilSkyline(mesh, id, hidden) {
+  const homes = mesh?.userData.homes;
+  if (!homes) return;
+  const key = hashId(id), matrix = mesh.instanceMatrix;
+  for (let i = 0; i < homes.length; i++) if (homes[i] === key) {
+    matrix.array[i * 16 + 3] = hidden ? 1 : 0;
+    matrix.addUpdateRange(i * 16 + 3, 1);
+    matrix.needsUpdate = true;
+  }
+}
 export function* roofSkylineSteps(buildings, replaced) {
-  const units = [];
+  const units = [], homes = [];
+  const keep = (seed, ...unit) => { units.push(unit); homes.push(seed); };
   for (let i = 0; i < buildings.length; i++) {
     if (i && i % 100 === 0) yield;
     const item = buildings[i];
@@ -152,23 +230,27 @@ export function* roofSkylineSteps(buildings, replaced) {
     const [x, z] = item.point, seed = hashId(item.id), y = item.baseY + item.heightM;
     if (lowHome(item)) {
       homeFixtures(item, longest, seed, (kind, u, v, angle) => {
-        if (kind === 'stair') units.push([u, y, v, Math.PI / 2 - angle, 3.32, 2.43, 2.7, 0xdad7cf]);
-        if (kind === 'cistern') units.push([u, y, v, Math.PI / 2 - angle, 1.76, 1.86, 1.76, 0xc49b58]);
+        if (kind === 'stair') keep(seed, u, y, v, Math.PI / 2 - angle, 3.32, 2.43, 2.7, 0xdad7cf);
+        if (kind === 'cistern') keep(seed, u, y, v, Math.PI / 2 - angle, 1.76, 1.86, 1.76, 0xc49b58);
       });
       continue;
     }
-    if (!containsPoint(item, item.point)) continue;
-    const [a, , b] = longest.at(0, 0), [u, , v] = longest.at(1, 0), angle = Math.atan2(b - v, u - a);
-    if (isTower(item)) units.push([x, y, z, angle, 7.2, 4.75, 5.4, 0xbbb9b2]);
-    else if (longest.length >= 8 && item.heightM <= 40) {
-      const wide = stairWidth(item, seed);
-      if (wide) units.push([x, y, z, angle, wide + .5, 2.55, 3.3, 0xc5bbaa]);
-    }
+    flatFixtures(item, longest, seed, false, (kind, u, v, angle, sx) => {
+      if (kind === 'tower') keep(seed, u, y, v, Math.PI / 2 - angle, 7.2, 4.75, 5.4, 0xbbb9b2);
+      if (kind === 'stair' && !isTower(item)) keep(seed, u, y, v, Math.PI / 2 - angle, 3.32 * sx, 2.43, 2.7, 0xc5bbaa);
+    });
   }
   if (!units.length) return;
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ roughness: .86 }), units.length);
   mesh.name = 'Roof skyline';
   mesh.castShadow = mesh.receiveShadow = true;
+  mesh.layers.set(detailLayer);
+  mesh.userData.homes = Uint32Array.from(homes);
+  patchMaterial(mesh.material, 'skyline-near', shader => {
+    shader.uniforms.skylineNear = skylineNear;
+    shader.vertexShader = 'uniform vec3 skylineNear;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  if (instanceMatrix[0][3] > 0. || distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz, skylineNear.xy) < skylineNear.z) transformed = vec3(0.);`);
+  });
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), color = new THREE.Color();
   for (let i = 0; i < units.length; i++) {
     const [x, y, z, angle, w, h, d, tint] = units[i];

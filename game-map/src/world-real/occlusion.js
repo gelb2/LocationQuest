@@ -154,7 +154,7 @@ export function cameraOcclusion(ground, shells = new Set()) {
     });
   }
   return {
-    add,
+    add, owner: ownerOf,
     /** 전투 중에 가리개가 될 재질을 로딩 때 미리 고친다. 처음 무너진 건물에서 셰이더를 다시 엮지 않는다. */
     prepare(materials) { for (const material of materials) patch(material); },
     release(tile) {
