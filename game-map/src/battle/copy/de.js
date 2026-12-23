@@ -708,10 +708,15 @@ export const argos = {
   breach: {
     notes: {
       iffSpoof: 'Breach — Luftraumkontrollnetz der Koalition (IFF Mode-5), Freund-Feind-Tabelle umgekehrt',
+      escortDeploy: 'Breach — Verschlüsselter Funk der geheimen Orbitalbasis Molot der russischen Luft- und Weltraumkräfte geknackt. Abwurfprotokoll für unbemannte Sturmpanzer zwangsaktiviert',
       rodsFromGod: 'Breach — US Space Force, strategische Waffengruppe: Abwurfsequenz der Orbitalplattform freigegeben',
     },
     // 발동과 함께 차례로 나오는 무전(채널, 본문)
     radio: {
+      escortDeploy: [
+        ['Russische Raumfahrtleitzentrale', 'Warum läuft auf einmal das Abwurfprotokoll der Station? Abwurf sofort abbrechen! Override senden oder den Steuerchip rausreißen, egal wie!'],
+        ['Feldfunk', 'Vier schwarze Stahlcontainer stürzen mit gezündeten Bremsdüsen herab—die Frontklappen sind weggeflogen, und Panzer mit roter Optik rollen heraus!'],
+      ],
       rodsFromGod: [
         ['Weltraumkommando', 'Abwurfsperre an Orbitalplattform 4 gelöst. Wiedereintrittsspur senkrecht über der Seouler Innenstadt—keine Zeit zum Abfangen.'],
         ['Feldfunk', 'Da fällt eine Säule vom Himmel—Fahrzeuge überschlagen sich! Druckwelle kommt, alle runter!'],

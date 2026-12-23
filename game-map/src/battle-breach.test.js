@@ -55,6 +55,12 @@ test('모자라거나 끼우지 않은 타격은 눌러도 아무 일이 없고,
   breach.install('escortDeploy', { run: () => false });
   breach.press(0);
   assert.deepEqual([breach.gauge, field.stats.breachUsed.escortDeploy], [50, 0], '거절한 발동이 게이지를 썼다');
+  breach.install('escortDeploy', { run: () => {}, left: () => 30 });
+  breach.press(0);
+  assert.equal(breach.gauge, 50, '발동 중인 타격은 다시 나가지 않는다');
+  breach.install('escortDeploy', { run: () => {}, left: () => 30, again: true });
+  breach.press(0);
+  assert.equal(breach.gauge, 15, 'again 이면 발동 중에도 다시 나간다');
 });
 
 test('지면 조준은 같은 단추와 취소로 풀리고, 지면을 고르면 한 번 나간다', () => {

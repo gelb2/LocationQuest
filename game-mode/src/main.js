@@ -9,6 +9,7 @@ import { rawStock } from './enemies/raw-stock.js';
 import { prepareOrdnance } from './enemies/jets.js';
 import { prepareProjectiles } from './weapons/guns.js';
 import { projectiles, prepareBattleEffects } from './effects/spawn.js';
+import { escortStage } from './escort/exhibit.js';
 import { mountMusicPlayer } from './ui/music-player.js';
 import { collapseBuilding, destructibleBuildings } from './world/buildings.js';
 
@@ -33,4 +34,4 @@ audio.attach(camera);
 mountMusicPlayer();
 
 // 검수용: ?debug 로 열면 장면을 창에 내보낸다(원본과 새 판을 같은 방법으로 들여다보는 데 쓴다).
-if (new URLSearchParams(location.search).has('debug')) window.__lq = { scene, camera, renderer, THREE, late, tankRoot, projectiles, barrels, audio, collapseBuilding, destructibleBuildings };
+if (new URLSearchParams(location.search).has('debug')) window.__lq = { scene, camera, renderer, THREE, late, tankRoot, projectiles, barrels, audio, collapseBuilding, destructibleBuildings, escort: escortStage };

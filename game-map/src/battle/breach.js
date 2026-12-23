@@ -24,7 +24,7 @@ export function openBreach({ field, records, strike = () => {} }) {
     gauge = next;
     records?.mark(key, serialize);
   }
-  const ready = i => Boolean(runs[i]) && gauge >= strikes[i].cost && !(runs[i].left?.() > 0);
+  const ready = i => Boolean(runs[i]) && gauge >= strikes[i].cost && (runs[i].again || !(runs[i].left?.() > 0));
   function launch(i, point) {
     const { name, cost } = strikes[i];
     aiming = -1;
@@ -45,7 +45,7 @@ export function openBreach({ field, records, strike = () => {} }) {
     left: i => runs[i]?.left?.() ?? 0,
     /**
      * 타격을 끼운다. `run(point)` 가 false 를 돌려주면 게이지를 쓰지 않는다. `radius` 가 있으면 지면을 고른 뒤 그 자리를 받는다.
-     * `left()` 는 남은 시간, `step()` 은 전투 걸음마다 부르는 일이다. 끼우지 않은 타격은 단추도 키도 없다.
+     * `again` 이면 발동 중에도 다시 부를 수 있다. `left()` 는 남은 시간, `step()` 은 전투 걸음마다 부르는 일이다. 끼우지 않은 타격은 단추도 키도 없다.
      */
     install(name, action) { runs[strikes.findIndex(item => item.name === name)] = action; },
     kill(enemy) {

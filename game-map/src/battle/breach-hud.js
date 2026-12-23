@@ -125,7 +125,7 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
       let live = false;
       for (let i = 0; i < strikes.length; i++) {
         const built = breach.built(i), left = built ? Math.ceil(breach.left(i)) : 0, ready = breach.ready(i);
-        const state = !built ? 0 : left > 0 ? 3 : breach.aiming === i ? 4 : ready ? 2 : 1;
+        const state = !built ? 0 : breach.aiming === i ? 4 : ready ? 2 : left > 0 ? 3 : 1;
         live ||= state > 1;
         if (state !== shownState[i]) {
           shownState[i] = state;
@@ -136,8 +136,8 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
           button.setAttribute('aria-pressed', String(state === 4));
           button.setAttribute('aria-disabled', String(state === 1 || state === 3));
         }
-        const text = left > 0 ? `0:${left < 10 ? '0' : ''}${left}` : strikes[i].cost + '%';
-        if (left < 60 && text !== shownText[i]) costs[i].textContent = shownText[i] = text;
+        const text = left >= 60 ? '1:00' : left > 0 ? `0:${left < 10 ? '0' : ''}${left}` : strikes[i].cost + '%';
+        if (text !== shownText[i]) costs[i].textContent = shownText[i] = text;
       }
       if (live !== any) root.toggleAttribute('data-live', any = live);
       if (breach.aiming >= 0) ring();

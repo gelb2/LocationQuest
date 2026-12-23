@@ -319,8 +319,10 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
   const fwd = _tmpFwd.set(0, 0, 1).transformDirection(head.matrixWorld).normalize();
   const right = _tmpRight.set(1, 0, 0).transformDirection(head.matrixWorld).normalize();
   const up = _tmpUp.set(0, 1, 0).transformDirection(head.matrixWorld).normalize();
+  // 호위전차의 부포는 0.78배로 얹혀 포구도 그만큼 가깝다. 건카메라는 우리 전차의 포만 비춘다.
+  if (field.shooter) { const k = mod.parent.scale.x; fwd.multiplyScalar(k); right.multiplyScalar(k); up.multiplyScalar(k); }
   const tgtObj = target?.alive && target.root.visible ? target : null;
-  if (field.ready && tgtObj) field.gunShot(id, tgtObj);
+  if (field.ready && tgtObj && !field.shooter) field.gunShot(id, tgtObj);
   const resolvedAim = aimPointWorld ? _tmpResolvedAim.copy(aimPointWorld) : null;
   const toTarget = resolvedAim ? _tmpToTarget.subVectors(resolvedAim, origin) : _tmpToTarget2.copy(fwd).multiplyScalar(50);
   const dist = Math.max(6, toTarget.length());

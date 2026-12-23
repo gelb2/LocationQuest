@@ -56,6 +56,13 @@ function makePadLabel(text, x, z) {
   stagingPad.add(plate);
 }
 
+// 부포 하나에만 쓰는 재질. 같은 부포를 여러 개 만들어도 재질은 하나다.
+const ownMats = new Map();
+function ownMat(name, make) {
+  if (!ownMats.has(name)) ownMats.set(name, make());
+  return ownMats.get(name);
+}
+
 // Module 1: Automatic Grenade Launcher (자동 유탄발사기)
 function buildAGLModule() {
   const root = new THREE.Group();
@@ -76,7 +83,7 @@ function buildAGLModule() {
   bbl.rotation.x = Math.PI / 2; bbl.position.set(0, 0.70, 1.05); bbl.castShadow = true; barrelGrp.add(bbl);
   const bblCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.12, 14), darkSteelMat);
   bblCollar.rotation.x = Math.PI / 2; bblCollar.position.set(0, 0.70, 1.46); barrelGrp.add(bblCollar);
-  const bblBore = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.04, 12), new THREE.MeshBasicMaterial({ color: 0x050506 }));
+  const bblBore = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.04, 12), ownMat('aglBore', () => new THREE.MeshBasicMaterial({ color: 0x050506 })));
   bblBore.rotation.x = Math.PI / 2; bblBore.position.set(0, 0.70, 1.53); barrelGrp.add(bblBore);
   head.add(barrelGrp);
   const sight = makeBeveledBox(0.24, 0.22, 0.34, darkSteelMat, 0.03, 2, 1.6);
@@ -177,7 +184,7 @@ function buildKashtanModule() {
     head.add(pod);
   });
   // Dual 4-tube SAM missile pods angled upward with beveled cradle clamps & stepped canister collars
-  const samCapMat = new THREE.MeshStandardMaterial({ color: 0x7a4c36, roughness: 0.45, metalness: 0.5, envMapIntensity: 1.0 });
+  const samCapMat = ownMat('samCap', () => new THREE.MeshStandardMaterial({ color: 0x7a4c36, roughness: 0.45, metalness: 0.5, envMapIntensity: 1.0 }));
   [-1.04, 1.04].forEach(mx => {
     const mPod = new THREE.Group();
     mPod.position.set(mx, 0.68, -0.05);
@@ -222,8 +229,8 @@ function buildFlamerModule() {
   root.add(makeMountBase());
   const head = new THREE.Group(); head.position.y = 0.16; root.add(head);
 
-  const fuelTankMat = new THREE.MeshStandardMaterial({ color: 0x5c3424, roughness: 0.48, metalness: 0.42 });
-  const hazardBandMat = new THREE.MeshStandardMaterial({ color: 0xd96b1f, roughness: 0.52, metalness: 0.25 });
+  const fuelTankMat = ownMat('fuelTank', () => new THREE.MeshStandardMaterial({ color: 0x5c3424, roughness: 0.48, metalness: 0.42 }));
+  const hazardBandMat = ownMat('hazardBand', () => new THREE.MeshStandardMaterial({ color: 0xd96b1f, roughness: 0.52, metalness: 0.25 }));
 
   const yoke = makeBeveledBox(0.76, 0.56, 0.68, armorMat, 0.055, 2, 2.2);
   yoke.position.y = 0.28; head.add(yoke);
@@ -262,7 +269,7 @@ function buildFlamerModule() {
   igniter.position.set(0, 0.45, 2.02); head.add(igniter);
   const pilotGlow = new THREE.Mesh(
     new THREE.SphereGeometry(0.055, 8, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffaa33, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
+    ownMat('pilotGlow', () => new THREE.MeshBasicMaterial({ color: 0xffaa33, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending }))
   );
   pilotGlow.position.set(0, 0.47, 2.15); head.add(pilotGlow);
 
@@ -270,15 +277,38 @@ function buildFlamerModule() {
   return root;
 }
 
+const moduleBuilders = {
+  agl: buildAGLModule,
+  hmg: buildTwinHMGModule,
+  cram: buildCRAMModule,
+  kashtan: buildKashtanModule,
+  flamer: buildFlamerModule
+};
+const moduleShapes = new Map(); // 무기 id → 처음 만든 부포의 지오메트리
+/** 부포 하나를 새로 만든다. 부를 때마다 따로 도는 포탑과 따로 세는 상태를 주고, 지오메트리와 재질은 같은 부포끼리 나눠 쓴다. */
+export function createWeaponModule(id) {
+  const build = moduleBuilders[id];
+  if (!build) throw new Error(`모르는 부포: ${id}`);
+  const mod = build(), shapes = moduleShapes.get(id), made = [];
+  mod.traverse(part => {
+    if (!part.isMesh) return;
+    if (shapes) part.geometry = shapes[made.length];
+    made.push(part.geometry);
+  });
+  if (!shapes) moduleShapes.set(id, made);
+  Object.assign(mod.userData, { fireCd: 0, missileCd: 0, shotParity: 0, spinBoost: 0, target: null });
+  return mod;
+}
+
 const moduleConfigs = [
-  { build: buildAGLModule,     home: new THREE.Vector3(10.6, 0.16,  4.4) },
-  { build: buildTwinHMGModule, home: new THREE.Vector3(10.6, 0.16,  1.2) },
-  { build: buildCRAMModule,    home: new THREE.Vector3(10.6, 0.16, -2.0) },
-  { build: buildKashtanModule, home: new THREE.Vector3(10.6, 0.16, -5.2) },
-  { build: buildFlamerModule,  home: new THREE.Vector3(10.6, 0.16, -8.4) }
+  { id: 'agl',     home: new THREE.Vector3(10.6, 0.16,  4.4) },
+  { id: 'hmg',     home: new THREE.Vector3(10.6, 0.16,  1.2) },
+  { id: 'cram',    home: new THREE.Vector3(10.6, 0.16, -2.0) },
+  { id: 'kashtan', home: new THREE.Vector3(10.6, 0.16, -5.2) },
+  { id: 'flamer',  home: new THREE.Vector3(10.6, 0.16, -8.4) }
 ];
 export const weaponModules = moduleConfigs.map(cfg => {
-  const mod = cfg.build();
+  const mod = createWeaponModule(cfg.id);
   mod.position.copy(cfg.home);
   mod.userData.homePos = cfg.home.clone();
   // Add invisible hit-proxy box so thin barrels are easy to grab with mouse

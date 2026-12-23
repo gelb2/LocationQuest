@@ -81,6 +81,34 @@ export function wireCrumble() {
   }
 
   const pushed = { b: null, dust: 0, chips: 0, sound: 0 };
+  /** 밀고 있는 한 걸음: 떨림, 먼지와 조각, 금, 기움을 지나 버티는 시간이 차면 무너진다. `ours` 는 우리 전차가 미는 것이다. */
+  function wear(b, dt, dir, at, ours) {
+    if (!b.isPier) field.part(b);
+    const was = b.pushed / b.hold;
+    b.pushed += dt;
+    const share = Math.min(1, b.pushed / b.hold);
+    b.shake = Math.max(b.shake, .11 + .2 * share);
+    if (ours) late.camShake = Math.max(late.camShake, .02 + .05 * share);
+    if (pushed.b !== b) Object.assign(pushed, { b, dust: 0, chips: 0 });
+    const size = Math.min(2.2, Math.sqrt((b.round ?? 40) * b.h / 900));
+    const wide = 4 + Math.min(10, Math.sqrt(wallOf(b)) * .1);
+    pushed.dust += dt * Math.max((16 + 34 * share) * size, wallOf(b) / (wide * wide) * (.35 + .65 * share)); pushed.chips += dt * (24 + 90 * share) * size;
+    shed(b, Math.floor(pushed.dust), Math.floor(pushed.chips), share);
+    pushed.dust %= 1; pushed.chips %= 1;
+    if (share > cracksAt && Math.floor(share * 14) > Math.floor(was * 14)) { const wide = 4 + b.h * share * .5; for (let i = 0; i < 2; i++) split(b, at.x, at.z, b.baseY + 2 + r() * b.h * share * .8, wide); }
+    if (share > leansAt) lean(b, (share - leansAt) / (1 - leansAt));
+    if (field.clock > pushed.sound) { pushed.sound = field.clock + .42; audio.playBuildingChip(); }
+    if (b.pushed >= b.hold) { if (b.isPier) b.fall(); else collapseBuilding(b, dir, at); }
+  }
+  /** 호위전차가 미는 걸음. 버티는 시간은 우리 전차가 민 것과 함께 쌓인다. 작은 건물이 바로 깨지면 참이다. */
+  field.breakInto = (b, dt, dir, at) => {
+    b.hold ??= holdOfBuilding(b.item);
+    b.push = [dir.x, dir.z];
+    if (b.hold) { wear(b, dt, dir, at, false); return false; }
+    collapseBuilding(b, dir, at);
+    return b.state !== 'intact';
+  };
+
   /** 탱크가 건물이나 부서지는 다리의 기둥(`isPier`, decks.js)에 닿은 걸음(원본 resolveTankBuildingCollisions 자리). 작은 건물은 닿자마자 무너지고, 나머지는 밀고 있는 시간만 쌓인다. */
   // 전차가 실제로 나아간 빠르기. 걸음마다 처음 닿은 때의 자리를 견준다(밀어내기 전이다).
   const held = { tick: NaN, x: 0, z: 0, speed: Infinity };
@@ -114,22 +142,7 @@ export function wireCrumble() {
     }
     // 궤도가 헛돌며 민다.
     for (const side of ['vL', 'vR']) if (Math.abs(policy[side]) > 1.4) policy[side] = Math.sign(policy[side]) * 1.4;
-    if (!b.isPier) field.part(b);
-    const was = b.pushed / b.hold;
-    b.pushed += dt;
-    const share = Math.min(1, b.pushed / b.hold);
-    b.shake = Math.max(b.shake, .11 + .2 * share);
-    late.camShake = Math.max(late.camShake, .02 + .05 * share);
-    if (pushed.b !== b) Object.assign(pushed, { b, dust: 0, chips: 0 });
-    const size = Math.min(2.2, Math.sqrt((b.round ?? 40) * b.h / 900));
-    const wide = 4 + Math.min(10, Math.sqrt(wallOf(b)) * .1);
-    pushed.dust += dt * Math.max((16 + 34 * share) * size, wallOf(b) / (wide * wide) * (.35 + .65 * share)); pushed.chips += dt * (24 + 90 * share) * size;
-    shed(b, Math.floor(pushed.dust), Math.floor(pushed.chips), share);
-    pushed.dust %= 1; pushed.chips %= 1;
-    if (share > cracksAt && Math.floor(share * 14) > Math.floor(was * 14)) { const wide = 4 + b.h * share * .5; for (let i = 0; i < 2; i++) split(b, at.x, at.z, b.baseY + 2 + r() * b.h * share * .8, wide); }
-    if (share > leansAt) lean(b, (share - leansAt) / (1 - leansAt));
-    if (field.clock > pushed.sound) { pushed.sound = field.clock + .42; audio.playBuildingChip(); }
-    if (b.pushed >= b.hold) { if (b.isPier) b.fall(); else collapseBuilding(b, dir, at); }
+    wear(b, dt, dir, at, true);
   };
 
   /** 포탄·폭탄이 때린 자리: 벽 조각과 먼지, 금. 옆 건물에 번진 피해는 그 건물의 벽에만 남는다. */
