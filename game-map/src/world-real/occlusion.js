@@ -5,7 +5,7 @@ import { patchMaterial, screenDither } from './lod.js';
 
 const samples = 5, interval = .05;
 const fadeTime = .2, linger = .12, faint = 249, size = 256;
-// 갤럭시의 GPU 는 꼭짓점마다 그림을 읽으면 한 장이 7ms 넘게 길어진다. 옅은 건물이 열두 채까지면 번호를 바로 견주고, 넘을 때만 그림에서 읽는다.
+// 갤럭시의 멈춘 전투에서 꼭짓점마다 그림을 읽으면 한 장이 7ms 넘게 길어졌다. 옅은 건물이 열두 채까지면 번호를 바로 견주고, 넘을 때만 그림에서 읽는다.
 const few = 3;
 const sides = [0, -.5, .5, -1, 1];
 const occluder = /wall|building|facade|roof|tree|trunk|bark|leav|landmark|tower|shop|sign|lamps?|utility poles|civic/i;

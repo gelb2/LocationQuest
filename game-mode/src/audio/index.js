@@ -9,6 +9,9 @@ import { mix, mixChanges, setMute, setVolume, soundLevel } from './mix.js';
 const UNDER_MUSIC = 0.2;
 const BLAST_UNDER_MUSIC = 1;
 const BLAST_PEAK = .4;
+// 주포 발사음과 착탄음은 힘이 250Hz 아래에 몰려 있어 작은 스피커에서 C-RAM 연사의 22% 크기로 났다.
+// 250Hz 위를 따로 뽑아 다른 소리의 압축기를 거치지 않고 낸다.
+const CRACK_HZ = 250, CRACK_DRIVE = 40, CRACK = .75, CRACK_UNDER_MUSIC = .38;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -47,6 +50,7 @@ class GameAudio extends HeavyTankAudio {
   }
 
   get underMusic() { return soundLevel('music') > 0 && Boolean(this.playerPlaying || this.fileBgm || this.bgmOn); }
+  get _crackLevel() { return soundLevel('sfx') * (this.underMusic ? CRACK_UNDER_MUSIC : CRACK); }
   get _effectsActive() { return !this._hidden && this.modeGain !== 0; }
   get _canPlay() { return this._effectsActive && this.ctx?.state === 'running'; }
 
@@ -129,7 +133,7 @@ class GameAudio extends HeavyTankAudio {
     }
     if (!this.outlet) return;
     const { currentTime } = this.ctx;
-    for (const [bus, level] of [[this.outlet, this.underMusic ? UNDER_MUSIC : 1], [this.blast.outlet, this.underMusic ? BLAST_UNDER_MUSIC : 0]]) {
+    for (const [bus, level] of [[this.outlet, this.underMusic ? UNDER_MUSIC : 1], [this.blast.outlet, this.underMusic ? BLAST_UNDER_MUSIC : 0], [this.crack, this._crackLevel]]) {
       const { gain } = bus;
       gain.cancelScheduledValues(currentTime);
       gain.setValueAtTime(gain.value, currentTime);
@@ -148,8 +152,34 @@ class GameAudio extends HeavyTankAudio {
         const sample = i / 1024 - 1, excess = Math.abs(sample) - knee;
         return excess > 0 ? Math.sign(sample) * (knee + headroom * Math.tanh(excess / headroom)) : sample;
       });
+      // 겹친 소리의 합이 1을 넘지 않게 마지막에 한 번 더 부드럽게 제한한다. 곡선은 ±2까지 받는다.
+      this.exit = this.ctx.createGain();
+      this.exit.gain.value = .5;
+      const guard = this.ctx.createWaveShaper();
+      guard.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+        const sample = i / 1024 - 2, excess = Math.abs(sample) - .8;
+        return excess > 0 ? Math.sign(sample) * (.8 + .17 * Math.tanh(excess / .17)) : sample;
+      });
+      this.exit.connect(guard).connect(this.ctx.destination);
+      this.outlet.disconnect(this.ctx.destination);
+      this.outlet.connect(this.exit);
       this.blast.outlet.disconnect(this.ctx.destination);
-      this.blast.outlet.connect(this.blastLimiter).connect(this.ctx.destination);
+      this.blast.outlet.connect(this.blastLimiter).connect(this.exit);
+      this.mainGun = this.ctx.createGain();
+      this.mainGun.connect(this.blast.input);
+      let crack = this.mainGun;
+      for (const q of [.54, 1.31]) {
+        const cut = this.ctx.createBiquadFilter();
+        cut.type = 'highpass'; cut.frequency.value = CRACK_HZ; cut.Q.value = 20 * Math.log10(q);
+        crack = crack.connect(cut);
+      }
+      const drive = this.ctx.createGain(), round = this.ctx.createWaveShaper();
+      drive.gain.value = 0;
+      this.crackDrive = drive.gain;
+      round.curve = Float32Array.from({ length: 4097 }, (_, i) => Math.tanh((i / 2048 - 1) * 4));
+      this.crack = this.ctx.createGain();
+      this.crack.gain.value = 0;
+      crack.connect(drive).connect(round).connect(this.crack).connect(this.exit);
       this.musicBus = this.ctx.createGain();
       this.musicBus.connect(this.ctx.destination);
       // 통화 등으로 화면이 보이는 동안에도 오디오 시계가 멈출 수 있다.
@@ -173,6 +203,7 @@ class GameAudio extends HeavyTankAudio {
     if (this.modeGain !== 0) {
       this.outlet.gain.setTargetAtTime(this.underMusic ? UNDER_MUSIC : 1, now, 0.15);
       this.blast.outlet.gain.setTargetAtTime(this.underMusic ? BLAST_UNDER_MUSIC : 0, now, 0.15);
+      this.crack.gain.setTargetAtTime(this._crackLevel, now, 0.05);
     }
     this.blastToEffects.gain.setTargetAtTime(this.underMusic ? 0 : 1, now, 0.15);
     this.musicBus.gain.value = soundLevel('music');
@@ -196,12 +227,21 @@ class GameAudio extends HeavyTankAudio {
     return !this._canPlay || (!this._forceSynth && this.lib.play(name, opts));
   }
 
-  playCannonBlast(i = 0, at) { if (!this._file('CannonBlast', { at, bus: this.blast?.input })) super.playCannonBlast(i); }
+  /** 첫 0.3초를 세게 내고 빠르게 줄인다. 그대로 두면 꼬리까지 커져 터지는 소리가 이어지는 굉음이 된다. */
+  _crackNow() {
+    if (!this._canPlay || !this.crackDrive) return;
+    const { currentTime } = this.ctx, full = CRACK_DRIVE / 4;
+    this.crackDrive.cancelScheduledValues(currentTime);
+    this.crackDrive.setValueAtTime(full, currentTime);
+    this.crackDrive.setTargetAtTime(full * .06, currentTime + .3, .35);
+  }
+  playCannonBlast(i = 0, at) { this._crackNow(); if (!this._file('CannonBlast', { at, bus: this.mainGun })) super.playCannonBlast(i); }
   playShellWhoosh(delaySec = 0.08, at) { if (!this._file('ShellWhoosh', { at, delay: delaySec })) super.playShellWhoosh(delaySec); }
   playImpactExplosion(intensity = 1.0, at) {
     const weak = intensity < 1.0;
     const gain = clamp(intensity / (weak ? 0.6 : 1.4), 0.5, 1.5);
-    if (!this._file(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', { at, gain, bus: this.blast?.input })) super.playImpactExplosion(intensity);
+    if (!weak) this._crackNow();
+    if (!this._file(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', { at, gain, bus: weak ? this.blast?.input : this.mainGun })) super.playImpactExplosion(intensity);
   }
   playAGLShot(at) { if (!this._file('AGLShot', { at })) super.playAGLShot(); }
   playFlameBurst(at) { if (!this._file('FlameBurst', { at })) super.playFlameBurst(); }

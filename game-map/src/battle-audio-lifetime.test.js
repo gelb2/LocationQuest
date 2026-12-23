@@ -52,7 +52,7 @@ async function setup(t) {
     suspend() { this.state = 'suspended'; }, resume() { this.state = 'running'; },
   });
   Object.assign(audio, {
-    ctx, master: node(), outlet: node(), blast: { outlet: node(), input: node() },
+    ctx, master: node(), outlet: node(), blast: { outlet: node(), input: node() }, crack: node(),
     blastToEffects: node(), musicBus: node(),
   });
   Object.assign(audio.lib, {
@@ -278,6 +278,7 @@ test('탐색과 전투를 열 번 오가도 재생하던 음악과 음량은 유
     audio.fadeMode(false, 1.05);
     assert.equal(audio.outlet.gain.until, ctx.currentTime + 1.05);
     assert.equal(audio.blast.outlet.gain.until, ctx.currentTime + 1.05);
+    assert.equal(audio.crack.gain.until, ctx.currentTime + 1.05);
     tick(1049);
     assert.equal(releases(), i);
     tick(1);
@@ -379,6 +380,7 @@ test('음량이 줄어드는 중에 전투로 바로 돌아와도 이전 종료 
   assert.equal(timers.size, 0);
   assert.equal(audio.outlet.gain.value, 1);
   assert.equal(audio.blast.outlet.gain.value, 0);
+  assert.equal(audio.crack.gain.value, .75);
 });
 
 test('전환 도중 화면을 숨기면 남은 예약과 효과음만 즉시 정리한다', async t => {
