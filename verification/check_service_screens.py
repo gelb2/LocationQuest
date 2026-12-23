@@ -61,7 +61,9 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
         assert call("GET", "/game-map/entry/seoul.webp", binary=True)[0] == 200
         for route in ('/?city=seoul&view=2d', '/?battle=1', '/?light=dusk', '/?clock=13:51', '/?date=12-13'):
             status, linked, _ = call("GET", route)
-            assert status == 200 and 'id="boot-title"' not in linked and 'id="scene"' in linked
+            # The map page keeps the loading screen's markup inside a <template>; only what the page shows tells it from the home.
+            shown = re.sub(r'<template\b.*?</template>', '', linked, flags=re.S)
+            assert status == 200 and 'id="boot-title"' not in shown and 'id="scene"' in shown, (route, status)
         status, draft, _ = call("GET", "/game-mode")
         bundle = re.search(r'src="(/game-mode/assets/[^"]+\.js)"', draft)
         assert status == 200 and bundle and "https://" not in draft, status

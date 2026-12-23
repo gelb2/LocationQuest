@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
+import rules from './battle/argos/rules.json' with { type: 'json' };
 import { createArgos, places, readArgos } from './battle/argos/state.js';
 import { journal } from './battle/argos/journal.js';
 import { seatBubble, slots } from './battle/argos/talk-bubble.js';
@@ -18,10 +20,12 @@ import more from './battle/copy/more/list.json' with { type: 'json' };
 /** 원문만 있는 묶음의 동작을 보는 시험은 더한 문구를 끄고, 끝나면 되돌린다. */
 async function originalsOnly(t) {
   const send = items => loadTickerCopy(undefined, { fetch: async () => ({ ok: true, json: async () => ({ items }) }) });
-  await send(more.map(({ id, situation }) => ({ id, situation, off: true })));
+  // 길이 없는 이 시험에서는 진행률 뉴스가 적은 초에 나와 이름 부름을 늘리므로 함께 끈다.
+  await send([...more, ...progressNews.map(({ id }) => ({ id, situation: id }))].map(({ id, situation }) => ({ id, situation, off: true })));
   t.after(() => send([]));
 }
 
+const progressNews = rules.news.filter(item => item.atProgress !== undefined);
 const copy = argosCopy(), { radio, combat, visits, replies: nameReplies } = copy;
 const [washington, toronto] = ['NEWS_INTRO_WASHINGTON', 'NEWS_CBC_NORTH_AMERICA'].map(id => radio[id]);
 const lay = lines => layTalk(lines, copy.who);
@@ -171,13 +175,16 @@ test('뉴스 발생 시각, 550ms 깨짐, CBC 뒤 끼어들기', () => {
 });
 
 test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 차례대로 답한다', () => {
-  const f = fixture(), { argos } = f, intro = washington;
+  // 길이 없는 전투라 진행률 뉴스는 들은 것으로 둔다.
+  const prior = fixture();
+  prior.storage.setItem('lq:argos', JSON.stringify({ version: 1, heard: progressNews.map(item => item.id) }));
+  const f = fixture({ storage: prior.storage }), { argos } = f, intro = washington;
   const recovery = 8000 + Math.floor(intro.text.length * 19 * .55) + 550;
   f.until(recovery - 20);
   assert.equal(argos.state.nameCalls, 0);
   f.until(recovery + 20);
   assert.equal(argos.state.nameCalls, 1);
-  assert.ok(readArgos(f.storage).heard.has('NEWS_INTRO_WASHINGTON'));
+  assert.ok(readArgos(prior.storage).heard.has('NEWS_INTRO_WASHINGTON'));
   f.until(22000);
   assert.equal(argos.state.nameCalls, 1);
   argos.district('도봉구');
@@ -193,7 +200,22 @@ test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 �
   assert.ok(f.lines.every(line => !line.includes('감청') && !line.includes(nameReplies[0])));
 });
 
-test('다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한다', () => {
+test('스무 줄은 원문 그대로이고 네 언어의 길이가 같으며, 스무 번을 넘게 불러도 마지막 줄에 머문다', async () => {
+  const source = readFileSync(new URL('./battle/argos/original/argos-replies-20.txt', import.meta.url), 'utf8');
+  const expected = new Function('own', `return [${source}]`)(text => text);
+  for (const tongue of ['ko', 'en', 'ja', 'de']) {
+    const { argos } = await import(`./battle/copy/${tongue}.js`);
+    assert.equal(argos.replies.length, 20, tongue);
+    if (tongue === 'ko') assert.deepEqual(argos.replies, expected);
+  }
+  const prior = fixture();
+  prior.storage.setItem('lq:argos', JSON.stringify({ version: 1, nameCalls: 40 }));
+  const f = fixture({ storage: prior.storage });
+  f.until(24000);
+  assert.deepEqual(f.answered(), [nameReplies[19]]);
+});
+
+test('다음 전투에서 여섯째 답과 일곱째 답을 이어 쓴다', () => {
   const prior = fixture();
   prior.storage.setItem('lq:argos', JSON.stringify({ version: 1, nameCalls: 5 }));
   const f = fixture({ storage: prior.storage });
@@ -204,7 +226,7 @@ test('다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한�
   next.argos.district('도봉구');
   next.until(45000);
   assert.equal(readArgos(prior.storage).nameCalls, 7);
-  assert.equal(next.answered().filter(line => line === nameReplies[5]).length, 1);
+  assert.equal(next.answered().filter(line => line === nameReplies[6]).length, 1);
   assert.equal(readArgos(prior.storage, true).nameCalls, 0);
 });
 
@@ -253,7 +275,7 @@ test('원문만 있으면 다섯 번 모두 대답한 뒤 이어서와 복구는
   restarted.book.flush();
   const replies = restarted.answered();
   assert.ok(replies.length >= 2);
-  assert.ok(replies.every(line => line === nameReplies[5]));
+  assert.deepEqual(replies, replies.map((_, i) => nameReplies[Math.min(5 + i, nameReplies.length - 1)]));
   assert.equal(readArgos(storage).nameCalls, 5 + replies.length);
   assert.equal(restarted.book.latest('news').filter(line => line.includes('워싱턴')).length, 2);
 });
@@ -403,8 +425,9 @@ test('장소 무전은 말풍선 차례를 따라 나오고, 말풍선 없는 �
   assert.equal(f.transmissions.filter(([, channel]) => channel === second.channel).length, 1);
 });
 
-test('전투 무전 간격, 예외, 끊기는 원문과 잡음', () => {
-  const f = fixture(), { argos } = f;
+test('전투 무전 간격, 예외, 끊기는 원문과 잡음', async t => {
+  await originalsOnly(t);
+  const f = quiet(), { argos } = f;
   argos.combat('FIRST_ENGAGEMENT');
   f.until(0);
   argos.combat('BUILDING_COLLAPSE');
@@ -413,9 +436,13 @@ test('전투 무전 간격, 예외, 끊기는 원문과 잡음', () => {
   assert.equal(f.transmissions.length, 2);
   assert.deepEqual(f.effects.map(([, text, effect]) => [text, effect]), [[combat.MAIN_GUN_ELEVATE[0][1], 'noise']]);
   argos.combat('FIRST_ENGAGEMENT');
-  f.until(18000);
+  f.until(19000);
   argos.combat('BUILDING_COLLAPSE');
   f.until(20000);
+  assert.equal(f.transmissions.length, 2, '20초 안의 일반 무전은 지나간다');
+  f.until(21000);
+  argos.combat('BUILDING_COLLAPSE');
+  f.until(23000);
   assert.equal(f.transmissions.filter(([, channel]) => channel === combat.FIRST_ENGAGEMENT[0][0]).length, 1);
   assert.deepEqual(f.transmissions.at(-1)?.[1], combat.BUILDING_COLLAPSE[0][0]);
 });

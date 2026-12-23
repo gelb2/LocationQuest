@@ -51,12 +51,22 @@ try {
     await page.locator('.place-name').tap();
     const sound = page.locator('.place-sound');
     await sound.waitFor({ state: 'visible' });
-    for (const [width, expected] of [[390, 44], [400, 44], [401, 48], [390, 44]]) {
-      await page.setViewportSize({ width, height: 844 });
-      const css = await page.locator('.bar .sound').evaluate(button => getComputedStyle(button).width);
-      assert.equal(css, expected + 'px', name + ' sound button CSS at ' + width);
+    // 터치 기기는 늘 가로 화면이다. 400px 분기는 눕힌 창의 폭으로 양쪽을 보고, 세로로 든 390×844 는
+    // 돌린 844px 화면의 값이어야 한다. 돌린 화면에서는 창에서 잰 폭과 높이가 뒤바뀐다.
+    for (const [width, height, expected] of [[390, 300, 44], [400, 300, 44], [401, 300, 48], [390, 300, 44], [390, 844, 48]]) {
+      await page.setViewportSize({ width, height });
+      // WebKit 은 숨은 줄의 컨테이너 질의를 창 크기가 바뀌어도 다시 계산하지 않아, 값을 읽는 동안만 줄을 편다.
+      const css = await page.locator('.bar .sound').evaluate(button => {
+        const bar = button.closest('.bar'), was = bar.style.display;
+        bar.style.display = 'flex';
+        const { width } = getComputedStyle(button);
+        bar.style.display = was;
+        return width;
+      });
+      assert.equal(css, expected + 'px', name + ' sound button CSS at ' + width + '×' + height);
       const rect = await sound.boundingBox();
-      assert.ok(rect && rect.width >= 56 && rect.height >= 44, name + ' sound button target at ' + width);
+      const [across, down] = height > width ? [rect?.height, rect?.width] : [rect?.width, rect?.height];
+      assert.ok(across >= 56 && down >= 44, name + ' sound button target at ' + width + '×' + height);
     }
     await sound.tap();
     const dialog = page.locator('#map-sound[open]');

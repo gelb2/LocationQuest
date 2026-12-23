@@ -56,6 +56,12 @@ const places = [
   ['han_river_park', 'RADIO_RIVER_CROSSING', ko.places.han_river_park],
   ['sinchon_yonsei_univ', 'NEWS_EUROPE_HAMBURG', ko.places.sinchon_yonsei_univ],
   ['itaewon', 'NEWS_EAST_SEA_GANGWON', ko.places.itaewon],
+  ['gangnam_teheran', 'RADIO_GANGNAM_TEHERAN', ko.places.gangnam_teheran],
+  ['anam_korea_univ', 'RADIO_ANAM_UNIV', ko.places.anam_korea_univ],
+  ['samcheong_dong', 'RADIO_SAMCHEONG_CHEONGWADAE', ko.places.samcheong_dong],
+  ['seongsu_dong', 'RADIO_SEONGSU_SNS_BREACH', ko.places.seongsu_dong],
+  ['magok_district', 'RADIO_MAGOK_RD', ko.places.magok_district],
+  ['hoegi_kyunghee_univ', 'RADIO_HOEGI_STALL', ko.places.hoegi_kyunghee_univ],
 ];
 /** 말풍선 한 벌에만 있는 장. */
 const own = lines => pages(lines).find(text => !text.includes('[파일 끝]') && text.length > 20);
@@ -75,9 +81,14 @@ for (const [id, situation, lines] of places) {
       // 앞선 장소 기록이 밀려 있고 말풍선 없는 단계 방송이 차례에 있어도 짝은 같이 열린다.
       f.until(100_000);
       f.argos.district('도봉구');
-      f.place('magok_district', 'enter');
+      f.place(id === 'magok_district' ? 'anam_korea_univ' : 'magok_district', 'enter');
       f.place(id);
       f.until(400_000);
+      // 문구가 하나뿐인 무전은 한 작전에 한 번이다. 다음 전투에는 말풍선만 나온다.
+      if (!fresh && said(situation).length === 1) {
+        assert.equal(f.ticker(situation).length, 0, round + ' 무전');
+        continue;
+      }
       together(f, situation, lines, round);
       assert.equal(f.ticker(situation).length, f.bubble(own(lines)).length, round + ' 한쪽만 나오지 않는다');
     }
@@ -112,6 +123,9 @@ test('신림동 최종 기록과 무전이 함께 열린다', () => {
 test('이동 중에 떠오른 캐시 기록과 사이버사령부 무전이 함께 열린다', () => {
   const storage = store();
   for (const fresh of [true, false]) {
+    // 연 기억 기록만 비워, 두 번째에도 같은 캐시를 다시 연다.
+    const saved = JSON.parse(storage.getItem('lq:argos') ?? 'null');
+    if (saved) storage.setItem('lq:argos', JSON.stringify({ ...saved, recalled: [] }));
     const f = battle(storage, fresh);
     // 무작위 값 0이면 기억은 차례대로 나오고 넷째가 vygotsky 캐시다.
     for (let i = 1; i <= 4; i++) {
