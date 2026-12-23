@@ -1,4 +1,4 @@
-// 편집표. 배경음악은 영상에 넣지 않고 상영 페이지(show.mjs)가 유튜브 플레이어로 함께 튼다. 글은 게임의 한국어 판(game-map/src/battle/copy/ko.js)에서 그대로 가져온다.
+// 편집표. 배경음악은 상영 페이지(show.mjs)가 유튜브 플레이어로 함께 틀거나 score.mjs 가 곡 파일을 얹는다. 글은 게임의 한국어 판(game-map/src/battle/copy/ko.js)에서 그대로 가져온다.
 import { argos } from '../../src/battle/copy/ko.js';
 
 export const fps = 24;

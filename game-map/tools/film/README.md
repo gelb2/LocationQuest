@@ -17,13 +17,24 @@ node game-map/tools/film/cut.mjs .local-data/film/shots .local-data/film/titles 
 
 `shoot.mjs`에 `--still 3,20,38 --samples 6`을 주면 고른 장만 그림 파일로 남긴다. 구도를 볼 때 쓴다.
 
+## 음악을 넣은 파일
+
+인터넷 없이 틀 파일은 효과음에 곡을 얹어 만든다. 곡 파일은 깃에 넣지 않고 경로로 준다.
+
+```sh
+node game-map/tools/film/score.mjs .local-data/film/mix.wav <곡 파일> .local-data/film/score.wav
+node game-map/tools/film/cut.mjs .local-data/film/shots .local-data/film/titles .local-data/film/score.wav <출력.mp4>
+```
+
+곡은 63초부터 영상 첫 장에 맞고, 크기는 상영 페이지의 음악 55·효과음 100과 같다. 폭발 때 음악을 줄이지 않는다. 포성이 음악에 묻히면 `--effects`로 효과음을 키운다. 검은 화면에서 곡이 서서히 사라진다. 최고점은 -1 dBTP 아래다. [곡 얹기](score.mjs)
+
 ## 상영
 
 ```sh
 node game-map/tools/film/show.mjs argos-v3.mp4
 ```
 
-`http://localhost:4245/`에 [상영 페이지](show.html)가 열린다. 재생 단추 하나가 영상과 유튜브의 Machinery Force를 함께 시작하고 멈춘다. 곡이 실제로 흐르기 시작한 뒤에 영상이 따라 시작한다. 곡은 1분 3초(63초)부터 튼다. 곡 길이는 292초라 영상이 끝날 때까지 이어진다. 곡의 시작 지점(초), 음악 크기, 효과음 크기는 페이지에서 고치고 그 브라우저에 남는다. 창 없는 자동화 브라우저에서는 곡이 60초에서 멈추므로, 페이지의 자동 시험은 곡 시작을 그 앞으로 옮겨서 한다. 곡은 [게임의 음악 목록](../../../game-mode/src/ui/music-tracks.json)에 있는 것이고, mp4에는 효과음과 환경음만 들어 있다.
+`http://localhost:4245/`에 [상영 페이지](show.html)가 열린다. 재생 단추 하나가 영상과 유튜브의 Machinery Force를 함께 시작하고 멈춘다. 곡이 실제로 흐르기 시작한 뒤에 영상이 따라 시작한다. 곡은 1분 3초(63초)부터 튼다. 곡 길이는 292초라 영상이 끝날 때까지 이어진다. 곡의 시작 지점(초), 음악 크기, 효과음 크기는 페이지에서 고치고 그 브라우저에 남는다. 창 없는 자동화 브라우저에서는 곡이 60초에서 멈추므로, 페이지의 자동 시험은 곡 시작을 그 앞으로 옮겨서 한다. 곡은 [게임의 음악 목록](../../../game-mode/src/ui/music-tracks.json)에 있는 것이고, 이 페이지로 트는 mp4에는 효과음과 환경음만 들어 있다.
 
 ## 그리는 방식
 
