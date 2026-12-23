@@ -5,6 +5,7 @@ import tracks from './music-tracks.json' with { type: 'json' };
 import { mix, mixChanges, soundLevel } from '../audio/mix.js';
 import { musicErrorRecovery } from './music-recovery.mjs';
 import './music-player.css';
+import { icon as battleIcon } from '../../../game-map/src/battle/icons.js';
 import { boxOf, screenHeight, screenWidth } from '../landscape.js';
 
 const HOST = 'https://www.youtube.com', PLACE = 'lq-music-position', TRACK = 'lq-music-track', OPEN = 'lq-music-open', MODE = 'lq-music-mode';
@@ -29,7 +30,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   // 지도는 탐색과 전투가 한 페이지다. 상자는 처음부터 두고 지금 화면에 따라 자리와 저장 위치를 고른다(액자를 옮기면 곡이 끊긴다).
   const inBattle = () => Boolean(space) && document.body.hasAttribute('data-battle');
   const placeKey = () => inBattle() ? 'lq-battle-music-position' : PLACE;
-  key.type = 'button'; key.className = 'music-key'; key.textContent = '♪'; key.setAttribute('aria-label', '음악 플레이어');
+  key.type = 'button'; key.className = 'music-key'; key.innerHTML = '<span aria-hidden="true">♪</span>' + battleIcon('music'); key.dataset.sayLabel = '음악 플레이어'; key.setAttribute('aria-label', '음악 플레이어');
   dock.className = 'music-player'; dock.setAttribute('aria-label', '음악 플레이어');
   dock.innerHTML = `
     <div class="music-heading">

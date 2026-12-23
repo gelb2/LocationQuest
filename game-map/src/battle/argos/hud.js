@@ -3,6 +3,7 @@ import { talkBubble } from './talk-bubble.js';
 import { say } from '../copy/index.js';
 import { argosCopy } from '../copy/argos.js';
 import { tickerLetters } from '../copy/ticker.js';
+import { iconNode } from '../icons.js';
 import './hud.css';
 
 const byId = id => document.getElementById(id);
@@ -105,7 +106,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
   shortcut.id = 'battle-records';
   describe(shortcut, '열람 기록');
   shortcut.setAttribute('aria-keyshortcuts', 'H');
-  shortcut.append(node('kbd', 'H'), label('b', '기록'));
+  shortcut.append(iconNode('records'), node('kbd', 'H'), label('b', '기록'));
   shortcut.addEventListener('click', open);
   byId('battle-hints').append(shortcut);
   signal.addEventListener('abort', () => { archive.remove(); shortcut.remove(); }, { once: true });

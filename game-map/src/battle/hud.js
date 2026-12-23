@@ -2,8 +2,11 @@
 import page from '../../../game-mode/index.html?raw';
 import { restoreHints } from './hints.js';
 import { relabel } from './copy/index.js';
+import { icon, openIcons } from './icons.js';
+import { padState } from './touch-pad.js';
 import '../../../game-mode/style.css';
 import './battle.css';
+import './touch-icons.css';
 
 /** 지도의 보안 정책은 문서 안의 style 속성을 막는다. 속성을 떼고 같은 값을 스크립트로 적는다. */
 export function ownStyles(root) {
@@ -20,7 +23,7 @@ const display = `
       <span class="battle-scan" data-say="· 스캔 중" hidden></span>
       <span class="battle-next" hidden><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="battle-goal"></span><span class="battle-range"></span></span><span class="battle-final" hidden></span>
     </span></div>
-    <div id="battle-hints"><button type="button" id="battle-pause"><kbd>ESC</kbd><b data-say="멈춤"></b></button><span id="battle-hint-command" data-hint="command"><kbd>TAB</kbd> <b data-say="명령 열기"></b></span><span id="battle-hint-target" data-hint="target"><kbd>R</kbd> <b data-say="표적 전환"></b></span></div>
+    <div id="battle-hints"><button type="button" id="battle-pause" data-say-label="멈춤"><kbd>ESC</kbd>${icon('pause')}${icon('resume')}<b data-say="멈춤"></b></button><span id="battle-hint-command" data-hint="command"><kbd>TAB</kbd> <b data-say="명령 열기"></b></span><span id="battle-hint-target" data-hint="target"><kbd>R</kbd> <b data-say="표적 전환"></b></span></div>
     <div id="battle-ammo">
       <div id="battle-main" data-say-label="주포 장전">${slots(3)}<kbd>SPACE</kbd></div>
       <div id="battle-pod" data-say-label="미사일 장전">${slots(4)}<kbd>Q</kbd></div>
@@ -36,6 +39,7 @@ export function openHud(canvas, city) {
   ownStyles(hud);
   restoreHints(hud);
   document.body.append(hud);
+  openIcons();
   relabel();
   document.body.dataset.battleSetup = '';
   canvas.id = 'gl';
@@ -59,8 +63,7 @@ export function openHud(canvas, city) {
 
 export function ammoDisplay(barrels, late) {
   const main = document.querySelectorAll('#battle-main b'), pod = document.querySelectorAll('#battle-pod b');
-  const missiles = document.getElementById('battle-missiles');
-  let count = -1;
+  const pad = padState();
   const shown = new Int8Array(7).fill(-1);
   function fill(cell, index, percent) {
     if (shown[index] === percent) return;
@@ -69,8 +72,7 @@ export function ammoDisplay(barrels, late) {
   }
   return () => {
     for (let i = 0; i < main.length; i++) fill(main[i], i, Math.round(100 * (1 - barrels[i].recoil)));
-    const ready = Math.floor(late.podMissileGauge + 1e-6);
-    if (count !== ready) missiles.textContent = count = ready;
+    pad(barrels, Math.floor(late.podMissileGauge + 1e-6));
     for (let i = 0; i < pod.length; i++) fill(pod[i], i + main.length, Math.round(100 * Math.max(0, Math.min(1, late.podMissileGauge - i))));
   };
 }

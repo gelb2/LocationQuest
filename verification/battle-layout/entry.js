@@ -16,10 +16,13 @@ import { argosHud, mountArchive } from '@repo/game-map/src/battle/argos/hud.js';
 import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
 import { openBreach, strikes } from '@repo/game-map/src/battle/breach.js';
 import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
+import { WEAPON_CATALOG } from '@repo/game-mode/src/weapons/catalog.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
 import { say, speak } from '@repo/game-map/src/battle/copy/index.js';
 import { argosCopy } from '@repo/game-map/src/battle/copy/argos.js';
 
+const pads = import.meta.glob('@repo/game-map/src/battle/touch-pad.js', { eager: true });
+const drawn = import.meta.glob('@repo/game-map/src/battle/icons.js', { eager: true });
 const panels = import.meta.glob('@repo/game-map/src/battle/panels.js', { eager: true });
 const $ = selector => document.querySelector(selector);
 const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -54,9 +57,10 @@ window.mount = async ({ safe, lang }) => {
   const pad = document.createElement('div');
   pad.id = 'touch-ui';
   pad.innerHTML = `<div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div><div id="fire-pad">${
-    ['main', 'pod', 'target', 'command'].map(key => template.match(new RegExp(`<button[^>]*data-touch="${key}"[^>]*>.*?</button>`))[0]
+    Object.values(pads)[0]?.touchPad ?? ['main', 'pod', 'target', 'command'].map(key => template.match(new RegExp(`<button[^>]*data-touch="${key}"[^>]*>.*?</button>`))[0]
       .replace(/\$\{[^}]*\}/, '<span id="battle-missiles">3</span>')).join('')}</div>`;
   body.append(pad);
+  Object.values(pads)[0]?.padState()([{ recoil: 0 }, { recoil: 0 }, { recoil: 0 }], 3);
   hud.show();
   $('#overlay').hidden = true;
   bar.setMode(true);
@@ -65,8 +69,9 @@ window.mount = async ({ safe, lang }) => {
   mountArchive({ state: { chapters: new Set([1]), reading: { chapter: 1, offset: 0 } }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
   const noop = () => {};
   mountCommand({ records: { confirm: noop }, driveLocked: () => false, lockDrive: noop, navigation: { stops: [{ name: '신림동' }] } },
-    { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, weaponTargetModes: {}, ROE_META: {} }, noop, noop,
-    { presets: [], set: noop, open: noop, plans: [{ id: 'a', label: '신림동' }], activePlan: 'a', follow: noop }, () => $('#battle-records').click());
+    { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, weaponTargetModes: Object.fromEntries(Object.values(WEAPON_CATALOG).map(({ id }, i) => [id, ['both', 'ground', 'air'][i % 3]])),
+      ROE_META: { both: { label: '양용' }, ground: { label: '지상' }, air: { label: '공중' } } }, noop, noop,
+    { presets: [], set: noop, open: noop, plans: [{ id: 'a', label: '신림동' }], activePlan: 'a', follow: noop }, () => $('#battle-records').click(), noop);
   // 네 단추가 모두 끼워진 화면을 잰다. 하나만 끼운 지금 화면은 그 부분이다.
   const field = { stats: { breachUsed: {}, breachKills: {} } }, breach = openBreach({ field });
   for (const { name } of strikes) breach.install(name, { run() {}, left: () => 0 });
@@ -76,7 +81,8 @@ window.mount = async ({ safe, lang }) => {
   strikeHud.draw();
   await speak(lang);
   $('#mode-switch').hidden = false;
-  $('#mode-switch').textContent = say('서울 탐색');
+  const picture = Object.values(drawn)[0]?.icon('explore') ?? '';
+  $('#mode-switch').innerHTML = `${picture}<span>${say('서울 탐색')}</span>`;
   $('#battle-map').innerHTML = '<button type="button"></button>';
   // 게임처럼 정사각 칸을 채운다.
   $('#battle-cam').append(Object.assign(document.createElement('div'), { textContent: ' ' }));
@@ -144,10 +150,11 @@ window.rects = () => {
     for (const cell of document.querySelectorAll('.command-cell')) add('menu-' + cell.dataset.direction, cell);
     add('menu-sound', $('.command-sound'));
     add('menu-language', $('.command-language'));
+    add('menu-armory', $('.command-armory'));
   }
   // 눌러야 하는 것의 크기와 판 안의 넘침.
   const small = [], clipped = [];
-  for (const element of document.querySelectorAll('.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, #mode-switch, #argos-archive header :is(button, select)')) {
+  for (const element of document.querySelectorAll('.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, .command-armory, #mode-switch, #argos-archive header :is(button, select)')) {
     if (!shown(element)) continue;
     const box = element.getBoundingClientRect();
     if (box.width < 43.5 || box.height < 43.5) small.push(`${element.className || element.id || element.dataset.touch} ${Math.round(box.width)}×${Math.round(box.height)}`);

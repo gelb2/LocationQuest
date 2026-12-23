@@ -10,7 +10,7 @@ export const ui = {
   '· 스캔 중': '· Scan läuft', '최종 {NAME}': 'Endziel {NAME}', '자율 기동': 'AUTONOMER BETRIEB', '외부 조종 감지': 'FREMDSTEUERUNG ERKANNT',
   '호위전차 투입': 'Begleitpanzer', '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes',
   '멈춤': 'Pause', '계속': 'Weiter', '명령 열기': 'Befehle', '표적 전환': 'Nächstes Ziel', '기록': 'Archiv', '주포 장전': 'Hauptgeschütz lädt', '미사일 장전': 'Raketen laden',
-  '표적': 'Ziel', '명령': 'Befehl', '미사일': 'Rakete', '주포': 'Geschütz', '소리': 'Ton',
+  '표적': 'Ziel', '명령': 'Befehl', '미사일': 'Rakete', '주포': 'Geschütz', '음악 플레이어': 'Musikplayer', '소리': 'Ton',
   '목적지': 'Ziel', '큰 지도': 'Große Karte', '사격': 'Feuer', '전부': 'Alle', '지상': 'Boden', '공중': 'Luft', '무기별': 'Je Waffe', '양용': 'Beide',
   '조종': 'Steuerung', '직접': 'Manuell', '자동': 'Automatik', '도시 복구': 'Stadt reparieren', '열람 기록': 'Archiv', '시점': 'Kamera', '초고도': 'Hoch', '전면': 'Front', '포수': 'Richtschütze',
   '3연장 주포': 'Drillingsgeschütz', '미사일포드': 'Raketenbehälter', '카쉬탄 CIWS': 'Kaschtan CIWS', 'C-RAM 발칸': 'C-RAM Vulcan', '중기관총': 'Schweres MG', '유탄발사기': 'Granatwerfer', '화염방사기': 'Flammenwerfer',
