@@ -13,7 +13,12 @@ self.onmessage = ({ data: { spec, sizes, compress } }) => {
     return { attributes, index };
   }
   try {
-    const make = (size = 1) => new OffscreenCanvas(size, size);
+    // 그림은 여러 번 읽는다. GPU에 둔 그림판은 읽을 때마다 되받느라 갤럭시에서 유닛 하나에 8초가 걸렸다.
+    const make = (size = 1) => {
+      const canvas = new OffscreenCanvas(size, size);
+      canvas.getContext('2d', { willReadFrequently: true });
+      return canvas;
+    };
     const { art, sheet, yard } = paintModel(spec, sizes, make);
     const images = {};
     for (const [name, canvas] of Object.entries(art)) {
