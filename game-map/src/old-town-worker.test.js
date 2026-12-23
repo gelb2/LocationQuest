@@ -51,14 +51,15 @@ for (const owned of [true, false]) test((owned ? '전투' : '탐색') + '의 한
   const buffers = shapeBuffers(packed);
   const sent = structuredClone(packed, { transfer: buffers });
   assert.ok(buffers.length > 0 && buffers.every(buffer => buffer.byteLength === 0));
-  assert.deepEqual(sent.town.map(s => s.key), ['hallRoof', 'hallRoof', 'hallTimber', 'fortress']);
+  assert.deepEqual(sent.town.map(s => s.key), ['hallRoof', 'hallTimber', 'hallRoof', 'hallTimber', 'hallRoof', 'fortress']);
   assert.equal(sent.town.length, original.children.length);
   assert.equal(fallback.children.length, original.children.length);
   for (const [index, shell] of sent.town.entries()) {
     const material = shell.key === 'hallTimber' ? timberMaterial() : mats[shell.key];
     checkMesh(meshFromShell(shell, material), original.children[index]);
     checkMesh(fallback.children[index], original.children[index]);
-    if (owned && shell.name !== 'Fortress wall') assert.deepEqual(shell.owners.map(([id]) => id), ['home', 'yard']);
+    // 320m 구역마다 따로 묶는다. 뒤의 둘은 성벽의 지붕과 몸이다.
+    if (owned) assert.deepEqual(shell.owners.map(([id]) => id), [['home'], ['home'], ['yard'], ['yard'], [], []][index]);
     if (!owned) assert.equal(shell.owners, undefined);
   }
 });

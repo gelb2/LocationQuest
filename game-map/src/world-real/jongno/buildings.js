@@ -89,18 +89,17 @@ export function buildingPlans(local, ground, records, holds) {
   });
 }
 
-/** All named buildings of a tile in one geometry and one draw, with the shared parts material. */
+/** Each named building in its own geometry, with the shared parts material: one out of sight is not drawn. */
 export function* jongnoBuildingSteps(group, plans, ground, material) {
-  const parts = Parts.streamed();
   for (const plan of plans) {
-    const spec = buildings[plan.name];
+    const spec = buildings[plan.name], parts = Parts.streamed();
     yield;
     spec.draw(parts, { rings: plan.rings, floor: plan.floor, top: plan.floor + spec.height, ground, spec });
+    const mesh = new THREE.Mesh(parts.build(), material);
+    mesh.name = 'Jongno named buildings';
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
   }
-  const mesh = new THREE.Mesh(parts.build(), material);
-  mesh.name = 'Jongno named buildings';
-  mesh.castShadow = mesh.receiveShadow = true;
-  group.add(mesh);
 }
 
 export { flat, glass, grid, metal, stone };

@@ -1423,6 +1423,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const kind = shaderKind(mesh);
       return !once.has(kind) && once.add(kind);
     });
+    // 완료를 알려 주지 않는 GPU(갤럭시의 Xclipse)에서 compileAsync는 준비된 재질도 10ms씩 기다린다. 이어지는 draw가 어차피 끝을 기다린다.
+    const tells = renderer.extensions?.has('KHR_parallel_shader_compile') !== false;
     function compile(mesh) {
       if (stopped()) return;
       const before = renderer.getRenderTarget(), children = mesh.children;
@@ -1430,7 +1432,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         // 아래 메쉬도 목록에 있다. 부모를 준비할 때 자식 전체를 다시 엮지 않는다.
         mesh.children = noChildren;
         renderer.setRenderTarget(output);
-        return renderer.compileAsync(mesh, camera, view);
+        return tells ? renderer.compileAsync(mesh, camera, view) : void renderer.compile(mesh, camera, view);
       } finally {
         renderer.setRenderTarget(before);
         mesh.children = children;

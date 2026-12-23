@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fetchChecked } from './mapped/load-scene.js';
-import { GraphicsLost, lostFile, mayReopen, openFailure, reopened, shouldReload } from './mapped/open-failure.js';
+import { GraphicsLost, cameClosed, leaveClosed, lostFile, mayReopen, openFailure, reopened, shouldReload } from './mapped/open-failure.js';
 import { letLostGo } from './webgl-resources.js';
 
 const pageOf = src => ({ querySelector: () => src && { getAttribute: () => src } });
@@ -55,4 +55,15 @@ test('끊긴 그래픽을 되살려 달라고 하지 않는다', () => {
   canvas.dispatchEvent(event);
   assert.equal(event.defaultPrevented, false);
   assert.equal(told, 1);
+});
+
+test('끊긴 지도의 안내는 새로 연 화면에서 한 번만 띄운다', () => {
+  const kept = new Map(), store = () => ({ getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key) });
+  assert.equal(cameClosed(store), false);
+  assert.equal(leaveClosed(store), true);
+  assert.equal(cameClosed(store), true);
+  assert.equal(cameClosed(store), false);
+  const blocked = () => { throw new Error('막힘'); };
+  assert.equal(leaveClosed(blocked), false);
+  assert.equal(cameClosed(blocked), false);
 });

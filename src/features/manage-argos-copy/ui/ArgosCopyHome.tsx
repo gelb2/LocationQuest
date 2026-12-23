@@ -99,10 +99,10 @@ function Editor({ row, onDone, onClose }: { row: ListedItem | null; onDone: (mes
   const [message, setMessage] = useState('')
   const [wrong, setWrong] = useState<string[]>([])
   const at = situationOf(draft.situation)
-  const washington = draft.situation === 'NEWS_INTRO_WASHINGTON' && (row?.isDefault ?? false)
+  const washington = draft.situation === 'NEWS_INTRO_WASHINGTON' && (row?.isDefault ?? false) && draft.source === 'original'
   const set = (patch: Partial<Draft>) => setDraft(value => ({ ...value, ...patch }))
-  // 초를 정하는 것은 저장소의 뉴스 셋과 시각을 정해 더하는 뉴스뿐이다.
-  const timedAt = draft.situation === 'atSec' || (at?.mode === 'timed' && (row?.isDefault ?? false))
+  // 초를 정하는 것은 원문 뉴스 셋과 시각을 정해 더하는 뉴스뿐이다.
+  const timedAt = draft.situation === 'atSec' || (at?.mode === 'timed' && row !== null && row.item.atSec !== null)
   const setSaid = (lang: Lang, name: 'channel' | 'text' | 'glitch', value: string) =>
     setDraft(current => ({ ...current, text: { ...current.text, [lang]: { ...current.text[lang], [name]: value } } }))
 

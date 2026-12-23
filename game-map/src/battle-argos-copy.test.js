@@ -9,6 +9,7 @@ import { argos as en } from './battle/copy/en.js';
 import { argos as ja } from './battle/copy/ja.js';
 import { argos as de } from './battle/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
+import more from './battle/copy/more/list.json' with { type: 'json' };
 import {
   applyRow, csvColumns, fullItem, limits, parseUpload, publishedEntry, situationOf, situations, storedContent, toCsv, uploadRow,
 } from '../../src/shared/argos-copy/contract.mjs';
@@ -19,6 +20,10 @@ const packs = { ko, en, ja, de };
 const fallback = id => defaults.find(item => item.id === id);
 const answer = items => async () => ({ ok: true, json: async () => ({ v: 1, revision: 1, items }) });
 const sendCopy = items => loadTickerCopy(undefined, { fetch: answer(items) });
+/** 저장소에 더한 문구를 끄고 시험하는 상황만 본다. */
+const noMore = more.map(({ id, situation }) => ({ id, situation, off: true }));
+const sendOnly = items => sendCopy([...noMore, ...items]);
+const named = /아르고스|アルゴス|\bargos\b/i;
 /** 올리기 형식의 새 문구를 검사해 게임에 내보내는 줄로 바꾼다. 서버와 같은 순서다. */
 function added(id, situation, more = {}) {
   const row = { id, situation, channel: { ko: '채널' }, text: { ko: id + ' 본문' }, ...more };
@@ -170,7 +175,8 @@ test('받지 못했거나 모양이 틀리면 저장소 문구로 열고, 모르
 test('네 언어에서 고친 칸을 합치고, 더한 문구는 채널과 본문이 있는 언어에만 나온다', () => {
   const change = edited('STAGE_1', { text: { ja: '直した本文' } });
   const extra = added('c-two', 'STAGE_1', { channel: { ko: '한', en: 'EN' }, text: { ko: '본문', en: 'Body' } });
-  const [first, second] = tickerPlan(readTickerCopy({ items: [change, extra] })).queued.get('STAGE_1');
+  const list = tickerPlan(readTickerCopy({ items: [change, extra] })).queued.get('STAGE_1');
+  const first = list[0], second = list.find(entry => entry.id === 'c-two');
   for (const [lang, pack] of Object.entries(packs)) {
     const said = wordsFor(first, pack, lang);
     assert.equal(said.channel, pack.radio.STAGE_1.channel, lang);
@@ -180,7 +186,8 @@ test('네 언어에서 고친 칸을 합치고, 더한 문구는 채널과 본�
   for (const { trigger } of rules.combat) {
     const list = tickerPlan([]).pools.get(trigger).list;
     for (const [lang, pack] of Object.entries(packs)) {
-      assert.deepEqual(list.map(entry => wordsFor(entry, pack, lang).text), pack.combat[trigger].map(line => line[1]), `${lang} ${trigger}`);
+      const repo = more.filter(item => item.situation === trigger).map(item => pack.radio[item.id].text);
+      assert.deepEqual(list.map(entry => wordsFor(entry, pack, lang).text), [...pack.combat[trigger].map(line => line[1]), ...repo], `${lang} ${trigger}`);
     }
   }
 });
@@ -194,52 +201,174 @@ test('더한 문구가 없으면 방송 차례와 시간이 그대로다', async
   assert.deepEqual(f.shown.map(item => item.at), [8000, 45000, 95000]);
 });
 
-test('한 상황의 묶음은 원래 문구부터 22초 간격으로 한 번씩 나오고 들은 기록에 남는다', async () => {
-  await sendCopy([added('c-second', 'RADIO_EULJIRO_STOP'), added('c-third', 'RADIO_EULJIRO_STOP', { genre: 'news' })]);
-  const f = fixture({ heard: newsHeard });
+test('승인한 문구 84개는 네 언어로 저장소에 있고 운영 화면 목록에는 생성 문구로 나온다', () => {
+  assert.equal(more.length, 84);
+  const ids = new Set(more.map(item => item.id));
+  for (const id of ['c-stage-2-001', 'c-stage-3-003', 'c-radio-sillim-early-001', 'c-radio-sillim-early-002']) assert.ok(!ids.has(id), id);
+  for (const id of ['c-bridge-001', 'c-bridge-002', 'c-bridge-003']) assert.ok(ids.has(id), id);
+  for (const { id, situation, genre } of more) {
+    assert.ok(situationOf(situation), id);
+    const item = fullItem(fallback(id));
+    assert.deepEqual([item.source, item.genre, item.situation, item.atSec], ['generated', genre, situation, null], id);
+    // 이름을 부르는지는 네 언어가 같다.
+    assert.equal(new Set(Object.values(packs).map(pack => named.test(pack.radio[id].text))).size, 1, id);
+    // 다시 올려도 그대로고, 운영 화면에서 고치면 고친 칸만 남는다.
+    assert.equal(publishedEntry(id, storedContent(applyRow(item, uploadRow(id, item, 'approved'), fallback(id)).item, fallback(id)), fallback(id)), null, id);
+  }
+  assert.deepEqual(edited('c-stage-1-001', { text: { de: 'Neu' } }), { id: 'c-stage-1-001', situation: 'STAGE_1', text: { de: { text: 'Neu' } } });
+});
+
+/** 저장소를 이어 받아 한 전투씩 새로 연다. */
+function battles(storage) {
+  return () => {
+    const f = fixture({ storage });
+    f.argos.deploy([], true);
+    return f;
+  };
+}
+const memory = () => { const data = new Map(); return { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) }; };
+const times = rules.news.map(item => item.atSec * 1000);
+
+test('한 번 나오는 상황은 전투마다 하나다. 처음에는 원문이고 다음 전투부터 최근에 나온 것을 뺀다', async () => {
+  await sendCopy([]);
+  const open = battles(memory()), bundle = [ko.radio.RADIO_EULJIRO_STOP.text, ...more.filter(item => item.situation === 'RADIO_EULJIRO_STOP').map(item => ko.radio[item.id].text)];
+  assert.equal(bundle.length, 5);
+  const heard = [];
+  for (let i = 0; i < 10; i++) {
+    const f = open();
+    f.argos.place({ id: 'euljiro_3ga', phase: 'enter' });
+    f.until(60_000);
+    const said = f.texts().filter(text => bundle.includes(text));
+    assert.equal(said.length, 1, `${i}번째 전투`);
+    heard.push(said[0]);
+  }
+  assert.equal(heard[0], bundle[0]);
+  for (let i = 1; i < heard.length; i++) assert.ok(!heard.slice(Math.max(0, i - 4), i).includes(heard[i]), `${i}번째가 최근 것과 겹친다`);
+  assert.deepEqual(heard.slice(5), heard.slice(0, 5), '다섯 개가 오래된 순서로 돈다');
+});
+
+test('시작 뉴스는 순서와 시각이 그대로고 다음 전투에는 같은 시각에 다른 문구가 나온다', async () => {
+  await sendCopy([]);
+  const open = battles(memory());
+  const run = () => { const f = open(); f.argos.start([]); f.until(150_000); return f; };
+  const first = run(), second = run();
+  assert.deepEqual(first.shown.map(item => item.at), times);
+  assert.deepEqual(first.texts(), rules.news.map(item => ko.radio[item.id].text));
+  assert.deepEqual(second.shown.map(item => item.at), times);
+  for (const [i, { id }] of rules.news.entries()) {
+    const others = more.filter(item => item.situation === id).map(item => ko.radio[item.id].text);
+    assert.ok(others.includes(second.texts()[i]), id);
+  }
+});
+
+test('새 작전이 아닌 다음 전투에도 시작 뉴스와 장소 방송은 다른 문구로 나온다', async () => {
+  for (const only of [false, true]) {
+    await (only ? sendOnly : sendCopy)([]);
+    const storage = memory();
+    const run = () => {
+      const f = fixture({ storage });
+      f.argos.start([]);
+      f.argos.deploy([], false);
+      f.argos.place({ id: 'euljiro_3ga', phase: 'enter' });
+      f.until(150_000);
+      return f;
+    };
+    const first = run(), second = run();
+    const place = more.filter(item => item.situation === 'RADIO_EULJIRO_STOP').map(item => ko.radio[item.id].text);
+    assert.ok(first.texts().includes(ko.radio.RADIO_EULJIRO_STOP.text));
+    if (only) {
+      // 원문만 있으면 들은 방송은 새 작전 전에 다시 나오지 않는다.
+      for (const { id } of rules.news) assert.ok(!second.texts().includes(ko.radio[id].text), id);
+      assert.ok(!second.texts().includes(ko.radio.RADIO_EULJIRO_STOP.text));
+    } else {
+      assert.equal(second.texts().filter(text => place.includes(text)).length, 1);
+      for (const { id } of rules.news) {
+        const others = more.filter(item => item.situation === id).map(item => ko.radio[item.id].text);
+        assert.equal(second.texts().filter(text => others.includes(text)).length, 1, id);
+        assert.ok(!second.texts().includes(ko.radio[id].text), id);
+      }
+    }
+  }
+});
+
+test('워싱턴을 화면이 깨진 뒤 닫으면 다음에도 원문을 다시 들려준다', async () => {
+  await sendCopy([]);
+  const storage = memory(), f = fixture({ storage });
   f.argos.start([]);
+  f.until(11_000);
+  assert.equal(f.argos.state.washingtonPending, true);
+  const again = fixture({ storage });
+  again.argos.start([]);
+  again.until(30_000);
+  assert.equal(again.texts()[0], ko.radio.NEWS_INTRO_WASHINGTON.text);
+});
+
+test('들은 기록만 있던 저장은 원문을 들은 것으로 보고 다음에는 다른 문구를 고른다', async () => {
+  await sendCopy([]);
+  const storage = memory();
+  storage.setItem('lq:argos', JSON.stringify({ version: 1, heard: ['RADIO_EULJIRO_STOP'] }));
+  assert.deepEqual(readArgos(storage).said.RADIO_EULJIRO_STOP, ['RADIO_EULJIRO_STOP', null, null, null]);
+  const f = battles(storage)();
   f.argos.place({ id: 'euljiro_3ga', phase: 'enter' });
-  f.until(120_000);
-  assert.deepEqual(f.texts(), [ko.radio.RADIO_EULJIRO_STOP.text, 'c-second 본문', 'c-third 본문']);
-  assert.ok(f.shown[1].at - f.shown[0].at >= 22000 && f.shown[2].at - f.shown[1].at >= 22000);
-  assert.deepEqual(f.shelves.map(([kind]) => kind), ['radio', 'radio', 'news']);
-  const heard = readArgos(f.storage).heard;
-  for (const id of ['RADIO_EULJIRO_STOP', 'c-second', 'c-third']) assert.ok(heard.has(id), id);
+  f.until(60_000);
+  const added_ = more.filter(item => item.situation === 'RADIO_EULJIRO_STOP').map(item => ko.radio[item.id].text);
+  assert.ok(!f.texts().includes(ko.radio.RADIO_EULJIRO_STOP.text));
+  assert.equal(f.texts().filter(text => added_.includes(text)).length, 1);
 });
 
-test('뉴스 시각에 더한 문구는 원래 뉴스 뒤에 서고 원문 뉴스의 시각은 그대로다', async () => {
-  await sendCopy([added('c-after', 'NEWS_INTRO_WASHINGTON'), added('c-at', 'atSec', { atSec: 60 })]);
-  const f = fixture();
-  f.argos.start([]);
-  f.until(200_000);
-  const [washington, cbc, un] = rules.news.map(item => ko.radio[item.id].text);
-  const order = f.texts();
-  assert.deepEqual(order.filter(text => [washington, cbc, un].includes(text)), [washington, cbc, un]);
-  assert.ok(order.indexOf('c-after 본문') > order.indexOf(washington));
-  assert.equal(order.filter(text => text === 'c-after 본문').length, 1);
-  assert.equal(f.shown.find(item => item.text === cbc).at, 45000);
-  assert.equal(f.shown.find(item => item.text === 'c-at 본문').at, 60000);
-  // 다음 전투: 원래 뉴스를 이미 들었으면 남은 문구만 나온다.
-  await sendCopy([added('c-late', 'NEWS_INTRO_WASHINGTON')]);
-  const next = fixture({ storage: f.storage });
-  next.argos.start([]);
-  next.until(60_000);
-  assert.deepEqual(next.texts(), ['c-late 본문']);
+test('다음 회차에는 묶음에 다른 문구가 있는 장소 방송만 다시 나온다', async () => {
+  await sendOnly([added('c-again', 'NEWS_EAST_SEA_GANGWON'), edited('NEWS_EUROPE_HAMBURG', {})].filter(Boolean));
+  const f = fixture({ heard: newsHeard });
+  const pass = () => {
+    for (const id of ['itaewon', 'sinchon_yonsei_univ']) f.argos.place({ id, phase: 'enter' });
+    f.until(f.now() + 80_000);
+  };
+  pass();
+  assert.deepEqual(f.texts().sort(), [ko.radio.NEWS_EAST_SEA_GANGWON.text, ko.radio.NEWS_EUROPE_HAMBURG.text].sort());
+  f.argos.loop(1);
+  pass();
+  // 함부르크는 원문 하나라 다시 나오지 않는다.
+  assert.equal(f.shown.length, 3);
+  assert.equal(f.texts()[2], 'c-again 본문');
 });
 
-test('원래 뉴스를 끄면 더한 문구가 그 시각에 나온다', async () => {
-  await sendCopy([edited('NEWS_CBC_NORTH_AMERICA', { enabled: false }), added('c-instead', 'NEWS_CBC_NORTH_AMERICA')]);
+test('원래 뉴스를 끄면 묶음의 다른 문구가 그 시각에 나온다', async () => {
+  await sendOnly([edited('NEWS_CBC_NORTH_AMERICA', { enabled: false }), added('c-instead', 'NEWS_CBC_NORTH_AMERICA')]);
   const f = fixture();
   f.argos.start([]);
   f.until(150_000);
-  assert.deepEqual(f.shown.map(item => item.at), [8000, 45000, 95000]);
+  assert.deepEqual(f.shown.map(item => item.at), times);
   assert.equal(f.shown[1].text, 'c-instead 본문');
 });
 
+test('시각을 정해 더한 뉴스는 그 시각에 한 번 나온다', async () => {
+  await sendOnly([added('c-at', 'atSec', { atSec: 60 })]);
+  const f = fixture();
+  f.argos.start([]);
+  f.until(150_000);
+  assert.deepEqual(f.shown.map(item => item.at), [8000, 45000, 60000, 95000]);
+});
+
+test('더한 문구가 아르고스를 부르면 원문처럼 이름에 답하고, 부르지 않으면 답하지 않는다', async () => {
+  for (const [text, calls] of [['아르고스, 멈춰라.', 1], ['목표가 지나간다.', 0]]) {
+    await sendOnly([edited('RADIO_EULJIRO_STOP', { enabled: false }), added('c-name', 'RADIO_EULJIRO_STOP', { text: { ko: text } })]);
+    const f = fixture({ heard: newsHeard });
+    f.argos.place({ id: 'euljiro_3ga', phase: 'enter' });
+    f.until(60_000);
+    assert.deepEqual(f.texts(), [text]);
+    assert.equal(f.argos.state.nameCalls, calls, text);
+  }
+  for (const word of ['아르고스', 'ARGOS', 'Argos-Panzer', 'アルゴス']) assert.match(word, named);
+  // 원문에서 이름을 부르는 방송은 규칙에 적은 것과 같다.
+  for (const { id, callsArgos } of [...rules.news, ...rules.linked, ...rules.stages]) {
+    for (const pack of Object.values(packs)) assert.equal(named.test(pack.radio[id].text), Boolean(callsArgos), id);
+  }
+});
+
 test('전투 무전은 저장소와 더한 문구를 합친 수에서 뽑고 최근 네 개를 빼며 모자라면 오래된 것부터 쓴다', async () => {
-  const more = count => Array.from({ length: count }, (_, i) => added('c-m' + i, 'MAIN_GUN_ELEVATE'));
+  const more_ = count => Array.from({ length: count }, (_, i) => added('c-m' + i, 'MAIN_GUN_ELEVATE'));
   for (const count of [0, 1, 3, 10]) {
-    await sendCopy(more(count));
+    await sendOnly(more_(count));
     let seed = 7;
     const plan = tickerPlan(), heard = new Set(), size = 2 + count;
     const picked = Array.from({ length: 200 }, () => plan.pick('MAIN_GUN_ELEVATE', (seed = seed * 48271 % 2147483647) / 2147483647, heard).id);
@@ -252,7 +381,7 @@ test('전투 무전은 저장소와 더한 문구를 합친 수에서 뽑고 최
 
 test('가중치를 비우면 고르게, 적으면 그 몫으로 뽑는다', () => {
   const count = items => {
-    const plan = tickerPlan(readTickerCopy({ items })), heard = new Set(), found = {};
+    const plan = tickerPlan(readTickerCopy({ items: [...noMore, ...items] })), heard = new Set(), found = {};
     let seed = 11;
     for (let i = 0; i < 6000; i++) {
       const { id } = plan.pick('TANK_CRUSH', (seed = seed * 48271 % 2147483647) / 2147483647, heard);
@@ -270,7 +399,7 @@ test('가중치를 비우면 고르게, 적으면 그 몫으로 뽑는다', () =
 });
 
 test('한 번만으로 정한 전투 무전은 들은 뒤 다시 나오지 않는다', async () => {
-  await sendCopy([edited('TANK_CRUSH.1', { once: true }), edited('TANK_CRUSH.2', { once: true })]);
+  await sendOnly([edited('TANK_CRUSH.1', { once: true }), edited('TANK_CRUSH.2', { once: true })]);
   const f = fixture({ heard: newsHeard });
   for (let i = 0; i < 4; i++) { f.argos.combat('TANK_CRUSH'); f.until(f.now() + 30_000); }
   assert.deepEqual(f.texts().sort(), ko.combat.TANK_CRUSH.map(line => line[1]).sort());
@@ -278,14 +407,15 @@ test('한 번만으로 정한 전투 무전은 들은 뒤 다시 나오지 않�
 
 test('재생 시간, 우선순위, 간격은 적은 문구에만 먹는다', async () => {
   const long = '긴'.repeat(100);
-  await sendCopy([
-    added('c-short', 'RADIO_EULJIRO_STOP', { text: { ko: long }, seconds: 1 }),
-    added('c-long', 'RADIO_EULJIRO_STOP', { seconds: 30, gap: 0 }),
-    added('c-first', 'STAGE_1', { priority: 1, gap: 90 }),
+  const off = id => edited(id, { enabled: false });
+  await sendOnly([
+    off('RADIO_EULJIRO_STOP'), added('c-short', 'RADIO_EULJIRO_STOP', { text: { ko: long }, seconds: 1 }),
+    off('NEWS_HONGDAE_WIRYE'), added('c-long', 'NEWS_HONGDAE_WIRYE', { seconds: 30, gap: 0, priority: 3 }),
+    off('STAGE_1'), added('c-first', 'STAGE_1', { priority: 1, gap: 90 }),
   ]);
-  const f = fixture({ heard: [...newsHeard, 'RADIO_EULJIRO_STOP', 'STAGE_1'] });
-  f.argos.start([]);
+  const f = fixture({ heard: [...newsHeard, 'STAGE_1'] });
   f.argos.place({ id: 'euljiro_3ga', phase: 'enter' });
+  f.argos.place({ id: 'hongdae_daeheung', phase: 'enter' });
   f.until(200_000);
   const by = text => f.shown.find(item => item.text === text);
   // 다 찍는 시간(100자 × 19ms)과 가장 짧은 머묾 1.6초보다 먼저 닫지 않는다.
@@ -293,8 +423,8 @@ test('재생 시간, 우선순위, 간격은 적은 문구에만 먹는다', asy
   assert.equal(Math.round((by('c-long 본문').end - by('c-long 본문').at) / 1000), 30);
   // 간격 0은 앞 무전이 닫히자마자 나온다.
   assert.ok(by('c-long 본문').at - by(long).end <= 40);
-  // c-first 는 1순위라 먼저 올라온 문구보다 앞서지만, 90초 간격이 지나야 한다.
-  const second = fixture({ heard: [...newsHeard, 'STAGE_1'] });
+  // c-first 는 1순위라 먼저 올라온 문구보다 앞선다.
+  const second = fixture({ heard: newsHeard });
   second.argos.place({ id: 'euljiro_3ga', phase: 'enter' });
   second.argos.district('도봉구');
   second.until(200_000);
@@ -312,7 +442,7 @@ test('도하는 그 상황의 문구 하나를 고른다', async () => {
 
 test('HTML을 담은 문구는 글자 그대로 게임에 가고, 게임과 운영 화면은 textContent로만 넣는다', async () => {
   const markup = '<img src=x onerror=alert(1)><script>alert(2)</script>';
-  await sendCopy([added('c-html', 'RADIO_EULJIRO_STOP', { channel: { ko: '<b>x</b>' }, text: { ko: markup } }),
+  await sendOnly([added('c-html', 'RADIO_EULJIRO_STOP', { channel: { ko: '<b>x</b>' }, text: { ko: markup } }),
     edited('RADIO_EULJIRO_STOP', { enabled: false })]);
   const f = fixture({ heard: newsHeard });
   f.argos.place({ id: 'euljiro_3ga', phase: 'enter' });
