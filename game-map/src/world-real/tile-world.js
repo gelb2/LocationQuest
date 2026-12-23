@@ -20,7 +20,9 @@ import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
+import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
 import { withBridges } from '../mapped/bridge-grade.js';
+import { withRoadPaving } from '../mapped/road-paving.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
@@ -107,7 +109,7 @@ const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 export const tileSlots = touch ? 9 : 16;
 
 // Tiles whose square comes this near where the camera looks are built; those this near where it is heading are fetched first.
-const needed = touch ? 440 : 820, heading = 1.6, kept = touch ? 700 : 1500, fetching = 3;
+const needed = touch ? 440 : 820, heading = 1.6, kept = touch ? 560 : 1500, fetching = 3;
 const maskTexels = 512, planTexels = 1024;
 // The four tiles nearest a close camera get a plan twice as fine, as fine as a region's near its photo points.
 const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200, fineRest = 500, fineQuiet = 1500;
@@ -491,9 +493,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (viaducts) withViaducts(data, viaducts);
       data.tunnels = true;
       data.tunnelPaving = bridgeFiles.loadTunnelPaving(tile.id);
-      withTunnels(data, data.tunnelPaving);
+      data.tunnelRecords = bridgeFiles.loadTunnelRecords(tile.id);
+      withTunnels(data, data.tunnelPaving, data.tunnelRecords);
+      data.lanePaving = lanePavingOf(tile.id);
+      withLanePaving(data, data.lanePaving);
       data.settledBridges = bridgeFiles.loadBridges(tile.id);
       withBridges(data, data.settledBridges);
+      data.roadPaving = bridgeFiles.loadRoadPaving(tile.id);
+      withRoadPaving(data, data.roadPaving);
       // A view that opens on the summit tower keeps the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
       if (opensOnTower) {
         const [east, south] = data.manifest.anchor;
@@ -763,7 +770,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water);
         yield;
         assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => inside(x, z) && terrainAt(x, z) - plain(x, z) < .3 && !atBridge([x, z])), terrainAt);
-        const shore = makeShoreHighlights(data);
+        const shore = makeShoreHighlights(data, tile.water);
         group.add(markMoving(shore.mesh));
         tile.light.push(() => shore.light(profile.glow));
         tile.tick.push(seconds => shore.tick(seconds));
@@ -1855,7 +1862,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           else if (far.opening && namsanViewRadius(camera, target) > far.opening.radius - 120) fetchFar(target.clone(), true);
         }
         far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
-        han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown);
+        han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds);
         if (landmarksFar) {
           landmarksFar.group.visible = shown;
           landmarksFar.update(target, drawn, above ? 6500 : end, above ? cells : filled, corner, frame.size, shown);

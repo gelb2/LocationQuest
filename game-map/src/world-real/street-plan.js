@@ -60,6 +60,13 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
   fill(ctx, [...carriageway, ...street.crosswalks, ...open.filter(road => !roadIsFootpath(road))], '#f00');
   fill(ctx, [...street.roadSurfaces.filter(shape => shape.role === 'sidewalk'), ...open.filter(road => roadIsFootpath(road) && road.role !== 'cycleway')], '#0f0');
   fill(ctx, [...mobility.bikePaths, ...open.filter(road => road.role === 'cycleway')], '#00f');
+  // Block-paved lanes lie over whatever asphalt the survey records under them.
+  const blocks = open.filter(road => road.block);
+  if (blocks.length) {
+    ctx.globalCompositeOperation = 'source-over';
+    fill(ctx, blocks, '#0f0');
+    ctx.globalCompositeOperation = 'lighter';
+  }
   // The mean of four shifted copies. It widens each edge to two and a half texels, so edges stay straight when enlarged.
   const soft = makeCanvas(width, height), mix = soft.getContext('2d', { alpha: false });
   for (const [index, [x, z]] of [[-.75, -.75], [.75, -.75], [-.75, .75], [.75, .75]].entries()) {

@@ -125,9 +125,7 @@ try {
   for (let i = 0; i < 2; i++) {
     const loaded = page.waitForEvent('domcontentloaded', { timeout: 30000 });
     await page.evaluate(() => {
-      const renderer = __battle.renderer, ext = renderer.getContext().getExtension('WEBGL_lose_context');
-      renderer.domElement.addEventListener('webglcontextlost', () => setTimeout(() => ext.restoreContext(), 750), { once: true });
-      ext.loseContext();
+      __battle.renderer.getContext().getExtension('WEBGL_lose_context').loseContext();
     });
     await loaded;
     await ready();
@@ -142,6 +140,8 @@ try {
   await read('final');
   assert.equal(load, 3);
   assert.equal(losses.length, 2);
+  // 지도는 연결을 되살려 달라고 청하지 않고 끊긴 즉시 다시 열린다.
+  assert.equal(events.filter(event => event.type === 'entry:webglcontextrestored').length, 0);
   assert.equal(states[0].models, 32);
   assert.equal(states[0].voices, 0);
   assert.equal(states[1].state, 'running');
