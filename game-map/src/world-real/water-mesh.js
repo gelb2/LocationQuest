@@ -4,7 +4,8 @@ import { shoreline } from '../mapped/shoreline.js';
 import { boxIndex } from '../mapped/area-index.js';
 import { triangulate } from './geometry.js';
 
-const farthest = 40, curtain = 8;
+// Past `farthest` from every bank the river of a tile is divided no finer than `open`.
+const farthest = 40, curtain = 8, open = 32;
 
 // 물 면의 꼭짓점과 모서리 표. 조각마다 다시 쓴다. 꼭짓점마다 배열과 글자 열쇠를 만들면 버린 메모리가 1초에 4MB씩 쌓인다.
 const spares = [], bits = new Float64Array(2), words = new Uint32Array(bits.buffer);
@@ -75,7 +76,7 @@ function distanceToSegment(x,z,a,b) {
 }
 
 /** Direction of the current: the mapped waterways point downstream, and the nearer one counts for more. */
-export function currentAt(flows) {
+export function currentAt(flows, fallback = [0, 0]) {
   // A waterway 250 m away weighs less than a thousandth of one beside the point, so only the nearer ones are read.
   const near = boxIndex(flows.flatMap(line => line.slice(1).map((b, index) => {
     const a = line[index];
@@ -90,7 +91,8 @@ export function currentAt(flows) {
       east += (b[0] - a[0]) * weight;
       south += (b[1] - a[1]) * weight;
     }
-    const total = Math.hypot(east, south) || 1;
+    if (!east && !south) return fallback;
+    const total = Math.hypot(east, south);
     return [east / total, south / total];
   };
 }
@@ -98,10 +100,10 @@ export function currentAt(flows) {
 export const waterGeometry = (...args) => drain(waterGeometrySteps(...args));
 
 /** The surface of `polygons` divided to `pitch`, one face of the outline a step. */
-export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false) {
+export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false,fallback) {
   const sheet = spares.pop() ?? new Sheet();
   sheet.reset();
-  const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []));
+  const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []), fallback);
   const edges = boxIndex(shoreline(polygons, bounds).map(({ a, b }) =>
     [Math.min(a[0], b[0]) - farthest, Math.min(a[1], b[1]) - farthest, Math.max(a[0], b[0]) + farthest, Math.max(a[1], b[1]) + farthest, a, b]));
   const shoreDistance = (x, z) => {
@@ -119,8 +121,8 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
       }
       return level(x, z, polygon);
     };
-    function add(x, z, height) {
-      // Neighbouring triangles share their corners, so each corner is measured once.
+    // Neighbouring triangles share their corners, so each corner is measured once.
+    function measure(x, z, height) {
       const i = sheet.corner(x, z), { values } = sheet;
       if (sheet.fresh) {
         const flow = flowAt(x, z);
@@ -129,12 +131,25 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
         values[i * 4 + 2] = flow[0];
         values[i * 4 + 3] = flow[1];
       }
+      return i;
+    }
+    function add(x, z, height) {
+      const i = measure(x, z, height), { values } = sheet;
       sheet.push(x, -z, values[i * 4], values[i * 4 + 1], values[i * 4 + 2], values[i * 4 + 3]);
     }
+    const far = (x, z, height) => sheet.values[measure(x, z, height) * 4 + 1] >= farthest;
+    /** The length of the edge if it still has to be halved, or 0. It reads nothing but the edge, so both triangles on it agree. */
+    function halve(ax, az, ah, bx, bz, bh) {
+      const length = Math.hypot(ax - bx, az - bz);
+      if (length <= pitch) return 0;
+      // A tile's river lies flat within a face, so open water needs fewer corners and keeps its shape.
+      if (seamless && length <= open && far(ax, az, ah) && far(bx, bz, bh) && far((ax + bx) / 2, (az + bz) / 2, (ah + bh) / 2)) return 0;
+      return length;
+    }
     function subdivide(ax, az, ah, bx, bz, bh, cx, cz, ch, depth) {
-      const ab = Math.hypot(ax - bx, az - bz), bc = Math.hypot(bx - cx, bz - cz), ca = Math.hypot(cx - ax, cz - az);
+      const ab = halve(ax, az, ah, bx, bz, bh), bc = halve(bx, bz, bh, cx, cz, ch), ca = halve(cx, cz, ch, ax, az, ah);
       const longest = bc > ab ? ca > bc ? 2 : 1 : ca > ab ? 2 : 0;
-      if ((longest === 2 ? ca : longest === 1 ? bc : ab) > pitch && depth < 13) {
+      if ((ab || bc || ca) && depth < 13) {
         if (longest === 0) split(ax, az, ah, bx, bz, bh, cx, cz, ch, depth + 1);
         else if (longest === 1) split(bx, bz, bh, cx, cz, ch, ax, az, ah, depth + 1);
         else split(cx, cz, ch, ax, az, ah, bx, bz, bh, depth + 1);
@@ -145,7 +160,7 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
       if (clockwise) { add(cx, cz, ch); add(bx, bz, bh); }
       else { add(bx, bz, bh); add(cx, cz, ch); }
     }
-    /** 가장 긴 변 p-q 의 가운데에서 둘로 나눈다. */
+    /** 변 p-q 의 가운데에서 둘로 나눈다. */
     function split(px, pz, ph, qx, qz, qh, rx, rz, rh, depth) {
       const x = (px + qx) / 2, z = (pz + qz) / 2, h = (ph + qh) / 2;
       subdivide(px, pz, ph, x, z, h, rx, rz, rh, depth);

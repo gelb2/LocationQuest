@@ -125,19 +125,18 @@ async function checkRecovery(browser) {
     assert.equal(await frames.count(), 1);
     return frames.contentFrame().locator('body').evaluate(() => ({ ...window.music, song: location.pathname }));
   };
-  async function lose(restore) {
+  async function lose() {
     const loaded = page.waitForEvent('domcontentloaded');
-    await page.evaluate(restore => {
+    await page.evaluate(() => {
       sessionStorage.removeItem('webglcontextlost');
       sessionStorage.removeItem('webglcontextrestored');
-      const renderer = __battle.renderer, ext = renderer.getContext().getExtension('WEBGL_lose_context');
-      if (restore) renderer.domElement.addEventListener('webglcontextlost', () => setTimeout(() => ext.restoreContext(), 750), { once: true });
-      ext.loseContext();
-    }, restore);
+      __battle.renderer.getContext().getExtension('WEBGL_lose_context').loseContext();
+    });
     await loaded;
     await ready();
     const events = await page.evaluate(() => ['webglcontextlost', 'webglcontextrestored'].map(name => sessionStorage.getItem(name)));
-    assert.deepEqual(events, ['yes', restore ? 'yes' : null]);
+    // 지도는 연결을 되살려 달라고 청하지 않고 끊긴 즉시 다시 열린다.
+    assert.deepEqual(events, ['yes', null]);
     // 장면이 열린 뒤에도 음소거 상태를 알린다.
     assert.equal(await page.evaluate(() => window.musicAfterScene), false);
     return events;
@@ -161,7 +160,7 @@ async function checkRecovery(browser) {
   assert.equal(results.before.muted, true);
 
   block = 'reset';
-  results.restored = await lose(true);
+  results.reopened = await lose();
   await page.waitForFunction(() => document.querySelector('.music-status')?.textContent.includes('다시'));
   await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })));
   results.blocked = await read();
@@ -182,7 +181,7 @@ async function checkRecovery(browser) {
   await toggle.click();
   await page.waitForFunction(() => document.querySelector('.music-player').dataset.playing === 'false');
   block = 'keep';
-  results.timeout = await lose(false);
+  results.reopenedPaused = await lose();
   await page.keyboard.press('ArrowUp');
   assert.equal(await frames.count(), 0);
   assert.equal(await page.locator('.music-times span:first-child').textContent(), '0:42');
@@ -273,7 +272,7 @@ async function checkRecovery(browser) {
   assert.deepEqual(results.laterError, { ...results.retried, currentTime: 41.9, calls: 2, seeks: 2, loads: 2, load: { videoId, startSeconds: 41.9 } });
 
   // 곡 시각이 멈춘 채 지도까지 복구되면 자동 재시도 횟수를 되돌리지 않는다.
-  results.duringRecovery = await lose(true);
+  results.duringRecovery = await lose();
   await playing();
   assert.deepEqual(await read(), { ...results.retried, currentTime: 41.9 });
   await fail();

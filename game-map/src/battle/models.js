@@ -2,6 +2,7 @@
 // 지도가 건물 기록 대신 따로 만든 모형(사진으로 만든 병원·터미널·GA타워, 한옥, 성문, 온실, 역 승강장)을 전투가 부수는 자리.
 // 주인이 적힌 구간이면 그 삼각형을, 인스턴스면 그 모형을 층 묶음에 쓰고 서 있던 것을 지운다.
 import * as T from 'three';
+import { readable } from '../gpu-arrays.js';
 import { soup, soupOf } from './cut.js';
 
 const turn = new T.Matrix4(), hidden = new WeakMap();
@@ -25,10 +26,12 @@ const standing = (b, group = b.tile.group) => { const found = []; group.traverse
 /** 명소 모형에서 이 건물의 윤곽 안에 든 삼각형. 바닥에 깔린 것은 뺀다. */
 function* within(b, gap, group = b.tile.group) {
   const inside = near(b, gap, eaves), meshes = [];
-  group.traverse(mesh => { const { geometry } = mesh; if (!hidden.has(mesh) && mesh.userData.house === undefined && geometry?.userData.whole && !geometry.userData.owners && !mesh.isInstancedMesh && geometry.attributes.normal?.array && !mesh.material.transparent) meshes.push(mesh); });
+  group.traverse(mesh => { const { geometry } = mesh; if (!hidden.has(mesh) && mesh.userData.house === undefined && geometry?.userData.whole && !geometry.userData.owners && !mesh.isInstancedMesh && readable(geometry.attributes.normal) && !mesh.material.transparent) meshes.push(mesh); });
   for (const mesh of meshes) {
-    const { geometry } = mesh, { array } = geometry.attributes.position, index = geometry.index?.array, total = index?.length ?? array.length / 3, box = geometry.boundingBox, faces = [], { px, py, pz, ox, oz } = seat(mesh, b);
+    const { geometry } = mesh, box = geometry.boundingBox, faces = [], { px, py, pz, ox, oz } = seat(mesh, b);
     if (box && (box.max.x + ox < b.box[0] - eaves || box.min.x + ox > b.box[2] + eaves || box.max.z + oz < b.box[1] - eaves || box.min.z + oz > b.box[3] + eaves)) continue;
+    // 배열은 자리가 맞은 도형만 읽는다. 휴대폰은 읽는 순간 GPU에서 되읽는다.
+    const { array } = geometry.attributes.position, index = geometry.index?.array, total = index?.length ?? array.length / 3;
     for (let i = 0; i < total; i += 3) {
       const p = (index ? index[i] : i) * 3, q = (index ? index[i + 1] : i + 1) * 3, r = (index ? index[i + 2] : i + 2) * 3, x = (array[p] + array[q] + array[r]) / 3, z = (array[p + 2] + array[q + 2] + array[r + 2]) / 3;
       if (p === q || Math.max(array[p + 1], array[q + 1], array[r + 1]) + py < b.baseY + .4 || x + ox < b.box[0] - eaves || x + ox > b.box[2] + eaves || z + oz < b.box[1] - eaves || z + oz > b.box[3] + eaves || !inside(x + px, z + pz)) continue;
@@ -45,13 +48,13 @@ const seat = ({ position }, b) => ({ px: position.x, py: position.y, pz: positio
 /** 모형의 부품: 건물 원점 기준의 삼각형과 재질. 없으면 빈 목록이다. */
 export function modelParts(b, gap) {
   const { tile, item } = b, [ox, oz] = tile.offset, shift = [ox - b.x, -b.baseY, oz - b.z], parts = [];
-  for (const { mesh, start, count } of tile.owned?.get(item.id) ?? []) if (mesh.geometry.userData.whole && mesh.geometry.attributes.normal.array) parts.push({ from: soupOf(mesh, start, count, shift), material: mesh.material });
+  for (const { mesh, start, count } of tile.owned?.get(item.id) ?? []) if (mesh.geometry.userData.whole && readable(mesh.geometry.attributes.normal)) parts.push({ from: soupOf(mesh, start, count, shift), material: mesh.material });
   // 건물별 원본은 조각이 살아 있는 동안 쓴다. 여러 채가 합쳐진 명소만 윤곽 안에서 고른다.
   if (tile.partIds?.has(item.id)) for (const mesh of standing(b)) {
     parts.push({ from: soup(mesh, [shift[0], item.baseY - b.baseY, shift[2]]), material: mesh.material });
   }
   if (!parts.length) for (const { mesh, faces } of within(b, gap)) parts.push({ from: soup(mesh, [shift[0] + mesh.position.x, shift[1] + mesh.position.y, shift[2] + mesh.position.z], faces), material: mesh.material });
-  for (const { mesh, matrix } of houses(b, gap)) if (mesh.geometry.attributes.position.array) parts.push({ from: soup({ isInstancedMesh: true, count: 1, geometry: mesh.geometry, getMatrixAt: (_, m) => m.fromArray(matrix) }, shift), material: mesh.material });
+  for (const { mesh, matrix } of houses(b, gap)) if (readable(mesh.geometry.attributes.position)) parts.push({ from: soup({ isInstancedMesh: true, count: 1, geometry: mesh.geometry, getMatrixAt: (_, m) => m.fromArray(matrix) }, shift), material: mesh.material });
   return parts;
 }
 
@@ -92,19 +95,20 @@ export function restoreModel(b) {
 function loose(b, gap, group) {
   const reach = b.tile.partIds?.has(b.item.id) ? .6 : eaves, inside = near(b, gap, reach), seen = new Set(), put = [0, 0, 0];
   group.traverse(mesh => {
-    const { geometry } = mesh, at = geometry?.attributes.position, index = geometry?.index?.array;
-    if (hidden.has(mesh) || !geometry?.userData.kept || !at?.array || mesh.isInstancedMesh || geometry.index && !index) return;
+    const { geometry } = mesh, at = geometry?.attributes.position;
+    if (hidden.has(mesh) || !geometry?.userData.kept || !readable(at) || mesh.isInstancedMesh || geometry.index && !readable(geometry.index)) return;
     const box = geometry.boundingBox, { px, py, pz, ox, oz } = seat(mesh, b);
     if (box && (box.max.x + ox < b.box[0] || box.min.x + ox > b.box[2] || box.max.z + oz < b.box[1] || box.min.z + oz > b.box[3])) return;
     const key = geometry.index ?? at;
     if (seen.has(key)) return;
     seen.add(key);
+    const { array } = at, index = geometry.index?.array;
     let low = Infinity, high = -1;
     for (let i = 0, total = index?.length ?? at.count; i < total; i += 3) {
       let x = 0, y = -Infinity, z = 0;
-      for (let k = 0; k < 3; k++) { const v = put[k] = (index ? index[i + k] : i + k) * 3; x += at.array[v] / 3; y = Math.max(y, at.array[v + 1]); z += at.array[v + 2] / 3; }
+      for (let k = 0; k < 3; k++) { const v = put[k] = (index ? index[i + k] : i + k) * 3; x += array[v] / 3; y = Math.max(y, array[v + 1]); z += array[v + 2] / 3; }
       if (y + py < b.baseY + .4 || x + ox < b.box[0] - reach || x + ox > b.box[2] + reach || z + oz < b.box[1] - reach || z + oz > b.box[3] + reach || !inside(x + px, z + pz)) continue;
-      if (index) index[i + 1] = index[i + 2] = index[i]; else for (const v of put) at.array[v] = at.array[v + 1] = at.array[v + 2] = 0;
+      if (index) index[i + 1] = index[i + 2] = index[i]; else for (const v of put) array[v] = array[v + 1] = array[v + 2] = 0;
       low = Math.min(low, i); high = i + 3;
     }
     if (high < 0) return;

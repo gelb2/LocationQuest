@@ -3,6 +3,8 @@ import { tankMark } from '../tank-mark.js';
 
 // 스티커가 말풍선 위로 20px 나온다.
 const margin = 12, crown = 24, air = 10, tailRoom = 26;
+// 전파 아이콘의 크기(hud.css의 #argos-signal과 같다).
+const wave = { width: 66, height: 58 };
 
 /** 전차 위에 앉히되 화면 밖과 왼쪽 로그·무전·작은 지도를 피한다. tail 은 말풍선 왼쪽 끝에서 꼬리까지다. */
 export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, blocks) {
@@ -37,17 +39,28 @@ export function talkBubble() {
   root.hidden = true;
   face.setAttribute('aria-hidden', 'true');
   tankMark(face);
+  const wifi = node('div'), waves = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  wifi.id = 'argos-signal';
+  wifi.hidden = true;
+  wifi.setAttribute('aria-hidden', 'true');
+  waves.setAttribute('viewBox', '0 0 48 40');
+  for (const d of ['M24 33.5v.01', 'M16.6 25.4a10.6 10.6 0 0 1 14.8 0', 'M10.2 18.6a19.8 19.8 0 0 1 27.6 0', 'M3.8 11.8a29 29 0 0 1 40.4 0']) {
+    const wave = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    wave.setAttribute('d', d);
+    waves.append(wave);
+  }
+  wifi.append(waves);
   title.append(name, pips);
   line.append(who, said, rest);
   paper.append(title, line);
   root.append(face, paper);
-  document.getElementById('battle-hud').append(root);
+  document.getElementById('battle-hud').append(root, wifi);
 
   const at = { x: 0, y: 0, ahead: false }, seat = { left: 0, top: 0, tail: 0 };
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
   const blocks = { ticker: box(), log: box(), feeds: box() };
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds') };
-  let text = '', width = 0, height = 0, x, y, tail;
+  let text = '', width = 0, height = 0, x, y, tail, signalX, signalY;
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
   const measured = () => { measure(); place(); };
   const observer = new ResizeObserver(measured);
@@ -62,10 +75,14 @@ export function talkBubble() {
     width = root.offsetWidth; height = root.offsetHeight;
   }
   function place() {
-    if (root.hidden) return;
-    const { ahead } = at;
-    seatBubble(seat, ahead ? (at.x + 1) * innerWidth / 2 : innerWidth / 2, ahead ? (1 - at.y) * innerHeight / 2 : innerHeight / 2,
-      width, height, innerWidth, innerHeight, blocks);
+    if (root.hidden && wifi.hidden) return;
+    const { ahead } = at, over = ahead ? (at.x + 1) * innerWidth / 2 : innerWidth / 2, above = ahead ? (1 - at.y) * innerHeight / 2 : innerHeight / 2;
+    if (!wifi.hidden) {
+      seatBubble(seat, over, above, wave.width, wave.height, innerWidth, innerHeight, blocks);
+      if (seat.left !== signalX || seat.top !== signalY) wifi.style.transform = `translate(${signalX = seat.left}px, ${signalY = seat.top}px)`;
+      return;
+    }
+    seatBubble(seat, over, above, width, height, innerWidth, innerHeight, blocks);
     if (seat.left !== x || seat.top !== y) root.style.transform = `translate(${x = seat.left}px, ${y = seat.top}px)`;
     if (seat.tail !== tail) root.style.setProperty('--talk-tail', `${tail = seat.tail}px`);
   }
@@ -78,13 +95,20 @@ export function talkBubble() {
       who.textContent = speaker; said.textContent = ''; rest.textContent = words;
       root.dataset.who = tone;
       root.hidden = false;
-      root.dataset.beat = index % 2;
+      root.dataset.beat = Math.abs(index % 2);
     },
     text(chars) { said.textContent = text.slice(0, chars); rest.textContent = text.slice(chars); },
     close() { root.hidden = true; },
+    /** 전파 칸을 `level` 칸까지 채운다. 음수면 아이콘을 거둔다. */
+    signal(level) {
+      wifi.hidden = level < 0;
+      if (level < 0) return;
+      root.hidden = true;
+      for (let i = 0; i < 4; i++) waves.children[i].toggleAttribute('data-on', i < level);
+    },
     /** 카메라가 정해진 뒤 전차 꼭대기의 화면 자리로 옮긴다. */
     follow(camera, tank) {
-      if (root.hidden) return;
+      if (root.hidden && wifi.hidden) return;
       project(at, camera, tank.x, tank.y + 11.5, tank.z);
       place();
     },

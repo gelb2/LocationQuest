@@ -2,22 +2,28 @@
 // 지도의 다리를 교각 자리에서 칸으로 나눈다. 칸마다 체력이 있고, 부서진 칸은 가운데가 꺾여 내려앉는다.
 // 처음 맞은 다리만 합친 메쉬에서 지우고, 지도가 그 다리를 지을 때 쓴 함수로 만든 상판·옆면·난간·차선을 칸마다 잘라 세운다.
 import * as THREE from './three.js';
-import { boxOf } from '../mapped/area-index.js';
+import { readable } from '../gpu-arrays.js';
+import { areaIndex, boxIndex, boxOf } from '../mapped/area-index.js';
 import { bridgeRails, deckThickness, drivingLines } from '../mapped/bridge-details.js';
 import { bridgeSites } from '../mapped/bridge-sites.js';
-import { containsAt } from '../mapped/polygon-coverage.js';
+import { containsAt, containsPoint } from '../mapped/polygon-coverage.js';
+import { roadIsFootpath } from '../mapped/road-roles.js';
 import { assembleBridges } from '../world-real/bridges.js';
 import { ownRail } from '../world-real/crossings.js';
 import { withCutPoints } from './cut-points.js';
 import { assembleRoadPaint } from '../world-real/roads.js';
 import { bindPiece, clipEach, cutCollector, eachPiece, soup } from './cut.js';
 import { battleWork } from './work.js';
-import { gap, place, unplace } from './ground.js';
+import { gap, place, touch, unplace } from './ground.js';
 import { isLasting, stripSpans } from './strip-shape.js';
 import { wireStrips } from './strips.js';
+import { underDeck } from './bridge-route.js';
+import { groundGrid } from './ground-grid.js';
+import { holdOf } from './hold.js';
 import { upright } from './wall-damage.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { crushedWrecks } from '../../../game-mode/src/enemies/assets.js';
+import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { rubbleMat, spawnBuildingDebris, spawnFloorDust } from '../../../game-mode/src/world/buildings.js';
@@ -132,13 +138,14 @@ export function wireDecks(renderer, world) {
     const [ox, oz] = b.bridge.tile.offset, seen = new Set(), range = { ring: b.ring, holes: [], box: b.box };
     group.traverse(mesh => {
       const { geometry } = mesh, at = geometry?.attributes.position, box = geometry?.boundingBox;
-      if (!geometry?.userData.kept || !at?.array || mesh.isInstancedMesh || seen.has(at)) return;
+      if (!geometry?.userData.kept || !readable(at) || mesh.isInstancedMesh || seen.has(at)) return;
       seen.add(at);
       if (box && (box.max.x + ox < b.box[0] - 2 || box.min.x + ox > b.box[2] + 2 || box.max.z + oz < b.box[1] - 2 || box.min.z + oz > b.box[3] + 2)) return;
+      const { array } = at;
       let changed = false;
       for (let i = 0; i < at.count; i++) {
-        const y = at.array[i * 3 + 1];
-        if (y > b.baseY - .8 && y < b.baseY + b.h + 4.5 && gap(range, at.array[i * 3] + ox, at.array[i * 3 + 2] + oz) < .7) { at.array[i * 3] = at.array[i * 3 + 1] = at.array[i * 3 + 2] = 0; changed = true; }
+        const y = array[i * 3 + 1];
+        if (y > b.baseY - .8 && y < b.baseY + b.h + 4.5 && gap(range, array[i * 3] + ox, array[i * 3 + 2] + oz) < .7) { array[i * 3] = array[i * 3 + 1] = array[i * 3 + 2] = 0; changed = true; }
       }
       if (changed) { at.clearUpdateRanges(); at.needsUpdate = true; }
     });
@@ -185,6 +192,149 @@ export function wireDecks(renderer, world) {
     redraw();
   }
 
+  // 다리 기둥. 전차가 밀면 건물과 같은 걸음(field.ram)으로 버티는 시간이 닳고, 다 닳으면 받치던 칸이 내려앉는다.
+  // 상판 칸과 따로 담는다: 길 찾기·사격·시야는 기둥을 보지 않고, 전차의 몸만 그려진 기둥 자리에서 걸린다.
+  const posts = groundGrid(), touching = [], held = [], felled = new Map(), travel = new THREE.Vector3(), contact = new THREE.Vector3();
+  const looking = [], beside = [0, 0];
+  let body = 0; // 전차의 충돌 반지름. 원본 resolveTankBuildingCollisions 가 건넨다.
+  const soffit = (b, x, z) => b.topAt ? b.topAt(x, z) - b.depth : b.deckY - deckThickness;
+  /** 기둥 머리가 받치는 칸들. 칸 경계에 선 기둥은 양쪽 두 칸을 받친다. 겹쳐 지나가는 다른 층의 상판은 뺀다. */
+  function heldBy(pier) {
+    held.length = 0;
+    for (const c of pier.columns) for (const b of field.cellOf(c.x, c.z)) if (b.isDeck && !held.includes(b) && gap(b, c.x, c.z) < c.r && Math.abs(soffit(b, c.x, c.z) - c.top) < underDeck) held.push(b);
+    return held;
+  }
+  /** 처음 닿을 때 땅의 높이를 재고 버티는 시간을 정한다. 기준은 건물과 같은 부피: 받치는 칸의 바닥 면적 × 상판 높이. 한강 다리의 기둥은 밀리지 않는다. */
+  function measure(c) {
+    const spans = heldBy(c.pier);
+    if (!spans.length) return false;
+    if (spans.some(b => b.lasting)) { for (const each of c.pier.columns) each.state = 'lasting'; return false; }
+    const area = spans.reduce((sum, b) => sum + b.w * b.d, 0), deckY = Math.min(...spans.map(b => b.topAt ? b.topAt(c.x, c.z) : b.deckY));
+    for (const each of c.pier.columns) {
+      each.baseY = field.land(each.x, each.z);
+      each.h = Math.max(0, each.top - each.baseY);
+      each.isTall = each.h > 16;
+      each.hold = holdOf(area, Math.max(0, deckY - each.baseY));
+      each.roof = deckY - underDeck;   // 이보다 높이 있는 전차는 다리 위에 있다
+      each.measured = true;
+    }
+    return true;
+  }
+  /** 조각의 차도. 점마다 그 위를 덮은 차도 면을 찾는다. */
+  function roadsOf(tile) {
+    const at = boxIndex((tile.data.mobility.roads ?? []).filter(road => !roadIsFootpath(road)).map(road => [...boxOf(road), road]));
+    return (x, z) => at(x, z).filter(([w, n, e, s, road]) => x >= w && x <= e && z >= n && z <= s && containsPoint(road, [x, z]));
+  }
+  /** 차도 한가운데 그려진 기둥인지(지도 자료의 결함). 고가의 길은 지면 도로에서 이미 빠졌으므로 교각을 덮은 차도는 모두 밑길이다.
+   * 지상 다리는 상판이 나르는 제 길이 기둥을 덮으므로 다리를 가로지르는 차도만 센다. 물속은 차도가 아니다. */
+  function inRoad(tile, record, x, z) {
+    if (tile.wetAt(x, z)) return false;
+    const over = tile.roadsAt(x, z);
+    if (record.id || !over.length) return over.length > 0;
+    const [ax, az] = record.at[0], [bx, bz] = record.at.at(-1), long = Math.hypot(bx - ax, bz - az) || 1, dx = -(bz - az) / long, dz = (bx - ax) / long; // 상판의 길이 방향
+    return over.some(([, , , , road]) => (road.centerlines ?? []).some(line => line.some((q, i) => {
+      if (!i) return false;
+      const [px, pz] = line[i - 1], u = q[0] - px, v = q[1] - pz, length = u * u + v * v, t = length ? Math.max(0, Math.min(1, ((x - px) * u + (z - pz) * v) / length)) : 0;
+      return length && Math.hypot(x - px - u * t, z - pz - v * t) < road.widthM / 2 && Math.abs(u * dx + v * dz) < .9 * Math.sqrt(length);
+    })));
+  }
+  /** 전차를 막는 기둥인지. 처음 물을 때 잰다. */
+  const stands = c => c.state === 'intact' && !c.inRoad && (c.measured || measure(c)) && c.h > 0;
+  /** 조각에 들어온 기둥 그림의 자리를 전차가 밀 수 있게 적는다. */
+  function joinPiers(tile, group) {
+    const [ox, oz] = tile.offset, piers = tile.piers ??= [];
+    if (group.userData.piers && !tile.roadsAt) { const wet = areaIndex(tile.data.surface.water); tile.roadsAt = roadsOf(tile); tile.wetAt = (x, z) => Boolean(wet(x, z)); }
+    for (const record of group.userData.piers ?? []) {
+      const key = tile.id + '|' + record.at[0].map(Math.round).join(), pier = { key, tile, id: record.id, columns: [] };
+      // 같은 다리가 자료에 두세 번 들어 있으면 기둥도 겹쳐 선다. 하나로 센다.
+      if (piers.some(other => other.key === key)) continue;
+      pier.columns = record.at.map(([px, pz]) => {
+        const x = px + ox, z = pz + oz, r = record.r, ring = Array.from({ length: 9 }, (_, i) => [x + r * Math.cos(i * Math.PI / 4), z + r * Math.sin(i * Math.PI / 4)]);
+        const c = { isPier: true, pier, inRoad: inRoad(tile, record, px, pz), x, z, r, top: record.top, ring, holes: [], box: [x - r, z - r, x + r, z + r], w: r * 2, d: r * 2, h: 0, baseY: 0, hold: 0, pushed: 0, push: null, shake: 0, state: felled.has(key) ? 'ruined' : 'intact', measured: false, fall: () => fell(pier) };
+        posts.place(c);
+        return c;
+      });
+      piers.push(pier);
+    }
+    for (const pier of piers) if (felled.has(pier.key)) erase(pier, group);
+  }
+  /** 무너진 기둥의 그림을 지운다. 고가의 교각은 합친 메쉬의 제 구간, 나머지는 기둥과 머리보 인스턴스다. */
+  function erase(pier, group = pier.tile.group) {
+    if (pier.id) {
+      for (const { at, start, count } of pier.tile.owned?.get(pier.id) ?? []) if (at.array) { at.array.fill(0, start * 3, (start + count) * 3); at.addUpdateRange(start * 3, count * 3); at.needsUpdate = true; }
+      return;
+    }
+    const [ox, oz] = pier.tile.offset, m = railMatrix, { columns } = pier, first = columns[0], last = columns.at(-1), midX = (first.x + last.x) / 2, midZ = (first.z + last.z) / 2;
+    group.traverse(mesh => {
+      if (!mesh.userData.support) return;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, m);
+        const e = m.elements, x = e[12] + ox, z = e[14] + oz;
+        if (Math.hypot(x - midX, z - midZ) < .1 || columns.some(c => Math.hypot(x - c.x, z - c.z) < .1)) { mesh.setMatrixAt(i, m.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; }
+      }
+    });
+  }
+  /** 기둥이 무너지고, 받치던 칸이 내려앉는다. */
+  function fell(pier) {
+    if (felled.has(pier.key)) return;
+    felled.set(pier.key, pier.tile.id);
+    for (const c of pier.columns) {
+      c.state = 'ruined';
+      spawnFloorDust(c.x, c.baseY, c.z, Math.max(c.w, c.d) * .5, 16);
+      spawnBuildingDebris(c.x, c.baseY, c.z, c.w, c.h, c.d, 24, zero);
+    }
+    erase(pier);
+    redraw();
+    let dropped = false;
+    for (const b of heldBy(pier)) if (b.state === 'intact') { dropped = true; b.state = 'collapsing'; b.fall(); }
+    if (!dropped) audio.playBuildingCollapse(false);
+  }
+  /** 전차가 기둥에 닿은 걸음(원본 resolveTankBuildingCollisions 가 부른다). 직접 몰 때만 밀린다. 자동 주행은 막지도 무너뜨리지도 않는다. */
+  field.ramPiers = (dt, sinY, cosY, drive, reach) => {
+    body = reach;
+    if (!field.driven()) return;
+    const { x, y, z } = tankRoot.position, way = Math.sign(drive.linearVel || 1), list = posts.near(x, z, 8, touching);
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      if (c.state !== 'intact' || c.inRoad) continue;
+      const [cx, cz] = touch(c, tankRoot.position.x, tankRoot.position.z), dx = tankRoot.position.x - cx, dz = tankRoot.position.z - cz, dist = Math.hypot(dx, dz);
+      if (dist >= reach || !stands(c) || y >= c.roof) continue;
+      field.ram(c, dt, dx, dz, dist, reach, drive, travel.set(sinY * way, 0, cosY * way), contact.set(cx, c.baseY + 3, cz));
+    }
+  };
+  /** 옆 자리 (x, z) 가 차도이고 다른 기둥에 닿지 않는지. */
+  function clearBeside(x, z, passed) {
+    const { tile } = passed.pier, [ox, oz] = tile.offset;
+    if (!tile.roadsAt?.(x - ox, z - oz).length) return false;
+    for (let i = 0; i < looking.length; i++) { const c = looking[i]; if (c !== passed && stands(c) && Math.hypot(c.x - x, c.z - z) < body + c.r) return false; }
+    return true;
+  }
+  /** 자동 주행이 겨눌 점. 앞의 기둥을 차도 안에서 옆으로 비켜 갈 수 있으면 그 옆 자리이고, 아니면 가던 점 그대로다(기둥은 길을 막지 않는다). */
+  field.aroundPiers = point => {
+    const { x, y, z } = tankRoot.position, long = Math.hypot(point[0] - x, point[1] - z);
+    if (!long || !body) return point;
+    const ux = (point[0] - x) / long, uz = (point[1] - z) / long, list = posts.near(x, z, 34, looking);
+    let first, nearest = 34, aside = 0;
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i], along = (c.x - x) * ux + (c.z - z) * uz, off = (c.x - x) * uz - (c.z - z) * ux;
+      if (along <= 0 || along >= nearest || Math.abs(off) >= body + c.r || !stands(c) || y >= c.roof) continue;
+      first = c; nearest = along; aside = off;
+    }
+    if (!first) return point;
+    // 기둥을 둘러 충돌 원이 비껴가는 접선을 겨눈다. 옆 자리를 곧장 겨누면 그 원에 스친다.
+    const keep = body + first.r, cx = first.x - x, cz = first.z - z, away = Math.hypot(cx, cz);
+    if (away <= keep) return point;
+    const sin = keep / away, cos = Math.sqrt(1 - sin * sin);
+    for (let side = aside > 0 ? -1 : 1, tries = 0; tries < 2; tries++, side = -side) {
+      const vx = (cx * cos + cz * sin * side) * cos, vz = (cz * cos - cx * sin * side) * cos;
+      // .65 라디안보다 크게 꺾으면 조종이 제자리에서 돈다(navigation-pilot.js).
+      if ((vx * ux + vz * uz) / Math.hypot(vx, vz) < Math.cos(.65) || !clearBeside(first.x + uz * keep * side, first.z - ux * keep * side, first)) continue;
+      beside[0] = x + vx; beside[1] = z + vz;
+      return beside;
+    }
+    return point;
+  };
+
   field.bridgeCounts = strips.counts;
   field.updateDecks = dt => {
     for (let i = falling.length - 1; i >= 0; i--) {
@@ -226,8 +376,10 @@ export function wireDecks(renderer, world) {
     for (const { spans } of tile.decks) spans.forEach(place);
   };
   /** 다시 지은 조각에 끊긴 다리가 있으면 그 다리의 그림을 지운다. */
-  field.joinDecks = (tile, group) => { for (const bridge of tile.decks ?? []) if (bridge.split) { hide(bridge, group); if (!bridge.deck) continue; for (const b of bridge.spans) if (b.state !== 'intact') clearOver(b, group); } };
+  field.joinDecks = (tile, group) => { joinPiers(tile, group); for (const bridge of tile.decks ?? []) if (bridge.split) { hide(bridge, group); if (!bridge.deck) continue; for (const b of bridge.spans) if (b.state !== 'intact') clearOver(b, group); } };
   field.closeDecks = tile => {
+    for (const pier of tile.piers ?? []) pier.columns.forEach(posts.unplace);
+    tile.piers = tile.roadsAt = tile.wetAt = undefined;
     for (const bridge of tile.decks ?? []) {
       bridge.spans.forEach(unplace);
       if (bridge.deck) { if (bridge.tile === tile) bridge.tile = { id: tile.id, offset: tile.offset }; continue; } // 닫힌 조각의 자료를 붙들지 않는다
@@ -254,6 +406,8 @@ export function wireDecks(renderer, world) {
       again.add(bridge.tile.id);
     }
     for (const key of shut.keys()) again.add(key.split('|')[0]);
+    for (const id of felled.values()) again.add(id);
+    felled.clear();
     shut.clear();
     kept.clear();
     field.slabs.length = 0;

@@ -7,7 +7,7 @@ import { sha256 as portableHash } from '@noble/hashes/sha2.js';
 
 export async function fetchChecked(url, fetcher, signal, max) {
   const response = await fetcher(url, { signal });
-  if (!response.ok) throw new Error('지도 자료를 열 수 없습니다.');
+  if (!response.ok) throw Object.assign(new Error('지도 자료를 열 수 없습니다.'), { status: response.status });
   const reader = response.body?.getReader();
   if (!reader) throw new Error('지도 자료의 응답이 비었습니다.');
   const chunks = [];

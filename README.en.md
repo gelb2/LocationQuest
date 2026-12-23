@@ -71,7 +71,32 @@ Thank you to the owner of that GitLab project. If I am still alive next year, I 
 
 Development began on December 2, 2026. A new mode and optimization are in progress. You can view both city maps without signing in. Public courses and photo missions were suspended, and Seoul has no courses.
 
-[Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [License](#license)
+[Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [License](#license)
+
+## Home Screen
+
+The [home screen](https://locationquest.rainmaker8492.workers.dev/) shows `서울 탐색` (Explore Seoul) and `ARGOS 투입` (Deploy ARGOS) over a 3D flight above Seoul. The camera flies a figure eight over the Han River in about 90 seconds, past the 63 Building in Yeouido, N Seoul Tower on Namsan, Lotte World Tower in Jamsil, and the Han River bridges in sunset light.
+
+<!-- 그림 자리: intro-home -->
+
+- `서울 탐색`: descends from the flight into the Seoul 3D map.
+- `ARGOS 투입`: opens the operation map over the flight.
+
+The links below lead to the Gwangju map, the Gwangju battle, your courses, AI connections, the tank prototype, and licenses.
+
+## ARGOS Battle
+
+The exploration map is the battlefield. The tank drives, aims, fires, and calls the next enemy wave by itself. Use the arrow keys, WASD, or the on-screen pad to drive it yourself; three seconds after you let go, it takes over again.
+
+<!-- 그림 자리: intro-battle -->
+
+- **Operation map.** Pick a starting point among twelve places in Seoul, then a route through 3, 5, or 12 stops. With no input for 10 seconds, the tank leaves Euljiro 3-ga on the medium route. After Sillim-dong, the end of the route, it returns to Euljiro 3-ga and starts the next lap.
+- **Enemies.** Waves draw on eight types each of tanks, armored vehicles, helicopters, and fighter jets.
+- **Destruction.** Shells bring buildings down, and falling aircraft wreckage destroys them too. Bridges and overpasses break, except the Han River bridges.
+- **On screen.** A minimap and gun camera, the current neighborhood, a log on the left, radio messages at the top, and speech bubbles above the tank.
+- **Languages.** Battle text is available in Korean, English, Japanese, and German.
+
+[Choose an operation in Seoul](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [Gwangju battle](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d&battle=1)
 
 ## Game Screens
 
@@ -97,6 +122,10 @@ These screenshots were taken on December 6, 2026 using test data. The green pict
 
 ## Seoul Map
 
+All of Seoul, built from public terrain, building, road, river, and bridge data, with trees and landmark models. Tap the place name at the top left to pick a landmark or district. Switch between morning, noon, sunset, and night, or run the time-lapse, and the sky and shadows follow the sun.
+
+<!-- 그림 자리: intro-seoul -->
+
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="Overhead view of the Seoul 3D map showing N Seoul Tower on the summit of Namsan, the forest, and the surrounding city" width="860"></a>
 
 On December 15, I fixed the exterior walls of the N Seoul Tower observation deck and the steel framework of its antenna. I deployed the changes to the live map on December 16.
@@ -106,6 +135,16 @@ On December 15, I fixed the exterior walls of the N Seoul Tower observation deck
 The image below shows the view before the update on the left and after the update on the right.
 
 <img src="evidence/namsan-tower-1215.webp" alt="Four views comparing the N Seoul Tower observation deck and antenna from the same angle" width="860">
+
+### Why the Samgakji area is inaccurate
+
+A word to anyone who forks, clones, or borrows from this project. The Samgakji area on the Seoul map is very inaccurate: the War Memorial of Korea, the Ministry of National Defense in front of it, the former Presidential Office building next to the memorial, and the old Eighth U.S. Army base. Itaewon, including the Hamilton Hotel, is inaccurate too, but the Itaewon nightlife district is a matter of me finding more source data. Samgakji is out of my hands. As I see it, South Korean law leaves me very little I can do there.
+
+Just before the change of government, watchers I took to be from the National Intelligence Service, the Defense Ministry, and the plainclothes police were patrolling this area and keeping night watch even at 4 a.m. I can say that for certain, because dozens of times I drank in Itaewon until dawn and took a morning bus home.
+
+On top of that, this is where the Eighth U.S. Army was garrisoned. Its headquarters has since moved to Pyeongtaek, but English signs saying that this is a U.S. military facility and that entry is forbidden are still up on the wall at the entrance to Haebangchon and on the barbed-wire fences nearby.
+
+This is an area that can't be drawn accurately from public data, so I won't be working on it any further. It is beyond what I can do. I ask for your understanding.
 
 ## Web Architecture
 

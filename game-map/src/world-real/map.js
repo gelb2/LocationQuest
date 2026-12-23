@@ -22,7 +22,7 @@ import { buildTileWorld } from './tile-world.js';
 import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { tileFrame } from '../mapped/tile-index.js';
-import { sceneLifetime, useFirstVertex } from '../webgl-resources.js';
+import { letLostGo, sceneLifetime, shortPasses, useFirstVertex } from '../webgl-resources.js';
 import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
 import { operationStart, roadGrid } from '../battle/operation-plan.js';
@@ -74,9 +74,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   const reflection = !tiles?.board && view.get('reflection') !== 'sky';
   let ground = tiles ? undefined : groundSampler(data.elevation);
   // The film draws the picture into its own targets; the canvas takes one pass without depth testing, so it has no depth buffer.
-  const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, powerPreference: 'high-performance' });
+  let closing = false;
+  const canvas = letLostGo(THREE.createCanvasElement(), () => { if (!closing) stage.dispatchEvent(new Event('lq:graphics-lost')); });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' });
   const lifetime = sceneLifetime();
   lifetime.defer(() => {
+    closing = true;
     renderer.dispose();
     if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
     renderer.domElement.remove();
@@ -84,6 +87,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
 
   try {
     useFirstVertex(renderer.getContext());
+    if (matchMedia('(pointer: coarse)').matches) shortPasses(renderer);
     let modelLoading;
     function prepareBattleModels() {
       if (view.has('debug') && view.get('parts') === '1') return;

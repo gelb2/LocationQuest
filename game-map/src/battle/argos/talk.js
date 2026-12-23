@@ -40,37 +40,72 @@ export function layTalk(lines, who) {
   return { log, talks };
 }
 
+const sheet = { lines: 3, letters: 110 };
+/** 장소·이동 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 로그 줄은 세 줄까지 한 장에 모은다. 줄의 순서는 그대로다. */
+export function layPages(lines, who, room = sheet.letters / letterPace()) {
+  const pages = [];
+  let title = '', open;
+  for (const line of lines) {
+    if (typeof line !== 'string') {
+      const [talk] = layTalk([line], who).talks;
+      for (const said of talk.lines) pages.push({ title: talk.title, line: said });
+      open = undefined;
+      continue;
+    }
+    if (line.startsWith('[')) { title = line.slice(1, -1); open = undefined; continue; }
+    const text = line.replace(/^>/, '').trim();
+    if (!text) continue;
+    if (open && open.count < sheet.lines && open.line.text.length + text.length < room) { open.line.text += '\n' + text; open.count++; } else pages.push(open = { title, count: 1, line: { who: '', tone: 'log', text } });
+  }
+  return pages;
+}
+
 export const talkRecord = ({ title, lines }) => [title, ...lines.map(({ who, text }) => who ? `${who}: ${text}` : text)].join('\n');
 
 const letter = 28;
 /** 글자를 찍는 시간과 다 읽을 때까지 띄워 두는 시간. */
 export const talkTime = (text, pace = 1) => ({ typing: text.length * letter * pace, hold: Math.max(1500, text.length * 85 * pace) });
 
-/** 말풍선 차례. 폭발이나 장소 기록과 따로 흐르고, 한 줄을 다 읽을 시간이 지나야 다음 줄로 넘어간다. */
-export function talkTrack(view) {
-  const waiting = [];
-  let talk, index = 0, clock = 0, shown = -1, time, pace = 1;
+/** 말풍선 앞에 전차 위에서 한 칸씩 찼다가 줄어드는 전파 칸 수와 한 칸의 시간. */
+export const signal = { levels: [1, 2, 3, 4, 3, 2, 1, 0], beat: 150, hold: 900 };
+export const signalTime = signal.levels.length * signal.beat;
+
+/** 말풍선 차례. 폭발이나 왼쪽 로그와 따로 흐르고, 한 장을 다 읽을 시간이 지나야 다음 장으로 넘어간다.
+ * 기록 한 벌마다 전파 칸이 찼다가 줄고, 다시 받는다는 말을 먼저 띄운 뒤 첫 장을 연다. `notice` 는 그 말이다. */
+export function talkTrack(view, notice) {
+  const waiting = [], opening = { who: '', tone: 'log', text: '' };
+  let talk, index = 0, clock = 0, shown = -1, time, pace = 1, level = -1;
+  const pageAt = () => index < 0 ? opening : talk[index].line;
   function open() {
-    const line = talk.lines[index];
+    const line = pageAt();
     pace = letterPace();
     time = talkTime(line.text, pace); clock = 0; shown = -1;
-    view.talkOpen?.(talk.title, line, index, talk.lines.length);
+    if (index < 0) time.hold = signal.hold;
+    view.talkOpen?.(talk[Math.max(0, index)].title, line, index, talk.length);
   }
+  function tune(next) { if (next !== level) view.talkSignal?.(level = next); }
   return {
     get busy() { return Boolean(talk) || waiting.length > 0; },
     push(next) { waiting.push(next); },
-    clear() { waiting.length = 0; if (talk) view.talkClose?.(); talk = undefined; },
+    clear() { waiting.length = 0; tune(-1); if (talk) view.talkClose?.(); talk = undefined; },
     step(dt) {
       if (!talk) {
         if (!waiting.length) return;
-        talk = waiting.shift(); index = 0;
-        open();
+        talk = waiting.shift(); index = -2; clock = 0;
       } else clock += dt;
-      const { text } = talk.lines[index];
+      if (index === -2) {
+        const step = Math.floor(clock / signal.beat);
+        if (step < signal.levels.length) { tune(signal.levels[step]); return; }
+        tune(-1);
+        opening.text = notice();
+        index = -1;
+        open();
+      }
+      const { text } = pageAt();
       const chars = Math.min(text.length, 2 * Math.floor(clock / letter / pace / 2) + 1);
       if (chars !== shown) { shown = chars; view.talkText?.(chars); }
       if (clock < time.typing + time.hold) return;
-      if (++index < talk.lines.length) { open(); return; }
+      if (++index < talk.length) { open(); return; }
       view.talkClose?.();
       talk = undefined;
     },

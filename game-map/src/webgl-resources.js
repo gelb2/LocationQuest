@@ -1,11 +1,40 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { mapBuffers } from './mapped/buffer-pool.js';
+import { onPage } from './gpu-arrays.js';
 
 // 건물 가림과 합친 전차의 재질·그림자 값은 한 면의 세 정점에서 같다.
 // Metal에서 마지막 정점의 값을 읽기 위해 매번 임시 인덱스를 만드는 일을 피한다.
 export function useFirstVertex(gl) {
   const vertex = gl.getExtension('WEBGL_provoking_vertex');
   vertex?.provokingVertexWEBGL(vertex.FIRST_VERTEX_CONVENTION_WEBGL);
+}
+
+/** 한 번에 보내는 삼각형. 100만 개마다 GPU 메모리가 약 190MB 잡히고 덜 그려도 돌아오지 않는다. */
+export const passTriangles = 250000;
+/** 큰 장면을 나눠 보낸다. 휴대폰 GPU는 화면에 칠하기 전에 한 번에 받은 삼각형을 모두 메모리에 적어 둔다. 같은 화면에 이어 그리므로 그림은 같다. */
+export function shortPasses(renderer, most = passTriangles) {
+  const gl = renderer.getContext(), { info } = renderer, update = info.update, target = renderer.setRenderTarget;
+  let drawn = 0;
+  info.update = (count, mode, instances) => {
+    update(count, mode, instances);
+    if (mode !== gl.TRIANGLES) return;
+    drawn += count / 3 * instances;
+    if (drawn < most) return;
+    drawn = 0;
+    gl.flush();
+  };
+  renderer.setRenderTarget = (to, face, level) => {
+    drawn = 0;
+    target.call(renderer, to, face, level);
+  };
+}
+
+/** 끊긴 그래픽 연결을 되살려 달라고 하지 않는다. 지도는 페이지를 다시 열어 복구한다.
+ * 되살리기를 기다리는 캔버스가 있으면 Safari는 다시 연 뒤에도 앞 페이지의 지도와 GPU 자료를 모두 쥐고 있다.
+ * three.js도 같은 사건에서 되살리기를 청하므로 렌더러를 만들기 전에 붙인다. */
+export function letLostGo(canvas, lost) {
+  canvas.addEventListener('webglcontextlost', event => { event.preventDefault = () => {}; lost(); });
+  return canvas;
 }
 
 export function sceneLifetime() {
@@ -127,19 +156,20 @@ export function* boundSteps(root) {
 }
 
 /** Once the GPU holds the bytes of a part that never changes, the page drops its own copy.
- * Bounds are worked out first, because the camera's culling reads them later. Instances, which move, keep theirs. */
-export function keepOnGpuOnly(root) {
+ * Bounds are worked out first, because the camera's culling reads them later. Instances, which move, keep theirs.
+ * 전투에서 자를 도형은 페이지에 남긴다. `arrays`(gpu-arrays.js)가 있으면 그것도 놓고, 읽을 때 되읽는다. */
+export function keepOnGpuOnly(root, arrays) {
   const seen = new Set();
   root.traverse(object => {
     const { geometry } = object;
     // A slot's pooled ground keeps its arrays, so the next tile is written into the same buffers.
-    if (geometry && !object.isBatchedMesh && !geometry.userData.pooled && !seen.has(geometry) && geometry.attributes.position?.array) {
+    if (geometry && !object.isBatchedMesh && !geometry.userData.pooled && !seen.has(geometry) && onPage(geometry.attributes.position)) {
       seen.add(geometry);
       geometry.boundingBox ?? geometry.computeBoundingBox();
       geometry.boundingSphere ?? geometry.computeBoundingSphere();
       for (const attribute of [...Object.values(geometry.attributes), geometry.index]) {
         // 전투를 켠 지도는 건물·다리마다 구간을 남긴 메쉬의 좌표를 들고 있다가, 무너진 것의 좌표만 고쳐 보낸다.
-        if (geometry.userData.whole || (geometry.userData.owners || geometry.userData.kept) && attribute === geometry.attributes.position) continue;
+        if (geometry.userData.whole || (geometry.userData.owners || geometry.userData.kept) && attribute === geometry.attributes.position) { arrays?.keep(geometry, attribute); continue; }
         if (attribute && !attribute.isInstancedBufferAttribute && !attribute.isInterleavedBufferAttribute && attribute.onUploadCallback !== dropArray) attribute.onUpload(dropArray);
       }
     }

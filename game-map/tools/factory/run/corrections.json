@@ -326,7 +326,10 @@
      "heightM": 13
     }
    }
-  }
+  },
+  {"key": "gis_buildings/11170000300780", "tile": "-12_2", "why": "해밀턴 호텔은 붉은 갈색 벽돌 객실동과 길 쪽 5층 앞동인데 흰 타일의 9층 한 덩어리로 서 있었다. 전용 모형이 대신 서고 옛 간판을 뺀다.", "sources": ["브이월드 GIS건물통합정보 11170-30078", "브이월드 항공 사진", "위키미디어 공용 Hamilton Hotel in Itaewon, Seoul, March 18, 2016 (CC BY-SA 2.0)"], "settings": {"signs": []}, "model": true},
+  {"key": "gis_buildings/11170000193010", "tile": "-12_2", "why": "팻앨버트 건물의 외벽은 짙은 나무 널인데 붉은 벽돌로 서 있었다.", "sources": ["위키미디어 공용 Itaewon 2.jpg (CC BY-SA 4.0, 2022-12-01)"], "settings": {"facade": {"base": null, "bay": 1, "dirt": 0.5, "levels": [], "preset": "wood-warm", "color": "#4a3d36", "tone": 7, "wear": 0.5}}},
+  {"key": "gis_buildings/11170000210240", "tile": "-12_2", "why": "타파스바 건물의 외벽은 분홍 갈색 돌인데 주황 벽돌로 서 있었다.", "sources": ["위키미디어 공용 Itaewon 2.jpg (CC BY-SA 4.0, 2022-12-01)"], "settings": {"facade": {"base": null, "bay": 1, "dirt": 0.5, "levels": [], "preset": "stone-gray", "color": "#8f726b", "tone": 7, "wear": 0.5}}}
  ],
  "demolished": [
   {

@@ -75,7 +75,9 @@ test('both water and land meshes exclude holes and face upward', () => {
 });
 
 test('이웃 물 조각은 분할 수가 달라도 같은 높이로 맞물린다', () => {
-  const shape = (a, b) => ({ ring: [[a, 0], [b, 0], [b, 10], [a, 10], [a, 0]], holes: [] });
+  // 가운데 섬의 물가가 있어 조각마다 정한 간격대로 나뉜다.
+  const shape = (a, b) => ({ ring: [[a, 0], [b, 0], [b, 10], [a, 10], [a, 0]],
+    holes: [[[a + 4, 4], [a + 4, 6], [a + 6, 6], [a + 6, 4], [a + 4, 4]]] });
   const level = (x, z) => 5 + z * z * .04 + x * .1;
   const left = waterGeometry([shape(0, 10)], 2, [0, 0, 10, 10], level, true);
   const right = waterGeometry([shape(10, 20)], 3, [10, 0, 20, 10], level, true);

@@ -30,7 +30,7 @@ export function argosHud(onRadio) {
   log.append(inside);
   const bubble = talkBubble();
   return {
-    talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, follow: bubble.follow, dispose: bubble.dispose,
+    talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, talkSignal: bubble.signal, follow: bubble.follow, dispose: bubble.dispose,
     logOpen() {
       if (cursor.isConnected) cursor.replaceWith('_');
       inside.classList.remove('fading');

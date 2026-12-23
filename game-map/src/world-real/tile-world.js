@@ -20,7 +20,9 @@ import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
+import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
 import { withBridges } from '../mapped/bridge-grade.js';
+import { withRoadPaving } from '../mapped/road-paving.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
@@ -54,6 +56,7 @@ import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
+import { gpuArrays, onPage } from '../gpu-arrays.js';
 import { collectionWatch } from '../collection-watch.js';
 import { tileResources } from './tile-resources.js';
 import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
@@ -106,7 +109,7 @@ const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 export const tileSlots = touch ? 9 : 16;
 
 // Tiles whose square comes this near where the camera looks are built; those this near where it is heading are fetched first.
-const needed = touch ? 440 : 820, heading = 1.6, kept = touch ? 700 : 1500, fetching = 3;
+const needed = touch ? 440 : 820, heading = 1.6, kept = touch ? 560 : 1500, fetching = 3;
 const maskTexels = 512, planTexels = 1024;
 // The four tiles nearest a close camera get a plan twice as fine, as fine as a region's near its photo points.
 const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200, fineRest = 500, fineQuiet = 1500;
@@ -242,7 +245,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // What every tile uses stays when a tile goes.
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   lifetime.defer(retire.finish);
-  const collection = collectionWatch();
+  // 휴대폰은 조각을 만들며 버린 자료 300MB가 15초를 기다리는 동안 최고치를 만든다.
+  const collection = collectionWatch(touch ? { wait: 4000 } : undefined);
   lifetime.defer(() => collection.dispose());
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
   own(earth);
@@ -489,9 +493,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (viaducts) withViaducts(data, viaducts);
       data.tunnels = true;
       data.tunnelPaving = bridgeFiles.loadTunnelPaving(tile.id);
-      withTunnels(data, data.tunnelPaving);
+      data.tunnelRecords = bridgeFiles.loadTunnelRecords(tile.id);
+      withTunnels(data, data.tunnelPaving, data.tunnelRecords);
+      data.lanePaving = lanePavingOf(tile.id);
+      withLanePaving(data, data.lanePaving);
       data.settledBridges = bridgeFiles.loadBridges(tile.id);
       withBridges(data, data.settledBridges);
+      data.roadPaving = bridgeFiles.loadRoadPaving(tile.id);
+      withRoadPaving(data, data.roadPaving);
       // A view that opens on the summit tower keeps the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
       if (opensOnTower) {
         const [east, south] = data.manifest.anchor;
@@ -761,7 +770,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water);
         yield;
         assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => inside(x, z) && terrainAt(x, z) - plain(x, z) < .3 && !atBridge([x, z])), terrainAt);
-        const shore = makeShoreHighlights(data);
+        const shore = makeShoreHighlights(data, tile.water);
         group.add(markMoving(shore.mesh));
         tile.light.push(() => shore.light(profile.glow));
         tile.tick.push(seconds => shore.tick(seconds));
@@ -1122,6 +1131,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   const surfaceBuffers = !board && surfaceUploader(renderer, () => film.warmTarget());
   if (surfaceBuffers) lifetime.defer(surfaceBuffers.dispose);
+  const arrays = touch && battle ? gpuArrays(renderer.getContext()) : undefined;
+  let settled = 0;
   const sheets = sheetUploader(renderer);
   lifetime.defer(sheets.dispose);
   function bytesOf(group, includeGround) {
@@ -1131,7 +1142,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const { geometry } = object;
       if (!geometry || seen.has(geometry) || geometry.userData.pooled && !includeGround) return;
       seen.add(geometry);
-      for (const attribute of [...Object.values(geometry.attributes), geometry.index]) if (attribute?.array) bytes += attribute.array.byteLength;
+      for (const attribute of [...Object.values(geometry.attributes), geometry.index]) bytes += onPage(attribute)?.byteLength ?? 0;
     });
     return bytes;
   }
@@ -1147,7 +1158,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   /** The arrays an object keeps on the page: its geometry's, unless pooled, and its instances'. */
   const arraysOf = object => [...Object.values(object.geometry && !object.geometry.userData.pooled ? { ...object.geometry.attributes, index: object.geometry.index } : {}), object.instanceMatrix, object.instanceColor]
-    .filter(attribute => attribute?.array);
+    .filter(onPage);
   /** Adds up the bytes of the arrays under `root` by the kind `kindOf` gives each object, for measuring. */
   function bytesByKind(root, kindOf, into = {}) {
     const seen = new Set();
@@ -1163,7 +1174,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** What a tile's parts still keep on the page now, by mesh name. */
   function heldBytes(tile) {
     const pooled = tile.slot.groundMesh?.geometry;
-    return bytesByKind(tile.group, object => object.name || object.type, pooled ? { 'Pooled ground': [...Object.values(pooled.attributes), pooled.index].reduce((sum, attribute) => sum + (attribute.array?.byteLength ?? 0), 0) } : {});
+    return bytesByKind(tile.group, object => object.name || object.type, pooled ? { 'Pooled ground': [...Object.values(pooled.attributes), pooled.index].reduce((sum, attribute) => sum + (onPage(attribute)?.byteLength ?? 0), 0) } : {});
   }
   /** What each kind of part holds as it joins: the arrays that go to the GPU and the instances the page keeps. */
   function tally(tile, group, label) {
@@ -1197,7 +1208,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.group.add(group);
     reach.add(group);
     cover?.add(group, false, tile);
-    keepOnGpuOnly(group);
+    keepOnGpuOnly(group, arrays);
     tile.group.updateMatrixWorld(true);
     battle?.joined(tile, group, preparingView || !tile.streamSurface || tile.flightWarmed === true || flightFocus !== undefined);
     tile.light.forEach(light => light());
@@ -1799,11 +1810,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     cover,
     collection: collection.counts,
+    arrays: arrays?.counts,
     /** 로딩이 남긴 쓰레기를 장면을 열기 전에 비운다. */
     settleMemory: () => touch ? collection.whole() : undefined,
     update(seconds, camera, reduced, target, casting, battleView) {
       retire.advance();
       collection.advance(battleView ? performance.now() : undefined);
+      if (arrays && performance.now() - settled > 1000) { settled = performance.now(); arrays.settle(); }
       // 첫 화면, 탐색, 전투가 같은 지도를 쓴다. 시작 주소의 모드는 전환 뒤에도 바뀌지 않는다.
       inBattle = Boolean(battleView);
       if (inBattle && battleTiles.length) battleTiles = [];
@@ -1849,7 +1862,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           else if (far.opening && namsanViewRadius(camera, target) > far.opening.radius - 120) fetchFar(target.clone(), true);
         }
         far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
-        han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown);
+        han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds);
         if (landmarksFar) {
           landmarksFar.group.visible = shown;
           landmarksFar.update(target, drawn, above ? 6500 : end, above ? cells : filled, corner, frame.size, shown);

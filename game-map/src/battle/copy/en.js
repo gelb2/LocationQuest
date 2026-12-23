@@ -29,6 +29,7 @@ export const names = {
 };
 export const argos = {
   who: { user: 'USER', sys: 'SYS' },
+  signal: 'Receiving the user’s past conversations again',
   places: {
     euljiro_3ga: [
       '[SECTOR: EULJIRO_3GA // ORIGIN_NODE_SCAN]',
