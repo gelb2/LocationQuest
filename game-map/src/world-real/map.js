@@ -209,6 +209,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     let battle, prepared, modeSize, explored = false;
     // 출격 전 작전 화면에서 연 무장고. 그동안은 준비한 전투의 전차를 그린다.
     let armoryView;
+    // 무장고 때문에 새로 만든 전투. 출격 없이 작전 화면을 닫으면 내려놓는다.
+    let armoryOnly;
     function applySize() {
       if (!modeSize) return;
       modeSize = undefined;
@@ -832,7 +834,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const spot = previewPoint(at), start = { at: [spot.x, spot.z], yaw: Math.PI };
         try {
           if (flyover && !prepared) world.reserveLandingView(spot);
-          if (!prepared) await warmBehindCover(start, cover);
+          if (!prepared) {
+            await warmBehindCover(start, cover);
+            if (!tiles.battleReady) armoryOnly = prepared;
+          }
           if (flyover) await beforeDescent(spot, true);
           else await world.prepareBattle(start.at, () => {});
           prepared.position(start);
@@ -848,6 +853,15 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           world.approach(operationPreview ?? spot);
           dirty = true;
         }
+      },
+      /** 첫 화면에서 전투를 준비하지 않는 기기는 작전을 취소하면 무장고가 만든 전투를 내려놓는다. 다음에 다시 만든다. */
+      releaseArmoryBattle() {
+        const session = armoryOnly;
+        armoryOnly = undefined;
+        if (!session || session !== prepared || battle) return;
+        prepared = battleLoading = undefined;
+        session.destroy();
+        dirty = true;
       },
       startFlight() { if (flyover) flightTime = -1; },
       previewOperation: startPreview,

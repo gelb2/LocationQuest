@@ -60,6 +60,8 @@ function panel(renderer) {
   };
 }
 
+const turretSources = ['agl', 'hmg', 'cram', 'kashtan'];
+
 export function openGunCamera(renderer, mainCamera, flame, sprite, debug, apart = false) {
   const display = panel(renderer), director = gunDirector(), project = projectSubject();
   const groundFire = { agl: { target: null, until: 0, fresh: false }, hmg: { target: null, until: 0, fresh: false } };
@@ -265,15 +267,22 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, apart 
       const main = late.mainTarget, aligned = field.mainAligned && field.mainInRange;
       const mainRank = rankFor('main', main, aligned);
       offer('main', main, mainRank);
-      for (const { userData: mod } of weaponModules) {
-        if (mod.id === 'kashtan' || mod.id === 'cram') offer(mod.id, mod.target, rankFor(mod.id, mod.target, true));
-        const shot = groundFire[mod.id];
-        if (!shot) continue;
-        const engaging = shot.target === mod.target && now <= shot.until;
-        const rank = rankFor(mod.id, mod.target, engaging);
-        offer(mod.id, mod.target, rank, engaging && shot.fresh);
-        if (groundRequests && engaging && shot.fresh) groundRequests[rank === 3 ? 'outside' : 'inside']++;
-        shot.fresh = false;
+      // 같은 부포가 여러 문이면 가장 급한 한 문을 낸다. 급함이 같으면 방금 쏜 문, 다음은 보고 있던 표적이다.
+      for (const source of turretSources) {
+        const shot = groundFire[source], watched = tracking[source].target;
+        let target = null, rank = 0, fresh = false;
+        for (const { userData: mod } of weaponModules) {
+          if (mod.id !== source) continue;
+          const engaging = !shot || shot.target === mod.target && now <= shot.until;
+          const each = rankFor(source, mod.target, engaging);
+          if (!each) continue;
+          const news = Boolean(shot) && engaging && shot.fresh;
+          if (rank && (each > rank || each === rank && (fresh || !news && mod.target !== watched))) continue;
+          target = mod.target; rank = each; fresh = news;
+        }
+        offer(source, target, rank, fresh);
+        if (groundRequests && fresh) groundRequests[rank === 3 ? 'outside' : 'inside']++;
+        if (shot) shot.fresh = false;
       }
       const view = director.finish(aligned && mainRank ? main : null);
       const signalChanged = last !== view.target || lastPhase !== view.phase;

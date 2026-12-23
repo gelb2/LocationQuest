@@ -709,7 +709,7 @@ export function startMappedExplorer(configuration, boot) {
       if(operation&&!visits.pending){
         if(fromBoot)await bootOpening;
         await changeMode(true,false,fromBoot,operation);
-      }
+      } else if(!visits.pending)renderer?.releaseArmoryBattle?.();
     } catch(error) {
       status.textContent='작전 지도를 열 수 없습니다.';
       chrome?.open(true);
