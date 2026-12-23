@@ -23,7 +23,6 @@ import { openContacts } from './contacts.js';
 import { openBreach } from './breach.js';
 import { wireEnemyTargets } from './enemy-target.js';
 import { iffSpoof } from './iff-spoof.js';
-import { createEscort } from '../../../game-mode/src/escort/squad.js';
 import { mountBreach } from './breach-hud.js';
 import { ink } from './ink.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
@@ -204,6 +203,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => { field.spoofing = undefined; });
   lifetime.defer(wireEnemyTargets(field, [spoof.target, (kind, country, by) => field.squad?.target(kind, country, by)]));
   breach.install('iffSpoof', spoof);
+  // 전차의 재질과 도형은 HUD 가 선 뒤에 읽어야 한다.
+  const { createEscort } = await import('../../../game-mode/src/escort/squad.js');
+  signal?.throwIfAborted();
   /** 호위전차 부대를 끼운다. `parts` 는 네 대의 모양과 강하 함수다({ shapes, launch, idle }). 로딩에서 한 번 부른다. */
   const fitSquad = parts => field.squad = createEscort({ ...parts, tank: tankRoot, enemies, policy: late.steeringPolicy, camera });
   lifetime.defer(() => { field.squad = undefined; });
