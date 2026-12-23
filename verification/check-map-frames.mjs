@@ -195,10 +195,10 @@ async function run(browserName) {
     : await webkit.launch({ headless: true });
   try {
     const device = chrome ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { ...devices['iPhone 15'] };
+    // 그리는 크기의 상한에 걸려 배율이 정수가 아니므로, 크기와 배율에서 되짚지 않고 기준을 잰 창 크기를 그대로 쓴다.
     if (matchSize) {
-      const { size, ratio } = baseline[browserName].descent;
-      const [width, height] = size.split('×').map(n => Number(n) / ratio);
-      if (![width, height].every(n => Number.isInteger(n) && n > 0)) throw new Error('기준 해상도 오류 ' + browserName);
+      const { width, height } = baseline[browserName].viewport ?? {};
+      if (![width, height].every(n => Number.isInteger(n) && n > 0)) throw new Error('기준 창 크기 오류 ' + browserName);
       device.viewport = { width, height };
     }
     const context = await browser.newContext(device);
@@ -209,7 +209,7 @@ async function run(browserName) {
     const began = Date.now();
     await page.goto(address);
     await page.locator('#scene[data-mode="3d"]').waitFor({ timeout: 180_000 });
-    const ready = Date.now() - began, result = { ready };
+    const ready = Date.now() - began, result = { ready, viewport: device.viewport };
     // The first flight also compiles and uploads what the close view needs. It is reported, and the second one is compared.
     const first = await page.evaluate(measure, { kind: 'intervals', length: 2800 });
     await page.waitForTimeout(1200);

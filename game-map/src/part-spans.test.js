@@ -105,6 +105,28 @@ test('묶은 메시의 그리기 명령 하나를 고른 구간들로 바꾸고 
   assert.equal(gl.drawElements, original);
 });
 
+test('그릴 구간이 없는 메시는 재질을 준비한 뒤부터 그리기를 부르지 않는다', () => {
+  const seen = [], versions = new Map(), gl = { getExtension: () => null, drawElements() {} };
+  const send = (camera, scene, geometry, material, object) => seen.push(object.name);
+  const renderer = { getContext: () => gl, info: { update() {} }, getRenderTarget: () => ({ height: 520 }), renderBufferDirect: send, properties: { get: each => ({ __version: versions.get(each) }) } };
+  const sender = spanSender(renderer), { packed } = pack(), geometry = new THREE.BoxGeometry(), crowd = new THREE.InstancedMesh(geometry, material, 4), box = new THREE.Mesh(geometry, material);
+  packed.name = '묶음'; crowd.name = '무리'; box.name = '상자';
+  sender.attach(packed);
+  const { spans } = packed.geometry.userData;
+  spans.asleep = new Uint8Array(2).fill(1);
+  const draw = mesh => { mesh.onBeforeRender(renderer, null, eye(0, 30)); renderer.renderBufferDirect(null, null, mesh.geometry, material, mesh, null); mesh.onAfterRender(); };
+  draw(packed);
+  assert.deepEqual(seen, ['묶음'], '재질을 처음 쓰는 그림은 보낸다');
+  versions.set(material, material.version);
+  draw(packed); draw(box); crowd.count = 0; draw(crowd); crowd.count = 2; draw(crowd);
+  geometry.setDrawRange(0, 0); draw(box);
+  assert.deepEqual(seen, ['묶음', '상자', '무리']);
+  spans.asleep.fill(0); draw(packed);
+  assert.equal(seen.at(-1), '묶음');
+  sender.close();
+  assert.equal(renderer.renderBufferDirect, send);
+});
+
 test('무리를 묶어도 다른 재질과 묶지 않는 이름은 남는다', () => {
   const group = new THREE.Group(), other = new THREE.Mesh(new THREE.BoxGeometry(), material);
   other.name = 'Fortress wall';
