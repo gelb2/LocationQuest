@@ -109,7 +109,8 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       const end = lines[0]?.at(-1);
       if (!end) return done(undefined);
       const plan = nextRound ?? autoPlan(argos.plans, run.progress), [x, z] = nav.grid;
-      const stops = withFinal(plan.stops, argos.final), next = stops[1].at;
+      // 다른 작전처럼 출발지는 origin 에만 적는다.
+      const stops = withFinal(plan.stops, argos.final).slice(1), next = stops[0].at;
       done({ fresh: false, automatic: false, plan: plan.id, origin: { id: euljiro, name: startPlace.name, at: [end[0] - x, end[1] - z] },
         stops: packStops(stops, nav.grid), names: stops.map(stop => stop.name), yaw: Math.atan2(next[0] - end[0], next[1] - end[1]) });
     }));

@@ -37,7 +37,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
     return element('dd', '', box);
   };
   const kills = killNames.map(name => cell(killLabels[name]));
-  const buildings = cell('건물 파괴'), scrap = cell('획득 스크랩');
+  const buildings = cell('건물 파괴'), scrap = cell('획득 스크랩'), scrapCell = score.children[score.children.length - 1];
   const strikes = element('section', 'debrief-breach', dialog);
   word(element('h3', '', strikes), '전략 타격');
   const list = element('ul', '', strikes);
@@ -61,6 +61,8 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
     summary.textContent = [course && placeName(course), clockText(report.elapsedSec), (report.distanceM / 1000).toFixed(1) + 'km'].filter(Boolean).join(' · ');
     killNames.forEach((name, i) => { kills[i].textContent = report.killsByKind[name]; });
     buildings.textContent = report.buildingsDestroyed;
+    // 잔해를 적립하는 전투에서만 칸을 보인다.
+    scrapCell.hidden = report.scrapEarned === undefined;
     scrap.textContent = report.scrapEarned ?? '';
     strikes.hidden = !report.breachUsed;
     if (report.breachUsed) strikeNames.forEach((name, i) => {
