@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
 import { packSeoulDistance } from './tools/pack-seoul-distance.mjs';
 import { bakeLandmarks } from './tools/bake-landmarks.mjs';
+import { packFinishes, packHanCover } from './tools/pack-pictures.mjs';
 import { gzipSync } from 'node:zlib';
 
 /** Each scene layer also goes out gzip-compressed beside itself, so any server sends the small file. The loader checks the unpacked bytes. */
@@ -47,13 +48,16 @@ const packedLayers = () => {
       if (files) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
       const page = readFileSync(index, 'utf8');
       writeFileSync(join(out, 'home.html'), page
-        .replace('<meta name="theme-color"', '<link rel="preload" as="image" href="/game-map/entry/seoul-mobile.webp" media="(max-width: 720px) and (orientation: portrait)">\n<link rel="preload" as="image" href="/game-map/entry/seoul.webp" media="(width > 720px), (orientation: landscape)">\n<meta name="theme-color"')
+        .replace('<meta name="theme-color"', '<link rel="preload" as="image" href="/game-map/entry/seoul-phone.webp" media="(pointer: coarse) and (max-width: 500px), (pointer: coarse) and (max-height: 500px)">\n<link rel="preload" as="image" href="/game-map/entry/seoul-mobile.webp" media="(max-width: 720px) and (orientation: portrait) and (pointer: fine)">\n<link rel="preload" as="image" href="/game-map/entry/seoul.webp" media="(pointer: fine) and (width > 720px), (pointer: fine) and (orientation: landscape), (pointer: coarse) and (width > 500px) and (height > 500px)">\n<meta name="theme-color"')
+        .replace('<html lang="ko">', '<html lang="ko" data-landscape="cw">')
         .replace('<body>', '<body data-boot>')
         .replace('<!-- boot -->', bootMarkup()));
       // 지도 페이지는 터치 기기가 모드를 새로 열 때 같은 로딩 막을 꺼내 쓴다.
       writeFileSync(index, page.replace('<!-- boot -->', bootInTemplate()));
       const seoul = join(out, 'cities/seoul');
       if (existsSync(join(seoul, 'far/ground.json'))) await packSeoulDistance(seoul);
+      await packHanCover(seoul);
+      await packFinishes(join(out, 'assets/facades'));
       // The photographed surfaces in a GPU's own format compress as well; the map asks for the packed copy first.
       for (const file of readdirSync(join(out, 'assets/surfaces')).filter(name => name.endsWith('.ktx'))) writeFileSync(join(out, 'assets/surfaces', file + '.gz'), gzipSync(readFileSync(join(out, 'assets/surfaces', file)), { level: 9 }));
       // Every city's files lie under its own path (geodata/cities.json): Gwangju's at the top, Seoul's under cities/seoul/.

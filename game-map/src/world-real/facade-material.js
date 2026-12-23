@@ -112,13 +112,18 @@ const windowDepth = `
   }
 `;
 
-export function facadeMaterial(palette, index, normalMap, detail) {
-  const roughnessMap = facadeTile(palette, index, 'roughness');
+/** `tiles` 는 외벽 종류가 나눠 쓰는 그림이다. 거칠기 그림은 유리벽인지, 불 켜진 창 그림은 번호를 넷으로 나눈 나머지로만 달라진다. */
+export function facadeMaterial(palette, index, normalMap, detail, tiles = new Map()) {
+  const common = (layer, kind) => {
+    if (!tiles.has(layer + kind)) tiles.set(layer + kind, facadeTile(palette, index, layer));
+    return tiles.get(layer + kind);
+  };
+  const roughnessMap = common('roughness', palette.pattern === 'glass');
   const facade = new THREE.MeshStandardMaterial({
     map: facadeTile(palette, index, 'color'),
     normalMap, normalScale: new THREE.Vector2(.24, .24),
     roughness: .94, roughnessMap,
-    emissiveMap: facadeTile(palette, index, 'light'),
+    emissiveMap: common('light', index % 4),
     emissive: '#fff1bf', emissiveIntensity: 0, side: THREE.DoubleSide,
   });
   facade.userData.extraTextures = [detail];

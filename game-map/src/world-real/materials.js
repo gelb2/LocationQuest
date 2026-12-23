@@ -3,7 +3,9 @@ import { imageTexture, surfaceMaps } from '../surfaces.js';
 import { seeded } from '../layout.js';
 import { districtPalette } from '../mapped/spatial.js';
 import { facadeMaterial } from './facade-material.js';
-import { facadeSkinMaterials } from './factory/facade-skin.js';
+import { facadeSkinMaterials, mergedSkinMaterial } from './factory/facade-skin.js';
+import laneColors from './lane-colors.json' with { type: 'json' };
+import windows from './factory/windows.json' with { type: 'json' };
 import { loadFinishLibrary } from './factory/finish-library.js';
 import { closePlanWorker, planTextures } from './plan-textures.js';
 import { layerBytes } from '../mapped/load-scene.js';
@@ -12,6 +14,8 @@ import { receiveContact } from './contact-receiver.js';
 import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
 import { snowOn } from './season.js';
+import { packPictures } from '../pictures/pack.js';
+import { touch } from './picture-size.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -100,22 +104,24 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   const roofTile = snowOn(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), .8);
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const detail = detailTexture(renderer);
-  // 설정이 있는 서울 건물은 마감 배열 재질(창 종류마다 하나)을 쓴다. 광주는 지금 12종뿐이다.
-  const facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail)), ...finishes ? facadeSkinMaterials(finishes, detail) : []];
+  // 설정이 있는 서울 건물은 마감 배열 재질(창 종류마다 하나, 터치 기기는 모든 종류에 하나)을 쓴다. 광주는 지금 12종뿐이다.
+  const tiles = new Map(), facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail, tiles)), ...!finishes ? [] : touch ? Array(windows.length).fill(mergedSkinMaterial(finishes, detail)) : facadeSkinMaterials(finishes, detail)];
   const roof = snowOn(flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail));
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
   const fortress = walls ? stoneWall() : gardenWall;
   // The sunny face casts the shadow, so no light slips under the foot of a wall.
-  for (const wall of [...facades, gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
+  for (const wall of [...new Set(facades), gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
   return {
     groundOptions, turf, detail, wet: { value: 0 },
     riverbed: land.map,
     street: receiveContact(material({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }), contact),
     kerb: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide }),
-    laneWhite: material({ color: '#e4e3da', roughness: .85, side: THREE.DoubleSide, ...painted }),
-    laneYellow: material({ color: '#e0a52c', roughness: .78, side: THREE.DoubleSide, ...painted }),
+    laneWhite: material({ color: laneColors.laneWhite, roughness: .85, side: THREE.DoubleSide, ...painted }),
+    laneYellow: material({ color: laneColors.laneYellow, roughness: .78, side: THREE.DoubleSide, ...painted }),
+    // 세 색의 차선을 한 번에 그리는 재질. 색은 꼭짓점에 있다. 터치 기기의 조각만 쓴다.
+    lanes: material({ vertexColors: true, roughness: .82, side: THREE.DoubleSide, ...painted }),
     // Bus lanes (Seoul's recorded lane paint).
-    laneBlue: material({ color: '#2f5fb8', roughness: .78, side: THREE.DoubleSide, ...painted }),
+    laneBlue: material({ color: laneColors.laneBlue, roughness: .78, side: THREE.DoubleSide, ...painted }),
     bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide,shadowSide:THREE.BackSide }),
     deck: roadDeck(material({ ...concrete, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), detail),
     gardenWall, fortress,
@@ -149,7 +155,13 @@ export async function tileMaterials(renderer, { finishes = false } = {}) {
   }
   const library = finish.value;
   const shared = madeOf(renderer, ground.value, { texture: null, area: new THREE.Vector4(0, 0, 1e-6, 1e-6) }, true, library);
-  return { ...shared, finishes: library, ready: Promise.resolve() };
+  const walls = shared.facades.filter(({ userData }) => !userData.skinned), windows = shared.facades.filter(({ userData }) => userData.skinned);
+  // 터치 기기의 외벽·성벽·창 그림은 첫 그림을 그리기 전에 압축한다. 기다리는 곳은 먼 땅을 읽는 자리다(tile-world.js).
+  const packed = Promise.all([
+    packPictures([...walls.flatMap(({ map, roughnessMap, emissiveMap }) => [map, roughnessMap, emissiveMap]), shared.fortress.map]),
+    packPictures(windows.map(({ map }) => map), { alpha: true }),
+  ]);
+  return { ...shared, finishes: library, packed, ready: Promise.resolve() };
 }
 
 export async function mappedMaterials(renderer, data) {

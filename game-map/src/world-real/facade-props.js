@@ -8,12 +8,14 @@ import { areaIndex } from '../mapped/area-index.js';
 import { detailLayer } from './detail-range.js';
 import { isTrading, streetWalls } from './ground-floor.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
+import { touch } from './picture-size.js';
 
 // What hangs on a wall, each kind one instanced mesh for the whole map, drawn within its reach of a close camera.
 // Window surrounds and guards are a few centimetres deep and go first; condensers and hoods cast shadows and stay longest.
 // A band of glass across a whole storey gets a sill and a head over the wall's length and mullions on its painted frames.
 export const propKinds = { frame: 70, fin: 70, guard: 45, rail: 90, hood: 120, band: 120, unit: 150, pipe: 150 };
 const casting = new Set(['hood', 'unit']);
+// 터치 기기는 빈 자리를 그리지 않고 찬 개수만 보낸다.
 // Each placed prop: where it stands, the angle of the wall's outward direction, its width and height scale, and its tint's number.
 export const propStride = 7;
 /** 창틀 메쉬 모델의 가로 전체 폭(m)과 세로 비율은 window-geometry.js의 FRAME과 같다. 아래 shapes.frame이 그 값을 쓴다. */
@@ -303,7 +305,7 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
           write(mesh, count++, list, at);
         }
       }
-      const slots = battle ? Math.max(mesh.userData.slots ?? 0, Math.min(mesh.instanceMatrix.count, Math.ceil(count / 8) * 8)) : count;
+      const slots = battle && !touch ? Math.max(mesh.userData.slots ?? 0, Math.min(mesh.instanceMatrix.count, Math.ceil(count / 8) * 8)) : count;
       mesh.userData.slots = battle ? slots : 0;
       for (let i = count; i < slots; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
       mesh.count = slots;

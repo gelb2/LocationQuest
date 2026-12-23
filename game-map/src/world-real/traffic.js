@@ -60,8 +60,11 @@ export function* trafficSteps(group, data, height, drive) {
       ctx.fillRect(0, 0, size, size);
     }, false), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -9 }), cars.length);
   const meshes = [shade, lamps, tails, beam, ...bodies.map(({ mesh }) => mesh)], slots = new Map(bodies.flatMap(({ mesh, cars: own }) => own.map((index, slot) => [index, [mesh, slot]])));
+  // 조각의 차를 모두 싸는 구. 전투에서는 차가 길을 벗어나므로 자리를 받을 때마다 다시 잰다. 구가 시야에 없으면 그 조각의 차를 건너뛴다.
+  const spread = new THREE.Box3().setFromPoints(routes.flatMap(route => route.points)), bounds = spread.getBoundingSphere(new THREE.Sphere()), margin = 16;
+  bounds.radius += margin;
   for (const mesh of meshes) {
-    mesh.frustumCulled = false;
+    mesh.boundingSphere = bounds;
     group.add(mesh);
   }
   lamps.visible = tails.visible = beam.visible = false;
@@ -83,14 +86,19 @@ export function* trafficSteps(group, data, height, drive) {
     update(seconds) {
       crew ??= drive?.(routes, cars, kindOf);
       if (crew) {
+        spread.makeEmpty();
         for (let index = 0; index < cars.length; index++) {
-          model.scale.setScalar(crew.pose(index, model) ? 1 : 0);
+          const here = crew.pose(index, model);
+          if (here) spread.expandByPoint(model.position);
+          model.scale.setScalar(here ? 1 : 0);
           model.updateMatrix();
           if (shade.visible) shade.setMatrixAt(index, model.matrix);
           for (const mesh of [lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, lampOf(index));
           const [body, slot] = slots.get(index);
           body.setMatrixAt(slot, model.matrix);
         }
+        spread.getBoundingSphere(bounds);
+        bounds.radius += margin;
         for (const mesh of meshes) if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
         return;
       }

@@ -421,8 +421,16 @@ test('재생 시간, 우선순위, 간격은 적은 문구에만 먹는다', asy
   // 다 찍는 시간(100자 × 19ms)과 가장 짧은 머묾 1.6초보다 먼저 닫지 않는다.
   assert.ok(Math.abs(by(long).end - by(long).at - 3500) <= 20);
   assert.equal(Math.round((by('c-long 본문').end - by('c-long 본문').at) / 1000), 30);
-  // 간격 0은 앞 무전이 닫히자마자 나온다.
-  assert.ok(by('c-long 본문').at - by(long).end <= 40);
+  // 말풍선 없는 방송의 간격 0은 앞 무전이 닫히자마자 나온다.
+  await sendOnly([off('RADIO_EULJIRO_STOP'), added('c-short', 'RADIO_EULJIRO_STOP'), off('STAGE_1'), added('c-next', 'STAGE_1', { gap: 0 })]);
+  const next = fixture({ heard: newsHeard });
+  next.argos.place({ id: 'euljiro_3ga', phase: 'enter' });
+  next.until(0);
+  next.argos.district('도봉구');
+  next.until(60_000);
+  assert.deepEqual(next.texts(), ['c-short 본문', 'c-next 본문']);
+  assert.ok(next.shown[1].at - next.shown[0].end <= 40);
+  await sendOnly([off('STAGE_1'), added('c-first', 'STAGE_1', { priority: 1, gap: 90 })]);
   // c-first 는 1순위라 먼저 올라온 문구보다 앞선다.
   const second = fixture({ heard: newsHeard });
   second.argos.place({ id: 'euljiro_3ga', phase: 'enter' });

@@ -11,7 +11,8 @@ export function shellGeometry(arrays, box) {
   const geometry = new THREE.BufferGeometry();
   for (const [name, array] of Object.entries(arrays)) {
     if (!array) continue;
-    if (name === 'color') geometry.setAttribute(name, paintedColors(array));
+    if (name === 'index') geometry.setIndex(new THREE.BufferAttribute(array, 1));
+    else if (name === 'color') geometry.setAttribute(name, paintedColors(array));
     else if (name === 'normal') geometry.setAttribute(name, new THREE.BufferAttribute(array, 4, true));
     else if (widths[name]) geometry.setAttribute(name, new THREE.BufferAttribute(array, widths[name]));
     else throw new Error('작업자가 보낸 배열 ' + name + '의 성분 수를 모릅니다. world-real/shell-geometry.js에 적으세요.');
@@ -21,9 +22,10 @@ export function shellGeometry(arrays, box) {
   return geometry;
 }
 
-export function meshFromShell({ name, cast, receive, owners, arrays, box }, material) {
+export function meshFromShell({ name, cast, receive, owners, spans, arrays, box }, material) {
   const geometry = shellGeometry(arrays, box);
   if (owners) geometry.userData.owners = owners;
+  if (spans) geometry.userData.spans = spans;
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
   mesh.castShadow = cast;
@@ -36,13 +38,14 @@ function dropArray() {
   this.array = null;
 }
 // emptySlot에서 지면 메시를 내리므로 다음 조각을 위해 더 큰 배열을 미리 복사할 필요가 없다.
-export function groundIn(slot, arrays) {
+export function groundIn(slot, arrays, spans) {
   const geometry = new THREE.BufferGeometry();
   for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) {
     geometry.setAttribute(name, new THREE.BufferAttribute(arrays[name], size).onUpload(dropArray));
   }
   geometry.setIndex(new THREE.BufferAttribute(arrays.index, 1).onUpload(dropArray));
-  geometry.setDrawRange(0, arrays.index.length);
+  if (spans) geometry.userData.spans = spans;
+  else geometry.setDrawRange(0, arrays.index.length);
   geometry.computeBoundingBox();
   geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
   geometry.userData.pooled = true;

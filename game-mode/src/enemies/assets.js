@@ -1,3 +1,4 @@
+import { touch } from '../../../game-map/src/world-real/picture-size.js';
 import * as THREE from '../compat/three.js';
 import { flyingTurret } from './wrecks.js';
 export { crushedWrecks, wreckInventory, releaseWrecks } from './wrecks.js';
@@ -35,14 +36,16 @@ export function makeEnemyMuzzleFlash(scale = 1.0, colorHex = 0xffe49e) {
 }
 
 // Procedural Charred / Blast-Scorched / Rust-Weathered PBR Wreck Materials (pre-built once -> 0ms shader hitch!)
+// 터치 기기의 지도는 다 그린 픽셀을 꺼내 압축한다. 페이지 메모리에 그려 두면 꺼낼 때 GPU 를 기다리지 않는다.
+const reading = { willReadFrequently: touch };
 function generateScorchedWreckMat(baseRgb, rustRgb, seed) {
   const sz = 512;
   const cA = document.createElement('canvas'); cA.width = cA.height = sz;
-  const ctxA = cA.getContext('2d');
+  const ctxA = cA.getContext('2d', reading);
   const cR = document.createElement('canvas'); cR.width = cR.height = sz;
-  const ctxR = cR.getContext('2d');
+  const ctxR = cR.getContext('2d', reading);
   const cE = document.createElement('canvas'); cE.width = cE.height = sz;
-  const ctxE = cE.getContext('2d');
+  const ctxE = cE.getContext('2d', reading);
 
   let s = seed >>> 0;
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -126,6 +129,8 @@ const wreckMatDark  = generateScorchedWreckMat('#1d1c1b', 'rgba(98, 42, 18, 0.55
 export const wreckScrapGeo = new THREE.BoxGeometry(1, 1, 1);
 /** 잔해의 재질 넷과 쇳조각의 모양. 지도는 로딩 때 셰이더를 엮어 둔다. */
 export const charredMaterials = Object.assign([wreckMatHeavy, wreckMatLight], { scrap: wreckScrapGeo });
+/** 잔해 재질 넷이 쓰는 그림. 지도의 터치 기기는 로딩 때 압축한다. */
+export const wreckPictures = [wreckMatHeavy, wreckMatLight, wreckMatAir, wreckMatDark].flatMap(({ map, roughnessMap, emissiveMap }) => [map, roughnessMap, emissiveMap]);
 
 // 인스턴스와 일반 메시의 재질을 로딩 중 분리한다. 피격 때는 준비한 두 종류 중 하나를 고른다.
 const twins = new Map([wreckMatLight, wreckMatHeavy, wreckMatAir, wreckMatDark].map(m => [m, m.clone()]));

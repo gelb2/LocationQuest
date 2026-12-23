@@ -1,4 +1,5 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
+import { boxOf, screenHeight, screenWidth } from '../../../../game-mode/src/landscape.js';
 
 const margin = 12, air = 10, tailRoom = 30;
 // 한 장의 줄과 진행 표시의 자리. 전투 중에는 만들지 않고 이 자리를 다시 쓴다.
@@ -67,7 +68,7 @@ export function talkBubble() {
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
   const blocks = { ticker: box(), log: box(), feeds: box() };
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds') };
-  let width = 0, height = 0, x, y, tail, signalX, signalY;
+  let width = 0, height = 0, wide = 0, tall = 0, x, y, tail, signalX, signalY;
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
   const measured = () => { measure(); place(); };
   const observer = new ResizeObserver(measured);
@@ -76,20 +77,21 @@ export function talkBubble() {
   addEventListener('resize', measured);
   function measure() {
     for (const key in nodes) {
-      const { left, right, top, bottom } = nodes[key].getBoundingClientRect(), block = blocks[key];
+      const { left, right, top, bottom } = boxOf(nodes[key]), block = blocks[key];
       block.left = left; block.right = right; block.top = top; block.bottom = bottom > top ? bottom : 0;
     }
     width = root.offsetWidth; height = root.offsetHeight;
+    wide = screenWidth(); tall = screenHeight();
   }
   function place() {
     if (root.hidden && wifi.hidden) return;
-    const { ahead } = at, over = ahead ? (at.x + 1) * innerWidth / 2 : innerWidth / 2, above = ahead ? (1 - at.y) * innerHeight / 2 : innerHeight / 2;
+    const { ahead } = at, over = ahead ? (at.x + 1) * wide / 2 : wide / 2, above = ahead ? (1 - at.y) * tall / 2 : tall / 2;
     if (!wifi.hidden) {
-      seatBubble(seat, over, above, wave.width, wave.height, innerWidth, innerHeight, blocks);
+      seatBubble(seat, over, above, wave.width, wave.height, wide, tall, blocks);
       if (seat.left !== signalX || seat.top !== signalY) wifi.style.transform = `translate(${signalX = seat.left}px, ${signalY = seat.top}px)`;
       return;
     }
-    seatBubble(seat, over, above, width, height, innerWidth, innerHeight, blocks);
+    seatBubble(seat, over, above, width, height, wide, tall, blocks);
     if (seat.left !== x || seat.top !== y) root.style.transform = `translate(${x = seat.left}px, ${y = seat.top}px)`;
     if (seat.tail !== tail) root.style.setProperty('--talk-tail', `${tail = seat.tail}px`);
   }

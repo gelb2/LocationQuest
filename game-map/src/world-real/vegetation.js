@@ -5,6 +5,8 @@ import { treeSpecies } from '../mapped/woodland.js';
 import { onSeason, seasonUniform } from './season.js';
 import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.js';
 import { makeWeather } from './weather.js';
+import { RGBA_ASTC_4x4_Format, becomePacked, packBytes, packsColours } from '../pictures/pack.js';
+import { touch } from './picture-size.js';
 
 // Each tree's own shade over its kind's colour: light and slightly varied, so the kind's colour shows.
 const tints = ['#ffffff', '#f2f2ea', '#e6eadf', '#f7f3e7', '#dfe0d6'];
@@ -45,7 +47,8 @@ const tile = 128, columns = 8;
 // The far picture of a tree is taken from eight sides at three heights.
 const rows = [.08, .52, .88], frame = { wide: 1.14, tall: 1.06, flat: .42 };
 const kinds = skeletons.length;
-const leafCut = .42, reach = 82, band = 3;
+// 휴대폰과 태블릿은 60m에서 나무 그림으로 바꾼다. 그 거리의 10m 나무는 휴대폰에서 80화소이고 그림 한 칸은 128화소다.
+const leafCut = .42, reach = touch ? 60 : 82, band = 3;
 // The same screen dither on both sides of the hand-over, so every pixel shows the modelled tree or its picture.
 const handOver = 'float handDither() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }';
 // Where a tree stands decides where between its kind's two colours it lies, and how much snow its crown holds.
@@ -92,10 +95,12 @@ function streetKind(tree) {
 /**
  * Draws each kind from eight sides and three heights into one picture: how much leaf (red) and wood (green) a pixel holds.
  * One kind's band at a time goes through a small multisampled target, so drawing it never holds the whole picture four times over.
+ * 압축하는 기기는 밴드마다 픽셀을 읽어 `packed` 로 넘기고, 다 담기면 같은 텍스처에 채운다.
  */
-function farPictures(renderer, models, pictures, twigs, bare, picture) {
+function farPictures(renderer, models, pictures, twigs, bare, picture, packed) {
   const band = rows.length * tile, target = new THREE.WebGLRenderTarget(tile * columns, band, { samples: 4 });
-  picture ??= Object.assign(new THREE.FramebufferTexture(tile * columns, band * kinds), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  const width = tile * columns, height = band * kinds, pixels = packed && new Uint8Array(width * height * 4);
+  picture ??= Object.assign(packed ? new THREE.CompressedTexture([], width, height, RGBA_ASTC_4x4_Format) : new THREE.FramebufferTexture(width, height), { generateMipmaps: !packed, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(), middle = new THREE.Vector3(0, .5, 0);
   const channel = (material, out) => { material.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', `gl_FragColor.rgb = ${out};`); }; return material; };
   const bark = channel(new THREE.MeshBasicMaterial({ color: '#a0a0a0' }), 'vec3(0., sqrt(gl_FragColor.g), 0.)');
@@ -130,13 +135,15 @@ function farPictures(renderer, models, pictures, twigs, bare, picture) {
     });
     scene.remove(...tree);
     // Only the resolved picture is read from now on: it keeps neither the multisampled buffers nor the depth.
-    renderer.copyTextureToTexture(target.texture, picture, region, into.set(0, kind * band));
+    if (packed) renderer.readRenderTargetPixels(target, 0, 0, width, band, pixels.subarray(kind * band * width * 4, (kind + 1) * band * width * 4));
+    else renderer.copyTextureToTexture(target.texture, picture, region, into.set(0, kind * band));
   });
   [, , , renderer.toneMapping, renderer.autoClear] = before;
   renderer.setRenderTarget(before[0]);
   renderer.setClearColor(before[1], before[2]);
   for (const material of [bark, leaf, shoot]) material.dispose();
   target.dispose();
+  packed?.(picture, pixels, width, height);
   return picture;
 }
 
@@ -215,14 +222,28 @@ export function treeKit(renderer) {
   // Every tile plants from these same models: a closing tile must not free them, nor the page drop their arrays.
   for (const { wood, leaves } of models) wood.userData.pooled = leaves.userData.pooled = true;
   let bare = seasonUniform.value === 3;
-  const target = farPictures(renderer, models, pictures, twigs, bare);
+  let ready, drawn = 0;
+  // 철을 이어서 바꾸면 마지막 그림만 남긴다. 압축이 실패하면 바이트 그대로 올린다.
+  const pack = packsColours() ? (picture, pixels, width, height) => {
+    const turn = ++drawn;
+    ready = packBytes(pixels.slice(), width, height, { alpha: true }).then(levels => {
+      if (turn !== drawn) return;
+      if (levels) becomePacked(picture, levels, RGBA_ASTC_4x4_Format);
+      else {
+        picture.dispose();
+        picture.image = { data: pixels, width, height };
+        Object.assign(picture, { isCompressedTexture: false, isDataTexture: true, format: THREE.RGBAFormat, mipmaps: [], generateMipmaps: true, needsUpdate: true });
+      }
+    });
+  } : undefined;
+  const target = farPictures(renderer, models, pictures, twigs, bare, undefined, pack);
   const kit = {
-    models, pictures, twigs, target, leaves: [], weather: makeWeather(), weatherAt: -1,
+    models, pictures, twigs, target, packed: ready, leaves: [], weather: makeWeather(), weatherAt: -1,
     /** Leaves or bare shoots for the season, near and far, and the shadows they cast. */
     dress(season) {
       if (bare !== (season === 3)) {
         bare = season === 3;
-        farPictures(renderer, models, pictures, twigs, bare, target);
+        farPictures(renderer, models, pictures, twigs, bare, target, pack);
       }
       kit.leaves.forEach((material, kind) => Object.assign(material, bareIn(kind, season) ? twigs : pictures));
       renderer.shadowMap.needsUpdate = true;
@@ -232,6 +253,7 @@ export function treeKit(renderer) {
       kit.weather.points.removeFromParent();
       kit.weather.dispose();
       for (const { wood, leaves } of models) { wood.dispose(); leaves.dispose(); }
+      drawn++;
       target.dispose();
     },
   };
@@ -337,7 +359,14 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   });
   // The modelled trees copy their placing from the far pictures', which the page keeps.
   const placing = far.instanceMatrix.array;
-  far.frustumCulled = false;
+  // 쓰러진 나무는 행렬을 땅속으로 보내므로 심은 자리에서 잰 구를 계속 쓴다. 휴대폰과 태블릿만 시야 밖 조각의 나무를 건너뛴다.
+  if (touch) {
+    const box = new THREE.Box3(), spot = new THREE.Vector3();
+    let size = 0;
+    for (const { x, y, z, spread, height } of rowsOfTrees) { box.expandByPoint(spot.set(x, y, z)); size = Math.max(size, spread, height); }
+    far.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    far.boundingSphere.radius += size * 1.5;
+  } else far.frustumCulled = false;
   far.castShadow = far.receiveShadow = true;
   far.name = 'Distant trees';
   group.add(far);
@@ -426,6 +455,8 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         kit.weather.update(eyeAt, seconds);
       }
       const still = battle === fighting && !fading && close === nearTrees.z > 0 && (!close || Math.hypot(x - around.x, z - around.y) < (battle ? 2 : 7));
+      // 전투에서는 먼 나무 그림이 가까운 나무 자리에도 그림자를 드리운다. 터치 기기는 모형의 그림자를 겹쳐 그리지 않는다.
+      if (touch && battle !== fighting) for (const pool of pools) for (const mesh of pool) mesh.castShadow = !battle;
       if (battle !== fighting) {
         distantDither.array.fill(0); distantDither.needsUpdate = true;
         slots.fill(0);
@@ -480,7 +511,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       pools.forEach((pool, kind) => pool.forEach(mesh => {
         mesh.geometry.attributes.lodDither.needsUpdate = true;
         const count = counts[kind], capacity = mesh.instanceMatrix.count;
-        slots[kind] = battle ? Math.max(slots[kind], Math.min(capacity, Math.ceil(count / 8) * 8)) : count;
+        slots[kind] = battle && !touch ? Math.max(slots[kind], Math.min(capacity, Math.ceil(count / 8) * 8)) : count;
         mesh.count = slots[kind];
         for (let i = count; i < mesh.count; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
         mesh.visible = mesh.count > 0;

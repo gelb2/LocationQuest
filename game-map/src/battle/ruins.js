@@ -116,7 +116,7 @@ export function wireRuins(renderer, world) {
       const { geometry } = mesh, owners = geometry?.userData.owners, at = geometry?.attributes.position;
       if (!owners || !at || seen.has(at)) return;
       seen.add(at);
-      for (const [id, start, count] of owners) { if (!count) continue; if (!owned.has(id)) owned.set(id, []); owned.get(id).push({ mesh, at, start, count }); }
+      owners.forEach(([id, start, count], i) => { if (!count) return; if (!owned.has(id)) owned.set(id, []); owned.get(id).push({ mesh, at, start, count, home: geometry.userData.spans?.homes?.[i] }); });
     });
   }
   /** 명소 모형이 들어오면 그 건물의 높이를 모형에 맞춘다. 자료의 높이는 롯데월드타워가 5m 다. 이미 읽은 건물은 모형을 다시 읽는다. */
@@ -129,12 +129,22 @@ export function wireRuins(renderer, world) {
     const special = tile.special.list.filter(b => b.state === 'intact' && !b.group);
     if (!special.length) return;
     for (const b of special) if (b.model === null) b.model = undefined;
-    group.traverse(({ geometry, position, isInstancedMesh }) => {
-      const box = geometry?.boundingBox;
-      if (!box || !geometry.userData.whole || geometry.userData.owners || isInstancedMesh) return;
-      const x = (box.min.x + box.max.x) / 2 + position.x + tile.offset[0], z = (box.min.z + box.max.z) / 2 + position.z + tile.offset[1], top = box.max.y + position.y;
+    const lift = (x, z, top) => {
       const [b] = special.filter(each => field.gap(each, x, z) < 6).sort((p, q) => field.gap(p, x, z) - field.gap(q, x, z));
       if (b && top - b.baseY > b.h) { b.h = top - b.baseY; b.isTall = b.h > 16; }
+    };
+    group.traverse(({ geometry, position, isInstancedMesh, userData }) => {
+      const box = geometry?.boundingBox;
+      const { spans } = geometry?.userData ?? {};
+      // 묶은 부품 모형은 건물마다, 주인을 적지 않은 명소는 구간마다 상자가 있다.
+      const boxes = spans && geometry.userData.whole && (userData.houses ? spans.ownerBoxes : geometry.userData.owners ? undefined : spans.boxes);
+      if (boxes) {
+        for (let i = 0; i < boxes.length; i += 6) lift((boxes[i] + boxes[i + 3]) / 2 + tile.offset[0], (boxes[i + 2] + boxes[i + 5]) / 2 + tile.offset[1], boxes[i + 4]);
+        return;
+      }
+      if (!box || !geometry.userData.whole || geometry.userData.owners || isInstancedMesh) return;
+      const x = (box.min.x + box.max.x) / 2 + position.x + tile.offset[0], z = (box.min.z + box.max.z) / 2 + position.z + tile.offset[1], top = box.max.y + position.y;
+      lift(x, z, top);
     });
   }
   const shells = new Set(['facade', 'roof', 'tile', 'foundation']);
@@ -241,6 +251,8 @@ export function wireRuins(renderer, world) {
       work.rewind(mark);
     });
     b.tears = [];
+    // 넓은 바닥판은 칸을 넓혀 한 장이 400칸쯤을 넘지 않게 한다.
+    const grid = Math.max(b.isTall ? 3 : 6, Math.sqrt(b.w * b.d / 400));
     for (let t = 0; t + 1 < levels.length; t++) for (const half of halves) {
       const side = half ? (u, v) => u * half[0] + v * half[2] >= 0 : undefined;
       const [low, high] = [levels[t], levels[t + 1]], foot = low === -Infinity ? 0 : low, grp = b.frame.levels[b.tiers.length];
@@ -264,7 +276,7 @@ export function wireRuins(renderer, world) {
       }
       if (high < Infinity) {
         // 층이 갈라지면 보이는 슬래브 윗면.
-        tear(grp, work => brokenFloor(slab(work, local, (u, v) => high - .04 - .55 * Math.abs(Math.sin(u * 1.7 + v * .6) * Math.sin(v * 1.3 - u * .4 + b.yaw)), b.isTall ? 3 : 6, half), random, work), foot, high);
+        tear(grp, work => brokenFloor(slab(work, local, (u, v) => high - .04 - .55 * Math.abs(Math.sin(u * 1.7 + v * .6) * Math.sin(v * 1.3 - u * .4 + b.yaw)), grid, half), random, work), foot, high);
         tear(grp, work => tornEdge(local, high, 1, b.hue, random, floor, side, undefined, work), foot, high);
       }
       if (low > -Infinity) {
@@ -475,6 +487,16 @@ export function wireRuins(renderer, world) {
   wireCrumble();
   const waiting = new Set(), swapped = new Set();
   let cutAt = -1;
+  /** 깨진 단면을 하나 만들 건물. 무너지는 건물이 먼저이고, 서 있으면 체력이 절반 아래일 때만 만든다. 단면은 벽보다 버텍스가 많아 떼어 낼 때마다 만들면 벽이 쓸 칸이 남지 않는다. */
+  function nextTear() {
+    let soon;
+    for (const b of field.separate) {
+      if (!b.tears?.length) continue;
+      if (b.state !== 'intact') return b;
+      if (b.hp < b.maxHp * .5) soon ??= b;
+    }
+    return soon;
+  }
   const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본은 건물 18채라 제한이 없다.
   function drop(b) {
     if (b.tiers.length) field.wallCracks.leave(b);
@@ -536,7 +558,7 @@ export function wireRuins(renderer, world) {
     /** 한꺼번에 여러 채가 맞으면 한 프레임에 한 채씩 떼어 낸다. 무너지는 건물은 그 자리에서 떼어 낸다. */
     updateRuins(dt) {
       field.updateCrumble(dt);
-      for (const b of field.separate) if (b.tears?.length && cutAt !== field.clock) { b.tears.shift()(); break; }
+      if (cutAt !== field.clock) nextTear()?.tears.shift()();
       advanceFelled();
       warm();
       if (cutAt === field.clock) return;
@@ -628,7 +650,7 @@ export function wireRuins(renderer, world) {
         if (b?.special && b.tile === tile) clearModel(b, field.gap, group);
       }
       for (const b of field.separate) if (b.tile === tile && b.state === 'intact' && !swapped.has(b)) {
-        erase(tile, b.id, isShell, b.saved);
+        erase(tile, b.id, b.special ? () => true : isShell, b.saved);
         if (b.special) clearModel(b, field.gap, group);
       }
     },

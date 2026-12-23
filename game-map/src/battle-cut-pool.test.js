@@ -11,20 +11,16 @@ function part(count, extra) {
   return data;
 }
 
-test('기본 236개와 큰 조각·전용 속성용 46개를 전부 빌려도 재준비로 늘어나지 않는다', () => {
+test('준비한 772개를 전부 빌려도 재준비로 늘어나지 않는다', () => {
   stockPieces();
   const initial = spare();
   const expected = [
-    ['wall', 900, 64], ['painted', 300, 48], ['painted', 4200, 52],
-    ['plain', 600, 40], ['plain', 3000, 24], ['plain', 9000, 8],
+    ['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88],
+    ['plain', 600, 40], ['plain', 4200, 16], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40],
   ];
-  const extra = [
-    ['wall', 4200, 20], ['wall', 24000, 2], ['painted', 24000, 4],
-    ['plain', 30000, 4], ['detail', 1200, 12], ['detail', 18000, 4],
-  ];
-  assert.equal(expected.reduce((n, bin) => n + bin[2], 0), 236);
-  assert.equal(new Set(initial).size, 282);
-  for (const [kind, room, count] of [...expected, ...extra])
+  assert.equal(expected.reduce((n, bin) => n + bin[2], 0), 772);
+  assert.equal(new Set(initial).size, 772);
+  for (const [kind, room, count] of expected)
     assert.equal(initial.filter(g => g.userData.kind === kind && g.userData.room === room).length, count);
   const ids = initial.map(g => g.id);
   stockPieces();
@@ -43,15 +39,15 @@ test('기본 236개와 큰 조각·전용 속성용 46개를 전부 빌려도 �
   assert.deepEqual(spare().map(g => g.id), ids);
 });
 
-test('9003개 정점·전용 속성은 준비한 칸을 재사용하고 30003개 정점은 경계에서 나눈다', () => {
+test('3603개 정점·전용 속성은 준비한 칸을 재사용하고 4203개 정점은 경계에서 나눈다', () => {
   stockPieces();
-  const initial = spare(), large = part(9003), mesh = piece(large, null);
-  assert.equal(mesh.geometry.userData.room, 30000);
+  const initial = spare(), large = part(3603), mesh = piece(large, null);
+  assert.equal(mesh.geometry.userData.room, 4200);
   assert.ok(initial.includes(mesh.geometry));
   giveBack(mesh);
   stockPieces();
   const reused = piece(large, null);
-  assert.equal(reused, mesh);
+  assert.ok(reused === mesh);
   giveBack(reused);
 
   const unique = piece(part(3, 'finish'), null);
@@ -61,12 +57,12 @@ test('9003개 정점·전용 속성은 준비한 칸을 재사용하고 30003개
   assert.equal(disposed, 0);
   assert.ok(spare().includes(unique.geometry));
 
-  const long = part(30003), root = new Group();
-  long.position.set([31, 32, 33], 30000 * 3);
-  long.uv.set([.25, .75], 30000 * 2);
+  const long = part(4203), root = new Group();
+  long.position.set([31, 32, 33], 4200 * 3);
+  long.uv.set([.25, .75], 4200 * 2);
   eachPiece(long, null, [1, 2, 3], chunk => bindPiece(chunk, root));
   const { cuts } = root.userData;
-  assert.deepEqual(cuts.map(chunk => chunk.geometry.drawRange.count), [30000, 3]);
+  assert.deepEqual(cuts.map(chunk => chunk.geometry.drawRange.count), [4200, 3]);
   assert.deepEqual(Array.from(cuts[1].geometry.attributes.position.array.slice(0, 3)), [30, 30, 30]);
   assert.deepEqual(Array.from(cuts[1].geometry.attributes.uv.array.slice(0, 2)), [.25, .75]);
   assert.ok(cutCounts().every(bin => !bin.overflow));
@@ -76,19 +72,22 @@ test('9003개 정점·전용 속성은 준비한 칸을 재사용하고 30003개
 
 test('맞는 칸이 모두 차면 작은 빈 칸에 이어 담아 삼각형을 잃지 않는다', () => {
   stockPieces();
-  const root = new Group(), large = () => part(9000, 'color'), held = [];
+  const root = new Group(), large = () => part(4200, 'color'), held = [];
   const painted = () => cutCounts().filter(bin => bin.kind === 'painted');
   const before = cutEvictions();
-  for (let i = 0; i < 4; i++) eachPiece(large(), null, undefined, mesh => { bindPiece(mesh, root); held.push(mesh); });
-  assert.ok(held.every(mesh => mesh.geometry.userData.room === 24000));
+  for (let i = 0; i < 88; i++) eachPiece(large(), null, undefined, mesh => { bindPiece(mesh, root); held.push(mesh); });
+  assert.ok(held.every(mesh => mesh.geometry.userData.room === 4200));
   const split = [];
   eachPiece(large(), null, undefined, mesh => { bindPiece(mesh, root); split.push(mesh); });
-  assert.deepEqual(split.map(mesh => mesh.geometry.drawRange.count), [4200, 4200, 600]);
-  assert.equal(cutEvictions().spilled, before.spilled + 2);
+  assert.deepEqual(split.map(mesh => mesh.geometry.drawRange.count), [1200, 1200, 1200, 600]);
+  assert.equal(cutEvictions().spilled, before.spilled + 3);
   assert.equal(painted().reduce((n, bin) => n + bin.overflow, 0), 0);
   giveBack(root);
 });
 
+/** 전용 속성 칸의 수. */
+const detailRoom = () => cutCounts().reduce((sum, bin) => bin.kind === 'detail' ? sum + bin.size : sum, 0);
+// 메쉬를 assert.equal 에 그대로 넘기지 않는다. 틀렸을 때 Node 가 두 메쉬를 글로 풀어 적느라 224GB 를 썼다(2026-12-23).
 test('칸이 모자라면 숨긴 것, 화면 밖, 땅에 멈춘 것, 무너지는 것, 서 있는 것 차례로 내주고 횟수를 남긴다', () => {
   stockPieces();
   const hidden = new Group(), away = new Group(), falling = new Group(), standing = new Group(), rubble = {}, house = { state: 'intact' };
@@ -96,19 +95,19 @@ test('칸이 모자라면 숨긴 것, 화면 밖, 땅에 멈춘 것, 무너지�
   away.position.set(1000, 0, 0);
   standing.userData.house = house;
   const borrow = (carrier, owner) => { const mesh = piece(part(3, 'finish'), null); bindPiece(mesh, carrier, owner); return mesh; };
-  // 전용 속성 칸 16개를 채운다. 서 있는 건물의 것이 가장 오래됐다.
+  // 전용 속성 칸을 다 채운다. 서 있는 건물의 것이 가장 오래됐다.
   const whole = borrow(standing), moving = borrow(falling), rest = borrow(null, rubble), far = borrow(away), gone = borrow(hidden);
-  const others = Array.from({ length: 11 }, () => borrow(falling));
+  const others = Array.from({ length: detailRoom() - 5 }, () => borrow(falling));
   watchCuts(ball => ball.center.x < 500);
   const before = cutEvictions(), taken = () => borrow(falling);
   try {
     for (const [expected, name] of [[gone, 'hidden'], [far, 'offscreen'], [rest, 'rubble'], [moving, 'falling']]) {
-      assert.equal(taken(), expected, name);
+      assert.ok(taken() === expected, name);
       assert.equal(cutEvictions()[name], before[name] + 1);
     }
-    for (let i = 0; i < 40; i++) assert.notEqual(taken(), whole);
+    for (let i = 0; i < detailRoom() + 16; i++) assert.ok(taken() !== whole);
     assert.equal(cutEvictions().standing, before.standing);
-    assert.equal(others.length, 11);
+    assert.equal(others.length, detailRoom() - 5);
   } finally {
     watchCuts(null);
     for (const owner of [hidden, away, falling, standing]) giveBack(owner);
@@ -129,4 +128,22 @@ test('작업 자리가 모자라면 새로 잡지 않고 구간을 나눠 자르
   const small = soupWork(2, 4);
   assert.throws(() => small.seal(small.open(), 3), RangeError);
   assert.equal(small.counts().short, 1);
+});
+
+test('서 있는 건물에 숨겨 둔 깨진 단면은 벽보다 먼저 내준다', () => {
+  stockPieces();
+  const house = { state: 'intact' }, tier = new Group(), other = new Group();
+  tier.userData.house = other.userData.house = house;
+  const borrow = carrier => { const mesh = piece(part(3, 'finish'), null); bindPiece(mesh, carrier); return mesh; };
+  const wall = borrow(tier), torn = borrow(tier);
+  torn.userData.torn = true;
+  torn.visible = false;
+  for (let i = detailRoom() - 2; i > 0; i--) borrow(other);
+  try {
+    const before = cutEvictions();
+    assert.ok(borrow(other) === torn, '숨긴 단면을 먼저 내준다');
+    assert.equal(cutEvictions().hidden, before.hidden + 1);
+    assert.equal(cutEvictions().standing, before.standing);
+    assert.ok(tier.userData.cuts.includes(wall));
+  } finally { giveBack(tier); giveBack(other); }
 });
