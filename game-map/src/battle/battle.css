@@ -419,3 +419,7 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
   body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-language, .command-armory) { top: calc(50% - 8px); }
   body[data-battle][data-input=touch] #battle-hud:has(#battle-command[data-paused]) .field-status { visibility: hidden; }
 }
+/* 낮은 화면의 멈춤 화면은 아랫줄(언어·무장고)이 아래 상태 글 자리까지 내려오므로 상태 글을 감춘다. */
+@container (height < 500px) {
+  body[data-battle] #battle-hud:has(#battle-command[data-paused]) .field-status { visibility: hidden; }
+}
