@@ -1,0 +1,257 @@
+// 정본: [루프 결산 리포트](../../design/BATTLE-CANON.md#루프-결산-리포트)
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import test from 'node:test';
+
+// 화면·무기·모형만 격리한다. 격파와 주행을 세는 tally.js, 집계와 결산 판, 네 언어 문구는 실제 코드다.
+const url = source => 'data:text/javascript,' + encodeURIComponent(source);
+const stubs = new Map(Object.entries({
+  '/src/late.js': 'export const late = { steeringPolicy: { linearVel: 8, vL: 8, vR: 8 } };',
+  '/tank/hull.js': 'export const tankRoot = { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 } };',
+  '/enemies/assets.js': 'export const enemies = [];',
+  '/tank/modules.js': 'export const weaponModules = [];',
+  '/weapons/guns.js': 'export function fireTurretMissilePod() {}',
+  '/field/hook.js': 'export const field = {};',
+  '/navigation-pilot.js': 'export const navigationPilot = () => ({});',
+}).map(([end, source]) => [end, url(source)]));
+const fixture = registerHooks({
+  resolve(id, context, next) {
+    if (context.parentURL?.endsWith('/battle/tally.js')) for (const [end, stub] of stubs) if (('/' + id).endsWith(end) || id === '.' + end) return { shortCircuit: true, url: stub };
+    return next(id, context);
+  },
+});
+const { wireTally } = await import('./battle/tally.js');
+const { field } = await import(stubs.get('/field/hook.js'));
+const { tankRoot } = await import(stubs.get('/tank/hull.js'));
+fixture.deregister();
+const { clockText, loopTally, topKind, verdict } = await import('./battle/debrief.js');
+const { mountDebrief } = await import('./battle/debrief-panel.js');
+const { say, speak } = await import('./battle/copy/index.js');
+const { argosCopy } = await import('./battle/copy/argos.js');
+
+class Element extends EventTarget {
+  children = []; dataset = {}; attrs = new Set(); open = false; hidden = false; textContent = '';
+  append(...children) { for (const child of children) { child.parent = this; this.children.push(child); } }
+  remove() { this.parent.children = this.parent.children.filter(node => node !== this); }
+  setAttribute(key) { this.attrs.add(key); }
+  hasAttribute(key) { return this.attrs.has(key); }
+  removeAttribute(key) { this.attrs.delete(key); }
+  show() { this.open = true; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  focus() {}
+  blur() {}
+  contains() { return false; }
+  all() { return this.children.flatMap(child => [child, ...child.all()]); }
+  querySelectorAll(selector) { return this.all().filter(node => selector === '[data-say]' && node.dataset.say); }
+  /** 화면에 보이는 글. 감춘 칸은 뺀다. */
+  words() { return this.hidden ? [] : [...(this.children.length ? [] : [String(this.textContent)]), ...this.children.flatMap(child => child.words())]; }
+}
+const page = new EventTarget();
+Object.assign(globalThis, {
+  document: { createElement: () => new Element(), getElementById: () => new Element(), querySelectorAll: () => [], body: new Element() },
+  addEventListener: page.addEventListener.bind(page), dispatchEvent: page.dispatchEvent.bind(page),
+});
+
+/** 저장소를 여는 일과 적는 일을 모두 센다. */
+const writes = [];
+for (const name of ['localStorage', 'sessionStorage', 'indexedDB']) {
+  const spy = new Proxy({}, { get: (_, key) => (...args) => { writes.push([name, key, args[0]]); return null; } });
+  Object.defineProperty(globalThis, name, { configurable: true, get: () => spy });
+}
+
+function battle() {
+  for (const key of Object.keys(field)) delete field[key];
+  tankRoot.position.x = tankRoot.position.z = 0;
+  Object.assign(field, { clock: 0, tick: 1, driven: () => false, land: () => 0, cellOf: () => [], note() {} });
+  wireTally({ frame: { at: () => 'a' } });
+  field.note = () => {};
+  return {
+    drive(metres, seconds) {
+      // 한 걸음에 5m 넘게 움직인 것은 주행 거리에 넣지 않는다.
+      for (let i = 0, steps = Math.ceil(metres / 4); i < steps; i++) { tankRoot.position.z += metres / steps; field.tick++; field.clock += seconds / steps; field.watch(); }
+    },
+    kill(count, kind, isJet = false) { for (let i = 0; i < count; i++) field.onKill({ kind, isJet, country: 'USA' }); },
+    collapse(count) { for (let i = 0; i < count; i++) field.onCollapse({ h: 9 }); },
+  };
+}
+const button = (dialog, say) => dialog.all().find(node => node.dataset.say === say);
+function panel({ returning = false, plans = [{ id: 'long', label: '긴 길' }] } = {}) {
+  const parent = new Element(), halts = [], sorties = [];
+  let closeArmory;
+  const navigation = { plans, activePlan: 'long', returning, nextSortie: () => ({ plan: 'short' }) };
+  const debrief = mountDebrief({ parent, field, navigation, halt: on => halts.push(on),
+    armory: () => new Promise(done => { closeArmory = done; }), resortie: operation => sorties.push(operation) });
+  const [dialog] = parent.children;
+  return { debrief, dialog, navigation, halts, sorties, closeArmory: () => closeArmory(), parent };
+}
+const lap = () => page.dispatchEvent(Object.assign(new Event('lq:argos-loop'), { detail: { count: 1 } }));
+const tick = () => new Promise(done => setImmediate(done));
+
+test('격파·주행·시간·건물을 회차마다 0부터 세고, 보병은 0이며 스크랩이 없으면 비운다', () => {
+  const game = battle(), tally = loopTally(field);
+  game.drive(100, 12); game.kill(3, 'heavy'); game.kill(2, 'light'); game.kill(4, 'air'); game.kill(1, 'air', true); game.collapse(5);
+  const first = tally.report('arrived');
+  assert.deepEqual(first.killsByKind, { mbt: 3, ifv: 2, heli: 4, jet: 1, infantry: 0, total: 10 });
+  assert.equal(first.buildingsDestroyed, 5);
+  assert.ok(Math.abs(first.distanceM - 100) < 1e-9 && Math.abs(first.elapsedSec - 12) < 1e-9);
+  assert.equal(first.scrapEarned, undefined);
+  assert.deepEqual(first.breachUsed, { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 0 });
+  assert.equal(first.endReason, 'arrived');
+  tally.open();
+  const empty = tally.report('aborted');
+  assert.equal(empty.killsByKind.total, 0);
+  assert.equal(empty.distanceM + empty.elapsedSec + empty.buildingsDestroyed, 0);
+  game.kill(2, 'heavy');
+  assert.equal(tally.report('destroyed').killsByKind.mbt, 2);
+  assert.equal(field.stats.kills.heavy, 5, '누적값은 그대로 둔다');
+});
+
+test('스크랩과 전략 타격은 field.stats 에 값이 생기면 그 회차만큼 읽는다', () => {
+  battle();
+  field.stats.scrapEarned = 40;
+  field.stats.breachUsed = { escortDeploy: 1 };
+  field.stats.breachKills = { escortDeploy: 2 };
+  const tally = loopTally(field);
+  field.stats.scrapEarned += 7;
+  field.stats.breachUsed.escortDeploy++; field.stats.breachUsed.rodsFromGod = 1; field.stats.breachKills.rodsFromGod = 9;
+  const report = tally.report('arrived');
+  assert.equal(report.scrapEarned, 7);
+  assert.deepEqual(report.breachUsed, { escortDeploy: 1, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 1 });
+  assert.deepEqual(report.breachKills, { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 9 });
+});
+
+test('저장한 회차 값에서 이어 세고, 빠지거나 모르는 값이 있어도 기본값으로 센다', () => {
+  const game = battle(), tally = loopTally(field);
+  game.drive(40, 4); game.kill(2, 'heavy');
+  const saved = JSON.parse(JSON.stringify(tally.checkpoint()));
+  for (const value of [saved, {}, { killsByKind: null, distanceM: 'x', 새값: 1 }, null, 7]) {
+    const next = battle(), resumed = loopTally(field);
+    resumed.open(value);
+    next.kill(1, 'heavy');
+    assert.equal(resumed.report('arrived').killsByKind.mbt, value === saved ? 3 : 1);
+  }
+});
+
+test('격파·붕괴·주행과 결산은 저장소를 한 번도 열지 않는다', () => {
+  const game = battle(), { debrief, dialog } = panel();
+  debrief.start({ fresh: true });
+  game.drive(400, 60); game.kill(200, 'heavy'); game.kill(200, 'air', true); game.collapse(100);
+  debrief.checkpoint();
+  lap();
+  debrief.abort();
+  assert.ok(dialog.open);
+  debrief.dispose();
+  assert.deepEqual(writes, []);
+});
+
+test('신림동 도착의 판은 전투를 멈추지 않고, 다음 회차가 출발하면 닫히며 다시 0부터 센다', async () => {
+  const game = battle(), { debrief, dialog, navigation, halts, sorties, closeArmory } = panel();
+  debrief.start({ fresh: true });
+  game.drive(1200, 130); game.kill(3, 'light');
+  lap();
+  assert.ok(dialog.open && !dialog.hasAttribute('data-modal'));
+  assert.deepEqual(halts, []);
+  assert.ok(dialog.words().includes('신림동 도착'));
+  assert.ok(dialog.words().includes('긴 길 · 2:10 · 1.2km'));
+  assert.ok(dialog.words().includes(argosCopy().debrief.arrived + ' ' + argosCopy().debrief.top.ifv));
+  assert.equal(debrief.checkpoint().killsByKind.ifv, 0);
+  // 무장고를 여는 동안만 멈추고 닫으면 잇는다.
+  button(dialog, '병기고 이동').dispatchEvent(new Event('click'));
+  assert.deepEqual(halts, [true]);
+  closeArmory(); await tick();
+  assert.deepEqual(halts, [true, false]);
+  assert.ok(dialog.open);
+  page.dispatchEvent(new Event('lq:argos-departed'));
+  assert.ok(!dialog.open);
+  assert.deepEqual(sorties, []);
+  lap();
+  button(dialog, '닫기').dispatchEvent(new Event('click'));
+  assert.ok(!dialog.open);
+  navigation.activePlan = undefined;
+  lap();
+  assert.ok(dialog.words().some(text => text.startsWith('직접 짜기 · ')));
+  button(dialog, '재출격').dispatchEvent(new Event('click'));
+  await tick();
+  assert.ok(!dialog.open);
+  assert.deepEqual(sorties, [{ plan: 'short' }]);
+  debrief.dispose();
+});
+
+test('중단의 판은 고를 때까지 전투를 멈추고, 닫기는 나가고 재출격은 남는다', async () => {
+  battle();
+  const { debrief, dialog, halts, sorties, closeArmory, parent } = panel({ returning: true });
+  assert.equal(debrief.abort(), undefined, '전투를 켜기 전에는 판이 없다');
+  debrief.start({ fresh: true });
+  const leave = debrief.abort();
+  assert.ok(dialog.open && dialog.hasAttribute('data-modal'));
+  assert.deepEqual(halts, [true]);
+  assert.ok(dialog.words().includes('작전 중단'));
+  assert.ok(dialog.words().includes('0:00 · 0.0km'), '복귀 중에는 코스 이름이 없다');
+  assert.ok(dialog.words().includes(argosCopy().debrief.aborted));
+  button(dialog, '병기고 이동').dispatchEvent(new Event('click'));
+  closeArmory(); await tick();
+  page.dispatchEvent(new Event('lq:argos-departed'));
+  assert.ok(dialog.open, '무장고를 닫거나 출발해도 남는다');
+  assert.equal(halts.at(-1), true);
+  button(dialog, '닫기').dispatchEvent(new Event('click'));
+  assert.equal(await leave, true);
+  const stay = debrief.abort();
+  button(dialog, '재출격').dispatchEvent(new Event('click'));
+  assert.equal(await stay, false);
+  await tick();
+  assert.equal(sorties.length, 1);
+  const gone = debrief.abort();
+  debrief.stop();
+  assert.equal(await gone, false, '화면이 먼저 닫히면 나가기를 다시 부르지 않는다');
+  assert.equal(halts.at(-1), false);
+  debrief.dispose();
+  assert.equal(parent.children.length, 0);
+});
+
+test('서울이 아니면 중단의 판 없이 나간다', () => {
+  battle();
+  const { debrief } = panel({ plans: null });
+  debrief.start({ fresh: true });
+  assert.equal(debrief.abort(), undefined);
+  debrief.dispose();
+});
+
+test('세 종료 이유의 판과 결산 한 줄이 네 언어에서 그 언어로만 나온다', async () => {
+  const hangul = /[가-힣]/;
+  assert.equal(argosCopy().debrief.arrived, '표본 회수 경로 종단 도달. 저항 병력 처리 완료. 잔존 탄약 및 손상 데이터 아카이브.');
+  assert.equal(argosCopy().debrief.destroyed, '차체 가동 한계 초과. 전투 기록 전송 후 예비 기체로 시퀀스 이관.');
+  assert.equal(argosCopy().debrief.aborted, '운용자 수동 개입으로 주행 중단. 현재 구간 교전 로그만 보존.');
+  const game = battle(), { debrief, dialog } = panel();
+  field.stats.breachUsed = {}; field.stats.breachKills = {};
+  debrief.start({ fresh: true });
+  game.kill(4, 'air'); field.stats.breachUsed.cruiseSalvo = 2; field.stats.breachKills.cruiseSalvo = 6;
+  lap();
+  try {
+    for (const tongue of ['ko', 'en', 'ja', 'de']) {
+      await speak(tongue);
+      const sentences = argosCopy().debrief, words = dialog.words();
+      assert.ok(words.includes(say('신림동 도착')), tongue);
+      assert.ok(words.includes(say('{N}회', { N: 2 })) && words.includes(say('격파 {N}', { N: 6 })), tongue);
+      assert.ok(words.includes(sentences.arrived + (tongue === 'ja' ? '' : ' ') + sentences.top.heli), tongue);
+      if (tongue !== 'ko') assert.deepEqual(words.filter(text => hangul.test(text)), [], tongue);
+      for (const reason of ['arrived', 'destroyed', 'aborted']) for (const kind of ['mbt', 'ifv', 'heli', 'jet', 'buildings']) {
+        const report = { endReason: reason, killsByKind: { mbt: 0, ifv: 0, heli: 0, jet: 0, infantry: 0, [kind]: 1 }, buildingsDestroyed: kind === 'buildings' ? 1 : 0 };
+        const line = verdict(report, sentences);
+        assert.ok(line.startsWith(sentences[reason]) && line.endsWith(sentences.top[kind]), tongue + reason + kind);
+        assert.equal(hangul.test(line), tongue === 'ko');
+      }
+      for (const title of ['신림동 도착', '전차 완파', '작전 중단']) assert.equal(hangul.test(say(title)), tongue === 'ko');
+    }
+  } finally { await speak('ko'); debrief.dispose(); }
+});
+
+test('최다 전과는 표의 앞 갈래가 이기고 전과가 없으면 문장을 붙이지 않는다', () => {
+  const kills = { mbt: 2, ifv: 2, heli: 0, jet: 0, infantry: 0 };
+  assert.equal(topKind({ killsByKind: kills, buildingsDestroyed: 2 }), 'mbt');
+  assert.equal(topKind({ killsByKind: kills, buildingsDestroyed: 3 }), 'buildings');
+  const none = { endReason: 'aborted', killsByKind: { mbt: 0, ifv: 0, heli: 0, jet: 0, infantry: 0 }, buildingsDestroyed: 0 };
+  assert.equal(verdict(none, argosCopy().debrief), argosCopy().debrief.aborted);
+  assert.equal(clockText(3 * 3600 + 5 * 60 + 9), '3:05:09');
+  assert.equal(clockText(9.9), '0:09');
+});

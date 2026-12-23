@@ -1252,6 +1252,66 @@
       "priority": 3,
       "maxVoices": 1,
       "loop": null
+    },
+    "BreachLaunch": {
+      "name": "BreachLaunch",
+      "files": [
+        {
+          "ogg": "sfx/BreachLaunch_v1.ogg",
+          "m4a": "sfx/BreachLaunch_v1.m4a"
+        }
+      ],
+      "gain": 0.6787,
+      "priority": 2,
+      "maxVoices": 1,
+      "loop": null
+    },
+    "JetStrafe": {
+      "name": "JetStrafe",
+      "files": [
+        {
+          "ogg": "sfx/JetStrafe_v1.ogg",
+          "m4a": "sfx/JetStrafe_v1.m4a"
+        },
+        {
+          "ogg": "sfx/JetStrafe_v2.ogg",
+          "m4a": "sfx/JetStrafe_v2.m4a"
+        },
+        {
+          "ogg": "sfx/JetStrafe_v3.ogg",
+          "m4a": "sfx/JetStrafe_v3.m4a"
+        }
+      ],
+      "gain": 0.48167,
+      "priority": 2,
+      "maxVoices": 2,
+      "loop": null
+    },
+    "RodDescent": {
+      "name": "RodDescent",
+      "files": [
+        {
+          "ogg": "sfx/RodDescent_v1.ogg",
+          "m4a": "sfx/RodDescent_v1.m4a"
+        }
+      ],
+      "gain": 0.43065,
+      "priority": 2,
+      "maxVoices": 1,
+      "loop": null
+    },
+    "RodImpact": {
+      "name": "RodImpact",
+      "files": [
+        {
+          "ogg": "sfx/RodImpact_v1.ogg",
+          "m4a": "sfx/RodImpact_v1.m4a"
+        }
+      ],
+      "gain": 1.0,
+      "priority": 1,
+      "maxVoices": 2,
+      "loop": null
     }
   }
 }

@@ -5,6 +5,7 @@ import { environmentLight } from './environment-light.js';
 import { shadowArea, shadowDepth } from './shadow-area.js';
 import './shadow-filter.js';
 import './surface-light.js';
+import { forgetLight, frameLight } from './frame-values.js';
 import './cut-away.js';
 import { shadowSteps } from './shadow-steps.js';
 
@@ -22,7 +23,7 @@ function shadowMap(size) {
 
 export function mappedLighting(scene, renderer, bounds, ground) {
   const hemisphere = new THREE.HemisphereLight();
-  const sun = new THREE.DirectionalLight();
+  const sun = frameLight(new THREE.DirectionalLight());
   sun.shadow.camera.layers.enable(skywardLayer);
   let texels = 2048;
   sun.castShadow = true;
@@ -123,6 +124,7 @@ export function mappedLighting(scene, renderer, bounds, ground) {
       drawn = undefined;
     },
     dispose() {
+      forgetLight(sun);
       sun.shadow.dispose();
       steps.dispose();
       environment.dispose();

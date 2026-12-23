@@ -1,5 +1,6 @@
 // 정본: [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 import * as THREE from 'three';
+import { giveFrame, orShared } from './frame-values.js';
 
 /** Metres from where the camera looks to the end of what is drawn. The haze starts to thicken at `hazeFrom` of it.
  * `?reach=` overrides it for measuring. */
@@ -30,6 +31,7 @@ const cut = `
 export function limitReach(root) {
   // A tile's materials go with the tile. A strong set kept every one, and through their shader closures the tile's meshes and arrays.
   const uniforms = { drawAim: { value: new THREE.Vector3() }, drawEnd: { value: drawReach } }, seen = new WeakSet();
+  giveFrame(uniforms);
   const add = part => part.traverse(object => {
     for (const material of [object.material].flat()) {
       if (!material || seen.has(material)) continue;
@@ -43,7 +45,7 @@ export function limitReach(root) {
       material.onBeforeCompile = (shader, renderer) => {
         own.call(material, shader, renderer);
         Object.assign(shader.uniforms, uniforms);
-        shader.vertexShader = 'uniform vec3 drawAim;\nuniform float drawEnd;\n' + shader.vertexShader.replace('#include <project_vertex>', cut);
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', orShared('uniform vec3 drawAim;\nuniform float drawEnd;')).replace('#include <project_vertex>', cut);
       };
       material.customProgramCacheKey = () => key + '|reach';
     }

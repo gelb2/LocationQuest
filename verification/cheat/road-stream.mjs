@@ -1,6 +1,7 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { setClock } from '../set-clock.mjs';
 
 const source = new URL('../../game-map/public/cities/seoul/tiles/index.json', import.meta.url);
 const crossed = 4;
@@ -10,10 +11,7 @@ export async function nightStreets({ start, page, capture, record }) {
   const at = JSON.parse(readFileSync(source)).tiles['-20_4'].center.slice().reverse().join(',');
   await start('/game-map/index.html?city=seoul&view=3d&region=yeongdeungpo&battle=1&at=' + at + '&debug&seed=1221');
   await page.waitForFunction(() => window.__battle?.field.clock > .05, null, { timeout: 90000 });
-  await page.locator('#timeline input').evaluate(input => {
-    input.value = '1259';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  await setClock(page, 1259);
   // 지날 조각은 게임이 지금 낸 작전 길에서 읽는다. 다리가 새로 이어지면 길과 조각이 함께 바뀐다.
   await page.waitForFunction(() => {
     const n = window.__battle.field.navigation;
