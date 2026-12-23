@@ -107,6 +107,16 @@ The image below shows the view before the update on the left and after the updat
 
 <img src="evidence/namsan-tower-1215.webp" alt="Four views comparing the N Seoul Tower observation deck and antenna from the same angle" width="860">
 
+### Why the Samgakji area is inaccurate
+
+A word to anyone who forks, clones, or borrows from this project. The Samgakji area on the Seoul map is very inaccurate: the War Memorial of Korea, the Ministry of National Defense in front of it, the former Presidential Office building next to the memorial, and the old Eighth U.S. Army base. Itaewon, including the Hamilton Hotel, is inaccurate too, but the Itaewon nightlife district is a matter of me finding more source data. Samgakji is out of my hands. As I see it, South Korean law leaves me very little I can do there.
+
+Just before the change of government, watchers I took to be from the National Intelligence Service, the Defense Ministry, and the plainclothes police were patrolling this area and keeping night watch even at 4 a.m. I can say that for certain, because dozens of times I drank in Itaewon until dawn and took a morning bus home.
+
+On top of that, this is where the Eighth U.S. Army was garrisoned. Its headquarters has since moved to Pyeongtaek, but English signs saying that this is a U.S. military facility and that entry is forbidden are still up on the wall at the entrance to Haebangchon and on the barbed-wire fences nearby.
+
+This is an area that can't be drawn accurately from public data, so I won't be working on it any further. It is beyond what I can do. I ask for your understanding.
+
 ## Web Architecture
 
 The UI and API share a single app built with the Next.js 16 App Router, React 19, and TypeScript. The map is built separately with Three.js 0.187 and Vite and served at `/game-map/` on the same origin. Viewing the map requires no sign-in, database access, or LLM.
