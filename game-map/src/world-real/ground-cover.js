@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { recordsOf } from '../mapped/street-records-of.js';
 import { onBallast, railPieces } from '../mapped/rail-lines.js';
+import { drain } from './steps.js';
 
 // Tufts stand closer within `closeRadius` of the camera, where single blades can be made out.
 const spacing = 1.25, closeSpacing = .72, closeRadius = 24;
@@ -51,7 +52,9 @@ function grassCover(cover) {
 }
 
 /** Grass around the close camera: on lawns, and where the satellite cover is grass. Instances move with the view, so the map keeps one small mesh. */
-export function makeGroundCover(data, ground, paved = [], few) {
+export const makeGroundCover = (...args) => drain(groundCoverSteps(...args));
+/** 길과 건물의 테두리를 세는 일이 길어 600개마다 넘긴다. */
+export function* groundCoverSteps(data, ground, paved = [], few) {
   const radius = 58;
   const capacity = Math.ceil(Math.PI * ((radius / spacing) ** 2 + (closeRadius / closeSpacing) ** 2) * 1.03);
   const mesh = new THREE.InstancedMesh(tuft(), new THREE.MeshLambertMaterial({ vertexColors: true }), capacity);
@@ -62,14 +65,18 @@ export function makeGroundCover(data, ground, paved = [], few) {
   mesh.receiveShadow = true;
   mesh.count = 0;
   const boxed = shape => {
-    const xs = shape.ring.map(point => point[0]), zs = shape.ring.map(point => point[1]);
-    return { shape, west: Math.min(...xs), east: Math.max(...xs), north: Math.min(...zs), south: Math.max(...zs) };
+    let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity;
+    for (const [x, z] of shape.ring) { west = Math.min(west, x); east = Math.max(east, x); north = Math.min(north, z); south = Math.max(south, z); }
+    return { shape, west, east, north, south };
   };
   const lawns = data.surface.green.filter(shape => shape.role !== 'wood').map(boxed);
   // The river zone outside the water is the grassy bank and floodplain the city's river map draws. Its grass is left to grow.
   const wilds = (data.surface.riverZone ?? []).map(boxed);
-  const paths = [...data.mobility.roads, ...data.mobility.bikePaths, ...data.mobility.bridges, ...data.structures.buildings, ...data.surface.water,
-    ...(data.street?.roadSurfaces ?? []), ...(data.street?.parkingLots ?? []), ...paved].map(boxed);
+  yield;
+  const paths = [];
+  for (const shapes of [data.mobility.roads, data.mobility.bikePaths, data.mobility.bridges, data.structures.buildings, data.surface.water,
+    data.street?.roadSurfaces ?? [], data.street?.parkingLots ?? [], paved]) for (const shape of shapes) if (paths.push(boxed(shape)) % 600 === 0) yield;
+  yield;
   const rails = railPieces(recordsOf(data)), track = rails.pieces.length ? onBallast(rails) : () => false;
   const grass = grassCover(data.elevation.cover);
   const inside = ({ shape, west, east, north, south }, x, z) =>

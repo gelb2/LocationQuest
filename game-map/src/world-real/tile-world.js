@@ -82,7 +82,7 @@ import { assembleGreenhouses } from './greenhouses.js';
 import { roadHeight } from './road-height.js';
 import { trafficSteps } from './traffic.js';
 import { makeWalkers } from './walkers.js';
-import { makeGroundCover } from './ground-cover.js';
+import { groundCoverSteps } from './ground-cover.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
@@ -858,7 +858,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt, battle && ((x, z) => battle.avoid?.(tile, x, z)));
         tile.tick.push((seconds, camera) => walkers(seconds, camera));
         yield;
-        const cover = makeGroundCover(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])], battle ? .8 : 0);
+        const cover = yield* groundCoverSteps(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])], battle ? .8 : 0);
         group.add(cover.mesh);
         // Grass grows only around a close camera, so only the tiles it stands near look for lawns.
         tile.tick.push((seconds, camera) => {
