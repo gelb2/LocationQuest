@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { paintedWords, roadPaint } from './letters.js';
 import { font } from './print-sheet.js';
 import { paper } from './picture-size.js';
 import { paintLift } from './roads.js';
@@ -51,10 +52,8 @@ export function* roadTexts(group, { mobility }, ground) {
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ name: 'Road words', color: '#e4e3da', roughness: .85, map, alphaTest: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const mesh = new THREE.Mesh(geometry, roadPaint(paintedWords(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width)));
+  canvas.width = canvas.height = 0;
   mesh.name = 'Road words';
   mesh.receiveShadow = true;
   group.add(mesh);

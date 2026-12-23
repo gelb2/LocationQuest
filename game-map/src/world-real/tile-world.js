@@ -26,6 +26,7 @@ import { withRoadPaving } from '../mapped/road-paving.js';
 import { gwangjuRoofCapacity, makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
+import { letterShaders } from './letters.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
@@ -202,6 +203,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   scene.add(sky.mesh);
   sky.mesh.visible = !board;
   const reach = limitReach(scene);
+  // 간판과 도로 글씨의 셰이더는 전투 로딩 때 만든다. 조각의 재질과 같은 처리를 같은 차례로 붙인다.
+  const letters = letterShaders();
+  reach.add(letters);
+  cover?.add(letters);
+  lifetime.defer(letters.userData.dispose);
   // Condensers, hoods, guards and window surrounds of every built part, drawn around a close camera in one mesh a kind.
   const roofs = makeRoofProps(city?.id === 'seoul' ? undefined : gwangjuRoofCapacity);
   cover?.prepare([roofs.material]);
@@ -1661,6 +1667,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     warmBattleScene(camera, output, schedule, unitsOnly) {
       if (unitsOnly) return warmMeshes([scene], camera, output, schedule, () => closed, true, unitLayer);
       const roots = scene.children.filter(object => object !== world);
+      roots.push(letters);
       for (const tile of tiles.values()) if (readyToFly(tile) || !openingFlight && tile.state === 'built') roots.push(tile.group);
       return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn);
     },

@@ -92,7 +92,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     function prepareBattleModels() {
       if (view.has('debug') && view.get('parts') === '1') return;
       return modelLoading ??= import('../battle/unit-preparation.js').then(({ prepareUnits }) => {
-        const models = prepareUnits(tiles.recovery?.start);
+        const models = prepareUnits(tiles.recovery?.start, renderer);
         lifetime.defer(models.dispose);
         return models;
       });

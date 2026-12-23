@@ -2,17 +2,18 @@ import * as THREE from 'three';
 import { skywardLayer } from './detail-range.js';
 import './atmosphere.js';
 import { environmentLight } from './environment-light.js';
-import { shadowArea } from './shadow-area.js';
+import { shadowArea, shadowDepth } from './shadow-area.js';
 import './shadow-filter.js';
 import { shadowSteps } from './shadow-steps.js';
 
 // While the clock runs a shadow map is started for every eighth of a degree the sun has moved, and drawn over the next `squares` squared frames.
 const sunDistance = 900, sunStep = .125 * Math.PI / 180, squares = 2;
 
-/** The sun's shadow map. PCF reads only its depth, but a three.js target always has a colour picture: here one byte a texel, not four. */
+/** The sun's shadow map. PCF reads only its depth, but a three.js target always has a colour picture: here one byte a texel, not four.
+ * The depth takes two bytes a texel. */
 function shadowMap(size) {
   const map = new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat });
-  map.depthTexture = Object.assign(new THREE.DepthTexture(size, size, THREE.UnsignedIntType),
+  map.depthTexture = Object.assign(new THREE.DepthTexture(size, size, THREE.UnsignedShortType),
     { format: THREE.DepthFormat, compareFunction: THREE.LessEqualCompare, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   return map;
 }
@@ -59,11 +60,11 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     const texel = reach * 2 / texels;
     sun.target.position.set(Math.round(area.x / texel) * texel, floor - 6, Math.round(area.z / texel) * texel);
     sun.position.copy(direction).multiplyScalar(sunDistance).add(sun.target.position);
-    Object.assign(frame, { left: -reach, right: reach, top: reach, bottom: -reach,
-      near: Math.max(10, sunDistance - reach - 160), far: sunDistance + reach + 160 });
+    const { near, far, bias, normalBias } = shadowDepth(reach, texels, sunDistance);
+    Object.assign(frame, { left: -reach, right: reach, top: reach, bottom: -reach, near, far });
     frame.updateProjectionMatrix();
-    sun.shadow.bias = -texel * 1.1 / (frame.far - frame.near);
-    sun.shadow.normalBias = .02 + texel * .7;
+    sun.shadow.bias = bias;
+    sun.shadow.normalBias = normalBias;
     cast.copy(direction);
     if (staged) {
       queued = false;
