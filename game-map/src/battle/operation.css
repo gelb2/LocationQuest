@@ -1,6 +1,6 @@
 .argos-operation {
-  position: fixed; inset: 0; margin: auto; width: min(1480px, calc(100% - 24px));
-  height: calc(100% - 24px); max-width: none; max-height: none; padding: 0;
+  position: fixed; inset: 0; margin: auto; width: min(1480px, calc(100cqw - 24px));
+  height: calc(100cqh - 24px); max-width: none; max-height: none; padding: 0;
   color: #e1e9df; border: 1px solid #566258; background: #141c19;
   font: 500 13px/1.35 system-ui, sans-serif;
 }
@@ -59,19 +59,19 @@
 }
 .argos-operation [data-go] { background: #ffa75f; border-color: #ffa75f; color: #1a1510; min-width: 66px; min-height: 38px; font-weight: 750; }
 @media (min-width: 970px) and (min-height: 600px) and (pointer: fine) {
-  .argos-operation { height: calc(100% - 12px); font-size: 15px; }
+  .argos-operation { height: calc(100cqh - 12px); font-size: 15px; }
   .argos-operation header { min-height: 44px; }
   .operation-layout { grid-template-columns: minmax(0, 1fr) minmax(345px, 31%); }
   .operation-plans small { font-size: 14px; }
   .operation-pins button:hover, .operation-pins button:focus-visible { font-size: 13px; }
 }
-@media (width <= 690px) and (orientation: portrait) {
-  .argos-operation { width: calc(100% - 8px); height: calc(100% - 8px); }
+@container (width <= 690px) and (orientation: portrait) {
+  .argos-operation { width: calc(100cqw - 8px); height: calc(100cqh - 8px); }
   .operation-layout { grid-template-columns: 1fr; grid-template-rows: minmax(165px, 1.1fr) minmax(110px, 1fr); }
   .operation-controls { border-left: none; border-top: 1px solid #4b574e; padding: 7px; }
   .operation-plans button { padding: 5px 8px; }
 }
-@media (orientation: landscape) and (height < 480px) {
+@container (orientation: landscape) and (height < 480px) {
   .argos-operation header { min-height: 36px; }
   .operation-layout { grid-template-columns: minmax(0, 1fr) minmax(235px, 37%); }
   .operation-controls { gap: 4px; padding: 5px; }

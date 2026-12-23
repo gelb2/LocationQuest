@@ -3,6 +3,7 @@ import { ink } from './ink.js';
 import { lockMark, lockScale, lockStatus, switchKeyScale } from './lock-mark.js';
 import { projectSubject } from './subject.js';
 import { stencilWidth, traceStencil } from './stencil.js';
+import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
 const colors = { TRACK: '#ffa633', LOCKED: '#33ff33', 'OUT OF RANGE': '#8c8c8c' };
 
@@ -12,12 +13,13 @@ export function openLockOverlay(field, late, camera) {
   const body = document.body;
   const windows = document.querySelectorAll('#battle-map, #battle-cam, #battle-log, #battle-ticker, #battle-hints');
   const feeds = [];
-  let selectable = false;
+  let selectable = false, wide, tall;
   function sizeFeeds() {
-    const scale = lockScale(innerWidth, innerHeight);
+    wide = screenWidth(); tall = screenHeight();
+    const scale = lockScale(wide, tall);
     feeds.length = 0;
     for (const element of windows) {
-      const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+      const { left, right, top, bottom, width, height } = boxOf(element);
       if (width && height) feeds.push({
         left: left / scale, right: right / scale, top: top / scale, bottom: bottom / scale,
         feed: element.id === 'battle-map' || element.id === 'battle-cam',
@@ -49,7 +51,7 @@ export function openLockOverlay(field, late, camera) {
         name = target?.country && target?.name ? `[${target.country}] ${target.name}`.toUpperCase() : '';
       }
       if (!target || outside) return;
-      const scale = lockScale(innerWidth, innerHeight), width = innerWidth / scale, height = innerHeight / scale;
+      const scale = lockScale(wide, tall), width = wide / scale, height = tall / scale;
       const label = lockStatus(!field.targetLock.outOfRange, field.mainInRange && field.mainAligned);
       const subject = project(target, camera, width, height);
       const showSwitch = canSwitch && body.dataset.device === 'desktop' && body.dataset.input !== 'touch';

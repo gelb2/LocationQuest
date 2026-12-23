@@ -6,6 +6,7 @@ import { fitMap, mapItinerary } from './navigation-map-places.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { tankMark } from './tank-mark.js';
 import { placeName, relabel, say, stopCount } from './copy/index.js';
+import { boxOf } from '../../../game-mode/src/landscape.js';
 
 const route = '#ffa24a', ground = '#171f1e', roads = '#75827a', river = '#304e56', blocks = '#343e39';
 const span = 600, miniSize = 336;
@@ -312,7 +313,7 @@ export function largeMap(nav, button, name, contains, { set, remaining, chosen: 
     zoom(Math.exp(-event.deltaY * .002), event.offsetX, event.offsetY); paint();
   }, { passive: false });
   function locate(event) {
-    const box = canvas.getBoundingClientRect();
+    const box = boxOf(canvas);
     pointerX = event.clientX - box.left; pointerY = event.clientY - box.top;
     hover = pointerX >= 0 && pointerX <= width && pointerY >= 0 && pointerY <= height;
   }

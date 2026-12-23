@@ -1,7 +1,7 @@
 /* 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면) */
 body[data-boot] { overflow:hidden; background:#10191f }
 body:has(> #boot-template):not([data-entry-ready]) > :is(header,main,footer) { visibility:hidden }
-body[data-boot] main { display:block; width:100%; max-width:none; height:100dvh }
+body[data-boot] main { display:block; width:100%; max-width:none; height:100cqh }
 body[data-boot] .stage { width:100%; height:100%; min-height:0 }
 body[data-boot] :is(.bar,.trail-panel,.overlay,.stage-note,.render-measure) { display:none }
 body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key,.music-player) { visibility:hidden }
@@ -18,11 +18,11 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
   gap:12px; color:#f7f8f4; background:radial-gradient(ellipse at 50% 42%,#162c39,#08141e 75%);
   text-align:center; padding:24px; cursor:progress;
 }
-.boot-loading strong { padding-left:.24em; font:600 clamp(14px,2vw,18px)/1.25 system-ui,sans-serif; letter-spacing:.24em }
+.boot-loading strong { padding-left:.24em; font:600 clamp(14px,2cqw,18px)/1.25 system-ui,sans-serif; letter-spacing:.24em }
 .boot-compass { margin-bottom:12px }
 .boot-sweep { transform-origin:center; animation:boot-turn 1.3s linear infinite }
 .boot-phase { color:#d4dfe4; font-size:.9rem; line-height:1.5; word-break:keep-all }
-.boot-counts { width:min(290px, 75vw); margin-top:12px; font-size:.8rem; font-variant-numeric:tabular-nums; color:#dfebf1 }
+.boot-counts { width:min(290px, 75cqw); margin-top:12px; font-size:.8rem; font-variant-numeric:tabular-nums; color:#dfebf1 }
 .boot-counts label { display:grid; grid-template-columns:3em minmax(40px,1fr) 5.6em; gap:10px; text-align:left; align-items:center }
 .boot-counts label + label { margin-top:8px }
 .boot-counts span { text-align:right }
@@ -30,7 +30,7 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 .boot-counts progress::-webkit-progress-bar { background:transparent }
 .boot-counts progress::-webkit-progress-value { background:#ffba62 }
 .boot-counts progress::-moz-progress-bar { background:#ffba62 }
-@media (max-height:380px) { #boot[data-loading] .boot-loading { gap:7px } .boot-compass { margin-bottom:0; height:36px } }
+@container (max-height:380px) { #boot[data-loading] .boot-loading { gap:7px } .boot-compass { margin-bottom:0; height:36px } }
 #boot[data-error] .boot-loading { cursor:default }
 #boot[data-error] .boot-sweep { animation:none }
 #boot[data-error] .boot-compass { display:none }
@@ -45,12 +45,12 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 @media (prefers-reduced-motion:reduce) { .boot-sweep { animation:none } }
 #boot[data-descending] :is(h1,nav), #boot[data-descending]::before { visibility:hidden }
 #boot::before { content:''; z-index:-1; background:linear-gradient(to bottom,transparent 58%,#090d12d9 96%) }
-#boot-title { position:absolute; top:max(18px,env(safe-area-inset-top)); left:max(20px,env(safe-area-inset-left)); font-size:1.02rem; font-weight:700; text-shadow:0 1px 4px #080c10,0 2px 16px #080c10 }
+#boot-title { position:absolute; top:max(18px,var(--safe-top)); left:max(20px,var(--safe-left)); font-size:1.02rem; font-weight:700; text-shadow:0 1px 4px #080c10,0 2px 16px #080c10 }
 .boot-description { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 #boot a { display:flex; align-items:center; justify-content:center; min-height:44px; color:inherit; text-decoration:none; white-space:nowrap }
 #boot a:hover { color:#fac84d }
-.boot-choices { position:absolute; left:50%; bottom:clamp(84px,17vh,180px); transform:translateX(-50%); display:flex; align-items:stretch; border-block:1px solid #f7f8f475 }
-.boot-choices a { padding:.23em clamp(12px,4vw,60px); font-size:clamp(1.45rem,4.1vw,3.55rem); font-weight:560; letter-spacing:-.035em; text-shadow:0 2px 18px #080c10 }
+.boot-choices { position:absolute; left:50%; bottom:clamp(84px,17cqh,180px); transform:translateX(-50%); display:flex; align-items:stretch; border-block:1px solid #f7f8f475 }
+.boot-choices a { padding:.23em clamp(12px,4cqw,60px); font-size:clamp(1.45rem,4.1cqw,3.55rem); font-weight:560; letter-spacing:-.035em; text-shadow:0 2px 18px #080c10 }
 .boot-choices a + a { border-inline-start:1px solid #f7f8f475 }
-.boot-links { position:absolute; inset:auto max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); display:flex; justify-content:center; gap:clamp(4px,1.25vw,20px); font-size:clamp(.57rem,2.35vw,.84rem) }
+.boot-links { position:absolute; inset:auto max(8px,var(--safe-right)) max(4px,var(--safe-bottom)) max(8px,var(--safe-left)); display:flex; justify-content:center; gap:clamp(4px,1.25cqw,20px); font-size:clamp(.57rem,2.35cqw,.84rem) }
 .boot-links a { min-width:44px }

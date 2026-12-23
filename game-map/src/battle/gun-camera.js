@@ -14,8 +14,11 @@ import { projectSubject, subjectBounds } from './subject.js';
 import { gunDetail } from './units.js';
 import { sightPool } from './sight-pool.js';
 import { unitWarm } from './unit-warm.js';
+import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
-function panel(canvas) {
+function panel(renderer) {
+  const canvas = renderer.domElement, size = new T.Vector2(), pictured = new T.Vector4();
+  let across = 0, up = 0;
   let anchor = document.getElementById('battle-cam'), own = !anchor;
   if (own) {
     anchor = document.createElement('div');
@@ -31,8 +34,9 @@ function panel(canvas) {
       const size = phone.matches ? '84px' : '168px';
       if (anchor.style.width !== size) anchor.style.width = anchor.style.height = size;
     }
-    const { left, top, width, height } = anchor.getBoundingClientRect();
-    const stage = canvas.getBoundingClientRect(), side = Math.min(width, height);
+    const { left, top, width, height } = boxOf(anchor);
+    const stage = boxOf(canvas), side = Math.min(width, height);
+    across = stage.width; up = stage.height;
     viewport.set(left - stage.left, stage.bottom - top - side, side, side);
   }
   const observer = new ResizeObserver(place);
@@ -41,6 +45,12 @@ function panel(canvas) {
   phone.addEventListener('change', place);
   return {
     viewport,
+    /** 화면의 자리를 그림의 자리로 바꾼다. 그림은 화면에 놓인 크기보다 클 수 있다(pictureOf). */
+    onPicture() {
+      renderer.getSize(size);
+      const x = size.x / across, y = size.y / up;
+      return pictured.set(viewport.x * x, viewport.y * y, viewport.z * x, viewport.w * y);
+    },
     dispose() {
       observer.disconnect();
       window.removeEventListener('resize', place);
@@ -51,7 +61,7 @@ function panel(canvas) {
 }
 
 export function openGunCamera(renderer, mainCamera, flame, sprite, debug, apart = false) {
-  const display = panel(renderer.domElement), director = gunDirector(), project = projectSubject();
+  const display = panel(renderer), director = gunDirector(), project = projectSubject();
   const groundFire = { agl: { target: null, until: 0, fresh: false }, hmg: { target: null, until: 0, fresh: false } };
   field.gunShot = (source, target) => {
     const report = groundFire[source];
@@ -169,7 +179,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, apart 
 
   function rankFor(source, target, engaging) {
     if (!target?.alive || !target.root.visible || field.targetLock.suppressed(target)) return 0;
-    const screen = project(target, mainCamera, innerWidth, innerHeight);
+    const screen = project(target, mainCamera, screenWidth(), screenHeight());
     return gunPriority(source, target, screen.inside, screen.share, engaging);
   }
   function offer(source, target, rank, fresh = false) {
@@ -286,7 +296,8 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, apart 
         }
         renderer.setRenderTarget(null);
         renderer.autoClear = false;
-        renderer.setViewport(display.viewport); renderer.setScissor(display.viewport); renderer.setScissorTest(true);
+        const at = display.onPicture();
+        renderer.setViewport(at); renderer.setScissor(at); renderer.setScissorTest(true);
         const text = view.phase === 'offline' ? (Math.floor((now - view.since) * 6) % 2 ? '' : 'OFFLINE') : gunTags[view.source];
         crt.draw(renderer, text);
         if (receipt) receipt.shown = true;

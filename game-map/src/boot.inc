@@ -1,6 +1,7 @@
 <section id="boot" aria-labelledby="boot-title" data-loading>
   <picture id="boot-poster">
-    <source media="(max-width: 720px) and (orientation: portrait)" srcset="/game-map/entry/seoul-mobile.webp">
+    <source media="(pointer: coarse) and (max-width: 500px), (pointer: coarse) and (max-height: 500px)" srcset="/game-map/entry/seoul-phone.webp">
+    <source media="(max-width: 720px) and (orientation: portrait) and (pointer: fine)" srcset="/game-map/entry/seoul-mobile.webp">
     <img src="/game-map/entry/seoul.webp" alt="" fetchpriority="high" elementtiming="서울 출발" width="1920" height="1080">
   </picture>
   <div class="boot-loading">

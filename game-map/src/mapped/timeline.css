@@ -1,6 +1,6 @@
 /* 정본: [타임랩스](../../../design/LIGHTING-EFFECTS-CANON.md#타임랩스). 자리: 음악 플레이어(game-mode/src/ui/music-player.css), 지도 단추(style.css), 전투 조작(game-mode/style.css)과 겹치지 않는다. */
 #timeline{--t-ink:#eef2ee;--t-dim:#9aaba6;--t-line:#33434a;--t-accent:#fac84d;
-  position:absolute;left:84px;right:24px;bottom:max(24px,env(safe-area-inset-bottom));max-width:620px;height:48px;margin:0 auto;z-index:5;box-sizing:border-box;
+  position:absolute;left:84px;right:24px;bottom:max(24px,var(--safe-bottom));max-width:620px;height:48px;margin:0 auto;z-index:5;box-sizing:border-box;
   display:flex;align-items:center;gap:10px;padding:0 12px 0 2px;border:1px solid rgba(238,242,238,.2);border-radius:2px;background:rgba(14,20,22,.9);
   color:var(--t-ink);font-size:12px;line-height:1;text-align:left;user-select:none;-webkit-user-select:none;touch-action:none}
 #timeline[hidden]{display:none}
@@ -26,11 +26,11 @@
 
 /* 음악 플레이어가 펼쳐져 있으면 그 오른쪽에 놓는다. 자리가 좁으면 플레이어 위로 올린다. */
 .stage:has(>.music-player:not([hidden]))>#timeline{left:393px}
-@media (768px <= width < 1120px){
+@container (768px <= width < 1120px){
   .stage:has(>.music-player:not([hidden]))>#timeline:not([data-battle]){left:24px;bottom:144px}
 }
 /* 휴대전화 지도: 조작 단추 줄 위, ♪ 단추 오른쪽. */
-@media (width < 768px){
+@container (width < 768px){
   #timeline:not([data-battle]),.stage:has(>.music-player:not([hidden]))>#timeline:not([data-battle]){left:62px;right:10px;bottom:66px;gap:4px;padding-right:4px}
   #timeline .time-hours span:nth-child(even){display:none}
   .stage:has(>#timeline:not([hidden])) .stage-note{bottom:122px}

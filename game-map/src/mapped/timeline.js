@@ -28,6 +28,7 @@ SOFTWARE.
 import { clockAfter, clockText, partOfDay, sunAt } from '../sun-path.js';
 import { say } from '../battle/copy/index.js';
 import './timeline.css';
+import { boxOf } from '../../../game-mode/src/landscape.js';
 
 /** Minutes of the day in a second, and what the key says. */
 export const speeds = [[1, '1분/초'], [10, '10분/초'], [60, '1시간/초'], [240, '4시간/초']];
@@ -109,7 +110,7 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   // Only the folded key of a phone in the battle opens and closes; elsewhere it is the clock's face (timeline.css).
   now.addEventListener('click', () => { now.setAttribute('aria-expanded', String(bar.toggleAttribute('data-open'))); });
   slider.addEventListener('input', () => move({ ...clock, minute: Number(slider.value) }));
-  const scrub = event => { const box = line.getBoundingClientRect(); move({ ...clock, minute: Math.min(1439, Math.max(0, Math.round((event.clientX - box.left) / box.width * 1440))) }); };
+  const scrub = event => { const box = boxOf(line); move({ ...clock, minute: Math.min(1439, Math.max(0, Math.round((event.clientX - box.left) / box.width * 1440))) }); };
   line.addEventListener('pointerdown', event => { line.setPointerCapture(event.pointerId); event.preventDefault(); if (!battle) slider.focus({ preventScroll: true }); scrub(event); });
   line.addEventListener('pointermove', event => { if (line.hasPointerCapture(event.pointerId)) scrub(event); });
   // The map and the guns hear nothing of a hand on the bar.
