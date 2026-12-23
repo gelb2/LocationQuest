@@ -599,4 +599,12 @@ export const argos = {
     BUILDING_COLLAPSE: [['CHN · Allied observers', 'No tactical detour. It goes straight through civilian buildings on its path and insists on the shortest distance.'], ['GER · Tactical command post', 'What is its strategic objective?! It bypassed three command posts just to cut through a residential alley!']],
   },
   countries: {}, units: {},
+  // 신의 지팡이. note 는 말풍선, radio 는 무전(채널, 본문)이다.
+  rods: {
+    note: 'Breach — US Space Force strategic weapons group, orbital drop platform release sequence authorized',
+    radio: [
+      ['Space Operations Command', 'Release lock disengaged on orbital platform 4. Reentry track straight down on central Seoul—no time to intercept.'],
+      ['Field radio', "There's a pillar coming down out of the sky—vehicles are flipping! Shock wave incoming, everybody down!"],
+    ],
+  },
 };

@@ -599,4 +599,12 @@ export const argos = {
     BUILDING_COLLAPSE: [['CHN · Verbündete Beobachter', 'Kein taktisches Ausweichen. Es fährt geradewegs durch zivile Gebäude und besteht auf dem kürzesten Weg.'], ['GER · Taktischer Gefechtsstand', 'Was ist sein strategisches Ziel?! Es ist an drei Gefechtsständen vorbeigefahren und durch eine Wohngasse gebrochen!']],
   },
   countries: {}, units: { 'Tiger HAD': 'Tiger HAD', 'Tiger UHT': 'Tiger UHT' },
+  // 신의 지팡이. note 는 말풍선, radio 는 무전(채널, 본문)이다.
+  rods: {
+    note: 'Breach — US Space Force, strategische Waffengruppe: Abwurfsequenz der Orbitalplattform freigegeben',
+    radio: [
+      ['Weltraumkommando', 'Abwurfsperre an Orbitalplattform 4 gelöst. Wiedereintrittsspur senkrecht über der Seouler Innenstadt—keine Zeit zum Abfangen.'],
+      ['Feldfunk', 'Da fällt eine Säule vom Himmel—Fahrzeuge überschlagen sich! Druckwelle kommt, alle runter!'],
+    ],
+  },
 };
