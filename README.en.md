@@ -71,13 +71,19 @@ Thank you to the owner of that GitLab project. If I am still alive next year, I 
 
 Development began on December 2, 2026. A new mode and optimization are in progress. You can view both city maps without signing in. Public courses and photo missions were suspended, and Seoul has no courses.
 
-[Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [License](#license)
+[Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [License](#license)
+
+## Intro Video
+
+<a href="https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4"><img src="records/screens-20261224/argos-intro-en.webp" alt="Preview of the ARGOS intro video: the tank destroys an armored column and helicopters as buildings collapse" width="860"></a>
+
+[Play the video](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4) · 1 min 6 s, 1920×1080, sound effects. Made with the game's Seoul map, tank, enemies, and building collapses.
 
 ## Home Screen
 
 The [home screen](https://locationquest.rainmaker8492.workers.dev/) shows `서울 탐색` (Explore Seoul) and `ARGOS 투입` (Deploy ARGOS) over a 3D flight above Seoul. The camera flies a figure eight over the Han River in about 90 seconds, past the 63 Building in Yeouido, N Seoul Tower on Namsan, Lotte World Tower in Jamsil, and the Han River bridges in sunset light.
 
-<!-- 그림 자리: intro-home -->
+<img src="records/screens-20261224/home.jpg" alt="Home screen with the Explore Seoul and Deploy ARGOS buttons over Seoul at sunset" width="860">
 
 - `서울 탐색`: descends from the flight into the Seoul 3D map.
 - `ARGOS 투입`: opens the operation map over the flight.
@@ -88,7 +94,15 @@ The links below lead to the Gwangju map, the Gwangju battle, your courses, AI co
 
 The exploration map is the battlefield. The tank drives, aims, fires, and calls the next enemy wave by itself. Use the arrow keys, WASD, or the on-screen pad to drive it yourself; three seconds after you let go, it takes over again.
 
-<!-- 그림 자리: intro-battle -->
+<img src="records/screens-20261224/euljiro-en.jpg" alt="The tank firing on a street in Euljiro, with the battle log, minimap, and gun camera" width="860">
+<p><sub>Battle in Euljiro. Screen as of December 24, 2026</sub></p>
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/gwanghwamun-en.jpg" alt="Battle in front of Gwanghwamun" width="420"><br><sub>Gwanghwamun</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/river-en.jpg" alt="Battle on the Han River" width="420"><br><sub>Han River</sub></td>
+</tr>
+</table>
 
 - **Operation map.** Pick a starting point among twelve places in Seoul, then a route through 3, 5, or 12 stops. With no input for 10 seconds, the tank leaves Euljiro 3-ga on the medium route. After Sillim-dong, the end of the route, it returns to Euljiro 3-ga and starts the next lap.
 - **Enemies.** Waves draw on eight types each of tanks, armored vehicles, helicopters, and fighter jets.
@@ -97,6 +111,27 @@ The exploration map is the battlefield. The tank drives, aims, fires, and calls 
 - **Languages.** Battle text is available in Korean, English, Japanese, and German.
 
 [Choose an operation in Seoul](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [Gwangju battle](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d&battle=1)
+
+### Controls
+
+Open <https://locationquest.rainmaker8492.workers.dev> and tap `ARGOS 투입` (Deploy ARGOS). It runs in the browser with no installation or sign-in. The game is drawn in landscape.
+
+| Action | Keyboard | Phone and tablet |
+| --- | --- | --- |
+| Drive yourself | Arrow keys, WASD | Pad on the left |
+| Main guns, missiles | Space, Q | `Main gun` and `Missile` on the right; the tank also fires by itself |
+| Next target | R | `Target` |
+| Command menu | Tab | `Orders` |
+| Records | H | `Records` |
+| Pause | Esc | `Pause` |
+
+<img src="records/screens-20261224/phone-en.jpg" alt="Battle on a phone in landscape, with the pad, Records, and Pause on the left and Main gun, Missile, Orders, and Target on the right" width="640">
+
+### Armory
+
+Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on six hardpoints, and set each weapon to anti-ground, anti-air, or dual engagement. Loadout and rules of engagement are saved on the device. The next stage adds salvaged wreckage, multiple mounts, and new secondary weapons.
+
+<img src="records/screens-20261224/armory-en.jpg" alt="Armory screen with the tank on the left and the mount list and weapon data on the right" width="860">
 
 ## Game Screens
 
@@ -124,7 +159,18 @@ These screenshots were taken on December 6, 2026 using test data. The green pict
 
 All of Seoul, built from public terrain, building, road, river, and bridge data, with trees and landmark models. Tap the place name at the top left to pick a landmark or district. Switch between morning, noon, sunset, and night, or run the time-lapse, and the sky and shadows follow the sun.
 
-<!-- 그림 자리: intro-seoul -->
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/city-jongno.jpg" alt="3D map of the Jongno and Gwanghwamun area of Seoul from above" width="420"><br><sub>Jongno and Gwanghwamun, Seoul</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/city-jamsil.jpg" alt="3D map of Jamsil, Seoul from above" width="420"><br><sub>Jamsil, Seoul</sub></td>
+</tr>
+</table>
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/city-yeouido.jpg" alt="3D map of Yeouido, Seoul from above" width="420"><br><sub>Yeouido and Yeongdeungpo, Seoul</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/city-gwangju.jpg" alt="3D map of the Gyeongancheon waterfront in Gwangju from above" width="420"><br><sub>Gyeongancheon, Gwangju, Gyeonggi-do</sub></td>
+</tr>
+</table>
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="Overhead view of the Seoul 3D map showing N Seoul Tower on the summit of Namsan, the forest, and the surrounding city" width="860"></a>
 

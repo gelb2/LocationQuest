@@ -89,13 +89,19 @@
 
 2026년 12월 2일에 시작했고, 지금은 신규 모드 및 최적화를 진행하고 있다. 로그인 없이 두 도시의 지도를 볼 수 있다. 공개 코스와 사진 미션은 멈췄고 서울에는 코스가 없다.
 
-[첫 화면](#첫-화면) · [ARGOS 전투](#argos-전투) · [게임 화면](#게임-화면) · [운영 화면](#운영-화면) · [서울 지도](#서울-지도) · [웹 구조](#웹-구조) · [CMS](#cms가-움직이는-순서) · [원천자료](#원천자료-수) · [실행](#실행) · [남산 검사 결과](#남산-검사-결과) · [문서](#문서) · [라이선스](#라이선스)
+[소개 영상](#소개-영상) · [첫 화면](#첫-화면) · [ARGOS 전투](#argos-전투) · [게임 화면](#게임-화면) · [운영 화면](#운영-화면) · [서울 지도](#서울-지도) · [웹 구조](#웹-구조) · [CMS](#cms가-움직이는-순서) · [원천자료](#원천자료-수) · [실행](#실행) · [남산 검사 결과](#남산-검사-결과) · [문서](#문서) · [라이선스](#라이선스)
+
+## 소개 영상
+
+<a href="https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4"><img src="records/screens-20261224/argos-intro-ko.webp" alt="ARGOS 소개 영상 미리보기. 전차가 기갑 종대와 헬기를 부수고 건물이 무너진다" width="860"></a>
+
+[영상 재생](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4) · 1분 6초, 1920×1080, 효과음. 게임의 서울 지도, 전차, 적, 건물 붕괴를 써서 만들었다.
 
 ## 첫 화면
 
 [첫 화면](https://locationquest.rainmaker8492.workers.dev/)은 서울 상공을 비행하는 3D 지도 위에 `서울 탐색`과 `ARGOS 투입`을 띄운다. 카메라는 한강 위를 약 90초에 8자로 돌며 여의도 63빌딩, 남산 N서울타워, 잠실 롯데월드타워와 한강 다리를 노을빛 속에 비춘다.
 
-<!-- 그림 자리: intro-home -->
+<img src="records/screens-20261224/home.jpg" alt="노을빛 서울 상공 위에 서울 탐색과 ARGOS 투입이 놓인 첫 화면" width="860">
 
 - `서울 탐색`: 비행하던 높이에서 내려와 서울 3D 지도를 연다.
 - `ARGOS 투입`: 비행 화면 위에 작전 지도를 연다.
@@ -106,7 +112,15 @@
 
 탐색에 쓰는 지도가 그대로 전장이 된다. 탱크는 스스로 달리고 조준하고 쏘며 다음 적 무리를 부른다. 방향키·WASD나 화면의 조종 원판을 잡으면 직접 몰고, 손을 놓은 지 3초가 지나면 다시 스스로 몬다.
 
-<!-- 그림 자리: intro-battle -->
+<img src="records/screens-20261224/euljiro-ko.jpg" alt="을지로 도로를 달리며 포를 쏘는 전차와 왼쪽 전투 로그, 작은 지도, 건카메라" width="860">
+<p><sub>을지로 전투. 2026년 12월 24일 화면</sub></p>
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/gwanghwamun-ko.jpg" alt="광화문 앞 전투 화면" width="420"><br><sub>광화문</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/river-ko.jpg" alt="한강 위 전투 화면" width="420"><br><sub>한강</sub></td>
+</tr>
+</table>
 
 - **작전 지도.** 서울의 열두 곳에서 출발 장소를 고르고 3곳·5곳·12곳을 도는 길 가운데 하나를 고른다. 10초 동안 입력이 없으면 을지로3가에서 중간 길로 출발한다. 길 끝의 신림동에 닿으면 을지로3가로 돌아와 다음 회차를 시작한다.
 - **적.** 전차·장갑차·헬기·전투기가 8종씩 무리를 지어 온다.
@@ -115,6 +129,27 @@
 - **언어.** 전투 문구는 한국어·영어·일본어·독일어로 바꿔 본다.
 
 [서울에서 작전 고르기](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [경기 광주 전투](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d&battle=1)
+
+### 조작
+
+<https://locationquest.rainmaker8492.workers.dev> 에서 `ARGOS 투입`을 누른다. 설치와 로그인 없이 브라우저에서 열린다. 게임은 가로 화면으로 그린다.
+
+| 할 일 | 키보드 | 휴대폰·태블릿 |
+| --- | --- | --- |
+| 직접 몰기 | 방향키·WASD | 왼쪽 조종 원판 |
+| 주포 · 미사일 | Space · Q | 오른쪽 `주포`·`미사일` 단추. 누르지 않아도 전차가 스스로 쏜다 |
+| 표적 전환 | R | `표적` |
+| 명령 메뉴 | Tab | `명령` |
+| 기록 | H | `기록` |
+| 멈춤 | Esc | `멈춤` |
+
+<img src="records/screens-20261224/phone-ko.jpg" alt="휴대폰 가로 화면의 전투. 왼쪽에 조종 원판과 기록·멈춤, 오른쪽에 주포·미사일·명령·표적 단추" width="640">
+
+### 무장고
+
+작전 지도의 `무장고` 탭과 멈춤 화면의 `무장고` 단추로 연다. 전차를 돌려 보며 부포 여섯 자리에 부포를 끼우고 빼고, 무기마다 대지·대공·복합 가운데 교전 규칙을 고른다. 장착과 교전 규칙은 기기에 저장한다. 다음 단계는 노획 잔해, 복수 장착, 새 부포다.
+
+<img src="records/screens-20261224/armory-ko.jpg" alt="무장고 화면. 왼쪽에 전차, 오른쪽에 장착 목록과 무기 값" width="860">
 
 ## 게임 화면
 
@@ -142,7 +177,18 @@
 
 공공 자료의 지형·건물·도로·한강과 다리에 나무와 명소 모형을 더한 서울 전역이다. 왼쪽 위 장소 이름을 눌러 명소와 구역을 고른다. 시각을 아침·한낮·노을·밤으로 바꾸거나 타임랩스로 흘리면 해를 따라 하늘빛과 그림자가 움직인다.
 
-<!-- 그림 자리: intro-seoul -->
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/city-jongno.jpg" alt="위에서 본 서울 종로·광화문 일대 3D 지도" width="420"><br><sub>서울 종로·광화문</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/city-jamsil.jpg" alt="위에서 본 서울 잠실 일대 3D 지도" width="420"><br><sub>서울 잠실</sub></td>
+</tr>
+</table>
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/city-yeouido.jpg" alt="위에서 본 서울 여의도 일대 3D 지도" width="420"><br><sub>서울 여의도·영등포</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/city-gwangju.jpg" alt="위에서 본 경기도 광주시 경안천 수변 3D 지도" width="420"><br><sub>경기도 광주시 경안천</sub></td>
+</tr>
+</table>
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="남산 정상의 N서울타워와 숲, 주변 시가지를 내려다본 서울시 3D 지도" width="860"></a>
 
