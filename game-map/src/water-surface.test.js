@@ -1,0 +1,67 @@
+// 정본: [광원과 효과](../../design/LIGHTING-EFFECTS-CANON.md)
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { currentAt, waterGeometry } from './world-real/water-mesh.js';
+import { waterFragment } from './world-real/water-shader.js';
+import { makeShoreHighlights } from './world-real/shore.js';
+import { hanRiver } from './mapped/water-level.js';
+
+const square = (size, holes = []) => ({ ring: [[0, 0], [size, 0], [size, size], [0, size], [0, 0]], holes });
+const island = [[180, 190], [180, 210], [200, 210], [200, 190], [180, 190]];
+
+/** Twice the plan area, the edges used by one triangle only, and the corners. */
+function shape(geo) {
+  const p = geo.getAttribute('position').array, edges = new Map();
+  let area = 0;
+  for (let i = 0; i < p.length; i += 9) {
+    const c = [0, 3, 6].map(o => [p[i + o], p[i + o + 1]]);
+    area += Math.abs((c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]));
+    for (let k = 0; k < 3; k++) {
+      const a = c[k], b = c[(k + 1) % 3], key = [String(a), String(b)].sort().join('|');
+      if (edges.has(key)) edges.delete(key); else edges.set(key, [a, b]);
+    }
+  }
+  return { area, open: [...edges.values()] };
+}
+
+test('물가에서 먼 강은 성기게 나누고 틈 없이 같은 모양을 지킨다', () => {
+  const water = square(400, [island]), bounds = [-500, -500, 900, 900], level = (x, z) => 5 + x * .01 + z * .002;
+  const fine = waterGeometry([water], 8, bounds, level, false), coarse = waterGeometry([water], 8, bounds, level, true);
+  const { area, open } = shape(coarse);
+  assert.ok(Math.abs(area - 2 * (400 * 400 - 20 * 20)) < 1);
+  // 한 삼각형만 쓰는 변은 모두 물가 위에 있다. 안쪽에 남으면 메시가 벌어진 자리다. 평면 좌표는 (x, -z)다.
+  const lines = [[0, 0], [0, 400], [1, 0], [1, -400], [0, 180], [0, 200], [1, -190], [1, -210]];
+  const onShore = (a, b) => lines.some(([axis, value]) => Math.abs(a[axis] - value) < .001 && Math.abs(b[axis] - value) < .001);
+  assert.deepEqual(open.filter(([a, b]) => !onShore(a, b)), []);
+  assert.ok(coarse.getAttribute('position').count < fine.getAttribute('position').count * .5);
+  const p = coarse.getAttribute('position').array, bank = coarse.getAttribute('bankDistance').array;
+  for (let i = 0; i < bank.length; i += 3) {
+    const sides = [[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(p[(i + a) * 3] - p[(i + b) * 3], p[(i + a) * 3 + 1] - p[(i + b) * 3 + 1]));
+    assert.ok(Math.max(...sides) <= 32.001);
+    if ([0, 1, 2].some(o => bank[i + o] < 32)) assert.ok(Math.min(...sides) <= 8.001);
+  }
+  for (let i = 0; i < p.length; i += 3) assert.ok(Math.abs(p[i + 2] - level(p[i], -p[i + 1])) < .0001);
+  fine.dispose(); coarse.dispose();
+});
+
+test('가까운 흐름선이 없는 한강은 서쪽으로 흐른다', () => {
+  assert.deepEqual(currentAt([], [-1, 0])(0, 0), [-1, 0]);
+  const near = currentAt([[[0, 0], [0, 100]]], [-1, 0]);
+  assert.deepEqual(near(5, 50), [0, 1]);
+  assert.deepEqual(near(5000, 50), [-1, 0]);
+  assert.deepEqual(currentAt([])(0, 0), [0, 0]);
+});
+
+test('한강 물가 반짝임은 수면과 같은 높이에 선다', () => {
+  const data = { manifest: { originWgs84: [127, 37.5], bounds: [-500, -500, 500, 500] }, elevation: { waterY: 2 }, mobility: { bridges: [] }, street: { fences: [] },
+    surface: { water: [{ ...square(100), id: hanRiver, sourceId: hanRiver, role: 'stream' }] } };
+  const { mesh } = makeShoreHighlights(data, x => 7 + x * .001);
+  const p = mesh.geometry.getAttribute('position').array;
+  assert.ok(p.length > 0);
+  for (let i = 0; i < p.length; i += 3) assert.ok(Math.abs(p[i + 1] - (7.12 + p[i] * .001)) < .2);
+});
+
+test('수면 셰이더의 smoothstep 은 작은 경계를 앞에 둔다', () => {
+  for (const source of [waterFragment(true), waterFragment(false)])
+    for (const [, from, to] of source.matchAll(/smoothstep\((-?[\d.]+),\s*(-?[\d.]+),/g)) assert.ok(Number(from) < Number(to), `${from}, ${to}`);
+});

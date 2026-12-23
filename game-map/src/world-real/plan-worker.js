@@ -47,7 +47,7 @@ onmessage = ({ data: { id, layer, scene, ring, tile, landmarks, width, streets, 
       const own = settleWideWater(withHalls(withParkPlots({ manifest: tile.manifest, ...layers, places: { landmarks: [] } })));
       withViaducts(own, tile.viaducts);
       if (tile.seoul) {
-        withTunnels(own, tile.paving);
+        withTunnels(own, tile.paving, tile.tunnels);
         withBridges(own, tile.bridges);
         withRoadPaving(own, tile.roads);
       }

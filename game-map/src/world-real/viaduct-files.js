@@ -5,6 +5,7 @@ const files = import.meta.glob('./viaducts/*.json', { import: 'default', eager: 
 import paving from './tunnel-paving.json';
 import bridges from './bridges.json';
 import roadPaving from './road-paving.json';
+import tunnels from './tunnel-records.json';
 
 /** 그리지 않을 상판, 맞춘 상판 높이, 진입로. [bridge-decks.mjs](../../tools/geography/bridge-decks.mjs) */
 export const loadBridges = id => bridges[id] ?? {};
@@ -14,6 +15,9 @@ export const loadTunnelPaving = id => paving[id];
 
 /** 차선은 있는데 포장 기록이 빠진 자리를 채울 면. [road_paving.py](../../tools/geography/road_paving.py) */
 export const loadRoadPaving = id => roadPaving[id];
+
+/** 시설 기록 층이 없는 조각의 터널 기록. [tunnel_records.py](../../tools/geography/tunnel_records.py) */
+export const loadTunnelRecords = id => tunnels[id];
 
 /** The viaducts and bridges of a tile, or undefined where it has none. */
 export const loadViaducts = id => files[`./viaducts/${id}.json`];

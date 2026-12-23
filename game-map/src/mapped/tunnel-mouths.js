@@ -51,9 +51,16 @@ function facing(left, right) {
 }
 
 /** 외곽의 끝이 뾰족하거나 비스듬하거나 옆굴로 벌어진 만큼 걷어 내, 보통 폭의 두 벽이 직각으로 마주 보는 첫 자리를 입구로 삼는다. 30m 안에 그런 자리가 없으면 입구를 내지 않는다. */
-function squared(left, right) {
+function squared(left, right, atEnd) {
   const count = Math.max(2, Math.ceil(Math.max(along(left), along(right)) / 2)), [a, b] = [evenly(left, count), evenly(right, count)];
-  const usual = a.map((p, index) => Math.hypot(p[0] - b[index][0], p[1] - b[index][1])).toSorted((p, q) => p - q)[count >> 1];
+  const middle = widths => widths.toSorted((p, q) => p - q)[(widths.length - 1) >> 1];
+  const found = fit(a, b, middle(a.map((p, index) => Math.hypot(p[0] - b[index][0], p[1] - b[index][1]))));
+  // 목록의 긴 굴은 휘거나 좁아져 굴 전체의 폭이 끝의 폭과 다르다. 그 끝 30m 안에서 맞은편 벽의 가장 가까운 점까지를 폭으로 다시 찾는다.
+  return found ?? (atEnd ? fit(a, b, middle(a.slice(0, 16).map(p => Math.min(...b.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])))))) : undefined);
+}
+
+/** 폭이 `usual`인 두 벽에서 입구 자리를 찾는다. */
+function fit(a, b, usual) {
   if (usual < 4 || usual > 45) return undefined;
   let best;
   for (let i = 0; i <= 15 && i + 4 < a.length; i++) for (let j = 0; j <= 15 && j + 4 < b.length; j++) {
@@ -104,9 +111,9 @@ export function tunnelMouths(data, half = 480) {
   let reached;
   for (const row of recordsOf(data)) {
     if (row.role !== 'tunnel_area' || coversRoad(row)) continue;
-    const sides = tubeSides(row.ring);
+    const sides = tubeSides(row.ring), clear = ([left, right]) => Math.max(Math.abs(left[0][0] + right[0][0]), Math.abs(left[0][1] + right[0][1])) / 2 < half - 20;
     const ends = !sides ? [] : [[sides.left, sides.right], [sides.left.toReversed(), sides.right.toReversed()]].filter(([left, right]) => !cut(left[0]) || !cut(right[0]));
-    found.push({ row, sides, ends: ends.map(end => squared(...end)).filter(Boolean).filter(end => (reached ??= roadOutside(data, half))(end)).flatMap(end => tubes(...facing(...end))).map(([left, right]) => ({ left, right, deep: Math.min(mouthDeep, along(left) * .95 / ends.length) })) });
+    found.push({ row, sides, ends: ends.map(end => squared(...end, row.nearest && clear(end))).filter(Boolean).filter(end => (reached ??= roadOutside(data, half))(end)).flatMap(end => tubes(...facing(...end))).map(([left, right]) => ({ left, right, deep: Math.min(mouthDeep, along(left) * .95 / ends.length) })) });
   }
   known.set(data, found);
   return found;
@@ -152,6 +159,14 @@ export function tunnelBodies(data) {
   }).filter(Boolean);
 }
 
+/** 시설 기록 층이 없는 조각에 터널 기록과 포장을 더한다(tools/geography/tunnel_records.py). 입구를 구하기 전에 부른다. */
+export function withTunnelRecords(data, added) {
+  if (!added) return data;
+  data.street.records = [...data.street.records ?? [], ...added.records];
+  data.street.roadSurfaces = [...data.street.roadSurfaces, ...added.surfaces];
+  return data;
+}
+
 /** 선분에서 볼록한 네모 안에 든 부분의 처음과 끝(0~1). 닿지 않으면 undefined. */
 function within(a, b, box) {
   let from = 0, to = 1;
@@ -166,9 +181,10 @@ function within(a, b, box) {
 
 /**
  * 산 터널이 지나는 조각을 고친다. 묻힌 구간의 포장을 빼고(`paving`: 포장 id마다 남는 외곽), 입구를 가로막는 담·옹벽·난간을 그 자리에서 자른다.
- * 페이지와 작업 스레드가 고가도로를 넣은 다음 함께 부른다.
+ * 페이지와 작업 스레드가 고가도로를 넣은 다음 함께 부른다. `added`는 시설 기록 층이 없는 조각의 터널 목록이다.
  */
-export function withTunnels(data, paving) {
+export function withTunnels(data, paving, added) {
+  withTunnelRecords(data, added);
   const doors = tunnelMouths(data).flatMap(({ ends }) => ends).map(({ left, right, deep }) => {
     const [a, b] = [left[0], right[0]], [p, q] = [left, right].map(path => evenly(path, 8)[1]), inward = [(p[0] + q[0] - a[0] - b[0]) / 2, (p[1] + q[1] - a[1] - b[1]) / 2], long = Math.hypot(...inward) || 1;
     const at = (t, far) => [a[0] + (b[0] - a[0]) * t + inward[0] / long * far, a[1] + (b[1] - a[1]) * t + inward[1] / long * far];

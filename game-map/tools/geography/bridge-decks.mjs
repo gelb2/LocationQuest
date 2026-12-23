@@ -29,6 +29,7 @@ const read = (id, name) => {
   return existsSync(packed) ? gunzipSync(readFileSync(packed)) : readFileSync(path);
 };
 const paving = JSON.parse(readFileSync(new URL('../../src/world-real/tunnel-paving.json', import.meta.url)));
+const tunnels = JSON.parse(readFileSync(new URL('../../src/world-real/tunnel-records.json', import.meta.url)));
 /** 고가의 단면 사이마다 판 하나. */
 function addStrip(tile, strip) {
   const rows = sections(strip);
@@ -40,7 +41,7 @@ for (const id of Object.keys(index.tiles)) {
   const data = tileScene(index, id, Object.fromEntries(tileLayers.map(name => [name, JSON.parse(read(id, name))])));
   const made = new URL(`../../src/world-real/viaducts/${id}.json`, import.meta.url);
   if (existsSync(made)) withViaducts(data, JSON.parse(readFileSync(made)));
-  withTunnels(data, paving[id]);
+  withTunnels(data, paving[id], tunnels[id]);
   const [east, south] = id.split('_').map(Number), out = ([x, z]) => [x + (east + .5) * size, z + (south + .5) * size];
   const tile = { id, out, data, own: { drop: [], level: {}, ramps: [], dips: [] } };
   tile.decks = data.mobility.bridges.filter(deck => !deck.stones).map(deck => {
