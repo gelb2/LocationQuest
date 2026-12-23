@@ -7,6 +7,7 @@ import { operationLog } from '../operation-plan.js';
 import { argosCopy, argosLine } from '../copy/argos.js';
 import { fill } from '../copy/index.js';
 import { createArgos, places, sillimCenter } from './state.js';
+import { armory } from '../armory-state.js';
 
 const prefix = 'lq:argos-';
 const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
@@ -53,7 +54,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   let started = false, initialized = false;
   const handlers = {
     place: detail => { checkApproach(); argos.place(detail); },
-    loop: ({ count }) => { argos.loop(count); checkpoint(); },
+    loop: ({ count }) => { argos.loop(count); checkpoint(); armory.flush(); },
     'route-selected': detail => argos.routeSelected(detail),
     water: detail => argos.water(detail),
     route: ({ deviationM }) => {

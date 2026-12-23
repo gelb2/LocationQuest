@@ -6,6 +6,7 @@ import { late } from '../late.js';
 import { scene } from '../scene.js';
 import { pbr } from '../tank/materials.js';
 import { weaponModules } from '../tank/modules.js';
+import { WEAPON_CATALOG } from '../weapons/catalog.js';
 import { concreteDebris } from '../world/buildings.js';
 
 
@@ -200,14 +201,9 @@ Object.defineProperty(late, 'enemyFireEnabled', { get: () => enemyFireEnabled, s
 let mainTarget = null;
 Object.defineProperty(late, 'mainTarget', { get: () => mainTarget, set: v => { mainTarget = v; }, enumerable: true });
 
-export const FCS_SPECS = {
-  main:    { minRange: 14, maxRange: 148, prefer: { heavy: 2.4, light: 1.1, air: 0.45 }, color: 0xff7b2e },
-  agl:     { minRange: 8,  maxRange: 68,  prefer: { light: 2.2, heavy: 1.6, air: 0.12 }, color: 0xffd166, slewDeg: 115, cd: 0.55 },
-  hmg:     { minRange: 8,  maxRange: 84,  prefer: { light: 2.3, heavy: 1.2, air: 1.35 }, color: 0x4cc9f0, slewDeg: 135, cd: 0.16 },
-  cram:    { minRange: 8,  maxRange: 185, prefer: { air: 3.8,   light: 1.1, heavy: 0.55 }, color: 0x6df2ae, slewDeg: 265, cd: 0.058 },
-  kashtan: { minRange: 10, maxRange: 205, prefer: { air: 3.4,   heavy: 1.4, light: 1.25 }, color: 0xc77dff, slewDeg: 215, cd: 0.11 },
-  flamer:  { minRange: 4,  maxRange: 34,  prefer: { light: 3.1, heavy: 2.0, air: 0.05 }, color: 0xff5a1f, slewDeg: 155, cd: 0.052 }
-};
+/** 화력관제가 읽는 모양. 값은 무기 목록(weapons/catalog.js)의 것이다. 미사일 포드는 따로 겨눈다(weapons/guns.js). */
+export const FCS_SPECS = Object.fromEntries(Object.values(WEAPON_CATALOG).filter(w => w.mountType !== 'pod').map(w =>
+  [w.id, { minRange: w.minRangeM, maxRange: w.maxRangeM, prefer: w.prefer, color: w.color, slewDeg: w.slewDeg, cd: w.fireIntervalS }]));
 
 function makeFcsLine(colorHex) {
   const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);

@@ -207,6 +207,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.film.resize(Boolean(battle));
     }
     let battle, prepared, modeSize, explored = false;
+    // 출격 전 작전 화면에서 연 무장고. 그동안은 준비한 전투의 전차를 그린다.
+    let armoryView;
     function applySize() {
       if (!modeSize) return;
       modeSize = undefined;
@@ -436,6 +438,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     lifetime.defer(runFrames(now => {
       if (suspended || primingDisplay) return;
+      if (armoryView) {
+        const { camera, target, view } = armoryView;
+        armoryView.armory.frame(now);
+        world.update(now * .001, camera, reduced, target, false, view);
+        world.film.render(world.scene, camera, 0, target);
+        return;
+      }
       if (flyover) {
         const began = performance.now();
         if (landing) {
@@ -493,7 +502,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (battle) battle.step(now);
       else cameras.update(now);
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
-      if (veiledAt === undefined && (dirty || !reduced)) draw(now);
+      if (veiledAt === undefined && (dirty || !reduced || battle?.redraw)) draw(now);
       worked = performance.now() - began;
       if ((growing || tiles) && !cameras.flying && !flightWarming) {
         if (gap > growMargin.late) [margin, onTime] = [Math.min(growMargin.most, margin + growMargin.wider), 0];
@@ -817,6 +826,29 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       suspend(on) { suspended = on; dirty = true; },
       get flyingOver() { return Boolean(flyover); },
       prepareFlightEntry,
+      /** 작전 화면의 무장고. 전투를 아직 만들지 않았으면 출격 때 만드는 것을 먼저 만들어 같은 것을 쓴다. 닫을 때 끝난다. */
+      async openArmory(at, cover) {
+        if (!tiles || closed || battle) return;
+        const spot = previewPoint(at), start = { at: [spot.x, spot.z], yaw: Math.PI };
+        try {
+          if (flyover && !prepared) world.reserveLandingView(spot);
+          if (!prepared) await warmBehindCover(start, cover);
+          if (flyover) await beforeDescent(spot, true);
+          else await world.prepareBattle(start.at, () => {});
+          prepared.position(start);
+          await world.prepareBattleDetails(prepared.view.tank, prepare);
+        } finally { cover?.close(); }
+        const session = prepared;
+        session.previewLights(true);
+        armoryView = session;
+        try { await session.armory.open({ tabs: true }); }
+        finally {
+          armoryView = undefined;
+          session.previewLights(false);
+          world.approach(operationPreview ?? spot);
+          dirty = true;
+        }
+      },
       startFlight() { if (flyover) flightTime = -1; },
       previewOperation: startPreview,
       clearOperationPreview() {

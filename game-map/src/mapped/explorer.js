@@ -697,6 +697,14 @@ export function startMappedExplorer(configuration, boot) {
         preview:async at=>{
           if(fromBoot)await bootOpening;
           if(planning)renderer?.previewOperation?.(at);
+        },armory:async at=>{
+          if(fromBoot)await bootOpening;
+          if(!renderer?.tiled)await choose('3d',Boolean(renderer),coords(renderer?.looking?.()));
+          if(!renderer?.openArmory)return;
+          // 전투를 첫 화면에서 준비하지 않은 기기는 출격 때처럼 로딩 막 뒤에서 만든다.
+          const waiting=renderer.battleReady?undefined:boot?boot.cover():coverLoading(true,true);
+          try{await guard.run(()=>renderer.openArmory(at,waiting));}
+          finally{waiting?.close();}
         }});
       if(operation&&!visits.pending){
         if(fromBoot)await bootOpening;

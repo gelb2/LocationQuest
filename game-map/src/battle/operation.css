@@ -82,3 +82,12 @@
   .argos-operation :is(header, footer, .operation-edit, .operation-session) :is(button, select) { min-width: 44px; min-height: 44px; height: 44px; }
   .operation-zoom button { min-width: 44px; min-height: 44px; }
 }
+
+/* 작전 경로·무장고 탭. 무장고를 여는 동안 작전 지도는 비켜 둔다. */
+.operation-tabs { display: flex; gap: 2px; margin-right: auto; }
+.operation-tabs[hidden] { display: none; }
+.operation-tabs button { min-width: 64px; min-height: 36px; }
+.operation-tabs button[aria-pressed=true] { background: #ffa75f; border-color: #ffa75f; color: #1a1510; }
+.argos-operation[data-armory] { visibility: hidden; }
+.argos-operation[data-armory]::backdrop { background: transparent; }
+@media (pointer: coarse) { .operation-tabs button { min-height: 44px; height: 44px; } }

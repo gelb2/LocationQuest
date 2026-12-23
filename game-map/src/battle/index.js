@@ -24,6 +24,8 @@ import { ink } from './ink.js';
 import starts from './starts.json' with { type: 'json' };
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 import { battleStorage } from './storage.js';
+import { armory } from './armory-state.js';
+import { mountArmory } from './armory.js';
 import { spawnTrace } from './spawn-trace.js';
 import { lit, reflectSky } from './three.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
@@ -148,7 +150,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   stagingPad.visible = false;
   const homes = weaponModules.map(module => module.userData.homePos.clone());
   function showPad() {
-    const loose = weaponModules.some(module => !module.userData.slot && module !== late.draggedMod);
+    const loose = weaponModules.some(module => !module.userData.slot && !module.userData.stowed && module !== late.draggedMod);
     if (loose && !stagingPad.visible) {
       stagingPad.position.set(tankRoot.position.x, field.height(tankRoot.position.x + 10.6, tankRoot.position.z, tankRoot.position.y), tankRoot.position.z);
       layer(stagingPad);
@@ -177,7 +179,20 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     late.tgtYaw = late.camYaw + shortestTurn(tankRoot.rotation.y + angle - late.camYaw);
   };
   const panel = await import('../../../game-mode/src/ui/panel.js');
+  const { applyLoadout } = await import('../../../game-mode/src/input/pointer.js');
+  const { hardpoints, slotHoverMat } = await import('../../../game-mode/src/tank/modules.js');
+  const { turretYaw, rightMissilePod, shtoraHalo, shtoraLensMat, shtoraLight } = await import('../../../game-mode/src/tank/hull.js');
+  const { pulseShtora } = await import('../../../game-mode/src/tank/shtora.js');
+  // 무장고에 저장한 장착과 교전 규칙을 전차에 옮긴다.
+  await armory.load();
   signal?.throwIfAborted();
+  const equip = () => { applyLoadout(armory.record.loadout); panel.applyTargetModes(armory.record.roe); };
+  equip();
+  late.roeChanged = modes => { for (const id in modes) armory.setRoe(id, modes[id]); };
+  late.loadoutChanged = points => {
+    for (const { id, occupiedBy } of points) if (occupiedBy) armory.equip(id, occupiedBy.userData.id); else armory.unequip(id);
+  };
+  lifetime.defer(() => { late.roeChanged = late.loadoutChanged = undefined; armory.flush(); });
   const { keys } = panel;
   const idle = mountIdle({ open: () => Boolean(document.getElementById('battle-navigation')?.open) });
   lifetime.defer(() => idle.dispose());
@@ -198,8 +213,15 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     paused = on;
     // 주행음·연사음·효과음은 걷고 음악은 그대로 둔다. 이어지면 전투가 다시 건다.
     if (on) { argos.checkpoint(); audio.holdEffects(); }
-  }, navigation, argos.archive);
+    armory.flush();
+  }, navigation, argos.archive, () => bay.open());
   lifetime.defer(() => resetCommand.dispose());
+  const bay = mountArmory({
+    state: armory, apply: equip, field, late, camera, canvas: renderer.domElement, draw: () => show(), pulse: pulseShtora,
+    tank: tankRoot, turret: turretYaw, gun: gunPitch, pod: rightMissilePod, modules: weaponModules, hardpoints, highlight: slotHoverMat,
+    glow: { halo: shtoraHalo, lens: shtoraLensMat, light: shtoraLight }, hidden: [fcsLinesGroup], cover: () => ink.hide(),
+  });
+  lifetime.defer(() => bay.dispose());
   const closeTargetLock = wireTargetLock(field);
   lifetime.defer(closeTargetLock);
   const lockOverlay = openLockOverlay(field, late, camera);
@@ -252,7 +274,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   function step(now) {
     field.weaveNext(2);
     const dt = clock.step(now, held || paused);
-    if (dt === undefined) { argos.pause(); return; }
+    if (dt === undefined) { argos.pause(); if (bay.showing) bay.frame(now); return; }
     const began = performance.now();
     field.finishRuins();
     field.ruinView(field.steadyCamera);
@@ -346,7 +368,10 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const battle = {
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step,
-    trace, picture: gunCamera.draw,
+    trace, picture() { if (!bay.showing) gunCamera.draw(); },
+    armory: bay,
+    /** 동작 줄이기를 켠 화면에서도 무장고를 여닫는 동안은 다시 그린다. */
+    get redraw() { return bay.redraw(); },
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);
       mainWarm = unitWarm(renderer, world.scene, world.film.picture, camera);
@@ -396,6 +421,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
         seed: field.seed, navigation: navigation.checkpoint?.() };
     },
     activate() {
+      equip();
       for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
       paused = false;
       clock.reset();

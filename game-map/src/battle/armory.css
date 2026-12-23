@@ -1,0 +1,58 @@
+/* 정본: [무장고](../../../design/BATTLE-CANON.md#무장고) */
+/* 열린 동안 전투·지도 화면의 다른 요소는 감추고 그림과 무장고만 보인다. */
+body[data-armory] { visibility: hidden; }
+body[data-armory] :is(.armory-canvas, .armory, .armory *) { visibility: visible; }
+.armory[open] {
+  display: grid; grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); grid-template-rows: auto minmax(0, 1fr);
+  box-sizing: border-box; width: 100cqw; height: 100cqh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: none; color: #f5f3ed; font: 600 13px/1.3 system-ui, sans-serif; overflow: hidden;
+}
+.armory::backdrop { background: transparent; }
+.armory [hidden] { display: none; }
+.armory header {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: max(4px, var(--safe-top)) max(8px, var(--safe-right)) 4px max(8px, var(--safe-left)); background: #080c0bd9; border-bottom: 1px solid #ffffff2e;
+}
+.armory h2 { margin: 0; color: #ffc084; font-size: 15px; }
+.armory h3 { margin: 8px 0 4px; color: #ffc084; font-size: 12px; }
+.armory-tabs { display: flex; gap: 2px; margin-right: auto; }
+.armory button {
+  min-width: 44px; min-height: 44px; padding: 4px 8px; border: 1px solid #ffffff45; border-radius: 0;
+  background: #111715e8; color: inherit; font: inherit; touch-action: manipulation; cursor: pointer;
+}
+.armory button[aria-pressed=true] { background: #ffa75f; border-color: #ffa75f; color: #1a1510; }
+.armory button:disabled { opacity: .4; cursor: default; }
+.armory button:focus-visible { outline: 2px solid #ffc084; outline-offset: 2px; }
+.armory [data-close] { margin-left: auto; font-size: 20px; }
+.armory-stage { touch-action: none; cursor: grab; }
+.armory-stage:active { cursor: grabbing; }
+.armory-panel {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: var(--pan-down, pan-y);
+  padding: 0 max(8px, var(--safe-right)) max(10px, var(--safe-bottom)) 8px; background: #080c0be6; border-left: 1px solid #ffffff2e;
+}
+.armory-fixed, .armory-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.armory-slots button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; }
+.armory-slots span { font-size: 11px; font-weight: 500; opacity: .85; }
+.armory-card { margin-top: 8px; border-top: 1px solid #ffffff2e; }
+.armory-card dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0 0 6px; }
+.armory-card dt { font-weight: 500; opacity: .8; }
+.armory-card dd { display: flex; justify-content: flex-end; gap: 8px; margin: 0; font-variant-numeric: tabular-nums; }
+.armory-card em { min-width: 3.5em; font-style: normal; text-align: right; }
+.armory-card em.up { color: #6df2ae; }
+.armory-card em.down { color: #ff8a7a; }
+.armory-roe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.armory-owned { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.armory-owned li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+.armory-owned .armory-name { text-align: left; }
+.armory-owned .armory-action { min-width: 64px; }
+/* 태블릿처럼 높은 손가락 화면은 위에 전차, 아래에 목록을 둔다. 휴대폰 가로는 높이가 300~420px 이라 좌우로 둔다. */
+@media (pointer: coarse) {
+  @container (height >= 600px) {
+    .armory[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 55fr) minmax(0, 45fr); }
+    .armory-panel { border-left: 0; border-top: 1px solid #ffffff2e; padding-left: max(8px, var(--safe-left)); }
+    .armory-fixed, .armory-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+}
+@container (width < 800px) {
+  .armory-fixed, .armory-slots { grid-template-columns: minmax(0, 1fr); }
+}

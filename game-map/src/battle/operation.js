@@ -74,7 +74,7 @@ export function prepareOperationScreen(assets, city) {
   assets.signal?.addEventListener('abort', assets.releasePanel, { once: true });
 }
 
-export async function openOperation({ index, city, base, center, preview, prepared, cancelled }) {
+export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory }) {
   const own = !prepared || prepared.signal?.aborted;
   const assets = own ? await prepareOperation({ index, base }) : prepared;
   let screen;
@@ -86,7 +86,7 @@ export async function openOperation({ index, city, base, center, preview, prepar
     }
     assets.releasePanel?.();
     screen ??= makeOperation(assets, city, center);
-    return await screen.open(preview);
+    return await screen.open(preview, armory);
   } finally {
     try { screen?.dispose(); }
     finally { if (own) assets.roads.close(); }
@@ -103,7 +103,9 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const dialog = document.createElement('dialog');
   dialog.className = 'argos-operation'; dialog.dataset.tongue = ''; dialog.setAttribute('aria-labelledby', 'argos-operation-title');
   dialog.innerHTML = `
-    <header><h2 id="argos-operation-title" data-say="ARGOS 투입"></h2><div class="operation-session" hidden>
+    <header><h2 id="argos-operation-title" data-say="ARGOS 투입"></h2><div class="operation-tabs" hidden>
+      <button type="button" aria-pressed="true" data-say="작전 경로"></button><button type="button" data-armory-tab aria-pressed="false" data-say="무장고"></button>
+    </div><div class="operation-session" hidden>
       <button type="button" data-resume data-say="이어서"></button><button type="button" data-fresh data-say="처음부터"></button>
     </div><button type="button" data-close data-say-label="닫기">×</button></header>
     <div class="operation-layout">
@@ -129,7 +131,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   let desktopLabels;
   let clock, preview;
   let origin = initial, fresh = false, selected = 'middle', custom = [], resumed, rows, snapped, result, customMode = false;
-  let currentId = 0, expired = false, timer, failed = false, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
+  let openArmory, currentId = 0, expired = false, timer, failed = false, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
   const choices = ['짧은 길', '중간 길', '긴 길', '직접 짜기'].map((title, i) => {
     const button = document.createElement('button');
     button.type = 'button'; button.dataset.plan = routeIds[i];
@@ -328,6 +330,16 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   dialog.addEventListener('pointerdown', input, true);
   dialog.addEventListener('keydown', input, true);
   find('[data-close]').onclick = () => dialog.close();
+  const armoryTab = find('[data-armory-tab]');
+  armoryTab.onclick = async () => {
+    if (armoryTab.disabled) return;
+    armoryTab.disabled = true;
+    // 무장고는 전투의 전차를 보이므로 작전 지도는 그동안 비켜 둔다.
+    dialog.dataset.armory = '';
+    try { await openArmory(snapped ?? origin.at); }
+    catch (error) { console.error(error); }
+    finally { delete dialog.dataset.armory; armoryTab.disabled = false; }
+  };
   originButton.onclick = () => { customMode = false; drawChoices(); paint(); };
   clear.onclick = () => { custom = []; if (resumed?.plan === 'custom') resumed = undefined; compute(); };
   go.onclick = () => {
@@ -357,8 +369,10 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       if (!ctx.getImageData(0, 0, 1, 1).data[3]) throw new Error('작전 지도의 첫 그림을 그리지 못했습니다.');
       performance.mark('작전 화면 첫 그림');
     },
-    open(onPreview) {
+    open(onPreview, onArmory) {
       preview = onPreview;
+      openArmory = onArmory;
+      find('.operation-tabs').hidden = !onArmory;
       // 첫 화면을 보는 사이 다른 탭에서 출발점이나 방문 기록이 바뀔 수 있다.
       const recent = readNavigationProgress(storage, presets);
       const changed = pins.some(({ stop }) => Boolean(progress.visits[stop.id]) !== Boolean(recent.visits[stop.id]));
