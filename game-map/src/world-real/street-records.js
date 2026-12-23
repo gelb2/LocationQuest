@@ -319,6 +319,9 @@ function coveredRoad(parts, glass, crownGlass, solid, { left, right }, height, t
 
 const mouthHeight = 6.4, mouthTop = 1.3, mouthBack = 34;
 
+/** Where the slope beside a mouth bends, from its brow (0) to its foot (1). */
+const bend = [.2, .4, .6, .8, 1];
+
 /** The mouth of a tunnel through a hill: its face, the arch into the dark, and the earth laid over the first metres until the hill takes it in. */
 function tunnelMouth(solid, earth, parts, { left, right, deep, share }, travel, ground, beside, taken) {
   const floor = Math.min(travel(...left[0]), travel(...right[0])), reach = Math.min(mouthDeep + mouthBack, along(left) * .95 * share);
@@ -358,18 +361,26 @@ function tunnelMouth(solid, earth, parts, { left, right, deep, share }, travel, 
     const buried = Math.min(ground(...p), ground(...q)) - .4, over = Math.max(top - .25, ...[p, mid, q].map(point => ground(...point) + .1));
     const level = THREE.MathUtils.lerp(over, buried, t), w = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, across = [(q[0] - p[0]) / w, (q[1] - p[1]) / w];
     const skirt = (point, side) => {
-      if (joined[side < 0 ? 0 : 1]) return [point[0] + across[0] * 1.6 * side, level, point[1] + across[1] * 1.6 * side];
+      const beyond = far => [point[0] + across[0] * far * side, point[1] + across[1] * far * side];
+      if (joined[side < 0 ? 0 : 1]) return bend.map(s => { const [x, z] = beyond(.7 + .9 * s); return [x, level, z]; });
       let run = Math.max(far <= open ? besideCut + 1.9 : .1, (level - ground(...point)) * 1.4 + .7);
       // The slope stops half way to the road of the next tunnel.
       for (let step = 1; step < run * 2; step += .75) if (taken([point[0] + across[0] * step * side, point[1] + across[1] * step * side])) { run = Math.max(.75, step / 2); break; }
-      const at = [point[0] + across[0] * run * side, point[1] + across[1] * run * side];
-      return [at[0], ground(...at) - .1, at[1]];
+      // The brow and the foot are rounded: the earth leaves the top level and runs out along the hill.
+      return bend.map(s => { const at = beyond(.7 + Math.max(.1, run - .7) * s), low = ground(...at) - .1; return [at[0], low + Math.max(0, level - low) * (1 + Math.cos(Math.PI * s)) / 2, at[1]]; });
     };
     const edge = (point, side) => [point[0] + across[0] * .7 * side, level, point[1] + across[1] * .7 * side];
-    return [skirt(p, -1), edge(p, -1), [(p[0] + q[0]) / 2, level + .25 * (1 - t), (p[1] + q[1]) / 2], edge(q, 1), skirt(q, 1)];
+    return [...skirt(p, -1).toReversed(), edge(p, -1), [(p[0] + q[0]) / 2, level + .25 * (1 - t), (p[1] + q[1]) / 2], edge(q, 1), ...skirt(q, 1)];
   });
-  for (let row = 1; row < rows.length; row++) for (let at = 1; at < 5; at++) quad(up, rows[row - 1][at - 1], rows[row - 1][at], rows[row][at], rows[row][at - 1]);
-  for (const at of [0, 3]) if (!joined[at ? 1 : 0]) earth.triangle(rows[0][at], rows[0][at + 1], at ? [rows[0][3][0], floor, rows[0][3][2]] : [rows[0][1][0], floor, rows[0][1][2]]);
+  const points = rows[0].length, brow = bend.length;
+  for (let row = 1; row < rows.length; row++) for (let at = 1; at < points; at++) quad(up, rows[row - 1][at - 1], rows[row - 1][at], rows[row][at], rows[row][at - 1]);
+  // The face runs on as a wing wall that holds the cut end of the slope.
+  const ahead = [(a[0] + b[0] - left.at(-1)[0] - right.at(-1)[0]) / 2, (a[1] + b[1] - left.at(-1)[1] - right.at(-1)[1]) / 2];
+  const wall = (p, q, r) => ((q[1] - p[1]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[1] - p[1])) * ahead[0] + ((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) * ahead[1] > 0 ? solid.triangle(p, q, r) : solid.triangle(p, r, q);
+  for (const [side, from, foot] of [[0, 0, brow], [1, brow + 2, brow + 2]]) if (!joined[side]) for (let at = from; at < from + brow; at++) {
+    wall(rows[0][at], rows[0][at + 1], [rows[0][foot][0], floor - .6, rows[0][foot][2]]);
+    parts.bar(rows[0][at], rows[0][at + 1], .16, '#c9c6bb', { sides: 4, rough: .85 });
+  }
 }
 
 const wanted = new Set(['stairs', 'slope', 'steep_slope', 'tunnel_area', 'tunnel_line']);
@@ -384,7 +395,7 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
   const tally = Object.fromEntries([...wanted].map(role => [role, { records: by(role).length, drawn: 0, yielded: [], carried: 0 }]));
   if (!rows.length) return tally;
   const works = recordedWorks(data), built = areaIndex(data.structures.buildings.filter(item => !works.has(item.id))), street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]);
-  const painted = new PaintedBatch(), solid = painted.in(grey(1)), parts = new Parts(), glass = [], crownGlass = [], earth = new PaintedBatch(), grass = earth.in(new THREE.Color('#8a9270').multiplyScalar(4));
+  const painted = new PaintedBatch(), solid = painted.in(grey(1)), parts = new Parts(), glass = [], crownGlass = [], earth = new PaintedBatch(), grass = earth.in(new THREE.Color('#7da19c').multiplyScalar(4));
   let done = 0;
   for (const row of by('stairs')) {
     if (++done % 12 === 0) yield;

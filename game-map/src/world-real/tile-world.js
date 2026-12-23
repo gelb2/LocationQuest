@@ -100,6 +100,7 @@ import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, shadeRo
 import { markMoving } from './static-cache.js';
 import { mappedWaterSteps, sharedMirror } from './water.js';
 import { waterCells } from './water-cells.js';
+import { riverSight } from './river-sight.js';
 import { ownership } from './geometry.js';
 import { isWide, wideLevels, hanRiver, hanWaterY } from '../mapped/water-level.js';
 import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
@@ -308,6 +309,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // The river mirrors what stands around it, as in a region. One mirror serves every tile.
   const mirror = reflection ? sharedMirror(640) : undefined, mirrorSight = new THREE.Frustum(), mirrorMatrix = new THREE.Matrix4();
   if (mirror) lifetime.defer(() => mirror.dispose());
+  // 답을 읽는 자리는 지도마다 한 벌이다.
+  const riverSeen = mirror && riverSight(renderer.getContext());
+  if (riverSeen) lifetime.defer(() => riverSeen.dispose());
   // The ground past the built tiles, in place of the tiles still to come, and the ridges past the end on the ground; fetched with the first picture.
   let far, han, hanLoading, landmarksFar, landmarkLoading, closed = false;
   function dropPrefetch() {
@@ -775,6 +779,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           const [ox, oz] = tile.offset, y = data.elevation.waterY;
           tile.waterBoxes = waterCells(data.surface.water.filter(item => item.role !== 'stream' || item.sourceId === hanRiver)).map(([x0, z0, x1, z1]) => new THREE.Box3(new THREE.Vector3(ox + x0, y - 12, oz + z0), new THREE.Vector3(ox + x1, y + 12, oz + z1)));
         }
+        if (riverSeen) for (const mesh of water.meshes) if (mesh.userData.readsMirror) riverSeen.watch(mesh);
         group.add(...water.meshes.map(markMoving));
         water.light(profile);
         tile.light.push(() => water.light(profile));
@@ -1940,15 +1945,17 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const { x, z } = cameraTarget;
       camera.updateMatrixWorld();
       mirrorSight.setFromProjectionMatrix(mirrorMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      let seen = false;
+      let seen = false, nearest = Infinity;
       for (const tile of tiles.values()) {
         if (!tile.group.visible || !tile.river || Math.hypot(tile.offset[0] - x, tile.offset[1] - z) >= half + longest) continue;
         for (const box of tile.waterBoxes) {
-          if (mirrorSight.intersectsBox(box)) { seen = true; break; }
+          if (!mirrorSight.intersectsBox(box)) continue;
+          seen = true;
+          nearest = Math.min(nearest, box.distanceToPoint(camera.position));
         }
-        if (seen) break;
       }
-      if (!seen) return;
+      if (!seen) { riverSeen.away(); return; }
+      if (!riverSeen.seen(camera, inBattle ? nearest : 0)) return;
       const level = city?.id === 'seoul' ? hanWaterY(frame.easting(x)) : frame.level(x, z);
       if (level === undefined) return;
       mirror.draw(renderer, scene, camera, x, level + .07, z);
