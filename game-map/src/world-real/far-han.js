@@ -1,7 +1,8 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅)
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
-import { fetchChecked, readJson } from '../mapped/load-scene.js';
+import { fetchChecked, inflate, readJson } from '../mapped/load-scene.js';
+import { R11_EAC_Format, packsLetters } from '../pictures/pack.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { detailLayer } from './detail-range.js';
 import { waterAerial, waterRelief, waterSky, waterWaves } from './water-shader.js';
@@ -20,15 +21,30 @@ export const hanMask = `
   }`;
 
 export async function loadFarHan(base, origin, grid, mats, builtAt, signal) {
-  const [raw, bytes] = await Promise.all([
+  const [raw, packed] = await Promise.all([
     fetchChecked(base + 'far/han.json', fetchAgain, signal, 250_000),
-    fetchChecked(base + 'far/han.webp', fetchAgain, signal, 150_000),
+    packsLetters() ? packedCover(base, signal) : undefined,
   ]);
+  if (packed) return makeFarHan(readJson(raw), origin, grid, mats, packed, builtAt);
+  const bytes = await fetchChecked(base + 'far/han.webp', fetchAgain, signal, 150_000);
   const image = await createImageBitmap(new Blob([bytes], { type: 'image/webp' }));
   const map = dropOnUpload(new THREE.Texture(image));
   // 강 깊이는 빨강 한 칸만 읽는다. 네 칸으로 올리면 42.6MB, 한 칸이면 10.7MB다.
   Object.assign(map, { format: THREE.RedFormat, flipY: false, generateMipmaps: false, minFilter: THREE.LinearFilter, needsUpdate: true });
   return makeFarHan(readJson(raw), origin, grid, mats, map, builtAt);
+}
+
+/** 빌드가 EAC R11 로 담아 둔 가림 그림(tools/pack-pictures.mjs): 폭과 높이 네 바이트씩, 그 뒤에 블록. 없으면 undefined 다. */
+async function packedCover(base, signal) {
+  try {
+    const bytes = await inflate(await fetchChecked(base + 'far/han.r11.gz', fetchAgain, signal, 150_000));
+    const head = new DataView(bytes.buffer, bytes.byteOffset, 8), width = head.getUint32(0, true), height = head.getUint32(4, true), size = Math.ceil(width / 4) * Math.ceil(height / 4) * 8;
+    if (bytes.byteLength < 8 + size) throw new Error('한강 가림 그림의 크기가 다릅니다.');
+    const map = dropOnUpload(new THREE.CompressedTexture([{ data: bytes.subarray(8, 8 + size), width, height }], width, height, R11_EAC_Format));
+    return Object.assign(map, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+  }
 }
 
 function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west, north: gridNorth, size }, mats, map, builtAt) {

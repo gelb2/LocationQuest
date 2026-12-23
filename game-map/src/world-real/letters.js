@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { hashId } from '../mapped/spatial.js';
 import { paper } from './picture-size.js';
 import { calm } from './print-sheet.js';
+import { R11_EAC_Format, becomePacked, packLetters, packsLetters } from '../pictures/pack.js';
 
 /** Board and lettering of the painted signs. */
 export const signBoards = [['#f4f1e6', '#1e5a3a'], ['#a63a2c', '#fbf0d8'], ['#33363c', '#f2e3d2'], ['#e0a526', '#3d2413'], ['#23518f', '#f1f4f8'],
@@ -69,6 +70,7 @@ export function signPool(made = () => {}) {
 /** Puts a new picture in a texture that is used again. The GPU lets the old one go first: the new one has its own size. */
 function refill(map, data, width, height) {
   map.dispose();
+  Object.assign(map, { isCompressedTexture: false, isDataTexture: true, format: THREE.RedFormat, mipmaps: [], generateMipmaps: true });
   map.image = { data, width, height };
   map.onUpdate = texture => { texture.image.data = null; texture.onUpdate = null; };
   map.needsUpdate = true;
@@ -107,7 +109,12 @@ export function* signSheet(width, cell, names, draw, into) {
     });
   }
   canvas.width = canvas.height = 0;
-  if (into) return refill(into(), data, width, height);
+  if (into) {
+    let levels;
+    if (packsLetters()) yield packLetters(data, width, height).then(made => { levels = made; });
+    // 자리는 압축을 기다린 뒤에 빌린다. 기다리는 동안 떠난 조각은 빌린 것이 없다.
+    return levels ? becomePacked(into(), levels, R11_EAC_Format) : refill(into(), data, width, height);
+  }
   const map = letterTexture(data, width, height, THREE.RedFormat);
   map.wrapS = THREE.RepeatWrapping;
   return map;

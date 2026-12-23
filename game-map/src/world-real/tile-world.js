@@ -73,6 +73,8 @@ import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints,
 import { partsMaterial } from './parts.js';
 import { clearGlass } from './scenery.js';
 import { PrintSheet, calm } from './print-sheet.js';
+import { touch } from './picture-size.js';
+import { packsColours } from '../pictures/pack.js';
 import { sheetUploader } from './sheet-upload.js';
 import { stopPrints, tactilePrints } from './stop-prints.js';
 import { fixtureSteps } from './street-fixtures.js';
@@ -106,7 +108,6 @@ import { jongnoInTile } from './jongno/here.js';
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
 // 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 안개가 짙어지기 시작하는 440m까지만 조각을 올리고 그 너머는 도시 전체의 먼 모습이 메운다.
-const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 export const tileSlots = touch ? 9 : 16;
 
 // Tiles whose square comes this near where the camera looks are built; those this near where it is heading are fetched first.
@@ -349,7 +350,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         return landmarksFar;
       });
     }
-    return loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail, windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: hanLoading, models: landmarkLoading, flight, compress: touch && renderer.extensions.has('WEBGL_compressed_texture_astc') }).then(ground => {
+    return Promise.all([loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail, windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: hanLoading, models: landmarkLoading, flight, compress: packsColours() }), mats.packed, kit.packed]).then(([ground]) => {
       if (closed) return ground.dispose();
       if (far) {
         scene.remove(far.mesh);
@@ -823,7 +824,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const sheet = new PrintSheet(), shared = { parks, tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf, city?.fullName), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds, parks), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
         const seoulBoards = seoul?.seoulPrints(sheet, landmarksHere);
         yield;
-        const prints = yield* sheet.materialSteps();
+        const prints = yield* sheet.materialSteps(true);
         const near = { ...shared, seoulBoards, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
         yield;
         // 전투 중에 조각이 들어오므로 제작기 하나마다 프레임을 넘긴다.

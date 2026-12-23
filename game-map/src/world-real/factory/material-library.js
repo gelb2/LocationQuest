@@ -11,8 +11,8 @@ export { KINDS, layerOf, wearOf };
 /** 지도가 이미 받은 마감 배열(finish-library.js, 같은 24장)로 만든 라이브러리. 무늬를 다시 그리지 않고 그래픽 메모리도 한 벌만 쓴다. */
 export function libraryFrom(finishes) {
   if (finishes.ids.some((id, index) => id !== KINDS[index].id)) throw new Error('마감 배열의 차례가 재질 목록과 다르다');
-  const { width } = finishes.colorArray.image;
-  return describe({ size: width, colorArray: finishes.colorArray, dataArray: finishes.dataArray, grime: finishes.grime, bytes: finishes.colorArray.image.data.byteLength * 2 + finishes.grime.image.data.byteLength });
+  const { width } = finishes.colorArray.image, texel = finishes.colorArray.isCompressedTexture ? 1 : 4;
+  return describe({ size: width, colorArray: finishes.colorArray, dataArray: finishes.dataArray, grime: finishes.grime, bytes: width * width * texel * (KINDS.length * 2 + 1) });
 }
 
 /** 모든 재질의 한 장을 합성해 배열 텍스처로 묶는다. renderer가 없어도(Node) 배열과 메타데이터는 만들어진다. */

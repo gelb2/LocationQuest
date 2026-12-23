@@ -1,4 +1,6 @@
 // 정본: [렌더 객체와 장면의 책임](../../../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임) · [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
+import { readFormats } from '../pictures/pack.js';
+import { touch } from './picture-size.js';
 import * as THREE from 'three';
 import { makeBeacon } from './beacon.js';
 import { prepareFlightDisplay } from './flight-display.js';
@@ -89,7 +91,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
 
   try {
     useFirstVertex(renderer.getContext());
-    if (matchMedia('(pointer: coarse)').matches) shortPasses(renderer);
+    if (touch) shortPasses(renderer);
+    readFormats(renderer);
     let modelLoading;
     function prepareBattleModels() {
       if (view.has('debug') && view.get('parts') === '1') return;
