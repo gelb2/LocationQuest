@@ -15,6 +15,18 @@ function toned(like) {
   return material;
 }
 
+// 낱개 메쉬와 인스턴스가 한 재질을 나눠 쓰면 three 가 번갈아 그릴 때마다 셰이더 설정을 다시 셈한다.
+// 묶음은 원래 재질을 비추는 자기 재질로 그린다. 색과 그림은 원래 재질의 지금 값을 그대로 읽는다.
+const grouped = new WeakMap();
+function groupedOf(material) {
+  let own = grouped.get(material);
+  if (own) return own;
+  own = Object.create(material, { _listeners: { value: {}, writable: true } });
+  grouped.set(material, own);
+  material.addEventListener('dispose', () => own.dispose());
+  return own;
+}
+
 // 멈춘 잔해의 큰 묶음은 이만큼만 제 자리를 갖고, 넘치는 몫은 공용 여분 묶음을 빌려 그린다.
 const pageSize = 256;
 
@@ -24,7 +36,7 @@ export function makeBatches(parent) {
   const known = new WeakMap(), sets = new Map(), roots = new Map(), shared = new Set();
   function build({ geometry, material, cast, tones, tint }, size) {
     const shape = tones ? Object.assign(new T.BufferGeometry(), { index: geometry.index, attributes: { ...geometry.attributes }, boundingSphere: geometry.boundingSphere }) : geometry;
-    const mesh = new T.InstancedMesh(shape, tones ? toned(material) : material, size);
+    const mesh = new T.InstancedMesh(shape, tones ? toned(material) : groupedOf(material), size);
     if (tones) shape.setAttribute('tone', new T.InstancedBufferAttribute(new Float32Array(size * 4), 4).setUsage(T.DynamicDrawUsage));
     if (tint) mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(size * 3), 3);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -76,7 +88,7 @@ export function makeBatches(parent) {
     if (set.lent[page]) return set.lent[page];
     if (!spares || spares.active === spares.items.length) return set.mesh;
     const mesh = spares.dequeue(), { geometry, material, cast } = set;
-    mesh.geometry = geometry; mesh.material = material;
+    mesh.geometry = geometry; mesh.material = groupedOf(material);
     mesh.receiveShadow = !material.transparent;
     if (cast) mesh.layers.enable(castManyLayer); else mesh.layers.disable(castManyLayer);
     set.lends++;

@@ -5,8 +5,8 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
 import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
-import { cityGraph, cityRoute } from './battle/navigation-graph.js';
-import { avoidBlock, bridgePoint, clearWay, drivenTrail, nearerNode, sampleLeg, supportedHeight } from './battle/bridge-route.js';
+import { cityGraph, cityRoute, overRing } from './battle/navigation-graph.js';
+import { avoidBlock, bridgePoint, clearWay, drivenTrail, nearerNode, sampleLeg, sunkRing, supportedHeight } from './battle/bridge-route.js';
 
 test('상판 모서리의 한 접점 때문에 낮은 차로 쪽으로 차체가 기울지 않는다', () => {
   const slope = { lasting: true, topAt: (_x, z) => 26 + .05 * z };
@@ -188,6 +188,18 @@ test('넓은 다리가 끊기면 가운데에서 떨어진 차로로도 건너�
   assert.equal(over([]), false);
   assert.equal(over([ring]), true);
   assert.equal(over([ring.map(([x, z]) => [x - 60, z])]), false, '옆 다리는 그대로 쓴다');
+});
+
+test('무너진 다리는 물 위만 막고 물가의 길 위에 덮인 상판은 막지 않는다', () => {
+  // 세운교처럼 상판이 북쪽 물가의 길을 12m 덮는다. 물은 z 0 에서 20 까지다.
+  const deck = { dir: [0, 1], ring: [[-15, -12], [15, -12], [15, 32], [-15, 32], [-15, -12]], holes: [], deckY: 20.3 };
+  const field = { water: (_x, z) => z > 0 && z < 20 ? 1 : 0, land: (_x, z) => z > 0 && z < 20 ? 18.3 : 20.2 };
+  const ring = sunkRing(deck, field), z = ring.map(p => p[1]);
+  assert.ok(Math.min(...z) > -2 && Math.min(...z) < 0 && Math.max(...z) > 20 && Math.max(...z) < 22, z.join());
+  assert.equal(overRing([-60, -6], [60, -6], ring), false, '물가의 길은 그대로 달린다');
+  assert.equal(overRing([-14, -10], [-14, 30], ring), true, '다리 폭 끝의 차로도 끊긴다');
+  assert.equal(sunkRing(deck, { water: () => 0, land: () => 18.9 }), null, '길보다 조금 높은 보행데크는 길을 막지 않는다');
+  assert.ok(sunkRing(deck, { water: () => 0, land: () => 14 }), '물이 없어도 깊이 꺼지면 막는다');
 });
 
 test('물 앞에서 고른 길목은 차체보다 목적지에 가깝다', () => {

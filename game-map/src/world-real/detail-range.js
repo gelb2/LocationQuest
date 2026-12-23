@@ -242,7 +242,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     for (const crowd of crowds) {
       if (crowd.steady) continue;
       const { mesh } = crowd;
-      const { array } = mesh.instanceMatrix, [, , , , , , , , , , , , ox, , oz] = mesh.matrixWorld.elements, bounds = mesh.geometry.boundingSphere;
+      const { array } = mesh.instanceMatrix, { elements } = mesh.matrixWorld, ox = elements[12], oz = elements[14], bounds = mesh.geometry.boundingSphere;
       ball.radius = bounds ? bounds.center.length() + bounds.radius + 1 : 14;
       let seen = false;
       for (let i = 0; i < crowd.drawn && !seen; i++) { ball.center.set(array[i * 16 + 12] + ox, array[i * 16 + 13], array[i * 16 + 14] + oz); seen = frustum.intersectsSphere(ball); }
