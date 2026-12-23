@@ -45,12 +45,14 @@ function filesOf(folder) {
   })
 }
 
+/** Whether the public address has the file at its size. The address refuses a burst with 429 (2026-12-23: 32 at once refused, 16 not), so that is asked again. */
 async function present(key, bytes) {
-  try {
-    const answer = await fetch(origin + '/' + key, { method: 'HEAD' })
-    return answer.status === 200 && Number(answer.headers.get('content-length')) === bytes
-  } catch {
-    return false
+  for (let attempt = 0; ; attempt++) {
+    let answer
+    try { answer = await fetch(origin + '/' + key, { method: 'HEAD' }) } catch { /* asked again below */ }
+    if (answer && answer.status !== 429 && answer.status < 500) return answer.status === 200 && Number(answer.headers.get('content-length')) === bytes
+    if (attempt === 3) return false
+    await new Promise(resolve => setTimeout(resolve, pause * 2 ** attempt))
   }
 }
 
@@ -100,10 +102,10 @@ function putOnce(key, path) {
   })
 }
 
-/** Runs `work` on every item, `parallel` at a time. */
-async function each(items, work) {
+/** Runs `work` on every item, `lanes` at a time. */
+async function each(items, work, lanes = parallel) {
   const queue = [...items]
-  await Promise.all(Array.from({ length: parallel }, async () => { for (let item = queue.shift(); item; item = queue.shift()) await work(item) }))
+  await Promise.all(Array.from({ length: lanes }, async () => { for (let item = queue.shift(); item; item = queue.shift()) await work(item) }))
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
@@ -128,17 +130,23 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   }
   /** Sends the files and reads each back. What a longer server error stopped goes once more after half a minute (2026-12-23: one 502 of 16,148 stopped a release). */
   async function send(list, keyOf, readFirst) {
-    const again = []
+    const again = [], missing = readFirst ? [] : list
+    let asked = 0
+    if (readFirst) await each(list, async file => {
+      if (await present(keyOf(file), file.bytes)) kept++
+      else missing.push(file)
+      if (++asked % 2000 === 0) console.log(`저장소에 있는지 확인 ${asked}/${list.length}, 없는 파일 ${missing.length}`)
+    }, 12)
+    if (missing.length) console.log(`파일 ${missing.length}개를 올립니다.`)
     const once = last => async file => {
       const key = keyOf(file)
-      if (readFirst && await present(key, file.bytes)) { kept++; return }
       const error = dry ? undefined : await put(key, file.path)
       if (!last && error?.later) again.push(file)
       else if (error) failed.push(key + ': ' + error.line)
       else if (!dry && !await present(key, file.bytes)) failed.push(key + ': 올린 뒤 공개 주소에서 같은 크기로 읽히지 않습니다')
       else sent++
     }
-    await each(list, once(false))
+    await each(missing, once(false))
     if (!again.length || failed.length) { for (const file of again) failed.push(keyOf(file) + ': 서버 오류'); return }
     console.log(`서버 오류로 남은 파일 ${again.length}개를 다시 올립니다.`)
     await new Promise(resolve => setTimeout(resolve, pause * 30))

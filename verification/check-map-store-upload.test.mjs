@@ -18,7 +18,7 @@ const { bucket } = JSON.parse(readFileSync(new URL('../map-store.json', import.m
 const folder = mkdtempSync(join(tmpdir(), 'lq-map-upload-'))
 const built = join(folder, 'built'), store = join(folder, 'bucket'), tries = join(folder, 'tries'), wrangler = join(folder, 'wrangler')
 const city = join(built, 'game-map/cities/seoul')
-let server, origin, one
+let server, origin, one, busy = 0
 
 // `wrangler r2 object put <bucket>/<key> --file <path> …`: FAIL_KEY refuses (403) the keys it matches, FLAKY answers 502 on each key's
 // first FLAKY tries, DROP_KEY reports success without storing.
@@ -53,6 +53,7 @@ const triesOf = () => readdirSync(tries).map(name => Number(readFileSync(join(tr
 before(async () => {
   mkdirSync(store)
   server = createServer((request, response) => {
+    if (busy > 0) { busy--; return response.writeHead(429).end() }
     const file = join(store, decodeURIComponent(new URL(request.url, 'http://x').pathname))
     if (!file.startsWith(store + '/') || !existsSync(file) || !statSync(file).isFile()) return response.writeHead(404).end()
     response.writeHead(200, { 'Content-Length': statSync(file).size }).end(request.method === 'HEAD' ? undefined : readFileSync(file))
@@ -133,6 +134,14 @@ test('네 번 모두 502였던 파일만 잠시 뒤 다시 올리고, 그래도 
   assert.notEqual(down.code, 0)
   assert.equal(edition(down), undefined)
   assert.ok(down.stderr.includes('502'), down.stderr)
+})
+
+test('공개 주소가 잠시 429로 거절하면 다시 물어 이미 있는 파일을 다시 올리지 않는다', async () => {
+  busy = 3
+  const out = await upload()
+  assert.equal(busy, 0)
+  assert.equal(out.code, 0, out.stderr)
+  assert.ok(out.stdout.includes('이미 있음 3, 실패 0'), out.stdout)
 })
 
 test('C03 · 앱은 배포 때 받은 판본의 목록과 공용 해시 파일을 읽는다', () => {
