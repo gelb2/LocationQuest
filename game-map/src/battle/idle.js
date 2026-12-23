@@ -4,7 +4,7 @@ export function shouldHide(elapsed, manual, pressed, hover, open, focus) {
   return elapsed >= idleDelay && !manual && !pressed && !hover && !open && !focus;
 }
 
-const battleControls = '#fire-pad button, .music-key, .music-player, #timeline, #mode-switch';
+const battleControls = '#fire-pad button, #battle-breach button, .music-key, .music-player, #timeline, #mode-switch';
 export function mountIdle({
   hud = document.getElementById('battle-hud'), attribute = 'data-battle-idle', controls = battleControls,
   zones = controls + ', #stick-zone, #lab.open, [data-battle-lab] .hud-top', open: otherOpen = () => false,

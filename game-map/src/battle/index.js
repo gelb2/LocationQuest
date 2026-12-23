@@ -20,7 +20,12 @@ import { behind, shortestTurn } from './camera-motion.js';
 import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
 import { openContacts } from './contacts.js';
+import { openBreach } from './breach.js';
+import { wireEnemyTargets } from './enemy-target.js';
+import { iffSpoof } from './iff-spoof.js';
+import { mountBreach } from './breach-hud.js';
 import { ink } from './ink.js';
+import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import starts from './starts.json' with { type: 'json' };
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 import { battleStorage } from './storage.js';
@@ -192,6 +197,15 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => argos.dispose());
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
   lifetime.defer(() => navigation.dispose());
+  const breach = openBreach({ field, records, strike: argos.strike });
+  lifetime.defer(() => breach.dispose());
+  const spoof = iffSpoof({ field, enemies, tank: tankRoot.position, fleet: fleet.jet, random: () => Math.random(), radio: argos.turned });
+  lifetime.defer(() => { field.spoofing = undefined; });
+  lifetime.defer(wireEnemyTargets(field, [spoof.target]));
+  breach.install('iffSpoof', spoof);
+  // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
+  const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement });
+  lifetime.defer(() => breachHud.dispose());
   // 다음 모듈을 읽지 못해도 조작판을 닫을 때 일시정지 콜백이 실행된다.
   let paused = false;
   const resetCommand = mountCommand(field, panel, field.restore, on => {
@@ -273,6 +287,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       dust.update(field.clock); flames.update(field.clock);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
       field.watch();
+      breach.step();
     } catch (error) {
       field.stats.errors.push(String(error?.stack ?? error).slice(0, 400));
       throw error;
@@ -292,7 +307,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
-    if (opened) { lockOverlay.draw(contacts.draw()); argos.follow(camera); }
+    if (opened) { lockOverlay.draw(contacts.draw()); breachHud.draw(); argos.follow(camera); }
     cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);
@@ -403,6 +418,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       hooks.ahead = field.navigation.ahead;
       argos.start();
       if (operation && !recovery) argos.deploy(operation);
+      breach.start(operation?.fresh);
+      breachHud.show(true);
       navigation.start(operation, recovery);
       argos.checkpoint();
       recovery = undefined;
@@ -422,6 +439,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       navigation.close();
       hooks.ahead = undefined;
       contacts.show(false);
+      spoof.stop();
+      breachHud.show(false);
       idle.stop();
       hud.hide();
       lockOverlay.show(false);
@@ -433,7 +452,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     inspector = undefined;
   });
   lifetime.defer(() => battle.dispose());
-  if (debug) window.__battle = inspector = { mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPool }), records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
+  if (debug) window.__battle = inspector = { breach, mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPool }), records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
     audioInventory: () => audio.polyphony.snapshot(), hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }
