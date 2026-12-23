@@ -325,6 +325,8 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
 
   return {
     group, material,
+    /** 마지막으로 채운 가운데. 가려져 있으면 x 가 무한대다. */
+    centre: anchor,
     /** Adds what was placed in one part of the map, in the metres of the tile at `offset`. Each part keeps its own lists and box;
      * `remove(owner)` takes all of an owner's parts away again. */
     add(owner, offset, lists) {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, OrthographicCamera, Vector3 } from 'three';
 import { makeRoofProps, roofCapacity, roofLists } from './world-real/roof-props.js';
-import { assembleBuildingDetails, buildingDetailSteps, rooftopLists } from './world-real/building-details.js';
+import { assembleBuildingDetails, buildingDetailSteps, roofSkylineSteps, rooftopLists, veilSkyline } from './world-real/building-details.js';
 import { gable } from './world-real/residential-roofs.js';
 import { drain } from './world-real/steps.js';
 
@@ -121,4 +121,14 @@ test('좁거나 높은 평지붕도 비지 않고, 흡출기는 한 동에 두 �
   assert.ok(rooftopLists(narrow).unit.length);
   assert.ok(rooftopLists(tall).tower.length);
   for (let i = 0; i < 40; i++) assert.ok(rooftopLists({ ...block, id: 'gis_buildings/4100000' + i }).fan.length / 7 <= 2);
+});
+
+test('먼 옥상 상자는 무너진 건물의 것만 감추고 되돌린다', () => {
+  const mesh = drain(roofSkylineSteps([block, towerBlock], new Set())), matrix = mesh.instanceMatrix.array;
+  const before = [...matrix], hidden = () => Array.from({ length: mesh.count }, (_, i) => matrix[i * 16 + 3]);
+  veilSkyline(mesh, towerBlock.id, true);
+  assert.ok(hidden().some(Boolean) && hidden().some(value => !value));
+  veilSkyline(mesh, towerBlock.id, false);
+  assert.deepEqual([...matrix], before);
+  veilSkyline(undefined, block.id, true);
 });

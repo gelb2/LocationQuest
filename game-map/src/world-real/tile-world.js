@@ -22,7 +22,7 @@ import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { withBridges } from '../mapped/bridge-grade.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
-import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
+import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
@@ -879,7 +879,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const skyline = yield* roofSkylineSteps(data.structures.buildings, replaced);
       if (!skyline) return;
       group.add(skyline);
-      tile.tick.push((_, camera) => { skyline.visible = !camera.isPerspectiveCamera && camera.zoom <= 2; });
+      tile.skyline = skyline;
+      // 원근 카메라에서는 그림자를 옥상 물건이 드리우므로 상자는 그림자를 던지지 않는다.
+      tile.tick.push((_, camera) => { skyline.visible = camera.isPerspectiveCamera || camera.zoom <= 2; skyline.castShadow = !camera.isPerspectiveCamera; });
     });
     // The first near pass contains the summit pavilion and the plaza. They
     // must be present on arrival even when the eye is above the street range.
@@ -1873,6 +1875,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (battleView) props.update(battleView.steady, battleView.tank, true);
       else props.update(camera);
       roofs?.update(camera, battleView?.tank ?? eye);
+      const rooftops = roofs && camera.isPerspectiveCamera && roofs.centre;
+      skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
       sky.follow(camera);
       lighting.follow(camera, casting, arrivedFromFlight);
       return false;
