@@ -326,7 +326,7 @@ export function wireRoads(world, worker, resumeWave) {
     enemy.waveLevel = level;
     enemy.hp = enemy.maxHp *= level.health;
     enemy.mainFireCd = attackDelay(1.4, 3.6, level, Math.random());
-    field.onSpawn(enemy);
+    field.onSpawn(enemy, wave, group);
     trace?.spawn(spec, wave, group);
     return true;
   }

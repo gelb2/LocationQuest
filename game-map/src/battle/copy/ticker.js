@@ -10,16 +10,22 @@ import { language } from './index.js';
 export const tickerAddress = '/api/map/argos-copy';
 const tongues = ['ko', 'en', 'ja', 'de'];
 const genres = new Set(['news', 'unit', 'place']);
-const ranges = { atSec: [0, 86400], seconds: [1, 120], weight: [.01, 100], priority: [1, 9], gap: [0, 3600] };
+const ranges = { atSec: [0, 86400], atProgress: [0, 1], seconds: [1, 120], weight: [.01, 100], priority: [1, 9], gap: [0, 3600] };
 const lengths = { channel: 80, text: 1000, glitch: 500 };
 const itemId = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const addedId = /^c-[a-z0-9._-]{1,60}$/;
 const water = ['river', 'bridge'];
 /** 다음 고르기에서 빼는 최근 문구 수. */
 export const recentKept = 4;
+/** 전투 무전에 적는 나라. 게임 적 유닛의 `country` 와 같은 표기다. */
+export const lands = ['KOR', 'USA', 'JPN', 'CHN', 'RUS', 'GBR', 'FRA', 'GER'];
+/** 다음 고르기에서 빼는 최근 나라 방송 수. */
+export const landsKept = 3;
+const landBits = new Map(lands.map((land, i) => [land, 1 << i]));
+const maskOf = list => (list ?? []).reduce((mask, land) => mask | (landBits.get(land) ?? 0), 0);
 // 아르고스를 부르는 문구에는 이름에 대한 답이 붙는다.
 const callsName = /아르고스|アルゴス|\bargos\b/i;
-const poolDefaults = new Set([...water, ...rules.combat.flatMap(({ trigger }) => korean.combat[trigger].map((_, i) => trigger + '.' + (i + 1)))]);
+const poolDefaults = new Set([...water, ...rules.combat.flatMap(({ trigger }) => (korean.combat[trigger] ?? []).map((_, i) => trigger + '.' + (i + 1)))]);
 const shipped = new Set(more.map(item => item.id));
 
 /** 저장한 들은 기록에서 남길 번호: 저장소의 되풀이 문구와 운영 화면에서 더한 문구. */
@@ -37,6 +43,7 @@ export function readTickerCopy(data) {
     if (raw.off === true) entry.off = true;
     if (genres.has(raw.genre)) entry.genre = raw.genre;
     if (typeof raw.once === 'boolean') entry.once = raw.once;
+    if (Array.isArray(raw.countries)) entry.countries = raw.countries.filter(land => landBits.has(land));
     for (const [name, [low, high]] of Object.entries(ranges)) {
       if (typeof raw[name] === 'number' && raw[name] >= low && raw[name] <= high) entry[name] = raw[name];
     }
@@ -89,10 +96,10 @@ export function remember(recent, id) {
   recent[0] = id;
 }
 
-/** 전투 하나가 쓰는 목록: 시각에 나오는 뉴스, 상황마다 하나를 고르는 방송, 되풀이해 고르는 무전. 묶음은 원문이 맨 앞이다. */
+/** 전투 하나가 쓰는 목록: 시각에 나오는 뉴스, 경로 진행률에 나오는 뉴스, 상황마다 하나를 고르는 방송, 되풀이해 고르는 무전. 묶음은 원문이 맨 앞이다. */
 export function tickerPlan(items = sent) {
   const changes = new Map(items.map(item => [item.id, item]));
-  const timeline = [], queued = new Map(), pools = new Map();
+  const timeline = [], progressTimeline = [], queued = new Map(), pools = new Map();
   /** 저장소 문구나 더한 문구 하나. 비운 칸은 상황의 지금 동작을 따른다. */
   function make(id, situation, rule, once, added) {
     const change = added ?? changes.get(id) ?? {};
@@ -100,7 +107,7 @@ export function tickerPlan(items = sent) {
       ...rule, id, situation, base: rule.base, added: Boolean(added), off: change.off === true, text: change.text, genre: change.genre ?? rule.genre,
       once: change.once ?? once, weight: change.weight ?? 1, priority: change.priority ?? rule.priority,
       gap: change.gap === undefined ? undefined : change.gap * 1000, seconds: change.seconds === undefined ? undefined : change.seconds * 1000,
-      atSec: change.atSec ?? rule.atSec,
+      atSec: change.atSec ?? rule.atSec, atProgress: change.atProgress ?? rule.atProgress, mask: maskOf(change.countries ?? rule.countries),
     };
   }
   const extra = new Map();
@@ -110,36 +117,42 @@ export function tickerPlan(items = sent) {
   for (const item of items) if (addedId.test(item.id) && !shipped.has(item.id) && !item.off) group(extra, item.situation, item);
   /** 원문에 더한 문구: 저장소에 담은 것과 운영 화면에서 더한 것. 원문의 깨진 화면은 물려받지 않는다. 짝인 말풍선은 상황에 딸려 `words` 가 붙인다. */
   const others = (situation, rule, once) => [
-    ...(repo.get(situation) ?? []).map(({ id, genre }) => make(id, situation, { ...rule, genre, base: radio(id) }, once)),
+    ...(repo.get(situation) ?? []).map(({ id, genre, countries }) => make(id, situation, { ...rule, genre, countries, base: radio(id) }, once)),
     ...(extra.get(situation) ?? []).map(item => make(item.id, situation, rule, once, item)),
   ];
+  /** 원문이 따로 없는 상황은 더한 문구만으로 묶는다. */
   const bundle = (id, first, rest) => {
-    const list = [first, ...rest];
+    const list = first ? [first, ...rest] : rest;
     for (const entry of list) entry.slot = id;
     queued.set(id, list);
+    return list;
   };
+  const original = id => korean.radio[id] !== undefined;
 
-  // 뉴스 시각 셋은 순서와 시각이 그대로고, 그 시각에 묶음에서 하나를 고른다.
+  // 뉴스는 순서가 그대로고, 그 시각이나 진행률에 묶음에서 하나를 고른다. 진행률 뉴스의 `atSec` 은 경로가 없을 때의 시각이다.
   for (const { id, ...rule } of rules.news) {
-    const first = make(id, id, { ...rule, base: radio(id) }, true);
-    bundle(id, first, others(id, { interruptMs: rule.interruptMs }, true));
-    timeline.push(first);
+    const first = original(id) ? make(id, id, { ...rule, base: radio(id) }, true) : undefined;
+    const head = bundle(id, first, others(id, { interruptMs: rule.interruptMs, atSec: rule.atSec, atProgress: rule.atProgress }, true))[0];
+    (rule.atProgress === undefined ? timeline : progressTimeline).push(head);
   }
   for (const entry of others('atSec', {}, true)) if (entry.atSec !== undefined) timeline.push(entry);
   timeline.sort((a, b) => a.atSec - b.atSec);
+  progressTimeline.sort((a, b) => a.atProgress - b.atProgress);
 
   for (const { id, ...rule } of [...rules.linked, ...rules.stages]) {
-    bundle(id, make(id, id, { ...rule, base: radio(id) }, true), others(id, { priority: rule.priority }, true));
+    bundle(id, original(id) ? make(id, id, { ...rule, base: radio(id) }, true) : undefined, others(id, { priority: rule.priority }, true));
   }
   const pool = (situation, list) => pools.set(situation, { list, recent: new Array(recentKept).fill(null) });
   for (const id of water) pool(id, [make(id, id, { priority: 2, base: radio(id) }, false), ...others(id, { priority: 2 }, false)]);
-  for (const { trigger, override, signalLost } of rules.combat) {
+  for (const { trigger, override, signalLost, countries, exactCountry } of rules.combat) {
     const rule = { trigger, override };
     pool(trigger, [
-      ...korean.combat[trigger].map((_, i) => make(trigger + '.' + (i + 1), trigger,
-        { ...rule, signalLost: signalLost[i] ?? signalLost[0], base: spoken(trigger, i) }, false)),
+      ...(korean.combat[trigger] ?? []).map((_, i) => make(trigger + '.' + (i + 1), trigger,
+        { ...rule, countries: countries?.[i], signalLost: signalLost[i] ?? signalLost[0], base: spoken(trigger, i) }, false)),
       ...others(trigger, { ...rule, signalLost: signalLost[0] }, false),
     ]);
+    pools.get(trigger).combat = true;
+    pools.get(trigger).exact = Boolean(exactCountry);
   }
 
   const cache = new WeakMap();
@@ -165,7 +178,7 @@ export function tickerPlan(items = sent) {
   const playable = (entry, heard) => open(entry, heard);
 
   function prime() {
-    for (const list of [timeline, ...queued.values()]) for (const entry of list) words(entry);
+    for (const list of [timeline, progressTimeline, ...queued.values()]) for (const entry of list) words(entry);
     for (const { list } of pools.values()) for (const entry of list) words(entry);
   }
 
@@ -192,11 +205,67 @@ export function tickerPlan(items = sent) {
     }
     return found;
   }
-  /** 되풀이되는 상황에서 하나를 고르고 최근 목록에 적는다. */
-  function pick(situation, roll, heard) {
+  // 고를 때 쓰는 자리는 로딩에서 만들어 두고 다시 쓴다. 마지막 칸은 나라가 없는 문구다.
+  const open8 = new Uint8Array(lands.length + 1);
+  const inBucket = (entry, bucket) => bucket === lands.length ? entry.mask === 0 : (entry.mask & 1 << bucket) !== 0;
+  /** 나라 조건(`need` 를 담고 `shun` 을 뺀다)과 최근 문구 `skip` 개를 뺀 문구 가운데 가중치로 뽑는다. */
+  function among(held, roll, heard, need, shun, skip) {
+    const { list, recent } = held;
+    const fit = entry => open(entry, heard) && (!need || (entry.mask & need) !== 0) && !(entry.mask & shun) && !lately(recent, entry.id, skip);
+    let total = 0;
+    for (let i = 0; i < list.length; i++) if (fit(list[i])) total += list[i].weight;
+    let at = roll * total, found;
+    for (let i = 0; i < list.length && at >= 0; i++) {
+      if (!fit(list[i])) continue;
+      found = list[i];
+      at -= found.weight;
+    }
+    return found;
+  }
+  /** 뺄 나라를 지키며 나라를 고르게 먼저 고르고 그 나라의 문구를 뽑는다. */
+  function balanced(held, roll, heard, shun, skip) {
+    const { list, recent } = held;
+    open8.fill(0);
+    let kinds = 0;
+    for (let i = 0; i < list.length; i++) {
+      const entry = list[i];
+      if (!open(entry, heard) || entry.mask & shun || lately(recent, entry.id, skip)) continue;
+      for (let bucket = 0; bucket <= lands.length; bucket++) if (!open8[bucket] && inBucket(entry, bucket)) { open8[bucket] = 1; kinds++; }
+    }
+    if (!kinds) return;
+    let turn = Math.floor(roll * kinds);
+    const rest = roll * kinds - turn;
+    for (let bucket = 0; bucket <= lands.length; bucket++) {
+      if (!open8[bucket] || turn--) continue;
+      return among(held, rest, heard, bucket === lands.length ? 0 : 1 << bucket, shun, skip);
+    }
+  }
+  /**
+   * 전투 무전 하나. 기종이 적힌 상황은 온 나라의 문구만 고르고, 바로 앞 문구뿐이면 내지 않는다.
+   * 그 밖에는 온 나라가 최근 방송(`shun`)에 없으면 그 나라를, 아니면 최근 나라를 뺀 나머지를 고르게 고른다.
+   */
+  function fromLands(held, roll, heard, land, shun) {
+    const need = landBits.get(land) ?? 0;
+    if (held.exact) {
+      if (!need) return;
+      let usable = 0;
+      for (let i = 0; i < held.list.length; i++) if (held.list[i].mask & need && open(held.list[i], heard)) usable++;
+      for (let skip = Math.min(recentKept, usable); skip > 0; skip--) {
+        const found = among(held, roll, heard, need, 0, skip);
+        if (found) return found;
+      }
+      return;
+    }
+    const skip = Math.min(recentKept, count(held.list, heard) - 1);
+    if (skip < 0) return;
+    return (need && !(need & shun) ? among(held, roll, heard, need, 0, skip) : undefined)
+      ?? balanced(held, roll, heard, shun, skip) ?? balanced(held, roll, heard, 0, skip);
+  }
+  /** 되풀이되는 상황에서 하나를 고르고 최근 목록에 적는다. 전투 무전은 나라(`land`)와 최근에 나온 나라(`shun`)를 본다. */
+  function pick(situation, roll, heard, land, shun = 0) {
     const held = pools.get(situation);
     if (!held) return;
-    const found = draw(held.list, held.recent, roll, heard);
+    const found = held.combat ? fromLands(held, roll, heard, land, shun) : draw(held.list, held.recent, roll, heard);
     if (found) remember(held.recent, found.id);
     return found;
   }
@@ -214,5 +283,5 @@ export function tickerPlan(items = sent) {
   /** 그 상황의 묶음에 지금 언어로 낼 수 있는 문구 수. */
   const bundled = situation => queued.has(situation) ? count(queued.get(situation), null) : 0;
 
-  return { timeline, queued, pools, words, playable, pick, choose, bundled, prime };
+  return { timeline, progressTimeline, queued, pools, words, playable, pick, choose, bundled, prime };
 }
