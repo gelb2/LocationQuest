@@ -80,6 +80,12 @@ export function streetWalls(item, street, built) {
   return walls.sort((a, b) => b.wall.length - a.wall.length);
 }
 
+/** 재질이 조각보다 오래 남으므로 조각의 자료를 붙들지 않게 밖에 둔다. */
+function roughTrim(shader) {
+  shader.vertexShader = 'varying vec3 trimAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntrimAt = position;');
+  shader.fragmentShader = 'varying vec3 trimAt;\nfloat trimNoise(vec3 p) { return fract(sin(dot(floor(p), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .86 + .22 * mix(trimNoise(trimAt * 9.), trimNoise(trimAt * 31.), .5);');
+}
+
 /** Kept apart from the assembly, so the parts it collected can be released. */
 const shopLights = ({ sign, blade: board, glass }) => glow => {
   sign.emissiveIntensity = board.emissiveIntensity = glow * .55;
@@ -289,10 +295,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
   }
   const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: buildings.some(b => b.settings?.facade) ? .9 : .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: yield* signMaterial(names, signs), blade: yield* bladeMaterial(blades, signs) };
   // 기둥·틀·턱이 매끈한 한 색으로 보이지 않게 거친 얼룩과 아래쪽 때를 얹는다.
-  if (buildings.some(b => b.settings?.facade)) materials.trim.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec3 trimAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntrimAt = position;');
-    shader.fragmentShader = 'varying vec3 trimAt;\nfloat trimNoise(vec3 p) { return fract(sin(dot(floor(p), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .86 + .22 * mix(trimNoise(trimAt * 9.), trimNoise(trimAt * 31.), .5);');
-  };
+  if (buildings.some(b => b.settings?.facade)) materials.trim.onBeforeCompile = roughTrim;
   for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
     const material = materials[name], mesh = addBatch(group, batch, material, { cast: name === 'trim' });
     // 빌린 간판 재질은 버리지 않고 돌려준다. 조각이 떠날 때 돌려주도록 메시에 적어 둔다.

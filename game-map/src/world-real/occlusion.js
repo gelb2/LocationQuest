@@ -1,6 +1,7 @@
 // 정본: [카메라와 화면](../../../game-mode/README.md#카메라와-화면)
 import { BufferAttribute, DataTexture, RedFormat, Vector3, Vector4 } from 'three';
 import { containsPoint } from '../mapped/polygon-coverage.js';
+import { coverRegion, coverSplit } from './cover-split.js';
 import { patchMaterial, screenDither } from './lod.js';
 
 const samples = 5, interval = .05;
@@ -60,7 +61,7 @@ function blockers(eye, tank, cell, point, hit) {
         if (house.isDeck || house.state !== 'intact') continue;
         const owner = house.tile?.coverOwners?.get(house.id);
         if (owner && y + 2 >= house.baseY &&
-            y - below <= house.baseY + house.h && containsPoint(house, point)) hit(owner);
+            y - below <= house.baseY + house.h && containsPoint(house, point)) hit(owner, house);
       }
     }
   }
@@ -75,6 +76,7 @@ export function reserveCover(geometry) {
 
 export function cameraOcclusion(ground, shells = new Set()) {
   const vector = () => new Vector3(), vectors = () => Array.from({ length: samples }, vector);
+  const region = coverRegion();
   const enabled = { value: false }, eye = { value: vectors() }, aim = { value: vectors() };
   const now = { value: vector() }, radius = { value: 0 }, far = vector(), seen = new WeakSet();
   const opacity = new Uint8Array(size * size), until = new Float64Array(opacity.length), levels = new Float32Array(opacity.length);
@@ -100,7 +102,8 @@ export function cameraOcclusion(ground, shells = new Set()) {
   }
   const active = new Set(), free = [], point = [0, 0];
   let at = 0, last = -Infinity, updated = -Infinity, seenUntil = 0, next = 1;
-  const hit = owner => { until[owner] = seenUntil; active.add(owner); };
+  const homes = new Map(), hit = (owner, house) => { until[owner] = seenUntil; active.add(owner); homes.set(owner, house); };
+  let split;
   function ownerOf(tile, id) {
     const owners = tile.coverOwners ??= new Map();
     let owner = owners.get(id);
@@ -166,59 +169,80 @@ export function cameraOcclusion(ground, shells = new Set()) {
         patch(material);
       }
       if (covered && tile) tag(object, tile, house);
+      if (covered) split?.add(object, tile);
     });
   }
   return {
-    add, owner: ownerOf,
+    add, owner: ownerOf, region,
+    /** 옅어지지 않는 건물을 버리는 명령이 없는 재질로 그린다. `scene` 을 그리는 카메라마다 부른다. */
+    split(scene, sender) {
+      split = coverSplit(region, camera => {
+        const e = camera.matrixWorld.elements, { x, y, z } = now.value;
+        return enabled.value && (e[12] - x) ** 2 + (e[13] - y) ** 2 + (e[14] - z) ** 2 < 1.01;
+      }, sender);
+      scene.add(split.group);
+      scene.onBeforeRender = (_, drawn, camera) => split.before(drawn, camera);
+      scene.onAfterRender = split.after;
+      return split;
+    },
     /** 전투 중에 가리개가 될 재질을 로딩 때 미리 고친다. 처음 무너진 건물에서 셰이더를 다시 엮지 않는다. */
     prepare(materials) { for (const material of materials) patch(material); },
     release(tile) {
       if (!tile.coverOwners) return;
       for (const owner of tile.coverOwners.values()) {
         if (opacity[owner]) { opacity[owner] = 0; stale = true; }
-        levels[owner] = 0; active.delete(owner); free.push(owner);
+        levels[owner] = 0; active.delete(owner); homes.delete(owner); free.push(owner);
       }
+      split?.release(tile);
       tile.coverOwners.clear();
       list();
       send();
     },
     dispose() { for (const picture of pictures) picture.dispose(); },
     frame(camera, target, time, tank, cell) {
-      enabled.value = Boolean(camera);
-      if (!camera) { last = updated = -Infinity; return; }
-      now.value.copy(camera.position);
-      const reach = camera.position.distanceTo(target);
-      radius.value = (reach + 21) ** 2;
-      if (tank && cell) {
-        if (time - last >= interval) {
-          seenUntil = time + linger;
-          blockers(camera.position, tank, cell, point, hit);
-        }
-        const change = faint * Math.min(1, (time - updated) / fadeTime);
-        updated = time;
-        for (const owner of active) {
-          const level = levels[owner] = time <= until[owner] ? Math.min(faint, levels[owner] + change) : Math.max(0, levels[owner] - change);
-          const byte = Math.round(level);
-          if (opacity[owner] !== byte) { opacity[owner] = byte; stale = true; }
-          if (!level) active.delete(owner);
-        }
-        list();
-        send();
-      }
-      if (time - last < interval) return;
-      // Keep each recent sightline for 0.2 seconds while the new sightline comes into view.
-      far.subVectors(target, camera.position).multiplyScalar(1 + 9 / Math.max(1, reach)).add(camera.position);
-      if (time - last >= interval * samples) {
-        for (let i = 0; i < samples; i++) { eye.value[i].copy(camera.position); aim.value[i].copy(far); }
-      } else {
-        const steps = Math.floor((time - last) / interval);
-        for (let i = 0; i < steps; i++) {
-          at = (at + 1) % samples;
-          eye.value[at].copy(camera.position);
-          aim.value[at].copy(far);
-        }
-      }
-      last = last === -Infinity || time - last >= interval * samples ? time : last + Math.floor((time - last) / interval) * interval;
+      split?.restore();
+      look(camera, target, time, tank, cell);
+      region.clear();
+      if (!camera) return;
+      for (const owner of active) { const home = homes.get(owner); if (home) region.house(home); else region.everywhere(); }
+      for (let i = 0; i < samples; i++) region.sight(eye.value[i], aim.value[i]);
     },
   };
+  function look(camera, target, time, tank, cell) {
+    enabled.value = Boolean(camera);
+    if (!camera) { last = updated = -Infinity; return; }
+    now.value.copy(camera.position);
+    const reach = camera.position.distanceTo(target);
+    radius.value = (reach + 21) ** 2;
+    if (tank && cell) {
+      if (time - last >= interval) {
+        seenUntil = time + linger;
+        blockers(camera.position, tank, cell, point, hit);
+      }
+      const change = faint * Math.min(1, (time - updated) / fadeTime);
+      updated = time;
+      for (const owner of active) {
+        const level = levels[owner] = time <= until[owner] ? Math.min(faint, levels[owner] + change) : Math.max(0, levels[owner] - change);
+        const byte = Math.round(level);
+        if (opacity[owner] !== byte) { opacity[owner] = byte; stale = true; }
+        if (!level) { active.delete(owner); homes.delete(owner); }
+      }
+      list();
+      send();
+    }
+    if (time - last < interval) return;
+    // Keep each recent sightline for 0.2 seconds while the new sightline comes into view.
+    far.subVectors(target, camera.position).multiplyScalar(1 + 9 / Math.max(1, reach)).add(camera.position);
+    if (time - last >= interval * samples) {
+      for (let i = 0; i < samples; i++) { eye.value[i].copy(camera.position); aim.value[i].copy(far); }
+    } else {
+      const steps = Math.floor((time - last) / interval);
+      for (let i = 0; i < steps; i++) {
+        at = (at + 1) % samples;
+        eye.value[at].copy(camera.position);
+        aim.value[at].copy(far);
+      }
+    }
+    last = last === -Infinity || time - last >= interval * samples ? time : last + Math.floor((time - last) / interval) * interval;
+  }
 }
