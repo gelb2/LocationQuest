@@ -87,12 +87,14 @@ export function talkBubble() {
     if (seat.tail !== tail) root.style.setProperty('--talk-tail', `${tail = seat.tail}px`);
   }
   return {
-    open(heading, { who: speaker, tone, text: words }, index, total) {
-      text = words;
+    open(heading, { who: speaker, tone, text: words, cursor }, index, total) {
+      // 깜박이는 마지막 밑줄은 글에서 떼어 CSS 가 찍는다.
+      text = cursor ? words.replace(/_$/, '') : words;
+      root.toggleAttribute('data-cursor', Boolean(cursor));
       name.textContent = heading;
       if (pips.childElementCount !== total) pips.replaceChildren(...Array.from({ length: total }, () => node('u')));
       for (let i = 0; i < total; i++) pips.children[i].toggleAttribute('data-read', i <= index);
-      who.textContent = speaker; said.textContent = ''; rest.textContent = words;
+      who.textContent = speaker; said.textContent = ''; rest.textContent = text;
       root.dataset.who = tone;
       root.hidden = false;
       root.dataset.beat = Math.abs(index % 2);

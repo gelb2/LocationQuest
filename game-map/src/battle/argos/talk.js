@@ -41,8 +41,9 @@ export function layTalk(lines, who) {
 }
 
 const sheet = { lines: 3, letters: 110 };
-/** 장소·이동 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 로그 줄은 세 줄까지 한 장에 모은다. 줄의 순서는 그대로다. */
-export function layPages(lines, who, room = sheet.letters / letterPace()) {
+/** 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 로그 줄은 세 줄까지 한 장에 모은다. 줄의 순서는 그대로다.
+ * `whole` 인 벌은 길이와 상관없이 한 장이다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
+export function layPages(lines, who, { whole, irregular, cursor } = {}, room = sheet.letters / letterPace()) {
   const pages = [];
   let title = '', open;
   for (const line of lines) {
@@ -55,7 +56,12 @@ export function layPages(lines, who, room = sheet.letters / letterPace()) {
     if (line.startsWith('[')) { title = line.slice(1, -1); open = undefined; continue; }
     const text = line.replace(/^>/, '').trim();
     if (!text) continue;
-    if (open && open.count < sheet.lines && open.line.text.length + text.length < room) { open.line.text += '\n' + text; open.count++; } else pages.push(open = { title, count: 1, line: { who: '', tone: 'log', text } });
+    if (open && (whole || (open.count < sheet.lines && open.line.text.length + text.length < room))) { open.line.text += '\n' + text; open.count++; }
+    else {
+      pages.push(open = { title, count: 1, line: { who: '', tone: 'log', text } });
+      if (irregular) open.line.irregular = true;
+      if (cursor) open.line.cursor = true;
+    }
   }
   return pages;
 }
@@ -70,44 +76,71 @@ export const talkTime = (text, pace = 1) => ({ typing: text.length * letter * pa
 export const signal = { levels: [1, 2, 3, 4, 3, 2, 1, 0], beat: 150, hold: 900 };
 export const signalTime = signal.levels.length * signal.beat;
 
+/** 글자가 깨진 기록의 타자. 30~180ms 간격으로 찍다가 한 글자를 지웠다 다시 찍는다. [시각, 보이는 글자 수]의 줄이다. */
+export function typingTrack(length, random) {
+  const track = [[0, 1]], correction = 4 + Math.floor(random() * Math.max(1, length - 4));
+  let at = 0;
+  const type = chars => { at += 30 + Math.floor(random() * 151); track.push([at, chars]); };
+  for (let chars = 2; chars <= length; chars++) {
+    type(chars);
+    if (chars === correction && chars < length) { type(chars - 1); type(chars); }
+  }
+  return track;
+}
+
 /** 말풍선 차례. 폭발이나 왼쪽 로그와 따로 흐르고, 한 장을 다 읽을 시간이 지나야 다음 장으로 넘어간다.
- * 기록 한 벌마다 전파 칸이 찼다가 줄고, 다시 받는다는 말을 먼저 띄운 뒤 첫 장을 연다. `notice` 는 그 말이다. */
-export function talkTrack(view, notice) {
-  const waiting = [], opening = { who: '', tone: 'log', text: '' };
-  let talk, index = 0, clock = 0, shown = -1, time, pace = 1, level = -1;
-  const pageAt = () => index < 0 ? opening : talk[index].line;
+ * 지난 기록(`recall`)은 전파 칸이 찼다가 줄고, 다시 받는다는 말을 먼저 띄운 뒤 첫 장을 연다. `notice` 는 그 말이다.
+ * 무전에 바로 답하는 벌(`urgent`)은 읽던 장을 마치면 끼어들고, 밀린 벌은 다음 장부터 잇는다. `read` 는 마지막 장을 닫은 뒤 부른다. */
+export function talkTrack(view, notice, random = Math.random) {
+  const waiting = [], urgent = [], opening = { who: '', tone: 'log', text: '' };
+  let set, paused, clock = 0, shown = -1, time, pace = 1, level = -1, track, beat = 0;
+  const pageAt = () => set.index < 0 ? opening : set.pages[set.index].line;
   function open() {
     const line = pageAt();
     pace = letterPace();
     time = talkTime(line.text, pace); clock = 0; shown = -1;
-    if (index < 0) time.hold = signal.hold;
-    view.talkOpen?.(talk[Math.max(0, index)].title, line, index, talk.length);
+    track = line.irregular ? typingTrack(line.text.length, random) : undefined;
+    beat = 0;
+    if (track) time.typing = track.at(-1)[0];
+    if (set.index < 0) time.hold = signal.hold;
+    view.talkOpen?.(set.pages[Math.max(0, set.index)].title, line, set.index, set.pages.length);
   }
   function tune(next) { if (next !== level) view.talkSignal?.(level = next); }
   return {
-    get busy() { return Boolean(talk) || waiting.length > 0; },
-    push(next) { waiting.push(next); },
-    clear() { waiting.length = 0; tune(-1); if (talk) view.talkClose?.(); talk = undefined; },
+    get busy() { return Boolean(set || paused) || waiting.length > 0 || urgent.length > 0; },
+    push(pages, { recall, urgent: now, read } = {}) {
+      if (pages.length) (now ? urgent : waiting).push({ pages, index: recall ? -2 : 0, urgent: now, read });
+      else read?.();
+    },
+    clear() { waiting.length = urgent.length = 0; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
     step(dt) {
-      if (!talk) {
-        if (!waiting.length) return;
-        talk = waiting.shift(); index = -2; clock = 0;
+      if (!set) {
+        set = urgent.shift() ?? paused ?? waiting.shift();
+        if (!set) return;
+        if (set === paused) paused = undefined;
+        clock = 0;
+        if (set.index >= 0) open();
       } else clock += dt;
-      if (index === -2) {
+      if (set.index === -2) {
         const step = Math.floor(clock / signal.beat);
         if (step < signal.levels.length) { tune(signal.levels[step]); return; }
         tune(-1);
         opening.text = notice();
-        index = -1;
+        set.index = -1;
         open();
       }
       const { text } = pageAt();
-      const chars = Math.min(text.length, 2 * Math.floor(clock / letter / pace / 2) + 1);
+      if (track) while (beat + 1 < track.length && track[beat + 1][0] <= clock) beat++;
+      const chars = track ? track[beat][1] : Math.min(text.length, 2 * Math.floor(clock / letter / pace / 2) + 1);
       if (chars !== shown) { shown = chars; view.talkText?.(chars); }
       if (clock < time.typing + time.hold) return;
-      if (++index < talk.length) { open(); return; }
+      const done = ++set.index >= set.pages.length;
+      if (!done && (set.urgent || !urgent.length)) { open(); return; }
       view.talkClose?.();
-      talk = undefined;
+      const closed = set;
+      set = undefined;
+      if (done) closed.read?.();
+      else paused = closed;
     },
   };
 }

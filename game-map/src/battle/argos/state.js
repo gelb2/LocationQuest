@@ -30,20 +30,12 @@ const pen = 30;
 const reconChapters = [5, 6, 7], earlyRadio = 'RADIO_SILLIM_EARLY';
 const twoDigits = number => String(number).padStart(2, '0');
 const unlockLine = number => argosLine('unlocked', { NO: number === 11 ? argosCopy().lines.epilogue : twoDigits(number) });
+// 전투와 주행에서 일어난 일이 아닌 기록은 왼쪽 로그 대신 말풍선 한 장에 담는다.
+const aside = (lines, more) => ({ lines, aloft: true, whole: true, ...more });
+const chatted = lines => lines.some(line => typeof line !== 'string');
 function reentryLines(count) {
   const lines = argosCopy().visits[Math.min(3, count) - 1];
   return count < 3 ? lines : lines.map(line => fill(line, { ROUND: twoDigits(count + 1) }));
-}
-
-function typingTrack(length, random) {
-  const track = [[0, 1]], correction = 4 + Math.floor(random() * Math.max(1, length - 4));
-  let at = 0;
-  const type = chars => { at += 30 + Math.floor(random() * 151); track.push([at, chars]); };
-  for (let chars = 2; chars <= length; chars++) {
-    type(chars);
-    if (chars === correction && chars < length) { type(chars - 1); type(chars); }
-  }
-  return track;
 }
 
 export function readArgos(storage, reset) {
@@ -89,13 +81,18 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   let insideRecon = false, reconQueued = false;
   let euljiroLog, euljiroRound = -1, waitingRoutes = [];
   let hostileBatch, talkedAt;
-  const talk = talkTrack(view, () => argosCopy().signal);
+  const talk = talkTrack(view, () => argosCopy().signal, random);
   const canFinish = () => state.scanned.has(euljiro) && state.scanned.has(hongdae);
 
   function addChapter(number, announce = true) {
     if (state.chapters.has(number)) return false;
     state.chapters.add(number);
-    if (announce) fieldLog(unlockLine(number));
+    if (announce) {
+      // 함께 열린 장은 한 말풍선에 적는다.
+      const last = logs.at(-1), line = unlockLine(number);
+      if (last?.unlock) last.lines.push(line);
+      else logs.push(aside([line], { unlock: true }));
+    }
     view.unlock?.(number);
     return true;
   }
@@ -123,7 +120,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (item && activeRadio?.id !== item.id && !state.heard.has(item.id) && !global.some(queued => queued.id === item.id)) global.push(item);
   }
   function block(lines, node, done) {
-    logs.push({ lines, duration: node?.scanDurationMs ?? 0, place: true, aloft: true, done });
+    logs.push({ lines, duration: node?.scanDurationMs ?? 0, place: true, aloft: true, recall: Boolean(node?.id) || chatted(lines), done });
     queueRadio(linked.get(node?.radio));
   }
   function review() {
@@ -173,19 +170,19 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     euljiroLog = entry;
     waitingRoutes = [];
     const lines = count ? reentryLines(count) : argosCopy().places[euljiro];
-    // 채팅이 섞인 묶음은 AI가 한 일까지 통째로 말풍선에서 읽는다. 글자가 깨지는 세 번째 진입부터는 왼쪽 로그에 찍는다.
+    // 글자가 깨지는 세 번째 진입부터는 한 장에 담고, 지난 대화를 다시 받는다는 표시를 붙이지 않는다.
     logs.push({
-      lines, duration: node.scanDurationMs, place: true, aloft: lines.some(line => typeof line !== 'string'), irregular: count === 2, cursor: count >= 3,
+      lines, duration: node.scanDurationMs, place: true, aloft: true, recall: count < 2, whole: count >= 2, irregular: count === 2, cursor: count >= 3,
       done() {
         entry.finished = true;
-        const lines = [];
+        const unlocked = [];
         if (count && state.awaitingEuljiro) {
           state.awaitingEuljiro = false;
-          for (const number of returnChapters) if (addChapter(number, false)) lines.push(unlockLine(number));
+          for (const number of returnChapters) if (addChapter(number, false)) unlocked.push(unlockLine(number));
         }
         if (count) persist();
-        lines.push(...entry.routes);
-        if (lines.length) logs.unshift({ lines });
+        if (entry.routes.length) logs.unshift({ lines: [...entry.routes] });
+        if (unlocked.length) logs.unshift(aside(unlocked));
         if (entry === euljiroLog && here.has(euljiro)) euljiroReady();
       },
     });
@@ -283,7 +280,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     combatQueue.push({ trigger, pick, signalLost: event.signalLost[pick], override: event.override });
   }
   function takeLog() {
-    if (boot && now >= bootAt) { logs.unshift({ lines: boot, duration: 380 }); boot = undefined; }
+    if (boot && now >= bootAt) { logs.unshift(aside(boot)); boot = undefined; }
     if (logs.length) return logs.shift();
     if (memories.length && !talk.busy) { const memory = memories.shift(); block(argosCopy().memories[memory.id], memory); return logs.shift(); }
     if (hostileBatch && now >= hostileBatch.until) flushHostiles();
@@ -295,12 +292,15 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       return item;
     }
   }
-  /** 장소·이동 기록은 전차 위 말풍선으로 읽는다. 기다리는 동안 창을 닫아도 기록에는 남는다. */
-  function readAloft({ lines }) {
-    const { who } = argosCopy(), pages = layPages(lines, who), { log, talks } = layTalk(lines, who);
-    if (pages.length) talk.push(pages);
-    for (const found of talks) view.record?.('talk', talkRecord(found));
-    if (log.length) view.record?.('log', log.join('\n'));
+  /** 말풍선으로 옮긴 기록도 기록 화면에는 남는다. 읽은 뒤의 일이 있는 벌은 다 읽었을 때 남긴다. */
+  function readAloft(item) {
+    const { who } = argosCopy(), pages = layPages(item.lines, who, item), { log, talks } = layTalk(item.lines, who);
+    const keep = () => {
+      for (const found of talks) view.record?.('talk', talkRecord(found));
+      if (log.length) view.record?.('log', log.join('\n'));
+    };
+    if (!item.read) keep();
+    talk.push(pages, { recall: item.recall, urgent: item.urgent, read: item.read && (() => { keep(); item.read(); }) });
   }
   function stepLog() {
     if (!activeLog) {
@@ -311,31 +311,24 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       const count = lines.reduce((sum, line) => sum + (line.startsWith('[') ? 0 : 1), 0);
       const each = item.duration ? item.duration / Math.max(1, count) : 575;
       activeLog = { ...item, lines, index: 0, each, at: now, shown: -1 };
-      // 말풍선으로 읽는 기록은 왼쪽 로그에 찍지 않고 장소를 훑는 시간만 지킨다. 다음 이동은 이 시간이 끝나면 시작한다.
-      if (item.aloft) { readAloft(item); activeLog.until = now + each * count; } else view.logOpen();
+      // 말풍선으로 읽는 기록은 장소를 훑는 시간만 지킨다. 다음 이동은 이 시간이 끝나면 시작한다. 장소가 아닌 기록은 기다리지 않는다.
+      if (item.aloft) { readAloft(item); activeLog.until = item.whole && !item.place ? now : now + each * count; } else view.logOpen();
     }
     const item = activeLog;
     if (item.aloft && now < item.until) return;
     if (!item.aloft) while (item.index < item.lines.length) {
       const line = item.lines[item.index];
       if (item.shown === -1) view.logLine(item.combat);
-      const elapsed = now - item.at;
-      let duration = line.startsWith('[') ? 0 : item.each, chars;
-      if (item.irregular) {
-        if (!item.track) { item.track = typingTrack(line.length, random); item.beat = 0; }
-        while (item.beat + 1 < item.track.length && item.track[item.beat + 1][0] <= elapsed) item.beat++;
-        duration = item.track.at(-1)[0];
-        chars = item.track[item.beat][1];
-      } else chars = duration ? Math.min(line.length, 1 + Math.floor(line.length * elapsed / duration)) : line.length;
+      const elapsed = now - item.at, duration = line.startsWith('[') ? 0 : item.each;
+      const chars = duration ? Math.min(line.length, 1 + Math.floor(line.length * elapsed / duration)) : line.length;
       if (chars !== item.shown && (item.shown < 0 || chars === line.length || now - item.wrote >= pen)) { item.shown = chars; item.wrote = now; view.logText(chars === line.length ? line : line.slice(0, chars)); }
       if (now < item.at + duration) return;
       item.index++;
       item.at += duration;
       item.shown = -1;
-      item.track = undefined;
     }
     if (!item.aloft) {
-      view.logClose(item.cursor);
+      view.logClose();
       if (item.lines.length) view.record?.('log', item.lines.join('\n'));
     }
     activeLog = undefined;
@@ -362,7 +355,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
   function queueReply(call) {
     const { replies } = argosCopy(), index = Math.min(call, replies.length - 1);
-    logs.push({ lines: [replies[index]], irregular: index >= 2, done() { state.repliesDue--; persist(); } });
+    logs.push(aside([replies[index]], { urgent: true, irregular: index >= 2, read() { state.repliesDue--; persist(); } }));
   }
   function resumeReplies() {
     for (let call = state.nameCalls - state.repliesDue; call < state.nameCalls; call++) queueReply(call);
@@ -376,7 +369,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     return true;
   }
   function stepRadio() {
-    if (interrupt && now >= interrupt.at) { logs.push({ lines: interrupt.lines }); interrupt = undefined; }
+    if (interrupt && now >= interrupt.at) { logs.push(aside(interrupt.lines, { urgent: true })); interrupt = undefined; }
     if (!activeRadio) {
       const item = takeRadio();
       if (!item) return;
@@ -390,7 +383,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         end: typing + glitch + (noise || holding), at: now, shown: -1 };
       // 워싱턴은 화면이 돌아온 순간에 이미 답한다. 방송을 끝내기 전 닫았다면 방송만 다시 들려준다.
       if (item.id === washington && state.washingtonPending) activeRadio.nameReplied = true;
-      if (item.log) logs.push({ lines: [words.log] });
+      if (item.log) logs.push(aside([words.log], { urgent: true }));
       view.radioOpen(channel);
     }
     const item = activeRadio, elapsed = now - item.at;

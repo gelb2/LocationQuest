@@ -42,18 +42,14 @@ export function argosHud(onRadio) {
   ticker.append(channel, words);
   ticker.hidden = true;
 
-  const inside = node('div'), spare = Array.from({ length: 18 }, () => node('div')), cursor = node('span', '_');
+  const inside = node('div'), spare = Array.from({ length: 18 }, () => node('div'));
   const combatRows = [];
-  cursor.className = 'argos-cursor';
   let row;
   log.append(inside);
   const bubble = talkBubble();
   return {
     talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, talkSignal: bubble.signal, follow: bubble.follow, dispose: bubble.dispose,
-    logOpen() {
-      if (cursor.isConnected) cursor.replaceWith('_');
-      inside.classList.remove('fading');
-    },
+    logOpen() { inside.classList.remove('fading'); },
     logLine(combat) {
       row = combat && combatRows.length === 3 ? combatRows.shift() : spare.pop() ?? inside.firstChild;
       const previous = combatRows.indexOf(row);
@@ -63,13 +59,7 @@ export function argosHud(onRadio) {
       inside.append(row);
     },
     logText(text) { row.textContent = text; },
-    logClose(blink) {
-      if (blink) {
-        const text = row.lastChild;
-        text.deleteData(text.length - 1, 1);
-        row.append(cursor);
-      } else inside.classList.add('fading');
-    },
+    logClose() { inside.classList.add('fading'); },
     radioOpen(text) { channel.textContent = text; words.textContent = ''; ticker.hidden = false; onRadio(true); },
     radioText(text, effect) {
       if (words.textContent !== text) words.textContent = text;
