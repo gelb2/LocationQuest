@@ -38,6 +38,23 @@ export function mayReopen(store = () => sessionStorage) {
   } catch { return false; }
 }
 
+const closedKey = 'lq:closed-graphics';
+
+/** 끊긴 지도는 안내를 띄운 뒤에도 메모리를 쥐고 있다. 한 번 더 열어 앞 프로세스를 놓게 하고, 새 화면은 지도 없이 안내만 띄운다.
+ * 표시를 남기지 못하면 거짓이고, 그때는 지금 화면에서 안내한다. */
+export function leaveClosed(store = () => sessionStorage) {
+  try { store().setItem(closedKey, '1'); return true; } catch { return false; }
+}
+
+/** 앞 화면이 끊긴 지도를 놓고 온 것인지. 한 번만 참이라 다음에는 지도를 연다. */
+export function cameClosed(store = () => sessionStorage) {
+  try {
+    const kept = store(), closed = kept.getItem(closedKey) === '1';
+    kept.removeItem(closedKey);
+    return closed;
+  } catch { return false; }
+}
+
 export function reopened(store = () => sessionStorage) {
   try { store().removeItem(reopenedKey); } catch {}
 }
