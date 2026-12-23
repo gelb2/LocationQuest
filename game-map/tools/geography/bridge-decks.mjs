@@ -133,16 +133,17 @@ function following(deck, path, decks, near = other => Math.abs(other.y - deck.y)
   return undefined;
 }
 // 간선도로가 밑을 지나는 큰 다리를 올리고, 올린 높이로 땅과 고가를 다시 읽는다.
-const links = [], paired = new Set(), roofs = new Map();
+const links = [], paired = new Set(), roofs = new Map(), banks = new Map();
 for (const end of ends) {
   const { deck, decks, path } = leaving(end) ?? {};
   if (!path) continue;
   const next = following(deck, path, decks);
+  if (deck.lasting && path.length > 6) banks.set(deck.id, Math.min(banks.get(deck.id) ?? Infinity, height(path[2]) - deck.y));
   if (next) { links.push({ deck, next: next.next, p: path[next.at] }); paired.add(deck.id + '>' + next.next.id); }
   // 끝에서 60m 안에 길 위를 가로지르는 고가가 있으면 그 아래로 지나갈 만큼만 올린다.
   for (const p of path.slice(0, 60)) for (const other of decks) if (other.y - deck.y >= 2.5 && inBox(p, other.box) && containsPoint(other, p)) roofs.set(deck.id, Math.min(roofs.get(deck.id) ?? Infinity, other.y - deck.y));
 }
-const lift = liftDecks([...city.values()], { height, lasting: deck => deck.lasting, whole, links, roofs });
+const lift = liftDecks([...city.values()], { height, lasting: deck => deck.lasting, whole, links, roofs, banks });
 for (const tile of city.values()) {
   for (const deck of tile.data.edge?.bridges ?? []) if (lift.report.some(([, id]) => id === deckKey(deck))) tile.own.level[deckKey(deck)] = whole.get(deckKey(deck)).y;
   withBridges(tile.data, tile.own);

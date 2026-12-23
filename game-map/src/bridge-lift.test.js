@@ -10,7 +10,7 @@ function town({ name = '시험대교', y = 14, ground = 10 } = {}) {
   const tile = { id: '0_0', out: p => p, data: { elevation: { waterY: 0 } }, own: { drop: [], level: {}, ramps: [], dips: [] }, decks: [deck], roads: [{ line: [[-200, 0], [-100, 0], [0, 0], [100, 0], [200, 0]], half: 8.5 }] };
   return { deck, tile, height: () => ground, whole: new Map([[deck.id, { y }]]) };
 }
-const lifted = ({ tile, height, whole }, roofs = new Map()) => liftDecks([tile], { height, lasting: deck => deck.lasting, whole, links: [], roofs });
+const lifted = ({ tile, height, whole }, roofs = new Map(), banks) => liftDecks([tile], { height, lasting: deck => deck.lasting, whole, links: [], roofs, banks });
 
 test('밑으로 간선도로가 지나는 큰 다리는 전차가 지나갈 높이까지 오른다', () => {
   const place = town(), { report } = lifted(place);
@@ -28,6 +28,17 @@ test('철교와 위로 고가가 지나는 다리는 올리지 않고 밑의 도
   assert.equal(dip.points[0][2], 10);
   assert.equal(dip.points.at(-1)[2], 10);
   dip.points.slice(1).forEach(([x, z, y], i) => { const [px, pz, py] = dip.points[i]; assert.ok(Math.abs(y - py) / Math.hypot(x - px, z - pz) < .125); });
+});
+
+test('이어진 땅보다 한참 낮게 적힌 큰 다리는 그 땅에 맞추고, 상판까지 내려와 있던 고가를 함께 올린다', () => {
+  const place = town({ y: 10, ground: 19 });
+  // 남쪽 끝에서 상판 높이로 내려와 있던 고가. 먼 끝은 20m로 옆 고가에 이어진다.
+  const rows = [[59, 1050], [80, 1300], [100, 1600], [140, 2000]].map(([z, y]) => [-400, z * 100, 400, z * 100, y]);
+  place.tile.data.viaducts = { strips: [{ p: rows }] };
+  const { report } = lifted(place, undefined, new Map([['bridges/test', 9]]));
+  assert.equal(report[0][3], 19);
+  assert.deepEqual(rows.map((row, i) => row[4] + place.tile.own.rise[0][i]), [1900, 1900, 1900, 2000]);
+  assert.equal(lifted(town({ y: 16.5, ground: 19 }), undefined, new Map([['bridges/test', 2.5]])).report.length, 0);
 });
 
 test('낮춘 도로는 땅을 내리기만 하고 30m 밖의 땅은 그대로 둔다', () => {
