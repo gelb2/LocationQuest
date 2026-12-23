@@ -26,7 +26,7 @@ test('절단 조각은 이전 건물의 가림 번호를 새 번호로 덮고 �
   assert.ok(first > 0);
   giveBack(mesh);
   const again = piece(triangle(), material);
-  assert.equal(again, mesh);
+  assert.ok(again === mesh);
   cover.add(again, true, tile, 'second');
   assert.equal(again.geometry.attributes.coverOwner, owners);
   assert.notEqual(owners.array[0], first);

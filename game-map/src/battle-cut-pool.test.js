@@ -47,7 +47,7 @@ test('3603개 정점·전용 속성은 준비한 칸을 재사용하고 4203개 
   giveBack(mesh);
   stockPieces();
   const reused = piece(large, null);
-  assert.equal(reused, mesh);
+  assert.ok(reused === mesh);
   giveBack(reused);
 
   const unique = piece(part(3, 'finish'), null);
@@ -85,6 +85,9 @@ test('맞는 칸이 모두 차면 작은 빈 칸에 이어 담아 삼각형을 �
   giveBack(root);
 });
 
+/** 전용 속성 칸의 수. */
+const detailRoom = () => cutCounts().reduce((sum, bin) => bin.kind === 'detail' ? sum + bin.size : sum, 0);
+// 메쉬를 assert.equal 에 그대로 넘기지 않는다. 틀렸을 때 Node 가 두 메쉬를 글로 풀어 적느라 224GB 를 썼다(2026-12-23).
 test('칸이 모자라면 숨긴 것, 화면 밖, 땅에 멈춘 것, 무너지는 것, 서 있는 것 차례로 내주고 횟수를 남긴다', () => {
   stockPieces();
   const hidden = new Group(), away = new Group(), falling = new Group(), standing = new Group(), rubble = {}, house = { state: 'intact' };
@@ -92,19 +95,19 @@ test('칸이 모자라면 숨긴 것, 화면 밖, 땅에 멈춘 것, 무너지�
   away.position.set(1000, 0, 0);
   standing.userData.house = house;
   const borrow = (carrier, owner) => { const mesh = piece(part(3, 'finish'), null); bindPiece(mesh, carrier, owner); return mesh; };
-  // 전용 속성 칸 224개를 채운다. 서 있는 건물의 것이 가장 오래됐다.
+  // 전용 속성 칸을 다 채운다. 서 있는 건물의 것이 가장 오래됐다.
   const whole = borrow(standing), moving = borrow(falling), rest = borrow(null, rubble), far = borrow(away), gone = borrow(hidden);
-  const others = Array.from({ length: 219 }, () => borrow(falling));
+  const others = Array.from({ length: detailRoom() - 5 }, () => borrow(falling));
   watchCuts(ball => ball.center.x < 500);
   const before = cutEvictions(), taken = () => borrow(falling);
   try {
     for (const [expected, name] of [[gone, 'hidden'], [far, 'offscreen'], [rest, 'rubble'], [moving, 'falling']]) {
-      assert.equal(taken(), expected, name);
+      assert.ok(taken() === expected, name);
       assert.equal(cutEvictions()[name], before[name] + 1);
     }
-    for (let i = 0; i < 240; i++) assert.notEqual(taken(), whole);
+    for (let i = 0; i < detailRoom() + 16; i++) assert.ok(taken() !== whole);
     assert.equal(cutEvictions().standing, before.standing);
-    assert.equal(others.length, 219);
+    assert.equal(others.length, detailRoom() - 5);
   } finally {
     watchCuts(null);
     for (const owner of [hidden, away, falling, standing]) giveBack(owner);
@@ -135,10 +138,10 @@ test('서 있는 건물에 숨겨 둔 깨진 단면은 벽보다 먼저 내준�
   const wall = borrow(tier), torn = borrow(tier);
   torn.userData.torn = true;
   torn.visible = false;
-  for (let i = 0; i < 202; i++) borrow(other);
+  for (let i = detailRoom() - 2; i > 0; i--) borrow(other);
   try {
     const before = cutEvictions();
-    assert.equal(borrow(other), torn);
+    assert.ok(borrow(other) === torn, '숨긴 단면을 먼저 내준다');
     assert.equal(cutEvictions().hidden, before.hidden + 1);
     assert.equal(cutEvictions().standing, before.standing);
     assert.ok(tier.userData.cuts.includes(wall));
