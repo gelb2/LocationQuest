@@ -103,8 +103,11 @@ export function waterFragment(reflection) {
         vec3 a = layer(at / 43. + seconds * vec2(.0049,.0019));
         vec3 b = layer(mat2(.8,-.6,.6,.8) * at / 13. + seconds * vec2(-.0092,.0208));
         vec3 c = layer(mat2(.5,.87,-.87,.5) * at / 4.1 + seconds * vec2(.061,-.054));
-        vec3 d = layer(mat2(-.28,.96,-.96,-.28) * at / 1.3 + seconds * vec2(-.146,-.177));
-        const vec4 k = vec4(.12,.26,.44,.38);
+        // The smallest wavelets bend with the larger ones and come and go in gusts, so their short repeat never lines up into a weave.
+        vec2 bent = at + 1.7 * b.xy + .9 * c.xy;
+        vec3 d = layer(mat2(-.28,.96,-.96,-.28) * bent / 1.3 + seconds * vec2(-.146,-.177));
+        float gust = smoothstep(.38, .62, textureLod(materialLayers, at / 61. + seconds * vec2(.0061,.0033), 2.).r);
+        vec4 k = vec4(.12, .26, mix(.30, .46, gust), mix(.10, .36, gust));
         return vec3(a.xy * k.x + b.xy * k.y + c.xy * k.z + d.xy * k.w, dot(vec4(a.z, b.z, c.z, d.z), k * k));
       }
       void main(){
