@@ -8,6 +8,14 @@ import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { tileShapes } from './tile-shapes.js';
 
 let worker, asked = 0, idle;
+
+const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
+/** 길 평면도는 색 세 칸만 읽는다. 터치 기기는 텍셀 2바이트(RGB565)로 올린다: 크기는 그대로이고 한 칸 값의 차이는 255 가운데 4 이하다. */
+function streetPicture(plan) {
+  plan.flipY = false;
+  if (touch) Object.assign(plan, { format: THREE.RGBFormat, internalFormat: 'RGB565' });
+  return plan;
+}
 const waiting = new Map();
 // 작업자가 이 조각에 양도한 배열만 다룬다. 건물 파괴에 쓰는 좌표는 조각이 떠날 때까지 필요하다.
 // GPU에 올린 자료는 그때 풀로 돌아가 길이가 0이므로 칸이 참조해도 메모리를 붙들지 않는다.
@@ -117,8 +125,7 @@ export function planTextures(data, width, streets, anisotropy, bounds = data.man
     texture.magFilter = texture.minFilter = THREE.LinearFilter;
     return dropOnUpload(texture);
   };
-  const texture = mask(), paved = mask(), plan = dropOnUpload(new THREE.Texture());
-  plan.flipY = false;
+  const texture = mask(), paved = mask(), plan = streetPicture(dropOnUpload(new THREE.Texture()));
   plan.anisotropy = anisotropy;
   const ready = drawn(data, width, streets, bounds, bytes).then(({ pixels, built, plan: picture, woods }) => {
     texture.image = { data: pixels, width, height };
@@ -137,8 +144,7 @@ export function slotTextures(width, streets, anisotropy) {
     texture.magFilter = texture.minFilter = THREE.LinearFilter;
     return texture;
   };
-  const plan = new THREE.Texture();
-  plan.flipY = false;
+  const plan = streetPicture(new THREE.Texture());
   plan.anisotropy = anisotropy;
   return { texture: mask(), paved: mask(), plan, width, streets };
 }

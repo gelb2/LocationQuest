@@ -1,5 +1,5 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-import { CanvasTexture, DataTexture, Vector2 } from 'three';
+import { CanvasTexture, DataTexture, RGBAFormat, Vector2 } from 'three';
 import { paper } from './picture-size.js';
 
 const stripBytes = 2e6, smallest = 1e6, nothing = { data: null, width: 1, height: 1 };
@@ -32,7 +32,9 @@ export function sheetUploader(renderer) {
     // 조각이 떠났거나 다른 조각의 그림으로 바뀌었다.
     if (map.image !== image || !image.width) return;
     const { width } = image, { generateMipmaps, onUpdate } = map;
-    if (!map.isDataTexture && !image.getContext && !canvas) {
+    // 픽셀을 꺼내 올리는 것은 RGBA 8비트 자리뿐이다. 2바이트 자리(RGB565)는 그림째 올려 브라우저가 바꾸게 한다.
+    const taken = image.getContext && map.format === RGBAFormat;
+    if (!map.isDataTexture && !taken && !canvas) {
       canvas = document.createElement('canvas');
       context = canvas.getContext('2d');
       strip = new CanvasTexture(canvas);
@@ -45,7 +47,7 @@ export function sheetUploader(renderer) {
     }
     const bytes = map.isDataTexture && texelBytes(map);
     if (bytes) pixels.image = { data: image.data.subarray(y * width * bytes, (y + rows) * width * bytes), width, height: rows };
-    else if (image.getContext) pixels.image = paper(image).getImageData(0, y, width, rows);
+    else if (taken) pixels.image = paper(image).getImageData(0, y, width, rows);
     else {
       if (canvas.width !== width || canvas.height !== rows) { canvas.width = width; canvas.height = rows; }
       else context.clearRect(0, 0, width, rows);
@@ -54,7 +56,7 @@ export function sheetUploader(renderer) {
     const last = y + rows >= height;
     // 줄인 그림은 마지막 띠를 올린 뒤 한 번만 만든다.
     map.generateMipmaps = generateMipmaps && last;
-    try { renderer.copyTextureToTexture(bytes || image.getContext ? pixels : strip, map, null, at.set(0, map.flipY ? height - y - rows : y)); }
+    try { renderer.copyTextureToTexture(bytes || taken ? pixels : strip, map, null, at.set(0, map.flipY ? height - y - rows : y)); }
     finally { map.generateMipmaps = generateMipmaps; pixels.image = nothing; }
     // 원본은 GPU 가 다 받은 뒤 놓는다.
     if (!last) return;
