@@ -82,7 +82,14 @@ export function wireCrumble() {
 
   const pushed = { b: null, dust: 0, chips: 0, sound: 0 };
   /** 탱크가 건물이나 부서지는 다리의 기둥(`isPier`, decks.js)에 닿은 걸음(원본 resolveTankBuildingCollisions 자리). 작은 건물은 닿자마자 무너지고, 나머지는 밀고 있는 시간만 쌓인다. */
+  // 전차가 실제로 나아간 빠르기. 걸음마다 처음 닿은 때의 자리를 견준다(밀어내기 전이다).
+  const held = { tick: NaN, x: 0, z: 0, speed: Infinity };
   field.ram = (b, dt, dx, dz, dist, reach, drive, dir, at) => {
+    if (held.tick !== field.tick) {
+      const { x, z } = tankRoot.position;
+      held.speed = field.tick - held.tick === 1 ? Math.hypot(x - held.x, z - held.z) / dt : Infinity;
+      held.tick = field.tick; held.x = x; held.z = z;
+    }
     const policy = late.steeringPolicy, way = Math.sign(drive.linearVel || 1);
     if (!b.pushed) field.argos?.obstruction();
     b.hold ??= holdOfBuilding(b.item);
@@ -97,7 +104,8 @@ export function wireCrumble() {
     if (dist < 1e-4) { const away = Math.hypot(tankRoot.position.x - b.x, tankRoot.position.z - b.z) || 1; nx = (tankRoot.position.x - b.x) / away; nz = (tankRoot.position.z - b.z) / away; }
     tankRoot.position.x += nx * (reach - dist); tankRoot.position.z += nz * (reach - dist);
     const speed = Math.abs(drive.linearVel), into = -(dir.x * nx + dir.z * nz);
-    if (speed < .35 || into < .3) return;
+    // 비스듬히 스치면 닳지 않는다. 좁아지는 벽 사이에 끼어 나아가지 못하면 스치는 벽도 미는 것으로 센다.
+    if (speed < .35 || into <= 0 || into < .3 && !(held.speed < .35)) return;
     if (speed > 2.2) {
       // 달려와 부딪힌 순간.
       late.camShake = Math.min(.45, late.camShake + .05 * speed); policy.pitchVel -= .05 * speed * way;
