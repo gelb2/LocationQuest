@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fetchChecked } from './mapped/load-scene.js';
-import { lostFile, openFailure, shouldReload } from './mapped/open-failure.js';
+import { GraphicsLost, lostFile, mayReopen, openFailure, reopened, shouldReload } from './mapped/open-failure.js';
+import { letLostGo } from './webgl-resources.js';
 
 const pageOf = src => ({ querySelector: () => src && { getAttribute: () => src } });
 function storage() {
   const kept = new Map();
-  return () => ({ getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) });
+  return () => ({ getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key) });
 }
 const safari = new TypeError('Importing a module script failed.');
 const chrome = new TypeError('Failed to fetch dynamically imported module: https://a/map-1.js');
@@ -34,4 +35,24 @@ test('원인마다 할 일을 알린다', () => {
   assert.match(openFailure(new Error('THREE.WebGLRenderer: Error creating WebGL context.')).title, /3D 화면/);
   assert.match(openFailure(safari).action, /인터넷 연결/);
   assert.deepEqual(openFailure(new Error('그 밖')), { title: '지도 자료를 열 수 없습니다.' });
+});
+
+test('지도를 보여 주기 전에 끊긴 그래픽은 한 번만 다시 열고, 지도가 열리면 다시 셀 수 있다', () => {
+  const store = storage();
+  assert.equal(mayReopen(store), true);
+  assert.equal(mayReopen(store), false);
+  reopened(store);
+  assert.equal(mayReopen(store), true);
+  assert.equal(mayReopen(() => { throw new Error('막힘'); }), false);
+  assert.match(openFailure(new GraphicsLost()).title, /메모리/);
+});
+
+test('끊긴 그래픽을 되살려 달라고 하지 않는다', () => {
+  const canvas = new EventTarget(), event = new Event('webglcontextlost', { cancelable: true });
+  let told = 0;
+  letLostGo(canvas, () => told++);
+  canvas.addEventListener('webglcontextlost', late => late.preventDefault());
+  canvas.dispatchEvent(event);
+  assert.equal(event.defaultPrevented, false);
+  assert.equal(told, 1);
 });

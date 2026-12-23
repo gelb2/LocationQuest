@@ -29,6 +29,14 @@ export function shortPasses(renderer, most = passTriangles) {
   };
 }
 
+/** 끊긴 그래픽 연결을 되살려 달라고 하지 않는다. 지도는 페이지를 다시 열어 복구한다.
+ * 되살리기를 기다리는 캔버스가 있으면 Safari는 다시 연 뒤에도 앞 페이지의 지도와 GPU 자료를 모두 쥐고 있다.
+ * three.js도 같은 사건에서 되살리기를 청하므로 렌더러를 만들기 전에 붙인다. */
+export function letLostGo(canvas, lost) {
+  canvas.addEventListener('webglcontextlost', event => { event.preventDefault = () => {}; lost(); });
+  return canvas;
+}
+
 export function sceneLifetime() {
   const disposers = [];
   let closed = false;
