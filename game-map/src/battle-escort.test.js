@@ -165,7 +165,7 @@ test('강하 중인 기체는 적이 고르지 않고, 겹쳐 불러도 두 번 
   const foe = enemy('heavy', 0, -40);
   run(1);
   assert.equal(foe.foe, undefined);
-  escort.deployEscort();
+  assert.equal(escort.deployEscort(), false, '모두 내려오는 중이면 게이지를 쓰지 않는다');
   assert.equal(drops.length, 1);
 });
 
@@ -469,10 +469,12 @@ test('멀어지면 적의 추격과 같은 배율로 쫓아와 편대로 돌아�
   run(8, drive(top));
   const near = u => Math.hypot(u.root.position.x - tankRoot.position.x, u.root.position.z - tankRoot.position.z);
   assert.ok(escort.units.every(u => near(u) < 60), '달리는 동안 ' + escort.units.map(near));
+  run(12, drive(top));
+  assert.ok(escort.units.every(u => near(u) < 27), '계속 달리면 편대로 붙는다 ' + escort.units.map(near));
   // 폭발에 밀리듯 한 번에 90m 떨어진다.
   tankRoot.position.z += 90;
   let fastest = 0;
-  run(14, () => { for (const u of escort.units) fastest = Math.max(fastest, u.speed); });
+  run(17, () => { for (const u of escort.units) fastest = Math.max(fastest, u.speed); });
   assert.ok(fastest > top * 1.5, '빨라짐 ' + fastest);
   assert.ok(escort.units.every(u => near(u) < 26), escort.units.map(near).join());
   for (const u of escort.units) for (const o of escort.units) if (o !== u) assert.ok(u.root.position.distanceTo(o.root.position) > 6);

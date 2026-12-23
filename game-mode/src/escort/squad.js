@@ -62,7 +62,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy, came
     unit.state = 'idle';
     root.visible = false;
   }
-  /** 호위전차를 부른다. 살아 있는 기체는 채우고 모자라는 수만 내려보낸다. 강하를 시작하지 못하면 아무것도 바꾸지 않고 false 다. */
+  /** 호위전차를 부른다. 살아 있는 기체는 채우고 모자라는 수만 내려보낸다. 강하를 시작하지 못하거나 채울 기체도 모자란 기체도 없으면 false 다. */
   function deployEscort() {
     missing.length = 0;
     for (let i = 0; i < units.length; i++) if (!units[i].live && units[i].state !== 'drop') missing.push(i);
@@ -75,8 +75,9 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy, came
       }
       field.stats.escort.sent += missing.length;
     }
-    for (let i = 0; i < units.length; i++) if (units[i].live) refill(units[i]);
-    return true;
+    let filled = missing.length > 0;
+    for (let i = 0; i < units.length; i++) if (units[i].live) { refill(units[i]); filled = true; }
+    return filled;
   }
   /** 컨테이너에서 나와 싸울 수 있게 된 순간. */
   function onReady(index, position, heading) {
@@ -136,10 +137,11 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy, came
       return Math.max(0, most);
     },
     step(dt) {
-      march.track();
+      march.track(dt);
       for (let i = 0; i < units.length; i++) {
         const unit = units[i];
         if (unit.state === 'wreck' && !unit.turretGrp.visible) unit.turretGrp.scale.setScalar(0); // 날아간 포탑은 차체보다 먼저 사라진다
+        if (unit.state === 'wreck' && unit.shape.flashLife > 0) idle?.(unit.shape, dt); // 쏘던 순간 부서지면 남은 화염을 마저 끈다
         if (!unit.live) continue;
         if (unit.state === 'fight' && field.clock >= unit.until) { unit.state = 'leave'; unit.way = 'wait'; unit.thinkAt = 0; unit.hidden = 0; }
         march.step(unit, dt);

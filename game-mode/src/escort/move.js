@@ -5,6 +5,7 @@ import * as THREE from '../compat/three.js';
 export const march = Object.freeze({
   ring: [16, 22], hold: [11, 24],     // 십자 자리의 거리(m)와 그 자리를 그대로 지키는 범위
   chaseFrom: 45, chaseTo: 28,         // 이보다 멀면 빨라지고, 이 안에 들면 원래 속도로 돌아온다
+  lead: 1.2, keepUp: [4, 20, 1.5],     // 우리 전차가 달릴 때 앞질러 잡는 시간(초). 자리에서 4~20m 뒤처지면 속도를 1.5배까지 올린다
   turn: 1.2, gain: 6, brake: 12,      // 도는 빠르기(rad/초), 가속과 감속(m/초²)
   think: .5, stuckFor: 4, forceFor: 6, // 길을 다시 정하는 간격, 막혔다고 보는 시간, 그 뒤 곧장 밀고 가는 시간(초)
   half: 1.62,                          // 궤도 사이 거리의 절반(m)
@@ -24,10 +25,16 @@ export const chasePace = (top, own) => Math.max(3, 1.5 * top / own);
 export function createMarch({ field, tank, enemies, units, policy, camera }) {
   const trailX = new Float64Array(trailSize), trailZ = new Float64Array(trailSize);
   const around = [], struck = [];
+  let wasX = 0, wasZ = 0, leadX = 0, leadZ = 0;
   let laid = 0; // 지금까지 적은 발자국 수. 칸은 이 수를 나눈 나머지다.
 
-  function track() {
-    const { x, z } = tank.position, last = (laid - 1) % trailSize;
+  function track(dt) {
+    const { x, z } = tank.position, step = Math.hypot(x - wasX, z - wasZ), moving = step > .02 && step < 1;
+    const ease = Math.min(1, dt * 3);
+    leadX += ((moving ? (x - wasX) / dt * march.lead : 0) - leadX) * ease;
+    leadZ += ((moving ? (z - wasZ) / dt * march.lead : 0) - leadZ) * ease;
+    wasX = x; wasZ = z;
+    const last = (laid - 1) % trailSize;
     const gap = laid ? Math.hypot(x - trailX[last], z - trailZ[last]) : Infinity;
     if (gap < trailGap) return;
     if (gap > 30) laid = 0;
@@ -67,13 +74,13 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
     return false;
   }
   function choosePost(unit) {
-    const t = tank.position, home = Math.atan2(unit.post.x, unit.post.z);
-    if (unit.way === 'post') {
+    const t = tank.position, home = Math.atan2(unit.post.x, unit.post.z), cx = t.x + leadX, cz = t.z + leadZ;
+    if (unit.way === 'post' && Math.hypot(leadX, leadZ) < 1) {
       const away = Math.hypot(unit.goalX - t.x, unit.goalZ - t.z);
       if (away > march.hold[0] && away < march.hold[1] && !taken(unit, unit.goalX, unit.goalZ) && clear(unit, unit.goalX, unit.goalZ)) return true;
     }
     for (let r = 0; r < march.ring.length; r++) for (let i = 0; i < sides.length; i++) {
-      const a = home + sides[i], x = t.x + Math.sin(a) * march.ring[r], z = t.z + Math.cos(a) * march.ring[r];
+      const a = home + sides[i], x = cx + Math.sin(a) * march.ring[r], z = cz + Math.cos(a) * march.ring[r];
       if (taken(unit, x, z) || !free(x, z, t.y, 2.6) || Math.abs(field.height(x, z, t.y + .5) - t.y) > 4 || !clear(unit, x, z)) continue;
       unit.goalX = x; unit.goalZ = z;
       return true;
@@ -157,6 +164,7 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
     aim.on = aim.left > 0;
   }
 
+  const keepUp = left => { const [from, to, most] = march.keepUp; return 1 + (most - 1) * clamp((left - from) / (to - from), 0, 1); };
   /** 땅이 이어진 자리면 옮긴다. */
   function shift(unit, x, z) {
     const p = unit.root.position;
@@ -224,7 +232,7 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
     steer(unit);
     let want = 0;
     if (aim.on) {
-      const err = wrap(Math.atan2(aim.x - p.x, aim.z - p.z) - root.rotation.y), pace = unit.chasing && unit.state === 'fight' ? chasePace(top, top) : 1;
+      const err = wrap(Math.atan2(aim.x - p.x, aim.z - p.z) - root.rotation.y), pace = unit.state !== 'fight' ? 1 : unit.chasing ? chasePace(top, top) : keepUp(aim.left);
       const rate = march.turn * Math.min(1.6, pace), off = Math.abs(err), far = Math.hypot(aim.x - p.x, aim.z - p.z);
       root.rotation.y += clamp(err, -rate * dt, rate * dt);
       want = Math.min(top * pace * Math.max(.12, Math.cos(Math.min(1.45, off))), Math.sqrt(2 * march.brake * .5 * aim.left) + .4);
@@ -249,5 +257,5 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
       unit.markAt = field.clock; unit.markX = p.x; unit.markZ = p.z;
     }
   }
-  return { track, step, clear, free, reset() { laid = 0; } };
+  return { track, step, clear, free, reset() { laid = 0; leadX = leadZ = 0; } };
 }
