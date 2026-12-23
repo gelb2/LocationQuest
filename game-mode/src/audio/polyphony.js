@@ -26,7 +26,7 @@ export class Polyphony {
     this.next = 0;
     this.slots = Array.from({ length: MAX_EFFECT_SOURCES }, (_, index) => ({
       index,
-      source: null, sound: null, gain: null, pan: null, synth: false,
+      source: null, sound: null, gain: null, pan: null, synth: false, leaving: false,
       nodes: [], voice: { src: null, gain: null, name: '', priority: 0 },
     }));
     this.ended = event => this.finishSynth(event.currentTarget);
@@ -46,22 +46,39 @@ export class Polyphony {
   permit(name, at, layers = 1, limit = MAX_EFFECT_SOURCES) {
     const sound = this.sounds.get(name);
     if (!sound) throw new Error('효과음 분류가 없습니다. ' + name);
-    if (at - sound.last < EFFECT_GAP_MS / 1000 - 1e-9) {
+    if (this.cooling(name, at)) {
       this.skippedCooldown++;
       return null;
     }
-    const group = sound.group;
-    // 주포가 쉬는 동안에도 가장 높은 우선순위인 첫 포성을 위한 자리를 남긴다.
-    const main = this.sounds.get('CannonBlast');
-    const reserved = sound !== main && !main.active ? 1 : 0;
-    if (this.active + layers > MAX_EFFECT_SOURCES - reserved ||
-        group.active + layers > group.limit - (group === main.group ? reserved : 0) ||
-        sound.active + layers > limit) {
+    if (this.blocked(name, layers, limit)) {
       this.skippedLimit++;
       return null;
     }
     sound.request = at;
     return sound;
+  }
+
+  cooling(name, at) { return at - this.sounds.get(name).last < EFFECT_GAP_MS / 1000 - 1e-9; }
+
+  /** 새 소리를 막는 상한. 'sound'는 같은 이름, 'group'은 같은 갈래, 'all'은 전체 재생원이다. 자리가 있으면 빈 글. */
+  blocked(name, layers, limit) {
+    const sound = this.sounds.get(name), group = sound.group;
+    // 주포가 쉬는 동안에도 가장 높은 우선순위인 첫 포성을 위한 자리를 남긴다.
+    const main = this.sounds.get('CannonBlast');
+    const reserved = sound !== main && !main.active ? 1 : 0;
+    if (sound.active + layers > limit) return 'sound';
+    if (group.active + layers > group.limit - (group === main.group ? reserved : 0)) return 'group';
+    return this.active + layers > MAX_EFFECT_SOURCES - reserved ? 'all' : '';
+  }
+
+  /** 꼬리를 줄이는 소리는 이름과 갈래의 자리를 먼저 내놓는다. 재생원 자리는 끝날 때까지 쓴다. */
+  leave(source) {
+    for (const slot of this.slots) if (slot.source === source && !slot.leaving) {
+      slot.leaving = true;
+      slot.sound.active--;
+      slot.sound.group.active--;
+      return;
+    }
   }
 
   // permit부터 start까지 한 호출 안에서 실행한다. 장치의 일회용 재생원만 새로 연결한다.
@@ -90,10 +107,12 @@ export class Polyphony {
   release(slot, source) {
     if (slot.source !== source) return;
     this.active--;
-    slot.sound.active--;
-    slot.sound.group.active--;
+    if (!slot.leaving) {
+      slot.sound.active--;
+      slot.sound.group.active--;
+    }
     slot.sound = slot.source = slot.voice.src = null;
-    slot.synth = false;
+    slot.synth = slot.leaving = false;
     slot.gain.gain.cancelScheduledValues(0);
     slot.gain.gain.value = 0;
     if (slot.pan) {

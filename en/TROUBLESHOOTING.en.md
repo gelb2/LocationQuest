@@ -511,11 +511,12 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 ### Main gun fire and impact sound quieter than other weapons
 
-- **Symptom:** On small speakers the main gun and its impact are buried under rapid-fire weapons.
-- **Cause:** Most of their power sat below 250Hz; above 250Hz they measured -20.7dB and -20.0dB, quieter than C-RAM fire (-11.0dB). During rapid fire the same compressor also squashed them. Raising the gain used while music plays on 2026-12-21 ([`13c6bb818`](https://github.com/gelb2/LocationQuest/commit/13c6bb818)) raised the full-band figure but not this part.
-- **Fix:** Take the part above 250Hz separately, add it without the compressor and hit hard for the first 0.3 seconds (558c8b2fa, `perf/phone-hidden-surface-1223`, not merged yet, [game volume](../game-mode/src/audio/index.js)).
-- **Before and after:** above 250Hz, fire about -7dB and impact about -5dB; combined output stays under 0.97.
-- **Check again:** `npm run check:blast` (on the same branch). It compares seven sounds using the game's audio code and fails on the old code.
+- **Symptom:** The main gun and its impact are buried under rapid-fire weapons, and the next shot goes silent during continuous fire.
+- **Cause:** While music played, both sounds were capped at a peak of 0.4 ([`13c6bb818`](https://github.com/gelb2/LocationQuest/commit/13c6bb818)) and shared a compressor with the other weapons. The shot lasts 3.1 seconds and the impact 5, but only 3 and 4 could play at once, so new ones were dropped until an earlier one ended ([`83a8df32b`](https://github.com/gelb2/LocationQuest/commit/83a8df32b)).
+- **Wrong fix:** The part above 250Hz was boosted 40 times and mixed in ([558c8b2fa](https://github.com/gelb2/LocationQuest/commit/558c8b2fa), v1.0.47). Only loudness was measured, not tone, so a sound up to 10dB off the original file reached production and the user heard it as a different file.
+- **Fix:** Remove that processing and the 0.4 cap from both sounds, and send the original files out separately, only louder. When no slot is free, fade the oldest tail and play the new sound ([game volume](../game-mode/src/audio/index.js), [simultaneous sounds](../game-mode/src/audio/polyphony.js)).
+- **Before and after:** Peak during music 0.40 → 0.94; tone within 0.4dB of the original files. Thirty shots, three every 1.5 seconds in heavy combat, all sound.
+- **Check again:** `npm run check:blast` measures the loudness of seven sounds and the tone of these two, and fails on v1.0.47. The [simultaneous sound test](../game-map/src/battle-audio-polyphony.test.js) counts continuous fire.
 
 ## Measurement mistakes
 
@@ -581,7 +582,7 @@ Measurement errors that overturned conclusions.
 
 - **Symptom:** A frame of a frozen battle gets much faster but the frame rate in play is the same.
 - **Cause:** A frozen scene has a different cost mix from a moving battle. On a Galaxy S25 FE, removing the per-vertex texture read in the tank occlusion code took a frozen battle frame from 25.8ms to 17.0ms, while the moving battle (1440×566, two runs of about 30 seconds) went from 45.8 and 40.6fps to 44.4 and 41.2fps.
-- **Fix:** Keep the change (aa244e534, `perf/phone-hidden-surface-1223`, not merged yet) but do not count it as the cause of the slowness.
+- **Fix:** Keep the change ([aa244e534](https://github.com/gelb2/LocationQuest/commit/aa244e534)) but do not count it as the cause of the slowness.
 - **Lesson:** Use frozen-scene numbers to narrow candidates, and call something the cause only after the moving battle gains frames.
 - **Check again:** count a moving battle from the same start, alternating the two builds at least twice.
 

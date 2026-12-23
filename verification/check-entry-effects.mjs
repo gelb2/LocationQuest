@@ -88,7 +88,7 @@ try {
       if (stage !== 'menu' && before === 'running') {
         const tap = audio.ctx.createAnalyser();
         const wave = new Float32Array(tap.fftSize);
-        const outputs = [audio.outlet, audio.blastLimiter, audio.crack];
+        const outputs = [audio.outlet, audio.blastLimiter, audio.mainGunOutlet];
         for (const source of outputs) source.connect(tap);
         try {
           for (let i = 0; i < 40; i++) {

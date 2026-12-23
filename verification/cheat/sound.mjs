@@ -12,7 +12,7 @@ export async function measureEffects() {
   const buffer = new Float32Array(meter.fftSize);
   const start = context.currentTime, now = performance.now();
   let peak = 0, energy = 0, samples = 0, nonSilent = 0, last = start;
-  const outputs = [audio.outlet, audio.blastLimiter, audio.crack];
+  const outputs = [audio.outlet, audio.blastLimiter, audio.mainGunOutlet];
   try {
     for (const node of outputs) node.connect(meter);
     while (performance.now() - now < 5000 && (context.currentTime - start < 2 || nonSilent < 3)) {
