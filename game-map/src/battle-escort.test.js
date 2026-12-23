@@ -474,7 +474,7 @@ test('멀어지면 적의 추격과 같은 배율로 쫓아와 편대로 돌아�
   // 폭발에 밀리듯 한 번에 90m 떨어진다.
   tankRoot.position.z += 90;
   let fastest = 0;
-  run(17, () => { for (const u of escort.units) fastest = Math.max(fastest, u.speed); });
+  run(12, () => { for (const u of escort.units) fastest = Math.max(fastest, u.speed); });
   assert.ok(fastest > top * 1.5, '빨라짐 ' + fastest);
   assert.ok(escort.units.every(u => near(u) < 26), escort.units.map(near).join());
   for (const u of escort.units) for (const o of escort.units) if (o !== u) assert.ok(u.root.position.distanceTo(o.root.position) > 6);

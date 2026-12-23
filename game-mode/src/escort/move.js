@@ -8,6 +8,7 @@ export const march = Object.freeze({
   lead: 1.2, keepUp: [4, 20, 1.5],     // 우리 전차가 달릴 때 앞질러 잡는 시간(초). 자리에서 4~20m 뒤처지면 속도를 1.5배까지 올린다
   turn: 1.2, gain: 6, brake: 12,      // 도는 빠르기(rad/초), 가속과 감속(m/초²)
   think: .5, stuckFor: 4, forceFor: 6, // 길을 다시 정하는 간격, 막혔다고 보는 시간, 그 뒤 곧장 밀고 가는 시간(초)
+  rejoin: 30, direct: 160,             // 지나온 길로 되돌아가는 거리와, 우리 전차까지 곧장 갈 수 있는지 살피는 거리(m)
   half: 1.62,                          // 궤도 사이 거리의 절반(m)
 });
 /** 앞뒤 두 원으로 본 차체. 두 원을 합친 길이 8m, 폭 4.8m 다. */
@@ -100,13 +101,22 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
   }
   function chooseTrail(unit) {
     const p = unit.root.position;
-    let best = -1, least = 14;
+    let best = -1, least = march.rejoin;
     for (let i = Math.max(0, laid - trailSize); i < laid; i++) {
       const away = Math.hypot(trailX[i % trailSize] - p.x, trailZ[i % trailSize] - p.z);
       if (away <= least) { least = away; best = i; }
     }
     if (best < 0 || !clear(unit, trailX[best % trailSize], trailZ[best % trailSize])) return false;
     unit.step = best;
+    return true;
+  }
+  /** 가로막는 것이 없으면 길을 돌지 않고 우리 전차 쪽으로 곧장 간다. */
+  function chooseDirect(unit) {
+    const p = unit.root.position, t = tank.position, away = Math.hypot(p.x - t.x, p.z - t.z);
+    if (away > march.direct || away < march.ring[1]) return false;
+    const share = march.ring[0] / away, x = t.x + (p.x - t.x) * share, z = t.z + (p.z - t.z) * share;
+    if (taken(unit, x, z) || !clear(unit, x, z)) return false;
+    unit.goalX = x; unit.goalZ = z;
     return true;
   }
   function chooseRoad(unit) {
@@ -127,8 +137,9 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
     }
     if (unit.state === 'leave') { if (chooseExit(unit)) unit.way = 'post'; else unit.way = 'wait'; return; }
     if (away < march.chaseFrom && choosePost(unit)) { unit.way = 'post'; return; }
-    if (unit.way === 'road' && chooseRoad(unit)) return;
+    if (chooseDirect(unit)) { unit.way = 'post'; return; }
     if (chooseTrail(unit)) { unit.way = 'trail'; return; }
+    if (unit.way === 'road' && chooseRoad(unit)) return;
     unit.step = unit.way === 'road' ? unit.step : 0;
     if (away > 20 && chooseRoad(unit)) { unit.way = 'road'; return; }
     unit.way = away > 24 ? 'force' : 'wait';
