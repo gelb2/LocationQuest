@@ -36,8 +36,9 @@ for (const [height, floors] of [[47, []], [8, []], [40, [0]], [40, [0, 4, 12, 22
     wireCrumble();
     const tiers = floors.map((localY, i) => ({ localY, h: (floors[i + 1] ?? height) - localY, grp: new Group() }));
     const building = { state: 'collapsing', tiers, x: 0, z: 0, w: 6, d: 6, h: height, isTall: height > 16,
-      holes: [], ring: [[-3, -3], [3, -3], [3, 3], [-3, 3], [-3, -3]], baseY: 1 };
+      holes: [], ring: [[-3, -3], [3, -3], [3, 3], [-3, 3], [-3, -3]], baseY: 1, coreMesh: { visible: true } };
     field.crash(building);
+    assert.equal(building.coreMesh.visible, false, '속을 채우던 심이 무너지는 지붕을 뚫고 남지 않는다');
     for (let i = 0; i < 600; i++) {
       field.clock += 1 / 60;
       field.updateCrumble(1 / 60);
