@@ -175,8 +175,10 @@ function descend(deck, path, half, tile, decks, highest, cut = false) {
   // 비슷한 높이의 다음 상판까지 90m가 안 되면 땅으로 내렸다 올리지 않고 바로 잇는다.
   const link = lift.report.some(([, one]) => one === deck.id) ? following(deck, path, decks, other => paired.has(deck.id + '>' + other.id) || paired.has(other.id + '>' + deck.id)) : undefined;
   if (link && link.at > 2 && Math.abs(link.next.y - deck.y) / link.at < .2) {
+    // 이어받는 고가가 1m 안에서 더 높으면 땅을 상판 높이까지만 올린다. 더 올리면 땅이 상판 위로 비친다.
+    const top = link.next.strip && link.next.y > deck.y && link.next.y - deck.y < 1 ? deck.y : link.next.y;
     const points = [];
-    for (let i = 0; ; i = Math.min(i + step, link.at)) { points.push([...path[i], deck.y - .04 + (link.next.y - deck.y) * i / link.at]); if (i === link.at) break; }
+    for (let i = 0; ; i = Math.min(i + step, link.at)) { points.push([...path[i], deck.y - .04 + (top - deck.y) * i / link.at]); if (i === link.at) break; }
     ramps.push({ half: half + .8, points, rise });
     return;
   }
