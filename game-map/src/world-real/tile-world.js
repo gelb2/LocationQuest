@@ -1125,9 +1125,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.arriving = (tile.arriving ?? 0) + 1;
     arriving.push({ tile, ...part });
   }
-  /** 두 가림 그림은 한 장씩, 큰 평면도는 띠로 나눠 올린다. 평면도가 마지막이다. */
+  /** 작은 가림 그림은 한 장씩, 고운 가림 그림과 평면도는 띠로 나눠 올린다. 평면도가 마지막이다. */
   function sendPlan(tile, { texture, paved, plan }, sent) {
-    for (const mask of [texture, paved]) enqueue(tile, { texture: mask, bytes: textureBytes(mask) });
+    for (const mask of [texture, paved]) {
+      if (textureBytes(mask) > uploadShare) sheets.picture(mask, part => enqueue(tile, part));
+      else enqueue(tile, { texture: mask, bytes: textureBytes(mask) });
+    }
     sheets.picture(plan, part => enqueue(tile, part), sent);
   }
   const surfaceBuffers = !board && surfaceUploader(renderer, () => film.warmTarget());
