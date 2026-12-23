@@ -1,6 +1,7 @@
+import { astcPicture } from '../../../game-mode/src/enemies/factory/astc.js';
 import { modelParts, paintModel } from '../../../game-mode/src/enemies/factory/model.js';
 
-self.onmessage = ({ data: { spec, sizes } }) => {
+self.onmessage = ({ data: { spec, sizes, compress } }) => {
   const transfer = [];
   function pack(geometry) {
     const attributes = Object.entries(geometry.attributes).map(([name, a]) => {
@@ -20,10 +21,15 @@ self.onmessage = ({ data: { spec, sizes } }) => {
       const flipped = make(canvas.width), ctx = flipped.getContext('2d');
       ctx.setTransform(1, 0, 0, -1, 0, canvas.height);
       ctx.drawImage(canvas, 0, 0);
-      images[name] = flipped.transferToImageBitmap();
+      if (compress && name === 'color') {
+        images[name] = astcPicture(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+        for (const level of images[name].mipmaps) transfer.push(level.data.buffer);
+      } else {
+        images[name] = flipped.transferToImageBitmap();
+        transfer.push(images[name]);
+      }
       // 다 그린 그림과, 넘긴 자리에 다시 생기는 같은 크기의 빈 그림을 바로 비운다.
       flipped.width = flipped.height = canvas.width = canvas.height = 0;
-      transfer.push(images[name]);
     }
     const tiers = [0, 1, 2].map(tier => {
       const { meshes, shape } = modelParts(spec, tier, sheet, tier ? undefined : yard);

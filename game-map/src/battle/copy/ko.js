@@ -316,7 +316,7 @@ export const argos = {
     obstruction: '> 경로 장애물: 구조물 -> 철거',
     bridge: '> 교량 통과: {NAME}',
     impact: '> 차체 피격: {HITS} 직격 // 외장 손실 0.0% -> 무시. 기동 계속.',
-    shells: '포탄 {N}회', rockets: '로켓 {N}회', guided: '대전차 미사일 {N}회',
+    shells: '{MM}mm 관통탄 {N}회', rockets: '로켓 {N}회', guided: '대전차 미사일 {N}회',
   },
   radio: {
     NEWS_INTRO_WASHINGTON: { channel: 'GNN · 군 통신망 긴급송출', text: '속보입니다. 아르고스 시스템 폭주 일주일째, 워싱턴은 완전한 대혼란에 빠졌습니다. 다행히 군 통신망으로 전달드립니다. 현재 인터넷과 텔레비전은 아르고스의 침범을 받고 있습니다. 시청자 여러분께서는 아마추어 무선, 단파 라디오, 종이신문 이용을 강력히 권장드립니다—',

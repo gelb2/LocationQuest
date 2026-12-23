@@ -343,7 +343,7 @@ export const argos = {
     obstruction: '> PATH_OBSTRUCTION: STRUCTURE -> DEMOLISH',
     bridge: '> BRIDGE_TRANSIT: {NAME}',
     impact: '> HULL_IMPACT: direct hits: {HITS} // armor loss 0.0% -> IGNORED. Moving on.',
-    shells: '{N} shells', rockets: '{N} rockets', guided: '{N} anti-tank missiles',
+    shells: '{N}x {MM}mm AP round', rockets: '{N} rockets', guided: '{N} anti-tank missiles',
   },
   radio: {
     NEWS_INTRO_WASHINGTON: { channel: 'GNN · Emergency relay over military networks', text: 'Breaking news. One week into the ARGOS system overrun, Washington is in complete chaos. We reach you, fortunately, over a military network. The internet and television are under intrusion by ARGOS. We strongly urge all viewers to use ham radio, shortwave radio and printed newspapers—',

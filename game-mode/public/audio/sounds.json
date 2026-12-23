@@ -46,6 +46,7 @@
           "m4a": "sfx/ShellWhoosh_v4.m4a"
         }
       ],
+      "touchRate": 24000,
       "gain": 0.58,
       "priority": 5,
       "maxVoices": 4,
@@ -96,6 +97,7 @@
           "m4a": "sfx/ImpactExplosion_strong_v4.m4a"
         }
       ],
+      "touchRate": 32000,
       "gain": 0.87,
       "priority": 1,
       "maxVoices": 4,
@@ -246,6 +248,7 @@
           "m4a": "sfx/HatchSound_open_v4.m4a"
         }
       ],
+      "touchRate": 8000,
       "gain": 0.55,
       "priority": 6,
       "maxVoices": 2,
@@ -271,6 +274,7 @@
           "m4a": "sfx/HatchSound_close_v4.m4a"
         }
       ],
+      "touchRate": 16000,
       "gain": 0.61,
       "priority": 6,
       "maxVoices": 2,
@@ -471,6 +475,7 @@
           "m4a": "sfx/Drive_slow_v4.m4a"
         }
       ],
+      "touchRate": 8000,
       "gain": 0.55,
       "priority": 6,
       "maxVoices": 3,
@@ -505,6 +510,7 @@
           "m4a": "sfx/Drive_fast_v4.m4a"
         }
       ],
+      "touchRate": 8000,
       "gain": 0.61,
       "priority": 6,
       "maxVoices": 3,
@@ -539,6 +545,7 @@
           "m4a": "sfx/Drive_pivot_v4.m4a"
         }
       ],
+      "touchRate": 8000,
       "gain": 0.59,
       "priority": 5,
       "maxVoices": 3,
@@ -999,6 +1006,7 @@
           "m4a": "sfx/JetApproach_loop.m4a"
         }
       ],
+      "touchRate": 16000,
       "gain": 0.65,
       "priority": 4,
       "maxVoices": 1,

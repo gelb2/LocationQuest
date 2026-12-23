@@ -47,6 +47,7 @@ export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, 
   enemy.kind = kind;
   enemy.country = m.spec.country;
   enemy.name = m.spec.name;
+  enemy.calibre = m.spec.size?.calibre;
   enemy.alive = true;
   enemy.crushLevel = crushLevel;
   enemy.stationary = stationary;

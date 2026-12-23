@@ -14,7 +14,7 @@ export function unitShadows(renderer, sun, units) {
   scene.children = [units];
   // 조명 해상도 변경 때도 같은 전투용 깊이 사본과 카메라를 쓴다.
   const still = new THREE.WebGLRenderTarget(1, 1, { format: THREE.RedFormat });
-  still.depthTexture = new THREE.DepthTexture(1, 1);
+  still.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedShortType);
   const warmCamera = new THREE.Camera(), warmScene = new THREE.Scene();
   warmCamera.layers.enable(castLayer);
   warmCamera.layers.enable(castManyLayer);

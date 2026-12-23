@@ -28,6 +28,16 @@ export function mountBoot() {
     for (const menu of menus) menu.inert = on;
   };
   gate(true);
+  const tally = (key, count) => {
+    if (!count || !meters.has(key)) return;
+    const { meter, value } = meters.get(key);
+    if (Number.isSafeInteger(count.total) && count.total > 0 && count.done === count.total) complete.add(key);
+    else complete.delete(key);
+    meter.max = count.total;
+    meter.value = count.done;
+    value.textContent = count.done + ' / ' + count.total;
+    counts.hidden = false;
+  };
   performance.mark('첫 화면 준비 시작');
   const boot = {
     looking: true,
@@ -37,14 +47,25 @@ export function mountBoot() {
     phase(key, count) {
       if (boot.error || !boot.loading) return;
       if (phases[key] && label.textContent !== phases[key]) label.textContent = phases[key];
-      if (!count || !meters.has(key)) return;
-      const { meter, value } = meters.get(key);
-      if (Number.isSafeInteger(count.total) && count.total > 0 && count.done === count.total) complete.add(key);
-      else complete.delete(key);
-      meter.max = count.total;
-      meter.value = count.done;
-      value.textContent = count.done + ' / ' + count.total;
-      counts.hidden = false;
+      tally(key, count);
+    },
+    /** 터치 기기가 첫 화면과 같은 페이지에서 전투를 만드는 동안 로딩 막을 다시 덮는다. 문구는 하나만 두고 모형과 효과음의 수를 올린다. */
+    cover() {
+      const hidden = screen.hidden;
+      let open = true;
+      screen.hidden = false;
+      gate(true);
+      label.textContent = phases.battle;
+      return {
+        count: tally,
+        close() {
+          if (!open) return;
+          open = false;
+          gate(false);
+          counts.hidden = true;
+          screen.hidden = hidden;
+        },
+      };
     },
     async ready(scene) {
       const image = screen.querySelector('img');
@@ -102,15 +123,22 @@ export function mountBoot() {
   return boot;
 }
 
-/** 모드를 새 페이지에서 여는 동안 첫 화면과 같은 로딩 막으로 덮는다. 터치 기기가 쓴다. */
-export function coverLoading(battle) {
+/** 지도나 전투를 만드는 동안 첫 화면과 같은 로딩 막으로 덮는다. 터치 기기가 쓴다.
+ * `over` 는 열린 지도 위에 덮는 경우다. 화면 배치를 바꾸지 않아 지도의 크기가 그대로다. */
+export function coverLoading(battle, over) {
   const source = document.getElementById('boot-template')?.content.firstElementChild;
   if (!source) return;
   const screen = source.cloneNode(true);
   screen.querySelector('#boot-poster').remove();
   screen.querySelector('.boot-phase').textContent = phases[battle ? 'battle' : 'map'];
   screen.setAttribute('data-loading', '');
-  document.body.dataset.boot = '';
+  let open = true;
+  if (!over) document.body.dataset.boot = '';
   document.body.append(screen);
-  return { close() { screen.remove(); delete document.body.dataset.boot; } };
+  return { close() {
+    if (!open) return;
+    open = false;
+    screen.remove();
+    if (!over) delete document.body.dataset.boot;
+  } };
 }

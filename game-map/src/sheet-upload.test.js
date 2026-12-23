@@ -90,3 +90,19 @@ test('고운 가림 그림은 바이트를 2MB 띠로 나눠 올리고 마지막
   assert.equal(mask.source.dataReady, true);
   uploader.dispose();
 });
+
+test('바이트로 옮긴 글씨 그림도 띠로 올리고 페이지의 바이트를 놓는다', () => {
+  const copies = [], renderer = { properties: { has: () => false }, initTexture() {}, copyTextureToTexture(strip, map, region, at) { copies.push({ y: at.y, rows: strip.image.height, bytes: strip.image.data.length }); } };
+  const uploader = sheetUploader(renderer), root = new Group(), parts = [];
+  const map = new DataTexture(new Uint8Array(4096 * 640), 4096, 640);
+  map.userData.strips = true;
+  root.add(new Mesh(undefined, new MeshStandardMaterial({ map, emissiveMap: map })));
+  uploader.each(root, part => parts.push(part));
+  assert.equal(parts.length, Math.ceil(640 / Math.floor(2e6 / 4096)));
+  for (const { run } of parts) run();
+  // flipY 가 없는 그림은 첫 줄부터 차례로 놓는다.
+  assert.equal(copies.reduce((y, copy) => { assert.equal(copy.y, y); assert.equal(copy.bytes, copy.rows * 4096); return y + copy.rows; }, 0), 640);
+  assert.equal(map.image.data, null);
+  assert.equal(map.image.width, 4096);
+  uploader.dispose();
+});
