@@ -203,6 +203,13 @@ function stairWidth(item, seed) {
 /** 옥상 물건 묶음의 가운데 x, z 와 반지름. 반지름 0은 모든 상자를 그린다. */
 export const skylineNear = { value: new THREE.Vector3() };
 
+/** 재질이 조각보다 오래 남으므로 조각의 자료를 붙들지 않게 밖에 둔다. */
+function nearSkyline(shader) {
+  shader.uniforms.skylineNear = skylineNear;
+  shader.vertexShader = 'uniform vec3 skylineNear;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  if (instanceMatrix[0][3] > 0. || distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz, skylineNear.xy) < skylineNear.z) transformed = vec3(0.);`);
+}
+
 /** 무너진 건물의 상자를 감추거나 되돌린다. 쓰지 않는 행렬 칸 하나를 표시로 쓴다. */
 export function veilSkyline(mesh, id, hidden) {
   const homes = mesh?.userData.homes;
@@ -246,11 +253,7 @@ export function* roofSkylineSteps(buildings, replaced) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.layers.set(detailLayer);
   mesh.userData.homes = Uint32Array.from(homes);
-  patchMaterial(mesh.material, 'skyline-near', shader => {
-    shader.uniforms.skylineNear = skylineNear;
-    shader.vertexShader = 'uniform vec3 skylineNear;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-  if (instanceMatrix[0][3] > 0. || distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz, skylineNear.xy) < skylineNear.z) transformed = vec3(0.);`);
-  });
+  patchMaterial(mesh.material, 'skyline-near', nearSkyline);
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), color = new THREE.Color();
   for (let i = 0; i < units.length; i++) {
     const [x, y, z, angle, w, h, d, tint] = units[i];

@@ -134,6 +134,9 @@ export function modelParts(b, gap) {
   const { tile, item } = b, [ox, oz] = tile.offset, shift = [ox - b.x, -b.baseY, oz - b.z], parts = [];
   const landmarks = standing(b).filter(mesh => mesh.userData.stands);
   if (landmarks.length) {
+    // 무너질 때 쓰는 모형이 따로 있으면(숭례문) 거리 단계와 상관없이 그것을 자른다.
+    const own = landmarks.find(mesh => mesh.userData.collapse);
+    if (own) return [own.userData.collapse()];
     // 거리 단계로 두 벌을 세운 명소는 가까운 모형을, 멀리서 맞아 아직 서지 않았으면 먼 모형을 읽는다. 글자판(색이 없다)은 지우기만 한다.
     const ready = landmarks.filter(({ userData, geometry }) => !userData.make && geometry.attributes.color);
     const close = ready.filter(mesh => !(mesh.userData.range?.[0] > 0)), use = close.length ? close : ready;
