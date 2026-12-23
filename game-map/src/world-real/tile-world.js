@@ -26,7 +26,7 @@ import { withRoadPaving } from '../mapped/road-paving.js';
 import { gwangjuRoofCapacity, makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
-import { letterShaders } from './letters.js';
+import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
@@ -256,6 +256,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => collection.dispose());
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
   own(earth);
+  // 간판과 도로 글자의 재질·그림 자리는 조각이 돌려 쓴다. 떠난 조각의 자리는 나눠 비우는 동안 늦게 돌아오므로 네 벌을 더 둔다.
+  const signs = signPool(own), words = roadWordSheet(renderer);
+  own(words.material);
+  signs.fill((board?.ids.length ?? tileSlots) + 4);
   function shareSlot({ ground: { terrain, wetBank }, textures }) {
     own(terrain); own(wetBank);
     for (const texture of [textures.texture, textures.paved, textures.plan]) sharedTextures.add(texture);
@@ -345,7 +349,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         return landmarksFar;
       });
     }
-    return loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail, windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: hanLoading, models: landmarkLoading, flight }).then(ground => {
+    return loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail, windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: hanLoading, models: landmarkLoading, flight, compress: touch && renderer.extensions.has('WEBGL_compressed_texture_astc') }).then(ground => {
       if (closed) return ground.dispose();
       if (far) {
         scene.remove(far.mesh);
@@ -855,7 +859,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       group => wallSteps(group, data.street.fences, (x, z) => inside(x, z) ? roadAt(x, z) : roadAcross(x + tile.offset[0], z + tile.offset[1]), data.street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge, sloped: city?.id === 'seoul' }, taken),
       group => railSteps(group, tile.rails),
       function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, bare: uncut, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
-      group => roadTexts(group, data, roadAt),
+      group => roadTexts(group, data, roadAt, words),
       function* (group) {
         const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt, battle && ((routes, cars, kindOf) => battle.drive?.(tile, routes, cars, kindOf)));
         traffic.light(profile.glow);
@@ -921,7 +925,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
             roofs.add(tile, tile.offset, lists);
           }
         },
-        function* (group) { shops.push(yield* groundFloorSteps(group, fronts, terrainAt, replaced, faced)); },
+        function* (group) { shops.push(yield* groundFloorSteps(group, fronts, terrainAt, replaced, faced, signs)); },
         function* () {
           tile.streets ??= streetIndex(data);
           const lists = yield* facadePropSteps(raisedFronts.structures.buildings, replaced, faced, { ground: terrainAt, built: tile.buildingAt, street: tile.streets });
