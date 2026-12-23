@@ -107,7 +107,7 @@ const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 export const tileSlots = touch ? 9 : 16;
 
 // Tiles whose square comes this near where the camera looks are built; those this near where it is heading are fetched first.
-const needed = touch ? 440 : 820, heading = 1.6, kept = touch ? 700 : 1500, fetching = 3;
+const needed = touch ? 440 : 820, heading = 1.6, kept = touch ? 560 : 1500, fetching = 3;
 const maskTexels = 512, planTexels = 1024;
 // The four tiles nearest a close camera get a plan twice as fine, as fine as a region's near its photo points.
 const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200, fineRest = 500, fineQuiet = 1500;
