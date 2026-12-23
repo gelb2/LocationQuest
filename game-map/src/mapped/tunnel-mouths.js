@@ -55,8 +55,10 @@ function squared(left, right, atEnd) {
   const count = Math.max(2, Math.ceil(Math.max(along(left), along(right)) / 2)), [a, b] = [evenly(left, count), evenly(right, count)];
   const middle = widths => widths.toSorted((p, q) => p - q)[(widths.length - 1) >> 1];
   const found = fit(a, b, middle(a.map((p, index) => Math.hypot(p[0] - b[index][0], p[1] - b[index][1]))));
-  // 목록의 긴 굴은 휘거나 좁아져 굴 전체의 폭이 끝의 폭과 다르다. 그 끝 30m 안에서 맞은편 벽의 가장 가까운 점까지를 폭으로 다시 찾는다.
-  return found ?? (atEnd ? fit(a, b, middle(a.slice(0, 16).map(p => Math.min(...b.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])))))) : undefined);
+  if (found || !atEnd) return found;
+  // 긴 굴은 휘거나 좁아져 같은 차례의 점이 어긋난다. 맞은편 벽의 가장 가까운 점까지를 폭으로, 그 끝 30m에서 먼저 재고 다음에 굴 전체에서 잰다.
+  const near = a.map(p => Math.min(...b.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))));
+  return fit(a, b, middle(near.slice(0, 16))) ?? fit(a, b, middle(near));
 }
 
 /** 폭이 `usual`인 두 벽에서 입구 자리를 찾는다. */
@@ -69,7 +71,10 @@ function fit(a, b, usual) {
     if (wide < 4 || wide < usual * .7 || wide > usual * 1.4) continue;
     // 8m 안쪽까지의 두 벽 방향이 모두 앞벽과 직각에 가까워야 한다.
     const lean = [[a, i], [b, j]].map(([path, at]) => { const to = path[at + 4], run = [to[0] - path[at][0], to[1] - path[at][1]]; return Math.abs(run[0] * across[0] + run[1] * across[1]) / (Math.hypot(...run) || 1) / wide; });
-    if (Math.max(...lean) < .3) best = { i, j };
+    // 끝마무리 변을 따라 뒤로 접힌 벽에서 재면 파낸 자리가 비틀려 땅이 솟는다. 두 벽이 14m까지 안으로만 가는 자리를 쓴다.
+    const sum = [a[i + 4][0] - a[i][0] + b[j + 4][0] - b[j][0], a[i + 4][1] - a[i][1] + b[j + 4][1] - b[j][1]], turn = across[0] * sum[1] - across[1] * sum[0] < 0 ? -1 : 1, inward = [-across[1] / wide * turn, across[0] / wide * turn];
+    const folded = [[a, i], [b, j]].some(([path, at]) => path.slice(at, at + 8).some((p, k, all) => k && (p[0] - all[k - 1][0]) * inward[0] + (p[1] - all[k - 1][1]) * inward[1] < -1.5));
+    if (Math.max(...lean) < .3 && !folded) best = { i, j };
   }
   if (!best) return undefined;
   const long = Math.min(a.length - best.i, b.length - best.j);
@@ -104,6 +109,31 @@ function roadOutside(data, half) {
   };
 }
 
+/** 벽에서 `far`m 들어간 자리. */
+function into(path, far) {
+  let walked = 0;
+  for (let index = 1; index < path.length; index++) {
+    const [a, b] = [path[index - 1], path[index]], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (long && walked + long >= far) return { index, point: [a[0] + (b[0] - a[0]) * (far - walked) / long, a[1] + (b[1] - a[1]) * (far - walked) / long] };
+    walked += long;
+  }
+  return { index: path.length - 1, point: path.at(-1) };
+}
+
+const crosses = (a, b, c, d) => { const side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0; };
+
+/** 땅 위를 건너는 도로망의 선(`data.tunnelWays`)이 파낼 자리의 옆벽에 걸리면 입구를 그 길 3m 안쪽으로 물린다. 길은 그대로 둔다. */
+function pastRoads(data, left, right) {
+  const lines = data.tunnelWays ?? [];
+  let back = 0;
+  for (let far = 0; far < back + mouthDeep + 3 && far < 45; far++) {
+    const walls = [left, right].map(path => [into(path, far).point, into(path, far + 1).point]);
+    if (lines.some(line => line.some((q, index) => index && walls.some(([u, w]) => crosses(line[index - 1], q, u, w))))) back = far + 4;
+  }
+  if (!back || back > 45 || Math.min(along(left), along(right)) < back + 5) return [left, right];
+  return [left, right].map(path => { const { index, point } = into(path, back); return [point, ...path.slice(index)]; });
+}
+
 /** 산 터널의 입구: 조각 경계에서 잘리지 않은 끝마다 하나. `left`와 `right`는 입구에서 안으로 들어가는 두 벽이다. */
 export function tunnelMouths(data, half = 480) {
   if (known.has(data)) return known.get(data);
@@ -111,9 +141,9 @@ export function tunnelMouths(data, half = 480) {
   let reached;
   for (const row of recordsOf(data)) {
     if (row.role !== 'tunnel_area' || coversRoad(row)) continue;
-    const sides = tubeSides(row.ring), clear = ([left, right]) => Math.max(Math.abs(left[0][0] + right[0][0]), Math.abs(left[0][1] + right[0][1])) / 2 < half - 20;
+    const sides = tubeSides(row.ring), clear = ([left, right]) => Math.max(Math.abs(left[0][0] + right[0][0]), Math.abs(left[0][1] + right[0][1])) / 2 < half - 10;
     const ends = !sides ? [] : [[sides.left, sides.right], [sides.left.toReversed(), sides.right.toReversed()]].filter(([left, right]) => !cut(left[0]) || !cut(right[0]));
-    found.push({ row, sides, ends: ends.map(end => squared(...end, row.nearest && clear(end))).filter(Boolean).filter(end => (reached ??= roadOutside(data, half))(end)).flatMap(end => tubes(...facing(...end))).map(([left, right]) => ({ left, right, deep: Math.min(mouthDeep, along(left) * .95 / ends.length) })) });
+    found.push({ row, sides, ends: ends.map(end => squared(...end, clear(end))).filter(Boolean).filter(end => (reached ??= roadOutside(data, half))(end)).flatMap(end => tubes(...facing(...end))).map(end => row.listed ? pastRoads(data, ...end) : end).map(([left, right]) => ({ left, right, deep: Math.min(mouthDeep, along(left) * .95 / ends.length) })) });
   }
   known.set(data, found);
   return found;
@@ -130,7 +160,8 @@ export function tunnelCut(data, ground, road = ground) {
     const wide = (p, q) => { const w = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, u = [(q[0] - p[0]) / w * besideCut, (q[1] - p[1]) / w * besideCut]; return [[p[0] - u[0], p[1] - u[1]], [q[0] + u[0], q[1] + u[1]]]; };
     const pairs = Array.from({ length: rows }, (_, index) => wide(inner[index], outer[index]));
     // 앞벽 아래로 비탈이 걸치지 않게 입구 앞 2m도 함께 판다.
-    pairs.unshift(pairs[0].map((p, side) => { const q = pairs[1][side], w = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [p[0] + (p[0] - q[0]) / w * 2, p[1] + (p[1] - q[1]) / w * 2]; }));
+    // 방향은 8m 안쪽 점에서 잰다. 첫 토막이 뒤로 꺾인 벽에서도 앞으로 판다.
+    pairs.unshift(pairs[0].map((p, side) => { const q = pairs[Math.min(4, rows - 1)][side], w = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [p[0] + (p[0] - q[0]) / w * 2, p[1] + (p[1] - q[1]) / w * 2]; }));
     const ring = closed([...pairs.map(pair => pair[0]), ...pairs.map(pair => pair[1]).toReversed()]), xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z);
     cuts.push({ floor, area: { ring, holes: [] }, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] });
   }
@@ -164,6 +195,7 @@ export function withTunnelRecords(data, added) {
   if (!added) return data;
   data.street.records = [...data.street.records ?? [], ...added.records];
   data.street.roadSurfaces = [...data.street.roadSurfaces, ...added.surfaces];
+  data.tunnelWays = added.ways;
   return data;
 }
 
