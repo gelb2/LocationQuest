@@ -403,8 +403,9 @@ test('장소 무전은 말풍선 차례를 따라 나오고, 말풍선 없는 �
   assert.equal(f.transmissions.filter(([, channel]) => channel === second.channel).length, 1);
 });
 
-test('전투 무전 간격, 예외, 끊기는 원문과 잡음', () => {
-  const f = fixture(), { argos } = f;
+test('전투 무전 간격, 예외, 끊기는 원문과 잡음', async t => {
+  await originalsOnly(t);
+  const f = quiet(), { argos } = f;
   argos.combat('FIRST_ENGAGEMENT');
   f.until(0);
   argos.combat('BUILDING_COLLAPSE');
@@ -413,9 +414,13 @@ test('전투 무전 간격, 예외, 끊기는 원문과 잡음', () => {
   assert.equal(f.transmissions.length, 2);
   assert.deepEqual(f.effects.map(([, text, effect]) => [text, effect]), [[combat.MAIN_GUN_ELEVATE[0][1], 'noise']]);
   argos.combat('FIRST_ENGAGEMENT');
-  f.until(18000);
+  f.until(19000);
   argos.combat('BUILDING_COLLAPSE');
   f.until(20000);
+  assert.equal(f.transmissions.length, 2, '20초 안의 일반 무전은 지나간다');
+  f.until(21000);
+  argos.combat('BUILDING_COLLAPSE');
+  f.until(23000);
   assert.equal(f.transmissions.filter(([, channel]) => channel === combat.FIRST_ENGAGEMENT[0][0]).length, 1);
   assert.deepEqual(f.transmissions.at(-1)?.[1], combat.BUILDING_COLLAPSE[0][0]);
 });

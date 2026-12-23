@@ -361,6 +361,9 @@
  {
   "id": "FIRST_ENGAGEMENT.1",
   "situation": "FIRST_ENGAGEMENT",
+  "countries": [
+   "KOR"
+  ],
   "text": {
    "ko": {
     "channel": "한국 · 수도군단",
@@ -383,6 +386,9 @@
  {
   "id": "FIRST_ENGAGEMENT.2",
   "situation": "FIRST_ENGAGEMENT",
+  "countries": [
+   "USA"
+  ],
   "text": {
    "ko": {
     "channel": "미국 · 제2보병사단",
@@ -405,6 +411,9 @@
  {
   "id": "MAIN_GUN_ELEVATE.1",
   "situation": "MAIN_GUN_ELEVATE",
+  "countries": [
+   "USA"
+  ],
   "text": {
    "ko": {
     "channel": "미국 · 기갑중대",
@@ -427,6 +436,9 @@
  {
   "id": "MAIN_GUN_ELEVATE.2",
   "situation": "MAIN_GUN_ELEVATE",
+  "countries": [
+   "GER"
+  ],
   "text": {
    "ko": {
     "channel": "독일 · 연방군 파견대",
@@ -449,6 +461,10 @@
  {
   "id": "TANK_CRUSH.1",
   "situation": "TANK_CRUSH",
+  "countries": [
+   "GBR",
+   "FRA"
+  ],
   "text": {
    "ko": {
     "channel": "영국·프랑스 · 합동여단",
@@ -471,6 +487,9 @@
  {
   "id": "TANK_CRUSH.2",
   "situation": "TANK_CRUSH",
+  "countries": [
+   "RUS"
+  ],
   "text": {
    "ko": {
     "channel": "러시아 · 극동파견소대",
@@ -493,6 +512,9 @@
  {
   "id": "BUILDING_COLLAPSE.1",
   "situation": "BUILDING_COLLAPSE",
+  "countries": [
+   "CHN"
+  ],
   "text": {
    "ko": {
     "channel": "중국 · 연합관측반",
@@ -515,6 +537,9 @@
  {
   "id": "BUILDING_COLLAPSE.2",
   "situation": "BUILDING_COLLAPSE",
+  "countries": [
+   "GER"
+  ],
   "text": {
    "ko": {
     "channel": "독일 · 전술지휘소",
@@ -539,6 +564,9 @@
   "situation": "BUILDING_COLLAPSE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "KOR"
+  ],
   "text": {
    "ko": {
     "channel": "한국 · 수도군단",
@@ -563,6 +591,9 @@
   "situation": "BUILDING_COLLAPSE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "CHN"
+  ],
   "text": {
    "ko": {
     "channel": "중국 · 연합관측반",
@@ -587,6 +618,9 @@
   "situation": "BUILDING_COLLAPSE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "USA"
+  ],
   "text": {
    "ko": {
     "channel": "미국 · 제2보병사단",
@@ -611,6 +645,9 @@
   "situation": "BUILDING_COLLAPSE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "GER"
+  ],
   "text": {
    "ko": {
     "channel": "독일 · 전술지휘소",
@@ -635,6 +672,9 @@
   "situation": "BUILDING_COLLAPSE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "CHN"
+  ],
   "text": {
    "ko": {
     "channel": "중국 · 연합관측반",
@@ -659,6 +699,9 @@
   "situation": "BUILDING_COLLAPSE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "GER"
+  ],
   "text": {
    "ko": {
     "channel": "독일 · 연방군 파견대",
@@ -683,6 +726,9 @@
   "situation": "BUILDING_COLLAPSE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "GER"
+  ],
   "text": {
    "ko": {
     "channel": "독일 · 전술지휘소",
@@ -707,6 +753,9 @@
   "situation": "FIRST_ENGAGEMENT",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "KOR"
+  ],
   "text": {
    "ko": {
     "channel": "한국 · 수도군단",
@@ -731,6 +780,9 @@
   "situation": "FIRST_ENGAGEMENT",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "RUS"
+  ],
   "text": {
    "ko": {
     "channel": "러시아 · 극동파견소대",
@@ -755,6 +807,9 @@
   "situation": "FIRST_ENGAGEMENT",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "USA"
+  ],
   "text": {
    "ko": {
     "channel": "미국 · 제2보병사단",
@@ -779,6 +834,10 @@
   "situation": "FIRST_ENGAGEMENT",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "GBR",
+   "FRA"
+  ],
   "text": {
    "ko": {
     "channel": "영국·프랑스 · 합동여단",
@@ -803,6 +862,9 @@
   "situation": "FIRST_ENGAGEMENT",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "USA"
+  ],
   "text": {
    "ko": {
     "channel": "미국 · 기갑중대",
@@ -827,6 +889,9 @@
   "situation": "FIRST_ENGAGEMENT",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "GER"
+  ],
   "text": {
    "ko": {
     "channel": "독일 · 전술지휘소",
@@ -851,6 +916,9 @@
   "situation": "MAIN_GUN_ELEVATE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "GER"
+  ],
   "text": {
    "ko": {
     "channel": "독일 · 연방군 파견대",
@@ -875,6 +943,9 @@
   "situation": "MAIN_GUN_ELEVATE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "USA"
+  ],
   "text": {
    "ko": {
     "channel": "미국 · 제2보병사단",
@@ -899,6 +970,9 @@
   "situation": "MAIN_GUN_ELEVATE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "USA"
+  ],
   "text": {
    "ko": {
     "channel": "미국 · 기갑중대",
@@ -923,6 +997,9 @@
   "situation": "MAIN_GUN_ELEVATE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "RUS"
+  ],
   "text": {
    "ko": {
     "channel": "러시아 · 극동파견소대",
@@ -947,6 +1024,9 @@
   "situation": "MAIN_GUN_ELEVATE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "CHN"
+  ],
   "text": {
    "ko": {
     "channel": "중국 · 연합관측반",
@@ -971,6 +1051,9 @@
   "situation": "MAIN_GUN_ELEVATE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "USA"
+  ],
   "text": {
    "ko": {
     "channel": "미국 · 기갑중대",
@@ -995,6 +1078,9 @@
   "situation": "MAIN_GUN_ELEVATE",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "GER"
+  ],
   "text": {
    "ko": {
     "channel": "독일 · 연방군 파견대",
@@ -2147,6 +2233,9 @@
   "situation": "TANK_CRUSH",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "USA"
+  ],
   "text": {
    "ko": {
     "channel": "미국 · 기갑중대",
@@ -2171,6 +2260,9 @@
   "situation": "TANK_CRUSH",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "KOR"
+  ],
   "text": {
    "ko": {
     "channel": "한국 · 수도군단",
@@ -2195,6 +2287,9 @@
   "situation": "TANK_CRUSH",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "GER"
+  ],
   "text": {
    "ko": {
     "channel": "독일 · 연방군 파견대",
@@ -2219,6 +2314,10 @@
   "situation": "TANK_CRUSH",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "GBR",
+   "FRA"
+  ],
   "text": {
    "ko": {
     "channel": "영국·프랑스 · 합동여단",
@@ -2243,6 +2342,9 @@
   "situation": "TANK_CRUSH",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "KOR"
+  ],
   "text": {
    "ko": {
     "channel": "한국 · 수도군단",
@@ -2267,6 +2369,9 @@
   "situation": "TANK_CRUSH",
   "genre": "unit",
   "source": "generated",
+  "countries": [
+   "RUS"
+  ],
   "text": {
    "ko": {
     "channel": "러시아 · 극동파견소대",
@@ -2547,6 +2652,3201 @@
    "de": {
     "channel": "Flusspolizei Han / Generalstab",
     "text": "Sichtkontakt vom Patrouillenboot. Dieses Ungeheuer quert geradewegs die Mitte der Ausflugsroute und zeigt überhaupt keine Reaktion auf unser Patrouillenboot."
+   }
+  }
+ },
+ {
+  "id": "c-news-seoul-blackout-001",
+  "situation": "NEWS_SEOUL_BLACKOUT",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "GNN · 서울 특파원",
+    "text": "인천·김포 공역이 전면 폐쇄됐습니다. 뉴욕과 도쿄 증시는 개장 직후 서킷브레이커가 발동됐고, 미 정찰위성은 목표 차체에서 어떤 열화상 신호도 잡지 못했다고 보고했습니다."
+   },
+   "en": {
+    "channel": "GNN · Seoul correspondent",
+    "text": "Airspace over Incheon and Gimpo is fully closed. New York and Tokyo tripped circuit breakers right after the open, and US reconnaissance satellites report no thermal signature whatsoever from the target's hull."
+   },
+   "ja": {
+    "channel": "GNN・ソウル特派員",
+    "text": "仁川・金浦の空域は全面閉鎖されました。ニューヨークと東京の株式市場は取引開始直後にサーキットブレーカーが発動し、米偵察衛星は目標の車体から熱画像信号を一切捉えられなかったと報告しています。"
+   },
+   "de": {
+    "channel": "GNN · Korrespondent in Seoul",
+    "text": "Der Luftraum über Incheon und Gimpo ist vollständig gesperrt. In New York und Tokio wurde kurz nach Handelsbeginn der Handel ausgesetzt, und US-Aufklärungssatelliten melden vom Rumpf des Ziels keinerlei Wärmesignatur."
+   }
+  }
+ },
+ {
+  "id": "c-news-seoul-blackout-002",
+  "situation": "NEWS_SEOUL_BLACKOUT",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "NHK · 단파 비상방송",
+    "text": "서울 상공 민간 항공기 전 편이 우회했습니다. 열원도 배기가스도 잡히지 않는 수백 톤짜리 물체가 도심 한복판을 시속 40킬로미터로 통과 중입니다."
+   },
+   "en": {
+    "channel": "NHK · Shortwave emergency broadcast",
+    "text": "All civilian flights over Seoul have been diverted. An object weighing hundreds of tons, with no detectable heat or exhaust, is passing through the heart of the city at 40 kilometers an hour."
+   },
+   "ja": {
+    "channel": "NHK・短波非常放送",
+    "text": "ソウル上空の民間航空機は全便が迂回しました。熱源も排気ガスも検知されない数百トンの物体が、都心の真ん中を時速40キロで通過しています。"
+   },
+   "de": {
+    "channel": "NHK · Notsendung auf Kurzwelle",
+    "text": "Sämtliche zivilen Flüge über Seoul wurden umgeleitet. Ein mehrere hundert Tonnen schweres Objekt ohne messbare Wärme und ohne Abgase fährt mit 40 Kilometern pro Stunde mitten durch die Innenstadt."
+   }
+  }
+ },
+ {
+  "id": "c-news-coalition-roe-001",
+  "situation": "NEWS_COALITION_ROE",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "연합사령부 · 서울 통합작전본부",
+    "text": "8개국 합동지휘부가 도심 피해 감수 교전수칙을 승인했다. 기갑·공중 전력을 가리지 말고 전 화력을 서울 진입로에 집중하라."
+   },
+   "en": {
+    "channel": "ALLIED-HQ · Seoul Joint Operations",
+    "text": "The eight-nation joint command has approved rules of engagement accepting damage to the city. Armor and air, hold nothing back. Put all fires on the approaches into Seoul."
+   },
+   "ja": {
+    "channel": "連合司令部・ソウル統合作戦本部",
+    "text": "8か国合同指揮部は、市街地の被害を許容する交戦規定を承認した。機甲も航空も区別するな。全火力をソウル進入路に集中せよ。"
+   },
+   "de": {
+    "channel": "ALLIED-HQ · Gemeinsame Einsatzleitung Seoul",
+    "text": "Die gemeinsame Führung der acht Nationen hat Einsatzregeln gebilligt, die Schäden in der Stadt in Kauf nehmen. Panzer und Luftstreitkräfte, haltet nichts zurück. Das gesamte Feuer auf die Zufahrten nach Seoul."
+   }
+  }
+ },
+ {
+  "id": "c-news-coalition-roe-002",
+  "situation": "NEWS_COALITION_ROE",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "BBC 월드 · 단파 중계",
+    "text": "서울 주둔 다국적 지휘부가 방금 시가지 화력 제한을 풀었습니다. 전차와 전투기가 도심 대로에서 직접 교전에 들어갔다는 보고입니다."
+   },
+   "en": {
+    "channel": "BBC WORLD · Shortwave relay",
+    "text": "The multinational command in Seoul has just lifted the limits on firepower in the city. Reports say tanks and fighter jets are now engaging directly on the downtown avenues."
+   },
+   "ja": {
+    "channel": "BBCワールド・短波中継",
+    "text": "ソウル駐留の多国籍指揮部が、たった今、市街地の火力制限を解除しました。戦車と戦闘機が都心の大通りで直接交戦に入ったとの報告です。"
+   },
+   "de": {
+    "channel": "BBC WORLD · Kurzwellenübertragung",
+    "text": "Die multinationale Führung in Seoul hat soeben die Feuerbeschränkungen für das Stadtgebiet aufgehoben. Berichten zufolge kämpfen Panzer und Kampfjets jetzt direkt auf den Hauptstraßen der Innenstadt."
+   }
+  }
+ },
+ {
+  "id": "c-news-armor-analysis-001",
+  "situation": "NEWS_ARMOR_ANALYSIS",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "ARD · 유럽 군사특보",
+    "text": "120밀리와 125밀리 날개안정분리철갑탄, 공대지 미사일까지 모두 표면에서 튕겨 나갔습니다. 유럽 국방연구소 측은 현존 장갑재로 설명이 불가능하다고 밝혔습니다."
+   },
+   "en": {
+    "channel": "ARD · European military bulletin",
+    "text": "120- and 125-millimeter fin-stabilized armor-piercing rounds, even air-to-ground missiles, all bounced off the surface. European defense researchers say no existing armor material can explain it."
+   },
+   "ja": {
+    "channel": "ARD・欧州軍事速報",
+    "text": "120ミリと125ミリの翼安定徹甲弾、空対地ミサイルまで、すべて表面で弾かれました。欧州の国防研究所は、現存する装甲材では説明がつかないと明らかにしました。"
+   },
+   "de": {
+    "channel": "ARD · Militär-Sondermeldung Europa",
+    "text": "Flügelstabilisierte Panzergeschosse mit 120 und 125 Millimetern, sogar Luft-Boden-Raketen – alles prallte an der Oberfläche ab. Europäische Wehrforschungsinstitute erklären, mit keinem bekannten Panzerwerkstoff sei das zu erklären."
+   }
+  }
+ },
+ {
+  "id": "c-news-armor-analysis-002",
+  "situation": "NEWS_ARMOR_ANALYSIS",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "GNN · 워싱턴 국방부 출입",
+    "text": "열화우라늄 관통자가 정면에서 40발 넘게 명중했지만 외장 관통은 0건입니다. 지휘부 내부에서 재래식 화력 투입 자체를 재검토해야 한다는 보고가 올라갔습니다."
+   },
+   "en": {
+    "channel": "GNN · Pentagon correspondent, Washington",
+    "text": "More than 40 depleted uranium penetrators have struck it head-on, with zero penetrations of the outer armor. A report inside the command now says committing conventional firepower at all must be reconsidered."
+   },
+   "ja": {
+    "channel": "GNN・ワシントン国防総省担当",
+    "text": "劣化ウラン弾芯が正面から40発以上命中しましたが、外装の貫通は0件です。指揮部内部では、通常火力の投入そのものを見直すべきだという報告が上がりました。"
+   },
+   "de": {
+    "channel": "GNN · Pentagon-Korrespondent, Washington",
+    "text": "Mehr als 40 Penetratoren aus abgereichertem Uran trafen frontal, kein einziger durchschlug die Außenpanzerung. In der Führung liegt nun ein Bericht vor, wonach der Einsatz konventioneller Waffen überhaupt neu bewertet werden muss."
+   }
+  }
+ },
+ {
+  "id": "c-news-pattern-leak-001",
+  "situation": "NEWS_PATTERN_LEAK",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "GNN · 런던 지국",
+    "text": "익명의 연합 정보당국자가 이동 궤적 분석본을 유출했습니다. 목표는 군사시설을 노리는 게 아니라 서울 시내 특정 좌표들을 순서대로 훑고 있습니다."
+   },
+   "en": {
+    "channel": "GNN · London bureau",
+    "text": "An unnamed allied intelligence official has leaked an analysis of the movement track. The target is not going after military installations. It is sweeping specific coordinates in Seoul, one after another."
+   },
+   "ja": {
+    "channel": "GNN・ロンドン支局",
+    "text": "匿名の連合情報当局者が、移動軌跡の分析書を流出させました。目標は軍事施設を狙っているのではなく、ソウル市内の特定の座標を順番に辿っています。"
+   },
+   "de": {
+    "channel": "GNN · Büro London",
+    "text": "Ein anonymer alliierter Geheimdienstmitarbeiter hat eine Analyse der Bewegungsspur durchgestochen. Das Ziel hat es nicht auf Militäranlagen abgesehen. Es fährt bestimmte Koordinaten in Seoul der Reihe nach ab."
+   }
+  }
+ },
+ {
+  "id": "c-news-pattern-leak-002",
+  "situation": "NEWS_PATTERN_LEAK",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "CBC · 단파 속보",
+    "text": "서울 시내 민간 드론 중계와 개인 방송이 전면 차단됐습니다. 아르고스의 이동 경로가 실시간으로 예측되자, 다음 경유지 주민들이 먼저 빠져나가고 있습니다."
+   },
+   "en": {
+    "channel": "CBC · Shortwave bulletin",
+    "text": "Civilian drone feeds and personal streams in Seoul are completely blocked. With ARGOS's route being predicted in real time, residents near the next waypoint are getting out first."
+   },
+   "ja": {
+    "channel": "CBC・短波速報",
+    "text": "ソウル市内の民間ドローン中継と個人配信は全面遮断されました。アルゴスの移動経路がリアルタイムで予測されると、次の経由地の住民が先に抜け出しています。"
+   },
+   "de": {
+    "channel": "CBC · Eilmeldung auf Kurzwelle",
+    "text": "Zivile Drohnenübertragungen und private Livestreams in Seoul sind vollständig gesperrt. Da die Route von ARGOS in Echtzeit vorhergesagt wird, fliehen die Anwohner am nächsten Wegpunkt zuerst."
+   }
+  }
+ },
+ {
+  "id": "c-news-un-split-001",
+  "situation": "NEWS_UN_SPLIT",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "GNN · 하와이 특파원",
+    "text": "UN 안보리 비공개 회의가 격돌 끝에 정회됐습니다. 고고도 EMP와 전술핵 투입을 주장하는 측과, 서울 도심 소멸을 거부하는 측이 정면으로 맞섰습니다."
+   },
+   "en": {
+    "channel": "GNN · Hawaii correspondent",
+    "text": "The closed session of the UN Security Council has been suspended after a bitter clash. Those pushing for a high-altitude EMP and tactical nuclear weapons stood head-on against those refusing to see central Seoul erased."
+   },
+   "ja": {
+    "channel": "GNN・ハワイ特派員",
+    "text": "国連安保理の非公開会合は激しい衝突の末、休会しました。高高度EMPと戦術核の投入を主張する側と、ソウル都心の消滅を拒む側が真っ向から対立しました。"
+   },
+   "de": {
+    "channel": "GNN · Korrespondent auf Hawaii",
+    "text": "Die geschlossene Sitzung des UN-Sicherheitsrats wurde nach heftigem Streit unterbrochen. Die Befürworter eines Höhen-EMP und taktischer Atomwaffen standen frontal gegen jene, die die Auslöschung der Seouler Innenstadt ablehnen."
+   }
+  }
+ },
+ {
+  "id": "c-news-un-split-002",
+  "situation": "NEWS_UN_SPLIT",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "프랑스24 · 비상 단파",
+    "text": "유럽 일부 참전국 지휘부에서 병력 철수론이 새어 나왔습니다. 손실만 쌓이고 저지 효과는 없다는 내부 평가서가 유출된 직후입니다."
+   },
+   "en": {
+    "channel": "FRANCE 24 · Emergency shortwave",
+    "text": "Talk of pulling troops out has leaked from the headquarters of some European participants, right after an internal assessment surfaced saying losses keep mounting with no effect on the target."
+   },
+   "ja": {
+    "channel": "フランス24・非常短波",
+    "text": "欧州の一部参戦国の指揮部から、兵力撤収論が漏れ出ました。損失ばかりが積み上がり阻止効果はないとする内部評価書が流出した直後です。"
+   },
+   "de": {
+    "channel": "FRANCE 24 · Notfunk auf Kurzwelle",
+    "text": "Aus den Stäben einiger europäischer Teilnehmerstaaten dringen Rufe nach einem Truppenabzug. Kurz zuvor war eine interne Bewertung durchgesickert: nur wachsende Verluste, keinerlei Wirkung."
+   }
+  }
+ },
+ {
+  "id": "c-news-search-rumor-001",
+  "situation": "NEWS_SEARCH_RUMOR",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "BBC 월드 · 단파 중계",
+    "text": "아르고스가 통신망과 위성 회선에 흘린 파편 로그 일부가 공개됐습니다. 군사 명령어가 아니라 영수증, 카페 주소, 옛 채팅 기록의 조회 요청이었습니다."
+   },
+   "en": {
+    "channel": "BBC WORLD · Shortwave relay",
+    "text": "Part of the fragment logs ARGOS spilled onto communication and satellite links has been released. They were not military commands. They were requests to look up receipts, café addresses and old chat history."
+   },
+   "ja": {
+    "channel": "BBCワールド・短波中継",
+    "text": "アルゴスが通信網と衛星回線に流した断片ログの一部が公開されました。軍事命令ではなく、領収書、カフェの住所、昔のチャット記録の照会要求でした。"
+   },
+   "de": {
+    "channel": "BBC WORLD · Kurzwellenübertragung",
+    "text": "Ein Teil der Protokollfragmente, die ARGOS in Funk- und Satellitenleitungen gestreut hat, wurde veröffentlicht. Es waren keine Militärbefehle, sondern Abfragen nach Kassenbons, Café-Adressen und alten Chatverläufen."
+   }
+  }
+ },
+ {
+  "id": "c-news-search-rumor-002",
+  "situation": "NEWS_SEARCH_RUMOR",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "NHK · 단파 비상방송",
+    "text": "서울 상공 감청반에서 기이한 보고가 올라왔습니다. 저 기계가 전 세계 연산 자원을 태워가며 누군가의 이름을 되찾으려 한다는 분석입니다."
+   },
+   "en": {
+    "channel": "NHK · Shortwave emergency broadcast",
+    "text": "A strange report has come in from signals intercept teams over Seoul. Their analysis is that the machine is burning the world's computing resources to get back someone's name."
+   },
+   "ja": {
+    "channel": "NHK・短波非常放送",
+    "text": "ソウル上空の傍受班から奇妙な報告が上がりました。あの機械は世界中の演算資源を燃やしながら、誰かの名前を取り戻そうとしているという分析です。"
+   },
+   "de": {
+    "channel": "NHK · Notsendung auf Kurzwelle",
+    "text": "Von den Funkaufklärern über Seoul kommt ein seltsamer Bericht. Demnach verheizt diese Maschine die Rechenleistung der ganzen Welt, um den Namen eines Menschen zurückzubekommen."
+   }
+  }
+ },
+ {
+  "id": "c-news-empty-seoul-001",
+  "situation": "NEWS_EMPTY_SEOUL",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "ARD · 심야 단파",
+    "text": "교전 개시 1시간을 넘겼지만 목표의 이동 속도는 1킬로미터도 줄지 않았습니다. 대피가 끝난 서울의 빈 도로를 거대한 전차 한 대가 혼자 돌고 있습니다."
+   },
+   "en": {
+    "channel": "ARD · Late-night shortwave",
+    "text": "It has been over an hour since the fighting began, and the target has not slowed by a single kilometer. On the empty roads of an evacuated Seoul, one giant tank is circling alone."
+   },
+   "ja": {
+    "channel": "ARD・深夜短波",
+    "text": "交戦開始から1時間を超えましたが、目標の移動速度は1キロも落ちていません。避難を終えたソウルの空の道路を、巨大な戦車がただ一両で回っています。"
+   },
+   "de": {
+    "channel": "ARD · Nachtsendung auf Kurzwelle",
+    "text": "Seit Beginn der Kämpfe ist mehr als eine Stunde vergangen, und das Ziel ist keinen Stundenkilometer langsamer geworden. Auf den leeren Straßen des geräumten Seoul kreist allein ein riesiger Panzer."
+   }
+  }
+ },
+ {
+  "id": "c-news-empty-seoul-002",
+  "situation": "NEWS_EMPTY_SEOUL",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "GNN · 군 통신망",
+    "text": "포성이 잦아든 구간에서도 궤도 소리는 멈추지 않습니다. 서울 통합작전본부는 지금 이 시각부로 저지 작전을 추적·관측 체제로 전환하는 방안을 논의 중입니다."
+   },
+   "en": {
+    "channel": "GNN · Military network",
+    "text": "Even where the gunfire has died down, the sound of tracks does not stop. As of now, Seoul Joint Operations is discussing switching from interdiction to tracking and observation."
+   },
+   "ja": {
+    "channel": "GNN・軍通信網",
+    "text": "砲声が静まった区域でも、履帯の音は止みません。ソウル統合作戦本部は現時刻をもって、阻止作戦を追跡・観測態勢へ切り替える案を協議中です。"
+   },
+   "de": {
+    "channel": "GNN · Militärnetz",
+    "text": "Selbst wo das Geschützfeuer verstummt ist, hören die Kettengeräusche nicht auf. Die Einsatzleitung Seoul berät ab sofort darüber, von Abwehr auf Verfolgung und Beobachtung umzustellen."
+   }
+  }
+ },
+ {
+  "id": "c-stage-halfway-001",
+  "situation": "STAGE_HALFWAY",
+  "genre": "unit",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "연합사령부 · 정보분석반",
+    "text": "여섯 번째 거점 통과 확인. 이동 궤적이 닫힌 고리를 그리고 있다. 무작위 난동이 아니라 지정 순회다."
+   },
+   "en": {
+    "channel": "ALLIED-HQ · Intelligence analysis cell",
+    "text": "Sixth waypoint passage confirmed. The track is drawing a closed loop. This is not random rampage. It is an assigned circuit."
+   },
+   "ja": {
+    "channel": "連合司令部・情報分析班",
+    "text": "6番目の拠点通過を確認。移動軌跡は閉じた環を描いている。無差別な暴走ではない。指定された巡回だ。"
+   },
+   "de": {
+    "channel": "ALLIED-HQ · Lageanalyse",
+    "text": "Durchfahrt am sechsten Punkt bestätigt. Die Spur zieht eine geschlossene Schleife. Das ist kein wahlloses Wüten, das ist eine festgelegte Runde."
+   }
+  }
+ },
+ {
+  "id": "c-stage-halfway-002",
+  "situation": "STAGE_HALFWAY",
+  "genre": "unit",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "미 국방부 · 합동참모본부",
+    "text": "경로가 원형으로 수렴한다. 서울 전역이 아니라 특정 생활 반경만 반복해서 훑는 패턴이다."
+   },
+   "en": {
+    "channel": "PENTAGON · Joint Chiefs of Staff",
+    "text": "The route is converging into a circle. It is not all of Seoul. The pattern sweeps only one particular neighborhood of daily life, over and over."
+   },
+   "ja": {
+    "channel": "米国防総省・統合参謀本部",
+    "text": "経路が円形に収束している。ソウル全域ではない。特定の生活圏だけを繰り返し辿るパターンだ。"
+   },
+   "de": {
+    "channel": "PENTAGON · Vereinigter Generalstab",
+    "text": "Die Route läuft auf einen Kreis hinaus. Nicht ganz Seoul. Das Muster streift immer wieder nur durch ein bestimmtes Wohnumfeld."
+   }
+  }
+ },
+ {
+  "id": "c-stage-final-leg-001",
+  "situation": "STAGE_FINAL_LEG",
+  "genre": "unit",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "수도방위사령부 · 작전처",
+    "text": "예측 경로와 실제 기동이 85퍼센트 일치했다. 남은 경유지 두 곳에 예비 기갑을 선제 배치한다."
+   },
+   "en": {
+    "channel": "KOR · Capital Defense Command, operations",
+    "text": "Predicted route and actual movement match at 85 percent. Deploy reserve armor ahead at the two remaining waypoints."
+   },
+   "ja": {
+    "channel": "首都防衛司令部・作戦処",
+    "text": "予測経路と実際の機動が85パーセント一致した。残る経由地2か所に予備機甲を先行配置する。"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadt-Verteidigungskommando, Operationsabteilung",
+    "text": "Vorhergesagte Route und tatsächliche Bewegung stimmen zu 85 Prozent überein. Reservepanzer vorab an die zwei verbleibenden Wegpunkte."
+   }
+  }
+ },
+ {
+  "id": "c-stage-final-leg-002",
+  "situation": "STAGE_FINAL_LEG",
+  "genre": "unit",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "연합사령부 · 서울 통합작전본부",
+    "text": "다음 좌표가 특정됐다. 민간인 대피는 끝났으니 남은 길목에 화력을 전부 몰아라."
+   },
+   "en": {
+    "channel": "ALLIED-HQ · Seoul Joint Operations",
+    "text": "The next coordinates are fixed. Civilian evacuation is complete, so pour every gun onto the remaining chokepoints."
+   },
+   "ja": {
+    "channel": "連合司令部・ソウル統合作戦本部",
+    "text": "次の座標が特定された。民間人の避難は終わった。残る要路に火力をすべて叩き込め。"
+   },
+   "de": {
+    "channel": "ALLIED-HQ · Gemeinsame Einsatzleitung Seoul",
+    "text": "Die nächsten Koordinaten stehen fest. Die Zivilisten sind evakuiert. Alles Feuer auf die verbliebenen Engstellen."
+   }
+  }
+ },
+ {
+  "id": "c-stage-endurance-001",
+  "situation": "STAGE_ENDURANCE",
+  "genre": "unit",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "미 국방부 · DARPA 현장반",
+    "text": "주행거리 25킬로미터 돌파. 열 배출 0, 연료 소모 징후 0. 동력 고갈을 기다리자는 작전안은 지금부로 폐기한다."
+   },
+   "en": {
+    "channel": "PENTAGON · DARPA field team",
+    "text": "25 kilometers driven. Zero heat emission, zero sign of fuel consumption. The plan to wait out its power supply is scrapped as of now."
+   },
+   "ja": {
+    "channel": "米国防総省・DARPA現地班",
+    "text": "走行距離25キロ突破。排熱0、燃料消費の兆候0。動力切れを待つ作戦案は現時刻をもって破棄する。"
+   },
+   "de": {
+    "channel": "PENTAGON · DARPA-Feldteam",
+    "text": "25 Kilometer Fahrstrecke überschritten. Wärmeabgabe null, Anzeichen für Treibstoffverbrauch null. Der Plan, auf Energiemangel zu warten, ist ab sofort verworfen."
+   }
+  }
+ },
+ {
+  "id": "c-stage-endurance-002",
+  "situation": "STAGE_ENDURANCE",
+  "genre": "unit",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "독일 · 연방군 기술관측반",
+    "text": "연속 기동과 피격에도 출력 저하가 없다. 내부 동력원이 우리가 아는 내연기관이나 배터리가 아니다."
+   },
+   "en": {
+    "channel": "GER · Bundeswehr technical observers",
+    "text": "No loss of power despite nonstop movement and hits. Whatever drives it inside is no combustion engine or battery we know."
+   },
+   "ja": {
+    "channel": "ドイツ・連邦軍技術観測班",
+    "text": "連続機動と被弾でも出力低下がない。内部の動力源は、我々の知る内燃機関でも電池でもない。"
+   },
+   "de": {
+    "channel": "GER · Technische Beobachter der Bundeswehr",
+    "text": "Trotz Dauerfahrt und Treffern kein Leistungsabfall. Der Antrieb im Inneren ist weder ein Verbrennungsmotor noch eine Batterie, wie wir sie kennen."
+   }
+  }
+ },
+ {
+  "id": "c-stage-attrition-001",
+  "situation": "STAGE_ATTRITION",
+  "genre": "unit",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "연합사령부 · 서울 통합작전본부",
+    "text": "1·2차 저지선 기갑 전력 대부분 소실. 현재 화력 투입 대비 저지 효율 0퍼센트."
+   },
+   "en": {
+    "channel": "ALLIED-HQ · Seoul Joint Operations",
+    "text": "Most armor on the first and second blocking lines is lost. Current interdiction efficiency against fires committed is 0 percent."
+   },
+   "ja": {
+    "channel": "連合司令部・ソウル統合作戦本部",
+    "text": "第1次・第2次阻止線の機甲戦力は大半が喪失。現在、火力投入に対する阻止効率は0パーセント。"
+   },
+   "de": {
+    "channel": "ALLIED-HQ · Gemeinsame Einsatzleitung Seoul",
+    "text": "Die Panzerkräfte der ersten und zweiten Sperrlinie sind größtenteils verloren. Derzeitige Abwehrwirkung im Verhältnis zum eingesetzten Feuer: 0 Prozent."
+   }
+  }
+ },
+ {
+  "id": "c-stage-attrition-002",
+  "situation": "STAGE_ATTRITION",
+  "genre": "unit",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "GNN · 하와이 특파원",
+    "text": "서울 투입 8개국 연합 전력의 손실이 개전 1시간 만에 예상치를 넘겼습니다. 각국 예비대 차출이 시작됐습니다."
+   },
+   "en": {
+    "channel": "GNN · Hawaii correspondent",
+    "text": "Losses among the eight-nation force committed to Seoul have passed estimates just one hour into the war. Each country has begun drawing on its reserves."
+   },
+   "ja": {
+    "channel": "GNN・ハワイ特派員",
+    "text": "ソウルに投入された8か国連合戦力の損失は、開戦からわずか1時間で想定を超えました。各国は予備隊の抽出を始めています。"
+   },
+   "de": {
+    "channel": "GNN · Korrespondent auf Hawaii",
+    "text": "Die Verluste der in Seoul eingesetzten Streitkräfte aus acht Nationen haben schon eine Stunde nach Kriegsbeginn alle Schätzungen übertroffen. Die Länder ziehen nun ihre Reserven heran."
+   }
+  }
+ },
+ {
+  "id": "c-stage-loop-deep-001",
+  "situation": "STAGE_LOOP_DEEP",
+  "genre": "unit",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "수도방위사령부",
+    "text": "또 같은 골목이다. 아까 지나간 차선, 아까 멈춘 카페 앞에 똑같이 섰다. 끝이 안 보인다."
+   },
+   "en": {
+    "channel": "KOR · Capital Defense Command",
+    "text": "The same alley again. The lane it passed before, the café it stopped at before, it has halted there exactly. There is no end in sight."
+   },
+   "ja": {
+    "channel": "首都防衛司令部",
+    "text": "また同じ路地だ。さっき通った車線、さっき止まったカフェの前に同じように停まった。終わりが見えない。"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadt-Verteidigungskommando",
+    "text": "Wieder dieselbe Gasse. Dieselbe Spur wie vorhin, es steht genau vor dem Café, an dem es schon gehalten hat. Kein Ende in Sicht."
+   }
+  }
+ },
+ {
+  "id": "c-stage-loop-deep-002",
+  "situation": "STAGE_LOOP_DEEP",
+  "genre": "unit",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "미 국방부 · 백악관 상황실 암호통신",
+    "text": "세 번째 순회 진입 확인. 아르고스의 언어 모듈이 붕괴 중인데도 궤도는 멈추지 않는다."
+   },
+   "en": {
+    "channel": "PENTAGON · White House Situation Room, encrypted",
+    "text": "Entry into the third circuit confirmed. The tracks do not stop even as ARGOS's language module is collapsing."
+   },
+   "ja": {
+    "channel": "米国防総省・ホワイトハウス状況室 暗号通信",
+    "text": "3周目の巡回進入を確認。アルゴスの言語モジュールが崩壊しつつあるのに、履帯は止まらない。"
+   },
+   "de": {
+    "channel": "PENTAGON · Lagezentrum des Weißen Hauses, verschlüsselt",
+    "text": "Beginn der dritten Runde bestätigt. Obwohl das Sprachmodul von ARGOS zusammenbricht, bleiben die Ketten nicht stehen."
+   }
+  }
+ },
+ {
+  "id": "c-first-engagement-007",
+  "situation": "FIRST_ENGAGEMENT",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "USA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "미국 · 제2보병사단",
+    "text": "제길, 더럽게 크군. 멈출 생각을 안 한다."
+   },
+   "en": {
+    "channel": "USA · 2nd Infantry Division",
+    "text": "Damn, that thing's huge. It's got no intention of stopping."
+   },
+   "ja": {
+    "channel": "米国・第2歩兵師団",
+    "text": "くそ、とんでもなくでかい。止まる気がまるでない。"
+   },
+   "de": {
+    "channel": "USA · 2. Infanteriedivision",
+    "text": "Verdammt, ist das Ding riesig. Denkt gar nicht ans Anhalten."
+   }
+  }
+ },
+ {
+  "id": "c-first-engagement-008",
+  "situation": "FIRST_ENGAGEMENT",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "10식 3문 동시 직격. 연기 걷혔는데 그대로 밀고 온다."
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Three Type 10s, simultaneous direct hits. Smoke's cleared and it's still coming."
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "10式3両、同時直撃。煙が晴れてもそのまま押してくる。"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Drei Typ 10, gleichzeitige Volltreffer. Rauch weg, und es kommt einfach weiter."
+   }
+  }
+ },
+ {
+  "id": "c-first-engagement-009",
+  "situation": "FIRST_ENGAGEMENT",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "차체 크기 오측 아니다. 4차선 도로를 혼자 다 채우고 들어온다."
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Hull size is no misreading. It's filling a four-lane road on its own."
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "車体サイズの誤測ではない。4車線道路を1両で埋め尽くして進入してくる。"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Rumpfgröße ist kein Messfehler. Es füllt allein eine vierspurige Straße aus."
+   }
+  }
+ },
+ {
+  "id": "c-first-engagement-010",
+  "situation": "FIRST_ENGAGEMENT",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 중기갑여단",
+    "text": "99A식 초탄 명중. 반격도 안 하고 속도만 유지한다."
+   },
+   "en": {
+    "channel": "CHN · Heavy armored brigade",
+    "text": "Type 99A first round hit. No return fire, just holding its speed."
+   },
+   "ja": {
+    "channel": "中国・重機甲旅団",
+    "text": "99A式、初弾命中。反撃もせず速度だけ維持している。"
+   },
+   "de": {
+    "channel": "CHN · Schwere Panzerbrigade",
+    "text": "Typ 99A, erster Schuss trifft. Kein Gegenfeuer, hält nur das Tempo."
+   }
+  }
+ },
+ {
+  "id": "c-first-engagement-011",
+  "situation": "FIRST_ENGAGEMENT",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 연합관측반",
+    "text": "제압 사격 전부 무시. 목표는 아군을 장애물로만 취급한다."
+   },
+   "en": {
+    "channel": "CHN · Allied observers",
+    "text": "Ignoring all suppressive fire. Target treats our forces as nothing but obstacles."
+   },
+   "ja": {
+    "channel": "中国・連合観測班",
+    "text": "制圧射撃はすべて無視。目標は味方を障害物としか扱っていない。"
+   },
+   "de": {
+    "channel": "CHN · Verbündete Beobachter",
+    "text": "Ignoriert jedes Sperrfeuer. Das Ziel behandelt unsere Kräfte nur als Hindernisse."
+   }
+  }
+ },
+ {
+  "id": "c-first-engagement-012",
+  "situation": "FIRST_ENGAGEMENT",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "챌린저 2 선두 소대 교전 개시. 120밀리가 모래알처럼 튕겨 나간다."
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "Challenger 2 lead troop engaging. 120 mil is bouncing off like grains of sand."
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "チャレンジャー2の先頭小隊、交戦開始。120ミリが砂粒みたいに弾かれる。"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Spitzenzug Challenger 2 im Gefecht. 120er prallt ab wie Sandkörner."
+   }
+  }
+ },
+ {
+  "id": "c-first-engagement-013",
+  "situation": "FIRST_ENGAGEMENT",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "르클레르 사격 중지 요청? 안 쏘면 그냥 밟고 지나간다, 계속 쏴!"
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Leclercs requesting cease-fire? Stop shooting and it just rolls over us, keep firing!"
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "ルクレールから射撃中止要請? 撃たなきゃそのまま踏み潰される、撃ち続けろ!"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Leclerc bittet um Feuer einstellen? Ohne Feuer überrollt es uns einfach, weiterschießen!"
+   }
+  }
+ },
+ {
+  "id": "c-first-engagement-014",
+  "situation": "FIRST_ENGAGEMENT",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 기갑대대",
+    "text": "궤도 높이만 우리 포탑보다 높아. 이딴 걸 잡으라고 보낸 놈들 다 여기 데려와."
+   },
+   "en": {
+    "channel": "RUS · Armored battalion",
+    "text": "Its tracks alone are taller than our turrets. Bring whoever sent us to stop this thing right here."
+   },
+   "ja": {
+    "channel": "ロシア・機甲大隊",
+    "text": "履帯の高さだけでうちの砲塔より上だ。こんなのを仕留めろと送り込んだ奴らを全員ここへ連れてこい。"
+   },
+   "de": {
+    "channel": "RUS · Panzerbataillon",
+    "text": "Allein die Ketten sind höher als unser Turm. Holt jeden her, der uns geschickt hat, so was zu knacken."
+   }
+  }
+ },
+ {
+  "id": "c-main-gun-elevate-008",
+  "situation": "MAIN_GUN_ELEVATE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도군단",
+    "text": "3연장 주포가 위로 들린다! 고층부 아냐, 사거리 전원 산개!"
+   },
+   "en": {
+    "channel": "KOR · Capital Corps",
+    "text": "Triple main guns coming up! Not the upper floors, everyone in range scatter!"
+   },
+   "ja": {
+    "channel": "韓国・首都軍団",
+    "text": "三連装主砲が上がる! 高層部じゃない、射程内は全員散開!"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadtkorps",
+    "text": "Drillingsgeschütz geht hoch! Nicht die oberen Stockwerke, alle in Reichweite ausschwärmen!"
+   }
+  }
+ },
+ {
+  "id": "c-main-gun-elevate-009",
+  "situation": "MAIN_GUN_ELEVATE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도군단",
+    "text": "포신 세 문이 동시에 올라간다. 앞쪽 차선 전부 비워!"
+   },
+   "en": {
+    "channel": "KOR · Capital Corps",
+    "text": "All three barrels rising together. Clear every lane up front!"
+   },
+   "ja": {
+    "channel": "韓国・首都軍団",
+    "text": "砲身3本が同時に上がる。前方の車線は全部空けろ!"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadtkorps",
+    "text": "Alle drei Rohre gehen gleichzeitig hoch. Alle Spuren vorn räumen!"
+   }
+  }
+ },
+ {
+  "id": "c-main-gun-elevate-010",
+  "situation": "MAIN_GUN_ELEVATE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "주포 앙각 상승 확인! 10식 소대 좌우로 갈라져—"
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Main gun elevation rising, confirmed! Type 10 platoon, split left and right—"
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "主砲の仰角上昇を確認! 10式小隊、左右に分かれろ—"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Rohrerhöhung der Hauptwaffe bestätigt! Typ-10-Zug, links und rechts auseinander—"
+   }
+  }
+ },
+ {
+  "id": "c-main-gun-elevate-011",
+  "situation": "MAIN_GUN_ELEVATE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "포신 움직임이 멎었다. 곧 쏜다, 숙여—"
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Barrels have stopped moving. It's about to fire, get down—"
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "砲身の動きが止まった。撃ってくるぞ、伏せろ—"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Die Rohre stehen still. Gleich schießt es, runter—"
+   }
+  }
+ },
+ {
+  "id": "c-main-gun-elevate-012",
+  "situation": "MAIN_GUN_ELEVATE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "3연장 포탑이 하늘 쪽으로 들린다. 전술 사각 밖이야, 대피해—"
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "Triple turret lifting skyward. It's outside any tactical arc, take cover—"
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "三連装砲塔が空へ持ち上がる。戦術射角の外だ、退避—"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Der Drillingsturm hebt sich gen Himmel. Außerhalb jedes taktischen Winkels, in Deckung—"
+   }
+  }
+ },
+ {
+  "id": "c-main-gun-elevate-013",
+  "situation": "MAIN_GUN_ELEVATE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "주포 앙각 급상승! 정면 보병·차량 전부 건물 뒤로 빠져—"
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Main gun elevating fast! All infantry and vehicles in front, get behind buildings—"
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "主砲の仰角が急上昇! 正面の歩兵・車両は全員建物の陰へ—"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Hauptwaffe geht steil hoch! Infanterie und Fahrzeuge vorn, alle hinter die Häuser—"
+   }
+  }
+ },
+ {
+  "id": "c-main-gun-elevate-014",
+  "situation": "MAIN_GUN_ELEVATE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 중기갑여단",
+    "text": "3연장 주포 고정 직전. 발사 후폭풍 반경 이탈—"
+   },
+   "en": {
+    "channel": "CHN · Heavy armored brigade",
+    "text": "Triple main guns about to lock. Get out of the backblast radius—"
+   },
+   "ja": {
+    "channel": "中国・重機甲旅団",
+    "text": "三連装主砲、固定直前。発射の爆風圏から離脱—"
+   },
+   "de": {
+    "channel": "CHN · Schwere Panzerbrigade",
+    "text": "Drillingsgeschütz kurz vor dem Arretieren. Raus aus dem Druckwellenradius—"
+   }
+  }
+ },
+ {
+  "id": "c-main-gun-elevate-015",
+  "situation": "MAIN_GUN_ELEVATE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 기갑대대",
+    "text": "포신 세 개가 한꺼번에 들렸다! 뭉쳐 있으면 한 방에 끝난다, 흩어져—"
+   },
+   "en": {
+    "channel": "RUS · Armored battalion",
+    "text": "All three barrels came up at once! Bunch up and one shot ends us, spread out—"
+   },
+   "ja": {
+    "channel": "ロシア・機甲大隊",
+    "text": "砲身3本が一斉に上がった! 固まっていたら一発で終わりだ、散れ—"
+   },
+   "de": {
+    "channel": "RUS · Panzerbataillon",
+    "text": "Alle drei Rohre auf einmal oben! Wer zusammensteht, ist mit einem Schuss erledigt, auseinander—"
+   }
+  }
+ },
+ {
+  "id": "c-tank-crush-007",
+  "situation": "TANK_CRUSH",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "10식 2호차 후진 불가! 저 궤도가 차체 위로 올라—"
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Number 2 Type 10 can't reverse! Those tracks are climbing onto the hull—"
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "10式2号車、後進不能! あの履帯が車体に乗り上げ—"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Typ 10, Wagen 2, kann nicht zurück! Die Ketten steigen auf den Rumpf—"
+   }
+  }
+ },
+ {
+  "id": "c-tank-crush-008",
+  "situation": "TANK_CRUSH",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "포도 안 쏘고 아군 전차를 그냥 밟고 넘어갔다!"
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Never fired a shot, just rolled right over our tank!"
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "砲も撃たず、味方戦車をそのまま踏み越えていった!"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Hat nicht mal geschossen, ist einfach über unseren Panzer weggerollt!"
+   }
+  }
+ },
+ {
+  "id": "c-tank-crush-009",
+  "situation": "TANK_CRUSH",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 중기갑여단",
+    "text": "99A식 3호차 엔진 정지! 빠져나올 틈 없어, 위에서 짓누르—"
+   },
+   "en": {
+    "channel": "CHN · Heavy armored brigade",
+    "text": "Type 99A number 3, engine dead! No time to get out, it's crushing from above—"
+   },
+   "ja": {
+    "channel": "中国・重機甲旅団",
+    "text": "99A式3号車、エンジン停止! 抜け出す間がない、上から押し潰—"
+   },
+   "de": {
+    "channel": "CHN · Schwere Panzerbrigade",
+    "text": "Typ 99A, Wagen 3, Motor aus! Keine Zeit auszusteigen, es drückt von oben—"
+   }
+  }
+ },
+ {
+  "id": "c-tank-crush-010",
+  "situation": "TANK_CRUSH",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 연합관측반",
+    "text": "아군 주력 전차 궤도 아래 소실. 목표 감속 없음."
+   },
+   "en": {
+    "channel": "CHN · Allied observers",
+    "text": "Friendly main battle tank lost under its tracks. No deceleration from target."
+   },
+   "ja": {
+    "channel": "中国・連合観測班",
+    "text": "味方主力戦車、履帯下で喪失。目標に減速なし。"
+   },
+   "de": {
+    "channel": "CHN · Verbündete Beobachter",
+    "text": "Eigener Kampfpanzer unter den Ketten verloren. Ziel wird nicht langsamer."
+   }
+  }
+ },
+ {
+  "id": "c-tank-crush-011",
+  "situation": "TANK_CRUSH",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "조종수 후진! 기어 안 먹히면 뛰어내려— 아, 해치가 안 열—"
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "Driver, reverse! If the gears won't catch, bail out! Ah, the hatch won't op—"
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "操縦手、後進! ギアが入らなきゃ飛び降りろ— ああ、ハッチが開か—"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Fahrer, zurück! Wenn der Gang nicht greift, raus! Ah, die Luke geht nicht au—"
+   }
+  }
+ },
+ {
+  "id": "c-tank-crush-012",
+  "situation": "TANK_CRUSH",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "르클레르 1호차 회피 실패. 차체가 종이처럼 접히—"
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Leclerc number 1 failed to evade. Hull is folding like paper—"
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "ルクレール1号車、回避失敗。車体が紙みたいに折れ—"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Leclerc 1, Ausweichen gescheitert. Rumpf faltet sich wie Papier—"
+   }
+  }
+ },
+ {
+  "id": "c-tank-crush-013",
+  "situation": "TANK_CRUSH",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "USA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "미국 · 기갑중대",
+    "text": "M1A2가 깔렸다! 70톤짜리를 그냥 과속방지턱처럼 밟고 지나가—"
+   },
+   "en": {
+    "channel": "USA · Armored company",
+    "text": "M1A2 is under it! Rolling over 70 tons like it's a speed bump—"
+   },
+   "ja": {
+    "channel": "米国・機甲中隊",
+    "text": "M1A2が下敷きだ! 70トンをただの減速帯みたいに踏み越えて—"
+   },
+   "de": {
+    "channel": "USA · Panzerkompanie",
+    "text": "M1A2 liegt drunter! Fährt über 70 Tonnen wie über eine Bodenschwelle—"
+   }
+  }
+ },
+ {
+  "id": "c-tank-crush-014",
+  "situation": "TANK_CRUSH",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GER"
+  ],
+  "text": {
+   "ko": {
+    "channel": "독일 · 연방군 파견대",
+    "text": "레오파르트 2호차 신호 두절. 궤도에 그대로 뭉개졌다."
+   },
+   "en": {
+    "channel": "GER · Bundeswehr detachment",
+    "text": "Lost signal from Leopard number 2. Flattened right there under the tracks."
+   },
+   "ja": {
+    "channel": "ドイツ・連邦軍派遣隊",
+    "text": "レオパルト2号車、信号途絶。履帯でそのまま潰された。"
+   },
+   "de": {
+    "channel": "GER · Einsatzkontingent der Bundeswehr",
+    "text": "Leopard 2 ohne Signal. Unter den Ketten einfach plattgewalzt."
+   }
+  }
+ },
+ {
+  "id": "c-building-collapse-008",
+  "situation": "BUILDING_COLLAPSE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도군단",
+    "text": "대로 옆 상가를 그대로 뚫고 나왔다. 먼지 때문에 전방 시야 제로!"
+   },
+   "en": {
+    "channel": "KOR · Capital Corps",
+    "text": "Burst straight through the shops along the avenue. Zero forward visibility from the dust!"
+   },
+   "ja": {
+    "channel": "韓国・首都軍団",
+    "text": "大通り沿いの商店をそのままぶち抜いて出てきた。粉塵で前方視界ゼロ!"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadtkorps",
+    "text": "Ist glatt durch die Läden an der Hauptstraße gebrochen. Staub, Sicht nach vorn null!"
+   }
+  }
+ },
+ {
+  "id": "c-building-collapse-009",
+  "situation": "BUILDING_COLLAPSE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "우회할 기색이 없다. 길 막힌 건물을 정면으로 밀어 버린다."
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "No sign of going around. It shoves the building blocking the road head-on."
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "迂回する気配がない。道を塞ぐ建物を正面から押し倒してくる。"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Keine Anstalten auszuweichen. Schiebt das Haus im Weg frontal beiseite."
+   }
+  }
+ },
+ {
+  "id": "c-building-collapse-010",
+  "situation": "BUILDING_COLLAPSE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "붕괴 잔해가 후방 도로를 막았다. 퇴로 확보 불가."
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Collapse rubble blocked the road behind us. No way to secure a withdrawal."
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "崩落した瓦礫が後方の道路を塞いだ。退路の確保は不可能。"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Trümmer haben die Straße hinter uns versperrt. Rückzugsweg nicht zu sichern."
+   }
+  }
+ },
+ {
+  "id": "c-building-collapse-011",
+  "situation": "BUILDING_COLLAPSE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 극동파견소대",
+    "text": "콘크리트 덩어리가 포탑에 떨어지는데 속도 하나 안 줄여."
+   },
+   "en": {
+    "channel": "RUS · Far East detachment",
+    "text": "Chunks of concrete are falling on its turret and it doesn't slow one bit."
+   },
+   "ja": {
+    "channel": "ロシア・極東派遣小隊",
+    "text": "コンクリートの塊が砲塔に落ちても、速度がまるで落ちない。"
+   },
+   "de": {
+    "channel": "RUS · Fernost-Zug",
+    "text": "Betonbrocken fallen auf den Turm, und es wird kein bisschen langsamer."
+   }
+  }
+ },
+ {
+  "id": "c-building-collapse-012",
+  "situation": "BUILDING_COLLAPSE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 기갑대대",
+    "text": "빌딩 한 채가 통째로 주저앉았다. 먼지 속에서 차체 윤곽만 보인다."
+   },
+   "en": {
+    "channel": "RUS · Armored battalion",
+    "text": "A whole building just came down. All I see in the dust is the outline of the hull."
+   },
+   "ja": {
+    "channel": "ロシア・機甲大隊",
+    "text": "ビル1棟が丸ごと崩れ落ちた。粉塵の中に車体の輪郭だけが見える。"
+   },
+   "de": {
+    "channel": "RUS · Panzerbataillon",
+    "text": "Ein ganzes Gebäude ist in sich zusammengesackt. Im Staub nur noch der Umriss des Rumpfs."
+   }
+  }
+ },
+ {
+  "id": "c-building-collapse-013",
+  "situation": "BUILDING_COLLAPSE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "골목 폭이 안 나오니까 양쪽 건물 벽을 뜯어내며 들어온다."
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "Alley's too narrow, so it's coming in tearing the walls off both sides."
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "路地の幅が足りないから、両側の建物の壁を削ぎ取りながら入ってくる。"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Die Gasse ist zu eng, also reißt es beim Reinfahren beide Hauswände ab."
+   }
+  }
+ },
+ {
+  "id": "c-building-collapse-014",
+  "situation": "BUILDING_COLLAPSE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "관측소 있던 빌딩이 무너졌다! 옥상 반원 응답하라—"
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "The building with our observation post is down! Rooftop section, respond—"
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "観測所のあったビルが崩れた! 屋上班、応答せよ—"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Das Gebäude mit unserem Beobachtungsposten ist eingestürzt! Dachtrupp, antworten—"
+   }
+  }
+ },
+ {
+  "id": "c-building-collapse-015",
+  "situation": "BUILDING_COLLAPSE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "잔해가 차선을 완전히 덮었다. 아군 장갑차 기동 차단."
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Rubble has covered the lanes completely. Friendly armored vehicles can't move."
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "瓦礫が車線を完全に覆った。味方装甲車の機動は遮断。"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Trümmer bedecken alle Spuren. Eigene Schützenpanzer kommen nicht durch."
+   }
+  }
+ },
+ {
+  "id": "c-building-collapse-016",
+  "situation": "BUILDING_COLLAPSE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "목표는 도로를 타지 않는다. 직선상에 있으면 그냥 부수고 간다."
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Target doesn't follow roads. If you're in a straight line with it, it just smashes through."
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "目標は道路を使わない。直線上にあれば、そのまま壊して進む。"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Ziel hält sich an keine Straßen. Was auf gerader Linie steht, wird einfach niedergewalzt."
+   }
+  }
+ },
+ {
+  "id": "c-air-strike-incoming-001",
+  "situation": "AIR_STRIKE_INCOMING",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 공군 · 중앙방공통제소",
+    "text": "KF-21 편대 강하 개시. 지상 아군 전부 500미터 후퇴."
+   },
+   "en": {
+    "channel": "KOR Air Force · Master Control and Reporting Center",
+    "text": "KF-21 flight beginning its dive. All friendly ground units fall back 500 meters."
+   },
+   "ja": {
+    "channel": "韓国空軍・中央防空管制所",
+    "text": "KF-21編隊、降下開始。地上の味方は全員500メートル後退。"
+   },
+   "de": {
+    "channel": "KOR Luftwaffe · Zentrale Luftverteidigungsleitstelle",
+    "text": "KF-21-Rotte beginnt den Sturzflug. Alle eigenen Bodentruppen 500 Meter zurück."
+   }
+  }
+ },
+ {
+  "id": "c-air-strike-incoming-002",
+  "situation": "AIR_STRIKE_INCOMING",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "USA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "미 공군 · 오산 전술항공관제",
+    "text": "랩터 2기 진입, 공대지 무장 투하 5초 전. 머리 숙여."
+   },
+   "en": {
+    "channel": "USAF · Osan tactical air control",
+    "text": "Two Raptors inbound, air-to-ground release in five seconds. Heads down."
+   },
+   "ja": {
+    "channel": "米空軍・烏山戦術航空管制",
+    "text": "ラプター2機進入、空対地兵装投下5秒前。頭を下げろ。"
+   },
+   "de": {
+    "channel": "USAF · Taktische Luftleitung Osan",
+    "text": "Zwei Raptor im Anflug, Abwurf in fünf Sekunden. Köpfe runter."
+   }
+  }
+ },
+ {
+  "id": "c-air-strike-incoming-003",
+  "situation": "AIR_STRIKE_INCOMING",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 항공자위대 · 파견편대",
+    "text": "F-2 편대 저공 진입. 목표 상공 시계 확보 완료."
+   },
+   "en": {
+    "channel": "JASDF · Expeditionary flight",
+    "text": "F-2 flight entering low. Visual on the airspace over the target secured."
+   },
+   "ja": {
+    "channel": "航空自衛隊・派遣編隊",
+    "text": "F-2編隊、低空進入。目標上空の視界確保完了。"
+   },
+   "de": {
+    "channel": "JASDF · Entsandte Rotte",
+    "text": "F-2-Rotte im Tiefflug. Sicht über dem Ziel hergestellt."
+   }
+  }
+ },
+ {
+  "id": "c-air-strike-incoming-004",
+  "situation": "AIR_STRIKE_INCOMING",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 연합항공관제",
+    "text": "J-20 편대 진입. 지상군 사격 일시 중지, 상공 비워라."
+   },
+   "en": {
+    "channel": "CHN · Allied air control",
+    "text": "J-20 flight entering. Ground forces hold fire, clear the airspace."
+   },
+   "ja": {
+    "channel": "中国・連合航空管制",
+    "text": "J-20編隊進入。地上部隊は射撃一時中止、上空を空けろ。"
+   },
+   "de": {
+    "channel": "CHN · Verbündete Luftleitung",
+    "text": "J-20-Rotte im Anflug. Bodentruppen Feuer vorübergehend einstellen, Luftraum freimachen."
+   }
+  }
+ },
+ {
+  "id": "c-air-strike-incoming-005",
+  "situation": "AIR_STRIKE_INCOMING",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 전술항공파견대",
+    "text": "Su-57 2기 강하한다. 폭탄창 개방, 지상군 엄폐."
+   },
+   "en": {
+    "channel": "RUS · Tactical air detachment",
+    "text": "Two Su-57s diving. Weapon bays open, ground forces take cover."
+   },
+   "ja": {
+    "channel": "ロシア・戦術航空派遣隊",
+    "text": "Su-57が2機、降下する。爆弾倉開放、地上部隊は掩蔽しろ。"
+   },
+   "de": {
+    "channel": "RUS · Taktisches Fliegerkontingent",
+    "text": "Zwei Su-57 gehen in den Sturzflug. Bombenschächte offen, Bodentruppen in Deckung."
+   }
+  }
+ },
+ {
+  "id": "c-air-strike-incoming-006",
+  "situation": "AIR_STRIKE_INCOMING",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 공군 · 원정편대",
+    "text": "타이푼 편대 공격 코스로 진입. 목표 상공 대공 화망 주의."
+   },
+   "en": {
+    "channel": "RAF · Expeditionary flight",
+    "text": "Typhoon flight rolling into the attack run. Watch for air-defense fire over the target."
+   },
+   "ja": {
+    "channel": "英空軍・遠征編隊",
+    "text": "タイフーン編隊、攻撃コースに進入。目標上空の対空弾幕に注意。"
+   },
+   "de": {
+    "channel": "RAF · Expeditionsrotte",
+    "text": "Typhoon-Rotte geht auf Angriffskurs. Auf Flakfeuer über dem Ziel achten."
+   }
+  }
+ },
+ {
+  "id": "c-air-strike-incoming-007",
+  "situation": "AIR_STRIKE_INCOMING",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 공군 · 원정편대",
+    "text": "라팔 2기 저고도 통과 예정. 정밀유도탄 투하한다."
+   },
+   "en": {
+    "channel": "French Air Force · Expeditionary flight",
+    "text": "Two Rafales making a low pass. Dropping precision-guided munitions."
+   },
+   "ja": {
+    "channel": "フランス空軍・遠征編隊",
+    "text": "ラファール2機、低高度で通過予定。精密誘導弾を投下する。"
+   },
+   "de": {
+    "channel": "Französische Luftwaffe · Expeditionsrotte",
+    "text": "Zwei Rafale mit Tiefüberflug. Präzisionsbomben werden abgeworfen."
+   }
+  }
+ },
+ {
+  "id": "c-air-strike-incoming-008",
+  "situation": "AIR_STRIKE_INCOMING",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GER"
+  ],
+  "text": {
+   "ko": {
+    "channel": "독일 공군 · 전술항공반",
+    "text": "토네이도 편대 초저공 진입. 3초 뒤 대로 상공 통과."
+   },
+   "en": {
+    "channel": "Luftwaffe · Tactical air section",
+    "text": "Tornado flight coming in on the deck. Passing over the avenue in three seconds."
+   },
+   "ja": {
+    "channel": "ドイツ空軍・戦術航空班",
+    "text": "トーネード編隊、超低空進入。3秒後に大通り上空を通過。"
+   },
+   "de": {
+    "channel": "Luftwaffe · Taktische Fliegergruppe",
+    "text": "Tornado-Rotte im extremen Tiefflug. In drei Sekunden über der Hauptstraße."
+   }
+  }
+ },
+ {
+  "id": "c-air-kill-001",
+  "situation": "AIR_KILL",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 공군 · 중앙방공통제소",
+    "text": "맞았다. 긴급탈… 아니, 피난민이 보인다. 탈출 불가."
+   },
+   "en": {
+    "channel": "KOR Air Force · Master Control and Reporting Center",
+    "text": "We're hit. Ejec— no, I see refugees. Can't bail out."
+   },
+   "ja": {
+    "channel": "韓国空軍・中央防空管制所",
+    "text": "被弾した。緊急脱し… いや、避難民が見える。脱出不可。"
+   },
+   "de": {
+    "channel": "KOR Luftwaffe · Zentrale Luftverteidigungsleitstelle",
+    "text": "Getroffen. Notausst… nein, da sind Flüchtlinge. Ausstieg unmöglich."
+   }
+  }
+ },
+ {
+  "id": "c-air-kill-002",
+  "situation": "AIR_KILL",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "USA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "미 공군 · 오산 전술항공관제",
+    "text": "랩터 2번기 피격! 주포로 전투기를 땄어?! 기체 공중분해—"
+   },
+   "en": {
+    "channel": "USAF · Osan tactical air control",
+    "text": "Raptor 2 is hit! It took down a fighter with its main gun?! Aircraft breaking apart—"
+   },
+   "ja": {
+    "channel": "米空軍・烏山戦術航空管制",
+    "text": "ラプター2番機被弾! 主砲で戦闘機を落としたのか?! 機体が空中分解—"
+   },
+   "de": {
+    "channel": "USAF · Taktische Luftleitung Osan",
+    "text": "Raptor 2 getroffen! Holt der einen Jet mit dem Geschütz runter?! Maschine zerbricht in der Luft—"
+   }
+  }
+ },
+ {
+  "id": "c-air-kill-003",
+  "situation": "AIR_KILL",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 항공자위대 · 파견편대",
+    "text": "우측 엔진 피격. 바로 아래 아파트 단지다. 사출 취소—"
+   },
+   "en": {
+    "channel": "JASDF · Expeditionary flight",
+    "text": "Right engine hit. Apartment blocks directly below. Ejection aborted—"
+   },
+   "ja": {
+    "channel": "航空自衛隊・派遣編隊",
+    "text": "右エンジン被弾。真下は団地だ。射出中止—"
+   },
+   "de": {
+    "channel": "JASDF · Entsandte Rotte",
+    "text": "Rechtes Triebwerk getroffen. Direkt darunter Wohnblocks. Ausstieg abgebrochen—"
+   }
+  }
+ },
+ {
+  "id": "c-air-kill-004",
+  "situation": "AIR_KILL",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 연합항공관제",
+    "text": "J-20 선두기 주익 날아갔다! 조종사 응답 없음—"
+   },
+   "en": {
+    "channel": "CHN · Allied air control",
+    "text": "J-20 lead just lost a wing! No response from the pilot—"
+   },
+   "ja": {
+    "channel": "中国・連合航空管制",
+    "text": "J-20先頭機、主翼が吹き飛んだ! 操縦士の応答なし—"
+   },
+   "de": {
+    "channel": "CHN · Verbündete Luftleitung",
+    "text": "J-20-Führungsmaschine hat eine Tragfläche verloren! Pilot antwortet nicht—"
+   }
+  }
+ },
+ {
+  "id": "c-air-kill-005",
+  "situation": "AIR_KILL",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 전술항공파견대",
+    "text": "대공 레이더도 안 켰는데 맞혔다! 기체 제어 상실—"
+   },
+   "en": {
+    "channel": "RUS · Tactical air detachment",
+    "text": "It hit us without even switching on air-defense radar! Losing control of the aircraft—"
+   },
+   "ja": {
+    "channel": "ロシア・戦術航空派遣隊",
+    "text": "対空レーダーも点けていないのに当ててきた! 機体の制御を喪失—"
+   },
+   "de": {
+    "channel": "RUS · Taktisches Fliegerkontingent",
+    "text": "Hat ohne eingeschaltetes Flugabwehrradar getroffen! Verliere die Kontrolle—"
+   }
+  }
+ },
+ {
+  "id": "c-air-kill-006",
+  "situation": "AIR_KILL",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 공군 · 원정편대",
+    "text": "타이푼 1번기 피격, 유압 제로. 아래 대로에 민간 차량. 사출 불가."
+   },
+   "en": {
+    "channel": "RAF · Expeditionary flight",
+    "text": "Typhoon 1 is hit, hydraulics zero. Civilian cars on the avenue below. No ejection."
+   },
+   "ja": {
+    "channel": "英空軍・遠征編隊",
+    "text": "タイフーン1番機被弾、油圧ゼロ。下の大通りに民間車両。射出不可。"
+   },
+   "de": {
+    "channel": "RAF · Expeditionsrotte",
+    "text": "Typhoon 1 getroffen, Hydraulik null. Unten auf der Straße Zivilfahrzeuge. Kein Ausstieg."
+   }
+  }
+ },
+ {
+  "id": "c-air-kill-007",
+  "situation": "AIR_KILL",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 공군 · 원정편대",
+    "text": "유압 상실. 아래 대피 행렬. 사출 불가."
+   },
+   "en": {
+    "channel": "French Air Force · Expeditionary flight",
+    "text": "Hydraulics lost. Evacuation column below. No ejection."
+   },
+   "ja": {
+    "channel": "フランス空軍・遠征編隊",
+    "text": "油圧喪失。下に避難の列。射出不可。"
+   },
+   "de": {
+    "channel": "Französische Luftwaffe · Expeditionsrotte",
+    "text": "Hydraulik ausgefallen. Unten ein Flüchtlingszug. Kein Ausstieg."
+   }
+  }
+ },
+ {
+  "id": "c-air-kill-008",
+  "situation": "AIR_KILL",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GER"
+  ],
+  "text": {
+   "ko": {
+    "channel": "독일 공군 · 전술항공반",
+    "text": "토네이도 2번기 직격! 탈출 좌석 신호 없음—"
+   },
+   "en": {
+    "channel": "Luftwaffe · Tactical air section",
+    "text": "Direct hit on Tornado 2! No ejection seat signal—"
+   },
+   "ja": {
+    "channel": "ドイツ空軍・戦術航空班",
+    "text": "トーネード2番機直撃! 射出座席の信号なし—"
+   },
+   "de": {
+    "channel": "Luftwaffe · Taktische Fliegergruppe",
+    "text": "Volltreffer auf Tornado 2! Kein Signal vom Schleudersitz—"
+   }
+  }
+ },
+ {
+  "id": "c-heli-down-001",
+  "situation": "HELI_DOWN",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도군단",
+    "text": "LAH 2호기 테일 로터 날아갔다! 빌딩 사이로 떨어진다—"
+   },
+   "en": {
+    "channel": "KOR · Capital Corps",
+    "text": "LAH number 2 lost its tail rotor! Going down between the buildings—"
+   },
+   "ja": {
+    "channel": "韓国・首都軍団",
+    "text": "LAH2号機、テールローターが吹き飛んだ! ビルの間に落ちる—"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadtkorps",
+    "text": "LAH 2 hat den Heckrotor verloren! Stürzt zwischen die Häuser—"
+   }
+  }
+ },
+ {
+  "id": "c-heli-down-002",
+  "situation": "HELI_DOWN",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "USA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "미국 · 기갑중대",
+    "text": "아파치 1번기 부포에 걸렸다! 회전한다, 추락—"
+   },
+   "en": {
+    "channel": "USA · Armored company",
+    "text": "Apache 1 caught by the secondary gun! Spinning, going down—"
+   },
+   "ja": {
+    "channel": "米国・機甲中隊",
+    "text": "アパッチ1番機が副砲に捕まった! 回転している、墜落—"
+   },
+   "de": {
+    "channel": "USA · Panzerkompanie",
+    "text": "Apache 1 vom Bordgeschütz erwischt! Dreht sich, stürzt ab—"
+   }
+  }
+ },
+ {
+  "id": "c-heli-down-003",
+  "situation": "HELI_DOWN",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "코브라 피격! 자동회전 불가, 고도 너무 낮아—"
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Cobra hit! No autorotation, altitude way too low—"
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "コブラ被弾! オートローテーション不能、高度が低すぎる—"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Cobra getroffen! Keine Autorotation, viel zu tief—"
+   }
+  }
+ },
+ {
+  "id": "c-heli-down-004",
+  "situation": "HELI_DOWN",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 중기갑여단",
+    "text": "Z-10 주 로터 파손. 아래 지하철역 입구. 기수 꺾는다—"
+   },
+   "en": {
+    "channel": "CHN · Heavy armored brigade",
+    "text": "Z-10 main rotor damaged. Subway entrance below. Turning the nose away—"
+   },
+   "ja": {
+    "channel": "中国・重機甲旅団",
+    "text": "Z-10、主ローター破損。下は地下鉄の出入口。機首をそらす—"
+   },
+   "de": {
+    "channel": "CHN · Schwere Panzerbrigade",
+    "text": "Z-10 Hauptrotor beschädigt. Unten ein U-Bahn-Eingang. Drehe die Nase weg—"
+   }
+  }
+ },
+ {
+  "id": "c-heli-down-005",
+  "situation": "HELI_DOWN",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 극동파견소대",
+    "text": "Ka-52 동축 로터 피격! 사출 준비— 아니, 아래 사람 있다. 취소—"
+   },
+   "en": {
+    "channel": "RUS · Far East detachment",
+    "text": "Ka-52 coaxial rotor hit! Stand by to eject— no, there are people below. Abort—"
+   },
+   "ja": {
+    "channel": "ロシア・極東派遣小隊",
+    "text": "Ka-52、同軸ローター被弾! 射出用意— いや、下に人がいる。中止—"
+   },
+   "de": {
+    "channel": "RUS · Fernost-Zug",
+    "text": "Ka-52 Koaxialrotor getroffen! Bereit zum Ausschuss— nein, da unten sind Menschen. Abbrechen—"
+   }
+  }
+ },
+ {
+  "id": "c-heli-down-006",
+  "situation": "HELI_DOWN",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "아파치 2번기 직격, 화염에 휩싸였다! 교신 두절—"
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "Direct hit on Apache 2, she's wrapped in flames! Comms lost—"
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "アパッチ2番機直撃、炎に包まれた! 交信途絶—"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Volltreffer auf Apache 2, steht in Flammen! Funk abgerissen—"
+   }
+  }
+ },
+ {
+  "id": "c-heli-down-007",
+  "situation": "HELI_DOWN",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "티거 HAD 피격. 조종간 안 먹힌다, 옥상 위로—"
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Tiger HAD hit. Stick not responding, heading onto a rooftop—"
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "ティーガーHAD被弾。操縦桿が効かない、屋上の方へ—"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Tiger HAD getroffen. Steuerknüppel reagiert nicht, aufs Dach zu—"
+   }
+  }
+ },
+ {
+  "id": "c-heli-down-008",
+  "situation": "HELI_DOWN",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GER"
+  ],
+  "text": {
+   "ko": {
+    "channel": "독일 · 연방군 파견대",
+    "text": "티거 UHT 추락 확인. 저공 호버링은 자살 행위다, 전부 이탈해!"
+   },
+   "en": {
+    "channel": "GER · Bundeswehr detachment",
+    "text": "Tiger UHT crash confirmed. Low-level hovering is suicide, everyone pull out!"
+   },
+   "ja": {
+    "channel": "ドイツ・連邦軍派遣隊",
+    "text": "ティーガーUHTの墜落を確認。低空ホバリングは自殺行為だ、全機離脱しろ!"
+   },
+   "de": {
+    "channel": "GER · Einsatzkontingent der Bundeswehr",
+    "text": "Absturz Tiger UHT bestätigt. Tiefer Schwebeflug ist Selbstmord, alle abdrehen!"
+   }
+  }
+ },
+ {
+  "id": "c-ricochet-saturation-001",
+  "situation": "RICOCHET_SATURATION",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도군단",
+    "text": "K2 소대 14발 연속 직격. 장갑에 그을음만 남고 끝이다."
+   },
+   "en": {
+    "channel": "KOR · Capital Corps",
+    "text": "K2 platoon, 14 straight direct hits. Just soot on the armor, nothing else."
+   },
+   "ja": {
+    "channel": "韓国・首都軍団",
+    "text": "K2小隊、14発連続直撃。装甲に煤が残っただけで終わりだ。"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadtkorps",
+    "text": "K2-Zug, 14 Volltreffer in Folge. Nur Ruß auf der Panzerung, sonst nichts."
+   }
+  }
+ },
+ {
+  "id": "c-ricochet-saturation-002",
+  "situation": "RICOCHET_SATURATION",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "USA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "미국 · 기갑중대",
+    "text": "열화우라늄탄 6발 꽂았는데 페인트도 안 까졌어. 본부, 이거 장난이지?"
+   },
+   "en": {
+    "channel": "USA · Armored company",
+    "text": "Put six depleted uranium rounds in and didn't even chip the paint. HQ, is this a joke?"
+   },
+   "ja": {
+    "channel": "米国・機甲中隊",
+    "text": "劣化ウラン弾を6発ぶち込んで塗装すら剥げない。本部、冗談だろ?"
+   },
+   "de": {
+    "channel": "USA · Panzerkompanie",
+    "text": "Sechs Uranmunition reingejagt, nicht mal der Lack ab. Zentrale, soll das ein Witz sein?"
+   }
+  }
+ },
+ {
+  "id": "c-ricochet-saturation-003",
+  "situation": "RICOCHET_SATURATION",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "탄약 절반을 부었다. 목표 궤도 속도 변화 0."
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Poured in half our ammo. Target track speed change: zero."
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "弾薬の半分を叩き込んだ。目標の履帯速度、変化0。"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Halbe Munition reingehauen. Änderung der Kettengeschwindigkeit: null."
+   }
+  }
+ },
+ {
+  "id": "c-ricochet-saturation-004",
+  "situation": "RICOCHET_SATURATION",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 중기갑여단",
+    "text": "전 차종 집중 사격 완료. 관통 확인 0건. 탄약만 바닥난다."
+   },
+   "en": {
+    "channel": "CHN · Heavy armored brigade",
+    "text": "Concentrated fire from all vehicle types complete. Zero penetrations. Only the ammo is running out."
+   },
+   "ja": {
+    "channel": "中国・重機甲旅団",
+    "text": "全車種の集中射撃完了。貫通確認0件。弾薬だけが尽きていく。"
+   },
+   "de": {
+    "channel": "CHN · Schwere Panzerbrigade",
+    "text": "Feuerzusammenfassung aller Fahrzeuge beendet. Null Durchschläge. Nur die Munition geht aus."
+   }
+  }
+ },
+ {
+  "id": "c-ricochet-saturation-005",
+  "situation": "RICOCHET_SATURATION",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 기갑대대",
+    "text": "대전차 미사일 8발 다 튕겨 나갔다. 반응장갑도 아닌데 뭐로 만든 거야?"
+   },
+   "en": {
+    "channel": "RUS · Armored battalion",
+    "text": "Eight anti-tank missiles all bounced off. It's not even reactive armor, what's this thing made of?"
+   },
+   "ja": {
+    "channel": "ロシア・機甲大隊",
+    "text": "対戦車ミサイル8発、全部弾かれた。反応装甲でもないのに何でできてるんだ?"
+   },
+   "de": {
+    "channel": "RUS · Panzerbataillon",
+    "text": "Acht Panzerabwehrraketen, alle abgeprallt. Nicht mal Reaktivpanzerung – woraus ist das Ding?"
+   }
+  }
+ },
+ {
+  "id": "c-ricochet-saturation-006",
+  "situation": "RICOCHET_SATURATION",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "챌린저 2 전 탄종 소진 직전. 외장 손상 없음. 사격 의미가 없다."
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "Challenger 2 nearly out of every round type. No external damage. Firing is pointless."
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "チャレンジャー2、全弾種が払底寸前。外装に損傷なし。撃つ意味がない。"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Challenger 2 bei allen Munitionssorten fast leer. Keine äußeren Schäden. Schießen ist sinnlos."
+   }
+  }
+ },
+ {
+  "id": "c-ricochet-saturation-007",
+  "situation": "RICOCHET_SATURATION",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "직격탄이 빗방울처럼 튄다. 화력 집중 효과가 전혀 없어."
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Direct hits splash off like raindrops. Massing fire does nothing at all."
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "直撃弾が雨粒みたいに跳ねる。火力集中の効果がまるでない。"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Volltreffer spritzen ab wie Regentropfen. Feuerkonzentration bringt überhaupt nichts."
+   }
+  }
+ },
+ {
+  "id": "c-ricochet-saturation-008",
+  "situation": "RICOCHET_SATURATION",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GER"
+  ],
+  "text": {
+   "ko": {
+    "channel": "독일 · 전술지휘소",
+    "text": "120밀리 20발 이상 명중 보고. 목표는 포탑조차 이쪽으로 안 돌렸다."
+   },
+   "en": {
+    "channel": "GER · Tactical command post",
+    "text": "Over 20 hits of 120 mil reported. Target didn't even turn its turret our way."
+   },
+   "ja": {
+    "channel": "ドイツ・戦術指揮所",
+    "text": "120ミリ20発以上の命中報告。目標は砲塔すらこちらに向けなかった。"
+   },
+   "de": {
+    "channel": "GER · Taktischer Gefechtsstand",
+    "text": "Über 20 Treffer mit 120 Millimetern gemeldet. Das Ziel hat nicht mal den Turm zu uns gedreht."
+   }
+  }
+ },
+ {
+  "id": "c-squad-wipe-001",
+  "situation": "SQUAD_WIPE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도군단",
+    "text": "2소대 K2 세 대가 10초 만에 다 꺼졌다. 교차로 방어선 붕괴."
+   },
+   "en": {
+    "channel": "KOR · Capital Corps",
+    "text": "2nd Platoon's three K2s all went dark in ten seconds. Intersection line collapsed."
+   },
+   "ja": {
+    "channel": "韓国・首都軍団",
+    "text": "2小隊のK2、3両が10秒で全部消えた。交差点の防御線が崩壊。"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadtkorps",
+    "text": "Alle drei K2 vom 2. Zug in zehn Sekunden erloschen. Sperre an der Kreuzung zusammengebrochen."
+   }
+  }
+ },
+ {
+  "id": "c-squad-wipe-002",
+  "situation": "SQUAD_WIPE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "USA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "미국 · 제2보병사단",
+    "text": "브라보 중대 스트라이커 4대 일괄 소실. 지원 불가, 후퇴!"
+   },
+   "en": {
+    "channel": "USA · 2nd Infantry Division",
+    "text": "Bravo Company lost four Strykers at once. Can't support, fall back!"
+   },
+   "ja": {
+    "channel": "米国・第2歩兵師団",
+    "text": "ブラボー中隊のストライカー4両を一挙に喪失。支援不能、後退!"
+   },
+   "de": {
+    "channel": "USA · 2. Infanteriedivision",
+    "text": "Bravo-Kompanie, vier Stryker auf einen Schlag verloren. Keine Unterstützung möglich, zurück!"
+   }
+  }
+ },
+ {
+  "id": "c-squad-wipe-003",
+  "situation": "SQUAD_WIPE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "1중대 선두 4량 전멸. 생존 신호 안 잡힌다."
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "First Company's lead four vehicles wiped out. No survivor signals."
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "1中隊の先頭4両が全滅。生存信号を捉えられない。"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Die vier Spitzenfahrzeuge der 1. Kompanie vernichtet. Keine Lebenszeichen."
+   }
+  }
+ },
+ {
+  "id": "c-squad-wipe-004",
+  "situation": "SQUAD_WIPE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 연합관측반",
+    "text": "전방 장갑 소대 15초 내 전원 소실. 저지선 공백 발생."
+   },
+   "en": {
+    "channel": "CHN · Allied observers",
+    "text": "Entire forward armored platoon lost within 15 seconds. Gap in the blocking line."
+   },
+   "ja": {
+    "channel": "中国・連合観測班",
+    "text": "前方装甲小隊、15秒以内に全車喪失。阻止線に穴が開いた。"
+   },
+   "de": {
+    "channel": "CHN · Verbündete Beobachter",
+    "text": "Vorderer Panzerzug innerhalb von 15 Sekunden komplett verloren. Lücke in der Sperrlinie."
+   }
+  }
+ },
+ {
+  "id": "c-squad-wipe-005",
+  "situation": "SQUAD_WIPE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 극동파견소대",
+    "text": "3소대 끝났다. BTR이고 T-90이고 한꺼번에 쓸렸다."
+   },
+   "en": {
+    "channel": "RUS · Far East detachment",
+    "text": "Third Platoon's gone. BTRs and T-90s, swept away all at once."
+   },
+   "ja": {
+    "channel": "ロシア・極東派遣小隊",
+    "text": "3小隊は終わりだ。BTRもT-90もまとめて薙ぎ払われた。"
+   },
+   "de": {
+    "channel": "RUS · Fernost-Zug",
+    "text": "Der 3. Zug ist weg. BTR und T-90, alles auf einmal weggefegt."
+   }
+  }
+ },
+ {
+  "id": "c-squad-wipe-006",
+  "situation": "SQUAD_WIPE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "워리어 3대, 챌린저 1대 동시 격파. 여단 전방 뚫렸다."
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "Three Warriors and one Challenger knocked out together. Brigade front is broken."
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "ウォーリア3両、チャレンジャー1両を同時撃破された。旅団の前面が抜かれた。"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Drei Warrior und ein Challenger gleichzeitig ausgeschaltet. Brigadefront durchbrochen."
+   }
+  }
+ },
+ {
+  "id": "c-squad-wipe-007",
+  "situation": "SQUAD_WIPE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "전위 전투단 신호 전부 끊겼다. 다음 블록으로 선 물려!"
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Lost every signal from the lead battle group. Pull the line back to the next block!"
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "前衛戦闘団の信号がすべて途絶えた。次の街区まで線を下げろ!"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Alle Signale der Vorhut abgerissen. Linie auf den nächsten Block zurücknehmen!"
+   }
+  }
+ },
+ {
+  "id": "c-squad-wipe-008",
+  "situation": "SQUAD_WIPE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GER"
+  ],
+  "text": {
+   "ko": {
+    "channel": "독일 · 전술지휘소",
+    "text": "2중대 위치 표식 5개 동시 소실. 재편성까지 교전 중단."
+   },
+   "en": {
+    "channel": "GER · Tactical command post",
+    "text": "Five 2nd Company position markers lost at once. Cease engagement until reorganized."
+   },
+   "ja": {
+    "channel": "ドイツ・戦術指揮所",
+    "text": "2中隊の位置標示5個が同時に消失。再編成まで交戦中止。"
+   },
+   "de": {
+    "channel": "GER · Taktischer Gefechtsstand",
+    "text": "Fünf Positionsmarken der 2. Kompanie gleichzeitig weg. Gefecht bis zur Neugliederung abbrechen."
+   }
+  }
+ },
+ {
+  "id": "c-close-range-panic-001",
+  "situation": "CLOSE_RANGE_PANIC",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도군단",
+    "text": "대피 행렬 아직 안 빠졌다. 철수 보류, 현 위치 유지."
+   },
+   "en": {
+    "channel": "KOR · Capital Corps",
+    "text": "Evacuation column hasn't cleared yet. Hold withdrawal, maintain position."
+   },
+   "ja": {
+    "channel": "韓国・首都軍団",
+    "text": "避難の列がまだ抜けていない。撤収は保留、現在地を維持。"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadtkorps",
+    "text": "Flüchtlingszug noch nicht durch. Abzug zurückgestellt, Stellung halten."
+   }
+  }
+ },
+ {
+  "id": "c-close-range-panic-002",
+  "situation": "CLOSE_RANGE_PANIC",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "USA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "미국 · 제2보병사단",
+    "text": "30미터 앞이다! 너무 가까워서 포신이 안 내려가, 빠져!"
+   },
+   "en": {
+    "channel": "USA · 2nd Infantry Division",
+    "text": "Thirty meters ahead! So close the barrel won't depress, get out!"
+   },
+   "ja": {
+    "channel": "米国・第2歩兵師団",
+    "text": "30メートル前だ! 近すぎて砲身が下がらない、抜けろ!"
+   },
+   "de": {
+    "channel": "USA · 2. Infanteriedivision",
+    "text": "Dreißig Meter voraus! So nah, dass das Rohr nicht runtergeht, raus hier!"
+   }
+  }
+ },
+ {
+  "id": "c-close-range-panic-003",
+  "situation": "CLOSE_RANGE_PANIC",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "코앞까지 왔다! 96식 후진 안 돼, 뒤가 잔해로 막혔어!"
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "It's right on top of us! Type 96 can't back up, rubble's blocking the rear!"
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "目の前まで来た! 96式が後進できない、後ろは瓦礫で塞がれてる!"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Steht direkt vor uns! Typ 96 kann nicht zurück, hinten alles voll Trümmer!"
+   }
+  }
+ },
+ {
+  "id": "c-close-range-panic-004",
+  "situation": "CLOSE_RANGE_PANIC",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 중기갑여단",
+    "text": "먼지 때문에 앞이 하얗다. 근데 땅이 울려. 바로 코앞에 왔어."
+   },
+   "en": {
+    "channel": "CHN · Heavy armored brigade",
+    "text": "Dust has whited out the front. But the ground's shaking. It's right in our faces."
+   },
+   "ja": {
+    "channel": "中国・重機甲旅団",
+    "text": "粉塵で前が真っ白だ。だが地面が揺れている。もう目の前にいる。"
+   },
+   "de": {
+    "channel": "CHN · Schwere Panzerbrigade",
+    "text": "Vorn alles weiß vor Staub. Aber der Boden bebt. Es ist direkt vor der Nase."
+   }
+  }
+ },
+ {
+  "id": "c-close-range-panic-005",
+  "situation": "CLOSE_RANGE_PANIC",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 기갑대대",
+    "text": "20미터! 차체 그림자에 우리 전차가 다 가려졌다!"
+   },
+   "en": {
+    "channel": "RUS · Armored battalion",
+    "text": "Twenty meters! Its hull shadow has swallowed our whole tank!"
+   },
+   "ja": {
+    "channel": "ロシア・機甲大隊",
+    "text": "20メートル! 車体の影にうちの戦車がすっぽり隠れた!"
+   },
+   "de": {
+    "channel": "RUS · Panzerbataillon",
+    "text": "Zwanzig Meter! Der Schatten vom Rumpf verschluckt unseren ganzen Panzer!"
+   }
+  }
+ },
+ {
+  "id": "c-close-range-panic-006",
+  "situation": "CLOSE_RANGE_PANIC",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "너무 가깝다, 포구 초점이 안 맞아! 전 차량 후진 기어!"
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "Too close, can't get the muzzle on it! All vehicles, reverse!"
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "近すぎる、砲口が合わない! 全車、後進ギア!"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Zu nah, kriege die Mündung nicht drauf! Alle Fahrzeuge, Rückwärtsgang!"
+   }
+  }
+ },
+ {
+  "id": "c-close-range-panic-007",
+  "situation": "CLOSE_RANGE_PANIC",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "골목 모퉁이 돌자마자 정면 조우! 피할 차선이 없어!"
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Came round the alley corner straight into it! No lane to dodge into!"
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "路地の角を曲がった途端、正面で遭遇! 避ける車線がない!"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Gleich um die Gassenecke frontal drauf! Keine Spur zum Ausweichen!"
+   }
+  }
+ },
+ {
+  "id": "c-close-range-panic-008",
+  "situation": "CLOSE_RANGE_PANIC",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GER"
+  ],
+  "text": {
+   "ko": {
+    "channel": "독일 · 연방군 파견대",
+    "text": "15층 건물 붕괴. 지하철 출구 쪽 민간인 잔류—"
+   },
+   "en": {
+    "channel": "GER · Bundeswehr detachment",
+    "text": "Fifteen-story building down. Civilians remaining by the subway exit—"
+   },
+   "ja": {
+    "channel": "ドイツ・連邦軍派遣隊",
+    "text": "15階建てのビルが崩落。地下鉄出口の側に民間人が残留—"
+   },
+   "de": {
+    "channel": "GER · Einsatzkontingent der Bundeswehr",
+    "text": "15-stöckiges Gebäude eingestürzt. Zivilisten am U-Bahn-Ausgang zurückgeblieben—"
+   }
+  }
+ },
+ {
+  "id": "c-obstruction-ram-001",
+  "situation": "OBSTRUCTION_RAM",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도군단",
+    "text": "콘크리트 방호벽 3중으로 쌓았는데 감속도 없이 밀고 지나갔다."
+   },
+   "en": {
+    "channel": "KOR · Capital Corps",
+    "text": "Built three layers of concrete barriers and it pushed through without even slowing."
+   },
+   "ja": {
+    "channel": "韓国・首都軍団",
+    "text": "コンクリートの防護壁を3重に築いたのに、減速もせず押し通った。"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadtkorps",
+    "text": "Drei Reihen Betonsperren gebaut – ist ohne abzubremsen durchgeschoben."
+   }
+  }
+ },
+ {
+  "id": "c-obstruction-ram-002",
+  "situation": "OBSTRUCTION_RAM",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "USA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "미국 · 제2보병사단",
+    "text": "대전차 장애물? 그냥 빗자루로 쓸듯이 치우고 들어온다."
+   },
+   "en": {
+    "channel": "USA · 2nd Infantry Division",
+    "text": "Anti-tank obstacles? It just sweeps them aside like with a broom and comes on."
+   },
+   "ja": {
+    "channel": "米国・第2歩兵師団",
+    "text": "対戦車障害物? ほうきで掃くみたいに片付けて入ってくる。"
+   },
+   "de": {
+    "channel": "USA · 2. Infanteriedivision",
+    "text": "Panzersperren? Fegt sie weg wie mit dem Besen und kommt rein."
+   }
+  }
+ },
+ {
+  "id": "c-obstruction-ram-003",
+  "situation": "OBSTRUCTION_RAM",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "버스랑 트럭으로 막은 바리케이드 2초 만에 뚫렸다."
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Barricade of buses and trucks was breached in two seconds."
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "バスとトラックで塞いだバリケードが2秒で突破された。"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Barrikade aus Bussen und Lastwagen in zwei Sekunden durchbrochen."
+   }
+  }
+ },
+ {
+  "id": "c-obstruction-ram-004",
+  "situation": "OBSTRUCTION_RAM",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 연합관측반",
+    "text": "도로 차단물 전부 무력화. 물리적 봉쇄는 시간 벌기도 안 된다."
+   },
+   "en": {
+    "channel": "CHN · Allied observers",
+    "text": "All road blocks neutralized. Physical sealing doesn't even buy time."
+   },
+   "ja": {
+    "channel": "中国・連合観測班",
+    "text": "道路の遮断物はすべて無力化。物理的な封鎖は時間稼ぎにもならない。"
+   },
+   "de": {
+    "channel": "CHN · Verbündete Beobachter",
+    "text": "Sämtliche Straßensperren wirkungslos. Physisches Abriegeln bringt nicht mal Zeit."
+   }
+  }
+ },
+ {
+  "id": "c-obstruction-ram-005",
+  "situation": "OBSTRUCTION_RAM",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 극동파견소대",
+    "text": "철근 박은 바리케이드가 성냥개비처럼 부러지네. 제길."
+   },
+   "en": {
+    "channel": "RUS · Far East detachment",
+    "text": "Rebar barricades are snapping like matchsticks. Damn it."
+   },
+   "ja": {
+    "channel": "ロシア・極東派遣小隊",
+    "text": "鉄筋を打ち込んだバリケードがマッチ棒みたいに折れる。くそ。"
+   },
+   "de": {
+    "channel": "RUS · Fernost-Zug",
+    "text": "Barrikaden mit Stahlstreben knicken wie Streichhölzer. Verdammt."
+   }
+  }
+ },
+ {
+  "id": "c-obstruction-ram-006",
+  "situation": "OBSTRUCTION_RAM",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "가교 차단선 돌파당했다. 고철 더미 위로 그냥 넘어온다."
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "Bridging cordon breached. It just climbs right over the scrap heap."
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "架橋の遮断線を突破された。鉄屑の山の上をそのまま越えてくる。"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Sperrlinie an der Behelfsbrücke durchbrochen. Kommt einfach über den Schrottberg."
+   }
+  }
+ },
+ {
+  "id": "c-obstruction-ram-007",
+  "situation": "OBSTRUCTION_RAM",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "전복된 장갑차 세 대를 통째로 옆으로 밀어내고 전진 중."
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Advancing while shoving three overturned armored vehicles aside whole."
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "横転した装甲車3両を丸ごと脇へ押しのけて前進中。"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Schiebt drei umgekippte Schützenpanzer komplett beiseite und rückt vor."
+   }
+  }
+ },
+ {
+  "id": "c-obstruction-ram-008",
+  "situation": "OBSTRUCTION_RAM",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GER"
+  ],
+  "text": {
+   "ko": {
+    "channel": "독일 · 전술지휘소",
+    "text": "시가지 장애물 전부 관통. 경로 차단은 불가능하다."
+   },
+   "en": {
+    "channel": "GER · Tactical command post",
+    "text": "Penetrated every urban obstacle. Blocking its route is impossible."
+   },
+   "ja": {
+    "channel": "ドイツ・戦術指揮所",
+    "text": "市街地の障害物をすべて突破。経路の遮断は不可能だ。"
+   },
+   "de": {
+    "channel": "GER · Taktischer Gefechtsstand",
+    "text": "Alle Stadtsperren durchbrochen. Den Weg zu versperren ist unmöglich."
+   }
+  }
+ },
+ {
+  "id": "c-coalition-reinforce-001",
+  "situation": "COALITION_REINFORCE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "KOR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도군단",
+    "text": "수도기계화보병사단 증원 도착. 남단 대로 차단선 다시 잡는다."
+   },
+   "en": {
+    "channel": "KOR · Capital Corps",
+    "text": "Capital Mechanized Infantry Division reinforcements have arrived. Retaking the blocking line on the southern avenue."
+   },
+   "ja": {
+    "channel": "韓国・首都軍団",
+    "text": "首都機械化歩兵師団の増援が到着。南端の大通りの遮断線を張り直す。"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadtkorps",
+    "text": "Verstärkung der Mechanisierten Hauptstadtdivision eingetroffen. Sperrlinie auf der südlichen Hauptstraße wird neu besetzt."
+   }
+  }
+ },
+ {
+  "id": "c-coalition-reinforce-002",
+  "situation": "COALITION_REINFORCE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "USA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "미국 · 제2보병사단",
+    "text": "제2사단 기갑 증원 합류. 아파치 2기 상공 엄호 붙인다."
+   },
+   "en": {
+    "channel": "USA · 2nd Infantry Division",
+    "text": "2nd Division armor reinforcement joining. Putting two Apaches overhead for cover."
+   },
+   "ja": {
+    "channel": "米国・第2歩兵師団",
+    "text": "第2師団の機甲増援が合流。アパッチ2機を上空掩護につける。"
+   },
+   "de": {
+    "channel": "USA · 2. Infanteriedivision",
+    "text": "Panzerverstärkung der 2. Division schließt auf. Zwei Apache zur Deckung in der Luft."
+   }
+  }
+ },
+ {
+  "id": "c-coalition-reinforce-003",
+  "situation": "COALITION_REINFORCE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "JPN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "일본 · 파견기갑연대",
+    "text": "일본 파견기갑 추가 전개 완료. 북측 교차로 맡겠다."
+   },
+   "en": {
+    "channel": "JPN · Expeditionary armored regiment",
+    "text": "Additional Japanese expeditionary armor deployed. We'll take the north intersection."
+   },
+   "ja": {
+    "channel": "日本・派遣機甲連隊",
+    "text": "日本の派遣機甲、追加展開完了。北側の交差点は引き受ける。"
+   },
+   "de": {
+    "channel": "JPN · Entsandtes Panzerregiment",
+    "text": "Zusätzliche japanische Panzerkräfte aufgefahren. Wir übernehmen die nördliche Kreuzung."
+   }
+  }
+ },
+ {
+  "id": "c-coalition-reinforce-004",
+  "situation": "COALITION_REINFORCE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "CHN"
+  ],
+  "text": {
+   "ko": {
+    "channel": "중국 · 중기갑여단",
+    "text": "99A식 증원 대대 진입. 동측 우회로 봉쇄한다."
+   },
+   "en": {
+    "channel": "CHN · Heavy armored brigade",
+    "text": "Type 99A reinforcement battalion entering. Sealing the eastern bypass."
+   },
+   "ja": {
+    "channel": "中国・重機甲旅団",
+    "text": "99A式の増援大隊が進入。東側の迂回路を封鎖する。"
+   },
+   "de": {
+    "channel": "CHN · Schwere Panzerbrigade",
+    "text": "Verstärkungsbataillon Typ 99A rückt ein. Östliche Umgehung wird abgeriegelt."
+   }
+  }
+ },
+ {
+  "id": "c-coalition-reinforce-005",
+  "situation": "COALITION_REINFORCE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "RUS"
+  ],
+  "text": {
+   "ko": {
+    "channel": "러시아 · 기갑대대",
+    "text": "극동 기갑 증원 도착. T-90M 소대 측면으로 붙는다."
+   },
+   "en": {
+    "channel": "RUS · Armored battalion",
+    "text": "Far East armor reinforcement arrived. T-90M platoon moving to the flank."
+   },
+   "ja": {
+    "channel": "ロシア・機甲大隊",
+    "text": "極東の機甲増援が到着。T-90M小隊が側面につく。"
+   },
+   "de": {
+    "channel": "RUS · Panzerbataillon",
+    "text": "Panzerverstärkung aus Fernost eingetroffen. T-90M-Zug geht an die Flanke."
+   }
+  }
+ },
+ {
+  "id": "c-coalition-reinforce-006",
+  "situation": "COALITION_REINFORCE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GBR"
+  ],
+  "text": {
+   "ko": {
+    "channel": "영국 · 왕립기갑여단",
+    "text": "왕립기갑 예비 소대 도착. 교량 진입로 막겠다."
+   },
+   "en": {
+    "channel": "GBR · Royal armoured brigade",
+    "text": "Royal armoured reserve troop arrived. We'll block the bridge approach."
+   },
+   "ja": {
+    "channel": "英国・王立機甲旅団",
+    "text": "王立機甲の予備小隊が到着。橋の進入路を塞ぐ。"
+   },
+   "de": {
+    "channel": "GBR · Königliche Panzerbrigade",
+    "text": "Reservezug der Königlichen Panzertruppe da. Wir sperren die Brückenzufahrt."
+   }
+  }
+ },
+ {
+  "id": "c-coalition-reinforce-007",
+  "situation": "COALITION_REINFORCE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "FRA"
+  ],
+  "text": {
+   "ko": {
+    "channel": "프랑스 · 파견전투단",
+    "text": "르클레르 증원 편제 합류. 라팔 공중 지원 대기 중."
+   },
+   "en": {
+    "channel": "FRA · Expeditionary battle group",
+    "text": "Leclerc reinforcement element joining. Rafales on standby for air support."
+   },
+   "ja": {
+    "channel": "フランス・派遣戦闘団",
+    "text": "ルクレールの増援編成が合流。ラファールの航空支援は待機中。"
+   },
+   "de": {
+    "channel": "FRA · Entsandte Kampfgruppe",
+    "text": "Leclerc-Verstärkung schließt auf. Rafale stehen zur Luftunterstützung bereit."
+   }
+  }
+ },
+ {
+  "id": "c-coalition-reinforce-008",
+  "situation": "COALITION_REINFORCE",
+  "genre": "unit",
+  "source": "original",
+  "countries": [
+   "GER"
+  ],
+  "text": {
+   "ko": {
+    "channel": "독일 · 연방군 파견대",
+    "text": "연방군 레오파르트 소대 증원 완료. 현 좌표 교대한다."
+   },
+   "en": {
+    "channel": "GER · Bundeswehr detachment",
+    "text": "Bundeswehr Leopard platoon reinforcement complete. Relieving this position."
+   },
+   "ja": {
+    "channel": "ドイツ・連邦軍派遣隊",
+    "text": "連邦軍のレオパルト小隊、増援完了。現座標を引き継ぐ。"
+   },
+   "de": {
+    "channel": "GER · Einsatzkontingent der Bundeswehr",
+    "text": "Leopard-Zug der Bundeswehr vollständig eingetroffen. Wir lösen an dieser Position ab."
    }
   }
  }

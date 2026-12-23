@@ -2,7 +2,7 @@ import rules from './rules.json' with { type: 'json' };
 import { epsg5186 } from '../../mapped/tile-index.js';
 import { argosCopy, argosLine } from '../copy/argos.js';
 import { fill, letterPace, placeName } from '../copy/index.js';
-import { isTickerId, recentKept, remember, tickerPlan } from '../copy/ticker.js';
+import { isTickerId, landsKept, recentKept, remember, tickerPlan } from '../copy/ticker.js';
 import { layPages, layTalk, talkRecord, talkTrack } from './talk.js';
 
 export const places = new Map(rules.places.map(node => [node.id, node]));
@@ -18,15 +18,21 @@ const districts = new Set(rules.empty.districts);
 const { news, stages } = rules;
 const linked = new Map(rules.linked.map(item => [item.id, item]));
 const [stage1, stage2, stage3] = stages.map(item => item.id);
+// 작전마다 한 번, 조건을 넘는 순간에만 나오는 단계 방송.
+const milestones = stages.filter(item => item.perOperation);
 const washington = 'NEWS_INTRO_WASHINGTON';
 const combat = new Map(rules.combat.map(item => [item.trigger, item]));
 const broadcasts = new Set([...linked.keys(), ...news.map(item => item.id), ...stages.map(item => item.id)]);
 // 들은 기록에는 방송한 상황과, 한 번만 나오게 정한 무전의 번호가 남는다.
 const heardIds = { has: value => broadcasts.has(value) || isTickerId(value) };
 // 묶음에 다른 문구가 있으면 장소·단계 방송은 다음 회차와 다음 전투에, 시작 뉴스는 다음 전투에 다시 나온다.
-const returning = [...linked.keys(), ...stages.map(item => item.id)];
+const returning = [...linked.keys(), ...stages.filter(item => !item.perOperation).map(item => item.id)];
 const opening = news.map(item => item.id);
 const key = 'lq:argos', version = 1;
+// 주행거리는 이만큼 갈 때마다 저장에 올린다.
+const savedMetres = 100;
+// 이 시간 안에 이만큼 격파하거나 맞으면 한 번 울리고 처음부터 다시 센다.
+const wipe = { kills: 4, ms: 15000 }, ricochet = { hits: 8, ms: 10000 };
 
 const valid = (values, allowed) => new Set(Array.isArray(values) ? values.filter(value => allowed.has(value)) : []);
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
@@ -73,6 +79,9 @@ export function readArgos(storage, reset) {
   return {
     visited: valid(data.visited, places), scanned, empty: valid(data.empty, districts),
     chapters, heard, loops, said,
+    // 한 작전의 누적. 이 칸이 없던 때의 기록은 0 에서 센다.
+    driven: Number.isFinite(data.driven) && data.driven >= 0 ? data.driven : 0,
+    kills: nonnegative(data.kills) ? data.kills : 0,
     washingtonPending: heard.has(washington) && data.washingtonPending === true,
     early: data.early === true,
     awaitingEuljiro: awaitingEuljiro === true && returnChapters.some(number => !chapters.has(number)),
@@ -95,7 +104,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   const global = [], combatQueue = [], waterSeen = new Set(), here = new Set();
   // 말풍선과 함께 나갈 방송의 상황. 말풍선이 열리기를 기다리는 동안 같은 상황을 다시 올리지 않는다.
   const tied = [];
-  let now = 0, newsStart = 0, nextNews = 0, lastGlobal = -Infinity, lastCombat = -Infinity, engaged = false;
+  let now = 0, newsStart = 0, nextNews = 0, lastGlobal = -Infinity, lastCombat = -Infinity, lastOrdinary = -Infinity, engaged = false;
   let activeLog, activeRadio, interrupt, pendingReboot = false, lastSillim = -1, distance = 0, lastMemory = -1;
   let boot, bootAt = Infinity, silenced = false;
   let insideRecon = false, reconQueued = false;
@@ -104,6 +113,19 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   const talk = talkTrack(view, () => argosCopy().signal, random);
   const ticker = tickerPlan();
   ticker.prime();
+  // 최근 전투 무전의 나라. 상황을 가리지 않고 하나다.
+  const recentLands = new Array(landsKept).fill(0);
+  const fallen = new Float64Array(wipe.kills), fallenLands = new Array(wipe.kills).fill(undefined), struckAt = new Float64Array(ricochet.hits);
+  let falls = 0, hits = 0, savedAt = state.driven;
+  const reached = stage => (stage.visited !== undefined && state.visited.size >= stage.visited)
+    || (stage.drivenM !== undefined && state.driven >= stage.drivenM)
+    || (stage.kills !== undefined && state.kills >= stage.kills)
+    || (stage.loops !== undefined && state.loops >= stage.loops);
+  /** 이미 넘긴 조건의 방송은 다시 내지 않는다. */
+  function settle() {
+    for (const stage of milestones) if (reached(stage)) state.heard.add(stage.id);
+  }
+  settle();
   const canFinish = () => state.scanned.has(euljiro) && state.scanned.has(hongdae);
 
   function addChapter(number, announce = true) {
@@ -157,7 +179,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
   /** 말풍선 차례가 부른다. 앞 방송이 떠 있으면 말풍선도 기다린다. 방송 사이의 기본 간격은 두지 않고, 운영 화면에서 적은 간격은 지킨다. */
   const cue = item => () => {
-    if (activeRadio || (item.gap !== undefined && now - lastGlobal < item.gap)) return false;
+    if (activeRadio || urgentAt() >= 0 || (item.gap !== undefined && now - lastGlobal < item.gap)) return false;
     const at = tied.indexOf(item.slot);
     if (at >= 0) tied.splice(at, 1);
     air(item);
@@ -186,6 +208,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (state.empty.size >= 1) queueRadio(stage1);
     if (state.scanned.size >= 3) queueRadio(stage2);
     if (state.loops >= 2) queueRadio(stage3);
+    for (const stage of milestones) if (reached(stage)) queueRadio(stage.id);
   }
   function approachSillim(metres) {
     if (!Number.isFinite(metres) || metres < 0) return;
@@ -284,9 +307,11 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
   function loop(count) {
     if (!nonnegative(count) || count <= state.loops) return;
+    const before = state.loops;
     state.loops = count;
     if (count >= state.pendingReturn) state.pendingReturn = 0;
     release(returning);
+    passed('loops', before);
     const inEuljiro = euljiroRound === count && here.has(euljiro);
     here.clear();
     if (inEuljiro) here.add(euljiro);
@@ -313,8 +338,16 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       said && ticker.playable(said, state.heard) ? { ...said, id, said: said.id } : undefined);
     if (kind === 'bridge') fieldLog(argosLine('bridge', { NAME: values.BRIDGE }), true);
   }
+  /** 누적이 조건을 막 넘었으면 단계 방송을 올린다. */
+  function passed(name, before) {
+    for (const stage of milestones) if (stage[name] !== undefined && before < stage[name] && reached(stage)) { queueRadio(stage.id); persist(); }
+  }
   function travel(metres) {
     if (!(metres > 0 && Number.isFinite(metres))) return;
+    const before = state.driven;
+    state.driven += metres;
+    if (state.driven - savedAt >= savedMetres) { savedAt = state.driven; persist(); }
+    passed('drivenM', before);
     distance += metres;
     if (distance < rules.randomPoolIntervalM) return;
     distance %= rules.randomPoolIntervalM;
@@ -323,14 +356,54 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     // 말풍선이 밀려 있으면 새 기억을 쌓지 않는다. 지나간 자리의 기억이 한참 뒤에 나오지 않게 한다.
     if (!memories.length) memories.push(pool[lastMemory]);
   }
-  function combatEvent(trigger) {
+  function combatEvent(trigger, land) {
     const event = combat.get(trigger);
     if (!event || (trigger === 'FIRST_ENGAGEMENT' && engaged)) return;
-    if (combatQueue.some(item => item.trigger === trigger)) return;
-    if (!event.override && now - lastCombat < rules.combatCooldownMs && trigger !== 'FIRST_ENGAGEMENT') return;
+    // 같은 상황은 하나만 기다린다. 일반 무전은 상황을 가리지 않고 하나만 기다린다.
+    for (let i = 0; i < combatQueue.length; i++) if (combatQueue[i].trigger === trigger || (!event.override && !combatQueue[i].override)) return;
+    // 간격은 일반 무전끼리 잰다. 급한 무전이 이어져도 일반 무전이 나온다.
+    if (!event.override && now - lastOrdinary < rules.combatCooldownMs && trigger !== 'FIRST_ENGAGEMENT') return;
+    let shun = 0;
+    for (let i = 0; i < landsKept; i++) shun |= recentLands[i];
+    const said = ticker.pick(trigger, random(), state.heard, land, shun);
+    if (!said) return;
     if (trigger === 'FIRST_ENGAGEMENT') engaged = true;
-    const said = ticker.pick(trigger, random(), state.heard);
-    if (said) combatQueue.push(said);
+    combatQueue.push(said);
+  }
+  /** 적 한 기를 격파했다. 짧은 사이에 몰린 격파는 그 가운데 가장 많은 나라의 무전을 부른다. */
+  function killed(land) {
+    const before = state.kills;
+    if (state.kills < Number.MAX_SAFE_INTEGER) state.kills++;
+    persist();
+    passed('kills', before);
+    fallen[falls % wipe.kills] = now;
+    fallenLands[falls % wipe.kills] = land;
+    falls++;
+    if (falls < wipe.kills || now - fallen[falls % wipe.kills] > wipe.ms) return;
+    let most, best = 0;
+    for (let i = 0; i < wipe.kills; i++) {
+      let same = 0;
+      for (let j = 0; j < wipe.kills; j++) if (fallenLands[j] === fallenLands[i]) same++;
+      if (same > best) { best = same; most = fallenLands[i]; }
+    }
+    falls = 0;
+    combatEvent('SQUAD_WIPE', most);
+  }
+  /** 적 포탄이나 미사일에 맞았다. */
+  function struck(land) {
+    struckAt[hits % ricochet.hits] = now;
+    hits++;
+    if (hits < ricochet.hits || now - struckAt[hits % ricochet.hits] > ricochet.ms) return;
+    hits = 0;
+    combatEvent('RICOCHET_SATURATION', land);
+  }
+  /** 바로 끼어들 수 있는 급한 무전의 자리. 없으면 -1. */
+  function urgentAt() {
+    for (let i = 0; i < combatQueue.length; i++) {
+      const item = combatQueue[i];
+      if (item.override && now - lastCombat >= (item.gap ?? 0)) return i;
+    }
+    return -1;
   }
   function takeLog() {
     if (boot && now >= bootAt) { logs.unshift(aside(boot)); boot = undefined; }
@@ -389,6 +462,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (item.place && hostileBatch && !logs.some(next => next.place)) flushHostiles();
   }
   function takeRadio() {
+    const urgent = urgentAt();
+    if (urgent >= 0) return combatQueue.splice(urgent, 1)[0];
     const { timeline } = ticker;
     while (nextNews < timeline.length) {
       const item = timeline[nextNews];
@@ -414,7 +489,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     let first = -1, priority = Infinity;
     for (let i = 0; i < combatQueue.length; i++) {
       const item = combatQueue[i], rank = item.priority ?? 4;
-      if (now - lastCombat < (item.gap ?? (item.override ? 0 : rules.combatCooldownMs))) continue;
+      if (now - (item.override ? lastCombat : lastOrdinary) < (item.gap ?? (item.override ? 0 : rules.combatCooldownMs))) continue;
       if (rank < priority) { first = i; priority = rank; }
     }
     if (first >= 0) return combatQueue.splice(first, 1)[0];
@@ -439,7 +514,11 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const words = item && ticker.words(item);
     // 순서를 기다리는 동안 그 문구가 없는 언어로 바꿨으면 지나간다.
     if (!words) return false;
-    if (item.trigger) lastCombat = now;
+    if (item.trigger) {
+      lastCombat = now;
+      if (!item.override) lastOrdinary = now;
+      remember(recentLands, item.mask);
+    }
     else lastGlobal = now;
     const { channel, text } = words;
     const letter = 19 * letterPace(), typing = text.length * letter, holding = Math.max(shortestHold, text.length * 22 * letterPace());
@@ -456,6 +535,12 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
   function stepRadio() {
     if (interrupt && now >= interrupt.at) { readAloft(aside(interrupt.lines, { urgent: true })); interrupt = undefined; }
+    // 급한 무전은 떠 있는 일반 전투 무전만 닫고 들어간다. 닫은 무전은 다 보인 것이 아니라 기록에 남기지 않는다.
+    if (activeRadio?.trigger && !activeRadio.override && now - activeRadio.at < activeRadio.end && urgentAt() >= 0) {
+      activeRadio = undefined;
+      silenced = false;
+      view.radioClose();
+    }
     if (!activeRadio && !air(takeRadio())) return;
     const item = activeRadio, elapsed = now - item.at;
     if (elapsed >= item.end) {
@@ -494,8 +579,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
 
   return {
-    state, canFinish, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, fieldLog, hostileUnit,
-    prime: ticker.prime,
+    state, canFinish, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, killed, struck, fieldLog, hostileUnit,
+    prime: ticker.prime, persist,
     deploy(lines, fresh) {
       here.clear();
       activeLog = euljiroLog = undefined; waitingRoutes = [];
@@ -510,13 +595,15 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         activeRadio = interrupt = undefined;
         global.length = combatQueue.length = 0;
         silenced = engaged = false;
-        newsStart = now; nextNews = 0; lastGlobal = lastCombat = -Infinity;
+        newsStart = now; nextNews = 0; lastGlobal = lastCombat = lastOrdinary = -Infinity;
         state.pendingReturn = 0; state.reconPending = false;
+        state.driven = state.kills = savedAt = 0; falls = hits = 0; recentLands.fill(0);
         hostileBatch = undefined; hostileLogs.length = 0; fieldLines.clear();
       } else {
         release(returning);
         release(opening);
       }
+      settle();
       review();
       logs.push({ lines });
       resumeReplies();

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  genreLabel, languageLabel, languages, limits, numberFields, numberLabel, situationOf, situations, sourceLabel, statusLabel,
+  countryLabel, genreLabel, languageLabel, languages, limits, numberFields, numberLabel, situationOf, situations, sourceLabel, statusLabel,
   type CopyItem, type Lang, type NumberField, type Status,
 } from '@/shared/argos-copy/contract.mjs'
 import type { BulkChange, CopyList, CopyVersion, ImportResult, ListedItem, RowError } from '../contract'
@@ -38,7 +38,7 @@ const post = (url: string, value: unknown) => call(url, { method: 'POST', header
 const codeMessage = (body: Record<string, unknown>) => errors[String(body.code)] ?? failed
 
 type Draft = {
-  genre: string; situation: string; source: string; status: Status; once: string; enabled: boolean
+  genre: string; situation: string; source: string; status: Status; once: string; enabled: boolean; countries: string[]
   numbers: Record<NumberField, string>; text: Record<Lang, { channel: string; text: string; glitch: string }>
 }
 
@@ -47,7 +47,7 @@ function draftOf(row: ListedItem | null): Draft {
   const number = (name: NumberField) => item?.[name] === null || item?.[name] === undefined ? '' : String(item[name])
   return {
     genre: item?.genre ?? '', situation: item?.situation ?? 'TANK_CRUSH', source: item?.source ?? 'original', status: row?.status ?? 'approved',
-    once: item?.once === true ? 'true' : item?.once === false ? 'false' : '', enabled: item?.enabled ?? true,
+    once: item?.once === true ? 'true' : item?.once === false ? 'false' : '', enabled: item?.enabled ?? true, countries: item?.countries ?? [],
     numbers: { atSec: number('atSec'), seconds: number('seconds'), weight: number('weight'), priority: number('priority'), gap: number('gap') },
     text: Object.fromEntries(languages.map(lang => [lang, { channel: item?.text[lang]?.channel ?? '', text: item?.text[lang]?.text ?? '',
       glitch: item?.text[lang]?.glitch ?? '' }])) as Draft['text'],
@@ -124,7 +124,7 @@ function Editor({ row, onDone, onClose }: { row: ListedItem | null; onDone: (mes
     const item = {
       genre: draft.genre, situation: draft.situation, ...draft.numbers, atSec: timedAt ? draft.numbers.atSec : null,
       channel: by('channel'), text: by('text'), ...(washington ? { glitch: by('glitch') } : {}),
-      once: draft.once, enabled: draft.enabled, source: draft.source,
+      once: draft.once, enabled: draft.enabled, source: draft.source, ...(at?.group === '전투' ? { countries: draft.countries } : {}),
     }
     void send({ id: row?.id, baseVersion: row?.version ?? 0, status: draft.status, item }, '%를 저장했습니다.')
   }
@@ -151,6 +151,13 @@ function Editor({ row, onDone, onClose }: { row: ListedItem | null; onDone: (mes
       </select></label>
       <label className="check"><input type="checkbox" checked={draft.enabled} onChange={event => set({ enabled: event.target.checked })} />게임에 내보내기 켜기</label>
     </div>
+    {at?.group === '전투' && <fieldset className="argos-countries">
+      <legend>나라</legend>
+      {Object.entries(countryLabel).map(([code, label]) => <label key={code} className="check">
+        <input type="checkbox" checked={draft.countries.includes(code)}
+          onChange={event => set({ countries: event.target.checked ? [...draft.countries, code] : draft.countries.filter(value => value !== code) })} />{label}
+      </label>)}
+    </fieldset>}
     <div className="argos-langs">{languages.map(lang => <fieldset key={lang} lang={lang}>
       <legend>{languageLabel[lang]}</legend>
       <label>채널<input value={draft.text[lang].channel} maxLength={limits.channel} onChange={event => setSaid(lang, 'channel', event.target.value)} /></label>

@@ -1,7 +1,7 @@
 {
   "randomPoolIntervalM": 1400,
   "globalBroadcastCooldownMs": 22000,
-  "combatCooldownMs": 10000,
+  "combatCooldownMs": 20000,
   "signalLostNoiseMs": 260,
   "places": [
     {"id":"euljiro_3ga","name":"을지로3가","tier":"CORE","coords":{"lat":37.5663,"lng":126.991},"scanDurationMs":4500,"radio":"RADIO_EULJIRO_STOP"},
@@ -28,7 +28,14 @@
   "news": [
     {"id":"NEWS_INTRO_WASHINGTON","atSec":8,"callsArgos":true,"glitchMs":550},
     {"id":"NEWS_CBC_NORTH_AMERICA","atSec":45,"interruptMs":1500},
-    {"id":"NEWS_UN_HAWAII_SUMMIT","atSec":95,"callsArgos":true}
+    {"id":"NEWS_UN_HAWAII_SUMMIT","atSec":95,"callsArgos":true},
+    {"id":"NEWS_SEOUL_BLACKOUT","atSec":300},
+    {"id":"NEWS_COALITION_ROE","atSec":720},
+    {"id":"NEWS_ARMOR_ANALYSIS","atSec":1320},
+    {"id":"NEWS_PATTERN_LEAK","atSec":2040},
+    {"id":"NEWS_UN_SPLIT","atSec":2760},
+    {"id":"NEWS_SEARCH_RUMOR","atSec":3600},
+    {"id":"NEWS_EMPTY_SEOUL","atSec":4440}
   ],
   "linked": [
     {"id":"RADIO_EULJIRO_STOP","priority":2},
@@ -43,12 +50,25 @@
   "stages": [
     {"id":"STAGE_1","callsArgos":true},
     {"id":"STAGE_2","callsArgos":true},
-    {"id":"STAGE_3","callsArgos":true}
+    {"id":"STAGE_3","callsArgos":true},
+    {"id":"STAGE_HALFWAY","perOperation":true,"visited":6},
+    {"id":"STAGE_FINAL_LEG","perOperation":true,"visited":9},
+    {"id":"STAGE_ENDURANCE","perOperation":true,"drivenM":25000},
+    {"id":"STAGE_ATTRITION","perOperation":true,"kills":80},
+    {"id":"STAGE_LOOP_DEEP","perOperation":true,"loops":3}
   ],
   "combat": [
-    {"trigger":"FIRST_ENGAGEMENT","override":false,"signalLost":[false,false]},
-    {"trigger":"MAIN_GUN_ELEVATE","override":true,"signalLost":[true,true]},
-    {"trigger":"TANK_CRUSH","override":true,"signalLost":[true,true]},
-    {"trigger":"BUILDING_COLLAPSE","override":false,"signalLost":[false,false]}
+    {"trigger":"FIRST_ENGAGEMENT","override":false,"signalLost":[false,false],"countries":[["KOR"],["USA"]]},
+    {"trigger":"MAIN_GUN_ELEVATE","override":true,"signalLost":[true,true],"countries":[["USA"],["GER"]]},
+    {"trigger":"TANK_CRUSH","override":true,"signalLost":[true,true],"countries":[["GBR","FRA"],["RUS"]],"exactCountry":true},
+    {"trigger":"BUILDING_COLLAPSE","override":false,"signalLost":[false,false],"countries":[["CHN"],["GER"]]},
+    {"trigger":"AIR_STRIKE_INCOMING","override":false,"exactCountry":true,"signalLost":[false,false]},
+    {"trigger":"AIR_KILL","override":true,"exactCountry":true,"signalLost":[true,true]},
+    {"trigger":"HELI_DOWN","override":true,"exactCountry":true,"signalLost":[true,true]},
+    {"trigger":"RICOCHET_SATURATION","override":false,"signalLost":[false,false]},
+    {"trigger":"SQUAD_WIPE","override":true,"signalLost":[false,false]},
+    {"trigger":"CLOSE_RANGE_PANIC","override":false,"signalLost":[false,false]},
+    {"trigger":"OBSTRUCTION_RAM","override":false,"signalLost":[false,false]},
+    {"trigger":"COALITION_REINFORCE","override":false,"signalLost":[false,false]}
   ]
 }

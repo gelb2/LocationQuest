@@ -11,6 +11,7 @@ import { browserTongue, fill, placeName, say, speak } from './battle/copy/index.
 import { romanize, spellName, toKana } from './battle/copy/names.js';
 import { layTalk } from './battle/argos/talk.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
+import more from './battle/copy/more/list.json' with { type: 'json' };
 import log from './battle/argos/original/argos-log.json' with { type: 'json' };
 import radio from './battle/argos/original/argos-radio.json' with { type: 'json' };
 import extra from './battle/argos/original/argos-extra.json' with { type: 'json' };
@@ -67,14 +68,15 @@ test('규칙 자료는 사용자 원문의 장소·시간·차례와 같다', ()
   assert.deepEqual(Object.keys(ko.places), log.nodes.map(node => node.id));
   assert.deepEqual(Object.keys(ko.memories), log.randomCachePool.map(node => node.id));
   assert.deepEqual(rules.empty.districts, log.emptyDistrictFallback.unmappedDistricts);
-  for (const item of rules.news) {
+  for (const item of rules.news.filter(({ id }) => ko.radio[id])) {
     const source = radio.timedGlobalNews.find(({ id }) => id === item.id);
     assert.equal(item.atSec, source.triggerTimeSec);
     assert.equal(Boolean(item.callsArgos), source.ticker.includes('아르고스'));
   }
   for (const item of rules.linked) assert.equal(item.priority, [...radio.nodeLinkedCrises, extra.earlyRadio].find(({ id }) => id === item.id).priority);
-  for (const { id } of [...rules.news, ...rules.linked, ...rules.stages]) assert.ok(ko.radio[id].text, id);
-  for (const { trigger, signalLost } of rules.combat) assert.equal(ko.combat[trigger].length, signalLost.length);
+  // 원문이 따로 없는 상황은 더한 문구가 있다.
+  for (const { id } of [...rules.news, ...rules.linked, ...rules.stages]) assert.ok(ko.radio[id]?.text || more.some(item => item.situation === id), id);
+  for (const { trigger, signalLost } of rules.combat) assert.ok((ko.combat[trigger]?.length === signalLost.length) || more.some(item => item.situation === trigger), trigger);
   // 사용자·시스템이 주고받은 말의 수도 원문과 같다.
   const spoken = /^>\s*(?:(?:USER|SYS)|\[(?:USER|면접관|화자 [A-Z])\])\s*:/;
   for (const node of [...log.nodes, ...log.randomCachePool]) {

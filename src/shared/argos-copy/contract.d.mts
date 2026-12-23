@@ -7,9 +7,9 @@ export type NumberField = 'atSec' | 'seconds' | 'weight' | 'priority' | 'gap'
 export interface CopyItem {
   genre: Genre | null; situation: string | null; atSec: number | null; text: Partial<Record<Lang, Said>>
   seconds: number | null; weight: number | null; priority: number | null; gap: number | null; once: boolean | null
-  enabled: boolean; source: Source
+  countries: string[] | null; enabled: boolean; source: Source
 }
-export interface Fallback { id: string; situation: string; atSec?: number; genre?: Genre; source?: Source; text: Record<Lang, Said> }
+export interface Fallback { id: string; situation: string; atSec?: number; genre?: Genre; source?: Source; countries?: string[]; text: Record<Lang, Said> }
 export type Content = Record<string, unknown>
 export interface Situation {
   key: string; label: string; mode: 'timed' | 'queue' | 'pool'; group: string; genre: Genre; once: boolean; addable: boolean; priority?: number; gap?: number
@@ -20,6 +20,7 @@ export const languageLabel: Record<Lang, string>
 export const genreLabel: Record<Genre, string>
 export const sourceLabel: Record<Source, string>
 export const statusLabel: Record<Status, string>
+export const countryLabel: Record<string, string>
 export const situations: Situation[]
 export function situationOf(key: string | null | undefined): Situation | undefined
 export const limits: { channel: number; text: number; glitch: number; rows: number; uploadBytes: number; total: number }

@@ -21,6 +21,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   const history = journal(storage, reset);
   view.record = history.append;
   function checkpoint() {
+    argos.persist();
     history.flush();
     storage?.flush?.();
   }
@@ -63,18 +64,33 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   for (const [name, handle] of Object.entries(handlers)) {
     window.addEventListener(prefix + name, ({ detail }) => { if (started && detail && typeof detail === 'object') handle(detail); }, { signal });
   }
-  const engagement = () => { if (started) argos.combat('FIRST_ENGAGEMENT'); };
+  const engagement = country => { if (started) argos.combat('FIRST_ENGAGEMENT', country); };
+  const radio = trigger => country => { if (started) argos.combat(trigger, country); };
   field.argos = {
     engagement,
-    hit(kind, source, calibre) { if (started) impact.hit(field.clock, kind, source, calibre); },
+    hit(kind, source, calibre, country) {
+      if (!started) return;
+      impact.hit(field.clock, kind, source, calibre);
+      if (kind === 'enemyShell' || kind === 'enemyRocket') argos.struck(country);
+    },
     offset(out) { if (started) impact.offset(field.clock, out); },
-    obstruction: () => { if (started) argos.fieldLog(argosCopy().lines.obstruction, true); },
+    obstruction() {
+      if (!started) return;
+      argos.fieldLog(argosCopy().lines.obstruction, true);
+      argos.combat('OBSTRUCTION_RAM');
+    },
+    dive: radio('AIR_STRIKE_INCOMING'),
+    near: radio('CLOSE_RANGE_PANIC'),
+    reinforce: radio('COALITION_REINFORCE'),
     collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },
     kill(enemy, crushed) {
       if (!started) return;
-      engagement();
+      engagement(enemy.country);
       argos.hostileUnit(enemy.country, enemy.name);
-      if (crushed && enemy.kind === 'heavy') argos.combat('TANK_CRUSH');
+      // 기종이 적힌 무전을 먼저 올려 몰살 무전보다 앞에 서게 한다.
+      if (crushed && enemy.kind === 'heavy') argos.combat('TANK_CRUSH', enemy.country);
+      else if (enemy.kind === 'air') argos.combat(enemy.isJet ? 'AIR_KILL' : 'HELI_DOWN', enemy.country);
+      argos.killed(enemy.country);
     },
   };
   return {
