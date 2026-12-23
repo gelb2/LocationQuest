@@ -14,6 +14,22 @@ export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass'
 const tiny = new Set(['Sleepers', 'Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
 const steadyCrowds = new Set(['Street boxes', 'Street posts', 'Street lamps', 'Car paint']);
 
+// 생성 함수 안의 반복은 최적화가 늦어 좌표마다 수를 새로 담는다. 꼭짓점을 도는 일은 따로 둔 함수에서 지역 변수로 한다.
+function boundsOf(at, indices, box) {
+  let west = Infinity, low = Infinity, north = Infinity, east = -Infinity, high = -Infinity, south = -Infinity;
+  for (let i = 0; i < indices.length; i++) {
+    const v = indices[i] * 3, x = at[v], y = at[v + 1], z = at[v + 2];
+    if (x < west) west = x;
+    if (x > east) east = x;
+    if (y < low) low = y;
+    if (y > high) high = y;
+    if (z < north) north = z;
+    if (z > south) south = z;
+  }
+  box.min.set(west, low, north);
+  box.max.set(east, high, south);
+}
+
 /** Cuts one merged mesh into squares that share its vertices, some thousands of triangles a step. Returns the squares. */
 export function* squareSteps(mesh) {
   const { geometry } = mesh, at = geometry.attributes.position.array, index = geometry.index?.array, squares = new Map();
@@ -37,18 +53,10 @@ export function* squareSteps(mesh) {
   const parts = [];
   for (const { indices } of squares.values()) {
     yield;
-    const piece = new THREE.BufferGeometry(), box = new THREE.Box3(), { min, max } = box;
-    for (const [name, attribute] of Object.entries(geometry.attributes)) piece.setAttribute(name, attribute);
+    const piece = new THREE.BufferGeometry(), box = new THREE.Box3();
+    for (const name in geometry.attributes) piece.setAttribute(name, geometry.attributes[name]);
     piece.setIndex(new THREE.BufferAttribute(indices, 1));
-    for (const vertex of indices) {
-      const x = at[vertex * 3], y = at[vertex * 3 + 1], z = at[vertex * 3 + 2];
-      if (x < min.x) min.x = x;
-      if (x > max.x) max.x = x;
-      if (y < min.y) min.y = y;
-      if (y > max.y) max.y = y;
-      if (z < min.z) min.z = z;
-      if (z > max.z) max.z = z;
-    }
+    boundsOf(at, indices, box);
     piece.boundingBox = box;
     if (geometry.userData.owners) piece.userData.owners = geometry.userData.owners;
     if (geometry.userData.kept) piece.userData.kept = true;
