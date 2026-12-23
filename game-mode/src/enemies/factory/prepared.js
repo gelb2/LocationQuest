@@ -43,7 +43,7 @@ export function preparedModels(paint) {
           if (left) images.set(image, left);
           else {
             images.delete(image);
-            try { image.close(); } catch (error) { errors.push(error); }
+            try { image.close?.(); } catch (error) { errors.push(error); }
           }
         }
         if (errors.length) throw new AggregateError(errors, '모형 그림과 재질을 해제할 수 없습니다.');

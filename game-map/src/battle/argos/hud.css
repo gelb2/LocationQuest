@@ -1,9 +1,21 @@
-#battle-log {
-  color: #dfead9;
-  font: 500 12px/21px ui-monospace, SFMono-Regular, Consolas, monospace;
+/* 왼쪽 로그와 전차 위 말풍선이 함께 쓰는 글자와 어두운 바탕. */
+#battle-hud {
+  --log-ink: #dfead9; --log-size: 12px; --log-weight: 500; --log-face: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --log-shadow: 1px 1px 1px #080c0a; --log-dark: #060b09e3; --log-mid: #060b09ba; --log-thin: #060b095c;
+  --log-age-1: .93; --log-age-2: .88; --log-age-3: .82; --log-age-4: .78;
+}
+body[data-battle][data-device=phone] #battle-hud { --log-size: 10px; }
+#battle-log, #argos-talk {
+  color: var(--log-ink);
+  font-family: var(--log-face);
+  font-size: var(--log-size);
+  font-weight: var(--log-weight);
+  text-shadow: var(--log-shadow);
   overflow-wrap: anywhere;
+}
+#battle-log {
+  line-height: 21px;
   white-space: pre-wrap;
-  text-shadow: 1px 1px 1px #080c0a;
   isolation: isolate;
 }
 #battle-log:has(> div > div)::before {
@@ -11,7 +23,7 @@
   position: absolute;
   inset: -10px -8px -10px calc(-1 * var(--battle-left));
   z-index: -1;
-  background: linear-gradient(90deg, #060b09e3, #060b09ba 62%, #060b095c 90%, transparent);
+  background: linear-gradient(90deg, var(--log-dark), var(--log-mid) 62%, var(--log-thin) 90%, transparent);
   mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
 }
 #battle-log > div {
@@ -22,12 +34,11 @@
   overflow: hidden;
   transition: opacity 160ms;
 }
-#battle-log > div.fading { opacity: .78; transition: opacity 7s linear 3s; }
+#battle-log > div.fading { opacity: var(--log-age-4); transition: opacity 7s linear 3s; }
 #battle-log > div > div { flex: none; min-height: 1lh; }
-#battle-log > div > div:nth-last-child(n+6) { opacity: .93; }
-#battle-log > div > div:nth-last-child(n+12) { opacity: .88; }
-#battle-log > div > div:nth-last-child(n+16) { opacity: .82; }
-#battle-log .argos-cursor { animation: argos-cursor 1s step-end infinite; }
+#battle-log > div > div:nth-last-child(n+6) { opacity: var(--log-age-1); }
+#battle-log > div > div:nth-last-child(n+12) { opacity: var(--log-age-2); }
+#battle-log > div > div:nth-last-child(n+16) { opacity: var(--log-age-3); }
 @keyframes argos-cursor { 50% { opacity: 0; } }
 
 #battle-ticker {
@@ -62,9 +73,8 @@
   background: repeating-linear-gradient(97deg, #dfead9 0 2px, #6d897b 3px, transparent 5px 8px);
 }
 @media (prefers-reduced-motion: reduce) {
-  #battle-ticker[data-effect=glitch] > :last-child, #battle-log .argos-cursor { animation: none; }
+  #battle-ticker[data-effect=glitch] > :last-child, #argos-talk .talk-said::after { animation: none; }
 }
-body[data-battle][data-device=phone] #battle-log { font-size: 10px; }
 body[data-battle][data-device=phone] #battle-ticker { font-size: 11px; }
 body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 9px; }
 
@@ -173,68 +183,57 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::a
   #battle-hints { flex-direction: column; gap: 4px; }
 }
 
-/* 전차 위 말풍선: 지도의 전차 스티커와 같은 종이·먹색을 쓴다. */
+/* 전차 위 말풍선: 왼쪽 로그의 글자와 어두운 바탕에 전차를 가리키는 꼬리를 단다. */
 #argos-talk {
-  --paper: #fff6e6; --ink: #3a2a4d; --name: #d8447c;
-  position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform;
-  width: max-content; max-width: min(410px, 100vw - 24px); padding: 0 0 15px 20px; box-sizing: border-box;
-  color: var(--ink); text-shadow: none;
+  position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform; isolation: isolate;
+  width: max-content; max-width: min(480px, 100vw - 24px); box-sizing: border-box; padding: 10px 22px 20px;
+  line-height: 1.55; font-synthesis: none;
 }
 #argos-talk[hidden] { display: none; }
+/* 판과 꼬리는 한 번에 칠해 겹친 자리가 없다. 위와 양옆은 어둠이 옅어진다. */
+#argos-talk::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(transparent, var(--log-dark) 10px);
+  mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(var(--talk-tail, 50%) + 10px) calc(100% - 12px), var(--talk-tail, 50%) 100%, calc(var(--talk-tail, 50%) - 10px) calc(100% - 12px), 0 calc(100% - 12px));
+}
 #battle-hud:has(#argos-archive:not([hidden])) :is(#argos-talk, #argos-signal) { visibility: hidden; }
-#argos-talk[data-who=sys] { --paper: #dcf8ec; --name: #167a5f; }
-#argos-talk[data-who=other] { --paper: #ece4fb; --name: #6a4bb0; }
-#argos-talk[data-who=self] { --paper: #ffe3ee; }
-#argos-talk[data-who=log] { --paper: #e6eefb; }
-#argos-talk[data-who=log] p { font-size: .84em; white-space: pre-line; }
+.talk-title { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 2px; font-size: calc(var(--log-size) * 4 / 3); font-weight: 700; line-height: 1.35; }
+.talk-title span { word-break: keep-all; text-wrap: balance; }
+.talk-title i { display: flex; flex: none; gap: 3px; margin: .3em 0 0 auto; }
+.talk-title u { width: 4px; height: .7em; border: 1px solid var(--log-ink); box-sizing: border-box; }
+.talk-title u[data-read] { background: var(--log-ink); }
+.talk-title u[hidden], .talk-row[hidden] { display: none; }
+.talk-row { margin: 0; word-break: keep-all; text-wrap: pretty; }
+#argos-talk:lang(ja) :is(.talk-title span, .talk-row) { word-break: normal; }
+.talk-row b { margin-right: 8px; font-weight: 700; }
+.talk-row b:empty { display: none; }
+.talk-row[data-age='1'] { opacity: var(--log-age-3); }
+.talk-row[data-age='2'] { opacity: var(--log-age-4); }
+/* 커서는 자리를 차지하지 않아 줄바꿈과 판 크기가 그대로다. */
+.talk-row[data-cursor] .talk-said::after { content: '_'; position: absolute; animation: argos-cursor 1s step-end infinite; }
+.talk-rest { visibility: hidden; }
+body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300px, 49vw), 100vw - 24px); padding: 10px 20px 18px; line-height: 1.45; }
 /* 말풍선 앞에 전차 위에서 한 칸씩 찼다가 줄어드는 전파 칸. */
 #argos-signal {
   position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform; box-sizing: border-box;
-  width: 66px; height: 58px; padding: 7px 9px; background: #e6eefb; border: 2.5px solid #3a2a4d; border-radius: 18px 20px 19px 17px; box-shadow: 0 4px 0 #0004;
+  width: 66px; height: 58px; padding: 9px 11px; background: radial-gradient(closest-side, var(--log-dark) 70%, transparent);
 }
 #argos-signal[hidden] { display: none; }
-#argos-signal svg { display: block; width: 100%; height: 100%; fill: none; stroke: #3a2a4d2e; stroke-width: 5.2; stroke-linecap: round; }
-#argos-signal path:first-child { stroke-width: 8; }
-#argos-signal [data-on] { stroke: #d8447c; }
-#argos-talk canvas {
-  position: absolute; left: -8px; top: -20px; z-index: 1; width: 52px; height: 52px; rotate: -10deg;
-}
-.talk-paper {
-  position: relative; padding: 8px 16px 12px 32px; background: var(--paper);
-  border: 2.5px solid var(--ink); border-radius: 20px 22px 21px 18px; box-shadow: 0 5px 0 #0004;
-  font: 700 17px/1.45 ui-rounded, 'SF Pro Rounded', 'Apple SD Gothic Neo', system-ui, sans-serif;
-}
-.talk-paper::after {
-  content: ''; position: absolute; left: calc(var(--talk-tail, 50%) - 29px); bottom: -10.5px; width: 16px; height: 16px;
-  background: var(--paper); border: solid var(--ink); border-width: 0 2.5px 2.5px 0; border-bottom-right-radius: 5px; transform: rotate(45deg) skew(8deg, 8deg);
-}
-.talk-title span { white-space: nowrap; }
-.talk-title { display: flex; align-items: center; gap: 10px; font: 600 10.5px/1.5 ui-monospace, SFMono-Regular, monospace; opacity: .72; }
-.talk-title i { display: flex; gap: 4px; margin-left: auto; }
-.talk-title u { width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--ink); box-sizing: border-box; }
-.talk-title u[data-read] { background: var(--ink); }
-#argos-talk p { margin: 2px 0 0; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
-#argos-talk b { margin-right: 8px; font-size: .74em; font-weight: 800; letter-spacing: .03em; color: var(--name); }
-#argos-talk b:empty { display: none; }
-.talk-rest { visibility: hidden; }
-@media (prefers-reduced-motion: no-preference) {
-  #argos-talk[data-beat='0'] .talk-paper { animation: talk-pop-a 220ms cubic-bezier(.3, 1.7, .5, 1); }
-  #argos-talk[data-beat='1'] .talk-paper { animation: talk-pop-b 220ms cubic-bezier(.3, 1.7, .5, 1); }
-  #argos-talk[data-beat='0'] canvas { animation: talk-nod-a 420ms ease-out; }
-  #argos-talk[data-beat='1'] canvas { animation: talk-nod-b 420ms ease-out; }
-}
-@keyframes talk-pop-a { from { scale: .92; } }
-@keyframes talk-pop-b { from { scale: .92; } }
-@keyframes talk-nod-a { 35% { rotate: 7deg; translate: 0 -4px; } }
-@keyframes talk-nod-b { 35% { rotate: -20deg; translate: 0 -4px; } }
-body[data-battle][data-device=phone] #argos-talk { max-width: min(330px, 100vw - 24px); }
-body[data-battle][data-device=phone] #argos-talk canvas { width: 44px; height: 44px; }
-body[data-battle][data-device=phone] .talk-paper { padding: 6px 13px 9px 27px; font-size: 14.5px; }
-body[data-battle][data-device=phone] .talk-title { font-size: 8.5px; gap: 6px; }
-body[data-battle][data-device=phone] .talk-title u { width: 5px; height: 5px; }
+#argos-signal svg { display: block; width: 100%; height: 100%; fill: none; stroke: #dfead940; stroke-width: 3.6; stroke-linecap: round; }
+#argos-signal path:first-child { stroke-width: 6; }
+#argos-signal [data-on] { stroke: var(--log-ink); }
 #battle-hud:has(#battle-command[data-paused]) :is(#argos-talk, #argos-signal) { visibility: hidden; }
 #argos-archive .argos-preface { grid-column: 1 / -1; margin: 0; max-width: 62ch; color: #f3d9b8; word-break: keep-all; }
 #argos-archive .argos-preface:lang(ja) { word-break: normal; }
 #argos-archive .argos-preface[hidden] { display: none; }
 @media (width <= 520px) { #argos-archive .argos-sections { justify-content: space-between; gap: 0 8px; } }
 @media (height <= 460px) { #argos-archive .argos-preface { font-size: 11px; line-height: 1.4; } }
+
+/* 글꼴을 미리 불러오는 그림. 그려지되 보이지 않는다. */
+#argos-glyphs { position: fixed; left: 0; bottom: 0; width: 100%; overflow: hidden; opacity: .01; pointer-events: none; contain: strict; height: 40px; }
+#argos-glyphs p { margin: 0; overflow-wrap: anywhere; }
+#argos-glyphs .log { font: 500 12px/21px ui-monospace, SFMono-Regular, Consolas, monospace; }
+#argos-glyphs .ticker { font: 650 14px/1.35 system-ui, sans-serif; }
+#argos-glyphs .talk { font: 500 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+#argos-glyphs .title { font: 700 16px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace; }

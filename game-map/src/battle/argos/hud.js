@@ -1,6 +1,8 @@
 import chapters from './zero-day.json' with { type: 'json' };
 import { talkBubble } from './talk-bubble.js';
 import { say } from '../copy/index.js';
+import { argosCopy } from '../copy/argos.js';
+import { tickerLetters } from '../copy/ticker.js';
 import './hud.css';
 
 const byId = id => document.getElementById(id);
@@ -17,24 +19,38 @@ const label = (tag, text) => {
 };
 const describe = (element, text) => { element.dataset.sayLabel = text; element.setAttribute('aria-label', say(text)); };
 
+/** 로그·무전·말풍선의 글자를 로딩 중에 한 번 그려 글꼴을 불러온다. 첫 기록이 뜨는 프레임에 한글 글꼴을 찾지 않게 한다. */
+function primeGlyphs(copy) {
+  // 전투 HUD 는 로딩 동안 숨겨져 있어 본문에 붙인다.
+  if (!document.body || byId('argos-glyphs')) return;
+  const letters = [...new Set(JSON.stringify(copy))].join(''), sheet = node('div');
+  sheet.id = 'argos-glyphs';
+  sheet.setAttribute('aria-hidden', 'true');
+  for (const face of ['log', 'ticker', 'talk', 'title']) {
+    const line = node('p', letters);
+    line.className = face;
+    sheet.append(line);
+  }
+  document.body.append(sheet);
+  // 두 번 그려진 뒤 감춘다.
+  requestAnimationFrame(() => requestAnimationFrame(() => { sheet.hidden = true; }));
+}
+
 export function argosHud(onRadio) {
+  primeGlyphs([argosCopy(), tickerLetters()]);
   const log = byId('battle-log'), ticker = byId('battle-ticker');
   const channel = node('div'), words = node('div');
   ticker.append(channel, words);
   ticker.hidden = true;
 
-  const inside = node('div'), spare = Array.from({ length: 18 }, () => node('div')), cursor = node('span', '_');
+  const inside = node('div'), spare = Array.from({ length: 18 }, () => node('div'));
   const combatRows = [];
-  cursor.className = 'argos-cursor';
   let row;
   log.append(inside);
   const bubble = talkBubble();
   return {
     talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, talkSignal: bubble.signal, follow: bubble.follow, dispose: bubble.dispose,
-    logOpen() {
-      if (cursor.isConnected) cursor.replaceWith('_');
-      inside.classList.remove('fading');
-    },
+    logOpen() { inside.classList.remove('fading'); },
     logLine(combat) {
       row = combat && combatRows.length === 3 ? combatRows.shift() : spare.pop() ?? inside.firstChild;
       const previous = combatRows.indexOf(row);
@@ -44,13 +60,7 @@ export function argosHud(onRadio) {
       inside.append(row);
     },
     logText(text) { row.textContent = text; },
-    logClose(blink) {
-      if (blink) {
-        const text = row.lastChild;
-        text.deleteData(text.length - 1, 1);
-        row.append(cursor);
-      } else inside.classList.add('fading');
-    },
+    logClose() { inside.classList.add('fading'); },
     radioOpen(text) { channel.textContent = text; words.textContent = ''; ticker.hidden = false; onRadio(true); },
     radioText(text, effect) {
       if (words.textContent !== text) words.textContent = text;

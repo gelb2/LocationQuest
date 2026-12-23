@@ -111,4 +111,5 @@ if (!battle) {
   $('#panel-toggle').addEventListener('click', () => { body.dataset.panel = body.dataset.panel === 'open' ? 'closed' : 'open'; });
   $('#panel-toggle').addEventListener('pointerdown', e => e.stopPropagation());
 }
-inputMode.onChange(kind => { if (kind !== 'touch') stickEnd(); });
+// 스틱을 짚고 있을 때만 놓는다. 키보드로 달리며 마우스로 누르면 누른 키가 남아야 한다.
+inputMode.onChange(kind => { if (kind !== 'touch' && stickId !== null) stickEnd(); });

@@ -5,12 +5,16 @@ import { waveRoster } from './waves.js';
 import { modelDelivery, modelQueue, whileLoading } from './loading.js';
 
 /** 지도 조각을 읽는 동안 첫 무리의 그림과 지오메트리를 만든다. */
-export function prepareUnits(start) {
+export function prepareUnits(start, renderer) {
   // 터치 기기는 한 번에 하나씩 만든다. 셋이 함께 만들면 로딩 중 탭 메모리가 1GB 넘게 치솟는다.
   const touch = matchMedia('(pointer: coarse)').matches, sizes = touch ? [608, 192] : [1120, 320];
+  // 터치 기기의 색 그림은 작업 스레드가 ASTC 4×4 로 담아 보낸다.
+  const compress = Boolean(touch && renderer?.extensions.has('WEBGL_compressed_texture_astc'));
   const crew = [], stop = new AbortController();
   const wave = start?.wave || 1, first = waveRoster(fleet, start?.seed ?? field.seed, wave);
   const models = new Map();
+  // 작업자가 하나인 터치 기기는 지도를 읽는 동안 다음 기종까지 미리 만든다. 다 만든 모형은 하나에 몇 MB다.
+  const queued = touch ? 12 : 3;
   function dispose() {
     stop.abort();
     for (const worker of crew.splice(0)) worker.terminate();
@@ -26,7 +30,7 @@ export function prepareUnits(start) {
         worker.onerror = error => reject(new Error(error.message));
         worker.onmessageerror = () => reject(new Error('모형을 읽을 수 없습니다. ' + spec.id));
         worker.onmessage = ({ data }) => data.error ? reject(new Error(data.error)) : resolve(modelDelivery(data, stop.signal));
-        worker.postMessage({ spec, sizes });
+        worker.postMessage({ spec, sizes, compress });
       }), stop.signal);
     } finally {
       worker.onmessage = worker.onmessageerror = worker.onerror = null;
@@ -44,7 +48,7 @@ export function prepareUnits(start) {
     sizes, lanes: crew.length,
     ahead(entries) {
       for (const { spec } of entries) {
-        if (models.size >= crew.length) break;
+        if (models.size >= queued) break;
         reserve(spec);
       }
     },

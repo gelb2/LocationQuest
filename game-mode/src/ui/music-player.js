@@ -295,7 +295,9 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   const release = () => { if (seeking) { seeking = false; seek(+range.value); } };
   for (const type of ['pointerup', 'blur', 'change']) range.addEventListener(type, release);
   // 게임의 조작(키보드 주행, 지도 끌기)에 플레이어를 만진 것이 새지 않게 한다.
-  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'wheel', 'keydown', 'keyup']) dock.addEventListener(type, event => event.stopPropagation(), { passive: true });
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'wheel']) dock.addEventListener(type, event => event.stopPropagation(), { passive: true });
+  // 음량·재생 위치를 만진 뒤에도 초점이 남는다. 플레이어가 쓰지 않는 주행 키(W·A·S·D)는 게임으로 보낸다.
+  for (const type of ['keydown', 'keyup']) dock.addEventListener(type, event => { if (!/^Key[WASD]$/.test(event.code)) event.stopPropagation(); }, { passive: true });
   dock.addEventListener('pointerenter', prepare, { once: true });
 
   function place(to) {

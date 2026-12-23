@@ -1,15 +1,24 @@
 import * as THREE from 'three';
 import { imageTexture } from '../surfaces.js';
+import { seeded } from './mesh-utils.js';
 
 /** A tiling field of wavelets. Red and green hold the slope across and along, blue twice its square.
  * The texture's smaller copies average both, so the water reads from them how much slope a pixel averaged away
  * and turns it into roughness. */
-export function detailNormal() {
-  const waves = [
-    [3, 2, 1.07, .088], [-4, 7, 4.3, .053], [8, 4, 6.1, .045], [11, 11, 1.8, .024],
-    [17, -7, 3.27, .012], [23, 9, 5.26, .006], [-18, 15, 1.2, .008],
-    [29, -19, 4.55, .004], [28, 31, 2.7, .004],
-  ];
+// 물이 있는 조각마다 같은 그림이다. 한 번만 그려 함께 쓰고, 지도를 닫을 때 지도가 놓는다.
+// 다음 지도도 다시 올려 쓰므로 GPU 에 올린 뒤에도 캔버스(64KB)를 비우지 않는다.
+let made;
+const keepPicture = () => {};
+export const detailNormal = () => made ??= draw();
+function draw() {
+  // 파동 몇 개만 겹치면 마루가 줄을 맞춰 천처럼 보인다. 방향과 길이가 제각각인 파동을 모은다: 긴 것부터 짧은 것까지, 길이마다 물매는 `steep` 을 따른다.
+  const waves = [], random = seeded(4127), steep = k => .405 * Math.min(1, (16 / k) ** 1.1);
+  const count = 54;
+  for (let n = 0; n < count; n++) {
+    const reach = 3 * 14 ** ((n + random()) / count), turn = (n * .618034 % 1 + .08 * random()) * Math.PI;
+    const i = Math.round(Math.cos(turn) * reach), j = Math.round(Math.sin(turn) * reach);
+    waves.push([i, j, random() * Math.PI * 2, steep(reach) / Math.sqrt(count / 6) / Math.hypot(i, j)]);
+  }
   const texture = imageTexture(128, (ctx, size) => {
     const image = ctx.createImageData(size, size);
     for (let y = 0; y < size; y++) {
@@ -34,5 +43,6 @@ export function detailNormal() {
   }, false);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.anisotropy = 8;
+  texture.onUpdate = keepPicture;
   return texture;
 }

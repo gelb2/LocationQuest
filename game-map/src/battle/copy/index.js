@@ -1,5 +1,6 @@
 // 정본: [네 언어](../../../../game-mode/README.md#네-언어)
 // 저장과 계산에는 한국어 이름을 그대로 쓰고, 화면에 적는 순간에만 고른 언어로 바꾼다.
+import { isOwn, own } from './own.js';
 import { spellName } from './names.js';
 
 export const tongues = { ko: '한국어', en: 'English', ja: '日本語', de: 'Deutsch' };
@@ -15,7 +16,10 @@ export const spokenPack = () => pack;
 export const letterPace = () => tongue === 'en' || tongue === 'de' ? .55 : 1;
 
 export function fill(text, values) {
-  return text.replace(/\{([A-Z]+)\}/g, (all, name) => values[name] ?? all);
+  const filled = text.replace(/\{([A-Z]+)\}/g, (all, name) => values[name] ?? all);
+  // 값을 채운 줄도 혼잣말 갈래를 잇는다.
+  if (isOwn(text)) own(filled);
+  return filled;
 }
 /** 화면 문구. 한국어 문장이 그대로 찾는 말이다. */
 export function say(text, values) {

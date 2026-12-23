@@ -170,4 +170,8 @@ GRANT EXECUTE ON FUNCTION
   publish_building_release(uuid,text,jsonb,integer,text)
 TO :"lq_web_role";
 
+-- 아르고스 문구(068): 웹은 판본과 내보낸 기록을 읽고, 저장과 내보내기 기록은 최고관리자 확인이 든 함수로만 한다. OPERATOR-SECURITY-CANON.md#아르고스-문구
+GRANT SELECT ON argos_copy_versions, argos_copy_releases TO :"lq_web_role";
+GRANT EXECUTE ON FUNCTION save_argos_copy(uuid,text,jsonb), record_argos_copy_release(uuid,integer,integer) TO :"lq_web_role";
+
 COMMIT;

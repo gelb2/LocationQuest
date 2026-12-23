@@ -23,7 +23,10 @@ export { gunDetail } from './unit-copy.js';
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
-export function fuseTank() {
+let turning;
+/** 전차는 모듈에 한 벌뿐이라 한 번만 합친다. 전투를 다시 만들면 합친 전차를 그대로 쓴다. */
+export function fuseTank() { return turning ??= fuseTankOnce(); }
+function fuseTankOnce() {
   const fused = fusedMaterial('tank', pbr), wheels = new Map();
   tankRoot.updateMatrixWorld(true);
   for (const { mesh, side, radius } of wheelMeshes) { const { y, z } = local(mesh, chassisPivot); wheels.set(mesh, { y, z, k: side / radius }); }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
+import { drain } from './steps.js';
 import { addBicycle, addPlanter, crowd, dress, panes, seat, shaped } from './scenery.js';
 import { blue } from './stop-prints.js';
 
@@ -124,10 +125,14 @@ const people = actors.map((look, index) => shaped(() => { const parts = new Part
 export const busStopModels = [...shelters, pole, ...furnitures, farModels.shelter, farModels.pole, footings.true, footings.false, ...people, glassModel];
 
 /** Every recorded bus stop with its name, and its number where the national record gives it. The shelter, the furniture and the people are drawn. */
-export function assembleBusStops(group, stops, ground, { solid, clear, sheet, prints, unlit, tactile, pictures: { shared, bands, plates } }) {
+export const assembleBusStops = (...given) => drain(busStopSteps(...given));
+
+/** 정류장 수십 곳의 자리와 이름판을 한 프레임에 만들면 10ms를 넘는다. 달리는 동안 들어오는 조각은 단계마다 멈춘다. */
+export function* busStopSteps(group, stops, ground, { solid, clear, sheet, prints, unlit, tactile, pictures: { shared, bands, plates } }) {
   // A tile of fields may have no stop.
   if (!stops.length) return;
   const places = new Map(stops.map(stop => [stop, seat(stop, ground, { across: 1.2 })])), poles = new Map(stops.map(stop => [stop, stop.roofed ? places.get(stop) : places.get(stop).clone().multiply(new THREE.Matrix4().makeTranslation(-signAt[0], 0, 0))]));
+  yield;
   const pick = (test, from = places) => stops.filter(test).map(stop => from.get(stop)), near = { range: [0, nearRange] }, plain = { ...near, cast: false }, far = { range: [nearRange, 400] };
   const put = (make, matrices, options = near) => crowd(group, make, solid, matrices, options);
   styles.forEach((_, index) => put(shelters[index], pick(stop => stop.roofed && stop.seed % 2 === index)));
@@ -144,6 +149,7 @@ export function assembleBusStops(group, stops, ground, { solid, clear, sheet, pr
   actors.forEach((_, index) => put(people[index], crowds[index]));
   crowd(group, glassModel, clear, pick(stop => stop.roofed), { cast: false });
 
+  yield;
   const across = [0, 1], back = [0, -1], both = (x, thick, rest) => [{ ...rest, at: [x - thick, ...rest.at], run: across }, { ...rest, at: [x + thick, ...rest.at], run: back }];
   const inside = [...both(-1.42, .057, { at: [2.11, -1.22], size: [.92, .43], box: shared.screen }), ...both(1.97, .082, { at: [1.18, -1.58], size: [.98, 1.6], box: shared.poster }), { at: [-1.06, 1.36, -1.985], run: [1, 0], size: [.66, .95], box: shared.routes }];
   crowd(group, () => sheet.quads(both(signAt[0], .025, { at: [1.52, signAt[1] - .33], size: [.48, .69], box: shared.routes })), prints, pick(() => true, poles), plain);
@@ -151,10 +157,17 @@ export function assembleBusStops(group, stops, ground, { solid, clear, sheet, pr
   const lane = (from, count) => () => sheet.quads(Array.from({ length: count }, (_, step) => ({ at: [from + step * .3, .025, -.98], run: [1, 0], size: [.3, .3], box: step < 2 ? tactile.dots : tactile.bars, flat: true })));
   crowd(group, lane(-3.4, 22), unlit, pick(stop => stop.roofed), plain);
   crowd(group, lane(-3.4, 5), unlit, pick(stop => !stop.roofed, poles), plain);
-  const names = mergeGeometries(stops.flatMap((stop, index) => [
-    sheet.quads(both(signAt[0], .025, { at: [2.42, signAt[1] - .36], size: [.57, .75], box: plates[index] })).applyMatrix4(poles.get(stop)),
-    ...(stop.roofed ? [sheet.quads([{ at: [0, 2.50, -.547], run: [1, 0], size: [4.02, .34], box: bands[index] }, ...both(0, 2.157, { at: [2.50, -1.15], size: [1.1, .093], box: bands[index] })]).applyMatrix4(places.get(stop))] : []),
-  ]));
+  const plated = [];
+  for (let index = 0; index < stops.length; index++) {
+    if (index && index % 8 === 0) yield;
+    const stop = stops[index];
+    plated.push(
+      sheet.quads(both(signAt[0], .025, { at: [2.42, signAt[1] - .36], size: [.57, .75], box: plates[index] })).applyMatrix4(poles.get(stop)),
+      ...(stop.roofed ? [sheet.quads([{ at: [0, 2.50, -.547], run: [1, 0], size: [4.02, .34], box: bands[index] }, ...both(0, 2.157, { at: [2.50, -1.15], size: [1.1, .093], box: bands[index] })]).applyMatrix4(places.get(stop))] : []),
+    );
+  }
+  yield;
+  const names = mergeGeometries(plated);
   if (names) {
     const mesh = new THREE.Mesh(names, prints);
     mesh.name = prints.name;

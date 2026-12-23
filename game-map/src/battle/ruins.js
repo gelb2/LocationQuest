@@ -11,7 +11,7 @@ import { boxOf } from '../mapped/area-index.js';
 import { facadeGrid, facadeSkirt, storeys } from '../mapped/facade-grid.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
-import { assembleBuildingDetails } from '../world-real/building-details.js';
+import { assembleBuildingDetails, rooftopLists, veilSkyline } from '../world-real/building-details.js';
 import { assembleBuildings, assembleFoundations } from '../world-real/buildings.js';
 import { cutPointCounts, withCutPoints as quiet } from './cut-points.js';
 import { GeometryBatch } from '../world-real/geometry.js';
@@ -23,6 +23,7 @@ import { batches } from './scene.js';
 import { bindPiece, clip, clipEach, cutCollector, cutSource, cutCounts, cutEvictions, giveBack, mountPieces, eachPiece, releaseCuts, soup, watchCuts } from './cut.js';
 import { battleWork } from './work.js';
 import { wireCrumble } from './crumble.js';
+import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
 import { brokenFloor, tornEdge, underside } from './torn.js';
 import { clearedKey, place, unplace } from './ground.js';
 import { clearModel, modelParts, modelled, restoreModel } from './models.js';
@@ -200,6 +201,9 @@ export function wireRuins(renderer, world) {
       assembleFoundations(made, [item], tile.terrainAt, mats.bridge);
       assembleBuildingDetails(made, { structures: { buildings: raised } }, new Set(), () => false);
     });
+    // 층 묶음이 옥상 물건을 갖고 서므로 인스턴스는 감춘다.
+    const rooftop = !own && world.roofs && rooftopLists(raised[0]);
+    if (rooftop) world.roofs.veil(tile, tile.offset, b.id, rooftop);
     const work = battleWork(), mark = work.mark();
     let parts = own;
     if (!parts) {
@@ -308,6 +312,7 @@ export function wireRuins(renderer, world) {
   function unpart(b) {
     for (const { at, start, was } of b.saved ?? []) if (at.array) { at.array.set(was, start * 3); at.addUpdateRange(start * 3, was.length); at.needsUpdate = true; }
     restoreModel(b);
+    world.roofs?.unveil(b.tile, b.id);
     b.saved = null;
     swapped.add(b);
     redraw();
@@ -338,6 +343,7 @@ export function wireRuins(renderer, world) {
     erase(tile, item.id, mesh => !isShell(mesh), b.saved);
     if (!b.bare) strip(b);
     if (b.special) tile.planting?.fell((px, pz) => field.gap(b, px + tile.offset[0], pz + tile.offset[1]) < .2); // 옥상 정원의 나무
+    veilSkyline(tile.skyline, item.id, true);
     tile.replaced.add(item.id);
     tile.special = undefined;
     if (!hooks.fallen.has(tile.id)) hooks.fallen.set(tile.id, new Set());
@@ -419,14 +425,29 @@ export function wireRuins(renderer, world) {
         return;
       }
     };
-    const chunks = Math.round(THREE.MathUtils.clamp(area / 9, 12, 110)), big = Math.min(6.5, Math.sqrt(area) * .45);
-    for (let i = 0; i < chunks; i++) {
+    const { columns, beams } = ruinFrame(b, floor, random, field.turned, field.land);
+    const stand = (geometry, mat, x, y, z, width, height, depth, turn, tilt = 0) => {
+      skipId();
+      helper.position.set(x, y, z);
+      helper.rotation.set(tilt && (random() - .5) * tilt, turn, tilt && (random() - .5) * tilt);
+      helper.scale.set(width, height, depth);
+      groundParts.put(grp.userData, geometry, mat, helper, undefined);
+    };
+    for (const [x, z, base, tall] of columns) stand(debrisGeo, exposedCoreMat, x, base + tall / 2, z, .56, tall, .56, b.yaw);
+    // 보는 기둥 뒤에 둔다. 궤도는 뒤에 놓인 것부터 부순다.
+    for (const [p, q] of beams) stand(debrisGeo, exposedCoreMat, (p[0] + q[0]) / 2, (p[2] + q[2]) / 2 + floor - .17, (p[1] + q[1]) / 2, Math.hypot(q[0] - p[0], q[1] - p[1]) + .56, .34, .34, Math.atan2(p[1] - q[1], q[0] - p[0]));
+    const chunks = ruinChunks(area, columns.length + beams.length), big = Math.min(6.5, Math.sqrt(area) * .45);
+    for (let i = 0, loose = 0; i < chunks; i++) {
       const slab = i % 3 === 0, facade = i % 3 === 1, w = big * (slab ? .55 + random() * .45 : .2 + random() * .3), d = big * (slab ? .45 + random() * .4 : .18 + random() * .3);
       // 벽 조각은 한 층 높이의 판이 눕거나 기댄 것이다.
       if (facade) { const wide = 2.4 * (1 + Math.floor(random() * 3)); put(pieceGeo(wide), b.facadeMat ?? shards.get(mats.facades[buildingStyle(item)]), .5 + random() * b.ruinH, wide, floor * .9, .34, 2.6); }
-      else put(debrisGeo, i % 4 === 0 ? exposedCoreMat : rubbleMat, slab ? .5 + random() * b.ruinH : .25 + random() * .5, w, slab ? .3 + random() * .25 : .5 + random() * b.ruinH, d, .42);
+      else if (loose++ < looseChunks) put(debrisGeo, rubbleMat, slab ? .5 + random() * b.ruinH : .25 + random() * .5, w, slab ? .3 + random() * .25 : .5 + random() * b.ruinH, d, .42);
     }
-    for (let i = 0; i < Math.min(40, chunks * .5); i++) put(rebarGeo, rebarMat, .9 + random(), 1.1, 1.5 + random() * 2.2, 1.1, 1);
+    const bars = Math.min(ruinBars, chunks * .5);
+    let used = 0;
+    // 철근은 먼저 기둥 머리에 둘씩 꽂는다.
+    for (const [x, z, base, tall] of columns) for (let k = 0; k < 2 && used < bars; k++, used++) stand(rebarGeo, rebarMat, x + (k - .5) * .3, base + tall + .35, z, 1.1, .6 + random() * .6, 1.1, 0, .6);
+    for (; used < bars; used++) put(rebarGeo, rebarMat, .9 + random(), 1.1, 1.5 + random() * 2.2, 1.1, 1);
     return grp;
   }
 
@@ -470,8 +491,42 @@ export function wireRuins(renderer, world) {
     const at = field.separate.indexOf(b);
     if (at >= 0) field.separate.splice(at, 1);
   }
+  /** 건물을 처음 떼어 낼 때는 자르는 코드가 처음 돌아 다음부터의 네 배가 걸린다. 로딩에서 가까운 한 채를 떼었다가 그대로 되돌린다. */
+  function rehearseCut(x, z) {
+    const b = field.near(x, z, 80, around).find(b => !b.isDeck && !b.lasting && b.state === 'intact' && !b.group && b.tile.state === 'built' && !modelled(b));
+    if (!b) return;
+    separate(b);
+    while (b.tears.length) b.tears.shift()();
+    retireFrame(b.frame);
+    cutAt = -1;
+  }
+  // 아직 떼어 내지 않은 채 무너지는 건물은 떼어 내는 프레임과 무너지는 프레임을 가른다. 차례를 기다리는 자리.
+  const felled = [], spare = Array.from({ length: 32 }, () => ({ b: null, hit: new THREE.Vector3(), aimed: false, at: -1 }));
+  function topple(b, hit) {
+    fall(b);
+    field.crash(b, hit);
+    field.onCollapse(b);
+  }
+  function release(index) {
+    const entry = felled[index];
+    for (let i = index + 1; i < felled.length; i++) felled[i - 1] = felled[i];
+    felled.pop();
+    spare.push(entry);
+    topple(entry.b, entry.aimed ? entry.hit : undefined);
+  }
+  /** 한 프레임에 한 채를 무너뜨리고, 다음 한 채를 떼어 낸다. */
+  function advanceFelled() {
+    for (let i = 0; i < felled.length; i++) if (felled[i].b.group && felled[i].at !== field.clock) { release(i); break; }
+    if (cutAt === field.clock) return;
+    for (let i = 0; i < felled.length; i++) if (!felled[i].b.group) { separate(felled[i].b); felled[i].at = field.clock; break; }
+  }
+  /** 맞은 프레임의 먼지. 무너짐이 다음 프레임에 시작해도 맞은 것이 바로 보인다. */
+  function burst(b, hit) {
+    const x = hit?.x ?? b.x, y = hit?.y ?? b.baseY + Math.min(4, b.h / 2), z = hit?.z ?? b.z;
+    for (let i = 0; i < 6; i++) field.puff(x, y, z, Math.cos(i * 1.047) * 9, 2 + i % 3 * 2, Math.sin(i * 1.047) * 9, 1.6, 8, 2.2, .55, .55);
+  }
   Object.assign(field, {
-    separate: [], rubble, setLean,
+    separate: [], rubble, setLean, rehearseCut,
     /** 건물 축의 점. 배열 하나를 계속 쓰므로 받은 곳에서 바로 읽는다. */
     turned: (b, u, v) => { const cos = Math.cos(b.yaw), sin = Math.sin(b.yaw); turnedAt[0] = b.x + u * cos + v * sin; turnedAt[1] = b.z - u * sin + v * cos; return turnedAt; },
     // 기관포 몇 발로는 떼어 내지 않는다. 체력의 8% 가 깎일 때 층 묶음으로 바꾼다.
@@ -482,6 +537,7 @@ export function wireRuins(renderer, world) {
     updateRuins(dt) {
       field.updateCrumble(dt);
       for (const b of field.separate) if (b.tears?.length && cutAt !== field.clock) { b.tears.shift()(); break; }
+      advanceFelled();
       warm();
       if (cutAt === field.clock) return;
       for (const b of waiting) {
@@ -499,10 +555,14 @@ export function wireRuins(renderer, world) {
       if (b.isDeck) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       if (dir?.lengthSq() > 1e-4) b.push = [dir.x, dir.z].map(value => value / Math.hypot(dir.x, dir.z));
       b.state = 'collapsing'; b.hp = 0;
-      separate(b);
-      fall(b);
-      field.crash(b, hit);
-      field.onCollapse(b);
+      // 이미 떼어 낸 건물은 그 자리에서 무너진다.
+      if (b.group || !spare.length) { separate(b); topple(b, hit); return true; }
+      const entry = spare.pop();
+      entry.b = b; entry.aimed = Boolean(hit); entry.at = -1;
+      if (hit) entry.hit.copy(hit);
+      felled.push(entry);
+      burst(b, hit);
+      if (cutAt !== field.clock) { separate(b); entry.at = field.clock; }
       return true;
     },
     finishRuins() {
@@ -531,6 +591,7 @@ export function wireRuins(renderer, world) {
       walls.clear();
       field.wallCracks.clear();
       waiting.clear();
+      while (felled.length) spare.push(felled.pop());
       for (const chunk of fracturedChunks) chunk.recycle();
       for (const tier of fallingTiers) tier.recycle();
       for (const each of concreteDebris) each.recycle();
@@ -542,6 +603,8 @@ export function wireRuins(renderer, world) {
         const standing = field.tiles.get(b.tile.id) === b.tile && b.tile.state !== 'gone';
         clearRubble(b);
         drop(b);
+        world.roofs?.unveil(b.tile, b.id);
+        veilSkyline(b.tile.skyline, b.id, false);
         hooks.fallen.get(b.tile.id)?.delete(b.item.id);
         b.tile.replaced.delete(b.item.id);
         b.tile.special = undefined;
@@ -583,6 +646,7 @@ export function wireRuins(renderer, world) {
       });
     },
     closeBuildings(tile) {
+      for (let i = felled.length - 1; i >= 0; i--) if (felled[i].b.tile === tile) { separate(felled[i].b); release(i); }
       for (const b of tile.houses ?? []) {
         unplace(b);
         waiting.delete(b);

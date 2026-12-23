@@ -1,5 +1,6 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
-import { letterPace } from '../copy/index.js';
+import { letterPace, say } from '../copy/index.js';
+import { isOwn } from '../copy/own.js';
 
 const heading = /^>\s*\[?(?:CACHE_FRAGMENT|AUDIO_TRANSCRIPT)\b/;
 const spoken = /^>\s*(?:(USER|SYS)|\[(USER|면접관|화자 [A-Z])\])\s*:\s*(.*)$/;
@@ -41,21 +42,30 @@ export function layTalk(lines, who) {
 }
 
 const sheet = { lines: 3, letters: 110 };
-/** 장소·이동 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 로그 줄은 세 줄까지 한 장에 모은다. 줄의 순서는 그대로다. */
-export function layPages(lines, who, room = sheet.letters / letterPace()) {
+// 머리말 자리: '[...]' 한 줄. 깨진 재진입 기록은 '>' 뒤에 온다.
+const banner = line => line.startsWith('[') || /^>\s*\[[^\]]*\]$/.test(line);
+/** 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 머리줄이 없는 장의 제목은 그 줄이 남는 기록 갈래 이름이다.
+ * 로그 줄은 세 줄까지 한 장에 모은다. 줄의 순서는 그대로다. `line.own` 은 줄마다 아르고스의 혼잣말인지를 담는다.
+ * `whole` 인 벌은 길이와 상관없이 한 장이다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
+export function layPages(lines, who, { whole, irregular, cursor } = {}, room = sheet.letters / letterPace()) {
   const pages = [];
   let title = '', open;
   for (const line of lines) {
     if (typeof line !== 'string') {
       const [talk] = layTalk([line], who).talks;
-      for (const said of talk.lines) pages.push({ title: talk.title, line: said });
+      for (const said of talk.lines) pages.push({ title: talk.title, line: { ...said, own: [said.tone === 'self'] } });
       open = undefined;
       continue;
     }
-    if (line.startsWith('[')) { title = line.slice(1, -1); open = undefined; continue; }
+    if (banner(line)) { title = line.replace(/^>\s*/, '').slice(1, -1); open = undefined; continue; }
     const text = line.replace(/^>/, '').trim();
     if (!text) continue;
-    if (open && open.count < sheet.lines && open.line.text.length + text.length < room) { open.line.text += '\n' + text; open.count++; } else pages.push(open = { title, count: 1, line: { who: '', tone: 'log', text } });
+    if (open && (whole || (open.count < sheet.lines && open.line.text.length + text.length < room))) { open.line.text += '\n' + text; open.line.own.push(isOwn(line)); open.count++; }
+    else {
+      pages.push(open = { title: title || say('작전 로그'), count: 1, line: { who: '', tone: 'log', text, own: [isOwn(line)] } });
+      if (irregular) open.line.irregular = true;
+      if (cursor) open.line.cursor = true;
+    }
   }
   return pages;
 }
@@ -70,44 +80,108 @@ export const talkTime = (text, pace = 1) => ({ typing: text.length * letter * pa
 export const signal = { levels: [1, 2, 3, 4, 3, 2, 1, 0], beat: 150, hold: 900 };
 export const signalTime = signal.levels.length * signal.beat;
 
+/** 글자가 깨진 기록의 타자. 30~180ms 간격으로 찍다가 한 글자를 지웠다 다시 찍는다. [시각, 보이는 글자 수]의 줄이다. */
+export function typingTrack(length, random) {
+  const track = [[0, 1]], correction = 4 + Math.floor(random() * Math.max(1, length - 4));
+  let at = 0;
+  const type = chars => { at += 30 + Math.floor(random() * 151); track.push([at, chars]); };
+  for (let chars = 2; chars <= length; chars++) {
+    type(chars);
+    if (chars === correction && chars < length) { type(chars - 1); type(chars); }
+  }
+  return track;
+}
+
+// 읽는 줄이 하나씩 뜨는 간격, 혼잣말 앞에 멈추는 시간과 잇따른 혼잣말 사이의 시간, 한 글자의 가장 짧은 간격.
+export const mind = { scan: 90, pause: 450, breath: 200, floor: 12 };
+
+/** 한 장을 찍는 차례. [시각, 보이는 글자 수, 줄, 혼잣말을 찍는 중]의 줄과 다 찍는 시각이다.
+ * 읽는 줄은 통째로 빠르게 뜨고, 혼잣말은 멈춘 뒤 고르지 않게 찍는다. 혼잣말 한 줄은 멈춘 시간까지 같은 길이를 고르게 찍던 시간에 맞춘다. */
+export function talkScore({ text, own = [], irregular }, pace = 1, random = Math.random) {
+  const rows = text.split('\n'), track = [];
+  let at = 0, start = 0;
+  for (const [row, words] of rows.entries()) {
+    const end = start + words.length;
+    if (!own[row]) { track.push([at, end, row, false]); at += mind.scan; }
+    else {
+      const pause = own[row - 1] ? mind.breath : mind.pause;
+      track.push([at, start, row, true]);
+      at += pause;
+      if (irregular) {
+        const broken = typingTrack(words.length, random);
+        for (const [time, chars] of broken) track.push([at + time, start + chars, row, true]);
+        at += broken.at(-1)[0];
+      } else {
+        const weights = Array.from({ length: words.length }, () => .4 + random() * 1.2);
+        const spent = Math.max(words.length * mind.floor, words.length * letter * pace - pause);
+        const whole = weights.reduce((sum, weight) => sum + weight, 0);
+        let sum = 0;
+        for (let i = 0; i < words.length; i++) {
+          sum += weights[i];
+          track.push([at + Math.round(spent * sum / whole), start + i + 1, row, true]);
+        }
+        at += spent;
+      }
+    }
+    start = end + 1;
+  }
+  track.push([at, text.length, rows.length - 1, false]);
+  return { track, typing: at };
+}
+
 /** 말풍선 차례. 폭발이나 왼쪽 로그와 따로 흐르고, 한 장을 다 읽을 시간이 지나야 다음 장으로 넘어간다.
- * 기록 한 벌마다 전파 칸이 찼다가 줄고, 다시 받는다는 말을 먼저 띄운 뒤 첫 장을 연다. `notice` 는 그 말이다. */
-export function talkTrack(view, notice) {
-  const waiting = [], opening = { who: '', tone: 'log', text: '' };
-  let talk, index = 0, clock = 0, shown = -1, time, pace = 1, level = -1;
-  const pageAt = () => index < 0 ? opening : talk[index].line;
+ * 지난 기록(`recall`)은 전파 칸이 찼다가 줄고, 다시 받는다는 말을 먼저 띄운 뒤 첫 장을 연다. `notice` 는 그 말이다.
+ * 무전에 바로 답하는 벌(`urgent`)은 읽던 장을 마치면 끼어들고, 밀린 벌은 다음 장부터 잇는다. `read` 는 마지막 장을 닫은 뒤 부른다. */
+export function talkTrack(view, notice, random = Math.random) {
+  const waiting = [], urgent = [], opening = { who: '', tone: 'log', text: '' };
+  let set, paused, clock = 0, shown, time, pace = 1, level = -1, track, beat = 0;
+  const pageAt = () => set.index < 0 ? opening : set.pages[set.index].line;
   function open() {
     const line = pageAt();
     pace = letterPace();
-    time = talkTime(line.text, pace); clock = 0; shown = -1;
-    if (index < 0) time.hold = signal.hold;
-    view.talkOpen?.(talk[Math.max(0, index)].title, line, index, talk.length);
+    time = talkTime(line.text, pace); clock = 0; shown = undefined; beat = 0;
+    // 움직임 줄이기에서는 찍지 않고 바로 보인다.
+    if (view.still?.()) track = [[0, line.text.length, line.text.split('\n').length - 1, false]];
+    else ({ track } = talkScore(line, pace, random));
+    time.typing = track.at(-1)[0];
+    if (set.index < 0) time.hold = signal.hold;
+    view.talkOpen?.(set.pages[Math.max(0, set.index)].title, line, set.index, set.pages.length);
   }
   function tune(next) { if (next !== level) view.talkSignal?.(level = next); }
   return {
-    get busy() { return Boolean(talk) || waiting.length > 0; },
-    push(next) { waiting.push(next); },
-    clear() { waiting.length = 0; tune(-1); if (talk) view.talkClose?.(); talk = undefined; },
+    get busy() { return Boolean(set || paused) || waiting.length > 0 || urgent.length > 0; },
+    push(pages, { recall, urgent: now, read } = {}) {
+      if (pages.length) (now ? urgent : waiting).push({ pages, index: recall ? -2 : 0, urgent: now, read });
+      else read?.();
+    },
+    clear() { waiting.length = urgent.length = 0; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
     step(dt) {
-      if (!talk) {
-        if (!waiting.length) return;
-        talk = waiting.shift(); index = -2; clock = 0;
+      if (!set) {
+        set = urgent.shift() ?? paused ?? waiting.shift();
+        if (!set) return;
+        if (set === paused) paused = undefined;
+        clock = 0;
+        if (set.index >= 0) open();
       } else clock += dt;
-      if (index === -2) {
+      if (set.index === -2) {
         const step = Math.floor(clock / signal.beat);
         if (step < signal.levels.length) { tune(signal.levels[step]); return; }
         tune(-1);
         opening.text = notice();
-        index = -1;
+        set.index = -1;
         open();
       }
-      const { text } = pageAt();
-      const chars = Math.min(text.length, 2 * Math.floor(clock / letter / pace / 2) + 1);
-      if (chars !== shown) { shown = chars; view.talkText?.(chars); }
+      while (beat + 1 < track.length && track[beat + 1][0] <= clock) beat++;
+      const [, chars, row, writing] = track[beat], mark = chars * 64 + row * 2 + writing;
+      if (mark !== shown) { shown = mark; view.talkText?.(chars, row, writing); }
       if (clock < time.typing + time.hold) return;
-      if (++index < talk.length) { open(); return; }
+      const done = ++set.index >= set.pages.length;
+      if (!done && (set.urgent || !urgent.length)) { open(); return; }
       view.talkClose?.();
-      talk = undefined;
+      const closed = set;
+      set = undefined;
+      if (done) closed.read?.();
+      else paused = closed;
     },
   };
 }

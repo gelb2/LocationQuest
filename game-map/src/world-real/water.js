@@ -59,8 +59,8 @@ export function* mappedWaterSteps(data, options) {
     lower() { every = 3; },
     light: profile => parts.forEach(part => part.light(profile)),
     dispose() {
+      // 물결 그림은 모든 조각이 함께 쓴다. 조각 하나가 떠날 때 버리면 남은 물이 거울처럼 평평해진다.
       for (const { mesh } of parts) if (mesh.isReflector) mesh.dispose();
-      normalTexture.dispose();
     },
   };
 }

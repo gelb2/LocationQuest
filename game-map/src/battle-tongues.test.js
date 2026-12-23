@@ -108,7 +108,7 @@ test('지도의 모든 동·다리 이름이 세 언어에서 한글 없이 나�
       assert.deepEqual(names.filter(name => hangul.test(placeName(name))), [], tongue);
       assert.notEqual(say('멈춤'), '멈춤');
     }
-    assert.equal(argosLine('impact', { HITS: argosLine('shells', { N: 2 }) }), fill(de.argos.lines.impact, { HITS: '2x Granate' }));
+    assert.equal(argosLine('impact', { HITS: argosLine('shells', { MM: 120, N: 2 }) }), fill(de.argos.lines.impact, { HITS: '2x 120-mm-Panzergranate' }));
     assert.equal(argosCopy(), de.argos);
   } finally { await speak('ko'); }
   assert.equal(placeName('신림동'), '신림동');

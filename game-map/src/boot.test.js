@@ -131,4 +131,26 @@ test('모드를 새로 여는 동안 같은 로딩 막으로 덮고 닫으면 �
   cover.close();
   assert.deepEqual(calls, ['#boot-poster', true, 'screen']);
   assert.ok(!('boot' in document.body.dataset));
+  // 열린 지도 위에 덮은 막은 화면 배치를 바꾸지 않고, 두 번 닫아도 한 번만 걷는다.
+  calls.length = 0;
+  const over = coverLoading(true, true);
+  assert.ok(!('boot' in document.body.dataset));
+  over.close();
+  over.close();
+  assert.equal(calls.filter(call => call === 'screen').length, 1);
+});
+
+test('터치 기기는 첫 화면 위에 전투 준비 막을 한 문구로 덮고 걷은 뒤 되돌린다', t => {
+  const page = fixture(t), boot = mountBoot();
+  boot.leave();
+  const cover = boot.cover();
+  assert.ok(boot.loading && boot.onScreen);
+  assert.match(page.nodes['.boot-phase'].textContent, /전투와 효과음/);
+  cover.count('models', { done: 3, total: 32 });
+  assert.match(page.nodes['.boot-phase'].textContent, /전투와 효과음/);
+  assert.equal(page.steps.models.span.textContent, '3 / 32');
+  cover.close();
+  cover.close();
+  assert.ok(!boot.loading && !boot.onScreen);
+  assert.ok(page.nodes['.boot-counts'].hidden);
 });
