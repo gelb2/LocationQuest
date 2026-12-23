@@ -376,6 +376,13 @@ export function spanSender(renderer, within, region) {
     if (drawn < 0) update(count, mode, instances);
     else if (drawn) update(total, mode, 1);
   };
+  // 고른 구간이 없는 메시는 재질과 빛 값도 올리지 않는다. 재질을 처음 쓰는 그림은 그대로 두어 텍스처와 셰이더를 준비한다.
+  const send = renderer.renderBufferDirect;
+  const ready = material => renderer.properties.get(material).__version === material.version;
+  if (send) renderer.renderBufferDirect = (camera, scene, geometry, material, object, group) => {
+    const empty = drawn === 0 || geometry.drawRange.count === 0 || object.isInstancedMesh && object.count === 0;
+    if (!empty || !ready(material)) send(camera, scene, geometry, material, object, group);
+  };
   const choose = (mesh, camera, height, near, side) => {
     const { userData: { spans }, drawRange } = mesh.geometry;
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다.
@@ -414,7 +421,7 @@ export function spanSender(renderer, within, region) {
         hang(mesh);
       });
     },
-    close() { gl.drawElements = draw; gl.drawArrays = plain; info.update = update; },
+    close() { if (send) renderer.renderBufferDirect = send; gl.drawElements = draw; gl.drawArrays = plain; info.update = update; },
   };
 }
 
