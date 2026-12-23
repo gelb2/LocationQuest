@@ -108,7 +108,7 @@ export function stockUnits(renderer, models, prepare) {
   const stock = sceneLifetime(), wreckFades = new Set();
   const recycle = recycleCopies(kinds, owner, enemies, crushedWrecks, concreteDebris);
   const trace = field.spawnTrace;
-  let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm;
+  let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm, enroll;
   function measure(spec, stage, began) {
     longestStep = Math.max(longestStep, performance.now() - began);
     trace?.step(spec, stage, began);
@@ -186,7 +186,20 @@ export function stockUnits(renderer, models, prepare) {
     }
     if (batch.length) await render(batch);
   }
+  /** 그림자 도형을 묶음에 넣고, 묶음으로 옮긴 원본 배열은 놓는다. */
+  function shade(free) {
+    const moved = new Set();
+    for (const { made } of free) for (const root of [made.root, made.shadowMesh]) if (root) for (const { geometry } of enroll(root)) moved.add(geometry);
+    for (const geometry of moved) { geometry.deleteAttribute('position'); geometry.setIndex(null); }
+  }
   async function warm({ kind, spec, free }) {
+    await prepare(() => {
+      if (stopped || !enroll) return;
+      const at = performance.now();
+      shade(free);
+      measure(spec, 'shade', at);
+    });
+    if (stopped) return;
     function* main(copy, first) {
       for (let tier = 0; tier < 3; tier++) {
         // 거리별 정점은 모든 사본이 공유한다. 인스턴스 버퍼와 전환 재질은 사본마다 따로 쓴다.
@@ -258,8 +271,8 @@ export function stockUnits(renderer, models, prepare) {
   };
   return {
     assembled,
-    async initial(main, gun, shadow) {
-      mainWarm = main; gunWarm = gun; shadowWarm = shadow;
+    async initial(main, gun, shadow, shade) {
+      mainWarm = main; gunWarm = gun; shadowWarm = shadow; enroll = shade;
       for (const unit of await assembled) if (unit && !stopped) await warm(unit);
     },
     next(onProgress) {

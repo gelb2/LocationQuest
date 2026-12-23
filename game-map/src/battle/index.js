@@ -346,8 +346,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       mainWarm = unitWarm(renderer, world.scene, world.film.picture, camera);
       gunWarm = gunCamera.unitWarm();
       shadowWarm = shadows.warm(world.film.picture);
+      for (const root of [tankRoot, ...weaponModules]) shadows.enroll(root);
       await Promise.all([
-        units.initial(mainWarm, gunWarm, shadowWarm),
+        units.initial(mainWarm, gunWarm, shadowWarm, shadows.enroll),
         warmTankShadows([tankRoot, ...weaponModules], shadowWarm, prepare),
         ford.warm(field.weave),
       ]);
@@ -359,6 +360,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
         audio.lib.prepareEffects(counts => onPhase?.('effects', counts)),
         navigation.prepare(),
       ]);
+      shadows.seal();
+      shadows.moved();
     },
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {

@@ -80,6 +80,8 @@ export function copyOf(unit, layer) {
       if (!object.isMesh || object.userData.isHitProxy || !full && !object.isInstancedMesh) continue;
       if (depth ? !object.userData.shadowOnly && !object.castShadow : object.userData.shadowOnly) continue;
       const detail = detailOf.get(object);
+      // 한 묶음에 넣은 그림자는 따로 그리지 않는다.
+      if (depth && !object.layers.mask) continue;
       if (tier && !detail) continue;
       if (fading && !detail) continue;
       const geometry = detail ? detail.levels[tier] : object.geometry;
