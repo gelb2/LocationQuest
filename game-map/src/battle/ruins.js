@@ -116,7 +116,7 @@ export function wireRuins(renderer, world) {
       const { geometry } = mesh, owners = geometry?.userData.owners, at = geometry?.attributes.position;
       if (!owners || !at || seen.has(at)) return;
       seen.add(at);
-      owners.forEach(([id, start, count], i) => { if (!count) return; if (!owned.has(id)) owned.set(id, []); owned.get(id).push({ mesh, at, start, count, home: geometry.userData.spans?.homes[i] }); });
+      owners.forEach(([id, start, count], i) => { if (!count) return; if (!owned.has(id)) owned.set(id, []); owned.get(id).push({ mesh, at, start, count, home: geometry.userData.spans?.homes?.[i] }); });
     });
   }
   /** 명소 모형이 들어오면 그 건물의 높이를 모형에 맞춘다. 자료의 높이는 롯데월드타워가 5m 다. 이미 읽은 건물은 모형을 다시 읽는다. */
@@ -137,7 +137,7 @@ export function wireRuins(renderer, world) {
       const box = geometry?.boundingBox;
       const { spans } = geometry?.userData ?? {};
       // 묶은 부품 모형은 건물마다, 주인을 적지 않은 명소는 구간마다 상자가 있다.
-      const boxes = spans && (userData.houses ? spans.ownerBoxes : geometry.userData.owners ? undefined : spans.boxes);
+      const boxes = spans && geometry.userData.whole && (userData.houses ? spans.ownerBoxes : geometry.userData.owners ? undefined : spans.boxes);
       if (boxes) {
         for (let i = 0; i < boxes.length; i += 6) lift((boxes[i] + boxes[i + 3]) / 2 + tile.offset[0], (boxes[i + 2] + boxes[i + 5]) / 2 + tile.offset[1], boxes[i + 4]);
         return;

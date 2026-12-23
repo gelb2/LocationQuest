@@ -45,7 +45,9 @@ const tile = 128, columns = 8;
 // The far picture of a tree is taken from eight sides at three heights.
 const rows = [.08, .52, .88], frame = { wide: 1.14, tall: 1.06, flat: .42 };
 const kinds = skeletons.length;
-const leafCut = .42, reach = 82, band = 3;
+const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
+// 휴대폰과 태블릿은 60m에서 나무 그림으로 바꾼다. 그 거리의 10m 나무는 휴대폰에서 80화소이고 그림 한 칸은 128화소다.
+const leafCut = .42, reach = touch ? 60 : 82, band = 3;
 // The same screen dither on both sides of the hand-over, so every pixel shows the modelled tree or its picture.
 const handOver = 'float handDither() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }';
 // Where a tree stands decides where between its kind's two colours it lies, and how much snow its crown holds.
@@ -337,7 +339,14 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   });
   // The modelled trees copy their placing from the far pictures', which the page keeps.
   const placing = far.instanceMatrix.array;
-  far.frustumCulled = false;
+  // 쓰러진 나무는 행렬을 땅속으로 보내므로 심은 자리에서 잰 구를 계속 쓴다. 휴대폰과 태블릿만 시야 밖 조각의 나무를 건너뛴다.
+  if (touch) {
+    const box = new THREE.Box3(), spot = new THREE.Vector3();
+    let size = 0;
+    for (const { x, y, z, spread, height } of rowsOfTrees) { box.expandByPoint(spot.set(x, y, z)); size = Math.max(size, spread, height); }
+    far.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    far.boundingSphere.radius += size * 1.5;
+  } else far.frustumCulled = false;
   far.castShadow = far.receiveShadow = true;
   far.name = 'Distant trees';
   group.add(far);
@@ -426,6 +435,8 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         kit.weather.update(eyeAt, seconds);
       }
       const still = battle === fighting && !fading && close === nearTrees.z > 0 && (!close || Math.hypot(x - around.x, z - around.y) < (battle ? 2 : 7));
+      // 전투에서는 먼 나무 그림이 가까운 나무 자리에도 그림자를 드리운다. 터치 기기는 모형의 그림자를 겹쳐 그리지 않는다.
+      if (touch && battle !== fighting) for (const pool of pools) for (const mesh of pool) mesh.castShadow = !battle;
       if (battle !== fighting) {
         distantDither.array.fill(0); distantDither.needsUpdate = true;
         slots.fill(0);

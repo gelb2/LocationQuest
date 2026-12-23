@@ -46,9 +46,10 @@ function windowTile(kind, scale = 4) {
   return texture;
 }
 
-const windowDepth = kind => {
-  const { corner, span } = openingOf(kind), flush = kind.id === 'curtain' || kind.trim[0] === 0;
-  return `
+const pair = ([x, y]) => `vec2(${x.toFixed(2)}, ${y.toFixed(2)})`;
+const lies = kind => kind.id === 'curtain' || kind.trim[0] === 0;
+/** 창 안쪽의 셰이더. 유리의 자리와 크기, 벽에서 들어간 깊이를 GLSL 식으로 받는다. */
+const windowDepth = ({ corner, span, depth }) => `
   float paneNoise(vec2 cell) { return fract(sin(dot(cell, vec2(41.3, 289.1))) * 24634.63); }
   vec2 recess(vec2 uv, vec3 eye, vec3 face, float bay, out vec2 within, out vec2 edge, out vec3 side, out vec2 roomShift) {
     const float size = ${size}.;
@@ -58,8 +59,8 @@ const windowDepth = kind => {
     vec3 tangent = normalize(alongU), rise = normalize(alongV);
     float facing = max(.16, abs(dot(view, face)));
     vec2 pixel = vec2(fract(uv.x), 1. - fract(uv.y)) * size, cell = floor(pixel / vec2(25., 42.));
-    vec2 corner = cell * vec2(25., 42.) + vec2(${corner[0].toFixed(2)}, ${corner[1].toFixed(2)}), span = vec2(${span[0].toFixed(2)}, ${span[1].toFixed(2)});
-    vec2 slide = vec2(-dot(view, tangent) / (${facadeGrid.width.toFixed(1)} * bay), dot(view, rise) / ${facadeGrid.height.toFixed(1)}) / facing * ${flush ? '.04' : '.16'} * size;
+    vec2 corner = cell * vec2(25., 42.) + ${corner}, span = ${span};
+    vec2 slide = vec2(-dot(view, tangent) / (${facadeGrid.width.toFixed(1)} * bay), dot(view, rise) / ${facadeGrid.height.toFixed(1)}) / facing * ${depth} * size;
     roomShift = slide / span * (.285 / .16);
     vec2 flat_ = (pixel - corner) / span, deep = (pixel + slide - corner) / span;
     bool inWindow = all(greaterThan(flat_, vec2(0.))) && all(lessThan(flat_, vec2(1.))) && cell.x < ${columns}. && cell.y < ${rows}.;
@@ -72,34 +73,77 @@ const windowDepth = kind => {
     return floor(uv) + vec2(shifted.x, size - shifted.y) / size;
   }
 `;
-};
 
-/**
- * 창 종류(windows.json의 한 줄) 하나의 외벽 재질. library = loadFinishLibrary()의 결과. 모든 건물이 같은 마감 배열을 공유한다.
- * 창 종류 `none`은 창을 그리지 않는다.
- */
-export function facadeSkinMaterial(kind, library, detail) {
-  const open = Boolean(kind.rect), geometry = open ? kind : { ...windows[1], id: 'none' };
-  const night = kind.id === 'curtain' ? `
+const curtainNight = `
       // 같은 방의 유리칸은 함께 밝히고 창틀과 블라인드는 빛을 막는다.
       vec2 windowPixel = vec2(fract(uvBay.x), 1. - fract(uvBay.y)) * ${size}.;
       vec2 windowCell = floor(uvBay) * vec2(${columns}., -${rows}.) + floor(windowPixel / vec2(25., 42.));
       float room = paneNoise(vec2(floor(windowCell.x / 3.), windowCell.y) + vRim.z * 37.);
       totalEmissiveRadiance = emissive * vec3(.62, .57, .48) * pane * aGlass
         * step(.60, room) * (.60 + .28 * shade) * (1. - .72 * cover);
-    ` : `
+    `, roomNight = `
       totalEmissiveRadiance = emissive * vec3(1., .72, .42) * pane * step(.52, fract(tenant * 7.3)) * (.35 + .75 * fract(tenant * 29.)) * (.72 + .28 * paneAt.y);
     `;
-  const material = new THREE.MeshStandardMaterial({ name: 'Facade ' + kind.id, map: windowTile(geometry), roughness: 1, metalness: 1, emissive: '#fff1bf', emissiveIntensity: 0, side: THREE.DoubleSide });
+
+/** 창을 그리지 않는 종류도 칸 그림이 하나 있어야 한다. 모양은 쌍창의 것을 빌린다. */
+const drawn = kind => kind.rect ? kind : { ...windows[1], id: 'none' };
+
+/**
+ * 창 종류(windows.json의 한 줄) 하나의 외벽 재질. library = loadFinishLibrary()의 결과. 모든 건물이 같은 마감 배열을 공유한다.
+ * 창 종류 `none`은 창을 그리지 않는다.
+ */
+export function facadeSkinMaterial(kind, library, detail) {
+  const geometry = drawn(kind), { corner, span } = openingOf(geometry);
+  return skinMaterial('Facade ' + kind.id, 'facade-skin-' + kind.id, library, detail, windowTile(geometry), {
+    corner: pair(corner), span: pair(span), depth: lies(geometry) ? '.04' : '.16', night: kind.id === 'curtain' ? curtainNight : roomNight, before: '',
+    picture: 'textureGrad(map, recessed, dFdx(uvBay), dFdy(uvBay))', declared: 'uniform float openWindows, paperWindow;', uniforms: { openWindows: { value: kind.rect ? 1 : 0 }, paperWindow: { value: kind.id === 'lattice' ? 1 : 0 } } });
+}
+
+/** 창 종류의 칸 그림을 겹친 배열 텍스처. 칸 번호는 windows.json의 순서와 같다. */
+function windowPictures() {
+  const tiles = windows.map(kind => { const texture = windowTile(drawn(kind)), { image } = texture; texture.dispose(); return image; }), { width, height } = tiles[0];
+  const bytes = new Uint8Array(width * height * 4 * tiles.length);
+  tiles.forEach((canvas, layer) => {
+    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+    // 배열 텍스처는 위아래를 뒤집어 올리지 않는다.
+    for (let y = 0; y < height; y++) bytes.set(data.subarray(y * width * 4, (y + 1) * width * 4), (layer * height + height - 1 - y) * width * 4);
+    canvas.width = canvas.height = 0;
+  });
+  const texture = new THREE.DataArrayTexture(bytes, width, height, tiles.length);
+  Object.assign(texture, { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
+  return texture;
+}
+
+/** 모든 창 종류를 한 재질로 그린다. 꼭짓점의 skin이 고른 창 번호로 칸 그림과 유리 자리를 읽는다. 터치 기기에서 조각의 벽을 한 번에 그리는 데 쓴다. */
+export function mergedSkinMaterial(library, detail) {
+  const kinds = windows.map(drawn), list = (type, values) => `${type}[${values.length}](${values.join(', ')})`, number = value => value.toFixed(2);
+  const pictures = windowPictures(), blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  blank.needsUpdate = true;
+  const material = skinMaterial('Facade all', 'facade-skin-all', library, detail, blank, {
+    corner: 'windowCorner[windowKind]', span: 'windowSpan[windowKind]', depth: 'windowInset[windowKind]',
+    night: `if (windowKind == ${windows.findIndex(({ id }) => id === 'curtain')}) {${curtainNight}} else {${roomNight}}`,
+    before: `windowKind = int(vSkin.y + .5); openWindows = windowOpen[windowKind]; paperWindow = windowKind == ${windows.findIndex(({ id }) => id === 'lattice')} ? 1. : 0.;`,
+    picture: 'textureGrad(windowPictures, vec3(recessed, float(windowKind)), dFdx(uvBay), dFdy(uvBay))',
+    declared: `uniform sampler2DArray windowPictures; int windowKind; float openWindows, paperWindow;
+      const vec2 windowCorner[${kinds.length}] = ${list('vec2', kinds.map(kind => pair(openingOf(kind).corner)))}, windowSpan[${kinds.length}] = ${list('vec2', kinds.map(kind => pair(openingOf(kind).span)))};
+      const float windowInset[${kinds.length}] = ${list('float', kinds.map(kind => number(lies(kind) ? .04 : .16)))}, windowOpen[${kinds.length}] = ${list('float', windows.map(kind => number(kind.rect ? 1 : 0)))};`,
+    uniforms: { windowPictures: { value: pictures } } });
+  material.userData.extraTextures.push(pictures);
+  return material;
+}
+
+function skinMaterial(name, key, library, detail, map, glass) {
+  const material = new THREE.MeshStandardMaterial({ name, map, roughness: 1, metalness: 1, emissive: '#fff1bf', emissiveIntensity: 0, side: THREE.DoubleSide });
   material.userData.extraTextures = [detail];
   material.userData.skinned = true;
-  material.customProgramCacheKey = () => 'facade-skin-' + kind.id;
+  material.customProgramCacheKey = () => key;
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { wallDetail: { value: detail }, finishColor: { value: library.colorArray }, finishData: { value: library.dataArray }, finishMean: { value: library.mean }, openWindows: { value: open ? 1 : 0 }, paperWindow: { value: kind.id === 'lattice' ? 1 : 0 } });
+    Object.assign(shader.uniforms, { wallDetail: { value: detail }, finishColor: { value: library.colorArray }, finishData: { value: library.dataArray }, finishMean: { value: library.mean }, ...glass.uniforms });
     shader.vertexShader = 'attribute vec3 rim; attribute vec4 skin, tint, trim; varying vec3 vRim; varying vec4 vSkin, vTint, vTrim;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRim = rim; vSkin = skin; vTint = tint; vTrim = trim;');
     shader.fragmentShader = `precision highp sampler2DArray;
-      varying vec3 vRim; varying vec4 vSkin, vTint, vTrim; uniform sampler2D wallDetail; uniform sampler2DArray finishColor, finishData; uniform vec3 finishMean[${library.ids.length}]; uniform float openWindows, paperWindow;\n` + windowDepth(geometry) + shader.fragmentShader
+      varying vec3 vRim; varying vec4 vSkin, vTint, vTrim; uniform sampler2D wallDetail; uniform sampler2DArray finishColor, finishData; uniform vec3 finishMean[${library.ids.length}]; ${glass.declared}\n` + windowDepth(glass) + shader.fragmentShader
       .replace('#include <map_fragment>', `
+      ${glass.before}
       float bay = max(.5, vSkin.z / 20.);
       vec2 uvBay = vec2(vMapUv.x / bay, max(vMapUv.y, .003));
       vec2 paneAt, paneEdge, roomShift, wallAt = vMapUv * vec2(${facadeGrid.width.toFixed(1)}, ${facadeGrid.height.toFixed(1)});
@@ -111,7 +155,7 @@ export function facadeSkinMaterial(kind, library, detail) {
       float aptBlank = aptWall * (wallLen < 9. ? step(.5, mod(bandCol, ${columns}.)) : step(1.5, mod(bandCol, 3.)));
       vec2 recessed = openWindows > .5 && aptBlank < .5 ? recess(uvBay, vViewPosition, normalize(vNormal), bay, paneAt, paneEdge, paneSide, roomShift) : uvBay;
       if (openWindows < .5 || aptBlank > .5) { paneAt = vec2(.5); paneEdge = vec2(0.); roomShift = vec2(0.); recessed = uvBay; }
-      vec4 paint = openWindows > .5 && aptBlank < .5 ? textureGrad(map, recessed, dFdx(uvBay), dFdy(uvBay)) : vec4(0.);
+      vec4 paint = openWindows > .5 && aptBlank < .5 ? ${glass.picture} : vec4(0.);
       float aGlass = smoothstep(.75, .9, paint.a), aFrame = smoothstep(.2, .35, paint.a) * (1. - aGlass);
       // 화면 한 화소가 4~12 cm를 넘으면 창 그림의 밉맵에서 유리(1)와 틀(.5)이 섞여 유리가 틀 색이 되고 창이 벽에 묻힌다: 창의 네모를 셈으로 알고 있으니 그 안은 유리로 둔다.
       float far = paneEdge.x * (1. - paperWindow) * smoothstep(.04, .12, max(length(dFdx(wallAt)), length(dFdy(wallAt))));
@@ -193,7 +237,7 @@ export function facadeSkinMaterial(kind, library, detail) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fc.a * (1. - aGlass) * (1. - aFrame * .3);')
       .replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
-      ${night}
+      ${glass.night}
       // 창호지는 빛을 받아 안쪽에서 환하다: 그늘에서도 따뜻한 상아색이 남는다.
       totalEmissiveRadiance += paperWindow * aGlass * vec3(.30, .25, .15);
     `)

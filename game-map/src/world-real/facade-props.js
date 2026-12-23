@@ -250,7 +250,9 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
 /** The props of every built part of the map, put in their instanced meshes for what is around a close camera.
  * Lists come in the metres of their tile with its place in the scene; they are filled again when the camera moves or turns. */
 export function makeFacadeProps() {
-  return makePropBatch(propKinds, shapes, casting, 'Wall props');
+  // 휴대폰과 태블릿은 짧은 거리에서 뺀다. 창턱의 깊이 11cm가 휴대폰에서 1화소가 되는 거리가 50m다.
+  const near = globalThis.matchMedia?.('(pointer: coarse)').matches ? .72 : 1;
+  return makePropBatch(Object.fromEntries(Object.entries(propKinds).map(([kind, reach]) => [kind, reach * near])), shapes, casting, 'Wall props');
 }
 
 /** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 인 묶음은 색 번호 칸에 `색 + 64 × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */

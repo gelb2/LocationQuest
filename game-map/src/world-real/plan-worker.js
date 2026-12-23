@@ -58,7 +58,7 @@ onmessage = ({ data: { id, layer, scene, ring, tile, landmarks, width, streets, 
         prepareNamsanBuildings(own);
         applyBuildingSettings(own, tile.settings);
         if (tile.settings && Object.keys(tile.settings).length) markRidges(own);
-        shapes = tileShapes(own, replaced, owned, tile.town);
+        shapes = tileShapes(own, replaced, owned, tile.town, tile.packed);
       }
       data = paintedTile({ ...own, places: { landmarks } });
     } else {

@@ -3,7 +3,9 @@ import { imageTexture, surfaceMaps } from '../surfaces.js';
 import { seeded } from '../layout.js';
 import { districtPalette } from '../mapped/spatial.js';
 import { facadeMaterial } from './facade-material.js';
-import { facadeSkinMaterials } from './factory/facade-skin.js';
+import { facadeSkinMaterials, mergedSkinMaterial } from './factory/facade-skin.js';
+import laneColors from './lane-colors.json' with { type: 'json' };
+import windows from './factory/windows.json' with { type: 'json' };
 import { loadFinishLibrary } from './factory/finish-library.js';
 import { closePlanWorker, planTextures } from './plan-textures.js';
 import { layerBytes } from '../mapped/load-scene.js';
@@ -19,6 +21,7 @@ export const onConcrete = (hex, strength = 1) => {
   const color = new THREE.Color(hex);
   return color.setRGB(...['r', 'g', 'b'].map(key => color[key] / THREE.MathUtils.lerp(1, concreteAverage[key], strength)));
 };
+const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 const painted = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 };
 const material=options=>new THREE.MeshStandardMaterial(options);
 /** A painted roof: seams between the coats, worn patches down to the concrete and dark stains where rain stands. */
@@ -100,22 +103,24 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   const roofTile = snowOn(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), .8);
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const detail = detailTexture(renderer);
-  // 설정이 있는 서울 건물은 마감 배열 재질(창 종류마다 하나)을 쓴다. 광주는 지금 12종뿐이다.
-  const facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail)), ...finishes ? facadeSkinMaterials(finishes, detail) : []];
+  // 설정이 있는 서울 건물은 마감 배열 재질(창 종류마다 하나, 터치 기기는 모든 종류에 하나)을 쓴다. 광주는 지금 12종뿐이다.
+  const facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail)), ...!finishes ? [] : touch ? Array(windows.length).fill(mergedSkinMaterial(finishes, detail)) : facadeSkinMaterials(finishes, detail)];
   const roof = snowOn(flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail));
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
   const fortress = walls ? stoneWall() : gardenWall;
   // The sunny face casts the shadow, so no light slips under the foot of a wall.
-  for (const wall of [...facades, gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
+  for (const wall of [...new Set(facades), gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
   return {
     groundOptions, turf, detail, wet: { value: 0 },
     riverbed: land.map,
     street: receiveContact(material({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }), contact),
     kerb: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide }),
-    laneWhite: material({ color: '#e4e3da', roughness: .85, side: THREE.DoubleSide, ...painted }),
-    laneYellow: material({ color: '#e0a52c', roughness: .78, side: THREE.DoubleSide, ...painted }),
+    laneWhite: material({ color: laneColors.laneWhite, roughness: .85, side: THREE.DoubleSide, ...painted }),
+    laneYellow: material({ color: laneColors.laneYellow, roughness: .78, side: THREE.DoubleSide, ...painted }),
+    // 세 색의 차선을 한 번에 그리는 재질. 색은 꼭짓점에 있다. 터치 기기의 조각만 쓴다.
+    lanes: material({ vertexColors: true, roughness: .82, side: THREE.DoubleSide, ...painted }),
     // Bus lanes (Seoul's recorded lane paint).
-    laneBlue: material({ color: '#2f5fb8', roughness: .78, side: THREE.DoubleSide, ...painted }),
+    laneBlue: material({ color: laneColors.laneBlue, roughness: .78, side: THREE.DoubleSide, ...painted }),
     bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide,shadowSide:THREE.BackSide }),
     deck: roadDeck(material({ ...concrete, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), detail),
     gardenWall, fortress,

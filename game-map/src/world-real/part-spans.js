@@ -1,6 +1,6 @@
 // 정본: [휴대폰과 태블릿의 묶음과 단계](../../../design/RENDERING-STRATEGY-CANON.md#휴대폰과-태블릿의-묶음과-단계)
 // 터치 기기에서 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(64m 칸이나 큰 건물 한 채)마다 화면에서 큰 것부터 늘어놓아,
-// 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 멀어서 1화소가 안 되는 모서리와 살은 뒤쪽에 있어 빠진다.
+// 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 멀어서 2화소가 안 되는 모서리와 살은 뒤쪽에 있어 빠진다.
 import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
@@ -260,6 +260,24 @@ export function* packSteps(meshes) {
   return mesh;
 }
 
+/** 땅의 색인을 64m 칸으로 다시 늘어놓고 칸마다 상자를 적는다. 단계는 없다. */
+export function cellSpans({ index, attributes: { position: { array: at } } }) {
+  const { array, count } = index, lots = new Map(), keys = new Int32Array(count / 3);
+  for (let i = 0; i < count; i += 3) {
+    const a = array[i] * 3, key = keys[i / 3] = Math.floor(at[a] / cell) * 4096 + Math.floor(at[a + 2] / cell);
+    let lot = lots.get(key);
+    if (!lot) lots.set(key, lot = { size: 0, box: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity] });
+    lot.size += 3;
+    for (let k = 0; k < 3; k++) for (let axis = 0; axis < 3; axis++) { const value = at[array[i + k] * 3 + axis]; if (value < lot.box[axis]) lot.box[axis] = value; if (value > lot.box[axis + 3]) lot.box[axis + 3] = value; }
+  }
+  const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true }, sorted = new array.constructor(count);
+  let from = 0, n = 0;
+  for (const lot of lots.values()) { spans.start[n] = lot.next = from; spans.sizes[n * steps] = lot.size; spans.boxes.set(lot.box, n++ * 6); from += lot.size; }
+  for (let i = 0; i < count; i += 3) { const lot = lots.get(keys[i / 3]); for (let k = 0; k < 3; k++) sorted[lot.next++] = array[i + k]; }
+  index.array = sorted;
+  return spans;
+}
+
 function attributeOf(name, form, array) {
   if (form.half) {
     const attribute = new THREE.Float16BufferAttribute([], form.size);
@@ -275,10 +293,10 @@ const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building pa
 export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
 
 /** `group` 안에서 묶을 수 있는 메시를 재질마다 하나로 바꾼다. */
-export function* packGroupSteps(group) {
+export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
   const lots = new Map();
   group.traverse(mesh => {
-    const { geometry, material, position: { x, z }, rotation, scale, castShadow, receiveShadow, layers, parent } = mesh, family = mesh.isMesh && familyOf(mesh.name);
+    const { geometry, material, position: { x, z }, rotation, scale, castShadow, receiveShadow, layers, parent } = mesh, family = mesh.isMesh && nameOf(mesh);
     if (!family || mesh.isInstancedMesh || mesh.isBatchedMesh || Array.isArray(material) || material.transparent || geometry.userData.spans || geometry.userData.pooled || !onPage(geometry.attributes.position)
       || x || z || rotation.x || rotation.y || rotation.z || scale.x !== 1 || scale.y !== 1 || scale.z !== 1 || geometry.drawRange.start || geometry.drawRange.count !== Infinity) return;
     const key = [family, material.uuid, castShadow, receiveShadow, layers.mask, parent.uuid, Boolean(geometry.index), Object.keys(geometry.attributes).sort()].join('|');
@@ -286,8 +304,10 @@ export function* packGroupSteps(group) {
     lots.get(key).push(mesh);
   });
   for (const meshes of lots.values()) {
-    const [{ parent, name, userData: { house } }] = meshes, mesh = yield* packSteps(meshes);
-    mesh.name = familyOf(name);
+    const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes);
+    mesh.name = familyOf(first.name) ?? first.name;
+    // 가는 선은 1화소보다 좁아도 색으로 보인다. 시야만 거르고 단계는 쓰지 않는다.
+    if (nameOf(first) === 'lanes') mesh.geometry.userData.spans = cellSpans(mesh.geometry);
     if (house !== undefined) mesh.userData.houses = true;
     parent.add(mesh);
     for (const old of meshes) old.removeFromParent();
@@ -296,12 +316,13 @@ export function* packGroupSteps(group) {
 }
 
 
-const planes = new Float64Array(24), around = new THREE.Matrix4();
-/** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. */
-export const spanPixels = 1;
+const planes = new Float64Array(24), square = new Float64Array(4), around = new THREE.Matrix4();
+/** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 1과 2를 같은 구도로 찍어 견줬을 때 차이가 보이지 않았다. */
+export const spanPixels = 2;
 
-/** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts`(바이트)와 `counts` 에 담는다. 담은 구간 수와 삼각형 꼭짓점 수를 돌려준다. */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts) {
+/** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
+ * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다. */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
   for (let i = 0; i < 6; i++) {
     const axis = i >> 1, sign = i % 2 ? -1 : 1;
@@ -311,21 +332,26 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts) 
   const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { boxes, sizes, start } = spans;
   let drawn = 0, total = 0, end = -1;
   for (let i = 0; i < spans.count; i++) {
+    if (spans.asleep?.[i]) continue;
     const b = i * 6;
     let out = false;
     for (let p = 0; p < 24 && !out; p += 4) {
       out = planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0;
     }
     if (out) continue;
+    if (within) {
+      square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
+      if (!within(square)) continue;
+    }
     let away = 1;
     if (camera.isPerspectiveCamera) {
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
       away = Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
-    const count = sizes[i * steps + levelFor(spanPixels * away / scale)];
+    const count = sizes[i * steps + (spans.whole ? 0 : levelFor(spanPixels * away / scale))];
     if (!count) continue;
     if (end === start[i]) counts[drawn - 1] += count;
-    else { starts[drawn] = start[i] * 4; counts[drawn++] = count; }
+    else { starts[drawn] = start[i]; counts[drawn++] = count; }
     end = start[i] + count;
     total += count;
   }
@@ -333,8 +359,8 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts) 
   return drawn;
 }
 
-/** 묶음 메시를 그릴 때 three.js 가 부르는 `drawElements` 한 번을 고른 구간들의 명령 하나로 바꾼다. 재질과 셰이더는 그대로다. */
-export function spanSender(renderer) {
+/** 묶음 메시를 그릴 때 three.js 가 부르는 `drawElements` 한 번을 고른 구간들의 명령 하나로 바꾼다. 재질과 셰이더는 그대로다. `within` 은 화면에만 쓴다: 그림자는 그리는 끝을 보지 않는다. */
+export function spanSender(renderer, within) {
   const gl = renderer.getContext(), { info } = renderer, multi = gl.getExtension('WEBGL_multi_draw'), draw = gl.drawElements, update = info.update, size = new THREE.Vector2();
   let starts = new Int32Array(256), counts = new Int32Array(256), drawn = -1, total = 0;
   gl.drawElements = function(mode, count, type, offset) {
@@ -347,11 +373,12 @@ export function spanSender(renderer) {
     if (drawn < 0) update(count, mode, instances);
     else if (drawn) update(total, mode, 1);
   };
-  const choose = (mesh, camera, height) => {
+  const choose = (mesh, camera, height, near) => {
     const { userData: { spans }, drawRange } = mesh.geometry;
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다.
     if (drawRange.count !== Infinity) return;
-    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts);
+    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near);
+    for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     total = spans.total;
   };
   const target = () => renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).height;
@@ -361,8 +388,9 @@ export function spanSender(renderer) {
       root.traverse(mesh => {
         const spans = mesh.geometry?.userData.spans;
         if (!spans) return;
+        spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
         if (spans.count > counts.length) { starts = new Int32Array(spans.count * 2); counts = new Int32Array(spans.count * 2); }
-        mesh.onBeforeRender = (_, scene, camera) => choose(mesh, camera, target());
+        mesh.onBeforeRender = (_, scene, camera) => choose(mesh, camera, target(), within);
         mesh.onBeforeShadow = (_, object, camera, shadowCamera) => choose(mesh, shadowCamera, target());
         mesh.onAfterRender = mesh.onAfterShadow = after;
       });

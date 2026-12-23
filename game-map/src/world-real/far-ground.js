@@ -12,6 +12,8 @@ import { packedPicture } from './packed-picture.js';
 const cells = 96, sink = 1.5;
 // Boxes stand within this many metres of the aim; a new set is picked when the aim moves a step.
 const boxReach = 2600, cityReach = 15500, boxStep = 240;
+// 터치 기기의 전투는 그리는 끝에 다시 고르는 간격을 더한 거리까지만 상자를 고른다. 그 밖은 셰이더가 버리는 상자다.
+const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 // The ridges seen from the ground past the end of what is drawn: a ring of `ridgeRings` × `ridgeTurns` cells out to `ridgeOuter` metres.
 // Past `squeezeFrom` metres a vertex is drawn nearer along its own sight line, so it stays where it is on the screen inside the camera's far plane.
 export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom = 6000;
@@ -473,7 +475,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       // A changing tile mask already takes effect in the shader. Keep a wider set of distant boxes
       // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
       const shaderMask = battle || flight;
-      const near = shaderMask ? -1 : inner, reach = battle ? 1850 : outer, mask = shaderMask ? 0 : cells;
+      const near = shaderMask ? -1 : inner, reach = battle ? Math.min(1850, touch ? Math.ceil((outer + boxStep) / 200) * 200 : 1850) : outer, mask = shaderMask ? 0 : cells;
       const shifted = !shaderMask && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
       if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || shifted ||
           pickedFor.inner !== near || pickedFor.outer !== reach || (!flight && pickedFor.cells !== mask) ||

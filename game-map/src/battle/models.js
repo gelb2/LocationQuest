@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { readable } from '../gpu-arrays.js';
 import { soup, soupOf } from './cut.js';
-import { cutOut } from '../world-real/part-spans.js';
+import { cutOut, steps } from '../world-real/part-spans.js';
 
 const origin = new T.Vector3(), turn = new T.Matrix4(), hidden = new WeakMap();
 /** `b` 의 윤곽에서 `reach` 안인지 조각 좌표로 묻는다. */
@@ -124,10 +124,11 @@ function loose(b, gap, group) {
     if (seen.has(key)) return;
     seen.add(key);
     const { spans } = geometry.userData;
-    if (spans && !Array.from({ length: spans.count }, (_, i) => i * 6).some(i => beside(spans.boxes, i, b, reach))) return;
+    const runs = spans ? Array.from({ length: spans.count }, (_, i) => i).filter(i => beside(spans.boxes, i * 6, b, reach)).map(i => [spans.start[i], spans.start[i] + spans.sizes[i * steps]]) : [[0, geometry.index?.count ?? at.count]];
+    if (!runs.length) return;
     const { array } = at, index = geometry.index?.array;
     let low = Infinity, high = -1;
-    for (let i = 0, total = index?.length ?? at.count; i < total; i += 3) {
+    for (const [from, to] of runs) for (let i = from; i < to; i += 3) {
       let x = 0, y = -Infinity, z = 0;
       for (let k = 0; k < 3; k++) { const v = put[k] = (index ? index[i + k] : i + k) * 3; x += array[v] / 3; y = Math.max(y, array[v + 1]); z += array[v + 2] / 3; }
       if (y + py < b.baseY + .4 || x + ox < b.box[0] - reach || x + ox > b.box[2] + reach || z + oz < b.box[1] - reach || z + oz > b.box[3] + reach || !inside(x + px, z + pz)) continue;
