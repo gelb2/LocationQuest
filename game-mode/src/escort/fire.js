@@ -11,7 +11,7 @@ import { wrap } from './move.js';
 
 // 플레이어 주포의 한 포신: 0.22초 간격 세 발과 재장전(반동 감소 2.1/초)을 한 바퀴로 센다.
 export const cannon = Object.freeze({
-  direct: 48, splash: 32, building: 78, nearBuilding: 48,
+  damage: 48, jetDamage: 48, splash: 32, splashRadiusM: 8.5, buildingDamage: 78, splashBuildingDamage: 48,
   speed: 78, drop: 11.5, reload: .22 * 2 + 1 / 2.1, yaw: 28, pitch: 16, low: -4, high: 26, true: 2.6, muzzle: 5.4,
 });
 export const pickEvery = .5;

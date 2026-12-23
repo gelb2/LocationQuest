@@ -186,7 +186,7 @@ test('60초가 지나면 쏘지 않고 물러나 화면 밖에서 회수된다',
 
 test('주포는 직격 48, 스플래시 32, 건물 78이고 78m/s로 난다', t => {
   const { escort, deploy } = battle(t);
-  assert.deepEqual([cannon.direct, cannon.splash, cannon.building, cannon.speed], [48, 32, 78, 78]);
+  assert.deepEqual([cannon.damage, cannon.splash, cannon.buildingDamage, cannon.speed], [48, 32, 78, 78]);
   deploy();
   const [unit] = escort.units;
   for (const each of escort.units) { disarm(each); pinned(each); }

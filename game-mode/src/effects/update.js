@@ -242,7 +242,7 @@ export function updateVFX(dt) {
     const hitGround = pr.grp.position.y <= groundAtProj + 0.22;
     if (hitPlayer || hitEscort || directHitEnemy || directHitBuilding || hitGround || pr.age >= pr.maxLife) {
       try {
-        const hitPt = _tmpHitPt.copy(pr.grp.position), lent = pr.owner?.hits; // 호위전차 주포의 피해(escort/fire.js)
+        const hitPt = _tmpHitPt.copy(pr.grp.position), lent = pr.kind === 'main' ? pr.owner?.hits : undefined; // 호위전차 주포의 피해(escort/fire.js)
         if (field.ready) field.onHit(pr, { hitPlayer, hitEscort, directHitEnemy, directHitBuilding, hitGround });
         const bullet = pr.kind === 'tracer' || pr.kind === 'enemyTracer';
         if (bullet && directHitEnemy) audio.playBulletHit('metal', hitPt);
@@ -271,11 +271,11 @@ export function updateVFX(dt) {
           if (hitEscort) { audio.playArmorRicochet(isHeavyHit, hitPt); field.squad.struck(hitEscort, pr.kind); } else audio.playArmorRicochet(isHeavyHit);
         }
         if (directHitEnemy) {
-          const dmg = pr.kind === 'main' ? lent?.direct ?? 95 : (pr.kind === 'podMissile' ? (directHitEnemy.isJet ? 80 : 68) : (pr.kind === 'missile' ? (directHitEnemy.isJet ? 42 : 18) : (pr.kind === 'grenade' ? 6 : (directHitEnemy.isJet ? 4.5 : 1.5))));
+          const dmg = pr.kind === 'main' ? lent?.damage ?? 95 : (pr.kind === 'podMissile' ? (directHitEnemy.isJet ? 80 : 68) : (pr.kind === 'missile' ? (directHitEnemy.isJet ? 42 : 18) : (pr.kind === 'grenade' ? 6 : (directHitEnemy.isJet ? 4.5 : 1.5))));
           damageEnemy(directHitEnemy, dmg, hitPt);
         }
         if (directHitBuilding) {
-          const bDmg = pr.kind === 'main' ? lent?.building ?? 155 : (pr.kind === 'podMissile' ? 95 : (pr.kind === 'enemyShell' ? 58 : ((pr.kind === 'missile' || pr.kind === 'enemyRocket') ? 20 : (pr.kind === 'grenade' ? 12 : 2))));
+          const bDmg = pr.kind === 'main' ? lent?.buildingDamage ?? 155 : (pr.kind === 'podMissile' ? 95 : (pr.kind === 'enemyShell' ? 58 : ((pr.kind === 'missile' || pr.kind === 'enemyRocket') ? 20 : (pr.kind === 'grenade' ? 12 : 2))));
           damageBuilding(directHitBuilding, bDmg, hitPt, bDir);
         }
         if (!pr.fromEnemy && (pr.kind === 'main' || pr.kind === 'podMissile' || pr.kind === 'grenade' || pr.kind === 'missile')) {
@@ -290,7 +290,7 @@ export function updateVFX(dt) {
             buildingsNear(hitPt.x, hitPt.z, splashR + 3.0).forEach(b => {
               if (b.state !== 'intact' || b === directHitBuilding) return;
               const d2 = buildingGap(b, hitPt.x, hitPt.z);
-              if (d2 <= splashR + 3.0) damageBuilding(b, lent?.nearBuilding ?? 95, hitPt, bDir);
+              if (d2 <= splashR + 3.0) damageBuilding(b, lent?.splashBuildingDamage ?? 95, hitPt, bDir);
             });
           }
           if (pr.kind === 'main') spawnImpactExplosion(_tmpExplosion.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), 1.0);
