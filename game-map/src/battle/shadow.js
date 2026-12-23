@@ -1,7 +1,6 @@
 // 정본: [그림자](../../../design/RENDERING-STRATEGY-CANON.md#그림자)
 import * as THREE from 'three';
 import { unitWarm } from './unit-warm.js';
-import { unitShades } from './unit-shades.js';
 import { castLayer, castManyLayer, freshLayer, freshManyLayer, stillLayer, stillManyLayer } from './host.js';
 
 /** 지도의 해 그림자 맵은 서 있는 것만 담고 카메라가 옮겨 갈 때만 다시 그린다. 움직이는 전투 물체는 그 깊이의 사본 위에 프레임마다 덧그린다.
@@ -12,7 +11,6 @@ export function unitShadows(renderer, sun, units) {
   const passes = [castLayer, castManyLayer].map(layer => ({ layer, material: new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, colorWrite: false }) }));
   const stills = [stillLayer, stillManyLayer], freshes = [freshLayer, freshManyLayer], waiting = [];
   let owed = false, renewed = -Infinity;
-  const shades = unitShades(units);
   const scene = new THREE.Scene();
   scene.matrixWorldAutoUpdate = false;
   // 부모를 바꾸지 않고 같은 물체를 그리는 장면이다.
@@ -60,7 +58,6 @@ export function unitShadows(renderer, sun, units) {
     renderer.copyTextureToTexture(still.depthTexture, map.depthTexture);
     renderer.setRenderTarget(map);
     put(moving);
-    if (shades.sync(frame)) { scene.overrideMaterial = null; renderer.render(shades.scene, frame); }
     renderer.setRenderTarget(target);
     renderer.autoClear = autoClear;
   }
@@ -80,10 +77,6 @@ export function unitShadows(renderer, sun, units) {
     try { compose(redrawn); } finally { busy = false; }
   };
   return {
-    /** 유닛의 그림자 도형을 한 묶음에 넣는다. */
-    enroll: shades.enroll,
-    seal: shades.seal,
-    shades: shades.counts,
     warm(picture) {
       const pass = unitWarm(renderer, warmScene, sun.shadow.map ?? picture, warmCamera);
       return { ...pass, material: mesh => passes[mesh.isInstancedMesh ? 1 : 0].material };
@@ -108,6 +101,6 @@ export function unitShadows(renderer, sun, units) {
     owe() { owed = true; },
     /** 전투 물체가 움직였다. 다음 그림에서 그림자를 다시 얹는다. */
     moved() { stale = true; },
-    dispose() { shadowMap.render = draw; still.dispose(); shades.dispose(); for (const { material } of passes) material.dispose(); },
+    dispose() { shadowMap.render = draw; still.dispose(); for (const { material } of passes) material.dispose(); },
   };
 }

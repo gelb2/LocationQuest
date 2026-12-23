@@ -7,7 +7,7 @@ const skipShadows = () => {};
 export async function warmTankShadows(roots, pass, prepare) {
   const casters = new Set();
   for (const root of roots) root.traverse(object => {
-    if (object.isMesh && object.userData.shadowOnly && object.layers.mask) casters.add(object);
+    if (object.isMesh && object.userData.shadowOnly) casters.add(object);
   });
   const entries = Array.from(casters, object => ({
     object, geometry: object.geometry, material: pass.material(object), start: object.geometry.drawRange.start,
