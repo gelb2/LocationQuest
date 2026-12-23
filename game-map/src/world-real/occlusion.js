@@ -1,10 +1,12 @@
 // 정본: [카메라와 화면](../../../game-mode/README.md#카메라와-화면)
-import { BufferAttribute, DataTexture, RedFormat, Vector3 } from 'three';
+import { BufferAttribute, DataTexture, RedFormat, Vector3, Vector4 } from 'three';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { patchMaterial, screenDither } from './lod.js';
 
 const samples = 5, interval = .05;
 const fadeTime = .2, linger = .12, faint = 249, size = 256;
+// 갤럭시의 GPU 는 꼭짓점마다 그림을 읽으면 한 장이 7ms 넘게 길어진다. 옅은 건물이 열두 채까지면 번호를 바로 견주고, 넘을 때만 그림에서 읽는다.
+const few = 3;
 const sides = [0, -.5, .5, -1, 1];
 const occluder = /wall|building|facade|roof|tree|trunk|bark|leav|landmark|tower|shop|sign|lamps?|utility poles|civic/i;
 const position = `#include <worldpos_vertex>
@@ -17,7 +19,11 @@ const position = `#include <worldpos_vertex>
   #endif
   coverWorld = (modelMatrix * coverAt).xyz;
   int owner = int(coverOwner);
-  coverWhole = owner == 0 ? 0. : texelFetch(coverBuildings, ivec2(owner % ${size}, owner / ${size}), 0).r;`;
+  coverWhole = 0.;
+  if (owner != 0 && coverCount > 0) {
+    if (coverCount <= ${few * 4}) for (int i = 0; i < ${few}; ++i) coverWhole += dot(vec4(equal(coverFew[i], vec4(coverOwner))), coverLevels[i]);
+    else coverWhole = texelFetch(coverBuildings, ivec2(owner % ${size}, owner / ${size}), 0).r;
+  }`;
 const discard = `#include <alphatest_fragment>
   if (coverOn && dot(cameraPosition - coverNow, cameraPosition - coverNow) < 1.) {
     if (coverWhole > screenDither()) discard;
@@ -75,6 +81,15 @@ export function cameraOcclusion(ground, shells = new Set()) {
   // GPU 가 읽고 있는 그림을 고치면 Safari 는 앞 프레임이 모두 끝날 때까지 멈춘다. 같은 값을 읽는 그림 네 장을 돌려 쓴다.
   const pictures = Array.from({ length: 4 }, () => new DataTexture(opacity, size, size, RedFormat)), images = { value: pictures[0] };
   pictures[0].needsUpdate = true;
+  const count = { value: 0 }, vectors4 = () => Array.from({ length: few }, () => new Vector4()), names = { value: vectors4() }, faints = { value: vectors4() };
+  /** 지금 옅은 건물의 번호와 옅은 정도를 셰이더에 적는다. */
+  function list() {
+    count.value = active.size;
+    if (active.size > few * 4) return;
+    let at = 0;
+    for (const owner of active) { names.value[at >> 2].setComponent(at & 3, owner); faints.value[at >> 2].setComponent(at++ & 3, opacity[owner] / 255); }
+    for (; at < few * 4; at++) { names.value[at >> 2].setComponent(at & 3, 0); faints.value[at >> 2].setComponent(at & 3, 0); }
+  }
   let turn = 0, stale = false;
   function send() {
     if (!stale) return;
@@ -125,8 +140,8 @@ export function cameraOcclusion(ground, shells = new Set()) {
     // 그 뒤에 거리·눈 처리가 덧붙은 사본도 있어 이름 전체에서 찾는다.
     if (material.customProgramCacheKey().includes('|battle-cover')) return;
     patchMaterial(material, 'battle-cover', shader => {
-      Object.assign(shader.uniforms, { coverOn: enabled, coverNow: now, coverRadius2: radius, coverEye: eye, coverAim: aim, coverBuildings: images });
-      shader.vertexShader = 'attribute float coverOwner; uniform sampler2D coverBuildings; flat varying float coverWhole; varying vec3 coverWorld;\n'
+      Object.assign(shader.uniforms, { coverOn: enabled, coverNow: now, coverRadius2: radius, coverEye: eye, coverAim: aim, coverBuildings: images, coverCount: count, coverFew: names, coverLevels: faints });
+      shader.vertexShader = `attribute float coverOwner; uniform sampler2D coverBuildings; uniform int coverCount; uniform vec4 coverFew[${few}], coverLevels[${few}]; flat varying float coverWhole; varying vec3 coverWorld;\n`
         + shader.vertexShader.replace('#include <worldpos_vertex>', position);
       const dither = shader.fragmentShader.includes('float screenDither()') ? '' : screenDither;
       shader.fragmentShader = `uniform bool coverOn; uniform float coverRadius2; uniform vec3 coverNow, coverEye[${samples}], coverAim[${samples}]; flat varying float coverWhole; varying vec3 coverWorld;\n${dither}\n`
@@ -164,6 +179,7 @@ export function cameraOcclusion(ground, shells = new Set()) {
         levels[owner] = 0; active.delete(owner); free.push(owner);
       }
       tile.coverOwners.clear();
+      list();
       send();
     },
     dispose() { for (const picture of pictures) picture.dispose(); },
@@ -186,6 +202,7 @@ export function cameraOcclusion(ground, shells = new Set()) {
           if (opacity[owner] !== byte) { opacity[owner] = byte; stale = true; }
           if (!level) active.delete(owner);
         }
+        list();
         send();
       }
       if (time - last < interval) return;
