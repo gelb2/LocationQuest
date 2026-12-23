@@ -202,6 +202,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const reach = limitReach(scene);
   // Condensers, hoods, guards and window surrounds of every built part, drawn around a close camera in one mesh a kind.
   const roofs = city?.id === 'seoul' ? makeRoofProps() : null;
+  if (roofs) cover?.prepare([roofs.material]);
   if (roofs) {
     scene.add(roofs.group);
     lifetime.defer(roofs.dispose);
@@ -900,7 +901,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       return [
         function* (group) {
           const lists = roofs && roofLists();
-          yield* buildingDetailSteps(group, raisedFronts, replaced, faced, lists);
+          yield* buildingDetailSteps(group, raisedFronts, replaced, faced, lists, cover && (id => cover.owner(tile, id)));
           if (lists && tile.state !== 'gone') {
             for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
             roofs.add(tile, tile.offset, lists);

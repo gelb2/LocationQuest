@@ -12,30 +12,43 @@ function piece(shape, x, y, z, color) {
 
 const block = (w, h, d, x, y, z, color) => piece(new BoxGeometry(w, h, d), x, y, z, color);
 const drum = (r, h, y, color) => piece(new CylinderGeometry(r, r, h, 10), 0, y, 0, color);
+
+/** 옥상 물건의 치수와 색. 상자는 `[폭, 높이, 깊이, x, 가운데 y, z, 색]`, 둥근 통은 `[반지름, 높이, 가운데 y, 색]`.
+ * 인스턴스 모형과, 떼어 낸 건물·광주의 합친 도형(building-details.js)이 같이 쓴다. */
+export const roofShapes = {
+  // 실외기의 송풍구는 합친 도형에서 납작한 상자다.
+  condenser: { boxes: [[1, .83, .52, 0, .415, 0, '#dedbd1'], [.62, .62, .04, -.1, .42, .27, '#535a60']] },
+  cistern: { boxes: [[1.8, .25, 1.8, 0, .125, 0, '#aaa79e']], drums: [[.84, 1.45, .975, '#c49b58'], [.88, .1, 1.69, '#887351'], [.35, .12, 1.8, '#b5a17a']] },
+  stair: { boxes: [[3, 2.25, 2.4, 0, 1.125, 0, '#c0b3a3'], [3.32, .18, 2.7, 0, 2.34, 0, '#dad7cf'], [.94, 2, .08, .45, 1, 1.2, '#626768']] },
+  // 저층 주택이 아닌 평지붕의 실외기. 난간 뒤 받침 위에 선다.
+  unit: { boxes: [[.92, .86, .38, 0, .55, 0, '#c4c7c4']] },
+  // 아파트 탑의 승강기탑.
+  tower: { boxes: [[6.4, 4.5, 4.6, 0, 2.15, 0, '#b9aa95'], [7.2, .35, 5.4, 0, 4.575, 0, '#aaa69b']] },
+};
+const shaped = ({ boxes, drums = [] }) => () => mergeGeometries([...boxes.map(values => block(...values)), ...drums.map(values => drum(...values))]);
 const models = {
   condenser: () => mergeGeometries([
     block(1, .83, .52, 0, .415, 0, '#dedbd1'),
     piece(new CylinderGeometry(.31, .31, .04, 10).rotateX(Math.PI / 2), -.10, .42, .27, '#535a60'),
     block(.10, .64, .04, .36, .41, .27, '#949693'),
   ]),
-  cistern: () => mergeGeometries([
-    block(1.8, .25, 1.8, 0, .125, 0, '#aaa79e'),
-    drum(.84, 1.45, .975, '#c49b58'), drum(.88, .10, 1.69, '#887351'), drum(.35, .12, 1.8, '#b5a17a'),
-  ]),
+  cistern: shaped(roofShapes.cistern),
   parapet: () => mergeGeometries([
     block(1, .69, .16, 0, .34, 0, '#b3ab9e'), block(1, .09, .22, 0, .735, 0, '#dfdace'),
   ]),
-  stair: () => mergeGeometries([
-    block(3, 2.25, 2.4, 0, 1.125, 0, '#c0b3a3'),
-    block(3.32, .18, 2.7, 0, 2.34, 0, '#dad7cf'),
-    block(.94, 2, .08, .45, 1, 1.2, '#626768'),
-  ]),
+  stair: shaped(roofShapes.stair),
+  unit: shaped(roofShapes.unit),
+  tower: shaped(roofShapes.tower),
 };
 
-export function makeRoofProps() {
+/** 처음에 잡는 자리. 2026-12-23에 서울 762조각의 건물 711,898채를 놓아 315m 원 안의 가장 많은 수를 5m 간격으로 세었다:
+ * 난간 5,911, 실외기 1,689, 탑 평지붕 실외기 1,195, 계단실 989, 물탱크 509, 승강기탑 103. 게시 설정으로 평지붕이 늘 몫 1할을 더했다. */
+export const roofCapacity = { condenser: 1864, cistern: 560, parapet: 6504, stair: 1088, unit: 1320, tower: 120 };
+
+export function makeRoofProps(capacity = roofCapacity) {
   // Leave room for the five metres the camera may travel between batch updates.
   const ranges = Object.fromEntries(Object.keys(models).map(kind => [kind, 320 - 5]));
-  return makePropBatch(ranges, models, new Set(), 'Roof props');
+  return makePropBatch(ranges, models, new Set(['stair', 'tower']), 'Roof props', { capacity, covered: true, roughness: .86 });
 }
 
 export const roofLists = () => Object.fromEntries(Object.keys(models).map(kind => [kind, []]));

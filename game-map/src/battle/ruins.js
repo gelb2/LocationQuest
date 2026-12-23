@@ -11,7 +11,7 @@ import { boxOf } from '../mapped/area-index.js';
 import { facadeGrid, facadeSkirt, storeys } from '../mapped/facade-grid.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
-import { assembleBuildingDetails, homeRoofLists } from '../world-real/building-details.js';
+import { assembleBuildingDetails, rooftopLists } from '../world-real/building-details.js';
 import { assembleBuildings, assembleFoundations } from '../world-real/buildings.js';
 import { cutPointCounts, withCutPoints as quiet } from './cut-points.js';
 import { GeometryBatch } from '../world-real/geometry.js';
@@ -202,7 +202,7 @@ export function wireRuins(renderer, world) {
       assembleBuildingDetails(made, { structures: { buildings: raised } }, new Set(), () => false);
     });
     // 층 묶음이 옥상 물건을 갖고 서므로 인스턴스는 감춘다.
-    const rooftop = !own && world.roofs && homeRoofLists(raised[0]);
+    const rooftop = !own && world.roofs && rooftopLists(raised[0]);
     if (rooftop) world.roofs.veil(tile, tile.offset, b.id, rooftop);
     const work = battleWork(), mark = work.mark();
     let parts = own;

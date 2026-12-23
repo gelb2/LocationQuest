@@ -223,8 +223,9 @@ export function makeFacadeProps() {
   return makePropBatch(propKinds, shapes, casting, 'Wall props');
 }
 
-export function makePropBatch(ranges, models, casters, name) {
-  const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .74 });
+/** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 인 묶음은 색 번호 칸에 `색 + 64 × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
+export function makePropBatch(ranges, models, casters, name, { capacity: seats = {}, covered = false, roughness = .74 } = {}) {
+  const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness });
   // 조각마다 지금 감춘 건물과 그 물건. 감춘 것은 목록에 남기고 색 번호만 음수로 바꾼다.
   const veiled = new Map();
   group.name = name;
@@ -236,6 +237,7 @@ export function makePropBatch(ranges, models, casters, name) {
     const mesh = new THREE.InstancedMesh(geometries[kind], material, capacity);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (covered) geometries[kind].setAttribute('coverOwner', new THREE.InstancedBufferAttribute(new Uint16Array(capacity), 1));
     mesh.count = 0;
     mesh.visible = false;
     mesh.frustumCulled = false;
@@ -246,7 +248,7 @@ export function makePropBatch(ranges, models, casters, name) {
     group.add(mesh);
     return meshes[kind] = mesh;
   };
-  for (const kind of Object.keys(ranges)) made(kind, 256);
+  for (const kind of Object.keys(ranges)) made(kind, seats[kind] ?? 256);
   const anchor = new THREE.Vector3(Infinity, 0, 0), facing = new THREE.Vector3(), heading = new THREE.Vector3();
   let changed = true, wasBattle = false;
 
@@ -274,16 +276,26 @@ export function makePropBatch(ranges, models, casters, name) {
       for (let i = count; i < slots; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
       mesh.count = slots;
       mesh.visible = slots > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor.needsUpdate = true;
+      // 자리를 넉넉히 잡은 묶음에서 쓰는 앞부분만 보낸다.
+      send(mesh.instanceMatrix, slots * 16);
+      send(mesh.instanceColor, slots * 3);
+      if (covered) send(mesh.geometry.attributes.coverOwner, slots);
     }
     group.visible = true;
   }
 
+  function send(attribute, length) {
+    attribute.clearUpdateRanges();
+    if (length) attribute.addUpdateRange(0, length);
+    attribute.needsUpdate = true;
+  }
+
   function grow(kind, mesh, count) {
+    const veils = covered && geometries[kind].attributes.coverOwner.array.slice(0, count);
     const larger = made(kind, Math.max(256, mesh.instanceMatrix.count * 2));
     larger.instanceMatrix.array.set(mesh.instanceMatrix.array.subarray(0, count * 16));
     larger.instanceColor.array.set(mesh.instanceColor.array.subarray(0, count * 3));
+    if (veils) larger.geometry.attributes.coverOwner.array.set(veils);
     return larger;
   }
 
@@ -294,7 +306,8 @@ export function makePropBatch(ranges, models, casters, name) {
     m[o + 4] = 0; m[o + 5] = sy; m[o + 6] = 0; m[o + 7] = 0;
     m[o + 8] = ox; m[o + 9] = 0; m[o + 10] = oz; m[o + 11] = 0;
     m[o + 12] = list[at]; m[o + 13] = list[at + 1]; m[o + 14] = list[at + 2]; m[o + 15] = 1;
-    const tint = tints[list[at + 6]];
+    const value = list[at + 6], tint = tints[covered ? value % 64 : value];
+    if (covered) mesh.geometry.attributes.coverOwner.array[slot] = value / 64;
     mesh.instanceColor.array[slot * 3] = tint.r; mesh.instanceColor.array[slot * 3 + 1] = tint.g; mesh.instanceColor.array[slot * 3 + 2] = tint.b;
   }
 
@@ -311,7 +324,7 @@ export function makePropBatch(ranges, models, casters, name) {
   }
 
   return {
-    group,
+    group, material,
     /** Adds what was placed in one part of the map, in the metres of the tile at `offset`. Each part keeps its own lists and box;
      * `remove(owner)` takes all of an owner's parts away again. */
     add(owner, offset, lists) {
