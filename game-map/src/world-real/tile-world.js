@@ -21,6 +21,7 @@ import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { withBridges } from '../mapped/bridge-grade.js';
+import { withRoadPaving } from '../mapped/road-paving.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
@@ -494,6 +495,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       withTunnels(data, data.tunnelPaving);
       data.settledBridges = bridgeFiles.loadBridges(tile.id);
       withBridges(data, data.settledBridges);
+      data.roadPaving = bridgeFiles.loadRoadPaving(tile.id);
+      withRoadPaving(data, data.roadPaving);
       // A view that opens on the summit tower keeps the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
       if (opensOnTower) {
         const [east, south] = data.manifest.anchor;
