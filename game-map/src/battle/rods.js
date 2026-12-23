@@ -145,8 +145,10 @@ void main() {
   // 땅에 가까운 끝은 뾰족하게 모인다.
   float tip = smoothstep(0., 14., at.y + 3.);
   float heart = smoothstep(1.7 * slim * tip, .7 * slim * tip, off), sheath = smoothstep(6.5 * slim, .9 * slim, off + fine * 2.6) * tip;
-  vec3 color = vec3(6., 6.2, 6.6) * heart + vec3(.75, 1.05, 2.1) * sheath * sheath;
-  gl_FragColor = vec4(color * life * life * (1. - smoothstep(.55, 1., tall)), 0.);
+  // 겉은 푸른 플라즈마가 뒤를 덮어, 밝은 낮 하늘 앞에서도 흰 심의 테두리가 선다.
+  float shell = sheath * sheath, shown = life * life * (1. - smoothstep(.55, 1., tall));
+  vec3 color = mix(vec3(.16, .42, 1.5) * shell, vec3(6., 6.2, 6.6), heart);
+  gl_FragColor = vec4(color, max(heart, shell * .8)) * shown;
 }`;
 
 /** 로딩 때 한 번 부른다. `shared` 는 먼지의 유니폼, `noise` 는 불길의 잡음 그림이다. */
@@ -161,7 +163,7 @@ export function makeRods({ shared, noise }) {
     const spot = { value: new T.Vector3() }, age = { value: 0 }, life = { value: 0 }, head = { value: 0 }, turn = { value: 0 };
     const mass = new T.Mesh(lumpGeometry, new T.ShaderMaterial({ name: 'Rod cloud', uniforms: { age, spot, way: turn, sun: shared.sun, day: shared.day, cloud: shared.cloud }, vertexShader: cloudVertex, fragmentShader: cloudFragment }));
     const beam = new T.Mesh(quad, new T.ShaderMaterial({ name: 'Rod beam', transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true,
-      blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+      blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
       uniforms: { spot, age: { value: 0 }, life, head, noise: { value: noise } }, vertexShader: beamVertex, fragmentShader: beamFragment }));
     mass.name = 'Rod cloud'; beam.name = 'Rod beam'; beam.renderOrder = 4;
     for (const mesh of [mass, beam]) { mesh.frustumCulled = false; mesh.visible = false; mesh.layers.set(unitLayer); }
