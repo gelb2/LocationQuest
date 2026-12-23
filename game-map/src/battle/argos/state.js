@@ -2,6 +2,7 @@ import rules from './rules.json' with { type: 'json' };
 import { epsg5186 } from '../../mapped/tile-index.js';
 import { argosCopy, argosLine } from '../copy/argos.js';
 import { fill, letterPace, placeName } from '../copy/index.js';
+import { isTickerId, recentKept, remember, tickerPlan } from '../copy/ticker.js';
 import { layPages, layTalk, talkRecord, talkTrack } from './talk.js';
 
 export const places = new Map(rules.places.map(node => [node.id, node]));
@@ -16,9 +17,15 @@ const reconTargets = rules.places.filter(node => node.tier === 'PASS_THROUGH').m
 const districts = new Set(rules.empty.districts);
 const { news, stages } = rules;
 const linked = new Map(rules.linked.map(item => [item.id, item]));
+const [stage1, stage2, stage3] = stages.map(item => item.id);
 const washington = 'NEWS_INTRO_WASHINGTON';
 const combat = new Map(rules.combat.map(item => [item.trigger, item]));
 const broadcasts = new Set([...linked.keys(), ...news.map(item => item.id), ...stages.map(item => item.id)]);
+// 들은 기록에는 방송한 상황과, 한 번만 나오게 정한 무전의 번호가 남는다.
+const heardIds = { has: value => broadcasts.has(value) || isTickerId(value) };
+// 묶음에 다른 문구가 있으면 장소·단계 방송은 다음 회차와 다음 전투에, 시작 뉴스는 다음 전투에 다시 나온다.
+const returning = [...linked.keys(), ...stages.map(item => item.id)];
+const opening = news.map(item => item.id);
 const key = 'lq:argos', version = 1;
 
 const valid = (values, allowed) => new Set(Array.isArray(values) ? values.filter(value => allowed.has(value)) : []);
@@ -27,23 +34,17 @@ const chapterNumbers = new Set(Array.from({ length: 11 }, (_, i) => i + 1));
 const returnChapters = [9, 10, 11];
 // 글자를 다시 적을 때마다 겹친 층을 새로 칠한다. 두 장면에 한 번만 적는다.
 const pen = 30;
+// 글자를 다 찍은 방송이 머무는 가장 짧은 시간.
+const shortestHold = 1600;
 const reconChapters = [5, 6, 7], earlyRadio = 'RADIO_SILLIM_EARLY';
 const twoDigits = number => String(number).padStart(2, '0');
 const unlockLine = number => argosLine('unlocked', { NO: number === 11 ? argosCopy().lines.epilogue : twoDigits(number) });
+// 전투와 주행에서 일어난 일이 아닌 기록은 왼쪽 로그 대신 말풍선 한 장에 담는다.
+const aside = (lines, more) => ({ lines, aloft: true, whole: true, ...more });
+const chatted = lines => lines.some(line => typeof line !== 'string');
 function reentryLines(count) {
   const lines = argosCopy().visits[Math.min(3, count) - 1];
   return count < 3 ? lines : lines.map(line => fill(line, { ROUND: twoDigits(count + 1) }));
-}
-
-function typingTrack(length, random) {
-  const track = [[0, 1]], correction = 4 + Math.floor(random() * Math.max(1, length - 4));
-  let at = 0;
-  const type = chars => { at += 30 + Math.floor(random() * 151); track.push([at, chars]); };
-  for (let chars = 2; chars <= length; chars++) {
-    type(chars);
-    if (chars === correction && chars < length) { type(chars - 1); type(chars); }
-  }
-  return track;
 }
 
 export function readArgos(storage, reset) {
@@ -57,12 +58,21 @@ export function readArgos(storage, reset) {
   chapters.add(1);
   const reading = data.reading, scanned = valid(data.scanned, places);
   const loops = nonnegative(data.loops) ? data.loops : 0;
-  const heard = valid(data.heard, broadcasts);
+  const heard = valid(data.heard, heardIds);
   const nameCalls = nonnegative(data.nameCalls) ? data.nameCalls : 0;
+  // 상황마다 이 기기에서 나온 문구를 새것부터 적는다. 새 작전으로 들은 기록을 비워도 남는다.
+  const said = {};
+  for (const slot of broadcasts) {
+    const saved = data.said?.[slot];
+    const kept = Array.isArray(saved) ? saved.filter(id => heardIds.has(id)) : [];
+    // 이 칸이 없던 때의 기록에서 들은 방송은 원문을 들은 것이다.
+    if (!kept.length && heard.has(slot)) kept.push(slot);
+    said[slot] = Array.from({ length: recentKept }, (_, i) => kept[i] ?? null);
+  }
   const awaitingEuljiro = data.awaitingEuljiro ?? (loops >= 1 && scanned.has(sillim));
   return {
     visited: valid(data.visited, places), scanned, empty: valid(data.empty, districts),
-    chapters, heard, loops,
+    chapters, heard, loops, said,
     washingtonPending: heard.has(washington) && data.washingtonPending === true,
     early: data.early === true,
     awaitingEuljiro: awaitingEuljiro === true && returnChapters.some(number => !chapters.has(number)),
@@ -89,13 +99,20 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   let insideRecon = false, reconQueued = false;
   let euljiroLog, euljiroRound = -1, waitingRoutes = [];
   let hostileBatch, talkedAt;
-  const talk = talkTrack(view, () => argosCopy().signal);
+  const talk = talkTrack(view, () => argosCopy().signal, random);
+  const ticker = tickerPlan();
+  ticker.prime();
   const canFinish = () => state.scanned.has(euljiro) && state.scanned.has(hongdae);
 
   function addChapter(number, announce = true) {
     if (state.chapters.has(number)) return false;
     state.chapters.add(number);
-    if (announce) fieldLog(unlockLine(number));
+    if (announce) {
+      // 함께 열린 장은 한 말풍선에 적는다.
+      const last = logs.at(-1), line = unlockLine(number);
+      if (last?.unlock) last.lines.push(line);
+      else logs.push(aside([line], { unlock: true }));
+    }
     view.unlock?.(number);
     return true;
   }
@@ -119,12 +136,26 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const { countries, units } = argosCopy();
     if (hostileBatch.names.length < 4) hostileBatch.names.push(`${countries[country] ?? country} / ${units[name] ?? name}`);
   }
-  function queueRadio(item) {
-    if (item && activeRadio?.id !== item.id && !state.heard.has(item.id) && !global.some(queued => queued.id === item.id)) global.push(item);
+  function queueEntry(item) {
+    if (item && activeRadio?.id !== item.id && ticker.playable(item, state.heard) && !global.some(queued => queued.id === item.id)) global.push(item);
+  }
+  /** 상황의 묶음에서 하나를 골라 방송 차례에 올린다. 이미 올랐거나 이번에 나왔으면 두지 않는다. */
+  function queueRadio(situation) {
+    if (!ticker.queued.has(situation) || state.heard.has(situation) || activeRadio?.slot === situation) return;
+    for (let i = 0; i < global.length; i++) if (global[i].slot === situation) return;
+    const item = ticker.choose(situation, random, state.said[situation]);
+    if (item) global.push(item);
   }
   function block(lines, node, done) {
-    logs.push({ lines, duration: node?.scanDurationMs ?? 0, place: true, aloft: true, done });
-    queueRadio(linked.get(node?.radio));
+    logs.push({ lines, duration: node?.scanDurationMs ?? 0, place: true, aloft: true, recall: Boolean(node?.id) || chatted(lines), done });
+    queueRadio(node?.radio);
+  }
+  function release(slots) {
+    for (let i = 0; i < slots.length; i++) {
+      // 화면이 깨진 뒤에 닫은 워싱턴은 원문을 마저 들려줄 때까지 들은 기록에 둔다.
+      if (slots[i] === washington && state.washingtonPending) continue;
+      if (ticker.bundled(slots[i]) > 1) state.heard.delete(slots[i]);
+    }
   }
   function review() {
     if (state.scanned.has(euljiro)) addChapter(2);
@@ -136,9 +167,9 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (passes >= 8) addChapter(7);
     if (state.reconPending && !reconQueued && reconChapters.every(number => state.chapters.has(number))) state.reconPending = false;
     if (!state.reconPending && state.scanned.has(sillim)) addChapter(8);
-    if (state.empty.size >= 1) queueRadio(stages[0]);
-    if (state.scanned.size >= 3) queueRadio(stages[1]);
-    if (state.loops >= 2) queueRadio(stages[2]);
+    if (state.empty.size >= 1) queueRadio(stage1);
+    if (state.scanned.size >= 3) queueRadio(stage2);
+    if (state.loops >= 2) queueRadio(stage3);
   }
   function approachSillim(metres) {
     if (!Number.isFinite(metres) || metres < 0) return;
@@ -173,23 +204,24 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     euljiroLog = entry;
     waitingRoutes = [];
     const lines = count ? reentryLines(count) : argosCopy().places[euljiro];
-    // 채팅이 섞인 묶음은 AI가 한 일까지 통째로 말풍선에서 읽는다. 글자가 깨지는 세 번째 진입부터는 왼쪽 로그에 찍는다.
+    // 글자가 깨지는 세 번째 진입부터는 한 장에 담고, 지난 대화를 다시 받는다는 표시를 붙이지 않는다.
     logs.push({
-      lines, duration: node.scanDurationMs, place: true, aloft: lines.some(line => typeof line !== 'string'), irregular: count === 2, cursor: count >= 3,
+      lines, duration: node.scanDurationMs, place: true, aloft: true, recall: count < 2, whole: count >= 2, irregular: count === 2, cursor: count >= 3,
       done() {
         entry.finished = true;
-        const lines = [];
+        const unlocked = [];
         if (count && state.awaitingEuljiro) {
           state.awaitingEuljiro = false;
-          for (const number of returnChapters) if (addChapter(number, false)) lines.push(unlockLine(number));
+          for (const number of returnChapters) if (addChapter(number, false)) unlocked.push(unlockLine(number));
         }
         if (count) persist();
-        lines.push(...entry.routes);
-        if (lines.length) logs.unshift({ lines });
+        if (entry.routes.length) logs.unshift({ lines: [...entry.routes] });
+        if (unlocked.length) logs.unshift(aside(unlocked));
         if (entry === euljiroLog && here.has(euljiro)) euljiroReady();
       },
     });
-    if (!count) queueRadio(linked.get(node.radio));
+    // 뒤 회차에는 묶음에 다른 문구가 있을 때 다시 방송한다.
+    if (!count || ticker.bundled(node.radio) > 1) queueRadio(node.radio);
   }
   function routeSelected({ stops, km, token }) {
     if (!Array.isArray(stops) || !stops.length || !stops.every(name => typeof name === 'string' && name.trim()) || !Number.isFinite(km) || km < 0) return;
@@ -207,7 +239,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       if (phase !== 'scanned') return;
       if (!canFinish()) {
         if (!state.early) { state.early = true; block(argosCopy().early, { radio: earlyRadio }); persist(); }
-        else queueRadio(linked.get(earlyRadio));
+        else queueRadio(earlyRadio);
         return;
       }
       if (pendingReboot || lastSillim === state.loops) return;
@@ -238,6 +270,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (!nonnegative(count) || count <= state.loops) return;
     state.loops = count;
     if (count >= state.pendingReturn) state.pendingReturn = 0;
+    release(returning);
     const inEuljiro = euljiroRound === count && here.has(euljiro);
     here.clear();
     if (inEuljiro) here.add(euljiro);
@@ -260,7 +293,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     waterSeen.add(id);
     const values = { BRIDGE: placeName(name) };
     block(argosCopy().water[kind].map(line => typeof line === 'string' ? fill(line, values) : line));
-    queueRadio({ id, words: kind, priority: 2 });
+    const said = ticker.pick(kind, ticker.pools.get(kind).list.length > 1 ? random() : 0, state.heard);
+    if (said) queueEntry({ ...said, id, said: said.id });
     if (kind === 'bridge') fieldLog(argosLine('bridge', { NAME: values.BRIDGE }), true);
   }
   function travel(metres) {
@@ -279,11 +313,11 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (combatQueue.some(item => item.trigger === trigger)) return;
     if (!event.override && now - lastCombat < rules.combatCooldownMs && trigger !== 'FIRST_ENGAGEMENT') return;
     if (trigger === 'FIRST_ENGAGEMENT') engaged = true;
-    const pick = Math.floor(random() * event.signalLost.length);
-    combatQueue.push({ trigger, pick, signalLost: event.signalLost[pick], override: event.override });
+    const said = ticker.pick(trigger, random(), state.heard);
+    if (said) combatQueue.push(said);
   }
   function takeLog() {
-    if (boot && now >= bootAt) { logs.unshift({ lines: boot, duration: 380 }); boot = undefined; }
+    if (boot && now >= bootAt) { logs.unshift(aside(boot)); boot = undefined; }
     if (logs.length) return logs.shift();
     if (memories.length && !talk.busy) { const memory = memories.shift(); block(argosCopy().memories[memory.id], memory); return logs.shift(); }
     if (hostileBatch && now >= hostileBatch.until) flushHostiles();
@@ -295,12 +329,15 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       return item;
     }
   }
-  /** 장소·이동 기록은 전차 위 말풍선으로 읽는다. 기다리는 동안 창을 닫아도 기록에는 남는다. */
-  function readAloft({ lines }) {
-    const { who } = argosCopy(), pages = layPages(lines, who), { log, talks } = layTalk(lines, who);
-    if (pages.length) talk.push(pages);
-    for (const found of talks) view.record?.('talk', talkRecord(found));
-    if (log.length) view.record?.('log', log.join('\n'));
+  /** 말풍선으로 옮긴 기록도 기록 화면에는 남는다. 읽은 뒤의 일이 있는 벌은 다 읽었을 때 남긴다. */
+  function readAloft(item) {
+    const { who } = argosCopy(), pages = layPages(item.lines, who, item), { log, talks } = layTalk(item.lines, who);
+    const keep = () => {
+      for (const found of talks) view.record?.('talk', talkRecord(found));
+      if (log.length) view.record?.('log', log.join('\n'));
+    };
+    if (!item.read) keep();
+    talk.push(pages, { recall: item.recall, urgent: item.urgent, read: item.read && (() => { keep(); item.read(); }) });
   }
   function stepLog() {
     if (!activeLog) {
@@ -311,31 +348,24 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       const count = lines.reduce((sum, line) => sum + (line.startsWith('[') ? 0 : 1), 0);
       const each = item.duration ? item.duration / Math.max(1, count) : 575;
       activeLog = { ...item, lines, index: 0, each, at: now, shown: -1 };
-      // 말풍선으로 읽는 기록은 왼쪽 로그에 찍지 않고 장소를 훑는 시간만 지킨다. 다음 이동은 이 시간이 끝나면 시작한다.
-      if (item.aloft) { readAloft(item); activeLog.until = now + each * count; } else view.logOpen();
+      // 말풍선으로 읽는 기록은 장소를 훑는 시간만 지킨다. 다음 이동은 이 시간이 끝나면 시작한다. 장소가 아닌 기록은 기다리지 않는다.
+      if (item.aloft) { readAloft(item); activeLog.until = item.whole && !item.place ? now : now + each * count; } else view.logOpen();
     }
     const item = activeLog;
     if (item.aloft && now < item.until) return;
     if (!item.aloft) while (item.index < item.lines.length) {
       const line = item.lines[item.index];
       if (item.shown === -1) view.logLine(item.combat);
-      const elapsed = now - item.at;
-      let duration = line.startsWith('[') ? 0 : item.each, chars;
-      if (item.irregular) {
-        if (!item.track) { item.track = typingTrack(line.length, random); item.beat = 0; }
-        while (item.beat + 1 < item.track.length && item.track[item.beat + 1][0] <= elapsed) item.beat++;
-        duration = item.track.at(-1)[0];
-        chars = item.track[item.beat][1];
-      } else chars = duration ? Math.min(line.length, 1 + Math.floor(line.length * elapsed / duration)) : line.length;
+      const elapsed = now - item.at, duration = line.startsWith('[') ? 0 : item.each;
+      const chars = duration ? Math.min(line.length, 1 + Math.floor(line.length * elapsed / duration)) : line.length;
       if (chars !== item.shown && (item.shown < 0 || chars === line.length || now - item.wrote >= pen)) { item.shown = chars; item.wrote = now; view.logText(chars === line.length ? line : line.slice(0, chars)); }
       if (now < item.at + duration) return;
       item.index++;
       item.at += duration;
       item.shown = -1;
-      item.track = undefined;
     }
     if (!item.aloft) {
-      view.logClose(item.cursor);
+      view.logClose();
       if (item.lines.length) view.record?.('log', item.lines.join('\n'));
     }
     activeLog = undefined;
@@ -343,26 +373,40 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (item.place && hostileBatch && !logs.some(next => next.place)) flushHostiles();
   }
   function takeRadio() {
-    while (nextNews < news.length && state.heard.has(news[nextNews].id)) {
-      if (news[nextNews].id === washington && state.washingtonPending) break;
+    const { timeline } = ticker;
+    while (nextNews < timeline.length) {
+      const item = timeline[nextNews];
+      if (item.id === washington && state.washingtonPending && !item.off) break;
+      if (item.slot ? !state.heard.has(item.slot) && ticker.bundled(item.slot) > 0 : ticker.playable(item, state.heard)) break;
       nextNews++;
     }
-    if (nextNews < news.length && now - newsStart >= news[nextNews].atSec * 1000) return news[nextNews++];
-    if (global.length && now - lastGlobal >= rules.globalBroadcastCooldownMs) {
+    if (nextNews < timeline.length && now - newsStart >= timeline[nextNews].atSec * 1000) {
+      const item = timeline[nextNews++];
+      // 워싱턴은 화면이 깨진 뒤에 닫았으면 원문을 다시 들려준다.
+      if (!item.slot || (item.id === washington && state.washingtonPending)) return item;
+      return ticker.choose(item.slot, random, state.said[item.slot]);
+    }
+    if (global.length) {
       let first = -1, priority = Infinity;
       for (let i = 0; i < global.length; i++) {
         const item = global[i], rank = item.priority ?? 4;
+        if (now - lastGlobal < (item.gap ?? rules.globalBroadcastCooldownMs)) continue;
         if (item.log && (activeLog || logs.length || boot)) continue;
         if (rank < priority) { first = i; priority = rank; }
       }
       if (first >= 0) return global.splice(first, 1)[0];
     }
-    const ready = now - lastCombat >= rules.combatCooldownMs;
-    for (let i = 0; i < combatQueue.length; i++) if (ready || combatQueue[i].override) return combatQueue.splice(i, 1)[0];
+    let first = -1, priority = Infinity;
+    for (let i = 0; i < combatQueue.length; i++) {
+      const item = combatQueue[i], rank = item.priority ?? 4;
+      if (now - lastCombat < (item.gap ?? (item.override ? 0 : rules.combatCooldownMs))) continue;
+      if (rank < priority) { first = i; priority = rank; }
+    }
+    if (first >= 0) return combatQueue.splice(first, 1)[0];
   }
   function queueReply(call) {
     const { replies } = argosCopy(), index = Math.min(call, replies.length - 1);
-    logs.push({ lines: [replies[index]], irregular: index >= 2, done() { state.repliesDue--; persist(); } });
+    logs.push(aside([replies[index]], { urgent: true, irregular: index >= 2, read() { state.repliesDue--; persist(); } }));
   }
   function resumeReplies() {
     for (let call = state.nameCalls - state.repliesDue; call < state.nameCalls; call++) queueReply(call);
@@ -376,32 +420,36 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     return true;
   }
   function stepRadio() {
-    if (interrupt && now >= interrupt.at) { logs.push({ lines: interrupt.lines }); interrupt = undefined; }
+    if (interrupt && now >= interrupt.at) { logs.push(aside(interrupt.lines, { urgent: true })); interrupt = undefined; }
     if (!activeRadio) {
       const item = takeRadio();
-      if (!item) return;
+      const words = item && ticker.words(item);
+      // 순서를 기다리는 동안 그 문구가 없는 언어로 바꿨으면 지나간다.
+      if (!words) return;
       if (item.trigger) lastCombat = now;
       else lastGlobal = now;
-      const copy = argosCopy(), words = item.trigger ? undefined : copy.radio[item.words ?? item.id];
-      const [channel, text] = words ? [words.channel, words.text] : copy.combat[item.trigger][item.pick];
-      const letter = 19 * letterPace(), typing = text.length * letter, holding = Math.max(1600, text.length * 22 * letterPace());
+      const { channel, text } = words;
+      const letter = 19 * letterPace(), typing = text.length * letter, holding = Math.max(shortestHold, text.length * 22 * letterPace());
       const noise = item.signalLost ? rules.signalLostNoiseMs : 0, glitch = item.glitchMs ?? 0;
-      activeRadio = { ...item, channel, text, letter, typing, glitch, corrupted: words?.glitch, interrupt: words?.interrupt, noise,
-        end: typing + glitch + (noise || holding), at: now, shown: -1 };
+      // 적은 재생 시간은 글자를 다 찍고 가장 짧게 머무는 시간보다 짧아지지 않는다. 비우면 지금 시간이다.
+      const end = item.seconds === undefined ? typing + glitch + (noise || holding) : Math.max(item.seconds, typing + glitch + (noise || shortestHold));
+      activeRadio = { ...item, channel, text, letter, typing, glitch, corrupted: words.glitch, interrupt: words.interrupt, noise,
+        callsArgos: words.named, end, at: now, shown: -1 };
       // 워싱턴은 화면이 돌아온 순간에 이미 답한다. 방송을 끝내기 전 닫았다면 방송만 다시 들려준다.
       if (item.id === washington && state.washingtonPending) activeRadio.nameReplied = true;
-      if (item.log) logs.push({ lines: [words.log] });
+      if (item.log && words.log) logs.push(aside([words.log], { urgent: true }));
       view.radioOpen(channel);
     }
     const item = activeRadio, elapsed = now - item.at;
     if (elapsed >= item.end) {
-      const saveBroadcast = broadcasts.has(item.id);
-      if (saveBroadcast) state.heard.add(item.id);
+      const saveBroadcast = item.once;
+      if (saveBroadcast) state.heard.add(item.slot ?? item.said ?? item.id);
+      if (item.slot) remember(state.said[item.slot], item.id);
       if (item.id === washington) state.washingtonPending = false;
-      if (replyToName(item) || saveBroadcast) persist();
-      if (item.interruptMs) interrupt = { at: now + item.interruptMs, lines: item.interrupt };
+      if (replyToName(item) || saveBroadcast || item.slot) persist();
+      if (item.interruptMs && item.interrupt) interrupt = { at: now + item.interruptMs, lines: item.interrupt };
       activeRadio = undefined;
-      view.record?.('radio', item.channel + '\n' + item.text);
+      view.record?.(item.genre === 'news' ? 'news' : 'radio', item.channel + '\n' + item.text);
       view.radioClose();
       return;
     }
@@ -419,7 +467,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         persist();
       }
     }
-    if (item.noise && typed >= item.typing) {
+    if (item.noise && typed >= item.end - item.glitch - item.noise) {
       if (!silenced) { silenced = true; view.radioText(item.text, 'noise'); }
       return;
     }
@@ -430,6 +478,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
 
   return {
     state, canFinish, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, fieldLog, hostileUnit,
+    prime: ticker.prime,
     deploy(lines, fresh) {
       here.clear();
       activeLog = euljiroLog = undefined; waitingRoutes = [];
@@ -447,8 +496,11 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         newsStart = now; nextNews = 0; lastGlobal = lastCombat = -Infinity;
         state.pendingReturn = 0; state.reconPending = false;
         hostileBatch = undefined; hostileLogs.length = 0; fieldLines.clear();
-        review();
+      } else {
+        release(returning);
+        release(opening);
       }
+      review();
       logs.push({ lines });
       resumeReplies();
       persist();

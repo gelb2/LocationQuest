@@ -38,6 +38,9 @@ export function tileResources(resources, kit, library) {
       try { item.dispose(); } catch (error) { errors.push(error); }
     }
     function* visit(object) {
+      // 빌려 쓴 자리(간판 재질, 도로 글자 칸)를 돌려준다.
+      const { release } = object.userData;
+      if (release) { delete object.userData.release; release(); }
       if (object.isInstancedMesh) drop(object);
       if (object.geometry && !object.geometry.userData.pooled) shapes.add(object.geometry);
       for (const material of [object.material, object.customDepthMaterial].flat()) {

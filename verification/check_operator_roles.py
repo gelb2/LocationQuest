@@ -30,7 +30,7 @@ PAGES = {
     "/admin/quests": {EDIT, PUBLISH}, "/admin/quests/{draft}": {EDIT, PUBLISH},
     "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER}, "/admin/audit": {SUPER}, "/admin/system": {SUPER},
     "/admin/jobs": {REVIEW, SUPER}, "/admin/reports": {PUBLISH, SUPER}, "/admin/quests/compose": {EDIT}, "/admin/connect": {EDIT, PUBLISH},
-    "/admin/members": {SUPER, PUBLISH, REVIEW}, "/admin/members/{member}": {SUPER, PUBLISH, REVIEW},
+    "/admin/members": {SUPER, PUBLISH, REVIEW}, "/admin/members/{member}": {SUPER, PUBLISH, REVIEW}, "/admin/argos-copy": {SUPER},
 }
 # Routes answer 403 to anyone without the role, before they read the body. Changes get an empty body or an unknown ID.
 APIS = {
@@ -54,6 +54,10 @@ APIS = {
     ("POST", "/api/admin/sources/compose"): {EDIT}, ("POST", "/api/admin/sources/compose/draft"): {EDIT},
     ("POST", "/api/admin/programs/{unknown}/invites"): {SUPER}, ("DELETE", "/api/admin/programs/{unknown}/invites/{unknown}"): {SUPER},
     ("POST", "/api/admin/members/{unknown}/suspension"): {SUPER},
+    ("GET", "/api/admin/argos-copy"): {SUPER}, ("POST", "/api/admin/argos-copy"): {SUPER}, ("POST", "/api/admin/argos-copy/bulk"): {SUPER},
+    ("POST", "/api/admin/argos-copy/import"): {SUPER}, ("GET", "/api/admin/argos-copy/export"): {SUPER},
+    ("GET", "/api/admin/argos-copy/history?id=river"): {SUPER}, ("POST", "/api/admin/argos-copy/restore"): {SUPER},
+    ("POST", "/api/admin/argos-copy/publish"): {SUPER},
 }
 
 

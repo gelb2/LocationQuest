@@ -7,6 +7,7 @@ const MAX_IDLE_CONTROLS = 8;
 
 // 터치 기기는 소리마다 변주 하나만 푼다. 163개를 모두 풀면 아이폰 설정 WebKit의 탭이 385MB를 더 쓴다.
 const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
+// 터치 기기는 높은 대역이 없는 소리를 sounds.json 의 touchRate(Hz)로 풀어 둔다. 채널 수는 파일 그대로다.
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -56,6 +57,7 @@ export class SoundLibrary {
         refDistance: e.refDistance ?? 18,
         rolloff: e.rolloff ?? 1.2,
         lowpass: e.lowpass ?? 0,               // Hz. 이 위를 자른다
+        rate: touch ? e.touchRate : undefined, // Hz. 풀어 둘 표본화 주파수. 없으면 장치의 것
       });
     }
     if (this.defs.size) this.state = 'listed';
@@ -108,7 +110,7 @@ export class SoundLibrary {
       try {
         const res = await fetchAgain(url);
         if (!res.ok) return;
-        const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+        const buf = await this._pcm(await res.arrayBuffer(), this.defs.get(name)?.rate);
         if (!this.buffers.has(name)) this.buffers.set(name, []);
         this.buffers.get(name).push(buf);
       } catch { return; } // 단독 실행과 시험실은 기존 합성음을 쓴다.
@@ -123,6 +125,16 @@ export class SoundLibrary {
       }
     };
     await Promise.all(Array.from({ length: width }, worker));
+  }
+
+  /** 파일을 푼다. `rate`가 있으면 그 주파수의 오프라인 컨텍스트가 풀면서 다시 표본화한다. 못 만드는 브라우저는 장치의 주파수로 푼다. */
+  async _pcm(data, rate) {
+    const Offline = rate && globalThis.OfflineAudioContext;
+    if (Offline) {
+      try { return await ((this._offline ??= new Map()).get(rate) ?? this._offline.set(rate, new Offline(1, 1, rate)).get(rate)).decodeAudioData(data.slice(0)); }
+      catch { /* 아래에서 장치의 주파수로 푼다. */ }
+    }
+    return this.owner.ctx.decodeAudioData(data);
   }
 
   /** 한 이름의 모든 변주를 풀어 둔다(음악, 시험실). */

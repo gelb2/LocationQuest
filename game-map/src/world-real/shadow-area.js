@@ -23,3 +23,10 @@ export function shadowArea(camera, [west, north, east, south], floor = 6) {
     reach: Math.min(limit, steps.find(step => step >= reach) ?? limit),
   };
 }
+
+/** The depth a shadow camera spans for a half width, and the bias in that depth for a map `texels` wide. The map holds 16 bits:
+ * one step of it stays under a tenth of the bias. */
+export function shadowDepth(reach, texels, sunDistance) {
+  const near = Math.max(10, sunDistance - reach - 160), far = sunDistance + reach + 160, texel = reach * 2 / texels;
+  return { near, far, bias: -texel * 1.1 / (far - near), normalBias: .02 + texel * .7 };
+}

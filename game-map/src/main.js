@@ -1,8 +1,10 @@
 // 정본: [그래픽 렌더링](../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../design/RENDERING-STRATEGY-CANON.md)
 import { mountBoot } from './boot.js';
+import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 import { saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';
 
+if (window.top === window) { returnState(); claimPage(document); }
 const configuration = new URLSearchParams(location.search);
 const boot = !hasMapEntry(configuration) && (location.pathname === '/' || location.pathname === '/game-map/home.html')
   ? mountBoot() : undefined;
@@ -23,6 +25,8 @@ function open() {
     const withMusic = window.top === window && !['still', 'measure', 'board'].some(name => configuration.has(name));
     const music = withMusic && takeMapMusic(history.state);
     startMappedExplorer(configuration, boot);
+    // 지도의 pagehide가 전투 자리를 적은 뒤에 남긴다.
+    if (window.top === window) addEventListener('pagehide', () => leaveState());
     if (withMusic) {
       let player, leaving;
       const snapshot = () => player ? player.snapshot() : music;

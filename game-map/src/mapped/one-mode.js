@@ -1,4 +1,34 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 
-/** 터치 기기에서는 탐색과 전투를 한 페이지에 함께 올리지 않는다. 다른 모드로 갈 때 페이지를 새로 열어 앞 모드의 메모리를 모두 놓는다. */
+/** 터치 기기는 첫 화면에서 전투를 준비하지 않고 투입할 때 같은 페이지의 지도 위에 만든다. */
 export const oneMode = () => matchMedia('(pointer: coarse)').matches;
+
+/** 모드를 바꿀 때 페이지를 새로 열어 메모리를 모두 놓아야 하는 경우. `tiled` 는 지금 보는 지도가 3D 조각 지도인지다.
+ * `broken` 은 이 페이지에서 전투 준비가 실패했던 것, `closed` 는 이 탭이 전투를 준비하다 닫혔던 것이다. */
+export const reopensFor = ({ touch, next, tiled, broken, closed }) =>
+  Boolean(next && broken || touch && (closed || next && !tiled));
+
+/** 터치 기기는 2D 지도를 3D 지도와 전투 위에 겹쳐 두지 않는다. */
+export const reopensFor2d = ({ touch, battleReady }) => Boolean(touch && battleReady);
+
+const preparing = 'lq:battle-preparing';
+
+/** 전투를 준비하는 동안 탭에 표시를 남긴다. 메모리가 넘쳐 Safari가 탭을 닫으면 `pagehide` 없이, 그래픽 연결이 끊기면 `keep` 으로 표시가 남아 다음에는 새 페이지로 연다. */
+export function preparationGuard(storage, page) {
+  let closed = false, kept = false;
+  try { closed = storage?.getItem(preparing) === '1'; } catch { /* 저장을 거부해도 지도는 연다. */ }
+  const write = work => { try { work(); } catch { /* 저장을 거부해도 전투는 준비한다. */ } };
+  return {
+    closed,
+    /** 준비 중에 그래픽 연결이 끊겨 다시 열 때 표시를 남긴다. */
+    keep() { kept = true; },
+    async run(work) {
+      kept = false;
+      const clear = () => { if (!kept) write(() => storage.removeItem(preparing)); };
+      write(() => storage.setItem(preparing, '1'));
+      page.addEventListener('pagehide', clear);
+      try { return await work(); }
+      finally { page.removeEventListener('pagehide', clear); clear(); }
+    },
+  };
+}

@@ -96,16 +96,28 @@ export function waterFragment(reflection) {
         vec2 slope = texel.rg * 2. - 1.;
         return vec3(slope, max(0., texel.b * .5 - dot(slope, slope)));
       }
+      // The same picture taken from another place every few metres, so a short tile never lines up into a weave. Blending keeps the strength of the slope.
+      vec3 scattered(vec2 uv, float place) {
+        vec2 across = dFdx(uv), down = dFdy(uv);
+        float at = place * 9., here = floor(at), part = smoothstep(.2, .8, at - here);
+        vec3 one = textureGrad(detailNormals, uv + fract(vec2(.7549, .5698) * here), across, down).rgb;
+        vec3 two = textureGrad(detailNormals, uv + fract(vec2(.7549, .5698) * (here + 1.)), across, down).rgb;
+        vec2 first = one.rg * 2. - 1., second = two.rg * 2. - 1.;
+        float keep = inversesqrt(part * part + (1. - part) * (1. - part));
+        float bumpy = mix(max(0., one.b * .5 - dot(first, first)), max(0., two.b * .5 - dot(second, second)), part);
+        return vec3(mix(first, second, part) * keep, bumpy);
+      }
       // Swell of 43 m, ripples of 13 m, and wavelets of 4.1 and 1.3 m, each drifting at its own pace.
       vec3 wavelets(vec2 at, float seconds) {
         at += 3. * vec2(sin(dot(at, vec2(.077,.071)) + .8 * sin(at.x * .14)),
                         sin(dot(at, vec2(-.064,.081)) + .9 * sin(at.y * .16)));
         vec3 a = layer(at / 43. + seconds * vec2(.0049,.0019));
         vec3 b = layer(mat2(.8,-.6,.6,.8) * at / 13. + seconds * vec2(-.0092,.0208));
-        vec3 c = layer(mat2(.5,.87,-.87,.5) * at / 4.1 + seconds * vec2(.061,-.054));
+        vec3 c = scattered(mat2(.5,.87,-.87,.5) * at / 4.1 + seconds * vec2(.061,-.054), textureLod(materialLayers, at / 71., 2.).r);
         // The smallest wavelets bend with the larger ones and come and go in gusts, so their short repeat never lines up into a weave.
         vec2 bent = at + 1.7 * b.xy + .9 * c.xy;
-        vec3 d = layer(mat2(-.28,.96,-.96,-.28) * bent / 1.3 + seconds * vec2(-.146,-.177));
+        float place = textureLod(materialLayers, at / 23., 2.).g;
+        vec3 d = scattered(mat2(-.28,.96,-.96,-.28) * bent / 1.3 + seconds * vec2(-.146,-.177), place);
         float gust = smoothstep(.38, .62, textureLod(materialLayers, at / 61. + seconds * vec2(.0061,.0033), 2.).r);
         vec4 k = vec4(.12, .26, mix(.30, .46, gust), mix(.10, .36, gust));
         return vec3(a.xy * k.x + b.xy * k.y + c.xy * k.z + d.xy * k.w, dot(vec4(a.z, b.z, c.z, d.z), k * k));

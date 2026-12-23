@@ -79,7 +79,8 @@ export function navigationPilot() {
       const ready = field.ready2(p.x + 18 * Math.sin(yaw), p.z + 18 * Math.cos(yaw));
       if (clock >= checked) { checked = clock + .24; ahead(yaw); }
       if (Math.hypot(p.x - mx, p.z - mz) >= 3 || clock < pauseUntil || !ready) { movedAt = clock; mx = p.x; mz = p.z; }
-      const shore = !returning && clock - field.shore < .15 && field.hanAt(p.x + 14 * Math.sin(yaw), p.z + 14 * Math.cos(yaw));
+      // 길이 물가를 비스듬히 따라가면 가운데 앞은 뭍이고 옆 궤도만 강에 걸린다. 앞의 양옆 6m 도 본다.
+      const shore = !returning && clock - field.shore < .15 && [0, -6, 6].some(side => field.hanAt(p.x + 14 * Math.sin(yaw) + side * Math.cos(yaw), p.z + 14 * Math.cos(yaw) - side * Math.sin(yaw)));
       if (clock - movedAt >= (shore ? 3 : 20) && !nav.planning) {
         field.stats.tankStuck++;
         field.note(shore ? '한강 가장자리에서 다리 진입로 재탐색' : '탱크 20초 동안 3m 못 감', p);

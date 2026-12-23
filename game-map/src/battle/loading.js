@@ -26,7 +26,7 @@ export async function whileLoading(work, signal, page = document, limit = 30000)
 /** 대기열에서 꺼낸 뒤에도 재질이 그림을 넘겨받기 전까지 작업자가 보낸 원본을 책임진다. */
 export function modelDelivery(data, signal) {
   function close(model) {
-    for (const image of Object.values(model.art)) image.close();
+    for (const image of Object.values(model.art)) image.close?.();
   }
   function cancel() {
     close(data);

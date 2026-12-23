@@ -345,3 +345,46 @@ dialog.admin-drawer::backdrop { background: color-mix(in srgb, var(--admin-ink) 
 .bld-group > summary::-webkit-details-marker { display: none; }
 .bld-group > summary::before { content: '▸'; margin-right: 8px; }
 .bld-group[open] > summary::before { content: '▾'; }
+
+/* Argos copy: publish bar, filters, list, four languages side by side and the game ticker preview. */
+.argos-sheet { display: flex; flex-direction: column; gap: 16px; }
+.argos-sheet > h1 { margin-bottom: 0; }
+.argos-sheet h2 { margin: 16px 0 0; }
+.argos-sheet :is(button, .argos-button) { min-height: 44px; padding: 0 14px; border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-paper); color: var(--admin-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.argos-sheet .argos-button { display: inline-flex; align-items: center; text-decoration: none; }
+.argos-sheet button.argos-primary { background: var(--admin-current); border-color: var(--admin-ink); }
+.argos-sheet button:disabled { opacity: 0.5; cursor: default; }
+.argos-sheet :is(input, select, textarea):not([type='checkbox']) { display: block; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--admin-line); border-radius: 6px; background: #fff; color: inherit; font: inherit; }
+.argos-sheet input[type='checkbox'] { width: 22px; height: 22px; margin: 0 8px 0 0; accent-color: var(--admin-ink); }
+.argos-sheet label.check { display: flex; align-items: center; min-height: 44px; }
+.argos-publish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border: 1px solid var(--admin-soft-line); border-radius: 8px; background: var(--admin-paper); }
+.argos-publish p, .argos-message, .argos-note { margin: 0; }
+.argos-note { color: var(--admin-muted); }
+.argos-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+.argos-list, .argos-history, .argos-errors { list-style: none; margin: 0; padding: 0; }
+.argos-list > li { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; padding-block: 8px; border-top: 1px solid var(--admin-soft-line); }
+.argos-list > li > input { margin-top: 12px; }
+.argos-sheet button.argos-row { display: block; width: 100%; padding: 8px 10px; border-color: transparent; background: none; font-weight: 400; text-align: left; overflow-wrap: anywhere; }
+.argos-sheet button.argos-row[aria-expanded='true'] { border-color: var(--admin-ink); background: var(--admin-paper); }
+.argos-row > * { display: block; }
+.argos-meta { color: var(--admin-muted); font-size: 12px; }
+.argos-meta em { margin-left: 8px; padding: 0 6px; border: 1px solid var(--admin-ink); border-radius: 4px; color: var(--admin-ink); font-style: normal; font-weight: 700; }
+.argos-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-wrap; }
+.argos-editor { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 16px; padding: 16px; border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-paper); }
+.argos-langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.argos-langs fieldset { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--admin-soft-line); border-radius: 8px; }
+.argos-langs legend { font-weight: 700; }
+.argos-preview { display: flex; flex-direction: column; gap: 6px; }
+/* The game ticker (game-map/src/battle/argos/hud.css #battle-ticker) on a dark ground. */
+.argos-ticker { padding: 10px; border-radius: 4px; background: #060b09; color: #fff; font: 650 14px/1.35 system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.argos-ticker > span { display: block; margin-bottom: 3px; color: #ffa24a; font-size: 11px; }
+.argos-ticker > p { margin: 0; }
+.argos-ticker[data-glitch] > p { text-shadow: 2px 0 #d24f40, -2px 0 #97d3bd, 0 1px 4px #000; }
+.argos-errors { color: #8c2830; }
+.argos-history > li { padding-block: 8px; border-top: 1px solid var(--admin-soft-line); }
+.argos-history > li > * { display: block; margin: 0 0 4px; }
+.argos-history p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.argos-upload { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 12px; }
+@media (max-width: 767px) {
+  .argos-editor { padding: 10px; }
+}

@@ -111,7 +111,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   let sight = [];
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
   assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
-  assembleBuildingDetails(surroundingBuildings, local, replaced, faced);
+  assembleBuildingDetails(surroundingBuildings, local, replaced, faced, false);
   shopLights.push(assembleGroundFloors(surroundingBuildings, local, terrainAt, replaced, faced));
   // Condensers, hoods, guards and window surrounds, drawn around a close camera.
   const props = makeFacadeProps();
@@ -204,6 +204,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   lifetime.defer(() => water.dispose());
   for (const mesh of water.meshes) {
     if (mesh.isReflector) resources.externalMaterial(mesh.material);
+    resources.useTextures([mesh.material.uniforms.detailNormals.value]);
     scene.add(mesh);
   }
 

@@ -1,0 +1,238 @@
+// 정본: [아르고스 문구](../../../OPERATOR-SECURITY-CANON.md#아르고스-문구). 저장 함수는 db/migrations/068_argos_copy.sql, 칸 검사는 src/shared/argos-copy/contract.mjs.
+import 'server-only'
+import { createHash, randomBytes } from 'node:crypto'
+import {
+  applyRow, fullItem, itemId, limits, newItemId, parseUpload, publishedEntry, storedContent, toCsv, uploadRow,
+  type Content, type CopyItem, type Status, type UploadRow,
+} from '@/shared/argos-copy/contract.mjs'
+import defaults from '@/shared/argos-copy/defaults.mjs'
+import { HttpError } from '@/shared/http/response'
+import { hasRole, requireOperatorActor, requireWriteOrigin } from '@/shared/server/auth'
+import { evidenceStore } from '@/shared/server/evidence-store.mjs'
+import { db } from '@/shared/server/postgres'
+import type { CopyList, CopyVersion, ImportResult, Release, RowError } from './contract'
+
+/** 저장과 올리기 본문의 상한. 한 문구를 고치는 요청은 네 언어를 합쳐도 이 안이다. */
+export const bodyLimit = 64 * 1024
+const storedAt = 'argos-copy/current.json'
+const fallbacks = new Map(defaults.map(item => [item.id, item]))
+
+/** 화면과 API는 최고관리자만 쓴다. 쓰기는 같은 출처의 요청만 받는다. */
+export async function superAdmin(request: Request, write: boolean) {
+  if (write) requireWriteOrigin(request)
+  const actor = await requireOperatorActor()
+  if (!await hasRole(actor.accountId, 'super_admin')) throw new HttpError(403, 'SUPER_ADMIN_REQUIRED')
+  return actor.accountId
+}
+
+type Latest = { id: string; version: number; status: Status; content: Content; createdAt: Date; updatedAt: Date; actorName: string | null }
+
+async function latestVersions() {
+  const { rows } = await db().query<Latest>(
+    `SELECT DISTINCT ON (item_id) item_id AS id, version, status, content, created_at AS "updatedAt", account_name(actor) AS "actorName",
+       min(created_at) OVER (PARTITION BY item_id) AS "createdAt"
+     FROM argos_copy_versions ORDER BY item_id, version DESC`)
+  return new Map(rows.map(row => [row.id, row]))
+}
+
+async function lastRelease() {
+  const { rows: [row] } = await db().query<Release>(
+    `SELECT revision, item_count AS "itemCount", created_at AS "createdAt", account_name(actor) AS "actorName"
+     FROM argos_copy_releases ORDER BY revision DESC LIMIT 1`)
+  return row ?? null
+}
+
+/** 게임에 내보낼 줄: 문구마다 마지막으로 승인한 판본. 번호 순이라 같은 내용이면 같은 결과다. */
+async function approvedEntries() {
+  const { rows } = await db().query<{ id: string; content: Content }>(
+    `SELECT DISTINCT ON (item_id) item_id AS id, content FROM argos_copy_versions WHERE status = 'approved' ORDER BY item_id, version DESC`)
+  return rows.sort((a, b) => a.id < b.id ? -1 : 1).map(row => publishedEntry(row.id, row.content, fallbacks.get(row.id))).filter(entry => entry !== null)
+}
+
+/** jsonb는 키 순서를 바꾸므로 키를 정렬해 견준다. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']'
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical((value as Record<string, unknown>)[key])).join(',') + '}'
+  return JSON.stringify(value) ?? 'null'
+}
+
+function store() {
+  const found = evidenceStore()
+  if (!found) throw new HttpError(503, 'STORE_UNAVAILABLE')
+  return found
+}
+
+function listed(latest: Map<string, Latest>) {
+  const added = [...latest.values()].filter(row => !fallbacks.has(row.id)).sort((a, b) => +a.createdAt - +b.createdAt || (a.id < b.id ? -1 : 1))
+  return [...defaults.map(item => item.id), ...added.map(row => row.id)].map(id => {
+    const fallback = fallbacks.get(id), row = latest.get(id)
+    return {
+      id, isDefault: Boolean(fallback), version: row?.version ?? 0, status: row?.status ?? 'approved' as Status, item: fullItem(fallback, row?.content),
+      createdAt: row?.createdAt.toISOString() ?? null, updatedAt: row?.updatedAt.toISOString() ?? null, actorName: row?.actorName ?? null,
+    }
+  })
+}
+
+export async function listCopy(): Promise<CopyList> {
+  const [latest, release, entries, published] = await Promise.all([latestVersions(), lastRelease(), approvedEntries(), store().read(storedAt)])
+  const sent = published ? (JSON.parse(published.toString('utf8')).items as unknown[]) : []
+  return { items: listed(latest), release, changed: canonical(entries) !== canonical(sent) }
+}
+
+type Save = { id: string; base: number; status: Status; content: Content }
+
+async function saveRows(actor: string, origin: 'operator' | 'upload' | 'approve' | 'restore', rows: Save[]) {
+  const { rows: done } = await db().query<{ outcome: string; item: string | null; saved_version: number | null }>(
+    'SELECT * FROM save_argos_copy($1, $2, $3::jsonb)', [actor, origin, JSON.stringify(rows)])
+  const outcome = done[0]?.outcome
+  if (outcome === 'saved') return done.map(row => ({ id: row.item as string, version: row.saved_version as number }))
+  if (outcome === 'forbidden') throw new HttpError(403, 'SUPER_ADMIN_REQUIRED')
+  if (outcome === 'conflict') throw new HttpError(409, 'COPY_CHANGED')
+  if (outcome === 'limit') throw new HttpError(409, 'COPY_LIMIT')
+  if (outcome === 'invalid') throw new HttpError(400, 'INVALID_ITEM')
+  throw new Error('Unexpected copy outcome')
+}
+
+const freshId = () => 'c-' + randomBytes(6).toString('hex')
+
+function asId(value: unknown) {
+  if (typeof value !== 'string' || !itemId.test(value) || (!fallbacks.has(value) && !newItemId.test(value))) throw new HttpError(400, 'INVALID_ID')
+  return value
+}
+function asInteger(value: unknown, low: number, code: string) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < low || value > 2_147_483_647) throw new HttpError(400, code)
+  return value
+}
+function asStatus(value: unknown): Status {
+  if (value !== 'pending' && value !== 'approved') throw new HttpError(400, 'INVALID_STATUS')
+  return value
+}
+
+/** 한 문구를 저장한다. `reset` 이면 저장소 문구로 되돌린 판본을 남긴다. 틀린 칸은 `errors` 로 돌려준다. */
+export async function saveCopy(actor: string, input: Record<string, unknown>): Promise<{ id: string; version: number } | { errors: string[] }> {
+  const id = input.id === undefined || input.id === null || input.id === '' ? freshId() : asId(input.id)
+  const base = asInteger(input.baseVersion, 0, 'INVALID_VERSION')
+  const fallback = fallbacks.get(id)
+  if (input.reset === true) {
+    if (!fallback) throw new HttpError(400, 'INVALID_ID')
+    const [saved] = await saveRows(actor, 'operator', [{ id, base, status: 'approved', content: { situation: fallback.situation } }])
+    return saved
+  }
+  const status = asStatus(input.status)
+  if (!input.item || typeof input.item !== 'object' || Array.isArray(input.item)) throw new HttpError(400, 'INVALID_ITEM')
+  const stored = (await latestVersions()).get(id)
+  if ((stored?.version ?? 0) !== base) throw new HttpError(409, 'COPY_CHANGED')
+  const { item, errors } = applyRow(fullItem(fallback, stored?.content), input.item as UploadRow, fallback)
+  if (errors.length) return { errors }
+  const [saved] = await saveRows(actor, 'operator', [{ id, base, status, content: storedContent(item, fallback) }])
+  return saved
+}
+
+/** 목록에서 고른 문구를 한 번에 승인하거나 대기, 끄기, 켜기로 바꾼다. 끄기는 게임에 반영되도록 승인 판본으로 남긴다. */
+export async function bulkCopy(actor: string, input: Record<string, unknown>) {
+  const change = input.change
+  if (change !== 'approve' && change !== 'pending' && change !== 'off' && change !== 'on') throw new HttpError(400, 'INVALID_REQUEST')
+  if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > limits.rows) throw new HttpError(400, 'INVALID_REQUEST')
+  const latest = await latestVersions()
+  const rows: Save[] = []
+  for (const chosen of input.items as { id?: unknown; baseVersion?: unknown }[]) {
+    const id = asId(chosen?.id), base = asInteger(chosen?.baseVersion, 0, 'INVALID_VERSION'), stored = latest.get(id), fallback = fallbacks.get(id)
+    if ((stored?.version ?? 0) !== base) throw new HttpError(409, 'COPY_CHANGED')
+    if (!stored && !fallback) throw new HttpError(404, 'NOT_FOUND')
+    const before = stored?.status ?? 'approved'
+    const item: CopyItem = fullItem(fallback, stored?.content)
+    const enabled = change === 'off' ? false : change === 'on' ? true : item.enabled
+    const status = change === 'approve' || change === 'off' ? 'approved' : change === 'pending' ? 'pending' : before
+    if (status === before && enabled === item.enabled) continue
+    rows.push({ id, base, status, content: storedContent({ ...item, enabled }, fallback) })
+  }
+  if (rows.length) await saveRows(actor, 'approve', rows)
+  return { changed: rows.length }
+}
+
+/** JSON이나 CSV의 문구를 올린다. 한 줄이라도 틀리면 아무것도 저장하지 않는다. */
+export async function importCopy(actor: string, bytes: Buffer, format: string): Promise<ImportResult | { errors: RowError[] }> {
+  let rows: UploadRow[]
+  try { rows = parseUpload(bytes.toString('utf8'), format) } catch (error) {
+    return { errors: [{ row: 0, id: '', messages: [(error as Error).message] }] }
+  }
+  if (!rows.length) return { errors: [{ row: 0, id: '', messages: ['올릴 문구가 없다'] }] }
+  if (rows.length > limits.rows) return { errors: [{ row: 0, id: '', messages: [`한 번에 ${limits.rows}개까지 올린다. 이 파일은 ${rows.length}개다`] }] }
+  const latest = await latestVersions()
+  const errors: RowError[] = [], saves: Save[] = [], seen = new Set<string>()
+  let added = 0, unchanged = 0
+  for (const [index, row] of rows.entries()) {
+    const given = typeof row.id === 'string' ? row.id.trim() : row.id === undefined || row.id === null ? '' : null
+    const id = given === '' ? freshId() : given
+    const fail = (messages: string[]) => errors.push({ row: index + 1, id: String(given ?? '').slice(0, 64), messages })
+    if (id === null || !itemId.test(id) || (!fallbacks.has(id) && !newItemId.test(id))) { fail(['번호는 c- 로 시작하는 영문 소문자·숫자·-_. 로 적는다']); continue }
+    if (seen.has(id)) { fail(['파일 안에 같은 번호가 두 번 있다']); continue }
+    seen.add(id)
+    const fallback = fallbacks.get(id), stored = latest.get(id)
+    const { item, errors: wrong } = applyRow(fullItem(fallback, stored?.content), row, fallback)
+    const status = row.status === undefined || row.status === null || row.status === '' ? undefined
+      : row.status === 'approved' || row.status === '승인' ? 'approved' : row.status === 'pending' || row.status === '대기' ? 'pending' : null
+    if (status === null) wrong.push('승인 상태는 approved 나 pending 이다')
+    if (wrong.length) { fail(wrong); continue }
+    const content = storedContent(item, fallback)
+    const before = stored ?? (fallback ? { version: 0, status: 'approved' as Status, content: { situation: fallback.situation } } : undefined)
+    if (before && canonical(before.content) === canonical(content) && (status === undefined || status === before.status)) { unchanged++; continue }
+    if (!before) added++
+    saves.push({ id, base: before?.version ?? 0, status: status ?? 'pending', content })
+  }
+  if (errors.length) return { errors: errors.slice(0, 50) }
+  if (saves.length) await saveRows(actor, 'upload', saves)
+  return { added, changed: saves.length - added, unchanged }
+}
+
+export async function copyHistory(id: string): Promise<CopyVersion[]> {
+  asId(id)
+  const { rows } = await db().query<{ version: number; status: Status; origin: CopyVersion['origin']; content: Content; createdAt: Date; actorName: string | null }>(
+    `SELECT version, status, origin, content, created_at AS "createdAt", account_name(actor) AS "actorName"
+     FROM argos_copy_versions WHERE item_id = $1 ORDER BY version DESC LIMIT 100`, [id])
+  return rows.map(({ content, createdAt, ...row }) => ({ ...row, createdAt: createdAt.toISOString(), item: fullItem(fallbacks.get(id), content) }))
+}
+
+export async function restoreCopy(actor: string, input: Record<string, unknown>) {
+  const id = asId(input.id), version = asInteger(input.version, 1, 'INVALID_VERSION'), base = asInteger(input.baseVersion, 1, 'INVALID_VERSION')
+  const { rows: [old] } = await db().query<{ content: Content; status: Status }>(
+    'SELECT content, status FROM argos_copy_versions WHERE item_id = $1 AND version = $2', [id, version])
+  if (!old) throw new HttpError(404, 'NOT_FOUND')
+  const [saved] = await saveRows(actor, 'restore', [{ id, base, status: old.status, content: old.content }])
+  return saved
+}
+
+export async function exportCopy(format: string) {
+  if (format !== 'json' && format !== 'csv') throw new HttpError(400, 'INVALID_FORMAT')
+  const rows = listed(await latestVersions()).map(row => uploadRow(row.id, row.item, row.status))
+  return format === 'csv' ? { body: toCsv(rows), type: 'text/csv; charset=utf-8' }
+    : { body: JSON.stringify({ items: rows }, null, 1) + '\n', type: 'application/json; charset=utf-8' }
+}
+
+type Kept = { at: number; bytes: Buffer; tag: string }
+// 관리 API와 공개 API가 다른 묶음으로 빌드돼도 같은 자리를 쓴다.
+const shared = globalThis as typeof globalThis & { lqArgosCopy?: Kept }
+const nothing = Buffer.from('{"v":1,"revision":0,"items":[]}')
+
+/** 게임이 받는 파일. DB를 읽지 않고, 저장소도 1분에 한 번만 읽는다. */
+export async function publishedCopy() {
+  const now = Date.now()
+  if (!shared.lqArgosCopy || now - shared.lqArgosCopy.at >= 60_000) {
+    const bytes = await store().read(storedAt) ?? nothing
+    shared.lqArgosCopy = { at: now, bytes, tag: '"' + createHash('sha256').update(bytes).digest('hex').slice(0, 16) + '"' }
+  }
+  return shared.lqArgosCopy
+}
+
+export async function publishCopy(actor: string) {
+  const files = store(), [entries, release] = await Promise.all([approvedEntries(), lastRelease()])
+  const based = release?.revision ?? 0
+  const { rows: [row] } = await db().query<{ outcome: string; release_revision: number }>(
+    'SELECT * FROM record_argos_copy_release($1, $2, $3)', [actor, based, entries.length])
+  if (row.outcome === 'forbidden') throw new HttpError(403, 'SUPER_ADMIN_REQUIRED')
+  if (row.outcome === 'conflict') throw new HttpError(409, 'COPY_CHANGED')
+  if (row.outcome !== 'published') throw new Error('Unexpected release outcome')
+  await files.replace(storedAt, Buffer.from(JSON.stringify({ v: 1, revision: row.release_revision, items: entries })), 'application/json')
+  shared.lqArgosCopy = undefined
+  return { revision: row.release_revision, items: entries.length }
+}

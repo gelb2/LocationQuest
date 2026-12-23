@@ -1,7 +1,7 @@
 // 정본: [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) · [자료값과 표현값](../../../design/TERRAIN-DATA-CANON.md#자료값과-표현값)
 import * as THREE from 'three';
 import { facadeGrid, storeys } from '../mapped/facade-grid.js';
-import { hashId, isTower } from '../mapped/spatial.js';
+import { hashId, hashMore, hashNumber, isTower } from '../mapped/spatial.js';
 import { exteriorOf, paletteOf, skinOf } from './factory/exterior.js';
 import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
@@ -124,97 +124,127 @@ const residential = /주택/, stone = new THREE.Color('#dedad0'), metal = new TH
 /** The streets a wall can look onto, for `facadePropSteps`. */
 export const streetIndex = data => areaIndex([...data.street.roadSurfaces, ...data.street.parkingLots, ...data.mobility.roads.filter(road => !road.recorded)]);
 
+// 건물 하나의 물건을 세는 동안 쓰는 자리. 생성 함수는 건물 사이에서만 쉬므로 조각 여럿이 번갈아 돌아도 섞이지 않는다.
+const shopWalls = new Set(), doors = new Map(), boards = new Set(), boardKey = (index, level) => index * 1000 + level;
+const paintedRect = { x: 4, y: 6, width: 18, height: 22 }, tintScratch = new THREE.Color();
+const level = (item, height, block, px) => item.baseY + (block + 3 * (1 - px / facadeGrid.size)) * height;
+
+/** 물건 목록을 모으는 자리. 조각마다 다시 만들지 않고, 다 모은 만큼만 새 배열로 낸다. */
+class List {
+  values = new Float32Array(1024);
+  length = 0;
+  push7(a, b, c, d, e, f, g) {
+    let { values, length } = this;
+    if (length + propStride > values.length) { values = new Float32Array(values.length * 2); values.set(this.values); this.values = values; }
+    values[length] = a; values[length + 1] = b; values[length + 2] = c; values[length + 3] = d; values[length + 4] = e; values[length + 5] = f; values[length + 6] = g;
+    this.length = length + propStride;
+  }
+}
+const spareLists = [];
+const emptyLists = () => spareLists.pop() ?? Object.fromEntries(Object.keys(propKinds).map(kind => [kind, new List()]));
+
 /** The painted windows of a building's walls, as the wall texture lays them: a 12 m tile of five columns and three storeys.
  * Returns the props that hang on them, placed by use, age and height. `built` finds the building under a point, `street` a street. */
 export function* facadePropSteps(buildings, replaced, faced, { ground, built, street }) {
-  const lists = Object.fromEntries(Object.keys(propKinds).map(kind => [kind, []]));
+  const lists = emptyLists();
+  for (const kind in lists) lists[kind].length = 0;
   const metre = facadeGrid.width / facadeGrid.size;
-  const put = (kind, wall, along, y, width, height, colour) => {
-    const [x, , z] = wall.at(along, 0, 0), [ox, , oz] = wall.at(0, 0, 1), [sx, , sz] = wall.at(0, 0, 0);
-    lists[kind].push(x, y, z, Math.atan2(oz - sz, ox - sx), width, height, tintOf(colour));
-  };
-  for (const item of buildings) {
-    yield;
-    if (replaced.has(item.id) || item.heightM < 2.6 || item.roof === 'hanok') continue;
+  const put = (kind, wall, along, y, width, height, colour) => lists[kind].push7(wall.x(along, 0), y, wall.z(along, 0),
+    Math.atan2(wall.z(0, 1) - wall.z(0, 0), wall.x(0, 1) - wall.x(0, 0)), width, height, tintOf(colour));
+  // 생성 함수 안에서 돌면 최적화가 늦어 좌표마다 수를 새로 담는다. 건물 하나의 일은 보통 함수로 둔다.
+  function building(item) {
+    if (replaced.has(item.id) || item.heightM < 2.6 || item.roof === 'hanok') return;
     const palette = paletteOf(item), ribbon = palette.pattern === 'glass';
     const seed = hashId(item.id), { count, height } = storeys(item), roofY = item.baseY + item.heightM, year = item.year ?? 0, floors = item.floors || count;
     const trading = isTrading(item), house = residential.test(item.use ?? '') || ['house', 'apartments', 'residential'].includes(item.role);
     const tower = isTower(item) || palette.pattern === 'tower';
     // 설정이 있는 건물의 창은 셰이더와 같은 치수(windows.json)를 읽는다. 아파트는 긴 벽의 세 칸마다 한 칸이 벽 띠이고 측벽(9 m 안)은 계단실 창 한 줄뿐이다.
     const skinned = item.settings?.facade ? { kind: kindById(exteriorOf(item).window), bay: Math.min(2, Math.max(.5, item.settings.facade.bay ?? (exteriorOf(item).finish === 'hanok' ? .853 : 1))), apartment: skinOf(item)?.skin[3] === 1 } : undefined;
-    if (skinned && !skinned.kind.rect) continue;
-    const rect = skinned?.kind.rect ?? { x: 4, y: 6, width: 18, height: 22 }, bay = skinned?.bay ?? 1, period = facadeGrid.width * bay;
+    if (skinned && !skinned.kind.rect) return;
+    const rect = skinned?.kind.rect ?? paintedRect, bay = skinned?.bay ?? 1, period = facadeGrid.width * bay;
     const older = !year || year < 2000, low = floors <= 5 && !tower;
     // Walls with a shop front or the pillars of a raised villa have no windows on the ground floor; nor does a door.
-    const fronts = streetWalls(item, street, built), shopWalls = new Set(), doors = new Map(), boards = new Set();
+    const fronts = streetWalls(item, street, built);
+    shopWalls.clear(); doors.clear(); boards.clear();
     if (trading) {
-      for (const { index } of fronts.slice(0, 3)) shopWalls.add(index);
+      for (let i = 0; i < fronts.length && i < 3; i++) shopWalls.add(fronts[i].index);
       // The sign of a shop upstairs hangs on the main front between the windows of its floor and of the floor below.
-      for (const [level] of item.shops ?? []) if (fronts.length && level > 1 && level <= 5) boards.add(fronts[0].index + ':' + level);
+      for (const [level] of item.shops ?? []) if (fronts.length && level > 1 && level <= 5) boards.add(boardKey(fronts[0].index, level));
     } else if (fronts.length) {
       const { wall, index } = fronts[0];
       if (floors >= 4 && year >= 2002 && wall.length > 6) shopWalls.add(index);
       else doors.set(index, Math.min(wall.length - 1.1, Math.max(1.1, wall.length * (.25 + seed % 50 / 100))));
     }
     // Stone sills and lintels, paler than the wall so the windows read at a distance; a ribbon's frames are its own metal.
-    const frameTint = ribbon ? new THREE.Color(palette.frame).lerp(metal, .35) : new THREE.Color(palette.trim).lerp(stone, .6);
+    const frameTint = ribbon ? tintScratch.set(palette.frame).lerp(metal, .35) : tintScratch.set(palette.trim).lerp(stone, .6);
     for (let index = 1; index < item.ring.length; index++) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);
       if (wall.length < 2.6 || faced(wall)) continue;
       // A wall whose outside is the building itself carries nothing.
-      const [mx, , mz] = wall.at(wall.length / 2, 0, .6);
-      if (built(mx, mz) === item) continue;
-      const key = hashId(item.id + ':' + index);
+      if (built(wall.x(wall.length / 2, .6), wall.z(wall.length / 2, .6)) === item) continue;
+      const wallKey = hashMore(hashId(item.id), ':'), key = hashNumber(wallKey, index);
+      // 창마다의 값은 'id:벽:왼쪽:칸:층' 의 해시다. 글을 잇지 않고 앞부분의 해시에 이어 센다.
+      const stem = hashMore(key, ':');
       if (low && wall.length > 6 && key % 3 !== 1) {
-        const along = key % 2 ? .3 : wall.length - .3, [px, , pz] = wall.at(along, 0, .5), foot = Math.max(ground(px, pz), item.baseY) - .3;
+        const along = key % 2 ? .3 : wall.length - .3, px = wall.x(along, .5), pz = wall.z(along, .5), foot = Math.max(ground(px, pz), item.baseY) - .3;
         if (!built(px, pz)) put('pipe', wall, along, foot, 1, roofY + .7 - foot, pipeColours[key % pipeColours.length]);
       }
       // A ribbon's sill and head run the length of the wall on every storey above the shop fronts and neighbours.
       if (ribbon) {
-        const [wx, , wz] = wall.at(wall.length / 2, 0, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity, floor = ground(wx, wz);
+        const wx = wall.x(wall.length / 2, .6), wz = wall.z(wall.length / 2, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity, floor = ground(wx, wz);
         for (let storey = 0; storey < count; storey++) {
-          const turn = storey % 3, row = 2 - turn, level = px => item.baseY + (storey - turn + 3 * (1 - px / facadeGrid.size)) * height;
-          const bottom = level(row * 42 + 27), top = level(row * 42 + 7);
+          const turn = storey % 3, row = 2 - turn;
+          const bottom = level(item, height, storey - turn, row * 42 + 27), top = level(item, height, storey - turn, row * 42 + 7);
           if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && shopWalls.has(index))) continue;
           put('band', wall, wall.length / 2, bottom, wall.length - .1, top - bottom, frameTint);
         }
       }
-      for (let left = 0; left < wall.length; left += period) for (let column = 0; column < facadeGrid.columns; column++) {
-        if (skinned?.apartment) { const global = Math.round(left / period) * facadeGrid.columns + column; if (wall.length < 9 ? global % facadeGrid.columns !== 0 : global % 3 === 2) continue; }
-        const half = skinned ? rect.width * metre * bay / 2 : .85, drawn = left + (column * 25 + rect.x + rect.width / 2) * metre * bay;
-        // A window the end of the wall cuts gets parts as wide as the piece of it that shows.
-        const from = Math.max(.05, drawn - half), to = Math.min(wall.length - .05, drawn + half), part = (to - from) / (skinned ? 2 * FRAME.outer : 1.7);
-        if (part < .3) continue;
-        const centre = (from + to) / 2, whole = part > .999;
-        // Nothing hangs where the wall meets a neighbour, up to the neighbour's roof.
-        const [wx, , wz] = wall.at(centre, 0, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity;
-        const floor = ground(wx, wz);
-        for (let storey = 0; storey < count; storey++) {
-          const turn = storey % 3, row = 2 - turn, block = storey - turn, level = px => item.baseY + (block + 3 * (1 - px / facadeGrid.size)) * height;
-          const bottom = level(row * 42 + rect.y + rect.height), top = level(row * 42 + rect.y), tall = top - bottom;
-          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
-          if (storey === 0 && (shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
-          if (ribbon) {
-            if (whole) put('fin', wall, centre, level(row * 42 + 27), 1, level(row * 42 + 7) - level(row * 42 + 27), frameTint);
-            continue;
+      for (let left = 0; left < wall.length; left += period) {
+        const across = hashMore(hashMore(stem, String(left)), ':');
+        for (let column = 0; column < facadeGrid.columns; column++) {
+          if (skinned?.apartment) { const global = Math.round(left / period) * facadeGrid.columns + column; if (wall.length < 9 ? global % facadeGrid.columns !== 0 : global % 3 === 2) continue; }
+          const half = skinned ? rect.width * metre * bay / 2 : .85, drawn = left + (column * 25 + rect.x + rect.width / 2) * metre * bay;
+          // A window the end of the wall cuts gets parts as wide as the piece of it that shows.
+          const from = Math.max(.05, drawn - half), to = Math.min(wall.length - .05, drawn + half), part = (to - from) / (skinned ? 2 * FRAME.outer : 1.7);
+          if (part < .3) continue;
+          const centre = (from + to) / 2, whole = part > .999;
+          // Nothing hangs where the wall meets a neighbour, up to the neighbour's roof.
+          const wx = wall.x(centre, .6), wz = wall.z(centre, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity;
+          const floor = ground(wx, wz);
+          for (let storey = 0; storey < count; storey++) {
+            const turn = storey % 3, row = 2 - turn, block = storey - turn;
+            const bottom = level(item, height, block, row * 42 + rect.y + rect.height), top = level(item, height, block, row * 42 + rect.y), tall = top - bottom;
+            if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
+            if (storey === 0 && (shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
+            if (ribbon) {
+              if (whole) put('fin', wall, centre, level(item, height, block, row * 42 + 27), 1, level(item, height, block, row * 42 + 7) - level(item, height, block, row * 42 + 27), frameTint);
+              continue;
+            }
+            const pane = hashNumber(hashMore(hashNumber(across, column), ':'), storey);
+            put('frame', wall, centre, bottom, part, tall, frameTint);
+            // Guards on the low windows of older houses; brick walls already paint them on every other column.
+            const painted = palette.pattern === 'brick' && column % 2 === 0;
+            if (house && older && low && storey <= 1 && !painted && pane % 3) put('guard', wall, centre, bottom, part, tall, guardColours[pane % guardColours.length]);
+            else if (house && !older && floors >= 3 && floors <= 6 && storey >= 1 && pane % 4 === 0) put('rail', wall, centre, bottom, part, 1, railColours[(seed >>> 3) % railColours.length]);
+            // Blade signs of the shops upstairs stand out of both ends of the main front.
+            const blade = trading && boards.size && index === fronts[0]?.index && (centre < 1.5 || centre > wall.length - 1.5);
+            if (older && low && storey >= (trading ? 1 : 0) && !blade && !boards.has(boardKey(index, storey + 1)) && pane % 20 < 7) put('hood', wall, centre, top + .14, part, 1, hoodColours[(seed + pane % 2) % hoodColours.length]);
+            // Condensers under some windows, none on towers; a cut window needs room for the whole unit.
+            const shift = (pane % 5 - 2) * .12;
+            if (!tower && floors <= 10 && storey >= 1 && !boards.has(boardKey(index, storey)) && pane % 9 < (house ? 2 : 3) && centre + shift - .45 > 0 && centre + shift + .45 < wall.length) put('unit', wall, centre + shift, bottom - .66, 1, 1, unitColours[pane % unitColours.length]);
           }
-          const pane = hashId(item.id + ':' + index + ':' + left + ':' + column + ':' + storey);
-          put('frame', wall, centre, bottom, part, tall, frameTint);
-          // Guards on the low windows of older houses; brick walls already paint them on every other column.
-          const painted = palette.pattern === 'brick' && column % 2 === 0;
-          if (house && older && low && storey <= 1 && !painted && pane % 3) put('guard', wall, centre, bottom, part, tall, guardColours[pane % guardColours.length]);
-          else if (house && !older && floors >= 3 && floors <= 6 && storey >= 1 && pane % 4 === 0) put('rail', wall, centre, bottom, part, 1, railColours[(seed >>> 3) % railColours.length]);
-          // Blade signs of the shops upstairs stand out of both ends of the main front.
-          const blade = trading && boards.size && index === fronts[0]?.index && (centre < 1.5 || centre > wall.length - 1.5);
-          if (older && low && storey >= (trading ? 1 : 0) && !blade && !boards.has(index + ':' + (storey + 1)) && pane % 20 < 7) put('hood', wall, centre, top + .14, part, 1, hoodColours[(seed + pane % 2) % hoodColours.length]);
-          // Condensers under some windows, none on towers; a cut window needs room for the whole unit.
-          const shift = (pane % 5 - 2) * .12;
-          if (!tower && floors <= 10 && storey >= 1 && !boards.has(index + ':' + storey) && pane % 9 < (house ? 2 : 3) && centre + shift - .45 > 0 && centre + shift + .45 < wall.length) put('unit', wall, centre + shift, bottom - .66, 1, 1, unitColours[pane % unitColours.length]);
         }
       }
     }
   }
-  return Object.fromEntries(Object.entries(lists).map(([kind, list]) => [kind, new Float32Array(list)]));
+  for (const item of buildings) {
+    yield;
+    building(item);
+  }
+  const made = {};
+  for (const kind in lists) made[kind] = lists[kind].values.slice(0, lists[kind].length);
+  spareLists.push(lists);
+  return made;
 }
 
 /** The props of every built part of the map, put in their instanced meshes for what is around a close camera.
@@ -223,8 +253,11 @@ export function makeFacadeProps() {
   return makePropBatch(propKinds, shapes, casting, 'Wall props');
 }
 
-export function makePropBatch(ranges, models, casters, name) {
-  const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .74 });
+/** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 인 묶음은 색 번호 칸에 `색 + 64 × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
+export function makePropBatch(ranges, models, casters, name, { capacity: seats = {}, covered = false, roughness = .74 } = {}) {
+  const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness });
+  // 조각마다 지금 감춘 건물과 그 물건. 감춘 것은 목록에 남기고 색 번호만 음수로 바꾼다.
+  const veiled = new Map();
   group.name = name;
   const meshes = {}, geometries = {};
   for (const kind of Object.keys(ranges)) geometries[kind] = models[kind]();
@@ -234,6 +267,7 @@ export function makePropBatch(ranges, models, casters, name) {
     const mesh = new THREE.InstancedMesh(geometries[kind], material, capacity);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (covered) geometries[kind].setAttribute('coverOwner', new THREE.InstancedBufferAttribute(new Uint16Array(capacity), 1));
     mesh.count = 0;
     mesh.visible = false;
     mesh.frustumCulled = false;
@@ -241,10 +275,12 @@ export function makePropBatch(ranges, models, casters, name) {
     mesh.receiveShadow = true;
     mesh.layers.set(detailLayer);
     mesh.name = name + ' ' + kind;
+    // 로딩에서는 담긴 것이 없어도 하나를 그려 화면·그림자 셰이더를 준비한다. 빈 칸의 행렬은 0 이라 화면에 남지 않는다.
+    mesh.userData.reserved = true;
     group.add(mesh);
     return meshes[kind] = mesh;
   };
-  for (const kind of Object.keys(ranges)) made(kind, 256);
+  for (const kind of Object.keys(ranges)) made(kind, seats[kind] ?? 256);
   const anchor = new THREE.Vector3(Infinity, 0, 0), facing = new THREE.Vector3(), heading = new THREE.Vector3();
   let changed = true, wasBattle = false;
 
@@ -261,6 +297,7 @@ export function makePropBatch(ranges, models, casters, name) {
         const list = lists[kind];
         for (let at = 0; at < list.length; at += stride) {
           const dx = list[at] - ex, dz = list[at + 2] - ez, away = Math.hypot(dx, dz);
+          if (list[at + 6] < 0) continue;
           if (away > reach || (away > 12 && (dx * fx + dz * fz) / away < cone && flat > .35)) continue;
           if (count >= mesh.instanceMatrix.count) mesh = grow(kind, mesh, count);
           write(mesh, count++, list, at);
@@ -271,16 +308,26 @@ export function makePropBatch(ranges, models, casters, name) {
       for (let i = count; i < slots; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
       mesh.count = slots;
       mesh.visible = slots > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor.needsUpdate = true;
+      // 자리를 넉넉히 잡은 묶음에서 쓰는 앞부분만 보낸다.
+      send(mesh.instanceMatrix, slots * 16);
+      send(mesh.instanceColor, slots * 3);
+      if (covered) send(mesh.geometry.attributes.coverOwner, slots);
     }
     group.visible = true;
   }
 
+  function send(attribute, length) {
+    attribute.clearUpdateRanges();
+    if (length) attribute.addUpdateRange(0, length);
+    attribute.needsUpdate = true;
+  }
+
   function grow(kind, mesh, count) {
+    const veils = covered && geometries[kind].attributes.coverOwner.array.slice(0, count);
     const larger = made(kind, Math.max(256, mesh.instanceMatrix.count * 2));
     larger.instanceMatrix.array.set(mesh.instanceMatrix.array.subarray(0, count * 16));
     larger.instanceColor.array.set(mesh.instanceColor.array.subarray(0, count * 3));
+    if (veils) larger.geometry.attributes.coverOwner.array.set(veils);
     return larger;
   }
 
@@ -291,12 +338,27 @@ export function makePropBatch(ranges, models, casters, name) {
     m[o + 4] = 0; m[o + 5] = sy; m[o + 6] = 0; m[o + 7] = 0;
     m[o + 8] = ox; m[o + 9] = 0; m[o + 10] = oz; m[o + 11] = 0;
     m[o + 12] = list[at]; m[o + 13] = list[at + 1]; m[o + 14] = list[at + 2]; m[o + 15] = 1;
-    const tint = tints[list[at + 6]];
+    const value = list[at + 6], tint = tints[covered ? value % 64 : value];
+    if (covered) mesh.geometry.attributes.coverOwner.array[slot] = value / 64;
     mesh.instanceColor.array[slot * 3] = tint.r; mesh.instanceColor.array[slot * 3 + 1] = tint.g; mesh.instanceColor.array[slot * 3 + 2] = tint.b;
   }
 
+  function mark(part, entries, on) {
+    for (const kind in entries) {
+      const list = part.lists[kind], sought = entries[kind];
+      for (let e = 0; e < sought.length; e += stride) for (let at = 0; at < list.length; at += stride) {
+        if (list[at] !== sought[e] || list[at + 1] !== sought[e + 1] || list[at + 2] !== sought[e + 2] || list[at + 3] !== sought[e + 3] || list[at + 4] !== sought[e + 4]) continue;
+        if ((list[at + 6] < 0) === on) continue;
+        list[at + 6] = -1 - list[at + 6];
+        changed = true;
+      }
+    }
+  }
+
   return {
-    group,
+    group, material,
+    /** 마지막으로 채운 가운데. 가려져 있으면 x 가 무한대다. */
+    centre: anchor,
     /** Adds what was placed in one part of the map, in the metres of the tile at `offset`. Each part keeps its own lists and box;
      * `remove(owner)` takes all of an owner's parts away again. */
     add(owner, offset, lists) {
@@ -308,9 +370,24 @@ export function makePropBatch(ranges, models, casters, name) {
       if (box[0] > box[2]) return;
       if (!owners.has(owner)) owners.set(owner, []);
       owners.get(owner).push({ lists, box });
+      for (const entries of veiled.get(owner)?.values() ?? []) mark({ lists }, entries, true);
       changed = true;
     },
-    remove(owner) { if (owners.delete(owner)) changed = true; },
+    remove(owner) { veiled.delete(owner); if (owners.delete(owner)) changed = true; },
+    /** 한 건물의 것을 감춘다(전투에서 층 묶음으로 떼어 낸 동안과 무너진 뒤). `entries` 는 그 건물만 조각 안 좌표로 다시 놓은 목록이며 여기서 조각 위치를 더한다. */
+    veil(owner, offset, key, entries) {
+      for (const list of Object.values(entries)) for (let at = 0; at < list.length; at += stride) { list[at] += offset[0]; list[at + 2] += offset[1]; }
+      let kept = veiled.get(owner);
+      if (!kept) veiled.set(owner, kept = new Map());
+      kept.set(key, entries);
+      for (const part of owners.get(owner) ?? []) mark(part, entries, true);
+    },
+    unveil(owner, key) {
+      const entries = veiled.get(owner)?.get(key);
+      if (!entries) return;
+      veiled.get(owner).delete(key);
+      for (const part of owners.get(owner) ?? []) mark(part, entries, false);
+    },
     /** 무너진 건물의 벽에 달린 것을 뺀다(전투). `test` 는 지도 좌표의 한 점이 그 건물 것인지 답한다. */
     drop(owner, [x0, z0, x1, z1], test) {
       for (const part of owners.get(owner) ?? []) {

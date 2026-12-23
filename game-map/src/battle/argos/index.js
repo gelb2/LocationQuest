@@ -32,6 +32,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     euljiroReady: () => emit('euljiro-ready', {}),
     routePrinted: token => emit('route-printed', { token }),
   });
+  addEventListener('lq:language', argos.prime, { signal });
   const archive = mountArchive(argos, history, signal, on => { field.readingArchive = on; if (on) checkpoint(); });
   const display = document.getElementById('battle-display');
   const clearImpact = () => display.removeAttribute('data-impact');
@@ -65,7 +66,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   const engagement = () => { if (started) argos.combat('FIRST_ENGAGEMENT'); };
   field.argos = {
     engagement,
-    hit(kind, source) { if (started) impact.hit(field.clock, kind, source); },
+    hit(kind, source, calibre) { if (started) impact.hit(field.clock, kind, source, calibre); },
     offset(out) { if (started) impact.offset(field.clock, out); },
     obstruction: () => { if (started) argos.fieldLog(argosCopy().lines.obstruction, true); },
     collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },

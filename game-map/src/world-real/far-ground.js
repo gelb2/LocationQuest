@@ -6,6 +6,7 @@ import { detailLayer } from './detail-range.js';
 import { hanMask } from './far-han.js';
 import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
+import { packedPicture } from './packed-picture.js';
 
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
 const cells = 96, sink = 1.5;
@@ -17,7 +18,7 @@ export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom 
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
-export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, towerCamera, signal, anisotropy = 4, detail, windows, han, models, flight, fetcher = fetchAgain } = {}) {
+export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, towerCamera, signal, anisotropy = 4, detail, windows, han, models, flight, compress, fetcher = fetchAgain } = {}) {
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
   const { size, pitch } = meta.heights;
   if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
@@ -49,7 +50,8 @@ export async function loadFarGround(base, origin, { aim, overhead, overviewRadiu
     if (i !== tower.samples) throw new Error('남산 능선의 고도 개수가 다릅니다.');
   }
   const heights = Float32Array.from(raw, value => value / 10);
-  const picture = await createImageBitmap(new Blob([image], { type: 'image/webp' }));
+  // 터치 기기의 먼 땅 그림은 작업 스레드가 ASTC 4×4 로 담는다.
+  const picture = compress ? await packedPicture(image, signal) : await createImageBitmap(new Blob([image], { type: 'image/webp' }));
   const ground = makeFarGround(meta, heights, picture, readBoxes(boxBytes, group.count, !!local, group.positionDelta), origin, { anisotropy, detail, windows, crop, han: river, models: landmarks?.models, terrain: opening?.terrain, flight });
   ground.opening = opening;
   ground.tower = tower;
@@ -145,7 +147,13 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   field.needsUpdate = true;
   // The page keeps no copy of the heights and the picture once the GPU has them.
   dropOnUpload(field);
-  const map = dropOnUpload(new THREE.Texture(picture));
+  let map;
+  if (picture.mipmaps) {
+    map = dropOnUpload(new THREE.CompressedTexture(picture.mipmaps, picture.width, picture.height, THREE.RGBA_ASTC_4x4_Format));
+    Object.assign(map, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter });
+    // 블록은 텍스처만 갖는다.
+    picture.mipmaps = null;
+  } else map = dropOnUpload(new THREE.Texture(picture));
   Object.assign(map, { colorSpace: THREE.SRGBColorSpace, flipY: false, anisotropy, needsUpdate: true });
   // Scene x and z of the first height and of the picture's north-west corner.
   const first = new THREE.Vector2(meta.west - east0 + pitch / 2, north0 - meta.north + pitch / 2);

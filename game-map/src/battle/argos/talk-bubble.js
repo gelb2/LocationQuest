@@ -1,17 +1,17 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
-import { tankMark } from '../tank-mark.js';
 
-// 스티커가 말풍선 위로 20px 나온다.
-const margin = 12, crown = 24, air = 10, tailRoom = 26;
+const margin = 12, air = 10, tailRoom = 30;
+// 한 장의 줄과 진행 표시의 자리. 전투 중에는 만들지 않고 이 자리를 다시 쓴다.
+export const slots = { rows: 8, pips: 32 };
 // 전파 아이콘의 크기(hud.css의 #argos-signal과 같다).
 const wave = { width: 66, height: 58 };
 
 /** 전차 위에 앉히되 화면 밖과 왼쪽 로그·무전·작은 지도를 피한다. tail 은 말풍선 왼쪽 끝에서 꼬리까지다. */
 export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, blocks) {
   let top = Math.min(y - height, screenHeight - height - margin), left = margin, right = screenWidth - margin;
-  top = Math.max(crown, top);
+  top = Math.max(margin, top);
   const { ticker, log, feeds } = blocks;
-  if (ticker.bottom && x + width / 2 > ticker.left && x - width / 2 < ticker.right) top = Math.max(top, ticker.bottom + crown);
+  if (ticker.bottom && x + width / 2 > ticker.left && x - width / 2 < ticker.right) top = Math.max(top, ticker.bottom + air);
   if (top < log.bottom) left = Math.max(left, log.right + air);
   if (top < feeds.bottom) right = Math.min(right, feeds.left - air);
   // 양옆이 좁으면 로그와 지도 아래로 내려간다.
@@ -32,13 +32,22 @@ function project(out, { matrixWorldInverse: { elements: v }, projectionMatrix: {
 
 export function talkBubble() {
   const node = (tag, name) => { const element = document.createElement(tag); if (name) element.className = name; return element; };
-  const root = node('div'), paper = node('div', 'talk-paper'), title = node('div', 'talk-title'), name = node('span'), pips = node('i');
-  const line = node('p'), who = node('b'), said = node('span'), rest = node('span', 'talk-rest'), face = node('canvas');
+  const words = element => { const text = document.createTextNode(''); element.append(text); return text; };
+  const root = node('div'), title = node('div', 'talk-title'), name = node('span'), pips = node('i'), heading = words(name);
   root.id = 'argos-talk';
   root.dataset.tongue = '';
   root.hidden = true;
-  face.setAttribute('aria-hidden', 'true');
-  tankMark(face);
+  const marks = Array.from({ length: slots.pips }, () => node('u'));
+  pips.append(...marks);
+  title.append(name, pips);
+  root.append(title);
+  const rows = Array.from({ length: slots.rows }, () => {
+    const line = node('p', 'talk-row'), who = node('b'), said = node('span', 'talk-said'), rest = node('span', 'talk-rest');
+    line.append(who, said, rest);
+    line.hidden = true;
+    root.append(line);
+    return { line, who: words(who), said: words(said), rest: words(rest), text: '', start: 0, shown: 0 };
+  });
   const wifi = node('div'), waves = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   wifi.id = 'argos-signal';
   wifi.hidden = true;
@@ -50,22 +59,20 @@ export function talkBubble() {
     waves.append(wave);
   }
   wifi.append(waves);
-  title.append(name, pips);
-  line.append(who, said, rest);
-  paper.append(title, line);
-  root.append(face, paper);
   document.getElementById('battle-hud').append(root, wifi);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let count = 0, blink = false;
 
   const at = { x: 0, y: 0, ahead: false }, seat = { left: 0, top: 0, tail: 0 };
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
   const blocks = { ticker: box(), log: box(), feeds: box() };
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds') };
-  let text = '', width = 0, height = 0, x, y, tail, signalX, signalY;
+  let width = 0, height = 0, x, y, tail, signalX, signalY;
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
   const measured = () => { measure(); place(); };
   const observer = new ResizeObserver(measured);
   for (const element of Object.values(nodes)) observer.observe(element);
-  observer.observe(paper);
+  observer.observe(root);
   addEventListener('resize', measured);
   function measure() {
     for (const key in nodes) {
@@ -87,17 +94,47 @@ export function talkBubble() {
     if (seat.tail !== tail) root.style.setProperty('--talk-tail', `${tail = seat.tail}px`);
   }
   return {
-    open(heading, { who: speaker, tone, text: words }, index, total) {
-      text = words;
-      name.textContent = heading;
-      if (pips.childElementCount !== total) pips.replaceChildren(...Array.from({ length: total }, () => node('u')));
-      for (let i = 0; i < total; i++) pips.children[i].toggleAttribute('data-read', i <= index);
-      who.textContent = speaker; said.textContent = ''; rest.textContent = words;
-      root.dataset.who = tone;
+    still: () => calm.matches,
+    open(label, { who: speaker, text, cursor }, index, total) {
+      // 깜박이는 마지막 밑줄은 글에서 떼어 CSS 가 찍는다.
+      const lines = (cursor ? text.replace(/_$/, '') : text).split('\n');
+      blink = Boolean(cursor);
+      count = Math.min(lines.length, rows.length);
+      heading.data = label;
+      for (let i = 0; i < marks.length; i++) {
+        marks[i].hidden = i >= total;
+        marks[i].toggleAttribute('data-read', i <= index);
+      }
+      let start = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        row.line.hidden = i >= count;
+        row.line.removeAttribute('data-age');
+        row.line.removeAttribute('data-cursor');
+        row.text = i < count ? lines[i] : '';
+        row.start = start;
+        row.shown = 0;
+        start += row.text.length + 1;
+        row.who.data = i ? '' : speaker;
+        row.said.data = '';
+        row.rest.data = row.text;
+      }
       root.hidden = false;
-      root.dataset.beat = Math.abs(index % 2);
     },
-    text(chars) { said.textContent = text.slice(0, chars); rest.textContent = text.slice(chars); },
+    /** `chars` 자까지 보이고 `current` 줄을 읽는 중이다. 지난 줄은 나이만큼 흐려지고, `writing` 이면 그 줄에 커서가 깜박인다. */
+    text(chars, current, writing) {
+      for (let i = 0; i < count; i++) {
+        const row = rows[i], shown = Math.max(0, Math.min(row.text.length, chars - row.start));
+        if (shown !== row.shown) {
+          row.shown = shown;
+          row.said.data = row.text.slice(0, shown);
+          row.rest.data = row.text.slice(shown);
+        }
+        if (i < current) row.line.dataset.age = Math.min(2, current - i);
+        else row.line.removeAttribute('data-age');
+        row.line.toggleAttribute('data-cursor', i === current && (writing || (blink && i === count - 1)));
+      }
+    },
     close() { root.hidden = true; },
     /** 전파 칸을 `level` 칸까지 채운다. 음수면 아이콘을 거둔다. */
     signal(level) {

@@ -75,3 +75,12 @@ test('출발 전 표본은 빼고, 측정하지 못한 주행을 통과로 적�
   assert.equal(judgeMemory([...loading, ...drive([2, 2, 2])]).problems.length, 1);
   assert.deepEqual(judgeMemory([...loading, ...drive(Array(12).fill(2800))]).problems, []);
 });
+
+test('도중에 켜졌다 꺼진 다른 검사의 페이지는 세지 않고, 페이지가 다시 열린 주행은 모두 센다', () => {
+  const page = (pid, mib) => ({ role: 'web', pid, footprintBytes: mib * 2 ** 20 });
+  const beside = Array.from({ length: 20 }, (_, i) => ({ game: { driven: 1 + i }, pids: [page(1, 2000), ...(i > 5 && i < 12 ? [page(2, 6000)] : [])] }));
+  assert.deepEqual(judgeMemory(beside).problems, []);
+  assert.equal(judgeMemory(beside).peakMiB, 2000);
+  const reopened = Array.from({ length: 20 }, (_, i) => ({ game: { driven: 1 + i }, pids: [i < 10 ? page(1, 6000) : page(2, 2000)] }));
+  assert.equal(judgeMemory(reopened).peakMiB, 6000);
+});
