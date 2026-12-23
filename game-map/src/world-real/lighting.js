@@ -4,6 +4,8 @@ import './atmosphere.js';
 import { environmentLight } from './environment-light.js';
 import { shadowArea, shadowDepth } from './shadow-area.js';
 import './shadow-filter.js';
+import './surface-light.js';
+import './cut-away.js';
 import { shadowSteps } from './shadow-steps.js';
 
 // While the clock runs a shadow map is started for every eighth of a degree the sun has moved, and drawn over the next `squares` squared frames.
