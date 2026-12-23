@@ -297,7 +297,7 @@ export const argos = {
       '[RANDOM_CACHE // TARGET_PSYCH_ANALYSIS 05]',
       '> EXCERPT: unfinished novel draft [HALF A CENTURY OF SOLITUDE]',
       '>   - "The people who remembered me are dead and the hill I ran on has been shaved away, but this rusty nail never forgot I had lived here, and it waited for me."',
-      '> CLASS: unreal creative work. 0 geographic clues.',
+      '> CLASS: work of fiction. 0 geographic clues.',
       own('> COMPUTE DELAY 0.9 s — reason: the phrase "never forgot, and it waited for me" matches the main body\'s current Seoul patrol loop at 91.2%.'),
       own('> ACTION: fictional record folded at once — passing.'),
     ],
