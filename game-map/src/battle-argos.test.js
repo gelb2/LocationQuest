@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
 import { createArgos, places, readArgos } from './battle/argos/state.js';
@@ -193,7 +194,22 @@ test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 �
   assert.ok(f.lines.every(line => !line.includes('감청') && !line.includes(nameReplies[0])));
 });
 
-test('다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한다', () => {
+test('열네 줄은 원문 그대로이고 네 언어의 길이가 같으며, 열네 번을 넘게 불러도 마지막 줄에 머문다', async () => {
+  const source = readFileSync(new URL('./battle/argos/original/argos-replies-14.txt', import.meta.url), 'utf8');
+  const expected = new Function('own', `return [${source}]`)(text => text);
+  for (const tongue of ['ko', 'en', 'ja', 'de']) {
+    const { argos } = await import(`./battle/copy/${tongue}.js`);
+    assert.equal(argos.replies.length, 14, tongue);
+    if (tongue === 'ko') assert.deepEqual(argos.replies, expected);
+  }
+  const prior = fixture();
+  prior.storage.setItem('lq:argos', JSON.stringify({ version: 1, nameCalls: 40 }));
+  const f = fixture({ storage: prior.storage });
+  f.until(24000);
+  assert.deepEqual(f.answered(), [nameReplies[13]]);
+});
+
+test('다음 전투에서 여섯째 답과 일곱째 답을 이어 쓴다', () => {
   const prior = fixture();
   prior.storage.setItem('lq:argos', JSON.stringify({ version: 1, nameCalls: 5 }));
   const f = fixture({ storage: prior.storage });
@@ -204,7 +220,7 @@ test('다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한�
   next.argos.district('도봉구');
   next.until(45000);
   assert.equal(readArgos(prior.storage).nameCalls, 7);
-  assert.equal(next.answered().filter(line => line === nameReplies[5]).length, 1);
+  assert.equal(next.answered().filter(line => line === nameReplies[6]).length, 1);
   assert.equal(readArgos(prior.storage, true).nameCalls, 0);
 });
 
@@ -253,7 +269,7 @@ test('원문만 있으면 다섯 번 모두 대답한 뒤 이어서와 복구는
   restarted.book.flush();
   const replies = restarted.answered();
   assert.ok(replies.length >= 2);
-  assert.ok(replies.every(line => line === nameReplies[5]));
+  assert.deepEqual(replies, replies.map((_, i) => nameReplies[Math.min(5 + i, nameReplies.length - 1)]));
   assert.equal(readArgos(storage).nameCalls, 5 + replies.length);
   assert.equal(restarted.book.latest('news').filter(line => line.includes('워싱턴')).length, 2);
 });
