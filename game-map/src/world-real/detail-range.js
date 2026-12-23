@@ -64,6 +64,9 @@ export function* squareSteps(mesh) {
 
 export const cutIntoSquares = mesh => drain(squareSteps(mesh));
 
+// 한 번이라도 실제 형상을 받은 재질. 전투 도중에 처음 쓰면 셰이더를 엮느라 16ms가 걸린다.
+const drawnMaterials = new WeakSet();
+
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
 /** 전투를 켠 지도는 `kept` 로 한 자리에 선 것(가로등·전신주·신호등·세운 차)의 모형을 받아 둔다: 쓰러뜨릴 때 같은 모형을 쓴다. */
 export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
@@ -132,6 +135,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
       placeholder.deleteAttribute('lodDither');
     }
     mesh.geometry = geometry;
+    drawnMaterials.add(mesh.material);
     mesh.userData.make = undefined;
     placeholder.dispose();
   }
@@ -154,6 +158,14 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
         break;
       }
       yield made;
+    }
+    // 첫 자리에서 보이지 않는 재질도 묶음 하나는 만들어 로딩 화면 뒤에서 셰이더를 준비한다.
+    for (let i = crowds.length - 1; i >= 0; i--) {
+      const { mesh, lods } = crowds[i];
+      if (!mesh.userData.make || !lods || drawnMaterials.has(mesh.material)) continue;
+      build(mesh);
+      mesh.count = 0;
+      yield mesh;
     }
   }
 

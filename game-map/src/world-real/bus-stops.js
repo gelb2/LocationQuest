@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
-import { addBicycle, addPlanter, crowd, dress, panes, seat } from './scenery.js';
+import { addBicycle, addPlanter, crowd, dress, panes, seat, shaped } from './scenery.js';
 import { blue } from './stop-prints.js';
 
 const steel = '#33393d', pale = '#b4babb', wood = '#9a6a3c';
@@ -110,6 +110,19 @@ const glass = () => panes([[[-1.9, -2.08], [-.03, -2.08]], [[.03, -2.08], [1.9, 
 
 const nearRange = 62;
 
+// 정류장은 지도 조각마다 같은 모형을 쓴다. 쉼터 하나가 정점 18,237개라 달리면서 빚으면 24ms까지 멈춘다.
+const shelters = styles.map(style => shaped(() => shelter(style).build())), pole = shaped(() => signPole().build());
+const furnitures = [0, 1, 2].map(kind => shaped(() => furniture(kind).build()));
+const farModels = { shelter: shaped(() => farShelter().build()), pole: shaped(() => farPole().build()) }, glassModel = shaped(glass);
+const footing = roofed => {
+  const long = roofed ? 10.4 : 4.6, middle = roofed ? .3 : -2.2;
+  return new Parts().box([long, .34, 2.75], [middle, -.16, -1.43], '#8e877c', { soft: .02, rough: .9 }).box([long, .4, .16], [middle, -.155, 0], '#b0aca1', { soft: .03, rough: .85 }).build();
+};
+const footings = { true: shaped(() => footing(true)), false: shaped(() => footing(false)) };
+const people = actors.map((look, index) => shaped(() => { const parts = new Parts(); addPerson(parts, [0, 0, 0], 0, { ...dress(index * 3 + 1), ...look }); return parts.build(); }));
+/** 전투 로딩 화면에서 미리 빚을 모형. */
+export const busStopModels = [...shelters, pole, ...furnitures, farModels.shelter, farModels.pole, footings.true, footings.false, ...people, glassModel];
+
 /** Every recorded bus stop with its name, and its number where the national record gives it. The shelter, the furniture and the people are drawn. */
 export function assembleBusStops(group, stops, ground, { solid, clear, sheet, prints, unlit, tactile, pictures: { shared, bands, plates } }) {
   // A tile of fields may have no stop.
@@ -117,20 +130,19 @@ export function assembleBusStops(group, stops, ground, { solid, clear, sheet, pr
   const places = new Map(stops.map(stop => [stop, seat(stop, ground, { across: 1.2 })])), poles = new Map(stops.map(stop => [stop, stop.roofed ? places.get(stop) : places.get(stop).clone().multiply(new THREE.Matrix4().makeTranslation(-signAt[0], 0, 0))]));
   const pick = (test, from = places) => stops.filter(test).map(stop => from.get(stop)), near = { range: [0, nearRange] }, plain = { ...near, cast: false }, far = { range: [nearRange, 400] };
   const put = (make, matrices, options = near) => crowd(group, make, solid, matrices, options);
-  styles.forEach((style, index) => put(() => shelter(style).build(), pick(stop => stop.roofed && stop.seed % 2 === index)));
-  put(() => signPole().build(), pick(() => true, poles));
-  for (const kind of [0, 1, 2]) put(() => furniture(kind).build(), pick(stop => stop.roofed && (stop.seed >> 1) % 3 === kind));
-  put(() => farShelter().build(), pick(stop => stop.roofed), far);
-  put(() => farPole().build(), pick(() => true, poles), far);
+  styles.forEach((_, index) => put(shelters[index], pick(stop => stop.roofed && stop.seed % 2 === index)));
+  put(pole, pick(() => true, poles));
+  for (const kind of [0, 1, 2]) put(furnitures[kind], pick(stop => stop.roofed && (stop.seed >> 1) % 3 === kind));
+  put(farModels.shelter, pick(stop => stop.roofed), far);
+  put(farModels.pole, pick(() => true, poles), far);
   // A stop without a paved footway brings its own.
   for (const roofed of [true, false]) {
-    const long = roofed ? 10.4 : 4.6, middle = roofed ? .3 : -2.2;
-    put(() => new Parts().box([long, .34, 2.75], [middle, -.16, -1.43], '#8e877c', { soft: .02, rough: .9 }).box([long, .4, .16], [middle, -.155, 0], '#b0aca1', { soft: .03, rough: .85 }).build(), pick(stop => !stop.paved && stop.roofed === roofed, roofed ? places : poles));
+    put(footings[roofed], pick(stop => !stop.paved && stop.roofed === roofed, roofed ? places : poles));
   }
   const crowds = actors.map(() => []), way = new THREE.Matrix4();
   for (const stop of stops) for (const [actor, [x, z, turn]] of waiting(stop.seed, stop.roofed)) crowds[actor].push(poles.get(stop).clone().multiply(way.makeRotationY(turn).setPosition(x, 0, z)));
-  actors.forEach((look, index) => put(() => { const parts = new Parts(); addPerson(parts, [0, 0, 0], 0, { ...dress(index * 3 + 1), ...look }); return parts.build(); }, crowds[index]));
-  crowd(group, glass, clear, pick(stop => stop.roofed), { cast: false });
+  actors.forEach((_, index) => put(people[index], crowds[index]));
+  crowd(group, glassModel, clear, pick(stop => stop.roofed), { cast: false });
 
   const across = [0, 1], back = [0, -1], both = (x, thick, rest) => [{ ...rest, at: [x - thick, ...rest.at], run: across }, { ...rest, at: [x + thick, ...rest.at], run: back }];
   const inside = [...both(-1.42, .057, { at: [2.11, -1.22], size: [.92, .43], box: shared.screen }), ...both(1.97, .082, { at: [1.18, -1.58], size: [.98, 1.6], box: shared.poster }), { at: [-1.06, 1.36, -1.985], run: [1, 0], size: [.66, .95], box: shared.routes }];

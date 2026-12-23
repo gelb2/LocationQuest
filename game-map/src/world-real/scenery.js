@@ -55,6 +55,15 @@ export function seat({ point: [x, z], toRoad: [dx, dz] }, ground, { lift = .03, 
   return new THREE.Matrix4().set(dz, 0, dx, x, rise(dz, -dx, 2.5), 1, rise(dx, dz, across), ground(x, z) + lift, -dx, 0, dz, z, 0, 0, 0, 1);
 }
 
+/** 모형은 처음 한 번만 빚는다. 지도 조각마다 정점 배열만 베껴 준다: 전봇대 하나를 빚는 데 70ms까지 걸려, 달리는 동안 조각이 들어올 때마다 화면이 멈췄다.
+ * `prepare`는 로딩 화면에서 미리 빚을 때 부른다. */
+export const shaped = make => {
+  let model;
+  const copy = () => (model ??= make()).clone();
+  copy.prepare = () => { model ??= make(); };
+  return copy;
+};
+
 /** Copies of one thing. `make` builds it when the first of them comes into range. */
 export function crowd(group, make, material, matrices, { range, cast = true } = {}) {
   if (!matrices.length) return;

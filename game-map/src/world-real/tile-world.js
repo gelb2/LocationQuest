@@ -60,7 +60,7 @@ import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
-import { assembleBusStops, bandOf, stopSubjects } from './bus-stops.js';
+import { assembleBusStops, bandOf, busStopModels, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
@@ -800,17 +800,24 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const prints = yield* sheet.materialSteps();
         const near = { ...shared, seoulBoards, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
         yield;
+        // 전투 중에 조각이 들어오므로 제작기 하나마다 프레임을 넘긴다.
         assembleBusStops(group, stops, roadAt, near);
+        yield;
         assembleCivicFronts(group, fronts, roadAt, { ...near, time });
         yield;
         if (oldTown) oldTown.assembleHanok(group, halls, terrainAt, near);
+        yield;
         assembleGrounds(group, grounds, terrainAt, near);
+        yield;
         if (gonjiam) gonjiam.assembleGonjiam(group, rocks, fronts.filter(({ kind }) => kind === '역'), terrainAt, near);
         assemblePocketParks(group, pockets, terrainAt, near);
+        yield;
         const before = new Set(group.children);
         if (seoul) seoul.assembleSeoul(group, landmarksHere, terrainAt, near);
         if (battle) for (const each of group.children) if (!before.has(each)) battle.landmark(each);
+        yield;
         assembleCrossings(group, data, near);
+        yield;
         assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail);
         // 다리 칸이 끊기면 사진으로 만든 난간도 그 칸만큼 지운다.
         if (battle) group.traverse(object => { if (object.geometry) object.geometry.userData.kept = true; });
@@ -1342,6 +1349,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const battleDrawn = new WeakMap();
   async function prepareDetails(kind, at, schedule) {
     const made = [];
+    if (kind === 'prepareBattle') for (const model of busStopModels) await schedule(() => { model.prepare(); return true; });
     for (const tile of [...tiles.values()]) {
       if (!tile.details || tile.state !== 'built' || openingFlight && !readyToFly(tile)) continue;
       const [x, z] = tile.offset;
