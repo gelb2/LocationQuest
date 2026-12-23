@@ -22,12 +22,12 @@ Commands run from the repository root. `node --test <file>` runs as written; add
 | The battle screen closes at once | [A battle opened by address closes immediately](#a-battle-opened-by-address-closes-immediately) |
 | Loading is slow or fails | [50 times slower on the test address only](#50-times-slower-on-the-test-address-only) · [One dropped file fails the whole first screen](#one-dropped-file-fails-the-whole-first-screen) · [Loading takes 87 seconds and looks frozen](#loading-takes-87-seconds-and-looks-frozen) · [Battle loading takes 105 seconds on a Galaxy](#battle-loading-takes-105-seconds-on-a-galaxy) · [Uploading a 2048 plan at once makes a 57ms frame](#uploading-a-2048-plan-at-once-makes-a-57ms-frame) |
 | "Cannot open the map" appears | [The "cannot open the map" message is the same for every cause](#the-cannot-open-the-map-message-is-the-same-for-every-cause) |
-| Colors, patterns or water look wrong | [Broken wall pieces come out white](#broken-wall-pieces-come-out-white) · [Roof colors change and collapse stutters](#roof-colors-change-and-collapse-stutters) · [Lane markings without pavement](#lane-markings-without-pavement) · [Waves and glitter vanish on the Han River at dusk](#waves-and-glitter-vanish-on-the-han-river-at-dusk) · [A grid pattern on nearby river water](#a-grid-pattern-on-nearby-river-water) · [The whole river turns flat while driving](#the-whole-river-turns-flat-while-driving) |
+| Colors, patterns or water look wrong | [Walls of standing buildings vanish, leaving floor slabs](#walls-of-standing-buildings-vanish-leaving-floor-slabs) · [Broken wall pieces come out white](#broken-wall-pieces-come-out-white) · [Roof colors change and collapse stutters](#roof-colors-change-and-collapse-stutters) · [Lane markings without pavement](#lane-markings-without-pavement) · [Waves and glitter vanish on the Han River at dusk](#waves-and-glitter-vanish-on-the-han-river-at-dusk) · [A grid pattern on nearby river water](#a-grid-pattern-on-nearby-river-water) · [The whole river turns flat while driving](#the-whole-river-turns-flat-while-driving) |
 | The autopilot shuttles or detours | [The tank shuttles for over 100 seconds before a destroyed bridge](#the-tank-shuttles-for-over-100-seconds-before-a-destroyed-bridge) · [Stuck on a ramp or in the gap of a split bridge](#stuck-on-a-ramp-or-in-the-gap-of-a-split-bridge) · [A collapsed neighbor bridge also closes the riverside road](#a-collapsed-neighbor-bridge-also-closes-the-riverside-road) · [The autopilot is stopped by bridge pillars](#the-autopilot-is-stopped-by-bridge-pillars) |
 | Blocked or falling at bridges, tunnels or ground | [The tank falls off a bridge and Mapo bridge is disconnected](#the-tank-falls-off-a-bridge-and-mapo-bridge-is-disconnected) · [Low decks block the way under or over a bridge](#low-decks-block-the-way-under-or-over-a-bridge) · [Walls, cliffs and broken approaches after raising bridges](#walls-cliffs-and-broken-approaches-after-raising-bridges) · [A tunnel mouth is blocked by raised ground](#a-tunnel-mouth-is-blocked-by-raised-ground) |
 | Controls do not respond | [Pressing W does not move the tank](#pressing-w-does-not-move-the-tank) · [Auto fire is slower than holding space, and holding stacks salvos without reload](#auto-fire-is-slower-than-holding-space-and-holding-stacks-salvos-without-reload) |
-| Measurements are not believable | [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) |
-| Deployment stops or does not take effect | [A failed login read stops the deployment](#a-failed-login-read-stops-the-deployment) · [One file returning 502 stops the whole deployment](#one-file-returning-502-stops-the-whole-deployment) · [Exit code 0 but nothing deployed](#exit-code-0-but-nothing-deployed) |
+| Measurements are not believable | [A leftover test tab closes the next map](#a-leftover-test-tab-closes-the-next-map) · [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) |
+| Deployment stops or does not take effect | [A failed login read stops the deployment](#a-failed-login-read-stops-the-deployment) · [Deployment cleanup deletes a test build's map data](#deployment-cleanup-deletes-a-test-builds-map-data) · [One file returning 502 stops the whole deployment](#one-file-returning-502-stops-the-whole-deployment) · [Exit code 0 but nothing deployed](#exit-code-0-but-nothing-deployed) |
 
 ## Memory management rules
 
@@ -41,7 +41,7 @@ The source of these rules is the [rendering strategy](design/RENDERING-STRATEGY-
 
 ## Memory and tab termination
 
-Safari on iPhone and iPad kills the tab process when it uses too much memory and reloads the page. When the graphics process ends, the page receives `webglcontextlost`. The kernel log of an iPad Air M2 on 2026-12-23 showed iPadOS killing a Safari graphics process that had passed its 300MB limit while free memory was below 0.9GB.
+Safari on iPhone and iPad kills the tab process when it uses too much memory and reloads the page. When the graphics process ends, the page receives `webglcontextlost`. The kernel log of an iPad Air M2 on 2026-12-23 showed iPadOS killing a Safari graphics process that had passed its 300MB limit while free memory was below 0.9GB. In Mac WebKit textures and buffers are charged to the GPU process, but on the iPad graphics memory was charged to the tab process. Do not compare Mac tab numbers with device tab numbers.
 
 ### Reopening the map in the same tab crashes the iPhone tab
 
@@ -57,7 +57,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Cause:** Calling `preventDefault()` on `webglcontextlost` asks for the context to be restored. Both our code and three.js called it. While a canvas is waiting for restoration, WebKit keeps the previous page's map and GPU data even after a reload.
 - **Fix:** Do not ask for restoration; reopen the map page at once. [Failure handling](../game-map/src/mapped/open-failure.js) · [3D map opening](../game-map/src/mapped/explorer.js) · [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627). After two losses, a new screen with the map unloaded shows a message and a reopen button.
 - **Before and after (Mac WebKit, tab/GPU left after reopening):** 904/1,428MB with the request, 223/102MB without. Killing the graphics process on an iPad Air M2 took the tab from 1,740MB to 479MB and graphics to 15MB.
-- **A test that misled:** Calling `loseContext()` from the web inspector still left 2,582MB after the fix, because the inspector holds objects. Killing the graphics process released them.
+- **A test that misled:** Calling `loseContext()` from the web inspector still left 2,582MB after the fix, because the inspector holds objects. Killing the graphics process released them. Also, when the test tool navigated with `location.href`, Safari kept the previous page (1.4GB) in the back/forward cache; the product code uses `pushState` and reload.
 - **Check again:** `node --test game-map/src/open-failure.test.js`. On a device, detach the inspector and kill the Safari graphics process.
 
 ### The tab closes on the first screen (battle prepared in advance)
@@ -326,6 +326,15 @@ Unfixed as of 2026-12-23: 50 to 67ms frame right after the descent starts (limit
 - **Fix:** Carry the number and item size into the pieces ([`bee6e0a3d`](https://github.com/gelb2/LocationQuest/commit/bee6e0a3d), [cutting](../game-map/src/battle/cut.js)).
 - **Check again:** `node --test game-map/src/battle-cut-fixed.test.js`.
 
+### Walls of standing buildings vanish, leaving floor slabs
+
+- **Symptom:** As a battle goes on, walls of intact buildings disappear and only floor slabs remain.
+- **Cause:** For every detached building, the broken cross-sections seen only during collapse were built in advance and hidden. 1.41 million of 1.47 million live vertices were these, filling the 104 buffer slots that painted walls needed, so walls of standing buildings were reclaimed.
+- **How it was found:** a temporary build with generous buffers measured the number and size of slots really needed.
+- **Fix:** Build cross-sections at collapse time, drop invisible back faces (about 29% less), and redivide 282 slots into 752 (4881ea293, `perf/battle-draws-1223`).
+- **Before and after (walls reclaimed in 1 minute of battle):** Euljiro 889 → 0, Hongdae 962 → 9.
+- **Check again:** `node --test game-map/src/battle-cut-pool.test.js`.
+
 ### Roof colors change and collapse stutters
 
 - **Symptom:** After a memory reduction, bright roof colors darken and collapse stalls once.
@@ -477,6 +486,13 @@ Measurement errors that overturned conclusions.
 - **Fix:** Measure a blank page alongside and record the floor. The limit was not changed.
 - **Check again:** `npm run check:spawn -- <address> <folder> webkit argos` and measure a blank page under the same conditions.
 
+### A leftover test tab closes the next map
+
+- **Symptom:** On an iPad, the "not enough memory, the map was closed" message appears on the first try.
+- **Cause:** Two web processes from earlier test tabs held 1,895MB and 1,574MB. A tab showing only the closed-map message also kept 3.2GB.
+- **Fix:** After killing the leftover processes the battle opened in about 12 seconds and stayed for over 10 minutes. Map screens open in a new process, and after two losses the screen has the map unloaded ([`9ffbedb86`](https://github.com/gelb2/LocationQuest/commit/9ffbedb86), [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627)).
+- **Check again:** before measuring on a device, quit Safari completely and confirm no web page process remains.
+
 ### The measuring tool changes the value
 
 - **Symptom:** Memory remains after a fix, the tab dies, or new stalls appear.
@@ -508,6 +524,13 @@ Measurement errors that overturned conclusions.
 - **Fix:** Files whose four attempts were all server errors are uploaded again after everything else (6a3771665). Existence checks run 12 at a time (230edf978). Both commits are on `perf/battle-draws-1223`.
 - **Wrong at first:** Files with mixed 502 and 403 were deferred too; it was narrowed so permission errors fail at once.
 - **Check again:** `node --test verification/check-map-store-upload.test.mjs`.
+
+### Deployment cleanup deletes a test build's map data
+
+- **Symptom:** After a deployment, the descent check of a test build fails with 404.
+- **Cause:** Post-deployment cleanup removed the map data folder that a test build in another working copy pointed to.
+- **Fix:** Test builds link to a separate copy of the map data outside the cleanup.
+- **Check again:** open the test build and confirm no tile request returns 404.
 
 ### Exit code 0 but nothing deployed
 
