@@ -4,9 +4,11 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gameAudioContext } from '../../game-mode/src/audio/context.js';
 import { HeavyTankAudio } from '../../game-mode/src/audio/synth.js';
-import { SoundLibrary } from '../../game-mode/src/audio/library.js';
+import { EVERY_SHOT, SoundLibrary } from '../../game-mode/src/audio/library.js';
 
 const { sounds } = JSON.parse(readFileSync(new URL('../../game-mode/public/audio/sounds.json', import.meta.url)));
+
+const EVERY = ['CannonBlast', 'ImpactExplosion_strong'];
 
 // 연결 시점과 실제 종료 알림 사이의 재생원을 제품 카운터와 독립적으로 센다.
 function device() {
@@ -22,7 +24,7 @@ function device() {
   const playing = new Set();
   const source = () => {
     const s = Object.assign(node(), {
-      stops: [], stop(t) { this.stops.push(t); },
+      stops: [], stop(t) { this.stops.push(t); if (!(t > ctx.currentTime)) playing.delete(this); },
       start(t) {
         if (ctx.fail) throw new Error('재생 실패');
         this.at = t;
@@ -110,10 +112,10 @@ test('감쇠·예약·합성·반복을 모두 포함한다. 28개가 차면 재
   lib.play('ShellWhoosh', { delay: .4 });
   audio.playCannonBlast(0);
   assert.equal(read().active, 10);
-  lib.play('ImpactExplosion_strong');
+  for (let i = 0; i < 2; i++) { ctx.currentTime += .05; lib.play('ImpactExplosion_strong'); }
   for (let i = 0; i < 30; i++) {
     ctx.currentTime += .05;
-    for (const [name, def] of Object.entries(sounds)) if (!def.loop) lib.play(name);
+    for (const [name, def] of Object.entries(sounds)) if (!def.loop && !EVERY_SHOT.has(name)) lib.play(name);
   }
   const report = read();
   assert.equal(report.active, 28);
@@ -122,7 +124,7 @@ test('감쇠·예약·합성·반복을 모두 포함한다. 28개가 차면 재
   assert.equal(ctx.peak, report.peak);
   assert.ok(report.skippedLimit > 0);
   assert.equal(report.groups.drive.active, 3);
-  assert.equal(report.groups.blast.peak, 10);
+  assert.equal(report.groups.blast.peak, 8);
   for (const g of Object.values(report.groups)) assert.ok(g.peak <= g.limit);
   ctx.finish();
   assert.equal(read().active, 0);
@@ -172,6 +174,44 @@ test('이름별 상한 및 시작 실패와 늦은 종료 뒤에도 같은 채�
   lib.stopEffects();
   assert.equal(read().active, 0);
   assert.equal(ctx.sources.at(-1).disconnected, true);
+});
+
+test('주포를 연사해도 앞 소리가 끝나기를 기다리지 않고 발사음과 착탄음을 한 발마다 낸다', t => {
+  const { lib, ctx, read } = fixture(t);
+  // 다른 소리로 자리를 모두 채운 난전에서 1.5초마다 세 발씩 쏜다. 앞 소리는 끝나지 않는다.
+  for (let i = 0; i < 4; i++) {
+    ctx.currentTime += .06;
+    for (const [name, def] of Object.entries(sounds)) if (!EVERY.includes(name) && !def.loop) lib.play(name);
+  }
+  for (let shot = 1; shot <= 30; shot++) {
+    ctx.currentTime += shot % 3 === 1 ? 1.34 : .08;
+    for (const src of [...ctx.playing]) if (src.stops[0] <= ctx.currentTime) src.finish();
+    for (const name of EVERY) {
+      lib.play(name);
+      assert.equal(read().sounds[name].played, shot, `${name} ${shot}번째`);
+      assert.ok(read().sounds[name].active <= sounds[name].maxVoices);
+    }
+    assert.ok(ctx.playing.size <= 28);
+    for (const g of Object.values(read().groups)) assert.ok(g.active >= 0 && g.active <= g.limit);
+  }
+  lib.stopEffects();
+  ctx.finish();
+  assert.equal(read().active, 0);
+  for (const g of Object.values(read().groups)) assert.equal(g.active, 0);
+});
+
+test('작은 폭발음·미사일·붕괴음도 앞 소리가 남아 있어도 새로 낸다', t => {
+  for (const name of [...EVERY_SHOT].filter(name => !EVERY.includes(name))) {
+    const { lib, ctx, read } = fixture(t);
+    for (let shot = 1; shot <= 12; shot++) {
+      ctx.currentTime += .4;
+      for (const src of [...ctx.playing]) if (src.stops[0] <= ctx.currentTime) src.finish();
+      if (shot % 3 === 1) for (const main of EVERY) lib.play(main);
+      lib.play(name);
+      assert.equal(read().sounds[name].played, shot, `${name} ${shot}번째`);
+      assert.ok(read().sounds[name].active <= sounds[name].maxVoices);
+    }
+  }
 });
 
 test('음량 이동 중에는 즉시 적용하고 조작 확정 시에만 한 번 저장한다', async t => {

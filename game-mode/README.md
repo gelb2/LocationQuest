@@ -87,7 +87,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 - **곡.** `src/ui/music-tracks.json` 에 제목과 유튜브 영상 ID를 적는다. 첫 곡은 Lofi Girl 방송, 둘째 곡은 EDLISE 〈Machinery Force〉(Dust Front OST)다.
 - **이어 듣기.** 단추 하나가 전체 반복(처음 값), 한 곡 반복, 목록 끝까지 한 번을 돌며 바꾸고 고른 것을 기억한다. 제목을 누르면 곡 목록이 펼쳐지고, 목록의 ↗ 는 그 곡의 유튜브 쪽을 연다. 방송은 끝이 없어 다음 곡 단추나 목록으로 넘긴다.
 - **재생.** 유튜브 액자를 플레이어 안에 두고 메시지로 재생·멈춤·이동을 보낸다. 유튜브 스크립트는 우리 페이지에 들이지 않고 보안 정책은 `frame-src https://www.youtube.com` 하나만 연다. 액자는 플레이어에 손을 댔을 때 만들어 지도를 여는 시간에 들지 않는다.
-- **크기.** 유튜브와 파일·합성 BGM을 틀면 주포·적 전차포·미사일 발사·폭발은 포성 버스에서 평소의 100%로 내고 큰 피크를 제한한다. 카쉬탄을 포함한 다른 효과음은 20%로 낸다. 음악은 설정한 크기로 이어서 재생한다. [전투 효과음의 음량](../design/BATTLE-CANON.md#전투-효과음과-불길)을 따른다.
+- **크기.** 주포 발사음과 폭발음은 최대 크기로 내고, 다른 효과음은 압축기 뒤에서 30%로 낸다. 음악을 틀거나 멈춰도 바뀌지 않는다. [전투 효과음의 음량](../design/BATTLE-CANON.md#전투-효과음과-불길)을 따른다.
 - **음량 설정.** 전투는 TAB 명령의 가운데 `소리`, 탐색은 장소 이름을 눌러 연 목록의 `소리`에 있다. 터치는 기존 명령 단추 또는 장소 이름을 쓴다. 음악과 효과음은 따로 조절하고 끈다. 음악 음량은 유튜브와 파일·합성 BGM에 함께 적용한다. 탐색의 환경음과 단추 소리는 효과음 설정을 따른다. 시험실과 같은 `lq-game-mode-sound`에 네 값을 저장한다.
 - **iPhone.** Safari에서 웹 영상의 재생 크기는 기기 음량을 따른다. 게임 안의 음악 음소거와 파일·합성 BGM의 음량은 게임 설정으로 조절한다. [Apple의 Safari 음량 안내](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/Using_HTML5_Audio_Video/Device-SpecificConsiderations/Device-SpecificConsiderations.html#//apple_ref/doc/uid/TP40009523-CH5-SW10)
 - **겹침.** 유튜브 플레이어와 패널의 로파이 BGM은 한쪽을 켜면 다른 쪽을 멈춘다. 탭을 숨기면 유튜브 플레이어가 멈춘다.

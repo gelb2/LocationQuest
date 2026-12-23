@@ -223,7 +223,7 @@
           "m4a": "sfx/MissileLaunch_v4.m4a"
         }
       ],
-      "gain": 0.73,
+      "gain": 0.42,
       "priority": 2,
       "maxVoices": 3,
       "loop": null
@@ -786,7 +786,7 @@
           "m4a": "sfx/KashtanFire_start_v4.m4a"
         }
       ],
-      "gain": 0.55,
+      "gain": 0.32,
       "priority": 4,
       "maxVoices": 2,
       "loop": null
@@ -799,7 +799,7 @@
           "m4a": "sfx/KashtanFire_loop.m4a"
         }
       ],
-      "gain": 0.55,
+      "gain": 0.32,
       "priority": 4,
       "maxVoices": 1,
       "loop": {
@@ -827,7 +827,7 @@
           "m4a": "sfx/KashtanFire_end_v4.m4a"
         }
       ],
-      "gain": 0.55,
+      "gain": 0.32,
       "priority": 4,
       "maxVoices": 2,
       "loop": null
@@ -852,7 +852,7 @@
           "m4a": "sfx/CramFire_start_v4.m4a"
         }
       ],
-      "gain": 0.55,
+      "gain": 0.36,
       "priority": 4,
       "maxVoices": 2,
       "loop": null
@@ -865,7 +865,7 @@
           "m4a": "sfx/CramFire_loop.m4a"
         }
       ],
-      "gain": 0.55,
+      "gain": 0.36,
       "priority": 4,
       "maxVoices": 1,
       "loop": {
@@ -893,7 +893,7 @@
           "m4a": "sfx/CramFire_end_v4.m4a"
         }
       ],
-      "gain": 0.55,
+      "gain": 0.36,
       "priority": 4,
       "maxVoices": 2,
       "loop": null
@@ -918,7 +918,7 @@
           "m4a": "sfx/HmgShot_v4.m4a"
         }
       ],
-      "gain": 0.7,
+      "gain": 0.24,
       "priority": 3,
       "maxVoices": 5,
       "loop": null

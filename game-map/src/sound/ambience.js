@@ -7,7 +7,7 @@ import { mixChanges, soundLevel } from '../../../game-mode/src/audio/mix.js';
 const setting = 'lq-sound';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const times = { 아침: 'dawn', 한낮: 'day', 노을: 'dusk', 밤: 'night' };
-let context, outlet, effects, underMusic = false, synth, ready, playing, timer, connecting;
+let context, outlet, effects, synth, ready, playing, timer, connecting;
 mixChanges.addEventListener('change', () => effects?.gain.setTargetAtTime(soundLevel('sfx'), context.currentTime, .05));
 
 const soundOn = () => {
@@ -23,7 +23,7 @@ addEventListener('lq:mode-sound', ({ detail: { next, seconds } }) => {
     const now = context.currentTime, gain = outlet.gain;
     gain.cancelScheduledValues(now);
     gain.setValueAtTime(gain.value, now);
-    gain.linearRampToValueAtTime(battle ? 0 : underMusic ? .2 : 1, now + seconds);
+    gain.linearRampToValueAtTime(battle ? 0 : 1, now + seconds);
   }
   if (!battle) wake();
   else setTimeout(update, seconds * 1000);
@@ -52,7 +52,7 @@ function prepare() {
   if (outlet) { update(); return; }
   connecting ??= load().then(() => new Promise(resolve => setTimeout(resolve, 0))).then(() => {
     outlet = context.createGain();
-    outlet.gain.value = battle ? 0 : underMusic ? .2 : 1;
+    outlet.gain.value = battle ? 0 : 1;
     outlet.connect(effects);
     update();
   }).catch(() => {}).finally(() => { connecting = undefined; });
@@ -67,9 +67,6 @@ function shown() {
     region: document.querySelector('.stage-title select')?.value ?? new URLSearchParams(location.search).get('region') ?? 'gyeongan',
   };
 }
-
-// 음악 플레이어가 곡을 트는 동안 배경 소리를 14dB 낮춘다(게임 효과음도 같다, game-mode/src/audio/index.js).
-addEventListener('lq:music-playing', ({ detail }) => { underMusic = detail; outlet?.gain.setTargetAtTime(battle ? 0 : detail ? .2 : 1, context.currentTime, .15); });
 
 function update() {
   const now = shown(), wanted = !battle && !document.body.hasAttribute('data-boot') && soundOn() && outlet && !calm.matches && !document.hidden && now.open && now.time;

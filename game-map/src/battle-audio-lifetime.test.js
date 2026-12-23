@@ -49,10 +49,11 @@ async function setup(t) {
   const ctx = Object.assign(new EventTarget(), {
     currentTime: 0, state: 'running', createBufferSource: node, createGain: node, createBiquadFilter: node,
     createWaveShaper: node, destination: node(),
+    createDynamicsCompressor: () => Object.assign(node(), Object.fromEntries(['threshold', 'knee', 'ratio', 'attack', 'release'].map(key => [key, {}]))),
     suspend() { this.state = 'suspended'; }, resume() { this.state = 'running'; },
   });
   Object.assign(audio, {
-    ctx, master: node(), outlet: node(), blast: { outlet: node(), input: node() }, crack: node(),
+    ctx, master: node(), outlet: node(), blast: { outlet: node(), input: node() }, mainGunOutlet: node(),
     blastToEffects: node(), musicBus: node(),
   });
   Object.assign(audio.lib, {
@@ -272,13 +273,12 @@ test('탐색과 전투를 열 번 오가도 재생하던 음악과 음량은 유
     audio.playJetPass(pass, 3, null);
     tick(145);
     assert.equal(active().length, 6);
-    assert.equal(audio.outlet.gain.value, .2);
-    assert.equal(audio.blast.outlet.gain.value, 1);
+    assert.equal(audio.outlet.gain.value, .3);
+    assert.equal(audio.mainGunOutlet.gain.value, .94);
     const before = ctx.currentTime;
     audio.fadeMode(false, 1.05);
     assert.equal(audio.outlet.gain.until, ctx.currentTime + 1.05);
-    assert.equal(audio.blast.outlet.gain.until, ctx.currentTime + 1.05);
-    assert.equal(audio.crack.gain.until, ctx.currentTime + 1.05);
+    assert.equal(audio.mainGunOutlet.gain.until, ctx.currentTime + 1.05);
     tick(1049);
     assert.equal(releases(), i);
     tick(1);
@@ -378,9 +378,8 @@ test('음량이 줄어드는 중에 전투로 바로 돌아와도 이전 종료 
   tick(2000);
   assert.equal(active().length, 3);
   assert.equal(timers.size, 0);
-  assert.equal(audio.outlet.gain.value, 1);
-  assert.equal(audio.blast.outlet.gain.value, 0);
-  assert.equal(audio.crack.gain.value, .75);
+  assert.equal(audio.outlet.gain.value, .3);
+  assert.equal(audio.mainGunOutlet.gain.value, .94);
 });
 
 test('전환 도중 화면을 숨기면 남은 예약과 효과음만 즉시 정리한다', async t => {
@@ -401,7 +400,6 @@ test('전환 도중 화면을 숨기면 남은 예약과 효과음만 즉시 정
   assert.equal(ctx.state, 'running');
   assert.deepEqual(played, ['CramFire_start']);
   assert.deepEqual(active(), [music]);
-  assert.equal(audio.underMusic, true);
 });
 
 test('일반 재생 때는 기체가 사라진 뒤 250ms에 접근음을 멈추고 350ms에 연사 끝소리를 낸다', async t => {
@@ -472,20 +470,18 @@ test('화면을 숨길 때 이미 페이드 중인 접근음과 연사음, 시�
   assert.equal(music.stopped, 0);
 });
 
-test('공용 음악이 재생 중일 때와 멈췄을 때의 전투 효과음 비율을 복귀 뒤에도 유지한다', async t => {
+test('음악을 틀거나 멈춰도 전투 효과음의 크기가 그대로다', async t => {
   const { audio, window, tick, hidden } = await setup(t);
   const playing = detail => window.dispatchEvent(new CustomEvent('lq:music-playing', { detail }));
-  const levels = () => [audio.outlet.gain.value, audio.blast.outlet.gain.value, audio.blastToEffects.gain.value];
-  playing(true);
-  assert.deepEqual(levels(), [.2, 1, 0]);
+  const levels = () => [audio.outlet.gain.value, audio.mainGunOutlet.gain.value];
+  audio._applyMix();
+  for (const on of [true, false, true]) { playing(on); assert.deepEqual(levels(), [.3, .94]); }
   audio.fadeMode(false, .3);
   tick(300);
-  assert.deepEqual(levels(), [0, 0, 0]);
+  assert.deepEqual(levels(), [0, 0]);
   hidden(true); hidden(false);
   audio.fadeMode(true, .3);
-  assert.deepEqual(levels(), [.2, 1, 0]);
-  playing(false);
-  assert.deepEqual(levels(), [1, 0, 1]);
+  assert.deepEqual(levels(), [.3, .94]);
   assert.equal(audio.mix.music, .8);
   assert.equal(audio.mix.sfx, 1);
 });

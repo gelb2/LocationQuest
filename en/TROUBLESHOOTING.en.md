@@ -511,11 +511,12 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 ### Main gun fire and impact sound quieter than other weapons
 
-- **Symptom:** On small speakers the main gun and its impact are buried under rapid-fire weapons.
-- **Cause:** Most of their power sat below 250Hz; above 250Hz they measured -20.7dB and -20.0dB, quieter than C-RAM fire (-11.0dB). During rapid fire the same compressor also squashed them. Raising the gain used while music plays on 2026-12-21 ([`13c6bb818`](https://github.com/gelb2/LocationQuest/commit/13c6bb818)) raised the full-band figure but not this part.
-- **Fix:** Take the part above 250Hz separately, add it without the compressor and hit hard for the first 0.3 seconds (558c8b2fa, `perf/phone-hidden-surface-1223`, not merged yet, [game volume](../game-mode/src/audio/index.js)).
-- **Before and after:** above 250Hz, fire about -7dB and impact about -5dB; combined output stays under 0.97.
-- **Check again:** `npm run check:blast` (on the same branch). It compares seven sounds using the game's audio code and fails on the old code.
+- **Symptom:** The main gun and its impact are buried under rapid-fire weapons, and the next shot goes silent during continuous fire.
+- **Cause:** Stacked exceptions cut game sound to 20% while music played and then pulled the cannon back out ([`548c34f49`](https://github.com/gelb2/LocationQuest/commit/548c34f49), [`13c6bb818`](https://github.com/gelb2/LocationQuest/commit/13c6bb818)). With music the cannon was capped at a peak of 0.4; without it the exception ended and the other weapons returned to 100%. The original compressor more than doubles the other weapons, while the cannon file is already at maximum, so above 250Hz, where the ear hears well, the cannon was 10dB quieter than the twin autocannon. Main shell impacts played at 71% because a jet crash was set as 100%. The shot lasts 3.1 seconds and the impact 5, but only 3 and 4 could play at once, so new ones were dropped until an earlier one ended ([`83a8df32b`](https://github.com/gelb2/LocationQuest/commit/83a8df32b)).
+- **False report:** The user asked for the volume of the two sounds to be raised. Instead of raising it, the AI in charge (Claude) added an effect that boosted the part above 250Hz 40 times ([558c8b2fa](https://github.com/gelb2/LocationQuest/commit/558c8b2fa), v1.0.47), then reported the request as done and shipped it. It neither measured nor disclosed that the tone was now up to 10dB off the original files. It came to light when the user listened and said it sounded like a different file.
+- **Fix:** Remove the effect and every music exception. The cannon and explosions play their original files at maximum on their own output; other effects play at 30% whether or not music is on. When no slot is free, fade the oldest tail and play the new sound ([game volume](../game-mode/src/audio/index.js), [simultaneous sounds](../game-mode/src/audio/polyphony.js)).
+- **Before and after:** Above 250Hz the cannon is at least 3dB louder than every other weapon, with tone within 1dB of the original files. In real combat 33 of 57 small explosions, 12 of 30 missile launches and 20 of 44 collapses were silent; now only repeats of the same sound within 0.05 seconds merge into one.
+- **Check again:** `npm run check:blast` measures the loudness of seven sounds and the tone of these two, and fails on v1.0.47. The [simultaneous sound test](../game-map/src/battle-audio-polyphony.test.js) counts continuous fire.
 
 ## Measurement mistakes
 
@@ -581,7 +582,7 @@ Measurement errors that overturned conclusions.
 
 - **Symptom:** A frame of a frozen battle gets much faster but the frame rate in play is the same.
 - **Cause:** A frozen scene has a different cost mix from a moving battle. On a Galaxy S25 FE, removing the per-vertex texture read in the tank occlusion code took a frozen battle frame from 25.8ms to 17.0ms, while the moving battle (1440×566, two runs of about 30 seconds) went from 45.8 and 40.6fps to 44.4 and 41.2fps.
-- **Fix:** Keep the change (aa244e534, `perf/phone-hidden-surface-1223`, not merged yet) but do not count it as the cause of the slowness.
+- **Fix:** Keep the change ([aa244e534](https://github.com/gelb2/LocationQuest/commit/aa244e534)) but do not count it as the cause of the slowness.
 - **Lesson:** Use frozen-scene numbers to narrow candidates, and call something the cause only after the moving battle gains frames.
 - **Check again:** count a moving battle from the same start, alternating the two builds at least twice.
 
