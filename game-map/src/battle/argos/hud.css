@@ -27,7 +27,6 @@
 #battle-log > div > div:nth-last-child(n+6) { opacity: .93; }
 #battle-log > div > div:nth-last-child(n+12) { opacity: .88; }
 #battle-log > div > div:nth-last-child(n+16) { opacity: .82; }
-#battle-log .argos-cursor { animation: argos-cursor 1s step-end infinite; }
 @keyframes argos-cursor { 50% { opacity: 0; } }
 
 #battle-ticker {
@@ -62,7 +61,7 @@
   background: repeating-linear-gradient(97deg, #dfead9 0 2px, #6d897b 3px, transparent 5px 8px);
 }
 @media (prefers-reduced-motion: reduce) {
-  #battle-ticker[data-effect=glitch] > :last-child, #battle-log .argos-cursor { animation: none; }
+  #battle-ticker[data-effect=glitch] > :last-child, #argos-talk[data-cursor] p > span:first-of-type::after { animation: none; }
 }
 body[data-battle][data-device=phone] #battle-log { font-size: 10px; }
 body[data-battle][data-device=phone] #battle-ticker { font-size: 11px; }
@@ -216,6 +215,8 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::a
 #argos-talk p { margin: 2px 0 0; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 #argos-talk b { margin-right: 8px; font-size: .74em; font-weight: 800; letter-spacing: .03em; color: var(--name); }
 #argos-talk b:empty { display: none; }
+.talk-title:has(span:empty) { display: none; }
+#argos-talk[data-cursor] p > span:first-of-type::after { content: '_'; animation: argos-cursor 1s step-end infinite; }
 .talk-rest { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   #argos-talk[data-beat='0'] .talk-paper { animation: talk-pop-a 220ms cubic-bezier(.3, 1.7, .5, 1); }

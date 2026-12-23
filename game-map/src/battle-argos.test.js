@@ -14,10 +14,17 @@ import { argosCopy } from './battle/copy/argos.js';
 const copy = argosCopy(), { radio, combat, visits, replies: nameReplies } = copy;
 const [washington, toronto] = ['NEWS_INTRO_WASHINGTON', 'NEWS_CBC_NORTH_AMERICA'].map(id => radio[id]);
 const lay = lines => layTalk(lines, copy.who);
+const oneBubble = lines => lines.filter(line => !line.startsWith('[')).map(line => line.replace(/^>/, '').trim()).join('\n');
+// 첫 뉴스들이 끼어들지 않게 이미 들은 것으로 둔다.
+function quiet() {
+  const { storage } = fixture();
+  storage.setItem('lq:argos', JSON.stringify({ version: 1, heard: ['NEWS_INTRO_WASHINGTON', 'NEWS_CBC_NORTH_AMERICA', 'NEWS_UN_HAWAII_SUMMIT'] }));
+  return fixture({ storage });
+}
 const euljiro = 'euljiro_3ga', hongdae = 'hongdae_daeheung', sillim = 'sillim_dong', park = 'han_river_park';
 const chapters = argos => [...argos.state.chapters].sort((a, b) => a - b);
 function fixture(options = {}) {
-  const lines = [], told = [], transmissions = [], effects = [], reboots = [];
+  const lines = [], told = [], transmissions = [], effects = [], reboots = [], bubbles = [], pages = [], typed = [];
   const data = new Map();
   const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
   let time = -20;
@@ -25,11 +32,13 @@ function fixture(options = {}) {
     // 왼쪽 로그와 말풍선 기록을 나온 차례대로 모은다. 왼쪽 로그에 찍힌 줄은 lines 다.
     record(kind, text) { if (kind === 'log') told.push(...text.split('\n')); },
     logOpen() {}, logLine() { lines.push(''); }, logText(text) { lines[lines.length - 1] = text; }, logClose() {},
+    talkOpen(title, line, index) { pages.push({ title, line, index }); if (index >= 0) bubbles.push(line.text); }, talkText(chars) { typed.push(chars); },
     radioOpen(channel) { transmissions.push([time, channel]); }, radioText(text, effect) { if (effect) effects.push([time, text, effect]); }, radioClose() {},
   };
   const argos = createArgos({ storage, random: () => 0, view, reboot: count => reboots.push(count), ...options });
   return {
-    argos, view, storage, lines, told, transmissions, effects, reboots,
+    argos, view, storage, lines, told, transmissions, effects, reboots, bubbles, pages, typed,
+    answered: () => bubbles.map(text => '> ' + text).filter(line => nameReplies.includes(line)),
     until(end) { for (time += 20; time <= end; time += 20) argos.step(time); time -= 20; },
     place(id, phase = 'scanned') { argos.place({ id, tier: places.get(id).tier, phase }); },
   };
@@ -81,9 +90,9 @@ test('시작 기록, 정차 시간에 맞춘 장소 기록, 보류한 전투 기
   const f = fixture(), { argos, lines, told } = f, opening = ['> GIS', '> SEED', '> SUBJECT', '> AFFILIATION'];
   argos.start(opening);
   f.until(980);
-  assert.deepEqual(lines, []);
+  assert.deepEqual(f.bubbles, []);
   f.until(1400);
-  assert.deepEqual(lines, opening);
+  assert.deepEqual(f.bubbles, [oneBubble(opening)]);
   f.place(euljiro, 'enter');
   f.until(1420);
   argos.fieldLog('> COMBAT');
@@ -92,18 +101,18 @@ test('시작 기록, 정차 시간에 맞춘 장소 기록, 보류한 전투 기
   f.until(5920);
   const original = lay(copy.places[euljiro]).log;
   assert.deepEqual(told.slice(4, 4 + original.length), original);
-  assert.deepEqual(lines, opening);
+  assert.deepEqual(lines, []);
   f.until(6600);
-  assert.deepEqual(lines, [...opening, '> COMBAT']);
+  assert.deepEqual(lines, ['> COMBAT']);
   argos.travel(1);
   f.until(15000);
   assert.ok(!told.some(line => /^\[무작위 기록/.test(line)));
-  f.until(80000);
+  f.until(160000);
   assert.equal(told.filter(line => /^\[무작위 기록/.test(line)).length, 1);
   assert.equal(lines.filter(line => line === '> COMBAT').length, 1);
   f.place(euljiro, 'leave');
   f.place(euljiro, 'enter');
-  f.until(90000);
+  f.until(170000);
   assert.equal(told.filter(line => line === original[0]).length, 2);
 });
 
@@ -143,7 +152,8 @@ test('뉴스 발생 시각, 550ms 깨짐, CBC 뒤 끼어들기', () => {
   assert.deepEqual(f.transmissions.map(([at]) => at), [8000, 45000, 95000]);
   assert.deepEqual(f.effects.map(([, text, effect]) => [text, effect]), [[washington.glitch, 'glitch']]);
   const cbc = toronto;
-  assert.ok(f.lines.includes(cbc.interrupt.at(-1)));
+  assert.ok(f.bubbles.includes(oneBubble(cbc.interrupt)));
+  assert.deepEqual(f.lines, []);
   assert.equal(f.argos.state.heard.size, 2);
   f.until(110000);
   assert.equal(f.argos.state.heard.size, 3);
@@ -166,9 +176,10 @@ test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 �
   argos.loop(2);
   f.until(300000);
   assert.equal(argos.state.nameCalls, 5);
-  assert.deepEqual(f.lines.filter(line => nameReplies.includes(line)), nameReplies.slice(0, 5));
-  const intercept = f.lines.indexOf(radio.STAGE_2.log);
-  assert.ok(intercept >= 0 && nameReplies.includes(f.lines[intercept + 1]));
+  assert.deepEqual(f.answered(), nameReplies.slice(0, 5));
+  const intercept = f.bubbles.indexOf(oneBubble([radio.STAGE_2.log]));
+  assert.ok(intercept >= 0 && nameReplies.includes('> ' + f.bubbles[intercept + 1]));
+  assert.ok(f.lines.every(line => !line.includes('감청') && !line.includes(nameReplies[0])));
 });
 
 test('다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한다', () => {
@@ -177,12 +188,12 @@ test('다음 전투에서 여섯째 답을 이어 쓰고 이후에도 반복한�
   const f = fixture({ storage: prior.storage });
   f.until(24000);
   assert.equal(readArgos(prior.storage).nameCalls, 6);
-  assert.equal(f.lines.filter(line => line === nameReplies[5]).length, 1);
+  assert.equal(f.answered().filter(line => line === nameReplies[5]).length, 1);
   const next = fixture({ storage: prior.storage });
   next.argos.district('도봉구');
   next.until(45000);
   assert.equal(readArgos(prior.storage).nameCalls, 7);
-  assert.equal(next.lines.filter(line => line === nameReplies[5]).length, 1);
+  assert.equal(next.answered().filter(line => line === nameReplies[5]).length, 1);
   assert.equal(readArgos(prior.storage, true).nameCalls, 0);
 });
 
@@ -211,7 +222,7 @@ test('다섯 번 모두 대답한 뒤 이어서와 복구는 조용하고 처음
   first.argos.read(3, 127);
   first.until(300000);
   first.book.flush();
-  assert.deepEqual(first.lines.filter(line => nameReplies.includes(line)), nameReplies.slice(0, 5));
+  assert.deepEqual(first.answered(), nameReplies.slice(0, 5));
   const previous = first.book.latest('news');
   for (const fresh of [false, undefined]) {
     const resumed = operation(storage, fresh);
@@ -228,7 +239,7 @@ test('다섯 번 모두 대답한 뒤 이어서와 복구는 조용하고 처음
   assert.deepEqual(restarted.book.latest('news'), previous);
   restarted.until(120000);
   restarted.book.flush();
-  const replies = restarted.lines.filter(line => nameReplies.includes(line));
+  const replies = restarted.answered();
   assert.ok(replies.length >= 2);
   assert.ok(replies.every(line => line === nameReplies[5]));
   assert.equal(readArgos(storage).nameCalls, 5 + replies.length);
@@ -554,8 +565,6 @@ test('이전 기록에서 이미 열린 장과 읽던 위치를 보존한다', (
 test('을지로 첫 스캔과 두 복귀의 원문, 장 해제와 경로의 출력 순서를 재생한다', () => {
   let roll = 0;
   const f = fixture({ random: () => (++roll % 10) / 10 }), { argos } = f;
-  const snapshots = [], logText = f.view.logText;
-  f.view.logText = text => { snapshots.push(text); logText(text); };
   const stops = ['을지로3가', '삼청동', '신림동'];
   const route = '> 경로 선택: 을지로3가 → 삼청동 → 신림동 (21.4km)';
   argos.routeSelected({ stops, km: 21.43 });
@@ -578,7 +587,7 @@ test('을지로 첫 스캔과 두 복귀의 원문, 장 해제와 경로의 출�
   const second = f.told.indexOf(visits[0][0]);
   const unlocked = ['09', '10', '에필로그'].map(number => '> 기록 해제: 제로데이 // ' + number);
   const back = [...lay(visits[0]).log, ...unlocked, route];
-  assert.deepEqual(f.told.slice(second, second + back.length), back);
+  assert.deepEqual(f.told.slice(second).filter(line => !nameReplies.includes(line)).slice(0, back.length), back);
   assert.deepEqual(chapters(argos).slice(-3), [9, 10, 11]);
   assert.equal(f.told.filter(line => line === visits[0][0]).length, 1);
   f.place(euljiro, 'leave');
@@ -587,13 +596,14 @@ test('을지로 첫 스캔과 두 복귀의 원문, 장 해제와 경로의 출�
   assert.deepEqual(f.reboots, [1, 2]);
   f.place(euljiro, 'enter');
   argos.routeSelected({ stops, km: 21.43 });
-  const typingStart = snapshots.length;
-  f.until(76000);
+  const typingStart = f.typed.length;
+  f.until(600000);
   const thirdLines = visits[1];
   const third = f.told.indexOf(thirdLines[0]);
   assert.deepEqual(f.told.slice(third, third + 6), [...thirdLines, route]);
-  const typed = snapshots.slice(typingStart);
-  assert.ok(typed.some((text, i) => text.length > 3 && typed[i + 1] === text.slice(0, -1) && typed[i + 2] === text));
+  assert.ok(f.bubbles.includes(oneBubble(thirdLines)));
+  const typed = f.typed.slice(typingStart);
+  assert.ok(typed.some((chars, i) => chars > 3 && typed[i + 1] === chars - 1 && typed[i + 2] === chars));
   assert.ok(!f.told.some(line => line.startsWith('[3회차')));
 });
 
@@ -617,25 +627,25 @@ test('을지로 기록과 자동 경로 줄의 마지막 글자를 쓴 뒤 각�
   assert.deepEqual(seen, ['을지로', 7]);
 });
 
-test('4회차부터 회차 번호와 커서를 표시하고 다음 경로 블록에서 커서를 끝낸다', () => {
+test('4회차부터 회차 번호를 적은 한 장을 띄우고 마지막 밑줄은 커서가 된다', () => {
   const storage = { getItem: () => JSON.stringify({ version: 1, heard: ['NEWS_INTRO_WASHINGTON', 'STAGE_3'] }) };
-  const f = fixture({ storage }), states = [];
-  f.view.logOpen = () => states.push('open');
-  f.view.logClose = blink => states.push(Boolean(blink));
+  const f = fixture({ storage });
   f.argos.loop(3);
   f.place(euljiro, 'enter');
   f.until(5800);
-  assert.deepEqual(f.lines.slice(0, 3), visits[2].map(line => line.replace('{ROUND}', '04')));
-  assert.equal(states.at(-1), true);
+  const [page] = f.pages;
+  assert.equal(page.index, 0);
+  assert.equal(page.line.cursor, true);
+  assert.equal(page.line.text, oneBubble(visits[2].map(line => line.replace('{ROUND}', '04'))));
+  assert.deepEqual(f.lines, []);
   f.argos.routeSelected({ stops: ['을지로3가', '신림동'], km: 10 });
-  f.until(6700);
-  assert.deepEqual(states.slice(-3), [true, 'open', false]);
+  f.until(12000);
+  assert.deepEqual(f.lines, ['> 경로 선택: 을지로3가 → 신림동 (10.0km)']);
   f.place(euljiro, 'leave');
   f.argos.loop(4);
   f.place(euljiro, 'enter');
-  f.until(13000);
-  assert.ok(f.lines.includes('> [재진입 #05]'));
-  assert.equal(states.at(-1), true);
+  f.until(40000);
+  assert.ok(f.bubbles.some(text => text.startsWith('[재진입 #05]')));
 });
 
 test('한강과 다리별 기록은 전투 중 한 번씩 표시한다', () => {
@@ -688,7 +698,7 @@ test('법정동에 속한 구와 시작 좌표를 현재 지도 틀에서 찾는
 });
 
 test('장소 기록은 채팅과 AI가 한 일까지 왼쪽 로그 대신 말풍선에 차례대로 끝까지 읽을 시간만큼 뜬다', () => {
-  const f = fixture(), book = journal(f.storage), opened = [], at = [];
+  const f = quiet(), book = journal(f.storage), opened = [], at = [];
   let closed = 0, now = 0;
   f.view.record = book.append;
   f.view.talkClose = () => closed++;
@@ -700,13 +710,15 @@ test('장소 기록은 채팅과 AI가 한 일까지 왼쪽 로그 대신 말풍
   const [[, notice, first], ...rest] = opened;
   assert.equal(notice.text, '사용자 과거 대화내역 재수신');
   assert.equal(first, -1);
-  assert.deepEqual(rest, pages.map(({ title, line }, i) => [title, line, i, pages.length]));
+  assert.deepEqual(rest.slice(0, pages.length), pages.map(({ title, line }, i) => [title, line, i, pages.length]));
+  // 스캔으로 열린 장은 장소 기록 뒤의 한 장이다.
+  assert.deepEqual(rest.slice(pages.length).map(([, line]) => line.text), ['기록 해제: 제로데이 // 02']);
   assert.deepEqual(pages.filter(page => page.title === talk.title).map(page => page.line), talk.lines);
   // 한 장도 빠뜨리지 않고 원문 차례를 지킨다.
   const flat = copy.places[euljiro].slice(1).flatMap(line => typeof line === 'string' ? [line.replace(/^>/, '').trim()] : line.lines.map(([, text]) => text));
   assert.deepEqual(pages.flatMap(({ line }) => line.text.split('\n')), flat);
-  assert.equal(closed, 1);
-  for (let i = 1; i < rest.length; i++) {
+  assert.equal(closed, 2);
+  for (let i = 1; i < pages.length; i++) {
     const { typing, hold } = talkTime(pages[i - 1].line.text);
     assert.ok(hold >= 1500 && at[i + 1] - at[i] >= typing + hold, String(i));
   }
@@ -735,7 +747,7 @@ test('네 언어의 장소·이동 기록은 빈 장 없이 원문을 모두 말
 });
 
 test('기록 화면이나 큰 지도를 연 동안 말풍선은 읽던 장에서 기다린다', () => {
-  const f = fixture(), opened = [], total = layPages(copy.places[hongdae], copy.who).length;
+  const f = quiet(), opened = [], total = layPages(copy.places[hongdae], copy.who).length;
   f.view.talkOpen = (...page) => opened.push(page[2]);
   f.place(hongdae);
   let now = 0;
@@ -743,7 +755,7 @@ test('기록 화면이나 큰 지도를 연 동안 말풍선은 읽던 장에서
   for (const until = now + 30000; now < until;) f.argos.step(now += 20, true);
   assert.equal(opened.length, 1);
   for (const until = now + 70000; now < until;) f.argos.step(now += 20);
-  assert.equal(opened.length, total + 1);
+  assert.equal(opened.length, total + 2);
 });
 
 test('예전에 저장한 기록도 뉴스, 전투 무전, 작전 로그, 대화로 나누어 읽는다', () => {
@@ -779,4 +791,36 @@ test('2단계 해설은 지나가며 기록한 곳을 더해 셋째 장소에서
   f.until(240000);
   assert.equal(heard(), 1);
   assert.equal(argos.state.scanned.size, 3);
+});
+
+test('무전에 답하는 장은 읽던 장 다음에 끼어들고, 밀린 장소 기록은 이어서 모두 나온다', () => {
+  const f = fixture();
+  f.place(euljiro);
+  f.until(200000);
+  const place = layPages(copy.places[euljiro], copy.who).map(page => page.line.text);
+  const [first] = f.answered(), at = f.bubbles.indexOf(first.slice(2));
+  assert.ok(at > 0 && at < f.bubbles.length - 1);
+  assert.deepEqual(f.bubbles.filter(text => place.includes(text)), place);
+  // 끼어든 뒤에 전파 아이콘과 재수신 말을 다시 띄우지 않는다.
+  assert.equal(f.pages.filter(page => page.index < 0).length, 1);
+  assert.equal(f.argos.state.repliesDue, 0);
+});
+
+test('시작에 몰리는 기록은 주행 줄만 왼쪽에 남고 나머지는 빠짐없이 말풍선에 나온다', () => {
+  const f = fixture(), { argos } = f, start = argosCopy().lines.start;
+  const route = ['> 출발점 설정: 을지로3가', '> 경로 선택: 을지로3가 → 신림동 (11.0km)'];
+  argos.deploy(route, true);
+  argos.start(start);
+  f.place(euljiro, 'enter');
+  argos.hostileUnit('KOR', 'K21');
+  argos.fieldLog('> 교량 통과: 성산대교', true);
+  f.until(400000);
+  assert.deepEqual(f.lines.slice(0, 2), route);
+  assert.deepEqual(f.lines.slice(2).sort(), ['> 교량 통과: 성산대교', '> 적 유닛 [한국 / K21 장갑차] -> 격파']);
+  const shown = f.bubbles.join('\n');
+  for (const lines of [start, toronto.interrupt, copy.places[euljiro]]) {
+    for (const line of lines) if (typeof line === 'string' && !line.startsWith('[') && line !== '>') assert.ok(shown.includes(line.replace(/^>/, '').trim()), line);
+  }
+  assert.ok(f.bubbles.includes(oneBubble(start)) && f.bubbles.includes(oneBubble(toronto.interrupt)));
+  assert.ok(f.answered().length >= 2);
 });
