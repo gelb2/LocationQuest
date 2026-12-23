@@ -67,7 +67,9 @@ export function liftDecks(tiles, { height, lasting, whole, links, roofs, banks =
     return { tile, index, rows, name: strip.name ?? strip.kind };
   })), joins = [], reached = new Set(), work = [];
   const decks = [...lifted].flatMap(([id, rise]) => official.get(id).map(({ deck }) => ({ deck, rise, slack: dug.has(id) ? 3.2 : 1.7, top: dug.has(id) ? deck.y + rise : Infinity })));
-  for (const strip of strips) for (const { p, y } of strip.rows) for (const { deck, rise, slack, top } of decks) {
+  for (const strip of strips) for (const [at, { p, y }] of strip.rows.entries()) for (const { deck, rise, slack, top } of decks) {
+    // 땅에 내려앉은 고가 끝이 상판 가장자리에 걸친 것은 이어진 것이 아니다. 올리면 이어진 차도와 턱이 생긴다.
+    if (top < Infinity && (at === 0 || at === strip.rows.length - 1) && y - height(p) < 1.2 && edgeDistance(deck, ...p) < 4) continue;
     if (p[0] < deck.box[0] || p[0] > deck.box[2] || p[1] < deck.box[1] || p[1] > deck.box[3] || Math.abs(y - deck.y) > slack) continue;
     if (!containsPoint(deck, p) && edgeDistance(deck, ...p) > 4) continue;
     joins.push({ p, rise, top });
