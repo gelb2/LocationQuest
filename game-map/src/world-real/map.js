@@ -681,8 +681,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       eye.position.copy(target).add(new THREE.Vector3(reach * x, above, reach * z));
       return { eye, target };
     }
-    function warmBattle(start) {
+    function warmBattle(start, onCount) {
       return battleLoading ??= (async () => {
+        // 첫 화면에서 준비하지 않은 전투는 로딩 막 뒤에서 만들므로 로딩의 작업 몫을 쓴다.
+        const later = !tiles.battleReady, loading = startingBattle;
+        if (later) startingBattle = true;
+        try {
         const session = await makeBattle(start);
         let output;
         try {
@@ -701,8 +705,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
             finally { primingBattle = false; }
           } else await firstFrame(renderer, world, session.camera, output);
           await session.prepareGpu();
-          if (!flyover) {
-            await whileLoading(progress => session.prepareEntry(progress), signal);
+          if (!flyover || later) {
+            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); onCount?.(key, count); }), signal);
             await waitForUploads(renderer.getContext(), signal);
           }
           session.opened(false);
@@ -712,6 +716,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           session.destroy();
           throw error;
         } finally { output?.dispose(); }
+        } finally { startingBattle = loading; }
       })().catch(error => { battleLoading = undefined; throw error; });
     }
     let entryLoading, entryAssets;
@@ -804,7 +809,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         return renderer.domElement;
       },
       get battleReady() { return Boolean(prepared); },
-      /** 전투를 고른 뒤에 새 페이지에서 준비하는 지도. */
+      /** 첫 화면에서 전투를 준비하지 않는 지도. */
       get battleApart() { return Boolean(tiles) && !tiles.battleReady; },
       suspend(on) { suspended = on; dirty = true; },
       get flyingOver() { return Boolean(flyover); },
@@ -863,14 +868,15 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           dirty = true;
         } finally { suspended = false; }
       },
-      async stageBattle(center, progress, operation) {
+      async stageBattle(center, progress, operation, cover) {
         const start = operation ? operationStart(operation, tiles.index, tiles.region) : battleSite(center);
         const pose = flyover ? undefined : cameras.state;
         let focus, end;
         if (flyover) {
           const [x, z] = start.at;
           focus = lockedFlight = new THREE.Vector3(x, 0, z);
-          if (!prepared) await warmBattle(start);
+          if (!prepared) await warmBattle(start, cover?.count);
+          cover?.close();
           await beforeDescent(focus, true);
           focus.y = ground(x, z);
           end = { position: focus.clone().add(new THREE.Vector3(-160 * Math.sin(start.yaw), 150, -160 * Math.cos(start.yaw))), fov: 48 };
@@ -879,7 +885,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await world.prepareBattle(start.at, progress);
         }
         progress(.66);
-        if (!prepared) await warmBattle(start);
+        if (!prepared) await warmBattle(start, cover?.count);
         prepared.position(start, pose);
         if (operation) prepared.deploy(operation);
         if (focus) {
