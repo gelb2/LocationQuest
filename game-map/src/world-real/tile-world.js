@@ -491,7 +491,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (viaducts) withViaducts(data, viaducts);
       data.tunnels = true;
       data.tunnelPaving = bridgeFiles.loadTunnelPaving(tile.id);
-      withTunnels(data, data.tunnelPaving);
+      data.tunnelRecords = bridgeFiles.loadTunnelRecords(tile.id);
+      withTunnels(data, data.tunnelPaving, data.tunnelRecords);
       data.settledBridges = bridgeFiles.loadBridges(tile.id);
       withBridges(data, data.settledBridges);
       // A view that opens on the summit tower keeps the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
