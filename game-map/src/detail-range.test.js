@@ -110,3 +110,32 @@ test('신길동 정류장 기둥 41개 중 24칸을 그릴 때 보도 18개의 �
   assert.equal(sidewalk.geometry.attributes.lodDither.count, 18);
   assert.notEqual(coverage, sidewalk.geometry.attributes.lodDither);
 });
+
+/** 성문처럼 두 벌로 세운 명소: 가까운 모형과 먼 모형, 폭 60m. */
+function gateStage() {
+  const group = new THREE.Group(), solid = new THREE.MeshStandardMaterial({ name: 'Bus stops' }), at = [new THREE.Matrix4()];
+  crowd(group, () => new THREE.BoxGeometry(60, 20, 10), solid, at, { range: [0, 170] });
+  crowd(group, () => new THREE.BoxGeometry(60, 21, 10), solid, at, { range: [170, 3000] });
+  const details = makeDetailRange(group, { kept() {} }), [close, distant] = group.children, camera = new THREE.PerspectiveCamera(60, 2, 1, 5000);
+  let time = 0;
+  return { close, distant, look(tank, turn = 0) {
+    camera.position.copy(tank); camera.rotation.y = turn; camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    for (let i = 0; i < 40; i++) details.update(camera, camera.position, tank, time += .1);
+    const drawn = mesh => mesh.visible && Array.from({ length: mesh.count }, (_, i) => mesh.instanceMatrix.array[i * 16 + 12]).some(x => x < 1e6);
+    return [drawn(close), drawn(distant)];
+  } };
+}
+
+test('전투에서 두 벌로 세운 명소는 한 벌만 그리고, 320m 밖에서는 먼 모형이 선다', () => {
+  const { look } = gateStage();
+  assert.deepEqual(look(new THREE.Vector3(0, 5, 80)), [true, false]);
+  assert.deepEqual(look(new THREE.Vector3(0, 5, 250)), [false, true]);
+  assert.deepEqual(look(new THREE.Vector3(0, 5, 700)), [false, true]);
+});
+
+test('전투에서 큰 명소는 가운데가 화면을 벗어나도 끝이 보이면 그린다', () => {
+  const { look } = gateStage(), tank = new THREE.Vector3(0, 5, 40);
+  // 화면의 절반 폭은 약 49도다. 가운데는 화면 밖 75도에 있고, 한쪽 끝은 38도에 있다.
+  assert.equal(look(tank, THREE.MathUtils.degToRad(75))[0], true);
+  assert.equal(look(tank, Math.PI)[0], false);
+});
