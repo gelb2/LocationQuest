@@ -54,7 +54,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   };
   let started = false, initialized = false;
   const handlers = {
-    place: detail => { checkApproach(); argos.place(detail); },
+    place: detail => { checkApproach(); argos.place(detail); if (detail.phase === 'scanned') field.breach?.scan(); },
     loop: ({ count }) => { argos.loop(count); checkpoint(); armory.flush(); },
     'route-selected': detail => argos.routeSelected(detail),
     water: detail => argos.water(detail),
@@ -96,6 +96,18 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   };
   return {
     archive: archive.open,
+    /** 타격이 발동했다. 알림 문구가 있는 타격은 말풍선을 띄운다. */
+    strike(name) {
+      const { notes, radio } = argosCopy().breach;
+      if (!started) return;
+      if (notes[name]) argos.notice(notes[name]);
+      if (radio[name]) argos.strikeRadio(radio[name], {});
+    },
+    /** 피아식별 반전의 무전. 전투기와 지상군의 나라는 서로 다르다. */
+    turned(line, jet, army) {
+      const { turned, jets, armies, countries } = argosCopy().breach;
+      if (started) argos.strikeRadio([turned[line]], { JET: countries[jet], WING: jets[jet], ARMY: armies[army] }, jet, army);
+    },
     canFinish: argos.canFinish,
     deploy(operation) { argos.deploy(operationLog(operation), operation.fresh, operation.metres); },
     start() {
