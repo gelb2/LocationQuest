@@ -6,6 +6,7 @@ import { icon, openIcons } from './icons.js';
 import { padState } from './touch-pad.js';
 import '../../../game-mode/style.css';
 import './battle.css';
+import './touch-icons.css';
 
 /** 지도의 보안 정책은 문서 안의 style 속성을 막는다. 속성을 떼고 같은 값을 스크립트로 적는다. */
 export function ownStyles(root) {
@@ -27,7 +28,8 @@ const display = `
       <div id="battle-main" data-say-label="주포 장전">${slots(3)}<kbd>SPACE</kbd></div>
       <div id="battle-pod" data-say-label="미사일 장전">${slots(4)}<kbd>Q</kbd></div>
     </div>
-  </div>`;
+  </div>
+  <div id="battle-breach" hidden></div>`;
 
 export function openHud(canvas, city) {
   const body = page.slice(page.indexOf('<body>') + 6, page.indexOf('<script')).replace(/<canvas[^>]*><\/canvas>/, '').replaceAll(' style="', ' data-style="');
