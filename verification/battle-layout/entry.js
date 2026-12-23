@@ -14,6 +14,8 @@ import { mountMusicPlayer } from '@repo/game-mode/src/ui/music-player.js';
 import { mountTimeline } from '@repo/game-map/src/mapped/timeline.js';
 import { argosHud, mountArchive } from '@repo/game-map/src/battle/argos/hud.js';
 import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
+import { openBreach, strikes } from '@repo/game-map/src/battle/breach.js';
+import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
 import { say, speak } from '@repo/game-map/src/battle/copy/index.js';
 import { argosCopy } from '@repo/game-map/src/battle/copy/argos.js';
@@ -65,6 +67,13 @@ window.mount = async ({ safe, lang }) => {
   mountCommand({ records: { confirm: noop }, driveLocked: () => false, lockDrive: noop, navigation: { stops: [{ name: '신림동' }] } },
     { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, weaponTargetModes: {}, ROE_META: {} }, noop, noop,
     { presets: [], set: noop, open: noop, plans: [{ id: 'a', label: '신림동' }], activePlan: 'a', follow: noop }, () => $('#battle-records').click());
+  // 네 단추가 모두 끼워진 화면을 잰다. 하나만 끼운 지금 화면은 그 부분이다.
+  const field = { stats: { breachUsed: {}, breachKills: {} } }, breach = openBreach({ field });
+  for (const { name } of strikes) breach.install(name, { run() {}, left: () => 0 });
+  const strikeHud = mountBreach({ field, breach, camera: null, canvas: null });
+  strikeHud.show(true);
+  for (let i = 0; i < 20; i++) breach.scan();
+  strikeHud.draw();
   await speak(lang);
   $('#mode-switch').hidden = false;
   $('#mode-switch').textContent = say('서울 탐색');
@@ -121,6 +130,8 @@ window.rects = () => {
   add('map', $('#battle-map'));
   add('cam', $('#battle-cam'));
   add('status', $('#battle-hud .field-status'));
+  document.querySelectorAll('#battle-breach button').forEach((button, i) => add('breach-' + (i + 1), button));
+  add('breach-gauge', $('.breach-gauge'));
   add('stick', $('#stick-base'));
   for (const key of ['main', 'pod', 'target', 'command']) add('fire-' + key, $(`[data-touch=${key}]`));
   add('musicKey', $('.music-key'));
@@ -136,10 +147,17 @@ window.rects = () => {
   }
   // 눌러야 하는 것의 크기와 판 안의 넘침.
   const small = [], clipped = [];
-  for (const element of document.querySelectorAll('.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #fire-pad button, .command-cell, .command-sound, .command-language, #mode-switch, #argos-archive header :is(button, select)')) {
+  for (const element of document.querySelectorAll('.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, #mode-switch, #argos-archive header :is(button, select)')) {
     if (!shown(element)) continue;
     const box = element.getBoundingClientRect();
     if (box.width < 43.5 || box.height < 43.5) small.push(`${element.className || element.id || element.dataset.touch} ${Math.round(box.width)}×${Math.round(box.height)}`);
+  }
+  for (const button of document.querySelectorAll('#battle-breach button')) {
+    if (!shown(button)) continue;
+    if (button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1) clipped.push('타격 단추 글 넘침 ' + button.textContent);
+    // 조종 원판의 손가락 자리가 단추를 덮으면 눌러도 전차가 움직인다.
+    const box = button.getBoundingClientRect();
+    for (const [x, y] of [[box.left + 3, box.bottom - 3], [box.right - 3, box.bottom - 3], [(box.left + box.right) / 2, (box.top + box.bottom) / 2]]) if (!button.contains(document.elementFromPoint(x, y)) && !document.elementFromPoint(x, y)?.closest('#argos-archive')) clipped.push('타격 단추 가려짐 ' + button.textContent);
   }
   const page = $('#argos-archive:not([hidden]) .argos-page');
   if (page && page.clientHeight < 120) clipped.push('기록 본문 좁음');

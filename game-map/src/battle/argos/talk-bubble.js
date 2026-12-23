@@ -19,7 +19,12 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
   if (right - left < width) { top = Math.max(top, Math.max(log.bottom, feeds.bottom) + air); left = margin; right = screenWidth - margin; }
   let at = Math.max(left, Math.min(right - width, x - width / 2));
   // 편 음악 플레이어·시각 판에 가리면 그 위로, 위가 좁으면 그 왼쪽으로 비킨다.
-  const { panel } = blocks;
+  const { panel, breach } = blocks;
+  // 타격 단추 옆으로 비킨다. 단추가 화면 왼쪽에 있으면 오른쪽으로, 오른쪽에 있으면 왼쪽으로 간다.
+  if (breach?.bottom && top < breach.bottom && top + height > breach.top && at < breach.right && at + width > breach.left) {
+    const beside = breach.left + breach.right < screenWidth ? breach.right + air : breach.left - air - width;
+    if (beside >= left && beside + width <= right) at = beside;
+  }
   if (panel?.bottom && top < panel.bottom && top + height > panel.top && at < panel.right && at + width > panel.left) {
     const above = panel.top - height - air, beside = panel.left - air - width;
     const under = ticker.bottom && at + width > ticker.left && at < ticker.right ? ticker.bottom + air : margin;
@@ -76,8 +81,8 @@ export function talkBubble() {
 
   const at = { x: 0, y: 0, ahead: false }, seat = { left: 0, top: 0, tail: 0 };
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
-  const blocks = { ticker: box(), log: box(), feeds: box(), panel: box() };
-  const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds') };
+  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), panel: box() };
+  const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds'), breach: document.getElementById('battle-breach') };
   let width = 0, height = 0, wide = 0, tall = 0, x, y, tail, signalX, signalY;
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
   const measured = () => { measure(); place(); };

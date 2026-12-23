@@ -7,6 +7,7 @@ export const ui = {
   '짧은 길': 'Short route', '중간 길': 'Middle route', '긴 길': 'Long route', '직접 짜기': 'Custom',
   '{N}회차 진행 중': 'Run {N} in progress', '을지로3가와 홍대·대흥 스캔 필요': 'Scan Euljiro 3-ga and Hongdae–Daeheung first', '{N}회차 클리어 · 을지로3가 복귀 중': 'Run {N} cleared · returning to Euljiro 3-ga',
   '· 스캔 중': '· scanning', '최종 {NAME}': 'final: {NAME}', '자율 기동': 'AUTONOMOUS EXECUTION', '외부 조종 감지': 'EXTERNAL OVERRIDE DETECTED',
+  '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF inversion', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
   '멈춤': 'Pause', '계속': 'Resume', '명령 열기': 'Commands', '표적 전환': 'Next target', '기록': 'Records', '주포 장전': 'Main gun reload', '미사일 장전': 'Missile reload',
   '표적': 'Target', '명령': 'Orders', '미사일': 'Missile', '주포': 'Main gun', '소리': 'Sound',
   '목적지': 'Destination', '큰 지도': 'Large map', '사격': 'Fire', '전부': 'All', '지상': 'Ground', '공중': 'Air', '무기별': 'By weapon', '양용': 'Both',
@@ -596,6 +597,19 @@ export const argos = {
     MAIN_GUN_ELEVATE: [['USA · Armored company', "Triple main guns elevating! It's not aiming at the upper floors, everyone on that street scatter—"], ['GER · Bundeswehr detachment', 'Turret elevation rising! That firing arc makes no tactical sense, clear the avenue—']],
     TANK_CRUSH: [['GBR-FRA · Joint brigade', "It didn't even fire, it's rolling right over our main battle tanks—"], ['RUS · Far East detachment', 'How many tons does that monster weigh?! Our tank is crumpling like paper—']],
     BUILDING_COLLAPSE: [['CHN · Allied observers', 'No tactical detour. It goes straight through civilian buildings on its path and insists on the shortest distance.'], ['GER · Tactical command post', 'What is its strategic objective?! It bypassed three command posts just to cut through a residential alley!']],
+  },
+  // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
+  breach: {
+    notes: { iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted' },
+    turned: [
+      ['{ARMY}', 'IFF has lost it! {JET} {WING} just turned its nose on our column, get me another controller now!'],
+      ['{ARMY}', "Why are those maniacs dropping on us?! The {JET} flight won't answer, everyone scatter!"],
+      ['Combined Air Control', 'Warning, {JET} {WING} identification codes confirmed corrupted. Clear the airspace over {ARMY} immediately—no response.'],
+      ['{ARMY}', 'Friendly aircraft are hitting us! {JET} jets just strafed our armored column, switch the AA guns to manual!'],
+    ],
+    countries: { KOR: 'South Korean', USA: 'US', JPN: 'Japanese', CHN: 'Chinese', RUS: 'Russian', GBR: 'British', FRA: 'French', GER: 'German' },
+    jets: { KOR: 'KF-21 wing', USA: 'F-22 wing', JPN: 'F-2 wing', CHN: 'J-20 wing', RUS: 'Su-57 wing', GBR: 'Typhoon wing', FRA: 'Rafale wing', GER: 'Tornado wing' },
+    armies: { KOR: 'ROK Capital Corps', USA: 'US 2nd Infantry Division', JPN: 'Japanese expeditionary armored regiment', CHN: 'Chinese heavy armored brigade', RUS: 'Russian armored battalion', GBR: 'British royal armoured brigade', FRA: 'French expeditionary battle group', GER: 'German Bundeswehr detachment' },
   },
   countries: {}, units: {},
 };
