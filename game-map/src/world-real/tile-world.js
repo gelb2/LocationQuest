@@ -56,6 +56,7 @@ import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
+import { packGroupSteps, spanSender } from './part-spans.js';
 import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { gpuArrays, onPage } from '../gpu-arrays.js';
 import { collectionWatch } from '../collection-watch.js';
@@ -253,6 +254,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   lifetime.defer(retire.finish);
   // 휴대폰은 조각을 만들며 버린 자료 300MB가 15초를 기다리는 동안 최고치를 만든다.
+  // 터치 기기는 재질이 같은 건물 모형을 조각마다 한 번에 그린다.
+  const spans = touch ? spanSender(renderer, reach.intersects) : undefined;
+  if (spans) lifetime.defer(spans.close);
   const collection = collectionWatch(touch ? { wait: 4000 } : undefined);
   lifetime.defer(() => collection.dispose());
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
@@ -367,7 +371,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       else console.error(error);
     });
   }
-  const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.deck]);
+  const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.lanes, mats.deck]);
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
 
   const landmarks = [];
@@ -651,7 +655,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const far = [
       function* (group) {
         if (!woods) yield plan;
-        const terrain = shapes ? groundIn(slot, shapes.ground) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt });
+        const terrain = shapes ? groundIn(slot, shapes.ground, shapes.groundSpans) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt });
         group.add(terrain);
         if (fields.length) group.add(fieldMesh(terrain.geometry, fields));
         // The slot's own buffers now hold the ground. The worker's arrays go, or every closure of this tile keeps them as long as it stands.
@@ -954,7 +958,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
     }
     yield;
-    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)) });
+    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: Boolean(spans) });
     watchSight(tile, tile.details.keepClear);
     tile.replaced = replaced;
     battle?.opened(tile);
@@ -1124,6 +1128,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const steps = task.run(group);
       if (typeof steps?.next === 'function') yield* steps;
       if (tile.details) yield* tile.details.addSteps(group);
+      if (spans) yield* packGroupSteps(group);
       yield* boundSteps(group);
     })() };
   }
@@ -1224,6 +1229,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   function join(tile, group, send, apart) {
     faceSky(group);
+    spans?.attach(group);
     tile.group.add(group);
     reach.add(group);
     cover?.add(group, false, tile);

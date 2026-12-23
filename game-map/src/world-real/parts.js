@@ -151,6 +151,7 @@ export class Parts {
   }
 }
 
+/** 마감의 네 번째 성분은 묶으면서 옮긴 높이 + 1이다(part-spans.js). 묶지 않은 모형은 비어 있어 1로 읽힌다. */
 /** The one material of all parts. Dust gathers near the ground and paint wears unevenly. `lamp` is a tube of light above the parts: half its length, its height and its depth. */
 export function partsMaterial(name, detail, lamp) {
   const material = new THREE.MeshStandardMaterial({ name, vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), dusk = { value: 0 };
@@ -158,9 +159,9 @@ export function partsMaterial(name, detail, lamp) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { partDetail: { value: detail }, partDusk: dusk });
     shader.uniforms.partLamp = { value: new THREE.Vector3(...lamp) };
-    shader.vertexShader = 'attribute vec3 finish; varying vec3 partFinish, partAt; varying float partLit; uniform vec3 partLamp;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      partFinish = finish; partAt = position;
-      vec3 toLamp = vec3(clamp(position.x, -partLamp.x, partLamp.x), partLamp.yz) - position;
+    shader.vertexShader = 'attribute vec4 finish; varying vec3 partFinish, partAt; varying float partLit; uniform vec3 partLamp;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      partFinish = finish.xyz; partAt = position - vec3(0., finish.w - 1., 0.);
+      vec3 toLamp = vec3(clamp(partAt.x, -partLamp.x, partLamp.x), partLamp.yz) - partAt;
       partLit = max(0., dot(normalize(toLamp), normal) * .85 + .15) / (.5 + dot(toLamp, toLamp));`);
     shader.fragmentShader = 'varying vec3 partFinish, partAt; varying float partLit; uniform sampler2D partDetail; uniform float partDusk;\n' + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
