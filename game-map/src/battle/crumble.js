@@ -75,13 +75,13 @@ export function wireCrumble() {
     }
   }
   function lean(b, share) {
-    if (!b.push) return;
+    if (!b.push || b.isPier) return;
     field.setLean(b, -b.push[1], 0, b.push[0]);
     b.targetLean = Math.max(b.targetLean, .035 + .05 * share);
   }
 
   const pushed = { b: null, dust: 0, chips: 0, sound: 0 };
-  /** 탱크가 건물에 닿은 걸음(원본 resolveTankBuildingCollisions 자리). 작은 건물은 닿자마자 무너지고, 나머지는 밀고 있는 시간만 쌓인다. */
+  /** 탱크가 건물이나 부서지는 다리의 기둥(`isPier`, decks.js)에 닿은 걸음(원본 resolveTankBuildingCollisions 자리). 작은 건물은 닿자마자 무너지고, 나머지는 밀고 있는 시간만 쌓인다. */
   field.ram = (b, dt, dx, dz, dist, reach, drive, dir, at) => {
     const policy = late.steeringPolicy, way = Math.sign(drive.linearVel || 1);
     if (!b.pushed) field.argos?.obstruction();
@@ -90,7 +90,7 @@ export function wireCrumble() {
     if (!b.hold) {
       policy.vL *= .42; policy.vR *= .42;
       policy.pitchVel -= .44 * way; policy.rollVel += spread(.34);
-      collapseBuilding(b, dir, at);
+      if (b.isPier) b.fall(); else collapseBuilding(b, dir, at);
       return;
     }
     let nx = dx / dist, nz = dz / dist;
@@ -106,7 +106,7 @@ export function wireCrumble() {
     }
     // 궤도가 헛돌며 민다.
     for (const side of ['vL', 'vR']) if (Math.abs(policy[side]) > 1.4) policy[side] = Math.sign(policy[side]) * 1.4;
-    field.part(b);
+    if (!b.isPier) field.part(b);
     const was = b.pushed / b.hold;
     b.pushed += dt;
     const share = Math.min(1, b.pushed / b.hold);
@@ -121,7 +121,7 @@ export function wireCrumble() {
     if (share > cracksAt && Math.floor(share * 14) > Math.floor(was * 14)) { const wide = 4 + b.h * share * .5; for (let i = 0; i < 2; i++) split(b, at.x, at.z, b.baseY + 2 + r() * b.h * share * .8, wide); }
     if (share > leansAt) lean(b, (share - leansAt) / (1 - leansAt));
     if (field.clock > pushed.sound) { pushed.sound = field.clock + .42; audio.playBuildingChip(); }
-    if (b.pushed >= b.hold) collapseBuilding(b, dir, at);
+    if (b.pushed >= b.hold) { if (b.isPier) b.fall(); else collapseBuilding(b, dir, at); }
   };
 
   /** 포탄·폭탄이 때린 자리: 벽 조각과 먼지, 금. 옆 건물에 번진 피해는 그 건물의 벽에만 남는다. */

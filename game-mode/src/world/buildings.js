@@ -1276,6 +1276,7 @@ export function resetBuildings() {
 export function resolveTankBuildingCollisions(dt, sinY, cosY, drive) {
   if (!refBuildings.visible) return;
   const tankR = 6.2;
+  field.ramPiers?.(dt, sinY, cosY, drive, tankR);
   const nearby = buildingsNear(tankRoot.position.x, tankRoot.position.z, 8);
   for (let i = 0; i < nearby.length; i++) {
     const b = nearby[i];

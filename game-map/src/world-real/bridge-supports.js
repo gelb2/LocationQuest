@@ -6,7 +6,7 @@ import { edgeDistance } from '../mapped/bridge-grade.js';
 import { bridgeSites } from '../mapped/bridge-sites.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
-import { GeometryBatch, addBatch } from './geometry.js';
+import { GeometryBatch, addBatch, ownership } from './geometry.js';
 
 const wallStep = 1.2, pierSpacing = 8.5;
 
@@ -132,7 +132,7 @@ export const assembleBridgeSupports = (...args) => drain(supportSteps(...args));
 
 export function* supportSteps(group, data, ground, paths, { bridge: material }) {
   const street = areaIndex(data.street.roadSurfaces);
-  const { water } = data.surface, walls = new GeometryBatch(), columns = [], caps = [], sites = bridgeSites(data);
+  const { water } = data.surface, walls = new GeometryBatch(), columns = [], caps = [], piers = [], sites = bridgeSites(data);
   const pathAt = areaIndex(paths), waterAt = areaIndex(water);
   const onPath = point => Boolean(pathAt(...point));
   const inWater = point => Boolean(waterAt(...point));
@@ -147,6 +147,7 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
     for (const row of rows) {
       for (const [x, z] of row) columns.push([x, Math.min(ground(x, z), waterAt(x, z) || deck.crossesWater && !row.slim ? data.elevation.waterY : Infinity) - 1.5, z, top, row.slim ? .55 : 1]);
       caps.push([row[0], row.at(-1), top, row.slim ? .5 : 1]);
+      piers.push({ at: row, r: .62 * (row.slim ? .55 : 1), top });   // 전투가 미는 자리(battle/decks.js)
     }
   };
   for (const deck of data.mobility.bridges.filter(item => item.role === 'official_deck_outline' || long(item))) {
@@ -178,9 +179,11 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
       batch.setMatrixAt(index, helper.matrix);
     });
     batch.castShadow = batch.receiveShadow = true;
+    if (ownership.on) batch.userData.support = true;
     group.add(batch);
   }
   if (!columns.length) return;
+  group.userData.piers = piers;
   instances(new THREE.CylinderGeometry(.62, .62, 1, 14), columns, ([x, low, z, top, thick]) => {
     helper.position.set(x, (low + top) / 2, z);
     helper.scale.set(thick, top - low, thick);
