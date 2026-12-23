@@ -3,6 +3,7 @@
 import { Vector3 } from 'three';
 import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { strikes } from './breach.js';
+import { icon } from './icons.js';
 import { relabel } from './copy/index.js';
 import { ink } from './ink.js';
 
@@ -24,7 +25,7 @@ export function groundUnder(field, camera, x, y, out) {
 export function mountBreach({ field, breach, camera, canvas, hud = document.getElementById('battle-hud') }) {
   const scope = new AbortController(), { signal } = scope;
   const root = document.getElementById('battle-breach');
-  root.innerHTML = strikes.map(({ label }, i) => `<button type="button" hidden><kbd>${i + 1}</kbd><b data-say="${label}"></b><small></small></button>`).join('')
+  root.innerHTML = strikes.map(({ label, name }, i) => `<button type="button" data-say-label="${label}" hidden>${icon(name)}<kbd>${i + 1}</kbd><b data-say="${label}"></b><small></small></button>`).join('')
     + '<div class="breach-gauge" role="meter" aria-label="Breach" aria-valuemin="0" aria-valuemax="100"><i></i><span></span></div>';
   relabel(root);
   const buttons = [...root.querySelectorAll('button')], costs = buttons.map(button => button.querySelector('small'));
