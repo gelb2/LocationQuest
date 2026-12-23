@@ -11,15 +11,15 @@ function part(count, extra) {
   return data;
 }
 
-test('준비한 752개를 전부 빌려도 재준비로 늘어나지 않는다', () => {
+test('준비한 772개를 전부 빌려도 재준비로 늘어나지 않는다', () => {
   stockPieces();
   const initial = spare();
   const expected = [
     ['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88],
-    ['plain', 600, 40], ['plain', 4200, 16], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 20],
+    ['plain', 600, 40], ['plain', 4200, 16], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40],
   ];
-  assert.equal(expected.reduce((n, bin) => n + bin[2], 0), 752);
-  assert.equal(new Set(initial).size, 752);
+  assert.equal(expected.reduce((n, bin) => n + bin[2], 0), 772);
+  assert.equal(new Set(initial).size, 772);
   for (const [kind, room, count] of expected)
     assert.equal(initial.filter(g => g.userData.kind === kind && g.userData.room === room).length, count);
   const ids = initial.map(g => g.id);
@@ -92,9 +92,9 @@ test('칸이 모자라면 숨긴 것, 화면 밖, 땅에 멈춘 것, 무너지�
   away.position.set(1000, 0, 0);
   standing.userData.house = house;
   const borrow = (carrier, owner) => { const mesh = piece(part(3, 'finish'), null); bindPiece(mesh, carrier, owner); return mesh; };
-  // 전용 속성 칸 204개를 채운다. 서 있는 건물의 것이 가장 오래됐다.
+  // 전용 속성 칸 224개를 채운다. 서 있는 건물의 것이 가장 오래됐다.
   const whole = borrow(standing), moving = borrow(falling), rest = borrow(null, rubble), far = borrow(away), gone = borrow(hidden);
-  const others = Array.from({ length: 199 }, () => borrow(falling));
+  const others = Array.from({ length: 219 }, () => borrow(falling));
   watchCuts(ball => ball.center.x < 500);
   const before = cutEvictions(), taken = () => borrow(falling);
   try {
@@ -102,9 +102,9 @@ test('칸이 모자라면 숨긴 것, 화면 밖, 땅에 멈춘 것, 무너지�
       assert.equal(taken(), expected, name);
       assert.equal(cutEvictions()[name], before[name] + 1);
     }
-    for (let i = 0; i < 220; i++) assert.notEqual(taken(), whole);
+    for (let i = 0; i < 240; i++) assert.notEqual(taken(), whole);
     assert.equal(cutEvictions().standing, before.standing);
-    assert.equal(others.length, 199);
+    assert.equal(others.length, 219);
   } finally {
     watchCuts(null);
     for (const owner of [hidden, away, falling, standing]) giveBack(owner);

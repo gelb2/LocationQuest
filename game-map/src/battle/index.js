@@ -17,7 +17,8 @@ import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
 import { frameClock } from './frame-clock.js';
 import { behind, shortestTurn } from './camera-motion.js';
-import { battlePace, savedRatio } from './pace.js';
+import { battlePace, savedRatio, touchPace } from './pace.js';
+import { touch } from '../world-real/picture-size.js';
 import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
 import { openContacts } from './contacts.js';
@@ -344,7 +345,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   let operation;
   const battle = {
     deploy(plan) { operation = plan; },
-    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, { ...savedRatio(sharp, pictureOf(screenWidth(), screenHeight()).reduce((a, b) => a * b), records), most: matchMedia('(pointer: coarse)').matches ? Infinity : 3 }),
+    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, { ...savedRatio(sharp, pictureOf(screenWidth(), screenHeight()).reduce((a, b) => a * b), records), ...(touch && touchPace) }),
     trace, picture: gunCamera.draw,
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);

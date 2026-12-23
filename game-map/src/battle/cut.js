@@ -283,7 +283,7 @@ function blank(kind, room) {
 }
 /** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. 큰 벽과 단면은 4,200개씩 이어 담는다.
  * 개수는 을지로·홍대·신림에서 1분씩 싸우며 동시에 살아 있던 조각의 수와 크기로 정했다(2026-12-23). */
-export const stock = [['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88], ['plain', 600, 40], ['plain', 4200, 16], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 20]];
+export const stock = [['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88], ['plain', 600, 40], ['plain', 4200, 16], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40]];
 // 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
 const slots = new WeakMap();
 let fixed;
