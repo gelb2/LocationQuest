@@ -51,9 +51,10 @@ const { hooks } = await import('./battle/hooks.js');
 fixture.deregister();
 const { field } = await import(url(stubs['field/hook.js']));
 const { tankRoot } = await import(url(stubs['tank/hull.js']));
-const { landmarkRoom, modelParts } = await import('./battle/models.js');
+const { clearModel, landmarkRoom, modelParts, restoreModel } = await import('./battle/models.js');
 const { gpuArrays } = await import('./gpu-arrays.js');
 const { makeDetailRange } = await import('./world-real/detail-range.js');
+const { hanokPlans, hanokPrints, assembleHanok, drawVillage, villagePlan } = await import('./world-real/hanok.js');
 const { tileLayers, tileScene } = await import('./mapped/load-tiles.js');
 const { groundSampler } = await import('./mapped/spatial.js');
 const { checkIndex } = await import('./mapped/tile-index.js');
@@ -312,4 +313,55 @@ for (const [id, name] of [['-6_5', '봉은사 대웅전'], ['-4_4', '올림픽 �
   assert.ok(meshes.every(mesh => !shown(mesh)));
   field.restoreBuildings();
   assert.ok(meshes.every(shown));
+});
+
+/** 성문·누각을 지도처럼 세운다. 글자판 종이는 그리지 않는다. */
+function gates(id, name) {
+  const tileData = readTile(id), floor = groundSampler(tileData.elevation), plans = hanokPlans(tileData, floor).filter(plan => plan.name.startsWith(name));
+  const sheet = { add: () => [0, 0, 1, 1], quads: () => new THREE.PlaneGeometry() }, group = new THREE.Group();
+  assembleHanok(group, plans, floor, { sheet, prints: new THREE.MeshBasicMaterial({ name: 'Print' }), solid: new THREE.MeshStandardMaterial({ name: 'Bus stops' }), boards: hanokPrints(sheet, plans) });
+  hooks.landmark(group);
+  const items = [...tileData.structures.buildings.filter(item => plans.some(plan => plan.id === item.id)), plain];
+  const made = battle({ items, replaced: plans.map(plan => plan.id), group });
+  made.details = makeDetailRange(group, { kept() {} });
+  return { ...made, items, meshes: group.children.filter(mesh => mesh.userData.stands) };
+}
+
+for (const [id, name] of [['-13_-2', '광화문'], ['-13_-1', '숭례문'], ['-10_-2', '흥인지문']]) for (const far of [false, true]) test(`${name}: ${far ? '멀리서 맞으면 먼 모형으로' : '가까운 모형으로'} 무너지고 도시 복구가 되돌린다`, () => {
+  const { of, crashed, items, meshes } = gates(id, name), b = of(items[0].id);
+  assert.ok(meshes.length === 3 && items.length === 2);
+  for (const mesh of meshes) if (!far || mesh.userData.range[0] > 0) { mesh.geometry = mesh.userData.make(); mesh.userData.make = undefined; }
+  const [part] = modelParts(b, field.gap);
+  assert.ok(part.ids.length > 1000 && part.ids.length <= landmarkRoom);
+  globalThis.cut.clear();
+  wreck(b);
+  run();
+  assert.ok(crashed.includes(b) && !b.lasting && !globalThis.walls.includes(items[0].id), name);
+  assert.ok(globalThis.cut.has(part.ids.length));
+  assert.ok(meshes.every(mesh => !shown(mesh)));
+  field.restoreBuildings();
+  assert.ok(meshes.every(shown));
+});
+
+test('조각을 다시 지어 팔각정 모형이 늦게 서도 무너진 건물은 빠진 채로 선다', () => {
+  const { of, items, meshes } = landmarks('-12_0', ['남산팔각정']), b = of(items[0].id), [mesh] = meshes;
+  const whole = () => { const geometry = mesh.geometry; let n = 0; for (let i = 0; i < geometry.index.count; i += 3) if (geometry.index.array[i] !== geometry.index.array[i + 1]) n++; return n; };
+  const fresh = mesh.userData.make().index, before = fresh.count / 3 - Array.from({ length: fresh.count / 3 }, (_, i) => fresh.array[i * 3] === fresh.array[i * 3 + 1]).filter(Boolean).length;
+  clearModel(b, field.gap);
+  clearModel(b, field.gap);
+  mesh.geometry = mesh.userData.make();
+  mesh.userData.make = undefined;
+  assert.ok(whole() < before);
+  restoreModel(b);
+  assert.ok(whole() === before);
+});
+
+test('남산골 관훈동 민씨 가옥은 마을 모형의 삼각형으로 무너진다', () => {
+  const tileData = readTile('-12_-1'), village = villagePlan(tileData), group = new THREE.Group();
+  drawVillage(group, village, null);
+  hooks.landmark(group);
+  const { of, crashed } = battle({ items: [tileData.structures.buildings.find(item => item.id === village.id), plain], replaced: [village.id], group }), b = of(village.id);
+  wreck(b);
+  run();
+  assert.ok(crashed.includes(b) && !b.lasting && !globalThis.walls.includes(village.id));
 });

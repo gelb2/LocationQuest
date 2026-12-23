@@ -65,9 +65,26 @@ function pick(mesh, b, gap) {
   }
   return { mesh, material: mesh.material, faces, was, ids, top };
 }
+/** 조각을 다시 지어 아직 서지 않은 모형은, 세울 때 무너진 건물의 삼각형을 뺀다. */
+function blankWhenMade(mesh, b, gap) {
+  if (b.stood?.some(state => state.waiting === mesh)) return;
+  const { make } = mesh.userData, state = { waiting: mesh, off: false };
+  mesh.userData.make = () => {
+    const geometry = make();
+    // 모형이 서기 전에 도시가 복구됐으면 그대로 둔다.
+    if (!state.off) {
+      const part = pick({ geometry, userData: mesh.userData, material: mesh.material }, b, gap);
+      blank(part, false);
+      (b.stood ??= []).push({ part });
+    }
+    return geometry;
+  };
+  (b.stood ??= []).push(state);
+}
 /** 고른 삼각형을 모형에서 지운다(`show` 면 되돌린다). */
 function blank({ mesh, faces, was }, show) {
   const { index } = mesh.geometry;
+  if (!readable(index)) return;
   for (let n = 0; n < faces.length; n++) for (let k = 0; k < 3; k++) index.array[faces[n] + k] = was[n * 3 + (show ? k : 0)];
   index.needsUpdate = true;
 }
@@ -98,11 +115,13 @@ const seat = ({ position }, b) => ({ px: position.x, py: position.y, pz: positio
  * 인스턴스로 선 명소는 메쉬만 준다. 자를 때 `cutModel` 이 작업 자리에 읽는다. */
 export function modelParts(b, gap) {
   const { tile, item } = b, [ox, oz] = tile.offset, shift = [ox - b.x, -b.baseY, oz - b.z], parts = [];
-  // 거리 단계로 두 벌을 세운 명소는 가까운 모형을 읽는다. 먼 모형은 함께 지워진다.
-  const landmarks = standing(b).filter(mesh => mesh.userData.stands && !(mesh.userData.range?.[0] > 0));
+  const landmarks = standing(b).filter(mesh => mesh.userData.stands);
   if (landmarks.length) {
-    if (landmarks.some(mesh => mesh.userData.make)) return null;
-    return landmarks.filter(({ geometry }) => readable(geometry.attributes.position) && readable(geometry.attributes.normal) && readable(geometry.index))
+    // 거리 단계로 두 벌을 세운 명소는 가까운 모형을, 멀리서 맞아 아직 서지 않았으면 먼 모형을 읽는다. 글자판(색이 없다)은 지우기만 한다.
+    const ready = landmarks.filter(({ userData, geometry }) => !userData.make && geometry.attributes.color);
+    const close = ready.filter(mesh => !(mesh.userData.range?.[0] > 0)), use = close.length ? close : ready;
+    if (!use.length && landmarks.some(mesh => mesh.userData.make)) return null;
+    return use.filter(({ geometry }) => readable(geometry.attributes.position) && readable(geometry.attributes.normal) && readable(geometry.index))
       .map(mesh => pick(mesh, b, gap)).filter(part => part.faces.length);
   }
   for (const { mesh, start, count } of tile.owned?.get(item.id) ?? []) if (mesh.geometry.userData.whole && readable(mesh.geometry.attributes.normal)) parts.push({ from: soupOf(mesh, start, count, shift), material: mesh.material });
@@ -120,7 +139,9 @@ export function clearModel(b, gap, group) {
   for (const { mesh, i } of houses(b, gap, group)) { mesh.setMatrixAt(i, turn.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; }
   const stood = standing(b, group);
   // 마당·케이블이 함께 있는 명소는 고른 삼각형만 지운다.
-  for (const mesh of stood) if (mesh.userData.outline && !mesh.userData.make && !(mesh.userData.range?.[0] > 0)) {
+  for (const mesh of stood) if (mesh.userData.outline) {
+    if (mesh.userData.make) { blankWhenMade(mesh, b, gap); continue; }
+    if (!readable(mesh.geometry.attributes.position) || !readable(mesh.geometry.index)) continue;
     const part = b.model?.find(each => each.mesh === mesh) ?? pick(mesh, b, gap);
     if (!part.faces.length) continue;
     blank(part, false);
@@ -129,7 +150,7 @@ export function clearModel(b, gap, group) {
   // 원래 자리에 둔다. Raycaster는 visible을 무시하므로 선택 레이어도 함께 닫는다.
   if (stood.length) {
     for (const mesh of stood) {
-      if (hidden.has(mesh) || mesh.userData.outline && !(mesh.userData.range?.[0] > 0)) continue;
+      if (hidden.has(mesh) || mesh.userData.outline) continue;
       const state = { mesh, parent: mesh.parent, visible: mesh.visible, mask: mesh.layers.mask };
       hidden.set(mesh, state);
       (b.stood ??= []).push(state);
@@ -146,6 +167,7 @@ export function clearModel(b, gap, group) {
 export function restoreModel(b) {
   for (const state of b.stood ?? []) {
     if (state.part) { blank(state.part, true); continue; }
+    if (state.waiting) { state.off = true; continue; }
     const { mesh, parent, visible, mask } = state;
     if (hidden.get(mesh) !== state) continue;
     hidden.delete(mesh);
