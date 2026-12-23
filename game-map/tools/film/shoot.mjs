@@ -38,7 +38,7 @@ async function draw(id) {
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'ko-KR', serviceWorkers: 'block' }), page = await context.newPage();
     page.on('pageerror', error => console.log('오류', error.message.slice(0, 300)));
     page.on('console', message => { if (message.type() === 'error' && !/404|Failed to load/.test(message.text())) console.log('화면', message.text().slice(0, 400)); });
-    await page.addInitScript({ path: fileURLToPath(new URL('gate.js', import.meta.url)) });
+    for (const name of ['mute.js', 'gate.js']) await page.addInitScript({ path: fileURLToPath(new URL(name, import.meta.url)) });
     await page.goto(server.origin + '/robots.txt');
     const { at, clock, date } = await page.evaluate(async ([path, name]) => { const { shots } = await import(path), { at, clock, date } = shots.find(shot => shot.id === name); return { at, clock, date }; }, [values.shots, id]);
     const query = new URLSearchParams({ city: 'seoul', view: '3d', region: 'yongsan', battle: '1', clock, at: at.join(','), seed: '1', measure: '1' });

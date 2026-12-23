@@ -47,11 +47,11 @@ bus.effects.fill(0, stop); bus.music.fill(0, stop);
 for (const { at, file, ...rest } of tail) place(bus.effects, load(`sfx/${file}`), at, { ...rest, seconds: length - at });
 
 // 두 갈래를 더하고 꼭대기만 둥글게 눌러 -2 dBFS 안에 둔다.
-const sum = new Float32Array(length * RATE * 2), top = 10 ** (-2 / 20), knee = .62;
-let peak = 0;
-for (let i = 0; i < sum.length; i++) { const v = bus.music[i] + bus.effects[i], a = Math.abs(v); sum[i] = a <= knee ? v : Math.sign(v) * (knee + (top - knee) * Math.tanh((a - knee) / (top - knee))); peak = Math.max(peak, Math.abs(sum[i])); }
+const sum = new Float32Array(length * RATE * 2), top = 10 ** (-2 / 20), knee = .66;
+let peak = 0, pressed = 0;
+for (let i = 0; i < sum.length; i++) { const v = bus.music[i] + bus.effects[i], a = Math.abs(v); if (a > top) pressed++; sum[i] = a <= knee ? v : Math.sign(v) * (knee + (top - knee) * Math.tanh((a - knee) / (top - knee))); peak = Math.max(peak, Math.abs(sum[i])); }
 const encode = (data, path) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', String(RATE), '-i', '-', '-c:a', 'pcm_s24le', path], { input: Buffer.from(data.buffer) }); if (r.status) throw new Error(String(r.stderr)); };
 encode(sum, out);
 for (const [name, data] of Object.entries(bus)) encode(data, out.replace(/\.wav$/, `-${name}.wav`));
 writeFileSync(out.replace(/\.wav$/, '.json'), JSON.stringify(list, null, 1));
-console.log(`소리 ${list.length}개, 최고 ${(20 * Math.log10(peak)).toFixed(2)} dBFS`);
+console.log(`소리 ${list.length}개, 최고 ${(20 * Math.log10(peak)).toFixed(2)} dBFS, 눌린 표본 ${(pressed / sum.length * 100).toFixed(2)}%`);
