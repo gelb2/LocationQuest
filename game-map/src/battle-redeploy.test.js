@@ -9,6 +9,7 @@ import { packNetwork } from './battle/road-net.js';
 // 모형과 렌더러만 대신한다. 도로, 출현 준비, 생존 수, 웨이브는 지도 코드를 그대로 쓴다.
 const stub = 'data:text/javascript,' + encodeURIComponent(`
   export const field = {}, late = {}, tankRoot = { position: {} }, camera = {};
+  export const foeOf = () => undefined, seesFoe = e => field.sees(e);
   export const FCS_SPECS = { main: { minRange: 14, maxRange: 148 } };
   export const crushedWrecks = [], enemies = [], enemyGroup = {};
   export const fleet = Object.fromEntries(['heavy','light','air','jet'].map(id => [id,[{ id, country: id }]]));

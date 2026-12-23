@@ -98,14 +98,22 @@ function placeJetShadow(e, yaw) {
   e.shadowMesh.scale.set(scale, 1, scale);
 }
 
+const doorstep = { root: { position: new THREE.Vector3() } };
+/** 아직 없는 전투기가 들어올 자리. 가까운 차를 고를 때 쓴다. */
+function cameFrom(arrival) {
+  if (!arrival) return undefined;
+  const { x, z } = tankRoot.position, toward = arrival.angle + Math.PI * 1.5;
+  doorstep.root.position.set(x - Math.cos(toward) * 155, 0, z - Math.sin(toward) * 155);
+  return doorstep;
+}
 /** 지도 전투의 피아식별 반전 중에는 지상군을 노린다(battle/enemy-target.js). 노릴 지상군이 없으면 뜨지 않는다. */
 export function planFighterJetSortie(arrival, random = Math.random, country, by) {
-  const prey = field.enemyTarget?.('jet', country, by);
+  const prey = field.enemyTarget?.('jet', country, by ?? cameFrom(arrival));
   if (prey === null) return;
   const tgt = (prey?.root ?? tankRoot).position;
   const sinT = Math.sin(tankRoot.rotation.y), cosT = Math.cos(tankRoot.rotation.y);
   const leadDist = THREE.MathUtils.clamp((late.steeringPolicy.vL + late.steeringPolicy.vR) * 0.5 * 1.35, -14, 24);
-  const ahead = prey && field.velocity(prey, _tmpLead).multiplyScalar((arrival ? 155 : 245) / 72);
+  const ahead = prey?.escort ? _tmpLead.set(prey.vx, 0, prey.vz).multiplyScalar((arrival ? 155 : 245) / 72) : prey && field.velocity(prey, _tmpLead).multiplyScalar((arrival ? 155 : 245) / 72);
   const aimX = tgt.x + (ahead ? ahead.x : sinT * leadDist) + (random() - 0.5) * 8;
   const aimZ = tgt.z + (ahead ? ahead.z : cosT * leadDist) + (random() - 0.5) * 8;
   const aimY = sampleTerrainHeight(aimX, aimZ);
@@ -122,7 +130,7 @@ export function planFighterJetSortie(arrival, random = Math.random, country, by)
   if (!found) return;
   const dirX = Math.cos(toward), dirZ = Math.sin(toward);
   const x = aimX - dirX * start, y = pullout + 104 * ((start - 12) / 233) ** 1.35, z = aimZ - dirZ * start;
-  return { x, y, z, aimX, aimY, aimZ, dirX, dirZ, pullout, start, prey };
+  return { x, y, z, aimX, aimY, aimZ, dirX, dirZ, pullout, start, prey: prey?.escort ? undefined : prey, foe: prey?.escort ? prey : undefined };
 }
 
 function setupJetSortiePass(e, initialDelay = 0, arrival) {
@@ -133,6 +141,7 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
   e.jetAim.set(aimX, aimY, aimZ);
   e.jetProgress = -start;
   e.prey = site.prey;
+  e.foe = site.foe; // 이번 강하에서 폭탄을 떨어뜨릴 호위전차
   e.jetPhase = initialDelay > 0 ? 'delay' : 'approach';
   e.jetTimer = initialDelay;
   e.jetSpeed = 72.0;
@@ -315,6 +324,7 @@ export function updateJetEnemy(e, dt) {
       const dropVel = _tmpDropVel.copy(velVec).multiplyScalar(0.56);
       dropVel.y = Math.min(-14, dropVel.y * 0.7);
       stock.drop(dropPos, dropVel, e, field.seeded);
+      if (e.foe?.live) field.stats.escort.bombs++;
       if (idx === 0 || idx === 2) audio.playBombWhistle();
     }
   }
@@ -452,6 +462,7 @@ export function updateFreeFallBombsAndMarkers(dt) {
         if (de <= 14.5) late.damageEnemy(en, 85 * (1 - de / 16.0), hitPos);
       });
       field.blame = undefined;
+      if (!blame) field.escort?.bombed(hitPos);
     }
   }
 }

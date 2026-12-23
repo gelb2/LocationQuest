@@ -383,3 +383,29 @@ test('가로수 배치에 가지 벡터를 만들지 않고 기존 좌표·높�
   assert.deepEqual(actual, expected);
   assert.equal(clones, 0);
 });
+
+test('호위전차는 발밑의 승용차와 버스를 뭉개고, 옆의 차와 우리 화면은 그대로 둔다', async t => {
+  const { late } = await import(url('late'));
+  const { close } = prepare(t, true), group = new T.Group();
+  for (const [name, x, look] of [['Car paint', 100, 'sedan'], ['Car paint', 104, 'sedan'], ['Coach', 160, '#1d4f91']]) {
+    const mesh = standing(group, name, new T.BoxGeometry(), x);
+    mesh.userData.look = look;
+    if (name === 'Coach') mesh.material.userData.dusk = { value: 0 }; else mesh.setColorAt(0, new T.Color(1, 0, 0));
+  }
+  field.tiles.set('a', { id: 'a', offset: [0, 0], group, details: makeDetailRange(group, { kept: hooks.keep }) });
+  const at = (x, speed) => ({ live: true, speed, root: { position: { x, y: 0, z: 0 }, rotation: { y: 0 } } });
+  const units = [at(100, 0), at(160, 5), { live: false }, { live: false }];
+  field.escort = { units };
+  t.after(() => { field.escort = undefined; field.tick = 0; });
+  late.camShake = 0;
+  const flat = () => Object.entries(field.streetPoolCounts()).filter(([key]) => key.startsWith('flat ')).reduce((sum, [, c]) => sum + c.active, 0);
+  const steps = n => { for (let i = 0; i < n; i++) { field.tick++; field.updateStreets(1 / 60); } };
+  steps(8);
+  assert.equal(flat(), 1, '선 호위전차는 뭉개지 않고 달리는 것만 버스를 뭉갠다');
+  units[0].speed = 5;
+  steps(8);
+  assert.equal(flat(), 2, '4m 옆의 차는 그대로다');
+  assert.equal(late.camShake, 0);
+  assert.ok(hooks.avoid({ offset: [0, 0] }, 100, 0), '보행자는 호위전차를 피한다');
+  close();
+});

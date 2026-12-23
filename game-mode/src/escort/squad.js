@@ -1,0 +1,176 @@
+// 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
+// 호위전차 네 대의 투입, 60초 교전, 체력, 회수. 모양과 강하는 밖에서 받는다.
+import * as THREE from '../compat/three.js';
+import { spawnImpactExplosion } from '../effects/spawn.js';
+import { spawnWreckDebris } from '../enemies/combat.js';
+import { knockOut, releaseWrecks } from '../enemies/wrecks.js';
+import { field } from '../field/hook.js';
+import { cannon, createGunnery, makeGuns } from './fire.js';
+import { body, createMarch } from './move.js';
+
+/** 차례와 부포. 방향은 지도의 북·서·동·남이다(x 는 동쪽, z 는 남쪽). */
+export const escortSeats = [
+  { weapon: 'agl', x: 0, z: -1 },
+  { weapon: 'kashtan', x: -1, z: 0 },
+  { weapon: 'cram', x: 1, z: 0 },
+  { weapon: 'hmg', x: 0, z: 1 },
+];
+export const escortRules = Object.freeze({
+  lasts: 60, hp: 1740, aimY: 1.7,
+  harm: Object.freeze({ enemyShell: 58, enemyRocket: 20, enemyTracer: 2 }), // 건물이 받는 피해와 같은 값
+  bomb: Object.freeze({ hit: 85, reach: 14.5 }),   // 폭탄이 지상 적에게 주는 피해와 같은 식: hit × (1 - 거리 / 16)
+  crash: Object.freeze({ hit: 85, reach: 8.5 }),   // 떨어지는 헬기·전투기 잔해. 식은 폭탄과 같고 거리는 주포 스플래시와 같다
+  switchAt: .8,                                    // 적은 다른 차가 지금 표적 거리의 0.8배 안에 들 때만 표적을 바꾼다
+});
+const spot = new THREE.Vector3();
+
+/**
+ * 호위전차 부대. `shapes` 는 차례대로 네 대의 모양이다: `root, turretYaw, gunPitch, barrelGrp, auxMgHead, mgBarrelGrp, slotMod` 와
+ * 있으면 쓰는 `roll(왼쪽, 오른쪽)`. `launch(차례 목록)` 은 강하를 시작하고, 못 하면 false 를 돌려준다. 출격이 끝나면 `onReady` 를 부른다.
+ * `idle(shape, dt)` 는 조준과 무관한 움직임(레이더, 반동, 해치)이다.
+ */
+export function createEscort({ shapes, launch, idle, tank, enemies, policy, camera }) {
+  const units = shapes.map((shape, index) => ({
+    escort: true, index, post: escortSeats[index], shape, root: shape.root, slot: shape.slotMod,
+    kind: 'heavy', state: 'idle', live: false, alive: false, hp: 0, maxHp: escortRules.hp, until: 0,
+    aimY: escortRules.aimY, radius: body.round, hits: cannon, hullRock: 0, fall: 0, fellAt: -9,
+    guns: makeGuns(escortSeats[index].weapon, index), pickAt: 0, mgLift: 0,
+    way: 'wait', goalX: 0, goalZ: 0, step: 0, road: null, roadAt: 0, roadX: 0, roadZ: 0, thinkAt: 0, forceUntil: 0, chasing: false,
+    speed: 0, vx: 0, vz: 0, markAt: 0, markX: 0, markZ: 0, pushing: -9, hidden: 0,
+  }));
+  const march = createMarch({ field, tank, enemies, units, policy, camera }), gunnery = createGunnery({ enemies, units });
+  const missing = [];
+
+  function refill(unit) {
+    unit.hp = unit.maxHp;
+    unit.until = field.clock + escortRules.lasts;
+    if (unit.state === 'leave') { unit.state = 'fight'; unit.way = 'wait'; unit.thinkAt = 0; }
+  }
+  /** 부서진 차체를 잔해 목록에서 뺀다. */
+  function clean(unit) {
+    const { root } = unit;
+    if (unit.state === 'wreck') releaseWrecks(owned => owned === root);
+    unit.state = 'idle';
+    root.visible = false;
+  }
+  /** 호위전차를 부른다. 살아 있는 기체는 채우고 모자라는 수만 내려보낸다. 강하를 시작하지 못하면 아무것도 바꾸지 않고 false 다. */
+  function deployEscort() {
+    missing.length = 0;
+    for (let i = 0; i < units.length; i++) if (!units[i].live && units[i].state !== 'drop') missing.push(i);
+    if (missing.length) {
+      for (let i = 0; i < missing.length; i++) clean(units[missing[i]]);
+      for (let i = 0; i < missing.length; i++) units[missing[i]].state = 'drop';
+      if (launch(missing) === false) {
+        for (let i = 0; i < missing.length; i++) units[missing[i]].state = 'idle';
+        return false;
+      }
+      field.stats.escort.sent += missing.length;
+    }
+    for (let i = 0; i < units.length; i++) if (units[i].live) refill(units[i]);
+    return true;
+  }
+  /** 컨테이너에서 나와 싸울 수 있게 된 순간. */
+  function onReady(index, position, heading) {
+    const unit = units[index], { root } = unit, { clock } = field;
+    if (unit.state !== 'drop') return;
+    root.position.copy(position);
+    root.rotation.set(0, heading, 0);
+    root.visible = true;
+    unit.live = unit.alive = true;
+    unit.state = 'fight';
+    unit.hp = unit.maxHp;
+    unit.until = clock + escortRules.lasts;
+    unit.way = 'wait'; unit.road = null; unit.chasing = false;
+    unit.fall = unit.hullRock = unit.speed = unit.vx = unit.vz = unit.mgLift = unit.hidden = 0;
+    unit.roadAt = unit.forceUntil = unit.step = 0;
+    unit.thinkAt = clock + index * .125; unit.pickAt = clock + index * .11;
+    unit.markAt = clock; unit.markX = position.x; unit.markZ = position.z;
+    for (let g = 0; g < unit.guns.length; g++) { unit.guns[g].target = unit.guns[g].skip = null; unit.guns[g].idle = 0; }
+  }
+  /** 싸움에서 뺀다. 이 기체가 잡은 표적과 이 기체를 노리던 적의 표적을 모두 놓는다. */
+  function leaveFight(unit, state) {
+    unit.live = unit.alive = false;
+    unit.state = state;
+    for (let g = 0; g < unit.guns.length; g++) unit.guns[g].target = unit.guns[g].skip = null;
+    if (unit.slot) unit.slot.userData.target = null;
+    for (let i = 0; i < enemies.length; i++) if (enemies[i].foe === unit) { enemies[i].foe = undefined; enemies[i].foeAt = undefined; }
+  }
+  function damage(unit, amount) {
+    if (!unit.live) return;
+    unit.hp = Math.max(0, unit.hp - amount);
+    if (unit.hp > 0) return;
+    const p = unit.root.position;
+    leaveFight(unit, 'wreck');
+    field.stats.escort.lost++;
+    field.note('호위전차 격파당함', p);
+    knockOut(unit, p.y, .65, 8, 2.2);
+    spawnImpactExplosion(spot.set(p.x, p.y + .9, p.z), .92);
+    spawnWreckDebris(p, true);
+  }
+  function around(p, { hit, reach }) {
+    for (let i = 0; i < units.length; i++) {
+      const q = units[i].root.position, away = Math.hypot(q.x - p.x, q.z - p.z);
+      if (units[i].live && away <= reach) damage(units[i], hit * (1 - away / 16));
+    }
+  }
+
+  return {
+    units, deployEscort, onReady,
+    /** 가장 오래 남은 기체의 남은 시간(초). */
+    remaining() {
+      let most = 0;
+      for (let i = 0; i < units.length; i++) if (units[i].live) most = Math.max(most, units[i].until - field.clock);
+      return Math.max(0, most);
+    },
+    step(dt) {
+      march.track();
+      for (let i = 0; i < units.length; i++) {
+        const unit = units[i];
+        if (!unit.live) continue;
+        if (unit.state === 'fight' && field.clock >= unit.until) { unit.state = 'leave'; unit.way = 'wait'; unit.thinkAt = 0; unit.hidden = 0; }
+        march.step(unit, dt);
+        idle?.(unit.shape, dt);
+        gunnery.step(unit, dt);
+        if (unit.state !== 'leave') continue;
+        unit.hidden = field.unseen(unit.root.position, 6) ? unit.hidden + dt : 0;
+        if (unit.hidden > .3) { field.stats.escort.recalled++; leaveFight(unit, 'idle'); unit.root.visible = false; }
+      }
+    },
+    /** 적탄이 닿은 기체. 차체 크기의 상자로 본다. */
+    at(p) {
+      for (let i = 0; i < units.length; i++) {
+        const unit = units[i];
+        if (!unit.live) continue;
+        const q = unit.root.position, dx = p.x - q.x, dz = p.z - q.z, dy = p.y - q.y;
+        if (dy < .2 || dy > 3.8 || dx * dx + dz * dz > 25) continue;
+        const s = Math.sin(unit.root.rotation.y), c = Math.cos(unit.root.rotation.y);
+        if (Math.abs(dx * c - dz * s) <= 2.5 && Math.abs(dx * s + dz * c) <= 4.3) return unit;
+      }
+      return null;
+    },
+    struck(unit, kind) { damage(unit, escortRules.harm[kind] ?? escortRules.harm.enemyTracer); },
+    /** 전투기의 폭탄. */
+    bombed(p) { around(p, escortRules.bomb); },
+    /** 떨어진 헬기나 전투기의 잔해. */
+    crashed(p) { around(p, escortRules.crash); },
+    /** 적이 노릴 차(battle/enemy-target.js 의 규칙). 가까운 쪽이고, 우리 전차면 undefined 다. */
+    target(kind, country, by) {
+      if (!by?.root) return undefined;
+      const p = by.root.position, t = tank.position, now = by.foe?.live ? by.foe : undefined;
+      let least = Math.hypot(t.x - p.x, t.z - p.z), found;
+      if (now) { found = now; least = Math.hypot(now.root.position.x - p.x, now.root.position.z - p.z); }
+      const most = by.foeAt === undefined && !now ? 1 : escortRules.switchAt, held = least;
+      if (now) { const away = Math.hypot(t.x - p.x, t.z - p.z); if (away < held * most) { least = away; found = undefined; } }
+      for (let i = 0; i < units.length; i++) {
+        if (!units[i].live || units[i] === now) continue;
+        const q = units[i].root.position, away = Math.hypot(q.x - p.x, q.z - p.z);
+        if (away < held * most && away < least) { least = away; found = units[i]; }
+      }
+      return found;
+    },
+    clear() {
+      for (let i = 0; i < units.length; i++) { const was = units[i].state; leaveFight(units[i], was); clean(units[i]); }
+      march.reset();
+    },
+  };
+}

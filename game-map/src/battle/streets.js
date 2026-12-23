@@ -278,7 +278,7 @@ export function wireStreets(renderer, world, cars, lifetime) {
   }
 
   /** (x, z) 둘레 `reach` 안의 나무·가로등·전신주·신호등·표지판을 바깥쪽으로 쓰러뜨린다. */
-  function knock(x, z, reach, cars = false, wanted = (a, b) => Math.hypot(a - x, b - z) < reach) {
+  function knock(x, z, reach, cars = false, wanted = (a, b) => Math.hypot(a - x, b - z) < reach, mine = true) {
     for (const tile of field.tiles.values()) {
       if (!tile.details || Math.abs(tile.offset[0] - x) >= world.frame.half + reach || Math.abs(tile.offset[1] - z) >= world.frame.half + reach) continue;
       const { offset: [ox, oz] } = tile, hit = (a, b) => wanted(a + ox, b + oz);
@@ -295,7 +295,7 @@ export function wireStreets(renderer, world, cars, lifetime) {
         if (mesh.userData.range?.[0] >= 100) return;
         if (mesh.name === 'Car paint' || mesh.name === 'Coach') {
           const large = mesh.name === 'Coach';
-          crush(large ? 'coach ' + mesh.userData.look : mesh.userData.look, at, tile.offset, large ? undefined : color, { large });
+          crush(large ? 'coach ' + mesh.userData.look : mesh.userData.look, at, tile.offset, large ? undefined : color, { large, mine });
           return;
         }
         const key = at[12].toFixed(1) + ',' + at[14].toFixed(1);
@@ -314,7 +314,7 @@ export function wireStreets(renderer, world, cars, lifetime) {
       });
       if (cars) for (const [cx, cy, cz, facing, color, kind] of tile.pilotis?.take(hit) ?? []) {
         remember(tile, { x: cx, z: cz });
-        crush(kind, matrix.compose(tip.set(cx, cy, cz), turn.setFromAxisAngle(up, facing), scale.set(1, 1, 1)).elements, tile.offset, paints[color].toArray(paint));
+        crush(kind, matrix.compose(tip.set(cx, cy, cz), turn.setFromAxisAngle(up, facing), scale.set(1, 1, 1)).elements, tile.offset, paints[color].toArray(paint), { mine });
       }
       for (const each of down.values()) tipping.push(each);
       down.clear();
@@ -374,7 +374,22 @@ export function wireStreets(renderer, world, cars, lifetime) {
   };
   // 플레이어와 현재 활동 중인 적의 회피 반경만 보행자에게 넘긴다.
   const heavies = [];
-  const obstacles = new ReusePool(1 + liveLimit, () => ({ x: 0, z: 0, r: 0 }), () => heavies.shift());
+  const obstacles = new ReusePool(5 + liveLimit, () => ({ x: 0, z: 0, r: 0 }), () => heavies.shift());
+  // 호위전차의 발밑(폭 4.8m, 길이 8m).
+  let treading;
+  const underEscort = (a, b) => {
+    const { x, z } = treading.root.position, yaw = treading.root.rotation.y, sin = Math.sin(yaw), cos = Math.cos(yaw), dx = a - x, dz = b - z;
+    return Math.abs(dx * cos - dz * sin) < 2.4 && Math.abs(dx * sin + dz * cos) < 4.1;
+  };
+  function treadEscort() {
+    const { units } = field.escort;
+    for (let i = 0; i < units.length; i++) if (units[i].live) avoidAt(units[i].root.position.x, units[i].root.position.z, 3.4);
+    // 한 걸음에 많아야 한 대씩, 한 대는 여덟 걸음에 한 번 본다.
+    const unit = field.tick % 2 ? undefined : units[field.tick / 2 % 4];
+    if (!unit?.live || Math.abs(unit.speed) < .3) return;
+    treading = unit;
+    knock(unit.root.position.x, unit.root.position.z, 5, true, underEscort, false);
+  }
   function avoidAt(x, z, r) {
     const row = obstacles.dequeue();
     row.x = x; row.z = z; row.r = r;
@@ -503,6 +518,7 @@ export function wireStreets(renderer, world, cars, lifetime) {
       obstacles.clear(); heavies.length = 0;
       avoidAt(x, z, 7);
       for (const e of enemies) if (e.alive && e.root.visible !== false && e.kind !== 'air') avoidAt(e.root.position.x, e.root.position.z, 3.4);
+      if (field.escort) treadEscort();
       const speed = Math.abs(late.steeringPolicy.vL) + Math.abs(late.steeringPolicy.vR);
       if (speed > .3 && field.tick % 3 === 0) knock(x, z, 10, true, (a, b) => under(a, b));
       for (let i = tipping.length - 1; i >= 0; i--) {
@@ -572,6 +588,7 @@ export function contactShades() {
       if (!(tankRoot.userData.fall > 0)) for (const [lx, lz, half, long] of tracks) put(tx + lx * cos + lz * sin, tz - lx * sin + lz * cos, yaw, half * 2 + 1.1, long * 2 + 1.2, ty);
       put(tx + .4 * sin, tz + .4 * cos, yaw, 9.4, 15, ty);
       for (const e of enemies) if (e.kind !== 'air' && e.root.parent && e.root.visible !== false && mesh.count < 63 && !e.fall) { const r = e.root.position; put(r.x, r.z, e.root.rotation.y, 4.2, 8.4, r.y); }
+      if (field.escort) for (const u of field.escort.units) if (u.live && mesh.count < 63 && !u.fall) { const r = u.root.position; put(r.x, r.z, u.root.rotation.y, 4.2, 8.4, r.y); }
       mesh.instanceMatrix.needsUpdate = true;
     },
   };

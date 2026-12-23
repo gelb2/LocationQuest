@@ -96,6 +96,7 @@ export function updateVFX(dt) {
             const en = enemies[ei];
             if (!en.alive || !en.root.visible) continue;
             if (!matchesTargetMode(pr.targetMode || 'both', en)) continue;
+            if (pr.owner?.escort && en.isJet && (en.prey || field.spoofing?.())) continue; // 반전한 전투기는 우리 편이다
             if (mapPod && field.targetLock.suppressed(en)) continue;
             getEnemyAimPos(en, tmpEPos);
             const toE = _tmpToE.copy(tmpEPos).sub(pr.grp.position);
@@ -181,14 +182,14 @@ export function updateVFX(dt) {
 
     let directHitEnemy = null;
     let proxAirburst = false;
-    let hitPlayer = false;
+    let hitPlayer = false, hitEscort = null;
     if (pr.fromEnemy) {
       const dxP = pr.grp.position.x - tankRoot.position.x;
       const dzP = pr.grp.position.z - tankRoot.position.z;
       const yP = field.ready ? pr.grp.position.y - tankRoot.position.y : pr.grp.position.y; // 원본은 지면이 0m 근처, 지도는 해발 높이다
       if (Math.hypot(dxP, dzP) <= 6.2 && yP >= 0.4 && yP <= 7.2) {
         hitPlayer = true;
-      }
+      } else hitEscort = field.escort?.at(pr.grp.position) ?? null;
     } else {
       const isProxMissile = (pr.kind === 'podMissile' || pr.kind === 'missile');
       const hitPad = pr.kind === 'main' ? 1.8 : (isProxMissile ? 2.4 : 1.4);
@@ -224,7 +225,7 @@ export function updateVFX(dt) {
     }
 
     let directHitBuilding = null;
-    if (refBuildings.visible && !directHitEnemy && !hitPlayer) {
+    if (refBuildings.visible && !directHitEnemy && !hitPlayer && !hitEscort) {
       const pp = pr.grp.position;
       const nearby = buildingsNear(pp.x, pp.z, 2);
       for (let bi = 0; bi < nearby.length; bi++) {
@@ -239,15 +240,15 @@ export function updateVFX(dt) {
 
     const groundAtProj = sampleTerrainHeight(pr.grp.position.x, pr.grp.position.z, pr.grp.position.y);
     const hitGround = pr.grp.position.y <= groundAtProj + 0.22;
-    if (hitPlayer || directHitEnemy || directHitBuilding || hitGround || pr.age >= pr.maxLife) {
+    if (hitPlayer || hitEscort || directHitEnemy || directHitBuilding || hitGround || pr.age >= pr.maxLife) {
       try {
-        const hitPt = _tmpHitPt.copy(pr.grp.position);
-        if (field.ready) field.onHit(pr, { hitPlayer, directHitEnemy, directHitBuilding, hitGround });
+        const hitPt = _tmpHitPt.copy(pr.grp.position), lent = pr.owner?.hits; // 호위전차 주포의 피해(escort/fire.js)
+        if (field.ready) field.onHit(pr, { hitPlayer, hitEscort, directHitEnemy, directHitBuilding, hitGround });
         const bullet = pr.kind === 'tracer' || pr.kind === 'enemyTracer';
         if (bullet && directHitEnemy) audio.playBulletHit('metal', hitPt);
-        else if (bullet && hitGround && !hitPlayer && !directHitBuilding) audio.playBulletHit('ground', hitPt);
+        else if (bullet && hitGround && !hitPlayer && !hitEscort && !directHitBuilding) audio.playBulletHit('ground', hitPt);
         const bDir = _tmpBDir.copy(pr.vel).setY(0);
-        if (hitPlayer) {
+        if (hitPlayer || hitEscort) {
           const isHeavyHit = pr.kind === 'enemyShell' || pr.kind === 'enemyRocket';
           const nSparks = isHeavyHit ? 14 : 5;
           for (let si = 0; si < nSparks; si++) {
@@ -262,22 +263,24 @@ export function updateVFX(dt) {
           if (isHeavyHit) {
             spawnSprite({ pos: _tmpParticlePos7.copy(hitPt), vel: _tmpParticleVel7.set(0, 1.2, 0), color: 0xffb347, size0: 1.4, size1: 3.4, life: 0.22, additive: true, opacity: 0.9 });
             spawnSprite({ pos: _tmpParticlePos8.copy(hitPt), vel: _tmpParticleVel8.set((Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2), color: 0x4b4844, size0: 1.0, size1: 3.8, life: field.ready ? 2.4 : 1.1, drag: 0.93, grav: 0.6, opacity: 0.45, useCloud: true });
-            late.hullRock = Math.min(0.06, late.hullRock + 0.012);
-            late.camShake = Math.min(0.35, late.camShake + 0.08);
+            if (hitPlayer) {
+              late.hullRock = Math.min(0.06, late.hullRock + 0.012);
+              late.camShake = Math.min(0.35, late.camShake + 0.08);
+            }
           }
-          audio.playArmorRicochet(isHeavyHit);
+          if (hitEscort) { audio.playArmorRicochet(isHeavyHit, hitPt); field.escort.struck(hitEscort, pr.kind); } else audio.playArmorRicochet(isHeavyHit);
         }
         if (directHitEnemy) {
-          const dmg = pr.kind === 'main' ? 95 : (pr.kind === 'podMissile' ? (directHitEnemy.isJet ? 80 : 68) : (pr.kind === 'missile' ? (directHitEnemy.isJet ? 42 : 18) : (pr.kind === 'grenade' ? 6 : (directHitEnemy.isJet ? 4.5 : 1.5))));
+          const dmg = pr.kind === 'main' ? lent?.direct ?? 95 : (pr.kind === 'podMissile' ? (directHitEnemy.isJet ? 80 : 68) : (pr.kind === 'missile' ? (directHitEnemy.isJet ? 42 : 18) : (pr.kind === 'grenade' ? 6 : (directHitEnemy.isJet ? 4.5 : 1.5))));
           damageEnemy(directHitEnemy, dmg, hitPt);
         }
         if (directHitBuilding) {
-          const bDmg = pr.kind === 'main' ? 155 : (pr.kind === 'podMissile' ? 95 : (pr.kind === 'enemyShell' ? 58 : ((pr.kind === 'missile' || pr.kind === 'enemyRocket') ? 20 : (pr.kind === 'grenade' ? 12 : 2))));
+          const bDmg = pr.kind === 'main' ? lent?.building ?? 155 : (pr.kind === 'podMissile' ? 95 : (pr.kind === 'enemyShell' ? 58 : ((pr.kind === 'missile' || pr.kind === 'enemyRocket') ? 20 : (pr.kind === 'grenade' ? 12 : 2))));
           damageBuilding(directHitBuilding, bDmg, hitPt, bDir);
         }
         if (!pr.fromEnemy && (pr.kind === 'main' || pr.kind === 'podMissile' || pr.kind === 'grenade' || pr.kind === 'missile')) {
           const splashR = pr.kind === 'main' ? 8.5 : (pr.kind === 'podMissile' ? 6.5 : (pr.kind === 'missile' ? 5.0 : 4.2));
-          const splashDmg = pr.kind === 'main' ? 65 : (pr.kind === 'podMissile' ? 42 : (pr.kind === 'missile' ? 6 : 4));
+          const splashDmg = pr.kind === 'main' ? lent?.splash ?? 65 : (pr.kind === 'podMissile' ? 42 : (pr.kind === 'missile' ? 6 : 4));
           enemies.forEach(en => {
             if (!en.alive || en === directHitEnemy) return;
             getEnemyAimPos(en, tmpEPos);
@@ -287,7 +290,7 @@ export function updateVFX(dt) {
             buildingsNear(hitPt.x, hitPt.z, splashR + 3.0).forEach(b => {
               if (b.state !== 'intact' || b === directHitBuilding) return;
               const d2 = buildingGap(b, hitPt.x, hitPt.z);
-              if (d2 <= splashR + 3.0) damageBuilding(b, 95, hitPt, bDir);
+              if (d2 <= splashR + 3.0) damageBuilding(b, lent?.nearBuilding ?? 95, hitPt, bDir);
             });
           }
           if (pr.kind === 'main') spawnImpactExplosion(_tmpExplosion.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), 1.0);
@@ -309,7 +312,7 @@ export function updateVFX(dt) {
             }
           }
           else if (pr.kind === 'missile') spawnImpactExplosion(_tmpExplosion4.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), 0.55);
-        } else if (pr.fromEnemy && !hitPlayer && (pr.kind === 'enemyShell' || pr.kind === 'enemyRocket')) {
+        } else if (pr.fromEnemy && !hitPlayer && !hitEscort && (pr.kind === 'enemyShell' || pr.kind === 'enemyRocket')) {
           spawnImpactExplosion(_tmpExplosion5.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), pr.kind === 'enemyShell' ? 0.58 : 0.44);
         }
       } finally { field.blame = undefined; releaseProjectileAt(projectiles, i); }
@@ -621,6 +624,7 @@ export function updateVFX(dt) {
         w.root.rotation.z = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.35);
         spawnImpactExplosion(_tmpExplosion6.set(w.root.position.x, gy + 0.8, w.root.position.z), 0.92);
         spawnWreckDebris(w.root.position, false);
+        field.escort?.crashed(w.root.position);
       }
       continue;
     }
