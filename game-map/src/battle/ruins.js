@@ -11,7 +11,7 @@ import { boxOf } from '../mapped/area-index.js';
 import { facadeGrid, facadeSkirt, storeys } from '../mapped/facade-grid.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
-import { assembleBuildingDetails } from '../world-real/building-details.js';
+import { assembleBuildingDetails, homeRoofLists } from '../world-real/building-details.js';
 import { assembleBuildings, assembleFoundations } from '../world-real/buildings.js';
 import { cutPointCounts, withCutPoints as quiet } from './cut-points.js';
 import { GeometryBatch } from '../world-real/geometry.js';
@@ -200,6 +200,9 @@ export function wireRuins(renderer, world) {
       assembleFoundations(made, [item], tile.terrainAt, mats.bridge);
       assembleBuildingDetails(made, { structures: { buildings: raised } }, new Set(), () => false);
     });
+    // 층 묶음이 옥상 물건을 갖고 서므로 인스턴스는 감춘다.
+    const rooftop = !own && world.roofs && homeRoofLists(raised[0]);
+    if (rooftop) world.roofs.veil(tile, tile.offset, b.id, rooftop);
     const work = battleWork(), mark = work.mark();
     let parts = own;
     if (!parts) {
@@ -308,6 +311,7 @@ export function wireRuins(renderer, world) {
   function unpart(b) {
     for (const { at, start, was } of b.saved ?? []) if (at.array) { at.array.set(was, start * 3); at.addUpdateRange(start * 3, was.length); at.needsUpdate = true; }
     restoreModel(b);
+    world.roofs?.unveil(b.tile, b.id);
     b.saved = null;
     swapped.add(b);
     redraw();
@@ -542,6 +546,7 @@ export function wireRuins(renderer, world) {
         const standing = field.tiles.get(b.tile.id) === b.tile && b.tile.state !== 'gone';
         clearRubble(b);
         drop(b);
+        world.roofs?.unveil(b.tile, b.id);
         hooks.fallen.get(b.tile.id)?.delete(b.item.id);
         b.tile.replaced.delete(b.item.id);
         b.tile.special = undefined;

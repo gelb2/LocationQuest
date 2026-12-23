@@ -5,7 +5,7 @@ import { hashId, isTower } from '../mapped/spatial.js';
 import { paletteOf } from './factory/exterior.js';
 import { drawHanokEaves, hanokEave } from './factory/hanok-eaves.js';
 import { gable, lowHome } from './residential-roofs.js';
-import { homeFixtures, placeRoof } from './roof-props.js';
+import { homeFixtures, placeRoof, roofLists } from './roof-props.js';
 import { tiledRoof } from './buildings.js';
 import { PaintedBatch, addBatch, ownership } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
@@ -27,6 +27,54 @@ function tank(batch, x, z, radius, low, high) {
   const shape = { ring, holes: [] };
   batch.walls(shape, low, high);
   batch.floor(shape, () => high);
+}
+
+/** 인스턴스 묶음이 없는 곳(전투에서 떼어 낸 건물)의 저층 주택 옥상. 자리는 homeFixtures, 치수와 색은 roof-props 의 모형과 같다. */
+function homeBoxes(trims, item, longest, seed) {
+  const y = item.baseY + item.heightM, wall = trims.in('#b3ab9e'), cap = trims.in('#dfdace');
+  for (let i = 1; i < item.ring.length; i++) {
+    const edge = wallFrame(item.ring[i - 1], item.ring[i]);
+    if (edge.length < .1) continue;
+    relief(wall, edge, 0, edge.length, y, y + .69, -.08, .08, false);
+    relief(cap, edge, 0, edge.length, y + .69, y + .78, -.11, .11);
+  }
+  homeFixtures(item, longest, seed, (kind, x, z, angle) => {
+    // 인스턴스의 x 축은 (sin, -cos), z 축은 (cos, sin) 이다.
+    const c = Math.sin(angle), s = -Math.cos(angle), turn = Math.atan2(s, c);
+    const put = (color, u, v, w, d, low, high) => box(trims.in(color), x + u * c - v * s, z + u * s + v * c, w, d, turn, y + low, y + high);
+    if (kind === 'stair') {
+      put('#c0b3a3', 0, 0, 3, 2.4, 0, 2.25);
+      put('#dad7cf', 0, 0, 3.32, 2.7, 2.25, 2.43);
+      put('#626768', .45, 1.2, .94, .08, 0, 2);
+    } else if (kind === 'cistern') {
+      put('#aaa79e', 0, 0, 1.8, 1.8, 0, .25);
+      tank(trims.in('#c49b58'), x, z, .84, y + .25, y + 1.7);
+      tank(trims.in('#b5a17a'), x, z, .35, y + 1.7, y + 1.86);
+    } else {
+      put('#dedbd1', 0, 0, 1, .52, 0, .83);
+      put('#535a60', -.1, .27, .62, .04, .11, .73);
+    }
+  });
+}
+
+/** 저층 주택 한 채가 인스턴스로 놓는 옥상 물건(조각 안 좌표). 그 밖의 건물은 아무것도 주지 않는다. */
+export function homeRoofLists(item) {
+  if (item.settings?.roof?.shape && item.settings.roof.shape !== 'flat' || gable(item) || tiledRoof(item) || !lowHome(item)) return;
+  const longest = longestWall(item);
+  if (!longest) return;
+  const lists = roofLists();
+  placeRoof(lists, item, longest, hashId(item.id));
+  for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
+  return lists;
+}
+
+function longestWall(item) {
+  let longest;
+  for (let index = 1; index < item.ring.length; index++) {
+    const wall = wallFrame(item.ring[index - 1], item.ring[index]);
+    if (wall.length >= .6 && (!longest || wall.length > longest.length)) longest = wall;
+  }
+  return longest;
 }
 
 /** Gas pipes up the walls. Condensers, hoods and guards hang on the windows as instanced props ([wall props](facade-props.js)). */
@@ -54,15 +102,13 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM;
     // 설정의 지붕이 평지붕이 아니면(맞배·모임·한옥·돔 …) 지붕 위에 계단실·물탱크를 얹지 않는다.
-    const sloped = Boolean(item.settings?.roof?.shape && item.settings.roof.shape !== 'flat'), tiled = Boolean(sloped || gable(item) || tiledRoof(item)), instanced = roofs && !tiled && lowHome(item);
+    const sloped = Boolean(item.settings?.roof?.shape && item.settings.roof.shape !== 'flat'), tiled = Boolean(sloped || gable(item) || tiledRoof(item)), home = !tiled && lowHome(item);
     // 한옥(설정의 지붕이 hanok)은 처마를 0.9~1.2 m 빼고 서까래와 기와 골을 낸다.
     if (hanokEave(item)) drawHanokEaves(trims, item, roofY);
-    let longest;
-    for (let index = 1; index < item.ring.length; index++) {
+    const longest = longestWall(item);
+    for (let index = 1; !home && index < item.ring.length; index++) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);
       if (wall.length < .6) continue;
-      if (!longest || wall.length > longest.length) longest = wall;
-      if (instanced) continue;
       // 설정이 있는 건물의 난간벽은 벽 마감 그대로 buildings.js가 벽과 함께 올린다. 여기서는 갓돌만 얹는다.
       const parapet = item.settings?.facade ? Math.min(item.settings.roof?.parapetM ?? .9, Math.max(.45, item.heightM * .12)) : .84;
       if (!tiled && !item.settings?.facade) relief(copingFor(paletteOf(item)), wall, 0, wall.length, roofY - .18, roofY + .84, -.16, .06);
@@ -70,8 +116,9 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs) {
       else relief(batches.ledge, wall, 0, wall.length, roofY - .12, roofY + .06, -.1, .38);
     }
     if (longest && item.heightM > 4.5) wallServices(batches, item, seed, roofY, faced);
-    if (instanced && longest) {
-      placeRoof(roofs, item, longest, seed);
+    if (home && longest) {
+      if (roofs) placeRoof(roofs, item, longest, seed);
+      else homeBoxes(trims, item, longest, seed);
       continue;
     }
     const [x, z] = item.point;
