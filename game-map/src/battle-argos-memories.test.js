@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createArgos } from './battle/argos/state.js';
-import { layPages, layTalk, talkRecord } from './battle/argos/talk.js';
+import { layPages, layTalk, splitLine, talkRecord } from './battle/argos/talk.js';
 import { slots } from './battle/argos/talk-bubble.js';
 import { isOwn } from './battle/copy/own.js';
 import { argos as ko } from './battle/copy/ko.js';
@@ -129,6 +129,21 @@ test('사용자·시스템이 아닌 말하는 이는 적힌 이름으로 말풍
     const own = lines.filter(line => typeof line === 'string' && isOwn(line));
     assert.equal(own.length, 2, lang);
     const shown = pages.flatMap(page => page.line.text.split('\n').filter((_, row) => page.line.own[row]));
-    assert.deepEqual(shown, own.map(line => line.replace(/^>/, '').trim()), lang);
+    // 긴 줄은 문장 끝에서 다음 장으로 넘어간다. 글자와 차례는 그대로다.
+    const bare = lines => lines.join('').replace(/\s+/g, '');
+    assert.equal(bare(shown), bare(own.map(line => line.replace(/^>/, ''))), lang);
+  }
+});
+
+test('한 장을 넘는 줄은 문장 끝에서 나누고, 휴대폰의 작은 장에서도 진행 표시 자리를 넘지 않는다', () => {
+  assert.deepEqual(splitLine('가나다. 라마바사. 아자차카타파하.', 12), ['가나다. 라마바사.', '아자차카타파하.']);
+  assert.deepEqual(splitLine('짧은 줄', 12), ['짧은 줄']);
+  for (const [lang, pack] of Object.entries(packs)) {
+    const room = 64 / (lang === 'en' || lang === 'de' ? .55 : 1);
+    for (const [id, lines] of Object.entries(pack.memories)) {
+      const pages = layPages(lines, pack.who, {}, room);
+      assert.ok(pages.length <= slots.pips, `${lang} ${id} ${pages.length}장`);
+      assert.ok(pages.every(page => page.line.text.split('\n').every(row => row.length <= room)), `${lang} ${id}`);
+    }
   }
 });
