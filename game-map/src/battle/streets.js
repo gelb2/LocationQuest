@@ -2,6 +2,7 @@
 // 거리에 선 것과 다니는 것. 나무·가로등·전신주·신호등·표지판은 탱크에 닿거나 포탄이 옆에서 터지면 지도의 그 모형 그대로 쓰러진다.
 // 세워 둔 차와 달리던 차는 원본의 차량 압사 효과로 납작해지고, 사람은 탱크와 적 차량이 오면 물러난다.
 import * as THREE from 'three';
+import { readable } from '../gpu-arrays.js';
 import { carKinds, coachTones, crushedCoach, unpackCar } from './arrival-cars.js';
 import { carMaterial, carModel } from '../world-real/car-model.js';
 import { paints } from '../world-real/parked-cars.js';
@@ -277,7 +278,7 @@ export function wireStreets(renderer, world, cars, lifetime) {
     seen.clear();
     group.traverse(mesh => {
       const { geometry } = mesh, at = geometry?.attributes.position;
-      if (!thin.has(mesh.name) || !at?.array || seen.has(at) || !geometry.userData.kept) return;
+      if (!thin.has(mesh.name) || !readable(at) || seen.has(at) || !geometry.userData.kept) return;
       seen.add(at);
       let grid = grids.get(at);
       if (!grid) {

@@ -1,5 +1,6 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera, Scene } from 'three';
+import { onPage } from '../gpu-arrays.js';
 
 /** Retain the landing site and the nearby view. Reuse a hidden, distant slot first. */
 export function flightSpare(tiles, target, landing, preparing, pinned) {
@@ -267,7 +268,7 @@ export function surfaceUploader(renderer, makeTarget) {
       group.traverse(object => {
         const g = object.geometry;
         if (!object.isMesh || object.isInstancedMesh || object.isBatchedMesh || object.isSkinnedMesh ||
-            !g?.attributes.position || !sent && !g.attributes.position.array || seen.has(g)) return;
+            !g?.attributes.position || !sent && !onPage(g.attributes.position) || seen.has(g)) return;
         seen.add(g);
         const i = view.children.length;
         const mesh = pool[i] ??= new Mesh(g, material);
@@ -327,9 +328,9 @@ export function surfaceUploader(renderer, makeTarget) {
       };
       group.traverse(object => {
         if (!object.isMesh || object.isBatchedMesh || object.isSkinnedMesh || !object.geometry) return;
-        if (!seen.has(object.geometry)) { seen.add(object.geometry); indices += object.geometry.index?.array?.byteLength ?? 0; }
+        if (!seen.has(object.geometry)) { seen.add(object.geometry); indices += onPage(object.geometry.index)?.byteLength ?? 0; }
         for (const attribute of [...Object.values(object.geometry.attributes), object.instanceMatrix, object.instanceColor]) {
-          if (!attribute?.array || attribute.isInterleavedBufferAttribute || seen.has(attribute)) continue;
+          if (!onPage(attribute) || attribute.isInterleavedBufferAttribute || seen.has(attribute)) continue;
           seen.add(attribute);
           const size = attribute.array.byteLength;
           if (batch.length === 12 || bytes && bytes + size > share) flush();
