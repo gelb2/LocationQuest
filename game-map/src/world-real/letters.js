@@ -38,9 +38,47 @@ function letterTexture(data, width, height, format) {
   return map;
 }
 
+/** 간판 재질과 그 그림 자리. 조각 칸처럼 한 번 만들어 돌려 쓴다: 새 조각은 빌린 재질의 그림에 그리고, 떠난 조각은 GPU 의 그림을 놓고 돌려준다.
+ * `made` 는 새로 만든 재질을 지도가 맡게 한다. */
+export function signPool(made = () => {}) {
+  const kinds = { 'Shop signs': { roughness: .62, spare: [] }, 'Blade signs': { roughness: .6, spare: [] } };
+  function make(name) {
+    const map = letterTexture(new Uint8Array(1), 1, 1, THREE.RedFormat);
+    map.wrapS = THREE.RepeatWrapping;
+    const material = signPaint({ name, map, roughness: kinds[name].roughness });
+    made(material);
+    return material;
+  }
+  return {
+    /** 로딩에서 `count` 벌을 만들어 둔다. */
+    fill(count) {
+      for (const [name, { spare }] of Object.entries(kinds)) while (spare.length < count) spare.push(make(name));
+    },
+    take(name) {
+      const material = kinds[name].spare.pop() ?? make(name);
+      material.emissiveIntensity = 0;
+      return material;
+    },
+    give(material) {
+      material.map.dispose();
+      kinds[material.name].spare.push(material);
+    },
+  };
+}
+
+/** Puts a new picture in a texture that is used again. The GPU lets the old one go first: the new one has its own size. */
+function refill(map, data, width, height) {
+  map.dispose();
+  map.image = { data, width, height };
+  map.onUpdate = texture => { texture.image.data = null; texture.onUpdate = null; };
+  map.needsUpdate = true;
+  return map;
+}
+
 /** Paints sign boards a row at a time, as a canvas would in full colour, and keeps one byte a texel: how much of it is ink.
- * `draw(ctx, name, left)` letters a board whose ink is already the fill. Yields every few rows. */
-export function* signSheet(width, cell, names, draw) {
+ * `draw(ctx, name, left)` letters a board whose ink is already the fill. Yields every few rows.
+ * `into` gives the texture that takes the picture, asked for once it is painted; without it a new one is made. */
+export function* signSheet(width, cell, names, draw, into) {
   const { columns } = cell, rows = Math.max(1, Math.ceil(names.length / columns)), height = rows * cell.height;
   const data = new Uint8Array(width * height), canvas = document.createElement('canvas');
   canvas.width = width;
@@ -69,6 +107,7 @@ export function* signSheet(width, cell, names, draw) {
     });
   }
   canvas.width = canvas.height = 0;
+  if (into) return refill(into(), data, width, height);
   const map = letterTexture(data, width, height, THREE.RedFormat);
   map.wrapS = THREE.RepeatWrapping;
   return map;
@@ -90,9 +129,69 @@ export function signPaint(parameters) {
   return material;
 }
 
+// 도로 글자는 서울 전체에 463자이고 한 번에 보이는 조각 16칸에는 많아야 229자다. 256칸 한 장이면 모두 담는다.
+const glyphSide = 16;
+export const glyphCell = 128;
+
+/** 도로 글자 그림 한 장과 재질 하나. 조각은 글자 칸을 빌려 uv 만 갖고, 처음 나온 글자만 그 칸에 올린다.
+ * `paint(letter)` 는 흰 글자 한 칸의 RGBA 픽셀을 준다. */
+export function roadWordSheet(renderer) {
+  const size = glyphSide * glyphCell;
+  const map = letterTexture(null, size, size, THREE.RGFormat);
+  map.userData.strips = false;
+  map.onUpdate = null;
+  // 자리만 로딩에서 잡는다. 빈 칸은 GPU 가 0으로 채운다.
+  map.source.dataReady = false;
+  renderer.initTexture(map);
+  map.source.dataReady = true;
+  const material = roadPaint(map), source = new THREE.DataTexture(null, glyphCell, glyphCell, THREE.RGFormat), at = new THREE.Vector2();
+  // 빌려 간 조각이 없는 칸은 앞에서부터 다시 쓴다. 그때까지는 올린 글자를 그대로 둔다.
+  const cells = new Map(), idle = new Set(Array.from({ length: glyphSide * glyphSide }, (_, index) => ({ index, users: 0, letter: undefined })));
+  function take(letters, paint) {
+    const taken = [], uv = new Map(), fresh = [];
+    for (const letter of letters) {
+      let cell = cells.get(letter);
+      if (!cell) {
+        cell = idle.values().next().value;
+        if (!cell) continue;
+        cells.delete(cell.letter);
+        cell.letter = letter;
+        cells.set(letter, cell);
+        fresh.push(cell);
+      }
+      idle.delete(cell);
+      cell.users++;
+      taken.push(cell);
+      const column = cell.index % glyphSide, row = Math.floor(cell.index / glyphSide);
+      uv.set(letter, [column / glyphSide, row / glyphSide, (column + 1) / glyphSide, (row + 1) / glyphSide]);
+    }
+    fresh.forEach((cell, order) => {
+      source.image = { data: wordPixels(paint(cell.letter), glyphCell), width: glyphCell, height: glyphCell };
+      // 줄인 그림은 마지막 글자를 올린 뒤 한 번만 만든다.
+      map.generateMipmaps = order === fresh.length - 1;
+      try { renderer.copyTextureToTexture(source, map, null, at.set(cell.index % glyphSide * glyphCell, Math.floor(cell.index / glyphSide) * glyphCell)); }
+      finally { map.generateMipmaps = true; }
+    });
+    let out = false;
+    return {
+      uv,
+      release() {
+        if (out) return;
+        out = true;
+        for (const cell of taken) if (--cell.users === 0) idle.add(cell);
+      },
+    };
+  }
+  return { material, map, take };
+}
+
 /** Words painted on a road, from the pixels of a canvas lettered in white on nothing. Two bytes a texel keep what four did:
  * whether a texel has paint (its white, which darkens the filtered rim of a letter) and how much of it (its alpha). */
 export function paintedWords(pixels, size) {
+  return letterTexture(wordPixels(pixels, size), size, size, THREE.RGFormat);
+}
+
+function wordPixels(pixels, size) {
   const data = new Uint8Array(size * size * 2);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -101,7 +200,7 @@ export function paintedWords(pixels, size) {
       data[to + 1] = pixels[from + 3];
     }
   }
-  return letterTexture(data, size, size, THREE.RGFormat);
+  return data;
 }
 
 /** The material of the painted words. */

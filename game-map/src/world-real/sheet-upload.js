@@ -20,7 +20,7 @@ export function sheetUploader(renderer) {
       for (const each of Array.isArray(material) ? material : [material]) for (const map of [each.map, each.emissiveMap, each.alphaMap]) {
         // 캔버스와, 글씨를 바이트로 옮긴 그림(letters.js).
         const image = (map?.isCanvasTexture || map?.userData.strips) && map.image;
-        if (image && !begun.has(map) && !renderer.properties.has(map) && image.width * image.height * texelBytes(map) >= smallest) found.add(map);
+        if (image && !begun.has(map.image) && !renderer.properties.has(map) && image.width * image.height * texelBytes(map) >= smallest) found.add(map);
       }
     });
     return found;
@@ -78,7 +78,7 @@ export function sheetUploader(renderer) {
     picture,
     /** `root` 의 그림을 올리는 일을 띠마다 하나씩 `add` 에 준다. 올리다 만 조각이 닫히면 `drop` 으로 자리를 돌려준다. */
     each(root, add) {
-      for (const map of sheetsOf(root)) { begun.add(map); picture(map, part => add({ ...part, drop: () => map.dispose() })); }
+      for (const map of sheetsOf(root)) { begun.add(map.image); picture(map, part => add({ ...part, drop: () => map.dispose() })); }
     },
     dispose() {
       strip?.dispose();

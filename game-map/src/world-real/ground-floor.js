@@ -13,16 +13,17 @@ const business = /근린|판매|업무|의료|숙박|위락|문화|운동|자동
 const shutterColours = [['#aeb3b5', '#969b9d'], ['#7f929c', '#6e818b'], ['#73907a', '#647f6a'], ['#d0c9b6', '#bcb5a2']];
 
 /** Every sign carries the registered name of a shop in that building. */
-function* signMaterial(names) {
+function* signMaterial(names, pool) {
+  let material;
   // The picture is as tall as the rows of names in it. The coordinates of each sign count from its top.
   const map = yield* signSheet(4096, signCell, [...names.keys()], (ctx, name, left) => {
     ctx.font = '700 23px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
     ctx.fillText(name, left + signCell.width / 2, 17, signCell.width - 12);
-  });
+  }, pool ? () => (material = pool.take('Shop signs')).map : undefined);
   const { height } = map.image;
   map.repeat.set(1, 2048 / height);
   map.offset.set(0, 1 - 2048 / height);
-  return signPaint({ name: 'Shop signs', map, roughness: .62 });
+  return material ?? signPaint({ name: 'Shop signs', map, roughness: .62 });
 }
 
 function signUv(index, name) {
@@ -35,17 +36,18 @@ function signUv(index, name) {
 const blade = { width: 40, height: 204, columns: 25, rows: 5 };
 
 /** Signs that stick out of a wall carry the name one syllable below the other. */
-function* bladeMaterial(names) {
+function* bladeMaterial(names, pool) {
+  let material;
   // As tall as the rows of names in it, like the sign picture; the coordinates of each blade count from the top of a 1024 square.
   const map = yield* signSheet(1024, blade, names, (ctx, name, left) => {
     const step = Math.min(34, 190 / name.length);
     ctx.font = `700 ${Math.min(31, step)}px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
     [...name].forEach((letter, row) => ctx.fillText(letter, left + blade.width / 2, blade.height / 2 + (row - (name.length - 1) / 2) * step));
-  });
+  }, pool ? () => (material = pool.take('Blade signs')).map : undefined);
   const { height } = map.image;
   map.repeat.set(1, 1024 / height);
   map.offset.set(0, 1 - 1024 / height);
-  return signPaint({ name: 'Blade signs', map, roughness: .6 });
+  return material ?? signPaint({ name: 'Blade signs', map, roughness: .6 });
 }
 
 /** Cloth in the two colours of a sign board. */
@@ -88,7 +90,7 @@ const shopLights = ({ sign, blade: board, glass }) => glow => {
 export const assembleGroundFloors = (...args) => drain(groundFloorSteps(...args));
 
 /** Shop fronts, one building a step. Returns the switch of their lights. */
-export function* groundFloorSteps(group, data, ground, replaced, faced) {
+export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
   const names = new Map();
   const signOf = name => {
     if (!names.has(name) && names.size < signCell.columns * signCell.rows) names.set(name, names.size);
@@ -285,15 +287,18 @@ export function* groundFloorSteps(group, data, ground, replaced, faced) {
       }
     }
   }
-  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: buildings.some(b => b.settings?.facade) ? .9 : .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: yield* signMaterial(names), blade: yield* bladeMaterial(blades) };
+  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: buildings.some(b => b.settings?.facade) ? .9 : .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: yield* signMaterial(names, signs), blade: yield* bladeMaterial(blades, signs) };
   // 기둥·틀·턱이 매끈한 한 색으로 보이지 않게 거친 얼룩과 아래쪽 때를 얹는다.
   if (buildings.some(b => b.settings?.facade)) materials.trim.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec3 trimAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntrimAt = position;');
     shader.fragmentShader = 'varying vec3 trimAt;\nfloat trimNoise(vec3 p) { return fract(sin(dot(floor(p), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .86 + .22 * mix(trimNoise(trimAt * 9.), trimNoise(trimAt * 31.), .5);');
   };
   for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
-    const mesh = addBatch(group, batch, materials[name], { cast: name === 'trim' });
-    if (!mesh) { materials[name].dispose(); continue; }
+    const material = materials[name], mesh = addBatch(group, batch, material, { cast: name === 'trim' });
+    // 빌린 간판 재질은 버리지 않고 돌려준다. 조각이 떠날 때 돌려주도록 메시에 적어 둔다.
+    const pooled = signs && (name === 'sign' || name === 'blade');
+    if (!mesh) { pooled ? signs.give(material) : material.dispose(); continue; }
+    if (pooled) mesh.userData.release = () => signs.give(material);
     mesh.name = materials[name].name;
     if (name === 'glass') mesh.geometry.setAttribute('room', new THREE.Float32BufferAttribute(rooms, 3));
   }
