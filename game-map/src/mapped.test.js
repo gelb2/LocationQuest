@@ -883,34 +883,18 @@ test('a print sheet lays its pictures in rows from the tallest down, none on ano
   }
 });
 
-test('the drawing resolution drops for a device that keeps missing frames and comes back when that does not help', async () => {
+test('a device that keeps missing frames gives up the heavy passes one by one', async () => {
   const { frameBudget } = await import('./world-real/frame-budget.js');
   const run = (gapAt, count = 600) => {
     const changes = [];
-    let ratio = 2;
-    const steps = ['reflection', 'mirror', 'air', 'samples'].map(name => () => changes.push(name));
-    const budget = frameBudget(ratio, { resize: value => { ratio = value; changes.push(value); }, steps });
-    for (let i = 0; i < count; i++) budget.frame(gapAt(ratio, i));
+    const budget = frameBudget(['reflection', 'mirror', 'air', 'samples'].map(name => () => changes.push(name)));
+    for (let i = 0; i < count; i++) budget.frame(gapAt(i));
     return changes;
   };
   assert.deepEqual(run(() => 16.7), []);
-  assert.deepEqual(run((_, i) => i % 9 ? 16.7 : 900), []);
-  // Pixels that do not help come back, then the heavy passes go one by one.
-  assert.deepEqual(run(() => 34), [1.6, 2, 'reflection', 'mirror', 'air', 'samples']);
-  assert.deepEqual(run(ratio => 34 * ratio * ratio / 4), [1.6, 1.28]);
-});
-
-test('a fixed drawing buffer never loses pixels when frames are late', async () => {
-  const { frameBudget } = await import('./world-real/frame-budget.js');
-  for (const ratio of [1, 1.5, 2]) {
-    let calls = 0;
-    const budget = frameBudget(ratio, {
-      resize: () => assert.fail('changed the initial pixel ratio'),
-      steps: [() => calls++],
-    }, { least: ratio });
-    for (let i = 0; i < 180; i++) budget.frame(40);
-    assert.equal(calls, 1);
-  }
+  assert.deepEqual(run(i => i % 9 ? 16.7 : 900), []);
+  assert.deepEqual(run(() => 34), ['reflection', 'mirror', 'air', 'samples']);
+  assert.deepEqual(run(() => 34, 40), ['reflection']);
 });
 
 test('a walk exists between every pair of bus stops and does not stray far from the straight line', async () => {

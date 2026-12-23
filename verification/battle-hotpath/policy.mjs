@@ -91,7 +91,6 @@ const storage = {
   'battle/argos-run': 'argosRun argosRun/save',
   'battle/argos/journal': 'journal journal/flush',
   'battle/argos/state': 'createArgos/persist readArgos',
-  'battle/pace': 'savedRatio/save',
   'battle/hints': 'useHint',
   'battle/operation-plan': 'saveOperation',
 };
