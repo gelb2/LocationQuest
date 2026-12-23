@@ -101,3 +101,7 @@ test('토막으로 적힌 굴의 가운데에는 입구를 내지 않는다', ()
   assert.equal(at('-1_-5').length, 0);
   assert.ok(at('-1_-6').length >= 2);
 });
+
+test('조각 경계에 걸린 삼청터널 남쪽 끝에도 입구를 낸다', () => {
+  assert.equal(doors().filter(door => door.id === '-13_-4' && door.name === '삼청터널').length, 1);
+});

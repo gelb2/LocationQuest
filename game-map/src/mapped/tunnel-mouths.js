@@ -1,5 +1,6 @@
 // 정본: [계단·사면·터널 입구](../../../design/GRAPHICS-RENDERING-CANON.md#계단사면터널-입구공사장)
 import inner from '../world-real/tunnel-inner.json' with { type: 'json' };
+import joined from '../world-real/tunnel-joined.json' with { type: 'json' };
 import { containsPoint } from './polygon-coverage.js';
 import { coversRoad, recordsOf } from './street-records-of.js';
 import { roadIsFootpath } from './road-roles.js';
@@ -197,10 +198,16 @@ export function tunnelBodies(data) {
 /** 시설 기록 층이 없는 조각에 터널 기록과 포장을 더한다(tools/geography/tunnel_records.py). 입구를 구하기 전에 부른다. */
 export function withTunnelRecords(data, added) {
   if (!added) return data;
-  data.street.records = [...data.street.records ?? [], ...added.records];
+  data.street.records = [...data.street.records ?? [], ...added.records.map(whole)];
   data.street.roadSurfaces = [...data.street.roadSurfaces, ...added.surfaces];
   data.tunnelWays = added.ways;
   return data;
+}
+
+/** 입구 쪽 토막이 조각 경계에 8m만 걸려 벽을 잴 수 없는 굴은 두 조각의 외곽을 이은 것(world-real/tunnel-joined.json)으로 읽는다. */
+function whole(row) {
+  const join = joined[row.id];
+  return join && row.ring?.some(([x, z]) => Math.hypot(x - join.piece[0], z - join.piece[1]) < 2) ? { ...row, ring: join.ring } : row;
 }
 
 /** 선분에서 볼록한 네모 안에 든 부분의 처음과 끝(0~1). 닿지 않으면 undefined. */
