@@ -96,7 +96,7 @@ test('격파·주행·시간·건물을 회차마다 0부터 세고, 보병은 0
   assert.equal(first.buildingsDestroyed, 5);
   assert.ok(Math.abs(first.distanceM - 100) < 1e-9 && Math.abs(first.elapsedSec - 12) < 1e-9);
   assert.equal(first.scrapEarned, undefined);
-  assert.equal(first.breachUsed, undefined);
+  assert.deepEqual(first.breachUsed, { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 0 });
   assert.equal(first.endReason, 'arrived');
   tally.open();
   const empty = tally.report('aborted');

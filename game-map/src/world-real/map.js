@@ -28,6 +28,7 @@ import { letLostGo, sceneLifetime, shortPasses, useFirstVertex } from '../webgl-
 import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
 import { drawRatio } from './draw-ratio.js';
+import { shareFrame } from './frame-values.js';
 import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
@@ -90,6 +91,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   try {
     useFirstVertex(renderer.getContext());
     if (touch) shortPasses(renderer);
+    shareFrame(renderer);
     readFormats(renderer);
     let modelLoading;
     function prepareBattleModels() {
@@ -539,8 +541,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       ads?.update(now, camera, world.film.picture.depthTexture, reduced);
       const trace = battle?.trace, filmAt = trace && performance.now();
       trace?.beginGpu();
+      battle?.drawn.begin();
       try { world.film.render(world.scene, camera, now * .001, target); }
-      finally { trace?.endGpu(); trace?.cost('film', filmAt); }
+      finally { battle?.drawn.end(); trace?.endGpu(); trace?.cost('film', filmAt); }
       const gunAt = trace && performance.now();
       battle?.picture();
       trace?.cost('gunCamera', gunAt);

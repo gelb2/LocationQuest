@@ -57,6 +57,9 @@ body[data-battle][data-device=phone] #battle-debrief :is(button, .debrief-breach
    문구는 열람 기록에 남는다. */
 body[data-battle][data-device=phone] #battle-hud:has(#battle-debrief[open]:not([data-modal])) :is(#battle-ticker, #battle-log, .field-status),
 body[data-battle][data-device=phone] #battle-hud:has(#battle-debrief[open]:not([data-modal])) :is(#argos-talk, #argos-signal) { visibility: hidden; }
+/* 전투를 멈춘 판 뒤의 전략 타격 단추는 누를 수 없다. 휴대폰 가로의 도착 판은 단추 자리까지 쓴다. */
+body[data-battle] #battle-hud:has(#battle-debrief[data-modal]) #battle-breach,
+body[data-battle][data-device=phone] #battle-hud:has(#battle-debrief[open]) #battle-breach { visibility: hidden; }
 /* 독일어는 낱말이 길어 줄이 늘어난다. */
 body[data-battle][data-device=phone] #battle-debrief:lang(de) { padding: 6px; font-size: 11px; line-height: 1.15; }
 body[data-battle][data-device=phone] #battle-debrief:lang(de) h2 { font-size: 13px; }

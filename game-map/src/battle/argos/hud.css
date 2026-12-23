@@ -149,9 +149,6 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
   min-width: 60px; min-height: 44px; justify-content: center; gap: 5px;
   background: #090f0dca; color: #f7f1e9; font-size: 12px; touch-action: manipulation;
 }
-body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::after {
-  content: '›'; color: var(--battle-orange); font-size: 16px;
-}
 #argos-archive header { grid-template-columns: minmax(0, 1fr) auto; }
 #argos-archive .argos-sections {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 16px; border-bottom: 1px solid #486158;
