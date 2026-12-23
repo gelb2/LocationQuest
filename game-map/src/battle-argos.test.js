@@ -12,6 +12,15 @@ import original from './battle/argos/original/argos-log.json' with { type: 'json
 import { argosCopy } from './battle/copy/argos.js';
 import { fill } from './battle/copy/index.js';
 import { isOwn } from './battle/copy/own.js';
+import { loadTickerCopy } from './battle/copy/ticker.js';
+import more from './battle/copy/more/list.json' with { type: 'json' };
+
+/** 원문만 있는 묶음의 동작을 보는 시험은 더한 문구를 끄고, 끝나면 되돌린다. */
+async function originalsOnly(t) {
+  const send = items => loadTickerCopy(undefined, { fetch: async () => ({ ok: true, json: async () => ({ items }) }) });
+  await send(more.map(({ id, situation }) => ({ id, situation, off: true })));
+  t.after(() => send([]));
+}
 
 const copy = argosCopy(), { radio, combat, visits, replies: nameReplies } = copy;
 const [washington, toronto] = ['NEWS_INTRO_WASHINGTON', 'NEWS_CBC_NORTH_AMERICA'].map(id => radio[id]);
@@ -208,7 +217,8 @@ function operation(storage, fresh) {
   return { ...f, book };
 }
 
-test('다섯 번 모두 대답한 뒤 이어서와 복구는 조용하고 처음부터는 여섯째 답을 반복한다', () => {
+test('원문만 있으면 다섯 번 모두 대답한 뒤 이어서와 복구는 조용하고 처음부터는 여섯째 답을 반복한다', async t => {
+  await originalsOnly(t);
   const { storage } = fixture(), first = operation(storage, true);
   first.argos.district('도봉구');
   first.place(euljiro);
@@ -248,7 +258,8 @@ test('다섯 번 모두 대답한 뒤 이어서와 복구는 조용하고 처음
   assert.equal(restarted.book.latest('news').filter(line => line.includes('워싱턴')).length, 2);
 });
 
-test('워싱턴 방송을 중간에 닫아도 이어서와 복구에서 대답과 완성된 방송이 한 번씩만 남는다', () => {
+test('원문만 있으면 워싱턴 방송을 중간에 닫아도 이어서와 복구에서 대답과 완성된 방송이 한 번씩만 남는다', async t => {
+  await originalsOnly(t);
   for (const fresh of [false, undefined]) for (const cutoff of [9800, 10400, 12400, 15000]) {
     const { storage } = fixture(), first = operation(storage, true);
     first.until(cutoff);

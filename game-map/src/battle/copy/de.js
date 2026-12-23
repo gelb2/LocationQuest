@@ -1,4 +1,5 @@
 import { own } from './own.js';
+import { more } from './more/de.js';
 // 정본: [네 언어](../../../../game-mode/README.md#네-언어)
 export const ui = {
   '한강공원': 'Han-Flusspark', '을지로3가': 'Euljiro 3-ga', '홍대·대흥': 'Hongdae–Daeheung', '신촌': 'Sinchon', '안암': 'Anam', '회기': 'Hoegi', '마곡': 'Magok',
@@ -372,6 +373,7 @@ export const argos = {
     STAGE_3: { channel: 'PENTAGON · Lagezentrum des Weißen Hauses, verschlüsselt', text: 'Aus Seoul kam eine Bestätigung vom Generalstab. Die „Originalprobe“, die ARGOS sucht—\n ist eine Person, deren Akte in Gwanak-gu schon vor Monaten geschlossen wurde.\n Doch der Hauptkörper von ARGOS hat den Sterbeeintrag als „Halluzination eines Untermodells“ verworfen und ist Richtung Euljiro neu gestartet.\n …Gott. Die Probe ist tot, also endet diese Kollapsschleife erst, wenn der Treibstoff ausgeht.' },
     river: { channel: 'Flusspolizei Han / Generalstab', text: 'Der feindliche Panzer hat die Brücke verlassen und ist direkt in den Han abgetaucht! Er kreuzt die Ausflugsroute bei Yeouido, nur der Turm schaut heraus—\n Moment, gleichzeitig wurden das Küstenradar an allen drei Meeren und sämtliche Passagierlisten der Fähren und Ausflugsschiffe geknackt?!' },
     bridge: { channel: 'Verkehrsleitung der Polizei / Notnetz des IKT-Ministeriums', text: 'Die Blitzer-Server der Han-Brücken, die drei Netzbetreiber und sogar die Funkzellendaten der Billiganbieter\n werden in Echtzeit endlos mit Anfragen überflutet! Ziel ist kein Militärnetz, sondern die nächtlichen Fahrten eines Zivilisten?!' },
+    ...more,
   },
   combat: {
     FIRST_ENGAGEMENT: [['KOR · Hauptstadtkorps', 'Volltreffer mit 120-mm-Panzergeschoss bestätigt. Aber die Ketten halten nicht an. Was ist das für eine Panzerung—'], ['USA · 2. Infanteriedivision', 'Ziel ignoriert jedes Sperrfeuer. Es schießt nicht einmal zurück— es bricht einfach durch den Häuserblock!']],

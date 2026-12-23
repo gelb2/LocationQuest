@@ -1,4 +1,5 @@
 import { own } from './own.js';
+import { more } from './more/en.js';
 // 정본: [네 언어](../../../../game-mode/README.md#네-언어)
 export const ui = {
   '한강공원': 'Han River Park', '을지로3가': 'Euljiro 3-ga', '홍대·대흥': 'Hongdae–Daeheung', '신촌': 'Sinchon', '안암': 'Anam', '회기': 'Hoegi', '마곡': 'Magok',
@@ -372,6 +373,7 @@ export const argos = {
     STAGE_3: { channel: 'PENTAGON · White House Situation Room, encrypted', text: "A confirmation cable came from the Joint Chiefs in Seoul. The 'original specimen' ARGOS is looking for—\n is a person whose paperwork was closed in Gwanak-gu months ago.\n But the ARGOS main body discarded the death record itself as a 'sub-model hallucination' and restarted toward Euljiro.\n …God. The specimen is dead, so that collapse loop will never end until the fuel runs out." },
     river: { channel: 'Han River Police / Joint Chiefs of Staff', text: 'The enemy tank left the bridge and dived straight into the Han River! It is crossing the Yeouido cruise route with only its turret showing—\n wait, at the same time coastal radar on all three seas and every ferry and cruise passenger list in the country have been breached?!' },
     bridge: { channel: 'Police Traffic Control / Ministry of Science and ICT emergency net', text: 'Speed-camera servers on the Han River bridges, the three carriers, even base-station handover records of budget carriers\n are under an endless loop of repeated requests in real time! The target is not a military network but the dawn travel records of a civilian?!' },
+    ...more,
   },
   combat: {
     FIRST_ENGAGEMENT: [['KOR · Capital Corps', "Direct hit with 120mm armor-piercing confirmed. But the tracks won't stop. What is that armor—"], ['USA · 2nd Infantry Division', 'Target is ignoring all suppressive fire. It is not even returning fire—just driving straight through the block!']],

@@ -7,16 +7,16 @@ export const genreLabel = { news: '뉴스', unit: '전투단 무전', place: '�
 export const sourceLabel = { original: '사용자 원문', generated: '생성' }
 export const statusLabel = { pending: '대기', approved: '승인' }
 
-/** 상황 이름은 게임 코드의 조건 이름 그대로다. 상황마다 문구 묶음이 있고 저장소 문구가 첫 문구다. `mode` 는 timed(시각), queue(차례로 한 번), pool(하나를 고름). */
+/** 상황 이름은 게임 코드의 조건 이름 그대로다. 상황마다 문구 묶음이 있고 원문이 첫 문구다. `mode` 는 timed(시각), queue(한 번에 하나), pool(되풀이해 하나). */
 const timed = (key, label) => ({ key, label, mode: 'timed', group: '뉴스 시각', genre: 'news', once: true, gap: 22, addable: true })
 const queue = (key, label, group, genre, priority) => ({ key, label, mode: 'queue', group, genre, once: true, priority, gap: 22, addable: true })
 const water = (key, label) => ({ key, label, mode: 'pool', group: '도하', genre: 'place', once: false, priority: 2, gap: 22, addable: true })
 const combat = (key, label) => ({ key, label, mode: 'pool', group: '전투', genre: 'unit', once: false, gap: 10, addable: true })
 export const situations = [
   { key: 'atSec', label: '전투 시작 뒤 적은 초', mode: 'timed', group: '뉴스 시각', genre: 'news', once: true, addable: true },
-  timed('NEWS_INTRO_WASHINGTON', '워싱턴 속보(8초)와 그 뒤'),
-  timed('NEWS_CBC_NORTH_AMERICA', 'CBC 북미 속보(45초)와 그 뒤'),
-  timed('NEWS_UN_HAWAII_SUMMIT', '하와이 UN 회의(95초)와 그 뒤'),
+  timed('NEWS_INTRO_WASHINGTON', '워싱턴 속보 자리(8초)'),
+  timed('NEWS_CBC_NORTH_AMERICA', 'CBC 북미 속보 자리(45초)'),
+  timed('NEWS_UN_HAWAII_SUMMIT', '하와이 UN 회의 자리(95초)'),
   queue('RADIO_EULJIRO_STOP', '을지로3가에 처음 들어설 때', '장소와 기억', 'place', 2),
   queue('NEWS_HONGDAE_WIRYE', '홍대·대흥에 들어설 때', '장소와 기억', 'place', 1),
   queue('NEWS_EUROPE_HAMBURG', '신촌을 지날 때', '장소와 기억', 'place', 1),
@@ -48,8 +48,8 @@ const fields = ['channel', 'text', 'glitch']
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const control = /[\u0000-\u0009\u000b-\u001f\u007f]/u
 
-/** 저장소 문구의 종류. 채널이 GNN·CBC면 기록 화면과 같이 뉴스다. */
-const defaultGenre = fallback => /^(?:GNN|CBC)\b/u.test(fallback.text.ko?.channel ?? '') ? 'news' : situationOf(fallback.situation).genre
+/** 저장소 문구의 종류. 적어 두지 않은 원문은 채널이 GNN·CBC면 기록 화면과 같이 뉴스다. */
+const defaultGenre = fallback => fallback.genre ?? (/^(?:GNN|CBC)\b/u.test(fallback.text.ko?.channel ?? '') ? 'news' : situationOf(fallback.situation).genre)
 
 const empty = () => ({ genre: null, situation: null, atSec: null, text: {}, seconds: null, weight: null, priority: null, gap: null, once: null,
   enabled: true, source: 'generated' })
@@ -57,7 +57,7 @@ const empty = () => ({ genre: null, situation: null, atSec: null, text: {}, seco
 /** 저장한 판본(없으면 undefined)과 저장소 문구(새 문구면 undefined)를 합친 한 문구. */
 export function fullItem(fallback, content) {
   const item = empty()
-  if (fallback) Object.assign(item, { genre: defaultGenre(fallback), situation: fallback.situation, atSec: fallback.atSec ?? null, source: 'original',
+  if (fallback) Object.assign(item, { genre: defaultGenre(fallback), situation: fallback.situation, atSec: fallback.atSec ?? null, source: fallback.source ?? 'original',
     text: Object.fromEntries(Object.entries(fallback.text).map(([lang, said]) => [lang, { ...said }])) })
   if (!content) return item
   for (const name of ['genre', 'atSec', 'seconds', 'weight', 'priority', 'gap', 'once', 'enabled', 'source']) if (content[name] !== undefined) item[name] = content[name]
@@ -146,7 +146,7 @@ export function applyRow(current, row, fallback) {
 
   if (item.situation === 'atSec') {
     if (item.atSec === null) errors.push('전투 시작 뒤 초를 적는다')
-  } else if (at && (at.mode !== 'timed' || !fallback) && item.atSec !== null) errors.push('전투 시작 뒤 초는 시각을 정하는 뉴스에만 적는다')
+  } else if (at && (at.mode !== 'timed' || fallback?.atSec === undefined) && item.atSec !== null) errors.push('전투 시작 뒤 초는 시각을 정하는 뉴스에만 적는다')
   if (!fallback) {
     const spoken = Object.entries(item.text)
     if (!spoken.length) errors.push('한 언어라도 채널과 본문을 적는다')

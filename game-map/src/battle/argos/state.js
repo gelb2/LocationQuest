@@ -2,7 +2,7 @@ import rules from './rules.json' with { type: 'json' };
 import { epsg5186 } from '../../mapped/tile-index.js';
 import { argosCopy, argosLine } from '../copy/argos.js';
 import { fill, letterPace, placeName } from '../copy/index.js';
-import { isTickerId, tickerPlan } from '../copy/ticker.js';
+import { isTickerId, recentKept, remember, tickerPlan } from '../copy/ticker.js';
 import { layPages, layTalk, talkRecord, talkTrack } from './talk.js';
 
 export const places = new Map(rules.places.map(node => [node.id, node]));
@@ -18,12 +18,14 @@ const districts = new Set(rules.empty.districts);
 const { news, stages } = rules;
 const linked = new Map(rules.linked.map(item => [item.id, item]));
 const [stage1, stage2, stage3] = stages.map(item => item.id);
-const newsSlots = new Set(news.map(item => item.id));
 const washington = 'NEWS_INTRO_WASHINGTON';
 const combat = new Map(rules.combat.map(item => [item.trigger, item]));
 const broadcasts = new Set([...linked.keys(), ...news.map(item => item.id), ...stages.map(item => item.id)]);
-// 들은 기록에는 규칙의 방송과, 한 번만 나오게 정한 무전의 번호가 남는다.
+// 들은 기록에는 방송한 상황과, 한 번만 나오게 정한 무전의 번호가 남는다.
 const heardIds = { has: value => broadcasts.has(value) || isTickerId(value) };
+// 묶음에 다른 문구가 있으면 장소·단계 방송은 다음 회차와 다음 전투에, 시작 뉴스는 다음 전투에 다시 나온다.
+const returning = [...linked.keys(), ...stages.map(item => item.id)];
+const opening = news.map(item => item.id);
 const key = 'lq:argos', version = 1;
 
 const valid = (values, allowed) => new Set(Array.isArray(values) ? values.filter(value => allowed.has(value)) : []);
@@ -58,10 +60,19 @@ export function readArgos(storage, reset) {
   const loops = nonnegative(data.loops) ? data.loops : 0;
   const heard = valid(data.heard, heardIds);
   const nameCalls = nonnegative(data.nameCalls) ? data.nameCalls : 0;
+  // 상황마다 이 기기에서 나온 문구를 새것부터 적는다. 새 작전으로 들은 기록을 비워도 남는다.
+  const said = {};
+  for (const slot of broadcasts) {
+    const saved = data.said?.[slot];
+    const kept = Array.isArray(saved) ? saved.filter(id => heardIds.has(id)) : [];
+    // 이 칸이 없던 때의 기록에서 들은 방송은 원문을 들은 것이다.
+    if (!kept.length && heard.has(slot)) kept.push(slot);
+    said[slot] = Array.from({ length: recentKept }, (_, i) => kept[i] ?? null);
+  }
   const awaitingEuljiro = data.awaitingEuljiro ?? (loops >= 1 && scanned.has(sillim));
   return {
     visited: valid(data.visited, places), scanned, empty: valid(data.empty, districts),
-    chapters, heard, loops,
+    chapters, heard, loops, said,
     washingtonPending: heard.has(washington) && data.washingtonPending === true,
     early: data.early === true,
     awaitingEuljiro: awaitingEuljiro === true && returnChapters.some(number => !chapters.has(number)),
@@ -128,14 +139,23 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   function queueEntry(item) {
     if (item && activeRadio?.id !== item.id && ticker.playable(item, state.heard) && !global.some(queued => queued.id === item.id)) global.push(item);
   }
-  /** 한 상황의 방송을 원래 문구부터 차례로 올린다. */
+  /** 상황의 묶음에서 하나를 골라 방송 차례에 올린다. 이미 올랐거나 이번에 나왔으면 두지 않는다. */
   function queueRadio(situation) {
-    const list = ticker.queued.get(situation);
-    if (list) for (let i = 0; i < list.length; i++) queueEntry(list[i]);
+    if (!ticker.queued.has(situation) || state.heard.has(situation) || activeRadio?.slot === situation) return;
+    for (let i = 0; i < global.length; i++) if (global[i].slot === situation) return;
+    const item = ticker.choose(situation, random, state.said[situation]);
+    if (item) global.push(item);
   }
   function block(lines, node, done) {
     logs.push({ lines, duration: node?.scanDurationMs ?? 0, place: true, aloft: true, recall: Boolean(node?.id) || chatted(lines), done });
     queueRadio(node?.radio);
+  }
+  function release(slots) {
+    for (let i = 0; i < slots.length; i++) {
+      // 화면이 깨진 뒤에 닫은 워싱턴은 원문을 마저 들려줄 때까지 들은 기록에 둔다.
+      if (slots[i] === washington && state.washingtonPending) continue;
+      if (ticker.bundled(slots[i]) > 1) state.heard.delete(slots[i]);
+    }
   }
   function review() {
     if (state.scanned.has(euljiro)) addChapter(2);
@@ -150,8 +170,6 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (state.empty.size >= 1) queueRadio(stage1);
     if (state.scanned.size >= 3) queueRadio(stage2);
     if (state.loops >= 2) queueRadio(stage3);
-    // 원래 뉴스를 들은 자리에 더한 문구가 남아 있으면 잇는다.
-    for (const id of newsSlots) if (state.heard.has(id) && !(id === washington && state.washingtonPending)) queueRadio(id);
   }
   function approachSillim(metres) {
     if (!Number.isFinite(metres) || metres < 0) return;
@@ -202,7 +220,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         if (entry === euljiroLog && here.has(euljiro)) euljiroReady();
       },
     });
-    if (!count) queueRadio(node.radio);
+    // 뒤 회차에는 묶음에 다른 문구가 있을 때 다시 방송한다.
+    if (!count || ticker.bundled(node.radio) > 1) queueRadio(node.radio);
   }
   function routeSelected({ stops, km, token }) {
     if (!Array.isArray(stops) || !stops.length || !stops.every(name => typeof name === 'string' && name.trim()) || !Number.isFinite(km) || km < 0) return;
@@ -251,6 +270,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (!nonnegative(count) || count <= state.loops) return;
     state.loops = count;
     if (count >= state.pendingReturn) state.pendingReturn = 0;
+    release(returning);
     const inEuljiro = euljiroRound === count && here.has(euljiro);
     here.clear();
     if (inEuljiro) here.add(euljiro);
@@ -357,10 +377,15 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     while (nextNews < timeline.length) {
       const item = timeline[nextNews];
       if (item.id === washington && state.washingtonPending && !item.off) break;
-      if (ticker.playable(item, state.heard)) break;
+      if (item.slot ? !state.heard.has(item.slot) && ticker.bundled(item.slot) > 0 : ticker.playable(item, state.heard)) break;
       nextNews++;
     }
-    if (nextNews < timeline.length && now - newsStart >= timeline[nextNews].atSec * 1000) return timeline[nextNews++];
+    if (nextNews < timeline.length && now - newsStart >= timeline[nextNews].atSec * 1000) {
+      const item = timeline[nextNews++];
+      // 워싱턴은 화면이 깨진 뒤에 닫았으면 원문을 다시 들려준다.
+      if (!item.slot || (item.id === washington && state.washingtonPending)) return item;
+      return ticker.choose(item.slot, random, state.said[item.slot]);
+    }
     if (global.length) {
       let first = -1, priority = Infinity;
       for (let i = 0; i < global.length; i++) {
@@ -409,7 +434,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       // 적은 재생 시간은 글자를 다 찍고 가장 짧게 머무는 시간보다 짧아지지 않는다. 비우면 지금 시간이다.
       const end = item.seconds === undefined ? typing + glitch + (noise || holding) : Math.max(item.seconds, typing + glitch + (noise || shortestHold));
       activeRadio = { ...item, channel, text, letter, typing, glitch, corrupted: words.glitch, interrupt: words.interrupt, noise,
-        end, at: now, shown: -1 };
+        callsArgos: words.named, end, at: now, shown: -1 };
       // 워싱턴은 화면이 돌아온 순간에 이미 답한다. 방송을 끝내기 전 닫았다면 방송만 다시 들려준다.
       if (item.id === washington && state.washingtonPending) activeRadio.nameReplied = true;
       if (item.log && words.log) logs.push(aside([words.log], { urgent: true }));
@@ -418,10 +443,10 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const item = activeRadio, elapsed = now - item.at;
     if (elapsed >= item.end) {
       const saveBroadcast = item.once;
-      if (saveBroadcast) state.heard.add(item.said ?? item.id);
+      if (saveBroadcast) state.heard.add(item.slot ?? item.said ?? item.id);
+      if (item.slot) remember(state.said[item.slot], item.id);
       if (item.id === washington) state.washingtonPending = false;
-      if (replyToName(item) || saveBroadcast) persist();
-      if (newsSlots.has(item.id)) queueRadio(item.id);
+      if (replyToName(item) || saveBroadcast || item.slot) persist();
       if (item.interruptMs && item.interrupt) interrupt = { at: now + item.interruptMs, lines: item.interrupt };
       activeRadio = undefined;
       view.record?.(item.genre === 'news' ? 'news' : 'radio', item.channel + '\n' + item.text);
@@ -471,8 +496,11 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         newsStart = now; nextNews = 0; lastGlobal = lastCombat = -Infinity;
         state.pendingReturn = 0; state.reconPending = false;
         hostileBatch = undefined; hostileLogs.length = 0; fieldLines.clear();
-        review();
+      } else {
+        release(returning);
+        release(opening);
       }
+      review();
       logs.push({ lines });
       resumeReplies();
       persist();
