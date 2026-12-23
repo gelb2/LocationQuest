@@ -601,7 +601,17 @@ export const argos = {
   },
   // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
   breach: {
-    notes: { iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted' },
+    notes: {
+      iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted',
+      rodsFromGod: 'Breach — US Space Force strategic weapons group, orbital drop platform release sequence authorized',
+    },
+    // 발동과 함께 차례로 나오는 무전(채널, 본문)
+    radio: {
+      rodsFromGod: [
+        ['Space Operations Command', 'Release lock disengaged on orbital platform 4. Reentry track straight down on central Seoul—no time to intercept.'],
+        ['Field radio', "There's a pillar coming down out of the sky—vehicles are flipping! Shock wave incoming, everybody down!"],
+      ],
+    },
     turned: [
       ['{ARMY}', 'IFF has lost it! {JET} {WING} just turned its nose on our column, get me another controller now!'],
       ['{ARMY}', "Why are those maniacs dropping on us?! The {JET} flight won't answer, everyone scatter!"],

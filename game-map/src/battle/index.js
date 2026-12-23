@@ -101,6 +101,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   ownEffects(lifetime, [flames.mesh]);
   lifetime.defer(sprites.share(dust.shared, noise));
   scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh);
+  const { makeRods, rods: rodRules, rodStrike } = await import('./rods.js');
+  signal?.throwIfAborted();
+  const rods = makeRods({ shared: dust.shared, noise });
+  lifetime.defer(rods.dispose);
+  for (const mesh of rods.meshes) scene.draw(mesh);
   const { fordEffects } = await import('./ford-effects.js');
   signal?.throwIfAborted();
   const ford = fordEffects();
@@ -204,7 +209,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => idle.dispose());
   const { mountNavigation } = await import('./navigation-hud.js');
   signal?.throwIfAborted();
-  world.film.over(ink.draw);
+  world.film.over(screen => { rods.draw(screen); ink.draw(screen); });
   lifetime.defer(() => world.film.over());
   const contacts = openContacts(field, late, camera, tankRoot, enemies, effects.projectiles);
   lifetime.defer(() => contacts.dispose());
@@ -219,12 +224,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => { field.spoofing = undefined; });
   lifetime.defer(wireEnemyTargets(field, [spoof.target]));
   breach.install('iffSpoof', spoof);
+  breach.install('rodsFromGod', { radius: rodRules.radius, run: point => rodStrike(field, point.x, point.z) });
   // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
   const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement });
   lifetime.defer(() => breachHud.dispose());
   // 다음 모듈을 읽지 못해도 조작판을 닫을 때 일시정지 콜백이 실행된다.
   let paused = false;
-  const resetCommand = mountCommand(field, panel, field.restore, on => {
+  const resetCommand = mountCommand(field, panel, () => { rods.clear(); return field.restore(); }, on => {
     paused = on;
     // 주행음·연사음·효과음은 걷고 음악은 그대로 둔다. 이어지면 전투가 다시 건다.
     if (on) { argos.checkpoint(); audio.holdEffects(); }
@@ -309,6 +315,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.updateStreets(dt);
       field.updateDrivers(dt);
       field.updateRuins(dt);
+      rods.step(dt);
       dust.update(field.clock); flames.update(field.clock);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
       field.watch();
@@ -318,6 +325,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       throw error;
     }
     finally { Math.random = native; }
+    rods.aim(camera, dt);
     if (debug && inspector?.eye) { camera.position.set(...inspector.eye[0]); camera.lookAt(...inspector.eye[1]); camera.updateMatrixWorld(); }
     field.status();
     if (opened) navigation.draw(now);
@@ -356,6 +364,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     layer(samples);
     for (const mesh of batches.meshes()) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); }
     sprites.mesh.visible = flames.mesh.visible = dust.mesh.visible = dust.grit.visible = true;
+    rods.warm(true);
     const mark = dust.cracks[0].clone();
     samples.add(mark); mark.position.copy(at);
   }
@@ -416,7 +425,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       for (const root of [...samples.children]) root.removeFromParent();
       samples.removeFromParent();
       for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
-      dust.update(field.clock); flames.update(field.clock);
+      dust.update(field.clock); flames.update(field.clock); rods.warm(false);
       opened = true;
       if (active) this.activate();
       else this.dispose();
@@ -461,6 +470,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       bay.shut();
       trace?.pause();
       clock.reset();
+      rods.clear();
       for (const object of battleOnly) object.visible = false;
       for (const code of Object.keys(keys)) keys[code] = false;
       for (const light of flashes) light.intensity = 0;
