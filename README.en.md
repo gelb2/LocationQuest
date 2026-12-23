@@ -77,6 +77,8 @@ Development began on December 2, 2026. A new mode and optimization are in progre
 
 The [home screen](https://locationquest.rainmaker8492.workers.dev/) shows `서울 탐색` (Explore Seoul) and `ARGOS 투입` (Deploy ARGOS) over a 3D flight above Seoul. The camera flies a figure eight over the Han River in about 90 seconds, past the 63 Building in Yeouido, N Seoul Tower on Namsan, Lotte World Tower in Jamsil, and the Han River bridges in sunset light.
 
+<!-- 그림 자리: intro-home -->
+
 - `서울 탐색`: descends from the flight into the Seoul 3D map.
 - `ARGOS 투입`: opens the operation map over the flight.
 
@@ -85,6 +87,8 @@ The links below lead to the Gwangju map, the Gwangju battle, your courses, AI co
 ## ARGOS Battle
 
 The exploration map is the battlefield. The tank drives, aims, fires, and calls the next enemy wave by itself. Use the arrow keys, WASD, or the on-screen pad to drive it yourself; three seconds after you let go, it takes over again.
+
+<!-- 그림 자리: intro-battle -->
 
 - **Operation map.** Pick a starting point among twelve places in Seoul, then a route through 3, 5, or 12 stops. With no input for 10 seconds, the tank leaves Euljiro 3-ga on the medium route. After Sillim-dong, the end of the route, it returns to Euljiro 3-ga and starts the next lap.
 - **Enemies.** Waves draw on eight types each of tanks, armored vehicles, helicopters, and fighter jets.
@@ -119,6 +123,8 @@ These screenshots were taken on December 6, 2026 using test data. The green pict
 ## Seoul Map
 
 All of Seoul, built from public terrain, building, road, river, and bridge data, with trees and landmark models. Tap the place name at the top left to pick a landmark or district. Switch between morning, noon, sunset, and night, or run the time-lapse, and the sky and shadows follow the sun.
+
+<!-- 그림 자리: intro-seoul -->
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="Overhead view of the Seoul 3D map showing N Seoul Tower on the summit of Namsan, the forest, and the surrounding city" width="860"></a>
 
