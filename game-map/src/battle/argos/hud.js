@@ -2,6 +2,7 @@ import chapters from './zero-day.json' with { type: 'json' };
 import { talkBubble } from './talk-bubble.js';
 import { say } from '../copy/index.js';
 import { argosCopy } from '../copy/argos.js';
+import { tickerLetters } from '../copy/ticker.js';
 import './hud.css';
 
 const byId = id => document.getElementById(id);
@@ -36,7 +37,7 @@ function primeGlyphs(copy) {
 }
 
 export function argosHud(onRadio) {
-  primeGlyphs(argosCopy());
+  primeGlyphs([argosCopy(), tickerLetters()]);
   const log = byId('battle-log'), ticker = byId('battle-ticker');
   const channel = node('div'), words = node('div');
   ticker.append(channel, words);

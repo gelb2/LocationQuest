@@ -41,8 +41,8 @@ const publicEndpoints = new Set([
   '/api/health', '/favicon.ico', '/icon.svg', '/mcp', '/mcp/operator',
   '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
 ])
-// The published building settings carry their own cache headers (src/features/manage-buildings/web.server.ts).
-const publicFiles = /^\/(?:_next\/static|\.well-known|api\/map\/buildings)\//u
+// The published building settings and ticker copy carry their own cache headers (features/manage-buildings, features/manage-argos-copy).
+const publicFiles = /^\/(?:(?:_next\/static|\.well-known|api\/map\/buildings)\/|api\/map\/argos-copy$)/u
 const resource = /^\/(?:api|game-map|game-mode|_next)(?:\/|$)|\.[^/]+$/u
 
 function noStore(response: NextResponse) {

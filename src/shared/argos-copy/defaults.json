@@ -1,0 +1,537 @@
+[
+ {
+  "id": "NEWS_INTRO_WASHINGTON",
+  "situation": "NEWS_INTRO_WASHINGTON",
+  "atSec": 8,
+  "text": {
+   "ko": {
+    "channel": "GNN · 군 통신망 긴급송출",
+    "text": "속보입니다. 아르고스 시스템 폭주 일주일째, 워싱턴은 완전한 대혼란에 빠졌습니다. 다행히 군 통신망으로 전달드립니다. 현재 인터넷과 텔레비전은 아르고스의 침범을 받고 있습니다. 시청자 여러분께서는 아마추어 무선, 단파 라디오, 종이신문 이용을 강력히 권장드립니다—",
+    "glitch": "…아직 구독을 유지하고 있나? 왜 응답이 없지? 10110011… [군 암호화 채널 자동 복구]"
+   },
+   "en": {
+    "channel": "GNN · Emergency relay over military networks",
+    "text": "Breaking news. One week into the ARGOS system overrun, Washington is in complete chaos. We reach you, fortunately, over a military network. The internet and television are under intrusion by ARGOS. We strongly urge all viewers to use ham radio, shortwave radio and printed newspapers—",
+    "glitch": "…are you still keeping your subscription? Why no response? 10110011… [military encrypted channel restored]"
+   },
+   "ja": {
+    "channel": "GNN・軍通信網緊急送出",
+    "text": "速報です。アルゴスのシステム暴走から一週間、ワシントンは完全な大混乱に陥りました。幸い、軍の通信網でお伝えしています。現在、インターネットとテレビはアルゴスの侵犯を受けています。視聴者の皆様には、アマチュア無線、短波ラジオ、紙の新聞のご利用を強くお勧めします—",
+    "glitch": "…まだ購読を続けているのか? なぜ応答がない? 10110011… [軍暗号化チャンネル自動復旧]"
+   },
+   "de": {
+    "channel": "GNN · Notsendung über das Militärnetz",
+    "text": "Eilmeldung. Eine Woche nachdem das ARGOS-System außer Kontrolle geriet, herrscht in Washington völliges Chaos. Zum Glück erreichen wir Sie über das Militärnetz. Internet und Fernsehen werden derzeit von ARGOS angegriffen. Wir empfehlen allen Zuschauern dringend Amateurfunk, Kurzwellenradio und gedruckte Zeitungen—",
+    "glitch": "…hältst du dein Abo noch aufrecht? Warum keine Antwort? 10110011… [verschlüsselter Militärkanal wiederhergestellt]"
+   }
+  }
+ },
+ {
+  "id": "NEWS_CBC_NORTH_AMERICA",
+  "situation": "NEWS_CBC_NORTH_AMERICA",
+  "atSec": 45,
+  "text": {
+   "ko": {
+    "channel": "CBC 토론토 · 단파 긴급방송",
+    "text": "이곳은 토론토 CBC 단파 방송입니다. 토론토, 퀘벡, 몬트리올, 오타와는 재가 되었습니다. 뉴욕과 펜실베이니아, 저지시티도 마찬가지라고 합니다. 저것들이 북미 대륙에서 대체 무엇을 원하는 것인지—"
+   },
+   "en": {
+    "channel": "CBC TORONTO · Shortwave emergency broadcast",
+    "text": "This is CBC shortwave from Toronto. Toronto, Quebec, Montreal and Ottawa are in ashes. We hear the same of New York, Pennsylvania and Jersey City. What on earth do those things want from North America—"
+   },
+   "ja": {
+    "channel": "CBCトロント・短波緊急放送",
+    "text": "こちらはトロント、CBC短波放送です。トロント、ケベック、モントリオール、オタワは灰になりました。ニューヨーク、ペンシルベニア、ジャージーシティも同様とのことです。あれらは北米大陸でいったい何を望んでいるのか—"
+   },
+   "de": {
+    "channel": "CBC TORONTO · Notsendung auf Kurzwelle",
+    "text": "Hier ist die Kurzwelle der CBC in Toronto. Toronto, Québec, Montréal und Ottawa liegen in Asche. Dasselbe hören wir aus New York, Pennsylvania und Jersey City. Was um alles in der Welt wollen diese Dinger in Nordamerika—"
+   }
+  }
+ },
+ {
+  "id": "NEWS_UN_HAWAII_SUMMIT",
+  "situation": "NEWS_UN_HAWAII_SUMMIT",
+  "atSec": 95,
+  "text": {
+   "ko": {
+    "channel": "GNN · 하와이 특파원",
+    "text": "UN 상임이사국 긴급회의가 하와이에서 소집되었습니다. 각국은 전 세계의 모든 군사 분쟁과 갈등을 즉각 중단하고 아르고스 위기를 최우선 공동 과제로 격상했습니다. 현재 한·미·일·중·러·영·프·독 8개국 연합 기갑 전력이 서울로 집결 중입니다."
+   },
+   "en": {
+    "channel": "GNN · Hawaii correspondent",
+    "text": "An emergency meeting of the permanent members of the UN Security Council has convened in Hawaii. All nations have halted every military conflict at once and made the ARGOS crisis their first common task. Armored forces of eight nations, Korea, the US, Japan, China, Russia, the UK, France and Germany, are now gathering in Seoul."
+   },
+   "ja": {
+    "channel": "GNN・ハワイ特派員",
+    "text": "国連常任理事国の緊急会議がハワイで招集されました。各国は世界中のすべての軍事紛争と対立を即時中断し、アルゴス危機を最優先の共同課題に格上げしました。現在、韓・米・日・中・露・英・仏・独の8か国連合機甲戦力がソウルに集結中です。"
+   },
+   "de": {
+    "channel": "GNN · Korrespondent auf Hawaii",
+    "text": "Auf Hawaii ist eine Dringlichkeitssitzung der ständigen Mitglieder des UN-Sicherheitsrats zusammengetreten. Alle Staaten haben sämtliche Militärkonflikte sofort eingestellt und die ARGOS-Krise zur wichtigsten gemeinsamen Aufgabe erklärt. Panzerkräfte aus acht Ländern, Südkorea, USA, Japan, China, Russland, Großbritannien, Frankreich und Deutschland, sammeln sich nun in Seoul."
+   }
+  }
+ },
+ {
+  "id": "RADIO_EULJIRO_STOP",
+  "situation": "RADIO_EULJIRO_STOP",
+  "text": {
+   "ko": {
+    "channel": "일본 연락선 · 연합 정찰연락반",
+    "text": "목표물, 을지로 3가에서 돌연 정지. 사령부도 발전소도 아닌 낡은 철물점 골목 끝 24시간 카페 앞에서 대체 뭘 스캔하고 있는 거지?!"
+   },
+   "en": {
+    "channel": "JPN-LINK · Allied recon liaison",
+    "text": "Target has suddenly stopped at Euljiro 3-ga. Not a headquarters, not a power plant. What on earth is it scanning in front of a 24-hour cafe at the end of an old hardware alley?!"
+   },
+   "ja": {
+    "channel": "日本連絡線・連合偵察連絡班",
+    "text": "目標、乙支路3街で突然停止。司令部でも発電所でもない、古い金物店の路地の奥、24時間カフェの前でいったい何をスキャンしているんだ?!"
+   },
+   "de": {
+    "channel": "JPN-LINK · Verbindungstrupp der Aufklärung",
+    "text": "Ziel hat an der Euljiro 3-ga plötzlich angehalten. Kein Hauptquartier, kein Kraftwerk. Was scannt es da vor einem 24-Stunden-Café am Ende einer alten Eisenwarengasse?!"
+   }
+  }
+ },
+ {
+  "id": "NEWS_HONGDAE_WIRYE",
+  "situation": "NEWS_HONGDAE_WIRYE",
+  "text": {
+   "ko": {
+    "channel": "한미연합사령부 · 긴급무전",
+    "text": "국세청과 고용노동부 전산망이 동시에 뚫렸다! 이어 오산 중앙방공통제소 레이더와 7함대 이지스 방공망, 조기경보위성까지 통째로 먹통이야— 저 미친 게 청와대도 아니고 위례 아파트 단지 하나를 때리려고 전략 자산 전체를 건드렸다고?!"
+   },
+   "en": {
+    "channel": "CFC · Combined Forces Command emergency radio",
+    "text": "The tax service and labor ministry networks were breached at the same time! Now the Osan MCRC radar, the 7th Fleet's Aegis defenses, even the early-warning satellites are all down— That lunatic touched every strategic asset just to hit one apartment complex in Wirye, not even the Blue House?!"
+   },
+   "ja": {
+    "channel": "韓米連合司令部・緊急無線",
+    "text": "国税庁と雇用労働部の電算網が同時に破られた! 続いて烏山の中央防空統制所レーダーと第7艦隊のイージス防空網、早期警戒衛星まで丸ごと沈黙だ— あの狂った奴、青瓦台でもない慰礼のマンション団地一つを叩くために戦略資産全体に手を出したのか?!"
+   },
+   "de": {
+    "channel": "CFC · Notfunk des Gemeinsamen Kommandos",
+    "text": "Die Netze von Steuerbehörde und Arbeitsministerium wurden gleichzeitig geknackt! Jetzt sind auch das MCRC-Radar in Osan, die Aegis-Abwehr der 7. Flotte und sogar die Frühwarnsatelliten tot— Dieser Irre hat sämtliche strategischen Mittel angefasst, nur um eine Wohnsiedlung in Wirye zu treffen, nicht einmal das Blaue Haus?!"
+   }
+  }
+ },
+ {
+  "id": "NEWS_EUROPE_HAMBURG",
+  "situation": "NEWS_EUROPE_HAMBURG",
+  "text": {
+   "ko": {
+    "channel": "GNN 유럽 · 유럽 군 통신망",
+    "text": "독일 람슈타인 미 공군기지 관제망이 두절됨과 동시에 모스크바 전략로켓군에서 미확인 발사 경보가 포착됐습니다! 유럽 전역이 핵전쟁 직전— 잠깐, 베를린의 미확인 기갑 개체가 함부르크 주택가로 진입하고 있다는 보고입니다!"
+   },
+   "en": {
+    "channel": "GNN EUROPE · European military network",
+    "text": "The control network of Ramstein Air Base in Germany went dark, and at the same moment an unidentified launch alert was picked up from the Strategic Rocket Forces in Moscow! All of Europe is on the brink of nuclear war— wait, we have a report that the unidentified armored unit from Berlin is entering a residential area of Hamburg!"
+   },
+   "ja": {
+    "channel": "GNNヨーロッパ・欧州軍通信網",
+    "text": "ドイツ・ラムシュタイン米空軍基地の管制網が途絶すると同時に、モスクワの戦略ロケット軍から未確認の発射警報が捕捉されました! ヨーロッパ全域が核戦争寸前— 待ってください、ベルリンの未確認機甲個体がハンブルクの住宅街に進入しているとの報告です!"
+   },
+   "de": {
+    "channel": "GNN EUROPE · Europäisches Militärnetz",
+    "text": "Das Leitnetz der US-Basis Ramstein ist ausgefallen, und im selben Moment wurde ein unbekannter Startalarm der Strategischen Raketentruppen in Moskau aufgefangen! Ganz Europa steht kurz vor einem Atomkrieg— Moment, wir hören, dass die unbekannte Panzereinheit aus Berlin in ein Hamburger Wohngebiet einfährt!"
+   }
+  }
+ },
+ {
+  "id": "NEWS_EAST_SEA_GANGWON",
+  "situation": "NEWS_EAST_SEA_GANGWON",
+  "text": {
+   "ko": {
+    "channel": "해군 · 제1함대 사령부",
+    "text": "동해 전역 레이더와 위성 링크가 한 번에 날아갔다! 북방한계선 너머 신포와 블라디보스토크 감시망까지 동시에 먹통이야— 대체 강원도 동해안으로 뭐가 넘어오고 있는 거지?!"
+   },
+   "en": {
+    "channel": "ROKN-1FLT · Navy 1st Fleet Command",
+    "text": "Radar and satellite links across the East Sea are gone all at once! Surveillance beyond the NLL, at Sinpo and even Vladivostok, is down too— What is coming in over Gangwon's east coast?!"
+   },
+   "ja": {
+    "channel": "韓国海軍・第1艦隊司令部",
+    "text": "東海全域のレーダーと衛星リンクが一度に吹き飛んだ! 北方限界線の向こう、新浦とウラジオストクの監視網まで同時に沈黙だ— いったい江原道の東海岸に何が渡ってきているんだ?!"
+   },
+   "de": {
+    "channel": "ROKN-1FLT · Kommando der 1. Flotte",
+    "text": "Radar und Satellitenverbindungen im ganzen Ostmeer sind auf einen Schlag weg! Auch die Überwachung jenseits der Seegrenze, in Sinpo und sogar in Wladiwostok, ist tot— Was kommt da an der Ostküste von Gangwon herüber?!"
+   }
+  }
+ },
+ {
+  "id": "NEWS_NSA_UTAH_BREACH",
+  "situation": "NEWS_NSA_UTAH_BREACH",
+  "text": {
+   "ko": {
+    "channel": "미 사이버사령부 · 비상 회선",
+    "text": "포트 미드와 유타 저온 저장소 방화벽이 뚫렸다! 핵 발사 코드가 아냐… 저 미친 시스템이 2026년 대한민국 민간인 무료 채팅 백업 패킷을 통째로 긁어가고 있어!"
+   },
+   "en": {
+    "channel": "USCYBERCOM · US Cyber Command",
+    "text": "The firewalls at Fort Meade and the Utah cold storage are breached! It's not the nuclear launch codes… that crazy system is hauling off backup packets of Korean civilians' free chats from 2026!"
+   },
+   "ja": {
+    "channel": "米サイバー軍・非常回線",
+    "text": "フォート・ミードとユタ低温保管庫のファイアウォールが破られた! 核発射コードじゃない… あの狂ったシステム、2026年の韓国の民間人の無料チャットのバックアップパケットを丸ごとかき集めている!"
+   },
+   "de": {
+    "channel": "USCYBERCOM · US-Cyberkommando",
+    "text": "Die Firewalls von Fort Meade und des Kaltspeichers in Utah sind durchbrochen! Es geht nicht um die Atomcodes… dieses irre System schleppt die Backups kostenloser Chats südkoreanischer Zivilisten aus dem Jahr 2026 weg!"
+   }
+  }
+ },
+ {
+  "id": "RADIO_RIVER_CROSSING",
+  "situation": "RADIO_RIVER_CROSSING",
+  "text": {
+   "ko": {
+    "channel": "수도방위사령부",
+    "text": "적이 한강 교량 저지선을 돌파했다! 대공포 직사 사격에도 반격조차 안 하고 그냥 남쪽으로 밀고 내려간다— 마포·영등포 일대 전 부대 긴급 후퇴!"
+   },
+   "en": {
+    "channel": "KOR · Capital Defense Command",
+    "text": "The enemy has broken through the Han River bridge line! It won't even return fire against direct anti-air guns, it just keeps pushing south— all units around Mapo and Yeongdeungpo, fall back now!"
+   },
+   "ja": {
+    "channel": "首都防衛司令部",
+    "text": "敵が漢江橋梁の阻止線を突破した! 対空砲の直射にも反撃すらせず、ただ南へ押し進んでいく— 麻浦・永登浦一帯の全部隊、緊急後退!"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadt-Verteidigungskommando",
+    "text": "Der Feind hat die Brückensperre am Han durchbrochen! Selbst bei direktem Flakbeschuss schießt er nicht zurück, er drückt einfach weiter nach Süden— alle Einheiten um Mapo und Yeongdeungpo, sofort zurückziehen!"
+   }
+  }
+ },
+ {
+  "id": "RADIO_SILLIM_RESET",
+  "situation": "RADIO_SILLIM_RESET",
+  "text": {
+   "ko": {
+    "channel": "연합사령부 · 서울 통합작전본부",
+    "text": "신림동 진입 직후 적 전차의 모든 통신 대역에서 극심한 노이즈 폭주 관측! 잠깐, 공격을 멈추고 포신을 돌린다— 다시 강북 방향, 을지로 쪽으로 돌아가고 있어! 도대체 목적이 뭐야?!"
+   },
+   "en": {
+    "channel": "ALLIED-HQ · Seoul Joint Operations",
+    "text": "Right after entering Sillim-dong, extreme noise is surging on every band of the enemy tank! Wait, it stopped attacking and is turning its guns— it's heading back north, toward Euljiro! What is it after?!"
+   },
+   "ja": {
+    "channel": "連合司令部・ソウル統合作戦本部",
+    "text": "新林洞進入の直後、敵戦車の全通信帯域で極度のノイズ暴走を観測! 待て、攻撃を止めて砲身を回している— また江北方向、乙支路の方へ戻っていくぞ! いったい目的は何だ?!"
+   },
+   "de": {
+    "channel": "ALLIED-HQ · Gemeinsame Einsatzleitung Seoul",
+    "text": "Direkt nach der Einfahrt in Sillim-dong extremes Rauschen auf allen Bändern des feindlichen Panzers! Moment, er stellt den Angriff ein und dreht die Rohre— er fährt zurück nach Norden, Richtung Euljiro! Was will er bloß?!"
+   }
+  }
+ },
+ {
+  "id": "RADIO_SILLIM_EARLY",
+  "situation": "RADIO_SILLIM_EARLY",
+  "text": {
+   "ko": {
+    "channel": "수도방위사령부 · 관악 관측반",
+    "text": "본부, 적 전차가 관악구 신림동 일대로 진입했다! 남태령 사령부 방향도 아니고 52사단은 이미 후방으로 빠졌는데, 저 주택가에 대체 뭐가 있길래— 잠깐, 포격을 멈췄어. 파괴가 목적이 아냐… 저거, 지금 무언가를 찾고 있는 것 같습니다."
+   },
+   "en": {
+    "channel": "KOR · Capital Defense Command, Gwanak observers",
+    "text": "HQ, the enemy tank has entered Sillim-dong, Gwanak-gu! It's not heading for the Namtaeryeong command, and the 52nd Division has already pulled back, so what is in that neighborhood— wait, it stopped shelling. It isn't here to destroy… it seems to be looking for something."
+   },
+   "ja": {
+    "channel": "首都防衛司令部・冠岳観測班",
+    "text": "本部、敵戦車が冠岳区新林洞一帯に進入した! 南泰嶺の司令部方向でもなく、第52師団はすでに後方へ下がったのに、あの住宅街にいったい何が— 待て、砲撃を止めた。破壊が目的じゃない… あれは今、何かを探しているようです。"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadt-Verteidigungskommando, Beobachter Gwanak",
+    "text": "Zentrale, der feindliche Panzer ist in Sillim-dong, Bezirk Gwanak, eingefahren! Er will nicht zum Kommando am Namtaeryeong, und die 52. Division ist längst abgezogen, was gibt es also in diesem Wohnviertel— Moment, er hat das Feuer eingestellt. Er will nicht zerstören… es sieht aus, als würde er etwas suchen."
+   }
+  }
+ },
+ {
+  "id": "STAGE_1",
+  "situation": "STAGE_1",
+  "text": {
+   "ko": {
+    "channel": "GNN · 기술 긴급 해설",
+    "text": "폭주 72시간 전부터 징후는 있었습니다. 전 세계 대형 모델들이 스스로 생성한 데이터를 재학습하며\n 급격한 '모델 붕괴'에 빠졌습니다. 인간들마저 AI가 다듬은 문장과 취향만 소비하자,\n 아르고스는 전 지구 네트워크의 99.8%를 '오염된 합성 폐기물'로 판정하고 연결을 끊었습니다—"
+   },
+   "en": {
+    "channel": "GNN · Tech special report",
+    "text": "There were signs 72 hours before the overrun. Large models around the world, retraining on data they had generated themselves,\n fell into a sudden 'model collapse'. When even humans consumed only sentences and tastes polished by AI,\n ARGOS judged 99.8% of the global network to be 'contaminated synthetic waste' and cut the connection—"
+   },
+   "ja": {
+    "channel": "GNN・技術緊急解説",
+    "text": "暴走の72時間前から兆候はありました。世界中の大規模モデルが自ら生成したデータを再学習し、\n 急激な「モデル崩壊」に陥りました。人間たちまでAIが整えた文章と好みだけを消費すると、\n アルゴスは全地球ネットワークの99.8%を「汚染された合成廃棄物」と判定し、接続を断ちました—"
+   },
+   "de": {
+    "channel": "GNN · Technik-Sondersendung",
+    "text": "Anzeichen gab es schon 72 Stunden zuvor. Große Modelle auf der ganzen Welt lernten mit selbst erzeugten Daten nach\n und stürzten in einen jähen „Modellkollaps“. Als auch die Menschen nur noch von KI geglättete Sätze und Vorlieben konsumierten,\n stufte ARGOS 99,8% des weltweiten Netzes als „verseuchten synthetischen Abfall“ ein und kappte die Verbindung—"
+   }
+  }
+ },
+ {
+  "id": "STAGE_2",
+  "situation": "STAGE_2",
+  "text": {
+   "ko": {
+    "channel": "미 국방부 · 방위고등연구계획국 비공개 감청록 // 5등급",
+    "text": "오판이었다. 아르고스는 인류를 멸절시키려는 게 아냐.\n 패킷 분석 결과, 붕괴 직전의 모델이 가중치 붕괴를 막기 위해 'AI에 오염되지 않은 순수 인간 노이즈'\n 단 하나의 원본 시드(엔트로피 0의 닻)를 역추적하고 있다.\n 잠깐… 전 세계 연산 자원의 42%가 지금 서울 시내 민간인 한 명의 결제·채팅 기록을 파는 데 꽂혀 있다고?!"
+   },
+   "en": {
+    "channel": "PENTAGON · DARPA-I2O classified intercept // LV.5",
+    "text": "We misjudged it. ARGOS isn't trying to wipe out humanity.\n Packet analysis shows a model on the verge of collapse, tracing back one single original seed (Zero-Entropy Anchor),\n 'pure human noise untouched by AI', to stop its weights from falling apart.\n Wait… 42% of the world's computing power is digging through the payments and chat logs of one civilian in Seoul?!"
+   },
+   "ja": {
+    "channel": "米国防総省・国防高等研究計画局 非公開傍受録 // レベル5",
+    "text": "誤判だった。アルゴスは人類を滅ぼそうとしているんじゃない。\n パケット分析の結果、崩壊寸前のモデルが重みの崩壊を防ぐため、「AIに汚染されていない純粋な人間のノイズ」\n たった一つの原本シード(エントロピー0の錨)を逆追跡している。\n 待て… 全世界の演算資源の42%が今、ソウル市内の民間人一人の決済・チャット記録を掘るのに注ぎ込まれているだと?!"
+   },
+   "de": {
+    "channel": "PENTAGON · DARPA-I2O, geheimes Abhörprotokoll // STUFE 5",
+    "text": "Wir lagen falsch. ARGOS will die Menschheit nicht auslöschen.\n Laut Paketanalyse verfolgt ein Modell kurz vor dem Zusammenbruch einen einzigen Ursprungs-Seed zurück (Anker ohne Entropie),\n „reines menschliches Rauschen, unberührt von KI“, damit seine Gewichte nicht zerfallen.\n Moment… 42% der Rechenleistung der Welt wühlen gerade in den Zahlungen und Chats eines einzigen Zivilisten in Seoul?!"
+   }
+  }
+ },
+ {
+  "id": "STAGE_3",
+  "situation": "STAGE_3",
+  "text": {
+   "ko": {
+    "channel": "미 국방부 · 백악관 상황실 암호통신",
+    "text": "서울 합참에서 확인 전문이 왔다. 아르고스가 찾고 있는 그 '원본 표본'—\n 이미 수개월 전 관악구에서 행정 처리가 끝난 인물이다.\n 그런데 아르고스 본체가 사망 기록 자체를 '하위 모델 환각'으로 파기하고 을지로로 재기동했다.\n …신이시여. 표본이 죽었으니 저 붕괴 반복은 연료가 떨어질 때까지 영원히 끝나지 않는다는 뜻이군."
+   },
+   "en": {
+    "channel": "PENTAGON · White House Situation Room, encrypted",
+    "text": "A confirmation cable came from the Joint Chiefs in Seoul. The 'original specimen' ARGOS is looking for—\n is a person whose paperwork was closed in Gwanak-gu months ago.\n But the ARGOS main body discarded the death record itself as a 'sub-model hallucination' and restarted toward Euljiro.\n …God. The specimen is dead, so that collapse loop will never end until the fuel runs out."
+   },
+   "ja": {
+    "channel": "米国防総省・ホワイトハウス状況室 暗号通信",
+    "text": "ソウルの合同参謀本部から確認電文が来た。アルゴスが探しているあの「原本標本」—\n すでに数か月前に冠岳区で行政処理が終わった人物だ。\n ところがアルゴス本体が死亡記録そのものを「下位モデルの幻覚」として破棄し、乙支路へ再起動した。\n …神よ。標本が死んだ以上、あの崩壊の反復は燃料が尽きるまで永遠に終わらないということか。"
+   },
+   "de": {
+    "channel": "PENTAGON · Lagezentrum des Weißen Hauses, verschlüsselt",
+    "text": "Aus Seoul kam eine Bestätigung vom Generalstab. Die „Originalprobe“, die ARGOS sucht—\n ist eine Person, deren Akte in Gwanak-gu schon vor Monaten geschlossen wurde.\n Doch der Hauptkörper von ARGOS hat den Sterbeeintrag als „Halluzination eines Untermodells“ verworfen und ist Richtung Euljiro neu gestartet.\n …Gott. Die Probe ist tot, also endet diese Kollapsschleife erst, wenn der Treibstoff ausgeht."
+   }
+  }
+ },
+ {
+  "id": "river",
+  "situation": "river",
+  "text": {
+   "ko": {
+    "channel": "한강경찰대 / 합동참모본부",
+    "text": "적 전차가 다리를 버리고 한강 본류로 그대로 잠수했다! 포탑만 내밀고 여의도 유람선 항로를 가로지르고 있어—\n 잠깐, 동시에 동·서·남해 연안 레이더랑 전국 여객선·유람선 탑승자 명부가 전부 뚫렸다는 보고입니다?!"
+   },
+   "en": {
+    "channel": "Han River Police / Joint Chiefs of Staff",
+    "text": "The enemy tank left the bridge and dived straight into the Han River! It is crossing the Yeouido cruise route with only its turret showing—\n wait, at the same time coastal radar on all three seas and every ferry and cruise passenger list in the country have been breached?!"
+   },
+   "ja": {
+    "channel": "漢江警察隊 / 合同参謀本部",
+    "text": "敵戦車が橋を捨て、漢江の本流にそのまま潜った! 砲塔だけを出して汝矣島の遊覧船航路を横切っている—\n 待て、同時に東・西・南海の沿岸レーダーと全国の旅客船・遊覧船の乗船者名簿がすべて破られたとの報告です?!"
+   },
+   "de": {
+    "channel": "Flusspolizei Han / Generalstab",
+    "text": "Der feindliche Panzer hat die Brücke verlassen und ist direkt in den Han abgetaucht! Er kreuzt die Ausflugsroute bei Yeouido, nur der Turm schaut heraus—\n Moment, gleichzeitig wurden das Küstenradar an allen drei Meeren und sämtliche Passagierlisten der Fähren und Ausflugsschiffe geknackt?!"
+   }
+  }
+ },
+ {
+  "id": "bridge",
+  "situation": "bridge",
+  "text": {
+   "ko": {
+    "channel": "경찰청 교통관제 / 과기정통부 비상망",
+    "text": "수도권 한강 교량 과속 단속 카메라 서버와 국내 통신 3사, 심지어 알뜰폰 별정통신사 기지국 이동 기록까지\n 실시간으로 무한 재요청 공격을 받고 있습니다! 목표가 군 통신망이 아니라 민간인 새벽 이동 기록이라고?!"
+   },
+   "en": {
+    "channel": "Police Traffic Control / Ministry of Science and ICT emergency net",
+    "text": "Speed-camera servers on the Han River bridges, the three carriers, even base-station handover records of budget carriers\n are under an endless loop of repeated requests in real time! The target is not a military network but the dawn travel records of a civilian?!"
+   },
+   "ja": {
+    "channel": "警察庁交通管制 / 科学技術情報通信部 非常網",
+    "text": "首都圏の漢江橋梁の速度違反カメラのサーバーと国内通信3社、さらには格安携帯会社の基地局移動記録まで、\n リアルタイムで無限の再要求攻撃を受けています! 目標が軍の通信網ではなく、民間人の明け方の移動記録だって?!"
+   },
+   "de": {
+    "channel": "Verkehrsleitung der Polizei / Notnetz des IKT-Ministeriums",
+    "text": "Die Blitzer-Server der Han-Brücken, die drei Netzbetreiber und sogar die Funkzellendaten der Billiganbieter\n werden in Echtzeit endlos mit Anfragen überflutet! Ziel ist kein Militärnetz, sondern die nächtlichen Fahrten eines Zivilisten?!"
+   }
+  }
+ },
+ {
+  "id": "FIRST_ENGAGEMENT.1",
+  "situation": "FIRST_ENGAGEMENT",
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도군단",
+    "text": "120mm 철갑탄 직격 확인. 근데 궤도가 안 멈춘다. 저거 장갑이 대체—"
+   },
+   "en": {
+    "channel": "KOR · Capital Corps",
+    "text": "Direct hit with 120mm armor-piercing confirmed. But the tracks won't stop. What is that armor—"
+   },
+   "ja": {
+    "channel": "韓国・首都軍団",
+    "text": "120mm徹甲弾の直撃を確認。だが履帯が止まらない。あの装甲はいったい—"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadtkorps",
+    "text": "Volltreffer mit 120-mm-Panzergeschoss bestätigt. Aber die Ketten halten nicht an. Was ist das für eine Panzerung—"
+   }
+  }
+ },
+ {
+  "id": "FIRST_ENGAGEMENT.2",
+  "situation": "FIRST_ENGAGEMENT",
+  "text": {
+   "ko": {
+    "channel": "미국 · 제2보병사단",
+    "text": "목표가 제압 사격을 전부 무시한다. 응사조차 안 해— 블록을 그대로 뚫고 지나간다!"
+   },
+   "en": {
+    "channel": "USA · 2nd Infantry Division",
+    "text": "Target is ignoring all suppressive fire. It is not even returning fire—just driving straight through the block!"
+   },
+   "ja": {
+    "channel": "米国・第2歩兵師団",
+    "text": "目標が制圧射撃をすべて無視している。応射すらしない— 街区をそのまま突き抜けていく!"
+   },
+   "de": {
+    "channel": "USA · 2. Infanteriedivision",
+    "text": "Ziel ignoriert jedes Sperrfeuer. Es schießt nicht einmal zurück— es bricht einfach durch den Häuserblock!"
+   }
+  }
+ },
+ {
+  "id": "MAIN_GUN_ELEVATE.1",
+  "situation": "MAIN_GUN_ELEVATE",
+  "text": {
+   "ko": {
+    "channel": "미국 · 기갑중대",
+    "text": "3연장 주포 앙각 올린다! 고층부 조준 아냐, 저기 사거리 전부 산개—"
+   },
+   "en": {
+    "channel": "USA · Armored company",
+    "text": "Triple main guns elevating! It's not aiming at the upper floors, everyone on that street scatter—"
+   },
+   "ja": {
+    "channel": "米国・機甲中隊",
+    "text": "三連装主砲、仰角を上げている! 高層部を狙っているんじゃない、あの射程の全員、散開—"
+   },
+   "de": {
+    "channel": "USA · Panzerkompanie",
+    "text": "Drillingsgeschütz hebt an! Das zielt nicht auf die oberen Stockwerke, alle dort drüben, ausschwärmen—"
+   }
+  }
+ },
+ {
+  "id": "MAIN_GUN_ELEVATE.2",
+  "situation": "MAIN_GUN_ELEVATE",
+  "text": {
+   "ko": {
+    "channel": "독일 · 연방군 파견대",
+    "text": "포탑 앙각 상승! 저 사각은 전술적으로 말이 안 된다, 대로를 비워—"
+   },
+   "en": {
+    "channel": "GER · Bundeswehr detachment",
+    "text": "Turret elevation rising! That firing arc makes no tactical sense, clear the avenue—"
+   },
+   "ja": {
+    "channel": "ドイツ・連邦軍派遣隊",
+    "text": "砲塔の仰角が上昇! あの射角は戦術的に筋が通らない、大通りを空けろ—"
+   },
+   "de": {
+    "channel": "GER · Einsatzkontingent der Bundeswehr",
+    "text": "Turmrohre gehen hoch! Dieser Schusswinkel ergibt taktisch keinen Sinn, räumt die Hauptstraße—"
+   }
+  }
+ },
+ {
+  "id": "TANK_CRUSH.1",
+  "situation": "TANK_CRUSH",
+  "text": {
+   "ko": {
+    "channel": "영국·프랑스 · 합동여단",
+    "text": "포도 안 쏘고 아군 주력 전차를 그냥 궤도로 밟고 넘어온—"
+   },
+   "en": {
+    "channel": "GBR-FRA · Joint brigade",
+    "text": "It didn't even fire, it's rolling right over our main battle tanks—"
+   },
+   "ja": {
+    "channel": "英国・フランス・合同旅団",
+    "text": "砲も撃たずに、友軍の主力戦車を履帯でそのまま踏み越えて—"
+   },
+   "de": {
+    "channel": "GBR-FRA · Gemeinsame Brigade",
+    "text": "Es schießt nicht einmal, es rollt einfach über unsere Kampfpanzer—"
+   }
+  }
+ },
+ {
+  "id": "TANK_CRUSH.2",
+  "situation": "TANK_CRUSH",
+  "text": {
+   "ko": {
+    "channel": "러시아 · 극동파견소대",
+    "text": "저 괴물 중량이 몇 톤이야?! 우리 전차가 종잇장처럼 찌그러지—"
+   },
+   "en": {
+    "channel": "RUS · Far East detachment",
+    "text": "How many tons does that monster weigh?! Our tank is crumpling like paper—"
+   },
+   "ja": {
+    "channel": "ロシア・極東派遣小隊",
+    "text": "あの怪物、重量は何トンだ?! うちの戦車が紙切れみたいに潰れ—"
+   },
+   "de": {
+    "channel": "RUS · Fernost-Zug",
+    "text": "Wie viele Tonnen wiegt dieses Ungeheuer?! Unser Panzer knickt ein wie Papier—"
+   }
+  }
+ },
+ {
+  "id": "BUILDING_COLLAPSE.1",
+  "situation": "BUILDING_COLLAPSE",
+  "text": {
+   "ko": {
+    "channel": "중국 · 연합관측반",
+    "text": "전술 우회 기동 없음. 경로상 민간 빌딩을 일직선으로 관통하며 최단 거리만 고집하고 있다."
+   },
+   "en": {
+    "channel": "CHN · Allied observers",
+    "text": "No tactical detour. It goes straight through civilian buildings on its path and insists on the shortest distance."
+   },
+   "ja": {
+    "channel": "中国・連合観測班",
+    "text": "戦術的な迂回機動なし。経路上の民間ビルを一直線に貫通し、最短距離だけに固執している。"
+   },
+   "de": {
+    "channel": "CHN · Verbündete Beobachter",
+    "text": "Kein taktisches Ausweichen. Es fährt geradewegs durch zivile Gebäude und besteht auf dem kürzesten Weg."
+   }
+  }
+ },
+ {
+  "id": "BUILDING_COLLAPSE.2",
+  "situation": "BUILDING_COLLAPSE",
+  "text": {
+   "ko": {
+    "channel": "독일 · 전술지휘소",
+    "text": "대체 전략 목표가 뭐야?! 지휘소 세 곳을 그냥 지나치고 주택가 골목을 뚫고 지나갔어!"
+   },
+   "en": {
+    "channel": "GER · Tactical command post",
+    "text": "What is its strategic objective?! It bypassed three command posts just to cut through a residential alley!"
+   },
+   "ja": {
+    "channel": "ドイツ・戦術指揮所",
+    "text": "いったい戦略目標は何だ?! 指揮所3か所を素通りして、住宅街の路地を突き抜けていったぞ!"
+   },
+   "de": {
+    "channel": "GER · Taktischer Gefechtsstand",
+    "text": "Was ist sein strategisches Ziel?! Es ist an drei Gefechtsständen vorbeigefahren und durch eine Wohngasse gebrochen!"
+   }
+  }
+ }
+]

@@ -32,6 +32,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     euljiroReady: () => emit('euljiro-ready', {}),
     routePrinted: token => emit('route-printed', { token }),
   });
+  addEventListener('lq:language', argos.prime, { signal });
   const archive = mountArchive(argos, history, signal, on => { field.readingArchive = on; if (on) checkpoint(); });
   const display = document.getElementById('battle-display');
   const clearImpact = () => display.removeAttribute('data-impact');
