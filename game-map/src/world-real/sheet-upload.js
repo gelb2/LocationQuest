@@ -18,18 +18,21 @@ export function sheetUploader(renderer) {
     root.traverse(({ material }) => {
       if (!material) return;
       for (const each of Array.isArray(material) ? material : [material]) for (const map of [each.map, each.emissiveMap, each.alphaMap]) {
-        const image = map?.isCanvasTexture && map.image;
-        if (image && !begun.has(map) && !renderer.properties.has(map) && image.width * image.height * 4 >= smallest) found.add(map);
+        // 캔버스와, 글씨를 바이트로 옮긴 그림(letters.js).
+        const image = (map?.isCanvasTexture || map?.userData.strips) && map.image;
+        if (image && !begun.has(map) && !renderer.properties.has(map) && image.width * image.height * texelBytes(map) >= smallest) found.add(map);
       }
     });
     return found;
   }
 
+  const texelBytes = map => map.isDataTexture ? map.image.data.length / (map.image.width * map.image.height) : 4;
+
   function send(map, image, height, y, rows) {
     // 조각이 떠났거나 다른 조각의 그림으로 바뀌었다.
     if (map.image !== image || !image.width) return;
     const { width } = image, { generateMipmaps, onUpdate } = map;
-    if (!image.getContext && !canvas) {
+    if (!map.isDataTexture && !image.getContext && !canvas) {
       canvas = document.createElement('canvas');
       context = canvas.getContext('2d');
       strip = new CanvasTexture(canvas);
@@ -40,7 +43,9 @@ export function sheetUploader(renderer) {
       map.onUpdate = null;
       try { renderer.initTexture(map); } finally { map.source.dataReady = true; map.onUpdate = onUpdate; }
     }
-    if (image.getContext) pixels.image = paper(image).getImageData(0, y, width, rows);
+    const bytes = map.isDataTexture && texelBytes(map);
+    if (bytes) pixels.image = { data: image.data.subarray(y * width * bytes, (y + rows) * width * bytes), width, height: rows };
+    else if (image.getContext) pixels.image = paper(image).getImageData(0, y, width, rows);
     else {
       if (canvas.width !== width || canvas.height !== rows) { canvas.width = width; canvas.height = rows; }
       else context.clearRect(0, 0, width, rows);
@@ -49,20 +54,21 @@ export function sheetUploader(renderer) {
     const last = y + rows >= height;
     // 줄인 그림은 마지막 띠를 올린 뒤 한 번만 만든다.
     map.generateMipmaps = generateMipmaps && last;
-    try { renderer.copyTextureToTexture(image.getContext ? pixels : strip, map, null, at.set(0, map.flipY ? height - y - rows : y)); }
+    try { renderer.copyTextureToTexture(bytes || image.getContext ? pixels : strip, map, null, at.set(0, map.flipY ? height - y - rows : y)); }
     finally { map.generateMipmaps = generateMipmaps; pixels.image = nothing; }
     // 원본은 GPU 가 다 받은 뒤 놓는다.
     if (!last) return;
-    if (image.close) image.close();
+    if (bytes) image.data = null;
+    else if (image.close) image.close();
     else image.width = image.height = 0;
   }
 
   /** 그림 한 장을 띠로 나눈다. 다 올라가면 `sent` 를 부른다. 다음 조각이 이어 쓰는 그림은 자리를 비울 때 놓으므로 `drop` 을 두지 않는다. */
   function picture(map, add, sent) {
-    const { image } = map, { width, height } = image, rows = Math.max(1, Math.floor(stripBytes / (width * 4)));
+    const { image } = map, { width, height } = image, bytes = texelBytes(map), rows = Math.max(1, Math.floor(stripBytes / (width * bytes)));
     for (let y = 0; y < height; y += rows) {
       const count = Math.min(rows, height - y), last = y + count >= height;
-      add({ bytes: width * count * 4, run() { send(map, image, height, y, count); if (last) sent?.(); } });
+      add({ bytes: width * count * bytes, run() { send(map, image, height, y, count); if (last) sent?.(); } });
     }
   }
 
