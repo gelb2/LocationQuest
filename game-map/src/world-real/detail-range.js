@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { instanceDither, nearLevel, stepLod } from './lod.js';
 import { drain } from './steps.js';
 import { steps } from './part-spans.js';
+import { touch } from './picture-size.js';
 
 const cell = 120;
-const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 export const detailReach = 320;
 export const detailLayer = 1;
 // Surfaces that face only the sky: roofs, paint on the road, bridge decks. A camera below the water, which draws the river's mirror, sees only their backs.
