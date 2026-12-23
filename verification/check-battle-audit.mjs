@@ -83,46 +83,40 @@ try {
   await page.waitForFunction(() => window.__lq?.audio && document.getElementById('aim-mode-badge').textContent.includes('고도'));
   const synth = page.getByRole('button', { name: '원본 로파이 BGM', exact: true });
   const file = page.getByRole('button', { name: '새 BGM (LoFiBGM)', exact: true });
-  const mix = async (name, music, blast, other) => {
-    await page.waitForFunction(({ music, blast, other }) => {
-      const audio = window.__lq.audio;
-      return audio.underMusic === music && Math.abs(audio.blast.outlet.gain.value - blast) < .005
-        && Math.abs(audio.outlet.gain.value - other) < .005
-        && Math.abs(audio.blastToEffects.gain.value - (music ? 0 : 1)) < .005;
-    }, { music, blast, other });
-    const levels = await page.evaluate(() => {
-      const audio = window.__lq.audio;
-      return { blast: audio.blast.outlet.gain.value, other: audio.outlet.gain.value,
-        file: Boolean(audio.fileBgm), synth: audio.bgmOn };
+  // 음악을 어떻게 틀어도 효과음의 크기는 그대로다.
+  const mix = async name => {
+    await page.waitForFunction(() => {
+      const { outlet, mainGunOutlet } = window.__lq.audio;
+      return Math.abs(outlet.gain.value - .3) < .005 && Math.abs(mainGunOutlet.gain.value - .94) < .005;
     });
-    console.log(name, JSON.stringify(levels));
+    console.log(name, JSON.stringify(await page.evaluate(() => ({ file: Boolean(window.__lq.audio.fileBgm), synth: window.__lq.audio.bgmOn }))));
   };
   await synth.click();
-  await mix('합성 BGM', true, 1, .2);
+  await mix('합성 BGM');
   await synth.click();
-  await mix('합성 BGM 정지', false, 0, 1);
+  await mix('합성 BGM 정지');
   await page.waitForFunction(() => window.__lq.audio.lib.defs.has('LoFiBGM'));
   let resume;
   const gate = new Promise(resolve => { resume = resolve; });
   await page.route('**/audio/music/LoFiBGM.*', async route => { await gate; await route.continue(); });
   await file.click();
   await page.waitForFunction(() => window.__lq.audio._bgmPending);
-  await mix('파일 내려받는 중', false, 0, 1);
+  await mix('파일 내려받는 중');
   await file.click();
   await file.click();
   resume();
   await page.waitForFunction(() => window.__lq.audio.fileBgm);
-  await mix('파일 BGM', true, 1, .2);
+  await mix('파일 BGM');
   await file.click();
-  await mix('파일 BGM 정지', false, 0, 1);
+  await mix('파일 BGM 정지');
   const player = on => page.evaluate(playing => window.dispatchEvent(new CustomEvent('lq:music-playing', { detail: playing })), on);
   await player(true);
-  await mix('유튜브 재생 신호', true, 1, .2);
+  await mix('유튜브 재생 신호');
   await synth.click();
   await player(false);
-  await mix('유튜브 정지 중 합성 재생', true, 1, .2);
+  await mix('유튜브 정지 중 합성 재생');
   await synth.click();
-  await mix('음악 정지', false, 0, 1);
+  await mix('음악 정지');
 
   await page.locator('#lab-close').click();
   const floor = await page.evaluate(() => {
