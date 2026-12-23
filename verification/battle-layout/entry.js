@@ -18,6 +18,7 @@ import { openBreach, strikes } from '@repo/game-map/src/battle/breach.js';
 import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
 import { WEAPON_CATALOG } from '@repo/game-mode/src/weapons/catalog.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
+import { mountDebrief } from '@repo/game-map/src/battle/debrief-panel.js';
 import { say, speak } from '@repo/game-map/src/battle/copy/index.js';
 import { argosCopy } from '@repo/game-map/src/battle/copy/argos.js';
 
@@ -72,8 +73,18 @@ window.mount = async ({ safe, lang }) => {
     { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, weaponTargetModes: Object.fromEntries(Object.values(WEAPON_CATALOG).map(({ id }, i) => [id, ['both', 'ground', 'air'][i % 3]])),
       ROE_META: { both: { label: '양용' }, ground: { label: '지상' }, air: { label: '공중' } } }, noop, noop,
     { presets: [], set: noop, open: noop, plans: [{ id: 'a', label: '신림동' }], activePlan: 'a', follow: noop }, () => $('#battle-records').click(), noop);
+  // 결산 판은 가장 긴 값(긴 길, 한 시간이 넘는 회차, 세 자리 전과, 전략 타격 네 줄)으로 띄운다.
+  const each = value => ({ escortDeploy: value, iffSpoof: value, cruiseSalvo: value, rodsFromGod: value });
+  const stats = { driven: 0, kills: {}, buildings: 0, breachUsed: each(0), breachKills: each(0) }, field = { clock: 0, stats };
+  const debrief = mountDebrief({ parent: $('#battle-hud'), field, halt: noop, armory: noop, resortie: noop,
+    navigation: { plans: [{ id: 'long', label: '긴 길' }], activePlan: 'long', returning: false, nextSortie: noop } });
+  debrief.start({ fresh: true });
+  const run = () => {
+    stats.driven = 73798; field.clock = 9180; stats.buildings = 412; stats.scrapEarned = 128640;
+    stats.kills = { heavy: 188, light: 204, air: 96, jet: 132 }; stats.breachUsed = each(12); stats.breachKills = each(148);
+  };
   // 네 단추가 모두 끼워진 화면을 잰다. 하나만 끼운 지금 화면은 그 부분이다.
-  const field = { stats: { breachUsed: {}, breachKills: {} } }, breach = openBreach({ field });
+  const breach = openBreach({ field });
   for (const { name } of strikes) breach.install(name, { run() {}, left: () => 0 });
   const strikeHud = mountBreach({ field, breach, camera: null, canvas: null });
   strikeHud.show(true);
@@ -116,6 +127,8 @@ window.mount = async ({ safe, lang }) => {
     async command() { command.open(); await frame(); },
     async pause() { $('#battle-pause').click(); await frame(); },
     async records() { $('#battle-records').click(); await frame(); },
+    async arrival() { run(); window.dispatchEvent(new CustomEvent('lq:argos-loop', { detail: { count: 1 } })); await frame(); },
+    async abort() { run(); debrief.abort(); await frame(); },
   };
   await frame();
 };
@@ -145,6 +158,7 @@ window.rects = () => {
   if ($('#timeline')?.hasAttribute('data-open')) add('timePanel', $('#timeline')); else add('timeKey', $('#timeline'));
   add('player', $('.music-player'));
   add('bubble', $('#argos-talk'));
+  add('debrief', $('#battle-debrief'));
   if (shown($('#battle-command'))) {
     add('menu-title', $('.command-title'));
     for (const cell of document.querySelectorAll('.command-cell')) add('menu-' + cell.dataset.direction, cell);
@@ -154,11 +168,14 @@ window.rects = () => {
   }
   // 눌러야 하는 것의 크기와 판 안의 넘침.
   const small = [], clipped = [];
-  for (const element of document.querySelectorAll('.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, .command-armory, #mode-switch, #argos-archive header :is(button, select)')) {
+  for (const element of document.querySelectorAll('.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, .command-armory, #mode-switch, #battle-debrief button, #argos-archive header :is(button, select)')) {
     if (!shown(element)) continue;
     const box = element.getBoundingClientRect();
     if (box.width < 43.5 || box.height < 43.5) small.push(`${element.className || element.id || element.dataset.touch} ${Math.round(box.width)}×${Math.round(box.height)}`);
   }
+  const panel = $('#battle-debrief[open]');
+  if (panel && panel.scrollHeight > panel.clientHeight + 1) clipped.push('결산 판 넘침 ' + (panel.scrollHeight - panel.clientHeight) + 'px');
+  for (const text of panel?.querySelectorAll('button, dd, dt, li > *, h2, p') ?? []) if (text.scrollWidth > text.clientWidth + 1 && getComputedStyle(text).display !== 'inline') clipped.push('결산 글 넘침 ' + text.textContent);
   for (const button of document.querySelectorAll('#battle-breach button')) {
     if (!shown(button)) continue;
     if (button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1) clipped.push('타격 단추 글 넘침 ' + button.textContent);

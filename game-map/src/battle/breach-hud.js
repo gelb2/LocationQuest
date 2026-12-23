@@ -41,7 +41,7 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
 
   const typing = event => event.target.closest?.('input,textarea,select,[contenteditable]');
   const covered = () => hud.hidden || hud.hasAttribute('data-command') || field.readingArchive
-    || document.querySelector('#battle-navigation[open], #map-sound[open]');
+    || document.querySelector('#battle-navigation[open], #map-sound[open], #battle-debrief[data-modal]');
   addEventListener('keydown', event => {
     if (covered() || event.altKey || event.metaKey || event.ctrlKey || event.isComposing || typing(event)) return;
     if (event.code === 'Escape') {

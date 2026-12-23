@@ -21,6 +21,7 @@ export const ui = {
   '아르고스 시스템 폭주 제로데이 당일 접근이 기록된 내역: 누군가가 쓴 단편소설로 보이나 작성자는 미상이다.': 'Accessed on the zero-day of the ARGOS system overrun: it reads like a short story someone wrote, author unknown.',
   '아직 수신한 뉴스가 없습니다.': 'No news received yet.', '아직 수신한 무전이 없습니다.': 'No radio traffic received yet.', '아직 작전 기록이 없습니다.': 'No operation records yet.', '아직 읽은 대화가 없습니다.': 'No conversations read yet.',
   '음악': 'Music', '효과음': 'Effects', '켜기': 'Unmute', '끄기': 'Mute', '확대': 'Zoom in', '축소': 'Zoom out',
+  '신림동 도착': 'Reached Sillim-dong', '전차 완파': 'Tank destroyed', '작전 중단': 'Operation aborted', '헬기': 'Helicopters', '전투기': 'Fighters', '보병': 'Infantry', '건물 파괴': 'Buildings', '획득 스크랩': 'Scrap', '전략 타격': 'Strategic strikes', '{N}회': '×{N}', '격파 {N}': 'Kills {N}', '병기고 이동': 'To armory', '재출격': 'Sortie again', '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
 };
 // 소리대로 옮기면 알아보기 어려운 이름만 적는다.
 export const names = {
@@ -34,6 +35,19 @@ export const names = {
 export const argos = {
   who: { user: 'USER', sys: 'SYS' },
   signal: 'Receiving the user’s past conversations again',
+  // 루프 결산의 한 줄. 종료 이유의 문장 뒤에 최다 전과의 문장을 붙인다.
+  debrief: {
+    arrived: 'End of sample recovery route reached. Resisting forces processed. Remaining ammunition and damage data archived.',
+    destroyed: 'Hull operating limit exceeded. Combat record transmitted; sequence handed to the reserve unit.',
+    aborted: 'Drive stopped by manual operator intervention. Only the engagement log of the current sector is retained.',
+    top: {
+      mbt: 'Top kills: MBT. Armored target engagement values updated.',
+      ifv: 'Top kills: IFV. Light armor engagement values updated.',
+      heli: 'Top kills: helicopters. Low-altitude engagement values updated.',
+      jet: 'Top kills: fighters. Air defense engagement values updated.',
+      buildings: 'Top result: buildings. Structural collapse figures updated.',
+    },
+  },
   places: {
     euljiro_3ga: [
       '[SECTOR: EULJIRO_3GA // ORIGIN_NODE_SCAN]',

@@ -111,7 +111,22 @@ export function startMappedExplorer(configuration, boot) {
   if(chrome){
     trail.querySelector('.place-close').hidden=false;
     switcher.hidden=false;
-    switcher.onclick=()=>!battle&&city.id==='seoul'?planBattle():changeMode(!battle);
+    switcher.onclick=async()=>{
+      if(!battle)return city.id==='seoul'?planBattle():changeMode(true);
+      if(switching||loading)return;
+      // 작전을 그만두면 결산 판에서 고른 뒤에 나간다.
+      const leave=renderer?.abortSortie?.();
+      if(leave&&!await leave)return;
+      if(battle)changeMode(false);
+    };
+    addEventListener('lq:argos-resortie',async({detail})=>{
+      if(!battle||switching||loading)return;
+      switching=true;
+      const cover=coverLoading(true);
+      try{await renderer.resortie(detail.operation);}
+      catch(error){console.error(error);}
+      finally{cover?.close();switching=false;visits.resume();}
+    });
   }
   let battleBroken=false;
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];

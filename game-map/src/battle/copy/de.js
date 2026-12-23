@@ -21,6 +21,7 @@ export const ui = {
   '아르고스 시스템 폭주 제로데이 당일 접근이 기록된 내역: 누군가가 쓴 단편소설로 보이나 작성자는 미상이다.': 'Zugriff am Zero-Day, dem Tag, an dem das ARGOS-System außer Kontrolle geriet: offenbar eine Kurzgeschichte, Verfasser unbekannt.',
   '아직 수신한 뉴스가 없습니다.': 'Noch keine Nachrichten empfangen.', '아직 수신한 무전이 없습니다.': 'Noch kein Funkspruch empfangen.', '아직 작전 기록이 없습니다.': 'Noch keine Einsatzprotokolle.', '아직 읽은 대화가 없습니다.': 'Noch keine Gespräche gelesen.',
   '음악': 'Musik', '효과음': 'Effekte', '켜기': 'Ton an', '끄기': 'Stumm', '확대': 'Vergrößern', '축소': 'Verkleinern',
+  '신림동 도착': 'Sillim-dong erreicht', '전차 완파': 'Panzer zerstört', '작전 중단': 'Einsatz abgebrochen', '헬기': 'Helikopter', '전투기': 'Jagdjets', '보병': 'Infanterie', '건물 파괴': 'Gebäude', '획득 스크랩': 'Schrott', '전략 타격': 'Strategische Schläge', '{N}회': '{N}×', '격파 {N}': 'Abschüsse {N}', '병기고 이동': 'Zur Waffenkammer', '재출격': 'Neuer Einsatz', '호위전차 투입': 'Begleitpanzer', '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes',
 };
 // 소리대로 옮기면 알아보기 어려운 이름만 적는다.
 export const names = {
@@ -34,6 +35,19 @@ export const names = {
 export const argos = {
   who: { user: 'NUTZER', sys: 'SYSTEM' },
   signal: 'Frühere Gespräche des Nutzers werden erneut empfangen',
+  // 루프 결산의 한 줄. 종료 이유의 문장 뒤에 최다 전과의 문장을 붙인다.
+  debrief: {
+    arrived: 'Ende der Probenbergungsroute erreicht. Widerstandskräfte abgearbeitet. Restmunition und Schadensdaten archiviert.',
+    destroyed: 'Betriebsgrenze der Wanne überschritten. Gefechtsprotokoll gesendet, Sequenz an die Reserveeinheit übergeben.',
+    aborted: 'Fahrt durch manuellen Eingriff des Bedieners abgebrochen. Nur das Gefechtslog des laufenden Abschnitts bleibt erhalten.',
+    top: {
+      mbt: 'Meiste Abschüsse: MBT. Werte gegen Panzerziele aktualisiert.',
+      ifv: 'Meiste Abschüsse: IFV. Werte gegen leicht gepanzerte Ziele aktualisiert.',
+      heli: 'Meiste Abschüsse: Helikopter. Werte gegen Tiefflieger aktualisiert.',
+      jet: 'Meiste Abschüsse: Jagdjets. Luftabwehrwerte aktualisiert.',
+      buildings: 'Größtes Ergebnis: Gebäude. Einsturzzahlen aktualisiert.',
+    },
+  },
   places: {
     euljiro_3ga: [
       '[SEKTOR: EULJIRO 3-GA // SCAN DES URSPRUNGSKNOTENS]',

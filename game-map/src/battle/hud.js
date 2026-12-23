@@ -6,6 +6,7 @@ import { icon, openIcons } from './icons.js';
 import { padState } from './touch-pad.js';
 import '../../../game-mode/style.css';
 import './battle.css';
+import './debrief.css';
 import './touch-icons.css';
 
 /** 지도의 보안 정책은 문서 안의 style 속성을 막는다. 속성을 떼고 같은 값을 스크립트로 적는다. */
