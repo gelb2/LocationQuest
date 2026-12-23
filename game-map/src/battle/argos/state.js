@@ -2,7 +2,7 @@ import rules from './rules.json' with { type: 'json' };
 import { epsg5186 } from '../../mapped/tile-index.js';
 import { argosCopy, argosLine } from '../copy/argos.js';
 import { fill, letterPace, placeName } from '../copy/index.js';
-import { layTalk, talkRecord, talkTrack } from './talk.js';
+import { layPages, layTalk, talkRecord, talkTrack } from './talk.js';
 
 export const places = new Map(rules.places.map(node => [node.id, node]));
 const sillim = 'sillim_dong', park = 'han_river_park', [euljiro, hongdae] = rules.places.map(node => node.id);
@@ -89,7 +89,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   let insideRecon = false, reconQueued = false;
   let euljiroLog, euljiroRound = -1, waitingRoutes = [];
   let hostileBatch, talkedAt;
-  const talk = talkTrack(view);
+  const talk = talkTrack(view, () => argosCopy().signal);
   const canFinish = () => state.scanned.has(euljiro) && state.scanned.has(hongdae);
 
   function addChapter(number, announce = true) {
@@ -123,7 +123,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (item && activeRadio?.id !== item.id && !state.heard.has(item.id) && !global.some(queued => queued.id === item.id)) global.push(item);
   }
   function block(lines, node, done) {
-    logs.push({ lines, duration: node?.scanDurationMs ?? 0, place: true, done });
+    logs.push({ lines, duration: node?.scanDurationMs ?? 0, place: true, aloft: true, done });
     queueRadio(linked.get(node?.radio));
   }
   function review() {
@@ -172,9 +172,10 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const entry = { routes: waitingRoutes, finished: false };
     euljiroLog = entry;
     waitingRoutes = [];
+    const lines = count ? reentryLines(count) : argosCopy().places[euljiro];
+    // 채팅이 섞인 묶음은 AI가 한 일까지 통째로 말풍선에서 읽는다. 글자가 깨지는 세 번째 진입부터는 왼쪽 로그에 찍는다.
     logs.push({
-      lines: count ? reentryLines(count) : argosCopy().places[euljiro],
-      duration: node.scanDurationMs, place: true, irregular: count === 2, cursor: count >= 3,
+      lines, duration: node.scanDurationMs, place: true, aloft: lines.some(line => typeof line !== 'string'), irregular: count === 2, cursor: count >= 3,
       done() {
         entry.finished = true;
         const lines = [];
@@ -269,7 +270,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     distance %= rules.randomPoolIntervalM;
     const pool = rules.memories, count = pool.length;
     lastMemory = (lastMemory + 1 + Math.floor(random() * (lastMemory < 0 ? count : count - 1))) % count;
-    memories.push(pool[lastMemory]);
+    // 말풍선이 밀려 있으면 새 기억을 쌓지 않는다. 지나간 자리의 기억이 한참 뒤에 나오지 않게 한다.
+    if (!memories.length) memories.push(pool[lastMemory]);
   }
   function combatEvent(trigger) {
     const event = combat.get(trigger);
@@ -283,7 +285,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   function takeLog() {
     if (boot && now >= bootAt) { logs.unshift({ lines: boot, duration: 380 }); boot = undefined; }
     if (logs.length) return logs.shift();
-    if (memories.length) { const memory = memories.shift(); block(argosCopy().memories[memory.id], memory); return logs.shift(); }
+    if (memories.length && !talk.busy) { const memory = memories.shift(); block(argosCopy().memories[memory.id], memory); return logs.shift(); }
     if (hostileBatch && now >= hostileBatch.until) flushHostiles();
     if (hostileLogs.length) return hostileLogs.shift();
     if (!fieldLines.size) return;
@@ -293,28 +295,28 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       return item;
     }
   }
-  /** 왼쪽 로그가 조각이 있던 줄까지 오면 말풍선 차례에 넣는다. 기다리는 동안 창을 닫아도 기록에는 남는다. */
-  function openTalks(item) {
-    while (item.talks[0]?.at <= item.index) {
-      const found = item.talks.shift();
-      talk.push(found);
-      view.record?.('talk', talkRecord(found));
-    }
+  /** 장소·이동 기록은 전차 위 말풍선으로 읽는다. 기다리는 동안 창을 닫아도 기록에는 남는다. */
+  function readAloft({ lines }) {
+    const { who } = argosCopy(), pages = layPages(lines, who), { log, talks } = layTalk(lines, who);
+    if (pages.length) talk.push(pages);
+    for (const found of talks) view.record?.('talk', talkRecord(found));
+    if (log.length) view.record?.('log', log.join('\n'));
   }
   function stepLog() {
     if (!activeLog) {
       if (boot && now < bootAt) return;
       const item = takeLog();
       if (!item) return;
-      const { log: lines, talks } = layTalk(item.lines, argosCopy().who);
+      const { log: lines } = layTalk(item.lines, argosCopy().who);
       const count = lines.reduce((sum, line) => sum + (line.startsWith('[') ? 0 : 1), 0);
       const each = item.duration ? item.duration / Math.max(1, count) : 575;
-      activeLog = { ...item, lines, talks, index: 0, each, at: now, shown: -1 };
-      view.logOpen();
+      activeLog = { ...item, lines, index: 0, each, at: now, shown: -1 };
+      // 말풍선으로 읽는 기록은 왼쪽 로그에 찍지 않고 장소를 훑는 시간만 지킨다. 다음 이동은 이 시간이 끝나면 시작한다.
+      if (item.aloft) { readAloft(item); activeLog.until = now + each * count; } else view.logOpen();
     }
     const item = activeLog;
-    openTalks(item);
-    while (item.index < item.lines.length) {
+    if (item.aloft && now < item.until) return;
+    if (!item.aloft) while (item.index < item.lines.length) {
       const line = item.lines[item.index];
       if (item.shown === -1) view.logLine(item.combat);
       const elapsed = now - item.at;
@@ -331,10 +333,11 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       item.at += duration;
       item.shown = -1;
       item.track = undefined;
-      openTalks(item);
     }
-    view.logClose(item.cursor);
-    if (item.lines.length) view.record?.('log', item.lines.join('\n'));
+    if (!item.aloft) {
+      view.logClose(item.cursor);
+      if (item.lines.length) view.record?.('log', item.lines.join('\n'));
+    }
     activeLog = undefined;
     item.done?.();
     if (item.place && hostileBatch && !logs.some(next => next.place)) flushHostiles();

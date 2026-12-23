@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import { shoreline } from '../mapped/shoreline.js';
-import { isWide, waterLevel, wideLevels } from '../mapped/water-level.js';
+import { hanRiver, isWide, waterLevel, wideLevels } from '../mapped/water-level.js';
 
 const byDay=new THREE.Color('#c2d5ad'),byLamps=new THREE.Color('#ada88b');
 
-export function makeShoreHighlights(data) {
+/** `hanLevel(x)` is the height of the Han on this tile, the same as its surface uses. */
+export function makeShoreHighlights(data, hanLevel) {
   const positions=[], uv=[], brook=waterLevel(data), levels=wideLevels(data), owners=new Map(data.surface.water.map(item=>[item.id,item]));
   let along=0;
   for (const { a, b, id } of shoreline(data.surface.water, data.manifest.bounds)) {
-    const owner=owners.get(id.slice(0,id.lastIndexOf(':',id.lastIndexOf(':')-1))), level=owner&&isWide(owner)?levels(owner):brook;
+    const owner=owners.get(id.slice(0,id.lastIndexOf(':',id.lastIndexOf(':')-1)));
+    const level=hanLevel&&owner?.sourceId===hanRiver?hanLevel:owner&&isWide(owner)?levels(owner):brook;
     const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
     if(length<.45)continue;
     const n=[-dz/length,dx/length];

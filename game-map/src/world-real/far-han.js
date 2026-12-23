@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { fetchChecked, readJson } from '../mapped/load-scene.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { detailLayer } from './detail-range.js';
-import { waterAerial, waterSky, waterWaves } from './water-shader.js';
+import { waterAerial, waterRelief, waterSky, waterWaves } from './water-shader.js';
+import { markMoving } from './static-cache.js';
 import { lightWater } from './water.js';
 import { hanWaterY } from '../mapped/water-level.js';
 import { dropOnUpload } from '../webgl-resources.js';
@@ -92,7 +93,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
       uniforms: {
         ...uniforms, color: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() },
         skyTop: { value: new THREE.Color() }, skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() },
-        waterDusk: { value: 0 }, softDusk: { value: false },
+        waterDusk: { value: 0 }, softDusk: { value: false }, materialLayers: { value: mats.detail },
       },
       vertexShader: `
         varying vec3 point;
@@ -108,7 +109,9 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         uniform float waterDusk;
         uniform bool softDusk, hanFlight;
         uniform float hanTime;
+        uniform sampler2D materialLayers;
         ${waterSky}
+        ${waterRelief}
         ${waterWaves}
         ${waterAerial}
         void main() {
@@ -116,26 +119,21 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
           float cover = hanDepth(uv);
           if (!hanShown(point.xz) || cover < .5) discard;
           vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z)) : normalize(cameraPosition - point);
-          float fresnel = .03 + .92 * pow(1. - max(0., view.y), 4.2);
-          vec3 sky = waterSky(view.y, skyTop, skyLow);
-          vec3 body = color * vec3(.62,.50,.46);
-          vec3 water = mix(body, sky, fresnel);
-          if (hanFlight) {
-            vec2 texel = 1. / vec2(textureSize(hanCover, 0));
-            vec2 step = texel * 2.;
-            float shore = min(min(hanDepth(uv + vec2(step.x, 0.)), hanDepth(uv - vec2(step.x, 0.))),
-                              min(hanDepth(uv + vec2(0., step.y)), hanDepth(uv - vec2(0., step.y))));
-            float depth = mix(.12, 1., smoothstep(.25, .9, shore));
-            water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, waterDusk, hanTime, depth);
-          } else {
-            water = duskSurface(water, color, skyTop, skyLow, view.y, waterDusk, 1., softDusk);
-          }
+          // The same moving water from the ground and from the air. Depth and open water come from the mask around the point.
+          vec2 step = 2. / vec2(textureSize(hanCover, 0));
+          float shore = min(min(hanDepth(uv + vec2(step.x, 0.)), hanDepth(uv - vec2(step.x, 0.))),
+                            min(hanDepth(uv + vec2(0., step.y)), hanDepth(uv - vec2(0., step.y))));
+          float depth = mix(.12, 1., smoothstep(.25, .9, shore));
+          vec2 relief = riverbedRelief(point.xz, smoothstep(.6, 1., shore));
+          vec3 water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, waterDusk, hanTime, depth, hanFlight || softDusk, relief);
           gl_FragColor = vec4(water, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });
     mesh.layers.set(detailLayer);
+    // The kept picture of the map from above draws the river again each frame, so it moves there too.
+    markMoving(mesh);
     for (const [batch, source, name] of [[deck, mats.deck, 'Far bridge decks'], [side, mats.bridge, 'Far bridge sides']]) {
       const material = source.clone();
       material.name = name;

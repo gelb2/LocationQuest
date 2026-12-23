@@ -69,15 +69,15 @@ export function mountBoot() {
       gate(true);
       boot.phase('map');
     },
-    failed() {
+    failed({ title, action, reload } = {}) {
       if (boot.error) return;
       gate(true);
       boot.looking = false;
       boot.error = true;
       screen.dataset.error = '';
-      screen.querySelector('.boot-loading strong').textContent = '준비를 마치지 못했습니다';
+      screen.querySelector('.boot-loading strong').textContent = reload ? title : '준비를 마치지 못했습니다';
       counts.hidden = true;
-      label.textContent = '다시 시도하면 첫 화면을 새로 불러옵니다.';
+      label.textContent = reload ? action : '다시 시도하면 첫 화면을 새로 불러옵니다.';
       retry.hidden = false;
       fetch('/api/failures', { method: 'POST', keepalive: true, body: '{"failures":["map_failed game-map"]}' }).catch(() => {});
     },
