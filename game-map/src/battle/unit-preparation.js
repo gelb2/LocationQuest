@@ -13,6 +13,8 @@ export function prepareUnits(start, renderer) {
   const crew = [], stop = new AbortController();
   const wave = start?.wave || 1, first = waveRoster(fleet, start?.seed ?? field.seed, wave);
   const models = new Map();
+  // 작업자가 하나인 터치 기기는 지도를 읽는 동안 다음 기종까지 미리 만든다. 다 만든 모형은 하나에 몇 MB다.
+  const queued = touch ? 12 : 3;
   function dispose() {
     stop.abort();
     for (const worker of crew.splice(0)) worker.terminate();
@@ -46,7 +48,7 @@ export function prepareUnits(start, renderer) {
     sizes, lanes: crew.length,
     ahead(entries) {
       for (const { spec } of entries) {
-        if (models.size >= crew.length) break;
+        if (models.size >= queued) break;
         reserve(spec);
       }
     },
