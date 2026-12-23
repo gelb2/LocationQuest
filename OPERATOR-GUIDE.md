@@ -518,12 +518,12 @@ JSON은 `items` 배열이다. 배열만 있는 파일도 받는다.
 | --- | --- |
 | `id` | 새 문구는 `c-`로 시작하는 영문 소문자·숫자·`-_.`. 비우면 서버가 만든다. 있는 번호면 그 문구를 고친다 |
 | `genre` | `news`(뉴스), `unit`(전투단 무전), `place`(장소 무전). `뉴스`, `전투단 무전`, `장소 무전`으로 적어도 된다. 비우면 상황에 맞춘다 |
-| `situation` | 상황 이름. 새 시각의 뉴스를 더할 때는 `situation`에 `atSec`를, `atSec` 칸에 전투 시작 뒤 초를 적는다. 뉴스 시각 상황 이름을 적으면 그 뉴스 뒤에 이어진다 |
+| `situation` | 상황 이름. 새 시각의 뉴스를 더할 때는 `situation`에 `atSec`를, `atSec` 칸에 전투 시작 뒤 초를 적는다. 뉴스 시각 상황 이름을 적으면 그 시각의 묶음에 들어가 원래 뉴스와 함께 고른다 |
 | `channel`, `text` | 언어별 채널과 본문. `ko`, `en`, `ja`, `de` |
 | `seconds`, `weight`, `priority`, `gap`, `once` | 재생 시간, 가중치, 우선순위, 재생 간격, 한 번만. 비우면 게임의 지금 동작이다 |
 | `enabled` | `false`면 게임에서 뺀다 |
 | `status` | `approved` 또는 `pending` |
-| `source` | `original`(사용자 원문) 또는 `generated`(만든 문구). 새 문구를 올리며 비우면 `generated` |
+| `source` | `original`(사용자 원문) 또는 `generated`(만든 문구). 새 문구를 올리며 비우면 `generated`. 저장소에 더한 문구는 `generated`로 나온다 |
 
 CSV 첫 줄은 `id,genre,situation,atSec,channel_ko,text_ko,glitch_ko,channel_en,text_en,glitch_en,channel_ja,text_ja,glitch_ja,channel_de,text_de,glitch_de,seconds,weight,priority,gap,once,enabled,status,source`다. 필요한 칸만 두어도 된다.
 

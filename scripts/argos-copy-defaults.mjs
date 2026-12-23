@@ -7,6 +7,7 @@ import { argos as en } from '../game-map/src/battle/copy/en.js';
 import { argos as ja } from '../game-map/src/battle/copy/ja.js';
 import { argos as de } from '../game-map/src/battle/copy/de.js';
 import rules from '../game-map/src/battle/argos/rules.json' with { type: 'json' };
+import more from '../game-map/src/battle/copy/more/list.json' with { type: 'json' };
 
 const packs = { ko, en, ja, de };
 const by = read => Object.fromEntries(Object.entries(packs).map(([lang, pack]) => [lang, read(pack)]));
@@ -19,6 +20,8 @@ export function argosDefaults() {
     ...['river', 'bridge'].map(id => ({ id, situation: id, text: radio(id) })),
     ...rules.combat.flatMap(({ trigger }) => ko.combat[trigger].map((_, i) => ({ id: `${trigger}.${i + 1}`, situation: trigger,
       text: by(pack => ({ channel: pack.combat[trigger][i][0], text: pack.combat[trigger][i][1] })) }))),
+    // 원문에 더한 문구. 번호, 상황, 종류는 list.json 이다.
+    ...more.map(({ id, situation, genre }) => ({ id, situation, genre, source: 'generated', text: radio(id) })),
   ];
 }
 

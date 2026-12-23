@@ -9,7 +9,7 @@ export interface CopyItem {
   seconds: number | null; weight: number | null; priority: number | null; gap: number | null; once: boolean | null
   enabled: boolean; source: Source
 }
-export interface Fallback { id: string; situation: string; atSec?: number; text: Record<Lang, Said> }
+export interface Fallback { id: string; situation: string; atSec?: number; genre?: Genre; source?: Source; text: Record<Lang, Said> }
 export type Content = Record<string, unknown>
 export interface Situation {
   key: string; label: string; mode: 'timed' | 'queue' | 'pool'; group: string; genre: Genre; once: boolean; addable: boolean; priority?: number; gap?: number

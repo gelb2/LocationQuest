@@ -107,9 +107,10 @@ def checks(request, query, web_query, origin, account, db_log):
     assert post(API + "/import?format=csv", rows) == (201, {"added": 2, "changed": 0, "unchanged": 0})
     assert post(API + "/import?format=csv", rows) == (201, {"added": 0, "changed": 0, "unchanged": 2})
     assert query("SELECT status || origin FROM argos_copy_versions WHERE item_id = 'c-up-2'") == "pendingupload"
+    total = len(json.loads((ROOT / "src/shared/argos-copy/defaults.json").read_text())) + 3
     status, listed = get(API)
     by_id = {row["id"]: row for row in listed["items"]}
-    assert status == 200 and len(listed["items"]) == 27 and listed["release"] is None and listed["changed"], (status, len(listed["items"]))
+    assert status == 200 and len(listed["items"]) == total and listed["release"] is None and listed["changed"], (status, len(listed["items"]))
     assert by_id["c-up-1"]["item"]["text"]["ko"]["text"] == "=첫 줄, 쉼표" and by_id["STAGE_1"]["item"]["text"]["ko"]["text"] == "고친 본문"
     assert by_id["STAGE_1"]["item"]["text"]["ja"]["text"], "고치지 않은 언어는 저장소 문구다"
 
@@ -129,14 +130,17 @@ def checks(request, query, web_query, origin, account, db_log):
     header = {name.lower(): found for name, found in headers.items()}
     assert status == 200 and header["content-disposition"] == 'attachment; filename="argos-copy.csv"' and "'=첫 줄" in value, (status, header)
     status, exported = get(API + "/export?format=json")
-    assert status == 200 and len(exported["items"]) == 27
-    assert post(API + "/import?format=json", exported) == (201, {"added": 0, "changed": 0, "unchanged": 27})
+    assert status == 200 and len(exported["items"]) == total
+    assert post(API + "/import?format=json", exported) == (201, {"added": 0, "changed": 0, "unchanged": total})
     print("저장 201, 같은 판본 재저장 409, CSV 올리기, 다시 올리기 변화 0, 되돌리기, 끄기, 내려받은 파일 다시 올리기 변화 0.")
 
-    # 운영 화면은 문구를 글자로만 넣는다
+    # 운영 화면은 문구를 글자로만 넣는다. 목록 첫 쪽에 보이는 저장소 문구에 태그를 적어 보고 되돌린다
+    first = {"id": "NEWS_INTRO_WASHINGTON", "baseVersion": 0, "status": "approved", "item": {"text": {"ko": MARKUP}}}
+    assert post(API, first) == (201, {"id": "NEWS_INTRO_WASHINGTON", "version": 1})
     status, page = get("/admin/argos-copy")
     assert status == 200 and "아르고스 문구" in page and "게임에 내보내기" in page, status
     assert MARKUP not in page and "&lt;img src=x onerror=alert(1)&gt;" in page, "HTML이 글자로 보여야 합니다"
+    assert post(API, {"id": "NEWS_INTRO_WASHINGTON", "baseVersion": 1, "reset": True}) == (201, {"id": "NEWS_INTRO_WASHINGTON", "version": 2})
 
     # 내보내기 전에는 빈 목록, 내보낸 뒤에는 승인한 문구만. 로그인과 DB 조회가 없다
     status, headers, empty = send("GET", PUBLIC, signed=False)
