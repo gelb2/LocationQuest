@@ -576,6 +576,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => { modelFailed(tile, error); tile.use.fallbackAll(data.structures.buildings, 'module'); });
       if (tile.state === 'gone') return;
     }
+    // 전투 중에 조각이 들어오므로 명소 자리, 한옥 자리, 평면도 요청을 한 프레임에 하나씩 한다.
+    yield;
     // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
     if (seoul) {
       landmarksHere = seoul.seoulPlans(data, terrainAt);
@@ -584,10 +586,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // Its own model wins over a class model the settings name for the same building.
       tile.partModels = tile.partModels.filter(({ item }) => !owned.has(item.id));
     }
+    yield;
     if (oldTown) halls = oldTown.hanokPlans(data, terrainAt);
     for (const { id } of halls) if (id) replaced.add(id);
     const village = oldTown?.villagePlan(data);
     const town = oldTown?.townRequest(data, terrainAt, halls, village, tile.unbuilt);
+    yield;
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
     let shapes;
     const applyRelief = arrays => {
