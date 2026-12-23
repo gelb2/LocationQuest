@@ -26,6 +26,7 @@ import { unitWarm, warmTankShadows } from './unit-warm.js';
 import { battleStorage } from './storage.js';
 import { armory } from './armory-state.js';
 import { mountArmory } from './armory.js';
+import { mountDebrief } from './debrief-panel.js';
 import { spawnTrace } from './spawn-trace.js';
 import { lit, reflectSky } from './three.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
@@ -208,12 +209,21 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
   lifetime.defer(() => navigation.dispose());
   // 다음 모듈을 읽지 못해도 조작판을 닫을 때 일시정지 콜백이 실행된다.
-  let paused = false;
-  const resetCommand = mountCommand(field, panel, field.restore, on => {
-    paused = on;
-    // 주행음·연사음·효과음은 걷고 음악은 그대로 둔다. 이어지면 전투가 다시 건다.
+  let paused = false, debriefHeld = false;
+  // 주행음·연사음·효과음은 걷고 음악은 그대로 둔다. 이어지면 전투가 다시 건다.
+  const rest = on => {
     if (on) { argos.checkpoint(); audio.holdEffects(); }
     armory.flush();
+  };
+  const debrief = mountDebrief({
+    parent: document.getElementById('battle-hud'), field, navigation, armory: () => bay.open(),
+    halt(on) { if (on !== debriefHeld) { debriefHeld = on; rest(on); } },
+    resortie: operation => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation } })),
+  });
+  lifetime.defer(() => debrief.dispose());
+  const resetCommand = mountCommand(field, panel, field.restore, on => {
+    paused = on;
+    rest(on);
   }, navigation, argos.archive, () => bay.open());
   lifetime.defer(() => resetCommand.dispose());
   const bay = mountArmory({
@@ -273,7 +283,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const showAmmo = ammoDisplay(barrels, late);
   function step(now) {
     field.weaveNext(2);
-    const dt = clock.step(now, held || paused);
+    const dt = clock.step(now, held || paused || debriefHeld);
     if (dt === undefined) { argos.pause(); if (bay.showing) bay.frame(now); return; }
     const began = performance.now();
     field.finishRuins();
@@ -418,8 +428,10 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
       return { at: this.point, yaw: tankRoot.rotation.y, wave: field.waves.number,
-        seed: field.seed, navigation: navigation.checkpoint?.() };
+        seed: field.seed, navigation: navigation.checkpoint?.(), debrief: debrief.checkpoint() };
     },
+    /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
+    abortSortie() { return debrief.abort(); },
     activate() {
       equip();
       for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
@@ -428,6 +440,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       hud.show();
       hooks.ahead = field.navigation.ahead;
       argos.start();
+      debrief.start({ saved: recovery && start?.debrief, fresh: Boolean(operation && !recovery) });
       if (operation && !recovery) argos.deploy(operation);
       navigation.start(operation, recovery);
       argos.checkpoint();
@@ -438,6 +451,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       idle.start();
     },
     dispose() {
+      debrief.stop();
       bay.shut();
       trace?.pause();
       clock.reset();

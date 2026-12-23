@@ -27,7 +27,7 @@ rmSync(out, { recursive: true });
 // [너비, 높이, [왼쪽, 오른쪽, 아래 안전 영역]]
 const sizes = [
   [912, 420, [68, 68, 20]], [912, 420, [0, 0, 0]], [844, 390, [59, 59, 20]], [844, 390, [0, 0, 0]], [740, 360, [0, 0, 0]], [740, 360, [59, 59, 20]],
-  [667, 375, [0, 0, 0]], [912, 310, [68, 68, 20]], [912, 310, [0, 0, 0]], [755, 297, [0, 0, 0]],
+  [667, 375, [0, 0, 0]], [1920, 1080, [0, 0, 0]], [912, 310, [68, 68, 20]], [912, 310, [0, 0, 0]], [755, 297, [0, 0, 0]],
   [915, 412, [68, 68, 20]], [915, 412, [0, 0, 0]], [1180, 820, [0, 0, 20]], [1366, 1024, [0, 0, 20]],
 ];
 const states = {
@@ -40,6 +40,9 @@ const states = {
   '멈춤': ['ticker', 'log', 'player', 'pause'],
   // 기록 화면은 전투를 덮고 연다. 누르는 자리와 본문 높이를 잰다.
   '기록': ['records'],
+  // 신림동 도착의 결산 판은 전투를 멈추지 않는다. 읽고 누르는 조작과 겹치지 않아야 한다.
+  '도착 결산': ['ticker', 'log', 'bubble', 'arrival'],
+  '중단 결산': ['ticker', 'log', 'abort'],
 };
 const menu = name => name.startsWith('menu-');
 function overlaps({ out: boxes }, state, phone) {
@@ -80,7 +83,7 @@ try {
     for (const step of steps) await page.evaluate(name => window.act[name](), step);
     await page.waitForTimeout(60);
     const got = await page.evaluate(() => window.rects());
-    const found = [...(state === '기록' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...errors];
+    const found = [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...errors];
     checked++;
     const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
     if (found.length) failures.push([label, found]);
