@@ -29,7 +29,7 @@ export const inkTables = signBoards.map(pair => {
   return { channel, table };
 });
 
-/** A picture of one byte a texel, its first row at the bottom. The page lets its bytes go once the GPU has them. */
+/** A picture of one or two bytes a texel, its first row at the bottom. The page lets its bytes go once the GPU has them. */
 function letterTexture(data, width, height, format) {
   const map = new THREE.DataTexture(data, width, height, format);
   Object.assign(map, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
@@ -90,16 +90,42 @@ export function signPaint(parameters) {
   return material;
 }
 
-/** One small triangle, for loading to build the sign shader. The materials live as long as the map, so the programs stay. */
+/** Words painted on a road, from the pixels of a canvas lettered in white on nothing. Two bytes a texel keep what four did:
+ * whether a texel has paint (its white, which darkens the filtered rim of a letter) and how much of it (its alpha). */
+export function paintedWords(pixels, size) {
+  const data = new Uint8Array(size * size * 2);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const from = (y * size + x) * 4, to = ((size - 1 - y) * size + x) * 2;
+      data[to] = pixels[from];
+      data[to + 1] = pixels[from + 3];
+    }
+  }
+  return letterTexture(data, size, size, THREE.RGFormat);
+}
+
+/** The material of the painted words. */
+export function roadPaint(map) {
+  const material = new THREE.MeshStandardMaterial({ name: 'Road words', color: '#e4e3da', roughness: .85, map, alphaTest: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', 'vec2 roadWord = texture2D( map, vMapUv ).rg;\ndiffuseColor *= vec4( vec3( roadWord.x ), roadWord.y );');
+  };
+  return material;
+}
+
+/** One small triangle of each kind, for loading to build their shaders. The materials live as long as the map, so the programs stay. */
 export function letterShaders() {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2));
-  const sheet = letterTexture(new Uint8Array(1), 1, 1, THREE.RedFormat);
+  const sheet = letterTexture(new Uint8Array(1), 1, 1, THREE.RedFormat), words = letterTexture(new Uint8Array(2), 1, 1, THREE.RGFormat);
   const sign = new THREE.Mesh(geometry, signPaint({ name: 'Shop signs', map: sheet, roughness: .62 }));
+  const road = new THREE.Mesh(geometry, roadPaint(words));
+  road.receiveShadow = true;
   sign.name = 'Shop signs';
-  const group = new THREE.Group().add(sign);
-  group.userData.dispose = () => { geometry.dispose(); sheet.dispose(); sign.material.dispose(); };
+  road.name = 'Road words';
+  const group = new THREE.Group().add(sign, road);
+  group.userData.dispose = () => { geometry.dispose(); for (const { material } of [sign, road]) { material.map.dispose(); material.dispose(); } };
   return group;
 }

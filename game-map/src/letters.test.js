@@ -1,8 +1,8 @@
 // 정본: [GPU에 올리는 것](../../design/RENDERING-STRATEGY-CANON.md#gpu에-올리는-것)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RedFormat, RepeatWrapping, ShaderLib } from 'three';
-import { inkTables, letterShaders, signBoards, signKind, signSheet } from './world-real/letters.js';
+import { RedFormat, RepeatWrapping, RGFormat, ShaderLib } from 'three';
+import { inkTables, letterShaders, paintedWords, signBoards, signKind, signSheet } from './world-real/letters.js';
 import { drain } from './world-real/steps.js';
 
 const rgb = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
@@ -59,11 +59,22 @@ test('the sheet keeps one byte a texel with the canvas turned upside up for the 
   assert.equal(map.image.data, null);
 });
 
-test('the sign shader finds its places in the three.js shader', () => {
-  const [sign] = letterShaders().children;
-  const shader = { uniforms: {}, fragmentShader: ShaderLib.standard.fragmentShader, vertexShader: ShaderLib.standard.vertexShader };
-  sign.material.onBeforeCompile(shader);
-  assert.ok(!shader.fragmentShader.includes('#include <map_fragment>') && !shader.fragmentShader.includes('#include <emissivemap_fragment>'));
-  assert.ok(shader.fragmentShader.includes('totalEmissiveRadiance *= signColour;'));
-  assert.equal(shader.uniforms.signBoard.value.length, signBoards.length);
+test('painted words keep the paint and its cover of each texel', () => {
+  const pixels = new Uint8ClampedArray([255, 255, 255, 120, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 3]);
+  const map = paintedWords(pixels, 2);
+  assert.equal(map.format, RGFormat);
+  assert.deepEqual([...map.image.data], [255, 255, 255, 3, 255, 120, 0, 0]);
+});
+
+test('the sign and road word shaders find their places in the three.js shader', () => {
+  const [sign, road] = letterShaders().children;
+  for (const mesh of [sign, road]) {
+    const shader = { uniforms: {}, fragmentShader: ShaderLib.standard.fragmentShader, vertexShader: ShaderLib.standard.vertexShader };
+    mesh.material.onBeforeCompile(shader);
+    assert.ok(!shader.fragmentShader.includes('#include <map_fragment>'));
+    if (mesh === sign) {
+      assert.ok(shader.fragmentShader.includes('totalEmissiveRadiance *= signColour;') && !shader.fragmentShader.includes('#include <emissivemap_fragment>'));
+      assert.equal(shader.uniforms.signBoard.value.length, signBoards.length);
+    }
+  }
 });
