@@ -126,7 +126,9 @@ export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, ow
     : ((kind === 'main' || kind === 'enemyShell') ? 2.85
     : (kind === 'grenade' ? 2.4
     : ((kind === 'missile' || kind === 'enemyRocket') ? 2.1 : 1.1)));
-  if (field.ready) field.onShot(kind, fromEnemy);
+  // 호위전차의 부포는 플레이어와 같은 발사 함수를 쓴다. 쏜 차를 남기고, 유도는 양용으로 한다(escort/fire.js).
+  if (field.shooter) { owner = field.shooter; targetMode = 'both'; }
+  if (field.ready) field.onShot(kind, fromEnemy, owner);
   activeShots.fire(kind, pos, vel, fromEnemy, owner, grav, maxLife, homingTarget, targetMode, field.seeded);
 }
 

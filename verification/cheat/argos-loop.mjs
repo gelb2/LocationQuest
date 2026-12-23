@@ -6,6 +6,7 @@ import { watchLap } from './route-session.mjs';
 import { checkLap, pauseAndCheck, readProgress } from './argos-checkpoint.mjs';
 import { watchSurface } from './route-surface.mjs';
 import { checkPools, watchPools } from './route-pools.mjs';
+import { watchWaves } from './route-waves.mjs';
 
 const origin = 'euljiro_3ga', hongdae = 'hongdae_daeheung', final = 'sillim_dong';
 const routes = {
@@ -158,7 +159,9 @@ async function snapshot(page, recorded) {
     const b = window.__battle, f = b.field;
     const story = JSON.parse(b.records.getItem('lq:argos'));
     const run = JSON.parse(b.records.getItem('lq-battle-argos'));
+    const sum = counts => Object.values(counts).reduce((a, n) => a + n, 0);
     return {
+      wave: f.waves.number, spawned: sum(f.stats.spawned), kills: sum(f.stats.kills), alive: b.game.enemies.filter(e => e.alive).length,
       clock: f.clock, tick: f.tick, x: b.view.tank.x, z: b.view.tank.z, driven: f.stats.driven,
       plan: b.navigation.activePlan, frame: b.renderer.info.render.frame,
       memory: { ...b.renderer.info.memory, ...window.lapPools(), collection: { ...b.world.collection }, programs: b.renderer.info.programs?.length,
@@ -275,7 +278,7 @@ async function run({ page, start, record, capture, position }, route) {
   await plan.locator('[data-go]').click();
   await page.waitForFunction(() => window.__battle?.field.clock > 0, null, { timeout: 75000 });
   const recorded = [], first = await snapshot(page, recorded);
-  const road = watchRoad(), inspect = () => page.evaluate(inspectRoad);
+  const waves = watchWaves(), road = watchRoad(), inspect = () => page.evaluate(inspectRoad);
   await road(first, inspect);
   position?.(first);
   record('첫 출발', first);
@@ -299,6 +302,7 @@ async function run({ page, start, record, capture, position }, route) {
       await road(now, inspect);
       position?.(now);
       live(now);
+      waves(now);
       if (now.loops || now.count) {
         assert.equal(now.loops, 1);
         assert.equal(now.count, 1);

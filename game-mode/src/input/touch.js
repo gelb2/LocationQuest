@@ -8,6 +8,8 @@ import { fireSalvo, fireTurretMissilePod } from '../weapons/guns.js';
 import { fireSecondaryWeapons } from '../enemies/combat.js';
 import { inputMode } from './mode.js';
 import { boxOf, screenWidth } from '../landscape.js';
+import { touchPad } from '../../../game-map/src/battle/touch-pad.js';
+import { openIcons } from '../../../game-map/src/battle/icons.js';
 
 const battle = document.body.matches('[data-battle], [data-battle-setup]');
 const activeBattle = () => !battle || document.body.hasAttribute('data-battle');
@@ -15,12 +17,9 @@ const root = document.createElement('div');
 root.id = 'touch-ui';
 root.innerHTML = `
   <div id="stick-zone" aria-label="주행 조작"><div id="stick-base"><div id="stick-knob"></div></div></div>
-  <div id="fire-pad">
-    <button type="button" class="tbtn tbtn-main" data-touch="main" data-say="주포">주포</button>
-    <button type="button" class="tbtn" data-touch="pod"><span data-say="미사일">미사일</span>${battle ? '<span id="battle-missiles"></span>' : ''}</button>
-    ${battle ? `
-      <button type="button" class="tbtn" data-touch="target" data-say="표적">표적</button>
-      <button type="button" class="tbtn tbtn-command" data-touch="command" data-say="명령">명령</button>` : `
+  <div id="fire-pad">${battle ? touchPad : `
+      <button type="button" class="tbtn tbtn-main" data-touch="main">주포</button>
+      <button type="button" class="tbtn" data-touch="pod"><span>미사일</span></button>
       <button type="button" class="tbtn" data-touch="sec">부포</button>
       <button type="button" class="tbtn tbtn-auto" data-touch="auto">자동조준</button>`}
   </div>
@@ -30,6 +29,7 @@ root.innerHTML = `
   </div>
   <button type="button" id="panel-toggle" class="tbtn tbtn-small">패널</button>`}`;
 document.body.appendChild(root);
+if (battle) openIcons();
 
 const $ = sel => root.querySelector(sel);
 const zone = $('#stick-zone'), base = $('#stick-base'), knob = $('#stick-knob');

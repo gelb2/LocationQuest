@@ -5,7 +5,7 @@ import { fetchAgain } from '../fetch-again.js';
 import { MAX_EFFECT_SOURCES as MAX_VOICES_ALL } from './polyphony.js';
 const MAX_IDLE_CONTROLS = 8;
 // 꼬리가 길어 자리가 금방 차는 소리. 자리가 없으면 새 소리를 버리지 않고 먼저 난 소리의 꼬리를 줄인다.
-export const EVERY_SHOT = new Set(['CannonBlast', 'ImpactExplosion_strong', 'ImpactExplosion_weak', 'MissileLaunch', 'BuildingCollapse_low', 'BuildingCollapse_tall']);
+export const EVERY_SHOT = new Set(['CannonBlast', 'ImpactExplosion_strong', 'ImpactExplosion_weak', 'RodImpact', 'MissileLaunch', 'BuildingCollapse_low', 'BuildingCollapse_tall']);
 
 // 터치 기기는 소리마다 변주 하나만 푼다. 163개를 모두 풀면 아이폰 설정 WebKit의 탭이 385MB를 더 쓴다.
 const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;

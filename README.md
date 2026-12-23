@@ -350,6 +350,6 @@ npm run dev
 | 공공데이터와 그 자료로 만든 지도 파일 | 자료마다 다르다. [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료) · [장소 원천자료](db/places/sources.csv) |
 | OpenStreetMap에서 온 자료 | ODbL 1.0 |
 | 글꼴 | [SIL Open Font License](src/app/fonts/OFL.txt) |
-| 3D 지도의 타임랩스 바 | [fifteenmania(Magpie Labs)의 lqm-viewer](https://lqm.magpielabs.co.kr/)를 본떴다. [MIT 전문](game-map/src/mapped/timeline.js) |
+| 3D 지도의 타임랩스 | [fifteenmania(Magpie Labs)의 lqm-viewer](https://lqm.magpielabs.co.kr/)를 본떴다. [MIT 전문](game-map/src/mapped/timeline.js) |
 | three.js 스킬 문서 | [원저작자의 MIT](.agents/skills/LICENSE.threejs-skills) |
 | `references/`의 다른 저장소 사본 | [각 저장소의 조건](SOURCE-INDEX.md) |

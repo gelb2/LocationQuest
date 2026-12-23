@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
+import { setClock } from './set-clock.mjs';
 
 const base = process.env.LOCATIONQUEST_MAP_URL ?? 'http://127.0.0.1:43934/';
 const output = process.env.LOCATIONQUEST_MAP_CAPTURE_DIR;
@@ -45,7 +46,7 @@ try {
     if(output)await page.screenshot({path:join(output,name+'-3d.png')});
     // The 3D map's clock takes the place of the light button.
     assert.equal(await light.isVisible(),false);
-    await page.locator('#timeline input').fill('1020');
+    await setClock(page, 1020);
     assert.equal(await page.locator('#timeline .time-now span').innerText(),'17:00');
     if(output)await page.screenshot({path:join(output,name+'-3d-dusk.png')});
     await page.getByRole('button',{name:'2D 환경',exact:true}).first().click();
