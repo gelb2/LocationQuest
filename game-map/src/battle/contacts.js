@@ -101,7 +101,7 @@ export function edgeMarkers() {
 }
 
 export function openContacts(field, late, camera, tank, enemies, projectiles) {
-  const nodes = document.querySelectorAll('#battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status, #battle-log, #battle-ticker');
+  const nodes = document.querySelectorAll('#battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status, #battle-log, #battle-ticker, #battle-breach');
   const windows = new Set(['battle-map', 'battle-cam', 'battle-log', 'battle-ticker', 'battle-hints']), boxes = [];
   const zones = new Float64Array((nodes.length + 1) * 4);
   let nZones = 0, width, height, scale, phone;
