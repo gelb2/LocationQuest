@@ -95,9 +95,11 @@ class Stage {
   gunTo([x, y, z]) {
     const p = this.tank.position, dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz);
     let yaw = (Math.atan2(dx, dz) - this.tank.rotation.y) * 180 / Math.PI; while (yaw > 180) yaw -= 360; while (yaw < -180) yaw += 360;
-    const v = 78, drop = 4.9 * (far / v) ** 2;
+    const v = 78, drop = 5.75 * (far / v) ** 2;
     return [yaw, Math.atan2(y + drop - p.y - 4.2, far) * 180 / Math.PI];
   }
+  /** 양쪽 모두 쏘지 않게 한다. */
+  hush() { this.late.enemyFireEnabled = false; this.field.sees = this.field.attacking = () => false; }
   /** 세운 적이 차례와 시야를 기다리지 않고 쏘게 한다. */
   arm() { this.late.enemyFireEnabled = true; this.field.sees = this.field.attacking = () => true; }
   fire(i = 1) { this.game.fireMainBarrel(i); this.log('fire', { barrel: i }); }
@@ -107,10 +109,15 @@ class Stage {
     if (made.hpGroup) made.hpGroup.visible = false;
     // 준비하는 동안 부포가 먼저 쏘아 부수지 않게 감춰 둔다. 촬영을 시작할 때 세운다.
     made.root.visible = false;
-    made.hp = made.maxHp = 1e6;
+    if (made.shadowMesh) made.shadowMesh.visible = false;
+    // 버티는 적은 각본이 정한 때에만 터진다. 무리는 게임의 체력 그대로 두어 포탄과 부포에 차례로 부서진다.
+    if (!more.frail) made.hp = made.maxHp = 1e6;
     this.enemies.push(made);
     return made;
   }
+  /** 측면 미사일 한 발. 장전을 기다리지 않는다. */
+  missile() { this.late.podMissileGauge = 4; this.late.podFireLock = 0; if (this.game.fireTurretMissilePod()) this.log('missile'); }
+  kill(e, size) { if (!e?.alive) return; if (size) this.game.spawnImpactExplosion(this.tank.position.clone().set(e.root.position.x, e.root.position.y + (e.aimY ?? 1), e.root.position.z), size); this.game.damageEnemy(e, 1e9, e.root.position); }
 }
 
 /** 전투의 버퍼는 걸음마다 새로 적은 구간만 올린다. 그리지 않고 걸은 걸음의 먼지와 조각이 빠지지 않게 한 장의 첫 그림에서는 통째로 올린다. */
@@ -142,7 +149,7 @@ function shine(stage) {
 
 function pose(stage, camera, now, lens, jitter) {
   const { eye, look, roll = 0, fov = 38, shake = 0, focus } = stage.view, t = stage.t, rattle = shake + stage.jolt;
-  camera.fov = fov;
+  if (camera.fov !== fov) { camera.fov = fov; stage.B.resize(stage.W, stage.H); }
   camera.updateProjectionMatrix();
   camera.position.set(eye[0] + sway(t * 3, 1) * rattle, eye[1] + sway(t * 3.4, 2) * rattle, eye[2] + sway(t * 3.1, 3) * rattle);
   camera.up.set(0, 1, 0);
@@ -168,6 +175,8 @@ export async function open(id, { width, height, patience = 45000 } = {}) {
   field.helm = () => stage.drive;
   if (field.tour) field.tour.fight = false;
   field.prepareSpawns = () => {};
+  // 게임은 한 번에 24대까지 세운다. 촬영에서는 장면이 세운 무리를 모두 둔다.
+  field.hasRoom = () => true;
   // 헬기와 적 전차의 자리는 장면이 정한다. 땅 위의 적만 전투 코드가 높이를 맞춘다.
   const seat = field.moveEnemy;
   field.moveEnemy = (e, dt, now) => { if (e.kind === 'air') return 0; seat(e, dt, now); const moved = e.filmMoved ?? 0; e.filmMoved = 0; return moved; };
@@ -255,6 +264,9 @@ function walk(stage, now) {
   for (const [p, spot] of live) if (!next.has(p)) stage.log('gone', { shell: p.kind, at: spot?.map(v => +v.toFixed(1)) });
   for (const p of next.keys()) if (!live.has(p)) stage.log(p.kind === 'enemyShell' ? 'enemyfire' : 'shot', { shell: p.kind });
   stage.live = next;
+  const bombs = B.game.freeFallBombs?.length ?? 0;
+  for (let i = bombs; i < (stage.bombs ?? 0); i++) stage.log('bomb');
+  stage.bombs = bombs;
   if (stage.known) for (const [b, state] of stage.known) if (b.state !== state) { stage.known.set(b, b.state); stage.log('building', { state: b.state, h: Math.round(b.h), at: [Math.round(b.x), Math.round(b.z)] }); }
   for (const e of stage.enemies) if (e.crushing && !e.pressed) { e.pressed = true; stage.log('crush'); }
   for (const e of stage.enemies) if (!e.alive && !e.logged) { e.logged = true; stage.log('kill', { enemy: e.kind }); }

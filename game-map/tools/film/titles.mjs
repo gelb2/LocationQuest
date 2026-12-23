@@ -65,7 +65,7 @@ try {
   const page = await (await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })).newPage();
   await page.setContent(sheet);
   let before, last;
-  for (let n = 0; n < length * fps; n++) {
+  for (let n = 0; n < Math.round(length * fps); n++) {
     const html = markup(n), anchor = html.includes('data-seat') ? anchorAt(n) : null, key = html + anchor, file = `${out}/${String(n).padStart(4, '0')}.png`;
     if (key === before) copyFileSync(last, file);
     else {
