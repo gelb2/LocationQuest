@@ -70,7 +70,9 @@ test('올린 고가의 교각은 상판 바닥에 닿는다', async () => {
     if (!row.rise || !row.piers) continue;
     const made = read(`./world-real/viaducts/${id}.json`);
     const lifted = made.strips.map((strip, at) => row.rise[at] ? { ...strip, p: strip.p.map((line, i) => line.with(4, line[4] + row.rise[at][i])) } : strip);
-    for (const [index, [x, z, top]] of Object.entries(row.piers)) {
+    for (const [index, fix] of Object.entries(row.piers)) {
+      if (!fix) continue; // 뺀 교각
+      const [x, z, top] = fix;
       if (top - made.piers[index][2] < 100) continue;
       const fits = lifted.some(strip => sections(strip).some(({ l, r, y }) => Math.hypot((l[0] + r[0]) / 2 - x / 100, (l[1] + r[1]) / 2 - z / 100) < 25 && Math.abs(y - deckDepth[strip.kind] - top / 100) < 1.5));
       checked++;
@@ -104,4 +106,11 @@ test('상판의 높이를 바꾸면 그 상판에 끝을 붙였던 고가도 따
   assert.equal(now[0], 2000);
   assert.ok(now[1] > 1600 && now[1] < 2400);
   assert.equal(now[2], 2400);
+});
+
+test('자리를 옮긴 고가 교각은 머리보 위치와 기둥 수를 함께 받고, 뺀 교각은 서지 않는다', async () => {
+  const { withBridges } = await import('./mapped/bridge-grade.js');
+  const data = { mobility: { bridges: [] }, viaducts: { strips: [], piers: [[0, 0, 900, 0, 2600], [3200, 0, 900, 0, 2600], [6400, 0, 900, 0, 1000]] } };
+  withBridges(data, { piers: { 0: 0, 1: [3300, 100, 900, 0, 500, 1] } });
+  assert.deepEqual(data.viaducts.piers, [[3300, 100, 900, 0, 2600, 500, 1], [6400, 0, 900, 0, 1000]]);
 });
