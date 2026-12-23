@@ -2,25 +2,25 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { deviceScale, drawRatio } from './world-real/draw-ratio.js';
+import { drawLimit, drawRatio } from './world-real/draw-ratio.js';
 
-const size = (width, height, options) => [width, height].map(side => Math.floor(side * drawRatio(width, height, options)));
+const size = (width, height, sharp, limit) => [width, height].map(side => Math.floor(side * drawRatio(width, height, { sharp, limit }) + 1e-9));
 
-test('기기마다 정한 배율은 아이폰 0.5, 아이패드 0.8, 그 밖은 1이다', () => {
-  assert.equal(deviceScale({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X)', platform: 'iPhone', maxTouchPoints: 5 }), .5);
-  assert.equal(deviceScale({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', maxTouchPoints: 5 }), .8);
-  assert.equal(deviceScale({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', maxTouchPoints: 0 }), 1);
-  assert.equal(deviceScale({ userAgent: 'Mozilla/5.0 (Linux; Android 15)', platform: 'Linux armv81', maxTouchPoints: 5 }), 1);
+test('아이폰·갤럭시·아이패드는 같은 상한 안에서 그린다', () => {
+  assert.deepEqual(size(1366, 1024, 2, drawLimit.touch), [1387, 1040]);
+  assert.deepEqual(size(1180, 820, 2, drawLimit.touch), [1440, 1000]);
+  assert.deepEqual(size(912, 420, 3, drawLimit.touch), [1440, 663]);
+  assert.deepEqual(size(755, 297, 2.8125, drawLimit.touch), [1440, 566]);
 });
 
-test('긴 변 1,920과 짧은 변 1,080 안에서 그리고 들고 있는 방향이 바뀌어도 같다', () => {
-  assert.deepEqual(size(912, 420, { sharp: 3, scale: .5 }), [960, 442]);
-  assert.deepEqual(size(1366, 1024, { sharp: 2, scale: .8 }), [1152, 864]);
-  assert.deepEqual(size(755, 342, { sharp: 2.8125, scale: 1 }), [1920, 869]);
-  assert.deepEqual(size(1920, 1080, { sharp: 1, scale: 1 }), [1920, 1080]);
-  assert.deepEqual(size(3840, 2160, { sharp: 1, scale: 1 }), [1920, 1080]);
-  assert.equal(drawRatio(420, 912, { sharp: 3, scale: .5 }), drawRatio(912, 420, { sharp: 3, scale: .5 }));
-  assert.equal(drawRatio(800, 600, { sharp: 1, scale: 1 }), 1);
+test('데스크톱은 1920×1080 안에서 그리고, 기기의 화소보다 촘촘히 그리지 않는다', () => {
+  assert.deepEqual(size(1920, 1080, 1, drawLimit.desktop), [1920, 1080]);
+  assert.deepEqual(size(3840, 2160, 1, drawLimit.desktop), [1920, 1080]);
+  assert.equal(drawRatio(800, 600, { sharp: 1, limit: drawLimit.desktop }), 1);
+});
+
+test('들고 있는 방향이 바뀌어도 같다', () => {
+  for (const limit of Object.values(drawLimit)) assert.equal(drawRatio(420, 912, { sharp: 3, limit }), drawRatio(912, 420, { sharp: 3, limit }));
 });
 
 test('전투와 탐색은 플레이하는 동안 해상도를 바꾸지 않는다', async () => {
