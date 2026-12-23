@@ -763,7 +763,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water);
         yield;
         assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => inside(x, z) && terrainAt(x, z) - plain(x, z) < .3 && !atBridge([x, z])), terrainAt);
-        const shore = makeShoreHighlights(data);
+        const shore = makeShoreHighlights(data, tile.water);
         group.add(markMoving(shore.mesh));
         tile.light.push(() => shore.light(profile.glow));
         tile.tick.push(seconds => shore.tick(seconds));
@@ -1855,7 +1855,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           else if (far.opening && namsanViewRadius(camera, target) > far.opening.radius - 120) fetchFar(target.clone(), true);
         }
         far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
-        han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown);
+        han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds);
         if (landmarksFar) {
           landmarksFar.group.visible = shown;
           landmarksFar.update(target, drawn, above ? 6500 : end, above ? cells : filled, corner, frame.size, shown);
