@@ -2,6 +2,7 @@
 // 노출 판정 그리기: 광고 판만 판마다 다른 색으로 작은 대상(화면의 절반)에 그리고, 지도가 그린 깊이보다 5cm 넘게 뒤인 조각은 버린다.
 // 하늘 광고와 지상 광고판이 같은 판정 하나를 쓴다. 한 번에 판 12장까지(색 번호 20단계).
 import * as THREE from 'three';
+import { boxOf, elementAt } from '../../../game-mode/src/landscape.js';
 
 export const maxPanels = 12;
 
@@ -23,11 +24,11 @@ export function idPass(renderer) {
   let mask, maskKey;
   // 지도 위에 얹힌 화면 요소(버튼·패널)가 가린 픽셀. 화면 크기가 바뀔 때만 다시 본다.
   function uiMask(width, height) {
-    const canvas = renderer.domElement, box = canvas.getBoundingClientRect(), key = [width, height, box.left, box.top, box.width, box.height, scrollY].join();
+    const canvas = renderer.domElement, box = boxOf(canvas), key = [width, height, box.left, box.top, box.width, box.height, scrollY].join();
     if (key === maskKey) return mask;
     mask = new Uint8Array(width * height);
     for (let y = 0; y < height; y += 2) for (let x = 0; x < width; x += 2) {
-      const top = document.elementFromPoint(box.left + (x + .5) / width * box.width, box.top + (1 - (y + .5) / height) * box.height);
+      const top = elementAt(box.left + (x + .5) / width * box.width, box.top + (1 - (y + .5) / height) * box.height);
       if (!top || top === canvas || top.closest('.render-measure')) continue;
       for (let dy = 0; dy < 2 && y + dy < height; dy++) for (let dx = 0; dx < 2 && x + dx < width; dx++) mask[(y + dy) * width + x + dx] = 1;
     }

@@ -12,13 +12,13 @@ const local = name => new URL(name, import.meta.url);
 const seoul = JSON.parse(readFileSync(local('../public/cities/seoul/tiles/index.json')));
 const starts = JSON.parse(readFileSync(local('./battle/starts.json')));
 
-test('시작 그림은 두 크기 예산 안에 있고 시작 선택은 직접 열리는 주소를 갖는다', () => {
+test('시작 그림은 크기 예산 안에 있고 시작 선택은 직접 열리는 주소를 갖는다', () => {
   const html = readFileSync(local('./boot.inc'), 'utf8');
   assert.match(html, /<h1[^>]*>LocationQuest<\/h1>/);
   assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d" data-entry="explore"/);
   assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d&amp;operation=1" data-entry="battle"/);
   assert.ok(readFileSync(local('../public/entry/seoul.webp')).byteLength <= 400_000);
-  assert.ok(readFileSync(local('../public/entry/seoul-mobile.webp')).byteLength <= 180_000);
+  for (const phone of ['seoul-phone', 'seoul-mobile']) assert.ok(readFileSync(local(`../public/entry/${phone}.webp`)).byteLength <= 180_000);
 });
 
 test('지도 중심과 전차 위치는 주소를 오가고 코스와 시각을 유지한다', () => {

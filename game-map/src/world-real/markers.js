@@ -1,5 +1,6 @@
 // 정본: [지도 조작](../../../design/GRAPHICS-RENDERING-CANON.md#지도-조작)
 import * as THREE from 'three';
+import { boxOf } from '../../../game-mode/src/landscape.js';
 
 // A finger that lands on a mark still moves the map: the marks take no touches, and a tap on the map picks the mark under it.
 // A touch that began on a mark used to go to the mark, and the browser took it over, so the map stood still under the finger.
@@ -25,7 +26,7 @@ export function makeMarkers(stage, landmarks, select, canvas = stage.querySelect
     let best,distance=Infinity;
     items.forEach(({marker},index)=>{
       if(marker.hidden)return;
-      const box=marker.getBoundingClientRect();
+      const box=boxOf(marker);
       if(x<box.left||x>box.right||y<box.top||y>box.bottom)return;
       const away=Math.hypot(x-(box.left+box.right)/2,y-(box.top+box.bottom)/2)-(marker.classList.contains('chosen')?box.width:0);
       if(away<distance)[best,distance]=[index,away];

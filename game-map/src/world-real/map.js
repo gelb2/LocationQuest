@@ -33,6 +33,7 @@ import { whileLoading } from '../battle/loading.js';
 import { checkedPreparation, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
 import { flightLight } from './flight-light.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
+import { boxOf, pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
 // Phones report three device pixels per CSS pixel. Two keep text and edges sharp; touch devices stay within their pixel budget (touchRatio).
 const startRatio = 2;
@@ -100,7 +101,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     if (tiles?.battle || tiles?.flyover && tiles.battleReady) prepareBattleModels()?.catch(() => {});
     const ownRatio = Math.min(window.devicePixelRatio || 1, startRatio);
-    renderer.setPixelRatio(matchMedia('(pointer: coarse)').matches ? touchRatio(ownRatio, innerWidth, innerHeight) : ownRatio);
+    renderer.setPixelRatio(matchMedia('(pointer: coarse)').matches ? touchRatio(ownRatio, ...pictureOf(screenWidth(), screenHeight())) : ownRatio);
     renderer.toneMapping = THREE.CustomToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -198,7 +199,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       flyover?.resize(width, height);
       (battle ?? prepared)?.resize(width, height);
       renderer.getSize(renderSize);
-      if (width !== renderSize.x || height !== renderSize.y) renderer.setSize(width, height, false);
+      const [across, up] = pictureOf(width, height);
+      if (across !== renderSize.x || up !== renderSize.y) renderer.setSize(across, up, false);
       world.film.resize(Boolean(battle));
     }
     const sharp = renderer.getPixelRatio();
@@ -313,7 +315,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.onDrawn((key, seq, use) => { bridge.drawn(key, seq, use); dirty = true; });
       renderer.domElement.addEventListener('pointerdown', event => {
         if (!picking) return;
-        const box = renderer.domElement.getBoundingClientRect();
+        const box = boxOf(renderer.domElement);
         pointer.set((event.clientX - box.left) / box.width * 2 - 1, -((event.clientY - box.top) / box.height * 2 - 1));
         ray.setFromCamera(pointer, cameras.camera);
         // Walk along the sight until it goes below the top of what stands there.

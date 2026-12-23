@@ -5,6 +5,7 @@ import tracks from './music-tracks.json' with { type: 'json' };
 import { mix, mixChanges, soundLevel } from '../audio/mix.js';
 import { musicErrorRecovery } from './music-recovery.mjs';
 import './music-player.css';
+import { boxOf, screenHeight, screenWidth } from '../landscape.js';
 
 const HOST = 'https://www.youtube.com', PLACE = 'lq-music-position', TRACK = 'lq-music-track', OPEN = 'lq-music-open', MODE = 'lq-music-mode';
 /** 곡이 끝난 뒤: 목록을 되풀이, 한 곡을 되풀이, 목록 끝에서 멈춤. */
@@ -309,14 +310,14 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     }
   }
   function move(x, y) {
-    const box = dock.getBoundingClientRect();
+    const box = boxOf(dock);
     let to;
     if (space) {
-      const area = space.getBoundingClientRect();
+      const area = boxOf(space);
       const share = (offset, room) => room > 0 ? Math.max(0, Math.min(100, 100 * offset / room)) : 0;
       to = { x: share(x - area.left, area.width - box.width), y: share(y - area.top, area.height - box.height) };
     } else {
-      to = musicPlace(x, y, box.width, box.height, innerWidth, innerHeight);
+      to = musicPlace(x, y, box.width, box.height, screenWidth(), screenHeight());
     }
     place(to);
     if (drag) drag.to = to;
@@ -328,7 +329,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     keep.set(placeKey, null);
   };
   const handle = at('.music-handle'); let drag;
-  handle.addEventListener('pointerdown', event => { if (event.button) return; const box = dock.getBoundingClientRect(); drag = { x: event.clientX - box.x, y: event.clientY - box.y, id: event.pointerId }; handle.setPointerCapture(event.pointerId); event.preventDefault(); });
+  handle.addEventListener('pointerdown', event => { if (event.button) return; const box = boxOf(dock); drag = { x: event.clientX - box.x, y: event.clientY - box.y, id: event.pointerId }; handle.setPointerCapture(event.pointerId); event.preventDefault(); });
   handle.addEventListener('pointermove', event => { if (drag?.id === event.pointerId) move(event.clientX - drag.x, event.clientY - drag.y); });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) handle.addEventListener(type, event => {
     if (event.pointerId !== drag?.id) return;
@@ -340,15 +341,15 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   handle.addEventListener('keydown', event => {
     if (event.key === 'Home') { event.preventDefault(); return home0(); }
     const step = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[event.key];
-    if (step) { event.preventDefault(); const box = dock.getBoundingClientRect(); move(box.x + step[0], box.y + step[1]); }
+    if (step) { event.preventDefault(); const box = boxOf(dock); move(box.x + step[0], box.y + step[1]); }
   });
   const placed = () => {
     try {
       const p = JSON.parse(keep.get(placeKey));
       if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return;
-      const box = dock.getBoundingClientRect();
+      const box = boxOf(dock);
       const clamp = value => Math.max(0, Math.min(100, value));
-      place(space ? { x: clamp(p.x), y: clamp(p.y) } : musicPlace(p.x, p.y, box.width, box.height, innerWidth, innerHeight));
+      place(space ? { x: clamp(p.x), y: clamp(p.y) } : musicPlace(p.x, p.y, box.width, box.height, screenWidth(), screenHeight()));
     } catch { /* 저장값이 깨짐: 처음 자리 */ }
   };
 

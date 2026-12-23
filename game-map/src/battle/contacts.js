@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { ink, wedge } from './ink.js';
 import { lockScale, lockStatus } from './lock-mark.js';
 import { projectSubject } from './subject.js';
+import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
 const ground = '#ff9c42', air = '#ff4d6d';
 const gap = 12, most = 6, count = 24;
@@ -105,12 +106,12 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
   const zones = new Float64Array((nodes.length + 1) * 4);
   let nZones = 0, width, height, scale, phone;
   function measure() {
-    width = innerWidth; height = innerHeight; scale = lockScale(width, height);
+    width = screenWidth(); height = screenHeight(); scale = lockScale(width, height);
     phone = document.body.dataset.device === 'phone';
     nZones = 0;
     boxes.length = 0;
     for (const node of nodes) {
-      const box = node.getBoundingClientRect();
+      const box = boxOf(node);
       if (!box.width || !box.height) continue;
       const text = node.id === 'battle-log' || node.id === 'battle-ticker' || node.id === 'battle-hints';
       const pad = text ? 24 : 14;

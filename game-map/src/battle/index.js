@@ -26,6 +26,7 @@ import { unitWarm, warmTankShadows } from './unit-warm.js';
 import { battleStorage } from './storage.js';
 import { spawnTrace } from './spawn-trace.js';
 import { lit, reflectSky } from './three.js';
+import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 export { battleStart } from './entry.js';
 
 export function openBattle(options) {
@@ -117,8 +118,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   late.enemyFireEnabled = true;
   late.camTarget.copy(late.tgtLook).add(tankRoot.position);
   // 달릴 앞길이 보이도록 뒤에서 연다.
-  late.camYaw = late.tgtYaw = behind(tankRoot.rotation.y); late.camPitch = late.tgtPitch = .36; // 세로 화면은 좌우가 좁으므로 더 물러나 탱크 전체를 담는다.
-  late.camDist = late.tgtDist = 34 * Math.max(1, Math.min(2, 1.15 * innerHeight / innerWidth));
+  late.camYaw = late.tgtYaw = behind(tankRoot.rotation.y); late.camPitch = late.tgtPitch = .36; // 세로로 긴 PC 창은 좌우가 좁으므로 더 물러나 탱크 전체를 담는다.
+  late.camDist = late.tgtDist = 34 * Math.max(1, Math.min(2, 1.15 * screenHeight() / screenWidth()));
   audio.attach(camera);
   // 소리의 잡음 버퍼는 로딩 때 만든다. 첫 입력에서는 켜기만 한다.
   audio.init();
@@ -225,7 +226,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   }
   field.shade = () => { shade = true; };
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
-  let unitScale = innerHeight * camera.projectionMatrix.elements[5] * .5;
+  let unitScale = screenHeight() * camera.projectionMatrix.elements[5] * .5;
   function show() {
     turnWheels();
     const at = trace && performance.now();
@@ -339,7 +340,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   let operation;
   const battle = {
     deploy(plan) { operation = plan; },
-    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, { ...savedRatio(sharp, innerWidth * innerHeight, records), most: matchMedia('(pointer: coarse)').matches ? Infinity : 3 }),
+    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, { ...savedRatio(sharp, pictureOf(screenWidth(), screenHeight()).reduce((a, b) => a * b), records), most: matchMedia('(pointer: coarse)').matches ? Infinity : 3 }),
     trace, picture: gunCamera.draw,
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);
