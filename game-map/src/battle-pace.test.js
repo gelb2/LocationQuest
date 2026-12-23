@@ -25,6 +25,16 @@ test('전투 한 번에 8초 이상 간격으로 세 번만 0.9배까지 줄인�
   assert.deepEqual(sizes.map(value => Number(value.toFixed(3))), [2, 1.8, 1.62, 1.458]);
 });
 
+test('모든 장이 늦는 기기도 한 장의 시간이 줄면 이어서 낮추고, 줄지 않으면 멈춘다', () => {
+  const slow = (cost, seconds) => {
+    const sizes = [], pace = battlePace(2, ratio => sizes.push(Number(ratio.toFixed(3))));
+    for (let time = 0; time < seconds * 1000;) { const gap = cost(pace.ratio); pace.frame(gap); time += gap; }
+    return sizes;
+  };
+  assert.deepEqual(slow(ratio => 10 + 13 * ratio * ratio, 90), [2, 1.5, 1.125, 1.012]);
+  assert.deepEqual(slow(() => 60, 90), [2, 1.5]);
+});
+
 test('줄여도 늦은 장이 그대로면 멈추고 마지막 값을 다음 전투에서 쓴다', () => {
   const values = new Map(), storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
   const sizes = [], pace = battlePace(2, ratio => sizes.push(ratio), savedRatio(2, 750000, storage));

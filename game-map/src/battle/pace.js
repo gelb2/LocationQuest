@@ -15,7 +15,7 @@ export function savedRatio(sharp, points, storage) {
 
 export function battlePace(sharp, resize, { first = sharp, save } = {}) {
   const least = Math.min(first, minimum(sharp));
-  let ratio = first, frames = 0, slow = 0, opening = warm, cuts = 0, elapsed = 0, since = -Infinity, before, stopped = false, saved = false;
+  let ratio = first, frames = 0, slow = 0, opening = warm, cuts = 0, elapsed = 0, since = -Infinity, opened = 0, before, beforeMean, stopped = false, saved = false;
   resize(ratio);
   return {
     get ratio() { return ratio; },
@@ -24,19 +24,22 @@ export function battlePace(sharp, resize, { first = sharp, save } = {}) {
       elapsed += gap;
       if (gap > late) slow++;
       if (++frames < sample) return;
-      const count = slow;
+      const count = slow, mean = (elapsed - opened) / sample;
       frames = slow = 0;
+      opened = elapsed;
       if (opening > 0) { opening--; return; }
       if (elapsed - since < 8000) return;
-      if (before !== undefined && count > before * .8) { stopped = true; return; }
+      // 모든 장이 늦는 기기에서는 늦은 장의 수가 그대로여도 한 장의 시간이 줄었으면 이어서 낮춘다.
+      if (before !== undefined && count > before * .8 && mean > beforeMean * .95) { stopped = true; return; }
       if (count < many) {
         if (!saved) { save?.(ratio); saved = true; }
         return;
       }
       before = count;
+      beforeMean = mean;
       since = elapsed;
       cuts++;
-      ratio = Math.max(least, ratio * .9);
+      ratio = Math.max(least, ratio * (mean > 30 ? Math.max(.75, Math.sqrt(1000 / 60 / mean)) : .9));
       resize(ratio);
       save?.(ratio);
       saved = true;
