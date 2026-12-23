@@ -453,6 +453,8 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) {
 @container (width >= 600px) and (height >= 600px) {
   body[data-battle] #fire-pad .battle-icon:not(.pad-next) { width: 48px; height: 48px; }
   body[data-battle] #fire-pad .tbtn-main .battle-icon { width: 64px; height: 64px; }
+  /* 그림이 화살표보다 17px 넓어진 만큼 옆 칸을 바깥으로 민다. */
+  body[data-battle][data-input=touch] #battle-command { --command-x: calc(clamp(105px, 15cqw, 250px) + 12px); }
   body[data-battle] #battle-command :is(.command-cell, .command-sound, .command-armory) .battle-icon { width: 32px; height: 32px; }
   .pad-load { grid-template-columns: repeat(3, 16px); gap: 8px; }
   .pad-load i { height: 6px; }
