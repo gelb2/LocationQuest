@@ -163,6 +163,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
   if (mirror) {
     // The mirror's own camera leaves this layer out, so the river is not drawn into the picture it reads.
     mesh.layers.set(detailLayer);
+    mesh.userData.readsMirror = true;
     u.tDiffuse.value = mirror.texture;
     mesh.onBeforeRender = () => mirror.matrixFor(mesh, u.textureMatrix.value);
   }
