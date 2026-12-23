@@ -4,6 +4,7 @@ import { drain } from './steps.js';
 import { steps } from './part-spans.js';
 
 const cell = 120;
+const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 export const detailReach = 320;
 export const detailLayer = 1;
 // Surfaces that face only the sky: roofs, paint on the road, bridge decks. A camera below the water, which draws the river's mirror, sees only their backs.
@@ -267,7 +268,7 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
     }
     crowd.drawn = count;
     // Keep slots while the tank crosses the range band. Empty slots are clipped beyond the map.
-    if (fighting) {
+    if (fighting && !touch) {
       const ceiling = Math.min(total, Math.ceil(count / 8) * 8);
       mesh.count = Math.max(crowd.slots ?? 0, ceiling);
       crowd.slots = mesh.count;

@@ -361,7 +361,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
 
 /** 묶음 메시를 그릴 때 three.js 가 부르는 `drawElements` 한 번을 고른 구간들의 명령 하나로 바꾼다. 재질과 셰이더는 그대로다. `within` 은 화면에만 쓴다: 그림자는 그리는 끝을 보지 않는다. */
 export function spanSender(renderer, within) {
-  const gl = renderer.getContext(), { info } = renderer, multi = gl.getExtension('WEBGL_multi_draw'), draw = gl.drawElements, update = info.update, size = new THREE.Vector2();
+  const gl = renderer.getContext(), { info } = renderer, multi = gl.getExtension('WEBGL_multi_draw'), draw = gl.drawElements, plain = gl.drawArrays, update = info.update, size = new THREE.Vector2();
   let starts = new Int32Array(256), counts = new Int32Array(256), drawn = -1, total = 0;
   gl.drawElements = function(mode, count, type, offset) {
     if (drawn < 0) return draw.call(gl, mode, count, type, offset);
@@ -369,6 +369,7 @@ export function spanSender(renderer, within) {
     if (multi) multi.multiDrawElementsWEBGL(mode, counts, 0, type, starts, 0, drawn);
     else for (let i = 0; i < drawn; i++) draw.call(gl, mode, counts[i], type, starts[i]);
   };
+  gl.drawArrays = function(...args) { if (drawn !== 0) plain.apply(gl, args); };
   info.update = (count, mode, instances) => {
     if (drawn < 0) update(count, mode, instances);
     else if (drawn) update(total, mode, 1);
@@ -381,13 +382,25 @@ export function spanSender(renderer, within) {
     for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     total = spans.total;
   };
+  /** 구간이 없는 메시는 통째로 그리는 끝 밖일 때만 보내지 않는다. */
+  const ball = new THREE.Sphere(), reached = new Float64Array(4);
+  function shorten(mesh) {
+    const { geometry, material } = mesh;
+    if (!mesh.isMesh || mesh.isInstancedMesh || mesh.isBatchedMesh || !geometry.boundingSphere || [material].flat().some(each => each.isShaderMaterial) || Object.hasOwn(mesh, 'onBeforeRender') || Object.hasOwn(mesh, 'onAfterRender')) return;
+    mesh.onBeforeRender = () => {
+      const { center: { x, z }, radius } = ball.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
+      reached[0] = x - radius; reached[1] = z - radius; reached[2] = x + radius; reached[3] = z + radius;
+      if (geometry.drawRange.count === Infinity && !within(reached)) drawn = 0;
+    };
+    mesh.onAfterRender = after;
+  }
   const target = () => renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).height;
   const after = () => { drawn = -1; };
   return {
     attach(root) {
       root.traverse(mesh => {
         const spans = mesh.geometry?.userData.spans;
-        if (!spans) return;
+        if (!spans) { if (within) shorten(mesh); return; }
         spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
         if (spans.count > counts.length) { starts = new Int32Array(spans.count * 2); counts = new Int32Array(spans.count * 2); }
         mesh.onBeforeRender = (_, scene, camera) => choose(mesh, camera, target(), within);
@@ -395,7 +408,7 @@ export function spanSender(renderer, within) {
         mesh.onAfterRender = mesh.onAfterShadow = after;
       });
     },
-    close() { gl.drawElements = draw; info.update = update; },
+    close() { gl.drawElements = draw; gl.drawArrays = plain; info.update = update; },
   };
 }
 

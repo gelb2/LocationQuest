@@ -14,6 +14,8 @@ import { wallFrame } from './street-buildings/exterior-geometry.js';
 // A band of glass across a whole storey gets a sill and a head over the wall's length and mullions on its painted frames.
 export const propKinds = { frame: 70, fin: 70, guard: 45, rail: 90, hood: 120, band: 120, unit: 150, pipe: 150 };
 const casting = new Set(['hood', 'unit']);
+// 터치 기기는 빈 자리를 그리지 않고 찬 개수만 보낸다.
+const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 // Each placed prop: where it stands, the angle of the wall's outward direction, its width and height scale, and its tint's number.
 export const propStride = 7;
 /** 창틀 메쉬 모델의 가로 전체 폭(m)과 세로 비율은 window-geometry.js의 FRAME과 같다. 아래 shapes.frame이 그 값을 쓴다. */
@@ -250,9 +252,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
 /** The props of every built part of the map, put in their instanced meshes for what is around a close camera.
  * Lists come in the metres of their tile with its place in the scene; they are filled again when the camera moves or turns. */
 export function makeFacadeProps() {
-  // 휴대폰과 태블릿은 짧은 거리에서 뺀다. 창턱의 깊이 11cm가 휴대폰에서 1화소가 되는 거리가 50m다.
-  const near = globalThis.matchMedia?.('(pointer: coarse)').matches ? .72 : 1;
-  return makePropBatch(Object.fromEntries(Object.entries(propKinds).map(([kind, reach]) => [kind, reach * near])), shapes, casting, 'Wall props');
+  return makePropBatch(propKinds, shapes, casting, 'Wall props');
 }
 
 /** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 인 묶음은 색 번호 칸에 `색 + 64 × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
@@ -305,7 +305,7 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
           write(mesh, count++, list, at);
         }
       }
-      const slots = battle ? Math.max(mesh.userData.slots ?? 0, Math.min(mesh.instanceMatrix.count, Math.ceil(count / 8) * 8)) : count;
+      const slots = battle && !touch ? Math.max(mesh.userData.slots ?? 0, Math.min(mesh.instanceMatrix.count, Math.ceil(count / 8) * 8)) : count;
       mesh.userData.slots = battle ? slots : 0;
       for (let i = count; i < slots; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
       mesh.count = slots;
