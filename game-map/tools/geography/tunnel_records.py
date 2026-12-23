@@ -12,6 +12,7 @@
 import glob
 import gzip
 import json
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -67,7 +68,7 @@ def main():
             if cls != "tunnel_area":
                 continue
             for row in records[before:]:
-                row["nearest"] = True  # 긴 굴은 끝의 폭으로 입구를 찾는다(mapped/tunnel-mouths.js)
+                row["listed"] = True  # 길이 걸리는 입구를 물린다(mapped/tunnel-mouths.js)
             shape = make_valid(local).intersection(inside)
             if shape.area < 20 or shape.intersection(covered).area > shape.area * .3:
                 continue
@@ -77,6 +78,7 @@ def main():
             out[tile] = {"records": records, "surfaces": surfaces}
     path = ROOT / "src/world-real/tunnel-records.json"
     path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")
+    subprocess.run(["node", str(ROOT / "tools/geography/tunnel-ways.mjs")], check=True)
     rows = [r for v in out.values() for r in v["records"]]
     print(f"조각 {len(out)}개, 터널 면 {sum(r['role'] == 'tunnel_area' for r in rows)}개, 터널 선 {sum(r['role'] == 'tunnel_line' for r in rows)}개, 포장 {sum(len(v['surfaces']) for v in out.values())}개. {path.stat().st_size / 1000:.0f}kB")
 
