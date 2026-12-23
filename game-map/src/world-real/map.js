@@ -209,7 +209,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (changed || modeSize) resize();
       nextRatio = modeSize = undefined;
     }
-    const loadingQueue = preparationQueue(10), playingQueue = preparationQueue(flightWork);
+    const loadingQueue = preparationQueue(10), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
     let startingBattle = Boolean(tiles?.battle);
     const prepare = work => (startingBattle || flyover && flightTime === undefined ? loadingQueue : playingQueue)(work);
     const battleSite = center => battleStart(world.frame, { ...tiles, center });
@@ -262,7 +262,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         signal?.throwIfAborted();
         world.update(performance.now() / 1000, battle.camera, reduced, battle.target, false, battle.view);
         const output = world.film.warmTarget();
-        try { await world.warmBattleScene(battle.camera, output, prepare); }
+        try { await world.warmBattleScene(battle.camera, output, prepare, false, progress); }
         finally { output.dispose(); }
         await firstFrame(renderer, world, battle.camera);
         await waitForUploads(renderer.getContext(), signal);
@@ -927,7 +927,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               // 공용 지도의 현재 화면에는 숨긴 채 전투 때 켜질 조명을 모은다.
               prepared.previewLights(true);
               let warming;
-              try { warming = world.warmBattleScene(prepared.camera, output, prepare); }
+              try { warming = world.warmBattleScene(prepared.camera, output, prepare, false, next); }
               finally { prepared.previewLights(false); }
               await warming;
               world.film.prepareBattle();

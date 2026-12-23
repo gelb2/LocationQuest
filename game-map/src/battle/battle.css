@@ -266,6 +266,8 @@ body[data-battle][data-input=touch]:not([data-device=phone]) {
   --battle-tools-bottom: var(--battle-bottom);
   --battle-dock-top: calc(var(--battle-top) + min(44vh, var(--battle-log-height)) + 8px);
 }
+/* 탐색으로 나온 동안 주행과 사격 버튼을 치운다. */
+body:not([data-battle], [data-battle-setup]) #touch-ui { display: none; }
 body[data-battle] #fire-pad {
   right: var(--battle-right); bottom: var(--battle-bottom);
   width: var(--battle-fire-width); height: var(--battle-fire-width);

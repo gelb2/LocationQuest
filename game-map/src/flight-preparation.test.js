@@ -240,6 +240,23 @@ test('같은 프레임의 여러 준비 요청은 4ms를 나눠 쓰고 밀린 �
   assert.deepEqual(steps, ['조각', '재질', '차체', '그림자', '텍스처']);
 });
 
+test('한 장을 오래 그리는 기기는 준비에도 같은 비율의 시간을 쓴다', async () => {
+  const frames = [], steps = [];
+  let time = 1000;
+  const turn = preparationQueue(4, callback => frames.push(callback), () => time, .25);
+  const works = Array.from({ length: 24 }, (_, i) => turn(() => { steps.push(i); time += 1; }));
+  frames.shift()();
+  assert.equal(steps.length, 4);
+  time = 1064;
+  frames.shift()();
+  assert.equal(steps.length, 20);
+  // 탭을 숨겼다 돌아온 긴 틈은 세지 않는다.
+  time = 9000;
+  frames.shift()();
+  assert.equal(steps.length, 24);
+  await Promise.all(works);
+});
+
 test('컴파일 대기나 실패가 별개 모형의 준비를 막지 않는다', async () => {
   let next, finish;
   const turn = preparationQueue(4, callback => { next = callback; }, () => 10);

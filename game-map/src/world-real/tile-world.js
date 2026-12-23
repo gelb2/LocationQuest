@@ -1394,7 +1394,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
     return made;
   }
-  async function warmMeshes(roots, source, output, schedule, stopped, onlyVisible = false, layer, drawn) {
+  function shaderKind(mesh) {
+    const { attributes } = mesh.geometry, materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    return [materials.map(material => material.id).join('+'), mesh.type, Boolean(mesh.isInstancedMesh), Boolean(mesh.instanceColor),
+      mesh.castShadow, mesh.receiveShadow, Object.keys(attributes).sort().join('+'), attributes.color?.itemSize].join('/');
+  }
+  async function warmMeshes(roots, source, output, schedule, stopped, onlyVisible = false, layer, drawn, once, onBatch) {
     const camera = source.clone();
     camera.userData.flightPreparation = true;
     const view = new THREE.Scene(), lights = view.children;
@@ -1408,7 +1413,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     scene.traverseVisible(object => { if (object.isLight) lights.push(object); });
     const meshes = flightDrawables(roots, camera, onlyVisible, layer).filter(mesh => {
       const last = drawn?.get(mesh);
-      return !last || last[0] !== mesh.geometry || last[1] !== mesh.material;
+      if (last && last[0] === mesh.geometry && last[1] === mesh.material) return false;
+      if (!once) return true;
+      // 셰이더는 재질과 물체의 종류마다 하나다. 같은 것을 물체마다 다시 준비하지 않는다.
+      const kind = shaderKind(mesh);
+      return !once.has(kind) && once.add(kind);
     });
     function compile(mesh) {
       if (stopped()) return;
@@ -1472,6 +1481,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const batch = meshes.slice(first, first + 8);
       await Promise.all(batch.map(mesh => schedule(() => compile(mesh))));
       for (const mesh of batch) await schedule(() => { draw(mesh); if (!stopped()) drawn?.set(mesh, [mesh.geometry, mesh.material]); });
+      onBatch?.();
     }
   }
 
@@ -1670,14 +1680,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     warmExplore(camera, output, schedule, made) {
       const roots = made ?? scene.children.filter(object => object !== world);
       if (!made) for (const tile of tiles.values()) if (tile.state === 'built') roots.push(tile.group);
-      return warmMeshes(roots, camera, output, schedule, () => closed);
+      return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, undefined, made ? undefined : new Set());
     },
-    warmBattleScene(camera, output, schedule, unitsOnly) {
+    warmBattleScene(camera, output, schedule, unitsOnly, onBatch) {
       if (unitsOnly) return warmMeshes([scene], camera, output, schedule, () => closed, true, unitLayer);
       const roots = scene.children.filter(object => object !== world);
       roots.push(letters);
       for (const tile of tiles.values()) if (readyToFly(tile) || !openingFlight && tile.state === 'built') roots.push(tile.group);
-      return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn);
+      return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn, undefined, onBatch);
     },
     /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. */
     async prepareBattleView(camera, target, schedule, progress, tank = target) {

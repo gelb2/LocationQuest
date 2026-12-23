@@ -166,11 +166,14 @@ export function flightDescent(camera, target, end, focus, duration = descentMs) 
 }
 
 /** 같은 프레임에 여러 조각과 모형이 준비돼도 시간은 한 번만 배정한다. */
-export function preparationQueue(budget = 4, frame = requestAnimationFrame, now = () => performance.now()) {
+export function preparationQueue(budget = 4, frame = requestAnimationFrame, now = () => performance.now(), share = 0) {
   const waiting = [];
-  let until = 0, scheduled = false;
+  let until = 0, scheduled = false, last = 0;
   function resume() {
-    until = now() + budget;
+    const began = now(), gap = began - last;
+    last = began;
+    // 한 장을 오래 그리는 기기는 그만큼 더 일한다. 장수만 세면 준비가 몇 배로 길어진다.
+    until = began + Math.max(budget, gap < 200 ? gap * share : 0);
     do { waiting.shift()(); } while (waiting.length && now() < until);
     if (waiting.length) frame(resume);
     else scheduled = false;
