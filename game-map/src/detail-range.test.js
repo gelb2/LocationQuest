@@ -135,7 +135,7 @@ test('전투에서 두 벌로 세운 명소는 한 벌만 그리고, 320m 밖에
 
 test('전투에서 큰 명소는 가운데가 화면을 벗어나도 끝이 보이면 그린다', () => {
   const { look } = gateStage(), tank = new THREE.Vector3(0, 5, 40);
-  // 화면의 절반 폭은 약 49도다. 가운데는 화면 밖 75도에 있고, 한쪽 끝은 38도에 있다.
-  assert.equal(look(tank, THREE.MathUtils.degToRad(75))[0], true);
+  // 화면의 절반 폭은 약 49도다. 가운데는 화면 밖 82도에 있고, 한쪽 끝은 45도에 있다.
+  assert.equal(look(tank, THREE.MathUtils.degToRad(82))[0], true);
   assert.equal(look(tank, Math.PI)[0], false);
 });
