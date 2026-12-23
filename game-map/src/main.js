@@ -1,11 +1,16 @@
 // 정본: [그래픽 렌더링](../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../design/RENDERING-STRATEGY-CANON.md)
 import { mountBoot } from './boot.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
+import { returnBattle } from './mapped/kept-battle.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 import { saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';
 import { openLandscape } from '../../game-mode/src/landscape.js';
 
-if (window.top === window) { returnState(); claimPage(document); }
+if (window.top === window) {
+  returnState();
+  returnBattle(window, navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
+  claimPage(document);
+}
 const configuration = new URLSearchParams(location.search);
 const boot = !hasMapEntry(configuration) && (location.pathname === '/' || location.pathname === '/game-map/home.html')
   ? mountBoot() : undefined;
