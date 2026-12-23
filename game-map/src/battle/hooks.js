@@ -19,7 +19,13 @@ export const hooks = {
   /** 세우지 않을 건물의 번호. 서울에서만 묻는다. */
   overRoad,
   /** 따로 만든 모형은 무너질 때 그 모양 그대로 갈라지도록 배열을 모두 들고 있는다. */
-  landmark(root) { root.traverse(({ geometry }) => { if (geometry) { geometry.userData.whole = true; if (!geometry.userData.owners) geometry.userData.kept = true; } }); },
+  landmark(root) {
+    root.traverse(({ geometry, userData }) => {
+      if (geometry) { geometry.userData.whole = true; if (!geometry.userData.owners) geometry.userData.kept = true; }
+      // 무너질 때 쓰는 모형이 따로 있는 명소(숭례문)는 조각을 세울 때 만들어 둔다.
+      userData.collapse?.();
+    });
+  },
   opened(tile) { this.tiles.set(tile.id, tile); },
   closed(tile) { this.tiles.delete(tile.id); },
   planted() {}, joined() {},

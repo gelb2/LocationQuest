@@ -12,6 +12,8 @@ import { bongeunsaKind, bongeunsaPlan, bongeunsaShells } from './bongeunsa.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
+import { coursed, green, lime, noise, red, rock, roofShape, stoneCorners, tile } from './gate-shapes.js';
+import { gateRuin } from './gate-ruin.js';
 import { crowd, dress, seat } from './scenery.js';
 
 // Openings of the four gates as the city publishes them, in metres: width and height. https://www.gjcity.go.kr/tour/contents.do?mId=0101010100
@@ -21,7 +23,7 @@ const known = {
   '한남루': { board: '樓南漢' },
   // Seoul's gates. Openings and boards from the Cultural Heritage Administration's records and photographs; 광화문 has three arches,
   // the middle one higher. Display values where the records give no size (TERRAIN-DATA-CANON 자료값과 표현값).
-  '숭례문': { arch: [4.6, 6.4], board: '門禮崇', storeys: 2, south: true },
+  '숭례문': { arch: [4.6, 6.4], board: '門禮崇', storeys: 2, south: true, ruin: true },
   // 광화문 (JONGNO-LANDMARKS-CANON 광화문 부위표): the stone body 31.0 m by 13.9 m (the gate's middle part of OSM w170199440; the
   // stepped ends are the palace wall's), arches 18 and 14.5 척 wide (E0002439, 1척 = 0.309 m), heights and roofs measured on the
   // photograph from 세종대로 at the body's 31.0 m. Heights are above the gate's floor.
@@ -65,7 +67,7 @@ const ongseongInner = [
   [127.0098365, 37.5710318], [127.0098099, 37.5710219], [127.0097747, 37.5710157],
   [127.0096972, 37.5710127], [127.0096933, 37.5710291],
 ];
-const red = '#7b2f22', green = '#2c6a58', tile = '#3d4144', lime = '#aca89b', timber = '#5d2a1e', rock = ['#8d877c', '#9a9488', '#7f796f', '#a39c8e', '#87796a', '#928b7c', '#75706a'];
+const timber = '#5d2a1e';
 const dull = { rough: .92 };
 
 const inside = (ring, x, z) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
@@ -145,10 +147,8 @@ export function hanokPrints(sheet, plans) {
 function roof(parts, long, wide, y, plain, { rise = wide * .74, figures = !plain, gable = false, ridge: ridgeHalf, curl = .62, sweep = 3, tiles = tile, rolls = '#4c5154', under = '#4d2a20', rafters = [green, '#d9cfa8'] } = {}) {
   // `ridge` sets the half length of the main ridge, `curl` how far the corners of the eaves rise and `sweep` how early along the eave the rise begins;
   // `tiles`, `rolls`, `under` and `rafters` are the colours of the tile bed, the round tiles, the boarding under the eaves and the rafters with their ends.
-  const ridge = ridgeHalf ?? Math.max(long * .30, long - wide * .80), steps = 6;
-  const hipEnd = gable ? .5 : 1, ridgeColor = gable ? '#626465' : lime;
-  const reachAt = t => long + (ridge - long) * Math.min(1, t / hipEnd), level = (s, t) => y + rise * (.60 * t + .40 * t * t) + curl * Math.abs(s) ** sweep * (1 - t) ** 2;
-  const front = (x, t, lift = 0) => [x, level(x / reachAt(t), t) + lift, wide * (1 - t)], side = (z, t, lift = 0) => [reachAt(t), level(z / Math.max(.01, wide * (1 - t)), t) + lift, z];
+  const steps = 6, ridgeColor = gable ? '#626465' : lime;
+  const { ridge, hipEnd, reachAt, level, front, side } = roofShape(long, wide, y, { rise, gable, ridge: ridgeHalf, curl, sweep });
   const grid = Array.from({ length: steps + 1 }, (_, row) => row / steps), across = Array.from({ length: 13 }, (_, at) => at / 6 - 1);
   for (const turn of [1, -1]) {
     const flip = ([x, h, z]) => [x * turn, h, z * turn];
@@ -221,27 +221,17 @@ function frame(parts, long, wide, y, tall, [front, side]) {
   for (let at = 0; at < side; at++) for (const x of [-long, long]) beam([x, -wide + at * 2 * wide / side], [x, -wide + (at + 1) * 2 * wide / side]);
 }
 
-const noise = (a, b) => { const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return value - Math.floor(value); };
-
 /** Fitted stones over an upright face. `at` turns [along, height, out] into a place, `skip` leaves an opening free. */
-function stones(parts, at, [from, to], [low, high], { tall = .36, long = .62, colors = rock, skip = () => false, seed = 0, out = .06 } = {}) {
+function stones(parts, at, along, [low, high], { tall = .36, long = .62, colors = rock, skip, seed = 0, out = .06 } = {}) {
   const positions = [], tints = [];
-  for (let y = low, row = 0; y < high - .06; row++) {
-    const next = Math.min(high, y + tall * (.72 + .56 * noise(row, seed)));
-    for (let x = from, step = 0; x < to - .05; step++) {
-      const end = Math.min(to, x + long * (.55 + .9 * noise(step + row * 31, seed + 1))), key = step + row * 57 + seed * 13, middle = (x + end) / 2;
-      if (!skip(middle, (y + next) / 2)) {
-        const wobble = index => (noise(key, index) - .5) * tall * .22, depth = out * (.45 + .75 * noise(key, 9)), cut = Math.min(.05, tall * .16);
-        const outer = [[x, y], [end, y], [end, next], [x, next]].map(([px, py], index) => [px + (index % 3 ? -.006 : .006) + wobble(index) * .5, py + (index > 1 ? -.006 : .006) + wobble(index + 4) * .5]);
-        const face = outer.map(([px, py], index) => [px + (index % 3 ? -cut : cut), py + (index > 1 ? -cut : cut)]), tone = colors[Math.floor(noise(key, 5) * colors.length)];
-        const quad = (a, b, c, d) => { for (const spot of [a, b, c, a, c, d]) positions.push(...at(...spot)); tints.push([positions.length / 3 - 6, tone]); };
-        quad(...face.map(([px, py]) => [px, py, depth]));
-        for (let edge = 0; edge < 4; edge++) { const other = (edge + 1) % 4; quad([...outer[edge], 0], [...outer[other], 0], [...face[other], depth], [...face[edge], depth]); }
-      }
-      x = end;
-    }
-    y = next;
-  }
+  coursed(along, [low, high], { tall, long, skip, seed }, (x, end, y, next, key) => {
+    const depth = out * (.45 + .75 * noise(key, 9)), cut = Math.min(.05, tall * .16);
+    const outer = stoneCorners(x, end, y, next, key, tall);
+    const face = outer.map(([px, py], index) => [px + (index % 3 ? -cut : cut), py + (index > 1 ? -cut : cut)]), tone = colors[Math.floor(noise(key, 5) * colors.length)];
+    const quad = (a, b, c, d) => { for (const spot of [a, b, c, a, c, d]) positions.push(...at(...spot)); tints.push([positions.length / 3 - 6, tone]); };
+    quad(...face.map(([px, py]) => [px, py, depth]));
+    for (let edge = 0; edge < 4; edge++) { const other = (edge + 1) % 4; quad([...outer[edge], 0], [...outer[other], 0], [...face[other], depth], [...face[edge], depth]); }
+  });
   for (const tone of colors) {
     const own = tints.filter(([, hex]) => hex === tone).flatMap(([start]) => positions.slice(start * 3, start * 3 + 18));
     if (own.length) parts.flat(own, tone, dull);
@@ -591,6 +581,26 @@ function building(plan, slopes) {
   return { parts, panels, boardAt };
 }
 
+// 무너질 때 자르는 모형. 성문마다 하나를 처음 세울 때 만들어 두고, 조각을 다시 지어도 그대로 쓴다.
+const ruins = new Map();
+function ruinPart(plan, slopes, ground, matrix, material) {
+  let part = ruins.get(plan.id);
+  if (!part) {
+    const e = matrix.elements, { long, wide } = plan;
+    // 앞·뒤·오른쪽·왼쪽 벽을 따라 땅의 가장 낮은 높이.
+    const bottoms = [[0, wide + 1.2], [0, -wide - 1.2], [long + 1.3, 0], [-long - 1.3, 0]].map(([x, z]) => Math.min(...[-1, -.5, 0, .5, 1].map(t => {
+      const [px, pz] = z ? [t * (long + 1.3), z] : [x, t * (wide + 1.2)];
+      return ground(e[0] * px + e[8] * pz + e[12], e[2] * px + e[10] * pz + e[14]) - (e[1] * px + e[9] * pz + e[13]);
+    })));
+    const { attributes, index } = gateRuin(plan, slopes, bottoms), at = attributes.position.array;
+    let top = -Infinity;
+    for (let i = 0; i < at.length; i += 3) top = Math.max(top, e[1] * at[i] + e[5] * at[i + 1] + e[9] * at[i + 2] + e[13]);
+    part = { mesh: { geometry: { attributes }, material, userData: { placed: matrix } }, material, ids: index, faces: index, top };
+    ruins.set(plan.id, part);
+  }
+  return part;
+}
+
 /** The same building from far away. */
 function farBuilding(plan) {
   const { kind, long, wide, arch, ongseong } = plan;
@@ -622,7 +632,7 @@ export function assembleHanok(group, plans, ground, { sheet, prints, solid, boar
     crowd(group, () => farBuilding(plan), solid, matrix, { range: [170, 3000] });
     crowd(group, () => sheet.quads([...own().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...own().boardAt], run: [1, 0], size: plan.boardSize ?? (plan.squareBoard ? [1.2, 1.2] : [1.9, .71]), box: board }] : [])]), prints, matrix, { range, cast: false });
     // 자료의 기록 위에 선 성문·누각은 전투가 이 모형을 잘라 무너뜨린다(battle/models.js).
-    if (plan.id) for (const mesh of group.children.slice(first)) Object.assign(mesh.userData, { stands: [plan.id], placed: matrix[0] });
+    if (plan.id) for (const mesh of group.children.slice(first)) Object.assign(mesh.userData, { stands: [plan.id], placed: matrix[0] }, plan.ruin && { collapse: () => ruinPart(plan, slopes, ground, matrix[0], solid) });
   });
 }
 
