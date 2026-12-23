@@ -6,7 +6,7 @@
 // 조각마다 drop(그리지 않을 상판의 자료 번호), level(조각마다 다르게 적힌 높이를 맞추거나 큰 다리를 올린 상판 높이, m),
 // rise(고가의 차례 번호 → 단면마다 올린 값, cm),
 // ramps([반폭, x, z, 높이, x, z, 높이, …], cm)와 같은 꼴의
-// dips(올리지 못한 큰 다리 밑으로 낮춘 간선도로)를 적는다. 이웃 조각에 걸친 진입로는 닿는 조각에 모두 적어 경계가 맞는다.
+// dips(올리지 못한 큰 다리 밑으로 낮춘 간선도로), piers(올리거나 옮긴 고가 교각, pier-spots.mjs)를 적는다. 이웃 조각에 걸친 진입로는 닿는 조각에 모두 적어 경계가 맞는다.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -21,6 +21,7 @@ import { sections, withViaducts } from '../../src/mapped/viaducts.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
 import { isLasting } from '../../src/battle/strip-shape.js';
 import { dipRoads, liftDecks } from './lift-decks.mjs';
+import { pierSpots } from './pier-spots.mjs';
 
 const steep = .07, shortest = 24, longest = 150, least = .3, step = 3, tuck = 1.6;
 const tiles = new URL('../../public/cities/seoul/tiles/', import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', tiles))), size = index.grid.size;
@@ -214,6 +215,17 @@ for (const tile of city.values()) {
 }
 const dips = dipRoads([...city.values()], { height, lasting: deck => deck.lasting });
 const out = {}, cm = value => Math.round(value * 100);
+const piers = { raised: 0, moved: 0, left: 0 };
+for (const tile of city.values()) {
+  const made = new URL(`../../src/world-real/viaducts/${tile.id}.json`, import.meta.url);
+  if (!existsSync(made)) continue;
+  const [ox, oz] = tile.out([0, 0]), decks = around(tile).flatMap(other => other.decks);
+  const pierced = (x, z, top) => { const p = [x + ox, z + oz]; return decks.some(deck => deck.y < top - 3 && inBox(p, deck.box) && containsPoint(deck, p) && deck.y > height(p) + 2); };
+  const spots = pierSpots(tile.data, JSON.parse(readFileSync(made)), tile.own.rise, pierced);
+  if (Object.keys(spots.piers).length) tile.own.piers = spots.piers;
+  for (const key in piers) piers[key] += spots.count[key];
+}
+console.log(`교각: 올린 상판까지 ${piers.raised}개를 올리고, 차도·아래층 상판에서 ${piers.moved}개를 옮겼다. 8m 안에 자리가 없는 것 ${piers.left}개.`);
 for (const [key, rows, reach] of [['ramps', ramps, 9], ['dips', dips, 32]]) for (const { half, points } of rows) {
   const [west, north, east, south] = boxOf({ ring: points.map(([x, z]) => [x, z]), holes: [] }, half + reach);
   for (let x = Math.floor(west / size); x <= Math.floor(east / size); x++) for (let z = Math.floor(north / size); z <= Math.floor(south / size); z++) {
@@ -224,7 +236,7 @@ for (const [key, rows, reach] of [['ramps', ramps, 9], ['dips', dips, 32]]) for 
   }
 }
 for (const [id, { own }] of city) {
-  const row = { ...own.drop.length && { drop: own.drop }, ...Object.keys(own.level).length && { level: own.level }, ...own.rise && { rise: own.rise }, ...own.ramps.length && { ramps: own.ramps }, ...own.dips.length && { dips: own.dips } };
+  const row = { ...own.drop.length && { drop: own.drop }, ...Object.keys(own.level).length && { level: own.level }, ...own.rise && { rise: own.rise }, ...own.ramps.length && { ramps: own.ramps }, ...own.dips.length && { dips: own.dips }, ...own.piers && { piers: own.piers } };
   if (Object.keys(row).length) out[id] = row;
 }
 const path = new URL('../../src/world-real/bridges.json', import.meta.url), text = JSON.stringify(out) + '\n';

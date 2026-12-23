@@ -59,3 +59,35 @@ test('올린 다리에 이어진 고가는 단면마다 적힌 만큼 오르고 
   assert.deepEqual(strip.p.map(row => row[4]), [500, 600]);
   assert.equal(data.mobility.bridges[0].deckY, 9);
 });
+
+test('올린 고가의 교각은 상판 바닥에 닿는다', async () => {
+  const { sections, deckDepth } = await import('./mapped/viaducts.js');
+  const { readFileSync } = await import('node:fs');
+  const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
+  const all = read('./world-real/bridges.json');
+  let checked = 0, apart = 0;
+  for (const [id, row] of Object.entries(all)) {
+    if (!row.rise || !row.piers) continue;
+    const made = read(`./world-real/viaducts/${id}.json`);
+    const lifted = made.strips.map((strip, at) => row.rise[at] ? { ...strip, p: strip.p.map((line, i) => line.with(4, line[4] + row.rise[at][i])) } : strip);
+    for (const [index, [x, z, top]] of Object.entries(row.piers)) {
+      if (top - made.piers[index][2] < 100) continue;
+      const fits = lifted.some(strip => sections(strip).some(({ l, r, y }) => Math.hypot((l[0] + r[0]) / 2 - x / 100, (l[1] + r[1]) / 2 - z / 100) < 25 && Math.abs(y - deckDepth[strip.kind] - top / 100) < 1.5));
+      checked++;
+      if (!fits) apart++;
+    }
+  }
+  assert.ok(checked > 100, `${checked}`);
+  assert.equal(apart, 0);
+});
+
+test('다리 밑을 가로지르는 차도에는 교각 줄을 옮겨 세운다', async () => {
+  const { pierRows, crossedBy } = await import('./world-real/bridge-supports.js');
+  const ring = [[0, 0], [100, 0], [100, 20], [0, 20], [0, 0]], deck = { ring, holes: [], widthM: 20, crossesWater: true, role: 'official_deck_outline' };
+  const data = { mobility: { roads: [{ widthM: 8, role: 'primary', ring: [], centerlines: [[[30, -40], [30, 60]]] }] }, surface: { water: [] } };
+  const crossed = crossedBy(data), at = rows => rows.flat().filter(point => crossed(point, [1, 0]));
+  assert.ok(at(pierRows(deck, [], () => false)).length > 0);
+  const rows = pierRows(deck, [], () => false, undefined, crossed);
+  assert.equal(at(rows).length, 0);
+  assert.equal(rows.length, 2);
+});
