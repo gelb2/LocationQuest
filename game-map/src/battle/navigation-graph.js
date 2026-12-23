@@ -88,7 +88,7 @@ function heap() {
 }
 
 /** 길 토막이 끊긴 다리 칸의 외곽 안을 지나는지 본다. 넓은 다리는 가운데에서 떨어진 차로도 함께 끊긴다. */
-function overRing([ax, az], [bx, bz], ring) {
+export function overRing([ax, az], [bx, bz], ring) {
   let from = false, to = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [px, pz] = ring[j], [qx, qz] = ring[i];

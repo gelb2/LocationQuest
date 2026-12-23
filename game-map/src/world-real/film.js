@@ -322,7 +322,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
   const rawPass = pass('varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
-  let wet = false, plain = false, part = 2, raw = false;
+  let wet = false, plain = false, part = 2, raw = false, over;
   const quad = new FullScreenQuad(), size = new THREE.Vector2();
   // From above, the still part of the map is drawn once while the camera stays; it brings the air of its corners.
   const cache = makeStaticCache(renderer, picture, keep);
@@ -391,6 +391,8 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
     /** `false` shows the picture without air, mirrors, glow and grade. */
     post(on) { raw = !on; },
+    /** 다 그린 화면 위에 덧그릴 것. 전투의 적 표시와 조준 상자가 쓴다. */
+    over(next) { over = next; },
     warmTarget() { return new THREE.WebGLRenderTarget(1, 1, { type, samples: picture.samples }); },
     /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
     far(end, ridges = 0) { filmPass.uniforms.farEnd.value = end; filmPass.uniforms.ridgeEnd.value = ridges; },
@@ -443,6 +445,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       }
       draw(shrink, glow);
       draw(filmPass, output);
+      over?.(renderer);
     },
     dispose() {
       for (const target of [picture, ...explore, ...combat, glow]) target.dispose();

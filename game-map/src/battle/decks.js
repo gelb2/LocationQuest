@@ -5,7 +5,7 @@ import * as THREE from './three.js';
 import { boxOf } from '../mapped/area-index.js';
 import { bridgeRails, deckThickness, drivingLines } from '../mapped/bridge-details.js';
 import { bridgeSites } from '../mapped/bridge-sites.js';
-import { containsPoint } from '../mapped/polygon-coverage.js';
+import { containsAt } from '../mapped/polygon-coverage.js';
 import { assembleBridges } from '../world-real/bridges.js';
 import { ownRail } from '../world-real/crossings.js';
 import { withCutPoints } from './cut-points.js';
@@ -151,9 +151,9 @@ export function wireDecks(renderer, world) {
   }
   /** 떨어진 조각을 멈춘 자리에 놓고 밟을 수 있는 면으로 만든다. */
   function lay(b, half, { tilt, rest } = restOf(b, half)) {
-    const { grp, center, ring, box } = half, { dir } = b, slope = Math.tan(tilt);
+    const { grp, center, ring, box } = half, { dir } = b, slope = Math.tan(tilt), face = { ring, holes: [] };
     if (grp) { grp.position.y = rest; grp.quaternion.setFromAxisAngle(axis.set(dir[1], 0, -dir[0]), tilt); }
-    half.slab = { b, top: (x, z) => x < box[0] || x > box[2] || z < box[1] || z > box[3] || !containsPoint({ ring, holes: [] }, [x, z]) ? -Infinity : rest - ((x - center[0]) * dir[0] + (z - center[1]) * dir[1]) * slope };
+    half.slab = { b, top: (x, z) => x < box[0] || x > box[2] || z < box[1] || z > box[3] || !containsAt(face, x, z) ? -Infinity : rest - ((x - center[0]) * dir[0] + (z - center[1]) * dir[1]) * slope };
     field.slabs.push(half.slab);
   }
 

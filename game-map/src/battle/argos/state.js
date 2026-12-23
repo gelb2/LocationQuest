@@ -25,6 +25,8 @@ const valid = (values, allowed) => new Set(Array.isArray(values) ? values.filter
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
 const chapterNumbers = new Set(Array.from({ length: 11 }, (_, i) => i + 1));
 const returnChapters = [9, 10, 11];
+// 글자를 다시 적을 때마다 겹친 층을 새로 칠한다. 두 장면에 한 번만 적는다.
+const pen = 30;
 const reconChapters = [5, 6, 7], earlyRadio = 'RADIO_SILLIM_EARLY';
 const twoDigits = number => String(number).padStart(2, '0');
 const unlockLine = number => argosLine('unlocked', { NO: number === 11 ? argosCopy().lines.epilogue : twoDigits(number) });
@@ -323,7 +325,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         duration = item.track.at(-1)[0];
         chars = item.track[item.beat][1];
       } else chars = duration ? Math.min(line.length, 1 + Math.floor(line.length * elapsed / duration)) : line.length;
-      if (chars !== item.shown) { item.shown = chars; view.logText(chars === line.length ? line : line.slice(0, chars)); }
+      if (chars !== item.shown && (item.shown < 0 || chars === line.length || now - item.wrote >= pen)) { item.shown = chars; item.wrote = now; view.logText(chars === line.length ? line : line.slice(0, chars)); }
       if (now < item.at + duration) return;
       item.index++;
       item.at += duration;
@@ -420,7 +422,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     }
     silenced = false;
     const chars = Math.min(item.text.length, 1 + Math.floor(typed / item.letter));
-    if (chars !== item.shown) { item.shown = chars; view.radioText(item.text.slice(0, chars), ''); }
+    if (chars !== item.shown && (item.shown < 0 || chars === item.text.length || now - item.wrote >= pen)) { item.shown = chars; item.wrote = now; view.radioText(item.text.slice(0, chars), ''); }
   }
 
   return {

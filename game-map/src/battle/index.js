@@ -19,6 +19,7 @@ import { battlePace, savedRatio } from './pace.js';
 import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
 import { openContacts } from './contacts.js';
+import { ink } from './ink.js';
 import starts from './starts.json' with { type: 'json' };
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 import { battleStorage } from './storage.js';
@@ -173,6 +174,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => idle.dispose());
   const { mountNavigation } = await import('./navigation-hud.js');
   signal?.throwIfAborted();
+  world.film.over(ink.draw);
+  lifetime.defer(() => world.film.over());
   const contacts = openContacts(field, late, camera, tankRoot, enemies, effects.projectiles);
   lifetime.defer(() => contacts.dispose());
   const argos = openArgos({ covered: () => Boolean(document.getElementById('battle-navigation')?.open), field, library: audio.lib, frame: world.frame, city: tiles.city, query, position: tankRoot.position, gunPitch, random: native });
@@ -277,7 +280,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
-    if (opened) { contacts.draw(); lockOverlay.draw(); argos.follow(camera); }
+    if (opened) { lockOverlay.draw(contacts.draw()); argos.follow(camera); }
     cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);

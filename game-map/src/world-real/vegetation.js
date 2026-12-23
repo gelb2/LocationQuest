@@ -466,13 +466,14 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
           fading ||= blend !== Number(state.near);
           if (blend <= 0) return;
         } else if (distance >= reach + 8 || inSight(row)) return;
-        const [wood, leaves] = pools[row.variant];
-        for (const mesh of pools[row.variant]) {
-          mesh.instanceMatrix.array.set(placing.subarray(index * 16, index * 16 + 16), counts[row.variant] * 16);
+        const pool = pools[row.variant];
+        for (const mesh of pool) {
+          const { array } = mesh.instanceMatrix;
+          for (let k = 0, from = index * 16, to = counts[row.variant] * 16; k < 16; k++) array[to + k] = placing[from + k];
           mesh.geometry.attributes.lodDither.array[counts[row.variant]] = battle ? 1 + blend : 0;
         }
-        wood.setColorAt(counts[row.variant], tint.set('#fff'));
-        leaves.setColorAt(counts[row.variant], crown(row));
+        pool[0].setColorAt(counts[row.variant], tint.set(0xffffff));
+        pool[1].setColorAt(counts[row.variant], crown(row));
         counts[row.variant]++;
       });
       if (battle) distantDither.needsUpdate = true;

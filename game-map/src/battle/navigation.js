@@ -4,7 +4,8 @@ import { insidePlace, routeDeviation } from './argos-run.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { detailReach } from '../world-real/detail-range.js';
 import { routeTiles } from '../world-real/tile-stream.js';
-import { sampleLeg } from './bridge-route.js';
+import { sampleLeg, sunkRing } from './bridge-route.js';
+import { overRing } from './navigation-graph.js';
 import { roadSession } from './road-session.js';
 
 const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -83,9 +84,12 @@ export function wireNavigation({ index, region, base, city }) {
   };
   nav.cut = b => {
     if (b.lasting) return;
-    breaks.set([b.bridge.tile.id, b.deck?.id ?? b.bridge.strip?.id, b.part].join('/'), b.ring.map(([x, z]) => [x - grid[0], z - grid[1]]));
+    const ring = sunkRing(b, field);
+    if (!ring) return;
+    breaks.set([b.bridge.tile.id, b.deck?.id ?? b.bridge.strip?.id, b.part].join('/'), ring.map(([x, z]) => [x - grid[0], z - grid[1]]));
+    // 남은 길이 끊긴 구간을 지날 때만 다시 찾는다. 옆 다리가 무너졌다고 가던 길을 바꾸지 않는다.
     const route = nav.paths[0];
-    if (route?.some(([x, z], i) => i >= nav.cursor && Math.hypot(x - b.x, z - b.z) < 65)) nav.replan();
+    for (let i = Math.max(1, nav.cursor); i < (route?.length ?? 0); i++) if (overRing(route[i - 1], route[i], ring)) { nav.replan(); break; }
   };
   nav.restore = () => { breaks.clear(); nav.replan(); };
   function clearPath() {

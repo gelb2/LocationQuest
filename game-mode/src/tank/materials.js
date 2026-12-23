@@ -202,18 +202,19 @@ export function makePlanExtruded(pts2D, heightY, mat, bevel = 0.08, tileMeters =
   return mesh;
 }
 
-export function evalPolyLoop(segs, totalLen, u) {
+/** 궤도 고리의 한 자리. 프레임마다 신발 수만큼 부르므로 답을 `at` 에 적는다. */
+export function evalPolyLoop(segs, totalLen, u, at = {}) {
   let dist = ((u % 1) + 1) % 1 * totalLen;
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
     if (dist <= s.start + s.len || i === segs.length - 1) {
       const t = Math.max(0, Math.min(1, (dist - s.start) / s.len));
-      return {
-        z: s.a[0] + (s.b[0] - s.a[0]) * t,
-        y: s.a[1] + (s.b[1] - s.a[1]) * t,
-        rx: -s.ang
-      };
+      at.z = s.a[0] + (s.b[0] - s.a[0]) * t;
+      at.y = s.a[1] + (s.b[1] - s.a[1]) * t;
+      at.rx = -s.ang;
+      return at;
     }
   }
-  return { z: 0, y: 0, rx: 0 };
+  at.z = at.y = at.rx = 0;
+  return at;
 }

@@ -1,4 +1,6 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { containsAt } from '../mapped/polygon-coverage.js';
+
 // 도로망은 평면이고 한강 진입로의 상판은 공용 지도가 가진 연속 단면이다.
 // 평행한 차선 사이에 놓인 길 점을 그대로 따라가면 다리 아래로 지나간다.
 // 긴 직선 위에도 주행점을 둔다. 차도 양쪽 끝이 맞아도 중간에서 다리를 벗어날 수 있다.
@@ -21,22 +23,62 @@ export function supportedHeight(span, x, z, sample, seat) {
   return span.topAt ? span.topAt(x, z) : span.deckY;
 }
 
+// 상판이 땅보다 이만큼 높아야 다리 위와 아래를 다른 층으로 본다. 끊긴 다리도 이보다 깊이 꺼지는 자리와 물만 막는다.
+export const underDeck = 2;
+/** 외곽선에서 길이 방향 `dir` 의 `sign` 쪽으로 `at` 까지만 남긴다. */
+function cropped(ring, [ux, uz], at, sign) {
+  const kept = [], far = ([x, z]) => (x * ux + z * uz - at) * sign;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = far(ring[j]), b = far(ring[i]);
+    if (a * b < 0) { const t = a / (a - b); kept.push([ring[j][0] + (ring[i][0] - ring[j][0]) * t, ring[j][1] + (ring[i][1] - ring[j][1]) * t]); }
+    if (b <= 0) kept.push(ring[i]);
+  }
+  return kept;
+}
+/** 무너진 다리 칸에서 전차가 지나지 못하는 구간의 외곽선. 상판은 물가의 길 위까지 덮여 있어, 무너져도 땅이 받치는 끝은 지나간다. 지나지 못할 곳이 없으면 null 이다. */
+export function sunkRing(b, { land, water }) {
+  const [ux, uz] = b.dir;
+  let low = Infinity, high = -Infinity, left = Infinity, right = -Infinity;
+  for (const [x, z] of b.ring) {
+    const along = x * ux + z * uz, off = z * ux - x * uz;
+    low = Math.min(low, along); high = Math.max(high, along); left = Math.min(left, off); right = Math.max(right, off);
+  }
+  let from = Infinity, to = -Infinity;
+  const across = Math.max(2, Math.ceil((right - left) / 4));
+  for (let along = low + .5; along < high; along++) for (let i = 0; i <= across; i++) {
+    const off = left + (right - left) * i / across, x = along * ux - off * uz, z = along * uz + off * ux;
+    if (!containsAt(b, x, z) || !(water(x, z) === 1 || (b.topAt ? b.topAt(x, z) : b.deckY) - land(x, z) > underDeck)) continue;
+    from = Math.min(from, along); to = Math.max(to, along);
+  }
+  if (from > to) return null;
+  // 물가 1m까지는 궤도가 걸친다.
+  return cropped(cropped(b.ring, b.dir, to + 1, 1), b.dir, from - 1, -1);
+}
+
+const edges = new Float64Array(64);
 // 진행 방향의 수직선을 공용 지도의 교량 외곽과 교차시켜 실제 폭 안에서 중심을 찾는다.
+// 상·하행이 갈라진 다리는 외곽 하나에 갈래가 둘이다. 합친 폭의 가운데는 갈래 사이의 물이므로 길에 가장 가까운 갈래만 잰다.
 function acrossDeck(span, x, z, dx, dz) {
   if (!span.deck || Math.abs(dx * span.dir[0] + dz * span.dir[1]) < .9) return;
-  let low = Infinity, high = -Infinity;
-  for (let i = 1; i < span.ring.length; i++) {
+  let count = 0;
+  for (let i = 1; i < span.ring.length && count < edges.length; i++) {
     const [ax, az] = span.ring[i - 1], [bx, bz] = span.ring[i];
     const a = (ax - x) * dx + (az - z) * dz, b = (bx - x) * dx + (bz - z) * dz;
     if ((a < 0) === (b < 0)) continue;
-    const t = a / (a - b);
-    const side = (ax + (bx - ax) * t - x) * dz - (az + (bz - az) * t - z) * dx;
-    low = Math.min(low, side);
-    high = Math.max(high, side);
+    const t = a / (a - b), side = (ax + (bx - ax) * t - x) * dz - (az + (bz - az) * t - z) * dx;
+    let at = count++;
+    for (; at && edges[at - 1] > side; at--) edges[at] = edges[at - 1];
+    edges[at] = side;
   }
-  if (high - low < 5 || high - low > 65) return;
-  const side = (low + high) / 2;
-  return [x + dz * side, z - dx * side];
+  let middle, nearest = Infinity;
+  for (let i = 0; i + 1 < count; i += 2) {
+    const low = edges[i], high = edges[i + 1], away = Math.max(low, -high, 0);
+    if (high - low < 5 || high - low > 65 || away >= nearest) continue;
+    nearest = away;
+    middle = (low + high) / 2;
+  }
+  if (middle === undefined) return;
+  return [x + dz * middle, z - dx * middle];
 }
 
 function overRiver(path, cursor, field) {

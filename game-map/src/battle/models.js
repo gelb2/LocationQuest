@@ -30,7 +30,7 @@ function* within(b, gap, group = b.tile.group) {
     const { geometry } = mesh, { array } = geometry.attributes.position, index = geometry.index?.array, total = index?.length ?? array.length / 3, box = geometry.boundingBox, faces = [], { px, py, pz, ox, oz } = seat(mesh, b);
     if (box && (box.max.x + ox < b.box[0] - eaves || box.min.x + ox > b.box[2] + eaves || box.max.z + oz < b.box[1] - eaves || box.min.z + oz > b.box[3] + eaves)) continue;
     for (let i = 0; i < total; i += 3) {
-      const [p, q, r] = [0, 1, 2].map(k => (index ? index[i + k] : i + k) * 3), x = (array[p] + array[q] + array[r]) / 3, z = (array[p + 2] + array[q + 2] + array[r + 2]) / 3;
+      const p = (index ? index[i] : i) * 3, q = (index ? index[i + 1] : i + 1) * 3, r = (index ? index[i + 2] : i + 2) * 3, x = (array[p] + array[q] + array[r]) / 3, z = (array[p + 2] + array[q + 2] + array[r + 2]) / 3;
       if (p === q || Math.max(array[p + 1], array[q + 1], array[r + 1]) + py < b.baseY + .4 || x + ox < b.box[0] - eaves || x + ox > b.box[2] + eaves || z + oz < b.box[1] - eaves || z + oz > b.box[3] + eaves || !inside(x + px, z + pz)) continue;
       faces.push(i, i + 1, i + 2);
     }

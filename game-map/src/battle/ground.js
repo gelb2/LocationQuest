@@ -4,10 +4,11 @@ import { Vector3 } from 'three';
 import { shoreline } from '../mapped/shoreline.js';
 import { areaIndex, boxIndex } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';
-import { containsPoint } from '../mapped/polygon-coverage.js';
+import { containsAt } from '../mapped/polygon-coverage.js';
 import { waterLevel } from '../mapped/water-level.js';
 import { river } from './han.js';
 import { groundGrid } from './ground-grid.js';
+import { underDeck } from './bridge-route.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
@@ -16,8 +17,6 @@ const pitch = 1.5;
 const riverDepth = 1.6, brookDepth = .5;
 // 이보다 넓은 개울(목현천 등)은 강처럼 건널 수 없는 물이다. 좁은 도랑은 넘어간다.
 const wideBrook = 5000;
-// 상판보다 이만큼 넘게 낮은 물체는 다리 밑에 있는 것으로 본다.
-const underDeck = 2;
 const areaOf = ring => Math.abs(ring.slice(1).reduce((sum, p, i) => sum + ring[i][0] * p[1] - p[0] * ring[i][1], 0)) / 2;
 
 const { place, unplace, cellOf, near } = groundGrid();
@@ -30,11 +29,11 @@ export const clearedKey = (x, z) => Math.floor(x / 2) * 65536 + Math.floor(z / 2
 export function gap(b, x, z) {
   const [w, n, e, s] = b.box, dx = Math.max(0, w - x, x - e), dz = Math.max(0, n - z, z - s), out = Math.hypot(dx, dz);
   if (out > 20) return out;
-  return containsPoint(b, [x, z]) ? 0 : edgeDistance(b, x, z);
+  return containsAt(b, x, z) ? 0 : edgeDistance(b, x, z);
 }
 /** 윤곽에서 가장 가까운 점. 안에 있으면 그 점 자신이다. */
 export function touch(b, x, z) {
-  if (containsPoint(b, [x, z])) return [x, z];
+  if (containsAt(b, x, z)) return [x, z];
   let best = [x, z], least = Infinity;
   for (let i = 1; i < b.ring.length; i++) {
     const [ax, az] = b.ring[i - 1], dx = b.ring[i][0] - ax, dz = b.ring[i][1] - az, length = dx * dx + dz * dz;
@@ -142,7 +141,7 @@ export function wireGround(world) {
       for (const b of cellOf(x, z)) {
         if (!b.isDeck || b.state !== 'intact') continue;
         const [w, n, e, s] = b.box;
-        if (x < w || x > e || z < n || z > s || !containsPoint(b, [x, z])) continue;
+        if (x < w || x > e || z < n || z > s || !containsAt(b, x, z)) continue;
         // 서울의 고가는 길 위를 겹쳐 지나간다. 높이를 묻지 않으면 탱크가 있는 높이에서 본다.
         const high = b.topAt ? b.topAt(x, z) : b.deckY, from = y ?? (b.topAt ? tankRoot.position.y + 3 : undefined);
         if (high > top && (from === undefined || from > high - underDeck)) { best = b; top = high; }
@@ -157,7 +156,7 @@ export function wireGround(world) {
       for (const b of cellOf(x, z)) {
         if (b.isDeck || b.state === 'intact') continue;
         const [w, n, e, s] = b.box;
-        if (x < w || x > e || z < n || z > s || !containsPoint(b, [x, z])) continue;
+        if (x < w || x > e || z < n || z > s || !containsAt(b, x, z)) continue;
         if (b.rubbleMesh && !b.cleared?.has(clearedKey(x, z))) h += b.ruinH * Math.min(1, edgeDistance(b, x, z) / 2.5);
         break;
       }
@@ -170,7 +169,7 @@ export function wireGround(world) {
     for (const b of cellOf(x, z)) {
       if (b === skip || b.state !== 'intact' || y < b.baseY - 1 || y > b.baseY + b.h) continue;
       const [w, n, e, s] = b.box;
-      if (x >= w && x <= e && z >= n && z <= s && containsPoint(b, [x, z]) && (!b.topAt || Math.abs(b.topAt(x, z) - b.depth / 2 - y) < b.depth / 2)) return true;
+      if (x >= w && x <= e && z >= n && z <= s && containsAt(b, x, z) && (!b.topAt || Math.abs(b.topAt(x, z) - b.depth / 2 - y) < b.depth / 2)) return true;
     }
     return false;
   };

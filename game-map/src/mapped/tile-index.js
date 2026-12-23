@@ -57,13 +57,20 @@ export function tileFrame(index, region) {
     }
     return best;
   }
+  // 전투는 프레임마다 여러 번 묻는다. 이름을 글자로 만들어 찾지 않게 조각의 자리를 한 번만 적어 둔다.
+  const rows = new Map();
+  for (const id in tiles) {
+    const [c, r] = tileOf(id), [x, z] = middle(id);
+    if (!rows.has(r)) rows.set(r, new Map());
+    rows.get(r).set(c, { id, x, z });
+  }
   /** Tiles whose square comes within `reach` metres of a scene point, nearest first. */
   function around(x, z, reach) {
-    const found = [], [c0, r0] = tileOf(at(x, z)), span = Math.ceil(reach / size) + 1;
-    for (let r = r0 - span; r <= r0 + span; r++) for (let c = c0 - span; c <= c0 + span; c++) {
-      const id = tileName(c, r);
-      if (!tiles[id]) continue;
-      const [mx, mz] = middle(id), dx = Math.max(0, Math.abs(x - mx) - half), dz = Math.max(0, Math.abs(z - mz) - half), away = Math.hypot(dx, dz);
+    const found = [], c0 = Math.floor((x + east0 - west) / size), r0 = Math.floor((north - north0 + z) / size), span = Math.ceil(reach / size) + 1;
+    for (let r = r0 - span; r <= r0 + span; r++) for (let c = c0 - span, row = rows.get(r); row && c <= c0 + span; c++) {
+      const tile = row.get(c);
+      if (!tile) continue;
+      const { id } = tile, dx = Math.max(0, Math.abs(x - tile.x) - half), dz = Math.max(0, Math.abs(z - tile.z) - half), away = Math.hypot(dx, dz);
       if (away <= reach) found.push({ id, away });
     }
     return found.sort((a, b) => a.away - b.away);
