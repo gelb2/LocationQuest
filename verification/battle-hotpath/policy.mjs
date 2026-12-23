@@ -26,7 +26,7 @@ const assembly = {
   'battle/shadow': 'unitShadows',
   'battle/sight-pool': 'sightPool/prepare',
   'battle/sprites': 'makeSprites makeSprites/create',
-  'battle/streets': 'contactShades stockFixtures wireStreets wireStreets/stock',
+  'battle/streets': 'contactShades stockFixtures wireStreets wireStreets/stock wireStreets/makeWoods',
   'battle/strips': 'wireStrips',
   'battle/subject': 'projectSubject',
   'battle/unit-copy': 'copyOf copyOf/copy copyOf/preparePaint',
