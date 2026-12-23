@@ -28,8 +28,8 @@ export function edgeDistance(shape, x, z) {
 /** 상판의 자료 번호. 국토지리정보원 교량 면은 `id`에만 있다. */
 export const deckKey = deck => deck.sourceId ?? deck.id;
 
-/** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 높이를 맞추고, 올린 다리에 이어진 고가를 함께 올리고, 차도에 선 교각을 옮기고, 진입로와 올리지 못한 다리 밑으로 낮춘 도로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
-export function withBridges(data, { drop = [], level = {}, rise, ramps = [], dips = [], piers } = {}) {
+/** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 높이를 맞추고, 올린 다리에 이어진 고가를 함께 올리고, 차도에 선 교각을 옮기고, 진입로, 고가 끝에 이어진 길의 둑과 올리지 못한 다리 밑으로 낮춘 도로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
+export function withBridges(data, { drop = [], level = {}, rise, ramps = [], banks = [], dips = [], piers } = {}) {
   const settle = decks => decks.filter(deck => !drop.includes(deckKey(deck))).map(deck => level[deckKey(deck)] === undefined ? deck : { ...deck, deckY: level[deckKey(deck)] });
   data.mobility.bridges = settle(data.mobility.bridges);
   if (data.edge?.bridges) data.edge.bridges = settle(data.edge.bridges);
@@ -37,6 +37,7 @@ export function withBridges(data, { drop = [], level = {}, rise, ramps = [], dip
   if (piers && data.viaducts) data.viaducts = { ...data.viaducts, piers: data.viaducts.piers.map((row, index) => piers[index] ? [...piers[index], row[4]] : row) };
   data.ramps = ramps;
   data.dips = dips;
+  data.banks = banks;
   return data;
 }
 
@@ -74,7 +75,7 @@ function overRamps(ramps, x, z, height, sink = false) {
 
 /** Every recorded street climbs to the level of the bridge it leads onto. The contours alone let it sink towards the water. */
 export function bridgeGrade(data) {
-  const { mobility, street, surface } = data, ramps = bakedRamps(data.ramps), dips = bakedRamps(data.dips, 30, 3.5);
+  const { mobility, street, surface } = data, ramps = bakedRamps(data.ramps), dips = bakedRamps(data.dips, 30, 3.5), banks = bakedRamps(data.banks, .6, 6);
   const decks = mobility.bridges.filter(deck => deck.role === 'official_deck_outline' && deck.widthM >= 8).map(deck => {
     // The edges without a rail meet a street.
     const rails = bridgeRails(deck, surface.water), middle = (a, b) => [a[0] + b[0], a[1] + b[1]].map(value => value.toFixed(1)).join();
@@ -85,7 +86,7 @@ export function bridgeGrade(data) {
   });
   const onStreet = areaIndex(street.roadSurfaces), around = [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]];
   return {
-    boxes: [...decks, ...ramps, ...dips].map(({ box }) => box),
+    boxes: [...decks, ...ramps, ...banks, ...dips].map(({ box }) => box),
     over: ground => (x, z) => {
       let height = ground(x, z);
       for (const { deck, ends, under: below, box: [west, north, east, south] } of decks) {
@@ -104,7 +105,8 @@ export function bridgeGrade(data) {
         height += rise * weight * (data.ramps ? 1 - smooth(rise - 1.5) : 1);
       }
       if (dips.length) height = overRamps(dips, x, z, height, true);
-      return ramps.length ? overRamps(ramps, x, z, height) : height;
+      if (ramps.length) height = overRamps(ramps, x, z, height);
+      return banks.length ? overRamps(banks, x, z, height) : height;
     },
   };
 }

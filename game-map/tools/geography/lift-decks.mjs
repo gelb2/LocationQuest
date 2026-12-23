@@ -108,6 +108,52 @@ export function liftDecks(tiles, { height, lasting, whole, links, roofs, banks =
 }
 
 /**
+ * 고가를 만들 때 끝을 붙인 상판(`tile.made`)의 높이가 그 뒤에 바뀌었거나 그 상판을 뺐으면, 그 자리를 덮는 남은 상판의 높이에 고가 끝을 맞춘다.
+ * 이어진 고가도 함께 150m(높이 차가 크면 6% 경사가 되는 거리)에 걸쳐 원래 높이로 내린다.
+ */
+export function pinStrips(tiles, { height }) {
+  const covers = (deck, p, near) => p[0] >= deck.box[0] - near && p[0] <= deck.box[2] + near && p[1] >= deck.box[1] - near && p[1] <= deck.box[3] + near && (containsPoint(deck, p) || edgeDistance(deck, ...p) < near);
+  const made = tiles.flatMap(tile => tile.made), kept = tiles.flatMap(tile => tile.decks.filter(deck => deck.official));
+  const strips = tiles.flatMap(tile => (tile.data.viaducts?.strips ?? []).map((strip, index) => {
+    const lifted = tile.own.rise?.[index];
+    const rows = sections(strip).map(({ l, r, y }, at) => { const a = tile.out(l), b = tile.out(r); return { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], y, now: y + (lifted?.[at] ?? 0) / 100 }; });
+    return { tile, index, rows };
+  }));
+  const ends = strip => [strip.rows[0], strip.rows.at(-1)], more = new Map();
+  for (const strip of strips) for (const end of ends(strip)) {
+    if (!made.some(deck => Math.abs(deck.y - end.y) < .6 && covers(deck, end.p, 6))) continue;
+    const over = kept.filter(deck => covers(deck, end.p, 4));
+    // 붙인 높이의 상판이 그대로 있으면 둔다.
+    if (!over.length || over.some(deck => Math.abs(deck.y - end.now) < 1)) continue;
+    const top = Math.min(...over.map(deck => deck.y)), delta = top - end.y;
+    // 상판이 고가보다 낮게 맞춰졌으면 12m까지 고가 끝을 내린다.
+    if (Math.abs(top - end.now) < 1 || delta > 20 || delta < -12) continue;
+    const spread = Math.max(150, delta * 1.5 / .06), reached = [strip], queue = [strip];
+    while (queue.length) {
+      const one = queue.pop();
+      const meets = (a, b) => ends(a).some(tip => Math.hypot(tip.p[0] - end.p[0], tip.p[1] - end.p[1]) < spread && b.rows.some(row => Math.hypot(tip.p[0] - row.p[0], tip.p[1] - row.p[1]) < 4 && Math.abs(tip.y - row.y) < 1.5));
+      for (const other of strips) if (!reached.includes(other) && (meets(one, other) || meets(other, one))) { reached.push(other); queue.push(other); }
+    }
+    for (const one of reached) {
+      const own = more.get(one) ?? more.set(one, one.rows.map(() => 0)).get(one);
+      one.rows.forEach((row, at) => {
+        const away = Math.hypot(row.p[0] - end.p[0], row.p[1] - end.p[1]), share = 1 - away / spread, ground = height(row.p);
+        // 이어 붙이는 끝에서 먼 곳의 땅에 닿은 자리는 그대로 둔다.
+        if (share > 0 && !(away > 20 && ground !== undefined && Math.abs(row.now - ground) < .5)) if (Math.abs(delta) * smooth(share) > Math.abs(own[at])) own[at] = delta * smooth(share);
+      });
+    }
+  }
+  let count = 0;
+  for (const [{ tile, index, rows }, own] of more) {
+    if (!own.some(Boolean)) continue;
+    const before = tile.own.rise?.[index];
+    (tile.own.rise ??= {})[index] = rows.map((_, at) => { const lifted = before?.[at] ?? 0, pin = Math.round(own[at] * 100); return pin > 0 ? Math.max(lifted, pin) : lifted || pin; });
+    count++;
+  }
+  return count;
+}
+
+/**
  * 올릴 수 없는 큰 다리(철교, 위로 고가가 지나는 다리) 밑의 간선도로를 완만하게 낮춘다. 길은 끝이 맞닿은 다음 차도로 이어 가며 10% 아래의 경사로 내렸다 올린다.
  * 진입로와 같은 꼴의 줄(`{ half, points }`)로 돌려준다.
  */

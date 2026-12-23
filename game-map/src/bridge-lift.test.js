@@ -91,3 +91,17 @@ test('다리 밑을 가로지르는 차도에는 교각 줄을 옮겨 세운다'
   assert.equal(at(rows).length, 0);
   assert.equal(rows.length, 2);
 });
+
+test('상판의 높이를 바꾸면 그 상판에 끝을 붙였던 고가도 따라 오른다', async () => {
+  const { pinStrips } = await import('../tools/geography/lift-decks.mjs');
+  const { tile, deck, height } = town({ y: 20 });
+  tile.made = [{ ring: deck.ring, holes: [], box: deck.box, y: 12 }];
+  // 남쪽 끝이 옛 높이 12m에 붙어 있던 고가. 먼 끝은 24m다.
+  const rows = [[50, 1200], [130, 1600], [260, 2400]].map(([z, y]) => [-400, z * 100, 400, z * 100, y]);
+  tile.data.viaducts = { strips: [{ p: rows }] };
+  assert.equal(pinStrips([tile], { height }), 1);
+  const now = rows.map((row, i) => row[4] + tile.own.rise[0][i]);
+  assert.equal(now[0], 2000);
+  assert.ok(now[1] > 1600 && now[1] < 2400);
+  assert.equal(now[2], 2400);
+});

@@ -5,7 +5,7 @@
 // 읽는 자료: 서울 지도 조각과 고가도로 목록, OpenStreetMap 도로망(bridge_ends.py). 쓰는 곳: game-map/src/world-real/bridges.json.
 // 조각마다 drop(그리지 않을 상판의 자료 번호), level(조각마다 다르게 적힌 높이를 맞추거나 큰 다리를 올린 상판 높이, m),
 // rise(고가의 차례 번호 → 단면마다 올린 값, cm),
-// ramps([반폭, x, z, 높이, x, z, 높이, …], cm)와 같은 꼴의
+// ramps([반폭, x, z, 높이, x, z, 높이, …], cm)와 같은 꼴의 banks(고가 끝에 이어진 땅 위 길의 좁은 둑),
 // dips(올리지 못한 큰 다리 밑으로 낮춘 간선도로)를 적는다. 이웃 조각에 걸친 진입로는 닿는 조각에 모두 적어 경계가 맞는다.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ import { withTunnels } from '../../src/mapped/tunnel-mouths.js';
 import { sections, withViaducts } from '../../src/mapped/viaducts.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
 import { isLasting } from '../../src/battle/strip-shape.js';
-import { dipRoads, liftDecks } from './lift-decks.mjs';
+import { dipRoads, liftDecks, pinStrips } from './lift-decks.mjs';
 
 const steep = .07, shortest = 24, longest = 150, least = .3, step = 3, tuck = 1.6;
 const tiles = new URL('../../public/cities/seoul/tiles/', import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', tiles))), size = index.grid.size;
@@ -43,13 +43,15 @@ for (const id of Object.keys(index.tiles)) {
   if (existsSync(made)) withViaducts(data, JSON.parse(readFileSync(made)));
   withTunnels(data, paving[id], tunnels[id]);
   const [east, south] = id.split('_').map(Number), out = ([x, z]) => [x + (east + .5) * size, z + (south + .5) * size];
-  const tile = { id, out, data, own: { drop: [], level: {}, ramps: [], dips: [] } };
+  const tile = { id, out, data, own: { drop: [], level: {}, ramps: [], banks: [], dips: [] } };
   tile.decks = data.mobility.bridges.filter(deck => !deck.stones).map(deck => {
     const spans = (deck.lanes ?? []).flatMap(([, line]) => line.length > 1 ? [[line[0], line.at(-1)]] : []), long = ([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [a, b] = (spans.length ? spans : deck.ring.slice(1).map((p, at) => [deck.ring[at], p])).toSorted((p, q) => long(q) - long(p))[0];
     const shape = { ring: deck.ring.map(out), holes: (deck.holes ?? []).map(hole => hole.map(out)) };
     return { ...shape, y: deck.deckY, id: deckKey(deck), water: deck.crossesWater, name: deck.name, lasting: isLasting(deck), official: deck.role === 'official_deck_outline', axis: [(b[0] - a[0]) / (long([a, b]) || 1), (b[1] - a[1]) / (long([a, b]) || 1)], box: boxOf(shape, 4) };
   });
+  // 고가를 만들 때 끝을 붙인 상판 높이. 뒤에서 상판의 높이를 바꾸거나 빼도 남는다.
+  tile.made = tile.decks.filter(deck => deck.official).map(({ ring, holes, box, y }) => ({ ring, holes, box, y }));
   for (const strip of data.viaducts?.strips ?? []) addStrip(tile, strip);
   tile.roads = data.mobility.roads.filter(road => !roadIsFootpath(road)).flatMap(road => (road.centerlines ?? []).filter(line => line.length > 1).map(line => ({ line: line.map(out), half: Math.max(2.5, (road.widthM ?? 6) / 2) })));
   city.set(id, tile);
@@ -145,6 +147,7 @@ for (const end of ends) {
   for (const p of path.slice(0, 60)) for (const other of decks) if (other.y - deck.y >= 2.5 && inBox(p, other.box) && containsPoint(other, p)) roofs.set(deck.id, Math.min(roofs.get(deck.id) ?? Infinity, other.y - deck.y));
 }
 const lift = liftDecks([...city.values()], { height, lasting: deck => deck.lasting, whole, links, roofs, banks });
+const pinned = pinStrips([...city.values()], { height });
 for (const tile of city.values()) {
   for (const deck of tile.data.edge?.bridges ?? []) if (lift.report.some(([, id]) => id === deckKey(deck))) tile.own.level[deckKey(deck)] = whole.get(deckKey(deck)).y;
   withBridges(tile.data, tile.own);
@@ -212,9 +215,54 @@ for (const tile of city.values()) {
     if (Math.abs(dir[0] * deck.axis[0] + dir[1] * deck.axis[1]) / long > .8) descend(deck, points.slice(last), half, tile, decks, 2.5);
   }
 }
+/** 점에서 꺾은선(고가의 단면 가운데들)까지의 거리. */
+const off = ([x, z], rows) => Math.min(...rows.slice(1).map((b, i) => { const a = rows[i].p, dx = b.p[0] - a[0], dz = b.p[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }));
+/** 둑(반폭 밖 비탈 `flank`m)이 지나가지 않는 차도를 1.5m 넘게 막지 않는 가장 넓은 반폭(m). */
+function room({ half, points }, near, flank = .6) {
+  const line = points.map(([x, z, y]) => ({ p: [x, z], y }));
+  let most = half;
+  for (const tile of near) for (const road of tile.roads) for (let i = 1; i < road.line.length; i++) {
+    const from = road.line[i - 1], to = road.line[i];
+    for (const q of finely([from, to], 3)) {
+      const away = off(q, line);
+      if (away - road.half - flank >= most) continue;
+      const at = line.reduce((best, row, j) => Math.hypot(row.p[0] - q[0], row.p[1] - q[1]) < Math.hypot(line[best].p[0] - q[0], line[best].p[1] - q[1]) ? j : best, 0);
+      const a = line[Math.max(0, at - 1)].p, b = line[Math.min(line.length - 1, at + 1)].p;
+      const aligned = Math.abs((to[0] - from[0]) * (b[0] - a[0]) + (to[1] - from[1]) * (b[1] - a[1])) > .85 * Math.hypot(to[0] - from[0], to[1] - from[1]) * Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (away <= half && aligned) continue;
+      const ground = height(q);
+      if (ground !== undefined && line[at].y - ground > 1.5) most = away - road.half - flank;
+    }
+  }
+  return most;
+}
+// 고가의 끝이 땅 위 길과 같은 점에서 이어지는데 높이가 1.2m 넘게 다르면 그 길을 고가 끝까지 올린다.
+let met = 0;
+const banks2 = [];
+for (const { in: inward, out: outward, wide } of ends) {
+  const from = outward[0], tile = at(from);
+  if (!tile) continue;
+  const on = finely(inward, 1), deep = on[Math.min(on.length - 1, 10)];
+  let top;
+  for (const other of around(tile)) for (const strip of other.data.viaducts?.strips ?? []) {
+    const rows = sections(strip).map(({ l, r, y }) => { const a = other.out(l), b = other.out(r); return { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], y }; });
+    for (const end of [rows[0], rows.at(-1)]) if (Math.hypot(end.p[0] - from[0], end.p[1] - from[1]) < 4 && off(deep, rows) < 6 && !(top?.y >= end.y)) top = { y: end.y, id: 'strip/' + strip.id };
+  }
+  if (!top) continue;
+  const path = finely(outward, 1), ground = height(path[Math.min(2, path.length - 1)]);
+  if (ground === undefined || top.y - ground <= 1.2) continue;
+  const before = ramps.length;
+  descend(top, path, wide / 2, tile, around(tile).flatMap(other => other.decks).filter(deck => Math.abs(deck.y - top.y) >= (deck.strip ? 4 : 1)), 16);
+  // 올린 둑이 곁의 다른 길을 벽처럼 막으면 올리지 않는다.
+  if (ramps.length > before) {
+    const bank = ramps.pop();
+    const half = room(bank, around(tile));
+    if (half >= Math.min(2, bank.half)) { banks2.push({ ...bank, half }); met++; }
+  }
+}
 const dips = dipRoads([...city.values()], { height, lasting: deck => deck.lasting });
 const out = {}, cm = value => Math.round(value * 100);
-for (const [key, rows, reach] of [['ramps', ramps, 9], ['dips', dips, 32]]) for (const { half, points } of rows) {
+for (const [key, rows, reach] of [['ramps', ramps, 9], ['banks', banks2, 3], ['dips', dips, 32]]) for (const { half, points } of rows) {
   const [west, north, east, south] = boxOf({ ring: points.map(([x, z]) => [x, z]), holes: [] }, half + reach);
   for (let x = Math.floor(west / size); x <= Math.floor(east / size); x++) for (let z = Math.floor(north / size); z <= Math.floor(south / size); z++) {
     const tile = city.get(x + '_' + z);
@@ -224,12 +272,13 @@ for (const [key, rows, reach] of [['ramps', ramps, 9], ['dips', dips, 32]]) for 
   }
 }
 for (const [id, { own }] of city) {
-  const row = { ...own.drop.length && { drop: own.drop }, ...Object.keys(own.level).length && { level: own.level }, ...own.rise && { rise: own.rise }, ...own.ramps.length && { ramps: own.ramps }, ...own.dips.length && { dips: own.dips } };
+  const row = { ...own.drop.length && { drop: own.drop }, ...Object.keys(own.level).length && { level: own.level }, ...own.rise && { rise: own.rise }, ...own.ramps.length && { ramps: own.ramps }, ...own.banks.length && { banks: own.banks }, ...own.dips.length && { dips: own.dips } };
   if (Object.keys(row).length) out[id] = row;
 }
 const path = new URL('../../src/world-real/bridges.json', import.meta.url), text = JSON.stringify(out) + '\n';
 writeFileSync(path, text);
 console.log(`상판: 겹쳐 적힌 것 ${count.twice}, 고가 자리의 평판 ${count.flat}, 땅에 묻힌 것 ${count.buried}을 빼고 ${count.level}개의 높이를 맞췄다.`);
 console.log(`큰 다리 ${lift.report.length}개와 고가 ${lift.raised}개를 올리고, 간선도로 ${dips.length}곳을 낮췄다.`, JSON.stringify(lift.report));
+console.log(`고가 끝에 이어진 땅 위 길 ${met}곳을 올리고, 상판 높이를 따라 고가 ${pinned}개의 높이를 맞췄다.`);
 console.log(`진입로 ${ramps.length}개, 조각 ${Object.keys(out).length}개, ${Math.round(text.length / 1000)}kB. 다른 다리로 이어짐 ${left.deck}, 너무 짧음 ${left.short}, 상판이 다리 길보다 짧음 ${left.gap}, 너무 높음 ${left.high.length}, 2.5m보다 낮음 ${left.low.length}`);
 if (process.argv.includes('--left')) console.log(JSON.stringify(left.high), JSON.stringify(left.low));
