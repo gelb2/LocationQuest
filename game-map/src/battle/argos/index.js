@@ -105,6 +105,8 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
       const { turned, jets, armies, countries } = argosCopy().breach;
       if (started) argos.strikeRadio(turned[line], { JET: countries[jet], WING: jets[jet], ARMY: armies[army] }, jet, army);
     },
+    /** 호위전차 강하의 무전. 0 은 관제본부, 1 은 현장이다. */
+    dropped(line) { if (started) argos.strikeRadio(argosCopy().breach.drops[line], {}); },
     canFinish: argos.canFinish,
     deploy(operation) { argos.deploy(operationLog(operation), operation.fresh, operation.metres); },
     start() {

@@ -21,8 +21,8 @@ export function landingCost(ground, x, z, dx, dz, level, taken) {
   // 전차가 있는 높이와 다르면 고가 위나 다리 밑이다.
   if (Math.abs(y - level) > 3) cost += 150;
   for (let i = 0; i <= 8; i++) {
-    const a = i * Math.PI / 4, px = i < 8 ? x + Math.cos(a) * reach : x, pz = i < 8 ? z + Math.sin(a) * reach : z, wet = ground.water(px, pz);
-    if (wet) cost += wet === 1 ? 90 : 40;
+    const a = i * Math.PI / 4, px = i < 8 ? x + Math.cos(a) * reach : x, pz = i < 8 ? z + Math.sin(a) * reach : z;
+    if (ground.water(px, pz)) cost += 90;
     if (Math.abs(ground.height(px, pz) - y) > 1.2) cost += 30;
   }
   cost += ground.buildings(x, z, reach) * 60;

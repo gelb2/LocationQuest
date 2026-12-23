@@ -557,6 +557,7 @@ export function contactShades() {
   const place = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(), basis = new THREE.Matrix4();
   /** (cx, cz) 에 방향 yaw 로 폭 w, 길이 l 의 판을 땅의 기울기에 맞춰 놓는다. */
   function put(cx, cz, yaw, w, l, near) {
+    if (mesh.count >= 64) return;
     const sin = Math.sin(yaw), cos = Math.cos(yaw), h = (a, b) => field.height(cx + b * sin + a * cos, cz + b * cos - a * sin, near + 1);
     const front = h(0, l * .4), back = h(0, -l * .4), left = h(w * .4, 0), right = h(-w * .4, 0);
     z.set(sin * l * .8, front - back, cos * l * .8).normalize(); x.set(cos * w * .8, left - right, -sin * w * .8).normalize(); y.crossVectors(z, x).normalize(); x.crossVectors(y, z);
@@ -572,6 +573,7 @@ export function contactShades() {
       if (!(tankRoot.userData.fall > 0)) for (const [lx, lz, half, long] of tracks) put(tx + lx * cos + lz * sin, tz - lx * sin + lz * cos, yaw, half * 2 + 1.1, long * 2 + 1.2, ty);
       put(tx + .4 * sin, tz + .4 * cos, yaw, 9.4, 15, ty);
       for (const e of enemies) if (e.kind !== 'air' && e.root.parent && e.root.visible !== false && mesh.count < 63 && !e.fall) { const r = e.root.position; put(r.x, r.z, e.root.rotation.y, 4.2, 8.4, r.y); }
+      field.escort?.shades(put);
       mesh.instanceMatrix.needsUpdate = true;
     },
   };
