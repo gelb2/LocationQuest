@@ -44,6 +44,7 @@ export const names = {
 };
 export const argos = {
   who: { user: 'ユーザー', sys: 'システム' },
+  signal: 'ユーザーの過去の会話履歴を再受信',
   places: {
     euljiro_3ga: [
       '[区域: 乙支路3街 // 起点スキャン]',
