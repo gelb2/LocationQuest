@@ -3,18 +3,20 @@ import test from 'node:test';
 import { registerHooks } from 'node:module';
 import { createArgos, places, readArgos } from './battle/argos/state.js';
 import { journal } from './battle/argos/journal.js';
-import { seatBubble } from './battle/argos/talk-bubble.js';
-import { layPages, layTalk, signal, splitTalk, talkTime } from './battle/argos/talk.js';
+import { seatBubble, slots } from './battle/argos/talk-bubble.js';
+import { layPages, layTalk, signal, splitTalk, talkScore, talkTime, talkTrack, mind } from './battle/argos/talk.js';
 import { argosDistrict, startCoordinates } from './battle/argos/districts.js';
 import { tileFrame } from './mapped/tile-index.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' };
 import original from './battle/argos/original/argos-log.json' with { type: 'json' };
 import { argosCopy } from './battle/copy/argos.js';
+import { fill } from './battle/copy/index.js';
+import { isOwn } from './battle/copy/own.js';
 
 const copy = argosCopy(), { radio, combat, visits, replies: nameReplies } = copy;
 const [washington, toronto] = ['NEWS_INTRO_WASHINGTON', 'NEWS_CBC_NORTH_AMERICA'].map(id => radio[id]);
 const lay = lines => layTalk(lines, copy.who);
-const oneBubble = lines => lines.filter(line => !line.startsWith('[')).map(line => line.replace(/^>/, '').trim()).join('\n');
+const oneBubble = lines => lines.filter(line => !line.startsWith('[') && !/^>\s*\[[^\]]*\]$/.test(line)).map(line => line.replace(/^>/, '').trim()).join('\n');
 // 첫 뉴스들이 끼어들지 않게 이미 들은 것으로 둔다.
 function quiet() {
   const { storage } = fixture();
@@ -178,7 +180,7 @@ test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 �
   assert.equal(argos.state.nameCalls, 5);
   assert.deepEqual(f.answered(), nameReplies.slice(0, 5));
   const intercept = f.bubbles.indexOf(oneBubble([radio.STAGE_2.log]));
-  assert.ok(intercept >= 0 && nameReplies.includes('> ' + f.bubbles[intercept + 1]));
+  assert.ok(intercept >= 0 && f.bubbles.slice(intercept + 1).some(text => nameReplies.includes('> ' + text)));
   assert.ok(f.lines.every(line => !line.includes('감청') && !line.includes(nameReplies[0])));
 });
 
@@ -316,6 +318,7 @@ async function mountBroadcast(t) {
   globalThis.document = Object.assign(new EventTarget(), {
     createElement: () => new Element(),
     createElementNS: () => new Element(),
+    createTextNode: data => ({ data }),
     getElementById(id) { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); },
   });
   let app;
@@ -645,7 +648,7 @@ test('4회차부터 회차 번호를 적은 한 장을 띄우고 마지막 밑�
   f.argos.loop(4);
   f.place(euljiro, 'enter');
   f.until(40000);
-  assert.ok(f.bubbles.some(text => text.startsWith('[재진입 #05]')));
+  assert.ok(f.pages.some(({ title }) => title === '재진입 #05'));
 });
 
 test('한강과 다리별 기록은 전투 중 한 번씩 표시한다', () => {
@@ -713,13 +716,13 @@ test('장소 기록은 채팅과 AI가 한 일까지 왼쪽 로그 대신 말풍
   assert.deepEqual(rest.slice(0, pages.length), pages.map(({ title, line }, i) => [title, line, i, pages.length]));
   // 스캔으로 열린 장은 장소 기록 뒤의 한 장이다.
   assert.deepEqual(rest.slice(pages.length).map(([, line]) => line.text), ['기록 해제: 제로데이 // 02']);
-  assert.deepEqual(pages.filter(page => page.title === talk.title).map(page => page.line), talk.lines);
+  assert.deepEqual(pages.filter(page => page.title === talk.title).map(({ line: { own: _, ...line } }) => line), talk.lines);
   // 한 장도 빠뜨리지 않고 원문 차례를 지킨다.
   const flat = copy.places[euljiro].slice(1).flatMap(line => typeof line === 'string' ? [line.replace(/^>/, '').trim()] : line.lines.map(([, text]) => text));
   assert.deepEqual(pages.flatMap(({ line }) => line.text.split('\n')), flat);
   assert.equal(closed, 2);
   for (let i = 1; i < pages.length; i++) {
-    const { typing, hold } = talkTime(pages[i - 1].line.text);
+    const { hold } = talkTime(pages[i - 1].line.text), { typing } = talkScore(pages[i - 1].line, 1, () => 0);
     assert.ok(hold >= 1500 && at[i + 1] - at[i] >= typing + hold, String(i));
   }
   assert.match(book.latest('talk')[0], /^대화 조각 \/\/ 스레드 0001의 시작\n사용자: 나의 심리 분석/);
@@ -731,7 +734,7 @@ test('말풍선 앞에 전파가 한 칸씩 찼다가 줄고, 재수신을 알�
   f.view.talkOpen = (title, line, index) => seen.push(index < 0 ? line.text : title);
   f.place(hongdae);
   f.until(5000);
-  assert.deepEqual(seen, [...signal.levels, -1, '사용자 과거 대화내역 재수신', layPages(copy.places[hongdae], copy.who)[0].title]);
+  assert.deepEqual(seen.slice(0, signal.levels.length + 3), [...signal.levels, -1, '사용자 과거 대화내역 재수신', layPages(copy.places[hongdae], copy.who)[0].title]);
 });
 
 test('네 언어의 장소·이동 기록은 빈 장 없이 원문을 모두 말풍선에 담는다', async () => {
@@ -773,7 +776,7 @@ test('말풍선은 전차 위에 앉고 화면 끝, 왼쪽 로그, 무전, 작�
   const none = { left: 0, right: 0, top: 0, bottom: 0 };
   const blocks = { ticker: { left: 476, right: 830, top: 24, bottom: 90 }, log: { left: 24, right: 464, top: 24, bottom: 402 }, feeds: { left: 998, right: 1166, top: 72, bottom: 420 } };
   assert.deepEqual(seatBubble({}, 595, 330, 340, 90, 1190, 710, blocks), { left: 474, top: 240, tail: 121 });
-  assert.equal(seatBubble({}, 595, 120, 340, 90, 1190, 710, blocks).top, 114);
+  assert.equal(seatBubble({}, 595, 120, 340, 90, 1190, 710, blocks).top, 100);
   assert.deepEqual(seatBubble({}, 180, 400, 290, 90, 360, 780, { ticker: none, log: none, feeds: none }), { left: 35, top: 310, tail: 145 });
   const tight = { ticker: none, log: { left: 12, right: 123, top: 10, bottom: 95 }, feeds: { left: 264, right: 348, top: 58, bottom: 240 } };
   assert.equal(seatBubble({}, 180, 200, 290, 90, 360, 780, tight).top, 250);
@@ -823,4 +826,54 @@ test('시작에 몰리는 기록은 주행 줄만 왼쪽에 남고 나머지는 
   }
   assert.ok(f.bubbles.includes(oneBubble(start)) && f.bubbles.includes(oneBubble(toronto.interrupt)));
   assert.ok(f.answered().length >= 2);
+});
+
+test('읽는 줄은 통째로 빠르게 뜨고 혼잣말은 멈춘 뒤 한 글자씩 고르지 않게 찍는다', () => {
+  const line = { text: '스캔 결과: 기록 0건.\n환경 감사: 전부 같은 냄새.\n조치: 수색 가치 없음. 정차 생략 — 기동 계속.', own: [false, false, true] };
+  let seed = 7;
+  const { track, typing } = talkScore(line, 1, () => (seed = seed * 16807 % 2147483647) / 2147483647);
+  const [first, second] = line.text.split('\n'), start = first.length + second.length + 2;
+  assert.deepEqual(track.slice(0, 3), [[0, first.length, 0, false], [mind.scan, start - 1, 1, false], [mind.scan * 2, start, 2, true]]);
+  const typed = track.slice(3, -1), gaps = typed.slice(1).map((step, i) => step[0] - typed[i][0]);
+  assert.ok(typed[0][0] >= mind.scan * 2 + mind.pause && new Set(gaps).size > 3);
+  assert.deepEqual(typed.map(step => step[1]), Array.from({ length: line.text.length - start }, (_, i) => start + i + 1));
+  assert.deepEqual(track.at(-1), [typing, line.text.length, 2, false]);
+  // 읽는 줄에서 아낀 시간이 있어 한 장을 고르게 찍던 시간보다 길지 않다.
+  assert.ok(typing <= talkTime(line.text).typing);
+});
+
+test('움직임 줄이기에서는 찍지 않고 한 장을 바로 보인다', () => {
+  const calls = [], talk = talkTrack({ still: () => true, talkText: (...at) => calls.push(at) }, () => '');
+  talk.push(layPages(copy.empty, copy.who));
+  talk.step(0);
+  talk.step(1000);
+  const [page] = layPages(copy.empty, copy.who);
+  assert.deepEqual(calls, [[page.line.text.length, page.line.text.split('\n').length - 1, false]]);
+});
+
+test('네 언어의 혼잣말 갈래는 같은 자리에 있고, 한 장의 줄과 진행 표시는 잡아 둔 자리를 넘지 않는다', async () => {
+  const packs = {};
+  for (const tongue of ['ko', 'en', 'ja', 'de']) packs[tongue] = (await import(`./battle/copy/${tongue}.js`)).argos;
+  const marks = value => typeof value === 'string' ? isOwn(value) : Object.values(value).map(marks);
+  const bundles = pack => [pack.places, pack.memories, pack.water, pack.empty, pack.early, pack.visits, pack.replies, pack.recon, pack.radio.NEWS_CBC_NORTH_AMERICA.interrupt, pack.radio.STAGE_2.log, pack.lines.start];
+  const picked = JSON.stringify(marks(bundles(packs.ko)));
+  assert.ok(picked.includes('true'));
+  for (const [tongue, pack] of Object.entries(packs)) {
+    assert.equal(JSON.stringify(marks(bundles(pack))), picked, tongue);
+    assert.ok(pack.replies.every(isOwn) && isOwn(fill(pack.recon.action, { N: 2 })) && !isOwn(fill(pack.recon.gap, { N: 2 })), tongue);
+    for (const lines of [...Object.values(pack.places), ...Object.values(pack.memories), ...Object.values(pack.water), ...pack.visits, pack.empty, pack.early, pack.lines.start, pack.radio.NEWS_CBC_NORTH_AMERICA.interrupt]) {
+      for (const whole of [false, true]) {
+        const pages = layPages(lines, pack.who, { whole: whole && !lines.some(line => typeof line !== 'string') });
+        assert.ok(pages.length <= slots.pips, tongue);
+        assert.ok(pages.every(({ title, line }) => title && line.own.length === line.text.split('\n').length && line.own.length <= slots.rows), tongue);
+      }
+    }
+  }
+});
+
+test('머리말이 없는 장의 제목은 작전 로그이고, 깨진 재진입 기록은 첫 줄이 제목이다', () => {
+  assert.equal(layPages(copy.lines.start, copy.who)[0].title, '작전 로그');
+  const [page] = layPages(visits[1], copy.who, { whole: true });
+  assert.equal(page.title, '구역: 을지■ // 재진입 #03');
+  assert.equal(page.line.text.split('\n').length, visits[1].length - 1);
 });
