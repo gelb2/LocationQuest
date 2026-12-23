@@ -60,7 +60,7 @@ async function draw(id) {
 
 if (positionals.length === 1) await draw(positionals[0]);
 else for (const id of positionals) {
-  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2).filter(word => !positionals.includes(word)), id], { stdio: 'inherit' });
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...Object.entries(values).map(([name, value]) => `--${name}=${value}`), id], { stdio: 'inherit' });
   let halted = false;
   const halt = () => { halted = true; child.kill('SIGTERM'); };
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, halt);

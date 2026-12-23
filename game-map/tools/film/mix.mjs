@@ -32,11 +32,12 @@ const used = {}, list = [];
 for (const [id, first, end] of cuts()) {
   const at = first / fps, seconds = (end - first) / fps;
   for (const { file, ring, at: later = 0, to = seconds, ...rest } of beds[id] ?? []) place(bus.effects, load(`sfx/${file}`), at + later, { ...rest, seconds: ring ? 9 : to - later });
-  for (const { frame, kind } of JSON.parse(readFileSync(`${shots}/${id}.json`, 'utf8')).events) {
+  const { events } = JSON.parse(readFileSync(`${shots}/${id}.json`, 'utf8'));
+  for (const { frame, kind } of events) {
     const sound = onEvent[kind];
     if (!sound || frame >= end - first || frame < 0) continue;
     const n = used[sound.file] = (used[sound.file] ?? 0) % 4 + 1;
-    place(bus.effects, load(`sfx/${sound.file}_v${n}`), (first + frame) / fps, { gain: sound.gain, seconds: 9 });
+    place(bus.effects, load(`sfx/${sound.file}_v${n}`), (first + frame) / fps, { gain: sound.gain / events.filter(e => e.kind === kind && Math.abs(e.frame - frame) < 1).length ** .45, seconds: 9 });
     list.push({ shot: id, kind, frame: first + frame, file: `${sound.file}_v${n}` });
   }
 }
@@ -45,8 +46,8 @@ const stop = Math.round(tail[0].at * RATE) * 2;
 bus.effects.fill(0, stop); bus.music.fill(0, stop);
 for (const { at, file, ...rest } of tail) place(bus.effects, load(`sfx/${file}`), at, { ...rest, seconds: length - at });
 
-// 두 갈래를 더하고 꼭대기만 둥글게 눌러 -1.2 dBFS 안에 둔다.
-const sum = new Float32Array(length * RATE * 2), top = 10 ** (-1.2 / 20), knee = .62;
+// 두 갈래를 더하고 꼭대기만 둥글게 눌러 -2 dBFS 안에 둔다.
+const sum = new Float32Array(length * RATE * 2), top = 10 ** (-2 / 20), knee = .62;
 let peak = 0;
 for (let i = 0; i < sum.length; i++) { const v = bus.music[i] + bus.effects[i], a = Math.abs(v); sum[i] = a <= knee ? v : Math.sign(v) * (knee + (top - knee) * Math.tanh((a - knee) / (top - knee))); peak = Math.max(peak, Math.abs(sum[i])); }
 const encode = (data, path) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', String(RATE), '-i', '-', '-c:a', 'pcm_s24le', path], { input: Buffer.from(data.buffer) }); if (r.status) throw new Error(String(r.stderr)); };

@@ -16,7 +16,7 @@ const talk = ({ talk: title, lines }, i) => ({ title, who: who[lines[i][0]], tex
 const call = NEWS => NEWS.interrupt, river = places.han_river_park.find(each => each.talk), last = places.sillim_dong.find(each => each.talk), sillim = places.sillim_dong;
 const heard = ([channel, text]) => ({ channel, text });
 
-/** 글. from·to 는 영상 시각(초). bubble 은 전차 위 말풍선, signal 은 전파 칸, radio 는 위 무전, end 는 검은 화면이다. own 은 한 글자씩 찍는 혼잣말. */
+/** 글. from·to 는 영상 시각(초). bubble 은 전차 위 말풍선, signal 은 전파 칸, radio 는 위 무전, end 는 검은 화면, name 은 게임 모드의 이름이다. own 은 한 글자씩 찍는 혼잣말. */
 export const titles = [
   { kind: 'bubble', from: 4.2, to: 6.4, title: banner(call(radio.NEWS_CBC_NORTH_AMERICA)[0]), text: line(call(radio.NEWS_CBC_NORTH_AMERICA), '확인된 표적'), own: true },
   { kind: 'radio', from: 11, to: 12.8, ...heard(combat.FIRST_ENGAGEMENT[0]) },
@@ -27,5 +27,6 @@ export const titles = [
   { kind: 'bubble', from: 33.7, to: 34.9, ...talk(last, 0) },
   { kind: 'bubble', from: 34.9, to: 36.4, title: banner(sillim[0]), text: line(sillim, '[사망진단서') },
   { kind: 'bubble', from: 36.45, to: 38.4, title: banner(sillim[0]), text: line(sillim, '사유:'), own: true },
-  { kind: 'end', from: 42.7, to: 45, lines: [visits[0].find(each => each.talk).lines[1][1], line(visits[0], '뭐였지.'), line(visits[0], '찾아야 돼.')], starts: [0, .8, 1.25] },
+  { kind: 'end', from: 42.6, to: 45, lines: [visits[0].find(each => each.talk).lines[1][1], line(visits[0], '뭐였지.'), line(visits[0], '찾아야 돼.')], starts: [0, .7, 1.1] },
+  { kind: 'name', from: 44.1, to: 45, text: '아르고스' },
 ];

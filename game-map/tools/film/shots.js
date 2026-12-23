@@ -2,8 +2,8 @@
 // 장면 열아홉 개. 자리는 그 자리 도로를 따라 [왼쪽, 앞](m)으로 적는다.
 import { clamp, ease, mix } from './math.js';
 
-const night = { wet: .95, density: .0046, glow: .42, height: 24 };
-const hongdae = { at: [37.5563, 126.9236], home: [-6073.2, -3956.7, 2.321], clock: '21:00', air: night, look: { exposure: 1.75, saturation: .44, contrast: .24, halo: .9, shadow: [.95, 1, 1.04] } };
+const night = { wet: 1, density: .0085, glow: .62, height: 60 };
+const hongdae = { at: [37.5563, 126.9236], home: [-6073.2, -3956.7, 2.321], clock: '21:00', air: night, look: { exposure: 1.75, saturation: .36, contrast: .24, halo: 1.1, shadow: [.97, 1, 1.02] } };
 const eulji = { at: [37.5663, 126.9910], home: [-186.5, -4741.4, -2.74], clock: '17:18', air: { wet: .8, density: .0026, glow: .34 }, look: { exposure: 1.35, saturation: .58, contrast: .26, halo: .8 } };
 const sillim = { at: [37.4842, 126.9296], home: [-5791, 4033.3, -1.004], clock: '07:58', air: { wet: .5, density: .004, glow: .3, height: 26 }, look: { exposure: 1.05, saturation: .62, contrast: .2, halo: .6, shadow: [.94, 1, 1.06], light: [1.04, 1, .93] } };
 const river = { at: [37.5170, 126.9960], home: [221, 444, Math.PI], clock: '21:00', air: { wet: .4, density: .0022, glow: .4 }, look: { exposure: 1.7, saturation: .46, contrast: .24, halo: .8 } };
@@ -53,8 +53,8 @@ export const shots = [
   { id: '05', ...hongdae, seconds: 1.2, units: [['heavy', 'kor-k2']],
     setup(s) { put(s, hongdae, 5, -28); s.setGun(0, 2); s.k2 = [foe(s, hongdae, 'heavy', 'kor-k2', 9, 62), foe(s, hongdae, 'heavy', 'kor-k2', 0, 70)]; },
     start(s) { s.arm(); for (const [i, e] of s.k2.entries()) { e.mainFireCd = .3 + i * .4; e.mgBurstCd = 9; } s.drive.throttle = 1; s.speed(8.4); },
-    camera: (s, t) => ({ eye: ground(s, hongdae, 3.6, 52, 1.5), look: ground(s, hongdae, 9.6, 63, 2.2), fov: 44, shake: .05,
-      lamps: [lamp(ground(s, hongdae, 13.5, 69, 5), 1.1, cool), lamp(ground(s, hongdae, 2, 79, 5), 1.1, cool), lamp(ground(s, hongdae, 1, 55, 6), .3)] }) },
+    camera: (s, t) => ({ eye: ground(s, hongdae, 2.6, 51.5, 1.4), look: ground(s, hongdae, 11, 61.5, 2.6), fov: 46, shake: .05,
+      lamps: [lamp(ground(s, hongdae, 13.5, 69, 8), 1.1, cool), lamp(ground(s, hongdae, 2, 79, 8), .8, cool), lamp(ground(s, hongdae, 1, 55, 6), .3)] }) },
 
   { id: '06', ...hongdae, seconds: 2,
     setup(s) { put(s, hongdae, 5, -34); s.setGun(0, 1); },
@@ -100,7 +100,7 @@ export const shots = [
     start(s) { s.b = near(s, hongdae, 44, 22); fell(s, s.b, on(hongdae, 0, 8)); s.drive.throttle = 1; s.speed(6); },
     camera: (s, t) => ({ eye: ground(s, hongdae, 1, -22, 1.4), look: ground(s, hongdae, 30 - t * 4, 22, 38 - t * 7), fov: 60, kick: 1, roll: .05 }) },
 
-  { id: '13', ...hongdae, seconds: 1.6,
+  { id: '13', ...hongdae, look: { ...hongdae.look, exposure: 2.6 }, seconds: 1.6,
     setup(s) { put(s, hongdae, 5, -4); s.setGun(0, 0); s.b = near(s, hongdae, -35, -16); },
     lead: 1.1,
     start(s) { for (let i = 0; i < 6; i++) blast(s, ground(s, hongdae, -7 + i * 5, 12 + (i % 2) * 5, 1), 1.9); s.drive.throttle = 1; s.speed(8.4); },
@@ -122,7 +122,7 @@ export const shots = [
     setup(s) { put(s, river, 0, 20); s.setGun(0, 4); },
     start(s) { s.drive.throttle = 1; s.speed(4); },
     lead: 1.5,
-    camera: (s, t) => ({ eye: s.local(92 - t * 3, 66 + t * 3, -42), look: s.local(-34, 0, -8), fov: 40, aim: s.local(0, 0, 0) }) },
+    camera: (s, t) => ({ eye: s.local(92 - t * 3, 66 + t * 3, -42), look: s.local(-34, 0, 24), fov: 38, aim: s.local(0, 0, 0) }) },
 
   { id: '17', ...sillim, seconds: 2.8,
     setup(s) { put(s, sillim, 8, -6, .37); s.setGun(0, -2); },
