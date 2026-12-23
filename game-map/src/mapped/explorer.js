@@ -2,6 +2,7 @@ import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
 import { oneMode } from './one-mode.js';
+import { GraphicsLost, mayReopen, openFailure, reopened, shouldReload } from './open-failure.js';
 import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight } from './flight-clock.js';
@@ -367,12 +368,15 @@ export function startMappedExplorer(configuration, boot) {
     stageNote.hidden=false;
   }
 
-  function newOverlay(title, next){
+  function newOverlay(title, next, { action, reload } = {}){
     const heading=document.createElement('h2');heading.textContent=title;
     overlay.replaceChildren(heading);
+    if(action){const text=document.createElement('p');text.textContent=action;overlay.append(text);}
     if(next){
       const retry=document.createElement('button');
-      retry.type='button';retry.textContent='다시 열기';retry.dataset.mode=next;
+      retry.type='button';retry.textContent='다시 열기';
+      if(reload)retry.onclick=()=>location.reload();
+      else retry.dataset.mode=next;
       overlay.append(retry);
       fetch('/api/failures',{method:'POST',keepalive:true,body:'{"failures":["map_failed game-map"]}'}).catch(()=>{});
     }
@@ -440,7 +444,14 @@ export function startMappedExplorer(configuration, boot) {
     const mount=document.createElement('div');mount.className='surface';
     if(keep){mount.classList.add('mode-staged');host.append(mount);}
     else host.replaceChildren(mount);
-    let candidate, restoring=false;
+    let candidate, restoring=false, reopen, leaving=false, graphicsLost;
+    // 끊긴 그래픽 연결은 페이지를 다시 열어 복구한다. 지도를 보여 주기 전에 또 끊기면 원인을 알린다.
+    mount.addEventListener('lq:graphics-lost',()=>{
+      if(leaving)return;
+      if(reopen)return reopen();
+      if(mayReopen()){leaving=true;location.reload();}
+      else graphicsLost=new GraphicsLost();
+    },{signal});
     // The renderer arrives while the map data is still on its way.
     const opening=next==='2d'?import('../pixel-real/map.js'):import('../world-real/map.js');
     opening.catch(()=>{});
@@ -497,10 +508,12 @@ export function startMappedExplorer(configuration, boot) {
         : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome)&&!apart,flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(stale()){dispose(candidate);return;}
+      if(graphicsLost)throw graphicsLost;
       candidate.light(sun(next));
       if(boot?.looking){
         await prepareEntry(candidate,signal);
         if(stale()){dispose(candidate);return;}
+        if(graphicsLost)throw graphicsLost;
       }
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
       if (restoring&&!keep) candidate.restore(kept.view);
@@ -542,11 +555,9 @@ export function startMappedExplorer(configuration, boot) {
       }
       if(next==='3d') {
         const origin=data.manifest.originWgs84, frameRegion=opened;
-        let retry;
-        const reopen = () => {
-          clearTimeout(retry);
-          retry=undefined;
-          if(signal.aborted)return;
+        reopened();
+        reopen = () => {
+          if(leaving||signal.aborted)return;
           if(parked?.renderer===candidate){
             parked.controller.abort();
             parked=null;
@@ -555,23 +566,17 @@ export function startMappedExplorer(configuration, boot) {
             return;
           }
           if(renderer!==candidate)return;
+          leaving=true;
+          candidate.suspend(true);
           const start=candidate.recoveryStart;
           // GPU에만 남긴 지도 자료와 모듈의 전투 상태를 함께 다시 만든다.
           const point=start?.at??candidate.looking?.(), there=origin&&point&&centerOf(origin,point);
           history.replaceState({...history.state,mapRecovery:{clock,there,start,region:frameRegion}},'');
           location.reload();
         };
-        mount.addEventListener('webglcontextlost',event=>{
-          event.preventDefault();
-          candidate.suspend(true);
-          retry??=setTimeout(reopen,3000);
-        },{capture:true,signal});
-        mount.addEventListener('webglcontextrestored',()=>{
-          if(retry!==undefined)reopen();
-        },{capture:true,signal});
         let alert;
         mount.addEventListener('lq:frame-stalled',event=>{
-          if(signal.aborted||renderer!==candidate||retry!==undefined||alert?.isConnected)return;
+          if(signal.aborted||renderer!==candidate||leaving||alert?.isConnected)return;
           const panel=alert=document.createElement('dialog');
           panel.className='frame-stalled';
           panel.setAttribute('aria-label','화면 복구');
@@ -588,29 +593,37 @@ export function startMappedExplorer(configuration, boot) {
           reload.onclick=()=>{ panel.remove();reopen(); };
           document.body.append(panel);panel.showModal();
         },{signal});
-        signal.addEventListener('abort',()=>{clearTimeout(retry);alert?.remove();},{once:true});
+        signal.addEventListener('abort',()=>{alert?.remove();},{once:true});
       }
       return candidate;
-    }catch(error){
+    }catch(reason){
+      if(leaving)await new Promise(()=>{});
+      const error=graphicsLost??reason;
       if(stale()){if(renderer!==candidate)dispose(candidate);return;}
       if(old){
         dispose(candidate);mount.remove();
         ({renderer,data,live,mode,controller}=old);loading=null;
         throw error;
       }
+      if(shouldReload(error)){
+        console.warn(error);
+        location.reload();
+        await new Promise(()=>{});
+      }
+      const failure=openFailure(error);
       if(boot?.onScreen){
         controller.abort();
         renderer=null;mode=null;loading=null;dispose(candidate);
         mount.remove();
         delete host.dataset.mode;
         console.error(error);
-        boot.failed();
+        boot.failed(failure);
         return;
       }
       renderer=null;mode=null;loading=null;
       dispose(candidate);
       delete host.dataset.mode;
-      newOverlay('지도 자료를 열 수 없습니다.',next);
+      newOverlay(failure.title,next,failure);
       console.error(error);
     }finally{
       if(!loading){cover?.close();cover=undefined;}
