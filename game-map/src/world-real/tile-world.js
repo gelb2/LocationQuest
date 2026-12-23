@@ -343,7 +343,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         return landmarksFar;
       });
     }
-    return loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail, windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: hanLoading, models: landmarkLoading, flight }).then(ground => {
+    return loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail, windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: hanLoading, models: landmarkLoading, flight, compress: touch && renderer.extensions.has('WEBGL_compressed_texture_astc') }).then(ground => {
       if (closed) return ground.dispose();
       if (far) {
         scene.remove(far.mesh);
