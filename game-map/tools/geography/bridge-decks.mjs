@@ -124,7 +124,7 @@ function leaving({ in: inside, out: outside, wide }) {
   // 상판을 가로지르며 만나는 길은 그 다리의 진입로가 아니다.
   const back = all[Math.max(0, last - 12)], run = Math.hypot(all[last][0] - back[0], all[last][1] - back[1]) || 1;
   const along = Math.abs((all[last][0] - back[0]) * deck.axis[0] + (all[last][1] - back[1]) * deck.axis[1]) / run >= .5;
-  return { tile, decks, deck, path: along && last >= on.length - 12 ? all.slice(last) : undefined, half: wide / 2 };
+  return { tile, decks, deck, path: along && last >= on.length - 12 ? all.slice(last) : undefined, rest: along ? all.slice(last) : undefined, half: wide / 2 };
 }
 /** 길이 `reach`m 안에서 처음 닿는 비슷한 높이의 다른 상판과 그 자리. 길이 다음 상판 바로 앞에서 끝나면 그 상판이다. */
 function following(deck, path, decks, near = other => Math.abs(other.y - deck.y) < 2.5, reach = 90) {
@@ -156,7 +156,7 @@ const over = (decks, p, but) => decks.some(other => other !== but && other.y - b
 
 const ramps = [], left = { deck: 0, high: [], low: [], short: 0, gap: 0 }, seen = new Set(), carried = new Set();
 /** 상판 끝의 한 점에서 밖으로 난 길 `path`(1m 간격)를 상판 높이에서 땅까지 내린다. */
-function descend(deck, path, half, tile, decks, highest) {
+function descend(deck, path, half, tile, decks, highest, cut = false) {
   const from = path[0], probe = path[Math.min(2, path.length - 1)];
   if (path.length < 7) { left.short++; return; }
   if (over(decks, probe, deck)) { left.deck++; return; }
@@ -177,8 +177,8 @@ function descend(deck, path, half, tile, decks, highest) {
   }
   const reach = Math.min(longest, Math.max(shortest, Math.abs(rise) / steep)), stop = path.findIndex((p, i) => i > 2 && (i > reach || over(decks, p, deck))), run = path.slice(0, stop < 0 ? undefined : stop);
   if (run.length < 7) { left.short++; return; }
-  // 폭 6m가 안 되는 길이 40m 안에 끊기면 6m 넘는 둑을 쌓지 않는다.
-  if (half < 3 && run.length < 40 && rise > 6) { left.short++; return; }
+  // 폭 6m가 안 되는 길이나 상판이 먼저 끝난 길이 40m 안에 끊기면 6m 넘는 둑을 쌓지 않는다.
+  if ((half < 3 || cut) && run.length < 40 && rise > 6) { left.short++; return; }
   const dir = [run[2][0] - from[0], run[2][1] - from[1]], long = Math.hypot(...dir) || 1, points = [[from[0] - dir[0] / long * tuck, from[1] - dir[1] / long * tuck, deck.y - .04]];
   for (let i = 0; ; i = Math.min(i + step, run.length - 1)) {
     const t = i / (run.length - 1), y = i < 2 ? ground : height(run[i]);
@@ -191,11 +191,13 @@ function descend(deck, path, half, tile, decks, highest) {
 }
 
 for (const end of ends) {
-  const { tile, decks, deck, path, half } = leaving(end) ?? {};
+  const { tile, decks, deck, path, rest, half } = leaving(end) ?? {};
   if (!deck) continue;
   carried.add(deck.id);
-  if (!path) { left.gap++; continue; }
-  descend(deck, path, half, tile, decks, 16);
+  // 상판 자료가 도로망의 다리 길보다 먼저 끝난다. 부술 수 없는 큰 다리는 상판이 끝난 자리에서 내린다. 고가가 이어받으면 `descend`가 건너뛴다.
+  const way = path ?? (deck.lasting ? rest : undefined);
+  if (!way) { left.gap++; continue; }
+  descend(deck, way, half, tile, decks, 16, !path);
 }
 // 도로망에 다리로 적히지 않은 낮은 상판(복개·작은 다리)은 상판을 길이 방향으로 지나는 차도를 잇는다.
 for (const tile of city.values()) {

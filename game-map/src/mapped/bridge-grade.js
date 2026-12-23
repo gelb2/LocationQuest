@@ -25,37 +25,6 @@ export function edgeDistance(shape, x, z) {
   return nearest;
 }
 
-// The two Hannan-daero lanes share the south landing, whose edge copy has the bank height.
-const hannamLanes = new Set(['osm/way/524280032', 'osm/way/59054221']);
-function hannamApproaches({ mobility }) {
-  const deck = mobility.bridges.find(deck => deck.sourceId === 'bridges/614');
-  if (!deck) return [];
-  const approaches = [];
-  for (const road of mobility.roads) {
-    if (!hannamLanes.has(road.sourceId)) continue;
-    for (const line of road.centerlines ?? []) {
-      const first = line[0], last = line.at(-1);
-      if (!first || !last) continue;
-      const [start, end] = first[1] > last[1] ? [first, last] : [last, first];
-      if (containsPoint(deck, start)) continue;
-      // The bank tile clips the lanes at its north edge, past the landing.
-      const dx = end[0] - start[0], dz = end[1] - start[1], length = Math.hypot(dx, dz);
-      if (length < 35 || -dz < length * .6) continue;
-      const ux = dx / length, uz = dz / length;
-      for (let at = 0; at < Math.min(length, 80); at++) {
-        const x = start[0] + at * ux, z = start[1] + at * uz;
-        if (!containsPoint(deck, [x, z])) continue;
-        const rise = 36, past = 19, width = road.widthM * .5;
-        const box = [Math.min(x - ux * rise, x + ux * past) - width, Math.min(z - uz * rise, z + uz * past) - width,
-          Math.max(x - ux * rise, x + ux * past) + width, Math.max(z - uz * rise, z + uz * past) + width];
-        approaches.push({ x, z, ux, uz, rise, past, width, box, height: 24.06 - sunk });
-        break;
-      }
-    }
-  }
-  return approaches;
-}
-
 /** 상판의 자료 번호. 국토지리정보원 교량 면은 `id`에만 있다. */
 export const deckKey = deck => deck.sourceId ?? deck.id;
 
@@ -104,7 +73,7 @@ function overRamps(ramps, x, z, height, sink = false) {
 
 /** Every recorded street climbs to the level of the bridge it leads onto. The contours alone let it sink towards the water. */
 export function bridgeGrade(data) {
-  const { mobility, street, surface } = data, approaches = hannamApproaches(data), ramps = bakedRamps(data.ramps), dips = bakedRamps(data.dips, 30, 3.5);
+  const { mobility, street, surface } = data, ramps = bakedRamps(data.ramps), dips = bakedRamps(data.dips, 30, 3.5);
   const decks = mobility.bridges.filter(deck => deck.role === 'official_deck_outline' && deck.widthM >= 8).map(deck => {
     // The edges without a rail meet a street.
     const rails = bridgeRails(deck, surface.water), middle = (a, b) => [a[0] + b[0], a[1] + b[1]].map(value => value.toFixed(1)).join();
@@ -115,7 +84,7 @@ export function bridgeGrade(data) {
   });
   const onStreet = areaIndex(street.roadSurfaces), around = [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]];
   return {
-    boxes: [...decks, ...approaches, ...ramps, ...dips].map(({ box }) => box),
+    boxes: [...decks, ...ramps, ...dips].map(({ box }) => box),
     over: ground => (x, z) => {
       let height = ground(x, z);
       for (const { deck, ends, under: below, box: [west, north, east, south] } of decks) {
@@ -132,13 +101,6 @@ export function bridgeGrade(data) {
         // 서울은 도로망에서 이어지는 길만 진입로로 올린다. 상판보다 훨씬 낮은 길은 다리 밑을 지난다.
         const rise = deck.deckY - sunk - height;
         height += rise * weight * (data.ramps ? 1 - smooth(rise - 1.5) : 1);
-      }
-      for (const approach of approaches) {
-        const { x: ax, z: az, ux, uz, rise, past, width, box: [west, north, east, south] } = approach;
-        if (x < west || x > east || z < north || z > south) continue;
-        const dx = x - ax, dz = z - az, along = dx * ux + dz * uz, across = Math.abs(dx * uz - dz * ux);
-        const blend = smooth((along + rise) / rise) * smooth((past - along) / 6) * smooth((width - across) / 2.8);
-        height = Math.max(height, height + (approach.height - height) * blend);
       }
       if (dips.length) height = overRamps(dips, x, z, height, true);
       return ramps.length ? overRamps(ramps, x, z, height) : height;

@@ -55,22 +55,30 @@ export function sunkRing(b, { land, water }) {
   return cropped(cropped(b.ring, b.dir, to + 1, 1), b.dir, from - 1, -1);
 }
 
+const edges = new Float64Array(64);
 // 진행 방향의 수직선을 공용 지도의 교량 외곽과 교차시켜 실제 폭 안에서 중심을 찾는다.
+// 상·하행이 갈라진 다리는 외곽 하나에 갈래가 둘이다. 합친 폭의 가운데는 갈래 사이의 물이므로 길에 가장 가까운 갈래만 잰다.
 function acrossDeck(span, x, z, dx, dz) {
   if (!span.deck || Math.abs(dx * span.dir[0] + dz * span.dir[1]) < .9) return;
-  let low = Infinity, high = -Infinity;
-  for (let i = 1; i < span.ring.length; i++) {
+  let count = 0;
+  for (let i = 1; i < span.ring.length && count < edges.length; i++) {
     const [ax, az] = span.ring[i - 1], [bx, bz] = span.ring[i];
     const a = (ax - x) * dx + (az - z) * dz, b = (bx - x) * dx + (bz - z) * dz;
     if ((a < 0) === (b < 0)) continue;
-    const t = a / (a - b);
-    const side = (ax + (bx - ax) * t - x) * dz - (az + (bz - az) * t - z) * dx;
-    low = Math.min(low, side);
-    high = Math.max(high, side);
+    const t = a / (a - b), side = (ax + (bx - ax) * t - x) * dz - (az + (bz - az) * t - z) * dx;
+    let at = count++;
+    for (; at && edges[at - 1] > side; at--) edges[at] = edges[at - 1];
+    edges[at] = side;
   }
-  if (high - low < 5 || high - low > 65) return;
-  const side = (low + high) / 2;
-  return [x + dz * side, z - dx * side];
+  let middle, nearest = Infinity;
+  for (let i = 0; i + 1 < count; i += 2) {
+    const low = edges[i], high = edges[i + 1], away = Math.max(low, -high, 0);
+    if (high - low < 5 || high - low > 65 || away >= nearest) continue;
+    nearest = away;
+    middle = (low + high) / 2;
+  }
+  if (middle === undefined) return;
+  return [x + dz * middle, z - dx * middle];
 }
 
 function overRiver(path, cursor, field) {
