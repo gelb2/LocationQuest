@@ -6,7 +6,7 @@ import { sections } from '../../src/mapped/viaducts.js';
 
 /** 차도에서 상판 윗면까지: 전차 8.9m, 상판 두께 0.82m와 여유. */
 export const passing = 10;
-const most = 7.5, arterial = 4.5, spread = 150;
+const most = 7.5, arterial = 4.5, spread = 150, sunken = 4;
 // 서울교는 짧아서 올리면 옆의 노들로와 여의대로가 비탈에 묻힌다. 밑의 올림픽대로를 낮춘다.
 const kept = new Set(['bridges/603']);
 const smooth = t => t * t * (3 - 2 * t), gapOf = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -31,11 +31,11 @@ function clearances(deck, roads, height) {
 }
 
 /**
- * `tiles`의 상판(`decks`)과 고가(`data.viaducts`)를 고친다. 닿아 있는 공식 상판은 함께 올리고, 이어진 고가는 150m에 걸쳐 원래 높이로 내린다.
+ * `tiles`의 상판(`decks`)과 고가(`data.viaducts`)를 고친다. `banks`는 상판 번호마다 이어진 땅이 상판보다 높은 만큼(m)이고 가장 낮은 끝의 값이다. 닿아 있는 공식 상판은 함께 올리고, 이어진 고가는 150m에 걸쳐 원래 높이로 내린다.
  * 조각마다 `own.level`(상판 높이)과 `own.rise`(고가 번호 → 단면마다 올린 값, cm)를 적는다.
  */
-export function liftDecks(tiles, { height, lasting, whole, links, roofs }) {
-  const official = new Map(), lifted = new Map();
+export function liftDecks(tiles, { height, lasting, whole, links, roofs, banks = new Map() }) {
+  const official = new Map(), lifted = new Map(), dug = new Set();
   // 길 위를 가로지르는 고가 밑으로도 전차가 지나가야 한다.
   const allowed = (id, rise) => Math.min(most, rise, Math.max(0, (roofs.get(id) ?? Infinity) - passing + .8));
   for (const tile of tiles) for (const deck of tile.decks) if (deck.official) (official.get(deck.id) ?? official.set(deck.id, []).get(deck.id)).push({ tile, deck });
@@ -44,6 +44,9 @@ export function liftDecks(tiles, { height, lasting, whole, links, roofs }) {
     const lows = pieces.flatMap(({ tile, deck }) => clearances(deck, tile.roads, height)).filter(gap => gap > 2.2);
     const rise = allowed(id, passing - Math.min(...lows, passing));
     if (rise > .5) lifted.set(id, rise);
+    // 양쪽 길이 상판보다 한참 높은 땅에서 들어오면 상판 높이가 잘못 적힌 것이다. 그 땅에 맞춘다.
+    const bank = banks.get(id) ?? 0;
+    if (bank > sunken && bank > rise) { lifted.set(id, bank); dug.add(id); }
   }
   const near = (a, b) => a.box[0] <= b.box[2] && a.box[2] >= b.box[0] && a.box[1] <= b.box[3] && a.box[3] >= b.box[1]
     && (a.ring.some(([x, z]) => containsPoint(b, [x, z]) || edgeDistance(b, x, z) < 2) || b.ring.some(([x, z]) => containsPoint(a, [x, z])));
@@ -63,15 +66,15 @@ export function liftDecks(tiles, { height, lasting, whole, links, roofs }) {
     const rows = sections(strip).map(({ l, r, y }) => { const a = tile.out(l), b = tile.out(r); return { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], y }; });
     return { tile, index, rows, name: strip.name ?? strip.kind };
   })), joins = [], reached = new Set(), work = [];
-  const decks = [...lifted].flatMap(([id, rise]) => official.get(id).map(({ deck }) => ({ deck, rise })));
-  for (const strip of strips) for (const { p, y } of strip.rows) for (const { deck, rise } of decks) {
-    if (p[0] < deck.box[0] || p[0] > deck.box[2] || p[1] < deck.box[1] || p[1] > deck.box[3] || Math.abs(y - deck.y) > 1.7) continue;
+  const decks = [...lifted].flatMap(([id, rise]) => official.get(id).map(({ deck }) => ({ deck, rise, slack: dug.has(id) ? 3.2 : 1.7, top: dug.has(id) ? deck.y + rise : Infinity })));
+  for (const strip of strips) for (const { p, y } of strip.rows) for (const { deck, rise, slack, top } of decks) {
+    if (p[0] < deck.box[0] || p[0] > deck.box[2] || p[1] < deck.box[1] || p[1] > deck.box[3] || Math.abs(y - deck.y) > slack) continue;
     if (!containsPoint(deck, p) && edgeDistance(deck, ...p) > 4) continue;
-    joins.push({ p, rise });
+    joins.push({ p, rise, top });
     if (!reached.has(strip)) { reached.add(strip); work.push(strip); }
   }
   for (const { deck, next, p } of links) if (next.strip && lifted.has(deck.id)) for (const strip of strips) if (strip.rows.some(row => gapOf(row.p, p) < 30 && Math.abs(row.y - next.y) < 1.5)) {
-    joins.push({ p, rise: lifted.get(deck.id) });
+    joins.push({ p, rise: lifted.get(deck.id), top: dug.has(deck.id) ? deck.y + lifted.get(deck.id) : Infinity });
     if (!reached.has(strip)) { reached.add(strip); work.push(strip); }
   }
   const ends = strip => [strip.rows[0], strip.rows.at(-1)];
@@ -79,15 +82,16 @@ export function liftDecks(tiles, { height, lasting, whole, links, roofs }) {
     const strip = work.pop();
     for (const other of strips) if (!reached.has(other) && ends(strip).some(a => other.rows.some(b => gapOf(a.p, b.p) < 4 && Math.abs(a.y - b.y) < 1.5)) ) { reached.add(other); work.push(other); }
   }
-  const landings = [...reached].flatMap(ends).filter(({ p, y }) => { const ground = height(p); return ground !== undefined && y - ground < 1.2; }).map(({ p }) => p);
+  const landings = [...reached].flatMap(ends).filter(({ p, y }) => { const ground = height(p); return ground !== undefined && y - ground < 1.2 && !joins.some(join => join.top < Infinity && gapOf(join.p, p) < 4); }).map(({ p }) => p);
   let raised = 0;
   for (const { tile, index, rows } of reached) {
-    const own = rows.map(({ p }) => {
+    const own = rows.map(({ p, y }) => {
       let best = 0;
       const land = Math.min(...landings.map(end => gapOf(end, p)), Infinity);
-      for (const { p: at, rise } of joins) {
+      for (const { p: at, rise, top } of joins) {
         const away = gapOf(at, p), share = Math.min(1 - away / spread, land / (land + away || 1));
-        if (share > 0) best = Math.max(best, rise * smooth(Number.isNaN(share) ? 1 : share));
+        // 높이가 잘못 적힌 상판에 맞춰 내려와 있던 고가는 바로잡은 상판보다 높이지 않는다.
+        if (share > 0) best = Math.max(best, Math.min(rise * smooth(Number.isNaN(share) ? 1 : share), Math.max(0, top - y)));
       }
       return Math.round(best * 100);
     });

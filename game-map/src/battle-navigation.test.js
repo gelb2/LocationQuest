@@ -71,7 +71,7 @@ test('같은 물가에서 다시 막히면 한 자리의 우회 범위만 넓힌
   assert.equal(bans.length, 4);
   assert.deepEqual(bans[0], [200, 4, 6]);
 });
-import { bridgeGrade } from './mapped/bridge-grade.js';
+import { bridgeGrade, withBridges } from './mapped/bridge-grade.js';
 import { groundSampler } from './mapped/spatial.js';
 import { tileFrame } from './mapped/tile-index.js';
 
@@ -114,6 +114,17 @@ test('시작점이 도로에서 600m 밖이면 가장 가까운 마른 도로부
   assert.deepEqual(coords(path), [[60, 0], [100, 0], [175, 0]]);
 });
 
+test('상·하행이 갈라진 다리에서는 합친 폭이 아니라 타고 있는 갈래의 가운데를 달린다', () => {
+  // 북쪽으로 달린다. 너비 8m와 14m인 두 갈래 사이 9m가 물이고, 두 갈래는 z 0 남쪽에서 붙는다.
+  const ring = [[-16, 40], [15, 40], [15, -200], [1, -200], [1, 0], [-8, 0], [-8, -200], [-16, -200], [-16, 40]];
+  const span = { isDeck: true, lasting: true, state: 'intact', deck: {}, deckY: 20, dir: [0, 1], ring };
+  const field = { hanAt: () => true, cellOf: () => [span], deckAt: () => span };
+  const [x] = bridgePoint([[2, -60], [2, -90]], 0, { x: 2, y: 20, z: -40 }, field);
+  assert.equal(x, 8);
+  const [other] = bridgePoint([[-10, -60], [-10, -90]], 0, { x: -10, y: 20, z: -40 }, field);
+  assert.equal(other, -12);
+});
+
 test('한남대로 남쪽 차로는 상판으로 오르고 옆의 낮은 길은 높이를 유지한다', () => {
   const base = '../public/cities/seoul/', bank = '-10_4', span = '-10_3';
   const index = JSON.parse(read(base + 'tiles/index.json')), frame = tileFrame(index, 'jung');
@@ -122,14 +133,23 @@ test('한남대로 남쪽 차로는 상판으로 오르고 옆의 낮은 길은 
     return JSON.parse(gunzipSync(read(base + 'tiles/' + id + '/' + name + '-' + hash.slice(0, 12) + '.json.gz'))).data;
   };
   const deck = layer(span, 'mobility').bridges.find(deck => deck.sourceId === 'bridges/614');
-  const mobility = layer(bank, 'mobility');
+  const mobility = layer(bank, 'mobility'), settled = JSON.parse(read('./world-real/bridges.json'));
   mobility.bridges.push(...layer(bank, 'edge').bridges);
   const plain = groundSampler(layer(bank, 'elevation'));
-  const road = bridgeGrade({ mobility, street: layer(bank, 'street'), surface: layer(bank, 'surface') }).over(plain);
+  const { level: { 'bridges/614': top }, ramps } = settled[bank];
+  const road = bridgeGrade(withBridges({ mobility, street: layer(bank, 'street'), surface: layer(bank, 'surface') }, { ...settled[bank], rise: undefined })).over(plain);
   const [x, z] = frame.middle(bank);
-  const before = road(2260 - x, 4450 - z);
-  const top = road(2233 - x, 4412 - z);
-  assert.ok(before < top - 3 && Math.abs(deck.deckY - top) < .15);
+  // 공용 지도는 이 다리를 올려 세운다. 진입로도 올린 높이까지 닿아야 전차가 다리 밑으로 들어가지 않는다.
+  assert.equal(settled[span].level['bridges/614'], top);
+  assert.ok(top > deck.deckY + 5);
+  const lanes = ramps.filter(row => Math.abs(row[3] / 100 + .04 - top) < .01);
+  assert.equal(lanes.length, 2);
+  for (const lane of lanes) {
+    const points = Array.from({ length: (lane.length - 1) / 3 }, (_, i) => lane.slice(1 + i * 3, 4 + i * 3).map(v => v / 100));
+    assert.ok(Math.abs(road(points[1][0], points[1][1]) - top) < .15);
+    assert.ok(road(...points.at(-1)) < top - 8);
+    for (let i = 1; i < points.length; i++) assert.ok(Math.abs(road(...points[i]) - road(...points[i - 1])) < 1.2);
+  }
   assert.equal(road(2205 - x, 4375 - z), plain(2205 - x, 4375 - z));
 });
 
