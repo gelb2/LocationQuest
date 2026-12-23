@@ -92,3 +92,12 @@ test('휘고 넓어지는 긴 굴은 끝의 폭으로 입구를 찾는다', () =
   const data = { street: { records: [{ id: 'h', role: 'tunnel_area', ring, point: [0, 5] }], fences: [], roadSurfaces: [{ id: 'r', role: 'road_surface', ring: [[100, 0], [140, 0], [140, 10], [100, 10]], holes: [] }] }, mobility: { roads: [] }, structures: { buildings: [] } };
   assert.equal(tunnelMouths(data, 480)[0].ends.length, 1);
 });
+
+test('토막으로 적힌 굴의 가운데에는 입구를 내지 않는다', () => {
+  const inner = json('./world-real/tunnel-inner.json'), rows = Object.values(inner).flat().length;
+  assert.equal(rows, 20);
+  // 구리터널(망우산 속)의 토막 끝에는 입구가 없고, 북쪽 갱구에는 있다.
+  const at = id => doors().filter(door => door.id === id && door.name === '구리터널');
+  assert.equal(at('-1_-5').length, 0);
+  assert.ok(at('-1_-6').length >= 2);
+});
