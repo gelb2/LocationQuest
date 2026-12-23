@@ -1,4 +1,6 @@
 // 정본: [계단·사면·터널 입구](../../../design/GRAPHICS-RENDERING-CANON.md#계단사면터널-입구공사장)
+import inner from '../world-real/tunnel-inner.json' with { type: 'json' };
+import joined from '../world-real/tunnel-joined.json' with { type: 'json' };
 import { containsPoint } from './polygon-coverage.js';
 import { coversRoad, recordsOf } from './street-records-of.js';
 import { roadIsFootpath } from './road-roles.js';
@@ -134,6 +136,9 @@ function pastRoads(data, left, right) {
   return [left, right].map(path => { const { index, point } = into(path, back); return [point, ...path.slice(index)]; });
 }
 
+/** 터널 면이 토막으로 적혀 굴 가운데에 난 입구(tools/geography/tunnel_inner.py)인지. */
+const midway = (id, { left, right }) => (inner[id] ?? []).some(([x, z]) => Math.hypot((left[0][0] + right[0][0]) / 2 - x, (left[0][1] + right[0][1]) / 2 - z) < 3);
+
 /** 산 터널의 입구: 조각 경계에서 잘리지 않은 끝마다 하나. `left`와 `right`는 입구에서 안으로 들어가는 두 벽이다. */
 export function tunnelMouths(data, half = 480) {
   if (known.has(data)) return known.get(data);
@@ -143,7 +148,7 @@ export function tunnelMouths(data, half = 480) {
     if (row.role !== 'tunnel_area' || coversRoad(row)) continue;
     const sides = tubeSides(row.ring), clear = ([left, right]) => Math.max(Math.abs(left[0][0] + right[0][0]), Math.abs(left[0][1] + right[0][1])) / 2 < half - 10;
     const ends = !sides ? [] : [[sides.left, sides.right], [sides.left.toReversed(), sides.right.toReversed()]].filter(([left, right]) => !cut(left[0]) || !cut(right[0]));
-    found.push({ row, sides, ends: ends.map(end => squared(...end, clear(end))).filter(Boolean).filter(end => (reached ??= roadOutside(data, half))(end)).flatMap(end => tubes(...facing(...end))).map(end => row.listed ? pastRoads(data, ...end) : end).map(([left, right]) => ({ left, right, deep: Math.min(mouthDeep, along(left) * .95 / ends.length) })) });
+    found.push({ row, sides, ends: ends.map(end => squared(...end, clear(end))).filter(Boolean).filter(end => (reached ??= roadOutside(data, half))(end)).flatMap(end => tubes(...facing(...end))).map(end => row.listed ? pastRoads(data, ...end) : end).map(([left, right]) => ({ left, right, deep: Math.min(mouthDeep, along(left) * .95 / ends.length) })).filter(end => !midway(row.id, end)) });
   }
   known.set(data, found);
   return found;
@@ -193,10 +198,16 @@ export function tunnelBodies(data) {
 /** 시설 기록 층이 없는 조각에 터널 기록과 포장을 더한다(tools/geography/tunnel_records.py). 입구를 구하기 전에 부른다. */
 export function withTunnelRecords(data, added) {
   if (!added) return data;
-  data.street.records = [...data.street.records ?? [], ...added.records];
+  data.street.records = [...data.street.records ?? [], ...added.records.map(whole)];
   data.street.roadSurfaces = [...data.street.roadSurfaces, ...added.surfaces];
   data.tunnelWays = added.ways;
   return data;
+}
+
+/** 입구 쪽 토막이 조각 경계에 8m만 걸려 벽을 잴 수 없는 굴은 두 조각의 외곽을 이은 것(world-real/tunnel-joined.json)으로 읽는다. */
+function whole(row) {
+  const join = joined[row.id];
+  return join && row.ring?.some(([x, z]) => Math.hypot(x - join.piece[0], z - join.piece[1]) < 2) ? { ...row, ring: join.ring } : row;
 }
 
 /** 선분에서 볼록한 네모 안에 든 부분의 처음과 끝(0~1). 닿지 않으면 undefined. */
