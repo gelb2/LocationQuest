@@ -17,8 +17,18 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
   if (top < feeds.bottom) right = Math.min(right, feeds.left - air);
   // 양옆이 좁으면 로그와 지도 아래로 내려간다.
   if (right - left < width) { top = Math.max(top, Math.max(log.bottom, feeds.bottom) + air); left = margin; right = screenWidth - margin; }
-  out.left = Math.round(Math.max(left, Math.min(right - width, x - width / 2)));
-  out.top = Math.round(top);
+  let at = Math.max(left, Math.min(right - width, x - width / 2));
+  // 편 음악 플레이어·시각 판에 가리면 그 위로, 위가 좁으면 그 왼쪽으로 비킨다.
+  const { panel } = blocks;
+  if (panel?.bottom && top < panel.bottom && top + height > panel.top && at < panel.right && at + width > panel.left) {
+    const above = panel.top - height - air, beside = panel.left - air - width;
+    const under = ticker.bottom && at + width > ticker.left && at < ticker.right ? ticker.bottom + air : margin;
+    if (above >= under && (above >= log.bottom || at >= log.right) && (above >= feeds.bottom || at + width <= feeds.left)) top = above;
+    else if (beside >= (top < log.bottom ? log.right + air : margin)) at = beside;
+  }
+  out.left = Math.round(at);
+  // 무전이 길어도 화면 아래로 나가지 않는다.
+  out.top = Math.round(Math.max(margin, Math.min(top, screenHeight - height - margin)));
   out.tail = Math.round(Math.max(tailRoom, Math.min(width - tailRoom, x - out.left)));
   return out;
 }
@@ -66,7 +76,7 @@ export function talkBubble() {
 
   const at = { x: 0, y: 0, ahead: false }, seat = { left: 0, top: 0, tail: 0 };
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
-  const blocks = { ticker: box(), log: box(), feeds: box() };
+  const blocks = { ticker: box(), log: box(), feeds: box(), panel: box() };
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds') };
   let width = 0, height = 0, wide = 0, tall = 0, x, y, tail, signalX, signalY;
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
@@ -80,8 +90,19 @@ export function talkBubble() {
       const { left, right, top, bottom } = boxOf(nodes[key]), block = blocks[key];
       block.left = left; block.right = right; block.top = top; block.bottom = bottom > top ? bottom : 0;
     }
+    measurePanel();
     width = root.offsetWidth; height = root.offsetHeight;
     wide = screenWidth(); tall = screenHeight();
+  }
+  // 플레이어와 시각 판은 전투보다 늦게 붙을 수 있어 잴 때마다 찾는다. 휴대전화 전투에서는 둘 가운데 하나만 편다.
+  let player, bar;
+  function measurePanel() {
+    if (!player && (player = document.querySelector('.music-player'))) observer.observe(player);
+    if (!bar && (bar = document.querySelector('#timeline'))) observer.observe(bar);
+    const open = document.body.dataset.device === 'phone'
+      && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
+    const { left, right, top, bottom } = open ? boxOf(open) : { left: 0, right: 0, top: 0, bottom: 0 };
+    Object.assign(blocks.panel, { left, right, top, bottom });
   }
   function place() {
     if (root.hidden && wifi.hidden) return;

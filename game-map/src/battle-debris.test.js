@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { BoxGeometry, Frustum, Matrix4, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Vector3 } from 'three';
 import { flyingDebris } from '../../game-mode/src/effects/debris.js';
 import { makeBatches } from './battle/batch.js';
 
@@ -211,4 +211,36 @@ test('큰 잔해 묶음은 넘치는 몫만 여분 묶음을 빌리고, 가장 �
   assert.equal(draws.some(mesh => mesh.visible), false);
   assert.equal(draws.length, made);
   assert.deepEqual(batches.overflows(), []);
+});
+
+test('멈춘 잔해 묶음은 모든 조각을 감싸는 공을 가져 화면 밖이면 건너뛰고, 보이는 조각은 하나도 빠뜨리지 않는다', () => {
+  const batches = makeBatches({ draw() {} }), box = new BoxGeometry(), rubble = new MeshBasicMaterial();
+  batches.reserve(box, rubble, 64, true, false, 2048);
+  batches.preparePages(8);
+  const pool = batches.rubblePool(1200), owner = { points: [], scraps: [] }, at = new Object3D(), corner = new Vector3(), matrix = new Matrix4();
+  for (let i = 0; i < 1200; i++) {
+    at.position.set(i * .5, i % 3, Math.sin(i) * 6);
+    at.scale.set(1 + i % 5, .4, 2);
+    at.rotation.set(i, i * 2, i * 3);
+    pool.put(owner, box, rubble, at, 0);
+  }
+  batches.sync();
+  const pages = batches.meshes().filter(mesh => mesh.visible), camera = new PerspectiveCamera(50, 1, .1, 3000), frustum = new Frustum();
+  assert.equal(pages.reduce((sum, mesh) => sum + mesh.count, 0), 1200);
+  for (const mesh of pages) {
+    assert.equal(mesh.frustumCulled, true);
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      for (let j = 0; j < 8; j++) assert.ok(mesh.boundingSphere.containsPoint(corner.set(j & 1 ? .5 : -.5, j & 2 ? .5 : -.5, j & 4 ? .5 : -.5).applyMatrix4(matrix)));
+    }
+  }
+  camera.position.set(560, 3, 0);
+  camera.lookAt(900, 3, 0);
+  camera.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  assert.equal(pages.filter(mesh => frustum.intersectsObject(mesh)).length, 1);
+  pool.clear(owner);
+  batches.sync();
+  assert.equal(batches.meshes().filter(mesh => mesh.visible).length, 0);
+  pool.dispose();
 });

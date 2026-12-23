@@ -25,13 +25,13 @@
 .time-hours span:last-child{transform:translateX(-100%)}
 
 /* 음악 플레이어가 펼쳐져 있으면 그 오른쪽에 놓는다. 자리가 좁으면 플레이어 위로 올린다. */
-.stage:has(>.music-player:not([hidden]))>#timeline{left:393px}
+.stage:has(.music-player:not([hidden]))>#timeline{left:393px}
 @container (768px <= width < 1120px){
-  .stage:has(>.music-player:not([hidden]))>#timeline:not([data-battle]){left:24px;bottom:144px}
+  .stage:has(.music-player:not([hidden]))>#timeline:not([data-battle]){left:24px;bottom:144px}
 }
 /* 휴대전화 지도: 조작 단추 줄 위, ♪ 단추 오른쪽. */
 @container (width < 768px){
-  #timeline:not([data-battle]),.stage:has(>.music-player:not([hidden]))>#timeline:not([data-battle]){left:62px;right:10px;bottom:66px;gap:4px;padding-right:4px}
+  #timeline:not([data-battle]),.stage:has(.music-player:not([hidden]))>#timeline:not([data-battle]){left:62px;right:10px;bottom:66px;gap:4px;padding-right:4px}
   #timeline .time-hours span:nth-child(even){display:none}
   .stage:has(>#timeline:not([hidden])) .stage-note{bottom:122px}
   .tools:has(>#light[hidden]){grid-template-columns:repeat(2,48px) repeat(3,minmax(0,1fr))}

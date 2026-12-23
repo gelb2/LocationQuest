@@ -44,6 +44,7 @@ export function makeBatches(parent) {
     mesh.visible = false;
     mesh.name = 'Battle batch';
     mesh.frustumCulled = false;
+    mesh.boundingSphere = new T.Sphere();
     mesh.receiveShadow = !material.transparent;
     if (material.transparent) mesh.renderOrder = 1;
     // 인스턴스마다 자리를 적으므로 메쉬 자신은 움직이지 않는다.
@@ -110,6 +111,23 @@ export function makeBatches(parent) {
     if (tones) { const { color, opacity } = mesh.material, { array } = to.geometry.attributes.tone, at = index * 4; array[at] = color.r; array[at + 1] = color.g; array[at + 2] = color.b; array[at + 3] = opacity; }
     if (tint) to.instanceColor.array.set(mesh.userData.color, index * 3);
   }
+  /** 멈춘 묶음의 물체 `n`개를 모두 감싸는 공을 적는다. 화면이나 그림자 카메라 밖이면 three 가 그 묶음을 건너뛴다. */
+  function enclose(mesh, n) {
+    const { array } = mesh.instanceMatrix, ball = mesh.geometry.boundingSphere ?? (mesh.geometry.computeBoundingSphere(), mesh.geometry.boundingSphere);
+    const reach = ball.center.length() + ball.radius;
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, scale = 0;
+    for (let i = 0, end = n * 16; i < end; i += 16) {
+      const x = array[i + 12], y = array[i + 13], z = array[i + 14];
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (z < z0) z0 = z; if (z > z1) z1 = z;
+      for (let axis = i; axis < i + 12; axis += 4) scale = Math.max(scale, array[axis] ** 2 + array[axis + 1] ** 2 + array[axis + 2] ** 2);
+    }
+    const sphere = mesh.boundingSphere;
+    sphere.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    sphere.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + reach * Math.sqrt(scale);
+    mesh.frustumCulled = true;
+  }
   function upload(attribute, n) {
     attribute.clearUpdateRanges();
     attribute.addUpdateRange(0, n * attribute.itemSize);
@@ -131,6 +149,7 @@ export function makeBatches(parent) {
         lent[page].count = Math.min(pageSize, total - (page + 1) * pageSize);
         lent[page].visible = true;
         upload(lent[page].instanceMatrix, lent[page].count);
+        enclose(lent[page], lent[page].count);
         if (set.cast) shadows?.rest(lent[page]);
       }
     }
@@ -139,6 +158,7 @@ export function makeBatches(parent) {
     if (set.still && set.cast) { if (set.lost) { set.lost = false; shadows?.owe(); } if (n) shadows?.rest(mesh); }
     if (!n) return;
     upload(mesh.instanceMatrix, n);
+    if (set.still) enclose(mesh, n);
     if (tones) upload(mesh.geometry.attributes.tone, n);
     if (tint) upload(mesh.instanceColor, n);
   }

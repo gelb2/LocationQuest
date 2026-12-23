@@ -1,0 +1,156 @@
+// 3D 없이 전투 HUD의 실제 마크업·CSS·화면 코드만 올린다. check-battle-layout.mjs 가 묶어 쓴다.
+import '@repo/game-map/src/landscape.css';
+import '@repo/game-map/src/style.css';
+import '@repo/game-map/src/city-switch.css';
+import '@repo/game-map/src/chrome.css';
+import '@repo/game-map/src/boot.css';
+import '@repo/game-map/src/explore.css';
+import index from '@repo/game-map/index.html?raw';
+import touch from '@repo/game-mode/src/input/touch.js?raw';
+import mainSource from '@repo/game-map/src/main.js?raw';
+import { openLandscape } from '@repo/game-mode/src/landscape.js';
+import { openHud } from '@repo/game-map/src/battle/hud.js';
+import { mountMusicPlayer } from '@repo/game-mode/src/ui/music-player.js';
+import { mountTimeline } from '@repo/game-map/src/mapped/timeline.js';
+import { argosHud, mountArchive } from '@repo/game-map/src/battle/argos/hud.js';
+import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
+import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
+import { say, speak } from '@repo/game-map/src/battle/copy/index.js';
+import { argosCopy } from '@repo/game-map/src/battle/copy/argos.js';
+
+const panels = import.meta.glob('@repo/game-map/src/battle/panels.js', { eager: true });
+const $ = selector => document.querySelector(selector);
+const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+function longest(value, keep, found = []) {
+  if (value && typeof value === 'object') { if (keep(value)) found.push(value); Object.values(value).forEach(each => longest(each, keep, found)); }
+  return found;
+}
+
+window.mount = async ({ safe, lang }) => {
+  const [left, right, bottom] = safe;
+  const root = document.documentElement;
+  for (const [name, value] of Object.entries({ left, right, bottom, top: 0 })) root.style.setProperty('--safe-' + name, value + 'px');
+  openLandscape(true);
+  const body = document.body;
+  body.innerHTML = index.slice(index.indexOf('<body>') + 6, index.indexOf('<script'));
+  body.dataset.explore = '';
+  body.dataset.input = 'touch';
+  body.dataset.device = Math.min(innerWidth, innerHeight) < 600 ? 'phone' : 'tablet';
+  body.dataset.orient = 'landscape';
+
+  // 탐색 지도에서 먼저 붙는 것들. main.js 와 같은 선택을 읽어 쓴다.
+  const stage = $('.stage');
+  const bounded = /bounded: true/.test(mainSource);
+  const player = mountMusicPlayer(stage, { collapsed: true, bounded });
+  Object.values(panels)[0]?.keepOnePanel(player);
+  const bar = mountTimeline(stage, { battle: false, clock: { day: new Date(2026, 11, 23), minute: 760 }, change() {} });
+  bar.show(true);
+
+  const hud = openHud(document.createElement('canvas'), { id: 'seoul' });
+  const template = touch.slice(touch.indexOf('root.innerHTML = `') + 18, touch.indexOf('document.body.appendChild(root)'));
+  const pad = document.createElement('div');
+  pad.id = 'touch-ui';
+  pad.innerHTML = `<div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div><div id="fire-pad">${
+    ['main', 'pod', 'target', 'command'].map(key => template.match(new RegExp(`<button[^>]*data-touch="${key}"[^>]*>.*?</button>`))[0]
+      .replace(/\$\{[^}]*\}/, '<span id="battle-missiles">3</span>')).join('')}</div>`;
+  body.append(pad);
+  hud.show();
+  $('#overlay').hidden = true;
+  bar.setMode(true);
+  const view = argosHud(() => {});
+  const signal = new AbortController().signal;
+  mountArchive({ state: { chapters: new Set([1]), reading: { chapter: 1, offset: 0 } }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
+  const noop = () => {};
+  mountCommand({ records: { confirm: noop }, driveLocked: () => false, lockDrive: noop, navigation: { stops: [{ name: '신림동' }] } },
+    { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, weaponTargetModes: {}, ROE_META: {} }, noop, noop,
+    { presets: [], set: noop, open: noop, plans: [{ id: 'a', label: '신림동' }], activePlan: 'a', follow: noop }, () => $('#battle-records').click());
+  await speak(lang);
+  $('#mode-switch').hidden = false;
+  $('#mode-switch').textContent = say('서울 탐색');
+  $('#battle-map').innerHTML = '<button type="button"></button>';
+  // 게임처럼 정사각 칸을 채운다.
+  $('#battle-cam').append(Object.assign(document.createElement('div'), { textContent: ' ' }));
+  $('#battle-helm').textContent = say('외부 조종 감지');
+  $('#battle-round').textContent = say('회항');
+  locationLabel($('#battle-destination'))('을지로3가', '안암동', 46, '신림동');
+
+  const pack = argosCopy();
+  const radios = longest(pack.radio, each => typeof each.text === 'string' && typeof each.channel === 'string');
+  const radio = radios.sort((a, b) => b.text.length - a.text.length)[0];
+  const lines = longest(pack.combat, Array.isArray).flat().filter(line => typeof line === 'string').sort((a, b) => b.length - a.length);
+  const camera = { matrixWorldInverse: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+    projectionMatrix: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } };
+  window.act = {
+    async ticker() { view.radioOpen(radio.channel); view.radioText(radio.text, ''); await frame(); },
+    async log() {
+      view.logOpen();
+      for (let i = 0; i < 6; i++) { view.logLine(false); view.logText(lines[i] ?? '> ' + say('외부 조종 감지')); }
+      await frame();
+    },
+    async bubble() {
+      const text = ['USER: ' + say('외부 조종 감지'), 'SYS: ' + radio.text.split('\n')[0].slice(0, 70)].join('\n');
+      view.talkOpen('CACHE_FRAGMENT 04', { who: '', text }, 0, 3);
+      view.talkText(text.length, 1, false);
+      view.follow(camera, { x: 0, y: -11.5, z: 0 });
+      await frame(); view.follow(camera, { x: 0, y: -11.5, z: 0 }); await frame();
+    },
+    async player() { $('.music-key').click(); await frame(); await frame(); },
+    async list() { $('.music-title').click(); await frame(); },
+    async time() { $('#timeline .time-now').click(); await frame(); await frame(); },
+    async command() { command.open(); await frame(); },
+    async pause() { $('#battle-pause').click(); await frame(); },
+    async records() { $('#battle-records').click(); await frame(); },
+  };
+  await frame();
+};
+
+window.rects = () => {
+  const out = {};
+  const shown = element => element && element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  const add = (name, element, text) => {
+    if (!shown(element)) return;
+    let box = element.getBoundingClientRect();
+    if (text) { const range = document.createRange(); range.selectNodeContents(element); box = range.getBoundingClientRect(); }
+    if (box.width > 0 && box.height > 0) out[name] = { x: box.x, y: box.y, r: box.right, b: box.bottom, w: box.width, h: box.height };
+  };
+  add('log', $('#battle-log > div'));
+  add('records', $('#battle-records'));
+  add('pause', $('#battle-pause'));
+  add('ticker', $('#battle-ticker'), true);
+  add('map', $('#battle-map'));
+  add('cam', $('#battle-cam'));
+  add('status', $('#battle-hud .field-status'));
+  add('stick', $('#stick-base'));
+  for (const key of ['main', 'pod', 'target', 'command']) add('fire-' + key, $(`[data-touch=${key}]`));
+  add('musicKey', $('.music-key'));
+  add('mode', $('#mode-switch'));
+  if ($('#timeline')?.hasAttribute('data-open')) add('timePanel', $('#timeline')); else add('timeKey', $('#timeline'));
+  add('player', $('.music-player'));
+  add('bubble', $('#argos-talk'));
+  if (shown($('#battle-command'))) {
+    add('menu-title', $('.command-title'));
+    for (const cell of document.querySelectorAll('.command-cell')) add('menu-' + cell.dataset.direction, cell);
+    add('menu-sound', $('.command-sound'));
+    add('menu-language', $('.command-language'));
+  }
+  // 눌러야 하는 것의 크기와 판 안의 넘침.
+  const small = [], clipped = [];
+  for (const element of document.querySelectorAll('.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #fire-pad button, .command-cell, .command-sound, .command-language, #mode-switch, #argos-archive header :is(button, select)')) {
+    if (!shown(element)) continue;
+    const box = element.getBoundingClientRect();
+    if (box.width < 43.5 || box.height < 43.5) small.push(`${element.className || element.id || element.dataset.touch} ${Math.round(box.width)}×${Math.round(box.height)}`);
+  }
+  const page = $('#argos-archive:not([hidden]) .argos-page');
+  if (page && page.clientHeight < 120) clipped.push('기록 본문 좁음');
+  const dock = $('.music-player');
+  if (shown(dock)) {
+    if (dock.scrollWidth > dock.clientWidth + 1) clipped.push('플레이어 가로 넘침');
+    if (dock.querySelector('input').getBoundingClientRect().width < 36) clipped.push('재생 위치 막대 좁음');
+    if (!dock.querySelector('.music-list').hidden && dock.querySelector('.music-list').clientHeight < 80) clipped.push('곡 목록 두 줄 미만');
+  }
+  const line = $('#timeline[data-open] .time-line');
+  if (shown(line) && line.getBoundingClientRect().width < 72) clipped.push('시각 막대 좁음');
+  for (const [name, box] of Object.entries(out)) if (box.x < -.5 || box.y < -.5 || box.r > innerWidth + .5 || box.b > innerHeight + .5) clipped.push(name + ' 화면 밖');
+  return { out, small, clipped };
+};
