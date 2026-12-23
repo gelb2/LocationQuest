@@ -7,6 +7,7 @@ import { facadeGrid } from '../../mapped/facade-grid.js';
 import { hashId } from '../../mapped/spatial.js';
 import windows from './windows.json' with { type: 'json' };
 import { openingOf } from './window-geometry.js';
+import { touch } from '../picture-size.js';
 // 줄눈·결의 대비(detail)와 먼 창의 어두움(window), 흰 벽의 밝기 한계(limit). 제작기의 화면 검사가 운영판보다 흐리면 올린다(tools/factory/run/look.py).
 import wallLook from './wall-look.json' with { type: 'json' };
 
@@ -17,7 +18,7 @@ const columns = facadeGrid.columns, rows = facadeGrid.rows, size = facadeGrid.si
 function windowTile(kind, scale = 4) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size * scale;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: touch });
   ctx.scale(scale, scale);
   const { rect, trim, mullions, transoms } = kind, { corner, span } = openingOf(kind), paper = kind.id === 'lattice', glass = paper ? ['#efe6cf', '#eadfc6', '#f1e9d3'] : ['#3d555e', '#34495a', '#466068'];
   for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {

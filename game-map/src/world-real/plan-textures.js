@@ -6,10 +6,10 @@ import { mapBuffers, workerName } from '../mapped/buffer-pool.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
 import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { tileShapes } from './tile-shapes.js';
+import { touch } from './picture-size.js';
 
 let worker, asked = 0, idle;
 
-const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 /** 길 평면도는 색 세 칸만 읽는다. 터치 기기는 텍셀 2바이트(RGB565)로 올린다: 크기는 그대로이고 한 칸 값의 차이는 255 가운데 4 이하다. */
 function streetPicture(plan) {
   plan.flipY = false;

@@ -1,5 +1,6 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 지도(world-real/map.js)가 주소의 battle= 을 보고 로딩 중에 부른다. 지도의 장면·조각·빛·하늘을 그대로 쓰고 탱크와 전투만 얹는다.
+import { packPictures } from '../pictures/pack.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { workerPool } from '../world-real/plan-textures.js';
 import * as THREE from 'three';
@@ -53,7 +54,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   field.queue.clear();
   lifetime.defer(() => field.queue.clear());
   const { update } = await import('../../../game-mode/src/frame.js');
-  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { late }, { barrels, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
+  const [{ adopt, batches, camera, layer, scene, sprites }, { unitShadows }, { fuseTank, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { late }, { barrels, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('./flames.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
@@ -71,6 +72,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => units.dispose?.());
   layer(scene);
   batches.beginPreparation();
+  // 잔해 그림과 전차의 거칠기·금속 그림은 전투를 다시 열어도 같은 것을 쓴다. 색과 법선은 가까이 보여 압축하지 않는다.
+  const { pbr } = await import('../../../game-mode/src/tank/materials.js');
+  const packed = packPictures([...wreckPictures, pbr.roughnessMap, pbr.metalnessMap], { keep: true });
   if (!apart) adopt(buildings.rubbleGroup);
   scene.batching = !apart;
   for (const [kind, capacity] of Object.entries(guns.projectileCapacity)) guns.projectileShape(kind).traverse(mesh => {
@@ -313,7 +317,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   }
   // 직접 진입과 그래픽 재연결도 같은 효과음 변주를 모두 받은 뒤 연다.
   // 비행 진입은 준비 화면에서 모형과 효과음의 완료 수를 함께 표시한다.
-  await Promise.all([units.assembled, !flight && whileLoading(progress => audio.lib.prepareEffects(progress), signal)]);
+  await Promise.all([packed, units.assembled, !flight && whileLoading(progress => audio.lib.prepareEffects(progress), signal)]);
   signal?.throwIfAborted();
   aimCamera();
   rehearse();

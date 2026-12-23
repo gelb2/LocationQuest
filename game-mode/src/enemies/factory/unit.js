@@ -47,18 +47,22 @@ function generateTireTreadMat() {
 export const factoryTireMat = generateTireTreadMat();
 factoryTireMat.userData.dark = true;
 
-const texture = (canvas, srgb) => { const t = new THREE.CanvasTexture(canvas); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+function texture(picture, srgb) {
+  let t;
+  if (picture.mipmaps) {
+    // 작업 스레드가 ASTC 로 담아 보낸 그림. 블록은 텍스처만 갖고, 올린 뒤 버린다.
+    t = new THREE.CompressedTexture(picture.mipmaps, picture.width, picture.height, THREE.RGBA_ASTC_4x4_Format);
+    Object.assign(t, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, needsUpdate: true });
+    picture.mipmaps = null;
+  } else t = new THREE.CanvasTexture(picture);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
 const skins = new Map(), prepared = preparedModels(paintedSkin);
 export const skinSize = () => globalThis.matchMedia?.('(pointer: coarse)').matches ? 1024 : 2048;
 function paintedSkin(spec, art) {
-  // 작업 스레드가 ASTC 로 담아 보낸 색 그림. 블록은 텍스처만 갖고, 올린 뒤 버린다.
-  let map;
-  if (art.color.mipmaps) {
-    map = new THREE.CompressedTexture(art.color.mipmaps, art.color.width, art.color.height, THREE.RGBA_ASTC_4x4_Format);
-    Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, needsUpdate: true });
-    art.color.mipmaps = null;
-  } else map = texture(art.color, true);
-  const surface = texture(art.surface), paint = new THREE.MeshStandardMaterial({ map, normalMap: texture(art.normal), normalScale: new THREE.Vector2(1, 1), roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1, envMapIntensity: .9 });
+  const map = texture(art.color, true), surface = texture(art.surface), paint = new THREE.MeshStandardMaterial({ map, normalMap: texture(art.normal), normalScale: new THREE.Vector2(1, 1), roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1, envMapIntensity: .9 });
   paint.name = 'Skin ' + spec.id;
   return { paint, art, materials: { ...shared, paint } };
 }

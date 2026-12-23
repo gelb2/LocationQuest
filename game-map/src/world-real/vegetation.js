@@ -5,6 +5,7 @@ import { treeSpecies } from '../mapped/woodland.js';
 import { onSeason, seasonUniform } from './season.js';
 import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.js';
 import { makeWeather } from './weather.js';
+import { RGBA_ASTC_4x4_Format, becomePacked, packBytes, packsColours } from '../pictures/pack.js';
 
 // Each tree's own shade over its kind's colour: light and slightly varied, so the kind's colour shows.
 const tints = ['#ffffff', '#f2f2ea', '#e6eadf', '#f7f3e7', '#dfe0d6'];
@@ -92,10 +93,12 @@ function streetKind(tree) {
 /**
  * Draws each kind from eight sides and three heights into one picture: how much leaf (red) and wood (green) a pixel holds.
  * One kind's band at a time goes through a small multisampled target, so drawing it never holds the whole picture four times over.
+ * 압축하는 기기는 밴드마다 픽셀을 읽어 `packed` 로 넘기고, 다 담기면 같은 텍스처에 채운다.
  */
-function farPictures(renderer, models, pictures, twigs, bare, picture) {
+function farPictures(renderer, models, pictures, twigs, bare, picture, packed) {
   const band = rows.length * tile, target = new THREE.WebGLRenderTarget(tile * columns, band, { samples: 4 });
-  picture ??= Object.assign(new THREE.FramebufferTexture(tile * columns, band * kinds), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  const width = tile * columns, height = band * kinds, pixels = packed && new Uint8Array(width * height * 4);
+  picture ??= Object.assign(packed ? new THREE.CompressedTexture([], width, height, RGBA_ASTC_4x4_Format) : new THREE.FramebufferTexture(width, height), { generateMipmaps: !packed, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(), middle = new THREE.Vector3(0, .5, 0);
   const channel = (material, out) => { material.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', `gl_FragColor.rgb = ${out};`); }; return material; };
   const bark = channel(new THREE.MeshBasicMaterial({ color: '#a0a0a0' }), 'vec3(0., sqrt(gl_FragColor.g), 0.)');
@@ -130,13 +133,15 @@ function farPictures(renderer, models, pictures, twigs, bare, picture) {
     });
     scene.remove(...tree);
     // Only the resolved picture is read from now on: it keeps neither the multisampled buffers nor the depth.
-    renderer.copyTextureToTexture(target.texture, picture, region, into.set(0, kind * band));
+    if (packed) renderer.readRenderTargetPixels(target, 0, 0, width, band, pixels.subarray(kind * band * width * 4, (kind + 1) * band * width * 4));
+    else renderer.copyTextureToTexture(target.texture, picture, region, into.set(0, kind * band));
   });
   [, , , renderer.toneMapping, renderer.autoClear] = before;
   renderer.setRenderTarget(before[0]);
   renderer.setClearColor(before[1], before[2]);
   for (const material of [bark, leaf, shoot]) material.dispose();
   target.dispose();
+  packed?.(picture, pixels, width, height);
   return picture;
 }
 
@@ -215,14 +220,28 @@ export function treeKit(renderer) {
   // Every tile plants from these same models: a closing tile must not free them, nor the page drop their arrays.
   for (const { wood, leaves } of models) wood.userData.pooled = leaves.userData.pooled = true;
   let bare = seasonUniform.value === 3;
-  const target = farPictures(renderer, models, pictures, twigs, bare);
+  let ready, drawn = 0;
+  // 철을 이어서 바꾸면 마지막 그림만 남긴다. 압축이 실패하면 바이트 그대로 올린다.
+  const pack = packsColours() ? (picture, pixels, width, height) => {
+    const turn = ++drawn;
+    ready = packBytes(pixels.slice(), width, height, { alpha: true }).then(levels => {
+      if (turn !== drawn) return;
+      if (levels) becomePacked(picture, levels, RGBA_ASTC_4x4_Format);
+      else {
+        picture.dispose();
+        picture.image = { data: pixels, width, height };
+        Object.assign(picture, { isCompressedTexture: false, isDataTexture: true, format: THREE.RGBAFormat, mipmaps: [], generateMipmaps: true, needsUpdate: true });
+      }
+    });
+  } : undefined;
+  const target = farPictures(renderer, models, pictures, twigs, bare, undefined, pack);
   const kit = {
-    models, pictures, twigs, target, leaves: [], weather: makeWeather(), weatherAt: -1,
+    models, pictures, twigs, target, packed: ready, leaves: [], weather: makeWeather(), weatherAt: -1,
     /** Leaves or bare shoots for the season, near and far, and the shadows they cast. */
     dress(season) {
       if (bare !== (season === 3)) {
         bare = season === 3;
-        farPictures(renderer, models, pictures, twigs, bare, target);
+        farPictures(renderer, models, pictures, twigs, bare, target, pack);
       }
       kit.leaves.forEach((material, kind) => Object.assign(material, bareIn(kind, season) ? twigs : pictures));
       renderer.shadowMap.needsUpdate = true;
@@ -232,6 +251,7 @@ export function treeKit(renderer) {
       kit.weather.points.removeFromParent();
       kit.weather.dispose();
       for (const { wood, leaves } of models) { wood.dispose(); leaves.dispose(); }
+      drawn++;
       target.dispose();
     },
   };

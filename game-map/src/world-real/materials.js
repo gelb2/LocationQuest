@@ -12,6 +12,7 @@ import { receiveContact } from './contact-receiver.js';
 import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
 import { snowOn } from './season.js';
+import { packPictures } from '../pictures/pack.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -101,7 +102,7 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const detail = detailTexture(renderer);
   // 설정이 있는 서울 건물은 마감 배열 재질(창 종류마다 하나)을 쓴다. 광주는 지금 12종뿐이다.
-  const facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail)), ...finishes ? facadeSkinMaterials(finishes, detail) : []];
+  const tiles = new Map(), facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail, tiles)), ...finishes ? facadeSkinMaterials(finishes, detail) : []];
   const roof = snowOn(flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail));
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
   const fortress = walls ? stoneWall() : gardenWall;
@@ -149,7 +150,13 @@ export async function tileMaterials(renderer, { finishes = false } = {}) {
   }
   const library = finish.value;
   const shared = madeOf(renderer, ground.value, { texture: null, area: new THREE.Vector4(0, 0, 1e-6, 1e-6) }, true, library);
-  return { ...shared, finishes: library, ready: Promise.resolve() };
+  const walls = shared.facades.filter(({ userData }) => !userData.skinned), windows = shared.facades.filter(({ userData }) => userData.skinned);
+  // 터치 기기의 외벽·성벽·창 그림은 첫 그림을 그리기 전에 압축한다. 기다리는 곳은 먼 땅을 읽는 자리다(tile-world.js).
+  const packed = Promise.all([
+    packPictures([...walls.flatMap(({ map, roughnessMap, emissiveMap }) => [map, roughnessMap, emissiveMap]), shared.fortress.map]),
+    packPictures(windows.map(({ map }) => map), { alpha: true }),
+  ]);
+  return { ...shared, finishes: library, packed, ready: Promise.resolve() };
 }
 
 export async function mappedMaterials(renderer, data) {

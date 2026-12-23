@@ -1,0 +1,103 @@
+// 정본: [기기별 그림 크기](../../design/RENDERING-STRATEGY-CANON.md#기기별-그림-크기)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CanvasTexture, Group, Mesh, MeshStandardMaterial, RGBA_ASTC_4x4_Format } from 'three';
+import { astcLevels, astcRgbaBlocks } from './pictures/astc-rgba.js';
+import { eacBlocks, eacLevels } from './pictures/eac.js';
+import { becomePacked, packLine } from './pictures/pack.js';
+import { deviceTier } from './world-real/picture-size.js';
+import { sheetUploader } from './world-real/sheet-upload.js';
+
+const page = (coarse, platform, fingers, width, height) => deviceTier({ matchMedia: () => ({ matches: coarse }), navigator: { platform, maxTouchPoints: fingers }, screen: { width, height } });
+
+test('기기 등급은 손가락 입력과 화면의 짧은 변으로 정하고, 맥으로 알리는 아이패드를 태블릿으로 본다', () => {
+  assert.equal(page(false, 'MacIntel', 0, 1920, 1080), 'desktop');
+  assert.equal(page(true, 'iPhone', 5, 420, 912), 'phone');
+  assert.equal(page(true, 'Linux armv8l', 5, 915, 412), 'phone');
+  assert.equal(page(true, 'MacIntel', 5, 820, 1180), 'tablet');
+  assert.equal(page(false, 'MacIntel', 5, 820, 1180), 'tablet');
+  assert.equal(page(true, 'Linux armv8l', 5, 1280, 800), 'tablet');
+  assert.equal(deviceTier({}), 'desktop');
+});
+
+test('압축한 단계는 텍셀 하나까지 이어지고 ASTC 는 블록 16바이트, EAC 는 8바이트다', () => {
+  const pixels = Uint8Array.from({ length: 20 * 12 * 4 }, (_, i) => i * 37 & 255), byte = pixels.subarray(0, 240);
+  for (const options of [{ srgb: true }, { alpha: true }, { separate: [0, 1, 2, 3] }]) {
+    const { mipmaps } = astcLevels(pixels, 20, 12, options);
+    assert.deepEqual(mipmaps.map(({ width, height }) => [width, height]), [[20, 12], [10, 6], [5, 3], [2, 1], [1, 1]]);
+    for (const { data, width, height } of mipmaps) assert.equal(data.length, Math.ceil(width / 4) * Math.ceil(height / 4) * 16);
+  }
+  for (const { data, width, height } of eacLevels(byte, 20, 12).mipmaps) assert.equal(data.length, Math.ceil(width / 4) * Math.ceil(height / 4) * 8);
+});
+
+test('불투명한 블록과 반투명한 블록은 다른 형식을 쓴다', () => {
+  const ink = alpha => Uint8Array.from({ length: 64 }, (_, i) => i % 4 === 3 ? alpha : i * 3);
+  assert.equal(astcRgbaBlocks(ink(255), 4, 4)[0], 0x53);
+  assert.equal(astcRgbaBlocks(ink(90), 4, 4)[0], 0x42);
+});
+
+const steps = [[-3, -6, -9, -15], [-3, -7, -10, -13], [-2, -5, -8, -13], [-2, -4, -6, -13], [-3, -6, -8, -12], [-3, -7, -9, -11], [-4, -7, -8, -11], [-3, -5, -8, -11], [-2, -6, -8, -10], [-2, -5, -8, -10], [-2, -4, -8, -10], [-2, -5, -7, -10], [-3, -4, -7, -10], [-1, -2, -3, -10], [-4, -6, -8, -9], [-3, -5, -7, -9]];
+function readEac(block) {
+  const bits = block.slice(2).reduce((sum, byte) => sum << 8n | BigInt(byte), 0n), multiplier = block[1] >> 4, table = steps[block[1] & 15], out = new Array(16);
+  for (let i = 0; i < 16; i++) {
+    const code = Number(bits >> BigInt(45 - i * 3) & 7n), step = code < 4 ? table[code] : -table[code - 4] - 1;
+    out[(i & 3) * 4 + (i >> 2)] = Math.max(0, Math.min(2047, block[0] * 8 + 4 + step * (multiplier ? multiplier * 8 : 1))) / 2047 * 255;
+  }
+  return out;
+}
+
+test('간판 글자의 검정과 흰색은 압축해도 그대로다', () => {
+  const letters = Uint8Array.from({ length: 16 }, (_, i) => i % 3 ? 255 : 0);
+  readEac([...eacBlocks(letters, 4, 4)]).forEach((value, i) => assert.ok(Math.abs(value - letters[i]) <= 1, `${i}: ${value}`));
+});
+
+function lanes() {
+  const made = [], open = () => { const worker = { jobs: [], postMessage(job) { this.jobs.push(job); }, terminate() { this.closed = true; } }; made.push(worker); return worker; };
+  return { made, open, finish: (worker, mipmaps = ['완료']) => worker.onmessage({ data: { mipmaps } }) };
+}
+const job = name => ({ name, pixels: new Uint8Array(4) });
+
+test('조각이 기다리는 그림을 재질의 그림보다 먼저 압축한다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { made, open, finish } = lanes(), send = packLine(open);
+  const waiting = [send(job('가')), send(job('나')), send(job('다')), send(job('조각'), true)];
+  assert.equal(made.length, 2);
+  finish(made[0]);
+  assert.equal(made[0].jobs.at(-1).name, '조각');
+  finish(made[0]);
+  assert.equal(made[0].jobs.at(-1).name, '다');
+  finish(made[0]); finish(made[1]);
+  assert.deepEqual(await Promise.all(waiting), Array(4).fill(['완료']));
+  t.mock.timers.tick(5000);
+  assert.deepEqual(made.map(({ closed }) => Boolean(closed)), [false, true]);
+});
+
+test('작업 스레드가 실패하면 기다리던 그림이 모두 풀려 원래 그림을 쓴다', async () => {
+  const { made, open } = lanes(), send = packLine(open), waiting = [send(job('가')), send(job('나')), send(job('다'))];
+  made[0].onerror({});
+  assert.deepEqual(await Promise.all(waiting), [undefined, undefined, undefined]);
+  assert.equal(await send(job('라')), undefined);
+});
+
+const levels = size => [{ data: new Uint8Array(size * size), width: size, height: size }];
+test('압축한 그림은 같은 텍스처에 담기고, 올린 뒤 블록을 버린다. 다시 여는 화면이 쓰는 그림은 남긴다', () => {
+  const canvas = { width: 8, height: 8, getContext() {} }, texture = new CanvasTexture(canvas);
+  assert.equal(becomePacked(texture, levels(8), RGBA_ASTC_4x4_Format), texture);
+  assert.deepEqual([texture.isCompressedTexture, texture.isCanvasTexture, texture.flipY, texture.generateMipmaps, canvas.width], [true, false, false, false, 0]);
+  texture.onUpdate(texture);
+  assert.equal(texture.mipmaps.length, 0);
+  const kept = becomePacked(new CanvasTexture({ width: 8, height: 8, getContext() {} }), levels(8), RGBA_ASTC_4x4_Format, true);
+  assert.equal(kept.onUpdate, null);
+});
+
+test('압축한 그림은 한 번에 올리고, 압축하는 중인 캔버스는 띠로 가져가지 않는다', () => {
+  const canvas = () => ({ width: 1024, height: 1024, getContext() {} }), sent = [];
+  const packed = becomePacked(new CanvasTexture(canvas()), levels(1024), RGBA_ASTC_4x4_Format), busy = new CanvasTexture(canvas());
+  busy.userData.packing = true;
+  const uploader = sheetUploader({ properties: { has: () => false }, initTexture: map => sent.push(map) }), root = new Group(), parts = [];
+  root.add(new Mesh(undefined, new MeshStandardMaterial({ map: packed })), new Mesh(undefined, new MeshStandardMaterial({ map: busy })));
+  uploader.each(root, part => parts.push(part));
+  assert.equal(parts.length, 1);
+  parts[0].run();
+  assert.deepEqual(sent, [packed]);
+});
