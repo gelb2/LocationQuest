@@ -4,6 +4,7 @@ import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 import { saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';
 import { openLandscape } from '../../game-mode/src/landscape.js';
+import { keepOnePanel } from './battle/panels.js';
 
 if (window.top === window) { returnState(); claimPage(document); }
 const configuration = new URLSearchParams(location.search);
@@ -43,8 +44,9 @@ function open() {
       const mount = async () => {
         const { mountMusicPlayer } = await import('../../game-mode/src/ui/music-player.js');
         player = mountMusicPlayer(document.querySelector('.stage'), {
-          collapsed: true, bounded: configuration.has('battle'), recovery: music, recoverErrors: true
+          collapsed: true, bounded: true, recovery: music, recoverErrors: true
         });
+        keepOnePanel(player);
         // 음악이 먼저 시작되면 나중에 열린 전투가 재생 알림을 놓친다.
         const scene = document.getElementById('scene');
         if (music && !scene.dataset.mode) {
