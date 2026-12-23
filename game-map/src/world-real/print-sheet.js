@@ -12,6 +12,9 @@ export function calm(material) {
   return material;
 }
 
+/** 이름판 그림의 재질. */
+export const printMaterial = map => calm(new THREE.MeshStandardMaterial({ name: 'Bus stop names', map, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0, roughness: .72 }));
+
 /** Largest lettering that fits a name into a box, broken at its dots when that helps. */
 export function write(ctx, name, [x, y, width, height], color, weight = 800) {
   const parts = name.split('·');
@@ -87,7 +90,7 @@ export class PrintSheet {
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
     if (pack) yield* packSteps(map, { alpha: true });
-    return calm(new THREE.MeshStandardMaterial({ name: 'Bus stop names', map, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0, roughness: .72 }));
+    return printMaterial(map);
   }
 
   /** Flat pictures in space. `run` is the direction their writing runs in, as the reader sees it. `flat` ones lie on the ground. */

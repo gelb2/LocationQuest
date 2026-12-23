@@ -69,14 +69,15 @@ import { loadFarHan } from './far-han.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
 import { bandOf, busStopModels, busStopSteps, stopShapes, stopSubjects } from './bus-stops.js';
 import { lastProgram, programsReady, standIns } from './program-ready.js';
+import { rehearseStreet, streetMaterials } from './street-rehearsal.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
 import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from './grounds.js';
 import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints, pocketSubjects, shadeTrees } from './pocket-parks.js';
 import { partsMaterial } from './parts.js';
-import { clearGlass, preparePlanters } from './scenery.js';
-import { PrintSheet, calm, rehearsePrints } from './print-sheet.js';
+import { preparePlanters } from './scenery.js';
+import { PrintSheet, rehearsePrints } from './print-sheet.js';
 import { touch } from './picture-size.js';
 import { packsColours } from '../pictures/pack.js';
 import { sheetUploader } from './sheet-upload.js';
@@ -839,7 +840,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const seoulBoards = seoul?.seoulPrints(sheet, landmarksHere);
         yield;
         const prints = yield* sheet.materialSteps(true);
-        const near = { ...shared, seoulBoards, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
+        const near = { ...shared, seoulBoards, sheet, ...streetMaterials(prints, mats.detail) };
         yield;
         // 전투 중에 조각이 들어오므로 제작기 하나마다 프레임을 넘긴다.
         yield* busStopSteps(group, stops, roadAt, near);
@@ -1401,10 +1402,17 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const battleDrawn = new WeakMap();
   let shapes;
   lifetime.defer(() => shapes?.dispose());
+  function rehearse() {
+    shapes = standIns(stopShapes);
+    const street = rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: Boolean(spans) });
+    lifetime.defer(street.dispose);
+    cover?.add(street.group, false);
+    scene.add(street.group);
+  }
   async function prepareDetails(kind, at, schedule, progress) {
     const made = [];
     if (kind === 'prepareBattle') for (const model of busStopModels) await schedule(() => { model.prepare(); return true; });
-    if (kind === 'prepareBattle') shapes ??= standIns(stopShapes);
+    if (kind === 'prepareBattle' && !shapes) rehearse();
     for (const tile of [...tiles.values()]) {
       if (!tile.details || tile.state !== 'built' || openingFlight && !readyToFly(tile)) continue;
       const [x, z] = tile.offset;
