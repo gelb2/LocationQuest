@@ -63,7 +63,7 @@ import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
-import { assembleBusStops, bandOf, busStopModels, stopSubjects } from './bus-stops.js';
+import { bandOf, busStopModels, busStopSteps, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
@@ -813,7 +813,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const near = { ...shared, seoulBoards, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
         yield;
         // 전투 중에 조각이 들어오므로 제작기 하나마다 프레임을 넘긴다.
-        assembleBusStops(group, stops, roadAt, near);
+        yield* busStopSteps(group, stops, roadAt, near);
         yield;
         assembleCivicFronts(group, fronts, roadAt, { ...near, time });
         yield;
