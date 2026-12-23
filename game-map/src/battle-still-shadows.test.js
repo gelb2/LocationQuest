@@ -17,19 +17,39 @@ test('제자리에 멈춘 조각만 그림자 사본으로 옮기고, 움직이�
   mesh.layers.enable(castLayer);
   bindPiece(mesh, carrier);
   const frames = (count, move = 0) => { for (let i = 0; i < count; i++) { carrier.position.y -= move; carrier.updateMatrixWorld(); scene.updateMatrixWorld(); restCuts(shadows); } };
+  const said = () => shadows.log.map(([kind, which, ...rest]) => [kind, which === mesh, ...rest]);
   frames(20, .5);
   assert.deepEqual(shadows.log, []);
   frames(20);
-  assert.deepEqual(shadows.log, [['rest', mesh]]);
+  assert.deepEqual(said(), [['rest', true]]);
   frames(1, .5);
-  assert.deepEqual(shadows.log.at(-1), ['stir', mesh, true]);
+  assert.deepEqual(said().at(-1), ['stir', true, true]);
   frames(20);
   assert.equal(shadows.log.length, 3);
   releaseCuts(carrier.userData);
   frames(1);
-  assert.deepEqual(shadows.log.at(-1), ['stir', mesh, true]);
+  assert.deepEqual(said().at(-1), ['stir', true, true]);
   frames(5);
   assert.equal(shadows.log.length, 4);
+  for (const each of after) each();
+});
+
+test('맞은 벽의 떨림이 3cm 안으로 잦아들면 멈춘 것으로 보고, 조금씩 밀려나 3cm를 넘으면 되돌린다', () => {
+  stockPieces();
+  const scene = new Group(), carrier = new Group(), shadows = ledger(), after = [];
+  mountPieces(scene, { defer: each => after.push(each) }, new MeshBasicMaterial());
+  const mesh = piece(part, new MeshStandardMaterial());
+  mesh.layers.enable(castLayer);
+  bindPiece(mesh, carrier);
+  const kinds = () => shadows.log.map(([kind]) => kind);
+  const frame = x => { carrier.position.x = x; carrier.updateMatrixWorld(); scene.updateMatrixWorld(); restCuts(shadows); };
+  for (let i = 0; i < 30; i++) frame(i % 2 ? .1 : -.1);
+  assert.deepEqual(kinds(), []);
+  for (let i = 0; i < 30; i++) frame(i % 2 ? .01 : -.01);
+  assert.deepEqual(kinds(), ['rest']);
+  for (let i = 0; i < 40; i++) frame(i * .002);
+  assert.deepEqual(kinds().slice(0, 2), ['rest', 'stir']);
+  releaseCuts(carrier.userData);
   for (const each of after) each();
 });
 

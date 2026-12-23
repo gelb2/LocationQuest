@@ -361,6 +361,8 @@ const evicted = new Array(evictionNames.length).fill(0);
 const bounds = new T.Sphere();
 /** 화면에 드는지 묻는 함수. 카메라를 모르면 모두 보이는 것으로 친다. */
 export function watchCuts(view) { inSight = view; }
+/** 이만큼(m) 안에서 떨리는 조각은 멈춘 것으로 본다. 그림자 지도의 한 칸은 가장 촘촘할 때도 10cm 를 넘는다. 맞은 건물의 떨림은 몇 초에 걸쳐 잦아들어, 1mm 로 재면 선 벽 60장을 매 장 그림자에 다시 그렸다. */
+const stillWithin = .03;
 /** 그림자를 드리우며 열두 장 동안 제자리인 조각을 멈춘 것으로 옮기고, 그 뒤에 움직이거나 사라진 조각을 되돌린다. */
 export function restCuts(shadows) {
   if (!fixed) return;
@@ -376,7 +378,7 @@ export function restCuts(shadows) {
       }
       const at = mesh.matrixWorld.elements, count = mesh.geometry.drawRange.count + slot.order * 1e6;
       let same = slot.drawn === count;
-      for (let k = 0; same && k < 16; k++) same = Math.abs(place[k] - at[k]) < 1e-3;
+      for (let k = 0; same && k < 16; k++) same = Math.abs(place[k] - at[k]) < (k < 12 ? 1e-3 : stillWithin);
       if (same) {
         if (!slot.resting && ++slot.calm > 12 && mesh.layers.isEnabled(castLayer)) { slot.resting = true; shadows.rest(mesh); }
         continue;
