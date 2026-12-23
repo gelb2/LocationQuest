@@ -149,6 +149,7 @@ export function finalizeCrushEnemy(enemy, localPos) {
 
 export function damageEnemy(enemy, dmg, hitPos) {
   if (!enemy || !enemy.alive) return;
+  field.onDamage?.(Math.min(enemy.hp, dmg) / enemy.maxHp);
   enemy.hp = Math.max(0, enemy.hp - dmg);
   const frac = enemy.hp / enemy.maxHp;
   enemy.fill.scale.x = Math.max(0.001, frac);

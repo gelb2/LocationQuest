@@ -22,7 +22,7 @@ export const lands = ['KOR', 'USA', 'JPN', 'CHN', 'RUS', 'GBR', 'FRA', 'GER'];
 /** 다음 고르기에서 빼는 최근 나라 방송 수. */
 export const landsKept = 3;
 const landBits = new Map(lands.map((land, i) => [land, 1 << i]));
-const maskOf = list => (list ?? []).reduce((mask, land) => mask | (landBits.get(land) ?? 0), 0);
+export const maskOf = list => (list ?? []).reduce((mask, land) => mask | (landBits.get(land) ?? 0), 0);
 // 아르고스를 부르는 문구에는 이름에 대한 답이 붙는다.
 const callsName = /아르고스|アルゴス|\bargos\b/i;
 const poolDefaults = new Set([...water, ...rules.combat.flatMap(({ trigger }) => (korean.combat[trigger] ?? []).map((_, i) => trigger + '.' + (i + 1)))]);
