@@ -1,3 +1,4 @@
+import { withSolid } from './cover-split.js';
 import { cameraOcclusion } from './occlusion.js';
 import { unitLayer } from '../battle/host.js';
 import { namsanExhibit } from './namsan-exhibits.js';
@@ -257,7 +258,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(retire.finish);
   // 휴대폰은 조각을 만들며 버린 자료 300MB가 15초를 기다리는 동안 최고치를 만든다.
   // 터치 기기는 재질이 같은 건물 모형을 조각마다 한 번에 그린다.
-  const spans = touch ? spanSender(renderer, reach.intersects) : undefined;
+  const spans = touch ? spanSender(renderer, reach.intersects, cover?.region) : undefined;
+  cover?.split(scene, spans);
   if (spans) lifetime.defer(spans.close);
   const collection = collectionWatch(touch ? { wait: 4000 } : undefined);
   lifetime.defer(() => collection.dispose());
@@ -1442,7 +1444,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         // 아래 메쉬도 목록에 있다. 부모를 준비할 때 자식 전체를 다시 엮지 않는다.
         mesh.children = noChildren;
         renderer.setRenderTarget(output);
-        return tells ? renderer.compileAsync(mesh, camera, view) : void renderer.compile(mesh, camera, view);
+        const run = () => tells ? renderer.compileAsync(mesh, camera, view) : void renderer.compile(mesh, camera, view);
+        return Promise.all([run(), withSolid(mesh, run)]);
       } finally {
         renderer.setRenderTarget(before);
         mesh.children = children;
@@ -1476,6 +1479,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         renderer.sortObjects = false;
         renderer.setRenderTarget(output);
         renderer.render(view, camera);
+        shadow.render = () => {};
+        withSolid(mesh, () => renderer.render(view, camera));
       } finally {
         renderer.setRenderTarget(target);
         renderer.sortObjects = sort;

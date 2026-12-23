@@ -21,9 +21,17 @@ export function stepLod(state, distance, edge, time) {
 // 화면의 같은 점을 두 단계가 서로 반대로 선택한다.
 export const screenDither = 'float screenDither() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }';
 
+let skipped;
+/** `run` 이 셰이더를 고치는 동안 `name` 처리만 건너뛴다. */
+export function without(name, run) {
+  const before = skipped;
+  skipped = name;
+  try { return run(); } finally { skipped = before; }
+}
+
 export function patchMaterial(material, name, edit) {
   const compile = material.onBeforeCompile, key = material.customProgramCacheKey();
-  material.onBeforeCompile = function(shader, renderer) { compile.call(this, shader, renderer); edit(shader); };
+  material.onBeforeCompile = function(shader, renderer) { compile.call(this, shader, renderer); if (name !== skipped) edit(shader); };
   material.customProgramCacheKey = () => key + '|' + name;
   material.needsUpdate = true;
 }

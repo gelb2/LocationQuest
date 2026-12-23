@@ -321,8 +321,9 @@ const planes = new Float64Array(24), square = new Float64Array(4), around = new 
 export const spanPixels = 2;
 
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
- * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다. */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within) {
+ * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
+ * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js). */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
   for (let i = 0; i < 6; i++) {
     const axis = i >> 1, sign = i % 2 ? -1 : 1;
@@ -343,6 +344,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
       if (!within(square)) continue;
     }
+    if (side && region.touches(boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14]) !== (side === 2)) continue;
     let away = 1;
     if (camera.isPerspectiveCamera) {
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
@@ -360,7 +362,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
 }
 
 /** 묶음 메시를 그릴 때 three.js 가 부르는 `drawElements` 한 번을 고른 구간들의 명령 하나로 바꾼다. 재질과 셰이더는 그대로다. `within` 은 화면에만 쓴다: 그림자는 그리는 끝을 보지 않는다. */
-export function spanSender(renderer, within) {
+export function spanSender(renderer, within, region) {
   const gl = renderer.getContext(), { info } = renderer, multi = gl.getExtension('WEBGL_multi_draw'), draw = gl.drawElements, plain = gl.drawArrays, update = info.update, size = new THREE.Vector2();
   let starts = new Int32Array(256), counts = new Int32Array(256), drawn = -1, total = 0;
   gl.drawElements = function(mode, count, type, offset) {
@@ -374,11 +376,11 @@ export function spanSender(renderer, within) {
     if (drawn < 0) update(count, mode, instances);
     else if (drawn) update(total, mode, 1);
   };
-  const choose = (mesh, camera, height, near) => {
+  const choose = (mesh, camera, height, near, side) => {
     const { userData: { spans }, drawRange } = mesh.geometry;
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다.
     if (drawRange.count !== Infinity) return;
-    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near);
+    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region);
     for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     total = spans.total;
   };
@@ -396,16 +398,20 @@ export function spanSender(renderer, within) {
   }
   const target = () => renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).height;
   const after = () => { drawn = -1; };
+  function hang(mesh) {
+    mesh.onBeforeRender = (_, scene, camera) => choose(mesh, camera, target(), within, mesh.userData.coverSide);
+    mesh.onBeforeShadow = (_, object, camera, shadowCamera) => choose(mesh, shadowCamera, target());
+    mesh.onAfterRender = mesh.onAfterShadow = after;
+  }
   return {
+    hang,
     attach(root) {
       root.traverse(mesh => {
         const spans = mesh.geometry?.userData.spans;
         if (!spans) { if (within) shorten(mesh); return; }
         spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
         if (spans.count > counts.length) { starts = new Int32Array(spans.count * 2); counts = new Int32Array(spans.count * 2); }
-        mesh.onBeforeRender = (_, scene, camera) => choose(mesh, camera, target(), within);
-        mesh.onBeforeShadow = (_, object, camera, shadowCamera) => choose(mesh, shadowCamera, target());
-        mesh.onAfterRender = mesh.onAfterShadow = after;
+        hang(mesh);
       });
     },
     close() { gl.drawElements = draw; gl.drawArrays = plain; info.update = update; },
