@@ -23,6 +23,7 @@ import { batches } from './scene.js';
 import { bindPiece, clip, clipEach, cutCollector, cutSource, cutCounts, cutEvictions, giveBack, mountPieces, eachPiece, releaseCuts, soup, watchCuts } from './cut.js';
 import { battleWork } from './work.js';
 import { wireCrumble } from './crumble.js';
+import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
 import { brokenFloor, tornEdge, underside } from './torn.js';
 import { clearedKey, place, unplace } from './ground.js';
 import { clearModel, modelParts, modelled, restoreModel } from './models.js';
@@ -423,14 +424,29 @@ export function wireRuins(renderer, world) {
         return;
       }
     };
-    const chunks = Math.round(THREE.MathUtils.clamp(area / 9, 12, 110)), big = Math.min(6.5, Math.sqrt(area) * .45);
-    for (let i = 0; i < chunks; i++) {
+    const { columns, beams } = ruinFrame(b, floor, random, field.turned, field.land);
+    const stand = (geometry, mat, x, y, z, width, height, depth, turn, tilt = 0) => {
+      skipId();
+      helper.position.set(x, y, z);
+      helper.rotation.set(tilt && (random() - .5) * tilt, turn, tilt && (random() - .5) * tilt);
+      helper.scale.set(width, height, depth);
+      groundParts.put(grp.userData, geometry, mat, helper, undefined);
+    };
+    for (const [x, z, base, tall] of columns) stand(debrisGeo, exposedCoreMat, x, base + tall / 2, z, .56, tall, .56, b.yaw);
+    // 보는 기둥 뒤에 둔다. 궤도는 뒤에 놓인 것부터 부순다.
+    for (const [p, q] of beams) stand(debrisGeo, exposedCoreMat, (p[0] + q[0]) / 2, (p[2] + q[2]) / 2 + floor - .17, (p[1] + q[1]) / 2, Math.hypot(q[0] - p[0], q[1] - p[1]) + .56, .34, .34, Math.atan2(p[1] - q[1], q[0] - p[0]));
+    const chunks = ruinChunks(area, columns.length + beams.length), big = Math.min(6.5, Math.sqrt(area) * .45);
+    for (let i = 0, loose = 0; i < chunks; i++) {
       const slab = i % 3 === 0, facade = i % 3 === 1, w = big * (slab ? .55 + random() * .45 : .2 + random() * .3), d = big * (slab ? .45 + random() * .4 : .18 + random() * .3);
       // 벽 조각은 한 층 높이의 판이 눕거나 기댄 것이다.
       if (facade) { const wide = 2.4 * (1 + Math.floor(random() * 3)); put(pieceGeo(wide), b.facadeMat ?? shards.get(mats.facades[buildingStyle(item)]), .5 + random() * b.ruinH, wide, floor * .9, .34, 2.6); }
-      else put(debrisGeo, i % 4 === 0 ? exposedCoreMat : rubbleMat, slab ? .5 + random() * b.ruinH : .25 + random() * .5, w, slab ? .3 + random() * .25 : .5 + random() * b.ruinH, d, .42);
+      else if (loose++ < looseChunks) put(debrisGeo, rubbleMat, slab ? .5 + random() * b.ruinH : .25 + random() * .5, w, slab ? .3 + random() * .25 : .5 + random() * b.ruinH, d, .42);
     }
-    for (let i = 0; i < Math.min(40, chunks * .5); i++) put(rebarGeo, rebarMat, .9 + random(), 1.1, 1.5 + random() * 2.2, 1.1, 1);
+    const bars = Math.min(ruinBars, chunks * .5);
+    let used = 0;
+    // 철근은 먼저 기둥 머리에 둘씩 꽂는다.
+    for (const [x, z, base, tall] of columns) for (let k = 0; k < 2 && used < bars; k++, used++) stand(rebarGeo, rebarMat, x + (k - .5) * .3, base + tall + .35, z, 1.1, .6 + random() * .6, 1.1, 0, .6);
+    for (; used < bars; used++) put(rebarGeo, rebarMat, .9 + random(), 1.1, 1.5 + random() * 2.2, 1.1, 1);
     return grp;
   }
 
