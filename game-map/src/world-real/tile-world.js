@@ -243,7 +243,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // What every tile uses stays when a tile goes.
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   lifetime.defer(retire.finish);
-  const collection = collectionWatch();
+  // 휴대폰은 조각을 만들며 버린 자료 300MB가 15초를 기다리는 동안 최고치를 만든다.
+  const collection = collectionWatch(touch ? { wait: 4000 } : undefined);
   lifetime.defer(() => collection.dispose());
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
   own(earth);
