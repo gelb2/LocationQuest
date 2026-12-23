@@ -33,7 +33,18 @@
     {"id":"psych_medici_sidecar"},
     {"id":"psych_buying_art"},
     {"id":"psych_digital_deities"},
-    {"id":"psych_vanity_arbitrage"}
+    {"id":"psych_vanity_arbitrage"},
+    {"id":"psych_self_alchemy"},
+    {"id":"psych_lunchbox_1"},
+    {"id":"psych_lunchbox_2"},
+    {"id":"journal_power_legitimacy"},
+    {"id":"journal_stoic_exit"},
+    {"id":"journal_isa_panopticon"},
+    {"id":"journal_heinlein_sartre"},
+    {"id":"journal_chalmers_zombies"},
+    {"id":"journal_boetie_aristotle"},
+    {"id":"journal_solitude_poison"},
+    {"id":"journal_death_poem_full"}
   ],
   "empty": {"districts":["도봉구","노원구","강북구","중랑구","광진구","은평구","양천구","구로구","금천구","동작구","서초구","송파구","강동구"],"range":[99.1,99.8]},
   "news": [
