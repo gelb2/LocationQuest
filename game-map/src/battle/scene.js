@@ -4,6 +4,7 @@ import * as THREE from './three.js';
 import { detailLayer, skywardLayer } from '../world-real/detail-range.js';
 import { makeBatches } from './batch.js';
 import { makeSprites } from './sprites.js';
+import { updateShown } from './shown.js';
 import { castLayer, castManyLayer, host, unitLayer } from './host.js';
 
 export const canvas = host.canvas;
@@ -35,6 +36,7 @@ class Field extends THREE.Group {
     for (const object of objects) if (!sprites.remove(object) && !batches.remove(object)) super.remove(object);
     return this;
   }
+  updateMatrixWorld(force) { updateShown.call(this, force); }
   /** 묶음을 거치지 않고 장면 나무에 넣는다. */
   draw(object) { return super.add(object); }
 }

@@ -153,6 +153,12 @@
 - 버퍼는 24개를 돌려 쓴다. GPU가 읽는 버퍼를 고치면 Safari가 앞 그림이 끝날 때까지 멈춘다.
 - 2026-12-24 을지로 전투 한 장의 uniform 올리기가 1,802번에서 731번으로 줄었다. 맥 WebKit의 그리기 스크립트는 3.91ms에서 3.66ms가 됐다(번갈아 세 번씩). 갤럭시(뜨거운 상태)는 22.3ms와 22.0ms로 차이가 없다.
 
+## 숨긴 풀
+
+전투 장면에는 물체가 약 11,500개 있고 그 가운데 1만여 개는 풀에 숨겨 둔 유닛·잔해·탄이다. 전투 무리는 숨긴 물체 아래로 내려가지 않고 위치 행렬을 맞춘다. 숨은 동안 부모가 움직였으면 다시 보일 때 아래까지 새로 맞춘다. [구현](../game-map/src/battle/shown.js) · [시험](../game-map/src/battle-shown.test.js)
+
+숨긴 물체의 `matrixWorld`를 읽는 코드는 먼저 `updateWorldMatrix(true, false)`를 부른다.
+
 ## 그림자
 
 햇빛 그림자는 방향광 하나의 깊이 지도 한 장이다. [광원](../game-map/src/world-real/lighting.js) · [그림자 거르기](../game-map/src/world-real/shadow-filter.js) · [나눠 그리기](../game-map/src/world-real/shadow-steps.js)

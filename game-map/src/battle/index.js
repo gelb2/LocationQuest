@@ -1,5 +1,6 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 지도(world-real/map.js)가 주소의 battle= 을 보고 로딩 중에 부른다. 지도의 장면·조각·빛·하늘을 그대로 쓰고 탱크와 전투만 얹는다.
+import { updateShown } from './shown.js';
 import { packPictures } from '../pictures/pack.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { workerPool } from '../world-real/plan-textures.js';
@@ -221,6 +222,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const enemyLights = new THREE.Group();
   scene.draw(enemyLights);
   enemyLights.add(enemySharedMuzzleLight);
+  // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
+  for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
   const battleOnly = [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, dust.mesh, dust.grit, flames.mesh, shades.mesh, sprites.mesh, ford.mesh];
   const heading = new THREE.Vector3(), _tmpSun = new THREE.Vector3();
   function aimCamera() {
