@@ -260,8 +260,9 @@ export function spawnShellCasing({ pos, vel, radius, length, mat = brassCasingMa
   shellCasings.push(c);
 }
 
-export function spawnImpactExplosion(pos, scale = 1.0) {
-  audio.playImpactExplosion(scale);
+/** `silent` 이면 소리는 부르는 쪽이 낸다. */
+export function spawnImpactExplosion(pos, scale = 1.0, silent = false) {
+  if (!silent) audio.playImpactExplosion(scale);
   if (field.ready) field.shock?.(pos.x, pos.z, scale);
   camShake = Math.min(0.45, camShake + 0.14 * scale);
   if (field.ready) { field.blast(pos, scale); return; } // 지도 전투: 맞은 면에서 뻗는 불길(battle/flames.js)

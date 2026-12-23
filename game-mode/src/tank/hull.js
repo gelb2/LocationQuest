@@ -518,7 +518,7 @@ function makeShtoraLensTex() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-function makeRedHaloTex() {
+export function makeRedHaloTex() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);

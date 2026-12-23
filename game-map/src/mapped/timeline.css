@@ -1,38 +1,30 @@
-/* 정본: [타임랩스](../../../design/LIGHTING-EFFECTS-CANON.md#타임랩스). 자리: 음악 플레이어(game-mode/src/ui/music-player.css), 지도 단추(style.css), 전투 조작(game-mode/style.css)과 겹치지 않는다. */
-#timeline{--t-ink:#eef2ee;--t-dim:#9aaba6;--t-line:#33434a;--t-accent:#fac84d;
-  position:absolute;left:84px;right:24px;bottom:max(24px,var(--safe-bottom));max-width:620px;height:48px;margin:0 auto;z-index:5;box-sizing:border-box;
-  display:flex;align-items:center;gap:10px;padding:0 12px 0 2px;border:1px solid rgba(238,242,238,.2);border-radius:2px;background:rgba(14,20,22,.9);
-  color:var(--t-ink);font-size:12px;line-height:1;text-align:left;user-select:none;-webkit-user-select:none;touch-action:none}
+/* 정본: [타임랩스](../../../design/LIGHTING-EFFECTS-CANON.md#타임랩스). 자리: 여기는 시계의 모양, 탐색은 explore.css, 전투는 battle/battle.css 에 있다. */
+#timeline{--t-ink:#eef2ee;--t-dim:#9aaba6;--t-line:#33434a;--t-accent:#fac84d;--t-face:rgba(14,20,22,.9);--t-edge:rgba(238,242,238,.2);
+  --dial:clamp(128px,16cqmin,160px);--crown:26px;
+  position:absolute;right:24px;bottom:max(24px,var(--safe-bottom));z-index:5;width:calc(var(--dial)*.76 + 60px);height:calc(var(--dial) + var(--crown));
+  color:var(--t-ink);font-size:12px;line-height:1;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:none}
 #timeline[hidden]{display:none}
-#timeline button{flex:none;display:grid;place-items:center;min-width:44px;min-height:44px;width:auto;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
-#timeline button:hover,#timeline[data-playing=true] .time-play{color:var(--t-accent)}
+#timeline button{position:absolute;display:grid;place-items:center;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 #timeline :focus-visible{outline:2px solid var(--t-accent);outline-offset:-2px}
-#timeline svg{width:13px;height:13px}
-#timeline .time-now{min-width:46px;align-content:center;justify-items:start;gap:5px;pointer-events:none}
-#timeline .time-now span{font-size:17px;font-variant-numeric:tabular-nums}
-#timeline .time-now small{font-size:10px;color:var(--t-dim)}
-#timeline .time-speed{min-width:56px;font-size:11px;color:var(--t-dim);white-space:nowrap}
-.time-line{position:relative;flex:1;min-width:0;height:100%;cursor:ew-resize;touch-action:none}
-.time-line i{position:absolute;top:18px;height:2px;pointer-events:none;background:var(--t-line)}
-.time-line i:first-child{left:0;right:0}
-.time-line i:nth-child(2){background:var(--t-accent)}
-.time-line b{position:absolute;top:14px;width:10px;height:10px;margin-left:-5px;background:var(--t-ink);outline:3px solid #0e1416;pointer-events:none}
-.time-line:focus-within b{background:var(--t-accent)}
-.time-line input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
-.time-hours{position:absolute;inset:30px 0 auto;pointer-events:none}
-.time-hours span{position:absolute;transform:translateX(-50%);font-size:9px;color:var(--t-dim);font-variant-numeric:tabular-nums}
-.time-hours span:first-child{transform:none}
-.time-hours span:last-child{transform:translateX(-100%)}
-
-/* 음악 플레이어가 펼쳐져 있으면 그 오른쪽에 놓는다. 자리가 좁으면 플레이어 위로 올린다. */
-.stage:has(.music-player:not([hidden]))>#timeline{left:393px}
-@container (768px <= width < 1120px){
-  .stage:has(.music-player:not([hidden]))>#timeline:not([data-battle]){left:24px;bottom:144px}
-}
-/* 휴대전화 지도: 조작 단추 줄 위, ♪ 단추 오른쪽. */
-@container (width < 768px){
-  #timeline:not([data-battle]),.stage:has(.music-player:not([hidden]))>#timeline:not([data-battle]){left:62px;right:10px;bottom:66px;gap:4px;padding-right:4px}
-  #timeline .time-hours span:nth-child(even){display:none}
-  .stage:has(>#timeline:not([hidden])) .stage-note{bottom:122px}
-  .tools:has(>#light[hidden]){grid-template-columns:repeat(2,48px) repeat(3,minmax(0,1fr))}
-}
+#timeline .time-dial{position:absolute;left:0;bottom:0;width:var(--dial);height:var(--dial);box-sizing:border-box;border:1px solid var(--t-edge);border-radius:50%;background:var(--t-face);cursor:grab;touch-action:none;pointer-events:auto}
+#timeline .time-dial:active{cursor:grabbing}
+#timeline .time-dial:focus-visible{outline-color:var(--t-ink)}
+.time-dial svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--t-dim);stroke-width:1.5}
+.time-dial .time-rim{stroke:var(--t-line);stroke-width:3}
+.time-dial .time-sun{stroke:var(--t-accent);stroke-width:3}
+.time-dial .time-hub{stroke:var(--t-line);stroke-width:1}
+/* 바늘은 가운데를 축으로 돌고, 숫자 둘레의 고리 밖에서만 보인다. */
+.time-dial i{position:absolute;left:50%;bottom:50%;transform-origin:50% 100%;pointer-events:none;background:linear-gradient(to top,transparent var(--from),var(--t-ink) var(--from))}
+.time-dial .time-hour{--from:67%;width:5px;margin-left:-2.5px;height:36.5%}
+.time-dial .time-minute{--from:59%;width:2px;margin-left:-1px;height:41.5%}
+#timeline[data-playing=true] .time-dial i{will-change:transform}
+.time-now{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:4px;pointer-events:none}
+.time-now span{font-size:17px;font-variant-numeric:tabular-nums}
+.time-now small{font-size:10px;color:var(--t-dim)}
+/* 위쪽 꼭지. 누르는 자리는 44px 이고 보이는 꼭지는 그 아래쪽이다. */
+#timeline .time-play{left:calc(var(--dial)/2 - 24px);top:-12px;width:48px;height:44px;min-width:0;z-index:1}
+#timeline .time-play::before{content:'';position:absolute;left:8px;right:8px;top:13px;height:24px;border:1px solid var(--t-edge);border-radius:4px;background:#0e1416}
+#timeline .time-play svg{position:relative;width:12px;height:12px;top:3px}
+#timeline .time-play:hover,#timeline[data-playing=true] .time-play,#timeline .time-speed:hover{color:var(--t-accent)}
+#timeline .time-speed{left:calc(var(--dial)*.76 + 16px);bottom:0;width:44px;height:44px;min-width:0;border:1px solid var(--t-edge);border-radius:50%;background:var(--t-face);font-size:10px;line-height:1.15;color:var(--t-dim);word-break:keep-all}
+#timeline .time-key{display:none}

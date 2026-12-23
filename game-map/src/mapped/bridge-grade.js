@@ -34,7 +34,7 @@ export function withBridges(data, { drop = [], level = {}, rise, ramps = [], ban
   data.mobility.bridges = settle(data.mobility.bridges);
   if (data.edge?.bridges) data.edge.bridges = settle(data.edge.bridges);
   if (rise) data.viaducts = { ...data.viaducts, strips: data.viaducts.strips.map((strip, index) => rise[index] ? { ...strip, p: strip.p.map((row, at) => row.with(4, row[4] + rise[index][at])) } : strip) };
-  if (piers && data.viaducts) data.viaducts = { ...data.viaducts, piers: data.viaducts.piers.map((row, index) => piers[index] ? [...piers[index], row[4]] : row) };
+  if (piers && data.viaducts) data.viaducts = { ...data.viaducts, piers: data.viaducts.piers.flatMap((row, index) => { const fix = piers[index]; if (fix === 0) return []; if (!fix) return [row]; const [x, z, top, turn, cap, single] = fix; return [[x, z, top, turn, row[4], cap, single]]; }) };
   data.ramps = ramps;
   data.dips = dips;
   data.banks = banks;

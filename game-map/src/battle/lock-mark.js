@@ -24,7 +24,7 @@ function placeArrow(out, subject, width, height, feeds) {
     for (const box of feeds) for (let edge = 0; edge < 4; edge++) {
       const atX = edge === 0 ? box.left - pad : edge === 1 ? box.right + pad : x;
       const atY = edge === 2 ? box.top - pad : edge === 3 ? box.bottom + pad : y;
-      // 오른쪽 창 아래의 시각 단추를 피하도록 창 옆을 먼저 쓴다.
+      // 오른쪽 창 아래의 시계를 피하도록 창 옆을 먼저 쓴다.
       const shift = edge < 2 ? Math.abs(atX - x) : width + Math.abs(atY - y);
       if (shift >= distance || atX < 12 || atX > width - 12 || atY < 12 || atY > height - 12) continue;
       if (covered(feeds, atX - pad, atY - pad, atX + pad, atY + pad)) continue;

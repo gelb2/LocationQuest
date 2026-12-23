@@ -99,6 +99,7 @@ test('예약이 매번 무효화되어도 끝 순번까지 살피고, 대기 해
 // 장면과 모형만 대신한다. 예약과 재검사, 무리 교체는 실제 도로 모듈로 확인한다.
 const stub = 'data:text/javascript,' + encodeURIComponent(`
   export const field = {}, late = {}, camera = {}, tankRoot = {position: {x: 0, y: 0, z: 0}};
+  export const foeOf = () => undefined, seesFoe = e => field.sees(e);
   export const FCS_SPECS = { main: { minRange: 14, maxRange: 148 } }, enemies = [], crushedWrecks = [], enemyGroup = {};
   export const fleet = Object.fromEntries(['heavy','light','air','jet'].map(id => [id,[{id,country:id}]]));
   export function addEnemyInstance({kind, spec, x, y, z}) {

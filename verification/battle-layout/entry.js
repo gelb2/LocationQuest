@@ -16,10 +16,14 @@ import { argosHud, mountArchive } from '@repo/game-map/src/battle/argos/hud.js';
 import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
 import { openBreach, strikes } from '@repo/game-map/src/battle/breach.js';
 import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
+import { WEAPON_CATALOG } from '@repo/game-mode/src/weapons/catalog.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
+import { mountDebrief } from '@repo/game-map/src/battle/debrief-panel.js';
 import { say, speak } from '@repo/game-map/src/battle/copy/index.js';
 import { argosCopy } from '@repo/game-map/src/battle/copy/argos.js';
 
+const pads = import.meta.glob('@repo/game-map/src/battle/touch-pad.js', { eager: true });
+const drawn = import.meta.glob('@repo/game-map/src/battle/icons.js', { eager: true });
 const panels = import.meta.glob('@repo/game-map/src/battle/panels.js', { eager: true });
 const $ = selector => document.querySelector(selector);
 const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -29,7 +33,7 @@ function longest(value, keep, found = []) {
   return found;
 }
 
-window.mount = async ({ safe, lang }) => {
+window.mount = async ({ safe, lang, mouse }) => {
   const [left, right, bottom] = safe;
   const root = document.documentElement;
   for (const [name, value] of Object.entries({ left, right, bottom, top: 0 })) root.style.setProperty('--safe-' + name, value + 'px');
@@ -37,8 +41,8 @@ window.mount = async ({ safe, lang }) => {
   const body = document.body;
   body.innerHTML = index.slice(index.indexOf('<body>') + 6, index.indexOf('<script'));
   body.dataset.explore = '';
-  body.dataset.input = 'touch';
-  body.dataset.device = Math.min(innerWidth, innerHeight) < 600 ? 'phone' : 'tablet';
+  body.dataset.input = mouse ? 'pointer' : 'touch';
+  body.dataset.device = mouse ? 'desktop' : Math.min(innerWidth, innerHeight) < 600 ? 'phone' : 'tablet';
   body.dataset.orient = 'landscape';
 
   // 탐색 지도에서 먼저 붙는 것들. main.js 와 같은 선택을 읽어 쓴다.
@@ -54,9 +58,10 @@ window.mount = async ({ safe, lang }) => {
   const pad = document.createElement('div');
   pad.id = 'touch-ui';
   pad.innerHTML = `<div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div><div id="fire-pad">${
-    ['main', 'pod', 'target', 'command'].map(key => template.match(new RegExp(`<button[^>]*data-touch="${key}"[^>]*>.*?</button>`))[0]
+    Object.values(pads)[0]?.touchPad ?? ['main', 'pod', 'target', 'command'].map(key => template.match(new RegExp(`<button[^>]*data-touch="${key}"[^>]*>.*?</button>`))[0]
       .replace(/\$\{[^}]*\}/, '<span id="battle-missiles">3</span>')).join('')}</div>`;
   body.append(pad);
+  Object.values(pads)[0]?.padState()([{ recoil: 0 }, { recoil: 0 }, { recoil: 0 }], 3);
   hud.show();
   $('#overlay').hidden = true;
   bar.setMode(true);
@@ -65,10 +70,21 @@ window.mount = async ({ safe, lang }) => {
   mountArchive({ state: { chapters: new Set([1]), reading: { chapter: 1, offset: 0 } }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
   const noop = () => {};
   mountCommand({ records: { confirm: noop }, driveLocked: () => false, lockDrive: noop, navigation: { stops: [{ name: '신림동' }] } },
-    { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, weaponTargetModes: {}, ROE_META: {} }, noop, noop,
-    { presets: [], set: noop, open: noop, plans: [{ id: 'a', label: '신림동' }], activePlan: 'a', follow: noop }, () => $('#battle-records').click());
+    { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, weaponTargetModes: Object.fromEntries(Object.values(WEAPON_CATALOG).map(({ id }, i) => [id, ['both', 'ground', 'air'][i % 3]])),
+      ROE_META: { both: { label: '양용' }, ground: { label: '지상' }, air: { label: '공중' } } }, noop, noop,
+    { presets: [], set: noop, open: noop, plans: [{ id: 'a', label: '신림동' }], activePlan: 'a', follow: noop }, () => $('#battle-records').click(), noop);
+  // 결산 판은 가장 긴 값(긴 길, 한 시간이 넘는 회차, 세 자리 전과, 전략 타격 네 줄)으로 띄운다.
+  const each = value => ({ escortDeploy: value, iffSpoof: value, cruiseSalvo: value, rodsFromGod: value });
+  const stats = { driven: 0, kills: {}, buildings: 0, breachUsed: each(0), breachKills: each(0) }, field = { clock: 0, stats };
+  const debrief = mountDebrief({ parent: $('#battle-hud'), field, halt: noop, armory: noop, resortie: noop,
+    navigation: { plans: [{ id: 'long', label: '긴 길' }], activePlan: 'long', returning: false, nextSortie: noop } });
+  debrief.start({ fresh: true });
+  const run = () => {
+    stats.driven = 73798; field.clock = 9180; stats.buildings = 412; stats.scrapEarned = 128640;
+    stats.kills = { heavy: 188, light: 204, air: 96, jet: 132 }; stats.breachUsed = each(12); stats.breachKills = each(148);
+  };
   // 네 단추가 모두 끼워진 화면을 잰다. 하나만 끼운 지금 화면은 그 부분이다.
-  const field = { stats: { breachUsed: {}, breachKills: {} } }, breach = openBreach({ field });
+  const breach = openBreach({ field });
   for (const { name } of strikes) breach.install(name, { run() {}, left: () => 0 });
   const strikeHud = mountBreach({ field, breach, camera: null, canvas: null });
   strikeHud.show(true);
@@ -76,7 +92,8 @@ window.mount = async ({ safe, lang }) => {
   strikeHud.draw();
   await speak(lang);
   $('#mode-switch').hidden = false;
-  $('#mode-switch').textContent = say('서울 탐색');
+  const picture = Object.values(drawn)[0]?.icon('explore') ?? '';
+  $('#mode-switch').innerHTML = `${picture}<span>${say('서울 탐색')}</span>`;
   $('#battle-map').innerHTML = '<button type="button"></button>';
   // 게임처럼 정사각 칸을 채운다.
   $('#battle-cam').append(Object.assign(document.createElement('div'), { textContent: ' ' }));
@@ -106,10 +123,13 @@ window.mount = async ({ safe, lang }) => {
     },
     async player() { $('.music-key').click(); await frame(); await frame(); },
     async list() { $('.music-title').click(); await frame(); },
-    async time() { $('#timeline .time-now').click(); await frame(); await frame(); },
+    // 데스크톱의 시계는 늘 펴 있다.
+    async time() { if (!mouse) ($('#timeline .time-key') ?? $('#timeline .time-now')).click(); await frame(); await frame(); },
     async command() { command.open(); await frame(); },
     async pause() { $('#battle-pause').click(); await frame(); },
     async records() { $('#battle-records').click(); await frame(); },
+    async arrival() { run(); window.dispatchEvent(new CustomEvent('lq:argos-loop', { detail: { count: 1 } })); await frame(); },
+    async abort() { run(); debrief.abort(); await frame(); },
   };
   await frame();
 };
@@ -133,24 +153,44 @@ window.rects = () => {
   document.querySelectorAll('#battle-breach button').forEach((button, i) => add('breach-' + (i + 1), button));
   add('breach-gauge', $('.breach-gauge'));
   add('stick', $('#stick-base'));
+  // 스틱은 보이는 원판보다 넓은 자리에서 손가락을 받는다. 시각 막대가 이 자리에 걸친 것을 원판만 재서 놓쳤다(2026-12-24).
+  add('stickZone', $('#stick-zone'));
   for (const key of ['main', 'pod', 'target', 'command']) add('fire-' + key, $(`[data-touch=${key}]`));
   add('musicKey', $('.music-key'));
   add('mode', $('#mode-switch'));
-  if ($('#timeline')?.hasAttribute('data-open')) add('timePanel', $('#timeline')); else add('timeKey', $('#timeline'));
+  if ($('#timeline')?.hasAttribute('data-open') || document.body.dataset.device === 'desktop') add('timePanel', $('#timeline')); else add('timeKey', $('#timeline'));
   add('player', $('.music-player'));
   add('bubble', $('#argos-talk'));
+  add('debrief', $('#battle-debrief'));
   if (shown($('#battle-command'))) {
     add('menu-title', $('.command-title'));
     for (const cell of document.querySelectorAll('.command-cell')) add('menu-' + cell.dataset.direction, cell);
     add('menu-sound', $('.command-sound'));
     add('menu-language', $('.command-language'));
+    add('menu-armory', $('.command-armory'));
   }
   // 눌러야 하는 것의 크기와 판 안의 넘침.
   const small = [], clipped = [];
-  for (const element of document.querySelectorAll('.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, #mode-switch, #argos-archive header :is(button, select)')) {
+  // 44px 은 손가락의 기준이다. 데스크톱에서는 시계의 단추만 잰다.
+  for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, .command-armory, #mode-switch, #battle-debrief button, #argos-archive header :is(button, select)')) {
     if (!shown(element)) continue;
     const box = element.getBoundingClientRect();
     if (box.width < 43.5 || box.height < 43.5) small.push(`${element.className || element.id || element.dataset.touch} ${Math.round(box.width)}×${Math.round(box.height)}`);
+  }
+  const panel = $('#battle-debrief[open]');
+  if (panel && panel.scrollHeight > panel.clientHeight + 1) clipped.push('결산 판 넘침 ' + (panel.scrollHeight - panel.clientHeight) + 'px');
+  for (const text of panel?.querySelectorAll('button, dd, dt, li > *, h2, p') ?? []) if (text.scrollWidth > text.clientWidth + 1 && getComputedStyle(text).display !== 'inline') clipped.push('결산 글 넘침 ' + text.textContent);
+  // 보이는 단추와 다이얼은 그 자리를 눌렀을 때 맨 위에 있어야 한다. 명령·멈춤·기록은 조작판을 덮고 연다.
+  if (!shown($('#battle-command')) && !shown($('#argos-archive')) && !$('#battle-debrief[data-modal]')) {
+    for (const element of document.querySelectorAll('.music-key, .music-player button:not(.music-list button), #timeline :is(button, .time-dial, .time-line), #battle-pause, #battle-records, #battle-map > button, #fire-pad button, #stick-base')) {
+      if (!shown(element) || (element.id !== 'stick-base' && getComputedStyle(element).pointerEvents === 'none')) continue;
+      const box = element.getBoundingClientRect(), owner = element.id === 'stick-base' ? element.parentNode : element, over = new Set();
+      for (const [x, y] of [[.5, .5], [.12, .5], [.88, .5], [.5, .12], [.5, .88]]) {
+        const hit = document.elementFromPoint(box.x + box.width * x, box.y + box.height * y);
+        if (hit && !owner.contains(hit) && !(owner.matches('.time-dial') && hit.closest('.time-play'))) over.add(hit.id || hit.className || hit.tagName);
+      }
+      if (over.size) clipped.push(`${element.id || element.className || element.dataset.touch} 위를 ${[...over].join('·')} 이(가) 덮음`);
+    }
   }
   for (const button of document.querySelectorAll('#battle-breach button')) {
     if (!shown(button)) continue;
@@ -167,8 +207,8 @@ window.rects = () => {
     if (dock.querySelector('input').getBoundingClientRect().width < 36) clipped.push('재생 위치 막대 좁음');
     if (!dock.querySelector('.music-list').hidden && dock.querySelector('.music-list').clientHeight < 80) clipped.push('곡 목록 두 줄 미만');
   }
-  const line = $('#timeline[data-open] .time-line');
-  if (shown(line) && line.getBoundingClientRect().width < 72) clipped.push('시각 막대 좁음');
+  const dial = $('#timeline[data-open] .time-dial');
+  if (shown(dial) && dial.getBoundingClientRect().width < 120) clipped.push('다이얼 작음');
   for (const [name, box] of Object.entries(out)) if (box.x < -.5 || box.y < -.5 || box.r > innerWidth + .5 || box.b > innerHeight + .5) clipped.push(name + ' 화면 밖');
   return { out, small, clipped };
 };

@@ -3,6 +3,7 @@
 import { Vector3 } from 'three';
 import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { strikes } from './breach.js';
+import { icon } from './icons.js';
 import { relabel } from './copy/index.js';
 import { ink } from './ink.js';
 
@@ -24,7 +25,7 @@ export function groundUnder(field, camera, x, y, out) {
 export function mountBreach({ field, breach, camera, canvas, hud = document.getElementById('battle-hud') }) {
   const scope = new AbortController(), { signal } = scope;
   const root = document.getElementById('battle-breach');
-  root.innerHTML = strikes.map(({ label }, i) => `<button type="button" hidden><kbd>${i + 1}</kbd><b data-say="${label}"></b><small></small></button>`).join('')
+  root.innerHTML = strikes.map(({ label, name }, i) => `<button type="button" data-say-label="${label}" hidden>${icon(name)}<kbd>${i + 1}</kbd><b data-say="${label}"></b><small></small></button>`).join('')
     + '<div class="breach-gauge" role="meter" aria-label="Breach" aria-valuemin="0" aria-valuemax="100"><i></i><span></span></div>';
   relabel(root);
   const buttons = [...root.querySelectorAll('button')], costs = buttons.map(button => button.querySelector('small'));
@@ -40,7 +41,7 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
 
   const typing = event => event.target.closest?.('input,textarea,select,[contenteditable]');
   const covered = () => hud.hidden || hud.hasAttribute('data-command') || field.readingArchive
-    || document.querySelector('#battle-navigation[open], #map-sound[open]');
+    || document.querySelector('#battle-navigation[open], #map-sound[open], #battle-debrief[data-modal]');
   addEventListener('keydown', event => {
     if (covered() || event.altKey || event.metaKey || event.ctrlKey || event.isComposing || typing(event)) return;
     if (event.code === 'Escape') {
@@ -124,7 +125,7 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
       let live = false;
       for (let i = 0; i < strikes.length; i++) {
         const built = breach.built(i), left = built ? Math.ceil(breach.left(i)) : 0, ready = breach.ready(i);
-        const state = !built ? 0 : left > 0 ? 3 : breach.aiming === i ? 4 : ready ? 2 : 1;
+        const state = !built ? 0 : breach.aiming === i ? 4 : ready ? 2 : left > 0 ? 3 : 1;
         live ||= state > 1;
         if (state !== shownState[i]) {
           shownState[i] = state;
@@ -135,8 +136,8 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
           button.setAttribute('aria-pressed', String(state === 4));
           button.setAttribute('aria-disabled', String(state === 1 || state === 3));
         }
-        const text = left > 0 ? `0:${left < 10 ? '0' : ''}${left}` : strikes[i].cost + '%';
-        if (left < 60 && text !== shownText[i]) costs[i].textContent = shownText[i] = text;
+        const text = left >= 60 ? '1:00' : left > 0 ? `0:${left < 10 ? '0' : ''}${left}` : strikes[i].cost + '%';
+        if (text !== shownText[i]) costs[i].textContent = shownText[i] = text;
       }
       if (live !== any) root.toggleAttribute('data-live', any = live);
       if (breach.aiming >= 0) ring();

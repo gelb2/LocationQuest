@@ -64,7 +64,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   }
   const follow = plan => set(plan.stops, plan.id);
   const address = destinationQuery(query.get('to'), frame, contains, name);
-  let active = false, start = () => {}, checkpoint, resume;
+  let active = false, start = () => {}, checkpoint, resume, nextSortie;
   if (argos) {
     const emit = (type, detail) => {
       if (!controller.signal.aborted) window.dispatchEvent(new CustomEvent('lq:argos-' + type, { detail }));
@@ -104,6 +104,15 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       return departure.begin();
     }
     const laps = argosLaps(run, argos.final, returnToEuljiro, emit, () => activePlan, canFinish);
+    // 결산 판의 재출격. 복귀를 건너뛰고 다음 회차를 을지로3가에서 연다. 시작 자리는 지금 자리에서 을지로3가로 가는 길의 끝이다.
+    nextSortie = () => new Promise(done => nav.preview([startPlace], lines => {
+      const end = lines[0]?.at(-1);
+      if (!end) return done(undefined);
+      const plan = nextRound ?? autoPlan(argos.plans, run.progress), [x, z] = nav.grid;
+      const stops = withFinal(plan.stops, argos.final), next = stops[1].at;
+      done({ fresh: false, automatic: false, plan: plan.id, origin: { id: euljiro, name: startPlace.name, at: [end[0] - x, end[1] - z] },
+        stops: packStops(stops, nav.grid), names: stops.map(stop => stop.name), yaw: Math.atan2(next[0] - end[0], next[1] - end[1]) });
+    }));
     checkpoint = () => ({
       deployment, plan: activePlan, returning: departure.returning, completed,
       nextRound: nextRound && { id: nextRound.id, stops: packStops(nextRound.stops, nav.grid) },
@@ -126,6 +135,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       if (!plan) return laps.arrived(stop);
       nextRound = undefined;
       activePlan = plan.id;
+      emit('departed', {});
       selectedStops = plan.stops;
       const next = plan.stops.slice(1);
       remember(next, stop);
@@ -190,6 +200,8 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     async prepare() { await prepare(); mini.draw(0); },
     get plans() { return argos?.plans; },
     get activePlan() { return activePlan; },
+    get returning() { return departure?.returning ?? false; },
+    nextSortie: () => nextSortie?.(),
     follow, open: () => mini.button.click(),
     close() { active = false; large.close(); },
     checkpoint,

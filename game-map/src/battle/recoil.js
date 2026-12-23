@@ -8,10 +8,12 @@ export const guns = [
   { name: '가운데', shake: .25, rock: .044, side: .03, up: .30, hz: 7.8, lasts: .38, roll: .012 },
   { name: '왼쪽', shake: .23, rock: .040, side: .23, up: .18, hz: 10.3, lasts: .27, roll: .095 },
 ];
+// 신의 지팡이가 떨어졌을 때의 진동.
+const quake = { side: .3, up: .62, hz: 5.2, lasts: .5 };
 export const most = { shake: .6, rock: .11 };
 
 export function wireRecoil() {
-  const kicks = guns.map(gun => ({ gun, age: Infinity })), out = { side: 0, up: 0 };
+  const kicks = [...guns, quake].map(gun => ({ gun, age: Infinity })), out = { side: 0, up: 0 };
   field.fireShake = i => {
     const gun = guns[i];
     late.hullRock = Math.min(most.rock, late.hullRock + gun.rock);
@@ -19,6 +21,7 @@ export function wireRecoil() {
     late.steeringPolicy.rollVel += gun.roll;
     kicks[i].age = 0;
   };
+  field.quake = () => { kicks[guns.length].age = 0; };
   /** 이번 걸음에 화면이 밀리는 양. 먼저 세게 밀렸다가 떨며 돌아온다. */
   field.kick = dt => {
     out.side = out.up = 0;

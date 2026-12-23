@@ -18,7 +18,7 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
   // 양옆이 좁으면 로그와 지도 아래로 내려간다.
   if (right - left < width) { top = Math.max(top, Math.max(log.bottom, feeds.bottom) + air); left = margin; right = screenWidth - margin; }
   let at = Math.max(left, Math.min(right - width, x - width / 2));
-  // 편 음악 플레이어·시각 판에 가리면 그 위로, 위가 좁으면 그 왼쪽으로 비킨다.
+  // 편 음악 플레이어·시계에 가리면 그 위로, 위가 좁으면 그 왼쪽으로 비킨다. 위로 갈 때 왼쪽 로그에 걸리면 로그 오른쪽으로 옮긴다.
   const { panel, breach } = blocks;
   // 타격 단추 옆으로 비킨다. 단추가 화면 왼쪽에 있으면 오른쪽으로, 오른쪽에 있으면 왼쪽으로 간다.
   if (breach?.bottom && top < breach.bottom && top + height > breach.top && at < breach.right && at + width > breach.left) {
@@ -31,7 +31,8 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
   if (panel?.bottom && top < panel.bottom && top + height > panel.top && at < panel.right && at + width > panel.left) {
     const above = panel.top - height - air, beside = panel.left - air - width;
     const under = ticker.bottom && at + width > ticker.left && at < ticker.right ? ticker.bottom + air : margin;
-    if (above >= under && (above >= log.bottom || at >= log.right) && (above >= feeds.bottom || at + width <= feeds.left)) top = above;
+    const aside = above < log.bottom ? Math.max(at, log.right + air) : at;
+    if (above >= under && (above >= feeds.bottom || aside + width <= feeds.left)) { top = above; at = aside; }
     else if (beside >= (top < log.bottom ? log.right + air : margin)) at = beside;
   }
   out.left = Math.round(at);
@@ -117,7 +118,7 @@ export function talkBubble() {
     width = root.offsetWidth; height = root.offsetHeight;
     wide = screenWidth(); tall = screenHeight();
   }
-  // 플레이어와 시각 판은 전투보다 늦게 붙을 수 있어 잴 때마다 찾는다. 휴대전화 전투에서는 둘 가운데 하나만 편다.
+  // 플레이어와 시계는 전투보다 늦게 붙을 수 있어 잴 때마다 찾는다. 휴대전화 전투에서는 둘 가운데 하나만 편다.
   let player, bar;
   function measurePanel() {
     if (!player && (player = document.querySelector('.music-player'))) observer.observe(player);
