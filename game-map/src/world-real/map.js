@@ -27,7 +27,7 @@ import { tileFrame } from '../mapped/tile-index.js';
 import { letLostGo, sceneLifetime, shortPasses, useFirstVertex } from '../webgl-resources.js';
 import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
-import { touchRatio } from '../battle/pace.js';
+import { drawRatio } from './draw-ratio.js';
 import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
@@ -37,8 +37,6 @@ import { flightLight } from './flight-light.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
 import { boxOf, pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
-// Phones report three device pixels per CSS pixel. Two keep text and edges sharp; touch devices stay within their pixel budget (touchRatio).
-const startRatio = 2;
 // Building the surroundings takes what the picture leaves of a 60 Hz frame (16.7 ms), short of a margin for the browser's own work.
 // A late frame widens the margin; a run of frames on time narrows it, so each device finds what it can spare.
 // At least 9 ms of every frame is left to the browser: its garbage collector keeps up with what building throws away.
@@ -71,7 +69,7 @@ const gatherLights = (renderer, world, camera) => { renderer.compile(nothing, ca
 const named = time => typeof time === 'object' ? dayTimeOf(time) : time;
 
 export async function makeMappedWorld(stage, data, select, signal, time, ring, tiles) {
-  // Width only shapes the framing. Every screen starts with the same detail; the frame budget lowers it by measurement.
+  // Width only shapes the framing. The device decides the drawing resolution once (draw-ratio.js), and nothing changes it while the map is open.
   const narrow = stage.clientWidth < 660;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const view = new URLSearchParams(location.search);
@@ -103,8 +101,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       });
     }
     if (tiles?.battle || tiles?.flyover && tiles.battleReady) prepareBattleModels()?.catch(() => {});
-    const ownRatio = Math.min(window.devicePixelRatio || 1, startRatio);
-    renderer.setPixelRatio(matchMedia('(pointer: coarse)').matches ? touchRatio(ownRatio, ...pictureOf(screenWidth(), screenHeight())) : ownRatio);
+    renderer.setPixelRatio(drawRatio(...pictureOf(screenWidth(), screenHeight())));
     renderer.toneMapping = THREE.CustomToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -203,18 +200,17 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       (battle ?? prepared)?.resize(width, height);
       renderer.getSize(renderSize);
       const [across, up] = pictureOf(width, height);
-      if (across !== renderSize.x || up !== renderSize.y) renderer.setSize(across, up, false);
+      if (across !== renderSize.x || up !== renderSize.y) {
+        renderer.setPixelRatio(drawRatio(across, up));
+        renderer.setSize(across, up, false);
+      }
       world.film.resize(Boolean(battle));
     }
-    const sharp = renderer.getPixelRatio();
-    let battle, prepared, budget, nextRatio, modeSize, explored = false;
-    const battleResize = ratio => { nextRatio = ratio; };
-    function applyRatio() {
-      if (nextRatio === undefined && !modeSize) return;
-      const changed = nextRatio !== undefined && nextRatio !== renderer.getPixelRatio();
-      if (changed) renderer.setPixelRatio(nextRatio);
-      if (changed || modeSize) resize();
-      nextRatio = modeSize = undefined;
+    let battle, prepared, modeSize, explored = false;
+    function applySize() {
+      if (!modeSize) return;
+      modeSize = undefined;
+      resize();
     }
     const loadingQueue = preparationQueue(10), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
     let startingBattle = Boolean(tiles?.battle);
@@ -232,8 +228,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       lifetime.defer(() => session.destroy());
       if (tiles.operation) prepared.deploy(tiles.operation);
       cameras.release();
-      budget = battle.pace(sharp, battleResize);
-      applyRatio();
     }
     cameras.reset();
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
@@ -431,21 +425,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     lifetime.defer(() => observer.disconnect());
     observer.observe(stage);
 
-    // Keep the initial drawing buffer in the two Seoul districts even under sustained load.
-    let exploreRatio = sharp;
-    const fixed = tiles?.city?.id === 'seoul';
-    const passes = {
-      resize(ratio) {
-        exploreRatio = ratio;
-        renderer.setPixelRatio(ratio);
-        resize();
-        dirty = true;
-      },
-      steps: ['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); dirty = true; }),
-    };
-    // 전투는 어느 도시에서나 60프레임을 먼저 지킨다(battle/pace.js).
-    const exploreBudget = frameBudget(sharp, passes, fixed ? { least: sharp } : undefined);
-    budget ??= exploreBudget;
+    // 탐색에서 느려지면 효과만 차례로 낮춘다. 해상도는 그대로다.
+    const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); dirty = true; }));
     let margin = growMargin.start, onTime = 0, previous, waited = 0, warmWait = 0;
     let operationPreview, lockedFlight, nearbyFlight, nearbyFlightTile, nextFlightPrep = 0, battleLoading, veiledAt;
     function drawFlight(now) {
@@ -536,7 +517,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (retry) stage.dispatchEvent(new CustomEvent('lq:frame-stalled', { detail: { retry, error } }));
     }));
     function draw(now) {
-      applyRatio();
+      applySize();
       explored ||= !battle;
       const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
       const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, battle?.view);
@@ -558,7 +539,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (!battle) markers.draw(camera, active, near);
       measure?.after(now);
       dirty = reflectionUpdated;
-      if (!world.board && last && !reduced) budget.frame(now - last);
+      if (!battle && !world.board && last && !reduced) budget.frame(now - last);
       last = now;
     }
     /** The sun that the edge of a building uncovers or hides changes the opening of the lens over a third of a second, and is looked up four times a second. */
@@ -985,7 +966,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           close = undefined;
           battle.activate();
           gatherLights(renderer, world, battle.camera);
-          budget = battle.pace(sharp, battleResize);
         } else {
           const { eye, target } = returnView();
           battle.dispose();
@@ -993,8 +973,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           cameras.adopt(eye, target);
           cameras.camera.layers.enable(unitLayer);
           gatherLights(renderer, world, cameras.camera);
-          budget = exploreBudget;
-          nextRatio = exploreRatio;
         }
         dirty = true;
         relight();

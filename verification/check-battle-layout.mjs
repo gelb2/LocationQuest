@@ -27,7 +27,8 @@ rmSync(out, { recursive: true });
 // [너비, 높이, [왼쪽, 오른쪽, 아래 안전 영역]]
 const sizes = [
   [912, 420, [68, 68, 20]], [912, 420, [0, 0, 0]], [844, 390, [59, 59, 20]], [844, 390, [0, 0, 0]], [740, 360, [0, 0, 0]], [740, 360, [59, 59, 20]],
-  [667, 375, [0, 0, 0]], [915, 412, [68, 68, 20]], [915, 412, [0, 0, 0]], [1180, 820, [0, 0, 20]], [1366, 1024, [0, 0, 20]],
+  [667, 375, [0, 0, 0]], [912, 310, [68, 68, 20]], [912, 310, [0, 0, 0]], [755, 297, [0, 0, 0]],
+  [915, 412, [68, 68, 20]], [915, 412, [0, 0, 0]], [1180, 820, [0, 0, 20]], [1366, 1024, [0, 0, 20]],
 ];
 const states = {
   '재생기 닫힘': ['ticker', 'log', 'bubble'],
@@ -46,7 +47,7 @@ function overlaps({ out: boxes }, state, phone) {
   for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
     const a = names[i], b = names[j], p = boxes[a], q = boxes[b];
     // 무전과 말풍선이 모두 길어 판 위에 자리가 남지 않으면 판이 말풍선 아래쪽을 덮는다.
-    if (a === 'player' && b === 'bubble' && (boxes.ticker?.b ?? 0) + q.h + 20 > p.y) continue;
+    if ((a === 'player' || a === 'timePanel') && b === 'bubble' && (boxes.ticker?.b ?? 0) + q.h + 20 > p.y) continue;
     // 말풍선은 잠깐 뜨고 조작 단추 위를 지난다. 글과 판만 본다.
     if ((a === 'bubble' || b === 'bubble') && !['ticker', 'log', 'map', 'cam', 'player', 'timePanel'].includes(a === 'bubble' ? b : a)) continue;
     // 명령·멈춤 메뉴는 어둡게 깐 조작판 위에 뜬다. 메뉴끼리, 그리고 읽고 누르는 것과 본다.
@@ -83,7 +84,7 @@ try {
     checked++;
     const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
     if (found.length) failures.push([label, found]);
-    if (values.shots && lang === 'ko' && safe[2] === 20) {
+    if (values.shots && lang === 'ko' && (safe[2] === 20 || height < 340)) {
       mkdirSync(values.shots, { recursive: true });
       await page.screenshot({ path: join(values.shots, `${width}x${height}-${state.replaceAll(' ', '-')}.png`) });
     }

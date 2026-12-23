@@ -235,22 +235,22 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 - **Symptom:** Battle runs at 16fps on an iPad Air M2 and the resolution does not drop further.
 - **Cause:** The iPad started at 2388×1582 (3.78 million pixels) with 55ms frames, against 29ms at 1194×791. The controller counted only a 20% fall in late frames as progress, so a device where every frame is late stopped after one step. It also compared against a stale record after a recovery and gave up.
-- **Fix:** Keep lowering while average frame time falls by 5% or more ([`78a32e721`](https://github.com/gelb2/LocationQuest/commit/78a32e721)). Phones start at 900 thousand pixels and tablets at 1.44 million, and lower again when heat raises average time by over 20% ([`b88c92936`](https://github.com/gelb2/LocationQuest/commit/b88c92936), [pixel cap](../game-map/src/battle/pace.js)).
-- **Check again:** `node --test game-map/src/battle-pace.test.js`.
+- **Fix:** Keep lowering while average frame time falls by 5% or more ([`78a32e721`](https://github.com/gelb2/LocationQuest/commit/78a32e721)). Phones start at 900 thousand pixels and tablets at 1.44 million, and lower again when heat raises average time by over 20% ([`b88c92936`](https://github.com/gelb2/LocationQuest/commit/b88c92936)).
+- **Check again:** `node --test game-map/src/draw-ratio.test.js`.
 
 ### A phone opening for the first time lowers resolution too slowly
 
 - **Symptom:** A Galaxy opening for the first time runs 33 to 35fps and takes 30 seconds to reach 60.
 - **Cause:** Touch devices followed the desktop pace: 10% at a time at least 8 seconds apart, with larger steps only above a 30ms average.
-- **Fix:** Above a 20ms average, touch devices lower by the shortfall (0.75 to 0.9x) and look again after 4 seconds (e33f255af, [pixel cap](../game-map/src/battle/pace.js)).
-- **Check again:** `node --test game-map/src/battle-pace.test.js`. When comparing builds on a device, match the [stored ratio](#comparing-two-builds-at-different-temperatures-and-resolution-ratios).
+- **Fix:** Above a 20ms average, touch devices lower by the shortfall (0.75 to 0.9x) and look again after 4 seconds (e33f255af).
+- **Check again:** `node --test game-map/src/draw-ratio.test.js`. When comparing builds on a device, match the [stored ratio](#comparing-two-builds-at-different-temperatures-and-resolution-ratios).
 
 ### A Galaxy gets blurry without getting faster
 
 - **Symptom:** As a battle goes on the Galaxy picture blurs while the frame rate stays the same.
 - **Cause:** Switching the pixel ratio between 1x, 1.5x and 2x in one battle, the Galaxy (755×297 landscape) ran 26 to 57, 33 to 49 and 29 to 59fps, unrelated to the ratio: the processor was the limit. Resolution control looked only at late frames and lowered to 1x. An iPhone in the same test ran 33 to 45, 23 to 27 and 15 to 18fps, so pixels set its speed.
-- **Fix:** On touch devices, if average frame time does not fall by 35% of the share of pixels removed, go back to the previous ratio and stop (5d672f01f, `perf/phone-pace-1223`, not merged yet, [pixel cap](../game-map/src/battle/pace.js)).
-- **Check again:** `node --test game-map/src/battle-pace.test.js`. On a device, first measure three ratios on one scene and see whether fps follows them.
+- **Fix:** On touch devices, if average frame time does not fall by 35% of the share of pixels removed, go back to the previous ratio and stop (5d672f01f, `perf/phone-pace-1223`, not merged yet).
+- **Check again:** `node --test game-map/src/draw-ratio.test.js`. On a device, first measure three ratios on one scene and see whether fps follows them.
 
 ### iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds (in progress)
 
