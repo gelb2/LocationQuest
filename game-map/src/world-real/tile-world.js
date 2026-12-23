@@ -64,7 +64,7 @@ import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
 import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
-import { assembleBusStops, bandOf, busStopModels, stopSubjects } from './bus-stops.js';
+import { bandOf, busStopModels, busStopSteps, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
@@ -824,7 +824,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const near = { ...shared, seoulBoards, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
         yield;
         // 전투 중에 조각이 들어오므로 제작기 하나마다 프레임을 넘긴다.
-        assembleBusStops(group, stops, roadAt, near);
+        yield* busStopSteps(group, stops, roadAt, near);
         yield;
         assembleCivicFronts(group, fronts, roadAt, { ...near, time });
         yield;
@@ -1136,9 +1136,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.arriving = (tile.arriving ?? 0) + 1;
     arriving.push({ tile, ...part });
   }
-  /** 두 가림 그림은 한 장씩, 큰 평면도는 띠로 나눠 올린다. 평면도가 마지막이다. */
+  /** 작은 가림 그림은 한 장씩, 고운 가림 그림과 평면도는 띠로 나눠 올린다. 평면도가 마지막이다. */
   function sendPlan(tile, { texture, paved, plan }, sent) {
-    for (const mask of [texture, paved]) enqueue(tile, { texture: mask, bytes: textureBytes(mask) });
+    for (const mask of [texture, paved]) {
+      if (textureBytes(mask) > uploadShare) sheets.picture(mask, part => enqueue(tile, part));
+      else enqueue(tile, { texture: mask, bytes: textureBytes(mask) });
+    }
     sheets.picture(plan, part => enqueue(tile, part), sent);
   }
   const surfaceBuffers = !board && surfaceUploader(renderer, () => film.warmTarget());
@@ -1435,7 +1438,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (mesh.isInstancedMesh) {
           // 전투 직전에 만든 묶음은 첫 화면을 갱신할 때까지 표시 수가 0이다.
           const reserved = preparedDetails.has(mesh) && geometry.attributes.position && geometry.attributes.lodDither?.count && mesh.instanceMatrix.count;
-          mesh.count = reserved ? 1 : Math.min(1, instances);
+          mesh.count = reserved || mesh.userData.reserved ? 1 : Math.min(1, instances);
         }
         else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = Math.min(1, instances);
         if (mesh.castShadow && flightLamp.shadow.camera.layers.test(mesh.layers)) {

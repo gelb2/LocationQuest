@@ -1,10 +1,10 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-import { CanvasTexture, DataTexture, RGBAFormat, Vector2 } from 'three';
+import { CanvasTexture, DataTexture, RedFormat, RGBAFormat, RGFormat, Vector2 } from 'three';
 import { paper } from './picture-size.js';
 
 const stripBytes = 2e6, smallest = 1e6, nothing = { data: null, width: 1, height: 1 };
 
-/** 조각마다 따로 그리는 큰 그림(지면 평면도, 정류장 이름판, 도로 글씨)을 가로 띠로 나눠 GPU 에 올린다.
+/** 조각마다 따로 그리는 큰 그림(지면 평면도와 그 가림 그림, 정류장 이름판, 도로 글씨)을 가로 띠로 나눠 GPU 에 올린다.
  * 한 장을 통째로 올리면 그 프레임이 수십 ms 멈춘다. 캔버스에 그린 글씨는 픽셀을 바로 꺼내 올린다.
  * Safari 는 캔버스를 다른 캔버스로 거쳐 올리면 띠 하나에 40ms 까지 멈춘다. 작업 스레드가 보낸 그림만 캔버스 하나를 돌려 쓰며 옮긴다. */
 export function sheetUploader(renderer) {
@@ -26,11 +26,12 @@ export function sheetUploader(renderer) {
     return found;
   }
 
-  const texelBytes = map => map.isDataTexture ? map.image.data.length / (map.image.width * map.image.height) : 4;
+  // 풀에서 빌린 배열은 그림보다 길 때가 있어 길이로 세지 않는다.
+  const texelBytes = map => map.isDataTexture ? { [RedFormat]: 1, [RGFormat]: 2 }[map.format] ?? 4 : 4;
 
   function send(map, image, height, y, rows) {
     // 조각이 떠났거나 다른 조각의 그림으로 바뀌었다.
-    if (map.image !== image || !image.width) return;
+    if (map.image !== image || !image.width || image.data === null) return;
     const { width } = image, { generateMipmaps, onUpdate } = map;
     // 픽셀을 꺼내 올리는 것은 RGBA 8비트 자리뿐이다. 2바이트 자리(RGB565)는 그림째 올려 브라우저가 바꾸게 한다.
     const taken = image.getContext && map.format === RGBAFormat;
@@ -60,7 +61,8 @@ export function sheetUploader(renderer) {
     finally { map.generateMipmaps = generateMipmaps; pixels.image = nothing; }
     // 원본은 GPU 가 다 받은 뒤 놓는다.
     if (!last) return;
-    if (bytes) image.data = null;
+    // 바이트 그림에 걸어 둔 정리(풀에 돌려주기)가 있으면 부르고, 없으면 바이트를 놓는다.
+    if (bytes) { if (map.onUpdate) map.onUpdate(map); else image.data = null; }
     else if (image.close) image.close();
     else image.width = image.height = 0;
   }

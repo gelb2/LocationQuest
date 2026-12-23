@@ -356,6 +356,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     },
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {
+      field.rehearseCut(tankRoot.position.x, tankRoot.position.z);
       batches.finishPreparation();
       for (const root of [...samples.children]) root.removeFromParent();
       samples.removeFromParent();

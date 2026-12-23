@@ -491,8 +491,17 @@ export function wireRuins(renderer, world) {
     const at = field.separate.indexOf(b);
     if (at >= 0) field.separate.splice(at, 1);
   }
+  /** 건물을 처음 떼어 낼 때는 자르는 코드가 처음 돌아 다음부터의 네 배가 걸린다. 로딩에서 가까운 한 채를 떼었다가 그대로 되돌린다. */
+  function rehearseCut(x, z) {
+    const b = field.near(x, z, 80, around).find(b => !b.isDeck && !b.lasting && b.state === 'intact' && !b.group && b.tile.state === 'built' && !modelled(b));
+    if (!b) return;
+    separate(b);
+    while (b.tears.length) b.tears.shift()();
+    retireFrame(b.frame);
+    cutAt = -1;
+  }
   Object.assign(field, {
-    separate: [], rubble, setLean,
+    separate: [], rubble, setLean, rehearseCut,
     /** 건물 축의 점. 배열 하나를 계속 쓰므로 받은 곳에서 바로 읽는다. */
     turned: (b, u, v) => { const cos = Math.cos(b.yaw), sin = Math.sin(b.yaw); turnedAt[0] = b.x + u * cos + v * sin; turnedAt[1] = b.z - u * sin + v * cos; return turnedAt; },
     // 기관포 몇 발로는 떼어 내지 않는다. 체력의 8% 가 깎일 때 층 묶음으로 바꾼다.

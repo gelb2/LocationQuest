@@ -238,3 +238,11 @@ body[data-battle][data-device=phone] .talk-title u { width: 5px; height: 5px; }
 #argos-archive .argos-preface[hidden] { display: none; }
 @media (width <= 520px) { #argos-archive .argos-sections { justify-content: space-between; gap: 0 8px; } }
 @media (height <= 460px) { #argos-archive .argos-preface { font-size: 11px; line-height: 1.4; } }
+
+/* 글꼴을 미리 불러오는 그림. 그려지되 보이지 않는다. */
+#argos-glyphs { position: fixed; left: 0; bottom: 0; width: 100%; overflow: hidden; opacity: .01; pointer-events: none; contain: strict; height: 40px; }
+#argos-glyphs p { margin: 0; overflow-wrap: anywhere; }
+#argos-glyphs .log { font: 500 12px/21px ui-monospace, SFMono-Regular, Consolas, monospace; }
+#argos-glyphs .ticker { font: 650 14px/1.35 system-ui, sans-serif; }
+#argos-glyphs .talk { font: 700 17px/1.45 ui-rounded, 'SF Pro Rounded', 'Apple SD Gothic Neo', system-ui, sans-serif; }
+#argos-glyphs .title { font: 600 10.5px/1.5 ui-monospace, SFMono-Regular, monospace; }
