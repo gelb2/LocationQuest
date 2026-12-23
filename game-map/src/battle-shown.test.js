@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { updateShown } from './battle/shown.js';
+import { flatWhileDrawing, updateShown } from './battle/shown.js';
 
 function pool() {
   const group = new THREE.Group(), unit = new THREE.Group(), still = new THREE.Mesh();
@@ -28,4 +28,35 @@ test('보이는 물체의 행렬은 three.js 와 같다', () => {
   const a = pool(), b = pool(); delete b.group.updateMatrixWorld;
   for (const { group, unit } of [a, b]) { group.rotation.y = .4; unit.position.set(1, 2, 3); unit.scale.setScalar(2); group.updateMatrixWorld(); }
   assert.deepEqual(a.still.matrixWorld.elements, b.still.matrixWorld.elements);
+});
+
+test('그리는 동안만 보이는 물체의 납작한 목록이 된다', () => {
+  const root = new THREE.Group(), drawn = flatWhileDrawing(root);
+  const near = new THREE.Group(), far = new THREE.Group(), body = new THREE.Mesh(), wheel = new THREE.Mesh(), hidden = new THREE.Mesh(), light = new THREE.PointLight();
+  body.add(wheel); near.add(body, hidden, light); far.add(new THREE.Mesh()); far.visible = false; hidden.visible = false;
+  root.add(near, far);
+  near.position.x = 3;
+  drawn.begin();
+  assert.deepEqual([...root.children], [body, light]);
+  assert.equal(wheel.matrixWorld.elements[12], 3);
+  drawn.end();
+  assert.deepEqual([...root.children], [near, far]);
+  near.visible = false; far.visible = true;
+  drawn.begin(); assert.deepEqual([...root.children], [far.children[0]]); drawn.end();
+  root.visible = false;
+  drawn.begin(); assert.equal(root.children.length, 0); drawn.end();
+  root.add(new THREE.Mesh()); assert.equal(root.children.length, 3);
+});
+
+test('납작한 목록으로 고른 그릴 물체가 나무 전체를 훑은 것과 같다', () => {
+  const root = new THREE.Group(), drawn = flatWhileDrawing(root);
+  for (let i = 0; i < 40; i++) {
+    const unit = new THREE.Group(), pivot = new THREE.Group();
+    unit.visible = i % 3 > 0; pivot.visible = i % 5 > 0;
+    const a = new THREE.Mesh(), b = new THREE.Mesh(); a.add(new THREE.Mesh()); b.visible = i % 2 > 0;
+    a.layers.set(i % 4); pivot.add(a, b); unit.add(pivot, new THREE.Mesh()); root.add(unit);
+  }
+  const seen = () => { const list = []; root.traverseVisible(object => { if (object.isMesh) list.push(object.id); }); return list; };
+  const all = seen(); drawn.begin(); const flat = seen(); drawn.end();
+  assert.deepEqual(flat, all);
 });

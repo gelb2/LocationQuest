@@ -159,6 +159,8 @@
 
 숨긴 물체의 `matrixWorld`를 읽는 코드는 먼저 `updateWorldMatrix(true, false)`를 부른다.
 
+한 장을 그리는 동안에는 전투 무리의 자식이 보이는 메시·빛·점만 담은 납작한 목록이 된다. three.js는 본화면과 그림자 패스에서 숨긴 유닛과 빈 무리를 훑지 않는다. 목록은 그리기 직전에 한 번 만들고, 그리는 동안에는 전투 물체의 `visible`과 부모를 바꾸지 않는다.
+
 ## 그림자
 
 햇빛 그림자는 방향광 하나의 깊이 지도 한 장이다. [광원](../game-map/src/world-real/lighting.js) · [그림자 거르기](../game-map/src/world-real/shadow-filter.js) · [나눠 그리기](../game-map/src/world-real/shadow-steps.js)

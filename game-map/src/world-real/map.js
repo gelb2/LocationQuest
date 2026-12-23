@@ -532,8 +532,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       ads?.update(now, camera, world.film.picture.depthTexture, reduced);
       const trace = battle?.trace, filmAt = trace && performance.now();
       trace?.beginGpu();
+      battle?.drawn.begin();
       try { world.film.render(world.scene, camera, now * .001, target); }
-      finally { trace?.endGpu(); trace?.cost('film', filmAt); }
+      finally { battle?.drawn.end(); trace?.endGpu(); trace?.cost('film', filmAt); }
       const gunAt = trace && performance.now();
       battle?.picture();
       trace?.cost('gunCamera', gunAt);
