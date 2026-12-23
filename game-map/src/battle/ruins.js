@@ -500,6 +500,31 @@ export function wireRuins(renderer, world) {
     retireFrame(b.frame);
     cutAt = -1;
   }
+  // 아직 떼어 내지 않은 채 무너지는 건물은 떼어 내는 프레임과 무너지는 프레임을 가른다. 차례를 기다리는 자리.
+  const felled = [], spare = Array.from({ length: 32 }, () => ({ b: null, hit: new THREE.Vector3(), aimed: false, at: -1 }));
+  function topple(b, hit) {
+    fall(b);
+    field.crash(b, hit);
+    field.onCollapse(b);
+  }
+  function release(index) {
+    const entry = felled[index];
+    for (let i = index + 1; i < felled.length; i++) felled[i - 1] = felled[i];
+    felled.pop();
+    spare.push(entry);
+    topple(entry.b, entry.aimed ? entry.hit : undefined);
+  }
+  /** 한 프레임에 한 채를 무너뜨리고, 다음 한 채를 떼어 낸다. */
+  function advanceFelled() {
+    for (let i = 0; i < felled.length; i++) if (felled[i].b.group && felled[i].at !== field.clock) { release(i); break; }
+    if (cutAt === field.clock) return;
+    for (let i = 0; i < felled.length; i++) if (!felled[i].b.group) { separate(felled[i].b); felled[i].at = field.clock; break; }
+  }
+  /** 맞은 프레임의 먼지. 무너짐이 다음 프레임에 시작해도 맞은 것이 바로 보인다. */
+  function burst(b, hit) {
+    const x = hit?.x ?? b.x, y = hit?.y ?? b.baseY + Math.min(4, b.h / 2), z = hit?.z ?? b.z;
+    for (let i = 0; i < 6; i++) field.puff(x, y, z, Math.cos(i * 1.047) * 9, 2 + i % 3 * 2, Math.sin(i * 1.047) * 9, 1.6, 8, 2.2, .55, .55);
+  }
   Object.assign(field, {
     separate: [], rubble, setLean, rehearseCut,
     /** 건물 축의 점. 배열 하나를 계속 쓰므로 받은 곳에서 바로 읽는다. */
@@ -512,6 +537,7 @@ export function wireRuins(renderer, world) {
     updateRuins(dt) {
       field.updateCrumble(dt);
       for (const b of field.separate) if (b.tears?.length && cutAt !== field.clock) { b.tears.shift()(); break; }
+      advanceFelled();
       warm();
       if (cutAt === field.clock) return;
       for (const b of waiting) {
@@ -529,10 +555,14 @@ export function wireRuins(renderer, world) {
       if (b.isDeck) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       if (dir?.lengthSq() > 1e-4) b.push = [dir.x, dir.z].map(value => value / Math.hypot(dir.x, dir.z));
       b.state = 'collapsing'; b.hp = 0;
-      separate(b);
-      fall(b);
-      field.crash(b, hit);
-      field.onCollapse(b);
+      // 이미 떼어 낸 건물은 그 자리에서 무너진다.
+      if (b.group || !spare.length) { separate(b); topple(b, hit); return true; }
+      const entry = spare.pop();
+      entry.b = b; entry.aimed = Boolean(hit); entry.at = -1;
+      if (hit) entry.hit.copy(hit);
+      felled.push(entry);
+      burst(b, hit);
+      if (cutAt !== field.clock) { separate(b); entry.at = field.clock; }
       return true;
     },
     finishRuins() {
@@ -561,6 +591,7 @@ export function wireRuins(renderer, world) {
       walls.clear();
       field.wallCracks.clear();
       waiting.clear();
+      while (felled.length) spare.push(felled.pop());
       for (const chunk of fracturedChunks) chunk.recycle();
       for (const tier of fallingTiers) tier.recycle();
       for (const each of concreteDebris) each.recycle();
@@ -615,6 +646,7 @@ export function wireRuins(renderer, world) {
       });
     },
     closeBuildings(tile) {
+      for (let i = felled.length - 1; i >= 0; i--) if (felled[i].b.tile === tile) { separate(felled[i].b); release(i); }
       for (const b of tile.houses ?? []) {
         unplace(b);
         waiting.delete(b);
