@@ -1,7 +1,7 @@
 // 정본: [60프레임](../../design/BATTLE-CANON.md#60프레임)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { battlePace, firstRatio, savedRatio, touchRatio } from './battle/pace.js';
+import { battlePace, firstRatio, savedRatio, touchPace, touchRatio } from './battle/pace.js';
 
 const ok = 1000 / 60, late = ok * 2;
 const run = (pace, count, times = 1) => {
@@ -87,7 +87,7 @@ test('터치 기기는 뜨거워져 다시 느려지면 1배까지 이어서 줄
   const cost = ratio => 14 + (time > 120_000 ? 14 : time > 60_000 ? 5 : 0) * ratio * ratio, play = pace => { while (time < 300_000) { const gap = Math.max(ok, cost(pace.ratio)); pace.frame(gap); time += gap; } return pace.ratio; };
   const desktop = play(battlePace(1.6, () => {}));
   time = 0;
-  assert.equal(play(battlePace(1.6, () => {}, { most: Infinity })), 1);
+  assert.equal(play(battlePace(1.6, () => {}, touchPace)), 1);
   assert.ok(desktop > 1);
 });
 
@@ -101,4 +101,12 @@ test('줄여도 그대로여서 멈춘 뒤에는 20% 더 느려질 때만 다시
   assert.deepEqual(sizes, [2, 1.8]);
   play(100_000, 40);
   assert.equal(sizes.length, 3);
+});
+
+test('터치 기기는 초당 34장이면 느린 만큼 한 번에 낮춰 8초 안에 20ms 안으로 들어온다', () => {
+  let time = 0, steady;
+  const sizes = [], pace = battlePace(2, ratio => { sizes.push(Number(ratio.toFixed(2))); steady = time; }, touchPace);
+  while (time < 60_000) { const gap = Math.max(ok, 6 + 5.8 * pace.ratio ** 2); pace.frame(gap); time += gap; }
+  assert.deepEqual(sizes, [2, 1.51]);
+  assert.ok(6 + 5.8 * pace.ratio ** 2 < 20 && steady < 8000, `${Math.round(steady)}ms`);
 });

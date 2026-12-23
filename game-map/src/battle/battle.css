@@ -10,13 +10,13 @@ body[data-battle][data-battle-lab] .hud-top > .panel { display: flex; margin-lef
 body[data-battle] #lab.open { display: flex; }
 
 body[data-battle] {
-  --battle-left: max(24px, env(safe-area-inset-left));
-  --battle-right: max(24px, env(safe-area-inset-right));
-  --battle-top: max(24px, env(safe-area-inset-top));
-  --battle-bottom: max(28px, env(safe-area-inset-bottom));
+  --battle-left: max(24px, var(--safe-left));
+  --battle-right: max(24px, var(--safe-right));
+  --battle-top: max(24px, var(--safe-top));
+  --battle-bottom: max(28px, var(--safe-bottom));
   --battle-feed: 168px;
   --battle-feed-top: calc(var(--battle-top) + 48px);
-  --battle-log-width: min(440px, 42vw);
+  --battle-log-width: min(440px, 42cqw);
   --battle-log-height: 378px;
   --battle-ticker-end: calc(var(--battle-right) + var(--battle-feed) + 12px);
   --battle-tools-left: var(--battle-left);
@@ -27,12 +27,12 @@ body[data-battle] {
   --battle-orange: #ffa24a;
 }
 body[data-battle][data-device=phone] {
-  --battle-left: max(12px, env(safe-area-inset-left));
-  --battle-right: max(12px, env(safe-area-inset-right));
-  --battle-top: max(10px, env(safe-area-inset-top));
-  --battle-bottom: max(18px, env(safe-area-inset-bottom));
+  --battle-left: max(12px, var(--safe-left));
+  --battle-right: max(12px, var(--safe-right));
+  --battle-top: max(10px, var(--safe-top));
+  --battle-bottom: max(18px, var(--safe-bottom));
   --battle-feed: 84px;
-  --battle-log-width: 31vw;
+  --battle-log-width: 31cqw;
   --battle-log-height: 85px;
   --battle-tools-top: calc(var(--battle-feed-top) + 2 * var(--battle-feed) + 20px);
   --battle-tools-bottom: auto;
@@ -49,7 +49,7 @@ body[data-battle][data-device=phone] {
 #battle-log, #battle-ticker, #battle-feeds, #battle-hints, #battle-ammo { position: absolute; }
 #battle-log {
   top: var(--battle-top); left: var(--battle-left); width: var(--battle-log-width);
-  max-height: min(var(--battle-log-height), calc(100dvh - var(--battle-top) - var(--battle-bottom) - 72px));
+  max-height: min(var(--battle-log-height), calc(100cqh - var(--battle-top) - var(--battle-bottom) - 72px));
   line-height: calc(var(--battle-log-height) / 18);
 }
 body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
@@ -67,7 +67,7 @@ body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
 #battle-helm { font-weight: inherit; }
 #battle-round:not([hidden]) {
   display: block; color: #75e0d2; text-align: center;
-  font: 700 clamp(12px, 2vmin, 15px)/1.5 system-ui, sans-serif;
+  font: 700 clamp(12px, 2cqmin, 15px)/1.5 system-ui, sans-serif;
 }
 #battle-destination:not([hidden]) {
   display: flex; align-items: center; justify-content: center; gap: .42em;
@@ -79,9 +79,9 @@ body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
 #battle-destination .battle-next:not([hidden]) { display: inline-flex; align-items: center; gap: .34em; color: #e1ded4; }
 #battle-destination .battle-final { color: #75e0d2; font-size: .76em; margin-left: .4em; }
 #battle-destination svg { width: .85em; height: .66em; }
-@media (orientation: portrait) {
+@container (orientation: portrait) {
   body[data-battle][data-device=phone] #battle-destination {
-    font-size: clamp(9px, calc((100vw - 30px) / max(1, var(--battle-location-chars, 1))), 16px);
+    font-size: clamp(9px, calc((100cqw - 30px) / max(1, var(--battle-location-chars, 1))), 16px);
   }
 }
 #battle-hints { bottom: var(--battle-bottom); left: var(--battle-left); display: flex; gap: 16px; }
@@ -142,7 +142,7 @@ body[data-battle][data-device=phone] .stage > #timeline[data-battle][data-open] 
 body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-space {
   top: var(--battle-dock-with-time, calc(var(--battle-dock-top) + 54px));
 }
-@media (orientation: landscape) {
+@container (orientation: landscape) {
   body[data-battle][data-input=touch]:not([data-device=phone]) .stage > #timeline[data-battle][data-open] {
     bottom: calc(var(--battle-tools-bottom) + 54px);
   }
@@ -164,7 +164,7 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
   }
   body[data-battle][data-device=phone] #battle-log { line-height: 14px; }
 }
-@media (orientation: landscape) and (width < 720px) {
+@container (orientation: landscape) and (width < 720px) {
   body[data-battle][data-device=phone] {
     --battle-tools-top: calc(var(--battle-top) + var(--battle-feed) + 12px);
     --battle-ticker-end: var(--battle-tools-end);
@@ -174,7 +174,7 @@ body[data-battle][data-device=phone]:has(#timeline[data-open]) .stage > .music-s
     --battle-dock-with-time: var(--battle-dock-top);
   }
 }
-@media (width < 560px) {
+@container (width < 560px) {
   #battle-ammo i { width: 9px; }
   #battle-hud .field-status { font-size: 11px; }
 }
@@ -241,7 +241,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause {
   top: min(50%, calc(100% - var(--weapons-bottom) - var(--weapons-height) / 2));
   display: grid; grid-auto-rows: minmax(0, 1fr); gap: 2px;
   width: min(224px, calc(100% - 24px)); height: var(--weapons-height);
-  font-size: clamp(13px, 2.8vmin, 15px);
+  font-size: clamp(13px, 2.8cqmin, 15px);
 }
 #battle-command .command-weapons button {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -253,18 +253,18 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause {
 #battle-command .command-weapons button.active { box-shadow: inset 2px 0 var(--battle-orange); background: #080c0bcc; }
 
 body[data-battle] {
-  --battle-pad-small: clamp(48px, 14.4vmin, 84px);
-  --battle-pad-main: clamp(74px, 21.5vmin, 125px);
-  --battle-stick: clamp(90px, 26.6vmin, 155px);
-  --battle-pad-gap: clamp(8px, 1.5vmin, 16px);
-  --battle-stick-zone: max(calc(var(--battle-stick) + 16px), min(27vw, 250px));
+  --battle-pad-small: clamp(48px, 14.4cqmin, 84px);
+  --battle-pad-main: clamp(74px, 21.5cqmin, 125px);
+  --battle-stick: clamp(90px, 26.6cqmin, 155px);
+  --battle-pad-gap: clamp(8px, 1.5cqmin, 16px);
+  --battle-stick-zone: max(calc(var(--battle-stick) + 16px), min(27cqw, 250px));
   --battle-fire-width: calc(var(--battle-pad-main) + var(--battle-pad-small) + var(--battle-pad-gap));
 }
 body[data-battle][data-input=touch]:not([data-device=phone]) {
   --battle-tools-left: calc(var(--battle-left) + var(--battle-stick-zone) + 12px);
   --battle-tools-end: calc(var(--battle-right) + var(--battle-fire-width) + 12px);
   --battle-tools-bottom: var(--battle-bottom);
-  --battle-dock-top: calc(var(--battle-top) + min(44vh, var(--battle-log-height)) + 8px);
+  --battle-dock-top: calc(var(--battle-top) + min(44cqh, var(--battle-log-height)) + 8px);
 }
 /* 탐색으로 나온 동안 주행과 사격 버튼을 치운다. */
 body:not([data-battle], [data-battle-setup]) #touch-ui { display: none; }
@@ -275,7 +275,7 @@ body[data-battle] #fire-pad {
 }
 body[data-battle] #fire-pad .tbtn {
   display: grid; place-content: center; gap: 3px;
-  width: var(--battle-pad-small); height: var(--battle-pad-small); font-size: clamp(12px, 2.9vmin, 21px);
+  width: var(--battle-pad-small); height: var(--battle-pad-small); font-size: clamp(12px, 2.9cqmin, 21px);
   border: 1.5px solid #ffffff80; background: #111716a6; color: #f5f3ed; touch-action: none; transition: none;
 }
 body[data-battle] #fire-pad .tbtn-main {
@@ -284,7 +284,7 @@ body[data-battle] #fire-pad .tbtn-main {
 body[data-battle] #fire-pad :is(.tbtn.down, .tbtn-command.active, .tbtn.target-ready) { background: var(--battle-orange); color: #171005; }
 body[data-battle] #fire-pad [data-touch=target] { top: 0; right: 12%; }
 /* 건카메라 아래에 조작 단추 두 줄이 들어가지 않으면 표적 단추만 왼쪽에 둔다. */
-@media (orientation: landscape) and (height < 426px) {
+@container (orientation: landscape) and (height < 426px) {
   body[data-battle][data-device=phone] #fire-pad [data-touch=target] { right: calc(var(--battle-fire-width) + 6px); }
 }
 body[data-battle] #fire-pad [data-touch=pod] { bottom: 0; right: calc(var(--battle-pad-main) + var(--battle-pad-gap)); }
@@ -295,7 +295,7 @@ body[data-battle] #fire-pad [data-touch=command] {
 body[data-battle] #stick-zone {
   left: var(--battle-left); bottom: var(--battle-bottom);
   width: var(--battle-stick-zone);
-  height: max(calc(var(--battle-stick) + 16px), min(40vh, 225px));
+  height: max(calc(var(--battle-stick) + 16px), min(40cqh, 225px));
 }
 body[data-battle] #stick-zone #stick-base {
   width: var(--battle-stick); height: var(--battle-stick);
@@ -307,32 +307,23 @@ body[data-battle] #stick-knob {
   width: 42%; height: 42%; margin: -21% 0 0 -21%; background: #ffffffe0; border: 0;
 }
 body[data-battle][data-input=touch] #battle-hud .field-status {
-  font-size: clamp(12px, 2.55vmin, 20px);
+  font-size: clamp(12px, 2.55cqmin, 20px);
 }
 body[data-battle][data-input=touch] #battle-command {
-  --command-x: clamp(105px, 15vw, 250px);
-  --command-y: clamp(53px, 15.8vh, 124px);
-  font-size: clamp(13px, 3.3vmin, 28px);
+  --command-x: clamp(105px, 15cqw, 250px);
+  --command-y: clamp(53px, 15.8cqh, 124px);
+  font-size: clamp(13px, 3.3cqmin, 28px);
 }
 body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound, .command-language) { top: 51%; }
-body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5vmin, 82px); }
-@media (orientation: portrait) {
+body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5cqmin, 82px); }
+@container (orientation: portrait) {
   body[data-battle][data-device=phone] {
     --battle-tools-left: calc(var(--battle-left) + var(--battle-stick-zone) + 8px);
   }
   body[data-battle][data-device=phone] .music-space .music-controls { gap: 1px; padding-inline: 4px; }
   body[data-battle][data-device=phone] .music-space .music-timeline { margin-inline: 4px; }
-  body[data-battle][data-input=touch]:not([data-device=phone]) {
-    --battle-dock-bottom: calc(var(--battle-bottom) + var(--battle-fire-width) + 44px);
-  }
-  body[data-battle][data-input=touch] #battle-hud .field-status {
-    bottom: calc(var(--battle-bottom) + var(--battle-pad-main) + var(--battle-pad-small) + var(--battle-pad-gap) + 12px);
-  }
-  body[data-battle][data-input=touch] .command-weapons {
-    --weapons-bottom: calc(var(--battle-bottom) + var(--battle-pad-main) + var(--battle-pad-small) + var(--battle-pad-gap) + 42px);
-  }
 }
-@media (width < 560px) {
+@container (width < 560px) {
   #battle-command { --command-x: 106px; --command-y: 60px; font-size: 12px; }
   .command-cell { padding: 0 8px; gap: 4px; }
   .command-cell svg { width: 13px; height: 13px; }
@@ -340,7 +331,7 @@ body[data-battle][data-input=touch] .command-cell { min-height: clamp(40px, 10.5
   body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound, .command-language) { top: 46%; }
   body[data-battle][data-battle-lab] .hud-top .title-card { display: none; }
   body[data-battle][data-battle-lab] .hud-top > .panel,
-  body[data-battle] #lab.open { width: min(46vw, 340px); }
+  body[data-battle] #lab.open { width: min(46cqw, 340px); }
 }
 
 body[data-battle] :is(#battle-ammo, .music-key, .music-player, #timeline, #fire-pad .tbtn, #stick-base) { opacity: 1; }
@@ -357,7 +348,7 @@ body[data-battle][data-battle-idle] :is(#battle-ammo, .music-key, .music-player,
 }
 #battle-map canvas { display: block; width: 100%; height: 100%; }
 #battle-navigation {
-  position: fixed; inset: 0; margin: auto; width: calc(100% - 32px); height: calc(100% - 32px); max-width: none; max-height: none;
+  position: fixed; inset: 0; margin: auto; width: calc(100cqw - 32px); height: calc(100cqh - 32px); max-width: none; max-height: none;
   padding: 0; border: 1px solid #f5f3ed66; background: #171f1e; color: #f5f3ed;
 }
 #battle-navigation::backdrop { background: #0a0d0cd9; }
@@ -373,18 +364,18 @@ body[data-battle][data-battle-idle] :is(#battle-ammo, .music-key, .music-player,
 #battle-navigation .battle-route-plans button { min-width: 110px; text-align: left; padding: 5px 12px; }
 #battle-navigation .battle-route-plans button[aria-pressed=true] { border-color: var(--battle-orange); color: var(--battle-orange); }
 #battle-navigation .battle-route-plans small { display: block; color: #cad3cd; font-size: 11px; white-space: nowrap; }
-@media (width < 560px) {
-  #battle-navigation { width: calc(100% - 12px); height: calc(100% - 12px); }
+@container (width < 560px) {
+  #battle-navigation { width: calc(100cqw - 12px); height: calc(100cqh - 12px); }
   #battle-navigation .battle-route-plans button { flex: 1; min-width: 0; padding-inline: 8px; }
   #battle-navigation footer { padding-inline: 8px; gap: 6px; }
   #battle-navigation footer > button { padding-inline: 10px; }
   #battle-navigation output { font-size: 12px; }
 }
-@media (width < 600px), (height < 600px) { body[data-battle] { --battle-feed:84px } }
+@container (width < 600px) or (height < 600px) { body[data-battle] { --battle-feed:84px } }
 
 /* 로마자 안내는 폭이 넓다. 현재 위치를 안내 오른쪽으로 비켜 놓고, 비킬 자리가 없으면 안내를 세로로 쌓는다. */
 body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:lang(en), :lang(de)) .field-status { left: max(50%, 700px); }
-@media (width <= 1100px) {
+@container (width <= 1100px) {
   #battle-hud:is(:lang(en), :lang(de)) #battle-hints { flex-direction: column; gap: 4px; }
   body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:lang(en), :lang(de)) .field-status { left: 50%; }
 }

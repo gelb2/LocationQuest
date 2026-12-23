@@ -1,0 +1,136 @@
+// 정본: design/RENDERING-STRATEGY-CANON.md#휴대폰과-태블릿의-묶음과-단계
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cellSpans, chooseSpans, cutOut, levelFor, packGroupSteps, packSteps, spanSender, steps, widthOf } from './world-real/part-spans.js';
+import { makeDetailRange } from './world-real/detail-range.js';
+import { drain } from './world-real/steps.js';
+
+const material = new THREE.MeshStandardMaterial();
+/** 큰 벽 상자 하나와 5cm 살 하나로 된 건물. */
+function house(id, x, { size = 20 } = {}) {
+  const geometry = mergeGeometries([new THREE.BoxGeometry(size, 10, 12).translate(x, 5, 0), new THREE.BoxGeometry(.05, 1, .05).translate(x, 11, 8)]);
+  geometry.deleteAttribute('uv');
+  geometry.userData.whole = true;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.userData.house = id;
+  mesh.name = 'Parts model ' + id;
+  return mesh;
+}
+/** 삼각형을 꼭짓점 좌표의 글로 적어 차례와 무관하게 견준다. */
+const shapes = (position, index, from = 0, to = index.length) => {
+  const list = [];
+  for (let i = from; i < to; i += 3) list.push([0, 1, 2].map(k => [0, 1, 2].map(axis => position[index[i + k] * 3 + axis].toFixed(3)).join()).join(' '));
+  return list.sort();
+};
+const spanOf = (spans, i, level = 0) => [spans.start[i], spans.start[i] + spans.sizes[i * steps + level]];
+const pack = () => {
+  const meshes = [house('a', 0), house('b', 200), house('c', 230)], was = meshes.map(({ geometry }) => shapes(geometry.attributes.position.array, geometry.index.array));
+  return { meshes, was, packed: drain(packSteps(meshes)) };
+};
+function eye(x, z = 60, far = 5000) {
+  const camera = new THREE.PerspectiveCamera(57, 2, .1, far);
+  camera.position.set(x, 5, z); camera.lookAt(x, 5, 0); camera.updateMatrixWorld();
+  return camera;
+}
+
+test('묶은 메시는 원래 삼각형을 모두 갖고, 원래 배열은 비운다', () => {
+  const { meshes, was, packed } = pack(), { spans } = packed.geometry.userData;
+  assert.deepEqual(shapes(packed.geometry.attributes.position.array, packed.geometry.index.array), was.flat().sort());
+  assert.equal(spans.count, 2, '64m 칸이 같은 두 채는 한 구간이다');
+  for (const { geometry } of meshes) assert.ok(!geometry.attributes.position.array && !geometry.index.array, '배열을 두 벌 두지 않는다');
+});
+
+test('단계마다 화면에서 넓은 것부터 앞에 있고, 살은 빠져도 벽은 끝까지 남는다', () => {
+  const { spans } = pack().packed.geometry.userData;
+  for (let i = 0; i < spans.count; i++) for (let level = 1; level < steps; level++) assert.ok(spans.sizes[i * steps + level] <= spans.sizes[i * steps + level - 1]);
+  const [, all] = spanOf(spans, 0), [start, coarse] = spanOf(spans, 0, levelFor(.3));
+  assert.equal(all - start, 72);
+  assert.equal(coarse - start, 36, '5cm 살의 삼각형 열둘만 빠진다');
+  assert.ok(widthOf(steps - 1) < 10 && spans.sizes[steps - 1] === 36, '가장 먼 단계에도 벽과 지붕이 남는다');
+});
+
+test('건물 하나의 구간을 지우면 모든 단계에서 그 건물만 사라지고, 되돌리면 같은 삼각형이 선다', () => {
+  const { was, packed } = pack(), { position } = packed.geometry.attributes, { spans, owners } = packed.geometry.userData, index = packed.geometry.index.array;
+  const [, first, count] = owners.find(([id]) => id === 'b'), kept = position.array.slice(first * 3, (first + count) * 3);
+  position.array.fill(0, first * 3, (first + count) * 3);
+  const at = spans.start.findIndex((_, i) => i === spans.homes[owners.findIndex(([id]) => id === 'b')]);
+  for (let level = 0; level < steps; level++) {
+    const [from, to] = spanOf(spans, at, level);
+    for (let i = from; i < to; i += 3) {
+      const own = [0, 1, 2].filter(k => index[i + k] >= first && index[i + k] < first + count).length;
+      assert.ok(own === 0 || own === 3, '한 삼각형이 두 건물의 꼭짓점을 나눠 쓰지 않는다');
+      if (own) for (let k = 0; k < 3; k++) assert.equal(position.array[index[i + k] * 3], 0);
+    }
+  }
+  const standing = shapes(position.array, index).filter(shape => shape !== Array(3).fill('0.000,0.000,0.000').join(' '));
+  assert.deepEqual(standing, [...was[0], ...was[2]].sort());
+  position.array.set(kept, first * 3);
+  assert.deepEqual(shapes(position.array, index), was.flat().sort());
+});
+
+test('떼어 낸 건물은 원래 모형의 삼각형과 같다', () => {
+  const { was, packed } = pack(), { owners, spans } = packed.geometry.userData;
+  owners.forEach(([, first, count], i) => {
+    const { geometry, triangles } = cutOut(packed, spans.homes[i], first, count);
+    assert.equal(triangles, 24);
+    assert.deepEqual(shapes(geometry.attributes.position.array, geometry.index.array), was[i]);
+  });
+});
+
+test('시야 밖 구간과 그리는 끝 밖 구간은 보내지 않고, 멀수록 적게 보낸다', () => {
+  const { packed } = pack(), { spans } = packed.geometry.userData, starts = new Int32Array(8), counts = new Int32Array(8);
+  const pick = (camera, within) => { const n = chooseSpans(spans, packed.matrixWorld, camera, 520, starts, counts, within); return [n, spans.total]; };
+  assert.deepEqual(pick(eye(0, 30)), [1, 72], '가까운 건물은 모두 그린다');
+  assert.deepEqual(pick(eye(0, 900)), [2, 108], '살 세 개를 뺀다');
+  assert.deepEqual(pick(eye(0, 900), ([west]) => west < 100), [1, 36]);
+  spans.asleep = new Uint8Array(2).fill(1);
+  assert.deepEqual(pick(eye(0, 30)), [0, 0]);
+});
+
+test('묶은 메시의 그리기 명령 하나를 고른 구간들로 바꾸고 다른 메시는 그대로 보낸다', () => {
+  const sent = [], counted = [];
+  const gl = { getExtension: () => ({ multiDrawElementsWEBGL: (mode, counts, a, type, starts, b, drawn) => sent.push(['multi', drawn, counts[0], starts[0]]) }), drawElements: (mode, count) => sent.push(['one', count]) };
+  const original = gl.drawElements, info = { update: count => counted.push(count) }, renderer = { getContext: () => gl, info, getRenderTarget: () => ({ height: 520 }), getDrawingBufferSize: () => ({ height: 520 }) };
+  const sender = spanSender(renderer), { packed } = pack();
+  sender.attach(packed);
+  packed.onBeforeRender(renderer, null, eye(0, 30));
+  gl.drawElements(4, 216, 5123, 0); info.update(216, 4, 1);
+  packed.onAfterRender();
+  gl.drawElements(4, 9, 5123, 0); info.update(9, 4, 1);
+  assert.deepEqual(sent, [['multi', 1, 72, 0], ['one', 9]]);
+  assert.deepEqual(counted, [72, 9]);
+  sender.close();
+  assert.equal(gl.drawElements, original);
+});
+
+test('무리를 묶어도 다른 재질과 묶지 않는 이름은 남는다', () => {
+  const group = new THREE.Group(), other = new THREE.Mesh(new THREE.BoxGeometry(), material);
+  other.name = 'Fortress wall';
+  group.add(house('a', 0), house('b', 200), other);
+  drain(packGroupSteps(group));
+  assert.deepEqual(group.children.map(({ name }) => name).sort(), ['Building parts', 'Fortress wall']);
+  assert.ok(group.children.find(({ name }) => name === 'Building parts').userData.houses);
+});
+
+test('땅의 칸은 원래 삼각형을 모두 갖는다', () => {
+  const geometry = new THREE.PlaneGeometry(300, 300, 12, 12).rotateX(-Math.PI / 2), was = shapes(geometry.attributes.position.array, geometry.index.array), spans = cellSpans(geometry);
+  assert.deepEqual(shapes(geometry.attributes.position.array, geometry.index.array), was);
+  assert.equal(spans.sizes.reduce((sum, size) => sum + size, 0), geometry.index.count);
+});
+
+test('거리 물건은 메시 하나에서 칸마다 켜고 끈다', () => {
+  const world = new THREE.Group(), trims = new THREE.Mesh(mergeGeometries([0, 1000].map(x => new THREE.BoxGeometry(4, 4, 4).translate(x, 2, 0))), material);
+  trims.name = 'Shop trims';
+  world.add(trims);
+  const range = makeDetailRange(world, { packed: true });
+  assert.equal(world.children.length, 1);
+  const [part] = world.children, { spans } = part.geometry.userData, look = x => { const camera = eye(x); range.update(camera, new THREE.Vector3(x, 0, 0)); return [part.visible, spans.asleep.filter(Boolean).length]; };
+  const plain = new THREE.Group(), whole = trims.clone(); plain.add(whole);
+  makeDetailRange(plain);
+  assert.equal(plain.children.reduce((sum, { geometry }) => sum + geometry.index.count, 0), part.geometry.index.count);
+  assert.equal(look(0)[0], true); assert.ok(look(0)[1] > 0);
+  assert.deepEqual(look(-3000), [false, spans.count]);
+  assert.equal(look(1000)[0], true);
+});

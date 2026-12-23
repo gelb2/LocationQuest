@@ -46,11 +46,16 @@ function quad(color, back = color) {
   face(0, 1, 2, color); face(0, 2, 3, color);
   if (back) { face(0, 2, 1, back); face(0, 3, 2, back); }
 }
+/** 두께가 있는 벽과 기둥의 한 면. 속을 향한 뒷면은 다른 면에 가려 내지 않는다. `flip` 이면 꼭짓점을 거꾸로 돈다. */
+function skin(color, flip) {
+  if (flip) { face(0, 2, 1, color); face(0, 3, 2, color); }
+  else { face(0, 1, 2, color); face(0, 2, 3, color); }
+}
 function toned(color, share) { tone[0] = color[0] * share; tone[1] = color[1] * share; tone[2] = color[2] * share; return tone; }
 
 // 벽 한 줄의 깨진 높이: 거리와 높이.
 const spots = new Float64Array(2 * 4096), probe = [0, 0];
-let random, level, way, keep;
+let random, level, way, keep, turned;
 // 지금 벽의 시작점과 방향.
 let fromX, fromZ, dx, dz, nx, nz;
 function at(i, u, off, y) { set(i, fromX + dx * u - nx * off, level + y, fromZ + dz * u - nz * off); }
@@ -73,9 +78,9 @@ function wall(ax, az, bx, bz, tall, thick, front, back, bars) {
     const u0 = spots[i * 2 - 2], h0 = spots[i * 2 - 1], u1 = spots[i * 2], h1 = spots[i * 2 + 1], mid = (u0 + u1) / 2;
     if (!keep(ax + dx * mid, az + dz * mid)) continue;
     const shade = .72 + random() * .4, near = .12, far = near + thick;
-    at(0, u0, near, 0); at(1, u1, near, 0); at(2, u1, near, h1); at(3, u0, near, h0); quad(toned(front, shade));
-    at(0, u0, far, 0); at(1, u0, far, h0 * .9); at(2, u1, far, h1 * .9); at(3, u1, far, 0); quad(toned(back, shade));
-    at(0, u0, near, h0); at(1, u1, near, h1); at(2, u1, far, h1 * .9); at(3, u0, far, h0 * .9); quad(toned(concrete, .9 + random() * .5));
+    at(0, u0, near, 0); at(1, u1, near, 0); at(2, u1, near, h1); at(3, u0, near, h0); skin(toned(front, shade), turned);
+    at(0, u0, far, 0); at(1, u0, far, h0 * .9); at(2, u1, far, h1 * .9); at(3, u1, far, 0); skin(toned(back, shade), turned);
+    at(0, u0, near, h0); at(1, u1, near, h1); at(2, u1, far, h1 * .9); at(3, u0, far, h0 * .9); skin(toned(concrete, .9 + random() * .5), turned);
     if (bars && random() < bars) {
       const u = mid, off = near + thick / 2, long = way * (.7 + random() * 1.3), lean = (random() - .5) * 1.1, over = (random() - .3) * .8, w = .035, h = (h0 + h1) / 2 * .8;
       // 모서리 4~6 은 밑동, 꺾인 자리, 끝이다.
@@ -99,6 +104,10 @@ export function tornEdge({ ring, holes }, height, side, hue, noise, floor, kept 
   if (!into) return owned(shared => tornEdge({ ring, holes }, height, side, hue, noise, floor, kept, inside, shared));
   const reach = Math.min(2.3, floor * .72);
   level = height; way = side; random = noise; keep = kept;
+  let area = 0;
+  for (let i = 1; i < ring.length; i++) area += ring[i - 1][0] * ring[i][1] - ring[i][0] * ring[i - 1][1];
+  // 윤곽이 반대로 도는 건물이 드물게 있다. 바깥면이 늘 밖을 보게 한다.
+  turned = side > 0 === area > 0;
   begin(into);
   for (let l = -1; l < holes.length; l++) {
     const line = l < 0 ? ring : holes[l];
@@ -124,7 +133,7 @@ function columns(ring, holes, reach) {
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4, px = column[i * 2], pz = column[i * 2 + 1], qx = column[j * 2], qz = column[j * 2 + 1];
       set(0, px, level - .8, pz); set(1, px, tops[i], pz); set(2, qx, tops[j], qz); set(3, qx, level - .8, qz);
-      quad(toned(concrete, share));
+      skin(toned(concrete, share), false);
     }
     set(0, column[0], tops[0], column[1]); set(1, column[6], tops[3], column[7]); set(2, column[4], tops[2], column[5]); set(3, column[2], tops[1], column[3]);
     quad(toned(concrete, 1.25), null);

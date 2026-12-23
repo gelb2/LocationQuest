@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import { KTXLoader } from 'three/examples/jsm/loaders/KTXLoader.js';
 import { dropOnUpload } from './webgl-resources.js';
 import { seeded } from './layout.js';
+import { touch } from './world-real/picture-size.js';
 
 export function imageTexture(size, paint, color=true) {
   const canvas=document.createElement('canvas');
   canvas.width=size;canvas.height=size;
-  const context=canvas.getContext('2d',{ alpha:false });
+  // 터치 기기는 다 그린 뒤 픽셀을 꺼내 압축하므로 페이지 메모리에 그린다.
+  const context=canvas.getContext('2d',{ alpha:false,willReadFrequently:touch });
   paint(context,size);
   const texture=new THREE.CanvasTexture(canvas);
   if(color)texture.colorSpace=THREE.SRGBColorSpace;
@@ -72,7 +74,7 @@ function compressedFormat(renderer) {
 }
 
 // The packed copy beside each file comes first, as with the map's layers; a server that unpacks on its way leaves the plain bytes.
-async function packedBytes(url) {
+export async function packedBytes(url) {
   if (typeof DecompressionStream === 'function') {
     const packed = await fetchAgain(url + '.gz').then(response => response.ok ? response.arrayBuffer() : null, () => null);
     const head = packed?.byteLength > 2 ? new Uint8Array(packed, 0, 2) : [];

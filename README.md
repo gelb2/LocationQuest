@@ -280,6 +280,7 @@ npm run dev
 | 지도 제작, 퀘스트, 심사 구현 보기 | [기술 구현 기록](records/PROJECT-20261216.md) |
 | 요구와 범위 확인 | [PRD](PRD.md) |
 | 규칙을 정한 정본 찾기 | [문서 관계도](CANONICAL.md) |
+| 고장의 원인과 고친 방법 찾기 | [트러블슈팅](TROUBLESHOOTING.md) |
 | 운영 화면 사용 | [운영자 안내서](OPERATOR-GUIDE.md) |
 | 원천자료의 제공처와 판본 | [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료) · [서울 수집 기록](records/SEOUL-SOURCES-20261212.md) |
 | 조사와 시험 기록 | [안내와 기록 문서](CANONICAL.md#안내와-기록-문서) · [후속 실행 기록](AUDIT-FOLLOWUP.md) |

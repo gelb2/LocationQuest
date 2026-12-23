@@ -1,0 +1,116 @@
+// 정본: [기기별 그림 크기](../../../design/RENDERING-STRATEGY-CANON.md#기기별-그림-크기)
+import { R11_EAC_Format, RGBA_ASTC_4x4_Format } from 'three';
+import { paper, touch } from '../world-real/picture-size.js';
+
+/** 지도를 여는 동안 둘이 나눠 압축하고, 할 일이 없으면 하나만 남긴다. */
+const lanes = 2, restAfter = 4000, bandBytes = 2e6;
+const start = () => new Worker(new URL('./pack-worker.js', import.meta.url), { type: 'module' });
+
+/** 압축을 맡는 작업 스레드. 조각이 기다리는 그림(`urgent`)을 재질의 그림보다 먼저 한다. */
+export function packLine(open = start) {
+  const crew = [], waiting = [];
+  let asked = 0, broken = false, rest;
+  function next() {
+    clearTimeout(rest);
+    if (!waiting.length) {
+      if (crew.every(({ job }) => !job)) rest = setTimeout(() => { for (const { worker } of crew.splice(1)) worker.terminate(); }, restAfter);
+      return;
+    }
+    let lane = crew.find(({ job }) => !job);
+    if (!lane) {
+      if (broken || crew.length >= lanes) return;
+      try { crew.push(lane = member(open())); } catch { fail(); return; }
+    }
+    const job = waiting.shift();
+    lane.job = job;
+    lane.worker.postMessage(job.message, [job.message.pixels.buffer]);
+    next();
+  }
+  function member(worker) {
+    const lane = { worker, job: undefined };
+    worker.onmessage = ({ data }) => {
+      const { job } = lane;
+      lane.job = undefined;
+      if (job) job.settle(data.error ? undefined : data.mipmaps);
+      next();
+    };
+    // 작업 스레드를 열 수 없는 기기는 원래 그림을 쓴다.
+    worker.onerror = event => { event.preventDefault?.(); fail(); };
+    return lane;
+  }
+  function fail() {
+    broken = true;
+    const left = [...crew.map(({ job }) => job).filter(Boolean), ...waiting.splice(0)];
+    for (const { worker } of crew.splice(0)) worker.terminate();
+    for (const job of left) job.settle();
+  }
+  /** 담은 단계들을 준다. 담지 못하면 undefined 다. */
+  return (message, urgent = false) => broken ? Promise.resolve() : new Promise(settle => {
+    const job = { message: { ...message, id: ++asked }, settle, urgent };
+    const at = urgent ? waiting.findIndex(each => !each.urgent) : -1;
+    if (at < 0) waiting.push(job); else waiting.splice(at, 0, job);
+    next();
+  });
+}
+
+let line, colours = false, letters = false;
+const send = (...job) => (line ??= packLine())(...job);
+
+/** 지도를 열 때 한 번, 이 기기가 읽는 압축 형식을 적어 둔다. */
+export function readFormats(renderer) {
+  colours = touch && renderer.extensions.has('WEBGL_compressed_texture_astc');
+  letters = touch && renderer.extensions.has('WEBGL_compressed_texture_etc');
+}
+export const packsColours = () => colours;
+export const packsLetters = () => letters;
+
+function dropLevels(texture) {
+  texture.mipmaps = [];
+  texture.onUpdate = null;
+}
+
+/** 텍스처의 그림을 압축한 단계들로 바꾼다. 재질과 셰이더는 같은 텍스처를 그대로 가리킨다.
+ * `keep` 은 화면을 다시 열어도 계속 쓰는 그림이다. 새 렌더러에 다시 올리도록 블록을 버리지 않는다. */
+export function becomePacked(texture, mipmaps, format, keep = false) {
+  const { width, height } = mipmaps[0], { image } = texture;
+  // 이미 올린 그림이 있으면 GPU 의 자리를 놓는다. 압축한 그림은 형식이 달라 새 자리를 잡는다.
+  texture.dispose();
+  texture.image = { width, height };
+  if (image?.getContext) image.width = image.height = 0;
+  Object.assign(texture, { isCompressedTexture: true, isCanvasTexture: false, isDataTexture: false, mipmaps, format, internalFormat: null, flipY: false, generateMipmaps: false, onUpdate: keep ? null : dropLevels, needsUpdate: true });
+  return texture;
+}
+
+/** 다 그린 캔버스 그림을 압축해 같은 텍스처에 담는다. 픽셀은 띠로 나눠 꺼내고 띠마다 쉰다.
+ * `alpha` 는 투명한 곳이 있는 그림, `urgent` 는 조각이 기다리는 그림이다. */
+export function* packSteps(texture, { alpha = false, urgent = true, keep = false } = {}) {
+  const canvas = texture.image;
+  if (!colours || !canvas?.getContext || !canvas.width) return;
+  // 압축하는 동안에는 띠로 나눠 올리는 쪽(sheet-upload.js)이 이 캔버스를 가져가지 않는다.
+  texture.userData.packing = true;
+  const { width, height } = canvas, pixels = new Uint8Array(width * height * 4), context = paper(canvas), rows = Math.max(1, Math.floor(bandBytes / (width * 4)));
+  for (let y = 0; y < height; y += rows) {
+    if (y) yield;
+    pixels.set(context.getImageData(0, y, width, Math.min(rows, height - y)).data, y * width * 4);
+  }
+  yield send({ pixels, width, height, flip: texture.flipY, options: { srgb: texture.colorSpace === 'srgb', alpha } }, urgent)
+    .then(mipmaps => {
+      delete texture.userData.packing;
+      if (mipmaps && texture.image === canvas) becomePacked(texture, mipmaps, RGBA_ASTC_4x4_Format, keep);
+    });
+}
+
+/** 재질이 함께 쓰는 그림들을 압축한다. 모두 끝나면 풀린다. */
+export function packPictures(textures, options) {
+  return Promise.all([...new Set(textures)].map(texture => {
+    let last;
+    for (const step of packSteps(texture, { urgent: false, ...options })) last = step ?? last;
+    return last;
+  }));
+}
+
+/** 네 칸을 담은 바이트를 압축한다. 담지 못하면 undefined 다. */
+export const packBytes = (pixels, width, height, options) => colours ? send({ pixels, width, height, options }) : Promise.resolve();
+/** 한 칸짜리 글자 그림을 압축한다. 보낸 바이트는 작업 스레드로 넘어가므로 사본을 보낸다. */
+export const packLetters = (bytes, width, height) => letters ? send({ pixels: bytes.slice(), width, height, letters: true }, true) : Promise.resolve();
+export { R11_EAC_Format, RGBA_ASTC_4x4_Format };

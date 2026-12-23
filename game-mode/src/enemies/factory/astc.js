@@ -85,6 +85,13 @@ function write(out, at) {
   }
 }
 
+/** 불투명한 한 블록. `rgba` 는 텍셀 열여섯 개의 네 칸이다. */
+export function opaqueBlock(rgba, out, at) {
+  for (let i = 0; i < 16; i++) for (let c = 0; c < 3; c++) texels[i * 3 + c] = rgba[i * 4 + c];
+  fit();
+  write(out, at);
+}
+
 /** One level of an opaque picture as ASTC 4×4 blocks, its rows in the order given. */
 export function astcBlocks(rgba, width, height) {
   const across = Math.ceil(width / 4), down = Math.ceil(height / 4), out = new Uint8Array(across * down * 16);
@@ -97,7 +104,10 @@ export function astcBlocks(rgba, width, height) {
           texels[to] = rgba[from]; texels[to + 1] = rgba[from + 1]; texels[to + 2] = rgba[from + 2];
         }
       }
-      fit();
+      // 한 색 블록은 두 끝이 같다. 계산을 건너뛰어도 블록이 같다.
+      let flat = true;
+      for (let i = 3; flat && i < 48; i++) flat = texels[i] === texels[i - 3];
+      if (flat) { for (let c = 0; c < 6; c++) ends[c] = texels[c]; weights.fill(0); } else fit();
       write(out, (row * across + column) * 16);
     }
   }

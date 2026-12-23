@@ -2,6 +2,7 @@ import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
 import { camera, canvas, scene } from '../scene.js';
 import { hardpoints, slotHoverMat, slotIdleMat, slotUsedMat, weaponModules } from '../tank/modules.js';
+import { boxOf } from '../landscape.js';
 
 
 // ============================================================
@@ -126,7 +127,7 @@ export function updateSlotVisuals() {
 updateSlotVisuals();
 
 function setNDC(e) {
-  const rect = canvas.getBoundingClientRect();
+  const rect = boxOf(canvas);
   ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 }
@@ -213,7 +214,7 @@ window.addEventListener('pointermove', e => {
     }
     if (activeId !== e.pointerId) return;
   }
-  const rect = canvas.getBoundingClientRect();
+  const rect = boxOf(canvas);
   cursorNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   cursorNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   hasCursorMoved = true;

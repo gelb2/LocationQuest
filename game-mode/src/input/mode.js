@@ -2,6 +2,7 @@
 //   data-input  = touch(손가락) | pointer(마우스·펜) | keyboard(키보드를 마지막으로 씀)
 //   data-device = phone(짧은 변이 600px 미만) | tablet(터치 기기) | desktop
 // 데스크톱 화면은 원본과 같게 두고, 터치 화면에서만 조작 패드·접는 패널이 보인다(style.css 의 [data-input=touch]).
+import { screenHeight, screenWidth } from '../landscape.js';
 const body = document.body;
 const coarse = matchMedia('(pointer: coarse)');
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
@@ -14,9 +15,9 @@ function setInput(kind) {
   for (const fn of listeners) fn(kind);
 }
 function measure() {
-  const short = Math.min(window.innerWidth, window.innerHeight);
+  const short = Math.min(screenWidth(), screenHeight());
   body.dataset.device = short < 600 ? 'phone' : (hasTouch() && !fine.matches ? 'tablet' : 'desktop');
-  body.dataset.orient = window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait';
+  body.dataset.orient = screenWidth() >= screenHeight() ? 'landscape' : 'portrait';
 }
 
 body.dataset.input = hasTouch() && !fine.matches ? 'touch' : 'pointer';

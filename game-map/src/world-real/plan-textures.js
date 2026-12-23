@@ -6,10 +6,10 @@ import { mapBuffers, workerName } from '../mapped/buffer-pool.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
 import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { tileShapes } from './tile-shapes.js';
+import { touch } from './picture-size.js';
 
 let worker, asked = 0, idle;
 
-const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 /** 길 평면도는 색 세 칸만 읽는다. 터치 기기는 텍셀 2바이트(RGB565)로 올린다: 크기는 그대로이고 한 칸 값의 차이는 255 가운데 4 이하다. */
 function streetPicture(plan) {
   plan.flipY = false;
@@ -153,6 +153,8 @@ export function slotTextures(width, streets, anisotropy) {
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. */
 export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
+  // 터치 기기의 조각은 재질마다 한 번에 그리도록 작업 스레드가 묶는다.
+  const packed = Boolean(owned && globalThis.matchMedia?.('(pointer: coarse)').matches);
   const done = result => {
     // A recycled slot may already show a different tile. Discard only the incoming reply.
     if (!current()) { discard(result); return; }
@@ -174,7 +176,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   };
   const here = () => {
     const painted = { ...paintedTile(data), places: { landmarks } };
-    return { ...drawPlan(painted, width, streets, bounds), woods: woodland(painted), shapes: replaced && tileShapes(data, replaced, owned) };
+    return { ...drawPlan(painted, width, streets, bounds), woods: woodland(painted), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed) };
   };
   const fallback = () => current() ? done(here()) : undefined;
   if (!thread) return Promise.resolve().then(fallback);
@@ -182,6 +184,6 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject, namsan });
     const spare = mapBuffers.spare();
-    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving, roads: data.roadPaving, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
+    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving, roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
   }).then(done, fallback);
 }

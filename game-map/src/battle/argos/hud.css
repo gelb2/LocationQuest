@@ -114,25 +114,25 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y;
+  touch-action: var(--pan-down, pan-y);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding-right: 12px;
 }
 .argos-page:focus-visible { outline: 1px solid #819787; outline-offset: -1px; }
 
-@media (orientation: portrait) {
+@container (orientation: portrait) {
   body[data-battle][data-device=phone] #battle-ticker {
     right: calc(var(--battle-tools-end) + 120px);
   }
 }
-@media (orientation: portrait) and (width <= 360px) {
+@container (orientation: portrait) and (width <= 360px) {
   body[data-battle][data-device=phone] #battle-ticker {
     top: calc(var(--battle-top) + var(--battle-log-height) + 8px);
     left: calc(var(--battle-left) + 70px);
   }
 }
-@media (orientation: landscape) and (width < 720px) {
+@container (orientation: landscape) and (width < 720px) {
   body[data-battle][data-device=phone] #battle-ticker {
     right: calc(var(--battle-tools-end) + 124px);
   }
@@ -146,7 +146,7 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
 #battle-records kbd { align-self: stretch; }
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints:has(#battle-records) {
   display: flex;
-  top: calc(var(--battle-top) + min(var(--battle-log-height), 100dvh - var(--battle-top) - var(--battle-bottom) - 112px) + 6px);
+  top: calc(var(--battle-top) + min(var(--battle-log-height), 100cqh - var(--battle-top) - var(--battle-bottom) - 112px) + 6px);
   bottom: auto;
 }
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints :is(span, kbd) { display: none; }
@@ -170,23 +170,23 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::a
   padding-block: 12px; border-bottom: 1px solid #263c34;
 }
 #argos-archive .argos-page strong { display: block; color: #81dccf; margin-bottom: 4px; }
-@media (width <= 520px) {
+@container (width <= 520px) {
   #argos-archive { width: 100%; padding-right: var(--battle-right); }
   #argos-archive .argos-sections { gap: 0 14px; }
   #argos-archive .argos-sections button { min-height: 42px; }
 }
-@media (height <= 460px) {
+@container (height <= 460px) {
   #argos-archive h2 { align-self: center; font-size: 11px; }
   #argos-archive header { gap: 3px; margin-bottom: 4px; }
 }
-@media (width <= 920px) {
+@container (width <= 920px) {
   #battle-hints { flex-direction: column; gap: 4px; }
 }
 
 /* 전차 위 말풍선: 왼쪽 로그의 글자와 어두운 바탕에 전차를 가리키는 꼬리를 단다. */
 #argos-talk {
   position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform; isolation: isolate;
-  width: max-content; max-width: min(480px, 100vw - 24px); box-sizing: border-box; padding: 10px 22px 20px;
+  width: max-content; max-width: min(480px, 100cqw - 24px); box-sizing: border-box; padding: 10px 22px 20px;
   line-height: 1.55; font-synthesis: none;
 }
 #argos-talk[hidden] { display: none; }
@@ -213,7 +213,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::a
 /* 커서는 자리를 차지하지 않아 줄바꿈과 판 크기가 그대로다. */
 .talk-row[data-cursor] .talk-said::after { content: '_'; position: absolute; animation: argos-cursor 1s step-end infinite; }
 .talk-rest { visibility: hidden; }
-body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300px, 49vw), 100vw - 24px); padding: 10px 20px 18px; line-height: 1.45; }
+body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300px, 49cqw), 100cqw - 24px); padding: 10px 20px 18px; line-height: 1.45; }
 /* 말풍선 앞에 전차 위에서 한 칸씩 찼다가 줄어드는 전파 칸. */
 #argos-signal {
   position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform; box-sizing: border-box;
@@ -227,8 +227,8 @@ body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300
 #argos-archive .argos-preface { grid-column: 1 / -1; margin: 0; max-width: 62ch; color: #f3d9b8; word-break: keep-all; }
 #argos-archive .argos-preface:lang(ja) { word-break: normal; }
 #argos-archive .argos-preface[hidden] { display: none; }
-@media (width <= 520px) { #argos-archive .argos-sections { justify-content: space-between; gap: 0 8px; } }
-@media (height <= 460px) { #argos-archive .argos-preface { font-size: 11px; line-height: 1.4; } }
+@container (width <= 520px) { #argos-archive .argos-sections { justify-content: space-between; gap: 0 8px; } }
+@container (height <= 460px) { #argos-archive .argos-preface { font-size: 11px; line-height: 1.4; } }
 
 /* 글꼴을 미리 불러오는 그림. 그려지되 보이지 않는다. */
 #argos-glyphs { position: fixed; left: 0; bottom: 0; width: 100%; overflow: hidden; opacity: .01; pointer-events: none; contain: strict; height: 40px; }

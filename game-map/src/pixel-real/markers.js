@@ -1,3 +1,4 @@
+import { boxOf } from '../../../game-mode/src/landscape.js';
 const ink = '#172c31', colors = { live: ['#2f7de1', '#8fc0ff', '#1d52a0'], done: ['#3f9a63', '#8ed6a5', '#256842'], chosen: ['#fac84d', '#fff0b8', '#c98a1c'], other: ['#efe2b0', '#fffbe6', '#b39f63'] };
 const check = [[-2, 0], [-1, 1], [0, 0], [1, -1], [2, -2]];
 
@@ -63,7 +64,7 @@ export function pixelMarkers(canvas, layer, places, select) {
       for (const place of named) name(...place, taken);
     },
     pick(clientX, clientY) {
-      const box = layer.getBoundingClientRect(), near = shown.map(({ index, x, y }) => ({ index, gap: Math.hypot(clientX - box.left - x, clientY - box.top - y) })).filter(({ gap }) => gap <= 24);
+      const box = boxOf(layer), near = shown.map(({ index, x, y }) => ({ index, gap: Math.hypot(clientX - box.left - x, clientY - box.top - y) })).filter(({ gap }) => gap <= 24);
       if (near.length) select(near.reduce((a, b) => b.gap < a.gap ? b : a).index);
     },
   };

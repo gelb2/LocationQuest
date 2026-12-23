@@ -7,6 +7,7 @@ import { keys, setMainAutoAim } from '../ui/panel.js';
 import { fireSalvo, fireTurretMissilePod } from '../weapons/guns.js';
 import { fireSecondaryWeapons } from '../enemies/combat.js';
 import { inputMode } from './mode.js';
+import { boxOf, screenWidth } from '../landscape.js';
 
 const battle = document.body.matches('[data-battle], [data-battle-setup]');
 const activeBattle = () => !battle || document.body.hasAttribute('data-battle');
@@ -60,7 +61,7 @@ zone.addEventListener('pointerdown', e => {
   if (stickId !== null) return;
   e.preventDefault();
   stickId = e.pointerId; zone.setPointerCapture(e.pointerId);
-  const r = zone.getBoundingClientRect();
+  const r = boxOf(zone);
   if (battle) radius = base.offsetWidth / 2;
   // 스틱 중심은 처음 짚은 곳(영역 안쪽으로 맞춤)
   cx = Math.min(Math.max(e.clientX, r.left + radius + 8), r.right - radius - 8);
@@ -107,7 +108,7 @@ if (!battle) {
   setInterval(() => autoBtn.classList.toggle('active', !!late.mainAutoAim), 300);
 
   const body = document.body;
-  body.dataset.panel = inputMode.device === 'tablet' && window.innerWidth >= 1000 ? 'open' : 'closed';
+  body.dataset.panel = inputMode.device === 'tablet' && screenWidth() >= 1000 ? 'open' : 'closed';
   $('#panel-toggle').addEventListener('click', () => { body.dataset.panel = body.dataset.panel === 'open' ? 'closed' : 'open'; });
   $('#panel-toggle').addEventListener('pointerdown', e => e.stopPropagation());
 }

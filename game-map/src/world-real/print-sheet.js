@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { paper, pictureRatio } from './picture-size.js';
+import { packSteps } from '../pictures/pack.js';
+import { paper, sizes } from './picture-size.js';
 import { drain } from './steps.js';
 
 const wide = 2048, space = 4;
@@ -55,10 +56,10 @@ export class PrintSheet {
   /** Paints all of it once. */
   material() { return drain(this.materialSteps()); }
 
-  /** 이름판이 수백 장인 조각은 몇 장씩 나눠 그린다. */
-  *materialSteps() {
+  /** 이름판이 수백 장인 조각은 몇 장씩 나눠 그린다. `pack` 이면 압축이 끝날 때까지 조각의 다음 일을 미룬다. */
+  *materialSteps(pack = false) {
     this.place();
-    const canvas = document.createElement('canvas'), ratio = pictureRatio;
+    const canvas = document.createElement('canvas'), ratio = sizes.print;
     canvas.width = wide * ratio;
     canvas.height = Math.ceil(this.height * ratio);
     const ctx = paper(canvas);
@@ -72,6 +73,7 @@ export class PrintSheet {
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
+    if (pack) yield* packSteps(map, { alpha: true });
     return calm(new THREE.MeshStandardMaterial({ name: 'Bus stop names', map, emissiveMap: map, emissive: '#fff', emissiveIntensity: 0, roughness: .72 }));
   }
 

@@ -57,8 +57,8 @@ test('사본을 반납해 다시 써도 두 전환 재질을 유지하고 폐기
   first.see(30, 0);
   first.renew();
   const reused = pair(first);
-  assert.equal(reused[0], retired[0]);
-  assert.equal(reused[1], retired[1]);
+  assert.ok(reused[0] === retired[0]);
+  assert.ok(reused[1] === retired[1]);
   assert.equal(lit.size, initial + 6);
   first.dispose();
   first.dispose();

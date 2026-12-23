@@ -49,7 +49,7 @@ body{color:var(--c-ink);background:var(--c-bg)}
 .stop small{color:var(--c-dim)}
 .attribution{color:#f5d98f}
 summary,.geo-credit{color:var(--c-dim)}
-@media (width < 768px){
+@container (width < 768px){
   .trail-panel{border-top-color:var(--c-line)}
   .panel-head h2{margin:0 0 10px}
 }

@@ -56,6 +56,17 @@ export function gpuArrays(gl) {
       },
       set(value) { held = value; },
     });
+    /** 배열의 일부. 놓은 배열은 통째로 되읽지 않고 그 구간만 되읽는다. */
+    attribute.read = (from, count) => {
+      if (held || !buffer) return held.subarray(from, from + count);
+      const some = new Type(count);
+      gl.bindBuffer(gl.COPY_READ_BUFFER, buffer);
+      gl.getBufferSubData(gl.COPY_READ_BUFFER, from * Type.BYTES_PER_ELEMENT, some);
+      gl.bindBuffer(gl.COPY_READ_BUFFER, null);
+      reads++;
+      readBytes += some.byteLength;
+      return some;
+    };
     attribute.onUpload(() => {
       sent = attribute.version;
       if (buffer) return;

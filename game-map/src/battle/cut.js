@@ -281,8 +281,9 @@ function blank(kind, room) {
   geometry.setDrawRange(0, 0);
   return geometry;
 }
-/** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. */
-export const stock = [['wall', 900, 64], ['painted', 4200, 52], ['painted', 300, 48], ['plain', 600, 40], ['plain', 3000, 24], ['plain', 9000, 8]];
+/** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. 큰 벽과 단면은 4,200개씩 이어 담는다.
+ * 개수는 을지로·홍대·신림에서 1분씩 싸우며 동시에 살아 있던 조각의 수와 크기로 정했다(2026-12-23). */
+export const stock = [['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88], ['plain', 600, 40], ['plain', 4200, 16], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40]];
 // 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
 const slots = new WeakMap();
 let fixed;
@@ -329,7 +330,7 @@ function makeCutSlot(bin) {
   shell.visible = false;
   shell.matrixAutoUpdate = false;
   shell.add(mesh);
-  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0 };
+  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, place: new Float32Array(16) };
   // 장면에서는 같은 자리에 둔다. 층이나 교량의 변환과 가시성만 가져온다.
   shell.updateMatrixWorld = function () {
     if (!slot.busy) return;
@@ -346,8 +347,7 @@ function makeCutSlot(bin) {
 }
 function fixedStock() {
   const bins = [];
-  for (const [kind, room, count] of [...stock, ['wall', 4200, 20], ['wall', 24000, 2],
-    ['plain', 30000, 4], ['painted', 24000, 4], ['detail', 1200, 12], ['detail', 18000, 4]]) {
+  for (const [kind, room, count] of stock) {
     const bin = { kind, room };
     bin.pool = new ReusePool(count, () => makeCutSlot(bin), unlink);
     bins.push(bin);
@@ -361,10 +361,39 @@ const evicted = new Array(evictionNames.length).fill(0);
 const bounds = new T.Sphere();
 /** 화면에 드는지 묻는 함수. 카메라를 모르면 모두 보이는 것으로 친다. */
 export function watchCuts(view) { inSight = view; }
+/** 이만큼(m) 안에서 떨리는 조각은 멈춘 것으로 본다. 그림자 지도의 한 칸은 가장 촘촘할 때도 10cm 를 넘는다. 맞은 건물의 떨림은 몇 초에 걸쳐 잦아들어, 1mm 로 재면 선 벽 60장을 매 장 그림자에 다시 그렸다. */
+const stillWithin = .03;
+/** 그림자를 드리우며 열두 장 동안 제자리인 조각을 멈춘 것으로 옮기고, 그 뒤에 움직이거나 사라진 조각을 되돌린다. */
+export function restCuts(shadows) {
+  if (!fixed) return;
+  for (let b = 0; b < fixed.length; b++) {
+    const { items } = fixed[b].pool;
+    for (let i = 0; i < items.length; i++) {
+      const slot = items[i], { mesh, place } = slot;
+      const seen = slot.busy && slot.shell.visible && mesh.visible;
+      if (!seen) {
+        if (slot.resting) { slot.resting = false; shadows.stir(mesh, mesh.castShadow); }
+        slot.calm = 0;
+        continue;
+      }
+      const at = mesh.matrixWorld.elements, count = mesh.geometry.drawRange.count + slot.order * 1e6;
+      let same = slot.drawn === count;
+      for (let k = 0; same && k < 16; k++) same = Math.abs(place[k] - at[k]) < (k < 12 ? 1e-3 : stillWithin);
+      if (same) {
+        if (!slot.resting && ++slot.calm > 12 && mesh.layers.isEnabled(castLayer)) { slot.resting = true; shadows.rest(mesh); }
+        continue;
+      }
+      slot.drawn = count;
+      slot.calm = 0;
+      place.set(at);
+      if (slot.resting) { slot.resting = false; shadows.stir(mesh, mesh.castShadow); }
+    }
+  }
+}
 export const cutEvictions = () => ({ ...Object.fromEntries(evictionNames.map((name, i) => [name, evicted[i]])), spilled, clipShort });
 function rank(slot) {
-  // 무너지기 전의 건물에 붙은 조각이 빠지면 벽에 구멍이 난다.
-  if (slot.owner?.house?.state === 'intact') return 5;
+  // 무너지기 전의 건물에 붙은 벽이 빠지면 구멍이 난다. 숨겨 둔 깨진 단면은 먼저 내준다.
+  if (slot.owner?.house?.state === 'intact') return slot.mesh.userData.torn && !slot.mesh.visible ? 0 : 5;
   const { mesh, carrier } = slot;
   for (let at = carrier; at; at = at.parent) if (!at.visible) return 0;
   if (inSight) {
