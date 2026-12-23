@@ -895,3 +895,13 @@ test('머리말이 없는 장의 제목은 작전 로그이고, 깨진 재진입
   assert.equal(page.title, '구역: 을지■ // 재진입 #03');
   assert.equal(page.line.text.split('\n').length, visits[1].length - 1);
 });
+
+test('말풍선은 편 음악 플레이어·시각 판 위로, 위가 좁으면 왼쪽으로 비키고 화면 아래로 나가지 않는다', () => {
+  const none = { left: 0, right: 0, top: 0, bottom: 0 };
+  const panel = { left: 400, right: 700, top: 290, bottom: 400 };
+  assert.equal(seatBubble({}, 550, 360, 300, 90, 912, 420, { ticker: none, log: none, feeds: none, panel }).top, 190);
+  const ticker = { left: 300, right: 700, top: 10, bottom: 240 };
+  const aside = seatBubble({}, 550, 360, 200, 90, 912, 420, { ticker, log: none, feeds: none, panel });
+  assert.ok(aside.left + 200 <= panel.left);
+  assert.equal(seatBubble({}, 450, 400, 600, 200, 912, 420, { ticker, log: none, feeds: none, panel: none }).top, 208);
+});

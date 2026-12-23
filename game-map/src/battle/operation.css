@@ -77,3 +77,8 @@
   .operation-controls { gap: 4px; padding: 5px; }
   .operation-zoom button { min-width: 34px; min-height: 29px; }
 }
+/* 손가락 화면: 지도 위 점을 뺀 단추는 44px 이상이다. */
+@media (pointer: coarse) {
+  .argos-operation :is(header, footer, .operation-edit, .operation-session) :is(button, select) { min-width: 44px; min-height: 44px; height: 44px; }
+  .operation-zoom button { min-width: 44px; min-height: 44px; }
+}

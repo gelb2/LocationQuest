@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { argosPlans } from '../game-map/src/battle/argos-plans.js';
 import { operationClock } from '../game-map/src/battle/operation-plan.js';
-import { firstRatio } from '../game-map/src/battle/pace.js';
+import { drawLimit } from '../game-map/src/world-real/draw-ratio.js';
 import { kinds, liveLimit, waveLevel } from '../game-map/src/battle/waves.js';
 import { flightClock } from '../game-map/src/mapped/flight-clock.js';
 import { flightPeriod } from '../game-map/src/world-real/flyover.js';
@@ -19,6 +19,7 @@ function value(source, pattern, name) {
 const battle = read('../design/BATTLE-CANON.md');
 const lighting = read('../design/LIGHTING-EFFECTS-CANON.md');
 const ui = read('../design/UI-CANON.md');
+const rendering = read('../design/RENDERING-STRATEGY-CANON.md');
 const [day, hour, minute] = value(lighting, /기본값인 연중 (\d+)일째 (\d+):(\d+)/u, '지도 시작 시각').map(Number);
 assert.deepEqual({ day, minute: hour * 60 + minute }, flightClock, '지도 시작 시각');
 const [flight] = value(ui, /8자 경로를 약 (\d+)초/u, '첫 비행 주기').map(Number);
@@ -48,8 +49,8 @@ for (const [index, [, number, last, cells]] of rows.entries()) {
 }
 assert.equal(rows.length, waveLevel(Infinity).difficulty, '최대 난이도');
 
-const [pixels] = value(battle, /첫 배율은 기기 배율에서 ([\d,]+)화소/u, '첫 배율 화소 수');
-assert.ok(Math.abs(Number(pixels.replaceAll(',', '')) - firstRatio(4, 1920 * 1080) ** 2 * 1920 * 1080) < 1, '전투 첫 배율 화소 수');
+const limits = value(rendering, /긴 변 ([\d,]+)화소와 짧은 변 ([\d,]+)화소에, 데스크톱은 긴 변 ([\d,]+)화소와 짧은 변 ([\d,]+)화소/u, '해상도 상한').map(text => Number(text.replaceAll(',', '')));
+assert.deepEqual(limits, [...drawLimit.touch, ...drawLimit.desktop], '해상도 상한');
 
 const [short, middle, long] = value(battle, /짧은 길은 (\d+)곳, 중간 길은 (\d+)곳, 긴 길은 (\d+)곳/u, '서울 정류장 수').map(Number);
 assert.deepEqual([short, middle, long], argosPlans({ point: (x, z) => [x, z] }).plans.map(plan => plan.stops.length), '서울 정류장 수');

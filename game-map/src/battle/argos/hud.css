@@ -132,11 +132,6 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
     left: calc(var(--battle-left) + 70px);
   }
 }
-@container (orientation: landscape) and (width < 720px) {
-  body[data-battle][data-device=phone] #battle-ticker {
-    right: calc(var(--battle-tools-end) + 124px);
-  }
-}
 
 #battle-records {
   display: inline-flex; align-items: center; cursor: pointer; pointer-events: auto; padding: 0;
@@ -237,3 +232,16 @@ body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300
 #argos-glyphs .ticker { font: 650 14px/1.35 system-ui, sans-serif; }
 #argos-glyphs .talk { font: 500 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
 #argos-glyphs .title { font: 700 16px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace; }
+/* 손가락 화면의 기록 화면: 단추와 장 고르기는 44px 이상이다. */
+body[data-battle]:is([data-device=phone], [data-input=touch]) #argos-archive header :is(button, select) { min-width: 44px; min-height: 44px; }
+body[data-battle]:is([data-device=phone], [data-input=touch]) #argos-archive header select { height: 44px; }
+/* 낮은 손가락 화면은 판을 넓혀 구분 단추를 한 줄에 둔다. */
+@container (520px < width < 800px) and (height <= 460px) {
+  body[data-battle]:is([data-device=phone], [data-input=touch]) #argos-archive { width: 85%; }
+}
+/* 주소창이 있는 휴대폰 브라우저: 제목을 접고 닫기 단추를 구분 단추 줄에 둬 본문 높이를 남긴다. */
+@container (height < 340px) {
+  body[data-battle]:is([data-device=phone], [data-input=touch]) #argos-archive h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body[data-battle]:is([data-device=phone], [data-input=touch]) #argos-archive .argos-sections { grid-column: 1; grid-row: 1; }
+  body[data-battle]:is([data-device=phone], [data-input=touch]) #argos-archive header > button { grid-column: 2; grid-row: 1; }
+}

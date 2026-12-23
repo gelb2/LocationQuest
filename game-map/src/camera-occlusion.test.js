@@ -54,3 +54,31 @@ test('투명도가 바뀔 때마다 직전에 그린 그림이 아닌 다음 그
   assert.ok(coverBuildings.value.image.data.every(value => !value));
   cover.dispose();
 });
+
+test('옅은 건물이 열두 채까지면 번호와 옅은 정도를 바로 보내고, 없으면 그림을 읽지 않는다', () => {
+  const material = new MeshStandardMaterial(), cover = cameraOcclusion(new MeshStandardMaterial());
+  const camera = new PerspectiveCamera(), tank = new Vector3(10, 0, 0), tile = {};
+  const house = index => ({ id: 'house' + index, tile, state: 'intact', baseY: 0, h: 6, holes: [], ring: [[4, -1], [6, -1], [6, 1], [4, 1], [4, -1]] });
+  const houses = Array.from({ length: 13 }, (_, index) => house(index));
+  camera.position.set(0, 3, 0);
+  for (const { id } of houses) cover.add(new Mesh(new BoxGeometry(2, 6, 2), material), true, tile, id);
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+  material.onBeforeCompile(shader);
+  const { coverCount, coverFew, coverLevels, coverBuildings } = shader.uniforms;
+  const sent = () => new Map(coverFew.value.flatMap(names => names.toArray()).map((owner, i) => [owner, coverLevels.value.flatMap(levels => levels.toArray())[i]]).filter(([owner]) => owner));
+  assert.equal(coverCount.value, 0);
+  cover.frame(camera, tank, 1, tank, () => houses.slice(0, 12));
+  assert.equal(coverCount.value, 12);
+  assert.deepEqual([...sent()].sort((a, b) => a[0] - b[0]), houses.slice(0, 12).map(({ id }) => { const owner = tile.coverOwners.get(id); return [owner, coverBuildings.value.image.data[owner] / 255]; }).sort((a, b) => a[0] - b[0]));
+  assert.ok([...sent().values()].every(level => level > .9));
+  cover.frame(camera, tank, 1.05, tank, () => houses);
+  assert.equal(coverCount.value, 13);
+  cover.frame(camera, tank, 1.5, tank, () => []);
+  assert.equal(coverCount.value, 0);
+  cover.frame(camera, tank, 1.6, tank, () => houses.slice(0, 1));
+  assert.equal(sent().size, 1);
+  cover.release(tile);
+  assert.equal(coverCount.value, 0);
+  assert.equal(sent().size, 0);
+  cover.dispose();
+});

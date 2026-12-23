@@ -36,7 +36,7 @@
 - 자동 조종과 웨이브 → [스스로 싸우는 탱크](../design/BATTLE-CANON.md#스스로-싸우는-탱크) · [웨이브](../design/BATTLE-CANON.md#웨이브) → [조종](../game-map/src/battle/tally.js) · [웨이브](../game-map/src/battle/waves.js).
 - 락온·건카메라·적 방위 → [표적과 건카메라](../design/BATTLE-CANON.md#표적과-건카메라) · [적 표시](../design/BATTLE-CANON.md#적-표시) → [표적 선택](../game-map/src/battle/target-lock.js) · [중계](../game-map/src/battle/gun-director.js) · [두 지도와 방위](../game-map/src/battle/contacts.js).
 - 경로·법정동·도하 → [목적지와 경유지](../design/BATTLE-CANON.md#목적지와-경유지) · [도하](../design/BATTLE-CANON.md#도하) → [길 순서](../game-map/src/battle/argos-plans.js) · [동 경계](../game-map/src/battle/navigation-dongs.js) · [물 깊이와 포말](../game-map/src/battle/ford.js).
-- 거리 단계·깜박임·해상도 → [카메라와 화면](../design/BATTLE-CANON.md#카메라와-화면) · [60프레임](../design/BATTLE-CANON.md#60프레임) → [거리 기준](../game-map/src/world-real/lod.js) · [해상도 예산](../game-map/src/battle/pace.js) · [깜박임 검사](../game-map/tools/battle-flicker.mjs).
+- 거리 단계·깜박임·해상도 → [카메라와 화면](../design/BATTLE-CANON.md#카메라와-화면) · [60프레임](../design/BATTLE-CANON.md#60프레임) → [거리 기준](../game-map/src/world-real/lod.js) · [해상도 예산](https://github.com/gelb2/LocationQuest/blob/1443b04cb/game-map/src/battle/pace.js) · [깜박임 검사](../game-map/tools/battle-flicker.mjs).
 - 포성·포구·원형 효과 → [전투 효과음과 불길](../design/BATTLE-CANON.md#전투-효과음과-불길) → [음량](../game-mode/src/audio/index.js) · [포구와 착탄](../game-map/src/battle/flames.js).
 - 적 32종과 3면도 → [적 기종과 3면도](../design/BATTLE-CANON.md#적-기종과-3면도) → [편성](../game-mode/src/enemies/units/index.js) · [도면 판정](../game-mode/tools/unit-factory/plan.py). Three.js 제작 정본과 게임 모드 안내에서 이 절로 연결한다.
 - 옛 Vercel 주소 → [현재 운영 후보](../INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보) → [경로 설정](../cloudflare/old-address/vercel.json).

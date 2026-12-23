@@ -14,7 +14,7 @@ Commands run from the repository root. `node --test <file>` runs as written; add
 | Memory grows the longer you drive | [Safari memory spikes on long drives](#safari-memory-spikes-on-long-drives) · [Every collapsing building allocates tens of megabytes](#every-collapsing-building-allocates-tens-of-megabytes) · [Assembling one map tile takes 1.1GB of temporary memory](#assembling-one-map-tile-takes-11gb-of-temporary-memory) |
 | GPU memory is large and does not shrink | [Large scenes raise GPU memory in steps that never come down](#large-scenes-raise-gpu-memory-in-steps-that-never-come-down) · [Phone texture memory: formats and sizes](#phone-texture-memory-formats-and-sizes) · [Deleting GPU buffers does not give memory back](#deleting-gpu-buffers-does-not-give-memory-back) · [Overlay canvases and blank images hold memory](#overlay-canvases-and-blank-images-hold-memory) |
 | Geometry data is large | [Flat ground is drawn 64 times finer than needed](#flat-ground-is-drawn-64-times-finer-than-needed) · [Geometry data holds the same values several times](#geometry-data-holds-the-same-values-several-times) · [Ground debris batches reserve 72 times the space](#ground-debris-batches-reserve-72-times-the-space) |
-| It slows down over time | [A hot phone drops from 59 frames per second to the twenties](#a-hot-phone-drops-from-59-frames-per-second-to-the-twenties) · [A Galaxy stays at 24fps even at half resolution](#a-galaxy-stays-at-24fps-even-at-half-resolution) · [On a slow device the resolution drops once and stops](#on-a-slow-device-the-resolution-drops-once-and-stops) · [A phone opening for the first time lowers resolution too slowly](#a-phone-opening-for-the-first-time-lowers-resolution-too-slowly) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) · [iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds (in progress)](#iphone-battle-falls-from-58-to-35-frames-per-second-after-30-to-40-seconds-in-progress) |
+| It slows down over time | [A hot phone drops from 59 frames per second to the twenties](#a-hot-phone-drops-from-59-frames-per-second-to-the-twenties) · [A Galaxy stays at 24fps even at half resolution](#a-galaxy-stays-at-24fps-even-at-half-resolution) · [On a slow device the resolution drops once and stops](#on-a-slow-device-the-resolution-drops-once-and-stops) · [A phone opening for the first time lowers resolution too slowly](#a-phone-opening-for-the-first-time-lowers-resolution-too-slowly) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) · [iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds (in progress)](#iphone-battle-falls-from-58-to-35-frames-per-second-after-30-to-40-seconds-in-progress) · [Resolution changes during play and the iPhone picture is blurry](#resolution-changes-during-play-and-the-iphone-picture-is-blurry) |
 | It is always slow | [City hanok drawn as one mesh, including off screen](#city-hanok-drawn-as-one-mesh-including-off-screen) · [Frames are dropped on 4K screens](#frames-are-dropped-on-4k-screens) · [Reverted: batching unit shadows into one draw call](#reverted-batching-unit-shadows-into-one-draw-call) |
 | It stalls once, the first time | [New shaders compiled during battle cause stutters](#new-shaders-compiled-during-battle-cause-stutters) · [The first collapse stalls](#the-first-collapse-stalls) · [A speech bubble opening stalls 9 to 24ms](#a-speech-bubble-opening-stalls-9-to-24ms) |
 | It stalls when switching screens | [A stall when switching from exploration to battle](#a-stall-when-switching-from-exploration-to-battle) · [Returning from battle to exploration stalls 0.4 seconds](#returning-from-battle-to-exploration-stalls-04-seconds) |
@@ -26,7 +26,9 @@ Commands run from the repository root. `node --test <file>` runs as written; add
 | The autopilot shuttles or detours | [The tank shuttles for over 100 seconds before a destroyed bridge](#the-tank-shuttles-for-over-100-seconds-before-a-destroyed-bridge) · [Stuck on a ramp or in the gap of a split bridge](#stuck-on-a-ramp-or-in-the-gap-of-a-split-bridge) · [A collapsed neighbor bridge also closes the riverside road](#a-collapsed-neighbor-bridge-also-closes-the-riverside-road) · [The autopilot is stopped by bridge pillars](#the-autopilot-is-stopped-by-bridge-pillars) |
 | Blocked or falling at bridges, tunnels or ground | [The tank falls off a bridge and Mapo bridge is disconnected](#the-tank-falls-off-a-bridge-and-mapo-bridge-is-disconnected) · [Low decks block the way under or over a bridge](#low-decks-block-the-way-under-or-over-a-bridge) · [Walls, cliffs and broken approaches after raising bridges](#walls-cliffs-and-broken-approaches-after-raising-bridges) · [A tunnel mouth is blocked by raised ground](#a-tunnel-mouth-is-blocked-by-raised-ground) |
 | Controls do not respond | [Pressing W does not move the tank](#pressing-w-does-not-move-the-tank) · [Auto fire is slower than holding space, and holding stacks salvos without reload](#auto-fire-is-slower-than-holding-space-and-holding-stacks-salvos-without-reload) |
-| Measurements are not believable | [A leftover test tab closes the next map](#a-leftover-test-tab-closes-the-next-map) · [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) · [Comparing two builds at different temperatures and resolution ratios](#comparing-two-builds-at-different-temperatures-and-resolution-ratios) · [Waiting for a Galaxy to cool never ends](#waiting-for-a-galaxy-to-cool-never-ends) · [The entry check fails after going landscape only](#the-entry-check-fails-after-going-landscape-only) · [One test uses up the Mac's memory](#one-test-uses-up-the-macs-memory) · [Reporting a reduction from one count taken at different moments](#reporting-a-reduction-from-one-count-taken-at-different-moments) · [A measuring tool leaves device screens blurry](#a-measuring-tool-leaves-device-screens-blurry) · [Rendering stopped, yet it looks like 16.7ms](#rendering-stopped-yet-it-looks-like-167ms) |
+| The picture is blurry | [Resolution changes during play and the iPhone picture is blurry](#resolution-changes-during-play-and-the-iphone-picture-is-blurry) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) |
+| Sounds are too quiet | [Main gun fire and impact sound quieter than other weapons](#main-gun-fire-and-impact-sound-quieter-than-other-weapons) |
+| Measurements are not believable | [A leftover test tab closes the next map](#a-leftover-test-tab-closes-the-next-map) · [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) · [Comparing two builds at different temperatures and resolution ratios](#comparing-two-builds-at-different-temperatures-and-resolution-ratios) · [Waiting for a Galaxy to cool never ends](#waiting-for-a-galaxy-to-cool-never-ends) · [The entry check fails after going landscape only](#the-entry-check-fails-after-going-landscape-only) · [One test uses up the Mac's memory](#one-test-uses-up-the-macs-memory) · [Reporting a reduction from one count taken at different moments](#reporting-a-reduction-from-one-count-taken-at-different-moments) · [A measuring tool leaves device screens blurry](#a-measuring-tool-leaves-device-screens-blurry) · [Rendering stopped, yet it looks like 16.7ms](#rendering-stopped-yet-it-looks-like-167ms) · [A frozen scene got faster but the moving battle did not](#a-frozen-scene-got-faster-but-the-moving-battle-did-not) |
 | Deployment stops or does not take effect | [A failed login read stops the deployment](#a-failed-login-read-stops-the-deployment) · [Deployment cleanup deletes a test build's map data](#deployment-cleanup-deletes-a-test-builds-map-data) · [One file returning 502 stops the whole deployment](#one-file-returning-502-stops-the-whole-deployment) · [Exit code 0 but nothing deployed](#exit-code-0-but-nothing-deployed) |
 
 ## Memory management rules
@@ -212,7 +214,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 - **Symptom:** 30 to 70 seconds after a battle starts it stutters and slows.
 - **Cause:** Thermal throttling. On 2026-12-23 a Galaxy S25 FE ran 58fps at 41 seconds and 28fps after 71 seconds, with a skin temperature of 44 to 45.2°C (Android thermal status 2 to 3). An iPhone Air ran 59fps until 24 seconds and 20 to 24fps from 36 seconds at 40.3°C. Stopping the game logic still gave 21fps on the iPhone, so rendering was the cause.
-- **Fix:** Draw less so the hot state is sustainable: the resolution control and draw call entries below.
+- **Fix:** Draw less so the hot state is sustainable: resolution is [fixed per device](design/RENDERING-STRATEGY-CANON.en.md), so what gets reduced is the amount drawn, starting with [draw calls](#a-galaxy-stays-at-24fps-even-at-half-resolution).
 - **Check again:** open the production `https` address on a device and record fps for over 2 minutes. Cool the device and alternate between old and new builds.
 
 ### A Galaxy stays at 24fps even at half resolution
@@ -231,26 +233,34 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Lesson:** Judge by frame time on the target device, not by draw call count.
 - **Check again:** alternate old and new builds on the same scene and record draw calls together with frame time.
 
+### Resolution changes during play and the iPhone picture is blurry
+
+- **Symptom:** Sharpness changes during battle. After the first fixed values, the iPhone was visibly blurry.
+- **Cause:** An automatic control lowered resolution during play when slow. The first fixed values that replaced it ([`21743f020`](https://github.com/gelb2/LocationQuest/commit/21743f020)) multiplied a 1920×1080 cap by a device factor, 0.5 for iPhone, so an iPhone Air drew 960×442 (912×420 screen points). iPad was 0.8 and Android 1.
+- **Fix:** Remove in-play control and fix touch devices within 1,440 (long side) by 1,040, desktop within 1,920×1,080 ([`67f6e195a`](https://github.com/gelb2/LocationQuest/commit/67f6e195a), [ratio](../game-map/src/world-real/draw-ratio.js), [canonical spec](design/RENDERING-STRATEGY-CANON.en.md)). Buttons and text use native resolution.
+- **Before and after:** iPhone Air 960×442 → 1440×663, iPad Air 13 1152×864 → 1387×1040, Galaxy S25 FE 1920×869 → 1440×566 (old value on a 755×342 screen, new on Chrome at 755×297). Six minutes into battle the iPhone ran 26 to 29fps and the Galaxy 36 to 38fps; the gap to 60 is to be closed by drawing less.
+- **Check again:** `node --test game-map/src/draw-ratio.test.js`. On a device, compare the drawing buffer size at the start of battle and minutes later.
+
 ### On a slow device the resolution drops once and stops
 
 - **Symptom:** Battle runs at 16fps on an iPad Air M2 and the resolution does not drop further.
 - **Cause:** The iPad started at 2388×1582 (3.78 million pixels) with 55ms frames, against 29ms at 1194×791. The controller counted only a 20% fall in late frames as progress, so a device where every frame is late stopped after one step. It also compared against a stale record after a recovery and gave up.
-- **Fix:** Keep lowering while average frame time falls by 5% or more ([`78a32e721`](https://github.com/gelb2/LocationQuest/commit/78a32e721)). Phones start at 900 thousand pixels and tablets at 1.44 million, and lower again when heat raises average time by over 20% ([`b88c92936`](https://github.com/gelb2/LocationQuest/commit/b88c92936), [pixel cap](../game-map/src/battle/pace.js)).
-- **Check again:** `node --test game-map/src/battle-pace.test.js`.
+- **Fix:** Keep lowering while average frame time falls by 5% or more ([`78a32e721`](https://github.com/gelb2/LocationQuest/commit/78a32e721)). Phones start at 900 thousand pixels and tablets at 1.44 million, and lower again when heat raises average time by over 20% ([`b88c92936`](https://github.com/gelb2/LocationQuest/commit/b88c92936)).
+- **Check again:** `node --test game-map/src/draw-ratio.test.js`.
 
 ### A phone opening for the first time lowers resolution too slowly
 
 - **Symptom:** A Galaxy opening for the first time runs 33 to 35fps and takes 30 seconds to reach 60.
 - **Cause:** Touch devices followed the desktop pace: 10% at a time at least 8 seconds apart, with larger steps only above a 30ms average.
-- **Fix:** Above a 20ms average, touch devices lower by the shortfall (0.75 to 0.9x) and look again after 4 seconds (e33f255af, [pixel cap](../game-map/src/battle/pace.js)).
-- **Check again:** `node --test game-map/src/battle-pace.test.js`. When comparing builds on a device, match the [stored ratio](#comparing-two-builds-at-different-temperatures-and-resolution-ratios).
+- **Fix:** Above a 20ms average, touch devices lower by the shortfall (0.75 to 0.9x) and look again after 4 seconds (e33f255af).
+- **Check again:** `node --test game-map/src/draw-ratio.test.js`. When comparing builds on a device, match the [stored ratio](#comparing-two-builds-at-different-temperatures-and-resolution-ratios).
 
 ### A Galaxy gets blurry without getting faster
 
 - **Symptom:** As a battle goes on the Galaxy picture blurs while the frame rate stays the same.
 - **Cause:** Switching the pixel ratio between 1x, 1.5x and 2x in one battle, the Galaxy (755×297 landscape) ran 26 to 57, 33 to 49 and 29 to 59fps, unrelated to the ratio: the processor was the limit. Resolution control looked only at late frames and lowered to 1x. An iPhone in the same test ran 33 to 45, 23 to 27 and 15 to 18fps, so pixels set its speed.
-- **Fix:** On touch devices, if average frame time does not fall by 35% of the share of pixels removed, go back to the previous ratio and stop (5d672f01f, `perf/phone-pace-1223`, not merged yet, [pixel cap](../game-map/src/battle/pace.js)).
-- **Check again:** `node --test game-map/src/battle-pace.test.js`. On a device, first measure three ratios on one scene and see whether fps follows them.
+- **Fix:** On touch devices, if average frame time does not fall by 35% of the share of pixels removed, go back to the previous ratio and stop ([`5d672f01f`](https://github.com/gelb2/LocationQuest/commit/5d672f01f)).
+- **Check again:** `node --test game-map/src/draw-ratio.test.js`. On a device, first measure three ratios on one scene and see whether fps follows them.
 
 ### iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds (in progress)
 
@@ -375,8 +385,8 @@ Unfixed as of 2026-12-23: 50 to 67ms frame right after the descent starts (limit
 
 - **Symptom:** When debris touches the statue, a white building stands in its place.
 - **Cause:** The building record at that spot is the underground exhibit hall "Story of King Sejong" (OSM way 380883714). The map builds no walls there and places an instance model, but on a hit, if the battle could not read the model's parts, it built a plain building from the footprint.
-- **Fix:** A spot without model parts is not destroyed and only blocks shells and the tank. A tile whose model is not up yet is read again later, and city restoration on redeployment keeps the model mark (7ffbd7b5a). Found along the way: landmark buildings and gates that are instance models could not be read and never broke, so they now collapse from their own model triangles (1b7ae78ab, 08116425e). One building cuts at most 36,000 vertices, and statues and monuments do not count as buildings. The three commits are on `fix/statue-crash-1223`, not merged yet.
-- **Check again:** `node --test game-map/src/battle-landmark-stays.test.js` (on the same branch).
+- **Fix:** A spot without model parts is not destroyed and only blocks shells and the tank. A tile whose model is not up yet is read again later, and city restoration on redeployment keeps the model mark ([`7ffbd7b5a`](https://github.com/gelb2/LocationQuest/commit/7ffbd7b5a)). Found along the way: landmark buildings and gates that are instance models could not be read and never broke, so they now collapse from their own model triangles ([`1b7ae78ab`](https://github.com/gelb2/LocationQuest/commit/1b7ae78ab), [`08116425e`](https://github.com/gelb2/LocationQuest/commit/08116425e)). One building cuts at most 36,000 vertices, and statues and monuments do not count as buildings.
+- **Check again:** `node --test game-map/src/battle-landmark-stays.test.js`.
 
 ### Roof colors change and collapse stutters
 
@@ -497,6 +507,16 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 - **Fix:** Match auto to manual ([`d43dee679`](https://github.com/gelb2/LocationQuest/commit/d43dee679)) and accept no new salvo while one is queued or reloading ([`83040cefc`](https://github.com/gelb2/LocationQuest/commit/83040cefc)).
 - **Check again:** `node --test game-map/src/battle-shot-queue.test.js`.
 
+## Sound
+
+### Main gun fire and impact sound quieter than other weapons
+
+- **Symptom:** On small speakers the main gun and its impact are buried under rapid-fire weapons.
+- **Cause:** Most of their power sat below 250Hz; above 250Hz they measured -20.7dB and -20.0dB, quieter than C-RAM fire (-11.0dB). During rapid fire the same compressor also squashed them. Raising the gain used while music plays on 2026-12-21 ([`13c6bb818`](https://github.com/gelb2/LocationQuest/commit/13c6bb818)) raised the full-band figure but not this part.
+- **Fix:** Take the part above 250Hz separately, add it without the compressor and hit hard for the first 0.3 seconds (558c8b2fa, `perf/phone-hidden-surface-1223`, not merged yet, [game volume](../game-mode/src/audio/index.js)).
+- **Before and after:** above 250Hz, fire about -7dB and impact about -5dB; combined output stays under 0.97.
+- **Check again:** `npm run check:blast` (on the same branch). It compares seven sounds using the game's audio code and fails on the old code.
+
 ## Measurement mistakes
 
 Measurement errors that overturned conclusions.
@@ -511,8 +531,8 @@ Measurement errors that overturned conclusions.
 ### Comparing two builds at different temperatures and resolution ratios
 
 - **Symptom:** On one device the old and new builds come out in the wrong order.
-- **Cause:** One was measured on a hot device, and the resolution ratio stored per address (`battle-ratio`) differed, so they drew different pixel counts.
-- **Fix:** Cool the device, alternate the two builds and set the same stored ratio.
+- **Cause:** One was measured on a hot device, and the resolution ratio stored per address (`battle-ratio`) differed, so they drew different pixel counts. The stored ratio was removed when resolution became fixed.
+- **Fix:** Cool the device, alternate the two builds and match the drawing buffer size.
 - **Check again:** record starting temperature, ratio and buffer size with each result and confirm they match.
 
 ### Waiting for a Galaxy to cool never ends
@@ -556,6 +576,14 @@ Measurement errors that overturned conclusions.
 - **Cause:** The render loop had stopped on an error, so the frame count did not rise. A test that rebuilds materials also reads 16.7ms for the first ten or so seconds.
 - **Fix:** Read frames drawn and draw calls along with the interval, and use only values after it settles.
 - **Check again:** confirm that `renderer.info.render.frame` rose across the measured span.
+
+### A frozen scene got faster but the moving battle did not
+
+- **Symptom:** A frame of a frozen battle gets much faster but the frame rate in play is the same.
+- **Cause:** A frozen scene has a different cost mix from a moving battle. On a Galaxy S25 FE, removing the per-vertex texture read in the tank occlusion code took a frozen battle frame from 25.8ms to 17.0ms, while the moving battle (1440×566, two runs of about 30 seconds) went from 45.8 and 40.6fps to 44.4 and 41.2fps.
+- **Fix:** Keep the change (aa244e534, `perf/phone-hidden-surface-1223`, not merged yet) but do not count it as the cause of the slowness.
+- **Lesson:** Use frozen-scene numbers to narrow candidates, and call something the cause only after the moving battle gains frames.
+- **Check again:** count a moving battle from the same start, alternating the two builds at least twice.
 
 ### Measuring while something else runs
 

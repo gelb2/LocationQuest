@@ -17,8 +17,6 @@ import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
 import { frameClock } from './frame-clock.js';
 import { behind, shortestTurn } from './camera-motion.js';
-import { battlePace, savedRatio, touchPace } from './pace.js';
-import { touch } from '../world-real/picture-size.js';
 import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
 import { openContacts } from './contacts.js';
@@ -345,7 +343,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   let operation;
   const battle = {
     deploy(plan) { operation = plan; },
-    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, { ...savedRatio(sharp, pictureOf(screenWidth(), screenHeight()).reduce((a, b) => a * b), records), ...(touch && touchPace) }),
+    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step,
     trace, picture: gunCamera.draw,
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);
@@ -434,6 +432,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   });
   lifetime.defer(() => battle.dispose());
   if (debug) window.__battle = inspector = { mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPool }), records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
-    audioInventory: () => audio.polyphony.snapshot(), get budget() { return battle.budget; }, hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
+    audioInventory: () => audio.polyphony.snapshot(), hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }

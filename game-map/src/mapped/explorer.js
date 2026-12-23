@@ -1,8 +1,9 @@
 import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
+import { dropBattle, keepBattle } from './kept-battle.js';
 import { oneMode, preparationGuard, reopensFor, reopensFor2d } from './one-mode.js';
-import { GraphicsLost, cameClosed, leaveClosed, mayReopen, openFailure, reopened, shouldReload } from './open-failure.js';
+import { GraphicsLost, cameClosed, leaveClosed, mayReopen, openFailure, reloadInFront, reopened, shouldReload } from './open-failure.js';
 import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight } from './flight-clock.js';
@@ -106,14 +107,20 @@ export function startMappedExplorer(configuration, boot) {
   let battleBroken=false;
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   const visits=modeHistory(()=>switching||planning||loading==='3d',restoreAddress,error=>console.error(error));
+  const battleCheckpoint=()=>{
+    const start=battle&&chrome&&!switching&&!loading?renderer?.recoveryStart:undefined;
+    return start?.navigation&&{clock,start,region:opened,there:coords(start.at)};
+  };
+  // 앱을 내리면 브라우저가 알리지 않고 닫을 때가 있다. 내리는 순간과 전투 중 15초마다 자리를 남긴다.
+  const keep=left=>keepBattle(window,battleCheckpoint(),history.state?.argosOperation,left);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)keep();});
+  setInterval(()=>{if(!document.hidden)keep();},15000);
   window.addEventListener('pagehide',event=>{
+    if(!history.state?.mapRecovery)keep(!document.hidden);
     if(event.persisted)return;
     if(battle&&renderer&&!history.state?.mapRecovery&&history.state?.argosOperation){
-      const start=renderer.recoveryStart;
-      if(start?.navigation){
-        const checkpoint={clock,start,region:opened,there:coords(start.at)};
-        history.replaceState({...history.state,argosCheckpoint:checkpoint},'');
-      }
+      const checkpoint=battleCheckpoint();
+      if(checkpoint)history.replaceState({...history.state,argosCheckpoint:checkpoint},'');
     }
     generation++;
     controller?.abort();
@@ -583,7 +590,8 @@ export function startMappedExplorer(configuration, boot) {
           // GPU에만 남긴 지도 자료와 모듈의 전투 상태를 함께 다시 만든다.
           const point=start?.at??candidate.looking?.(), there=origin&&point&&centerOf(origin,point);
           history.replaceState({...history.state,mapRecovery:{clock,there,start,region:frameRegion}},'');
-          location.reload();
+          if(battle)keepBattle(window,{clock,there,start,region:frameRegion},history.state.argosOperation);
+          reloadInFront();
         };
         let alert;
         mount.addEventListener('lq:frame-stalled',event=>{
@@ -755,6 +763,7 @@ export function startMappedExplorer(configuration, boot) {
         previousView=undefined;
         host.querySelector('.mode-staged')?.classList.remove('mode-staged');
         battle=next;
+        if(!next)dropBattle(window);
         if(fromBoot)boot.leave();
         chrome.open(false);
         renderer.setBattle(next);
