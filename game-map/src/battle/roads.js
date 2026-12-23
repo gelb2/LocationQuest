@@ -14,6 +14,7 @@ import { reachFrom, roadNetwork } from './road-net.js';
 import { camera } from './scene.js';
 import { attackDelay, liveLimit, nextSpawnSlot, waveQueue, waveRoster } from './waves.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { foeOf, seesFoe } from '../../../game-mode/src/escort/foe.js';
 
 export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 // 중전차는 폭 9m, 장갑차는 6m, 민간 차량의 우회로는 5m 이상 도로로 다닌다.
@@ -143,9 +144,11 @@ export function wireRoads(world, worker, resumeWave) {
   field.waves = waves;
   field.spawnWave = () => { requested = true; };
   field.hasRoom = () => liveCount() < liveLimit;
-  field.attacking = e => attackers.has(e);
+  // 반전한 전투기는 우리 전차를 치지 않으므로 동시 주공격 수에 들지 않는다. 반전 전에 전차로 오던 전투기는 쏘지 않고 지나간다.
+  field.attacking = e => e.isJet && (e.prey || field.spoofing?.()) ? Boolean(e.prey) : attackers.has(e);
   field.attackDelay = attackDelay;
   function liveCount() { let n = 0; for (const e of enemies) if (e.alive) n++; return n; }
+  function calledCount() { let n = 0; for (const e of enemies) if (e.alive && e.called) n++; return n; }
   function updateView() { view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
   function outside(x, y, z, radius, hidden = false) {
     ball.center.set(x, y, z); ball.radius = radius;
@@ -282,7 +285,7 @@ export function wireRoads(world, worker, resumeWave) {
       // 미리 잡는 비행 경로의 난수가 조준과 발사 순서를 바꾸지 않게 한다.
       let state = field.seed ^ Math.imul(waves.number + 1, 2654435761) ^ Math.trunc(slot.offset * 10000);
       const random = () => ((state = Math.imul(state, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
-      slot.spot = planFighterJetSortie({ angle, outside }, random);
+      slot.spot = planFighterJetSortie({ angle, outside }, random, slot.spec.country);
       if (!slot.spot) slot.reason = 'outside';
     } else if (slot.kind === 'air') slot.reason = airSpot(slot, angle);
     else {
@@ -339,6 +342,28 @@ export function wireRoads(world, worker, resumeWave) {
     if (!crushedWrecks.some(w => w.root === e.root)) e.root.visible = false;
     enemies.splice(i, 1);
   }
+  /** 피아식별 반전이 부르는 편대. 등장 상한, 사본 수, 체력은 웨이브의 전투기와 같다. 들어온 수를 돌려준다. */
+  field.callJets = (spec, count, random) => {
+    updateView();
+    const site = planFighterJetSortie({ angle: random() * Math.PI * 2, outside }, random, spec.country);
+    let sent = 0;
+    for (; site && sent < count; sent++) {
+      // 뒤따르는 기체는 옆으로 16m, 뒤로 22m 떨어진다.
+      const side = sent * 16, back = sent * 22;
+      const enemy = spawnFighterJetSortie(0, { spec, site: { ...site, aimX: site.aimX - site.dirZ * side, aimZ: site.aimZ + site.dirX * side,
+        x: site.x - site.dirZ * side - site.dirX * back, z: site.z + site.dirX * side - site.dirZ * back, start: site.start + back } });
+      if (!enemy) break;
+      enemy.called = true;
+      enemy.waveLevel = waves.level;
+      enemy.hp = enemy.maxHp *= waves.level.health;
+      field.onSpawn(enemy, waves.number, 0);
+    }
+    return sent;
+  };
+  /** 반전이 끝나면 불러온 편대는 지나간 뒤 돌아오지 않는다. */
+  field.recallJets = () => {
+    for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].alive && enemies[i].called && enemies[i].jetPhase === 'cooldown') { attackers.delete(enemies[i]); retire(i); }
+  };
   field.redeployRoads = () => {
     field.closeRoads();
     // 재투입 때만 새 출발점의 도로망 밖에 남은 무리를 풀에 돌려준다.
@@ -358,13 +383,18 @@ export function wireRoads(world, worker, resumeWave) {
     const { x, z } = tankRoot.position, yaw = field.travelYaw(), sin = Math.sin(yaw), cos = Math.cos(yaw);
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i], p = e.root.position;
-      if (e.alive && ((p.x - x) * sin + (p.z - z) * cos >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4))) continue;
+      if (e.alive) {
+        const ahead = (p.x - x) * sin + (p.z - z) * cos;
+        // 도로망 밖으로 처진 적은 쫓아올 길이 없다. 카메라가 뒤를 비추는 동안에도 거둬야 다음 웨이브가 나온다.
+        const stranded = ahead < 0 && Math.hypot(p.x - x, p.z - z) > cover;
+        if (!stranded && (ahead >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4))) continue;
+      }
       retire(i);
     }
     const spawning = trace && performance.now();
     const roster = waves.upcoming();
     if (pack?.roster !== roster) { trace?.cost('wave', at); return; }
-    if (waves.step(field.clock, liveCount(), send, pack.slots, 1)) {
+    if (waves.step(field.clock, liveCount(), send, pack.slots, 1, calledCount())) {
       requested &&= waves.more;
       retryAt = field.clock + (waves.more ? between : .35);
       field.stats.waves = waves.number;
@@ -377,14 +407,14 @@ export function wireRoads(world, worker, resumeWave) {
     if (!late.enemyFireEnabled) return;
     const slots = waves.level.slots;
     for (const e of enemies) {
-      if (!e.alive || !e.root.visible || !e.isJet || e.jetProgress < -105 || e.jetProgress > -10) continue;
+      if (!e.alive || !e.root.visible || !e.isJet || e.prey || e.jetProgress < -105 || e.jetProgress > -10) continue;
       attackers.add(e);
       if (attackers.size >= slots) return;
     }
     for (const e of enemies) {
       if (!e.alive || !e.root.visible || e.isJet || e.crushing) continue;
-      const d = e.root.position.distanceToSquared(tankRoot.position);
-      if (d < 121 || d > 122 * 122 || !field.sees(e)) continue;
+      const d = e.root.position.distanceToSquared((foeOf(e)?.root ?? tankRoot).position);
+      if (d < 121 || d > 122 * 122 || !seesFoe(e)) continue;
       attackers.add(e);
       if (attackers.size >= slots) return;
     }
@@ -415,7 +445,7 @@ export function wireRoads(world, worker, resumeWave) {
     const h = (f, r) => field.height(p.x + sin * f + cos * r, p.z + cos * f - sin * r, p.y + .5);
     const front = h(half, 0), back = h(-half, 0), left = h(0, 1.4), right = h(0, -1.4), floor = Math.max(h(0, 0), (front + back) / 2);
     if (floor < p.y - .8) {
-      if (!e.fall && field.clock - (e.fellAt ?? -9) > 2) field.onFall(e.kind === 'heavy' ? '적 중전차' : '적 장갑차');
+      if (!e.fall && field.clock - (e.fellAt ?? -9) > 2) field.onFall(e.escort ? '호위전차' : e.kind === 'heavy' ? '적 중전차' : '적 장갑차');
       e.fellAt = field.clock; e.fall ||= 0;
       e.fall += 9.8 * dt; p.y = Math.max(floor, p.y - e.fall * dt);
       if (p.y <= floor) land(e);
@@ -444,12 +474,15 @@ export function wireRoads(world, worker, resumeWave) {
     const yaw = field.travelYaw();
     return dx * Math.sin(yaw) + dz * Math.cos(yaw) < frontLimit * away ? chaseSpeed : 1;
   }
+  // 호위전차도 적 전차와 같은 땅 높이, 도로망, 화면 판정을 쓴다(escort/move.js).
+  field.seat = seat; field.lanePath = lanePath; field.roadTo = route;
+  field.unseen = (p, radius) => { updateView(); return outside(p.x, p.y, p.z, radius); };
   field.moveEnemy = (e, dt, ts) => {
     const p = e.root.position, tank = tankRoot.position, own = e.kind === 'air' ? airSpeed : e.speed ?? 2, fast = e.pace = pace(p, own);
     if (e.kind === 'air') {
       if (e.stationary) return 0;
       // 원본처럼 원을 돌되, 원을 원본 거리까지 좁히고 중심이 탱크를 따라간다. 지붕보다 8m 위를 지킨다.
-      const dx = tank.x - e.anchorX, dz = tank.z - e.anchorZ, away = Math.hypot(dx, dz), shift = Math.min(away, own * fast * dt);
+      const over = foeOf(e)?.root.position ?? tank, dx = over.x - e.anchorX, dz = over.z - e.anchorZ, away = Math.hypot(dx, dz), shift = Math.min(away, own * fast * dt);
       if (away > 12) { e.anchorX += dx / away * shift; e.anchorZ += dz / away * shift; }
       if (e.orbitGoal) e.orbitDist += Math.max(-6 * dt, Math.min(0, e.orbitGoal - e.orbitDist));
       e.orbitAng += e.orbitSpd * fast * dt;
@@ -469,7 +502,8 @@ export function wireRoads(world, worker, resumeWave) {
     seat(e, dt);
     if (e.stationary || e.fall) { go(e, 0, 0); return 0; }
     const nav = e.nav ??= { path: null, i: 0, at: -99, goal: [0, 0], wait: 0, pass: 0, from: [p.x, p.z], mark: field.clock };
-    const away = Math.hypot(tank.x - p.x, tank.z - p.z), hold = away <= (fast > 1 ? Math.min(45, e.standoff ?? 60) : e.standoff ?? 60) && field.sees(e);
+    // 멈춰 쏠 거리는 노리는 차까지로, 길과 추격은 우리 전차까지로 잰다.
+    const prey = foeOf(e)?.root.position ?? tank, away = Math.hypot(prey.x - p.x, prey.z - p.z), hold = away <= (fast > 1 ? Math.min(45, e.standoff ?? 60) : e.standoff ?? 60) && seesFoe(e);
     const stop = () => { go(e, 0, 0); nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z; return 0; };
     if (hold) return stop();
     // 탱크가 20m 넘게 움직였거나 길이 바뀌면 4초 간격으로 다시 찾는다.

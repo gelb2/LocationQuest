@@ -64,7 +64,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 } }
 ```
 
-이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, BombWhistle, Drive_slow·_fast·_pivot(반복), LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop, LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다. 무장고 부포의 여덟 소리(LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop)는 미디어룸이 난수 잡음·필터·음량 변화로 합성한 것이며(simpleMediaRoom `projects/locationquest-weapons-v2`) 외부 녹음이 없고 게임에 복사·편집·배포할 수 있다. `gain` 은 250Hz 위 50ms 최댓값을 기존 주포·기관총에 맞춰 정했다.
+이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, JetStrafe, BombWhistle, BreachLaunch, RodDescent, RodImpact, Drive_slow·_fast·_pivot(반복), LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop, LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다. 무장고 부포의 여덟 소리(LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop)는 미디어룸이 난수 잡음·필터·음량 변화로 합성한 것이며(simpleMediaRoom `projects/locationquest-weapons-v2`) 외부 녹음이 없고 게임에 복사·편집·배포할 수 있다. `gain` 은 250Hz 위 50ms 최댓값을 기존 주포·기관총에 맞춰 정했다.
 
 ### 연사 무기와 전폭기
 
@@ -73,6 +73,8 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 전폭기는 `JetApproach_loop` 가 기체를 따라 커지고, `JetFlyby` 의 가장 큰 때(1.5초)가 머리 위에 오도록 1.5초 앞서 틀고, 지난 뒤 1.2초에 `JetAway` 를 낸다. 격추되면 접근음이 0.25초 안에 멎는다. 소리는 2026-12-20 미디어룸이 합성해 납품했다(simpleMediaRoom `projects/locationquest-sfx-20261220`). 콘크리트와 흙에 맞는 소리에는 CC0 1.0 발걸음 녹음이 섞여 있다.
 
 도하와 무전은 미디어룸의 2026년 12월 21일 납품분을 사용한다(커밋 `cf48cdd`). 외부 샘플 없이 제작한 물소리와 무전 잡음 각 항목에 세 변형과 두 형식이 있다. [재생 조건](../design/BATTLE-CANON.md#전투-효과음과-불길)
+
+전략 타격 네 소리(BreachLaunch, JetStrafe, RodDescent, RodImpact)는 미디어룸의 2026년 12월 24일 납품분이다(simpleMediaRoom `projects/locationquest-strategic-sfx-v1`, 커밋 `df148e50`). 외부 녹음 없이 합성했다.
 
 착탄 뒤에 띠링거리는 소리는 쓰지 않는다(2026-12-20 사용자 지시). 탄피는 2026-12-20 미디어룸이 새로 만든 마른 소리(CasingDrop_small·_large, CasingPile)를 바닥에 처음 닿을 때만 낸다. 부포 탄피가 0.4초에 셋 넘게 떨어지면 낱개 대신 무더기 소리 하나를 낸다. 탄이 쇠에 맞는 소리는 울림 없는 것으로 바꿨다. 주행음 세 종에는 1.7~3.5kHz의 짧은 쇳소리가 초당 8~14번 섞여 있어 `sounds.json` 의 `lowpass` 로 1.3kHz 위를 자른다. 착탄음·건물 붕괴음·파편음·화염·차 눌리는 소리의 꼬리와 해치 소리에도 같은 쇳소리가 있어 파일에서 걷어 냈다. 첫 타격과 250Hz 아래 울림은 그대로다. 장갑에 맞는 소리는 휘파람처럼 미끄러지던 것 대신 `BulletHit_metal` 을 쓴다. 새 소리를 넣을 때 음정이 남는 금속 울림이 없는지 본다.
 
@@ -213,7 +215,7 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 | `region=` | 서울에서 시작하는 구역. 적지 않으면 종로·광화문이다 |
 | `at=위도,경도` | 탐색에서 본 지도 중심을 전투에 넘긴다. 전투에서 탐색으로 돌아올 때는 전차 위치를 넘긴다. |
 | `seed=2` | 탱크와 적이 뽑는 난수를 씨앗에서만 뽑아 같은 전투를 다시 낸다. 시험과 프레임 측정에 쓴다. 없으면 할 때마다 다르다 |
-| 시각 바 | 지도의 [타임랩스](../design/LIGHTING-EFFECTS-CANON.md#타임랩스)다. 휴대전화와 터치 태블릿에서는 ♪ 옆의 시각 단추를 눌러 펼친다. 스페이스는 주포 그대로다 |
+| 시계 | 지도의 [타임랩스](../design/LIGHTING-EFFECTS-CANON.md#타임랩스)다. 돌리면 시각이 가고 위쪽 꼭지를 누르면 시간이 흐른다. 휴대전화와 터치 태블릿에서는 작은 시계를 눌러 펼친다. 스페이스는 주포 그대로다 |
 | `debug` | `window.__battle` 을 연다. `__battle.field.report()` 는 집계를 준다. `parts=1` 을 붙이면 합치지 않은 원본 부품으로 그려 화소를 대조한다 |
 
 ### 지도 전투 조작
@@ -241,7 +243,7 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 왼쪽 로그에는 전투와 주행에서 일어난 일만 남긴다. 격파, 차체 피격, 구조물 철거, 교량 통과, 경로 이탈, 출발점 설정, 경로 선택, 자율 출발이다. 그 밖의 기록은 전차 위 말풍선에서 읽는다(2026-12-23 사용자 지시: 감청, 확인된 표적, 오류, 최상위 회선처럼 전투 로그가 아닌 것은 말풍선으로). 장소, 통과, 이동 중의 무작위 기록이 여기에 든다. 사용자·시스템 대화와 녹취뿐 아니라 그 채팅을 두고 AI가 한 일(`침투`, `조회`, `이상`, `판정`, `조치` 줄)도 원문 차례대로 함께 띄운다(2026-12-23 사용자 지시: 전차 안의 AI가 로그를 뒤져 하나하나 읽는 느낌, 화면에서 묻히지 않게). 좌표·시드·주체·소속, 최상위 회선 끼어들기, 감청 줄, 이름에 대한 답, 함께 열린 기록 해제, 글자가 깨지는 을지로 세 번째 진입부터의 기록은 각각 한 장에 담는다. 최상위 회선, 감청 줄, 이름에 대한 답은 읽던 장을 멈추고 바로 끼어든다. 멈춘 장을 처음부터 다시 띄우고 밀린 기록을 잇는다. 머리줄이 있으면 그 줄이 제목이고 본문에서 되풀이하지 않는다. 깨진 재진입 기록의 `> [재진입 #04]` 같은 첫 줄도 머리줄이다. 대화는 조각 이름이 제목이다. 머리줄이 없는 장(좌표 묶음, 감청 줄, 이름에 대한 답, 기록 해제)의 제목은 그 줄이 남는 기록 갈래인 `작전 로그`다.
 
-장소 기록, 이동 중의 무작위 기록, 도하·교량 기록처럼 지난 대화를 다시 읽는 벌은 세 단계로 연다. 감청, 오류, 회선, 시작 기록, 기록 해제는 첫 장을 바로 연다. 전차 위에서 전파 아이콘이 0.15초마다 한 칸씩 네 칸까지 찼다가 줄어든다. 말풍선이 `사용자 과거 대화내역 재수신`을 띄운다. 이어서 첫 장을 연다. 대화는 한 줄에 한 장이고, AI가 한 일은 세 줄까지 한 장에 모은다. 다 찍은 뒤 글자마다 85ms씩 적어도 1.5초를 더 둔다(영어·독일어는 0.55배). 장소 스캔 시간과 다음 이동은 말풍선을 기다리지 않는다. 이동 중의 무작위 기록은 1,400m를 달릴 때마다 27종에서 아직 열지 않은 것 하나를 고른다. 다섯은 [작전 로그 원문](../game-map/src/battle/argos/original/argos-log.json), 스물둘은 더한 원문 [1차](../game-map/src/battle/argos/original/argos-memories-11.txt)와 [2차](../game-map/src/battle/argos/original/argos-memories-22.txt)다. 말풍선으로 연 것은 `lq:argos` 저장의 `recalled`에 남아 이어하기와 새 작전에도 이어지고, 27종을 다 열면 처음부터 돈다. 바로 앞의 것은 잇따라 내지 않는다. 투입을 새로 하면 밀린 말풍선은 걷고 기록 화면에는 남는다. 읽을 기록이 남아 있으면 이동 중의 무작위 기록을 새로 넣지 않는다. 열람 기록이나 큰 지도를 연 동안과 멈춘 동안에는 읽던 장에서 기다린다.
+장소 기록, 이동 중의 무작위 기록, 도하·교량 기록처럼 지난 대화를 다시 읽는 벌은 세 단계로 연다. 감청, 오류, 회선, 시작 기록, 기록 해제는 첫 장을 바로 연다. 전차 위에서 전파 아이콘이 0.15초마다 한 칸씩 네 칸까지 찼다가 줄어든다. 말풍선이 `사용자 과거 대화내역 재수신`을 띄운다. 이어서 첫 장을 연다. 대화는 한 줄에 한 장이고, AI가 한 일은 세 줄까지 한 장에 모은다. 다 찍은 뒤 글자마다 85ms씩 적어도 1.5초를 더 둔다(영어·독일어는 0.55배). 장소 스캔 시간과 다음 이동은 말풍선을 기다리지 않는다. 이동 중의 무작위 기록은 1,400m를 달릴 때마다 40종에서 아직 열지 않은 것 하나를 고른다. 다섯은 [작전 로그 원문](../game-map/src/battle/argos/original/argos-log.json), 서른다섯은 더한 원문 [1차](../game-map/src/battle/argos/original/argos-memories-11.txt), [2차](../game-map/src/battle/argos/original/argos-memories-22.txt), [3차](../game-map/src/battle/argos/original/argos-memories-10.txt), [4차](../game-map/src/battle/argos/original/argos-memories-3.txt)다. 말풍선으로 연 것은 `lq:argos` 저장의 `recalled`에 남아 이어하기와 새 작전에도 이어지고, 40종을 다 열면 처음부터 돈다. 바로 앞의 것은 잇따라 내지 않는다. 투입을 새로 하면 밀린 말풍선은 걷고 기록 화면에는 남는다. 읽을 기록이 남아 있으면 이동 중의 무작위 기록을 새로 넣지 않는다. 열람 기록이나 큰 지도를 연 동안과 멈춘 동안에는 읽던 장에서 기다린다.
 
 사용자 원문이 묶은 티커와 말풍선은 함께 나온다. 장소·통과·무작위 기억·도하·교량 기록은 말풍선이 열리는 순간(전파 아이콘) 같은 상황의 티커를 띄운다. 앞 말풍선에 밀리면 티커도 같이 밀리고, 다른 티커가 떠 있으면 그 티커가 닫힐 때 둘이 같이 열린다. 방송 사이의 22초 간격은 말풍선이 없는 단계 해설에 두고, 짝에는 두지 않는다. CBC 뉴스 뒤 1.5초의 끼어들기, 2단계 무전과 함께 뜨는 감청 줄, 이름을 부른 티커 뒤의 답은 그 시각에 나온다. [나누기와 차례](../game-map/src/battle/argos/talk.js)
 
@@ -304,9 +306,41 @@ Chrome에서 실제 내비게이션을 빠르게 확인할 때는 `debug` 주소
 
 내비게이션 없이 확인할 때는 `debug`를 주소에 넣고 콘솔에서 `__battle.argosTest.place('euljiro_3ga', 'enter')`를 부른다. 함수는 장소 자료의 등급을 담아 실제 이벤트와 같은 경로로 보낸다. `loop(count)`, `water(kind, name)`, `route(deviationM)`, `routeSelected(stops, km)`, `district(name)`, `combat(trigger)`도 같은 대역에 있다. `approachSillim(metres)`에는 신림동 중심까지의 거리를 m로 넣는다.
 
+### 수동 전술 지정 타격
+
+플레이어가 단추나 숫자 키로 발동하는 네 가지 타격이다(2026-12-24 사용자 지시). 자동 조종 중에도 저절로 나가지 않는다. 게이지 이름은 `Breach`이고 0~100%다. 적 격파, 적에게 준 피해, 장소 스캔으로 찬다. 충전량과 값은 [상수표](../game-map/src/battle/breach.js) 한 곳에만 둔다.
+
+| 키 | 타격 | 게이지 | 발동 |
+| --- | --- | ---: | --- |
+| 1 | 호위전차 투입 | 35% | 바로 |
+| 2 | 피아식별 반전 | 50% | 바로 |
+| 3 | 순항 미사일 살보 | 75% | 지면 지정 |
+| 4 | 신의 지팡이 | 100% | 지면 지정 |
+
+- **단추.** 필요한 게이지를 함께 적는다. 모자라면 눌러도 아무 일이 없다. 발동 중에는 남은 시간을 적고 다시 받지 않는다. 호위전차 투입만 싸우는 중에도 다시 받는다. 코드가 끼워진 타격만 단추와 키가 있다. 지금은 호위전차 투입과 피아식별 반전 둘이다.
+- **지면 지정.** 단추를 누르면 지면에 얇은 원이 보인다. 지도를 누른 자리에 발동한다. 터치는 손가락을 떼는 자리다. 같은 단추, Esc, 오른쪽 클릭으로 취소한다. 조준하는 동안에도 전차를 몰고 시점을 끌 수 있다. 하늘을 누르면 발동하지 않는다.
+- **저장.** 게이지와 발동 횟수는 메모리에서만 바꾼다. 게이지는 체크포인트에서 `lq:breach`로 저장하고 새 작전은 0에서 시작한다. `field.stats.breachUsed`와 `breachKills`가 타격별 발동 횟수와 격파 수다.
+- **알림.** 발동하면 말풍선에 `Breach` 알림이, 위쪽에 무전이 함께 나온다. 네 타격의 한국어 [원문](../game-map/src/battle/argos/original/argos-breach.txt).
+
+피아식별 반전은 45초 동안 전투기가 고르는 목표를 전차에서 적 지상군으로 바꾼다. 나라가 다르고 폭탄 하나가 닿는 거리에 가장 많이 모인 지상군을 고른다. 폭탄과 피해는 원래 전투기의 것이고, 폭탄을 떨어뜨리기 전에 헬기와 같은 예광탄으로 기총소사를 한다. 이미 전차로 오던 전투기는 쏘지 않고 지나간 뒤 다음 진입부터 지상군을 친다. 곧 닿을 전투기가 두 기보다 적으면 15초 간격으로 세 차례까지 두 기 편대를 부른다. 동시 등장 상한 24기 안에서만 부르고, 부른 편대는 끝난 뒤 돌아오지 않는다. 지상군이 없으면 부르지 않으며 전투기는 전차도 노리지 않는다. 무전은 바로 한 번, 그 뒤 12~15초마다 나와 세 번까지다. 한 번의 반전에서 같은 문장을 되풀이하지 않고, 전투기와 지상군의 나라는 늘 다르다. 적이 누구를 노릴지는 [표적 고르기](../game-map/src/battle/enemy-target.js)의 `field.enemyTarget(kind, country, by)` 한 곳에서 정한다. [반전 코드](../game-map/src/battle/iff-spoof.js) · [단추와 조준](../game-map/src/battle/breach-hud.js)
+
+호위전차는 네 대가 60초 동안 함께 싸운다. 화력, 체력, 이동, 적의 표적은 [호위전차](../design/BATTLE-CANON.md#호위전차)에 적었다.
+
+### 호위전차
+
+`ESCORT_DEPLOY`는 무인 호위전차 HT-01 네 대를 궤도에서 내려보낸다(2026-12-24 사용자 지시). 모양의 원본은 [시안](../references/Gemini/ht_01_molot_3d.html)의 `buildHT01EscortTank`와 `buildMolotDropPod`다. 형상·비율·색·재질·부포 자리를 그대로 옮긴다.
+
+- **자리.** 전차의 북쪽에 유탄발사기, 서쪽에 카쉬탄, 동쪽에 C-RAM, 남쪽에 2연장 중기관총을 단 기체가 15~18m 떨어져 내린다. 건물, 물, 상판 가장자리에 걸리면 같은 거리에서 방향을 돌려 빈자리를 찾는다. 네 기는 서로 9.6m 넘게 떨어진다. 자리를 정하는 식은 `src/escort/landing.js`에 있다.
+- **강하.** 컨테이너는 0.08~0.12초 간격으로 고도 125m에서 초속 96m로 떨어지고 줄지 않는다. 고도 18m 아래에서만 노즐이 밝아진다. 착지에는 폭탄과 같은 불길, 흙먼지, 연기를 쓴다. 빛나는 고리와 점광은 그리지 않는다.
+- **착지 피해.** 5.5m 안의 건물은 무너지고 11.5m 안의 건물은 260을 잃는다. 땅의 적은 6.5m 안에서 999, 14.5m 안에서 140을 잃는다. 우리 전차, 호위전차, 다리 상판과 기둥, 날고 있는 적은 맞지 않는다.
+- **출격과 회수.** 착지 0.42초 뒤 앞문이 우리 전차의 바깥쪽으로 날아가고 HT-01이 9.7m를 나온다. 날아간 문은 튕긴 뒤 납작하게 눕는다. 빈 컨테이너와 문은 8~10초 뒤 땅으로 가라앉는다.
+- **그리기.** 전차, 컨테이너, 재질은 로딩 화면에서 다 만든다. 네 대는 `game-map/src/battle/escort-draw.js`가 묶어 그린다. 움직이는 무리의 행렬을 텍스처 한 장에 적고 셰이더가 읽으므로 기체 수가 늘어도 드로우는 늘지 않는다. 궤도판은 가까운 기체의 것만 그린다. 부르기 전과 모두 사라진 뒤에는 아무것도 그리지 않는다.
+- **부르는 법.** `field.escort.deploy(번호들)`이 강하를 시작한다. 한 대가 나올 때마다 `field.escort.onReady(번호, 자리, 방향)`을 부른다. 그때부터 레이더와 반동은 전투 쪽이 `idle(전차, 초)`로 움직인다. `tanks[번호]`의 `turretYaw`, `gunPitch`, `auxMgHead`, `slotMod`를 돌리면 그대로 그려지고, 달린 거리는 `roll(왼쪽, 오른쪽)`에 넘긴다. `soot`을 1로 두면 검게 탄다.
+- **시험실.** `/game-mode`의 시험실에서 네 기체와 컨테이너를 돌려 보고 네 대 강하를 재생한다.
+
 ### 네 언어
 
-전투 문구는 한국어·영어·일본어·독일어 판이 따로 있다(2026-12-23 사용자 지시: 국문과 영문이 섞인 문구를 쓰지 않는다). 왼쪽 로그, 말풍선, 뉴스와 무전, 차체 피격, 회차 기록, 상태 글자, 목적지와 현재 위치, 지도 이름, 단추와 멈춤 화면, 전투 중의 시각 막대가 고른 언어로 바뀐다. 제로데이 소설의 제목과 본문은 한국어 원문을 그대로 보인다.
+전투 문구는 한국어·영어·일본어·독일어 판이 따로 있다(2026-12-23 사용자 지시: 국문과 영문이 섞인 문구를 쓰지 않는다). 왼쪽 로그, 말풍선, 뉴스와 무전, 차체 피격, 회차 기록, 상태 글자, 목적지와 현재 위치, 지도 이름, 단추와 멈춤 화면, 전투 중의 시계가 고른 언어로 바뀐다. 제로데이 소설의 제목과 본문은 한국어 원문을 그대로 보인다.
 
 처음에는 브라우저 언어로 연다. 네 언어가 아니면 영어다. 작전 지도의 닫기 단추 옆과 멈춤 화면에서 언어를 바꾸면 그 자리에서 다시 적고, 고른 언어를 `lq-language`에 저장한다. 이미 표시한 기록은 그때의 언어로 남는다.
 

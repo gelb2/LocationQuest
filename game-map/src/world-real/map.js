@@ -28,6 +28,7 @@ import { letLostGo, sceneLifetime, shortPasses, useFirstVertex } from '../webgl-
 import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
 import { drawRatio } from './draw-ratio.js';
+import { shareFrame } from './frame-values.js';
 import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
@@ -90,6 +91,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   try {
     useFirstVertex(renderer.getContext());
     if (touch) shortPasses(renderer);
+    shareFrame(renderer);
     readFormats(renderer);
     let modelLoading;
     function prepareBattleModels() {
@@ -540,8 +542,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       ads?.update(now, camera, world.film.picture.depthTexture, reduced);
       const trace = battle?.trace, filmAt = trace && performance.now();
       trace?.beginGpu();
+      battle?.drawn.begin();
       try { world.film.render(world.scene, camera, now * .001, target); }
-      finally { trace?.endGpu(); trace?.cost('film', filmAt); }
+      finally { battle?.drawn.end(); trace?.endGpu(); trace?.cost('film', filmAt); }
       const gunAt = trace && performance.now();
       battle?.picture();
       trace?.cost('gunCamera', gunAt);
@@ -972,6 +975,15 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       get recoveryStart() { return battle?.recoveryStart; },
       get tankPoint() { return battle?.point; },
+      abortSortie() { return battle?.abortSortie(); },
+      /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. */
+      async resortie(operation) {
+        if (!battle) return;
+        battle.dispose();
+        battle = undefined;
+        try { await this.stageBattle(undefined, () => {}, operation); }
+        finally { this.setBattle(true); }
+      },
       /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
       async stageExplore(progress) {
         const { eye, target } = returnView(), output = world.film.warmTarget();

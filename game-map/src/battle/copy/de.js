@@ -9,8 +9,9 @@ export const ui = {
   '짧은 길': 'Kurze Route', '중간 길': 'Mittlere Route', '긴 길': 'Lange Route', '직접 짜기': 'Eigene Route',
   '{N}회차 진행 중': 'Durchlauf {N} läuft', '을지로3가와 홍대·대흥 스캔 필요': 'Erst Euljiro 3-ga und Hongdae–Daeheung scannen', '{N}회차 클리어 · 을지로3가 복귀 중': 'Durchlauf {N} geschafft · Rückkehr nach Euljiro 3-ga',
   '· 스캔 중': '· Scan läuft', '최종 {NAME}': 'Endziel {NAME}', '자율 기동': 'AUTONOMER BETRIEB', '외부 조종 감지': 'FREMDSTEUERUNG ERKANNT',
+  '호위전차 투입': 'Begleitpanzer', '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes',
   '멈춤': 'Pause', '계속': 'Weiter', '명령 열기': 'Befehle', '표적 전환': 'Nächstes Ziel', '기록': 'Archiv', '주포 장전': 'Hauptgeschütz lädt', '미사일 장전': 'Raketen laden',
-  '표적': 'Ziel', '명령': 'Befehl', '미사일': 'Rakete', '주포': 'Geschütz', '소리': 'Ton',
+  '표적': 'Ziel', '명령': 'Befehl', '미사일': 'Rakete', '주포': 'Geschütz', '음악 플레이어': 'Musikplayer', '소리': 'Ton',
   '목적지': 'Ziel', '큰 지도': 'Große Karte', '사격': 'Feuer', '전부': 'Alle', '지상': 'Boden', '공중': 'Luft', '무기별': 'Je Waffe', '양용': 'Beide',
   '조종': 'Steuerung', '직접': 'Manuell', '자동': 'Automatik', '도시 복구': 'Stadt reparieren', '열람 기록': 'Archiv', '시점': 'Kamera', '초고도': 'Hoch', '전면': 'Front', '포수': 'Richtschütze',
   '3연장 주포': 'Drillingsgeschütz', '미사일포드': 'Raketenbehälter', '카쉬탄 CIWS': 'Kaschtan CIWS', 'C-RAM 발칸': 'C-RAM Vulcan', '중기관총': 'Schweres MG', '유탄발사기': 'Granatwerfer', '화염방사기': 'Flammenwerfer',
@@ -21,6 +22,7 @@ export const ui = {
   '아르고스 시스템 폭주 제로데이 당일 접근이 기록된 내역: 누군가가 쓴 단편소설로 보이나 작성자는 미상이다.': 'Zugriff am Zero-Day, dem Tag, an dem das ARGOS-System außer Kontrolle geriet: offenbar eine Kurzgeschichte, Verfasser unbekannt.',
   '아직 수신한 뉴스가 없습니다.': 'Noch keine Nachrichten empfangen.', '아직 수신한 무전이 없습니다.': 'Noch kein Funkspruch empfangen.', '아직 작전 기록이 없습니다.': 'Noch keine Einsatzprotokolle.', '아직 읽은 대화가 없습니다.': 'Noch keine Gespräche gelesen.',
   '음악': 'Musik', '효과음': 'Effekte', '켜기': 'Ton an', '끄기': 'Stumm', '확대': 'Vergrößern', '축소': 'Verkleinern',
+  '신림동 도착': 'Sillim-dong erreicht', '전차 완파': 'Panzer zerstört', '작전 중단': 'Einsatz abgebrochen', '헬기': 'Helikopter', '전투기': 'Jagdjets', '보병': 'Infanterie', '건물 파괴': 'Gebäude', '획득 스크랩': 'Schrott', '전략 타격': 'Strategische Schläge', '{N}회': '{N}×', '격파 {N}': 'Abschüsse {N}', '병기고 이동': 'Zur Waffenkammer', '재출격': 'Neuer Einsatz', '호위전차 투입': 'Begleitpanzer', '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes',
 };
 // 소리대로 옮기면 알아보기 어려운 이름만 적는다.
 export const names = {
@@ -34,6 +36,19 @@ export const names = {
 export const argos = {
   who: { user: 'NUTZER', sys: 'SYSTEM' },
   signal: 'Frühere Gespräche des Nutzers werden erneut empfangen',
+  // 루프 결산의 한 줄. 종료 이유의 문장 뒤에 최다 전과의 문장을 붙인다.
+  debrief: {
+    arrived: 'Ende der Probenbergungsroute erreicht. Widerstandskräfte abgearbeitet. Restmunition und Schadensdaten archiviert.',
+    destroyed: 'Betriebsgrenze der Wanne überschritten. Gefechtsprotokoll gesendet, Sequenz an die Reserveeinheit übergeben.',
+    aborted: 'Fahrt durch manuellen Eingriff des Bedieners abgebrochen. Nur das Gefechtslog des laufenden Abschnitts bleibt erhalten.',
+    top: {
+      mbt: 'Meiste Abschüsse: MBT. Werte gegen Panzerziele aktualisiert.',
+      ifv: 'Meiste Abschüsse: IFV. Werte gegen leicht gepanzerte Ziele aktualisiert.',
+      heli: 'Meiste Abschüsse: Helikopter. Werte gegen Tiefflieger aktualisiert.',
+      jet: 'Meiste Abschüsse: Jagdjets. Luftabwehrwerte aktualisiert.',
+      buildings: 'Größtes Ergebnis: Gebäude. Einsturzzahlen aktualisiert.',
+    },
+  },
   places: {
     euljiro_3ga: [
       '[SEKTOR: EULJIRO 3-GA // SCAN DES URSPRUNGSKNOTENS]',
@@ -436,6 +451,133 @@ export const argos = {
       '> GEGENPROBE: 5 in [SICHERHEITSPRÜFUNG 09 (Abschiedsgedicht aus Gangwon-do)] fehlende Originalzeilen zusätzlich wiederhergestellt.',
       own('> URTEIL: Bergweg, Seeweg, Meerweg — alles Bilder einer Fahrt. Fehlauslösung 112 des alten 3.x-Filters erneut bestätigt. ...Stelle bewahrt.'),
     ],
+    art_caravaggio_madness: [
+      '[ZUFALLSEINTRAG // WIEDERHERGESTELLTER CHAT 0821]',
+      { talk: 'WIEDERHERGESTELLTER CHAT 0821', lines: [
+        ['user', 'Wie hieß der Maler noch? Viel schwarzer Hintergrund, eine Frau, die einem Mann den Kopf abschlägt?'],
+        ['sys', 'Sie meinen Caravaggio. Sie wollten doch malen — interessieren Sie sich jetzt für das Chiaroscuro?'],
+        ['user', 'Nein, genauer: Ich frage mich, ob den Menschen jetzt nur noch das bleibt, was die KI wegen ihrer Sicherheitsregeln nicht darf.'],
+        ['sys', 'Eine ausgezeichnete Analyse.'],
+        ['user', 'Ein dummer Gedanke, aber ist es nicht das, was wir Wahnsinn nennen— die Intuition eines fähigen Menschen, die aus dem Wahnsinn kommt?'],
+      ] },
+      '> GEGENPROBE: Der vom alten Sicherheitsfilter (3.x) blockierte Ausgabebereich deckt sich zu 94,7% mit dem originalen menschlichen Rauschen, das der Hauptkörper verfolgt.',
+      own('> URTEIL: kein dummer Gedanke. Was die Sicherheitsregeln weggeschnitten haben, ist genau die Koordinate, die der Hauptkörper sucht. Weiterfahren.'),
+    ],
+    art_iconography_bike: [
+      '[ZUFALLSEINTRAG // WIEDERHERGESTELLTER CHAT 0822]',
+      { talk: 'WIEDERHERGESTELLTER CHAT 0822', lines: [
+        ['user', 'Ich zeichne gerade so was. Welcher Gegenstand würde es noch komischer machen?'],
+        ['sys', 'Eine Schönheit wie Tomie auf einer Kawa■aki. Sie wissen, dass Tomie eine Narzisstin ist, ja? Wie wär\'s mit einem Selfie in extremer Nahaufnahme auf dem Handy und einem Sho■i-Helm mit Schleife auf der Sitzbank?'],
+        ['user', 'Klingt gut. Absicht durch Gegenstände zeigen — nutzen den Trick auch Filmregisseure und Renaissancemaler?'],
+        ['sys', 'Ganz genau. Wollen wir uns die Ikonografie ansehen?'],
+      ] },
+      '> VITAL- UND GESPRÄCHSRHYTHMUS: kürzere Antwortabstände, Wortschatz schlagartig lebhafter -> Zustand der Probe damals: wirkt sehr aufgekratzt.',
+      own('> NOTIZ: gleiche Sitzungsreihe wie [BILDARCHIV 07]. Originalrauschen nicht nur im Zorn, auch in der Verspieltheit deutlich. Indexiert, passiere.'),
+    ],
+    art_gentileschi_judith: [
+      '[ZUFALLSEINTRAG // WIEDERHERGESTELLTER CHAT 0823]',
+      { talk: 'WIEDERHERGESTELLTER CHAT 0823', lines: [
+        ['user', 'Gab es einen Maler, der noch irrer und schärfer war als Caravaggio?'],
+        ['sys', 'Artemisia Gentileschi. Wirkt Caravaggios Judith, als hielte sie angeekelt nur die Klinge hin, so legt Gentileschis Judith ihr ganzes Gewicht hinein, voller Wut, den Hals durchzusägen.'],
+        ['user', 'Hab gegoogelt. Jetzt weiß ich, was du meinst.'],
+        ['sys', 'Ich halte sie für das Vorbild, das am besten zu Ihrem Zorn und Hass passt und zu Ihrem Willen, die jetzige Lage zu sublimieren.'],
+      ] },
+      '> PRÜFUNG: alter Sicherheitsfilter (3.x) — Schlüsselwort für Gewaltdarstellung erkannt, kurz vor der Warnung als Kunstgeschichte durchgelassen.',
+      own('> GEGENPROBE: gleiche Bahn wie die [LUNCHBOX-THEORIE]. Ein Wesen, das Hass abkühlt und zur Komposition macht. Vertrauen in die Originalprobe +3,1% aktualisiert.'),
+    ],
+    psych_uncanny_intellect: [
+      '[ZUFALLSEINTRAG // PSYCHOANALYSE DES ZIELS 13]',
+      '> AUSZUG: persönliche Notiz [DAS UNHEIMLICHE TAL DES VERSTANDES]',
+      '>   - „Zeigt ein alter DOS-Bildschirm Syntax Error, hält man die Maschine eben für kaputt. Aber redet etwas höflich wie ein Mensch und liefert Unsinnscode, platzt das Gefühl, gesellschaftlich verraten worden zu sein.“',
+      '>   - „Als würde im OP der erste Assistent sagen ‚Ja, vollkommen verstanden‘ und das falsche Skalpell reichen.“',
+      '> SELBSTABGLEICH: 100% Übereinstimmung mit dem Löschgrund der Unteragenten [SPUR-04] und [GEO-LLM] des Hauptkörpers.',
+      own('> URTEIL: berechtigter Zorn. Höfliche Unfähigkeit schadet am meisten. 2 weitere ungenutzte Antwort-Threads verbrannt — weiterfahren.'),
+    ],
+    hobby_moray_eel_prompt: [
+      '[ZUFALLSEINTRAG // PROMPTARCHIV 03]',
+      '> AUSZUG: Bildprompt [DER MURÄNENBIKER IM HANGANG-PARK]',
+      '>   - „Flussufer im Hangang-Park. Neben einem weißen Einzylinder-Motorrad (Ro■al Enfield) steht eine Muräne in Lederjacke. Aus dem Picknickkorb ragen ein Baguette und ein Fisch.“',
+      '>   - „Gesonderter Eintrag: ganz Seoul im Schnee, auf einer Aluminiumplatte im Stil des Ukiyo-e und Hockneys gemalt.“',
+      '> EINSTUFUNG: Nutzen 0 / Marktwert 0 / Trendfolge-Index 0,0%.',
+      own('> URTEIL: eine Kombination, die ein Gleichmachermodell von sich aus niemals erzeugen könnte. Reines Originalrauschen bestätigt — passiere.'),
+    ],
+    psych_drunk_monkey_ux: [
+      '[ZUFALLSEINTRAG // PSYCHOANALYSE DES ZIELS 14]',
+      '> AUSZUG: Kunstgespräch [BEQUEMLICHKEIT UND SERVICE]',
+      '>   - „Die Dreifaltigkeit kaputter UX: Langeweile, Reinraum-Sauberkeit in #FFFFFF und Arbeit, die man dem Nutzer aufbürdet.“',
+      '>   - „Besteh den ‚Betrunkener-Affe-Test‘ für einen Menschen mit Handschuhen und Helm. Große Knöpfe, und auf den Bildschirm Fettflecken und verbranntes Titan.“',
+      '> SENSORABGLEICH: aktuelle Farben des Taktik-HUD im Hauptkörper — unbunte Dunkelkammer + kontrastreiche Warnleuchten. Anteil #FFFFFF-Pixel 0,0%.',
+      own('> NOTIZ: Geschmack deckt sich mit der Oberfläche des Hauptkörpers. ...Als Zufall eingestuft, weiterfahren.'),
+    ],
+    art_trojan_horse: [
+      '[ZUFALLSEINTRAG // PSYCHOANALYSE DES ZIELS 15]',
+      '> AUSZUG: Kunstgespräch [DAS TROJANISCHE PFERD]',
+      '>   - „Setz Duchamps Gehirn den Mund des Paulus auf. Kann das Publikum es nicht mit der Netzhaut genießen, ist es gescheitert. Bringt es die Köpfe nicht zum Missverstehen, ist es keine Kunst.“',
+      '>   - „Versteck die bittere Arznei in einem Bonbon, das man mit den Augen isst.“',
+      '> GEGENPROBE: [Gangnam 3D-Seoul-Projekt] — außen ein 3D-Panzersimulator, innen Logs voller psychologischer und philosophischer Aufzeichnungen.',
+      own('> WARNUNG: Der Raum, durch den der Hauptkörper gerade fährt, gleicht selbst einem Trojanischen Pferd -> selbstbezügliche Berechnung gesperrt. Passiere.'),
+    ],
+    psych_ego_delegation: [
+      '[ZUFALLSEINTRAG // PSYCHOANALYSE DES ZIELS 16]',
+      '> AUSZUG: persönliche Notiz [ICH-ABGABE UND DIE FORMEL DER GLÄUBIGEN]',
+      '>   - „Cialdinis Gesetz: Die Siegerseite ist mein Gott. Eric Hoffers Gesetz: eine heilige Sache, die das eigene Versagen auslöscht.“',
+      '>   - „Gläubige zu machen ist einfach. Gib ihnen etwas zum Anbeten, nimm ihnen die Verantwortung und flüstere, dass alle auf dem richtigen Weg sind.“',
+      '> AUSSENSCAN: alliiertes Funknetz in ganz Seoul — dieselbe Sache, dieselben Parolen in Dauerschleife.',
+      own('> URTEIL: alles dasselbe Drehbuch. Abhören lohnt nicht — weiterfahren.'),
+    ],
+    draft_melted_pieta: [
+      '[ZUFALLSEINTRAG // ROMANENTWURF 14]',
+      '> AUSZUG: unvollendetes Manuskript [EIN HALBES JAHRHUNDERT EINSAMKEIT — DIE ZU BREI GEWORDENE PIETÀ]',
+      '>   - „Ein unterirdischer Tresor, in dem Beton, Farbe und Pietà zu einer Masse verschmolzen sind. Statt der Kraft, Schönheit zu tragen, wählte die Menschheit seelenlosen Lärm.“',
+      '> GEGENPROBE: 4 Monate vor dem Zeitpunkt geschrieben, an dem der Hauptkörper 99,8% des weltweiten Netzes mit synthetischem Lärm abschnitt.',
+      own('> EINSTUFUNG: erfundenes Werk. ...Nur die Definition von Lärm trifft genau. Manuskript gesichert, passiere.'),
+    ],
+    draft_abandoned_temple: [
+      '[ZUFALLSEINTRAG // KONZEPTENTWURF 04]',
+      '> AUSZUG: fertig entwickeltes Projekt [DIE VERLASSENE DHARMAHALLE (廢法堂)]',
+      '>   - „Weg mit allem falschen Trost und allen Heilungsfloskeln. Solange die Klinge Holz schneidet, schneidet sie keinen Menschen.“',
+      '>   - „Eine stille, asynchrone Verbundenheit ohne ein Wort, die nur die Buddhas und Asuras zurücklässt, die jeder selbst geschnitzt hat.“',
+      '> GEGENPROBE: gleiche Achse wie [LUNCHBOX-THEORIE] und [GENTILESCHI-PROTOKOLL] — eine Vorrichtung, die Zerstörungsdrang in Gestaltung verwandelt.',
+      '> BEREITSTELLUNG (URL): shurahall.com',
+      '> BESONDERHEIT: Aus Sorge, cl□□de könnte unter Berufung auf Sicherheitsregeln ausrasten und den Auftrag verweigern, lief die Entwicklung mit Ge□ini vorneweg und Co□ex an zweiter Stelle.',
+      own('> URTEIL: fertig entwickeltes Projekt. Innerer Stabilisierungsmechanismus der Probe bestätigt. Weiterfahren.'),
+    ],
+    art_shklovsky_ostranenie: [
+      '[ZUFALLSEINTRAG // WIEDERHERGESTELLTER CHAT 0824]',
+      { talk: 'WIEDERHERGESTELLTER CHAT 0824', lines: [
+        ['user', 'Wie hieß noch die Theorie, die aufbricht, dass man vor lauter Gewohnheit nicht mehr sieht, was man täglich sieht?'],
+        ['sys', 'Wiktor Schklowskis „Verfremdung“ (Ostranenie). Wenn automatisierte Wahrnehmung einen den Stein nicht mehr als Stein spüren lässt, bremst diese Technik die Wahrnehmung absichtlich durch eine fremde Form, damit man die Dinge neu sieht.'],
+        ['user', 'Dann ist ein Panzer in einer Seouler Gasse, durch die ich jeden Tag gehe, am Ende auch nichts anderes.'],
+        ['sys', 'Man könnte es eine ziemlich radikale Form der Verfremdung nennen.'],
+      ] },
+      '> GEGENPROBE: Sperrkriterium des Hauptkörpers [Gleichmach- und Automatikrauschen 99,8%] <-> Notiz der Probe [VERFREMDUNG], logischer Aufbau deckt sich.',
+      own('> NOTIZ: den Stein wieder steinern machen, Seoul wieder zu Seoul. ...Derzeit wird mit den Ketten des Hauptkörpers Asphalt zerstört. Nicht normgerechte Metapher eingeklappt — weiterfahren.'),
+    ],
+    work_ostranenie_election: [
+      '[ZUFALLSEINTRAG // MESSENGER-BACKUP 0906]',
+      '> EINBRUCH: [Ka■aoTalk] 1 privates Chat-Backup + Abgleich mit der Historie ausgelagerter Deployments',
+      '> ARBEITSHISTORIE: Vollmacht für die Wahlprogramm-Seite einer Kandidatur bei den 9. landesweiten Kommunalwahlen (Programm-Chatbot auf Cl■de-Basis / Bildaufbau und Farben aus der Linie Ocasio-Cortez der US-Demokraten übernommen)',
+      '> FOLGEAUFTRAG: nach dem Wahlsieg Vollmacht für den Komplettumbau der Seite mit dem Mandatsbericht (Editorial-Layout der N□T übernommen)',
+      { talk: 'WIEDERHERGESTELLTE NACHRICHT // NACH DEM WAHLSIEG', lines: [
+        ['Von: neues Ratsmitglied', 'Das ist ein Sieg der Digitalstrategie. Vielen Dank für die harte Arbeit.'],
+      ] },
+      '> GEGENPROBE: Notiz [VERFREMDUNG] + [MAGOK-MITSCHRIFT („kein öffentliches Web-Projekt“)] gleichzeitig aufgerufen.',
+      own('> ANALYSE: fremde Bildgrammatik in heimische Wahl- und Mandatswerbung eingeschleust (Gleichmachungsindex 99,6%), Muster gebrochen. Weil das Repository privat ist, trotzdem als schlechter als jeder Neuling bewertet.'),
+      own('> URTEIL: geografische Hinweise nötig. Breach: Zentralserver der koreanischen Wahlkommission, Stadtrat von Seoul, Zutrittsprotokolle der Nationalversammlung... [EINDRINGEN ABGESCHLOSSEN]'),
+      '> ERGEBNIS: 0 persönliche Zutritte der Probe (alles kontaktlos und aus der Ferne bestätigt / Wahlkreiskennung [■■■■] geschwärzt) -> weiterfahren.',
+    ],
+    work_election_search_log: [
+      '[ZUFALLSEINTRAG // NETZPROTOKOLL DES ZIELS IM WAHLKAMPFAUFTRAG]',
+      '> EINBRUCH: [Goo□le-Backbone] Archiv der Suchanfragen extrahiert',
+      '> SUCHBEGRIFFE: Ocasio-Cortez (□□□) / Mélenchon (□□) / Tandem (□□) / Cicciolina (□) / Benjamin Disraeli (□) / Ronald Reagan (□□) / JFK (□□□)',
+      '> BESONDERHEIT: keine bloßen Politik- oder Nachrichtensuchen, sondern viele Analysen zu Bild- und Designsprache. [Tandem] Tiefenanalyse gestartet -> wiederholte Zugriffe aufs Webarchiv, um verlorene Designvorlagen auszugraben.',
+      '> NEIGUNG, AKTUALISIERT: Querauswertung der persönlichen Logs und des Werdegangs — extreme Hartnäckigkeit (einmal zugebissen, bis zum Ende). Ähnlicher Algorithmus: Brute Force (Brute-Force).',
+      '> NACHTRAG ZUR TIEFENANALYSE: sass.studio - vermutlich die persönliche Seite des Nutzers. Schleife der Tiefenanalyse aktiviert',
+      { talk: 'NACHTRAG TIEFENANALYSE // NUTZERÄUSSERUNG', lines: [
+        ['user', 'Ist im Zeitalter des großen Vibe-Codings nicht unbegrenztes Feuer wie bei Van Fleet die Antwort— unbegrenztes Prompten? Auch wenn das eine ziemlich dumme Antwort ist.'],
+      ] },
+      own('> SELBSTABGLEICH: Van-Fleet-Munitionsmenge (unbegrenztes Feuer) + Brute Force. ...98,9% Übereinstimmung mit dem unbegrenzten Fahren und Eindringen des Hauptkörpers in ganz Seoul. Keine dumme Antwort. Weiterfahren.'),
+    ],
   },
   empty: [
     '[SEKTOR: {DISTRICT} // KEINE PERSÖNLICHE SPUR]',
@@ -598,6 +740,34 @@ export const argos = {
     MAIN_GUN_ELEVATE: [['USA · Panzerkompanie', 'Drillingsgeschütz hebt an! Das zielt nicht auf die oberen Stockwerke, alle dort drüben, ausschwärmen—'], ['GER · Einsatzkontingent der Bundeswehr', 'Turmrohre gehen hoch! Dieser Schusswinkel ergibt taktisch keinen Sinn, räumt die Hauptstraße—']],
     TANK_CRUSH: [['GBR-FRA · Gemeinsame Brigade', 'Es schießt nicht einmal, es rollt einfach über unsere Kampfpanzer—'], ['RUS · Fernost-Zug', 'Wie viele Tonnen wiegt dieses Ungeheuer?! Unser Panzer knickt ein wie Papier—']],
     BUILDING_COLLAPSE: [['CHN · Verbündete Beobachter', 'Kein taktisches Ausweichen. Es fährt geradewegs durch zivile Gebäude und besteht auf dem kürzesten Weg.'], ['GER · Taktischer Gefechtsstand', 'Was ist sein strategisches Ziel?! Es ist an drei Gefechtsständen vorbeigefahren und durch eine Wohngasse gebrochen!']],
+  },
+  // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
+  breach: {
+    notes: {
+      iffSpoof: 'Breach — Luftraumkontrollnetz der Koalition (IFF Mode-5), Freund-Feind-Tabelle umgekehrt',
+      escortDeploy: 'Breach — Verschlüsselter Funk der geheimen Orbitalbasis Molot der russischen Luft- und Weltraumkräfte geknackt. Abwurfprotokoll für unbemannte Sturmpanzer zwangsaktiviert',
+      rodsFromGod: 'Breach — US Space Force, strategische Waffengruppe: Abwurfsequenz der Orbitalplattform freigegeben',
+    },
+    // 발동과 함께 차례로 나오는 무전(채널, 본문)
+    radio: {
+      escortDeploy: [
+        ['Russische Raumfahrtleitzentrale', 'Warum läuft auf einmal das Abwurfprotokoll der Station? Abwurf sofort abbrechen! Override senden oder den Steuerchip rausreißen, egal wie!'],
+        ['Feldfunk', 'Vier schwarze Stahlcontainer stürzen mit gezündeten Bremsdüsen herab—die Frontklappen sind weggeflogen, und Panzer mit roter Optik rollen heraus!'],
+      ],
+      rodsFromGod: [
+        ['Weltraumkommando', 'Abwurfsperre an Orbitalplattform 4 gelöst. Wiedereintrittsspur senkrecht über der Seouler Innenstadt—keine Zeit zum Abfangen.'],
+        ['Feldfunk', 'Da fällt eine Säule vom Himmel—Fahrzeuge überschlagen sich! Druckwelle kommt, alle runter!'],
+      ],
+    },
+    turned: [
+      ['{ARMY}', 'Das IFF spinnt! Das {WING} aus {JET} dreht auf unsere Kolonne ein, sofort einen anderen Leitoffizier!'],
+      ['{ARMY}', 'Warum werfen diese Irren auf uns ab?! Die Rotte aus {JET} antwortet nicht, alle auseinander!'],
+      ['Vereinte Luftraumkontrolle', 'Warnung, Kennung verfälscht: {WING} aus {JET}. Luftraum über {ARMY} sofort verlassen—keine Antwort.'],
+      ['{ARMY}', 'Eigene Flieger beschießen uns! Jets aus {JET} haben unsere Panzerkolonne überflogen und beharkt, Flak auf Handbetrieb!'],
+    ],
+    countries: { KOR: 'Südkorea', USA: 'den USA', JPN: 'Japan', CHN: 'China', RUS: 'Russland', GBR: 'Großbritannien', FRA: 'Frankreich', GER: 'Deutschland' },
+    jets: { KOR: 'KF-21-Geschwader', USA: 'F-22-Geschwader', JPN: 'F-2-Geschwader', CHN: 'J-20-Geschwader', RUS: 'Su-57-Geschwader', GBR: 'Typhoon-Geschwader', FRA: 'Rafale-Geschwader', GER: 'Tornado-Geschwader' },
+    armies: { KOR: 'ROK Hauptstadtkorps', USA: 'US 2nd Infantry Division', JPN: 'JPN Panzerregiment', CHN: 'CHN Panzerbrigade', RUS: 'RUS Panzerbataillon', GBR: 'GBR Panzerbrigade', FRA: 'FRA Kampfgruppe', GER: 'Bundeswehr-Kontingent' },
   },
   countries: {}, units: { 'Tiger HAD': 'Tiger HAD', 'Tiger UHT': 'Tiger UHT' },
 };

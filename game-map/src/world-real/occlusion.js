@@ -2,6 +2,7 @@
 import { BufferAttribute, DataTexture, RedFormat, Vector3, Vector4 } from 'three';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { coverRegion, coverSplit } from './cover-split.js';
+import { giveFrame, orShared } from './frame-values.js';
 import { patchMaterial, screenDither } from './lod.js';
 
 const samples = 5, interval = .05;
@@ -84,6 +85,7 @@ export function cameraOcclusion(ground, shells = new Set()) {
   const pictures = Array.from({ length: 4 }, () => new DataTexture(opacity, size, size, RedFormat)), images = { value: pictures[0] };
   pictures[0].needsUpdate = true;
   const count = { value: 0 }, vectors4 = () => Array.from({ length: few }, () => new Vector4()), names = { value: vectors4() }, faints = { value: vectors4() };
+  giveFrame({ coverNow: now, coverRadius2: radius, coverEye: eye, coverAim: aim, coverFew: names, coverLevels: faints });
   /** 지금 옅은 건물의 번호와 옅은 정도를 셰이더에 적는다. */
   function list() {
     count.value = active.size;
@@ -144,11 +146,11 @@ export function cameraOcclusion(ground, shells = new Set()) {
     if (material.customProgramCacheKey().includes('|battle-cover')) return;
     patchMaterial(material, 'battle-cover', shader => {
       Object.assign(shader.uniforms, { coverOn: enabled, coverNow: now, coverRadius2: radius, coverEye: eye, coverAim: aim, coverBuildings: images, coverCount: count, coverFew: names, coverLevels: faints });
-      shader.vertexShader = `attribute float coverOwner; uniform sampler2D coverBuildings; uniform int coverCount; uniform vec4 coverFew[${few}], coverLevels[${few}]; flat varying float coverWhole; varying vec3 coverWorld;\n`
-        + shader.vertexShader.replace('#include <worldpos_vertex>', position);
+      shader.vertexShader = `attribute float coverOwner; uniform sampler2D coverBuildings; uniform int coverCount; flat varying float coverWhole; varying vec3 coverWorld;\n`
+        + shader.vertexShader.replace('#include <common>', orShared(`uniform vec4 coverFew[${few}], coverLevels[${few}];`)).replace('#include <worldpos_vertex>', position);
       const dither = shader.fragmentShader.includes('float screenDither()') ? '' : screenDither;
-      shader.fragmentShader = `uniform bool coverOn; uniform float coverRadius2; uniform vec3 coverNow, coverEye[${samples}], coverAim[${samples}]; flat varying float coverWhole; varying vec3 coverWorld;\n${dither}\n`
-        + shader.fragmentShader.replace('#include <alphatest_fragment>', material === ground
+      shader.fragmentShader = `uniform bool coverOn; flat varying float coverWhole; varying vec3 coverWorld;\n${dither}\n`
+        + shader.fragmentShader.replace('#include <common>', orShared(`uniform float coverRadius2; uniform vec3 coverNow, coverEye[${samples}], coverAim[${samples}];`)).replace('#include <alphatest_fragment>', material === ground
           ? '#include <alphatest_fragment>\nif (coverOn && coverWhole > screenDither() && distance(cameraPosition, coverNow) < 1.) discard;' : discard);
     });
   }

@@ -2,6 +2,7 @@
 import { useHint } from './hints.js';
 import { openSoundSettings } from '../mapped/sound-settings.js';
 import { languagePicker, placeName, say } from './copy/index.js';
+import { icon, optionIcon } from './icons.js';
 import { SECONDARY_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { armory as stored } from './armory-state.js';
 
@@ -71,14 +72,19 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   menu.id = 'battle-command'; menu.hidden = true;
   const center = document.createElement('span');
   center.className = 'command-title';
+  const named = text => {
+    const name = document.createElement('span');
+    name.dataset.say = text; name.textContent = say(text);
+    return name;
+  };
   const sound = document.createElement('button');
-  sound.type = 'button'; sound.className = 'command-sound'; sound.dataset.say = '소리'; sound.textContent = say('소리'); sound.hidden = true;
+  sound.type = 'button'; sound.className = 'command-sound'; sound.innerHTML = icon('sound'); sound.append(named('소리')); sound.hidden = true;
   sound.setAttribute('aria-haspopup', 'dialog');
   sound.addEventListener('click', openSoundSettings, { signal });
   const tongue = languagePicker('command-language', signal, field.records);
   tongue.hidden = true;
   const bay = document.createElement('button');
-  bay.type = 'button'; bay.className = 'command-armory'; bay.dataset.say = '무장고'; bay.textContent = say('무장고'); bay.hidden = true;
+  bay.type = 'button'; bay.className = 'command-armory'; bay.innerHTML = icon('armory'); bay.append(named('무장고')); bay.hidden = true;
   bay.setAttribute('aria-haspopup', 'dialog');
   bay.addEventListener('click', () => armory?.(), { signal });
   menu.append(center, sound, tongue, bay);
@@ -87,7 +93,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     const cell = document.createElement('button');
     cell.type = 'button';
     cell.className = 'command-cell'; cell.dataset.direction = direction;
-    cell.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg><b></b><small></small>';
+    cell.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>' + icon('goal') + '<b></b><small></small>';
     cell.addEventListener('click', () => command.direction(direction), { signal });
     cells[direction] = cell;
     menu.append(cell);
@@ -99,18 +105,20 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     const element = document.createElement('button'), label = document.createElement('span'), value = document.createElement('b');
     element.type = 'button';
     label.dataset.say = name; label.textContent = say(name);
+    element.innerHTML = icon('all');
     element.append(label, value);
     element.addEventListener('click', () => {
       selectWeapon(index);
       changeWeapon(1);
     }, { signal });
     list.append(element);
-    return { key, element, value };
+    return { key, element, value, mark: element.querySelector('use') };
   });
-  function showWeapon({ key, value }) {
+  function showWeapon({ key, value, mark }) {
     const { label, color } = ROE_META[weaponTargetModes[key]];
     value.textContent = say(label);
     value.style.color = color;
+    mark.setAttribute('href', optionIcon(label));
   }
   function selectWeapon(index) {
     weapons[row].element.classList.remove('active');
@@ -151,7 +159,10 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     menu.classList.toggle('weapon-mode', stage === weaponStage);
     list.hidden = stage !== weaponStage;
     button.classList.toggle('active', stage !== 0);
-    haltName.textContent = say(haltName.dataset.say = menu.hasAttribute('data-paused') && stage ? '계속' : '멈춤');
+    const stopped = menu.hasAttribute('data-paused') && stage !== 0;
+    haltName.textContent = say(haltName.dataset.say = halt.dataset.sayLabel = stopped ? '계속' : '멈춤');
+    halt.setAttribute('aria-label', haltName.textContent);
+    halt.toggleAttribute('data-stopped', stopped);
     if (!stage) {
       menu.removeAttribute('data-paused');
       pause(false);
@@ -171,6 +182,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       cell.hidden = !option || Boolean(option.available && !option.available());
       if (cell.hidden) continue;
       cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current === option.value);
+      cell.querySelector('use').setAttribute('href', optionIcon(option.label));
       cell.querySelector('b').textContent = placeName(option.label);
       cell.querySelector('small').textContent = placeName(stage === 1 ? option.value() : option.detail ?? '');
     }
@@ -235,6 +247,11 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     if (!repeat) captured.delete(code);
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     if (document.getElementById('battle-navigation')?.open || document.getElementById('map-sound')?.open) return;
+    // 고르기를 기다리는 결산 판은 멈춤 메뉴를 열지 않고 Esc 로도 닫히지 않는다.
+    if (document.getElementById('battle-debrief')?.hasAttribute('data-modal')) {
+      if (code === 'Escape') event.preventDefault();
+      return;
+    }
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     if (code === 'KeyH' && !command.stage && !nativeTab() && !event.target.closest?.('input,textarea,select,[contenteditable]')) {
       event.preventDefault();

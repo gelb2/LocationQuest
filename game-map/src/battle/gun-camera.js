@@ -181,8 +181,13 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, apart 
 
   function rankFor(source, target, engaging) {
     if (!target?.alive || !target.root.visible || field.targetLock.suppressed(target)) return 0;
-    const screen = project(target, mainCamera, screenWidth(), screenHeight());
-    return gunPriority(source, target, screen.inside, screen.share, engaging);
+    // 화면 안에 있는지는 0.1초에 한 번 본다. 한 표적을 노리는 무기와 날아가는 미사일이 같은 값을 쓴다.
+    const since = field.tick - target.lookedAt;
+    if (!(since >= 0 && since < 6)) {
+      const screen = project(target, mainCamera, screenWidth(), screenHeight());
+      target.lookedAt = field.tick; target.onScreen = screen.inside; target.screenShare = screen.share;
+    }
+    return gunPriority(source, target, target.onScreen, target.screenShare, engaging);
   }
   function offer(source, target, rank, fresh = false) {
     const previous = tracking[source];

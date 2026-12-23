@@ -1,0 +1,272 @@
+// 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
+// 호위전차의 이동. 우리 전차 둘레의 자리를 지키고, 자리가 없으면 지나온 길을, 멀어지면 도로를 따라온다.
+import * as THREE from '../compat/three.js';
+
+export const march = Object.freeze({
+  ring: [16, 22], hold: [11, 24],     // 십자 자리의 거리(m)와 그 자리를 그대로 지키는 범위
+  chaseFrom: 45, chaseTo: 28,         // 이보다 멀면 빨라지고, 이 안에 들면 원래 속도로 돌아온다
+  lead: 1.2, keepUp: [4, 20, 1.5],     // 우리 전차가 달릴 때 앞질러 잡는 시간(초). 자리에서 4~20m 뒤처지면 속도를 1.5배까지 올린다
+  turn: 1.2, gain: 6, brake: 12,      // 도는 빠르기(rad/초), 가속과 감속(m/초²)
+  think: .5, stuckFor: 4, forceFor: 6, // 길을 다시 정하는 간격, 막혔다고 보는 시간, 그 뒤 곧장 밀고 가는 시간(초)
+  rejoin: 30, direct: 160,             // 지나온 길로 되돌아가는 거리와, 우리 전차까지 곧장 갈 수 있는지 살피는 거리(m)
+  half: 1.62,                          // 궤도 사이 거리의 절반(m)
+});
+/** 앞뒤 두 원으로 본 차체. 두 원을 합친 길이 8m, 폭 4.8m 다. */
+export const body = Object.freeze({ at: 1.6, r: 2.4, round: 3.2, tank: 6.2 });
+const sides = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180].map(degrees => degrees * Math.PI / 180);
+const trailSize = 256, trailGap = 2.5;
+export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+const dir = new THREE.Vector3(), contact = new THREE.Vector3();
+const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+
+/** 뒤처진 적과 같은 추격 배율(battle/roads.js 의 pace). */
+export const chasePace = (top, own) => Math.max(3, 1.5 * top / own);
+
+/** `tank` 는 우리 전차의 root, `policy` 는 그 주행 값, `camera` 는 화면이다. */
+export function createMarch({ field, tank, enemies, units, policy, camera }) {
+  const trailX = new Float64Array(trailSize), trailZ = new Float64Array(trailSize);
+  const around = [], struck = [];
+  let wasX = 0, wasZ = 0, leadX = 0, leadZ = 0;
+  let laid = 0; // 지금까지 적은 발자국 수. 칸은 이 수를 나눈 나머지다.
+
+  function track(dt) {
+    const { x, z } = tank.position, step = Math.hypot(x - wasX, z - wasZ), moving = step > .02 && step < 1;
+    const ease = Math.min(1, dt * 3);
+    leadX += ((moving ? (x - wasX) / dt * march.lead : 0) - leadX) * ease;
+    leadZ += ((moving ? (z - wasZ) / dt * march.lead : 0) - leadZ) * ease;
+    wasX = x; wasZ = z;
+    const last = (laid - 1) % trailSize;
+    const gap = laid ? Math.hypot(x - trailX[last], z - trailZ[last]) : Infinity;
+    if (gap < trailGap) return;
+    if (gap > 30) laid = 0;
+    trailX[laid % trailSize] = x; trailZ[laid % trailSize] = z;
+    laid++;
+  }
+
+  /** 차체가 설 수 있는 땅인지. */
+  function free(x, z, y, room) {
+    if (!field.ready2(x, z) || field.water(x, z) === 1 && !field.deckAt(x, z, y + .5)) return false;
+    field.near(x, z, 4, around);
+    for (let i = 0; i < around.length; i++) {
+      const b = around[i];
+      if (!b.isDeck && b.state === 'intact' && y < b.baseY + b.h && field.gap(b, x, z) < room) return false;
+    }
+    return true;
+  }
+  /** 곧장 갈 수 있는지. 건물, 물, 단차와 우리 전차를 피한다. */
+  function clear(unit, gx, gz) {
+    const p = unit.root.position, t = tank.position, dx = gx - p.x, dz = gz - p.z, n = Math.ceil(Math.hypot(dx, dz) / 3);
+    let y = p.y, near = Math.hypot(p.x - t.x, p.z - t.z);
+    for (let i = 1; i <= n; i++) {
+      const x = p.x + dx * i / n, z = p.z + dz * i / n, away = Math.hypot(x - t.x, z - t.z);
+      if (away < 9.6 && away < near || !free(x, z, y, 2.6)) return false;
+      near = away;
+      const h = field.height(x, z, y + .5);
+      if (Math.abs(h - y) > 1.4) return false;
+      y = h;
+    }
+    return true;
+  }
+  function taken(unit, x, z) {
+    for (let i = 0; i < units.length; i++) {
+      const other = units[i];
+      if (other !== unit && other.live && other.way === 'post' && Math.hypot(other.goalX - x, other.goalZ - z) < 9) return true;
+    }
+    return false;
+  }
+  function choosePost(unit) {
+    const t = tank.position, home = Math.atan2(unit.post.x, unit.post.z), cx = t.x + leadX, cz = t.z + leadZ;
+    if (unit.way === 'post' && Math.hypot(leadX, leadZ) < 1) {
+      const away = Math.hypot(unit.goalX - t.x, unit.goalZ - t.z);
+      if (away > march.hold[0] && away < march.hold[1] && !taken(unit, unit.goalX, unit.goalZ) && clear(unit, unit.goalX, unit.goalZ)) return true;
+    }
+    for (let r = 0; r < march.ring.length; r++) for (let i = 0; i < sides.length; i++) {
+      const a = home + sides[i], x = cx + Math.sin(a) * march.ring[r], z = cz + Math.cos(a) * march.ring[r];
+      if (taken(unit, x, z) || !free(x, z, t.y, 2.6) || Math.abs(field.height(x, z, t.y + .5) - t.y) > 4 || !clear(unit, x, z)) continue;
+      unit.goalX = x; unit.goalZ = z;
+      return true;
+    }
+    return false;
+  }
+  /** 화면 뒤쪽으로 물러날 자리. */
+  function chooseExit(unit) {
+    const t = tank.position, back = Math.atan2(camera.position.x - t.x, camera.position.z - t.z);
+    for (let r = 40; r <= 70; r += 15) for (let i = 0; i < sides.length; i++) {
+      const a = back + sides[i], x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r;
+      if (!clear(unit, x, z)) continue;
+      unit.goalX = x; unit.goalZ = z;
+      return true;
+    }
+    return false;
+  }
+  function chooseTrail(unit) {
+    const p = unit.root.position;
+    let best = -1, least = march.rejoin;
+    for (let i = Math.max(0, laid - trailSize); i < laid; i++) {
+      const away = Math.hypot(trailX[i % trailSize] - p.x, trailZ[i % trailSize] - p.z);
+      if (away <= least) { least = away; best = i; }
+    }
+    if (best < 0 || !clear(unit, trailX[best % trailSize], trailZ[best % trailSize])) return false;
+    unit.step = best;
+    return true;
+  }
+  /** 가로막는 것이 없으면 길을 돌지 않고 우리 전차 쪽으로 곧장 간다. */
+  function chooseDirect(unit) {
+    const p = unit.root.position, t = tank.position, away = Math.hypot(p.x - t.x, p.z - t.z);
+    if (away > march.direct || away < march.ring[1]) return false;
+    const share = march.ring[0] / away, x = t.x + (p.x - t.x) * share, z = t.z + (p.z - t.z) * share;
+    if (taken(unit, x, z) || !clear(unit, x, z)) return false;
+    unit.goalX = x; unit.goalZ = z;
+    return true;
+  }
+  function chooseRoad(unit) {
+    const t = tank.position;
+    if (unit.road && unit.step < unit.road.length && (field.clock < unit.roadAt || Math.hypot(unit.roadX - t.x, unit.roadZ - t.z) < 20)) return true;
+    if (field.clock < unit.roadAt) return false;
+    unit.roadAt = field.clock + 4; unit.roadX = t.x; unit.roadZ = t.z; unit.step = 0;
+    const found = field.roadTo('heavy', unit.root.position) ?? field.roadTo('light', unit.root.position) ?? field.roadTo('civil', unit.root.position);
+    unit.road = found ? field.lanePath(found.points, 0) : null;
+    return Boolean(unit.road?.length);
+  }
+  function think(unit) {
+    const p = unit.root.position, t = tank.position, away = Math.hypot(p.x - t.x, p.z - t.z);
+    unit.thinkAt = field.clock + march.think;
+    if (field.clock < unit.forceUntil) {
+      if (unit.way !== 'force') { unit.way = 'force'; unit.goalX = t.x; unit.goalZ = t.z; }
+      return;
+    }
+    if (unit.state === 'leave') { if (chooseExit(unit)) unit.way = 'post'; else unit.way = 'wait'; return; }
+    if (away < march.chaseFrom && choosePost(unit)) { unit.way = 'post'; return; }
+    if (chooseDirect(unit)) { unit.way = 'post'; return; }
+    if (chooseTrail(unit)) { unit.way = 'trail'; return; }
+    if (unit.way === 'road' && chooseRoad(unit)) return;
+    unit.step = unit.way === 'road' ? unit.step : 0;
+    if (away > 20 && chooseRoad(unit)) { unit.way = 'road'; return; }
+    unit.way = away > 24 ? 'force' : 'wait';
+    unit.goalX = t.x; unit.goalZ = t.z;
+  }
+
+  const aim = { on: false, x: 0, z: 0, left: 0 };
+  /** 이번 걸음에 향할 곳과 멈출 때까지 남은 거리. */
+  function steer(unit) {
+    const p = unit.root.position, t = tank.position;
+    aim.on = false;
+    if (unit.way === 'post') {
+      aim.x = unit.goalX; aim.z = unit.goalZ; aim.left = Math.hypot(aim.x - p.x, aim.z - p.z) - 1.5;
+    } else if (unit.way === 'force') {
+      aim.x = unit.goalX; aim.z = unit.goalZ; aim.left = Math.hypot(aim.x - p.x, aim.z - p.z) - 14;
+    } else if (unit.way === 'trail') {
+      let rank = 0;
+      const own = Math.hypot(p.x - t.x, p.z - t.z);
+      for (let i = 0; i < units.length; i++) {
+        const other = units[i];
+        if (other !== unit && other.live && other.way === 'trail' && Math.hypot(other.root.position.x - t.x, other.root.position.z - t.z) < own) rank++;
+      }
+      unit.step = Math.max(unit.step, laid - trailSize, 0);
+      while (unit.step < laid - 1 && Math.hypot(trailX[unit.step % trailSize] - p.x, trailZ[unit.step % trailSize] - p.z) < 5) unit.step++;
+      if (unit.step >= laid) { unit.thinkAt = 0; return; }
+      aim.x = trailX[unit.step % trailSize]; aim.z = trailZ[unit.step % trailSize]; aim.left = own - 13 - rank * 10;
+    } else if (unit.way === 'road') {
+      const { road } = unit;
+      while (unit.step < road.length && Math.hypot(road[unit.step][0] - p.x, road[unit.step][1] - p.z) < 5) unit.step++;
+      if (unit.step >= road.length) { unit.road = null; unit.roadAt = 0; unit.thinkAt = 0; return; }
+      aim.x = road[unit.step][0]; aim.z = road[unit.step][1]; aim.left = Math.hypot(p.x - t.x, p.z - t.z) - 14;
+    } else return;
+    aim.on = aim.left > 0;
+  }
+
+  const keepUp = left => { const [from, to, most] = march.keepUp; return 1 + (most - 1) * clamp((left - from) / (to - from), 0, 1); };
+  /** 땅이 이어진 자리면 옮긴다. */
+  function shift(unit, x, z) {
+    const p = unit.root.position;
+    if (!field.ready2(x, z) || field.water(x, z) === 1 && !field.deckAt(x, z, p.y + .5)) return false;
+    p.x = x; p.z = z;
+    return true;
+  }
+  /** 앞바퀴가 닿을 자리가 물이거나 끊긴 상판인지. */
+  function edge(p, sin, cos) {
+    const x = p.x + sin * 4.2, z = p.z + cos * 4.2;
+    return !field.ready2(x, z) || field.water(x, z) === 1 && !field.deckAt(x, z, p.y + .5) || field.height(x, z, p.y + .5) < p.y - 2.4;
+  }
+  function separate(unit) {
+    const p = unit.root.position;
+    for (let i = 0; i < units.length; i++) {
+      const other = units[i];
+      if (other === unit || !other.live) continue;
+      const q = other.root.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), over = body.round * 2 - d;
+      if (over <= 0 || Math.abs(p.y - q.y) > 4) continue;
+      const nx = d > .01 ? dx / d : unit.post.x, nz = d > .01 ? dz / d : unit.post.z;
+      shift(unit, p.x + nx * over * .5, p.z + nz * over * .5);
+    }
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (!e.alive || e.kind === 'air' || !e.root.visible) continue;
+      const q = e.root.position, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), over = body.round * 2 - d;
+      if (over <= 0 || Math.abs(p.y - q.y) > 4) continue;
+      const nx = d > .01 ? dx / d : 1, nz = d > .01 ? dz / d : 0, x = q.x + nx * over, z = q.z + nz * over;
+      if (free(x, z, q.y, 1)) { q.x = x; q.z = z; }
+      else shift(unit, p.x - nx * over, p.z - nz * over);
+    }
+    const t = tank.position, dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz), over = body.round + body.tank - d;
+    if (over > 0 && Math.abs(p.y - t.y) < 4) shift(unit, p.x + (d > .01 ? dx / d : unit.post.x) * over, p.z + (d > .01 ? dz / d : unit.post.z) * over);
+  }
+  /** 닿은 건물 밖으로 물러나고, 그쪽으로 나아가고 있으면 민다. */
+  function buildings(unit, dt) {
+    const p = unit.root.position, sin = Math.sin(unit.root.rotation.y), cos = Math.cos(unit.root.rotation.y);
+    for (let end = 1; end >= -1; end -= 2) {
+      field.near(p.x + sin * body.at * end, p.z + cos * body.at * end, 4, struck);
+      for (let i = 0; i < struck.length; i++) {
+        const b = struck[i];
+        if (b.isDeck || b.state !== 'intact' || p.y > b.baseY + b.h) continue;
+        const x = p.x + sin * body.at * end, z = p.z + cos * body.at * end, [tx, tz] = field.touch(b, x, z);
+        let dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz);
+        if (d >= body.r) continue;
+        const over = body.r - d;
+        if (d < 1e-3) { dx = x - b.x; dz = z - b.z; d = Math.hypot(dx, dz) || 1; }
+        const nx = dx / d, nz = dz / d;
+        shift(unit, p.x + nx * over, p.z + nz * over);
+        if (unit.speed < .35 || -(sin * nx + cos * nz) < .3) continue;
+        dir.set(sin, 0, cos); contact.set(tx, b.baseY + 3, tz);
+        unit.pushing = field.clock;
+        unit.speed = field.breakInto(b, dt, dir, contact) ? unit.speed * .42 : Math.min(unit.speed, 1.4);
+      }
+    }
+  }
+
+  function step(unit, dt) {
+    const { root } = unit, p = root.position, was = root.rotation.y, fromX = p.x, fromZ = p.z;
+    field.seat(unit, dt);
+    if (unit.fall) { unit.speed = 0; return; }
+    if (field.clock >= unit.thinkAt) think(unit);
+    const away = Math.hypot(p.x - tank.position.x, p.z - tank.position.z), top = policy.maxFwd;
+    if (away > march.chaseFrom) unit.chasing = true; else if (away < march.chaseTo) unit.chasing = false;
+    steer(unit);
+    let want = 0;
+    if (aim.on) {
+      const err = wrap(Math.atan2(aim.x - p.x, aim.z - p.z) - root.rotation.y), pace = unit.state !== 'fight' ? 1 : unit.chasing ? chasePace(top, top) : keepUp(aim.left);
+      const rate = march.turn * Math.min(1.6, pace), off = Math.abs(err), far = Math.hypot(aim.x - p.x, aim.z - p.z);
+      root.rotation.y += clamp(err, -rate * dt, rate * dt);
+      want = Math.min(top * pace * Math.max(.12, Math.cos(Math.min(1.45, off))), Math.sqrt(2 * march.brake * .5 * aim.left) + .4);
+      if (off > .2) want = Math.min(want, Math.max(1, rate * far / (2 * Math.sin(Math.min(1.5, off))))); // 도는 원 안에 목표가 들어오면 늦춘다
+    }
+    unit.speed += clamp(want - unit.speed, -march.brake * dt, march.gain * dt * (unit.chasing ? 1.6 : 1));
+    const sin = Math.sin(root.rotation.y), cos = Math.cos(root.rotation.y);
+    if (unit.speed > .05 && edge(p, sin, cos)) {
+      unit.speed = 0;
+      if (field.clock < unit.forceUntil) unit.forceUntil = 0;
+      if (unit.thinkAt > field.clock + .2) unit.thinkAt = field.clock + .2;
+    }
+    if (unit.speed > .01) shift(unit, p.x + sin * unit.speed * dt, p.z + cos * unit.speed * dt);
+    separate(unit);
+    if (unit.speed > .05 || p.x !== fromX || p.z !== fromZ) buildings(unit, dt);
+    const mx = p.x - fromX, mz = p.z - fromZ, ahead = mx * sin + mz * cos, turned = wrap(root.rotation.y - was) * march.half;
+    unit.vx = mx / dt; unit.vz = mz / dt;
+    if (Math.abs(ahead) + Math.abs(turned) > 1e-4) unit.shape.roll?.(ahead - turned, ahead + turned);
+    // 가려는데 나아가지 못하면 건물을 밀고 곧장 간다.
+    if (field.clock - unit.markAt > march.stuckFor) {
+      if (aim.on && field.clock >= unit.forceUntil && Math.hypot(p.x - unit.markX, p.z - unit.markZ) < 1) { unit.forceUntil = field.clock + march.forceFor; unit.thinkAt = 0; }
+      unit.markAt = field.clock; unit.markX = p.x; unit.markZ = p.z;
+    }
+  }
+  return { track, step, clear, free, reset() { laid = 0; leadX = leadZ = 0; } };
+}

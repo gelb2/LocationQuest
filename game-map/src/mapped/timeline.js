@@ -1,7 +1,6 @@
 // 정본: [타임랩스](../../../design/LIGHTING-EFFECTS-CANON.md#타임랩스)
-// A clock at the foot of the 3D map and a time-lapse through the day: play and pause, the time and the part of the day, a line over
-// the 24 hours that is brighter while the sun is up, and the speed. Only the clock is kept here; the light of it is the map's (sun-path.js, lighting.js).
-/*! The bar follows timeofday.js of lqm-viewer (https://lqm.magpielabs.co.kr/) by fifteenmania, Magpie Labs, changed for this map.
+// 지도 아래의 회중시계와 하루의 타임랩스: 꼭지(흐르게 하기/멈춤), 시각과 때, 돌리는 다이얼, 속도. 시계만 여기서 맡고 빛은 지도가 만든다(sun-path.js, lighting.js).
+/*! The running of the clock and the speeds follow timeofday.js of lqm-viewer (https://lqm.magpielabs.co.kr/) by fifteenmania, Magpie Labs, changed for this map.
 
 MIT License
 
@@ -27,62 +26,74 @@ SOFTWARE.
 */
 import { clockAfter, clockText, partOfDay, sunAt } from '../sun-path.js';
 import { say } from '../battle/copy/index.js';
-import './timeline.css';
 import { boxOf } from '../../../game-mode/src/landscape.js';
+import { dialGrip, hourTurn, minuteTurn, sunSpan } from './clock-dial.js';
+import './timeline.css';
 
-/** Minutes of the day in a second, and what the key says. */
+/** 1초에 흐르는 분과 단추에 적는 말. */
 export const speeds = [[1, '1분/초'], [10, '10분/초'], [60, '1시간/초'], [240, '4시간/초']];
 const kept = 'lq-time-speed';
-const share = minute => (minute / 14.4).toFixed(3) + '%';
+const steps = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }, hours = { PageUp: 60, PageDown: -60 };
 const icon = path => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${path}" fill="currentColor"/></svg>`;
 const icons = { play: icon('M3 1.8v8.4L10 6z'), pause: icon('M3 2h2v8H3zM7 2h2v8H7z') };
+const ticks = Array.from({ length: 12 }, (_, hour) => `<path d="M60 10v${hour % 3 ? 3 : 6}" transform="rotate(${hour * 30} 60 60)"/>`).join('');
 
-/** Mounts the bar in `home`. `change` hears the clock ({ day, minute }) each time it is moved or runs on.
- * In the battle the space bar stays with the main gun, and on a phone the bar folds into a key that shows the time. */
+/** 시계를 `home` 에 단다. 시각({ day, minute })을 옮기거나 흐를 때마다 `change` 가 받는다.
+ * 전투에서는 스페이스가 주포이고, 손가락으로 하는 전투에서는 작은 시계로 접는다(battle.css). */
 export function mountTimeline(home, { battle, clock: first, change }) {
-  let clock = first, playing = false, last, ticket, written = -1, dayDrawn, speed = 1;
+  let clock = first, playing = false, last, ticket, written = -1, dayDrawn, halfDrawn, speed = 1;
   try { speed = Math.max(0, speeds.findIndex(([minutes]) => String(minutes) === (localStorage.getItem(kept) ?? '10'))); } catch { /* 저장소를 못 쓰면 10분/초로 시작한다 */ }
   // 지도는 한국어로, 전투는 고른 언어로 적는다.
   const word = (text, values) => battle ? say(text, values) : text.replace(/\{([A-Z]+)\}/g, (_, key) => values[key]);
-  const bar = document.createElement('div');
-  bar.id = 'timeline'; bar.hidden = true; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '지도의 시각');
-  bar.innerHTML = `<button type="button" class="time-play"></button>
-    <button type="button" class="time-now" aria-expanded="false"><span></span><small></small></button>
-    <div class="time-line"><i></i><i></i><div class="time-hours">${[0, 6, 12, 18, 24].map(hour => `<span>${String(hour).padStart(2, '0')}</span>`).join('')}</div>
-      <input type="range" min="0" max="1439" step="1" aria-label="시각"><b></b></div>
-    <button type="button" class="time-speed"></button>`;
-  const at = selector => bar.querySelector(selector), play = at('.time-play'), now = at('.time-now'), [digits, part] = now.children;
-  const line = at('.time-line'), daylight = line.children[1], slider = at('input'), knob = at('b'), pace = at('.time-speed');
-  [...at('.time-hours').children].forEach((label, index) => { label.style.left = index * 25 + '%'; });
+  const watch = document.createElement('div');
+  watch.id = 'timeline'; watch.hidden = true; watch.setAttribute('role', 'group');
+  watch.innerHTML = `<button type="button" class="time-play"></button>
+    <div class="time-dial" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="1439">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="time-rim" cx="60" cy="60" r="54"/><circle class="time-sun" cx="60" cy="60" r="54" pathLength="720"/>${ticks}<circle class="time-hub" cx="60" cy="60" r="29"/></svg>
+      <i class="time-hour"></i><i class="time-minute"></i>
+      <div class="time-now"><span></span><small></small></div>
+    </div>
+    <button type="button" class="time-speed"></button>
+    <button type="button" class="time-key" aria-expanded="false"></button>`;
+  const at = selector => watch.querySelector(selector), play = at('.time-play'), dial = at('.time-dial'), pace = at('.time-speed'), key = at('.time-key');
+  const digits = at('.time-now span'), part = at('.time-now small'), sun = at('.time-sun'), hourHand = at('.time-hour'), minuteHand = at('.time-minute');
+  const grip = dialGrip(), { dataset } = document.body;
+  const folds = () => battle && (dataset.input === 'touch' || dataset.device === 'phone');
   function setMode(on) {
     battle = on;
-    bar.toggleAttribute('data-battle', on);
-    slider.tabIndex = on ? -1 : 0;
+    watch.toggleAttribute('data-battle', on);
     speech();
   }
-  home.append(bar);
+  home.append(watch);
 
   function draw() {
-    knob.style.left = share(clock.minute);
-    if (dayDrawn !== clock.day) {
-      dayDrawn = clock.day;
-      const { rise, set } = sunAt(clock.day, 720);
-      daylight.style.left = share(rise); daylight.style.width = share(set - rise);
-      line.title = word('해 뜨는 시각 {RISE} · 해 지는 시각 {SET}', { RISE: clockText(rise), SET: clockText(set) });
+    const { day, minute: now } = clock, minute = Math.floor(now + 1e-6);
+    hourHand.style.transform = `rotate(${hourTurn(now)}deg)`;
+    minuteHand.style.transform = `rotate(${minuteTurn(now)}deg)`;
+    if (dayDrawn !== day || halfDrawn !== now < 720) {
+      const { rise, set } = sunAt(day, 720), [from, length] = sunSpan(now, rise, set);
+      if (dayDrawn !== day) dial.title = word('해 뜨는 시각 {RISE} · 해 지는 시각 {SET}', { RISE: clockText(rise), SET: clockText(set) });
+      dayDrawn = day; halfDrawn = now < 720;
+      sun.setAttribute('stroke-dasharray', `${length} 720`);
+      sun.setAttribute('transform', `rotate(${from / 2 - 90} 60 60)`);
     }
-    const minute = Math.floor(clock.minute + 1e-6);
     if (minute === written) return;
     written = minute;
     digits.textContent = clockText(minute);
     part.textContent = word(partOfDay(clock));
-    slider.value = minute;
-    slider.setAttribute('aria-valuetext', digits.textContent + ' ' + part.textContent);
+    const read = digits.textContent + ' ' + part.textContent;
+    dial.setAttribute('aria-valuenow', minute); dial.setAttribute('aria-valuetext', read);
+    key.setAttribute('aria-label', word('시각') + ' ' + read);
   }
   function move(next) { clock = next; draw(); change(clock); }
+  const turn = minutes => move(clockAfter(clock, minutes));
+  const flow = [{}, {}];
+  let beat = 0;
   function frame(time) {
     ticket = undefined;
     if (!playing) return;
-    if (last !== undefined) move(clockAfter(clock, Math.min(.25, (time - last) / 1000) * speeds[speed][0]));
+    // 돌리는 동안에는 흐르던 시간이 기다린다. 시각 객체 둘을 번갈아 쓴다.
+    if (last !== undefined && !grip.held) move(clockAfter(clock, Math.min(.25, (time - last) / 1000) * speeds[speed][0], flow[beat ^= 1]));
     last = time;
     ticket = requestAnimationFrame(frame);
   }
@@ -91,7 +102,7 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     if (ticket !== undefined) cancelAnimationFrame(ticket);
     ticket = on ? requestAnimationFrame(frame) : undefined;
     play.innerHTML = on ? icons.pause : icons.play;
-    bar.dataset.playing = String(on);
+    watch.dataset.playing = String(on);
     nameKeys();
   }
   function nameKeys() {
@@ -100,25 +111,85 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     pace.setAttribute('aria-label', pace.title + ' ' + pace.textContent);
   }
   function speech() {
-    bar.setAttribute('aria-label', word('지도의 시각')); slider.setAttribute('aria-label', word('시각'));
+    watch.setAttribute('aria-label', word('지도의 시각')); dial.setAttribute('aria-label', word('시각'));
     dayDrawn = undefined; written = -1;
     nameKeys(); draw();
+  }
+  function open(on) {
+    watch.toggleAttribute('data-open', on);
+    key.setAttribute('aria-expanded', String(on));
   }
 
   play.addEventListener('click', () => run(!playing));
   pace.addEventListener('click', () => { speed = (speed + 1) % speeds.length; nameKeys(); try { localStorage.setItem(kept, speeds[speed][0]); } catch { /* 기억하지 못해도 속도는 바뀐다 */ } });
-  // Only the folded key of a phone in the battle opens and closes; elsewhere it is the clock's face (timeline.css).
-  now.addEventListener('click', () => { now.setAttribute('aria-expanded', String(bar.toggleAttribute('data-open'))); });
-  slider.addEventListener('input', () => move({ ...clock, minute: Number(slider.value) }));
-  const scrub = event => { const box = boxOf(line); move({ ...clock, minute: Math.min(1439, Math.max(0, Math.round((event.clientX - box.left) / box.width * 1440))) }); };
-  line.addEventListener('pointerdown', event => { line.setPointerCapture(event.pointerId); event.preventDefault(); if (!battle) slider.focus({ preventScroll: true }); scrub(event); });
-  line.addEventListener('pointermove', event => { if (line.hasPointerCapture(event.pointerId)) scrub(event); });
-  // The map and the guns hear nothing of a hand on the bar.
-  for (const type of ['pointerdown', 'wheel', 'dblclick', 'contextmenu', 'touchstart']) bar.addEventListener(type, event => event.stopPropagation(), { passive: true });
+  key.addEventListener('click', event => { open(true); if (!event.detail) dial.focus({ preventScroll: true }); });
+  // 전투에서 누른 단추에 초점이 남으면 다음 스페이스가 주포 대신 그 단추를 누른다.
+  watch.addEventListener('click', event => { if (battle && event.detail) document.activeElement?.blur?.(); });
+
+  const spot = { x: 0, y: 0, radius: 1 };
+  function place(event) {
+    const box = boxOf(dial);
+    spot.radius = box.width / 2; spot.x = event.clientX - box.left - spot.radius; spot.y = event.clientY - box.top - spot.radius;
+  }
+  dial.addEventListener('pointerdown', event => {
+    if (event.button) return;
+    event.preventDefault();
+    place(event);
+    if (!grip.take(event.pointerId, spot.x, spot.y, spot.radius)) return;
+    dial.setPointerCapture(event.pointerId);
+    if (!battle) dial.focus({ preventScroll: true });
+  });
+  dial.addEventListener('pointermove', event => {
+    if (!grip.holds(event.pointerId)) return;
+    place(event);
+    const minutes = grip.move(spot.x, spot.y, spot.radius);
+    if (minutes) turn(minutes);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) dial.addEventListener(type, event => {
+    if (!grip.holds(event.pointerId)) return;
+    const tapped = grip.drop();
+    last = undefined;
+    if (type === 'pointerup' && tapped && folds()) open(false);
+  });
+  let rolled = 0;
+  watch.addEventListener('wheel', event => {
+    event.preventDefault(); event.stopPropagation();
+    if (event.ctrlKey) return;
+    rolled -= event.deltaY * (event.deltaMode ? 33 : 1) / 10; // 휠 한 칸(100px, 세 줄)이 10분이다.
+    const minutes = Math.trunc(rolled);
+    rolled -= minutes;
+    if (minutes) turn(minutes);
+  }, { passive: false });
+  watch.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const { code } = event;
+    if (code === 'Escape' && folds() && watch.hasAttribute('data-open')) { open(false); key.focus({ preventScroll: true }); }
+    else if (event.target !== dial) return;
+    else if (steps[code]) turn(steps[code] * (event.shiftKey ? 10 : 1));
+    else if (hours[code]) turn(hours[code]);
+    else if (code === 'Home' || code === 'End') move({ day: clock.day, minute: code === 'Home' ? 0 : 1439 });
+    else return;
+    event.preventDefault(); event.stopPropagation();
+  });
+  // 시계를 다루는 손은 지도와 포에 닿지 않는다.
+  for (const type of ['pointerdown', 'dblclick', 'contextmenu', 'touchstart']) watch.addEventListener(type, event => event.stopPropagation(), { passive: true });
+
+  // 지도를 눌렀다 떼면 접는다. 지도를 끄는 조준과 스틱·조작 단추는 편 채로 쓴다.
+  const outside = { id: undefined, x: 0, y: 0 };
+  addEventListener('pointerdown', event => {
+    if (!folds() || grip.held || !watch.hasAttribute('data-open')) return;
+    outside.id = event.target.closest?.('#timeline, #touch-ui, button, a') ? undefined : event.pointerId;
+    outside.x = event.clientX; outside.y = event.clientY;
+  }, { capture: true, passive: true });
+  addEventListener('pointerup', event => {
+    if (event.pointerId !== outside.id) return;
+    outside.id = undefined;
+    if (!grip.held && Math.hypot(event.clientX - outside.x, event.clientY - outside.y) < 8) open(false);
+  }, { capture: true, passive: true });
   addEventListener('keydown', event => {
     const { target } = event;
-    if (battle || document.body.hasAttribute('data-boot') || event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || bar.hidden) return;
-    // A field being written in and a key reached with Tab keep their own space bar.
+    if (battle || document.body.hasAttribute('data-boot') || event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || watch.hidden) return;
+    // 글을 쓰는 칸과 Tab 으로 고른 단추는 제 스페이스를 쓴다.
     if (target.isContentEditable || target.matches?.('textarea, select, input:not([type=range]), :is(button, a, summary):focus-visible')) return;
     event.preventDefault();
     if (!event.repeat) run(!playing);
@@ -127,9 +198,9 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   setMode(battle); run(false);
 
   return {
-    /** The clock moved elsewhere: by the light button of the 2D map. */
+    /** 다른 곳(2D 지도의 빛 단추)에서 시각을 옮겼다. */
     set(next) { clock = next; draw(); },
     setMode,
-    show(on) { bar.hidden = !on; if (!on) run(false); },
+    show(on) { watch.hidden = !on; if (!on) run(false); },
   };
 }

@@ -79,7 +79,7 @@ test('한 문서에서 탐색과 전투가 같은 재생 장치를 계속 쓴다
   assert.equal(created, 1);
 });
 
-test('52종은 실제로 재생하고 반복음을 포함해 같은 소리의 간격을 50ms 이상으로 유지한다', t => {
+test('56종은 실제로 재생하고 반복음을 포함해 같은 소리의 간격을 50ms 이상으로 유지한다', t => {
   const { lib, ctx, read } = fixture(t);
   for (const [name, def] of Object.entries(sounds)) {
     if (name === 'LoFiBGM') continue;
@@ -95,8 +95,8 @@ test('52종은 실제로 재생하고 반복음을 포함해 같은 소리의 �
     assert.equal(ctx.sources.length, before + 2, name);
     ctx.finish();
   }
-  assert.equal(read().skippedCooldown, 52);
-  assert.equal(read().played, 104);
+  assert.equal(read().skippedCooldown, 56);
+  assert.equal(read().played, 112);
   assert.equal(read().active, 0);
   assert.equal(ctx.gains, 28);
   assert.equal(ctx.pans, 28);

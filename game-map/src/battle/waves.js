@@ -50,16 +50,17 @@ export function waveQueue(plan = number => waveLevel(number).groups, resume = 1)
     later: () => groups && group === 1 ? next(number + (started ? 1 : 2))[0] : (groups ?? next())[1],
     /** 이번 틱에 `most` 기를 내보내서 멈췄다. 남은 적은 다음 틱에 이어 보낸다. */
     get more() { return more; },
-    step(now, alive, spawn, prepared = true, most = Infinity) {
+    /** `called` 는 웨이브가 보내지 않은 적이다. 등장 상한에는 들고, 다음 무리를 부를 때는 세지 않는다. */
+    step(now, alive, spawn, prepared = true, most = Infinity, called = 0) {
       more = false;
       if (!groups) {
-        if (alive > 3 || now < finishedAt + 4) return false;
+        if (alive - called > 3 || now < finishedAt + 4) return false;
         groups = next(); upcoming = undefined;
         group = 0; pending = undefined; started = false;
       }
       const units = groups[group];
       if (!pending) {
-        if (group === 1 && alive >= groups[0].length / 2 && now < firstAt + 20) return false;
+        if (group === 1 && alive - called >= groups[0].length / 2 && now < firstAt + 20) return false;
         if (alive + units.length > liveLimit) return false;
         pending = units.map((_, i) => ({ i, searched: 0, since: undefined }));
         stats.planned += units.length;

@@ -44,6 +44,7 @@ import { fireSalvo, spawnProjectile, updatePodGaugeUI } from './weapons/guns.js'
 import { layShoes } from './enemies/factory/unit.js';
 import { CRUSHER_LEVEL, FCS_SPECS, enemies, enemySharedMuzzleLight, mainFcsLine } from './enemies/assets.js';
 import { updateFreeFallBombsAndMarkers, updateJetEnemy } from './enemies/jets.js';
+import { foeOf, seesFoe } from './escort/foe.js';
 import { computeLeadAimPos, finalizeCrushEnemy, fireSingleSecondary, getEnemyAimPos, pickTargetForTurret, sampleSurfaceHeight } from './enemies/combat.js';
 import { updateVFX } from './effects/update.js';
 import { steeringPolicy } from './tank/steering.js';
@@ -250,8 +251,10 @@ export function update(ts, dt) {
     }
     let turretYawErr = 99;
     const attacking = !field.attacking || field.attacking(e);
+    // 적이 노리는 차. 호위전차를 골랐으면 그 기체다.
+    const foe = foeOf(e), foeAt = (foe?.root ?? tankRoot).position, foeY = foe ? foeAt.y + foe.aimY : 3.8 + groundBase;
     if (e.turretGrp && attacking) {
-      const desiredWorldYaw = Math.atan2(tankRoot.position.x - e.root.position.x, tankRoot.position.z - e.root.position.z);
+      const desiredWorldYaw = Math.atan2(foeAt.x - e.root.position.x, foeAt.z - e.root.position.z);
       let relYaw = desiredWorldYaw - e.root.rotation.y - e.turretGrp.rotation.y;
       while (relYaw > Math.PI) relYaw -= Math.PI * 2;
       while (relYaw < -Math.PI) relYaw += Math.PI * 2;
@@ -306,7 +309,7 @@ export function update(ts, dt) {
     // 기수 포는 표적을 따라 움직인다.
     if (e.kind === 'air' && e.chinGunGrp && attacking) {
       e.root.updateMatrixWorld(true);
-      const playerAimW = _tmpPlayerAimW.set(tankRoot.position.x, 3.8 + groundBase, tankRoot.position.z);
+      const playerAimW = _tmpPlayerAimW.set(foeAt.x, foeY, foeAt.z);
       const localP = e.bodyPivot.worldToLocal(_tmpLocalP.copy(playerAimW)).sub(e.chinGunGrp.position);
       const wantYaw = THREE.MathUtils.clamp(Math.atan2(localP.x, localP.z), -1.1, 1.1);
       const wantPitch = THREE.MathUtils.clamp(-Math.atan2(localP.y, Math.hypot(localP.x, localP.z)), -0.15, 0.85);
@@ -315,14 +318,14 @@ export function update(ts, dt) {
     }
 
     // Autonomous enemy weapon firing (120mm cannon + recoil + blast, 30mm autocannon + casings, MG bursts, ATGM/Hydra rockets)
-    const distToPlayer = e.root.position.distanceTo(tankRoot.position);
-    if (attacking && late.enemyFireEnabled && distToPlayer >= 11 && distToPlayer <= 122 && (!field.ready || field.sees(e))) {
+    const distToPlayer = e.root.position.distanceTo(foeAt);
+    if (attacking && late.enemyFireEnabled && distToPlayer >= 11 && distToPlayer <= 122 && (!field.ready || seesFoe(e))) {
       const atten = THREE.MathUtils.clamp(1.15 - distToPlayer / 118, 0.08, 0.62);
       const spread = e.waveLevel?.spread ?? 1;
       const playerTgt = enemyAim.set(
-        tankRoot.position.x + (Math.random() - 0.5) * 3.8 * spread,
-        3.8 + (Math.random() - 0.5) * 2.4 * spread + groundBase,
-        tankRoot.position.z + (Math.random() - 0.5) * 3.8 * spread
+        foeAt.x + (Math.random() - 0.5) * 3.8 * spread,
+        foeY + (Math.random() - 0.5) * 2.4 * spread,
+        foeAt.z + (Math.random() - 0.5) * 3.8 * spread
       );
       if (e.kind === 'heavy') {
         e.mainFireCd -= dt;
