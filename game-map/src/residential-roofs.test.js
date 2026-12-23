@@ -46,8 +46,8 @@ test('four roof batches span multiple tiles and release distant and unloaded ins
       props.add(x, [x, 0], lists);
     }
     props.update(camera, centre);
-    assert.equal(props.group.children.length, 4);
-    assert.deepEqual(props.counts(), { parapet: 8, stair: 2, condenser: 4, cistern: 2 });
+    assert.equal(props.group.children.length, 7);
+    assert.deepEqual(props.counts(), { parapet: 8, stair: 2, condenser: 4, cistern: 2, unit: 0, fan: 0, tower: 0 });
     props.remove(0);
     props.update(camera, centre);
     assert.equal(props.counts().parapet, 4);

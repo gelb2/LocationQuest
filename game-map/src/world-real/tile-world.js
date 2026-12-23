@@ -23,8 +23,8 @@ import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
 import { withBridges } from '../mapped/bridge-grade.js';
 import { withRoadPaving } from '../mapped/road-paving.js';
-import { makeRoofProps, roofLists } from './roof-props.js';
-import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
+import { gwangjuRoofCapacity, makeRoofProps, roofLists } from './roof-props.js';
+import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
@@ -203,11 +203,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   sky.mesh.visible = !board;
   const reach = limitReach(scene);
   // Condensers, hoods, guards and window surrounds of every built part, drawn around a close camera in one mesh a kind.
-  const roofs = city?.id === 'seoul' ? makeRoofProps() : null;
-  if (roofs) {
-    scene.add(roofs.group);
-    lifetime.defer(roofs.dispose);
-  }
+  const roofs = makeRoofProps(city?.id === 'seoul' ? undefined : gwangjuRoofCapacity);
+  cover?.prepare([roofs.material]);
+  scene.add(roofs.group);
+  lifetime.defer(roofs.dispose);
   const props = makeFacadeProps();
   scene.add(props.group);
   lifetime.defer(props.dispose);
@@ -453,7 +452,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     cover?.release(tile);
     tile.state = 'gone';
     props.remove(tile);
-    roofs?.remove(tile);
+    roofs.remove(tile);
     tile.controller.abort();
     for (const packed of tile.packedLayers?.values() ?? []) mapBuffers.recycle(packed);
     tile.packedLayers?.clear();
@@ -885,7 +884,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const skyline = yield* roofSkylineSteps(data.structures.buildings, replaced);
       if (!skyline) return;
       group.add(skyline);
-      tile.tick.push((_, camera) => { skyline.visible = !camera.isPerspectiveCamera && camera.zoom <= 2; });
+      tile.skyline = skyline;
+      // 원근 카메라에서는 그림자를 옥상 물건이 드리우므로 상자는 그림자를 던지지 않는다.
+      tile.tick.push((_, camera) => { skyline.visible = camera.isPerspectiveCamera || camera.zoom <= 2; skyline.castShadow = !camera.isPerspectiveCamera; });
     });
     // The first near pass contains the summit pavilion and the plaza. They
     // must be present on arrival even when the eye is above the street range.
@@ -906,9 +907,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const street = { ...data, street: { ...data.street, lamps: pick(data.street.lamps), signals: pick(data.street.signals), fences: pick(data.street.fences), wallsApart: true, crosswalks: pick(data.street.crosswalks), humps: pick(data.street.humps), parkingLots: pick(data.street.parkingLots) } };
       return [
         function* (group) {
-          const lists = roofs && roofLists();
-          yield* buildingDetailSteps(group, raisedFronts, replaced, faced, lists);
-          if (lists && tile.state !== 'gone') {
+          const lists = roofLists();
+          yield* buildingDetailSteps(group, raisedFronts, replaced, faced, lists, cover && (id => cover.owner(tile, id)));
+          if (tile.state !== 'gone') {
             for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
             roofs.add(tile, tile.offset, lists);
           }
@@ -1878,7 +1879,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       });
       if (battleView) props.update(battleView.steady, battleView.tank, true);
       else props.update(camera);
-      roofs?.update(camera, battleView?.tank ?? eye);
+      roofs.update(camera, battleView?.tank ?? eye);
+      const rooftops = camera.isPerspectiveCamera && roofs.centre;
+      skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
       sky.follow(camera);
       lighting.follow(camera, casting, arrivedFromFlight);
       return false;
