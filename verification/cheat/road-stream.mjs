@@ -43,7 +43,13 @@ export async function nightStreets({ start, page, capture, record }) {
     };
     const camera = b.camera, point = camera.position.clone();
     let last = performance.now(), far, prior;
+    // 다리가 끊기면 길이 돌아가 지날 조각과 시간이 전투에 따라 달라진다. 새로 열린 조각의 칸도 함께 세운다.
+    const keepDecks = () => {
+      for (const tile of b.field.tiles.values()) for (const bridge of tile.decks ?? []) for (const span of bridge.spans) span.lasting = true;
+    };
+    keepDecks();
     function check(now) {
+      keepDecks();
       const { x, y, z } = b.view.tank, key = world.frame.at(x, z);
       const tile = b.field.tiles.get(key);
       result.frames++;
