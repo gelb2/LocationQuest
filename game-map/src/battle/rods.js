@@ -2,6 +2,7 @@
 // 궤도에서 떨어지는 백열 기둥 한 발. 물체·재질·목록은 로딩 때 두 벌을 만들어 번갈아 쓰고, 발동하지 않은 동안에는 그리지 않는다.
 // 화구와 버섯구름은 같은 뭉게구름 조각이 부풀고 식으며 이어진다. 움직임은 버텍스 셰이더가 시각으로 셈한다.
 import * as T from 'three';
+import { audio } from '../../../game-mode/src/audio/index.js';
 import { spawnImpactExplosion } from '../../../game-mode/src/effects/spawn.js';
 import { crushedWrecks, enemies } from '../../../game-mode/src/enemies/assets.js';
 import { damageEnemy } from '../../../game-mode/src/enemies/combat.js';
@@ -197,7 +198,8 @@ export function makeRods({ shared, noise }) {
     near.sort((a, b) => a.rodGap - b.rodGap);
     for (const b of near) if (b.rodGap < radius && each.count < most.buildings) { each.gaps[each.count] = b.rodGap; each.list[each.count++] = b; }
     near.length = 0;
-    spawnImpactExplosion(point.set(x, y + .4, z), 1.42);
+    audio.playRodImpact();
+    spawnImpactExplosion(point.set(x, y + .4, z), 1.42, true);
     late.camShake = Math.min(.6, late.camShake + .45);
     field.quake?.();
     // 화구 밖으로 뻗는 흙 줄기와 파편. 방향마다 세기가 다르다.
@@ -279,6 +281,7 @@ export function makeRods({ shared, noise }) {
     each.spot.value.set(x, field.land(x, z), z);
     each.turn.value = Math.random() * 6.283;
     live.push(each);
+    audio.playRodDescent();
     return true;
   }
   function step(dt) {

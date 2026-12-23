@@ -16,12 +16,12 @@ const server = createServer((request, response) => {
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
 const sounds = {
-  '주포 발사': audio => audio.playCannonBlast(0), '주포 착탄': audio => audio.playImpactExplosion(1), // 주포탄이 실제로 넘기는 세기
+  '주포 발사': audio => audio.playCannonBlast(0), '주포 착탄': audio => audio.playImpactExplosion(1), '신의 지팡이 착탄': audio => audio.playRodImpact(), // 주포탄이 실제로 넘기는 세기
   'C-RAM 연사': audio => audio.lib.loop('CramFire_loop', { fadeIn: .008 }), '카쉬탄 연사': audio => audio.lib.loop('KashtanFire_loop', { fadeIn: .008 }),
   '2연장 기관포 연사': audio => audio.playHmgShot(), '개틀링 연사': audio => audio.playGatlingShot(), '자동포 연사': audio => audio.playAutocannonShot(),
-  '미사일 발사': audio => audio.playMissileLaunch(), '전투기 통과': audio => audio.playJetFlyby(),
+  '미사일 발사': audio => audio.playMissileLaunch(), '전투기 통과': audio => audio.playJetFlyby(), '전투기 기총소사': audio => audio.playJetStrafe(), '타격 발동': audio => audio.playBreachLaunch(), '신의 지팡이 낙하': audio => audio.playRodDescent(),
 };
-const files = { '주포 발사': 'CannonBlast', '주포 착탄': 'ImpactExplosion_strong' };
+const files = { '주포 발사': 'CannonBlast', '주포 착탄': 'ImpactExplosion_strong', '신의 지팡이 착탄': 'RodImpact' };
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 const measure = async (play, music, file, burst) => {
   const page = await browser.newPage();
@@ -82,8 +82,8 @@ const measure = async (play, music, file, burst) => {
     // 소리마다 네 가지 변주 가운데 하나를 튼다. 가장 가까운 파일과 견준다.
     if (file) {
       const heard = await tone(whole, start), drifts = [];
-      for (let i = 1; i < 5; i++) {
-        const data = await (await fetch(`/game-mode/audio/sfx/${file}_v${i}.ogg`)).arrayBuffer(), own = await tone(await context.decodeAudioData(data), 0);
+      for (const { ogg } of (await (await fetch('/game-mode/audio/sounds.json')).json()).sounds[file].files) {
+        const data = await (await fetch('/game-mode/audio/' + ogg)).arrayBuffer(), own = await tone(await context.decodeAudioData(data), 0);
         const apart = heard.map((value, band) => value - own[band]), even = apart.reduce((all, value) => all + value, 0) / apart.length;
         drifts.push(Math.max(...apart.map(value => Math.abs(value - even))));
       }

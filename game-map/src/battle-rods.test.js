@@ -11,7 +11,8 @@ import { argos as de } from './battle/copy/de.js';
 // 타격이 부르는 피해·폭발 함수만 기록하는 대역으로 바꾼다. 셈과 차례는 실제 모듈이다.
 const data = source => 'data:text/javascript,' + encodeURIComponent(source);
 const stubs = new Map([
-  ['effects/spawn.js', data('export const calls = [], spawnImpactExplosion = (at, scale) => calls.push(scale);')],
+  ['audio/index.js', data('export const heard = [], audio = { playRodDescent: () => heard.push(["낙하", globalThis.rodHits.clock]), playRodImpact: () => heard.push(["착탄", globalThis.rodHits.clock]) };')],
+  ['effects/spawn.js', data('export const calls = [], spawnImpactExplosion = (at, scale, silent) => { calls.push(scale); if (!silent) throw Error("폭발음이 두 번 난다"); };')],
   ['enemies/assets.js', data('export const enemies = [], crushedWrecks = [];')],
   ['enemies/combat.js', data('export const damageEnemy = (enemy, dmg, from) => globalThis.rodHits.enemies.push([enemy, dmg, from.toArray(), globalThis.rodHits.field.blame]);')],
   ['world/buildings.js', data('export const concreteDebris = [], fracturedChunks = [], damageBuilding = (b, dmg, at, way) => globalThis.rodHits.buildings.push([b, dmg, at.toArray(), way.toArray(), globalThis.rodHits.field.blame]);')],
@@ -31,7 +32,7 @@ const house = (x, z, w = 8, more) => ({ x, z, w, d: w, h: 9, baseY: 0, hp: 148, 
 before(async () => {
   globalThis.location = { search: '?battle&seed=17' };
   const url = name => import(stubs.get(name));
-  m = { ...await import('./battle/rods.js'), ...await url('effects/spawn.js'), ...await url('enemies/assets.js'), ...await url('world/buildings.js') };
+  m = { ...await import('./battle/rods.js'), ...await url('audio/index.js'), ...await url('effects/spawn.js'), ...await url('enemies/assets.js'), ...await url('world/buildings.js') };
   ({ field } = await import('../../game-mode/src/field/hook.js'));
   field.ready = true;
   field.land = () => 0;
@@ -40,7 +41,7 @@ before(async () => {
 });
 function open(houses = []) {
   hits = globalThis.rodHits = { field, enemies: [], buildings: [] };
-  m.calls.length = 0;
+  m.calls.length = m.heard.length = 0;
   made?.dispose();
   m.enemies.length = m.concreteDebris.length = m.fracturedChunks.length = m.crushedWrecks.length = 0;
   field.near = (x, z, reach) => houses.filter(b => field.gap(b, x, z) <= reach);
@@ -164,6 +165,16 @@ test('전투가 끝나면 그림과 섬광과 시선을 모두 거둔다', () =>
   made.dispose();
   assert.equal(m.rodStrike(field, 0, 0), false);
   made = undefined;
+});
+
+test('낙하음은 발동할 때, 착탄음은 땅에 닿을 때 한 번씩 낸다', () => {
+  open();
+  hits.clock = 0;
+  m.rodStrike(field, 0, 0);
+  for (let i = 1; i < 120; i++) { hits.clock = i * step; made.step(step); }
+  assert.deepEqual(m.heard.map(([name]) => name), ['낙하', '착탄']);
+  assert.equal(m.heard[0][1], 0);
+  assert.ok(Math.abs(m.heard[1][1] - m.rods.fall) <= step + 1e-9);
 });
 
 test('말풍선과 무전이 네 언어에 있고 한국어는 원문 그대로다', () => {

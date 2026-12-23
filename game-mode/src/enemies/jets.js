@@ -294,13 +294,13 @@ export function updateJetEnemy(e, dt) {
   if (e.prey?.alive && e.mgBurstLeft > 0 && p >= -150 && p < -72) {
     e.mgShotCd -= dt;
     if (e.mgShotCd <= 0) {
+      if (e.mgBurstLeft === 10) audio.playJetStrafe(e.root.position);
       e.mgBurstLeft--;
       e.mgShotCd = 0.10;
       const muzzle = _tmpDropPos.copy(e.root.position).addScaledVector(e.jetDir, e.radius + 5);
       const target = e.prey.root.position, vel = _tmpDropVel.set(target.x, target.y + e.prey.aimY, target.z).sub(muzzle).normalize().multiplyScalar(102).add(velVec);
       vel.x += (Math.random() - 0.5) * 4.2; vel.y += (Math.random() - 0.5) * 3.0; vel.z += (Math.random() - 0.5) * 4.2;
       spawnProjectile({ pos: muzzle, vel, kind: 'tracer', owner: e, targetMode: 'ground' });
-      audio.playEnemyMG(THREE.MathUtils.clamp(1.15 - muzzle.distanceTo(tankRoot.position) / 118, 0.08, 0.62) * 0.85);
     }
   }
   // Free-fall bomb ripple drop during dive (-68 .. -18)

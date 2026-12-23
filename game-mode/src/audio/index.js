@@ -217,6 +217,12 @@ class GameAudio extends HeavyTankAudio {
     const gain = weak ? clamp(intensity / .6, .5, 1.5) * SMALL_BLAST : 1;
     if (!this._file(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', { at, gain, bus: this.mainGun })) super.playImpactExplosion(intensity);
   }
+  /** 전략 타격. 발동 순간의 장치음과 신의 지팡이의 낙하·착탄이다. 착탄은 주포와 같은 길로 가장 크게 낸다. */
+  playBreachLaunch() { this._file('BreachLaunch'); }
+  playRodDescent() { this._file('RodDescent'); }
+  playRodImpact() { if (!this._file('RodImpact', { bus: this.mainGun })) this.playImpactExplosion(1.4); }
+  /** 전투기 기총소사 한 번(1초). 파일이 없으면 한 발만 낸다. */
+  playJetStrafe(at) { if (!this._file('JetStrafe', { at })) this.playEnemyMG(.5, at); }
   playAGLShot(at) { if (!this._file('AGLShot', { at })) super.playAGLShot(); }
   playFlameBurst(at) { if (!this._file('FlameBurst', { at })) super.playFlameBurst(); }
   playAutocannonShot(at) { if (!this._file('AutocannonShot', { at })) super.playAutocannonShot(); }
@@ -431,6 +437,7 @@ export const AUDITION = {
   CasingDrop_small: a => a.lib.play('CasingDrop_small'), CasingDrop_large: a => a.lib.play('CasingDrop_large'), CasingPile: a => a.lib.play('CasingPile'),
   BulletWhiz: a => a.playBulletWhiz(), BulletHit_concrete: a => a.playBulletHit('concrete'), BulletHit_metal: a => a.playBulletHit('metal'), BulletHit_ground: a => a.playBulletHit('ground'),
   JetApproach_loop: a => !a._forceSynth && a.jetDemo(), JetAway: a => !a._forceSynth && a.lib.play('JetAway'),
+  BreachLaunch: a => a.playBreachLaunch(), RodDescent: a => a.playRodDescent(), RodImpact: a => a.playRodImpact(), JetStrafe: a => a.playJetStrafe(),
   JetFlyby: a => a.playJetFlyby(), BombWhistle: a => a.playBombWhistle(),
 };
 

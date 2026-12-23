@@ -218,7 +218,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => argos.dispose());
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
   lifetime.defer(() => navigation.dispose());
-  const breach = openBreach({ field, records, strike: argos.strike });
+  const breach = openBreach({ field, records, strike: name => { audio.playBreachLaunch(); argos.strike(name); } });
   lifetime.defer(() => breach.dispose());
   const spoof = iffSpoof({ field, enemies, tank: tankRoot.position, fleet: fleet.jet, random: () => Math.random(), radio: argos.turned });
   lifetime.defer(() => { field.spoofing = undefined; });
