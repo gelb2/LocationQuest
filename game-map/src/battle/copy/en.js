@@ -601,12 +601,17 @@ export const argos = {
   },
   // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
   breach: {
-    notes: { iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted',
-      escortDeploy: 'Breach — Russian Aerospace Forces secret orbital base Molot, encrypted link broken. Unmanned assault tank drop protocol forced active' },
-    drops: [
-      ['Russian Space Control Headquarters', "Why did the station's drop protocol just go live? Cancel the drop right now! Send the override or rip out the control chip, I don't care which!"],
-      ['Field radio', 'Four black steel containers coming down with their thrusters lit—the front hatches just blew off and tanks with red optics rolled out!'],
-    ],
+    notes: {
+      iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted',
+      escortDeploy: 'Breach — Russian Aerospace Forces secret orbital base Molot, encrypted link broken. Unmanned assault tank drop protocol forced active',
+    },
+    // 발동과 함께 차례로 나오는 무전(채널, 본문)
+    radio: {
+      escortDeploy: [
+        ['Russian Space Control Headquarters', "Why did the station's drop protocol just go live? Cancel the drop right now! Send the override or rip out the control chip, I don't care which!"],
+        ['Field radio', 'Four black steel containers coming down with their thrusters lit—the front hatches just blew off and tanks with red optics rolled out!'],
+      ],
+    },
     turned: [
       ['{ARMY}', 'IFF has lost it! {JET} {WING} just turned its nose on our column, get me another controller now!'],
       ['{ARMY}', "Why are those maniacs dropping on us?! The {JET} flight won't answer, everyone scatter!"],

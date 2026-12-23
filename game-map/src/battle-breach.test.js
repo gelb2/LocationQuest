@@ -190,10 +190,10 @@ test('발동 무전은 기다리던 무전보다 먼저 나오고 두 번 쌓이
   until(100);
   argos.combat('AIR_KILL', 'USA');
   argos.notice(ko.breach.notes.iffSpoof);
-  argos.strikeRadio(['가', '앞 무전'], {}, 'KOR', 'USA');
-  argos.strikeRadio(['{ARMY}', '무전'], { ARMY: '나' }, 'RUS', 'USA');
-  until(7500);
-  assert.equal(heard[0], '나');
+  argos.strikeRadio([['가', '앞 무전']], {}, 'KOR', 'USA');
+  argos.strikeRadio([['{ARMY}', '무전'], ['다', '다음 무전']], { ARMY: '나' }, 'RUS', 'USA');
+  until(30000);
+  assert.deepEqual(heard.slice(0, 2), ['나', '다']);
   assert.ok(!heard.includes('가'));
   assert.ok(talks.some(text => text.includes('피아식별 테이블 반전')));
 });

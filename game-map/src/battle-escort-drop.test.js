@@ -119,9 +119,9 @@ test('전투를 닫으면 내려오던 것이 남지 않고 다시 부를 수 �
 test('강하 말풍선과 무전 두 줄은 원문 그대로이고 네 언어에 다 있다', async () => {
   const rows = readFileSync(new URL('./battle/argos/original/argos-breach.txt', import.meta.url), 'utf8').split('ESCORT_DEPLOY 35%\n')[1].split('\n\n')[0].split('\n').map(line => line.slice(2));
   for (const language of ['ko', 'en', 'ja', 'de']) {
-const { argos: { breach } } = await import(`./battle/copy/${language}.js`);
-    assert.equal(breach.drops.length, 2);
-    if (language === 'ko') assert.deepEqual([breach.notes.escortDeploy, ...breach.drops.map(([channel, text]) => `[${channel}] ${text}`)], rows);
-    else assert.ok(!/[가-힣]/.test(JSON.stringify([breach.notes.escortDeploy, breach.drops])));
+    const { argos: { breach } } = await import(`./battle/copy/${language}.js`);
+    assert.equal(breach.radio.escortDeploy.length, 2);
+    if (language === 'ko') assert.deepEqual([breach.notes.escortDeploy, ...breach.radio.escortDeploy.map(([channel, text]) => `[${channel}] ${text}`)], rows);
+    else assert.ok(!/[가-힣]/.test(JSON.stringify([breach.notes.escortDeploy, breach.radio.escortDeploy])));
   }
 });

@@ -222,7 +222,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const [{ openEscort }, { createEscort }] = await Promise.all([import('./escort.js'), import('../../../game-mode/src/escort/squad.js')]);
   signal?.throwIfAborted();
   // 내려보내고 그리는 일은 escort 가, 내려온 뒤 싸우는 일은 squad 가 맡는다.
-  const escort = apart ? undefined : openEscort({ field, tank: tankRoot.position, lifetime, radio: argos.dropped });
+  const escort = apart ? undefined : openEscort({ field, tank: tankRoot.position, lifetime });
   const squad = escort && createEscort({ shapes: escort.tanks, launch: escort.deploy, idle: escort.idle, tank: tankRoot, enemies, policy: late.steeringPolicy, camera });
   if (escort) {
     scene.draw(escort.draw.group);

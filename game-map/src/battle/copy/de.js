@@ -601,12 +601,17 @@ export const argos = {
   },
   // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
   breach: {
-    notes: { iffSpoof: 'Breach — Luftraumkontrollnetz der Koalition (IFF Mode-5), Freund-Feind-Tabelle umgekehrt',
-      escortDeploy: 'Breach — Verschlüsselter Funk der geheimen Orbitalbasis Molot der russischen Luft- und Weltraumkräfte geknackt. Abwurfprotokoll für unbemannte Sturmpanzer zwangsaktiviert' },
-    drops: [
-      ['Russische Raumfahrtleitzentrale', 'Warum läuft auf einmal das Abwurfprotokoll der Station? Abwurf sofort abbrechen! Override senden oder den Steuerchip rausreißen, egal wie!'],
-      ['Feldfunk', 'Vier schwarze Stahlcontainer stürzen mit gezündeten Bremsdüsen herab—die Frontklappen sind weggeflogen, und Panzer mit roter Optik rollen heraus!'],
-    ],
+    notes: {
+      iffSpoof: 'Breach — Luftraumkontrollnetz der Koalition (IFF Mode-5), Freund-Feind-Tabelle umgekehrt',
+      escortDeploy: 'Breach — Verschlüsselter Funk der geheimen Orbitalbasis Molot der russischen Luft- und Weltraumkräfte geknackt. Abwurfprotokoll für unbemannte Sturmpanzer zwangsaktiviert',
+    },
+    // 발동과 함께 차례로 나오는 무전(채널, 본문)
+    radio: {
+      escortDeploy: [
+        ['Russische Raumfahrtleitzentrale', 'Warum läuft auf einmal das Abwurfprotokoll der Station? Abwurf sofort abbrechen! Override senden oder den Steuerchip rausreißen, egal wie!'],
+        ['Feldfunk', 'Vier schwarze Stahlcontainer stürzen mit gezündeten Bremsdüsen herab—die Frontklappen sind weggeflogen, und Panzer mit roter Optik rollen heraus!'],
+      ],
+    },
     turned: [
       ['{ARMY}', 'Das IFF spinnt! Das {WING} aus {JET} dreht auf unsere Kolonne ein, sofort einen anderen Leitoffizier!'],
       ['{ARMY}', 'Warum werfen diese Irren auf uns ab?! Die Rotte aus {JET} antwortet nicht, alle auseinander!'],
