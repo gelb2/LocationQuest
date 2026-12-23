@@ -382,7 +382,12 @@ export function wireRoads(world, worker, resumeWave) {
     const { x, z } = tankRoot.position, yaw = field.travelYaw(), sin = Math.sin(yaw), cos = Math.cos(yaw);
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i], p = e.root.position;
-      if (e.alive && ((p.x - x) * sin + (p.z - z) * cos >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4))) continue;
+      if (e.alive) {
+        const ahead = (p.x - x) * sin + (p.z - z) * cos;
+        // 도로망 밖으로 처진 적은 쫓아올 길이 없다. 카메라가 뒤를 비추는 동안에도 거둬야 다음 웨이브가 나온다.
+        const stranded = ahead < 0 && Math.hypot(p.x - x, p.z - z) > cover;
+        if (!stranded && (ahead >= -300 || e.root.visible && !outside(p.x, p.y + e.aimY, p.z, e.radius + 4))) continue;
+      }
       retire(i);
     }
     const spawning = trace && performance.now();
