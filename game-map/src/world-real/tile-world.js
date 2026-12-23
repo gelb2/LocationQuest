@@ -67,7 +67,8 @@ import { samePaint } from './same-paint.js';
 import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
-import { bandOf, busStopModels, busStopSteps, stopSubjects } from './bus-stops.js';
+import { bandOf, busStopModels, busStopSteps, stopShapes, stopSubjects } from './bus-stops.js';
+import { lastProgram, programsReady, standIns } from './program-ready.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
@@ -1398,9 +1399,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const preparedDetails = new WeakSet();
   // 첫 화면에서 전투 시점으로 한 번 그린 물체는 투입할 때 다시 그리지 않는다. 형상이나 재질이 바뀐 것만 다시 그린다.
   const battleDrawn = new WeakMap();
+  let shapes;
+  lifetime.defer(() => shapes?.dispose());
   async function prepareDetails(kind, at, schedule, progress) {
     const made = [];
     if (kind === 'prepareBattle') for (const model of busStopModels) await schedule(() => { model.prepare(); return true; });
+    if (kind === 'prepareBattle') shapes ??= standIns(stopShapes);
     for (const tile of [...tiles.values()]) {
       if (!tile.details || tile.state !== 'built' || openingFlight && !readyToFly(tile)) continue;
       const [x, z] = tile.offset;
@@ -1445,8 +1449,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const tells = renderer.extensions?.has('KHR_parallel_shader_compile') !== false;
     function compile(mesh) {
       if (stopped()) return;
-      const before = renderer.getRenderTarget(), children = mesh.children;
+      const before = renderer.getRenderTarget(), { children, geometry } = mesh;
       try {
+        mesh.geometry = shapes?.of(mesh) ?? geometry;
         // 아래 메쉬도 목록에 있다. 부모를 준비할 때 자식 전체를 다시 엮지 않는다.
         mesh.children = noChildren;
         renderer.setRenderTarget(output);
@@ -1455,24 +1460,26 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       } finally {
         renderer.setRenderTarget(before);
         mesh.children = children;
+        mesh.geometry = geometry;
       }
     }
     function draw(mesh) {
       if (stopped()) return;
       const target = renderer.getRenderTarget(), shadow = renderer.shadowMap, sort = renderer.sortObjects;
       const { render: drawShadow, needsUpdate: shadows } = shadow;
-      const { visible, frustumCulled, geometry, children } = mesh, { start, count } = geometry.drawRange;
+      const { visible, frustumCulled, geometry: own, children } = mesh, shape = shapes?.of(mesh), geometry = shape ?? own, { start, count } = geometry.drawRange;
       const instances = mesh.isInstancedMesh ? mesh.count : geometry.instanceCount;
       try {
         lights.push(mesh);
         mesh.children = noChildren;
+        mesh.geometry = geometry;
         mesh.visible = true;
         mesh.frustumCulled = false;
         geometry.setDrawRange(start, Math.min(count, 3));
         if (mesh.isInstancedMesh) {
           // 전투 직전에 만든 묶음은 첫 화면을 갱신할 때까지 표시 수가 0이다.
           const reserved = preparedDetails.has(mesh) && geometry.attributes.position && geometry.attributes.lodDither?.count && mesh.instanceMatrix.count;
-          mesh.count = reserved || mesh.userData.reserved ? 1 : Math.min(1, instances);
+          mesh.count = shape || reserved || mesh.userData.reserved ? 1 : Math.min(1, instances);
         }
         else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = Math.min(1, instances);
         if (mesh.castShadow && flightLamp.shadow.camera.layers.test(mesh.layers)) {
@@ -1498,6 +1505,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         mesh.frustumCulled = frustumCulled;
         mesh.visible = visible;
         mesh.children = children;
+        mesh.geometry = own;
         lights.pop();
       }
     }
@@ -1505,8 +1513,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // 한 번씩 타이머를 기다린다. 제출 순서와 프레임당 작업 한도는 유지한다.
     for (let first = 0; first < meshes.length; first += 8) {
       if (stopped()) return;
-      const batch = meshes.slice(first, first + 8);
+      const batch = meshes.slice(first, first + 8), made = lastProgram(renderer);
       await Promise.all(batch.map(mesh => schedule(() => compile(mesh))));
+      if (tells) await programsReady(renderer, made, stopped);
       for (const mesh of batch) await schedule(() => { draw(mesh); if (!stopped()) drawn?.set(mesh, [mesh.geometry, mesh.material]); });
       onBatch?.();
     }
