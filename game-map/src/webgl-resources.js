@@ -8,6 +8,26 @@ export function useFirstVertex(gl) {
   vertex?.provokingVertexWEBGL(vertex.FIRST_VERTEX_CONVENTION_WEBGL);
 }
 
+/** 한 번에 보내는 삼각형. 100만 개마다 GPU 메모리가 약 190MB 잡히고 덜 그려도 돌아오지 않는다. */
+export const passTriangles = 250000;
+/** 큰 장면을 나눠 보낸다. 휴대폰 GPU는 화면에 칠하기 전에 한 번에 받은 삼각형을 모두 메모리에 적어 둔다. 같은 화면에 이어 그리므로 그림은 같다. */
+export function shortPasses(renderer, most = passTriangles) {
+  const gl = renderer.getContext(), { info } = renderer, update = info.update, target = renderer.setRenderTarget;
+  let drawn = 0;
+  info.update = (count, mode, instances) => {
+    update(count, mode, instances);
+    if (mode !== gl.TRIANGLES) return;
+    drawn += count / 3 * instances;
+    if (drawn < most) return;
+    drawn = 0;
+    gl.flush();
+  };
+  renderer.setRenderTarget = (to, face, level) => {
+    drawn = 0;
+    target.call(renderer, to, face, level);
+  };
+}
+
 export function sceneLifetime() {
   const disposers = [];
   let closed = false;

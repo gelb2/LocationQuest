@@ -22,7 +22,7 @@ import { buildTileWorld } from './tile-world.js';
 import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { tileFrame } from '../mapped/tile-index.js';
-import { sceneLifetime, useFirstVertex } from '../webgl-resources.js';
+import { sceneLifetime, shortPasses, useFirstVertex } from '../webgl-resources.js';
 import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
 import { operationStart, roadGrid } from '../battle/operation-plan.js';
@@ -84,6 +84,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
 
   try {
     useFirstVertex(renderer.getContext());
+    if (matchMedia('(pointer: coarse)').matches) shortPasses(renderer);
     let modelLoading;
     function prepareBattleModels() {
       if (view.has('debug') && view.get('parts') === '1') return;
