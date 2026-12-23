@@ -13,7 +13,7 @@ export function openLockOverlay(field, late, camera) {
   const body = document.body;
   const windows = document.querySelectorAll('#battle-map, #battle-cam, #battle-log, #battle-ticker, #battle-hints');
   const feeds = [];
-  let selectable = false, wide, tall;
+  let selectable, aimed, held, wide, tall;
   function sizeFeeds() {
     wide = screenWidth(); tall = screenHeight();
     const scale = lockScale(wide, tall);
@@ -44,7 +44,12 @@ export function openLockOverlay(field, late, camera) {
       if (selectable !== canSwitch) {
         selectable = canSwitch;
         targetButton.classList.toggle('target-ready', selectable);
+        targetButton.setAttribute('aria-disabled', String(!selectable));
       }
+      const label = lockStatus(!field.targetLock.outOfRange, field.mainInRange && field.mainAligned);
+      const locked = Boolean(next) && label === 'LOCKED';
+      if (aimed !== Boolean(next)) targetButton.toggleAttribute('data-aimed', aimed = Boolean(next));
+      if (held !== locked) targetButton.toggleAttribute('data-locked', held = locked);
       if (target !== next) {
         target = next;
         acquired = field.clock;
@@ -52,7 +57,6 @@ export function openLockOverlay(field, late, camera) {
       }
       if (!target || outside) return;
       const scale = lockScale(wide, tall), width = wide / scale, height = tall / scale;
-      const label = lockStatus(!field.targetLock.outOfRange, field.mainInRange && field.mainAligned);
       const subject = project(target, camera, width, height);
       const showSwitch = canSwitch && body.dataset.device === 'desktop' && body.dataset.input !== 'touch';
       lockMark(mark, subject, width, height, field.clock - acquired, label, name, feeds, showSwitch);

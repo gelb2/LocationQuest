@@ -1,9 +1,9 @@
-// 정본: 전차 위 말풍선(game-mode/README.md#전차-위-말풍선). 이동 중의 기억 37종.
+// 정본: 전차 위 말풍선(game-mode/README.md#전차-위-말풍선). 이동 중의 기억 40종.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createArgos } from './battle/argos/state.js';
-import { layPages, layTalk } from './battle/argos/talk.js';
+import { layPages, layTalk, talkRecord } from './battle/argos/talk.js';
 import { slots } from './battle/argos/talk-bubble.js';
 import { isOwn } from './battle/copy/own.js';
 import { argos as ko } from './battle/copy/ko.js';
@@ -13,18 +13,18 @@ import { argos as de } from './battle/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 
 const packs = { ko, en, ja, de };
-const source = ['11', '22', '10'].map(name => readFileSync(new URL(`./battle/argos/original/argos-memories-${name}.txt`, import.meta.url), 'utf8')).join('');
+const source = ['11', '22', '10', '3'].map(name => readFileSync(new URL(`./battle/argos/original/argos-memories-${name}.txt`, import.meta.url), 'utf8')).join('');
 /** 원문 보관본을 읽는다. own 으로 감싼 줄은 따로 적는다. */
 const mine = new Set();
 const original = new Function('own', `return {\n${source}}`)(text => (mine.add(text), text));
 const added = Object.keys(original);
 /** 줄의 짜임: 문자열인지 대화인지, 혼잣말인지, 화자 차례. */
-const shape = lines => lines.map(line => typeof line === 'string' ? (isOwn(line) ? 'own' : 'log') : line.lines.map(([who]) => who));
+const shape = lines => lines.map(line => typeof line === 'string' ? (isOwn(line) ? 'own' : 'log') : line.lines.map(([who]) => ['user', 'sys', 'self'].includes(who) ? who : 'other'));
 const text = lines => lines.flatMap(line => typeof line === 'string' ? [line] : [line.talk, ...line.lines.map(said => said[1])]).join('\n');
 
-test('더한 원문 32종이 글자 그대로 한국어 판에 있고 규칙의 차례가 같다', () => {
-  assert.equal(added.length, 32);
-  assert.equal(rules.memories.length, 37);
+test('더한 원문 35종이 글자 그대로 한국어 판에 있고 규칙의 차례가 같다', () => {
+  assert.equal(added.length, 35);
+  assert.equal(rules.memories.length, 40);
   assert.deepEqual(rules.memories.slice(5).map(item => item.id), added);
   for (const item of rules.memories.slice(5)) assert.equal(item.radio, undefined, item.id);
   for (const id of added) {
@@ -34,7 +34,7 @@ test('더한 원문 32종이 글자 그대로 한국어 판에 있고 규칙의 
 });
 
 test('네 언어는 줄 수, 혼잣말, 화자 차례, 수치가 같고 가림 표기를 남긴다', () => {
-  const figures = ['96.8', '94.1', '42', '91.2', '4.3', '500', '314', '97.6', '99.8', '99.1', '3.x', '112', '12-A', '12-B', '94.7', '3.1', '100', '0.0', 'shurahall.com'];
+  const figures = ['96.8', '94.1', '42', '91.2', '4.3', '500', '314', '97.6', '99.8', '99.1', '3.x', '112', '12-A', '12-B', '94.7', '3.1', '100', '0.0', 'shurahall.com', '99.6', '98.9', 'sass.studio'];
   for (const [lang, pack] of Object.entries(packs)) {
     for (const id of added) {
       const lines = pack.memories[id], all = text(lines).replace(/(\d),(\d)(?!\d\d)/gu, '$1.$2');
@@ -49,7 +49,7 @@ test('네 언어는 줄 수, 혼잣말, 화자 차례, 수치가 같고 가림 �
   }
 });
 
-test('37종은 말풍선 자리를 넘지 않고, 대화는 사용자·시스템에 나머지는 작전 로그에 남는다', () => {
+test('40종은 말풍선 자리를 넘지 않고, 대화는 사용자·시스템에 나머지는 작전 로그에 남는다', () => {
   for (const pack of Object.values(packs)) {
     for (const { id } of rules.memories) {
       const lines = pack.memories[id], pages = layPages(lines, pack.who);
@@ -86,20 +86,20 @@ const ids = rules.memories.map(item => item.id);
 let seed = 5;
 const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
 
-test('37종은 겹치지 않고 한 바퀴 돌며 이어하기와 새 작전에도 이어진다', () => {
+test('40종은 겹치지 않고 한 바퀴 돌며 이어하기와 새 작전에도 이어진다', () => {
   const storage = store(), first = battle(storage, random);
-  for (let i = 0; i < 19; i++) first.drive();
-  assert.equal(JSON.parse(storage.getItem('lq:argos')).recalled.length, 19);
+  for (let i = 0; i < 20; i++) first.drive();
+  assert.equal(JSON.parse(storage.getItem('lq:argos')).recalled.length, 20);
   const second = battle(storage, random);
   second.argos.deploy([], true);
-  for (let i = 0; i < 18; i++) second.drive();
+  for (let i = 0; i < 20; i++) second.drive();
   const round = [...first.seen, ...second.seen];
   assert.deepEqual([...round].sort(), ids.map(head).sort());
   // 다음 바퀴의 첫 기억은 바로 앞의 것이 아니다.
-  for (let i = 0; i < 40; i++) second.drive();
+  for (let i = 0; i < 45; i++) second.drive();
   const all = [...first.seen, ...second.seen];
   for (let i = 1; i < all.length; i++) assert.notEqual(all[i], all[i - 1], String(i));
-  assert.equal(new Set(all.slice(37, 74)).size, 37);
+  assert.equal(new Set(all.slice(40, 80)).size, 40);
 });
 
 test('기억 칸이 없던 저장은 처음부터 고른다', () => {
@@ -117,4 +117,18 @@ test('사용자를 가리키는 줄에 성별 있는 말을 쓰지 않는다', (
   }
   // 독일어의 er 는 Hauptkörper 를 받기도 해서, 호칭을 고친 두 줄은 Nutzer 로 확인한다.
   for (const id of ['psych_sprezzatura', 'psych_ooda_auftragstaktik']) assert.match(de.memories[id].at(-1), /der Nutzer/iu, id);
+});
+
+test('사용자·시스템이 아닌 말하는 이는 적힌 이름으로 말풍선과 기록에 나오고, 혼잣말 두 줄은 모두 혼잣말이다', () => {
+  const names = { ko: '발신: 초선 의원', en: 'From: first-term councilmember', ja: '発信: 1期目の議員', de: 'Von: neues Ratsmitglied' };
+  for (const [lang, pack] of Object.entries(packs)) {
+    const lines = pack.memories.work_ostranenie_election, pages = layPages(lines, pack.who);
+    const said = pages.filter(page => page.line.who);
+    assert.deepEqual(said.map(page => page.line.who), [names[lang]], lang);
+    assert.ok(talkRecord(layTalk(lines, pack.who).talks[0]).includes(`\n${names[lang]}: `), lang);
+    const own = lines.filter(line => typeof line === 'string' && isOwn(line));
+    assert.equal(own.length, 2, lang);
+    const shown = pages.flatMap(page => page.line.text.split('\n').filter((_, row) => page.line.own[row]));
+    assert.deepEqual(shown, own.map(line => line.replace(/^>/, '').trim()), lang);
+  }
 });

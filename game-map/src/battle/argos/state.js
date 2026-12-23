@@ -182,9 +182,9 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   /** 타격 발동 알림. 읽던 말풍선을 멈추고 끼어든다. */
   function notice(line) { readAloft(aside([line], { urgent: true })); }
   /** 타격에 딸린 무전. 급한 전투 무전과 같은 차례를 쓰고, 기다리던 앞 무전은 새것으로 바꾼다. */
-  function strikeRadio([channel, text], values, ...countries) {
+  function strikeRadio(lines, values, ...countries) {
     for (let i = combatQueue.length - 1; i >= 0; i--) if (combatQueue[i].words) combatQueue.splice(i, 1);
-    combatQueue.unshift({ trigger: 'BREACH', override: true, said: 'BREACH', mask: maskOf(countries), words: { channel: fill(channel, values), text: fill(text, values) } });
+    for (let i = lines.length - 1; i >= 0; i--) combatQueue.unshift({ trigger: 'BREACH', override: true, said: 'BREACH', mask: maskOf(countries), words: { channel: fill(lines[i][0], values), text: fill(lines[i][1], values) } });
   }
   /** 상황의 묶음에서 하나를 고른다. 이미 올랐거나 이번에 나왔으면 고르지 않는다. */
   function chooseRadio(situation) {

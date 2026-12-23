@@ -10,6 +10,7 @@ import { tankRoot } from '../tank/hull.js';
 import { labelOf, units as made } from '../enemies/units/index.js';
 import { mountAllSecondaryModules, setAimMode, updateSlotVisuals } from '../input/pointer.js';
 import { refBuildings } from '../world/buildings.js';
+import { clearExhibit, escortExhibits, stepExhibit } from '../escort/exhibit.js';
 import { resetTankPosition, setEnemyFire, setMainAutoAim } from './panel.js';
 
 let staged = null;   // 전시 중인 유닛 { root, label }
@@ -24,12 +25,15 @@ function shown(spec) {
 }
 const units = [
   ...[...made.values()].map(spec => ({ id: spec.id, label: `${labelOf(spec)} (${spec.ko})`, show: () => shown(spec) })),
+  // 지도 전투의 호위전차는 묶어 그리므로(battle/escort-draw.js) 낱개는 시안 페이지에서만 세운다.
+  ...field.id === 'map' ? [] : escortExhibits,
 ];
 
 function clearStage() {
   // 전시 유닛은 터뜨리지 않고 조용히 치운다(전멸 K 는 파괴 연출을 낸다).
   for (const e of late.enemies) { e.alive = e.root.visible = false; if (e.shadowMesh) e.shadowMesh.visible = false; }
   late.enemies.length = 0;
+  clearExhibit();
   if (staged?.jet) { staged.jet.visible = false; staged = null; }
 }
 function showUnit(unit) {
@@ -38,7 +42,8 @@ function showUnit(unit) {
   setEnemyFire(false);
   document.querySelector('[data-cam="enemies"]').click();
   const made = unit.show();
-  staged = made?.isObject3D ? { jet: made, root: made } : { root: late.enemies[late.enemies.length - 1]?.root };
+  if (unit.still) document.querySelector('[data-cam="aerial"]').click();
+  staged = unit.still ? {} : made?.isObject3D ? { jet: made, root: made } : { root: late.enemies[late.enemies.length - 1]?.root };
   if (staged.root) field.layer?.(staged.root);
   for (const b of lab.querySelectorAll('[data-unit]')) b.classList.toggle('active', b.dataset.unit === unit.id);
   note.textContent = `${unit.label}을(를) 전시했습니다. 적 반격은 꺼 두었습니다(V).`;
@@ -114,6 +119,7 @@ lab.querySelector('#lab-clear').onclick = () => { clearStage(); for (const b of 
 let last = 0;
 function spin(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+  stepExhibit(ts, dt);
   if (turn && staged?.root && lab.classList.contains('open')) staged.root.rotation.y += dt * 0.5;
   requestAnimationFrame(spin);
 }

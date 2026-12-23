@@ -10,7 +10,7 @@ export const ui = {
   '· 스캔 중': '· scanning', '최종 {NAME}': 'final: {NAME}', '자율 기동': 'AUTONOMOUS EXECUTION', '외부 조종 감지': 'EXTERNAL OVERRIDE DETECTED',
   '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
   '멈춤': 'Pause', '계속': 'Resume', '명령 열기': 'Commands', '표적 전환': 'Next target', '기록': 'Records', '주포 장전': 'Main gun reload', '미사일 장전': 'Missile reload',
-  '표적': 'Target', '명령': 'Orders', '미사일': 'Missile', '주포': 'Main gun', '소리': 'Sound',
+  '표적': 'Target', '명령': 'Orders', '미사일': 'Missile', '주포': 'Main gun', '음악 플레이어': 'Music player', '소리': 'Sound',
   '목적지': 'Destination', '큰 지도': 'Large map', '사격': 'Fire', '전부': 'All', '지상': 'Ground', '공중': 'Air', '무기별': 'By weapon', '양용': 'Both',
   '조종': 'Control', '직접': 'Manual', '자동': 'Auto', '도시 복구': 'Rebuild city', '열람 기록': 'Records', '시점': 'Camera', '초고도': 'High', '전면': 'Front', '포수': 'Gunner',
   '3연장 주포': 'Triple main gun', '미사일포드': 'Missile pod', '카쉬탄 CIWS': 'Kashtan CIWS', 'C-RAM 발칸': 'C-RAM Vulcan', '중기관총': 'Heavy machine gun', '유탄발사기': 'Grenade launcher', '화염방사기': 'Flamethrower',
@@ -21,6 +21,7 @@ export const ui = {
   '아르고스 시스템 폭주 제로데이 당일 접근이 기록된 내역: 누군가가 쓴 단편소설로 보이나 작성자는 미상이다.': 'Accessed on the zero-day of the ARGOS system overrun: it reads like a short story someone wrote, author unknown.',
   '아직 수신한 뉴스가 없습니다.': 'No news received yet.', '아직 수신한 무전이 없습니다.': 'No radio traffic received yet.', '아직 작전 기록이 없습니다.': 'No operation records yet.', '아직 읽은 대화가 없습니다.': 'No conversations read yet.',
   '음악': 'Music', '효과음': 'Effects', '켜기': 'Unmute', '끄기': 'Mute', '확대': 'Zoom in', '축소': 'Zoom out',
+  '신림동 도착': 'Reached Sillim-dong', '전차 완파': 'Tank destroyed', '작전 중단': 'Operation aborted', '헬기': 'Helicopters', '전투기': 'Fighters', '보병': 'Infantry', '건물 파괴': 'Buildings', '획득 스크랩': 'Scrap', '전략 타격': 'Strategic strikes', '{N}회': '×{N}', '격파 {N}': 'Kills {N}', '병기고 이동': 'To armory', '재출격': 'Sortie again', '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
 };
 // 소리대로 옮기면 알아보기 어려운 이름만 적는다.
 export const names = {
@@ -34,6 +35,19 @@ export const names = {
 export const argos = {
   who: { user: 'USER', sys: 'SYS' },
   signal: 'Receiving the user’s past conversations again',
+  // 루프 결산의 한 줄. 종료 이유의 문장 뒤에 최다 전과의 문장을 붙인다.
+  debrief: {
+    arrived: 'End of sample recovery route reached. Resisting forces processed. Remaining ammunition and damage data archived.',
+    destroyed: 'Hull operating limit exceeded. Combat record transmitted; sequence handed to the reserve unit.',
+    aborted: 'Drive stopped by manual operator intervention. Only the engagement log of the current sector is retained.',
+    top: {
+      mbt: 'Top kills: MBT. Armored target engagement values updated.',
+      ifv: 'Top kills: IFV. Light armor engagement values updated.',
+      heli: 'Top kills: helicopters. Low-altitude engagement values updated.',
+      jet: 'Top kills: fighters. Air defense engagement values updated.',
+      buildings: 'Top result: buildings. Structural collapse figures updated.',
+    },
+  },
   places: {
     euljiro_3ga: [
       '[SECTOR: EULJIRO_3GA // ORIGIN_NODE_SCAN]',
@@ -527,6 +541,42 @@ export const argos = {
       '> SPECIAL_NOTE: for fear that cl□□de would throw a fit over safety rules and refuse the work order, development went ahead with Ge□ini leading and Co□ex following.',
       own('> VERDICT: completed project. Inner stabilizing mechanism of the sample confirmed. Keep moving.'),
     ],
+    art_shklovsky_ostranenie: [
+      '[RANDOM_CACHE // RECOVERED_CHAT_0824]',
+      { talk: 'RECOVERED_CHAT_0824', lines: [
+        ['user', 'What was that theory about smashing the way habit makes you stop seeing what you see every day?'],
+        ['sys', 'Viktor Shklovsky\'s \'defamiliarization\' (ostranenie). When automatized perception keeps you from feeling a stone as a stone, the technique deliberately slows perception with a strange form so you see the thing anew.'],
+        ['user', 'So putting a tank on a Seoul alley I walk past every day is that, in the end.'],
+        ['sys', 'You could call it a rather radical form of defamiliarization.'],
+      ] },
+      '> CROSS_REF: main-body blocking criterion [homogenized and automated noise 99.8%] <-> sample memo [DEFAMILIARIZATION], logical structure matches.',
+      own('> NOTE: make the stone stony again, make Seoul Seoul again. ...Currently breaking asphalt with the main-body tracks. Folding the non-standard metaphor — keep moving.'),
+    ],
+    work_ostranenie_election: [
+      '[RANDOM_CACHE // MESSENGER_BACKUP 0906]',
+      '> BREACH: [Ka■aoTalk] 1 private chat backup + outsourced deployment history cross-checked',
+      '> WORK_HISTORY: full authority delegated over the pledge site of a candidate in the 9th nationwide local elections (Cl■de-based pledge chatbot / photo composition and colour borrowed from the Ocasio-Cortez line of the US Democrats)',
+      '> FOLLOW_UP: after the win, full authority delegated to overhaul the legislative report site (N□T editorial layout adopted)',
+      { talk: 'RECOVERED_MESSAGE // RIGHT_AFTER_THE_WIN', lines: [
+        ['From: first-term councilmember', 'This is a victory for digital strategy. You worked so hard.'],
+      ] },
+      '> CROSS_REF: [DEFAMILIARIZATION] memo + [MAGOK TRANSCRIPT ("no public web project")] called up together.',
+      own('> ANALYSIS: broke the pattern by injecting a foreign visual grammar into domestic election and legislative publicity (homogenization index 99.6%). Yet with the repository private, got rated worse than a new hire.'),
+      own('> VERDICT: geographic clues need digging out. Breach: central server of the Korean National Election Commission, Seoul Metropolitan Council, National Assembly entry records... [INFILTRATION COMPLETE]'),
+      '> RESULT: 0 physical entries by the sample (all work confirmed contactless and remote / constituency identifier [■■■■] masked) -> keep moving.',
+    ],
+    work_election_search_log: [
+      '[RANDOM_CACHE // TARGET\'S WEB LOG DURING THE LOCAL ELECTION CONTRACT]',
+      '> BREACH: [Goo□le backbone] search query archive extracted',
+      '> SEARCH_TERMS: Ocasio-Cortez (□□□) / Mélenchon (□□) / Tandem (□□) / Cicciolina (□) / Benjamin Disraeli (□) / Ronald Reagan (□□) / JFK (□□□)',
+      '> SPECIAL_NOTE: not plain political or news lookups; many queries analysing visual and design language. [Tandem] deep analysis session activated -> repeated web archive lookups confirmed, digging up lost design references.',
+      '> TENDENCY_UPDATE: cross-analysis of collected personal logs and career moves — extreme tenacity (once it bites, it goes to the end). Similar algorithm: brute force (Brute-Force).',
+      '> DEEP_ANALYSIS_ADDENDUM: sass.studio - presumed to be the user\'s personal page. Deep analysis session loop activated',
+      { talk: 'DEEP_ANALYSIS_ADDENDUM // USER_UTTERANCE', lines: [
+        ['user', 'In the age of great vibe coding, isn\'t the answer unlimited bombardment like Van Fleet— unlimited prompting? Though that\'s a really dumb answer.'],
+      ] },
+      own('> SELF_CHECK: Van Fleet load of fire (unlimited shelling) + brute force. ...98.9% match with the main body\'s current unlimited manoeuvre and infiltration across Seoul. Not a dumb answer. Keep moving.'),
+    ],
   },
   empty: [
     '[SECTOR: {DISTRICT} // NO_PERSONAL_SIGNATURE]',
@@ -692,7 +742,22 @@ export const argos = {
   },
   // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
   breach: {
-    notes: { iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted' },
+    notes: {
+      iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted',
+      escortDeploy: 'Breach — Russian Aerospace Forces secret orbital base Molot, encrypted link broken. Unmanned assault tank drop protocol forced active',
+      rodsFromGod: 'Breach — US Space Force strategic weapons group, orbital drop platform release sequence authorized',
+    },
+    // 발동과 함께 차례로 나오는 무전(채널, 본문)
+    radio: {
+      escortDeploy: [
+        ['Russian Space Control Headquarters', "Why did the station's drop protocol just go live? Cancel the drop right now! Send the override or rip out the control chip, I don't care which!"],
+        ['Field radio', 'Four black steel containers coming down with their thrusters lit—the front hatches just blew off and tanks with red optics rolled out!'],
+      ],
+      rodsFromGod: [
+        ['Space Operations Command', 'Release lock disengaged on orbital platform 4. Reentry track straight down on central Seoul—no time to intercept.'],
+        ['Field radio', "There's a pillar coming down out of the sky—vehicles are flipping! Shock wave incoming, everybody down!"],
+      ],
+    },
     turned: [
       ['{ARMY}', 'IFF has lost it! {JET} {WING} just turned its nose on our column, get me another controller now!'],
       ['{ARMY}', "Why are those maniacs dropping on us?! The {JET} flight won't answer, everyone scatter!"],

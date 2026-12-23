@@ -3,12 +3,12 @@
 export const MAX_EFFECT_SOURCES = 28;
 export const EFFECT_GAP_MS = 50;
 const families = {
-  blast: [13, 'CannonBlast EnemyCannon MissileLaunch ImpactExplosion_weak ImpactExplosion_strong'],
-  gun: [8, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end'],
+  blast: [13, 'CannonBlast EnemyCannon MissileLaunch ImpactExplosion_weak ImpactExplosion_strong RodDescent RodImpact'],
+  gun: [8, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end'],
   hit: [8, 'ShellWhoosh BulletWhiz BulletHit_concrete BulletHit_ground BulletHit_metal CasingDrop_small CasingDrop_large CasingPile'],
   debris: [8, 'VehicleCrush_small VehicleCrush_large BuildingChip BuildingCollapse_low BuildingCollapse_tall'],
   jet: [4, 'JetApproach_loop JetFlyby JetAway BombWhistle'],
-  signal: [6, 'RadioSquelch_open RadioSquelch_close HatchSound_open HatchSound_close WaterEnter WaterExit WaterWade'],
+  signal: [6, 'BreachLaunch RadioSquelch_open RadioSquelch_close HatchSound_open HatchSound_close WaterEnter WaterExit WaterWade'],
   drive: [5, 'Drive_slow Drive_fast Drive_pivot Drive_synth'],
 };
 
