@@ -68,7 +68,7 @@ export function openEscort({ field, tank, lifetime, radio = () => {}, random = M
       for (const { root } of tanks) root.visible = false;
     },
   });
-  field.escortDrop = escort;
-  lifetime.defer(() => { if (field.escortDrop === escort) field.escortDrop = undefined; });
+  field.escort = escort;
+  lifetime.defer(() => { if (field.escort === escort) field.escort = undefined; });
   return escort;
 }

@@ -573,7 +573,7 @@ export function contactShades() {
       if (!(tankRoot.userData.fall > 0)) for (const [lx, lz, half, long] of tracks) put(tx + lx * cos + lz * sin, tz - lx * sin + lz * cos, yaw, half * 2 + 1.1, long * 2 + 1.2, ty);
       put(tx + .4 * sin, tz + .4 * cos, yaw, 9.4, 15, ty);
       for (const e of enemies) if (e.kind !== 'air' && e.root.parent && e.root.visible !== false && mesh.count < 63 && !e.fall) { const r = e.root.position; put(r.x, r.z, e.root.rotation.y, 4.2, 8.4, r.y); }
-      field.escortDrop?.shades(put);
+      field.escort?.shades(put);
       mesh.instanceMatrix.needsUpdate = true;
     },
   };

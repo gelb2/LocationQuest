@@ -84,6 +84,7 @@ test('시차를 두고 감속 없이 떨어져 문을 날리고, 전차가 밖�
     assert.ok(Math.abs(tanks[index].tracks.left - landing.rollout) < 1e-6);
     const { frontDoor } = drop.pods[index];
     assert.ok(Math.hypot(frontDoor.position.x - center.x, frontDoor.position.z - center.z) > 20);
+    assert.ok(Math.abs(Math.cos(frontDoor.rotation.x)) < .02 && Math.abs(frontDoor.rotation.z) < .02);
   });
   assert.deepEqual(['착지', '문', '뚜껑'].map(name => world.calls.filter(([each]) => each === name).length), [4, 4, 4]);
   go(10 + molot.sink);

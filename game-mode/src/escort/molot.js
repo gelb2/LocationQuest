@@ -282,10 +282,17 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
     const { frontDoor, doorVel, doorSpin } = pod, p = frontDoor.position;
     if (pod.doorRests) return;
     const floor = sampleTerrainHeight(p.x, p.z, p.y) + .35;
-    if (p.y <= floor && doorVel.lengthSq() <= .25) { pod.doorRests = true; return; }
+    const turn = frontDoor.rotation, flat = (Math.floor(turn.x / Math.PI) + .5) * Math.PI;
+    if (pod.bounced) {
+      // 시안의 문은 기운 채 땅에 박혀 멈춘다. 여기서는 먼저 닿은 뒤 가까운 면으로 눕는다.
+      const lie = 1 - Math.exp(-7 * dt);
+      turn.x += (flat - turn.x) * lie; turn.z -= turn.z * lie;
+      if (p.y <= floor && doorVel.lengthSq() <= .25 && Math.abs(flat - turn.x) + Math.abs(turn.z) < .01) { pod.doorRests = true; return; }
+    }
     doorVel.y -= 24 * dt;
     p.addScaledVector(doorVel, dt);
-    frontDoor.rotation.x += doorSpin.x * dt; frontDoor.rotation.y += doorSpin.y * dt; frontDoor.rotation.z += doorSpin.z * dt;
+    turn.y += doorSpin.y * dt;
+    if (!pod.bounced) { turn.x += doorSpin.x * dt; turn.z += doorSpin.z * dt; }
     if (p.y > floor) return;
     p.y = floor;
     if (!pod.bounced) {

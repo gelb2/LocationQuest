@@ -282,11 +282,11 @@ export function escortDraw({ tanks, pods, lifetime }) {
   let warming = false;
   return {
     group, meshes,
-    /** 기체의 자세를 표에 옮긴다. `scale` 은 1m 앞의 1m 가 차지하는 화소다. */
+    /** 기체의 자세를 표에 옮긴다. 공은 격파 때 날아가는 포탑까지 담는다. `scale` 은 1m 앞의 1m 가 차지하는 화소다. */
     sync(origin, eye, scale) {
       if (warming) return;
       anchor.copy(origin);
-      const tanksUp = enclose(tankBound, tankRoots, 9), podsUp = enclose(podBound, podRoots, 7);
+      const tanksUp = enclose(tankBound, tankRoots, 14), podsUp = enclose(podBound, podRoots, 7);
       body.visible = bodyCast.visible = guns.visible = gunsCast.visible = band.visible = eyes.visible = tanksUp;
       crate.visible = crateCast.visible = stencil.visible = podsUp;
       glow.visible = tanksUp || podsUp;
