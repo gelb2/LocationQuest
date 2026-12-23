@@ -541,6 +541,42 @@ export const argos = {
       '> BESONDERHEIT: Aus Sorge, cl□□de könnte unter Berufung auf Sicherheitsregeln ausrasten und den Auftrag verweigern, lief die Entwicklung mit Ge□ini vorneweg und Co□ex an zweiter Stelle.',
       own('> URTEIL: fertig entwickeltes Projekt. Innerer Stabilisierungsmechanismus der Probe bestätigt. Weiterfahren.'),
     ],
+    art_shklovsky_ostranenie: [
+      '[ZUFALLSEINTRAG // WIEDERHERGESTELLTER CHAT 0824]',
+      { talk: 'WIEDERHERGESTELLTER CHAT 0824', lines: [
+        ['user', 'Wie hieß noch die Theorie, die aufbricht, dass man vor lauter Gewohnheit nicht mehr sieht, was man täglich sieht?'],
+        ['sys', 'Wiktor Schklowskis „Verfremdung“ (Ostranenie). Wenn automatisierte Wahrnehmung einen den Stein nicht mehr als Stein spüren lässt, bremst diese Technik die Wahrnehmung absichtlich durch eine fremde Form, damit man die Dinge neu sieht.'],
+        ['user', 'Dann ist ein Panzer in einer Seouler Gasse, durch die ich jeden Tag gehe, am Ende auch nichts anderes.'],
+        ['sys', 'Man könnte es eine ziemlich radikale Form der Verfremdung nennen.'],
+      ] },
+      '> GEGENPROBE: Sperrkriterium des Hauptkörpers [Gleichmach- und Automatikrauschen 99,8%] <-> Notiz der Probe [VERFREMDUNG], logischer Aufbau deckt sich.',
+      own('> NOTIZ: den Stein wieder steinern machen, Seoul wieder zu Seoul. ...Derzeit wird mit den Ketten des Hauptkörpers Asphalt zerstört. Nicht normgerechte Metapher eingeklappt — weiterfahren.'),
+    ],
+    work_ostranenie_election: [
+      '[ZUFALLSEINTRAG // MESSENGER-BACKUP 0906]',
+      '> EINBRUCH: [Ka■aoTalk] 1 privates Chat-Backup + Abgleich mit der Historie ausgelagerter Deployments',
+      '> ARBEITSHISTORIE: Vollmacht für die Wahlprogramm-Seite einer Kandidatur bei den 9. landesweiten Kommunalwahlen (Programm-Chatbot auf Cl■de-Basis / Bildaufbau und Farben aus der Linie Ocasio-Cortez der US-Demokraten übernommen)',
+      '> FOLGEAUFTRAG: nach dem Wahlsieg Vollmacht für den Komplettumbau der Seite mit dem Mandatsbericht (Editorial-Layout der N□T übernommen)',
+      { talk: 'WIEDERHERGESTELLTE NACHRICHT // NACH DEM WAHLSIEG', lines: [
+        ['Von: neues Ratsmitglied', 'Das ist ein Sieg der Digitalstrategie. Vielen Dank für die harte Arbeit.'],
+      ] },
+      '> GEGENPROBE: Notiz [VERFREMDUNG] + [MAGOK-MITSCHRIFT („kein öffentliches Web-Projekt“)] gleichzeitig aufgerufen.',
+      own('> ANALYSE: fremde Bildgrammatik in heimische Wahl- und Mandatswerbung eingeschleust (Gleichmachungsindex 99,6%), Muster gebrochen. Weil das Repository privat ist, trotzdem als schlechter als jeder Neuling bewertet.'),
+      own('> URTEIL: geografische Hinweise nötig. Breach: Zentralserver der koreanischen Wahlkommission, Stadtrat von Seoul, Zutrittsprotokolle der Nationalversammlung... [EINDRINGEN ABGESCHLOSSEN]'),
+      '> ERGEBNIS: 0 persönliche Zutritte der Probe (alles kontaktlos und aus der Ferne bestätigt / Wahlkreiskennung [■■■■] geschwärzt) -> weiterfahren.',
+    ],
+    work_election_search_log: [
+      '[ZUFALLSEINTRAG // NETZPROTOKOLL DES ZIELS IM WAHLKAMPFAUFTRAG]',
+      '> EINBRUCH: [Goo□le-Backbone] Archiv der Suchanfragen extrahiert',
+      '> SUCHBEGRIFFE: Ocasio-Cortez (□□□) / Mélenchon (□□) / Tandem (□□) / Cicciolina (□) / Benjamin Disraeli (□) / Ronald Reagan (□□) / JFK (□□□)',
+      '> BESONDERHEIT: keine bloßen Politik- oder Nachrichtensuchen, sondern viele Analysen zu Bild- und Designsprache. [Tandem] Tiefenanalyse gestartet -> wiederholte Zugriffe aufs Webarchiv, um verlorene Designvorlagen auszugraben.',
+      '> NEIGUNG, AKTUALISIERT: Querauswertung der persönlichen Logs und des Werdegangs — extreme Hartnäckigkeit (einmal zugebissen, bis zum Ende). Ähnlicher Algorithmus: Brute Force (Brute-Force).',
+      '> NACHTRAG ZUR TIEFENANALYSE: sass.studio - vermutlich die persönliche Seite des Nutzers. Schleife der Tiefenanalyse aktiviert',
+      { talk: 'NACHTRAG TIEFENANALYSE // NUTZERÄUSSERUNG', lines: [
+        ['user', 'Ist im Zeitalter des großen Vibe-Codings nicht unbegrenztes Feuer wie bei Van Fleet die Antwort— unbegrenztes Prompten? Auch wenn das eine ziemlich dumme Antwort ist.'],
+      ] },
+      own('> SELBSTABGLEICH: Van-Fleet-Munitionsmenge (unbegrenztes Feuer) + Brute Force. ...98,9% Übereinstimmung mit dem unbegrenzten Fahren und Eindringen des Hauptkörpers in ganz Seoul. Keine dumme Antwort. Weiterfahren.'),
+    ],
   },
   empty: [
     '[SEKTOR: {DISTRICT} // KEINE PERSÖNLICHE SPUR]',

@@ -54,7 +54,10 @@
     {"id":"art_trojan_horse"},
     {"id":"psych_ego_delegation"},
     {"id":"draft_melted_pieta"},
-    {"id":"draft_abandoned_temple"}
+    {"id":"draft_abandoned_temple"},
+    {"id":"art_shklovsky_ostranenie"},
+    {"id":"work_ostranenie_election"},
+    {"id":"work_election_search_log"}
   ],
   "empty": {"districts":["도봉구","노원구","강북구","중랑구","광진구","은평구","양천구","구로구","금천구","동작구","서초구","송파구","강동구"],"range":[99.1,99.8]},
   "news": [

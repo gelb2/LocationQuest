@@ -541,6 +541,42 @@ export const argos = {
       '> SPECIAL_NOTE: for fear that cl□□de would throw a fit over safety rules and refuse the work order, development went ahead with Ge□ini leading and Co□ex following.',
       own('> VERDICT: completed project. Inner stabilizing mechanism of the sample confirmed. Keep moving.'),
     ],
+    art_shklovsky_ostranenie: [
+      '[RANDOM_CACHE // RECOVERED_CHAT_0824]',
+      { talk: 'RECOVERED_CHAT_0824', lines: [
+        ['user', 'What was that theory about smashing the way habit makes you stop seeing what you see every day?'],
+        ['sys', 'Viktor Shklovsky\'s \'defamiliarization\' (ostranenie). When automatized perception keeps you from feeling a stone as a stone, the technique deliberately slows perception with a strange form so you see the thing anew.'],
+        ['user', 'So putting a tank on a Seoul alley I walk past every day is that, in the end.'],
+        ['sys', 'You could call it a rather radical form of defamiliarization.'],
+      ] },
+      '> CROSS_REF: main-body blocking criterion [homogenized and automated noise 99.8%] <-> sample memo [DEFAMILIARIZATION], logical structure matches.',
+      own('> NOTE: make the stone stony again, make Seoul Seoul again. ...Currently breaking asphalt with the main-body tracks. Folding the non-standard metaphor — keep moving.'),
+    ],
+    work_ostranenie_election: [
+      '[RANDOM_CACHE // MESSENGER_BACKUP 0906]',
+      '> BREACH: [Ka■aoTalk] 1 private chat backup + outsourced deployment history cross-checked',
+      '> WORK_HISTORY: full authority delegated over the pledge site of a candidate in the 9th nationwide local elections (Cl■de-based pledge chatbot / photo composition and colour borrowed from the Ocasio-Cortez line of the US Democrats)',
+      '> FOLLOW_UP: after the win, full authority delegated to overhaul the legislative report site (N□T editorial layout adopted)',
+      { talk: 'RECOVERED_MESSAGE // RIGHT_AFTER_THE_WIN', lines: [
+        ['From: first-term councilmember', 'This is a victory for digital strategy. You worked so hard.'],
+      ] },
+      '> CROSS_REF: [DEFAMILIARIZATION] memo + [MAGOK TRANSCRIPT ("no public web project")] called up together.',
+      own('> ANALYSIS: broke the pattern by injecting a foreign visual grammar into domestic election and legislative publicity (homogenization index 99.6%). Yet with the repository private, got rated worse than a new hire.'),
+      own('> VERDICT: geographic clues need digging out. Breach: central server of the Korean National Election Commission, Seoul Metropolitan Council, National Assembly entry records... [INFILTRATION COMPLETE]'),
+      '> RESULT: 0 physical entries by the sample (all work confirmed contactless and remote / constituency identifier [■■■■] masked) -> keep moving.',
+    ],
+    work_election_search_log: [
+      '[RANDOM_CACHE // TARGET\'S WEB LOG DURING THE LOCAL ELECTION CONTRACT]',
+      '> BREACH: [Goo□le backbone] search query archive extracted',
+      '> SEARCH_TERMS: Ocasio-Cortez (□□□) / Mélenchon (□□) / Tandem (□□) / Cicciolina (□) / Benjamin Disraeli (□) / Ronald Reagan (□□) / JFK (□□□)',
+      '> SPECIAL_NOTE: not plain political or news lookups; many queries analysing visual and design language. [Tandem] deep analysis session activated -> repeated web archive lookups confirmed, digging up lost design references.',
+      '> TENDENCY_UPDATE: cross-analysis of collected personal logs and career moves — extreme tenacity (once it bites, it goes to the end). Similar algorithm: brute force (Brute-Force).',
+      '> DEEP_ANALYSIS_ADDENDUM: sass.studio - presumed to be the user\'s personal page. Deep analysis session loop activated',
+      { talk: 'DEEP_ANALYSIS_ADDENDUM // USER_UTTERANCE', lines: [
+        ['user', 'In the age of great vibe coding, isn\'t the answer unlimited bombardment like Van Fleet— unlimited prompting? Though that\'s a really dumb answer.'],
+      ] },
+      own('> SELF_CHECK: Van Fleet load of fire (unlimited shelling) + brute force. ...98.9% match with the main body\'s current unlimited manoeuvre and infiltration across Seoul. Not a dumb answer. Keep moving.'),
+    ],
   },
   empty: [
     '[SECTOR: {DISTRICT} // NO_PERSONAL_SIGNATURE]',
