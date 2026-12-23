@@ -40,7 +40,9 @@ export const beds = {
   '13': [{ file: 'WaterWade_v2', loop: true, gain: .95 }, drive('Drive_slow_v2', .3)],
   '14': [drive('Drive_slow_v4', .35, { low: 900 })],
   '15': [drive('Drive_pivot_v1', .5)],
-  '16': [drive('Drive_slow_v3', .3, { in: .3 }), { file: 'Drive_pivot_v2', loop: true, gain: .4, to: 1.5, out: .3 }],
+  '16': [drive('Drive_slow_v3', .3, { in: .3 }), { file: 'Drive_pivot_v2', loop: true, gain: .4, to: 1.5, out: .3 },
+    // 포탑이 두리번거릴 때마다 도는 소리. 시각은 shots.js 의 search 와 같다.
+    ...[[3.8, 4.5], [4.9, 7.1], [7.45, 8.3], [8.8, 10.6], [10.95, 11.65]].map(([at, to]) => ({ file: 'Drive_pivot_v2', loop: true, gain: .32, at, to: to + .1, in: .25, out: .3 }))],
   '17': [drive('Drive_slow_v4', .35, { low: 900 })],
 };
 /** 검은 화면에서 멀어지는 여운. at 은 마지막 장면이 끝난 뒤의 초. */

@@ -18,7 +18,7 @@ const sheet = `<!doctype html><html lang="ko"><meta charset="utf-8"><style>
   .title { display: flex; align-items: flex-start; gap: 25px; margin-bottom: 4px; font-size: calc(var(--size) * 1.2); font-weight: 700; line-height: 1.35; }
   .title i { display: flex; gap: 6px; margin: .3em 0 0 auto; }
   .title u { width: 8px; height: .7em; border: 2px solid var(--ink); box-sizing: border-box; } .title u.read { background: var(--ink); }
-  .bubble p { margin: 0; } .bubble b { margin-right: 17px; font-weight: 700; } .rest { visibility: hidden; }
+  .bubble p { margin: 0; white-space: pre-line; } .bubble b { margin-right: 17px; font-weight: 700; } .rest { visibility: hidden; }
   .cursor::after { content: '_'; position: absolute; }
   .signal { position: absolute; width: 138px; height: 121px; padding: 19px 23px; box-sizing: border-box; background: radial-gradient(closest-side, var(--dark) 70%, transparent); }
   .signal svg { display: block; width: 100%; height: 100%; fill: none; stroke: #dfead940; stroke-width: 3.6; stroke-linecap: round; }
@@ -36,8 +36,9 @@ function anchorAt(n) {
   for (const { first, end, anchor } of record.values()) if (n >= first && n < end) { const near = Object.keys(anchor).map(Number).filter(k => anchor[k]).sort((a, b) => Math.abs(a - n + first) - Math.abs(b - n + first))[0]; return near === undefined ? [.5, .4] : anchor[near]; }
   return [.5, .4];
 }
-const safe = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;'), levels = [1, 2, 3, 4, 3, 2, 1, 0], beat = .15, pause = .2;
-const pick = text => { let sum = 0, k = 7; return [...text].map(() => { k = k * 16807 % 2147483647; return sum += .4 + k / 2147483647 * 1.2; }); };
+const safe = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;'), levels = [1, 2, 3, 4, 3, 2, 1, 0], beat = .15, pause = .2, breath = .2;
+/** 글자마다 고르지 않게 찍는 차례. 줄이 바뀔 때는 게임처럼 0.2초 쉰다. */
+const pick = text => { let sum = 0, k = 7; return [...text].map(letter => { k = k * 16807 % 2147483647; return sum += letter === '\n' ? breath / .024 : .4 + k / 2147483647 * 1.2; }); };
 
 function markup(n) {
   const now = n / fps;
@@ -49,7 +50,7 @@ function markup(n) {
       const level = levels[Math.min(levels.length - 1, Math.floor(age / beat))];
       html += `<div class="signal" data-seat><svg viewBox="0 0 48 40">${['M24 33.5v.01', 'M16.6 25.4a10.6 10.6 0 0 1 14.8 0', 'M10.2 18.6a19.8 19.8 0 0 1 27.6 0', 'M3.8 11.8a29 29 0 0 1 40.4 0'].map((d, i) => `<path class="${i < level ? 'on' : ''}" d="${d}"/>`).join('')}</svg></div>`;
     } else if (kind === 'bubble') {
-      const { title, who, text, own, page } = each, letters = [...text], steps = pick(text), typed = Math.max(0, age - pause) / (letters.length * .024) * steps.at(-1);
+      const { title, who, text, own, page } = each, letters = [...text], steps = pick(text), typed = Math.max(0, age - pause) / (letters.filter(letter => letter !== '\n').length * .024 + (text.split('\n').length - 1) * breath) * steps.at(-1);
       const seen = own ? steps.filter(step => step <= typed).length : letters.length, blink = own && (seen < letters.length || Math.floor(age * 2) % 2 === 0);
       html += `<div class="bubble" data-seat><div class="title"><span>${safe(title)}</span>${page ? `<i>${Array.from({ length: page[1] }, (_, i) => `<u class="${i <= page[0] ? 'read' : ''}"></u>`).join('')}</i>` : ''}</div>
         <p>${who ? `<b>${who}</b>` : ''}<span class="${blink ? 'cursor' : ''}">${safe(letters.slice(0, seen).join(''))}</span><span class="rest">${safe(letters.slice(seen).join(''))}</span></p></div>`;

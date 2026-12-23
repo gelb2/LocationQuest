@@ -43,7 +43,9 @@
 <script type="module">
   // 게임의 음악 플레이어와 같은 방법: 유튜브 액자에 정해진 메시지를 보내고, 액자가 알려 주는 상태와 시각을 받는다.
   const HOST = 'https://www.youtube.com', track = {{track}}, at = id => document.getElementById(id), video = document.querySelector('video');
-  const quiet = new URLSearchParams(location.search).has('mute'), kept = JSON.parse(localStorage.getItem('argos-show') ?? '{}'), set = { start: 0, music: 55, effects: 100, ...kept };
+  const quiet = new URLSearchParams(location.search).has('mute'), kept = JSON.parse(localStorage.getItem('argos-show') ?? '{}');
+  // 곡은 1분 3초부터 튼다. 전에 저장된 start 는 읽지 않고, 페이지에서 고친 값은 from 으로 남긴다.
+  const set = { start: kept.from ?? 63, music: kept.music ?? 55, effects: kept.effects ?? 100 };
   let wants = false, ready = false, state = -1, song = 0, asked = 0, sought = 0, primed = false, late;
 
   const frame = Object.assign(document.createElement('iframe'), { allow: 'autoplay; encrypted-media; fullscreen', title: track.title, referrerPolicy: 'strict-origin-when-cross-origin',
@@ -106,7 +108,7 @@
   for (const name of ['start', 'music', 'effects']) {
     const input = at(name), show = () => { if (input.nextElementSibling?.tagName === 'OUTPUT') input.nextElementSibling.textContent = input.value; };
     input.value = set[name]; show();
-    input.oninput = () => { set[name] = Math.max(0, +input.value || 0); localStorage.setItem('argos-show', JSON.stringify(set)); show(); loudness(); };
+    input.oninput = () => { set[name] = Math.max(0, +input.value || 0); localStorage.setItem('argos-show', JSON.stringify({ from: name === 'start' ? set.start : kept.from, music: set.music, effects: set.effects })); if (name === 'start') kept.from = set.start; show(); loudness(); };
   }
   at('start').onchange = () => { if (wants) { video.pause(); go(); } };
   video.ontimeupdate = loudness;

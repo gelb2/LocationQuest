@@ -3,7 +3,7 @@ import { argos } from '../../src/battle/copy/ko.js';
 
 export const fps = 24;
 /** 장면 순서와 길이(초). 장면표의 시각은 이 표에서 나온다. */
-export const order = [['01', 4], ['02', 1.6], ['03', 2.4], ['04', 5.6], ['05', 1.4], ['06', 3], ['07', 4.2], ['08', 2.6], ['09', 2], ['10', 4.2], ['11', 1.4], ['12', 3.8], ['13', 2.6], ['14', 4.8], ['15', 1.6], ['16', 3.6], ['17', 5.4]];
+export const order = [['01', 4], ['02', 1.6], ['03', 2.4], ['04', 5.6], ['05', 1.4], ['06', 3], ['07', 4.2], ['08', 2.6], ['09', 2], ['10', 4.2], ['11', 1.4], ['12', 3.8], ['13', 2.6], ['14', 4.8], ['15', 1.6], ['16', 12.1], ['17', 5.4]];
 /** 장면마다 [이름, 첫 장, 끝 장(넣지 않음)]. */
 export const cuts = () => { let at = 0; return order.map(([id, seconds]) => { const from = Math.round(at * fps); at += seconds; return [id, from, Math.round(at * fps)]; }); };
 const starts = Object.fromEntries(cuts().map(([id, first]) => [id, first / fps])), dark = cuts().at(-1)[2] / fps;
@@ -29,6 +29,7 @@ export const titles = [
   { kind: 'bubble', ...during('13', .2, 2.6), ...talk(river, 1) },
   { kind: 'bubble', ...during('16', .15, 1.6), ...talk(last, 0) },
   { kind: 'bubble', ...during('16', 1.6, 3.6), title: banner(sillim[0]), text: line(sillim, '[사망진단서') },
+  { kind: 'bubble', ...during('16', 3.6, 12.05), title: banner(sillim[0]), text: ['사유: 미치면', '조치: 세션', '경로 재계산'].map(head => line(sillim, head)).join('\n'), own: true },
   { kind: 'end', from: dark + .2, to: length, lines: [visits[0].find(each => each.talk).lines[1][1], line(visits[0], '뭐였지.'), line(visits[0], '찾아야 돼.')], starts: [0, .7, 1.1] },
   { kind: 'name', from: dark + 1.9, to: length, text: '아르고스' },
 ];

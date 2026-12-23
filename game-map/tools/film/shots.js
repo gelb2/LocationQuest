@@ -171,10 +171,11 @@ export const shots = [
     tick(s, t, dt) { march(s.herd, 5, dt); if (Math.floor((t + .3) / .2) !== s.podNo) { s.podNo = Math.floor((t + .3) / .2); s.missile(); } once(s, 'a', t, .5, () => s.fire(1)); once(s, 'b', t, 1.1, () => s.fire(0)); },
     camera: (s, t) => ({ eye: s.local(-9.5, 8.2, -11.5), look: s.local(-1.5, 5.6, 14), fov: 46, kick: .5, shake: .04 }) },
 
-  { id: '16', ...sillim, seconds: 3.6,
+  { id: '16', ...sillim, seconds: 12.1,
     setup(s) { put(s, sillim, 8, -6, .37); s.setGun(0, -2); },
     start(s) { s.aimGun(-26, 4); },
-    camera: (s, t) => ({ eye: ground(s, sillim, 22.6, 41 - t * 1.6, 1.9), look: s.local(0, 5.6, 0), fov: 24, shake: .012, lamps: alley(s) }) },
+    tick(s, t) { if (t >= search[0][0]) s.setGun(...searching(t)); },
+    camera: (s, t) => ({ eye: ground(s, sillim, 22.6, 41 - (t < 3.6 ? t * 1.6 : 5.76 + 2.1 * (1 - Math.exp((3.6 - t) / 1.3))), 1.9), look: s.local(0, 5.6, 0), fov: 24, shake: .012, lamps: alley(s) }) },
 
   { id: '17', ...gangnam, clock: '17:36', look: { ...gangnam.look, exposure: 1.35 }, seconds: 5.4, lead: .7, units: [T90, BTR, ...armor],
     setup(s) { put(s, gangnam, 2, 52, face); s.setGun(0, 1); column(s, gangnam, { sides: [-13, -5, 9, 17], from: -14, step: -15, rows: 7, kinds: [T90, K2, BTR, M1, K21, STRYKER] });
@@ -186,6 +187,10 @@ export const shots = [
       once(s, 'last', t, 4.95, () => { for (const i of [0, 1, 2]) s.fire(i); }); },
     camera: (s, t) => iso(ground(s, gangnam, 0, mix(2, -10, ease(t / 5)), 8), 155, 34, mix(216, 184, ease(t / 5))) },
 ];
+
+/** 신림동에서 포탑이 두리번거리는 차례: [움직이기 시작하는 초, 다 돌아간 초, 좌우 각도, 위아래 각도]. 사이의 빈 시간은 멈춰서 보는 시간이다. 마주 보는 화면에서 음수가 왼쪽이다. */
+const search = [[3.8, 4.5, -32, 6], [4.9, 7.1, 14, 2.5], [7.45, 8.3, 22, 5], [8.8, 10.6, -15, 2], [10.95, 11.65, -6, 4]];
+const searching = t => { let at = [-26, 4]; for (const [from, to, yaw, pitch] of search) { if (t < from) break; const k = ease((t - from) / (to - from)); at = [mix(at[0], yaw, k), mix(at[1], pitch, k)]; } return at; };
 
 /** 신림동 골목의 가로등 둘과 골목 어귀에서 전차를 비추는 등 하나. */
 const alley = s => [lamp(ground(s, sillim, 19.5, 22, 6), .55), lamp(ground(s, sillim, 23, 36, 6), .4), lamp(ground(s, sillim, 13, 10, 7), .5)];

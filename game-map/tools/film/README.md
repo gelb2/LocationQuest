@@ -2,7 +2,7 @@
 
 [안내](../../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../../PRD.md) · 정본: [게임 모드](../../../game-mode/README.md#아르고스-기록) · [지도 도구](../README.md)
 
-게임 모드 아르고스의 서울, 초중전차, 적, 붕괴, 물, 빛을 그대로 써서 57.8초 영상을 그린다. 1920×1080, 초당 24장, 1,387장이다. 촬영 코드는 이 폴더에만 있고 제품 빌드에 들어가지 않는다. 완성본은 깃에 넣지 않는다.
+게임 모드 아르고스의 서울, 초중전차, 적, 붕괴, 물, 빛을 그대로 써서 66.3초 영상을 그린다. 1920×1080, 초당 24장, 1,591장이다. 촬영 코드는 이 폴더에만 있고 제품 빌드에 들어가지 않는다. 완성본은 깃에 넣지 않는다.
 
 ## 만들기
 
@@ -12,7 +12,7 @@ npx vite build game-mode --base /game-mode/ --outDir ../.local-data/film/build2/
 node game-map/tools/film/shoot.mjs --build .local-data/film/build2 --out .local-data/film/shots 01 02 03   # 장면을 그린다
 node game-map/tools/film/titles.mjs .local-data/film/shots .local-data/film/titles                          # 글
 node game-map/tools/film/mix.mjs .local-data/film/shots .local-data/film/mix.wav                            # 소리
-node game-map/tools/film/cut.mjs .local-data/film/shots .local-data/film/titles .local-data/film/mix.wav argos-v2.mp4
+node game-map/tools/film/cut.mjs .local-data/film/shots .local-data/film/titles .local-data/film/mix.wav argos-v3.mp4
 ```
 
 `shoot.mjs`에 `--still 3,20,38 --samples 6`을 주면 고른 장만 그림 파일로 남긴다. 구도를 볼 때 쓴다.
@@ -20,10 +20,10 @@ node game-map/tools/film/cut.mjs .local-data/film/shots .local-data/film/titles 
 ## 상영
 
 ```sh
-node game-map/tools/film/show.mjs argos-v2.mp4
+node game-map/tools/film/show.mjs argos-v3.mp4
 ```
 
-`http://localhost:4245/`에 [상영 페이지](show.html)가 열린다. 재생 단추 하나가 영상과 유튜브의 Machinery Force를 함께 시작하고 멈춘다. 곡이 실제로 흐르기 시작한 뒤에 영상이 따라 시작한다. 곡의 시작 지점(초), 음악 크기, 효과음 크기는 페이지에서 고치고 그 브라우저에 남는다. 곡은 [게임의 음악 목록](../../../game-mode/src/ui/music-tracks.json)에 있는 것이고, mp4에는 효과음과 환경음만 들어 있다.
+`http://localhost:4245/`에 [상영 페이지](show.html)가 열린다. 재생 단추 하나가 영상과 유튜브의 Machinery Force를 함께 시작하고 멈춘다. 곡이 실제로 흐르기 시작한 뒤에 영상이 따라 시작한다. 곡은 1분 3초(63초)부터 튼다. 곡 길이는 292초라 영상이 끝날 때까지 이어진다. 곡의 시작 지점(초), 음악 크기, 효과음 크기는 페이지에서 고치고 그 브라우저에 남는다. 유튜브는 자동화된 창 없는 브라우저에 곡의 앞 60초만 내주므로, 페이지의 자동 시험은 곡 시작을 그 안으로 옮겨서 한다. 곡은 [게임의 음악 목록](../../../game-mode/src/ui/music-tracks.json)에 있는 것이고, mp4에는 효과음과 환경음만 들어 있다.
 
 ## 그리는 방식
 
@@ -58,9 +58,9 @@ node game-map/tools/film/show.mjs argos-v2.mp4
 | 13 | 36.2~38.8 | 중간 | 물 위로 나온 포탑과 물든 하늘 | 수면 가까이 함께 간다 | 가까운 물소리 | 시스템의 답 | 답한 쪽을 본다 |
 | 14 | 38.8~43.6 | 멀리 | 해가 진 광화문, 세 방향에서 에워싼 27대가 차례로 터진다 | 하늘에서 비스듬히 돌며 다가간다 | 주포, 폭발 | | 다시 에워싸인다 |
 | 15 | 43.6~45.2 | 가까이 | 포탑 너머로 나가는 주포와 미사일 | 차체에 붙는다 | 주포 두 발, 미사일 | | 쏘는 쪽에서 본다 |
-| 16 | 45.2~48.8 | 중간 | 신림동 골목 어귀를 막아선 전차 | 골목 안에서 천천히 다가간다 | 낮은 엔진음 | 왜 답변이 없지?, 사망진단서 | 찾던 곳에 닿았다 |
-| 17 | 48.8~54.2 | 멀리 | 밤의 강남대로, 고층이 잇달아 무너지고 종대 28대가 모두 불탄다 | 하늘에서 비스듬히 다가간다 | 주포, 폭발, 붕괴음, 끝의 일제 사격 | | 마지막 큰 한 방. 일제 사격의 섬광에서 끊는다 |
-| 끝 | 54.2~57.8 | | 검은 화면 | | 멀어지는 붕괴 여운 | ...좋은 이름이었는데. 뭐였지. 찾아야 돼. 아르고스 | 잃어버린 이름을 묻고 게임 이름으로 닫는다 |
+| 16 | 45.2~57.3 | 중간 | 신림동 골목 어귀를 막아선 전차. 기록을 버린 뒤 포탑이 좌우로 천천히 두리번거린다 | 골목 안에서 다가가다 멈춰 선다 | 낮은 엔진음, 포탑 도는 소리 | 왜 답변이 없지?, 사망진단서, 사유·조치·경로 재계산 | 찾던 곳에 닿았지만 믿지 않고 다시 찾는다 |
+| 17 | 57.3~62.7 | 멀리 | 밤의 강남대로, 고층이 잇달아 무너지고 종대 28대가 모두 불탄다 | 하늘에서 비스듬히 다가간다 | 주포, 폭발, 붕괴음, 끝의 일제 사격 | | 마지막 큰 한 방. 일제 사격의 섬광에서 끊는다 |
+| 끝 | 62.7~66.3 | | 검은 화면 | | 멀어지는 붕괴 여운 | ...좋은 이름이었는데. 뭐였지. 찾아야 돼. 아르고스 | 잃어버린 이름을 묻고 게임 이름으로 닫는다 |
 
 ## 글과 소리
 
