@@ -464,7 +464,8 @@ body[data-battle][data-input=touch]:not([data-device=phone]) #battle-breach butt
   body[data-battle][data-device=phone] #battle-breach { --breach-key: 44px; gap: 2px; grid-template-columns: repeat(4, var(--breach-key)); left: calc(var(--battle-left) + 64px); }
   body[data-battle][data-device=phone] #battle-breach :is(button, small) { font-size: 9px; }
 }
-/* 곡 목록은 단추 자리까지 올라온다. */
+/* 곡 목록은 단추 자리까지 올라온다. 휴대폰의 시각 판은 말풍선이 앉을 자리를 줄인다. */
+body[data-battle][data-device=phone]:has(#timeline[data-open]) #battle-breach,
 body[data-battle]:is([data-device=phone], [data-input=touch]):has(.music-list:not([hidden])) #battle-breach,
 #battle-hud[data-command] #battle-breach { display: none; }
 body[data-battle][data-battle-idle] #battle-breach:not([data-live]) { opacity: 0; transition: opacity .3s ease; }
