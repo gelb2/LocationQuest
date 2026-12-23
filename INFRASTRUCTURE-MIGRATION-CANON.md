@@ -234,7 +234,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 사용자 결정(2026-12-20): 웹도 Cloudflare 무료 요금제로 옮긴다. 워커는 하나만 쓰고 화면과 동작은 그대로 둔다. 같은 날 운영을 이 워커로 바꿨다. 같은 코드는 Vercel에서도 돌아, 앞 Vercel 배포로 되돌릴 수 있다. `npm run build:cloudflare`([빌드](cloudflare/build.mjs))가 `.open-next`를 만들고 [워커 설정](wrangler.jsonc)이 그것을 올린다. 빌드에 넣은 `LQ_HOST=cloudflare`로 코드가 갈리고([호스트 구분](src/shared/server/host.mjs)), 다른 호스트의 코드는 프로그램에 들어가지 않는다.
 
-워커는 `GET`·`HEAD`로 `/`를 요청하면 서울 상공 첫 화면을, 지도 질의가 있으면 지도 화면을 정적 파일 바인딩(`ASSETS`)으로 읽어 보낸다. 브라우저 주소와 질의는 그대로 유지한다. 전체 코스를 켠 환경에서는 지도 질의가 없거나 `region`만 있으면 `/`를 참가자 앱에 넘긴다. [워커 진입점](cloudflare/worker.mjs)
+워커는 `GET`·`HEAD`로 `/`를 요청하면 서울 상공 첫 화면을, 지도 질의가 있으면 지도 화면을 정적 파일 바인딩(`ASSETS`)으로 읽어 보낸다. 브라우저 주소와 질의는 그대로 유지한다. 지도 화면의 HTML은 이름으로 요청해도 워커가 먼저 받아(`run_worker_first`) 앞 화면과 다른 `Cross-Origin-Opener-Policy`를 붙인다. 지도 화면을 한 번 여는 데 워커 요청 하나를 쓴다. [새 프로세스에서 열기](design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) 전체 코스를 켠 환경에서는 지도 질의가 없거나 `region`만 있으면 `/`를 참가자 앱에 넘긴다. [워커 진입점](cloudflare/worker.mjs)
 
 | 할 일 | Vercel | 워커 |
 | --- | --- | --- |

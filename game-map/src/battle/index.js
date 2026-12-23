@@ -338,7 +338,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   let operation;
   const battle = {
     deploy(plan) { operation = plan; },
-    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, savedRatio(sharp, pictureOf(screenWidth(), screenHeight()).reduce((a, b) => a * b), records)),
+    camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step, pace: (sharp, resize) => battle.budget = battlePace(sharp, resize, { ...savedRatio(sharp, pictureOf(screenWidth(), screenHeight()).reduce((a, b) => a * b), records), most: matchMedia('(pointer: coarse)').matches ? Infinity : 3 }),
     trace, picture: gunCamera.draw,
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);

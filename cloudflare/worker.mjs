@@ -4,6 +4,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import app from '../.open-next/worker.js'
 import site from '../.open-next/site.json'
+import { freshPage } from './fresh-page.mjs'
 import { mapEntry, mapPage } from '../src/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '../src/shared/server/map-store/request.ts'
 
@@ -21,6 +22,8 @@ export class AppServer extends DurableObject {
 const storedMap = new RegExp(`^/game-map/cities/(?:${site.storedCities.join('|') || '(?!)'})/[\\w./-]+$`, 'u')
 /** Folders of files only. A name that is not there is answered here, without waking the app. */
 const files = /^\/(?:game-map|game-mode|_next\/static|maps|places|share)\/.+\.[a-z0-9]+$/u
+/** Asked for by name, the map's own pages come here too (wrangler.jsonc `run_worker_first`). */
+const mapScreens = new Set(['/game-map', '/game-map/index.html', '/game-map/home.html'])
 const noStore = { 'Cache-Control': 'private, no-store' }
 
 async function fromMapStore(request, env, pathname) {
@@ -73,11 +76,12 @@ export default {
       const entry = mapEntry(url.searchParams, env.LOCATIONQUEST_FULL_GAME === 'on')
       if (entry) {
         url.pathname = entry
-        return env.ASSETS.fetch(new Request(url, request))
+        return freshPage(request, await env.ASSETS.fetch(new Request(url, request)))
       }
     }
     if (storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, env, pathname)
-    if (pathname === '/game-map' || pathname === '/game-mode') return env.ASSETS.fetch(new Request(new URL(pathname + '/index.html', url), request))
+    if (mapScreens.has(pathname)) return freshPage(request, await env.ASSETS.fetch(new Request(new URL(pathname === '/game-map' ? mapPage : pathname, url), request)))
+    if (pathname === '/game-mode') return env.ASSETS.fetch(new Request(new URL(pathname + '/index.html', url), request))
     // Next.js image conversion is off (next.config.mjs); OpenNext's own would spend the month's image allowance on anyone's request.
     const image = pathname === '/_next/image' || pathname.startsWith('/cdn-cgi/')
     if (image || (files.test(pathname) && !request.headers.get('accept')?.includes('text/html'))) return new Response(null, { status: 404, headers: { ...site.everyPage, ...noStore } })

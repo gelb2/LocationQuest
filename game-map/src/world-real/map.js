@@ -25,6 +25,7 @@ import { tileFrame } from '../mapped/tile-index.js';
 import { letLostGo, sceneLifetime, shortPasses, useFirstVertex } from '../webgl-resources.js';
 import { startEditorBridge } from './editor-bridge.js';
 import { battleStart } from '../battle/entry.js';
+import { touchRatio } from '../battle/pace.js';
 import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
@@ -32,9 +33,9 @@ import { whileLoading } from '../battle/loading.js';
 import { checkedPreparation, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
 import { flightLight } from './flight-light.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
-import { boxOf, pictureOf } from '../../../game-mode/src/landscape.js';
+import { boxOf, pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
-// Phones report three device pixels per CSS pixel. Two keep text and edges sharp at a cost the frame budget can still lower.
+// Phones report three device pixels per CSS pixel. Two keep text and edges sharp; touch devices stay within their pixel budget (touchRatio).
 const startRatio = 2;
 // Building the surroundings takes what the picture leaves of a 60 Hz frame (16.7 ms), short of a margin for the browser's own work.
 // A late frame widens the margin; a run of frames on time narrows it, so each device finds what it can spare.
@@ -99,7 +100,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       });
     }
     if (tiles?.battle || tiles?.flyover && tiles.battleReady) prepareBattleModels()?.catch(() => {});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, startRatio));
+    const ownRatio = Math.min(window.devicePixelRatio || 1, startRatio);
+    renderer.setPixelRatio(matchMedia('(pointer: coarse)').matches ? touchRatio(ownRatio, ...pictureOf(screenWidth(), screenHeight())) : ownRatio);
     renderer.toneMapping = THREE.CustomToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;

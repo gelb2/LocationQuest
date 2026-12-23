@@ -2,7 +2,7 @@ import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
 import { oneMode, preparationGuard, reopensFor, reopensFor2d } from './one-mode.js';
-import { GraphicsLost, mayReopen, openFailure, reopened, shouldReload } from './open-failure.js';
+import { GraphicsLost, cameClosed, leaveClosed, mayReopen, openFailure, reopened, shouldReload } from './open-failure.js';
 import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight } from './flight-clock.js';
@@ -454,6 +454,7 @@ export function startMappedExplorer(configuration, boot) {
     if(keep){mount.classList.add('mode-staged');host.append(mount);}
     else host.replaceChildren(mount);
     let candidate, restoring=false, reopen, leaving=false, graphicsLost;
+    const closed=next==='3d'&&!keep&&cameClosed();
     // 끊긴 그래픽 연결은 페이지를 다시 열어 복구한다. 지도를 보여 주기 전에 또 끊기면 원인을 알린다.
     mount.addEventListener('lq:graphics-lost',()=>{
       if(leaving)return;
@@ -462,7 +463,7 @@ export function startMappedExplorer(configuration, boot) {
       else graphicsLost=new GraphicsLost();
     },{signal});
     // The renderer arrives while the map data is still on its way.
-    const opening=next==='2d'?import('../pixel-real/map.js'):import('../world-real/map.js');
+    const opening=closed?Promise.reject(graphicsLost=new GraphicsLost()):next==='2d'?import('../pixel-real/map.js'):import('../world-real/map.js');
     opening.catch(()=>{});
     try {
       // `tiles=0` opens the region alone, as before the tiles, for comparing the two.
@@ -617,6 +618,10 @@ export function startMappedExplorer(configuration, boot) {
       }
       if(shouldReload(error)){
         console.warn(error);
+        location.reload();
+        await new Promise(()=>{});
+      }
+      if(error instanceof GraphicsLost&&!closed&&leaveClosed()){
         location.reload();
         await new Promise(()=>{});
       }
