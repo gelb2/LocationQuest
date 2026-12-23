@@ -9,6 +9,7 @@ import { buildingGap, buildingsNear, collapseBuilding, concreteDebris, damageBui
 import { flameStreams, groundFires, igniteGround, projectiles, releaseCasingAt, releaseFireAt, releaseFlameAt, releaseSpriteAt, shellCasings, spawnImpactExplosion, spawnSprite, vfxParticles } from './spawn.js';
 import { retireHull } from '../enemies/wrecks.js';
 import { releaseProjectileAt } from '../weapons/projectile-pool.js';
+import { FLAME, HITS } from '../weapons/catalog.js';
 import { fireSalvo, matchesTargetMode } from '../weapons/guns.js';
 import { crushedWrecks, enemies, enemyGroup } from '../enemies/assets.js';
 import { damageEnemy, fireSecondaryWeapons, getEnemyAimPos, spawnWreckDebris } from '../enemies/combat.js';
@@ -271,16 +272,16 @@ export function updateVFX(dt) {
           if (hitEscort) { audio.playArmorRicochet(isHeavyHit, hitPt); field.squad.struck(hitEscort, pr.kind); } else audio.playArmorRicochet(isHeavyHit);
         }
         if (directHitEnemy) {
-          const dmg = pr.kind === 'main' ? lent?.damage ?? 95 : (pr.kind === 'podMissile' ? (directHitEnemy.isJet ? 80 : 68) : (pr.kind === 'missile' ? (directHitEnemy.isJet ? 42 : 18) : (pr.kind === 'grenade' ? 6 : (directHitEnemy.isJet ? 4.5 : 1.5))));
+          // 적이 쏜 탄은 적을 맞히지 않으므로 목록에 없는 종류는 기관총탄으로 센다.
+          const hit = lent ?? HITS[pr.kind] ?? HITS.tracer, dmg = directHitEnemy.isJet ? hit.jetDamage : hit.damage;
           damageEnemy(directHitEnemy, dmg, hitPt);
         }
         if (directHitBuilding) {
-          const bDmg = pr.kind === 'main' ? lent?.buildingDamage ?? 155 : (pr.kind === 'podMissile' ? 95 : (pr.kind === 'enemyShell' ? 58 : ((pr.kind === 'missile' || pr.kind === 'enemyRocket') ? 20 : (pr.kind === 'grenade' ? 12 : 2))));
+          const bDmg = pr.kind === 'enemyShell' ? 58 : pr.kind === 'enemyRocket' ? HITS.missile.buildingDamage : (lent ?? HITS[pr.kind] ?? HITS.tracer).buildingDamage;
           damageBuilding(directHitBuilding, bDmg, hitPt, bDir);
         }
         if (!pr.fromEnemy && (pr.kind === 'main' || pr.kind === 'podMissile' || pr.kind === 'grenade' || pr.kind === 'missile')) {
-          const splashR = pr.kind === 'main' ? 8.5 : (pr.kind === 'podMissile' ? 6.5 : (pr.kind === 'missile' ? 5.0 : 4.2));
-          const splashDmg = pr.kind === 'main' ? lent?.splash ?? 65 : (pr.kind === 'podMissile' ? 42 : (pr.kind === 'missile' ? 6 : 4));
+          const { splashRadiusM: splashR, splash: splashDmg } = lent ?? HITS[pr.kind];
           enemies.forEach(en => {
             if (!en.alive || en === directHitEnemy) return;
             getEnemyAimPos(en, tmpEPos);
@@ -290,7 +291,7 @@ export function updateVFX(dt) {
             buildingsNear(hitPt.x, hitPt.z, splashR + 3.0).forEach(b => {
               if (b.state !== 'intact' || b === directHitBuilding) return;
               const d2 = buildingGap(b, hitPt.x, hitPt.z);
-              if (d2 <= splashR + 3.0) damageBuilding(b, lent?.splashBuildingDamage ?? 95, hitPt, bDir);
+              if (d2 <= splashR + 3.0) damageBuilding(b, (lent ?? HITS.main).splashBuildingDamage, hitPt, bDir);
             });
           }
           if (pr.kind === 'main') spawnImpactExplosion(_tmpExplosion.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), 1.0);
@@ -354,7 +355,7 @@ export function updateVFX(dt) {
       if (!en.alive) continue;
       getEnemyAimPos(en, tmpEPos);
       if (fs.pos.distanceTo(tmpEPos) <= en.radius + 1.6) {
-        const dmg = en.kind === 'light' ? 3.2 : (en.kind === 'heavy' ? 1.8 : 2.0);
+        const dmg = en.kind === 'light' ? FLAME.light : (en.kind === 'heavy' ? FLAME.heavy : FLAME.air);
         damageEnemy(en, dmg, fs.pos);
         hitSomething = true;
         break;
@@ -367,7 +368,7 @@ export function updateVFX(dt) {
         const b = nearby[bi];
         if (b.state !== 'intact') continue;
         if (overBuilding(b, fs.pos.x, fs.pos.z, 0.8) && fs.pos.y >= b.baseY - 1.0 && fs.pos.y <= b.baseY + b.h + 0.6) {
-          damageBuilding(b, 4.5, fs.pos, fs.offset.copy(fs.vel).setY(0));
+          damageBuilding(b, FLAME.building, fs.pos, fs.offset.copy(fs.vel).setY(0));
           hitSomething = true;
           break;
         }
@@ -416,8 +417,8 @@ export function updateVFX(dt) {
       for (let ei = 0; ei < enemies.length; ei++) {
         const en = enemies[ei];
         if (!en.alive || en.kind === 'air') continue;
-        if (Math.hypot(en.root.position.x - gf.x, en.root.position.z - gf.z) <= en.radius + 2.2) {
-          damageEnemy(en, en.kind === 'light' ? 2.4 : 1.1, gf.emitPos.set(gf.x, gf.y + 0.5, gf.z));
+        if (Math.hypot(en.root.position.x - gf.x, en.root.position.z - gf.z) <= en.radius + FLAME.ground.reachM) {
+          damageEnemy(en, en.kind === 'light' ? FLAME.ground.light : FLAME.ground.other, gf.emitPos.set(gf.x, gf.y + 0.5, gf.z));
         }
       }
     }

@@ -191,7 +191,7 @@ body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space :is(.
 }
 #battle-command[hidden], #battle-command [hidden] { display: none; }
 body:has(#map-sound[open]) #battle-command { opacity: 0; }
-.command-title, .command-cell, .command-sound, .command-language {
+.command-title, .command-cell, .command-sound, .command-language, .command-armory {
   position: absolute; top: 60%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap;
 }
 .command-title { color: #ffc084; text-shadow: 0 1px 3px #000; }
@@ -226,7 +226,14 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause {
   min-height: 40px; margin-top: calc(var(--command-y) + 54px); padding: 0 8px; border: 1px solid #ffffff45; border-radius: 0;
   background: #080c0be0; color: #f7f1e9; font: inherit; pointer-events: auto; cursor: pointer;
 }
-:is(.command-sound, .command-language):focus-visible { outline: 2px solid #ffc084; outline-offset: 2px; }
+:is(.command-sound, .command-language, .command-armory):focus-visible { outline: 2px solid #ffc084; outline-offset: 2px; }
+/* 무장고는 언어 칸 옆에 둔다. */
+.command-armory {
+  min-width: 64px; min-height: 40px; margin-top: calc(var(--command-y) + 54px); margin-left: 4px; padding: 0 10px; border: 1px solid #ffffff45; border-radius: 0;
+  background: #080c0be0; color: #ffc084; font: inherit; pointer-events: auto; touch-action: manipulation; cursor: pointer;
+}
+#battle-command[data-paused] .command-language { margin-left: -4px; transform: translate(-100%, -50%); }
+#battle-command[data-paused] .command-armory { transform: translateY(-50%); }
 .command-cell svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
 .command-cell small { opacity: .82; font-weight: 500; }
 .command-cell small:empty { display: none; }
@@ -321,16 +328,17 @@ body[data-battle][data-input=touch] #battle-command {
   --command-y: clamp(53px, 15.8cqh, 124px);
   font-size: clamp(13px, 3.3cqmin, 28px);
 }
-body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound, .command-language) { top: 51%; }
+body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound, .command-language, .command-armory) { top: 51%; }
 body[data-battle][data-input=touch] .command-cell { min-height: clamp(44px, 10.5cqmin, 82px); }
 /* 멈춤 화면은 언어 칸이 아래 상태 글에 닿지 않을 만큼 위로 올린다. 위 칸에 걸리는 무전은 그동안 감춘다. */
-body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-language) {
+body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-language, .command-armory) {
   top: min(51%, calc(100% - var(--battle-bottom) - var(--command-y) - var(--command-half) - 122px));
 }
 body[data-battle][data-input=touch] #battle-command { --command-half: clamp(22px, 5.25cqmin, 41px); }
 body[data-battle][data-input=touch] #battle-command[data-paused] .command-title { margin-top: calc(-1 * var(--command-y) - var(--command-half) - 26px); }
 body[data-battle][data-input=touch] .command-language { margin-top: calc(var(--command-y) + var(--command-half) + 32px); }
 body[data-battle][data-input=touch] .command-language { height: 44px; }
+body[data-battle][data-input=touch] .command-armory { margin-top: calc(var(--command-y) + var(--command-half) + 32px); height: 44px; }
 body[data-battle][data-input=touch] #battle-hud:has(#battle-command[data-paused]) #battle-ticker { visibility: hidden; }
 @container (orientation: portrait) {
   body[data-battle][data-device=phone] {
@@ -344,7 +352,7 @@ body[data-battle][data-input=touch] #battle-hud:has(#battle-command[data-paused]
   .command-cell { padding: 0 8px; gap: 4px; }
   .command-cell svg { width: 13px; height: 13px; }
   body[data-battle][data-input=touch] #battle-command { --command-y: 52px; }
-  body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound, .command-language) { top: 46%; }
+  body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound, .command-language, .command-armory) { top: 46%; }
   body[data-battle][data-battle-lab] .hud-top .title-card { display: none; }
   body[data-battle][data-battle-lab] .hud-top > .panel,
   body[data-battle] #lab.open { width: min(46cqw, 340px); }
@@ -408,7 +416,7 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
   body[data-battle][data-device=phone] #battle-feeds { gap: 8px; }
   /* 펼친 곡 목록은 위로 자라므로 ♪·시각 단추 오른쪽에 둔다. */
   body[data-battle][data-device=phone]:has(.music-list:not([hidden])) .stage > .music-space { left: calc(var(--battle-left) + 188px); }
-  body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-language) { top: calc(50% - 8px); }
+  body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-language, .command-armory) { top: calc(50% - 8px); }
   body[data-battle][data-input=touch] #battle-hud:has(#battle-command[data-paused]) .field-status { visibility: hidden; }
 }
 
@@ -464,7 +472,8 @@ body[data-battle][data-input=touch]:not([data-device=phone]) #battle-breach butt
   body[data-battle][data-device=phone] #battle-breach { --breach-key: 44px; gap: 2px; grid-template-columns: repeat(4, var(--breach-key)); left: calc(var(--battle-left) + 64px); }
   body[data-battle][data-device=phone] #battle-breach :is(button, small) { font-size: 9px; }
 }
-/* 곡 목록은 단추 자리까지 올라온다. */
+/* 곡 목록은 단추 자리까지 올라온다. 휴대폰의 시각 판은 말풍선이 앉을 자리를 줄인다. */
+body[data-battle][data-device=phone]:has(#timeline[data-open]) #battle-breach,
 body[data-battle]:is([data-device=phone], [data-input=touch]):has(.music-list:not([hidden])) #battle-breach,
 #battle-hud[data-command] #battle-breach { display: none; }
 body[data-battle][data-battle-idle] #battle-breach:not([data-live]) { opacity: 0; transition: opacity .3s ease; }

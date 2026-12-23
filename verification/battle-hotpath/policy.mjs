@@ -100,6 +100,7 @@ const storage = {
 };
 const confirm = {
   'battle/storage': 'battleStorage/commit',
+  'battle/armory-storage': 'createArmoryStorage/mirror',
   'mapped/timeline': 'mountTimeline/event.click',
   'sound/ambience': 'event.click',
   'audio/mix': 'set', 'ui/music-player': 'set', 'ui/panel': 'saveTargetModes',
@@ -129,6 +130,8 @@ export function classify(row) {
   if (op === 'reference') return target === 'indexedDB' && path ? '위반' : '참조';
   if (op === 'close') {
     if (/^(?:image|.*\.image|.*\.large|archive|command|navigation|closing|lifetime|roads|assets\.roads|large|dialog|stock)$/.test(target.replaceAll('?', ''))) return '화면·파일 종료';
+    // 무장고 저장소의 IndexedDB 연결을 닫는다. 장면 물체가 아니다.
+    if (file === 'battle/armory-storage' && target === 'db') return '저장 경계';
     return '위반';
   }
   if (['setItem','removeItem','deleteDatabase','store'].includes(op) || op === 'clear' && /Storage|indexedDB/.test(target)) {

@@ -3,6 +3,7 @@ import { late } from '../late.js';
 import { camera, canvas, scene } from '../scene.js';
 import { hardpoints, slotHoverMat, slotIdleMat, slotUsedMat, weaponModules } from '../tank/modules.js';
 import { boxOf } from '../landscape.js';
+import { DEFAULT_LOADOUT } from '../weapons/catalog.js';
 
 
 // ============================================================
@@ -175,7 +176,7 @@ canvas.addEventListener('pointerdown', e => {
   }
   if (!battle || document.body.hasAttribute('data-battle-lab')) {
     raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObjects(weaponModules, true);
+    const hits = raycaster.intersectObjects(weaponModules.filter(each => !each.userData.stowed), true);
     const mod = hits.length ? findModuleOwner(hits[0].object) : null;
     if (mod) {
       mod.getWorldPosition(tmpWorld);
@@ -271,6 +272,7 @@ const release = e => {
     }
     draggedMod = null;
     hoveredSlot = null;
+    late.loadoutChanged?.(hardpoints);
     canvas.style.cursor = 'grab';
     updateSlotVisuals();
   }
@@ -281,27 +283,24 @@ const release = e => {
 window.addEventListener('pointerup', release);
 window.addEventListener('pointercancel', release);
 
-const defaultMountMap = {
-  hmg: 'turret_front',
-  agl: 'turret_left',
-  cram: 'turret_rear',
-  kashtan: 'hull_right',
-  flamer: 'hull_left'
-};
-export function mountAllSecondaryModules() {
+/** 자리마다의 무기(`{ 자리: 무기 id | null }`)를 전차에 옮긴다. 자리가 없는 부포는 빼 두어 그리지 않고 쏘지 않는다. */
+export function applyLoadout(loadout) {
   hardpoints.forEach(hp => { hp.occupiedBy = null; });
   weaponModules.forEach(mod => {
-    const slotId = defaultMountMap[mod.userData.id];
-    const hp = hardpoints.find(h => h.id === slotId);
-    if (hp) {
-      mod.position.copy(hp.pos);
-      mod.rotation.set(0, 0, 0);
-      hp.occupiedBy = mod;
-      mod.userData.slot = hp;
-    }
+    const hp = hardpoints.find(point => loadout[point.id] === mod.userData.id && !point.occupiedBy);
+    mod.userData.stowed = !hp;
+    mod.visible = Boolean(hp);
+    mod.userData.slot = hp ?? null;
+    if (!hp) { mod.userData.target = null; return; }
+    mod.position.copy(hp.pos);
+    mod.rotation.set(0, 0, 0);
+    hp.occupiedBy = mod;
   });
-  modStatusEl.textContent = '부포 5종 전원 장착 완료 (화염방사기 포함 · 드래그로 슬롯 변경 가능)';
   updateSlotVisuals();
+}
+export function mountAllSecondaryModules() {
+  applyLoadout(DEFAULT_LOADOUT);
+  modStatusEl.textContent = '부포 5종 전원 장착 완료 (화염방사기 포함 · 드래그로 슬롯 변경 가능)';
 }
 mountAllSecondaryModules();
 // 처음 장착한 부모에 계속 둔다. 슬롯을 옮길 때와 드래그할 때만 기준 좌표계를 환산한다.
@@ -318,7 +317,7 @@ for (const mod of weaponModules) {
   };
 }
 
-document.getElementById('btn-mount-all').onclick = () => mountAllSecondaryModules();
+document.getElementById('btn-mount-all').onclick = () => { mountAllSecondaryModules(); late.loadoutChanged?.(hardpoints); };
 document.getElementById('btn-slots').onclick = function () {
   showSlots = !showSlots;
   this.classList.toggle('active', showSlots);
@@ -331,7 +330,10 @@ document.getElementById('btn-reset-mods').onclick = () => {
     mod.rotation.set(0, 0, 0);
     mod.userData.slot = null;
     mod.userData.target = null;
+    mod.userData.stowed = false;
+    mod.visible = true;
   });
+  late.loadoutChanged?.(hardpoints);
   modStatusEl.textContent = '모든 부포 모듈을 무장 패드로 원위치했습니다';
   updateSlotVisuals();
 };

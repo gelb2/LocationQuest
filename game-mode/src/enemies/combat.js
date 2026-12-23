@@ -7,6 +7,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { weaponModules } from '../tank/modules.js';
+import { KASHTAN_MISSILE, WEAPON_CATALOG } from '../weapons/catalog.js';
 import { debris } from '../world/buildings.js';
 import { brassCasingMat, flameStreams, spawnImpactExplosion, spawnShellCasing, spawnSprite, steelCasingMat, takeFlame } from '../effects/spawn.js';
 import { matchesTargetMode, spawnProjectile, weaponTargetModes } from '../weapons/guns.js';
@@ -330,7 +331,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
   if (id === 'agl') {
     mod.userData.recoil = 1.0;
     const muz = _tmpMuz.copy(origin).addScaledVector(fwd, 1.55).addScaledVector(up, 0.15);
-    const vSpd = 34;
+    const vSpd = WEAPON_CATALOG.agl.muzzleSpeed;
     const flightT = dist / vSpd;
     const vel = _tmpVel.copy(aimDir).multiplyScalar(vSpd);
     vel.y += 0.5 * 18.0 * flightT * 0.88;
@@ -346,7 +347,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
     if (mod.userData.recoils) mod.userData.recoils[bIdx] = 1.0;
     const side = bIdx === 0 ? -0.22 : 0.22;
     const muz = _tmpMuz2.copy(origin).addScaledVector(right, side).addScaledVector(fwd, 2.65).addScaledVector(up, -0.10);
-    const vel = _tmpVel2.copy(aimDir).multiplyScalar(96).addScaledVector(right, (Math.random() - 0.5) * 1.8).addScaledVector(up, (Math.random() - 0.5) * 1.2 + 0.013 * dist);
+    const vel = _tmpVel2.copy(aimDir).multiplyScalar(WEAPON_CATALOG.hmg.muzzleSpeed).addScaledVector(right, (Math.random() - 0.5) * 1.8).addScaledVector(up, (Math.random() - 0.5) * 1.2 + 0.013 * dist);
     spawnProjectile({ pos: muz, vel, kind: 'tracer' });
     if (field.ready) field.spit(muz, fwd, 0.95); else spawnSprite({ pos: muz, vel: _tmpParticleVel3.copy(fwd).multiplyScalar(5), color: 0xffc857, size0: 0.72, size1: 1.35, life: 0.11, additive: true, opacity: 0.9 });
     audio.playHmgShot();
@@ -356,7 +357,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
   } else if (id === 'cram') {
     mod.userData.spinBoost = 0.65;
     const muz = _tmpMuz3.copy(origin).addScaledVector(fwd, 2.05).addScaledVector(up, 0.24);
-    const vel = _tmpVel3.copy(aimDir).multiplyScalar(162).addScaledVector(right, (Math.random() - 0.5) * 1.7).addScaledVector(up, (Math.random() - 0.5) * 1.5 + 0.0075 * dist);
+    const vel = _tmpVel3.copy(aimDir).multiplyScalar(WEAPON_CATALOG.cram.muzzleSpeed).addScaledVector(right, (Math.random() - 0.5) * 1.7).addScaledVector(up, (Math.random() - 0.5) * 1.5 + 0.0075 * dist);
     spawnProjectile({ pos: muz, vel, kind: 'tracer' });
     if (field.ready) field.spit(muz, fwd, 0.85); else spawnSprite({ pos: muz, vel: _tmpParticleVel4.copy(fwd).multiplyScalar(6), color: 0xff7722, size0: 0.6, size1: 1.2, life: 0.08, additive: true, opacity: 0.92 });
     audio.playCramFire();
@@ -366,7 +367,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
   } else if (id === 'kashtan') {
     [-0.64, 0.64].forEach(sx => {
       const muz = _tmpMuz4.copy(origin).addScaledVector(right, sx).addScaledVector(fwd, 1.72).addScaledVector(up, -0.1);
-      const vel = _tmpVel4.copy(aimDir).multiplyScalar(142).addScaledVector(right, (Math.random() - 0.5) * 2.0).addScaledVector(up, (Math.random() - 0.5) * 1.6 + 0.008 * dist);
+      const vel = _tmpVel4.copy(aimDir).multiplyScalar(WEAPON_CATALOG.kashtan.muzzleSpeed).addScaledVector(right, (Math.random() - 0.5) * 2.0).addScaledVector(up, (Math.random() - 0.5) * 1.6 + 0.008 * dist);
       spawnProjectile({ pos: muz, vel, kind: 'tracer' });
       if (field.ready) field.spit(muz, fwd, 0.75); else spawnSprite({ pos: muz, vel: _tmpParticleVel5.copy(fwd).multiplyScalar(5), color: 0xff8c33, size0: 0.52, size1: 1.05, life: 0.08, additive: true, opacity: 0.88 });
       const ejPos = _tmpEjPos4.copy(origin).addScaledVector(right, sx).addScaledVector(fwd, -0.1).addScaledVector(up, 0.2);
@@ -378,7 +379,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
       mod.userData.shotParity = (mod.userData.shotParity || 0) + 1;
       const mx = mod.userData.shotParity % 2 === 0 ? -1.02 : 1.02;
       const launchPos = _tmpLaunchPos.copy(origin).addScaledVector(right, mx).addScaledVector(up, 0.25).addScaledVector(fwd, 0.5);
-      const launchVel = _tmpLaunchVel.copy(aimDir).multiplyScalar(86);
+      const launchVel = _tmpLaunchVel.copy(aimDir).multiplyScalar(KASHTAN_MISSILE.speed);
       spawnProjectile({ pos: launchPos, vel: launchVel, kind: 'missile', homingTarget: tgtObj, targetMode: weaponTargetModes.kashtan });
       audio.playMissileLaunch();
     }
@@ -389,7 +390,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
     const streamDir = stream.vel.copy(aimPointWorld ? aimDir : fwd);
     streamDir.y = THREE.MathUtils.clamp(streamDir.y + 0.075, -0.35, 0.42);
     streamDir.normalize();
-    const spd = 34 + Math.random() * 5;
+    const spd = WEAPON_CATALOG.flamer.muzzleSpeed + Math.random() * 5;
     if (field.ready) field.onShot('flame', false);
     const fVel = streamDir.multiplyScalar(spd)
       .addScaledVector(right, (Math.random() - 0.5) * 2.2)
@@ -416,6 +417,7 @@ function firePendingSecondary(mod, x, y, z, missile, target) {
 export function fireSecondaryWeapons() {
   for (let i = 0; i < weaponModules.length; i++) {
     const mod = weaponModules[i], { id, target } = mod.userData;
+    if (mod.userData.stowed) continue; // 무장고에서 뺀 부포
     const aim = target?.alive ? getEnemyAimPos(target, _tmpTgtPos) : null;
     const flame = id === 'flamer', grenade = id === 'agl';
     const count = flame ? 22 : grenade ? 3 : 6, gap = flame ? 56 : grenade ? 220 : 85;

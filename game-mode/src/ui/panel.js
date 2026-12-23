@@ -107,6 +107,11 @@ function setTarget(key, mode) {
     }
   }
 }
+/** 저장해 둔 교전 규칙을 다시 저장하지 않고 옮긴다. */
+export function applyTargetModes(modes) {
+  for (const key of targetKeys) if (ROE_CYCLE.includes(modes[key])) setTarget(key, modes[key]);
+  refreshRoeButtons();
+}
 export function setTargetMode(mode) {
   for (const key of targetKeys) setTarget(key, mode);
   saveTargetModes();
@@ -117,6 +122,7 @@ export function cycleTargetMode(key, step = 1) {
   saveTargetModes();
 }
 function saveTargetModes() {
+  late.roeChanged?.(weaponTargetModes);
   try { localStorage.setItem(targetStorage, JSON.stringify(weaponTargetModes)); } catch { /* 이번 전투에서만 고른다 */ }
   refreshRoeButtons();
 }
