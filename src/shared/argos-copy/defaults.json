@@ -3362,7 +3362,7 @@
    },
    "de": {
     "channel": "CHN · Verbündete Beobachter",
-    "text": "Ignoriert jedes Sperrfeuer. Das Ziel behandelt unsere Kräfte nur als Hindernisse."
+    "text": "Ignoriert jedes Unterdrückungsfeuer. Das Ziel behandelt unsere Kräfte nur als Hindernisse."
    }
   }
  },
@@ -3875,7 +3875,7 @@
    },
    "de": {
     "channel": "GER · Einsatzkontingent der Bundeswehr",
-    "text": "Leopard 2 ohne Signal. Unter den Ketten einfach plattgewalzt."
+    "text": "Leopard, Wagen 2, ohne Signal. Unter den Ketten einfach plattgewalzt."
    }
   }
  },
@@ -4136,7 +4136,7 @@
     "text": "KF-21 편대 강하 개시. 지상 아군 전부 500미터 후퇴."
    },
    "en": {
-    "channel": "KOR Air Force · Master Control and Reporting Center",
+    "channel": "ROK Air Force · Master Control and Reporting Center",
     "text": "KF-21 flight beginning its dive. All friendly ground units fall back 500 meters."
    },
    "ja": {
@@ -4144,7 +4144,7 @@
     "text": "KF-21編隊、降下開始。地上の味方は全員500メートル後退。"
    },
    "de": {
-    "channel": "KOR Luftwaffe · Zentrale Luftverteidigungsleitstelle",
+    "channel": "Südkoreanische Luftwaffe · Zentrale Luftverteidigungsleitstelle",
     "text": "KF-21-Rotte beginnt den Sturzflug. Alle eigenen Bodentruppen 500 Meter zurück."
    }
   }
@@ -4352,7 +4352,7 @@
     "text": "맞았다. 긴급탈… 아니, 피난민이 보인다. 탈출 불가."
    },
    "en": {
-    "channel": "KOR Air Force · Master Control and Reporting Center",
+    "channel": "ROK Air Force · Master Control and Reporting Center",
     "text": "We're hit. Ejec— no, I see refugees. Can't bail out."
    },
    "ja": {
@@ -4360,7 +4360,7 @@
     "text": "被弾した。緊急脱し… いや、避難民が見える。脱出不可。"
    },
    "de": {
-    "channel": "KOR Luftwaffe · Zentrale Luftverteidigungsleitstelle",
+    "channel": "Südkoreanische Luftwaffe · Zentrale Luftverteidigungsleitstelle",
     "text": "Getroffen. Notausst… nein, da sind Flüchtlinge. Ausstieg unmöglich."
    }
   }
@@ -4820,7 +4820,7 @@
    },
    "de": {
     "channel": "USA · Panzerkompanie",
-    "text": "Sechs Uranmunition reingejagt, nicht mal der Lack ab. Zentrale, soll das ein Witz sein?"
+    "text": "Sechs Urangeschosse reingejagt, nicht mal der Lack ab. Zentrale, soll das ein Witz sein?"
    }
   }
  },
@@ -5514,7 +5514,7 @@
    },
    "en": {
     "channel": "CHN · Allied observers",
-    "text": "All road blocks neutralized. Physical sealing doesn't even buy time."
+    "text": "All road blocks neutralized. Physical blockades don't even buy time."
    },
    "ja": {
     "channel": "中国・連合観測班",
@@ -5622,7 +5622,7 @@
    },
    "en": {
     "channel": "GER · Tactical command post",
-    "text": "Penetrated every urban obstacle. Blocking its route is impossible."
+    "text": "Smashed through every urban obstacle. Blocking its route is impossible."
    },
    "ja": {
     "channel": "ドイツ・戦術指揮所",

@@ -66,7 +66,9 @@ test('화면 코드가 부르는 문구는 세 언어에 모두 있다', () => {
 test('규칙 자료는 사용자 원문의 장소·시간·차례와 같다', () => {
   assert.deepEqual(rules.places.map(({ id, tier, coords }) => ({ id, tier, coords })), log.nodes.map(({ id, tier, coords }) => ({ id, tier, coords })));
   assert.deepEqual(Object.keys(ko.places), log.nodes.map(node => node.id));
-  assert.deepEqual(Object.keys(ko.memories), log.randomCachePool.map(node => node.id));
+  // 처음 다섯은 작전 로그 원문, 그 뒤는 더한 원문(argos-memories-11.txt)이다. 차례는 규칙의 차례와 같다.
+  assert.deepEqual(Object.keys(ko.memories), rules.memories.map(node => node.id));
+  assert.deepEqual(Object.keys(ko.memories).slice(0, log.randomCachePool.length), log.randomCachePool.map(node => node.id));
   assert.deepEqual(rules.empty.districts, log.emptyDistrictFallback.unmappedDistricts);
   for (const item of rules.news.filter(({ id }) => ko.radio[id])) {
     const source = radio.timedGlobalNews.find(({ id }) => id === item.id);

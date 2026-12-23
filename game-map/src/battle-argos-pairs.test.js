@@ -112,6 +112,9 @@ test('신림동 최종 기록과 무전이 함께 열린다', () => {
 test('이동 중에 떠오른 캐시 기록과 사이버사령부 무전이 함께 열린다', () => {
   const storage = store();
   for (const fresh of [true, false]) {
+    // 연 기억 기록만 비워, 두 번째에도 같은 캐시를 다시 연다.
+    const saved = JSON.parse(storage.getItem('lq:argos') ?? 'null');
+    if (saved) storage.setItem('lq:argos', JSON.stringify({ ...saved, recalled: [] }));
     const f = battle(storage, fresh);
     // 무작위 값 0이면 기억은 차례대로 나오고 넷째가 vygotsky 캐시다.
     for (let i = 1; i <= 4; i++) {

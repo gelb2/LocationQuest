@@ -15,6 +15,7 @@ const reconTargets = rules.places.filter(node => node.tier === 'PASS_THROUGH').m
   return { node, distance: (east - sillimEast) ** 2 + (north - sillimNorth) ** 2 };
 }).sort((a, b) => b.distance - a.distance).map(({ node }) => node);
 const districts = new Set(rules.empty.districts);
+const memoryIds = new Set(rules.memories.map(item => item.id));
 const { news, stages } = rules;
 const linked = new Map(rules.linked.map(item => [item.id, item]));
 const [stage1, stage2, stage3] = stages.map(item => item.id);
@@ -78,6 +79,8 @@ export function readArgos(storage, reset) {
   const awaitingEuljiro = data.awaitingEuljiro ?? (loops >= 1 && scanned.has(sillim));
   return {
     visited: valid(data.visited, places), scanned, empty: valid(data.empty, districts),
+    // 이번 바퀴에 말풍선으로 연 이동 중의 기억. 연 차례대로 남고, 이 칸이 없던 때의 기록은 빈 것으로 읽는다.
+    recalled: [...valid(data.recalled, memoryIds)],
     chapters, heard, loops, said,
     // 한 작전의 누적. 이 칸이 없던 때의 기록은 0 에서 센다.
     driven: Number.isFinite(data.driven) && data.driven >= 0 ? data.driven : 0,
@@ -105,7 +108,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   // 말풍선과 함께 나갈 방송의 상황. 말풍선이 열리기를 기다리는 동안 같은 상황을 다시 올리지 않는다.
   const tied = [];
   let now = 0, newsStart = 0, nextNews = 0, lastGlobal = -Infinity, lastCombat = -Infinity, lastOrdinary = -Infinity, engaged = false;
-  let activeLog, activeRadio, interrupt, pendingReboot = false, lastSillim = -1, distance = 0, lastMemory = -1;
+  let activeLog, activeRadio, interrupt, pendingReboot = false, lastSillim = -1, distance = 0, lastMemory;
   let boot, bootAt = Infinity, silenced = false;
   let insideRecon = false, reconQueued = false;
   let euljiroLog, euljiroRound = -1, waitingRoutes = [];
@@ -126,6 +129,16 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     for (const stage of milestones) if (reached(stage)) state.heard.add(stage.id);
   }
   settle();
+  lastMemory = state.recalled.at(-1);
+  /** 아직 열지 않은 기억에서 하나를 고른다. 모두 열었으면 처음부터 돌고, 바로 앞의 것은 잇따라 내지 않는다. */
+  function nextMemory() {
+    const pool = rules.memories;
+    if (state.recalled.length >= pool.length) state.recalled.length = 0;
+    let left = 0;
+    for (let i = 0; i < pool.length; i++) if (!state.recalled.includes(pool[i].id) && pool[i].id !== lastMemory) left++;
+    let turn = Math.floor(random() * left);
+    for (let i = 0; i < pool.length; i++) if (!state.recalled.includes(pool[i].id) && pool[i].id !== lastMemory && !turn--) return pool[i];
+  }
   const canFinish = () => state.scanned.has(euljiro) && state.scanned.has(hongdae);
 
   function addChapter(number, announce = true) {
@@ -351,10 +364,10 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     distance += metres;
     if (distance < rules.randomPoolIntervalM) return;
     distance %= rules.randomPoolIntervalM;
-    const pool = rules.memories, count = pool.length;
-    lastMemory = (lastMemory + 1 + Math.floor(random() * (lastMemory < 0 ? count : count - 1))) % count;
     // 말풍선이 밀려 있으면 새 기억을 쌓지 않는다. 지나간 자리의 기억이 한참 뒤에 나오지 않게 한다.
-    if (!memories.length) memories.push(pool[lastMemory]);
+    if (memories.length) return;
+    const memory = nextMemory();
+    if (memory) memories.push(memory);
   }
   function combatEvent(trigger, land) {
     const event = combat.get(trigger);
@@ -408,7 +421,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   function takeLog() {
     if (boot && now >= bootAt) { logs.unshift(aside(boot)); boot = undefined; }
     if (logs.length) return logs.shift();
-    if (memories.length && !talk.busy) { const memory = memories.shift(); block(argosCopy().memories[memory.id], memory); return logs.shift(); }
+    if (memories.length && !talk.busy) { const memory = memories.shift(); state.recalled.push(lastMemory = memory.id); persist(); block(argosCopy().memories[memory.id], memory); return logs.shift(); }
     if (hostileBatch && now >= hostileBatch.until) flushHostiles();
     if (hostileLogs.length) return hostileLogs.shift();
     if (!fieldLines.size) return;
