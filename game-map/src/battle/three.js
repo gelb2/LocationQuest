@@ -1,6 +1,7 @@
 // game-mode/src 의 모듈이 쓰는 THREE(game-mode/src/compat/three.js 자리). 지도의 빛과 색 관리를 그대로 쓰고, 원본이 적은 색 값의 뜻만 지킨다.
 // 원본 시안(r128)은 16진수 색을 변환 없이 선형 값으로 썼다. 지도는 색 관리가 켜져 있으므로 이 클래스의 색만 선형 값으로 읽는다.
 import * as T from 'three';
+import { forgetLight, frameLight } from '../world-real/frame-values.js';
 export * from 'three';
 
 // 점광의 세기와 거리 감쇠는 원본(r128)의 식을 쓴다. 지도에는 점광이 없어 전투의 포구 화염과 관측창 불빛만 이 식을 쓴다. 지도의 셰이더를 엮기 전에 실행된다.
@@ -19,7 +20,8 @@ export class Color extends T.Color {
 }
 
 export class PointLight extends T.PointLight {
-  constructor(color, intensity = 1, distance = 0, decay = 1) { super(new Color(color), intensity, distance, decay); }
+  constructor(color, intensity = 1, distance = 0, decay = 1) { super(new Color(color), intensity, distance, decay); frameLight(this); }
+  dispose() { forgetLight(this); super.dispose(); }
 }
 
 /** 환경 맵을 비추는 재질. 지도의 빛이 바뀌면 index.js 가 방향과 세기를 바꾼다. 원본처럼 재질마다 envMapIntensity 가 쓰이도록 재질에 직접 건다. */
