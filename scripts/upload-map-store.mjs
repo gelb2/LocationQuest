@@ -70,7 +70,7 @@ async function put(key, path) {
     if (attempts) await new Promise(resolve => setTimeout(resolve, pause * 2 ** (attempts - 1)))
     attempts++
     const failure = await putOnce(key, path)
-    if (!failure) return ''
+    if (!failure) return undefined
     // The timestamp of a Wrangler log can include a 4xx or 5xx number.
     error = stripVTControlCharacters(failure).split(/\r?\n/u).filter(line => !/logs were written to/iu.test(line)).join('\n').trim() || 'Wrangler 실패'
     if (refused(error)) break
@@ -80,7 +80,8 @@ async function put(key, path) {
     } else if (/not logged in/iu.test(error) || !retryable(error)) break
   }
   const line = loginUnavailable(error) ? 'Wrangler가 로그인 정보를 읽지 못했습니다.' : error.split('\n')[0].slice(0, 200)
-  return attempts > 1 ? line + ' (' + attempts + '번 시도)' : line
+  // Only a server error that outlasted all four tries is worth a later round.
+  return { line: attempts > 1 ? line + ' (' + attempts + '번 시도)' : line, later: attempts === 4 && retryable(error) }
 }
 
 function putOnce(key, path) {
@@ -125,23 +126,29 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     console.error(failed.slice(0, 10).join('\n'))
     process.exit(1)
   }
+  /** Sends the files and reads each back. What a longer server error stopped goes once more after half a minute (2026-12-23: one 502 of 16,148 stopped a release). */
+  async function send(list, keyOf, readFirst) {
+    const again = []
+    const once = last => async file => {
+      const key = keyOf(file)
+      if (readFirst && await present(key, file.bytes)) { kept++; return }
+      const error = dry ? undefined : await put(key, file.path)
+      if (!last && error?.later) again.push(file)
+      else if (error) failed.push(key + ': ' + error.line)
+      else if (!dry && !await present(key, file.bytes)) failed.push(key + ': 올린 뒤 공개 주소에서 같은 크기로 읽히지 않습니다')
+      else sent++
+    }
+    await each(list, once(false))
+    if (!again.length || failed.length) { for (const file of again) failed.push(keyOf(file) + ': 서버 오류'); return }
+    console.log(`서버 오류로 남은 파일 ${again.length}개를 다시 올립니다.`)
+    await new Promise(resolve => setTimeout(resolve, pause * 30))
+    await each(again, once(true))
+  }
   // 1. Every hashed file, each read back from the public address by size: one already there is read back by that same request.
-  await each(named, async file => {
-    if (await present(file.key, file.bytes)) { kept++; return }
-    const error = dry ? '' : await put(file.key, file.path)
-    if (error) failed.push(file.key + ': ' + error)
-    else if (!dry && !await present(file.key, file.bytes)) failed.push(file.key + ': 올린 뒤 공개 주소에서 같은 크기로 읽히지 않습니다')
-    else sent++
-  })
+  await send(named, file => file.key, true)
   if (failed.length || sent + kept !== named.length) stop('목록·매니페스트는 올리지 않았습니다. 지금 쓰는 지도 판본은 그대로입니다.')
   // 2. The lists and manifests, under their edition, each read back.
-  await each(lists, async file => {
-    const key = `editions/${edition}/${file.key}`
-    const error = dry ? '' : await put(key, file.path)
-    if (error) failed.push(key + ': ' + error)
-    else if (!dry && !await present(key, file.bytes)) failed.push(key + ': 올린 뒤 공개 주소에서 같은 크기로 읽히지 않습니다')
-    else sent++
-  })
+  await send(lists, file => `editions/${edition}/${file.key}`, false)
   if (failed.length || sent + kept !== files.length) stop(`판본 ${edition}은 쓰지 않습니다. 지금 쓰는 지도 판본은 그대로입니다.`)
   console.log(`지도 저장소 ${store.bucket}: 파일 ${files.length}개 중 올림 ${sent}, 이미 있음 ${kept}, 실패 0, 판본 ${edition}(목록·매니페스트 ${lists.length}개)${dry ? ' (시험 실행, 올리지 않음)' : ''}`)
   console.log(`LQ_MAP_EDITION=${edition}`)
