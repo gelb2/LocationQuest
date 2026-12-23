@@ -101,6 +101,8 @@ function Editor({ row, onDone, onClose }: { row: ListedItem | null; onDone: (mes
   const at = situationOf(draft.situation)
   const washington = draft.situation === 'NEWS_INTRO_WASHINGTON' && (row?.isDefault ?? false)
   const set = (patch: Partial<Draft>) => setDraft(value => ({ ...value, ...patch }))
+  // 초를 정하는 것은 저장소의 뉴스 셋과 시각을 정해 더하는 뉴스뿐이다.
+  const timedAt = draft.situation === 'atSec' || (at?.mode === 'timed' && (row?.isDefault ?? false))
   const setSaid = (lang: Lang, name: 'channel' | 'text' | 'glitch', value: string) =>
     setDraft(current => ({ ...current, text: { ...current.text, [lang]: { ...current.text[lang], [name]: value } } }))
 
@@ -120,7 +122,7 @@ function Editor({ row, onDone, onClose }: { row: ListedItem | null; onDone: (mes
     event.preventDefault()
     const by = (name: 'channel' | 'text' | 'glitch') => Object.fromEntries(languages.map(lang => [lang, draft.text[lang][name]]))
     const item = {
-      genre: draft.genre, situation: draft.situation, ...draft.numbers, atSec: at?.mode === 'timed' ? draft.numbers.atSec : null,
+      genre: draft.genre, situation: draft.situation, ...draft.numbers, atSec: timedAt ? draft.numbers.atSec : null,
       channel: by('channel'), text: by('text'), ...(washington ? { glitch: by('glitch') } : {}),
       once: draft.once, enabled: draft.enabled, source: draft.source,
     }
@@ -130,7 +132,7 @@ function Editor({ row, onDone, onClose }: { row: ListedItem | null; onDone: (mes
   const placeholder: Record<NumberField, string> = {
     atSec: '', seconds: '글자 수에 맞춤', weight: '1', priority: String(at?.priority ?? 4), gap: String(at?.gap ?? 22),
   }
-  const numbers = (Object.keys(numberFields) as NumberField[]).filter(name => name !== 'atSec' || at?.mode === 'timed')
+  const numbers = (Object.keys(numberFields) as NumberField[]).filter(name => name !== 'atSec' || timedAt)
 
   return <form className="argos-editor" onSubmit={save}>
     <div className="argos-fields">
