@@ -43,15 +43,16 @@ body[data-explore] .trail-panel {
 #map-sound :focus-visible { outline:2px solid #fac84d; outline-offset:2px }
 #course-now { position:absolute; z-index:3; top:calc(max(12px,var(--safe-top)) + 46px); left:max(14px,var(--safe-left)); max-width:calc(100% - 28px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#fac84d; padding:10px 6px; min-height:44px; text-shadow:0 1px 5px #010101 }
 body[data-battle] #course-now, body[data-boot] :is(#course-now,.place-close) { display:none }
-body[data-explore]:not([data-battle]) #timeline { left:max(62px,calc(var(--safe-left) + 58px)); right:340px; margin:0; bottom:max(10px,var(--safe-bottom)); }
+body[data-explore]:not([data-battle]) #timeline { left:calc(50% - var(--dial) / 2); right:auto; bottom:max(10px,var(--safe-bottom)) }
 body[data-explore]:not([data-battle]) .stage > .music-key { bottom:max(10px,var(--safe-bottom)); left:max(10px,var(--safe-left)) }
 body[data-explore]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player) { transition:opacity .25s ease }
 body[data-explore-idle]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player):not(:focus-within) { opacity:0 }
 @container (width < 1000px) {
-  body[data-explore]:not([data-battle]) #timeline { right:max(10px,var(--safe-right)); bottom:calc(max(10px,var(--safe-bottom)) + 50px) }
+  body[data-explore]:not([data-battle]) #timeline { left:auto; right:max(10px,var(--safe-right)); bottom:calc(max(10px,var(--safe-bottom)) + 52px) }
   body[data-explore]:not([data-battle]) .stage > .music-key { bottom:calc(max(10px,var(--safe-bottom)) + 50px) }
 }
 @container (width <= 850px) or (height < 500px) {
+  body[data-explore]:not([data-battle]):has(.trail-panel:not([hidden])) #timeline { visibility:hidden }
   body[data-explore] .trail-panel { inset:auto 0 calc(max(10px,var(--safe-bottom)) + 106px); width:auto; max-height:min(52cqh,480px); padding-bottom:var(--safe-bottom); border-top:1px solid #fff3 }
 }
 @media (prefers-reduced-motion:reduce) { body[data-explore]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player) { transition:none } }

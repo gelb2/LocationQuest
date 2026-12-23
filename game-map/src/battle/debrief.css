@@ -32,9 +32,13 @@
 #battle-debrief button:is(:hover, :focus-visible) { color: var(--battle-orange, #ffa75f); }
 #battle-debrief button:focus-visible { outline: 2px solid #ffc084; outline-offset: 1px; }
 
-/* 도착 판은 전투가 이어지므로 가운데의 전차를 덜 가리게 둔다. 태블릿은 상태 글 위, 데스크톱은 왼쪽이다. */
+/* 도착 판은 전투가 이어지므로 가운데의 전차를 덜 가리게 둔다. 태블릿은 상태 글 위, 데스크톱은 건카메라와 타격 단추의 왼쪽이다. */
 body[data-battle][data-device=tablet] #battle-debrief:not([data-modal]) { top: auto; bottom: calc(var(--battle-bottom) + 60px); }
-body[data-battle]:not([data-device=phone], [data-device=tablet]) #battle-debrief:not([data-modal]) { right: auto; left: max(24px, var(--safe-left)); }
+body[data-battle]:not([data-device=phone], [data-device=tablet]) #battle-debrief:not([data-modal]) { left: auto; right: calc(var(--battle-right) + 168px + 16px); }
+/* 낮은 데스크톱 창에서는 긴 무전 아래로 내려 상태 글 위에 둔다. */
+@container (height < 800px) {
+  body[data-battle]:not([data-device=phone], [data-device=tablet]) #battle-debrief:not([data-modal]) { top: auto; bottom: 88px; }
+}
 /* 휴대폰 가로의 도착 판은 조이스틱·왼쪽 단추와 발사 단추 사이에 선다. 전투를 가리는 글(무전·로그·말풍선·상태)은 판 아래에 둔다. */
 body[data-battle][data-device=phone] #battle-debrief {
   width: auto; max-height: calc(100cqh - 8px); padding: 8px; font-size: 12px; line-height: 1.25;
@@ -58,8 +62,8 @@ body[data-battle][data-device=phone] #battle-debrief :is(button, .debrief-breach
 body[data-battle][data-device=phone] #battle-hud:has(#battle-debrief[open]:not([data-modal])) :is(#battle-ticker, #battle-log, .field-status),
 body[data-battle][data-device=phone] #battle-hud:has(#battle-debrief[open]:not([data-modal])) :is(#argos-talk, #argos-signal) { visibility: hidden; }
 /* 전투를 멈춘 판 뒤의 전략 타격 단추는 누를 수 없다. 휴대폰 가로의 도착 판은 단추 자리까지 쓴다. */
-body[data-battle] #battle-hud:has(#battle-debrief[data-modal]) #battle-breach,
-body[data-battle][data-device=phone] #battle-hud:has(#battle-debrief[open]) #battle-breach { visibility: hidden; }
+body[data-battle] #battle-hud:has(#battle-debrief[open][data-modal]) #battle-breach,
+body[data-battle][data-device=phone] #battle-hud:has(#battle-debrief[open]) #battle-breach { display: none; }
 /* 독일어는 낱말이 길어 줄이 늘어난다. */
 body[data-battle][data-device=phone] #battle-debrief:lang(de) { padding: 6px; font-size: 11px; line-height: 1.15; }
 body[data-battle][data-device=phone] #battle-debrief:lang(de) h2 { font-size: 13px; }

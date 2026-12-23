@@ -33,7 +33,7 @@ function longest(value, keep, found = []) {
   return found;
 }
 
-window.mount = async ({ safe, lang }) => {
+window.mount = async ({ safe, lang, mouse }) => {
   const [left, right, bottom] = safe;
   const root = document.documentElement;
   for (const [name, value] of Object.entries({ left, right, bottom, top: 0 })) root.style.setProperty('--safe-' + name, value + 'px');
@@ -41,8 +41,8 @@ window.mount = async ({ safe, lang }) => {
   const body = document.body;
   body.innerHTML = index.slice(index.indexOf('<body>') + 6, index.indexOf('<script'));
   body.dataset.explore = '';
-  body.dataset.input = 'touch';
-  body.dataset.device = Math.min(innerWidth, innerHeight) < 600 ? 'phone' : 'tablet';
+  body.dataset.input = mouse ? 'pointer' : 'touch';
+  body.dataset.device = mouse ? 'desktop' : Math.min(innerWidth, innerHeight) < 600 ? 'phone' : 'tablet';
   body.dataset.orient = 'landscape';
 
   // 탐색 지도에서 먼저 붙는 것들. main.js 와 같은 선택을 읽어 쓴다.
@@ -123,7 +123,8 @@ window.mount = async ({ safe, lang }) => {
     },
     async player() { $('.music-key').click(); await frame(); await frame(); },
     async list() { $('.music-title').click(); await frame(); },
-    async time() { $('#timeline .time-now').click(); await frame(); await frame(); },
+    // 데스크톱의 시계는 늘 펴 있다.
+    async time() { if (!mouse) ($('#timeline .time-key') ?? $('#timeline .time-now')).click(); await frame(); await frame(); },
     async command() { command.open(); await frame(); },
     async pause() { $('#battle-pause').click(); await frame(); },
     async records() { $('#battle-records').click(); await frame(); },
@@ -152,10 +153,12 @@ window.rects = () => {
   document.querySelectorAll('#battle-breach button').forEach((button, i) => add('breach-' + (i + 1), button));
   add('breach-gauge', $('.breach-gauge'));
   add('stick', $('#stick-base'));
+  // 스틱은 보이는 원판보다 넓은 자리에서 손가락을 받는다. 시각 막대가 이 자리에 걸친 것을 원판만 재서 놓쳤다(2026-12-24).
+  add('stickZone', $('#stick-zone'));
   for (const key of ['main', 'pod', 'target', 'command']) add('fire-' + key, $(`[data-touch=${key}]`));
   add('musicKey', $('.music-key'));
   add('mode', $('#mode-switch'));
-  if ($('#timeline')?.hasAttribute('data-open')) add('timePanel', $('#timeline')); else add('timeKey', $('#timeline'));
+  if ($('#timeline')?.hasAttribute('data-open') || document.body.dataset.device === 'desktop') add('timePanel', $('#timeline')); else add('timeKey', $('#timeline'));
   add('player', $('.music-player'));
   add('bubble', $('#argos-talk'));
   add('debrief', $('#battle-debrief'));
@@ -168,7 +171,8 @@ window.rects = () => {
   }
   // 눌러야 하는 것의 크기와 판 안의 넘침.
   const small = [], clipped = [];
-  for (const element of document.querySelectorAll('.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, .command-armory, #mode-switch, #battle-debrief button, #argos-archive header :is(button, select)')) {
+  // 44px 은 손가락의 기준이다. 데스크톱에서는 시계의 단추만 잰다.
+  for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, .command-armory, #mode-switch, #battle-debrief button, #argos-archive header :is(button, select)')) {
     if (!shown(element)) continue;
     const box = element.getBoundingClientRect();
     if (box.width < 43.5 || box.height < 43.5) small.push(`${element.className || element.id || element.dataset.touch} ${Math.round(box.width)}×${Math.round(box.height)}`);
@@ -176,6 +180,18 @@ window.rects = () => {
   const panel = $('#battle-debrief[open]');
   if (panel && panel.scrollHeight > panel.clientHeight + 1) clipped.push('결산 판 넘침 ' + (panel.scrollHeight - panel.clientHeight) + 'px');
   for (const text of panel?.querySelectorAll('button, dd, dt, li > *, h2, p') ?? []) if (text.scrollWidth > text.clientWidth + 1 && getComputedStyle(text).display !== 'inline') clipped.push('결산 글 넘침 ' + text.textContent);
+  // 보이는 단추와 다이얼은 그 자리를 눌렀을 때 맨 위에 있어야 한다. 명령·멈춤·기록은 조작판을 덮고 연다.
+  if (!shown($('#battle-command')) && !shown($('#argos-archive')) && !$('#battle-debrief[data-modal]')) {
+    for (const element of document.querySelectorAll('.music-key, .music-player button:not(.music-list button), #timeline :is(button, .time-dial, .time-line), #battle-pause, #battle-records, #battle-map > button, #fire-pad button, #stick-base')) {
+      if (!shown(element) || (element.id !== 'stick-base' && getComputedStyle(element).pointerEvents === 'none')) continue;
+      const box = element.getBoundingClientRect(), owner = element.id === 'stick-base' ? element.parentNode : element, over = new Set();
+      for (const [x, y] of [[.5, .5], [.12, .5], [.88, .5], [.5, .12], [.5, .88]]) {
+        const hit = document.elementFromPoint(box.x + box.width * x, box.y + box.height * y);
+        if (hit && !owner.contains(hit) && !(owner.matches('.time-dial') && hit.closest('.time-play'))) over.add(hit.id || hit.className || hit.tagName);
+      }
+      if (over.size) clipped.push(`${element.id || element.className || element.dataset.touch} 위를 ${[...over].join('·')} 이(가) 덮음`);
+    }
+  }
   for (const button of document.querySelectorAll('#battle-breach button')) {
     if (!shown(button)) continue;
     if (button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1) clipped.push('타격 단추 글 넘침 ' + button.textContent);
@@ -191,8 +207,8 @@ window.rects = () => {
     if (dock.querySelector('input').getBoundingClientRect().width < 36) clipped.push('재생 위치 막대 좁음');
     if (!dock.querySelector('.music-list').hidden && dock.querySelector('.music-list').clientHeight < 80) clipped.push('곡 목록 두 줄 미만');
   }
-  const line = $('#timeline[data-open] .time-line');
-  if (shown(line) && line.getBoundingClientRect().width < 72) clipped.push('시각 막대 좁음');
+  const dial = $('#timeline[data-open] .time-dial');
+  if (shown(dial) && dial.getBoundingClientRect().width < 120) clipped.push('다이얼 작음');
   for (const [name, box] of Object.entries(out)) if (box.x < -.5 || box.y < -.5 || box.r > innerWidth + .5 || box.b > innerHeight + .5) clipped.push(name + ' 화면 밖');
   return { out, small, clipped };
 };

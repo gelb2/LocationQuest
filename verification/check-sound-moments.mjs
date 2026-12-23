@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import http from 'node:http';
 import { launchBrowser } from './browser.mjs';
+import { setClock } from './set-clock.mjs';
 
 // A couple of metres off the first photo point of the riverside course: the same coordinates sent twice are held for an operator.
 const origin = 'https://preview.example', jitter = () => (Math.random() - 0.5) * 0.00004;
@@ -180,7 +181,7 @@ try {
   await settle(page, 1500);
   assert.equal(count('ambience'), 1, 'a tap starts the sound of the place');
   const first = heard.find(item => item.cue === 'ambience');
-  await page.locator('#timeline input').fill(first.time === 'night' ? '780' : '1320');
+  await setClock(page, first.time === 'night' ? 780 : 1320);
   await settle(page, 3500);
   const changed = heard.filter(item => item.cue === 'ambience');
   assert.equal(changed.length, 2, 'a new time of day changes the sound once');

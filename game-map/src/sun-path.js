@@ -39,10 +39,11 @@ export function clockFor(name, day) {
   return { day, minute: Math.round(minute) };
 }
 
-/** The clock `minutes` later. Past midnight the day after begins, and after the last day of the year its first. */
-export function clockAfter({ day, minute }, minutes) {
+/** The clock `minutes` later. Past midnight the day after begins, and after the last day of the year its first. `out` takes the answer. */
+export function clockAfter({ day, minute }, minutes, out = {}) {
   const at = minute + minutes, days = Math.floor(at / 1440);
-  return { day: ((day - 1 + days) % 365 + 365) % 365 + 1, minute: at - days * 1440 };
+  out.day = ((day - 1 + days) % 365 + 365) % 365 + 1; out.minute = at - days * 1440;
+  return out;
 }
 
 /** The part of the day as one says it: by sunrise, the two hours either side of the highest sun, and sunset. */

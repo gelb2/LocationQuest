@@ -43,7 +43,7 @@ async function liveBroadcast({ page, record, capture }, label) {
       clipped: ticker.scrollWidth > ticker.clientWidth || ticker.scrollHeight > ticker.clientHeight,
       log: info('#battle-log'), radio: info('#battle-ticker'), records: info('#battle-records'),
       map: info('#battle-map'), cam: info('#battle-cam'), music: info('.stage > .music-key'),
-      time: info('#timeline .time-now'), status: info('#battle-display .field-status'), ink: [],
+      time: info('#timeline'), status: info('#battle-display .field-status'), ink: [],
     };
     if (result.phone) result.target = info('#fire-pad [data-touch=target]');
     // 화면만 한 투명 캔버스를 겹치면 매 프레임 합치는 비용이 든다. 표적 표시는 게임 화면에 함께 그린다.
