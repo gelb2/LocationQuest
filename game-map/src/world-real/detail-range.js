@@ -30,12 +30,16 @@ function boundsOf(at, indices, box) {
   box.max.set(east, high, south);
 }
 
+const spareKeys = [];
+
 /** Cuts one merged mesh into squares that share its vertices, some thousands of triangles a step. Returns the squares. */
 export function* squareSteps(mesh) {
   const { geometry } = mesh, at = geometry.attributes.position.array, index = geometry.index?.array, squares = new Map();
   const corner = index ? i => index[i] : i => i, count = index ? index.length : at.length / 3;
   // Each triangle's square is found first and counted, so every square's corners go straight into an array of its own size.
-  const keys = new Int32Array(count / 3);
+  // 세모마다의 칸 번호는 나누는 동안만 쓴다. 외부 메모리를 새로 잡으면 수거가 앞당겨져서 돌려 쓴다. 여러 조각이 번갈아 쉬므로 빌려 가는 동안은 따로 잡는다.
+  let keys = spareKeys.pop();
+  if (!keys || keys.length < count / 3) keys = new Int32Array(Math.ceil(count / 3));
   for (let i = 0; i < count; i += 3) {
     if (i % 24000 === 23997) yield;
     const a = corner(i) * 3, b = corner(i + 1) * 3, c = corner(i + 2) * 3;
@@ -50,6 +54,7 @@ export function* squareSteps(mesh) {
     const square = squares.get(keys[i / 3]), { indices } = square;
     indices[square.filled++] = corner(i); indices[square.filled++] = corner(i + 1); indices[square.filled++] = corner(i + 2);
   }
+  spareKeys.push(keys);
   const parts = [];
   for (const { indices } of squares.values()) {
     yield;
