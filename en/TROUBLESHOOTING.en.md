@@ -2,7 +2,7 @@
 
 [안내](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · English translation · [한국어 원문](../TROUBLESHOOTING.md)
 
-Failures from the Seoul 3D map and the ARGOS battle mode, built with three.js 0.187. Each entry gives the symptom, the cause, the fix, and how to check it again. Numbers carry the device and conditions they were measured under. "WebKit with iPhone 15 settings" means Playwright WebKit on a Mac given the screen conditions of an iPhone 15, as distinct from a physical phone. A commit number followed by a branch name was not merged into develop as of 2026-12-23.
+Failures from the Seoul 3D map and the ARGOS battle mode, built with three.js 0.187. Each entry gives the symptom, the cause, the fix, and how to check it again. Numbers carry the device and conditions they were measured under. "WebKit with iPhone 15 settings" means Playwright WebKit on a Mac given the screen conditions of an iPhone 15, as distinct from a physical phone. A commit number followed by a branch name was not merged into develop as of 2026-12-24.
 
 Commands run from the repository root. `node --test <file>` runs as written; addresses and arguments for browser checks are in the header comment of each script.
 
@@ -14,22 +14,22 @@ Commands run from the repository root. `node --test <file>` runs as written; add
 | Memory grows the longer you drive | [Safari memory spikes on long drives](#safari-memory-spikes-on-long-drives) · [Every collapsing building allocates tens of megabytes](#every-collapsing-building-allocates-tens-of-megabytes) · [Assembling one map tile takes 1.1GB of temporary memory](#assembling-one-map-tile-takes-11gb-of-temporary-memory) |
 | GPU memory is large and does not shrink | [Large scenes raise GPU memory in steps that never come down](#large-scenes-raise-gpu-memory-in-steps-that-never-come-down) · [Phone texture memory: formats and sizes](#phone-texture-memory-formats-and-sizes) · [Deleting GPU buffers does not give memory back](#deleting-gpu-buffers-does-not-give-memory-back) · [Overlay canvases and blank images hold memory](#overlay-canvases-and-blank-images-hold-memory) |
 | Geometry data is large | [Flat ground is drawn 64 times finer than needed](#flat-ground-is-drawn-64-times-finer-than-needed) · [Geometry data holds the same values several times](#geometry-data-holds-the-same-values-several-times) · [Ground debris batches reserve 72 times the space](#ground-debris-batches-reserve-72-times-the-space) |
-| It slows down over time | [A hot phone drops from 59 frames per second to the twenties](#a-hot-phone-drops-from-59-frames-per-second-to-the-twenties) · [A Galaxy stays at 24fps even at half resolution](#a-galaxy-stays-at-24fps-even-at-half-resolution) · [On a slow device the resolution drops once and stops](#on-a-slow-device-the-resolution-drops-once-and-stops) · [A phone opening for the first time lowers resolution too slowly](#a-phone-opening-for-the-first-time-lowers-resolution-too-slowly) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) · [iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds (in progress)](#iphone-battle-falls-from-58-to-35-frames-per-second-after-30-to-40-seconds-in-progress) · [Resolution changes during play and the iPhone picture is blurry](#resolution-changes-during-play-and-the-iphone-picture-is-blurry) |
-| It is always slow | [City hanok drawn as one mesh, including off screen](#city-hanok-drawn-as-one-mesh-including-off-screen) · [Frames are dropped on 4K screens](#frames-are-dropped-on-4k-screens) · [Reverted: batching unit shadows into one draw call](#reverted-batching-unit-shadows-into-one-draw-call) |
+| It slows down over time | [A hot phone drops from 59 frames per second to the twenties](#a-hot-phone-drops-from-59-frames-per-second-to-the-twenties) · [A Galaxy stays at 24fps even at half resolution](#a-galaxy-stays-at-24fps-even-at-half-resolution) · [On a slow device the resolution drops once and stops](#on-a-slow-device-the-resolution-drops-once-and-stops) · [A phone opening for the first time lowers resolution too slowly](#a-phone-opening-for-the-first-time-lowers-resolution-too-slowly) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) · [iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds](#iphone-battle-falls-from-58-to-35-frames-per-second-after-30-to-40-seconds) · [Resolution changes during play and the iPhone picture is blurry](#resolution-changes-during-play-and-the-iphone-picture-is-blurry) · [A hot iPhone takes 34ms a frame even without post-processing and shadows](#a-hot-iphone-takes-34ms-a-frame-even-without-post-processing-and-shadows) · [Phones slow down 20 seconds into battle as fallen trees pile up](#phones-slow-down-20-seconds-into-battle-as-fallen-trees-pile-up) |
+| It is always slow | [City hanok drawn as one mesh, including off screen](#city-hanok-drawn-as-one-mesh-including-off-screen) · [Frames are dropped on 4K screens](#frames-are-dropped-on-4k-screens) · [Reverted: batching unit shadows into one draw call](#reverted-batching-unit-shadows-into-one-draw-call) · [The city is drawn a second time every frame though the river is barely visible](#the-city-is-drawn-a-second-time-every-frame-though-the-river-is-barely-visible) · [Meshes with zero triangles still upload material and light values](#meshes-with-zero-triangles-still-upload-material-and-light-values) |
 | It stalls once, the first time | [New shaders compiled during battle cause stutters](#new-shaders-compiled-during-battle-cause-stutters) · [The first collapse stalls](#the-first-collapse-stalls) · [A speech bubble opening stalls 9 to 24ms](#a-speech-bubble-opening-stalls-9-to-24ms) |
 | It stalls when switching screens | [A stall when switching from exploration to battle](#a-stall-when-switching-from-exploration-to-battle) · [Returning from battle to exploration stalls 0.4 seconds](#returning-from-battle-to-exploration-stalls-04-seconds) |
 | It stutters while driving | [Stutter when new tiles arrive while driving](#stutter-when-new-tiles-arrive-while-driving) · [Remaining stutter](#remaining-stutter) |
 | The battle screen closes at once | [A battle opened by address closes immediately](#a-battle-opened-by-address-closes-immediately) |
 | Loading is slow or fails | [50 times slower on the test address only](#50-times-slower-on-the-test-address-only) · [One dropped file fails the whole first screen](#one-dropped-file-fails-the-whole-first-screen) · [Loading takes 87 seconds and looks frozen](#loading-takes-87-seconds-and-looks-frozen) · [Battle loading takes 105 seconds on a Galaxy](#battle-loading-takes-105-seconds-on-a-galaxy) · [Uploading a 2048 plan at once makes a 57ms frame](#uploading-a-2048-plan-at-once-makes-a-57ms-frame) |
 | "Cannot open the map" appears | [The "cannot open the map" message is the same for every cause](#the-cannot-open-the-map-message-is-the-same-for-every-cause) |
-| Colors, patterns or water look wrong | [Walls of standing buildings vanish, leaving floor slabs](#walls-of-standing-buildings-vanish-leaving-floor-slabs) · [Broken wall pieces come out white](#broken-wall-pieces-come-out-white) · [Roof colors change and collapse stutters](#roof-colors-change-and-collapse-stutters) · [Lane markings without pavement](#lane-markings-without-pavement) · [Waves and glitter vanish on the Han River at dusk](#waves-and-glitter-vanish-on-the-han-river-at-dusk) · [A grid pattern on nearby river water](#a-grid-pattern-on-nearby-river-water) · [The whole river turns flat while driving](#the-whole-river-turns-flat-while-driving) · [A grey block pokes through the roof of a collapsing building](#a-grey-block-pokes-through-the-roof-of-a-collapsing-building) · [News and military tickers lose their paired speech bubbles](#news-and-military-tickers-lose-their-paired-speech-bubbles) · [King Sejong's statue turns into a plain white building when debris hits it](#king-sejongs-statue-turns-into-a-plain-white-building-when-debris-hits-it) |
+| Colors, patterns or water look wrong | [Walls of standing buildings vanish, leaving floor slabs](#walls-of-standing-buildings-vanish-leaving-floor-slabs) · [Broken wall pieces come out white](#broken-wall-pieces-come-out-white) · [Roof colors change and collapse stutters](#roof-colors-change-and-collapse-stutters) · [Lane markings without pavement](#lane-markings-without-pavement) · [Waves and glitter vanish on the Han River at dusk](#waves-and-glitter-vanish-on-the-han-river-at-dusk) · [A grid pattern on nearby river water](#a-grid-pattern-on-nearby-river-water) · [The whole river turns flat while driving](#the-whole-river-turns-flat-while-driving) · [A grey block pokes through the roof of a collapsing building](#a-grey-block-pokes-through-the-roof-of-a-collapsing-building) · [News and military tickers lose their paired speech bubbles](#news-and-military-tickers-lose-their-paired-speech-bubbles) · [King Sejong's statue turns into a plain white building when debris hits it](#king-sejongs-statue-turns-into-a-plain-white-building-when-debris-hits-it) · [Turning off MSAA on phones blackens leaves in Safari and erases what is behind](#turning-off-msaa-on-phones-blackens-leaves-in-safari-and-erases-what-is-behind) · [Gwanghwamun disappears beyond 376m](#gwanghwamun-disappears-beyond-376m) · [Sungnyemun loses its stonework pattern and lower eaves when collapsing](#sungnyemun-loses-its-stonework-pattern-and-lower-eaves-when-collapsing) · [Tank turrets vanish after moving rigid bodies into a batch](#tank-turrets-vanish-after-moving-rigid-bodies-into-a-batch) |
 | The autopilot shuttles or detours | [The tank shuttles for over 100 seconds before a destroyed bridge](#the-tank-shuttles-for-over-100-seconds-before-a-destroyed-bridge) · [Stuck on a ramp or in the gap of a split bridge](#stuck-on-a-ramp-or-in-the-gap-of-a-split-bridge) · [A collapsed neighbor bridge also closes the riverside road](#a-collapsed-neighbor-bridge-also-closes-the-riverside-road) · [The autopilot is stopped by bridge pillars](#the-autopilot-is-stopped-by-bridge-pillars) |
 | Blocked or falling at bridges, tunnels or ground | [The tank falls off a bridge and Mapo bridge is disconnected](#the-tank-falls-off-a-bridge-and-mapo-bridge-is-disconnected) · [Low decks block the way under or over a bridge](#low-decks-block-the-way-under-or-over-a-bridge) · [Walls, cliffs and broken approaches after raising bridges](#walls-cliffs-and-broken-approaches-after-raising-bridges) · [A tunnel mouth is blocked by raised ground](#a-tunnel-mouth-is-blocked-by-raised-ground) |
-| Controls do not respond | [Pressing W does not move the tank](#pressing-w-does-not-move-the-tank) · [Auto fire is slower than holding space, and holding stacks salvos without reload](#auto-fire-is-slower-than-holding-space-and-holding-stacks-salvos-without-reload) |
+| Controls do not respond | [Pressing W does not move the tank](#pressing-w-does-not-move-the-tank) · [Auto fire is slower than holding space, and holding stacks salvos without reload](#auto-fire-is-slower-than-holding-space-and-holding-stacks-salvos-without-reload) · [A home screen app returns without the tank after being sent to the background](#a-home-screen-app-returns-without-the-tank-after-being-sent-to-the-background) · [The music player covers the phone joystick](#the-music-player-covers-the-phone-joystick) |
 | The picture is blurry | [Resolution changes during play and the iPhone picture is blurry](#resolution-changes-during-play-and-the-iphone-picture-is-blurry) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) |
 | Sounds are too quiet | [Main gun fire and impact sound quieter than other weapons](#main-gun-fire-and-impact-sound-quieter-than-other-weapons) |
-| Measurements are not believable | [A leftover test tab closes the next map](#a-leftover-test-tab-closes-the-next-map) · [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) · [Comparing two builds at different temperatures and resolution ratios](#comparing-two-builds-at-different-temperatures-and-resolution-ratios) · [Waiting for a Galaxy to cool never ends](#waiting-for-a-galaxy-to-cool-never-ends) · [The entry check fails after going landscape only](#the-entry-check-fails-after-going-landscape-only) · [One test uses up the Mac's memory](#one-test-uses-up-the-macs-memory) · [Reporting a reduction from one count taken at different moments](#reporting-a-reduction-from-one-count-taken-at-different-moments) · [A measuring tool leaves device screens blurry](#a-measuring-tool-leaves-device-screens-blurry) · [Rendering stopped, yet it looks like 16.7ms](#rendering-stopped-yet-it-looks-like-167ms) · [A frozen scene got faster but the moving battle did not](#a-frozen-scene-got-faster-but-the-moving-battle-did-not) |
-| Deployment stops or does not take effect | [A failed login read stops the deployment](#a-failed-login-read-stops-the-deployment) · [Deployment cleanup deletes a test build's map data](#deployment-cleanup-deletes-a-test-builds-map-data) · [One file returning 502 stops the whole deployment](#one-file-returning-502-stops-the-whole-deployment) · [Exit code 0 but nothing deployed](#exit-code-0-but-nothing-deployed) |
+| Measurements are not believable | [A leftover test tab closes the next map](#a-leftover-test-tab-closes-the-next-map) · [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) · [Comparing two builds at different temperatures and resolution ratios](#comparing-two-builds-at-different-temperatures-and-resolution-ratios) · [Waiting for a Galaxy to cool never ends](#waiting-for-a-galaxy-to-cool-never-ends) · [The entry check fails after going landscape only](#the-entry-check-fails-after-going-landscape-only) · [One test uses up the Mac's memory](#one-test-uses-up-the-macs-memory) · [Reporting a reduction from one count taken at different moments](#reporting-a-reduction-from-one-count-taken-at-different-moments) · [A measuring tool leaves device screens blurry](#a-measuring-tool-leaves-device-screens-blurry) · [Rendering stopped, yet it looks like 16.7ms](#rendering-stopped-yet-it-looks-like-167ms) · [A frozen scene got faster but the moving battle did not](#a-frozen-scene-got-faster-but-the-moving-battle-did-not) · [Opening an old comparison picture and concluding nothing was fixed](#opening-an-old-comparison-picture-and-concluding-nothing-was-fixed) · [Dropping a group for seconds at a time drowns in chip throttling](#dropping-a-group-for-seconds-at-a-time-drowns-in-chip-throttling) · [Profile share and command count fell but frames per second did not](#profile-share-and-command-count-fell-but-frames-per-second-did-not) |
+| Deployment stops or does not take effect | [A failed login read stops the deployment](#a-failed-login-read-stops-the-deployment) · [Deployment cleanup deletes a test build's map data](#deployment-cleanup-deletes-a-test-builds-map-data) · [One file returning 502 stops the whole deployment](#one-file-returning-502-stops-the-whole-deployment) · [Exit code 0 but nothing deployed](#exit-code-0-but-nothing-deployed) · [A token value lands in the work log while looking for a process](#a-token-value-lands-in-the-work-log-while-looking-for-a-process) |
 
 ## Memory management rules
 
@@ -215,6 +215,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Symptom:** 30 to 70 seconds after a battle starts it stutters and slows.
 - **Cause:** Thermal throttling. On 2026-12-23 a Galaxy S25 FE ran 58fps at 41 seconds and 28fps after 71 seconds, with a skin temperature of 44 to 45.2°C (Android thermal status 2 to 3). An iPhone Air ran 59fps until 24 seconds and 20 to 24fps from 36 seconds at 40.3°C. Stopping the game logic still gave 21fps on the iPhone, so rendering was the cause.
 - **Fix:** Draw less so the hot state is sustainable: resolution is [fixed per device](design/RENDERING-STRATEGY-CANON.en.md), so what gets reduced is the amount drawn, starting with [draw calls](#a-galaxy-stays-at-24fps-even-at-half-resolution).
+- **Galaxy threshold:** on 2026-12-24 a Galaxy S25 FE reached thermal status 1 at a surface temperature of about 40°C and its fastest core was capped from 2.9GHz to 1.536GHz, so battle slowed after about 30 seconds. It recovers within a minute of rest. Values taken right after cooling differ from real play.
 - **Check again:** open the production `https` address on a device and record fps for over 2 minutes. Cool the device and alternate between old and new builds.
 
 ### A Galaxy stays at 24fps even at half resolution
@@ -262,13 +263,49 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Fix:** On touch devices, if average frame time does not fall by 35% of the share of pixels removed, go back to the previous ratio and stop ([`5d672f01f`](https://github.com/gelb2/LocationQuest/commit/5d672f01f)).
 - **Check again:** `node --test game-map/src/draw-ratio.test.js`. On a device, first measure three ratios on one scene and see whether fps follows them.
 
-### iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds (in progress)
+### iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds
 
 - **Symptom:** 30 to 40 seconds into a battle it slows down all at once.
 - **Reproduction:** Drawing one frozen scene (442 draw calls, 1.5x) continuously takes 46ms per frame. After pausing rendering for 5 seconds it takes 17ms for about 19 seconds and returns to 46ms. Battery temperature was 40.8°C.
 - **Cause (judgment):** iOS slows the GPU after sustained high power draw. The GPU clock was not read; the reproduction above is the evidence. Turning off material features one at a time changed 1 to 5ms, so no single feature is the cause.
-- **Fix:** In progress.
+- **Fix:** Chip throttling stays; the work per frame is reduced. [A hot iPhone takes 34ms a frame even without post-processing and shadows](#a-hot-iphone-takes-34ms-a-frame-even-without-post-processing-and-shadows) · [Phones slow down 20 seconds into battle as fallen trees pile up](#phones-slow-down-20-seconds-into-battle-as-fallen-trees-pile-up)
 - **Check again:** freeze the scene, record frame time over more than 30 seconds of drawing, rest 5 seconds, draw again and compare.
+
+### A hot iPhone takes 34ms a frame even without post-processing and shadows
+
+- **Symptom:** In a production battle on 2026-12-24 an iPhone ran 55 to 60fps at first and 24 to 30fps after 35 seconds. Removing resolution, post-processing and shadows one at a time saved only 2 to 4ms.
+- **Cause:** The `discard` of the shader that fades buildings hiding the tank was in every wall and roof material of the city. An Apple GPU also shades hidden faces for materials that contain `discard`.
+- **Evidence:** With the device hot, recompiling without `discard` took 34.5ms to 17.5ms; restoring it gave 28.2ms. A Galaxy, limited by its processor, went from 31ms to 28ms.
+- **Fix:** Only buildings touching places that may fade use the original material; the rest use a twin without `discard` ([`1fd5591c1`](https://github.com/gelb2/LocationQuest/commit/1fd5591c1), [material split](../game-map/src/world-real/cover-split.js), [canonical spec](design/RENDERING-STRATEGY-CANON.en.md)).
+- **Wrong turns:** "Post-processing 20ms", measured right after cooling, was the effect of rest. Counting materials by the word `discard` in shader text also counts disabled `#ifdef` code and flags everything. Leaving building materials on spare meshes made `compileAsync` build them with empty geometry, and loading stopped on a shader error for missing normals.
+- **Check again:** `node --test game-map/src/cover-split.test.js`. On a device, heat it first and alternate old and new frame times.
+
+### Phones slow down 20 seconds into battle as fallen trees pile up
+
+- **Symptom:** An iPhone runs 57 to 60fps for the first 20 seconds of battle and 28 to 31fps after. A Galaxy runs 31 to 43fps.
+- **Reproduction:** Pausing rendering for 16 frames or more brings the iPhone back to 60fps, and 18 to 20 seconds later the whole device slows within about a second (the same GPU work 6ms → 19 to 27ms, script 22ms → 26 to 33ms). Pauses of 1 to 8 frames and periodic pauses have no effect.
+- **Cause:** The chip lowers its speed after sustained heavy work. Part of that work was fallen trees: up to 480 were drawn as detailed models even off screen, and shadows of settled trees were redrawn every frame.
+- **Fix:** Draw only trees in view and put the shadow of a settled tree onto the map shadow copy once ([`5d5dc1b54`](https://github.com/gelb2/LocationQuest/commit/5d5dc1b54), [street objects](../game-map/src/battle/streets.js)). The screen is not frozen; work per frame is reduced.
+- **Before and after (Euljiro with 480 fallen trees, headless WebKit as iPhone 15 Pro landscape):** triangles per frame 1,162,127 → 717,683, trees 455,320 → 12,569. The matching group on a Galaxy went from 450 thousand to 94 thousand, 4.6ms → 2.5ms.
+- **Left:** The Galaxy processor is full: of a 27ms frame, submitting 440 draw calls is 40% and the driver 18%. Five point lights cost 1.0ms on the iPhone and are skipped when already dark.
+- **Check again:** `node --test game-map/src/battle-street-pool.test.js`.
+
+### The city is drawn a second time every frame though the river is barely visible
+
+- **Symptom:** In battles at Yongsan and Jamsil, 20 to 34% of draw calls are the river mirror (640×640) while visible water is 0.002 to 0.7% of the screen.
+- **Cause:** The mirror was drawn every frame even when the river showed only as a thin strip on the horizon.
+- **Fix:** Ask the chip whether any pixel was visible (occlusion query) and draw every 1, 3 or 6 frames by distance, split at 40m and 140m ([`f0729c44a`](https://github.com/gelb2/LocationQuest/commit/f0729c44a), [river visibility](../game-map/src/world-real/river-sight.js)). The query alone did not help, because the strip really was visible.
+- **Before and after:** frames drawing the mirror: Yongsan 100% → 40%, Jamsil 100% → 46%.
+- **Wrong at first:** Euljiro was assumed to draw it every frame because of Cheonggyecheon stream, but 65 seconds of counting gave 0%. This fix does nothing for the Euljiro drop to 30fps.
+- **Check again:** `node --test game-map/src/river-sight.test.js`.
+
+### Meshes with zero triangles still upload material and light values
+
+- **Symptom:** In the Euljiro battle, 22 to 50 draws per frame draw nothing.
+- **Cause:** A mesh that draws selected ranges, when out of view, skipped only the draw and still uploaded program, material and light values.
+- **Fix:** Skip before `renderBufferDirect`. The first picture using a material is still sent so textures and shaders get ready ([`0edb608e5`](https://github.com/gelb2/LocationQuest/commit/0edb608e5), [range selection](../game-map/src/world-real/part-spans.js)).
+- **Before and after (GL commands; battles differ slightly between runs):** 3,327 → 3,081 at 11 seconds, 4,103 → 3,482 at 26 seconds.
+- **Check again:** `node --test game-map/src/part-spans.test.js`.
 
 ### City hanok drawn as one mesh, including off screen
 
@@ -387,6 +424,37 @@ Unfixed as of 2026-12-23: 50 to 67ms frame right after the descent starts (limit
 - **Cause:** The building record at that spot is the underground exhibit hall "Story of King Sejong" (OSM way 380883714). The map builds no walls there and places an instance model, but on a hit, if the battle could not read the model's parts, it built a plain building from the footprint.
 - **Fix:** A spot without model parts is not destroyed and only blocks shells and the tank. A tile whose model is not up yet is read again later, and city restoration on redeployment keeps the model mark ([`7ffbd7b5a`](https://github.com/gelb2/LocationQuest/commit/7ffbd7b5a)). Found along the way: landmark buildings and gates that are instance models could not be read and never broke, so they now collapse from their own model triangles ([`1b7ae78ab`](https://github.com/gelb2/LocationQuest/commit/1b7ae78ab), [`08116425e`](https://github.com/gelb2/LocationQuest/commit/08116425e)). One building cuts at most 36,000 vertices, and statues and monuments do not count as buildings.
 - **Check again:** `node --test game-map/src/battle-landmark-stays.test.js`.
+
+### Turning off MSAA on phones blackens leaves in Safari and erases what is behind
+
+- **Symptom:** After turning off MSAA on phones and tablets, only in Safari leaves turn into black clumps and the tank and road behind vanish. Chrome is fine.
+- **Cause:** A `discard` in the middle of the shader dropped color but kept depth. Found by switching things off one at a time on a frozen scene.
+- **Fix:** Mark pixels to cut and discard at the very end of the shader ([`112087399`](https://github.com/gelb2/LocationQuest/commit/112087399), [cut-away](../game-map/src/world-real/cut-away.js)). Writing `gl_FragDepth` directly also worked; flipping the comparison or writing color first did not.
+- **Wrong guesses:** The still-picture cache and `alphaToCoverage` were not the cause; it stayed black with `alphaToCoverage` off.
+- **Check again:** `node --test game-map/src/surface-light.test.js`, and look in Safari.
+
+### Gwanghwamun disappears beyond 376m
+
+- **Symptom:** In battle, Gwanghwamun disappears when far (seen at 376m).
+- **Cause:** Battle ignored the distance ranges of landmarks built as near and far models, drawing both within 170m and removing them beyond 320m. The view test did not know model size and treated all as 14m radius.
+- **Fix:** Show the far model beyond 170m and draw large landmarks while any edge is visible ([`ed42f7cea`](https://github.com/gelb2/LocationQuest/commit/ed42f7cea), [ranges](../game-map/src/world-real/detail-range.js)).
+- **Wrong at first:** "Invisible until hit" was because the capture tool did not move the tank camera.
+- **Check again:** `node --test game-map/src/detail-range.test.js`.
+
+### Sungnyemun loses its stonework pattern and lower eaves when collapsing
+
+- **Symptom:** When Sungnyemun starts to collapse, the stone pattern and lower eaves vanish.
+- **Cause:** Only the 12,000 largest of 142,826 triangles of the standing model were kept for cutting; 508m² of 1,971m² of stone face remained.
+- **Fix:** Build a collapse model (11,898 triangles) with the same dimensions, stone layout and colors when the tile is built, and cut that ([`e1e8bbdc8`](https://github.com/gelb2/LocationQuest/commit/e1e8bbdc8), [collapse model](../game-map/src/world-real/gate-ruin.js)). Visitors and the name board in front disappear at collapse.
+- **Before and after (orthographic comparison):** 1,990m² of stone face, 0.60% of wall and 0.71% of lower eaves missing.
+- **Check again:** `node --test game-map/src/battle-gate-ruin.test.js`.
+
+### Tank turrets vanish after moving rigid bodies into a batch
+
+- **Symptom:** The first build that moved rigid bodies into a multi-draw batch lost tank turrets.
+- **Cause:** three.js uploads one texture update range within a single row only.
+- **Fix:** Give each row its own update range.
+- **Check again:** change values spanning several rows and confirm objects from the second row on move too.
 
 ### Roof colors change and collapse stutters
 
@@ -507,6 +575,22 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 - **Fix:** Match auto to manual ([`d43dee679`](https://github.com/gelb2/LocationQuest/commit/d43dee679)) and accept no new salvo while one is queued or reloading ([`83040cefc`](https://github.com/gelb2/LocationQuest/commit/83040cefc)).
 - **Check again:** `node --test game-map/src/battle-shot-queue.test.js`.
 
+### A home screen app returns without the tank after being sent to the background
+
+- **Symptom:** Sending the home screen app to the background and reopening shows only the map and music player, no battle.
+- **Cause:** After being closed it reopened at the first loaded address or the explore address, not the battle address (which had been changed inside the page). The battle position was kept in tab storage for only 15 seconds.
+- **Fix:** Write the battle position to device storage and resume from whichever address opens ([`517ba5deb`](https://github.com/gelb2/LocationQuest/commit/517ba5deb), [kept battle](../game-map/src/mapped/kept-battle.js)).
+- **Why the first reproduction passed:** the tool reopened only the battle address and closed the tab while it was in the foreground.
+- **Check again:** `node --test game-map/src/kept-battle.test.js`; on a device, background the home screen app and reopen.
+
+### The music player covers the phone joystick
+
+- **Symptom:** Going from the first screen into battle leaves the music player over the joystick.
+- **Cause:** The first screen page was now reused for battle, but the player position was chosen once from the address at page open.
+- **Fix:** Keep the box from the start and move it with CSS so music does not stop ([`7181f7c84`](https://github.com/gelb2/LocationQuest/commit/7181f7c84), [player](../game-mode/src/ui/music-player.js)).
+- **Lesson:** When a page starts being reused, find every value decided once at open.
+- **Check again:** `npm run check:hud`.
+
 ## Sound
 
 ### Main gun fire and impact sound quieter than other weapons
@@ -527,6 +611,7 @@ Measurement errors that overturned conclusions.
 - **Symptom:** Measuring the same build again gives another result.
 - **Cause:** Memory and frame times vary between runs. Memory read 2,232MB and 2,230MB, then 2,536MB; iPad frames drifted from 48ms to 75ms with heat.
 - **Fix:** Alternate old and new builds four times each, and reverse the order on devices that heat up. Judge differences near zero by frames drawn.
+- **Same trap:** a long stall during descent was nearly blamed on a new change. Alternating production and new builds 9 times each gave 3 and 2 runs over 100ms. A run measured while 1,067 tests were running showed one 83ms stall, so do not run tests while measuring.
 - **Check again:** `node verification/check-descent.mjs <address> <folder> 10`.
 
 ### Comparing two builds at different temperatures and resolution ratios
@@ -586,6 +671,28 @@ Measurement errors that overturned conclusions.
 - **Lesson:** Use frozen-scene numbers to narrow candidates, and call something the cause only after the moving battle gains frames.
 - **Check again:** count a moving battle from the same start, alternating the two builds at least twice.
 
+### Opening an old comparison picture and concluding nothing was fixed
+
+- **Symptom:** The comparison picture looks unchanged after a fix.
+- **Cause:** An old file was opened while the new picture was still being taken.
+- **Fix:** Check that the file time is later than this build before opening.
+- **Check again:** list picture and build times side by side with `ls -l`.
+
+### Dropping a group for seconds at a time drowns in chip throttling
+
+- **Symptom:** Dropping a group of drawn things for several seconds at a time flips the result from run to run.
+- **Cause:** The chip speed changes within those seconds. Dropping every other frame is biased because the gun camera also runs every other frame.
+- **Fix:** Drop at random frame by frame.
+- **Before and after:** a scene traversal list looked like a 0.8ms gain with every other frame and 0.3 to 0.7ms at random, so it was discarded.
+- **Check again:** first compare two groups with nothing dropped and confirm the difference is near zero.
+
+### Profile share and command count fell but frames per second did not
+
+- **Symptom:** Cutting GL uniform commands by 30% left a Galaxy at 22.3ms → 22.0ms (Mac WebKit improved 6%). Removing position matrix work for over ten thousand hidden units and debris left the four-run average at 41fps in both builds.
+- **Cause:** The part reduced was not what set the frame time on the target device.
+- **Fix:** Do not claim a speedup before measuring, and judge by frames alternated on the target device. The matrix skip is in cb3d58af2 (`perf/frame-values-1224`, not merged yet).
+- **Check again:** alternate the two builds four times on one device.
+
 ### Measuring while something else runs
 
 - **Symptom:** Descent time reads 2,267ms, against 50 to 67ms alone.
@@ -620,6 +727,7 @@ Measurement errors that overturned conclusions.
 - **Cause:** The web inspector holds objects, taking a heap snapshot kills an iPad tab, instrumentation that walks arrays triggers GPU read-back, and an "18ms environment reflection" timed while shaders were compiling showed no difference 30 seconds later.
 - **Fix:** Detach the inspector and count with the kernel log (`/usr/bin/log`) and `footprint`. Time shaders after loading ends.
 - **Worth knowing:** `queryObjects` does not count `ArrayBuffer` or typed arrays. The number boxes in Chrome allocation samples (about 1GB in 60s) do not exist in Safari. A battle opened by address reads 400 to 600MB lower than first screen → deploy → battle.
+- **An error made by the tool:** a "screen has stopped" dialog on a Galaxy came from the measuring tool wrapping the render function wrongly. Recheck a new error dialog with the tool removed.
 - **Check again:** `node verification/tile-alloc/measure.mjs`, `python3 verification/web-instruments/footprint.py`.
 
 ### Screen comparisons fail for unrelated reasons
@@ -652,6 +760,13 @@ Measurement errors that overturned conclusions.
 - **Cause:** Post-deployment cleanup removed the map data folder that a test build in another working copy pointed to.
 - **Fix:** Test builds link to a separate copy of the map data outside the cleanup.
 - **Check again:** open the test build and confirm no tile request returns 404.
+
+### A token value lands in the work log while looking for a process
+
+- **Symptom:** A token value remains in the work log after an agent looked for a running process.
+- **Cause:** `pgrep -fl` prints whole command lines, and one process had received a secret on its command line.
+- **Fix:** Find processes by the PID you started and do not print whole command lines. Do not pass secrets as command line arguments.
+- **Check again:** confirm that process lookups print no command lines or environment variables.
 
 ### Exit code 0 but nothing deployed
 
