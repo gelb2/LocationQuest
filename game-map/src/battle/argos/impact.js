@@ -4,13 +4,17 @@ import { argosLine } from '../copy/argos.js';
 // 지도에서 판정이 끝난 뒤 표시만 한다. 시간은 전투가 실제로 진행된 초다.
 export function impactFeedback(write, interfere, reduced) {
   let started = -Infinity, lastLine = -Infinity, pulse = -Infinity;
-  let shells = 0, rockets = 0, guided = 0, direction = 1;
+  let rockets = 0, guided = 0, direction = 1;
+  // 전차 포탄은 실제 맞은 포의 구경(mm)마다 센다.
+  const shells = new Map();
 
   function finish(now) {
     if (now - started < 4 || started === -Infinity) return;
-    if (shells + rockets + guided >= 2 && now - lastLine >= 12) {
+    let total = rockets + guided;
+    for (const count of shells.values()) total += count;
+    if (total >= 2 && now - lastLine >= 12) {
       const items = [];
-      if (shells) items.push(argosLine('shells', { N: shells }));
+      for (const [MM, N] of shells) items.push(argosLine('shells', { MM, N }));
       if (rockets) items.push(argosLine('rockets', { N: rockets }));
       if (guided) items.push(argosLine('guided', { N: guided }));
       // 문장은 사용자가 확정한 꼴이다. 탱크에는 내구 값이 없어 외장 손실은 늘 0.0%다.
@@ -18,9 +22,10 @@ export function impactFeedback(write, interfere, reduced) {
       lastLine = now;
     }
     started = -Infinity;
-    shells = rockets = guided = 0;
+    shells.clear();
+    rockets = guided = 0;
   }
-  function hit(now, kind, source) {
+  function hit(now, kind, source, calibre) {
     if (kind !== 'enemyShell' && kind !== 'enemyRocket') return;
     finish(now);
     if (started === -Infinity) started = now;
@@ -28,7 +33,10 @@ export function impactFeedback(write, interfere, reduced) {
     const disrupt = kind === 'enemyRocket' && source === 'light';
     if (disrupt) guided++;
     else if (kind === 'enemyRocket') rockets++;
-    else shells++;
+    else {
+      const mm = Math.round(calibre * 1000);
+      shells.set(mm, (shells.get(mm) ?? 0) + 1);
+    }
     if (reduced.matches) return;
     if (disrupt) interfere();
     if (now - pulse < .18) return;
@@ -44,7 +52,8 @@ export function impactFeedback(write, interfere, reduced) {
   }
   function reset() {
     started = lastLine = pulse = -Infinity;
-    shells = rockets = guided = 0;
+    shells.clear();
+    rockets = guided = 0;
     direction = 1;
   }
   return { hit, offset, finish, reset };
