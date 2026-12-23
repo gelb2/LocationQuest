@@ -14,7 +14,7 @@ Commands run from the repository root. `node --test <file>` runs as written; add
 | Memory grows the longer you drive | [Safari memory spikes on long drives](#safari-memory-spikes-on-long-drives) · [Every collapsing building allocates tens of megabytes](#every-collapsing-building-allocates-tens-of-megabytes) · [Assembling one map tile takes 1.1GB of temporary memory](#assembling-one-map-tile-takes-11gb-of-temporary-memory) |
 | GPU memory is large and does not shrink | [Large scenes raise GPU memory in steps that never come down](#large-scenes-raise-gpu-memory-in-steps-that-never-come-down) · [Phone texture memory: formats and sizes](#phone-texture-memory-formats-and-sizes) · [Deleting GPU buffers does not give memory back](#deleting-gpu-buffers-does-not-give-memory-back) · [Overlay canvases and blank images hold memory](#overlay-canvases-and-blank-images-hold-memory) |
 | Geometry data is large | [Flat ground is drawn 64 times finer than needed](#flat-ground-is-drawn-64-times-finer-than-needed) · [Geometry data holds the same values several times](#geometry-data-holds-the-same-values-several-times) · [Ground debris batches reserve 72 times the space](#ground-debris-batches-reserve-72-times-the-space) |
-| It slows down over time | [A hot phone drops from 59 frames per second to the twenties](#a-hot-phone-drops-from-59-frames-per-second-to-the-twenties) · [A Galaxy stays at 24fps even at half resolution](#a-galaxy-stays-at-24fps-even-at-half-resolution) · [On a slow device the resolution drops once and stops](#on-a-slow-device-the-resolution-drops-once-and-stops) · [A phone opening for the first time lowers resolution too slowly](#a-phone-opening-for-the-first-time-lowers-resolution-too-slowly) |
+| It slows down over time | [A hot phone drops from 59 frames per second to the twenties](#a-hot-phone-drops-from-59-frames-per-second-to-the-twenties) · [A Galaxy stays at 24fps even at half resolution](#a-galaxy-stays-at-24fps-even-at-half-resolution) · [On a slow device the resolution drops once and stops](#on-a-slow-device-the-resolution-drops-once-and-stops) · [A phone opening for the first time lowers resolution too slowly](#a-phone-opening-for-the-first-time-lowers-resolution-too-slowly) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) · [iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds (in progress)](#iphone-battle-falls-from-58-to-35-frames-per-second-after-30-to-40-seconds-in-progress) |
 | It is always slow | [City hanok drawn as one mesh, including off screen](#city-hanok-drawn-as-one-mesh-including-off-screen) · [Frames are dropped on 4K screens](#frames-are-dropped-on-4k-screens) · [Reverted: batching unit shadows into one draw call](#reverted-batching-unit-shadows-into-one-draw-call) |
 | It stalls once, the first time | [New shaders compiled during battle cause stutters](#new-shaders-compiled-during-battle-cause-stutters) · [The first collapse stalls](#the-first-collapse-stalls) · [A speech bubble opening stalls 9 to 24ms](#a-speech-bubble-opening-stalls-9-to-24ms) |
 | It stalls when switching screens | [A stall when switching from exploration to battle](#a-stall-when-switching-from-exploration-to-battle) · [Returning from battle to exploration stalls 0.4 seconds](#returning-from-battle-to-exploration-stalls-04-seconds) |
@@ -22,11 +22,11 @@ Commands run from the repository root. `node --test <file>` runs as written; add
 | The battle screen closes at once | [A battle opened by address closes immediately](#a-battle-opened-by-address-closes-immediately) |
 | Loading is slow or fails | [50 times slower on the test address only](#50-times-slower-on-the-test-address-only) · [One dropped file fails the whole first screen](#one-dropped-file-fails-the-whole-first-screen) · [Loading takes 87 seconds and looks frozen](#loading-takes-87-seconds-and-looks-frozen) · [Battle loading takes 105 seconds on a Galaxy](#battle-loading-takes-105-seconds-on-a-galaxy) · [Uploading a 2048 plan at once makes a 57ms frame](#uploading-a-2048-plan-at-once-makes-a-57ms-frame) |
 | "Cannot open the map" appears | [The "cannot open the map" message is the same for every cause](#the-cannot-open-the-map-message-is-the-same-for-every-cause) |
-| Colors, patterns or water look wrong | [Walls of standing buildings vanish, leaving floor slabs](#walls-of-standing-buildings-vanish-leaving-floor-slabs) · [Broken wall pieces come out white](#broken-wall-pieces-come-out-white) · [Roof colors change and collapse stutters](#roof-colors-change-and-collapse-stutters) · [Lane markings without pavement](#lane-markings-without-pavement) · [Waves and glitter vanish on the Han River at dusk](#waves-and-glitter-vanish-on-the-han-river-at-dusk) · [A grid pattern on nearby river water](#a-grid-pattern-on-nearby-river-water) · [The whole river turns flat while driving](#the-whole-river-turns-flat-while-driving) · [A grey block pokes through the roof of a collapsing building](#a-grey-block-pokes-through-the-roof-of-a-collapsing-building) · [News and military tickers lose their paired speech bubbles](#news-and-military-tickers-lose-their-paired-speech-bubbles) |
+| Colors, patterns or water look wrong | [Walls of standing buildings vanish, leaving floor slabs](#walls-of-standing-buildings-vanish-leaving-floor-slabs) · [Broken wall pieces come out white](#broken-wall-pieces-come-out-white) · [Roof colors change and collapse stutters](#roof-colors-change-and-collapse-stutters) · [Lane markings without pavement](#lane-markings-without-pavement) · [Waves and glitter vanish on the Han River at dusk](#waves-and-glitter-vanish-on-the-han-river-at-dusk) · [A grid pattern on nearby river water](#a-grid-pattern-on-nearby-river-water) · [The whole river turns flat while driving](#the-whole-river-turns-flat-while-driving) · [A grey block pokes through the roof of a collapsing building](#a-grey-block-pokes-through-the-roof-of-a-collapsing-building) · [News and military tickers lose their paired speech bubbles](#news-and-military-tickers-lose-their-paired-speech-bubbles) · [King Sejong's statue turns into a plain white building when debris hits it](#king-sejongs-statue-turns-into-a-plain-white-building-when-debris-hits-it) |
 | The autopilot shuttles or detours | [The tank shuttles for over 100 seconds before a destroyed bridge](#the-tank-shuttles-for-over-100-seconds-before-a-destroyed-bridge) · [Stuck on a ramp or in the gap of a split bridge](#stuck-on-a-ramp-or-in-the-gap-of-a-split-bridge) · [A collapsed neighbor bridge also closes the riverside road](#a-collapsed-neighbor-bridge-also-closes-the-riverside-road) · [The autopilot is stopped by bridge pillars](#the-autopilot-is-stopped-by-bridge-pillars) |
 | Blocked or falling at bridges, tunnels or ground | [The tank falls off a bridge and Mapo bridge is disconnected](#the-tank-falls-off-a-bridge-and-mapo-bridge-is-disconnected) · [Low decks block the way under or over a bridge](#low-decks-block-the-way-under-or-over-a-bridge) · [Walls, cliffs and broken approaches after raising bridges](#walls-cliffs-and-broken-approaches-after-raising-bridges) · [A tunnel mouth is blocked by raised ground](#a-tunnel-mouth-is-blocked-by-raised-ground) |
 | Controls do not respond | [Pressing W does not move the tank](#pressing-w-does-not-move-the-tank) · [Auto fire is slower than holding space, and holding stacks salvos without reload](#auto-fire-is-slower-than-holding-space-and-holding-stacks-salvos-without-reload) |
-| Measurements are not believable | [A leftover test tab closes the next map](#a-leftover-test-tab-closes-the-next-map) · [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) · [Comparing two builds at different temperatures and resolution ratios](#comparing-two-builds-at-different-temperatures-and-resolution-ratios) · [Waiting for a Galaxy to cool never ends](#waiting-for-a-galaxy-to-cool-never-ends) · [The entry check fails after going landscape only](#the-entry-check-fails-after-going-landscape-only) · [One test uses up the Mac's memory](#one-test-uses-up-the-macs-memory) |
+| Measurements are not believable | [A leftover test tab closes the next map](#a-leftover-test-tab-closes-the-next-map) · [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) · [Comparing two builds at different temperatures and resolution ratios](#comparing-two-builds-at-different-temperatures-and-resolution-ratios) · [Waiting for a Galaxy to cool never ends](#waiting-for-a-galaxy-to-cool-never-ends) · [The entry check fails after going landscape only](#the-entry-check-fails-after-going-landscape-only) · [One test uses up the Mac's memory](#one-test-uses-up-the-macs-memory) · [Reporting a reduction from one count taken at different moments](#reporting-a-reduction-from-one-count-taken-at-different-moments) · [A measuring tool leaves device screens blurry](#a-measuring-tool-leaves-device-screens-blurry) · [Rendering stopped, yet it looks like 16.7ms](#rendering-stopped-yet-it-looks-like-167ms) |
 | Deployment stops or does not take effect | [A failed login read stops the deployment](#a-failed-login-read-stops-the-deployment) · [Deployment cleanup deletes a test build's map data](#deployment-cleanup-deletes-a-test-builds-map-data) · [One file returning 502 stops the whole deployment](#one-file-returning-502-stops-the-whole-deployment) · [Exit code 0 but nothing deployed](#exit-code-0-but-nothing-deployed) |
 
 ## Memory management rules
@@ -245,6 +245,21 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Fix:** Above a 20ms average, touch devices lower by the shortfall (0.75 to 0.9x) and look again after 4 seconds (e33f255af, [pixel cap](../game-map/src/battle/pace.js)).
 - **Check again:** `node --test game-map/src/battle-pace.test.js`. When comparing builds on a device, match the [stored ratio](#comparing-two-builds-at-different-temperatures-and-resolution-ratios).
 
+### A Galaxy gets blurry without getting faster
+
+- **Symptom:** As a battle goes on the Galaxy picture blurs while the frame rate stays the same.
+- **Cause:** Switching the pixel ratio between 1x, 1.5x and 2x in one battle, the Galaxy (755×297 landscape) ran 26 to 57, 33 to 49 and 29 to 59fps, unrelated to the ratio: the processor was the limit. Resolution control looked only at late frames and lowered to 1x. An iPhone in the same test ran 33 to 45, 23 to 27 and 15 to 18fps, so pixels set its speed.
+- **Fix:** On touch devices, if average frame time does not fall by 35% of the share of pixels removed, go back to the previous ratio and stop (5d672f01f, `perf/phone-pace-1223`, not merged yet, [pixel cap](../game-map/src/battle/pace.js)).
+- **Check again:** `node --test game-map/src/battle-pace.test.js`. On a device, first measure three ratios on one scene and see whether fps follows them.
+
+### iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds (in progress)
+
+- **Symptom:** 30 to 40 seconds into a battle it slows down all at once.
+- **Reproduction:** Drawing one frozen scene (442 draw calls, 1.5x) continuously takes 46ms per frame. After pausing rendering for 5 seconds it takes 17ms for about 19 seconds and returns to 46ms. Battery temperature was 40.8°C.
+- **Cause (judgment):** iOS slows the GPU after sustained high power draw. The GPU clock was not read; the reproduction above is the evidence. Turning off material features one at a time changed 1 to 5ms, so no single feature is the cause.
+- **Fix:** In progress.
+- **Check again:** freeze the scene, record frame time over more than 30 seconds of drawing, rest 5 seconds, draw again and compare.
+
 ### City hanok drawn as one mesh, including off screen
 
 - **Symptom:** Triangle counts stay high where no hanok is visible.
@@ -355,6 +370,13 @@ Unfixed as of 2026-12-23: 50 to 67ms frame right after the descent starts (limit
 - **Cause:** From the second battle on, when other lines were picked, the interruption and intercept lines did not follow. Place and river-crossing tickers ran apart from their bubbles by up to 92 seconds.
 - **Fix:** Open the paired bubble the moment its ticker appears, and tie interruption and intercept lines to the situation instead of the wording (d0e57130c).
 - **Check again:** `node --test game-map/src/battle-argos-pairs.test.js` (on the same branch).
+
+### King Sejong's statue turns into a plain white building when debris hits it
+
+- **Symptom:** When debris touches the statue, a white building stands in its place.
+- **Cause:** The building record at that spot is the underground exhibit hall "Story of King Sejong" (OSM way 380883714). The map builds no walls there and places an instance model, but on a hit, if the battle could not read the model's parts, it built a plain building from the footprint.
+- **Fix:** A spot without model parts is not destroyed and only blocks shells and the tank. A tile whose model is not up yet is read again later, and city restoration on redeployment keeps the model mark (7ffbd7b5a). Found along the way: landmark buildings and gates that are instance models could not be read and never broke, so they now collapse from their own model triangles (1b7ae78ab, 08116425e). One building cuts at most 36,000 vertices, and statues and monuments do not count as buildings. The three commits are on `fix/statue-crash-1223`, not merged yet.
+- **Check again:** `node --test game-map/src/battle-landmark-stays.test.js` (on the same branch).
 
 ### Roof colors change and collapse stutters
 
@@ -513,6 +535,27 @@ Measurement errors that overturned conclusions.
 - **Cause:** When `assert.equal(mesh, mesh)` fails, Node writes both objects out as text and consumes memory without end.
 - **Fix:** Ask only whether they are the same object with `assert.ok(a === b)` (9f1c66091).
 - **Check again:** run tests with a memory and time limit, as in `node --max-old-space-size=2048 --test <file>`.
+
+### Reporting a reduction from one count taken at different moments
+
+- **Symptom:** Shadow draw calls were reported as falling from 195 to 54, but the per-frame average is about the same.
+- **Cause:** Each build was counted once at a different moment, and a battle scene draws a different amount each moment. The figure also remains in the message of commit [`345881a13`](https://github.com/gelb2/LocationQuest/commit/345881a13).
+- **Fix:** Count both builds side by side for 45 seconds, compare averages, and withdraw the claim of a reduction.
+- **Check again:** count both builds for 45 seconds side by side from the same seed and time.
+
+### A measuring tool leaves device screens blurry
+
+- **Symptom:** After measuring, two devices stayed at 0.5x (iPhone 456×210, Galaxy 377×148). It was reported as a resolution drop.
+- **Cause:** A test that halves pixels overrode `renderer.setPixelRatio` and, when restoring, deleted the original function too.
+- **Fix:** On exit, read back that the original ratio is restored, and reload the page if not.
+- **Check again:** after the tool ends, compare `renderer.getPixelRatio()` and the drawing buffer size with the starting values.
+
+### Rendering stopped, yet it looks like 16.7ms
+
+- **Symptom:** Switching all materials to a flat color gives a 16.7ms frame interval on an iPhone.
+- **Cause:** The render loop had stopped on an error, so the frame count did not rise. A test that rebuilds materials also reads 16.7ms for the first ten or so seconds.
+- **Fix:** Read frames drawn and draw calls along with the interval, and use only values after it settles.
+- **Check again:** confirm that `renderer.info.render.frame` rose across the measured span.
 
 ### Measuring while something else runs
 
