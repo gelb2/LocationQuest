@@ -1,0 +1,51 @@
+// 정본: [그림자](../../design/RENDERING-STRATEGY-CANON.md#그림자)
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { makeBatches } from './battle/batch.js';
+import { bindPiece, mountPieces, piece, releaseCuts, restCuts, stockPieces } from './battle/cut.js';
+import { castLayer } from './battle/host.js';
+
+const ledger = () => { const log = []; return { log, rest: mesh => log.push(['rest', mesh]), stir: (mesh, casts) => log.push(['stir', mesh, casts]), owe: () => log.push(['owe']) }; };
+const part = { count: 3, position: new Float32Array(9), normal: new Float32Array(9), uv: new Float32Array(6) };
+
+test('제자리에 멈춘 조각만 그림자 사본으로 옮기고, 움직이거나 사라지면 되돌린다', () => {
+  stockPieces();
+  const scene = new Group(), carrier = new Group(), shadows = ledger(), after = [];
+  mountPieces(scene, { defer: each => after.push(each) }, new MeshBasicMaterial());
+  const mesh = piece(part, new MeshStandardMaterial());
+  mesh.layers.enable(castLayer);
+  bindPiece(mesh, carrier);
+  const frames = (count, move = 0) => { for (let i = 0; i < count; i++) { carrier.position.y -= move; carrier.updateMatrixWorld(); scene.updateMatrixWorld(); restCuts(shadows); } };
+  frames(20, .5);
+  assert.deepEqual(shadows.log, []);
+  frames(20);
+  assert.deepEqual(shadows.log, [['rest', mesh]]);
+  frames(1, .5);
+  assert.deepEqual(shadows.log.at(-1), ['stir', mesh, true]);
+  frames(20);
+  assert.equal(shadows.log.length, 3);
+  releaseCuts(carrier.userData);
+  frames(1);
+  assert.deepEqual(shadows.log.at(-1), ['stir', mesh, true]);
+  frames(5);
+  assert.equal(shadows.log.length, 4);
+  for (const each of after) each();
+});
+
+test('멈춘 묶음은 바뀔 때만 사본에 다시 얹고, 빠진 것이 있을 때만 그림자를 새로 그린다', () => {
+  const batches = makeBatches({ draw() {} }), shadows = ledger(), geometry = new BoxGeometry(), material = new MeshStandardMaterial();
+  batches.reserve(geometry, material, 4, true, false, 4);
+  batches.shadeWith(shadows);
+  const ground = batches.rubblePool(4), owner = { scraps: [], points: [] }, source = new Mesh(geometry, material);
+  ground.put(owner, geometry, material, source, []);
+  batches.sync();
+  batches.sync();
+  assert.deepEqual(shadows.log.map(([name]) => name), ['rest']);
+  ground.put(owner, geometry, material, source, []);
+  batches.sync();
+  assert.deepEqual(shadows.log.map(([name]) => name), ['rest', 'rest']);
+  ground.erase(owner, 0);
+  batches.sync();
+  assert.deepEqual(shadows.log.map(([name]) => name), ['rest', 'rest', 'owe', 'rest']);
+});

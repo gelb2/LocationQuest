@@ -329,7 +329,7 @@ function makeCutSlot(bin) {
   shell.visible = false;
   shell.matrixAutoUpdate = false;
   shell.add(mesh);
-  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0 };
+  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, place: new Float32Array(16) };
   // 장면에서는 같은 자리에 둔다. 층이나 교량의 변환과 가시성만 가져온다.
   shell.updateMatrixWorld = function () {
     if (!slot.busy) return;
@@ -361,6 +361,33 @@ const evicted = new Array(evictionNames.length).fill(0);
 const bounds = new T.Sphere();
 /** 화면에 드는지 묻는 함수. 카메라를 모르면 모두 보이는 것으로 친다. */
 export function watchCuts(view) { inSight = view; }
+/** 그림자를 드리우며 열두 장 동안 제자리인 조각을 멈춘 것으로 옮기고, 그 뒤에 움직이거나 사라진 조각을 되돌린다. */
+export function restCuts(shadows) {
+  if (!fixed) return;
+  for (let b = 0; b < fixed.length; b++) {
+    const { items } = fixed[b].pool;
+    for (let i = 0; i < items.length; i++) {
+      const slot = items[i], { mesh, place } = slot;
+      const seen = slot.busy && slot.shell.visible && mesh.visible;
+      if (!seen) {
+        if (slot.resting) { slot.resting = false; shadows.stir(mesh, mesh.castShadow); }
+        slot.calm = 0;
+        continue;
+      }
+      const at = mesh.matrixWorld.elements, count = mesh.geometry.drawRange.count + slot.order * 1e6;
+      let same = slot.drawn === count;
+      for (let k = 0; same && k < 16; k++) same = Math.abs(place[k] - at[k]) < 1e-3;
+      if (same) {
+        if (!slot.resting && ++slot.calm > 12 && mesh.layers.isEnabled(castLayer)) { slot.resting = true; shadows.rest(mesh); }
+        continue;
+      }
+      slot.drawn = count;
+      slot.calm = 0;
+      place.set(at);
+      if (slot.resting) { slot.resting = false; shadows.stir(mesh, mesh.castShadow); }
+    }
+  }
+}
 export const cutEvictions = () => ({ ...Object.fromEntries(evictionNames.map((name, i) => [name, evicted[i]])), spilled, clipShort });
 function rank(slot) {
   // 무너지기 전의 건물에 붙은 조각이 빠지면 벽에 구멍이 난다.
