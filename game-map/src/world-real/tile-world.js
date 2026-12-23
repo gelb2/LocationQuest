@@ -20,6 +20,7 @@ import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
+import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
 import { withBridges } from '../mapped/bridge-grade.js';
 import { withRoadPaving } from '../mapped/road-paving.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
@@ -494,6 +495,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       data.tunnelPaving = bridgeFiles.loadTunnelPaving(tile.id);
       data.tunnelRecords = bridgeFiles.loadTunnelRecords(tile.id);
       withTunnels(data, data.tunnelPaving, data.tunnelRecords);
+      data.lanePaving = lanePavingOf(tile.id);
+      withLanePaving(data, data.lanePaving);
       data.settledBridges = bridgeFiles.loadBridges(tile.id);
       withBridges(data, data.settledBridges);
       data.roadPaving = bridgeFiles.loadRoadPaving(tile.id);
