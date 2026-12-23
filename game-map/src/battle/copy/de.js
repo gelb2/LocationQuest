@@ -343,7 +343,7 @@ export const argos = {
     obstruction: '> HINDERNIS AUF DER ROUTE: BAUWERK -> ABRISS',
     bridge: '> BRÜCKENQUERUNG: {NAME}',
     impact: '> RUMPFTREFFER: Volltreffer: {HITS} // Panzerungsverlust 0,0% -> IGNORIERT. Weiter.',
-    shells: '{N}x Granate', rockets: '{N}x Rakete', guided: '{N}x Panzerabwehrrakete',
+    shells: '{N}x {MM}-mm-Panzergranate', rockets: '{N}x Rakete', guided: '{N}x Panzerabwehrrakete',
   },
   radio: {
     NEWS_INTRO_WASHINGTON: { channel: 'GNN · Notsendung über das Militärnetz', text: 'Eilmeldung. Eine Woche nachdem das ARGOS-System außer Kontrolle geriet, herrscht in Washington völliges Chaos. Zum Glück erreichen wir Sie über das Militärnetz. Internet und Fernsehen werden derzeit von ARGOS angegriffen. Wir empfehlen allen Zuschauern dringend Amateurfunk, Kurzwellenradio und gedruckte Zeitungen—',

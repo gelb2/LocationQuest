@@ -65,7 +65,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   const engagement = () => { if (started) argos.combat('FIRST_ENGAGEMENT'); };
   field.argos = {
     engagement,
-    hit(kind, source) { if (started) impact.hit(field.clock, kind, source); },
+    hit(kind, source, calibre) { if (started) impact.hit(field.clock, kind, source, calibre); },
     offset(out) { if (started) impact.offset(field.clock, out); },
     obstruction: () => { if (started) argos.fieldLog(argosCopy().lines.obstruction, true); },
     collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },

@@ -767,3 +767,16 @@ test('말풍선은 전차 위에 앉고 화면 끝, 왼쪽 로그, 무전, 작�
   assert.equal(seatBubble({}, 180, 200, 290, 90, 360, 780, tight).top, 250);
   assert.equal(seatBubble({}, -400, 900, 290, 90, 360, 780, tight).left, 12);
 });
+
+test('2단계 해설은 지나가며 기록한 곳을 더해 셋째 장소에서 나온다', () => {
+  const f = fixture(), { argos } = f;
+  const heard = () => f.transmissions.filter(([, channel]) => channel === radio.STAGE_2.channel).length;
+  f.place(euljiro);
+  f.place('sinchon_yonsei_univ');
+  f.until(120000);
+  assert.equal(heard(), 0);
+  f.place(hongdae);
+  f.until(240000);
+  assert.equal(heard(), 1);
+  assert.equal(argos.state.scanned.size, 3);
+});
