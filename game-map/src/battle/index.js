@@ -10,6 +10,7 @@ import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { openLanguage } from './copy/index.js';
+import { loadTickerCopy } from './copy/ticker.js';
 import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
@@ -38,6 +39,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(stopArrival);
   lifetime.defer(() => signal?.removeEventListener('abort', stopArrival));
   const assets = arrivalAssets(arrival.signal);
+  // 운영 화면에서 내보낸 뉴스·무전 문구. 3초 안에 받지 못하면 저장소 문구다.
+  const tickerCopy = loadTickerCopy(arrival.signal);
   await openLanguage();
   host.canvas = renderer.domElement;
   lifetime.defer(() => { if (host.canvas === renderer.domElement) host.canvas = null; });
@@ -178,6 +181,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => world.film.over());
   const contacts = openContacts(field, late, camera, tankRoot, enemies, effects.projectiles);
   lifetime.defer(() => contacts.dispose());
+  await tickerCopy;
   const argos = openArgos({ covered: () => Boolean(document.getElementById('battle-navigation')?.open), field, library: audio.lib, frame: world.frame, city: tiles.city, query, position: tankRoot.position, gunPitch, random: native });
   lifetime.defer(() => argos.dispose());
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
