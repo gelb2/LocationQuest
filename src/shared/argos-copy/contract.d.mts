@@ -1,0 +1,37 @@
+export type Lang = 'ko' | 'en' | 'ja' | 'de'
+export type Genre = 'news' | 'unit' | 'place'
+export type Status = 'pending' | 'approved'
+export type Source = 'original' | 'generated'
+export interface Said { channel?: string; text?: string; glitch?: string }
+export type NumberField = 'atSec' | 'seconds' | 'weight' | 'priority' | 'gap'
+export interface CopyItem {
+  genre: Genre | null; situation: string | null; atSec: number | null; text: Partial<Record<Lang, Said>>
+  seconds: number | null; weight: number | null; priority: number | null; gap: number | null; once: boolean | null
+  enabled: boolean; source: Source
+}
+export interface Fallback { id: string; situation: string; atSec?: number; text: Record<Lang, Said> }
+export type Content = Record<string, unknown>
+export interface Situation {
+  key: string; label: string; mode: 'timed' | 'queue' | 'pool'; group: string; genre: Genre; once: boolean; addable: boolean; priority?: number; gap?: number
+}
+export type UploadRow = Record<string, unknown>
+export const languages: Lang[]
+export const languageLabel: Record<Lang, string>
+export const genreLabel: Record<Genre, string>
+export const sourceLabel: Record<Source, string>
+export const statusLabel: Record<Status, string>
+export const situations: Situation[]
+export function situationOf(key: string | null | undefined): Situation | undefined
+export const limits: { channel: number; text: number; glitch: number; rows: number; uploadBytes: number; total: number }
+export const numberFields: Record<NumberField, [number, number, boolean]>
+export const numberLabel: Record<NumberField, string>
+export const newItemId: RegExp
+export const itemId: RegExp
+export function fullItem(fallback: Fallback | undefined, content?: Content): CopyItem
+export function applyRow(current: CopyItem, row: UploadRow, fallback: Fallback | undefined): { item: CopyItem; errors: string[] }
+export function storedContent(item: CopyItem, fallback: Fallback | undefined): Content
+export function publishedEntry(id: string, content: Content, fallback: Fallback | undefined): Record<string, unknown> | null
+export function uploadRow(id: string, item: CopyItem, status: Status): UploadRow
+export const csvColumns: string[]
+export function toCsv(rows: UploadRow[]): string
+export function parseUpload(source: string, format: string): UploadRow[]
