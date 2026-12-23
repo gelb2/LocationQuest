@@ -20,6 +20,7 @@ import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
+import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
 import { withBridges } from '../mapped/bridge-grade.js';
 import { makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps } from './building-details.js';
@@ -492,6 +493,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       data.tunnels = true;
       data.tunnelPaving = bridgeFiles.loadTunnelPaving(tile.id);
       withTunnels(data, data.tunnelPaving);
+      data.lanePaving = lanePavingOf(tile.id);
+      withLanePaving(data, data.lanePaving);
       data.settledBridges = bridgeFiles.loadBridges(tile.id);
       withBridges(data, data.settledBridges);
       // A view that opens on the summit tower keeps the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
