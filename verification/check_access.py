@@ -9,7 +9,8 @@ API = Path(__file__).resolve().parent.parent / "src/app/api"
 # Answers without a session, or makes one.
 OPEN = {"GET /health", "GET /places/[placeId]", "GET /rankings", "POST /programs/[id]/join",
         "POST /session/end", "POST /session/start", "GET /session/callback", "POST /admin/session/end",
-        "GET /map/buildings/[city]/[...file]"}  # published building files for visitors: no login, no database (check_buildings.py)
+        "GET /map/buildings/[city]/[...file]",  # published building files for visitors: no login, no database (check_buildings.py)
+        "GET /map/argos-copy"}  # approved game copy for visitors: no login, no database (check_argos_copy.py)
 # Answers only the caller's own data, which is empty for someone without a session.
 SHARED = {"GET /runs/[runId]/quests", "GET /me/places", "GET /me/next", "GET /me/record", "GET /me/photos", "DELETE /me/photos", "PUT /me/location",
           "GET /me/ai-connections", "GET /me/personal-courses", "DELETE /me/ai-history", "GET /me/name"}

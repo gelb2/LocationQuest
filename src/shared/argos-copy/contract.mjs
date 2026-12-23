@@ -6,34 +6,70 @@ export const languageLabel = { ko: '한국어', en: '영어', ja: '일본어', d
 export const genreLabel = { news: '뉴스', unit: '전투단 무전', place: '장소 무전' }
 export const sourceLabel = { original: '사용자 원문', generated: '생성' }
 export const statusLabel = { pending: '대기', approved: '승인' }
+/** 전투 무전에 적는 나라. 게임 적 유닛의 표기와 같다. */
+export const countryLabel = { KOR: '한국', USA: '미국', JPN: '일본', CHN: '중국', RUS: '러시아', GBR: '영국', FRA: '프랑스', GER: '독일' }
 
 /** 상황 이름은 게임 코드의 조건 이름 그대로다. 상황마다 문구 묶음이 있고 원문이 첫 문구다. `mode` 는 timed(시각), queue(한 번에 하나), pool(되풀이해 하나). */
 const timed = (key, label) => ({ key, label, mode: 'timed', group: '뉴스 시각', genre: 'news', once: true, gap: 22, addable: true })
 const queue = (key, label, group, genre, priority) => ({ key, label, mode: 'queue', group, genre, once: true, priority, gap: 22, addable: true })
 const water = (key, label) => ({ key, label, mode: 'pool', group: '도하', genre: 'place', once: false, priority: 2, gap: 22, addable: true })
-const combat = (key, label) => ({ key, label, mode: 'pool', group: '전투', genre: 'unit', once: false, gap: 10, addable: true })
+const combat = (key, label) => ({ key, label, mode: 'pool', group: '전투', genre: 'unit', once: false, gap: 20, addable: true })
 export const situations = [
   { key: 'atSec', label: '전투 시작 뒤 적은 초', mode: 'timed', group: '뉴스 시각', genre: 'news', once: true, addable: true },
   timed('NEWS_INTRO_WASHINGTON', '워싱턴 속보 자리(8초)'),
   timed('NEWS_CBC_NORTH_AMERICA', 'CBC 북미 속보 자리(45초)'),
   timed('NEWS_UN_HAWAII_SUMMIT', '하와이 UN 회의 자리(95초)'),
+  timed('NEWS_SEOUL_BLACKOUT', '서울 공역 폐쇄 자리(경로 14%, 경로가 없으면 300초)'),
+  timed('NEWS_COALITION_ROE', '연합 교전수칙 자리(경로 26%, 경로가 없으면 720초)'),
+  timed('NEWS_ARMOR_ANALYSIS', '장갑 분석 자리(경로 38%, 경로가 없으면 1320초)'),
+  timed('NEWS_PATTERN_LEAK', '이동 궤적 유출 자리(경로 50%, 경로가 없으면 2040초)'),
+  timed('NEWS_UN_SPLIT', 'UN 분열 자리(경로 62%, 경로가 없으면 2760초)'),
+  timed('NEWS_SEARCH_RUMOR', '조회 기록 소문 자리(경로 74%, 경로가 없으면 3600초)'),
+  timed('NEWS_EMPTY_SEOUL', '빈 서울 자리(경로 86%, 경로가 없으면 4440초)'),
+  timed('NEWS_EXPERT_PRE_DRIFT', '인지과학 자문단 자리(경로 8%, 경로가 없으면 180초)'),
+  timed('NEWS_DOD_ZERODAY_PAYLOAD', '제로데이 감찰 자리(경로 20%, 경로가 없으면 540초)'),
+  timed('NEWS_CYBER_UNPATCHABLE', '패치 불가 판정 자리(경로 32%, 경로가 없으면 960초)'),
+  timed('NEWS_PENTAGON_TANK_DISPATCH', '전차 급파 확인 자리(경로 44%, 경로가 없으면 1620초)'),
+  timed('NEWS_LINGUIST_MIRROR_LOOP', '언어학 연구팀 자리(경로 56%, 경로가 없으면 2400초)'),
+  timed('NEWS_AI_MODEL_COLLAPSE_PANEL', '국방 AI 안전 평가단 자리(경로 68%, 경로가 없으면 3180초)'),
+  timed('NEWS_DOD_DECLASSIFY_MEMO', '설계 노트 공개 자리(경로 80%, 경로가 없으면 4020초)'),
+  timed('NEWS_PHILOSOPHY_IDENTITY', '철학 토론 자리(경로 92%, 경로가 없으면 4620초)'),
   queue('RADIO_EULJIRO_STOP', '을지로3가에 처음 들어설 때', '장소와 기억', 'place', 2),
   queue('NEWS_HONGDAE_WIRYE', '홍대·대흥에 들어설 때', '장소와 기억', 'place', 1),
   queue('NEWS_EUROPE_HAMBURG', '신촌을 지날 때', '장소와 기억', 'place', 1),
   queue('NEWS_EAST_SEA_GANGWON', '이태원을 지날 때', '장소와 기억', 'place', 2),
   queue('NEWS_NSA_UTAH_BREACH', '복구한 채팅 0419 기록이 뜰 때', '장소와 기억', 'unit', 2),
+  queue('RADIO_GANGNAM_TEHERAN', '강남 테헤란로를 지날 때', '장소와 기억', 'place', 3),
+  queue('RADIO_ANAM_UNIV', '안암을 지날 때', '장소와 기억', 'place', 3),
+  queue('RADIO_SAMCHEONG_CHEONGWADAE', '삼청동을 지날 때', '장소와 기억', 'place', 2),
+  queue('RADIO_SEONGSU_SNS_BREACH', '성수동을 지날 때', '장소와 기억', 'place', 2),
+  queue('RADIO_MAGOK_RD', '마곡을 지날 때', '장소와 기억', 'place', 3),
+  queue('RADIO_HOEGI_STALL', '회기를 지날 때', '장소와 기억', 'place', 3),
   queue('RADIO_RIVER_CROSSING', '한강공원에 들어설 때', '장소와 기억', 'place', 3),
   queue('RADIO_SILLIM_RESET', '신림동 최종 기록 때', '장소와 기억', 'place', 1),
   queue('RADIO_SILLIM_EARLY', '신림동에 일찍 들어설 때', '장소와 기억', 'place', 2),
   queue('STAGE_1', '개인 흔적이 없는 구를 한 곳 지난 뒤', '단계', 'unit'),
   queue('STAGE_2', '장소 세 곳을 스캔한 뒤', '단계', 'unit'),
   queue('STAGE_3', '고리를 두 번 마친 뒤', '단계', 'unit'),
+  queue('STAGE_HALFWAY', '거점 여섯 곳을 들른 순간(작전마다 한 번)', '단계', 'unit'),
+  queue('STAGE_FINAL_LEG', '거점 아홉 곳을 들른 순간(작전마다 한 번)', '단계', 'unit'),
+  queue('STAGE_ENDURANCE', '주행거리 25km를 넘는 순간(작전마다 한 번)', '단계', 'unit'),
+  queue('STAGE_ATTRITION', '격파 80기를 넘는 순간(작전마다 한 번)', '단계', 'unit'),
+  queue('STAGE_LOOP_DEEP', '고리를 세 번 마친 순간', '단계', 'unit'),
   water('river', '한강 본류를 건널 때'),
   water('bridge', '한강 다리에 들어설 때'),
   combat('FIRST_ENGAGEMENT', '첫 교전'),
   combat('MAIN_GUN_ELEVATE', '주포를 치켜들 때'),
   combat('TANK_CRUSH', '전차를 밟고 넘을 때'),
   combat('BUILDING_COLLAPSE', '건물이 무너질 때'),
+  combat('AIR_STRIKE_INCOMING', '전투기가 강하할 때(그 나라 문구만)'),
+  combat('AIR_KILL', '전투기를 격추할 때(그 나라 문구만)'),
+  combat('HELI_DOWN', '공격헬기를 격추할 때(그 나라 문구만)'),
+  combat('RICOCHET_SATURATION', '10초 안에 8발을 맞을 때'),
+  combat('SQUAD_WIPE', '15초 안에 4기를 격파할 때'),
+  combat('CLOSE_RANGE_PANIC', '지상 적이 35m 안에 들 때'),
+  combat('OBSTRUCTION_RAM', '장애물을 밀고 지날 때'),
+  combat('COALITION_REINFORCE', '증원 무리가 나올 때'),
 ]
 export const situationOf = key => situations.find(item => item.key === key)
 
@@ -52,15 +88,16 @@ const control = /[\u0000-\u0009\u000b-\u001f\u007f]/u
 const defaultGenre = fallback => fallback.genre ?? (/^(?:GNN|CBC)\b/u.test(fallback.text.ko?.channel ?? '') ? 'news' : situationOf(fallback.situation).genre)
 
 const empty = () => ({ genre: null, situation: null, atSec: null, text: {}, seconds: null, weight: null, priority: null, gap: null, once: null,
-  enabled: true, source: 'generated' })
+  countries: null, enabled: true, source: 'generated' })
 
 /** 저장한 판본(없으면 undefined)과 저장소 문구(새 문구면 undefined)를 합친 한 문구. */
 export function fullItem(fallback, content) {
   const item = empty()
   if (fallback) Object.assign(item, { genre: defaultGenre(fallback), situation: fallback.situation, atSec: fallback.atSec ?? null, source: fallback.source ?? 'original',
+    countries: fallback.countries ? [...fallback.countries] : null,
     text: Object.fromEntries(Object.entries(fallback.text).map(([lang, said]) => [lang, { ...said }])) })
   if (!content) return item
-  for (const name of ['genre', 'atSec', 'seconds', 'weight', 'priority', 'gap', 'once', 'enabled', 'source']) if (content[name] !== undefined) item[name] = content[name]
+  for (const name of ['genre', 'atSec', 'seconds', 'weight', 'priority', 'gap', 'once', 'countries', 'enabled', 'source']) if (content[name] !== undefined) item[name] = content[name]
   if (!fallback) item.situation = content.situation
   for (const [lang, said] of Object.entries(content.text ?? {})) item.text[lang] = { ...item.text[lang], ...said }
   return item
@@ -106,6 +143,17 @@ export function applyRow(current, row, fallback) {
     if (!Number.isFinite(value) || value < low || value > high || (whole && !Number.isInteger(value))) {
       errors.push(`${numberLabel[name]}: ${low}부터 ${high}까지${whole ? ' 정수' : ''}를 적는다`)
     } else item[name] = value
+  }
+
+  if (given('countries')) {
+    const raw = typeof row.countries === 'string' ? row.countries.split(/[\s,]+/u).filter(Boolean) : row.countries
+    if (blank(raw) || (Array.isArray(raw) && !raw.length)) item.countries = base?.countries ?? null
+    else {
+      const codes = Array.isArray(raw) ? raw.map(value => choice(value, countryLabel)) : [undefined]
+      if (codes.includes(undefined)) errors.push(`나라는 ${Object.keys(countryLabel).join(', ')} 가운데 적는다`)
+      else if (at?.group !== '전투') errors.push('나라는 전투 무전에만 적는다')
+      else item.countries = Object.keys(countryLabel).filter(code => codes.includes(code))
+    }
   }
 
   for (const name of fields) {
@@ -165,6 +213,7 @@ export function storedContent(item, fallback) {
     Object.assign(content, { genre: item.genre, enabled: item.enabled, source: item.source,
       text: Object.fromEntries(languages.filter(lang => item.text[lang]).map(lang => [lang, pick(item.text[lang])])) })
     if (item.atSec !== null) content.atSec = item.atSec
+    if (item.countries?.length) content.countries = item.countries
     return content
   }
   const base = fullItem(fallback)
@@ -172,6 +221,7 @@ export function storedContent(item, fallback) {
   if (item.atSec !== null && item.atSec !== base.atSec) content.atSec = item.atSec
   if (item.enabled === false) content.enabled = false
   if (item.source !== base.source) content.source = item.source
+  if (item.countries?.length && item.countries.join() !== base.countries?.join()) content.countries = item.countries
   const text = {}
   for (const lang of languages) for (const name of fields) {
     const value = item.text[lang]?.[name]
@@ -187,7 +237,7 @@ export function publishedEntry(id, content, fallback) {
   const off = content.enabled === false
   if (off) return fallback ? { id, situation: fallback.situation, off: true } : null
   const entry = { id, situation: fallback?.situation ?? content.situation }
-  for (const name of ['genre', 'atSec', ...optional, 'text']) if (content[name] !== undefined && content[name] !== null) entry[name] = content[name]
+  for (const name of ['genre', 'atSec', ...optional, 'countries', 'text']) if (content[name] !== undefined && content[name] !== null) entry[name] = content[name]
   return Object.keys(entry).length > 2 ? entry : null
 }
 
@@ -197,18 +247,18 @@ export function uploadRow(id, item, status) {
   const glitch = by('glitch')
   return { id, genre: item.genre, situation: item.situation, atSec: item.atSec, channel: by('channel'), text: by('text'),
     ...(Object.keys(glitch).length ? { glitch } : {}), seconds: item.seconds, weight: item.weight, priority: item.priority, gap: item.gap,
-    once: item.once, enabled: item.enabled, status, source: item.source }
+    once: item.once, countries: item.countries, enabled: item.enabled, status, source: item.source }
 }
 
 export const csvColumns = ['id', 'genre', 'situation', 'atSec', ...languages.flatMap(lang => fields.map(name => `${name}_${lang}`)),
-  'seconds', 'weight', 'priority', 'gap', 'once', 'enabled', 'status', 'source']
-const clearable = new Set(['atSec', 'seconds', 'weight', 'priority', 'gap', 'once'])
+  'seconds', 'weight', 'priority', 'gap', 'once', 'countries', 'enabled', 'status', 'source']
+const clearable = new Set(['atSec', 'seconds', 'weight', 'priority', 'gap', 'once', 'countries'])
 // 표 계산 프로그램이 수식으로 실행하는 첫 글자 앞에 작은따옴표를 붙인다. 올릴 때 다시 뗀다.
 const formula = /^'*[=+\-@\t\r]/u
 
 export function toCsv(rows) {
   const cell = value => {
-    let text = value === null || value === undefined ? '' : String(value)
+    let text = value === null || value === undefined ? '' : Array.isArray(value) ? value.join(' ') : String(value)
     if (formula.test(text)) text = "'" + text
     return /[",\r\n]/u.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text
   }

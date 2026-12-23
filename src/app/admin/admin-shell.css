@@ -360,6 +360,7 @@ dialog.admin-drawer::backdrop { background: color-mix(in srgb, var(--admin-ink) 
 .argos-publish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border: 1px solid var(--admin-soft-line); border-radius: 8px; background: var(--admin-paper); }
 .argos-publish p, .argos-message, .argos-note { margin: 0; }
 .argos-note { color: var(--admin-muted); }
+.argos-countries { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .argos-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; align-items: end; }
 .argos-list, .argos-history, .argos-errors { list-style: none; margin: 0; padding: 0; }
 .argos-list > li { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; padding-block: 8px; border-top: 1px solid var(--admin-soft-line); }

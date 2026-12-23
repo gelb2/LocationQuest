@@ -15,13 +15,14 @@ const radio = id => by(({ radio: all }) => ({ channel: all[id].channel, text: al
 
 export function argosDefaults() {
   return [
-    ...rules.news.map(({ id, atSec }) => ({ id, situation: id, atSec, text: radio(id) })),
-    ...[...rules.linked, ...rules.stages].map(({ id }) => ({ id, situation: id, text: radio(id) })),
+    // 원문이 따로 없는 상황은 아래 더한 문구만 있다.
+    ...rules.news.filter(({ id }) => ko.radio[id]).map(({ id, atSec }) => ({ id, situation: id, atSec, text: radio(id) })),
+    ...[...rules.linked, ...rules.stages].filter(({ id }) => ko.radio[id]).map(({ id }) => ({ id, situation: id, text: radio(id) })),
     ...['river', 'bridge'].map(id => ({ id, situation: id, text: radio(id) })),
-    ...rules.combat.flatMap(({ trigger }) => ko.combat[trigger].map((_, i) => ({ id: `${trigger}.${i + 1}`, situation: trigger,
-      text: by(pack => ({ channel: pack.combat[trigger][i][0], text: pack.combat[trigger][i][1] })) }))),
-    // 원문에 더한 문구. 번호, 상황, 종류는 list.json 이다.
-    ...more.map(({ id, situation, genre }) => ({ id, situation, genre, source: 'generated', text: radio(id) })),
+    ...rules.combat.flatMap(({ trigger, countries }) => (ko.combat[trigger] ?? []).map((_, i) => ({ id: `${trigger}.${i + 1}`, situation: trigger,
+      ...(countries?.[i] ? { countries: countries[i] } : {}), text: by(pack => ({ channel: pack.combat[trigger][i][0], text: pack.combat[trigger][i][1] })) }))),
+    // 원문에 더한 문구. 번호, 상황, 종류, 나라, 출처는 list.json 이다.
+    ...more.map(({ id, situation, genre, countries, source = 'generated' }) => ({ id, situation, genre, source, ...(countries ? { countries } : {}), text: radio(id) })),
   ];
 }
 

@@ -11,6 +11,7 @@ import { browserTongue, fill, placeName, say, speak } from './battle/copy/index.
 import { romanize, spellName, toKana } from './battle/copy/names.js';
 import { layTalk } from './battle/argos/talk.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
+import more from './battle/copy/more/list.json' with { type: 'json' };
 import log from './battle/argos/original/argos-log.json' with { type: 'json' };
 import radio from './battle/argos/original/argos-radio.json' with { type: 'json' };
 import extra from './battle/argos/original/argos-extra.json' with { type: 'json' };
@@ -65,16 +66,22 @@ test('화면 코드가 부르는 문구는 세 언어에 모두 있다', () => {
 test('규칙 자료는 사용자 원문의 장소·시간·차례와 같다', () => {
   assert.deepEqual(rules.places.map(({ id, tier, coords }) => ({ id, tier, coords })), log.nodes.map(({ id, tier, coords }) => ({ id, tier, coords })));
   assert.deepEqual(Object.keys(ko.places), log.nodes.map(node => node.id));
-  assert.deepEqual(Object.keys(ko.memories), log.randomCachePool.map(node => node.id));
+  // 처음 다섯은 작전 로그 원문, 그 뒤는 더한 원문(argos-memories-11.txt)이다. 차례는 규칙의 차례와 같다.
+  assert.deepEqual(Object.keys(ko.memories), rules.memories.map(node => node.id));
+  assert.deepEqual(Object.keys(ko.memories).slice(0, log.randomCachePool.length), log.randomCachePool.map(node => node.id));
   assert.deepEqual(rules.empty.districts, log.emptyDistrictFallback.unmappedDistricts);
-  for (const item of rules.news) {
+  // 진행률 뉴스의 값은 battle-argos-progress.test.js 가 원문과 맞춘다.
+  for (const item of rules.news.filter(({ id, atProgress }) => ko.radio[id] && atProgress === undefined)) {
     const source = radio.timedGlobalNews.find(({ id }) => id === item.id);
     assert.equal(item.atSec, source.triggerTimeSec);
     assert.equal(Boolean(item.callsArgos), source.ticker.includes('아르고스'));
   }
-  for (const item of rules.linked) assert.equal(item.priority, [...radio.nodeLinkedCrises, extra.earlyRadio].find(({ id }) => id === item.id).priority);
-  for (const { id } of [...rules.news, ...rules.linked, ...rules.stages]) assert.ok(ko.radio[id].text, id);
-  for (const { trigger, signalLost } of rules.combat) assert.equal(ko.combat[trigger].length, signalLost.length);
+  // 통과 장소 여섯의 순위는 2026-12-24 사용자 원문이다.
+  const passed = { RADIO_GANGNAM_TEHERAN: 3, RADIO_ANAM_UNIV: 3, RADIO_SAMCHEONG_CHEONGWADAE: 2, RADIO_SEONGSU_SNS_BREACH: 2, RADIO_MAGOK_RD: 3, RADIO_HOEGI_STALL: 3 };
+  for (const item of rules.linked) assert.equal(item.priority, passed[item.id] ?? [...radio.nodeLinkedCrises, extra.earlyRadio].find(({ id }) => id === item.id).priority);
+  // 원문이 따로 없는 상황은 더한 문구가 있다.
+  for (const { id } of [...rules.news, ...rules.linked, ...rules.stages]) assert.ok(ko.radio[id]?.text || more.some(item => item.situation === id), id);
+  for (const { trigger, signalLost } of rules.combat) assert.ok((ko.combat[trigger]?.length === signalLost.length) || more.some(item => item.situation === trigger), trigger);
   // 사용자·시스템이 주고받은 말의 수도 원문과 같다.
   const spoken = /^>\s*(?:(?:USER|SYS)|\[(?:USER|면접관|화자 [A-Z])\])\s*:/;
   for (const node of [...log.nodes, ...log.randomCachePool]) {

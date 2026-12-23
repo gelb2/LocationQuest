@@ -8,24 +8,29 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { fireTurretMissilePod } from '../../../game-mode/src/weapons/guns.js';
+import { breachTally } from './breach.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 
 const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
-const fresh = () => ({ waves: 0, spawned: { heavy: 0, light: 0, air: 0, jet: 0 }, shots: {}, hits: {}, buildings: 0, decks: 0, kills: { heavy: 0, light: 0, air: 0, jet: 0 }, falls: {}, street: {}, noSpawn: 0, retired: 0, peakAlive: 0, longestIdle: 0, byCountry: { spawned: {}, kills: {} }, lost: 0, stuck: 0, tankStuck: 0, buried: 0, inWall: 0, driven: 0, tiles: 0, errors: [], notes: [] });
+const fresh = () => ({ waves: 0, spawned: { heavy: 0, light: 0, air: 0, jet: 0 }, shots: {}, hits: {}, buildings: 0, decks: 0, kills: { heavy: 0, light: 0, air: 0, jet: 0 }, falls: {}, street: {}, noSpawn: 0, retired: 0, peakAlive: 0, longestIdle: 0, byCountry: { spawned: {}, kills: {} }, lost: 0, stuck: 0, tankStuck: 0, buried: 0, inWall: 0, driven: 0, tiles: 0, errors: [], notes: [], breachUsed: breachTally(), breachKills: breachTally() });
 
 export function wireTally(world) {
   const s = field.stats = fresh(), add = (table, key) => { table[key] = (table[key] ?? 0) + 1; };
-  field.onSpawn = e => {
+  // 증원 무전은 웨이브마다 둘째 무리의 첫 적에서 한 번 낸다.
+  let reinforced = 0, diving = false;
+  field.onSpawn = (e, wave, group) => {
+    if (group === 2 && reinforced !== wave) { reinforced = wave; field.argos?.reinforce(e.country); }
     add(s.spawned, e.isJet ? 'jet' : e.kind);
     if (e.country) add(s.byCountry.spawned, e.country);
   };
   field.add = key => add(s.street, key);
-  field.onShot = (kind, enemy) => { add(s.shots, kind); if (enemy) field.argos?.engagement(); };
+  field.onShot = (kind, enemy) => { add(s.shots, kind); if (enemy) field.argos?.engagement(enemy.country); };
   field.onHit = (shot, { hitPlayer, directHitEnemy, directHitBuilding, hitGround }) => {
+    field.blame = shot.owner?.prey ? 'iffSpoof' : undefined;
     const on = hitPlayer ? '탱크' : directHitEnemy ? '적' : directHitBuilding ? (directHitBuilding.isDeck ? '다리' : '건물') : hitGround ? '땅' : '소멸';
     add(s.hits[shot.kind] ??= {}, on);
-    if (hitPlayer) field.argos?.hit(shot.kind, shot.owner?.kind, shot.owner?.calibre);
-    if (hitPlayer || directHitEnemy) field.argos?.engagement();
+    if (hitPlayer) field.argos?.hit(shot.kind, shot.owner?.kind, shot.owner?.calibre, shot.owner?.country);
+    if (hitPlayer || directHitEnemy) field.argos?.engagement(hitPlayer ? shot.owner?.country : directHitEnemy.country);
     if (on !== '소멸') field.strike(directHitBuilding && !directHitBuilding.isDeck ? '건물' : directHitEnemy || hitPlayer ? '차량' : '땅', directHitBuilding && !directHitBuilding.isDeck ? field.outward(directHitBuilding, shot.grp.position) : undefined, directHitBuilding);
     if (shot.kind === 'main' && on !== '소멸') field.knock(shot.grp.position.x, shot.grp.position.z, 7);
   };
@@ -40,8 +45,10 @@ export function wireTally(world) {
     if (mode === shown) return;
     helm.textContent = shown = mode;
   };
+  field.onDamage = share => field.breach?.damage(share);
   field.onKill = (e, crushed) => {
     field.argos?.kill(e, crushed);
+    field.breach?.kill(e);
     add(s.kills, e.isJet ? 'jet' : e.kind);
     if (e.country) add(s.byCountry.kills, e.country);
   };
@@ -54,15 +61,30 @@ export function wireTally(world) {
     last.x = p.x; last.z = p.z;
     const tile = field.tick % 15 ? at : world.frame.at(p.x, p.z);
     if (tile !== at) { if (at) s.tiles++; at = tile; }
-    let alive = 0;
+    let alive = 0, striking = false;
     for (const e of enemies) {
       if (!e.alive) continue;
       alive++;
-      if (field.tick % 15 || e.isJet) continue;
+      if (e.isJet) {
+        // 함께 강하하는 전투기는 한 편대로 보고 첫 진입에만 알린다.
+        const dive = e.jetPhase === 'dive';
+        if (dive && !e.prey && !e.dived && !diving && !striking) field.argos?.dive(e.country);
+        striking ||= dive;
+        e.dived = dive;
+        continue;
+      }
+      if (field.tick % 15) continue;
       const q = e.root.position;
+      if (e.kind !== 'air') {
+        // 35m 안으로 들어온 순간에 한 번. 벗어나면 다시 센다.
+        const near = Math.hypot(q.x - p.x, q.z - p.z) <= 35;
+        if (near && !e.close) field.argos?.near(e.country);
+        e.close = near;
+      }
       if (!e.buried && q.y < field.land(q.x, q.z) - .6) { e.buried = true; s.buried++; field.note(`${e.kind} #${e.id} 땅속`, q); }
       if (!e.inWall && field.cellOf(q.x, q.z).some(b => !b.isDeck && b.state === 'intact' && q.y < b.baseY + b.h && field.gap(b, q.x, q.z) === 0)) { e.inWall = true; s.inWall++; field.note(`${e.kind} #${e.id} 건물 안`, q); }
     }
+    diving = striking;
     s.peakAlive = Math.max(s.peakAlive, alive);
     if (!alive && Math.abs(late.steeringPolicy.linearVel) < .2 && !field.driven()) {
       idleAt ??= field.clock;

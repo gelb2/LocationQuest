@@ -2,16 +2,14 @@
 import { useHint } from './hints.js';
 import { openSoundSettings } from '../mapped/sound-settings.js';
 import { languagePicker, placeName, say } from './copy/index.js';
+import { WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 
 const directions = ['up', 'right', 'down', 'left'];
 const arrows = {
   ArrowUp: 'up', KeyW: 'up', ArrowRight: 'right', KeyD: 'right',
   ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
 };
-const weaponNames = {
-  main: '3연장 주포', pod: '미사일포드', kashtan: '카쉬탄 CIWS', cram: 'C-RAM 발칸',
-  hmg: '중기관총', agl: '유탄발사기', flamer: '화염방사기',
-};
+const weaponNames = Object.fromEntries(Object.values(WEAPON_CATALOG).map(w => [w.id, w.name]));
 const weaponStage = 4;
 
 export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
@@ -64,7 +62,7 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
 let activeCommand = makeCommand();
 export { activeCommand as command };
 
-export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation, archive) {
+export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation, archive, armory) {
   const controller = new AbortController(), { signal } = controller;
   const { presets, set, plans } = navigation;
   const hud = document.getElementById('battle-hud');
@@ -78,7 +76,11 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   sound.addEventListener('click', openSoundSettings, { signal });
   const tongue = languagePicker('command-language', signal, field.records);
   tongue.hidden = true;
-  menu.append(center, sound, tongue);
+  const bay = document.createElement('button');
+  bay.type = 'button'; bay.className = 'command-armory'; bay.dataset.say = '무장고'; bay.textContent = say('무장고'); bay.hidden = true;
+  bay.setAttribute('aria-haspopup', 'dialog');
+  bay.addEventListener('click', () => armory?.(), { signal });
+  menu.append(center, sound, tongue, bay);
   const cells = {};
   for (const direction of directions) {
     const cell = document.createElement('button');
@@ -137,6 +139,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     const held = menu.hasAttribute('data-paused') && stage === 2;
     sound.hidden = stage !== 1 && !held;
     tongue.hidden = !held;
+    bay.hidden = !held || !armory;
     center.hidden = stage === 1;
     menu.classList.toggle('weapon-mode', stage === weaponStage);
     list.hidden = stage !== weaponStage;
@@ -218,7 +221,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   const nativeTab = () => document.body.hasAttribute('data-battle-lab') || document.querySelector('#battle-navigation[open], .music-player:not([hidden]) .music-list:not([hidden])');
   addEventListener('keydown', event => {
     const { code, repeat } = event;
-    if (hud.hidden) return;
+    if (hud.hidden || document.body.hasAttribute('data-armory')) return; // 무장고는 제 키를 쓴다
     // 새로 누른 신호가 왔으면 앞서 떼는 신호를 놓친 것이다. 계속 가로채면 그 키로 전차를 몰 수 없다.
     if (!repeat) captured.delete(code);
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
@@ -254,7 +257,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     }
   }, { capture: true, signal });
   addEventListener('pointerdown', event => {
-    if (command.stage && !menu.contains(event.target) && !button.contains(event.target) && !halt.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
+    if (command.stage && !document.body.hasAttribute('data-armory') && !menu.contains(event.target) && !button.contains(event.target) && !halt.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
   }, { capture: true, signal });
   addEventListener('keyup', event => {
     if (captured.delete(event.code)) event.stopImmediatePropagation();

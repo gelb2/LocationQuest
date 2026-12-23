@@ -143,9 +143,11 @@ export function wireRoads(world, worker, resumeWave) {
   field.waves = waves;
   field.spawnWave = () => { requested = true; };
   field.hasRoom = () => liveCount() < liveLimit;
-  field.attacking = e => attackers.has(e);
+  // 반전한 전투기는 우리 전차를 치지 않으므로 동시 주공격 수에 들지 않는다. 반전 전에 전차로 오던 전투기는 쏘지 않고 지나간다.
+  field.attacking = e => e.isJet && (e.prey || field.spoofing?.()) ? Boolean(e.prey) : attackers.has(e);
   field.attackDelay = attackDelay;
   function liveCount() { let n = 0; for (const e of enemies) if (e.alive) n++; return n; }
+  function calledCount() { let n = 0; for (const e of enemies) if (e.alive && e.called) n++; return n; }
   function updateView() { view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
   function outside(x, y, z, radius, hidden = false) {
     ball.center.set(x, y, z); ball.radius = radius;
@@ -282,7 +284,7 @@ export function wireRoads(world, worker, resumeWave) {
       // 미리 잡는 비행 경로의 난수가 조준과 발사 순서를 바꾸지 않게 한다.
       let state = field.seed ^ Math.imul(waves.number + 1, 2654435761) ^ Math.trunc(slot.offset * 10000);
       const random = () => ((state = Math.imul(state, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
-      slot.spot = planFighterJetSortie({ angle, outside }, random);
+      slot.spot = planFighterJetSortie({ angle, outside }, random, slot.spec.country);
       if (!slot.spot) slot.reason = 'outside';
     } else if (slot.kind === 'air') slot.reason = airSpot(slot, angle);
     else {
@@ -326,7 +328,7 @@ export function wireRoads(world, worker, resumeWave) {
     enemy.waveLevel = level;
     enemy.hp = enemy.maxHp *= level.health;
     enemy.mainFireCd = attackDelay(1.4, 3.6, level, Math.random());
-    field.onSpawn(enemy);
+    field.onSpawn(enemy, wave, group);
     trace?.spawn(spec, wave, group);
     return true;
   }
@@ -339,6 +341,28 @@ export function wireRoads(world, worker, resumeWave) {
     if (!crushedWrecks.some(w => w.root === e.root)) e.root.visible = false;
     enemies.splice(i, 1);
   }
+  /** 피아식별 반전이 부르는 편대. 등장 상한, 사본 수, 체력은 웨이브의 전투기와 같다. 들어온 수를 돌려준다. */
+  field.callJets = (spec, count, random) => {
+    updateView();
+    const site = planFighterJetSortie({ angle: random() * Math.PI * 2, outside }, random, spec.country);
+    let sent = 0;
+    for (; site && sent < count; sent++) {
+      // 뒤따르는 기체는 옆으로 16m, 뒤로 22m 떨어진다.
+      const side = sent * 16, back = sent * 22;
+      const enemy = spawnFighterJetSortie(0, { spec, site: { ...site, aimX: site.aimX - site.dirZ * side, aimZ: site.aimZ + site.dirX * side,
+        x: site.x - site.dirZ * side - site.dirX * back, z: site.z + site.dirX * side - site.dirZ * back, start: site.start + back } });
+      if (!enemy) break;
+      enemy.called = true;
+      enemy.waveLevel = waves.level;
+      enemy.hp = enemy.maxHp *= waves.level.health;
+      field.onSpawn(enemy, waves.number, 0);
+    }
+    return sent;
+  };
+  /** 반전이 끝나면 불러온 편대는 지나간 뒤 돌아오지 않는다. */
+  field.recallJets = () => {
+    for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].alive && enemies[i].called && enemies[i].jetPhase === 'cooldown') { attackers.delete(enemies[i]); retire(i); }
+  };
   field.redeployRoads = () => {
     field.closeRoads();
     // 재투입 때만 새 출발점의 도로망 밖에 남은 무리를 풀에 돌려준다.
@@ -364,7 +388,7 @@ export function wireRoads(world, worker, resumeWave) {
     const spawning = trace && performance.now();
     const roster = waves.upcoming();
     if (pack?.roster !== roster) { trace?.cost('wave', at); return; }
-    if (waves.step(field.clock, liveCount(), send, pack.slots, 1)) {
+    if (waves.step(field.clock, liveCount(), send, pack.slots, 1, calledCount())) {
       requested &&= waves.more;
       retryAt = field.clock + (waves.more ? between : .35);
       field.stats.waves = waves.number;
@@ -377,7 +401,7 @@ export function wireRoads(world, worker, resumeWave) {
     if (!late.enemyFireEnabled) return;
     const slots = waves.level.slots;
     for (const e of enemies) {
-      if (!e.alive || !e.root.visible || !e.isJet || e.jetProgress < -105 || e.jetProgress > -10) continue;
+      if (!e.alive || !e.root.visible || !e.isJet || e.prey || e.jetProgress < -105 || e.jetProgress > -10) continue;
       attackers.add(e);
       if (attackers.size >= slots) return;
     }

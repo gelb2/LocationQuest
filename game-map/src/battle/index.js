@@ -21,10 +21,17 @@ import { behind, shortestTurn } from './camera-motion.js';
 import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
 import { openContacts } from './contacts.js';
+import { openBreach } from './breach.js';
+import { wireEnemyTargets } from './enemy-target.js';
+import { iffSpoof } from './iff-spoof.js';
+import { mountBreach } from './breach-hud.js';
 import { ink } from './ink.js';
+import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import starts from './starts.json' with { type: 'json' };
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 import { battleStorage } from './storage.js';
+import { armory } from './armory-state.js';
+import { mountArmory } from './armory.js';
 import { spawnTrace } from './spawn-trace.js';
 import { lit, reflectSky } from './three.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
@@ -149,7 +156,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   stagingPad.visible = false;
   const homes = weaponModules.map(module => module.userData.homePos.clone());
   function showPad() {
-    const loose = weaponModules.some(module => !module.userData.slot && module !== late.draggedMod);
+    const loose = weaponModules.some(module => !module.userData.slot && !module.userData.stowed && module !== late.draggedMod);
     if (loose && !stagingPad.visible) {
       stagingPad.position.set(tankRoot.position.x, field.height(tankRoot.position.x + 10.6, tankRoot.position.z, tankRoot.position.y), tankRoot.position.z);
       layer(stagingPad);
@@ -178,7 +185,20 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     late.tgtYaw = late.camYaw + shortestTurn(tankRoot.rotation.y + angle - late.camYaw);
   };
   const panel = await import('../../../game-mode/src/ui/panel.js');
+  const { applyLoadout } = await import('../../../game-mode/src/input/pointer.js');
+  const { hardpoints, slotHoverMat } = await import('../../../game-mode/src/tank/modules.js');
+  const { turretYaw, rightMissilePod, shtoraHalo, shtoraLensMat, shtoraLight } = await import('../../../game-mode/src/tank/hull.js');
+  const { pulseShtora } = await import('../../../game-mode/src/tank/shtora.js');
+  // 무장고에 저장한 장착과 교전 규칙을 전차에 옮긴다.
+  await armory.load();
   signal?.throwIfAborted();
+  const equip = () => { applyLoadout(armory.record.loadout); panel.applyTargetModes(armory.record.roe); };
+  equip();
+  late.roeChanged = modes => { for (const id in modes) armory.setRoe(id, modes[id]); };
+  late.loadoutChanged = points => {
+    for (const { id, occupiedBy } of points) if (occupiedBy) armory.equip(id, occupiedBy.userData.id); else armory.unequip(id);
+  };
+  lifetime.defer(() => { late.roeChanged = late.loadoutChanged = undefined; armory.flush(); });
   const { keys } = panel;
   const idle = mountIdle({ open: () => Boolean(document.getElementById('battle-navigation')?.open) });
   lifetime.defer(() => idle.dispose());
@@ -193,14 +213,30 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => argos.dispose());
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
   lifetime.defer(() => navigation.dispose());
+  const breach = openBreach({ field, records, strike: argos.strike });
+  lifetime.defer(() => breach.dispose());
+  const spoof = iffSpoof({ field, enemies, tank: tankRoot.position, fleet: fleet.jet, random: () => Math.random(), radio: argos.turned });
+  lifetime.defer(() => { field.spoofing = undefined; });
+  lifetime.defer(wireEnemyTargets(field, [spoof.target]));
+  breach.install('iffSpoof', spoof);
+  // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
+  const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement });
+  lifetime.defer(() => breachHud.dispose());
   // 다음 모듈을 읽지 못해도 조작판을 닫을 때 일시정지 콜백이 실행된다.
   let paused = false;
   const resetCommand = mountCommand(field, panel, field.restore, on => {
     paused = on;
     // 주행음·연사음·효과음은 걷고 음악은 그대로 둔다. 이어지면 전투가 다시 건다.
     if (on) { argos.checkpoint(); audio.holdEffects(); }
-  }, navigation, argos.archive);
+    armory.flush();
+  }, navigation, argos.archive, () => bay.open());
   lifetime.defer(() => resetCommand.dispose());
+  const bay = mountArmory({
+    state: armory, apply: equip, field, late, camera, canvas: renderer.domElement, draw: () => show(), pulse: pulseShtora,
+    tank: tankRoot, turret: turretYaw, gun: gunPitch, pod: rightMissilePod, modules: weaponModules, hardpoints, highlight: slotHoverMat,
+    glow: { halo: shtoraHalo, lens: shtoraLensMat, light: shtoraLight }, hidden: [fcsLinesGroup], cover: () => ink.hide(),
+  });
+  lifetime.defer(() => bay.dispose());
   const closeTargetLock = wireTargetLock(field);
   lifetime.defer(closeTargetLock);
   const lockOverlay = openLockOverlay(field, late, camera);
@@ -255,7 +291,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   function step(now) {
     field.weaveNext(2);
     const dt = clock.step(now, held || paused);
-    if (dt === undefined) { argos.pause(); return; }
+    if (dt === undefined) { argos.pause(); if (bay.showing) bay.frame(now); return; }
     const began = performance.now();
     field.finishRuins();
     field.ruinView(field.steadyCamera);
@@ -276,6 +312,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       dust.update(field.clock); flames.update(field.clock);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
       field.watch();
+      breach.step();
     } catch (error) {
       field.stats.errors.push(String(error?.stack ?? error).slice(0, 400));
       throw error;
@@ -295,7 +332,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
-    if (opened) { lockOverlay.draw(contacts.draw()); argos.follow(camera); }
+    if (opened) { lockOverlay.draw(contacts.draw()); breachHud.draw(); argos.follow(camera); }
     cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);
@@ -349,7 +386,10 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const battle = {
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step,
-    trace, drawn, picture: gunCamera.draw,
+    trace, drawn, picture() { if (!bay.showing) gunCamera.draw(); },
+    armory: bay,
+    /** 동작 줄이기를 켠 화면에서도 무장고를 여닫는 동안은 다시 그린다. */
+    get redraw() { return bay.redraw(); },
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);
       mainWarm = unitWarm(renderer, world.scene, world.film.picture, camera);
@@ -399,6 +439,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
         seed: field.seed, navigation: navigation.checkpoint?.() };
     },
     activate() {
+      equip();
       for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
       paused = false;
       clock.reset();
@@ -406,6 +447,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       hooks.ahead = field.navigation.ahead;
       argos.start();
       if (operation && !recovery) argos.deploy(operation);
+      breach.start(operation?.fresh);
+      breachHud.show(true);
       navigation.start(operation, recovery);
       argos.checkpoint();
       recovery = undefined;
@@ -415,6 +458,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       idle.start();
     },
     dispose() {
+      bay.shut();
       trace?.pause();
       clock.reset();
       for (const object of battleOnly) object.visible = false;
@@ -425,6 +469,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       navigation.close();
       hooks.ahead = undefined;
       contacts.show(false);
+      spoof.stop();
+      breachHud.show(false);
       idle.stop();
       hud.hide();
       lockOverlay.show(false);
@@ -436,7 +482,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     inspector = undefined;
   });
   lifetime.defer(() => battle.dispose());
-  if (debug) window.__battle = inspector = { drawn, mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPool }), records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
+  if (debug) window.__battle = inspector = { breach, drawn, mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPool }), records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
     audioInventory: () => audio.polyphony.snapshot(), hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }

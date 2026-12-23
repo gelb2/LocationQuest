@@ -49,7 +49,7 @@ function overlaps({ out: boxes }, state, phone) {
     // 무전과 말풍선이 모두 길어 판 위에 자리가 남지 않으면 판이 말풍선 아래쪽을 덮는다.
     if ((a === 'player' || a === 'timePanel') && b === 'bubble' && (boxes.ticker?.b ?? 0) + q.h + 20 > p.y) continue;
     // 말풍선은 잠깐 뜨고 조작 단추 위를 지난다. 글과 판만 본다.
-    if ((a === 'bubble' || b === 'bubble') && !['ticker', 'log', 'map', 'cam', 'player', 'timePanel'].includes(a === 'bubble' ? b : a)) continue;
+    if ((a === 'bubble' || b === 'bubble') && ![a, b].some(name => name.startsWith('breach-')) && !['ticker', 'log', 'map', 'cam', 'player', 'timePanel'].includes(a === 'bubble' ? b : a)) continue;
     // 명령·멈춤 메뉴는 어둡게 깐 조작판 위에 뜬다. 메뉴끼리, 그리고 읽고 누르는 것과 본다.
     if ((menu(a) || menu(b)) && [a, b].some(name => name === 'stick' || name.startsWith('fire-') || name === 'log')) continue;
 
@@ -84,7 +84,7 @@ try {
     checked++;
     const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
     if (found.length) failures.push([label, found]);
-    if (values.shots && lang === 'ko' && (safe[2] === 20 || height < 340)) {
+    if (values.shots && lang === 'ko' && (safe[2] === 20 || height < 340 || width < 700)) {
       mkdirSync(values.shots, { recursive: true });
       await page.screenshot({ path: join(values.shots, `${width}x${height}-${state.replaceAll(' ', '-')}.png`) });
     }

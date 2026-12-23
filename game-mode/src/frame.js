@@ -31,12 +31,14 @@ import { audio } from './audio/index.js';
 import { camera, sun } from './scene.js';
 import { sampleTerrainHeight } from './world/terrain.js';
 import { evalPolyLoop, trackBandMaps } from './tank/materials.js';
-import { TRACK_PITCH, barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, radarRig, rightMissilePod, shoeDummy, shtoraHalo, shtoraLensMat, shtoraLight, tankRoot, trackShoeInstances, trackShoeMesh, turretYaw, wheelMeshes } from './tank/hull.js';
+import { TRACK_PITCH, barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, radarRig, rightMissilePod, shoeDummy, tankRoot, trackShoeInstances, trackShoeMesh, turretYaw, wheelMeshes } from './tank/hull.js';
 import { weaponModules } from './tank/modules.js';
+import { KASHTAN_MISSILE, MAIN_SALVO, POD, WEAPON_CATALOG } from './weapons/catalog.js';
+import { pulseShtora } from './tank/shtora.js';
 import { aimableObjects, isWorldVisible, resolveTankBuildingCollisions } from './world/buildings.js';
 import { aimModeBadgeEl, aimRaycaster, aimTargetRing, aimTargetWorld, barrelRaycaster, cursorNDC, gunImpactRing, gunImpactWorld, gunRingMat, lblPitchEl, reticleCamEl, reticleGunEl, reticleGunLblEl, slPitchEl } from './input/pointer.js';
 import { brassCasingMat, projectiles, spawnShellCasing, spawnSprite } from './effects/spawn.js';
-import { POD_MAX_GAUGE, POD_RECHARGE_RATE, fireSalvo, spawnProjectile, updatePodGaugeUI } from './weapons/guns.js';
+import { fireSalvo, spawnProjectile, updatePodGaugeUI } from './weapons/guns.js';
 import { layShoes } from './enemies/factory/unit.js';
 import { CRUSHER_LEVEL, FCS_SPECS, enemies, enemySharedMuzzleLight, mainFcsLine } from './enemies/assets.js';
 import { updateFreeFallBombsAndMarkers, updateJetEnemy } from './enemies/jets.js';
@@ -102,7 +104,7 @@ const mainPitchMin = -4, mainPitchMax = 26;
 function mainAimPitch(point) {
   const dy = point.y - (3.72 + 1.56);
   const dist = Math.max(8, Math.hypot(point.x, point.z - 0.55) - 3.35);
-  const v2 = 78 ** 2, g = 11.5;
+  const v2 = WEAPON_CATALOG.main.muzzleSpeed ** 2, g = 11.5;
   const disc = v2 ** 2 - g * (g * dist * dist + 2 * dy * v2);
   const pitch = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (g * dist)) : Math.atan2(dy, dist);
   return THREE.MathUtils.radToDeg(pitch);
@@ -588,7 +590,7 @@ export function update(ts, dt) {
   let yawErr = desiredTurretRad - turretYaw.rotation.y;
   while (yawErr > Math.PI) yawErr -= Math.PI * 2;
   while (yawErr < -Math.PI) yawErr += Math.PI * 2;
-  const maxYawStep = THREE.MathUtils.degToRad(28.0) * dt;
+  const maxYawStep = THREE.MathUtils.degToRad(WEAPON_CATALOG.main.slewDeg) * dt;
   turretYaw.rotation.y += THREE.MathUtils.clamp(yawErr * Math.min(1, dt * 6.5), -maxYawStep, maxYawStep);
 
   const desiredPitchRad = THREE.MathUtils.degToRad(-late.targetPitchDeg);
@@ -616,10 +618,7 @@ export function update(ts, dt) {
     mainFcsLine.visible = false;
   }
   radarRig.rotation.y += dt * 1.15;
-  const irPulse = 1.48 + Math.sin(ts * 0.0026) * 0.18 + Math.sin(ts * 0.0113) * 0.04;
-  shtoraLensMat.emissiveIntensity = irPulse;
-  shtoraHalo.material.opacity = 0.38 + (irPulse - 1.26) * 0.36;
-  shtoraLight.intensity = 1.8 + (irPulse - 1.26) * 1.3;
+  pulseShtora(ts);
 
   if (late.hatchOpenTimer > 0) {
     late.hatchOpenTimer = Math.max(0, late.hatchOpenTimer - dt);
@@ -671,7 +670,8 @@ export function update(ts, dt) {
 
     if (tgt && tgt.alive) {
       secEngagingCount++;
-      const leadSpd = mod.userData.id === 'cram' ? 162 : (mod.userData.id === 'kashtan' ? 142 : (mod.userData.id === 'hmg' ? 96 : 0));
+      const id = mod.userData.id;
+      const leadSpd = id === 'cram' || id === 'kashtan' || id === 'hmg' ? WEAPON_CATALOG[id].muzzleSpeed : 0; // 곡사와 화염은 앞을 겨누지 않는다
       if (leadSpd > 0) {
         computeLeadAimPos(secOriginTmp, tgt, leadSpd, secAimTmp);
       } else {
@@ -691,7 +691,7 @@ export function update(ts, dt) {
         const fireMsl = (mod.userData.id === 'kashtan' && mod.userData.missileCd <= 0);
         fireSingleSecondary(mod, secAimTmp, fireMsl);
         mod.userData.fireCd = spec.cd;
-        if (fireMsl) mod.userData.missileCd = (mod.userData.target && mod.userData.target.isJet) ? 1.15 : 2.4;
+        if (fireMsl) mod.userData.missileCd = (mod.userData.target && mod.userData.target.isJet) ? KASHTAN_MISSILE.jetIntervalS : KASHTAN_MISSILE.intervalS;
       }
       if (!field.ready && late.showFcsLines && line) {
         const lp = line.geometry.attributes.position;
@@ -719,7 +719,7 @@ export function update(ts, dt) {
   }
 
   barrels.forEach((b, i) => {
-    b.recoil = Math.max(0, b.recoil - dt * 2.1);
+    b.recoil = Math.max(0, b.recoil - dt * MAIN_SALVO.recoilPerSecond);
     b.grp.position.z = 0.45 - b.recoil * 1.45;
     const mf = muzzleFlashes[i];
     if (mf.age > 0) {
@@ -765,8 +765,8 @@ export function update(ts, dt) {
 
   // Recharge turret side missile pod gauge continuously (0..4) & decay pod recoil
   if (late.podFireLock > 0) late.podFireLock = Math.max(0, late.podFireLock - dt);
-  if (late.podMissileGauge < POD_MAX_GAUGE) {
-    late.podMissileGauge = Math.min(POD_MAX_GAUGE, late.podMissileGauge + POD_RECHARGE_RATE * dt);
+  if (late.podMissileGauge < POD.gauge) {
+    late.podMissileGauge = Math.min(POD.gauge, late.podMissileGauge + POD.rechargePerSecond * dt);
     updatePodGaugeUI(panel);
   }
   if (late.podRecoilPitch > 0.0005) {
