@@ -194,12 +194,12 @@ test('발동 무전은 기다리던 무전보다 먼저 나오고 두 번 쌓이
 
 test('적의 표적은 앞선 규칙의 답을 쓰고, 답이 없으면 플레이어 전차다', () => {
   const field = {}, prey = {}, escort = {}, asked = [];
-  const stop = wireEnemyTargets(field, [kind => kind === 'jet' ? prey : undefined, kind => { asked.push(kind); return kind === 'air' ? null : kind === 'heavy' ? escort : undefined; }]);
+  const stop = wireEnemyTargets(field, [kind => kind === 'jet' ? prey : undefined, (kind, _, by) => { asked.push(by ?? kind); return kind === 'air' ? null : kind === 'heavy' ? escort : undefined; }]);
   assert.equal(field.enemyTarget('jet', 'KOR'), prey);
   assert.equal(field.enemyTarget('air', 'KOR'), null);
   assert.equal(field.enemyTarget('heavy', 'KOR'), escort);
-  assert.equal(field.enemyTarget('light', 'KOR'), undefined);
-  assert.deepEqual(asked, ['air', 'heavy', 'light']);
+  assert.equal(field.enemyTarget('light', 'KOR', '쏜 적'), undefined);
+  assert.deepEqual(asked, ['air', 'heavy', '쏜 적']);
   stop();
   assert.equal(field.enemyTarget, undefined);
 });

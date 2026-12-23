@@ -7,7 +7,7 @@ export const ui = {
   '짧은 길': 'Short route', '중간 길': 'Middle route', '긴 길': 'Long route', '직접 짜기': 'Custom',
   '{N}회차 진행 중': 'Run {N} in progress', '을지로3가와 홍대·대흥 스캔 필요': 'Scan Euljiro 3-ga and Hongdae–Daeheung first', '{N}회차 클리어 · 을지로3가 복귀 중': 'Run {N} cleared · returning to Euljiro 3-ga',
   '· 스캔 중': '· scanning', '최종 {NAME}': 'final: {NAME}', '자율 기동': 'AUTONOMOUS EXECUTION', '외부 조종 감지': 'EXTERNAL OVERRIDE DETECTED',
-  '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF inversion', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
+  '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
   '멈춤': 'Pause', '계속': 'Resume', '명령 열기': 'Commands', '표적 전환': 'Next target', '기록': 'Records', '주포 장전': 'Main gun reload', '미사일 장전': 'Missile reload',
   '표적': 'Target', '명령': 'Orders', '미사일': 'Missile', '주포': 'Main gun', '소리': 'Sound',
   '목적지': 'Destination', '큰 지도': 'Large map', '사격': 'Fire', '전부': 'All', '지상': 'Ground', '공중': 'Air', '무기별': 'By weapon', '양용': 'Both',

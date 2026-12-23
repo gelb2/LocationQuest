@@ -99,8 +99,8 @@ function placeJetShadow(e, yaw) {
 }
 
 /** 지도 전투의 피아식별 반전 중에는 지상군을 노린다(battle/enemy-target.js). 노릴 지상군이 없으면 뜨지 않는다. */
-export function planFighterJetSortie(arrival, random = Math.random, country) {
-  const prey = field.enemyTarget?.('jet', country);
+export function planFighterJetSortie(arrival, random = Math.random, country, by) {
+  const prey = field.enemyTarget?.('jet', country, by);
   if (prey === null) return;
   const tgt = (prey?.root ?? tankRoot).position;
   const sinT = Math.sin(tankRoot.rotation.y), cosT = Math.cos(tankRoot.rotation.y);
@@ -126,7 +126,7 @@ export function planFighterJetSortie(arrival, random = Math.random, country) {
 }
 
 function setupJetSortiePass(e, initialDelay = 0, arrival) {
-  const site = arrival?.site ?? planFighterJetSortie(arrival, Math.random, e.country);
+  const site = arrival?.site ?? planFighterJetSortie(arrival, Math.random, e.country, e);
   if (!site) return false;
   const { x, y, z, aimX, aimY, aimZ, dirX, dirZ, pullout, start } = site;
   e.jetDir.set(dirX, 0, dirZ);

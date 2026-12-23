@@ -24,6 +24,9 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
   if (breach?.bottom && top < breach.bottom && top + height > breach.top && at < breach.right && at + width > breach.left) {
     const beside = breach.left + breach.right < screenWidth ? breach.right + air : breach.left - air - width;
     if (beside >= left && beside + width <= right) at = beside;
+    // 옆자리가 작은 지도에 막히면 지도 아래로 내려가 옆에 앉고, 그래도 좁으면 단추 아래로 간다.
+    else if (beside >= margin && beside + width <= screenWidth - margin) { at = beside; top = Math.max(top, feeds.bottom + air); }
+    else top = breach.bottom + air;
   }
   if (panel?.bottom && top < panel.bottom && top + height > panel.top && at < panel.right && at + width > panel.left) {
     const above = panel.top - height - air, beside = panel.left - air - width;
