@@ -224,7 +224,7 @@ export function makeFacadeProps() {
 }
 
 export function makePropBatch(ranges, models, casters, name) {
-  const group = new THREE.Group(), owners = new Map(), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .74 });
+  const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .74 });
   group.name = name;
   const meshes = {}, geometries = {};
   for (const kind of Object.keys(ranges)) geometries[kind] = models[kind]();
@@ -254,7 +254,7 @@ export function makePropBatch(ranges, models, casters, name) {
     const halfWidth = camera.isPerspectiveCamera ? Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + (battle ? .58 : .45) : Math.PI;
     const flat = camera.isPerspectiveCamera ? Math.hypot(heading.x, heading.z) : 0, cone = Math.cos(Math.min(Math.PI, halfWidth));
     const [fx, fz] = flat > .35 ? [heading.x / flat, heading.z / flat] : [0, 0];
-    for (const [kind, reach] of Object.entries(ranges)) {
+    for (const [kind, reach] of kinds) {
       let mesh = meshes[kind], count = 0;
       for (const parts of owners.values()) for (const { lists, box } of parts) {
         if (Math.max(box[0] - ex, ex - box[2], 0) > reach || Math.max(box[1] - ez, ez - box[3], 0) > reach) continue;
@@ -317,11 +317,16 @@ export function makePropBatch(ranges, models, casters, name) {
         const { lists, box } = part;
         if (box[0] > x1 || box[2] < x0 || box[1] > z1 || box[3] < z0) continue;
         for (const kind in lists) {
-          const list = lists[kind], keep = [];
-          for (let at = 0; at < list.length; at += stride) if (!test(list[at], list[at + 2])) keep.push(at);
-          if (keep.length * stride === list.length) continue;
-          const left = lists[kind] = new Float32Array(keep.length * stride);
-          keep.forEach((at, i) => left.set(list.subarray(at, at + stride), i * stride));
+          // 남는 것을 앞으로 당겨 적고 뒤를 잘라 낸다.
+          const list = lists[kind];
+          let kept = 0;
+          for (let at = 0; at < list.length; at += stride) {
+            if (test(list[at], list[at + 2])) continue;
+            if (kept !== at) for (let i = 0; i < stride; i++) list[kept + i] = list[at + i];
+            kept += stride;
+          }
+          if (kept === list.length) continue;
+          lists[kind] = list.subarray(0, kept);
           changed = true;
         }
       }

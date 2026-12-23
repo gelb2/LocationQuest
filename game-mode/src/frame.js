@@ -44,6 +44,8 @@ import { computeLeadAimPos, finalizeCrushEnemy, fireSingleSecondary, getEnemyAim
 import { updateVFX } from './effects/update.js';
 import { steeringPolicy } from './tank/steering.js';
 import { fcsTelemetryEl, keys, lblYawEl, slYawEl, sunOffset, telemetryEl } from './ui/panel.js';
+
+const shoeAt = { z: 0, y: 0, rx: 0 };
 // 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
 const _tmpParticleVel = new THREE.Vector3(), _tmpDesiredLook = new THREE.Vector3();
 const _tmpTipW = new THREE.Vector3(), _tmpDirW = new THREE.Vector3(), _tmpOffset = new THREE.Vector3();
@@ -851,7 +853,7 @@ export function update(ts, dt) {
   for (let i = 0; i < trackShoeInstances.length; i++) {
     const c = trackShoeInstances[i];
     const dist = c.side > 0 ? steeringPolicy.trackDistL : steeringPolicy.trackDistR;
-    const pt = evalPolyLoop(c.segs, c.totalLen, c.phase - dist / c.totalLen);
+    const pt = evalPolyLoop(c.segs, c.totalLen, c.phase - dist / c.totalLen, shoeAt);
     shoeDummy.position.set(c.px, pt.y, c.pz + pt.z);
     shoeDummy.rotation.set(pt.rx, 0, 0);
     shoeDummy.scale.set(c.widthX, 1, 1);
