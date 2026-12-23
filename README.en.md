@@ -260,6 +260,7 @@ The map data includes 523 candidate places in Namsan, but checking each building
 | See how map generation, quests, and reviews are implemented | [Technical implementation record](en/records/PROJECT-20261216.en.md) |
 | Check the requirements and scope | [PRD](en/PRD.en.md) |
 | Find the canonical spec that defines the rules | [Documentation map](en/CANONICAL.en.md) |
+| Find the cause and fix of a failure | [Troubleshooting](en/TROUBLESHOOTING.en.md) |
 | Use the operator interface | [Operator guide](en/OPERATOR-GUIDE.en.md) |
 | Find source data providers and versions | [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Seoul data collection record](en/records/SEOUL-SOURCES-20261212.en.md) |
 | Find research and test records | [Guides and records](en/CANONICAL.en.md#guide-and-record-documents) · [Follow-up work record](en/AUDIT-FOLLOWUP.en.md) |

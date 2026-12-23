@@ -36,7 +36,7 @@ flowchart TD
 | --- | --- | --- |
 | PRD | [PRD](PRD.md) | 사용자 정책과 요구의 최상위다. 요구를 바꾸는 사용자 지시가 오면 PRD부터 고친다. PRD에 인용한 사용자 정책 원문은 그대로 둔다. |
 | 정본 | `*-CANON.md`, `design/*-CANON.md`, [브랜치 관리](BRANCH-MANAGEMENT.md), [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md), [작업 규칙](AGENTS.md), [용어 사전](GLOSSARY.md), 이 관계도 | 규칙의 유일한 출처다. 규칙 하나는 담당 정본 한 곳에 쓰고 다른 문서는 그 절을 링크한다. PRD에 없는 요구를 더하거나 빼지 않는다. 시험 결과·배포 경위·날짜별 경과는 기록에 쓰고 정본에는 현행 규칙과 그 근거 링크만 둔다. |
-| 안내 | `*-GUIDE.md`, [운영 인수인계서](OPERATIONS-HANDOVER.md), [고객 시연 순서](DEMO-SCRIPT.md), [실기기 리허설 순서](DEVICE-REHEARSAL.md), [CMS 납품 점검표](DELIVERY-CHECKLIST-CMS.md), [루비얀카 실행 절차](LUBYANKA-ORACLE.md), [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [처리방침·위치 약관 초안](PRIVACY-TERMS-DRAFT.md), README, 스킬, 에이전트, 병렬 작업 지침 | 정본을 따르는 사용법과 순서다. 새 규칙을 만들지 않고 규칙은 정본 링크로 적는다. 정본과 다르면 정본을 따르고 안내를 고친다. |
+| 안내 | `*-GUIDE.md`, [운영 인수인계서](OPERATIONS-HANDOVER.md), [트러블슈팅](TROUBLESHOOTING.md), [고객 시연 순서](DEMO-SCRIPT.md), [실기기 리허설 순서](DEVICE-REHEARSAL.md), [CMS 납품 점검표](DELIVERY-CHECKLIST-CMS.md), [루비얀카 실행 절차](LUBYANKA-ORACLE.md), [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [처리방침·위치 약관 초안](PRIVACY-TERMS-DRAFT.md), README, 스킬, 에이전트, 병렬 작업 지침 | 정본을 따르는 사용법과 순서다. 새 규칙을 만들지 않고 규칙은 정본 링크로 적는다. 정본과 다르면 정본을 따르고 안내를 고친다. |
 | 기록 | `AUDIT-*.md`, 이름에 날짜가 붙은 문서, [records/](records/), [research/](research/), [evidence/](evidence/), [자료 색인](SOURCE-INDEX.md), [SaaS 진척](sass/PROGRESS.md)·[원문](sass/SOURCES.md) | 조사·결정·시험 시점의 사실이다. 지난 기록은 고치지 않고 새 기록을 더한다. 깨진 링크와 옮긴 문서 경로만 고친다. 현행 규칙의 출처로 인용하지 않는다. 적용할 결론은 PRD나 담당 정본으로 옮기고 기록에는 그 정본 링크를 남긴다. |
 
 [`references/`](references/)는 다른 저장소에서 가져온 보존 사본이다. 원문과 해시를 보존하므로 등급을 매기지 않고 고치지 않는다. 코드·에셋을 채택할 때는 원래 저장소에서 의존성과 사용 조건을 다시 확인한다. 출처는 [자료 색인](SOURCE-INDEX.md)에 있다.
@@ -131,6 +131,7 @@ flowchart TD
 | 등급 | 문서 | 읽을 내용 |
 | --- | --- | --- |
 | 안내 | [README](README.md) · [게임 지도](game-map/README.md) · [디자인 검토](design-review/index.html) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 인수인계서](OPERATIONS-HANDOVER.md) · [고객 시연 순서](DEMO-SCRIPT.md) · [실기기 리허설 순서](DEVICE-REHEARSAL.md) · [참가자 AI 연결 안내](AI-CONNECT-GUIDE.md) | 실행 주소와 제작 기록, 역할별 운영 화면 사용법, 고객 운영 담당의 매일 할 일·사고 대응·백업, 10분 시연 흐름과 시연 기록 넣기·지우기, 시연 휴대폰으로 30분 동안 실기기 항목을 확인하는 순서, 참가자가 Claude·ChatGPT에 연결하는 순서와 출처 |
+| 안내 | [트러블슈팅](TROUBLESHOOTING.md) | 겪은 고장을 증상, 원인, 고친 것, 다시 확인하는 방법으로 찾는 순서 |
 | 안내 | [SaaS 집필 자료](sass/README.md) | 대외 보고와 제안서를 쓸 때 근거를 읽는 순서 |
 | 기록 | [고객 발언](records/CUSTOMER-REQUIREMENTS-20261202.md) · [제공 화면](records/FIELD-QUEST-REVIEW-20261202.md) | 전달받은 요구와 제공 자료에서 직접 관측한 동작 |
 | 기록 | [개발 가능성 검토](records/FEASIBILITY-PLAN-20261202.md) · [PRD 전 기술 진단](records/PRE-PRD-TECHNICAL-REVIEW-20261202.md) · [구현 방식 비교](records/IMPLEMENTATION-OPTIONS-20261202.md) · [평가 기준](records/ASSESSMENT-GUIDE-20261202.md) | 기획을 만든 근거와 당시 검토한 대안 |
