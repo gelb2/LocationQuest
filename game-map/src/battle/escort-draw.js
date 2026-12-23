@@ -52,7 +52,7 @@ function pose(material, poses, key, edit) {
 }
 /** 그을음 1 이면 격파된 기체다. 검게 타고 불이 꺼진다. */
 function soot(shader) {
-  shader.fragmentShader = 'varying float vSoot;\n' + swap(shader.fragmentShader, '#include <opaque_fragment>', '\toutgoingLight *= mix( 1.0, 0.13, vSoot );\n#include <opaque_fragment>');
+  shader.fragmentShader = 'varying float vSoot;\n' + swap(shader.fragmentShader, '#include <tonemapping_fragment>', 'gl_FragColor.rgb *= mix( 1.0, 0.13, vSoot );\n#include <tonemapping_fragment>');
 }
 
 const shapes = {
