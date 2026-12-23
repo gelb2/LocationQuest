@@ -440,7 +440,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const exploreBudget = frameBudget(sharp, passes, fixed ? { least: sharp } : undefined);
     budget ??= exploreBudget;
     let margin = growMargin.start, onTime = 0, previous, waited = 0, warmWait = 0;
-    let operationPreview, lockedFlight, nearbyFlight, nearbyFlightTile, nextFlightPrep = 0, battleLoading;
+    let operationPreview, lockedFlight, nearbyFlight, nearbyFlightTile, nextFlightPrep = 0, battleLoading, veiledAt;
     function drawFlight(now) {
       world.fly(flyover.camera, flyover.target, now / 1000);
       world.film.render(world.scene, flyover.camera, 0, flyover.target);
@@ -462,7 +462,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           if (finished) { descent.done(); descent = undefined; }
           return;
         }
-        if (dirty || flightTime !== undefined) {
+        // 로딩 막이 덮은 동안에는 보이지 않는 비행을 그리지 않는다. 조각은 계속 만든다.
+        if (veiledAt === undefined && (dirty || flightTime !== undefined)) {
           if (flightTime !== undefined) {
             if (flightTime < 0) {
               flightTime = now;
@@ -504,7 +505,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (battle) battle.step(now);
       else cameras.update(now);
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
-      if (dirty || !reduced) draw(now);
+      if (veiledAt === undefined && (dirty || !reduced)) draw(now);
       worked = performance.now() - began;
       if ((growing || tiles) && !cameras.flying && !flightWarming) {
         if (gap > growMargin.late) [margin, onTime] = [Math.min(growMargin.most, margin + growMargin.wider), 0];
@@ -680,6 +681,20 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }
       eye.position.copy(target).add(new THREE.Vector3(reach * x, above, reach * z));
       return { eye, target };
+    }
+    /** 로딩 막이 덮은 동안 지도를 그리지 않고, 걷히면 비행을 멈춘 자리에서 잇는다. */
+    function veil(on) {
+      if (on) veiledAt ??= performance.now();
+      else if (veiledAt !== undefined) {
+        if (flightTime > 0) flightTime += performance.now() - veiledAt;
+        veiledAt = undefined;
+        dirty = true;
+      }
+    }
+    async function warmBehindCover(start, cover) {
+      if (cover) veil(true);
+      try { await warmBattle(start, cover?.count); }
+      finally { veil(false); }
     }
     function warmBattle(start, onCount) {
       return battleLoading ??= (async () => {
@@ -875,7 +890,11 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         if (flyover) {
           const [x, z] = start.at;
           focus = lockedFlight = new THREE.Vector3(x, 0, z);
-          if (!prepared) await warmBattle(start, cover?.count);
+          if (!prepared) {
+            // 출발지 조각을 전투와 함께 만든다. 막이 걷힌 뒤 하강 앞에서 기다리는 시간이 준다.
+            if (cover) world.reserveLandingView(focus);
+            await warmBehindCover(start, cover);
+          }
           cover?.close();
           await beforeDescent(focus, true);
           focus.y = ground(x, z);
@@ -885,7 +904,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await world.prepareBattle(start.at, progress);
         }
         progress(.66);
-        if (!prepared) await warmBattle(start, cover?.count);
+        if (!prepared) await warmBehindCover(start, cover);
         prepared.position(start, pose);
         if (operation) prepared.deploy(operation);
         if (focus) {
