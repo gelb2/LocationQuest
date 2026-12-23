@@ -116,7 +116,7 @@ export function wireRuins(renderer, world) {
       const { geometry } = mesh, owners = geometry?.userData.owners, at = geometry?.attributes.position;
       if (!owners || !at || seen.has(at)) return;
       seen.add(at);
-      for (const [id, start, count] of owners) { if (!count) continue; if (!owned.has(id)) owned.set(id, []); owned.get(id).push({ mesh, at, start, count }); }
+      owners.forEach(([id, start, count], i) => { if (!count) return; if (!owned.has(id)) owned.set(id, []); owned.get(id).push({ mesh, at, start, count, home: geometry.userData.spans?.homes[i] }); });
     });
   }
   /** 명소 모형이 들어오면 그 건물의 높이를 모형에 맞춘다. 자료의 높이는 롯데월드타워가 5m 다. 이미 읽은 건물은 모형을 다시 읽는다. */
@@ -129,12 +129,22 @@ export function wireRuins(renderer, world) {
     const special = tile.special.list.filter(b => b.state === 'intact' && !b.group);
     if (!special.length) return;
     for (const b of special) if (b.model === null) b.model = undefined;
-    group.traverse(({ geometry, position, isInstancedMesh }) => {
-      const box = geometry?.boundingBox;
-      if (!box || !geometry.userData.whole || geometry.userData.owners || isInstancedMesh) return;
-      const x = (box.min.x + box.max.x) / 2 + position.x + tile.offset[0], z = (box.min.z + box.max.z) / 2 + position.z + tile.offset[1], top = box.max.y + position.y;
+    const lift = (x, z, top) => {
       const [b] = special.filter(each => field.gap(each, x, z) < 6).sort((p, q) => field.gap(p, x, z) - field.gap(q, x, z));
       if (b && top - b.baseY > b.h) { b.h = top - b.baseY; b.isTall = b.h > 16; }
+    };
+    group.traverse(({ geometry, position, isInstancedMesh, userData }) => {
+      const box = geometry?.boundingBox;
+      const { spans } = geometry?.userData ?? {};
+      // 묶은 부품 모형은 건물마다, 주인을 적지 않은 명소는 구간마다 상자가 있다.
+      const boxes = spans && (userData.houses ? spans.ownerBoxes : geometry.userData.owners ? undefined : spans.boxes);
+      if (boxes) {
+        for (let i = 0; i < boxes.length; i += 6) lift((boxes[i] + boxes[i + 3]) / 2 + tile.offset[0], (boxes[i + 2] + boxes[i + 5]) / 2 + tile.offset[1], boxes[i + 4]);
+        return;
+      }
+      if (!box || !geometry.userData.whole || geometry.userData.owners || isInstancedMesh) return;
+      const x = (box.min.x + box.max.x) / 2 + position.x + tile.offset[0], z = (box.min.z + box.max.z) / 2 + position.z + tile.offset[1], top = box.max.y + position.y;
+      lift(x, z, top);
     });
   }
   const shells = new Set(['facade', 'roof', 'tile', 'foundation']);
@@ -628,7 +638,7 @@ export function wireRuins(renderer, world) {
         if (b?.special && b.tile === tile) clearModel(b, field.gap, group);
       }
       for (const b of field.separate) if (b.tile === tile && b.state === 'intact' && !swapped.has(b)) {
-        erase(tile, b.id, isShell, b.saved);
+        erase(tile, b.id, b.special ? () => true : isShell, b.saved);
         if (b.special) clearModel(b, field.gap, group);
       }
     },

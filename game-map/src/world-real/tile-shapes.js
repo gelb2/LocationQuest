@@ -1,4 +1,5 @@
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
+import { Group } from 'three';
 import { districtPalette } from '../mapped/spatial.js';
 import windows from './factory/windows.json' with { type: 'json' };
 import { pilotisItems, pilotisSteps } from './factory/pilotis.js';
@@ -10,6 +11,7 @@ import { reliefArrays } from './relief.js';
 import { drain } from './steps.js';
 import { tileGrounds } from './tile-grounds.js';
 import { townSteps } from './old-town.js';
+import { packGroupSteps } from './part-spans.js';
 
 // Metres of wall under a tile's edge, where the far ground beyond lies lower than it.
 export const tileSkirt = 30;
@@ -28,14 +30,14 @@ function packShell(mesh) {
   if (!geometry.boundingBox) geometry.computeBoundingBox();
   const { min, max } = geometry.boundingBox;
   return { key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow,
-    owners: geometry.userData.owners, arrays: arrays(mesh), box: [...min.toArray(), ...max.toArray()] };
+    owners: geometry.userData.owners, spans: geometry.userData.spans, arrays: arrays(mesh), box: [...min.toArray(), ...max.toArray()] };
 }
 
 export function townShells(data, terrainAt, town) {
-  const shells = [];
-  const mats = { hallRoof: { key: 'hallRoof' }, hallTimber: { key: 'hallTimber' }, fortress: { key: 'fortress' } };
-  drain(townSteps({ add: mesh => shells.push(mesh) }, data, terrainAt, mats, town));
-  return shells.map(packShell);
+  const group = new Group(), mats = Object.fromEntries(['hallRoof', 'hallTimber', 'fortress'].map(key => [key, { key, uuid: key }]));
+  drain(townSteps(group, data, terrainAt, mats, town));
+  if (town.packed) drain(packGroupSteps(group));
+  return group.children.map(packShell);
 }
 
 /** The ground and the walls and roofs of a tile's buildings, worked out in the worker. `replaced` are the buildings the page models itself.

@@ -56,6 +56,7 @@ import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
+import { packGroupSteps, spanSender } from './part-spans.js';
 import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { gpuArrays, onPage } from '../gpu-arrays.js';
 import { collectionWatch } from '../collection-watch.js';
@@ -252,6 +253,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   lifetime.defer(retire.finish);
   // 휴대폰은 조각을 만들며 버린 자료 300MB가 15초를 기다리는 동안 최고치를 만든다.
+  // 터치 기기는 재질이 같은 건물 모형을 조각마다 한 번에 그린다.
+  const spans = touch ? spanSender(renderer) : undefined;
+  if (spans) lifetime.defer(spans.close);
   const collection = collectionWatch(touch ? { wait: 4000 } : undefined);
   lifetime.defer(() => collection.dispose());
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
@@ -610,6 +614,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     for (const { id } of halls) if (id) replaced.add(id);
     const village = oldTown?.villagePlan(data);
     const town = oldTown?.townRequest(data, terrainAt, halls, village, tile.unbuilt);
+    if (town && spans) town.packed = true;
     yield;
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
     let shapes;
@@ -1123,6 +1128,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const steps = task.run(group);
       if (typeof steps?.next === 'function') yield* steps;
       if (tile.details) yield* tile.details.addSteps(group);
+      if (spans) yield* packGroupSteps(group);
       yield* boundSteps(group);
     })() };
   }
@@ -1223,6 +1229,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   function join(tile, group, send, apart) {
     faceSky(group);
+    spans?.attach(group);
     tile.group.add(group);
     reach.add(group);
     cover?.add(group, false, tile);

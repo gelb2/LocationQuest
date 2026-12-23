@@ -70,8 +70,8 @@ export function facadeMaterial(library) {
       facadeColor: { value: library.colorArray }, facadeData: { value: library.dataArray }, grimeMap: { value: library.grime },
       facadeTileSize: { value: library.tileSize },
     });
-    shader.vertexShader = `attribute vec4 slot; varying vec4 vSlot; varying vec2 vTile; varying float vObjY;\n` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vSlot = slot; vTile = uv; vObjY = position.y;`);
+    shader.vertexShader = `attribute vec4 slot; attribute float lift; varying vec4 vSlot; varying vec2 vTile; varying float vObjY;\n` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vSlot = slot; vTile = uv; vObjY = position.y - lift;`);
     shader.fragmentShader = `precision highp sampler2DArray;
       uniform sampler2DArray facadeColor, facadeData; uniform sampler2D grimeMap; uniform vec2 facadeTileSize[${count}];
       varying vec4 vSlot; varying vec2 vTile; varying float vObjY;\n` + shader.fragmentShader
