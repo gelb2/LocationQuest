@@ -15,13 +15,21 @@ import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
 import { fuse, fusedMaterial, fuseSteps, rollingMaterial } from './merge.js';
 import { layer } from './scene.js';
+import { admitRigid, rigidWarm, shareGeometries } from './rigid.js';
 import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/factory/unit.js';
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
 import { copyOf, levelsOf, recycleCopies } from './unit-copy.js';
-import { dropOnUpload, sceneLifetime } from '../webgl-resources.js';
+import { dropOnUpload, dropVertices, sceneLifetime } from '../webgl-resources.js';
 export { gunDetail } from './unit-copy.js';
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
+
+/** 합친 부품의 도형을 한 버퍼에 잇는다. 나무마다 다른 거리의 도형도 함께 담는다. */
+function shareParts(roots) {
+  const shapes = [];
+  for (const root of roots) root?.traverse(object => { if (object.isMesh && object.userData.part) shapes.push(object.geometry); });
+  return shareGeometries(shapes);
+}
 
 let turning;
 /** 전차는 모듈에 한 벌뿐이라 한 번만 합친다. 전투를 다시 만들면 합친 전차를 그대로 쓴다. */
@@ -38,6 +46,8 @@ function fuseTankOnce() {
     made.push(...fuse(module, { moves: new Set([head, spinPart, barrelGrp, ...barrelGrps ?? []].filter(Boolean)), fused }));
   }
   for (const root of [tankRoot, ...weaponModules]) root.userData.unit = true;
+  shareParts([tankRoot, ...weaponModules]);
+  for (const { material } of made) admitRigid(material);
   // 바퀴는 셰이더가 돌리므로 원본이 바퀴마다 적는 각도를 받을 자리가 필요 없다.
   wheelMeshes.length = 0;
   const gear = made.filter(mesh => mesh.userData.rolls);
@@ -91,13 +101,14 @@ function* template(kind, spec, fused, model) {
     }
     return found;
   }
-  const others = far.map(pieces);
+  const others = far.map(pieces), roots = tiers.flatMap(unit => [unit.root, unit.shadowMesh]);
   for (const [key, mesh] of pieces(near)) {
     const [middle, small] = others.map(found => found.get(key)?.geometry ?? null);
     // 그림자는 중간 단계 외곽선을 쓴다.
     if (mesh.userData.shadowOnly) { if (middle) mesh.geometry = middle; }
     else levelsOf.set(mesh, [mesh.geometry, middle, small]);
   }
+  for (const share of shareParts(roots)) { dropVertices(share); fused.lifetime.defer(() => share.dispose()); }
   return near;
 }
 
@@ -108,6 +119,8 @@ export function stockUnits(renderer, models, prepare) {
   const stock = sceneLifetime(), wreckFades = new Set();
   const recycle = recycleCopies(kinds, owner, enemies, crushedWrecks, concreteDebris);
   const trace = field.spawnTrace;
+  const packed = rigidWarm();
+  stock.defer(packed.dispose);
   let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm;
   function measure(spec, stage, began) {
     longestStep = Math.max(longestStep, performance.now() - began);
@@ -191,7 +204,7 @@ export function stockUnits(renderer, models, prepare) {
       for (let tier = 0; tier < 3; tier++) {
         // 거리별 정점은 모든 사본이 공유한다. 인스턴스 버퍼와 전환 재질은 사본마다 따로 쓴다.
         const full = first || tier === 0;
-        yield* copy.meshes(tier, full);
+        yield* first ? packed.entries(copy.meshes(tier, full)) : copy.meshes(tier, full);
         for (const way of ['in', 'out']) yield* copy.meshes(tier, full, way);
       }
     }
@@ -209,7 +222,7 @@ export function stockUnits(renderer, models, prepare) {
     if (stopped) return;
     const wreck = free.at(-1), { root, hpGroup } = wreck.made;
     applyScorchedWreckMaterials({ root, kind: kind === 'jet' ? 'air' : kind, hpGroup });
-    await submit(spec, 'wreckDraw', mainWarm, wreck.meshes(0, true));
+    await submit(spec, 'wreckDraw', mainWarm, packed.entries(wreck.meshes(0, true)));
     if (stopped) return;
     await submit(spec, 'gunWreckDraw', gunWarm, wreck.meshes(0, true));
     if (stopped) return;

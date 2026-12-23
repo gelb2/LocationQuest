@@ -63,8 +63,9 @@ export function unitWarm(renderer, source, picture, sourceCamera) {
       }
       renderer.shadowMap.render = skipShadows;
       renderer.setRenderTarget(target);
-      for (const { object, geometry, material, start } of entries) {
+      for (const { object, geometry, material, start, ready } of entries) {
         if (objects.has(object) || ranges.has(geometry) && ranges.get(geometry) !== start) flush();
+        ready?.();
         const { geometry: shape, material: paint, visible, frustumCulled, count, children } = object;
         const { start: first, count: length } = geometry.drawRange;
         if (!ranges.has(geometry)) {

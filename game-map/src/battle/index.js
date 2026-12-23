@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 지도(world-real/map.js)가 주소의 battle= 을 보고 로딩 중에 부른다. 지도의 장면·조각·빛·하늘을 그대로 쓰고 탱크와 전투만 얹는다.
 import { updateShown } from './shown.js';
+import { rigidScene } from './rigid.js';
 import { packPictures } from '../pictures/pack.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { workerPool } from '../world-real/plan-textures.js';
@@ -131,7 +132,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   audio.fadeMode(Boolean(tiles.battle), 0);
   world.scene.add(scene);
   lifetime.defer(() => scene.removeFromParent());
-  const shadows = unitShadows(renderer, sun, scene);
+  const rigid = rigidScene(world.scene, scene);
+  lifetime.defer(() => rigid.dispose());
+  const shadows = unitShadows(renderer, sun, rigid.children);
   batches.shadeWith(shadows);
   field.shadeTrees?.(shadows);
   lifetime.defer(() => { batches.shadeWith(null); field.shadeTrees?.(null); shadows.dispose(); });
@@ -235,6 +238,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
   let unitScale = screenHeight() * camera.projectionMatrix.elements[5] * .5;
   function show() {
+    rigid.restore();
     turnWheels();
     const at = trace && performance.now();
     units.roll(unitScale);
