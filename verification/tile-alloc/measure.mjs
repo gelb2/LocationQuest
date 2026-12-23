@@ -105,7 +105,7 @@ async function tile(id) {
   });
   run('footbridges', () => m.assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail));
   run('fixtures', () => m.fixtureSteps(group, data, roadAt, taken));
-  run('walls', () => m.wallSteps(group, data.street.fences, roadAt, data.street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge }, taken));
+  run('walls', () => m.wallSteps(group, data.street.fences, roadAt, data.street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge, sloped: true }, taken));
   const rails = run('railBed', () => m.railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half }));
   run('rails', () => m.railSteps(group, rails));
   run('sites', () => m.siteSteps(group, data, { ground: terrainAt, land: material('earth'), detail: mats.detail }));

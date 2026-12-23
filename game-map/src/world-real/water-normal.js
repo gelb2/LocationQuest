@@ -4,7 +4,10 @@ import { imageTexture } from '../surfaces.js';
 /** A tiling field of wavelets. Red and green hold the slope across and along, blue twice its square.
  * The texture's smaller copies average both, so the water reads from them how much slope a pixel averaged away
  * and turns it into roughness. */
-export function detailNormal() {
+// 물이 있는 조각마다 같은 그림이다. 한 번만 그려 함께 쓴다(조각이 떠나도 버리지 않는 그림이라, 조각마다 만들면 그림이 쌓였다).
+let made;
+export const detailNormal = () => made ??= draw();
+function draw() {
   const waves = [
     [3, 2, 1.07, .088], [-4, 7, 4.3, .053], [8, 4, 6.1, .045], [11, 11, 1.8, .024],
     [17, -7, 3.27, .012], [23, 9, 5.26, .006], [-18, 15, 1.2, .008],
