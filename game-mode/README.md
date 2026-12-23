@@ -243,6 +243,19 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 사용자 원문이 묶은 티커와 말풍선은 함께 나온다. 장소·통과·무작위 기억·도하·교량 기록은 말풍선이 열리는 순간(전파 아이콘) 같은 상황의 티커를 띄운다. 앞 말풍선에 밀리면 티커도 같이 밀리고, 다른 티커가 떠 있으면 그 티커가 닫힐 때 둘이 같이 열린다. 방송 사이의 22초 간격은 말풍선이 없는 단계 해설에 두고, 짝에는 두지 않는다. CBC 뉴스 뒤 1.5초의 끼어들기, 2단계 무전과 함께 뜨는 감청 줄, 이름을 부른 티커 뒤의 답은 그 시각에 나온다. [나누기와 차례](../game-map/src/battle/argos/talk.js)
 
+| 통과 장소 | 함께 나오는 무전 | 우선순위 |
+|---|---|---:|
+| 신촌 | `NEWS_EUROPE_HAMBURG` | 1 |
+| 이태원 | `NEWS_EAST_SEA_GANGWON` | 2 |
+| 강남 테헤란로 | `RADIO_GANGNAM_TEHERAN` | 3 |
+| 안암 | `RADIO_ANAM_UNIV` | 3 |
+| 삼청동 | `RADIO_SAMCHEONG_CHEONGWADAE` | 2 |
+| 성수동 | `RADIO_SEONGSU_SNS_BREACH` | 2 |
+| 마곡 | `RADIO_MAGOK_RD` | 3 |
+| 회기 | `RADIO_HOEGI_STALL` | 3 |
+
+무전은 그 장소의 말풍선과 함께 작전에 한 번 나온다. 강남부터 회기까지 여섯 무전의 한국어 [원문](../game-map/src/battle/argos/original/argos-place-radio-6.txt)은 2026-12-24 사용자 지시다.
+
 기계 AI가 로그를 읽고 혼잣말하는 것으로 찍는다(2026-12-23 사용자 지시). 받은 기록, 사용자·시스템 대화, 좌표, 스캔과 침투 결과는 읽는 줄이다. 0.09초마다 한 줄씩 통째로 뜬다. 아르고스의 말과 판단(`조치`, `판정`, `추론`, `가설`, `평가`, `사유`, `오류`, 혼잣말, 이름에 대한 답, 깨진 재진입 기록)은 혼잣말이다. 커서가 깜박이며 0.45초(잇따른 줄은 0.2초) 멈춘 뒤 고르지 않은 빠르기로 한 글자씩 찍는다. 멈춘 시간까지 한 글자에 28ms씩 찍던 길이에 맞추고, 한 글자에 12ms보다 빠르게 찍지 않는다. 갈래는 언어별 문구 자료에 `own(…)`으로 적는다. 지금 읽는 줄은 흰색 그대로이고 지난 줄은 왼쪽 로그의 흐림 단계를 따른다. 기기에서 동작 줄이기를 켜면 찍기와 깜박임 없이 한 장이 바로 뜬다.
 
 말풍선은 왼쪽 전투 로그와 글꼴, 글자 크기, 흰색, 글자 그림자, 어두운 반투명 바탕을 같은 CSS 변수와 규칙으로 쓴다(2026-12-23 사용자 지시). 바탕은 위와 양옆이 옅어지고, 같은 칠로 이어진 꼬리가 전차를 가리킨다. 제목은 본문의 4/3 크기(데스크톱·태블릿 16px, 휴대폰 13.3px)에 굵기 700, 본문은 로그와 같은 12px(휴대폰 10px)에 굵기 500이다. 브라우저가 굵기를 흉내 내지 않게 한다. 오른쪽 위의 세로 칸이 몇째 장인지 알린다. 전파 아이콘도 같은 흰 선이다. 전차를 따라 움직이며 화면 끝, 왼쪽 로그, 무전, 작은 지도를 피한다. 폭발과 표적 표시보다 위에 그린다. [화면](../game-map/src/battle/argos/talk-bubble.js) · [모양](../game-map/src/battle/argos/hud.css)
@@ -253,7 +266,7 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 격파는 4초 동안 묶는다. 다섯 기부터 앞의 세 기와 나머지 수를 표시한다. 장소 기록을 읽는 동안 들어온 격파는 장소 기록 뒤에 한 줄로 묶는다. 화면에는 전투 기록을 세 줄까지 둔다.
 
-아르고스의 이름을 부르는 무전이 끝나면 말풍선에 이름에 대한 답이 한 줄 나온다. 워싱턴 뉴스는 화면이 깨졌다 돌아오는 순간에 답한다. 두 번째 단계의 펜타곤 무전은 시작할 때 감청 줄을 띄우고 끝난 뒤에 답한다. 세 번째 답부터 타자 간격이 달라진다. 답을 고르는 횟수는 다음 전투에도 이어지고, 열네 번째 답에 도달하면 같은 답을 되풀이한다. 답 14줄의 [원문](../game-map/src/battle/argos/original/argos-replies-14.txt)은 순서대로 쓴다.
+아르고스의 이름을 부르는 무전이 끝나면 말풍선에 이름에 대한 답이 한 줄 나온다. 워싱턴 뉴스는 화면이 깨졌다 돌아오는 순간에 답한다. 두 번째 단계의 펜타곤 무전은 시작할 때 감청 줄을 띄우고 끝난 뒤에 답한다. 세 번째 답부터 타자 간격이 달라진다. 답을 고르는 횟수는 다음 전투에도 이어지고, 스무 번째 답에 도달하면 같은 답을 되풀이한다. 답 20줄의 [원문](../game-map/src/battle/argos/original/argos-replies-20.txt)은 순서대로 쓴다.
 
 위 무전의 단계 해설 셋은 각각 한 번 나온다. 1단계는 빈 구를 한 곳 지난 뒤, 2단계는 장소 세 곳을 스캔한 뒤, 3단계는 고리를 두 번 마친 뒤다. 2단계의 세 곳은 열두 장소 가운데 어디든 세며, 지나가며 기록한 곳도 든다.
 
@@ -308,10 +321,10 @@ Chrome에서 실제 내비게이션을 빠르게 확인할 때는 `debug` 주소
 
 위 티커의 뉴스와 무전은 저장소의 네 언어 판이 기본이다. 최고관리자가 [운영 화면](../OPERATOR-GUIDE.md#22-아르고스-문구)에서 고치고 더해 내보내면 게임이 기본 문구에 합친다. 왼쪽 로그와 말풍선은 저장소 문구만 쓴다. (2026-12-23 사용자 지시)
 
-- **저장소 문구.** 사용자 원문, 원문에 더해 승인한 문구 84개, 80분 분량으로 넓힌 원문 121개(2026-12-24 사용자 지시)다. 원문은 한 글자도 바꾸지 않는다. 121개의 한국어 원문은 [보관본](../game-map/src/battle/argos/original/argos-ticker-80.txt)에 있다. 더한 문구와 121개의 번호·상황·종류·나라·출처는 [목록](../game-map/src/battle/copy/more/list.json)에, 네 언어 본문은 같은 폴더에 있다. 운영 화면에는 84개가 출처 `생성`, 121개가 `사용자 원문`인 기본 문구로 보이고 똑같이 고친다.
+- **저장소 문구.** 사용자 원문, 원문에 더해 승인한 문구 84개, 80분 분량으로 넓힌 원문 121개(2026-12-24 사용자 지시), 경로 진행률 뉴스 8개(2026-12-24 사용자 지시)다. 원문은 한 글자도 바꾸지 않는다. 121개의 한국어 원문은 [보관본](../game-map/src/battle/argos/original/argos-ticker-80.txt)에, 진행률 뉴스 8개의 한국어 원문은 [진행률 뉴스 보관본](../game-map/src/battle/argos/original/argos-progress-news-8.txt)에 있다. 더한 문구와 121개의 번호·상황·종류·나라·출처는 [목록](../game-map/src/battle/copy/more/list.json)에, 네 언어 본문은 같은 폴더에 있다. 운영 화면에는 84개가 출처 `생성`, 121개가 `사용자 원문`인 기본 문구로 보이고 똑같이 고친다.
 - **읽는 때.** 전투를 여는 로딩 중에 `/api/map/argos-copy`를 한 번 받는다. 3초 안에 받지 못했거나 모양이 틀리면 저장소 문구로 연다. 전투 중에는 요청하지 않고, 받은 자료를 다시 풀지 않는다. 모르는 칸은 지나치고 빠진 칸은 아래 기본값을 쓴다. 게임은 승인한 문구만 받고 AI를 부르지 않는다.
-- **상황.** 문구마다 코드의 상황 이름을 하나 적는다. 상황마다 문구 묶음이 있고, 원문이 따로 있는 상황은 원문이 그 첫 문구다. 뉴스 시각(`NEWS_INTRO_WASHINGTON` 8초, `NEWS_CBC_NORTH_AMERICA` 45초, `NEWS_UN_HAWAII_SUMMIT` 95초, `NEWS_SEOUL_BLACKOUT` 300초, `NEWS_COALITION_ROE` 720초, `NEWS_ARMOR_ANALYSIS` 1320초, `NEWS_PATTERN_LEAK` 2040초, `NEWS_UN_SPLIT` 2760초, `NEWS_SEARCH_RUMOR` 3600초, `NEWS_EMPTY_SEOUL` 4440초, 더하는 뉴스는 `atSec`와 초), 장소와 기억(`RADIO_EULJIRO_STOP`, `NEWS_HONGDAE_WIRYE`, `NEWS_EUROPE_HAMBURG`, `NEWS_EAST_SEA_GANGWON`, `NEWS_NSA_UTAH_BREACH`, `RADIO_RIVER_CROSSING`, `RADIO_SILLIM_RESET`, `RADIO_SILLIM_EARLY`), 단계(`STAGE_1`~`STAGE_3`, `STAGE_HALFWAY`, `STAGE_FINAL_LEG`, `STAGE_ENDURANCE`, `STAGE_ATTRITION`, `STAGE_LOOP_DEEP`), 도하(`river`, `bridge`), 전투(`FIRST_ENGAGEMENT`, `MAIN_GUN_ELEVATE`, `TANK_CRUSH`, `BUILDING_COLLAPSE`, `AIR_STRIKE_INCOMING`, `AIR_KILL`, `HELI_DOWN`, `RICOCHET_SATURATION`, `SQUAD_WIPE`, `CLOSE_RANGE_PANIC`, `OBSTRUCTION_RAM`, `COALITION_REINFORCE`)다.
-- **한 번 나오는 방송.** 뉴스 시각, 장소와 기억, 단계는 조건이 맞은 그때 묶음에서 하나만 낸다. 이 기기에서 그 상황을 처음 만나면 원문이고, 원문이 따로 없는 상황은 묶음에서 고른다. 장소와 `STAGE_1`~`STAGE_3`은 다음 회차와 다음 전투에, 뉴스 시각은 다음 전투에 다시 나오고, 최근에 나온 네 개를 뺀 나머지에서 고른다. 다음 전투는 작전 지도에서 다시 출발하는 것(`이어서` 포함)이고, 화면 복구로 다시 연 것은 같은 전투다. 묶음이 다섯 개 이하면 가장 오래전에 나온 것부터 다시 쓴다. 뉴스 열의 순서와 시각은 그대로다. 신림동 조기 접근의 기록과 `RADIO_SILLIM_EARLY`는 원문대로 함께 한 번만 나온다. 낼 수 있는 문구가 하나뿐인 상황은 들은 기록에 남고 새 작전 전에는 다시 나오지 않는다. 상황별로 나온 번호는 `lq:argos` 저장의 `said`에 방송이 끝날 때 적고, 새 작전으로 들은 기록을 비워도 남는다. 워싱턴을 화면이 깨진 뒤 닫으면 다음에 원문을 다시 낸다.
+- **상황.** 문구마다 코드의 상황 이름을 하나 적는다. 상황마다 문구 묶음이 있고, 원문이 따로 있는 상황은 원문이 그 첫 문구다. 뉴스 시각(`NEWS_INTRO_WASHINGTON` 8초, `NEWS_CBC_NORTH_AMERICA` 45초, `NEWS_UN_HAWAII_SUMMIT` 95초, 더하는 뉴스는 `atSec`와 초), 진행률 뉴스(아래 [진행률 뉴스](#진행률-뉴스)의 15개), 장소와 기억(`RADIO_EULJIRO_STOP`, `NEWS_HONGDAE_WIRYE`, `NEWS_EUROPE_HAMBURG`, `NEWS_EAST_SEA_GANGWON`, `NEWS_NSA_UTAH_BREACH`, `RADIO_RIVER_CROSSING`, `RADIO_SILLIM_RESET`, `RADIO_SILLIM_EARLY`, `RADIO_GANGNAM_TEHERAN`, `RADIO_ANAM_UNIV`, `RADIO_SAMCHEONG_CHEONGWADAE`, `RADIO_SEONGSU_SNS_BREACH`, `RADIO_MAGOK_RD`, `RADIO_HOEGI_STALL`), 단계(`STAGE_1`~`STAGE_3`, `STAGE_HALFWAY`, `STAGE_FINAL_LEG`, `STAGE_ENDURANCE`, `STAGE_ATTRITION`, `STAGE_LOOP_DEEP`), 도하(`river`, `bridge`), 전투(`FIRST_ENGAGEMENT`, `MAIN_GUN_ELEVATE`, `TANK_CRUSH`, `BUILDING_COLLAPSE`, `AIR_STRIKE_INCOMING`, `AIR_KILL`, `HELI_DOWN`, `RICOCHET_SATURATION`, `SQUAD_WIPE`, `CLOSE_RANGE_PANIC`, `OBSTRUCTION_RAM`, `COALITION_REINFORCE`)다.
+- **한 번 나오는 방송.** 뉴스(시각과 진행률), 장소와 기억, 단계는 조건이 맞은 그때 묶음에서 하나만 낸다. 이 기기에서 그 상황을 처음 만나면 원문이고, 원문이 따로 없는 상황은 묶음에서 고른다. 장소와 `STAGE_1`~`STAGE_3`은 다음 회차와 다음 전투에, 뉴스 시각은 다음 전투에 다시 나오고, 최근에 나온 네 개를 뺀 나머지에서 고른다. 다음 전투는 작전 지도에서 다시 출발하는 것(`이어서` 포함)이고, 화면 복구로 다시 연 것은 같은 전투다. 묶음이 다섯 개 이하면 가장 오래전에 나온 것부터 다시 쓴다. 뉴스 열의 순서와 시각은 그대로다. 신림동 조기 접근의 기록과 `RADIO_SILLIM_EARLY`는 원문대로 함께 한 번만 나온다. 낼 수 있는 문구가 하나뿐인 상황은 들은 기록에 남고 새 작전 전에는 다시 나오지 않는다. 상황별로 나온 번호는 `lq:argos` 저장의 `said`에 방송이 끝날 때 적고, 새 작전으로 들은 기록을 비워도 남는다. 워싱턴을 화면이 깨진 뒤 닫으면 다음에 원문을 다시 낸다.
 - **누적 단계 방송.** 다섯 가지는 조건을 넘는 순간에 한 작전에 한 번 나온다. `STAGE_HALFWAY`는 거점 6곳, `STAGE_FINAL_LEG`는 9곳, `STAGE_ENDURANCE`는 주행거리 25km, `STAGE_ATTRITION`은 격파 80기, `STAGE_LOOP_DEEP`은 바퀴 3번이다. 주행거리와 격파 수는 한 작전의 누적이고 `lq:argos` 저장에 남는다. 값이 없는 저장은 0에서 센다. 바퀴와 이어하기에서는 다시 나오지 않고 새 작전에서 다른 문구로 나온다. 바퀴 수는 새 작전에도 이어지므로 `STAGE_LOOP_DEEP`은 세 번째 바퀴를 마치는 순간에만 나온다.
 - **되풀이되는 무전.** 도하와 전투는 상황이 생길 때마다 묶음에서 하나를 고른다. 최근에 나온 네 개를 뺀 나머지에서 고르고, 묶음이 다섯 개 이하면 가장 오래전에 나온 것부터 다시 쓴다.
 - **급한 무전과 일반 무전.** 급한 전투 무전은 `MAIN_GUN_ELEVATE`, `TANK_CRUSH`, `AIR_KILL`, `HELI_DOWN`, `SQUAD_WIPE`다. 떠 있는 일반 전투 무전을 닫고 바로 들어가며, 닫은 무전은 기록에 남기지 않는다. 뉴스·장소·단계 방송과 다른 급한 무전은 끊지 않고, 끝난 다음 차례에 가장 먼저 나온다. 말풍선과 짝인 방송은 끊지 않는다. 일반 전투 무전끼리의 간격은 20초고, 한 번에 하나만 기다린다.
@@ -518,6 +531,35 @@ Chrome을 ANGLE Metal과 음소거로 연다. 실제 지도에서 같은 씨앗�
 | 자동 조종 | [웨이브](../design/BATTLE-CANON.md#웨이브) · [스스로 싸우는 탱크](../design/BATTLE-CANON.md#스스로-싸우는-탱크) |
 
 탱크에는 원본처럼 체력이 없다.
+
+### 진행률 뉴스
+
+처음 세 뉴스는 전투 시작 뒤 8초, 45초, 95초에 낸다. 나머지 15개는 고른 경로에서 달린 비율에 낸다. 가장 짧은 길(19.6km)로 가도 가장 긴 길(73.8km)로 가도 도착 전에 모두 나온다.
+
+| 진행률 | 상황 | 경로가 없을 때(초) |
+|---:|---|---:|
+| 8% | `NEWS_EXPERT_PRE_DRIFT` | 180 |
+| 14% | `NEWS_SEOUL_BLACKOUT` | 300 |
+| 20% | `NEWS_DOD_ZERODAY_PAYLOAD` | 540 |
+| 26% | `NEWS_COALITION_ROE` | 720 |
+| 32% | `NEWS_CYBER_UNPATCHABLE` | 960 |
+| 38% | `NEWS_ARMOR_ANALYSIS` | 1320 |
+| 44% | `NEWS_PENTAGON_TANK_DISPATCH` | 1620 |
+| 50% | `NEWS_PATTERN_LEAK` | 2040 |
+| 56% | `NEWS_LINGUIST_MIRROR_LOOP` | 2400 |
+| 62% | `NEWS_UN_SPLIT` | 2760 |
+| 68% | `NEWS_AI_MODEL_COLLAPSE_PANEL` | 3180 |
+| 74% | `NEWS_SEARCH_RUMOR` | 3600 |
+| 80% | `NEWS_DOD_DECLASSIFY_MEMO` | 4020 |
+| 86% | `NEWS_EMPTY_SEOUL` | 4440 |
+| 92% | `NEWS_PHILOSOPHY_IDENTITY` | 4620 |
+
+- `rules.json`의 `news`에서 `atProgress`가 있는 항목이 진행률 뉴스다. `atSec`는 경로를 모를 때 쓰는 시각이다. 운영 화면에서 고치는 `atSec`도 이 시각이고, 진행률은 저장소 값이다.
+- 앞 방송이 뜬 지 22초가 지나야 낸다. 여러 지점을 한꺼번에 넘으면 22초마다 하나씩 낸다. 시각 뉴스가 먼저고, 장소·기억·단계 방송보다 진행률 뉴스가 먼저다.
+- `lq:argos` 저장의 `routeTotalM`은 고른 길 전체의 길이(m), `routeTravelledM`은 이 바퀴에서 달린 거리(m)다. 진행률은 뒤를 앞으로 나눈 값이다. 두 칸이 없는 저장은 0이고, `routeTotalM`이 0이면 `atSec`로 낸다.
+- 길을 알려 올 때 `routeTotalM`은 달린 거리에 남은 거리를 더한 값이다. 목적지를 바꾸거나 같은 길을 다시 알려도 진행률은 0으로 돌아가지 않는다. 작전 지도에서 투입할 때(`이어서` 포함)도 남은 거리로 잰다.
+- 새 작전은 두 칸을 0으로 한다. 바퀴를 마치거나 을지로3가에서 다음 바퀴의 길을 새로 받으면 `routeTravelledM`을 0으로 한다.
+- 다음에 낼 진행률 뉴스의 순번(`nextProgressNews`)도 저장한다. 이어하기는 지난 지점의 뉴스를 다시 내지 않고 다음 지점부터 잇는다. 새 작전과 새 바퀴는 순번을 0으로 하고, 새 바퀴에서는 들은 뉴스를 건너뛴다.
 
 ## 원본과 비교
 
