@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hashId } from '../mapped/spatial.js';
 import { wireSpans } from '../mapped/wires.js';
 import { GeometryBatch, ownership } from './geometry.js';
+import { shaped } from './scenery.js';
 
 const part = (geometry, hex) => {
   const result = geometry.index ? geometry.toNonIndexed() : geometry, tone = new THREE.Color(hex).toArray();
@@ -15,11 +16,6 @@ const bar = (width, height, depth, x, y, z, hex) => part(new THREE.BoxGeometry(w
 const post = (top, low, height, hex, sides = 8) => part(new THREE.CylinderGeometry(top, low, height, sides).translate(0, height / 2, 0), hex);
 const can = (radius, height, x, y, z, hex) => part(new THREE.CylinderGeometry(radius, radius, height, 9).translate(x, y, z), hex);
 
-/** 모형은 처음 한 번만 빚는다. 지도 조각마다 정점 배열만 베껴 준다: 전봇대 하나를 빚는 데 70ms까지 걸려, 달리는 동안 조각이 들어올 때마다 화면이 멈췄다. */
-const shaped = make => {
-  let model;
-  return () => (model ??= make()).clone();
-};
 
 // 벤치와 배전함은 꼭짓점 수가 같다. 전투에 들어가기 전에 GPU로 넘긴 정점 배열은 다시 읽을 수 없다.
 const boxKinds = new WeakMap();

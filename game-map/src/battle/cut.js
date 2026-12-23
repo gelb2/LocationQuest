@@ -122,13 +122,14 @@ function known(attributes) {
   for (const name in attributes) if (!Object.hasOwn(fields, seat(name))) return false;
   return true;
 }
+const plain = attribute => attribute.array && !attribute.isInterleavedBufferAttribute && (!attribute.normalized || attribute.array instanceof Uint8Array || attribute.array instanceof Int8Array);
 /** 색인은 풀고, 인스턴스는 펼친다. `shift` 만큼 옮긴다. `work` 를 주면 새 배열 대신 작업 자리에 담는다. */
-export function soup(mesh, shift = origin, only, work) {
+export function soup(mesh, shift = origin, only, work, start = 0, some) {
   const dx = shift[0], dy = shift[1], dz = shift[2];
   if (mesh.cutBatch) return batchSoup(mesh.cutBatch, dx, dy, dz, work);
   const { geometry } = mesh, { attributes } = geometry;
   if (attributes.color && mesh.material) painted.set(mesh.material, attributes.color.itemSize);
-  const { position, normal } = attributes, index = geometry.index, per = only?.length ?? index?.count ?? position.count;
+  const { position, normal } = attributes, index = geometry.index, per = some ?? only?.length ?? index?.count ?? position.count;
   const copies = mesh.isInstancedMesh ? mesh.count : 1, count = per * copies;
   let out, base = 0;
   if (work && known(attributes)) {
@@ -145,10 +146,24 @@ export function soup(mesh, shift = origin, only, work) {
     work = undefined;
     out = blankSoup({ ...attributes, uv: attributes.uv ?? { itemSize: 2 } }, count);
   }
+  // 배열을 그대로 읽을 수 있으면 꼭짓점마다 함수를 부르지 않는다. 7만 5천 점짜리 모형에서 27ms가 걸리던 일이다.
+  if (!mesh.isInstancedMesh && Object.values(attributes).every(plain)) {
+    for (const name in attributes) {
+      const { array, itemSize, normalized } = attributes[name], full = normalized ? array instanceof Int8Array ? 127 : 255 : 1, size = widths[name] ?? itemSize, into = out[seat(name)], ids = index?.array;
+      const move = name === 'position';
+      for (let i = 0, to = base * size; i < per; i++, to += size) {
+        const k = only ? only[i] : start + i, from = (ids ? ids[k] : k) * itemSize;
+        for (let c = 0; c < size; c++) into[to + c] = normalized ? Math.max(-1, array[from + c] / full) : array[from + c];
+        if (move) { into[to] = array[from] + dx; into[to + 1] = array[from + 1] + dy; into[to + 2] = array[from + 2] + dz; }
+      }
+    }
+    work?.seal(out, count);
+    return out;
+  }
   for (let copy = 0, to = base; copy < copies; copy++) {
     if (mesh.isInstancedMesh) { mesh.getMatrixAt(copy, m); turn.getNormalMatrix(m); }
     for (let i = 0; i < per; i++, to++) {
-      const k = only ? only[i] : i, at = index ? index.getX(k) : k;
+      const k = only ? only[i] : start + i, at = index ? index.getX(k) : k;
       p.fromBufferAttribute(position, at); n.fromBufferAttribute(normal, at);
       if (mesh.isInstancedMesh) { p.applyMatrix4(m); n.applyMatrix3(turn).normalize(); }
       out.position[to * 3] = p.x + dx; out.position[to * 3 + 1] = p.y + dy; out.position[to * 3 + 2] = p.z + dz;
@@ -164,7 +179,7 @@ export function soup(mesh, shift = origin, only, work) {
   return out;
 }
 /** 합친 메쉬의 한 구간만. */
-export const soupOf = (mesh, start, count, shift) => soup({ geometry: { attributes: mesh.geometry.attributes } }, shift, Array.from({ length: count }, (_, i) => start + i));
+export const soupOf = (mesh, start, count, shift) => soup({ geometry: { attributes: mesh.geometry.attributes } }, shift, undefined, undefined, start, count);
 
 // 자르는 동안의 작업 자리: 통째로 남는 삼각형의 번호, 걸친 것을 자른 꼭짓점(배정밀도), 자르는 다각형 두 벌.
 const stride = fieldNames.reduce((sum, name) => sum + fields[name], 0), keptRoom = 8192;

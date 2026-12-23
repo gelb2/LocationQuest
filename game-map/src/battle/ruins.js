@@ -485,8 +485,11 @@ export function wireRuins(renderer, world) {
       warm();
       if (cutAt === field.clock) return;
       for (const b of waiting) {
+        const ready = b.state === 'intact' && !b.group && b.tile.state !== 'gone';
+        // 따로 만든 모형은 읽는 일과 자르는 일을 다른 프레임에 한다.
+        if (ready && b.model === undefined && modelled(b) && modelOf(b)) return;
         waiting.delete(b);
-        if (b.state === 'intact' && !b.group && b.tile.state !== 'gone') { separate(b); return; }
+        if (ready) { separate(b); return; }
       }
       const returning = field.wallCracks.nextVisible(protectedBuilding);
       if (returning) separate(returning);

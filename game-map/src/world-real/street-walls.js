@@ -50,13 +50,14 @@ export const assembleWalls = (...args) => drain(wallSteps(...args));
  * Every wall of the call is one mesh, so a tile that calls it once pays one draw call (two with its shadow) however many walls it has. */
 export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete, sloped = false }, taken) {
   const carriageway = areaIndex(roadSurfaces.filter(shape => shape.role !== 'sidewalk'));
+  yield;
   const lengths = [], rocks = [];
   let made = 0;
   for (const { id, role, path, heightM } of rows) {
     for (let index = 1; index < path.length; index++) {
       const [a, b] = [path[index - 1], path[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (length < .3) continue;
-      if (++made % 250 === 0) yield;
+      if (++made % 100 === 0) yield;
       if (role === 'revetment') {
         for (let at = .5; at < length; at += 1.25) {
           const seed = hashId(id + index + ':' + at), side = (seed % 100 / 100 - .5) * 1.7;

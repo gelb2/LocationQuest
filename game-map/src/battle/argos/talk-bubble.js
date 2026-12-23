@@ -47,19 +47,27 @@ export function talkBubble() {
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
   const blocks = { ticker: box(), log: box(), feeds: box() };
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds') };
-  let text = '', width = 0, height = 0, stale = true, x, y, tail;
-  const observer = new ResizeObserver(() => { stale = true; });
+  let text = '', width = 0, height = 0, x, y, tail;
+  // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
+  const measured = () => { measure(); place(); };
+  const observer = new ResizeObserver(measured);
   for (const element of Object.values(nodes)) observer.observe(element);
   observer.observe(paper);
-  const resized = () => { stale = true; };
-  addEventListener('resize', resized);
+  addEventListener('resize', measured);
   function measure() {
-    stale = false;
     for (const key in nodes) {
       const { left, right, top, bottom } = nodes[key].getBoundingClientRect(), block = blocks[key];
       block.left = left; block.right = right; block.top = top; block.bottom = bottom > top ? bottom : 0;
     }
     width = root.offsetWidth; height = root.offsetHeight;
+  }
+  function place() {
+    if (root.hidden) return;
+    const { ahead } = at;
+    seatBubble(seat, ahead ? (at.x + 1) * innerWidth / 2 : innerWidth / 2, ahead ? (1 - at.y) * innerHeight / 2 : innerHeight / 2,
+      width, height, innerWidth, innerHeight, blocks);
+    if (seat.left !== x || seat.top !== y) root.style.transform = `translate(${x = seat.left}px, ${y = seat.top}px)`;
+    if (seat.tail !== tail) root.style.setProperty('--talk-tail', `${tail = seat.tail}px`);
   }
   return {
     open(heading, { who: speaker, tone, text: words }, index, total) {
@@ -71,21 +79,15 @@ export function talkBubble() {
       root.dataset.who = tone;
       root.hidden = false;
       root.dataset.beat = index % 2;
-      stale = true;
     },
     text(chars) { said.textContent = text.slice(0, chars); rest.textContent = text.slice(chars); },
     close() { root.hidden = true; },
     /** 카메라가 정해진 뒤 전차 꼭대기의 화면 자리로 옮긴다. */
     follow(camera, tank) {
       if (root.hidden) return;
-      if (stale) measure();
       project(at, camera, tank.x, tank.y + 11.5, tank.z);
-      const { ahead } = at;
-      seatBubble(seat, ahead ? (at.x + 1) * innerWidth / 2 : innerWidth / 2, ahead ? (1 - at.y) * innerHeight / 2 : innerHeight / 2,
-        width, height, innerWidth, innerHeight, blocks);
-      if (seat.left !== x || seat.top !== y) root.style.transform = `translate(${x = seat.left}px, ${y = seat.top}px)`;
-      if (seat.tail !== tail) root.style.setProperty('--talk-tail', `${tail = seat.tail}px`);
+      place();
     },
-    dispose() { observer.disconnect(); removeEventListener('resize', resized); },
+    dispose() { observer.disconnect(); removeEventListener('resize', measured); },
   };
 }
