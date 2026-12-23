@@ -69,7 +69,6 @@ export function openLockOverlay(field, late, camera) {
       ink.pen(mark.flash ? '#ffffff' : color, 2, 1, scale);
       write(label, x, y, 0);
     },
-    show(on) { if (on) sizeFeeds(); },
     dispose() { observer.disconnect(); removeEventListener('resize', sizeFeeds); },
   };
 }

@@ -28,6 +28,17 @@ export function write(ctx, name, [x, y, width, height], color, weight = 800) {
   best.lines.forEach((line, at) => ctx.fillText(line, x + width / 2, y + height / 2 + (at - (best.lines.length - 1) / 2) * best.size * 1.16 + best.size * .04));
 }
 
+/** 이름판에 쓰는 글꼴과 픽셀 캔버스를 로딩 때 한 번 써 본다. 처음 쓰는 글자는 Chrome에서 66ms, WebKit에서 31ms가 걸렸다. */
+export function rehearsePrints() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 64;
+  const ctx = paper(canvas);
+  ctx.textBaseline = 'middle';
+  for (const weight of [700, 800]) write(ctx, '을지로3가·Euljiro 3(sam)-ga', [0, 0, 256, 64], '#fff', weight);
+  ctx.getImageData(0, 0, 1, 1);
+  canvas.width = canvas.height = 0;
+}
+
 /** Everything printed or lettered near the photographed places shares one picture. */
 export class PrintSheet {
   height = space;
@@ -56,7 +67,7 @@ export class PrintSheet {
   /** Paints all of it once. */
   material() { return drain(this.materialSteps()); }
 
-  /** 이름판이 수백 장인 조각은 몇 장씩 나눠 그린다. `pack` 이면 압축이 끝날 때까지 조각의 다음 일을 미룬다. */
+  /** 이름판이 수백 장인 조각은 한 장마다 남은 시간을 살핀다. `pack` 이면 압축이 끝날 때까지 조각의 다음 일을 미룬다. */
   *materialSteps(pack = false) {
     this.place();
     const canvas = document.createElement('canvas'), ratio = sizes.print;
@@ -64,11 +75,13 @@ export class PrintSheet {
     canvas.height = Math.ceil(this.height * ratio);
     const ctx = paper(canvas);
     ctx.textBaseline = 'middle';
-    let painted = 0;
+    // 캔버스의 자리는 처음 그릴 때 잡힌다. 큰 것은 그것만으로 5~8ms다.
+    ctx.clearRect(0, 0, 1, 1);
+    yield;
     for (const [[x, y, width, height], draw] of this.items) {
-      if (++painted % 12 === 0) yield;
       ctx.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio);
       draw(ctx, width, height);
+      yield;
     }
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;

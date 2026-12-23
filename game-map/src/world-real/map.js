@@ -996,7 +996,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           cameras.release();
           battle = prepared;
           close = undefined;
-          battle.activate();
+          battle.enter();
           gatherLights(renderer, world, battle.camera);
         } else {
           const { eye, target } = returnView();
@@ -1009,6 +1009,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         dirty = true;
         relight();
       },
+      /** 전투의 첫 그림이 나온 다음 장에 조작 화면을 펴고 전투를 시작한다. */
+      beginBattle() { battle?.activate(); },
       mix(on, seconds) { prepared?.mix(on, seconds); },
       focus(place) {
         active = place.id;

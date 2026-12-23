@@ -55,7 +55,7 @@ import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openi
 import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, outOfReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
-import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
+import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { packGroupSteps, spanSender } from './part-spans.js';
 import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
@@ -74,8 +74,8 @@ import { assembleFootbridges } from './footbridges.js';
 import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from './grounds.js';
 import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints, pocketSubjects, shadeTrees } from './pocket-parks.js';
 import { partsMaterial } from './parts.js';
-import { clearGlass } from './scenery.js';
-import { PrintSheet, calm } from './print-sheet.js';
+import { clearGlass, preparePlanters } from './scenery.js';
+import { PrintSheet, calm, rehearsePrints } from './print-sheet.js';
 import { touch } from './picture-size.js';
 import { packsColours } from '../pictures/pack.js';
 import { sheetUploader } from './sheet-upload.js';
@@ -150,7 +150,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
   const editor = new URLSearchParams(globalThis.location?.search).get('editor') === '1';
   const requiredTiles = publishedBuildingTiles(city, index, editor);
-  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, requiredTiles }) : Promise.resolve(emptySettings());
+  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker }) : Promise.resolve(emptySettings());
   const firstLoads = new Map();
   // loadTile rejects on the first failed layer. Stop the other transfers before retrying.
   async function requestLayers({ id, controller, packedLayers }) {
@@ -313,7 +313,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const riverSeen = mirror && riverSight(renderer.getContext());
   if (riverSeen) lifetime.defer(() => riverSeen.dispose());
   // The ground past the built tiles, in place of the tiles still to come, and the ridges past the end on the ground; fetched with the first picture.
-  let far, han, hanLoading, landmarksFar, landmarkLoading, closed = false;
+  let far, han, hanLoading, landmarksFar, landmarkLoading, lettered = false, closed = false;
   function dropPrefetch() {
     for (const [id, first] of firstLoads) {
       first.controller.abort();
@@ -570,7 +570,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           try {
             if (error) throw error;
             const made = open ? open() : partsModel(json, contextOf(item));
-            smallParts(made.parts);
+            if (!open) smallParts(made.parts);
             tile.partModels.push({ item, made });
             replaced.add(item.id);
             partIds.add(item.id);
@@ -1612,6 +1612,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     async compile(camera) {
       if (surfaceBuffers) surfaceBuffers.warm();
+      if (!lettered) { lettered = true; rehearsePrints(); preparePlanters(); }
       sky.follow(camera);
       lighting.follow(camera);
       if (!camera.userData.seoulFlight) return compileTileScene(renderer, scene, camera);
