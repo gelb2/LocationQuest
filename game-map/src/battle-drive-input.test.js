@@ -1,0 +1,93 @@
+// 정본: [전투](../../design/BATTLE-CANON.md#주행-입력과-길-막힘)
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import test from 'node:test';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+/** keyboard.js 를 가져오기 없이 읽어 가짜 창에 붙인다. */
+function keyboard() {
+  const keys = { w: false, s: false, a: false, d: false }, on = {};
+  const source = read('../../game-mode/src/input/keyboard.js').replace(/^import .*$/gm, '');
+  new Function('window', 'document', 'keys', 'audio', 'late', source)(
+    { addEventListener: (type, run) => { on[type] = run; } },
+    { body: { matches: () => true, hasAttribute: name => name === 'data-battle' }, querySelector: () => null, getElementById: () => null },
+    keys, { ensureDriveAudio() {} }, {});
+  const send = (type, code, extra = {}) => on[type]({ code, key: code, target: {}, preventDefault() {}, ...extra });
+  return { keys, send, blur: () => on.blur() };
+}
+
+test('Cmd 를 누른 동안 뗀 주행 키가 남아 W 를 지우지 않는다', () => {
+  const { keys, send } = keyboard();
+  send('keydown', 'KeyS');
+  send('keydown', 'MetaLeft', { key: 'Meta', metaKey: true });
+  // macOS 는 여기서 S 의 keyup 을 보내지 않는다.
+  send('keyup', 'MetaLeft', { key: 'Meta' });
+  send('keydown', 'KeyW');
+  assert.deepEqual(keys, { w: true, s: false, a: false, d: false });
+});
+
+test('창을 벗어나면 누른 키를 모두 놓고 돌아와 다시 누르면 나간다', () => {
+  const { keys, send, blur } = keyboard();
+  send('keydown', 'KeyW');
+  blur();
+  assert.equal(keys.w, false);
+  send('keydown', 'KeyW');
+  assert.equal(keys.w, true);
+});
+
+test('음악 플레이어에 초점이 남아도 W·A·S·D 는 게임으로 간다', () => {
+  const line = read('../../game-mode/src/ui/music-player.js').match(/for \(const type of \['keydown', 'keyup'\]\) dock\.addEventListener\(.*\);/)[0];
+  const on = {};
+  new Function('dock', line)({ addEventListener: (type, run) => { on[type] = run; } });
+  const stopped = code => { let held = false; on.keydown({ code, stopPropagation: () => { held = true; } }); return held; };
+  for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) assert.equal(stopped(code), false, code);
+  for (const code of ['Space', 'ArrowLeft', 'Enter']) assert.equal(stopped(code), true, code);
+});
+
+// 좁아지는 벽 사이: 실제 들이받기 코드에 비스듬히 닿은 걸음을 건넨다.
+const stubs = new Map([
+  ['../../../game-mode/src/audio/index.js', 'export const audio = { playBuildingCollapse() {}, playBuildingChip() {} };'],
+  ['../../../game-mode/src/field/hook.js', 'export const field = {};'],
+  ['../../../game-mode/src/late.js', 'export const late = { camShake: 0, steeringPolicy: { vL: 0, vR: 0, pitchVel: 0, rollVel: 0 } };'],
+  ['../../../game-mode/src/tank/hull.js', 'export const tankRoot = { position: { x: 0, y: 0, z: 0 } };'],
+  ['../../../game-mode/src/world/buildings.js', 'export function collapseBuilding(b) { b.state = "collapsing"; }'],
+  ['./ground.js', 'export function clearedKey() {}'],
+  ['./hold.js', 'export const holdOfBuilding = () => 1;'],
+]);
+const url = source => 'data:text/javascript,' + encodeURIComponent(source);
+const fixture = registerHooks({
+  resolve(id, context, next) {
+    if (context.parentURL?.endsWith('/battle/crumble.js') && stubs.has(id)) return { shortCircuit: true, url: url(stubs.get(id)) };
+    return next(id, context);
+  },
+});
+const { wireCrumble } = await import('./battle/crumble.js').finally(() => fixture.deregister());
+const { field } = await import(url(stubs.get('../../../game-mode/src/field/hook.js')));
+const { tankRoot } = await import(url(stubs.get('../../../game-mode/src/tank/hull.js')));
+
+/** 전차가 `speed` m/s 로 나아가며 진행 방향과 거의 나란한 벽에 2초 동안 닿는다. 쌓인 밀기 시간을 돌려준다. */
+function graze(speed) {
+  Object.assign(field, { clock: 1, tick: 0, near: () => [], turned: () => [0, 0], land: () => 0, puff() {}, grain() {}, crack() {}, shade() {}, part() {} });
+  wireCrumble();
+  const wall = { state: 'intact', pushed: 0, hold: 9, shake: 0, h: 10, baseY: 0, x: 0, z: 0, item: {}, tiers: [], holes: [], ring: [[-3, -3], [3, -3], [3, 3], [-3, 3], [-3, -3]] };
+  const dt = 1 / 60, drive = { linearVel: 8.4 }, away = Math.hypot(.2, 1);
+  Object.assign(tankRoot.position, { x: 0, z: 0 });
+  for (let i = 0; i < 120; i++) {
+    field.tick++;
+    tankRoot.position.z += speed * dt;
+    // 벽의 바깥 방향은 (1, -.2): 진행 방향(+z)이 벽 안쪽으로 .2 만큼 향한다.
+    field.ram(wall, dt, 1 / away, -.2 / away, 1, 1, drive, { x: 0, z: 1 }, { x: 0, y: 0, z: 0 });
+    Object.assign(tankRoot.position, { x: 0, z: tankRoot.position.z });
+  }
+  return wall.pushed;
+}
+
+test('끼어서 멈추면 스치는 벽도 체력이 닳는다', () => {
+  assert.ok(graze(0) > 1.9);
+});
+
+test('스치며 지나가는 벽은 닳지 않는다', () => {
+  assert.ok(graze(6) < .1);
+});

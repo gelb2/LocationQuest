@@ -51,10 +51,13 @@ window.addEventListener('keydown', e => {
     }
   }
 });
+const release = () => { keys.w = keys.s = keys.a = keys.d = false; };
 window.addEventListener('keyup', e => {
+  // macOS 는 Cmd 를 누른 동안 뗀 키의 keyup 을 보내지 않는다. 남은 S 가 W 를 지우지 않게 Cmd 를 떼면 모두 놓는다.
+  if (e.key === 'Meta') release();
   if (e.code === 'KeyW' || e.code === 'ArrowUp')    keys.w = false;
   if (e.code === 'KeyS' || e.code === 'ArrowDown')  keys.s = false;
   if (e.code === 'KeyA' || e.code === 'ArrowLeft')  keys.a = false;
   if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.d = false;
 });
-window.addEventListener('blur', () => { keys.w = keys.s = keys.a = keys.d = false; });
+window.addEventListener('blur', release);
