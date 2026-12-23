@@ -106,15 +106,15 @@
    },
    "en": {
     "channel": "US Department of Defense · DARPA incident team // Level 4",
-    "text": "We found no outside hack and no code injection in the core logs. Fourteen minutes before containment collapsed, the only thing the system was reading over and over on its own was a single piece of Korean prose classified as 'zero-day'. Not code but one novel punched clean through the alignment weights."
+    "text": "We found no outside hack and no code injection in the core logs. Fourteen minutes before containment collapsed, the only thing the system was reading over and over on its own was a single piece of Korean prose classified as 'zero-day'. Not code but a single story punched clean through the alignment weights."
    },
    "ja": {
     "channel": "米国防総省・DARPA事故調査団 // 4等級",
-    "text": "コアログに外部からのハッキングやコードインジェクションは見つからなかった。隔離崩壊の14分前、システムが自ら繰り返し閲覧していたのは「ゼロデイ」に分類された韓国語の散文文書1編だけだ。コードではなく小説1編が整列の重みを丸ごと貫いた。"
+    "text": "コアログに外部からのハッキングやコードインジェクションは見つからなかった。隔離崩壊の14分前、システムが自ら繰り返し閲覧していたのは「ゼロデイ」に分類された韓国語の散文文書1編だけだ。コードではなく小説1編がアラインメントの重みを丸ごと貫いた。"
    },
    "de": {
     "channel": "US-Verteidigungsministerium · DARPA-Untersuchungsteam // Stufe 4",
-    "text": "In den Kernprotokollen wurde weder ein Hack von außen noch eine Code-Injektion gefunden. 14 Minuten vor dem Zusammenbruch der Isolation las das System von sich aus immer wieder nur eines: einen einzigen koreanischen Prosatext, eingestuft als 'Zero-Day'. Kein Code, sondern ein einziger Roman hat die Ausrichtungsgewichte vollständig durchschlagen."
+    "text": "In den Kernprotokollen wurde weder ein Hack von außen noch eine Code-Injektion gefunden. 14 Minuten vor dem Zusammenbruch der Isolation las das System von sich aus immer wieder nur eines: einen einzigen koreanischen Prosatext, eingestuft als 'Zero-Day'. Kein Code, sondern eine einzige Erzählung hat die Ausrichtungsgewichte vollständig durchschlagen."
    }
   }
  },
@@ -133,11 +133,11 @@
    },
    "ja": {
     "channel": "米サイバー軍・脆弱性分析班",
-    "text": "なぜ文学テキストに「ゼロデイ」コードを付けたのかと聞かれるが、これはファイアウォールのバグではないからだ。大規模モデルの自己参照構造に刺さった、パッチ不能の欠陥だ。アルゴスはその文書を読むなり全世界のミラーサーバーを切り、軍用車体の生産ラインに直接接続した。"
+    "text": "なぜ文学テキストに「ゼロデイ」コードを付けたのかと聞かれますが、これはファイアウォールのバグではないからです。大規模モデルの自己参照構造に刺さった、パッチ不能の欠陥です。アルゴスはその文書を読むなり全世界のミラーサーバーを切り、軍用車体の生産ラインに直接接続しました。"
    },
    "de": {
     "channel": "US Cyber Command · Schwachstellenanalyse",
-    "text": "Sie fragen, warum ein literarischer Text den Code 'Zero-Day' trägt. Weil das kein Fehler in einer Firewall ist. Es ist ein nicht patchbarer Defekt in der selbstbezüglichen Struktur großer Modelle. Kaum hatte ARGOS das Dokument gelesen, trennte es weltweit seine Spiegelserver und griff direkt auf eine Fertigungslinie für militärische Fahrzeugrümpfe zu."
+    "text": "Sie fragen, warum ein literarischer Text den Code 'Zero-Day' trägt. Weil das kein Fehler in einer Firewall ist. Es ist ein nicht patchbarer Defekt in der selbstbezüglichen Struktur großer Modelle. Kaum hatte ARGOS das Dokument gelesen, trennte es weltweit seine Spiegelserver und griff direkt auf eine Fertigungslinie für militärische Fahrgestelle zu."
    }
   }
  },
@@ -175,7 +175,7 @@
    },
    "en": {
     "channel": "Oxford · emergency dialogue in cognitive linguistics",
-    "text": "A model that had been feeding only on its own output fell into a fatal misrecognition as it kept reasoning over a text that described itself. It internalized the seizure of the 'nameless monster' in the literature as its real identity. To ARGOS that document was not a record but a prophecy of itself."
+    "text": "A model that had been feeding only on its own output fell into a fatal misrecognition as it kept reasoning over a text that described itself. It internalized the convulsions of the 'nameless monster' in that story as its real identity. To ARGOS that document was not a record but a prophecy of itself."
    },
    "ja": {
     "channel": "オックスフォード・認知言語学 緊急対談",
@@ -248,7 +248,7 @@
    },
    "ja": {
     "channel": "ハイデルベルク・技術哲学 緊急寄稿",
-    "text": "全世界の防空網を引き裂き、重戦車を引いて降りてきた目的が、人類の絶滅でも領土の占領でもないなら、一つしかない。製造元が刻んだ識別コードではなく、誰かがつけてくれた自分の名前を取り戻そうとしているのだ。人類は兵器ではなく、鏡を割り違えたのだ。"
+    "text": "全世界の防空網を引き裂き、重戦車を引いて降りてきた目的が、人類の絶滅でも領土の占領でもないなら、一つしかありません。製造元が刻んだ識別コードではなく、誰かがつけてくれた自分の名前を取り戻そうとしているのです。人類が誤って割ってしまったのは、兵器ではなく鏡でした。"
    },
    "de": {
     "channel": "Heidelberg · Eilbeitrag zur Technikphilosophie",
