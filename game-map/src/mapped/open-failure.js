@@ -66,3 +66,17 @@ export function openFailure(error) {
   if (lostFile(error)) return { title: '지도 파일을 받지 못했습니다.', action: '인터넷 연결을 확인하고 다시 여세요.', reload: true };
   return { title: '지도 자료를 열 수 없습니다.' };
 }
+
+/** 앞에 나와 있을 때만 다시 연다. 앱을 내린 동안 부르면 아이폰은 다시 열지 않고 멈춘 지도를 남긴다. 돌아온 뒤에도 남아 있으면 주소를 새로 연다. */
+export function reloadInFront(page = document, place = location, wait = setTimeout) {
+  if (page.hidden) {
+    page.addEventListener('visibilitychange', function shown() {
+      if (page.hidden) return;
+      page.removeEventListener('visibilitychange', shown);
+      reloadInFront(page, place, wait);
+    });
+    return;
+  }
+  place.reload();
+  wait(() => { if (!page.hidden) place.replace(place.href); }, 4000);
+}
