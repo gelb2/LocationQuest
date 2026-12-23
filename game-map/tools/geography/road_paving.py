@@ -8,7 +8,7 @@
 
 읽는 자료: 서울 지도 조각의 포장, 자동차전용도로 면(TL_SPRD_MTRWY), 지면 도로의 가운데 선. bare-roads.mjs가 조각마다 낸다.
 채우는 곳: 자동차전용도로 면 안에서 차로가 지나는 자리, 그리고 가운데 선이 포장을 8m 넘게 벗어나고 그 구간의 절반 넘게 빈 도로.
-빼는 곳: 이미 포장된 곳, 상판 밑, 물, 산속, 건물.
+빼는 곳: 이미 포장된 곳, 물, 산속, 건물, 길이 따라 올라간 상판의 밑. 상판이 길을 가로지르면 그 밑은 잇는다.
 쓰는 곳: game-map/src/world-real/road-paving.json."""
 import json
 import subprocess
@@ -23,6 +23,7 @@ from shapely.geometry import LineString, Polygon, box
 ROOT = Path(__file__).resolve().parents[2]
 SIDE = 4       # 자동차전용도로의 차로 끝에서 갓길까지(m)
 GAP = 8        # 가운데 선이 포장을 벗어난 길이가 이보다 짧으면 두고 본다(m)
+CROSS = 40     # 길이 상판과 겹친 길이가 이보다 짧으면 상판이 길 위를 가로지른다(m)
 SEAM = .3      # 이웃한 포장과 겹치는 폭. 사이에 풀 틈이 남지 않는다(m)
 THIN = .4      # 이보다 좁은 틈은 버린다(반폭, m)
 LEAST = 6      # 이보다 작은 조각은 버린다(m2)
@@ -61,7 +62,8 @@ def fill(text):
     lanes = [(l, LineString(l["line"]), l["width"] or 6) for l in row["lanes"] if len(l["line"]) > 1 and not l["tunnel"] and not l["bridge"] and l["role"].removesuffix("_link") in MARKED]
     if not lanes:
         return None
-    taken = [s for s in faces(row["paved"] + row["off"] + [{"ring": d, "holes": []} for d in row["decks"]]) if not s.is_empty]
+    taken = [s for s in faces(row["paved"] + row["off"]) if not s.is_empty]
+    decks = faces([{"ring": d, "holes": []} for d in row["decks"]])
     tree, tile = STRtree(taken), box(*[-row["half"]] * 2, *[row["half"]] * 2)
     motorway = surface(union_all(faces(row["motorways"]), grid_size=GRID)) if row["motorways"] else None
     found, tally = [], defaultdict(float)
@@ -69,7 +71,8 @@ def fill(text):
         reach = meet(line.buffer(width / 2 + SIDE, cap_style="flat"), tile)
         if reach.is_empty:
             continue
-        near = union_all([taken[i] for i in tree.query(reach, predicate="intersects")], grid_size=GRID)
+        above = [d for d in decks if intersection(line, d).length > CROSS]
+        near = union_all([*[taken[i] for i in tree.query(reach, predicate="intersects")], *above], grid_size=GRID)
         parts = []
         if motorway:
             parts.append(meet(reach, motorway))

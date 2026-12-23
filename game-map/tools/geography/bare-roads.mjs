@@ -27,9 +27,9 @@ for (const id of Object.keys(index.tiles)) {
     id, half: index.grid.size / 2,
     motorways: recordsOf(data).filter(row => row.role === 'motorway' && row.ring).map(shape),
     paved: [...surfaces, ...mobility.roads.filter(road => !road.recorded && road.source === 'osm'), ...mobility.bikePaths].map(shape),
-    // 상판이 있거나 물이거나 산속인 자리는 땅에 칠하지 않는다.
-    off: [...data.structures.buildings, ...mobility.bridges, ...data.surface.water, ...bodies].map(shape),
-    decks: (data.viaducts?.strips ?? []).map(strip => { const rows = sections(strip); return [...rows.map(row => row.l), ...rows.map(row => row.r).reverse()]; }),
+    // 건물, 물, 산속은 땅에 칠하지 않는다.
+    off: [...data.structures.buildings, ...data.surface.water, ...bodies].map(shape),
+    decks: [...mobility.bridges.map(({ ring }) => ring), ...(data.viaducts?.strips ?? []).map(strip => { const rows = sections(strip); return [...rows.map(row => row.l), ...rows.map(row => row.r).reverse()]; })],
     lanes: drives.filter(road => road.recorded).flatMap(road => (road.centerlines ?? []).map(line => ({ name: road.name, role: road.role, width: road.widthM, tunnel: Boolean(road.tunnel), bridge: Boolean(road.bridge), line }))),
   }) + '\n');
 }
