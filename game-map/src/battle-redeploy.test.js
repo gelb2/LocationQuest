@@ -31,11 +31,11 @@ const hook = registerHooks({
 });
 const { wireRoads } = await import('./battle/roads.js').finally(() => hook.deregister());
 
-function scenario(t, oldX, oldZ, redeploy = true) {
+function scenario(t, oldX, oldZ, redeploy = true, seen = false) {
   const scene = new THREE.Group(), shadows = new THREE.Group();
   globalThis.document = { body: { hasAttribute: () => false } };
   t.after(() => { delete globalThis.document; enemies.length = crushedWrecks.length = 0; });
-  Object.assign(camera, new THREE.PerspectiveCamera(55, 1, .5, 50));
+  Object.assign(camera, new THREE.PerspectiveCamera(55, 1, .5, seen ? 9000 : 50));
   Object.assign(field, {
     seed: 2, clock: 0, stats: { retired: 0, noSpawn: 0 }, tour: { fight: true },
     tiles: new Map([[0, { id: 0, houses: [], offset: [0, 0], data: { mobility: { roads: [], bridges: [] }, surface: { water: [] } } }]]),
@@ -55,10 +55,10 @@ function scenario(t, oldX, oldZ, redeploy = true) {
   const old = Array.from({ length: 4 }, (_, i) => {
     const root = new THREE.Group(), shadowMesh = new THREE.Group();
     root.position.set(oldX + i * 20, 0, oldZ);
-    root.visible = false;
+    root.visible = seen;
     scene.add(root);
     shadows.add(shadowMesh);
-    return { alive: true, kind: 'heavy', root, shadowMesh };
+    return { alive: true, kind: 'heavy', aimY: 1, radius: 4, root, shadowMesh };
   });
   enemies.push(...old);
   Object.assign(tankRoot.position, { x: 0, y: 0, z: 0 });
@@ -96,6 +96,21 @@ test('가까운 기존 무리가 네 대 남으면 다음 웨이브를 미룬다
 
 test('조각 교체와 주행 중에는 먼 곳이라도 앞에 있는 무리를 제거하지 않는다', t => {
   const { waves, old } = scenario(t, 0, 2000, false);
+  assert.equal(waves.number, 1);
+  assert.equal(field.stats.retired, 0);
+  assert.deepEqual(enemies, old);
+});
+
+// 카메라는 -z, 전차는 +z를 향한다. 복귀길에서 카메라가 전차 뒤를 비추던 자리와 같다.
+test('카메라가 뒤를 비춰도 도로망 밖으로 처진 무리는 거두고 다음 웨이브를 시작한다', t => {
+  const { waves, old } = scenario(t, 0, -760, false, true);
+  assert.equal(waves.number, 2);
+  assert.equal(field.stats.retired, 4);
+  assert.ok(old.every(e => !enemies.includes(e) && !e.root.visible));
+});
+
+test('도로망 안에서 화면에 보이는 뒤쪽 무리는 거두지 않는다', t => {
+  const { waves, old } = scenario(t, 0, -600, false, true);
   assert.equal(waves.number, 1);
   assert.equal(field.stats.retired, 0);
   assert.deepEqual(enemies, old);
