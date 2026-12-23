@@ -1,6 +1,6 @@
 # 트러블슈팅
 
-[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [렌더링 전략 정본](design/RENDERING-STRATEGY-CANON.md) · [지도 전투 정본](design/BATTLE-CANON.md)
+[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [렌더링 전략 정본](design/RENDERING-STRATEGY-CANON.md) · [지도 전투 정본](design/BATTLE-CANON.md) · [English](en/TROUBLESHOOTING.en.md)
 
 three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 사건마다 증상, 원인, 고친 것, 다시 확인하는 방법으로 적는다. 수치에는 잰 기기와 조건을 붙였다. "아이폰 15 설정 WebKit"은 맥의 Playwright WebKit에 아이폰 15의 화면 조건을 준 것이고 실기기와 구분한다. 커밋 번호 뒤에 브랜치 이름이 있는 것은 2026-12-23 현재 develop에 병합되지 않았다.
 
