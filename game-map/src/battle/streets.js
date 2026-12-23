@@ -377,18 +377,18 @@ export function wireStreets(renderer, world, cars, lifetime) {
   const obstacles = new ReusePool(5 + liveLimit, () => ({ x: 0, z: 0, r: 0 }), () => heavies.shift());
   // 호위전차의 발밑(폭 4.8m, 길이 8m).
   let treading;
-  const underEscort = (a, b) => {
+  const underSquad = (a, b) => {
     const { x, z } = treading.root.position, yaw = treading.root.rotation.y, sin = Math.sin(yaw), cos = Math.cos(yaw), dx = a - x, dz = b - z;
     return Math.abs(dx * cos - dz * sin) < 2.4 && Math.abs(dx * sin + dz * cos) < 4.1;
   };
-  function treadEscort() {
-    const { units } = field.escort;
+  function treadSquad() {
+    const { units } = field.squad;
     for (let i = 0; i < units.length; i++) if (units[i].live) avoidAt(units[i].root.position.x, units[i].root.position.z, 3.4);
     // 한 걸음에 많아야 한 대씩, 한 대는 여덟 걸음에 한 번 본다.
     const unit = field.tick % 2 ? undefined : units[field.tick / 2 % 4];
     if (!unit?.live || Math.abs(unit.speed) < .3) return;
     treading = unit;
-    knock(unit.root.position.x, unit.root.position.z, 5, true, underEscort, false);
+    knock(unit.root.position.x, unit.root.position.z, 5, true, underSquad, false);
   }
   function avoidAt(x, z, r) {
     const row = obstacles.dequeue();
@@ -518,7 +518,7 @@ export function wireStreets(renderer, world, cars, lifetime) {
       obstacles.clear(); heavies.length = 0;
       avoidAt(x, z, 7);
       for (const e of enemies) if (e.alive && e.root.visible !== false && e.kind !== 'air') avoidAt(e.root.position.x, e.root.position.z, 3.4);
-      if (field.escort) treadEscort();
+      if (field.squad) treadSquad();
       const speed = Math.abs(late.steeringPolicy.vL) + Math.abs(late.steeringPolicy.vR);
       if (speed > .3 && field.tick % 3 === 0) knock(x, z, 10, true, (a, b) => under(a, b));
       for (let i = tipping.length - 1; i >= 0; i--) {
@@ -588,7 +588,6 @@ export function contactShades() {
       if (!(tankRoot.userData.fall > 0)) for (const [lx, lz, half, long] of tracks) put(tx + lx * cos + lz * sin, tz - lx * sin + lz * cos, yaw, half * 2 + 1.1, long * 2 + 1.2, ty);
       put(tx + .4 * sin, tz + .4 * cos, yaw, 9.4, 15, ty);
       for (const e of enemies) if (e.kind !== 'air' && e.root.parent && e.root.visible !== false && mesh.count < 63 && !e.fall) { const r = e.root.position; put(r.x, r.z, e.root.rotation.y, 4.2, 8.4, r.y); }
-      if (field.escort) for (const u of field.escort.units) if (u.live && mesh.count < 63 && !u.fall) { const r = u.root.position; put(r.x, r.z, u.root.rotation.y, 4.2, 8.4, r.y); }
       mesh.instanceMatrix.needsUpdate = true;
     },
   };

@@ -395,8 +395,8 @@ test('호위전차는 발밑의 승용차와 버스를 뭉개고, 옆의 차와 
   field.tiles.set('a', { id: 'a', offset: [0, 0], group, details: makeDetailRange(group, { kept: hooks.keep }) });
   const at = (x, speed) => ({ live: true, speed, root: { position: { x, y: 0, z: 0 }, rotation: { y: 0 } } });
   const units = [at(100, 0), at(160, 5), { live: false }, { live: false }];
-  field.escort = { units };
-  t.after(() => { field.escort = undefined; field.tick = 0; });
+  field.squad = { units };
+  t.after(() => { field.squad = undefined; field.tick = 0; });
   late.camShake = 0;
   const flat = () => Object.entries(field.streetPoolCounts()).filter(([key]) => key.startsWith('flat ')).reduce((sum, [, c]) => sum + c.active, 0);
   const steps = n => { for (let i = 0; i < n; i++) { field.tick++; field.updateStreets(1 / 60); } };

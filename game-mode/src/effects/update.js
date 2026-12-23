@@ -189,7 +189,7 @@ export function updateVFX(dt) {
       const yP = field.ready ? pr.grp.position.y - tankRoot.position.y : pr.grp.position.y; // 원본은 지면이 0m 근처, 지도는 해발 높이다
       if (Math.hypot(dxP, dzP) <= 6.2 && yP >= 0.4 && yP <= 7.2) {
         hitPlayer = true;
-      } else hitEscort = field.escort?.at(pr.grp.position) ?? null;
+      } else hitEscort = field.squad?.at(pr.grp.position) ?? null;
     } else {
       const isProxMissile = (pr.kind === 'podMissile' || pr.kind === 'missile');
       const hitPad = pr.kind === 'main' ? 1.8 : (isProxMissile ? 2.4 : 1.4);
@@ -268,7 +268,7 @@ export function updateVFX(dt) {
               late.camShake = Math.min(0.35, late.camShake + 0.08);
             }
           }
-          if (hitEscort) { audio.playArmorRicochet(isHeavyHit, hitPt); field.escort.struck(hitEscort, pr.kind); } else audio.playArmorRicochet(isHeavyHit);
+          if (hitEscort) { audio.playArmorRicochet(isHeavyHit, hitPt); field.squad.struck(hitEscort, pr.kind); } else audio.playArmorRicochet(isHeavyHit);
         }
         if (directHitEnemy) {
           const dmg = pr.kind === 'main' ? lent?.direct ?? 95 : (pr.kind === 'podMissile' ? (directHitEnemy.isJet ? 80 : 68) : (pr.kind === 'missile' ? (directHitEnemy.isJet ? 42 : 18) : (pr.kind === 'grenade' ? 6 : (directHitEnemy.isJet ? 4.5 : 1.5))));
@@ -624,7 +624,7 @@ export function updateVFX(dt) {
         w.root.rotation.z = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.35);
         spawnImpactExplosion(_tmpExplosion6.set(w.root.position.x, gy + 0.8, w.root.position.z), 0.92);
         spawnWreckDebris(w.root.position, false);
-        field.escort?.crashed(w.root.position);
+        field.squad?.crashed(w.root.position);
       }
       continue;
     }

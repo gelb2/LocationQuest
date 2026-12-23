@@ -49,7 +49,7 @@ function battle(t, { drop = true } = {}) {
   const world = { ground: () => 0, frame: { size: 960, half: 480, at: () => 0 } };
   field.queue.clear();
   Object.assign(field, { ready: true, id: 'map', seed: 7, seeded: false, clock: 1, tick: 1, tiles: new Map([[0, tile]]), separate: [], records: battleStorage({ getItem: () => null, setItem() { field.writes++; }, removeItem() { field.writes++; } }), writes: 0, ford: { surface: 0, phase: 0, wet: false },
-    blame: undefined, spoofing: undefined, shooter: undefined, escort: undefined, obstacle: undefined, networks: undefined, roadsTurn: 0, targetLock: { suppressed: () => false, select: () => null, reset() {} }, navigation: { stops: [], paths: [], step() {} },
+    blame: undefined, spoofing: undefined, shooter: undefined, squad: undefined, obstacle: undefined, networks: undefined, roadsTurn: 0, targetLock: { suppressed: () => false, select: () => null, reset() {} }, navigation: { stops: [], paths: [], step() {} },
     driven: () => true, travelYaw: () => 0, tankSpeed: () => 1, helm: () => ({ throttle: 0, steer: 0 }), limitTank: quiet, placeCamera: quiet, kick: () => ({ side: 0, up: 0 }), fordHeight: y => y, fordSupport: () => -99, tankFalls: () => false, supportedHeight: (d, x, z, s) => s,
     shade: quiet, puff: quiet, grain: quiet, crack: quiet, shock: quiet, blast: quiet, spit: quiet, muzzle: quiet, strike: quiet, knock: quiet, fireShake: quiet, part: quiet, setLean: quiet, turned: b => [b.x, b.z], gunShot: () => { field.filmed++; }, filmed: 0, beforeDamage: quiet, beforeCollapse(b) { b.state = 'ruined'; field.onCollapse(b); return true; }, outward: () => undefined, wreckDust: quiet, floorDust: quiet, ram: quiet });
   tankRoot.position.set(0, 0, 0); tankRoot.rotation.set(0, 0, 0); tankRoot.userData = {};
@@ -75,12 +75,12 @@ function battle(t, { drop = true } = {}) {
     const eye = new T.Vector3(tankRoot.position.x, tankRoot.position.y + 5.2, tankRoot.position.z), way = game.getEnemyAimPos(e, new T.Vector3()).add({ x: 0, y: 1.1, z: 0 }).sub(eye), reach = way.length();
     return e.isJet || field.march(eye, way.divideScalar(reach), reach - 1.5, 2, 1) === Infinity;
   };
-  const rules = [(kind, country, by) => field.escort?.target(kind, country, by)];
+  const rules = [(kind, country, by) => field.squad?.target(kind, country, by)];
   wireEnemyTargets(field, rules);
   camera.position.set(0, 20, -34); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
   const drops = [];
   let ready = true;
-  const escort = field.escort = createEscort({ shapes, tank: tankRoot, enemies, policy: steeringPolicy, camera, launch(list) { if (!ready) return false; drops.push([...list]); if (drop) for (const i of list) land(i); return true; } });
+  const escort = field.squad = createEscort({ shapes, tank: tankRoot, enemies, policy: steeringPolicy, camera, launch(list) { if (!ready) return false; drops.push([...list]); if (drop) for (const i of list) land(i); return true; } });
   const at = new T.Vector3();
   function land(i, x = escortSeats[i].x * 17, z = escortSeats[i].z * 17) { queue.push(() => escort.onReady(i, at.set(x, 0, z), 0)); }
   const queue = [];
@@ -112,11 +112,11 @@ function run(seconds, each) {
     field.queue.drain(field.clock);
     if (enemies.length) field.assignAttackers();
     game.update(field.clock * 1000, dt);
-    field.escort?.step(dt);
+    field.squad?.step(dt);
     if (each?.() === false) return;
   }
 }
-const alone = (field, i) => { for (const unit of field.escort.units) if (unit.index !== i && unit.live) unit.root.position.set(400 + unit.index * 12, 0, 400); };
+const alone = (field, i) => { for (const unit of field.squad.units) if (unit.index !== i && unit.live) unit.root.position.set(400 + unit.index * 12, 0, 400); };
 const pinned = unit => { unit.way = 'wait'; unit.thinkAt = Infinity; };
 const disarm = unit => { unit.pickAt = Infinity; for (const gun of unit.guns) gun.target = null; };
 
@@ -325,8 +325,15 @@ for (const kind of ['heavy', 'light', 'air']) test(`${kind} 은 가까운 호위
   assert.equal(unit.state, 'wreck');
   assert.equal(e.foe, undefined, '부서진 표적은 바로 놓는다');
   assert.ok(game.crushedWrecks.some(w => w.root === unit.root), '차체가 잔해로 남는다');
-  run(.1);
+  assert.equal(unit.shape.soot, 1);
+  assert.ok(unit.guns.every(gun => !gun.target), '잡고 있던 표적도 놓는다');
+  run(2);
   assert.notEqual(e.foe, unit);
+  assert.ok(unit.turretGrp.getWorldPosition(new T.Vector3()).distanceTo(unit.root.position) > 2, '포탑이 날아간다');
+  enemies.splice(0).forEach(each => each.root.removeFromParent());
+  deploy();
+  assert.deepEqual([unit.live, unit.shape.soot, unit.turretGrp.position.toArray(), unit.turretGrp.visible], [true, 0, [0, 1.78, .22], true], '다시 부르면 온전한 모습이다');
+  assert.ok(!game.crushedWrecks.some(w => w.root === unit.root));
 });
 
 test('적 전차의 실제 포탄 30발이 호위전차를 부순다', t => {

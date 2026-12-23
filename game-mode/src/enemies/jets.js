@@ -462,7 +462,7 @@ export function updateFreeFallBombsAndMarkers(dt) {
         if (de <= 14.5) late.damageEnemy(en, 85 * (1 - de / 16.0), hitPos);
       });
       field.blame = undefined;
-      if (!blame) field.escort?.bombed(hitPos);
+      if (!blame) field.squad?.bombed(hitPos);
     }
   }
 }

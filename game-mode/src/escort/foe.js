@@ -7,8 +7,8 @@ export const lookEvery = .5; // 표적을 다시 정하는 간격(초)
 const eye = new THREE.Vector3(), line = new THREE.Vector3();
 
 export function foeOf(e) {
-  const { escort } = field;
-  if (!escort) return undefined;
+  const { squad } = field;
+  if (!squad) return undefined;
   if (e.isJet) return e.foe?.live ? e.foe : undefined; // 전투기는 강하마다 한 번 정한다(enemies/jets.js)
   if (e.foe && !e.foe.live) e.foeAt = undefined; // 부서지거나 돌아간 표적은 바로 다시 고른다
   if (e.foeAt === undefined || field.clock >= e.foeAt || e.foeAt > field.clock + 1) {

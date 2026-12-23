@@ -202,11 +202,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => breach.dispose());
   const spoof = iffSpoof({ field, enemies, tank: tankRoot.position, fleet: fleet.jet, random: () => Math.random(), radio: argos.turned });
   lifetime.defer(() => { field.spoofing = undefined; });
-  lifetime.defer(wireEnemyTargets(field, [spoof.target, (kind, country, by) => field.escort?.target(kind, country, by)]));
+  lifetime.defer(wireEnemyTargets(field, [spoof.target, (kind, country, by) => field.squad?.target(kind, country, by)]));
   breach.install('iffSpoof', spoof);
   /** 호위전차 부대를 끼운다. `parts` 는 네 대의 모양과 강하 함수다({ shapes, launch, idle }). 로딩에서 한 번 부른다. */
-  const fitEscort = parts => field.escort = createEscort({ ...parts, tank: tankRoot, enemies, policy: late.steeringPolicy, camera });
-  lifetime.defer(() => { field.escort = undefined; });
+  const fitSquad = parts => field.squad = createEscort({ ...parts, tank: tankRoot, enemies, policy: late.steeringPolicy, camera });
+  lifetime.defer(() => { field.squad = undefined; });
   // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
   const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement });
   lifetime.defer(() => breachHud.dispose());
@@ -284,7 +284,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.queue.drain(field.clock);
       if (field.tick % 30 === 1 || field.gatheringRoads()) field.refreshRoads(1);
       update(now, dt);
-      field.escort?.step(dt);
+      field.squad?.step(dt);
       field.updateDecks(dt);
       field.updateStreets(dt);
       field.updateDrivers(dt);
@@ -445,7 +445,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       hooks.ahead = undefined;
       contacts.show(false);
       spoof.stop();
-      field.escort?.clear();
+      field.squad?.clear();
       breachHud.show(false);
       idle.stop();
       hud.hide();
@@ -458,7 +458,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     inspector = undefined;
   });
   lifetime.defer(() => battle.dispose());
-  if (debug) window.__battle = inspector = { breach, fitEscort, mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPool }), records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
+  if (debug) window.__battle = inspector = { breach, fitSquad, mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPool }), records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
     audioInventory: () => audio.polyphony.snapshot(), hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
   return battle;
 }
