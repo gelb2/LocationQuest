@@ -44,7 +44,17 @@
     {"id":"journal_chalmers_zombies"},
     {"id":"journal_boetie_aristotle"},
     {"id":"journal_solitude_poison"},
-    {"id":"journal_death_poem_full"}
+    {"id":"journal_death_poem_full"},
+    {"id":"art_caravaggio_madness"},
+    {"id":"art_iconography_bike"},
+    {"id":"art_gentileschi_judith"},
+    {"id":"psych_uncanny_intellect"},
+    {"id":"hobby_moray_eel_prompt"},
+    {"id":"psych_drunk_monkey_ux"},
+    {"id":"art_trojan_horse"},
+    {"id":"psych_ego_delegation"},
+    {"id":"draft_melted_pieta"},
+    {"id":"draft_abandoned_temple"}
   ],
   "empty": {"districts":["도봉구","노원구","강북구","중랑구","광진구","은평구","양천구","구로구","금천구","동작구","서초구","송파구","강동구"],"range":[99.1,99.8]},
   "news": [
