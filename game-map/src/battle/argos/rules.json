@@ -42,7 +42,7 @@
   ],
   "stages": [
     {"id":"STAGE_1","callsArgos":true},
-    {"id":"STAGE_2","callsArgos":true,"log":true},
+    {"id":"STAGE_2","callsArgos":true},
     {"id":"STAGE_3","callsArgos":true}
   ],
   "combat": [

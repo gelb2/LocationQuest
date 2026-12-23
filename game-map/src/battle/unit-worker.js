@@ -1,4 +1,5 @@
 import { astcPicture } from '../../../game-mode/src/enemies/factory/astc.js';
+import { astcLevels } from '../pictures/astc-rgba.js';
 import { modelParts, paintModel } from '../../../game-mode/src/enemies/factory/model.js';
 
 self.onmessage = ({ data: { spec, sizes, compress } }) => {
@@ -26,8 +27,10 @@ self.onmessage = ({ data: { spec, sizes, compress } }) => {
       const flipped = make(canvas.width), ctx = flipped.getContext('2d');
       ctx.setTransform(1, 0, 0, -1, 0, canvas.height);
       ctx.drawImage(canvas, 0, 0);
-      if (compress && name === 'color') {
-        images[name] = astcPicture(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+      if (compress) {
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        // 법선은 가로 기울기가 세로와 따로 변해 그 칸을 따로 움직이는 블록까지 쓴다. 표면 그림은 한 벌로 47dB 를 넘는다.
+        images[name] = name === 'color' ? astcPicture(data, canvas.width, canvas.height) : astcLevels(data, canvas.width, canvas.height, { separate: name === 'normal' && [0] });
         for (const level of images[name].mipmaps) transfer.push(level.data.buffer);
       } else {
         images[name] = flipped.transferToImageBitmap();

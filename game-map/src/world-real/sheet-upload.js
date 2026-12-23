@@ -14,18 +14,24 @@ export function sheetUploader(renderer) {
 
   /** 이미 올린 그림과 작은 그림은 뺀다. */
   function sheetsOf(root) {
-    const found = new Set();
+    const found = new Set(), packed = new Set();
     root.traverse(({ material }) => {
       if (!material) return;
       for (const each of Array.isArray(material) ? material : [material]) for (const map of [each.map, each.emissiveMap, each.alphaMap]) {
         // 캔버스와, 글씨를 바이트로 옮긴 그림(letters.js).
+        if (map?.userData.packing) continue;
+        if (map?.isCompressedTexture) {
+          if (map.mipmaps?.length && !begun.has(map.image) && !renderer.properties.has(map) && packedBytes(map) >= smallest) packed.add(map);
+          continue;
+        }
         const image = (map?.isCanvasTexture || map?.userData.strips) && map.image;
         if (image && !begun.has(map.image) && !renderer.properties.has(map) && image.width * image.height * texelBytes(map) >= smallest) found.add(map);
       }
     });
-    return found;
+    return { found, packed };
   }
 
+  const packedBytes = map => map.mipmaps.reduce((sum, level) => sum + level.data.byteLength, 0);
   // 풀에서 빌린 배열은 그림보다 길 때가 있어 길이로 세지 않는다.
   const texelBytes = map => map.isDataTexture ? { [RedFormat]: 1, [RGFormat]: 2 }[map.format] ?? 4 : 4;
 
@@ -80,7 +86,10 @@ export function sheetUploader(renderer) {
     picture,
     /** `root` 의 그림을 올리는 일을 띠마다 하나씩 `add` 에 준다. 올리다 만 조각이 닫히면 `drop` 으로 자리를 돌려준다. */
     each(root, add) {
-      for (const map of sheetsOf(root)) { begun.add(map.image); picture(map, part => add({ ...part, drop: () => map.dispose() })); }
+      const { found, packed } = sheetsOf(root);
+      // 압축한 그림은 이미 작아 한 번에 올린다. 다른 일과 같은 프레임에 겹치지 않게 차례만 받는다.
+      for (const map of packed) { begun.add(map.image); add({ bytes: packedBytes(map), run() { if (map.mipmaps.length) renderer.initTexture(map); }, drop: () => map.dispose() }); }
+      for (const map of found) { begun.add(map.image); picture(map, part => add({ ...part, drop: () => map.dispose() })); }
     },
     dispose() {
       strip?.dispose();

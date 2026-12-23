@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, RGBFormat, Texture, UnsignedByteType } from 'three';
-import { sheetUploader } from './world-real/sheet-upload.js';
 
-test('a touch device keeps the street plan in two bytes a texel', async t => {
-  globalThis.matchMedia = () => ({ matches: true });
-  t.after(() => { delete globalThis.matchMedia; });
-  const { slotTextures } = await import('./world-real/plan-textures.js?touch');
+// 등급은 화면을 열 때 한 번 정하므로 지도 모듈을 읽기 전에 휴대폰으로 둔다.
+globalThis.matchMedia = () => ({ matches: true });
+const { sheetUploader } = await import('./world-real/sheet-upload.js');
+
+test('a touch device keeps the street plan in two bytes a texel', async () => {
+  const { slotTextures } = await import('./world-real/plan-textures.js');
   const { plan, texture } = slotTextures(512, 1024, 8);
   assert.equal(plan.format, RGBFormat);
   // 올리는 바이트는 8비트 그대로이고 GPU 가 565 로 담는다.

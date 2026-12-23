@@ -202,6 +202,8 @@ export function wireCrumble() {
   field.crash = (b, hit) => {
     const [px, pz] = b.push ?? [1, 0], tall = b.h >= 40, low = !b.isTall;
     b.fellAt = field.clock;
+    // 속을 채우던 심은 층과 함께 내려앉지 않는다. 두면 지붕을 뚫고 회색 상자로 선다.
+    if (b.coreMesh) b.coreMesh.visible = false;
     audio.playBuildingCollapse(b.isTall);
     field.shock?.(b.x, b.z, .8);
     late.camShake = Math.min(.65, late.camShake + .2);

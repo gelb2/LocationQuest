@@ -15,6 +15,7 @@ import { spawnCrushLineup } from '../enemies/meshes.js';
 import { spawnFighterJetSortie } from '../enemies/jets.js';
 import { clearAllEnemies, spawnEnemyWave } from '../enemies/combat.js';
 import { steeringPolicy } from '../tank/steering.js';
+import { screenHeight, screenWidth } from '../landscape.js';
 
 document.getElementById('btn-fire-pod').onclick = fireTurretMissilePod;
 const bgmButton = document.getElementById('btn-bgm');
@@ -186,8 +187,8 @@ document.querySelectorAll('[data-light]').forEach(btn => {
 });
 
 function onResize() {
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
-  camera.aspect = window.innerWidth / window.innerHeight;
+  renderer.setSize(screenWidth(), screenHeight(), false);
+  camera.aspect = screenWidth() / screenHeight();
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', onResize);

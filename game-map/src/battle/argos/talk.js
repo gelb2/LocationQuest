@@ -131,7 +131,8 @@ export function talkScore({ text, own = [], irregular }, pace = 1, random = Math
 
 /** 말풍선 차례. 폭발이나 왼쪽 로그와 따로 흐르고, 한 장을 다 읽을 시간이 지나야 다음 장으로 넘어간다.
  * 지난 기록(`recall`)은 전파 칸이 찼다가 줄고, 다시 받는다는 말을 먼저 띄운 뒤 첫 장을 연다. `notice` 는 그 말이다.
- * 무전에 바로 답하는 벌(`urgent`)은 읽던 장을 마치면 끼어들고, 밀린 벌은 다음 장부터 잇는다. `read` 는 마지막 장을 닫은 뒤 부른다. */
+ * 방송에 딸린 벌(`urgent`)은 읽던 장을 멈추고 바로 끼어들고, 멈춘 장을 처음부터 다시 띄운 뒤 잇는다. `read` 는 마지막 장을 닫은 뒤 부른다.
+ * `cue` 가 있는 벌은 여는 순간 함께 낼 방송을 부른다. 방송 자리가 비지 않아 false 를 받으면 기다린다. */
 export function talkTrack(view, notice, random = Math.random) {
   const waiting = [], urgent = [], opening = { who: '', tone: 'log', text: '' };
   let set, paused, clock = 0, shown, time, pace = 1, level = -1, track, beat = 0;
@@ -150,18 +151,21 @@ export function talkTrack(view, notice, random = Math.random) {
   function tune(next) { if (next !== level) view.talkSignal?.(level = next); }
   return {
     get busy() { return Boolean(set || paused) || waiting.length > 0 || urgent.length > 0; },
-    push(pages, { recall, urgent: now, read } = {}) {
-      if (pages.length) (now ? urgent : waiting).push({ pages, index: recall ? -2 : 0, urgent: now, read });
-      else read?.();
+    push(pages, { recall, urgent: now, read, cue } = {}) {
+      if (pages.length) (now ? urgent : waiting).push({ pages, index: recall ? -2 : 0, urgent: now, read, cue });
+      else { cue?.(); read?.(); }
     },
     clear() { waiting.length = urgent.length = 0; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
     step(dt) {
+      // 읽는 화면을 덮은 동안(dt 0)에는 장을 바꾸지 않는다.
+      if (set && dt > 0 && !set.urgent && urgent.length) { tune(-1); view.talkClose?.(); paused = set; set = undefined; }
       if (!set) {
-        set = urgent.shift() ?? paused ?? waiting.shift();
+        set = urgent.shift() ?? paused;
+        if (!set && waiting.length && (!waiting[0].cue || waiting[0].cue())) set = waiting.shift();
         if (!set) return;
         if (set === paused) paused = undefined;
         clock = 0;
-        if (set.index >= 0) open();
+        if (set.index !== -2) open();
       } else clock += dt;
       if (set.index === -2) {
         const step = Math.floor(clock / signal.beat);

@@ -1,0 +1,439 @@
+// 정본: [휴대폰과 태블릿의 묶음과 단계](../../../design/RENDERING-STRATEGY-CANON.md#휴대폰과-태블릿의-묶음과-단계)
+// 터치 기기에서 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(64m 칸이나 큰 건물 한 채)마다 화면에서 큰 것부터 늘어놓아,
+// 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 멀어서 2화소가 안 되는 모서리와 살은 뒤쪽에 있어 빠진다.
+import * as THREE from 'three';
+import { mapBuffers } from '../mapped/buffer-pool.js';
+import { onPage } from '../gpu-arrays.js';
+
+const cell = 64, alone = 4000;
+/** 단계마다 빼는 폭(m)과 단계 수. 0단계는 모두 그린다. */
+export const steps = 16;
+const least = .008, ratio = 1.45;
+export const widthOf = level => level ? least * ratio ** level : 0;
+/** 화면에서 `width` m 보다 좁은 것을 빼는 단계. */
+export const levelFor = width => width <= least ? 0 : Math.min(steps - 1, Math.floor(Math.log(width / least) / Math.log(ratio)));
+
+// 묶는 동안만 쓰는 자리. 조각마다 새로 잡지 않는다.
+const scratch = {};
+function room(name, Type, length) {
+  if (!scratch[name] || scratch[name].length < length) scratch[name] = new Type(Math.ceil(length * 1.25));
+  return scratch[name];
+}
+let bits, bitsOf;
+const asBits = array => { if (bitsOf !== array) { bitsOf = array; bits = new Int32Array(array.buffer, array.byteOffset, array.length); } return bits; };
+
+/** 자리가 같은 꼭짓점의 대표 번호를 `same` 에 적는다. */
+function meet(position, first, count, same) {
+  const whole = asBits(position);
+  let size = 1024;
+  while (size < count * 2) size *= 2;
+  const table = room('table', Int32Array, size).fill(-1, 0, size), mask = size - 1;
+  for (let v = first; v < first + count; v++) {
+    const a = whole[v * 3], b = whole[v * 3 + 1], c = whole[v * 3 + 2];
+    let at = Math.imul(Math.imul(Math.imul(a, 0x9e3779b1) ^ b, 0x85ebca6b) ^ c, 0xc2b2ae35);
+    at = (at ^ at >>> 15) & mask;
+    for (;;) {
+      const other = table[at];
+      if (other < 0) { table[at] = v; same[v - first] = v - first; break; }
+      if (whole[other * 3] === a && whole[other * 3 + 1] === b && whole[other * 3 + 2] === c) { same[v - first] = other - first; break; }
+      at = at + 1 & mask;
+    }
+  }
+}
+
+function rootOf(parent, i) {
+  while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+  return i;
+}
+
+/** 삼각형마다 몇 단계까지 남는지 `kept` 에 적는다. 붙어 있는 덩어리의 폭과, 그 안에서 방향이 같은 면의 폭 가운데 작은 쪽으로 정한다.
+ * 좁은 면이 넓이의 절반을 넘는 덩어리(원기둥, 공, 기와지붕)는 면을 빼면 구멍이 나므로 덩어리의 폭만 본다. */
+export function rankTriangles(position, first, count, corners, from, total, kept) {
+  const parent = room('parent', Int32Array, count);
+  meet(position, first, count, parent);
+  for (let i = from; i < from + total; i += 3) {
+    const a = rootOf(parent, corners[i] - first), b = rootOf(parent, corners[i + 1] - first), c = rootOf(parent, corners[i + 2] - first), low = Math.min(a, b, c);
+    parent[a] = parent[b] = parent[c] = low;
+  }
+  // 덩어리마다 가장 먼 두 점을 잇는 축과, 그 축에서 가장 먼 점까지의 거리.
+  const near = room('near', Int32Array, count).fill(-1, 0, count), far = room('far', Int32Array, count), reach = room('reach', Float64Array, count).fill(-1, 0, count);
+  const apart = (u, v) => { const p = (first + u) * 3, q = (first + v) * 3, x = position[p] - position[q], y = position[p + 1] - position[q + 1], z = position[p + 2] - position[q + 2]; return x * x + y * y + z * z; };
+  for (let v = 0; v < count; v++) {
+    const root = parent[v] = rootOf(parent, v);
+    if (near[root] < 0) near[root] = v;
+    const d = apart(near[root], v);
+    if (d > reach[root]) { reach[root] = d; far[root] = v; }
+  }
+  for (let v = 0; v < count; v++) if (parent[v] === v) { near[v] = far[v]; reach[v] = -1; }
+  for (let v = 0; v < count; v++) { const root = parent[v], d = apart(near[root], v); if (d > reach[root]) { reach[root] = d; far[root] = v; } }
+  const wide = room('wide', Float64Array, count).fill(0, 0, count);
+  for (let v = 0; v < count; v++) {
+    const root = parent[v], length = reach[root];
+    if (length <= 0) continue;
+    const p = (first + near[root]) * 3, q = (first + far[root]) * 3, r = (first + v) * 3;
+    const ax = position[q] - position[p], ay = position[q + 1] - position[p + 1], az = position[q + 2] - position[p + 2];
+    const bx = position[r] - position[p], by = position[r + 1] - position[p + 1], bz = position[r + 2] - position[p + 2];
+    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, d = (x * x + y * y + z * z) / length;
+    if (d > wide[root]) wide[root] = d;
+  }
+  // 방향이 같은 삼각형을 한 면으로 모은다.
+  const triangles = total / 3, faceOf = room('faceOf', Int32Array, triangles), faces = new Map();
+  const area = room('area', Float64Array, triangles), start = room('start', Int32Array, triangles), long = room('long', Float64Array, triangles), owner = room('owner', Int32Array, triangles);
+  const narrow = room('narrow', Float64Array, count).fill(0, 0, count), all = room('all', Float64Array, count).fill(0, 0, count);
+  let found = 0;
+  for (let t = 0; t < triangles; t++) {
+    const u = corners[from + t * 3], v = corners[from + t * 3 + 1], w = corners[from + t * 3 + 2], p = u * 3, q = v * 3, r = w * 3;
+    const ax = position[q] - position[p], ay = position[q + 1] - position[p + 1], az = position[q + 2] - position[p + 2];
+    const bx = position[r] - position[p], by = position[r + 1] - position[p + 1], bz = position[r + 2] - position[p + 2];
+    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, size = Math.sqrt(x * x + y * y + z * z), root = parent[u - first];
+    if (!size) { faceOf[t] = -1; continue; }
+    const key = root * 4913 + (Math.round(x / size * 8) + 8) * 289 + (Math.round(y / size * 8) + 8) * 17 + Math.round(z / size * 8) + 8;
+    let face = faces.get(key);
+    if (face === undefined) { faces.set(key, face = found++); area[face] = 0; start[face] = u - first; long[face] = 0; owner[face] = root; }
+    faceOf[t] = face;
+    area[face] += size / 2;
+    long[face] = Math.max(long[face], apart(start[face], u - first), apart(start[face], v - first), apart(start[face], w - first));
+  }
+  const width = root => Math.sqrt(wide[root]) * 1.42;
+  for (let face = 0; face < found; face++) {
+    const root = owner[face];
+    long[face] = area[face] / Math.sqrt(long[face] || 1);
+    all[root] += area[face];
+    if (long[face] < width(root) / 2) narrow[root] += area[face];
+  }
+  for (let t = 0; t < triangles; t++) {
+    const face = faceOf[t];
+    if (face < 0) { kept[t] = 0; continue; }
+    const root = owner[face], s = width(root);
+    kept[t] = levelFor(narrow[root] > all[root] / 2 ? s : Math.min(s, long[face]));
+  }
+}
+
+/** 그리지 않는 여백까지 0으로 두는 네 번째 성분: 방향은 자리 맞춤, 마감은 놓인 높이 + 1, 색은 1. */
+const forms = {
+  position: { Type: Float32Array, size: 3 }, normal: { Type: Int8Array, size: 4, scale: 127 }, color: { Type: Uint8Array, size: 4, scale: 255, fill: 255 },
+  finish: { Type: Uint16Array, size: 4, half: true }, slot: { Type: Uint16Array, size: 4, half: true },
+};
+const bright = { Type: Uint16Array, size: 4, half: true, fill: THREE.DataUtils.toHalfFloat(1) };
+const { toHalfFloat, fromHalfFloat } = THREE.DataUtils;
+const isHalf = attribute => attribute.isFloat16BufferAttribute;
+
+function formOf(name, sources) {
+  if (name === 'color') {
+    for (const { attributes } of sources) {
+      const { color } = attributes;
+      if (isHalf(color)) return bright;
+      if (color.array instanceof Float32Array && color.array.some(value => value > 1)) return bright;
+    }
+  }
+  const [{ attributes: { [name]: { array, itemSize, normalized } } }] = sources;
+  return forms[name] ?? { Type: array.constructor, size: itemSize, normalized };
+}
+
+/** `source` 의 꼭짓점 `v` 를 `out` 의 `to` 번째 자리에 옮긴다. */
+function carry(form, source, out, v, to, lift) {
+  const { array, itemSize, normalized } = source, { size } = form, read = v * itemSize, write = to * size;
+  if (form.half) {
+    if (isHalf(source)) for (let c = 0; c < size; c++) out[write + c] = array[read + c];
+    else {
+      const full = normalized ? 255 : 1;
+      for (let c = 0; c < size; c++) out[write + c] = c < itemSize ? toHalfFloat(array[read + c] / full) : form.fill ?? toHalfFloat(1 + lift);
+    }
+  } else if (form.scale && array instanceof Float32Array) {
+    for (let c = 0; c < size; c++) out[write + c] = c < itemSize ? Math.round(Math.min(1, array[read + c]) * form.scale) : form.fill ?? 0;
+  } else for (let c = 0; c < size; c++) out[write + c] = array[read + c];
+}
+
+/** 꼭짓점 둘의 값이 모두 같은지. 이미 옮겨 적은 값끼리 견준다. */
+function alike(outs, u, v) {
+  for (const { out, form: { size } } of outs) for (let c = 0; c < size; c++) if (out[u * size + c] !== out[v * size + c]) return false;
+  return true;
+}
+
+const fit = (array, length) => {
+  if (array.length <= length * 1.12) return array.length === length ? array : array.subarray(0, length);
+  const small = mapBuffers.array(array.constructor, length);
+  small.set(array.subarray(0, length));
+  mapBuffers.recycle(array);
+  return small;
+};
+
+/** 같은 재질의 메시들을 하나로 묶는다. 원래 도형의 배열은 비운다. 정점 4만 개마다 쉰다. */
+export function* packSteps(meshes) {
+  const sources = meshes.map(mesh => mesh.geometry), pieces = [];
+  let room3 = 0, corners = 0;
+  for (const mesh of meshes) {
+    const { geometry, position: { y } } = mesh, { index, attributes, userData } = geometry, total = index ? index.count : attributes.position.count;
+    const add = (id, from, count) => { if (count) pieces.push({ geometry, y, id, from, count, box: new THREE.Box3(), named: mesh.userData.house !== undefined || id !== undefined }); };
+    corners += total;
+    room3 += attributes.position.count;
+    if (index) { add(mesh.userData.house, 0, total); continue; }
+    let at = 0;
+    for (const [id, from, count] of userData.owners ?? []) { add(undefined, at, from - at); add(id, from, count); at = from + count; }
+    add(userData.owners ? undefined : mesh.userData.house, at, total - at);
+  }
+  for (const piece of pieces) {
+    const { array } = piece.geometry.attributes.position, index = piece.geometry.index?.array, { min, max } = piece.box;
+    for (let i = piece.from; i < piece.from + piece.count; i++) {
+      const v = (index ? index[i] : i) * 3, x = array[v], y = array[v + 1] + piece.y, z = array[v + 2];
+      if (x < min.x) min.x = x; if (x > max.x) max.x = x;
+      if (y < min.y) min.y = y; if (y > max.y) max.y = y;
+      if (z < min.z) min.z = z; if (z > max.z) max.z = z;
+    }
+    piece.key = Math.floor((min.x + max.x) / 2 / cell) * 4096 + Math.floor((min.z + max.z) / 2 / cell);
+    piece.big = piece.count / 3 >= alone;
+  }
+  yield;
+  pieces.sort((a, b) => a.key - b.key || a.big - b.big);
+  const names = Object.keys(sources[0].attributes);
+  const outs = names.map(name => { const form = formOf(name, sources); return { name, form, out: mapBuffers.array(form.Type, room3 * form.size) }; });
+  // 벽 재질은 땅에서 잰 높이로 흙 튄 자국을 칠한다. 묶으면서 옮긴 높이를 따로 적는다.
+  const lifts = names.includes('slot') && pieces.some(({ y }) => y) && mapBuffers.array(Float32Array, room3);
+  const position = outs.find(({ name }) => name === 'position').out;
+  const loose = mapBuffers.array(Uint32Array, corners), sorted = mapBuffers.array(Uint32Array, corners), kept = room('kept', Uint8Array, corners / 3);
+  const groups = [], owners = [], ownerBoxes = [], homes = [];
+  let vertex = 0, corner = 0, done = 0;
+  for (const piece of pieces) {
+    const { geometry, y: lift, from, count, id, box } = piece, { attributes } = geometry, index = geometry.index?.array, first = vertex;
+    if (index) {
+      const size = attributes.position.count;
+      for (const { name, form, out } of outs) for (let v = 0; v < size; v++) carry(form, attributes[name], out, v, first + v, lift);
+      if (lift) for (let v = first; v < first + size; v++) position[v * 3 + 1] += lift;
+      for (let i = 0; i < count; i++) loose[corner + i] = first + index[from + i];
+      vertex += size;
+    } else {
+      // 삼각형마다 따로 적은 꼭짓점 가운데 모든 값이 같은 것을 하나로 합친다. 네모 하나가 여섯에서 넷이 된다.
+      for (let t = 0; t < count; t++) {
+        const to = vertex;
+        for (const { name, form, out } of outs) carry(form, attributes[name], out, from + t, to, lift);
+        if (lift) position[to * 3 + 1] += lift;
+        let twin = -1;
+        for (let back = Math.max(first, to - 4); back < to; back++) if (alike(outs, back, to)) { twin = back; break; }
+        if (twin < 0) { twin = to; vertex++; }
+        loose[corner + t] = twin;
+      }
+    }
+    if (lifts) lifts.fill(lift, first, vertex);
+    rankTriangles(position, first, vertex - first, loose, corner, count, kept.subarray(corner / 3));
+    let group = groups.at(-1);
+    if (!group || group.key !== piece.key || piece.big || group.big) groups.push(group = { key: piece.key, big: piece.big, from: corner, first, box: new THREE.Box3() });
+    group.box.union(box);
+    corner += count;
+    group.to = corner;
+    group.last = vertex;
+    if (id !== undefined) { owners.push([id, first, vertex - first]); ownerBoxes.push(...box.min.toArray(), ...box.max.toArray()); homes.push(groups.length - 1); }
+    done += count;
+    if (done > 4e4) { done = 0; yield; }
+  }
+  const n = groups.length, spans = { count: n, start: new Uint32Array(n), first: new Uint32Array(n + 1), sizes: new Uint32Array(n * steps), boxes: new Float32Array(n * 6),
+    ownerBoxes: Float32Array.from(ownerBoxes), homes: Uint16Array.from(homes) };
+  const tally = new Uint32Array(steps), next = new Uint32Array(steps);
+  for (const [g, { from, to, first, box }] of groups.entries()) {
+    tally.fill(0);
+    for (let t = from / 3; t < to / 3; t++) tally[kept[t]]++;
+    for (let level = steps - 1, sum = 0; level >= 0; level--) { next[level] = from + sum * 3; sum += tally[level]; spans.sizes[g * steps + level] = sum * 3; }
+    for (let t = from / 3; t < to / 3; t++) { const at = next[kept[t]]; next[kept[t]] += 3; sorted[at] = loose[t * 3]; sorted[at + 1] = loose[t * 3 + 1]; sorted[at + 2] = loose[t * 3 + 2]; }
+    spans.start[g] = from; spans.first[g] = first;
+    spans.boxes.set([...box.min.toArray(), ...box.max.toArray()], g * 6);
+    done += to - from;
+    if (done > 2e5) { done = 0; yield; }
+  }
+  spans.first[n] = vertex;
+  mapBuffers.recycle(loose);
+  const packed = new THREE.BufferGeometry();
+  for (const { name, form, out } of outs) packed.setAttribute(name, attributeOf(name, form, fit(out, vertex * form.size)));
+  if (lifts) packed.setAttribute('lift', new THREE.BufferAttribute(fit(lifts, vertex), 1));
+  packed.setIndex(new THREE.BufferAttribute(fit(sorted, corners), 1));
+  packed.boundingBox = groups.reduce((all, { box }) => all.union(box), new THREE.Box3());
+  packed.boundingSphere = packed.boundingBox.getBoundingSphere(new THREE.Sphere());
+  packed.userData.spans = spans;
+  if (owners.length) packed.userData.owners = owners;
+  for (const flag of ['whole', 'kept']) if (sources.some(source => source.userData[flag])) packed.userData[flag] = true;
+  if (owners.length) delete packed.userData.kept;
+  for (const source of new Set(sources)) {
+    for (const attribute of [...Object.values(source.attributes), source.index]) if (attribute?.array) { mapBuffers.recycle(attribute.array); attribute.array = null; }
+    source.dispose();
+  }
+  const [{ material, castShadow, receiveShadow, layers }] = meshes, mesh = new THREE.Mesh(packed, material);
+  Object.assign(mesh, { castShadow, receiveShadow });
+  mesh.layers.mask = layers.mask;
+  return mesh;
+}
+
+/** 땅의 색인을 64m 칸으로 다시 늘어놓고 칸마다 상자를 적는다. 단계는 없다. */
+export function cellSpans({ index, attributes: { position: { array: at } } }) {
+  const { array, count } = index, lots = new Map(), keys = new Int32Array(count / 3);
+  for (let i = 0; i < count; i += 3) {
+    const a = array[i] * 3, key = keys[i / 3] = Math.floor(at[a] / cell) * 4096 + Math.floor(at[a + 2] / cell);
+    let lot = lots.get(key);
+    if (!lot) lots.set(key, lot = { size: 0, box: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity] });
+    lot.size += 3;
+    for (let k = 0; k < 3; k++) for (let axis = 0; axis < 3; axis++) { const value = at[array[i + k] * 3 + axis]; if (value < lot.box[axis]) lot.box[axis] = value; if (value > lot.box[axis + 3]) lot.box[axis + 3] = value; }
+  }
+  const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true }, sorted = new array.constructor(count);
+  let from = 0, n = 0;
+  for (const lot of lots.values()) { spans.start[n] = lot.next = from; spans.sizes[n * steps] = lot.size; spans.boxes.set(lot.box, n++ * 6); from += lot.size; }
+  for (let i = 0; i < count; i += 3) { const lot = lots.get(keys[i / 3]); for (let k = 0; k < 3; k++) sorted[lot.next++] = array[i + k]; }
+  index.array = sorted;
+  return spans;
+}
+
+function attributeOf(name, form, array) {
+  if (form.half) {
+    const attribute = new THREE.Float16BufferAttribute([], form.size);
+    attribute.array = array;
+    attribute.count = array.length / form.size;
+    return attribute;
+  }
+  return new THREE.BufferAttribute(array, form.size, form.normalized ?? Boolean(form.scale));
+}
+
+/** 묶음 이름. 이 이름의 메시만 묶는다. 이름이 재질을 정한다. */
+const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building part walls'], ['Jongno named buildings', 'Named buildings'], ['Seoul civic buildings', 'Named buildings'], ['Timber halls', 'Timber halls'], ['Tiled roofs', 'Tiled roofs']];
+export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
+
+/** `group` 안에서 묶을 수 있는 메시를 재질마다 하나로 바꾼다. */
+export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
+  const lots = new Map();
+  group.traverse(mesh => {
+    const { geometry, material, position: { x, z }, rotation, scale, castShadow, receiveShadow, layers, parent } = mesh, family = mesh.isMesh && nameOf(mesh);
+    if (!family || mesh.isInstancedMesh || mesh.isBatchedMesh || Array.isArray(material) || material.transparent || geometry.userData.spans || geometry.userData.pooled || !onPage(geometry.attributes.position)
+      || x || z || rotation.x || rotation.y || rotation.z || scale.x !== 1 || scale.y !== 1 || scale.z !== 1 || geometry.drawRange.start || geometry.drawRange.count !== Infinity) return;
+    const key = [family, material.uuid, castShadow, receiveShadow, layers.mask, parent.uuid, Boolean(geometry.index), Object.keys(geometry.attributes).sort()].join('|');
+    if (!lots.has(key)) lots.set(key, []);
+    lots.get(key).push(mesh);
+  });
+  for (const meshes of lots.values()) {
+    const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes);
+    mesh.name = familyOf(first.name) ?? first.name;
+    // 가는 선은 1화소보다 좁아도 색으로 보인다. 시야만 거르고 단계는 쓰지 않는다.
+    if (nameOf(first) === 'lanes') mesh.geometry.userData.spans = cellSpans(mesh.geometry);
+    if (house !== undefined) mesh.userData.houses = true;
+    parent.add(mesh);
+    for (const old of meshes) old.removeFromParent();
+    yield;
+  }
+}
+
+
+const planes = new Float64Array(24), square = new Float64Array(4), around = new THREE.Matrix4();
+/** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 1과 2를 같은 구도로 찍어 견줬을 때 차이가 보이지 않았다. */
+export const spanPixels = 2;
+
+/** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
+ * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다. */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within) {
+  const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
+  for (let i = 0; i < 6; i++) {
+    const axis = i >> 1, sign = i % 2 ? -1 : 1;
+    for (let k = 0; k < 4; k++) planes[i * 4 + k] = m[k * 4 + 3] + sign * m[k * 4 + axis];
+  }
+  const scale = height / 2 * camera.projectionMatrix.elements[5], eye = camera.matrixWorld.elements, place = matrixWorld.elements;
+  const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { boxes, sizes, start } = spans;
+  let drawn = 0, total = 0, end = -1;
+  for (let i = 0; i < spans.count; i++) {
+    if (spans.asleep?.[i]) continue;
+    const b = i * 6;
+    let out = false;
+    for (let p = 0; p < 24 && !out; p += 4) {
+      out = planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0;
+    }
+    if (out) continue;
+    if (within) {
+      square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
+      if (!within(square)) continue;
+    }
+    let away = 1;
+    if (camera.isPerspectiveCamera) {
+      const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
+      away = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+    const count = sizes[i * steps + (spans.whole ? 0 : levelFor(spanPixels * away / scale))];
+    if (!count) continue;
+    if (end === start[i]) counts[drawn - 1] += count;
+    else { starts[drawn] = start[i]; counts[drawn++] = count; }
+    end = start[i] + count;
+    total += count;
+  }
+  spans.total = total;
+  return drawn;
+}
+
+/** 묶음 메시를 그릴 때 three.js 가 부르는 `drawElements` 한 번을 고른 구간들의 명령 하나로 바꾼다. 재질과 셰이더는 그대로다. `within` 은 화면에만 쓴다: 그림자는 그리는 끝을 보지 않는다. */
+export function spanSender(renderer, within) {
+  const gl = renderer.getContext(), { info } = renderer, multi = gl.getExtension('WEBGL_multi_draw'), draw = gl.drawElements, plain = gl.drawArrays, update = info.update, size = new THREE.Vector2();
+  let starts = new Int32Array(256), counts = new Int32Array(256), drawn = -1, total = 0;
+  gl.drawElements = function(mode, count, type, offset) {
+    if (drawn < 0) return draw.call(gl, mode, count, type, offset);
+    if (!drawn) return;
+    if (multi) multi.multiDrawElementsWEBGL(mode, counts, 0, type, starts, 0, drawn);
+    else for (let i = 0; i < drawn; i++) draw.call(gl, mode, counts[i], type, starts[i]);
+  };
+  gl.drawArrays = function(...args) { if (drawn !== 0) plain.apply(gl, args); };
+  info.update = (count, mode, instances) => {
+    if (drawn < 0) update(count, mode, instances);
+    else if (drawn) update(total, mode, 1);
+  };
+  const choose = (mesh, camera, height, near) => {
+    const { userData: { spans }, drawRange } = mesh.geometry;
+    // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다.
+    if (drawRange.count !== Infinity) return;
+    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near);
+    for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
+    total = spans.total;
+  };
+  /** 구간이 없는 메시는 통째로 그리는 끝 밖일 때만 보내지 않는다. */
+  const ball = new THREE.Sphere(), reached = new Float64Array(4);
+  function shorten(mesh) {
+    const { geometry, material } = mesh;
+    if (!mesh.isMesh || mesh.isInstancedMesh || mesh.isBatchedMesh || !geometry.boundingSphere || [material].flat().some(each => each.isShaderMaterial) || Object.hasOwn(mesh, 'onBeforeRender') || Object.hasOwn(mesh, 'onAfterRender')) return;
+    mesh.onBeforeRender = () => {
+      const { center: { x, z }, radius } = ball.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
+      reached[0] = x - radius; reached[1] = z - radius; reached[2] = x + radius; reached[3] = z + radius;
+      if (geometry.drawRange.count === Infinity && !within(reached)) drawn = 0;
+    };
+    mesh.onAfterRender = after;
+  }
+  const target = () => renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).height;
+  const after = () => { drawn = -1; };
+  return {
+    attach(root) {
+      root.traverse(mesh => {
+        const spans = mesh.geometry?.userData.spans;
+        if (!spans) { if (within) shorten(mesh); return; }
+        spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
+        if (spans.count > counts.length) { starts = new Int32Array(spans.count * 2); counts = new Int32Array(spans.count * 2); }
+        mesh.onBeforeRender = (_, scene, camera) => choose(mesh, camera, target(), within);
+        mesh.onBeforeShadow = (_, object, camera, shadowCamera) => choose(mesh, shadowCamera, target());
+        mesh.onAfterRender = mesh.onAfterShadow = after;
+      });
+    },
+    close() { gl.drawElements = draw; gl.drawArrays = plain; info.update = update; },
+  };
+}
+
+// ── 파괴가 읽는 자리 ──────────────────────────────
+
+/** 배열의 `from` 부터 `count` 개. 놓은 배열은 그 구간만 GPU에서 되읽는다. */
+const part = (attribute, from, count) => attribute.read ? attribute.read(from, count) : attribute.array.subarray(from, from + count);
+
+/** 묶음에서 꼭짓점 `[first, first + count)` 를 쓰는 삼각형만 따로 떼어 낸다. 색인은 떼어 낸 꼭짓점 기준이고 마감은 세 성분으로 푼다. `wanted` 로 삼각형을 더 고른다. */
+export function cutOut(mesh, home, first, count, wanted) {
+  const { geometry } = mesh, { spans } = geometry.userData, from = spans.start[home], total = spans.sizes[home * steps], index = part(geometry.index, from, total), attributes = {}, corners = [];
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    if (name === 'coverOwner' || name === 'lift') continue;
+    const { itemSize, normalized } = attribute, array = part(attribute, first * itemSize, count * itemSize);
+    if (isHalf(attribute)) {
+      const width = name === 'finish' ? 3 : itemSize, plain = new Float32Array(count * width);
+      for (let v = 0; v < count; v++) for (let c = 0; c < width; c++) plain[v * width + c] = fromHalfFloat(array[v * itemSize + c]);
+      attributes[name] = { array: plain, itemSize: width, normalized: false, count };
+    } else attributes[name] = { array, itemSize, normalized, count };
+  }
+  const { array } = attributes.position;
+  for (let i = 0; i < total; i += 3) {
+    const a = index[i] - first, b = index[i + 1] - first, c = index[i + 2] - first;
+    if (a < 0 || a >= count || a === b || wanted && !wanted(array, a * 3, b * 3, c * 3)) continue;
+    corners.push(a, b, c);
+  }
+  return { material: mesh.material, geometry: { attributes, index: { array: corners, count: corners.length } }, triangles: corners.length / 3 };
+}

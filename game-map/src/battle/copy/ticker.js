@@ -108,7 +108,7 @@ export function tickerPlan(items = sent) {
   const repo = new Map();
   for (const item of more) group(repo, item.situation, item);
   for (const item of items) if (addedId.test(item.id) && !shipped.has(item.id) && !item.off) group(extra, item.situation, item);
-  /** 원문에 더한 문구: 저장소에 담은 것과 운영 화면에서 더한 것. 원문에 딸린 연출은 물려받지 않는다. */
+  /** 원문에 더한 문구: 저장소에 담은 것과 운영 화면에서 더한 것. 원문의 깨진 화면은 물려받지 않는다. 짝인 말풍선은 상황에 딸려 `words` 가 붙인다. */
   const others = (situation, rule, once) => [
     ...(repo.get(situation) ?? []).map(({ id, genre }) => make(id, situation, { ...rule, genre, base: radio(id) }, once)),
     ...(extra.get(situation) ?? []).map(item => make(item.id, situation, rule, once, item)),
@@ -122,7 +122,7 @@ export function tickerPlan(items = sent) {
   // 뉴스 시각 셋은 순서와 시각이 그대로고, 그 시각에 묶음에서 하나를 고른다.
   for (const { id, ...rule } of rules.news) {
     const first = make(id, id, { ...rule, base: radio(id) }, true);
-    bundle(id, first, others(id, {}, true));
+    bundle(id, first, others(id, { interruptMs: rule.interruptMs }, true));
     timeline.push(first);
   }
   for (const entry of others('atSec', {}, true)) if (entry.atSec !== undefined) timeline.push(entry);
@@ -152,7 +152,9 @@ export function tickerPlan(items = sent) {
     let found = known.get(key);
     if (found === undefined) {
       const said = wordsFor(entry, pack, language());
-      known.set(key, found = said && { ...said, named: callsName.test(said.text) });
+      // 원문이 방송에 묶어 둔 말풍선(끼어들기, 감청 줄)은 같은 상황에서 고른 어느 문구에나 따라 나온다.
+      const bound = pack.radio[entry.slot];
+      known.set(key, found = said && { ...said, interrupt: bound?.interrupt, log: bound?.log, named: callsName.test(said.text) });
     }
     return found;
   }

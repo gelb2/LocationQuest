@@ -56,6 +56,7 @@ import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
+import { packGroupSteps, spanSender } from './part-spans.js';
 import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { gpuArrays, onPage } from '../gpu-arrays.js';
 import { collectionWatch } from '../collection-watch.js';
@@ -73,6 +74,8 @@ import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints,
 import { partsMaterial } from './parts.js';
 import { clearGlass } from './scenery.js';
 import { PrintSheet, calm } from './print-sheet.js';
+import { touch } from './picture-size.js';
+import { packsColours } from '../pictures/pack.js';
 import { sheetUploader } from './sheet-upload.js';
 import { stopPrints, tactilePrints } from './stop-prints.js';
 import { fixtureSteps } from './street-fixtures.js';
@@ -106,7 +109,6 @@ import { jongnoInTile } from './jongno/here.js';
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
 // 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 안개가 짙어지기 시작하는 440m까지만 조각을 올리고 그 너머는 도시 전체의 먼 모습이 메운다.
-const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
 export const tileSlots = touch ? 9 : 16;
 
 // Tiles whose square comes this near where the camera looks are built; those this near where it is heading are fetched first.
@@ -252,6 +254,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   lifetime.defer(retire.finish);
   // 휴대폰은 조각을 만들며 버린 자료 300MB가 15초를 기다리는 동안 최고치를 만든다.
+  // 터치 기기는 재질이 같은 건물 모형을 조각마다 한 번에 그린다.
+  const spans = touch ? spanSender(renderer, reach.intersects) : undefined;
+  if (spans) lifetime.defer(spans.close);
   const collection = collectionWatch(touch ? { wait: 4000 } : undefined);
   lifetime.defer(() => collection.dispose());
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
@@ -349,7 +354,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         return landmarksFar;
       });
     }
-    return loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail, windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: hanLoading, models: landmarkLoading, flight, compress: touch && renderer.extensions.has('WEBGL_compressed_texture_astc') }).then(ground => {
+    return Promise.all([loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail, windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: hanLoading, models: landmarkLoading, flight, compress: packsColours() }), mats.packed, kit.packed]).then(([ground]) => {
       if (closed) return ground.dispose();
       if (far) {
         scene.remove(far.mesh);
@@ -366,7 +371,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       else console.error(error);
     });
   }
-  const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.deck]);
+  const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.lanes, mats.deck]);
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
 
   const landmarks = [];
@@ -650,7 +655,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const far = [
       function* (group) {
         if (!woods) yield plan;
-        const terrain = shapes ? groundIn(slot, shapes.ground) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt });
+        const terrain = shapes ? groundIn(slot, shapes.ground, shapes.groundSpans) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt });
         group.add(terrain);
         if (fields.length) group.add(fieldMesh(terrain.geometry, fields));
         // The slot's own buffers now hold the ground. The worker's arrays go, or every closure of this tile keeps them as long as it stands.
@@ -823,7 +828,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const sheet = new PrintSheet(), shared = { parks, tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf, city?.fullName), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds, parks), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
         const seoulBoards = seoul?.seoulPrints(sheet, landmarksHere);
         yield;
-        const prints = yield* sheet.materialSteps();
+        const prints = yield* sheet.materialSteps(true);
         const near = { ...shared, seoulBoards, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
         yield;
         // 전투 중에 조각이 들어오므로 제작기 하나마다 프레임을 넘긴다.
@@ -953,7 +958,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
     }
     yield;
-    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)) });
+    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: Boolean(spans) });
     watchSight(tile, tile.details.keepClear);
     tile.replaced = replaced;
     battle?.opened(tile);
@@ -1123,6 +1128,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const steps = task.run(group);
       if (typeof steps?.next === 'function') yield* steps;
       if (tile.details) yield* tile.details.addSteps(group);
+      if (spans) yield* packGroupSteps(group);
       yield* boundSteps(group);
     })() };
   }
@@ -1223,6 +1229,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   function join(tile, group, send, apart) {
     faceSky(group);
+    spans?.attach(group);
     tile.group.add(group);
     reach.add(group);
     cover?.add(group, false, tile);

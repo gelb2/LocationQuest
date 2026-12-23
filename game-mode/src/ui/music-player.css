@@ -1,6 +1,6 @@
 /* 정본: [음악 플레이어](../../README.md#음악-플레이어). 치수와 배치는 sass.studio 매거진 플레이어(article-music.module.css)와 같고 색만 지도의 색이다. */
 .music-player{--m-bg:#0e1416;--m-ink:#eef2ee;--m-dim:#9aaba6;--m-line:#33434a;--m-accent:#fac84d;
-  position:fixed;left:24px;bottom:max(24px,env(safe-area-inset-bottom));width:304px;max-width:calc(100vw - 16px);z-index:41;box-sizing:border-box;
+  position:fixed;left:24px;bottom:max(24px,var(--safe-bottom, env(safe-area-inset-bottom)));width:304px;max-width:calc(100cqw - 16px);z-index:41;box-sizing:border-box;
   border:1px solid var(--m-ink);border-top:3px solid var(--m-accent);background:var(--m-bg);color:var(--m-ink);isolation:isolate;text-align:left}
 .music-player[hidden]{display:none}
 .music-player *{box-sizing:border-box}
@@ -45,15 +45,15 @@
 .music-player .music-status[hidden]{display:none}
 .music-engine{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;clip-path:inset(50%);pointer-events:none}
 .music-player :focus-visible,.music-key:focus-visible{outline:2px solid #fac84d;outline-offset:2px}
-.music-key{position:fixed;left:24px;bottom:max(24px,env(safe-area-inset-bottom));z-index:40;width:44px;height:44px;border:1px solid rgba(238,242,238,.2);border-radius:2px;background:rgba(14,20,22,.9);color:#eef2ee;font-size:18px;line-height:1;cursor:pointer}
+.music-key{position:fixed;left:24px;bottom:max(24px,var(--safe-bottom, env(safe-area-inset-bottom)));z-index:40;width:44px;height:44px;border:1px solid rgba(238,242,238,.2);border-radius:2px;background:rgba(14,20,22,.9);color:#eef2ee;font-size:18px;line-height:1;cursor:pointer}
 .music-key[data-playing=true]{color:#fac84d;border-color:#fac84d}
 /* 넓은 화면: ♪ 버튼은 열린 플레이어 옆에 붙어 접는 버튼이 된다. 시안 화면은 왼쪽 아래의 무늬 미리보기 위에 놓는다. */
-@media (min-width:768px){
+@container (min-width:768px){
   .music-key[aria-expanded=true]{left:333px}
   body:not([data-battle]):has(.tex-preview) :is(.music-player,.music-key){bottom:168px}
 }
 /* 좁은 화면: 전투와 시안은 왼쪽 위, 지도는 조작 버튼 줄 바로 위. */
-@media (max-width:767px){
+@container (max-width:767px){
   .music-player{left:8px;bottom:auto;top:62px;width:276px}
   .music-key{left:10px;bottom:auto;top:10px}
   body:not([data-battle]) .stage>.music-player{position:absolute;top:auto;bottom:120px}

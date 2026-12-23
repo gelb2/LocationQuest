@@ -1,0 +1,33 @@
+/* 정본: [가로 화면](../../design/UI-CANON.md#가로-화면). 화면 크기는 뷰포트가 아니라 html 상자에서 읽는다(cqw·cqh·@container). */
+:root {
+  --safe-top: env(safe-area-inset-top); --safe-right: env(safe-area-inset-right);
+  --safe-bottom: env(safe-area-inset-bottom); --safe-left: env(safe-area-inset-left);
+}
+html { container-type: inline-size; }
+html[data-landscape] { container-type: size; height: 100dvh; }
+
+/* 세로로 든 휴대폰·태블릿: 가로로 배치한 상자를 통째로 돌린다. 휴대폰을 어느 쪽으로 눕히는지에 따라 cw 와 ccw 를 쓴다. */
+@media (orientation: portrait) and (pointer: coarse) {
+  html:is([data-landscape=cw], [data-landscape=ccw]) {
+    --pan-down: pan-x;
+    position: fixed; inset: 0 auto auto 0; width: 100dvh; height: 100dvw; overflow: hidden;
+    transform-origin: 0 0; background: #0e1416;
+  }
+  html[data-landscape=cw] {
+    --turn: 90deg;
+    --safe-top: env(safe-area-inset-right); --safe-right: env(safe-area-inset-bottom);
+    --safe-bottom: env(safe-area-inset-left); --safe-left: env(safe-area-inset-top);
+    transform: translateX(100dvw) rotate(90deg);
+  }
+  html[data-landscape=ccw] {
+    --turn: -90deg;
+    --safe-top: env(safe-area-inset-left); --safe-right: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-right); --safe-left: env(safe-area-inset-bottom);
+    transform: translateY(100dvh) rotate(-90deg);
+  }
+  /* 창으로 연 dialog 는 html 의 회전을 받지 않는다. 화면 가운데를 축으로 따로 돌린다. */
+  html:is([data-landscape=cw], [data-landscape=ccw]) dialog:modal {
+    inset: 0 auto auto 0 !important; margin: 0 !important;
+    translate: calc(50dvw - 50%) calc(50dvh - 50%); rotate: var(--turn);
+  }
+}

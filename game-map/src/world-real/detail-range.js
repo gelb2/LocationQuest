@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { instanceDither, nearLevel, stepLod } from './lod.js';
 import { drain } from './steps.js';
+import { steps } from './part-spans.js';
+import { touch } from './picture-size.js';
 
 const cell = 120;
 export const detailReach = 320;
@@ -32,8 +34,43 @@ function boundsOf(at, indices, box) {
 
 const spareKeys = [];
 
-/** Cuts one merged mesh into squares that share its vertices, some thousands of triangles a step. Returns the squares. */
-export function* squareSteps(mesh) {
+/** 휴대폰과 태블릿: 칸들을 메시 하나의 구간으로 둔다. 칸마다 켜고 끄는 자리를 `squares` 로 준다. */
+function packSquares(mesh, lots, count) {
+  const { geometry } = mesh, at = geometry.attributes.position.array, sorted = new Uint32Array(count), packed = new THREE.BufferGeometry(), n = lots.length;
+  const spans = { count: n, start: new Uint32Array(n), sizes: new Uint32Array(n * steps), boxes: new Float32Array(n * 6), asleep: new Uint8Array(n), whole: true };
+  let from = 0, awake = n;
+  packed.boundingBox = new THREE.Box3();
+  const squares = lots.map(({ indices }, i) => {
+    const box = new THREE.Box3();
+    boundsOf(at, indices, box);
+    packed.boundingBox.union(box);
+    spans.start[i] = from; spans.sizes[i * steps] = indices.length;
+    box.min.toArray(spans.boxes, i * 6); box.max.toArray(spans.boxes, i * 6 + 3);
+    sorted.set(indices, from);
+    from += indices.length;
+    return {
+      geometry: { boundingBox: box },
+      get visible() { return !spans.asleep[i]; },
+      set visible(on) {
+        if (on === !spans.asleep[i]) return;
+        spans.asleep[i] = on ? 0 : 1;
+        awake += on ? 1 : -1;
+        part.visible = awake > 0;
+      },
+    };
+  });
+  for (const name in geometry.attributes) packed.setAttribute(name, geometry.attributes[name]);
+  packed.setIndex(new THREE.BufferAttribute(sorted, 1));
+  packed.boundingSphere = packed.boundingBox.getBoundingSphere(new THREE.Sphere());
+  packed.userData.spans = spans;
+  for (const flag of ['owners', 'kept']) if (geometry.userData[flag]) packed.userData[flag] = geometry.userData[flag];
+  const part = new THREE.Mesh(packed, mesh.material);
+  Object.assign(part, { name: mesh.name, castShadow: mesh.castShadow, receiveShadow: mesh.receiveShadow, squares });
+  return part;
+}
+
+/** Cuts one merged mesh into squares that share its vertices, some thousands of triangles a step. Returns the squares, or one mesh with a span for each of them (`packed`). */
+export function* squareSteps(mesh, packed) {
   const { geometry } = mesh, at = geometry.attributes.position.array, index = geometry.index?.array, squares = new Map();
   const corner = index ? i => index[i] : i => i, count = index ? index.length : at.length / 3;
   // Each triangle's square is found first and counted, so every square's corners go straight into an array of its own size.
@@ -55,6 +92,7 @@ export function* squareSteps(mesh) {
     indices[square.filled++] = corner(i); indices[square.filled++] = corner(i + 1); indices[square.filled++] = corner(i + 2);
   }
   spareKeys.push(keys);
+  if (packed) return [packSquares(mesh, [...squares.values()], count)];
   const parts = [];
   for (const { indices } of squares.values()) {
     yield;
@@ -82,7 +120,7 @@ const drawnMaterials = new WeakSet();
 
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
 /** 전투를 켠 지도는 `kept` 로 한 자리에 선 것(가로등·전신주·신호등·세운 차)의 모형을 받아 둔다: 쓰러뜨릴 때 같은 모형을 쓴다. */
-export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
+export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
   const reach = detailReach, step = 14, squares = [], crowds = [], pairs = new Map();
   /** Takes in the small parts under `root`, a step at a time. Parts built after the first frame join the same way. */
   function* addSteps(root) {
@@ -122,10 +160,10 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
         joined.push(mesh);
         continue;
       }
-      const parts = yield* squareSteps(mesh);
+      const parts = yield* squareSteps(mesh, packed);
       mesh.parent.add(...parts);
       mesh.removeFromParent();
-      squares.push(...parts);
+      squares.push(...parts.flatMap(part => part.squares ?? part));
       joined.push(...parts);
     }
     // The river mirror draws layer 0 only.
@@ -230,7 +268,7 @@ export function makeDetailRange(world, { carRadius = 0, kept } = {}) {
     }
     crowd.drawn = count;
     // Keep slots while the tank crosses the range band. Empty slots are clipped beyond the map.
-    if (fighting) {
+    if (fighting && !touch) {
       const ceiling = Math.min(total, Math.ceil(count / 8) * 8);
       mesh.count = Math.max(crowd.slots ?? 0, ceiling);
       crowd.slots = mesh.count;

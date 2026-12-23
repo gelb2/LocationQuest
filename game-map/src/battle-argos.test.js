@@ -388,16 +388,19 @@ test('열람 창이 열린 동안 단축키가 뒤의 전투에 전달되지 않
   assert.deepEqual(received, ['Enter']);
 });
 
-test('장소 무전은 우선순위를 적용하고 22초 간격으로 대기 후 표시한다', () => {
-  const f = fixture(), [first, second] = [radio.RADIO_EULJIRO_STOP, radio.NEWS_HONGDAE_WIRYE];
+test('장소 무전은 말풍선 차례를 따라 나오고, 말풍선 없는 단계 방송은 22초 간격을 지킨다', () => {
+  const f = quiet(), [first, second] = [radio.RADIO_EULJIRO_STOP, radio.NEWS_HONGDAE_WIRYE];
   f.place(euljiro, 'enter');
   f.place(hongdae, 'enter');
   f.until(0);
-  assert.deepEqual(f.transmissions, [[0, second.channel]]);
-  f.until(29980);
-  assert.equal(f.transmissions.filter(([, channel]) => channel === first.channel).length, 0);
-  f.until(30000);
-  assert.deepEqual(f.transmissions.at(-1), [30000, first.channel]);
+  assert.deepEqual(f.transmissions, [[0, first.channel]]);
+  f.argos.district('도봉구');
+  f.until(21980);
+  assert.ok(!f.transmissions.some(([, channel]) => channel === radio.STAGE_1.channel));
+  f.until(22000);
+  assert.deepEqual(f.transmissions.at(-1), [22000, radio.STAGE_1.channel]);
+  f.until(200000);
+  assert.equal(f.transmissions.filter(([, channel]) => channel === second.channel).length, 1);
 });
 
 test('전투 무전 간격, 예외, 끊기는 원문과 잡음', () => {
@@ -417,7 +420,9 @@ test('전투 무전 간격, 예외, 끊기는 원문과 잡음', () => {
   assert.deepEqual(f.transmissions.at(-1)?.[1], combat.BUILDING_COLLAPSE[0][0]);
 });
 
-test('신림동 두 갈래, 첫 을지로 복귀에서 모든 장 열기, 둘째 고리에서 3단계 무전', () => {
+test('신림동 두 갈래, 첫 을지로 복귀에서 모든 장 열기, 둘째 고리에서 3단계 무전', async t => {
+  // 원문만 두어 단계 해설이 고리마다 다시 나오지 않게 한다.
+  await originalsOnly(t);
   const f = fixture(), { argos } = f;
   assert.deepEqual(chapters(argos), [1]);
   f.place(sillim, 'enter');
@@ -641,7 +646,8 @@ test('을지로 기록과 자동 경로 줄의 마지막 글자를 쓴 뒤 각�
   assert.deepEqual(seen, ['을지로', 7]);
 });
 
-test('4회차부터 회차 번호를 적은 한 장을 띄우고 마지막 밑줄은 커서가 된다', () => {
+test('4회차부터 회차 번호를 적은 한 장을 띄우고 마지막 밑줄은 커서가 된다', async t => {
+  await originalsOnly(t);
   const storage = { getItem: () => JSON.stringify({ version: 1, heard: ['NEWS_INTRO_WASHINGTON', 'STAGE_3'] }) };
   const f = fixture({ storage });
   f.argos.loop(3);
@@ -807,14 +813,15 @@ test('2단계 해설은 지나가며 기록한 곳을 더해 셋째 장소에서
   assert.equal(argos.state.scanned.size, 3);
 });
 
-test('무전에 답하는 장은 읽던 장 다음에 끼어들고, 밀린 장소 기록은 이어서 모두 나온다', () => {
+test('무전에 답하는 장은 읽던 장을 멈추고 끼어들고, 멈춘 장부터 다시 띄워 모두 나온다', () => {
   const f = fixture();
   f.place(euljiro);
   f.until(200000);
   const place = layPages(copy.places[euljiro], copy.who).map(page => page.line.text);
   const [first] = f.answered(), at = f.bubbles.indexOf(first.slice(2));
   assert.ok(at > 0 && at < f.bubbles.length - 1);
-  assert.deepEqual(f.bubbles.filter(text => place.includes(text)), place);
+  assert.equal(f.bubbles[at + 1], f.bubbles[at - 1]);
+  assert.deepEqual(f.bubbles.filter(text => place.includes(text)).filter((text, i, all) => text !== all[i - 1]), place);
   // 끼어든 뒤에 전파 아이콘과 재수신 말을 다시 띄우지 않는다.
   assert.equal(f.pages.filter(page => page.index < 0).length, 1);
   assert.equal(f.argos.state.repliesDue, 0);

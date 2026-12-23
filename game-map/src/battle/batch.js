@@ -32,7 +32,7 @@ const pageSize = 256;
 
 /** `userData.still` 인 물체(잔해, 다 쓰러진 전신주)는 한 번만 적고, 더하거나 뺄 때만 다시 적는다. `userData.color` 는 인스턴스 색이다. */
 export function makeBatches(parent) {
-  let sealed = false, spares;
+  let sealed = false, spares, shadows;
   const known = new WeakMap(), sets = new Map(), roots = new Map(), shared = new Set();
   function build({ geometry, material, cast, tones, tint }, size) {
     const shape = tones ? Object.assign(new T.BufferGeometry(), { index: geometry.index, attributes: { ...geometry.attributes }, boundingSphere: geometry.boundingSphere }) : geometry;
@@ -77,7 +77,7 @@ export function makeBatches(parent) {
   function leave(root) {
     const entry = roots.get(root);
     if (!entry) return false;
-    if (entry.still) for (const { set } of entry.parts) set.dirty = true;
+    if (entry.still) for (const { set } of entry.parts) set.dirty = set.lost = true;
     return roots.delete(root);
   }
   // 준비한 크기를 넘으면 가장 먼저 적은 그림을 덮는다. 판정 데이터는 원본에 남는다.
@@ -131,10 +131,12 @@ export function makeBatches(parent) {
         lent[page].count = Math.min(pageSize, total - (page + 1) * pageSize);
         lent[page].visible = true;
         upload(lent[page].instanceMatrix, lent[page].count);
+        if (set.cast) shadows?.rest(lent[page]);
       }
     }
     mesh.count = n;
     mesh.visible = n > 0;
+    if (set.still && set.cast) { if (set.lost) { set.lost = false; shadows?.owe(); } if (n) shadows?.rest(mesh); }
     if (!n) return;
     upload(mesh.instanceMatrix, n);
     if (tones) upload(mesh.geometry.attributes.tone, n);
@@ -147,7 +149,7 @@ export function makeBatches(parent) {
       if (!slot.owner) return;
       slot.owner.scraps[slot.index] = null;
       slot.set.ground.delete(slot);
-      slot.set.dirty = true;
+      slot.set.dirty = slot.set.lost = true;
       slot.owner = slot.set = null;
     }
     const matrices = new Float32Array(capacity * 16);
@@ -185,6 +187,8 @@ export function makeBatches(parent) {
   }
   const made = {
     beginPreparation() { sealed = false; },
+    /** 멈춘 묶음의 그림자를 맡길 곳(shadow.js). */
+    shadeWith(value) { shadows = value; },
     finishPreparation() { sealed = true; },
     inventory() { return { sealed, groups: sets.size, registered: roots.size, overflow: made.overflows() }; },
     /** 투명하지만 불투명도가 모두 같은 재질. 여러 개가 재질 하나를 나눠 쓴다. */
@@ -224,7 +228,7 @@ export function makeBatches(parent) {
     /** 움직임이 끝나 `still` 이 된 것을 옮겨 적는다. */
     settle() { for (const { root, still } of roots.values()) if (!still && root.userData.still) { roots.delete(root); enroll(root); } },
     /** 멈춘 묶음에서 부품 하나만 뺀다(잔해를 다시 밀 때). */
-    peel(root, mesh) { const parts = roots.get(root)?.parts, at = parts?.findIndex(part => part.mesh === mesh) ?? -1; if (at >= 0) { parts[at].set.dirty = true; parts.splice(at, 1); } },
+    peel(root, mesh) { const parts = roots.get(root)?.parts, at = parts?.findIndex(part => part.mesh === mesh) ?? -1; if (at >= 0) { parts[at].set.dirty = parts[at].set.lost = true; parts.splice(at, 1); } },
     removeStill(test) { for (const root of roots.keys()) if (test(root)) leave(root); },
     sync() {
       for (const set of sets.values()) if (!set.still || set.dirty) set.n = 0;

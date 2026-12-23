@@ -237,10 +237,11 @@ try {
       await bounds(page, '#mode-switch, #battle-feeds');
       report.battleSizes.push([width, height]);
     }
-    await page.setViewportSize(size(390, 844));
+    // 전투는 가로로만 그린다. 세로로 들면 화면을 돌려 그려 끄는 방향이 달라진다.
+    await page.setViewportSize(size(844, 390));
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-    await touch('touchStart', 190, 425);
+    await touch('touchStart', 425, 190);
     await touch('touchEnd');
     const button = await page.locator('[data-touch=command]').boundingBox();
     assert.ok(button);

@@ -44,6 +44,7 @@ import { computeLeadAimPos, finalizeCrushEnemy, fireSingleSecondary, getEnemyAim
 import { updateVFX } from './effects/update.js';
 import { steeringPolicy } from './tank/steering.js';
 import { fcsTelemetryEl, keys, lblYawEl, slYawEl, sunOffset, telemetryEl } from './ui/panel.js';
+import { screenHeight, screenWidth } from './landscape.js';
 
 const shoeAt = { z: 0, y: 0, rx: 0 };
 // 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
@@ -90,8 +91,8 @@ function dial(input, label, angle) {
   if (input.value !== value) input.value = value;
   say(label, value + '°');
 }
-let viewW = window.innerWidth, viewH = window.innerHeight;
-window.addEventListener('resize', () => { viewW = window.innerWidth; viewH = window.innerHeight; });
+let viewW = screenWidth(), viewH = screenHeight();
+window.addEventListener('resize', () => { viewW = screenWidth(); viewH = screenHeight(); });
 
 // 한 번의 갱신. 원본 화면(main.js)과 도시 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
 const enemyAim = new THREE.Vector3(), crushLocalTmp = new THREE.Vector3();

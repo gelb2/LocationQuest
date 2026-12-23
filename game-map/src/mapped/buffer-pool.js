@@ -1,6 +1,8 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // 지도 조각이 쓰는 큰 배열의 풀. 페이지와 평면도 작업자가 하나씩 둔다.
 // 빌린 버퍼는 GPU에 올린 직후나 조각을 닫을 때 돌아온다. 돌려받을 때 transfer로 옛 참조를 끊어, 쓰는 중인 배열을 다시 내주지 않는다.
+import { touch as touchPage } from '../world-real/picture-size.js';
+
 const least = 16384;
 
 export class BufferPool {
@@ -105,9 +107,9 @@ export class BufferPool {
 }
 
 const MB = 2 ** 20, touchWorker = 'touch';
-export const workerName = () => globalThis.matchMedia?.('(pointer: coarse)').matches ? touchWorker : '';
+export const workerName = () => touchPage ? touchWorker : '';
 /** 이 스레드의 지도 버퍼 풀. 명소 모형 묶음은 중간값 4MB, 열에 아홉이 13MB 안이다. 32MB를 넘는 것은 돌아오는 즉시 비운다.
  * 터치 기기는 탭이 쓸 수 있는 메모리가 작아 4분의 1만 쌓아 둔다. */
 // 작업 스레드에는 matchMedia가 없다. 페이지가 스레드 이름으로 알려 준다.
-const touch = globalThis.matchMedia ? matchMedia('(pointer: coarse)').matches : globalThis.name === touchWorker;
+const touch = touchPage || !globalThis.matchMedia && globalThis.name === touchWorker;
 export const mapBuffers = new BufferPool({ limit: (touch ? 12 : 48) * MB, largest: 32 * MB, surplus: (touch ? 8 : 32) * MB });

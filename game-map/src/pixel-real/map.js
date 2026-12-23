@@ -8,6 +8,7 @@ import { pixelMarkers } from './markers.js';
 import { pixelPointer } from './pointer.js';
 import { drawRoute } from './route.js';
 import { pixelTiles, tileSize } from './tiles.js';
+import { boxOf } from '../../../game-mode/src/landscape.js';
 
 const tick = 83;
 
@@ -26,7 +27,7 @@ export async function makePixelScene(stage, data, select, { city, region }) {
   let route, active = null, dusk = false, dirty = true, last = -tick, scale = 1, before;
 
   function resize() {
-    const box = stage.getBoundingClientRect(), ratio = devicePixelRatio || 1, unit = unitFor(box.width, ratio);
+    const box = boxOf(stage), ratio = devicePixelRatio || 1, unit = unitFor(box.width, ratio);
     scale = unit / ratio;
     canvas.width = Math.ceil(box.width / scale) + 1;
     canvas.height = Math.ceil(box.height / scale) + 1;

@@ -3,11 +3,16 @@ import { mountBoot } from './boot.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 import { saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';
+import { openLandscape } from '../../game-mode/src/landscape.js';
 
 if (window.top === window) { returnState(); claimPage(document); }
 const configuration = new URLSearchParams(location.search);
 const boot = !hasMapEntry(configuration) && (location.pathname === '/' || location.pathname === '/game-map/home.html')
   ? mountBoot() : undefined;
+// 다른 페이지 안에 끼운 지도와 촬영용 지도는 돌리지 않는다.
+const whole = window.top === window && !configuration.has('still') && !configuration.getAll('view').includes('board') && configuration.get('scene') !== 'illustration';
+if (whole || configuration.has('battle')) openLandscape(whole);
+else delete document.documentElement.dataset.landscape;
 document.body.dataset.entryReady = '';
 if (boot) {
   configuration.set('city', 'seoul');

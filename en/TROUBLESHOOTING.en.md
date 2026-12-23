@@ -1,0 +1,589 @@
+# Troubleshooting
+
+[안내](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · English translation · [한국어 원문](../TROUBLESHOOTING.md)
+
+Failures from the Seoul 3D map and the ARGOS battle mode, built with three.js 0.187. Each entry gives the symptom, the cause, the fix, and how to check it again. Numbers carry the device and conditions they were measured under. "WebKit with iPhone 15 settings" means Playwright WebKit on a Mac given the screen conditions of an iPhone 15, as distinct from a physical phone. A commit number followed by a branch name was not merged into develop as of 2026-12-23.
+
+Commands run from the repository root. `node --test <file>` runs as written; addresses and arguments for browser checks are in the header comment of each script.
+
+## Find by symptom
+
+| What you see | Entry |
+| --- | --- |
+| The iPhone or iPad tab dies | [Reopening the map in the same tab crashes the iPhone tab](#reopening-the-map-in-the-same-tab-crashes-the-iphone-tab) · [After the graphics context is lost, the old map stays in memory](#after-the-graphics-context-is-lost-the-old-map-stays-in-memory) · [The tab closes on the first screen (battle prepared in advance)](#the-tab-closes-on-the-first-screen-battle-prepared-in-advance) · [Tab memory passes 2GB a few minutes into battle](#tab-memory-passes-2gb-a-few-minutes-into-battle) |
+| Memory grows the longer you drive | [Safari memory spikes on long drives](#safari-memory-spikes-on-long-drives) · [Every collapsing building allocates tens of megabytes](#every-collapsing-building-allocates-tens-of-megabytes) · [Assembling one map tile takes 1.1GB of temporary memory](#assembling-one-map-tile-takes-11gb-of-temporary-memory) |
+| GPU memory is large and does not shrink | [Large scenes raise GPU memory in steps that never come down](#large-scenes-raise-gpu-memory-in-steps-that-never-come-down) · [Phone texture memory: formats and sizes](#phone-texture-memory-formats-and-sizes) · [Deleting GPU buffers does not give memory back](#deleting-gpu-buffers-does-not-give-memory-back) · [Overlay canvases and blank images hold memory](#overlay-canvases-and-blank-images-hold-memory) |
+| Geometry data is large | [Flat ground is drawn 64 times finer than needed](#flat-ground-is-drawn-64-times-finer-than-needed) · [Geometry data holds the same values several times](#geometry-data-holds-the-same-values-several-times) · [Ground debris batches reserve 72 times the space](#ground-debris-batches-reserve-72-times-the-space) |
+| It slows down over time | [A hot phone drops from 59 frames per second to the twenties](#a-hot-phone-drops-from-59-frames-per-second-to-the-twenties) · [A Galaxy stays at 24fps even at half resolution](#a-galaxy-stays-at-24fps-even-at-half-resolution) · [On a slow device the resolution drops once and stops](#on-a-slow-device-the-resolution-drops-once-and-stops) · [A phone opening for the first time lowers resolution too slowly](#a-phone-opening-for-the-first-time-lowers-resolution-too-slowly) |
+| It is always slow | [City hanok drawn as one mesh, including off screen](#city-hanok-drawn-as-one-mesh-including-off-screen) · [Frames are dropped on 4K screens](#frames-are-dropped-on-4k-screens) · [Reverted: batching unit shadows into one draw call](#reverted-batching-unit-shadows-into-one-draw-call) |
+| It stalls once, the first time | [New shaders compiled during battle cause stutters](#new-shaders-compiled-during-battle-cause-stutters) · [The first collapse stalls](#the-first-collapse-stalls) · [A speech bubble opening stalls 9 to 24ms](#a-speech-bubble-opening-stalls-9-to-24ms) |
+| It stalls when switching screens | [A stall when switching from exploration to battle](#a-stall-when-switching-from-exploration-to-battle) · [Returning from battle to exploration stalls 0.4 seconds](#returning-from-battle-to-exploration-stalls-04-seconds) |
+| It stutters while driving | [Stutter when new tiles arrive while driving](#stutter-when-new-tiles-arrive-while-driving) · [Remaining stutter](#remaining-stutter) |
+| The battle screen closes at once | [A battle opened by address closes immediately](#a-battle-opened-by-address-closes-immediately) |
+| Loading is slow or fails | [50 times slower on the test address only](#50-times-slower-on-the-test-address-only) · [One dropped file fails the whole first screen](#one-dropped-file-fails-the-whole-first-screen) · [Loading takes 87 seconds and looks frozen](#loading-takes-87-seconds-and-looks-frozen) · [Battle loading takes 105 seconds on a Galaxy](#battle-loading-takes-105-seconds-on-a-galaxy) · [Uploading a 2048 plan at once makes a 57ms frame](#uploading-a-2048-plan-at-once-makes-a-57ms-frame) |
+| "Cannot open the map" appears | [The "cannot open the map" message is the same for every cause](#the-cannot-open-the-map-message-is-the-same-for-every-cause) |
+| Colors, patterns or water look wrong | [Walls of standing buildings vanish, leaving floor slabs](#walls-of-standing-buildings-vanish-leaving-floor-slabs) · [Broken wall pieces come out white](#broken-wall-pieces-come-out-white) · [Roof colors change and collapse stutters](#roof-colors-change-and-collapse-stutters) · [Lane markings without pavement](#lane-markings-without-pavement) · [Waves and glitter vanish on the Han River at dusk](#waves-and-glitter-vanish-on-the-han-river-at-dusk) · [A grid pattern on nearby river water](#a-grid-pattern-on-nearby-river-water) · [The whole river turns flat while driving](#the-whole-river-turns-flat-while-driving) · [A grey block pokes through the roof of a collapsing building](#a-grey-block-pokes-through-the-roof-of-a-collapsing-building) · [News and military tickers lose their paired speech bubbles](#news-and-military-tickers-lose-their-paired-speech-bubbles) |
+| The autopilot shuttles or detours | [The tank shuttles for over 100 seconds before a destroyed bridge](#the-tank-shuttles-for-over-100-seconds-before-a-destroyed-bridge) · [Stuck on a ramp or in the gap of a split bridge](#stuck-on-a-ramp-or-in-the-gap-of-a-split-bridge) · [A collapsed neighbor bridge also closes the riverside road](#a-collapsed-neighbor-bridge-also-closes-the-riverside-road) · [The autopilot is stopped by bridge pillars](#the-autopilot-is-stopped-by-bridge-pillars) |
+| Blocked or falling at bridges, tunnels or ground | [The tank falls off a bridge and Mapo bridge is disconnected](#the-tank-falls-off-a-bridge-and-mapo-bridge-is-disconnected) · [Low decks block the way under or over a bridge](#low-decks-block-the-way-under-or-over-a-bridge) · [Walls, cliffs and broken approaches after raising bridges](#walls-cliffs-and-broken-approaches-after-raising-bridges) · [A tunnel mouth is blocked by raised ground](#a-tunnel-mouth-is-blocked-by-raised-ground) |
+| Controls do not respond | [Pressing W does not move the tank](#pressing-w-does-not-move-the-tank) · [Auto fire is slower than holding space, and holding stacks salvos without reload](#auto-fire-is-slower-than-holding-space-and-holding-stacks-salvos-without-reload) |
+| Measurements are not believable | [A leftover test tab closes the next map](#a-leftover-test-tab-closes-the-next-map) · [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) · [Comparing two builds at different temperatures and resolution ratios](#comparing-two-builds-at-different-temperatures-and-resolution-ratios) · [Waiting for a Galaxy to cool never ends](#waiting-for-a-galaxy-to-cool-never-ends) · [The entry check fails after going landscape only](#the-entry-check-fails-after-going-landscape-only) · [One test uses up the Mac's memory](#one-test-uses-up-the-macs-memory) |
+| Deployment stops or does not take effect | [A failed login read stops the deployment](#a-failed-login-read-stops-the-deployment) · [Deployment cleanup deletes a test build's map data](#deployment-cleanup-deletes-a-test-builds-map-data) · [One file returning 502 stops the whole deployment](#one-file-returning-502-stops-the-whole-deployment) · [Exit code 0 but nothing deployed](#exit-code-0-but-nothing-deployed) |
+
+## Memory management rules
+
+The source of these rules is the [rendering strategy](design/RENDERING-STRATEGY-CANON.en.md).
+
+- **Create no new objects during battle.** Instead of `new`, `.clone()` or `scene.add/remove`, borrow objects made during loading with `dequeue()` from [`ReusePool`](../game-mode/src/reuse-pool.js). `release()` only returns the object to the pool and does not hide it, so hide it when you return it. The commit hook and `npm run check:hotpaths` reject allocations in repeated paths.
+- **Borrow arrays over 16KB from the [buffer pool](../game-map/src/mapped/buffer-pool.js).** `ArrayBuffer.transfer()` cuts the old reference on return. A borrowed array is not zero-filled. On 2026-12-22, code that skipped the padding byte of normals inherited values from the previous tile. Fill every slot you use.
+- **Drop the page copy after uploading to the GPU** for vertex arrays and images that never change. Arrays you need again are [read back from the GPU](../game-map/src/gpu-arrays.js).
+- **Materials, textures and models made per map tile are created during loading** as `tile slots + spare` and reused. Sign slots, road letter cells and street props work this way.
+- **A resource shared by several tiles is not disposed when one tile closes.** A tile once disposed the wave texture and the river turned flat.
+
+## Memory and tab termination
+
+Safari on iPhone and iPad kills the tab process when it uses too much memory and reloads the page. When the graphics process ends, the page receives `webglcontextlost`. The kernel log of an iPad Air M2 on 2026-12-23 showed iPadOS killing a Safari graphics process that had passed its 300MB limit while free memory was below 0.9GB. In Mac WebKit textures and buffers are charged to the GPU process, but on the iPad graphics memory was charged to the tab process. Do not compare Mac tab numbers with device tab numbers.
+
+### Reopening the map in the same tab crashes the iPhone tab
+
+- **Symptom:** Reopening the same address in a tab that has run a battle kills the tab during loading, and Safari reloads the page.
+- **Cause:** Safari opens the next screen of the same site in the same process as the previous one. On an iPhone Air (iOS 27.2.1) on 2026-12-23 the new map piled onto 1.6GB of the old one and the tab died at 1,975 to 1,983MB three times out of three. Dropping the graphics context and emptying 345MB of arrays before leaving only took 1,783MB down to 1,641MB.
+- **Fix:** The worker alternates `Cross-Origin-Opener-Policy` on map screens so the next one opens in a new process. [Response header](../cloudflare/fresh-page.mjs) · [state hand-over](../game-map/src/mapped/fresh-page.js) · [`9ffbedb86`](https://github.com/gelb2/LocationQuest/commit/9ffbedb86). Side effect: Safari discards `history.state` here, so it moved to tab storage.
+- **Before and after:** With a new process the old one fell to 592MB at once and the new screen peaked at 1,684MB. On production v1.0.44 on an iPhone on 2026-12-23 the first open peaked at 1,769MB, a reopen in the same tab at 1,841MB without crashing, and the value that rose downtown fell back to 1,632MB after leaving.
+- **Check again:** `node --test cloudflare/fresh-page.test.mjs game-map/src/fresh-page.test.js`. On a device, open twice in one tab.
+
+### After the graphics context is lost, the old map stays in memory
+
+- **Symptom:** On an iPad the battle starts and shuts down, and reopening it shuts down again within 12 seconds.
+- **Cause:** Calling `preventDefault()` on `webglcontextlost` asks for the context to be restored. Both our code and three.js called it. While a canvas is waiting for restoration, WebKit keeps the previous page's map and GPU data even after a reload.
+- **Fix:** Do not ask for restoration; reopen the map page at once. [Failure handling](../game-map/src/mapped/open-failure.js) · [3D map opening](../game-map/src/mapped/explorer.js) · [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627). After two losses, a new screen with the map unloaded shows a message and a reopen button.
+- **Before and after (Mac WebKit, tab/GPU left after reopening):** 904/1,428MB with the request, 223/102MB without. Killing the graphics process on an iPad Air M2 took the tab from 1,740MB to 479MB and graphics to 15MB.
+- **A test that misled:** Calling `loseContext()` from the web inspector still left 2,582MB after the fix, because the inspector holds objects. Killing the graphics process released them. Also, when the test tool navigated with `location.href`, Safari kept the previous page (1.4GB) in the back/forward cache; the product code uses `pushState` and reload.
+- **Check again:** `node --test game-map/src/open-failure.test.js`. On a device, detach the inspector and kill the Safari graphics process.
+
+### The tab closes on the first screen (battle prepared in advance)
+
+- **Symptom:** On iPhone, "A problem repeatedly occurred" appears while the first screen loads.
+- **Cause:** The first screen prepared 32 enemy types, sound effects and shaders for battle, taking the tab to 2,527MB.
+- **Fix:** Touch devices prepare only the map on the first screen, with a 440m tile distance, one sound variation and one model worker ([`2c32a100e`](https://github.com/gelb2/LocationQuest/commit/2c32a100e), [`fbce241fb`](https://github.com/gelb2/LocationQuest/commit/fbce241fb), [`2180b499b`](https://github.com/gelb2/LocationQuest/commit/2180b499b)). Opening a new page on every mode change showed "loading map" repeatedly, so the battle is now built in the same page on first deployment and kept ([`b42b9ea15`](https://github.com/gelb2/LocationQuest/commit/b42b9ea15), [mode split](../game-map/src/mapped/one-mode.js)).
+- **Before and after (WebKit with iPhone settings, tab peak):** first screen 2,527MB → 1,048MB, battle 2,501MB → 1,919MB.
+- **Check again:** `node --test game-map/src/one-mode.test.js`, `node verification/check-entry-modes.mjs <address> <folder>`.
+
+### Tab memory passes 2GB a few minutes into battle
+
+- **Symptom:** The tab dies during battle on iPhone.
+- **Cause:** Two things. The page held 371MB of geometry arrays from six tiles to cut collapsing buildings, and data discarded while building tiles piled up uncollected for 15 seconds.
+- **Fix:** Return arrays to the pool right after upload and read them back from the GPU when the collapse code reads them ([`04ca57950`](https://github.com/gelb2/LocationQuest/commit/04ca57950), [read-back](../game-map/src/gpu-arrays.js)). Trigger a short collection within 4 seconds ([`fee63152c`](https://github.com/gelb2/LocationQuest/commit/fee63152c), [collection watch](../game-map/src/collection-watch.js)). Touch devices only.
+- **Before and after (WebKit with iPhone 15 settings, first screen → deploy → 5 minutes of battle):** tab peak 2,154MB → 1,534MB, last-minute median 1,795MB → 1,341MB, GPU peak unchanged at 2,172MB and 2,163MB. Tile arrays 371MB → 66MB. Reading back 6MB takes 3 to 4ms, and 3,135 arrays read back were byte-identical to the uploads.
+- **Wrong guess:** We suspected the 256MB empty array allocated to trigger collection made the peak, but shrinking it to 32MB did not lower it. The gain came from cutting the wait from 15 to 4 seconds.
+- **Check again:** `node --test game-map/src/gpu-arrays.test.js game-map/src/collection-watch.test.js`.
+
+### Safari memory spikes on long drives
+
+- **Symptom:** The tab climbs to 4 to 6GB on long autopilot runs, differently from run to run.
+- **Cause:** Not a leak but temporary arrays whose collection was late. A page at 4,185MB after 20km at 32x speed in WebKit fell to 2,456MB after a forced full collection. In the bad runs no collection ran for three minutes after loading. Why WebKit postpones it is not established.
+- **Fix:** Remove temporary arrays (next two entries). When 4 tiles have left, or no short collection has run for 15 seconds of battle (4 on phones), or no full collection for 16 tiles, allocate a 256MB empty `ArrayBuffer` and release it with `transfer(0)` to bring collection forward. Nothing is written, so real memory does not grow ([`98c171a7d`](https://github.com/gelb2/LocationQuest/commit/98c171a7d), [`eb33781e9`](https://github.com/gelb2/LocationQuest/commit/eb33781e9)).
+- **Before and after (short route of about 40km, WebKit 32x):** watching full collections only, two of three runs hit 4,454MiB and 4,234MiB. Watching short collections too, six runs peaked at 2,430 to 2,674MiB.
+- **Check again:** `npm run check:cheat -- --all-routes`. A page over 4,096MiB or growth of 768MiB while driving fails ([rule](../verification/cheat/route-memory.mjs)).
+
+### Every collapsing building allocates tens of megabytes
+
+- **Symptom:** Memory grows through long battles and debris disappears early.
+- **Cause:** Cutting a building created new arrays for triangle lists, cross-sections and rubble walls every time.
+- **Fix:** Write into fixed [work areas](../game-map/src/battle/work.js) allocated during loading. Collapse records and 14 floors are reused through `ReusePool`. When slots run out, unseen ones are reclaimed first ([`957cdcbdf`](https://github.com/gelb2/LocationQuest/commit/957cdcbdf), [`e35f90fbc`](https://github.com/gelb2/LocationQuest/commit/e35f90fbc), [`29556b607`](https://github.com/gelb2/LocationQuest/commit/29556b607)).
+- **Before and after (Node, new heap per building):** 70.0MB → 13.2MB → 6.2MB. Vertices of 15,134 Seoul buildings are byte-identical to before. When dozens collapse at once, some disappear early for lack of slots.
+- **Check again:** `node verification/cut-alloc/measure.mjs`, `node --test game-map/src/battle-cut-same.test.js game-map/src/battle-cut-pool.test.js`.
+
+### Assembling one map tile takes 1.1GB of temporary memory
+
+- **Symptom:** Memory rises and the game hitches whenever a tile arrives while driving.
+- **Cause:** New point and texture coordinate arrays per wall face, methods created per wall object, and window prop hashes computed by string concatenation; window prop code alone was 439MB. Each water tile also drew a wave texture and never disposed it.
+- **Fix:** Reuse one workspace, move functions out of loops, and keep a single wave texture ([`3e03a29b3`](https://github.com/gelb2/LocationQuest/commit/3e03a29b3), [`6cf45a81f`](https://github.com/gelb2/LocationQuest/commit/6cf45a81f), [`827f452c8`](https://github.com/gelb2/LocationQuest/commit/827f452c8)).
+- **Before and after (Node, three dense Seoul tiles):** new heap per tile 1,152MB → 369MB, typed arrays 29.1MB → 26.0MB. Geometry hashes of six tiles are identical.
+- **Check again:** `node verification/tile-alloc/measure.mjs <tile id>`. `SRC=` measures the old code and `HASH=1` compares geometry. Array buffers do not appear in heap samples, so the tool wraps typed array constructors.
+
+### Large scenes raise GPU memory in steps that never come down
+
+- **Symptom:** The first large draw raises GPU memory by about 230MB at a time and it stays into battle. The footprint showed 5,068 blocks of exactly 128KB (634MB).
+- **Cause:** A phone GPU records every triangle it receives at once before shading. The first screen drew 2.2 million in one pass.
+- **Wrong guesses:** Adding buffers, indices, textures, render targets, bitmaps, sounds and MSAA one at a time did not grow that category. A test changing only triangle count found it: 1 million at once took 190MB, split in four 55MB, and drawing fewer later did not give it back.
+- **Fix:** Phones flush every 250 thousand triangles ([`848e0827b`](https://github.com/gelb2/LocationQuest/commit/848e0827b), [split passes](../game-map/src/webgl-resources.js)).
+- **Before and after (WebKit with iPhone 15 settings, GPU process peak, twice each):** first screen 1,452 and 1,469MB → 1,151 and 1,175MB, battle 2,297 and 2,296MB → 2,160 and 1,938MB. Zero pixel difference in the same scene.
+- **Left:** 279MB of `(graphics)` in the same footprint did not move under any test condition. It is treated as a fixed screen cost.
+- **Check again:** `node --test game-map/src/short-passes.test.js`.
+
+### Flat ground is drawn 64 times finer than needed
+
+- **Symptom:** The first screen draws about 3.66 million triangles per frame, using much memory and running slowly on phones.
+- **Cause:** Areas around bridge approaches were approximated by boxes, which subdivided cells whose height equals the original ground.
+- **Fix:** Cells with the original height are two triangles ([`bc5ba6b9a`](https://github.com/gelb2/LocationQuest/commit/bc5ba6b9a), [terrain mesh](../game-map/src/world-real/terrain-mesh.js)).
+- **Before and after:** ground triangles of 700 Seoul tiles 31,438,736 → 13,761,286, open inner edges 226,926 → 0, first screen frame about 3.66 million → 2.21 million.
+- **Check again:** `node --test game-map/src/terrain-mesh.test.js`.
+
+### Geometry data holds the same values several times
+
+- **Symptom:** Geometry buffers take 418MB in battle on a phone.
+- **Cause:** The building ownership numbers were copied for every section of a large batch, part normals and colors were 32-bit floats, and untextured hanok roof frames got texture coordinates (29% of that batch).
+- **Fix:** One copy of the numbers and 4 bytes per vertex for normals and colors ([`731d1d46f`](https://github.com/gelb2/LocationQuest/commit/731d1d46f), [small formats](../game-map/src/world-real/small-attributes.js)). Texture coordinates removed ([`b24348d3b`](https://github.com/gelb2/LocationQuest/commit/b24348d3b)).
+- **Before and after:** 418MB → 380MB. Shrinking colors clipped roof colors and split shaders ([roof color entry](#roof-colors-change-and-collapse-stutters)).
+- **Check again:** `node --test game-map/src/small-parts.test.js`.
+
+### Ground debris batches reserve 72 times the space
+
+- **Symptom:** Debris buffers take memory in a battle where nothing has collapsed.
+- **Cause:** There were 72 batches, one per wall material and size, each with 4,736 slots.
+- **Fix:** Each batch holds 256 slots and borrows from 96 shared spares when full ([`53b341668`](https://github.com/gelb2/LocationQuest/commit/53b341668), [batches](../game-map/src/battle/batch.js)).
+- **Check again:** `node --test game-map/src/battle-debris.test.js`, which piles debris into one batch.
+
+### Overlay canvases and blank images hold memory
+
+- **Symptom:** Graphics memory on a phone holds images of sizes the game never creates.
+- **Cause:** Full-screen transparent canvas layers (aim markers, enemy positions) were larger than the render resolution. `transferToImageBitmap()` in a worker leaves a blank image of the same size behind.
+- **Fix:** Size layers to the render resolution and set transferred canvases to size 0 ([`96b35ca58`](https://github.com/gelb2/LocationQuest/commit/96b35ca58)). Aim markers and shading were later drawn into the game canvas ([4K entry](#frames-are-dropped-on-4k-screens)).
+- **Before and after:** five layers measured 28MB (touch controls), 19MB (battle text), 27MB (aiming), 27MB (enemy positions) and 29MB (large map). An earlier belief that removing layers would free iPhone graphics memory was measured and was wrong.
+- **Check again:** compare IOSurface in the GPU process with `footprint` under phone screen conditions.
+
+### Phone texture memory: formats and sizes
+
+- **Symptom:** GPU textures pass 250MB on touch devices.
+- **Cause:** Images read as 1 or 2 bytes were uploaded at 4 bytes per texel, and phones and tablets got desktop-sized images.
+- **Fix:** Enemy color textures in ASTC 4×4 ([`47a1d92b7`](https://github.com/gelb2/LocationQuest/commit/47a1d92b7)), far ground in ASTC ([`d8f2a0ac7`](https://github.com/gelb2/LocationQuest/commit/d8f2a0ac7)), road plans in RGB565 ([`df04a2d8d`](https://github.com/gelb2/LocationQuest/commit/df04a2d8d)), sign letters in R8 ([`6a6c9948b`](https://github.com/gelb2/LocationQuest/commit/6a6c9948b)), road lettering in RG8 ([`b37d83d4a`](https://github.com/gelb2/LocationQuest/commit/b37d83d4a)), sun shadow depth at 16 bits ([`14354b95f`](https://github.com/gelb2/LocationQuest/commit/14354b95f)). Next, the build makes separate images per phone and tablet class (97091a1e0, `perf/device-textures-1223`).
+- **Before and after:** 32 unit types 75.7MB → 28.4MB, a 2048² plan 22.4MB → 11.2MB, 4096×2048 signs 44.7MB → 11.2MB, shadows 65MB → 39MB. With per-class images, texture totals counted in Mac WebKit went from 253.7MB to 144.5MB (phone) and 263.3MB to 172.6MB (tablet).
+- **A counting mistake:** Arrays borrowed from the pool are longer than the image, so counting texel bytes by array length overstates. Count width × height × format bytes plus mipmaps.
+- **Check again:** `node --test game-map/src/astc.test.js game-map/src/packed-picture.test.js game-map/src/letters.test.js`. Compare the screen with the clock frozen.
+
+### Deleting GPU buffers does not give memory back
+
+- **Symptom:** Closing tiles and deleting buffers leaves the GPU process footprint almost unchanged.
+- **Cause:** Measured during battle in WebKit with iPhone 15 settings, starting from 1,605MB and deleting by type: all buffers took it from 1,285MB to 1,275MB, all textures then to 882MB. The driver keeps buffer allocations; textures return about 390MB.
+- **Fix:** Target textures, and upload less in the first place (tile distance, split passes). Phones close tiles beyond 560m ([`8c9b0c48f`](https://github.com/gelb2/LocationQuest/commit/8c9b0c48f)). The same test showed that sizing a buffer and then filling it piecewise with `bufferSubData` adds a 95MB copy per 100MB.
+- **Check again:** compare footprints with a blank page that creates only triangles, buffers or textures.
+
+## Loading
+
+### 50 times slower on the test address only
+
+- **Symptom:** Deployment preparation takes 95 seconds on the test build and 12 in production, and the game stutters in Safari on the same machine.
+- **Cause:** Safari 27 disables JavaScript JIT on `http` addresses, and the test server used `http`.
+- **Fix:** Measure speed on the production `https` address. No code change.
+- **Check again:** open the same build over `http` and `https` and compare preparation time. Also: Safari blocks some ports as restricted, so use another port for test servers.
+
+### One dropped file fails the whole first screen
+
+- **Symptom:** Now and then the first screen does not open.
+- **Cause:** A failed transfer of one file failed everything.
+- **Fix:** Fetch dropped files again, and retry landing tiles for about 8 seconds ([`d1acdc4a4`](https://github.com/gelb2/LocationQuest/commit/d1acdc4a4), [boot](../game-map/src/boot.js)).
+- **Before and after:** with transfers being cut, all 759 files opened in 20.8 seconds.
+- **Check again:** `node --test game-map/src/fetch-again.test.js`.
+
+### The "cannot open the map" message is the same for every cause
+
+- **Symptom:** An old tab after a deployment, iPadOS 16.3 or earlier, and a device that cannot create a 3D context all see the same message.
+- **Cause:** Missing files (404), missing decompression and WebGL failure shared one message, which led to a misdiagnosis on an iPad.
+- **Fix:** A page that finds a missing file reloads once, and the message says what to do for each cause ([`a0e58a70a`](https://github.com/gelb2/LocationQuest/commit/a0e58a70a), [failure handling](../game-map/src/mapped/open-failure.js)).
+- **Check again:** `node --test game-map/src/open-failure.test.js`.
+
+### Loading takes 87 seconds and looks frozen
+
+- **Symptom:** On a slow device, switching between battle and exploration loads for a long time and ends at about 30 seconds with a "preparation stopped" message.
+- **Cause:** Four things: shaders were prepared per object, the 4ms per-frame work budget stretched preparation on slow devices, an unseen flight kept rendering behind the loading cover, and no progress was reported while one tile took long.
+- **Fix:** Prepare once per material, widen the budget on slow devices and report progress ([`14ec3b578`](https://github.com/gelb2/LocationQuest/commit/14ec3b578)). Skip rendering behind the cover ([`53b910b05`](https://github.com/gelb2/LocationQuest/commit/53b910b05)). Signal after each tile ([`e0b2fbcdb`](https://github.com/gelb2/LocationQuest/commit/e0b2fbcdb)).
+- **Before and after (iPad, battle → exploration on the `http` test build):** 87.2s → 9.7s. The absolute values include the `http` slowdown of the first entry.
+- **Also wrong:** What looked frozen was slow preparation hitting the test tool's 120-second limit.
+- **Check again:** `node --test game-map/src/flight-preparation.test.js`.
+
+### Battle loading takes 105 seconds on a Galaxy
+
+- **Symptom:** Opening a battle takes 1 minute 45 seconds.
+- **Cause:** Unit images were read back from the GPU (4 to 8 seconds per model), and a GPU that does not report shader completion was waited on in useless 10ms steps.
+- **Fix:** Keep the images on the CPU and do not wait without a completion signal ([`b86049888`](https://github.com/gelb2/LocationQuest/commit/b86049888), [unit worker](../game-map/src/battle/unit-worker.js)).
+- **Before and after:** 105s → about 36 to 40s; unit image per model 4 to 8s → 0.3 to 0.9s.
+- **Check again:** time from the deploy button to the first battle scene. Note: WebKit's `gl.finish` does not wait for the GPU, so measure GPU time with `readPixels` on a 1×1 framebuffer.
+
+### Uploading a 2048 plan at once makes a 57ms frame
+
+- **Symptom:** A frame is late when a tile arrives.
+- **Cause:** A 2048×2048 image was uploaded in one call. Going through a second canvas took up to 40ms per strip in Safari.
+- **Fix:** Upload 2MB strips of pixels straight from the painted canvas ([`d41028413`](https://github.com/gelb2/LocationQuest/commit/d41028413), [`c9229e1c2`](https://github.com/gelb2/LocationQuest/commit/c9229e1c2), [`8659cd737`](https://github.com/gelb2/LocationQuest/commit/8659cd737), [sheet upload](../game-map/src/world-real/sheet-upload.js)).
+- **Check again:** `node --test game-map/src/sheet-upload.test.js`.
+
+## Frame rate and stutter
+
+### A hot phone drops from 59 frames per second to the twenties
+
+- **Symptom:** 30 to 70 seconds after a battle starts it stutters and slows.
+- **Cause:** Thermal throttling. On 2026-12-23 a Galaxy S25 FE ran 58fps at 41 seconds and 28fps after 71 seconds, with a skin temperature of 44 to 45.2°C (Android thermal status 2 to 3). An iPhone Air ran 59fps until 24 seconds and 20 to 24fps from 36 seconds at 40.3°C. Stopping the game logic still gave 21fps on the iPhone, so rendering was the cause.
+- **Fix:** Draw less so the hot state is sustainable: the resolution control and draw call entries below.
+- **Check again:** open the production `https` address on a device and record fps for over 2 minutes. Cool the device and alternate between old and new builds.
+
+### A Galaxy stays at 24fps even at half resolution
+
+- **Symptom:** A hot Galaxy S25 FE runs 24 to 27fps and lowering resolution changes nothing. In the same test an iPhone Air went from 15 to 26fps.
+- **Cause:** Two minutes into battle there were 906 draw calls, costing 28ms of CPU per frame: about 175 for shadows of units, collapsed pieces and debris; about 120 for buildings with their own models plus 20 shadows; 57 for hanok plus 13 shadows; 53 unnamed map meshes plus 53 shadows.
+- **Wrong at first:** We counted only the 532 calls of the starting scene and missed the 906 after battle progressed.
+- **Fix:** Jongno buildings individually and hanok per 320m zone so off-screen ones are culled ([`27db0801d`](https://github.com/gelb2/LocationQuest/commit/27db0801d)). Shadows of pieces and debris that have been still for twelve frames are drawn once onto a depth copy (ea3ccfaab, 87 fewer draw calls in a Mac test). Touch devices draw building models sharing a material once per tile (b7c30fff2).
+- **Check again:** count `renderer.info.render.calls`, including shadow passes, after more than 2 minutes of battle.
+
+### Reverted: batching unit shadows into one draw call
+
+- **Symptom:** Many shadow draw calls, so unit shadow geometry went into one `BatchedMesh` buffer drawn once.
+- **Result:** Shadow draw calls fell from 97.8 to 16, but the average frame on a Galaxy S25 FE went from 22.9ms to 24.0ms, so it was reverted (293f76a10, e3afb24ab).
+- **Met along the way:** The first 180 thousand vertex buffer fit only half. The page copy was dropped after upload. Unit bodies were not batched because hull, turret and barrel move separately.
+- **Lesson:** Judge by frame time on the target device, not by draw call count.
+- **Check again:** alternate old and new builds on the same scene and record draw calls together with frame time.
+
+### On a slow device the resolution drops once and stops
+
+- **Symptom:** Battle runs at 16fps on an iPad Air M2 and the resolution does not drop further.
+- **Cause:** The iPad started at 2388×1582 (3.78 million pixels) with 55ms frames, against 29ms at 1194×791. The controller counted only a 20% fall in late frames as progress, so a device where every frame is late stopped after one step. It also compared against a stale record after a recovery and gave up.
+- **Fix:** Keep lowering while average frame time falls by 5% or more ([`78a32e721`](https://github.com/gelb2/LocationQuest/commit/78a32e721)). Phones start at 900 thousand pixels and tablets at 1.44 million, and lower again when heat raises average time by over 20% ([`b88c92936`](https://github.com/gelb2/LocationQuest/commit/b88c92936), [pixel cap](../game-map/src/battle/pace.js)).
+- **Check again:** `node --test game-map/src/battle-pace.test.js`.
+
+### A phone opening for the first time lowers resolution too slowly
+
+- **Symptom:** A Galaxy opening for the first time runs 33 to 35fps and takes 30 seconds to reach 60.
+- **Cause:** Touch devices followed the desktop pace: 10% at a time at least 8 seconds apart, with larger steps only above a 30ms average.
+- **Fix:** Above a 20ms average, touch devices lower by the shortfall (0.75 to 0.9x) and look again after 4 seconds (e33f255af, [pixel cap](../game-map/src/battle/pace.js)).
+- **Check again:** `node --test game-map/src/battle-pace.test.js`. When comparing builds on a device, match the [stored ratio](#comparing-two-builds-at-different-temperatures-and-resolution-ratios).
+
+### City hanok drawn as one mesh, including off screen
+
+- **Symptom:** Triangle counts stay high where no hanok is visible.
+- **Cause:** Whole tiles were merged per material, so frustum culling removed nothing.
+- **Fix:** Merge roofs and timber per 320m zone ([`27db0801d`](https://github.com/gelb2/LocationQuest/commit/27db0801d), [hanok village](../game-map/src/world-real/old-town.js)).
+- **Before and after (Galaxy S25 FE battle):** 1.67 million → 1.41 million triangles.
+- **Check again:** `node --test game-map/src/old-town-worker.test.js game-map/src/jongno-landmarks.test.js`.
+
+### A battle opened by address closes immediately
+
+- **Symptom:** Opening the battle address directly closes the screen at once, while the deploy button on the first screen works.
+- **Cause:** The occlusion shader code was inserted twice into the same material. Patched materials were recognized only by the end of `customProgramCacheKey` (`endsWith`), missing copies with distance and snow code appended. 13 shaders failed to compile.
+- **Fix:** Search the whole key ([`943a1b7ce`](https://github.com/gelb2/LocationQuest/commit/943a1b7ce)).
+- **Check again:** `node --test game-map/src/battle-cover.test.js`. On a new build, look for shader link errors in the console first.
+
+### New shaders compiled during battle cause stutters
+
+- **Symptom:** 7 to 40ms stalls on first deployment, first collapse, enemy appearance and new buildings entering view.
+- **Cause:** three.js compiles a new program when any part of the key differs. What actually happened:
+  - Point light count. Shadows were drawn with the previous light count, creating variants for zero. Hiding flash lights with `visible` made the warm-up scene have 4 and the real one 5, rebuilding 12.
+  - Instance color buffers attached after the mesh.
+  - Color item size 3 versus 4 gave two programs for one material.
+  - The occlusion effect was applied at the moment of collapse.
+  - Wall and rooftop prop batches with nothing on the first screen compiled when first seen.
+  - First-use materials such as bus stop glass arrived while driving.
+- **How it was found:** comparing the key of a late program character by character with those made during loading. The explanation changed twice before the key comparison settled it.
+- **Fix:** Gather lights first during loading and draw one triangle per object ([`a80096554`](https://github.com/gelb2/LocationQuest/commit/a80096554), [`a8ccf7eb1`](https://github.com/gelb2/LocationQuest/commit/a8ccf7eb1), [battle preparation](../game-map/src/world-real/map.js)). Match color item sizes ([`b50def97a`](https://github.com/gelb2/LocationQuest/commit/b50def97a), [`bee6e0a3d`](https://github.com/gelb2/LocationQuest/commit/bee6e0a3d)). Prepare once per material ([`14ec3b578`](https://github.com/gelb2/LocationQuest/commit/14ec3b578)).
+- **Before and after:** first frame after deployment 232ms → 112ms, GPU wait 65ms → 14ms (WebKit, 2026-12-22). Late shaders in production went from 1 to 0.
+- **Check again:** compare `renderer.info.programs.length` after loading and after battle.
+
+### Returning from battle to exploration stalls 0.4 seconds
+
+- **Symptom:** The first screen after leaving battle is late.
+- **Cause:** One leftover flash light made 58 exploration shaders be checked again.
+- **Fix:** Turn the light group off with the battle, and prepare props and textures for the return view while driving ([`2e0243fc5`](https://github.com/gelb2/LocationQuest/commit/2e0243fc5)).
+- **Before and after (Chrome):** 415.7ms → at most 71.6ms in the mode switch check (limit 150ms); first-use shaders 58 → 2.
+- **Check again:** `node verification/check-entry-modes.mjs <address> <folder>`.
+
+### A stall when switching from exploration to battle
+
+- **Symptom:** One long stall right after deployment.
+- **Cause:** Three things. A 1.7km jump of the view in one frame was read as driving speed, opening and closing twelve tiles up to 10.7km ahead. Departed tiles closed all at once. The first full draw of the battle view happened as the screen appeared.
+- **Fix:** Treat speeds that would cover over 820m in 1.6 seconds as jumps, close tiles one at a time, and draw the first frame invisibly during loading ([`552e579ba`](https://github.com/gelb2/LocationQuest/commit/552e579ba), [tile selection](../game-map/src/world-real/tile-stream.js)).
+- **Check again:** `node --test game-map/src/tile-surface.test.js game-map/src/tile-stream.test.js`.
+
+### Stutter when new tiles arrive while driving
+
+- **Symptom:** 30 to 150ms stalls at regular distances.
+- **Cause:** Work piled into one frame: utility pole, hydrant and bench models rebuilt per tile; bus stop models and name plates made at once; building models with 1-byte normals read vertex by vertex instead of as arrays (20 to 29ms); decompression on the main thread (14 to 26ms); sign images uploaded through another canvas (40ms per strip in Safari).
+- **Fix:** Build models once and copy, spread assembly over frames ([`8659cd737`](https://github.com/gelb2/LocationQuest/commit/8659cd737), [`d9194bb6f`](https://github.com/gelb2/LocationQuest/commit/d9194bb6f), [`ab35ff3ed`](https://github.com/gelb2/LocationQuest/commit/ab35ff3ed), [`198a9b1a2`](https://github.com/gelb2/LocationQuest/commit/198a9b1a2), [`551ead29b`](https://github.com/gelb2/LocationQuest/commit/551ead29b), [`dcc65bf82`](https://github.com/gelb2/LocationQuest/commit/dcc65bf82)). Move decompression to a worker ([`e08805ec6`](https://github.com/gelb2/LocationQuest/commit/e08805ec6)). Upload buffers over 3MB hidden in pieces and large images in 2MB strips ([`c9229e1c2`](https://github.com/gelb2/LocationQuest/commit/c9229e1c2), [`d41028413`](https://github.com/gelb2/LocationQuest/commit/d41028413), [sheet upload](../game-map/src/world-real/sheet-upload.js)). Rewriting one transparency texture makes Safari wait for the previous frame, so four are rotated.
+- **Before and after:** large model read 20 to 29ms → 10 to 16ms. Sign upload median 3ms, max 8ms → median 1ms, max 1ms. Frames with over 17ms of computation 16 → 9 (mac mini WebKit, 1920×1080 at 2x, 60s, average of four alternating runs).
+- **Check again:** `node --test game-map/src/sheet-upload.test.js game-map/src/battle-weave.test.js game-map/src/cut-soup.test.js`.
+
+### The first collapse stalls
+
+- **Symptom:** One stall on the first building collapse.
+- **Cause:** The code that detaches a building into floor batches took 8.7ms on first run, then a median 0.5ms and 2.2ms at the 90th percentile (Node, 21 buildings of tile 10_10). Detach and collapse also landed in one frame.
+- **Fix:** Detach and restore one building within 80m during loading ([`1e23b6ef8`](https://github.com/gelb2/LocationQuest/commit/1e23b6ef8)). A building not yet detached is detached on the hit frame and collapses on the next ([`1eaa77094`](https://github.com/gelb2/LocationQuest/commit/1eaa77094)).
+- **Check again:** `node verification/cut-alloc/measure.mjs`, `node --test game-map/src/battle-cut-same.test.js`.
+
+### A speech bubble opening stalls 9 to 24ms
+
+- **Symptom:** A frame is late when the bubble over the tank opens.
+- **Cause:** Its size was read immediately on opening, forcing layout.
+- **Fix:** Measure after layout ([`551ead29b`](https://github.com/gelb2/LocationQuest/commit/551ead29b), [bubble](../game-map/src/battle/argos/talk-bubble.js)).
+- **Check again:** look for forced layout inside scripts in a performance recording.
+
+### Frames are dropped on 4K screens
+
+- **Symptom:** Frames over 25ms are frequent at 1920×1080 2x.
+- **Cause:** Enemy arrows, aim boxes and shading lived on two 3840×2160 transparent canvases cleared and composited every frame.
+- **Fix:** Draw them into the game canvas after the scene, updating moving text every other frame ([`64fab5f42`](https://github.com/gelb2/LocationQuest/commit/64fab5f42), [`d4785f2f7`](https://github.com/gelb2/LocationQuest/commit/d4785f2f7), [ink](../game-map/src/battle/ink.js)).
+- **Before and after (mac mini WebKit 60s, average of four alternating runs):** frames drawn 3,552 → 3,586, over 25ms 93 → 68, over 50ms 2.8 → 1.0. Computation time looked to have headroom, so only counting dropped frames showed the difference.
+- **Check again:** count frames in 60 seconds (3,600 is full) and frames over 25ms and 50ms.
+
+### Remaining stutter
+
+Unfixed as of 2026-12-23: 50 to 67ms frame right after the descent starts (limit 50ms), enemy appearance 95th percentile 23 to 24ms (limit 16.8ms), neighborhood rest area model 11 to 13ms, about 10ms at collapse, plan mipmaps 5 to 17ms. Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run check:spawn -- <address> <folder> webkit argos`.
+
+## Wrong picture on screen
+
+### Broken wall pieces come out white
+
+- **Symptom:** Pieces of brick, stone and tile buildings are white.
+- **Cause:** Cutting a wall dropped its finish number. The color item size also differed from the wall, creating an extra shader.
+- **Fix:** Carry the number and item size into the pieces ([`bee6e0a3d`](https://github.com/gelb2/LocationQuest/commit/bee6e0a3d), [cutting](../game-map/src/battle/cut.js)).
+- **Check again:** `node --test game-map/src/battle-cut-fixed.test.js`.
+
+### Walls of standing buildings vanish, leaving floor slabs
+
+- **Symptom:** As a battle goes on, walls of intact buildings disappear and only floor slabs remain.
+- **Cause:** For every detached building, the broken cross-sections seen only during collapse were built in advance and hidden. 1.41 million of 1.47 million live vertices were these, filling the 104 buffer slots that painted walls needed, so walls of standing buildings were reclaimed.
+- **How it was found:** a temporary build with generous buffers measured the number and size of slots really needed.
+- **Fix:** Build cross-sections at collapse time, drop invisible back faces (about 29% less), and redivide 282 slots into 752 (4881ea293).
+- **Before and after (walls reclaimed in 1 minute of battle):** Euljiro 889 → 0, Hongdae 962 → 9.
+- **Check again:** `node --test game-map/src/battle-cut-pool.test.js`.
+
+### A grey block pokes through the roof of a collapsing building
+
+- **Symptom:** A grey mass rises above the roof while a building collapses.
+- **Cause:** The original building model hides its filled core (`coreMesh`) at the moment of collapse, but the Seoul map's collapse code (`crumble.js`) did not.
+- **Fix:** Hide the core when the collapse starts (7ab2fc3c1).
+- **Check again:** `node --test game-map/src/battle-crumble-tiers.test.js`.
+
+### News and military tickers lose their paired speech bubbles
+
+- **Symptom:** A bubble that belongs with a ticker line does not appear, or appears much later.
+- **Cause:** From the second battle on, when other lines were picked, the interruption and intercept lines did not follow. Place and river-crossing tickers ran apart from their bubbles by up to 92 seconds.
+- **Fix:** Open the paired bubble the moment its ticker appears, and tie interruption and intercept lines to the situation instead of the wording (d0e57130c).
+- **Check again:** `node --test game-map/src/battle-argos-pairs.test.js` (on the same branch).
+
+### Roof colors change and collapse stutters
+
+- **Symptom:** After a memory reduction, bright roof colors darken and collapse stalls once.
+- **Cause:** Roof color values exceed 1 and were clipped by a normalized 1-byte format. Differing item sizes gave two shaders.
+- **Fix:** Store colors over 1 as half float ([`6efa88c74`](https://github.com/gelb2/LocationQuest/commit/6efa88c74)) and match item sizes ([`b50def97a`](https://github.com/gelb2/LocationQuest/commit/b50def97a), [small formats](../game-map/src/world-real/small-attributes.js)).
+- **Lesson:** Measure the value range before shrinking a format. Models stored with 1-byte normals also slowed assembly ([tile stutter](#stutter-when-new-tiles-arrive-while-driving)).
+- **Check again:** `node --test game-map/src/small-parts.test.js`.
+
+### Lane markings without pavement
+
+- **Symptom:** Lane lines are painted on bare ground.
+- **Cause:** A whole road carried a "has record" flag, so sections without pavement data were not filled.
+- **Fix:** Fill missing sections with asphalt ([`f8aa0f975`](https://github.com/gelb2/LocationQuest/commit/f8aa0f975), [`1ed0672b1`](https://github.com/gelb2/LocationQuest/commit/1ed0672b1), [road paving](../game-map/src/mapped/road-paving.js)).
+- **Before and after:** 1,255 places in 222 tiles filled, 250,928m².
+- **Check again:** `node --test game-map/src/road-paving.test.js game-map/src/lane-paving.test.js`.
+
+### Waves and glitter vanish on the Han River at dusk
+
+- **Symptom:** The river looks like a flat mirror in the evening.
+- **Cause:** The evening tint applied last covered 94% of reflection, waves and glitter. The wave count had also dropped from four to two to save memory.
+- **Fix:** Tint only water color and reflection and add sunlight, flashes and foam afterwards. Restore four wave sizes and coarsen the far water mesh, cutting vertex data from 222.9MiB to 65.2MiB ([`a6805cf37`](https://github.com/gelb2/LocationQuest/commit/a6805cf37), [water](../game-map/src/world-real/water.js)).
+- **Check again:** `node --test game-map/src/water-surface.test.js`; view day and dusk side by side.
+
+### A grid pattern on nearby river water
+
+- **Symptom:** A slanted, fabric-like grid repeats on the water.
+- **Cause:** The wave normal texture used 9 waves whose directions and lengths overlapped regularly.
+- **Fix:** 54 waves with varied directions and lengths ([`058490e0d`](https://github.com/gelb2/LocationQuest/commit/058490e0d), [normal texture](../game-map/src/world-real/water-normal.js)).
+- **Check again:** look at 30m of water from a low view for repeats.
+
+### The whole river turns flat while driving
+
+- **Symptom:** After passing one water tile, all rivers are mirror-flat.
+- **Cause:** A departing tile disposed the wave texture everyone shares; the disposed texture then failed to upload at 0×0.
+- **Fix:** Own the shared texture apart from tiles ([`86a712454`](https://github.com/gelb2/LocationQuest/commit/86a712454)).
+- **Check again:** `node --test game-map/src/water-surface.test.js`.
+
+## Routing and terrain
+
+The rules are in the canonical specs for [elevated roads and bridges](design/TERRAIN-DATA-CANON.en.md) and [driving input](../design/BATTLE-CANON.md) (Korean). The headless checker `node verification/drive/run.mjs [result.json]` drives four operation routes and 182 destination pairs and tables places where 5 seconds did not gain 3m and routes over twice the straight distance.
+
+### The tank shuttles for over 100 seconds before a destroyed bridge
+
+- **Symptom:** After Samil bridge is destroyed, the autopilot goes back and forth before Cheonggyecheon stream.
+- **Cause:** A 44m wide bridge was recorded as broken only within a 10m radius, so the tank was sent to a side lane, and the detour point was picked beyond the tank.
+- **Fix:** Block the full width and choose detour points that do not turn back at the water ([`0a585ada6`](https://github.com/gelb2/LocationQuest/commit/0a585ada6), [bridge route](../game-map/src/battle/bridge-route.js)).
+- **Check again:** `node --test game-map/src/battle-navigation.test.js`.
+
+### Stuck on a ramp or in the gap of a split bridge
+
+- **Symptom:** "Route deviation" repeats on an Apgujeong ramp, or the tank stops in the gap between split directions.
+- **Cause:** After being blocked it chose the same path again.
+- **Fix:** Blocked twice at one spot, go back the way it came and replan ([`030df2bdd`](https://github.com/gelb2/LocationQuest/commit/030df2bdd)); caught in a gap, step aside ([`87624b5db`](https://github.com/gelb2/LocationQuest/commit/87624b5db)).
+- **Check again:** `node --test game-map/src/battle-navigation.test.js`.
+
+### The tank falls off a bridge and Mapo bridge is disconnected
+
+- **Symptom:** The tank drops from Seongsan bridge and detours 10km. Hongdae to the Hangang park takes 10.6km.
+- **Cause:** The route took the midpoint between the two ends of a cross-section where main line and ramp split, so 55 of 602 bridge pieces, 4.6km, ran over empty space.
+- **Fix:** Take the midpoint only within a connected part of the deck ([`41a2bbf7e`](https://github.com/gelb2/LocationQuest/commit/41a2bbf7e), [deck line](../game-map/tools/deck-line.mjs)). Add approaches where deck data ends before the road network ([`7f3aa3196`](https://github.com/gelb2/LocationQuest/commit/7f3aa3196)).
+- **Before and after:** route over empty space 4,631m → 41m; Hongdae to the park 10.6km → 5.8km.
+- **Why it was found late:** the long route gate checked only arrival and time, so a 10km detour passed. Check route length too (the middle route detoured in 5 of 8 runs; 53,576m in 6,895s → 23,294m in 2,965s).
+- **Check again:** `node --test game-map/src/battle-deck-line.test.js`.
+
+### Low decks block the way under or over a bridge
+
+- **Symptom:** The tank cannot pass under large bridges, or World Cup bridge is buried in the embankment and the long route (129 to 135km) fails.
+- **Cause:** Source deck heights were below the adjoining ground (World Cup bridge 10.2m, north end ground 19.9m).
+- **Fix:** Raise 17 road bridges to 10m and, for rail and other bridges that cannot be raised, lower 31 arterial roads underneath ([`c292a8d9b`](https://github.com/gelb2/LocationQuest/commit/c292a8d9b)). Set the World Cup deck to 19.9m ([`48bd2e596`](https://github.com/gelb2/LocationQuest/commit/48bd2e596), [lifting](../game-map/tools/geography/lift-decks.mjs)).
+- **Before and after:** the long route went from failing to passing at 100,978m in 10,852s.
+- **Check again:** `node --test game-map/src/bridge-lift.test.js game-map/src/bridges.test.js`.
+
+### Walls, cliffs and broken approaches after raising bridges
+
+- **Symptom:** The tank drives through walls that only look solid, rail embankments block underpasses, side lanes become cliffs, approaches are cut.
+- **Cause:** Lowering and raising did not match the surrounding terrain: ballast faces above and below the tracks joined into walls, one vertex was lowered twice (32 → 31m), and approach length was a fixed 24.06m.
+- **Fix:** Remove the false walls and embankments and do not draw rail faces with a height difference over 4m ([`c292a8d9b`](https://github.com/gelb2/LocationQuest/commit/c292a8d9b)).
+- **Mistakes in the checking tools:** the drive check omitted the pavement height correction and judged a bridge end to be a cliff, and a test build used an old road network through a symbolic link.
+- **Check again:** `node verification/drive/run.mjs`, `node --test game-map/src/bridge-lift.test.js`.
+
+### A collapsed neighbor bridge also closes the riverside road
+
+- **Symptom:** Destroying one bridge sends the tank back more than 97m instead of along the riverside road.
+- **Cause:** The deck area of the collapsed bridge covered 12m of the road below.
+- **Fix:** Block only water or ground less than 2m below the deck ([`6ca452918`](https://github.com/gelb2/LocationQuest/commit/6ca452918), [`ac8612a2b`](https://github.com/gelb2/LocationQuest/commit/ac8612a2b)).
+- **Before and after:** reproduced by varying the random seed: going back over 97m in 4 of 8 runs → 0 of 10; drive time 220 to 250s → 139 to 152s.
+- **Check again:** `node --test game-map/src/battle-navigation.test.js`.
+
+### The autopilot is stopped by bridge pillars
+
+- **Symptom:** It stops at a pillar or replans.
+- **Cause:** Pillar collision and pushing applied to the autopilot too.
+- **Fix:** Pillars give way only when driven by hand; the autopilot steers around them within the roadway ([`1640e6906`](https://github.com/gelb2/LocationQuest/commit/1640e6906), [decks and pillars](../game-map/src/battle/decks.js)).
+- **Check again:** `node --test game-map/src/battle-pillar-ram.test.js`.
+
+### A tunnel mouth is blocked by raised ground
+
+- **Symptom:** A wall of earth stands before a tunnel, or the road catches on a side wall.
+- **Cause:** Mouth positions were measured on walls that fold back, and some end mouths were missing.
+- **Fix:** Exclude folded walls and add the missing mouths ([`7f038f30d`](https://github.com/gelb2/LocationQuest/commit/7f038f30d), [tunnel mouths](../game-map/src/mapped/tunnel-mouths.js)).
+- **Check again:** `node --test game-map/src/tunnel-records.test.js`.
+
+## Controls
+
+### Pressing W does not move the tank
+
+- **Symptom:** The tank stands still, or a direction key that is no longer pressed stays down and cancels it.
+- **Cause:** macOS sends no `keyup` for keys released while Cmd is held. A mouse press on a touch screen released held keys, and focus left on the music player kept W, A, S, D from the game.
+- **Fix:** Release all driving keys when Cmd is released and stop the player taking keys ([`62a001498`](https://github.com/gelb2/LocationQuest/commit/62a001498), [keyboard](../game-mode/src/input/keyboard.js)). `keyup` lost to menus was fixed in [`f5a8fbc8a`](https://github.com/gelb2/LocationQuest/commit/f5a8fbc8a).
+- **Wrong at first:** The first "reproduction" was the test script's Esc opening the pause menu. On fresh pages the tank moved 9.2m.
+- **Check again:** `node --test game-map/src/battle-drive-input.test.js`.
+
+### Auto fire is slower than holding space, and holding stacks salvos without reload
+
+- **Symptom:** The triple main gun fires over three times more slowly in auto mode, and holding space piles up salvos.
+- **Cause:** Auto and manual used different intervals, and salvos were queued without looking at reload.
+- **Fix:** Match auto to manual ([`d43dee679`](https://github.com/gelb2/LocationQuest/commit/d43dee679)) and accept no new salvo while one is queued or reloading ([`83040cefc`](https://github.com/gelb2/LocationQuest/commit/83040cefc)).
+- **Check again:** `node --test game-map/src/battle-shot-queue.test.js`.
+
+## Measurement mistakes
+
+Measurement errors that overturned conclusions.
+
+### Deciding a cause from one measurement
+
+- **Symptom:** Measuring the same build again gives another result.
+- **Cause:** Memory and frame times vary between runs. Memory read 2,232MB and 2,230MB, then 2,536MB; iPad frames drifted from 48ms to 75ms with heat.
+- **Fix:** Alternate old and new builds four times each, and reverse the order on devices that heat up. Judge differences near zero by frames drawn.
+- **Check again:** `node verification/check-descent.mjs <address> <folder> 10`.
+
+### Comparing two builds at different temperatures and resolution ratios
+
+- **Symptom:** On one device the old and new builds come out in the wrong order.
+- **Cause:** One was measured on a hot device, and the resolution ratio stored per address (`battle-ratio`) differed, so they drew different pixel counts.
+- **Fix:** Cool the device, alternate the two builds and set the same stored ratio.
+- **Check again:** record starting temperature, ratio and buffer size with each result and confirm they match.
+
+### Waiting for a Galaxy to cool never ends
+
+- **Symptom:** A measurement script waiting for cooling stays at 39.8°C.
+- **Cause:** The first SKIN line of `adb shell dumpsys thermalservice` is a stale value.
+- **Fix:** Read the second SKIN line as the current temperature.
+- **Check again:** run `adb shell dumpsys thermalservice | grep SKIN` twice with a gap and see which line changes.
+
+### The entry check fails after going landscape only
+
+- **Symptom:** After supporting landscape only, the control step of `verification/check-entry-modes.mjs` fails.
+- **Cause:** The check drove the battle on a portrait screen (390×844). The game rotates the picture on a portrait screen, so drag directions changed.
+- **Fix:** The check drives on an 844×390 landscape screen (e33f255af). The pass criteria are unchanged.
+- **Check again:** `node verification/check-entry-modes.mjs <address> <folder>`.
+
+### One test uses up the Mac's memory
+
+- **Symptom:** The Mac shows an out-of-memory dialog; one test process held 224GB (61GB of swap).
+- **Cause:** When `assert.equal(mesh, mesh)` fails, Node writes both objects out as text and consumes memory without end.
+- **Fix:** Ask only whether they are the same object with `assert.ok(a === b)` (9f1c66091).
+- **Check again:** run tests with a memory and time limit, as in `node --max-old-space-size=2048 --test <file>`.
+
+### Measuring while something else runs
+
+- **Symptom:** Descent time reads 2,267ms, against 50 to 67ms alone.
+- **Cause:** Screen capture overlapped. Values taken while the user was playing, and comparisons between two devices on different builds, were also discarded.
+- **Fix:** Run one measurement at a time; the cheat verification tool refuses to run while a browser is playing. Record the build number.
+- **Check again:** `npm run check:cheat`.
+
+### The memory check counts another browser
+
+- **Symptom:** The page under test reads 6,096MB.
+- **Cause:** Processes of another browser on the Mac were added. The tested page alone was 2,543MB with 58MB growth.
+- **Fix:** Judge only the processes of the page the check opened ([`eb5e81063`](https://github.com/gelb2/LocationQuest/commit/eb5e81063), [rule](../verification/cheat/route-memory.mjs)).
+- **Check again:** `node --test verification/cheat/route-memory.test.mjs`.
+
+### Blaming the game for a limit a blank page also misses
+
+- **Symptom:** The enemy appearance check exceeds a 95th percentile of 16.8ms.
+- **Cause:** On this test machine WebKit gives a blank page a 95th percentile of 18ms.
+- **Fix:** Measure a blank page alongside and record the floor. The limit was not changed.
+- **Check again:** `npm run check:spawn -- <address> <folder> webkit argos` and measure a blank page under the same conditions.
+
+### A leftover test tab closes the next map
+
+- **Symptom:** On an iPad, the "not enough memory, the map was closed" message appears on the first try.
+- **Cause:** Two web processes from earlier test tabs held 1,895MB and 1,574MB. A tab showing only the closed-map message also kept 3.2GB.
+- **Fix:** After killing the leftover processes the battle opened in about 12 seconds and stayed for over 10 minutes. Map screens open in a new process, and after two losses the screen has the map unloaded ([`9ffbedb86`](https://github.com/gelb2/LocationQuest/commit/9ffbedb86), [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627)).
+- **Check again:** before measuring on a device, quit Safari completely and confirm no web page process remains.
+
+### The measuring tool changes the value
+
+- **Symptom:** Memory remains after a fix, the tab dies, or new stalls appear.
+- **Cause:** The web inspector holds objects, taking a heap snapshot kills an iPad tab, instrumentation that walks arrays triggers GPU read-back, and an "18ms environment reflection" timed while shaders were compiling showed no difference 30 seconds later.
+- **Fix:** Detach the inspector and count with the kernel log (`/usr/bin/log`) and `footprint`. Time shaders after loading ends.
+- **Worth knowing:** `queryObjects` does not count `ArrayBuffer` or typed arrays. The number boxes in Chrome allocation samples (about 1GB in 60s) do not exist in Safari. A battle opened by address reads 400 to 600MB lower than first screen → deploy → battle.
+- **Check again:** `node verification/tile-alloc/measure.mjs`, `python3 verification/web-instruments/footprint.py`.
+
+### Screen comparisons fail for unrelated reasons
+
+- **Symptom:** Pixels differ with no change, or a muted test never opens the battle.
+- **Cause:** The camera moved between shots, resolution control stepped in, and the audio stand-in lacked `disconnect`, so battle preparation failed.
+- **Fix:** Shoot a scene with the clock frozen, wait for resolution control (6s) and record buffer size, and give stand-ins every real method.
+- **Check again:** shoot one build twice and confirm zero pixel difference first.
+
+## Deployment
+
+### A failed login read stops the deployment
+
+- **Symptom:** An upload of 16,147 map files stops on one failure. Production is unchanged.
+- **Cause:** Parallel Wrangler processes refreshed the token at once, giving "No API token found".
+- **Fix:** Retry a failed read once ([`e4a4f5966`](https://github.com/gelb2/LocationQuest/commit/e4a4f5966), [`dda754574`](https://github.com/gelb2/LocationQuest/commit/dda754574), [upload](../scripts/upload-map-store.mjs)).
+- **Check again:** `node --test verification/check-map-store-upload.test.mjs`.
+
+### One file returning 502 stops the whole deployment
+
+- **Symptom:** A long storage server error on one file forces a restart.
+- **Cause:** All four quick retries fell inside one outage. Sending all existence checks at once also draws 429.
+- **Fix:** Files whose four attempts were all server errors are uploaded again after everything else (6a3771665). Existence checks run 12 at a time (230edf978).
+- **Wrong at first:** Files with mixed 502 and 403 were deferred too; it was narrowed so permission errors fail at once.
+- **Check again:** `node --test verification/check-map-store-upload.test.mjs`.
+
+### Deployment cleanup deletes a test build's map data
+
+- **Symptom:** After a deployment, the descent check of a test build fails with 404.
+- **Cause:** Post-deployment cleanup removed the map data folder that a test build in another working copy pointed to.
+- **Fix:** Test builds link to a separate copy of the map data outside the cleanup.
+- **Check again:** open the test build and confirm no tile request returns 404.
+
+### Exit code 0 but nothing deployed
+
+- **Symptom:** The command succeeds but production shows the old build.
+- **Cause:** `wrangler` was not installed in the working copy, and the log said "DEPLOY STOPPED". A check log was once read as passing the same way.
+- **Fix:** Run `npm ci` before deploying and read passed/failed and the completion line in the log instead of the exit code.
+- **Check again:** compare the version at the production address with the deployed commit.
