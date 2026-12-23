@@ -64,7 +64,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 } }
 ```
 
-이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, BombWhistle, Drive_slow·_fast·_pivot(반복), LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다.
+이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, BombWhistle, Drive_slow·_fast·_pivot(반복), LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop, LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다. 무장고 부포의 여덟 소리(LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop)는 미디어룸이 난수 잡음·필터·음량 변화로 합성한 것이며(simpleMediaRoom `projects/locationquest-weapons-v2`) 외부 녹음이 없고 게임에 복사·편집·배포할 수 있다. `gain` 은 250Hz 위 50ms 최댓값을 기존 주포·기관총에 맞춰 정했다.
 
 ### 연사 무기와 전폭기
 
@@ -223,11 +223,11 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 - **모드 전환.** 오른쪽 위 단추로 탐색과 전투를 오간다. [화면 배치와 전환](../design/UI-CANON.md#화면-배치).
 - **늘 쓰는 것.** WASD·방향키 또는 왼쪽 조종 원판으로 주행한다. Space는 주포, Q는 미사일, R은 표적 전환 신호를 보낸다. 터치에서는 오른쪽 단추를 쓴다. 두 손가락으로 확대·축소한다.
 - **명령.** Tab을 누르거나 터치 화면의 명령 단추를 짚으면 메뉴가 열린다. 손을 뗀 뒤 방향키·WASD 또는 화면의 칸으로 고른다. Tab, Esc 또는 메뉴 밖을 눌러 닫는다. Esc와 화면의 `멈춤` 단추는 [전투를 멈춘다](../design/BATTLE-CANON.md#멈춤과-음량). Tab을 누른 채 방향을 두 번 입력해도 된다. 터치에서는 명령 단추를 짚은 채 한 방향으로 48px 넘게 민 뒤 다시 민다. 첫 방향은 목적지(↑), 조종(↓), 시점(←), 사격(→)이다. 조종에서 자동(↑), 직접(↓), 도시 복구(→)를 고른다. 도시 복구는 시험실과 같은 동작으로 건물, 다리, 거리 시설을 되돌린다. 메뉴가 닫혀 있을 때 Esc를 누르면 조종 메뉴가 열리고 선택하거나 닫을 때까지 전투를 멈춘다. 직접 조종은 선택을 저장한다. [명령 메뉴 정본](../design/BATTLE-CANON.md#명령-메뉴).
-- **무장고.** 작전 지도의 `무장고` 탭이나 멈춤 화면의 `무장고` 단추로 연다. 전차 화면을 끌어 돌리고 휠·두 손가락으로 확대하며, 자리를 고른 뒤 부포를 `장착`·`해제`하고 교전 규칙을 대지·대공·복합으로 고른다. Esc나 ×로 닫는다. [무장고 정본](../design/BATTLE-CANON.md#무장고) · [화면](../game-map/src/battle/armory.js) · [무기 목록](src/weapons/catalog.js)
+- **무장고.** 작전 지도의 `무장고` 탭이나 멈춤 화면의 `무장고` 단추로 연다. 전차 화면을 끌어 돌리고 휠·두 손가락으로 확대하며, 자리를 고른 뒤 부포를 `장착`·`해제`·`구매`하고 교전 규칙을 대지·대공·복합으로 고른다. Esc나 ×로 닫는다. [무장고 정본](../design/BATTLE-CANON.md#무장고) · [화면](../game-map/src/battle/armory.js) · [무기 목록](src/weapons/catalog.js)
 - **무장고 저장.** 격파·거점 스캔으로 잔해가 올라도 메모리만 바꾼다. `flush()` 하나가 멈춤 화면·무장고 열고 닫기, 루프 리셋, `visibilitychange`·`pagehide`, 바뀐 뒤 25초 때에 레코드 하나를 적는다. [저장 규칙](../design/BATTLE-CANON.md#무장고) · [상태](../game-map/src/battle/armory-state.js)
 - **키 안내.** 왼쪽 아래 Tab 안내는 명령을 처음 고르면, R 안내는 다른 적으로 표적을 처음 바꾸면 사라진다. 두 기록을 브라우저에 따로 저장한다. 조작 표시가 숨을 때도 남은 키 안내는 보인다. 휴대전화와 터치 조작 화면에서는 키 안내를 숨긴다.
-- **무기별 표적.** 사격에서 무기별(↓)을 고르면 일곱 줄이 열린다. Tab이나 손을 떼도 목록은 열린 채로 둔다. ↑↓(W·S)로 줄을 고르고 ←→(A·D)로 양용·지상·공중을 바꾼다. 줄을 누르면 다음 값으로 바뀐다. Tab, Esc, 목록 밖 누르기로 닫는다. 목록을 조작할 때도 탱크는 전투와 주행을 이어 간다.
-- **사격 값.** 전부(↑), 지상(→), 공중(←)은 일곱 무기에 같은 값을 저장한다. 무기별 목록에서 양용은 초록, 지상은 주황, 공중은 하늘색이다. 유탄발사기와 화염방사기도 사거리 안의 공중 표적을 고를 수 있다. 값이 섞이면 첫 명령 화면의 사격 옆에 무기별로 표시한다. 다음 전투는 브라우저에 저장한 각 무기의 값을 읽는다.
+- **무기별 표적.** 사격에서 무기별(↓)을 고르면 주포·미사일포드와 장착한 부포의 줄이 열린다. Tab이나 손을 떼도 목록은 열린 채로 둔다. ↑↓(W·S)로 줄을 고르고 ←→(A·D)로 양용·지상·공중을 바꾼다. 줄을 누르면 다음 값으로 바뀐다. Tab, Esc, 목록 밖 누르기로 닫는다. 목록을 조작할 때도 탱크는 전투와 주행을 이어 간다.
+- **사격 값.** 전부(↑), 지상(→), 공중(←)은 모든 무기에 같은 값을 저장한다. 무기별 목록에서 양용은 초록, 지상은 주황, 공중은 하늘색이다. 유탄발사기와 화염방사기도 사거리 안의 공중 표적을 고를 수 있다. 값이 섞이면 첫 명령 화면의 사격 옆에 무기별로 표시한다. 다음 전투는 브라우저에 저장한 각 무기의 값을 읽는다.
 - **저절로 되는 것.** 부포 장착·사격, 주포 자동조준, 적 반격·웨이브, 고도에 따른 조준, 안정기와 도심 건물이 켜져 있다. 자동 조종 중 3초 동안 입력이 없으면 조작 표시가 사라진다. 숨은 단추를 처음 짚으면 표시가 돌아온다. 조종 원판은 바로 듣는다.
 - **시험실.** L로 열고 닫는다. 개발 패널과 F·T·V·E·J·C·B·K 키는 시험실에서 쓴다. J로 전투기를 직접 부르려면 시험실을 연다. 위치 초기화는 패널 단추를 쓴다.
 

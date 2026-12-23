@@ -245,7 +245,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause {
 .command-cell[data-direction=right] svg { rotate: 90deg; }
 .command-cell[data-direction=down] svg { rotate: 180deg; }
 #battle-command.weapon-mode { background: none; }
-.weapon-mode :is(.command-title, .command-cell), .command-weapons[hidden] { display: none; }
+.weapon-mode :is(.command-title, .command-cell), .command-weapons[hidden], #battle-command .command-weapons button[hidden] { display: none; }
 .command-weapons {
   --weapons-bottom: calc(var(--battle-bottom) + 26px);
   --weapons-height: min(320px, calc(100% - var(--weapons-bottom) - 8px));

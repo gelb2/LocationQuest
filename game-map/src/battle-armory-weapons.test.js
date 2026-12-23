@@ -95,7 +95,8 @@ test('탄 종류마다 중력과 수명이 그대로다', async () => {
     api.spawnProjectile({ pos: new T.Vector3(), vel: new T.Vector3(1, 0, 0), kind });
   pool.dispose();
   assert.deepEqual(shot, EXPECTED_FLIGHT);
-  assert.deepEqual([api.POD_MAX_GAUGE, api.POD_RECHARGE_RATE, api.weaponTargetModes], [4, .36, { main: 'both', pod: 'both', kashtan: 'both', cram: 'both', hmg: 'both', agl: 'ground', flamer: 'ground' }]);
+  assert.deepEqual([api.POD_MAX_GAUGE, api.POD_RECHARGE_RATE, api.weaponTargetModes], [4, .36, { main: 'both', pod: 'both', kashtan: 'both', cram: 'both', hmg: 'both', agl: 'ground', flamer: 'ground',
+    losat: 'ground', mlrs: 'ground', autocannon30: 'both', mortar120: 'ground', flak20: 'both' }]);
 });
 
 test('직격 피해·살상반경·건물 피해가 그대로다', async () => {

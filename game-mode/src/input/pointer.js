@@ -1,9 +1,9 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
 import { camera, canvas, scene } from '../scene.js';
-import { hardpoints, slotHoverMat, slotIdleMat, slotUsedMat, weaponModules } from '../tank/modules.js';
+import { createWeaponModule, hardpoints, slotHoverMat, slotIdleMat, slotUsedMat, weaponModules } from '../tank/modules.js';
 import { boxOf } from '../landscape.js';
-import { DEFAULT_LOADOUT } from '../weapons/catalog.js';
+import { DEFAULT_LOADOUT, WEAPON_CATALOG } from '../weapons/catalog.js';
 
 
 // ============================================================
@@ -283,28 +283,8 @@ const release = e => {
 window.addEventListener('pointerup', release);
 window.addEventListener('pointercancel', release);
 
-/** 자리마다의 무기(`{ 자리: 무기 id | null }`)를 전차에 옮긴다. 자리가 없는 부포는 빼 두어 그리지 않고 쏘지 않는다. */
-export function applyLoadout(loadout) {
-  hardpoints.forEach(hp => { hp.occupiedBy = null; });
-  weaponModules.forEach(mod => {
-    const hp = hardpoints.find(point => loadout[point.id] === mod.userData.id && !point.occupiedBy);
-    mod.userData.stowed = !hp;
-    mod.visible = Boolean(hp);
-    mod.userData.slot = hp ?? null;
-    if (!hp) { mod.userData.target = null; return; }
-    mod.position.copy(hp.pos);
-    mod.rotation.set(0, 0, 0);
-    hp.occupiedBy = mod;
-  });
-  updateSlotVisuals();
-}
-export function mountAllSecondaryModules() {
-  applyLoadout(DEFAULT_LOADOUT);
-  modStatusEl.textContent = '부포 5종 전원 장착 완료 (화염방사기 포함 · 드래그로 슬롯 변경 가능)';
-}
-mountAllSecondaryModules();
 // 처음 장착한 부모에 계속 둔다. 슬롯을 옮길 때와 드래그할 때만 기준 좌표계를 환산한다.
-for (const mod of weaponModules) {
+function follow(mod) {
   mod.userData.slot.parent.add(mod);
   const parentInverse = new THREE.Matrix4(), update = mod.updateMatrix;
   mod.updateMatrix = function() {
@@ -315,7 +295,67 @@ for (const mod of weaponModules) {
     parentInverse.copy(this.parent.matrixWorld).invert();
     this.matrix.premultiply(desired.matrixWorld).premultiply(parentInverse);
   };
+  mod.userData.followed = true;
 }
+
+function place(mod, hp) {
+  mod.userData.stowed = false;
+  mod.visible = true;
+  mod.userData.slot = hp;
+  mod.position.copy(hp.pos);
+  mod.rotation.set(0, 0, 0);
+  hp.occupiedBy = mod;
+}
+
+/** 같은 부포를 한 문 더 만든다. 화력관제 선(armModule)과 도형 합치기(moduleMade)까지 마친 뒤 돌려준다. */
+function addModule(id, hp) {
+  const mod = createWeaponModule(id);
+  mod.userData.homePos = weaponModules.find(each => each.userData.id === id)?.userData.homePos ?? hp.pos;
+  late.armModule?.(mod);
+  place(mod, hp);
+  follow(mod);
+  weaponModules.push(mod);
+  late.moduleMade?.(mod);
+  return mod;
+}
+
+/**
+ * 자리마다의 무기(`{ 자리: 무기 id | null }`)를 전차에 옮긴다. 남는 부포는 빼 두어(stowed) 그리지 않고 쏘지 않으며, 같은 종류를 다시 끼울 때 그대로 쓴다.
+ * 모자란 문은 새로 만들므로 로딩과 멈춘 무장고 화면에서만 부른다.
+ */
+export function applyLoadout(loadout) {
+  hardpoints.forEach(hp => { hp.occupiedBy = null; });
+  const free = new Set(weaponModules), waiting = [];
+  // 이미 그 자리에 있는 문은 그대로 둔다.
+  for (const hp of hardpoints) {
+    const id = loadout[hp.id];
+    if (!id) continue;
+    const mod = weaponModules.find(each => free.has(each) && each.userData.id === id && each.userData.slot === hp);
+    if (mod) { free.delete(mod); place(mod, hp); } else waiting.push(hp);
+  }
+  for (const hp of waiting) {
+    const id = loadout[hp.id], mod = weaponModules.find(each => free.has(each) && each.userData.id === id);
+    if (mod) { free.delete(mod); place(mod, hp); if (!mod.userData.followed) follow(mod); else hp.parent.add(mod); }
+    // 이 판이 모르는 무기는 만들지 않는다.
+    else if (WEAPON_CATALOG[id]?.mountType === 'hardpoint') addModule(id, hp);
+  }
+  for (const mod of free) {
+    mod.userData.stowed = true;
+    mod.visible = false;
+    mod.userData.slot = null;
+    mod.userData.target = null;
+    if (mod.userData.fcsLine) mod.userData.fcsLine.visible = false;
+  }
+  updateSlotVisuals();
+}
+export function mountAllSecondaryModules() {
+  applyLoadout(DEFAULT_LOADOUT);
+  modStatusEl.textContent = '부포 5종 전원 장착 완료 (화염방사기 포함 · 드래그로 슬롯 변경 가능)';
+}
+mountAllSecondaryModules();
+for (const mod of weaponModules) if (!mod.userData.followed) follow(mod);
+// 무장 패드에 되돌리는 것은 처음 다섯 문이다. 더 만든 문은 넣어 둔 채로 둔다.
+const originals = new Set(weaponModules);
 
 document.getElementById('btn-mount-all').onclick = () => { mountAllSecondaryModules(); late.loadoutChanged?.(hardpoints); };
 document.getElementById('btn-slots').onclick = function () {
@@ -330,8 +370,9 @@ document.getElementById('btn-reset-mods').onclick = () => {
     mod.rotation.set(0, 0, 0);
     mod.userData.slot = null;
     mod.userData.target = null;
-    mod.userData.stowed = false;
-    mod.visible = true;
+    mod.userData.stowed = !originals.has(mod);
+    mod.visible = !mod.userData.stowed;
+    if (mod.userData.stowed && mod.userData.fcsLine) mod.userData.fcsLine.visible = false;
   });
   late.loadoutChanged?.(hardpoints);
   modStatusEl.textContent = '모든 부포 모듈을 무장 패드로 원위치했습니다';

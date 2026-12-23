@@ -217,6 +217,9 @@ class GameAudio extends HeavyTankAudio {
     const gain = weak ? clamp(intensity / .6, .5, 1.5) * SMALL_BLAST : 1;
     if (!this._file(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', { at, gain, bus: this.mainGun })) super.playImpactExplosion(intensity);
   }
+  /** 파일만 있는 소리(잔해로 여는 부포). */
+  playNamed(name, at) { this._file(name, { at }); }
+
   playAGLShot(at) { if (!this._file('AGLShot', { at })) super.playAGLShot(); }
   playFlameBurst(at) { if (!this._file('FlameBurst', { at })) super.playFlameBurst(); }
   playAutocannonShot(at) { if (!this._file('AutocannonShot', { at })) super.playAutocannonShot(); }
