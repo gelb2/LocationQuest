@@ -14,15 +14,6 @@ export function covered(feeds, left, top, right, bottom) {
   return false;
 }
 
-// 표적과 연결선은 실제 위치에 두고 글자를 지나가는 부분만 지운다.
-export function clearBehindHud(ctx, boxes, left, top, right, bottom) {
-  for (const box of boxes) {
-    const x = Math.max(left, box.left), y = Math.max(top, box.top);
-    const w = Math.min(right, box.right) - x, h = Math.min(bottom, box.bottom) - y;
-    if (w > 0 && h > 0) ctx.clearRect(x, y, w, h);
-  }
-}
-
 function placeArrow(out, subject, width, height, feeds) {
   const x = clamp(subject.x, 12, width - 12), y = clamp(subject.y, 12, height - 12);
   out.x = x; out.y = y;

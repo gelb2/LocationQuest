@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clearBehindHud, lockMark, lockScale } from './battle/lock-mark.js';
+import { traceArrow } from './battle/contacts.js';
+import { ink, wedge } from './battle/ink.js';
+import { lockMark, lockScale } from './battle/lock-mark.js';
 import { argosCopy } from './battle/copy/argos.js';
 import { checkBroadcast } from '../../verification/cheat/argos-journal.mjs';
 import { stencilWidth } from './battle/stencil.js';
@@ -37,16 +39,25 @@ test('왼쪽 기록 위에 걸린 이름은 옆에 놓고 방송이 길어지면
   assert.ok(mark.nameX > news.right || mark.y - 8 > news.bottom);
 });
 
-test('표적 테두리와 연결선은 로그·뉴스를 침범한 부분만 지운다', () => {
-  const boxes = [
-    { left: 24, top: 24, right: 464, bottom: 402 },
-    { left: 476, top: 24, right: 905, bottom: 127 },
-  ];
-  const cleared = [], ctx = { clearRect(...rect) { cleared.push(rect); } };
-  clearBehindHud(ctx, boxes, 330, 44, 589, 128);
-  assert.deepEqual(cleared, [[330, 44, 134, 84], [476, 44, 113, 83]]);
-  clearBehindHud(ctx, boxes, 500, 130, 680, 310);
-  assert.equal(cleared.length, 2);
+test('표적 테두리와 화살표를 화면 단위로 적고 로그·뉴스 자리는 셰이더가 비운다', () => {
+  const row = i => [...ink.data.subarray(i * 12, i * 12 + 12)].map(value => Math.round(value * 100) / 100);
+  ink.begin(1330, 780);
+  ink.clip([{ left: 24, top: 24, right: 464, bottom: 402 }, { left: 476, top: 24, right: 905, bottom: 127 }]);
+  const { uniforms } = ink.mesh.material;
+  assert.equal(uniforms.nBoxes.value, 2);
+  assert.deepEqual(uniforms.boxes.value.slice(0, 2).map(box => box.toArray()), [[24, 24, 464, 402], [476, 24, 905, 127]]);
+  ink.pen('#ffa633', 2, .6, 1.5);
+  ink.bend(10, 20, 10, 12, 18, 12);
+  assert.deepEqual(row(0).slice(0, 8), [0, 0, 1330, 780, 0, 0, 0, 3]);
+  assert.deepEqual(row(1), [15, 30, 15, 18, 27, 18, 1.5, 1, 1, .65, .2, .6]);
+  ink.pen('#33ff33', 2);
+  traceArrow(wedge, 100, 100, 0, 10);
+  assert.deepEqual(row(2), [100, 100, 90.9, 95.86, 90.9, 104.14, 1, 2, .2, 1, .2, 1]);
+  assert.equal(ink.count, 3);
+  for (let i = 0; i < 2000; i++) ink.bend(0, 0, 1, 1, 2, 2);
+  assert.equal(ink.count, 900);
+  ink.hide();
+  assert.equal(ink.count, 0);
 });
 
 test('휴대전화 방송 검사는 미완성 원문, 잘림, 조작부 겹침, 글 위에 그린 표적을 거부한다', () => {
@@ -64,7 +75,7 @@ test('휴대전화 방송 검사는 미완성 원문, 잘림, 조작부 겹침, 
   for (const name of ['log', 'records', 'map', 'cam', 'music', 'time', 'status']) {
     assert.throws(() => checkBroadcast({ ...view, [name]: rect(227, 296, 44, 44) }));
   }
-  assert.throws(() => checkBroadcast({ ...view, ink: ['battle-lock / log'] }));
+  assert.throws(() => checkBroadcast({ ...view, ink: ['battle-lock'] }));
   assert.throws(() => checkBroadcast({ ...view, music: rect(236, 198, 44, 44) }));
   assert.throws(() => checkBroadcast({ ...view, target: rect(280, 224, 52, 52) }));
 });
