@@ -69,7 +69,7 @@ body[data-battle] .map-markers { display:none }
 #boot a[data-entry] { position:relative }
 #boot a[data-entry]::after { content:''; position:absolute; bottom:0; inset-inline:0; height:1px; background:#fac84d; transform-origin:left; transform:scaleX(var(--ready,0)) }
 
-body[data-explore]:not([data-battle]) .stage > .music-player:not([hidden]) { top:auto; bottom:calc(max(10px,var(--safe-bottom)) + 104px) }
+body[data-explore]:not([data-battle]) .stage .music-player:not([hidden]) { top:auto; bottom:calc(max(10px,var(--safe-bottom)) + 104px) }
 @container (min-width:851px) and (min-height:500px) {
   body[data-explore]:has(#course-now:not([hidden])) .trail-panel { top:calc(max(12px,var(--safe-top)) + 90px) }
 }

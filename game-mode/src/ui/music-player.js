@@ -26,7 +26,9 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   const dock = document.createElement('aside'), key = document.createElement('button');
   const space = bounded ? document.createElement('div') : null;
   if (space) space.className = 'music-space';
-  const placeKey = bounded ? 'lq-battle-music-position' : PLACE;
+  // 지도는 탐색과 전투가 한 페이지다. 상자는 처음부터 두고 지금 화면에 따라 자리와 저장 위치를 고른다(액자를 옮기면 곡이 끊긴다).
+  const inBattle = () => Boolean(space) && document.body.hasAttribute('data-battle');
+  const placeKey = () => inBattle() ? 'lq-battle-music-position' : PLACE;
   key.type = 'button'; key.className = 'music-key'; key.textContent = '♪'; key.setAttribute('aria-label', '음악 플레이어');
   dock.className = 'music-player'; dock.setAttribute('aria-label', '음악 플레이어');
   dock.innerHTML = `
@@ -220,7 +222,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     keep.set(MODE, id); note.textContent = label; note.hidden = false;
     clearTimeout(flash); flash = setTimeout(() => { if (note.textContent === label) note.hidden = true; }, 1400);
   }
-  function unfold(on) { list.hidden = !on; title.setAttribute('aria-expanded', String(on)); if (!bounded && dock.style.top) placed(); }
+  function unfold(on) { list.hidden = !on; title.setAttribute('aria-expanded', String(on)); if (!inBattle() && dock.style.top) placed(); }
 
   addEventListener('message', ({ origin, source, data }) => {
     if (origin !== HOST || !frame || source !== frame.contentWindow || typeof data !== 'string') return;
@@ -302,7 +304,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   dock.addEventListener('pointerenter', prepare, { once: true });
 
   function place(to) {
-    if (space) {
+    if (inBattle()) {
       dock.style.setProperty('--music-x', to.x + '%');
       dock.style.setProperty('--music-y', to.y + '%');
     } else {
@@ -312,7 +314,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   function move(x, y) {
     const box = boxOf(dock);
     let to;
-    if (space) {
+    if (inBattle()) {
       const area = boxOf(space);
       const share = (offset, room) => room > 0 ? Math.max(0, Math.min(100, 100 * offset / room)) : 0;
       to = { x: share(x - area.left, area.width - box.width), y: share(y - area.top, area.height - box.height) };
@@ -321,13 +323,13 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     }
     place(to);
     if (drag) drag.to = to;
-    else keep.set(placeKey, JSON.stringify(to));
+    else keep.set(placeKey(), JSON.stringify(to));
   }
-  const home0 = () => {
+  const unplace = () => {
     Object.assign(dock.style, { position: '', left: '', top: '', right: '', bottom: '' });
     dock.style.removeProperty('--music-x'); dock.style.removeProperty('--music-y');
-    keep.set(placeKey, null);
   };
+  const home0 = () => { unplace(); keep.set(placeKey(), null); };
   const handle = at('.music-handle'); let drag;
   handle.addEventListener('pointerdown', event => { if (event.button) return; const box = boxOf(dock); drag = { x: event.clientX - box.x, y: event.clientY - box.y, id: event.pointerId }; handle.setPointerCapture(event.pointerId); event.preventDefault(); });
   handle.addEventListener('pointermove', event => { if (drag?.id === event.pointerId) move(event.clientX - drag.x, event.clientY - drag.y); });
@@ -336,7 +338,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     const to = drag.to;
     drag = undefined;
     if (type === 'pointercancel') placed();
-    else if (to) keep.set(placeKey, JSON.stringify(to));
+    else if (to) keep.set(placeKey(), JSON.stringify(to));
   });
   handle.addEventListener('keydown', event => {
     if (event.key === 'Home') { event.preventDefault(); return home0(); }
@@ -345,11 +347,11 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   });
   const placed = () => {
     try {
-      const p = JSON.parse(keep.get(placeKey));
+      const p = JSON.parse(keep.get(placeKey()));
       if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return;
       const box = boxOf(dock);
       const clamp = value => Math.max(0, Math.min(100, value));
-      place(space ? { x: clamp(p.x), y: clamp(p.y) } : musicPlace(p.x, p.y, box.width, box.height, screenWidth(), screenHeight()));
+      place(inBattle() ? { x: clamp(p.x), y: clamp(p.y) } : musicPlace(p.x, p.y, box.width, box.height, screenWidth(), screenHeight()));
     } catch { /* 저장값이 깨짐: 처음 자리 */ }
   };
 
@@ -368,5 +370,6 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (document.hidden) allowRetry();
     else start();
   }
-  return { dock, key, snapshot, syncPlayback: () => announce(true) };
+  if (space) new MutationObserver(() => { unplace(); if (!dock.hidden) placed(); }).observe(document.body, { attributes: true, attributeFilter: ['data-battle'] });
+  return { dock, key, snapshot, syncPlayback: () => announce(true), fold: () => open(false) };
 }

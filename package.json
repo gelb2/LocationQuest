@@ -38,6 +38,7 @@
     "check:cheat": "python3 verification/cheat/run.py",
     "check:web": "python3 verification/check-web.py",
     "check:spawn": "node verification/check-spawn.mjs",
+    "check:hud": "node verification/check-battle-layout.mjs",
     "check:seoul-stream": "node verification/check-seoul-stream.mjs",
     "check:worker-routes": "node verification/check-worker-routes.mjs",
     "evidence:inspect": "node scripts/process-evidence-jobs.mjs",
