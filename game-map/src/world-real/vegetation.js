@@ -511,7 +511,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       pools.forEach((pool, kind) => pool.forEach(mesh => {
         mesh.geometry.attributes.lodDither.needsUpdate = true;
         const count = counts[kind], capacity = mesh.instanceMatrix.count;
-        slots[kind] = battle ? Math.max(slots[kind], Math.min(capacity, Math.ceil(count / 8) * 8)) : count;
+        slots[kind] = battle && !touch ? Math.max(slots[kind], Math.min(capacity, Math.ceil(count / 8) * 8)) : count;
         mesh.count = slots[kind];
         for (let i = count; i < mesh.count; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
         mesh.visible = mesh.count > 0;
