@@ -8,10 +8,11 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { fireTurretMissilePod } from '../../../game-mode/src/weapons/guns.js';
+import { breachTally } from './breach.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 
 const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
-const fresh = () => ({ waves: 0, spawned: { heavy: 0, light: 0, air: 0, jet: 0 }, shots: {}, hits: {}, buildings: 0, decks: 0, kills: { heavy: 0, light: 0, air: 0, jet: 0 }, falls: {}, street: {}, noSpawn: 0, retired: 0, peakAlive: 0, longestIdle: 0, byCountry: { spawned: {}, kills: {} }, lost: 0, stuck: 0, tankStuck: 0, buried: 0, inWall: 0, driven: 0, tiles: 0, errors: [], notes: [] });
+const fresh = () => ({ waves: 0, spawned: { heavy: 0, light: 0, air: 0, jet: 0 }, shots: {}, hits: {}, buildings: 0, decks: 0, kills: { heavy: 0, light: 0, air: 0, jet: 0 }, falls: {}, street: {}, noSpawn: 0, retired: 0, peakAlive: 0, longestIdle: 0, byCountry: { spawned: {}, kills: {} }, lost: 0, stuck: 0, tankStuck: 0, buried: 0, inWall: 0, driven: 0, tiles: 0, errors: [], notes: [], breachUsed: breachTally(), breachKills: breachTally() });
 
 export function wireTally(world) {
   const s = field.stats = fresh(), add = (table, key) => { table[key] = (table[key] ?? 0) + 1; };
@@ -25,6 +26,7 @@ export function wireTally(world) {
   field.add = key => add(s.street, key);
   field.onShot = (kind, enemy) => { add(s.shots, kind); if (enemy) field.argos?.engagement(enemy.country); };
   field.onHit = (shot, { hitPlayer, directHitEnemy, directHitBuilding, hitGround }) => {
+    field.blame = shot.owner?.prey ? 'iffSpoof' : undefined;
     const on = hitPlayer ? '탱크' : directHitEnemy ? '적' : directHitBuilding ? (directHitBuilding.isDeck ? '다리' : '건물') : hitGround ? '땅' : '소멸';
     add(s.hits[shot.kind] ??= {}, on);
     if (hitPlayer) field.argos?.hit(shot.kind, shot.owner?.kind, shot.owner?.calibre, shot.owner?.country);
@@ -43,8 +45,10 @@ export function wireTally(world) {
     if (mode === shown) return;
     helm.textContent = shown = mode;
   };
+  field.onDamage = share => field.breach?.damage(share);
   field.onKill = (e, crushed) => {
     field.argos?.kill(e, crushed);
+    field.breach?.kill(e);
     add(s.kills, e.isJet ? 'jet' : e.kind);
     if (e.country) add(s.byCountry.kills, e.country);
   };
@@ -64,7 +68,7 @@ export function wireTally(world) {
       if (e.isJet) {
         // 함께 강하하는 전투기는 한 편대로 보고 첫 진입에만 알린다.
         const dive = e.jetPhase === 'dive';
-        if (dive && !e.dived && !diving && !striking) field.argos?.dive(e.country);
+        if (dive && !e.prey && !e.dived && !diving && !striking) field.argos?.dive(e.country);
         striking ||= dive;
         e.dived = dive;
         continue;

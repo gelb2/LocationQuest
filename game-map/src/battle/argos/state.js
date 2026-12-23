@@ -2,7 +2,7 @@ import rules from './rules.json' with { type: 'json' };
 import { epsg5186 } from '../../mapped/tile-index.js';
 import { argosCopy, argosLine } from '../copy/argos.js';
 import { fill, letterPace, placeName } from '../copy/index.js';
-import { isTickerId, landsKept, recentKept, remember, tickerPlan } from '../copy/ticker.js';
+import { isTickerId, landsKept, maskOf, recentKept, remember, tickerPlan } from '../copy/ticker.js';
 import { layPages, layTalk, talkRecord, talkTrack } from './talk.js';
 
 export const places = new Map(rules.places.map(node => [node.id, node]));
@@ -178,6 +178,13 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     hostileBatch.count++;
     const { countries, units } = argosCopy();
     if (hostileBatch.names.length < 4) hostileBatch.names.push(`${countries[country] ?? country} / ${units[name] ?? name}`);
+  }
+  /** 타격 발동 알림. 읽던 말풍선을 멈추고 끼어든다. */
+  function notice(line) { readAloft(aside([line], { urgent: true })); }
+  /** 타격에 딸린 무전. 급한 전투 무전과 같은 차례를 쓰고, 기다리던 앞 무전은 새것으로 바꾼다. */
+  function strikeRadio([channel, text], values, ...countries) {
+    for (let i = combatQueue.length - 1; i >= 0; i--) if (combatQueue[i].words) combatQueue.splice(i, 1);
+    combatQueue.unshift({ trigger: 'BREACH', override: true, said: 'BREACH', mask: maskOf(countries), words: { channel: fill(channel, values), text: fill(text, values) } });
   }
   /** 상황의 묶음에서 하나를 고른다. 이미 올랐거나 이번에 나왔으면 고르지 않는다. */
   function chooseRadio(situation) {
@@ -555,7 +562,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
   /** 방송 하나를 띄운다. 지금 언어에 그 문구가 없으면 띄우지 않는다. */
   function air(item) {
-    const words = item && ticker.words(item);
+    const words = item && (item.words ?? ticker.words(item));
     // 순서를 기다리는 동안 그 문구가 없는 언어로 바꿨으면 지나간다.
     if (!words) return false;
     if (item.trigger) {
@@ -623,7 +630,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
 
   return {
-    state, canFinish, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, killed, struck, fieldLog, hostileUnit,
+    state, canFinish, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, notice, strikeRadio, killed, struck, fieldLog, hostileUnit,
     prime: ticker.prime, persist,
     deploy(lines, fresh, metres) {
       here.clear();
