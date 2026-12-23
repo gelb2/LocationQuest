@@ -18,13 +18,13 @@ export const rods = {
   building: 640, // 착탄점의 피해. 36m까지 곧게 준다
   front: 110, // 충격파가 퍼지는 빠르기(m/s)
   fall: .45, // 기둥이 땅에 닿기까지
-  drop: 620, // 떨어지기 시작하는 높이
-  trail: .7, // 착탄 뒤 기둥이 사라지기까지
+  drop: 420, // 떨어지기 시작하는 높이
+  trail: .9, // 착탄 뒤 기둥이 사라지기까지
   fireball: 17, // 화구의 반지름
   flash: { from: .16, rise: .12, hold: .14, fall: .9, peak: .94, calm: .22, gap: 3 }, // calm 은 동작 줄이기를 켠 기기의 밝기 상한, gap 안에 또 쏘면 섬광을 내지 않는다
   cloud: { height: 34, cap: 13, roll: 7.5, stem: 4.2, base: 34, life: 11 },
   push: { debris: 26, lift: 9, wreck: 11, lasts: .9 },
-  tilt: { most: .2, ease: .7, from: .1, until: 6.5 }, // 카메라 자리는 그대로 두고 시선만 올리는 각(라디안)
+  tilt: { most: .26, ease: .7, until: 6.5 }, // 떨어질 때부터 카메라 자리는 그대로 두고 시선만 올리는 각(라디안)
 };
 const lumps = { cap: 52, stem: 16, base: 44 }, count = lumps.cap + lumps.stem + lumps.base;
 const slots = 2, most = { buildings: 160, pushes: 48 };
@@ -53,7 +53,7 @@ function lumpShape() {
     else if (kind === 1) look.set([1, turn, (part + r() * .6) / lumps.stem, r()], i * 4);
     // 바닥 먼지는 한 줄로 늘어서지 않게 안쪽부터 바깥까지 고루 섞는다.
     else look.set([2, r() * 6.283, .1 + .9 * Math.sqrt((part + r()) / lumps.base), r()], i * 4);
-    form.set([kind === 0 ? 11 + r() * 6 : kind === 1 ? 8 + r() * 3 : 7 + r() * 7, r(), r() * .3, .82 + r() * .3], i * 4);
+    form.set([kind === 0 ? 11 + r() * 6 : kind === 1 ? 8 + r() * 3 : 7 + r() * 7, r(), r() * .3, .93 + r() * .14], i * 4);
   }
   quad.setAttribute('look', new T.InstancedBufferAttribute(look, 4));
   quad.setAttribute('form', new T.InstancedBufferAttribute(form, 4));
@@ -97,8 +97,8 @@ void main() {
   ray = normalize((viewMatrix * vec4(sun, 0.)).xyz); ray = vec3(ray.xy * around, ray.z);
   // 화구가 식는 동안 구름의 속이 안에서 밝다.
   vec3 heart = (viewMatrix * vec4(normalize(vec3(0., kind < .5 ? high : 8., 0.) - p + vec3(0., .01, 0.)), 0.)).xyz; core = vec3(heart.xy * around, heart.z);
-  hot = kind < .5 ? exp(-max(0., t - .22) * (.85 + .5 * form.y)) : kind < 1.5 ? exp(-max(0., t - .16) * 1.15) : .32 * exp(-max(0., t - .05) * 1.5) * (1. - part);
-  tone = (kind < .5 ? vec3(.33, .3, .275) : kind < 1.5 ? vec3(.33, .285, .24) : vec3(.42, .365, .295)) * form.w;
+  hot = kind < .5 ? exp(-max(0., t - .22) * (.98 + .16 * form.y)) : kind < 1.5 ? exp(-max(0., t - .16) * 1.15) : .32 * exp(-max(0., t - .05) * 1.5) * (1. - part);
+  tone = (kind < .5 ? vec3(.5, .46, .42) : kind < 1.5 ? vec3(.44, .39, .335) : vec3(.42, .365, .295)) * form.w;
   // 카메라 바로 앞의 덩이는 성기게 해 화면을 막지 않는다.
   thin = smoothstep(5., 20., -eye.z);
   gl_Position = projectionMatrix * eye;
@@ -114,15 +114,16 @@ void main() {
   float a = smoothstep(.1 + worn * .75, .55 + worn * .75, texel.a) * thin * (1. - smoothstep(.75, 1., worn));
   vec3 face = vec3(texel.rg * 2. - 1., 0.); face.z = sqrt(max(.05, 1. - dot(face.xy, face.xy)));
   face = normalize(face);
-  float lit = smoothstep(-.55, .95, dot(face, ray)), inner = smoothstep(-.35, .9, dot(face, core));
-  vec3 color = tone * mix(vec3(.36, .37, .41), vec3(1.5, 1.41, 1.25), lit) * mix(.4, 1.1, texel.b) * day;
+  // 덩이의 면에 구름 전체의 둥근 면을 섞어 판과 판의 경계가 서지 않게 한다. 얇은 가장자리는 주름으로 보지 않는다.
+  float lit = smoothstep(-.6, .95, dot(normalize(face * .8 - core * .6), ray)), inner = smoothstep(-.35, .9, dot(face, core)), fold = mix(.8, texel.b, smoothstep(.35, .9, texel.a));
+  vec3 color = tone * mix(vec3(.36, .37, .41), vec3(1.5, 1.41, 1.25), lit) * mix(.5, 1.1, fold) * day * mix(.62, 1., day);
   // 주름 속이 늦게 식는다.
-  float heat = clamp(hot * (1.25 + .5 * inner) - (texel.b - .55) * (1. - hot) * .9, 0., 1.4) * step(.02, hot);
+  float heat = clamp(hot * (1.25 + .5 * inner) - (fold - .55) * (1. - hot) * .9, 0., 1.4) * step(.02, hot);
   vec3 glow = mix(vec3(0.), vec3(.55, .06, .01), smoothstep(.05, .22, heat));
   glow = mix(glow, vec3(2.1, .56, .07), smoothstep(.2, .5, heat));
   glow = mix(glow, vec3(3.2, 1.8, .55), smoothstep(.5, .85, heat));
   glow = mix(glow, vec3(4.2, 3.7, 2.9), smoothstep(.85, 1.2, heat));
-  color = mix(color, glow * mix(.55, 1.05, texel.b), smoothstep(.04, .3, heat)) + tone * vec3(1.5, .5, .12) * inner * hot * .6;
+  color = mix(color, glow * mix(.55, 1.05, fold), smoothstep(.04, .3, heat)) + tone * vec3(1.5, .5, .12) * inner * hot * .6;
   gl_FragColor = vec4(color, 1.);
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   if (a <= grain * .92 + .04) discard;
@@ -302,7 +303,7 @@ export function makeRods({ shared, noise }) {
   function aim(camera, dt) {
     let want = 0;
     const last = live.at(-1), t = last ? last.time - fall : -1;
-    if (last && !calm.matches && t > tilt.from && t < tilt.until) {
+    if (last && !calm.matches && t < tilt.until) {
       way.copy(last.spot.value).sub(camera.position);
       camera.getWorldDirection(ahead);
       const d = Math.hypot(way.x, way.z), flat = Math.hypot(ahead.x, ahead.z);
