@@ -291,7 +291,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
       frame(performance.now());
       return new Promise(resolve => { done = resolve; });
     },
-    close() { dialog.close(); close(); },
+    shut() { dialog.close(); close(); },
     dispose() {
       if (showing) { dialog.close(); close(); }
       scope.abort();

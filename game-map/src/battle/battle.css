@@ -229,10 +229,11 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause {
 :is(.command-sound, .command-language, .command-armory):focus-visible { outline: 2px solid #ffc084; outline-offset: 2px; }
 /* 무장고는 언어 칸 옆에 둔다. */
 .command-armory {
-  min-width: 64px; min-height: 40px; margin-top: calc(var(--command-y) + 54px); margin-left: 52px; padding: 0 10px; border: 1px solid #ffffff45; border-radius: 0;
+  min-width: 64px; min-height: 40px; margin-top: calc(var(--command-y) + 54px); margin-left: 4px; padding: 0 10px; border: 1px solid #ffffff45; border-radius: 0;
   background: #080c0be0; color: #ffc084; font: inherit; pointer-events: auto; touch-action: manipulation; cursor: pointer;
 }
-#battle-command[data-paused] .command-language { margin-left: -44px; }
+#battle-command[data-paused] .command-language { margin-left: -4px; transform: translate(-100%, -50%); }
+#battle-command[data-paused] .command-armory { transform: translateY(-50%); }
 .command-cell svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
 .command-cell small { opacity: .82; font-weight: 500; }
 .command-cell small:empty { display: none; }

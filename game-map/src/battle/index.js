@@ -438,6 +438,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       idle.start();
     },
     dispose() {
+      bay.shut();
       trace?.pause();
       clock.reset();
       for (const object of battleOnly) object.visible = false;
