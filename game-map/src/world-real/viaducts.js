@@ -146,6 +146,7 @@ function pier(concrete, [px, pz, top, turn, wide], ground, waterY, wet) {
     const face = [shape[0], shape[index], shape[index + 1]];
     concrete.triangle(...face.map(([a, b]) => at(a, v, y + b)), face.map(([a, b]) => [a / 5, b / 5]));
   }
+  return { at: feet.map(u => [x + across[0] * u, z + across[1] * u]), r: half, top: y };
 }
 
 /** Everything that stands of a tile's viaducts and bridges, in one mesh a material. */
@@ -167,11 +168,14 @@ export function* viaductSteps(group, data, ground, mats) {
     if (strip.foot) handrails(metal, rows, s);
     else lanePaint({ white, yellow }, strip, rows, s);
   }
-  ownership.id = undefined;
+  const piers = [];
   for (const [index, row] of made.piers.entries()) {
     if (index % 24 === 23) yield;
-    pier(concrete, row, ground, data.elevation.waterY, wet);
+    ownership.id = 'pier/' + index;
+    piers.push({ ...pier(concrete, row, ground, data.elevation.waterY, wet), id: ownership.id });
   }
+  ownership.id = undefined;
+  if (piers.length) group.userData.piers = piers;
   yield;
   const add = (batch, material, name, options) => { const mesh = addBatch(group, batch, material, options); if (mesh) mesh.name = name; };
   add(asphalt, mats.deck, 'Viaduct decks', { cast: true });
