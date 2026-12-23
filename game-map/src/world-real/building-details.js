@@ -57,22 +57,30 @@ function roofFrame(item, longest) {
   return { turn, c, s, at, open, angle: Math.atan2(c, -s) };
 }
 
-/** 저층 주택이 아닌 건물의 승강기탑·계단실·물탱크·실외기. `add(kind, x, z, angle, sx)` 로 알린다. */
+/** 저층 주택이 아닌 건물의 승강기탑·계단실·물탱크·실외기·흡출기. `add(kind, x, z, angle, sx)` 로 알린다. */
 export function flatFixtures(item, longest, seed, tiled, add) {
   if (!longest) return;
-  const { at, open, angle } = roofFrame(item, longest), put = (kind, u, v, sx = 1) => add(kind, ...at(u, v), angle, sx);
+  const { at, open, angle } = roofFrame(item, longest);
+  let placed = 0;
+  const put = (kind, u, v, sx = 1) => { placed++; add(kind, ...at(u, v), angle, sx); };
+  const fits = (u, v, w, d) => [-w, 0, w].every(i => [-d, 0, d].every(j => containsPoint(item, at(u + i, v + j))));
   // Lift housings stand above the roofs of apartment towers.
   if (isTower(item) && containsPoint(item, item.point)) put('tower', 0, 0);
-  if (!furnished(item, longest, tiled)) return;
-  const wide = stairWidth(item, seed);
-  if (wide) put('stair', 0, 0, wide / 3);
-  if (seed % 3 && open(4.2, 0)) put('cistern', 4.2, 0);
-  // Condensers stand in a row behind the parapet, one for every few shops or floors.
-  const units = Math.min(6, 1 + (seed >>> 4) % 3 + Math.floor((item.shops?.length ?? 0) / 4));
-  for (let unit = 0; unit < units; unit++) {
-    const spot = [-4.2 - unit % 2 * 1.15, (unit >> 1) * 1.5 - 1.2];
-    if (open(...spot)) put('unit', ...spot);
-  }
+  if (tiled) return;
+  if (furnished(item, longest, tiled)) {
+    const wide = stairWidth(item, seed);
+    if (wide) put('stair', 0, 0, wide / 3);
+    if (seed % 3 && open(4.2, 0)) put('cistern', 4.2, 0);
+    // Condensers stand in a row behind the parapet, one for every few shops or floors.
+    const units = Math.min(6, 1 + (seed >>> 4) % 3 + Math.floor((item.shops?.length ?? 0) / 4));
+    for (let unit = 0; unit < units; unit++) {
+      const spot = [-4.2 - unit % 2 * 1.15, (unit >> 1) * 1.5 - 1.2];
+      if (open(...spot)) put('unit', ...spot);
+    }
+  } else if (!isTower(item) && item.heightM > 40 && fits(0, 0, 3.6, 2.7)) put('tower', 0, 0);
+  // 좁거나 굽은 지붕에도 실외기 한 대는 놓는다.
+  if (!placed && fits(0, 0, .55, .3)) put('unit', 0, 0);
+  for (let i = 0; i < (seed >>> 6) % 3; i++) if (fits(i * .9 - 1.2, -2.3, .25, .25)) put('fan', i * .9 - 1.2, -2.3);
 }
 
 const furnished = (item, longest, tiled) => !tiled && longest.length >= 8 && item.heightM <= 40 && containsPoint(item, item.point);

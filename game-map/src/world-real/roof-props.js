@@ -22,7 +22,9 @@ export const roofShapes = {
   stair: { boxes: [[3, 2.25, 2.4, 0, 1.125, 0, '#c0b3a3'], [3.32, .18, 2.7, 0, 2.34, 0, '#dad7cf'], [.94, 2, .08, .45, 1, 1.2, '#626768']] },
   // 저층 주택이 아닌 평지붕의 실외기. 난간 뒤 받침 위에 선다.
   unit: { boxes: [[.92, .86, .38, 0, .55, 0, '#c4c7c4']] },
-  // 아파트 탑의 승강기탑.
+  // 무동력 흡출기. 목 지름 0.3m, 전체 폭 0.435m, 전체 높이 0.433m(SGEco Whirlwind 300mm, https://www.eco.ph/ventilators/whirlwind-roof-ventilator).
+  fan: { boxes: [], drums: [[.15, .2, .1, '#8f969a'], [.2175, .233, .3165, '#b8bec1']] },
+  // 아파트 탑과 40m를 넘는 건물의 승강기탑.
   tower: { boxes: [[6.4, 4.5, 4.6, 0, 2.15, 0, '#b9aa95'], [7.2, .35, 5.4, 0, 4.575, 0, '#aaa69b']] },
 };
 const shaped = ({ boxes, drums = [] }) => () => mergeGeometries([...boxes.map(values => block(...values)), ...drums.map(values => drum(...values))]);
@@ -38,12 +40,13 @@ const models = {
   ]),
   stair: shaped(roofShapes.stair),
   unit: shaped(roofShapes.unit),
+  fan: shaped(roofShapes.fan),
   tower: shaped(roofShapes.tower),
 };
 
-/** 처음에 잡는 자리. 2026-12-23에 서울 762조각의 건물 711,898채를 놓아 315m 원 안의 가장 많은 수를 5m 간격으로 세었다:
- * 난간 5,911, 실외기 1,689, 탑 평지붕 실외기 1,195, 계단실 989, 물탱크 509, 승강기탑 103. 게시 설정으로 평지붕이 늘 몫 1할을 더했다. */
-export const roofCapacity = { condenser: 1864, cistern: 560, parapet: 6504, stair: 1088, unit: 1320, tower: 120 };
+/** 처음에 잡는 자리. 2026-12-23에 서울 762조각의 건물을 놓아 315m 원 안의 가장 많은 수를 5m 간격으로 세었다:
+ * 난간 5,911, 저층 주택 실외기 1,689, 평지붕 실외기 1,421, 흡출기 1,331, 계단실 989, 물탱크 509, 승강기탑 104. 게시 설정으로 평지붕이 늘 몫 1할을 더했다. */
+export const roofCapacity = { condenser: 1864, cistern: 560, parapet: 6504, stair: 1088, unit: 1568, fan: 1464, tower: 120 };
 
 export function makeRoofProps(capacity = roofCapacity) {
   // Leave room for the five metres the camera may travel between batch updates.
@@ -83,4 +86,5 @@ export function homeFixtures(item, longest, seed, add) {
   const tank = (seed >>> 4) % 3 === 0 && put('cistern', stair ? 3 : 0, 0, 1.1, 1.1);
   if (!stair && !tank) put('condenser', 0, 0, .7, .5);
   for (let i = 0; i < Math.min(item.floors, 3); i++) put('condenser', -2.6, (i - 1) * .97, .7, .45);
+  for (let i = 0; i < (seed >>> 6) % 3; i++) put('fan', i * .9, 2.3, .25, .25);
 }

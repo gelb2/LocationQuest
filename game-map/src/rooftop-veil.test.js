@@ -81,7 +81,7 @@ test('평지붕 건물의 승강기탑·계단실·물탱크·실외기는 인�
   for (const item of [block, towerBlock]) {
     const merged = built(item), split = built(item, true), own = rooftopLists(item);
     const instances = count(split.lists), used = Object.entries(split.lists).filter(([, list]) => list.length).map(([kind]) => kind);
-    assert.ok(instances >= 2 && used.every(kind => ['stair', 'cistern', 'unit', 'tower'].includes(kind)));
+    assert.ok(instances >= 2 && used.every(kind => ['stair', 'cistern', 'unit', 'tower', 'fan'].includes(kind)));
     assert.equal(used.includes('tower'), item === towerBlock);
     for (const [kind, list] of Object.entries(own)) assert.deepEqual([...list], [...new Float32Array(split.lists[kind])]);
     // 꼭짓점 하나가 20B, 인스턴스 하나가 목록 28B 와 자리 78B 다.
@@ -113,4 +113,12 @@ test('가림 번호는 색 번호 위에 얹혀 인스턴스로 가고, 처음 �
     props.update(camera, new Vector3());
     assert.equal(total(props), 0);
   } finally { props.dispose(); }
+});
+
+test('좁거나 높은 평지붕도 비지 않고, 흡출기는 한 동에 두 개까지다', () => {
+  const narrow = { ...block, floors: 2, heightM: 7, point: [3, 2], ring: [[0, 0], [6, 0], [6, 4], [0, 4], [0, 0]] };
+  const tall = { ...block, floors: 20, heightM: 64 };
+  assert.ok(rooftopLists(narrow).unit.length);
+  assert.ok(rooftopLists(tall).tower.length);
+  for (let i = 0; i < 40; i++) assert.ok(rooftopLists({ ...block, id: 'gis_buildings/4100000' + i }).fan.length / 7 <= 2);
 });
