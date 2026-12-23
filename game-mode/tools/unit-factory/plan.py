@@ -248,6 +248,9 @@ def run(unit, output, before_path=None):
         passed = bool(rows) and not errors and all(scores.get(v, 0) >= .97 for v in target) and len(observed) >= (1 if survey else 3)
         check = '판정'
         front_review = {}
+        if spec['kind'] == 'heli' and not survey:
+            passed = (len(canopy_rows) == 3 and all(r['error'] <= .01 for r in canopy_rows)
+                      and all(1 - scores[v] <= .10 for v in VIEWS))
         if spec['kind'] == 'jet':
             passed = (not plan.get('provisionalReference') and len(canopy_rows) == 6
                       and all(r['error'] <= .01 for r in canopy_rows))

@@ -91,21 +91,18 @@
       "sha256": "3d277c22d316c33af6a078083b6b63af3fc9bb10cb0d864167bde0c69c20004e"
     }
   ],
-  "sideSurvey": {
-    "photo": {
-      "title": "File:KAI LAH side view at Dubai Airshow 2023.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File%3AKAI_LAH_side_view_at_Dubai_Airshow_2023.jpg",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "author": "Mztourist",
-      "sha256": "65a77f753d987a94da1d251a4e44c7c70c99ec4911c477cfa45e12e384cfee14"
-    },
-    "notes": "도면에서 착륙면과 축척을 잡고 회전하는 로터를 외곽에서 뺐다.",
-    "drawing": {
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side",
+        "front"
+      ],
       "page": "https://www.koreaaero.com/VIRTUAL_EX/PDF/RotaryWing/10_Rotary_Wing_Armed_Version_LAH.pdf#page=3",
       "author": "한국항공우주산업",
-      "licence": "제작사 공개 자료. 별도 재배포 조건 표기 없음.",
-      "sha256": "b33525e4fc7c72acadab07b61844d141326527178d41bf47626934628ca6877a"
+      "licence": "제작사 공개 자료. 별도 재배포 조건 표기 없음. 좌표를 측정하고 원본 그림은 싣지 않았다.",
+      "sha256": "b33525e4fc7c72acadab07b61844d141326527178d41bf47626934628ca6877a",
+      "notes": "회전하는 로터를 외곽에서 뺐다. 위·옆은 전장, 앞은 전폭으로 맞췄다."
     }
-  }
+  ]
 }
