@@ -241,6 +241,8 @@ export function wireRuins(renderer, world) {
       work.rewind(mark);
     });
     b.tears = [];
+    // 넓은 바닥판은 칸을 넓혀 한 장이 400칸쯤을 넘지 않게 한다.
+    const grid = Math.max(b.isTall ? 3 : 6, Math.sqrt(b.w * b.d / 400));
     for (let t = 0; t + 1 < levels.length; t++) for (const half of halves) {
       const side = half ? (u, v) => u * half[0] + v * half[2] >= 0 : undefined;
       const [low, high] = [levels[t], levels[t + 1]], foot = low === -Infinity ? 0 : low, grp = b.frame.levels[b.tiers.length];
@@ -264,7 +266,7 @@ export function wireRuins(renderer, world) {
       }
       if (high < Infinity) {
         // 층이 갈라지면 보이는 슬래브 윗면.
-        tear(grp, work => brokenFloor(slab(work, local, (u, v) => high - .04 - .55 * Math.abs(Math.sin(u * 1.7 + v * .6) * Math.sin(v * 1.3 - u * .4 + b.yaw)), b.isTall ? 3 : 6, half), random, work), foot, high);
+        tear(grp, work => brokenFloor(slab(work, local, (u, v) => high - .04 - .55 * Math.abs(Math.sin(u * 1.7 + v * .6) * Math.sin(v * 1.3 - u * .4 + b.yaw)), grid, half), random, work), foot, high);
         tear(grp, work => tornEdge(local, high, 1, b.hue, random, floor, side, undefined, work), foot, high);
       }
       if (low > -Infinity) {
@@ -475,6 +477,16 @@ export function wireRuins(renderer, world) {
   wireCrumble();
   const waiting = new Set(), swapped = new Set();
   let cutAt = -1;
+  /** 깨진 단면을 하나 만들 건물. 무너지는 건물이 먼저이고, 서 있으면 체력이 절반 아래일 때만 만든다. 단면은 벽보다 버텍스가 많아 떼어 낼 때마다 만들면 벽이 쓸 칸이 남지 않는다. */
+  function nextTear() {
+    let soon;
+    for (const b of field.separate) {
+      if (!b.tears?.length) continue;
+      if (b.state !== 'intact') return b;
+      if (b.hp < b.maxHp * .5) soon ??= b;
+    }
+    return soon;
+  }
   const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본은 건물 18채라 제한이 없다.
   function drop(b) {
     if (b.tiers.length) field.wallCracks.leave(b);
@@ -536,7 +548,7 @@ export function wireRuins(renderer, world) {
     /** 한꺼번에 여러 채가 맞으면 한 프레임에 한 채씩 떼어 낸다. 무너지는 건물은 그 자리에서 떼어 낸다. */
     updateRuins(dt) {
       field.updateCrumble(dt);
-      for (const b of field.separate) if (b.tears?.length && cutAt !== field.clock) { b.tears.shift()(); break; }
+      if (cutAt !== field.clock) nextTear()?.tears.shift()();
       advanceFelled();
       warm();
       if (cutAt === field.clock) return;

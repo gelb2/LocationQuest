@@ -281,8 +281,9 @@ function blank(kind, room) {
   geometry.setDrawRange(0, 0);
   return geometry;
 }
-/** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. */
-export const stock = [['wall', 900, 64], ['painted', 4200, 52], ['painted', 300, 48], ['plain', 600, 40], ['plain', 3000, 24], ['plain', 9000, 8]];
+/** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. 큰 벽과 단면은 4,200개씩 이어 담는다.
+ * 개수는 을지로·홍대·신림에서 1분씩 싸우며 동시에 살아 있던 조각의 수와 크기로 정했다(2026-12-23). */
+export const stock = [['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88], ['plain', 600, 40], ['plain', 4200, 16], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 20]];
 // 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
 const slots = new WeakMap();
 let fixed;
@@ -346,8 +347,7 @@ function makeCutSlot(bin) {
 }
 function fixedStock() {
   const bins = [];
-  for (const [kind, room, count] of [...stock, ['wall', 4200, 20], ['wall', 24000, 2],
-    ['plain', 30000, 4], ['painted', 24000, 4], ['detail', 1200, 12], ['detail', 18000, 4]]) {
+  for (const [kind, room, count] of stock) {
     const bin = { kind, room };
     bin.pool = new ReusePool(count, () => makeCutSlot(bin), unlink);
     bins.push(bin);
@@ -390,8 +390,8 @@ export function restCuts(shadows) {
 }
 export const cutEvictions = () => ({ ...Object.fromEntries(evictionNames.map((name, i) => [name, evicted[i]])), spilled, clipShort });
 function rank(slot) {
-  // 무너지기 전의 건물에 붙은 조각이 빠지면 벽에 구멍이 난다.
-  if (slot.owner?.house?.state === 'intact') return 5;
+  // 무너지기 전의 건물에 붙은 벽이 빠지면 구멍이 난다. 숨겨 둔 깨진 단면은 먼저 내준다.
+  if (slot.owner?.house?.state === 'intact') return slot.mesh.userData.torn && !slot.mesh.visible ? 0 : 5;
   const { mesh, carrier } = slot;
   for (let at = carrier; at; at = at.parent) if (!at.visible) return 0;
   if (inSight) {

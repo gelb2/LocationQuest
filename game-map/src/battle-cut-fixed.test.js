@@ -42,7 +42,7 @@ test('건물과 교량의 절단 조각은 재사용 중에도 층의 위치와 
   let close;
   mountPieces(root, { defer: cleanup => { close = cleanup; } }, material);
   const initial = root.children.length;
-  const data = triangle(9003);
+  const data = triangle(3603);
   const mesh = piece(data, material, [1, 2, 3]);
   bindPiece(mesh, tier);
   tier.position.set(5, 3, 7);
@@ -53,7 +53,7 @@ test('건물과 교량의 절단 조각은 재사용 중에도 층의 위치와 
   root.updateMatrixWorld();
   assert.equal(mesh.parent.visible, false);
   assert.deepEqual(mesh.geometry.boundingBox.min.toArray(), [-1, -2, -3]);
-  assert.equal(mesh.geometry.drawRange.count, 9003);
+  assert.equal(mesh.geometry.drawRange.count, 3603);
   assert.equal(mesh.geometry.attributes.normal.array[1], 127);
   giveBack(tier);
   assert.equal(tier.userData.cuts.length, 0);
