@@ -141,6 +141,14 @@ for (const batching of [true, false]) test('차체가 가득 차면 첫 칸부�
   assert.equal(batches.has(reclaimed), false);
 });
 
+/** 남쪽 60m 위에서 (x, z)를 보는 전투 카메라 */
+function eyeAt(x, z) {
+  const camera = new T.PerspectiveCamera(44, 2, .5, 9500);
+  camera.position.set(x, 30, z + 60);
+  camera.lookAt(x, 0, z);
+  camera.updateMatrixWorld();
+  return camera;
+}
 function standing(group, name, geometry, x, size = 1, emissive = 0) {
   const mesh = new T.InstancedMesh(geometry, new T.MeshStandardMaterial({ name, emissive }), size);
   mesh.name = name;
@@ -186,6 +194,7 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   field.knock(0, 0, 11, true);
   field.updateStreets(.3);
   batches.sync();
+  field.showTrees(eyeAt(0, 0));
   assert.ok(rows.every(row => row.felled));
   const counts = field.streetPoolCounts();
   assert.equal(counts.trees.active, 480);
@@ -217,6 +226,54 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   close();
   assert.equal(kitRelease, 0);
   tile.planting.dispose();
+});
+
+test('쓰러진 나무는 화면에 드는 것만 그리고, 멈춘 뒤에는 그림자를 한 번만 맡긴다', t => {
+  const { ready, close } = prepare(t, false);
+  const group = new T.Group();
+  const kit = {
+    models: skeletons.map(() => ({ wood: new T.BoxGeometry(), leaves: new T.BoxGeometry() })),
+    barks: skeletons.map(() => new T.MeshStandardMaterial()), leaves: skeletons.map(() => new T.MeshStandardMaterial()),
+  };
+  // 한 종류로 앞쪽에 셋, 400m 옆에 둘.
+  const rows = [[0, 0], [2, 0], [4, 0], [400, 0], [402, 0]].map(([x, z]) => ({ variant: 0, x, y: 0, z, height: 8, spread: 3, turn: 0, tint: '#ffffff' }));
+  const details = { take: () => [] }, tile = { id: 'a', offset: [0, 0], group, details };
+  tile.planting = makeTrees(group, { shadowMap: {} }, rows, kit);
+  hooks.planted(tile);
+  field.tiles.set(tile.id, tile);
+  const rested = [], calls = { owe: 0 };
+  field.shadeTrees({ rest: mesh => rested.push(mesh), owe: () => calls.owe++ });
+  field.knock(0, 0, 10); field.knock(400, 0, 10);
+  field.updateStreets(.05);
+  const [view, swinging, settled] = ready.filter(m => m.geometry === kit.models[0].wood);
+  assert.deepEqual([swinging.count, settled.count, rested.length], [5, 0, 0]);
+  field.showTrees(eyeAt(0, 0));
+  assert.equal(view.count, 3);
+  assert.equal(view.castShadow, false);
+  field.showTrees(eyeAt(400, 0));
+  assert.equal(view.count, 2);
+  for (let i = 0; i < 200; i++) field.updateStreets(1 / 30);
+  assert.deepEqual([swinging.visible, settled.count], [false, 5]);
+  assert.ok(rested.length >= 2 && rested.every(mesh => mesh.layers.mask === settled.layers.mask));
+  // 멈춘 뒤에는 그림자도, 같은 자리에서 본 그림도 다시 올리지 않는다.
+  const before = rested.length; field.showTrees(eyeAt(0, 0));
+  const version = view.instanceMatrix.version;
+  for (let i = 0; i < 20; i++) { field.updateStreets(1 / 30); field.showTrees(eyeAt(0, 0)); }
+  assert.equal(rested.length, before);
+  assert.equal(view.instanceMatrix.version, version);
+  // 같은 종류가 96그루를 넘으면 오래된 나무가 빠지므로 지도 그림자를 새로 그린다.
+  const owed = calls.owe;
+  const more = Array.from({ length: 96 }, (_, i) => ({ variant: 0, x: i / 20, y: 0, z: 200, height: 8, spread: 3, turn: 0, tint: '#ffffff' }));
+  const second = { id: 'b', offset: [0, 0], group: new T.Group(), details };
+  second.planting = makeTrees(second.group, { shadowMap: {} }, more, kit);
+  field.tiles.set(second.id, second);
+  field.knock(0, 200, 20); field.updateStreets(.05);
+  assert.ok(calls.owe > owed);
+  assert.deepEqual([settled.count, swinging.count], [0, 96]);
+  field.restoreStreets(); field.showTrees(eyeAt(0, 0));
+  assert.ok([view, swinging, settled].every(m => !m.visible));
+  close();
+  tile.planting.dispose(); second.planting.dispose();
 });
 
 test('고정 등록된 비활성 적은 접촉 그림자와 보행자 회피에서 빠진다', t => {
