@@ -29,6 +29,7 @@ export const names = {
 };
 export const argos = {
   who: { user: 'NUTZER', sys: 'SYSTEM' },
+  signal: 'Frühere Gespräche des Nutzers werden erneut empfangen',
   places: {
     euljiro_3ga: [
       '[SEKTOR: EULJIRO 3-GA // SCAN DES URSPRUNGSKNOTENS]',

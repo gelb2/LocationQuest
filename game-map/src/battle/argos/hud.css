@@ -181,10 +181,21 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records::a
   color: var(--ink); text-shadow: none;
 }
 #argos-talk[hidden] { display: none; }
-#battle-hud:has(#argos-archive:not([hidden])) #argos-talk { visibility: hidden; }
+#battle-hud:has(#argos-archive:not([hidden])) :is(#argos-talk, #argos-signal) { visibility: hidden; }
 #argos-talk[data-who=sys] { --paper: #dcf8ec; --name: #167a5f; }
 #argos-talk[data-who=other] { --paper: #ece4fb; --name: #6a4bb0; }
 #argos-talk[data-who=self] { --paper: #ffe3ee; }
+#argos-talk[data-who=log] { --paper: #e6eefb; }
+#argos-talk[data-who=log] p { font-size: .84em; white-space: pre-line; }
+/* 말풍선 앞에 전차 위에서 한 칸씩 찼다가 줄어드는 전파 칸. */
+#argos-signal {
+  position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform; box-sizing: border-box;
+  width: 66px; height: 58px; padding: 7px 9px; background: #e6eefb; border: 2.5px solid #3a2a4d; border-radius: 18px 20px 19px 17px; box-shadow: 0 4px 0 #0004;
+}
+#argos-signal[hidden] { display: none; }
+#argos-signal svg { display: block; width: 100%; height: 100%; fill: none; stroke: #3a2a4d2e; stroke-width: 5.2; stroke-linecap: round; }
+#argos-signal path:first-child { stroke-width: 8; }
+#argos-signal [data-on] { stroke: #d8447c; }
 #argos-talk canvas {
   position: absolute; left: -8px; top: -20px; z-index: 1; width: 52px; height: 52px; rotate: -10deg;
 }
@@ -221,7 +232,7 @@ body[data-battle][data-device=phone] #argos-talk canvas { width: 44px; height: 4
 body[data-battle][data-device=phone] .talk-paper { padding: 6px 13px 9px 27px; font-size: 14.5px; }
 body[data-battle][data-device=phone] .talk-title { font-size: 8.5px; gap: 6px; }
 body[data-battle][data-device=phone] .talk-title u { width: 5px; height: 5px; }
-#battle-hud:has(#battle-command[data-paused]) #argos-talk { visibility: hidden; }
+#battle-hud:has(#battle-command[data-paused]) :is(#argos-talk, #argos-signal) { visibility: hidden; }
 #argos-archive .argos-preface { grid-column: 1 / -1; margin: 0; max-width: 62ch; color: #f3d9b8; word-break: keep-all; }
 #argos-archive .argos-preface:lang(ja) { word-break: normal; }
 #argos-archive .argos-preface[hidden] { display: none; }
