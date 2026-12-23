@@ -7,6 +7,8 @@ import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js
 
 const stone = '#b3aa99', plaster = '#e8e1cf', timber = '#7d4330', door = '#a8875c';
 const eave = 1.35, wallPiece = 5;
+// 조각 하나의 한옥을 한 덩어리로 두면 화면 밖의 집까지 그린다. 이 길이(m)의 구역마다 따로 묶는다.
+const district = 320;
 
 /** The city wall ends where a gate stands in it. */
 export const inGate = plans => (x, z) => plans.some(plan => {
@@ -61,11 +63,15 @@ function storey(paint, frame, long, wide, y, height) {
 /** Tiled timber buildings and the fortress wall. Their plans are recorded. Heights and parts are display estimates. The photographed ones are built on their own. */
 export function* oldTownSteps(group, { structures, street, manifest }, ground, mats, own, inGate) {
   const items = structures.buildings.filter(item => item.roof === 'hanok'), walls = street.fences.filter(row => row.role === 'city_wall');
-  const roof = new GeometryBatch(), ridges = new GeometryBatch(), paint = new PaintedBatch({ textured: false }), masonry = new GeometryBatch();
+  const districts = new Map(), masonry = new GeometryBatch(), caps = new GeometryBatch();
   let built = 0;
   for (const item of items) {
     if (own.has(item.id)) continue;
     if (++built % 4 === 0) yield;
+    const key = item.ring[0].map(value => Math.floor(value / district)).join();
+    let part = districts.get(key);
+    if (!part) districts.set(key, part = { roof: new GeometryBatch(), paint: new PaintedBatch({ textured: false }) });
+    const { roof, paint } = part;
     ownership.id = item.id;
     const frame = frameOf(item.ring), { long, wide } = frame, low = Math.min(...item.ring.map(([px, pz]) => ground(px, pz)));
     const house = namsanHouse(item, manifest?.namsanTower);
@@ -78,12 +84,12 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
     for (const wall of sides(frame, long + .55, wide + .55)) relief(paint.in(stone), wall, 0, wall.length, low - .5, floor, -.7, 0);
     const two = wide / long > .8 && long * wide > 60, height = two ? 2.9 : 2.7;
     storey(paint, frame, long, wide, floor, height);
-    tiles(roof, ridges, frame, long + eave, wide + eave, floor + height - .1);
+    tiles(roof, roof, frame, long + eave, wide + eave, floor + height - .1);
     if (!two) continue;
     const inset = Math.min(wide, long) * .34;
     floor += height + inset * .5;
     storey(paint, frame, long - inset, wide - inset, floor, 2.5);
-    tiles(roof, ridges, frame, long - inset + eave, wide - inset + eave, floor + 2.4);
+    tiles(roof, roof, frame, long - inset + eave, wide - inset + eave, floor + 2.4);
   }
   ownership.id = undefined;
   for (const { path } of walls) for (let index = 1; index < path.length; index++) {
@@ -95,11 +101,12 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
       const around = [-4, 0, 4].map(reach => wall.at(wall.length / 2, 0, reach)).map(([px, , pz]) => ground(px, pz)), top = ground(x, z) + 2.3;
       relief(masonry, wall, -.1, wall.length + .1, Math.min(...around) - 1, top, -.85, .85);
       relief(masonry, wall, .16, wall.length - .16, top, top + 1, -.45, .45);
-      relief(ridges, wall, .06, wall.length - .06, top + 1, top + 1.2, -.62, .62);
+      relief(caps, wall, .06, wall.length - .06, top + 1, top + 1.2, -.62, .62);
     }
   }
   const tile = mats.hallRoof, painted = mats.hallTimber ?? timberMaterial();
-  for (const [batch, material, name] of [[roof, tile, 'Tiled roofs'], [ridges, tile, 'Tiled roofs'], [paint, painted, 'Timber halls'], [masonry, mats.fortress, 'Fortress wall']]) {
+  const batches = [...districts.values()].flatMap(({ roof, paint }) => [[roof, tile, 'Tiled roofs'], [paint, painted, 'Timber halls']]);
+  for (const [batch, material, name] of [...batches, [caps, tile, 'Tiled roofs'], [masonry, mats.fortress, 'Fortress wall']]) {
     yield;
     const mesh = addBatch(group, batch, material, { cast: true });
     if (mesh) mesh.name = name;
