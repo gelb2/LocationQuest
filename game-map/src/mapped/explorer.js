@@ -11,6 +11,7 @@ import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { dayTimes } from './day-time.js';
 import { clockFor, dayTimeOf } from '../sun-path.js';
 import { say } from '../battle/copy/index.js';
+import { icon } from '../battle/icons.js';
 import { mountTimeline } from './timeline.js';
 import { loadMappedRing, loadMappedScene, loadRegionPlaces, withRing } from './load-scene.js';
 import { loadTileAreas, loadTileIndex } from './load-tiles.js';
@@ -97,7 +98,15 @@ export function startMappedExplorer(configuration, boot) {
     prefetched=true;
   }
   const exploreName=()=>city.id==='seoul'?'서울 탐색':'광주 탐색';
-  const nameSwitcher=()=>{switcher.textContent=battle?say(exploreName()):'ARGOS 투입';};
+  const nameSwitcher=()=>{
+    if(!battle){switcher.removeAttribute('aria-label');switcher.textContent='ARGOS 투입';return;}
+    // 휴대폰과 태블릿의 전투에서는 그림을, 데스크톱에서는 글자를 보인다.
+    const name=document.createElement('span');
+    name.textContent=say(exploreName());
+    switcher.setAttribute('aria-label',name.textContent);
+    switcher.innerHTML=icon('explore');
+    switcher.append(name);
+  };
   addEventListener('lq:language',nameSwitcher);
   if(chrome){
     trail.querySelector('.place-close').hidden=false;

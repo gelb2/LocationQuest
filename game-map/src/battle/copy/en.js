@@ -9,7 +9,7 @@ export const ui = {
   '{N}회차 진행 중': 'Run {N} in progress', '을지로3가와 홍대·대흥 스캔 필요': 'Scan Euljiro 3-ga and Hongdae–Daeheung first', '{N}회차 클리어 · 을지로3가 복귀 중': 'Run {N} cleared · returning to Euljiro 3-ga',
   '· 스캔 중': '· scanning', '최종 {NAME}': 'final: {NAME}', '자율 기동': 'AUTONOMOUS EXECUTION', '외부 조종 감지': 'EXTERNAL OVERRIDE DETECTED',
   '멈춤': 'Pause', '계속': 'Resume', '명령 열기': 'Commands', '표적 전환': 'Next target', '기록': 'Records', '주포 장전': 'Main gun reload', '미사일 장전': 'Missile reload',
-  '표적': 'Target', '명령': 'Orders', '미사일': 'Missile', '주포': 'Main gun', '소리': 'Sound',
+  '표적': 'Target', '명령': 'Orders', '미사일': 'Missile', '주포': 'Main gun', '음악 플레이어': 'Music player', '소리': 'Sound',
   '목적지': 'Destination', '큰 지도': 'Large map', '사격': 'Fire', '전부': 'All', '지상': 'Ground', '공중': 'Air', '무기별': 'By weapon', '양용': 'Both',
   '조종': 'Control', '직접': 'Manual', '자동': 'Auto', '도시 복구': 'Rebuild city', '열람 기록': 'Records', '시점': 'Camera', '초고도': 'High', '전면': 'Front', '포수': 'Gunner',
   '3연장 주포': 'Triple main gun', '미사일포드': 'Missile pod', '카쉬탄 CIWS': 'Kashtan CIWS', 'C-RAM 발칸': 'C-RAM Vulcan', '중기관총': 'Heavy machine gun', '유탄발사기': 'Grenade launcher', '화염방사기': 'Flamethrower',

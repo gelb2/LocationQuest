@@ -9,7 +9,7 @@ export const ui = {
   '{N}회차 진행 중': 'Durchlauf {N} läuft', '을지로3가와 홍대·대흥 스캔 필요': 'Erst Euljiro 3-ga und Hongdae–Daeheung scannen', '{N}회차 클리어 · 을지로3가 복귀 중': 'Durchlauf {N} geschafft · Rückkehr nach Euljiro 3-ga',
   '· 스캔 중': '· Scan läuft', '최종 {NAME}': 'Endziel {NAME}', '자율 기동': 'AUTONOMER BETRIEB', '외부 조종 감지': 'FREMDSTEUERUNG ERKANNT',
   '멈춤': 'Pause', '계속': 'Weiter', '명령 열기': 'Befehle', '표적 전환': 'Nächstes Ziel', '기록': 'Archiv', '주포 장전': 'Hauptgeschütz lädt', '미사일 장전': 'Raketen laden',
-  '표적': 'Ziel', '명령': 'Befehl', '미사일': 'Rakete', '주포': 'Geschütz', '소리': 'Ton',
+  '표적': 'Ziel', '명령': 'Befehl', '미사일': 'Rakete', '주포': 'Geschütz', '음악 플레이어': 'Musikplayer', '소리': 'Ton',
   '목적지': 'Ziel', '큰 지도': 'Große Karte', '사격': 'Feuer', '전부': 'Alle', '지상': 'Boden', '공중': 'Luft', '무기별': 'Je Waffe', '양용': 'Beide',
   '조종': 'Steuerung', '직접': 'Manuell', '자동': 'Automatik', '도시 복구': 'Stadt reparieren', '열람 기록': 'Archiv', '시점': 'Kamera', '초고도': 'Hoch', '전면': 'Front', '포수': 'Richtschütze',
   '3연장 주포': 'Drillingsgeschütz', '미사일포드': 'Raketenbehälter', '카쉬탄 CIWS': 'Kaschtan CIWS', 'C-RAM 발칸': 'C-RAM Vulcan', '중기관총': 'Schweres MG', '유탄발사기': 'Granatwerfer', '화염방사기': 'Flammenwerfer',

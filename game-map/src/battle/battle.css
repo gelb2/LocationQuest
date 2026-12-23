@@ -305,7 +305,20 @@ body[data-battle] #fire-pad [data-touch=pod] { bottom: 0; right: calc(var(--batt
 body[data-battle] #fire-pad [data-touch=command] {
   bottom: calc(var(--battle-pad-small) + var(--battle-pad-gap)); right: calc(var(--battle-pad-main) + var(--battle-pad-gap));
 }
-#battle-missiles { display: block; }
+#fire-pad .battle-icon { grid-area: 1 / 1; width: 32px; height: 32px; }
+#fire-pad .tbtn-main .battle-icon { width: 48px; height: 48px; }
+#fire-pad .tbtn:active .battle-icon, #fire-pad .tbtn.down .battle-icon { transform: scale(.85); }
+.pad-load { display: grid; grid-template-columns: repeat(3, 12px); gap: 6px; justify-content: center; }
+.pad-load i { height: 5px; background: linear-gradient(currentColor, currentColor) 0 / calc(100% * var(--load, 1)) 100% no-repeat #11171699; }
+#fire-pad [data-wait] .battle-icon, #fire-pad [data-empty] .battle-icon:not(.pad-off), #fire-pad [data-touch=target]:not([data-aimed]) .battle-icon { opacity: .45; }
+#fire-pad :is([data-touch=pod]:not([data-empty]) .pad-off, [data-touch=target]:not([data-locked]) .pad-lock, .tbtn:not(.target-ready) .pad-next) { display: none; }
+#fire-pad .pad-next, #battle-missiles {
+  position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #111716; color: #f5f3ed; box-shadow: 0 0 0 1px #ffffff80;
+}
+#fire-pad .pad-next { width: 16px; height: 16px; padding: 2px; }
+#battle-missiles { display: block; font: 700 13px/20px ui-monospace, monospace; text-align: center; }
+body[data-battle] #fire-pad .tbtn-command.active { box-shadow: inset 0 0 0 3px #171005; }
 body[data-battle] #stick-zone {
   left: var(--battle-left); bottom: var(--battle-bottom);
   width: var(--battle-stick-zone);
@@ -418,4 +431,31 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
   body[data-battle][data-device=phone]:has(.music-list:not([hidden])) .stage > .music-space { left: calc(var(--battle-left) + 188px); }
   body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-language, .command-armory) { top: calc(50% - 8px); }
   body[data-battle][data-input=touch] #battle-hud:has(#battle-command[data-paused]) .field-status { visibility: hidden; }
+}
+
+/* 터치 단추 아이콘. 데스크톱은 글자와 단축키 안내를 그대로 보인다. 격자의 정수배로만 그린다. */
+.battle-icon { display: block; flex: none; width: 16px; height: 16px; fill: none; stroke: none; rotate: none; pointer-events: none; shape-rendering: crispEdges; }
+body:not([data-device=phone], [data-input=touch]) :is(#battle-hud, #mode-switch) .battle-icon { display: none; }
+body[data-battle]:is([data-device=phone], [data-input=touch]) {
+  :is(#battle-pause, #battle-records) > b, #mode-switch > span, .music-key > span, #battle-pause:not([data-stopped]) .battle-icon + .battle-icon, #battle-pause[data-stopped] .battle-icon:has(+ .battle-icon),
+  .command-cell svg:not(.battle-icon) { display: none; }
+  :is(#battle-pause, #battle-records, .music-key, #mode-switch) .battle-icon { width: 32px; height: 32px; }
+  .music-key { padding: 0; }
+  .music-key .battle-icon { display: block; margin: auto; }
+  .music-key[data-playing=true] { box-shadow: inset 0 -3px; }
+  #mode-switch .battle-icon { filter: drop-shadow(0 1px 3px #040608); }
+  .command-cell[data-direction] .battle-icon { rotate: none; width: 16px; height: 16px; stroke: none; }
+  .command-cell.active { box-shadow: inset 0 0 0 3px #171005; }
+  /* 가운데 소리 단추는 양옆 칸에 닿지 않게 그림을 이름 위에 둔다. */
+  :is(.command-sound, .command-armory):not([hidden]) { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  .command-armory:not([hidden]) { flex-direction: row; gap: 8px; }
+}
+@container (width >= 600px) and (height >= 600px) {
+  body[data-battle] #fire-pad .battle-icon:not(.pad-next) { width: 48px; height: 48px; }
+  body[data-battle] #fire-pad .tbtn-main .battle-icon { width: 64px; height: 64px; }
+  body[data-battle] #battle-command :is(.command-cell, .command-sound, .command-armory) .battle-icon { width: 32px; height: 32px; }
+  .pad-load { grid-template-columns: repeat(3, 16px); gap: 8px; }
+  .pad-load i { height: 6px; }
+  #fire-pad .pad-next { width: 32px; height: 32px; padding: 8px; }
+  #battle-missiles { width: 28px; height: 28px; font-size: 18px; line-height: 28px; }
 }
