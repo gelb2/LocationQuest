@@ -82,6 +82,12 @@ export function readArgos(storage, reset) {
     // 이번 바퀴에 말풍선으로 연 이동 중의 기억. 연 차례대로 남고, 이 칸이 없던 때의 기록은 빈 것으로 읽는다.
     recalled: [...valid(data.recalled, memoryIds)],
     chapters, heard, loops, said,
+    // 진행률 뉴스의 분모와 분자. 분모는 고른 길 전체(이미 달린 거리 + 남은 거리), 분자는 이 바퀴에서 달린 거리다.
+    // 0 은 경로를 모르는 상태다. 이 칸이 없던 때의 기록도 0 이다.
+    routeTotalM: Number.isFinite(data.routeTotalM) && data.routeTotalM >= 0 ? data.routeTotalM : 0,
+    routeTravelledM: Number.isFinite(data.routeTravelledM) && data.routeTravelledM >= 0 ? data.routeTravelledM : 0,
+    // 다음에 낼 진행률 뉴스의 순번. 이어하기에서 지난 지점의 뉴스를 다시 쏟지 않게 남긴다.
+    nextProgressNews: nonnegative(data.nextProgressNews) ? data.nextProgressNews : 0,
     // 한 작전의 누적. 이 칸이 없던 때의 기록은 0 에서 센다.
     driven: Number.isFinite(data.driven) && data.driven >= 0 ? data.driven : 0,
     kills: nonnegative(data.kills) ? data.kills : 0,
@@ -281,6 +287,14 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (Number.isSafeInteger(token)) logs.push({ lines: [line], done: () => routePrinted(token) });
     else if (euljiroLog?.finished) logs.push({ lines: [line] });
     else (euljiroLog?.routes ?? waitingRoutes).push(line);
+    // 토큰이 붙는 것은 을지로3가에서 새로 고른 다음 바퀴의 길이다. 그 밖에는 가던 길을 바꾸거나 다시 알린 것이라 달린 거리를 둔다.
+    if (Number.isSafeInteger(token)) { state.routeTravelledM = 0; state.nextProgressNews = 0; }
+    measureRoute(km * 1000);
+    persist();
+  }
+  /** 남은 거리를 받으면 달린 거리에 더해 길 전체로 적는다. 같은 길을 다시 알려도 진행률은 그대로다. */
+  function measureRoute(remaining) {
+    state.routeTotalM = state.routeTravelledM + remaining;
   }
   function place({ id, phase }) {
     const node = places.get(id);
@@ -322,6 +336,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (!nonnegative(count) || count <= state.loops) return;
     const before = state.loops;
     state.loops = count;
+    state.routeTravelledM = 0; state.nextProgressNews = 0;
     if (count >= state.pendingReturn) state.pendingReturn = 0;
     release(returning);
     passed('loops', before);
@@ -359,6 +374,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (!(metres > 0 && Number.isFinite(metres))) return;
     const before = state.driven;
     state.driven += metres;
+    state.routeTravelledM += metres;
     if (state.driven - savedAt >= savedMetres) { savedAt = state.driven; persist(); }
     passed('drivenM', before);
     distance += metres;
@@ -474,14 +490,18 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     item.done?.();
     if (item.place && hostileBatch && !logs.some(next => next.place)) flushHostiles();
   }
+  /** 이 작전에서 아직 내지 않은 뉴스다. */
+  function awaits(item) {
+    return item.slot ? !state.heard.has(item.slot) && ticker.bundled(item.slot) > 0 : ticker.playable(item, state.heard);
+  }
   function takeRadio() {
     const urgent = urgentAt();
     if (urgent >= 0) return combatQueue.splice(urgent, 1)[0];
-    const { timeline } = ticker;
+    const { timeline, progressTimeline } = ticker;
     while (nextNews < timeline.length) {
       const item = timeline[nextNews];
       if (item.id === washington && state.washingtonPending && !item.off) break;
-      if (item.slot ? !state.heard.has(item.slot) && ticker.bundled(item.slot) > 0 : ticker.playable(item, state.heard)) break;
+      if (awaits(item)) break;
       nextNews++;
     }
     if (nextNews < timeline.length && now - newsStart >= timeline[nextNews].atSec * 1000) {
@@ -489,6 +509,17 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       // 워싱턴은 화면이 깨진 뒤에 닫았으면 원문을 다시 들려준다.
       if (!item.slot || (item.id === washington && state.washingtonPending)) return item;
       return ticker.choose(item.slot, random, state.said[item.slot]);
+    }
+    while (state.nextProgressNews < progressTimeline.length && !awaits(progressTimeline[state.nextProgressNews])) state.nextProgressNews++;
+    if (state.nextProgressNews < progressTimeline.length) {
+      const item = progressTimeline[state.nextProgressNews];
+      const due = state.routeTotalM > 0 ? state.routeTravelledM / state.routeTotalM >= item.atProgress
+        : item.atSec !== undefined && now - newsStart >= item.atSec * 1000;
+      // 빠르게 여러 지점을 지나도 방송 사이의 간격을 두고 하나씩 낸다.
+      if (due && now - lastGlobal >= (item.gap ?? rules.globalBroadcastCooldownMs)) {
+        state.nextProgressNews++;
+        return item.slot ? ticker.choose(item.slot, random, state.said[item.slot]) : item;
+      }
     }
     if (global.length) {
       let first = -1, priority = Infinity;
@@ -594,7 +625,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   return {
     state, canFinish, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, killed, struck, fieldLog, hostileUnit,
     prime: ticker.prime, persist,
-    deploy(lines, fresh) {
+    deploy(lines, fresh, metres) {
       here.clear();
       activeLog = euljiroLog = undefined; waitingRoutes = [];
       logs.length = memories.length = tied.length = 0;
@@ -610,12 +641,15 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         silenced = engaged = false;
         newsStart = now; nextNews = 0; lastGlobal = lastCombat = lastOrdinary = -Infinity;
         state.pendingReturn = 0; state.reconPending = false;
+        state.routeTotalM = state.routeTravelledM = state.nextProgressNews = 0;
         state.driven = state.kills = savedAt = 0; falls = hits = 0; recentLands.fill(0);
         hostileBatch = undefined; hostileLogs.length = 0; fieldLines.clear();
       } else {
         release(returning);
         release(opening);
       }
+      // 작전 화면에서 고른 길은 따로 알려 오지 않아 투입할 때 거리를 받는다.
+      if (metres > 0 && Number.isFinite(metres)) measureRoute(metres);
       settle();
       review();
       logs.push({ lines });

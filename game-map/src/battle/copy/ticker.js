@@ -10,7 +10,7 @@ import { language } from './index.js';
 export const tickerAddress = '/api/map/argos-copy';
 const tongues = ['ko', 'en', 'ja', 'de'];
 const genres = new Set(['news', 'unit', 'place']);
-const ranges = { atSec: [0, 86400], seconds: [1, 120], weight: [.01, 100], priority: [1, 9], gap: [0, 3600] };
+const ranges = { atSec: [0, 86400], atProgress: [0, 1], seconds: [1, 120], weight: [.01, 100], priority: [1, 9], gap: [0, 3600] };
 const lengths = { channel: 80, text: 1000, glitch: 500 };
 const itemId = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const addedId = /^c-[a-z0-9._-]{1,60}$/;
@@ -96,10 +96,10 @@ export function remember(recent, id) {
   recent[0] = id;
 }
 
-/** 전투 하나가 쓰는 목록: 시각에 나오는 뉴스, 상황마다 하나를 고르는 방송, 되풀이해 고르는 무전. 묶음은 원문이 맨 앞이다. */
+/** 전투 하나가 쓰는 목록: 시각에 나오는 뉴스, 경로 진행률에 나오는 뉴스, 상황마다 하나를 고르는 방송, 되풀이해 고르는 무전. 묶음은 원문이 맨 앞이다. */
 export function tickerPlan(items = sent) {
   const changes = new Map(items.map(item => [item.id, item]));
-  const timeline = [], queued = new Map(), pools = new Map();
+  const timeline = [], progressTimeline = [], queued = new Map(), pools = new Map();
   /** 저장소 문구나 더한 문구 하나. 비운 칸은 상황의 지금 동작을 따른다. */
   function make(id, situation, rule, once, added) {
     const change = added ?? changes.get(id) ?? {};
@@ -107,7 +107,7 @@ export function tickerPlan(items = sent) {
       ...rule, id, situation, base: rule.base, added: Boolean(added), off: change.off === true, text: change.text, genre: change.genre ?? rule.genre,
       once: change.once ?? once, weight: change.weight ?? 1, priority: change.priority ?? rule.priority,
       gap: change.gap === undefined ? undefined : change.gap * 1000, seconds: change.seconds === undefined ? undefined : change.seconds * 1000,
-      atSec: change.atSec ?? rule.atSec, mask: maskOf(change.countries ?? rule.countries),
+      atSec: change.atSec ?? rule.atSec, atProgress: change.atProgress ?? rule.atProgress, mask: maskOf(change.countries ?? rule.countries),
     };
   }
   const extra = new Map();
@@ -129,13 +129,15 @@ export function tickerPlan(items = sent) {
   };
   const original = id => korean.radio[id] !== undefined;
 
-  // 뉴스는 순서와 시각이 그대로고, 그 시각에 묶음에서 하나를 고른다.
+  // 뉴스는 순서가 그대로고, 그 시각이나 진행률에 묶음에서 하나를 고른다. 진행률 뉴스의 `atSec` 은 경로가 없을 때의 시각이다.
   for (const { id, ...rule } of rules.news) {
     const first = original(id) ? make(id, id, { ...rule, base: radio(id) }, true) : undefined;
-    timeline.push(bundle(id, first, others(id, { interruptMs: rule.interruptMs, atSec: rule.atSec }, true))[0]);
+    const head = bundle(id, first, others(id, { interruptMs: rule.interruptMs, atSec: rule.atSec, atProgress: rule.atProgress }, true))[0];
+    (rule.atProgress === undefined ? timeline : progressTimeline).push(head);
   }
   for (const entry of others('atSec', {}, true)) if (entry.atSec !== undefined) timeline.push(entry);
   timeline.sort((a, b) => a.atSec - b.atSec);
+  progressTimeline.sort((a, b) => a.atProgress - b.atProgress);
 
   for (const { id, ...rule } of [...rules.linked, ...rules.stages]) {
     bundle(id, original(id) ? make(id, id, { ...rule, base: radio(id) }, true) : undefined, others(id, { priority: rule.priority }, true));
@@ -176,7 +178,7 @@ export function tickerPlan(items = sent) {
   const playable = (entry, heard) => open(entry, heard);
 
   function prime() {
-    for (const list of [timeline, ...queued.values()]) for (const entry of list) words(entry);
+    for (const list of [timeline, progressTimeline, ...queued.values()]) for (const entry of list) words(entry);
     for (const { list } of pools.values()) for (const entry of list) words(entry);
   }
 
@@ -281,5 +283,5 @@ export function tickerPlan(items = sent) {
   /** 그 상황의 묶음에 지금 언어로 낼 수 있는 문구 수. */
   const bundled = situation => queued.has(situation) ? count(queued.get(situation), null) : 0;
 
-  return { timeline, queued, pools, words, playable, pick, choose, bundled, prime };
+  return { timeline, progressTimeline, queued, pools, words, playable, pick, choose, bundled, prime };
 }

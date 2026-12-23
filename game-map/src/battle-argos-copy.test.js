@@ -62,7 +62,8 @@ function fixture({ heard = [], random = () => 0, storage } = {}) {
 }
 const newsHeard = rules.news.map(item => item.id);
 // 원문이 규칙의 상황 이름으로 따로 있는 뉴스. 나머지 시각은 더한 문구만 있다.
-const originalNews = rules.news.filter(item => ko.radio[item.id]);
+// 시각에 나오는 원문 뉴스 셋이다. 진행률 뉴스는 battle-argos-progress.test.js 가 본다.
+const originalNews = rules.news.filter(item => ko.radio[item.id] && item.atProgress === undefined);
 
 test('저장소 문구 목록은 네 언어 판과 같고 상황 이름과 순위는 규칙과 같다', async () => {
   assert.equal(await readFile(defaultsFile, 'utf8'), defaultsText(), 'node scripts/argos-copy-defaults.mjs 를 다시 실행한다');

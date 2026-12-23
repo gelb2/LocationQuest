@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
+import rules from './battle/argos/rules.json' with { type: 'json' };
 import { createArgos, places, readArgos } from './battle/argos/state.js';
 import { journal } from './battle/argos/journal.js';
 import { seatBubble, slots } from './battle/argos/talk-bubble.js';
@@ -19,10 +20,12 @@ import more from './battle/copy/more/list.json' with { type: 'json' };
 /** 원문만 있는 묶음의 동작을 보는 시험은 더한 문구를 끄고, 끝나면 되돌린다. */
 async function originalsOnly(t) {
   const send = items => loadTickerCopy(undefined, { fetch: async () => ({ ok: true, json: async () => ({ items }) }) });
-  await send(more.map(({ id, situation }) => ({ id, situation, off: true })));
+  // 길이 없는 이 시험에서는 진행률 뉴스가 적은 초에 나와 이름 부름을 늘리므로 함께 끈다.
+  await send([...more, ...progressNews.map(({ id }) => ({ id, situation: id }))].map(({ id, situation }) => ({ id, situation, off: true })));
   t.after(() => send([]));
 }
 
+const progressNews = rules.news.filter(item => item.atProgress !== undefined);
 const copy = argosCopy(), { radio, combat, visits, replies: nameReplies } = copy;
 const [washington, toronto] = ['NEWS_INTRO_WASHINGTON', 'NEWS_CBC_NORTH_AMERICA'].map(id => radio[id]);
 const lay = lines => layTalk(lines, copy.who);
@@ -172,13 +175,16 @@ test('뉴스 발생 시각, 550ms 깨짐, CBC 뒤 끼어들기', () => {
 });
 
 test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 차례대로 답한다', () => {
-  const f = fixture(), { argos } = f, intro = washington;
+  // 길이 없는 전투라 진행률 뉴스는 들은 것으로 둔다.
+  const prior = fixture();
+  prior.storage.setItem('lq:argos', JSON.stringify({ version: 1, heard: progressNews.map(item => item.id) }));
+  const f = fixture({ storage: prior.storage }), { argos } = f, intro = washington;
   const recovery = 8000 + Math.floor(intro.text.length * 19 * .55) + 550;
   f.until(recovery - 20);
   assert.equal(argos.state.nameCalls, 0);
   f.until(recovery + 20);
   assert.equal(argos.state.nameCalls, 1);
-  assert.ok(readArgos(f.storage).heard.has('NEWS_INTRO_WASHINGTON'));
+  assert.ok(readArgos(prior.storage).heard.has('NEWS_INTRO_WASHINGTON'));
   f.until(22000);
   assert.equal(argos.state.nameCalls, 1);
   argos.district('도봉구');
@@ -194,19 +200,19 @@ test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 �
   assert.ok(f.lines.every(line => !line.includes('감청') && !line.includes(nameReplies[0])));
 });
 
-test('열네 줄은 원문 그대로이고 네 언어의 길이가 같으며, 열네 번을 넘게 불러도 마지막 줄에 머문다', async () => {
-  const source = readFileSync(new URL('./battle/argos/original/argos-replies-14.txt', import.meta.url), 'utf8');
+test('스무 줄은 원문 그대로이고 네 언어의 길이가 같으며, 스무 번을 넘게 불러도 마지막 줄에 머문다', async () => {
+  const source = readFileSync(new URL('./battle/argos/original/argos-replies-20.txt', import.meta.url), 'utf8');
   const expected = new Function('own', `return [${source}]`)(text => text);
   for (const tongue of ['ko', 'en', 'ja', 'de']) {
     const { argos } = await import(`./battle/copy/${tongue}.js`);
-    assert.equal(argos.replies.length, 14, tongue);
+    assert.equal(argos.replies.length, 20, tongue);
     if (tongue === 'ko') assert.deepEqual(argos.replies, expected);
   }
   const prior = fixture();
   prior.storage.setItem('lq:argos', JSON.stringify({ version: 1, nameCalls: 40 }));
   const f = fixture({ storage: prior.storage });
   f.until(24000);
-  assert.deepEqual(f.answered(), [nameReplies[13]]);
+  assert.deepEqual(f.answered(), [nameReplies[19]]);
 });
 
 test('다음 전투에서 여섯째 답과 일곱째 답을 이어 쓴다', () => {

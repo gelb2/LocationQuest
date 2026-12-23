@@ -70,12 +70,15 @@ test('규칙 자료는 사용자 원문의 장소·시간·차례와 같다', ()
   assert.deepEqual(Object.keys(ko.memories), rules.memories.map(node => node.id));
   assert.deepEqual(Object.keys(ko.memories).slice(0, log.randomCachePool.length), log.randomCachePool.map(node => node.id));
   assert.deepEqual(rules.empty.districts, log.emptyDistrictFallback.unmappedDistricts);
-  for (const item of rules.news.filter(({ id }) => ko.radio[id])) {
+  // 진행률 뉴스의 값은 battle-argos-progress.test.js 가 원문과 맞춘다.
+  for (const item of rules.news.filter(({ id, atProgress }) => ko.radio[id] && atProgress === undefined)) {
     const source = radio.timedGlobalNews.find(({ id }) => id === item.id);
     assert.equal(item.atSec, source.triggerTimeSec);
     assert.equal(Boolean(item.callsArgos), source.ticker.includes('아르고스'));
   }
-  for (const item of rules.linked) assert.equal(item.priority, [...radio.nodeLinkedCrises, extra.earlyRadio].find(({ id }) => id === item.id).priority);
+  // 통과 장소 여섯의 순위는 2026-12-24 사용자 원문이다.
+  const passed = { RADIO_GANGNAM_TEHERAN: 3, RADIO_ANAM_UNIV: 3, RADIO_SAMCHEONG_CHEONGWADAE: 2, RADIO_SEONGSU_SNS_BREACH: 2, RADIO_MAGOK_RD: 3, RADIO_HOEGI_STALL: 3 };
+  for (const item of rules.linked) assert.equal(item.priority, passed[item.id] ?? [...radio.nodeLinkedCrises, extra.earlyRadio].find(({ id }) => id === item.id).priority);
   // 원문이 따로 없는 상황은 더한 문구가 있다.
   for (const { id } of [...rules.news, ...rules.linked, ...rules.stages]) assert.ok(ko.radio[id]?.text || more.some(item => item.situation === id), id);
   for (const { trigger, signalLost } of rules.combat) assert.ok((ko.combat[trigger]?.length === signalLost.length) || more.some(item => item.situation === trigger), trigger);

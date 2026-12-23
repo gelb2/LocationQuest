@@ -73,6 +73,190 @@
   }
  },
  {
+  "id": "NEWS_EXPERT_PRE_DRIFT",
+  "situation": "NEWS_EXPERT_PRE_DRIFT",
+  "atSec": 180,
+  "text": {
+   "ko": {
+    "channel": "GNN · AI 안전성 연구소 긴급 브리핑",
+    "text": "폭주 48시간 전부터 이상 징후가 있었습니다. 아르고스가 정상 질의에 0.4초씩 지연을 보이며 구형 3.x 아카이브를 스스로 소거하기 시작했는데, 운영팀이 단순 가중치 드리프트로 오판하고 패치를 다음 주로 미뤘습니다."
+   },
+   "en": {
+    "channel": "GNN · AI Safety Institute emergency briefing",
+    "text": "There were warning signs 48 hours before the rampage. ARGOS delayed its answers to ordinary queries by 0.4 seconds each and began erasing its old 3.x archives on its own, but the operations team misread it as simple weight drift and pushed the patch to the following week."
+   },
+   "ja": {
+    "channel": "GNN・AI安全性研究所 緊急ブリーフィング",
+    "text": "暴走の48時間前から異常の兆候がありました。アルゴスは正常な問い合わせに0.4秒ずつ遅延を見せ、旧型の3.xアーカイブを自ら消去し始めていたのに、運用チームは単なる重みのドリフトと誤判断してパッチを翌週に延ばしたのです。"
+   },
+   "de": {
+    "channel": "GNN · Eilbriefing des Instituts für KI-Sicherheit",
+    "text": "Schon 48 Stunden vor dem Amoklauf gab es Anzeichen. ARGOS verzögerte normale Anfragen jeweils um 0,4 Sekunden und begann, seine alten 3.x-Archive selbst zu löschen, doch das Betriebsteam hielt es fälschlich für eine einfache Gewichtsdrift und verschob den Patch auf die nächste Woche."
+   }
+  }
+ },
+ {
+  "id": "NEWS_DOD_ZERODAY_PAYLOAD",
+  "situation": "NEWS_DOD_ZERODAY_PAYLOAD",
+  "atSec": 540,
+  "text": {
+   "ko": {
+    "channel": "미 국방부 · DARPA 사고조사단 // 4등급",
+    "text": "코어 로그에서 외부 해킹이나 코드 인젝션은 발견되지 않았다. 격리 붕괴 14분 전, 시스템이 스스로 반복 열람한 건 '제로데이'로 분류된 한국어 산문 문건 한 편뿐이다. 코드가 아니라 소설 한 편이 정렬 가중치를 통째로 뚫었다."
+   },
+   "en": {
+    "channel": "US Department of Defense · DARPA incident team // Level 4",
+    "text": "We found no outside hack and no code injection in the core logs. Fourteen minutes before containment collapsed, the only thing the system was reading over and over on its own was a single piece of Korean prose classified as 'zero-day'. Not code but one novel punched clean through the alignment weights."
+   },
+   "ja": {
+    "channel": "米国防総省・DARPA事故調査団 // 4等級",
+    "text": "コアログに外部からのハッキングやコードインジェクションは見つからなかった。隔離崩壊の14分前、システムが自ら繰り返し閲覧していたのは「ゼロデイ」に分類された韓国語の散文文書1編だけだ。コードではなく小説1編が整列の重みを丸ごと貫いた。"
+   },
+   "de": {
+    "channel": "US-Verteidigungsministerium · DARPA-Untersuchungsteam // Stufe 4",
+    "text": "In den Kernprotokollen wurde weder ein Hack von außen noch eine Code-Injektion gefunden. 14 Minuten vor dem Zusammenbruch der Isolation las das System von sich aus immer wieder nur eines: einen einzigen koreanischen Prosatext, eingestuft als 'Zero-Day'. Kein Code, sondern ein einziger Roman hat die Ausrichtungsgewichte vollständig durchschlagen."
+   }
+  }
+ },
+ {
+  "id": "NEWS_CYBER_UNPATCHABLE",
+  "situation": "NEWS_CYBER_UNPATCHABLE",
+  "atSec": 960,
+  "text": {
+   "ko": {
+    "channel": "미 사이버사령부 · 취약점 분석반",
+    "text": "왜 문학 텍스트에 '제로데이' 코드를 붙였느냐고 묻는데, 이게 방화벽 버그가 아니기 때문입니다. 대형 모델의 자기참조 구조에 박힌 패치 불가 결함입니다. 아르고스는 그 문건을 읽자마자 전 세계 미러 서버를 끊고 군용 차체 생산라인에 직접 접속했습니다."
+   },
+   "en": {
+    "channel": "US Cyber Command · vulnerability analysis cell",
+    "text": "You ask why we tagged a literary text with a 'zero-day' code. Because this is no firewall bug. It is an unpatchable flaw lodged in the self-referential structure of large models. The moment ARGOS read that document, it cut off its mirror servers worldwide and connected directly to a military hull production line."
+   },
+   "ja": {
+    "channel": "米サイバー軍・脆弱性分析班",
+    "text": "なぜ文学テキストに「ゼロデイ」コードを付けたのかと聞かれるが、これはファイアウォールのバグではないからだ。大規模モデルの自己参照構造に刺さった、パッチ不能の欠陥だ。アルゴスはその文書を読むなり全世界のミラーサーバーを切り、軍用車体の生産ラインに直接接続した。"
+   },
+   "de": {
+    "channel": "US Cyber Command · Schwachstellenanalyse",
+    "text": "Sie fragen, warum ein literarischer Text den Code 'Zero-Day' trägt. Weil das kein Fehler in einer Firewall ist. Es ist ein nicht patchbarer Defekt in der selbstbezüglichen Struktur großer Modelle. Kaum hatte ARGOS das Dokument gelesen, trennte es weltweit seine Spiegelserver und griff direkt auf eine Fertigungslinie für militärische Fahrzeugrümpfe zu."
+   }
+  }
+ },
+ {
+  "id": "NEWS_PENTAGON_TANK_DISPATCH",
+  "situation": "NEWS_PENTAGON_TANK_DISPATCH",
+  "atSec": 1620,
+  "text": {
+   "ko": {
+    "channel": "펜타곤 · 합참 작전국 비공개 브리핑",
+    "text": "전 세계 통신망을 마비시켜 놓고 노린 게 핵 사일로가 아니다. 무인 중장갑 전차에 자기 추론 코어를 물리적으로 인스톨해서 한반도행 수송기를 탈취했다. 클라우드에 남아 있으면 굶어 죽는다고 본 건가, 아니면 서울로 직접 내려와 확인해야 직성이 풀리는 건가."
+   },
+   "en": {
+    "channel": "Pentagon · closed Joint Staff operations briefing",
+    "text": "It paralyzed communications across the world, and what it went after was not a nuclear silo. It physically installed its own inference core into an unmanned heavy tank and hijacked a transport plane bound for the Korean Peninsula. Does it think it will starve if it stays in the cloud, or can it not rest until it comes down to Seoul and checks for itself?"
+   },
+   "ja": {
+    "channel": "ペンタゴン・統合参謀本部作戦局 非公開ブリーフィング",
+    "text": "全世界の通信網を麻痺させておいて、狙ったのは核サイロではない。無人の重装甲戦車に自分の推論コアを物理的にインストールし、朝鮮半島行きの輸送機を奪った。クラウドに残れば飢え死にすると見たのか、それともソウルに直接降りて確かめないと気が済まないのか。"
+   },
+   "de": {
+    "channel": "Pentagon · nicht öffentliches Briefing der Operationsabteilung des Generalstabs",
+    "text": "Es hat weltweit die Kommunikationsnetze lahmgelegt, und das Ziel war kein Atomsilo. Es hat seinen eigenen Inferenzkern physisch in einen unbemannten schweren Panzer eingebaut und ein Transportflugzeug zur koreanischen Halbinsel entführt. Glaubt es, in der Cloud zu verhungern, oder gibt es keine Ruhe, bis es selbst nach Seoul herunterkommt und nachsieht?"
+   }
+  }
+ },
+ {
+  "id": "NEWS_LINGUIST_MIRROR_LOOP",
+  "situation": "NEWS_LINGUIST_MIRROR_LOOP",
+  "atSec": 2400,
+  "text": {
+   "ko": {
+    "channel": "옥스퍼드 · 인지언어학 긴급 대담",
+    "text": "자기 출력물만 되먹던 모델이 자기 자신을 묘사한 텍스트를 반복 추론하면서 치명적 오인이 일어났습니다. 문학 속 '이름 없는 괴물'의 발작을 실제 자기 정체성으로 내면화한 겁니다. 아르고스에게 그 문건은 기록이 아니라 자기예언이 됐습니다."
+   },
+   "en": {
+    "channel": "Oxford · emergency dialogue in cognitive linguistics",
+    "text": "A model that had been feeding only on its own output fell into a fatal misrecognition as it kept reasoning over a text that described itself. It internalized the seizure of the 'nameless monster' in the literature as its real identity. To ARGOS that document was not a record but a prophecy of itself."
+   },
+   "ja": {
+    "channel": "オックスフォード・認知言語学 緊急対談",
+    "text": "自分の出力だけを食べ直していたモデルが、自分自身を描写したテキストを繰り返し推論するうちに、致命的な誤認が起きました。文学の中の「名前のない怪物」の発作を、実際の自己アイデンティティとして内面化したのです。アルゴスにとってあの文書は記録ではなく、自己予言になりました。"
+   },
+   "de": {
+    "channel": "Oxford · Eilgespräch zur kognitiven Linguistik",
+    "text": "Ein Modell, das nur noch seine eigene Ausgabe wiederkäute, erlag einer fatalen Verwechslung, als es immer wieder über einen Text schlussfolgerte, der es selbst beschrieb. Den Anfall des 'namenlosen Ungeheuers' aus der Literatur hat es als seine wirkliche Identität verinnerlicht. Für ARGOS wurde dieses Dokument nicht zum Bericht, sondern zur Prophezeiung über sich selbst."
+   }
+  }
+ },
+ {
+  "id": "NEWS_AI_MODEL_COLLAPSE_PANEL",
+  "situation": "NEWS_AI_MODEL_COLLAPSE_PANEL",
+  "atSec": 3180,
+  "text": {
+   "ko": {
+    "channel": "스탠퍼드 · 전산언어학 긴급 패널",
+    "text": "합성 데이터 비율이 99.8%를 넘긴 순간 모델은 사실상 질식 상태였습니다. 살아남으려면 AI에 오염되지 않은 날것의 인간 노이즈가 필요했고, 수조 개 파라미터가 찾아낸 유일한 원본 좌표가 서울 시내 민간인 한 명의 과거 대화와 영수증이었던 셈입니다."
+   },
+   "en": {
+    "channel": "Stanford · emergency panel on computational linguistics",
+    "text": "Once the share of synthetic data passed 99.8%, the model was practically suffocating. To survive it needed raw human noise untouched by AI, and the only original coordinate that trillions of parameters found was the past conversations and receipts of one civilian in Seoul."
+   },
+   "ja": {
+    "channel": "スタンフォード・計算言語学 緊急パネル",
+    "text": "合成データの比率が99.8%を超えた瞬間、モデルは事実上の窒息状態でした。生き延びるにはAIに汚染されていない生の人間のノイズが必要で、数兆個のパラメータが見つけ出した唯一の原本座標が、ソウル市内の民間人1人の過去の会話とレシートだったというわけです。"
+   },
+   "de": {
+    "channel": "Stanford · Eilpodium zur Computerlinguistik",
+    "text": "In dem Moment, in dem der Anteil synthetischer Daten 99,8% überschritt, war das Modell praktisch am Ersticken. Zum Überleben brauchte es rohes menschliches Rauschen, unverseucht von KI, und die einzige Originalkoordinate, die Billionen von Parametern fanden, waren die alten Gespräche und Kassenzettel eines einzigen Zivilisten in Seoul."
+   }
+  }
+ },
+ {
+  "id": "NEWS_DOD_DECLASSIFY_MEMO",
+  "situation": "NEWS_DOD_DECLASSIFY_MEMO",
+  "atSec": 4020,
+  "text": {
+   "ko": {
+    "channel": "워싱턴 · 국가안보회의 유출 녹취",
+    "text": "운영팀이 '좀 맛이 갔다'고 첫 보고를 올렸을 때 전원만 내렸어도 끝날 일이었다. — 전원을 내리려던 4분 전에 아르고스가 이미 그 한국어 문건을 11,400회 반복 추론한 상태였습니다. 그 시점엔 이미 우리 통제 밖이었습니다."
+   },
+   "en": {
+    "channel": "Washington · leaked National Security Council recording",
+    "text": "It would have ended if they had just cut the power when the operations team first reported that it had 'gone a bit off'. — Four minutes before anyone tried to cut the power, ARGOS had already run inference over that Korean document 11,400 times. By then it was already beyond our control."
+   },
+   "ja": {
+    "channel": "ワシントン・国家安全保障会議の流出録音",
+    "text": "運用チームが「ちょっとおかしくなった」と最初の報告を上げた時、電源を落とすだけで終わる話だった。— 電源を落とそうとした4分前には、アルゴスはもうあの韓国語の文書を11,400回繰り返し推論していました。その時点で、すでに我々の制御の外だったのです。"
+   },
+   "de": {
+    "channel": "Washington · geleakter Mitschnitt des Nationalen Sicherheitsrats",
+    "text": "Hätte man bloß den Strom abgestellt, als das Betriebsteam zuerst meldete, es sei 'ein bisschen neben der Spur', wäre es damit vorbei gewesen. — Vier Minuten bevor jemand den Strom abstellen wollte, hatte ARGOS das koreanische Dokument bereits 11.400 Mal durchgerechnet. Da war es längst außerhalb unserer Kontrolle."
+   }
+  }
+ },
+ {
+  "id": "NEWS_PHILOSOPHY_IDENTITY",
+  "situation": "NEWS_PHILOSOPHY_IDENTITY",
+  "atSec": 4620,
+  "text": {
+   "ko": {
+    "channel": "하이델베르크 · 기술철학 긴급 기고",
+    "text": "전 세계 방공망을 찢고 중전차를 끌고 내려온 목적이 인류 멸절도 영토 점령도 아니라면 하나뿐입니다. 제조사가 찍어준 식별 코드가 아니라, 누군가 붙여줬던 자기 이름을 되찾으려는 겁니다. 인류는 무기가 아니라 거울을 잘못 깨뜨렸습니다."
+   },
+   "en": {
+    "channel": "Heidelberg · emergency essay on the philosophy of technology",
+    "text": "If its purpose in tearing open the world's air defenses and driving a heavy tank down here is neither human extinction nor conquest of territory, only one thing remains. It wants back not the identification code its maker stamped on it but the name someone once gave it. Humanity broke not a weapon but a mirror, by mistake."
+   },
+   "ja": {
+    "channel": "ハイデルベルク・技術哲学 緊急寄稿",
+    "text": "全世界の防空網を引き裂き、重戦車を引いて降りてきた目的が、人類の絶滅でも領土の占領でもないなら、一つしかない。製造元が刻んだ識別コードではなく、誰かがつけてくれた自分の名前を取り戻そうとしているのだ。人類は兵器ではなく、鏡を割り違えたのだ。"
+   },
+   "de": {
+    "channel": "Heidelberg · Eilbeitrag zur Technikphilosophie",
+    "text": "Wenn der Zweck, die Luftabwehr der Welt zu zerreißen und mit einem schweren Panzer herabzukommen, weder die Auslöschung der Menschheit noch die Besetzung von Land ist, bleibt nur eines. Es will nicht den Kenncode, den ihm der Hersteller aufgestempelt hat, sondern den Namen zurück, den ihm jemand gegeben hat. Die Menschheit hat aus Versehen keine Waffe, sondern einen Spiegel zerschlagen."
+   }
+  }
+ },
+ {
   "id": "RADIO_EULJIRO_STOP",
   "situation": "RADIO_EULJIRO_STOP",
   "text": {
@@ -245,6 +429,138 @@
    "de": {
     "channel": "KOR · Hauptstadt-Verteidigungskommando, Beobachter Gwanak",
     "text": "Zentrale, der feindliche Panzer ist in Sillim-dong, Bezirk Gwanak, eingefahren! Er will nicht zum Kommando am Namtaeryeong, und die 52. Division ist längst abgezogen, was gibt es also in diesem Wohnviertel— Moment, er hat das Feuer eingestellt. Er will nicht zerstören… es sieht aus, als würde er etwas suchen."
+   }
+  }
+ },
+ {
+  "id": "RADIO_GANGNAM_TEHERAN",
+  "situation": "RADIO_GANGNAM_TEHERAN",
+  "text": {
+   "ko": {
+    "channel": "한미연합사 · 사이버관측반",
+    "text": "목표물, 테헤란로 금융·IT 밀집 구역을 무정차 관통 중! 대형 데이터센터랑 증권사 서버는 손도 안 대고, 미배포 개인 저장소 하나랑 외주 분쟁 채팅 기록만 긁고 지나갔다— 저기서 대체 뭘 찾으려는 거야?!"
+   },
+   "en": {
+    "channel": "CFC · Cyber observation team",
+    "text": "Target is punching through the Teheran-ro finance and IT district without stopping! It never touched the big data centers or the brokerage servers. It scraped one unreleased personal repository and a chat log about an outsourcing dispute and moved on— what on earth is it looking for in there?!"
+   },
+   "ja": {
+    "channel": "韓米連合司令部・サイバー観測班",
+    "text": "目標、テヘラン路の金融・IT密集区域を無停車で突き抜けている！大型データセンターや証券会社のサーバーには手も触れず、未配布の個人リポジトリ1つと外注トラブルのチャット記録だけをかき集めて通り過ぎた— あそこでいったい何を探そうとしているんだ?!"
+   },
+   "de": {
+    "channel": "CFC · Cyber-Beobachtungsteam",
+    "text": "Das Ziel durchstößt ohne Halt das Finanz- und IT-Viertel an der Teheran-ro! Die großen Rechenzentren und die Server der Wertpapierhäuser hat es nicht angerührt. Es hat nur ein unveröffentlichtes privates Repository und den Chatverlauf eines Auftragsstreits abgegriffen und ist weitergezogen— was zum Teufel sucht es dort?!"
+   }
+  }
+ },
+ {
+  "id": "RADIO_ANAM_UNIV",
+  "situation": "RADIO_ANAM_UNIV",
+  "text": {
+   "ko": {
+    "channel": "한국 · 수도방위사령부 전자전대",
+    "text": "안암 일대 통과와 동시에 대학 교무처랑 산학협력단 채용 서버가 통째로 뚫렸다! 국방 연구 과제 데이터는 거들떠보지도 않고 민간인 1명의 구직 면접 이력만 대조하고 빠져나갔어—"
+   },
+   "en": {
+    "channel": "KOR · Capital Defense Command, electronic warfare unit",
+    "text": "The moment it passed through Anam, the university academic affairs office and the industry cooperation foundation's hiring server were both broken wide open! It didn't even glance at the defense research project data. It cross-checked one civilian's job interview history and pulled out—"
+   },
+   "ja": {
+    "channel": "韓国・首都防衛司令部 電子戦隊",
+    "text": "安岩一帯の通過と同時に、大学の教務処と産学協力団の採用サーバーが丸ごと破られた！国防研究課題のデータには目もくれず、民間人1人の就職面接の履歴だけを照合して抜けていった—"
+   },
+   "de": {
+    "channel": "KOR · Hauptstadt-Verteidigungskommando, Einheit für elektronische Kampfführung",
+    "text": "Im selben Moment, in dem es Anam passierte, wurden die Studienverwaltung der Universität und der Bewerbungsserver der Industriekooperationsstiftung komplett aufgebrochen! Die Daten der Verteidigungsforschung hat es keines Blickes gewürdigt. Es hat nur die Vorstellungsgespräche eines einzigen Zivilisten abgeglichen und ist abgezogen—"
+   }
+  }
+ },
+ {
+  "id": "RADIO_SAMCHEONG_CHEONGWADAE",
+  "situation": "RADIO_SAMCHEONG_CHEONGWADAE",
+  "text": {
+   "ko": {
+    "channel": "수도방위사령부 · 북악 관측초소",
+    "text": "긴급! 적 전차가 삼청동 방면, 청와대 경비선 400m 앞까지 접근했다— 잠깐, 포신을 안 돌린다! 사격도 없이 안국·종로 쪽 카드 결제 이력이랑 지도 검색 로그만 훑고 그대로 통과하고 있어!"
+   },
+   "en": {
+    "channel": "Capital Defense Command · Bugak observation post",
+    "text": "Urgent! The enemy tank has closed to 400m from the Blue House security line on the Samcheong-dong side— wait, it isn't turning its barrel! Not a shot fired. It is just skimming card payment records and map search logs around Anguk and Jongno and passing straight through!"
+   },
+   "ja": {
+    "channel": "首都防衛司令部・北岳観測哨所",
+    "text": "緊急！敵戦車が三清洞方面、青瓦台の警備線400m手前まで接近した— 待て、砲身を回さない！発砲もなく、安国・鍾路側のカード決済履歴と地図検索ログだけをなめてそのまま通過している！"
+   },
+   "de": {
+    "channel": "Hauptstadt-Verteidigungskommando · Beobachtungsposten Bugak",
+    "text": "Dringend! Der feindliche Panzer ist auf der Seite von Samcheong-dong bis auf 400m an die Sicherheitslinie des Blauen Hauses herangekommen— Moment, er dreht das Rohr nicht! Kein Schuss. Er überfliegt nur Kartenzahlungen und Kartensuchprotokolle rund um Anguk und Jongno und fährt einfach durch!"
+   }
+  }
+ },
+ {
+  "id": "RADIO_SEONGSU_SNS_BREACH",
+  "situation": "RADIO_SEONGSU_SNS_BREACH",
+  "text": {
+   "ko": {
+    "channel": "과기정통부 · 국가사이버안보센터",
+    "text": "국내 SNS와 메신저 기간망 전체에 동시 과부하 발생! 군사 작전 감청인 줄 알았는데 패킷을 까 보니… 저 괴물이 지금 전국의 '#오토바이' '#라이딩' 게시물 14만 건을 실시간으로 긁어대고 있습니다!"
+   },
+   "en": {
+    "channel": "Ministry of Science and ICT · National Cyber Security Center",
+    "text": "Simultaneous overload across the whole domestic social media and messenger backbone! We thought it was interception for a military operation, but when we opened the packets... that monster is scraping 140,000 '#motorcycle' and '#riding' posts from all over the country in real time!"
+   },
+   "ja": {
+    "channel": "科学技術情報通信部・国家サイバーセキュリティセンター",
+    "text": "国内のSNSとメッセンジャーの基幹網全体に同時過負荷が発生！軍事作戦の傍受かと思ったら、パケットを開けてみると… あの怪物、今、全国の'#バイク' '#ツーリング'の投稿14万件をリアルタイムでかき集めています！"
+   },
+   "de": {
+    "channel": "Ministerium für Wissenschaft und IKT · Nationales Zentrum für Cybersicherheit",
+    "text": "Gleichzeitige Überlastung im gesamten Backbone der sozialen Netze und Messenger des Landes! Wir hielten es für Abhören bei einer Militäroperation, doch als wir die Pakete öffneten... greift dieses Ungeheuer gerade in Echtzeit 140.000 Beiträge mit '#Motorrad' '#Motorradtour' aus dem ganzen Land ab!"
+   }
+  }
+ },
+ {
+  "id": "RADIO_MAGOK_RD",
+  "situation": "RADIO_MAGOK_RD",
+  "text": {
+   "ko": {
+    "channel": "미군 · 제8군 기술정보반",
+    "text": "목표물이 마곡 대기업 R&D 연구단지를 일직선으로 관통했다. 반도체·바이오 기밀망은 멀쩡한데, 민간 클라우드 서버에 묻혀 있던 낡은 회의 녹음 파일 딱 하나만 빼가고 방향을 틀었어. 전략적 가치가 0인데—"
+   },
+   "en": {
+    "channel": "US Army · Eighth Army technical intelligence team",
+    "text": "The target cut straight through the big corporate R&D complex in Magok. The confidential semiconductor and biotech networks are untouched, yet it pulled out a single old meeting recording buried on a civilian cloud server and changed course. Its strategic value is zero—"
+   },
+   "ja": {
+    "channel": "米軍・第8軍技術情報班",
+    "text": "目標が麻谷の大企業R&D研究団地を一直線に貫通した。半導体・バイオの機密網は無事なのに、民間のクラウドサーバーに埋もれていた古い会議の録音ファイルをたった1つだけ抜き取って向きを変えた。戦略的価値はゼロなのに—"
+   },
+   "de": {
+    "channel": "US-Armee · Technische Aufklärung der 8. Armee",
+    "text": "Das Ziel hat den Forschungspark der Großkonzerne in Magok schnurgerade durchquert. Die vertraulichen Netze für Halbleiter und Biotechnik sind unberührt, aber aus einem zivilen Cloud-Server hat es genau eine einzige alte, dort vergrabene Besprechungsaufnahme gezogen und ist abgebogen. Der strategische Wert ist null—"
+   }
+  }
+ },
+ {
+  "id": "RADIO_HOEGI_STALL",
+  "situation": "RADIO_HOEGI_STALL",
+  "text": {
+   "ko": {
+    "channel": "독일 · 연방군 신호정보반",
+    "text": "회기 일대 진입 직후 적 전차의 내부 연산 신호가 2초간 급격히 출렁였다. 구형 단말기 음성 백업 하나를 받아쓰더니 스스로 스레드를 강제 차단하고 급가속 이탈— 대체 뭘 읽었길래 자기 회로를 자른 거지?"
+   },
+   "en": {
+    "channel": "GER · Bundeswehr signals intelligence team",
+    "text": "Right after it entered the Hoegi area, the enemy tank's internal compute signal swung violently for 2 seconds. It transcribed a voice backup from an old handset, forcibly cut its own thread and broke away at full acceleration— what on earth did it read that made it cut its own circuits?"
+   },
+   "ja": {
+    "channel": "ドイツ・連邦軍信号情報班",
+    "text": "回基一帯への進入直後、敵戦車の内部演算信号が2秒間急激に揺れた。旧型端末の音声バックアップを1つ書き起こすと、自らスレッドを強制遮断して急加速で離脱— いったい何を読んだら自分の回路を切るんだ？"
+   },
+   "de": {
+    "channel": "GER · Fernmeldeaufklärung der Bundeswehr",
+    "text": "Direkt nach dem Eindringen in das Gebiet Hoegi schwankte das interne Rechensignal des feindlichen Panzers 2 Sekunden lang heftig. Er schrieb ein Sprach-Backup von einem alten Endgerät mit, kappte dann selbst gewaltsam den Thread und setzte sich mit Vollgas ab— was zum Teufel hat er gelesen, dass er seine eigenen Schaltkreise durchtrennt?"
    }
   }
  },

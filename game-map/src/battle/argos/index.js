@@ -96,7 +96,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   return {
     archive: archive.open,
     canFinish: argos.canFinish,
-    deploy(operation) { argos.deploy(operationLog(operation), operation.fresh); },
+    deploy(operation) { argos.deploy(operationLog(operation), operation.fresh, operation.metres); },
     start() {
       started = true;
       if (initialized) return;
