@@ -34,7 +34,7 @@ export function rehearsePrints() {
   canvas.width = 256; canvas.height = 64;
   const ctx = paper(canvas);
   ctx.textBaseline = 'middle';
-  for (const weight of [700, 800]) write(ctx, '을지로3가·Euljiro 3(sam)-ga', [0, 0, 256, 64], '#fff', weight);
+  for (const weight of [700, 800, 900]) write(ctx, '을지로3가·Euljiro 3(sam)-ga', [0, 0, 256, 64], '#fff', weight);
   ctx.getImageData(0, 0, 1, 1);
   canvas.width = canvas.height = 0;
 }
