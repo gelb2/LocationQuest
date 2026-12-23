@@ -1,4 +1,4 @@
-// 정본: 아르고스 문구(game-mode/README.md#아르고스-문구, OPERATOR-SECURITY-CANON.md#아르고스-문구).
+// 정본: [아르고스 문구](../../../game-mode/README.md#아르고스-문구) · [운영 API](../../../OPERATOR-SECURITY-CANON.md#아르고스-문구)
 // 운영 화면과 서버가 함께 쓰는 칸, 검사, 올리고 내려받는 형식. 게임은 내보낸 자료를 game-map/src/battle/copy/ticker.js 로 읽는다.
 
 export const languages = ['ko', 'en', 'ja', 'de']

@@ -1,0 +1,245 @@
+"""아르고스 문구(068)의 DB 함수와 API: 최고관리자만 읽고 쓰며, 틀린 자료와 큰 파일을 거부하고, 내보낸 파일은 로그인과 DB 조회 없이
+읽힌다. 일회용 DB와 로컬 저장소, 서버를 띄워 확인하고 운영 DB에는 접속하지 않는다. `python3 verification/check_argos_copy.py`
+빌드(.next/BUILD_ID)가 있으면 `next start`, 없으면 `next dev`로 띄운다."""
+from contextlib import closing
+import importlib.util
+from http.client import HTTPConnection
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import signal
+import socket
+import subprocess
+import tempfile
+import time
+import uuid
+
+from check_runtime_roles import WEB_ROLE, provision_runtime_roles
+
+ROOT = Path(__file__).resolve().parent.parent
+API = "/api/admin/argos-copy"
+PUBLIC = "/api/map/argos-copy"
+MARKUP = "<img src=x onerror=alert(1)>"
+
+
+def checks(request, query, web_query, origin, account, db_log):
+    cookie = None
+
+    def send(method, path, body=None, signed=True, **headers):
+        if signed:
+            headers = {"Cookie": cookie, **headers}
+        if method == "POST":
+            headers = {"Origin": origin, "Content-Type": "application/json", **headers}
+        raw = body if body is None or isinstance(body, (str, bytes)) else json.dumps(body)
+        status, found, value = request(method, path, raw, **headers)
+        text = value.decode("utf-8", "replace")
+        return status, found, (json.loads(text) if text.startswith("{") else text)
+
+    def post(path, body, **kw):
+        status, _, value = send("POST", path, body, **kw)
+        return status, value
+
+    def get(path, **kw):
+        status, _, value = send("GET", path, **kw)
+        return status, value
+
+    status, headers, _ = request("POST", "/api/local-session", None, Origin=origin, Authorization="Bearer " + os.environ["LQ_CHECK_SECRET"])
+    assert status == 200, status
+    cookie = next(value.split(";", 1)[0] for name, value in headers.items() if name.lower() == "set-cookie")
+    query(f"INSERT INTO accounts VALUES ('{account}') ON CONFLICT DO NOTHING")
+    query(f"DELETE FROM account_roles WHERE account_id = '{account}'")
+    query(f"INSERT INTO account_roles VALUES ('{account}', 'place_admin')")
+
+    reads = [API, API + "/export?format=json", API + "/history?id=river"]
+    writes = [API, API + "/bulk", API + "/import?format=json", API + "/restore", API + "/publish"]
+    item = {"situation": "TANK_CRUSH", "channel": {"ko": "시험"}, "text": {"ko": MARKUP}}
+    body = {"baseVersion": 0, "status": "approved", "item": item}
+    # 로그인이 없으면 401, 다른 역할이면 403, 최고관리자라도 다른 출처의 쓰기는 403
+    for path in reads:
+        assert get(path, signed=False)[0] == 401, path
+        assert get(path) == (403, {"code": "SUPER_ADMIN_REQUIRED"}), path
+    for path in writes:
+        assert post(path, body, signed=False)[0] == 401, path
+        assert post(path, body) == (403, {"code": "SUPER_ADMIN_REQUIRED"}), path
+    assert get("/admin/argos-copy")[0] == 404
+    query(f"INSERT INTO account_roles VALUES ('{account}', 'super_admin')")
+    for path in writes:
+        assert post(path, body, Origin="http://outside.invalid")[0] == 403, path
+        assert send("POST", path, body, **{"Sec-Fetch-Site": "cross-site"})[0] == 403, path
+    assert query("SELECT count(*) FROM argos_copy_versions") == "0"
+    print("권한: 로그인 없음 401, 다른 역할 403, 다른 출처의 쓰기 403, 저장된 행 0.")
+
+    # 잘못된 자료
+    for wrong in ({"situation": "NOPE"}, {"channel": {"ko": "가" * 81}}, {"text": {"ko": "가" * 1001}}, {"genre": "ads"}, {"priority": 10}, {"text": {}}):
+        status, value = post(API, {**body, "item": {**item, **wrong}})
+        assert status == 400 and value["code"] == "INVALID_ITEM" and value["errors"], (wrong, status, value)
+    # 빈 본문과 번호 없는 요청은 서버 오류가 아니라 400이다 (check_operator_roles.py의 호출 방식)
+    for path in writes[:-1]:
+        assert post(path, "")[0] == 400, path
+    assert get(API + "/history") == (400, {"code": "INVALID_ID"})
+    assert post(API, {**body, "id": "not-allowed"}) == (400, {"code": "INVALID_ID"})
+    assert post(API, {**body, "status": "live"}) == (400, {"code": "INVALID_STATUS"})
+    assert post(API, {**body, "baseVersion": "0"}) == (400, {"code": "INVALID_VERSION"})
+    assert post(API, "x" * 70000)[0] == 413
+    assert post(API + "/import?format=xml", "{}")[0] == 400
+    assert post(API + "/import?format=json", "{")[0] == 400
+    assert post(API + "/import?format=json", b"x" * (2 * 1024 * 1024 + 1))[0] == 413
+    many = [{"id": f"c-many-{i}", "situation": "river", "channel": {"ko": "a"}, "text": {"ko": "b"}} for i in range(501)]
+    status, value = post(API + "/import?format=json", {"items": many})
+    assert status == 400 and "500개까지" in value["errors"][0]["messages"][0], value
+    status, value = post(API + "/import?format=json", {"items": [many[0], {"id": "c-bad", "situation": "NOPE"}, many[0]]})
+    assert status == 400 and [row["row"] for row in value["errors"]] == [2, 3], value
+    assert query("SELECT count(*) FROM argos_copy_versions") == "0"
+    print("잘못된 자료: 상황·길이·종류·숫자·번호·승인 상태 400, 본문 64KB·파일 2MB 413, 501개와 틀린 줄이 섞인 파일은 저장 0.")
+
+    # 저장, 충돌, 올리기, 되돌리기, 여러 개 바꾸기
+    status, saved = post(API, body)
+    assert status == 201 and saved["version"] == 1 and saved["id"].startswith("c-"), (status, saved)
+    mine = saved["id"]
+    assert post(API, {**body, "id": mine}) == (409, {"code": "COPY_CHANGED"})
+    stage = {"id": "STAGE_1", "baseVersion": 0, "status": "approved", "item": {"text": {"ko": "고친 본문", "en": "Edited"}}}
+    assert post(API, stage) == (201, {"id": "STAGE_1", "version": 1})
+    rows = ('id,situation,channel_ko,text_ko,channel_de,text_de,status\n'
+            'c-up-1,river,채널,"=첫 줄, 쉼표",Kanal,Text,approved\n'
+            'c-up-2,TANK_CRUSH,채널,대기 문구,,,\n')
+    assert post(API + "/import?format=csv", rows) == (201, {"added": 2, "changed": 0, "unchanged": 0})
+    assert post(API + "/import?format=csv", rows) == (201, {"added": 0, "changed": 0, "unchanged": 2})
+    assert query("SELECT status || origin FROM argos_copy_versions WHERE item_id = 'c-up-2'") == "pendingupload"
+    status, listed = get(API)
+    by_id = {row["id"]: row for row in listed["items"]}
+    assert status == 200 and len(listed["items"]) == 27 and listed["release"] is None and listed["changed"], (status, len(listed["items"]))
+    assert by_id["c-up-1"]["item"]["text"]["ko"]["text"] == "=첫 줄, 쉼표" and by_id["STAGE_1"]["item"]["text"]["ko"]["text"] == "고친 본문"
+    assert by_id["STAGE_1"]["item"]["text"]["ja"]["text"], "고치지 않은 언어는 저장소 문구다"
+
+    status, value = post(API, {**stage, "baseVersion": 1, "item": {"text": {"ko": "두 번째"}}})
+    assert status == 201 and value["version"] == 2, value
+    assert post(API + "/restore", {"id": "STAGE_1", "version": 1, "baseVersion": 2}) == (201, {"id": "STAGE_1", "version": 3})
+    assert post(API + "/restore", {"id": "STAGE_1", "version": 1, "baseVersion": 2}) == (409, {"code": "COPY_CHANGED"})
+    status, value = get(API + "/history?id=STAGE_1")
+    assert [row["origin"] for row in value["versions"]] == ["restore", "operator", "operator"], value
+    assert value["versions"][0]["item"]["text"]["ko"]["text"] == "고친 본문"
+    assert post(API + "/bulk", {"change": "off", "items": [{"id": "river", "baseVersion": 0}]}) == (200, {"changed": 1})
+    assert post(API + "/bulk", {"change": "approve", "items": [{"id": mine, "baseVersion": 1}]}) == (200, {"changed": 0})
+    assert post(API + "/bulk", {"change": "approve", "items": [{"id": "c-up-2", "baseVersion": 9}]}) == (409, {"code": "COPY_CHANGED"})
+
+    # 내려받기: 수식으로 시작하는 칸은 글자로 남는다
+    status, headers, value = send("GET", API + "/export?format=csv")
+    header = {name.lower(): found for name, found in headers.items()}
+    assert status == 200 and header["content-disposition"] == 'attachment; filename="argos-copy.csv"' and "'=첫 줄" in value, (status, header)
+    status, exported = get(API + "/export?format=json")
+    assert status == 200 and len(exported["items"]) == 27
+    assert post(API + "/import?format=json", exported) == (201, {"added": 0, "changed": 0, "unchanged": 27})
+    print("저장 201, 같은 판본 재저장 409, CSV 올리기, 다시 올리기 변화 0, 되돌리기, 끄기, 내려받은 파일 다시 올리기 변화 0.")
+
+    # 운영 화면은 문구를 글자로만 넣는다
+    status, page = get("/admin/argos-copy")
+    assert status == 200 and "아르고스 문구" in page and "게임에 내보내기" in page, status
+    assert MARKUP not in page and "&lt;img src=x onerror=alert(1)&gt;" in page, "HTML이 글자로 보여야 합니다"
+
+    # 내보내기 전에는 빈 목록, 내보낸 뒤에는 승인한 문구만. 로그인과 DB 조회가 없다
+    status, headers, empty = send("GET", PUBLIC, signed=False)
+    assert status == 200 and empty == {"v": 1, "revision": 0, "items": []}, (status, empty)
+    assert post(API + "/publish", {}) == (201, {"revision": 1, "items": 4})
+    assert "execute" in db_log.read_text(errors="replace"), "DB 기록에 문장이 남지 않아 0건 확인이 성립하지 않습니다"
+    start = db_log.stat().st_size
+    status, headers, sent = send("GET", PUBLIC, signed=False)
+    header = {name.lower(): found for name, found in headers.items()}
+    assert status == 200 and header["cache-control"] == "public, max-age=60" and "set-cookie" not in header, (status, header)
+    assert sent["revision"] == 1 and sorted(entry["id"] for entry in sent["items"]) == sorted(["STAGE_1", mine, "c-up-1", "river"]), sent
+    assert next(entry for entry in sent["items"] if entry["id"] == "river") == {"id": "river", "situation": "river", "off": True}
+    allowed = {"id", "situation", "genre", "atSec", "seconds", "weight", "priority", "gap", "once", "text", "off"}
+    assert all(set(entry) <= allowed for entry in sent["items"]), sent
+    assert account not in json.dumps(sent) and "대기 문구" not in json.dumps(sent, ensure_ascii=False)
+    assert send("GET", PUBLIC, signed=False, **{"If-None-Match": header["etag"]})[0] == 304
+    added = db_log.read_bytes()[start:].decode(errors="replace")
+    assert "statement:" not in added and "execute " not in added, "게임이 읽는 주소가 DB를 읽었습니다:\n" + added[:500]
+    assert post(PUBLIC, {}, signed=False)[0] == 405
+    assert get(API)[1]["changed"] is False
+    print("운영 화면은 HTML을 글자로 보임. 공개 주소: 로그인·DB 조회 없음, max-age=60, 304, 승인한 4개만, 운영자 정보 없음.")
+
+    # 웹 역할은 표를 직접 쓰지 못하고, 함수는 최고관리자가 아니면 거절한다
+    for sql in ("INSERT INTO argos_copy_versions VALUES ('c-x', 1, '{}', 'approved', 'operator', gen_random_uuid())",
+                "DELETE FROM argos_copy_versions", "UPDATE argos_copy_releases SET item_count = 0"):
+        done = web_query(sql)
+        assert done.returncode != 0 and "permission denied" in done.stderr, (sql, done.stderr)
+    other = str(uuid.uuid4())
+    query(f"INSERT INTO accounts VALUES ('{other}')")
+    call = f"""SELECT outcome FROM save_argos_copy('{other}', 'operator', '[{{"id":"c-x","base":0,"status":"approved","content":{{"situation":"river"}}}}]')"""
+    assert web_query(call).stdout.strip() == "forbidden"
+    assert web_query(f"SELECT outcome FROM record_argos_copy_release('{other}', 1, 0)").stdout.strip() == "forbidden"
+    print("DB: 웹 역할의 직접 쓰기 거절, 최고관리자가 아닌 계정의 저장·내보내기 거절.")
+
+
+def main():
+    spec = importlib.util.spec_from_file_location("check_postgres", ROOT / "verification/check-postgres.py")
+    cp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cp)
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    origin = f"http://127.0.0.1:{port}"
+    secret = os.environ["LQ_CHECK_SECRET"] = secrets.token_hex(32)
+    account = str(uuid.uuid4())
+    scratch = Path(tempfile.mkdtemp(prefix="lq-argos-copy-"))
+    with cp.disposable_database(trace_sql=True) as pg_socket:
+        env_pg = cp.with_postgres(cp.ENV, cp.PG_MAJOR)
+        base = ["psql", "-XqAt", "-h", str(pg_socket), "-d", "postgres", "-v", "ON_ERROR_STOP=1"]
+
+        def query(sql):
+            return subprocess.check_output(base, input=sql, text=True, timeout=30, env=env_pg).strip()
+
+        for migration in sorted((ROOT / "db/migrations").glob("[0-9][0-9][0-9]_*.sql")):
+            query(migration.read_text())
+        provision_runtime_roles(base, env_pg, quiet=True)
+
+        def web_query(sql):
+            return subprocess.run([*base, "-U", WEB_ROLE], input=sql, text=True, capture_output=True, timeout=30, env=env_pg)
+
+        url = f"postgresql://{WEB_ROLE}@localhost/postgres?host={pg_socket}&application_name=locationquest-web"
+        env = {**os.environ, "DATABASE_URL": url, "LOCATIONQUEST_LOCAL_ORIGIN": origin, "LOCATIONQUEST_LOCAL_SECRET": secret,
+               "LOCATIONQUEST_LOCAL_ACCOUNT": account, "LOCATIONQUEST_LOCAL_FILES": str(scratch / "objects"),
+               "LOCATIONQUEST_OPERATOR_KEY": secrets.token_urlsafe(32), "LOCATIONQUEST_OFFER_KEY": secrets.token_urlsafe(32),
+               "LOCATIONQUEST_HEALTH_SECONDS": "0", "LOCATIONQUEST_CLEANUP": "off", "LOCATIONQUEST_FULL_GAME": "on", "NEXT_TELEMETRY_DISABLED": "1"}
+        del env["LQ_CHECK_SECRET"]
+        mode = ["start"] if (ROOT / ".next/BUILD_ID").exists() else ["dev", "--webpack"]
+        # `next dev`는 AGENTS.md에 안내 문단을 덧붙인다. 끝나면 원래대로 둔다.
+        guide = (ROOT / "AGENTS.md").read_bytes()
+        with (scratch / "next.log").open("wb") as out:
+            app = subprocess.Popen(["node", str(ROOT / "node_modules/.bin/next"), *mode, "--hostname", "127.0.0.1", "--port", str(port)],
+                                   cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+        try:
+            def request(method, path, body=None, **headers):
+                with closing(HTTPConnection("127.0.0.1", port, timeout=180)) as client:
+                    client.request(method, path, body=body.encode() if isinstance(body, str) else body, headers=headers)
+                    response = client.getresponse()
+                    return response.status, dict(response.getheaders()), response.read()
+
+            for _ in range(600):
+                assert app.poll() is None, (scratch / "next.log").read_text()[-2000:]
+                try:
+                    socket.create_connection(("127.0.0.1", port), timeout=1).close()
+                    break
+                except OSError:
+                    time.sleep(0.2)
+            try:
+                checks(request, query, web_query, origin, account, Path(pg_socket).resolve() / "pg.log")
+            except BaseException:
+                print((scratch / "next.log").read_text(errors="replace")[-3000:])
+                raise
+        finally:
+            # 이 파일이 띄운 서버의 프로세스 묶음만 끝낸다.
+            os.killpg(app.pid, signal.SIGTERM)
+            try:
+                app.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                os.killpg(app.pid, signal.SIGKILL)
+                app.wait(timeout=5)
+            shutil.rmtree(scratch, ignore_errors=True)
+            if (ROOT / "AGENTS.md").read_bytes() != guide:
+                (ROOT / "AGENTS.md").write_bytes(guide)
+
+
+if __name__ == "__main__":
+    main()

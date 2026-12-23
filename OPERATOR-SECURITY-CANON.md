@@ -228,7 +228,7 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 
 ## 아르고스 문구
 
-게임 모드의 뉴스와 무전을 고치는 화면은 `/admin/argos-copy`다. 화면과 `/api/admin/argos-copy` 아래 주소는 모두 `super_admin`만 쓴다. 저장·올리기·승인·되돌리기·내보내기는 같은 출처의 요청만 받고, DB 함수가 `super_admin`을 다시 확인한다. [마이그레이션](db/migrations/068_argos_copy.sql)
+게임 모드의 뉴스와 무전을 고치는 화면은 `/admin/argos-copy`다. 화면과 `/api/admin/argos-copy` 아래 주소는 모두 `super_admin`만 쓴다. 저장·올리기·승인·되돌리기·내보내기는 같은 출처의 요청만 받고, DB 함수가 `super_admin`을 다시 확인한다. [마이그레이션](db/migrations/068_argos_copy.sql) · [저장·API 검사](verification/check_argos_copy.py)
 
 - 서버는 상황 이름, 종류, 언어, 글자 수(채널 80자, 본문 1,000자, 깨진 화면 문구 500자)와 숫자 범위를 [공용 검사](src/shared/argos-copy/contract.mjs)로 본다.
 - 한 번에 올리는 파일은 2MB, 문구 500개까지다. 더한 문구와 고친 문구는 모두 3,000개까지다.
