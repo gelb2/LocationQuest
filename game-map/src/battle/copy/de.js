@@ -2,6 +2,7 @@ import { own } from './own.js';
 import { more } from './more/de.js';
 // 정본: [네 언어](../../../../game-mode/README.md#네-언어)
 export const ui = {
+  '무장고': 'Waffenkammer', '장착': 'Montieren', '해제': 'Abnehmen', '대지': 'Bodenziele', '대공': 'Luftziele', '복합': 'Beides', '공격력': 'Schaden', '발당': 'pro Schuss', '살상반경': 'Wirkradius', '유효 사거리': 'Wirksame Reichweite', '탄속': 'Mündungsgeschwindigkeit', '연사력': 'Kadenz', '선회속도': 'Schwenkrate', '교전 규칙': 'Einsatzregeln', '고정 무장': 'Feste Bewaffnung', '부포 자리': 'Waffenplätze', '보유 부포': 'Vorhandene Türme', '무장 값': 'Waffendaten', '전차 보기': 'Panzeransicht', '빈 자리': 'Frei', '포탑 전방 중앙': 'Turm vorn Mitte', '포탑 좌측 상판': 'Turmdach links', '포탑 후방 좌측': 'Turmheck links', '차체 좌측 스폰슨': 'Wannensponson links', '차체 우측 스폰슨': 'Wannensponson rechts', '차체 후방 엔진갑판': 'Motordeck hinten',
   '한강공원': 'Han-Flusspark', '을지로3가': 'Euljiro 3-ga', '홍대·대흥': 'Hongdae–Daeheung', '신촌': 'Sinchon', '안암': 'Anam', '회기': 'Hoegi', '마곡': 'Magok',
   '강남 테헤란로': 'Teheran-ro, Gangnam', '삼청동': 'Samcheong-dong', '성수동': 'Seongsu-dong', '이태원': 'Itaewon', '신림동': 'Sillim-dong',
   '짧은 길': 'Kurze Route', '중간 길': 'Mittlere Route', '긴 길': 'Lange Route', '직접 짜기': 'Eigene Route',

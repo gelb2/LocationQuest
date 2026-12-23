@@ -1,6 +1,7 @@
 // 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 import * as THREE from '../compat/three.js';
 import { createProjectilePool, projectileCapacity } from './projectile-pool.js';
+import { MAIN_SALVO, POD, WEAPON_CATALOG } from './catalog.js';
 export { projectileCapacity };
 import { late } from '../late.js';
 import { after, field } from '../field/hook.js';
@@ -32,15 +33,7 @@ const _tmpOffset4 = new THREE.Vector3();
 
 
 // Per-weapon Rules of Engagement (ROE): 'ground' | 'air' | 'both'
-export const weaponTargetModes = {
-  main: 'both',
-  pod: 'both',
-  kashtan: 'both',
-  cram: 'both',
-  hmg: 'both',
-  agl: 'ground',
-  flamer: 'ground'
-};
+export const weaponTargetModes = Object.fromEntries(Object.values(WEAPON_CATALOG).map(w => [w.id, w.defaultRoe]));
 export function matchesTargetMode(mode, enemy) {
   if (!enemy) return false;
   if (mode === 'ground') return enemy.kind !== 'air';
@@ -263,7 +256,7 @@ export function fireMainBarrel(i) {
   }
 
   // 7. Launch flying fiery-tail heavy artillery shell
-  spawnProjectile({ pos: _tmpParticlePos4.copy(muzzlePos).addScaledVector(muzzleDir, 1.0), vel: _tmpParticleVel2.copy(muzzleDir).multiplyScalar(78), kind: 'main' });
+  spawnProjectile({ pos: _tmpParticlePos4.copy(muzzlePos).addScaledVector(muzzleDir, 1.0), vel: _tmpParticleVel2.copy(muzzleDir).multiplyScalar(WEAPON_CATALOG.main.muzzleSpeed), kind: 'main' });
 
   // 8. Open rear turret ejection hatch & eject huge hot brass artillery shell casing BACKWARD & UPWARD
   if (late.hatchOpenTimer <= 0.02) audio.playHatchSound(true);
@@ -294,12 +287,12 @@ export const mainLoaded = i => !(barrels[i].recoil > 0) && !field.queue.waits(fi
 
 export function fireSalvo() {
   for (let i = 0; i < 3; i++) if (!mainLoaded(i)) return;
-  for (let i = 0; i < 3; i++) after(i * 220, fireMainBarrel, i);
+  for (let i = 0; i < 3; i++) after(i * MAIN_SALVO.gapS * 1000, fireMainBarrel, i);
 }
 
 // Turret-integrated 4-cell Side Missile Pod (independent Q trigger, 4-charge continuous gauge, forward 70% arc first, then all round)
-export const POD_MAX_GAUGE = 4.0;
-export const POD_RECHARGE_RATE = 0.36; // ~2.78s per 1 missile recharge
+export const POD_MAX_GAUGE = POD.gauge;
+export const POD_RECHARGE_RATE = POD.rechargePerSecond; // ~2.78s per 1 missile recharge
 let podMissileGauge = 4.0;
 Object.defineProperty(late, 'podMissileGauge', { get: () => podMissileGauge, set: v => { podMissileGauge = v; }, enumerable: true });
 let podFireLock = 0;
@@ -356,8 +349,8 @@ function pickPodMissileTarget(turretPos, turretFwd) {
     const dx = en.root.position.x - turretPos.x;
     const dz = en.root.position.z - turretPos.z;
     const dist = Math.hypot(dx, dz);
-    const maxR = en.isJet ? 225 : 165;
-    if (dist < 8 || dist > maxR) continue;
+    const maxR = en.isJet ? POD.jetRangeM : WEAPON_CATALOG.pod.maxRangeM;
+    if (dist < WEAPON_CATALOG.pod.minRangeM || dist > maxR) continue;
     const dot = (dx * fwdXZ.x + dz * fwdXZ.y) / dist;
     const ahead = dot >= 0.454; // 정면 70% 안의 적을 먼저 고르고, 없을 때만 옆과 뒤를 고른다
     if (bestAhead && !ahead) continue;
@@ -398,7 +391,7 @@ export function fireTurretMissilePod() {
   initDir.normalize();
   spawnProjectile({
     pos: launchPos,
-    vel: initDir.multiplyScalar(62),
+    vel: initDir.multiplyScalar(WEAPON_CATALOG.pod.muzzleSpeed),
     kind: 'podMissile',
     homingTarget: target,
     targetMode: weaponTargetModes.pod
