@@ -4,8 +4,8 @@
 import { fetchAgain } from '../fetch-again.js';
 import { MAX_EFFECT_SOURCES as MAX_VOICES_ALL } from './polyphony.js';
 const MAX_IDLE_CONTROLS = 8;
-// 주포를 연사해도 한 발도 빠뜨리지 않는 소리. 자리가 없으면 먼저 난 소리의 꼬리를 줄이고 새로 낸다.
-const EVERY_SHOT = new Set(['CannonBlast', 'ImpactExplosion_strong']);
+// 꼬리가 길어 자리가 금방 차는 소리. 자리가 없으면 새 소리를 버리지 않고 먼저 난 소리의 꼬리를 줄인다.
+export const EVERY_SHOT = new Set(['CannonBlast', 'ImpactExplosion_strong', 'ImpactExplosion_weak', 'MissileLaunch', 'BuildingCollapse_low', 'BuildingCollapse_tall']);
 
 // 터치 기기는 소리마다 변주 하나만 푼다. 163개를 모두 풀면 아이폰 설정 WebKit의 탭이 385MB를 더 쓴다.
 const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
@@ -313,12 +313,12 @@ export class SoundLibrary {
       if (!full) return;
       if (full === 'all') {
         // 재생원이 모두 찼으면 이미 줄고 있는 소리부터 바로 끊는다.
-        const last = this._fading.values().next().value ?? this._weakest(def.priority)?.src;
+        const last = this._fading.values().next().value ?? (this._weakest(def.priority) ?? this.voices.get(name)?.[0])?.src;
         if (!last) return;
         this._stopNow(last);
         continue;
       }
-      const old = full === 'sound' ? this.voices.get(name)?.[0] : this._weakest(def.priority, group);
+      const own = this.voices.get(name)?.[0], old = full === 'sound' ? own : this._weakest(def.priority, group) ?? own;
       if (!old) return;
       polyphony.leave(old.src);
       this._release(old);

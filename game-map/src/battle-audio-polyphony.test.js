@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gameAudioContext } from '../../game-mode/src/audio/context.js';
 import { HeavyTankAudio } from '../../game-mode/src/audio/synth.js';
-import { SoundLibrary } from '../../game-mode/src/audio/library.js';
+import { EVERY_SHOT, SoundLibrary } from '../../game-mode/src/audio/library.js';
 
 const { sounds } = JSON.parse(readFileSync(new URL('../../game-mode/public/audio/sounds.json', import.meta.url)));
 
@@ -115,7 +115,7 @@ test('감쇠·예약·합성·반복을 모두 포함한다. 28개가 차면 재
   for (let i = 0; i < 2; i++) { ctx.currentTime += .05; lib.play('ImpactExplosion_strong'); }
   for (let i = 0; i < 30; i++) {
     ctx.currentTime += .05;
-    for (const [name, def] of Object.entries(sounds)) if (!def.loop && !EVERY.includes(name)) lib.play(name);
+    for (const [name, def] of Object.entries(sounds)) if (!def.loop && !EVERY_SHOT.has(name)) lib.play(name);
   }
   const report = read();
   assert.equal(report.active, 28);
@@ -124,7 +124,7 @@ test('감쇠·예약·합성·반복을 모두 포함한다. 28개가 차면 재
   assert.equal(ctx.peak, report.peak);
   assert.ok(report.skippedLimit > 0);
   assert.equal(report.groups.drive.active, 3);
-  assert.equal(report.groups.blast.peak, 10);
+  assert.equal(report.groups.blast.peak, 8);
   for (const g of Object.values(report.groups)) assert.ok(g.peak <= g.limit);
   ctx.finish();
   assert.equal(read().active, 0);
@@ -198,6 +198,20 @@ test('주포를 연사해도 앞 소리가 끝나기를 기다리지 않고 발�
   ctx.finish();
   assert.equal(read().active, 0);
   for (const g of Object.values(read().groups)) assert.equal(g.active, 0);
+});
+
+test('작은 폭발음·미사일·붕괴음도 앞 소리가 남아 있어도 새로 낸다', t => {
+  for (const name of [...EVERY_SHOT].filter(name => !EVERY.includes(name))) {
+    const { lib, ctx, read } = fixture(t);
+    for (let shot = 1; shot <= 12; shot++) {
+      ctx.currentTime += .4;
+      for (const src of [...ctx.playing]) if (src.stops[0] <= ctx.currentTime) src.finish();
+      if (shot % 3 === 1) for (const main of EVERY) lib.play(main);
+      lib.play(name);
+      assert.equal(read().sounds[name].played, shot, `${name} ${shot}번째`);
+      assert.ok(read().sounds[name].active <= sounds[name].maxVoices);
+    }
+  }
 });
 
 test('음량 이동 중에는 즉시 적용하고 조작 확정 시에만 한 번 저장한다', async t => {
