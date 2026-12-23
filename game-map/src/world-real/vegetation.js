@@ -183,7 +183,7 @@ const farPixel = `
   }`;
 
 function farMaterial(target, nearTrees, tankLOD, shadow, sharp) {
-  const material = shadow ? new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ roughness: .95, alphaTest: .36, alphaToCoverage: sharp, side: THREE.DoubleSide });
+  const material = shadow ? new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ roughness: .95, alphaTest: .36, alphaToCoverage: sharp && !touch, side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { treePictures: { value: target }, nearTrees: { value: nearTrees }, treeTankLOD: tankLOD, ...palette });
     shader.vertexShader = `attribute float treeKind; varying vec4 treeUv; varying float treeKindOut; uniform vec3 nearTrees; uniform bool treeTankLOD;
@@ -265,7 +265,7 @@ export function treeKit(renderer) {
 }
 
 function leafMaterial(kind, textures) {
-  const material = new THREE.MeshStandardMaterial({ ...textures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide, roughness: .78, alphaToCoverage: true });
+  const material = new THREE.MeshStandardMaterial({ ...textures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide, roughness: .78, alphaToCoverage: !touch });
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { sway, treeKind: { value: kind }, treeTankLOD: treeMode, ...palette });
     shader.vertexShader = `uniform float sway, treeKind; uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut;

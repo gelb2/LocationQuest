@@ -110,3 +110,19 @@ test('터치 기기는 초당 34장이면 느린 만큼 한 번에 낮춰 8초 �
   assert.deepEqual(sizes, [2, 1.51]);
   assert.ok(6 + 5.8 * pace.ratio ** 2 < 20 && steady < 8000, `${Math.round(steady)}ms`);
 });
+
+test('터치 기기는 화소를 줄여도 빨라지지 않으면 줄이기 전 배율로 돌리고 그 값을 저장한다', () => {
+  const play = (cost, first, seconds = 60) => {
+    let time = 0, saved;
+    const sizes = [], pace = battlePace(2, ratio => sizes.push(Number(ratio.toFixed(2))), { first, save: value => { saved = Number(value.toFixed(2)); }, ...touchPace });
+    while (time < seconds * 1000) { const gap = cost(pace.ratio, time); pace.frame(gap); time += gap; }
+    return { sizes, saved };
+  };
+  // 갤럭시: 프로세서가 한 장 30ms 를 쓴다. 1배까지 내린 마지막 칸도 되돌린다.
+  assert.deepEqual(play(() => 30, 2), { sizes: [2, 1.5, 2], saved: 2 });
+  assert.deepEqual(play(() => 30, 1.2), { sizes: [1.2, 1, 1.2], saved: 1.2 });
+  // 전투가 커져 20% 넘게 느려지면 한 번 더 시험하고 돌린다.
+  assert.deepEqual(play((_, time) => time < 30_000 ? 30 : 38, 2).sizes, [2, 1.5, 2, 1.5, 2]);
+  // 아이폰: 화소가 속도를 정한다(1배 27ms, 1.5배 38ms, 2배 57ms).
+  assert.deepEqual(play(ratio => 17 + 10 * ratio * ratio, 2), { sizes: [2, 1.5, 1.13, 1], saved: 1 });
+});

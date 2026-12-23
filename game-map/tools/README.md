@@ -8,6 +8,7 @@
 | [`geography/regions_from_tiles.mjs`](geography/regions_from_tiles.mjs) | 땅 조각에서 자른 코스 구역(구역 자료, 빈 둘레, 구역 목록·조각 목록·동네 이름) | [구역을 더할 때 정한 것](../../design/TERRAIN-DATA-CANON.md#구역을-더할-때-정한-것) |
 | [`capture.mjs`](capture.mjs) | 빌드한 지도의 화면 시트, 장소 그림, 휴대폰 조건 계측 | [가공 과정](../../design/TERRAIN-DATA-CANON.md#가공-과정) · [지도 자료 만들기 스킬](../../.agents/skills/build-locationquest-region/SKILL.md) |
 | [`shots.mjs`](shots.mjs) | `db/places`의 촬영 지점 이름·번호·위치를 지도용 [장소 목록](../src/mapped/shots.json)으로 | [촬영 지점의 모습](../../design/GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습) |
+| [`film/`](film/) | 게임 모드 아르고스 소개 영상과 상영 페이지 | [장면표](film/README.md#장면표) |
 | [`build_bridge.py`](build_bridge.py) | Blender로 제작 실험 장면의 보행교와 깃발 | [에셋 인계](../../design/ASSET-BUILD-CANON.md#인계) · [리깅](../../design/RIGGING-CANON.md) |
 | [`build_surfaces.py`](build_surfaces.py) | Poly Haven 원본에서 재질 WebP | [텍스처·재질 제작](../../design/ASSET-BUILD-CANON.md#텍스처재질-제작) |
 | [`extract_river.py`](extract_river.py) | OSM 스냅숏에서 경안천 중심선 | [게임 지도의 제작 파일](../README.md#제작-파일) |
