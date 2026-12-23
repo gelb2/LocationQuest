@@ -122,7 +122,7 @@ function known(attributes) {
   for (const name in attributes) if (!Object.hasOwn(fields, seat(name))) return false;
   return true;
 }
-const plain = attribute => attribute.array && !attribute.isInterleavedBufferAttribute && (!attribute.normalized || attribute.array instanceof Uint8Array);
+const plain = attribute => attribute.array && !attribute.isInterleavedBufferAttribute && (!attribute.normalized || attribute.array instanceof Uint8Array || attribute.array instanceof Int8Array);
 /** 색인은 풀고, 인스턴스는 펼친다. `shift` 만큼 옮긴다. `work` 를 주면 새 배열 대신 작업 자리에 담는다. */
 export function soup(mesh, shift = origin, only, work, start = 0, some) {
   const dx = shift[0], dy = shift[1], dz = shift[2];
@@ -149,11 +149,11 @@ export function soup(mesh, shift = origin, only, work, start = 0, some) {
   // 배열을 그대로 읽을 수 있으면 꼭짓점마다 함수를 부르지 않는다. 7만 5천 점짜리 모형에서 27ms가 걸리던 일이다.
   if (!mesh.isInstancedMesh && Object.values(attributes).every(plain)) {
     for (const name in attributes) {
-      const { array, itemSize, normalized } = attributes[name], full = normalized ? 255 : 1, size = widths[name] ?? itemSize, into = out[seat(name)], ids = index?.array;
+      const { array, itemSize, normalized } = attributes[name], full = normalized ? array instanceof Int8Array ? 127 : 255 : 1, size = widths[name] ?? itemSize, into = out[seat(name)], ids = index?.array;
       const move = name === 'position';
       for (let i = 0, to = base * size; i < per; i++, to += size) {
         const k = only ? only[i] : start + i, from = (ids ? ids[k] : k) * itemSize;
-        for (let c = 0; c < size; c++) into[to + c] = array[from + c] / full;
+        for (let c = 0; c < size; c++) into[to + c] = normalized ? Math.max(-1, array[from + c] / full) : array[from + c];
         if (move) { into[to] = array[from] + dx; into[to + 1] = array[from + 1] + dy; into[to + 2] = array[from + 2] + dz; }
       }
     }

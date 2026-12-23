@@ -15,6 +15,10 @@ test('모형을 배열째 읽어도 꼭짓점마다 읽은 것과 같은 삼각�
   const material = new T.MeshBasicMaterial(), geometry = new T.SphereGeometry(3, 12, 8), count = geometry.attributes.position.count;
   geometry.setAttribute('color', new T.Float32BufferAttribute(Float32Array.from({ length: count * 4 }, (_, i) => i % 7 / 7), 4));
   geometry.setAttribute('skin', new T.Uint8BufferAttribute(Uint8Array.from({ length: count * 4 }, (_, i) => i * 37 % 256), 4, true));
+  const { normal } = geometry.attributes, packed = new Int8Array(count * 4);
+  for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) packed[i * 4 + c] = Math.round(normal.array[i * 3 + c] * 127);
+  packed[0] = -128;
+  geometry.setAttribute('normal', new T.BufferAttribute(packed, 4, true));
   const shift = [1.25, -7.5, 300.125], other = slow(geometry);
   assert.deepEqual(soup({ geometry, material }, shift), soup({ geometry: other, material }, shift));
   const faces = [0, 1, 2, 30, 31, 32];
