@@ -26,7 +26,7 @@ import { wireCrumble } from './crumble.js';
 import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
 import { brokenFloor, tornEdge, underside } from './torn.js';
 import { clearedKey, place, unplace } from './ground.js';
-import { clearModel, modelParts, modelled, restoreModel } from './models.js';
+import { clearModel, cutModel, modelParts, modelled, restoreModel } from './models.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { concreteDebris, debris, bldDmgMat, buildInternalCore, debrisGeo, exposedCoreMat, fallingTiers, fracturedChunks, rebarGeo, rebarMat, refBuildings, rubbleGroup, rubbleMat, winMat } from '../../../game-mode/src/world/buildings.js';
@@ -209,10 +209,17 @@ export function wireRuins(renderer, world) {
     if (rooftop) world.roofs.veil(tile, tile.offset, b.id, rooftop);
     const work = battleWork(), mark = work.mark();
     let parts = own;
-    if (!parts) {
+    // 인스턴스로 선 명소는 자기 모형을, 보통 건물은 지도의 함수가 만든 벽을 작업 자리에 읽는다.
+    if (!parts || parts[0].mesh) {
       parts = partList;
       partList.length = 0;
-      for (let i = 0; i < made.children.length; i++) {
+      for (let i = 0; own && i < own.length; i++) {
+        const part = partStock[partList.length];
+        part.from = cutModel(own[i], shift, work);
+        part.material = own[i].material;
+        partList.push(part);
+      }
+      for (let i = 0; !own && i < made.children.length; i++) {
         const mesh = made.children[i];
         if (!mesh.isMesh) continue;
         const part = partStock[partList.length];
@@ -305,8 +312,12 @@ export function wireRuins(renderer, world) {
     if (!modelled(b)) return b.model = null;
     b.special = true;
     const parts = modelParts(b, field.gap);
-    // 자료의 높이보다 높은 모형(롯데월드타워 등)은 모형의 높이로 층을 나눈다.
-    for (const { from: { position } } of parts) for (let i = 1; i < position.length; i += 3) if (position[i] > b.h) b.h = position[i];
+    if (!parts) return null;
+    // 자료의 높이보다 높은 모형(롯데월드타워, 명동대성당 등)은 모형의 높이로 층을 나눈다.
+    for (const { from, top } of parts) {
+      if (!from) { b.h = Math.max(b.h, top - b.baseY); continue; }
+      for (let i = 1; i < from.position.length; i += 3) if (from.position[i] > b.h) b.h = from.position[i];
+    }
     if (b.h > 16) b.isTall = true;
     if (parts.length) return b.model = parts;
     // 모형이 아직 다 서지 않았으면 다음에 다시 읽는다. 다 선 조각에서도 부품이 없으면 부수지 않는다.
@@ -346,7 +357,7 @@ export function wireRuins(renderer, world) {
     if (field.tick % 12) return;
     const { x, z } = tankRoot.position, way = Math.sign(late.steeringPolicy.linearVel), sin = Math.sin(tankRoot.rotation.y) * way, cos = Math.cos(tankRoot.rotation.y) * way;
     if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && !b.lasting && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; separate(b); return; }
-    for (const b of field.near(x, z, 45, around)) if (!b.isDeck && b.state === 'intact' && b.tile.state === 'built' && b.model === undefined && modelled(b)) { modelOf(b); return; }
+    for (const b of field.near(x, z, 45, around)) if (!b.isDeck && b.state === 'intact' && b.tile.state === 'built' && b.model === undefined && modelled(b)) { modelOf(b); if (b.model !== undefined) return; }
   }
 
   /** 무너지는 순간: 가게 앞면·간판과 벽에 달린 것까지 지우고 기록에 남긴다. */
@@ -621,6 +632,7 @@ export function wireRuins(renderer, world) {
       for (const b of changed) {
         const standing = field.tiles.get(b.tile.id) === b.tile && b.tile.state !== 'gone';
         clearRubble(b);
+        restoreModel(b);
         drop(b);
         world.roofs?.unveil(b.tile, b.id);
         veilSkyline(b.tile.skyline, b.id, false);

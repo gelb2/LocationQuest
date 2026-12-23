@@ -22,7 +22,56 @@ function houses(b, gap, group = b.tile.group) {
 }
 
 /** 건물 제작기의 모형으로 선 메쉬. */
-const standing = (b, group = b.tile.group) => { const found = []; group.traverse(mesh => { if (mesh.userData.house === b.item.id) found.push(mesh); }); return found; };
+const standing = (b, group = b.tile.group) => { const found = []; group.traverse(mesh => { if (mesh.userData.house === b.item.id || mesh.userData.stands?.includes(b.item.id)) found.push(mesh); }); return found; };
+
+// 인스턴스로 선 명소 하나를 펼쳐 읽는 자리. 꼭짓점마다 있는 값만 넘긴다(lodDither 는 인스턴스의 값이다).
+const read = { position: null, normal: null, color: null, finish: null }, lone = { attributes: read, index: null };
+let placed;
+const instance = { isInstancedMesh: true, count: 1, geometry: lone, material: null, getMatrixAt: (_, matrix) => matrix.copy(placed) };
+/** 명소 모형의 꼭짓점 `ids` 를 작업 자리에 담는다. 새 배열을 잡지 않는다. */
+export function cutModel({ mesh, ids }, shift, work) {
+  for (const name in read) read[name] = mesh.geometry.attributes[name];
+  instance.material = mesh.material;
+  placed = mesh.userData.placed;
+  return soup(instance, shift, ids, work);
+}
+
+/** 명소 모형이 무너질 때 쓰는 꼭짓점 상한. 조각 버퍼(cut.js 의 detail 칸 86,400개)를 한 채가 다 차지하지 않게 한다. */
+export const landmarkRoom = 36000;
+const corner = [new T.Vector3(), new T.Vector3(), new T.Vector3()], sideA = new T.Vector3(), sideB = new T.Vector3();
+/** 인스턴스 명소에서 이 건물이 가져갈 삼각형. 상한을 넘으면 작은 것부터 뺀다.
+ * `faces` 는 모형에서 지울 색인의 자리 모두, `was` 는 그 꼭짓점 번호(되돌릴 때), `ids` 는 무너질 때 자를 꼭짓점 번호, `top` 은 가장 높은 자리(조각 좌표)다. */
+function pick(mesh, b, gap) {
+  const { position } = mesh.geometry.attributes, index = mesh.geometry.index.array, { placed: at, outline } = mesh.userData;
+  const inside = outline && near(b, gap, eaves), found = [], areas = [];
+  let top = -Infinity;
+  for (let i = 0; i < index.length; i += 3) {
+    let x = 0, y = -Infinity, z = 0;
+    for (let k = 0; k < 3; k++) { const v = corner[k].fromBufferAttribute(position, index[i + k]).applyMatrix4(at); x += v.x / 3; z += v.z / 3; y = Math.max(y, v.y); }
+    // 지운 삼각형(점 하나)과, 윤곽으로 고르는 모형의 바닥·바깥은 뺀다.
+    if (index[i] === index[i + 1] || inside && (y < b.baseY + .4 || !inside(x, z))) continue;
+    found.push(i);
+    areas.push(sideA.subVectors(corner[1], corner[0]).cross(sideB.subVectors(corner[2], corner[0])).length() / 2);
+    top = Math.max(top, y);
+  }
+  let least = 0;
+  if (found.length * 3 > landmarkRoom) least = Float64Array.from(areas).sort()[found.length - landmarkRoom / 3];
+  const faces = Uint32Array.from(found), was = new Uint32Array(faces.length * 3);
+  for (let i = 0; i < faces.length; i++) for (let k = 0; k < 3; k++) was[i * 3 + k] = index[faces[i] + k];
+  let ids = was;
+  if (faces.length * 3 > landmarkRoom) {
+    ids = new Uint32Array(landmarkRoom);
+    for (let i = 0, n = 0; i < faces.length && n < landmarkRoom; i++) if (areas[i] >= least) for (let k = 0; k < 3; k++) ids[n++] = was[i * 3 + k];
+  }
+  return { mesh, material: mesh.material, faces, was, ids, top };
+}
+/** 고른 삼각형을 모형에서 지운다(`show` 면 되돌린다). */
+function blank({ mesh, faces, was }, show) {
+  const { index } = mesh.geometry;
+  for (let n = 0; n < faces.length; n++) for (let k = 0; k < 3; k++) index.array[faces[n] + k] = was[n * 3 + (show ? k : 0)];
+  index.needsUpdate = true;
+}
+
 /** 명소 모형에서 이 건물의 윤곽 안에 든 삼각형. 바닥에 깔린 것은 뺀다. */
 function* within(b, gap, group = b.tile.group) {
   const inside = near(b, gap, eaves), meshes = [];
@@ -45,9 +94,17 @@ const eaves = 2;
 /** 명소 모형은 자기 자리로 옮겨 놓은 메쉬다. 조각 안의 자리(px, py, pz)와 그것을 더한 조각의 원점. */
 const seat = ({ position }, b) => ({ px: position.x, py: position.y, pz: position.z, ox: b.tile.offset[0] + position.x, oz: b.tile.offset[1] + position.z });
 
-/** 모형의 부품: 건물 원점 기준의 삼각형과 재질. 없으면 빈 목록이다. */
+/** 모형의 부품: 건물 원점 기준의 삼각형과 재질. 없으면 빈 목록이고, 명소 모형의 도형이 아직 서지 않았으면 null 이다.
+ * 인스턴스로 선 명소는 메쉬만 준다. 자를 때 `cutModel` 이 작업 자리에 읽는다. */
 export function modelParts(b, gap) {
   const { tile, item } = b, [ox, oz] = tile.offset, shift = [ox - b.x, -b.baseY, oz - b.z], parts = [];
+  // 거리 단계로 두 벌을 세운 명소는 가까운 모형을 읽는다. 먼 모형은 함께 지워진다.
+  const landmarks = standing(b).filter(mesh => mesh.userData.stands && !(mesh.userData.range?.[0] > 0));
+  if (landmarks.length) {
+    if (landmarks.some(mesh => mesh.userData.make)) return null;
+    return landmarks.filter(({ geometry }) => readable(geometry.attributes.position) && readable(geometry.attributes.normal) && readable(geometry.index))
+      .map(mesh => pick(mesh, b, gap)).filter(part => part.faces.length);
+  }
   for (const { mesh, start, count } of tile.owned?.get(item.id) ?? []) if (mesh.geometry.userData.whole && readable(mesh.geometry.attributes.normal)) parts.push({ from: soupOf(mesh, start, count, shift), material: mesh.material });
   // 건물별 원본은 조각이 살아 있는 동안 쓴다. 여러 채가 합쳐진 명소만 윤곽 안에서 고른다.
   if (tile.partIds?.has(item.id)) for (const mesh of standing(b)) {
@@ -62,10 +119,17 @@ export function modelParts(b, gap) {
 export function clearModel(b, gap, group) {
   for (const { mesh, i } of houses(b, gap, group)) { mesh.setMatrixAt(i, turn.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; }
   const stood = standing(b, group);
+  // 마당·케이블이 함께 있는 명소는 고른 삼각형만 지운다.
+  for (const mesh of stood) if (mesh.userData.outline && !mesh.userData.make && !(mesh.userData.range?.[0] > 0)) {
+    const part = b.model?.find(each => each.mesh === mesh) ?? pick(mesh, b, gap);
+    if (!part.faces.length) continue;
+    blank(part, false);
+    (b.stood ??= []).push({ part });
+  }
   // 원래 자리에 둔다. Raycaster는 visible을 무시하므로 선택 레이어도 함께 닫는다.
   if (stood.length) {
     for (const mesh of stood) {
-      if (hidden.has(mesh)) continue;
+      if (hidden.has(mesh) || mesh.userData.outline && !(mesh.userData.range?.[0] > 0)) continue;
       const state = { mesh, parent: mesh.parent, visible: mesh.visible, mask: mesh.layers.mask };
       hidden.set(mesh, state);
       (b.stood ??= []).push(state);
@@ -81,6 +145,7 @@ export function clearModel(b, gap, group) {
 /** 멀쩡한 채 지나친 모형에만 원래 표시와 표적 레이어를 돌려준다. */
 export function restoreModel(b) {
   for (const state of b.stood ?? []) {
+    if (state.part) { blank(state.part, true); continue; }
     const { mesh, parent, visible, mask } = state;
     if (hidden.get(mesh) !== state) continue;
     hidden.delete(mesh);

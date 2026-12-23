@@ -132,13 +132,23 @@ export function standsIn(plans, buildings) {
   const inside = (ring, x, z) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
   // A ring's nearest edge: an outline drawn over an underground hall (세종이야기 under 세종대왕상) ends a step from the statue.
   const edge = (ring, x, z) => Math.min(...ring.slice(1).map(([bx, bz], at) => { const [ax, az] = ring[at], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); }));
-  return plans.flatMap(({ kind, name, point: [x, z], shells, removed }) => {
+  const under = ({ kind, name, point: [x, z], shells, removed }) => {
     if (kind === samseongKind || kind === '케이블카' || jongnoKinds.includes(kind)) return removed ?? [];
     if (shells) return shells.map(item => item.id);
     if (kind === hongdaeFixtureKind || entranceKind(kind) || Object.hasOwn(dosanFronts, name)) return [];
     return buildings.filter(item => item.ring && (inside(item.ring, x, z) || edge(item.ring, x, z) < 3)).map(item => item.id);
+  };
+  return plans.flatMap(plan => {
+    const ids = under(plan);
+    // 건물 모형으로 선 명소는 선 자리의 기록을 적어 둔다. 전투가 그 모형을 잘라 무너뜨린다(battle/models.js).
+    if (ids.length && buildingModels.has(plan.kind)) plan.stands = ids;
+    return ids;
   });
 }
+/** 동상·기념비는 건물이 아니고, 삼성거리의 공사장 자리 기록은 지금 선 건물이 없다. */
+const buildingModels = new Set(['성당', '구역사', '팔각정', '봉수대', '케이블카', bongeunsaKind, jamsilKind]);
+/** 모형에 마당·케이블이 함께 있어 건물 윤곽 안의 것만 무너뜨리는 명소. */
+const widerModels = new Set(['팔각정', '케이블카']);
 
 /** A statue on its pedestal: 세종대왕상 seated, 이순신장군상 standing in armour with his sword. Bronze on granite. */
 function statue(parts, thing, name = '') {
@@ -333,13 +343,19 @@ export const assembleSeoulBuildings = (...args) => drain(seoulBuildingSteps(...a
 export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
   const local = localPoint(manifest);
   for (const plan of plans) {
-    const { kind } = plan;
+    const { kind } = plan, first = group.children.length;
     if (kind === civicKind || kind === hongdaeGateKind) yield* gangnamBuildingSteps(group, [plan], ground, local, material);
     else if (kind === '디디피') assembleDdp(group, plan, ground, material);
     else if (kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);
     else if (kind === lotteKind) assembleLotte(group, plan, ground, material);
     else if (kind === jamsilKind) assembleJamsil(group, plan, material);
     else continue;
+    // 인스턴스로 선 전각·경기장도 선 자리의 기록과 처음 놓은 자리를 적는다.
+    if (plan.stands) for (const mesh of group.children.slice(first)) if (mesh.isInstancedMesh) {
+      const placed = new THREE.Matrix4();
+      mesh.getMatrixAt(0, placed);
+      Object.assign(mesh.userData, { stands: plan.stands, placed, outline: plan.stands.length > 1 });
+    }
     yield;
   }
   const jongno = plans.filter(({ kind }) => kind === jongnoBuildingKind);
@@ -377,6 +393,8 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
       const geometry = parts.build();
       return summit ? geometry.translate(0, plan.floor, 0) : geometry;
     }, solid, matrix, { range });
+    // 거리 단계가 instanceMatrix 를 다시 채우므로 처음 놓은 자리를 따로 적는다.
+    if (plan.stands) Object.assign(group.children.at(-1).userData, { stands: plan.stands, placed: matrix[0], outline: widerModels.has(plan.kind) });
     if (board) {
       const sign = () => {
         const quad = sheet.quads(board.many ?? [{ run: [1, 0], ...board }]);

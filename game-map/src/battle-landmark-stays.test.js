@@ -1,7 +1,8 @@
 // 정본: [파괴](../../game-mode/README.md#파괴)
-// 지도가 건물 벽 대신 모형을 세운 자리(세종대왕상 아래 지하 전시관 '세종이야기', 인스턴스로 선 명소)가 맞아도 보통 건물이 나타나지 않는지 본다.
+// 지도가 건물 벽 대신 모형을 세운 자리가 맞을 때를 본다. 인스턴스로 선 명소 건물은 자기 삼각형으로 무너지고,
+// 동상 아래의 지하 전시관 '세종이야기'와 부품이 없는 자리에는 보통 건물이 나타나지 않는다.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
@@ -27,7 +28,7 @@ const stubs = {
     + 'export const clip = () => ({}), soup = () => ({}), cutSource = () => ({}), cutCollector = () => ({ children: [] });'
     + 'export const clipEach = from => { globalThis.cut.add(from.count); };',
   './torn.js': none(['brokenFloor', 'tornEdge', 'underside']),
-  './work.js': 'export const battleWork = () => ({ mark: () => 0, rewind() {} });',
+  './work.js': 'export const battleWork = () => globalThis.work;',
   // 보통 건물을 새로 짓는 자리. 지은 건물의 번호를 남긴다.
   '../world-real/buildings.js': 'export function assembleBuildings(group, list) { for (const item of list) globalThis.walls.push(item.id); } export function assembleFoundations() {}',
   '../world-real/building-details.js': 'export function assembleBuildingDetails() {} export const rooftopLists = () => null; export function veilSkyline() {}',
@@ -42,25 +43,29 @@ const fixture = registerHooks({
     return next(id, context);
   },
 });
+const { battleWork } = await import('./battle/work.js');
+globalThis.work = battleWork();
 const { wireRuins } = await import('./battle/ruins.js');
 const { wireGround } = await import('./battle/ground.js');
 const { hooks } = await import('./battle/hooks.js');
 fixture.deregister();
 const { field } = await import(url(stubs['field/hook.js']));
 const { tankRoot } = await import(url(stubs['tank/hull.js']));
-const { modelParts } = await import('./battle/models.js');
+const { landmarkRoom, modelParts } = await import('./battle/models.js');
 const { gpuArrays } = await import('./gpu-arrays.js');
+const { makeDetailRange } = await import('./world-real/detail-range.js');
 const { tileLayers, tileScene } = await import('./mapped/load-tiles.js');
 const { groundSampler } = await import('./mapped/spatial.js');
 const { checkIndex } = await import('./mapped/tile-index.js');
-const { assembleSeoul, seoulPlans, standsIn } = await import('./world-real/seoul-landmarks.js');
+const { assembleSeoul, assembleSeoulBuildings, civicLandmarks, seoulPlans, standsIn } = await import('./world-real/seoul-landmarks.js');
 
 const root = new URL('../public/cities/seoul/tiles/', import.meta.url);
 const index = checkIndex(JSON.parse(readFileSync(new URL('index.json', root))));
-const data = tileScene(index, '-13_-2', Object.fromEntries(tileLayers.map(name => {
-  const [hash] = index.tiles['-13_-2'].layers[name];
-  return [name, JSON.parse(gunzipSync(readFileSync(new URL(`-13_-2/${name}-${hash.slice(0, 12)}.json.gz`, root))))];
+const readTile = id => tileScene(index, id, Object.fromEntries(tileLayers.map(name => {
+  const [hash] = index.tiles[id].layers[name], stem = new URL(`${id}/${name}-${hash.slice(0, 12)}.json`, root), packed = new URL(stem.href + '.gz');
+  return [name, JSON.parse(existsSync(packed) ? gunzipSync(readFileSync(packed)) : readFileSync(stem))];
 })));
+const data = readTile('-13_-2');
 const ground = groundSampler(data.elevation);
 const statues = seoulPlans(data, ground).filter(({ kind }) => kind === '동상');
 const hall = data.structures.buildings.find(({ name }) => name === '세종이야기');
@@ -75,7 +80,7 @@ function battle({ items, replaced, group = new THREE.Group(), state = 'built' })
   const mats = { facades: Array.from({ length: 12 }, () => new THREE.MeshStandardMaterial()), roofTile: {}, bridge: new THREE.MeshStandardMaterial() };
   wireGround({ frame: { size: 512, half: 256, at: () => '' }, ground: () => 0 });
   field.land = () => 0;
-  wireRuins(null, { mats, props: { drop() {} }, inDrawReach: () => true });
+  wireRuins(null, { mats, props: { drop() {} }, inDrawReach: () => true, again() {} });
   const crashed = [];
   Object.assign(field, { crash: b => crashed.push(b), wallCracks: { mount() {}, open() {}, watch() {}, leave() {}, forget() {}, clear() {}, nextVisible: () => undefined } });
   field.reservePieces({}, { defer() {} });
@@ -224,4 +229,87 @@ test('모형이 아직 서지 않은 조각에서는 기다렸다가, 들어온 
     run();
     assert.ok(crashed.includes(gate) && !globalThis.walls.length, state);
   }
+});
+
+/** 서울 조각의 명소를 지도와 같은 순서로 세우고 거리 단계가 도형을 만들게 한다. */
+function landmarks(id, names) {
+  const tileData = readTile(id), floor = groundSampler(tileData.elevation), plans = seoulPlans(tileData, floor).filter(plan => names.includes(plan.name));
+  const replaced = standsIn(plans, tileData.structures.buildings), group = new THREE.Group();
+  assembleSeoulBuildings(group, civicLandmarks(plans), tileData.manifest, floor, new THREE.MeshStandardMaterial({ name: 'Seoul civic buildings' }));
+  assembleSeoul(group, plans, floor, { solid: new THREE.MeshStandardMaterial({ name: 'Bus stops' }), sheet: { quads: () => new THREE.PlaneGeometry() }, unlit: new THREE.MeshBasicMaterial() });
+  hooks.landmark(group);
+  const items = [...tileData.structures.buildings.filter(item => replaced.includes(item.id)), plain];
+  const made = battle({ items, replaced, group });
+  made.details = makeDetailRange(group, { kept() {} });
+  return { ...made, items, plans, meshes: group.children.filter(mesh => mesh.userData.stands) };
+}
+const stand = made => { for (const mesh of made.meshes) { mesh.geometry = mesh.userData.make(); mesh.userData.make = undefined; } };
+const buildings = [['-12_-1', '명동대성당'], ['-14_0', '문화역서울284'], ['-12_0', '남산팔각정'], ['-12_0', '남산 봉수대'], ['-12_0', '남산 케이블카']];
+const shown = mesh => mesh.layers.mask !== 0;
+const live = ({ geometry: { index } }) => { let n = 0; for (let i = 0; i < index.count; i += 3) if (index.array[i] !== index.array[i + 1]) n++; return n; };
+
+for (const [id, name] of buildings) test(`${name}: 맞으면 자기 모형의 삼각형으로 무너지고 도시 복구가 되돌린다`, () => {
+  const made = landmarks(id, [name]), { of, crashed, items, meshes, tile } = made;
+  stand(made);
+  assert.ok(meshes.length === 1 && items.length > 1);
+  const [mesh] = meshes, whole = live(mesh);
+  for (const item of items.slice(0, -1)) {
+    const b = of(item.id), parts = modelParts(b, field.gap);
+    assert.ok(parts.length === 1 && parts[0].ids.length <= landmarkRoom, `${name} ${parts[0]?.ids.length}`);
+    globalThis.cut.clear();
+    wreck(b);
+    run();
+    assert.ok(crashed.includes(b) && !b.lasting, name);
+    assert.ok(globalThis.cut.has(parts[0].ids.length), '모형의 삼각형을 자르지 않았다');
+    assert.ok(!globalThis.walls.includes(item.id), '보통 건물을 대신 세웠다');
+  }
+  // 마당이 함께 있는 모형은 건물 윤곽 안의 것이 작은 장식까지 남김없이 지워진다.
+  if (mesh.userData.outline) {
+    assert.ok(shown(mesh) && live(mesh) < whole);
+    for (const item of items.slice(0, -1)) assert.equal(modelParts(of(item.id), field.gap).length, 0, '지우지 않은 삼각형이 남았다');
+  } else assert.ok(!shown(mesh));
+  field.restoreBuildings();
+  assert.ok(shown(mesh) && live(mesh) === whole, '복구 뒤에 모형이 돌아오지 않았다');
+  assert.ok(tile.houses.every(b => b.state === 'intact' && b.hp === b.maxHp));
+});
+
+test('명소 모형의 도형이 아직 서지 않았으면 기다리고, 세운 뒤에 무너진다', () => {
+  const made = landmarks('-12_-1', ['명동대성당']), { of, crashed, items, meshes } = made, b = of(items[0].id);
+  damage(b, 320);
+  run();
+  assert.ok(b.state === 'intact' && !b.group && !b.lasting && meshes[0].userData.make && !globalThis.walls.length);
+  stand(made);
+  damage(b, 320);
+  run();
+  assert.ok(crashed.includes(b) && !globalThis.walls.length);
+});
+
+test('휴대폰이 배열을 놓은 명소 모형도 되읽어 무너진다', () => {
+  const made = landmarks('-12_-1', ['명동대성당']), { of, crashed, items, meshes } = made;
+  stand(made);
+  let bound;
+  const gl = { ARRAY_BUFFER_BINDING: 1, ELEMENT_ARRAY_BUFFER_BINDING: 2, COPY_READ_BUFFER: 3, getParameter: () => bound, bindBuffer(_, buffer) { if (buffer) bound = buffer; }, getBufferSubData(_, __, into) { into.set(bound); } };
+  const arrays = gpuArrays(gl), { geometry } = meshes[0];
+  for (const attribute of [...Object.values(geometry.attributes), geometry.index]) {
+    arrays.keep(geometry, attribute);
+    bound = attribute.array.slice();
+    attribute.onUploadCallback();
+    assert.ok(attribute.resting);
+  }
+  const b = of(items[0].id);
+  wreck(b);
+  run();
+  assert.ok(crashed.includes(b) && !globalThis.walls.length && !shown(meshes[0]));
+});
+
+for (const [id, name] of [['-6_5', '봉은사 대웅전'], ['-4_4', '올림픽 주경기장']]) test(`${name}: 거리 단계 모형도 자기 삼각형으로 무너지고 두 벌이 함께 지워진다`, () => {
+  const made = landmarks(id, [name]), { of, crashed, items, meshes } = made, b = of(items[0].id);
+  stand(made);
+  assert.ok(meshes.length >= 1 && items.length > 1);
+  wreck(b);
+  run();
+  assert.ok(crashed.includes(b) && !globalThis.walls.length, name);
+  assert.ok(meshes.every(mesh => !shown(mesh)));
+  field.restoreBuildings();
+  assert.ok(meshes.every(shown));
 });
