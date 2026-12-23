@@ -154,7 +154,8 @@ async function lab({ start, page, record, capture }) {
     const previous = await page.evaluate(() => {
       const { scene, renderer } = window.__lq;
       const ids = [];
-      scene.traverse(o => { if (o.isMesh) ids.push(o.id); });
+      // 전투기는 미리 만들어 숨겨 둔 모형을 켠다. 있는지가 아니라 보이게 됐는지를 센다.
+      scene.traverseVisible(o => { if (o.isMesh) ids.push(o.id); });
       return { frame: renderer.info.render.frame, ids };
     });
     await button.click();
