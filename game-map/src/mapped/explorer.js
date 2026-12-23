@@ -2,6 +2,7 @@ import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
 import { oneMode } from './one-mode.js';
+import { openFailure, shouldReload } from './open-failure.js';
 import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight } from './flight-clock.js';
@@ -367,12 +368,15 @@ export function startMappedExplorer(configuration, boot) {
     stageNote.hidden=false;
   }
 
-  function newOverlay(title, next){
+  function newOverlay(title, next, { action, reload } = {}){
     const heading=document.createElement('h2');heading.textContent=title;
     overlay.replaceChildren(heading);
+    if(action){const text=document.createElement('p');text.textContent=action;overlay.append(text);}
     if(next){
       const retry=document.createElement('button');
-      retry.type='button';retry.textContent='다시 열기';retry.dataset.mode=next;
+      retry.type='button';retry.textContent='다시 열기';
+      if(reload)retry.onclick=()=>location.reload();
+      else retry.dataset.mode=next;
       overlay.append(retry);
       fetch('/api/failures',{method:'POST',keepalive:true,body:'{"failures":["map_failed game-map"]}'}).catch(()=>{});
     }
@@ -598,19 +602,25 @@ export function startMappedExplorer(configuration, boot) {
         ({renderer,data,live,mode,controller}=old);loading=null;
         throw error;
       }
+      if(shouldReload(error)){
+        console.warn(error);
+        location.reload();
+        await new Promise(()=>{});
+      }
+      const failure=openFailure(error);
       if(boot?.onScreen){
         controller.abort();
         renderer=null;mode=null;loading=null;dispose(candidate);
         mount.remove();
         delete host.dataset.mode;
         console.error(error);
-        boot.failed();
+        boot.failed(failure);
         return;
       }
       renderer=null;mode=null;loading=null;
       dispose(candidate);
       delete host.dataset.mode;
-      newOverlay('지도 자료를 열 수 없습니다.',next);
+      newOverlay(failure.title,next,failure);
       console.error(error);
     }finally{
       if(!loading){cover?.close();cover=undefined;}
