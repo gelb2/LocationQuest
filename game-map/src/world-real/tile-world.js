@@ -54,6 +54,7 @@ import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
+import { gpuArrays, onPage } from '../gpu-arrays.js';
 import { collectionWatch } from '../collection-watch.js';
 import { tileResources } from './tile-resources.js';
 import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
@@ -1122,6 +1123,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   const surfaceBuffers = !board && surfaceUploader(renderer, () => film.warmTarget());
   if (surfaceBuffers) lifetime.defer(surfaceBuffers.dispose);
+  const arrays = touch && battle ? gpuArrays(renderer.getContext()) : undefined;
+  let settled = 0;
   const sheets = sheetUploader(renderer);
   lifetime.defer(sheets.dispose);
   function bytesOf(group, includeGround) {
@@ -1131,7 +1134,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const { geometry } = object;
       if (!geometry || seen.has(geometry) || geometry.userData.pooled && !includeGround) return;
       seen.add(geometry);
-      for (const attribute of [...Object.values(geometry.attributes), geometry.index]) if (attribute?.array) bytes += attribute.array.byteLength;
+      for (const attribute of [...Object.values(geometry.attributes), geometry.index]) bytes += onPage(attribute)?.byteLength ?? 0;
     });
     return bytes;
   }
@@ -1147,7 +1150,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   /** The arrays an object keeps on the page: its geometry's, unless pooled, and its instances'. */
   const arraysOf = object => [...Object.values(object.geometry && !object.geometry.userData.pooled ? { ...object.geometry.attributes, index: object.geometry.index } : {}), object.instanceMatrix, object.instanceColor]
-    .filter(attribute => attribute?.array);
+    .filter(onPage);
   /** Adds up the bytes of the arrays under `root` by the kind `kindOf` gives each object, for measuring. */
   function bytesByKind(root, kindOf, into = {}) {
     const seen = new Set();
@@ -1163,7 +1166,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** What a tile's parts still keep on the page now, by mesh name. */
   function heldBytes(tile) {
     const pooled = tile.slot.groundMesh?.geometry;
-    return bytesByKind(tile.group, object => object.name || object.type, pooled ? { 'Pooled ground': [...Object.values(pooled.attributes), pooled.index].reduce((sum, attribute) => sum + (attribute.array?.byteLength ?? 0), 0) } : {});
+    return bytesByKind(tile.group, object => object.name || object.type, pooled ? { 'Pooled ground': [...Object.values(pooled.attributes), pooled.index].reduce((sum, attribute) => sum + (onPage(attribute)?.byteLength ?? 0), 0) } : {});
   }
   /** What each kind of part holds as it joins: the arrays that go to the GPU and the instances the page keeps. */
   function tally(tile, group, label) {
@@ -1197,7 +1200,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.group.add(group);
     reach.add(group);
     cover?.add(group, false, tile);
-    keepOnGpuOnly(group);
+    keepOnGpuOnly(group, arrays);
     tile.group.updateMatrixWorld(true);
     battle?.joined(tile, group, preparingView || !tile.streamSurface || tile.flightWarmed === true || flightFocus !== undefined);
     tile.light.forEach(light => light());
@@ -1799,11 +1802,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     cover,
     collection: collection.counts,
+    arrays: arrays?.counts,
     /** 로딩이 남긴 쓰레기를 장면을 열기 전에 비운다. */
     settleMemory: () => touch ? collection.whole() : undefined,
     update(seconds, camera, reduced, target, casting, battleView) {
       retire.advance();
       collection.advance(battleView ? performance.now() : undefined);
+      if (arrays && performance.now() - settled > 1000) { settled = performance.now(); arrays.settle(); }
       // 첫 화면, 탐색, 전투가 같은 지도를 쓴다. 시작 주소의 모드는 전환 뒤에도 바뀌지 않는다.
       inBattle = Boolean(battleView);
       if (inBattle && battleTiles.length) battleTiles = [];

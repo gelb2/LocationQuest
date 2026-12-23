@@ -2,6 +2,7 @@
 // 지도의 다리를 교각 자리에서 칸으로 나눈다. 칸마다 체력이 있고, 부서진 칸은 가운데가 꺾여 내려앉는다.
 // 처음 맞은 다리만 합친 메쉬에서 지우고, 지도가 그 다리를 지을 때 쓴 함수로 만든 상판·옆면·난간·차선을 칸마다 잘라 세운다.
 import * as THREE from './three.js';
+import { readable } from '../gpu-arrays.js';
 import { boxOf } from '../mapped/area-index.js';
 import { bridgeRails, deckThickness, drivingLines } from '../mapped/bridge-details.js';
 import { bridgeSites } from '../mapped/bridge-sites.js';
@@ -132,13 +133,14 @@ export function wireDecks(renderer, world) {
     const [ox, oz] = b.bridge.tile.offset, seen = new Set(), range = { ring: b.ring, holes: [], box: b.box };
     group.traverse(mesh => {
       const { geometry } = mesh, at = geometry?.attributes.position, box = geometry?.boundingBox;
-      if (!geometry?.userData.kept || !at?.array || mesh.isInstancedMesh || seen.has(at)) return;
+      if (!geometry?.userData.kept || !readable(at) || mesh.isInstancedMesh || seen.has(at)) return;
       seen.add(at);
       if (box && (box.max.x + ox < b.box[0] - 2 || box.min.x + ox > b.box[2] + 2 || box.max.z + oz < b.box[1] - 2 || box.min.z + oz > b.box[3] + 2)) return;
+      const { array } = at;
       let changed = false;
       for (let i = 0; i < at.count; i++) {
-        const y = at.array[i * 3 + 1];
-        if (y > b.baseY - .8 && y < b.baseY + b.h + 4.5 && gap(range, at.array[i * 3] + ox, at.array[i * 3 + 2] + oz) < .7) { at.array[i * 3] = at.array[i * 3 + 1] = at.array[i * 3 + 2] = 0; changed = true; }
+        const y = array[i * 3 + 1];
+        if (y > b.baseY - .8 && y < b.baseY + b.h + 4.5 && gap(range, array[i * 3] + ox, array[i * 3 + 2] + oz) < .7) { array[i * 3] = array[i * 3 + 1] = array[i * 3 + 2] = 0; changed = true; }
       }
       if (changed) { at.clearUpdateRanges(); at.needsUpdate = true; }
     });

@@ -1,5 +1,6 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { mapBuffers } from './mapped/buffer-pool.js';
+import { onPage } from './gpu-arrays.js';
 
 // 건물 가림과 합친 전차의 재질·그림자 값은 한 면의 세 정점에서 같다.
 // Metal에서 마지막 정점의 값을 읽기 위해 매번 임시 인덱스를 만드는 일을 피한다.
@@ -147,19 +148,20 @@ export function* boundSteps(root) {
 }
 
 /** Once the GPU holds the bytes of a part that never changes, the page drops its own copy.
- * Bounds are worked out first, because the camera's culling reads them later. Instances, which move, keep theirs. */
-export function keepOnGpuOnly(root) {
+ * Bounds are worked out first, because the camera's culling reads them later. Instances, which move, keep theirs.
+ * 전투에서 자를 도형은 페이지에 남긴다. `arrays`(gpu-arrays.js)가 있으면 그것도 놓고, 읽을 때 되읽는다. */
+export function keepOnGpuOnly(root, arrays) {
   const seen = new Set();
   root.traverse(object => {
     const { geometry } = object;
     // A slot's pooled ground keeps its arrays, so the next tile is written into the same buffers.
-    if (geometry && !object.isBatchedMesh && !geometry.userData.pooled && !seen.has(geometry) && geometry.attributes.position?.array) {
+    if (geometry && !object.isBatchedMesh && !geometry.userData.pooled && !seen.has(geometry) && onPage(geometry.attributes.position)) {
       seen.add(geometry);
       geometry.boundingBox ?? geometry.computeBoundingBox();
       geometry.boundingSphere ?? geometry.computeBoundingSphere();
       for (const attribute of [...Object.values(geometry.attributes), geometry.index]) {
         // 전투를 켠 지도는 건물·다리마다 구간을 남긴 메쉬의 좌표를 들고 있다가, 무너진 것의 좌표만 고쳐 보낸다.
-        if (geometry.userData.whole || (geometry.userData.owners || geometry.userData.kept) && attribute === geometry.attributes.position) continue;
+        if (geometry.userData.whole || (geometry.userData.owners || geometry.userData.kept) && attribute === geometry.attributes.position) { arrays?.keep(geometry, attribute); continue; }
         if (attribute && !attribute.isInstancedBufferAttribute && !attribute.isInterleavedBufferAttribute && attribute.onUploadCallback !== dropArray) attribute.onUpload(dropArray);
       }
     }
