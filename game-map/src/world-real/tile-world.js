@@ -21,7 +21,7 @@ import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { withBridges } from '../mapped/bridge-grade.js';
-import { makeRoofProps, roofLists } from './roof-props.js';
+import { gwangjuRoofCapacity, makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
 import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
@@ -201,12 +201,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   sky.mesh.visible = !board;
   const reach = limitReach(scene);
   // Condensers, hoods, guards and window surrounds of every built part, drawn around a close camera in one mesh a kind.
-  const roofs = city?.id === 'seoul' ? makeRoofProps() : null;
-  if (roofs) cover?.prepare([roofs.material]);
-  if (roofs) {
-    scene.add(roofs.group);
-    lifetime.defer(roofs.dispose);
-  }
+  const roofs = makeRoofProps(city?.id === 'seoul' ? undefined : gwangjuRoofCapacity);
+  cover?.prepare([roofs.material]);
+  scene.add(roofs.group);
+  lifetime.defer(roofs.dispose);
   const props = makeFacadeProps();
   scene.add(props.group);
   lifetime.defer(props.dispose);
@@ -452,7 +450,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     cover?.release(tile);
     tile.state = 'gone';
     props.remove(tile);
-    roofs?.remove(tile);
+    roofs.remove(tile);
     tile.controller.abort();
     for (const packed of tile.packedLayers?.values() ?? []) mapBuffers.recycle(packed);
     tile.packedLayers?.clear();
@@ -902,9 +900,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const street = { ...data, street: { ...data.street, lamps: pick(data.street.lamps), signals: pick(data.street.signals), fences: pick(data.street.fences), wallsApart: true, crosswalks: pick(data.street.crosswalks), humps: pick(data.street.humps), parkingLots: pick(data.street.parkingLots) } };
       return [
         function* (group) {
-          const lists = roofs && roofLists();
+          const lists = roofLists();
           yield* buildingDetailSteps(group, raisedFronts, replaced, faced, lists, cover && (id => cover.owner(tile, id)));
-          if (lists && tile.state !== 'gone') {
+          if (tile.state !== 'gone') {
             for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
             roofs.add(tile, tile.offset, lists);
           }
@@ -1874,8 +1872,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       });
       if (battleView) props.update(battleView.steady, battleView.tank, true);
       else props.update(camera);
-      roofs?.update(camera, battleView?.tank ?? eye);
-      const rooftops = roofs && camera.isPerspectiveCamera && roofs.centre;
+      roofs.update(camera, battleView?.tank ?? eye);
+      const rooftops = camera.isPerspectiveCamera && roofs.centre;
       skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
       sky.follow(camera);
       lighting.follow(camera, casting, arrivedFromFlight);

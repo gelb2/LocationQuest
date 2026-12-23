@@ -48,6 +48,9 @@ const models = {
  * 난간 5,911, 저층 주택 실외기 1,689, 평지붕 실외기 1,421, 흡출기 1,331, 계단실 989, 물탱크 509, 승강기탑 104. 게시 설정으로 평지붕이 늘 몫 1할을 더했다. */
 export const roofCapacity = { condenser: 1864, cistern: 560, parapet: 6504, stair: 1088, unit: 1568, fan: 1464, tower: 120 };
 
+/** 광주시 556조각에서 같은 방법으로 센 상한(315m 원 안): 난간 134, 저층 주택 실외기 37, 평지붕 실외기 1,121, 흡출기 835, 계단실 664, 물탱크 393, 승강기탑 68. */
+export const gwangjuRoofCapacity = { condenser: 64, cistern: 440, parapet: 192, stair: 736, unit: 1232, fan: 920, tower: 80 };
+
 export function makeRoofProps(capacity = roofCapacity) {
   // Leave room for the five metres the camera may travel between batch updates.
   const ranges = Object.fromEntries(Object.keys(models).map(kind => [kind, 320 - 5]));

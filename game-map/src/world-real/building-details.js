@@ -60,7 +60,7 @@ function roofFrame(item, longest) {
 }
 
 /** 저층 주택이 아닌 건물의 승강기탑·계단실·물탱크·실외기·흡출기. `add(kind, x, z, angle, sx)` 로 알린다. */
-export function flatFixtures(item, longest, seed, tiled, add) {
+export function flatFixtures(item, longest, seed, tiled, add, fill = true) {
   if (!longest) return;
   const { at, open, angle } = roofFrame(item, longest);
   let placed = 0;
@@ -79,7 +79,10 @@ export function flatFixtures(item, longest, seed, tiled, add) {
       const spot = [-4.2 - unit % 2 * 1.15, (unit >> 1) * 1.5 - 1.2];
       if (open(...spot)) put('unit', ...spot);
     }
-  } else if (!isTower(item) && item.heightM > 40 && fits(0, 0, 3.6, 2.7)) put('tower', 0, 0);
+  }
+  // `fill` 이 false 인 곳(장소 둘레 장면)은 합친 도형만 그려 빈 지붕을 더 채우지 않는다.
+  if (!fill) return;
+  if (!furnished(item, longest, tiled) && !isTower(item) && item.heightM > 40 && fits(0, 0, 3.6, 2.7)) put('tower', 0, 0);
   // 좁거나 굽은 지붕에도 실외기 한 대는 놓는다.
   if (!placed && fits(0, 0, .55, .3)) put('unit', 0, 0);
   for (let i = 0; i < (seed >>> 6) % 3; i++) if (fits(i * .9 - 1.2, -2.3, .25, .25)) put('fan', i * .9 - 1.2, -2.3);
@@ -156,7 +159,7 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover)
       else homeBoxes(trims, item, longest, seed);
     } else flatFixtures(item, longest, seed, tiled, roofs
       ? (kind, x, z, angle, sx) => roofs[kind].push(x, roofY, z, angle, sx, 1, 0)
-      : (kind, x, z, angle, sx) => fixtureBoxes(trims, kind, x, roofY, z, angle, sx));
+      : (kind, x, z, angle, sx) => fixtureBoxes(trims, kind, x, roofY, z, angle, sx), roofs !== false);
     if (placed) {
       let owner, kind = 0;
       for (const list of Object.values(roofs)) for (let at = placed[kind++]; at < list.length; at += 7) list[at + 6] += 64 * (owner ??= cover(item.id));
