@@ -100,7 +100,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   ownEffects(lifetime, [flames.mesh]);
   lifetime.defer(sprites.share(dust.shared, noise));
   scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh);
-  const { makeRods } = await import('./rods.js');
+  const { makeRods, rods: rodRules, rodStrike } = await import('./rods.js');
   signal?.throwIfAborted();
   const rods = makeRods({ shared: dust.shared, noise });
   lifetime.defer(rods.dispose);
@@ -223,6 +223,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => { field.spoofing = undefined; });
   lifetime.defer(wireEnemyTargets(field, [spoof.target]));
   breach.install('iffSpoof', spoof);
+  breach.install('rodsFromGod', { radius: rodRules.radius, run: point => rodStrike(field, point.x, point.z) });
   // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
   const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement });
   lifetime.defer(() => breachHud.dispose());

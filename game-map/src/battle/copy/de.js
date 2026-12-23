@@ -601,7 +601,17 @@ export const argos = {
   },
   // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
   breach: {
-    notes: { iffSpoof: 'Breach — Luftraumkontrollnetz der Koalition (IFF Mode-5), Freund-Feind-Tabelle umgekehrt' },
+    notes: {
+      iffSpoof: 'Breach — Luftraumkontrollnetz der Koalition (IFF Mode-5), Freund-Feind-Tabelle umgekehrt',
+      rodsFromGod: 'Breach — US Space Force, strategische Waffengruppe: Abwurfsequenz der Orbitalplattform freigegeben',
+    },
+    // 발동과 함께 차례로 나오는 무전(채널, 본문)
+    radio: {
+      rodsFromGod: [
+        ['Weltraumkommando', 'Abwurfsperre an Orbitalplattform 4 gelöst. Wiedereintrittsspur senkrecht über der Seouler Innenstadt—keine Zeit zum Abfangen.'],
+        ['Feldfunk', 'Da fällt eine Säule vom Himmel—Fahrzeuge überschlagen sich! Druckwelle kommt, alle runter!'],
+      ],
+    },
     turned: [
       ['{ARMY}', 'Das IFF spinnt! Das {WING} aus {JET} dreht auf unsere Kolonne ein, sofort einen anderen Leitoffizier!'],
       ['{ARMY}', 'Warum werfen diese Irren auf uns ab?! Die Rotte aus {JET} antwortet nicht, alle auseinander!'],
@@ -613,12 +623,4 @@ export const argos = {
     armies: { KOR: 'ROK Hauptstadtkorps', USA: 'US 2nd Infantry Division', JPN: 'JPN Panzerregiment', CHN: 'CHN Panzerbrigade', RUS: 'RUS Panzerbataillon', GBR: 'GBR Panzerbrigade', FRA: 'FRA Kampfgruppe', GER: 'Bundeswehr-Kontingent' },
   },
   countries: {}, units: { 'Tiger HAD': 'Tiger HAD', 'Tiger UHT': 'Tiger UHT' },
-  // 신의 지팡이. note 는 말풍선, radio 는 무전(채널, 본문)이다.
-  rods: {
-    note: 'Breach — US Space Force, strategische Waffengruppe: Abwurfsequenz der Orbitalplattform freigegeben',
-    radio: [
-      ['Weltraumkommando', 'Abwurfsperre an Orbitalplattform 4 gelöst. Wiedereintrittsspur senkrecht über der Seouler Innenstadt—keine Zeit zum Abfangen.'],
-      ['Feldfunk', 'Da fällt eine Säule vom Himmel—Fahrzeuge überschlagen sich! Druckwelle kommt, alle runter!'],
-    ],
-  },
 };

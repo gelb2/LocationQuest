@@ -601,7 +601,17 @@ export const argos = {
   },
   // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
   breach: {
-    notes: { iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted' },
+    notes: {
+      iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted',
+      rodsFromGod: 'Breach — US Space Force strategic weapons group, orbital drop platform release sequence authorized',
+    },
+    // 발동과 함께 차례로 나오는 무전(채널, 본문)
+    radio: {
+      rodsFromGod: [
+        ['Space Operations Command', 'Release lock disengaged on orbital platform 4. Reentry track straight down on central Seoul—no time to intercept.'],
+        ['Field radio', "There's a pillar coming down out of the sky—vehicles are flipping! Shock wave incoming, everybody down!"],
+      ],
+    },
     turned: [
       ['{ARMY}', 'IFF has lost it! {JET} {WING} just turned its nose on our column, get me another controller now!'],
       ['{ARMY}', "Why are those maniacs dropping on us?! The {JET} flight won't answer, everyone scatter!"],
@@ -613,12 +623,4 @@ export const argos = {
     armies: { KOR: 'ROK Capital Corps', USA: 'US 2nd Infantry Division', JPN: 'Japanese expeditionary armored regiment', CHN: 'Chinese heavy armored brigade', RUS: 'Russian armored battalion', GBR: 'British royal armoured brigade', FRA: 'French expeditionary battle group', GER: 'German Bundeswehr detachment' },
   },
   countries: {}, units: {},
-  // 신의 지팡이. note 는 말풍선, radio 는 무전(채널, 본문)이다.
-  rods: {
-    note: 'Breach — US Space Force strategic weapons group, orbital drop platform release sequence authorized',
-    radio: [
-      ['Space Operations Command', 'Release lock disengaged on orbital platform 4. Reentry track straight down on central Seoul—no time to intercept.'],
-      ['Field radio', "There's a pillar coming down out of the sky—vehicles are flipping! Shock wave incoming, everybody down!"],
-    ],
-  },
 };

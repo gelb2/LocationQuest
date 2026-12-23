@@ -167,9 +167,10 @@ test('전투가 끝나면 그림과 섬광과 시선을 모두 거둔다', () =>
 });
 
 test('말풍선과 무전이 네 언어에 있고 한국어는 원문 그대로다', () => {
-  assert.deepEqual(ko.rods, { note: 'Breach — 미 우주군 전략무기군 궤도투하 플랫폼 투하 시퀀스 승인', radio: [
+  assert.equal(ko.breach.notes.rodsFromGod, 'Breach — 미 우주군 전략무기군 궤도투하 플랫폼 투하 시퀀스 승인');
+  assert.deepEqual(ko.breach.radio.rodsFromGod, [
     ['우주작전사', '궤도 4번 플랫폼 투하 잠금 해제 감지. 대기권 재진입 항적 서울 도심 직하—요격 시간 없음.'],
     ['현장무전', '하늘에서 기둥이 떨어진다—차량 뒤집힌다! 충격파 온다, 전부 엎드려!'],
-  ] });
-  for (const { rods } of [en, ja, de]) { assert.ok(rods.note.startsWith('Breach — ')); assert.equal(rods.radio.length, 2); for (const [name, text] of rods.radio) assert.ok(name && text && !/[가-힣]/.test(name + text)); }
+  ]);
+  for (const { breach: { notes, radio } } of [en, ja, de]) { assert.ok(notes.rodsFromGod.startsWith('Breach — ')); assert.equal(radio.rodsFromGod.length, 2); for (const [name, text] of radio.rodsFromGod) assert.ok(name && text && !/[가-힣]/.test(name + text)); }
 });
