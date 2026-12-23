@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = new URL('../../game-map/public/cities/seoul/tiles/index.json', import.meta.url);
-const route = ['-19_5', '-19_4', '-19_3', '-20_3'];
+const crossed = 4;
 
 /** The URL requests a point in -20_4. The normal start selection puts the player in -19_5. */
 export async function nightStreets({ start, page, capture, record }) {
@@ -14,6 +14,26 @@ export async function nightStreets({ start, page, capture, record }) {
     input.value = '1259';
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
+  // 지날 조각은 게임이 지금 낸 작전 길에서 읽는다. 다리가 새로 이어지면 길과 조각이 함께 바뀐다.
+  await page.waitForFunction(() => {
+    const n = window.__battle.field.navigation;
+    return n?.paths[0]?.length && !n.planning;
+  }, null, { timeout: 90000 });
+  const route = await page.evaluate(count => {
+    const b = window.__battle, keys = [];
+    const add = (x, z) => { const key = b.world.frame.at(x, z); if (keys.at(-1) !== key) keys.push(key); };
+    let { x, z } = b.view.tank;
+    add(x, z);
+    for (const [px, pz] of b.field.navigation.paths[0]) {
+      const steps = Math.max(1, Math.ceil(Math.hypot(px - x, pz - z) / 5));
+      for (let i = 1; i <= steps; i++) add(x + (px - x) * i / steps, z + (pz - z) * i / steps);
+      x = px; z = pz;
+      if (keys.length >= count) break;
+    }
+    return keys.slice(0, count);
+  }, crossed);
+  record('작전 길에서 지날 조각', route);
+  assert.equal(route.length, crossed, '작전 길에 지날 조각이 모자람');
   await page.evaluate(() => {
     const b = window.__battle, world = b.world, scene = world.scene;
     b.rate = 4;
@@ -82,7 +102,7 @@ export async function nightStreets({ start, page, capture, record }) {
   const log = await page.evaluate(() => window.roadCheck);
   await capture('night');
   assert.ok(log.done && log.elapsed >= 315 && log.checks > 0 && log.frames > 0, '주행 또는 측정 누락');
-  assert.deepEqual(log.passes.slice(0, route.length), route, '신길동과 영등포동7가 구간 누락');
+  assert.deepEqual(log.passes.slice(0, route.length), route, '작전 길의 조각 누락');
   assert.equal(log.peaks.slots, 16);
   assert.ok(log.peaks.tiles > 0 && log.peaks.tiles <= log.peaks.slots, '지도 칸 수 초과');
   assert.equal(log.atPlayer, 0, '아직 준비되지 않은 조각에 진입');
