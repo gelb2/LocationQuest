@@ -14,7 +14,7 @@ const yard = raise(spec.kind, spec);
 const rotorFrames = ['rotor', 'rotorUpper', 'tail'];
 const solid = (yard, kind) => flatten(yard, { skip: p => {
   if (p.loose) return true;
-  if (kind === 'heli' && rotorFrames.includes(p.frame)) return Boolean(plan.sideSurvey);
+  if (kind === 'heli' && rotorFrames.includes(p.frame)) return true;
   return p.thin;
 } });
 const xyz = posed(solid(yard, spec.kind), plan.turn);

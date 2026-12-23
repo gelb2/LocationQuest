@@ -56,21 +56,18 @@
       "sha256": "66ce51668a7b0f3714323175b711598d0779e6996508da07398205c7e9081b12"
     }
   ],
-  "sideSurvey": {
-    "photo": {
-      "title": "File:FRBR 240726 AH-64E Apache Guardian ZM713 01.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File%3AFRBR_240726_AH-64E_Apache_Guardian_ZM713_01.jpg",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "author": "Oren Rozen",
-      "sha256": "63add78a143201628c4cbc3ad55f39e6e803ad690051d44b9d568222c99da2af"
-    },
-    "notes": "도면에서 착륙면과 축척을 잡고 회전하는 로터를 외곽에서 뺐다.",
-    "drawing": {
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side",
+        "front"
+      ],
       "page": "https://assets.publishing.service.gov.uk/media/699dbf47c497bac082bc75a3/701_AH-64E__Army_.pdf#page=2",
       "author": "영국 군용항공청",
-      "licence": "영국 정부 공개 문서, 보잉 3면도.",
-      "sha256": "6ae59379b62f0be39524b275805468388806f17c3064ef97cd9d9007d1bebb7e"
+      "licence": "영국 정부 공개 문서(보잉 3면도 수록). 좌표를 측정하고 원본 그림은 싣지 않았다.",
+      "sha256": "6ae59379b62f0be39524b275805468388806f17c3064ef97cd9d9007d1bebb7e",
+      "notes": "회전하는 로터를 외곽에서 뺐다. 위·옆은 전장, 앞은 전폭으로 맞췄다."
     }
-  }
+  ]
 }

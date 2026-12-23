@@ -86,15 +86,18 @@
       "sha256": "aada9fd196a82bce7a2a61c319d3595532641d6f08acf8d9f8b854f118545b24"
     }
   ],
-  "sideSurvey": {
-    "photo": {
-      "title": "File:Eurocopter EC-665 Tiger UHT (crooped).jpg",
-      "page": "https://commons.wikimedia.org/wiki/File%3AEurocopter_EC-665_Tiger_UHT_%28crooped%29.jpg",
-      "licence": "CC BY-SA 2.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-      "author": "Gunnar Ries",
-      "sha256": "aada9fd196a82bce7a2a61c319d3595532641d6f08acf8d9f8b854f118545b24"
-    },
-    "notes": "사진에서 동체 양끝을 맞추었다. 촬영 각도에 따라 길이와 높이에 차이가 남는다."
-  }
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side",
+        "front"
+      ],
+      "page": "https://mediaassets.airbus.com/pm_38_379_379510-6dwkt12akx.pdf?dl=true#page=4",
+      "author": "Airbus Helicopters",
+      "licence": "제작사 공개 자료. 별도 재배포 조건 표기 없음. 좌표를 측정하고 원본 그림은 싣지 않았다.",
+      "sha256": "498e9f2b3bc73be284d626b564d5ddb8a772bf5a518ea4ca786c226b9399c7c4",
+      "notes": "동체·날개를 함께 쓰는 타이거 HAD의 3면도다. 조준경과 기수 포 차이가 앞·옆 오차에 들어간다."
+    }
+  ]
 }
