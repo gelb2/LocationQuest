@@ -130,8 +130,9 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight }, { reflection, lifetime, signal, time }) {
-  const hooks = roams || battleReady ? import('../battle/hooks.js').then(module => module.hooks) : undefined;
+export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, battleLater, flyover: openingFlight }, { reflection, lifetime, signal, time }) {
+  // 전투를 나중에 만드는 지도도 조각을 처음부터 전투가 쓸 수 있게 짓는다. 같은 조각을 이어 쓴다.
+  const hooks = roams || battleReady || battleLater ? import('../battle/hooks.js').then(module => module.hooks) : undefined;
   hooks?.catch(() => {});
   const frame = tileFrame(index, region), half = frame.half;
   const localTarget = new THREE.Vector3(), localTank = new THREE.Vector3();
@@ -241,7 +242,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => {
     for (const slot of [...slots, ...fines]) releasePlanBuffers(slot.textures);
   });
-  lifetime.defer(seoulCity && (openingFlight || battleReady || roams) ? retainTilePlanWorker() : closePlanWorker);
+  lifetime.defer(seoulCity && (openingFlight || battleReady || battleLater || roams) ? retainTilePlanWorker() : closePlanWorker);
   // What every tile uses stays when a tile goes.
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   lifetime.defer(retire.finish);
