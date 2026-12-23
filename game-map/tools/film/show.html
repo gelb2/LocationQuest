@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="locationquest-prd" content="../../../PRD.md">
+<title>아르고스</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #080b0a; color: #dfead9; font: 15px/1.5 system-ui, sans-serif; }
+  main { height: 100vh; display: grid; grid-template-rows: 1fr auto; background: #080b0a; }
+  .film { position: relative; min-height: 0; background: #000; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .desk { display: flex; align-items: center; gap: 28px; padding: 14px 20px; }
+  .tube { flex: none; width: 356px; height: 200px; background: #000; }
+  .tube iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .keys { flex: 1; min-width: 0; display: grid; gap: 12px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
+  button { min-height: 44px; padding: 0 22px; border: 1px solid #dfead966; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  #play { background: #dfead9; color: #0c1210; font-weight: 700; min-width: 128px; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #ff9c4a; outline-offset: 2px; }
+  label { display: flex; align-items: center; gap: 10px; }
+  input[type=number] { width: 84px; height: 44px; padding: 0 10px; border: 1px solid #dfead966; background: #0e1412; color: inherit; font: inherit; }
+  input[type=range] { width: 150px; accent-color: #ff9c4a; }
+  output { min-width: 3ch; font-variant-numeric: tabular-nums; }
+  #note { margin: 0; min-height: 1.5em; color: #ffb27a; }
+  @media (max-width: 760px) { .desk { flex-direction: column; align-items: stretch; } .tube { width: 100%; } }
+</style>
+<main>
+  <div class="film"><video src="/film.mp4" preload="auto" playsinline></video></div>
+  <div class="desk">
+    <div class="tube"></div>
+    <div class="keys">
+      <div class="row"><button id="play" type="button">재생</button><button id="first" type="button">처음부터</button><button id="full" type="button">전체 화면</button></div>
+      <div class="row">
+        <label>곡 시작 <input id="start" type="number" min="0" step="0.5" inputmode="decimal"> 초</label>
+        <label>음악 <input id="music" type="range" min="0" max="100"><output for="music"></output></label>
+        <label>효과음 <input id="effects" type="range" min="0" max="100"><output for="effects"></output></label>
+      </div>
+      <p id="note" role="status"></p>
+    </div>
+  </div>
+</main>
+<script type="module">
+  // 게임의 음악 플레이어와 같은 방법: 유튜브 액자에 정해진 메시지를 보내고, 액자가 알려 주는 상태와 시각을 받는다.
+  const HOST = 'https://www.youtube.com', track = {{track}}, at = id => document.getElementById(id), video = document.querySelector('video');
+  const quiet = new URLSearchParams(location.search).has('mute'), kept = JSON.parse(localStorage.getItem('argos-show') ?? '{}');
+  // 곡은 1분 3초부터 튼다. 전에 저장된 start 는 읽지 않고, 페이지에서 고친 값은 from 으로 남긴다.
+  const set = { start: kept.from ?? 63, music: kept.music ?? 55, effects: kept.effects ?? 100 };
+  let wants = false, ready = false, state = -1, song = 0, asked = 0, sought = 0, primed = false, late;
+
+  const frame = Object.assign(document.createElement('iframe'), { allow: 'autoplay; encrypted-media; fullscreen', title: track.title, referrerPolicy: 'strict-origin-when-cross-origin',
+    src: `${HOST}/embed/${track.videoId}?` + new URLSearchParams({ enablejsapi: 1, playsinline: 1, rel: 0, origin: location.origin, ...(quiet && { mute: 1 }) }) });
+  const post = message => frame.contentWindow?.postMessage(JSON.stringify({ id: 1, channel: 'widget', ...message }), HOST), send = (func, ...args) => post({ event: 'command', func, args });
+  const say = text => { at('note').textContent = text; };
+  const label = () => { at('play').textContent = wants ? '멈춤' : '재생'; };
+
+  /** 영상의 끝 2.4초(검은 화면) 동안 음악을 줄인다. */
+  function loudness() {
+    const left = video.duration - video.currentTime, fade = Number.isFinite(left) ? Math.min(1, Math.max(0, left / 2.4)) : 1;
+    if (ready && !quiet) send('setVolume', Math.round(set.music * fade));
+    video.volume = set.effects / 100; video.muted = quiet;
+  }
+  /** 곡이 정한 자리에서 실제로 흐르기 시작한 뒤에만 영상을 튼다. */
+  function roll() {
+    if (!wants || !video.paused || state !== 1 || song < asked + .05 || song > asked + 4) return;
+    clearTimeout(late); say('');
+    video.play().catch(() => { say('영상이 막혔습니다. 재생을 한 번 더 누르세요.'); halt(); });
+  }
+  function go() {
+    wants = true; label();
+    if (video.ended) video.currentTime = 0;
+    // 곡이 준비된 뒤 영상을 틀 수 있게, 누른 순간에 영상을 한 번 열어 둔다.
+    if (!primed) { primed = true; video.muted = true; video.play().then(() => { if (state !== 1 || song < asked) video.pause(); loudness(); }).catch(() => {}); }
+    asked = set.start + video.currentTime; song = -1; sought = Date.now();
+    say('곡을 불러오는 중');
+    if (ready) { send('seekTo', asked, true); send('playVideo'); }
+    clearTimeout(late); late = setTimeout(() => { if (wants && video.paused) say('유튜브 창의 재생을 누르면 영상이 함께 시작됩니다.'); }, 5000);
+  }
+  function halt() { wants = false; clearTimeout(late); video.pause(); send('pauseVideo'); label(); }
+
+  addEventListener('message', ({ origin, source, data }) => {
+    if (origin !== HOST || source !== frame.contentWindow || typeof data !== 'string') return;
+    let told; try { told = JSON.parse(data); } catch { return; }
+    if (!ready && (told.event === 'onReady' || told.event === 'initialDelivery')) {
+      ready = true; clearInterval(knock);
+      for (const name of ['onStateChange', 'onError']) send('addEventListener', name);
+      loudness(); if (wants) go();
+    }
+    if (told.event === 'onError') { halt(); say('유튜브가 이 곡을 틀지 못했습니다. 인터넷 연결을 확인하세요.'); return; }
+    const info = told.event === 'onStateChange' ? { playerState: told.info } : told.info;
+    if (!info || typeof info !== 'object') return;
+    if (Number.isFinite(info.currentTime)) song = info.currentTime;
+    if (Number.isInteger(info.playerState) && info.playerState !== state) {
+      state = info.playerState;
+      if (state === 1 && !wants) go(); // 유튜브 창에서 바로 틀었을 때
+      if (state === 2 && wants && !video.paused) halt();
+      if (state === 3 && !video.paused) { video.pause(); asked = set.start + video.currentTime; say('곡을 불러오는 중'); }
+    }
+    roll();
+  });
+  frame.addEventListener('load', () => post({ event: 'listening' }));
+  const knock = setInterval(() => post({ event: 'listening' }), 250);
+  document.querySelector('.tube').append(frame);
+
+  at('play').onclick = () => wants ? halt() : go();
+  at('first').onclick = () => { video.pause(); video.currentTime = 0; go(); };
+  at('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.querySelector('main').requestFullscreen();
+  for (const name of ['start', 'music', 'effects']) {
+    const input = at(name), show = () => { if (input.nextElementSibling?.tagName === 'OUTPUT') input.nextElementSibling.textContent = input.value; };
+    input.value = set[name]; show();
+    input.oninput = () => { set[name] = Math.max(0, +input.value || 0); localStorage.setItem('argos-show', JSON.stringify({ from: name === 'start' ? set.start : kept.from, music: set.music, effects: set.effects })); if (name === 'start') kept.from = set.start; show(); loudness(); };
+  }
+  at('start').onchange = () => { if (wants) { video.pause(); go(); } };
+  video.ontimeupdate = loudness;
+  video.onended = () => { halt(); say(''); };
+  video.onerror = () => say('영상 파일을 열지 못했습니다.');
+  addEventListener('keydown', event => { if (event.code === 'Space' && event.target.tagName !== 'INPUT' && event.target.tagName !== 'BUTTON') { event.preventDefault(); at('play').click(); } });
+  loudness(); label();
+</script>
+</html>

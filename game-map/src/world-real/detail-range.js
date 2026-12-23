@@ -141,9 +141,12 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
             crowd.steady = true;
           }
           const paired = mesh.name === 'Car paint' || mesh.name === 'Utility poles';
-          crowd.near = !paired || to < 200;
+          // 두 벌로 세운 명소(1km 넘게 보이는 것)는 탐색과 같이 가까운 모형과 먼 모형이 `from` 에서 바뀐다.
+          const lasting = !paired && to > 1000;
+          crowd.near = paired ? to < 200 : !(lasting && from > 0);
+          crowd.limit = (lasting ? to : reach) * 1.075;
           crowd.drawn = 0;
-          const edge = paired ? crowd.near ? to : from : Math.min(to, reach);
+          const edge = paired ? crowd.near ? to : from : !crowd.near ? from : lasting ? to : Math.min(to, reach);
           crowd.coverage = new THREE.InstancedBufferAttribute(new Float32Array(mesh.count), 1);
           mesh.geometry.setAttribute('lodDither', crowd.coverage);
           instanceDither(mesh.material);
@@ -185,6 +188,7 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
       geometry.setAttribute('lodDither', coverage);
       placeholder.deleteAttribute('lodDither');
     }
+    geometry.boundingSphere ?? geometry.computeBoundingSphere();
     mesh.geometry = geometry;
     drawnMaterials.add(mesh.material);
     mesh.userData.make = undefined;
@@ -193,14 +197,14 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
 
   // 첫 전투 그림에서 fill이 고를 묶음만 미리 만든다. 거리 단계의 시계는 갱신하지 않는다.
   function* prepareBattle(x, z) {
-    for (const { mesh, matrices, lods, near, total } of crowds) {
+    for (const { mesh, matrices, lods, near, limit, total } of crowds) {
       if (!mesh.userData.make || !lods) continue;
       let made;
       for (let i = 0; i < total; i++) {
         if (!matrices[i * 16 + 15]) continue;
         const away = Math.hypot(matrices[i * 16 + 12] - x, matrices[i * 16 + 14] - z);
         const lod = lods[i];
-        if (near !== nearLevel(lod.near, away, lod.edge) || !near && away >= reach * 1.075) continue;
+        if (near !== nearLevel(lod.near, away, lod.edge) || !near && away >= limit) continue;
         build(mesh);
         // 하강 중에는 빈 형상과 같이 보이지 않아야 한다. 첫 갱신에서 실제 수를 채운다.
         mesh.count = 0;
@@ -243,7 +247,7 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
   }
 
   function fill(crowd, all, fighting) {
-    const { mesh, matrices, colors, total, coverage, near, lods } = crowd;
+    const { mesh, matrices, colors, total, coverage, near, limit, lods } = crowd;
     // From above, the simple model is enough even for objects close to the centre.
     const [from, to] = mesh.userData.range ?? [0, reach];
     const placed = mesh.instanceMatrix.array;
@@ -253,7 +257,7 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
       if (matrices[i * 16 + 15] === 0) continue;
       const away = Math.hypot(matrices[i * 16 + 12] - eye.x, matrices[i * 16 + 14] - eye.z);
       const dither = fighting && lods, blend = dither ? lods[i].fade : 0;
-      if (dither ? (near ? blend <= 0 : blend >= 1 || away >= reach * 1.075)
+      if (dither ? (near ? blend <= 0 : blend >= 1 || away >= limit)
         : all ? away >= reach
           : away < from || away >= (to > 1000 ? to : Math.min(to, reach))
           || (!fighting && sight && posts.has(mesh.name) && blocks(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh.name === 'Car paint' ? carRadius : 0))) continue;
@@ -294,7 +298,8 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
       if (crowd.steady) continue;
       const { mesh } = crowd;
       const { array } = mesh.instanceMatrix, { elements } = mesh.matrixWorld, ox = elements[12], oz = elements[14], bounds = mesh.geometry.boundingSphere;
-      ball.radius = bounds ? bounds.center.length() + bounds.radius + 1 : 14;
+      // 큰 명소는 가운데가 화면을 벗어나도 끝이 보인다.
+      ball.radius = Math.max(14, bounds ? bounds.center.length() + bounds.radius + 1 : 0);
       let seen = false;
       for (let i = 0; i < crowd.drawn && !seen; i++) { ball.center.set(array[i * 16 + 12] + ox, array[i * 16 + 13], array[i * 16 + 14] + oz); seen = frustum.intersectsSphere(ball); }
       if (seen) crowd.seenAt = time;

@@ -66,7 +66,7 @@ try {
   stop.signal.throwIfAborted();
   const page = browser.pages()[0], errors = [];
   if (values.fresh) await page.addInitScript(() => {
-    localStorage.removeItem('battle-ratio:' + devicePixelRatio + ':' + Math.round(innerWidth * innerHeight / 500_000));
+    localStorage.removeItem('battle-sharp:' + devicePixelRatio + ':' + Math.round(innerWidth * innerHeight / 500_000));
   });
   page.on('pageerror', error => errors.push(error.stack ?? error.message));
   page.on('console', message => {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { drawReach, hazeFrom } from './draw-reach.js';
+import { touch } from './picture-size.js';
 import { skyGradient } from './sky.js';
 import { makeStaticCache } from './static-cache.js';
 
@@ -291,7 +292,7 @@ const shrinkShader = `
 /** Draws the scene in full range, then adds air, glow and the final colours in one pass. */
 export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep = false }) {
   const type = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => renderer.extensions.has(name)) ? THREE.HalfFloatType : THREE.UnsignedByteType;
-  const picture = new THREE.WebGLRenderTarget(1, 1, { type, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
+  const picture = new THREE.WebGLRenderTarget(1, 1, { type, samples: touch ? 0 : 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const small = () => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
   const explore = [small(), small()], combat = [small(), small()], glow = small();
   let [air, mirror] = explore, combatReady = false;
@@ -312,6 +313,8 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
     airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), farEnd: value(0), ridgeEnd: value(0), mirrors: value(false), overviewCorners: value(.45),
   }, { toneMapped: true });
+  // 휴대폰과 태블릿은 화소마다 네 번 찍는 다듬기 대신 마지막 그림에서 가장자리를 다듬는다.
+  if (!picture.samples) filmPass.defines.EDGES = 1;
   if (board) {
     filmPass.defines.BOARD = 1;
     filmPass.uniforms.boardBase = value(board.base);
