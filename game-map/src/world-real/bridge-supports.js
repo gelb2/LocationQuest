@@ -77,7 +77,17 @@ function appendEnds(batch, { deck, runs, run }, ground, open, wet) {
   }
 }
 
-export function pierRows(deck, water, open, spans) {
+/** 상판을 가로지르는 차도 위인지 묻는 함수. 상판이 나르는 제 길(상판과 나란한 길)과 물속은 세지 않는다. */
+export function crossedBy(data) {
+  const roads = areaIndex(data.mobility.roads.filter(road => !roadIsFootpath(road)).flatMap(road => (road.centerlines ?? []).flatMap(line => line.slice(1).map((b, at) => {
+    const a = line[at], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, way = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], side = [-way[1] * road.widthM / 2, way[0] * road.widthM / 2];
+    return { ring: [[a[0] + side[0], a[1] + side[1]], [b[0] + side[0], b[1] + side[1]], [b[0] - side[0], b[1] - side[1]], [a[0] - side[0], a[1] - side[1]], [a[0] + side[0], a[1] + side[1]]], holes: [], way };
+  })))), water = areaIndex(data.surface.water);
+  return (point, along) => { const hit = !water(...point) && roads(...point); return Boolean(hit) && Math.abs(hit.way[0] * along[0] + hit.way[1] * along[1]) < .9; };
+}
+
+/** 다리 끝에서 30%와 70%(기록이 있으면 경간마다)의 기둥 줄. `crossed`가 있으면 가로지르는 차도를 피해 상판을 따라 9m까지 줄을 옮기고, 자리가 없으면 그 차도의 기둥만 뺀다. */
+export function pierRows(deck, water, open, spans, crossed) {
   const side = bridgeRails(deck, water).map(run => ({ ...run, length: Math.hypot(run.end[0] - run.start[0], run.end[1] - run.start[1]) }))
     .sort((a, b) => b.length - a.length)[0];
   if (!side) return [];
@@ -87,13 +97,23 @@ export function pierRows(deck, water, open, spans) {
   // A bridge over the wide river whose record gives no spans stands on a row of piers about every 55 m of the part in this tile.
   const river = !spans && side.length > 220 && Math.max(2, Math.round(side.length / 55)), narrow = river && deck.widthM < 10;
   const first = narrow ? .9 : 1.6, spacing = narrow ? Math.max(1.4, deck.widthM - 2.4) : pierSpacing;
+  const along = [0, 1].map(i => (end[i] - start[i]) / side.length);
   return (spans ? Array.from({ length: spans - 1 }, (_, index) => (index + 1) / spans) : river ? Array.from({ length: river }, (_, index) => (index + .5) / river) : [.3, .7]).map(part => {
-    const at = distance => [0, 1].map(i => start[i] + (end[i] - start[i]) * part + normal[i] * inside * distance);
-    const columns = [];
-    for (let distance = first; containsPoint(deck, at(distance)) && containsPoint(deck, at(distance + (narrow ? .3 : 1))); distance += spacing) {
-      if (!open(at(distance))) columns.push(at(distance));
+    const row = shift => {
+      const at = distance => [0, 1].map(i => start[i] + (end[i] - start[i]) * part + along[i] * shift + normal[i] * inside * distance);
+      const columns = [];
+      for (let distance = first; containsPoint(deck, at(distance)) && containsPoint(deck, at(distance + (narrow ? .3 : 1))); distance += spacing) {
+        if (!open(at(distance))) columns.push(at(distance));
+      }
+      return columns;
+    };
+    const here = row(0);
+    if (!crossed || !here.some(point => crossed(point, along))) return here;
+    for (const shift of reachOfShift.slice(1)) {
+      const moved = row(shift);
+      if (moved.length >= here.length && !moved.some(point => crossed(point, along))) return moved;
     }
-    return columns;
+    return here.filter(point => !crossed(point, along));
   }).filter(columns => columns.length > 1);
 }
 
@@ -140,6 +160,7 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
   const long = ({ ring, crossesWater, widthM }) => crossesWater && widthM >= 5 && Math.hypot(Math.max(...ring.map(([x]) => x)) - Math.min(...ring.map(([x]) => x)), Math.max(...ring.map(([, z]) => z)) - Math.min(...ring.map(([, z]) => z))) > 260;
   // Only the tiles of Seoul carry the settled list of bridges (tools/geography/bridge-decks.mjs).
   const lanes = data.ramps && areaIndex(data.mobility.roads.filter(road => !roadIsFootpath(road))), blocked = (x, z) => !waterAt(x, z) && Boolean(lanes(x, z) || pathAt(x, z));
+  const crossed = data.ramps && crossedBy(data);
   const airUnder = deck => (x, z) => deck.deckY - deckThickness - (waterAt(x, z) ? data.elevation.waterY : ground(x, z));
   const beside = (item, deck) => { const hits = deck.ring.filter(([x, z]) => containsPoint(item, [x, z]) || edgeDistance(item, x, z) < 4).length; return hits > deck.ring.length / 2; };
   const stand = (deck, rows) => {
@@ -155,7 +176,7 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
     const site = sites.find(item => item.deck === deck), open = point => onPath(point) || inWater(point);
     if (site) appendEnds(walls, site, ground, onPath, inWater);
     else appendAbutments(walls, deck, ground, street, open, ([x, z]) => !data.ramps || deck.deckY - ground(x, z) < 2.5);
-    const rows = deck.crossesWater ? pierRows(deck, water, onPath, site?.spans) : [];
+    const rows = deck.crossesWater ? pierRows(deck, water, onPath, site?.spans, crossed) : [];
     if (rows.length || !data.ramps) stand(deck, rows);
     else stand(deck, plainPiers(deck, airUnder(deck), blocked));
   }
