@@ -25,7 +25,8 @@ const display = `
       <div id="battle-main" data-say-label="주포 장전">${slots(3)}<kbd>SPACE</kbd></div>
       <div id="battle-pod" data-say-label="미사일 장전">${slots(4)}<kbd>Q</kbd></div>
     </div>
-  </div>`;
+  </div>
+  <div id="battle-breach" hidden></div>`;
 
 export function openHud(canvas, city) {
   const body = page.slice(page.indexOf('<body>') + 6, page.indexOf('<script')).replace(/<canvas[^>]*><\/canvas>/, '').replaceAll(' style="', ' data-style="');

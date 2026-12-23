@@ -313,7 +313,7 @@ export function updateVFX(dt) {
         } else if (pr.fromEnemy && !hitPlayer && (pr.kind === 'enemyShell' || pr.kind === 'enemyRocket')) {
           spawnImpactExplosion(_tmpExplosion5.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), pr.kind === 'enemyShell' ? 0.58 : 0.44);
         }
-      } finally { releaseProjectileAt(projectiles, i); }
+      } finally { field.blame = undefined; releaseProjectileAt(projectiles, i); }
     }
   }
   // Flamethrower napalm streams (ballistic gravity arc, zero dark smoke, lingering ground fire patches)

@@ -8,6 +8,7 @@ export const ui = {
   '짧은 길': 'Kurze Route', '중간 길': 'Mittlere Route', '긴 길': 'Lange Route', '직접 짜기': 'Eigene Route',
   '{N}회차 진행 중': 'Durchlauf {N} läuft', '을지로3가와 홍대·대흥 스캔 필요': 'Erst Euljiro 3-ga und Hongdae–Daeheung scannen', '{N}회차 클리어 · 을지로3가 복귀 중': 'Durchlauf {N} geschafft · Rückkehr nach Euljiro 3-ga',
   '· 스캔 중': '· Scan läuft', '최종 {NAME}': 'Endziel {NAME}', '자율 기동': 'AUTONOMER BETRIEB', '외부 조종 감지': 'FREMDSTEUERUNG ERKANNT',
+  '호위전차 투입': 'Begleitpanzer', '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes',
   '멈춤': 'Pause', '계속': 'Weiter', '명령 열기': 'Befehle', '표적 전환': 'Nächstes Ziel', '기록': 'Archiv', '주포 장전': 'Hauptgeschütz lädt', '미사일 장전': 'Raketen laden',
   '표적': 'Ziel', '명령': 'Befehl', '미사일': 'Rakete', '주포': 'Geschütz', '소리': 'Ton',
   '목적지': 'Ziel', '큰 지도': 'Große Karte', '사격': 'Feuer', '전부': 'Alle', '지상': 'Boden', '공중': 'Luft', '무기별': 'Je Waffe', '양용': 'Beide',
@@ -597,6 +598,19 @@ export const argos = {
     MAIN_GUN_ELEVATE: [['USA · Panzerkompanie', 'Drillingsgeschütz hebt an! Das zielt nicht auf die oberen Stockwerke, alle dort drüben, ausschwärmen—'], ['GER · Einsatzkontingent der Bundeswehr', 'Turmrohre gehen hoch! Dieser Schusswinkel ergibt taktisch keinen Sinn, räumt die Hauptstraße—']],
     TANK_CRUSH: [['GBR-FRA · Gemeinsame Brigade', 'Es schießt nicht einmal, es rollt einfach über unsere Kampfpanzer—'], ['RUS · Fernost-Zug', 'Wie viele Tonnen wiegt dieses Ungeheuer?! Unser Panzer knickt ein wie Papier—']],
     BUILDING_COLLAPSE: [['CHN · Verbündete Beobachter', 'Kein taktisches Ausweichen. Es fährt geradewegs durch zivile Gebäude und besteht auf dem kürzesten Weg.'], ['GER · Taktischer Gefechtsstand', 'Was ist sein strategisches Ziel?! Es ist an drei Gefechtsständen vorbeigefahren und durch eine Wohngasse gebrochen!']],
+  },
+  // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
+  breach: {
+    notes: { iffSpoof: 'Breach — Luftraumkontrollnetz der Koalition (IFF Mode-5), Freund-Feind-Tabelle umgekehrt' },
+    turned: [
+      ['{ARMY}', 'Das IFF spinnt! Das {WING} aus {JET} dreht auf unsere Kolonne ein, sofort einen anderen Leitoffizier!'],
+      ['{ARMY}', 'Warum werfen diese Irren auf uns ab?! Die Rotte aus {JET} antwortet nicht, alle auseinander!'],
+      ['Vereinte Luftraumkontrolle', 'Warnung, Kennung verfälscht: {WING} aus {JET}. Luftraum über {ARMY} sofort verlassen—keine Antwort.'],
+      ['{ARMY}', 'Eigene Flieger beschießen uns! Jets aus {JET} haben unsere Panzerkolonne überflogen und beharkt, Flak auf Handbetrieb!'],
+    ],
+    countries: { KOR: 'Südkorea', USA: 'den USA', JPN: 'Japan', CHN: 'China', RUS: 'Russland', GBR: 'Großbritannien', FRA: 'Frankreich', GER: 'Deutschland' },
+    jets: { KOR: 'KF-21-Geschwader', USA: 'F-22-Geschwader', JPN: 'F-2-Geschwader', CHN: 'J-20-Geschwader', RUS: 'Su-57-Geschwader', GBR: 'Typhoon-Geschwader', FRA: 'Rafale-Geschwader', GER: 'Tornado-Geschwader' },
+    armies: { KOR: 'ROK Hauptstadtkorps', USA: 'US 2nd Infantry Division', JPN: 'JPN Panzerregiment', CHN: 'CHN Panzerbrigade', RUS: 'RUS Panzerbataillon', GBR: 'GBR Panzerbrigade', FRA: 'FRA Kampfgruppe', GER: 'Bundeswehr-Kontingent' },
   },
   countries: {}, units: { 'Tiger HAD': 'Tiger HAD', 'Tiger UHT': 'Tiger UHT' },
   // 신의 지팡이. note 는 말풍선, radio 는 무전(채널, 본문)이다.
