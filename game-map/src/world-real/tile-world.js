@@ -1424,7 +1424,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (mesh.isInstancedMesh) {
           // 전투 직전에 만든 묶음은 첫 화면을 갱신할 때까지 표시 수가 0이다.
           const reserved = preparedDetails.has(mesh) && geometry.attributes.position && geometry.attributes.lodDither?.count && mesh.instanceMatrix.count;
-          mesh.count = reserved ? 1 : Math.min(1, instances);
+          mesh.count = reserved || mesh.userData.reserved ? 1 : Math.min(1, instances);
         }
         else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = Math.min(1, instances);
         if (mesh.castShadow && flightLamp.shadow.camera.layers.test(mesh.layers)) {

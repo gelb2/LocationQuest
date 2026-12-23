@@ -245,6 +245,8 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
     mesh.receiveShadow = true;
     mesh.layers.set(detailLayer);
     mesh.name = name + ' ' + kind;
+    // 로딩에서는 담긴 것이 없어도 하나를 그려 화면·그림자 셰이더를 준비한다. 빈 칸의 행렬은 0 이라 화면에 남지 않는다.
+    mesh.userData.reserved = true;
     group.add(mesh);
     return meshes[kind] = mesh;
   };
