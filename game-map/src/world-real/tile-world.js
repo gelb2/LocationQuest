@@ -1380,7 +1380,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const preparedDetails = new WeakSet();
   // 첫 화면에서 전투 시점으로 한 번 그린 물체는 투입할 때 다시 그리지 않는다. 형상이나 재질이 바뀐 것만 다시 그린다.
   const battleDrawn = new WeakMap();
-  async function prepareDetails(kind, at, schedule) {
+  async function prepareDetails(kind, at, schedule, progress) {
     const made = [];
     if (kind === 'prepareBattle') for (const model of busStopModels) await schedule(() => { model.prepare(); return true; });
     for (const tile of [...tiles.values()]) {
@@ -1394,6 +1394,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         return done;
       };
       while (!await schedule(advance)) signal?.throwIfAborted();
+      progress?.();
     }
     return made;
   }
@@ -1677,7 +1678,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       flightCellsDirty = true;
       renderer.shadowMap.needsUpdate = true;
     },
-    prepareBattleDetails: (tank, schedule) => prepareDetails('prepareBattle', tank, schedule),
+    prepareBattleDetails: (tank, schedule, progress) => prepareDetails('prepareBattle', tank, schedule, progress),
     prepareExploreDetails: (eye, schedule) => prepareDetails('prepareExplore', eye, schedule),
     /** 탐색으로 돌아간 첫 그림의 재질을 준비한다. `made`를 주면 그 소품만 준비한다. */
     warmExplore(camera, output, schedule, made) {
@@ -1740,7 +1741,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           completed = count;
           if (completed < ids.length) await new Promise(requestAnimationFrame);
         }
-        await this.prepareBattleDetails(tank, schedule);
+        await this.prepareBattleDetails(tank, schedule, progress);
         await prepareBattlePlans(camera, target, schedule, progress);
         return tiles.get(frame.at(target.x, target.z));
       } catch (error) {

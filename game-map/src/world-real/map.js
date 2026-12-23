@@ -762,10 +762,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           world.approach(focus);
           world.fly(flyover.camera, flyover.target, 0);
           if (prepared) {
-            await world.prepareBattleDetails(prepared.view.tank, prepare);
-            if (operation?.origin) await world.prepareBattleDetails(previewPoint(operation.origin), prepare);
+            await world.prepareBattleDetails(prepared.view.tank, prepare, progress);
+            if (operation?.origin) await world.prepareBattleDetails(previewPoint(operation.origin), prepare, progress);
             prepared.previewLights(true);
-            try { await world.warmBattleScene(prepared.camera, flightOutput, prepare); }
+            try { await world.warmBattleScene(prepared.camera, flightOutput, prepare, false, progress); }
             finally { prepared.previewLights(false); }
           }
           // 지상에서만 쓰는 수면 반사와 그림자도 실제 착지 구도로 한 번 그린다.
