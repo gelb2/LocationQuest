@@ -15,6 +15,7 @@
 ## Gemini
 
 - [ht_03_3_3d.html](references/Gemini/ht_03_3_3d.html): 사용자가 Gemini와 만든 HT-03 3연장 초중전차 시안의 원본. 2026-12-19에 받은 그대로이며 고치지 않는다. SHA-256 `5aeeea03bd982aa6745ed0eb641ab33b71fed1497def96edfc2f8d5b419c1d65`
+- [ht_01_molot_3d.html](references/Gemini/ht_01_molot_3d.html): 사용자가 Gemini와 만든 HT-01 호위전차와 몰로트 강하 컨테이너의 통합 시안 원본(`ht_03_ht_01_3d.html`). 2026-12-24에 받은 그대로이며 고치지 않는다. SHA-256 `bbde761e3facc9c655ba292ceb58b408b147afc0aeba2a7abc34aef0341dc769`
 
 ## Hub
 

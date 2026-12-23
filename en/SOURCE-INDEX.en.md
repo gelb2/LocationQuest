@@ -13,6 +13,7 @@ The external document copies retain their original text and hashes. This index c
 ## Gemini
 
 - [ht_03_3_3d.html](../references/Gemini/ht_03_3_3d.html): the original HT-03 triple-gun super-heavy tank draft the user made with Gemini. Kept as received on 2026-12-19 and not edited. SHA-256 `5aeeea03bd982aa6745ed0eb641ab33b71fed1497def96edfc2f8d5b419c1d65`
+- [ht_01_molot_3d.html](../references/Gemini/ht_01_molot_3d.html): the original combined draft of the HT-01 escort tank and the Molot drop container the user made with Gemini (`ht_03_ht_01_3d.html`). Kept as received on 2026-12-24 and not edited. SHA-256 `bbde761e3facc9c655ba292ceb58b408b147afc0aeba2a7abc34aef0341dc769`
 
 ## Hub
 
