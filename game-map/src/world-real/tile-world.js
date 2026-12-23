@@ -1350,7 +1350,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         close(spare);
       }
       return open(id);
-    }, requestTile);
+      // 전투는 장마다 다시 부르므로 한 장에 하나씩 요청한다. 넷을 한꺼번에 요청하면 투입한 첫 장에서 7~9ms를 쓴다.
+    }, requestTile, performance.now(), inBattle ? 1 : undefined);
   }
 
   /** As far as built tiles reach on every side of the aim, at least 800 m and at most 1,600 m.
