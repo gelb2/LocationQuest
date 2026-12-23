@@ -61,7 +61,7 @@ function storey(paint, frame, long, wide, y, height) {
 /** Tiled timber buildings and the fortress wall. Their plans are recorded. Heights and parts are display estimates. The photographed ones are built on their own. */
 export function* oldTownSteps(group, { structures, street, manifest }, ground, mats, own, inGate) {
   const items = structures.buildings.filter(item => item.roof === 'hanok'), walls = street.fences.filter(row => row.role === 'city_wall');
-  const roof = new GeometryBatch(), ridges = new GeometryBatch(), paint = new PaintedBatch(), masonry = new GeometryBatch();
+  const roof = new GeometryBatch(), ridges = new GeometryBatch(), paint = new PaintedBatch({ textured: false }), masonry = new GeometryBatch();
   let built = 0;
   for (const item of items) {
     if (own.has(item.id)) continue;
