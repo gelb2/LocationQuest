@@ -220,13 +220,13 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Symptom:** A hot Galaxy S25 FE runs 24 to 27fps and lowering resolution changes nothing. In the same test an iPhone Air went from 15 to 26fps.
 - **Cause:** Two minutes into battle there were 906 draw calls, costing 28ms of CPU per frame: about 175 for shadows of units, collapsed pieces and debris; about 120 for buildings with their own models plus 20 shadows; 57 for hanok plus 13 shadows; 53 unnamed map meshes plus 53 shadows.
 - **Wrong at first:** We counted only the 532 calls of the starting scene and missed the 906 after battle progressed.
-- **Fix:** Jongno buildings individually and hanok per 320m zone so off-screen ones are culled ([`27db0801d`](https://github.com/gelb2/LocationQuest/commit/27db0801d)). Shadows of pieces and debris that have been still for twelve frames are drawn once onto a depth copy (ea3ccfaab, `perf/battle-draws-1223`, 87 fewer draw calls in a Mac test). Touch devices draw building models sharing a material once per tile (b7c30fff2, `perf/mobile-lod-1223`).
+- **Fix:** Jongno buildings individually and hanok per 320m zone so off-screen ones are culled ([`27db0801d`](https://github.com/gelb2/LocationQuest/commit/27db0801d)). Shadows of pieces and debris that have been still for twelve frames are drawn once onto a depth copy (ea3ccfaab, 87 fewer draw calls in a Mac test). Touch devices draw building models sharing a material once per tile (b7c30fff2).
 - **Check again:** count `renderer.info.render.calls`, including shadow passes, after more than 2 minutes of battle.
 
 ### Reverted: batching unit shadows into one draw call
 
 - **Symptom:** Many shadow draw calls, so unit shadow geometry went into one `BatchedMesh` buffer drawn once.
-- **Result:** Shadow draw calls fell from 97.8 to 16, but the average frame on a Galaxy S25 FE went from 22.9ms to 24.0ms, so it was reverted (293f76a10, e3afb24ab, `perf/battle-draws-1223`).
+- **Result:** Shadow draw calls fell from 97.8 to 16, but the average frame on a Galaxy S25 FE went from 22.9ms to 24.0ms, so it was reverted (293f76a10, e3afb24ab).
 - **Met along the way:** The first 180 thousand vertex buffer fit only half. The page copy was dropped after upload. Unit bodies were not batched because hull, turret and barrel move separately.
 - **Lesson:** Judge by frame time on the target device, not by draw call count.
 - **Check again:** alternate old and new builds on the same scene and record draw calls together with frame time.
@@ -242,7 +242,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 - **Symptom:** A Galaxy opening for the first time runs 33 to 35fps and takes 30 seconds to reach 60.
 - **Cause:** Touch devices followed the desktop pace: 10% at a time at least 8 seconds apart, with larger steps only above a 30ms average.
-- **Fix:** Above a 20ms average, touch devices lower by the shortfall (0.75 to 0.9x) and look again after 4 seconds (e33f255af, `perf/battle-draws-1223`, [pixel cap](../game-map/src/battle/pace.js)).
+- **Fix:** Above a 20ms average, touch devices lower by the shortfall (0.75 to 0.9x) and look again after 4 seconds (e33f255af, [pixel cap](../game-map/src/battle/pace.js)).
 - **Check again:** `node --test game-map/src/battle-pace.test.js`. When comparing builds on a device, match the [stored ratio](#comparing-two-builds-at-different-temperatures-and-resolution-ratios).
 
 ### City hanok drawn as one mesh, including off screen
@@ -338,7 +338,7 @@ Unfixed as of 2026-12-23: 50 to 67ms frame right after the descent starts (limit
 - **Symptom:** As a battle goes on, walls of intact buildings disappear and only floor slabs remain.
 - **Cause:** For every detached building, the broken cross-sections seen only during collapse were built in advance and hidden. 1.41 million of 1.47 million live vertices were these, filling the 104 buffer slots that painted walls needed, so walls of standing buildings were reclaimed.
 - **How it was found:** a temporary build with generous buffers measured the number and size of slots really needed.
-- **Fix:** Build cross-sections at collapse time, drop invisible back faces (about 29% less), and redivide 282 slots into 752 (4881ea293, `perf/battle-draws-1223`).
+- **Fix:** Build cross-sections at collapse time, drop invisible back faces (about 29% less), and redivide 282 slots into 752 (4881ea293).
 - **Before and after (walls reclaimed in 1 minute of battle):** Euljiro 889 → 0, Hongdae 962 → 9.
 - **Check again:** `node --test game-map/src/battle-cut-pool.test.js`.
 
@@ -346,14 +346,14 @@ Unfixed as of 2026-12-23: 50 to 67ms frame right after the descent starts (limit
 
 - **Symptom:** A grey mass rises above the roof while a building collapses.
 - **Cause:** The original building model hides its filled core (`coreMesh`) at the moment of collapse, but the Seoul map's collapse code (`crumble.js`) did not.
-- **Fix:** Hide the core when the collapse starts (7ab2fc3c1, `perf/battle-draws-1223`).
+- **Fix:** Hide the core when the collapse starts (7ab2fc3c1).
 - **Check again:** `node --test game-map/src/battle-crumble-tiers.test.js`.
 
 ### News and military tickers lose their paired speech bubbles
 
 - **Symptom:** A bubble that belongs with a ticker line does not appear, or appears much later.
 - **Cause:** From the second battle on, when other lines were picked, the interruption and intercept lines did not follow. Place and river-crossing tickers ran apart from their bubbles by up to 92 seconds.
-- **Fix:** Open the paired bubble the moment its ticker appears, and tie interruption and intercept lines to the situation instead of the wording (d0e57130c, `perf/battle-draws-1223`).
+- **Fix:** Open the paired bubble the moment its ticker appears, and tie interruption and intercept lines to the situation instead of the wording (d0e57130c).
 - **Check again:** `node --test game-map/src/battle-argos-pairs.test.js` (on the same branch).
 
 ### Roof colors change and collapse stutters
@@ -504,14 +504,14 @@ Measurement errors that overturned conclusions.
 
 - **Symptom:** After supporting landscape only, the control step of `verification/check-entry-modes.mjs` fails.
 - **Cause:** The check drove the battle on a portrait screen (390×844). The game rotates the picture on a portrait screen, so drag directions changed.
-- **Fix:** The check drives on an 844×390 landscape screen (e33f255af, `perf/battle-draws-1223`). The pass criteria are unchanged.
+- **Fix:** The check drives on an 844×390 landscape screen (e33f255af). The pass criteria are unchanged.
 - **Check again:** `node verification/check-entry-modes.mjs <address> <folder>`.
 
 ### One test uses up the Mac's memory
 
 - **Symptom:** The Mac shows an out-of-memory dialog; one test process held 224GB (61GB of swap).
 - **Cause:** When `assert.equal(mesh, mesh)` fails, Node writes both objects out as text and consumes memory without end.
-- **Fix:** Ask only whether they are the same object with `assert.ok(a === b)` (9f1c66091, `perf/battle-draws-1223`).
+- **Fix:** Ask only whether they are the same object with `assert.ok(a === b)` (9f1c66091).
 - **Check again:** run tests with a memory and time limit, as in `node --max-old-space-size=2048 --test <file>`.
 
 ### Measuring while something else runs
@@ -570,7 +570,7 @@ Measurement errors that overturned conclusions.
 
 - **Symptom:** A long storage server error on one file forces a restart.
 - **Cause:** All four quick retries fell inside one outage. Sending all existence checks at once also draws 429.
-- **Fix:** Files whose four attempts were all server errors are uploaded again after everything else (6a3771665). Existence checks run 12 at a time (230edf978). Both commits are on `perf/battle-draws-1223`.
+- **Fix:** Files whose four attempts were all server errors are uploaded again after everything else (6a3771665). Existence checks run 12 at a time (230edf978).
 - **Wrong at first:** Files with mixed 502 and 403 were deferred too; it was narrowed so permission errors fail at once.
 - **Check again:** `node --test verification/check-map-store-upload.test.mjs`.
 
