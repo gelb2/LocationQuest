@@ -8,6 +8,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
+import { spawnProjectile } from '../weapons/guns.js';
 import { spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
 import { enemies, hpBgMat } from './assets.js';
 import { buildUnit } from './factory/unit.js';
@@ -21,7 +22,7 @@ const _tmpParticlePos2 = new THREE.Vector3(), _tmpParticleVel2 = new THREE.Vecto
 const _tmpParticlePos3 = new THREE.Vector3(), _tmpParticleVel3 = new THREE.Vector3();
 const _tmpLookPt = new THREE.Vector3(), _tmpParticlePos4 = new THREE.Vector3();
 const _tmpParticleVel4 = new THREE.Vector3(), _tmpHitPos = new THREE.Vector3();
-const _tmpBDir = new THREE.Vector3();
+const _tmpBDir = new THREE.Vector3(), _tmpLead = new THREE.Vector3();
 
 
 // --- HIGH-ALTITUDE DIVE-BOMBING FIGHTER JET (KF-15K / KF-21 STYLE) & FREE-FALL BOMBS ---
@@ -97,12 +98,16 @@ function placeJetShadow(e, yaw) {
   e.shadowMesh.scale.set(scale, 1, scale);
 }
 
-export function planFighterJetSortie(arrival, random = Math.random) {
-  const tgt = tankRoot.position;
+/** 지도 전투의 피아식별 반전 중에는 지상군을 노린다(battle/enemy-target.js). 노릴 지상군이 없으면 뜨지 않는다. */
+export function planFighterJetSortie(arrival, random = Math.random, country) {
+  const prey = field.enemyTarget?.('jet', country);
+  if (prey === null) return;
+  const tgt = (prey?.root ?? tankRoot).position;
   const sinT = Math.sin(tankRoot.rotation.y), cosT = Math.cos(tankRoot.rotation.y);
   const leadDist = THREE.MathUtils.clamp((late.steeringPolicy.vL + late.steeringPolicy.vR) * 0.5 * 1.35, -14, 24);
-  const aimX = tgt.x + sinT * leadDist + (random() - 0.5) * 8;
-  const aimZ = tgt.z + cosT * leadDist + (random() - 0.5) * 8;
+  const ahead = prey && field.velocity(prey, _tmpLead).multiplyScalar((arrival ? 155 : 245) / 72);
+  const aimX = tgt.x + (ahead ? ahead.x : sinT * leadDist) + (random() - 0.5) * 8;
+  const aimZ = tgt.z + (ahead ? ahead.z : cosT * leadDist) + (random() - 0.5) * 8;
   const aimY = sampleTerrainHeight(aimX, aimZ);
 
   let toward = random() * Math.PI * 2, pullout, found = false;
@@ -117,16 +122,17 @@ export function planFighterJetSortie(arrival, random = Math.random) {
   if (!found) return;
   const dirX = Math.cos(toward), dirZ = Math.sin(toward);
   const x = aimX - dirX * start, y = pullout + 104 * ((start - 12) / 233) ** 1.35, z = aimZ - dirZ * start;
-  return { x, y, z, aimX, aimY, aimZ, dirX, dirZ, pullout, start };
+  return { x, y, z, aimX, aimY, aimZ, dirX, dirZ, pullout, start, prey };
 }
 
 function setupJetSortiePass(e, initialDelay = 0, arrival) {
-  const site = arrival?.site ?? planFighterJetSortie(arrival);
+  const site = arrival?.site ?? planFighterJetSortie(arrival, Math.random, e.country);
   if (!site) return false;
   const { x, y, z, aimX, aimY, aimZ, dirX, dirZ, pullout, start } = site;
   e.jetDir.set(dirX, 0, dirZ);
   e.jetAim.set(aimX, aimY, aimZ);
   e.jetProgress = -start;
+  e.prey = site.prey;
   e.jetPhase = initialDelay > 0 ? 'delay' : 'approach';
   e.jetTimer = initialDelay;
   e.jetSpeed = 72.0;
@@ -134,6 +140,8 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
   e.jetBombsLeft = 4;
   e.jetBombCd = 0;
   e.jetFlaresLeft = 3;
+  e.mgBurstLeft = site.prey ? 10 : 0;
+  e.mgShotCd = 0;
   e.jetFlareCd = 0;
   e.jetBankDir = Math.random() < 0.5 ? -1 : 1;
   e.jetPass.loop?.stop();
@@ -150,7 +158,7 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
 
 export function spawnFighterJetSortie(initialDelay = 0, arrival) {
   if (field.hasRoom && !field.hasRoom()) return;
-  const site = arrival && (arrival.site ?? planFighterJetSortie(arrival));
+  const site = arrival && (arrival.site ?? planFighterJetSortie(arrival, Math.random, arrival.spec?.country));
   if (arrival && !site) return;
   const jm = late.takeUnit('jet', arrival?.spec);
   if (!jm) return;
@@ -158,6 +166,7 @@ export function spawnFighterJetSortie(initialDelay = 0, arrival) {
   e.id = late.enemySeq++;
   e.kind = 'air';
   e.isJet = true;
+  e.called = false;
   e.country = jm.spec.country;
   e.name = jm.spec.name;
   e.alive = true;
@@ -281,6 +290,19 @@ export function updateJetEnemy(e, dt) {
 
   // 접근음 → 머리 위 통과음 → 이탈음. 파일이 없으면 원본처럼 통과음 하나만 낸다.
   audio.playJetPass(e.jetPass, -p / e.jetSpeed, e.root.position);
+  // 반전한 전투기는 폭탄을 떨어뜨리기 전에 목표를 기총으로 쓸고 지나간다. 탄과 발사 간격, 산포는 헬기의 기총과 같다.
+  if (e.prey?.alive && e.mgBurstLeft > 0 && p >= -150 && p < -72) {
+    e.mgShotCd -= dt;
+    if (e.mgShotCd <= 0) {
+      e.mgBurstLeft--;
+      e.mgShotCd = 0.10;
+      const muzzle = _tmpDropPos.copy(e.root.position).addScaledVector(e.jetDir, e.radius + 5);
+      const target = e.prey.root.position, vel = _tmpDropVel.set(target.x, target.y + e.prey.aimY, target.z).sub(muzzle).normalize().multiplyScalar(102).add(velVec);
+      vel.x += (Math.random() - 0.5) * 4.2; vel.y += (Math.random() - 0.5) * 3.0; vel.z += (Math.random() - 0.5) * 4.2;
+      spawnProjectile({ pos: muzzle, vel, kind: 'tracer', owner: e, targetMode: 'ground' });
+      audio.playEnemyMG(THREE.MathUtils.clamp(1.15 - muzzle.distanceTo(tankRoot.position) / 118, 0.08, 0.62) * 0.85);
+    }
+  }
   // Free-fall bomb ripple drop during dive (-68 .. -18)
   if (late.enemyFireEnabled && e.jetBombsLeft > 0 && p >= -72 && (!field.attacking || field.attacking(e))) {
     e.jetBombCd -= dt;
@@ -394,6 +416,7 @@ export function updateFreeFallBombsAndMarkers(dt) {
     const gy = sampleTerrainHeight(pp.x, pp.z);
     if (hitBld || pp.y <= gy + 0.35 || fb.age > 8.0) {
       const hitPos = _tmpHitPos.set(pp.x, Math.max(gy + 0.3, pp.y), pp.z);
+      const blame = fb.owner?.prey ? 'iffSpoof' : undefined;
       stock.releaseBomb(fb);
 
       // Heavy 500lb free-fall bomb detonation!
@@ -422,11 +445,13 @@ export function updateFreeFallBombsAndMarkers(dt) {
       }
 
       // Collateral damage to nearby ground enemies too
+      field.blame = blame;
       enemies.forEach(en => {
         if (!en.alive || en.kind === 'air') return;
         const de = Math.hypot(en.root.position.x - hitPos.x, en.root.position.z - hitPos.z);
         if (de <= 14.5) late.damageEnemy(en, 85 * (1 - de / 16.0), hitPos);
       });
+      field.blame = undefined;
     }
   }
 }
