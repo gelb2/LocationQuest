@@ -134,6 +134,11 @@ export function pinStrips(tiles, { height }) {
       const meets = (a, b) => ends(a).some(tip => Math.hypot(tip.p[0] - end.p[0], tip.p[1] - end.p[1]) < spread && b.rows.some(row => Math.hypot(tip.p[0] - row.p[0], tip.p[1] - row.p[1]) < 4 && Math.abs(tip.y - row.y) < 1.5));
       for (const other of strips) if (!reached.includes(other) && (meets(one, other) || meets(other, one))) { reached.push(other); queue.push(other); }
     }
+    // 내린 고가가 그 자리의 땅에 묻히면 내리지 않는다.
+    if (delta < 0 && reached.some(one => one.rows.some(row => {
+      const away = Math.hypot(row.p[0] - end.p[0], row.p[1] - end.p[1]), ground = height(row.p);
+      return away < 60 && ground !== undefined && ground > row.now + delta * smooth(1 - away / spread) + .15;
+    }))) continue;
     for (const one of reached) {
       const own = more.get(one) ?? more.set(one, one.rows.map(() => 0)).get(one);
       one.rows.forEach((row, at) => {
