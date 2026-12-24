@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { packSteps } from '../pictures/pack.js';
+import { letGo } from '../webgl-resources.js';
 import { paper, sizes } from './picture-size.js';
 import { drain } from './steps.js';
 
@@ -70,27 +71,31 @@ export class PrintSheet {
   /** Paints all of it once. */
   material() { return drain(this.materialSteps()); }
 
-  /** 이름판이 수백 장인 조각은 한 장마다 남은 시간을 살핀다. `pack` 이면 압축이 끝날 때까지 조각의 다음 일을 미룬다. */
+  /** 이름판이 수백 장인 조각은 한 장마다 남은 시간을 살핀다. `pack` 이면 압축이 끝날 때까지 조각의 다음 일을 미룬다. 그리다 떠나면 그리던 그림을 비운다. */
   *materialSteps(pack = false) {
     this.place();
-    const canvas = document.createElement('canvas'), ratio = sizes.print;
-    canvas.width = wide * ratio;
-    canvas.height = Math.ceil(this.height * ratio);
-    const ctx = paper(canvas);
-    ctx.textBaseline = 'middle';
-    // 캔버스의 자리는 처음 그릴 때 잡힌다. 큰 것은 그것만으로 5~8ms다.
-    ctx.clearRect(0, 0, 1, 1);
-    yield;
-    for (const [[x, y, width, height], draw] of this.items) {
-      ctx.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio);
-      draw(ctx, width, height);
+    const canvas = document.createElement('canvas'), ratio = sizes.print, map = new THREE.CanvasTexture(canvas);
+    let made;
+    try {
+      canvas.width = wide * ratio;
+      canvas.height = Math.ceil(this.height * ratio);
+      const ctx = paper(canvas);
+      ctx.textBaseline = 'middle';
+      // 캔버스의 자리는 처음 그릴 때 잡힌다. 큰 것은 그것만으로 5~8ms다.
+      ctx.clearRect(0, 0, 1, 1);
       yield;
+      for (const [[x, y, width, height], draw] of this.items) {
+        ctx.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio);
+        draw(ctx, width, height);
+        yield;
+      }
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+      if (pack) yield* packSteps(map, { alpha: true });
+      return made = printMaterial(map);
+    } finally {
+      if (!made) letGo(map);
     }
-    const map = new THREE.CanvasTexture(canvas);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-    if (pack) yield* packSteps(map, { alpha: true });
-    return printMaterial(map);
   }
 
   /** Flat pictures in space. `run` is the direction their writing runs in, as the reader sees it. `flat` ones lie on the ground. */

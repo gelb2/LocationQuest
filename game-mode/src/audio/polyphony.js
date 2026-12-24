@@ -8,7 +8,7 @@ const families = {
   ally: [5, 'EscortCannon EscortImpact'],
   // 공중폭발은 연사음과 자리를 다투지 않는다.
   burst: [6, 'AirburstMlrs FlakBurst'],
-  gun: [8, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end MlrsShot Autocannon30Shot Flak20Shot'],
+  gun: [8, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end EscortKashtanFire_loop EscortCramFire_loop MlrsShot Autocannon30Shot Flak20Shot'],
   hit: [8, 'ShellWhoosh BulletWhiz BulletHit_concrete BulletHit_ground BulletHit_metal CasingDrop_small CasingDrop_large CasingPile EndcapDrop'],
   debris: [8, 'VehicleCrush_small VehicleCrush_large BuildingChip BuildingCollapse_low BuildingCollapse_tall'],
   jet: [4, 'JetApproach_loop JetFlyby JetAway BombWhistle'],

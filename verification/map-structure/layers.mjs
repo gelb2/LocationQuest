@@ -26,14 +26,14 @@ const files = {
     'game-map/src/gpu-arrays.js', 'game-map/src/webgl-resources.js', 'game-map/src/layout.js', 'game-map/src/sun-path.js',
     'game-map/src/mapped/buffer-pool.js', 'game-map/src/world-real/picture-size.js', 'game-map/src/world-real/steps.js',
     'game-map/src/battle/icons.js', 'game-map/src/battle/touch-pad.js', 'game-map/src/battle/storage.js', 'game-map/src/battle/host.js',
-    'game-map/src/battle/ford.js', 'game-map/src/battle/navigation-graph.js',
+    'game-map/src/battle/ford.js', 'game-map/src/battle/navigation-graph.js', 'game-map/src/battle/road-net.js', 'game-map/src/battle/road-spawn.js',
     'game-mode/src/fetch-again.js', 'game-mode/src/landscape.js', 'game-mode/src/reuse-pool.js',
     'game-mode/src/audio/context.js', 'game-mode/src/audio/mix.js', 'game-mode/src/enemies/factory/astc.js',
   ],
   battle: ['game-map/src/mapped/sound-settings.js'],
   screen: [
     'game-map/src/main.js', 'game-map/src/boot.js', 'game-map/src/illustration-main.js', 'game-map/src/city-switch.js',
-    'game-map/src/mapped/explorer.js', 'game-map/src/mapped/explore-chrome.js', 'game-map/src/mapped/timeline.js', 'game-map/src/mapped/clock-place.js',
+    'game-map/src/mapped/explorer.js', 'game-map/src/mapped/explore-chrome.js', 'game-map/src/mapped/timeline.js', 'game-map/src/mapped/clock-place.js', 'game-map/src/mapped/region-list.js',
     'game-map/src/world-real/map.js', 'game-map/src/pixel-real/map.js',
   ],
 };

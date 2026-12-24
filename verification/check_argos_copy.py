@@ -125,6 +125,27 @@ def checks(request, query, web_query, origin, account, db_log):
     assert post(API + "/bulk", {"change": "approve", "items": [{"id": mine, "baseVersion": 1}]}) == (200, {"changed": 0})
     assert post(API + "/bulk", {"change": "approve", "items": [{"id": "c-up-2", "baseVersion": 9}]}) == (409, {"code": "COPY_CHANGED"})
 
+    # 끄기와 켜기는 승인한 본문만 바꾼다. 승인을 기다리는 본문은 대기로 남고 게임에 나가지 않는다
+    ready = {"baseVersion": 0, "status": "approved", "item": {**item, "text": {"ko": "승인한 본문"}}}
+    status, saved = post(API, ready)
+    assert status == 201, saved
+    held = saved["id"]
+    assert post(API, {**ready, "id": held, "baseVersion": 1, "status": "pending", "item": {"text": {"ko": "승인 전 본문"}}}) == (201, {"id": held, "version": 2})
+    approved_text = f"SELECT content->'text'->'ko'->>'text' || ' ' || (content->>'enabled') FROM argos_copy_versions WHERE item_id = '{held}' AND status = 'approved' ORDER BY version DESC LIMIT 1"
+    last = f"SELECT version || ' ' || status || ' ' || (content->'text'->'ko'->>'text') || ' ' || (content->>'enabled') FROM argos_copy_versions WHERE item_id = '{held}' ORDER BY version DESC LIMIT 1"
+    assert post(API + "/bulk", {"change": "off", "items": [{"id": held, "baseVersion": 2}]}) == (200, {"changed": 1})
+    assert (query(approved_text), query(last)) == ("승인한 본문 false", "4 pending 승인 전 본문 false")
+    assert post(API + "/bulk", {"change": "on", "items": [{"id": held, "baseVersion": 2}]}) == (409, {"code": "COPY_CHANGED"})
+    assert post(API + "/bulk", {"change": "on", "items": [{"id": held, "baseVersion": 4}]}) == (200, {"changed": 1})
+    assert (query(approved_text), query(last)) == ("승인한 본문 true", "6 pending 승인 전 본문 true")
+    assert post(API + "/bulk", {"change": "on", "items": [{"id": held, "baseVersion": 6}]}) == (200, {"changed": 0})
+    # 승인한 적이 없는 새 문구는 꺼도 켜도 대기다
+    assert post(API + "/bulk", {"change": "off", "items": [{"id": "c-up-2", "baseVersion": 1}]}) == (200, {"changed": 1})
+    assert post(API + "/bulk", {"change": "on", "items": [{"id": "c-up-2", "baseVersion": 2}]}) == (200, {"changed": 1})
+    assert query("SELECT string_agg(DISTINCT status, ',') FROM argos_copy_versions WHERE item_id = 'c-up-2'") == "pending"
+    total += 1
+    print("대기 문구 끄고 켜기: 승인한 본문만 꺼지고 켜지며 대기 본문은 대기로 남음.")
+
     # 내려받기: 수식으로 시작하는 칸은 글자로 남는다
     status, headers, value = send("GET", API + "/export?format=csv")
     header = {name.lower(): found for name, found in headers.items()}
@@ -145,23 +166,24 @@ def checks(request, query, web_query, origin, account, db_log):
     # 내보내기 전에는 빈 목록, 내보낸 뒤에는 승인한 문구만. 로그인과 DB 조회가 없다
     status, headers, empty = send("GET", PUBLIC, signed=False)
     assert status == 200 and empty == {"v": 1, "revision": 0, "items": []}, (status, empty)
-    assert post(API + "/publish", {}) == (201, {"revision": 1, "items": 4})
+    assert post(API + "/publish", {}) == (201, {"revision": 1, "items": 5})
     assert "execute" in db_log.read_text(errors="replace"), "DB 기록에 문장이 남지 않아 0건 확인이 성립하지 않습니다"
     start = db_log.stat().st_size
     status, headers, sent = send("GET", PUBLIC, signed=False)
     header = {name.lower(): found for name, found in headers.items()}
     assert status == 200 and header["cache-control"] == "public, max-age=60" and "set-cookie" not in header, (status, header)
-    assert sent["revision"] == 1 and sorted(entry["id"] for entry in sent["items"]) == sorted(["STAGE_1", mine, "c-up-1", "river"]), sent
+    assert sent["revision"] == 1 and sorted(entry["id"] for entry in sent["items"]) == sorted(["STAGE_1", mine, held, "c-up-1", "river"]), sent
+    assert next(entry for entry in sent["items"] if entry["id"] == held)["text"]["ko"]["text"] == "승인한 본문"
     assert next(entry for entry in sent["items"] if entry["id"] == "river") == {"id": "river", "situation": "river", "off": True}
     allowed = {"id", "situation", "genre", "atSec", "seconds", "weight", "priority", "gap", "once", "text", "off"}
     assert all(set(entry) <= allowed for entry in sent["items"]), sent
-    assert account not in json.dumps(sent) and "대기 문구" not in json.dumps(sent, ensure_ascii=False)
+    assert account not in json.dumps(sent) and not any(words in json.dumps(sent, ensure_ascii=False) for words in ("대기 문구", "승인 전 본문"))
     assert send("GET", PUBLIC, signed=False, **{"If-None-Match": header["etag"]})[0] == 304
     added = db_log.read_bytes()[start:].decode(errors="replace")
     assert "statement:" not in added and "execute " not in added, "게임이 읽는 주소가 DB를 읽었습니다:\n" + added[:500]
     assert post(PUBLIC, {}, signed=False)[0] == 405
     assert get(API)[1]["changed"] is False
-    print("운영 화면은 HTML을 글자로 보임. 공개 주소: 로그인·DB 조회 없음, max-age=60, 304, 승인한 4개만, 운영자 정보 없음.")
+    print("운영 화면은 HTML을 글자로 보임. 공개 주소: 로그인·DB 조회 없음, max-age=60, 304, 승인한 5개만, 운영자 정보 없음.")
 
     # 웹 역할은 표를 직접 쓰지 못하고, 함수는 최고관리자가 아니면 거절한다
     for sql in ("INSERT INTO argos_copy_versions VALUES ('c-x', 1, '{}', 'approved', 'operator', gen_random_uuid())",

@@ -17,8 +17,8 @@ body[data-armory] :is(.armory-canvas, .armory, .armory *) { visibility: visible;
 .armory h3 { margin: 8px 0 4px; color: #ffc084; font-size: 12px; }
 .armory-tabs { display: flex; gap: 2px; margin-right: auto; }
 .armory button {
-  min-width: 44px; min-height: 44px; padding: 4px 8px; border: 1px solid #ffffff45; border-radius: 0;
-  background: #111715e8; color: inherit; font: inherit; touch-action: manipulation; cursor: pointer;
+  min-width: 44px; min-height: 44px; padding: 4px 8px; border: 1px solid #e9f0eb52; border-radius: 10px;
+  background: #0b1311e6; color: inherit; font: inherit; touch-action: manipulation; cursor: pointer;
 }
 .armory button[aria-pressed=true] { background: #ffa75f; border-color: #ffa75f; color: #1a1510; }
 .armory button:disabled { opacity: .4; cursor: default; }

@@ -5,10 +5,11 @@ import { readNavigationProgress } from './argos-run.js';
 import { roadSession } from './road-session.js';
 import { mapDongLabels } from './navigation-map-labels.js';
 import { fitMap, mapPlaces } from './navigation-map-places.js';
-import { defaultOrigin, encodeStop, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
+import { defaultOrigin, encodeStop, holdWhileHidden, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
 import { battleStorage } from './storage.js';
 import { argosLine } from './copy/argos.js';
-import { languagePicker, openLanguage, placeName, relabel, say, stopCount } from './copy/index.js';
+import { languageList, openLanguage, placeName, relabel, say, stopCount } from './copy/index.js';
+import '../pick-list.css';
 import './operation.css';
 
 const routeIds = ['short', 'middle', 'long', 'custom'];
@@ -121,7 +122,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     </div>`;
   const find = selector => dialog.querySelector(selector);
   relabel(dialog);
-  find('[data-close]').before(languagePicker('operation-language', controller.signal, battleStorage()));
+  find('[data-close]').before(languageList('operation-language', controller.signal, battleStorage()));
   const canvas = find('canvas'), ctx = canvas.getContext('2d');
   const map = find('.operation-map'), marker = find('.operation-origin'), log = find('.operation-log'), go = find('[data-go]');
   const originButton = find('[data-origin]'), clear = find('[data-clear]');
@@ -390,6 +391,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       dialog.showModal();
       measure.observe(map);
       clock = operationClock(performance.now());
+      holdWhileHidden(clock, document, controller.signal);
       updateClock();
       timer = setInterval(updateClock, 100);
       performance.mark('작전 화면 열기');

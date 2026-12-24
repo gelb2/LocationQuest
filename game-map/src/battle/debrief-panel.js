@@ -65,6 +65,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
     scrapCell.hidden = report.scrapEarned === undefined;
     scrap.textContent = report.scrapEarned ?? '';
     strikes.hidden = !report.breachUsed;
+    score.toggleAttribute('data-alone', strikes.hidden);
     if (report.breachUsed) strikeNames.forEach((name, i) => {
       rows[i].used.textContent = say('{N}회', { N: report.breachUsed[name] });
       rows[i].killed.textContent = say('격파 {N}', { N: report.breachKills?.[name] ?? 0 });
@@ -82,6 +83,8 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
     tally.open();
     paint();
     relabel(dialog);
+    // 뒤의 화면은 이 표지를 보고 비킨다.
+    parent.setAttribute('data-debrief', modal ? 'modal' : 'open');
     if (modal) {
       dialog.setAttribute('data-modal', '');
       halt(true);
@@ -97,6 +100,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
     const modal = dialog.hasAttribute('data-modal'), done = answer;
     answer = undefined;
     dialog.removeAttribute('data-modal');
+    parent.removeAttribute('data-debrief');
     if (dialog.open) dialog.close();
     if (modal) halt(false);
     done?.(leave);

@@ -6,7 +6,7 @@ const data = source => 'data:text/javascript,' + encodeURIComponent(source), thr
 const stubs = {
   '/scene.js': data(`import * as T from '${three}';
     export const scene = new T.Scene(), camera = new T.PerspectiveCamera(44, 16 / 9, .2, 900), sun = new T.DirectionalLight(), hemi = new T.HemisphereLight();
-    export const canvas = { addEventListener() {} }, renderer = { domElement: canvas, capabilities: { getMaxAnisotropy: () => 1 }, setSize() {} };`),
+    export const canvas = { style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), addEventListener: (type, run) => addEventListener('canvas ' + type, run) }, renderer = { domElement: canvas, capabilities: { getMaxAnisotropy: () => 1 }, setSize() {} };`),
   '/audio/index.js': data(`export const AUDITION = []; export const audio = new Proxy({ lib: {} }, { get: (own, name) => own[name] ??= () => { globalThis.heard?.(name); } });`),
 };
 const element = () => new Proxy(function () {}, {
@@ -19,13 +19,16 @@ const brush = () => new Proxy({
   createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
 }, { get: (own, key) => own[key] ?? (() => ({ addColorStop() {} })), set: () => true });
 
-/** 게임 모듈을 읽는다. `search` 는 주소의 물음표 뒤다. */
+/** 게임 모듈을 읽는다. `search` 는 주소의 물음표 뒤다. `send` 는 창·문서·캔버스(`canvas pointerdown`)에 건 알림을 부른다. */
 export async function loadGame(search = '?battle&seed=7') {
-  const page = element();
+  const page = element(), ids = {}, heard = {};
+  const addEventListener = (type, run) => { (heard[type] ??= []).push(run); };
+  page.getElementById = id => ids[id] ??= element();
+  page.addEventListener = addEventListener;
   page.body.hasAttribute = () => false;
   page.querySelectorAll = () => [];
   page.createElement = () => Object.assign(element(), { width: 64, height: 64, getContext: brush });
-  Object.assign(globalThis, { location: { search, href: 'http://localhost/' + search }, document: page, window: globalThis, addEventListener() {}, requestAnimationFrame() {}, innerWidth: 1280, innerHeight: 720, matchMedia: () => ({ matches: false, addEventListener() {} }) });
+  Object.assign(globalThis, { location: { search, href: 'http://localhost/' + search }, document: page, window: globalThis, addEventListener, requestAnimationFrame() {}, innerWidth: 1280, innerHeight: 720, matchMedia: () => ({ matches: false, addEventListener() {} }) });
   const hook = registerHooks({ resolve(id, context, next) {
     const from = context.parentURL ?? '';
     if (/\/game-mode\/|battle-game\.fixture|\/src\/battle\//.test(from)) for (const [end, url] of Object.entries(stubs)) if (id.endsWith(end)) return { shortCircuit: true, url };
@@ -38,5 +41,5 @@ export async function loadGame(search = '?battle&seed=7') {
   } });
   const mode = path => import('../../game-mode/src/' + path);
   const game = Object.assign({}, ...await Promise.all(['frame.js', 'field/hook.js', 'late.js', 'scene.js', 'tank/hull.js', 'tank/steering.js', 'tank/modules.js', 'enemies/assets.js', 'enemies/meshes.js', 'enemies/jets.js', 'enemies/combat.js', 'effects/spawn.js', 'effects/update.js', 'weapons/guns.js', 'weapons/projectile-pool.js', 'enemies/wrecks.js', 'world/buildings.js'].map(mode)));
-  return { game, mode, done: () => hook.deregister() };
+  return { game, mode, done: () => hook.deregister(), send: (type, event = {}) => { for (const run of heard[type] ?? []) run(event); } };
 }
