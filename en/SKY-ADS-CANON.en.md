@@ -144,7 +144,7 @@ Each part is cut once per type at a base size. Sites are drawn as instances (one
 | LED pixel grid | The ad face shader draws a dark gap every 8cm. Once a gap is narrower than a screen pixel, it blends into an even darkness. |
 | Drawing distance | The panel's long side × 75, from 250m to 2,500m. 900m for a 12m panel and 250m for shelter ads. |
 | Refilling the batch | Checked every 0.4 seconds, when the camera has moved 40m, a map tile has appeared, or a panel has broken or been rehung. Up to 256 faces at once. The busiest spot in Seoul has 140. |
-| Preparation | The first load prepares all models, images, sites, and shaders before the screen opens. After that, no button in exploration or battle fetches or compiles anything for ads. |
+| Preparation | The first load prepares all models, images, sites, and shaders before the screen opens. After that, no button in exploration or battle fetches a file for ads. Deploying from exploration adds five battle lights to the scene, which recompiles every map shader, and the 9 ad shaders are recompiled with them. |
 
 | Lighting | Day | Night (when the streetlights turn on) |
 | --- | --- | --- |
@@ -230,7 +230,7 @@ Not built: arch ads would block the streets the tank drives on. Posters, flyers,
 
 Chrome at Mangwon-dong varied widely between rounds, so it was measured six more times: 9.0~11.1ms with ads on (median 10.0) and 9.0~11.3ms with ads off (median 9.7).
 
-Turning ads on adds 11~17 draw calls, 11MB of textures, and 10 files (2.5MB). Fewer shaders are compiled with ads on because the light is set before the ads are prepared, so the map's shaders are not compiled an extra time without the reflection image. After the screen opens, ads compile 0 shaders and fetch 0 files.
+Turning ads on adds 11~17 draw calls, 11MB of textures, and 10 files (2.5MB). Fewer shaders are compiled with ads on because the light is set before the ads are prepared, so the map's shaders are not compiled an extra time without the reflection image. In exploration, and in a battle opened directly, ads compile 0 shaders and fetch 0 files after the screen opens. Deploying from exploration fetches 0 ad files and recompiles 271 shaders with ads on (9 of them for ads) and 262 with ads off.
 
 ## Fetching ad creatives
 
