@@ -2,6 +2,7 @@
 // GPU 와 통신 없이 이어진 지도를 연다. 조각을 요청하고 붙이고 놓는 일을 일어난 차례로 적는다.
 import * as THREE from 'three';
 import { anything, standIn } from './stand-in.mjs';
+import { name, quiet, startTrace, stopTrace } from './trace.mjs';
 
 const size = 640, half = size / 2, side = 13;
 export const at = (column, row) => new THREE.Vector3((column + .5) * size, 0, (row + .5) * size);
@@ -25,7 +26,7 @@ export function flyRound(center = at(6, 6), radius = 1700) {
 }
 
 const log = [], asks = new Map(), made = { slots: 0, plans: new Set() };
-let now = 1000, frame = 0, noted = 0;
+let now = 1000, frame = 0, noted = 0, step = 0;
 /** 일어난 일을 적는다. 화면이 바뀐 뒤의 첫 일 앞에는 몇 번째 장인지 적는다. */
 const say = (...words) => { if (frame !== noted) log.push('장 ' + (noted = frame)); log.push(words.join(' ')); };
 /** 통신·작업자가 답할 때까지 밀린 약속을 모두 돌린다. */
@@ -48,7 +49,7 @@ const texture = name => Object.assign(new THREE.DataTexture(new Uint8Array(4), 1
 const material = () => new THREE.MeshBasicMaterial();
 /** 해는 두 층의 물체로 그림자를 만든다. */
 function sunLight() { const sun = new THREE.DirectionalLight(); sun.shadow.camera.layers.enable(3); return sun; }
-const mats = () => ({ facades: [material()], roofs: [material()], roofTiles: [material()], roof: material(), roofTile: material(), bridge: material(), deck: material(),
+export const mats = () => ({ facades: [material()], roofs: [material()], roofTiles: [material()], roof: material(), roofTile: material(), bridge: material(), deck: material(),
   laneWhite: material(), laneYellow: material(), lanes: material(), gardenWall: material(), detail: undefined, finishes: undefined, riverbed: undefined, groundOptions: {} });
 
 const data = id => ({ id, manifest: { anchor: [0, 0], shots: [] }, elevation: { waterY: 0 }, surface: { water: [], green: [] }, structures: { buildings: stands.house === id ? [{ id: '집', sourceId: '집', point: [4, 4], ring: [[0, 0], [9, 0], [9, 9]] }] : [] }, vegetation: { trees: [] },
@@ -99,7 +100,7 @@ const stands = {
   makeDetailRange: () => ({ *addSteps() {}, update() {}, *prepareBattle() {}, *prepareExplore() {}, keepClear() {} }),
   makeBuildingUse: () => ({ model() {}, drawn() {}, fallback() {}, fallbackAll() {}, list: () => [] }),
   tileGrounds: () => { const flat = () => 0; return { plain: flat, roadAt: flat, terrainAt: flat, uncut: flat, approach: {} }; },
-  roadHeight: () => () => 0, wideLevels: () => () => 0, hanWaterY: () => 0, prepareNamsanBuildings() {},
+  roadHeight: () => () => 0, wideLevels: () => () => 0, hanWaterY: () => 0, lowestWater: () => 0, prepareNamsanBuildings() {},
   hospitalPlan() {}, gaTowerPlan() {}, namsanTowerPlan() {}, recordedWorks: () => [], shotsIn: () => [], namsanFields: () => [], namsanBoard() {},
   modelledIds: () => [], pilotisItems: list => list, undersides: () => () => undefined, shoreDetails: () => [], ownRail: () => false, inStop: () => () => false, inForecourt: () => () => false,
   besideBridge: () => () => false, onGrounds: () => () => false, inPocket: () => () => false, groundsPlans: () => [], pocketPlans: () => [], civicPlanSteps: function* () { return []; }, stopSiteSteps: function* () { return []; },
@@ -128,11 +129,12 @@ const stands = {
   hooks: { fallen: new Map(), overRoad: () => [], landmark() {}, opened: tile => say('전투에 알림', tile.id), closed: tile => say('전투에서 뺌', tile.id), planted() {}, joined: (tile, group) => say('붙이기', tile.id, ...group.children.map(({ name }) => name).filter(Boolean)), keep() {}, ahead: () => battle.route, keepTile: tile => battle.held.has(tile.id) },
 };
 export const battle = { route: [], held: new Set() };
+const plainHooks = { ...stands.hooks };
 
 let current;
 const setup = () => {
   globalThis.window ??= globalThis; globalThis.location ??= { search: '' };
-  performance.now = () => now;
+  performance.now = () => { const at = now; now += step; return at; };
   // 기다리는 시간은 시계만 앞으로 돌린다. 차례는 부른 순서다.
   globalThis.setTimeout = (work, ms = 0, ...rest) => setImmediate(() => { now += ms; work(...rest); });
   globalThis.requestAnimationFrame = work => setTimeout(() => work(now), 16);
@@ -156,14 +158,17 @@ function drawingRenderer(tells) {
 }
 
 /** 지도를 열고 다루는 손잡이를 준다. */
-export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing } = {}) {
+export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing, city = { id: 'seoul', far: { spanM: 1 } }, guest = plainHooks, reflection = false, only, trace } = {}) {
   const { buildTileWorld } = await import(module);
-  log.length = 0; asks.clear(); made.slots = 0; now = 1000; frame = noted = 0; stands.prompt = false; stands.house = undefined; battle.route = []; battle.held.clear();
+  log.length = 0; asks.clear(); made.slots = 0; now = 1000; frame = noted = step = 0; stopTrace(); stands.prompt = false; stands.house = undefined; battle.route = []; battle.held.clear();
+  for (const key of Object.keys(stands.hooks)) delete stands.hooks[key];
+  Object.assign(stands.hooks, guest);
   const cleanup = [], leaving = new AbortController();
   const lifetime = { defer: work => cleanup.push(work) };
   const renderer = Object.assign(anything('renderer'), { capabilities: { getMaxAnisotropy: () => 1 }, shadowMap: { needsUpdate: false }, getContext: () => anything('gl'), getPixelRatio: () => 1,
     initTexture: ({ name }) => say('그림 올리기', name), getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, compileAsync: async group => { group.traverse(() => {}); }, extensions: { has: () => true } }, drawing && drawingRenderer(drawing.tells));
-  const world = await buildTileWorld(renderer, { index, region: 'here', base: '/', start: start.toArray(), city: { id: 'seoul', far: { spanM: 1 } }, battle: roams, battleReady: true, flyover: flight }, { lifetime, signal: leaving.signal, guest: Promise.resolve(stands.hooks), time: 'day' });
+  if (trace) { startTrace(say, trace); name(index, '지도 목록'); }
+  const world = await buildTileWorld(renderer, { index: only ? name({ ...index, tiles: { [only]: index.tiles[only] } }, '한 조각 목록') : index, region: 'here', base: '/', start: start.toArray(), city, battle: roams, battleReady: Boolean(guest), flyover: flight }, { reflection, lifetime, signal: leaving.signal, guest: Promise.resolve(guest ? stands.hooks : undefined), time: 'day' });
   const camera = new THREE.PerspectiveCamera(60, 1.6, .1, 5000);
   let seconds = 1;
   current = {
@@ -176,6 +181,15 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
       frame++; seconds += 1 / 60; now += 16;
       world.update(seconds, camera, false, target, false, fighting ? { steady: camera, tank: target } : undefined);
       world.grow(now + ms);
+      await settle();
+    },
+    /** 화면 한 장. 만들기를 한 걸음만 하고, 화면을 고르는 일은 적지 않는다. */
+    async pace(target, tank) {
+      frame++; seconds += 1 / 60; now += 16;
+      quiet(() => world.update(seconds, camera, false, target, false, tank && { steady: camera, tank }));
+      step = 6;
+      world.grow(now + 6);
+      step = 0;
       await settle();
     },
     /** 비행 화면 한 장. */
