@@ -1,5 +1,6 @@
 // 정본: [지형 데이터와 렌더러 인계](../../../../design/TERRAIN-DATA-CANON.md)
 // 새 건물 목록(new-buildings.json)을 지금 공개된 서울 지도에 건다. 조각의 건물 층(structures, edge)과 건물 설정만 바꾸고 땅, 길, 나무, 거리 층은 그대로 둔다.
+// 윤곽(parts)이 없는 줄은 지금 선 건물의 층수와 높이만 고친다. 그 건물의 외벽 설정도 새 높이로 다시 정한 것으로 바꾸고 틀린 높이로 만든 부품 모형은 뗀다.
 // 다시 돌려도 결과가 같다. 땅 높이가 바뀐 뒤에 돌리면 새 건물의 바닥도 새 땅에 맞는다.
 //   node run/new-buildings.mjs <외벽 설정 폴더> [도시 폴더]
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ const rows = newBuildings(), index = read(join(site, 'tiles/index.json')), curre
 const near = new Set(rows.flatMap(({ tile }) => { const [x, z] = tile.split('_').map(Number); return [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => `${x + i}_${z + j}`)); }).filter(id => index.tiles[id]));
 const { 바꾼층 } = correctTiles(join(site, 'tiles'), [...near], { buildings: rows, demolished: [] });
 // 설정: 조각에 그려지는 건물(제 건물과 가장자리의 이웃 건물)만큼만 둔다.
-const fresh = new Map(rows.filter(one => one.parts).map(one => [one.key, one])), gone = new Set(rows.filter(one => one.gone).map(one => one.key)), made = new Map(), now = read(join(site, 'tiles/index.json'));
+const fresh = new Map(rows.filter(one => !one.gone).map(one => [one.key, one])), gone = new Set(rows.filter(one => one.gone).map(one => one.key)), made = new Map(), now = read(join(site, 'tiles/index.json'));
 const settingOf = key => { const { tile } = fresh.get(key); if (!made.has(tile)) made.set(tile, unzip(join(shapes, tile + '.json.gz')).buildings); return made.get(tile)[key]; };
 const layer = (id, name) => { const [digest] = now.tiles[id].layers[name], file = join(site, 'tiles', id, `${name}-${digest.slice(0, 12)}.json`); try { return unzip(file + '.gz').data; } catch (error) { if (error.code !== 'ENOENT') throw error; return read(file).data; } };
 let written = 0;
@@ -38,4 +39,4 @@ const used = new Set(); for (const [id, hash] of Object.entries(current.tiles)) 
 const unused = readdirSync(join(site, 'buildings/models')).filter(name => name.endsWith('.json.gz') && !used.has(name.slice(0, -8)));
 for (const name of unused) rmSync(join(site, 'buildings/models', name));
 if (written) { current.revision++; writeFileSync(currentFile, JSON.stringify(current)); }
-console.log(JSON.stringify({ 세운건물: fresh.size, 뺀도형: gone.size, 바꾼층: 바꾼층.length, 바꾼설정: written, 뺀모형: unused.length }));
+console.log(JSON.stringify({ 세운건물: rows.filter(one => one.parts).length, 값만고친건물: rows.filter(one => !one.parts && !one.gone).length, 뺀도형: gone.size, 바꾼층: 바꾼층.length, 바꾼설정: written, 뺀모형: unused.length }));

@@ -2,7 +2,7 @@
 // 확인해 고친 값(corrections.json)을 조각에 건다. `buildings`는 건물 한 채씩의 값이고, `demolished`는 건물이 모두 헐린 정비구역이다: 구역의 블록과 해체를 마친 날만 적으면 그 안의 건물, 담, 가로등, 나무, 골목을 빼고 공사장 기록을 놓는다.
 // 해체를 시작한 뒤에 사용승인을 받은 새 건물과 keep에 적은 존치 건물은 남긴다.
 // 실행기(line.py)가 조각 단계 뒤에 부른다. 이미 건 조각에 다시 걸어도 결과가 같다. 마지막 줄에 대조표에서 빼야 할 건물 번호와 남긴 건물을 낸다.
-// 지도에 없던 새 건물은 new-buildings.json에 있다: 윤곽(parts), 층수, 높이와 그 자리에서 뺄 옛 도형(gone)을 적으면 조각에 세운다. 바닥 높이는 조각의 땅에서 읽는다.
+// 지도에 없던 새 건물은 new-buildings.json에 있다: 윤곽(parts), 층수, 높이와 그 자리에서 뺄 옛 도형(gone)을 적으면 조각에 세운다. 바닥 높이는 조각의 땅에서 읽는다. 윤곽을 적지 않은 줄은 지금 선 건물의 층수와 높이만 고친다.
 //   node run/corrections.mjs <조각 폴더> <조각,조각,…>
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -79,7 +79,7 @@ export function correctTiles(folder, ids, { buildings, demolished } = correction
       for (const one of ours) {
         if (one.parts) continue;
         if (one.gone) data.buildings = (data.buildings ?? []).filter(item => item.sourceId !== one.key);
-        else if (layer === 'structures' && one.tile === id) for (const item of data.buildings) if (item.sourceId === one.key) patch(item, one.record);
+        else if ((layer === 'structures') === (one.tile === id)) for (const item of data.buildings) if (item.sourceId === one.key) patch(item, one.record);
       }
       data.buildings = (data.buildings ?? []).filter(item => !razed(item));
       if (data.trees && zones.length) data.trees = data.trees.filter(item => !zones.some(({ ring }) => within(ring, item.point)));

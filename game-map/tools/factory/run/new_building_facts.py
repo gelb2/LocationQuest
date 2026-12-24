@@ -34,6 +34,11 @@ def main():
         for one in by_tile[tile]:
             olds = [known.pop(key) for key in one.get("gone", []) if key in known]
             entry = copy.deepcopy(known.get(one["key"]) or EMPTY)
+            if not one.get("parts"):  # 윤곽은 그대로 두고 층수와 높이만 고치는 줄
+                for name, value in (("floors", one["floors"]), ("height", one["heightM"])):
+                    entry[name] = {**(entry.get(name) or {}), "use": value, "from": "r"}
+                known[one["key"]] = entry
+                continue
             put = lambda name, value: entry.update({name: {**(entry.get(name) or {}), "use": value, "from": (entry.get(name) or {}).get("from") or "r"}})
             for name, value in (("floors", one["floors"]), ("height", one["heightM"]), ("use", one.get("use")), ("structure", one.get("structure")), ("approved", str(one["year"]) if one.get("year") else None), ("name", one.get("name")), ("roof", "flat")):
                 if value is not None:
