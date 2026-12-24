@@ -118,3 +118,8 @@ def check_operations_settings(request, query, origin, cookie, fixture_id, create
         query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))
     print("운영 스위치: 같은 판본 동시 저장 1건만 반영, 사유·출처 거절, 새 발급 중지 중 수락 거절과 받은 미션의 촬영·재전송 유지, "
           "진행 중 수락을 기다리는 잠금, 장소 제보 중지와 관리자 공개 유지, 자동 승인 끄기와 다시 켜기, 웹 역할의 직접 변경 거절을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

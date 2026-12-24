@@ -36,3 +36,8 @@ def check_phone(request, writes, origin, photo, covered, storage, query, browser
         subprocess.run(["node", "verification/check-phone.mjs", origin], cwd=ROOT, env=browser_env, check=True, timeout=120)
     assert files() == kept and writes() == before, "The phone check left a photo or a mission record"
     print("휴대폰 점검의 사진을 저장하고 검사한 뒤 파일과 미션 기록이 남지 않았습니다. 한 통신망에서 한 시간에 2,000번까지 받고 다음 통신망은 따로 셌습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

@@ -11,6 +11,7 @@ import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings 
 import { spawnProjectile } from '../weapons/guns.js';
 import { spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
 import { enemies, hpBgMat } from './assets.js';
+import { renewState } from './station.js';
 import { buildUnit } from './factory/unit.js';
 import { flyingSize, specOf } from './units/index.js';
 // 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
@@ -172,6 +173,7 @@ export function spawnFighterJetSortie(initialDelay = 0, arrival) {
   const jm = late.takeUnit('jet', arrival?.spec);
   if (!jm) return;
   const e = jm.state;
+  renewState(e, 0, 0);
   e.id = late.enemySeq++;
   e.kind = 'air';
   e.isJet = true;

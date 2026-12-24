@@ -20,6 +20,14 @@ export function centerOf(origin, [east, south]) {
   return [latitude, longitude];
 }
 
+/** 구역을 고른 주소. 앞 구역의 자리와 장소는 지운다. 남기면 다시 열 때 옛 자리가 열린다. */
+export function regionAddress(current, region) {
+  const query = new URLSearchParams(current);
+  query.set('region', region);
+  for (const key of ['at', 'spot', 'name']) query.delete(key);
+  return '?' + query;
+}
+
 export function mapModeAddress(current, city, region, battle, center) {
   const query = new URLSearchParams(current);
   query.set('city', city);

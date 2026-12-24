@@ -69,3 +69,8 @@ def check_evidence_review(request, query, writes, origin, cookie, guarded_node, 
                            **{"Idempotency-Key": "exif-absent-approved", "Content-Type": "application/json"})
     assert status == 201
     print("사진 8건을 한 번에 처리했습니다. 검사 결과는 파일당 한 행에 저장했고 실패 파일 3건과 정상 파일 5건을 구분했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

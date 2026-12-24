@@ -45,3 +45,8 @@ def check_demo_data(request, query, guarded_node, owner_env, web_url):
     after = tables()
     assert after == before, [name for name in before if after.get(name) != before[name]]
     print("시연 기록: 참가자 5명, 승인 미션 32건을 넣고 코스 순위에서 확인한 뒤 지워 모든 표가 넣기 전과 같음")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

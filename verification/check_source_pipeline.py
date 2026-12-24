@@ -194,3 +194,8 @@ def check_source_pipeline(request, query, origin, cookie, fixture_id, web_role):
     print("원천 자료의 역할·출처 거절, 파일을 저장하지 않은 판본 기록과 같은 해시의 재사용, 후보별 원래 행, 제외 사유, 광주시 공간정보 ZIP, "
           "종류·이름·도형으로 맞춘 두 번째 자료와 현장 확인 승인, 중복 승인 거절, 판본 충돌, 직전 판본 비교와 없어진 공개 장소 표시, "
           "후보가 절반 넘게 준 파일 거절, 편집자의 코스 초안을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

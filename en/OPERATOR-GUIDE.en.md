@@ -231,7 +231,7 @@ Photo reviewers handle this task. The server approves photos taken within 15m of
 - `제보 심사` (Report Review). Open participant place reports and suggested edits in the order they arrived. Enter a `판정` (Decision) (publish, request more information, or reject) and a `판정 사유` (Decision reason), then select `판정 저장` (Save decision) to return to the review queue.
 - `장소` (Places). Publish new places directly, edit published places, or pause issuance of new missions for them. The Places page reloads when you open it from another operations screen because it uses location and camera access to set the capture point on-site and verify features with photos.
 - `현장 결과` (Field Results). View results by place for the last 30 days, including how many participants skipped each place and why.
-- `현장 오류` (Field Errors). View counts by error type for camera, location, photo upload, and screen errors on participant screens.
+- `현장 오류` (Field Errors). View counts by error type for camera, location, photo upload, and screen errors on participant screens. Map errors are split into `지도` (Map, exploration) and `전투` (Battle). Battles that failed to open are counted under `전투가 열리지 않음` (Battle did not open).
 
 | Phone 390px | Desktop 1280px |
 | --- | --- |
