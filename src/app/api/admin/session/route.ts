@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { cleanUpHourly } from '@/features/inspect-evidence/web.server'
 import { operatorLogIn } from '@/features/operator-accounts/web.server'
 import { parseJsonBody } from '@/shared/http/json-body.server'
 import { errorResponse, json } from '@/shared/http/response'
@@ -11,7 +13,9 @@ export async function POST(request: Request) {
   try {
     requireWebOrigin(request)
     await limitRequests('password', request)
-    return json(await operatorLogIn(await parseJsonBody(request, 2048)))
+    const signedIn = await operatorLogIn(await parseJsonBody(request, 2048))
+    after(cleanUpHourly)
+    return json(signedIn)
   } catch (error) {
     return errorResponse(error)
   }

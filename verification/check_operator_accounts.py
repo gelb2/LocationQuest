@@ -50,7 +50,8 @@ def operator_call(request):
         mark = next((v.split(";", 1)[0] for k, v in answer if k.lower() == "set-cookie" and v.startswith("__Host-lq-admin-browser=")), "")
         if mark:
             BROWSERS[value["username"].strip().lower()] = mark
-        return status, text, fresh, {k.lower(): v for k, v in answer}
+        # A sign-in sets two cookies: the session and the browser's mark.
+        return status, text, fresh, {**{k.lower(): v for k, v in answer}, "set-cookie": "\n".join(v for k, v in answer if k.lower() == "set-cookie")}
     return call
 
 
@@ -219,7 +220,9 @@ def check_operator_login(request, query, node, owner_env, fixture_id):
     assert call("POST", "/api/admin/session", value={"username": "admin", "password": first}, origin="https://outside.invalid")[0] == 403
     status, text, cookie, headers = call("POST", "/api/admin/session", value={"username": "ADMIN ", "password": first})
     assert status == 200 and cookie and json.loads(text) == {"first": True}, (status, text)
-    assert all(part in headers["set-cookie"] for part in ("Secure", "HttpOnly", "SameSite=lax", "Path=/")), headers["set-cookie"]
+    session, mark = sorted(headers["set-cookie"].split("\n"), key=lambda line: line.startswith("__Host-lq-admin-browser="))
+    assert all(part in session for part in ("Secure", "HttpOnly", "SameSite=lax", "Path=/")), "session cookie"
+    assert all(part in mark for part in ("Secure", "HttpOnly", "SameSite=strict", "Path=/", "Max-Age=15552000")), "browser mark"
     assert query(f"""SELECT has_password, position('{first}' IN row_to_json(o)::text) = 0,
                             (SELECT actor_id || ' ' || action || ' ' || reason FROM operator_account_audit WHERE account_id = o.account_id ORDER BY audit_id DESC LIMIT 1)
                      FROM operator_accounts o WHERE account_id = '{admin}'""") == f"t|t|{admin} password 첫 로그인"

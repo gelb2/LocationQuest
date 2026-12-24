@@ -56,7 +56,7 @@ Consent is separate from the submit button. The Personal Information Protection 
 
 LocationQuest does not store participants' names, phone numbers, email addresses, dates of birth, or location coordinates. It stores AI chat questions exactly as participants write them. The app creates a new JPEG on the capture screen, so the photo contains no EXIF location data.
 
-`정리 실행` (Run Cleanup) enforces retention limits after a photo is received or a mission is accepted, up to once per hour per server. Since the hourly scheduled job was removed on 2026-12-12, cleanup has run only when there is activity. The next photo receipt or mission acceptance triggers deletion of expired records. [Scheduled Job Record](OPERATOR-SECURITY-CANON.en.md#scheduled-job-records)
+`정리 실행` (Run Cleanup) enforces retention limits after a photo submission, mission acceptance, operator sign-in, or AI app connection, up to once per hour per server. Since the hourly scheduled job was removed on 2026-12-12, cleanup has run only when there is activity. The next of these events triggers deletion of expired records. Operator sign-in and AI app connection also run it while the game is paused (2026-12-25). [Scheduled Job Record](OPERATOR-SECURITY-CANON.en.md#scheduled-job-records)
 
 | Item | Storage Location | Purpose | Retention | How to Delete |
 | --- | --- | --- | --- | --- |
