@@ -14,6 +14,7 @@ import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { hooks } from './hooks.js';
 import { liveLimit } from './waves.js';
 import { crumple, wayOf, ways } from './flat-car.js';
+import { litAs } from './merge.js';
 import { batches, scene } from './scene.js';
 import { castManyLayer, unitLayer } from './host.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
@@ -103,9 +104,9 @@ export function wireStreets(renderer, world, cars, lifetime) {
       const key = fixtureKey(mesh.name, mesh.geometry, mesh.material);
       fixtures.set(mesh, key);
       const model = models.get(key);
-      if (model && !model.seen) {
-        model.seen = true;
-        model.material.emissiveIntensity = mesh.material.emissiveIntensity;
+      if (model) {
+        if (!model.source) litAs(model.material, () => model.source);
+        model.source = mesh.material;
       }
     }
     if (mesh.name === 'Coach') coachDusk = mesh.material.userData.dusk;
@@ -235,17 +236,17 @@ export function wireStreets(renderer, world, cars, lifetime) {
     }
     fill(swinging, isSwinging);
   }
-  /** 카메라에 드는 쓰러진 나무만 담는다. 보이는 나무가 그대로이면 다시 올리지 않는다. */
+  /** 카메라에 드는 쓰러진 나무만 담는다. 보이는 나무가 그대로이면 다시 올리지 않는다. 카메라를 주지 않으면 모두 담는다. */
   function showTrees(camera) {
     if (!felled.length && !seenTrees) return;
-    camera.updateMatrixWorld();
-    sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    camera?.updateMatrixWorld();
+    if (camera) sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     let n = 0, same = seenTrees >= 0;
     for (let i = felled.length - 1; i >= 0; i--) {
       const tree = felled[i];
       if (!tree.kept) continue;
       ball.center.set(tree.x, tree.y, tree.z); ball.radius = tree.height + tree.spread;
-      if (!sight.intersectsSphere(ball)) continue;
+      if (camera && !sight.intersectsSphere(ball)) continue;
       if (shown[n] !== i) { shown[n] = i; same = false; }
       n++;
     }
@@ -421,9 +422,13 @@ export function wireStreets(renderer, world, cars, lifetime) {
     lay('flat ' + car.kind + ' ' + wayOf(tankRoot.rotation.y, at), at, zero, burnt);
     audio.playVehicleCrush(false);
   };
+  /** 끊긴 다리 위에는 사람이 없다. 부서진 자리는 탐색에도 남으므로 투입과 상관없이 답한다. */
+  const cutOff = (tile, x, z) => {
+    x += tile.offset[0]; z += tile.offset[1];
+    return field.cellOf(x, z).some(b => b.isDeck && b.state !== 'intact' && field.gap(b, x, z) < 1);
+  };
   const avoid = (tile, x, z) => {
     const [ox, oz] = tile.offset;
-    for (const b of field.cellOf(x + ox, z + oz)) if (b.isDeck && b.state !== 'intact' && field.gap(b, x + ox, z + oz) < 1) return [1e6, 0, 0];
     let moved;
     for (const h of heavies) {
       const dx = x + ox - h.x, dz = z + oz - h.z, d = Math.hypot(dx, dz), keep = h.r + 5, far = keep * 2.2;
@@ -457,6 +462,24 @@ export function wireStreets(renderer, world, cars, lifetime) {
     for (const [n, tone] of coachTones.entries()) {
       const shapes = cars?.[carKinds.length + n]?.map(unpackCar) ?? crushedCoach(tone);
       shapes.forEach((shape, i) => stock('flat coach ' + tone + ' ' + i, shape, coachMaterial, 2, false));
+    }
+  }
+  /** 쓰러지는 나무와 기둥을 `dt` 초만큼 눕힌다. 다 누운 것은 멈춘 묶음으로 옮긴다. */
+  function tilt(dt, dusty = true) {
+    for (let i = tipping.length - 1; i >= 0; i--) {
+      const it = tipping[i], rest = it.tree ? treeRest : 1.5;
+      it.v += 5.5 * Math.sin(Math.max(.15, it.angle)) * dt;
+      it.angle = Math.min(rest, it.angle + it.v * dt);
+      if (it.tree) treesMoved = true;
+      else {
+        turn.setFromAxisAngle(tip.set(it.dir[1], 0, -it.dir[0]), it.angle);
+        for (const { mesh, from } of it.meshes) mesh.quaternion.copy(turn).multiply(from);
+      }
+      if (it.angle < rest) continue;
+      const bx = (it.tree ? it.x : it.meshes[0]?.mesh.position.x) + it.dir[0] * 4, bz = (it.tree ? it.z : it.meshes[0]?.mesh.position.z) + it.dir[1] * 4;
+      if (dusty && Number.isFinite(bx)) for (let p = 0; p < 4; p++) spawnSprite({ pos: impact.set(bx + (Math.random() - .5) * 3, field.land(bx, bz) + .4, bz + (Math.random() - .5) * 3), vel: velocity.set((Math.random() - .5) * 3, 1 + Math.random(), (Math.random() - .5) * 3), color: it.tree ? 0x5f5a44 : 0x7c7770, size0: 1, size1: 3.6, life: 1.1, drag: .92, grav: .3, opacity: .4, useCloud: true });
+      if (!it.tree) { ungroup(it); falling.release(it); }
+      tipping.splice(i, 1);
     }
   }
   const again = new Set();
@@ -521,22 +544,17 @@ export function wireStreets(renderer, world, cars, lifetime) {
       if (field.squad) treadSquad();
       const speed = Math.abs(late.steeringPolicy.vL) + Math.abs(late.steeringPolicy.vR);
       if (speed > .3 && field.tick % 3 === 0) knock(x, z, 10, true, (a, b) => under(a, b));
-      for (let i = tipping.length - 1; i >= 0; i--) {
-        const it = tipping[i], rest = it.tree ? treeRest : 1.5;
-        it.v += 5.5 * Math.sin(Math.max(.15, it.angle)) * dt;
-        it.angle = Math.min(rest, it.angle + it.v * dt);
-        if (it.tree) treesMoved = true;
-        else {
-          turn.setFromAxisAngle(tip.set(it.dir[1], 0, -it.dir[0]), it.angle);
-          for (const { mesh, from } of it.meshes) mesh.quaternion.copy(turn).multiply(from);
-        }
-        if (it.angle < rest) continue;
-        const bx = (it.tree ? it.x : it.meshes[0]?.mesh.position.x) + it.dir[0] * 4, bz = (it.tree ? it.z : it.meshes[0]?.mesh.position.z) + it.dir[1] * 4;
-        if (Number.isFinite(bx)) for (let p = 0; p < 4; p++) spawnSprite({ pos: impact.set(bx + (Math.random() - .5) * 3, field.land(bx, bz) + .4, bz + (Math.random() - .5) * 3), vel: velocity.set((Math.random() - .5) * 3, 1 + Math.random(), (Math.random() - .5) * 3), color: it.tree ? 0x5f5a44 : 0x7c7770, size0: 1, size1: 3.6, life: 1.1, drag: .92, grav: .3, opacity: .4, useCloud: true });
-        if (!it.tree) { ungroup(it); falling.release(it); }
-        tipping.splice(i, 1);
-      }
+      tilt(dt);
       drawTrees();
+    },
+    /** 투입할 때 부른다. 사람이 이때부터 전차를 피한다. */
+    enterStreets() { hooks.avoid = avoid; },
+    /** 탐색으로 나갈 때 부른다. 쓰러지던 것은 마저 눕고, 사람은 보이지 않는 전차를 피하지 않는다. */
+    leaveStreets() {
+      hooks.avoid = undefined;
+      tilt(60, false);
+      drawTrees();
+      obstacles.clear(); heavies.length = 0;
     },
     restoreStreets() {
       again.clear();
@@ -545,11 +563,12 @@ export function wireStreets(renderer, world, cars, lifetime) {
       return again;
     },
   };
-  const links = { keep, avoid, planted };
-  const previous = { keep: hooks.keep, avoid: hooks.avoid, planted: hooks.planted };
+  const links = { keep, planted, cutOff };
+  const previous = { keep: hooks.keep, planted: hooks.planted, cutOff: hooks.cutOff };
   Object.assign(field, api);
   Object.assign(hooks, links);
   lifetime.defer(() => {
+    if (hooks.avoid === avoid) hooks.avoid = undefined;
     // 타일 종료 콜백은 파괴 모형을 회수한 뒤 호출될 수 있다.
     for (const key of Object.keys(links)) if (hooks[key] === links[key]) hooks[key] = previous[key];
     for (const key of Object.keys(api)) if (field[key] === api[key]) {

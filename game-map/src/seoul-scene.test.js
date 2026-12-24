@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
+import { fileFetch } from './file-fetch.js';
 import { loadMappedScene } from './mapped/load-scene.js';
 import { layerNames, validateScene } from './mapped/contract.js';
 
 const base = new URL('../public/cities/seoul/data/', import.meta.url);
-const fetcher = async url => new Response(await readFile(new URL(url)));
 
 test('서울 모든 구역을 원본 해시와 대조하고 2D 과속방지턱을 실측 두 변으로 그린다', async () => {
   const regions = (await readdir(base, { withFileTypes: true })).filter(p => p.isDirectory());
@@ -15,7 +15,7 @@ test('서울 모든 구역을 원본 해시와 대조하고 2D 과속방지턱�
   for (const name of Object.keys(zones.zones ?? zones)) assert.ok(names.has(name), name);
   let checked = 0;
   for (const { name } of regions) {
-    const scene = await loadMappedScene(new URL(name + '/', base).href, { fetcher });
+    const scene = await loadMappedScene(new URL(name + '/', base).href, { fetcher: fileFetch });
     for (const hump of scene.street.humps) {
       assert.deepEqual(hump.ring.at(-1), hump.ring[0]);
       if (!hump.id.startsWith('street_objects/hump/hump_area/')) continue;

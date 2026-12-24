@@ -82,20 +82,20 @@ test('동작 줄이기를 켠 기기는 섬광의 밝기 상한이 낮다', () =
   for (let t = 0; t < 3; t += .01) assert.ok(m.flashAt(t, true) <= m.rods.flash.calm && m.flashAt(t, true) <= m.flashAt(t));
 });
 
-test('반경 안의 적만 피해를 받고 가까운 적은 즉사한다', () => {
+test('살상반경 안의 적은 모두 즉사하고 밖의 적은 피해가 없다', () => {
   open();
-  const near = enemy(5, 0), edge = enemy(0, 30), jet = enemy(-12, 0, { kind: 'air', isJet: true }), far = enemy(37, 0), dead = enemy(1, 0, { alive: false });
+  const near = enemy(5, 0), edge = enemy(0, 81), jet = enemy(-12, 0, { kind: 'air', isJet: true }), far = enemy(83, 0), dead = enemy(1, 0, { alive: false });
   jet.root.position.y = 120;
   m.enemies.push(edge, far, dead, jet, near);
   made.strike(0, 0); run(2);
-  assert.deepEqual(hits.enemies.map(([e, dmg]) => [e, dmg]), [[near, 9999], [jet, 9999], [edge, m.enemyDamage(30)]], '가까운 차례로 한 번씩');
+  assert.deepEqual(hits.enemies.map(([e, dmg]) => [e, dmg]), [[near, 9999], [jet, 9999], [edge, 9999]], '가까운 차례로 한 번씩');
   for (const [, , from, blame] of hits.enemies) assert.deepEqual([from, blame], [[0, 1, 0], 'rodsFromGod']);
-  assert.deepEqual([m.enemyDamage(36), m.enemyDamage(22), m.buildingDamage(36), m.buildingDamage(0)], [0, 9999, 0, 640]);
+  assert.deepEqual([m.rods.radius, m.enemyDamage(82), m.enemyDamage(82.1), m.buildingDamage(82), m.buildingDamage(0)], [82, 9999, 0, 0, 640]);
   assert.equal(field.blame, undefined, '타격의 이름을 되돌린다');
 });
 
 test('건물은 가까운 차례로 한 걸음에 한 채씩 한 번만 맞고 부술 수 없는 것은 그대로다', () => {
-  const list = [house(20, 0), house(10, 0), house(-25, 0), house(60, 0), house(0, 8, 8, { lasting: true }), house(0, -8, 8, { isDeck: true })];
+  const list = [house(20, 0), house(10, 0), house(-25, 0), house(90, 0), house(0, 8, 8, { lasting: true }), house(0, -8, 8, { isDeck: true })];
   open(list);
   made.strike(0, 0);
   let before = 0;
@@ -107,7 +107,7 @@ test('건물은 가까운 차례로 한 걸음에 한 채씩 한 번만 맞고 �
 test('잔해와 파편은 착탄점에서 바깥으로 한 번 밀린다', () => {
   open([house(-14, 0, 4)]);
   const piece = (x, z) => ({ mesh: { position: new Vector3(x, 1, z) }, vel: new Vector3(), age: 0 });
-  const near = piece(6, 8), far = piece(-20, 5), out = piece(50, 0), chunk = { ...piece(0, -9), settled: true };
+  const near = piece(6, 8), far = piece(-20, 5), out = piece(90, 0), chunk = { ...piece(0, -9), settled: true };
   m.concreteDebris.push(near, far, out); m.fracturedChunks.push(chunk);
   const wreck = (x, z, air = false) => ({ root: { position: new Vector3(x, .5, z) }, vel: new Vector3(), radius: 3, baseY: .5, isFallingAir: air, crashed: !air });
   const hull = wreck(8, 0), stuck = wreck(-8, 0), falling = wreck(0, 12, true);
@@ -120,29 +120,30 @@ test('잔해와 파편은 착탄점에서 바깥으로 한 번 밀린다', () =>
   assert.ok(near.vel.length() > far.vel.length());
   assert.equal(chunk.settled, false);
   assert.equal(out.vel.length(), 0);
-  assert.ok(Math.abs(near.vel.length() - Math.hypot(m.rods.push.debris, m.rods.push.lift) * (1 - 10 / 36)) < 1e-6, '힘은 한 번');
+  assert.ok(Math.abs(near.vel.length() - Math.hypot(m.rods.push.debris, m.rods.push.lift) * (1 - 10 / 82)) < 1e-6, '힘은 한 번');
   assert.ok(hull.root.position.x > 10 && hull.root.position.z === 0 && hull.root.position.y === .5);
   assert.ok(stuck.root.position.x < -8 && stuck.root.position.x > -11, '건물 앞에서 멈춘다');
   assert.ok(falling.vel.z > 0);
 });
 
-test('연달아 쏘면 준비한 두 벌을 돌려 쓰고 섬광은 되풀이하지 않는다', () => {
+test('연달아 쏘면 준비한 네 벌이 함께 서고, 다섯째부터 돌려 쓰고 섬광은 되풀이하지 않는다', () => {
   open();
   const meshes = [...made.meshes];
   made.strike(0, 0);
   let rises = 0, was = 0;
   for (let i = 0; i < 60 * 14; i++) {
-    if (i === 60 || i === 90 || i === 120) assert.equal(made.strike(i, 0), true);
+    if (i === 121) assert.equal(made.live.length, 4, '가득 찬 게이지로 쏜 네 발의 구름이 함께 서 있다');
+    if (i === 60 || i === 90 || i === 120 || i === 150) assert.equal(made.strike(i, 0), true);
     made.step(step);
     if (made.veil > 0 && !was) rises++;
     was = made.veil;
-    assert.ok(made.live.length <= 2);
+    assert.ok(made.live.length <= 4);
   }
   assert.equal(rises, 1);
-  assert.equal(m.calls.length, 4, '거둔 타격도 땅에 닿은 것으로 센다');
+  assert.equal(m.calls.length, 5, '거둔 타격도 땅에 닿은 것으로 센다');
   assert.deepEqual(made.meshes, meshes);
   const counts = made.counts();
-  assert.deepEqual([counts.size, counts.active, counts.overflow], [2, 0, 2]);
+  assert.deepEqual([counts.size, counts.active, counts.overflow], [4, 0, 1]);
   made.strike(0, 0); run(1);
   assert.ok(made.veil > 0, '3초가 지나면 다시 켜진다');
 });
@@ -184,4 +185,14 @@ test('말풍선과 무전이 네 언어에 있고 한국어는 원문 그대로�
     ['현장무전', '하늘에서 기둥이 떨어진다—차량 뒤집힌다! 충격파 온다, 전부 엎드려!'],
   ]);
   for (const { breach: { notes, radio } } of [en, ja, de]) { assert.ok(notes.rodsFromGod.startsWith('Breach — ')); assert.equal(radio.rodsFromGod.length, 2); for (const [name, text] of radio.rodsFromGod) assert.ok(name && text && !/[가-힣]/.test(name + text)); }
+});
+
+test('섬광 중에 멈추면 흰 막을 걷고, 이어지면 지난 시간에 맞춰 다시 셈한다', () => {
+  open();
+  m.rodStrike(field, 10, 5);
+  while (made.veil < m.rods.flash.peak) made.step(step);
+  made.pause();
+  assert.equal(made.veil, 0);
+  made.step(step);
+  assert.ok(made.veil > 0);
 });

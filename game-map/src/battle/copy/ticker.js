@@ -1,11 +1,12 @@
 // 정본: [아르고스 문구](../../../../game-mode/README.md#아르고스-문구)
-// 위 티커의 뉴스와 무전. 저장소 문구에 운영 화면에서 내보낸 문구를 합치고, 상황마다 나올 문구를 고른다.
+// 위 티커의 뉴스와 무전. 저장소 문구에 운영 화면에서 내보낸 문구를 합치고, 상황마다 나올 문구를 고른다. 말풍선과 로그의 문구도 여기서 함께 받아 talks.js 에 넘긴다.
 // 받고 푸는 일과 목록 만들기는 로딩에서 끝낸다. 전투 중의 고르기는 만들어 둔 배열만 읽는다.
 import rules from '../argos/rules.json' with { type: 'json' };
 import more from './more/list.json' with { type: 'json' };
 import { argos as korean } from './ko.js';
 import { argosCopy } from './argos.js';
 import { language } from './index.js';
+import { readTalks, receiveTalks, talkLetters } from './talks.js';
 
 export const tickerAddress = '/api/map/argos-copy';
 const tongues = ['ko', 'en', 'ja', 'de'];
@@ -64,19 +65,35 @@ let sent = [];
 /** 로딩 화면에서 한 번 받는다. 실패해도 던지지 않고 저장소 문구로 남는다. */
 export async function loadTickerCopy(signal, { fetch: get = globalThis.fetch, wait = 3000 } = {}) {
   sent = [];
+  receiveTalks([]);
   const stop = new AbortController(), abort = () => stop.abort(), timer = setTimeout(abort, wait);
   signal?.addEventListener('abort', abort, { once: true });
   try {
     const response = await get(tickerAddress, { signal: stop.signal });
-    if (response.ok) sent = readTickerCopy(await response.json());
+    if (response.ok) {
+      const data = await response.json();
+      sent = readTickerCopy(data);
+      receiveTalks(readTalks(data));
+    }
   } catch { /* 저장소 문구로 연다 */ } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', abort);
   }
 }
 
+let opening;
+/** 첫 화면의 로딩에서 한 번 받아 페이지를 닫을 때까지 쓴다. 받기를 도중에 멈췄으면 다음에 다시 받는다. */
+export function openTickerCopy(signal) {
+  if (opening) return opening;
+  const mine = opening = loadTickerCopy(signal);
+  signal?.addEventListener('abort', () => { if (opening === mine && !arrived) opening = undefined; }, { once: true });
+  let arrived = false;
+  mine.then(() => { arrived = !signal?.aborted; });
+  return mine;
+}
+
 /** 로딩 중에 글꼴을 불러올 때 쓰는 지금 언어의 받은 문구. */
-export const tickerLetters = () => sent.map(entry => entry.text?.[language()]).filter(Boolean);
+export const tickerLetters = () => [sent.map(entry => entry.text?.[language()]).filter(Boolean), talkLetters(language())];
 
 /** 한 문구가 지금 언어에서 내는 말. 더한 문구는 채널과 본문을 함께 적은 언어에만 있다. */
 export function wordsFor(entry, pack, lang) {

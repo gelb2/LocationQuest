@@ -147,3 +147,18 @@ test('한 장을 넘는 줄은 문장 끝에서 나누고, 휴대폰의 작은 �
     }
   }
 });
+
+test('휴대폰은 한 장짜리 벌도 세 줄까지 나누고, 글자와 차례는 그대로다', () => {
+  const bare = pages => pages.map(page => page.line.text).join('').replace(/\s+/g, '');
+  for (const [lang, pack] of Object.entries(packs)) {
+    const room = 64 / (lang === 'en' || lang === 'de' ? .55 : 1);
+    for (const [id, radio] of Object.entries(pack.radio)) {
+      if (!radio.interrupt) continue;
+      const one = layPages(radio.interrupt, pack.who, { whole: true }, room, false);
+      const phone = layPages(radio.interrupt, pack.who, { whole: true }, room, true);
+      assert.ok(phone.every(page => page.line.text.split('\n').length <= 3), `${lang} ${id}`);
+      assert.ok(phone.length <= slots.pips, `${lang} ${id} ${phone.length}장`);
+      assert.equal(bare(phone), bare(one), `${lang} ${id}`);
+    }
+  }
+});

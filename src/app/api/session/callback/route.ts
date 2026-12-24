@@ -1,10 +1,12 @@
-import { errorResponse, HttpError } from '@/shared/http/response'
+import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 import { completeSignIn } from '@/shared/server/web-session/sign-in'
+import { fullGame } from '@/shared/service'
 
 export const runtime = 'nodejs'
 
 export async function GET(request: Request) {
+  if (!fullGame()) return json({ code: 'NOT_FOUND' }, 404)
   try {
     const config = webSignInConfig()
     if (!config || request.headers.get('host') !== new URL(config.origin).host) {

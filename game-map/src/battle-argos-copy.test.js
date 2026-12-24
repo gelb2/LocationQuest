@@ -75,8 +75,30 @@ test('저장소 문구 목록은 네 언어 판과 같고 상황 이름과 순�
   for (const { trigger, override } of rules.combat) assert.equal(situationOf(trigger).gap, 20, trigger + String(override));
 });
 
+test('나라를 가리는 네 상황의 새 문구는 나라를 적어야 저장한다', () => {
+  // 게임은 이 상황에서 그 일이 난 나라의 문구만 고른다. 나라가 빈 문구는 저장해도 나오지 않는다.
+  const exact = rules.combat.filter(item => item.exactCountry).map(item => item.trigger).sort();
+  assert.deepEqual(situations.filter(item => item.needsCountry).map(item => item.key).sort(), exact);
+  for (const situation of exact) {
+    const row = { situation, channel: { ko: '채널' }, text: { ko: '본문' } };
+    assert.match(errorsOf(row), /나라를 하나 이상 고른다/, situation);
+    assert.match(errorsOf({ ...row, countries: [] }), /나라를 하나 이상 고른다/, situation);
+    assert.equal(errorsOf({ ...row, countries: ['KOR'] }), '', situation);
+    // 끄거나 지우는 저장은 막지 않고, 저장소 문구는 비우면 저장소의 나라로 돌아간다.
+    assert.equal(errorsOf({ ...row, enabled: false }), '', situation);
+    assert.equal(errorsOf({ ...row, deleted: true }), '', situation);
+    assert.equal(errorsOf({ countries: [] }, defaults.find(item => item.situation === situation)), '', situation);
+  }
+  assert.equal(errorsOf({ situation: 'SQUAD_WIPE', channel: { ko: '채널' }, text: { ko: '본문' } }), '');
+});
+
+test('안내서의 CSV 첫 줄은 내려받는 파일의 칸 이름과 같다', async () => {
+  const guide = await readFile(new URL('../../OPERATOR-GUIDE.md', import.meta.url), 'utf8');
+  assert.ok(guide.includes('`' + csvColumns.join(',') + '`'), csvColumns.join(','));
+});
+
 test('틀린 상황, 종류, 길이, 숫자, 언어 빠짐은 거부한다', () => {
-  const row = { situation: 'TANK_CRUSH', channel: { ko: '채널' }, text: { ko: '본문' } };
+  const row = { situation: 'SQUAD_WIPE', channel: { ko: '채널' }, text: { ko: '본문' } };
   assert.equal(errorsOf(row), '');
   assert.match(errorsOf({ ...row, situation: 'NOPE' }), /상황 이름이 없다/);
   assert.match(errorsOf({ ...row, genre: 'ads' }), /종류/);
@@ -281,9 +303,9 @@ test('새 작전이 아닌 다음 전투에도 시작 뉴스와 장소 방송은
     const place = more.filter(item => item.situation === 'RADIO_EULJIRO_STOP').map(item => ko.radio[item.id].text);
     assert.ok(first.texts().includes(ko.radio.RADIO_EULJIRO_STOP.text));
     if (only) {
-      // 원문만 있으면 들은 방송은 새 작전 전에 다시 나오지 않는다.
+      // 원문만 있으면 들은 뉴스는 새 작전 전에 다시 나오지 않는다. 장소 방송은 말풍선의 짝이라 원문이 다시 나온다.
       for (const { id } of originalNews) assert.ok(!second.texts().includes(ko.radio[id].text), id);
-      assert.ok(!second.texts().includes(ko.radio.RADIO_EULJIRO_STOP.text));
+      assert.equal(second.texts().filter(text => text === ko.radio.RADIO_EULJIRO_STOP.text).length, 1);
     } else {
       assert.equal(second.texts().filter(text => place.includes(text)).length, 1);
       for (const { id } of originalNews) {
@@ -320,7 +342,7 @@ test('들은 기록만 있던 저장은 원문을 들은 것으로 보고 다음
   assert.equal(f.texts().filter(text => added_.includes(text)).length, 1);
 });
 
-test('다음 회차에는 묶음에 다른 문구가 있는 장소 방송만 다시 나온다', async () => {
+test('다음 회차에도 장소 방송은 말풍선과 함께 나오고, 다른 문구가 있으면 그것을 고른다', async () => {
   await sendOnly([added('c-again', 'NEWS_EAST_SEA_GANGWON'), edited('NEWS_EUROPE_HAMBURG', {})].filter(Boolean));
   const f = fixture({ heard: newsHeard });
   const pass = () => {
@@ -331,9 +353,8 @@ test('다음 회차에는 묶음에 다른 문구가 있는 장소 방송만 다
   assert.deepEqual(f.texts().sort(), [ko.radio.NEWS_EAST_SEA_GANGWON.text, ko.radio.NEWS_EUROPE_HAMBURG.text].sort());
   f.argos.loop(1);
   pass();
-  // 함부르크는 원문 하나라 다시 나오지 않는다.
-  assert.equal(f.shown.length, 3);
-  assert.equal(f.texts()[2], 'c-again 본문');
+  // 함부르크는 원문 하나라 같은 문구가 다시 나온다.
+  assert.deepEqual(f.texts().slice(2).sort(), ['c-again 본문', ko.radio.NEWS_EUROPE_HAMBURG.text].sort());
 });
 
 test('원래 뉴스를 끄면 묶음의 다른 문구가 그 시각에 나온다', async () => {
@@ -478,7 +499,7 @@ test('더한 문구의 들은 기록은 남기고 모르는 번호는 버린다'
 test('나라는 전투 무전에만 적고, 비우면 저장소 값이나 나라 없음이며, 게임의 고르기에 들어간다', () => {
   const entry = added('c-land', 'AIR_KILL', { countries: 'KOR, USA' });
   assert.deepEqual(entry.countries, ['KOR', 'USA']);
-  assert.equal(added('c-none', 'AIR_KILL', { countries: [] }).countries, undefined);
+  assert.equal(added('c-none', 'SQUAD_WIPE', { countries: [] }).countries, undefined);
   assert.equal(edited('TANK_CRUSH.1', { countries: null }), null);
   assert.deepEqual(edited('TANK_CRUSH.1', { countries: ['RUS'] }).countries, ['RUS']);
   const row = { situation: 'AIR_KILL', channel: { ko: '채널' }, text: { ko: '본문' } };

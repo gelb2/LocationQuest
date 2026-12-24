@@ -41,7 +41,7 @@ test('일시 복귀에는 조각을 유지하고 전투 종료 때 한 곳이 �
   const tiles = new Map([[1, { id: 1 }], [2, { id: 2 }]]);
   const field = { tiles, ready: true }, released = [];
   const before = () => {};
-  const hooks = { opened: before, closed: before, fallen: new Map([[1, 2]]) };
+  const hooks = { opened: before, closed: before, fallen: new Map([[1, 2]]), lostCars: new Map([[1, new Set([3])]]) };
   const session = await prepareBattleSession(async scope => {
     ownTileHooks(scope, hooks, field);
     hooks.opened = () => {};
@@ -59,6 +59,7 @@ test('일시 복귀에는 조각을 유지하고 전투 종료 때 한 곳이 �
   assert.equal(tiles.size, 0);
   assert.equal(field.ready, false);
   assert.equal(hooks.fallen.size, 0);
+  assert.equal(hooks.lostCars.size, 0);
   assert.equal(hooks.opened, before);
   assert.equal(hooks.closed, before);
 });
@@ -132,10 +133,11 @@ test('전환 중 여러 번 이동하면 마지막 주소를 열고 초기화 �
   assert.deepEqual(calls, ['첫 화면', '전투', '2D']);
 });
 
-test('전투는 복구할 자리에 호위전차를 적어 이어받고, 웨이브는 새 작전에서만 되돌린다', () => {
+test('전투는 복구할 자리와 나가는 순간에 호위전차를 적어 이어받고, 웨이브는 새 작전에서만 되돌린다', () => {
   const battle = readFileSync(new URL('./battle/index.js', import.meta.url), 'utf8');
-  assert.match(battle, /get recoveryStart\(\) \{[^}]*escort: squad\?\.checkpoint\(\)/);
+  assert.match(battle, /get recoveryStart\(\) \{[^}]*escort: escortLeft \?\? squad\?\.checkpoint\(\)/);
   assert.match(battle, /escortLeft = start\?\.escort/);
-  assert.match(battle, /squad\?\.restore\(escortLeft\);\s+escortLeft = undefined;/);
+  assert.match(battle, /if \(!operation\?\.fresh \|\| recovery\) squad\?\.restore\(escortLeft\);\s+escortLeft = undefined;/);
+  assert.match(battle, /escortLeft \?\?= squad\?\.checkpoint\(\);\s+squad\?\.clear\(\);/, '탐색으로 나가거나 재출격하면 살아 있던 호위전차가 사라진다');
   assert.match(battle, /if \(operation\?\.fresh && !recovery\) field\.restartWaves\(\);/);
 });

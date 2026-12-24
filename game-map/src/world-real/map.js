@@ -3,6 +3,7 @@ import { readFormats } from '../pictures/pack.js';
 import { graphicsChip, touch } from './picture-size.js';
 import * as THREE from 'three';
 import { makeBeacon } from './beacon.js';
+import { placeHeights } from './place-heights.js';
 import { prepareFlightDisplay } from './flight-display.js';
 import { mappedCamera } from './camera.js';
 import { groundSampler } from '../mapped/spatial.js';
@@ -33,8 +34,9 @@ import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
 import { whileLoading } from '../battle/loading.js';
-import { checkedPreparation, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
-import { flightLight } from './flight-light.js';
+import { preparationNews } from './preparation-news.js';
+import { checkedPreparation, descentMs, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
+import { flightLight, landingLight } from './flight-light.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
 import { boxOf, pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
@@ -77,7 +79,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const view = new URLSearchParams(location.search);
   const reflection = !tiles?.board && view.get('reflection') !== 'sky';
-  let ground = tiles ? undefined : groundSampler(data.elevation);
+  let ground = tiles ? undefined : groundSampler(data.elevation), heights;
   // The film draws the picture into its own targets; the canvas takes one pass without depth testing, so it has no depth buffer.
   let closing = false;
   const canvas = letLostGo(THREE.createCanvasElement(), () => { if (!closing) stage.dispatchEvent(new Event('lq:graphics-lost')); });
@@ -95,11 +97,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (touch) shortPasses(renderer);
     shareFrame(renderer);
     readFormats(renderer);
+    // 전투 준비에서 일이 하나 끝날 때마다 기다리는 쪽에 알린다. 모형은 지도를 읽는 동안 먼저 만들기 시작한다.
+    const news = preparationNews();
     let modelLoading;
     function prepareBattleModels() {
       if (view.has('debug') && view.get('parts') === '1') return;
       return modelLoading ??= import('../battle/unit-preparation.js').then(({ prepareUnits }) => {
-        const models = prepareUnits(tiles.recovery?.start, renderer);
+        const models = prepareUnits(tiles.recovery?.start, renderer, news.tell);
         lifetime.defer(models.dispose);
         return models;
       });
@@ -122,7 +126,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // The registry pin and the model may lie on opposite sides of a tile edge.
     // Open and query the tile owning the named model, keeping the pin in place.
     const modelAt = place => tiles && modelPoint(world.frame, place);
-    let flightTime, descent, landing, suspended = false, primingDisplay = false;
+    let flightTime, descent, landing, descentLight, suspended = false, primingDisplay = false;
     function flightFocus() {
       const { camera, target } = flyover;
       const focus = camera.position.clone().lerp(target, .72);
@@ -147,7 +151,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       const [x, z] = start?.at ?? (kept && [kept.target[0], kept.target[2]]) ?? center ?? tiles.at ?? middle;
       if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)));
       // The places' heights come from the tiles now that the ground under them has arrived.
-      for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
+      heights = placeHeights(ground, world.stands);
+      heights.set(data.places.landmarks);
     }
     const measured = name => view.get('measure') === '1' ? view.get(name) : null;
     const still = view.get('still') === '1', street = measured('street'), given = measured('eye')?.split(',').map(Number);
@@ -182,7 +187,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       roofAt: space.topAt,
       shot(place) {
         // On a map of tiles the subjects and their shots are worked out in the metres of the tile that holds the place.
-        const focus = data.places.landmarks.find(item => item.id === active);
+        const focus = data.places.landmarks.find(item => item.id === active && item.point);
         const [px, pz] = modelAt(focus) ?? [place.x, place.z];
         const { subjects, offset: [ox, oz] } = tiles ? world.subjectsAt(px, pz) : { subjects: world.subjects, offset: [0, 0] };
         const stage = tiles ? shifted([ox, oz]) : space, x = px - ox, y = place.y, z = pz - oz;
@@ -220,13 +225,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     const loadingQueue = preparationQueue(loadingWork), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
     let startingBattle = Boolean(tiles?.battle);
-    const prepare = work => (startingBattle || flyover && flightTime === undefined ? loadingQueue : playingQueue)(work);
+    const prepare = work => (startingBattle || flyover && flightTime === undefined ? loadingQueue : playingQueue)(work), step = news.telling(prepare);
     const battleSite = center => battleStart(world.frame, { ...tiles, center });
     const battleProfile = () => typeof time === 'object' ? sunLight(time) : regionLight(time);
     async function makeBattle(start) {
       const { openBattle } = await import('../battle/index.js');
       const models = await prepareBattleModels();
-      return openBattle({ renderer, world, sun: world.sun, tiles, start, models, prepare, signal, initialLight: battleProfile(), flight: Boolean(flyover) });
+      return openBattle({ renderer, world, sun: world.sun, tiles, start, models, prepare: step, signal, initialLight: battleProfile(), flight: Boolean(flyover) });
     }
     if (tiles?.battle) {
       battle = prepared = await makeBattle(start);
@@ -279,7 +284,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         try { await world.warmBattleScene(battle.camera, output, prepare, false, progress); }
         finally { output.dispose(); }
         await firstFrame(renderer, world, battle.camera);
-        await waitForUploads(renderer.getContext(), signal);
+        await waitForUploads(renderer.getContext(), signal, undefined, progress);
       }, signal));
       await world.settleMemory();
       startingBattle = false;
@@ -438,7 +443,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     observer.observe(stage);
 
     // 탐색에서 느려지면 효과만 차례로 낮춘다. 해상도는 그대로다.
-    const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); dirty = true; }));
+    const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => on => { world.lower(step, on); modeSize = dirty = true; }));
     let margin = growMargin.start, onTime = 0, previous, waited = 0, warmWait = 0;
     let operationPreview, lockedFlight, nearbyFlight, nearbyFlightTile, nextFlightPrep = 0, battleLoading, veiledAt;
     function drawFlight(now) {
@@ -460,6 +465,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         if (landing) {
           const { camera, target } = flyover;
           const finished = descent?.step(now, began);
+          if (descent) relight(true);
           world.fly(camera, target, now / 1000, true, descent ? descent.destination : target);
           // The shadow map is filled again at the handoff, after the descent.
           const shadows = renderer.shadowMap.needsUpdate;
@@ -535,19 +541,31 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }, undefined, undefined, undefined, (error, retry) => {
       if (retry) stage.dispatchEvent(new CustomEvent('lq:frame-stalled', { detail: { retry, error } }));
     }));
+    /** 고른 장소의 조각이 늦게 섰다. 표지를 새 땅에 놓고, 아직 그 자리를 위에서 보고 있으면 화면 가운데로 다시 맞춘다. */
+    function raised(place, rise) {
+      dirty = true;
+      if (place.id !== active || place.live) return;
+      beacon.show(place.point);
+      const { camera, target } = cameras;
+      if (Math.abs(rise) > 3 && !camera.isPerspectiveCamera && target.x === place.point[0] && target.z === place.point[1]) cameras.focus(place);
+    }
     function draw(now) {
       applySize();
       explored ||= !battle;
       const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
-      const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, battle?.view);
-      route.follow(camera);
+      const weaving = world.update(now * .001, camera, reduced, target, casting, battle?.view);
+      if (!battle) route.follow(camera);
+      route.draw(!battle);
       const near = !battle && close && camera.isPerspectiveCamera;
-      beacon.draw(!battle && (near || still));
+      if (!battle && !flyover) heights?.settle(raised);
+      beacon.draw(battle || near || still);
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
       world.beforePicture(camera);
       if (!flyover) ads?.update(now, camera, reduced, battle?.held);
-      const trace = battle?.trace, filmAt = trace && performance.now();
+      const trace = battle?.trace;
+      trace?.cost('tileCompile', performance.now() - world.wove);
+      const filmAt = trace && performance.now();
       trace?.beginGpu();
       battle?.drawn.begin();
       try { world.film.render(world.scene, camera, now * .001, target); }
@@ -558,7 +576,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (!flyover) ads?.measure(now, camera, world.film.picture.depthTexture);
       if (!battle) markers.draw(camera, active, near);
       measure?.after(now);
-      dirty = reflectionUpdated;
+      dirty = weaving;
       if (!battle && !world.board && last && !reduced) budget.frame(now - last);
       last = now;
     }
@@ -576,10 +594,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       relight(true);
       dirty = true;
     }
+    /** 가까이 보려고 숨긴 나무·차·소품을 다시 보인다. 숨긴 것이 없으면 조각을 훑지 않는다. */
+    function showAll(target) {
+      if (!close) return;
+      close = undefined;
+      world.keepClear(undefined, target);
+    }
     function relight(moving = false) {
       const { camera, target } = flyover ?? battle ?? cameras;
       if (!moving && !flyover && !battle) world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
-      const profile = flyover ? flightLight(time) : camera.userData.mapAerial ? sunLight(time, { above: true }) : battle ? battleProfile() : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
+      const profile = flyover ? descentLight ? landingLight(flightLight(time), descentLight.landed(), descentLight.part) : flightLight(time) : camera.userData.mapAerial ? sunLight(time, { above: true }) : battle ? battleProfile() : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
       if (!flyover) balanceMapDusk(profile);
       profile.flowing = moving;
       if (!moving) { sunny = sunnyNext = profile.lit ?? 1; easedAt = performance.now(); }
@@ -596,11 +620,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       ads?.light(lastGlow);
       battle?.light(profile);
     }
-    function descend(end, focus, duration, first = false) {
+    const balanced = profile => { balanceMapDusk(profile); return profile; };
+    /** `landed` gives the light where the camera lands; `reach` is how far this part of the way down goes towards it. */
+    function descend(end, focus, duration, first, landed, reach = 1) {
       const { camera, target } = flyover;
       landing = true;
       camera.userData.mapAerial = true;
       const interpolate = flightDescent(camera, target, end, focus, duration);
+      const began = descentLight?.part ?? 0;
       let start, wallStart;
       return new Promise(done => { descent = { destination: first ? undefined : focus, step(now, wall) {
         if (start === undefined) {
@@ -608,7 +635,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           wallStart = wall;
           if (first) performance.mark('서울 하강 시작');
         }
-        return interpolate(Math.min(now - start, wall - wallStart));
+        const elapsed = Math.min(now - start, wall - wallStart), way = Math.min(1, elapsed / (duration ?? descentMs));
+        descentLight = { landed, part: began + (reach - began) * way * way * (3 - 2 * way) };
+        return interpolate(elapsed);
       }, done }; });
     }
     let flightOutput, operationPreviewTiles = [], flightWarming, settlingFlight, primingBattle;
@@ -665,10 +694,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       } finally { world.reserveLandingView(); }
     }
     // Let Metal finish the submitted uploads while the map is still flying.
-    async function finishFlightUploads() {
+    async function finishFlightUploads(waiting) {
       settlingFlight = true;
       try {
-        await waitForUploads(renderer.getContext(), signal);
+        await waitForUploads(renderer.getContext(), signal, undefined, waiting);
       } finally {
         settlingFlight = false;
       }
@@ -705,8 +734,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       try { await warmBattle(start, cover); }
       finally { veil(false); }
     }
-    function warmBattle(start, cover) {
-      return battleLoading ??= (async () => {
+    /** `ear`는 준비에서 일이 하나 끝날 때마다 불린다. 다른 쪽이 먼저 시작한 준비여도 지금부터 듣는다. */
+    function warmBattle(start, cover, ear) {
+      battleLoading ??= (async () => {
         // 첫 화면을 거치지 않고 주소로 연 지도는 로딩 막 뒤에서 전투를 만든다. 그동안 로딩의 작업 몫을 쓴다.
         const covered = Boolean(cover), loading = startingBattle;
         if (covered) startingBattle = true;
@@ -719,20 +749,24 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           session.resize(stage.clientWidth, stage.clientHeight);
           if (flyover) {
             if (flightWarming) await flightWarming;
+            news.tell();
             primingBattle = true;
             try {
-              await world.warmBattleScene(session.camera, output, prepare, true);
+              await world.warmBattleScene(session.camera, output, step, true);
               if (flightTime === undefined) {
                 await firstFrame(renderer, world, session.camera, output);
+                news.tell();
                 await firstFrame(renderer, world, flyover.camera);
+                news.tell();
               }
             }
             finally { primingBattle = false; }
           } else await firstFrame(renderer, world, session.camera, output);
           await session.prepareGpu();
+          news.tell();
           if (!flyover || covered) {
-            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), cover?.until ?? signal);
-            await waitForUploads(renderer.getContext(), signal);
+            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); news.tell(); cover?.count?.(key, count); }), cover?.until ?? signal);
+            await waitForUploads(renderer.getContext(), signal, undefined, news.tell);
           }
           session.opened(false);
           lifetime.defer(() => session.destroy());
@@ -743,6 +777,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         } finally { output?.dispose(); }
         } finally { if (!cover?.until?.aborted) startingBattle = loading; } // 제한에 걸려 멈춘 준비는 늦게 끝나도 로딩 몫을 되살리지 않는다.
       })().catch(error => { battleLoading = undefined; throw error; });
+      return news.hear(battleLoading, ear);
     }
     /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
     async function warmStaged(onProgress, until) {
@@ -759,14 +794,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           finally { prepared.previewLights(false); }
           await warming;
           world.film.prepareBattle();
-          await waitForUploads(renderer.getContext(), signal);
+          await waitForUploads(renderer.getContext(), signal, undefined, next);
           // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.
           await prepare(() => {
             prepared.previewLights(true);
             try { world.film.render(world.scene, prepared.camera, 0, prepared.target, output); }
             finally { prepared.previewLights(false); }
           });
-          await waitForUploads(renderer.getContext(), signal);
+          await waitForUploads(renderer.getContext(), signal, undefined, next);
         } finally { output.dispose(); }
       }, signal));
     }
@@ -781,7 +816,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const points = [focus, start && { x: start.at[0], z: start.at[1] }].filter(Boolean);
         try {
           world.reserveFlightView(points);
-          const [operation] = await Promise.all([operationPromise ?? import('../battle/operation.js'), prepared || together && warmBattle(start)]);
+          const [operation] = await Promise.all([operationPromise ?? import('../battle/operation.js'), prepared || together && warmBattle(start, undefined, progress)]);
           signal?.throwIfAborted();
           entryAssets ??= prepared?.prepareEntry(phase);
           // 조각은 다른 곳을 살펴보는 동안 닫힐 수 있어 비행을 다시 시작할 때도 확인한다.
@@ -800,6 +835,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           if (prepared) {
             await world.prepareBattleDetails(prepared.view.tank, prepare, progress);
             if (operation?.origin) await world.prepareBattleDetails(previewPoint(operation.origin), prepare, progress);
+            await world.prepareBattlePlans(prepared.camera, prepared.target, prepare, progress, operation?.origin && previewPoint(operation.origin));
             prepared.previewLights(true);
             try { await world.warmBattleScene(prepared.camera, flightOutput, prepare, false, progress); }
             finally { prepared.previewLights(false); }
@@ -827,7 +863,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await firstFrame(renderer, world, flyover.camera);
           primingDisplay = true;
           try {
-            const frames = await prepareFlightDisplay(drawFlight, finishFlightUploads, signal);
+            const frames = await prepareFlightDisplay(drawFlight, () => finishFlightUploads(progress), signal);
             performance.mark('서울 비행 화면 제출', { detail: { frames } });
           } finally {
             primingDisplay = false;
@@ -863,8 +899,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       suspend(on) { suspended = on; dirty = true; },
       get flyingOver() { return Boolean(flyover); },
       prepareFlightEntry,
-      /** 작전 화면의 무장고. 전투를 아직 만들지 않았으면 출격 때 만드는 것을 먼저 만들어 같은 것을 쓴다. 닫을 때 끝난다. */
-      async openArmory(at, cover) {
+      /** 작전 화면의 무장고. 전투를 아직 만들지 않았으면 출격 때 만드는 것을 먼저 만들어 같은 것을 쓴다. 닫을 때 끝난다. `signal` 이 끝나면 준비하던 무장고는 열지 않고 연 무장고는 닫는다. */
+      async openArmory(at, cover, signal) {
         if (!tiles || closed || battle) return;
         const spot = previewPoint(at), start = { at: [spot.x, spot.z], yaw: Math.PI };
         try {
@@ -875,11 +911,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           prepared.position(start);
           await world.prepareBattleDetails(prepared.view.tank, prepare);
         } finally { cover?.close(); }
-        const session = prepared;
+        if (signal?.aborted) return;
+        const session = prepared, shut = () => session.armory.shut();
         session.previewLights(true);
         armoryView = session;
+        signal?.addEventListener('abort', shut, { once: true });
         try { await session.armory.open({ tabs: true }); }
         finally {
+          signal?.removeEventListener('abort', shut);
           armoryView = undefined;
           session.previewLights(false);
           world.approach(operationPreview ?? spot);
@@ -903,11 +942,11 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         await beforeDescent(focus);
         focus.y = ground(focus.x, focus.z);
         const end = exploreLanding(camera, target, focus);
-        await descend(end, focus, undefined, true);
+        await descend(end, focus, undefined, true, () => balanced(sunLight(time, { above: true })));
         performance.mark('서울 하강 완료');
         world.approach();
         world.releaseLaunch();
-        flyover = undefined;
+        flyover = descentLight = undefined;
         landing = false;
         lockedFlight = undefined;
         cameras.adopt(camera, target, true);
@@ -915,12 +954,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       resumeFlight() {
         if (!flyover) return;
-        descent = undefined;
+        descent = descentLight = undefined;
         lockedFlight = operationPreview = undefined;
         world.approach();
         landing = false;
         flyover.camera.userData.seoulFlight = true;
         delete flyover.camera.userData.mapAerial;
+        relight();
         dirty = true;
       },
       async enterFlight() {
@@ -934,6 +974,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           entryLoading = undefined;
           world.approach(flightFocus());
           flightTime = undefined;
+          showAll(next.target);
+          beacon.draw(true);
+          route.draw(false);
           cameras.release();
           resize();
           relight();
@@ -955,7 +998,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await whileLoading(async progress => {
             let reached;
             await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until);
-            await warmBattle(start, { count: progress, until });
+            await warmBattle(start, { count: progress, until }, progress);
             until.throwIfAborted();
             await warmStaged(progress, until);
           }, signal, document, 90000);
@@ -967,56 +1010,64 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           veil(false);
         }
       },
-      async stageBattle(center, progress, operation, cover) {
-        const start = operation ? operationStart(operation, tiles.index, tiles.region) : battleSite(center);
-        const pose = flyover ? undefined : cameras.state;
-        let focus, end;
-        if (flyover) {
-          const [x, z] = start.at;
-          focus = lockedFlight = new THREE.Vector3(x, 0, z);
-          if (!prepared) {
-            // 출발지 조각을 전투와 함께 만든다. 막이 걷힌 뒤 하강 앞에서 기다리는 시간이 준다.
-            if (cover) world.reserveLandingView(focus);
-            await warmBehindCover(start, cover);
+      /** 준비하느라 늦은 프레임은 느린 기기로 세지 않는다. */
+      stageBattle(center, progress, operation, cover) {
+        return budget.hold(async () => {
+          const start = operation ? operationStart(operation, tiles.index, tiles.region) : battleSite(center);
+          const pose = flyover ? undefined : cameras.state;
+          let focus, end;
+          if (flyover) {
+            const [x, z] = start.at;
+            focus = lockedFlight = new THREE.Vector3(x, 0, z);
+            if (!prepared) {
+              // 출발지 조각을 전투와 함께 만든다. 막이 걷힌 뒤 하강 앞에서 기다리는 시간이 준다.
+              if (cover) world.reserveLandingView(focus);
+              await warmBehindCover(start, cover);
+            }
+            cover?.close();
+            await beforeDescent(focus, true);
+            focus.y = ground(x, z);
+            end = { position: focus.clone().add(new THREE.Vector3(-160 * Math.sin(start.yaw), 150, -160 * Math.cos(start.yaw))), fov: 48 };
+          } else {
+            if (!prepared) prepareBattleModels()?.catch(() => {});
+            await world.prepareBattle(start.at, progress);
           }
-          cover?.close();
-          await beforeDescent(focus, true);
-          focus.y = ground(x, z);
-          end = { position: focus.clone().add(new THREE.Vector3(-160 * Math.sin(start.yaw), 150, -160 * Math.cos(start.yaw))), fov: 48 };
-        } else {
-          if (!prepared) prepareBattleModels()?.catch(() => {});
-          await world.prepareBattle(start.at, progress);
-        }
-        progress(.66);
-        if (!prepared) await warmBehindCover(start, cover);
-        prepared.position(start, pose);
-        if (operation) prepared.deploy(operation);
-        if (focus) {
-          await world.prepareBattleDetails(prepared.view.tank, prepare);
-          prepared.previewLights(true);
-          settlingFlight = true;
-          try { await world.warmBattleScene(prepared.camera, flightOutput, prepare); }
-          finally { prepared.previewLights(false); settlingFlight = false; }
-          world.film.prepareBattle();
-          await finishFlightUploads();
-          await descend(end, focus, undefined, true);
-          await descend(prepared.camera, prepared.target, 550);
-          performance.mark('서울 하강 완료');
-        } else {
-          await warmStaged();
-        }
-        progress(1);
+          progress(.66);
+          if (!prepared) await warmBehindCover(start, cover);
+          prepared.position(start, pose);
+          if (operation) prepared.deploy(operation);
+          if (focus) {
+            await world.prepareBattleDetails(prepared.view.tank, prepare);
+            await world.prepareBattlePlans(prepared.camera, prepared.target, prepare);
+            prepared.previewLights(true);
+            settlingFlight = true;
+            try { await world.warmBattleScene(prepared.camera, flightOutput, prepare); }
+            finally { prepared.previewLights(false); settlingFlight = false; }
+            world.film.prepareBattle();
+            await finishFlightUploads();
+            const landed = () => balanced(battleProfile());
+            await descend(end, focus, undefined, true, landed, .8);
+            await descend(prepared.camera, prepared.target, 550, false, landed);
+            performance.mark('서울 하강 완료');
+          } else {
+            await warmStaged();
+          }
+          progress(1);
+        });
       },
       get recoveryStart() { return battle?.recoveryStart; },
       get tankPoint() { return battle?.point; },
       abortSortie() { return battle?.abortSortie(); },
+      notice(text) { battle?.notice(text); },
       /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. */
       async resortie(operation) {
         if (!battle) return;
         battle.dispose();
         battle = undefined;
+        // 로딩 막이 덮은 동안 보이지 않는 탐색 지도를 그리지 않는다.
+        veil(true);
         try { await this.stageBattle(undefined, () => {}, operation); }
-        finally { this.setBattle(true); this.beginBattle(); }
+        finally { veil(false); this.setBattle(true); this.beginBattle(); }
       },
       /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
       async stageExplore(progress) {
@@ -1041,14 +1092,15 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       setBattle(on) {
         modeSize = true;
         ads?.changeMode();
+        budget.lift(on);
         if (on) {
-          flyover = undefined;
+          flyover = descentLight = undefined;
           landing = false;
           lockedFlight = undefined;
           world.approach();
           cameras.release();
           battle = prepared;
-          close = undefined;
+          showAll(battle.target);
           battle.advertise(ads?.ground?.field);
           battle.enter();
           gatherLights(renderer, world, battle.camera);
@@ -1090,16 +1142,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       zoom: cameras.zoom,
       /** On a map of tiles: shows another neighbourhood and its places without opening the map again. */
-      moveTo(places, [x, z]) {
+      moveTo(places, [x, z], region) {
         markers.dispose();
         world.places(places);
-        for (const place of places) if (place.point) place.baseY = ground(...place.point);
+        heights?.set(places);
         markers = makeMarkers(stage, places, select, renderer.domElement);
         active = undefined;
         close = undefined;
         route.show();
         beacon.hide();
-        cameras.moveTo([x, z]);
+        cameras.moveTo([x, z], region);
         relight();
       },
       tiled: Boolean(tiles),

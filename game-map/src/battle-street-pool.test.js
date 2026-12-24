@@ -205,6 +205,9 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   assert.equal(counts['flat coach #1d4f91 0'].active, 1);
   assert.equal(ready.find(m => m.material.name === 'Crushed coach' && m.visible).material.userData.dusk.value, .27);
   assert.equal(ready.find(m => m.material.name === 'Street lamps' && m.visible).material.emissiveIntensity, .81);
+  lamp.material.emissiveIntensity = .2;
+  assert.equal(ready.find(m => m.material.name === 'Street lamps' && m.visible).material.emissiveIntensity, .2, '쓰러진 가로등이 시각을 따르지 않는다');
+  lamp.material.emissiveIntensity = .81;
   const cars = ready.find(m => m.material.name === 'Crushed paint' && m.visible);
   assert.deepEqual(Array.from(cars.instanceColor.array.slice(0, 6)), [1, 0, 0, 0, 1, 0]);
   assert.equal(ready.filter(m => m.geometry === kit.models[0].wood && m.visible)[0].count, 80);
@@ -252,6 +255,9 @@ test('쓰러진 나무는 화면에 드는 것만 그리고, 멈춘 뒤에는 �
   assert.equal(view.castShadow, false);
   field.showTrees(eyeAt(400, 0));
   assert.equal(view.count, 2);
+  // 탐색으로 나갈 때는 쓰러지던 나무가 마저 눕고, 카메라 밖의 것까지 모두 남는다.
+  field.leaveStreets(); field.showTrees();
+  assert.deepEqual([swinging.visible, settled.count, view.count], [false, 5, 5]);
   for (let i = 0; i < 200; i++) field.updateStreets(1 / 30);
   assert.deepEqual([swinging.visible, settled.count], [false, 5]);
   assert.ok(rested.length >= 2 && rested.every(mesh => mesh.layers.mask === settled.layers.mask));
@@ -285,6 +291,8 @@ test('고정 등록된 비활성 적은 접촉 그림자와 보행자 회피에�
   const shade = contactShades();
   const root = { parent: scene, position: { x: 200, y: 0, z: 2 }, rotation: { y: 0 }, visible: false };
   enemies.push({ root, alive: true, kind: 'tank' });
+  assert.equal(hooks.avoid, undefined, '투입하기 전에 피할 자리를 끼웠다');
+  field.enterStreets();
   field.updateStreets(1 / 60);
   shade.update(tracks);
   assert.equal(shade.mesh.count, tracks.length + 1);
@@ -294,6 +302,14 @@ test('고정 등록된 비활성 적은 접촉 그림자와 보행자 회피에�
   shade.update(tracks);
   assert.equal(shade.mesh.count, tracks.length + 2);
   assert.ok(hooks.avoid({ offset: [0, 0] }, 200, 2));
+  field.leaveStreets();
+  assert.equal(hooks.avoid, undefined, '탐색의 사람이 보이지 않는 전차를 피한다');
+  const { cellOf, gap } = field, tile = { offset: [10, 0] }, deck = { isDeck: true, state: 'ruined' };
+  field.cellOf = () => [deck]; field.gap = (_, x) => Math.abs(x - 210);
+  assert.deepEqual([hooks.cutOff(tile, 200, 0), hooks.cutOff(tile, 205, 0)], [true, false], '탐색의 사람이 끊긴 다리 위를 걷는다');
+  deck.state = 'intact';
+  assert.equal(hooks.cutOff(tile, 200, 0), false);
+  Object.assign(field, { cellOf, gap });
   close();
   shade.mesh.geometry.dispose(); shade.mesh.material.alphaMap.dispose(); shade.mesh.material.dispose(); shade.mesh.dispose();
 });
@@ -399,6 +415,7 @@ test('호위전차는 발밑의 승용차와 버스를 뭉개고, 옆의 차와 
   t.after(() => { field.squad = undefined; field.tick = 0; });
   late.camShake = 0;
   const flat = () => Object.entries(field.streetPoolCounts()).filter(([key]) => key.startsWith('flat ')).reduce((sum, [, c]) => sum + c.active, 0);
+  field.enterStreets();
   const steps = n => { for (let i = 0; i < n; i++) { field.tick++; field.updateStreets(1 / 60); } };
   steps(8);
   assert.equal(flat(), 1, '선 호위전차는 뭉개지 않고 달리는 것만 버스를 뭉갠다');

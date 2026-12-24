@@ -130,3 +130,8 @@ def check_changed_records(request, query, inspect, photo, storage, origin, revie
     assert decide(first, query(f"SELECT submission_id FROM quest_submissions WHERE issue_id = '{first}'"), "failed") == 201
     assert decide(first, query(f"SELECT submission_id FROM quest_submissions WHERE issue_id = '{first}'"), "approved") == 409, "a removed photo cannot be approved"
     print("판정을 바꿀 때마다 점수와 순위가 따라오고 이력이 남았습니다. 참가자가 지운 사진은 저장소에서 사라졌고 점수와 판정은 남았습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
