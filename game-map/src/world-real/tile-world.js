@@ -315,6 +315,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     return tile ? tile[key](x - tile.offset[0], z - tile.offset[1]) : 0;
   };
   const ground = sample('ground'), roadAt = sample('roadAt'), travelAt = sample('travelAt'), roadAcross = roadAt;
+  travelAt.levels = (x, z) => {
+    const tile = owner(x, z);
+    return tile ? tile.travelAt.levels(x - tile.offset[0], z - tile.offset[1]) : [0];
+  };
   const lighting = mappedLighting(scene, renderer, { around: () => cameraTarget }, ground);
   lifetime.defer(() => lighting.dispose());
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
