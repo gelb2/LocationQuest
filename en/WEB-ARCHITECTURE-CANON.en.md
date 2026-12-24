@@ -52,6 +52,20 @@ The names match the limit names in the code.
 | `mcp_token` | 3,000 per hour | AI app (network if no app is identified) | Issuing AI connection tokens |
 | `mcp_unauthorized` | 3,000 per hour | Network | MCP requests without a token |
 
+### APIs While the Game Is Paused
+
+Unless `LOCATIONQUEST_FULL_GAME=on`, the first line of each handler reads the [pause switch](../src/shared/service.ts) and answers `404 NOT_FOUND`. This comes before the sign-in check, request limits, the database, external models, and photo transformations. The [paused API test](../verification/check-paused-api.test.mjs) sorts every API in `src/app` into closed and open. A new API in neither list fails the test.
+
+| Group | Closed APIs (under `/api`) |
+| --- | --- |
+| Sign-up and participant sign-in | `session/signup`, `session/login`, `session/recover`, `session/nickname`, `session/start`, `session/callback` |
+| Joining courses and missions | `programs/join`, `programs/[id]/join`, `runs/[runId]/quests`, `runs/[runId]/race`, `quests/[issueId]` and its `expire` and `skip` |
+| Photo submission | `capture-sessions` (open, file, discard) and `submissions` under `quests/[issueId]` |
+| Rankings and scores | `rankings`, `me/record`, `rewards/[awardId]/claim` |
+| AI chat and phone check | `chat/answer`, `chat/tools`, `check` |
+
+The map calls `me/next` and `me/places`, so they stay open and answer with only the participant's personal course and an empty list. AI app connections, personal courses, place reports, stored personal information and its deletion, and operator APIs also stay open. While the game is paused, small photo previews are made only for operators.
+
 ## Participant Login in the Production Candidate
 
 Logging out ends only the current web session. Using the browser's Back button to resend an authorization response leaves any later login session active. When an authorization account is linked to a different participant, the server first removes the old link and ends the sessions issued through it. [Additional Tasks A0976–A0978](AUDIT-EXPANSION.en.md)
