@@ -101,10 +101,14 @@ function* wires(group, poles, spans, ground, turns) {
   group.add(mesh);
 }
 
-const cell = 128;
+const cell = 128, held = () => {};
+let plateSheet;
+/** 준비용과 모든 조각의 표지판이 함께 쓰는 그림. 원본이 같아 GPU에는 한 번만 올라간다.
+ * 마지막 것을 놓은 뒤에도 다시 올릴 수 있게, 올린 뒤 캔버스를 버리는 일(webgl-resources.js)에서 뺀다. */
+const plateMap = () => Object.assign((plateSheet ??= drawPlates()).clone(), { onUpdate: held });
 /** Common plates drawn without letters or numbers, as a sign on the map carries only names and numbers that were confirmed (PRD LQ-05):
  * crossing ahead, no parking, pedestrian crossing, one way, a plain warning, and a guide board. The records give a sign's kind, not its text. */
-function plates() {
+function drawPlates() {
   const canvas = document.createElement('canvas');
   canvas.width = cell * 8;
   canvas.height = cell;
@@ -134,6 +138,11 @@ function plates() {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
+  return map;
+}
+
+function plates() {
+  const map = plateMap();
   const board = new THREE.MeshStandardMaterial({ name: 'Street signs', map, alphaTest: .4, roughness: .5, side: THREE.DoubleSide });
   board.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(.30, .31, .32);');
