@@ -56,6 +56,13 @@ const states = {
   '펼침 옮긴 시계': ['ticker', 'log', 'tools', 'drag:fire', 'bubble'],
   '펼침 도착 결산': ['ticker', 'log', 'tools', 'bubble', 'arrival'],
   // Breach 글자의 단계. 위의 다른 상태는 100%다.
+  // FPS 표시를 켠 화면. 다른 상태는 끈 화면이다.
+  '수치 칸': ['ticker', 'log', 'meter', 'bubble'],
+  '수치 칸 펼침': ['ticker', 'log', 'meter', 'tools', 'bubble'],
+  '수치 칸 시계': ['ticker', 'log', 'meter', 'time', 'bubble'],
+  '수치 칸 재생기': ['ticker', 'log', 'meter', 'player', 'bubble'],
+  '수치 칸 멈춤': ['ticker', 'log', 'meter', 'pause'],
+  '수치 칸 결산': ['ticker', 'log', 'meter', 'bubble', 'arrival'],
   'Breach 타이핑': ['ticker', 'log', 'typing', 'bubble'],
   'Breach 점': ['ticker', 'log', 'tools', 'dots', 'bubble'],
   'Breach 충전 중': ['ticker', 'log', 'recharging', 'bubble'],

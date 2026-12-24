@@ -104,7 +104,7 @@ test('광고판은 적의 수·격파·조준에 들어가지 않고, 건물이 
 
 test('전투 파일은 화면 틀을 만들기 전에 게임 모듈을 실행하지 않는다', () => {
   // 재질·포탑·효과 모듈은 실행되는 순간 HUD의 칸과 캔버스를 찾는다. openHud 뒤에 import() 로 불러야 한다.
-  const allowed = new Set(['audio/mix.js', 'enemies/units/index.js', 'fetch-again.js', 'landscape.js', 'reuse-pool.js', 'weapons/catalog.js']);
+  const allowed = new Set(['audio/mix.js', 'enemies/units/index.js', 'fetch-again.js', 'landscape.js', 'reuse-pool.js', 'ui/frame-meter.js', 'weapons/catalog.js']);
   const game = new URL('../../game-mode/src/', import.meta.url).href, seen = new Set(), early = [];
   (function walk(url, via) {
     if (seen.has(url) || !url.endsWith('.js')) return;

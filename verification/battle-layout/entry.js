@@ -16,6 +16,7 @@ import { mountTimeline } from '@repo/game-map/src/mapped/timeline.js';
 import { argosHud, mountArchive } from '@repo/game-map/src/battle/argos/hud.js';
 import { layPages } from '@repo/game-map/src/battle/argos/talk.js';
 import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
+import { openFrameMeter, chooseMeter } from '@repo/game-mode/src/ui/frame-meter.js';
 import { openBreach, strikes } from '@repo/game-map/src/battle/breach.js';
 import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
 import { DEFAULT_LOADOUT, WEAPON_CATALOG } from '@repo/game-mode/src/weapons/catalog.js';
@@ -117,7 +118,17 @@ window.mount = async ({ safe, lang, mouse }) => {
     saved = 100; breach.start(false); strikeHud.draw(0);
     saved = value; breach.start(false); strikeHud.draw(0); strikeHud.draw(time);
   };
+  // 수치 칸은 가짜 렌더러의 가장 긴 값으로 띄운다.
+  const meter = openFrameMeter({ element: $('#battle-meter'), renderer: { domElement: { width: 1920, height: 1080 },
+    info: { autoReset: true, reset() {}, render: { calls: 9999, triangles: 9999000 } } } });
+  chooseMeter(false);
+  meter.start();
   window.act = {
+    async meter() {
+      chooseMeter(true);
+      for (let at = 1; at <= 1401; at += 700) { meter.begin(at); meter.end(); }
+      await frame();
+    },
     async ticker() { view.radioOpen(radio.channel); view.radioText(radio.text, ''); await frame(); },
     async log() {
       view.logOpen();
@@ -188,6 +199,7 @@ window.rects = () => {
   add('pause', $('#battle-pause'));
   add('ticker', $('#battle-ticker'), true);
   add('map', $('#battle-map'));
+  add('meter', $('#battle-meter'));
   add('cam', $('#battle-cam'));
   add('status', $('#battle-hud .field-status'));
   add('breach-tool', $('.breach-tool'));
@@ -208,6 +220,7 @@ window.rects = () => {
     for (const cell of document.querySelectorAll('.command-cell')) add('menu-' + cell.dataset.direction, cell);
     add('menu-sound', $('.command-sound'));
     add('menu-language', $('.command-language'));
+    add('menu-fps', $('.command-fps'));
     add('menu-armory', $('.command-armory'));
   }
   // 눌러야 하는 것의 크기와 판 안의 넘침.
@@ -273,7 +286,7 @@ window.rects = () => {
   const channel = $('#battle-ticker > :first-child');
   if (out.map && channel?.textContent && shown(channel)) {
     const range = document.createRange(); range.selectNodeContents(channel);
-    const off = out.map.y - range.getBoundingClientRect().top;
+    const off = (out.meter ?? out.map).y - range.getBoundingClientRect().top;
     if (Math.abs(off) > 3) clipped.push('작은 지도 윗변과 티커 주황 글의 높이 차 ' + off.toFixed(1) + 'px');
   }
   if (window.paused && !(shown($('#battle-command')) && $('#battle-pause').hasAttribute('data-stopped'))) clipped.push('기록을 닫았는데 멈춤 화면이 없음');

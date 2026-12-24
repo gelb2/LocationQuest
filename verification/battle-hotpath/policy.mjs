@@ -110,7 +110,7 @@ const confirm = {
   'battle/armory-storage': 'createArmoryStorage/mirror',
   'mapped/timeline': 'mountTimeline/event.click',
   'sound/ambience': 'event.click',
-  'audio/mix': 'set', 'ui/music-player': 'set', 'ui/panel': 'saveTargetModes',
+  'audio/mix': 'set', 'ui/frame-meter': 'chooseMeter', 'ui/music-player': 'set', 'ui/panel': 'saveTargetModes',
   'ui/music-recovery': 'saveMapMusic takeMapMusic',
   // 음악 플레이어에 유튜브 주소를 더하거나 지울 때만 저장한다.
   'ui/youtube-link': 'write',

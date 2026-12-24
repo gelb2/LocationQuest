@@ -3,6 +3,7 @@ import { useHint } from './hints.js';
 import { openSoundSettings } from '../mapped/sound-settings.js';
 import { languageKeys, placeName, say } from './copy/index.js';
 import { icon, optionIcon } from './icons.js';
+import { chooseMeter, meterChosen } from '../../../game-mode/src/ui/frame-meter.js';
 import { WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { strokes, tapGuard } from './command-input.js';
 
@@ -90,7 +91,16 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   bay.addEventListener('click', () => armory?.(), { signal });
   const foot = document.createElement('div');
   foot.className = 'command-foot'; foot.hidden = true;
-  foot.append(tongue, bay);
+  const fps = document.createElement('button'), fpsState = document.createElement('b');
+  fps.type = 'button'; fps.className = 'command-fps'; fps.append(named('FPS 표시'), fpsState);
+  const markFps = () => {
+    const on = meterChosen();
+    fpsState.textContent = say(fpsState.dataset.say = on ? '켬' : '끔');
+    fps.setAttribute('aria-pressed', String(on));
+  };
+  fps.addEventListener('click', () => { chooseMeter(!meterChosen()); markFps(); }, { signal });
+  markFps();
+  foot.append(tongue, fps, bay);
   menu.append(center, sound, foot);
   // 앞 화면과 다음 화면의 칸이 같은 자리에 있다. 칸을 눌러 화면이 바뀌면 두 번 누른 둘째 누름을 흘려보낸다.
   const taps = tapGuard();
