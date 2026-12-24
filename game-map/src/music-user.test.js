@@ -1,7 +1,7 @@
 // 정본: [음악 플레이어](../../game-mode/README.md#음악-플레이어)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { parseYouTube, removeYouTube, saveYouTube, youtubeItems, youtubeStore, youtubeTrack } from '../../game-mode/src/ui/youtube-link.mjs';
 import { audioFile, fileRecord, fileTrack, storeFile, storedFiles } from '../../game-mode/src/ui/user-files.mjs';
@@ -109,7 +109,7 @@ test('지도와 게임 모드의 보안 정책은 기기 파일의 blob 소리�
 
 test('영상 칸은 200px 이상이고, 음악이 효과음 장치를 쓰거나 줄이지 않는다', () => {
   assert.match(read('../../game-mode/src/ui/music-player.css'), /\.music-video iframe\{[^}]*height:200px/);
-  for (const file of ['music-player.js', 'local-file.js', 'video-frame.js']) assert.ok(!/gameAudioContext|DynamicsCompressor/.test(read('../../game-mode/src/ui/' + file)), file);
+  for (const file of ['music-player.js', 'local-file.js', 'video-frame.js', ...readdirSync(new URL('../../game-mode/src/ui/music-player/', import.meta.url)).map(name => 'music-player/' + name)]) assert.ok(!/gameAudioContext|DynamicsCompressor/.test(read('../../game-mode/src/ui/' + file)), file);
 });
 
 class Element extends EventTarget {

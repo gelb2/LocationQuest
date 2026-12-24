@@ -17,6 +17,7 @@ const folders = [
   ['game-map/src/mapped/', 'data'],
   ['game-map/src/', 'draw'],
   ['game-mode/src/compat/', 'base'],
+  ['game-mode/src/ui/music-player/', 'screen'],
   ['game-mode/src/', 'rules'],
 ];
 

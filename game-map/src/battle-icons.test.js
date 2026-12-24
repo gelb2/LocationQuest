@@ -1,6 +1,6 @@
 // 정본: [전투 단추](../../design/BATTLE-CANON.md#전투-단추)
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { icon, iconNames, iconRef, openIcons, optionIcon, ownIcon } from './battle/icons.js';
 import { arcGap, padState, touchPad } from './battle/touch-pad.js';
@@ -30,7 +30,7 @@ test('그림은 24칸 격자의 선 하나로 그리고 문서에 한 번 넣는
 
 test('픽셀 단추의 그림과 모양은 남아 있지 않다', () => {
   assert.ok(!existsSync(new URL('./battle/touch-icons.css', import.meta.url)));
-  for (const path of ['./battle/keys.css', './battle/battle.css', './battle/hud.js', './battle/icons.js', './explore.css', './mapped/timeline.css', '../../game-mode/src/ui/music-player.css', '../../game-mode/src/ui/music-player.js']) {
+  for (const path of ['./battle/keys.css', './battle/battle.css', './battle/hud.js', './battle/icons.js', './explore.css', './mapped/timeline.css', '../../game-mode/src/ui/music-player.css', '../../game-mode/src/ui/music-player.js', ...readdirSync(new URL('../../game-mode/src/ui/music-player/', import.meta.url)).map(name => '../../game-mode/src/ui/music-player/' + name)]) {
     without(read(path), /crispEdges|touch-icons|♪|backdrop-filter|drop-shadow/, path);
   }
 });

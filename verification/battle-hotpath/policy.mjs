@@ -125,7 +125,7 @@ const confirm = {
   'battle/armory-storage': 'createArmoryStorage/mirror',
   'mapped/timeline': 'mountTimeline/event.click',
   'sound/ambience': 'event.click',
-  'audio/mix': 'set', 'ui/music-player': 'set', 'ui/panel': 'saveTargetModes',
+  'audio/mix': 'set', 'ui/music-player/keep': 'set', 'ui/panel': 'saveTargetModes',
   'ui/music-recovery': 'saveMapMusic takeMapMusic',
   // 음악 플레이어에 유튜브 주소를 더하거나 지울 때만 저장한다.
   'ui/youtube-link': 'write',
@@ -145,7 +145,7 @@ function nonGraph(file, { target, op, path, expression }) {
       ['adopt/group.add','adopt/group.remove','add','remove','draw'].includes(path)) return true;
   if (target.endsWith('.classList')) return true;
   // 음악 플레이어 곡 목록의 한 줄(화면 요소).
-  if (op === 'remove' && file === 'ui/music-player' && path === 'mountMusicPlayer/discard' && target === 'row') return true;
+  if (op === 'remove' && file === 'ui/music-player/shelf' && path === 'playerShelf/take' && target === 'row') return true;
   return op === 'remove' && /\.remove\(\)$/.test(expression) &&
     /^(?:archive|shortcut|menu|canvas|anchor|hud|dialog|button|frame|command)$/.test(target);
 }
