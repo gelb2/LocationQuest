@@ -67,7 +67,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, provider = '
   await id.weave?.();
 
   const order = [transport, airship, duster];
-  let current = null, waitUntil = 0, turn = 0, trial = 0, measuring = false, lastMeasure = 0, lastUpdate = 0, lastLook = 0, token = '', since = -1, best = 0, counted = false, sortie = 0;
+  let current = null, waitUntil = 0, turn = 0, trial = 0, measuring = false, lastMeasure = 0, lastUpdate = 0, lastLook = 0, token = '', since = -1, best = 0, share = 0, counted = false, sortie = 0;
   const forward = new THREE.Vector3(), at = new Float32Array(3), spin = new THREE.Euler(0, 0, 0, 'YXZ'), turned = new THREE.Quaternion(), place = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), view = new THREE.Matrix4(), ball = new THREE.Sphere(), face = { matrix: new THREE.Matrix4(), size: [1, 1] }, faces = [face], across = new THREE.Vector3(), out = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const from = { x: 0, y: 0, z: 0, fx: 0, fz: -1, pitch: 0, tan: .5, aspect: 1 };
@@ -88,7 +88,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, provider = '
   const reachAt = range => from.tan * from.aspect * range * 1.2 + trailing[current.kind] + 20;
   /** 광고가 화면의 `band`(`top`이면 `highest`) 높이에 오는 비행 높이. 현수막은 기체보다 줄이 처진 만큼 아래에 있다. */
   const heightAt = (range, top) => from.y + Math.tan(Math.max(-1.3, Math.min(1.3, from.pitch + Math.atan((top ? highest : band) * from.tan)))) * range + (current.tail ? tow.line * sagOf(current.flight.spec) : 0);
-  function newToken() { token = `test-${current.tail ? 'banner' : 'airship'}-${++sortie}`; since = -1; best = 0; counted = false; }
+  function newToken() { token = `test-${current.tail ? 'banner' : 'airship'}-${++sortie}`; since = -1; best = share = 0; counted = false; }
   /** 다음 매체를 띄운다. 프레임마다 지나갈 선을 하나씩 견준다. */
   function launch(camera, now) {
     current = order[turn % order.length];
@@ -138,6 +138,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, provider = '
     measuring = false;
     if (!current) return;
     const now = performance.now(), result = results[0];
+    share = Math.max(share, result.screenShare);
     if (!pageActive() || !meets(result)) { since = -1; return; }
     if (since < 0) since = now;
     best = Math.max(best, now - since);
@@ -153,7 +154,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, provider = '
   return {
     header, log: log.entries,
     get busy() { return measuring; },
-    get flying() { return current && { kind: current.kind, phase: current.flight.phase, run: current.flight.run, at: [current.flight.x, current.flight.y, current.flight.z], bank: current.flight.bank, token, best, done: counted }; },
+    get flying() { return current && { kind: current.kind, phase: current.flight.phase, run: current.flight.run, at: [current.flight.x, current.flight.y, current.flight.z], bank: current.flight.bank, token, best, share, done: counted }; },
     /** 그리기 전: 매체를 움직인다. 쉬는 때가 지났고 원근 카메라이면 새로 띄운다. `held`: 게임을 멈춘 동안에는 제자리에 둔다. */
     update(now, camera, held) {
       const dt = lastUpdate ? Math.min(.1, (now - lastUpdate) / 1000) : 0;
