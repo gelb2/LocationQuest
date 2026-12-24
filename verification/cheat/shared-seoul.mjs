@@ -73,7 +73,8 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
     await start(path + (battle ? '&battle=1' : ''));
     await page.waitForFunction(({ tile, battle }) => {
       const b = window.__battle;
-      if (!document.querySelector('#overlay')?.hidden || !window.__scene || !!b !== battle) return false;
+      // 탐색도 로딩에서 전투를 미리 준비한다. 전투가 있는지가 아니라 시작했는지로 가른다.
+      if (!document.querySelector('#overlay')?.hidden || !window.__scene || Boolean(document.body.dataset.battle) !== battle || battle && !b) return false;
       if (battle && !(b.field.ready && b.field.clock > 1 && b.field.tiles.get(tile)?.group.visible)) return false;
       return window.__buildings?.().some(row => row.tile === tile);
     }, { tile, battle }, { timeout: 90000 });
@@ -88,7 +89,7 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
       scene.traverseVisible(obj => { if (obj.isMesh && obj.geometry?.attributes.position?.count) meshes++; });
       const buildings = window.__buildings().filter(row => row.tile === tile)
         .map(({ key, kind, model, settings, fallback }) => JSON.stringify([key, kind, model, settings, fallback])).sort();
-      const active = !b || (scene === b.world.scene && b.world.frame.at(b.view.tank.x, b.view.tank.z) === tile
+      const active = !document.body.dataset.battle || (scene === b.world.scene && b.world.frame.at(b.view.tank.x, b.view.tank.z) === tile
         && b.field.tiles.get(tile)?.state === 'built' && b.field.tiles.get(tile).group.children.some(obj => obj.visible));
       return { buildings, meshes, active };
     }, tile);
