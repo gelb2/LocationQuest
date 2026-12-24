@@ -69,7 +69,7 @@ We obtain consent for location verification. We use rate limiting, access logs, 
 
 ### 3. Deletion
 
-A retention cleanup runs at most once per hour after a photo submission or mission acceptance and deletes information past its retention period. Deleted information cannot be restored. It disappears from database recovery history and backups within 30 days.
+A retention cleanup runs at most once per hour after a photo submission, mission acceptance, operator sign-in, or AI app connection and deletes information past its retention period. Deleted information cannot be restored. It disappears from database recovery history and backups within 30 days.
 
 ### 4. Publication and Disclosure
 
