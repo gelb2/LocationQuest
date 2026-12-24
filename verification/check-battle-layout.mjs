@@ -38,6 +38,7 @@ const states = {
   '곡 목록': ['ticker', 'log', 'player', 'list'],
   '주소 칸': ['ticker', 'log', 'player', 'list', 'address'],
   '영상 칸': ['ticker', 'log', 'player', 'video', 'bubble'],
+  '영상 곡 목록': ['ticker', 'log', 'player', 'video', 'list'],
   '시계': ['ticker', 'log', 'time', 'bubble'],
   '재생기 뒤 시계': ['ticker', 'log', 'player', 'time'],
   '명령': ['log', 'player', 'command'],

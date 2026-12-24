@@ -349,8 +349,8 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   }
   function unfold(on) {
     list.hidden = !on; title.setAttribute('aria-expanded', String(on));
-    // 낮은 화면에는 목록과 영상 칸이 함께 들어가지 않는다. 가리는 동안에는 영상을 멈춘다.
-    if (on && own() === 'youtube' && screenHeight() < LIST_TALL) { stop(); dock.dataset.covered = ''; }
+    // 전투와 낮은 화면에는 목록과 영상 칸이 함께 들어가지 않는다. 목록을 펴는 동안에는 영상을 멈춘다.
+    if (on && own() === 'youtube' && (inBattle() || screenHeight() < LIST_TALL)) { stop(); dock.dataset.covered = ''; }
     else { delete dock.dataset.covered; if (!on) showVideo(); }
     if (!inBattle() && dock.style.top) placed();
     // 낮은 화면에서는 목록이 다 펴지지 않는다. 듣던 곡이 보이게 민다.
@@ -536,6 +536,8 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     } else {
       Object.assign(dock.style, { position: 'fixed', left: to.x + 'px', top: to.y + 'px', right: 'auto', bottom: 'auto' });
     }
+    // 옮기기만 하면 크기 관찰자가 부르지 않는다. 전차 말풍선이 영상 칸의 새 자리를 비키게 알린다.
+    if (own() === 'youtube') window.dispatchEvent(new Event('lq:video-moved'));
   }
   function move(x, y) {
     const box = boxOf(dock);

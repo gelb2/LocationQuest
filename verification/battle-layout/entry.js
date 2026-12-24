@@ -219,6 +219,14 @@ window.rects = () => {
     const video = dock.querySelector('.music-video iframe');
     if (shown(video)) {
       const area = video.getBoundingClientRect();
+      // 손가락을 받지 않는 글은 눌러 보기로 잡히지 않는다. 영상 칸과 네모를 직접 견준다.
+      for (const selector of ['#argos-talk', '#argos-signal', '#battle-ticker > *', '#battle-log > div', '.field-status', '#battle-ammo', '#battle-hints', '#battle-cam', '#battle-map']) {
+        for (const element of document.querySelectorAll(selector)) {
+          if (!shown(element)) continue;
+          const box = element.getBoundingClientRect();
+          if (Math.min(box.right, area.right) - Math.max(box.left, area.left) > .5 && Math.min(box.bottom, area.bottom) - Math.max(box.top, area.top) > .5) clipped.push('영상 칸과 겹침 ' + selector + ' ' + [box, area].map(b => [b.x, b.y, b.width, b.height].map(Math.round).join(',')).join(' / '));
+        }
+      }
       if (area.width < 199.5 || area.height < 199.5) clipped.push(`영상 칸 ${Math.round(area.width)}×${Math.round(area.height)}`);
       if (area.x < -.5 || area.y < -.5 || area.right > innerWidth + .5 || area.bottom > innerHeight + .5) clipped.push('영상 칸 화면 밖');
       for (const x of [.03, .5, .97]) for (const y of [.03, .5, .97]) {

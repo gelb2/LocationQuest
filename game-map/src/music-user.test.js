@@ -281,3 +281,10 @@ test('파일을 고르면 저장하고, 소리 파일이 아니면 알린다', a
   assert.equal(records.size, 1);
   assert.equal(note.textContent, '이 파일은 재생할 수 없습니다');
 });
+
+test('전차 말풍선은 유튜브 영상 칸과 겹치지 않는 자리에 앉는다', async () => {
+  const { seatBubble } = await import('./battle/argos/talk-bubble.js');
+  const none = { left: 0, right: 0, top: 0, bottom: 0 }, panel = { left: 277, right: 523, top: 136, bottom: 340, video: true };
+  const seat = seatBubble({}, 400, 250, 300, 100, 844, 390, { ticker: none, log: none, feeds: none, panel });
+  assert.ok(seat.top + 100 <= panel.top || seat.left + 300 <= panel.left || seat.left >= panel.right, JSON.stringify(seat));
+});
