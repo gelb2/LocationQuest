@@ -178,3 +178,19 @@ for (const [name, edge] of [['차로만 물 위로 나가는', () => -1], ['상�
   assert.ok(e.root.position.z > 130, `${e.root.position.z.toFixed(1)} 에서 섰다`);
   assert.ok(longest < 5, `${longest.toFixed(1)}초 동안 못 움직였다`);
 });
+// 전차가 도로망의 길에서 7m 옆을 달리면 자취와 도로가 나란하고 길이가 거의 같다. 전차가 도로를 비스듬히 오가 어느 쪽이 짧은지는 자꾸 바뀐다.
+for (const kind of ['heavy', 'light']) test(`자취와 도로가 나란해도 ${kind} 이 둘 사이를 오가지 않는다`, () => {
+  const nodes = Array.from({ length: 40 }, (_, i) => [0, i * 40 - 200]), links = nodes.slice(1).flatMap((_, i) => [i, i + 1, 40]);
+  town({ nodes, links, tank: [-7, 0] });
+  const p = tankRoot.position;
+  const drive = () => { p.z += 8.4 / 30; p.x = -7 + 2 * Math.sin(p.z / 25); if (field.tick % 15 === 0) field.refreshRoads(); };
+  while (p.z < 240) { field.clock += 1 / 30; field.tick++; drive(); }
+  const e = enemy(kind, -2, 20, 0), q = e.root.position;
+  let side = q.x < -4.5, turns = 0;
+  run(60, 30, () => {
+    drive();
+    // 도로 차로는 -2 안팎, 자취는 -5보다 왼쪽이다.
+    if (side ? q.x > -3 : q.x < -6) { side = !side; turns++; }
+  });
+  assert.ok(turns <= 1, `${turns}번 옮겼다`);
+});

@@ -136,21 +136,21 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     trace?.cost('tree', at);
     return kept[kind] = { x, z, level, found, spare: found ? undefined : tree?.found ?? tree?.spare };
   }
-  /** 적의 자리에서 탱크까지의 길. */
-  function route(kind, at) {
+  /** 적의 자리에서 탱크까지의 길. `trailing` 은 이 적이 앞서 전차의 자취를 따랐는지다. 자취와 도로가 나란하면 길을 다시 찾을 때마다 옮겨 다니지 않게, 40m 넘게 짧아질 때만 바꾼다. */
+  function route(kind, at, trailing) {
     const { x, z } = at, net = nets[kind], tree = treeOf(kind, true)?.found, level = levelAt(at), from = net?.entry(x, z, level === viaduct, false, level === bridge);
     // 전차가 지나온 길 바로 곁에 있으면 그 길이 도로보다 가까울 때 그대로 따라간다.
     const beside = trail.near(at), behind = beside < 0 ? Infinity : trail.metres(beside, tankRoot.position);
-    const along = () => beside < 0 ? undefined : { points: trail.follow(beside, tankRoot.position, [[x, z]]), metres: behind };
+    const along = () => beside < 0 ? undefined : { points: trail.follow(beside, tankRoot.position, [[x, z]]), metres: behind, trailing: true };
     if (!tree || !from || from.gap > 40) return along();
     const ends = [from.a, from.b].map(node => ({ node, all: tree.cost[node] + Math.hypot(net.at[node * 3] - from.on[0], net.at[node * 3 + 1] - from.on[1]) })).sort((p, q) => p.all - q.all);
-    if (behind < ends[0].all || !Number.isFinite(ends[0].all)) return along();
+    if (behind < ends[0].all + (trailing === undefined ? 0 : trailing ? 40 : -40) || !Number.isFinite(ends[0].all)) return along();
     const points = [[x, z], from.on];
     let last = -1;
     for (let node = ends[0].node; node >= 0; node = tree.back[node]) { points.push(net.point(node)); last = node; }
     if (tree.via[last] >= 0) trail.follow(tree.via[last], tankRoot.position, points);
     else points.push(tree.start.on);
-    return { points, metres: ends[0].all };
+    return { points, metres: ends[0].all, trailing: false };
   }
   /** 아무 두 곳 사이의 길(자동 조종). */
   field.routeTo = (kind, to) => {
@@ -639,7 +639,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     }
     seat(e, dt);
     if (e.stationary || e.fall) { go(e, 0, 0); return 0; }
-    const nav = e.nav ??= { path: null, i: 0, at: -99, goal: [0, 0], wait: 0, pass: 0, from: [p.x, p.z], mark: field.clock, aside: [], turn: 0, join: 0, askAt: -9, parked: false, through: undefined, near: false, closeAt: -9, spare: [], firing: false };
+    const nav = e.nav ??= { path: null, i: 0, at: -99, goal: [0, 0], wait: 0, pass: 0, from: [p.x, p.z], mark: field.clock, aside: [], turn: 0, join: 0, askAt: -9, parked: false, through: undefined, near: false, closeAt: -9, spare: [], firing: false, trailing: undefined };
     // 멈춰 쏠 거리는 노리는 차까지로, 길과 추격은 우리 전차까지로 잰다.
     const prey = foeOf(e)?.root.position ?? tank, away = Math.hypot(prey.x - p.x, prey.z - p.z), hold = away <= (fast > 1 ? Math.min(45, e.standoff ?? 60) : e.standoff ?? 60) && seesFoe(e);
     const stop = () => { go(e, 0, 0); nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z; return 0; };
@@ -690,7 +690,8 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     if (field.clock - nav.at > 4 && (!nav.path || nav.at < 0 || moved > 20)) {
       nav.near = false;
       nav.at = field.clock + (e.id % 5) * .12; nav.goal = [tank.x, tank.z];
-      const way = route(e.kind, p);
+      const way = route(e.kind, p, nav.trailing);
+      nav.trailing = way?.trailing;
       nav.path = way ? lanePath(way.points.slice(1), lane[e.kind]) : null; nav.i = 0; nav.none = !way;
       if (!way && !e.lost) { e.lost = true; field.stats.lost++; field.note(`${e.kind} #${e.id} 길 없음`, p); }
     }

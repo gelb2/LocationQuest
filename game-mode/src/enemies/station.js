@@ -27,7 +27,7 @@ export function renewState(e, x, z) {
   e.shownAt = e.roofAt = e.orbitTight = e.orbitGoal = e.pace = undefined;
   const { nav } = e;
   if (!nav) return;
-  nav.path = null; nav.none = nav.parked = nav.near = nav.firing = false; nav.i = nav.wait = nav.pass = nav.turn = nav.join = 0; nav.at = nav.askAt = nav.closeAt = -99; nav.aside.length = 0; nav.through = undefined;
+  nav.path = null; nav.none = nav.parked = nav.near = nav.firing = false; nav.i = nav.wait = nav.pass = nav.turn = nav.join = 0; nav.at = nav.askAt = nav.closeAt = -99; nav.aside.length = 0; nav.through = nav.trailing = undefined;
   nav.from[0] = x; nav.from[1] = z; nav.mark = field.clock;
 }
 export function stationUnit(made, enemyGroup) {
