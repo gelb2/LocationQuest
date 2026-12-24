@@ -2,6 +2,7 @@
 // 확인해 고친 값(corrections.json)을 조각에 건다. `buildings`는 건물 한 채씩의 값이고, `demolished`는 건물이 모두 헐린 정비구역이다: 구역의 블록과 해체를 마친 날만 적으면 그 안의 건물, 담, 가로등, 나무, 골목을 빼고 공사장 기록을 놓는다.
 // 해체를 시작한 뒤에 사용승인을 받은 새 건물과 keep에 적은 존치 건물은 남긴다.
 // 실행기(line.py)가 조각 단계 뒤에 부른다. 이미 건 조각에 다시 걸어도 결과가 같다. 마지막 줄에 대조표에서 빼야 할 건물 번호와 남긴 건물을 낸다.
+// 지도에 없던 새 건물은 new-buildings.json에 있다: 윤곽(parts), 층수, 높이와 그 자리에서 뺄 옛 도형(gone)을 적으면 조각에 세운다. 바닥 높이는 조각의 땅에서 읽는다.
 //   node run/corrections.mjs <조각 폴더> <조각,조각,…>
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,7 +11,14 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { encodeCoordinates } from '../../pack-tile-coordinates.mjs';
 
 const here = new URL('.', import.meta.url).pathname, sha = body => createHash('sha256').update(body).digest('hex');
-export const corrections = () => JSON.parse(readFileSync(join(here, 'corrections.json')));
+/** 새 건물 목록(new-buildings.json)을 고친 값의 줄로 편다: 세울 건물 한 줄, 뺄 옛 도형 한 채에 한 줄. */
+export const newBuildings = (list = JSON.parse(readFileSync(join(here, 'new-buildings.json'))).buildings) => list.flatMap(({ key, tile, parts, gone = [], ...record }) => [{ key, tile, parts, record }, ...gone.map(old => ({ key: old, tile, gone: true }))]);
+export const corrections = () => { const fixed = JSON.parse(readFileSync(join(here, 'corrections.json'))); return { ...fixed, buildings: [...fixed.buildings, ...newBuildings()] }; };
+/** 조각의 땅 높이 격자에서 한 점의 높이를 읽는다. */
+export const heightAt = ({ origin, pitch, cols, rows, heights }, x, z) => {
+  const col = (x - origin[0]) / pitch, row = (z - origin[1]) / pitch, c = Math.min(Math.max(Math.floor(col), 0), cols - 2), r = Math.min(Math.max(Math.floor(row), 0), rows - 2), a = Math.min(Math.max(col - c, 0), 1), b = Math.min(Math.max(row - r, 0), 1), at = r * cols + c;
+  return heights[at] * (1 - a) * (1 - b) + heights[at + 1] * a * (1 - b) + heights[at + cols] * (1 - a) * b + heights[at + cols + 1] * a * b;
+};
 /** 빈 값(null)은 그 항목을 지운다. */
 export const patch = (into, values = {}) => { for (const [key, value] of Object.entries(values)) if (value === null) delete into[key]; else into[key] = value; return into; };
 /** 조각의 설정에 고친 설정을 건다. 지도에 넣기(publish.mjs)가 부른다. */
@@ -19,6 +27,7 @@ export function correctSettings(tile, entries, { buildings } = corrections()) { 
 export const within = (ring, [x, z]) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [c, d] = ring[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) hit = !hit; } return hit; };
 /** 도형의 점 가운데 구역 안에 든 몫. 닫힌 윤곽은 가운데 점도 센다. */
 const share = (ring, shape) => { const points = [...shape]; if (shape.length > 3) points.push([0, 1].map(k => shape.slice(1).reduce((sum, p) => sum + p[k], 0) / (shape.length - 1))); return points.filter(p => within(ring, p)).length / points.length; };
+const open = plain => JSON.parse(existsSync(plain + '.gz') ? gunzipSync(readFileSync(plain + '.gz')) : readFileSync(plain));
 const areaOf = ring => Math.abs(ring.reduce((sum, [x, z], i) => { const [p, q] = ring[(i + 1) % ring.length]; return sum + x * q - p * z; }, 0)) / 2;
 /** 윤곽의 넓이 가운데 구역 안에 든 몫: 윤곽을 촘촘한 점으로 채워 센다. */
 const covered = (ring, shape) => { const [xs, zs] = [0, 1].map(k => shape.map(p => p[k])), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; let all = 0, hit = 0; for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) { const p = [x0 + (x1 - x0) * (i + .5) / 24, z0 + (z1 - z0) * (j + .5) / 24]; if (within(shape, p)) { all++; if (within(ring, p)) hit++; } } return all ? hit / all : share(ring, shape); };
@@ -37,6 +46,7 @@ const stays = new Set(['admin_area', 'zoning', 'planned_road', 'sheet_area', 'sa
 
 export function correctTiles(folder, ids, { buildings, demolished } = corrections()) {
   const indexFile = join(folder, 'index.json'), index = JSON.parse(readFileSync(indexFile)), { west, north, size } = index.grid, half = size / 2, done = [], drop = new Set(), kept = [], cleared = {};
+  const grounds = new Map(), groundOf = id => { if (!grounds.has(id)) grounds.set(id, open(join(folder, id, 'elevation-' + index.tiles[id].layers.elevation[0].slice(0, 12)) + '.json').data); return grounds.get(id); };
   for (const id of ids.filter(id => index.tiles[id])) {
     const [east, south] = id.split('_').map(Number), ox = west + (east + .5) * size, oy = north - (south + .5) * size, tile = index.tiles[id];
     const zones = (demolished ?? []).flatMap(zone => zone.blocks.map((block, number) => ({ zone, number, ring: block.map(([x, y]) => [x - ox, oy - y]) }))).filter(({ ring }) => ring.some(([x, z]) => Math.abs(x) < half + 60 && Math.abs(z) < half + 60) || within(ring, [0, 0]));
@@ -57,8 +67,17 @@ export function correctTiles(folder, ids, { buildings, demolished } = correction
     if (!zones.length && !ours.length) continue;
     const standing = (item, zone) => zone.keep.includes(item.sourceId) || item.year > Number(zone.started.slice(0, 4));
     const razed = item => { for (const { zone, ring } of zones) if (covered(ring, item.ring) >= .5) { if (standing(item, zone)) { kept.push({ zone: zone.name, key: item.sourceId, year: item.year }); return false; } cleared[zone.name] = (cleared[zone.name] ?? new Set()).add(item.sourceId); drop.add(item.sourceId); return true; } return false; };
+    // 새 건물은 제 조각의 structures에 세우고, 이웃 조각의 가장자리 32m 안에 들면 그 조각의 edge에도 적는다(build_tiles.py와 같은 거리).
+    const fresh = ours.filter(one => one.parts), keys = new Set(fresh.map(one => one.key)), rounded = value => Math.round(value * 100) / 100;
+    const raised = fresh.flatMap(({ key, tile: home, parts, record }) => {
+      const [x, z] = home.split('_').map(Number), dx = (x - east) * size, dz = (z - south) * size, move = ([a, b]) => [rounded(a + dx), rounded(b + dz)], grid = groundOf(home);
+      return parts.map(({ ring, holes = [], point }, part) => ({ id: `${key}:${part}`, source: key.startsWith('osm/') ? 'osm' : 'gis_buildings', sourceId: key, ...record, ring: ring.map(move), holes: holes.map(hole => hole.map(move)), point: move(point), baseY: rounded(heightAt(grid, ...point)) }))
+        .filter(item => home === id || item.ring.some(([a, b]) => Math.max(Math.abs(a), Math.abs(b)) <= half + 32)).map(item => [home === id ? 'structures' : 'edge', item]);
+    });
     for (const layer of ['structures', 'edge']) change(layer, data => {
+      if (fresh.length) data.buildings = [...(data.buildings ?? []).filter(item => !keys.has(item.sourceId)), ...raised.filter(([where]) => where === layer).map(([, item]) => item)];
       for (const one of ours) {
+        if (one.parts) continue;
         if (one.gone) data.buildings = (data.buildings ?? []).filter(item => item.sourceId !== one.key);
         else if (layer === 'structures' && one.tile === id) for (const item of data.buildings) if (item.sourceId === one.key) patch(item, one.record);
       }
@@ -77,7 +96,7 @@ export function correctTiles(folder, ids, { buildings, demolished } = correction
     });
   }
   // 대조표의 값 대신 고친 조각의 값으로 외벽을 정할 건물: 뺀 것과 다시 지은 것.
-  for (const one of buildings) if (ids.includes(one.tile) && (one.gone || one.record?.ring || one.record?.floors || one.record?.heightM)) drop.add(one.key);
+  for (const one of buildings) if (ids.includes(one.tile) && (one.gone || one.parts || one.record?.ring || one.record?.floors || one.record?.heightM)) drop.add(one.key);
   // 구역에서 뺀 건물은 다음 실행의 조각에는 없으므로 목록을 이어 적는다.
   const bookFile = join(folder, '../cleared.json'), book = existsSync(bookFile) ? JSON.parse(readFileSync(bookFile)) : {};
   for (const [name, keys] of Object.entries(cleared)) book[name] = [...new Set([...(book[name] ?? []), ...keys])].sort();
