@@ -6,13 +6,14 @@ export const lampSlots = 8;
 const samples = 5, few = 3;
 
 // 자리는 std140 규칙으로 센 실수 번호다. 아래 선언의 순서와 같다.
-const at = { view: 0, eye: 16, shadow: 20, lamps: 36, aim: 36 + lampSlots * 8 };
+const at = { view: 0, eye: 16, lit: 19, shadow: 20, lamps: 36, aim: 36 + lampSlots * 8 };
 at.coverNow = at.aim + 4;
 at.coverEye = at.coverNow + 4;
 at.coverAim = at.coverEye + samples * 4;
 at.coverFew = at.coverAim + samples * 4;
 at.coverLevels = at.coverFew + few * 4;
-export const frameFloats = at.coverLevels + few * 4;
+at.sky = at.coverLevels + few * 4;
+export const frameFloats = at.sky + 9 * 4;
 
 const block = `
 #if defined( FRAME_VALUES ) && defined( FRAME_SURFACE )
@@ -20,6 +21,7 @@ const block = `
 	layout( std140 ) uniform FrameValues {
 		highp mat4 frameView;
 		highp vec3 frameEye;
+		highp float frameLit;
 		highp mat4 frameShadow;
 		highp vec4 frameLamps[ ${lampSlots * 2} ];
 		highp vec3 drawAim;
@@ -30,6 +32,7 @@ const block = `
 		highp vec3 coverAim[ ${samples} ];
 		highp vec4 coverFew[ ${few} ];
 		highp vec4 coverLevels[ ${few} ];
+		highp vec4 frameSky[ 9 ];
 	};
 	#define viewMatrix frameView
 	#define cameraPosition frameEye
@@ -90,7 +93,7 @@ export function writeFrame(out, scene, camera) {
   const view = camera.matrixWorldInverse, world = camera.matrixWorld.elements;
   out.set(view.elements, at.view);
   out[at.eye] = world[12]; out[at.eye + 1] = world[13]; out[at.eye + 2] = world[14];
-  let lamp = 0;
+  let lamp = 0, lit = 0;
   for (const light of lamps) {
     if (!shown(light, scene, camera)) continue;
     if (light.isDirectionalLight) { if (light.castShadow) out.set(light.shadow.matrix.elements, at.shadow); continue; }
@@ -101,15 +104,22 @@ export function writeFrame(out, scene, camera) {
     color.copy(light.color).multiplyScalar(light.intensity);
     out[from + 4] = color.r; out[from + 5] = color.g; out[from + 6] = color.b;
     out[from + 7] = light.decay;
+    if (color.r + color.g + color.b > 0) lit = lamp;
   }
   out.fill(0, at.lamps + lamp * 8, at.aim);
-  const { drawAim, drawEnd, coverNow, coverRadius2, coverEye, coverAim, coverFew, coverLevels } = given;
+  // 켜진 등이 없으면 먼 화소는 점광을 아예 보지 않는다.
+  out[at.lit] = lit;
+  const { drawAim, drawEnd, coverNow, coverRadius2, coverEye, coverAim, coverFew, coverLevels, sky, farPaint } = given;
   if (drawAim) { put(out, at.aim, drawAim.value); out[at.aim + 3] = drawEnd.value; }
   if (coverNow) {
     put(out, at.coverNow, coverNow.value);
     out[at.coverNow + 3] = coverRadius2.value;
     for (let i = 0; i < samples; i++) { put(out, at.coverEye + i * 4, coverEye.value[i]); put(out, at.coverAim + i * 4, coverAim.value[i]); }
     for (let i = 0; i < few; i++) { coverFew.value[i].toArray(out, at.coverFew + i * 4); coverLevels.value[i].toArray(out, at.coverLevels + i * 4); }
+  }
+  if (sky) {
+    for (let k = 0; k < 9; k++) for (let c = 0; c < 3; c++) out[at.sky + k * 4 + c] = sky.value[k * 3 + c];
+    out[at.sky + 3] = farPaint.to ** 2; out[at.sky + 7] = farPaint.from ** 2;
   }
   return out;
 }

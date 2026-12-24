@@ -5,9 +5,11 @@ import { environmentLight } from './environment-light.js';
 import { shadowArea, shadowDepth } from './shadow-area.js';
 import './shadow-filter.js';
 import './surface-light.js';
-import { forgetLight, frameLight } from './frame-values.js';
+import { farPaint } from './far-light.js';
+import { forgetLight, frameLight, giveFrame } from './frame-values.js';
 import './cut-away.js';
 import { shadowSteps } from './shadow-steps.js';
+import { touch } from './picture-size.js';
 
 // While the clock runs a shadow map is started for every eighth of a degree the sun has moved, and drawn over the next `squares` squared frames.
 const sunDistance = 900, sunStep = .125 * Math.PI / 180, squares = 2;
@@ -34,7 +36,8 @@ export function mappedLighting(scene, renderer, bounds, ground) {
   // Where the light comes from now, and where it came from when the shadow map was drawn.
   const direction = new THREE.Vector3(), cast = new THREE.Vector3();
   const environment = environmentLight(renderer), steps = shadowSteps(renderer, scene, sun, squares, shadowMap);
-  let mirrored, turned = 0, kept = 0;
+  if (touch) giveFrame({ sky: environment.around, farPaint });
+  let mirrored, turned = 0, kept = 0, gathered;
   // A map of tiles has no edge: its shadows follow where the camera looks.
   const around = bounds.around, middle = around ? around() : { x: (bounds[0] + bounds[2]) / 2, z: (bounds[1] + bounds[3]) / 2 };
   let drawn, queued = false;
@@ -88,9 +91,13 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     if (key !== mirrored && (!p.flowing || ++kept > 3)) {
       environment.draw(p);
       scene.environment = environment.texture;
-      [mirrored, turned, kept] = [key, p.sun.turn, 0];
+      [mirrored, turned, kept, gathered] = [key, p.sun.turn, 0, undefined];
     }
     scene.environmentRotation.y = p.key ? 0 : turned - p.sun.turn;
+    if (touch && gathered !== scene.environmentRotation.y) {
+      environment.turn(scene.environmentRotation.y, gathered === undefined);
+      gathered = scene.environmentRotation.y;
+    }
     scene.environmentIntensity = p.sky.reflect;
     // The light turns with every minute. The shadow map follows a square a frame while the clock runs, and at once for another light or another camera.
     next.set(...p.sun.position).normalize();
@@ -113,6 +120,8 @@ export function mappedLighting(scene, renderer, bounds, ground) {
 
   return {
     sun,
+    /** The distances past which touch devices light a pixel the short way; a change shows in the next picture. */
+    farPaint,
     apply,
     follow,
     /** The last step of the frame budget: a shadow map of half the size. */

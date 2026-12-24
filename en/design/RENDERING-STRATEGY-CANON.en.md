@@ -143,6 +143,19 @@ Both shaders were compiled ahead of time on the production build on an iPhone Ai
 
 Reading fewer textures on walls does not help. Skipping the finish hidden behind glass and the grime and grain that get multiplied by zero changes 74 of 2.2 million pixels, but over twelve alternating rounds of the Euljiro battle on an iPhone Air the difference within a round was 0.0 ms. The change was not kept.
 
+## Light distant pixels with a short formula
+
+On phones and tablets, pixels more than 60m from the camera are lit with a short formula. From 56m to 60m the two formulas blend. Both sit in the same shader, so the number of shaders stays the same. Desktops and the orthographic map light every pixel with the original formula.
+
+- **Sun.** Only the diffuse light is computed, with one shadow read. Metal alone keeps the sun's highlight.
+- **Skylight.** Pixels do not read the sky map. When the sky is drawn, the CPU works out nine values, and each pixel combines them with the direction its surface faces. Only smooth surfaces, with roughness 0.45 or less, read the sky map once.
+- **Point lights.** Their diffuse light is added only in frames where a lamp is on. When the camera zooms out, the tank itself is more than 60m away, so the light of its muzzle flash stays.
+- **Emitted light.** The ground under street lamps and lit windows keep their original values.
+
+[Light of distant pixels](../../game-map/src/world-real/far-light.js) · [Test](../../game-map/src/far-light.test.js)
+
+Spheres, boxes, and cylinders in five materials were rendered with both formulas at 09:00, 14:00, 17:48, and 23:00. On rough surfaces the average difference was at most 0.7 out of 255 (2026-12-24, software WebGL).
+
 ## Dust overdraw
 
 Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
