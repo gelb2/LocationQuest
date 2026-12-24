@@ -221,13 +221,14 @@ function watchJams() {
     if (free || Math.hypot(p.x - m.x, p.z - m.z) > 1.5) { m.x = p.x; m.z = p.z; m.at = field.clock; m.row = undefined; }
     const held = field.clock - m.at;
     if (held > 8) {
-      if (!m.row) { jam.times++; jam.seconds += held; jam.worst.push(m.row = { kind: e.kind, clock: Math.round(field.clock), at: [Math.round(p.x), Math.round(p.z)], away: Math.round(d) }); } else jam.seconds += dt;
+      if (!m.row) { jam.times++; jam.seconds += held; row.jammed += held - dt; jam.worst.push(m.row = { kind: e.kind, clock: Math.round(field.clock), at: [Math.round(p.x), Math.round(p.z)], away: Math.round(d) }); } else jam.seconds += dt;
       m.row.seconds = Math.round(held); m.row.wall = +Math.min(99, ...field.near(p.x, p.z).filter(b => b.state === 'intact').map(b => gap(b, p.x, p.z))).toFixed(1);
+      row.jammed += dt; row.jamLongest = Math.max(row.jamLongest, held);
       jam.longest = Math.max(jam.longest, held);
     }
     for (const o of live) if (o.id < e.id && Math.hypot(o.root.position.x - p.x, o.root.position.z - p.z) < 4.5) {
       const key = o.id + '-' + e.id, long = (pairs.get(key) ?? 0) + dt;
-      pairs.set(key, long); jam.overlap += dt; jam.overlapLongest = Math.max(jam.overlapLongest, long);
+      pairs.set(key, long); jam.overlap += dt; row.overlap += dt; jam.overlapLongest = Math.max(jam.overlapLongest, long);
     }
   }
 }
@@ -235,7 +236,7 @@ const side = e => e.kind === 'heavy' || e.kind === 'light' ? 'ground' : 'air';
 const fresh = () => ({ spawned: 0, killed: 0, retired: 0 });
 const rows = [];
 let row;
-function open(lap) { row = { lap, ground: fresh(), air: fresh(), seconds: 0, lastGround: field.clock, groundQuiet: 0, airQuiet: 0, lastAir: field.clock }; rows.push(row); }
+function open(lap) { row = { lap, ground: fresh(), air: fresh(), seconds: 0, lastGround: field.clock, groundQuiet: 0, airQuiet: 0, lastAir: field.clock, jammed: 0, jamLongest: 0, overlap: 0 }; rows.push(row); }
 function count(e, name) {
   row[side(e)][name]++;
   if (name === 'spawned') row[side(e) === 'ground' ? 'lastGround' : 'lastAir'] = field.clock;
@@ -328,6 +329,7 @@ run: for (let lap = 1; lap <= laps; lap++) {
   }
 }
 for (const r of rows) {
+  for (const key of ['jammed', 'jamLongest', 'overlap']) r[key] = Math.round(r[key]);
   r.seconds = Math.round(r.seconds); r.groundQuiet = Math.round(r.groundQuiet); r.airQuiet = Math.round(r.airQuiet);
   delete r.lastGround; delete r.lastAir;
 }

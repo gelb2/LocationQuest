@@ -678,7 +678,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     while (nav.i < nav.path.length && Math.hypot(nav.path[nav.i][0] - p.x, nav.path[nav.i][1] - p.z) < 3) nav.i++;
     if (nav.i >= nav.path.length) { nav.parked = true; return stop(); } // 탱크가 선 도로 끝까지 왔다
     const [gx, gz] = nav.path[nav.i], want = Math.atan2(gx - p.x, gz - p.z), err = wrap(want - e.root.rotation.y), rate = turnRate[e.kind] * dt;
-    // 앞이 막히면 기다리고, 6초가 지나면 옆으로 비켜 간다. 비켜 갈 틈이 없으면 앞차를 지나친다.
+    // 앞이 1.5초 동안 막히면 옆으로 비켜 간다. 6초가 지나도록 비켜 갈 틈이 없으면 앞차를 지나친다.
     let front;
     const through = passing(nav);
     for (const o of enemies) {
@@ -688,14 +688,16 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     }
     const queued = () => {
       nav.wait += dt;
-      if (nav.wait > 6) {
+      if (nav.wait > 1.5 && field.clock >= nav.askAt) {
         const past = beyond(nav, front);
         // 앞차가 길 끝에 섰거나 길 끝의 줄에 서 있으면 그 뒤에 선다. 지나쳐도 갈 자리가 없다.
         if (past >= nav.path.length || front.nav?.parked && sameEnd(nav.path, front.nav.path)) { nav.wait = 0; nav.parked = true; return stop(); }
         const join = detour(p, nav.path, past, nav.aside);
-        if (join !== undefined) nav.wait = 0;
-        if (join >= 0) { nav.turn = 0; nav.join = join; }
-        else if (join === -1) { nav.pass = field.clock + 5; nav.through = front; }
+        if (join >= 0) { nav.wait = nav.turn = 0; nav.join = join; }
+        else if (join === -1) {
+          nav.askAt = field.clock + 1;
+          if (nav.wait > 6) { nav.wait = 0; nav.pass = field.clock + 5; nav.through = front; }
+        }
       }
       return stop();
     };
