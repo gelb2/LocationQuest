@@ -20,6 +20,10 @@ export function deckPicture(mats, strips) {
   function split(bridge) {
     if (bridge.split) return;
     bridge.split = true;
+    draw(bridge);
+    hide(bridge);
+  }
+  function draw(bridge) {
     const { deck, tile, spans } = bridge, [ox, oz] = tile.offset, { data } = tile, made = cutCollector();
     withCutPoints(() => {
       assembleBridges(made, [deck], data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
@@ -33,7 +37,7 @@ export function deckPicture(mats, strips) {
         const ring = slice(b.ring, dir, from, to);
         if (!ring) return undefined;
         const ps = ring.slice(0, -1), center = [0, 1].map(axis => ps.reduce((s, p) => s + p[axis], 0) / ps.length), half = { center, ring, holes: [], box: boxOf({ ring }), inner, half: (to - from) / 2 };
-        const grp = strips.take(half);
+        const grp = strips.take(half, b);
         for (const part of parts) {
           clipEach(part.from, [[dir[0], 0, dir[1], from - (from === spans[0].low ? 1 : 0)], [-dir[0], 0, -dir[1], -to - (to === spans.at(-1).high ? 1 : 0)]], work, cut => eachPiece(cut, part.material, [center[0], deck.deckY, center[1]], mesh => bindPiece(mesh, grp)));
         }
@@ -42,7 +46,6 @@ export function deckPicture(mats, strips) {
       }).filter(Boolean);
     }
     work.rewind(mark);
-    hide(bridge);
   }
 
   function hide({ deck, strip, tile, twins = [] }, group = tile.group) {
@@ -73,5 +76,5 @@ export function deckPicture(mats, strips) {
       if (changed) { at.clearUpdateRanges(); at.needsUpdate = true; }
     });
   }
-  return { split, hide, clearOver };
+  return { split, draw, hide, clearOver };
 }
