@@ -1,6 +1,7 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
 import { argosCopy } from '../../game-map/src/battle/copy/argos.js';
+import { SETTLE_MS } from '../../game-map/src/battle/command-input.js';
 
 const washington = argosCopy().radio.NEWS_INTRO_WASHINGTON, intro = washington.text;
 const phones = [[360, 780, 'portrait'], [844, 390, 'landscape']];
@@ -124,8 +125,9 @@ async function run({ page, start, record, capture }) {
   await waitForBroadcastEnd(page);
   await page.keyboard.press('h');
   await savedJournal(page);
-  const chapters = panel.locator('select');
-  await chapters.selectOption('2');
+  const chapters = panel.locator('.argos-chapter');
+  await chapters.locator('.pick-now').click();
+  await chapters.locator('[role=option]').nth(1).click();
   const scroll = panel.locator('.argos-page');
   const offset = await scroll.evaluate(n => { n.scrollTop = 132; return n.scrollTop; });
   assert.ok(offset > 0);
@@ -138,19 +140,20 @@ async function run({ page, start, record, capture }) {
   await close();
   await page.keyboard.press('Tab');
   await page.locator('#battle-command [data-direction=down]').click();
+  await page.waitForTimeout(SETTLE_MS);
   await page.locator('#battle-command [data-direction=left]').click();
   await savedJournal(page);
   const reading = await page.evaluate(() => JSON.parse(localStorage.getItem('lq:argos'))?.reading);
   assert.equal(reading?.chapter, 2);
   assert.ok(Math.abs(reading.offset - offset) <= 1);
-  assert.equal(await chapters.inputValue(), '2');
+  assert.equal(await chapters.evaluate(n => n.value), 2);
   assert.ok(Math.abs(await scroll.evaluate(n => n.scrollTop) - offset) <= 1);
   await capture('book');
   await close();
   await enter();
   await page.locator('#battle-records').click();
   await panel.waitFor();
-  assert.equal(await chapters.inputValue(), '2');
+  assert.equal(await chapters.evaluate(n => n.value), 2);
   const after = await scroll.evaluate(n => n.scrollTop);
   assert.ok(Math.abs(offset - after) <= 1);
   await selectSection(page, 'news');

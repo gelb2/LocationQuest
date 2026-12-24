@@ -1,8 +1,9 @@
 // 정본: [아르고스 문구](../../../OPERATOR-SECURITY-CANON.md#아르고스-문구). 저장 함수는 db/migrations/068_argos_copy.sql, 칸 검사는 src/shared/argos-copy/contract.mjs.
 import 'server-only'
 import { createHash, randomBytes } from 'node:crypto'
+import type { Pool, PoolClient } from 'pg'
 import {
-  applyRow, fullItem, itemId, limits, newItemId, parseUpload, publishedEntry, storedContent, toCsv, uploadRow,
+  applyRow, fullItem, itemId, limits, newItemId, parseUpload, publishedEntry, storedContent, switchedVersions, toCsv, uploadRow,
   type Content, type CopyItem, type Status, type UploadRow,
 } from '@/shared/argos-copy/contract.mjs'
 import defaults from '@/shared/argos-copy/defaults.mjs'
@@ -42,10 +43,16 @@ async function lastRelease() {
   return row ?? null
 }
 
-/** 게임에 내보낼 줄: 문구마다 마지막으로 승인한 판본. 번호 순이라 같은 내용이면 같은 결과다. */
-async function approvedEntries() {
+/** 문구마다 마지막으로 승인한 판본. */
+async function approvedVersions() {
   const { rows } = await db().query<{ id: string; content: Content }>(
     `SELECT DISTINCT ON (item_id) item_id AS id, content FROM argos_copy_versions WHERE status = 'approved' ORDER BY item_id, version DESC`)
+  return rows
+}
+
+/** 게임에 내보낼 줄. 번호 순이라 같은 내용이면 같은 결과다. */
+async function approvedEntries() {
+  const rows = await approvedVersions()
   return rows.sort((a, b) => a.id < b.id ? -1 : 1).map(row => publishedEntry(row.id, row.content, fallbacks.get(row.id))).filter(entry => entry !== null)
 }
 
@@ -81,8 +88,8 @@ export async function listCopy(): Promise<CopyList> {
 
 type Save = { id: string; base: number; status: Status; content: Content }
 
-async function saveRows(actor: string, origin: 'operator' | 'upload' | 'approve' | 'restore', rows: Save[]) {
-  const { rows: done } = await db().query<{ outcome: string; item: string | null; saved_version: number | null }>(
+async function saveRows(actor: string, origin: 'operator' | 'upload' | 'approve' | 'restore', rows: Save[], client: Pool | PoolClient = db()) {
+  const { rows: done } = await client.query<{ outcome: string; item: string | null; saved_version: number | null }>(
     'SELECT * FROM save_argos_copy($1, $2, $3::jsonb)', [actor, origin, JSON.stringify(rows)])
   const outcome = done[0]?.outcome
   if (outcome === 'saved') return done.map(row => ({ id: row.item as string, version: row.saved_version as number }))
@@ -128,26 +135,42 @@ export async function saveCopy(actor: string, input: Record<string, unknown>): P
   return saved
 }
 
-/** 목록에서 고른 문구를 한 번에 승인하거나 대기, 끄기, 켜기로 바꾼다. 끄기는 게임에 반영되도록 승인 판본으로 남긴다. */
+/** 목록에서 고른 문구를 한 번에 승인하거나 대기, 끄기, 켜기로 바꾼다. 끄기와 켜기는 마지막으로 승인한 내용의 켜짐만 바꾸고, 승인을 기다리는 내용은 대기로 남긴다. */
 export async function bulkCopy(actor: string, input: Record<string, unknown>) {
   const change = input.change
   if (change !== 'approve' && change !== 'pending' && change !== 'off' && change !== 'on') throw new HttpError(400, 'INVALID_REQUEST')
   if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > limits.rows) throw new HttpError(400, 'INVALID_REQUEST')
-  const latest = await latestVersions()
-  const rows: Save[] = []
+  const [latest, approvedRows] = await Promise.all([latestVersions(), approvedVersions()])
+  const approved = new Map(approvedRows.map(row => [row.id, row.content]))
+  // 한 문구에 승인 판본과 대기 판본을 이어 남길 때가 있다. 저장 함수는 한 번에 문구마다 한 판본만 받는다.
+  const first: Save[] = [], second: Save[] = []
   for (const chosen of input.items as { id?: unknown; baseVersion?: unknown }[]) {
     const id = asId(chosen?.id), base = asInteger(chosen?.baseVersion, 0, 'INVALID_VERSION'), stored = latest.get(id), fallback = fallbacks.get(id)
     if ((stored?.version ?? 0) !== base) throw new HttpError(409, 'COPY_CHANGED')
     if (!stored && !fallback) throw new HttpError(404, 'NOT_FOUND')
-    const before = stored?.status ?? 'approved'
-    const item: CopyItem = fullItem(fallback, stored?.content)
-    const enabled = change === 'off' ? false : change === 'on' ? true : item.enabled
-    const status = change === 'approve' || change === 'off' ? 'approved' : change === 'pending' ? 'pending' : before
-    if (status === before && enabled === item.enabled) continue
-    rows.push({ id, base, status, content: storedContent({ ...item, enabled }, fallback) })
+    if (change === 'off' || change === 'on') {
+      const [one, two] = switchedVersions(stored, approved.get(id), change === 'on', fallback)
+      if (one) first.push({ id, base, ...one })
+      if (two) second.push({ id, base: base + 1, ...two })
+      continue
+    }
+    const status = change === 'approve' ? 'approved' : 'pending'
+    if (status === (stored?.status ?? 'approved')) continue
+    first.push({ id, base, status, content: storedContent(fullItem(fallback, stored?.content), fallback) })
   }
-  if (rows.length) await saveRows(actor, 'approve', rows)
-  return { changed: rows.length }
+  if (first.length) {
+    const client = await db().connect()
+    try {
+      await client.query('BEGIN')
+      await saveRows(actor, 'approve', first, client)
+      if (second.length) await saveRows(actor, 'approve', second, client)
+      await client.query('COMMIT')
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {})
+      throw error
+    } finally { client.release() }
+  }
+  return { changed: first.length }
 }
 
 /** JSON이나 CSV의 문구를 올린다. 한 줄이라도 틀리면 아무것도 저장하지 않는다. */

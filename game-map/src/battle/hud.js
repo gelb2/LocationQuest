@@ -7,7 +7,7 @@ import { padState } from './touch-pad.js';
 import '../../../game-mode/style.css';
 import './battle.css';
 import './debrief.css';
-import './touch-icons.css';
+import './keys.css';
 
 /** 지도의 보안 정책은 문서 안의 style 속성을 막는다. 속성을 떼고 같은 값을 스크립트로 적는다. */
 export function ownStyles(root) {
@@ -24,7 +24,7 @@ const display = `
       <span class="battle-scan" data-say="· 스캔 중" hidden></span>
       <span class="battle-next" hidden><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="battle-goal"></span><span class="battle-range"></span></span><span class="battle-final" hidden></span>
     </span></div>
-    <div id="battle-hints"><button type="button" id="battle-pause" data-say-label="멈춤"><kbd>ESC</kbd>${icon('pause')}${icon('resume')}<b data-say="멈춤"></b></button><span id="battle-hint-command" data-hint="command"><kbd>TAB</kbd> <b data-say="명령 열기"></b></span><span id="battle-hint-target" data-hint="target"><kbd>R</kbd> <b data-say="표적 전환"></b></span></div>
+    <div id="battle-hints"><button type="button" id="battle-pause" data-say-label="멈춤"><kbd>ESC</kbd>${icon('pause', 'halt-stop')}${icon('resume', 'halt-go')}<b data-say="멈춤"></b></button><span id="battle-hint-command" data-hint="command"><kbd>TAB</kbd> <b data-say="명령 열기"></b></span><span id="battle-hint-target" data-hint="target"><kbd>R</kbd> <b data-say="표적 전환"></b></span></div>
     <div id="battle-ammo">
       <div id="battle-main" data-say-label="주포 장전">${slots(3)}<kbd>SPACE</kbd></div>
       <div id="battle-pod" data-say-label="미사일 장전">${slots(4)}<kbd>Q</kbd></div>
@@ -72,8 +72,9 @@ export function ammoDisplay(barrels, late) {
     cell.style.width = percent + '%';
   }
   return () => {
+    // 손가락 화면은 아래 칸을 감추고 조작 단추의 호로 보인다. 보이는 쪽만 적는다.
+    if (document.body.dataset.input === 'touch') return pad(barrels, late.podMissileGauge);
     for (let i = 0; i < main.length; i++) fill(main[i], i, Math.round(100 * (1 - barrels[i].recoil)));
-    pad(barrels, Math.floor(late.podMissileGauge + 1e-6));
     for (let i = 0; i < pod.length; i++) fill(pod[i], i + main.length, Math.round(100 * Math.max(0, Math.min(1, late.podMissileGauge - i))));
   };
 }

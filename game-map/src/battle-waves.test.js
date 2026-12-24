@@ -173,3 +173,17 @@ test('자리를 못 찾은 적 뒤의 적도 나눠 보낸다', () => {
   assert.equal(queue.more, false);
   assert.equal(queue.stats.pending, 3);
 });
+
+test('새 작전은 무리를 보내던 중에도 1웨이브의 첫 무리부터 다시 센다', () => {
+  const sent = [], queue = waveQueue(undefined, 6);
+  queue.step(0, 0, (kind, level, i, count, wave, group) => sent.push([wave, group]), true, 2);
+  assert.ok(queue.more);
+  assert.deepEqual(sent, [[6, 1], [6, 1]]);
+  queue.restart();
+  assert.deepEqual([queue.number, queue.group, queue.more, queue.level], [0, 0, false, waveLevel(1)]);
+  assert.deepEqual(queue.upcoming(), waveLevel(1).groups[0]);
+  sent.length = 0;
+  queue.step(1, 0, (kind, level, i, count, wave, group) => sent.push([wave, group]));
+  assert.deepEqual(sent, waveLevel(1).groups[0].map(() => [1, 1]));
+  assert.equal(queue.number, 1);
+});

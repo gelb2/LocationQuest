@@ -41,14 +41,16 @@ function reaches(ring, x, z) {
 
 export function wireRoads(world, worker, resumeWave, reopen) {
   const nets = {}, trees = {}, chases = {}, trail = roadTrail();
-  let asked = 0, done = 0, waiting = false, askedAt, centre, signature = '', stale = true;
+  let asked = 0, waiting = false, askedAt, centre, signature = '', stale = true;
+  // 전차를 다른 곳에 다시 세운 횟수와 시각, 마지막 요청과 마지막 답이 몇 번째 자리의 길인지.
+  let place = 0, placedAt = field.clock ?? 0, askedPlace, answered;
   const receive = ({ data: { id, out } }) => {
     waiting = false;
     if (id !== asked) return;
     for (const name in out) { nets[name] = roadNetwork(out[name]); for (const kept of [trees[name], chases[name]]) if (kept) kept.old = true; }
     field.networks = nets;
     field.roadsTurn = (field.roadsTurn ?? 0) + 1;
-    done = id;
+    answered = askedPlace;
     for (const e of enemies) if (e.nav) e.nav.at = -99;
   };
   worker.onmessage = receive;
@@ -72,7 +74,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     const { x, z } = tankRoot.position, half = world.frame.half, around = [...field.tiles.values()].filter(tile => tile.houses && Math.hypot(Math.max(0, Math.abs(tile.offset[0] - x) - half), Math.max(0, Math.abs(tile.offset[1] - z) - half)) < cover);
     const now = around.map(tile => tile.id).sort().join();
     if (waiting || !around.length || !stale && now === signature && centre && Math.hypot(centre[0] - x, centre[1] - z) < 260) return;
-    signature = now; centre = [x, z]; stale = false; waiting = true; askedAt = field.clock;
+    signature = now; centre = [x, z]; stale = false; waiting = true; askedAt = field.clock; askedPlace = place;
     const near = ([px, pz]) => Math.hypot(px - x, pz - z) < cover + 150, send = part => worker.postMessage({ part });
     // 조각 몇 개의 길과 건물을 한 번에 넘기면 베끼는 데만 15ms 걸린다. 모은 만큼씩 넘기고, 마지막에 이으라고 한다.
     for (const { data, offset: [ox, oz], houses, decks } of around) {
@@ -152,7 +154,8 @@ export function wireRoads(world, worker, resumeWave, reopen) {
   field.closeRoads = () => { stale = true; };
   field.refreshRoads = refresh;
   field.gatheringRoads = () => Boolean(gathering);
-  field.roadsReady = () => done > 0;
+  /** 지금 자리의 길을 받았는지. 답이 끝내 오지 않아도 한도가 지나면 참이다. 지상 적은 자리가 없어 빠지고 공중 적과 웨이브는 이어진다. */
+  field.roadsReady = () => answered === place || field.clock - placedAt > patience;
 
   const variants = {
     heavy: [[76, 1.6], [88, 1.3], [82, 1.5]],
@@ -406,6 +409,9 @@ export function wireRoads(world, worker, resumeWave, reopen) {
   field.redeployRoads = () => {
     trail.clear();
     field.closeRoads();
+    // 앞 자리의 도로망에서 첫 무리의 자리를 찾다 지상 적을 빼지 않게, 새 자리의 길이 올 때까지 웨이브를 세운다.
+    place++; placedAt = field.clock;
+    waves.moved();
     // 재투입 때만 새 출발점의 도로망 밖에 남은 무리를 풀에 돌려준다.
     // 주행이나 조각 교체 중에는 아래의 방향·시야 조건을 유지한다.
     const { x, z } = tankRoot.position;
@@ -415,6 +421,14 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       attackers.delete(e);
       retire(i);
     }
+  };
+  /** 새 작전은 1웨이브부터다. 앞 작전의 적은 남기지 않는다. */
+  field.restartWaves = () => {
+    attackers.clear();
+    for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].alive) retire(i);
+    waves.restart();
+    pack = undefined; requested = false; retryAt = 0;
+    field.stats.waves = 0;
   };
   field.advanceWave = auto => {
     if (field.clock < retryAt || !field.roadsReady() || !auto && !requested) return;

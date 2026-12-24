@@ -19,6 +19,7 @@ test('전투 준비 실패, 2D 지도, 준비 중에 닫힌 탭은 새 페이지
   assert.equal(reopensFor({ ...state, closed: true }), true);
   assert.equal(reopensFor({ ...state, closed: true, next: false }), true);
   assert.equal(reopensFor({ ...state, touch: false, closed: true }), false);
+  assert.equal(reopensFor({ ...state, touch: false, next: false, outdated: true }), true);
   assert.equal(reopensFor2d({ touch: true, battleReady: true }), true);
   assert.equal(reopensFor2d({ touch: true, battleReady: false }), false);
   assert.equal(reopensFor2d({ touch: false, battleReady: true }), false);
@@ -71,7 +72,7 @@ test('전환 중에 누른 뒤로 가기는 전환이 끝난 뒤 마지막 주�
 
 test('같은 페이지 전환은 방문 기록을 남기고 전차는 한 번만 합친다', () => {
   const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  assert.match(explorer, /battleLater:apart/);
+  assert.match(explorer, /battleReady:Boolean\(chrome\),flyover/);
   assert.match(explorer, /if\(!fromHistory&&!visits\.pending\)history\.pushState\(operation\?\{argosOperation:\{\.\.\.operation,fresh:false\}\}/);
   const units = readFileSync(new URL('./battle/units.js', import.meta.url), 'utf8');
   assert.match(units, /export function fuseTank\(\) \{ return turning \?\?= fuseTankOnce\(\); \}/);
