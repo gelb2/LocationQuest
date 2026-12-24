@@ -29,6 +29,8 @@ export const mostCloths = 64;
 /** 천이 흔들리는 폭(m). 노출을 잴 때는 천의 가장 앞보다 앞인 `lead`m 자리의 평평한 판을 쓴다. */
 export const sway = { 'wall-cloth': .1, 'plaza-cloth': 0, balloon: .25 }, lead = .3;
 const visibilityMs = 400, moved = 40;
+/** 켜진 전광판의 차광 갓이 햇빛과 하늘빛을 되비추는 몫. */
+const louvre = .12;
 
 /** 화면 몫 1.5%를 채울 수 있는 가장 먼 거리(정면). 세로 시야각과 화면 비율로 화면 면적을 잰다. */
 export function farthestCounted([w, h], camera, screen = limits.screen) {
@@ -59,6 +61,10 @@ ${shader.fragmentShader}`.replace('#include <map_fragment>', `vec2 ledCell = fra
   diffuseColor.rgb *= adArt * mix(.25, 1., vLamp.y);`)
       // 전광판 앞면은 빛을 고르게 흩는 검은 차광 갓이다. 매끈하면 기둥을 감싼 화면의 조각 하나만 햇빛에 하얗게 번쩍인다.
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, .9, vLamp.z);')
+      // 켜진 전광판에서 읽히는 것은 스스로 내는 빛이다. 검은 갓이 햇빛을 거의 삼키므로 되비추는 빛을 줄인다. 그대로 두면 해를 받는 화면이 하얗게 덮여 글자가 안 읽힌다.
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  float adShade = mix(1., ${louvre}, vLamp.z * vLamp.y);
+  material.diffuseColor *= adShade; material.diffuseContribution *= adShade; material.specularColor *= adShade; material.specularColorBlended *= adShade; material.specularF90 *= adShade;`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= adArt * vLamp.x;');
   };
   return material;
