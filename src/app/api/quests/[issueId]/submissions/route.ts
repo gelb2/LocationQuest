@@ -4,10 +4,12 @@ import { finalizePhoto, readLocation } from '@/features/submit-evidence/web.serv
 import { errorResponse, HttpError, json, requestKey, requireUuid } from '@/shared/http/response'
 import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
 import { readBoundedBody } from '@/shared/server/object-storage'
+import { fullGame } from '@/shared/service'
 
 export const runtime = 'nodejs'
 
 export async function POST(request: Request, { params }: { params: Promise<{ issueId: string }> }) {
+  if (!fullGame()) return json({ code: 'NOT_FOUND' }, 404)
   try {
     requireWriteOrigin(request)
     const actor = await requireActor()
