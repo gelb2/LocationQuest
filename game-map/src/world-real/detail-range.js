@@ -4,7 +4,8 @@ import { drain } from './steps.js';
 import { rankTriangles, steps } from './part-spans.js';
 import { touch } from './picture-size.js';
 
-const cell = 120;
+/** 칸의 한 변(m). 칸마다 메시를 두는 기기는 그리기 명령이 늘지 않게 크게, 한 명령으로 보내는 기기는 화면 밖을 더 빼게 작게 나눈다. */
+const cell = 120, packedCell = 64;
 export const detailReach = 320;
 export const detailLayer = 1;
 // Surfaces that face only the sky: roofs, paint on the road, bridge decks. A camera below the water, which draws the river's mirror, sees only their backs.
@@ -102,13 +103,14 @@ export function* squareSteps(mesh, packed) {
   const corner = index ? i => index[i] : i => i, count = index ? index.length : at.length / 3;
   // Each triangle's square is found first and counted, so every square's corners go straight into an array of its own size.
   // 세모마다의 칸 번호는 나누는 동안만 쓴다. 외부 메모리를 새로 잡으면 수거가 앞당겨져서 돌려 쓴다. 여러 조각이 번갈아 쉬므로 빌려 가는 동안은 따로 잡는다.
+  const side = packed ? packedCell : cell;
   let keys = spareKeys.pop();
   if (!keys || keys.length < count / 3) keys = new Int32Array(Math.ceil(count / 3));
   try {
     for (let i = 0; i < count; i += 3) {
       if (i % 24000 === 23997) yield;
       const a = corner(i) * 3, b = corner(i + 1) * 3, c = corner(i + 2) * 3;
-      const key = keys[i / 3] = Math.floor((at[a] + at[b] + at[c]) / 3 / cell) * 4096 + Math.floor((at[a + 2] + at[b + 2] + at[c + 2]) / 3 / cell);
+      const key = keys[i / 3] = Math.floor((at[a] + at[b] + at[c]) / 3 / side) * 4096 + Math.floor((at[a + 2] + at[b + 2] + at[c + 2]) / 3 / side);
       const square = squares.get(key);
       if (square) square.size += 3;
       else squares.set(key, { size: 3, filled: 0 });
