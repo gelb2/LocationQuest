@@ -50,10 +50,10 @@ test('차도 선이 없는 상판에 가운데 선을 만들고, 조각에서 �
 });
 
 test('물을 건너는 상판 위의 자리는 상판 높이로, 다리 밑 길의 자리는 땅 높이로 나온다', () => {
-  const nodes = [[-50, 0], [50, 0], [-40, -30], [-40, 30]], links = [0, 1, 100, 2, 3, 60], above = new Uint8Array(2);
+  const nodes = [[-50, 0], [50, 0], [-40, -30], [-40, 30]], links = [0, 1, 100, 2, 3, 60], above = new Float64Array(2).fill(NaN);
   const ring = [[-50, -8], [50, -8], [50, 8], [-50, 8], [-50, -8]];
-  const under = linksUnder(nodes, links, [{ ring, holes: [] }], x => Math.abs(x) < 20, above);
-  assert.deepEqual([[...above], [...under]], [[1, 0], [0, 1]]);
+  const under = linksUnder(nodes, links, [{ ring, holes: [], deckY: 16.6 }], x => Math.abs(x) < 20, above);
+  assert.deepEqual([[...above], [...under]], [[16.6, NaN], [0, 1]]);
   const { spots } = roadSpawns(nodes, links, above), heights = Array.from({ length: spots.length / 5 }, (_, i) => spots[i * 5 + 2]);
-  assert.ok(heights.slice(0, 7).every(y => y === Infinity) && heights.slice(7).every(Number.isNaN));
+  assert.ok(heights.slice(0, 7).every(y => y === 16.6) && heights.slice(7).every(Number.isNaN));
 });

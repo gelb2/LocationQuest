@@ -10,7 +10,7 @@ import { addEnemyInstance } from '../../../game-mode/src/enemies/meshes.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import { planFighterJetSortie, spawnFighterJetSortie } from '../../../game-mode/src/enemies/jets.js';
 import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';
-import { nearbyRoadSpawns } from './road-spawn.js';
+import { nearbyRoadSpawns, roadDeck } from './road-spawn.js';
 import { reachFrom, roadNetwork } from './road-net.js';
 import { roadTrail } from './road-trail.js';
 import { camera } from './scene.js';
@@ -89,7 +89,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       }
       send({ roads });
       yield;
-      for (const deck of data.mobility.bridges) if (!deck.stones && reaches(deck.ring, x - ox, z - oz)) bridges.push({ id: deck.id, ring: move(deck.ring), holes: [], widthM: deck.widthM, ...deck.endpoints && { endpoints: move(deck.endpoints) } });
+      for (const deck of data.mobility.bridges) if (!deck.stones && reaches(deck.ring, x - ox, z - oz)) bridges.push({ id: deck.id, deckY: deck.deckY, ring: move(deck.ring), holes: [], widthM: deck.widthM, ...deck.endpoints && { endpoints: move(deck.endpoints) } });
       for (const { deck, strip, spans } of decks ?? []) {
         if (deck) { for (const b of spans) if (b.state !== 'intact') broken.push(b.ring); continue; }
         if (strip.foot || !near([spans[0]?.x ?? Infinity, spans[0]?.z ?? 0])) continue;
@@ -214,12 +214,10 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     if (roadY === undefined) {
       if (field.water(x, z) && !field.deckAt(x, z)) return 'candidate';
       spot.y = field.height(x, z, field.land(x, z) + 2);
-    } else if (roadY === Infinity) { // 물을 건너는 상판 위
-      if (!field.deckAt(x, z)) return 'candidate';
-      spot.y = field.deckTop;
     } else {
-      if (!field.deckAt(x, z, roadY + .5) || Math.abs(roadY - field.deckTop) > 2) return 'candidate';
-      spot.y = field.deckTop;
+      const deckY = roadDeck(field, x, z, roadY);
+      if (deckY === undefined) return 'candidate';
+      spot.y = deckY;
     }
     if (field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
     if (!outside(x, spot.y + 2, z, 5, true)) return 'outside';

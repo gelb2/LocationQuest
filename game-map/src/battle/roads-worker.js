@@ -62,7 +62,7 @@ onmessage = ({ data: { id, part, widths } }) => {
       const pieces = Math.max(1, Math.ceil(length / longest));
       for (let i = 1, from = a; i <= pieces; i++) { const to = i === pieces ? b : nodes.push([ax + dx * i / pieces, az + dz * i / pieces]) - 1; links.push(from, to, length / pieces); from = to; }
     }
-    const above = new Uint8Array(links.length / 3), low = linksUnder(nodes, links, wide, wet, above);
+    const above = new Float64Array(links.length / 3).fill(NaN), low = linksUnder(nodes, links, wide, wet, above);
     raise(nodes, links, strips.filter(strip => strip.widthM >= width));
     const under = new Uint8Array(links.length / 3);
     under.set(low);
