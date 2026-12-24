@@ -49,7 +49,6 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
   lifetime.defer(() => worker.terminate());
   wireRoads(world, openRoads(), start?.wave, openRoads);
 
-  hooks.keepTile = tile => field.keepRuins(tile);
   hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.openStreets(tile); field.closeRoads(); field.mapOpened?.(tile); };
   hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.closeDrivers(tile); field.closeStreets(tile); field.tiles.delete(tile.id); field.closeRoads(); };
   // 조각의 물체는 서면 움직이지 않는다(차·사람·물은 인스턴스와 셰이더로 움직인다). 행렬을 프레임마다 다시 셈하지 않는다.

@@ -29,7 +29,7 @@ test('고른 장소의 고리와 빛기둥은 탐색에서만 보인다', () => 
 });
 
 test('걷는 길은 탐색에서만 보이고, 전투 중에 새로 온 길도 돌아온 뒤에 보인다', () => {
-  const scene = new THREE.Scene(), line = makeRouteLine(scene, () => 0), group = scene.children[0];
+  const scene = new THREE.Scene(), line = makeRouteLine(scene, { levels: () => [0] }), group = scene.children[0];
   try {
     line.show([[0, 0], [30, 0]]);
     assert.equal(group.visible, true);
