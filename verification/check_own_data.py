@@ -123,3 +123,8 @@ def check_own_data(request, query, inspect, photo, storage, guarded_node, app_en
     finally:
         app.terminate()
         app.wait(timeout=8)
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

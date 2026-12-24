@@ -4,10 +4,10 @@
 let made = 0;
 /**
  * `items` 는 [값, 글, 언어] 의 줄이다. 다른 값을 고르면 `change(값)` 을 부른다.
- * `call` 로 다른 글을 보이는 동안에는 고른 줄을 다시 골라도 부른다.
+ * `call` 로 다른 글을 보이는 동안이나 `again` 을 켠 목록에서는 고른 줄을 다시 골라도 부른다.
  * 돌려주는 요소에 `value`, `items`, `call(글)`(고른 이름 대신 보일 글), `open(켜기)`, `key(사건)` 이 있다.
  */
-export function pickList({ className = '', label, items = [], value, change }) {
+export function pickList({ className = '', label, items = [], value, change, again = false }) {
   const root = document.createElement('div'), now = document.createElement('button'), name = document.createElement('span'), list = document.createElement('div');
   const id = 'pick-list-' + ++made;
   let rows = [], chosen = -1, marked = -1, shown = false, called = false, scope;
@@ -61,7 +61,7 @@ export function pickList({ className = '', label, items = [], value, change }) {
     addEventListener('keydown', event => { if (key(event)) event.stopImmediatePropagation(); }, { capture: true, signal });
   }
   function pick(index) {
-    const value = items[index]?.[0], changed = called || index !== chosen;
+    const value = items[index]?.[0], changed = again || called || index !== chosen;
     open(false);
     if (!changed || value === undefined) return;
     settle(value);

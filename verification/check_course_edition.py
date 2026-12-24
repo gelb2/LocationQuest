@@ -69,3 +69,8 @@ def check_course_edition(request, query, origin, cookie, guarded_node, owner_env
     shorter = request("GET", "/runs/" + json.loads(body)["runId"], Host=HOST, Cookie=walker)[2].replace("<!-- -->", "")
     assert f"찾은 장소 1 / {len(names) - 1}" in shorter
     print("장소 좌표를 고친 뒤 코스를 같은 순서로 다시 열었고, 하던 참가자의 기록과 이전 주소가 새 판본으로 이어졌습니다. 폐점한 장소는 다시 연 코스에서 빠졌습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

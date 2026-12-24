@@ -163,3 +163,8 @@ def check_area_course(query, guarded_node, owner_env, actor):
     assert accept("area-4") == ["open", second]
     query(f"DELETE FROM account_roles WHERE account_id = '{actor}' AND role IN ('place_admin', 'quest_publisher')")
     print(f"경안천 공개 장소 {total}곳과 코스 {len(areas)}개를 한 번에 등록했고 다시 실행해도 늘지 않았습니다. 좌표 변경·일시 중지·재개·운영자 수정 보존, SQL 편집기 등록과 심사 중 다음 미션을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

@@ -38,3 +38,13 @@ function set(keyName, value, commit = true) {
 export const setVolume = (kind, value, commit = true) => set(kind, clamp(value), commit);
 export const setMute = (kind, on) => set(kind + 'Mute', Boolean(on));
 export const soundLevel = kind => mix[kind + 'Mute'] ? 0 : mix[kind];
+
+// 사이트의 스피커 단추와 게임 지도의 탐색 소리가 함께 쓰는 켬·끔이다. 전투와 음악은 따르지 않는다.
+const explore = 'lq-sound';
+export function exploreSound() {
+  try { return localStorage.getItem(explore) !== 'off'; } catch { return true; }
+}
+export function setExploreSound(on) {
+  try { localStorage.setItem(explore, on ? 'on' : 'off'); } catch { /* 저장하지 못하면 바꾸지 않는다. */ }
+  mixChanges.dispatchEvent(new Event('explore'));
+}

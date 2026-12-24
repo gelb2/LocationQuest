@@ -28,7 +28,7 @@ const hook = registerHooks({
 const values = new Map();
 globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) };
 globalThis.window = new EventTarget();
-globalThis.document = { getElementById: () => ({ classList: {} }), querySelectorAll: () => [] };
+globalThis.document = { getElementById: () => ({ classList: {}, closest: () => ({ querySelectorAll: () => [] }) }), querySelectorAll: () => [] };
 const panel = await import('../../game-mode/src/ui/panel.js').finally(() => hook.deregister());
 const { late } = await import(urls['../late.js']), { weaponModules } = await import(urls['../tank/modules.js']);
 delete globalThis.localStorage; delete globalThis.window;
