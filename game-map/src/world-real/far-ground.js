@@ -22,8 +22,8 @@ const boxesSeen = 1500, boxesWritten = 800, battleRoom = 16384;
 const leaveOut = 440, leanStep = 100;
 /** 그림의 물 화소(#0a3245)는 선형 색에서 파랑이 빨강과 초록보다 이만큼 크다. 다른 피복은 모두 앞 값보다 작다. */
 export const wetBlue = [.006, .018];
-/** 위에서 볼 때 먼 건물 상자와 먼 명소를 그리는 거리(m). */
-export const cityReach = 15500;
+/** 첫 화면의 비행에서 먼 건물 상자를 그리는 거리(m). */
+const flightBoxes = 15500;
 // The ridges seen from the ground past the end of what is drawn: a ring of `ridgeRings` × `ridgeTurns` cells out to `ridgeOuter` metres.
 // Past `squeezeFrom` metres a vertex is drawn nearer along its own sight line, so it stays where it is on the screen inside the camera's far plane.
 export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom = 6000;
@@ -330,13 +330,16 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     buckets[Math.min(across - 1, Math.floor(z / bucket)) * across + Math.min(across - 1, Math.floor(x / bucket))].push(i);
   }
   const found = [];
-  function pick(camera, target, inner, outer, cells, cx, cz, size, aerial) {
+  // 하늘에서 보는 탐색은 격자의 끝에서 안개가 다 덮는다. 다시 고르기 전에 움직이는 거리와 건물의 반을 더한 곳까지만 고른다.
+  const veiled = cells * pitch / 2 + boxStep + 100;
+  function pick(camera, target, inner, outer, cells, cx, cz, size, aerial, flight) {
     job.on = false;
     placed.set(target.x, target.z);
     const eye = aerial ? camera.position : target;
     seenFrom.set(eye.x, eye.z);
     seenAlong.copy(bearing);
-    const reach = Math.min(aerial ? cityReach : boxReach, outer), limit = reach ** 2;
+    const reach = Math.min(!aerial ? boxReach : flight ? flightBoxes : veiled + Math.hypot(eye.x - target.x, eye.z - target.z), outer), limit = reach ** 2;
+    const seen = aerial && !flight ? veiled ** 2 : Infinity;
     if (aerial) view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     found.length = 0;
     const bounds = start => Math.max(0, Math.min(across - 1, Math.floor(start / bucket)));
@@ -361,7 +364,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
         if (i % stride !== 0 && boxes.height[i] < keepTall) continue;
         const x = boxX + boxes.x[i] * step, z = boxZ + boxes.z[i] * step;
         const near = (x - target.x) ** 2 + (z - target.z) ** 2;
-        if ((aerial ? (x - eye.x) ** 2 + (z - eye.z) ** 2 : near) >= limit) continue;
+        if (near >= seen || (aerial ? (x - eye.x) ** 2 + (z - eye.z) ** 2 : near) >= limit) continue;
         const column = Math.floor((x - cx) / size), line = Math.floor((z - cz) / size);
         if (near < inner ** 2 && column >= 0 && column < 5 && line >= 0 && line < 5 && cells >> (line * 5 + column) & 1) continue;
         found.push(i);
@@ -587,7 +590,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
         pickedFor.aerial !== aerial || pickedFor.flying !== flight || stepped > boxStep;
       if (fresh || lean && !job.on && stepped > leanStep) {
         Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial, flying: flight });
-        if (fresh) pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial);
+        if (fresh) pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial, flight);
         else begin(target, reach, mask, corner[0], corner[1], size);
       }
       if (job.on) advance();

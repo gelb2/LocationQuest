@@ -70,7 +70,7 @@ import { samePaint } from './same-paint.js';
 import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
 import { farLoading } from './far-loading.js';
-import { builtAt, cityReach, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
+import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
 import { bandOf, busStopModels, busStopSteps, stopShapes, stopSubjects } from './bus-stops.js';
 import { lastProgram, programsReady, standIns } from './program-ready.js';
 import { rehearseStreet, streetMaterials } from './street-rehearsal.js';
@@ -2009,7 +2009,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds);
         if (landmarksFar) {
           landmarksFar.group.visible = shown;
-          landmarksFar.update(target, drawn, above ? cityReach : end, cells, corner, frame.size, shown);
+          landmarksFar.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown);
         }
         film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
       }

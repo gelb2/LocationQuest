@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as stream from './world-real/tile-stream.js';
 import { Color, PerspectiveCamera } from 'three';
-import { boxPick, cityReach, makeFarGround, readBoxes, wetBlue } from './world-real/far-ground.js';
+import { boxPick, makeFarGround, readBoxes, wetBlue } from './world-real/far-ground.js';
 
 test('탐색에서 둘레의 조각이 다 서면 먼 땅과 상자를 끈다', () => {
   // three.js 는 visible 이 false 일 때만 건너뛴다. undefined 면 묵은 가림 값으로 계속 그린다.
@@ -88,10 +88,26 @@ test('전투에서 돌아온 탐색도 하늘에서 내려온 탐색과 같이 �
   assert.match(map, /cameras\.adopt\(eye, target, true\);/);
 });
 
-test('위에서 볼 때 먼 명소는 먼 건물 상자와 같은 거리까지 선다', () => {
-  assert.equal(cityReach, 15500);
-  const world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
-  assert.match(world, /landmarksFar\.update\(target, drawn, above \? cityReach : end,/);
+test('하늘에서 보는 탐색은 안개가 다 덮는 곳까지만 상자와 명소를 보내고, 비행은 더 멀리 보낸다', t => {
+  const film = readFileSync(new URL('./world-real/film.js', import.meta.url), 'utf8'), world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
+  assert.match(film, /smoothstep\(farEnd \* \.75, farEnd, fromAim\)/);
+  assert.match(world, /film\.far\(shown && above \? far\.reach : 0,/);
+  assert.match(world, /landmarksFar\.update\(target, drawn, above && far \? far\.reach \+ 100 : end,/);
+  const span = 400 * 75, places = [3500, 3800, 5000, 12000], n = places.length, bytes = new Uint8Array(n * 9);
+  places.forEach((away, i) => { const put = (at, v) => { bytes[at] = v & 255; bytes[at + 1] = v >> 8; }; put(i * 2, Math.round((away + 2000) / span * 65535)); put(n * 2 + i * 2, 32768); bytes.set([12], n * 4 + i); bytes[n * 5 + i] = 12; bytes[n * 7 + i] = 200; });
+  const meta = { west: 0, north: 0, span, picture: { size: 2 }, heights: { size: 400, pitch: 75 }, boxes: {} };
+  const far = makeFarGround(meta, new Float32Array(160000), {}, readBoxes(bytes, n), [0, 0], { han: { uniforms: {} } });
+  t.after(() => far.dispose());
+  assert.equal(far.reach, 3600);
+  const camera = new PerspectiveCamera(53, 2, 1, 24000), z = span / 2, boxes = far.mesh.getObjectByName('Far buildings').geometry;
+  camera.position.set(1500, 200, z); camera.lookAt(2000, 0, z); camera.updateMatrixWorld();
+  const sent = flight => {
+    Object.assign(camera.userData, { mapAerial: !flight, seoulFlight: flight });
+    far.update(camera, { x: 2000, z }, { inner: 1560, cells: 0, corner: [-400, z - 2400], size: 960, shown: true });
+    return Array.from({ length: boxes.instanceCount }, (_, i) => Math.round((boxes.attributes.farBox.array[i * 4] - 2000) / 100) * 100);
+  };
+  assert.deepEqual(sent(false), [3500, 3800], '3,800m는 다시 고르기 전에 240m를 다가가면 옅게 보인다');
+  assert.deepEqual(sent(true), places);
 });
 
 /** 75m 격자 200칸의 평평한 땅. 상자는 가운데 조각에 하나, 동쪽 옆 조각에 하나다. */
