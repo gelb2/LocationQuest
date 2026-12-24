@@ -570,5 +570,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => battle.dispose());
   if (debug) window.__battle = inspector = { breach, escort, squad, drawn, mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPool }), records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
     audioInventory: () => audio.polyphony.snapshot(), hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
+  // 치트 빌드에만 남는 줄이다(vite.config.js 의 LQ_CHEAT). 운영 빌드에는 cheat 폴더가 들어가지 않는다.
+  if (__LQ_CHEAT__) (await import('../cheat/index.js')).openCheat({ equip, battle, renderer, lifetime, navigation });
   return battle;
 }

@@ -47,9 +47,9 @@ export function waveQueue(plan = number => waveLevel(number).groups, resume = 1)
     get level() { return waveLevel(number || 1); },
     get group() { return group; },
     upcoming: () => groups ? groups[group] : next()[0],
-    /** 새 작전. 앱을 새로 켠 투입처럼 1웨이브의 첫 무리부터 센다. */
-    restart() {
-      number = group = 0; more = false; finishedAt = -Infinity;
+    /** 새 작전. 앱을 새로 켠 투입처럼 `from` 웨이브의 첫 무리부터 센다. */
+    restart(from = 1) {
+      number = from - 1; group = 0; more = false; finishedAt = -Infinity;
       groups = upcoming = pending = undefined;
       stats.pending = 0;
     },
