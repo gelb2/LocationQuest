@@ -94,3 +94,8 @@ def check_mcp_courses(request, query, origin, run_id):
     print("참가자 AI 코스 도구: 코스 찾기·읽기가 코스 카드와 같은 값과 게임 주소를 주고 참가 전에는 장소 이름을 주지 않으며, 없는 ID는 UNKNOWN_COURSE, "
           "시간 계산은 미션 제한 시간 합으로 넘침을 알리고, 읽기 토큰의 참가는 403 insufficient_scope(필요한 범위 포함), 참가 토큰은 한 번만 참가하고 미션을 발급하지 않으며, "
           "참가 뒤 지금 받을 미션의 장소를 쓰기 없이 읽는 것을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

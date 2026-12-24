@@ -152,3 +152,8 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
         model.close()
     print(f"게임을 멈춘 화면이 두 도시 지도와 내 코스를 보이고, 회원가입·로그인·멈춘 화면과 API {len(PAUSED)}개를 외부 모델 호출·저장 없이 닫으며, AI 앱 연결에서 기록을 만들고 읽기·개인 코스만 허락했습니다.")
     return game_checks
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
