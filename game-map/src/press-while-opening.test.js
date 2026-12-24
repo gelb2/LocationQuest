@@ -10,7 +10,7 @@ const settle = async () => { for (let i = 0; i < 8; i++) await later(); };
 const operation = { origin: { at: [0, 0] }, seed: 7 };
 
 /** `apart` 는 한 번에 한 모드만 들고 있는 휴대폰 크기, 아니면 데스크톱 크기다. `battle` 은 전투 주소로 연 페이지다. */
-function page(t, { apart, battle = false } = {}) {
+function page(t, { apart, battle = false, slow = false } = {}) {
   const calls = [], gates = [], old = { document: globalThis.document, location: globalThis.location, history: globalThis.history, addEventListener: globalThis.addEventListener };
   const box = () => { const names = new Set(), one = new EventTarget(); return Object.assign(one, { classList: { add: name => names.add(name), remove: name => names.delete(name), contains: name => names.has(name) }, remove() { host.list = host.list.filter(item => item !== one); } }); };
   const host = { list: [], dataset: {}, get firstElementChild() { return this.list[0]; }, append(one) { this.list.push(one); }, replaceChildren(...all) { this.list = all; }, querySelector() { return this.list.find(one => one.classList.contains('mode-staged')); } };
@@ -32,11 +32,12 @@ function page(t, { apart, battle = false } = {}) {
   let depart;
   const plan = { open: false, begin() { this.open = true; }, end() { this.open = false; }, index: async () => ({}), placeOf: () => [37, 127], release: none,
     choose: async ({ cancelled }) => { calls.push('작전 창'); const chosen = await new Promise(done => { depart = done; }); return cancelled() ? undefined : chosen; } };
-  const raised = [];
-  const field = { guard: {}, broken: false, broke: () => calls.push('전투 준비 실패'), over: none, drop: none, raise: async (mode, { operation }) => { raised.push(operation); } };
+  // `slow` 면 전투를 세우는 일을 `raise()` 할 때까지 늦춘다.
+  const raised = []; let raise;
+  const field = { guard: {}, broken: false, broke: () => calls.push('전투 준비 실패'), over: none, drop: none, raise: async (mode, { operation }) => { raised.push(operation); if (slow) await new Promise(done => { raise = done; }); } };
   const button = { setAttribute: none, removeAttribute: none, style: { getPropertyValue: () => '', setProperty: none } };
   modes = modeChanger({ battle, map, plan, field, fade: async (shot, night, mix, swap) => { for (const step of swap()) void step; }, apart, day: {}, host, cover, button, address: () => '?', page: { leaving: none, prefetch: none, say: text => calls.push(text), controls: none, aside: none, fold: none, rename: none } });
-  return { calls, covers, map, modes, raised, depart: () => depart(operation), async gate(next) { await settle(); return gates.findLast(gate => gate.next === next); } };
+  return { calls, covers, map, modes, raised, host, raise: () => raise(), depart: () => depart(operation), async gate(next) { await settle(); return gates.findLast(gate => gate.next === next); } };
 }
 
 for (const [size, apart] of [['휴대폰 크기', true], ['데스크톱 크기', false]]) {
@@ -84,6 +85,24 @@ for (const [size, apart] of [['휴대폰 크기', true], ['데스크톱 크기',
     }
   });
 }
+
+for (const [size, apart] of [['휴대폰 크기', true], ['데스크톱 크기', false]]) test(`전투로 바뀌는 도중에 누른 지도 단추를 바뀐 뒤에 따른다 (${size})`, async t => {
+  for (const [presses, view] of [[['2d'], '2d'], [['2d', '3d'], '3d'], [['3d'], undefined]]) {
+    const { map, modes, host, raise, depart, gate } = page(t, { apart, slow: true });
+    map.choose('3d');
+    (await gate('3d')).open(); await settle();
+    host.dataset.mode = '3d';
+    modes.press(true); await settle();
+    depart(); await settle();
+    assert.equal(modes.switching, true);
+    for (const press of presses) modes.look(press);
+    raise(); await settle();
+    if (view === '2d') (await gate('2d')).open();
+    await settle();
+    // 이미 보이는 지도의 단추만 눌렀으면 하던 투입을 마친다.
+    assert.deepEqual([presses, modes.battle, map.mode], [presses, !view, view ?? '3d']);
+  }
+});
 
 test('2D 지도를 여는 중에 뒤로 가서 전투 주소를 고르면, 다 열린 뒤 전투로 바꾼다', async t => {
   const { map, modes, raised, gate } = page(t, { apart: false });

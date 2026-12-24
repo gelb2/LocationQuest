@@ -198,6 +198,15 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     get switching() { return switching; },
     /** 앱을 켜 둔 사이 새 판이 나왔다. 다음에 모드를 바꿀 때 새로 연다. */
     outdate() { outdated = true; },
+    /** 지도 단추. 모드를 바꾸는 중이면 다 바꾼 뒤에 마지막으로 누른 지도로 간다. */
+    look(view) {
+      if (!switching) return map.choose(view);
+      if (view === host.dataset.mode && !visits.pending) return;
+      const to = new URLSearchParams(address(false, looking()));
+      to.set('view', view);
+      history.pushState(null, '', location.pathname + '?' + to);
+      return visits.visit(to);
+    },
     /** 다른 동네를 골랐다. 지도가 열리기를 기다리던 전환은 그만둔다. */
     dismiss() { picked++; },
     /** 첫 화면 뒤에서 서울 비행을 연다. */

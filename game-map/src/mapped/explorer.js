@@ -270,7 +270,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   window.addEventListener('pagehide', event => { if (!event.persisted) map.leave(); });
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-mode]');
-    if (button && !modes.switching) map.choose(button.dataset.mode);
+    if (button) modes.look(button.dataset.mode);
   });
   for (const [id, press] of Object.entries({ 'zoom-in': map => map.zoom(1.2), 'zoom-out': map => map.zoom(1 / 1.2), reset: map => map.reset(), 'close-view': map => map.detailView() }))
     element(id).addEventListener('click', () => { if (map.renderer) press(map.renderer); });
