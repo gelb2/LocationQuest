@@ -667,6 +667,7 @@ export const argos = {
     automatic: '> 입력 없음. 자율 경로로 출발.', awaiting: '> 조작 입력 대기… {N}',
     deviation: '> 경로 이탈: {M}m -> 다시 계산',
     obstruction: '> 경로 장애물: 구조물 -> 철거',
+    board: '> 광고판 {W}×{H}m -> [전소]',
     bridge: '> 교량 통과: {NAME}',
     impact: '> 차체 피격: {HITS} 직격 // 외장 손실 0.0% -> 무시. 기동 계속.',
     shells: '{MM}mm 관통탄 {N}회', rockets: '로켓 {N}회', guided: '대전차 미사일 {N}회',

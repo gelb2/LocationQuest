@@ -689,6 +689,7 @@ export const argos = {
     automatic: '> NO INPUT. AUTONOMOUS ROUTE ENGAGED.', awaiting: '> AWAITING OPERATOR INPUT… {N}',
     deviation: '> ROUTE_DEVIATION: {M}m -> RECALCULATING',
     obstruction: '> PATH_OBSTRUCTION: STRUCTURE -> DEMOLISH',
+    board: '> BILLBOARD {W}×{H}m -> [BURNED_OUT]',
     bridge: '> BRIDGE_TRANSIT: {NAME}',
     impact: '> HULL_IMPACT: direct hits: {HITS} // armor loss 0.0% -> IGNORED. Moving on.',
     shells: '{N}x {MM}mm AP round', rockets: '{N} rockets', guided: '{N} anti-tank missiles',

@@ -90,7 +90,8 @@ export function flatFixtures(item, longest, seed, tiled, add, fill = true) {
 
 const furnished = (item, longest, tiled) => !tiled && longest.length >= 8 && item.heightM <= 40 && containsPoint(item, item.point);
 const slopedRoof = item => Boolean(item.settings?.roof?.shape && item.settings.roof.shape !== 'flat');
-const tiledOver = item => Boolean(slopedRoof(item) || gable(item) || tiledRoof(item));
+/** 지붕이 기울었거나 기와를 얹은 건물. */
+export const tiledOver = item => Boolean(slopedRoof(item) || gable(item) || tiledRoof(item));
 
 /** 한 채가 인스턴스로 놓는 옥상 물건(조각 안 좌표). 놓는 것이 없으면 아무것도 주지 않는다. */
 export function rooftopLists(item) {

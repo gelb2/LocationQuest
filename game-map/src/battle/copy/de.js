@@ -689,6 +689,7 @@ export const argos = {
     automatic: '> KEINE EINGABE. AUTONOME ROUTE GESTARTET.', awaiting: '> WARTE AUF EINGABE… {N}',
     deviation: '> ROUTENABWEICHUNG: {M}m -> NEUBERECHNUNG',
     obstruction: '> HINDERNIS AUF DER ROUTE: BAUWERK -> ABRISS',
+    board: '> WERBETAFEL {W}×{H}m -> [AUSGEBRANNT]',
     bridge: '> BRÜCKENQUERUNG: {NAME}',
     impact: '> RUMPFTREFFER: Volltreffer: {HITS} // Panzerungsverlust 0,0% -> IGNORIERT. Weiter.',
     shells: '{N}x {MM}-mm-Panzergranate', rockets: '{N}x Rakete', guided: '{N}x Panzerabwehrrakete',

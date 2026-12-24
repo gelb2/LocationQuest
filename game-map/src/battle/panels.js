@@ -17,6 +17,14 @@ export function keepOnePanel(player, body = document.body) {
       else if (!player.dock.hidden) foldTime();
     });
   }, { capture: true });
+  // 화면을 덮는 판이 새로 열리면 영상 칸을 접는다. 영상은 가려진 채로 틀지 않는다.
+  let covered = false;
+  new MutationObserver(() => {
+    const now = Boolean(document.querySelector('#battle-hud[data-command], #argos-archive:not([hidden]), #battle-navigation[open], #map-sound[open], #battle-debrief[open]'))
+      || body.hasAttribute('data-armory');
+    if (now && !covered && player.video?.()) player.fold();
+    covered = now;
+  }).observe(body, { subtree: true, attributes: true, attributeFilter: ['data-command', 'data-armory', 'open', 'hidden'] });
   // 전투에 들어오거나 명령·멈춤 화면이 열릴 때.
   let commanding = false;
   new MutationObserver(() => {

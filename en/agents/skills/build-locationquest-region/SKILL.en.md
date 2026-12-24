@@ -81,7 +81,7 @@ When rebuilding an existing region, collect the data in a new folder outside the
 
 ### 2-C. Seoul ad locations (ads)
 
-If the Seoul region list or a Seoul map tile changes, run `node game-map/tools/ads/ground-sites.mjs` from the repository root to regenerate the [ground-level billboard locations](../../../SKY-ADS-CANON.en.md#ground-billboard-sites) file. Run `npm test --workspace game-map` and make sure the ad tests pass.
+If a Seoul map tile changes, run `node game-map/tools/ads/ground-sites.mjs` from the repository root to regenerate the [ground-level billboard locations](../../../SKY-ADS-CANON.en.md#ground-billboard-sites) file. Run `npm test --workspace game-map` and make sure the ad tests pass.
 
 ## 3. 2D and 3D checks
 
