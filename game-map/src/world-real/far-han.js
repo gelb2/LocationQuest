@@ -5,7 +5,6 @@ import { fetchChecked, inflate, readJson } from '../mapped/load-scene.js';
 import { R11_EAC_Format, packsLetters } from '../pictures/pack.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { detailLayer } from './detail-range.js';
-import { farRank } from './draw-order.js';
 import { waterAerial, waterRelief, waterSky, waterWaves } from './water-shader.js';
 import { markMoving } from './static-cache.js';
 import { lightWater } from './water.js';
@@ -148,7 +147,6 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
           #include <colorspace_fragment>
         }`,
     });
-    mesh.material.userData.drawRank = farRank;
     mesh.layers.set(detailLayer);
     // The kept picture of the map from above draws the river again each frame, so it moves there too.
     markMoving(mesh);
@@ -156,7 +154,6 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
       const material = source.clone();
       material.name = name;
       material.customProgramCacheKey = () => 'far-bridge';
-      material.userData.drawRank = farRank;
       material.onBeforeCompile = shader => {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = 'varying vec2 hanPoint;\n' + shader.vertexShader.replace('#include <project_vertex>',

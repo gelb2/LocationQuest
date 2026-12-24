@@ -1,5 +1,4 @@
 // 정본: [렌더 객체와 장면의 책임](../../../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임) · [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
-import { opaqueOrder } from './draw-order.js';
 import { readFormats } from '../pictures/pack.js';
 import { graphicsChip, touch } from './picture-size.js';
 import * as THREE from 'three';
@@ -95,7 +94,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     useFirstVertex(renderer.getContext());
     if (touch) shortPasses(renderer);
     shareFrame(renderer);
-    renderer.setOpaqueSort(opaqueOrder);
     readFormats(renderer);
     let modelLoading;
     function prepareBattleModels() {

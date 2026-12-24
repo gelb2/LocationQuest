@@ -13,7 +13,7 @@ export function solidOf(material) {
   const known = twins.get(material);
   if (known || !single(material)) return known;
   const twin = Object.create(material), own = new THREE.Material();
-  Object.defineProperties(twin, { id: { value: own.id }, uuid: { value: own.uuid }, _listeners: { value: undefined, writable: true }, rankedAt: { value: -1, writable: true }, rank: { value: 0, writable: true } });
+  Object.defineProperties(twin, { id: { value: own.id }, uuid: { value: own.uuid }, _listeners: { value: undefined, writable: true } });
   twin.onBeforeCompile = (shader, renderer) => without(name, () => material.onBeforeCompile(shader, renderer));
   twin.customProgramCacheKey = () => material.customProgramCacheKey().replace('|' + name, '');
   material.addEventListener('dispose', () => twin.dispatchEvent({ type: 'dispose' }));

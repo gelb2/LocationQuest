@@ -1,5 +1,4 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
-import { farRank } from './draw-order.js';
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
@@ -247,7 +246,6 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   }
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geometry, material);
-  material.userData.drawRank = farRank;
   Object.assign(mesh, { frustumCulled: false, name: 'Far ground' });
   // The river's mirror leaves out this layer.
   mesh.layers.set(detailLayer);
@@ -428,7 +426,6 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       diffuseColor.rgb *= .62;`);
   };
   uniforms.farRidgeInner = { value: 800 };
-  ridgeMaterial.userData.drawRank = farRank;
   const ridge = new THREE.Mesh(ridgeGeometry, ridgeMaterial);
   Object.assign(ridge, { frustumCulled: false, name: 'Far ridges', visible: false });
   ridge.layers.set(detailLayer);
