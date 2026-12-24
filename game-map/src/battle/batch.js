@@ -228,19 +228,29 @@ export function makeBatches(parent) {
     rubblePool,
     overflows: () => [...sets.values()].filter(s => s.peak > s.limit)
       .map(s => ({ material: s.material.name, size: s.limit, peak: s.peak, still: s.still })),
-    /** 원형의 소유자가 자기 루트를 모두 반납한 뒤 부른다. 원래 도형과 재질은 호출자가 정리한다. */
-    releaseGeometry(geometry) {
-      for (const { parts } of roots.values()) for (const part of parts) if (part.set.geometry === geometry) return false;
-      for (const set of sets.values()) if (set.geometry === geometry && set.ground?.size) return false;
-      known.delete(geometry);
+    /** 원형의 소유자가 자기 루트를 모두 반납한 뒤 부른다. 원래 도형과 재질은 호출자가 정리한다. `drawn` 은 도형이나 재질이다. */
+    releaseGeometry(drawn) {
+      const uses = set => set.geometry === drawn || set.material === drawn;
+      for (const { parts } of roots.values()) for (const part of parts) if (uses(part.set)) return false;
+      for (const set of sets.values()) if (uses(set) && set.ground?.size) return false;
+      known.delete(drawn);
       for (const [key, set] of sets) {
-        if (set.geometry !== geometry) continue;
+        if (!uses(set)) continue;
         sets.delete(key);
+        known.get(set.geometry)?.delete(set.material);
         if (set.lent) giveBack(set, 0);
         set.mesh.removeFromParent();
         set.mesh.dispose();
         if (set.tones) { set.mesh.geometry.dispose(); set.mesh.material.dispose(); }
       }
+      return true;
+    },
+    /** 재질의 소유자가 그 재질로 그리던 것을 모두 거둔 뒤 부른다. 재질은 호출자가 해제한다. */
+    releaseMaterial(material) {
+      if (!made.releaseGeometry(material)) return false;
+      // 쉬는 여분 묶음도 마지막에 빌려 준 재질을 붙든다.
+      const other = sets.values().next().value;
+      if (spares && other) for (const mesh of spares.items) if (mesh.material === grouped.get(material)) mesh.material = groupedOf(other.material);
       return true;
     },
     add: enroll, remove: leave,

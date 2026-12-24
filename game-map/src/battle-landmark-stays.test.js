@@ -384,3 +384,13 @@ test('무너지는 도중에 닫힌 조각은 기록이 붙들지 않고, 다시
     assert.ok(house.tile === again && house.state === 'ruined' && house.rubbleMesh);
   }
 });
+
+test('전투를 다시 만들어도 잔해의 색은 처음 만든 때와 같다', async () => {
+  const { rubbleMat, exposedCoreMat, bldDmgMat } = await import(url(stubs['world/buildings.js']));
+  const colors = () => [rubbleMat, exposedCoreMat, bldDmgMat].map(({ color }) => color.getHex());
+  battle({ items: [plain], replaced: [] });
+  const first = colors();
+  assert.ok(first.every(color => color > 0 && color < 0xffffff));
+  battle({ items: [plain], replaced: [] });
+  assert.deepEqual(colors(), first);
+});
