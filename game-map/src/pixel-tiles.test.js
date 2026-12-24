@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { fileFetch } from './file-fetch.js';
 import { loadMappedScene } from './mapped/load-scene.js';
 import { pixelCamera } from './pixel-real/camera.js';
 import { castShade, layPlan } from './pixel-real/plan.js';
@@ -10,7 +10,7 @@ import { pixelRoutes } from './pixel-real/routes.js';
 import { drawTile } from './pixel-real/tile.js';
 import { land, pixelWorld } from './pixel-real/world.js';
 
-const load = region => loadMappedScene(new URL('../public/data/' + region + '/', import.meta.url).href, { fetcher: async url => new Response(await readFile(new URL(url))) });
+const load = region => loadMappedScene(new URL('../public/data/' + region + '/', import.meta.url).href, { fetcher: fileFetch });
 const data = await load('gyeongan'), world = pixelWorld(data);
 
 test('a 2D tile meets its neighbours without a seam', async () => {

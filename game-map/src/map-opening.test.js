@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
+import { fileFetch } from './file-fetch.js';
 import { areaIndex } from './mapped/area-index.js';
 import { cityFor } from './mapped/city.js';
 import { livePlaces } from './mapped/live-places.js';
@@ -22,7 +23,7 @@ import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject } from './world-
 import { tileGrounds } from './world-real/tile-grounds.js';
 
 const root = new URL('../public/', import.meta.url);
-const options = { fetcher: async url => new Response(await readFile(new URL(url))) };
+const options = { fetcher: fileFetch };
 const cityAt = city => cityFor(new URLSearchParams({ city }));
 const cityBase = city => new URL(city.path || './', root).href;
 const regionBase = (city, id) => cityBase(city) + 'data/' + id + '/';
