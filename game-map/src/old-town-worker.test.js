@@ -68,3 +68,13 @@ test('한옥을 전부 전용 모형으로 그리는 조각에서 빈 결과도 
   const data = { structures: { buildings: [house('hall', 0)] }, street: { fences: [] }, manifest };
   assert.deepEqual(townShells(data, ground, request()), []);
 });
+
+test('한옥 벽은 다른 부재에 늘 가려지는 면만 빼고, 기둥·보·문의 앞면과 모서리 기둥은 그대로 둔다', () => {
+  const item = { ...house('home', 0) }, data = { structures: { buildings: [item] }, street: { fences: [] }, manifest }, made = new Group();
+  assembleOldTown(made, data, () => 4, { hallRoof: new MeshStandardMaterial(), fortress: new MeshStandardMaterial() }, new Set(), () => false);
+  const { position } = made.children.find(({ name }) => name === 'Timber halls').geometry.attributes;
+  // 10 x 6m 집: 칸은 긴 벽에 셋, 짧은 벽에 둘이다.
+  const bays = 3 + 2 + 3 + 2, corners = 8, middle = bays - 4;
+  const triangles = 4 * 2 + corners * 10 + middle * 8 + 4 * 6 + bays * 8 + 4 * 6;
+  assert.equal(position.count / 3, triangles);
+});

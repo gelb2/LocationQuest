@@ -50,14 +50,15 @@ function tiles(batch, frame, long, wide, y, simple = false) {
   relief(batch, top, -.2, top.length + .2, y + rise - .18, y + rise + .34, -.2, .2);
 }
 
-/** Posts with plastered walls and doors between them. */
+/** Posts with plastered walls and doors between them. Left out is only what stays covered when the walls break apart too:
+ * the beam lies over the tops of the posts between the corners, the corner posts hold its ends, and the plaster stands behind the doors. */
 function storey(paint, frame, long, wide, y, height) {
   for (const wall of sides(frame, long, wide)) {
     const bays = Math.max(1, Math.round(wall.length / 2.9)), bay = wall.length / bays;
     face(paint.in(plaster), wall, 0, wall.length, y, y + height, -.12);
-    for (let index = 0; index <= bays; index++) relief(paint.in(timber), wall, index * bay - .15, index * bay + .15, y, y + height, -.2, .08);
-    relief(paint.in(timber), wall, 0, wall.length, y + height - .34, y + height, -.2, .06);
-    for (let index = 0; index < bays; index++) relief(paint.in(door), wall, index * bay + .5, (index + 1) * bay - .5, y + .35, y + height - .6, -.1, .03);
+    for (let index = 0; index <= bays; index++) relief(paint.in(timber), wall, index * bay - .15, index * bay + .15, y, y + height, -.2, .08, index === 0 || index === bays);
+    relief(paint.in(timber), wall, 0, wall.length, y + height - .34, y + height, -.2, .06, true, false);
+    for (let index = 0; index < bays; index++) relief(paint.in(door), wall, index * bay + .5, (index + 1) * bay - .5, y + .35, y + height - .6, -.1, .03, true, true, false);
   }
 }
 
@@ -84,7 +85,8 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
       continue;
     }
     let floor = item.baseY + .45;
-    for (const wall of sides(frame, long + .55, wide + .55)) relief(paint.in(stone), wall, 0, wall.length, low - .5, floor, -.7, 0);
+    // The four sides of the base close its corners by themselves.
+    for (const wall of sides(frame, long + .55, wide + .55)) relief(paint.in(stone), wall, 0, wall.length, low - .5, floor, -.7, 0, true, false);
     const two = wide / long > .8 && long * wide > 60, height = two ? 2.9 : 2.7;
     storey(paint, frame, long, wide, floor, height);
     cover(frame, long + eave, wide + eave, floor + height - .1);
