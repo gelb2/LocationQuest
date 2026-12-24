@@ -1,5 +1,6 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
 import * as THREE from '../compat/three.js';
+import { field } from '../field/hook.js';
 
 // 같은 사본은 재투입 때까지 장면의 같은 부모 밑에 둔다.
 // 화면 바깥 비행의 위치는 게임에서 갱신하고 숨은 사본의 자식 행렬만 건너뛴다.
@@ -14,6 +15,20 @@ function register(parent, obj) {
     obj.removeFromParent();
     obj.updateMatrixWorld = update;
   };
+}
+/**
+ * 사본이 새 적으로 나올 때 앞 생애에 적은 것을 지운다. 적 객체는 사본마다 하나를 다시 쓴다.
+ * 옛 길이 남으면 처음부터 그 길로 가다 건물에 걸리고, 표시가 남으면 막힘을 사본마다 한 번만 센다. 길 객체는 새로 만들지 않고 비운다.
+ */
+export function renewState(e, x, z) {
+  e.stuck = e.lost = e.buried = e.inWall = e.close = e.dived = false;
+  e.fall = 0; e.fellAt = -9;
+  e.foe = e.foeAt = e.foeSeen = e.foeSeenAt = e.seen = e.seenAt = undefined;
+  e.roofAt = e.orbitTight = e.orbitGoal = e.pace = undefined;
+  const { nav } = e;
+  if (!nav) return;
+  nav.path = null; nav.none = false; nav.i = nav.wait = nav.pass = 0; nav.at = -99;
+  nav.from[0] = x; nav.from[1] = z; nav.mark = field.clock;
 }
 export function stationUnit(made, enemyGroup) {
   made.state = { waveLevel: undefined };
