@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { MeshBasicMaterial } from './three.js';
 import { castLayer, unitLayer } from './host.js';
-import { fuse, fusedMaterial, thinCast, twin } from './merge.js';
+import { fuse, fusedMaterial, twin } from './merge.js';
 import { dropVertices } from '../webgl-resources.js';
 import { unitLevel } from '../world-real/lod.js';
 import { pbr, trackBandMatL, treadMat } from '../../../game-mode/src/tank/materials.js';
@@ -134,7 +134,6 @@ export function escortDraw({ tanks, pods, lifetime }) {
     if (other) throw new Error('호위전차의 재질 하나가 합쳐지지 않았습니다: ' + other.material.type);
     root.traverse(object => { if (object.userData.shadowOnly) cast.push(object); });
     const list = meshes => meshes.map(mesh => ({ geometry: mesh.geometry, bone: boneOf(mesh) }));
-    for (const mesh of cast) thinCast(mesh.geometry);
     return [join(list(made), 'fused'), join(list(cast), 'cast')];
   }
   const slots = tanks.map((_, i) => i * bones), podSlots = pods.map((_, i) => podRow + i * 2);
