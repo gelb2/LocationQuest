@@ -3,6 +3,8 @@ export function mountModeFade() {
   const veil = document.createElement('div');
   veil.id = 'mode-fade';
   veil.setAttribute('aria-hidden', 'true');
+  // 바꾸는 동안에만 화면을 덮는다.
+  veil.hidden = true;
   document.body.append(veil);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const ease = 'cubic-bezier(.4,0,.2,1)';
@@ -12,7 +14,11 @@ export function mountModeFade() {
     const steps = commit();
     while (steps?.next && !steps.next().done) await round();
   }
-  return async function change(snapshot, night, sound, commit, landing = false) {
+  return async (...given) => {
+    veil.hidden = false;
+    try { return await change(...given); } finally { veil.hidden = true; }
+  };
+  async function change(snapshot, night, sound, commit, landing = false) {
     if (reduced.matches) {
       const image = snapshot();
       const previous = image instanceof HTMLImageElement ? image.cloneNode() : document.createElement('canvas');
@@ -54,5 +60,5 @@ export function mountModeFade() {
       up.cancel();
       down?.cancel();
     }
-  };
+  }
 }

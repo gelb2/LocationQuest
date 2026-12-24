@@ -83,8 +83,8 @@ export async function play(page, log) {
     await click(dock.locator('.music-title'));
     await click(dock.locator('.music-list button').filter({ hasText: 'Machinery Force' }));
     const mode = dock.locator('[data-do=mode]');
-    for (let i = 0; i < 3 && await mode.getAttribute('title') !== '한 곡 반복'; i++) await click(mode);
-    log('track-chosen', { repeating: await mode.getAttribute('title') === '한 곡 반복' });
+    for (let i = 0; i < 3 && await mode.getAttribute('aria-label') !== '이어 듣기: 한 곡 반복'; i++) await click(mode);
+    log('track-chosen', { repeating: await mode.getAttribute('aria-label') === '이어 듣기: 한 곡 반복' });
   } finally {
     // Tab opens the game's command panel, so only release the player's focus.
     await page.evaluate(() => { if (document.activeElement?.closest('.music-player')) document.activeElement.blur(); });

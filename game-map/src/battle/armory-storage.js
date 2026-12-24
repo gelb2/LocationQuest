@@ -59,6 +59,8 @@ export function createArmoryStorage({ idb = factory, local = browserStore() } = 
   return {
     /** 사본만 바로 적는다. */
     mirror,
+    /** 지금 적혀 있는 사본. 다른 탭이 적었으면 그 기록이다. */
+    mirrored,
     async load() {
       let stored = null;
       if (!broken) {
@@ -69,10 +71,8 @@ export function createArmoryStorage({ idb = factory, local = browserStore() } = 
       }
       return newer(stored, mirrored());
     },
-    /** 적었으면 true. IndexedDB 를 쓸 수 있는데 실패하면 false 라 다음 시점에 다시 적는다. */
-    async save(value) {
-      // 사본은 먼저 적는다. 화면을 닫는 순간의 트랜잭션은 끝나지 않을 수 있다.
-      const copied = mirror(value);
+    /** IndexedDB 에 적는다. 적었으면 true. 쓸 수 있는데 실패하면 false 라 다음 시점에 다시 적는다. `copied` 는 사본을 먼저 적었는지다. */
+    async save(value, copied) {
       if (broken) return copied || !local;
       try {
         const db = await open();

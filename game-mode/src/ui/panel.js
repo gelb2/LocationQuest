@@ -92,9 +92,11 @@ function refreshRoeButtons() {
 const targetKeys = Object.keys(weaponTargetModes);
 const targetStorage = 'lq.weaponTargetModes';
 export { weaponTargetModes };
+/** 지금 쏘는 무기: 주포, 미사일 포드, 장착한 부포. */
+export const countedWeapons = () => targetKeys.filter(key => key === 'main' || key === 'pod' || weaponModules.some(({ userData }) => userData.id === key && userData.slot));
 export const targetMode = () => {
   const mode = weaponTargetModes.main;
-  return targetKeys.every(key => weaponTargetModes[key] === mode) ? mode : 'mixed';
+  return countedWeapons().every(key => weaponTargetModes[key] === mode) ? mode : 'mixed';
 };
 
 function setTarget(key, mode) {
@@ -114,16 +116,17 @@ export function applyTargetModes(modes) {
 }
 export function setTargetMode(mode) {
   for (const key of targetKeys) setTarget(key, mode);
-  saveTargetModes();
+  saveTargetModes(targetKeys);
 }
 export function cycleTargetMode(key, step = 1) {
   const current = ROE_CYCLE.indexOf(weaponTargetModes[key]);
   setTarget(key, ROE_CYCLE[(current + step + ROE_CYCLE.length) % ROE_CYCLE.length]);
-  saveTargetModes();
+  saveTargetModes([key]);
 }
-function saveTargetModes() {
-  late.roeChanged?.(weaponTargetModes);
-  try { localStorage.setItem(targetStorage, JSON.stringify(weaponTargetModes)); } catch { /* 이번 전투에서만 고른다 */ }
+/** 지도 전투는 바꾼 무기만 무장고에 넘긴다. 무장고가 없는 시험실만 제 자리에 적는다. */
+function saveTargetModes(keys) {
+  if (late.roeChanged) late.roeChanged(Object.fromEntries(keys.map(key => [key, weaponTargetModes[key]])));
+  else try { localStorage.setItem(targetStorage, JSON.stringify(weaponTargetModes)); } catch { /* 이번 전투에서만 고른다 */ }
   refreshRoeButtons();
 }
 try {

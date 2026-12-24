@@ -31,6 +31,7 @@ export const itemId: RegExp
 export function fullItem(fallback: Fallback | undefined, content?: Content): CopyItem
 export function applyRow(current: CopyItem, row: UploadRow, fallback: Fallback | undefined): { item: CopyItem; errors: string[] }
 export function storedContent(item: CopyItem, fallback: Fallback | undefined): Content
+export function switchedVersions(latest: { status: Status; content: Content } | undefined, approved: Content | undefined, enabled: boolean, fallback: Fallback | undefined): { status: Status; content: Content }[]
 export function publishedEntry(id: string, content: Content, fallback: Fallback | undefined): Record<string, unknown> | null
 export function uploadRow(id: string, item: CopyItem, status: Status): UploadRow
 export const csvColumns: string[]

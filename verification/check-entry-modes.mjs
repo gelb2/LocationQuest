@@ -108,8 +108,8 @@ async function timing(page, on, source = '#mode-switch', shots = false) {
     return address.get('city') === 'seoul' || Boolean(document.querySelector('#boot:not([hidden])'));
   });
   await page.locator(source).click(wait);
-  // 전투를 나갈 때는 중단 결산 판에서 닫기를 골라야 나간다.
-  if (!on) await page.locator('#battle-debrief[data-modal] [data-say="닫기"]').click(wait);
+  // 작전 경로가 있는 서울 전투는 중단 결산 판에서 닫기를 골라야 나간다. 광주시 전투는 판 없이 나간다.
+  if (!on && new URL(page.url()).searchParams.get('city') === 'seoul') await page.locator('#battle-debrief[data-modal] [data-say="닫기"]').click(wait);
   if (operation) await page.locator('.argos-operation [data-go]').click(wait);
   if (shots) {
     await page.waitForFunction(() => window.fadePart?.effect.getTiming().duration === 350, null, wait);
@@ -197,7 +197,7 @@ try {
       await page.mouse.move(110, 110);
       await bounds(page, '.place-name, #mode-switch, .tools button, #timeline:not([hidden]), .music-key');
       await name.click();
-      await bounds(page, '.place-name, #mode-switch, .place-close, .trail-panel .cities a, .trail-panel .region-views button, .trail-panel select');
+      await bounds(page, '.place-name, #mode-switch, .place-close, .trail-panel .cities a, .trail-panel .region-views button, .trail-panel .pick-now');
       report.sizes.push([width, height]);
       if (width === 1440 || width === 390) await capture(page, `장소목록-${width}`);
       await page.locator('.place-close').click();
