@@ -104,8 +104,11 @@ function merge(pack, lang) {
     const touched = mode === 'one' || mode === 'any' ? changes.has(baseId(slot)) : sent.some(entry => entry.slot === key && !addedTalk.test(entry.id));
     if (!touched && !extra.length) continue;
     const parent = at(path.slice(0, -1)), name = path.at(-1);
-    if (mode === 'one') parent[name] = kept(slot, baseId(slot), parent[name]) ?? blank(shape);
-    else if (mode === 'any') {
+    if (mode === 'one') {
+      const value = kept(slot, baseId(slot), parent[name]);
+      // 이름은 영어·독일어 자료에 없는 것이 있다. 그 언어에 적지 않았으면 없는 채로 두어 게임이 자료의 이름을 쓴다.
+      if (value !== undefined || shape !== 'name') parent[name] = value ?? blank(shape);
+    } else if (mode === 'any') {
       const list = [kept(slot, baseId(slot), parent[name]), ...extra.map(entry => said(slot, entry))].filter(value => value !== undefined);
       if (list.length > 1) Object.defineProperty(parent, name, { get: chooser(list), enumerable: true, configurable: true });
       else parent[name] = list[0] ?? blank(shape);

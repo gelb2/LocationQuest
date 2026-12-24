@@ -220,6 +220,10 @@ test('이름과 조각은 고치기만 하고 끄거나 지운 자료는 지나�
   assert.match(errorsOf('talk.who_user', { enabled: false })[0], /고치기만/);
   await send([edited('talk.who_user', { blocks: [four('이용자')] }), { id: 'talk.who_sys', slot: 'who_sys', off: true }]);
   assert.deepEqual(argosCopy().who, { user: '이용자', sys: ko.who.sys });
+  await send([edited('talk.country_KOR', { blocks: [line('대한민국')] })]);
+  assert.equal(argosCopy().countries.KOR, '대한민국');
+  await speak('en');
+  assert.equal(argosCopy().countries.KOR, undefined);
 });
 
 test('모르는 자리, 줄, 칸과 모양이 틀린 자료는 지나치고, 받지 못하면 저장소 문구다', async () => {

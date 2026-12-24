@@ -397,6 +397,7 @@ dialog.admin-drawer::backdrop { background: color-mix(in srgb, var(--admin-ink) 
 .argos-pair a { display: inline-block; margin-right: 12px; padding-block: 11px; color: inherit; font-weight: 700; }
 .argos-lines { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 0; padding: 0; }
 .argos-lines > li { padding: 10px; border: 1px solid var(--admin-soft-line); border-radius: 8px; background: #fff; }
+.argos-lines textarea { field-sizing: content; }
 .argos-line-head { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 8px; }
 .argos-line-head > strong { flex: 1; min-width: 90px; align-self: center; }
 .argos-line-head > .argos-picker { width: 150px; }
