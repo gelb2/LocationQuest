@@ -13,7 +13,7 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { earnScrap, scrapFor } from './scrap.js';
 
 const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
-const fresh = () => ({ waves: 0, spawned: { heavy: 0, light: 0, air: 0, jet: 0 }, shots: {}, hits: {}, buildings: 0, decks: 0, kills: { heavy: 0, light: 0, air: 0, jet: 0 }, falls: {}, street: {}, scrapEarned: 0, noSpawn: 0, retired: 0, peakAlive: 0, longestIdle: 0, byCountry: { spawned: {}, kills: {} }, lost: 0, stuck: 0, tankStuck: 0, buried: 0, inWall: 0, driven: 0, tiles: 0, errors: [], notes: [], breachUsed: breachTally(), breachKills: breachTally(), escort: { sent: 0, lost: 0, recalled: 0, aimed: 0, bombs: 0 } });
+const fresh = () => ({ waves: 0, spawned: { heavy: 0, light: 0, air: 0, jet: 0 }, shots: {}, hits: {}, buildings: 0, decks: 0, kills: { heavy: 0, light: 0, air: 0, jet: 0 }, falls: {}, street: {}, scrapEarned: 0, noSpawn: 0, retired: 0, peakAlive: 0, longestIdle: 0, byCountry: { spawned: {}, kills: {} }, lost: 0, stuck: 0, tankStuck: 0, buried: 0, inWall: 0, driven: 0, tiles: 0, errors: [], notes: [], breachUsed: breachTally(), breachKills: breachTally(), escort: { sent: 0, lost: 0, aimed: 0, bombs: 0 } });
 
 export function wireTally(world) {
   const s = field.stats = fresh(), add = (table, key) => { table[key] = (table[key] ?? 0) + 1; };

@@ -234,13 +234,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   signal?.throwIfAborted();
   // 내려보내고 그리는 일은 escort 가, 내려온 뒤 싸우는 일은 squad 가 맡는다.
   const escort = apart ? undefined : openEscort({ field, tank: tankRoot.position, lifetime });
-  const squad = escort && createEscort({ shapes: escort.tanks, launch: escort.deploy, idle: escort.idle, tank: tankRoot, enemies, policy: late.steeringPolicy, camera });
+  const squad = escort && createEscort({ shapes: escort.tanks, launch: escort.deploy, idle: escort.idle, tank: tankRoot, enemies, policy: late.steeringPolicy });
   if (escort) {
     scene.draw(escort.draw.group);
     escort.onReady = squad.onReady;
     field.squad = squad;
     lifetime.defer(() => { field.squad = undefined; });
-    breach.install('escortDeploy', { run: squad.deployEscort, left: squad.remaining, again: true });
+    breach.install('escortDeploy', { run: squad.deployEscort, again: true });
   }
   // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
   const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement });
