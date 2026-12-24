@@ -39,7 +39,7 @@ export function spawnSpots(nets, ways) {
       if (deckY === undefined) return 'candidate';
       spot.y = deckY;
     }
-    if (field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
+    if (field.cellOf(x, z).some(b => !b.isDeck && !b.over && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
     if (!outside(x, spot.y + 2, z, 5, true)) return 'outside';
   }
   function reserved(pack, slot, x, z, gap, sameKind) {

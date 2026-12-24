@@ -10,7 +10,7 @@ import { bridge, ground, levelAt, viaduct } from './level.js';
 function passable(x, z, y, deck) {
   if (!field.ready2(x, z)) return true;
   if (!field.deckAt(x, z, y + .5) && (deck || field.water(x, z) === 1)) return false;
-  return !field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, x, z) === 0);
+  return !field.cellOf(x, z).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, x, z) === 0);
 }
 
 export function roadWays(nets) {

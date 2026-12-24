@@ -125,7 +125,7 @@ const stands = {
   farLandmarks: () => ({ group: new THREE.Group(), dispose: () => say('먼 명소 놓기'), light() {}, update() {} }),
   insideGroup: () => true, towerWindow: () => true, towerSite: [1e7, 1e7],
   loadViaducts() {}, loadTunnelPaving() {}, loadTunnelRecords() {}, loadBridges() {}, loadRoadPaving() {}, lanePavingOf() {}, markRidges() {}, publishedBuildingTiles() {},
-  hooks: { fallen: new Map(), overRoad: () => [], landmark() {}, opened: tile => say('전투에 알림', tile.id), closed: tile => say('전투에서 뺌', tile.id), planted() {}, joined: (tile, group) => say('붙이기', tile.id, ...group.children.map(({ name }) => name).filter(Boolean)), keep() {}, ahead: () => battle.route, keepTile: tile => battle.held.has(tile.id) },
+  hooks: { fallen: new Map(), landmark() {}, opened: tile => say('전투에 알림', tile.id), closed: tile => say('전투에서 뺌', tile.id), planted() {}, joined: (tile, group) => say('붙이기', tile.id, ...group.children.map(({ name }) => name).filter(Boolean)), keep() {}, ahead: () => battle.route, keepTile: tile => battle.held.has(tile.id) },
 };
 export const battle = { route: [], held: new Set() };
 

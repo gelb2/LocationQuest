@@ -43,7 +43,7 @@ const { wireNavigation } = await at('game-map/src/battle/navigation.js');
 const { navigationPilot } = await at('game-map/src/battle/navigation-pilot.js');
 const { steeringPolicy } = await at('game-mode/src/tank/steering.js');
 hook.deregister();
-const { overRoad } = await at('game-map/src/battle/over-road.js');
+const { overRoad } = await at('game-map/src/mapped/over-road.js');
 const { sceneOf, index } = await at('game-map/tools/battle-starts.mjs');
 const { tileFrame, epsg5186 } = await at('game-map/src/mapped/tile-index.js');
 const { boxOf } = await at('game-map/src/mapped/area-index.js');

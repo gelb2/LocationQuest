@@ -24,7 +24,7 @@ export function lanePath(points, side) {
     const n = Math.max(1, Math.round(length / 2)), rx = -dz / length * side, rz = dx / length * side;
     for (let k = i === 1 ? 0 : 1; k <= n; k++) {
       let px = ax + dx * k / n + rx, pz = az + dz * k / n + rz;
-      if (field.near(px, pz, 2).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
+      if (field.near(px, pz, 2).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
       out.push([px, pz]);
     }
   }
@@ -50,7 +50,7 @@ function pace(e, p, own) {
 }
 
 function walled(x, z) {
-  for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) === 0) return true;
+  for (const b of field.cellOf(x, z)) if (!b.isDeck && !b.over && b.state === 'intact' && field.gap(b, x, z) === 0) return true;
   return false;
 }
 /** 비켜 갈 틈이 없어 지나치는 중인 앞차. 그 밖의 적과는 겹치지 않는다. */
