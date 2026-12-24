@@ -116,6 +116,7 @@ export function createGunnery({ enemies, units }) {
   function fireCannon(unit) {
     const { shape } = unit, { barrelGrp } = shape;
     shape.recoil = shape.flashLife = 1; shape.hatchTimer = .75;
+    field.rockUnit?.(unit);
     barrelGrp.updateWorldMatrix(true, false);
     muzzle.set(0, 0, cannon.muzzle).applyMatrix4(barrelGrp.matrixWorld);
     front.set(0, 0, 1).transformDirection(barrelGrp.matrixWorld);

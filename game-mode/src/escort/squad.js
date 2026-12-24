@@ -6,6 +6,7 @@ import { spawnImpactExplosion } from '../effects/spawn.js';
 import { spawnWreckDebris } from '../enemies/combat.js';
 import { knockOut, releaseWrecks } from '../enemies/wrecks.js';
 import { field } from '../field/hook.js';
+import { rockPitch, rockRoll, rollPull, settleRock } from '../tank/rock.js';
 import { cannon, createGunnery, makeGuns } from './fire.js';
 import { body, createMarch } from './move.js';
 
@@ -26,7 +27,7 @@ export const escortRules = Object.freeze({
 const spot = new THREE.Vector3();
 
 /**
- * 호위전차 부대. `shapes` 는 차례대로 네 대의 모양이다: `root, turretYaw, gunPitch, barrelGrp, auxMgHead, mgBarrelGrp, slotMod` 와
+ * 호위전차 부대. `shapes` 는 차례대로 네 대의 모양이다: `root, chassis, turretYaw, gunPitch, barrelGrp, auxMgHead, mgBarrelGrp, slotMod` 와
  * 있으면 쓰는 `roll(왼쪽, 오른쪽)`. `launch(차례 목록)` 은 강하를 시작하고, 못 하면 false 를 돌려준다. 출격이 끝나면 `onReady` 를 부른다.
  * 부서지면 `soot` 을 1 로 적고 다시 부를 때 0 으로 되돌린다. `idle(shape, dt)` 는 조준과 무관한 움직임(레이더, 반동, 해치)이다.
  */
@@ -35,7 +36,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     escort: true, index, post: escortSeats[index], shape, root: shape.root, slot: shape.slotMod,
     turretGrp: shape.turretYaw, turretX: shape.turretYaw.position.x, turretY: shape.turretYaw.position.y, turretZ: shape.turretYaw.position.z,
     kind: 'heavy', state: 'idle', live: false, alive: false, hp: 0, maxHp: escortRules.hp,
-    aimY: escortRules.aimY, radius: body.round, hits: cannon, hullRock: 0, fall: 0, fellAt: -9,
+    aimY: escortRules.aimY, radius: body.round, hits: cannon, hullRock: 0, rollAng: 0, rollVel: 0, fall: 0, fellAt: -9,
     guns: makeGuns(escortSeats[index].weapon, index), pickAt: 0, mgLift: 0,
     way: 'wait', goalX: 0, goalZ: 0, step: 0, road: null, roadAt: 0, roadX: 0, roadZ: 0, thinkAt: 0, forceUntil: 0, chasing: false,
     shapeOf: null, reformAt: 0, reach: 16, aside: 0, gait: 1, swung: 0,
@@ -44,6 +45,15 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
   const march = createMarch({ field, tank, enemies, units, policy }), gunnery = createGunnery({ enemies, units });
   const missing = [];
 
+  /** 쏘거나 떨어진 차체를 우리 전차와 같은 식으로 흔든다. */
+  function sway(unit, dt) {
+    const { chassis, turretYaw } = unit.shape, yaw = turretYaw.rotation.y;
+    unit.rollVel += rollPull(0, unit.rollAng, unit.rollVel) * dt;
+    unit.rollAng += unit.rollVel * dt;
+    unit.hullRock = settleRock(unit.hullRock, dt);
+    chassis.rotation.x = rockPitch(unit.hullRock, yaw);
+    chassis.rotation.z = rockRoll(unit.hullRock, yaw) + unit.rollAng;
+  }
   /** 부서진 차체를 잔해 목록에서 뺀다. */
   function clean(unit) {
     const { root, turretGrp } = unit;
@@ -86,7 +96,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     unit.state = 'fight';
     unit.hp = unit.maxHp;
     unit.way = 'wait'; unit.road = null; unit.chasing = false;
-    unit.fall = unit.hullRock = unit.speed = unit.vx = unit.vz = unit.mgLift = unit.lostFor = 0;
+    unit.fall = unit.hullRock = unit.rollAng = unit.rollVel = unit.speed = unit.vx = unit.vz = unit.mgLift = unit.lostFor = 0;
     unit.roadAt = unit.forceUntil = unit.step = unit.reformAt = unit.aside = 0;
     unit.shapeOf = null; unit.reach = 16; unit.gait = 1;
     unit.thinkAt = clock + index * .125; unit.pickAt = clock + index * .11;
@@ -132,8 +142,9 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
         const unit = units[i];
         if (unit.state === 'wreck' && !unit.turretGrp.visible) unit.turretGrp.scale.setScalar(0); // 날아간 포탑은 차체보다 먼저 사라진다
         if (unit.state === 'wreck' && unit.shape.flashLife > 0) idle?.(unit.shape, dt); // 쏘던 순간 부서지면 남은 화염을 마저 끈다
+        if (unit.live) march.step(unit, dt);
+        if (unit.live || unit.state === 'wreck') sway(unit, dt);
         if (!unit.live) continue;
-        march.step(unit, dt);
         idle?.(unit.shape, dt);
         gunnery.step(unit, dt);
       }

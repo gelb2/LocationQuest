@@ -12,6 +12,13 @@ export const guns = [
 const quake = { side: .3, up: .62, hz: 5.2, lasts: .5 };
 export const most = { shake: .6, rock: .11 };
 
+/** 포신이 하나인 호위전차는 가운데 포의 값으로 흔들린다. 화면은 흔들지 않는다. */
+export function rockUnit(unit) {
+  const [, gun] = guns;
+  unit.hullRock = Math.min(most.rock, unit.hullRock + gun.rock);
+  unit.rollVel += gun.roll;
+}
+
 export function wireRecoil() {
   const kicks = [...guns, quake].map(gun => ({ gun, age: Infinity })), out = { side: 0, up: 0 };
   field.fireShake = i => {
@@ -21,6 +28,7 @@ export function wireRecoil() {
     late.steeringPolicy.rollVel += gun.roll;
     kicks[i].age = 0;
   };
+  field.rockUnit = rockUnit;
   field.quake = () => { kicks[guns.length].age = 0; };
   /** 이번 걸음에 화면이 밀리는 양. 먼저 세게 밀렸다가 떨며 돌아온다. */
   field.kick = dt => {

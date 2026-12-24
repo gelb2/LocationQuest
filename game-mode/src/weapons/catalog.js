@@ -22,8 +22,8 @@ export const LOB = {
 /** 화염 줄기 하나와 바닥에 남는 불(0.25초마다)의 피해. */
 export const FLAME = { light: 3.2, heavy: 1.8, air: 2.0, building: 4.5, ground: { light: 2.4, other: 1.1, reachM: 2.2 } };
 
-/** 주포 일제사격: 세 문이 `gapS` 간격으로 쏘고 반동이 1초에 `recoilPerSecond` 만큼 돌아와야 다시 쏜다. */
-export const MAIN_SALVO = { shots: 3, gapS: .22, recoilPerSecond: 2.1 };
+/** 주포 일제사격: 세 문이 `gapS` 간격으로 쏘고 반동이 1초에 `recoilPerSecond` 만큼 돌아와야 다시 쏜다. 포신은 `recoilM` 만큼 물러난다. */
+export const MAIN_SALVO = { shots: 3, gapS: .22, recoilPerSecond: 2.1, recoilM: 1.45 };
 /** 미사일 포드: 네 발을 채우고 1초에 `rechargePerSecond` 발씩 다시 찬다. */
 export const POD = { gauge: 4, rechargePerSecond: .36, jetRangeM: 225 };
 /** 카쉬탄의 유도탄: 지상·헬기와 전투기에 쏘는 간격(초). */
