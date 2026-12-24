@@ -255,6 +255,9 @@ export function makeFacadeProps() {
   return makePropBatch(propKinds, shapes, casting, 'Wall props');
 }
 
+/** 전차나 카메라가 이만큼(m) 움직이면 묶음을 다시 채운다. */
+const moved = 5;
+
 /** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 인 묶음은 색 번호 칸에 `색 + 64 × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
 export function makePropBatch(ranges, models, casters, name, { capacity: seats = {}, covered = false, roughness = .74 } = {}) {
   const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness });
@@ -284,12 +287,25 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
   };
   for (const kind of Object.keys(ranges)) made(kind, seats[kind] ?? 256);
   const anchor = new THREE.Vector3(Infinity, 0, 0), facing = new THREE.Vector3(), heading = new THREE.Vector3();
+  const lens = new THREE.Vector3(), sight = new THREE.Frustum(), widened = new THREE.Matrix4(), ball = new THREE.Sphere();
+  const sizes = Object.fromEntries(kinds.map(([kind]) => { geometries[kind].computeBoundingSphere(); const { center, radius } = geometries[kind].boundingSphere; return [kind, center.length() + radius]; }));
   let changed = true, wasBattle = false;
 
+  /** 카메라의 시야를 `margin` 라디안씩 넓힌다. 다시 채우기 전까지 카메라가 도는 만큼을 덮는다. */
+  function widen(camera, margin) {
+    const { elements } = widened.copy(camera.projectionMatrix), half = Math.atan(1 / elements[0]), rise = Math.atan(1 / elements[5]);
+    elements[0] = 1 / Math.tan(Math.min(1.45, half + margin));
+    elements[5] = 1 / Math.tan(Math.min(1.45, rise + margin));
+    sight.setFromProjectionMatrix(widened.multiply(camera.matrixWorldInverse));
+  }
+
+  /** `reach` 는 전투에서는 전차, 그 밖에는 카메라에서 잰다. 건물과 함께 걷히는 묶음(`covered`)은 카메라의 시야에 드는 것을 모두 담는다.
+   * 나머지는 전차 뒤쪽을 뺀다. 전차를 가려 옅어진 건물에 달린 것이 허공에 남기 때문이다. */
   function fill(camera, centre, battle) {
-    const { x: ex, z: ez } = centre;
+    const { x: ex, z: ez } = centre, framed = covered && camera.isPerspectiveCamera, margin = battle ? .58 : .45;
+    if (framed) widen(camera, margin);
     // What lies well behind the lens is left out; the margin covers a turn until the next fill.
-    const halfWidth = camera.isPerspectiveCamera ? Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + (battle ? .58 : .45) : Math.PI;
+    const halfWidth = camera.isPerspectiveCamera ? Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + margin : Math.PI;
     const flat = camera.isPerspectiveCamera ? Math.hypot(heading.x, heading.z) : 0, cone = Math.cos(Math.min(Math.PI, halfWidth));
     const [fx, fz] = flat > .35 ? [heading.x / flat, heading.z / flat] : [0, 0];
     for (const [kind, reach] of kinds) {
@@ -299,8 +315,13 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
         const list = lists[kind];
         for (let at = 0; at < list.length; at += stride) {
           const dx = list[at] - ex, dz = list[at + 2] - ez, away = Math.hypot(dx, dz);
-          if (list[at + 6] < 0) continue;
-          if (away > reach || (away > 12 && (dx * fx + dz * fz) / away < cone && flat > .35)) continue;
+          if (list[at + 6] < 0 || away > reach) continue;
+          if (!framed) { if (away > 12 && (dx * fx + dz * fz) / away < cone && flat > .35) continue; }
+          else {
+            ball.center.set(list[at], list[at + 1], list[at + 2]);
+            ball.radius = sizes[kind] * Math.max(1, list[at + 4], list[at + 5]) + moved;
+            if (!sight.intersectsSphere(ball)) continue;
+          }
           if (count >= mesh.instanceMatrix.count) mesh = grow(kind, mesh, count);
           write(mesh, count++, list, at);
         }
@@ -413,9 +434,10 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
     update(camera, centre = camera.isPerspectiveCamera ? camera.position : null, battle = false) {
       if (!centre || !Number.isFinite(centre.x)) { group.visible = false; anchor.set(Infinity, 0, 0); return; }
       camera.getWorldDirection(facing);
-      if (battle === wasBattle && !changed && centre.distanceTo(anchor) < 5 && facing.angleTo(heading) < .14) return;
+      if (battle === wasBattle && !changed && centre.distanceTo(anchor) < moved && (!covered || camera.position.distanceTo(lens) < moved) && facing.angleTo(heading) < .14) return;
       changed = false;
       anchor.copy(centre);
+      lens.copy(camera.position);
       heading.copy(facing);
       wasBattle = battle;
       fill(camera, centre, battle);
