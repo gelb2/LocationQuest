@@ -8,6 +8,8 @@
 
 [What the Seoul map completion report measured](research/SEOUL-AI-REPORTS-20261222.md) · Korean report with original research links and [data for 32 areas](research/SEOUL-AI-REPORTS-20261222.csv)
 
+CRUD, MSA, clean architecture, hexagonal architecture: we live in an age when one click supposedly gets you all of it, web, iOS, Android, and server included. I heard somewhere that being a developer these days is no different from getting your face tattooed in America, or an irezumi across your back in Japan. So I figured I might as well go for 3D, supposedly the most brutal thing you can do on the web. I wanted to see it through to the bitter end: how much of what do you have to rework before it runs, right up to the limit where a mobile browser's memory blows out? Mixed into this project are the greed to put an entire city in a browser, the stubbornness to finish a game I designed myself from start to finish, and one last desperate struggle to push all the way through what they say is the hardest territory on the web.
+
 ## I leave the verdict to Reddit
 
 I honestly don't know how good my project is. We live in a time when people say you can crank out GTA6 and all of New York City in 10 minutes, as a web game or diorama page that holds 60 fps. So I won't judge it myself. I made this repository public and posted it on Reddit. Take a look at [the Reddit thread](<https://www.reddit.com/r/threejs/s/b5tFcuCAKw>) and judge for yourself.
@@ -136,7 +138,7 @@ Destroying and damaging enemies and scanning places fill the `Breach` gauge. You
 
 | Strike | Gauge | What it does |
 | --- | ---: | --- |
-| Escort tanks | 35% | Four unmanned HT-01 escort tanks drop in and fight alongside you for 60 seconds |
+| Escort tanks | 35% | Four unmanned HT-01 escort tanks drop in and fight alongside you until they are destroyed |
 | IFF invert | 50% | For 45 seconds enemy fighters attack enemy ground forces |
 | Rods from God | 100% | A white-hot column strikes the ground you pick and a mushroom cloud rises. Buildings reached by the shock wave collapse |
 
