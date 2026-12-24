@@ -32,7 +32,7 @@ const pageSize = 256;
 
 /** `userData.still` 인 물체(잔해, 다 쓰러진 전신주)는 한 번만 적고, 더하거나 뺄 때만 다시 적는다. `userData.color` 는 인스턴스 색이다. */
 export function makeBatches(parent) {
-  let sealed = false, spares, shadows;
+  let sealed = false, away = false, spares, shadows;
   const known = new WeakMap(), sets = new Map(), roots = new Map(), shared = new Set();
   function build({ geometry, material, cast, tones, tint }, size) {
     const shape = tones ? Object.assign(new T.BufferGeometry(), { index: geometry.index, attributes: { ...geometry.attributes }, boundingSphere: geometry.boundingSphere }) : geometry;
@@ -250,11 +250,13 @@ export function makeBatches(parent) {
     /** 멈춘 묶음에서 부품 하나만 뺀다(잔해를 다시 밀 때). */
     peel(root, mesh) { const parts = roots.get(root)?.parts, at = parts?.findIndex(part => part.mesh === mesh) ?? -1; if (at >= 0) { parts[at].set.dirty = parts[at].set.lost = true; parts.splice(at, 1); } },
     removeStill(test) { for (const root of roots.keys()) if (test(root)) leave(root); },
+    /** 탐색에서는 날던 탄과 파편을 그리지 않는다. 멈춘 잔해는 그대로 둔다. */
+    leave(on) { away = on; },
     sync() {
       for (const set of sets.values()) if (!set.still || set.dirty) set.n = 0;
       for (const { root, parts, still } of roots.values()) {
         if (still) { for (const { mesh, set } of parts) if (set.dirty) write(set, mesh); continue; }
-        if (!root.visible) continue;
+        if (away || !root.visible) continue;
         root.updateMatrixWorld();
         for (const { mesh, set } of parts) write(set, mesh);
       }

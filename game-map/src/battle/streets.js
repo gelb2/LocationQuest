@@ -235,17 +235,17 @@ export function wireStreets(renderer, world, cars, lifetime) {
     }
     fill(swinging, isSwinging);
   }
-  /** 카메라에 드는 쓰러진 나무만 담는다. 보이는 나무가 그대로이면 다시 올리지 않는다. */
+  /** 카메라에 드는 쓰러진 나무만 담는다. 보이는 나무가 그대로이면 다시 올리지 않는다. 카메라를 주지 않으면 모두 담는다. */
   function showTrees(camera) {
     if (!felled.length && !seenTrees) return;
-    camera.updateMatrixWorld();
-    sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    camera?.updateMatrixWorld();
+    if (camera) sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     let n = 0, same = seenTrees >= 0;
     for (let i = felled.length - 1; i >= 0; i--) {
       const tree = felled[i];
       if (!tree.kept) continue;
       ball.center.set(tree.x, tree.y, tree.z); ball.radius = tree.height + tree.spread;
-      if (!sight.intersectsSphere(ball)) continue;
+      if (camera && !sight.intersectsSphere(ball)) continue;
       if (shown[n] !== i) { shown[n] = i; same = false; }
       n++;
     }
@@ -459,6 +459,24 @@ export function wireStreets(renderer, world, cars, lifetime) {
       shapes.forEach((shape, i) => stock('flat coach ' + tone + ' ' + i, shape, coachMaterial, 2, false));
     }
   }
+  /** 쓰러지는 나무와 기둥을 `dt` 초만큼 눕힌다. 다 누운 것은 멈춘 묶음으로 옮긴다. */
+  function tilt(dt, dusty = true) {
+    for (let i = tipping.length - 1; i >= 0; i--) {
+      const it = tipping[i], rest = it.tree ? treeRest : 1.5;
+      it.v += 5.5 * Math.sin(Math.max(.15, it.angle)) * dt;
+      it.angle = Math.min(rest, it.angle + it.v * dt);
+      if (it.tree) treesMoved = true;
+      else {
+        turn.setFromAxisAngle(tip.set(it.dir[1], 0, -it.dir[0]), it.angle);
+        for (const { mesh, from } of it.meshes) mesh.quaternion.copy(turn).multiply(from);
+      }
+      if (it.angle < rest) continue;
+      const bx = (it.tree ? it.x : it.meshes[0]?.mesh.position.x) + it.dir[0] * 4, bz = (it.tree ? it.z : it.meshes[0]?.mesh.position.z) + it.dir[1] * 4;
+      if (dusty && Number.isFinite(bx)) for (let p = 0; p < 4; p++) spawnSprite({ pos: impact.set(bx + (Math.random() - .5) * 3, field.land(bx, bz) + .4, bz + (Math.random() - .5) * 3), vel: velocity.set((Math.random() - .5) * 3, 1 + Math.random(), (Math.random() - .5) * 3), color: it.tree ? 0x5f5a44 : 0x7c7770, size0: 1, size1: 3.6, life: 1.1, drag: .92, grav: .3, opacity: .4, useCloud: true });
+      if (!it.tree) { ungroup(it); falling.release(it); }
+      tipping.splice(i, 1);
+    }
+  }
   const again = new Set();
   function reset() {
     for (const group of falling.items) ungroup(group);
@@ -521,22 +539,14 @@ export function wireStreets(renderer, world, cars, lifetime) {
       if (field.squad) treadSquad();
       const speed = Math.abs(late.steeringPolicy.vL) + Math.abs(late.steeringPolicy.vR);
       if (speed > .3 && field.tick % 3 === 0) knock(x, z, 10, true, (a, b) => under(a, b));
-      for (let i = tipping.length - 1; i >= 0; i--) {
-        const it = tipping[i], rest = it.tree ? treeRest : 1.5;
-        it.v += 5.5 * Math.sin(Math.max(.15, it.angle)) * dt;
-        it.angle = Math.min(rest, it.angle + it.v * dt);
-        if (it.tree) treesMoved = true;
-        else {
-          turn.setFromAxisAngle(tip.set(it.dir[1], 0, -it.dir[0]), it.angle);
-          for (const { mesh, from } of it.meshes) mesh.quaternion.copy(turn).multiply(from);
-        }
-        if (it.angle < rest) continue;
-        const bx = (it.tree ? it.x : it.meshes[0]?.mesh.position.x) + it.dir[0] * 4, bz = (it.tree ? it.z : it.meshes[0]?.mesh.position.z) + it.dir[1] * 4;
-        if (Number.isFinite(bx)) for (let p = 0; p < 4; p++) spawnSprite({ pos: impact.set(bx + (Math.random() - .5) * 3, field.land(bx, bz) + .4, bz + (Math.random() - .5) * 3), vel: velocity.set((Math.random() - .5) * 3, 1 + Math.random(), (Math.random() - .5) * 3), color: it.tree ? 0x5f5a44 : 0x7c7770, size0: 1, size1: 3.6, life: 1.1, drag: .92, grav: .3, opacity: .4, useCloud: true });
-        if (!it.tree) { ungroup(it); falling.release(it); }
-        tipping.splice(i, 1);
-      }
+      tilt(dt);
       drawTrees();
+    },
+    /** 탐색으로 나갈 때 부른다. 쓰러지던 것은 마저 눕고, 사람은 보이지 않는 전차를 피하지 않는다. */
+    leaveStreets() {
+      tilt(60, false);
+      drawTrees();
+      obstacles.clear(); heavies.length = 0;
     },
     restoreStreets() {
       again.clear();
