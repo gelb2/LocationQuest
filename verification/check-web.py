@@ -733,7 +733,7 @@ if __name__ == "__main__":
         # 2026-12-13 audit: a write's lost answer, a bad photo redirect, the map store's editions, a stopped check's database, and
         # Seoul regions without places.
         subprocess.run(["node", "--test", "--test-reporter=dot", "verification/check-server-faults.test.mjs",
-                        "verification/check-map-store-upload.test.mjs"], cwd=ROOT, check=True, timeout=120)
+                        "verification/check-map-store-upload.test.mjs", "src/shared/ui/report-failure.test.mjs"], cwd=ROOT, check=True, timeout=120)
         subprocess.run([sys.executable, "verification/check_pg_termination.py"], cwd=ROOT, check=True, timeout=300)
         subprocess.run([sys.executable, "verification/check_seoul_places.py"], cwd=ROOT, check=True, timeout=60)
     with ThreadPoolExecutor(1) as pool:
