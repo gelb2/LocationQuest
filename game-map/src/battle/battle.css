@@ -65,9 +65,11 @@ body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
 #battle-feeds { top: var(--battle-feed-top); right: var(--battle-right); display: grid; gap: 12px; }
 #battle-feeds > div { width: var(--battle-feed); aspect-ratio: 1; }
 #battle-feeds > div:empty { visibility: hidden; }
-body[data-battle][data-meter] { --battle-meter: calc(52px + var(--battle-feed-gap, 12px)); }
+body[data-battle] { --battle-meter-height: 52px; }
+body[data-battle][data-meter] { --battle-meter: calc(var(--battle-meter-height) + var(--battle-feed-gap, 12px)); }
+@container (height < 340px) { body[data-battle] { --battle-meter-height: 46px; } }
 #battle-meter {
-  display: grid; justify-items: center; align-content: center; box-sizing: border-box; width: var(--battle-feed); height: 52px; overflow: hidden;
+  display: grid; justify-items: center; align-content: center; box-sizing: border-box; width: var(--battle-feed); height: var(--battle-meter-height); overflow: hidden;
   border: 1px solid #f5f3ed66; background: #0b1311d1; white-space: nowrap; font: 600 9px/11px ui-monospace, monospace; font-variant-numeric: tabular-nums;
 }
 #battle-meter[hidden] { display: none; }
@@ -274,6 +276,9 @@ body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space :is(.
   body[data-battle][data-device=phone] #mode-switch {
     top: var(--battle-tools-top); right: auto; left: calc(var(--battle-left) + 172px); width: 44px;
   }
+  /* 편 곡 목록과 도착 결산 판은 탐색 단추를 덮지 않는다. */
+  body[data-battle][data-device=phone][data-panels~=list] #mode-switch { display: none; }
+  body[data-battle][data-device=phone] #battle-debrief:not([data-modal]) { left: calc(var(--battle-left) + 220px); }
   body[data-battle][data-device=phone] .stage > .music-key { left: calc(var(--battle-left) + 68px); right: auto; }
   body[data-battle][data-device=phone] .stage > #timeline[data-battle]:not([data-open]) { left: calc(var(--battle-left) + 122px); right: auto; }
   body[data-battle][data-device=phone] #battle-hud .field-status {
@@ -382,7 +387,7 @@ body[data-battle] #fire-pad .tbtn {
 body[data-battle] #fire-pad .tbtn-main { width: var(--battle-pad-main); height: var(--battle-pad-main); }
 body[data-battle] #fire-pad [data-touch=target] { top: 0; right: 12%; }
 /* 수치 칸이 건카메라를 내리면 표적 단추가 들어가지 않는 높이가 늘어난다. 곡 목록도 그 왼쪽에서 끝난다. */
-@container (orientation: landscape) and (340px <= height < 416px) {
+@container (orientation: landscape) and (340px <= height < 434px) {
   body[data-battle][data-device=phone][data-meter] { --battle-dock-end: calc(var(--battle-right) + var(--battle-fire-width) + var(--battle-pad-small) + 14px); }
   body[data-battle][data-device=phone][data-meter] #fire-pad [data-touch=target] { right: calc(var(--battle-fire-width) + 6px); }
 }
