@@ -175,6 +175,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
   #battle-hints { flex-direction: column; gap: 4px; }
 }
 
+/* 티커와 말풍선의 한국어는 copy/bind.js가 낱말을 묶는다. keep-all은 iOS에서 숫자 속 쉼표 뒤를 끊는다. */
 /* 전차 위 말풍선: 왼쪽 로그의 글자와 어두운 바탕에 전차를 가리키는 꼬리를 단다. */
 #argos-talk {
   position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform; isolation: isolate;
@@ -191,13 +192,12 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
 }
 #battle-hud:has(#argos-archive:not([hidden])) :is(#argos-talk, #argos-signal) { visibility: hidden; }
 .talk-title { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 2px; font-size: calc(var(--log-size) * 4 / 3); font-weight: 700; line-height: 1.35; }
-.talk-title span { word-break: keep-all; text-wrap: balance; }
+.talk-title span { overflow-wrap: anywhere; text-wrap: balance; }
 .talk-title i { display: flex; flex: none; gap: 3px; margin: .3em 0 0 auto; }
 .talk-title u { width: 4px; height: .7em; border: 1px solid var(--log-ink); box-sizing: border-box; }
 .talk-title u[data-read] { background: var(--log-ink); }
 .talk-title u[hidden], .talk-row[hidden] { display: none; }
-.talk-row { margin: 0; word-break: keep-all; text-wrap: pretty; }
-#argos-talk:lang(ja) :is(.talk-title span, .talk-row) { word-break: normal; }
+.talk-row { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .talk-row b { margin-right: 8px; font-weight: 700; }
 .talk-row b:empty { display: none; }
 .talk-row[data-age='1'] { opacity: var(--log-age-3); }
