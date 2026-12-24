@@ -83,6 +83,15 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
   return out;
 }
 
+/** 말풍선이 떠 있는 동안 비켜 둘 티커의 자리. 티커가 닫히거나 짧아져도 올라가지 않고, 떠 있지 않을 때도 두 줄 자리를 비운다.
+ * 낮은 휴대폰 화면(갤럭시 297px)에서는 말풍선이 티커 바로 밑에 앉아서, 티커를 따라가면 한 말풍선이 스무 번 넘게 뛴다(2026-12-24). */
+export function holdTicker(held, live, twoLines, fresh) {
+  if (live.bottom) { held.left = live.left; held.right = live.right; held.top = live.top; }
+  const kept = fresh ? 0 : held.bottom;
+  held.bottom = held.right > held.left ? Math.max(kept, live.bottom, held.top + twoLines) : 0;
+  return held;
+}
+
 function project(out, { matrixWorldInverse: { elements: v }, projectionMatrix: { elements: p } }, x, y, z) {
   const ex = v[0] * x + v[4] * y + v[8] * z + v[12], ey = v[1] * x + v[5] * y + v[9] * z + v[13], ez = v[2] * x + v[6] * y + v[10] * z + v[14];
   const w = p[3] * ex + p[7] * ey + p[11] * ez + p[15];
@@ -137,13 +146,14 @@ export function talkBubble() {
   }
   function put(words, text) { if (words.data !== text) words.data = text; }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let count = 0, blink = false, narrow = false;
+  let count = 0, blink = false, narrow = false, fresh = true, twoLines = 0;
 
   const at = { x: 0, y: 0, ahead: false }, seat = { left: 0, top: 0, tail: 0 };
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
   const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box(), low: false };
   const pad = document.querySelectorAll('#fire-pad button');
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds'), breach: document.getElementById('battle-breach') };
+  const live = box();
   let width = 0, height = 0, wide = 0, tall = 0, x, y, tail, signalX, signalY;
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
   const measured = () => { measure(); place(); };
@@ -156,10 +166,15 @@ export function talkBubble() {
   addEventListener('lq:clock', measured);
   addEventListener('lq:video-moved', measured);
   function measure() {
+    const sized = wide !== screenWidth() || tall !== screenHeight();
+    if (sized) { blocks.ticker.left = blocks.ticker.right = blocks.ticker.bottom = 0; fresh = true; }
     for (const key in nodes) {
-      const { left, right, top, bottom } = boxOf(nodes[key]), block = blocks[key];
+      const { left, right, top, bottom } = boxOf(nodes[key]), block = key === 'ticker' ? live : blocks[key];
       block.left = left; block.right = right; block.top = top; block.bottom = bottom > top ? bottom : 0;
     }
+    if (live.bottom && (sized || !twoLines)) twoLines = tickerRoom(nodes.ticker);
+    holdTicker(blocks.ticker, live, twoLines, fresh || root.hidden && wifi.hidden);
+    fresh = false;
     const { fire } = blocks;
     fire.bottom = 0;
     for (const button of pad) {
@@ -172,6 +187,11 @@ export function talkBubble() {
     measurePanel();
     width = root.offsetWidth; height = root.offsetHeight;
     wide = screenWidth(); tall = screenHeight();
+  }
+  /** 채널 이름과 본문 두 줄의 높이. 화면 크기가 바뀔 때만 잰다. */
+  function tickerRoom(ticker) {
+    const name = boxOf(ticker.firstElementChild), words = boxOf(ticker.lastElementChild);
+    return words.top - name.top + 2 * parseFloat(getComputedStyle(ticker.lastElementChild).lineHeight);
   }
   // 플레이어와 시계는 전투보다 늦게 붙을 수 있어 잴 때마다 찾는다. 휴대전화 전투에서는 둘 가운데 하나만 편다.
   let player, bar;
@@ -209,7 +229,8 @@ export function talkBubble() {
       // 깜박이는 마지막 밑줄은 글에서 떼어 CSS 가 찍는다.
       const lines = (cursor ? text.replace(/_$/, '') : text).split('\n');
       blink = Boolean(cursor);
-      if (narrow) { narrow = blocks.low = false; root.style.maxWidth = ''; }
+      // 한 말풍선의 다음 장에서는 줄인 폭을 그대로 쓴다. 장마다 폭이 바뀌면 자리도 함께 뛴다.
+      if (narrow && root.hidden) { narrow = blocks.low = false; root.style.maxWidth = ''; }
       count = Math.min(lines.length, rows.length);
       put(heading, bindWords(label));
       for (let i = 0; i < marks.length; i++) {
