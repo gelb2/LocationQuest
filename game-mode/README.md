@@ -470,7 +470,12 @@ Chrome을 ANGLE Metal과 음소거로 연다. 실제 지도에서 같은 씨앗�
 | `merge.js` · `units.js` | 탱크와 적의 부품 합치기, 적 꺼내 쓰기 |
 | `batch.js` · `sprites.js` | 파편·탄·탄피·충격파와 연기를 인스턴스로 그리기 |
 | `ground.js` | 높이, 물, 시야선, 둘레 건물 |
-| `ruins.js` · `cut.js` | 건물 한 채를 합친 메쉬에서 지우고 층 묶음으로 잘라 무너뜨리기, 잔해 |
+| `ruins.js` | 건물이 맞고 무너지는 차례, 조각을 여닫을 때의 건물, 되돌리기를 전투가 부르는 이름에 잇기 |
+| `ruin-cut.js` · `ruin-parts.js` · `ruin-tiers.js` · `cut.js` | 건물 한 채의 부품 모으기, 층 높이에서 자르기, 떼어 낸 건물의 목록 |
+| `ruin-mounts.js` · `ruin-paint.js` | 떼어 낸 건물이 빌리는 묶음 64벌, 파괴용 도형과 재질 |
+| `ruin-merged.js` · `ruin-landmarks.js` | 합친 메쉬에서 건물의 구간 지우고 되돌리기, 자기 모형이 선 건물 |
+| `ruin-queue.js` · `ruin-book.js` | 무너질 차례, 무너진 건물의 기록 |
+| `ruin-rubble.js` · `ruin-frame.js` | 무너진 자리의 잔해와 콘크리트 뼈대 |
 | `building-record.js` | 전투가 쓰는 건물 기록과 건물 축의 점 |
 | `crumble.js` | 들이받기·무너짐·갈기를 전투가 부르는 이름에 잇기 |
 | `crumble-push.js` · `hold.js` | 전차와 호위전차가 미는 걸음, 버티는 시간 |
