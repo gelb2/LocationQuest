@@ -1,6 +1,7 @@
 import { ownedPreview } from '@/entities/evidence/web.server'
 import { errorResponse, HttpError, requireUuid } from '@/shared/http/response'
 import { readActor, readOperator } from '@/shared/server/auth'
+import { fullGame } from '@/shared/service'
 
 export const runtime = 'nodejs'
 
@@ -10,7 +11,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ file
     const [operator, actor] = await Promise.all([readOperator(), readActor()])
     if (!actor && !operator?.operatorVerified) throw new HttpError(401, 'AUTH_REQUIRED')
     const id = requireUuid((await params).fileId)
-    const small = new URL(request.url).searchParams.get('size') === 'small'
+    // Each small picture is a transformation. While the game is paused only an operator's lists ask for one.
+    const small = new URL(request.url).searchParams.get('size') === 'small' && (fullGame() || !!operator?.operatorVerified)
     const bytes = operator?.operatorVerified
       ? await ownedPreview(operator.accountId, id, true, small).catch(error => {
         if (actor && error instanceof HttpError && error.status === 404) return ownedPreview(actor.accountId, id, false, small)
