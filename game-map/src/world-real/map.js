@@ -542,7 +542,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, battle?.view);
       route.follow(camera);
       const near = !battle && close && camera.isPerspectiveCamera;
-      beacon.draw(!battle && (near || still));
+      beacon.draw(battle || near || still);
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
       world.beforePicture(camera);
@@ -934,6 +934,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           entryLoading = undefined;
           world.approach(flightFocus());
           flightTime = undefined;
+          beacon.draw(true);
           cameras.release();
           resize();
           relight();
