@@ -65,6 +65,7 @@ const assembly = {
   'enemies/station': 'register stationUnit',
   'escort/exhibit': 'make',
   'escort/mesh': 'shapeEscortTank buildEscortTankMesh',
+  'escort/shape/tracks': 'escortTracks', 'escort/shape/hull': 'escortHull', 'escort/shape/turret': 'escortTurret', 'escort/shape/optics': 'escortObserver escortRoof', 'escort/shape/weapons': 'escortSlot escortMachineGun escortMainGun',
   'escort/molot': 'makeMolotStencilMat buildMolotDropPod createMolotDrop',
   'studio-sky': 'studioSky',
   'tank/hull': 'buildAsymmetricTrackPod buildContinuousTrackBandGeo makeRedHaloTex makeShtoraLensTex makeTrackShoeGeo',
