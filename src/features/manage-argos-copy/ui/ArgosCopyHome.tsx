@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   countryLabel, fits, genreLabel, lacksCountry, languageLabel, languages, limits, numberFields, numberLabel, situationOf, situations, sourceLabel,
@@ -32,6 +32,26 @@ function draftOf(row: ListedItem | null, situation: string): Draft {
     text: Object.fromEntries(languages.map(lang => [lang, { channel: item?.text[lang]?.channel ?? '', text: item?.text[lang]?.text ?? '',
       glitch: item?.text[lang]?.glitch ?? '' }])) as Draft['text'],
   }
+}
+
+/** 낱말 안에서 줄을 끊지 않게 하는 폭 없는 글자. 게임의 game-map/src/shared/copy/bind.js 와 같다. */
+const bound = (text: string, lang: Lang) => lang === 'ko' ? text.replace(/(\S)(?=\S)/gu, '$1\u2060') : text
+const roomyLines = 4
+
+/** 티커가 가장 좁은 휴대폰에서 나뉘는 줄 수. 게임과 같은 폭과 글꼴의 보이지 않는 칸에 넣어 센다. */
+function PhoneLines({ text, lang }: { text: string; lang: Lang }) {
+  const said = text.trim(), box = useRef<HTMLParagraphElement>(null), [lines, setLines] = useState(0)
+  useLayoutEffect(() => {
+    const { current } = box
+    if (current) setLines(Math.round(current.offsetHeight / parseFloat(getComputedStyle(current).lineHeight)))
+  }, [said, lang])
+  if (!said) return null
+  const over = lines > roomyLines
+  return <>
+    <div className="argos-phone" aria-hidden="true"><p ref={box}>{bound(said, lang)}</p></div>
+    {lines > 0 && <span className="argos-room" data-over={over ? '' : undefined} role={over ? 'status' : undefined}>
+      {over ? `휴대폰에서 ${lines}줄입니다. ${roomyLines}줄을 넘으면 전차와 표적 글자를 덮습니다.` : `휴대폰에서 ${lines}줄`}</span>}
+  </>
 }
 
 function Preview({ said }: { said: Draft['text'][Lang] }) {
@@ -97,8 +117,10 @@ function Editor({ row, owner, situation, onDone, onClose }: {
       <Room text={draft.text[lang].channel} most={limits.channel} />
       <label>본문<textarea value={draft.text[lang].text} rows={6} onChange={event => setSaid(lang, 'text', event.target.value)} /></label>
       <Room text={draft.text[lang].text} most={fits.ticker[lang]} />
+      <PhoneLines text={draft.text[lang].text} lang={lang} />
       {washington && <><label>깨진 화면 문구<textarea value={draft.text[lang].glitch} rows={2}
-        onChange={event => setSaid(lang, 'glitch', event.target.value)} /></label><Room text={draft.text[lang].glitch} most={fits.ticker[lang]} /></>}
+        onChange={event => setSaid(lang, 'glitch', event.target.value)} /></label><Room text={draft.text[lang].glitch} most={fits.ticker[lang]} />
+        <PhoneLines text={draft.text[lang].glitch} lang={lang} /></>}
       <Preview said={draft.text[lang]} />
     </fieldset>)}</div>
     <div className="argos-fields">
