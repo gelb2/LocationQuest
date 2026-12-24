@@ -77,7 +77,10 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     signature = now; centre = [x, z]; stale = false; waiting = true; askedAt = field.clock; askedPlace = place;
     const near = ([px, pz]) => Math.hypot(px - x, pz - z) < cover + 150, send = part => worker.postMessage({ part });
     // 조각 몇 개의 길과 건물을 한 번에 넘기면 베끼는 데만 15ms 걸린다. 모은 만큼씩 넘기고, 마지막에 이으라고 한다.
-    for (const { data, offset: [ox, oz], houses, decks } of around) {
+    for (const tile of around) {
+      // 여러 프레임에 나눠 모으는 동안 전차가 멀리 옮겨지면 조각이 내려간다. 남은 조각의 길로 답을 받고 곧바로 다시 모은다.
+      if (!tile.houses) { stale = true; continue; }
+      const { data, offset: [ox, oz], houses, decks } = tile;
       const roads = [], bridges = [], water = [], broken = [], strips = [];
       const move = ring => ring.map(([a, b]) => [a + ox, b + oz]);
       for (const road of data.mobility.roads) if (!roadIsFootpath(road) && road.widthM >= widths.civil && road.centerlines?.length) {

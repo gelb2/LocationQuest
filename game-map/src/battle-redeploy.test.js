@@ -292,6 +292,23 @@ function pursuit(t, { nodes, links, line, from, yaw = 0, seconds }) {
   return { away: Math.hypot(e.root.position.x - tankRoot.position.x, e.root.position.z - tankRoot.position.z), turned };
 }
 
+test('길을 모으는 도중 조각이 내려가도 멈추지 않고 남은 조각으로 답을 받은 뒤 다시 모은다', t => {
+  scenario(t, 0, 0);
+  enemies.length = 0;
+  const sent = [], worker = { postMessage: message => sent.push(message) }, tile = field.tiles.get(0), asks = () => sent.filter(message => message.id);
+  const next = { ...tile, id: 1, offset: [960, 0] };
+  field.tiles.set(1, next);
+  t.after(() => field.tiles.delete(1));
+  wireRoads({ frame: { half: 480 } }, worker);
+  field.refreshRoads(1);
+  next.houses = undefined;
+  for (let i = 0; i < 20 && field.gatheringRoads(); i++) field.refreshRoads(1);
+  assert.equal(asks().length, 1);
+  worker.onmessage({ data: { id: asks()[0].id, out: {} } });
+  field.refreshRoads();
+  assert.equal(asks().length, 2);
+});
+
 test('도로가 끊긴 곳을 전차가 지나가도 중전차가 지나온 길로 쫓아온다', t => {
   const { away } = pursuit(t, { nodes: [[0, 0], [300, 0], [300, 90], [600, 90]], links: [0, 1, 300, 2, 3, 300], line: [[0, 0], [300, 0], [300, 90], [600, 90]], from: [100, 0], yaw: Math.PI / 2, seconds: 50 });
   assert.ok(away < 150, `${Math.round(away)}m 남음`);
