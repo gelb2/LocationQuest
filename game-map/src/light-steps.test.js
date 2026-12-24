@@ -7,6 +7,7 @@ import { balanceMapDusk, sunLight } from './lighting.js';
 import { sunAt } from './sun-path.js';
 import { flightClock } from './mapped/flight-clock.js';
 import { riverSky } from './world-real/sky.js';
+import { settleMist } from './world-real/film.js';
 import { lightWater } from './world-real/water.js';
 import { flightLight, landingLight } from './world-real/flight-light.js';
 
@@ -117,4 +118,19 @@ test('하늘과 물에 비친 해는 지평선까지 내려가고 그림자를 �
     for (const seen of [sky.mesh.material.uniforms.sunDirection.value, water.sun.value]) assert.ok(Math.abs(height(seen) - wanted) < 1e-6, `${day}일 ${minute}분: ${height(seen)} ≠ ${wanted}`);
     assert.ok(profile.sun.height >= 9.99);
   }
+});
+
+test('안개 바닥은 달리는 동안 땅을 따라오고 한 장면에 튀지 않는다', () => {
+  // 20m/s로 100m를 달려 30m를 오르고 다시 평지를 달린다.
+  const ground = x => 30 * Math.min(1, Math.max(0, (x - 40) / 100));
+  let floor = ground(0), widest = 0;
+  for (let frame = 1; frame <= 60 * 12; frame++) {
+    const next = settleMist(floor, ground(frame / 60 * 20), 1 / 60);
+    widest = Math.max(widest, Math.abs(next - floor));
+    assert.ok(Math.abs(next - ground(frame / 60 * 20)) < 3, `${frame}번째 장면에 ${Math.abs(next - ground(frame / 60 * 20)).toFixed(1)}m 뒤처졌다`);
+    floor = next;
+  }
+  assert.ok(widest < .11, `한 장면에 ${widest.toFixed(3)}m`);
+  assert.ok(Math.abs(floor - 30) < .1);
+  assert.equal(settleMist(20, 130, 1 / 60), 130);
 });

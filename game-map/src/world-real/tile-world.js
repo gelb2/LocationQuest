@@ -2028,6 +2028,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const rooftops = camera.isPerspectiveCamera && roofs.centre;
       skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
       sky.follow(camera);
+      film.settle(ground(target.x, target.z), seconds);
       lighting.follow(camera, casting, arrivedFromFlight);
       return false;
     },
