@@ -7,6 +7,7 @@ import { dropBattle, keepBattle } from './kept-battle.js';
 import { oneMode, preparationGuard, reopensFor, reopensFor2d, wake } from './one-mode.js';
 import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, mayReopen, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from './open-failure.js';
 import { coverLoading } from '../boot.js';
+import { mountCourses } from '../explore/courses/index.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight, withClock } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
@@ -142,7 +143,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     if(boot?.looking&&!boot.loading&&!planning&&!switching)reloadInFront();
   });
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
-  const visits=modeHistory(()=>switching||planning||loading==='3d',restoreAddress,error=>console.error(error));
+  const visits=modeHistory(()=>switching||planning||loading==='3d',restoreAddress,error=>console.error(error),()=>courses?.look());
   const battleCheckpoint=()=>{
     const start=battle&&chrome&&!switching&&!loading?renderer?.recoveryStart:undefined;
     return start?.navigation&&{clock,start,region:opened,there:coords(start.at)};
@@ -337,7 +338,7 @@ export function startMappedExplorer(configuration, boot, cover) {
 
   /** Shows another region's neighbourhood on the map of tiles, without opening the map again. */
   const moveRegion=regionMoves({
-    async load(id){const ticket=generation;return {found:await placesData(id),ticket};},
+    async load(id){courses?.end();const ticket=generation;return {found:await placesData(id),ticket};},
     show(id,{found,ticket}){if(ticket===generation&&renderer?.tiled)showMoved(regions.find(item=>item.id===id),found);},
     failed(id,error){
       console.error(error);
@@ -390,6 +391,8 @@ export function startMappedExplorer(configuration, boot, cover) {
   function select(index, reveal = true) {
     const place=data?.places.landmarks[index];
     if(!renderer||!place)return;
+    // 내 위치를 켜도 보던 코스는 이어진다.
+    if(!place.live)courses?.end();
     selected=index;
     if(reveal)chrome?.open(true);
     renderer.focus(place);
@@ -407,6 +410,7 @@ export function startMappedExplorer(configuration, boot, cover) {
 
   // Draws the walk from the current position to the place last chosen, or to the mission.
   async function guide() {
+    if(courses?.open)return;
     const rendered=renderer, viewData=data, destination=goal??live?.mission;
     const from=live?.self.point, to=destination?.point;
     if(!rendered||!from||!to)return;
@@ -418,7 +422,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(viewData.lite&&region.id!==opened)return;
       if(!network){
         const streets=viewData.lite?await sceneData().catch(()=>null):viewData;
-        if(!streets||renderer!==rendered||data!==viewData||live.self.point!==from||(goal??live.mission)!==destination)return;
+        if(!streets||courses?.open||renderer!==rendered||data!==viewData||live.self.point!==from||(goal??live.mission)!==destination)return;
         network ??=walkingNetwork(streets.mobility,streets.street.crosswalks);
       }
       const found=walkingRoute(network,from,to);
@@ -431,6 +435,29 @@ export function startMappedExplorer(configuration, boot, cover) {
     stageNote.textContent='횡단보도로 건너세요';
     stageNote.hidden=false;
   }
+
+  /** 서울 관광코스. 규칙과 화면은 explore/courses 에 있고, 여기서는 지도에 시키는 일만 넘긴다. */
+  const courses=chrome&&city.id==='seoul'?mountCourses({stage,host,closePlaces:()=>chrome.open(false),map:{
+    ready:()=>!switching&&!loading&&Boolean(renderer?.tiled),
+    point:(latitude,longitude)=>tileFrame(tileIndex,opened).point(longitude,latitude),
+    /** 구역의 장소를 내리고 코스의 장소를 세운다. 내 위치는 남긴다. */
+    show(places,middle){
+      selected=-1;goal=undefined;walked=undefined;stageNote.hidden=true;
+      for(const button of stopButtons)button.setAttribute('aria-pressed','false');
+      renderer.moveTo([...places,...data.places.landmarks.filter(place=>place.live)],middle);
+    },
+    route:line=>renderer.route(line),
+    focus:place=>renderer.focus(place),
+    height:(x,z)=>renderer.height(x,z),
+    /** 구역의 장소를 되돌린다. 카메라는 보던 자리에 둔다. */
+    back(){
+      const view=renderer.view();
+      renderer.moveTo(data.places.landmarks,renderer.looking());
+      renderer.restore(view);
+    },
+  }}):undefined;
+  /** 지도의 표식을 눌렀다. 코스를 보는 동안에는 코스가 받는다. */
+  const press=(index,...rest)=>{if(!courses?.pick(index))select(index,...rest);};
 
   function newOverlay(title, next, { action, reload } = {}){
     const heading=document.createElement('h2');heading.textContent=title;
@@ -458,6 +485,7 @@ export function startMappedExplorer(configuration, boot, cover) {
 
   async function choose(next, keep = false, there) {
     if(!['2d','3d'].includes(next)||loading===next||(!keep&&mode===next&&renderer))return;
+    courses?.end();
     if(next==='2d'&&reopensFor2d({touch:apart,battleReady:renderer?.battleReady})){
       const address=withClock(location.search,clock);address.set('view','2d');
       history.replaceState(history.state,'','?'+address);
@@ -579,7 +607,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       const ring=next==='2d'?await ringData(data):undefined;
       if(stale())return;
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,ring ?? {}),index=>select(index),{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
+        : tiled ? module.makeMappedWorld(mount,data,press,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(stale()){dispose(candidate);return;}
       if(graphicsLost)throw graphicsLost;
@@ -807,6 +835,7 @@ export function startMappedExplorer(configuration, boot, cover) {
 
   async function changeMode(next, fromHistory=false, fromBoot=false, operation) {
     if(switching||loading||!fade||next===battle)return;
+    courses?.end();
     switching=true;
     const control=fromBoot?document.querySelector('[data-entry=battle]'):switcher;
     control.setAttribute('aria-busy','true');
@@ -921,7 +950,8 @@ export function startMappedExplorer(configuration, boot, cover) {
       // 2D 지도를 보는 동안 뒤에 둔 3D 지도에서도 지운다.
       for(const view of [{renderer,live},parked]){
         if(view?.live)view.live.self.point=undefined;
-        view?.renderer?.route();view?.renderer?.refresh();
+        if(!courses?.open)view?.renderer?.route();
+        view?.renderer?.refresh();
       }
       walked=undefined;stageNote.hidden=true;
     },
@@ -976,6 +1006,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     }
   }
   async function restoreAddress(address){
+    courses?.end();
     if(boot&&!address.has('city')&&!address.has('battle')){
       const show=async()=>{
         if(battle||visits.pending)return;

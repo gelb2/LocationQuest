@@ -1146,6 +1146,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       /** Where the camera looks on the ground, in the scene's metres. */
       looking() { const { x, z } = flyover?.target ?? cameras.target; return [x, z]; },
+      /** 그 자리에서 사람이 서는 높이. */
+      height: (x, z) => world.travelAt(x, z),
       refresh() { dirty = true; },
       route(points) {
         route.show(points);
