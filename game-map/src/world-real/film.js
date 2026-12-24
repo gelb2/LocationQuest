@@ -295,7 +295,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
   const picture = new THREE.WebGLRenderTarget(1, 1, { type, samples: touch ? 0 : 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const small = () => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
   const explore = [small(), small()], combat = [small(), small()], glow = small();
-  let [air, mirror] = explore, combatReady = false;
+  let [air, mirror] = explore, combatReady = false, primed;
   glow.texture.generateMipmaps = true;
   glow.texture.minFilter = THREE.LinearMipmapNearestFilter;
   const value = item => ({ value: item });
@@ -406,11 +406,12 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       draw(mirrorPass, mirror);
       draw(filmPass, null);
     },
+    /** 전투의 첫 그림이 처음 쓰는 화면 셰이더와 버퍼를 준비한다. 비행 그림은 `over`를 그리지 않아서 여기서 한 번 그린다. */
     // 착지할 때 탐색용 버퍼를 반납하고 다시 만들지 않도록 전투 크기로 미리 그린다.
     prepareBattle() {
       renderer.getDrawingBufferSize(size);
       fitCombat();
-      if (combatReady) return;
+      if (combatReady && primed === over) return;
       const before = renderer.getRenderTarget(), texel = airPass.uniforms.texel.value;
       try {
         texel.set(1 / combat[0].width, 1 / combat[0].height);
@@ -418,6 +419,9 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
         draw(airPass, combat[0]);
         draw(mirrorPass, combat[1]);
         combatReady = true;
+        renderer.setRenderTarget(null);
+        over?.(renderer);
+        primed = over;
       } finally {
         texel.set(1 / air.width, 1 / air.height);
         renderer.setRenderTarget(before);

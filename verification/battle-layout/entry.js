@@ -13,6 +13,7 @@ import { openHud } from '@repo/game-map/src/battle/hud.js';
 import { mountMusicPlayer } from '@repo/game-mode/src/ui/music-player.js';
 import { mountTimeline } from '@repo/game-map/src/mapped/timeline.js';
 import { argosHud, mountArchive } from '@repo/game-map/src/battle/argos/hud.js';
+import { layPages } from '@repo/game-map/src/battle/argos/talk.js';
 import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
 import { openBreach, strikes } from '@repo/game-map/src/battle/breach.js';
 import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
@@ -115,11 +116,14 @@ window.mount = async ({ safe, lang, mouse }) => {
       await frame();
     },
     async bubble() {
-      const text = ['USER: ' + say('외부 조종 감지'), 'SYS: ' + radio.text.split('\n')[0].slice(0, 70)].join('\n');
-      view.talkOpen('CACHE_FRAGMENT 04', { who: '', text }, 0, 3);
+      // 실제 기록에서 글자가 가장 많은 장을 띄운다. 짧은 견본으로 재서 영어·독일어의 겹침을 놓쳤다(2026-12-24).
+      const page = [pack.memories, pack.places, pack.water].flatMap(Object.values).flatMap(lines => layPages(lines, pack.who))
+        .reduce((most, each) => each.line.text.length > most.line.text.length ? each : most), { text } = page.line;
+      view.talkOpen(page.title, page.line, 0, 12);
       view.talkText(text.length, 1, false);
       view.follow(camera, { x: 0, y: -11.5, z: 0 });
-      await frame(); view.follow(camera, { x: 0, y: -11.5, z: 0 }); await frame();
+      for (let i = 0; i < 4; i++) { await frame(); view.follow(camera, { x: 0, y: -11.5, z: 0 }); }
+      await frame();
     },
     async player() { $('.music-key').click(); await frame(); await frame(); },
     async list() { $('.music-title').click(); await frame(); },

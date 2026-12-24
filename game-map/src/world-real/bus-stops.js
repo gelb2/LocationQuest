@@ -124,6 +124,10 @@ const people = actors.map((look, index) => shaped(() => { const parts = new Part
 /** 전투 로딩 화면에서 미리 빚을 모형. */
 export const busStopModels = [...shelters, pole, ...furnitures, farModels.shelter, farModels.pole, footings.true, footings.false, ...people, glassModel];
 
+const plate = () => new THREE.PlaneGeometry(1, 1);
+/** 재질 이름마다 그 재질을 쓰는 모형 하나. 모형을 만들기 전에 셰이더를 준비할 때 쓴다. */
+export const stopShapes = [['Bus stops', farModels.pole], ['Shelter glass', glassModel], ['Bus stop names', plate], ['Wall letters', plate]];
+
 /** Every recorded bus stop with its name, and its number where the national record gives it. The shelter, the furniture and the people are drawn. */
 export const assembleBusStops = (...given) => drain(busStopSteps(...given));
 

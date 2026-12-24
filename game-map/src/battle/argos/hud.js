@@ -3,6 +3,7 @@ import { talkBubble } from './talk-bubble.js';
 import { say } from '../copy/index.js';
 import { argosCopy } from '../copy/argos.js';
 import { tickerLetters } from '../copy/ticker.js';
+import { bindWords, joiner } from '../copy/bind.js';
 import { iconNode } from '../icons.js';
 import './hud.css';
 
@@ -24,7 +25,7 @@ const describe = (element, text) => { element.dataset.sayLabel = text; element.s
 function primeGlyphs(copy) {
   // 전투 HUD 는 로딩 동안 숨겨져 있어 본문에 붙인다.
   if (!document.body || byId('argos-glyphs')) return;
-  const letters = [...new Set(JSON.stringify(copy))].join(''), sheet = node('div');
+  const letters = [...new Set(JSON.stringify(copy) + joiner)].join(''), sheet = node('div');
   sheet.id = 'argos-glyphs';
   sheet.setAttribute('aria-hidden', 'true');
   for (const face of ['log', 'ticker', 'talk', 'title']) {
@@ -46,7 +47,7 @@ export function argosHud(onRadio) {
 
   const inside = node('div'), spare = Array.from({ length: 18 }, () => node('div'));
   const combatRows = [];
-  let row;
+  let row, aired = '';
   log.append(inside);
   const bubble = talkBubble();
   return {
@@ -62,9 +63,9 @@ export function argosHud(onRadio) {
     },
     logText(text) { row.textContent = text; },
     logClose() { inside.classList.add('fading'); },
-    radioOpen(text) { channel.textContent = text; words.textContent = ''; ticker.hidden = false; onRadio(true); },
+    radioOpen(text) { channel.textContent = bindWords(text); words.textContent = aired = ''; ticker.hidden = false; onRadio(true); },
     radioText(text, effect) {
-      if (words.textContent !== text) words.textContent = text;
+      if (aired !== text) words.textContent = bindWords(aired = text);
       if (ticker.dataset.effect !== effect) ticker.dataset.effect = effect;
     },
     radioClose() { ticker.hidden = true; onRadio(false); },

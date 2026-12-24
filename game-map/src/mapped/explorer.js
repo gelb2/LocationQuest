@@ -788,7 +788,7 @@ export function startMappedExplorer(configuration, boot) {
       await fade(()=>source?.snapshot()??(fromBoot?element('boot-poster').querySelector('img'):undefined),!fromBoot&&dayTimeOf(clock)==='night',seconds=>{
         renderer.mix(next,seconds);
         dispatchEvent(new CustomEvent('lq:mode-sound',{detail:{next,seconds}}));
-      },()=>{
+      },function*(){
         previousView?.controller.abort();
         previousView?.renderer.destroy();
         previousView?.mount?.remove();
@@ -798,7 +798,9 @@ export function startMappedExplorer(configuration, boot) {
         if(!next)dropBattle(window);
         if(fromBoot)boot.leave();
         chrome.open(false);
+        if(next)yield;
         renderer.setBattle(next);
+        if(next){yield;renderer.beginBattle();}
         nameSwitcher();
         host.dataset.mode='3d';
         modeForControls('3d');

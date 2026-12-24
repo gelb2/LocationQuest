@@ -352,7 +352,7 @@ async function mountBroadcast(t) {
     createElement: () => new Element(),
     createElementNS: () => new Element(),
     createTextNode: data => ({ data }),
-    getElementById(id) { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); },
+    querySelectorAll() { return []; }, getElementById(id) { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); },
   });
   let app;
   t.after(() => {
@@ -786,9 +786,9 @@ test('네 언어의 장소·이동 기록은 빈 장 없이 원문을 모두 말
     const { argos } = await import(`./battle/copy/${tongue}.js`);
     assert.ok(argos.signal.length > 5);
     for (const lines of [...Object.values(argos.places), ...Object.values(argos.memories), argos.water.river, argos.water.bridge, argos.empty, argos.early, argos.visits[0]]) {
-      const pages = layPages(lines, argos.who), text = pages.map(page => page.line.text).join('\n');
+      const pages = layPages(lines, argos.who), bare = said => said.replace(/\s+/g, ''), text = bare(pages.map(page => page.line.text).join(''));
       assert.ok(pages.every(page => page.title && page.line.text && page.line.text.split('\n').length <= 3), tongue);
-      for (const line of lines) if (typeof line === 'string' && !line.startsWith('[')) assert.ok(text.includes(line.replace(/^>/, '').trim()));
+      for (const line of lines) if (typeof line === 'string' && !line.startsWith('[')) assert.ok(text.includes(bare(line.replace(/^>/, ''))));
     }
   }
 });
@@ -825,6 +825,10 @@ test('말풍선은 전차 위에 앉고 화면 끝, 왼쪽 로그, 무전, 작�
   const tight = { ticker: none, log: { left: 12, right: 123, top: 10, bottom: 95 }, feeds: { left: 264, right: 348, top: 58, bottom: 240 } };
   assert.equal(seatBubble({}, 180, 200, 290, 90, 360, 780, tight).top, 250);
   assert.equal(seatBubble({}, -400, 900, 290, 90, 360, 780, tight).left, 12);
+  // 아이폰 가로에서 말풍선이 표적 단추를 덮었다(2026-12-24).
+  const fire = { left: 575, right: 820, top: 222, bottom: 385 }, corner = { left: 64, right: 328, top: 10, bottom: 66 };
+  assert.deepEqual(seatBubble({}, 430, 320, 375, 90, 852, 393, { ticker: none, log: corner, feeds: none, fire }), { left: 190, top: 230, tail: 240 });
+  assert.equal(seatBubble({}, 430, 320, 375, 90, 852, 393, { ticker: none, log: corner, feeds: none, fire: { ...fire, left: 380 } }).top, 122);
 });
 
 test('2단계 해설은 지나가며 기록한 곳을 더해 셋째 장소에서 나온다', () => {
@@ -931,4 +935,15 @@ test('말풍선은 편 음악 플레이어·시계 위로, 위가 좁으면 왼�
   const aside = seatBubble({}, 550, 360, 200, 90, 912, 420, { ticker, log: none, feeds: none, panel });
   assert.ok(aside.left + 200 <= panel.left);
   assert.equal(seatBubble({}, 450, 400, 600, 200, 912, 420, { ticker, log: none, feeds: none, panel: none }).top, 208);
+});
+
+test('한국어는 낱말 안을 이음 글자로 묶고, 찍는 중에 나뉜 낱말도 이으며, 글자는 바꾸지 않는다', async () => {
+  const { bindRest, bindWords, joiner } = await import('./battle/copy/bind.js');
+  const text = '단가 4,500원 (경과)', plain = each => each.replaceAll(joiner, '');
+  assert.equal(bindWords(text), ['단가', '4,500원', '(경과)'].map(word => [...word].join(joiner)).join(' '));
+  for (let at = 0; at <= text.length; at++) {
+    const said = text.slice(0, at), whole = bindWords(said) + bindRest(said, text.slice(at));
+    assert.equal(whole, bindWords(text));
+    assert.equal(plain(whole), text);
+  }
 });

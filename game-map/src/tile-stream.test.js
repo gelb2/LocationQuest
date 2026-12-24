@@ -86,6 +86,16 @@ test('서울 목록 전송 실패와 키 누락은 완성으로 세지 않고 �
   assert.equal(files, 1);
 });
 
+test('한 번에 요청할 수를 정하면 남은 조각은 다음 장에 요청한다', () => {
+  const tiles = new Map(), opened = [];
+  const open = id => { if (id === '막힌 곳') return false; opened.push(id); tiles.set(id, { state: 'fetching' }); return true; };
+  const frame = () => streamRequests(tiles, ['막힌 곳', 'a', 'b', 'c', 'd'], 3, open, assert.fail, 0, 1);
+  frame();
+  assert.deepEqual(opened, ['a']);
+  frame(); frame(); frame();
+  assert.deepEqual(opened, ['a', 'b', 'c']);
+});
+
 test('슬롯을 반납하거나 대기 중 취소하면 재요청과 늦은 설정 적용을 막는다', async () => {
   for (const drop of [item => item.controller.abort(), item => loading(item.id, item.slot)]) {
     const item = loading();

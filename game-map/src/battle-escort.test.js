@@ -169,19 +169,24 @@ test('강하 중인 기체는 적이 고르지 않고, 겹쳐 불러도 두 번 
   assert.equal(drops.length, 1);
 });
 
-test('60초가 지나면 쏘지 않고 물러나 화면 밖에서 회수된다', t => {
-  const { escort, deploy } = battle(t);
-  deploy();
-  enemy('heavy', 0, 70).hp = 1e9;
-  run(59.5);
-  assert.ok(escort.units.every(u => u.live && u.state === 'fight'));
-  run(1);
-  assert.ok(escort.units.every(u => u.state === 'leave'));
-  const from = field.clock;
-  run(40, () => { shots.length = field.clock - from < .5 ? 0 : shots.length; return escort.units.some(u => u.live); });
-  assert.ok(escort.units.every(u => !u.live && !u.root.visible), escort.units.map(u => [u.state, u.way, u.root.position.x | 0, u.root.position.z | 0]).join(' / '));
-  assert.equal(shots.filter(s => s.owner?.escort).length, 0);
-  assert.equal(field.stats.escort.recalled, 4);
+test('60초가 지나면 우리 전차를 따라오지 않고 물러나고, 화면에 있는 동안은 쏜다', t => {
+  // 화면 밖 판정은 카메라가 가까울 때와 지도를 넓게 볼 때가 다르다. 넓게 보면 40~70m 뒤도 화면 안이다.
+  for (const [far, drive] of [[40, 0], [120, 9], [300, 9]]) {
+    const { escort, deploy } = battle(t);
+    const look = () => { const p = tankRoot.position; camera.position.set(p.x, far * .6, p.z - far * .8); camera.lookAt(p); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); };
+    deploy();
+    enemy('heavy', 0, 70).hp = 1e9;
+    look();
+    run(59.5);
+    assert.ok(escort.units.every(u => u.live && u.state === 'fight'));
+    run(1);
+    assert.ok(escort.units.every(u => u.state === 'leave'));
+    shots.length = 0;
+    run(escortRules.away, () => { tankRoot.position.z += drive * dt; look(); return escort.units.some(u => u.live); });
+    assert.ok(escort.units.every(u => !u.live && !u.root.visible), far + ': ' + escort.units.map(u => [u.state, u.way, u.root.position.x | 0, u.root.position.z | 0]).join(' / '));
+    assert.ok(shots.some(s => s.owner?.escort), String(far));
+    assert.equal(field.stats.escort.recalled, 4);
+  }
 });
 
 test('주포는 직격 48, 스플래시 32, 건물 78이고 78m/s로 난다', t => {

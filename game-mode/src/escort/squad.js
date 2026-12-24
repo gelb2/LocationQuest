@@ -17,7 +17,8 @@ export const escortSeats = [
   { weapon: 'hmg', x: 0, z: 1 },
 ];
 export const escortRules = Object.freeze({
-  lasts: 60, hp: 1740, aimY: 1.7,
+  lasts: 60, away: 20, hp: 1740, // 싸우는 시간과, 그 뒤 화면을 벗어나지 못해도 회수하는 시간(초)
+  aimY: 1.7,
   harm: Object.freeze({ enemyShell: 58, enemyRocket: 20, enemyTracer: 2 }), // 건물이 받는 피해와 같은 값
   bomb: Object.freeze({ hit: 85, reach: 14.5 }),   // 폭탄이 지상 적에게 주는 피해와 같은 식: hit × (1 - 거리 / 16)
   crash: Object.freeze({ hit: 85, reach: 8.5 }),   // 떨어지는 헬기·전투기 잔해. 식은 폭탄과 같고 거리는 주포 스플래시와 같다
@@ -149,7 +150,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy, came
         gunnery.step(unit, dt);
         if (unit.state !== 'leave') continue;
         unit.hidden = field.unseen(unit.root.position, 6) ? unit.hidden + dt : 0;
-        if (unit.hidden > .3) { field.stats.escort.recalled++; leaveFight(unit, 'idle'); unit.root.visible = false; }
+        if (unit.hidden > .3 || field.clock >= unit.until + escortRules.away) { field.stats.escort.recalled++; leaveFight(unit, 'idle'); unit.root.visible = false; }
       }
     },
     /** 적탄이 닿은 기체. 차체 크기의 상자로 본다. */
