@@ -36,6 +36,8 @@ import { largeMap } from '@repo/game-map/src/battle/navigation-maps.js';
 import { mapPlaces } from '@repo/game-map/src/battle/navigation-map-places.js';
 import { openOperation } from '@repo/game-map/src/battle/operation.js';
 import { defaultOrigin, saveOperation } from '@repo/game-map/src/battle/operation-plan.js';
+import { fits, limits } from '@repo/src/shared/argos-copy/contract.mjs';
+import news from '@repo/src/shared/argos-copy/defaults.json';
 
 const pads = import.meta.glob('@repo/game-map/src/battle/touch-pad.js', { eager: true });
 const drawn = import.meta.glob('@repo/game-map/src/shared/icons.js', { eager: true });
@@ -178,6 +180,19 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       for (let i = 0; i < 4; i++) { await frame(); view.follow(camera, { x: 0, y: -11.5, z: 0 }); }
       await frame();
     },
+    // 운영 화면이 받는 가장 긴 글. 저장소 문구를 이어 붙여 그 언어의 낱말로 잰다.
+    async longTicker() { view.radioOpen(filler(lang, limits.channel)); view.radioText(filler(lang, fits.ticker[lang]), ''); await frame(); },
+    async longLog() {
+      view.logOpen();
+      for (let i = 0; i < 6; i++) { view.logLine(false); view.logText('> ' + filler(lang, fits.log[lang] - 2)); }
+      await frame();
+    },
+    async longTalk() {
+      const text = filler(lang, 2000), [page] = layPages(['[' + filler(lang, fits.title[lang] - 2) + ']', '> ' + text], pack.who, { whole: true });
+      view.talkOpen(page.title, page.line, 0, 12);
+      view.talkText(page.line.text.length, 1, false);
+      for (let i = 0; i < 5; i++) { view.follow(camera, { x: 0, y: -11.5, z: 0 }); await frame(); }
+    },
     async player() { $('.music-key').click(); await frame(); await frame(); },
     async list() { $('.music-title').click(); await frame(); },
     // 직접 연결: 곡 목록의 주소 칸, 주소를 더해 연 영상 칸.
@@ -239,6 +254,8 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   };
   await frame();
 };
+
+const filler = (lang, length) => news.map(item => item.text[lang]?.text).filter(Boolean).join(lang === 'ja' ? '' : ' ').slice(0, length).trimEnd().padEnd(length, '.');
 
 /** 화면 밖의 적이 네 변에 고루 있을 때 화살촉이 놓이는 자리와, 그 자리에 걸친 단추를 찾는다. */
 function coveredArrows(shown) {
@@ -402,6 +419,9 @@ window.rects = () => {
       if (box.top < area.top - .5 || box.bottom > area.bottom + .5 || box.left < area.left - .5 || box.right > area.right + .5) clipped.push('수치 칸 글 잘림 ' + row.textContent);
     }
   }
+  const log = $('#battle-log > div'), last = log?.lastElementChild;
+  // 영상 칸을 펴면 로그 자리가 줄어 앞줄부터 가린다.
+  if (shown(last) && !document.body.dataset.panels?.includes('video') && last.getBoundingClientRect().top < Math.max(log.getBoundingClientRect().top, $('#battle-log').getBoundingClientRect().top) - 1) clipped.push('로그 줄 잘림');
   const page = $('#argos-archive:not([hidden]) .argos-page');
   if (page && page.clientHeight < 120) clipped.push('기록 본문 좁음');
   const dock = $('.music-player');
