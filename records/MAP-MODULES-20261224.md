@@ -22,6 +22,7 @@
 | `world-real/scene.js` | 344줄 | 155줄과 땅·건물·거리·생물·둘레 등 여덟 파일 |
 | `battle/operation.js` | 312줄 | 104줄과 고른 길·도로의 답·지도·손짓·장소 단추·길 단추·초읽기·뼈대 여덟 파일 |
 | `battle/command.js` | 312줄, 가장 긴 함수 282줄 | 조립 79줄과 단계·뼈대·무기 줄·그리기·네 갈래·글쇠·손가락 일곱 파일 |
+| `tank/modules-added.js` | LOSAT 발사기 모형 268줄 | `tank/losat.js` 40줄과 받침·틀·발사관·조준경·탄 다섯 파일 |
 | `world-real/buildings.js`, `mapped/woodland.js` | 서로 부르는 파일 묶음 두 곳 | 지붕 판정과 나무 종류를 지도 자료 층으로 옮겨 없앴다 |
 
 ## 조각의 상태

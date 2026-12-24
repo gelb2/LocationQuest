@@ -4,7 +4,8 @@ import { scene } from '../scene.js';
 import { appliqueMat, armorMat, darkSteelMat, glowAmberMat, glowTealMat, gunMetalMat, makeBeveledBox } from './materials.js';
 import { chassisPivot, turretYaw } from './hull.js';
 import { makeMountBase, missileMat, radomeMat } from './modules-shared.js';
-import { buildAutocannon30Module, buildFlak20Module, buildLOSATModule, buildMLRSModule, buildMortar120Module, makeLOSATRound, makeMLRSRocket } from './modules-added.js';
+import { buildLOSATModule, makeLOSATRound } from './losat.js';
+import { buildAutocannon30Module, buildFlak20Module, buildMLRSModule, buildMortar120Module, makeMLRSRocket } from './modules-added.js';
 
 
 // --- E. MODULAR SECONDARY WEAPON TURRETS & DRAG-AND-DROP HARDPOINT SLOTS ---
