@@ -97,7 +97,7 @@ CRUD든, MSA든, 클린 아키텍처든, 헥사고날 아키텍처든—웹·iOS
 
 <a href="https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4"><img src="records/screens-20261224/argos-intro-ko.webp" alt="ARGOS 소개 영상 미리보기. 전차가 기갑 종대와 헬기를 부수고 건물이 무너진다" width="860"></a>
 
-[영상 재생](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4) · 1분 6초, 1920×1080, 효과음. 게임의 서울 지도, 전차, 적, 건물 붕괴를 써서 만들었다.
+[영상 재생](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4) · 1분 6초, 1920×1080, 배경음악 EDLISE 〈Machinery Force〉. 게임의 서울 지도, 전차, 적, 건물 붕괴를 써서 만들었다.
 
 ## 첫 화면
 
