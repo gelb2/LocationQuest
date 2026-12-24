@@ -157,6 +157,11 @@ def run(unit, output, before_path=None):
             xs = [x for polygon in plan['views']['side']['outlines'] for x, _ in polygon]
             k = min(1110, 1120 / (max(xs) - min(xs)))
             panels['side'].update(w=1296, k=k, tx=648 - (min(xs) + max(xs)) * k / 2)
+        elif spec['kind'] == 'heli':
+            for name, panel in panels.items():
+                xs = [x for polygon in plan['views'][name]['outlines'] for x, _ in polygon]
+                k = min(760, 820 / (max(xs) - min(xs)))
+                panel.update(k=k, tx=432 - (min(xs) + max(xs)) * k / 2)
         for name, part in parts.items():
             view = PARTS[name][1]
             canopy = name.startswith('canopy-')
