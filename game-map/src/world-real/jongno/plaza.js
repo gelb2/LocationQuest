@@ -274,28 +274,15 @@ export function palaceWall(parts, paths) {
   for (const [hex, positions] of Object.entries(tiles)) if (positions.length) parts.flat(positions, hex, { rough: .82 });
 }
 
-/** People about a square, planters with benches along its long sides and dark granite bands across its paving, inside a ring
+/** People about a square and planters with benches along its long sides, inside a ring
  * (x, z around the square's middle; `keep` are [x, z, radius] spots left clear for the statues and fountains). The counts and
  * spacing are 표현값 for a busy afternoon, after the reference of dense, lived-in squares (user rule 2026-12-13). */
-export function squareLife(parts, ring, keep = [], { people = 60, seed = 7, bands = 9 } = {}) {
+export function squareLife(parts, ring, keep = [], { people = 60, seed = 7 } = {}) {
   const rand = (() => { let s = seed * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; })();
   const inside = (x, z) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
   const free = (x, z, margin = 0) => inside(x, z) && keep.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + margin);
   const xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
   const long = z1 - z0 > x1 - x0;
-  // Bands of dark granite across the paving.
-  for (let t = (long ? z0 : x0) + bands; t < (long ? z1 : x1); t += bands) {
-    let run = null;
-    for (let u = long ? x0 : z0; u <= (long ? x1 : z1) + .5; u += .5) {
-      const [x, z] = long ? [u, t] : [t, u], on = inside(x, z);
-      if (on && run === null) run = u;
-      if ((!on || u > (long ? x1 : z1)) && run !== null) {
-        const a = run, b = u - .5, mid = (a + b) / 2;
-        if (b - a > 1) parts.box(long ? [b - a, .03, .6] : [.6, .03, b - a], long ? [mid, .02, t] : [t, .02, mid], '#8f8b84', { rough: .7, soft: .005 });
-        run = null;
-      }
-    }
-  }
   // Planters with low shrubs and a bench before each, in rows 6 m inside each long edge.
   for (let t = (long ? z0 : x0) + 12; t < (long ? z1 : x1) - 8; t += 24) for (const side of [-1, 1]) {
     for (let u = side < 0 ? (long ? x0 : z0) : (long ? x1 : z1); side < 0 ? u < (long ? x1 : z1) : u > (long ? x0 : z0); u -= side * .5) {

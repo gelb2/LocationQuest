@@ -171,24 +171,22 @@ const resolve = new Function('refBuildings', 'field', 'buildingsNear', 'tankRoot
 const fieldSource = readFileSync(new URL('game-map/src/battle/field.js', root), 'utf8');
 const feet = new Function('return ' + fieldSource.match(/const feet = (\[.*\]);/)[1])();
 const before = { x: 0, y: 0, z: 0, copy(p) { this.x = p.x; this.y = p.y; this.z = p.z; } };
-const { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSupport, trackSeats } = await at('game-map/src/battle/ford.js');
+// 도하 규칙은 게임의 함수를 그대로 부르고, field.js 안에 있는 두 함수만 글에서 옮긴다.
+const { createFord, fordHeight, fordHold, fordPace, restFord, trackSeats, waterUnder } = await at('game-map/src/battle/ford.js');
 const { supportedHeight } = await at('game-map/src/battle/bridge-route.js');
 field.supportedHeight = supportedHeight;
-const water = new Function('field', 'tankRoot', 'feet', 'mayFord', 'before', 'fordBlend', 'fordDepth', 'fordDepthAt', 'fordPhase', 'fordSupport', 'trackSeats', `let wetAhead = 0, floor = 0;
-  const ford = field.ford = { surface: 0, phase: 0, wet: false };
-  ${fieldSource.match(/field\.fordHeight = \(land, dt\) => {[\s\S]*?\n  };\n/)[0]}
-  ${fieldSource.match(/const bank = [\s\S]*?field\.fordSupport = [\s\S]*?\n  };\n/)[0]}
+const ford = field.ford = createFord();
+export const under = (x, z, y, yaw = tankRoot.rotation.y) => waterUnder(field, feet, x, z, y, yaw);
+field.fordHeight = (land, dt) => fordHeight(field, ford, tankRoot.position, land, dt);
+field.fordSupport = (pitch, roll) => fordHold(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
+new Function('field', 'tankRoot', 'mayFord', 'before', 'ford', 'under', `
   ${fieldSource.match(/field\.tankFalls = [\s\S]*?\n  };\n/)[0].replace('late.camShake', '0, field.camShake').replace('late.steeringPolicy.pitchVel', 'field.pitch')}
-  ${fieldSource.match(/const waterAt = [\s\S]*?\n  };\n/)[0]}
-  ${fieldSource.match(/function waterUnder[\s\S]*?\n  }\n/)[0]}
-  ${fieldSource.match(/field\.limitTank = policy => {[\s\S]*?\n  };\n/)[0]}
-  return { wet: () => wetAhead || ford.phase > 0, under: waterUnder, clear: () => { wetAhead = 0; ford.phase = 0; ford.wet = false; } };`)(field, tankRoot, feet, mayFord, before, fordBlend, fordDepth, fordDepthAt, fordPhase, fordSupport, trackSeats);
+  ${fieldSource.match(/field\.limitTank = policy => {[\s\S]*?\n  };\n/)[0]}`)(field, tankRoot, mayFord, before, ford, under);
 field.onFall = () => {};
 const frameSource = readFileSync(new URL('game-mode/src/frame.js', root), 'utf8');
 // frame.js 의 네 접점 높이 계산. 전차가 다리를 밟는 높이가 게임과 같다.
 const ground = new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', frameSource.slice(frameSource.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), frameSource.indexOf('// Subtle grade resistance on steep uphill')));
 field.clearRun = () => 24;
-export const under = water.under;
 
 export function put([x, z], yaw) {
   around(x, z);
@@ -196,7 +194,7 @@ export function put([x, z], yaw) {
   Object.assign(tankRoot.userData, { surfY: tankRoot.position.y, surfPitch: 0, surfRoll: 0, fall: 0 });
   tankRoot.rotation.y = yaw;
   before.copy(tankRoot.position);
-  water.clear();
+  restFord(ford);
   field.shore = -99;
   steeringPolicy.reset();
 }
@@ -204,7 +202,7 @@ export const dt = 1 / 60;
 /** 손(`hand`)이 있으면 직접 몰고, 없으면 `pilot` 이 낸 조향으로 간다. */
 export function step({ throttle, steer }) {
   field.tick++;
-  const tank = tankRoot.position, drive = steeringPolicy.update(throttle * (water.wet() ? fordSpeed : 1), steer, dt);
+  const tank = tankRoot.position, drive = steeringPolicy.update(throttle * fordPace(ford), steer, dt);
   tankRoot.rotation.y += drive.yawRate * dt;
   const sinY = Math.sin(tankRoot.rotation.y), cosY = Math.cos(tankRoot.rotation.y);
   tank.x += sinY * drive.linearVel * dt; tank.z += cosY * drive.linearVel * dt;

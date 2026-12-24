@@ -50,7 +50,7 @@ export function jongnoPlans(data, ground, local) {
     if (fixture.thing === '월대') at = [(a[0] + b[0]) / 2 - south[0] * 24.35, (a[1] + b[1]) / 2 - south[1] * 24.35];
     return [{ kind: jongnoFixtureKind, name: fixture.name, thing: fixture.thing, point: at, floor: ground(...at), axis: ring ? undefined : south, ring, draw: fixture.draw }];
   });
-  // Life on 광화문광장 (OSM r5672803) and 청계광장 (a 40 m by 26 m square east of the spring, 표현값): people, planters, benches, bands.
+  // Life on 광화문광장 (OSM r5672803) and 청계광장 (a 40 m by 26 m square east of the spring, 표현값): people, planters, benches.
   const square = outlines.r5672803.ring.map(([lon, lat]) => local(lon, lat)), middleOf = ring => ring.slice(0, -1).reduce(([sx, sz], [x, z], _, all) => [sx + x / all.length, sz + z / all.length], [0, 0]);
   const squareAt = middleOf(square);
   if (holds(...squareAt)) {
