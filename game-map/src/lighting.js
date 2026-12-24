@@ -29,7 +29,7 @@ export function pixelFace(color,dot,dusk){
 }
 
 /** Mixes two light profiles: numbers and #rrggbb colours by `t`, anything else from the nearer one. */
-function mix(a, b, t) {
+export function mix(a, b, t) {
   if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * t;
   if (typeof a === 'string' && typeof b === 'string' && /^#[0-9a-f]{6}$/i.test(a) && /^#[0-9a-f]{6}$/i.test(b)) {
     const x = Number.parseInt(a.slice(1), 16), y = Number.parseInt(b.slice(1), 16);

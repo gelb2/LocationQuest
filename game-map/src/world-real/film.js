@@ -255,6 +255,7 @@ const flightShader = `
   uniform sampler2D picture, depthMap, glow;
   uniform mat4 toWorld;
   uniform vec3 eye, hazeColor, horizon, zenith, sun, sunColor;
+  uniform float flight;
   ${skyGradient}
   void main() {
     vec3 color = texture2D(picture, at).rgb;
@@ -263,7 +264,7 @@ const flightShader = `
       vec4 p = toWorld * vec4(vec3(at, depth) * 2. - 1., 1.);
       vec3 ray = p.xyz / p.w - eye;
       float away = length(ray);
-      vec3 sky = openSky(ray / away, horizon, zenith, sun, sunColor, true);
+      vec3 sky = openSky(ray / away, horizon, zenith, sun, sunColor, flight);
       float haze = 1. - exp(-max(0., away - 1300.) / 7600.);
       color = mix(color, mix(hazeColor, sky, smoothstep(4500., 19000., away)), haze);
       color = mix(color, sky, smoothstep(16000., 23500., away));
@@ -320,7 +321,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     filmPass.uniforms.boardBase = value(board.base);
   }
   const flightPass = pass(flightShader, {
-    ...shared, picture: value(picture.texture), glow: value(glow.texture), horizon: value(new THREE.Color()), zenith: value(new THREE.Color()), sunColor: value(new THREE.Color()),
+    ...shared, picture: value(picture.texture), glow: value(glow.texture), horizon: value(new THREE.Color()), zenith: value(new THREE.Color()), sunColor: value(new THREE.Color()), flight: value(1),
   }, { toneMapped: true });
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
@@ -384,6 +385,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       flightPass.uniforms.horizon.value.set(profile.sky.horizon ?? profile.fog);
       flightPass.uniforms.zenith.value.set(profile.sky.gradient[0]);
       flightPass.uniforms.sunColor.value.set(profile.sun.color);
+      flightPass.uniforms.flight.value = profile.sky.flight ?? 0;
       shared.sun.value.copy(f.sun.value);
       mirrorPass.uniforms.skyTop.value.set(profile.sky.gradient[0]);
       wet = own.wet > .05;

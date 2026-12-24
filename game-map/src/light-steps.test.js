@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Color } from 'three';
-import { sunLight } from './lighting.js';
+import { balanceMapDusk, sunLight } from './lighting.js';
 import { flightClock } from './mapped/flight-clock.js';
-import { flightLight } from './world-real/flight-light.js';
+import { flightLight, landingLight } from './world-real/flight-light.js';
 
 const days = [1, 80, 172, 225, 266, 355], tone = new Color();
 const luminance = hex => { tone.set(hex); return .2126 * tone.r + .7152 * tone.g + .0722 * tone.b; };
@@ -58,5 +58,28 @@ test('비행과 탐색은 같은 시각에도 반사하는 하늘을 따로 그�
     const clock = { day: 225, minute };
     assert.notEqual(flightLight(clock).key, sunLight(clock, { above: true }).key);
     assert.notEqual(flightLight(clock).key, sunLight(clock).key);
+  }
+});
+
+test('내려오는 동안 빛은 비행에서 착지한 곳의 빛까지 이어진다', () => {
+  const frames = 132, ease = part => part * part * (3 - 2 * part);
+  for (const minute of [420, 780, 1150, 1230]) for (const above of [true, false]) {
+    const clock = { day: 225, minute }, flight = flightLight(clock), landed = sunLight(clock, { above });
+    balanceMapDusk(landed);
+    let before = onGround(flight);
+    const whole = Math.abs(onGround(landed) - before);
+    for (let frame = 0; frame <= frames; frame++) {
+      const light = landingLight(flight, landed, ease(frame / frames)), now = onGround(light);
+      assert.equal(light.key, flight.key);
+      assert.ok(Math.abs(now - before) <= Math.max(.02 * whole, .012 * now), `${minute}분 ${frame}장: ${before.toFixed(3)} → ${now.toFixed(3)}`);
+      before = now;
+    }
+    const end = landingLight(flight, landed, 1);
+    for (const key of ['exposure', 'fog', 'cloud', 'water', 'shadow', 'waterDusk']) assert.deepEqual(end[key], landed[key], key);
+    assert.deepEqual(end.sun, landed.sun);
+    assert.deepEqual(end.air, landed.air);
+    assert.equal(end.sky.flight, 0);
+    assert.equal(end.sky.horizon, landed.fog);
+    for (const key of ['color', 'ground', 'intensity', 'reflect', 'gradient']) assert.deepEqual(end.sky[key], landed.sky[key], key);
   }
 });

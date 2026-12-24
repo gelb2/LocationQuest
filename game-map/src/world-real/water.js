@@ -185,5 +185,5 @@ export function lightWater(u, profile, seoul) {
   u.fogColor.value.set(profile.fog);
   u.color.value.set(profile.water);
   u.waterDusk.value = seoul ? profile.waterDusk : 0;
-  u.softDusk.value = u.waterDusk.value > 0 && !profile.sky.horizon;
+  u.softDusk.value = u.waterDusk.value > 0 && !profile.sky.flight;
 }
