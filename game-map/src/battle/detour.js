@@ -4,8 +4,16 @@ const side = 96, half = side / 2, cells = side * side;
 const clearance = .4; // 칸의 가운데가 건물에서 이만큼 떨어져야 지나간다
 const most = 120;     // 한 틱에 넓히는 칸 수. 넓은 단지를 한 번에 뒤지면 그 프레임이 늦는다
 const berth = 5;      // 다른 지상 적의 가운데에서 이만큼 비켜 간다
+const nearby = 1500;  // 앞차를 비켜 갈 때 넓히는 칸 수. 둘레 20m 남짓이다. 더 뒤지면 뒤에서 기다리는 적의 차례가 늦는다
 const patience = 5;   // 찾던 적이 이만큼의 틱 동안 묻지 않으면 다음 적이 쓴다
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+/** 건물과 물에서 `margin` 만큼 떨어져 지상 적이 지날 수 있는 자리인지. `deck` 이면 상판 위로만 다닌다. */
+export function clearAt(field, x, z, high, deck, margin) {
+  if (deck ? !field.deckAt(x, z, high + .5) : field.water(x, z) === 1 && !field.deckAt(x, z, high + .5)) return false;
+  for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) < margin) return false;
+  return true;
+}
 
 /** 찾는 칸은 한 번만 만들어 모든 적이 나눠 쓴다. 한 번에 한 기의 우회로를 여러 틱에 나눠 찾는다. */
 export function createDetour(field, enemies) {
@@ -14,9 +22,7 @@ export function createDetour(field, enemies) {
   let owner, way, asked = -99, worked = -1, west = 0, north = 0, high = 0, deck = false, head = 0, tail = 0, count = 0;
   function open(x, z) {
     for (let k = 0; k < count; k += 3) if ((others[k] - x) ** 2 + (others[k + 1] - z) ** 2 < others[k + 2]) return false;
-    if (deck ? !field.deckAt(x, z, high + .5) : field.water(x, z) === 1 && !field.deckAt(x, z, high + .5)) return false;
-    for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) < clearance) return false;
-    return true;
+    return clearAt(field, x, z, high, deck, clearance);
   }
   /** 벽에 붙어 선 자리에서 첫 칸까지. 그 사이가 막히면 첫걸음에 다시 닿는다. */
   function leaves(x, z) {
@@ -44,9 +50,9 @@ export function createDetour(field, enemies) {
   }
   /**
    * `p` 에서 `path` 의 `from` 번째부터의 점 가운데 하나로 가는 길을 `out` 에 x, z 차례로 적는다.
-   * 닿은 점의 번호를 돌려준다. 길이 없으면 -1, 아직 찾는 중이거나 다른 적의 차례면 undefined 다.
+   * 앞차를 비켜 갈 때(`passing`)는 가까운 칸만 본다. 닿은 점의 번호를 돌려준다. 길이 없으면 -1, 아직 찾는 중이거나 다른 적의 차례면 undefined 다.
    */
-  return function find(p, path, from, out) {
+  return function find(p, path, from, out, passing = false) {
     if (worked === field.tick || owner && owner !== out && field.tick - asked < patience) return undefined;
     if (owner !== out || way !== path || field.tick - asked >= patience) begin(p, path, from, out);
     asked = worked = field.tick;
@@ -64,7 +70,7 @@ export function createDetour(field, enemies) {
       }
     }
     if (end < 0) {
-      if (head < tail) return undefined;
+      if (head < tail && !(passing && head > nearby)) return undefined;
       owner = undefined;
       return -1;
     }

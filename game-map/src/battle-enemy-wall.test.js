@@ -138,3 +138,33 @@ test('길 끝에 온 적들은 한 자리에 겹치지 않고 줄을 선다', ()
   run(90, 30, () => { least = Math.min(least, apart()); });
   assert.ok(least >= 4.4, `가장 가까울 때 ${least.toFixed(1)}m`);
 });
+
+// 전차가 도로에서 떨어진 건물 사이에 서도 적이 도로 끝에 줄만 서지 않는다.
+const block = [house(8, 80, 60, 84), house(8, 84, 12, 140), house(20, 100, 60, 104), house(20, 104, 24, 140), house(56, 84, 60, 140)];
+const sight = e => Math.hypot(e.root.position.x - 40, e.root.position.z - 130) < 32;
+for (const rate of [30, 60]) test(`초당 ${rate}걸음: 도로에서 떨어진 골목 안의 전차까지 중전차와 장갑차가 들어온다`, () => {
+  town({ ...straight, houses: block, tank: [40, 130], sees: sight });
+  // 남쪽은 트여 있다. 길은 x = 0 이고 전차는 40m 떨어져 있다.
+  const all = [enemy('heavy', 0, 0, 0), enemy('light', 0, -20, 0), enemy('light', 0, -40, 0)];
+  let least = Infinity;
+  run(90, rate, () => { least = Math.min(least, apart()); });
+  assert.ok(sight(all[0]) || sight(all[1]) || sight(all[2]), all.map(e => Math.round(toTank(e)) + 'm').join(', ') + ' 남기고 섰다');
+  assert.ok(least >= 4.4, `가장 가까울 때 ${least.toFixed(1)}m`);
+  // 앞에서 쏘던 적이 부서지면 다음 적이 온다.
+  for (let i = 0; i < 2; i++) { enemies.splice(enemies.findIndex(sight), 1); run(40, rate); assert.ok(enemies.some(sight), `${i + 2}번째 적이 오지 않았다`); }
+});
+test('전차가 골목에서 옮겨 가면 새 자리로 다시 온다', () => {
+  town({ ...straight, houses: block, tank: [40, 130], sees: () => false });
+  const e = enemy('light', 0, 0, 0);
+  run(60, 30);
+  assert.ok(toTank(e) < 15, `${Math.round(toTank(e))}m 남기고 섰다`);
+  tankRoot.position.set(40, 0, 60);
+  run(60, 30);
+  assert.ok(toTank(e) < 15, `옮긴 뒤 ${Math.round(toTank(e))}m 남기고 섰다`);
+});
+test('사방이 막힌 마당의 전차에는 다가가지 못하고 길 끝에 선다', () => {
+  town({ ...straight, houses: [house(20, 80, 60, 84), house(20, 84, 24, 140), house(56, 84, 60, 140), house(20, 140, 60, 144)], tank: [40, 110], sees: () => false });
+  const e = enemy('light', 0, 0, 0);
+  run(60, 30);
+  assert.ok(Math.abs(e.root.position.x) < 4 && Math.abs(e.root.position.z - 110) < 12, [e.root.position.x, e.root.position.z].map(Math.round).join());
+});
