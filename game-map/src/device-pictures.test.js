@@ -5,7 +5,7 @@ import { CanvasTexture, Group, Mesh, MeshStandardMaterial, RGBA_ASTC_4x4_Format 
 import { astcLevels, astcRgbaBlocks } from './pictures/astc-rgba.js';
 import { eacBlocks, eacLevels } from './pictures/eac.js';
 import { becomePacked, packLine } from './pictures/pack.js';
-import { deviceTier } from './world-real/picture-size.js';
+import { deviceTier, pictureSizes } from './world-real/picture-size.js';
 import { sheetUploader } from './world-real/sheet-upload.js';
 
 const page = (coarse, platform, fingers, width, height) => deviceTier({ matchMedia: () => ({ matches: coarse }), navigator: { platform, maxTouchPoints: fingers }, screen: { width, height } });
@@ -20,6 +20,17 @@ test('기기 등급은 손가락 입력과 화면의 짧은 변으로 정하고,
   assert.equal(page(false, 'iPad', 5, 1024, 1366), 'tablet', '마우스를 이은 아이패드');
   assert.equal(page(false, 'Win32', 10, 1920, 1080), 'desktop', '터치 화면을 단 노트북');
   assert.equal(deviceTier({}), 'desktop');
+});
+
+test('전차와 건물의 그림은 휴대폰, 태블릿, 데스크톱 순으로 픽셀이 커진다', () => {
+  const { phone, tablet, desktop } = pictureSizes;
+  for (const name of Object.keys(desktop)) {
+    const [small, middle, large] = [phone, tablet, desktop].map(size => [size[name]].flat());
+    small.forEach((value, i) => assert.ok(value < middle[i] && middle[i] < large[i], `${name}: ${value} ${middle[i]} ${large[i]}`));
+  }
+  // 마감재 원본이 512 라 태블릿은 그보다 작고, ASTC 블록 넷으로 나누어떨어진다.
+  assert.ok(phone.finish < tablet.finish && tablet.finish < 512);
+  for (const size of [phone, tablet]) for (const name of ['finish', 'wall', 'pane', 'stone', 'armor', 'track', 'wreck']) assert.equal(size[name] % 4, 0, name);
 });
 
 test('압축한 단계는 텍셀 하나까지 이어지고 ASTC 는 블록 16바이트, EAC 는 8바이트다', () => {

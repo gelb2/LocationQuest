@@ -15,7 +15,7 @@ import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
 import { snowOn } from './season.js';
 import { packPictures } from '../pictures/pack.js';
-import { touch } from './picture-size.js';
+import { sizes, touch } from './picture-size.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -48,8 +48,10 @@ function flatRoof(surface, detail) {
 
 /** Rubble laid in rough courses, five metres of it to each side of the picture. */
 function stoneWall() {
-  const map = imageTexture(1024, (ctx, size) => {
-    const random = seeded(9127), rows = 15;
+  const map = imageTexture(sizes.stone, (ctx, side) => {
+    // 등급마다 같은 돌을 같은 자리에 그리고 픽셀 수만 다르다.
+    const size = 1024, random = seeded(9127), rows = 15;
+    ctx.scale(side / size, side / size);
     ctx.fillStyle = '#6b665c';
     ctx.fillRect(0, 0, size, size);
     for (let row = 0; row < rows; row++) for (let x = -random() * size * .06; x < size;) {
