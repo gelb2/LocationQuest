@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as bootModule from './boot.js';
+import { flightSpare } from './world-real/tile-stream.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const explorer = read('./mapped/explorer.js'), map = read('./world-real/map.js');
@@ -98,4 +99,24 @@ test('첫 화면 없이 연 페이지에서 첫 화면까지 뒤로 가면 페�
   };
   assert.deepEqual(go('/', ''), ['전투 자리 지움', '새로 엶']);
   assert.deepEqual(go('/', 'city=seoul&view=2d'), ['2d']);
+});
+
+/** 전투의 한 동작을 그대로 돌린다. 건네지 않은 이름은 아무 일도 하지 않는 값이다. */
+function runBattle(name, given) {
+  const none = new Proxy(function () {}, { get: (_, key) => key === Symbol.iterator ? function* () {} : key === Symbol.toPrimitive ? () => 0 : none, set: () => true, apply: () => none });
+  const body = read('./battle/index.js').match(new RegExp(`\\n    ${name}\\(\\) \\{([\\s\\S]*?)\\n    \\},`))[1];
+  const scope = new Proxy(given, { has: (_, key) => typeof key === 'string' && key !== 'undefined', get: (own, key) => key === Symbol.unscopables ? undefined : key in own ? own[key] : key === 'Object' ? Object : none, set: (own, key, value) => { own[key] = value; return true; } });
+  new Function('scope', `with (scope) { ${body} }`)(scope);
+}
+
+test('잔해가 선 조각은 전투하는 동안만 붙들어, 첫 화면이 예약한 칸을 막지 않는다', () => {
+  const field = new Proxy({ keepRuins: tile => tile.ruined }, { get: (own, key) => own[key] ?? (() => {}) }), hooks = {};
+  const near = [0, 1, 2].map(i => ({ id: 't' + i, offset: [i * 480, 0], state: 'built', group: { visible: false }, ruined: i === 2 }));
+  const spare = () => flightSpare(near, { x: 0, z: 0 }, 't0', undefined, tile => tile.id === 't1' || hooks.keepTile?.(tile))?.id;
+  field.boards = { settle() {} };
+  runBattle('enter', { field, hooks });
+  assert.equal(spare(), undefined, '전투하는 동안에는 잔해를 붙든다');
+  runBattle('dispose', { field, hooks });
+  assert.equal(spare(), 't2', '전투를 떠나면 그 칸을 내준다');
+  assert.doesNotMatch(read('./battle/field.js'), /hooks\.keepTile/);
 });
