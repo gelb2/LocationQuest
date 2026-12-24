@@ -17,7 +17,7 @@ Commands run from the repository root. `node --test <file>` runs as written; add
 | It slows down over time | [A hot phone drops from 59 frames per second to the twenties](#a-hot-phone-drops-from-59-frames-per-second-to-the-twenties) · [A Galaxy stays at 24fps even at half resolution](#a-galaxy-stays-at-24fps-even-at-half-resolution) · [On a slow device the resolution drops once and stops](#on-a-slow-device-the-resolution-drops-once-and-stops) · [A phone opening for the first time lowers resolution too slowly](#a-phone-opening-for-the-first-time-lowers-resolution-too-slowly) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) · [iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds](#iphone-battle-falls-from-58-to-35-frames-per-second-after-30-to-40-seconds) · [Resolution changes during play and the iPhone picture is blurry](#resolution-changes-during-play-and-the-iphone-picture-is-blurry) · [A hot iPhone takes 34ms a frame even without post-processing and shadows](#a-hot-iphone-takes-34ms-a-frame-even-without-post-processing-and-shadows) · [Phones slow down 20 seconds into battle as fallen trees pile up](#phones-slow-down-20-seconds-into-battle-as-fallen-trees-pile-up) |
 | It is always slow | [City hanok drawn as one mesh, including off screen](#city-hanok-drawn-as-one-mesh-including-off-screen) · [Frames are dropped on 4K screens](#frames-are-dropped-on-4k-screens) · [Reverted: batching unit shadows into one draw call](#reverted-batching-unit-shadows-into-one-draw-call) · [The city is drawn a second time every frame though the river is barely visible](#the-city-is-drawn-a-second-time-every-frame-though-the-river-is-barely-visible) · [Meshes with zero triangles still upload material and light values](#meshes-with-zero-triangles-still-upload-material-and-light-values) · [2,300 hidden battle objects are walked every frame](#2300-hidden-battle-objects-are-walked-every-frame) |
 | It stalls once, the first time | [New shaders compiled during battle cause stutters](#new-shaders-compiled-during-battle-cause-stutters) · [The first collapse stalls](#the-first-collapse-stalls) · [A speech bubble opening stalls 9 to 24ms](#a-speech-bubble-opening-stalls-9-to-24ms) |
-| It stalls when switching screens | [A stall when switching from exploration to battle](#a-stall-when-switching-from-exploration-to-battle) · [Returning from battle to exploration stalls 0.4 seconds](#returning-from-battle-to-exploration-stalls-04-seconds) · [Only touch devices show a loading screen again after deploying](#only-touch-devices-show-a-loading-screen-again-after-deploying) |
+| It stalls when switching screens | [A stall when switching from exploration to battle](#a-stall-when-switching-from-exploration-to-battle) · [Returning from battle to exploration stalls 0.4 seconds](#returning-from-battle-to-exploration-stalls-04-seconds) · [Only touch devices show a loading screen again after deploying](#only-touch-devices-show-a-loading-screen-again-after-deploying) · [Only the Galaxy takes more than 45 seconds for the first loading](#only-the-galaxy-takes-more-than-45-seconds-for-the-first-loading) |
 | It stutters while driving | [Stutter when new tiles arrive while driving](#stutter-when-new-tiles-arrive-while-driving) · [Remaining stutter](#remaining-stutter) |
 | The battle screen closes at once | [A battle opened by address closes immediately](#a-battle-opened-by-address-closes-immediately) |
 | Loading is slow or fails | [50 times slower on the test address only](#50-times-slower-on-the-test-address-only) · [One dropped file fails the whole first screen](#one-dropped-file-fails-the-whole-first-screen) · [Loading takes 87 seconds and looks frozen](#loading-takes-87-seconds-and-looks-frozen) · [Battle loading takes 105 seconds on a Galaxy](#battle-loading-takes-105-seconds-on-a-galaxy) · [Uploading a 2048 plan at once makes a 57ms frame](#uploading-a-2048-plan-at-once-makes-a-57ms-frame) · [Reopening into battle takes 8 to 10 seconds of loading](#reopening-into-battle-takes-8-to-10-seconds-of-loading) |
@@ -78,7 +78,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 - **Symptom:** On touch devices, pressing deploy after the first screen opened shows 3.5 more seconds of loading.
 - **Cause:** For tab memory, only touch devices skipped preparing the battle on the first screen. A device exception broke the user's absolute rule: prepare everything at launch and load nothing more on later buttons.
-- **Fix:** remove the exception so touch devices also prepare the battle on the first screen (`fix/keep-files-1224`, not merged yet, [opening the map](../game-map/src/mapped/explorer.js)).
+- **Fix:** remove the exception so touch devices also prepare the battle on the first screen ([`d4ce186c1`](https://github.com/gelb2/LocationQuest/commit/d4ce186c1), [opening the map](../game-map/src/mapped/explorer.js)).
 - **Before and after (Mac WebKit with iPhone settings, two runs each, alternated):**
 
 | Item | With the exception | Without it |
@@ -88,8 +88,19 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 | First loading | 6.5 · 6.6s | 14.8 · 10.1s |
 | Loading screen after deploy | 3.5s | 0s |
 
-- **Remaining:** about 100 new file requests after deploy are still being fixed.
-- **Check again:** open both builds twice each, alternating under the same conditions, and measure peak tab and GPU process memory, first loading, the loading screen after deploy and file requests.
+- **Follow-up fix:** with the exception gone, the tiles on the road ahead were still fetched after deploying. The battle and the first screen now share one distance for the road ahead (2.5 tiles), the prepared tiles are held until the battle has found its route, and tiles that do not fit in the slots have their files fetched during the first loading ([`24c184dd7`](https://github.com/gelb2/LocationQuest/commit/24c184dd7), [`6bcb912df`](https://github.com/gelb2/LocationQuest/commit/6bcb912df), [`11998a78f`](https://github.com/gelb2/LocationQuest/commit/11998a78f)).
+- **Result:** Mac WebKit, phone settings on the medium and long routes and desktop on the medium route: 0 loading screens and 0 new tiles after deploying.
+- **Remaining:** opening the exploration map directly by address, without the first screen, still shows one loading screen on the first deploy.
+- **Check again:** `node verification/check-launch-ready.mjs <address> <folder> webkit phone "긴 길"` (the last argument is the long route). It fails on any loading screen or new tile request after deploying.
+
+### Only the Galaxy takes more than 45 seconds for the first loading
+
+- **Symptom:** The same build opens in 10 to 16 seconds with phone settings on a Mac and in 45 to 49 seconds on a Galaxy.
+- **Cause:** The Galaxy graphics driver lacks the extension that reports when a shader is ready (`KHR_parallel_shader_compile`). Without it, `compileAsync` in three.js waits 10ms even for materials that are already prepared. The 232 copies of 32 unit types each waited several times and spent 16 seconds. Map tiles were built at only 4ms per frame during loading, the same as during play.
+- **Fix:** without the extension, draw right away instead of waiting ([`4189f6cc7`](https://github.com/gelb2/LocationQuest/commit/4189f6cc7), [unit preparation](../game-map/src/battle/unit-warm.js)). Before the flight starts, tiles may use up to 10ms per frame ([`ba1a774a3`](https://github.com/gelb2/LocationQuest/commit/ba1a774a3)).
+- **Before and after (Galaxy, battery at 41 to 42°C):** copy preparation 17.1s → 4.2s, first loading 45 to 49s → 36 to 42s.
+- **Tried without effect:** linking shaders in groups of 48 and drawing after a GPU fence (`fenceSync`) took 29.5 and 43.8s against 32.6 and 41.9s without it, so it was left out.
+- **Check again:** open with `?debug&spawnTrace=1` and read `copyDraw` in `__battle.field.spawnTrace.report().modelSteps`.
 
 ### Tab memory passes 2GB a few minutes into battle
 
@@ -218,14 +229,14 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Symptom:** On an iPhone "cannot open the map" appears, and the first screen says preparation did not finish.
 - **Cause:** On 2026-12-24, Safari on an iPhone Air (iOS 27.2.1) dropped only the WebGL2 context created with `powerPreference: 'high-performance'`, as soon as it was created. Precision values were `null` and `isContextLost()` was `true`. In the same tab the default, the three.js default and `low-power` were fine, with the same result repeated on the error screen and on a blank text page. three.js throws a type error on a lost context, so the message came out as a map data failure. Why Safari drops only this setting is unknown.
 - **First fix:** only detecting the lost context and reopening shortly after ([`d06ea8788`](https://github.com/gelb2/LocationQuest/commit/d06ea8788)). The user called it a patch over the problem, so contexts were created setting by setting to find the cause.
-- **Fix:** touch devices do not request `high-performance` (`fix/keep-files-1224`, not merged yet, [3D map](../game-map/src/world-real/map.js), [picture size](../game-map/src/world-real/picture-size.js)).
+- **Fix:** touch devices do not request `high-performance` ([`d4ce186c1`](https://github.com/gelb2/LocationQuest/commit/d4ce186c1), [3D map](../game-map/src/world-real/map.js), [picture size](../game-map/src/world-real/picture-size.js)).
 - **Check again:** on the affected device create WebGL2 contexts with the four settings and compare `isContextLost()`. `node --test game-map/src/open-failure.test.js`.
 
 ### Reopening into battle takes 8 to 10 seconds of loading
 
 - **Symptom:** Reopening during a battle takes 8 to 10 seconds of loading.
 - **Cause:** Every file was `no-store`, so 250 files and 11.6MB were downloaded again on each reopen (since 2026-12-20).
-- **Fix:** files with a hash in the name are kept for a year, and the rest are checked for changes on open ([`ca1fb0f80`](https://github.com/gelb2/LocationQuest/commit/ca1fb0f80), `fix/keep-files-1224`, not merged yet).
+- **Fix:** files with a hash in the name are kept for a year, and the rest are checked for changes on open ([`ca1fb0f80`](https://github.com/gelb2/LocationQuest/commit/ca1fb0f80)).
 - **Before and after:** on the same Mac, reopening to battle went from 10.8s to 8.8s (measured once each, with no download latency).
 - **Tried and dropped:** cutting the memory cleanup wait at the end of loading (WebKit 2.5s, Chrome 4.2s, 0 to 0.1s on a first deploy) to 30 frames gave 7.7s but raised peak page memory from 1,557MB to 2,584MB. Calling it alongside graphics preparation gave 7.2s and 2,355MB. Both were dropped; that time is really spent freeing the previous page's data.
 - **Check again:** reopen a battle on one device and measure files and bytes downloaded, time to battle and peak page memory together.
