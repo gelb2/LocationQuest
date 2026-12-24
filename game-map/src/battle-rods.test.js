@@ -82,20 +82,20 @@ test('동작 줄이기를 켠 기기는 섬광의 밝기 상한이 낮다', () =
   for (let t = 0; t < 3; t += .01) assert.ok(m.flashAt(t, true) <= m.rods.flash.calm && m.flashAt(t, true) <= m.flashAt(t));
 });
 
-test('반경 안의 적만 피해를 받고 가까운 적은 즉사한다', () => {
+test('살상반경 안의 적은 모두 즉사하고 밖의 적은 피해가 없다', () => {
   open();
-  const near = enemy(5, 0), edge = enemy(0, 30), jet = enemy(-12, 0, { kind: 'air', isJet: true }), far = enemy(37, 0), dead = enemy(1, 0, { alive: false });
+  const near = enemy(5, 0), edge = enemy(0, 81), jet = enemy(-12, 0, { kind: 'air', isJet: true }), far = enemy(83, 0), dead = enemy(1, 0, { alive: false });
   jet.root.position.y = 120;
   m.enemies.push(edge, far, dead, jet, near);
   made.strike(0, 0); run(2);
-  assert.deepEqual(hits.enemies.map(([e, dmg]) => [e, dmg]), [[near, 9999], [jet, 9999], [edge, m.enemyDamage(30)]], '가까운 차례로 한 번씩');
+  assert.deepEqual(hits.enemies.map(([e, dmg]) => [e, dmg]), [[near, 9999], [jet, 9999], [edge, 9999]], '가까운 차례로 한 번씩');
   for (const [, , from, blame] of hits.enemies) assert.deepEqual([from, blame], [[0, 1, 0], 'rodsFromGod']);
-  assert.deepEqual([m.enemyDamage(36), m.enemyDamage(22), m.buildingDamage(36), m.buildingDamage(0)], [0, 9999, 0, 640]);
+  assert.deepEqual([m.rods.radius, m.enemyDamage(82), m.enemyDamage(82.1), m.buildingDamage(82), m.buildingDamage(0)], [82, 9999, 0, 0, 640]);
   assert.equal(field.blame, undefined, '타격의 이름을 되돌린다');
 });
 
 test('건물은 가까운 차례로 한 걸음에 한 채씩 한 번만 맞고 부술 수 없는 것은 그대로다', () => {
-  const list = [house(20, 0), house(10, 0), house(-25, 0), house(60, 0), house(0, 8, 8, { lasting: true }), house(0, -8, 8, { isDeck: true })];
+  const list = [house(20, 0), house(10, 0), house(-25, 0), house(90, 0), house(0, 8, 8, { lasting: true }), house(0, -8, 8, { isDeck: true })];
   open(list);
   made.strike(0, 0);
   let before = 0;
@@ -107,7 +107,7 @@ test('건물은 가까운 차례로 한 걸음에 한 채씩 한 번만 맞고 �
 test('잔해와 파편은 착탄점에서 바깥으로 한 번 밀린다', () => {
   open([house(-14, 0, 4)]);
   const piece = (x, z) => ({ mesh: { position: new Vector3(x, 1, z) }, vel: new Vector3(), age: 0 });
-  const near = piece(6, 8), far = piece(-20, 5), out = piece(50, 0), chunk = { ...piece(0, -9), settled: true };
+  const near = piece(6, 8), far = piece(-20, 5), out = piece(90, 0), chunk = { ...piece(0, -9), settled: true };
   m.concreteDebris.push(near, far, out); m.fracturedChunks.push(chunk);
   const wreck = (x, z, air = false) => ({ root: { position: new Vector3(x, .5, z) }, vel: new Vector3(), radius: 3, baseY: .5, isFallingAir: air, crashed: !air });
   const hull = wreck(8, 0), stuck = wreck(-8, 0), falling = wreck(0, 12, true);
@@ -120,7 +120,7 @@ test('잔해와 파편은 착탄점에서 바깥으로 한 번 밀린다', () =>
   assert.ok(near.vel.length() > far.vel.length());
   assert.equal(chunk.settled, false);
   assert.equal(out.vel.length(), 0);
-  assert.ok(Math.abs(near.vel.length() - Math.hypot(m.rods.push.debris, m.rods.push.lift) * (1 - 10 / 36)) < 1e-6, '힘은 한 번');
+  assert.ok(Math.abs(near.vel.length() - Math.hypot(m.rods.push.debris, m.rods.push.lift) * (1 - 10 / 82)) < 1e-6, '힘은 한 번');
   assert.ok(hull.root.position.x > 10 && hull.root.position.z === 0 && hull.root.position.y === .5);
   assert.ok(stuck.root.position.x < -8 && stuck.root.position.x > -11, '건물 앞에서 멈춘다');
   assert.ok(falling.vel.z > 0);
