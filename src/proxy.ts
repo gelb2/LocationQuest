@@ -73,6 +73,8 @@ function fromMapStore(request: NextRequest, pathname: string) {
 
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
+  // PostgreSQL refuses a NUL letter in any text, so an address that carries one is answered here for every page and API.
+  if (/%00/u.test(request.nextUrl.search)) return noStore(NextResponse.json({ code: 'INVALID_TEXT' }, { status: 400 }))
   const covered = !publicEndpoints.has(pathname) && !publicFiles.test(pathname)
   if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
   const mapRequest = request.method === 'GET' || request.method === 'HEAD'

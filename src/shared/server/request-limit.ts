@@ -2,6 +2,7 @@ import 'server-only'
 import { createHmac } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
 import { db } from './postgres'
+import { noteLimited } from './visits'
 
 /**
  * Requests allowed in one hour. `join`, `password`, `check`, `mcp_client`, `mcp_unauthorized` and `mcp_token` without a client are counted by
@@ -30,5 +31,7 @@ export async function limitRequests(action: keyof typeof limits, subject: string
   if (!caller) return
   const bucket = createHmac('sha256', key).update(`limit:${action}:${caller}`).digest()
   const { rows: [row] } = await db().query<{ used: number }>('SELECT count_request($1, $2) AS used', [bucket, windows[action] ?? 3600])
-  if (row.used > limits[action]) throw Object.assign(new HttpError(429, 'TOO_MANY_REQUESTS'), { retryAfter: windows[action] ?? 3600 })
+  if (row.used <= limits[action]) return
+  noteLimited(action)
+  throw Object.assign(new HttpError(429, 'TOO_MANY_REQUESTS'), { retryAfter: windows[action] ?? 3600 })
 }
