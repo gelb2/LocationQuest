@@ -1,6 +1,7 @@
 import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { watchRelease } from './new-release.js';
+import { readyOperation } from '../battle/operation-ready.js';
 import { centerOf, mapModeAddress, readCenter, regionAddress } from './mode-address.js';
 import { dropBattle, keepBattle } from './kept-battle.js';
 import { oneMode, preparationGuard, reopensFor, reopensFor2d } from './one-mode.js';
@@ -173,7 +174,8 @@ export function startMappedExplorer(configuration, boot, cover) {
   const city=cityFor(configuration), base=import.meta.env.BASE_URL+city.path, regions=city.regions;
   // 받지 못한 목록은 기억하지 않고 다음에 쓸 때 다시 받는다.
   let indexing;
-  const indexed=()=>indexing??=loadTileIndex(base).catch(error=>{console.error(error);indexing=undefined;return null;});
+  const loadIndex=()=>indexing??=loadTileIndex(base).catch(error=>{indexing=undefined;throw error;});
+  const indexed=()=>loadIndex().catch(error=>{console.error(error);return null;});
   indexed();
   let live, watch, network, goal, walked;
   const locate=element('locate');
@@ -517,7 +519,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     try {
       // `tiles=0` opens the region alone, as before the tiles, for comparing the two.
       if(!tileIndex&&next==='3d'&&(keep||configuration.get('tiles')!=='0')){
-        const index=await indexed();
+        const index=await loadIndex();
         if(stale())return;
         tileIndex=index;
       }
@@ -576,7 +578,12 @@ export function startMappedExplorer(configuration, boot, cover) {
         if(graphicsLost)throw graphicsLost;
       } else if(ticket===1&&next==='3d'&&!battle) {
         // 전투를 준비하지 못해도 탐색 지도는 연다. 받지 못한 모듈은 남아 있으므로 투입할 때 페이지를 새로 연다.
-        await candidate.prepareBattle?.().catch(error=>{if(!signal.aborted){battleBroken=true;console.error(error);}});
+        // 서울은 작전 지도 자료도 함께 받아, 투입 단추를 누른 뒤 새로 받는 파일이 없게 한다.
+        const [ready]=await Promise.all([
+          chrome&&tiled&&city.id==='seoul'?readyOperation(async life=>(await import('../battle/operation.js')).prepareOperation({index:tileIndex,base,signal:life}),signal):undefined,
+          candidate.prepareBattle?.().catch(error=>{if(!signal.aborted){battleBroken=true;console.error(error);}}),
+        ]);
+        preparedOperation??=ready;
         if(leaving)await new Promise(()=>{});
         if(stale()){dispose(candidate);return;}
         if(graphicsLost)throw graphicsLost;

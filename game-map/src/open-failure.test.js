@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { fetchChecked } from './mapped/load-scene.js';
 import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, lostFile, mayReopen, openFailure, reopened, shouldReload } from './mapped/open-failure.js';
 import { letLostGo } from './webgl-resources.js';
@@ -74,4 +75,10 @@ test('3D 화면을 만드는 도중에 끊긴 연결을 지도 자료 실패와 
   assert.equal(lostAtStart(new TypeError("Cannot read properties of null (reading 'precision')")), true);
   assert.equal(lostAtStart(new Error('지도 자료를 열 수 없습니다.')), false);
   assert.equal(lostAtStart(new TypeError('Importing a module script failed.')), false);
+});
+
+test('3D 조각 목록을 못 받으면 한 구역짜리 지도로 바꾸지 않고 실패를 알린다', () => {
+  const source = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
+  assert.match(source, /const index=await loadIndex\(\);/);
+  assert.doesNotMatch(source, /const index=await indexed\(\);\s+if\(stale\(\)\)return;\s+tileIndex=index;/);
 });

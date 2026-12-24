@@ -19,7 +19,7 @@ export async function fetchChecked(url, fetcher, signal, max) {
       size += value.byteLength;
       if (size > max) {
         await reader.cancel();
-        throw new Error('지도 자료 크기가 계약을 넘습니다.');
+        throw Object.assign(new Error('지도 자료 크기가 계약을 넘습니다.'), { oversize: true });
       }
       chunks.push(value);
     }
@@ -62,11 +62,16 @@ export async function beforeMapRetry(signal) {
 export async function fetchPacked(url, fetcher, signal, max, packedLayers) {
   const kept = packedLayers?.get(url);
   if (kept) return kept;
-  const packed = typeof DecompressionStream === 'function' ? await fetchChecked(url + '.gz', fetcher, signal, max).catch(async error => {
-    // 멈춘 전송(steady-fetch.js)은 압축본이 없는 것이 아니다. 풀린 파일로 다시 기다리지 않는다.
-    if (error.name === 'TimeoutError') throw error;
+  const ask = () => fetchChecked(url + '.gz', fetcher, signal, max);
+  // 압축 안 한 층은 압축본이 없는 도시에만 있다. 거절이나 끊긴 전송까지 그 이름으로 찾으면 404를 받아 '배포로 없어진 파일'로 잘못 안다.
+  const packed = typeof DecompressionStream === 'function' ? await ask().catch(async error => {
     if (error instanceof TypeError || error.name === 'AbortError') await beforeMapRetry(signal);
     if (signal?.aborted) throw error;
+    if (error instanceof TypeError) return ask();
+    throw error;
+  }).catch(error => {
+    // 아주 작은 층은 압축본이 원본보다 커서 크기 제한을 넘는다.
+    if (signal?.aborted || error.status !== 404 && !error.oversize) throw error;
   }) : undefined;
   const bytes = packed ?? await fetchChecked(url, fetcher, signal, max);
   packedLayers?.set(url, bytes);
