@@ -25,6 +25,7 @@ export function clearAt(field, x, z, high, deck, margin) {
 export function createDetour(field, enemies) {
   const back = new Int16Array(cells), goal = new Int16Array(cells), queue = new Int16Array(cells), start = half * side + half;
   const others = new Float32Array(3 * 32); // 찾기 시작할 때 둘레에 있던 적의 x, z 와 비켜 갈 거리의 제곱
+  const line = Array(32).fill(undefined), heard = new Int32Array(32); // 차례를 기다리는 적과 마지막으로 물은 틱
   let owner, way, asked = -99, worked = -1, west = 0, north = 0, high = 0, deck = false, head = 0, tail = 0, count = 0;
   function open(x, z) {
     for (let k = 0; k < count; k += 3) if ((others[k] - x) ** 2 + (others[k + 1] - z) ** 2 < others[k + 2]) return false;
@@ -54,12 +55,27 @@ export function createDetour(field, enemies) {
     head = tail = 0;
     queue[tail++] = start; back[start] = -1;
   }
+  /** 먼저 물은 적부터 찾는다. 못 찾은 적이 곧바로 다시 물어도 기다리던 적이 먼저다. `out` 의 차례면 줄에서 빼고 참을 돌려준다. */
+  function mine(out) {
+    let kept = 0, found = false;
+    for (let k = 0; k < line.length && line[k]; k++) {
+      if (line[k] === out) { found = true; heard[k] = field.tick; }
+      if (field.tick - heard[k] >= patience) continue;
+      line[kept] = line[k]; heard[kept++] = heard[k];
+    }
+    if (!found && kept < line.length) { line[kept] = out; heard[kept++] = field.tick; }
+    const free = worked !== field.tick && (!owner || field.tick - asked >= patience) && line[0] === out;
+    if (free) for (let k = 1; k <= kept; k++) { line[k - 1] = line[k]; heard[k - 1] = heard[k]; }
+    line.fill(undefined, free ? kept - 1 : kept);
+    return free;
+  }
   /**
    * `p` 에서 `path` 의 `from` 번째부터의 점 가운데 하나로 가는 길을 `out` 에 x, z 차례로 적는다.
    * 앞차를 비켜 갈 때(`passing`)는 가까운 칸만 본다. 닿은 점의 번호를 돌려준다. 길이 없으면 -1, 아직 찾는 중이거나 다른 적의 차례면 undefined 다.
    */
   return function find(p, path, from, out, passing = false) {
-    if (worked === field.tick || owner && owner !== out && field.tick - asked < patience) return undefined;
+    if (owner === out && field.tick - asked < patience) { if (worked === field.tick) return undefined; }
+    else if (!mine(out)) return undefined;
     if (owner !== out || way !== path || field.tick - asked >= patience) begin(p, path, from, out);
     asked = worked = field.tick;
     let end = -1;

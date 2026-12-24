@@ -55,7 +55,7 @@ function back({ root: { position: p } }) {
 /** 중전차가 제자리에서 반 바퀴 도는 데 3.5초 걸리고, 게임은 8초 동안 못 가면 막힘으로 센다. `rate` 는 초당 걸음 수다. 휴대폰의 30과 데스크톱의 60에서 모두 빠져나와야 한다. */
 function run(seconds, rate, each) {
   let still = 0, longest = 0;
-  const marks = enemies.map(({ root: { position: p } }) => ({ x: p.x, z: p.z, at: 0 }));
+  const marks = enemies.map(({ root: { position: p } }) => ({ x: p.x, z: p.z, at: field.clock }));
   for (let i = 0; i < seconds * rate; i++) {
     field.clock += 1 / rate; field.tick++;
     enemies.forEach((e, k) => {
@@ -139,6 +139,26 @@ test('트인 길에서 다른 적에게 둘러싸이면 뚫고 지나가지 않�
   for (const o of around) o.stationary = false;
   run(40, 30, apart);
   assert.ok(e.root.position.z > 100, `${e.root.position.z.toFixed(1)} 에서 섰다`);
+});
+// 폭 20m 다리 앞에서 무작위로 흩어져 달리는 전차를 쫓는다. 두 씨앗에서 여덟 대가 서로 앞차로 보고 끝까지 서 있었다.
+for (const start of [111866, 286084]) test(`넓은 길에 몰린 여덟 대가 서로 기다리며 묶이지 않고, 겹치지도 않는다 (${start})`, () => {
+  let s = start;
+  const random = () => { s = Math.imul(s ^ s >>> 15, 1 | s); s ^= s + Math.imul(s ^ s >>> 7, 61 | s); return ((s ^ s >>> 14) >>> 0) / 4294967296; };
+  const nodes = Array.from({ length: 60 }, (_, i) => [0, i * 40 - 200]), links = nodes.slice(1).flatMap((_, i) => [i, i + 1, 40]);
+  town({ nodes, links, tank: [6 - random() * 12, 0], sees: () => true });
+  Object.assign(field, { driven: () => false, water: (x, z) => z > 150 ? 1 : 0, deckAt: (x, z) => z > 150 && Math.abs(x) < 10 ? {} : undefined });
+  const p = tankRoot.position, drive = () => { p.z += 8.4 / 20; if (field.tick % 10 === 0) field.refreshRoads(1); };
+  const kinds = Array.from({ length: 8 }, () => { const heavy = random() < .65; return { kind: heavy ? 'heavy' : 'light', speed: heavy ? 1.3 + random() * .3 : 4.9 + random() * .7, standoff: heavy ? 82 : 48, yaw: (random() - .5) * 3 }; });
+  while (p.z < 230) { field.clock += 1 / 20; field.tick++; drive(); }
+  for (const { kind, yaw, ...more } of kinds) {
+    let x, z;
+    do { x = random() * 18 - 9; z = 20 + random() * 50; } while (enemies.some(({ root: { position: q } }) => Math.hypot(q.x - x, q.z - z) < 7));
+    enemy(kind, x, z, yaw, more);
+  }
+  let least = Infinity;
+  const longest = run(40, 20, () => { drive(); least = Math.min(least, apart()); });
+  assert.ok(longest < 13, `${longest.toFixed(1)}초 동안 못 움직였다`);
+  assert.ok(least >= 4.4, `가장 가까울 때 ${least.toFixed(1)}m`);
 });
 test('길 끝에 온 적들은 한 자리에 겹치지 않고 줄을 선다', () => {
   town(straight);

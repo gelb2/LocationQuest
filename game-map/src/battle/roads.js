@@ -612,6 +612,11 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     const p = a[a.length - 1], q = b[b.length - 1];
     return Math.hypot(p[0] - q[0], p[1] - q[1]) < 12;
   }
+  /** 앞으로 10m 안의 길에 차체가 걸리는 적. 차로로 옮겨 가려고 옆을 볼 때 나란히 선 적은 앞차가 아니다. */
+  function ahead(nav, { root: { position: q } }) {
+    for (let k = nav.i, end = Math.min(nav.path.length, nav.i + 5); k < end; k++) if (Math.hypot(nav.path[k][0] - q.x, nav.path[k][1] - q.z) < body) return true;
+    return false;
+  }
   /** 길에서 앞차를 막 지난 점의 번호. */
   function beyond(nav, { root: { position: q } }) {
     let next = nav.i + 1;
@@ -718,7 +723,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     for (const o of enemies) {
       if (o === e || o === through || !o.alive || o.kind === 'air') continue;
       const dx = o.root.position.x - p.x, dz = o.root.position.z - p.z, d = Math.hypot(dx, dz);
-      if (d < spacing && (dx * Math.sin(want) + dz * Math.cos(want)) / (d || 1) > .6) { front = o; break; }
+      if (d < spacing && (dx * Math.sin(want) + dz * Math.cos(want)) / (d || 1) > .6 && ahead(nav, o)) { front = o; break; }
     }
     const queued = () => {
       nav.wait += dt;
