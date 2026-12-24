@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Matrix4, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import { makeRoofProps, roofCapacity, roofLists } from './world-real/roof-props.js';
-import { assembleBuildingDetails, buildingDetailSteps, roofSkylineSteps, rooftopLists, veilSkyline } from './world-real/building-details.js';
+import { assembleBuildingDetails, buildingDetailSteps, roofSkylineSteps, rooftopLists } from './world-real/building-details.js';
 import { gable } from './mapped/roof-forms.js';
 import { roofTints } from './world-real/roof-plan.js';
 import { drain } from './world-real/steps.js';
+import { ownership } from './world-real/geometry.js';
 
 const base = { source: 'gis_buildings', use: '단독주택', floors: 2, baseY: 8.3, heightM: 6.2, roof: 'flat', holes: [] };
 const home = (x, name) => {
@@ -174,25 +175,44 @@ test('물탱크는 2000년 전에 지은 4~12층 건물에만 있고, 5층까지
   assert.equal(high.cistern[1], high.stair[1]);
 });
 
+/** 먼 상자 메시의 상자마다 가운데(seat)와 꼭짓점. */
+function skylineSeats(mesh) {
+  const { position, seat } = mesh.geometry.attributes, boxes = new Map();
+  for (let i = 0; i < position.count; i++) {
+    const key = seat.getX(i) + ',' + seat.getY(i);
+    if (!boxes.has(key)) boxes.set(key, { x: seat.getX(i), z: seat.getY(i), points: [] });
+    boxes.get(key).points.push([position.getX(i), position.getY(i), position.getZ(i)]);
+  }
+  return [...boxes.values()];
+}
+
 test('먼 상자는 가까운 계단실·승강기탑과 같은 자리에 서고, 붙어 선 둘은 한 상자가 된다', () => {
-  const low = { ...block, floors: 4, heightM: 13 }, matrix = new Matrix4();
+  const low = { ...block, floors: 4, heightM: 13 };
   for (const item of [low, block]) {
-    const mesh = drain(roofSkylineSteps([item], new Set())), { stair, tower } = rooftopLists(item);
-    assert.equal(mesh.count, stair.length / 7);
-    mesh.getMatrixAt(0, matrix);
-    const { elements: e } = matrix, long = Math.hypot(e[0], e[2]), axis = [e[0] / long, e[2] / long];
-    for (const list of [stair.subarray(0, 7), tower]) for (let at = 0; at < list.length; at += 7) assert.ok(Math.abs((list[at] - e[12]) * axis[0] + (list[at + 2] - e[14]) * axis[1]) < long / 2);
+    const boxes = skylineSeats(drain(roofSkylineSteps([item], new Set()))), { stair, tower } = rooftopLists(item);
+    assert.equal(boxes.length, stair.length / 7);
+    for (const list of [stair.subarray(0, 7), tower]) for (let at = 0; at < list.length; at += 7) {
+      assert.ok(boxes.some(({ x, z, points }) => {
+        const angle = Math.PI / 2 - list[at + 3], axis = [Math.cos(angle), -Math.sin(angle)], along = (u, w) => (u - x) * axis[0] + (w - z) * axis[1];
+        return Math.abs(along(list[at], list[at + 2])) < Math.max(...points.map(([u, , w]) => Math.abs(along(u, w))));
+      }));
+    }
   }
 });
 
-test('먼 옥상 상자는 무너진 건물의 것만 감추고 되돌린다', () => {
-  const mesh = drain(roofSkylineSteps([block, towerBlock], new Set())), matrix = mesh.instanceMatrix.array;
-  const before = [...matrix], hidden = () => Array.from({ length: mesh.count }, (_, i) => matrix[i * 16 + 3]);
-  veilSkyline(mesh, towerBlock.id, true);
-  assert.ok(hidden().some(Boolean) && hidden().some(value => !value));
-  veilSkyline(mesh, towerBlock.id, false);
-  assert.deepEqual([...matrix], before);
-  veilSkyline(undefined, block.id, true);
+test('먼 옥상 상자는 건물마다 주인이 있고 밑면이 없으며, 칸마다 화면을 보는 면만 보낼 수 있다', t => {
+  const before = { ...ownership };
+  t.after(() => Object.assign(ownership, before));
+  ownership.on = true;
+  const mesh = drain(roofSkylineSteps([block, towerBlock], new Set())), { owners, spans } = mesh.geometry.userData, { position, normal, seat } = mesh.geometry.attributes;
+  assert.deepEqual(owners.map(([id]) => id).sort(), [block.id, towerBlock.id].sort());
+  assert.equal(owners.reduce((sum, [, , count]) => sum + count, 0), position.count);
+  assert.ok(spans.turns);
+  assert.equal(mesh.geometry.index.count % 30, 0, '상자 하나는 다섯 면이다');
+  for (let i = 0; i < position.count; i++) {
+    assert.ok(normal.getY(i) > -.01);
+    assert.ok(Math.hypot(position.getX(i) - seat.getX(i), position.getZ(i) - seat.getY(i)) < 9);
+  }
 });
 
 test('전투에서 화면에 드는 옥상 물건은 전차 옆이나 뒤에 있어도 빠지지 않는다', () => {

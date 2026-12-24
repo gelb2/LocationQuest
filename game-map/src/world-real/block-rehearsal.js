@@ -1,6 +1,6 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import * as THREE from 'three';
-import { assembleBuildingDetails } from './building-details.js';
+import { assembleBuildingDetails, roofSkylineSteps } from './building-details.js';
 import { assembleBuildings } from './buildings.js';
 import { makeDetailRange } from './detail-range.js';
 import { ownership } from './geometry.js';
@@ -48,6 +48,9 @@ export function rehearseBlock(mats, { kept, packed } = {}) {
   const plain = street([house('plain', 0), house('greenhouse', 30, { role: 'greenhouse' })], true);
   assembleBuildings(group, plain.structures.buildings.slice(0, 1), mats, none);
   assembleBuildingDetails(group, plain, none, nobody);
+  // 먼 옥상 상자는 조각의 평지붕에 선다. 대역의 건물은 하나만으로 상자가 선다.
+  const skyline = drain(roofSkylineSteps([house('flat', 60, { floors: 6, heightM: 20 })], none));
+  if (skyline) group.add(skyline);
   assembleGreenhouses(group, plain.structures.buildings);
   assembleParking(group, plain, flat, mats.laneWhite, nobody);
   assembleWalls(group, [wall], flat, [], { garden: mats.gardenWall, concrete: mats.bridge, sloped: true }, nobody);

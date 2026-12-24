@@ -13,6 +13,7 @@ import { detailLayer } from './detail-range.js';
 import { patchMaterial } from './lod.js';
 import { touch } from './picture-size.js';
 import { keepThin, markLedge } from './thin-parts.js';
+import { packSteps } from './part-spans.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
 function box(batch, x, z, width, depth, turn, low, high) {
@@ -211,36 +212,47 @@ function roofGoods(batches, item, { area, housing, row }, seed, roofY) {
 }
 
 // The wide camera sees the silhouettes of lift and stair housings and water tanks.
-// One instanced box mesh per tile replaces the detailed props until the camera comes down.
+// One mesh of plain boxes per tile replaces the detailed props until the camera comes down. Its boxes stand in 64m squares (part-spans.js), so only those in view and the sides that face the camera are sent.
 // 원근 카메라에서는 옥상 물건 묶음이 그리는 원 밖만 그린다.
 
 /** 옥상 물건 묶음의 가운데 x, z 와 반지름. 반지름 0은 모든 상자를 그린다. */
 export const skylineNear = { value: new THREE.Vector3() };
 
-/** 재질이 조각보다 오래 남으므로 조각의 자료를 붙들지 않게 밖에 둔다. */
+/** 재질이 조각보다 오래 남으므로 조각의 자료를 붙들지 않게 밖에 둔다. `seat` 는 상자의 가운데다. 상자를 통째로 감추거나 그린다. */
 function nearSkyline(shader) {
   shader.uniforms.skylineNear = skylineNear;
-  shader.vertexShader = 'uniform vec3 skylineNear;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-  if (instanceMatrix[0][3] > 0. || distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz, skylineNear.xy) < skylineNear.z) transformed = vec3(0.);`);
+  shader.vertexShader = 'uniform vec3 skylineNear;\nattribute vec2 seat;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  if (distance((modelMatrix * vec4(seat.x, 0., seat.y, 1.)).xz, skylineNear.xy) < skylineNear.z) transformed = vec3(0.);`);
 }
 
-/** 무너진 건물의 상자를 감추거나 되돌린다. 쓰지 않는 행렬 칸 하나를 표시로 쓴다. */
-export function veilSkyline(mesh, id, hidden) {
-  const homes = mesh?.userData.homes;
-  if (!homes) return;
-  const key = hashId(id), matrix = mesh.instanceMatrix;
-  for (let i = 0; i < homes.length; i++) if (homes[i] === key) {
-    matrix.array[i * 16 + 3] = hidden ? 1 : 0;
-    matrix.addUpdateRange(i * 16 + 3, 1);
-    matrix.needsUpdate = true;
+/** 상자 `units` 를 삼각형으로 짓는다. 지붕에 닿은 밑면은 뺀다. 전투에서는 건물마다 주인을 적어, 무너지면 다른 장식과 함께 그 건물의 상자만 지워진다. */
+function skylineBoxes(units, homes) {
+  const plain = new THREE.BoxGeometry(), { position: at, normal: turned } = plain.attributes, under = 3, order = [];
+  for (let i = 0; i < plain.index.count; i++) if (Math.floor(i / 6) !== under) order.push(plain.index.getX(i));
+  const corners = order.length, count = units.length * corners, owners = [], color = new THREE.Color();
+  const position = new Float32Array(count * 3), normal = new Int8Array(count * 4), paint = new Uint8Array(count * 4), seat = new Float32Array(count * 2);
+  for (let i = 0, v = 0; i < units.length; i++) {
+    const [x, y, z, angle, w, h, d, tint] = units[i], c = Math.cos(angle), s = Math.sin(angle);
+    color.copy(tint);
+    if (owners.at(-1)?.[0] === homes[i]) owners.at(-1)[2] += corners;
+    else owners.push([homes[i], v, corners]);
+    for (const corner of order) {
+      const px = at.getX(corner) * w, pz = at.getZ(corner) * d, nx = turned.getX(corner), nz = turned.getZ(corner);
+      position[v * 3] = x + px * c + pz * s; position[v * 3 + 1] = y + (at.getY(corner) + .5) * h; position[v * 3 + 2] = z - px * s + pz * c;
+      normal[v * 4] = Math.round((nx * c + nz * s) * 127); normal[v * 4 + 1] = turned.getY(corner) * 127; normal[v * 4 + 2] = Math.round((nz * c - nx * s) * 127);
+      paint[v * 4] = Math.round(color.r * 255); paint[v * 4 + 1] = Math.round(color.g * 255); paint[v * 4 + 2] = Math.round(color.b * 255); paint[v * 4 + 3] = 255;
+      seat[v * 2] = x; seat[v * 2 + 1] = z;
+      v++;
+    }
   }
-}
-/** 지붕에 닿는 밑면이 없는 상자. */
-function bareBox() {
-  const shape = new THREE.BoxGeometry();
-  shape.setIndex([...shape.index.array].filter((_, at) => Math.floor(at / 6) !== 3));
-  shape.clearGroups();
-  return shape;
+  plain.dispose();
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 4, true));
+  geometry.setAttribute('color', new THREE.BufferAttribute(paint, 4, true));
+  geometry.setAttribute('seat', new THREE.BufferAttribute(seat, 2));
+  if (ownership.on) geometry.userData.owners = owners;
+  return geometry;
 }
 
 /** 먼 상자의 가로·높이·세로. 가까운 물건과 같은 자리에서 같은 배로 늘인다. */
@@ -249,17 +261,19 @@ const skylineSizes = { tower: [6.7, 4.75, 4.9], stair: [3.12, 2.43, 2.7], cister
 const joined = [3.4, 3.6];
 export function* roofSkylineSteps(buildings, replaced) {
   const units = [], homes = [];
-  const keep = (seed, ...unit) => { units.push(unit); homes.push(seed); };
+  const keep = (...unit) => { units.push(unit); homes.push(id); };
+  let id;
   for (let i = 0; i < buildings.length; i++) {
     if (i && i % 100 === 0) yield;
     const item = buildings[i];
     if (replaced.has(item.id) || item.roof === 'hanok' || (item.settings?.roof?.shape && item.settings.roof.shape !== 'flat') || gable(item) || tiledRoof(item)) continue;
     if (!longestWall(item)) continue;
-    const seed = hashId(item.id), y = item.baseY + item.heightM, home = lowHome(item), small = Math.abs(ringArea(item.ring)) < 100;
+    id = item.id;
+    const seed = hashId(id), y = item.baseY + item.heightM, home = lowHome(item), small = Math.abs(ringArea(item.ring)) < 100;
     const add = (kind, x, z, angle, sx, sy, lift, tint) => {
       const size = skylineSizes[kind];
       // 작은 건물의 계단실(길이 3.8m 아래)과 저층 주택이 아닌 건물의 물탱크(폭 1.8m)는 멀리서 세우지 않는다.
-      if (size && (kind !== 'cistern' || home) && (kind !== 'stair' || !small)) keep(seed, x, y + lift, z, Math.PI / 2 - angle, size[0] * sx, size[1] * sy, size[2], roofTints[tint]);
+      if (size && (kind !== 'cistern' || home) && (kind !== 'stair' || !small)) keep(x, y + lift, z, Math.PI / 2 - angle, size[0] * sx, size[1] * sy, size[2], roofTints[tint]);
     };
     if (home) { homeFixtures(item, seed, add); continue; }
     const from = units.length, { housing } = flatFixtures(item, seed, false, add) ?? {};
@@ -270,17 +284,12 @@ export function* roofSkylineSteps(buildings, replaced) {
     homes.pop();
   }
   if (!units.length) return;
-  const mesh = new THREE.InstancedMesh(bareBox(), new THREE.MeshStandardMaterial({ roughness: .86 }), units.length);
+  yield;
+  const material = new THREE.MeshStandardMaterial({ roughness: .86, vertexColors: true });
+  patchMaterial(material, 'skyline-near', nearSkyline);
+  const mesh = yield* packSteps([new THREE.Mesh(skylineBoxes(units, homes), material)], { wide: true, facing: 'closed' });
   mesh.name = 'Roof skyline';
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.layers.set(detailLayer);
-  mesh.userData.homes = Uint32Array.from(homes);
-  patchMaterial(mesh.material, 'skyline-near', nearSkyline);
-  const matrix = new THREE.Matrix4(), scale = new THREE.Vector3();
-  for (let i = 0; i < units.length; i++) {
-    const [x, y, z, angle, w, h, d, tint] = units[i];
-    mesh.setMatrixAt(i, matrix.makeRotationY(angle).scale(scale.set(w, h, d)).setPosition(x, y + h / 2, z));
-    mesh.setColorAt(i, tint);
-  }
   return mesh;
 }

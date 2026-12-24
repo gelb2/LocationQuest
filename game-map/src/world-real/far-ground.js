@@ -3,6 +3,7 @@ import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
 import { detailLayer } from './detail-range.js';
+import { cellSpans } from './part-spans.js';
 import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { packedPicture } from './packed-picture.js';
@@ -18,6 +19,8 @@ export { builtAt, paintedWater, wetness } from './far-shaders.js';
 
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
 const cells = 96;
+// The heights come from a texture in the shader, so a square of the ridges is as tall as the city's lowest and highest ground (m).
+const landHeights = [-120, 1000];
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
@@ -191,6 +194,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   const standing = farBoxes(meta, boxes, [east0, north0], models, { veil: cells * pitch / 2, phone }), box = standing.geometry, boxMaterial = boxPaint(uniforms, windows);
   // The ridges past the end of what is drawn on the ground: the heights alone, no buildings and no shadows; the air pales them towards the sky.
   const ridgeGeometry = ringGeometry(), ridgeMaterial = ridgePaint(map, uniforms, han);
+  ridgeGeometry.userData.spans = Object.assign(cellSpans(ridgeGeometry, 2400, landHeights), { beyond: true, squeezed: true });
   const ridge = new THREE.Mesh(ridgeGeometry, ridgeMaterial);
   Object.assign(ridge, { frustumCulled: false, name: 'Far ridges', visible: false });
   ridge.layers.set(detailLayer);

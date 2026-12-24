@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix4, OrthographicCamera, Vector3 } from 'three';
+import { OrthographicCamera, Vector3 } from 'three';
 import { drawGable } from './world-real/residential-roofs.js';
 import { gable, lowHome } from './mapped/roof-forms.js';
 import { makeRoofProps, placeRoof, roofLists } from './world-real/roof-props.js';
@@ -66,22 +66,21 @@ test('wide roofs share the positions of stair enclosures and tanks on a rotated 
   placeRoof(lists, flat, hashId(flat.id));
   const court = { ...flat, id: flat.id + 'court', holes: [flat.ring.map(([x,z]) => [(x+flat.point[0])/2, (z+flat.point[1])/2])] };
   const mesh = drain(roofSkylineSteps([flat, house, { ...flat, roof: 'hanok' }, { ...flat, id: 'excluded' }], new Set(['excluded'])));
-  assert.equal(mesh.count, 2);
-  // 안뜰 위에는 상자를 세우지 않는다.
+  // 상자 하나는 다섯 면이다.
+  assert.equal(mesh.geometry.index.count / 30, 2);
+  const { position, seat } = mesh.geometry.attributes, points = Array.from({ length: position.count }, (_, i) => ({ u: position.getX(i), y: position.getY(i), w: position.getZ(i), seat: [seat.getX(i), seat.getY(i)] }));
+  // 물탱크는 계단실 위에 선다: 계단실은 바닥 꼭짓점, 물탱크는 윗면 꼭짓점으로 가린다.
+  for (const [[x, y, z, angle], deep, face] of [[lists.stair, 2.7, Math.min], [lists.cistern, 1.76, Math.max]]) {
+    const own = points.filter(point => Math.hypot(point.seat[0] - x, point.seat[1] - z) < .002), level = face(...own.map(point => point.y));
+    if (face === Math.min) assert.ok(Math.abs(level - y) < .001);
+    else assert.ok(own.some(point => Math.abs(point.y - y) < .001));
+    // 상자는 인스턴스와 같은 방향을 본다: 깊이를 재는 축이 인스턴스의 방향이다.
+    const across = own.filter(point => Math.abs(point.y - level) < .001).map(({ u, w }) => (u - x) * Math.cos(angle) + (w - z) * Math.sin(angle));
+    assert.ok(Math.abs(Math.max(...across) - Math.min(...across) - deep) < .001);
+  }
   const around = roofLists();
   placeRoof(around, court, hashId(court.id));
   for (const kind of ['stair', 'cistern', 'condenser', 'fan']) for (let at = 0; at < around[kind].length; at += 7) assert.ok(containsPoint(court, [around[kind][at], around[kind][at + 2]]), kind);
-  const matrix = new Matrix4();
-  for (const [i, list] of [lists.stair, lists.cistern].entries()) {
-    mesh.getMatrixAt(i, matrix);
-    const [x, y, z] = list;
-    assert.ok(Math.abs(matrix.elements[12] - x) < .001 && Math.abs(matrix.elements[14] - z) < .001);
-    assert.ok(Math.abs(matrix.elements[13] - matrix.elements[5]/2 - y) < .001);
-    // 상자는 인스턴스와 같은 방향을 본다.
-    const [, , , angle] = list, along = [matrix.elements[0], matrix.elements[2]], size = Math.hypot(...along);
-    assert.ok(Math.abs(Math.abs(along[0] * Math.sin(angle) - along[1] * Math.cos(angle)) / size - 1) < .001);
-  }
-  mesh.dispose();
   mesh.geometry.dispose();
   mesh.material.dispose();
 });

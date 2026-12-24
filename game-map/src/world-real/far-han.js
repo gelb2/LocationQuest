@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { fetchChecked, inflate, readJson } from '../mapped/load-scene.js';
 import { R11_EAC_Format, packsLetters } from '../pictures/pack.js';
 import { GeometryBatch, addBatch } from './geometry.js';
+import { cellSpans } from './part-spans.js';
 import { detailLayer } from './detail-range.js';
 import { waterAerial, waterRelief, waterSky, waterWaves } from './water-shader.js';
 import { markMoving } from './static-cache.js';
@@ -71,6 +72,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setIndex(indices);
+  geometry.userData.spans = cellSpans(geometry, 480);
 
   // One surface covers the whole mask, including fragments on the edges of the source tiles.
   const westEdge = bounds[0] + ox, eastEdge = westEdge + bounds[2], front = bounds[1] + oz, back = front + bounds[3];
@@ -177,6 +179,8 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
       uniforms.hanAim.value.set(target.x, target.z);
       uniforms.hanInner.value = inner;
       uniforms.hanOuter.value = outer;
+      // On the ground the river ends where the tiles end.
+      geometry.userData.spans.beyond = outer !== inner;
     },
     light(profile) { lightWater(mesh.material.uniforms, profile, true); },
     dispose() {
