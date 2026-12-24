@@ -1,7 +1,7 @@
 // 정본: [전투 효과음과 불길](../design/BATTLE-CANON.md#전투-효과음과-불길)
 // node verification/check-entry-effects.mjs <로컬 Cloudflare 주소> <기록 폴더>
 import { strict as assert } from 'node:assert';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { webkit } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
@@ -9,6 +9,8 @@ import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 const [origin, folder] = process.argv.slice(2);
 assert.ok(folder && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname));
 await mkdir(folder, { recursive: true });
+const lib = JSON.parse(await readFile(new URL('../game-mode/public/audio/sounds.json', import.meta.url)));
+const sounds = Object.values(lib.sounds).filter(({ name }) => name !== 'LoFiBGM');
 await takeSlot(console.log, { handleSignals: false });
 let browser, load = 0;
 const requests = new Map(), events = [], states = [], issues = [], losses = [];
@@ -169,8 +171,8 @@ try {
       assert.ok(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < .05);
     }
     assert.equal(state.modeGain, state.stage === 'menu' ? 0 : 1);
-    assert.equal(state.counts.length, 44);
-    assert.equal(state.counts.reduce((n, [, files]) => n + files, 0), 163);
+    assert.equal(state.counts.length, sounds.length);
+    assert.equal(state.counts.reduce((n, [, files]) => n + files, 0), sounds.flatMap(row => row.files).length);
     assert.equal(state.pending, 0);
     assert.deepEqual(state.missing, []);
   }

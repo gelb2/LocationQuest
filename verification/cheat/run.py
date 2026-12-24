@@ -23,6 +23,9 @@ else:
 
 ROOT = Path(__file__).resolve().parents[2]
 BROWSERS = ('chrome', 'webkit')
+# 게임이 들고 있는 효과음 파일 수. 배경음악은 따로 튼다.
+EFFECTS = sum(len(row['files']) for row in json.loads((ROOT / 'game-mode/public/audio/sounds.json').read_text())['sounds'].values()
+              if row['name'] != 'LoFiBGM')
 HOMES = {'home-' + engine: engine for engine in BROWSERS}
 HOME_SHOTS = ('로딩', '진행', '메뉴', '작전', '탐색', '재진입')
 CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'journal', 'journal-touch', 'loop', 'lab')
@@ -274,7 +277,7 @@ def home_evidence(out, engine, audible=False):
         require(len(previews) == 3 and previous < previews[0] < previews[1] < previews[2]
                 <= ready['marks']['서울 비행 화면 제출'] <= ready['marks']['서울 진입 준비 완료'],
                 engine + ' 로딩 중 첫 장면 제출이 빠졌거나 이전 화면의 기록을 재사용함')
-        require(not ready['error'] and not ready['inert'] and ready['canvas'] and ready['loaded'] == [[32, 32], [163, 163]]
+        require(not ready['error'] and not ready['inert'] and ready['canvas'] and ready['loaded'] == [[32, 32], [EFFECTS, EFFECTS]]
                 and all(previous < ready['marks'][mark] <= end for mark in
                         ('서울 진입 준비 완료', '작전 화면 첫 그림', '서울 비행 첫 장면')),
                 engine + ' 미완성 상태로 진입 또는 이전 준비 기록 재사용')
