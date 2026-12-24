@@ -20,6 +20,7 @@ import { areaNamer, tileFrame } from './tile-index.js';
 import { addSpots, nextStep } from './next-step.js';
 import { regionFor } from './regions.js';
 import { regionList } from './region-list.js';
+import { regionMoves } from './region-moves.js';
 import { cityFor, regionViews } from './city.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
 
@@ -323,11 +324,12 @@ export function startMappedExplorer(configuration, boot, cover) {
   }
 
   /** Shows another region's neighbourhood on the map of tiles, without opening the map again. */
-  async function moveRegion(id) {
-    const next=regions.find(item=>item.id===id), ticket=generation;
-    if(!next||!renderer?.tiled)return;
-    const found=await placesData(id);
-    if(ticket!==generation||!renderer?.tiled)return;
+  const moveRegion=regionMoves({
+    async load(id){const ticket=generation;return {found:await placesData(id),ticket};},
+    show(id,{found,ticket}){if(ticket===generation&&renderer?.tiled)showMoved(regions.find(item=>item.id===id),found);},
+  });
+  function showMoved(next, found) {
+    const {id}=next;
     const [dx,dz]=tileFrame(tileIndex,opened).shift(id), moved=place=>place.point?{...place,point:[place.point[0]+dx,place.point[1]+dz]}:place;
     const kept=data.places.landmarks.filter(place=>place.live||place.id==='mission'||place.done);
     region=next;
