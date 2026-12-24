@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { drawReach, hazeFrom } from './draw-reach.js';
 import { touch } from './picture-size.js';
+import { seenSun } from '../lighting.js';
 import { skyGradient } from './sky.js';
 import { makeStaticCache } from './static-cache.js';
 
@@ -255,6 +256,7 @@ const flightShader = `
   uniform sampler2D picture, depthMap, glow;
   uniform mat4 toWorld;
   uniform vec3 eye, hazeColor, horizon, zenith, sun, sunColor;
+  uniform float flight;
   ${skyGradient}
   void main() {
     vec3 color = texture2D(picture, at).rgb;
@@ -263,7 +265,7 @@ const flightShader = `
       vec4 p = toWorld * vec4(vec3(at, depth) * 2. - 1., 1.);
       vec3 ray = p.xyz / p.w - eye;
       float away = length(ray);
-      vec3 sky = openSky(ray / away, horizon, zenith, sun, sunColor, true);
+      vec3 sky = openSky(ray / away, horizon, zenith, sun, sunColor, flight);
       float haze = 1. - exp(-max(0., away - 1300.) / 7600.);
       color = mix(color, mix(hazeColor, sky, smoothstep(4500., 19000., away)), haze);
       color = mix(color, sky, smoothstep(16000., 23500., away));
@@ -290,6 +292,12 @@ const shrinkShader = `
 
 // 정본: [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 /** Draws the scene in full range, then adds air, glow and the final colours in one pass. */
+/** The ground the mist lies on, `seconds` later: it follows the ground under the look within about a second, so a drive over a hill does not pump the mist.
+ * After a leap to another place it is there at once. */
+export function settleMist(floor, ground, seconds) {
+  return Math.abs(ground - floor) > 40 ? ground : floor + (ground - floor) * (1 - Math.exp(-2.5 * Math.min(.1, Math.max(0, seconds))));
+}
+
 export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep = false }) {
   const type = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => renderer.extensions.has(name)) ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const samples = touch ? 0 : 4, picture = new THREE.WebGLRenderTarget(1, 1, { type, samples, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
@@ -320,11 +328,12 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     filmPass.uniforms.boardBase = value(board.base);
   }
   const flightPass = pass(flightShader, {
-    ...shared, picture: value(picture.texture), glow: value(glow.texture), horizon: value(new THREE.Color()), zenith: value(new THREE.Color()), sunColor: value(new THREE.Color()),
+    ...shared, picture: value(picture.texture), glow: value(glow.texture), horizon: value(new THREE.Color()), zenith: value(new THREE.Color()), sunColor: value(new THREE.Color()), flight: value(1),
   }, { toneMapped: true });
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
   const rawPass = pass('varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
+  let laid = false, settledAt = 0;
   let wet = false, plain = false, part = 2, raw = false, over;
   const quad = new FullScreenQuad(), size = new THREE.Vector2();
   // From above, the still part of the map is drawn once while the camera stays; it brings the air of its corners.
@@ -376,21 +385,31 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     },
     light(profile, floor, waterY) {
       const { air: own } = profile, a = airPass.uniforms, f = filmPass.uniforms;
-      a.mist.value.set(own.density, own.height, floor, waterY);
+      // While the light flows the mist keeps the ground it has: `settle` moves it.
+      if (!profile.flowing || !laid) a.mist.value.set(own.density, own.height, floor, waterY);
+      else a.mist.value.set(own.density, own.height, a.mist.value.z, waterY);
+      laid = true;
       a.riverMist.value = own.river;
-      f.sun.value.set(...profile.sun.position).normalize();
+      f.sun.value.set(...seenSun(profile)).normalize();
       f.sunMist.value.set(profile.sun.color).multiplyScalar(own.sun);
       f.mistColor.value.set(own.color);
       shared.hazeColor.value.set(profile.fog);
       flightPass.uniforms.horizon.value.set(profile.sky.horizon ?? profile.fog);
       flightPass.uniforms.zenith.value.set(profile.sky.gradient[0]);
       flightPass.uniforms.sunColor.value.set(profile.sun.color);
+      flightPass.uniforms.flight.value = profile.sky.flight ?? 0;
       shared.sun.value.copy(f.sun.value);
       mirrorPass.uniforms.skyTop.value.set(profile.sky.gradient[0]);
       wet = own.wet > .05;
       f.hazeFar.value = own.far;
       f.glowAmount.value = own.glow;
       cache.invalidate();
+    },
+    /** Lets the mist follow the ground under the look as the camera moves. `at` is the clock of the picture in seconds. */
+    settle(ground, at) {
+      const { mist } = airPass.uniforms;
+      mist.value.z = settleMist(mist.value.z, ground, at - settledAt);
+      settledAt = at;
     },
     reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
     /** `false` shows the picture without air, mirrors, glow and grade. */

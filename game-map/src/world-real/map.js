@@ -34,8 +34,8 @@ import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
 import { whileLoading } from '../battle/loading.js';
-import { checkedPreparation, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
-import { flightLight } from './flight-light.js';
+import { checkedPreparation, descentMs, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
+import { flightLight, landingLight } from './flight-light.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
 import { boxOf, pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
@@ -123,7 +123,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // The registry pin and the model may lie on opposite sides of a tile edge.
     // Open and query the tile owning the named model, keeping the pin in place.
     const modelAt = place => tiles && modelPoint(world.frame, place);
-    let flightTime, descent, landing, suspended = false, primingDisplay = false;
+    let flightTime, descent, landing, descentLight, suspended = false, primingDisplay = false;
     function flightFocus() {
       const { camera, target } = flyover;
       const focus = camera.position.clone().lerp(target, .72);
@@ -462,6 +462,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         if (landing) {
           const { camera, target } = flyover;
           const finished = descent?.step(now, began);
+          if (descent) relight(true);
           world.fly(camera, target, now / 1000, true, descent ? descent.destination : target);
           // The shadow map is filled again at the handoff, after the descent.
           const shadows = renderer.shadowMap.needsUpdate;
@@ -597,7 +598,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     function relight(moving = false) {
       const { camera, target } = flyover ?? battle ?? cameras;
       if (!moving && !flyover && !battle) world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
-      const profile = flyover ? flightLight(time) : camera.userData.mapAerial ? sunLight(time, { above: true }) : battle ? battleProfile() : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
+      const profile = flyover ? descentLight ? landingLight(flightLight(time), descentLight.landed(), descentLight.part) : flightLight(time) : camera.userData.mapAerial ? sunLight(time, { above: true }) : battle ? battleProfile() : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
       if (!flyover) balanceMapDusk(profile);
       profile.flowing = moving;
       if (!moving) { sunny = sunnyNext = profile.lit ?? 1; easedAt = performance.now(); }
@@ -614,11 +615,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       ads?.light(lastGlow);
       battle?.light(profile);
     }
-    function descend(end, focus, duration, first = false) {
+    const balanced = profile => { balanceMapDusk(profile); return profile; };
+    /** `landed` gives the light where the camera lands; `reach` is how far this part of the way down goes towards it. */
+    function descend(end, focus, duration, first, landed, reach = 1) {
       const { camera, target } = flyover;
       landing = true;
       camera.userData.mapAerial = true;
       const interpolate = flightDescent(camera, target, end, focus, duration);
+      const began = descentLight?.part ?? 0;
       let start, wallStart;
       return new Promise(done => { descent = { destination: first ? undefined : focus, step(now, wall) {
         if (start === undefined) {
@@ -626,7 +630,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           wallStart = wall;
           if (first) performance.mark('서울 하강 시작');
         }
-        return interpolate(Math.min(now - start, wall - wallStart));
+        const elapsed = Math.min(now - start, wall - wallStart), way = Math.min(1, elapsed / (duration ?? descentMs));
+        descentLight = { landed, part: began + (reach - began) * way * way * (3 - 2 * way) };
+        return interpolate(elapsed);
       }, done }; });
     }
     let flightOutput, operationPreviewTiles = [], flightWarming, settlingFlight, primingBattle;
@@ -921,11 +927,11 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         await beforeDescent(focus);
         focus.y = ground(focus.x, focus.z);
         const end = exploreLanding(camera, target, focus);
-        await descend(end, focus, undefined, true);
+        await descend(end, focus, undefined, true, () => balanced(sunLight(time, { above: true })));
         performance.mark('서울 하강 완료');
         world.approach();
         world.releaseLaunch();
-        flyover = undefined;
+        flyover = descentLight = undefined;
         landing = false;
         lockedFlight = undefined;
         cameras.adopt(camera, target, true);
@@ -933,12 +939,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       resumeFlight() {
         if (!flyover) return;
-        descent = undefined;
+        descent = descentLight = undefined;
         lockedFlight = operationPreview = undefined;
         world.approach();
         landing = false;
         flyover.camera.userData.seoulFlight = true;
         delete flyover.camera.userData.mapAerial;
+        relight();
         dirty = true;
       },
       async enterFlight() {
@@ -1022,8 +1029,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
             finally { prepared.previewLights(false); settlingFlight = false; }
             world.film.prepareBattle();
             await finishFlightUploads();
-            await descend(end, focus, undefined, true);
-            await descend(prepared.camera, prepared.target, 550);
+            const landed = () => balanced(battleProfile());
+            await descend(end, focus, undefined, true, landed, .8);
+            await descend(prepared.camera, prepared.target, 550, false, landed);
             performance.mark('서울 하강 완료');
           } else {
             await warmStaged();
@@ -1069,7 +1077,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         ads?.changeMode();
         budget.lift(on);
         if (on) {
-          flyover = undefined;
+          flyover = descentLight = undefined;
           landing = false;
           lockedFlight = undefined;
           world.approach();
