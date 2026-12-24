@@ -119,17 +119,43 @@ Open <https://locationquest.rainmaker8492.workers.dev> and tap `ARGOS 투입` (D
 | Action | Keyboard | Phone and tablet |
 | --- | --- | --- |
 | Drive yourself | Arrow keys, WASD | Pad on the left |
-| Main guns, missiles | Space, Q | `Main gun` and `Missile` on the right; the tank also fires by itself |
-| Next target | R | `Target` |
-| Command menu | Tab | `Orders` |
-| Records | H | `Records` |
-| Pause | Esc | `Pause` |
+| Main guns, missiles | Space, Q | Main gun and missile buttons on the right; the tank also fires by itself |
+| Next target | R | Target button |
+| Strategic strikes | 1, 2, 4 | Strike buttons |
+| Command menu | Tab | Command button |
+| Records | H | Records button |
+| Pause | Esc | Pause button |
 
-<img src="records/screens-20261224/phone-en.jpg" alt="Battle on a phone in landscape, with the pad, Records, and Pause on the left and Main gun, Missile, Orders, and Target on the right" width="640">
+On phones and tablets the battle buttons are icons, and the time is shown on a pocket watch.
+
+<img src="records/screens-20261224/phone-en.jpg" alt="Battle on a phone in landscape with the driving pad, pocket watch, and icon buttons" width="640">
+
+### Strategic Strikes
+
+Destroying and damaging enemies and scanning places fill the `Breach` gauge. You spend it to call a strike yourself; autopilot never fires one.
+
+| Strike | Gauge | What it does |
+| --- | ---: | --- |
+| Escort tanks | 35% | Four unmanned HT-01 escort tanks drop in and fight alongside you for 60 seconds |
+| IFF invert | 50% | For 45 seconds enemy fighters attack enemy ground forces |
+| Rods from God | 100% | A white-hot column strikes the ground you pick and a mushroom cloud rises. Buildings reached by the shock wave collapse |
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/escort-en.jpg" alt="HT-01 escort tanks fighting around the tank" width="420"><br><sub>Escort tanks</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/rod-en.jpg" alt="Fireball and cloud where Rods from God struck" width="420"><br><sub>Rods from God</sub></td>
+</tr>
+</table>
+
+### Debrief
+
+When a run ends at Sillim-dong or you abort the operation, the debrief panel opens. It shows the time, distance driven, kills by unit type, buildings destroyed, and strikes used. `Sortie again` restarts from Euljiro 3-ga, and `To armory` opens the armory.
+
+<img src="records/screens-20261224/debrief-en.jpg" alt="Debrief panel showing time, distance, and kills" width="860">
 
 ### Armory
 
-Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on six hardpoints, and set each weapon to anti-ground, anti-air, or dual engagement. Loadout and rules of engagement are saved on the device. The next stage adds salvaged wreckage, multiple mounts, and new secondary weapons.
+Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on six hardpoints, and set each weapon to anti-ground, anti-air, or dual engagement. Loadout and rules of engagement are saved on the device.
 
 <img src="records/screens-20261224/armory-en.jpg" alt="Armory screen with the tank on the left and the mount list and weapon data on the right" width="860">
 
@@ -167,7 +193,7 @@ All of Seoul, built from public terrain, building, road, river, and bridge data,
 </table>
 <table>
 <tr>
-<td align="center" width="50%"><img src="records/screens-20261224/city-yeouido.jpg" alt="3D map of Yeouido, Seoul from above" width="420"><br><sub>Yeouido and Yeongdeungpo, Seoul</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/city-yeongdeungpo.jpg" alt="3D map of Yeongdeungpo, Seoul from above" width="420"><br><sub>Yeongdeungpo, Seoul</sub></td>
 <td align="center" width="50%"><img src="records/screens-20261224/city-gwangju.jpg" alt="3D map of the Gyeongancheon waterfront in Gwangju from above" width="420"><br><sub>Gyeongancheon, Gwangju, Gyeonggi-do</sub></td>
 </tr>
 </table>
