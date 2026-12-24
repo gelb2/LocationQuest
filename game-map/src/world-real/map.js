@@ -1049,6 +1049,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       get recoveryStart() { return battle?.recoveryStart; },
       get tankPoint() { return battle?.point; },
       abortSortie() { return battle?.abortSortie(); },
+      notice(text) { battle?.notice(text); },
       /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. */
       async resortie(operation) {
         if (!battle) return;

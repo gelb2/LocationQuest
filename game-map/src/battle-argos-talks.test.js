@@ -337,3 +337,41 @@ test('운영 화면의 미리 보기는 게임이 나누는 장과 같고 말풍
     }
   }
 });
+
+test('고친 글을 띄운 뒤 언어를 바꿔도 뜬 글과 기록이 같고, 새 언어에서 지운 글은 지나간다', async t => {
+  // 문구가 여럿인 자리는 부를 때마다 다른 글을 고른다.
+  let turn = 0;
+  t.mock.method(performance, 'now', () => turn += 6000);
+  await send([added('t-bridge-2', 'log_bridge', [four('> 둘째 교량 {NAME}')])]);
+  const f = battle();
+  f.argos.start(() => []);
+  f.until(2000);
+  for (let i = 0; i < 4; i++) { f.argos.notice(() => argosLine('bridge', { NAME: '성산대교' })); f.later(20000); }
+  const bridges = list => list.filter(text => text.includes('성산대교')).map(text => text.replace(/^> /, ''));
+  assert.equal(bridges(f.bubbles).length, 4);
+  assert.deepEqual(bridges(f.kept.map(([, text]) => text)), bridges(f.bubbles));
+
+  // 새 언어에서 타격 무전과 기록이 지워져 있다.
+  await send([]);
+  const g = battle();
+  g.argos.start(() => []);
+  g.until(2000);
+  let gone = false;
+  const said = text => () => gone ? '' : text;
+  g.argos.notice(said('> 지워질 알림'));
+  g.argos.strikeRadio(() => [gone ? null : ['채널', '지워질 무전']], {});
+  g.argos.fieldLog(said('> 지워질 기록'), true);
+  gone = true;
+  await speak('en');
+  g.later(20000);
+  assert.ok(![...g.left, ...g.bubbles, ...g.aired].some(text => /지워질 (무전|기록)/.test(text)));
+
+  // 말풍선이 차례를 기다리는 동안 새 언어에서 장이 없어지면 열지 않고 짝인 일을 잇는다.
+  const opened = [], talk = talkTrack({ still: () => true, talkOpen: (title, { text }) => opened.push(text) }, () => '', () => 0);
+  let read = 0;
+  await speak('ko');
+  talk.push(() => argosCopy() === ko ? [{ title: '', line: { who: '', text: '지울 말' } }] : [], { read: () => { read++; } });
+  await speak('en');
+  talk.step(0);
+  assert.deepEqual([opened, read, talk.busy], [[], 1, false]);
+});

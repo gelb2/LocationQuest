@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 function effects(reduce = false) {
   const lines = [], flashes = [];
-  const effect = impactFeedback((...args) => lines.push(args), () => flashes.push(true), { matches: reduce });
+  const effect = impactFeedback((line, ...rest) => lines.push([line(), ...rest]), () => flashes.push(true), { matches: reduce });
   const shift = now => {
     const out = { side: 0, up: 0 };
     effect.offset(now, out);

@@ -52,10 +52,10 @@ test('전투와 첫 화면에서 온 위치는 적기만 하고 카메라와 장
   const explorer = read('./mapped/explorer.js'), object = explorer.match(/const mine=myLocation\((\{[\s\S]*?\n  \})\);/)[1];
   const run = (battle, holds) => {
     const calls = [], note = name => () => calls.push(name);
-    const build = new Function('navigator', 'battle', 'boot', 'live', 'chrome', 'select', 'data', 'renderer', 'guide', 'locate', 'tellTongue', `return ${object};`);
+    const build = new Function('navigator', 'battle', 'boot', 'live', 'chrome', 'select', 'data', 'renderer', 'guide', 'locate', 'status', `return ${object};`);
     let answer;
     myLocation(build({ geolocation: { watchPosition: found => { answer = found; } } }, battle, undefined, { self: {}, locate: () => holds }, { open: note('판') }, note('카메라'),
-      { places: { landmarks: [] } }, { refresh: note('그림') }, note('길'), { setAttribute() {} }, () => {})).toggle();
+      { places: { landmarks: [] } }, { refresh: note('그림') }, note('길'), { setAttribute() {} }, {})).toggle();
     answer({ coords: {} });
     return calls;
   };

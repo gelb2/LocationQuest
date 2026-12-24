@@ -11,7 +11,7 @@ import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
-import { openLanguage } from './copy/index.js';
+import { openLanguage, say } from './copy/index.js';
 import { openTickerCopy } from './copy/ticker.js';
 import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';
@@ -259,7 +259,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const debrief = mountDebrief({
     parent: document.getElementById('battle-hud'), field, navigation, armory: () => bay.open(),
     halt(on) { if (on !== debriefHeld) { debriefHeld = on; rest(on); } },
-    resortie: operation => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation } })),
+    resortie: (operation, failed) => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation, failed } })),
   });
   lifetime.defer(() => debrief.dispose());
   hooks.standby = () => debrief.waiting ? navigation.home : undefined;
@@ -492,6 +492,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     },
     /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
     abortSortie() { return debrief.abort(); },
+    /** 전차 위 말풍선에 한 줄을 띄운다. */
+    notice(text) { argos.tell(() => say(text)); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
       hooks.keepTile = field.keepRuins;

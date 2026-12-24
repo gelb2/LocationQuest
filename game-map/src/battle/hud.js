@@ -1,7 +1,7 @@
 // 지도 전투 표시와 시험실이 쓰는 원본 요소를 함께 둔다.
 import page from '../../../game-mode/index.html?raw';
 import { restoreHints } from './hints.js';
-import { relabel } from './copy/index.js';
+import { relabel, turnBoth } from './copy/index.js';
 import { icon, openIcons } from './icons.js';
 import { padState } from './touch-pad.js';
 import '../../../game-mode/style.css';
@@ -48,15 +48,16 @@ export function openHud(canvas, city) {
   hud.hidden = true;
   return {
     show() {
-      relabel();
       hud.hidden = false;
       delete document.body.dataset.battleSetup;
       document.body.dataset.battle = city.id;
+      turnBoth();
     },
     hide() {
       hud.hidden = true;
       document.getElementById('lab')?.classList.remove('open');
       for (const key of ['battle', 'battleIdle', 'battleLab', 'battleSetup']) delete document.body.dataset[key];
+      turnBoth();
     },
     destroy() { this.hide(); hud.remove(); },
   };

@@ -13,12 +13,14 @@ export function impactFeedback(write, interfere, reduced) {
     let total = rockets + guided;
     for (const count of shells.values()) total += count;
     if (total >= 2 && now - lastLine >= 12) {
-      const items = [];
-      for (const [MM, N] of shells) items.push(argosLine('shells', { MM, N }));
-      if (rockets) items.push(argosLine('rockets', { N: rockets }));
-      if (guided) items.push(argosLine('guided', { N: guided }));
+      const hits = [...shells], shots = rockets, disrupts = guided;
       // 문장은 사용자가 확정한 꼴이다. 탱크에는 내구 값이 없어 외장 손실은 늘 0.0%다.
-      write(argosLine('impact', { HITS: items.join(' · ') }), true);
+      write(() => {
+        const items = hits.map(([MM, N]) => argosLine('shells', { MM, N }));
+        if (shots) items.push(argosLine('rockets', { N: shots }));
+        if (disrupts) items.push(argosLine('guided', { N: disrupts }));
+        return argosLine('impact', { HITS: items.join(' · ') });
+      }, true);
       lastLine = now;
     }
     started = -Infinity;
