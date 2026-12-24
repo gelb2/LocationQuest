@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as stream from './world-real/tile-stream.js';
 import { Color, PerspectiveCamera } from 'three';
-import { boxPick, makeFarGround, readBoxes, wetBlue } from './world-real/far-ground.js';
+import { boxPick, makeFarGround, paintedWater, readBoxes, wetness } from './world-real/far-ground.js';
 
 test('탐색에서 둘레의 조각이 다 서면 먼 땅과 상자를 끈다', () => {
   // three.js 는 visible 이 false 일 때만 건너뛴다. undefined 면 묵은 가림 값으로 계속 그린다.
@@ -204,9 +204,14 @@ test('440m보다 먼 지은 조각의 상자는 목록에 남아 있어 조각�
 test('먼 땅 그림에서 물만 물로 가려내고, 그 자리는 가까운 물과 같은 식으로 시각마다 색을 바꾼다', t => {
   const tool = readFileSync(new URL('../tools/geography/build_far_ground.py', import.meta.url), 'utf8');
   const classes = tool.match(/^CLASSES = .*$/m)[0].match(/#[0-9a-f]{6}/g), painted = tool.match(/^WATER, PARK.* = .*$/m)[0].match(/#[0-9a-f]{6}/g);
-  const water = painted[0], blue = hex => { const c = new Color(hex); return c.b - Math.max(c.r, c.g); };
-  assert.ok(blue(water) > wetBlue[1]);
-  for (const hex of [...classes, ...painted]) if (hex !== water) assert.ok(blue(hex) < wetBlue[0], hex);
+  const water = painted[0], wet = hex => wetness(new Color(hex));
+  assert.equal(water, paintedWater);
+  assert.equal(wet(water), 1);
+  for (const hex of [...classes, ...painted]) if (hex !== water) assert.equal(wet(hex), 0, hex);
+  // 휴대폰 그림의 물가: 물 9에 나무, 풀, 시가지, 공원, 도로, 주차장이 1 섞인 화소.
+  for (const hex of [classes[0], classes[2], classes[4], ...painted.slice(1, 4)]) assert.ok(wetness(new Color(hex).lerp(new Color(water), .9)) > .5, hex);
+  // 휴대폰 그림에서 석촌호수 동호 가운데의 화소들.
+  for (const hex of ['#0e3737', '#08373e', '#0e3330', '#0d3638', '#07363f', '#0d353c', '#0b323c', '#0e3138']) assert.ok(wet(hex) > .8, hex);
 
   const meta = { west: 0, north: 0, span: 960, picture: { size: 2 }, heights: { size: 2, pitch: 480 }, boxes: {} };
   const far = makeFarGround(meta, new Float32Array(4), {}, readBoxes(new Uint8Array(9), 1), [0, 0]);

@@ -20,8 +20,12 @@ const boxReach = 2600, boxStep = 240;
 const boxesSeen = 1500, boxesWritten = 800, battleRoom = 16384;
 // 이 거리(m) 안의 지은 조각만 상자를 뺀다. 조각은 560m 밖에서 내려간다.
 const leaveOut = 440, leanStep = 100;
-/** 그림의 물 화소(#0a3245)는 선형 색에서 파랑이 빨강과 초록보다 이만큼 크다. 다른 피복은 모두 앞 값보다 작다. */
-export const wetBlue = [.006, .018];
+/** 그림에 칠한 물색. 도구의 WATER 와 같다. */
+export const paintedWater = '#0a3245';
+/** 선형 색에서 (파랑 − 빨강) ÷ 세 색의 합이 앞 값이면 땅, 뒤 값이면 물이다. 휴대폰 그림은 한 화소가 37.5m 라 물가의 색이 섞인다. */
+const wetBlue = [.08, .30];
+/** 선형 색의 화소가 물인 정도(0~1). 셰이더의 farWet 과 같은 식이다. */
+export const wetness = ({ r, g, b }) => THREE.MathUtils.smoothstep((b - r) / (r + g + b + 1e-4), ...wetBlue);
 /** 첫 화면의 비행에서 먼 건물 상자를 그리는 거리(m). */
 const flightBoxes = 15500;
 // The ridges seen from the ground past the end of what is drawn: a ring of `ridgeRings` × `ridgeTurns` cells out to `ridgeOuter` metres.
@@ -256,7 +260,9 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       // A skirt is exactly on the shared line. Its geometry already follows the tile mask.
       if (farRegion < -.5 ? farAway >= farInner : farAway < farInner && farBuilt(farWorld)) discard;
       ${han ? 'if (hanDepth(hanUv(farWorld)) >= .5) discard;' : ''}`).replace('#include <map_fragment>', `#include <map_fragment>
-      float farWet = farFlight ? 0. : smoothstep(${wetBlue[0]}, ${wetBlue[1]}, diffuseColor.b - max(diffuseColor.r, diffuseColor.g));
+      float farWet = farFlight ? 0. : smoothstep(${wetBlue[0]}, ${wetBlue[1]}, (diffuseColor.b - diffuseColor.r) / (diffuseColor.r + diffuseColor.g + diffuseColor.b + 1e-4));
+      // What is left of a mixed pixel is its land, without the dark paint of the water.
+      if (farWet > 0.) diffuseColor.rgb = max(diffuseColor.rgb - farWet * vec3(${new THREE.Color(paintedWater).toArray().map(v => v.toFixed(5)).join(', ')}), 0.) / max(1. - farWet, .15);
       // The picture's pixels are 18.75 m; the ground's own grain breaks them up.
       // The picture is drawn as the tiles' ground reads from above; their own shading of plots and joints takes this much off it.
       ${han ? `float green = smoothstep(.015, .11, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
