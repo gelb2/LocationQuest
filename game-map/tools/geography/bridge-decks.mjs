@@ -20,7 +20,7 @@ import { withTunnels } from '../../src/mapped/tunnel-mouths.js';
 import { sections, withViaducts } from '../../src/mapped/viaducts.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
 import { isLasting } from '../../src/battle/strip-shape.js';
-import { dipRoads, liftDecks, pinStrips } from './lift-decks.mjs';
+import { clearDecks, dipRoads, liftDecks, pinStrips } from './lift-decks.mjs';
 
 const steep = .07, shortest = 24, longest = 150, least = .3, step = 3, tuck = 1.6;
 const tiles = new URL('../../public/cities/seoul/tiles/', import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', tiles))), size = index.grid.size;
@@ -263,6 +263,13 @@ for (const { in: inward, out: outward, wide } of ends) {
   }
 }
 const dips = dipRoads([...city.values()], { height, lasting: deck => deck.lasting });
+const roadsNear = (tile, points, reach) => {
+  const box = boxOf({ ring: points.map(([x, z]) => [x, z]), holes: [] }, reach);
+  return around(tile).flatMap(other => other.roads).flatMap(({ line }) => finely(line, 3)).filter(p => inBox(p, box));
+};
+const cleared = clearDecks([...city.values()], { height, roadsNear });
+if (process.env.CLEARED) writeFileSync(process.env.CLEARED, JSON.stringify(cleared));
+dips.push(...cleared.filter(({ kept }) => !kept));
 const out = {}, cm = value => Math.round(value * 100);
 for (const [key, rows, reach] of [['ramps', ramps, 9], ['banks', banks2, 3], ['dips', dips, 32]]) for (const { half, points } of rows) {
   const [west, north, east, south] = boxOf({ ring: points.map(([x, z]) => [x, z]), holes: [] }, half + reach);

@@ -8,7 +8,7 @@ import './armory.css';
 
 const goal = new THREE.Vector3(), look = new THREE.Vector3(), savedPosition = new THREE.Vector3(), savedTarget = new THREE.Vector3(), savedTurn = new THREE.Quaternion();
 const lift = 3, fixed = ['main', 'pod'];
-const roes = [['ground', '대지'], ['air', '대공'], ['both', '복합']];
+const roes = [['ground', '지상'], ['air', '공중'], ['both', '양용']];
 const fields = [
   ['공격력', w => w.damage, '', undefined, '발당'], ['DPS', w => w.dps], ['살상반경', w => w.blastRadiusM, 'm'], ['유효 사거리', w => w.maxRangeM, 'm', w => w.minRangeM],
   ['탄속', w => w.muzzleSpeed, 'm/s'], ['연사력', w => w.rpm, 'RPM'], ['선회속도', w => w.slewDeg, '°/s'],

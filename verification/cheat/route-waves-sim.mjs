@@ -46,7 +46,7 @@ const stage = await import(stub);
 const { field, camera, tankRoot, enemies } = stage;
 registerHooks({
   resolve(id, context, next) {
-    if (context.parentURL?.endsWith('/battle/roads.js') && /game-mode\/src\/(field|late|enemies\/(assets|meshes|jets|units)|effects|tank|escort)|^\.\/scene\.js$/.test(id))
+    if (/\/battle\/roads(\.js|\/)/.test(context.parentURL) && /game-mode\/src\/(field|late|enemies\/(assets|meshes|jets|units)|effects|tank|escort)|\/scene\.js$/.test(id))
       return { shortCircuit: true, url: stub };
     return next(id, context);
   },
@@ -237,6 +237,8 @@ run: for (let lap = 1; lap <= laps; lap++) {
       camera.position.set(tankRoot.position.x - Math.sin(viewYaw) * 34, 20, tankRoot.position.z - Math.cos(viewYaw) * 34);
       camera.lookAt(tankRoot.position.x, 3, tankRoot.position.z);
       camera.updateMatrixWorld();
+      // 게임처럼 전차가 들이받은 건물은 무너진다. 세워 두면 뒤따르는 적만 그 건물에 걸린다.
+      { const { x, z } = tankRoot.position; let fell = false; for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && gap(b, x, z) < 2) { b.state = 'ruined'; fell = true; } if (fell) field.closeRoads(); }
       if (field.tick % 20 === 1) await stream();
       if (field.tick % 30 === 1 || field.gatheringRoads()) field.refreshRoads(1);
       field.prepareSpawns();

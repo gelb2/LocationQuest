@@ -190,18 +190,33 @@ In the same 25 tiles, rail tracks average 33,699 triangles and 0.30MB per tile. 
 
 ## Reducing graphics quality
 
+Map battles have no quality reduction steps. Exploration reduces effects only, in the order listed under [Slow devices](#slow-devices).
+
 In Namsan and Jongno, if a model module fails to load or a model generation step fails, the map does not substitute generic buildings. If the failure occurs while opening the map, it displays an error and a button to reopen it. If a new tile fails after the map has opened, the user can close and reopen the affected view.
 
-The initial rendering pixel ratio is the lower of the device pixel ratio and 2. A ratio of 3 is costly on phones, and text and edges remain sharp at 2. Desktop uses the same cap.
+### Resolution
 
-If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1 times 16.7ms), the map reduces quality one step at a time in the order below. After each step, it measures another 36 frames and moves to the next step if the frame rate is still too low. Screen size and buttons stay the same. [Resolution adjustment code](../../game-map/src/world-real/frame-budget.js)
+Each device has one fixed resolution, and the map does not change it during play. Exploration and battle use the same value. The map keeps its speed by drawing less. On 2026-12-23 the user removed automatic adjustment and had iPhone and Galaxy match the iPad's image quality.
 
-1. Namsan and Jongno–Gwanghwamun keep their initial pixel ratio and skip to step 2. In other regions, each reduction sets the rendering resolution to 80% of its previous value. The reductions stop at a pixel ratio of 1. If a reduction fails to improve performance by at least 7%, the map restores the previous resolution and moves to step 2.
-2. Render the river’s mirror reflections once every three frames.
-3. Turn off reflections on wet roads.
-4. Compute fog and shade at one-third resolution in each dimension and with half as many steps. The initial setting is half resolution.
-5. Turn off multisampling and smooth edges in the final pass.
-6. Reduce the shadow map from 2,048 to 1,024.
+iPhone, Galaxy, and iPad fit within 1,440 pixels on the long side and 1,040 pixels on the short side. Desktop fits within 1,920 pixels on the long side and 1,080 pixels on the short side. The map never renders more densely than the device pixel ratio. Buttons and text use the full resolution of the device screen. [Resolution calculation](../../game-map/src/world-real/draw-ratio.js)
+
+| Screen | Screen points | Rendering resolution |
+| --- | --- | --- |
+| iPad Air 13, full screen | 1366×1024 | 1387×1040 |
+| iPhone Air, Home Screen app | 912×420 | 1440×663 |
+| Galaxy S25 FE, Chrome | 755×297 | 1440×566 |
+| MacBook | 1512×860 | 1898×1080 |
+| Desktop | 1920×1080 | 1920×1080 |
+
+### Slow devices
+
+If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1 times 16.7ms) during exploration, the map reduces effects one step at a time in the order below. After each step, it measures another 36 frames and moves to the next step if the frame rate is still too low. [Effect adjustment code](../../game-map/src/world-real/frame-budget.js)
+
+1. Render the river's mirror reflections once every three frames.
+2. Turn off reflections on wet roads.
+3. Compute fog and shade at one-third resolution in each dimension and with half as many steps. The initial setting is half resolution.
+4. Turn off multisampling and smooth edges in the final pass.
+5. Reduce the shadow map from 2,048 to 1,024.
 
 ### Picture sizes per device class
 

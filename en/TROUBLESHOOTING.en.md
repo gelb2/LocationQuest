@@ -719,7 +719,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 - **Symptom:** On the way back from Sillim-dong new enemies stop with 4 to 7 left. The tank keeps driving and there is no error. At normal speed it happened from 3,452 seconds.
 - **Cause:** When the fixed camera looked behind the tank, enemies 1.7 to 4.7km back counted as on screen and were not retired. With four or more alive, the next wave does not start.
-- **Fix:** Enemies left behind outside the 720m road network are retired regardless of the camera ([`c17b2bf2d`](https://github.com/gelb2/LocationQuest/commit/c17b2bf2d), [roads and enemies](../game-map/src/battle/roads.js)).
+- **Fix:** Enemies left behind outside the 720m road network are retired regardless of the camera ([`c17b2bf2d`](https://github.com/gelb2/LocationQuest/commit/c17b2bf2d), [roads and enemies](../game-map/src/battle/roads/retire.js)).
 - **Before and after:** after the fix, over 8,692 seconds at 32× the longest stretch with neither a spawn nor a kill was 61 seconds, with 0 errors.
 - **Check again:** `node --test game-map/src/battle-redeploy.test.js verification/cheat/route-waves.test.mjs`. The lap check fails when there is neither a spawn nor a kill for 150 seconds of game time.
 
@@ -727,7 +727,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 - **Symptom:** On an iPhone, from some point in the second lap, tanks and armored vehicles stop appearing and only helicopters and jets come (reported by the user, v1.0.52).
 - **Defect found:** When the road worker does not answer one route request, no further request is sent and the road network stays at the old position. Only ground enemies use roads. Whether the answer was actually lost on the iPhone is not confirmed.
-- **Fix:** After 45 seconds of game time without an answer the worker is reopened ([`6e6c12140`](https://github.com/gelb2/LocationQuest/commit/6e6c12140), [roads and enemies](../game-map/src/battle/roads.js)).
+- **Fix:** After 45 seconds of game time without an answer the worker is reopened ([`6e6c12140`](https://github.com/gelb2/LocationQuest/commit/6e6c12140), [roads and enemies](../game-map/src/battle/roads/nets.js)).
 - **Before and after:** in a simulation that drops the answer, second-lap ground spawns went from 540 to 1,935 and the longest stretch without one from 3,094 to 118 seconds.
 - **Why it was missed:** the lap check counted ground and air together, so losing one side passed. They are now counted separately.
 - **Check again:** `node --test game-map/src/battle-ground-spawn.test.js`. On a device, `__battle.field.stats.roadRestarts` of 1 or more means the answer was lost.
