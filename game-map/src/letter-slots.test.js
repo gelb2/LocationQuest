@@ -5,6 +5,7 @@ import { Group, Mesh, RGFormat } from 'three';
 import { glyphCell, roadWordSheet, signPool, signSheet } from './world-real/letters.js';
 import { tileResources } from './world-real/tile-resources.js';
 import { drain } from './world-real/steps.js';
+import { groundFloorSteps } from './world-real/ground-floor.js';
 
 const context = { clearRect() {}, fillRect() {}, fillText() {}, getImageData: (x, y, width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) };
 const page = t => {
@@ -17,7 +18,7 @@ test('a sign material is used again: its picture is replaced and no new texture 
   const made = [], pool = signPool(material => made.push(material));
   pool.fill(1);
   assert.equal(made.length, 2);
-  const material = pool.take('Shop signs'), { map } = material;
+  const { material, release } = pool.take('Shop signs'), { map } = material;
   let freed = 0;
   map.addEventListener('dispose', () => freed++);
   const cell = { width: 4, height: 2, columns: 2 };
@@ -27,9 +28,9 @@ test('a sign material is used again: its picture is replaced and no new texture 
   map.onUpdate(map);
   material.emissiveIntensity = 1;
   freed = 0;
-  pool.give(material);
+  release();
   assert.equal(freed, 1);
-  const again = pool.take('Shop signs');
+  const again = pool.take('Shop signs').material;
   assert.equal(again, material);
   assert.equal(again.emissiveIntensity, 0);
   draw(['가']);
@@ -72,4 +73,53 @@ test('a leaving tile gives its borrowed places back once', () => {
   release(group);
   release(group);
   assert.equal(released, 1);
+});
+
+/** 길가 상가 넷. 1층 간판과 위층 돌출 간판이 모두 나온다. */
+function shopStreet() {
+  const buildings = Array.from({ length: 4 }, (_, i) => {
+    const x = i * 14 - 28, ring = [[x, 0], [x + 12, 0], [x + 12, 10], [x, 10], [x, 0]];
+    return { id: 'b' + i, ring, holes: [], point: [x + 6, 5], baseY: 0, heightM: 14, floors: 4, use: '근린생활시설', shops: [[1, '가게' + i], [2, '이층' + i], [3, '삼층' + i]] };
+  });
+  const road = { ring: [[-60, -8], [60, -8], [60, -.5], [-60, -.5], [-60, -8]], holes: [], point: [0, -4] };
+  return { structures: { buildings }, street: { roadSurfaces: [road], parkingLots: [] }, mobility: { roads: [] } };
+}
+
+test('간판을 만들다 떠나기를 되풀이해도 빌린 간판이 모두 돌아오고 새 재질이 늘지 않는다', t => {
+  page(t);
+  const made = [], signs = signPool(material => made.push(material)), data = shopStreet();
+  const { release } = tileResources({ useMaterials() {}, useTextures() {} }, { pictures: {}, twigs: {}, barks: [], leaves: [] });
+  const build = most => {
+    const group = new Group(), steps = groundFloorSteps(group, data, () => 0, new Set(), () => false, signs);
+    let count = 0, done = false;
+    while (count < most && !(done = steps.next().done)) count++;
+    steps.return();
+    return { group, count, done };
+  };
+  const whole = build(Infinity);
+  assert.deepEqual(whole.group.children.map(mesh => mesh.name).filter(name => name.endsWith('signs')).sort(), ['Blade signs', 'Shop signs']);
+  assert.equal(signs.lent, 2);
+  release(whole.group);
+  assert.equal(signs.lent, 0);
+  for (let round = 0; round < 3; round++) for (let most = 0; most <= whole.count; most++) {
+    const { group } = build(most);
+    release(group);
+    assert.equal(signs.lent, 0, most + '번째 걸음에서 떠난 조각이 간판을 돌려주지 않았다');
+  }
+  assert.equal(made.length, 2);
+});
+
+test('이미 돌려준 간판을 또 돌려줘도 다음에 빌려 간 조각의 그림을 지우지 않는다', t => {
+  page(t);
+  const signs = signPool();
+  const first = signs.take('Shop signs');
+  first.release();
+  const second = signs.take('Shop signs');
+  assert.equal(second.material, first.material);
+  let freed = 0;
+  second.material.map.addEventListener('dispose', () => freed++);
+  first.release();
+  assert.equal(freed, 0);
+  assert.equal(signs.lent, 1);
+  assert.notEqual(signs.take('Shop signs').material, second.material);
 });

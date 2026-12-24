@@ -34,7 +34,8 @@ export async function fetchTileInputs(tile, { layers, settings, first, wait }) {
   let bytes;
   for (let again = false; ownsSlot(tile); again = true) {
     try {
-      if (!bytes) ({ bytes } = await (!again && first ? first : layers(tile)));
+      // `names` 는 이 조각을 받은 파일 이름이다. 고운 평면도가 같은 파일을 다시 읽는다.
+      if (!bytes) ({ bytes, entry: tile.names } = await (!again && first ? first : layers(tile)));
       if (!ownsSlot(tile)) return;
       const entries = await settings.tileSettings(tile.id);
       if (ownsSlot(tile)) return { bytes, entries };
