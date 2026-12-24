@@ -118,6 +118,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       ? await buildTileWorld(renderer, { ...tiles, flyover, start: [middle[0], 0, middle[1]] }, { reflection, lifetime, signal, time: named(time) })
       : await buildScene(renderer, data, { reflection, ground, lifetime, signal, time: named(time) });
     signal?.throwIfAborted();
+    performance.mark('지도 재질 준비');
     const shots = shotsIn(data.manifest);
     // The registry pin and the model may lie on opposite sides of a tile edge.
     // Open and query the tile owning the named model, keeping the pin in place.
@@ -148,6 +149,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)));
       // The places' heights come from the tiles now that the ground under them has arrived.
       for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
+      performance.mark('첫 조각 준비');
     }
     const measured = name => view.get('measure') === '1' ? view.get(name) : null;
     const still = view.get('still') === '1', street = measured('street'), given = measured('eye')?.split(',').map(Number);
@@ -254,7 +256,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }
     }
     const withAds = tiles && !world.board && skyAdsEnabled(tiles.city, view);
-    if (withAds) { relight(); await openAds(); }
+    if (withAds) { relight(); await openAds(); performance.mark('광고 준비'); }
     if (flyover) {
       cameras.release();
       relight();
@@ -712,6 +714,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         if (covered) startingBattle = true;
         try {
         const session = await makeBattle(start);
+        performance.mark('전투 물체 준비');
         let output;
         try {
           cover?.until?.throwIfAborted();
@@ -730,6 +733,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
             finally { primingBattle = false; }
           } else await firstFrame(renderer, world, session.camera, output);
           await session.prepareGpu();
+          performance.mark('전투 셰이더 준비');
           if (!flyover || covered) {
             await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), cover?.until ?? signal);
             await waitForUploads(renderer.getContext(), signal);
@@ -955,9 +959,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await whileLoading(async progress => {
             let reached;
             await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until);
+            performance.mark('전투 출발지 조각 준비');
             await warmBattle(start, { count: progress, until });
             until.throwIfAborted();
+            performance.mark('전투 장면 준비');
             await warmStaged(progress, until);
+            performance.mark('전투 첫 그림 준비');
           }, signal, document, 90000);
         } finally {
           halt.abort();
