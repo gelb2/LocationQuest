@@ -281,6 +281,12 @@ def build_entry(g, table, user=None):
 
     # --- floors and height
     h, f, incoherent = joint_height_floors(g, ht, fl, use_text)
+    under = g.get("ngiiUnder")
+    if h is None and f is None and under and (under["floors"] or 0) > 0:
+        # nothing gave a height or a floor count: the floors of the digital map's outline this building stands under
+        f = cand("n", under["floors"], under["id"], note=f"수치지도 윤곽이 이 건물의 {under['cover'] * 100:.0f}%를 덮음")
+        fl[:] = [c for c in fl if c["l"] != "n"] + [f]
+        notes.append(f"층수·높이 자료 없음: 이 건물의 {under['cover'] * 100:.0f}%를 덮는 수치지도 윤곽의 {under['floors']}층을 씀")
     facts = {}
     floors = {"use": None, "from": None, "seen": [], "differs": False, "down": None}
     height = {"use": None, "from": None, "seen": [], "differs": False, "down": None}
@@ -315,14 +321,6 @@ def build_entry(g, table, user=None):
         floors.update(use=value, **{"from": "H"}, down=down_of("floors", "H"))
         fl.append(cand("H", value, f"{height['use']}/{per}"))
         notes.append(f"층수 없음: 높이 {height['use']} ÷ 층높이 {per} ({per_key})")
-    elif h is None and f is None and g.get("gba") and g["gba"]["height"] > 2:
-        value = round(g["gba"]["height"], 2)
-        ht.append(cand("g", value, f"gba/{g['gba']['id']}", note="GlobalBuildingAtlas"))
-        height.update(use=value, **{"from": "g"}, down=down_of("height", "g"))
-        floors_value = max(1, round(value / per))
-        floors.update(use=floors_value, **{"from": "H"}, down=down_of("floors", "H"))
-        fl.append(cand("H", floors_value, f"{value}/{per}"))
-        notes.append(f"층수·높이 자료 없음: GlobalBuildingAtlas 높이 {value}m, 층수는 높이로 계산")
     elif h is None and f is None:
         value = 3.8 if area < 120 else 5.2
         floors.update(use=1, **{"from": "x"}, down=down_of("floors", "x"))

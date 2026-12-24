@@ -295,12 +295,13 @@ class RealRegistry(unittest.TestCase):
             if g["use"]:
                 self.assertEqual(len(g["sha256"]), count[g["id"]], g["id"])
 
-    def test_seoul_groups_are_used_and_only_gwangju_is_not(self):
+    def test_unused_groups_are_gwangju_or_barred_by_their_terms(self):
         for g in self.reg["groups"]:
             if g["use"]:
                 self.assertTrue(g["uses"], g["id"])
             else:
-                self.assertEqual((g["reason"], g["id"].startswith("gwangju-")), ("광주 자료", True), g["id"])
+                self.assertEqual(g["reason"], "광주 자료" if g["id"].startswith("gwangju-") else "이용 조건", g["id"])
+                self.assertFalse(g.get("uses"), g["id"])
 
 
 if __name__ == "__main__":

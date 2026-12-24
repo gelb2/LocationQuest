@@ -22,7 +22,6 @@ from .paths import OUT, SEOUL
 
 DL = SEOUL / "factory" / "sources" / "downloads"
 DB = OUT / "work" / "more.sqlite"
-TO_GRID = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True)
 FROM_5179 = Transformer.from_crs("EPSG:5179", "EPSG:5186", always_xy=True)
 FROM_5174 = Transformer.from_crs("EPSG:5174", "EPSG:5186", always_xy=True)
 SOLAR, REDEV = "solar", "redev"

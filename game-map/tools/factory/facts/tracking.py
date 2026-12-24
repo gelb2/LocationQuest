@@ -94,7 +94,7 @@ def record(total, extra_columns):
 
 
 def more_lines(t, line, rows, total, inventory):
-    """Reads of the later groups: permits, apartments, closed ledgers, solar grading, GlobalBuildingAtlas, redevelopment, cadastral, aerial."""
+    """Reads of the later groups: permits, apartments, closed ledgers, solar grading, redevelopment, cadastral, aerial."""
     adopted = lambda field, letter: (total["adopted"].get(field) or {}).get(letter, 0)
     signal = lambda name: (total.get("removedBySignal") or {}).get(name, 0)
 

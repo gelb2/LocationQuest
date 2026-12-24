@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 from shapely.geometry import Polygon
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 import ledger
 import registry as R
 import roofs
@@ -118,6 +118,18 @@ def cover(p, tree, pl):
     return round(best, 2)
 
 
+def osm_buildings(polys):
+    """The OSM building outlines (EPSG:5186) of the tiles the shapes stand on, from the cut the facts step made (`python -m facts shards`)."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    from facts import grid, shards
+    tiles = {t for p in polys if not p.is_empty for t in grid.tiles_touching(*p.bounds)}
+    rows = {q["id"]: q for t in sorted(tiles) for q in shards.read("osm-buildings", t)}
+    if not rows:
+        raise SystemExit("OSM 건물 조각이 없다: python -m facts 의 조각 나누기를 먼저 돌린다")
+    return [unary_union([Polygon(o, h).buffer(0) for o, h in q["p"]]) for q in rows.values()]
+
+
 def kind_of(p, ft):
     if p >= .6:
         return "있음"
@@ -127,7 +139,7 @@ def kind_of(p, ft):
 
 
 def judge_keys(path, zone, items, polys, tiles, tr, final, led, load):
-    """The shapes named by building key: kind, roof probability, overlap with the 2024 NGII and 2025 GlobalBuildingAtlas footprints, and `gone`
+    """The shapes named by building key: kind, roof probability, overlap with the 2024 NGII and the OSM building footprints, and `gone`
     (probability under 0.15 and no footprint of either source on it)."""
     from shapely.geometry import Polygon
     from shapely import STRtree
@@ -139,10 +151,9 @@ def judge_keys(path, zone, items, polys, tiles, tr, final, led, load):
     groups = {"candidate": [d["key"] for d in spec.get("dl", []) if d.get("decision") == "candidate"],
               "replaced": [k for k, v in spec.get("rem", {}).items() if v.get("reason") != "demolished"],
               "demolished": [k for k, v in spec.get("rem", {}).items() if v.get("reason") == "demolished"]}
-    ng, gb = load("ngii-building", "B0010000"), load("gba", ".parquet")
+    ng, po = load("ngii-building", "B0010000"), osm_buildings(polys)
     pn = [Polygon(r["g"]).buffer(0) for r in ng if len(r.get("g") or []) >= 4]
-    pg = [Polygon(r["g"]).buffer(0) for r in gb if len(r.get("g") or []) >= 4]
-    tn, tg = STRtree(pn), STRtree(pg)
+    tn, to = STRtree(pn), STRtree(po)
     by = {}
     for k, it in enumerate(items):
         try:
@@ -162,10 +173,10 @@ def judge_keys(path, zone, items, polys, tiles, tr, final, led, load):
                 out.append({"key": key, "group": grp, "kind": None, "why": "no pixels"})
                 continue
             p = float(final.predict_proba(np.array([ft], np.float32))[0][1])
-            cn, cg = cover(polys[k], tn, pn), cover(polys[k], tg, pg)
-            gone = bool(p < .15 and cn == 0 and cg == 0)
+            cn, co = cover(polys[k], tn, pn), cover(polys[k], to, po)
+            gone = bool(p < .15 and cn == 0 and co == 0)
             label = "roof" if p >= .8 else "gone" if gone else "unknown"
-            out.append({"key": key, "group": grp, "kind": kind_of(p, ft), "pRoof": round(p, 3), "ngii2024Cover": cn, "gba2025Cover": cg, "gone": gone, "label": label})
+            out.append({"key": key, "group": grp, "kind": kind_of(p, ft), "pRoof": round(p, 3), "ngii2024Cover": cn, "osmCover": co, "gone": gone, "label": label})
     d = R.factory_dir() / "sources" / "roofs"
     with gzip.open(d / f"{zone}-presence-keys.ndjson.gz", "wt", encoding="utf-8") as fh:
         for o in out:
@@ -189,10 +200,9 @@ def list_suspects(args, zone, items, polys, tiles, tr, final, load):
             spec = json.loads(Path(path).read_text(encoding="utf-8"))
             skip |= {d["key"] for d in spec.get("dl", [])} | set(spec.get("rem", {}))
     from shapely import STRtree
-    ng, gb = load("ngii-building", "B0010000"), load("gba", ".parquet")
+    ng, po = load("ngii-building", "B0010000"), osm_buildings(polys)
     pn = [Polygon(r["g"]).buffer(0) for r in ng if len(r.get("g") or []) >= 4]
-    pg = [Polygon(r["g"]).buffer(0) for r in gb if len(r.get("g") or []) >= 4]
-    tn, tg = STRtree(pn), STRtree(pg)
+    tn, to = STRtree(pn), STRtree(po)
     rows = []
     for k, it in enumerate(items):
         try:
@@ -216,7 +226,7 @@ def list_suspects(args, zone, items, polys, tiles, tr, final, load):
         for p, k, key, ft in keep:
             it = items[k]
             fh.write(json.dumps({"key": key, "pnu": it["pnu"], "a0": it["a0"], "address": it["addr"], "center": [it["x"], it["y"]], "areaM2": round(polys[k].area, 1), "pRoof": round(p, 3),
-                                 "kind": kind_of(p, ft), "ngii2024Cover": cover(polys[k], tn, pn), "gba2025Cover": cover(polys[k], tg, pg), "ring": it["g"]},
+                                 "kind": kind_of(p, ft), "ngii2024Cover": cover(polys[k], tn, pn), "osmCover": cover(polys[k], to, po), "ring": it["g"]},
                                 ensure_ascii=False, separators=(",", ":")) + "\n")
     cut = keep[-1][0] if keep else None
     hist = Counter(round(p, 1) for p, *_ in rows)

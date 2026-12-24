@@ -1748,35 +1748,6 @@
    }
   },
   {
-   "id": "gba",
-   "root": "download",
-   "match": "^gba/",
-   "use": true,
-   "uses": [
-    {
-     "stage": 2,
-     "layer": "건물",
-     "reader": "facts",
-     "fields": [
-      "height",
-      "var",
-      "source"
-     ]
-    },
-    {
-     "stage": 1,
-     "layer": "건물",
-     "reader": "sources"
-    }
-   ],
-   "edition": "2025-09 (CC BY-NC 4.0)",
-   "credit": "GlobalBuildingAtlas LoD1 · TUM · Source Cooperative(tge-labs)",
-   "note": "청량리 5,501채 대조: 높이 오차 중앙 6.9m·90% 18.3m, 평균 -8.9m(낮게 나온다). 모든 구간에서 층수×3.2m보다 나쁘다",
-   "sha256": {
-    "gba/e125_n40_e130_n35.parquet": "a899f8efbd580bb3096112fea97e4625a8f49e06f41e0ff9c2c1e84697fe6d7b"
-   }
-  },
-  {
    "id": "closed-register",
    "root": "download",
    "match": "^seoul-open/(OA-22430|OA-22432)/",
@@ -67179,6 +67150,15 @@
    "match": "^vworld/",
    "use": false,
    "reason": "광주 자료"
+  },
+  {
+   "id": "gba",
+   "root": "download",
+   "match": "^gba/",
+   "use": false,
+   "reason": "이용 조건",
+   "edition": "2025-09 (CC BY-NC 4.0)",
+   "credit": "GlobalBuildingAtlas LoD1 · TUM · Source Cooperative(tge-labs)"
   }
  ],
  "absent": [

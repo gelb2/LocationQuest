@@ -339,6 +339,16 @@ def build_tile(col, row, res, tile_rows=None):
         if best:
             ngii_for[i] = best
             ngii_taken.add(best[0])
+    # A digital-map outline often draws buildings that touch as one. Its floors are those of the largest building under it; a smaller one
+    # takes them only when nearly all of it lies inside and it is large.
+    ngii_under = {}
+    for j, members in shared_ngii.items():
+        cover = {i: shapes[i].intersection(ngii_geoms[j]).area / shapes[i].area for i in members}
+        inside = [i for i in members if cover[i] >= .5]
+        largest = max(inside, key=lambda i: (shapes[i].area, -i), default=None)
+        for i in inside:
+            if (i == largest or cover[i] >= .8 and shapes[i].area >= 200) and cover[i] > ngii_under.get(i, (None, 0))[1]:
+                ngii_under[i] = (j, cover[i])
 
     # --- tie OSM outlines: one to one (IoU), or the building lies inside a larger outline (container)
     osm_for, osm_container, osm_parts_in = {}, {}, {}
@@ -570,6 +580,9 @@ def build_tile(col, row, res, tile_rows=None):
             continue
         g = gather(i, b, blds, shapes, res, tile, ngii_for, n_rows, ngii_geoms, osm_for, o_b, osm_geoms, osm_container, shops_of, entrances_of,
                    pois_of, places_of, area_geoms, area_tree, by_pnu, shared_ngii, many_ngii, map_rings, o_parts, osm_parts_in)
+        if i in ngii_under:
+            j, cover = ngii_under[i]
+            g["ngiiUnder"] = {"floors": n_rows[j]["a"]["NMLY"], "id": n_rows[j]["a"]["UFID"] or f"row{n_rows[j]['row']}", "cover": round(cover, 2)}
         g.update(extras.for_building(shapes[i], b["props"], parcel_rows.get(b["props"]["pnu"], []), len(by_pnu.get(b["props"]["pnu"], [])), b["props"]["block"] or (g["reg"] or {}).get("block")))
         g["entrance_rejects"] = entrance_rejects.get(i, [])
         g["siblings"] = siblings_of.get(i, [])
@@ -680,8 +693,6 @@ class Extras:
         self.res, self.tile = res, tile
         self.solar = shards.read(more_module.SOLAR, tile)
         self.solar_tree = STRtree([Point(q["x"], q["y"]) for q in self.solar]) if self.solar else None
-        self.gba = [(q, valid_polygon([(q["ring"], [])])[0]) for q in shards.read(more_module.GBA, tile)]
-        self.gba_tree = STRtree([g if g is not None else Polygon() for _, g in self.gba]) if self.gba else None
         self.redev = [(q, valid_polygon([(o, h) for o, h in q["p"]])[0]) for q in shards.read(more_module.REDEV, tile)]
         self.redev_tree = STRtree([g if g is not None else Polygon() for _, g in self.redev]) if self.redev else None
 
@@ -733,16 +744,6 @@ class Extras:
                         best = (d, q)
             if best:
                 out["solar"] = best[1]
-        if self.gba_tree is not None:
-            best = None
-            for j in self.gba_tree.query(shape, predicate="intersects"):
-                q, g = self.gba[int(j)]
-                if g is not None and g.is_valid:
-                    value = iou(shape, g)[0]
-                    if value >= .5 and (best is None or value > best[0]):
-                        best = (value, q)
-            if best:
-                out["gba"] = best[1]
         if not any(r["role"] != "부속건축물" for r in reg_rows) and self.res.closed is not None:
             serials = [r["serial"] for r in self.res.closed.parcel(p["pnu"]) if r["kind"] in ("말소", "폐쇄")]
             names = more.closed_names(serials)
