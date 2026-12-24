@@ -63,7 +63,7 @@
 | 순위·점수 | `rankings`, `me/record`, `rewards/[awardId]/claim` |
 | AI 채팅·휴대폰 점검 | `chat/answer`, `chat/tools`, `check` |
 
-`me/next`와 `me/places`는 지도가 부르므로 열어 두고 참가자의 개인 코스와 빈 목록만 답한다. AI 앱 연결, 개인 코스, 장소 제보, 저장된 내 정보와 삭제, 운영자 API도 연다. 사진 미리보기의 작은 그림은 멈춘 동안 운영자에게만 만든다.
+`me/next`와 `me/places`는 지도가 부르므로 열어 두고 참가자의 개인 코스와 빈 목록만 답한다. 지도가 방문을 알리는 `visits`와 운영자가 저장한 코스를 받는 `map/argos-course`·`map/tours`도 연다. AI 앱 연결, 개인 코스, 장소 제보, 저장된 내 정보와 삭제, 운영자 API도 연다. 사진 미리보기의 작은 그림은 멈춘 동안 운영자에게만 만든다.
 
 ## 운영 후보의 참가자 로그인
 

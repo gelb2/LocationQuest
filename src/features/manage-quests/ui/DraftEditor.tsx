@@ -45,6 +45,9 @@ export function DraftEditor({ draft, places, canEdit, canPublish, owner }: { dra
     }
   }
 
+  /** The mission at this place changes places with the next one. */
+  const swap = (index: number) => setMissions(missions.map((mission, position) => position === index ? missions[index + 1] : position === index + 1 ? missions[index] : mission))
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const key = keptKey(owner, thing, String(saved.revision))
@@ -95,6 +98,7 @@ export function DraftEditor({ draft, places, canEdit, canPublish, owner }: { dra
         <label>코스 이름<input value={title} required maxLength={120} onChange={event => setTitle(event.target.value)} /></label>
         {missions.map((mission, index) => <MissionFields key={index} mission={mission} number={index + 1} places={places}
           onChange={value => setMissions(missions.map((existing, position) => position === index ? value : existing))}
+          onMove={{ up: index > 0 ? () => swap(index - 1) : undefined, down: index < missions.length - 1 ? () => swap(index) : undefined }}
           onRemove={() => setMissions(missions.filter((_, position) => position !== index))} />)}
         <div className="operator-actions">
           <button className="secondary" type="button" disabled={busy || missions.length >= 50}

@@ -65,7 +65,7 @@ Unless `LOCATIONQUEST_FULL_GAME=on`, the first line of each handler reads the [p
 | Rankings and scores | `rankings`, `me/record`, `rewards/[awardId]/claim` |
 | AI chat and phone check | `chat/answer`, `chat/tools`, `check` |
 
-The map calls `me/next` and `me/places`, so they stay open and answer with only the participant's personal course and an empty list. AI app connections, personal courses, place reports, stored personal information and its deletion, and operator APIs also stay open. While the game is paused, small photo previews are made only for operators.
+The map calls `me/next` and `me/places`, so they stay open and answer with only the participant's personal course and an empty list. The map also uses `visits` to report visits and `map/argos-course` and `map/tours` to read the courses saved by operators, so these stay open. AI app connections, personal courses, place reports, stored personal information and its deletion, and operator APIs also stay open. While the game is paused, small photo previews are made only for operators.
 
 ## Participant Login in the Production Candidate
 

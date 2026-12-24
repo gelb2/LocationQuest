@@ -7,6 +7,7 @@ import { switchState } from '@/features/manage-operations'
 import { jobRuns, readOperationsSettings } from '@/features/manage-operations/web.server'
 import { missingPlaces } from '@/features/manage-sources/web.server'
 import { memberFigures } from '@/features/manage-members/web.server'
+import { visitsToday } from '@/features/visit-stats/web.server'
 import { operatorFigures, operatorTasks } from '@/features/operator-tasks/web.server'
 import { operatorRoleLabel } from '@/shared/operator-roles'
 import { readOperator, readOperatorRoles } from '@/shared/server/auth'
@@ -31,7 +32,8 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
     roles.length ? memberFigures() : undefined,
   ])
   const watcher = roles.includes('super_admin') || roles.includes('quest_reviewer')
-  const [switches, runs] = await Promise.all([roles.includes('super_admin') ? readOperationsSettings().then(switchState) : [], watcher ? jobRuns() : undefined])
+  const [switches, runs, visits] = await Promise.all([roles.includes('super_admin') ? readOperationsSettings().then(switchState) : [], watcher ? jobRuns() : undefined,
+    roles.includes('super_admin') ? visitsToday() : undefined])
   // There is no schedule since 2026-12-12: the cleanup runs after photos and acceptances, so only a failed last run is a sign.
   const stale = watcher && runs?.[0]?.status === 'failed'
   const tasks = await operatorTasks(roles, { skipped: skipped.length, missing: missing.length, outdated: outdated.length })
@@ -72,6 +74,7 @@ export default async function OperatorHome({ searchParams }: { searchParams: Pro
           <tbody>{figures.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td>{row.today}</td><td>{row.week}</td></tr>)}
             {members && <tr><th scope="row">새 회원</th><td>{members.today}</td><td>{members.week}</td></tr>}</tbody>
         </table>
+        {visits && <p>{`오늘 방문 ${visits.opens.toLocaleString('ko-KR')}번 · 모드에 들어간 브라우저 ${visits.players.toLocaleString('ko-KR')}개 · `}<Link href="/admin/visits">방문 통계</Link></p>}
         {members && <p>{`전체 회원 ${members.total.toLocaleString('ko-KR')}명 · 닉네임 가입 ${members.named.toLocaleString('ko-KR')}명`}</p>}
       </section>}
     </div>}
