@@ -23,7 +23,7 @@ const words = text => { let data = text; return { get data() { return data; }, s
 test('말풍선은 달라진 줄과 표시만 고친다', async () => {
   const hud = element();
   Object.assign(globalThis, {
-    document: { createElement: element, createElementNS: element, createTextNode: words, getElementById: () => hud, querySelector: () => null, body: element() },
+    document: { createElement: element, createElementNS: element, createTextNode: words, getElementById: () => hud, querySelector: () => null, querySelectorAll: () => [], body: element() },
     ResizeObserver: class { observe() {} disconnect() {} }, matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {},
   });
   const { slots, talkBubble } = await import('./battle/argos/talk-bubble.js');
