@@ -303,6 +303,8 @@ Use the five-digit stop IDs and stop names from Seoul’s Bus Stop Location data
 
 ### VWorld height corrections for Namsan
 
+A tile uses the Namsan outline and height corrections, dedicated models, and park flower beds when its center is within 3,000 m of the summit tower. The neighborhood the map opened on does not matter. The first screen opens on Yongsan and moving to another neighborhood does not reopen the map, so Namsan must show the same buildings whether the player moved there or opened it directly.
+
 For the 64 geometries in AL_D010_11_20261209 whose heights differ from the tile estimates based on floor count, use the parcel number (A2), above-ground floor count (A26), and height (A16) directly. Adjust the eave height so the highest point of the building, including the roof, is at A16. This is a modeling choice for the game. Roof pitch and individual floor heights are estimates. For buildings being corrected, keep the roof flat if the tile records it as flat. For example, building 9617 has an A26 of 3 and an A16 of 3.3m, so its floors appear very close together on screen. Keep the VWorld values. Comparison with the actual building is still pending.
 
 ### Tall floors in central Namsan
