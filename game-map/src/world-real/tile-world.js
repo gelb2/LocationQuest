@@ -51,6 +51,7 @@ import { fieldMesh, namsanFields } from './namsan-fields.js';
 import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
+import { standbyTiles } from './standby-tiles.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
 import { battleAhead, canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, outOfReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
@@ -180,7 +181,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   // launchTiles 는 첫 로딩에서 준비한 출발지와 처음 달릴 길이다. 첫 화면의 비행이 새 조각을 받아도 밀어내지 않는다.
   // launchLoads 는 칸이 모자라 짓지 못한 앞길 조각의 파일이다. 전투가 그 길로 가면 다시 받지 않고 이어 짓는다.
-  const entryTiles = new Set(), launchTiles = new Set(), launchLoads = new Set(), fromFlight = new Set();
+  const entryTiles = new Set(), launchTiles = new Set(), launchLoads = new Set(), fromFlight = new Set(), standby = standbyTiles(frame, index, needed);
   let flightPlan = openingFlight && flightTiles(openingFlight, frame);
   for (const [id] of flightPlan?.ordered.slice(0, flightPlan.first) ?? []) loadEarly(id);
   function loadEarly(id) {
@@ -1375,11 +1376,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const battlePath = battle?.ahead?.(frame) ?? [];
     // 전투가 길을 찾기 전에 놓으면 준비한 앞길을 닫았다가 다시 받는다.
     if (launchTiles.size && battlePath.length) releaseLaunch(battlePath);
+    // 재출격은 전투를 내려놓고 준비한다. 그동안에는 붙들어 둔 것을 바꾸지 않는다.
+    if (inBattle) standby.hold(battle?.standby?.());
     const path = manualAhead(frame, target, velocity, needed, battlePath);
     route = inBattle ? roadQueue(here, path, nearby, detailReach) : path;
     const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, needed);
     const priority = landingTile ?? preparing;
-    const want = [...new Set([...(priority ? [priority] : []), here, ...route, ...nearby.map(({ id }) => id), ...ahead.map(({ id }) => id), ...battleTiles, ...launchTiles])];
+    const want = [...new Set([...(priority ? [priority] : []), here, ...route, ...nearby.map(({ id }) => id), ...ahead.map(({ id }) => id), ...battleTiles, ...launchTiles, ...standby.ids])];
     // 전투와 착지 직후에는 이전 조각의 자원까지 다 비운 뒤 다음 조각을 닫는다. 여러 조각을 한 프레임에 닫으면 화면이 멈춘다.
     for (const tile of [...tiles.values()]) {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
@@ -1724,7 +1727,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** 칸이 모자라 짓지 못한 앞길 조각의 파일을 다 받을 때까지 기다린다. */
     launchReady: () => launchReady,
     /** 탐색으로 내려왔거나 전투를 떠나면 붙들어 둔 조각을 놓는다. */
-    releaseLaunch: () => releaseLaunch(),
+    releaseLaunch() { releaseLaunch(); standby.clear(); },
     reserveLandingView(origin) {
       entryTiles.clear();
       if (!origin) return;

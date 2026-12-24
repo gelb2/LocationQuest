@@ -3,7 +3,7 @@ import { talkBubble } from './talk-bubble.js';
 import { say } from '../copy/index.js';
 import { argosCopy } from '../copy/argos.js';
 import { tickerLetters } from '../copy/ticker.js';
-import { bindWords, joiner } from '../copy/bind.js';
+import { bindRest, bindWords, joiner } from '../copy/bind.js';
 import '../../pick-list.css';
 import { pickList } from '../../pick-list.js';
 import './hud.css';
@@ -43,6 +43,10 @@ export function argosHud(onRadio) {
   primeGlyphs([argosCopy(), tickerLetters()]);
   const log = byId('battle-log'), ticker = byId('battle-ticker');
   const channel = node('div'), words = node('div');
+  // 아직 치지 않은 글도 보이지 않게 두어 티커의 줄과 높이가 처음부터 끝까지 같다.
+  const said = document.createTextNode(''), rest = node('span');
+  rest.style.visibility = 'hidden';
+  words.append(said, rest);
   ticker.append(channel, words);
   ticker.hidden = true;
 
@@ -65,9 +69,10 @@ export function argosHud(onRadio) {
     },
     logText(text) { row.textContent = text; },
     logClose() { inside.classList.add('fading'); },
-    radioOpen(text) { channel.textContent = bindWords(text); words.textContent = aired = ''; ticker.hidden = false; onRadio(true); },
-    radioText(text, effect) {
-      if (aired !== text) words.textContent = bindWords(aired = text);
+    radioOpen(text, whole = '') { channel.textContent = bindWords(text); said.textContent = aired = ''; rest.textContent = bindWords(whole); ticker.hidden = false; onRadio(true); },
+    /** `text` 까지 보인다. `after` 는 아직 치지 않은 글이다. */
+    radioText(text, effect, after = '') {
+      if (aired !== text) { said.textContent = bindWords(aired = text); rest.textContent = bindRest(text, after); }
       if (ticker.dataset.effect !== effect) ticker.dataset.effect = effect;
     },
     radioClose() { ticker.hidden = true; onRadio(false); },
