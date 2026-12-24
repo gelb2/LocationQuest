@@ -48,7 +48,8 @@ ${shader.fragmentShader}`.replace('#include <map_fragment>', `vec2 ledCell = fra
   float ledGap = mix(.588 * (1. - step(.125, ledCell.x) * step(.125, ledCell.y)), .138, clamp(max(ledStep.x, ledStep.y) * 5. - .5, 0., 1.));
   vec3 adArt = texture(adSheets, vArt).rgb * (1. - ledGap * vLamp.z);
   diffuseColor.rgb *= adArt * mix(.25, 1., vLamp.y);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(.6, .35, vLamp.z);')
+      // 전광판 앞면은 빛을 고르게 흩는 검은 차광 갓이다. 매끈하면 기둥을 감싼 화면의 조각 하나만 햇빛에 하얗게 번쩍인다.
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(.6, .9, vLamp.z);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= adArt * vLamp.x;');
   };
   return material;
