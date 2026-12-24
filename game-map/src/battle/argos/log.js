@@ -100,7 +100,7 @@ export function argosLog(view, now, random) {
     start(lines) { boot = lines; bootAt = 1000; },
     /** 화면을 덮은 글을 읽는 중이면 말풍선은 그 줄에서 기다린다. */
     speak(reading) {
-      talk.step(reading || talkedAt === undefined ? 0 : now() - talkedAt);
+      talk.step(reading || talkedAt === undefined ? 0 : now() - talkedAt, reading);
       talkedAt = now();
     },
     hush: talk.clear,
