@@ -164,4 +164,27 @@ export const scenes = {
     }
     return lines;
   },
+
+  async '편집기가 건물 하나의 설정을 바꿔 보고 되돌린다'(module) {
+    const map = await openWorld(module), here = at(6, 6), { world } = map;
+    map.house('6_6');
+    await run(map, here, 25);
+    map.take();
+    // 지도에 바로 달린 묶음 가운데 조각이 아닌 것이 옛 벽이다.
+    const kept = () => { const found = []; world.scene.traverse(({ name, userData, parent }) => { if (['facade', 'foundation'].includes(userData.part) && !parent.userData.tile) found.push(name + '@' + (parent.parent?.parent === world.scene ? '옛 벽' : '조각')); }); return found.filter(each => each.endsWith('옛 벽')).join(' ') || '없음'; };
+    world.onDrawn((key, seq, row) => map.say('다시 그림', key, seq, row));
+    map.say('없는 건물', world.redraw('없음', {}, 1));
+    map.say('바꿔 보기', world.redraw('집', { floors: 9 }, 2), kept());
+    await run(map, here, 2);
+    map.say('짓는 중', kept());
+    await run(map, here, 14);
+    map.say('다 지음', kept());
+    world.redraw('집', { floors: 3 }, 3);
+    await run(map, here, 14);
+    map.say('되돌리기', world.redraw('집', null, 4), kept());
+    await run(map, here, 14);
+    map.say('되돌림', kept());
+    await map.close();
+    return map.take();
+  },
 };

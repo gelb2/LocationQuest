@@ -35,7 +35,7 @@
 | `cheat/gate.js` | 372줄, 가장 긴 함수 343줄 | 켜고 끄기 81줄과 지켜보기·무장·적·타격·시작 조건·재기·나눠 보기 일곱 파일 |
 | `cheat/sweep.js` | 가장 긴 함수 266줄 | 무거운 까닭을 나눠 재는 일을 `breakdown.js`로 뗐다 |
 | `battle/index.js`의 효과 | `createBattle` 518줄 | 먼지·불꽃·신의 지팡이·도섭 물결을 `smoke.js`로 뗐다. `createBattle`은 아직 250줄을 넘는다 |
-| `tile-world.js`의 시야·숨김·엮기·고운 평면도·셰이더 준비 | `buildTileWorld` 1,972줄 | `tile-sight.js`, `tile-shown.js`, `tile-weave.js`, `tile-fine.js`, `tile-warm.js`. 묶음을 숨기고 보이는 일은 `tile-shown.js`만 한다. `buildTileWorld`는 아직 250줄을 넘는다 |
+| `tile-world.js`의 시야·숨김·엮기·고운 평면도·셰이더 준비·편집기 미리보기 | `buildTileWorld` 1,972줄 | `tile-sight.js`, `tile-shown.js`, `tile-weave.js`, `tile-fine.js`, `tile-warm.js`, `tile-drafts.js`. 묶음을 숨기고 보이는 일은 `tile-shown.js`만 한다. `buildTileWorld`는 아직 250줄을 넘는다 |
 | `world-real/buildings.js`, `mapped/woodland.js` | 서로 부르는 파일 묶음 두 곳 | 지붕 판정과 나무 종류를 지도 자료 층으로 옮겨 없앴다 |
 
 ## 조각의 상태
@@ -69,7 +69,7 @@
 | `tile-wanted.js` | `last`, `velocity`, `lastTime`, `here`, `route`, `opened`, `preparing`, `landingTile`, `battleTiles`, `launchTiles` | 지금 필요한 조각을 차례대로 정하고 필요 없는 조각을 닫는다 | 조각 목록, 전투의 앞길 |
 | `tile-flight.js` | `flightPlan`, `flightNext`, `flightLap`, `flightView`, `flightFocus`, `flightLanding`, `flightCellsDirty`, `arrivedFromFlight`, `entryTiles`, `fromFlight` | 첫 화면의 비행과 내려앉기 | 필요한 조각, 만들기, 올리기, 먼 모습 |
 | `tile-warm.js`(끝남) | `shapes`, `battleDrawn`, `lamp` | 물체를 한 번씩 그려 셰이더를 미리 준비한다 | 렌더러, 장면 |
-| `tile-drafts.js` | `drafts`, `redrawn`, `ghosts`, `drawnTo` | 편집기가 건물 하나를 바꿔 그려 보는 일 | 조각 목록 |
+| `tile-drafts.js`(끝남) | `drafts`, `redrawn`, `ghosts`, `listener` | 편집기가 건물 하나를 바꿔 그려 보는 일 | 조각 목록 |
 
 조립 파일 `tile-world.js`에는 빛과 시선(`profile`, `cameraTarget`, `sight`), 닫힘(`closed`), 코스의 명소(`landmarks`)와 바깥에 내주는 함수가 남는다. 화살표는 표의 `받는 것` 방향으로만 간다. 닫기는 열 모듈에 걸치므로 `tile-set.js`가 각 모듈을 부르지 않고, 조립 파일이 닫을 때 할 일의 목록을 차례대로 건넨다.
 
@@ -114,7 +114,7 @@
 
 | 기록 | 줄 | 다른 줄 |
 | --- | ---: | ---: |
-| 조각 지도 `tile-world` | 3,535 | 0 |
+| 조각 지도 `tile-world` | 3,768 | 0 |
 | 지도 화면 `map-page` | 1,108 | 1 |
 | 전투의 도로 `battle-roads` | 733 | 0 |
 | 전투의 한 걸음 `battle-frame` | 580 | 0 |
@@ -125,7 +125,7 @@
 
 `map-page`의 한 줄은 Node 경고에 찍힌 프로세스 번호다. 기록기가 경고를 적지 않게 했다. 탐색 화면의 다섯 장면은 원본에 아직 없는 관광코스를 누른 것이다. 나머지 한 장면은 전투의 막이 걷히는 16ms 안에 구역 옮기기가 함께 끝난 경우다. 부른 함수와 인자, 화면은 같고 출발지 미리보기를 지우는 일과 지도를 옮기는 일의 앞뒤가 바뀐다. 미리보기를 지우는 일은 출발지 조각의 예약만 풀고 지도를 옮기는 일은 핀·길·카메라만 고쳐, 어느 쪽이 먼저여도 끝난 상태가 같다. 이 차례는 [탐색 화면 시험](../game-map/src/explore-page-order.test.js)이 고정한다.
 
-조각 지도 기록에는 셰이더를 미리 준비하는 장면을 더했다. 엮고 그린 물체의 차례, 그때의 상태, 되돌린 값을 적는다. `tile-warm.js`를 스물한 군데 고장 내면 모두 줄이 달라진다.
+조각 지도 기록에는 셰이더를 미리 준비하는 장면과 편집기가 건물을 바꿔 보는 장면을 더했다. 셰이더 장면은 엮고 그린 물체의 차례, 그때의 상태, 되돌린 값을 적는다. `tile-warm.js`를 스물한 군데 고장 내면 모두 줄이 달라진다.
 
 맞대면서 나눈 탓에 생긴 결함 하나를 찾아 고쳤다. 탐색 주소로 열 때 작전 화면까지 미리 그리던 것을 원본처럼 자료만 받게 했다.
 

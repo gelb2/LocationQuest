@@ -72,6 +72,7 @@ import { farLoading } from './far-loading.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
 import { bandOf, busStopModels, busStopSteps, stopSubjects } from './bus-stops.js';
 import { streetMaterials } from './street-rehearsal.js';
+import { tileDrafts } from './tile-drafts.js';
 import { compileTileScene, tileWarmth } from './tile-warm.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
@@ -428,18 +429,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     console.error(cause);
   }
 
+  const buildingIn = (tile, key) => tile.data?.structures.buildings.some(item => item.sourceId === key);
+  // 고친 건물은 옛 벽을 걷는 그 장에 바로 보인다.
+  const drafts = tileDrafts({ renderer, world, held: key => [...tiles.values()].find(tile => buildingIn(tile, key)), again(tile) { close(tile); if (open(tile.id)) tiles.get(tile.id).redrawn = true; } });
   /** Whether a tile lies within reach of the summit tower, where the broadleaved crowns catch the warm sky of the south-east slopes. */
-  // Settings an editor is trying out, by tile: they stand in for the published ones until it sends null.
-  const drafts = new Map(), redrawn = new Map(), ghosts = new Map();
-  const dropGhost = id => {
-    const ghost = ghosts.get(id);
-    if (!ghost) return;
-    ghosts.delete(id);
-    ghost.removeFromParent();
-    ghost.traverse(object => { if (object.geometry && !object.geometry.userData.pooled) object.geometry.dispose(); });
-    renderer.shadowMap.needsUpdate = true;
-  };
-  let drawnTo;
   const nearSummit = tile => Boolean(tile.data?.manifest.namsanTower);
 
   /** Starts a tile in a free slot: its layers are fetched, then read and built a step at a time. */
@@ -574,7 +567,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         data.manifest.namsanTower = namsanTowerFrom(data.manifest, index.grid, towerSite);
         if (data.manifest.namsanTower) { yield; prepareNamsanBuildings(data); }
       }
-      tile.entries = withEdits(tile.entries, drafts.get(tile.id));
+      tile.entries = withEdits(tile.entries, drafts.of(tile.id));
       yield* buildingSettingsSteps(data, tile.entries);
       if (Object.keys(tile.entries).length) markRidges(data);
     }
@@ -757,8 +750,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           yield;
         }
         tile.data.use = tile.use.list();
-        const wanted = redrawn.get(tile.id);
-        if (wanted) { redrawn.delete(tile.id); queueMicrotask(() => dropGhost(tile.id)); drawnTo?.(wanted.key, wanted.seq, tile.use.list().find(row => row.key === wanted.key) ?? null); }
+        drafts.drawn(tile);
         assembleGreenhouses(group, data.structures.buildings);
         if (civicLandmarks.length) {
           const material = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]);
@@ -1849,28 +1841,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** What each open tile drew its buildings with, for the editor's measure (window.__buildings). */
     buildings: () => [...tiles.values()].flatMap(tile => tile.data?.use ?? []),
     /** The tile that holds a building key, if it is open. */
-    tileOf: key => [...tiles.values()].find(tile => tile.data?.structures.buildings.some(item => item.sourceId === key))?.id,
+    tileOf: key => [...tiles.values()].find(tile => buildingIn(tile, key))?.id,
     /** Draws a tile again with a draft setting for one building (null: the published one). The old tile stays until the new one is made. */
-    redraw(key, draft, seq) {
-      const id = this.tileOf(key);
-      if (!id) return false;
-      const entries = { ...drafts.get(id) };
-      if (draft === null) delete entries[key]; else entries[key] = draft;
-      if (Object.keys(entries).length) drafts.set(id, entries); else drafts.delete(id);
-      redrawn.set(id, { key, seq });
-      // The walls of the old tile stay on screen until the new tile has made its own (editor-bridge.js, 6.4).
-      const old = tiles.get(id), ghost = new THREE.Group();
-      ghost.position.copy(old.group.position);
-      for (const mesh of old.group.children.filter(child => ['facade', 'roof', 'tile', 'foundation'].includes(child.userData.part))) ghost.add(mesh);
-      for (const child of old.group.children) for (const mesh of child.children ?? []) if (['facade', 'roof', 'tile', 'foundation'].includes(mesh.userData.part)) ghost.add(mesh);
-      world.add(ghost);
-      ghosts.set(id, ghost);
-      close(old);
-      // 고친 건물은 옛 벽을 걷는 그 장에 바로 보인다.
-      if (open(id)) tiles.get(id).redrawn = true;
-      return true;
-    },
-    onDrawn(listener) { drawnTo = listener; },
+    redraw: drafts.redraw,
+    onDrawn: drafts.onDrawn,
     /** The key of the building that holds a scene point. */
     buildingAt(x, z) {
       const tile = [...tiles.values()].find(each => each.data && Math.abs(x - each.offset[0]) <= half && Math.abs(z - each.offset[1]) <= half);

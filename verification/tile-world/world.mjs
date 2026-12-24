@@ -41,6 +41,7 @@ function solid(name, bytes = 3e5) {
   const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
   geometry.addEventListener('dispose', () => say('놓기', home(mesh), name));
   mesh.name = name;
+  mesh.userData.part = { 벽: 'facade', 기초: 'foundation' }[name];
   return mesh;
 }
 const texture = name => Object.assign(new THREE.DataTexture(new Uint8Array(4), 1, 1), { name });
@@ -50,7 +51,7 @@ function sunLight() { const sun = new THREE.DirectionalLight(); sun.shadow.camer
 const mats = () => ({ facades: [material()], roofs: [material()], roofTiles: [material()], roof: material(), roofTile: material(), bridge: material(), deck: material(),
   laneWhite: material(), laneYellow: material(), lanes: material(), gardenWall: material(), detail: undefined, finishes: undefined, riverbed: undefined, groundOptions: {} });
 
-const data = id => ({ id, manifest: { anchor: [0, 0], shots: [] }, elevation: { waterY: 0 }, surface: { water: [], green: [] }, structures: { buildings: [] }, vegetation: { trees: [] },
+const data = id => ({ id, manifest: { anchor: [0, 0], shots: [] }, elevation: { waterY: 0 }, surface: { water: [], green: [] }, structures: { buildings: stands.house === id ? [{ id: '집', sourceId: '집', point: [4, 4], ring: [[0, 0], [9, 0], [9, 9]] }] : [] }, vegetation: { trees: [] },
   mobility: { bridges: [], roads: [], bikePaths: [] }, street: { lamps: [], signals: [], fences: [], footbridges: [], roadSurfaces: [], crosswalks: [], humps: [], parkingLots: [], records: [] } });
 const drawn = new Map();
 /** 만드는 단계 하나가 `ms` 를 쓰고 형상 하나를 낸다. */
@@ -59,6 +60,9 @@ const part = (name, ms = 1) => function* (group) { now += ms; group.add(solid(na
 const stands = {
   /** 켜면 통신이 곧바로 답한다. */
   prompt: false,
+  /** 건물 하나를 둘 조각. 편집기 장면만 쓴다. */
+  house: undefined,
+  withEdits: (entries, draft) => { if (draft) say('시험 설정', JSON.stringify(draft)); return entries; },
   loadTile(base, { tiles }, id, { signal }) {
     say('요청', id);
     return new Promise((resolve, reject) => {
@@ -154,7 +158,7 @@ function drawingRenderer(tells) {
 /** 지도를 열고 다루는 손잡이를 준다. */
 export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing } = {}) {
   const { buildTileWorld } = await import(module);
-  log.length = 0; asks.clear(); made.slots = 0; now = 1000; frame = noted = 0; stands.prompt = false; battle.route = []; battle.held.clear();
+  log.length = 0; asks.clear(); made.slots = 0; now = 1000; frame = noted = 0; stands.prompt = false; stands.house = undefined; battle.route = []; battle.held.clear();
   const cleanup = [], leaving = new AbortController();
   const lifetime = { defer: work => cleanup.push(work) };
   const renderer = Object.assign(anything('renderer'), { capabilities: { getMaxAnisotropy: () => 1 }, shadowMap: { needsUpdate: false }, getContext: () => anything('gl'), getPixelRatio: () => 1,
@@ -186,6 +190,8 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
     async turn(work) { const value = await work(); now += 1; return value; },
     async answerAll() { for (const turn of [...asks.values()]) turn.answer(); await settle(); },
     wait(ms) { now += ms; },
+    /** 이 조각에 건물 하나를 둔다. */
+    house(id) { stands.house = id; },
     /** 이제부터 통신이 곧바로 답한다. */
     prompt() { stands.prompt = true; },
     async close({ note = true } = {}) { if (note) this.note('닫기 전'); leaving.abort(); for (const work of cleanup.reverse()) await work(); await settle(); },
