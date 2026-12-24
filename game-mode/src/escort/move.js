@@ -9,6 +9,7 @@ export const march = Object.freeze({
   gather: Object.freeze({ reach: [14, 17], aside: 12, gait: [.75, 1], again: [3, 5], lasts: [4, 7] }),
   chaseFrom: 45, chaseTo: 28,         // 이보다 멀면 빨라지고, 이 안에 들면 원래 속도로 돌아온다
   lead: 1.2, keepUp: [4, 20, 1.5],     // 우리 전차가 달릴 때 앞질러 잡는 시간(초). 자리에서 4~20m 뒤처지면 속도를 1.5배까지 올린다
+  convoy: 3, coast: .5,                // 우리 전차가 1.2초에 이만큼(m) 넘게 갈 때, 뒤쪽 자리로는 돌아가지 않고 우리 전차의 이 배율 속도로 앞을 보고 가며 기다린다
   turn: 1.2, gain: 6, brake: 12,      // 도는 빠르기(rad/초), 가속과 감속(m/초²)
   think: .5, stuckFor: 4, forceFor: 6, // 길을 다시 정하는 간격, 막혔다고 보는 시간, 그 뒤 곧장 밀고 가는 시간(초)
   rejoin: 30, direct: 160,             // 지나온 길로 되돌아가는 거리와, 우리 전차까지 곧장 갈 수 있는지 살피는 거리(m)
@@ -145,8 +146,10 @@ export function createMarch({ field, tank, enemies, units, policy }) {
   function think(unit) {
     const p = unit.root.position, t = tank.position, away = Math.hypot(p.x - t.x, p.z - t.z);
     unit.thinkAt = field.clock + march.think;
+    unit.coast = Math.hypot(leadX, leadZ) > march.convoy && clear(unit, p.x + leadX, p.z + leadZ);
     if (field.clock < unit.forceUntil) {
-      if (unit.way !== 'force') { unit.way = 'force'; unit.goalX = t.x; unit.goalZ = t.z; }
+      // 우리 전차가 있던 자리에 가서 서지 않게 목표를 지금 자리로 고쳐 잡는다.
+      unit.way = 'force'; unit.goalX = t.x; unit.goalZ = t.z;
       return;
     }
     if (away < march.chaseFrom && choosePost(unit)) { unit.way = 'post'; return; }
@@ -277,6 +280,14 @@ export function createMarch({ field, tank, enemies, units, policy }) {
     if (away > march.chaseFrom) unit.chasing = true; else if (away < march.chaseTo) unit.chasing = false;
     steer(unit);
     let want = 0;
+    // 달리는 중에 뒤에 잡힌 자리로 돌아가면 제자리에서 맴돌다 뒤처진다. 자리가 따라올 때까지 늦춰 간다.
+    const convoy = Math.hypot(leadX, leadZ);
+    if (aim.on && unit.way === 'post' && convoy > march.convoy && (aim.x - p.x) * leadX + (aim.z - p.z) * leadZ < 0) {
+      aim.on = false;
+      const err = wrap(Math.atan2(leadX, leadZ) - root.rotation.y);
+      root.rotation.y += clamp(err, -march.turn * dt, march.turn * dt);
+      if (unit.coast) want = convoy / march.lead * march.coast * Math.max(0, Math.cos(err));
+    }
     if (aim.on) {
       const err = wrap(Math.atan2(aim.x - p.x, aim.z - p.z) - root.rotation.y), pace = unit.chasing ? chasePace(top, top) : keepUp(aim.left, unit.way === 'post' ? unit.gait : 1);
       const rate = march.turn * Math.min(1.6, pace), off = Math.abs(err), far = Math.hypot(aim.x - p.x, aim.z - p.z);
