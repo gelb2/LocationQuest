@@ -123,8 +123,10 @@ export function pinStrips(tiles, { height }) {
   }));
   const ends = strip => [strip.rows[0], strip.rows.at(-1)], more = new Map();
   for (const strip of strips) for (const end of ends(strip)) {
-    if (!made.some(deck => Math.abs(deck.y - end.y) < .6 && covers(deck, end.p, 6))) continue;
-    const over = kept.filter(deck => covers(deck, end.p, 4));
+    const held = made.some(deck => Math.abs(deck.y - end.y) < .6 && covers(deck, end.p, 6));
+    // 큰 다리의 상판 안에서 끊긴 고가는 그 상판에서 갈라진 길이다. 다른 고가가 그 자리를 이어받으면 아니다.
+    const over = kept.filter(deck => held ? covers(deck, end.p, 4) : deck.lasting && Math.abs(deck.y - end.now) < 4 && covers(deck, end.p, 0));
+    if (!held && strips.some(other => other !== strip && other.rows.slice(1, -1).some(row => Math.hypot(row.p[0] - end.p[0], row.p[1] - end.p[1]) < 4 && Math.abs(row.now - end.now) < 1.5))) continue;
     // 붙인 높이의 상판이 그대로 있으면 둔다.
     if (!over.length || over.some(deck => Math.abs(deck.y - end.now) < 1)) continue;
     const top = Math.min(...over.map(deck => deck.y)), delta = top - end.y;
