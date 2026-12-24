@@ -64,11 +64,11 @@ async function latestVersions() {
   return new Map(rows.map(row => [row.id, row]))
 }
 
-async function lastRelease() {
-  const { rows: [row] } = await db().query<Release>(
+async function recentReleases(count: number) {
+  const { rows } = await db().query<Release>(
     `SELECT revision, item_count AS "itemCount", created_at AS "createdAt", account_name(actor) AS "actorName"
-     FROM argos_copy_releases ORDER BY revision DESC LIMIT 1`)
-  return row ?? null
+     FROM argos_copy_releases ORDER BY revision DESC LIMIT $1`, [count])
+  return rows
 }
 
 /** 문구마다 마지막으로 승인한 판본. */
@@ -116,10 +116,10 @@ function listed(latest: Map<string, Latest>, kind: CopyKind, approved: Approved 
 }
 
 export async function listCopy<Kind extends CopyKind>(kind: Kind): Promise<CopyList<Kind>> {
-  const [latest, release, approved, published] = await Promise.all([latestVersions(), lastRelease(), approvedVersions(), store().read(storedAt)])
+  const [latest, releases, approved, published] = await Promise.all([latestVersions(), recentReleases(20), approvedVersions(), store().read(storedAt)])
   const sent = published ? JSON.parse(published.toString('utf8')) as { items?: unknown[]; talks?: unknown[] } : {}
   const changed = canonical(approvedEntries(approved)) !== canonical({ items: sent.items ?? [], talks: sent.talks ?? [] })
-  return { items: listed(latest, kind, approved), release, changed } as CopyList<Kind>
+  return { items: listed(latest, kind, approved), release: releases[0] ?? null, releases, changed } as CopyList<Kind>
 }
 
 type Save = { id: string; base: number; status: Status; content: Content }
@@ -309,7 +309,7 @@ export async function publishedCopy() {
 }
 
 export async function publishCopy(actor: string) {
-  const files = store(), [approved, release] = await Promise.all([approvedVersions(), lastRelease()])
+  const files = store(), [approved, [release]] = await Promise.all([approvedVersions(), recentReleases(1)])
   const entries = approvedEntries(approved), based = release?.revision ?? 0, count = entries.items.length + entries.talks.length
   const { rows: [row] } = await db().query<{ outcome: string; release_revision: number }>(
     'SELECT * FROM record_argos_copy_release($1, $2, $3)', [actor, based, count])

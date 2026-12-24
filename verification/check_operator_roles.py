@@ -305,6 +305,15 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     query(f"INSERT INTO operator_access (account_id, page, network, opened_at) VALUES ('{boss['account']}', '/admin/old-page-{suffix}', '', "
           "statement_timestamp() - interval '400 days')")
 
+    # Game copy and buildings: a saved text, a deleted one, a release, an operator's building and a publish. A setting an agent saved is not listed.
+    query(f"""INSERT INTO argos_copy_versions (item_id, version, content, status, origin, actor) VALUES
+                ('STAGE_1', 1, '{{"situation": "STAGE_1"}}', 'pending', 'upload', '{boss['account']}'),
+                ('t-audit', 1, '{{"situation": "memory", "deleted": true}}', 'approved', 'operator', '{boss['account']}');
+              INSERT INTO argos_copy_releases (revision, item_count, actor) VALUES (1, 2, '{boss['account']}');
+              INSERT INTO building_settings (building_key, version, settings, origin, identity, actor, note) VALUES
+                ('osm/way/1', 1, '{{}}', 'agent', '{{}}', '{boss['account']}', NULL), ('osm/way/1', 2, '{{}}', 'operator', '{{}}', '{boss['account']}', '벽 색');
+              INSERT INTO building_releases (city, revision, manifest, origin, actor) VALUES ('seoul', 1, '{{}}', 'operator', '{boss['account']}')""")
+
     def audit(arguments=""):
         status, text, _ = call("GET", "/api/admin/audit" + arguments, boss["cookie"])
         return status, json.loads(text)
@@ -324,11 +333,23 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
         "report": "place_submissions WHERE reviewed_at IS NOT NULL AND request_key NOT LIKE 'source.%'",
         "candidate": "place_candidates WHERE decided_at IS NOT NULL",
         "access": "operator_access WHERE opened_at >= statement_timestamp() - interval '1 year'", "failure": "operator_auth_failures",
+        "copy": "(SELECT 1 FROM argos_copy_versions UNION ALL SELECT 1 FROM argos_copy_releases) saved",
+        "building": "(SELECT 1 FROM building_settings WHERE origin IN ('operator', 'restore') UNION ALL SELECT 1 FROM building_releases) saved",
     }
     for kind, table in tables.items():
         listed = audit("?kind=" + kind)[1]["rows"]
         assert {row["kind"] for row in listed} <= {kind}, kind
         assert len(listed) == min(50, int(query(f"SELECT count(*) FROM {table}"))), kind
+    texts = audit("?kind=copy")[1]["rows"]
+    assert {(row["subject"], row["detail"], row["flag"]) for row in texts} == {("1번째 내보내기 · 기본과 다른 문구 2개", "publish", None),
+        ("t-audit · 1번 판본", "operator approved", True), ("STAGE_1 · 1번 판본", "upload pending", False)}, texts
+    assert audit("?kind=copy&before=" + quote(texts[0]["cursor"]))[1]["rows"] == texts[1:]
+    assert [row["targetId"] for row in audit("?kind=copy&target=STAGE")[1]["rows"]] == ["STAGE_1"]
+    houses = {(row["subject"], row["detail"], row["reason"]) for row in audit("?kind=building")[1]["rows"]}
+    assert houses == {("지도 1번째 발행", "publish operator", None), ("osm/way/1 · 2번 판본", "operator", "벽 색")}, houses
+    for path in ("copy", "building"):
+        status, shown, _ = call("GET", "/admin/audit?kind=" + path, boss["cookie"])
+        assert status == 200 and ("게임에 내보내기" if path == "copy" else "지도에 올리기") in shown, path
     assert audit(f"?kind=access&target={quote('old-page-' + suffix)}")[1]["rows"] == []  # Older than a year
     roles_listed = audit("?kind=role&who=" + quote(people[EDIT]["nickname"]))[1]["rows"]
     assert any(row["subject"] == people[EDIT]["nickname"] and row["detail"] == EDIT and row["flag"] is True and

@@ -12,7 +12,11 @@ export type ListedItem<Kind extends CopyKind = 'ticker'> = {
   live?: { version: number; item: Item<Kind> } | null
 }
 export type Release = { revision: number; itemCount: number; createdAt: string; actorName: string | null }
-export type CopyList<Kind extends CopyKind = 'ticker'> = { items: ListedItem<Kind>[]; release: Release | null; changed: boolean }
+export type CopyList<Kind extends CopyKind = 'ticker'> = {
+  items: ListedItem<Kind>[]; release: Release | null; changed: boolean
+  /** 최근에 내보낸 것부터 20개. */
+  releases: Release[]
+}
 export type CopyVersion<Kind extends CopyKind = CopyKind> = {
   version: number; status: Status; origin: 'operator' | 'upload' | 'approve' | 'restore'; item: Item<Kind>; createdAt: string; actorName: string | null
 }

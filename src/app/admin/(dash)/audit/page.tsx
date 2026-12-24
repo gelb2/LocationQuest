@@ -20,7 +20,10 @@ const accountActions: Record<string, string> = { created: '계정 만듦', passw
 const subjects: Record<AuditRow['kind'], string> = {
   account: '운영자 계정', role: '권한', enrollment: '인증 앱(12월 6일 전)', place: '장소', course: '코스', publish: '코스', archive: '코스 초안', photo: '사진',
   report: '장소 제보·수정', candidate: '장소 후보', feature: '장소 특징', member: '회원', access: '화면 열기', failure: '로그인 실패', sitegate: '접근 암호',
+  copy: '아르고스 문구', building: '건물',
 }
+/** 저장한 방법. 목록에서 바꿈은 승인·끄기·켜기다. */
+const saved: Record<string, string> = { operator: '직접 저장', upload: '파일 올리기', approve: '목록에서 바꿈', restore: '되돌리기', rollback: '이전 발행으로 되돌리기', pipeline: '자동 설정 발행' }
 
 function action(row: AuditRow) {
   switch (row.kind) {
@@ -34,6 +37,14 @@ function action(row: AuditRow) {
     case 'archive': return '폐기'
     case 'access': return ''
     case 'sitegate': return row.detail === 'changed' ? '변경' : row.detail === 'locked' ? '입력 잠금' : '암호 틀림'
+    case 'copy': {
+      const [origin, status] = (row.detail ?? '').split(' ')
+      return origin === 'publish' ? '게임에 내보내기' : `${row.flag ? '지우기' : saved[origin] ?? origin} · ${status === 'pending' ? '대기' : '승인'}`
+    }
+    case 'building': {
+      const [what, origin] = (row.detail ?? '').split(' ')
+      return what === 'publish' ? origin === 'operator' ? '지도에 올리기' : saved[origin] ?? origin : saved[what] ?? what
+    }
     case 'candidate': return row.detail === 'rejected' ? '제외' : decisions[row.detail ?? ''] ?? ''
     case 'feature': {
       const [outcome, hash] = (row.detail ?? '').split(' ')
@@ -52,6 +63,8 @@ function screen(row: AuditRow, roles: OperatorRole[]) {
   if (['place', 'feature'].includes(row.kind) && may('place_admin')) return '/admin/places/' + row.targetId
   if (['course', 'publish', 'archive'].includes(row.kind) && may('quest_editor', 'quest_publisher')) return '/admin/quests/' + row.targetId
   if (row.kind === 'photo' && may('quest_reviewer')) return '/admin/submissions/' + row.targetId
+  if (row.kind === 'copy') return row.targetId.startsWith('t') ? '/admin/argos-copy/talk?find=' + encodeURIComponent(row.targetId) : '/admin/argos-copy'
+  if (row.kind === 'building' && may('place_admin')) return '/admin/buildings/item?key=' + encodeURIComponent(row.targetId)
   if (row.kind === 'member') return '/admin/members/' + row.targetId
   if (row.kind === 'report' && may('place_admin')) return '/admin/place-submissions/' + row.targetId
   if (row.kind === 'candidate' && may('place_admin', 'quest_editor')) return '/admin/sources/candidates/' + row.targetId
@@ -81,7 +94,7 @@ export default async function OperatorAudit({ searchParams }: { searchParams: Pr
       <label>종류<select name="kind" defaultValue={filter?.kind ?? 'all'}>{Object.entries(auditKinds).map(([kind, label]) =>
         <option key={kind} value={kind}>{label}</option>)}</select></label>
       <label>담당자 또는 대상 계정(운영자 아이디·닉네임·계정 ID)<input name="who" maxLength={36} defaultValue={filter?.who} /></label>
-      <label>대상 이름에 든 글자(장소·코스·화면 주소·아이디)<input name="target" maxLength={80} defaultValue={filter?.target} /></label>
+      <label>대상 이름에 든 글자(장소·코스·화면 주소·아이디·문구 번호·건물 번호)<input name="target" maxLength={80} defaultValue={filter?.target} /></label>
       <label>시작일<input name="from" type="date" defaultValue={filter?.from} /></label>
       <label>종료일<input name="until" type="date" defaultValue={filter?.until} /></label>
       <button className="secondary" type="submit">기록 보기</button>

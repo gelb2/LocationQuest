@@ -262,6 +262,10 @@ export function CopyBoard<Kind extends CopyKind>({ kind, data, found, search, fi
         : '내보낸 적이 없습니다. 게임은 저장소 문구를 씁니다.'}
         {data.changed && <strong> 내보내지 않은 변경이 있습니다.</strong>}</p>
       <button type="button" className="argos-primary" disabled={busy || !data.changed} onClick={publish}>게임에 내보내기</button>
+      {data.releases.length > 1 && <details className="argos-releases"><summary>내보낸 기록 {data.releases.length}개</summary>
+        <ol>{data.releases.map(release => <li key={release.revision}>
+          {`${release.revision}번 · ${kst.format(new Date(release.createdAt))} · ${release.actorName ?? '이름 없음'} · 문구 ${release.itemCount}개`}</li>)}</ol>
+      </details>}
     </div>
     {message && <p role="status" className="argos-message">{message}</p>}
 

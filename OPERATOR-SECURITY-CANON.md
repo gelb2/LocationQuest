@@ -88,7 +88,7 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 
 ## 변경·접속 기록
 
-최고관리자는 `/admin/audit`에서 아래 기록을 한 목록으로 최근 것부터 50건씩 본다. 종류, 계정(운영자 아이디·닉네임·계정 ID. 그 사람이 한 일과 그 사람의 계정·권한 변경·로그인 실패), 대상 이름에 든 글자, 시작일·종료일(한국 날짜, 양쪽 포함)로 거른다. 다음 50건은 마지막 행의 시각과 행 키로 이어 읽는다. 대상은 보는 사람의 역할로 열 수 있는 화면이면 그 화면으로 연결한다. 화면과 `GET /api/admin/audit`는 읽기만 한다. [기록 마이그레이션](db/migrations/040_operator_audit.sql)
+최고관리자는 `/admin/audit`에서 아래 기록을 한 목록으로 최근 것부터 50건씩 본다. 종류, 계정(운영자 아이디·닉네임·계정 ID. 그 사람이 한 일과 그 사람의 계정·권한 변경·로그인 실패), 대상 이름에 든 글자, 시작일·종료일(한국 날짜, 양쪽 포함)로 거른다. 다음 50건은 마지막 행의 시각과 행 키로 이어 읽는다. 대상은 보는 사람의 역할로 열 수 있는 화면이면 그 화면으로 연결한다. 화면과 `GET /api/admin/audit`는 읽기만 한다. [기록 마이그레이션](db/migrations/040_operator_audit.sql) · [문구와 건물 종류](db/migrations/069_copy_building_audit.sql)
 
 | 종류 | 원천 | 보이는 것 |
 | --- | --- | --- |
@@ -103,6 +103,8 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 | 장소 후보 판정 | `place_candidates` | 후보 이름, 공개·제외, 사유, 담당자 |
 | 회원 이용 정지 | `account_suspension_audit` | 회원(닉네임 또는 `익명 <4자>`), 이용 정지·정지 해제, 사유, 담당자 |
 | 장소 특징 현장 확인 | `place_feature_checks`, `place_feature_rechecks` | 장소와 특징 값, 맞음·다름·현장에 없음, 사진 SHA-256 앞 12자리, 현장 값과 사유, 담당자 ([현장 확인](SOURCE-PIPELINE-CANON.md#현장-확인)). 새 판본 때문에 현장 확인 전으로 돌린 특징은 `현장 확인 전으로 돌림 · 이전 상태 …`와 바뀐 것·사유 ([새 판본이 바꾼 장소 특징](SOURCE-PIPELINE-CANON.md#새-판본이-바꾼-장소-특징)) |
+| 아르고스 문구 | `argos_copy_versions`, `argos_copy_releases` | 문구 번호와 판본, 직접 저장·파일 올리기·목록에서 바꿈·되돌리기·지우기, 승인·대기, 담당자. 내보내기는 차례와 문구 수 |
+| 건물 | `building_settings`(운영자가 저장하거나 되돌린 판본), `building_releases` | 건물 이름과 번호, 판본, 메모, 담당자. 지도에 올리기·이전 발행으로 되돌리기·자동 설정 발행의 차례 |
 | 화면 열기 | `operator_access` | 운영 화면 주소, 접속 주소, 계정 |
 | 로그인 실패 | `operator_auth_failures` | 운영자 계정의 비밀번호 틀림, 시도 상한 넘김(2026-12-06 전 기록은 인증 앱 코드·등록 코드 틀림도)과 접속 주소 해시 앞 8자리 |
 

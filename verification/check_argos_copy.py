@@ -274,6 +274,13 @@ def talks(post, get, send, query):
     assert found[mine] == {"id": mine, "slot": "memory", "blocks": memory["item"]["blocks"]}
     assert {"id": "STAGE_2", "situation": "STAGE_2", "off": True} in sent["items"] and "승인 전 답" not in json.dumps(sent, ensure_ascii=False)
     assert get(listing)[1]["changed"] is False
+    assert [(row["revision"], row["itemCount"]) for row in get(listing)[1]["releases"]] == [(2, 9), (1, 5)]
+    status, page = get("/admin/argos-copy")
+    assert status == 200 and "내보낸 기록" in page, status
+    # 변경·접속 기록에서 저장한 문구와 내보내기를 찾는다
+    status, audit = get("/api/admin/audit?kind=copy")
+    assert status == 200 and {"publish", "operator approved", "upload pending", "restore approved", "approve pending"} <= {row["detail"] for row in audit["rows"]}, audit
+    assert len(audit["rows"]) == min(50, int(query(count)) + 2), len(audit["rows"])
     print("말풍선·로그: 더하기, 고치기, 지우기, 되살리기, 저장소 문구로, 언어마다 채워 넣는 자리 400, 이름 지우기 400, JSON·CSV 다시 올리기 변화 0, 승인한 것만 내보냄.")
 
 

@@ -358,6 +358,9 @@ dialog.admin-drawer::backdrop { background: color-mix(in srgb, var(--admin-ink) 
 .argos-sheet input[type='checkbox'] { width: 22px; height: 22px; margin: 0 8px 0 0; accent-color: var(--admin-ink); }
 .argos-sheet label.check { display: flex; align-items: center; min-height: 44px; }
 .argos-publish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border: 1px solid var(--admin-soft-line); border-radius: 8px; background: var(--admin-paper); }
+.argos-releases { width: 100%; }
+.argos-releases summary { min-height: 44px; padding-block: 11px; cursor: pointer; }
+.argos-releases ol { list-style: none; margin: 0; padding: 0; }
 .argos-publish p, .argos-message, .argos-note { margin: 0; }
 .argos-note { color: var(--admin-muted); }
 .argos-countries { display: flex; flex-wrap: wrap; gap: 0 16px; }
