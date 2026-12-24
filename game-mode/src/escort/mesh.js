@@ -4,6 +4,7 @@ import * as THREE from '../compat/three.js';
 import { buildContinuousTrackBandGeo, buildFilletedLoop, makeRedHaloTex, makeTrackShoeGeo, shtoraLensMat } from '../tank/hull.js';
 import { appliqueMat, armorMat, darkSteelMat, glowAmberMat, glowRedMat, gunMetalMat, hydraulicMat, makeBeveledBox, makePlanExtruded, makeSideExtruded, trackBandMatL, trackBandMatR, treadMat, trussMat } from '../tank/materials.js';
 import { createWeaponModule } from '../tank/modules.js';
+import { MAIN_SALVO } from '../weapons/catalog.js';
 
 // 부포를 얹은 자리 고리의 불투명도. 시안에서 빈 자리는 0.78 이다.
 const SLOT_FILLED = 0.28;
@@ -438,13 +439,13 @@ export function buildEscortTankMesh(slotWeaponId) {
   });
 }
 
-/** 시안의 매 프레임 움직임 가운데 조준과 무관한 것: 레이더, 후광, 포신과 기관총의 반동, 탄피 해치. */
+/** 시안의 매 프레임 움직임 가운데 조준과 무관한 것: 레이더, 후광, 기관총의 반동, 탄피 해치. 포신의 반동은 우리 전차 주포의 값이다. */
 export function idleEscortTank(tank, dt, pulse) {
   tank.radarRig.rotation.y += dt * 1.55;
   tank.halo.material.opacity = 0.38 + (pulse - 1.26) * 0.36;
   if (tank.recoil > 0) {
-    tank.recoil = Math.max(0, tank.recoil - dt * 2.6);
-    tank.barrelGrp.position.z = 0.25 - tank.recoil * 0.72;
+    tank.recoil = Math.max(0, tank.recoil - dt * MAIN_SALVO.recoilPerSecond);
+    tank.barrelGrp.position.z = 0.25 - tank.recoil * MAIN_SALVO.recoilM;
   }
   if (tank.mgRecoil > 0) {
     tank.mgRecoil = Math.max(0, tank.mgRecoil - dt * 10.0);

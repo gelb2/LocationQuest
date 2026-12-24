@@ -33,6 +33,7 @@ import { sampleTerrainHeight } from './world/terrain.js';
 import { evalPolyLoop, trackBandMaps } from './tank/materials.js';
 import { TRACK_PITCH, barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, radarRig, rightMissilePod, shoeDummy, tankRoot, trackShoeInstances, trackShoeMesh, turretYaw, wheelMeshes } from './tank/hull.js';
 import { weaponModules } from './tank/modules.js';
+import { rockPitch, rockRoll, settleRock } from './tank/rock.js';
 import { KASHTAN_MISSILE, MAIN_SALVO, POD, WEAPON_CATALOG, LOB, SLOT_IDS } from './weapons/catalog.js';
 import { LEADS, lobSeconds } from './weapons/added-shots.js';
 import './weapons/added.js';
@@ -728,7 +729,7 @@ export function update(ts, dt) {
 
   barrels.forEach((b, i) => {
     b.recoil = Math.max(0, b.recoil - dt * MAIN_SALVO.recoilPerSecond);
-    b.grp.position.z = 0.45 - b.recoil * 1.45;
+    b.grp.position.z = 0.45 - b.recoil * MAIN_SALVO.recoilM;
     const mf = muzzleFlashes[i];
     if (mf.age > 0) {
       mf.age += dt;
@@ -839,9 +840,9 @@ export function update(ts, dt) {
     steeringPolicy.vR -= gradeDrag;
   }
 
-  late.hullRock *= Math.pow(0.08, dt);
-  chassisPivot.rotation.x = -late.hullRock * Math.cos(turretYaw.rotation.y) + steeringPolicy.pitchAng + tankRoot.userData.surfPitch;
-  chassisPivot.rotation.z =  late.hullRock * Math.sin(turretYaw.rotation.y) + steeringPolicy.rollAng  + tankRoot.userData.surfRoll;
+  late.hullRock = settleRock(late.hullRock, dt);
+  chassisPivot.rotation.x = rockPitch(late.hullRock, turretYaw.rotation.y) + steeringPolicy.pitchAng + tankRoot.userData.surfPitch;
+  chassisPivot.rotation.z =  rockRoll(late.hullRock, turretYaw.rotation.y) + steeringPolicy.rollAng  + tankRoot.userData.surfRoll;
 
   if (field.ready && (field.ford.phase || field.tankSpeed() < 1)) {
     const floor = field.fordSupport(chassisPivot.rotation.x, chassisPivot.rotation.z);
