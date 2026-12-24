@@ -161,7 +161,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 **게임 지도 자료는 앱과 같은 Vercel 정적 배포에 둔다.** 같은 출처라 CORS·CSP·로그인 보호가 앱과 같고, 지도 코드와 자료 판본이 한 배포로 함께 바뀐다. 따로 저장소를 두지 않는다. **지도 자료와 원천 파일은 DB에 넣지 않는다.** 2026-12-05 운영 DB는 13MB(표 44개, 장소 193곳)이고 Neon 무료 한도는 1GB다. 광주시 전체 조각만으로 원본 116MB다. 자료의 내용과 형식은 [지형 데이터 정본](design/TERRAIN-DATA-CANON.md)이 정하고, 이 절은 주소·캐시·압축·배포 크기를 정한다.
 
-브라우저에 지도 파일을 보낼 때 `Cache-Control: private, no-store`를 쓴다.
+이름에 내용의 해시가 든 지도·코드·소리 파일은 `Cache-Control: public, max-age=31536000, immutable`로 보내 기기에 남긴다. 내용이 바뀌면 이름도 바뀐다. 이름이 그대로인 목록과 그림은 `public, no-cache`로 보내 열 때마다 바뀌었는지 묻고, 그대로면 304로 답한다. 쿠키마다 답이 다른 화면(HTML)은 `private, no-store`다. 이름에 해시가 없는데 다시 묻지 않게 되는 파일이 있으면 빌드가 멈춘다. [규칙](cloudflare/keep.mjs)
 
 | 파일 | 주소 |
 | --- | --- |
@@ -200,7 +200,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 2026-12-12 서울 남산 구역부터 지도가 도시 둘을 연다. 도시 식별자는 `gwangju`·`seoul`이고, 도시가 없거나 모르는 값이면 `gwangju`다. 도시별 격자·조각 번호·경로는 지도의 도시 설정 파일(`cities.json`, [지형 데이터 정본](design/TERRAIN-DATA-CANON.md))이 정하고, 웹은 이름과 경위도 상자만 [도시 설정](src/shared/city/)에 같은 값으로 둔다. [검사](verification/check-city-map.mjs)가 두 파일을 대조한다.
 
 - **주소.** 광주 파일의 주소·이름·해시는 그대로다. 서울 파일은 모두 `/game-map/cities/seoul/` 아래(조각 목록 `tiles/index.json`, 조각 레이어 `tiles/<조각>/<레이어>-<12자리>.json`, 구역 `data/<구역>/manifest.json`)에 있고, 지도 화면은 같은 `/game-map/index.html`에 `city=seoul`을 붙여 연다.
-- **헤더와 접근.** [응답 헤더](next.config.mjs)의 `/game-map/:path*` 규칙과 [프록시](src/proxy.ts)가 서울 파일에도 그대로 걸린다. 쿠키 없이 열어도 광주 파일과 같은 보안 정책·권한 정책·`private, no-store`다. [지도 파일 검사](verification/check_map_bundle.py)가 서울 조각 목록·구역 목록을 광주 조각 목록과 비교한다. 서울 파일 때문에 새 API는 없다.
+- **헤더와 접근.** [응답 헤더](next.config.mjs)의 `/game-map/:path*` 규칙과 [프록시](src/proxy.ts)가 서울 파일에도 그대로 걸린다. 쿠키 없이 열어도 광주 파일과 같은 보안 정책·권한 정책이다. 로컬 Next 서버는 `private, no-store`로, 운영 워커는 [지도 조각 전달](#지도-조각-전달)의 규칙으로 보낸다. [지도 파일 검사](verification/check_map_bundle.py)가 서울 조각 목록·구역 목록을 광주 조각 목록과 비교한다. 서울 파일 때문에 새 API는 없다.
 - **장소의 도시.** 장소 표에 도시 열은 없다. 입구 좌표를 담은 상자의 도시다. 두 상자가 겹치는 송파·강동과 남한산성에서는 동경 127.168° 서쪽이 서울, 동쪽이 광주다(2026-12-20. 겹친 곳에서 서울은 127.1614°에서 끝나고 광주는 127.1756°에서 시작한다). 지도 주소([지도 주소](src/entities/quest/game-map.ts))는 서울 좌표에 `city=seoul&view=3d&spot=…`(코스는 `at=…`)를 쓰고, 광주 좌표의 주소는 바뀌지 않는다.
 - **배포 크기.** Vercel의 빌드는 지도 빌드와 Next.js 빌드만 한다([Vercel 설정](vercel.json)). 지도 자료 검사(`npm run check:map`)는 병합 전 배포 스크립트의 빌드에서 돌기 때문에, 그 검사만 읽는 수집 추출본(`game-map/geodata/source`, 19MB)과 빌드에 쓰지 않는 기록·검사·운영 명령·지도 제작 도구 폴더는 올리지 않는다([제외 목록](.vercelignore)). 2026-12-12 올리는 양은 268.0MB·6,357개에서 245.0MB·6,005개로 줄었다.
 

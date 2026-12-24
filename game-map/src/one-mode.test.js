@@ -19,6 +19,7 @@ test('전투 준비 실패, 2D 지도, 준비 중에 닫힌 탭은 새 페이지
   assert.equal(reopensFor({ ...state, closed: true }), true);
   assert.equal(reopensFor({ ...state, closed: true, next: false }), true);
   assert.equal(reopensFor({ ...state, touch: false, closed: true }), false);
+  assert.equal(reopensFor({ ...state, touch: false, next: false, outdated: true }), true);
   assert.equal(reopensFor2d({ touch: true, battleReady: true }), true);
   assert.equal(reopensFor2d({ touch: true, battleReady: false }), false);
   assert.equal(reopensFor2d({ touch: false, battleReady: true }), false);
