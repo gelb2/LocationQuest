@@ -231,6 +231,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     // The address keeps the course the map was opened from (`run`) and the light; only the view, the region and the place change.
     const list=regionList(listed.regions,region.id,chosen=>{
       if(renderer?.tiled&&!board)return moveRegion(chosen);
+      if(chosen===region.id)return;
       const address=new URLSearchParams(regionAddress(location.search,chosen));
       address.set('view',mode??loading??'3d');
       location.assign('?'+address);
