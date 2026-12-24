@@ -191,7 +191,13 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
   const mesh = addBatch(group, walls, material, { cast: true });
   if (mesh) mesh.name = 'Bridge abutments';
   const helper = new THREE.Object3D();
-  function instances(geometry, rows, place) {
+  /** 긴 다리의 기둥은 120m 칸마다 묶음을 나눠 시야 밖의 칸을 그리지 않는다. */
+  function instances(geometry, rows, place, spot, name) {
+    const cells = new Map();
+    for (const row of rows) { const [x, z] = spot(row), key = Math.floor(x / 120) + ',' + Math.floor(z / 120); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(row); }
+    for (const own of cells.values()) standRow(geometry, own, place, name);
+  }
+  function standRow(geometry, rows, place, name) {
     const batch = new THREE.InstancedMesh(geometry, material, rows.length);
     rows.forEach((row, index) => {
       helper.rotation.set(0, 0, 0);
@@ -199,6 +205,7 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
       helper.updateMatrix();
       batch.setMatrixAt(index, helper.matrix);
     });
+    batch.name = name;
     batch.castShadow = batch.receiveShadow = true;
     if (ownership.on) batch.userData.support = true;
     group.add(batch);
@@ -208,10 +215,10 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
   instances(new THREE.CylinderGeometry(.62, .62, 1, 14), columns, ([x, low, z, top, thick]) => {
     helper.position.set(x, (low + top) / 2, z);
     helper.scale.set(thick, top - low, thick);
-  });
+  }, ([x, , z]) => [x, z], 'Bridge columns');
   instances(new THREE.BoxGeometry(1, 1, 1), caps, ([[ax, az], [bx, bz], top, thick]) => {
     helper.position.set((ax + bx) / 2, top - .4 * thick, (az + bz) / 2);
     helper.rotation.y = -Math.atan2(bz - az, bx - ax);
     helper.scale.set(Math.hypot(bx - ax, bz - az) + 2 * thick, .8 * thick, 1.5 * thick);
-  });
+  }, ([[ax, az], [bx, bz]]) => [(ax + bx) / 2, (az + bz) / 2], 'Bridge caps');
 }

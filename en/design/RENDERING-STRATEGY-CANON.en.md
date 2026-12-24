@@ -104,7 +104,7 @@ The 3D map streams terrain tiles across Gwangju in a single coordinate system, w
 Batches and spans are the same on phones, tablets and desktops. Only touch devices (`matchMedia('(pointer: coarse)')`) skip narrow triangles; desktops send every triangle in a span. [Batches](../../game-map/src/world-real/part-spans.js) · [Test](../../game-map/src/part-spans.test.js)
 
 - **Buildings that share a material become one mesh per tile.** The twelve window types share one material, with their pictures in one array texture.
-- **Each mesh is divided into spans.** A span is one 64m cell, or one building of more than 4,000 triangles. Only spans in view are sent, in one `WEBGL_multi_draw` call.
+- **Each mesh is divided into spans.** A span is one 64m cell, or one building of more than 4,000 triangles. Ground, lane paint, river banks, railway beds and the contact shadows of bridge railings use 64m cells; building and shop trim, signs and curbs use 120m cells. Stairs, retaining walls, brook walls and viaducts that run across a tile are also split into 64m cells. Bridge railings and columns keep one instanced batch per 120m cell. Only spans in view are sent, in one `WEBGL_multi_draw` call.
 - **A hit building clears only its own vertices.** Other buildings in the same mesh stay.
 
 Batching was turned on for desktops on 2026-12-24. The same battle was measured for 20 seconds at a time in headless WebKit at 1920×1080 (pixel ratio 1), alternating twice between batched and unbatched builds. Draw time is the main-thread time spent drawing one frame.

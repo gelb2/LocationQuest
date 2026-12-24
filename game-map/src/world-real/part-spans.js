@@ -159,19 +159,50 @@ const fit = (array, length) => {
   return small;
 };
 
-/** 같은 재질의 메시들을 하나로 묶는다. 원래 도형의 배열은 비운다. 정점 4만 개마다 쉰다. */
-export function* packSteps(meshes) {
+/** 한 덩어리로 들어온 삼각형을 64m 칸 차례로 다시 늘어놓는다. 단계는 덩어리 전체를 보고 정한 것을 그대로 옮긴다. 칸마다 { from, to, box } 를 돌려준다. */
+function scatter(position, corners, kept, from, count) {
+  const keys = room('keys', Int32Array, count / 3), spare = room('spare', Uint32Array, count), rank = room('rank', Uint8Array, count / 3), lots = new Map();
+  for (let t = 0; t < count / 3; t++) {
+    const a = corners[from + t * 3] * 3, b = corners[from + t * 3 + 1] * 3, c = corners[from + t * 3 + 2] * 3;
+    const key = keys[t] = Math.floor((position[a] + position[b] + position[c]) / 3 / cell) * 4096 + Math.floor((position[a + 2] + position[b + 2] + position[c + 2]) / 3 / cell);
+    let lot = lots.get(key);
+    if (!lot) lots.set(key, lot = { size: 0, next: 0, box: new THREE.Box3() });
+    lot.size += 3;
+    const { min, max } = lot.box;
+    for (const v of [a, b, c]) {
+      const x = position[v], y = position[v + 1], z = position[v + 2];
+      if (x < min.x) min.x = x; if (x > max.x) max.x = x;
+      if (y < min.y) min.y = y; if (y > max.y) max.y = y;
+      if (z < min.z) min.z = z; if (z > max.z) max.z = z;
+    }
+  }
+  spare.set(corners.subarray(from, from + count));
+  rank.set(kept.subarray(from / 3, (from + count) / 3));
+  let at = from;
+  for (const lot of lots.values()) { lot.from = lot.next = at; at += lot.size; lot.to = at; }
+  for (let t = 0; t < count / 3; t++) {
+    const lot = lots.get(keys[t]), to = lot.next;
+    kept[to / 3] = rank[t];
+    corners[to] = spare[t * 3]; corners[to + 1] = spare[t * 3 + 1]; corners[to + 2] = spare[t * 3 + 2];
+    lot.next += 3;
+  }
+  return lots.values();
+}
+
+/** 같은 재질의 메시들을 하나로 묶는다. 원래 도형의 배열은 비운다. 정점 4만 개마다 쉰다.
+ * `wide` 면 주인이 없는 덩어리를 칸으로 나눈다: 조각 하나를 덮는 계단·옹벽·물가는 상자가 하나뿐이면 늘 시야에 걸린다. */
+export function* packSteps(meshes, wide = false) {
   const borrowed = [];
   let mesh;
   try {
-    return mesh = yield* packedSteps(meshes, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
+    return mesh = yield* packedSteps(meshes, wide, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
   } finally {
     // 묶다가 조각이 떠나면 빌린 배열을 돌려준다. 다 묶은 배열은 도형이 GPU 에 올린 뒤 돌려준다.
     if (!mesh) for (const array of borrowed) mapBuffers.recycle(array);
   }
 }
 
-function* packedSteps(meshes, borrow) {
+function* packedSteps(meshes, wide, borrow) {
   const sources = meshes.map(mesh => mesh.geometry), pieces = [];
   let room3 = 0, corners = 0;
   for (const mesh of meshes) {
@@ -227,12 +258,16 @@ function* packedSteps(meshes, borrow) {
     }
     if (lifts) lifts.fill(lift, first, vertex);
     rankTriangles(position, first, vertex - first, loose, corner, count, kept.subarray(corner / 3));
-    let group = groups.at(-1);
-    if (!group || group.key !== piece.key || piece.big || group.big) groups.push(group = { key: piece.key, big: piece.big, from: corner, first, box: new THREE.Box3() });
-    group.box.union(box);
-    corner += count;
-    group.to = corner;
-    group.last = vertex;
+    if (wide && id === undefined) {
+      for (const lot of scatter(position, loose, kept, corner, count)) groups.push({ ...lot, big: true, first });
+      corner += count;
+    } else {
+      let group = groups.at(-1);
+      if (!group || group.key !== piece.key || piece.big || group.big) groups.push(group = { key: piece.key, big: piece.big, from: corner, first, box: new THREE.Box3() });
+      group.box.union(box);
+      corner += count;
+      group.to = corner;
+    }
     if (id !== undefined) { owners.push([id, first, vertex - first]); ownerBoxes.push(...box.min.toArray(), ...box.max.toArray()); homes.push(groups.length - 1); }
     done += count;
     if (done > 4e4) { done = 0; yield; }
@@ -301,13 +336,19 @@ function attributeOf(name, form, array) {
 }
 
 /** 묶음 이름. 이 이름의 메시만 묶는다. 이름이 재질을 정한다. */
-const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building part walls'], ['Jongno named buildings', 'Named buildings'], ['Seoul civic buildings', 'Named buildings'], ['Timber halls', 'Timber halls'], ['Tiled roofs', 'Tiled roofs']];
+const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building part walls'], ['Jongno named buildings', 'Named buildings'], ['Seoul civic buildings', 'Named buildings'], ['Timber halls', 'Timber halls'], ['Tiled roofs', 'Tiled roofs'],
+  ['Street records', 'Street records'], ['Brook walls', 'Brook walls'], ['Viaduct concrete', 'Viaduct concrete'], ['Tunnel steel', 'Tunnel steel']];
+/** 건물이 아니라 조각을 가로질러 선 것. 주인이 없는 삼각형은 64m 칸으로 나눈다. */
+const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tunnel steel']);
+/** 땅에 붙어 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
+const flat = new Set(['Wet banks', 'Rail bed', 'Rail contacts']);
 export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
 
 /** `group` 안에서 묶을 수 있는 메시를 재질마다 하나로 바꾼다. */
 export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
-  const lots = new Map();
+  const lots = new Map(), grounds = [];
   group.traverse(mesh => {
+    if (mesh.isMesh && flat.has(mesh.name) && !mesh.geometry.userData.spans && onPage(mesh.geometry.attributes.position)) grounds.push(mesh.geometry);
     const { geometry, material, position: { x, z }, rotation, scale, castShadow, receiveShadow, layers, parent } = mesh, family = mesh.isMesh && nameOf(mesh);
     if (!family || mesh.isInstancedMesh || mesh.isBatchedMesh || Array.isArray(material) || material.transparent || geometry.userData.spans || geometry.userData.pooled || !onPage(geometry.attributes.position)
       || x || z || rotation.x || rotation.y || rotation.z || scale.x !== 1 || scale.y !== 1 || scale.z !== 1 || geometry.drawRange.start || geometry.drawRange.count !== Infinity) return;
@@ -315,8 +356,13 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
     if (!lots.has(key)) lots.set(key, []);
     lots.get(key).push(mesh);
   });
+  for (const geometry of grounds) {
+    if (!geometry.index) geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: geometry.attributes.position.count }, (_, i) => i), 1));
+    geometry.userData.spans = cellSpans(geometry);
+    yield;
+  }
   for (const meshes of lots.values()) {
-    const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes);
+    const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes, across.has(first.name));
     mesh.name = familyOf(first.name) ?? first.name;
     // 가는 선은 1화소보다 좁아도 색으로 보인다. 시야만 거르고 단계는 쓰지 않는다.
     if (nameOf(first) === 'lanes') mesh.geometry.userData.spans = cellSpans(mesh.geometry);
