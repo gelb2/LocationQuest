@@ -92,6 +92,14 @@ const shopLights = ({ sign, blade: board, glass }) => glow => {
   glass.userData.dusk.value = glow;
 };
 
+const plainName = name => name.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+const buildingName = /(빌딩|타워|상가|플라자|프라자|센터|회관|아파트|빌라|맨션|하우스|오피스텔|[0-9]층|역|별관|본관|bldg\.?|building|tower|plaza)$/i;
+/** 상가 자료에 빠진 가게. 상가 자료가 있는 건물에서 건물 설정의 간판이 건물 이름도, 이미 있는 상호도 아닐 때 그 이름이다. */
+export function missedShop(item) {
+  const name = item.shops?.length ? item.settings?.signs?.[0]?.text.trim() : undefined, key = name && name.length <= 14 && !buildingName.test(name) && plainName(name);
+  if (key && plainName(item.name ?? '') !== key && !item.shops.some(([, shop]) => plainName(shop).includes(key) || key.includes(plainName(shop)))) return name;
+}
+
 /** Shop fronts, doors, steps, awnings and signs at street level. The register gives the use and the shop names; the parts are drawn. */
 export const assembleGroundFloors = (...args) => drain(groundFloorSteps(...args));
 
@@ -279,10 +287,10 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
           relief(boxed ? batches.lightbox : batches.frame, wall, left + .10, left + width - .10, low, low + .8, 0, deep);
           face(batches.sign, wall, left + .14, left + width - .14, low + .04, low + .76, deep + .022, signUv(sign, name));
         };
-        // 등록된 가게가 없는 정면의 첫 칸에는 건물 이름(주택이 아닌 건물, 쉼표 앞 첫 이름) 간판 하나를 단다.
-        const named = item.name?.split(',')[0].trim();
+        // 등록된 가게가 없는 정면의 첫 칸에는 건물 이름(주택이 아닌 건물, 쉼표 앞 첫 이름) 간판 하나를 단다. 첫 칸에 가게가 있으면 상가 자료에 빠진 가게를 다음 빈 칸에 단다.
+        const named = bay ? missedShop(item) : item.name?.split(',')[0].trim() ?? missedShop(item);
         if (shop) board(shop[1], floor + 2.78);
-        else if (named && named.length <= 14 && bay === 0 && side === 0 && !shown_name.has(item.id) && shown_name.add(item.id)) board(named, floor + 2.78);
+        else if (named && named.length <= 14 && side === 0 && !shown_name.has(item.id) && shown_name.add(item.id)) board(named, floor + 2.78);
         else relief(batches.frame, wall, left + .10, left + width - .10, floor + 2.78, floor + 3.34, 0, .2);
         if (!shut && !lobby && (key >>> 5) % 5 < 2 && reach < 6) { counts.awnings++; awning(trims, wall, left + .2, left + width - .2, floor + 2.76, key >>> 3); }
         for (let storey = 2; storey <= 5; storey++) {
