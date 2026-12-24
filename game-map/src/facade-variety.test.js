@@ -1,7 +1,10 @@
+// 정본: [거리별로 그리는 것](../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Group } from 'three';
+import { assembleBuildingDetails } from './world-real/building-details.js';
 import { GeometryBatch } from './world-real/geometry.js';
-import { bayOf, exteriorOf, skinOf, windows } from './world-real/factory/exterior.js';
+import { bayOf, exteriorOf, groundPresets, presets, skinOf, windows } from './world-real/factory/exterior.js';
 
 const ring = [[0, 0], [12, 0], [12, 9], [0, 9], [0, 0]], box = { ring, holes: [] };
 const wallBytes = (seed, apartment) => {
@@ -50,4 +53,31 @@ test('자료가 정한 창과 간격, 높은 단지와 광주 건물의 창은 �
     assert.equal(exteriorOf({ ...each, floors: 15, settings: { facade: { preset: 'apt-white' } } }).window, 'pair');
     assert.ok(!exteriorOf({ ...each, settings: undefined }).window.startsWith('pair-'));
   }
+});
+
+test('1층 마감과 발코니를 창 번호 바이트의 윗자리에 싣고, 벽이 없는 1층에는 싣지 않는다', () => {
+  const [item] = many, read = value => ({ window: value & 15, ground: value >> 4 & 7, balcony: value >> 7 });
+  assert.ok(windows.length <= 16);
+  const stone = preset => ({ ...item, settings: { facade: { preset: 'brick-red', levels: [{ from: 1, to: 1, preset }] } } });
+  for (const [at, preset] of ['granite-rough', 'granite-white', 'stone-dark', 'metal-dark', 'tile-beige'].entries()) {
+    const made = skinOf(stone(preset)), { window, ground, balcony } = read(made.skin[1]);
+    assert.deepEqual([window, ground, balcony], [made.window, at + 1, 0]);
+    assert.equal(groundPresets[at].wall, presets.find(({ id }) => id === preset).wall);
+  }
+  assert.equal(read(skinOf({ ...stone('stone-dark'), pilotis: {} }).skin[1]).ground, 0);
+  assert.equal(read(skinOf({ ...stone('stone-dark'), floors: 1, heightM: 3.2 }).skin[1]).ground, 0);
+  const flat = { ...item, use: '공동주택(아파트)', floors: 15, heightM: 43, settings: { facade: { preset: 'apt-white' }, trims: { balcony: true } } };
+  assert.equal(read(skinOf(flat).skin[1]).balcony, 1);
+  assert.equal(read(skinOf({ ...flat, use: '업무시설' }).skin[1]).balcony, 0);
+  assert.ok(skinOf(flat).skin.every(value => value >= 0 && value <= 255));
+});
+
+test('돌림띠는 자료가 정한 건물에만 두 줄로 두른다', () => {
+  const draw = trims => {
+    const group = new Group();
+    assembleBuildingDetails(group, { structures: { buildings: [{ ...many[0], baseY: 0, point: [6, 4.5], settings: { ...many[0].settings, trims } }] } }, new Set(), () => false);
+    return group.children[0].geometry.attributes.position.count;
+  };
+  const added = draw({ cornice: true }) - draw({ cornice: false });
+  assert.ok(added > 0 && added <= 4 * 2 * 30, String(added));
 });

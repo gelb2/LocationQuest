@@ -104,7 +104,7 @@ The 3D map streams terrain tiles across Gwangju in a single coordinate system, w
 
 Batches and spans are the same on phones, tablets and desktops. Only touch devices (`matchMedia('(pointer: coarse)')`) skip narrow triangles; desktops send every triangle in a span. [Batches](../../game-map/src/world-real/part-spans.js) · [Test](../../game-map/src/part-spans.test.js)
 
-- **Buildings that share a material become one mesh per tile.** The twelve window types share one material, with their pictures in one array texture.
+- **Buildings that share a material become one mesh per tile.** The fourteen window types share one material, with their pictures in one array texture. The stone finish of a ground floor and apartment balconies travel in the upper bits of the window-number byte, and the shader draws them. Walls are not split at the storey, so no triangles are added. Bright walls are eased down along a curve instead of being cut at one value, which keeps white and ivory walls apart. [Wall brightness values](../../game-map/src/world-real/factory/wall-look.json)
 - **Each mesh is divided into spans.** A span is one 64m cell, or one building of more than 4,000 triangles. Only spans in view are sent, in one `WEBGL_multi_draw` call.
 - **A hit building clears only its own vertices.** Other buildings in the same mesh stay.
 

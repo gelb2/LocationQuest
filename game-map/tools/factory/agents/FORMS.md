@@ -121,7 +121,7 @@ T1~T5는 건물 전부, T6은 마감마다 한 번, T7은 조각마다 재료별
 | `facts.outline` | `null` 또는 가운데 점 기준 `[[동 cm, 남 cm], …]` 4~400점, 첫 점과 끝 점이 같음 | 조각의 윤곽 |
 | `facts.roofRiseM` | 0~30 | 지붕 모양마다 계산 |
 | `facade.preset` | 외벽 목록의 이름(5.1의 50개) | 지금 `buildingStyle` 결과 |
-| `facade.finish` · `window` | 마감 21종 · 창 12종 | 목록 값 |
+| `facade.finish` · `window` | 마감 21종 · 창 15종(`none` 포함) | 목록 값 |
 | `facade.color` · `trim` · `frame` | `#rrggbb` 소문자 | 목록 값 |
 | `facade.bay` | 0.5~2.0, 0.05 단위. 창 격자의 가로 배율 | 1 |
 | `facade.tone` | 정수 0~15. 벽 밝기 −6%~+6% | 건물키로 계산 |

@@ -1,5 +1,6 @@
 // 서울 건물 제작기 · 외벽 결정(설계 5.1·5.2·5.3·7.3). 지도의 작업자(worker)도 부르므로 DOM과 텍스처를 쓰지 않는다.
 import { buildingStyle, districtPalette, hashId } from '../../mapped/spatial.js';
+import { storeys } from '../../mapped/facade-grid.js';
 import { gable } from '../residential-roofs.js';
 import { tiledRoof } from '../buildings.js';
 import presets from './presets.json' with { type: 'json' };
@@ -101,17 +102,26 @@ export function roofShape(item) {
 }
 
 
+/** 1층만 다른 돌로 두르는 외벽. 제작기가 고르는 다섯 가지이고, 셰이더가 이 차례로 마감과 색을 읽는다. */
+export const groundPresets = ['granite-rough', 'granite-white', 'stone-dark', 'metal-dark', 'tile-beige'].map(name => ({ layer: finishById[presetByName[name].finish].layer, wall: presetByName[name].wall }));
+const groundNumbers = { 'granite-rough': 1, 'granite-white': 2, 'stone-dark': 3, 'metal-dark': 4, 'tile-beige': 5 };
+/** 1층 마감의 번호. 0은 위층과 같다. 1층짜리와, 1층에 벽이 없는 필로티 건물은 0이다. */
+function groundOf(item, ex) {
+  const level = ex.levels.find(({ from, to }) => from === 1 && to === 1);
+  return !level || item.pilotis || storeys(item).count < 2 ? 0 : groundNumbers[level.preset] ?? 0;
+}
+
 const hexBytes = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const legacyFinish = { brick: 'brick', tile: 'tile', stone: 'stone', panel: 'panel', glass: 'glass', stucco: 'stucco', tower: 'tower' };
 
-/** 꼭짓점이 싣는 값(설계 6.2): 어느 재질(창 종류)의 배치에 넣는지와 skin·tint·trim 네 바이트씩. 설정이 없는 건물은 undefined(지금 12종 재질). */
+/** 꼭짓점이 싣는 값(설계 6.2): skin의 둘째 바이트는 창 번호(0~15) + 1층 마감 x16 + 발코니 x128이다. 어느 재질(창 종류)의 배치에 넣는지와 skin·tint·trim 네 바이트씩. 설정이 없는 건물은 undefined(지금 12종 재질). */
 export function skinOf(item) {
   if (!item.settings?.facade) return undefined;
   const ex = exteriorOf(item), layer = finishes.find(f => f.id === ex.finish)?.layer ?? 0;
   const window = Math.max(0, windows.findIndex(w => w.id === ex.window)), bay = Math.round(bayOf(item, ex) * 20);
   const byte = v => Math.round(Math.min(1, Math.max(0, v)) * 255);
   const apartment = /공동주택/.test(item.use ?? '') && (item.floors ?? 1) >= 4 ? 1 : 0;
-  return { window, skin: [layer, window, bay, apartment], tint: [...hexBytes(ex.wall), byte(ex.wear)], trim: [...hexBytes(ex.frame), byte(ex.dirt)], exterior: ex };
+  return { window, skin: [layer, window + 16 * groundOf(item, ex) + 128 * (item.settings.trims?.balcony === true && apartment), bay, apartment], tint: [...hexBytes(ex.wall), byte(ex.wear)], trim: [...hexBytes(ex.frame), byte(ex.dirt)], exterior: ex };
 }
 
 /** 외벽과 지붕 색을 지금 팔레트의 모양(facade, roof, trim, pattern, frame)으로: 처마·갓돌·창 부속이 같은 색을 읽게 한다. */
