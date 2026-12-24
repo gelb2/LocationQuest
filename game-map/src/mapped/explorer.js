@@ -564,8 +564,9 @@ export function startMappedExplorer(configuration, boot, cover) {
         if(stale()){dispose(candidate);return;}
         if(graphicsLost)throw graphicsLost;
       } else if(ticket===1&&next==='3d'&&!battle) {
-        // 전투를 준비하지 못해도 탐색 지도는 연다. 투입할 때 로딩 막 뒤에서 다시 준비한다.
-        await candidate.prepareBattle?.().catch(error=>{if(!signal.aborted)console.error(error);});
+        // 전투를 준비하지 못해도 탐색 지도는 연다. 받지 못한 모듈은 남아 있으므로 투입할 때 페이지를 새로 연다.
+        await candidate.prepareBattle?.().catch(error=>{if(!signal.aborted){battleBroken=true;console.error(error);}});
+        if(leaving)await new Promise(()=>{});
         if(stale()){dispose(candidate);return;}
         if(graphicsLost)throw graphicsLost;
       }

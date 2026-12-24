@@ -744,8 +744,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       })().catch(error => { battleLoading = undefined; throw error; });
     }
     /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
-    async function warmStaged() {
-      await checkedPreparation(renderer, () => whileLoading(async next => {
+    async function warmStaged(onProgress) {
+      await checkedPreparation(renderer, () => whileLoading(async progress => {
+        const next = () => { progress(); onProgress?.(); };
         const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank);
         if (tile) await prepared.prepareMiniMap(tile);
         const output = world.film.warmTarget();
@@ -943,9 +944,18 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       async prepareBattle() {
         if (prepared || flyover || !tiles?.battleReady) return;
         const start = battleSite();
-        await world.prepareBattle(start.at, () => {});
-        await warmBattle(start, {});
-        await warmStaged();
+        // 로딩 막 뒤에서는 지도를 그리지 않는다. 준비하느라 늦은 프레임을 느린 기기로 세어 화질을 내리지 않게 한다.
+        veil(true);
+        try {
+          await whileLoading(async progress => {
+            await world.prepareBattle(start.at, progress);
+            await warmBattle(start, { count: progress });
+            await warmStaged(progress);
+          }, signal, document, 90000);
+        } finally {
+          world.releaseBattleView();
+          veil(false);
+        }
       },
       async stageBattle(center, progress, operation, cover) {
         const start = operation ? operationStart(operation, tiles.index, tiles.region) : battleSite(center);
