@@ -20,7 +20,7 @@ export const makeMappedWater = (...args) => drain(mappedWaterSteps(...args));
 
 /** The river and brooks of `data`, a little of their surface a step. */
 export function* mappedWaterSteps(data, options) {
-  const { waterY } = data.elevation, level = waterLevel(data), normalTexture = detailNormal();
+  const { waterY } = data.elevation, level = waterLevel(data, options.riverLevel, options.hanLevel), normalTexture = detailNormal();
   const han = options.hanLevel ? data.surface.water.filter(water => water.sourceId === hanRiver) : [];
   const river = data.surface.water.filter(water => water.role !== 'stream' && !han.includes(water));
   const wide = data.surface.water.filter(water => isWide(water) && !han.includes(water)), brooks = data.surface.water.filter(water => isBrook(water) && !han.includes(water));
@@ -57,7 +57,7 @@ export function* mappedWaterSteps(data, options) {
       }
     },
     /** A step of the frame budget: the river mirror is drawn every third frame. */
-    lower() { every = 3; },
+    lower(on = true) { every = on ? 3 : 1; },
     light: profile => parts.forEach(part => part.light(profile)),
     dispose() {
       // 물결 그림은 모든 조각이 함께 쓴다. 조각 하나가 떠날 때 버리면 남은 물이 거울처럼 평평해진다.
@@ -91,7 +91,7 @@ export function sharedMirror(resolution) {
       mirror.onBeforeRender(renderer, scene, camera);
       under.multiplyMatrices(mirror.material.uniforms.textureMatrix.value, inverse.copy(mirror.matrixWorld).invert());
     },
-    lower() { every = 3; },
+    lower(on = true) { every = on ? 3 : 1; },
     dispose() { mirror.dispose(); mirror.geometry.dispose(); },
   };
 }

@@ -46,3 +46,8 @@ def check_ai_connect_screen(request, origin, cookie):
     assert request("DELETE", "/api/me/ai-connections?id=" + connection["id"], Cookie=cookie, Origin=origin)[0] == 200
     assert "화면 시험 앱" not in page("/account", Cookie=cookie)[1]
     print("연결 화면이 앱 이름·돌아갈 호스트·권한과 연결·거절을 보이고, 로그인 전·모르는 클라이언트·잘못된 요청을 가르며, 내 기록의 AI 연결에서 끊었습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

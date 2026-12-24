@@ -50,3 +50,8 @@ def check_hosted_offer(query, app_env, guarded_node, run, offer_token, log_path)
         app.wait(timeout=8)
         query(f"DELETE FROM participant_web_sessions WHERE token_digest = decode('{digest}', 'hex')")
     print("로컬 시험 로그인 설정이 없는 서버에서 참가자 로그인으로 같은 미션 제안을 열었습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

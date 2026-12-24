@@ -4,16 +4,37 @@ that SIGTERM closes. Everything happens in a disposable folder.
 import importlib.util
 import os
 from pathlib import Path
+import random
 import shutil
 import signal
+import socket
 import subprocess
 from tempfile import TemporaryDirectory
 import time
 
 ROOT = Path(__file__).resolve().parent.parent
-# The retention runs here judge team ports from this base, not the sessions' live 43910-43941 (.agents/team/tools/retention.py --first-port).
-TEST_PORTS = 47310
 ENV = {key: value for key, value in os.environ.items() if not key.startswith(("GIT_", "LQ_"))}
+
+
+def free_ports():
+    """The first of 32 free ports in a row, the span .agents/team/tools/retention.py judges from --first-port, away from the sessions'
+    live 43910-43941 and from the ports macOS hands out (49152 and up). The returned socket keeps one port of the span bound without
+    listening, so another session's check that runs at the same time picks another span."""
+    spans = [first for first in range(20000, 49152 - 32, 32) if first + 31 < 43910 or first > 43941]
+    for first in random.sample(spans, len(spans)):
+        sockets = []
+        try:
+            for port in range(first, first + 32):
+                sockets.append(socket.socket())
+                sockets[-1].bind(("127.0.0.1", port))
+        except OSError:
+            continue
+        else:
+            return first, sockets.pop(15)
+        finally:
+            for each in sockets:
+                each.close()
+    raise RuntimeError("비어 있는 포트 32칸이 없습니다.")
 
 
 HOOK = """#!/bin/sh
@@ -121,7 +142,8 @@ def check_fast_forward(base):
 
 
 def check_team_artifacts(browser=False):
-    with TemporaryDirectory(prefix="lq-artifacts-") as folder:
+    first, span = free_ports()
+    with span, TemporaryDirectory(prefix="lq-artifacts-") as folder:
         base = Path(folder)
         (base / "follow").mkdir()
         check_fast_forward(base / "follow")
@@ -180,15 +202,22 @@ esac
         out = run("fail")
         assert out.returncode == 1 and (team / "log-server/last-failure/web").read_text() == "fail\n" and runs() == [], out.stdout
         assert (team / "log-server/last-success/web").read_text() == "ok\n"
+        # A shell starts a command with `&` deaf to Ctrl-C, and the script could not hear it either.
+        heard = "import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); os.execvp('bash', ['bash', *sys.argv[1:]])"
         for sent, code in ((signal.SIGINT, 130), (signal.SIGTERM, 143)):
             (base / "started").unlink(missing_ok=True)
-            process = subprocess.Popen(["bash", str(script), "wait"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            for _ in range(100):
-                if (base / "started").exists():
-                    break
-                time.sleep(0.1)
-            process.send_signal(sent)
-            output = process.communicate(timeout=30)[0]
+            process = subprocess.Popen(["python3", "-c", heard, str(script), "wait"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            try:
+                for _ in range(100):
+                    if (base / "started").exists():
+                        break
+                    time.sleep(0.1)
+                process.send_signal(sent)
+                output = process.communicate(timeout=30)[0]
+            finally:
+                # The script loops until a signal ends it; a check that failed here left it running for days.
+                process.kill()
+                process.wait(timeout=30)
             assert process.returncode == code and (team / "log-server/last-failure/web").read_text() == "wait\n" and runs() == [], (sent, output)
         # A process the run started that still runs keeps the run folder; the next limit pass removes it once that process ends.
         out = run("hold")
@@ -236,7 +265,7 @@ esac
             assert holding.stdout.readline().strip() == "open"
             # Team ports moved off 43910-43941: a session's own server there (01:31 2026-12-13, server's app on 43910) kept server/.next.
             out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--own", str(server),
-                                  "--limit-mb", "0.5", "--cache-mb", "0.3", "--first-port", str(TEST_PORTS)], env=env, capture_output=True, text=True, timeout=300)
+                                  "--limit-mb", "0.5", "--cache-mb", "0.3", "--first-port", str(first)], env=env, capture_output=True, text=True, timeout=300)
         finally:
             for process in (holding, naming):
                 process.terminate()
@@ -274,7 +303,7 @@ esac
         write(quiet_team / "log-graphics/old.jpg", 300_000, old)
         write(quiet_team / f"runs/server-20261206-000000-{os.getpid()}/ship/node_modules/big", 2_000_000, old)
         write(quiet_team / f"runs/server-20261206-000000-{os.getpid()}/logs/web", 10, old)
-        out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(quiet_team), str(main), "--limit-mb", "0.5", "--first-port", str(TEST_PORTS)],
+        out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(quiet_team), str(main), "--limit-mb", "0.5", "--first-port", str(first)],
                              env=env, capture_output=True, text=True, timeout=300)
         assert (retained / "pending.txt").read_bytes() == b"x" * 17
         assert (retained / ".local-data/original.json").read_bytes() == b"x" * 21
@@ -284,7 +313,7 @@ esac
         working = subprocess.Popen(["python3", "-c", "import time; print('in', flush=True); time.sleep(120)"], cwd=server, stdout=subprocess.PIPE, text=True)
         try:
             assert working.stdout.readline().strip() == "in"
-            retention_run = ["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--limit-mb", "0.1", "--first-port", str(TEST_PORTS)]
+            retention_run = ["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--limit-mb", "0.1", "--first-port", str(first)]
             out = subprocess.run(retention_run, env=env, capture_output=True, text=True, timeout=300)
             assert out.returncode == 0 and (server / "game-map/dist/index.js").exists(), out.stdout + out.stderr
         finally:
@@ -295,7 +324,6 @@ esac
         # 2026-12-06 10:18 graphics' public/game-map went while its static server, started elsewhere with the root in LQ_ROOT and keeping
         # no file open, served it on the map port. A build stays while a process listens on its role's team port from anywhere, while one
         # listens on another team port from inside the worktree, or while one names the worktree in its arguments. Ports from 47310 here.
-        first = TEST_PORTS
         listen = lambda port, folder: subprocess.Popen(["python3", "-c", "import socket, sys, time; s = socket.socket(); "
             f"s.bind(('127.0.0.1', {port})); s.listen(); print('up', flush=True); time.sleep(120)"], cwd=folder, stdout=subprocess.PIPE, text=True)
         cases = [(lambda: listen(first + 1, base), "its role's map port, from outside"), (lambda: listen(first + 25, server / "public"), "another team port, from inside"),

@@ -80,3 +80,8 @@ def check_worker_recovery(query, writes, guarded_node, env, create_fixture):
             first.kill()
             first.communicate(timeout=4)
     print("미리보기 저장 뒤 응답 중단과 두 검사기의 임대 교차를 재현했습니다. 미리보기 파일은 각 한 개였고 이전 토큰의 DB 쓰기는 0건이었습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

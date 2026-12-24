@@ -6,7 +6,7 @@ import { coversRoad, recordsOf } from '../mapped/street-records-of.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { recordedWorks } from '../mapped/record-cover.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
-import { along, besideCut, closed, evenly, mouthDeep, tunnelMouths, tubeSides } from '../mapped/tunnel-mouths.js';
+import { along, besideCut, closed, evenly, mouthDeep, mouthFloor, tunnelMouths, tubeSides } from '../mapped/tunnel-mouths.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
 import { halves } from './small-attributes.js';
@@ -323,8 +323,8 @@ const mouthHeight = 6.4, mouthTop = 1.3, mouthBack = 34;
 const bend = [.2, .4, .6, .8, 1];
 
 /** The mouth of a tunnel through a hill: its face, the arch into the dark, and the earth laid over the first metres until the hill takes it in. */
-function tunnelMouth(solid, earth, parts, { left, right, deep, share }, travel, ground, beside, taken) {
-  const floor = Math.min(travel(...left[0]), travel(...right[0])), reach = Math.min(mouthDeep + mouthBack, along(left) * .95 * share);
+function tunnelMouth(solid, earth, parts, { left, right, deep, share, road }, travel, ground, beside, taken) {
+  const floor = road ?? mouthFloor(travel, left[0], right[0]), reach = Math.min(mouthDeep + mouthBack, along(left) * .95 * share);
   const upTo = (path, far) => evenly(path, Math.max(2, Math.ceil(along(path) / 2))).filter((_, index, all) => index * along(path) / (all.length - 1) <= far);
   const [a, b] = [left[0], right[0]], wide = Math.hypot(b[0] - a[0], b[1] - a[1]), arch = archAt(a, b, floor, mouthHeight);
   // Where a second tube lies beside this one the earth runs on over it, with no slope between.
@@ -335,9 +335,10 @@ function tunnelMouth(solid, earth, parts, { left, right, deep, share }, travel, 
   const top = Math.max(floor + mouthHeight + mouthTop, ...[-1, 1].map(side => ground(...out(side, wing(side))) + .4));
   const [left0, right0] = [out(-1, wing(-1)), out(1, wing(1))], rim = t => [left0[0] + (right0[0] - left0[0]) * t, top, left0[1] + (right0[1] - left0[1]) * t];
   const quad = (batch, p, q, r, s) => { batch.triangle(p, q, r); batch.triangle(p, r, s); };
-  // The face around the arch, with a rim that stands out of it.
-  quad(solid, [left0[0], floor - .6, left0[1]], [a[0], floor - .6, a[1]], arch[1], [left0[0], arch[1][1], left0[1]]);
-  quad(solid, [b[0], floor - .6, b[1]], [right0[0], floor - .6, right0[1]], [right0[0], arch[11][1], right0[1]], arch[11]);
+  // The face around the arch, with a rim that stands out of it. Its foot reaches the ground where a corner stands lower than the road.
+  const foot = (...at) => Math.min(floor, ...at.map(([x, z]) => ground(x, z))) - .6, [leftFoot, rightFoot] = [foot(a, left0), foot(b, right0)];
+  quad(solid, [left0[0], leftFoot, left0[1]], [a[0], leftFoot, a[1]], arch[1], [left0[0], arch[1][1], left0[1]]);
+  quad(solid, [b[0], rightFoot, b[1]], [right0[0], rightFoot, right0[1]], [right0[0], arch[11][1], right0[1]], arch[11]);
   for (let at = 2; at < 12; at++) quad(solid, arch[at - 1], arch[at], rim((at - 1) / 10), rim((at - 2) / 10));
   quad(solid, [left0[0], arch[1][1], left0[1]], arch[1], rim(0), rim(0));
   quad(solid, arch[11], [right0[0], arch[11][1], right0[1]], rim(1), rim(1));
@@ -443,7 +444,7 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
       if (!ends.length) { tally.tunnel_area.carried++; continue; }
       for (const end of ends) {
         const { left, right, deep } = end;
-        tunnelMouth(solid, grass, parts, { left, right, deep, share: 1 / ends.length }, travel, bare, point => by('tunnel_area').some(other => containsPoint({ ring: other.ring, holes: other.holes ?? [] }, point)), point => ways.some(way => way.end !== end && containsPoint(way, point)));
+        tunnelMouth(solid, grass, parts, { left, right, deep, road: end.road, share: 1 / ends.length }, travel, bare, point => by('tunnel_area').some(other => containsPoint({ ring: other.ring, holes: other.holes ?? [] }, point)), point => ways.some(way => way.end !== end && containsPoint(way, point)));
         mouths.push([left[0], right[0]]);
       }
     }

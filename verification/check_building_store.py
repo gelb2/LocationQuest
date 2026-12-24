@@ -48,6 +48,9 @@ out.releases = [1, 2].map((n) => read(`buildings/seoul/releases/${n}.json`).revi
 const tile = JSON.parse(gunzipSync(readFileSync(join(dir, `buildings/seoul/tiles/-13_-2-${current.tiles['-13_-2']}.json.gz`))).toString());
 out.overrideMark = tile.buildings[process.env.KEY].o === 1 && tile.buildings[process.env.KEY].facade.tone === 9 && tile.buildings[process.env.KEY].facade.preset === 'brick-red';
 out.plain = tile.buildings['osm/way/888'].o === undefined && tile.buildings[process.env.KEY2].o === 1;
+out.edits = Object.keys(current.edits);
+const edited = JSON.parse(gunzipSync(readFileSync(join(dir, `buildings/seoul/edits/-13_-2-${current.edits['-13_-2']}.json.gz`))).toString());
+out.editedOnly = Object.keys(edited.buildings).sort().join() === [process.env.KEY, process.env.KEY2].sort().join() && edited.buildings[process.env.KEY].facade.preset === undefined;
 const again = await publishBuildings({ db: pool, store, city: 'seoul', actor, origin: 'operator', tiles: ['-13_-2'] });
 out.republish = again.revision;
 const back = await rollbackBuildings({ db: pool, store, city: 'seoul', actor, revision: 1 });
@@ -217,6 +220,7 @@ def main():
         assert out["revisions"] == [1, 2], out
         assert out["current"] == {"revision": 2, "tiles": ["-13_-2", "5_7"]}, out
         assert out["releases"] == [1, 2] and out["overrideMark"] and out["plain"], out
+        assert out["edits"] == ["-13_-2", "5_7"] and out["editedOnly"], out  # 지도가 겹쳐 읽는 파일에는 운영자가 고친 건물만 저장한 값 그대로 든다
         assert out["republish"] == 3 and out["rollback"] == {"revision": 4, "revisionInFile": 4, "tiles": 1}, out
         assert query("SELECT string_agg(revision || origin, ',' ORDER BY revision) FROM building_releases") == "1pipeline,2pipeline,3operator,4rollback"
         # 명령(game-map/tools/factory/store/store.mjs)이 같은 함수를 부른다. 이 파일이 없는 작업 사본에서는 건너뛴다.

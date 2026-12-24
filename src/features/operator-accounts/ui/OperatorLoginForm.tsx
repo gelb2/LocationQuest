@@ -7,8 +7,8 @@ import { within } from '@/shared/ui/within'
 
 const errors: Record<string, string> = {
   LOGIN_FAILED: '아이디나 비밀번호가 맞지 않습니다.',
-  LOGIN_LIMITED: '여러 번 틀려 이 아이디의 로그인을 5분 동안 막았습니다. 5분 뒤 다시 시도하세요.',
-  TOO_MANY_REQUESTS: '로그인 시도가 너무 많습니다. 1시간 뒤 다시 시도하세요.',
+  LOGIN_LIMITED: '로그인 시도가 많아 5분 동안 막았습니다. 5분 뒤 다시 시도하거나 전에 로그인한 브라우저를 쓰세요.',
+  TOO_MANY_REQUESTS: '로그인 시도가 너무 많습니다. 1시간 뒤 다시 시도하거나 전에 로그인한 브라우저를 쓰세요.',
 }
 
 /**
