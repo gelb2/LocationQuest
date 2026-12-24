@@ -824,6 +824,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           if (prepared) {
             await world.prepareBattleDetails(prepared.view.tank, prepare, progress);
             if (operation?.origin) await world.prepareBattleDetails(previewPoint(operation.origin), prepare, progress);
+            await world.prepareBattlePlans(prepared.camera, prepared.target, prepare, progress, operation?.origin && previewPoint(operation.origin));
             prepared.previewLights(true);
             try { await world.warmBattleScene(prepared.camera, flightOutput, prepare, false, progress); }
             finally { prepared.previewLights(false); }
@@ -1023,6 +1024,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           if (operation) prepared.deploy(operation);
           if (focus) {
             await world.prepareBattleDetails(prepared.view.tank, prepare);
+            await world.prepareBattlePlans(prepared.camera, prepared.target, prepare);
             prepared.previewLights(true);
             settlingFlight = true;
             try { await world.warmBattleScene(prepared.camera, flightOutput, prepare); }
