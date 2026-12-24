@@ -1,6 +1,6 @@
 // 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
 // 서울 호수의 수면을 하나씩 정한다: node game-map/tools/geography/lake-levels.mjs
-// 조각의 강 수면(`level`)은 조각 가운데 값을 섞은 것이라 호수에서는 기울고, 물가 땅보다 높기도 하다. 이어진 호수 하나에 물가의 낮은 땅에서 20cm 내린 높이 하나를 준다.
+// 조각의 강 수면(`level`)은 조각 가운데 값을 섞은 것이라 호수에서는 기울고, 물가 땅보다 높기도 하다. 이어진 호수 하나에 물가 선의 낮은 쪽 5% 높이에서 20cm 내린 높이 하나를 준다. 둑에 담긴 못은 물가 밖이 더 낮으므로 밖의 땅으로 재지 않는다.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { containsPoint } from '../../src/mapped/polygon-coverage.js';
@@ -25,13 +25,11 @@ for (const id of Object.keys(index.tiles)) {
   const ground = groundSampler(layer(id, 'elevation')), [east, south] = id.split('_').map(Number), off = [east * size, south * size];
   for (const item of water) {
     const shore = [], cuts = [], ring = item.ring;
-    const area = ring.slice(1).reduce((sum, b, i) => sum + ring[i][0] * b[1] - b[0] * ring[i][1], 0);
     for (let i = 1; i < ring.length; i++) {
       const a = ring[i - 1], b = ring[i], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const axis = [0, 1].find(k => near(a[k]) && near(b[k]) && Math.abs(a[k] - b[k]) < 7);
       if (axis !== undefined) { if (long > 2) cuts.push({ axis, at: off[axis] + Math.sign(a[axis]) * half, from: off[1 - axis] + Math.min(a[1 - axis], b[1 - axis]), to: off[1 - axis] + Math.max(a[1 - axis], b[1 - axis]) }); continue; }
-      const out = [(b[1] - a[1]) / long * 3 * Math.sign(area), -(b[0] - a[0]) / long * 3 * Math.sign(area)];
-      for (let along = 0; along < long; along += 6) shore.push(ground(a[0] + (b[0] - a[0]) * along / long + out[0], a[1] + (b[1] - a[1]) * along / long + out[1]));
+      for (let along = 0; along < long; along += 6) shore.push(ground(a[0] + (b[0] - a[0]) * along / long, a[1] + (b[1] - a[1]) * along / long));
     }
     lakes.push({ id, item: item.id, water: item, osm: item.role === 'surface', shore, cuts, whole: undefined });
   }
