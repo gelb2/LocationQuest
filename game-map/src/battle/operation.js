@@ -5,7 +5,7 @@ import { readNavigationProgress } from './argos-run.js';
 import { roadSession } from './road-session.js';
 import { mapDongLabels } from './navigation-map-labels.js';
 import { fitMap, mapPlaces } from './navigation-map-places.js';
-import { defaultOrigin, encodeStop, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
+import { defaultOrigin, encodeStop, holdWhileHidden, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
 import { battleStorage } from './storage.js';
 import { argosLine } from './copy/argos.js';
 import { languagePicker, openLanguage, placeName, relabel, say, stopCount } from './copy/index.js';
@@ -390,6 +390,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       dialog.showModal();
       measure.observe(map);
       clock = operationClock(performance.now());
+      holdWhileHidden(clock, document, controller.signal);
       updateClock();
       timer = setInterval(updateClock, 100);
       performance.mark('작전 화면 열기');

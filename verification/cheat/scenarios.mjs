@@ -7,6 +7,7 @@ import { loop, waitForFlight } from './argos-loop.mjs';
 import { checkStory, pauseAndCheck, readProgress } from './argos-checkpoint.mjs';
 import { nightStreets } from './road-stream.mjs';
 import { measureEffects } from './sound.mjs';
+import { SETTLE_MS } from '../../game-map/src/battle/command-input.js';
 
 const specFolder = new URL('../../game-mode/src/enemies/units/', import.meta.url);
 const units = readdirSync(specFolder).filter(x => x.endsWith('.json')).map(file =>
@@ -72,7 +73,9 @@ async function command(page, first, second) {
   await page.keyboard.press('Tab');
   const menu = page.locator('#battle-command');
   await menu.waitFor({ state: 'visible' });
-  for (const direction of [first, second]) await menu.locator('[data-direction="' + direction + '"]').click();
+  await menu.locator('[data-direction="' + first + '"]').click();
+  await page.waitForTimeout(SETTLE_MS); // 화면이 바뀐 직후의 누름은 받지 않는다
+  await menu.locator('[data-direction="' + second + '"]').click();
   await menu.waitFor({ state: 'hidden' });
 }
 

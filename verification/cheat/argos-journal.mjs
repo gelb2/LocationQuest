@@ -1,6 +1,7 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
 import { argosCopy } from '../../game-map/src/battle/copy/argos.js';
+import { SETTLE_MS } from '../../game-map/src/battle/command-input.js';
 
 const washington = argosCopy().radio.NEWS_INTRO_WASHINGTON, intro = washington.text;
 const phones = [[360, 780, 'portrait'], [844, 390, 'landscape']];
@@ -138,6 +139,7 @@ async function run({ page, start, record, capture }) {
   await close();
   await page.keyboard.press('Tab');
   await page.locator('#battle-command [data-direction=down]').click();
+  await page.waitForTimeout(SETTLE_MS);
   await page.locator('#battle-command [data-direction=left]').click();
   await savedJournal(page);
   const reading = await page.evaluate(() => JSON.parse(localStorage.getItem('lq:argos'))?.reading);
