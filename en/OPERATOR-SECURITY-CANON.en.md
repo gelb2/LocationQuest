@@ -91,7 +91,7 @@ Everyone with an operations role can see `운영 현황` (Operations Overview). 
 
 ## Change and access records
 
-Super admins use `/admin/audit` to view the records below in a single list, newest first, 50 at a time. They can filter by type, account (operator username, nickname, or account ID, covering the person’s actions, changes to their account or permissions, and failed logins), text in the target name, and start and end dates (Korean calendar dates, both inclusive). The next 50 records are fetched using the last row’s timestamp and row key. A target links to its screen if the viewer’s role allows access. The screen and `GET /api/admin/audit` are read-only. [Audit record migration](../db/migrations/040_operator_audit.sql)
+Super admins use `/admin/audit` to view the records below in a single list, newest first, 50 at a time. They can filter by type, account (operator username, nickname, or account ID, covering the person’s actions, changes to their account or permissions, and failed logins), text in the target name, and start and end dates (Korean calendar dates, both inclusive). The next 50 records are fetched using the last row’s timestamp and row key. A target links to its screen if the viewer’s role allows access. The screen and `GET /api/admin/audit` are read-only. [Audit record migration](../db/migrations/040_operator_audit.sql) · [Copy and building types](../db/migrations/069_copy_building_audit.sql)
 
 | Type | Source | What it shows |
 | --- | --- | --- |
@@ -106,6 +106,8 @@ Super admins use `/admin/audit` to view the records below in a single list, newe
 | Place candidate decision | `place_candidates` | Candidate name, publication or exclusion, reason, and actor |
 | Member suspension | `account_suspension_audit` | Member (nickname or `익명 <4자>` (Anonymous <4 characters)), suspension or reinstatement, reason, and actor |
 | On-site verification of place features | `place_feature_checks`, `place_feature_rechecks` | Place and feature value, match, mismatch, or absent on site, first 12 characters of the photo’s SHA-256 hash, observed value and reason, and actor ([On-site verification](SOURCE-PIPELINE-CANON.en.md#on-site-verification)). For a feature reset to pending on-site verification because of a new version, `현장 확인 전으로 돌림 · 이전 상태 …` (Reset to pending on-site verification · Previous status …), what changed, and the reason ([Place features changed by a new version](SOURCE-PIPELINE-CANON.en.md#place-features-affected-by-a-new-version)) |
+| Argos copy | `argos_copy_versions`, `argos_copy_releases` | Copy ID and version, direct save, file upload, list change, restore, or deletion, approved or pending, and actor. For releases, the sequence number and copy count |
+| Building | `building_settings` (versions an operator saved or restored), `building_releases` | Building name and ID, version, note, and actor. The sequence number of each map publication, rollback to an earlier publication, or automatic settings publication |
 | Screen access | `operator_access` | Operations screen URL, client address, and account |
 | Login failure | `operator_auth_failures` | Incorrect operator account password or attempt limit exceeded (records before 2026-12-06 also include incorrect authenticator app or enrollment codes), and the first 8 characters of the client address hash |
 

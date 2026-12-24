@@ -41,7 +41,7 @@ test('일시 복귀에는 조각을 유지하고 전투 종료 때 한 곳이 �
   const tiles = new Map([[1, { id: 1 }], [2, { id: 2 }]]);
   const field = { tiles, ready: true }, released = [];
   const before = () => {};
-  const hooks = { opened: before, closed: before, fallen: new Map([[1, 2]]) };
+  const hooks = { opened: before, closed: before, fallen: new Map([[1, 2]]), lostCars: new Map([[1, new Set([3])]]) };
   const session = await prepareBattleSession(async scope => {
     ownTileHooks(scope, hooks, field);
     hooks.opened = () => {};
@@ -59,6 +59,7 @@ test('일시 복귀에는 조각을 유지하고 전투 종료 때 한 곳이 �
   assert.equal(tiles.size, 0);
   assert.equal(field.ready, false);
   assert.equal(hooks.fallen.size, 0);
+  assert.equal(hooks.lostCars.size, 0);
   assert.equal(hooks.opened, before);
   assert.equal(hooks.closed, before);
 });

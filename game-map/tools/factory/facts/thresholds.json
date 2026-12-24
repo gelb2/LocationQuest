@@ -4,10 +4,13 @@
   "outline_differs": 0.7,
   "evidence": {
     "ngii_adopt": "EDITOR-PLAN 4.3 says 0.9. Measured on matched V-World/digital-map pairs the overlap median is 0.82 and the 90th percentile 0.906 (the digital map's outline is 1.09 times larger), so 0.9 refuses nine pairs in ten. The coordinator's count over the 25 tiles of Cheongnyangni: floors differ by at most one floor in 94.7% of pairs at 0.7-0.8 and 96.9% at 0.9 and above. Accepted 2026-12-19.",
-    "outline_differs": "Same measurement: an overlap under 0.7 is the matched pair's 15th percentile."
+    "outline_differs": "Same measurement: an overlap under 0.7 is the matched pair's 15th percentile.",
+    "squashed": "The building code asks for a living-room ceiling of 2.1 m or more, so a storey under 2.0 m does not exist. On 2026-12-25 the Seoul map had 205 buildings of five floors or more under it: 191 whose floors another source confirms and 14 annexes, small shapes and new-tower lots that carry another building's floors."
   },
   "height_ratio_check": 0.5,
   "tall_building_m": 90,
+  "squashed_floors": 5,
+  "squashed_storey_m": 2.0,
   "apply_replaced": true,
   "apply_demolished": true
 }
