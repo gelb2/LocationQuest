@@ -194,3 +194,15 @@ for (const kind of ['heavy', 'light']) test(`자취와 도로가 나란해도 ${
   });
   assert.ok(turns <= 1, `${turns}번 옮겼다`);
 });
+test('도로로 가던 적이 곁에 있는 자취의 첫머리로 되돌아가지 않는다', () => {
+  // 전차는 도로를 따라가다 z = 100 에서 도로망이 없는 옆으로 빠져나갔다.
+  town({ nodes: [[0, -200], [0, 0], [0, 200]], links: [0, 1, 200, 1, 2, 200], tank: [0, 0] });
+  const p = tankRoot.position;
+  for (; p.z < 100; p.z += 4) field.refreshRoads();
+  for (; p.x < 300; p.x += 4) field.refreshRoads();
+  field.clock += 1;
+  for (const trailing of [undefined, false, true]) {
+    const { points } = field.roadTo('heavy', { x: 0, y: 0, z: 15 }, trailing);
+    assert.ok(points.every(([, z]) => z > 8), `앞서 고른 쪽 ${trailing}: ${JSON.stringify(points.slice(0, 4))}`);
+  }
+});

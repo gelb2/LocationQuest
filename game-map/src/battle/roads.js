@@ -148,6 +148,8 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     const points = [[x, z], from.on];
     let last = -1;
     for (let node = ends[0].node; node >= 0; node = tree.back[node]) { points.push(net.point(node)); last = node; }
+    // 도로로 가도 곁에 있는 자취의 앞선 자리로 이어지면, 되돌아갔다가 이 자리를 다시 지난다. 바로 자취를 따른다.
+    if (tree.via[last] >= 0 && beside >= tree.via[last]) return along();
     if (tree.via[last] >= 0) trail.follow(tree.via[last], tankRoot.position, points);
     else points.push(tree.start.on);
     return { points, metres: ends[0].all, trailing: false };
