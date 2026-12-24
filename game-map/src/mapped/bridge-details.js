@@ -26,10 +26,10 @@ export function bridgePavingRing(links) {
 export const drivingLines = roads => roads.filter(road => !roadIsFootpath(road)).flatMap(({ centerlines, widthM }) =>
   (centerlines ?? []).filter(line => line.length > 1).map(line => ({ line, half: (widthM ?? 6) / 2 + .5 })));
 
-/** `from`에서 `end`로 가던 길을 3m 더 뻗은 점. */
+/** `from`에서 `end`로 가던 길을 더 뻗은 점. 조각(960m) 경계에서 잘린 길은 경계 밖의 난간까지 20m, 그 밖에는 3m다. */
 const beyond = (from, end) => {
-  const long = Math.hypot(end[0] - from[0], end[1] - from[1]) || 1;
-  return [end[0] + (end[0] - from[0]) / long * 3, end[1] + (end[1] - from[1]) / long * 3];
+  const long = Math.hypot(end[0] - from[0], end[1] - from[1]) || 1, far = end.some(value => Math.abs(Math.abs(value) - 480) < 1) ? 20 : 3;
+  return [end[0] + (end[0] - from[0]) / long * far, end[1] + (end[1] - from[1]) / long * far];
 };
 
 /** 다리로 이어지는 차도가 지나는 자리를 비운 난간. 다리 끝을 가로막은 난간과, 상판 위에서 끝나는 길이 지나는 난간만 연다.
@@ -42,12 +42,14 @@ export function openRails(bridge, runs, lines) {
     const { start, end } = run, length = size(run), ux = (end[0] - start[0]) / length, uz = (end[1] - start[1]) / length;
     const across = Math.abs(ux * axis[0] + uz * axis[1]) < .6, gaps = [];
     for (const { line, half } of lines) {
-      if (!across && !containsPoint(bridge, line[0]) && !containsPoint(bridge, line.at(-1))) continue;
+      const ends = containsPoint(bridge, line[0]) || containsPoint(bridge, line.at(-1));
       // 상판 끝 바로 앞에서 끊겨 적힌 차도도 그 끝의 난간을 연다.
-      const path = across ? [beyond(line[1], line[0]), ...line, beyond(line.at(-2), line.at(-1))] : line;
+      const path = across || line.some(point => point.some(value => Math.abs(Math.abs(value) - 480) < 1)) ? [beyond(line[1], line[0]), ...line, beyond(line.at(-2), line.at(-1))] : line;
       for (let i = 1; i < path.length; i++) {
         const [ax, az] = path[i - 1], [bx, bz] = path[i], a = (ax - start[0]) * uz - (az - start[1]) * ux, b = (bx - start[0]) * uz - (bz - start[1]) * ux;
         if (a > 0 === b > 0) continue;
+        // 다리를 따라 달리는 길은 비스듬히 놓인 끝 난간도 연다. 다리를 가로지르는 밑길은 옆 난간을 그대로 둔다.
+        if (!across && !ends && Math.abs((bx - ax) * axis[0] + (bz - az) * axis[1]) < .8 * Math.hypot(bx - ax, bz - az)) continue;
         const t = a / (a - b), along = (ax + (bx - ax) * t - start[0]) * ux + (az + (bz - az) * t - start[1]) * uz;
         // 비스듬히 지나는 길은 난간 위에서 더 넓은 자리를 차지한다. 옆 난간과 나란히 스치는 길은 다리를 따라 달리는 길이다.
         const turn = Math.abs(a - b) / Math.hypot(bx - ax, bz - az), lean = Math.max(.35, turn);

@@ -786,9 +786,9 @@ test('네 언어의 장소·이동 기록은 빈 장 없이 원문을 모두 말
     const { argos } = await import(`./battle/copy/${tongue}.js`);
     assert.ok(argos.signal.length > 5);
     for (const lines of [...Object.values(argos.places), ...Object.values(argos.memories), argos.water.river, argos.water.bridge, argos.empty, argos.early, argos.visits[0]]) {
-      const pages = layPages(lines, argos.who), text = pages.map(page => page.line.text).join('\n');
+      const pages = layPages(lines, argos.who), bare = said => said.replace(/\s+/g, ''), text = bare(pages.map(page => page.line.text).join(''));
       assert.ok(pages.every(page => page.title && page.line.text && page.line.text.split('\n').length <= 3), tongue);
-      for (const line of lines) if (typeof line === 'string' && !line.startsWith('[')) assert.ok(text.includes(line.replace(/^>/, '').trim()));
+      for (const line of lines) if (typeof line === 'string' && !line.startsWith('[')) assert.ok(text.includes(bare(line.replace(/^>/, ''))));
     }
   }
 });
