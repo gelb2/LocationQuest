@@ -2,6 +2,5 @@
  "v": 1,
  "detail": 1.7,
  "window": 0.62,
- "knee": 0.14,
- "peak": 0.42
+ "limit": 0.25
 }

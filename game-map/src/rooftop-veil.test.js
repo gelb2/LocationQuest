@@ -123,6 +123,21 @@ test('좁거나 높은 평지붕도 비지 않고, 흡출기는 한 동에 두 �
   for (let i = 0; i < 40; i++) assert.ok(rooftopLists({ ...block, id: 'gis_buildings/4100000' + i }).fan.length / 7 <= 2);
 });
 
+test('1층 건물에는 계단실만 없고 물탱크와 실외기는 2층 건물과 같은 자리에 있다', () => {
+  let stairs = 0;
+  for (let i = 0; i < 40; i++) {
+    const two = { ...block, id: 'gis_buildings/4200000' + i, floors: 2, heightM: 7 }, one = { ...two, floors: 1 }, high = rooftopLists(two), low = rooftopLists(one);
+    stairs += high.stair.length / 7;
+    assert.equal(low.stair.length, 0);
+    for (const kind of ['cistern', 'unit', 'fan']) assert.deepEqual(low[kind], high[kind], kind);
+    assert.equal(drain(roofSkylineSteps([one], new Set())), undefined);
+  }
+  assert.ok(stairs > 20);
+  // 계단실만 놓이던 지붕도 비지 않는다.
+  const small = { ...block, floors: 1, heightM: 3.6, point: [4, 2.5], ring: [[0, 0], [8, 0], [8, 5], [0, 5], [0, 0]] };
+  for (let i = 0; i < 20; i++) assert.equal(rooftopLists({ ...small, id: 'gis_buildings/4300000' + i }).unit.length / 7, 1);
+});
+
 test('먼 옥상 상자는 무너진 건물의 것만 감추고 되돌린다', () => {
   const mesh = drain(roofSkylineSteps([block, towerBlock], new Set())), matrix = mesh.instanceMatrix.array;
   const before = [...matrix], hidden = () => Array.from({ length: mesh.count }, (_, i) => matrix[i * 16 + 3]);

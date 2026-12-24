@@ -162,6 +162,7 @@ export function awningRule(entry, c, finish, hash) {
 export function decideBuilding(entry, env) {
   const { key } = env;
   const c = readFacts(key, entry);
+  c.pavilion = env.pavilion ?? false;
   const hash = (item) => hashId(`${key}:${item}`);
   const facade = env.facade;
   const body = PRESET(facade.index);

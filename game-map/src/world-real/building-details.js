@@ -202,9 +202,10 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover)
   if (mesh) mesh.name = 'Building trims';
 }
 
+/** 옥상 계단실의 폭. 오르내릴 층이 없는 1층 건물에는 두지 않는다(저층 주택의 homeFixtures와 같다). */
 function stairWidth(item, seed) {
   const [x, z] = item.point;
-  return seed % 5 && [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]]
+  return item.floors !== 1 && seed % 5 && [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]]
     .every(([u, v]) => containsPoint(item, [x + u, z + v])) ? 3 + seed % 3 * .5 : 0;
 }
 
