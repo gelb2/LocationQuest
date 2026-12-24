@@ -416,8 +416,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     return mesh;
   }
 
-  // A failed model must never be presented as a successfully drawn generic building.
-  let modelError, openedScene = false;
+  let openedScene = false;
   function modelFailed(tile, cause) {
     if (closed || tile.state === 'gone' || signal?.aborted) return;
     // Every city draws the plain buildings and records why the models were left out (building-use.js).
@@ -1332,7 +1331,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function grow(until = Infinity, surely = false, opening = false) {
     if (!surely && performance.now() >= until) return true;
     do {
-      if (modelError) return false;
       building ??= nextTask();
       if (!building) break;
       const current = building;
@@ -1676,7 +1674,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           grow(performance.now() + (summit ? 24 : 12), true, batch);
           await new Promise(resolve => setTimeout(resolve, batch ? 1 : 8));
           signal?.throwIfAborted();
-          if (modelError) throw modelError;
         }
         openedScene = true;
         if (!board) models.prefetch(cityModels);
@@ -1759,8 +1756,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     flightReady(id, required = false) {
       const tile = tiles.get(id);
-      if (modelError || !index.tiles[id] || outOfReach(tile) || tile?.broken) {
-        if (required) throw modelError ?? new Error('서울 하강 지점을 열 수 없습니다.');
+      if (!index.tiles[id] || outOfReach(tile) || tile?.broken) {
+        if (required) throw new Error('서울 하강 지점을 열 수 없습니다.');
         return;
       }
       if (tile?.planned && tile.state === 'built' && !tile.arriving) return tile;
@@ -1847,7 +1844,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
               grow(performance.now() + (roams ? 5 : 2), true, true);
               arrive();
               queuePieces();
-              if (modelError) throw modelError;
               let ready = 0;
               for (const id of ids) {
                 const tile = tiles.get(id);
@@ -1881,7 +1877,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const id = preparing = frame.at(x, z);
       try {
         while (!tiles.get(id)?.buildingAt || busy(tiles.get(id))) {
-          if (modelError) throw modelError;
           until?.throwIfAborted();
           if (!tiles.has(id) && !open(id)) {
             let farthest, distance = frame.size * 2;
@@ -1915,7 +1910,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const first = tiles.get(id);
       // The distant ground covers any tile that is still joining the first view.
       while (!panorama && (first.state === 'fetching' || busy(first)) && performance.now() < 1850) {
-        if (modelError) throw modelError;
         grow(performance.now() + 4, true, true);
         arrive();
         await new Promise(resolve => setTimeout(resolve, 0));
