@@ -22,7 +22,7 @@ const HOST = 'https://www.youtube.com', PLACE = 'lq-music-position', TRACK = 'lq
 const modes = [['all', '전체 반복'], ['one', '한 곡 반복'], ['once', '목록 끝까지 한 번']];
 /** 곡이 끝나면 틀 곡의 번호. 멈출 때는 -1. */
 export const musicNext = (mode, track, count) => mode === 'one' ? track : mode === 'once' && track === count - 1 ? -1 : (track + 1) % count;
-const words = { loading: 'Loading', retry: '재생을 다시 눌러 주세요', error: '재생할 수 없습니다',
+const words = { loading: '불러오는 중', retry: '재생을 다시 눌러 주세요', error: '재생할 수 없습니다',
   file: '이 파일은 재생할 수 없습니다', unsaved: '저장하지 못했습니다', address: '유튜브 영상이나 재생목록 주소를 넣어 주세요',
   embed: '이 영상은 여기서 틀 수 없습니다', gone: '영상이 없거나 비공개입니다', wrong: '주소를 다시 확인해 주세요',
   player: 'YouTube 재생기를 열지 못했습니다', offline: '인터넷에 연결해 주세요' };
