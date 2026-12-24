@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { Color } from './three.js';
 import { flameGlsl } from './flames.js';
-import { unitLayer } from './host.js';
+import { unitLayer } from '../shared/unit-layers.js';
 
 const most = 400;
 export function makeSprites() {

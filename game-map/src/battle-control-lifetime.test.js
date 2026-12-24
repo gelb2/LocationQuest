@@ -1,6 +1,7 @@
 // 정본: [지도 전투 조작](../../game-mode/README.md#지도-전투-조작)
 import assert from 'node:assert/strict';
 import { getEventListeners } from 'node:events';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { command, mountCommand } from './battle/command.js';
 import { mountIdle } from './battle/idle.js';
@@ -130,4 +131,8 @@ test('같은 화면에서 다시 준비해도 전역 입력을 한 벌만 쓴다
     assert.equal(count(), 0);
     assert.equal(timers.size + observers.size + hud.children.length, 0);
   }
+});
+
+test('전투는 전투 단추의 규칙을 붙인 idle.js 로만 쉬는 화면을 부른다', () => {
+  assert.match(readFileSync(new URL('./battle/index.js', import.meta.url), 'utf8'), /import \{ mountIdle \} from '\.\/idle\.js'/);
 });

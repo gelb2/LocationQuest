@@ -1,9 +1,9 @@
 import chapters from './zero-day.json' with { type: 'json' };
 import { talkBubble } from './talk-bubble.js';
-import { say } from '../copy/index.js';
+import { say } from '../../shared/copy/index.js';
 import { argosCopy } from '../copy/argos.js';
 import { tickerLetters } from '../copy/ticker.js';
-import { bindRest, bindWords, joiner } from '../copy/bind.js';
+import { bindRest, bindWords, joiner } from '../../shared/copy/bind.js';
 import '../../pick-list.css';
 import { pickList } from '../../pick-list.js';
 import './hud.css';
@@ -84,6 +84,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
   const top = node('header'), title = label('h2', '아르고스 폭주 — 제로데이 접근 기록');
   const closeButton = node('button', '×'), scroll = node('div'), page = node('div');
   const picker = pickList({ className: 'argos-chapter', label: say('장'), change: value => show(Number(value), 0) });
+  for (const part of picker.children) describe(part, '장');
   archive.id = 'argos-archive';
   archive.dataset.tongue = '';
   archive.setAttribute('aria-labelledby', 'argos-archive-title');

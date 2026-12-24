@@ -46,7 +46,9 @@ try {
     const view = window.__view(), [x, , z] = view.target;
     let hidden = 0, boxes = 0;
     window.__scene.traverse(object => {
-      if (object.userData.weaving) hidden++;
+      // 멀어서 끈 차는 숨은 조각이 아니다.
+      const { held } = object.userData;
+      if (held?.size && !(held.size === 1 && held.has('far'))) hidden++;
       if (object.name !== 'Far buildings' || !object.visible) return;
       const at = object.geometry.attributes.farBox.array;
       for (let i = 0; i < object.geometry.instanceCount; i++) if (Math.hypot(at[i * 4] - x, at[i * 4 + 1] - z) < near) boxes++;

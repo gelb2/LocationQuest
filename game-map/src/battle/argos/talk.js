@@ -1,6 +1,6 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
-import { letterPace, say } from '../copy/index.js';
-import { isOwn } from '../copy/own.js';
+import { language, letterPace, say } from '../../shared/copy/index.js';
+import { isOwn } from '../../shared/copy/own.js';
 
 const heading = /^>\s*\[?(?:CACHE_FRAGMENT|AUDIO_TRANSCRIPT)\b/;
 const spoken = /^>\s*(?:(USER|SYS)|\[(USER|면접관|화자 [A-Z])\])\s*:\s*(.*)$/;
@@ -155,11 +155,21 @@ export function talkScore({ text, own = [], irregular }, pace = 1, random = Math
 /** 말풍선 차례. 폭발이나 왼쪽 로그와 따로 흐르고, 한 장을 다 읽을 시간이 지나야 다음 장으로 넘어간다.
  * 지난 기록(`recall`)은 전파 칸이 찼다가 줄고, 다시 받는다는 말을 먼저 띄운 뒤 첫 장을 연다. `notice` 는 그 말이다.
  * 방송에 딸린 벌(`urgent`)은 읽던 장을 멈추고 바로 끼어들고, 멈춘 장을 처음부터 다시 띄운 뒤 잇는다. `read` 는 마지막 장을 닫은 뒤 부른다.
+ * 장은 적는 함수로도 받는다. 언어가 바뀌었으면 다음 장을 열 때 새 언어로 다시 나누고, 읽은 만큼의 자리에서 잇는다.
  * `cue` 가 있는 벌은 여는 순간 함께 낼 방송을 부른다. 방송 자리가 비지 않아 false 를 받으면 기다린다. */
 export function talkTrack(view, notice, random = Math.random) {
   const waiting = [], urgent = [], opening = { who: '', tone: 'log', text: '' };
   let set, paused, clock = 0, shown, time, pace = 1, level = -1, track, beat = 0;
   const pageAt = () => set.index < 0 ? opening : set.pages[set.index].line;
+  /** 언어가 바뀐 벌의 장을 다시 나눈다. */
+  function relay() {
+    if (!set.lay || set.tongue === language()) return;
+    const before = set.pages.length;
+    set.pages = set.lay();
+    set.tongue = language();
+    // 새 언어에서 지운 글이면 장이 없다. 부르는 쪽이 벌을 닫는다.
+    if (set.index > 0) set.index = Math.max(0, Math.min(set.pages.length - 1, Math.floor(set.index * set.pages.length / before)));
+  }
   function open() {
     const line = pageAt();
     pace = letterPace();
@@ -175,8 +185,10 @@ export function talkTrack(view, notice, random = Math.random) {
   return {
     get busy() { return Boolean(set || paused) || waiting.length > 0 || urgent.length > 0; },
     push(pages, { recall, urgent: now, read, cue } = {}) {
+      const lay = typeof pages === 'function' ? pages : undefined;
+      if (lay) pages = lay();
       // 말풍선을 지운 자리의 짝인 방송은 차례를 지켜 혼자 나간다.
-      if (pages.length || cue) (now ? urgent : waiting).push({ pages, index: recall ? -2 : 0, urgent: now, read, cue });
+      if (pages.length || cue) (now ? urgent : waiting).push({ pages, lay, tongue: language(), index: recall ? -2 : 0, urgent: now, read, cue });
       else read?.();
     },
     clear() { waiting.length = urgent.length = 0; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
@@ -189,6 +201,7 @@ export function talkTrack(view, notice, random = Math.random) {
         if (!set && !held && waiting.length && (!waiting[0].cue || waiting[0].cue())) set = waiting.shift();
         if (!set) return;
         if (set === paused) paused = undefined;
+        relay();
         if (!set.pages.length) { const { read } = set; set = undefined; read?.(); return; }
         clock = 0;
         if (set.index !== -2) open();
@@ -198,14 +211,18 @@ export function talkTrack(view, notice, random = Math.random) {
         if (step < signal.levels.length) { tune(signal.levels[step]); return; }
         tune(-1);
         opening.text = notice();
-        set.index = opening.text ? -1 : 0;
+        relay();
+        set.index = opening.text || !set.pages.length ? -1 : 0;
         open();
       }
       while (beat + 1 < track.length && track[beat + 1][0] <= clock) beat++;
       const [, chars, row, writing] = track[beat], mark = chars * 64 + row * 2 + writing;
       if (mark !== shown) { shown = mark; view.talkText?.(chars, row, writing); }
       if (clock < time.typing + time.hold) return;
-      const done = ++set.index >= set.pages.length;
+      set.index++;
+      const last = set.index >= set.pages.length;
+      if (!last) relay();
+      const done = last || !set.pages.length;
       if (!done && (set.urgent || !urgent.length)) { open(); return; }
       view.talkClose?.();
       const closed = set;

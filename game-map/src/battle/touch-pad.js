@@ -1,6 +1,6 @@
 // 정본: [전투 단추](../../../design/BATTLE-CANON.md#전투-단추)
 // 지도 전투의 조작 단추. 둘레의 호가 장전과 남은 미사일을 보이고, 전투는 단추의 속성과 호의 길이만 바꾼다.
-import { icon } from './icons.js';
+import { icon } from '../shared/icons.js';
 
 /** 호 하나는 단추 둘레를 `count` 로 나눈 칸이다. 둘레는 360으로 재고 칸 사이를 띈다. */
 export const arcGap = 9;

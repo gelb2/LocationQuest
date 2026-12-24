@@ -59,7 +59,7 @@ export function sharedSeoulSource() {
 }
 
 /** 브라우저 안에서 돈다. `id`와 맞닿은 조각을 [본 수, 숨은 조각 번호]로 돌려준다.
- * `__buildings()`는 자료 목록이라 숨은 조각도 들어 있다. 조각이 꺼졌거나 셰이더를 기다리며 숨은 부분이 있으면 숨은 것으로 센다. */
+ * `__buildings()`는 자료 목록이라 숨은 조각도 들어 있다. 조각이 꺼졌거나 셰이더나 버퍼를 기다리며 숨은 부분이 있으면 숨은 것으로 센다. 멀어서 끈 차는 세지 않는다. */
 export function neighboursShown(id) {
   const place = key => key.split('_').map(Number), [x, z] = place(id), hidden = [];
   let seen = 0;
@@ -67,7 +67,7 @@ export function neighboursShown(id) {
     const [column, row] = place(key);
     if (key === id || state !== 'built' || Math.abs(column - x) > 1 || Math.abs(row - z) > 1) continue;
     seen++;
-    if (!group.visible || group.children.some(part => part.userData.weaving)) hidden.push(key);
+    if (!group.visible || group.children.some(({ userData: { held } }) => held?.size && [...held].some(why => why !== 'far'))) hidden.push(key);
   }
   return [seen, hidden];
 }
