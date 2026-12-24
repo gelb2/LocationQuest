@@ -139,6 +139,13 @@ def checks(request, query, web_query, origin, account, db_log):
     assert post(API + "/bulk", {"change": "on", "items": [{"id": held, "baseVersion": 4}]}) == (200, {"changed": 1})
     assert (query(approved_text), query(last)) == ("승인한 본문 true", "6 pending 승인 전 본문 true")
     assert post(API + "/bulk", {"change": "on", "items": [{"id": held, "baseVersion": 6}]}) == (200, {"changed": 0})
+    # 대기인 문구에는 게임에 나가는 글이 따로 딸려 온다. 승인한 문구를 목록에서 대기로 돌리는 길은 없다: 돌려도 게임에는 승인한 글이 계속 나간다
+    row = next(row for row in get(API)[1]["items"] if row["id"] == held)
+    assert (row["status"], row["item"]["text"]["ko"]["text"]) == ("pending", "승인 전 본문"), row
+    assert (row["live"]["version"], row["live"]["item"]["text"]["ko"]["text"]) == (5, "승인한 본문"), row
+    rows = {row["id"]: row for row in get(API)[1]["items"]}
+    assert rows["c-up-2"]["live"] is None and "live" not in rows[mine], rows["c-up-2"]
+    assert post(API + "/bulk", {"change": "pending", "items": [{"id": mine, "baseVersion": 1}]}) == (400, {"code": "INVALID_REQUEST"})
     # 승인한 적이 없는 새 문구는 꺼도 켜도 대기다
     assert post(API + "/bulk", {"change": "off", "items": [{"id": "c-up-2", "baseVersion": 1}]}) == (200, {"changed": 1})
     assert post(API + "/bulk", {"change": "on", "items": [{"id": "c-up-2", "baseVersion": 2}]}) == (200, {"changed": 1})

@@ -8,12 +8,14 @@ type Item<Kind extends CopyKind> = Kind extends 'talk' ? TalkItem : CopyItem
 export type ListedItem<Kind extends CopyKind = 'ticker'> = {
   id: string; isDefault: boolean; version: number; status: Status; item: Item<Kind>
   createdAt: string | null; updatedAt: string | null; actorName: string | null
+  /** 대기인 문구에만 있다. 내보내면 게임에 나가는 글: 마지막으로 승인한 판본, 없으면 저장소 문구(0번). 새 문구를 승인한 적이 없으면 null. */
+  live?: { version: number; item: Item<Kind> } | null
 }
 export type Release = { revision: number; itemCount: number; createdAt: string; actorName: string | null }
 export type CopyList<Kind extends CopyKind = 'ticker'> = { items: ListedItem<Kind>[]; release: Release | null; changed: boolean }
 export type CopyVersion<Kind extends CopyKind = CopyKind> = {
   version: number; status: Status; origin: 'operator' | 'upload' | 'approve' | 'restore'; item: Item<Kind>; createdAt: string; actorName: string | null
 }
-export type BulkChange = 'approve' | 'pending' | 'off' | 'on' | 'remove'
+export type BulkChange = 'approve' | 'off' | 'on' | 'remove'
 export type RowError = { row: number; id: string; messages: string[] }
 export type ImportResult = { added: number; changed: number; unchanged: number }

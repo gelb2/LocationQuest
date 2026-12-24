@@ -40,6 +40,12 @@ export function inState(row: { isDefault: boolean; item: { enabled: boolean; del
   return state ? !deleted && enabled === (state === 'on') : row.isDefault || !deleted
 }
 
+/** 대기인 문구 밑에 적는, 지금 게임에 나가는 글. */
+function liveLine<Kind extends CopyKind>({ live }: ListedItem<Kind>, line: (item: ListedItem<Kind>['item']) => string) {
+  if (!live || live.item.deleted || !live.item.enabled) return '게임에는 나가지 않습니다.'
+  return `게임에 나가는 글(${live.version ? `${live.version}번 판본` : '저장소 문구'}): ${line(live.item)}`
+}
+
 type Kept = { version: number; isDefault: boolean; id: string; item: { deleted: boolean } }
 
 /** 저장, 지우기, 저장소 문구로 되돌리기의 요청과 단추, 고친 기록. 입력 칸은 부르는 쪽이 그린다. */
@@ -69,6 +75,7 @@ export function CopyForm({ kind, row, item, status, summary, fixed, onDone, onCl
 
   return <form className="argos-editor" onSubmit={save}>
     {children}
+    {status === 'pending' && <p className="argos-note">대기로 저장한 글은 승인할 때까지 게임에 나가지 않습니다. 전에 승인한 글은 그대로 나갑니다. 게임에서 빼려면 끄거나 지우세요.</p>}
     {wrong.length > 0 && <ul className="argos-errors" role="alert">{wrong.map(line => <li key={line}>{line}</li>)}</ul>}
     <div className="operator-actions">
       <button type="submit" className="argos-primary" disabled={busy}>{row?.item.deleted ? '되살려 저장' : '저장'}</button>
@@ -200,7 +207,7 @@ export function CopyBoard<Kind extends CopyKind>({ kind, data, found, search, fi
       else setMessage(codeMessage(body))
     } catch { setMessage(failed) } finally { setBusy(false) }
   }
-  const changes: [BulkChange, string][] = [['approve', '승인'], ['pending', '대기로'], ['off', '끄기'], ['on', '켜기'], ['remove', '지우기']]
+  const changes: [BulkChange, string][] = [['approve', '승인'], ['off', '끄기'], ['on', '켜기'], ['remove', '지우기']]
 
   return <>
     <div className="argos-publish">
@@ -232,6 +239,7 @@ export function CopyBoard<Kind extends CopyKind>({ kind, data, found, search, fi
             {row.status === 'pending' && <em>대기</em>}{row.item.deleted ? <em>지움</em> : !row.item.enabled && <em>꺼짐</em>}{flag && <em>{flag}</em>}</span>
           {title && <strong>{title}</strong>}
           <span className="argos-line">{line}</span>
+          {row.live !== undefined && <span className="argos-live">{liveLine(row, item => show({ ...row, item }).line)}</span>}
         </button>
         {pair && <p className="argos-pair">{pair}</p>}
         {open === row.id && <div className="argos-open" key={`${row.id}-${row.version}`}>{editor(row, done, close)}</div>}

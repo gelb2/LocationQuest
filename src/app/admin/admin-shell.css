@@ -371,6 +371,7 @@ dialog.admin-drawer::backdrop { background: color-mix(in srgb, var(--admin-ink) 
 .argos-meta { color: var(--admin-muted); font-size: 12px; }
 .argos-meta em { margin-left: 8px; padding: 0 6px; border: 1px solid var(--admin-ink); border-radius: 4px; color: var(--admin-ink); font-style: normal; font-weight: 700; }
 .argos-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-wrap; }
+.argos-live { margin-top: 6px; padding-left: 8px; border-left: 3px solid var(--admin-line); color: var(--admin-muted); font-size: 13px; white-space: pre-wrap; }
 .argos-editor { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 16px; padding: 16px; border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-paper); }
 .argos-langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 .argos-langs fieldset { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--admin-soft-line); border-radius: 8px; }

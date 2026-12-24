@@ -73,14 +73,16 @@ async function lastRelease() {
 
 /** 문구마다 마지막으로 승인한 판본. */
 async function approvedVersions() {
-  const { rows } = await db().query<{ id: string; content: Content }>(
-    `SELECT DISTINCT ON (item_id) item_id AS id, content FROM argos_copy_versions WHERE status = 'approved' ORDER BY item_id, version DESC`)
+  const { rows } = await db().query<{ id: string; version: number; content: Content }>(
+    `SELECT DISTINCT ON (item_id) item_id AS id, version, content FROM argos_copy_versions WHERE status = 'approved' ORDER BY item_id, version DESC`)
   return rows
 }
 
+type Approved = Awaited<ReturnType<typeof approvedVersions>>
+
 /** 게임에 내보낼 줄. 번호 순이라 같은 내용이면 같은 결과다. */
-async function approvedEntries() {
-  const rows = (await approvedVersions()).sort((a, b) => a.id < b.id ? -1 : 1)
+function approvedEntries(approved: Approved) {
+  const rows = [...approved].sort((a, b) => a.id < b.id ? -1 : 1)
   const of = (kind: CopyKind) => rows.filter(row => kindOf(row.id) === kind)
     .map(row => forms[kind].published(row.id, row.content, forms[kind].fallbacks.get(row.id))).filter(entry => entry !== null)
   return { items: of('ticker'), talks: of('talk') }
@@ -99,23 +101,25 @@ function store() {
   return found
 }
 
-function listed(latest: Map<string, Latest>, kind: CopyKind) {
+function listed(latest: Map<string, Latest>, kind: CopyKind, approved: Approved = []) {
+  const live = new Map(approved.map(row => [row.id, row]))
   const { fallbacks, full } = forms[kind]
   const added = [...latest.values()].filter(row => kindOf(row.id) === kind && !fallbacks.has(row.id)).sort((a, b) => +a.createdAt - +b.createdAt || (a.id < b.id ? -1 : 1))
   return [...fallbacks.keys(), ...added.map(row => row.id)].map(id => {
-    const fallback = fallbacks.get(id), row = latest.get(id)
+    const fallback = fallbacks.get(id), row = latest.get(id), sent = live.get(id)
     return {
       id, isDefault: Boolean(fallback), version: row?.version ?? 0, status: row?.status ?? 'approved' as Status, item: full(fallback, row?.content),
       createdAt: row?.createdAt.toISOString() ?? null, updatedAt: row?.updatedAt.toISOString() ?? null, actorName: row?.actorName ?? null,
+      ...(row?.status === 'pending' ? { live: sent || fallback ? { version: sent?.version ?? 0, item: full(fallback, sent?.content) } : null } : {}),
     }
   })
 }
 
 export async function listCopy<Kind extends CopyKind>(kind: Kind): Promise<CopyList<Kind>> {
-  const [latest, release, entries, published] = await Promise.all([latestVersions(), lastRelease(), approvedEntries(), store().read(storedAt)])
+  const [latest, release, approved, published] = await Promise.all([latestVersions(), lastRelease(), approvedVersions(), store().read(storedAt)])
   const sent = published ? JSON.parse(published.toString('utf8')) as { items?: unknown[]; talks?: unknown[] } : {}
-  const changed = canonical(entries) !== canonical({ items: sent.items ?? [], talks: sent.talks ?? [] })
-  return { items: listed(latest, kind), release, changed } as CopyList<Kind>
+  const changed = canonical(approvedEntries(approved)) !== canonical({ items: sent.items ?? [], talks: sent.talks ?? [] })
+  return { items: listed(latest, kind, approved), release, changed } as CopyList<Kind>
 }
 
 type Save = { id: string; base: number; status: Status; content: Content }
@@ -180,9 +184,9 @@ function removed(form: AnyForm, id: string, base: number, content: Content | und
   return { id, base, status: 'approved', content: form.stored({ ...item, deleted: true }, fallback) }
 }
 
-const changes = new Set<unknown>(['approve', 'pending', 'off', 'on', 'remove'] satisfies BulkChange[])
+const changes = new Set<unknown>(['approve', 'off', 'on', 'remove'] satisfies BulkChange[])
 
-/** 목록에서 고른 문구를 한 번에 승인하거나 대기, 끄기, 켜기, 지우기로 바꾼다. 끄기와 켜기는 마지막으로 승인한 내용의 켜짐만 바꾸고, 승인을 기다리는 내용은 대기로 남긴다. */
+/** 목록에서 고른 문구를 한 번에 승인, 끄기, 켜기, 지우기로 바꾼다. 게임은 마지막으로 승인한 글을 쓰므로 승인한 글을 대기로 돌려도 게임에서 빠지지 않는다. 빼는 것은 끄기와 지우기다. 끄기와 켜기는 마지막으로 승인한 내용의 켜짐만 바꾸고, 승인을 기다리는 내용은 대기로 남긴다. */
 export async function bulkCopy(actor: string, input: Record<string, unknown>) {
   const change = input.change as BulkChange
   if (!changes.has(change)) throw new HttpError(400, 'INVALID_REQUEST')
@@ -208,9 +212,8 @@ export async function bulkCopy(actor: string, input: Record<string, unknown>) {
       if (two) second.push({ id, base: base + 1, ...two })
       continue
     }
-    const status = change === 'approve' ? 'approved' : 'pending'
-    if (status === (stored?.status ?? 'approved')) continue
-    first.push({ id, base, status, content: form.stored(item, fallback) })
+    if (stored?.status !== 'pending') continue
+    first.push({ id, base, status: 'approved', content: form.stored(item, fallback) })
   }
   if (first.length) {
     const client = await db().connect()
@@ -306,8 +309,8 @@ export async function publishedCopy() {
 }
 
 export async function publishCopy(actor: string) {
-  const files = store(), [entries, release] = await Promise.all([approvedEntries(), lastRelease()])
-  const based = release?.revision ?? 0, count = entries.items.length + entries.talks.length
+  const files = store(), [approved, release] = await Promise.all([approvedVersions(), lastRelease()])
+  const entries = approvedEntries(approved), based = release?.revision ?? 0, count = entries.items.length + entries.talks.length
   const { rows: [row] } = await db().query<{ outcome: string; release_revision: number }>(
     'SELECT * FROM record_argos_copy_release($1, $2, $3)', [actor, based, count])
   if (row.outcome === 'forbidden') throw new HttpError(403, 'SUPER_ADMIN_REQUIRED')
