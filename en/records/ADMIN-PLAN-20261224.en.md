@@ -61,6 +61,7 @@ The two features do not import each other. They share only saving and versions, 
 - Enemy models, spawn intervals, spread and main attack intervals. The performance tests are based on the current values.
 - Adding or removing places in a Seoul tour. Each place needs two sources and new walking paths.
 - Replacing the browser's `<select>` lists on existing admin screens. The new screens do not use them.
+- An index on `quest_definitions (place_id, entrance_id)`. The [course check](../../src/entities/quest/server/course/mission-spec.ts) reads the whole table, but that takes under 0.4 ms with 478 rows. In a test database grown to 20,000 rows it took 14–30 ms, and 0.2–1.8 ms with the index. Add it once the table passes 20,000 rows.
 
 ## Results (2026-12-25)
 

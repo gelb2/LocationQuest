@@ -43,7 +43,8 @@ export function layTalk(lines, who) {
 
 // 휴대폰은 말풍선이 설 높이가 낮아 한 장에 덜 담는다.
 const sheet = { lines: 3, letters: 110, phone: 64 };
-export const sheetRoom = (phone = globalThis.document?.body?.dataset.device === 'phone') => (phone ? sheet.phone : sheet.letters) / letterPace();
+const onPhone = () => globalThis.document?.body?.dataset.device === 'phone';
+export const sheetRoom = (phone = onPhone()) => (phone ? sheet.phone : sheet.letters) / letterPace();
 // 끊을 자리: 문장 끝, 쉼표 뒤, 낱말 사이의 차례로 고른다.
 const breaks = [/[.!?。！？]['"”’)\]」』]*(?:\s+|$)|[。！？][」』]*/g, /[,;:、，](?:\s+|$)|、/g, /\s+/g];
 /** 한 장을 넘는 줄을 고른 길이로 나눈다. 글자는 바꾸지 않고, 이은 자리의 띄어쓰기만 장이 넘어가며 사라진다. */
@@ -66,8 +67,10 @@ export function splitLine(text, room) {
 const banner = line => line.startsWith('[') || /^>\s*\[[^\]]*\]$/.test(line);
 /** 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 머리줄이 없는 장의 제목은 그 줄이 남는 기록 갈래 이름이다.
  * 로그 줄은 세 줄까지 한 장에 모으고, 한 장을 넘는 줄은 문장 끝에서 다음 장으로 넘긴다. 줄의 순서는 그대로다. `line.own` 은 줄마다 아르고스의 혼잣말인지를 담는다.
- * `whole` 인 벌은 길이와 상관없이 한 장이다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
-export function layPages(lines, who, { whole, irregular, cursor } = {}, room = sheetRoom()) {
+ * `whole` 인 벌은 휴대폰 밖에서는 길이와 상관없이 한 장이다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
+export function layPages(lines, who, { whole, irregular, cursor } = {}, room = sheetRoom(), phone = onPhone()) {
+  // 휴대폰에서는 긴 말풍선이 전차를 덮는다. 한 장짜리 벌도 다른 기록처럼 나눈다.
+  const single = whole && !phone;
   const pages = [];
   let title = '', open;
   for (const line of lines) {
@@ -80,8 +83,8 @@ export function layPages(lines, who, { whole, irregular, cursor } = {}, room = s
     if (banner(line)) { title = line.replace(/^>\s*/, '').slice(1, -1); open = undefined; continue; }
     const said = line.replace(/^>/, '').trim();
     if (!said) continue;
-    for (const text of whole ? [said] : splitLine(said, room)) {
-      if (open && (whole || (open.count < sheet.lines && open.line.text.length + text.length < room))) { open.line.text += '\n' + text; open.line.own.push(isOwn(line)); open.count++; continue; }
+    for (const text of single ? [said] : splitLine(said, room)) {
+      if (open && (single || (open.count < sheet.lines && open.line.text.length + text.length < room))) { open.line.text += '\n' + text; open.line.own.push(isOwn(line)); open.count++; continue; }
       pages.push(open = { title: title || say('작전 로그'), count: 1, line: { who: '', tone: 'log', text, own: [isOwn(line)] } });
       if (irregular) open.line.irregular = true;
       if (cursor) open.line.cursor = true;
