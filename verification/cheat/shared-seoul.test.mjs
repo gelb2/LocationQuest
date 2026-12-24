@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { verifyTileIndex } from './shared-seoul.mjs';
+import { neighboursShown, verifyTileIndex } from './shared-seoul.mjs';
 
 const directory = fileURLToPath(new URL('../../game-map/public/cities/seoul/tiles/', import.meta.url));
 const published = readFileSync(directory + 'index.json');
@@ -39,4 +39,12 @@ test('이미 정한 압축 파일과 다른 조각 및 좌표를 바꾸지 못�
     ({ center }) => { center[0] += 0.001; },
     (_, index) => { delete index.tiles['-19_6']; },
   ]) assert.throws(() => verifyTileIndex(published, change(edit), directory), /조각 목록 변경/);
+});
+
+test('맞닿은 조각이 꺼졌거나 셰이더를 기다리며 숨어 있으면 번호를 돌려준다', () => {
+  const tile = (state, visible, ...parts) => ({ state, group: { visible, children: parts.map(weaving => ({ userData: { weaving } })) } });
+  const see = tiles => { globalThis.window = { __battle: { field: { tiles: new Map(tiles) } } }; try { return neighboursShown(id); } finally { delete globalThis.window; } };
+  assert.deepEqual(see([[id, tile('built', true)], ['-18_5', tile('built', true, undefined)], ['-20_6', tile('built', true)]]), [2, []]);
+  assert.deepEqual(see([['-18_5', tile('built', false)], ['-20_6', tile('built', true, undefined, true)], ['-19_4', tile('built', true)]]), [3, ['-18_5', '-20_6']]);
+  assert.deepEqual(see([['-18_5', tile('building', false)], ['-16_5', tile('built', false)]]), [0, []], '짓는 중인 조각과 먼 조각은 세지 않는다');
 });
