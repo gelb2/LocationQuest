@@ -118,6 +118,24 @@ There are 30 courses and 232 missions (13 courses and 100 missions across 13 nei
 | When absent | The Namhansanseong Fortress Gate Walk uses a separate route drawn from mountain trail data (`path.json`), so it has no `path`. Courses created in the operator interface also have no `path`. When the field is absent, the renderer uses its existing method. |
 | When to regenerate | Run `python3 db/places/build_walks.py` when places, their order, road surfaces, or crosswalk data change. Changes to the line alone do not create a new version of the course in the production DB (registration checks only places, their order, and the time limit). |
 
+## Seoul sightseeing courses
+
+These are the walking courses shown on the Seoul exploration map. The order of places follows the order each district published in the [national walking route standard dataset](https://www.data.go.kr/data/15017321/standard.do). They do not use the registration steps above, the production DB, missions, or photo submission.
+
+| Item | Rule |
+| --- | --- |
+| Source list | Edit [courses.json](../game-map/geodata/cities/seoul/courses.json) by hand. Each course has the district's record (`record`), the places left out (`left`), and its places (`stops`). |
+| Evidence for a place | Each place has two records. The first has coordinates. The second comes from a different dataset. If the second has coordinates, they must lie within 200m of the first. For places whose Korean name ends in 길 (street), 마을 (village), or 광장 (square), the record of the district that published the course may be the second record. |
+| Conditions for a course | At least four places have both records, and a walk connects every leg. A place with only one record goes in `left` and is skipped in the order. |
+| Places not included | Memorials in Itaewon. Cheong Wa Dae is the office of the sitting president, so it is not listed as a place to visit. For religious buildings, a course points only to the outside of a designated heritage building or a building named in the district's record. |
+| Where to stand | The street or sidewalk nearest to the place. It is never inside a building, on water, or on a disconnected path. If a wall puts the point on the wrong street, write the way in as `enter` in the source list. |
+| Walk | The [course path builder](../game-map/tools/courses/build.mjs) searches 2m cells of the Seoul map tiles. It prefers sidewalks and footpaths, then lanes, then ground off the path, then roadways. It never crosses buildings or water. A leg may have up to 20m off the path and up to 20m on a roadway. If the walk crosses land closed to the public, write the points to go around it as `via`. |
+| Built list | `node game-map/tools/courses/build.mjs` writes the [list used by the screen](../game-map/src/explore/courses/courses.json). Each place has a name, a position (`at`), the walk from the previous place (`path`), and its length (`metres`). Coordinates are WGS84 with six decimal places. Build it again after changing the source list or the map tiles. |
+| Distance and time | The distance is the sum of the legs. As in the [course policy](#course-policy), the time assumes 63m a minute plus two minutes per place, rounded to the nearest five minutes. |
+| Module | [explore/courses](../game-map/src/explore/courses/) holds the list, state, and screen. Neither this folder nor the path builder imports battle or game mode code, and that code does not import this folder. It moves the map only through functions passed in by its caller. |
+
+[Test](../game-map/src/explore-courses.test.js) · [Path builder test](../game-map/src/explore-courses-paths.test.js) · [Screen](design/UI-CANON.en.md#seoul-sightseeing-course-screen)
+
 ## Reopening a course after editing a place
 
 Editing a place or marking it permanently closed removes its mission from the course offer, making the course impossible to complete. The place page and course management page display the affected course. When the publisher clicks `코스 다시 열기` (Reopen course), the system publishes a new version in the same order and stops issuing the previous version to new participants. Temporarily paused places keep their positions, and permanently closed places are removed. Places a participant has already found still count in the new version, and the previous version's URL redirects to the new version. The new version's ID is generated the same way as in the region registration command, so rerunning the command does not create duplicate courses. [Reopening](../src/features/manage-quests/server/editions.ts) · [Test](../verification/check_course_edition.py)

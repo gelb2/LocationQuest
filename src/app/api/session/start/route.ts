@@ -1,12 +1,14 @@
-import { errorResponse, HttpError } from '@/shared/http/response'
+import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 import { returnPath } from '@/shared/server/web-session/return-path'
 import { signInUrl } from '@/shared/server/web-session/sign-in'
+import { fullGame } from '@/shared/service'
 
 export const runtime = 'nodejs'
 
 export async function POST(request: Request) {
+  if (!fullGame()) return json({ code: 'NOT_FOUND' }, 404)
   try {
     const config = webSignInConfig()
     if (!config) throw new HttpError(404, 'NOT_FOUND')
