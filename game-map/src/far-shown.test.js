@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as stream from './world-real/tile-stream.js';
-import { PerspectiveCamera } from 'three';
-import { boxPick, cityReach, makeFarGround, readBoxes } from './world-real/far-ground.js';
+import { Color, PerspectiveCamera } from 'three';
+import { boxPick, cityReach, makeFarGround, readBoxes, wetBlue } from './world-real/far-ground.js';
 
 test('탐색에서 둘레의 조각이 다 서면 먼 땅과 상자를 끈다', () => {
   // three.js 는 visible 이 false 일 때만 건너뛴다. undefined 면 묵은 가림 값으로 계속 그린다.
@@ -183,4 +183,25 @@ test('440m보다 먼 지은 조각의 상자는 목록에 남아 있어 조각�
   const { look } = phoneFar(t);
   assert.equal(look(middle | east, { outer: 1000 }).boxes, 1, '480m 떨어진 동쪽 조각의 상자는 남는다');
   assert.equal(look(middle, { outer: 1000 }).boxes, 1);
+});
+
+test('먼 땅 그림에서 물만 물로 가려내고, 그 자리는 가까운 물과 같은 식으로 시각마다 색을 바꾼다', t => {
+  const tool = readFileSync(new URL('../tools/geography/build_far_ground.py', import.meta.url), 'utf8');
+  const classes = tool.match(/^CLASSES = .*$/m)[0].match(/#[0-9a-f]{6}/g), painted = tool.match(/^WATER, PARK.* = .*$/m)[0].match(/#[0-9a-f]{6}/g);
+  const water = painted[0], blue = hex => { const c = new Color(hex); return c.b - Math.max(c.r, c.g); };
+  assert.ok(blue(water) > wetBlue[1]);
+  for (const hex of [...classes, ...painted]) if (hex !== water) assert.ok(blue(hex) < wetBlue[0], hex);
+
+  const meta = { west: 0, north: 0, span: 960, picture: { size: 2 }, heights: { size: 2, pitch: 480 }, boxes: {} };
+  const far = makeFarGround(meta, new Float32Array(4), {}, readBoxes(new Uint8Array(9), 1), [0, 0]);
+  t.after(() => far.dispose());
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {\n#include <map_fragment>\n#include <opaque_fragment>\n}' };
+  far.mesh.getObjectByName('Far ground').material.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /#include <opaque_fragment>[\s\S]*aerialSurface\(farWorld/);
+  const sky = top => ({ gradient: [top, '#888888', '#cccccc'] });
+  const profile = (water, top, waterDusk) => ({ glow: 0, water, waterDusk, fog: '#cccccc', sun: { color: '#ffffff', position: [0, 1, 0] }, sky: sky(top) });
+  far.light(profile('#1f5560', '#4488cc', 0));
+  const noon = [shader.uniforms.farWater.value.getHex(), shader.uniforms.farSkyTop.value.getHex()];
+  far.light(profile('#0a1420', '#080c18', 0));
+  assert.notDeepEqual([shader.uniforms.farWater.value.getHex(), shader.uniforms.farSkyTop.value.getHex()], noon);
 });
