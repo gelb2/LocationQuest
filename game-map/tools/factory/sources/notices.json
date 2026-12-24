@@ -12,7 +12,6 @@
     {"groups": ["redevelopment"], "name": "정비사업과 도시계획사업 현황", "from": "서울특별시 · 서울 열린데이터광장", "license": "이용허락범위 제한 없음", "url": "https://data.seoul.go.kr/dataList/OA-22712/S/1/datasetView.do"},
     {"groups": ["cadastral-mapo"], "name": "원클릭도시정보 지적도와 규제정보", "from": "서울특별시 마포구 · 공공데이터포털", "license": "이용허락범위 제한 없음", "url": "https://www.data.go.kr/data/15162460/fileData.do"},
     {"groups": ["aerial-vworld"], "name": "항공영상(지붕 색)", "from": "국토교통부 · 브이월드", "license": "브이월드 이용약관", "url": "https://www.vworld.kr/v4po_prcint_a001.do"},
-    {"groups": ["gba"], "name": "GlobalBuildingAtlas LoD1", "from": "Technical University of Munich · Source Cooperative", "license": "CC BY-NC 4.0", "url": "https://github.com/zhu-xlab/GlobalBuildingAtlas"},
     {"groups": ["ngii-building", "ngii-wall", "ngii-road", "ngii-rail", "ngii-water", "ngii-facility", "ngii-land", "ngii-name"], "name": "연속수치지형도 1:5,000", "from": "국토지리정보원 · 국토정보플랫폼", "license": "공공누리 제1유형(출처 표시)", "url": "https://map.ngii.go.kr/"},
     {"groups": ["contour"], "name": "경사도와 등고선", "from": "서울특별시 · 서울 열린데이터광장", "license": "이용허락범위 제한 없음", "url": "https://data.seoul.go.kr/dataList/OA-22241/F/1/datasetView.do"},
     {"groups": ["road-face"], "name": "도시계획시설(도로), 자동차 전용도로, 도로노선과 고속도로 선형", "from": "서울특별시 · 서울 열린데이터광장, 한국도로공사 · 공공데이터포털", "license": "이용허락범위 제한 없음", "url": "https://data.seoul.go.kr/dataList/OA-21134/S/1/datasetView.do"},
@@ -36,7 +35,9 @@
     {"groups": ["stops"], "name": "버스정류소 위치정보", "from": "서울특별시 · 서울 열린데이터광장", "license": "이용허락범위 제한 없음", "url": "https://data.seoul.go.kr/dataList/OA-15067/S/1/datasetView.do"},
     {"groups": ["landmark-lists"], "name": "문화재지정구역, 공공·문화체육시설과 역사 정보", "from": "서울특별시 · 서울 열린데이터광장", "license": "이용허락범위 제한 없음", "url": "https://data.seoul.go.kr/dataList/OA-21137/S/1/datasetView.do"},
     {"groups": ["landmark-lists"], "name": "문화공간 정보와 야경명소 정보", "from": "서울특별시 · 서울 열린데이터광장", "license": "공공누리 제1유형(출처 표시)", "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do"},
-    {"groups": ["landmark-lists"], "name": "전국 도서관·박물관미술관·관광지 표준데이터", "from": "공공데이터포털", "license": "이용허락범위 제한 없음", "url": "https://www.data.go.kr/data/15017323/standard.do"}
+    {"groups": ["landmark-lists"], "name": "전국 도서관·박물관미술관·관광지 표준데이터", "from": "공공데이터포털", "license": "이용허락범위 제한 없음", "url": "https://www.data.go.kr/data/15017323/standard.do"},
+    {"groups": [], "name": "전국길관광정보표준데이터", "from": "서울 중구·종로구·용산구·서대문구 · 공공데이터포털", "license": "이용허락범위 제한 없음", "url": "https://www.data.go.kr/data/15017321/standard.do", "edition": "2026-12-24 받음"},
+    {"groups": [], "name": "문화재 관리 현황과 서울미래유산 정보", "from": "서울특별시 · 서울 열린데이터광장", "license": "이용허락범위 제한 없음", "url": "https://data.seoul.go.kr/dataList/OA-22843/S/1/datasetView.do", "edition": "2026-12-24 받음"}
   ],
   "common": {"shops": "상가(상권)정보", "stops": "전국 버스정류장 위치정보", "osm": "길, 물길, 건물 이름", "dem": "지형 높이", "admin-dong": "행정동 경계"},
   "internal": {

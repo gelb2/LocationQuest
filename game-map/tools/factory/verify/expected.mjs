@@ -1,12 +1,19 @@
 // 대조표(facts)의 채택값에서 기준값을 만든다. 검증은 이 값을 바꾸지 못한다(설계 20절 1번).
 // 브이월드에 값이 있으면 같은 필지에서도 도형마다 실제 값과 출처를 함께 대조한다.
 
+import { readFileSync } from 'node:fs';
 import { MAX_FLOORS, MAX_HEIGHT_M, MIN_HEIGHT_M } from '../../../../src/shared/buildings/contract.mjs';
 
 const ROOF = { flat: 'flat', gabled: 'gable', hipped: 'hip', dome: 'dome', gable: 'gable', hip: 'hip', shed: 'shed', mansard: 'mansard', pyramid: 'pyramid', hanok: 'hanok' };
 
+const LIMITS = JSON.parse(readFileSync(new URL('../facts/thresholds.json', import.meta.url)));
+/** 5층 이상인데 층당 2m가 안 되는 짝: 한 건물의 값일 수 없다(facts/rules.py squashed). */
+const squashed = (height, floors) => height > 0 && floors >= LIMITS.squashed_floors && height / floors < LIMITS.squashed_storey_m;
+
 export function vworldGate(entry) {
-  const problems = [];
+  const problems = [], raw = field => entry[field]?.seen?.find?.(r => r[0] === 'v')?.[1];
+  // 이유 글자가 아니라 브이월드 원본 값으로 판정한다. 채택한 짝도 다시 걸리면 예외로 치지 않는다.
+  const impossible = squashed(raw('height'), raw('floors')) && !squashed(entry.height.use, entry.floors.use);
   let sourceRow;
   for (const field of ['floors', 'height', 'outline']) {
     const e = entry[field];
@@ -34,6 +41,7 @@ export function vworldGate(entry) {
       if (e.use !== 'v' && !/^(?:under_4m2|intersect)/u.test(v[3] ?? '')) problems.push({ field, from: e.use, seen: v, reason: v[3] ?? null });
       continue;
     }
+    if (impossible && e.from !== 'v') continue;
     if (e.from === 'v' && e.use === v[1]) {
       if (field === 'height' && (e.use < MIN_HEIGHT_M || e.use > MAX_HEIGHT_M) || field === 'floors' && e.use > MAX_FLOORS)
         problems.push({ field, from: e.from, seen: v, reason: 'vworld_outside_settings_range' });

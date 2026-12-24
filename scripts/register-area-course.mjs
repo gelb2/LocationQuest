@@ -65,13 +65,20 @@ async function readAreas() {
 const quote = value => value === null ? 'NULL' : typeof value === 'boolean' ? String(value) : "'" + String(value).replaceAll("'", "''") + "'";
 const json = value => quote(JSON.stringify(value)) + '::jsonb';
 
-/** Places keep the identity of their public record. `managed` means an operator has not edited the current version. */
+const textArray = values => quote('{' + values.map(value => JSON.stringify(String(value))).join() + '}') + '::text[]';
+/** The providers and the records of every place once. As two constant arrays the planner knows how many there are. */
+function wantedOf(areas) {
+  const places = [...new Map(areas.flatMap(area => area.places.map(place => [keyOf(area, place), [sourceOf(area, place).provider, recordOf(place)]]))).values()];
+  return [places.map(([provider]) => provider), places.map(([, record]) => record)];
+}
+
+/** Places keep the identity of their public record. `managed` means an operator has not edited the current version. An entrance belongs to one
+ * place, so its earlier versions are found through that place's versions, which have an index. */
 const stateQuery = areas => `WITH saved AS (
   SELECT DISTINCT ON (wanted.provider, wanted.record) wanted.*, place.place_id AS id, place.status, version.place_version_id AS version,
     entry.entrance_id AS entrance, entry.verified_at AT TIME ZONE 'UTC' AS verified, coalesce(report.request_key LIKE 'area.%', false) AS managed,
     jsonb_build_array(version.name, version.kind, version.area_code, version.address, entry.label, entry.latitude, entry.longitude) AS fields
-  FROM jsonb_to_recordset(${json([...new Map(areas.flatMap(area => area.places.map(place =>
-    [keyOf(area, place), { provider: sourceOf(area, place).provider, record: recordOf(place) }]))).values()])}) AS wanted (provider text, record text)
+  FROM unnest(${wantedOf(areas).map(textArray)}) AS wanted (provider, record)
   JOIN place_sources source ON (source.provider, source.external_id) = (wanted.provider, wanted.record)
   JOIN place_version_sources USING (source_id) JOIN place_versions origin USING (place_version_id)
   JOIN places place ON place.place_id = origin.place_id
@@ -79,7 +86,8 @@ const stateQuery = areas => `WITH saved AS (
   JOIN place_entrance_versions entry ON entry.place_version_id = version.place_version_id
   LEFT JOIN place_submissions report ON report.published_version_id = version.place_version_id AND report.proposal->>'operation' <> 'close'
   ORDER BY wanted.provider, wanted.record, place.status IN ('active', 'paused') DESC, place.place_id,
-    (SELECT min(verified_at) FROM place_entrance_versions earlier WHERE earlier.entrance_id = entry.entrance_id), entry.entrance_id
+    (SELECT min(earlier.verified_at) FROM place_versions older JOIN place_entrance_versions earlier USING (place_version_id)
+      WHERE older.place_id = entry.place_id AND earlier.entrance_id = entry.entrance_id), entry.entrance_id
 ), course AS (
   SELECT run_id AS id, program_id AS program, course_version AS version, paused_at IS NOT NULL AS paused, ARRAY(
     SELECT place_version_id || ' ' || entrance_id || ' ' || duration_seconds FROM course_slots slot JOIN quest_definitions USING (definition_id)
