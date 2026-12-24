@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { seenSun } from '../lighting.js';
 
 const width = 256, height = 128;
 
@@ -35,7 +36,7 @@ export function environmentLight(renderer) {
       const [zenith, horizon, low, ground] = profile.sky.gradient;
       for (const [name, color] of Object.entries({ zenith, horizon, low, ground, glow: profile.sun.color })) uniforms[name].value.set(color);
       uniforms.glow.value.multiplyScalar(.71);
-      uniforms.sun.value.set(...profile.sun.position).normalize();
+      uniforms.sun.value.set(...seenSun(profile)).normalize();
       const before = renderer.getRenderTarget();
       renderer.setRenderTarget(picture);
       quad.render(renderer);

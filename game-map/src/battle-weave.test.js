@@ -1,6 +1,7 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { BoxGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial } from 'three';
 import { weaveQueue } from './battle/weave-queue.js';
 
@@ -11,6 +12,7 @@ function setup() {
     batch.traverse(object => { woven.push(object.name); clock += 1; });
     return new Promise(resolve => done.push(resolve));
   }, () => clock);
+  queue.open();
   const part = names => { const group = new Group(); for (const name of names) { const mesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial()); mesh.name = name; group.add(mesh); } return group; };
   return { queue, woven, done, part, settle: async () => { done.splice(0).forEach(resolve => resolve()); await null; await null; } };
 }
@@ -57,4 +59,29 @@ test('떠난 조각은 건너뛰고, 버퍼를 보내는 중이면 숨긴 채 �
   queue.hold({ state: 'built' }, left);
   queue.close();
   assert.equal(left.visible, true);
+});
+
+test('탐색 중에 들어온 조각은 숨기지 않는다. 전투에 들어가기 전에도, 나온 뒤에도 같다', () => {
+  const { queue, part } = setup(), before = part(['a']), during = part(['b']), after = part(['c']);
+  queue.close();
+  queue.hold({ state: 'built' }, before);
+  assert.equal(before.visible, true, '전투 전에 숨겼다');
+  assert.equal(before.userData.weaving, undefined);
+  queue.open();
+  queue.hold({ state: 'built' }, during);
+  assert.equal(during.visible, false);
+  queue.close();
+  assert.equal(during.visible, true, '전투가 물러났는데 숨어 있다');
+  assert.equal(during.userData.weaving, undefined);
+  queue.hold({ state: 'built' }, after);
+  assert.equal(after.visible, true, '전투가 물러난 뒤에 숨겼다');
+  queue.open();
+  queue.hold({ state: 'built' }, part(['d']));
+  assert.equal(queue.length, 1, '다시 투입한 전투가 새 조각을 줄에 세우지 않는다');
+});
+
+test('전투는 화면에 들어올 때 셰이더 줄을 열고 물러날 때 닫는다', async () => {
+  const source = await readFile(new URL('./battle/index.js', import.meta.url), 'utf8');
+  assert.match(source, /\n    enter\(\) \{\n\s*field\.weaveOpen\(\);/);
+  assert.match(source, /\n    dispose\(\) \{\n\s*field\.weaveClose\(\);/);
 });

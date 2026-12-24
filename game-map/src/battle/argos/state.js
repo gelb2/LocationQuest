@@ -111,8 +111,6 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   };
   const logs = [], memories = [], fieldLines = new Map(), fieldTimes = new Map(), hostileLogs = [];
   const global = [], combatQueue = [], waterSeen = new Set(), here = new Set();
-  // 말풍선과 함께 나갈 방송의 상황. 말풍선이 열리기를 기다리는 동안 같은 상황을 다시 올리지 않는다.
-  const tied = [];
   let now = 0, newsStart = 0, nextNews = 0, lastGlobal = -Infinity, lastCombat = -Infinity, lastOrdinary = -Infinity, engaged = false;
   let activeLog, activeRadio, interrupt, pendingReboot = false, lastSillim = -1, distance = 0, lastMemory;
   let boot, bootAt = Infinity, silenced = false;
@@ -188,7 +186,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   }
   /** 상황의 묶음에서 하나를 고른다. 이미 올랐거나 이번에 나왔으면 고르지 않는다. */
   function chooseRadio(situation) {
-    if (!ticker.queued.has(situation) || state.heard.has(situation) || activeRadio?.slot === situation || tied.includes(situation)) return;
+    if (!ticker.queued.has(situation) || state.heard.has(situation) || activeRadio?.slot === situation) return;
     for (let i = 0; i < global.length; i++) if (global[i].slot === situation) return;
     return ticker.choose(situation, random, state.said[situation]);
   }
@@ -197,17 +195,12 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     const item = chooseRadio(situation);
     if (item) global.push(item);
   }
-  /** 장소·도하 기록의 방송은 그 말풍선이 열릴 때 함께 나간다. */
-  function tieRadio(situation) {
-    const item = chooseRadio(situation);
-    if (item) tied.push(situation);
-    return item;
-  }
-  /** 말풍선 차례가 부른다. 앞 방송이 떠 있으면 말풍선도 기다린다. 방송 사이의 기본 간격은 두지 않고, 운영 화면에서 적은 간격은 지킨다. */
+  /** 장소 기록의 방송은 그 말풍선이 열릴 때마다 함께 나간다. 들은 적이 있어도 짝을 거르지 않는다. */
+  const tieRadio = situation => ticker.choose(situation, random, state.said[situation]);
+  /** 말풍선 차례가 부른다. 앞 방송이 떠 있으면 말풍선도 기다리고, 그 방송이 닫히면 급한 전투 무전보다 먼저 나간다.
+   * 방송 사이의 기본 간격은 두지 않고, 운영 화면에서 적은 간격은 지킨다. */
   const cue = item => () => {
-    if (activeRadio || urgentAt() >= 0 || (item.gap !== undefined && now - lastGlobal < item.gap)) return false;
-    const at = tied.indexOf(item.slot);
-    if (at >= 0) tied.splice(at, 1);
+    if (activeRadio || (item.gap !== undefined && now - lastGlobal < item.gap)) return false;
     air(item);
     return true;
   };
@@ -270,10 +263,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     waitingRoutes = [];
     const lines = count ? reentryLines(count) : argosCopy().places[euljiro];
     // 글자가 깨지는 세 번째 진입부터는 한 장에 담고, 지난 대화를 다시 받는다는 표시를 붙이지 않는다.
-    // 뒤 회차에는 묶음에 다른 문구가 있을 때 다시 방송한다.
-    const radio = !count || ticker.bundled(node.radio) > 1 ? tieRadio(node.radio) : undefined;
     logs.push({
-      radio, lines, duration: node.scanDurationMs, place: true, aloft: true, recall: count < 2, whole: count >= 2, irregular: count === 2, cursor: count >= 3,
+      radio: tieRadio(node.radio), lines, duration: node.scanDurationMs, place: true, aloft: true, recall: count < 2, whole: count >= 2, irregular: count === 2, cursor: count >= 3,
       done() {
         entry.finished = true;
         const unlocked = [];
@@ -636,7 +627,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     deploy(lines, fresh, metres, resortie) {
       here.clear();
       activeLog = euljiroLog = undefined; waitingRoutes = [];
-      logs.length = memories.length = tied.length = 0;
+      logs.length = memories.length = 0;
       talk.clear();
       pendingReboot = reconQueued = insideRecon = false; lastSillim = -1;
       waterSeen.clear();
@@ -675,9 +666,9 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     /** reading 이면 화면을 덮은 글을 읽는 중이라 말풍선은 그 줄에서 기다린다. */
     step(time, reading = false) {
       now = time; stepRadio(); stepLog();
-      talk.step(reading || talkedAt === undefined ? 0 : time - talkedAt);
+      talk.step(reading || talkedAt === undefined ? 0 : time - talkedAt, reading);
       talkedAt = time;
     },
-    hush() { talk.clear(); tied.length = 0; },
+    hush() { talk.clear(); },
   };
 }

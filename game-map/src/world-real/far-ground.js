@@ -168,6 +168,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     farPitch: { value: pitch }, farSize: { value: size }, farAim: { value: new THREE.Vector2() }, farInner: { value: 800 }, farOuter: { value: 1e9 }, farDetail: { value: detail },
     farCells: { value: 0 }, farCellCorner: { value: new THREE.Vector2() }, farCellSize: { value: 960 },
     farFlight: { value: false },
+    farLift: { value: 0 },
     farWindows: { value: windows }, farGlow: { value: 0 },
     ...han?.uniforms,
   };
@@ -216,6 +217,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniform vec2 farAim;
       uniform float farInner, farOuter;
       uniform bool farFlight;
+      uniform float farLift;
       uniform sampler2D farDetail;
       varying vec2 farWorld;
       varying float farRegion;
@@ -232,8 +234,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       float gray = dot(diffuseColor.rgb, vec3(.28, .64, .08));
       diffuseColor.rgb = mix(diffuseColor.rgb, gray * vec3(.97, 1., .87), green * .33) * mix(.90, .76, green);` : ''}
       diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);
-      if (farFlight) diffuseColor.rgb += vec3(.040, .047, .034);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (farFlight) totalEmissiveRadiance += diffuseColor.rgb * .33;');
+      if (farFlight) diffuseColor.rgb += farLift * vec3(.040, .047, .034);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (farFlight) totalEmissiveRadiance += diffuseColor.rgb * .33 * farLift;');
   };
   const extent = (size - 1) * pitch, aerialSegments = Math.ceil(size / 2), aerialPitch = extent / aerialSegments;
   const aerialGround = flight ? new THREE.Mesh(
@@ -490,7 +492,10 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniforms.farCellCorner.value.set(...corner);
       uniforms.farCellSize.value = size;
     },
-    light(profile) { uniforms.farGlow.value = profile.glow * 3.6; },
+    light(profile) {
+      uniforms.farGlow.value = profile.glow * 3.6;
+      uniforms.farLift.value = profile.sky.lift ?? 0;
+    },
     dispose() {
       for (const item of [geometry, edge.mesh.geometry, material, box, boxMaterial, ridgeGeometry, ridgeMaterial, field, map]) item.dispose();
       aerialGround?.geometry.dispose();

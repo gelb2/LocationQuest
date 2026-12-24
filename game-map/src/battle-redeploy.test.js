@@ -149,7 +149,7 @@ test('주포가 닿지 않는 적만 우리 전차보다 빠른 속도로 쫓아
   const policy = late.steeringPolicy;
   late.steeringPolicy = { maxFwd: 8.4 };
   t.after(() => { late.steeringPolicy = policy; });
-  Object.assign(field, { tick: 0, height: () => 0, near: () => [] });
+  Object.assign(field, { tick: 0, height: () => 0, near: () => [], sees: () => true });
   const shift = (x, z) => {
     const e = { id: 1, kind: 'air', alive: true, aimY: 1, anchorX: x, anchorZ: z, orbitAng: 0, orbitSpd: .2, orbitDist: 0, orbitAlt: 17,
       root: { position: new THREE.Vector3(x, 17, z), rotation: new THREE.Euler() } };
@@ -168,6 +168,33 @@ test('주포가 닿지 않는 적만 우리 전차보다 빠른 속도로 쫓아
   assert.deepEqual([chase('heavy', 1.3), chase('heavy', 1.6), chase('light', 5.6)], [12.6, 12.6, 16.8]);
   field.driven = () => true;
   assert.deepEqual(shift(0, -100), [4, .2], '직접 몰 때는 둘레 전체를 쏜다');
+});
+
+test('헬기는 주포가 닿지 않을 만큼 높은 건물을 넘지 않고 도는 원을 좁혀 비켜 가며, 낮은 건물은 지금처럼 8m 위로 넘는다', t => {
+  scenario(t, 0, 0);
+  const policy = late.steeringPolicy;
+  late.steeringPolicy = { maxFwd: 8.4 };
+  t.after(() => { late.steeringPolicy = policy; });
+  // 전차에서 62m 떨어진 원의 동쪽에 너비 40m 건물이 서 있다.
+  const run = h => {
+    const tower = { state: 'intact', baseY: 0, h };
+    Object.assign(field, { tick: 0, clock: 0, sees: () => true, height: () => 0,
+      near: (x, z, pad) => Math.abs(x - 62) < 20 + pad && Math.abs(z) < 20 + pad ? [tower] : [] });
+    const e = { id: 3, kind: 'air', alive: true, aimY: 1, alt: 17, anchorX: 0, anchorZ: 0, orbitAng: 0, orbitSpd: 10.5 / 62, orbitDist: 62, orbitGoal: 62, orbitAlt: 17,
+      root: { position: new THREE.Vector3(0, 17, 62), rotation: new THREE.Euler() } };
+    let highest = 0, least = Infinity;
+    for (let i = 0; i < 20 * 120; i++) {
+      field.tick++; field.clock += .05;
+      field.moveEnemy(e, .05, 0);
+      highest = Math.max(highest, e.orbitAlt); least = Math.min(least, e.orbitDist);
+    }
+    return { highest, least };
+  };
+  const low = run(60), high = run(330);
+  assert.equal(low.least, 62);
+  assert.ok(low.highest > 67 && low.highest <= 68, '낮은 건물 위 ' + low.highest);
+  assert.ok(high.least < 47 && high.least >= 15, '좁힌 원 ' + high.least);
+  assert.ok(high.highest < Math.sqrt(148 ** 2 - 62 ** 2), '높이 ' + high.highest);
 });
 
 /** 3km 떨어진 곳에 다시 세우고 도로 작업 스레드의 답을 `delay` 초 늦춘다. */
@@ -241,4 +268,57 @@ test('옮기기 전에 보낸 요청의 답으로는 새 자리의 웨이브를 
   field.refreshRoads(); answer();
   assert.equal(asked.length, 2);
   assert.equal(field.roadsReady(), true);
+});
+
+/** 전차가 `line` 을 따라 달린 뒤 적 하나가 `seconds` 초 동안 쫓아온다. 도로망은 `nodes`·`links` 하나다. */
+function pursuit(t, { nodes, links, line, from, yaw = 0, seconds }) {
+  scenario(t, 0, 0);
+  enemies.length = 0;
+  const policy = late.steeringPolicy, net = packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
+  late.steeringPolicy = { maxFwd: 8.4 };
+  t.after(() => { late.steeringPolicy = policy; tankRoot.position.x = tankRoot.position.z = 0; });
+  Object.assign(field, { tick: 0, near: () => [], cellOf: () => [], sees: () => false, note() {}, onFall() {} });
+  const worker = { postMessage({ id }) { if (id) this.onmessage({ data: { id, out: { heavy: net, light: net } } }); } };
+  wireRoads({ frame: { half: 480 } }, worker);
+  field.closeRoads();
+  for (let i = 1; i < line.length; i++) for (let k = 0; k <= 40; k++) {
+    tankRoot.position.x = line[i - 1][0] + (line[i][0] - line[i - 1][0]) * k / 40; tankRoot.position.z = line[i - 1][1] + (line[i][1] - line[i - 1][1]) * k / 40;
+    field.refreshRoads();
+  }
+  const e = { id: 1, kind: 'heavy', speed: 1.6, alive: true, hullRock: 0, root: { position: new THREE.Vector3(from[0], 0, from[1]), rotation: new THREE.Euler(0, yaw, 0) } };
+  enemies.push(e);
+  let turned = 0;
+  for (let i = 0; i < seconds * 30; i++) { field.clock += 1 / 30; field.tick++; const before = e.root.rotation.y; field.moveEnemy(e, 1 / 30, 0); turned += Math.abs(e.root.rotation.y - before); }
+  return { away: Math.hypot(e.root.position.x - tankRoot.position.x, e.root.position.z - tankRoot.position.z), turned };
+}
+
+test('길을 모으는 도중 조각이 내려가도 멈추지 않고 남은 조각으로 답을 받은 뒤 다시 모은다', t => {
+  scenario(t, 0, 0);
+  enemies.length = 0;
+  const sent = [], worker = { postMessage: message => sent.push(message) }, tile = field.tiles.get(0), asks = () => sent.filter(message => message.id);
+  const next = { ...tile, id: 1, offset: [960, 0] };
+  field.tiles.set(1, next);
+  t.after(() => field.tiles.delete(1));
+  wireRoads({ frame: { half: 480 } }, worker);
+  field.refreshRoads(1);
+  next.houses = undefined;
+  for (let i = 0; i < 20 && field.gatheringRoads(); i++) field.refreshRoads(1);
+  assert.equal(asks().length, 1);
+  worker.onmessage({ data: { id: asks()[0].id, out: {} } });
+  field.refreshRoads();
+  assert.equal(asks().length, 2);
+});
+
+test('도로가 끊긴 곳을 전차가 지나가도 중전차가 지나온 길로 쫓아온다', t => {
+  const { away } = pursuit(t, { nodes: [[0, 0], [300, 0], [300, 90], [600, 90]], links: [0, 1, 300, 2, 3, 300], line: [[0, 0], [300, 0], [300, 90], [600, 90]], from: [100, 0], yaw: Math.PI / 2, seconds: 50 });
+  assert.ok(away < 150, `${Math.round(away)}m 남음`);
+});
+
+test('촘촘히 꺾인 갈림길에서 길의 점 둘레를 맴돌지 않고 쫓아온다', t => {
+  // 도로와 갈림길이 만나는 자리의 길목은 몇 미터 간격으로 앞뒤로 꺾인다.
+  const nodes = [[0, 0]], links = [];
+  for (const [x, z] of [[14, 0], [28, 0], [31, 6], [27, 8], [30, 13], [26, 15], [31, 20], [28, 24], [33, 28], [46, 30], [400, 30]]) { const [a, b] = nodes.at(-1); links.push(nodes.length - 1, nodes.length, Math.hypot(x - a, z - b)); nodes.push([x, z]); }
+  const { away, turned } = pursuit(t, { nodes, links, line: [[380, 30], [400, 30]], from: [4, 0], yaw: -Math.PI / 2, seconds: 34 });
+  assert.ok(away < 150, `${Math.round(away)}m 남음`);
+  assert.ok(turned < Math.PI * 4, `${(turned / Math.PI / 2).toFixed(1)}바퀴`);
 });

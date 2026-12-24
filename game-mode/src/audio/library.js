@@ -83,7 +83,7 @@ export class SoundLibrary {
     if (!this._preparing) this._deferred = setTimeout(() => this._decodeJobs(rest, 2), 2500);
   }
 
-  /** 비행 전에는 첫 소리와 이미 요청한 변주가 모두 풀린 뒤에만 준비를 마친다. */
+  /** 비행 전에는 첫 소리와 이미 요청한 변주를 모두 푼 뒤에 준비를 마친다. 끝내 못 받은 소리는 빼고 센다. */
   async prepareEffects(onProgress) {
     this._preparing = true;
     clearTimeout(this._deferred);
@@ -99,11 +99,12 @@ export class SoundLibrary {
     try {
       await this._first;
       await this.ensureAll();
-      for (const [name, def] of effects) {
-        if (this.buffers.get(name)?.length !== def.urls.length) {
-          throw new Error('효과음을 준비하지 못했습니다. ' + name);
-        }
-      }
+      // 소리 몇 개 때문에 지도와 전투를 막지 않는다. 못 받은 파일은 기억하지 않아 다음 준비에서 다시 받는다.
+      const missing = effects.filter(([name, def]) => this.buffers.get(name)?.length !== def.urls.length).map(([name]) => name);
+      if (!missing.length) return;
+      if (!done) throw new Error('효과음을 준비하지 못했습니다. ' + missing.join(', '));
+      console.error('받지 못한 효과음을 빼고 엽니다. ' + missing.join(', '));
+      onProgress?.({ done, total: done });
     } finally { this._decoded = undefined; }
   }
 
@@ -177,15 +178,15 @@ export class SoundLibrary {
     return result;
   }
 
-  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이다. */
-  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name } = {}) {
+  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이고, 그때의 순위가 `priority` 다. */
+  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name, priority: rank = 2 } = {}) {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx;
     if (!def || !ctx || !bus || !this.has(name) || ctx.state !== 'running') return false;
     const { vol, pan } = this._spatial(def, at);
     const level = def.gain * gain * vol;
     if (level < 0.004) return true;                     // 너무 멀어 안 들리면 재생하지 않는다(합성음도 내지 않는다)
-    const own = as === name, priority = own ? def.priority : 2;
+    const own = as === name, priority = own ? def.priority : rank;
     const list = this.voices.get(as) ?? (own ? def.voices : undefined) ?? [];
     const polyphony = this.owner.polyphony;
     let victim;

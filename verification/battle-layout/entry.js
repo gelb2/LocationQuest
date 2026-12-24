@@ -8,7 +8,8 @@ import '@repo/game-map/src/explore.css';
 import index from '@repo/game-map/index.html?raw';
 import touch from '@repo/game-mode/src/input/touch.js?raw';
 import mainSource from '@repo/game-map/src/main.js?raw';
-import { openLandscape } from '@repo/game-mode/src/landscape.js';
+import { boxOf, openLandscape, screenHeight, screenWidth } from '@repo/game-mode/src/landscape.js';
+import { arrowInset, arrowKeepOut, arrowSize, arrowZone, edgeMarkers } from '@repo/game-map/src/battle/contacts.js';
 import { openHud } from '@repo/game-map/src/battle/hud.js';
 import { mountMusicPlayer } from '@repo/game-mode/src/ui/music-player.js';
 import { account, takeReturn, tokenKey } from '@repo/game-mode/src/ui/youtube-account.mjs';
@@ -159,6 +160,28 @@ window.mount = async ({ safe, lang, mouse }) => {
   await frame();
 };
 
+/** 화면 밖의 적이 네 변에 고루 있을 때 화살촉이 놓이는 자리와, 그 자리에 걸친 단추를 찾는다. */
+function coveredArrows(shown) {
+  const nodes = [...document.querySelectorAll(arrowKeepOut)].map(node => [node.id, boxOf(node)]).filter(([, box]) => box.width && box.height);
+  const zones = new Float64Array(nodes.length * 4), width = screenWidth(), height = screenHeight(), phone = document.body.dataset.device === 'phone';
+  let filled = 0;
+  for (const [id, box] of nodes) filled = arrowZone(zones, filled, id, box);
+  const buttons = [...document.querySelectorAll('#mode-switch, #battle-pause, #battle-records, .music-key, #fire-pad button, #battle-breach button, #battle-map, #battle-cam')].filter(shown).map(node => [node.id || node.className || node.dataset.touch, boxOf(node)]);
+  const hit = new Set(), size = arrowSize(false, phone), most = 6;
+  for (let shift = 0; shift < 8; shift++) {
+    const marks = edgeMarkers();
+    marks.reset();
+    for (let edge = 0; edge < 4; edge++) for (let i = 0; i < most; i++) {
+      const at = arrowInset + ((edge % 2 ? height : width) - arrowInset * 2) * (i + shift / 8) / most;
+      marks.add({ edge, x: at, y: at, distance: i }, most);
+    }
+    marks.place(width, height, arrowInset, zones, filled, (row, x, y) => {
+      for (const [name, box] of buttons) if (x + size / 2 > box.left && x - size / 2 < box.right && y + size / 2 > box.top && y - size / 2 < box.bottom) hit.add('화살촉↔' + name);
+    });
+  }
+  return [...hit];
+}
+
 window.rects = () => {
   const out = {};
   const shown = element => element && element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
@@ -195,7 +218,7 @@ window.rects = () => {
     add('menu-armory', $('.command-armory'));
   }
   // 눌러야 하는 것의 크기와 판 안의 넘침.
-  const small = [], clipped = [];
+  const small = [], clipped = coveredArrows(shown);
   // 44px 은 손가락의 기준이다. 데스크톱에서는 시계의 단추만 잰다.
   for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-foot button, #mode-switch, #battle-debrief button, #argos-archive header button')) {
     if (!shown(element)) continue;

@@ -91,3 +91,8 @@ def check_features_composer(request, query, origin, cookie, fixture_id, psql, pg
     print(f"장소 특징·행동 양식·코스 조합기: 승인한 후보의 시설이 두 자료에 있으면 두 파일의 해시와 함께 두 자료 일치 특징이 됨, 동시 현장 확인 1건 반영, 현장 특징 추가와 중복, 웹 역할 직접 변경 거절, "
           f"{area} 지역에서 60분 예산 코스 {len(first['stops'])}곳(예상 {first['minutes']}분)이 같은 요청에 같은 결과, 정류장 비율과 종류 거르기, "
           "미리보기 쓰기 0건, 바뀐 미리보기 거절과 같은 장소·제한 시간의 초안 저장을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

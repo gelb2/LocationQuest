@@ -285,3 +285,8 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
     print("운영과 같은 설정의 서버: 상태 점검 60번에 DB 확인 1번, 1분 안에는 같은 답, 새 프로세스는 다시 확인. 운영 사이트에 로그인한 편집자의 운영 MCP 승인은(인가 요청은 /admin/connect로) "
           "운영 로그인 세션이면 인증 앱 시각과 관계없이 승인, 세션이 끝나면 401(연결 안 만듦). 서버가 로컬 HTTPS의 "
           "클라이언트 정보 문서를 한 번 가져와 연결 화면에 문서 호스트를 보이고 토큰과 도구 목록까지 갔으며, client_id가 다른 문서는 거절했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

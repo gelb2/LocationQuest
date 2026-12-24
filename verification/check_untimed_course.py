@@ -40,3 +40,8 @@ def check_untimed_course(request, query):
     home = call("GET", "/", cookie=cookie)[1]
     assert "<strong>없음</strong>" in home and "남은 시간" not in home
     print("제한 시간이 없는 남한산성 코스의 미션은 마감 확인 뒤에도 진행 중이었고, 제안·미션·첫 화면에 남은 시간 대신 `제한 시간 없음`을 보였습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
