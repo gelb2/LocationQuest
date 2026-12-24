@@ -751,3 +751,62 @@ test('전투 중에는 저장소에 쓰지 않는다', t => {
   assert.equal(field.writes, 0);
   assert.ok(field.stats.kills.heavy + field.stats.kills.light + field.stats.kills.air > 0);
 });
+
+test('화면을 복구하면 살아 있던 기체가 남은 체력 그대로 우리 전차 둘레의 길에 서서 싸운다', t => {
+  const { escort, deploy } = battle(t);
+  deploy();
+  for (let n = 0; n < 10; n++) escort.struck(escort.units[0], 'enemyShell');
+  while (escort.units[2].live) escort.struck(escort.units[2], 'enemyShell');
+  const saved = JSON.parse(JSON.stringify(escort.checkpoint()));
+  assert.deepEqual(saved, [1160, 1740, 0, 1740]);
+  escort.clear();
+  assert.deepEqual(escort.checkpoint(), [0, 0, 0, 0]);
+  tankRoot.position.set(4, 0, 60);
+  // 길을 받기 전에는 서지 않지만 적은 자리에는 남는다.
+  const { roadsReady } = field;
+  field.roadsReady = () => false;
+  escort.restore(saved);
+  run(1);
+  assert.deepEqual(escort.units.map(u => u.live), [false, false, false, false]);
+  assert.deepEqual(escort.checkpoint(), saved);
+  field.roadsReady = roadsReady;
+  let stood;
+  run(1, () => { stood = escort.units.filter(u => u.live).map(u => u.root.position.clone()); return !stood.length; });
+  assert.deepEqual(escort.units.map(u => [u.live, u.hp]), [[true, 1160], [true, 1740], [false, 0], [true, 1740]]);
+  for (const [i, at] of stood.entries()) {
+    const away = Math.hypot(at.x - 4, at.z - 60);
+    assert.ok(away >= 11 && away <= 45, String(away));
+    assert.ok(Math.min(Math.abs(at.x), Math.abs(at.z)) < 1, '도로 위');
+    for (const other of stood.slice(i + 1)) assert.ok(at.distanceTo(other) > 8);
+  }
+  assert.equal(field.stats.escort.sent, 4, '새로 부른 것으로 세지 않는다');
+  const foe = enemy('heavy', 4, 130);
+  foe.hp = foe.maxHp = 1e9;
+  run(8);
+  for (const i of [0, 1, 3]) assert.ok(shots.some(s => s.owner === escort.units[i]), String(i));
+});
+
+test('내려오던 기체는 다 찬 체력으로 적고, 복구를 기다리는 동안 다시 부르면 채우고 모자란 수만 내려보낸다', t => {
+  const { escort, drops } = battle(t, { drop: false });
+  escort.deployEscort();
+  assert.deepEqual(escort.checkpoint(), [1740, 1740, 1740, 1740]);
+  escort.clear();
+  for (const wrong of [undefined, null, 7, {}, ['x', -3, NaN, null]]) { escort.restore(wrong); assert.deepEqual(escort.checkpoint(), [0, 0, 0, 0]); }
+  escort.restore([500, 9999, 0]);
+  assert.deepEqual(escort.checkpoint(), [500, 1740, 0, 0]);
+  assert.equal(escort.deployEscort(), true);
+  assert.deepEqual(drops.at(-1), [2, 3]);
+  assert.deepEqual(escort.checkpoint(), [1740, 1740, 1740, 1740]);
+  escort.clear();
+  assert.deepEqual(escort.checkpoint(), [0, 0, 0, 0]);
+});
+
+test('둘레에 도로가 없으면 우리 전차 둘레의 빈 땅에 선다', t => {
+  const { escort } = battle(t);
+  tankRoot.position.set(150, 0, 150);
+  escort.restore([1740, 0, 0, 300]);
+  let stood;
+  run(1, () => { stood = escort.units.filter(u => u.live); return !stood.length; });
+  assert.equal(stood.length, 2);
+  for (const { root } of stood) assert.ok(Math.abs(Math.hypot(root.position.x - 150, root.position.z - 150) - 16) < 1);
+});

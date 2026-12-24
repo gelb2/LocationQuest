@@ -70,7 +70,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   signal?.throwIfAborted();
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
-  let recovery = start?.navigation;
+  let recovery = start?.navigation, escortLeft = start?.escort;
   if (start?.seed) field.seed = start.seed;
   const trace = field.spawnTrace = debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined;
   lifetime.defer(() => { if (field.spawnTrace === trace) field.spawnTrace = undefined; });
@@ -484,7 +484,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
-      return { at: this.point, yaw: tankRoot.rotation.y, wave: field.waves.number,
+      return { at: this.point, yaw: tankRoot.rotation.y, wave: field.waves.number, escort: squad?.checkpoint(),
         seed: field.seed, navigation: navigation.checkpoint?.(), debrief: debrief.checkpoint() };
     },
     /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
@@ -504,6 +504,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       argos.start();
       debrief.start({ saved: recovery && start?.debrief, fresh: Boolean(operation && !recovery) });
       if (operation && !recovery) argos.deploy(operation);
+      if (operation?.fresh && !recovery) field.restartWaves();
+      squad?.restore(escortLeft);
+      escortLeft = undefined;
       breach.start(operation?.fresh);
       breachHud.show(true);
       navigation.start(operation, recovery);
