@@ -107,3 +107,34 @@ test('건물에 가려 4초가 지난 적은 148m 안에서도 추격 속도로 
   run(3, 30);
   assert.equal(e.pace, 1, '다시 가린 지 3초');
 });
+
+// 5번: 줄지어 온 적이 앞에 멈춘 적의 차체 속으로 들어가지 않는다.
+const apart = () => {
+  let least = Infinity;
+  for (const a of enemies) for (const b of enemies) if (a.id < b.id) least = Math.min(least, Math.hypot(a.root.position.x - b.root.position.x, a.root.position.z - b.root.position.z));
+  return least;
+};
+const straight = { nodes: [[0, 0], [0, 200], [0, -200]], links: [0, 1, 200, 0, 2, 200], tank: [0, 190] };
+for (const rate of [30, 60]) test(`초당 ${rate}걸음: 멈춰 쏘는 중전차 뒤의 장갑차들이 겹치지 않고 옆으로 비켜 앞으로 간다`, () => {
+  let least = Infinity;
+  town({ ...straight, sees: e => e.kind === 'heavy' });
+  enemy('heavy', -2.2, 120, 0);
+  const followers = [enemy('light', -1.4, 100, 0), enemy('light', -1.4, 88, 0)];
+  run(60, rate, () => { least = Math.min(least, apart()); });
+  assert.ok(least >= 4.4, `가장 가까울 때 ${least.toFixed(1)}m`);
+  for (const e of followers) assert.ok(e.root.position.z > 130, `${e.root.position.z.toFixed(1)} 에서 섰다`);
+});
+test('비켜 갈 틈이 없는 골목에서는 앞차를 지나친 뒤에 멈춘다', () => {
+  town({ ...straight, sees: e => e.kind === 'heavy' || e.root.position.z > 119, houses: [house(-40, 60, -4, 150), house(4, 60, 40, 150)] });
+  const first = enemy('heavy', 0, 120, 0), next = enemy('light', 0, 100, 0);
+  run(60, 30);
+  assert.ok(first.root.position.z < 121 && next.root.position.z > 124, `${next.root.position.z.toFixed(1)} 에서 섰다`);
+  assert.ok(apart() >= 4.4, `${apart().toFixed(1)}m 로 겹쳐 섰다`);
+});
+test('길 끝에 온 적들은 한 자리에 겹치지 않고 줄을 선다', () => {
+  town(straight);
+  for (let i = 0; i < 5; i++) enemy(i % 2 ? 'light' : 'heavy', -1.4, 120 - i * 14, 0);
+  let least = Infinity;
+  run(90, 30, () => { least = Math.min(least, apart()); });
+  assert.ok(least >= 4.4, `가장 가까울 때 ${least.toFixed(1)}m`);
+});

@@ -1,16 +1,19 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
-// 건물에 닿은 적이 자기 길로 돌아가는 짧은 우회로. 둘레를 1m 칸으로 나눠 가까운 칸부터 넓혀 간다.
+// 건물에 닿았거나 앞차에 막힌 적이 자기 길로 돌아가는 짧은 우회로. 둘레를 1m 칸으로 나눠 가까운 칸부터 넓혀 간다.
 const side = 96, half = side / 2, cells = side * side;
 const clearance = .4; // 칸의 가운데가 건물에서 이만큼 떨어져야 지나간다
 const most = 120;     // 한 틱에 넓히는 칸 수. 넓은 단지를 한 번에 뒤지면 그 프레임이 늦는다
+const berth = 5;      // 다른 지상 적의 가운데에서 이만큼 비켜 간다
 const patience = 5;   // 찾던 적이 이만큼의 틱 동안 묻지 않으면 다음 적이 쓴다
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /** 찾는 칸은 한 번만 만들어 모든 적이 나눠 쓴다. 한 번에 한 기의 우회로를 여러 틱에 나눠 찾는다. */
-export function createDetour(field) {
+export function createDetour(field, enemies) {
   const back = new Int16Array(cells), goal = new Int16Array(cells), queue = new Int16Array(cells), start = half * side + half;
-  let owner, way, asked = -99, worked = -1, west = 0, north = 0, high = 0, deck = false, head = 0, tail = 0;
+  const others = new Float32Array(3 * 32); // 찾기 시작할 때 둘레에 있던 적의 x, z 와 비켜 갈 거리의 제곱
+  let owner, way, asked = -99, worked = -1, west = 0, north = 0, high = 0, deck = false, head = 0, tail = 0, count = 0;
   function open(x, z) {
+    for (let k = 0; k < count; k += 3) if ((others[k] - x) ** 2 + (others[k + 1] - z) ** 2 < others[k + 2]) return false;
     if (deck ? !field.deckAt(x, z, high + .5) : field.water(x, z) === 1 && !field.deckAt(x, z, high + .5)) return false;
     for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) < clearance) return false;
     return true;
@@ -28,6 +31,13 @@ export function createDetour(field) {
     for (let k = Math.min(path.length, from + 400) - 1; k >= from; k--) {
       const i = Math.round(path[k][0] - west), j = Math.round(path[k][1] - north);
       if (i >= 0 && j >= 0 && i < side && j < side) goal[j * side + i] = k;
+    }
+    count = 0;
+    for (const o of enemies) {
+      const q = o.root.position, d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (q === p || !o.alive || o.kind === 'air' || d > half + berth || Math.abs(q.y - p.y) > 4 || count >= others.length) continue;
+      // 이미 붙어 서 있으면 지금보다 가까워지지만 않게 한다.
+      others[count++] = q.x; others[count++] = q.z; others[count++] = Math.min(berth, d) ** 2;
     }
     head = tail = 0;
     queue[tail++] = start; back[start] = -1;

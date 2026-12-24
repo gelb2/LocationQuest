@@ -208,7 +208,7 @@ field.unitAvailability = spec => {
   for (const w of wrecked) if (w.spec === spec) used++;
   return used >= capacity[kindOf.get(spec.id)] ? 'pool' : undefined;
 };
-// 가야 하는데 1.5m 를 못 벗어난 지상 적의 시간. 8초가 넘으면 걸린 것으로 센다. 쏘려고 멈춘 적과 길 끝에 온 적은 빼고, 앞차를 기다리는 시간은 넣는다.
+// 가야 하는데 1.5m 를 못 벗어난 지상 적의 시간. 8초가 넘으면 걸린 것으로 센다. 쏘려고 멈춘 적과 길 끝에 와서 줄을 선 적은 빼고, 앞차를 기다리는 시간은 넣는다.
 const jam = { seconds: 0, longest: 0, times: 0, ground: 0, overlap: 0, overlapLongest: 0, worst: [] }, marks = new Map(), pairs = new Map();
 function watchJams() {
   const live = enemies.filter(e => e.alive && side(e) === 'ground');
@@ -217,7 +217,7 @@ function watchJams() {
     const p = e.root.position, d = Math.hypot(p.x - tankRoot.position.x, p.z - tankRoot.position.z), { nav } = e;
     let m = marks.get(e.id);
     if (!m) marks.set(e.id, m = { x: p.x, z: p.z, at: field.clock });
-    const free = d <= (e.pace > 1 ? Math.min(45, e.standoff) : e.standoff) && sees(e) || nav?.none || nav?.path && nav.i >= nav.path.length;
+    const free = d <= (e.pace > 1 ? Math.min(45, e.standoff) : e.standoff) && sees(e) || nav?.none || nav?.parked || nav?.path && nav.i >= nav.path.length;
     if (free || Math.hypot(p.x - m.x, p.z - m.z) > 1.5) { m.x = p.x; m.z = p.z; m.at = field.clock; m.row = undefined; }
     const held = field.clock - m.at;
     if (held > 8) {
