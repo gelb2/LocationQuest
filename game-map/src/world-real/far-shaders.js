@@ -13,6 +13,14 @@ const wetBlue = [.08, .30];
 export const wetness = ({ r, g, b }) => THREE.MathUtils.smoothstep((b - r) / (r + g + b + 1e-4), ...wetBlue);
 /** Past `squeezeFrom` metres a ridge vertex is drawn nearer along its own sight line, so it stays where it is on the screen inside the camera's far plane. */
 export const squeezeFrom = 6000;
+/** 6km보다 먼 정점을 같은 시선 위에서 눈 쪽으로 당긴다. `#include <project_vertex>` 뒤에 붙인다. */
+export const drawnNearer = `{
+        float farLength = length(mvPosition.xyz);
+        if (farLength > ${squeezeFrom.toFixed(1)}) {
+          mvPosition.xyz *= (${squeezeFrom.toFixed(1)} + 3000. * (1. - exp(-(farLength - ${squeezeFrom.toFixed(1)}) / 6000.))) / farLength;
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      }`;
 
 // Which of the 5 × 5 tiles around the tile under the aim are built: one bit for each, row by row from the north-west.
 export const builtAt = `
@@ -194,13 +202,7 @@ export function ridgePaint(map, uniforms, han) {
       vMapUv = (farWorld - farCorner) / farSpan;
     `).replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, farHere - ${sink.toFixed(1)} - (farFlight ? 5. : 0.), position.z);`)
       .replace('#include <project_vertex>', `#include <project_vertex>
-      {
-        float farLength = length(mvPosition.xyz);
-        if (!farFlight && farLength > ${squeezeFrom.toFixed(1)}) {
-          mvPosition.xyz *= (${squeezeFrom.toFixed(1)} + 3000. * (1. - exp(-(farLength - ${squeezeFrom.toFixed(1)}) / 6000.))) / farLength;
-          gl_Position = projectionMatrix * mvPosition;
-        }
-      }`);
+      if (!farFlight) ${drawnNearer}`);
     shader.fragmentShader = `
       uniform vec2 farAim;
       uniform float farRidgeInner;
