@@ -54,7 +54,7 @@ def checks(request, query, web_query, origin, account, db_log):
 
     reads = [API, API + "?kind=talk", API + "/export?format=json", API + "/export?kind=talk&format=json", API + "/history?id=river"]
     writes = [API, API + "/bulk", API + "/import?format=json", API + "/restore", API + "/publish"]
-    item = {"situation": "TANK_CRUSH", "channel": {"ko": "시험"}, "text": {"ko": MARKUP}}
+    item = {"situation": "TANK_CRUSH", "countries": ["KOR"], "channel": {"ko": "시험"}, "text": {"ko": MARKUP}}
     body = {"baseVersion": 0, "status": "approved", "item": item}
     # 로그인이 없으면 401, 다른 역할이면 403, 최고관리자라도 다른 출처의 쓰기는 403
     for path in reads:
@@ -72,7 +72,7 @@ def checks(request, query, web_query, origin, account, db_log):
     print("권한: 로그인 없음 401, 다른 역할 403, 다른 출처의 쓰기 403, 저장된 행 0.")
 
     # 잘못된 자료
-    for wrong in ({"situation": "NOPE"}, {"channel": {"ko": "가" * 81}}, {"text": {"ko": "가" * 1001}}, {"genre": "ads"}, {"priority": 10}, {"text": {}}):
+    for wrong in ({"situation": "NOPE"}, {"channel": {"ko": "가" * 81}}, {"text": {"ko": "가" * 1001}}, {"genre": "ads"}, {"priority": 10}, {"text": {}}, {"countries": []}):
         status, value = post(API, {**body, "item": {**item, **wrong}})
         assert status == 400 and value["code"] == "INVALID_ITEM" and value["errors"], (wrong, status, value)
     # 빈 본문과 번호 없는 요청은 서버 오류가 아니라 400이다 (check_operator_roles.py의 호출 방식)
@@ -101,9 +101,9 @@ def checks(request, query, web_query, origin, account, db_log):
     assert post(API, {**body, "id": mine}) == (409, {"code": "COPY_CHANGED"})
     stage = {"id": "STAGE_1", "baseVersion": 0, "status": "approved", "item": {"text": {"ko": "고친 본문", "en": "Edited"}}}
     assert post(API, stage) == (201, {"id": "STAGE_1", "version": 1})
-    rows = ('id,situation,channel_ko,text_ko,channel_de,text_de,status\n'
-            'c-up-1,river,채널,"=첫 줄, 쉼표",Kanal,Text,approved\n'
-            'c-up-2,TANK_CRUSH,채널,대기 문구,,,\n')
+    rows = ('id,situation,countries,channel_ko,text_ko,channel_de,text_de,status\n'
+            'c-up-1,river,,채널,"=첫 줄, 쉼표",Kanal,Text,approved\n'
+            'c-up-2,TANK_CRUSH,KOR USA,채널,대기 문구,,,\n')
     assert post(API + "/import?format=csv", rows) == (201, {"added": 2, "changed": 0, "unchanged": 0})
     assert post(API + "/import?format=csv", rows) == (201, {"added": 0, "changed": 0, "unchanged": 2})
     assert query("SELECT status || origin FROM argos_copy_versions WHERE item_id = 'c-up-2'") == "pendingupload"
@@ -175,7 +175,7 @@ def checks(request, query, web_query, origin, account, db_log):
     assert sent["revision"] == 1 and sorted(entry["id"] for entry in sent["items"]) == sorted(["STAGE_1", mine, held, "c-up-1", "river"]), sent
     assert next(entry for entry in sent["items"] if entry["id"] == held)["text"]["ko"]["text"] == "승인한 본문"
     assert next(entry for entry in sent["items"] if entry["id"] == "river") == {"id": "river", "situation": "river", "off": True}
-    allowed = {"id", "situation", "genre", "atSec", "seconds", "weight", "priority", "gap", "once", "text", "off"}
+    allowed = {"id", "situation", "genre", "atSec", "seconds", "weight", "priority", "gap", "once", "countries", "text", "off"}
     assert all(set(entry) <= allowed for entry in sent["items"]), sent
     assert account not in json.dumps(sent) and not any(words in json.dumps(sent, ensure_ascii=False) for words in ("대기 문구", "승인 전 본문"))
     assert send("GET", PUBLIC, signed=False, **{"If-None-Match": header["etag"]})[0] == 304

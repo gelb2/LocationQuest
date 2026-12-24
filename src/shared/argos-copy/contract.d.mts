@@ -12,7 +12,7 @@ export interface CopyItem {
 export interface Fallback { id: string; situation: string; atSec?: number; genre?: Genre; source?: Source; countries?: string[]; text: Record<Lang, Said> }
 export type Content = Record<string, unknown>
 export interface Situation {
-  key: string; label: string; mode: 'timed' | 'queue' | 'pool'; group: string; genre: Genre; once: boolean; addable: boolean; priority?: number; gap?: number
+  key: string; label: string; mode: 'timed' | 'queue' | 'pool'; group: string; genre: Genre; once: boolean; addable: boolean; priority?: number; gap?: number; needsCountry?: boolean
 }
 export type UploadRow = Record<string, unknown>
 export const languages: Lang[]
@@ -23,6 +23,7 @@ export const statusLabel: Record<Status, string>
 export const countryLabel: Record<string, string>
 export const situations: Situation[]
 export function situationOf(key: string | null | undefined): Situation | undefined
+export function lacksCountry(item: Pick<CopyItem, 'situation' | 'countries'>): boolean
 export const limits: { channel: number; text: number; glitch: number; rows: number; uploadBytes: number; total: number }
 export const numberFields: Record<NumberField, [number, number, boolean]>
 export const numberLabel: Record<NumberField, string>

@@ -163,7 +163,7 @@ function Upload({ kind, onDone }: { kind: CopyKind; onDone: (message: string) =>
 /** 내보내기, 거르기, 여럿 바꾸기, 목록, 올리고 내려받기. 티커 화면과 말풍선·로그 화면이 함께 쓴다. */
 export function CopyBoard<Kind extends CopyKind>({ kind, data, found, search, filters, show, editor }: {
   kind: Kind; data: CopyList<Kind>; found: ListedItem<Kind>[]; search: string; filters: ReactNode
-  show: (row: ListedItem<Kind>) => { meta: string; title?: string; line: string; pair?: ReactNode }
+  show: (row: ListedItem<Kind>) => { meta: string; flag?: string; title?: string; line: string; pair?: ReactNode }
   editor: (row: ListedItem<Kind> | null, done: (message: string) => void, close: () => void) => ReactNode
 }) {
   const router = useRouter()
@@ -223,13 +223,13 @@ export function CopyBoard<Kind extends CopyKind>({ kind, data, found, search, fi
 
     <p className="argos-note">{`${data.items.length}개 가운데 ${found.length}개`}</p>
     <ul className="argos-list">{found.slice(0, shown).map(row => {
-      const { meta, title, line, pair } = show(row)
+      const { meta, flag, title, line, pair } = show(row)
       return <li key={row.id}>
         <input type="checkbox" aria-label={`${row.id} 고르기`} checked={chosen.includes(row.id)}
           onChange={event => setChosen(list => event.target.checked ? [...list, row.id] : list.filter(id => id !== row.id))} />
         <button type="button" className="argos-row" aria-expanded={open === row.id} onClick={() => setOpen(open === row.id ? null : row.id)}>
           <span className="argos-meta">{`${meta} · ${row.id}`}
-            {row.status === 'pending' && <em>대기</em>}{row.item.deleted ? <em>지움</em> : !row.item.enabled && <em>꺼짐</em>}</span>
+            {row.status === 'pending' && <em>대기</em>}{row.item.deleted ? <em>지움</em> : !row.item.enabled && <em>꺼짐</em>}{flag && <em>{flag}</em>}</span>
           {title && <strong>{title}</strong>}
           <span className="argos-line">{line}</span>
         </button>

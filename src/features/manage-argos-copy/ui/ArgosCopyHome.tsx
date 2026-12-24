@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import {
-  countryLabel, genreLabel, languageLabel, languages, limits, numberFields, numberLabel, situationOf, situations, sourceLabel,
+  countryLabel, genreLabel, lacksCountry, languageLabel, languages, limits, numberFields, numberLabel, situationOf, situations, sourceLabel,
   type CopyItem, type Lang, type NumberField, type Status,
 } from '@/shared/argos-copy/contract.mjs'
 import { pairs, slots } from '@/shared/argos-copy/talk.mjs'
@@ -82,7 +82,8 @@ function Editor({ row, onDone, onClose }: { row: ListedItem | null; onDone: (mes
     </div>
     {!row && pairOf(draft.situation) && <p className="argos-pair">{pairOf(draft.situation)}</p>}
     {at?.group === '전투' && <fieldset className="argos-countries">
-      <legend>나라</legend>
+      <legend>{at.needsCountry ? '나라 (하나 이상)' : '나라'}</legend>
+      {at.needsCountry && <p className="argos-note">그 일이 난 나라의 문구만 나옵니다. 나라를 고르지 않으면 저장하지 않습니다.</p>}
       {Object.entries(countryLabel).map(([code, label]) => <label key={code} className="check">
         <input type="checkbox" checked={draft.countries.includes(code)}
           onChange={event => set({ countries: event.target.checked ? [...draft.countries, code] : draft.countries.filter(value => value !== code) })} />{label}
@@ -127,6 +128,6 @@ export function ArgosCopyHome({ data, situation = '' }: { data: CopyList; situat
       <label>글자<input type="search" value={filter.words} onChange={event => narrow({ words: event.target.value })} placeholder="채널, 본문, 번호" /></label>
     </>}
     show={({ item }) => ({ meta: `${genreLabel[item.genre ?? 'news']} · ${situationOf(item.situation)?.label ?? item.situation}`,
-      title: said(item).channel, line: said(item).text ?? '', pair: pairOf(item.situation) })}
+      flag: lacksCountry(item) ? '나라 없음 · 게임에 안 나옴' : undefined, title: said(item).channel, line: said(item).text ?? '', pair: pairOf(item.situation) })}
     editor={(row, done, close) => <Editor row={row} onDone={done} onClose={close} />} />
 }

@@ -14,6 +14,8 @@ const timed = (key, label) => ({ key, label, mode: 'timed', group: '뉴스 시�
 const queue = (key, label, group, genre, priority) => ({ key, label, mode: 'queue', group, genre, once: true, priority, gap: 22, addable: true })
 const water = (key, label) => ({ key, label, mode: 'pool', group: '도하', genre: 'place', once: false, priority: 2, gap: 22, addable: true })
 const combat = (key, label) => ({ key, label, mode: 'pool', group: '전투', genre: 'unit', once: false, gap: 20, addable: true })
+/** 그 일이 난 나라의 문구만 나온다(game-map/src/battle/argos/rules.json 의 `exactCountry`). 나라가 빈 문구는 나오지 않는다. */
+const ofCountry = (key, label) => ({ ...combat(key, label + '(그 나라 문구만)'), needsCountry: true })
 export const situations = [
   { key: 'atSec', label: '전투 시작 뒤 적은 초', mode: 'timed', group: '뉴스 시각', genre: 'news', once: true, addable: true },
   timed('NEWS_INTRO_WASHINGTON', '워싱턴 속보 자리(8초)'),
@@ -60,11 +62,11 @@ export const situations = [
   water('bridge', '한강 다리에 들어설 때'),
   combat('FIRST_ENGAGEMENT', '첫 교전'),
   combat('MAIN_GUN_ELEVATE', '주포를 치켜들 때'),
-  combat('TANK_CRUSH', '전차를 밟고 넘을 때'),
+  ofCountry('TANK_CRUSH', '전차를 밟고 넘을 때'),
   combat('BUILDING_COLLAPSE', '건물이 무너질 때'),
-  combat('AIR_STRIKE_INCOMING', '전투기가 강하할 때(그 나라 문구만)'),
-  combat('AIR_KILL', '전투기를 격추할 때(그 나라 문구만)'),
-  combat('HELI_DOWN', '공격헬기를 격추할 때(그 나라 문구만)'),
+  ofCountry('AIR_STRIKE_INCOMING', '전투기가 강하할 때'),
+  ofCountry('AIR_KILL', '전투기를 격추할 때'),
+  ofCountry('HELI_DOWN', '공격헬기를 격추할 때'),
   combat('RICOCHET_SATURATION', '10초 안에 8발을 맞을 때'),
   combat('SQUAD_WIPE', '15초 안에 4기를 격파할 때'),
   combat('CLOSE_RANGE_PANIC', '지상 적이 35m 안에 들 때'),
@@ -72,6 +74,8 @@ export const situations = [
   combat('COALITION_REINFORCE', '증원 무리가 나올 때'),
 ]
 export const situationOf = key => situations.find(item => item.key === key)
+/** 나라를 적어야 나오는 상황인데 나라가 비었다. */
+export const lacksCountry = item => Boolean(situationOf(item.situation)?.needsCountry) && !item.countries?.length
 
 export const limits = { channel: 80, text: 1000, glitch: 500, rows: 500, uploadBytes: 2 * 1024 * 1024, total: 3000 }
 /** 숫자 칸의 [가장 작은 값, 가장 큰 값, 정수만]. */
@@ -195,6 +199,8 @@ export function applyRow(current, row, fallback) {
   if (item.situation === 'atSec') {
     if (item.atSec === null) errors.push('전투 시작 뒤 초를 적는다')
   } else if (at && (at.mode !== 'timed' || fallback?.atSec === undefined) && item.atSec !== null) errors.push('전투 시작 뒤 초는 시각을 정하는 뉴스에만 적는다')
+  // 끄거나 지우는 저장은 이 규칙이 생기기 전의 문구도 받는다.
+  if (lacksCountry(item) && item.enabled && !item.deleted) errors.push('이 상황은 그 일이 난 나라의 문구만 나온다. 나라를 하나 이상 고른다')
   if (!fallback) {
     const spoken = Object.entries(item.text)
     if (!spoken.length) errors.push('한 언어라도 채널과 본문을 적는다')
