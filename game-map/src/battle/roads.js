@@ -41,7 +41,7 @@ function reaches(ring, x, z) {
 
 export function wireRoads(world, worker, resumeWave, reopen) {
   const nets = {}, trees = {}, chases = {}, trail = roadTrail();
-  let asked = 0, waiting = false, askedAt, centre, signature = '', stale = true;
+  let asked = 0, waiting = false, askedAt, centre, signature = '', stale = true, worn = false;
   // 전차를 다른 곳에 다시 세운 횟수와 시각, 마지막 요청과 마지막 답이 몇 번째 자리의 길인지.
   let place = 0, placedAt = field.clock ?? 0, askedPlace, answered;
   const receive = ({ data: { id, out } }) => {
@@ -61,11 +61,22 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     waiting = false; stale = true;
     field.stats.roadRestarts = (field.stats.roadRestarts ?? 0) + 1;
   }
+  /** 전차가 지나간 자리를 적이 아직 지날 수 있는지. 물가와 건물은 `moveEnemy` 와 같은 기준이다. */
+  function passable(x, z, y, deck) {
+    if (!field.ready2(x, z)) return true;
+    if (!field.deckAt(x, z, y + .5) && (deck || field.water(x, z) === 1)) return false;
+    return !field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, x, z) === 0);
+  }
   let gathering;
   /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. `most` 는 이번에 할 단계 수다. 한 번에 다 모으면 프레임 하나가 30ms 넘게 밀린다. */
   function refresh(most = Infinity) {
     const { x, z } = tankRoot.position, level = levelAt(tankRoot.position);
     trail.mark(tankRoot.position, level, level === ground && field.water(x, z) === 1);
+    if (worn) {
+      worn = false;
+      // 끊긴 다리와 다시 선 건물 앞까지의 자취를 버린다. 그 자취로 정한 길은 도로로 다시 찾는다.
+      if (trail.trim(passable)) for (const name in chases) chases[name].old = true;
+    }
     if (!gathering && waiting && field.clock - askedAt > patience) restart();
     gathering ??= gather();
     for (; most > 0; most--) if (gathering.next().done) { gathering = undefined; return; }
@@ -154,7 +165,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     return nets[kind]?.entry(p.x, p.z, level === viaduct, true, level === bridge);
   };
   field.reached = kind => { const tree = treeOf(kind)?.found; return tree && { at: nets[kind].at, cost: tree.cost }; };
-  field.closeRoads = () => { stale = true; };
+  field.closeRoads = () => { stale = worn = true; };
   field.refreshRoads = refresh;
   field.gatheringRoads = () => Boolean(gathering);
   /** 지금 자리의 길을 받았는지. 답이 끝내 오지 않아도 한도가 지나면 참이다. 지상 적은 자리가 없어 빠지고 공중 적과 웨이브는 이어진다. */
@@ -582,15 +593,22 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     // 멈춰 쏠 거리는 노리는 차까지로, 길과 추격은 우리 전차까지로 잰다.
     const prey = foeOf(e)?.root.position ?? tank, away = Math.hypot(prey.x - p.x, prey.z - p.z), hold = away <= (fast > 1 ? Math.min(45, e.standoff ?? 60) : e.standoff ?? 60) && seesFoe(e);
     const stop = () => { go(e, 0, 0); nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z; return 0; };
+    // 가려는데 못 가는 동안에는 막힘 시계를 되돌리지 않는다. 8초 동안 0.8m 를 못 가면 막힌 적으로 센다.
+    const tally = () => {
+      if (field.clock - nav.mark <= 8) return;
+      if (Math.hypot(p.x - nav.from[0], p.z - nav.from[1]) < .8 && !e.stuck) { e.stuck = true; field.stats.stuck++; field.note(`${e.kind} #${e.id} 8초 동안 0.8m 못 감`, p); }
+      nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z;
+    };
+    const held = () => { go(e, 0, 0); tally(); return 0; };
     if (hold) return stop();
     // 탱크가 20m 넘게 움직였거나 길이 바뀌면 4초 간격으로 다시 찾는다.
     if (field.clock - nav.at > 4 && (!nav.path || nav.at < 0 || Math.hypot(nav.goal[0] - tank.x, nav.goal[1] - tank.z) > 20)) {
       nav.at = field.clock + (e.id % 5) * .12; nav.goal = [tank.x, tank.z];
       const way = route(e.kind, p);
-      nav.path = way ? lanePath(way.points.slice(1), lane[e.kind]) : null; nav.i = 0;
+      nav.path = way ? lanePath(way.points.slice(1), lane[e.kind]) : null; nav.i = 0; nav.none = !way;
       if (!way && !e.lost) { e.lost = true; field.stats.lost++; field.note(`${e.kind} #${e.id} 길 없음`, p); }
     }
-    if (!nav.path) return stop();
+    if (!nav.path) return nav.none ? stop() : held();
     // 추격 속도에서는 도는 반지름이 7m를 넘어 3m 안으로 들지 못한 점의 둘레를 맴돈다. 앞 16m 안에서 가장 가까운 점까지는 지나친 것으로 본다.
     let close = Infinity;
     for (let k = nav.i, end = Math.min(nav.path.length, nav.i + 9); k < end; k++) { const d = Math.hypot(nav.path[k][0] - p.x, nav.path[k][1] - p.z); if (d < close) { close = d; nav.i = k; } }
@@ -608,14 +626,11 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     nav.wait = 0;
     e.root.rotation.y += THREE.MathUtils.clamp(err, -rate, rate);
     const speed = own * fast * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
-    if (field.water(nx, nz) === 1 && !field.deckAt(nx, nz, p.y + .5)) return stop();
-    for (const b of field.cellOf(nx, nz)) if (!b.isDeck && b.state === 'intact' && field.gap(b, nx, nz) === 0) { nav.path = null; nav.at = field.clock - 2; return 0; }
+    if (field.water(nx, nz) === 1 && !field.deckAt(nx, nz, p.y + .5)) return held();
+    for (const b of field.cellOf(nx, nz)) if (!b.isDeck && b.state === 'intact' && field.gap(b, nx, nz) === 0) { nav.path = null; nav.at = field.clock - 2; return held(); }
     p.x = nx; p.z = nz;
+    tally();
     go(e, Math.sin(e.root.rotation.y) * speed, Math.cos(e.root.rotation.y) * speed);
-    if (field.clock - nav.mark > 8) {
-      if (Math.hypot(p.x - nav.from[0], p.z - nav.from[1]) < .8 && !e.stuck) { e.stuck = true; field.stats.stuck++; field.note(`${e.kind} #${e.id} 8초 동안 0.8m 못 감`, p); }
-      nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z;
-    }
     return step;
   };
 }
