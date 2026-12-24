@@ -9,6 +9,8 @@ import { seoulPlans, standsIn } from './world-real/seoul-landmarks.js';
 import { cableHeight, drawSummit } from './world-real/namsan-summit.js';
 import { namsanBuildings } from './world-real/namsan-buildings.js';
 import { Parts } from './world-real/parts.js';
+import { namsanTowerFrom } from './world-real/buildings.js';
+import { towerSite } from './world-real/street-buildings/namsan-tower.js';
 
 const root = new URL('../public/cities/seoul/tiles/', import.meta.url);
 const index = JSON.parse(readFileSync(new URL('index.json', root)));
@@ -19,7 +21,7 @@ function read(id) {
   })));
   const ground = tileGrounds(tile).terrainAt;
   const before = seoulPlans(tile, ground);
-  tile.manifest.namsanTower = [198958.1 - index.grid.west - tile.manifest.anchor[0], index.grid.north - 550191.7 - tile.manifest.anchor[1]];
+  tile.manifest.namsanTower = namsanTowerFrom(tile.manifest, index.grid, towerSite);
   return { tile, ground, before, plans: seoulPlans(tile, ground) };
 }
 const upper = read('-12_0'), lower = read('-13_0');

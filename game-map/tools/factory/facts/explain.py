@@ -3,7 +3,7 @@ with the value read, the values of the other sources, and the value taken. `code
 from . import rules
 
 SOURCE = {"v": "브이월드", "r": "대장 표제부", "b": "대장 기본개요", "n": "수치지도", "o": "OSM", "e": "출입구 자료", "s": "상가", "f": "공공시설 자료", "u": "사용자",
-          "w": "가장 긴 벽", "k": "현재 규칙", "F": "층수로 계산", "H": "높이로 계산", "x": "바닥 면적 추정", "N": "이웃 동", "R": "대장 높이 비율 환산", "m": "건축인허가", "a": "공동주택 단지 목록", "l": "태양에너지 등급도", "g": "GlobalBuildingAtlas", "c": "폐쇄말소대장 건물명"}
+          "w": "가장 긴 벽", "k": "현재 규칙", "F": "층수로 계산", "H": "높이로 계산", "x": "바닥 면적 추정", "N": "이웃 동", "R": "대장 높이 비율 환산", "m": "건축인허가", "a": "공동주택 단지 목록", "l": "태양에너지 등급도", "c": "폐쇄말소대장 건물명"}
 UNIT = {"height": "m", "floors": "층"}
 
 
@@ -16,7 +16,7 @@ def fmt(field, value):
 
 
 def others(field, rows, skip):
-    return ", ".join(f"{SOURCE.get(r[0], r[0])} {fmt(field, r[1])}" for r in rows if r is not skip and r[1] is not None and not isinstance(r[1], list) and r[0] not in "FHxNRg")
+    return ", ".join(f"{SOURCE.get(r[0], r[0])} {fmt(field, r[1])}" for r in rows if r is not skip and r[1] is not None and not isinstance(r[1], list) and r[0] not in "FHxNR")
 
 
 def context(code, field, row, ctx):
@@ -38,6 +38,8 @@ def context(code, field, row, ctx):
             lo, hi = rules.ratio_range(value, use)
             return f"채택한 높이 {h}m에 맞지 않음(층당 {h / value:.1f}m, 허용 {lo}~{hi}m)"
         return "높이와 맞지 않음"
+    if code == "squashed":
+        return f"층당 {rules.SQUASHED_STOREY_M}m가 안 되는 {rules.SQUASHED_FLOORS}층 이상의 짝에서 {'높이' if field == 'height' else '층수'}가 이 건물의 값이 아님"
     if code == "below_shop_floor":
         return f"상가 자료에 {ctx.get('top')}층 상점이 있어 그보다 낮은 층수는 쓰지 않음"
     if code == "register_floor_conflict":
@@ -85,7 +87,7 @@ def annotate(field, rows, adopted, ctx):
     `adopted`: the row taken (or None)."""
     taken = f"채택: {SOURCE.get(adopted[0], adopted[0])} {fmt(field, adopted[1])}" if adopted else "채택한 값 없음"
     for row in rows:
-        if row[1] is None or (row[0] in "FHxNRg" and len(row) == 3):
+        if row[1] is None or (row[0] in "FHxNR" and len(row) == 3):
             continue
         other = others(field, rows, row)
         if len(row) > 3 and ":" in row[3]:

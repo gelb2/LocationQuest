@@ -411,6 +411,18 @@ test('열람 창이 열린 동안 단축키가 뒤의 전투에 전달되지 않
   assert.deepEqual(received, ['Enter']);
 });
 
+test('작전 밖의 알림은 켜진 전투의 말풍선에만 뜬다', async t => {
+  const { storage, events, mount } = await mountBroadcast(t), { app } = mount(false);
+  const line = '탐색 지도를 열지 못했습니다. 다시 누르세요.', late = '전투를 끈 뒤의 글';
+  app.tell(line);
+  for (let ms = 0; ms < 8000; ms += 20) app.step(ms);
+  app.stop();
+  app.tell(late);
+  events.dispatchEvent(new Event('pagehide'));
+  const logs = journal(storage).latest('log').join();
+  assert.ok(logs.includes(line) && !logs.includes(late), logs);
+});
+
 test('장소 무전은 말풍선 차례를 따라 나오고, 말풍선 없는 단계 방송은 22초 간격을 지킨다', () => {
   const f = quiet(), [first, second] = [radio.RADIO_EULJIRO_STOP, radio.NEWS_HONGDAE_WIRYE];
   f.place(euljiro, 'enter');

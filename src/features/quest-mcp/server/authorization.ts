@@ -4,6 +4,7 @@ import { reopenableAccount } from '@/entities/quest/server/reopenable-account'
 import { fullGame } from '@/shared/service'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
+import { readBoundedBody } from '@/shared/server/object-storage'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { clientMetadata, ClientMetadataRefused } from './client-metadata'
 
@@ -259,9 +260,8 @@ const tokenError = (error: string) => Object.assign(new HttpError(400, error), {
 /** The form body of the token and revocation endpoints. */
 export async function readForm(request: Request) {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/x-www-form-urlencoded')) throw tokenError('invalid_request')
-  const text = await request.text()
-  if (text.length > 4096) throw tokenError('invalid_request')
-  return new URLSearchParams(text)
+  const body = await readBoundedBody(request, 4096).catch(error => { throw error instanceof HttpError ? tokenError('invalid_request') : error })
+  return new URLSearchParams(body.toString('utf8'))
 }
 
 /** The token endpoint (authorization_code with PKCE, refresh_token with rotation). Form fields only, each at most once. */

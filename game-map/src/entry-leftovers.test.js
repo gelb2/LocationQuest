@@ -29,7 +29,7 @@ test('고른 장소의 고리와 빛기둥은 탐색에서만 보인다', () => 
 });
 
 test('걷는 길은 탐색에서만 보이고, 전투 중에 새로 온 길도 돌아온 뒤에 보인다', () => {
-  const scene = new THREE.Scene(), line = makeRouteLine(scene, () => 0), group = scene.children[0];
+  const scene = new THREE.Scene(), line = makeRouteLine(scene, { levels: () => [0] }), group = scene.children[0];
   try {
     line.show([[0, 0], [30, 0]]);
     assert.equal(group.visible, true);
@@ -52,10 +52,10 @@ test('전투와 첫 화면에서 온 위치는 적기만 하고 카메라와 장
   const explorer = read('./mapped/explorer.js'), object = explorer.match(/const mine=myLocation\((\{[\s\S]*?\n  \})\);/)[1];
   const run = (battle, holds) => {
     const calls = [], note = name => () => calls.push(name);
-    const build = new Function('navigator', 'battle', 'boot', 'live', 'chrome', 'select', 'data', 'renderer', 'guide', 'locate', 'tellTongue', `return ${object};`);
+    const build = new Function('navigator', 'battle', 'boot', 'live', 'chrome', 'select', 'data', 'renderer', 'guide', 'locate', 'status', `return ${object};`);
     let answer;
     myLocation(build({ geolocation: { watchPosition: found => { answer = found; } } }, battle, undefined, { self: {}, locate: () => holds }, { open: note('판') }, note('카메라'),
-      { places: { landmarks: [] } }, { refresh: note('그림') }, note('길'), { setAttribute() {} }, () => {})).toggle();
+      { places: { landmarks: [] } }, { refresh: note('그림') }, note('길'), { setAttribute() {} }, {})).toggle();
     answer({ coords: {} });
     return calls;
   };

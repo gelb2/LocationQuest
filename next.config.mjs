@@ -81,7 +81,7 @@ export default {
       { source: '/:path*', headers: everyPage },
       ...['/quests/:path*', '/check'].map(source => ({ source, headers: [{ key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=()' }] })),
       // JSON, photos and redirects: nothing in them runs or frames.
-      ...['/api/:path*', '/mcp', '/.well-known/:path*'].map(source => ({ source, headers: [apiPolicy] })),
+      ...['/api/:path*', '/mcp/:path*', '/.well-known/:path*'].map(source => ({ source, headers: [apiPolicy] })),
       // The map is its own page and never takes photos.
       { source: '/game-map/:path*', headers: mapHeaders },
       { source: '/game-mode/:path*', headers: [gameModePolicy] },

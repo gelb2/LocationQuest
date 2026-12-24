@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
-import { prepareNamsanBuildings } from './world-real/buildings.js';
+import { namsanTowerFrom, prepareNamsanBuildings } from './world-real/buildings.js';
 import { storeys } from './mapped/facade-grid.js';
 import { Parts } from './world-real/parts.js';
 import { drawRelay, namsanTowerPlan, towerSite } from './world-real/street-buildings/namsan-tower.js';
@@ -21,8 +21,7 @@ function read(id) {
 }
 
 function activate(data) {
-  const [east, south] = data.manifest.anchor;
-  data.manifest.namsanTower = [towerSite[0] - index.grid.west - east, index.grid.north - towerSite[1] - south];
+  data.manifest.namsanTower = namsanTowerFrom(data.manifest, index.grid, towerSite);
   prepareNamsanBuildings(data);
 }
 
