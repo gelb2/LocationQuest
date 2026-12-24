@@ -3,6 +3,7 @@
 // 실제 모듈: roads.js, waves.js, road-spawn.js, road-net.js, roads-worker.js, 목적지 도로망. 모형·화면·적의 사격은 흉내만 낸다.
 // 사용: node --max-old-space-size=1536 verification/cheat/route-waves-sim.mjs --plan=short --laps=4 --seed=2 [--from=0 --kill=1.2 --limit=110]
 //       한곳에 서서 버티기: --stand=x,z 나 --stand=2400m(출발점에서 달린 거리) --until=300 (게임 시각 초)
+//       --drive=1 을 더하면 가장 가까운 길에서 출발해 그 자리까지 건물을 뚫고 몰고 들어간다.
 // 적 객체는 게임처럼 기종마다 거둔 것을 다시 쓴다. 다시 쓸 때 비우는 값은 게임의 코드(enemies/station.js)가 정한다.
 //       --keep=1 은 그 값을 비우지 않아, 다시 나온 적이 옛 길로 가던 결함을 되살린다.
 import fs from 'node:fs';
@@ -186,7 +187,7 @@ Object.assign(field, {
   march(from, dir, reach) {
     for (let t = 1; t < reach; t += 3) {
       const x = from.x + dir.x * t, y = from.y + dir.y * t, z = from.z + dir.z * t;
-      if (cell(x, z).some(b => y < b.h && within(b, x, z) && inside(b, x, z))) return t;
+      if (cell(x, z).some(b => b.state === 'intact' && y < b.h && within(b, x, z) && inside(b, x, z))) return t;
     }
     return Infinity;
   },
@@ -276,7 +277,11 @@ function along(metres) {
   return legs.at(-1).at(-1);
 }
 const stand = option.stand?.endsWith('m') ? along(parseFloat(option.stand)) : option.stand?.split(',').map(Number);
-const at = stand ?? legs[startLeg][0];
+const at = [...stand ?? legs[startLeg][0]], goal = option.drive && stand;
+if (goal) {
+  let best = Infinity;
+  for (const path of legs) for (const [x, z] of path) { const away = Math.hypot(x - goal[0], z - goal[1]); if (away < best) { best = away; at[0] = x; at[1] = z; } }
+}
 tankRoot.position.set(at[0], 0, at[1]);
 open(1);
 run: for (let lap = 1; lap <= laps; lap++) {
@@ -287,6 +292,10 @@ run: for (let lap = 1; lap <= laps; lap++) {
       if (Date.now() - began > limit * 1000 || field.clock > until) { stoppedEarly = true; break run; }
       field.tick++; field.clock += dt; row.seconds += dt;
       let step = stand ? 0 : speed * dt;
+      if (goal && field.clock > 3) {
+        const p = tankRoot.position, dx = goal[0] - p.x, dz = goal[1] - p.z, left = Math.hypot(dx, dz), go = Math.min(left, speed * dt);
+        if (left > .1) { tankRoot.rotation.y = Math.atan2(dx, dz); p.x += dx / left * go; p.z += dz / left * go; }
+      }
       while (i < path.length && step > 0) {
         const p = tankRoot.position, dx = path[i][0] - p.x, dz = path[i][1] - p.z, left = Math.hypot(dx, dz);
         if (left > 0) tankRoot.rotation.y = Math.atan2(dx, dz);
