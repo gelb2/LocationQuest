@@ -1,6 +1,8 @@
 // 몰로트(МОЛОТ-01) 궤도 강하 컨테이너. 시안 원본 references/Gemini/ht_01_molot_3d.html 의 makeMolotStencilMat, buildMolotDropPod, updateMolotDropPod 를 옮겼다.
 // 시안과 다른 곳: 점광과 빛나는 고리를 넣지 않고, 착지는 지금 게임의 폭탄과 같은 불길·흙먼지·연기로 그린다.
 import * as THREE from '../compat/three.js';
+import { fitted } from '../../../game-map/src/pictures/fitted.js';
+import { sizes } from '../../../game-map/src/world-real/picture-size.js';
 import { late } from '../late.js';
 import { field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
@@ -46,7 +48,7 @@ function makeMolotStencilMat() {
       ctx.fillStyle = '#686e6a'; ctx.beginPath(); ctx.arc(rx - 1, ry - 1, 3, 0, Math.PI * 2); ctx.fill();
     });
   }
-  const tex = new THREE.CanvasTexture(c);
+  const tex = new THREE.CanvasTexture(fitted(c, sizes.stencil));
   tex.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({
     map: tex, normalMap: pbr.normalMap, normalScale: new THREE.Vector2(1.15, 1.15),

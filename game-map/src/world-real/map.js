@@ -239,8 +239,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
     // 서울 지도의 하늘 광고와 지상 광고판(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 모형·그림·자리·셰이더를 준비한다. 실패해도 지도는 연다.
-    // 비행하는 첫 화면은 먼저 보여 주고 그 뒤에서 나눠 준비한다. 착지하기 전에 끝난 것을 확인한다.
-    let ads, adsReady, lastGlow = 0;
+    // 비행하는 첫 화면도 로딩에서 준비를 끝낸다. 빛을 먼저 맞춰야 광고 셰이더가 그릴 때와 같게 엮인다.
+    let ads, lastGlow = 0;
     async function openAds() {
       try {
         const opened = await (await import('../ads/index.js')).prepareAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, world, signal, slice: prepare });
@@ -254,7 +254,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }
     }
     const withAds = tiles && !world.board && skyAdsEnabled(tiles.city, view);
-    if (withAds && !flyover) await openAds();
+    if (withAds) { relight(); await openAds(); }
     if (flyover) {
       cameras.release();
       relight();
@@ -288,7 +288,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
-    if (withAds && flyover) (adsReady = openAds()).catch(() => {});
 
     const route = makeRouteLine(world.scene, world.travelAt);
     lifetime.defer(route.dispose);
@@ -715,6 +714,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const session = await makeBattle(start);
         let output;
         try {
+          cover?.until?.throwIfAborted();
           output = world.film.warmTarget();
           session.resize(stage.clientWidth, stage.clientHeight);
           if (flyover) {
@@ -731,7 +731,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           } else await firstFrame(renderer, world, session.camera, output);
           await session.prepareGpu();
           if (!flyover || covered) {
-            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), signal);
+            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), cover?.until ?? signal);
             await waitForUploads(renderer.getContext(), signal);
           }
           session.opened(false);
@@ -741,8 +741,34 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           session.destroy();
           throw error;
         } finally { output?.dispose(); }
-        } finally { startingBattle = loading; }
+        } finally { if (!cover?.until?.aborted) startingBattle = loading; } // 제한에 걸려 멈춘 준비는 늦게 끝나도 로딩 몫을 되살리지 않는다.
       })().catch(error => { battleLoading = undefined; throw error; });
+    }
+    /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
+    async function warmStaged(onProgress, until) {
+      await checkedPreparation(renderer, () => whileLoading(async progress => {
+        const next = () => { progress(); onProgress?.(); };
+        const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank, until);
+        if (tile) await prepared.prepareMiniMap(tile);
+        const output = world.film.warmTarget();
+        try {
+          // 공용 지도의 현재 화면에는 숨긴 채 전투 때 켜질 조명을 모은다.
+          prepared.previewLights(true);
+          let warming;
+          try { warming = world.warmBattleScene(prepared.camera, output, prepare, false, next); }
+          finally { prepared.previewLights(false); }
+          await warming;
+          world.film.prepareBattle();
+          await waitForUploads(renderer.getContext(), signal);
+          // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.
+          await prepare(() => {
+            prepared.previewLights(true);
+            try { world.film.render(world.scene, prepared.camera, 0, prepared.target, output); }
+            finally { prepared.previewLights(false); }
+          });
+          await waitForUploads(renderer.getContext(), signal);
+        } finally { output.dispose(); }
+      }, signal));
     }
     let entryLoading, entryAssets;
     function prepareFlightEntry(onPhase, operationPromise) {
@@ -767,7 +793,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               progress();
             }
           };
-          await Promise.all([entryAssets, geometry(), adsReady, world.launchReady()]);
+          await Promise.all([entryAssets, geometry(), world.launchReady()]);
           phase('scene');
           world.approach(focus);
           world.fly(flyover.camera, flyover.target, 0);
@@ -915,6 +941,32 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           dirty = true;
         } finally { suspended = false; }
       },
+      /** 주소로 바로 연 탐색 지도도 로딩에서 전투까지 준비한다. 뒤에 투입할 때 셰이더와 모형을 새로 만들지 않는다. */
+      async prepareBattle() {
+        if (prepared || flyover || !tiles?.battleReady) return;
+        const start = battleSite();
+        // 로딩 막 뒤에서는 지도를 그리지 않는다. 준비하느라 늦은 프레임을 느린 기기로 세어 화질을 내리지 않게 한다.
+        veil(true);
+        startingBattle = true;
+        // 기다림이 끝나면 하던 준비도 멈춘다. 늦게 온 응답이 탐색 도중에 전투를 만들지 않게 한다.
+        const halt = new AbortController(), until = halt.signal, leave = () => halt.abort(signal.reason);
+        signal?.addEventListener('abort', leave, { once: true });
+        try {
+          await whileLoading(async progress => {
+            let reached;
+            await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until);
+            await warmBattle(start, { count: progress, until });
+            until.throwIfAborted();
+            await warmStaged(progress, until);
+          }, signal, document, 90000);
+        } finally {
+          halt.abort();
+          signal?.removeEventListener('abort', leave);
+          world.releaseBattleView();
+          startingBattle = false;
+          veil(false);
+        }
+      },
       async stageBattle(center, progress, operation, cover) {
         const start = operation ? operationStart(operation, tiles.index, tiles.region) : battleSite(center);
         const pose = flyover ? undefined : cameras.state;
@@ -951,28 +1003,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await descend(prepared.camera, prepared.target, 550);
           performance.mark('서울 하강 완료');
         } else {
-          await checkedPreparation(renderer, () => whileLoading(async next => {
-            const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank);
-            if (tile) await prepared.prepareMiniMap(tile);
-            const output = world.film.warmTarget();
-            try {
-              // 공용 지도의 현재 화면에는 숨긴 채 전투 때 켜질 조명을 모은다.
-              prepared.previewLights(true);
-              let warming;
-              try { warming = world.warmBattleScene(prepared.camera, output, prepare, false, next); }
-              finally { prepared.previewLights(false); }
-              await warming;
-              world.film.prepareBattle();
-              await waitForUploads(renderer.getContext(), signal);
-              // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.
-              await prepare(() => {
-                prepared.previewLights(true);
-                try { world.film.render(world.scene, prepared.camera, 0, prepared.target, output); }
-                finally { prepared.previewLights(false); }
-              });
-              await waitForUploads(renderer.getContext(), signal);
-            } finally { output.dispose(); }
-          }, signal));
+          await warmStaged();
         }
         progress(1);
       },

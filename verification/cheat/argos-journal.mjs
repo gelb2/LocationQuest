@@ -25,10 +25,11 @@ export function checkBroadcast(view) {
   }
 }
 
+// 티커는 아직 치지 않은 글을 투명한 칸에 미리 둔다. 첫 글 마디만 눈에 보이는 글이다.
 async function liveBroadcast({ page, record, capture }, label) {
   await page.waitForFunction(expected => {
     const bar = document.querySelector('#battle-ticker');
-    return bar?.offsetHeight && bar.lastElementChild?.textContent.replaceAll('\u2060', '') === expected &&
+    return bar?.offsetHeight && bar.lastElementChild?.firstChild?.data.replaceAll('\u2060', '') === expected &&
       document.querySelector('#battle-log')?.innerText.includes('>');
   }, intro, { timeout: 45000 });
   // 회전과 마지막 줄바꿈을 반영한 다음 화면에서 잰다.
@@ -40,7 +41,7 @@ async function liveBroadcast({ page, record, capture }, label) {
     };
     const ticker = document.querySelector('#battle-ticker');
     const result = {
-      width: innerWidth, height: innerHeight, text: ticker.lastElementChild.textContent.replaceAll('\u2060', ''), phone: document.body.dataset.device === 'phone',
+      width: innerWidth, height: innerHeight, text: ticker.lastElementChild.firstChild.data.replaceAll('\u2060', ''), phone: document.body.dataset.device === 'phone',
       clipped: ticker.scrollWidth > ticker.clientWidth || ticker.scrollHeight > ticker.clientHeight,
       log: info('#battle-log'), radio: info('#battle-ticker'), pause: info('#battle-pause'),
       map: info('#battle-map'), cam: info('#battle-cam'), music: info('.stage > .music-key'),
@@ -77,7 +78,7 @@ async function waitForBroadcastEnd(page, touch = false) {
   // liveBroadcast에서 완성된 첫 방송을 본 뒤 닫힘 또는 다음 방송을 기다린다.
   await page.waitForFunction(({ text, touch }) => {
     const bar = document.querySelector('#battle-ticker');
-    return bar && (bar.hidden || bar.lastElementChild?.textContent.replaceAll('\u2060', '') !== text) &&
+    return bar && (bar.hidden || bar.lastElementChild?.firstChild?.data.replaceAll('\u2060', '') !== text) &&
       (!touch || document.body.hasAttribute('data-battle-idle'));
   }, { text: intro, touch }, { timeout: touch ? 60000 : 30000 });
 }

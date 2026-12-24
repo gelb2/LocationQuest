@@ -4,7 +4,7 @@ import { areaIndex } from '../mapped/area-index.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
-import { signAcross, signBoards as boards, signKind, signPaint, signSheet } from './letters.js';
+import { signAcross, signBoards as boards, signKind, signPaint, signScale, signSheet } from './letters.js';
 import { interiorMaterial, roomKinds } from './shop-interior.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
@@ -20,7 +20,7 @@ function* signMaterial(names, borrow) {
     ctx.font = '700 23px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
     ctx.fillText(name, left + signCell.width / 2, 17, signCell.width - 12);
   }, borrow && (() => (material = borrow('Shop signs')).map));
-  const { height } = map.image;
+  const height = map.image.height / signScale;
   map.repeat.set(1, 2048 / height);
   map.offset.set(0, 1 - 2048 / height);
   return material ?? signPaint({ name: 'Shop signs', map, roughness: .62 });
@@ -44,7 +44,7 @@ function* bladeMaterial(names, borrow) {
     ctx.font = `700 ${Math.min(31, step)}px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
     [...name].forEach((letter, row) => ctx.fillText(letter, left + blade.width / 2, blade.height / 2 + (row - (name.length - 1) / 2) * step));
   }, borrow && (() => (material = borrow('Blade signs')).map));
-  const { height } = map.image;
+  const height = map.image.height / signScale;
   map.repeat.set(1, 1024 / height);
   map.offset.set(0, 1 - 1024 / height);
   return material ?? signPaint({ name: 'Blade signs', map, roughness: .6 });
@@ -91,6 +91,14 @@ const shopLights = ({ sign, blade: board, glass }) => glow => {
   sign.emissiveIntensity = board.emissiveIntensity = glow * .55;
   glass.userData.dusk.value = glow;
 };
+
+const plainName = name => name.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+const buildingName = /(빌딩|타워|상가|플라자|프라자|센터|회관|아파트|빌라|맨션|하우스|오피스텔|[0-9]층|역|별관|본관|bldg\.?|building|tower|plaza)$/i;
+/** 상가 자료에 빠진 가게. 상가 자료가 있는 건물에서 건물 설정의 간판이 건물 이름도, 이미 있는 상호도 아닐 때 그 이름이다. */
+export function missedShop(item) {
+  const name = item.shops?.length ? item.settings?.signs?.[0]?.text.trim() : undefined, key = name && name.length <= 14 && !buildingName.test(name) && plainName(name);
+  if (key && plainName(item.name ?? '') !== key && !item.shops.some(([, shop]) => plainName(shop).includes(key) || key.includes(plainName(shop)))) return name;
+}
 
 /** Shop fronts, doors, steps, awnings and signs at street level. The register gives the use and the shop names; the parts are drawn. */
 export const assembleGroundFloors = (...args) => drain(groundFloorSteps(...args));
@@ -279,10 +287,10 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
           relief(boxed ? batches.lightbox : batches.frame, wall, left + .10, left + width - .10, low, low + .8, 0, deep);
           face(batches.sign, wall, left + .14, left + width - .14, low + .04, low + .76, deep + .022, signUv(sign, name));
         };
-        // 등록된 가게가 없는 정면의 첫 칸에는 건물 이름(주택이 아닌 건물, 쉼표 앞 첫 이름) 간판 하나를 단다.
-        const named = item.name?.split(',')[0].trim();
+        // 등록된 가게가 없는 정면의 첫 칸에는 건물 이름(주택이 아닌 건물, 쉼표 앞 첫 이름) 간판 하나를 단다. 첫 칸에 가게가 있으면 상가 자료에 빠진 가게를 다음 빈 칸에 단다.
+        const named = bay ? missedShop(item) : item.name?.split(',')[0].trim() ?? missedShop(item);
         if (shop) board(shop[1], floor + 2.78);
-        else if (named && named.length <= 14 && bay === 0 && side === 0 && !shown_name.has(item.id) && shown_name.add(item.id)) board(named, floor + 2.78);
+        else if (named && named.length <= 14 && side === 0 && !shown_name.has(item.id) && shown_name.add(item.id)) board(named, floor + 2.78);
         else relief(batches.frame, wall, left + .10, left + width - .10, floor + 2.78, floor + 3.34, 0, .2);
         if (!shut && !lobby && (key >>> 5) % 5 < 2 && reach < 6) { counts.awnings++; awning(trims, wall, left + .2, left + width - .2, floor + 2.76, key >>> 3); }
         for (let storey = 2; storey <= 5; storey++) {

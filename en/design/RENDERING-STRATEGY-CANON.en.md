@@ -6,7 +6,7 @@
 
 2026-12-05
 
-**Render visible features the same way wherever they are. Choose the level of detail based on how large each feature appears on screen, and stop rendering where fog fully obscures the view. Use the same criteria on phones and desktops and maintain 60 frames per second.**
+**Render visible features the same way wherever they are. Choose the level of detail based on how large each feature appears on screen, and stop rendering where fog fully obscures the view. Use the same criteria on phones and desktops and maintain 60 frames per second. Batch objects that share a material on every device; touch devices also skip triangles narrower than 2 pixels on screen.** [Batches and levels](#batches-and-levels)
 
 Render buildings using their actual footprints, heights based on floor counts, exterior wall textures, and roofs. Render the ground using terrain derived from contour lines and satellite land cover, streets using Gwangju's road surfaces, sidewalks, and crosswalks, and water using water surfaces, shorelines, and embankments. Use the same code and materials inside the region and around it. Do not substitute simplified rectangular buildings or paint the ground into a background image. Reduce detail with camera distance only for small features that occupy a few pixels on screen.
 
@@ -21,6 +21,7 @@ Phones and desktops use the same distances. Screen width affects only the layout
 | Range | What to Render | Method |
 | --- | --- | --- |
 | Namsan and Jongno at an orthographic camera zoom of 2 or less | Stairwell and elevator enclosures on flat roofs, and water tanks on low-rise homes | Render one batch of box models per tile. Hide them in closer views or when switching to a perspective camera. Equipment positions and dimensions are visual approximations. |
+| Within 315m of the camera | Stair houses, elevator towers, water tanks, AC condensers and roof ventilators on flat roofs and low-rise homes | Draw one instanced batch per kind. Reserve seats at map load for the largest number found within 315m on that map, and make none afterwards. Props of a building leave with it when it is faded for blocking the camera or collapses. In battle the 315m is measured from the tank, and whether a prop is in the picture is decided by the camera's view: the camera is behind the tank, so roofs beside and behind the tank are in the picture too. |
 | Within 320m of the camera | Rooftop railings, ground-floor doors and display windows, signs, curbs, streetlights, traffic lights, transit stops, fences, walls and retaining walls, shoreline rocks, and cars | Divide them into 120m regions and skip regions outside the view. Batch repeated objects of the same shape and draw only the instances within range. |
 | Beyond 110~120m from the camera | Parked cars and utility poles | Switch to simpler models without wheels, mirrors, or insulators. Power lines disappear at 170m. |
 | Within 62m of the camera | Transit stop shelters, signs, planters, and people waiting | Create them on first approach. Build one per frame as the viewpoint descends. Beyond that range, keep only the roofs and posts. |
@@ -28,7 +29,7 @@ Phones and desktops use the same distances. Screen width affects only the layout
 | Within 58m of the camera | Grass blades on park lawns and in grassy areas identified by river zones or satellite land cover (shrubland, grassland, and herbaceous wetlands) | Reposition the grass as the camera moves. Place one clump per grid cell with 0.72m spacing within 24m of the camera and 1.25m spacing beyond that. Place fewer and smaller clumps farther from the camera. Each clump has 14 blades, and the base is 0.27 times as bright as the tips. Mix a dry-grass color into one in six clumps. Grass in river zones and land cover areas is unmown, so it is wider, taller, and darker than park grass. Do not plant grass on roads, bridges, parking lots, buildings, or water. |
 | Everywhere within the draw distance | Building walls and roofs, terrain, water surfaces, and road surfaces | Use one merged mesh per material. The ground material samples the plan to paint the roads. Use a plan sampled at 0.45m intervals within the region and its 150m buffer, and at 1.3m intervals beyond it. Blend across 12m at the boundary. Use a threshold when sampling the plan edges to prevent bleeding. |
 | Within 82m of the camera | Tree trunks, branches, and leaves | Render models of six tree species with one instanced mesh per species (two draw calls each, one for trunks and one for leaves). Allocate space for a tile's tree models when the camera first comes within 82m of a tree in that tile. Use the same positions as the distant tree images. |
-| Within 45·70·90·120·150m of the camera | Facade details (security bars at 45m, window frames and sills and ribbon-window jambs at 70m, planter rails at 90m, window awnings and ribbon-window sills and heads at 120m, and outdoor AC units and downspouts at 150m) | Place one at each painted window position. Shorten details to the visible width where a window is clipped by the end of a wall, and extend ribbon-window sills and heads to the full wall length on each floor. Store placements separately for each 240m square, using 28 bytes per placement (position, wall orientation angle, width and height scales, and color index). Use one instanced mesh per type across the entire map. Whenever the camera moves 5m or turns 8°, populate the meshes only with instances within range and in front of the camera (extend the view by 26° on each side and include everything within 12m). Only outdoor AC units and awnings cast shadows. Skip these details in overhead views. [Facade details](../../game-map/src/world-real/facade-props.js) · [Source values and visual approximations](TERRAIN-DATA-CANON.en.md#source-values-and-rendering-values) |
+| Within 45·70·90·120·150m of the camera | Facade details (security bars at 45m, window frames and sills and ribbon-window jambs at 70m, planter rails at 90m, window awnings and ribbon-window sills and heads at 120m, and outdoor AC units and downspouts at 150m) | Place one at each painted window position. Shorten details to the visible width where a window is clipped by the end of a wall, and extend ribbon-window sills and heads to the full wall length on each floor. Store placements separately for each 240m square, using 28 bytes per placement (position, wall orientation angle, width and height scales, and color index). Use one instanced mesh per type across the entire map. Whenever the camera moves 5m or turns 8°, populate the meshes only with instances within range and in front of the camera (extend the view by 26° on each side and include everything within 12m). Reserve seats at map load for the densest place on that map and make none during battle (counted over Seoul's 762 tiles on 2026-12-24: 12,653 window frames and so on, about 2.7MB in all). Only outdoor AC units and awnings cast shadows. Skip these details in overhead views. [Facade details](../../game-map/src/world-real/facade-props.js) · [Source values and visual approximations](TERRAIN-DATA-CANON.en.md#source-values-and-rendering-values) |
 | Beyond the draw distance and in tiles not yet built | In overhead views, render fully built tiles out to 1,600m. Beyond that distance and where tiles are not yet built, render [distant terrain](TERRAIN-DATA-CANON.en.md#distant-terrain) within 3.6km of the focal point and building boxes within 2.6km. In ground-level views, distant terrain fills only the unbuilt tiles within the draw distance, and only [distant ridgelines](#fog-and-draw-distance) render beyond it, out to 20km | Move a single 75m grid from point to point on the elevation grid as the focal point moves. Select the building boxes again when the focal point moves 240m or the set of fully built tiles changes, and render them in one draw call. Pass one bit per tile to the shader for the 5×5 tiles centered on the focal point's tile to identify which tiles are fully built. [Fog and draw distance](#fog-and-draw-distance) |
 | Trees beyond that range | Trees | On initial load, place one upright image per tree using an atlas of six tree species captured from eight directions and three heights (1024×2304, 128 pixels per cell). Render all trees in a tile with one draw call. [Tree count and rendering cost](#tree-counts-and-rendering-cost) |
 | Full-map view | Hide details and show them again when zoom exceeds 2.2×. The region map keeps cars and streetlights visible. The tile map waits until zoom exceeds 2× before creating cars and streetlights. | [Connected map](#seamless-map) |
@@ -99,6 +100,50 @@ Region data is used for the 2D map, place markers, and the 3D map that opens a s
 
 The 3D map streams terrain tiles across Gwangju in a single coordinate system, with no region boundaries ([Continuous map](#seamless-map)). Region data is used for the 2D map, place markers, and 3D mode with `tiles=0`.
 
+## Batches and levels
+
+Batches and spans are the same on phones, tablets and desktops. Only touch devices (`matchMedia('(pointer: coarse)')`) skip narrow triangles; desktops send every triangle in a span. [Batches](../../game-map/src/world-real/part-spans.js) · [Test](../../game-map/src/part-spans.test.js)
+
+- **Buildings that share a material become one mesh per tile.** The twelve window types share one material, with their pictures in one array texture.
+- **Each mesh is divided into spans.** A span is one 64m cell, or one building of more than 4,000 triangles. Only spans in view are sent, in one `WEBGL_multi_draw` call.
+- **A hit building clears only its own vertices.** Other buildings in the same mesh stay.
+
+Batching was turned on for desktops on 2026-12-24. The same battle was measured for 20 seconds at a time in headless WebKit at 1920×1080 (pixel ratio 1), alternating twice between batched and unbatched builds. Draw time is the main-thread time spent drawing one frame.
+
+| Per frame | Before, run 1 | Before, run 2 | After, run 1 | After, run 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Average draw time | 6.12ms | 6.76ms | 4.21ms | 3.98ms |
+| Average script time | 9.09ms | 10.02ms | 7.38ms | 6.89ms |
+| Median draw calls | 1,034 | 1,047 | 501 | 510 |
+| 95th percentile interval around enemy appearances | 22ms | 31ms | 20ms | 20ms |
+| Frames over 33ms | 0 | 3 | 4 | 0 |
+
+Five views from the same spot were compared with the unbatched build in headless Chrome at 1920×1080. Leaves and the radar panel differ even between runs of the same build. In the distant view without leaves, 0.055% of the pixels outside the radar panel differed, all of them speckle in the windows of distant buildings. Three buildings each were brought down on Eulji-ro and Gangnam-daero in WebKit at 1920×1080: only those buildings fell, and their neighbours looked the same as in the unbatched build.
+
+In WebKit at the same size, the tank drove the operation route on Eulji-ro at 3x speed for 30 seconds at a time while new tiles arrived. In a first pair of runs, 12 frames exceeded 33ms before batching and 26 after. Four more runs, in the order before, after, after, before, did not repeat that.
+
+| Driving | Before, run 1 | After, run 1 | After, run 2 | Before, run 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Average script time | 8.92ms | 8.32ms | 6.97ms | 8.31ms |
+| 95th percentile interval | 24ms | 24ms | 22ms | 23ms |
+| 99th percentile interval | 28ms | 28ms | 26ms | 26ms |
+| Frames over 33ms | 1 | 1 | 0 | 0 |
+| Longest frame | 35ms | 55ms | 31ms | 32ms |
+
+## Skip ground color work that never reaches the screen
+
+On an iPhone Air, painting every material in the main pass one flat color takes a frame from 32.6 ms to 18.7 ms. Triangles and draw calls stay the same, so the difference is the color work done for each pixel. Painting only the ground flat saves 7.5 ms on Gangbyeonbuk-ro and 3.5 ms in Euljiro. The ground shader read textures about thirty times per pixel.
+
+- **Read the road cover first.** Pixels fully covered by roadway skip the soil, grass, paving, and sidewalk colors. Pixels without grass skip its color, roughness, and normal. Pixels too far away to show blades skip the blades.
+- **Read both plan maps only in the band where they blend.** Everywhere else, read one.
+- **Use `textureGrad` inside branches.** Compute the distance between pixels once, outside the branch. The mip level of `texture2D` inside a branch is undefined.
+
+[Ground shader](../../game-map/src/world-real/terrain-shader.js) · [Road surface colors](../../game-map/src/world-real/street-surface.js)
+
+Both shaders were compiled ahead of time on the production build on an iPhone Air and alternated for fifteen rounds during battle. The median frame went from 43.1 ms to 41.2 ms. The difference within a round was 2.3 ms, and twelve rounds were faster. Before-and-after captures of Euljiro, Yeouido Park, Namsan, and the Hangang Park in WebKit at phone size differ in 0.006 to 0.019% of pixels.
+
+Reading fewer textures on walls does not help. Skipping the finish hidden behind glass and the grime and grain that get multiplied by zero changes 74 of 2.2 million pixels, but over twelve alternating rounds of the Euljiro battle on an iPhone Air the difference within a round was 0.0 ms. The change was not kept.
+
 ## Dust overdraw
 
 Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
@@ -146,18 +191,65 @@ In the same 25 tiles, rail tracks average 33,699 triangles and 0.30MB per tile. 
 
 ## Reducing graphics quality
 
+Map battles have no quality reduction steps. Exploration reduces effects only, in the order listed under [Slow devices](#slow-devices).
+
 In Namsan and Jongno, if a model module fails to load or a model generation step fails, the map does not substitute generic buildings. If the failure occurs while opening the map, it displays an error and a button to reopen it. If a new tile fails after the map has opened, the user can close and reopen the affected view.
 
-The initial rendering pixel ratio is the lower of the device pixel ratio and 2. A ratio of 3 is costly on phones, and text and edges remain sharp at 2. Desktop uses the same cap.
+### Resolution
 
-If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1 times 16.7ms), the map reduces quality one step at a time in the order below. After each step, it measures another 36 frames and moves to the next step if the frame rate is still too low. Screen size and buttons stay the same. [Resolution adjustment code](../../game-map/src/world-real/frame-budget.js)
+Each device has one fixed resolution, and the map does not change it during play. Exploration and battle use the same value. The map keeps its speed by drawing less. On 2026-12-23 the user removed automatic adjustment and had iPhone and Galaxy match the iPad's image quality.
 
-1. Namsan and Jongno–Gwanghwamun keep their initial pixel ratio and skip to step 2. In other regions, each reduction sets the rendering resolution to 80% of its previous value. The reductions stop at a pixel ratio of 1. If a reduction fails to improve performance by at least 7%, the map restores the previous resolution and moves to step 2.
-2. Render the river’s mirror reflections once every three frames.
-3. Turn off reflections on wet roads.
-4. Compute fog and shade at one-third resolution in each dimension and with half as many steps. The initial setting is half resolution.
-5. Turn off multisampling and smooth edges in the final pass.
-6. Reduce the shadow map from 2,048 to 1,024.
+iPhone, Galaxy, and iPad fit within 1,440 pixels on the long side and 1,040 pixels on the short side. Desktop fits within 1,920 pixels on the long side and 1,080 pixels on the short side. The map never renders more densely than the device pixel ratio. Buttons and text use the full resolution of the device screen. [Resolution calculation](../../game-map/src/world-real/draw-ratio.js)
+
+| Screen | Screen points | Rendering resolution |
+| --- | --- | --- |
+| iPad Air 13, full screen | 1366×1024 | 1387×1040 |
+| iPhone Air, Home Screen app | 912×420 | 1440×663 |
+| Galaxy S25 FE, Chrome | 755×297 | 1440×566 |
+| MacBook | 1512×860 | 1898×1080 |
+| Desktop | 1920×1080 | 1920×1080 |
+
+### Slow devices
+
+If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1 times 16.7ms) during exploration, the map reduces effects one step at a time in the order below. After each step, it measures another 36 frames and moves to the next step if the frame rate is still too low. [Effect adjustment code](../../game-map/src/world-real/frame-budget.js)
+
+1. Render the river's mirror reflections once every three frames.
+2. Turn off reflections on wet roads.
+3. Compute fog and shade at one-third resolution in each dimension and with half as many steps. The initial setting is half resolution.
+4. Turn off multisampling and smooth edges in the final pass.
+5. Reduce the shadow map from 2,048 to 1,024.
+
+### Picture sizes per device class
+
+There are three classes: desktop, tablet, and phone. [One file](../../game-map/src/world-real/picture-size.js) sets the class and the size of every picture. Compression comes after the size: a picture that is compressed but has the same pixels has not been split by class. Desktop pictures keep their original sizes.
+
+| Picture (pixels per side) | Phone | Tablet | Desktop |
+| --- | ---: | ---: | ---: |
+| Tank armor (color, normal, roughness, metal) | 256 | 384 | 512 |
+| Tank tracks | 128 | 192 | 256 |
+| Facade and window color | 256 | 384 | 512 |
+| Window roughness and light | 128 | 192 | 256 |
+| 24 building finishes | 256 | 384 | 512 |
+| Fortress stone | 512 | 768 | 1024 |
+| Wreckage of destroyed enemies | 256 | 384 | 512 |
+| Enemy unit color / surface | 448 / 128 | 608 / 192 | 1120 / 320 |
+| Tires of enemy armored vehicles | 128 | 192 | 256 |
+| Red lens / halo of the tank | 128 / 64 | 192 / 96 | 256 / 128 |
+| Lettering on the escort drop crate | 256 | 384 | 512 |
+| Ground and concrete photo / grass photo | 384 / 256 | 576 / 384 | 768 / 512 |
+| Distant ground | 1024 | 1536 | 2048 |
+| One road letter (256 cells) | 64 | 96 | 128 |
+| One shop sign | 88×16 | 132×24 | 176×32 |
+| One projecting sign | 20×102 | 30×153 | 40×204 |
+| Leaves of one branch | 128 | 192 | 256 |
+| One distant tree (144 cells) | 80 | 104 | 128 |
+| One dust or smoke frame (8 frames), wall cracks | 128 | 192 | 256 |
+| One ground billboard | 384×192 | 576×288 | 768×384 |
+
+- Tank and wreckage pictures are drawn at the original size and then [reduced](../../game-map/src/pictures/fitted.js), so rivets and seams stay in place on every class.
+- For ground, concrete, and grass photos and the distant ground, the [build](../../game-map/tools/pack-pictures.mjs) makes one file per class, and a device downloads only its own. Photos are packed as [ETC](../../game-map/src/pictures/etc.js); desktops keep the original file. The distant ground is 0.42MB on phones, 0.80MB on tablets, and 1.09MB on desktops.
+- A worker cannot tell the device class. The page sends the size in a message.
+- Noise pictures of 128² or smaller (flames, fine ground grain) are the same on every class. Reducing them erases the fine grain, and each one takes 0.09MB.
 
 ## Memory and stutter
 

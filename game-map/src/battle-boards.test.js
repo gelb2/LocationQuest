@@ -102,6 +102,22 @@ test('광고판은 적의 수·격파·조준에 들어가지 않고, 건물이 
   assert.ok(boards.state.every(state => state === standing));
 });
 
+test('건물이 무너지면 외벽·옥상 현수막, 돌출 전광판의 두 면, 애드벌룬이 함께 떨어지고 다른 건물의 것은 남는다', () => {
+  const kinds = ['wall-cloth', 'roof-floor', 'blade-screen', 'blade-screen-face', 'balloon'];
+  const own = boardField([...kinds.map((kind, i) => site(kind, i * 20, 0, { building: 'home' })), site('wall-cloth', 200, 0), site('plaza-cloth', 220, 0, { building: undefined, bed: Array(9).fill(0) })], () => [0, 0], () => 0);
+  field.boards.use(own);
+  field.boards.collapse({ item: { id: 'home' }, tile: { id: '0_0' } });
+  field.boards.settle();
+  assert.deepEqual([...own.state], [gone, gone, gone, gone, gone, standing, standing]);
+  field.boards.restore();
+  assert.ok(own.state.every(state => state === standing));
+  // 돌출 전광판은 한 면이 부서져도 두 면이 함께 떨어진다.
+  own.damage(3, 1000, () => 0);
+  assert.deepEqual([own.state[2], own.state[3], own.state[4]], [falling, falling, standing]);
+  field.boards.use(boards);
+  assert.equal(kills, 0);
+});
+
 test('전투 파일은 화면 틀을 만들기 전에 게임 모듈을 실행하지 않는다', () => {
   // 재질·포탑·효과 모듈은 실행되는 순간 HUD의 칸과 캔버스를 찾는다. openHud 뒤에 import() 로 불러야 한다.
   const allowed = new Set(['audio/mix.js', 'enemies/units/index.js', 'fetch-again.js', 'landscape.js', 'reuse-pool.js', 'ui/frame-meter.js', 'weapons/catalog.js']);

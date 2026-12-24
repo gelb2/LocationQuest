@@ -6,6 +6,8 @@ import { carMaterial, carModel } from './car-model.js';
 import { paints } from './parked-cars.js';
 
 const gap = 95;
+/** 트럭 묶음의 이름. 광고 트럭(ads/trucks.js)이 이 묶음의 자리를 읽는다. */
+export const truckName = 'Moving trucks';
 
 /** `drive` 는 전투를 켠 지도가 준다: 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다(battle/drivers.js). */
 export function* trafficSteps(group, data, height, drive) {
@@ -31,6 +33,7 @@ export function* trafficSteps(group, data, height, drive) {
     mesh.setColorAt(0, paints[0]);
     own.forEach(([car], slot) => mesh.setColorAt(slot, paints[car.color]));
     mesh.count = own.length;
+    if (kind === 'truck') mesh.name = truckName;
     return { mesh, cars: own.map(([, index]) => index) };
   });
   yield;

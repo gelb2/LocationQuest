@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hashId } from '../mapped/spatial.js';
+import { fitted } from '../pictures/fitted.js';
+import { sizes } from './picture-size.js';
 
 const golden = 2.39996;
 /**
@@ -109,7 +111,7 @@ function picture(paint) {
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d', { alpha: false });
   paint(ctx, size);
-  return canvas;
+  return fitted(canvas, sizes.leaf);
 }
 
 /**

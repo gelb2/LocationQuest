@@ -6,7 +6,7 @@ export const strikes = [
   { name: 'escortDeploy', label: '호위전차 투입', cost: 35 },
   { name: 'iffSpoof', label: '피아식별 반전', cost: 50 },
   { name: 'cruiseSalvo', label: '순항 미사일 살보', cost: 75 },
-  { name: 'rodsFromGod', label: '신의 지팡이', cost: 100 },
+  { name: 'rodsFromGod', label: '신의 지팡이', cost: 25 },
 ];
 /** 게이지 충전량(%). `damage` 는 적 한 기의 체력을 0까지 깎았을 때의 합이다. */
 export const charge = { kill: { heavy: 1, light: .5, air: 1, jet: 1 }, damage: .2, scan: 10 };

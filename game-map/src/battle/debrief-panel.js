@@ -48,7 +48,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   });
   const line = element('p', 'debrief-verdict', dialog);
   const foot = element('footer', '', dialog);
-  const bay = word(element('button', '', foot), '병기고 이동');
+  const bay = word(element('button', '', foot), '무장고 이동');
   const again = word(element('button', '', foot), '재출격');
   const shut = word(element('button', '', foot), '닫기');
   parent.append(dialog);

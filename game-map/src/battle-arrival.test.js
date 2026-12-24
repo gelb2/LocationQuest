@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { arrivalAssets } from './battle/arrival-assets.js';
 import { carKinds, packCars, unpackCar } from './battle/arrival-cars.js';
-import { billowPixels } from './battle/billows.js';
+import { atlas, billowPixels } from './battle/billows.js';
+import { sizes } from './world-real/picture-size.js';
 import { carModel } from './world-real/car-model.js';
 import { crumple, ways } from './battle/flat-car.js';
 
@@ -27,12 +28,24 @@ test('작업 스레드에서 넘긴 먼지와 차량 12개가 기존 계산과 �
   }
 });
 
+test('작은 먼지 그림은 큰 그림을 줄인 것과 같다', () => {
+  const large = billowPixels(256), small = billowPixels(128), wide = 256 * atlas.across, off = [0, 0, 0, 0];
+  assert.equal(small.length * 4, large.length);
+  for (let y = 0; y < 128 * atlas.down; y++) for (let x = 0; x < wide / 2; x++) for (let c = 0; c < 4; c++) {
+    const at = (y * 2 * wide + x * 2) * 4 + c, mean = (large[at] + large[at + 4] + large[at + wide * 4] + large[at + wide * 4 + 4]) / 4;
+    off[c] += Math.abs(mean - small[(y * wide / 2 + x) * 4 + c]);
+  }
+  // 네 칸 모두 평균 차이가 255 단계의 3 아래다.
+  off.forEach((sum, c) => assert.ok(sum * 4 / small.length < 3, `${c}: ${sum * 4 / small.length}`));
+});
+
 test('정상 수신·오류·취소 뒤에 작업 스레드를 닫고 실패하면 동기 계산을 허용한다', async t => {
   const original = globalThis.Worker;
   t.after(() => { if (original) globalThis.Worker = original; else delete globalThis.Worker; });
-  let worker, ended = 0;
+  let worker, asked, ended = 0;
   globalThis.Worker = class {
     constructor() { worker = this; }
+    postMessage(side) { asked = side; }
     terminate() { ended++; }
   };
   for (const result of ['message', 'error', 'messageerror', 'abort']) {
@@ -43,6 +56,7 @@ test('정상 수신·오류·취소 뒤에 작업 스레드를 닫고 실패하�
     controller.abort();
   }
   assert.equal(ended, 4);
+  assert.equal(asked, sizes.cloud);
   globalThis.Worker = class { constructor() { throw new Error('스레드 없음'); } };
   assert.equal(await arrivalAssets(), undefined);
 });
@@ -51,9 +65,10 @@ test('먼지와 차체 응답이 없으면 대기를 멈추고 스레드를 한 
   const original = globalThis.Worker;
   t.after(() => { if (original) globalThis.Worker = original; else delete globalThis.Worker; });
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  let opened = 0, ended = 0;
+  let opened = 0, ended = 0, asked;
   globalThis.Worker = class {
     constructor() { opened++; }
+    postMessage(side) { asked = side; }
     terminate() { ended++; }
   };
   const controller = new AbortController();
@@ -64,5 +79,5 @@ test('먼지와 차체 응답이 없으면 대기를 멈추고 스레드를 한 
   assert.equal(await loading, undefined);
   controller.abort();
   assert.equal(await arrivalAssets(controller.signal), undefined);
-  assert.deepEqual([opened, ended], [1, 1]);
+  assert.deepEqual([opened, ended, asked], [1, 1, sizes.cloud]);
 });

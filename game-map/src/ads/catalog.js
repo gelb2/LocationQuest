@@ -4,8 +4,8 @@
 
 /** 업체별 비행선 판 배치(m): 메타모아 면 그림(2.61:1)은 39×15, 타겟픽 네이티브 320×50(6.4:1)은 64×10. */
 export const airshipPanel = { metamoa: [39, 15], targetpick: [64, 10] };
-/** 견인 플래카드: 30×90피트 배너(27.4×9.1m, 3:1). */
-export const bannerPanel = [27.4, 9.1];
+/** 견인 플래카드: 130×43피트 배너(39.6×13.2m, 3:1). 가로 화면에서 노출이 세어지는 크기다. */
+export const bannerPanel = [39.6, 13.2];
 
 const testCreatives = {
   metamoa: 'test-metamoa-2.6x1.svg',
@@ -20,7 +20,8 @@ const testCreatives = {
   pole: 'test-pole-9x16.svg',
 };
 /** 지상 자리 종류마다 받는 소재 칸. */
-export const groundSlot = { 'wall-screen': 'screen', 'roof-screen': 'screen', 'pole-screen': 'screen', 'pole-board': 'board', 'roof-board': 'board', 'roof-floor': 'board', shelter: 'shelter', column: 'column', 'media-pole': 'pole', 'media-pole-face': 'pole' };
+export const groundSlot = { 'wall-screen': 'screen', 'roof-screen': 'screen', 'pole-screen': 'screen', 'pole-board': 'board', 'roof-board': 'board', 'roof-floor': 'board', shelter: 'shelter', column: 'column', 'media-pole': 'pole', 'media-pole-face': 'pole',
+  'pole-screen-face': 'screen', 'pole-board-face': 'board', 'blade-screen': 'pole', 'blade-screen-face': 'pole', 'wall-cloth': 'column', 'plaza-cloth': 'board', balloon: 'column' };
 
 /** 지상 광고판에 거는 그림. 판마다 가로세로비가 가장 가까운 그림을 건다. */
 export const groundArt = base => [['screen', 16 / 9], ['board', 2], ['banner', 3], ['shelter', 512 / 832], ['column', .5], ['pole', 9 / 16]].map(([name, aspect]) => ({ name, aspect, src: base + 'ads/' + testCreatives[name] }));

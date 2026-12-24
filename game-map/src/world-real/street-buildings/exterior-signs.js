@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { fitted } from '../../pictures/fitted.js';
+import { sizes } from '../picture-size.js';
 
 const standard = (name, options) => new THREE.MeshStandardMaterial({ name, ...options });
 
@@ -18,7 +20,7 @@ export function sign(name, label, background, foreground, font, { width = 512, h
 }
 
 export function lettering(name, canvas) {
-  const map = new THREE.CanvasTexture(canvas);
+  const map = new THREE.CanvasTexture(fitted(canvas, canvas.width * sizes.print));
   map.colorSpace = THREE.SRGBColorSpace;
   return standard(name, { map, roughness: .59 });
 }

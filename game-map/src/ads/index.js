@@ -25,7 +25,7 @@ export async function prepareAds({ renderer, scene, base, world, signal, slice }
     /** 그리기 전. 움직임 줄이기를 켠 화면에는 하늘 광고를 띄우지 않는다. `held`: 게임을 멈췄다. */
     update(now, camera, reduced, held) {
       if (reduced) sky?.hide(); else sky?.update(now, camera, held);
-      ground?.update(now, camera);
+      ground?.update(now, camera, reduced || held);
     },
     /** 그린 뒤 노출 판정. */
     measure(now, camera, depthTexture) {
