@@ -162,14 +162,18 @@ try {
     checked++;
     const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
     if (found.length) failures.push([label, found]);
-    if (values.shots && lang === 'ko' && (safe[2] === 20 || height < 340 || width < 700 || mouse)) {
+    if (values.shots && lang === 'ko' && (safe[2] === 20 || height < 340 || width < 750 || mouse)) {
       mkdirSync(values.shots, { recursive: true });
       await page.screenshot({ path: join(values.shots, `${width}x${height}-${state.replaceAll(' ', '-')}.png`) });
     }
     await page.close();
   };
   // 화면을 네 장씩 함께 잰다.
-  await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await look(...jobs.shift()); }));
+  await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) {
+    const [lang, size, state, steps] = jobs.shift();
+    // 한 화면이 열리지 않아도 나머지를 잰다. 열리지 않은 화면은 실패로 센다.
+    await look(lang, size, state, steps).catch(error => { checked++; failures.push([`${lang} ${size[0]}×${size[1]} ${state}`, ['열지 못함: ' + error.message.split('\n')[0]]]); });
+  } }));
   // 세로로 든 휴대폰은 화면을 돌려 그린다. 손가락이 간 쪽으로 시계가 가고, 기본 자리 가까이에 놓으면 돌아가야 한다.
   if (!only || only.includes('390x844')) {
     const page = await open([390, 844], [0, 0, 0], false, []);

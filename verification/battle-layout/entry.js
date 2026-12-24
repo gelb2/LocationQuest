@@ -60,7 +60,7 @@ function seoulMap() {
 function armoryScreen() {
   const body = new Object3D(), part = () => { const made = new Object3D(); body.add(made); return made; };
   const record = normalizeArmory({ scrap: 128640 }), noop = () => {};
-  const hardpoints = [...modules.matchAll(/id: '(\w+)',\s*label: '([^']+)'/g)].map(([, id, label]) => ({ id, label, parent: body, pos: new Vector3(), ring: part() }));
+  const hardpoints = [...modules.matchAll(/id: '(\w+)',\s*label: '([^']+)', parent:/g)].map(([, id, label]) => ({ id, label, parent: body, pos: new Vector3(), ring: part() }));
   if (hardpoints.length !== 5) throw new Error('부포 자리를 읽지 못했습니다.');
   const halo = Object.assign(part(), { material: { opacity: 1 } });
   return mountArmory({ state: { record, refresh: noop, flush: noop, equip: () => false, unequip: () => false, buy: () => false, setRoe: () => false }, apply: noop,
