@@ -13,13 +13,13 @@ const stub = 'data:text/javascript,' + encodeURIComponent(`
   export const FCS_SPECS = { main: { minRange: 14, maxRange: 148 } };
   export const crushedWrecks = [], enemies = [], enemyGroup = {};
   export const fleet = Object.fromEntries(['heavy', 'light', 'air', 'jet'].map(id => [id, ['KOR', 'USA', 'JPN'].map(country => ({ id: id + country, country }))]));
-  export const made = { said: [], pool: () => true, count: 0 };
+  export const made = { said: [], all: [], pool: () => true, count: 0 };
   export function addEnemyInstance({ kind, spec, x, y, z, rotY = 0, ...rest }) {
     made.said.push('세움 ' + kind + ' ' + spec.id + ' ' + [x, y, z, rotY].map(n => n?.toFixed(3)) + ' ' + Object.entries(rest).map(([k, v]) => k + '=' + (typeof v === 'number' ? v.toFixed(3) : v)).join());
     if (!made.pool()) return undefined;
     const e = made.enemy(kind, spec, x, y, z, rotY); e.id = made.count++;
     if (kind === 'air') Object.assign(e, { orbitAng: rest.orbitAng, orbitDist: rest.orbitDist, orbitSpd: rest.orbitSpd, anchorX: rest.anchorX, anchorZ: rest.anchorZ, orbitAlt: y });
-    enemies.push(e);
+    enemies.push(e); made.all.push(e);
     return e;
   }
   export const planFighterJetSortie = ({ angle, outside }, random, country) => { const a = angle + random() * .4, x = Math.sin(a) * 300, z = Math.cos(a) * 300; const out = outside(x, 90, z, 9); made.said.push('편대 자리 ' + a.toFixed(4) + ' ' + out + ' ' + country); return out && random() < .8 ? { x, y: 90, z, aimX: 0, aimZ: 0, dirX: -Math.sin(a), dirZ: -Math.cos(a), start: -160 } : undefined; };
@@ -57,6 +57,7 @@ function network(widths, broken) {
   const under = new Uint8Array(links.length / 3); under[5] = 1;
   const first = nodes.length;
   for (let k = 0; k < 8; k++) { nodes.push([-200 + k * 50, -90, 8]); if (k) links.push(first + k - 1, first + k, 50); }
+  links.push(index.get('-3,-1'), first, 36);
   const above = new Float64Array(links.length / 3).fill(NaN), all = new Uint8Array(links.length / 3); all.set(under);
   return packNetwork({ nodes, links, under: all, spawns: roadSpawns(nodes, links, above) });
 }
@@ -66,16 +67,16 @@ async function session(seed, each) {
   const houses = new Map(), traced = seed % 3 === 0, posted = [];
   const house = (i, j) => {
     const id = i + ',' + j;
-    if (!houses.has(id)) houses.set(id, { x: i * block + 30, z: j * block + 30, w: 36, d: 36, baseY: 0, h: Math.abs(i * 5 + j * 3) % 8 === 3 ? 60 + Math.abs(i * 31 + j * 17) % 140 : 8 + Math.abs(i * 13 + j * 7) % 40, state: 'intact', isDeck: false, ring: [[-18, -18], [18, -18], [18, 18], [-18, 18]].map(([a, b]) => [i * block + 30 + a, j * block + 30 + b]) });
+    if (!houses.has(id)) houses.set(id, { x: i * block + 30, z: j * block + 30, w: 36, d: 36, baseY: 0, h: Math.abs(i * 5 + j * 3) % 8 === 3 ? 60 + Math.abs(i * 31 + j * 17) % 140 : 8 + Math.abs(i * 13 + j * 7) % 40, state: 'intact', half: Math.abs(i * 7 + j) % 9 === 4 ? 27 : 18, isDeck: false, ring: [[-18, -18], [18, -18], [18, 18], [-18, 18]].map(([a, b]) => [i * block + 30 + a, j * block + 30 + b]) });
     return houses.get(id);
   };
   const around = (x, z, reach) => { const out = []; for (let i = Math.floor((x - reach - 48) / block); i <= Math.floor((x + reach - 12) / block); i++) for (let j = Math.floor((z - reach - 48) / block); j <= Math.floor((z + reach - 12) / block); j++) { const b = house(i, j); if (!river(b.z) && gap(b, x, z) <= reach) out.push(b); } return out; };
-  const gap = (b, x, z) => Math.hypot(Math.max(0, Math.abs(x - b.x) - 18), Math.max(0, Math.abs(z - b.z) - 18));
+  const gap = (b, x, z) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.half), Math.max(0, Math.abs(z - b.z) - b.half));
   let heading = 0, driven = false, ready = true, bridge = true, deaf = false, reasons = () => undefined, jumpy = 0;
   const deck = { deckY: 2 }, high = { deckY: 8, topAt: () => 8 };
   const land = (x, z) => river(z) ? -4 : Math.sin(x / 70) * 1.5 + jumpy * (Math.floor(x / 9) % 2);
   for (const key of Object.keys(field)) delete field[key];
-  enemies.length = crushedWrecks.length = made.said.length = 0; made.count = 0;
+  enemies.length = crushedWrecks.length = made.said.length = made.all.length = 0; made.count = 0;
   Object.assign(made, { pool: () => true, enemy(kind, spec, x, y, z, rotY) { const root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = rotY; return { kind, spec, alive: true, maxHp: 10, hp: 10, aimY: 1.5, radius: 4, hullRock: 0, root, shadowMesh: chance(.7) ? new THREE.Group() : undefined }; } });
   Object.assign(late, { camShake: 0, enemyFireEnabled: true, steeringPolicy: { maxFwd: 8.4 } });
   Object.assign(tankRoot.position, { x: 0, y: 0, z: 0 });
@@ -92,7 +93,7 @@ async function session(seed, each) {
     seed: seed * 7, clock: 0, tick: 0, stats: { retired: 0, noSpawn: 0, stuck: 0, lost: 0 }, tour: { fight: true },
     tiles: new Map([[0, tile(0, 0, 0)], [1, tile(1, 960, 0)], [2, tile(2, 5000, 0)], [3, { id: 3, offset: [0, 0] }]]),
     travelYaw: () => heading, driven: () => driven, ready2: (x, z) => ready || Math.hypot(x, z) < 130,
-    deckAt: (x, z, y = Infinity) => Math.abs(z + 90) < 6 && x > -200 && x < 150 && y > 7 ? high : bridge && river(z) && Math.abs(x) < 8 && y > 1 ? deck : undefined,
+    deckAt(x, z, y = Infinity) { const found = Math.abs(z + 90) < 6 && x > -200 && x < 150 && y > 5 ? high : bridge && river(z) && Math.abs(x) < 8 && y > 1 ? deck : undefined; if (found) field.deckTop = found.deckY; return found; },
     height: (x, z, y = Infinity) => field.deckAt(x, z, y)?.deckY ?? land(x, z), land, water: (x, z) => river(z) && Math.abs(x) < 300 ? 1 : 0, waterDepth: (x, z) => river(z) ? 4 : -1, waterY: () => 0,
     waterBody: (x, z) => river(z) ? 1 : 0, cellOf: (x, z) => around(x, z, 12), near: (x, z, reach) => around(x, z, reach), gap,
     march: (from, way, reach) => { for (let t = 0; t < reach; t += 3) if (field.cellOf(from.x + way.x * t, from.z + way.z * t).some(b => b.state === 'intact' && gap(b, from.x + way.x * t, from.z + way.z * t) === 0 && from.y + way.y * t < b.h)) return t; return Infinity; },
@@ -116,8 +117,8 @@ async function session(seed, each) {
   const tell = name => {
     const said = made.said.splice(0), sent = posted.splice(0), kinds = {};
     for (const e of enemies) kinds[e.kind] = (kinds[e.kind] ?? 0) + 1;
-    const rows = enemies.map(e => { field.velocity(e, near); return [e.id, e.kind, e.alive, e.root.visible, e.shadowMesh?.visible, ...e.root.position.toArray().map(n3), ...e.root.rotation.toArray().slice(0, 3).map(n3), n3(near.x), n3(near.z), n3(e.pace), n3(e.fall), n3(e.hullRock), e.stuck, e.lost, e.roof && n3(e.roof), n3(e.orbitTight), n3(e.orbitDist), n3(e.anchorX), n3(e.anchorZ), e.nav && plain([e.nav.path, e.nav.i, e.nav.at, e.nav.wait, e.nav.pass, e.nav.none]), field.attacking(e)].join('|'); });
-    each(`${label} · ${name} | 적 ${plain(kinds)} ${hash(rows)} 앞 ${rows[0]?.split('|').slice(0, 8).join(' ') ?? '없음'} | 웨이브 ${field.waves.number}-${field.waves.group} 길 ${field.roadsTurn ?? 0} ${field.roadsReady()} ${field.gatheringRoads()} 자리 ${field.hasRoom()} | 셈 ${plain(field.stats)} | 한 일 ${said.length} ${hash(said)} ${said.at(-1)?.slice(0, 60) ?? ''} | 보냄 ${sent.length} ${hash(sent)}`);
+    const rows = enemies.map(e => { field.velocity(e, near); return [e.id, e.kind, e.alive, e.root.visible, e.shadowMesh?.visible, ...e.root.position.toArray().map(n3), ...e.root.rotation.toArray().slice(0, 3).map(n3), n3(near.x), n3(near.z), n3(e.pace), n3(e.fall), n3(e.hullRock), e.stuck, e.lost, e.roof && n3(e.roof), n3(e.orbitTight), n3(e.orbitDist), n3(e.anchorX), n3(e.anchorZ), e.nav && plain([e.nav.path, e.nav.i, e.nav.at, e.nav.wait, e.nav.pass, e.nav.none]), field.attacking(e), e.waveLevel?.difficulty].join('|'); }), gone = made.all.filter(e => !enemies.includes(e)).map(e => [e.id, e.root.visible, e.shadowMesh?.visible, field.attacking(e)].join());
+    each(`${label} · ${name} | 적 ${plain(kinds)} ${hash(rows)} 앞 ${rows[0]?.split('|').slice(0, 8).join(' ') ?? '없음'} | 거둔 적 ${gone.length} ${hash(gone)} | 웨이브 ${field.waves.number}-${field.waves.group} 길 ${field.roadsTurn ?? 0} ${field.roadsReady()} ${field.gatheringRoads()} 자리 ${field.hasRoom()} | 셈 ${plain(field.stats)} | 한 일 ${said.length} ${hash(said)} ${said.at(-1)?.slice(0, 60) ?? ''} | 보냄 ${sent.length} ${hash(sent)}`);
   };
   const look = () => { lens.position.set(tankRoot.position.x - Math.sin(heading) * 14, 9, tankRoot.position.z - Math.cos(heading) * 14); lens.rotation.set(0, heading + Math.PI + (roll() - .5) * .3, 0); lens.updateMatrixWorld(true); };
   function step(count, drive = 0) {
@@ -143,6 +144,17 @@ async function session(seed, each) {
     '사본 없음': () => { made.pool = () => chance(.3); step(60); made.pool = () => true; step(20); }, '조각 없음': () => { ready = false; step(90); ready = true; }, '조각 내려감': () => { field.closeRoads(); field.refreshRoads(1); const { houses: held } = field.tiles.get(1); delete field.tiles.get(1).houses; field.refreshRoads(40); field.tiles.get(1).houses = held; step(10); },
     편대: () => { made.said.push('온 수 ' + field.callJets({ id: 'jetX', country: 'USA' }, pick([1, 3]), roll)); step(20); }, '편대 거둠': () => { for (const e of enemies) if (e.called) e.jetPhase = 'cooldown'; field.recallJets(); step(5); },
     '미끼': () => { for (const e of enemies) if (chance(.3)) e.prey = chance(.5) ? { root: enemies[0].root } : undefined; field.spoofing = () => chance(.5); step(30); }, '사격 멈춤': () => { late.enemyFireEnabled = !late.enemyFireEnabled; field.assignAttackers(); step(5); }, 센웨이브: () => { step(300, 2); },
+    '높은 동네': () => { const old = new Map(); for (const e of enemies) if (chance(.5)) e.alive = false; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const b = house(i, j); old.set(b, b.h); b.h = 150 + Math.abs(i * 31 + j * 17) % 60; } step(200, 2); for (const [b, h] of old) b.h = h; },
+    '지붕 바뀜': () => { for (const e of enemies) e.alive = false; for (let i = 0; i < 90; i++) { if (i % 4 === 0) for (const b of houses.values()) b.h = chance(.1) ? pick([12, 60, 110]) : b.h; step(1); } },
+    '부르다 처음부터': () => { field.tour.fight = false; field.spawnWave(); field.restartWaves(); for (let i = 0; i < 20; i++) { field.clock += 1 / 30; field.prepareSpawns(); field.advanceWave(false); } field.tour.fight = true; },
+    '편대 돌아감': () => { for (const e of enemies) if (e.isJet) { e.called = true; e.jetProgress = -50; e.prey = undefined; e.root.visible = true; } field.spoofing = () => false; field.assignAttackers(); for (const e of enemies) if (e.isJet) e.jetPhase = 'cooldown'; field.recallJets(); },
+    '돌아보고 편대': () => { heading += Math.PI; look(); made.said.push('온 수 ' + field.callJets({ id: 'jetY', country: 'KOR' }, 2, roll)); },
+    '깔리고 가림': () => { for (const e of enemies) { e.crushing = chance(.3); e.root.visible = chance(.7); if (e.isJet) { e.root.position.set(tankRoot.position.x + pick([20, 60]), 40, tankRoot.position.z + 30); e.jetProgress = pick([-90, -20, 40]); } } field.assignAttackers(); made.said.push('쏘는 적 ' + enemies.filter(field.attacking).map(e => e.id)); for (const e of enemies) e.crushing = false; },
+    '앞의 잔해': () => { const rest = enemies.filter(e => e.alive && !e.isJet && e.kind !== 'air'); for (const e of rest.slice(0, 2)) { const o = rest.at(-1); if (o !== e) { o.root.position.copy(e.root.position).add({ x: Math.sin(e.root.rotation.y) * 7, y: 0, z: Math.cos(e.root.rotation.y) * 7 }); o.stationary = true; if (chance(.5)) o.alive = false; } } for (let i = 0; i < 20; i++) { field.clock += 1 / 30; for (const e of enemies) if (e.alive && !e.isJet) field.moveEnemy(e, 1 / 30, field.clock * 1000); } step(40); },
+    '먼 길 찾기': () => { const p = tankRoot.position, x = p.x; p.x = pick([800, -700]); made.said.push('먼 길 ' + plain(field.roadEntry('heavy')) + plain(field.roadEntry('light'))); p.x = x; },
+    '다리 건넘': () => { bridge = true; Object.assign(tankRoot.position, { x: 0, y: 0, z: 180 }); heading = 0; for (let i = 0; i < 6; i++) step(60, 9); if (chance(.5)) bridge = false; field.closeRoads(); step(10); for (const z of [190, 200, 240, 262]) made.said.push('건넌 길 ' + ask('heavy', new THREE.Vector3(3, 2, z))); acts.물음(); bridge = true; },
+    '고가 싸움': () => { Object.assign(tankRoot.position, { x: pick([-150, 100]), y: 8, z: -90 }); heading = Math.PI / 2; for (const e of enemies) e.alive = false; field.closeRoads(); step(150); },
+    '조각 늦음': () => { for (const e of enemies) e.alive = false; field.restartWaves(); ready = false; for (let i = 0; i < 30; i++) { heading += .6; step(3); } ready = true; },
     '실험실': () => { document.body.hasAttribute = () => true; step(10); document.body.hasAttribute = () => false; }, 울퉁불퉁: () => { jumpy = jumpy ? 0 : 3; step(40, 4); }, '선 적': () => { for (const e of enemies) if (chance(.15)) e.stationary = !e.stationary; step(20); },
     '적 옮김': () => { for (const e of enemies) if (!e.isJet && chance(.5)) { e.root.position.set(tankRoot.position.x + pick([-60, 60, 120, 0]), pick([0, 8.2, 20, 70]), tankRoot.position.z + pick([-120, -90, 60, 240])); if (e.nav) e.nav.at = -99; } step(80); },
     호위: () => { const e = { ...made.enemy('heavy', { id: 'escort' }, tankRoot.position.x + 6, 0, pick([200, 0]), 0), id: 900, escort: true, ford: createFord(), feet: [[2, 2], [-2, 2], [2, -2], [-2, -2]], speed: 6, nav: null }; if (chance(.5)) e.ford.ahead = 1; for (let i = 0; i < 90; i++) { e.root.position.z += .5; field.seat(e, 1 / 30); } made.said.push('호위 ' + plain([...e.root.position.toArray(), ...e.root.rotation.toArray().slice(0, 3), e.fall, e.ford])); },
@@ -152,7 +164,7 @@ async function session(seed, each) {
   };
   step(1); tell('처음');
   const names = Object.keys(acts);
-  for (let i = 0; i < 46; i++) { const name = i === 0 ? '센웨이브' : pick(names); acts[name](); tell(name); }
+  for (let i = 0; i < 60; i++) { const name = i === 0 ? '센웨이브' : pick(names); acts[name](); tell(name); }
   delete globalThis.document;
 }
 
