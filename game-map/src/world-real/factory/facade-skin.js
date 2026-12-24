@@ -225,12 +225,13 @@ function skinMaterial(name, key, library, detail, map, glass) {
       float seam = (storeyAt - 1.) * ${(facadeGrid.height / rows).toFixed(2)}, soft = max(perWall, .01);
       float course = groundKind > 0 ? wall * (1. - smoothstep(.12, .4, perWall)) : 0.;
       wallTexel.rgb *= 1. + course * (.16 * smoothstep(-soft, soft, seam) * (1. - smoothstep(.16 - soft, .16 + soft, seam)) - .34 * smoothstep(-.22, -.02, seam) * (1. - smoothstep(-soft, soft, seam)));
-      // 발코니: 층마다 밝은 바닥판 끝과 그 아래 그늘, 창 아래쪽을 가로지르는 난간 세 줄. 벽 띠와 측벽에는 없다.
+      // 발코니: 층마다 밝은 바닥판 끝과 그 아래 그늘, 창이 뚫린 너비 안에만 가로지르는 난간 세 줄. 벽 띠와 측벽에는 없다.
       float ledgeOn = balcony * (1. - aptBlank) * step(1., storeyAt);
       if (ledgeOn > .5) {
-        float opened = windowCorner[windowKind].y + windowSpan[windowKind].y, rail = abs(mod(opened - sill.y, 4.) - 2.);
+        vec2 opening = windowCorner[windowKind], shut = opening + windowSpan[windowKind];
+        float opened = shut.y, rail = abs(mod(opened - sill.y, 4.) - 2.);
         wallTexel.rgb *= 1. + wall * (.14 * smoothstep(38.6, 39.2, sill.y) - .30 * (1. - smoothstep(.5, 4.5, sill.y)));
-        rail = (1. - smoothstep(.25, .25 + soft * 10., rail)) * step(opened - 12., sill.y) * step(sill.y, opened) * (1. - smoothstep(.05, .16, perWall));
+        rail = (1. - smoothstep(.25, .25 + soft * 10., rail)) * step(opened - 12., sill.y) * step(sill.y, opened) * step(opening.x, sill.x) * step(sill.x, shut.x) * (1. - smoothstep(.05, .16, perWall));
         wallTexel.rgb = mix(wallTexel.rgb, vec3(.50, .51, .50), rail * .75);
       }
       vec4 stain = texture2D(wallDetail, wallAt / vec2(31., 23.) + vRim.z * 5.);
