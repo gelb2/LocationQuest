@@ -8,6 +8,8 @@
 
 [What the Seoul map completion report measured](research/SEOUL-AI-REPORTS-20261222.md) · Korean report with original research links and [data for 32 areas](research/SEOUL-AI-REPORTS-20261222.csv)
 
+Someone asked me to build a 3D map of Gyeonggi Province in the browser for 1 million won, so I dropped it. I then offered to hand over all the source code for 3 million, and they confessed they had actually been asking me to build it with no capital at all. So I told them to just go, and, set on seeing it through to the very end, I put in Seoul's data, whittled it down, added a free-roam mode and a battle mode, and put this project up. I judge that it is past the PoC stage and has reached the level of debugging and optimization, so I am making it public.
+
 CRUD, MSA, clean architecture, hexagonal architecture: we live in an age when one click supposedly gets you all of it, web, iOS, Android, and server included. I heard somewhere that being a developer these days is no different from getting your face tattooed in America, or an irezumi across your back in Japan. So I figured I might as well go for 3D, supposedly the most brutal thing you can do on the web. I wanted to see it through to the bitter end: how much of what do you have to rework before it runs, right up to the limit where a mobile browser's memory blows out? Mixed into this project are the greed to put an entire city in a browser, the stubbornness to finish a game I designed myself from start to finish, and one last desperate struggle to push all the way through what they say is the hardest territory on the web.
 
 ## I leave the verdict to Reddit
