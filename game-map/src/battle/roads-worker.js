@@ -6,6 +6,7 @@ import { edgeDistance } from '../mapped/bridge-grade.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { boxIndex, boxOf } from '../mapped/area-index.js';
 import { roadSpawns } from './road-spawn.js';
+import { deckLines } from './deck-line.js';
 import { linksUnder } from './deck-under.js';
 import { networkBuffers, packNetwork } from './road-net.js';
 import { walkingNetwork } from '../mapped/walking-route.js';
@@ -34,6 +35,7 @@ function raise(nodes, links, strips) {
   });
 }
 
+const longest = 40; // 한 구간의 가장 긴 길이(m). 다리 하나를 한 구간으로 두면 길목이 멀어 상판에 적이 나올 자리가 없다.
 const empty = () => ({ roads: [], bridges: [], strips: [], broken: [], buildings: [], water: [] });
 let gathered = empty();
 
@@ -47,21 +49,24 @@ onmessage = ({ data: { id, part, widths } }) => {
   const built = boxIndex(buildings.map(ring => [...boxOf({ ring }, 1), { ring, holes: [] }])), wet = areaIndex(water.map(ring => ({ ring, holes: [] }))), decks = areaIndex(bridges), gone = areaIndex(broken.map(ring => ({ ring, holes: [] })));
   const blocked = (x, z) => gone(x, z) || wet(x, z) && !decks(x, z) || built(x, z).some(([, , , , shape]) => containsPoint(shape, [x, z]) || edgeDistance(shape, x, z) < .4);
   const out = {}, wide = bridges.filter(deck => deck.widthM >= 8);
+  const lines = deckLines(wide, roads, (x, z) => Boolean(decks(x, z)), blocked);
   for (const [name, width] of Object.entries(widths)) {
-    const { nodes, edges } = walkingNetwork({ roads: roads.filter(road => road.widthM >= width), bridges: wide });
+    const { nodes, edges } = walkingNetwork({ roads: [...roads, ...lines].filter(road => road.widthM >= width), bridges: wide });
     const links = [];
-    for (let a = 0; a < nodes.length; a++) for (const [b, length] of edges[a]) {
+    for (let a = 0, count = nodes.length; a < count; a++) for (const [b, length] of edges[a]) {
       if (b < a) continue;
       const [ax, az] = nodes[a], dx = nodes[b][0] - ax, dz = nodes[b][1] - az, n = Math.max(1, Math.ceil(length / 1.5));
       let bad = false;
       for (let i = 0; i <= n && !bad; i++) bad = blocked(ax + dx * i / n, az + dz * i / n);
-      if (!bad) links.push(a, b, length);
+      if (bad) continue;
+      const pieces = Math.max(1, Math.ceil(length / longest));
+      for (let i = 1, from = a; i <= pieces; i++) { const to = i === pieces ? b : nodes.push([ax + dx * i / pieces, az + dz * i / pieces]) - 1; links.push(from, to, length / pieces); from = to; }
     }
-    const low = linksUnder(nodes, links, wide, wet);
+    const above = new Uint8Array(links.length / 3), low = linksUnder(nodes, links, wide, wet, above);
     raise(nodes, links, strips.filter(strip => strip.widthM >= width));
     const under = new Uint8Array(links.length / 3);
     under.set(low);
-    out[name] = packNetwork({ nodes, links, under, spawns: name === 'civil' ? undefined : roadSpawns(nodes, links) });
+    out[name] = packNetwork({ nodes, links, under, spawns: name === 'civil' ? undefined : roadSpawns(nodes, links, above) });
   }
   postMessage({ id, out }, Object.values(out).flatMap(networkBuffers));
 };

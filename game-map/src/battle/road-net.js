@@ -115,17 +115,22 @@ function pop() {
   return node;
 }
 
-/** 한 점에서 모든 길목까지의 거리와 돌아갈 길목(이진 힙 다익스트라). `old` 의 배열이 크기에 맞으면 덮어쓴다. */
-export function reachFrom(net, x, z, up, old, deck) {
+/** 한 점에서 모든 길목까지의 거리와 돌아갈 길목(이진 힙 다익스트라). `old` 의 배열이 크기에 맞으면 덮어쓴다. `more(add)` 는 전차가 지나온 길처럼 그 점까지의 거리를 아는 다른 출발점을 더하고, 그 출발점에서 시작한 길목은 `via` 에 번호가 남는다. */
+export function reachFrom(net, x, z, up, old, deck, more) {
   const start = net.entry(x, z, up, false, deck), { count, at, first, next, metres } = net;
-  if (!start) return undefined;
-  const room = old?.room?.cost.length >= count ? old.room : { cost: new Float64Array(Math.ceil(count * 1.25)), back: new Int32Array(Math.ceil(count * 1.25)) };
-  const cost = room.cost.subarray(0, count).fill(Infinity), back = room.back.subarray(0, count).fill(-1);
+  if (!start && !more) return undefined;
+  const room = old?.room?.cost.length >= count ? old.room : { cost: new Float64Array(Math.ceil(count * 1.25)), back: new Int32Array(Math.ceil(count * 1.25)), via: new Int32Array(Math.ceil(count * 1.25)) };
+  const cost = room.cost.subarray(0, count).fill(Infinity), back = room.back.subarray(0, count).fill(-1), via = room.via.subarray(0, count).fill(-1);
   filled = 0;
-  for (let i = 0; i < 2; i++) {
-    const node = i ? start.b : start.a, d = Math.hypot(at[node * 3] - start.on[0], at[node * 3 + 1] - start.on[1]);
-    if (d < cost[node]) { cost[node] = d; push(node, d); }
-  }
+  const add = (from, metres, mark) => {
+    for (let i = 0; i < 2; i++) {
+      const node = i ? from.b : from.a, d = metres + Math.hypot(at[node * 3] - from.on[0], at[node * 3 + 1] - from.on[1]);
+      if (d < cost[node]) { cost[node] = d; via[node] = mark; push(node, d); }
+    }
+  };
+  if (start) add(start, 0, -1);
+  more?.(add);
+  if (!filled) return undefined;
   while (filled) {
     const value = values[0], node = pop();
     if (value > cost[node]) continue;
@@ -134,5 +139,5 @@ export function reachFrom(net, x, z, up, old, deck) {
       if (all < cost[to]) { cost[to] = all; back[to] = node; push(to, all); }
     }
   }
-  return { start, cost, back, room };
+  return { start, cost, back, via, room };
 }

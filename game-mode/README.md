@@ -484,6 +484,7 @@ Chrome을 ANGLE Metal과 음소거로 연다. 실제 지도에서 같은 씨앗�
 | `pace.js` | 프레임 예산 |
 | `streets.js` | 나무·가로등·전신주·신호등·표지판·가드레일·차·사람, 접촉 그림자 |
 | `roads.js` · `roads-worker.js` | 차도 길 잇기, 적의 등장과 이동 |
+| `road-trail.js` · `deck-line.js` | 우리 전차가 지나온 길, 차도 선이 없는 상판의 가운데 선 |
 | `field.js` · `tally.js` | 원본이 묻는 함수 잇기, 카메라 거리, 집계와 자동 조종 |
 
 ### 탱크와 적을 그리는 방법

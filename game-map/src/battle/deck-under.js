@@ -13,9 +13,9 @@ function crosses(a, b, c, d) {
 
 /**
  * 구간마다 다리 밑으로 지나가면 1을 적는다. 상판 안에서 물을 건너는 길이 다리 위의 길이고,
- * 그 길과 이어지지 않은 채 엇갈리며 상판 안에서 물을 지나지 않는 길이 밑의 길이다.
+ * 그 길과 이어지지 않은 채 엇갈리며 상판 안에서 물을 지나지 않는 길이 밑의 길이다. `above` 를 주면 다리 위의 구간에 1을 적는다.
  */
-export function linksUnder(nodes, links, decks, wet) {
+export function linksUnder(nodes, links, decks, wet, above) {
   const under = new Uint8Array(links.length / 3);
   for (const deck of decks) {
     let w = Infinity, n = Infinity, e = -Infinity, s = -Infinity;
@@ -42,7 +42,7 @@ export function linksUnder(nodes, links, decks, wet) {
     }
     const over = new Set(on.filter(link => link.water).map(link => link.group));
     const low = new Set(on.filter(p => !over.has(p.group) && on.some(q => over.has(q.group) && crosses(p.a, p.b, q.a, q.b))).map(link => link.group));
-    for (const { i, group } of on) if (low.has(group)) under[i] = 1;
+    for (const { i, group } of on) { if (low.has(group)) under[i] = 1; if (above && over.has(group)) above[i] = 1; }
   }
   return under;
 }

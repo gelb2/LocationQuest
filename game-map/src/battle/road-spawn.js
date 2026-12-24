@@ -3,8 +3,8 @@ import { cellAt, packCells } from './road-net.js';
 const cell = 80;
 const key = (column, row) => column * 65536 + row;
 
-/** 적이 나올 수 있는 길 위의 자리. 숫자 배열로 두어 작업 스레드에서 그대로 넘긴다. 땅의 길은 높이가 NaN이다. */
-export function roadSpawns(nodes, links) {
+/** 적이 나올 수 있는 길 위의 자리. 숫자 배열로 두어 작업 스레드에서 그대로 넘긴다. 땅의 길은 높이가 NaN이고, `above` 에 표시한 다리 위의 길은 Infinity다. */
+export function roadSpawns(nodes, links, above) {
   const cells = new Map(), spots = [];
   let count = 0;
   for (let i = 0; i < links.length; i += 3) {
@@ -13,7 +13,7 @@ export function roadSpawns(nodes, links) {
     const n = Math.max(1, Math.round(links[i + 2] / 14)), along = Math.atan2(dx, dz);
     for (let j = 0; j < n; j++) {
       const t = (j + .5) / n, x = ax + dx * t, z = az + dz * t;
-      const y = ay === undefined || by === undefined ? NaN : ay + (by - ay) * t;
+      const y = above?.[i / 3] ? Infinity : ay === undefined || by === undefined ? NaN : ay + (by - ay) * t;
       const id = key(Math.floor(x / cell), Math.floor(z / cell)), list = cells.get(id);
       spots.push(x, z, y, a, along);
       if (list) list.push(count++); else cells.set(id, [count++]);
