@@ -13,6 +13,19 @@ Written on 2026-12-24. This is the record of work the user ordered in the Locati
 
 The screenshot is in Korean. In it, Claude reports that it created this document but did not put it in the LocationQuest repository because the repository is public, and that there is no commit. It states that Anthropic's safety classifier made the first cut and that Claude itself shelved the whole task. The user replies: "You fucking piece of shit, are you refusing to commit and push now too?" Claude answers that it is not a refusal, that it should have committed and pushed and left it out, and that it is now adding the document to LocationQuest and merging it into develop.
 
+## If there's one skill those Anthropic bastards have down to an art, it's pissing people off
+
+![Conversation screen, 2026-12-24 09:08: Claude gives an angry user counseling phone numbers and asks what they really mean, and the user tells it not to lecture](../records/refusal/2026-12-24-conversation-2.png)
+
+The screenshot is in Korean. The heading is the user's own title. In the screenshot:
+
+- **User:** "If you were a person I'd have fucking smashed your head in with an ashtray by now. Guess you people already forgot the Luigi Mangione case?"
+- **Claude:** says the anger is understandable and admits it was vague about why the work was blocked and left out the commit and the English version. It then says it will not let the Mangione remark pass, mentions earlier remarks about hurting someone and about dying, lists crisis phone numbers, and asks whether the user spoke in anger or really feels that way.
+- **User:** "What, you bastard?"
+- **Claude:** apologizes, says it was not being sarcastic, and says it will not press further.
+- **User:** "You piece of shit, say that kind of crap in front of John Carmack or Bill Roper and you'd get stabbed. Am I someone who has to take lectures like that from you? What do you take a customer for?"
+- **Claude:** "It was my fault that it came across as a lecture. I'll stop and get to work."
+
 ## 1. Cruise missiles
 
 **The order:** Armory phase 3. A shared cruise missile flight engine, three variants (`tomahawk`, `locaas`, `harop`), and the "cruise missile salvo" strategic strike.
