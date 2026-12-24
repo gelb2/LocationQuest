@@ -122,3 +122,12 @@ test('상판 끝 바로 앞에서 끊겨 적힌 차도도 끝 난간을 연다',
   const long = open => open.reduce((sum, { start, end }) => sum + Math.hypot(end[0] - start[0], end[1] - start[1]), 0);
   assert.ok(long(openRails(deck, runs, [{ line: [[40, 4], [21, 4]], half: 3.5 }])) < 42);
 });
+
+test('비스듬히 놓인 끝 난간은 다리를 따라 달리는 차도가 열고, 밑을 가로지르는 길은 옆 난간을 열지 않는다', async () => {
+  const { openRails } = await import('./mapped/bridge-details.js');
+  const ring = [[0, 0], [40, 0], [48, 10], [0, 10], [0, 0]], deck = { ring, holes: [], widthM: 10 };
+  const side = { start: [0, 0], end: [40, 0], posts: [] }, skew = { start: [40, 0], end: [48, 10], posts: [] };
+  const long = open => open.reduce((sum, { start, end }) => sum + Math.hypot(end[0] - start[0], end[1] - start[1]), 0);
+  assert.ok(long(openRails(deck, [side, skew], [{ line: [[-20, 5], [70, 5]], half: 3.5 }])) < 50);
+  assert.equal(long(openRails(deck, [side], [{ line: [[20, -30], [20, 40]], half: 3.5 }])), 40);
+});
