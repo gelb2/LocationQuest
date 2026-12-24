@@ -239,8 +239,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
     // 서울 지도의 하늘 광고와 지상 광고판(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 모형·그림·자리·셰이더를 준비한다. 실패해도 지도는 연다.
-    // 비행하는 첫 화면은 먼저 보여 주고 그 뒤에서 나눠 준비한다. 착지하기 전에 끝난 것을 확인한다.
-    let ads, adsReady, lastGlow = 0;
+    // 비행하는 첫 화면도 로딩에서 준비를 끝낸다. 빛을 먼저 맞춰야 광고 셰이더가 그릴 때와 같게 엮인다.
+    let ads, lastGlow = 0;
     async function openAds() {
       try {
         const opened = await (await import('../ads/index.js')).prepareAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, world, signal, slice: prepare });
@@ -254,7 +254,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }
     }
     const withAds = tiles && !world.board && skyAdsEnabled(tiles.city, view);
-    if (withAds && !flyover) await openAds();
+    if (withAds) { relight(); await openAds(); }
     if (flyover) {
       cameras.release();
       relight();
@@ -288,7 +288,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
-    if (withAds && flyover) (adsReady = openAds()).catch(() => {});
 
     const route = makeRouteLine(world.scene, world.travelAt);
     lifetime.defer(route.dispose);
@@ -767,7 +766,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               progress();
             }
           };
-          await Promise.all([entryAssets, geometry(), adsReady, world.launchReady()]);
+          await Promise.all([entryAssets, geometry(), world.launchReady()]);
           phase('scene');
           world.approach(focus);
           world.fly(flyover.camera, flyover.target, 0);

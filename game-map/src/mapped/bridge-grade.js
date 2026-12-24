@@ -51,6 +51,21 @@ function bakedRamps(rows = [], most = shoulder, slant = 1.3) {
   });
 }
 
+const none = [], cell = 32;
+/** 점 하나가 볼 진입로만 준다. 순서는 목록과 같아 섞은 값이 바뀌지 않는다. 땅의 점마다 부르므로 32m 칸에 미리 나눠 담는다. */
+function rampsNear(ramps) {
+  let west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
+  for (const { box } of ramps) { west = Math.min(west, box[0]); north = Math.min(north, box[1]); east = Math.max(east, box[2]); south = Math.max(south, box[3]); }
+  const wide = Math.floor((east - west) / cell) + 1, cells = [];
+  for (const ramp of ramps) {
+    const [a, b, c, d] = ramp.box, last = Math.floor((c - west) / cell);
+    for (let row = Math.floor((b - north) / cell); row <= Math.floor((d - north) / cell); row++) {
+      for (let column = Math.floor((a - west) / cell); column <= last; column++) (cells[row * wide + column] ??= []).push(ramp);
+    }
+  }
+  return (x, z) => x < west || x > east || z < north || z > south ? none : cells[Math.floor((z - north) / cell) * wide + Math.floor((x - west) / cell)] ?? none;
+}
+
 /** 진입로가 겹치는 자리는 가까운 정도로 섞는다. `sink`이면 땅을 낮추기만 한다. 전투 중 매 프레임 부르므로 배열을 만들지 않는다. */
 function overRamps(ramps, x, z, height, sink = false) {
   let sum = 0, total = 0, most = 0;
@@ -85,6 +100,7 @@ export function bridgeGrade(data) {
     return { deck, ends, under, box: boxOf(deck, reach) };
   });
   const onStreet = areaIndex(street.roadSurfaces), around = [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]];
+  const rampsAt = rampsNear(ramps), dipsAt = rampsNear(dips), banksAt = rampsNear(banks);
   return {
     boxes: [...decks, ...ramps, ...banks, ...dips].map(({ box }) => box),
     over: ground => (x, z) => {
@@ -104,9 +120,9 @@ export function bridgeGrade(data) {
         const rise = deck.deckY - sunk - height;
         height += rise * weight * (data.ramps ? 1 - smooth(rise - 1.5) : 1);
       }
-      if (dips.length) height = overRamps(dips, x, z, height, true);
-      if (ramps.length) height = overRamps(ramps, x, z, height);
-      return banks.length ? overRamps(banks, x, z, height) : height;
+      if (dips.length) height = overRamps(dipsAt(x, z), x, z, height, true);
+      if (ramps.length) height = overRamps(rampsAt(x, z), x, z, height);
+      return banks.length ? overRamps(banksAt(x, z), x, z, height) : height;
     },
   };
 }
