@@ -10,15 +10,17 @@ export function publishedBuildingTiles(city, index, editor) {
   return index.tiles;
 }
 
-async function unpacked(response) {
+/** 서버가 압축을 풀어 보낸 응답도 있다. */
+export const zipped = bytes => bytes[0] === 0x1f && bytes[1] === 0x8b;
+async function unpacked(response, unpack = inflate) {
   const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;
-  const plain = await inflate(bytes);
+  if (!zipped(bytes)) return bytes;
+  const plain = await unpack(bytes);
   mapBuffers.give(bytes.buffer);
   return plain;
 }
-async function readBody(response) {
-  const bytes = await unpacked(response), body = JSON.parse(new TextDecoder().decode(bytes));
+async function readBody(response, unpack) {
+  const bytes = await unpacked(response, unpack), body = JSON.parse(new TextDecoder().decode(bytes));
   mapBuffers.give(bytes.buffer);
   return body;
 }
@@ -27,7 +29,7 @@ const record = value => value !== null && typeof value === 'object' && !Array.is
 const hasFile = (list, id) => typeof list?.tiles[id] === 'string' && list.tiles[id].length > 0;
 
 /** 발행 목록 자체가 없는 도시만 빈 설정이다. 전송 오류와 5xx는 한 번 더 받는다. */
-async function fetchJson(url, { fetcher, signal, optional = false, published = false }) {
+async function fetchJson(url, { fetcher, signal, unpack, optional = false, published = false }) {
   for (let again = false; ; again = true) {
     signal.throwIfAborted();
     let response;
@@ -35,7 +37,7 @@ async function fetchJson(url, { fetcher, signal, optional = false, published = f
       response = await fetcher(url, published ? { signal, cache: 'no-store' } : { signal });
       signal.throwIfAborted();
       if (response.ok) {
-        const body = await readBody(response);
+        const body = await readBody(response, unpack);
         signal.throwIfAborted();
         return body;
       }
@@ -66,7 +68,7 @@ async function publishedList(url, fetcher, signal) {
 }
 
 /** 서울 전체 지도는 목록을 못 받아도 재질을 준비하고, 필요한 조각이 목록을 다시 요청한다. */
-export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal = new AbortController().signal, requiredTiles } = {}) {
+export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal = new AbortController().signal, requiredTiles, unpack, unpackModels } = {}) {
   const place = base + 'buildings/', url = place + 'current.json';
   let list, refreshing, failure, retryAt = 0;
   async function readList() {
@@ -106,7 +108,7 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
     if (!list || !Object.hasOwn(list.tiles, id)) return {};
     const hash = list.tiles[id];
     if (!hasFile(list, id)) throw new Error('건물 설정 파일명이 없습니다. ' + id);
-    const file = await fetchJson(`${place}tiles/${id}-${hash}.json.gz`, { fetcher, signal: local });
+    const file = await fetchJson(`${place}tiles/${id}-${hash}.json.gz`, { fetcher, signal: local, unpack });
     local.throwIfAborted();
     if (file?.v !== 1 || file.tile !== id || !record(file.buildings)) throw new Error('건물 설정 조각의 형식이 다릅니다. ' + id);
     return file.buildings;
@@ -138,7 +140,7 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
       cache.delete(id);
       entry?.controller.abort();
     },
-    /** 빌드가 미리 세운 조각의 모형 묶음(tools/bake-landmarks.mjs)의 바이트. 없으면 null이고 지도가 그 자리에서 세운다. */
+    /** 빌드가 미리 세운 조각의 모형 묶음(tools/bake-landmarks.mjs)을 `unpackModels`로 푼 것. 없으면 null이고 지도가 그 자리에서 세운다. */
     async meshes(id, kept) {
       if (kept?.has(id)) return kept.get(id);
       const hash = list?.meshes?.[id];
@@ -146,9 +148,9 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
       try {
         const response = await fetcher(`${place}meshes/${id}-${hash}.bin.gz`, { signal });
         if (!response.ok) return null;
-        const bytes = await unpacked(response);
-        kept?.set(id, bytes);
-        return bytes;
+        const made = await (unpackModels ? response.arrayBuffer().then(buffer => unpackModels(new Uint8Array(buffer))) : unpacked(response));
+        kept?.set(id, made);
+        return made;
       } catch (error) {
         if (signal?.aborted) throw error;
         return null;

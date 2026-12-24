@@ -1,7 +1,7 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // Draws the ground plan off the page's thread. The scene's own bytes come in, the pixels and the street picture go back.
 import { withParkPlots } from '../mapped/namsan-parks.js';
-import { readJson, sceneFromBytes } from '../mapped/load-scene.js';
+import { inflate, readJson, sceneFromBytes } from '../mapped/load-scene.js';
 import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
@@ -13,9 +13,10 @@ import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { woodland } from '../mapped/woodland.js';
-import { applyBuildingSettings, markRidges } from '../mapped/building-settings.js';
+import { applyBuildingSettings, markRidges, zipped } from '../mapped/building-settings.js';
 import { prepareNamsanBuildings } from './buildings.js';
 import { shapeBuffers, tileShapes } from './tile-shapes.js';
+import { modelRows } from './factory/baked.js';
 
 /** 받은 층을 풀어 페이지에 넘긴다. 페이지가 읽은 뒤 평면도 요청에 실어 보내므로 배열이 이 풀로 돌아온다. */
 async function unpack(id, layer) {
@@ -28,10 +29,24 @@ async function unpack(id, layer) {
   }
 }
 
+/** 건물 설정과 미리 세운 모형의 압축을 푼다. 모형은 꼭짓점 배열까지 만들어 넘긴다. */
+async function unzip(id, gzip, models) {
+  try {
+    const bytes = zipped(gzip) ? await inflate(gzip) : gzip;
+    if (!models) { postMessage({ id, bytes }, [bytes.buffer]); return; }
+    const { rows, buffers } = modelRows(bytes);
+    mapBuffers.give(bytes.buffer);
+    postMessage({ id, rows, buffers }, buffers);
+  } catch (error) {
+    postMessage({ id, error: String(error?.message ?? error) });
+  }
+}
+
 let region;
-onmessage = ({ data: { id, layer, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, spare } }) => {
+onmessage = ({ data: { id, gzip, models, layer, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, spare } }) => {
   // 페이지에서 다 쓴 배열이 다음 조각의 요청과 함께 돌아온다.
   spare?.forEach(buffer => mapBuffers.give(buffer));
+  if (gzip) { unzip(id, gzip, models); return; }
   if (layer) { unpack(id, layer); return; }
   try {
     if (scene) region = scene;
