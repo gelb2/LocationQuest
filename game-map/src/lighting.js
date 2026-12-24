@@ -75,7 +75,8 @@ export function sunLight(clock, { above = false } = {}) {
   // Polished surfaces mirror a sky drawn again for each half degree of the sun's height and 2° of its bearing (world-real/lighting.js).
   // Shade under trees and buildings keeps the sky's light: by day the shadow takes 62% of the sun; a low sun throws long shadows over nearly everything, so near the horizon and under the moon 50%.
   const shadow = altitude < mark ? .5 : .5 + .12 * smooth(mark, 22, altitude);
-  const waterDusk = name === 'dusk' ? smooth(-6, 0, altitude) * (1 - smooth(7, 16, altitude)) : 0;
+  // The river's evening goes by the sun's height alone. The names change at 8° and -3°, where it is still strong.
+  const waterDusk = morning ? 0 : smooth(-6, 0, altitude) * (1 - smooth(7, 16, altitude));
   const duskBalance = !morning ? smooth(-3, 0, altitude) * (1 - smooth(5, 8, altitude)) : 0;
   return { ...profile, sun, sky, shadow, waterDusk, duskBalance, lamps: name === 'dusk' || name === 'night', ...lampLight(altitude, morning), full: morning ? smooth(16, 20, altitude) : smooth(6, 10, altitude), name, clock, key: `${above ? 'above' : 'eye'}:${altitude < -6 ? 'moon' : Math.round(altitude * 2) + ':' + Math.round(azimuth / 2)}` };
 }
