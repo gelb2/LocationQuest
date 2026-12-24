@@ -122,7 +122,8 @@ window.mount = async ({ safe, lang, mouse }) => {
       view.talkOpen(page.title, page.line, 0, 12);
       view.talkText(text.length, 1, false);
       view.follow(camera, { x: 0, y: -11.5, z: 0 });
-      await frame(); view.follow(camera, { x: 0, y: -11.5, z: 0 }); await frame();
+      for (let i = 0; i < 4; i++) { await frame(); view.follow(camera, { x: 0, y: -11.5, z: 0 }); }
+      await frame();
     },
     async player() { $('.music-key').click(); await frame(); await frame(); },
     async list() { $('.music-title').click(); await frame(); },

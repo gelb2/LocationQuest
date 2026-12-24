@@ -46,9 +46,11 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
     if (above >= under && (above >= feeds.bottom || aside + width <= feeds.left)) { top = above; at = aside; }
     else if (beside >= (top < log.bottom ? log.right + air : margin)) at = beside;
   }
+  // 폭을 줄여도 무전에 걸리는 장은 타격 단추 아래, 발사 단추 왼쪽에 앉는다.
+  if (blocks.low) { top = breach.bottom + 4; at = Math.max(breach.left, Math.min(x - width / 2, fire.left - air - width)); }
   out.left = Math.round(at);
   // 무전이 길어도 화면 아래로 나가지 않는다.
-  out.top = Math.round(Math.max(margin, Math.min(top, screenHeight - height - margin)));
+  out.top = Math.round(Math.max(margin, Math.min(top, screenHeight - height - (blocks.low ? 4 : margin))));
   out.tail = Math.round(Math.max(tailRoom, Math.min(width - tailRoom, x - out.left)));
   return out;
 }
@@ -111,7 +113,7 @@ export function talkBubble() {
 
   const at = { x: 0, y: 0, ahead: false }, seat = { left: 0, top: 0, tail: 0 };
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
-  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box() };
+  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box(), low: false };
   const pad = document.querySelectorAll('#fire-pad button');
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds'), breach: document.getElementById('battle-breach') };
   let width = 0, height = 0, wide = 0, tall = 0, x, y, tail, signalX, signalY;
@@ -159,12 +161,6 @@ export function talkBubble() {
       return;
     }
     seatBubble(seat, over, above, width, height, wide, tall, blocks);
-    // 긴 무전 아래에서 왼쪽 타격 단추와 발사 단추 사이에 들지 않으면 이 장만 그 사이의 폭으로 줄인다.
-    if (!narrow && hits(blocks.fire, seat.left, seat.top, width, height)) {
-      const { fire, breach } = blocks, from = breach.bottom && breach.right < fire.left ? breach.right : 0;
-      narrow = true;
-      root.style.maxWidth = `${Math.max(200, Math.floor(fire.left - from - 2 * air))}px`;
-    }
     if (seat.left !== x || seat.top !== y) root.style.transform = `translate(${x = seat.left}px, ${y = seat.top}px)`;
     if (seat.tail !== tail) root.style.setProperty('--talk-tail', `${tail = seat.tail}px`);
   }
@@ -174,7 +170,7 @@ export function talkBubble() {
       // 깜박이는 마지막 밑줄은 글에서 떼어 CSS 가 찍는다.
       const lines = (cursor ? text.replace(/_$/, '') : text).split('\n');
       blink = Boolean(cursor);
-      if (narrow) { narrow = false; root.style.maxWidth = ''; }
+      if (narrow) { narrow = blocks.low = false; root.style.maxWidth = ''; }
       count = Math.min(lines.length, rows.length);
       put(heading, bindWords(label));
       for (let i = 0; i < marks.length; i++) {
@@ -224,6 +220,16 @@ export function talkBubble() {
       if (root.hidden && wifi.hidden) return;
       project(at, camera, tank.x, tank.y + 11.5, tank.z);
       place();
+      // 긴 무전 아래에서 왼쪽 타격 단추와 발사 단추 사이에 들지 않으면 이 장만 그 사이의 폭으로 줄인다. 크기 관찰자 안에서 바꾸면 관찰이 되풀이된다.
+      const { fire, breach, ticker } = blocks;
+      if (root.hidden || blocks.low) return;
+      if (narrow) {
+        if (breach.bottom && hits(ticker, seat.left, seat.top, width, height)) { blocks.low = true; root.style.maxWidth = `${Math.floor(fire.left - air - breach.left)}px`; }
+        return;
+      }
+      if (!hits(fire, seat.left, seat.top, width, height)) return;
+      narrow = true;
+      root.style.maxWidth = `${Math.max(200, Math.floor(fire.left - (breach.bottom && breach.right < fire.left ? breach.right : 0) - 2 * air))}px`;
     },
     dispose() { observer.disconnect(); removeEventListener('resize', measured); },
   };
