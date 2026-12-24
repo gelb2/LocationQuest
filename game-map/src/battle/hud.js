@@ -18,7 +18,7 @@ const display = `
   <div id="battle-display">
     <div id="battle-log"></div>
     <div id="battle-ticker"></div>
-    <div id="battle-feeds"><div id="battle-map"></div><div id="battle-cam"></div></div>
+    <div id="battle-feeds"><output id="battle-meter" aria-label="FPS" aria-live="off" hidden></output><div id="battle-map"></div><div id="battle-cam"></div></div>
     <div class="field-status"><span id="battle-round" role="status" hidden></span><strong id="battle-helm"></strong><span id="battle-destination" hidden>
       <span class="battle-current"><strong class="battle-prior" aria-hidden="true"></strong><strong class="battle-here"></strong></span>
       <span class="battle-scan" data-say="· 스캔 중" hidden></span>

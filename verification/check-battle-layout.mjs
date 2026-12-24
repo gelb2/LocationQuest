@@ -50,6 +50,25 @@ const states = {
   '멈춤': ['ticker', 'log', 'player', 'pause'],
   // 기록 화면은 전투를 덮고 연다. 누르는 자리와 본문 높이를 잰다.
   '기록': ['records'],
+  '기록 닫기': ['ticker', 'log', 'records', 'closeRecords'],
+  // 도구 단추를 펴고 접는다. 접힌 것은 위의 모든 상태다.
+  '도구 펼침': ['ticker', 'log', 'tools', 'bubble'],
+  '도구 접힘': ['ticker', 'log', 'tools', 'tools', 'bubble'],
+  '펼침 재생기': ['ticker', 'log', 'tools', 'player'],
+  '펼침 시계': ['ticker', 'log', 'tools', 'time', 'bubble'],
+  '펼침 옮긴 시계': ['ticker', 'log', 'tools', 'drag:fire', 'bubble'],
+  '펼침 도착 결산': ['ticker', 'log', 'tools', 'bubble', 'arrival'],
+  // Breach 글자의 단계. 위의 다른 상태는 100%다.
+  // FPS 표시를 켠 화면. 다른 상태는 끈 화면이다.
+  '수치 칸': ['ticker', 'log', 'meter', 'bubble'],
+  '수치 칸 펼침': ['ticker', 'log', 'meter', 'tools', 'bubble'],
+  '수치 칸 시계': ['ticker', 'log', 'meter', 'time', 'bubble'],
+  '수치 칸 재생기': ['ticker', 'log', 'meter', 'player', 'bubble'],
+  '수치 칸 멈춤': ['ticker', 'log', 'meter', 'pause'],
+  '수치 칸 결산': ['ticker', 'log', 'meter', 'bubble', 'arrival'],
+  'Breach 타이핑': ['ticker', 'log', 'typing', 'bubble'],
+  'Breach 점': ['ticker', 'log', 'tools', 'dots', 'bubble'],
+  'Breach 충전 중': ['ticker', 'log', 'recharging', 'bubble'],
   // 신림동 도착의 결산 판은 전투를 멈추지 않는다. 읽고 누르는 조작과 겹치지 않아야 한다.
   '도착 결산': ['ticker', 'log', 'bubble', 'arrival'],
   '중단 결산': ['ticker', 'log', 'abort'],
@@ -108,7 +127,7 @@ function overlaps({ out: boxes }, state, phone) {
   for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
     const a = names[i], b = names[j], p = boxes[a], q = boxes[b];
     // 스틱의 손가락 자리에는 누르는 것을 두지 않는다. 글과 말풍선은 손가락을 받지 않아 그 위에 뜬다.
-    if ([a, b].includes('stickZone') && !['player', 'timePanel', 'timeKey', 'musicKey', 'records', 'pause', 'map', 'mode'].includes(a === 'stickZone' ? b : a) && !(a.startsWith('fire-') || b.startsWith('fire-'))) continue;
+    if ([a, b].includes('stickZone') && !['player', 'timePanel', 'timeKey', 'musicKey', 'pause', 'map', 'mode', 'breach-tool'].includes(a === 'stickZone' ? b : a) && !(a.startsWith('fire-') || b.startsWith('fire-'))) continue;
     // 무전과 말풍선이 모두 길어 판 위에 자리가 남지 않으면 판이 말풍선 아래쪽을 덮는다.
     if ((a === 'player' || a === 'timePanel') && b === 'bubble' && (boxes.ticker?.b ?? 0) + q.h + 20 > p.y) continue;
     // 말풍선은 음악·시각·기록 단추 위를 지난다. 글과 판, 타격·발사 단추와는 겹치지 않는다.
