@@ -7,11 +7,15 @@ import { boardField, falling, gone, reachOf, standing } from './ads/boards.js';
 import { airshipPanel, bannerPanel, groundArt, groundSlot, testCreative } from './ads/catalog.js';
 import { skyAdsEnabled } from './ads/enabled.js';
 import { exposureGate, limits, meets } from './ads/exposure.js';
-import { boardPieces, canonical, lift } from './ads/ground-parts.js';
-import { bodyGeometry, bodyOf, farthestCounted, glow, lampOf, most, panelMaterial } from './ads/ground.js';
+import { backGap, boardPieces, canonical, lift } from './ads/ground-parts.js';
+import { bodyGeometry, bodyOf, farthestCounted, glow, lampOf, most, mostCloths, panelMaterial } from './ads/ground.js';
 import { readSkyModels } from './ads/models.js';
-import { aimAgain, craft, drapeBanner, heightMemory, launchAcross, makeFlight, ropePoints, tow, turnRadius } from './ads/flight.js';
-import { bases, flat, poseOf, readSites } from './ads/sites.js';
+import { clothGeometry, hanging, pathPoints, towedBanner } from './ads/cloth.js';
+import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow, turnRadius } from './ads/flight.js';
+import { hub, pawnee, pawneeBody, pawneePropeller } from './ads/pawnee.js';
+import { bases, flat, isCloth, isFace, poseOf, readSites, tether } from './ads/sites.js';
+import { adTruck, adTrucks, truckBox, truckScreens } from './ads/trucks.js';
+import { truckName } from './world-real/traffic.js';
 
 const query = text => new URLSearchParams(text);
 
@@ -75,33 +79,74 @@ test('광고비행기: 기울인 만큼만 돌고, 한 번에 기울지 않으�
   assert.ok(farthest < -600);
 });
 
-test('견인 현수막: 76m 줄 끝에서 비행기보다 12m 아래로 지나온 길을 따라오고, 두 면의 글자가 모두 바로 읽힌다', () => {
-  const flight = makeFlight(craft.transport), columns = 24, tail = 15, shape = { tail, length: bannerPanel[0], height: bannerPanel[1], columns, time: 0 };
-  const position = new Float32Array(columns * 12), normal = new Float32Array(columns * 12), rope = new Float32Array(ropePoints * 3), scratch = new Float32Array(6), at = new Float32Array(3);
-  flight.launch({ px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 400 }, 100);
-  drapeBanner(flight, shape, position, normal, rope, scratch);
-  flight.shown(at);
-  assert.ok(Math.abs(at[0] - position[0] - tail - tow.line) < .01);
-  assert.ok(Math.abs(at[1] - (position[1] + position[4]) / 2 - 12.4) < .3);
-  assert.ok(Math.abs(position[(columns - 1) * 6] - position[0] + bannerPanel[0]) < .1);
-  // 줄의 마지막 점은 앞대의 위아래다.
-  assert.deepEqual([...rope.slice(-3)], [...position.slice(3, 6)]);
-  // 도는 동안 현수막은 비행기가 지나온 원 위에 있다.
-  flight.yaw = Math.PI / 2 * -1;
-  for (let i = 0; i < 60 * 20; i++) { flight.bank = craft.transport.bank; flight.phase = 'run'; flight.line.px = flight.x + 1e5; flight.step(1 / 60 + 1e-9); }
-  // 기체와 현수막 앞, 현수막 끝 사이의 길이는 그대로다(곧은 거리는 호보다 짧다).
-  drapeBanner(flight, shape, position, normal, rope, scratch);
-  flight.shown(at);
-  const reach = Math.hypot(at[0] - position[0], at[2] - position[2]);
-  assert.ok(reach <= tail + tow.line + .01 && reach > tail + tow.line - 1.5, String(reach));
-  assert.ok(position.every(Number.isFinite) && normal.every(Number.isFinite));
+test('견인 현수막: 76m 줄 끝에서 지나온 길을 따라오고, 꼭짓점은 셰이더가 움직이며, 두 면의 글자가 모두 바로 읽힌다', () => {
+  // 느린 농업기의 현수막이 더 처진다.
+  assert.ok(Math.abs(tow.line * sagOf(craft.transport) - 12.4) < .3);
+  assert.ok(sagOf(craft.duster) > sagOf(craft.transport) && tow.line * sagOf(craft.duster) < craft.duster.clear - bannerPanel[1] / 2 - 5);
+  for (const kind of ['transport', 'duster']) {
+    const flight = makeFlight(craft[kind]), tail = 5, banner = towedBanner({ map: new THREE.Texture(), size: bannerPanel }), { towPath: { value: path }, towShape: { value: shape }, towAir: { value: air } } = banner.uniforms;
+    const at = new Float32Array(3), ends = new Float32Array(6), cloth = banner.group.children[0], before = cloth.geometry.attributes.position.version;
+    flight.launch({ px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 400 }, 100);
+    banner.lay(flight, tail, 7); banner.ends(flight, tail, ends); flight.shown(at);
+    assert.equal(path.length, pathPoints * 3);
+    assert.ok(Math.abs(at[0] - path[0] - tail) < .01 && Math.abs(at[0] - ends[0] - tail - tow.line) < .01);
+    assert.ok(Math.abs(ends[0] - ends[3] - bannerPanel[0]) < .1 && at[1] > ends[1]);
+    assert.deepEqual([shape.x, shape.y, shape.z, air.x, air.y], [tow.line, ...bannerPanel, 7, craft[kind].speed]);
+    // 넘기는 길이 현수막 끝까지 닿는다.
+    assert.ok(air.z * (pathPoints - 1) >= tow.line + bannerPanel[0]);
+    // 도는 동안 길의 점은 비행기가 지나온 원 위에 있어 현수막이 따라 휜다.
+    flight.yaw = -Math.PI / 2;
+    for (let i = 0; i < 60 * 20; i++) { flight.bank = craft[kind].bank; flight.phase = 'run'; flight.line.px = flight.x + 1e5; flight.step(1 / 60 + 1e-9); }
+    banner.lay(flight, tail, 8);
+    const point = i => new THREE.Vector2(path[i * 3], path[i * 3 + 2]), bend = i => { const a = point(i - 2), b = point(i), c = point(i + 2), ab = a.distanceTo(b), bc = b.distanceTo(c), ca = c.distanceTo(a); return ab * bc * ca / (2 * Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))); };
+    for (let i = 4; i < pathPoints - 4; i += 3) assert.ok(Math.abs(bend(i) / turnRadius(craft[kind]) - 1) < .15, `${kind} ${i} ${bend(i)}`);
+    assert.equal(cloth.geometry.attributes.position.version, before, '꼭짓점 배열은 처음 그대로다');
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    cloth.material.onBeforeCompile(shader);
+    for (const line of [/uniform vec3 towPath\[26\]/u, /vec3 transformed = towHere/u, /objectNormal = normalize\(cross/u]) assert.match(shader.vertexShader, line);
+    for (const line of [/gl_FrontFacing \? vMapUv\.x : 1\. - vMapUv\.x/u, /totalEmissiveRadiance \*= towArt/u]) assert.match(shader.fragmentShader, line);
+    assert.equal(cloth.material.side, THREE.DoubleSide);
+    let triangles = 0; for (const { geometry, isMesh } of banner.group.children) if (isMesh) triangles += geometry.index.count / 3;
+    assert.ok(triangles <= 500 && banner.group.children.length === 2);
+    banner.dispose();
+  }
+});
+
+test('농업기 PA-25: 실물 길이·날개폭·높이, 겉면이 모두 바깥을 본다', () => {
+  const body = pawneeBody(), propeller = pawneePropeller(), size = new THREE.Vector3();
+  body.computeBoundingBox(); body.boundingBox.getSize(size);
+  assert.ok(Math.abs(size.x - 11.02) < .03 && Math.abs(size.z - 7.55) < .05 && Math.abs(size.y - 2.18) < .05, size.toArray().join());
+  assert.ok(Math.abs(body.boundingBox.max.z - pawnee.tail) < .05 && hub[2] < 0);
+  const triangles = geometry => (geometry.index?.count ?? geometry.attributes.position.count) / 3;
+  assert.ok(triangles(body) + triangles(propeller) <= 1500);
+});
+
+test('광고 트럭: 달리는 트럭 셋에 하나, 부서지거나 먼 차에는 없고, 차의 행렬을 그대로 따른다', () => {
+  const scene = new THREE.Scene(), map = new THREE.Group(), tile = new THREE.Group(), traffic = new THREE.Group(), paint = new THREE.MeshBasicMaterial();
+  const cars = new THREE.InstancedMesh(new THREE.BoxGeometry(), paint, 9);
+  scene.add(map.add(tile.add(traffic.add(cars)))); traffic.userData.moving = true; cars.name = truckName; tile.position.set(960, 0, 0); scene.updateMatrixWorld();
+  for (let i = 0; i < 9; i++) cars.setMatrixAt(i, i === 3 ? new THREE.Matrix4().makeScale(0, 0, 0) : new THREE.Matrix4().makeRotationY(i).setPosition(i * 10, 2, 5));
+  const trucks = adTrucks({ scene, material: paint, body: paint, layer: 1, fit: [1, 0, 1, 0], lamp: 0 }), [boxes, screens] = trucks.group.children, children = scene.children.length;
+  trucks.look(); trucks.update({ x: 960, z: 0 });
+  assert.equal(trucks.drawn, 2); // 0번과 6번. 3번은 부서진 차다.
+  const here = new THREE.Matrix4(), face = new THREE.Matrix4(); boxes.getMatrixAt(1, here); screens.getMatrixAt(1, face);
+  assert.ok(new THREE.Vector3().setFromMatrixPosition(here).distanceTo(new THREE.Vector3(1020, 2, 5)) < 1e-3);
+  assert.ok(new THREE.Vector3().setFromMatrixPosition(face).distanceTo(new THREE.Vector3(adTruck.middle[0], adTruck.middle[1], 0).applyMatrix4(here)) < 1e-3);
+  assert.ok(Math.abs(new THREE.Vector3().setFromMatrixScale(face).x - adTruck.panel[0]) < 1e-3);
+  trucks.update({ x: 0, z: 0 });
+  assert.equal(trucks.drawn, 0); assert.equal(boxes.visible, false);
+  assert.equal(scene.children.length, children);
+  assert.ok((truckBox().index.count + truckScreens().index.count) / 3 <= 100);
+  // 두 화면 모두 바깥을 본다.
+  const { normal, position } = truckScreens().attributes; for (let i = 0; i < 8; i++) assert.ok(normal.getZ(i) * position.getZ(i) > 0);
+  assert.equal(trucks.group.userData.enemy, undefined);
 });
 
 test('광고비행기와 비행선은 길 앞의 높은 건물을 미리 넘고, 새 선이 위험하면 그대로 간다', () => {
   // 300m 탑 여섯이 카메라 둘레에 서 있다.
   const towers = Array.from({ length: 6 }, (_, i) => [Math.cos(i) * (180 + i * 90), Math.sin(i * 1.7) * (180 + i * 90)]);
   const roof = (x, z) => towers.some(([a, b]) => Math.abs(x - a) < 18 && Math.abs(z - b) < 18) ? 300 : -Infinity;
-  for (const kind of ['transport', 'airship']) for (let n = 0; n < 12; n++) {
+  for (const kind of ['transport', 'airship', 'duster']) for (let n = 0; n < 12; n++) {
     const spec = craft[kind], floor = heightMemory((x, z) => Math.max(spec.least, roof(x, z) + spec.clear)), flight = makeFlight(spec), a = n * .52;
     const from = { x: 0, y: 12, z: 0, fx: Math.cos(a), fz: Math.sin(a) }, heightAt = (range, top) => 12 + range * (top ? .5 : .25), reachAt = range => range * .6 + 140;
     let turn = 0;
@@ -115,7 +160,7 @@ test('광고비행기와 비행선은 길 앞의 높은 건물을 미리 넘고,
   }
 });
 
-test('하늘 광고 조절기: 두 매체를 번갈아 띄우고, 나는 동안 장면에 물체를 더하지 않으며, 표적으로 쓰일 이름이 없다', async t => {
+test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 장면에 물체를 더하지 않으며, 표적으로 쓰일 이름이 없다', async t => {
   const saved = { fetch: globalThis.fetch, Image: globalThis.Image, document: globalThis.document };
   t.after(() => Object.assign(globalThis, saved));
   const file = readFileSync(new URL('../public/ads/sky-models.bin', import.meta.url));
@@ -139,8 +184,8 @@ test('하늘 광고 조절기: 두 매체를 번갈아 띄우고, 나는 동안 
     if (i === 9000) { const at = flying.at.join(); sky.update(now, camera, true); assert.equal(sky.flying.at.join(), at, '멈춘 동안에는 날지 않는다'); }
     if (i % 120 === 0) { sky.measure(now, camera, {}); await null; await null; }
   }
-  assert.deepEqual([...kinds].sort(), ['airship', 'transport']);
-  assert.deepEqual([...banked], ['transport']);
+  assert.deepEqual([...kinds].sort(), ['airship', 'duster', 'transport']);
+  assert.deepEqual([...banked].sort(), ['duster', 'transport']);
   assert.equal(count(), before);
   assert.ok(measured.length > 5 && measured.every(([n, , , size]) => n === 1 && Math.abs(size - 1) < 1e-6));
   assert.ok(roofs.length > 0);
@@ -206,12 +251,22 @@ test('지상 광고판 자리: 서울 조각 전체에 있고 근거 값과 소�
     assert.ok(!ids.has(site.id));
     ids.add(site.id); kinds.add(site.kind); count[site.basis] = (count[site.basis] ?? 0) + 1;
     const pose = poseOf(site), up = pose[9];
-    if (flat(site.kind)) { assert.equal(up, 1, site.id); continue; }
+    assert.equal(Boolean(site.bed), site.kind === 'plaza-cloth', site.id + ' 땅 높이');
+    if (flat(site.kind)) { assert.ok(site.bed ? up > .99 && site.bed.length === 9 && Math.max(...site.bed.map(Math.abs)) < 1.5 : up === 1, site.id); continue; }
     assert.equal(up, 0, site.id + ' 판이 서 있다');
     assert.ok(Math.abs(site.slope) < .3 && (site.kind === 'shelter' || !site.slope), site.id + ' 기울기');
     assert.ok((site.view[0] - pose[12]) * pose[8] + (site.view[1] - pose[14]) * pose[10] > 0, site.id + ' 보는 자리');
   }
   assert.deepEqual([...kinds].sort(), Object.keys(canonical).sort());
+  // 두 면 판의 뒷면은 앞 판 바로 다음 줄에 있고 같은 크기로 등을 맞댄다.
+  for (let i = 0; i < sites.length; i++) {
+    const { kind, at, facing, size } = sites[i], gap = backGap[kind];
+    if (!gap) { if (isFace(kind)) assert.ok(isFace(sites[i - 1].kind) || kind.startsWith(sites[i - 1].kind), sites[i].id); continue; }
+    const back = sites[i + 1];
+    assert.equal(back.kind, kind + '-face', sites[i].id);
+    assert.deepEqual(back.size, size);
+    assert.ok(Math.abs(Math.hypot(back.at[0] - at[0], back.at[2] - at[2]) - gap) < .02 && Math.cos(back.facing - facing) < -.999, sites[i].id);
+  }
   // 자료에 있는 자리와 규칙으로 정한 자리가 모두 있다.
   for (const basis of Object.keys(bases)) assert.ok(count[basis] > 0, basis);
   // 조각 셋 가운데 둘보다 많은 곳에 자리가 있다.
@@ -219,6 +274,28 @@ test('지상 광고판 자리: 서울 조각 전체에 있고 근거 값과 소�
   // 가장 붐비는 자리의 판이 한 번에 담는 수 안이다.
   const field = boardField(sites, middle, () => 0), ready = new Uint8Array(field.tileIds.length).fill(1), out = new Int32Array(most);
   for (let i = 0; i < sites.length; i += 5) { field.around(field.pose[i * 16 + 12], field.pose[i * 16 + 14], ready, out); assert.equal(field.over, 0, sites[i].id); }
+  // 천은 64장까지 담는다.
+  const spots = [];
+  for (let i = 0; i < sites.length; i++) if (isCloth(sites[i].kind)) spots.push([field.pose[i * 16 + 12], field.pose[i * 16 + 14], reachOf(sites[i].size)]);
+  for (const [x, z] of spots) assert.ok(spots.filter(([a, b, reach]) => Math.hypot(a - x, b - z) < Math.max(reach, 900)).length <= mostCloths);
+});
+
+test('큰 천: 종류마다 크기 범위, 외벽은 땅 위, 광장은 땅을 따라, 애드벌룬은 옥상 위 12m에서 줄을 축으로 기운다', () => {
+  const by = Object.groupBy(sites, site => site.kind), { rule } = groundFile;
+  for (const { size: [w, h], id } of by['wall-cloth']) assert.ok(w >= rule.clothLeast && w <= rule.cloth[0] && h <= rule.cloth[1] && h >= w * 1.39, id);
+  for (const { size, slope, rise, id } of by['plaza-cloth']) assert.ok(rule.plaza.some(([w, h]) => w === size[0] && h === size[1]) && Math.hypot(slope, rise) <= rule.plazaSlope + .001, id);
+  assert.ok(by['wall-cloth'].length > 300 && by['plaza-cloth'].length > 30 && by.balloon.length > 20 && by['blade-screen'].length > 200);
+  assert.ok(by['roof-floor'].some(site => site.size[0] >= 24));
+  const site = by.balloon[0], field = boardField([site], () => [0, 0], () => 0), long = site.size[1] / 2 + tether, foot = () => new THREE.Vector3(0, -long, 0).applyMatrix4(new THREE.Matrix4().fromArray(field.pose)), first = foot();
+  let most = 0;
+  for (let t = 0; t < 60; t += .1) {
+    assert.equal(field.sway(0, t), true);
+    const now = foot(); most = Math.max(most, Math.hypot(field.pose[4], field.pose[6]));
+    assert.ok(Math.hypot(now.x - first.x, now.z - first.z) < .01 && Math.abs(now.y - first.y) < .01, String(t));
+  }
+  assert.ok(most > .02 && most < Math.sin(4 * Math.PI / 180));
+  field.damage(0, 1000, () => 0);
+  assert.equal(field.sway(0, 1), false);
 });
 
 test('확인된 전광판은 자료의 크기로, 백화점은 자리마다 하나, 규칙 전광판은 띄워 세운다', () => {
@@ -264,13 +341,23 @@ test('지상 광고판 그리기: 종류마다 몸체 묶음 하나, 가장 붐�
   const triangles = {};
   for (const kind of new Set(Object.keys(canonical).map(bodyOf))) triangles[kind] = (bodyGeometry(kind)?.attributes.position.count ?? 0) / 3;
   assert.equal(triangles.shelter, 0);
-  assert.ok(Object.values(triangles).filter(Boolean).length <= 7);
-  assert.ok(Math.max(...Object.values(triangles)) <= 270, JSON.stringify(triangles));
+  assert.ok(Object.values(triangles).filter(Boolean).length <= 9, JSON.stringify(triangles));
+  // 광고 면 하나에 270개까지다. 두 면 판과 앞뒤로 읽히는 애드벌룬은 두 면이 몸체 하나를 나눠 쓴다.
+  for (const [kind, count] of Object.entries(triangles)) assert.ok(count / (backGap[kind] || kind === 'balloon' ? 2 : 1) <= 270, kind + ' ' + count);
   // 광고 면 재질은 표준 재질의 네 곳을 바꾼다. 셰이더에 그 자리가 없으면 그림이 나오지 않는다.
   const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   panelMaterial(null).onBeforeCompile(shader);
   assert.match(shader.vertexShader, /vArt = vec3/u);
   for (const line of [/texture\(adSheets, vArt\)/u, /roughnessFactor = mix/u, /totalEmissiveRadiance \*= adArt/u]) assert.match(shader.fragmentShader, line);
+  // 천의 재질은 같은 자리에 꼭짓점 계산을 더하고, 뒷면에서 그림의 좌우를 바꾼다. 셰이더가 달라 이름도 다르다.
+  const cloth = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }, fabric = panelMaterial(null, true);
+  fabric.onBeforeCompile(cloth);
+  for (const text of [hanging.normal, hanging.begin, 'attribute vec3 aBed0', 'vTurn = aFit.x + 2. * aFit.y']) assert.ok(cloth.vertexShader.includes(text), text);
+  assert.match(cloth.fragmentShader, /gl_FrontFacing \? vArt\.x : vTurn - vArt\.x/u);
+  assert.notEqual(fabric.customProgramCacheKey(), panelMaterial(null).customProgramCacheKey());
+  assert.equal(fabric.side, THREE.DoubleSide);
+  // 꼭짓점 셰이더가 쓰는 자리마다의 값이 WebGL 최소 한도(16) 안이다: 위치·법선·그림 좌표, 인스턴스 행렬 4, 천 4, 그림 2, 옅어짐 1.
+  assert.equal(clothGeometry().index.count / 3, 384);
   const arts = groundArt('/');
   assert.equal(arts.length <= sheet.most, true);
   assert.equal(arts[nearestArt(16 / 9, arts)].name, 'screen');

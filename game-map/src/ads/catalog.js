@@ -20,7 +20,8 @@ const testCreatives = {
   pole: 'test-pole-9x16.svg',
 };
 /** 지상 자리 종류마다 받는 소재 칸. */
-export const groundSlot = { 'wall-screen': 'screen', 'roof-screen': 'screen', 'pole-screen': 'screen', 'pole-board': 'board', 'roof-board': 'board', 'roof-floor': 'board', shelter: 'shelter', column: 'column', 'media-pole': 'pole', 'media-pole-face': 'pole' };
+export const groundSlot = { 'wall-screen': 'screen', 'roof-screen': 'screen', 'pole-screen': 'screen', 'pole-board': 'board', 'roof-board': 'board', 'roof-floor': 'board', shelter: 'shelter', column: 'column', 'media-pole': 'pole', 'media-pole-face': 'pole',
+  'pole-screen-face': 'screen', 'pole-board-face': 'board', 'blade-screen': 'pole', 'blade-screen-face': 'pole', 'wall-cloth': 'column', 'plaza-cloth': 'board', balloon: 'column' };
 
 /** 지상 광고판에 거는 그림. 판마다 가로세로비가 가장 가까운 그림을 건다. */
 export const groundArt = base => [['screen', 16 / 9], ['board', 2], ['banner', 3], ['shelter', 512 / 832], ['column', .5], ['pole', 9 / 16]].map(([name, aspect]) => ({ name, aspect, src: base + 'ads/' + testCreatives[name] }));
