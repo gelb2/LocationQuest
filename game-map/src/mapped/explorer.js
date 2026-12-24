@@ -881,6 +881,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(fromBoot){boot.choice=undefined;boot.descending(false);renderer?.resumeFlight?.();}
       if(!fromBoot){status.textContent=next?'전투 화면을 열 수 없습니다.':'탐색 지도를 열지 못했습니다. 다시 누르세요.';chrome.open(true);}
       console.error(error);
+      tellFailure(next?'battle_failed':'map_failed');
     }finally{
       waiting?.close();
       progress(0);

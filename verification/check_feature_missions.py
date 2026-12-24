@@ -148,3 +148,8 @@ def check_feature_missions(request, query, origin, cookie, fixture_id):
         query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))
     print(f"특징 미션: 정류장 {stops}곳의 표지 번호(위치 두 자료, 번호 한 자료)와 다리 {bridges}곳의 하천(두 자료, 해시 3개)을 기록, 현장 확인 전·옛 양식·다른 양식·다른 장소의 특징·같은 미션을 초안 화면과 "
           f"미리보기에서 거절, 현장 확인 뒤 '{preview['missions'][0]['action']}'로 게시하고 촬영 지점을 옮긴 새 판본에도 같은 미션이 남았습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

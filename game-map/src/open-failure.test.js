@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { failureKinds, failureScreens } from '../../src/shared/failures.ts';
 import { fetchChecked } from './mapped/load-scene.js';
-import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, lostFile, mayReopen, openFailure, reopened, shouldReload } from './mapped/open-failure.js';
+import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, lostFile, mayReopen, openFailure, reopened, shouldReload, tellFailure, watchScripts } from './mapped/open-failure.js';
 import { letLostGo } from './webgl-resources.js';
 
 const pageOf = src => ({ querySelector: () => src && { getAttribute: () => src } });
@@ -75,6 +76,33 @@ test('3D 화면을 만드는 도중에 끊긴 연결을 지도 자료 실패와 
   assert.equal(lostAtStart(new TypeError("Cannot read properties of null (reading 'precision')")), true);
   assert.equal(lostAtStart(new Error('지도 자료를 열 수 없습니다.')), false);
   assert.equal(lostAtStart(new TypeError('Importing a module script failed.')), false);
+});
+
+test('전투를 열지 못한 일을 세고, 탐색과 전투의 화면 이름을 가른다', () => {
+  const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
+  const start = explorer.indexOf('async function changeMode('), failed = explorer.slice(explorer.indexOf('}catch(error){', start), explorer.indexOf('}finally{', start));
+  assert.match(failed, /tellFailure\(next\?'battle_failed':'map_failed'\)/);
+  const sent = [], send = (url, { body }) => { sent.push(...JSON.parse(body).failures); return Promise.resolve(); };
+  tellFailure('battle_failed', { place: { search: '?view=3d' }, send });
+  tellFailure('graphics_lost', { place: { search: '?view=3d&battle=1' }, send });
+  assert.deepEqual(sent, ['battle_failed game-map', 'graphics_lost game-map/battle']);
+  for (const [kind, screen] of sent.map(line => line.split(' '))) assert.ok(kind in failureKinds && screen in failureScreens, kind + ' ' + screen);
+});
+
+test('잡지 못한 스크립트 오류는 탐색과 전투에서 한 번씩만 센다', () => {
+  const page = Object.assign(new EventTarget(), { location: { origin: 'https://lq.test', search: '' }, navigator: { onLine: true } }), told = [];
+  watchScripts(page, kind => told.push(kind + page.location.search));
+  const own = Object.assign(new TypeError('x'), { stack: 'at tick (https://lq.test/game-map/assets/battle-1.js:1:2)' });
+  const fail = (error, type = 'error') => page.dispatchEvent(Object.assign(new Event(type), type === 'error' ? { error } : { reason: error }));
+  fail(undefined);
+  fail(Object.assign(new Error('x'), { stack: 'at chrome-extension://abc/inject.js:1:2' }));
+  fail(Object.assign(new Error('x'), { name: 'AbortError', stack: own.stack }), 'unhandledrejection');
+  fail(Object.assign(new Error('Importing a module script failed.'), { stack: own.stack }), 'unhandledrejection');
+  assert.deepEqual(told, []);
+  fail(own); fail(own); fail(own, 'unhandledrejection');
+  page.location.search = '?battle=1';
+  fail(own, 'unhandledrejection'); fail(own);
+  assert.deepEqual(told, ['script_failed', 'script_failed?battle=1']);
 });
 
 test('3D 조각 목록을 못 받으면 한 구역짜리 지도로 바꾸지 않고 실패를 알린다', () => {

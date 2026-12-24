@@ -80,3 +80,8 @@ def check_place_batches(request, query, origin, cookie, fixture_id):
         query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))
     print("원천 판본 영향과 일괄 중지: 빠진 공개 장소의 열린 코스·진행 중 미션 표시, 바뀐 장소가 하나라도 있으면 전체 거절, 3곳 함께 중지와 기록, "
           "다시 보내면 그대로, 미션 취소 단계가 실패하면 장소 중지도 되돌림, 일괄 중지의 진행 중 미션 취소를 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

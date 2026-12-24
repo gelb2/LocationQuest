@@ -83,3 +83,8 @@ def check_program_reports(request, query, origin, cookie, fixture_id):
         query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))
     print("운영 보고서: 받은 미션 3·승인 1·건너뜀 1·시간 초과 1·참가자 3이 직접 집계와 같고, 다음 날 미션과 다른 프로그램은 빠짐, 계정 ID·닉네임 없음, "
           "CSV의 BOM·CRLF와 식 셀 무력화, 내려받기 기록, 게시자·최고관리자만 허용을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
